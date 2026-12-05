@@ -400,7 +400,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(screen.queryByText(L.printSet.completeAfterCreate)).toBeNull();
   });
 
-  it("bước 2: 'In mẫu in' in lại bao nhiêu lần cũng được — mỗi lần một POST print-set; ▾ có in nhãn, In toàn bộ, Lịch sử in, Tạo lại (tắt)", async () => {
+  it("bước 2: 'In mẫu in' in lại bao nhiêu lần cũng được — mỗi lần một POST print-set; ▾ có in nhãn, Lịch sử in, Tạo lại (tắt)", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       session: allPrintedSession(),
@@ -422,7 +422,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(
       await screen.findByRole("button", { name: new RegExp(`^${L.action.printAll} \\(2\\)$`) }),
     ).toBeEnabled();
-    expect(screen.getByRole("button", { name: L.action.printSheet })).toBeEnabled();
+    expect(screen.queryByText(/In toàn bộ/)).toBeNull();
     expect(screen.getByRole("button", { name: L.action.printHistory(1) })).toBeEnabled();
     const recreate = screen.getByRole("button", { name: L.action.recreateSet });
     expect(recreate).toBeDisabled();
@@ -482,7 +482,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     );
   });
 
-  it("bước 3: đã kiểm thùng → nút riêng 'Lập kế hoạch xếp xe' (mở sẵn lô giao) và 'Về đơn'; chip 'Đã kiểm thùng HH:mm'; nút chia 'In nhãn thùng' (POST print-set) + ▾ Xem, Tải, In toàn bộ, Lịch sử in", async () => {
+  it("bước 3: đã kiểm thùng → nút riêng 'Lập kế hoạch xếp xe' (mở sẵn lô giao) và 'Về đơn'; chip 'Đã kiểm thùng HH:mm'; nút chia 'In nhãn thùng' (POST print-set) + ▾ Xem, Tải, Lịch sử in", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       identity: {
@@ -511,7 +511,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     await user.click(caret);
     expect(await screen.findByRole("button", { name: L.action.viewSet })).toBeEnabled();
     expect(screen.getByRole("button", { name: L.action.downloadSet })).toBeEnabled();
-    expect(screen.getByRole("button", { name: L.action.printSheet })).toBeEnabled();
+    expect(screen.queryByText(/In toàn bộ/)).toBeNull();
     expect(screen.getByRole("button", { name: L.action.printHistory(2) })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.recreateSet })).toBeNull();
     await user.click(screen.getByRole("button", { name: L.action.viewSet }));
@@ -519,7 +519,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
   });
 
-  it("sau bàn giao: In / Xem / Tải nhãn thùng và In toàn bộ tắt, di chuột thấy 'Đơn đã giao cho khách'; không gọi BE", async () => {
+  it("sau bàn giao: In / Xem / Tải nhãn thùng tắt, di chuột thấy 'Đơn đã giao cho khách'; không gọi BE", async () => {
     const user = userEvent.setup();
     const { post, get } = renderCartonCheckStation({
       session: { ...completedSession(), shipments: [{ ...READY, status: "DELIVERED" as const }] },
@@ -528,12 +528,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(main).toBeDisabled();
     expect(main).toHaveAttribute("title", L.action.handedOverTooltip);
     await user.click(screen.getByRole("button", { name: L.action.printMore }));
-    for (const name of [
-      L.action.viewSet,
-      L.action.downloadSet,
-      L.action.printSheet,
-      L.action.downloadSheet,
-    ]) {
+    for (const name of [L.action.viewSet, L.action.downloadSet]) {
       const item = await screen.findByRole("button", { name });
       expect(item).toBeDisabled();
       expect(item).toHaveAttribute("title", L.action.handedOverTooltip);
@@ -605,17 +600,15 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(screen.getAllByText(L.hold.blocked(reason)).length).toBeGreaterThan(0);
   });
 
-  it("'In toàn bộ' (trong ▾) tạo phiếu cả phiên (LPN | mã nhãn) — GET packing-sheet", async () => {
+  it("▾ không còn 'In toàn bộ' / 'Tải PDF In toàn bộ' (bảng LPN | mã nhãn đã bỏ): chỉ nhãn dán thùng", async () => {
     const user = userEvent.setup();
     const { get } = renderCartonCheckStation({ session: allPrintedSession() });
-    await pickPrintMore(user, L.action.printSheet);
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(
-        expect.stringContaining("/packing-sheet"),
-        expect.objectContaining({ responseType: "blob" }),
-      ),
-    );
-    expect(window.open).toHaveBeenCalledWith("", "_blank");
+    await user.click(await screen.findByRole("button", { name: L.action.printMore }));
+    expect(
+      await screen.findByRole("button", { name: new RegExp(`^${L.action.printAll}`) }),
+    ).toBeEnabled();
+    expect(screen.queryByText(/toàn bộ/i)).toBeNull();
+    expect(get.mock.calls.some((call) => String(call[0]).includes("packing-sheet"))).toBe(false);
   });
 });
 

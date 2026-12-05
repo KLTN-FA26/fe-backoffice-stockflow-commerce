@@ -25,7 +25,7 @@ type Dialog =
 /**
  * Thùng của đơn (docs 08 §5.2; BE-1 04/12/2026): Chưa kiểm → Đã kiểm ("Đã kiểm thùng"), "Cần in lại nhãn" khi nhãn hiện tại
  * chưa in, Đã loại là cuối. Nhãn được phát khi bắt đầu phiên (`useLabelPrint`); các nút in cả phiên (Tạo / In mẫu in, In
- * nhãn các thùng đã có nhãn, In toàn bộ) nằm ở góc phải trên (`CartonCheckHeaderActions`). In lại, loại thùng qua hộp thoại riêng; thao tác
+ * nhãn các thùng đã có nhãn) nằm ở góc phải trên (`CartonCheckHeaderActions`). In lại, loại thùng qua hộp thoại riêng; thao tác
  * hiện theo `cartonActions` — trạng thái thùng + bảng chuyển trạng thái + mã quyền.
  */
 export function CartonsSection({

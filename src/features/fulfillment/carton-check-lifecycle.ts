@@ -182,7 +182,7 @@ export function cartonPhase(carton: Carton): CartonPhase | null {
 
 /**
  * Thùng đã có nhãn, chưa loại, chưa bàn giao — chưa vào shipment, hoặc trong shipment còn chờ xuất (`READY_TO_DISPATCH`):
- * thứ `shipping-labels` (không chọn thùng), `packing-sheet` và `print-set` in (BE `chosenForPrint` / `CartonCheck.printSet`,
+ * thứ `shipping-labels` (không chọn thùng) và `print-set` in (BE `chosenForPrint` / `CartonCheck.printSet`,
  * LC-INALL2; anh chốt 05/12/2026: in được tới khi bàn giao, sau bàn giao không in nữa).
  */
 export function printableCartons(
@@ -213,7 +213,7 @@ export function allHandedOver(session: Pick<CartonCheckSession, "cartons" | "shi
 }
 
 /**
- * Bước của nhãn thùng (bộ nhãn + bảng In toàn bộ) ở góc phải trên (anh chốt 05/12/2026): `create` chưa tạo → `print` đã
+ * Bước của nhãn thùng (bộ nhãn: chỉ nhãn dán thùng) ở góc phải trên (anh chốt 05/12/2026): `create` chưa tạo → `print` đã
  * tạo, in / xem / tải bao nhiêu lần cũng được → `recreate` đã cũ — có thùng thêm, bị loại, hoặc nhãn in lại lên phiên bản
  * mới sau lần in gần nhất (BE `printSetStale`) → `done` đã "Đã kiểm thùng". `null`: phiên chưa bắt đầu / đã huỷ.
  */
@@ -237,8 +237,6 @@ export type StationAction =
   | "downloadSet"
   | "recreateSet"
   | "printLabels"
-  | "printSheet"
-  | "downloadSheet"
   | "printHistory"
   | "openShipment"
   | "handOver"
@@ -281,7 +279,7 @@ export interface StationActions {
  * - Pending: "Bắt đầu kiểm thùng".
  * - Chưa tạo: "＋ Tạo nhãn thùng".
  * - Đã tạo (đang kiểm, hoặc đã "Đã kiểm thùng"): "In nhãn thùng"; ▾ Xem / Tải nhãn thùng, in nhãn các thùng đã có
- *   nhãn, In toàn bộ, Tải PDF In toàn bộ, Lịch sử in, "Tạo lại nhãn thùng" (đang kiểm: tắt tới khi cũ). Bàn giao hết thì
+ *   nhãn, Lịch sử in, "Tạo lại nhãn thùng" (đang kiểm: tắt tới khi cũ). Bàn giao hết thì
  *   các việc in / xem / tải tắt kèm "Đơn đã giao cho khách" (`handedOver`).
  * - Đã cũ (đang kiểm): "↻ Tạo lại nhãn thùng".
  * Mở lô giao, Giao phiên cho người khác và Xem lấy hàng ở cuối ▾. "Đã kiểm thùng" là nút riêng. UI-only — Backend phải
@@ -300,7 +298,7 @@ export function stationActions(
     access.canPrint && session.cartons.some((carton) => isLiveCarton(carton) && hasLabel(carton));
   const history = session.printSetHistory.length > 0;
   const sheets: StationAction[] = [
-    ...(labelled ? (["printLabels", "printSheet", "downloadSheet"] as const) : []),
+    ...(labelled ? (["printLabels"] as const) : []),
     ...(history ? (["printHistory"] as const) : []),
   ];
   const tail: StationAction[] = [

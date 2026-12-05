@@ -489,19 +489,19 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(actionsOf(dto).menu).not.toContain("printSet");
   });
 
-  it("bước 2 — đã tạo: 'In nhãn thùng'; ▾ Xem, Tải, in nhãn, In toàn bộ, Tải In toàn bộ, Lịch sử in, Tạo lại (tắt); Về đơn là nút riêng", () => {
+  it("bước 2 — đã tạo: 'In nhãn thùng'; ▾ Xem, Tải, in nhãn, Lịch sử in, Tạo lại (tắt); Về đơn là nút riêng", () => {
     const model = actionsOf(allPrintedSession());
     expect(printSetStep(session(allPrintedSession()))).toBe("print");
     expect(model.primary).toBe("printSet");
-    expect(model.menu.slice(0, 7)).toEqual([
+    expect(model.menu.slice(0, 5)).toEqual([
       "viewSet",
       "downloadSet",
       "printLabels",
-      "printSheet",
-      "downloadSheet",
       "printHistory",
       "recreateSet",
     ]);
+    expect(model.menu).not.toContain("printSheet");
+    expect(model.menu).not.toContain("downloadSheet");
     expect(model.recreateDisabled).toBe(true);
     expect(model.backToOrder).toBe(true);
     expect(model.planLoad).toBe(false);
@@ -523,12 +523,10 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(model.backToOrder).toBe(true);
     expect(model.primary).toBe("printSet");
     expect(model.readyShipment?.shipmentId).toBe(READY.shipmentId);
-    expect(model.menu.slice(0, 7)).toEqual([
+    expect(model.menu.slice(0, 5)).toEqual([
       "viewSet",
       "downloadSet",
       "printLabels",
-      "printSheet",
-      "downloadSheet",
       "printHistory",
       "openShipment",
     ]);
@@ -541,7 +539,7 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     expect(model.primary).toBe("printSet");
   });
 
-  it("sau bàn giao: In / Xem / Tải và In toàn bộ vẫn hiện nhưng tắt (handedOver); thùng đã bàn giao không in nhãn", () => {
+  it("sau bàn giao: In / Xem / Tải vẫn hiện nhưng tắt (handedOver); thùng đã bàn giao không in nhãn", () => {
     const handed = { ...completed(), shipments: [{ ...READY, status: "DELIVERED" as const }] };
     const done = session(handed);
     expect(cartonCheckAccess(done, staff).canPrintSet).toBe(false);
@@ -550,7 +548,7 @@ describe("Mẫu in ở góc phải trên — bước 1 / 2 / 2b / 3 (anh chốt 
     const model = actionsOf(handed);
     expect(model.handedOver).toBe(true);
     expect(model.primary).toBe("printSet");
-    expect(model.menu).toEqual(expect.arrayContaining(["viewSet", "downloadSet", "printSheet"]));
+    expect(model.menu).toEqual(expect.arrayContaining(["viewSet", "downloadSet"]));
     expect(model.planLoad).toBe(false);
     expect(model.menu).not.toContain("openShipment");
     const carton = required(done.cartons[0]);

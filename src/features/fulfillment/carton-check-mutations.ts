@@ -25,7 +25,6 @@ import { toast } from "@/components/shared/Toast";
 
 import {
   completeCartonCheck,
-  getPackingSheet,
   getScanPreview,
   handOverCartonCheck,
   labelCartons,
@@ -160,11 +159,6 @@ export const useScanPreview = withCartonCheck(
   createMutation<ScanPreviewInput, ScanPreview>((input) => getScanPreview(input), {
     showErrorToast: false,
   }),
-);
-
-/** Chỉ tạo file PDF phiếu cả phiên — BE không đổi gì. */
-export const usePrintPackingSheet = withCartonCheck(
-  createMutation<string, ShippingLabelsPdf>(getPackingSheet, { showErrorToast: false }),
 );
 
 const useCompleteCartonCheckBase = withCartonCheck(
