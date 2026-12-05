@@ -3,7 +3,7 @@
  * chưa trừ tồn), hoàn tất lấy hàng → task Staged, rồi quản lý kho chuyển CẢ task sang khu xuất hàng
  * (`POST …/dispatch-transfer`, quyền `fulfillment-task-assignment:UPDATE`) — đơn đang treo thì BE từ chối.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -134,7 +134,7 @@ describe("Chuyển cả task sang khu xuất hàng — action-gating (docs 07 §
       await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile });
       expect(screen.queryByRole("button", { name: action.moveToDispatch })).toBeNull();
       expect(view.post).not.toHaveBeenCalled();
-      document.body.innerHTML = "";
+      cleanup();
       vi.restoreAllMocks();
     }
   });

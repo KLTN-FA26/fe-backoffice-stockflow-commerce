@@ -6,16 +6,11 @@
 
 /** Phiếu lấy hàng — BE `GET /fulfillment/tasks/{taskId}/pick-sheet` (PDF A4, mẫu SF-KHO-04). */
 export const PICK_SHEET_LABELS = {
-  action: "In phiếu lấy hàng",
+  /** Mở PDF ở tab mới (nút chính); "Tải PDF" lưu file về máy. */
+  action: "Xem PDF phiếu lấy hàng",
+  download: "Tải PDF phiếu lấy hàng",
+  moreActions: "Tuỳ chọn khác với phiếu lấy hàng",
   title: "Phiếu lấy hàng",
-  description:
-    "Thùng của nhiệm vụ theo thứ tự đi, gom theo ô kệ: mỗi ô và mỗi thùng có mã dạng QR và Code 128, kèm ô ký tên ở cuối.",
-  generate: "Tạo file in",
-  regenerate: "Tạo lại",
-  printNow: "In",
-  download: "Tải xuống",
-  close: "Đóng",
-  preview: "Xem trước phiếu lấy hàng",
   fallbackFile: "phieu-lay-hang.pdf",
   errors: {
     PICK_SHEET_EMPTY: "Nhiệm vụ không còn thùng nào để in phiếu.",

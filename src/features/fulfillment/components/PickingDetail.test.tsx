@@ -627,25 +627,42 @@ describe("PickingDetail — task của kho khác mở trong tab (spec §2)", () 
     expect(screen.queryByRole("button", { name: action.startPicking })).toBeNull();
   });
 
-  it("In phiếu lấy hàng: bấm là tạo PDF (GET pick-sheet) rồi mở bản in; 422 PICK_SHEET_EMPTY → câu tiếng Việt", async () => {
+  it("Xem PDF phiếu lấy hàng: bấm là tạo PDF (GET pick-sheet) rồi mở ở tab mới, 'Tải PDF' lưu về máy; 422 PICK_SHEET_EMPTY → câu tiếng Việt", async () => {
     const user = userEvent.setup();
     const { get } = renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }));
     URL.createObjectURL = vi.fn(() => "blob:pick-sheet");
     URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, "open").mockImplementation(() => window);
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
     const base = get.getMockImplementation();
     let fail = false;
     get.mockImplementation(async (url: string, config?: Parameters<typeof get>[1]) => {
       if (url === `${PATH}/pick-sheet`) {
         if (fail) throw new ApiError(422, "PICK_SHEET_EMPTY", "nothing to print");
-        return { data: new Blob(["%PDF"]), headers: {} };
+        return {
+          data: new Blob(["%PDF"]),
+          headers: { "content-disposition": 'attachment; filename="phieu-lay-hang-T1.pdf"' },
+        };
       }
       if (!base) throw new Error("thiếu mock GET");
       return base(url, config);
     });
 
     await user.click(await screen.findByRole("button", { name: PS.action }));
-    expect(await screen.findByTitle(PS.preview)).toHaveAttribute("src", "blob:pick-sheet");
-    await user.click(screen.getByRole("button", { name: PS.close }));
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith("blob:pick-sheet", "_blank", "noopener,noreferrer"),
+    );
+    expect(saved).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: PS.moreActions }));
+    await user.click(screen.getByRole("button", { name: PS.download }));
+    await waitFor(() => expect(saved).toEqual(["phieu-lay-hang-T1.pdf"]));
+    expect(open).toHaveBeenCalledTimes(1);
 
     fail = true;
     await user.click(screen.getByRole("button", { name: PS.action }));
