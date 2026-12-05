@@ -111,6 +111,8 @@ export interface QueuePageFilters {
   order: string;
   picker: string;
   starter: string;
+  /** Ô tìm chính — khớp số đơn, số nhiệm vụ, người lấy hoặc người kiểm. */
+  q?: string;
 }
 
 /** Lọc trên trang đang xem (backoffice-erp-ui A5): số đơn (hoặc id), tên người lấy, tên người kiểm; bỏ dấu. */
@@ -121,8 +123,15 @@ export function filterQueueOnPage(
   const order = filters.order.trim();
   const picker = filters.picker.trim();
   const starter = filters.starter.trim();
+  const q = (filters.q ?? "").trim();
   return rows.filter(
     (row) =>
+      // Ô tìm chính: số đơn, số nhiệm vụ, người lấy, người kiểm
+      (!q ||
+        textIncludes(row.orderNumber, q) ||
+        textIncludes(row.taskNumber, q) ||
+        textIncludes(row.pickerName, q) ||
+        textIncludes(row.startedByName, q)) &&
       (!order || textIncludes(row.orderNumber, order) || textIncludes(row.orderId, order)) &&
       (!picker || textIncludes(row.pickerName, picker)) &&
       (!starter || textIncludes(row.startedByName, starter)),

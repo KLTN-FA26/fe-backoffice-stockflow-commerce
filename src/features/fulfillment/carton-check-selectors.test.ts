@@ -8,11 +8,13 @@ import {
   checkedCarton,
   labeledCarton,
   printedCarton,
+  queueRow,
   startedSession,
 } from "./__fixtures__/carton-check";
-import { toCartonCheckSession } from "./carton-check-api";
+import { displaySessionStatus, toCartonCheckSession } from "./carton-check-api";
 import {
   completionReadiness,
+  filterQueueOnPage,
   findCarton,
   lineCartonUnits,
   removedCartons,
@@ -161,5 +163,31 @@ describe("findCarton / removedCartons / sortedCartons", () => {
   it("thùng xếp theo số thứ tự; thùng đã loại liệt kê riêng", () => {
     expect(sortedCartons(mixed).map((c) => c.packageNo)).toEqual([1, 2, 3, 4]);
     expect(removedCartons(mixed).map((c) => c.lpn)).toEqual(["LPN000004"]);
+  });
+});
+
+describe("filterQueueOnPage — ô tìm chính của hàng chờ (BE không có tìm → lọc trang đang xem)", () => {
+  const row = (overrides: Parameters<typeof queueRow>[0]) => {
+    const dto = queueRow(overrides);
+    return { ...dto, status: displaySessionStatus(dto.status) };
+  };
+  const rows = [
+    row({ taskId: "t1", orderNumber: "SO-20261010-000431", pickerName: "Hoàng Anh Tuấn" }),
+    row({ taskId: "t2", orderNumber: "SO-20261010-000500", pickerName: "Lê Thu Hà" }),
+  ];
+  const none = { order: "", picker: "", starter: "" };
+
+  it("khớp số đơn hoặc người lấy, bỏ dấu / hoa thường", () => {
+    expect(filterQueueOnPage(rows, { ...none, q: "000500" }).map((r) => r.taskId)).toEqual(["t2"]);
+    expect(filterQueueOnPage(rows, { ...none, q: "hoang anh" }).map((r) => r.taskId)).toEqual([
+      "t1",
+    ]);
+  });
+
+  it("ô trống / chỉ khoảng trắng → giữ mọi dòng; kết hợp với lọc cột", () => {
+    expect(filterQueueOnPage(rows, { ...none, q: "  " })).toHaveLength(2);
+    expect(
+      filterQueueOnPage(rows, { ...none, q: "SO-2026", picker: "thu" }).map((r) => r.taskId),
+    ).toEqual(["t2"]);
   });
 });

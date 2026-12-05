@@ -232,7 +232,6 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     loadFailed: "Không tải được bản đồ kho — xem lộ trình theo danh sách điểm dừng.",
     shelfTitle: (code: string) => `Kệ ${code}`,
     shelfCount: (count: number) => (count > 0 ? `${count} bin cần tới` : "Không có bin cần tới"),
-    shelfHint: "Bấm một kệ trên bản đồ để xem bin cần tới ở kệ đó.",
     binTarget: (code: string, sequence: number) => `Điểm ${sequence} — ${code}: mở quét`,
   },
   /** Chọn vị trí trên mặt bằng 2D — vd vị trí đích của lệnh chuyển thùng (docs 11 §4.1 bước 1–2). */

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { FULFILLMENT_COLUMNS, PICK_API_STATUSES, WORKSPACE_PATHS } from "@/constants";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useFulfillmentTasks } from "@/features/fulfillment/queries";
@@ -41,6 +42,9 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
   // Lọc chữ trên header cột (mỗi cột một khoá URL) — gửi BE `search`; khi cả hai ô cùng có, ô thứ hai lọc trên trang đang xem
   const [taskQ, setTaskQParam] = useQueryState("taskQ", parseAsString.withDefault(""));
   const [orderQ, setOrderQParam] = useQueryState("orderQ", parseAsString.withDefault(""));
+  // Ô tìm chính trên thanh tìm — BE `search` (số nhiệm vụ / số đơn), gõ chờ 300 ms
+  const [q, setQParam] = useQueryState("q", parseAsString.withDefault(""));
+  const debouncedQ = useDebouncedValue(q, 300).trim();
   const { config, updateConfig } = usePageConfig<TaskPageConfig>(
     STORAGE_KEY[scope],
     defaultConfig(scope),
@@ -54,13 +58,13 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
       warehouseId: warehouse,
       assignedUserId: assignee ?? undefined,
       // BE tìm một chuỗi trên mã task hoặc số đơn; ô còn lại (nếu cả hai cùng có) lọc tiếp trên trang đang xem
-      search: taskQ.trim() || orderQ.trim() || undefined,
+      search: debouncedQ || taskQ.trim() || orderQ.trim() || undefined,
     },
     { enabled: canRead },
   );
 
   const pageFiltered = taskQ.trim() !== "" || orderQ.trim() !== "";
-  const hasFilters = status !== null || assignee !== null || pageFiltered;
+  const hasFilters = status !== null || assignee !== null || pageFiltered || q.trim() !== "";
   const data = query.data;
   const rows = data ? filterTasksOnPage(data.items, { task: taskQ, order: orderQ }) : [];
   const emptyState: TaskListEmptyState = !data
@@ -97,7 +101,12 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     void setOrderQParam(value || null);
     void setPage(1);
   };
+  const setQ = (value: string) => {
+    void setQParam(value || null);
+    void setPage(1);
+  };
   const clearFilters = () => {
+    void setQParam(null);
     void setStatusParam(null);
     void setAssigneeParam(null);
     void setTaskQParam(null);
@@ -132,6 +141,8 @@ export function useTaskListState(scope: FulfillmentScope, canRead: boolean) {
     status,
     warehouse,
     assignee,
+    q,
+    setQ,
     taskQ,
     orderQ,
     rows,

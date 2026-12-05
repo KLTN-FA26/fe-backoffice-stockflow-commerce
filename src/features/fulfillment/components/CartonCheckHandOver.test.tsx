@@ -66,7 +66,10 @@ describe("Giao phiên kiểm thùng", () => {
     await user.click(within(dialog).getByRole("button", { name: L.submit }));
     await waitFor(() => expect(put).toHaveBeenCalledWith(URL, { assignedUserId: OTHER_PICKER_ID }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((await screen.findAllByText("Nguyễn Văn Đạt")).length).toBeGreaterThan(0);
+    // Người kiểm nằm trên dòng meta dưới số đơn: "Người bắt đầu: <tên>"
+    expect(
+      await screen.findByText(`${UI_LABELS.cartonCheck.status.starter}: Nguyễn Văn Đạt`),
+    ).toBeInTheDocument();
   });
 
   it("không giao lại cho người đang giữ phiên: nút Giao khoá, nói rõ lý do", async () => {

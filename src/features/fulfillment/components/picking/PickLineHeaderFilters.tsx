@@ -2,7 +2,7 @@
 
 import { PICK_LINE_LABELS, UI_LABELS } from "@/constants";
 import { statusLabelVi } from "@/lib/status-map";
-import { filterPickLines } from "@/features/fulfillment/pick-line-selectors";
+import { filterPickLines, openLinesFirst } from "@/features/fulfillment/pick-line-selectors";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import {
   ColumnFilterButton,
@@ -87,5 +87,5 @@ export function usePickLineHeaderFilters(lines: readonly PickLine[]): {
       }
     />
   ) : null;
-  return { rows: filterPickLines(lines, f.filters), headerFilters, emptyState };
+  return { rows: openLinesFirst(filterPickLines(lines, f.filters)), headerFilters, emptyState };
 }

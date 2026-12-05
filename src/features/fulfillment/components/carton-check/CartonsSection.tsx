@@ -43,7 +43,7 @@ export function CartonsSection({
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const cartons = sortedCartons(session);
   return (
-    <Section bare title={L.cartons.title} description={L.cartons.description}>
+    <Section bare title={L.cartons.title}>
       {cartons.length === 0 ? (
         <p className="text-ink-secondary text-[0.8125rem]">{L.cartons.empty}</p>
       ) : (

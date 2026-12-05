@@ -277,7 +277,27 @@ export function CartonCheckHeaderActions({
 
   return (
     <div className="flex flex-col items-end gap-1.5 print:hidden">
+      {created && <p className={HINT}>{created}</p>}
+      {blockedReason && <p className={HINT}>{blockedReason}</p>}
+      {holdText && access.canPrintSet && !blockedReason && <p className={HINT}>{holdText}</p>}
+      {pdfError && (
+        <p role="alert" className="text-danger max-w-[22rem] text-right text-xs">
+          {pdfError}
+        </p>
+      )}
+      {labelPrint.error && (
+        <p role="alert" className="text-danger max-w-[22rem] text-right text-xs">
+          {labelPrint.error}
+        </p>
+      )}
+      {idle && <p className={HINT}>{idle}</p>}
+      {/* Dòng chữ (tạo lúc, lý do khoá…) nằm trên, hàng nút nằm dưới */}
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {done && (
+          <span className="text-positive-ink bg-positive/10 inline-flex h-(--action-h) items-center gap-1.5 rounded-(--action-radius) px-2.5 text-[0.8125rem] font-medium">
+            <CheckCircle2 className="size-3.5" aria-hidden /> {A.doneChip(formatClock(done))}
+          </span>
+        )}
         {hasButtons && (
           <SplitActions
             primary={model.primary ? render(model.primary) : undefined}
@@ -301,26 +321,7 @@ export function CartonCheckHeaderActions({
             <CheckCircle2 className="size-3.5" /> {A.complete}
           </Button>
         )}
-        {done && (
-          <span className="text-positive-ink bg-positive/10 inline-flex h-(--action-h) items-center gap-1.5 rounded-(--action-radius) px-2.5 text-[0.8125rem] font-medium">
-            <CheckCircle2 className="size-3.5" aria-hidden /> {A.doneChip(formatClock(done))}
-          </span>
-        )}
       </div>
-      {created && <p className={HINT}>{created}</p>}
-      {blockedReason && <p className={HINT}>{blockedReason}</p>}
-      {holdText && access.canPrintSet && !blockedReason && <p className={HINT}>{holdText}</p>}
-      {pdfError && (
-        <p role="alert" className="text-danger max-w-[22rem] text-right text-xs">
-          {pdfError}
-        </p>
-      )}
-      {labelPrint.error && (
-        <p role="alert" className="text-danger max-w-[22rem] text-right text-xs">
-          {labelPrint.error}
-        </p>
-      )}
-      {idle && <p className={HINT}>{idle}</p>}
       {dialog === "complete" && (
         <CompleteDialog session={session} onClose={() => setDialog(null)} />
       )}

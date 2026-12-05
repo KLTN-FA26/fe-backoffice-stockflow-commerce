@@ -37,6 +37,8 @@ export function useCartonCheckQueueState(canRead: boolean) {
   const [orderQ, setOrderQ] = useQueryState("orderQ", parseAsString.withDefault(""));
   const [pickerQ, setPickerQ] = useQueryState("pickerQ", parseAsString.withDefault(""));
   const [starterQ, setStarterQ] = useQueryState("starterQ", parseAsString.withDefault(""));
+  // Ô tìm chính — BE không có tham số tìm → cũng chỉ lọc trên trang đang xem
+  const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminPackingQueueConfig,
     DEFAULT_QUEUE_CONFIG,
@@ -55,8 +57,8 @@ export function useCartonCheckQueueState(canRead: boolean) {
   // Mở bằng nút của toast ("Kiểm thùng →") → làm nổi đơn vừa lấy xong (`?highlight=<taskId>`)
   const highlight = useRowHighlight(query.data !== undefined);
 
-  const pageFilters = { order: orderQ, picker: pickerQ, starter: starterQ };
-  const pageFiltered = Boolean(orderQ.trim() || pickerQ.trim() || starterQ.trim());
+  const pageFilters = { order: orderQ, picker: pickerQ, starter: starterQ, q };
+  const pageFiltered = Boolean(q.trim() || orderQ.trim() || pickerQ.trim() || starterQ.trim());
   const filtered = !!status || pageFiltered;
   const data = query.data;
   const rows = data ? filterQueueOnPage(data.items, pageFilters) : [];
@@ -86,6 +88,8 @@ export function useCartonCheckQueueState(canRead: boolean) {
     rows,
     pageFilters,
     pageFiltered,
+    q,
+    setQ: textSetter(setQ),
     setOrderQ: textSetter(setOrderQ),
     setPickerQ: textSetter(setPickerQ),
     setStarterQ: textSetter(setStarterQ),
@@ -101,6 +105,7 @@ export function useCartonCheckQueueState(canRead: boolean) {
       void setPage(1);
     },
     clearFilters: () => {
+      void setQ(null);
       void setStatus(null);
       void setOrderQ(null);
       void setPickerQ(null);

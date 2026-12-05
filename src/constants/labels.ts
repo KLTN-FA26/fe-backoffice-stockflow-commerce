@@ -397,6 +397,9 @@ export const UI_LABELS = {
       // Lọc chữ trên header cột Mã task / Đơn hàng — BE không có tham số tìm
       columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
       summaryColumnSearch: "Tìm trong cột",
+      // Ô tìm chính — BE `search` (một phần số nhiệm vụ / số đơn)
+      search: "Tìm số nhiệm vụ hoặc số đơn…",
+      summarySearch: "Tìm kiếm chính",
       pageScope: "Lọc trong trang đang xem",
       // Chip thanh "Cấu hình" — phạm vi dữ liệu do BE quyết theo mã quyền (task-oversight:READ)
       scope: "Đang xem",
@@ -484,7 +487,6 @@ export const UI_LABELS = {
     taskTitle: (code: string) => `Nhiệm vụ ${code}`,
     taskInfoTitle: "Thông tin nhiệm vụ",
     // Object page ERP (backoffice-erp-ui B10–B11)
-    taskProfile: "Hồ sơ nhiệm vụ lấy hàng",
     taskLifecycle: "Vòng đời lấy hàng",
     startedAt: "Bắt đầu lấy hàng",
     pickedAt: "Lấy hàng xong",

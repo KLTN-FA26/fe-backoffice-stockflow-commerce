@@ -139,10 +139,10 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     expect(get.mock.calls.some(([url]) => url === "/orders")).toBe(false);
   });
 
-  it("không có ô tìm kiếm (BE không có search), không có lọc kho (kho của tab); có lọc trạng thái", async () => {
+  it("có ô tìm chính, không có lọc kho (kho của tab); có lọc trạng thái", async () => {
     const { get } = renderList(<PickingList />, IDENTITIES.warehouseManager);
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByPlaceholderText(FILTER.search)).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: FILTER.warehouse })).toBeNull();
     expect(lastListParams(get)).toMatchObject({ warehouseId: WAREHOUSE_ID });
     expect(screen.getByRole("link", { name: "3F4A5B6C" })).toHaveAttribute(
@@ -151,6 +151,18 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     );
     expect(screen.getByRole("button", { name: STATUS_TOOL })).toBeInTheDocument();
     expect(screen.getByText(/Đang xem: mọi nhiệm vụ của kho/)).toBeInTheDocument();
+  });
+
+  it("ô tìm chính: gửi BE `search`, chip 'Tìm kiếm chính'; X bỏ tìm", async () => {
+    const user = userEvent.setup();
+    const { get } = renderList(<PickingList />, IDENTITIES.warehouseStaff);
+    await screen.findByRole("link", { name: "3F4A5B6C" });
+    await user.type(screen.getByPlaceholderText(FILTER.search), "SO-2026");
+    await waitFor(() => expect(lastListParams(get)).toMatchObject({ search: "SO-2026" }));
+    await user.click(await screen.findByRole("button", { name: `Xoá ${FILTER.summarySearch}` }));
+    // Không tìm nữa → về lại danh sách đầu (query cũ còn trong cache nên không bắt buộc gọi lại API)
+    expect(screen.getByPlaceholderText(FILTER.search)).toHaveValue("");
+    expect(screen.queryByRole("button", { name: `Xoá ${FILTER.summarySearch}` })).toBeNull();
   });
 
   it("lọc Mã task trên header cột: gửi BE `search`, chip 'Tìm trong cột'; X trả lại dòng", async () => {

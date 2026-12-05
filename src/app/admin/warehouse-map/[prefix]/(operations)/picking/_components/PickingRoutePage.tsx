@@ -14,6 +14,7 @@ const routeMap: PickRouteMapSlot = (warehouseId, path, handlers) => (
   <WarehouseRouteMap
     warehouseId={warehouseId}
     path={path}
+    legend={false}
     onTargetClick={handlers?.onTargetClick}
     shelfAction={handlers?.shelfAction}
   />

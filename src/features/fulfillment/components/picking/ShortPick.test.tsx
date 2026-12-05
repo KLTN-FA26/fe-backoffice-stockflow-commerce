@@ -163,8 +163,11 @@ describe("Báo thiếu thùng trong hộp quét theo bin (BE POST …/short, X-S
     expect(await screen.findByText(L.onHoldForShort(1))).toBeInTheDocument();
     const table = screen.getByRole("table", { name: L.sectionTitle });
     expect(within(table).getByRole("columnheader", { name: L.shortColumn })).toBeInTheDocument();
-    const row = within(table).getAllByRole("row")[1] as HTMLElement;
-    expect(within(row).getByText("Thiếu")).toBeInTheDocument();
+    // Dòng chờ lấy xếp lên đầu → tìm dòng thiếu theo nội dung, không theo vị trí
+    const row = within(table)
+      .getAllByRole("row")
+      .find((r) => within(r).queryByText("Thiếu")) as HTMLElement;
+    expect(row).toBeDefined();
     expect(within(row).getByText(L.shortReasons.NOT_FOUND)).toBeInTheDocument();
     expect(within(row).getAllByText("3").length).toBeGreaterThan(0);
   });
@@ -197,7 +200,7 @@ describe("Báo thiếu thùng trong hộp quét theo bin (BE POST …/short, X-S
 });
 
 describe("Phân bổ lại dòng thiếu — người phân việc (BE POST …/reallocation)", () => {
-  it("điều phối thấy Phân bổ lại ở dòng SHORT, xác nhận → POST reallocation, dòng mới ở cuối bảng", async () => {
+  it("điều phối thấy Phân bổ lại ở dòng SHORT, xác nhận → POST reallocation, dòng mới (chờ lấy) nằm trong nhóm chờ lấy ở đầu bảng", async () => {
     const user = userEvent.setup();
     vi.spyOn(toast, "success").mockImplementation(() => "");
     const { post } = renderPickingDetail(IDENTITIES.orderCoordinator, picking(OTHER_PICKER_ID), {
@@ -218,8 +221,13 @@ describe("Phân bổ lại dòng thiếu — người phân việc (BE POST …/
     );
     const table = screen.getByRole("table", { name: L.sectionTitle });
     await waitFor(() => {
-      const rows = within(table).getAllByRole("row");
-      expect(rows[rows.length - 1]).toHaveTextContent(REALLOCATED_BIN);
+      // Dòng mới là dòng chờ lấy → nằm trong nhóm chờ lấy ở đầu bảng (trước dòng Thiếu đã huỷ)
+      const texts = within(table)
+        .getAllByRole("row")
+        .map((r) => r.textContent ?? "");
+      const at = texts.findIndex((t) => t.includes(REALLOCATED_BIN));
+      expect(at).toBeGreaterThan(0);
+      expect(texts.slice(1, at + 1).every((t) => t.includes("Chờ lấy"))).toBe(true);
     });
     expect(screen.queryByText(L.onHoldForShort(1))).toBeNull();
   });

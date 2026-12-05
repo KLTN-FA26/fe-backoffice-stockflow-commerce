@@ -94,7 +94,7 @@ describe("PickingDetail — nút Về đơn sau khi lấy hàng xong", () => {
       lines: apiPickLines(),
     });
     expect(
-      await screen.findByRole("region", { name: UI_LABELS.fulfillment.taskProfile }),
+      await screen.findByRole("list", { name: UI_LABELS.fulfillment.taskLifecycle }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });

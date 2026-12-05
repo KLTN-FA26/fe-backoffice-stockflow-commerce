@@ -135,6 +135,8 @@ export const ADMIN_ROUTES = {
   inventoryItems: {
     list: `${ADMIN_BASE}/inventory`,
     detail: (id: string) => `${ADMIN_BASE}/inventory/${id}`,
+    /** Tồn kho lọc sẵn theo mã SKU (khoá URL `itemSku` của lọc cột SKU) — khi chỉ có mã, chưa có id. */
+    bySku: (sku: string) => `${ADMIN_BASE}/inventory?itemSku=${encodeURIComponent(sku)}`,
   },
   /** Bảng giá riêng của khách hàng — BE `CustomerPriceController` (`?customerId=` giữ khách đang chọn). */
   customerPrices: {
@@ -310,6 +312,11 @@ export const ADMIN_ROUTES = {
   lots: {
     list: `${ADMIN_BASE}/inventory/lots`,
     detail: (id: string) => `${ADMIN_BASE}/inventory/lots/${id}`,
+    /** Truy xuất lô lọc sẵn theo số lô (+ SKU) — tham số BE `lotNumber`, `sku` (`useLotTraceFilters`). */
+    byNumber: (lotNumber: string, sku?: string) =>
+      `${ADMIN_BASE}/inventory/lots?lotNumber=${encodeURIComponent(lotNumber)}${
+        sku ? `&sku=${encodeURIComponent(sku)}` : ""
+      }`,
   },
   /** Hàng chờ duyệt lịch thanh toán mặc định của khách (BE `GET /customers/payment-schedules`, §E4). */
   paymentSchedules: `${ADMIN_BASE}/payment/payment-schedules`,

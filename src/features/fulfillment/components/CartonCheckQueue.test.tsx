@@ -110,6 +110,29 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     expect(within(row).getByText(L.status.you)).toBeInTheDocument();
   });
 
+  it("ô tìm chính: lọc trang đang xem theo số đơn / người lấy, ghi URL, chip 'Tìm kiếm chính', không gọi lại API; X trả lại", async () => {
+    const user = userEvent.setup();
+    const { get, urls } = renderQueue([
+      queueRow(),
+      queueRow({
+        taskId: "4a3d0b21-8c2e-4f66-8d1b-2e3f4a5b6c7d",
+        orderNumber: "SO-20261010-000500",
+        pickerName: "Lê Thu Hà",
+      }),
+    ]);
+    await screen.findByText("SO-20261010-000500");
+    const calls = queueCalls(get).length;
+    await user.type(screen.getByPlaceholderText(L.filters.search), "thu ha");
+    await waitFor(() => expect(screen.queryByText("SO-20261010-000431")).toBeNull());
+    expect(screen.getByText("SO-20261010-000500")).toBeInTheDocument();
+    expect(screen.getByText(L.filters.pageScope)).toBeInTheDocument();
+    expect(urls.at(-1)).toContain("q=thu");
+    // BE hàng chờ không có tham số tìm → gõ chữ không gọi lại API
+    expect(queueCalls(get)).toHaveLength(calls);
+    await user.click(screen.getByRole("button", { name: `Xoá ${L.filters.summarySearch}` }));
+    expect(await screen.findByText("SO-20261010-000431")).toBeInTheDocument();
+  });
+
   it("lọc Người lấy trên header cột: thu hẹp trang đang xem, chip 'Tìm trong cột', không gọi lại API; X trả lại", async () => {
     const user = userEvent.setup();
     const { get } = renderQueue([
@@ -156,11 +179,11 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     );
   });
 
-  it("không có ô tìm kiếm / lọc kho; lọc trạng thái qua toolbar → gửi status + kho của tab, ghi URL, về trang đầu; Đặt lại bỏ lọc", async () => {
+  it("có ô tìm chính, không có lọc kho; lọc trạng thái qua toolbar → gửi status + kho của tab, ghi URL, về trang đầu; Đặt lại bỏ lọc", async () => {
     const user = userEvent.setup();
     const { get, urls } = renderQueue([queueRow()]);
     await screen.findByText("SO-20261010-000431");
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByPlaceholderText(L.filters.search)).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: L.filters.warehouse })).toBeNull();
     // Chưa lọc gì → viên Trạng thái không có X, nút Đặt lại bị khoá
     expect(screen.queryByRole("button", { name: `Xoá ${L.filters.status}` })).toBeNull();
