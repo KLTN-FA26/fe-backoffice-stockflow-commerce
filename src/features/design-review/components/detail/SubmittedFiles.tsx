@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Download, Eye } from "lucide-react";
 
 import { DESIGN_ARTIFACT_ROLE_LABELS } from "@/constants";
@@ -9,10 +8,12 @@ import { safeHttpUrl } from "@/lib/api/signed-url";
 import { formatDateTime } from "@/lib/format/date";
 
 import { designReviewErrorMessage } from "@/features/design-review/errors";
-import { useArtifactLink, useFetchArtifactLink } from "@/features/design-review/queries";
+import {
+  useFetchArtifactLink,
+  useFetchArtifactViewLink,
+} from "@/features/design-review/queries";
 import { fileSizeLabel, labelOf } from "@/features/design-review/selectors";
 
-import { SignedFilePreview } from "@/components/backoffice/SignedFilePreview";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
@@ -22,34 +23,17 @@ import { DESIGN_DETAIL_LABELS as L } from "../copy";
 import type { DesignArtifact } from "@/features/design-review/types";
 import type { Submission } from "@/features/design-review/selectors";
 
-function ArtifactViewer({ designId, artifact }: { designId: string; artifact: DesignArtifact }) {
-  const link = useArtifactLink(designId, artifact.artifactId, true);
-  if (link.isError)
-    return <p className="text-danger text-xs">{designReviewErrorMessage(link.error)}</p>;
-  if (!link.data) return <p className="text-ink-tertiary text-xs">Đang lấy link xem file…</p>;
-  return (
-    <SignedFilePreview
-      url={link.data.url}
-      contentType={artifact.contentType}
-      alt={artifact.originalName}
-      onRefresh={() => void link.refetch()}
-    />
-  );
-}
-
 /** The preview image is already shown in the "Xem trước" panel beside this one, so it is not listed again. */
 const listed = (artifacts: DesignArtifact[]) =>
   artifacts.filter((artifact) => artifact.role !== "CUSTOMER_PREVIEW");
 
 function ArtifactRow({
   artifact,
-  viewing,
-  onToggleView,
+  onView,
   onDownload,
 }: {
   artifact: DesignArtifact;
-  viewing: boolean;
-  onToggleView: () => void;
+  onView: () => void;
   onDownload: () => void;
 }) {
   return (
@@ -63,14 +47,8 @@ function ArtifactRow({
       <span className="text-ink-tertiary text-xs tabular-nums">
         {fileSizeLabel(artifact.sizeBytes)} · {formatDateTime(artifact.storedAt)}
       </span>
-      <Button
-        type="button"
-        size="xs"
-        variant="outline"
-        aria-pressed={viewing}
-        onClick={onToggleView}
-      >
-        <Eye className="size-3.5" /> {viewing ? "Ẩn" : "Xem"}
+      <Button type="button" size="xs" variant="outline" onClick={onView}>
+        <Eye className="size-3.5" /> Xem
       </Button>
       <Button type="button" size="xs" variant="outline" onClick={onDownload}>
         <Download className="size-3.5" /> Tải về
@@ -81,7 +59,8 @@ function ArtifactRow({
 
 /**
  * Bộ file đang chờ duyệt (bản mới nhất mỗi loại) + "Các lần gửi trước" luôn hiện ngay dưới (backoffice-erp-ui B15: không
- * thu gọn mục). Nút Xem / Ẩn chỉ bật trình xem của một file.
+ * thu gọn mục). "Xem" mở file ở tab mới để trình duyệt hiện thẳng (link BE ký `inline`); "Tải về" lưu file (`attachment`).
+ * Cả hai lấy link mới lúc bấm vì link ký ngắn hạn.
  */
 export function SubmittedFiles({
   designId,
@@ -90,10 +69,10 @@ export function SubmittedFiles({
   designId: string;
   submission: Submission;
 }) {
-  const [viewing, setViewing] = useState<string | null>(null);
-  const fetchLink = useFetchArtifactLink(designId);
-  const download = (artifactId: string) =>
-    void fetchLink(artifactId).then(
+  const fetchViewLink = useFetchArtifactViewLink(designId);
+  const fetchDownloadLink = useFetchArtifactLink(designId);
+  const openInTab = (fetch: (artifactId: string) => Promise<{ url: string }>, artifactId: string) =>
+    void fetch(artifactId).then(
       (link) => {
         const url = safeHttpUrl(link.url);
         if (url) window.open(url, "_blank", "noopener,noreferrer");
@@ -105,17 +84,12 @@ export function SubmittedFiles({
     <ArtifactRow
       key={artifact.artifactId}
       artifact={artifact}
-      viewing={viewing === artifact.artifactId}
-      onToggleView={() =>
-        setViewing((current) => (current === artifact.artifactId ? null : artifact.artifactId))
-      }
-      onDownload={() => download(artifact.artifactId)}
+      onView={() => openInTab(fetchViewLink, artifact.artifactId)}
+      onDownload={() => openInTab(fetchDownloadLink, artifact.artifactId)}
     />
   );
   const current = listed(submission.current);
   const previous = listed(submission.previous);
-  const all = [...current, ...previous];
-  const viewed = all.find((artifact) => artifact.artifactId === viewing);
 
   return (
     <DetailPanel title={L.files} count={current.length} description={L.filesDescription}>
@@ -131,11 +105,6 @@ export function SubmittedFiles({
             <span className="text-ink-tertiary font-normal tabular-nums">{previous.length}</span>
           </h3>
           <ul className="divide-y divide-(--table-line)">{previous.map(row)}</ul>
-        </div>
-      )}
-      {viewed && (
-        <div className="mt-3">
-          <ArtifactViewer designId={designId} artifact={viewed} />
         </div>
       )}
     </DetailPanel>
