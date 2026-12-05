@@ -7,6 +7,7 @@ import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { Alert } from "@/components/shared/Alert";
 import { Button } from "@/components/ui/button";
 
+import { orderByPackage, parcelNames } from "../../lib/box-colors";
 import { buildEditorState } from "../../editor/build-state";
 import { useActiveVehicleTypes } from "../../queries";
 
@@ -87,6 +88,8 @@ export function PlacementEditorGate({
       openedVersion={opened.version}
       doors={doors}
       typeNames={typeNames}
+      orders={orderByPackage(plan.packages, plan.shipments)}
+      names={parcelNames(plan.packages)}
       onExit={onExit}
     />
   );

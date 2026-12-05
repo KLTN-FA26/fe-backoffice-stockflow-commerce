@@ -5,7 +5,11 @@ import { useState } from "react";
 import { LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { canDownloadLoadingSheet } from "@/features/load-planning/lifecycle";
-import { colorMapForLayouts } from "@/features/load-planning/lib/palette";
+import {
+  buildBoxColorMap,
+  orderByPackage,
+  parcelNames,
+} from "@/features/load-planning/lib/box-colors";
 import {
   layoutsForItemTable,
   productNamesByPart,
@@ -65,7 +69,12 @@ export function LoadingTab({
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const tray = unplacedParcels(plan);
   const vehicle = plan.vehicles.find((v) => v.seq === seq) ?? plan.vehicles[0];
-  const colorMap = colorMapForLayouts(layouts ?? []);
+  const orders = orderByPackage(plan.packages, plan.shipments);
+  const names = parcelNames(plan.packages);
+  const colorMap = buildBoxColorMap(
+    (layouts ?? []).flatMap((layout) => layout.boxes),
+    orders,
+  );
   const productNames = productNamesByPart(plan.packages);
   const typeNames = new Map(plan.vehicleTypes.map((t) => [t.vehicleTypeId, vehicleTypeName(t)]));
   // Chỉ kiện còn trên khay mới được gửi: kiện đã lên xe sau một lần tính lại phải rời lựa chọn
@@ -98,6 +107,8 @@ export function LoadingTab({
             vehicle={vehicle}
             layout={layouts?.find((layout) => layout.seq === vehicle.seq)}
             colorMap={colorMap}
+            orders={orders}
+            names={names}
             canDownloadSheet={canDownloadLoadingSheet(plan)}
             canRecalculate={actions.recalculateVehicle}
             canEditInputs={actions.editInputs}

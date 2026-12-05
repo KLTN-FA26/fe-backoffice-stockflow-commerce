@@ -1,11 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
 import {
   FULFILLMENT_PICK_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
-  ORDER_FLOW_LABELS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
 import { PACK_SHIPMENT_STATUS } from "@/constants/statuses";
@@ -13,22 +10,27 @@ import { usePermissionChecker } from "@/lib/auth";
 import { useFulfillmentTasks } from "@/features/fulfillment/queries";
 import { useLoadPlanCandidates } from "@/features/load-planning/queries";
 import { useShipments } from "@/features/shipping/queries";
-import { Button } from "@/components/ui/button";
 
-import { buildOrderFlowLinks } from "./order-flow-links";
+import { buildOrderFlowLinks, isBatchLink } from "./order-flow-links";
 
-import type { OrderFlowSlotProps } from "@/features/order";
+import type { ReactNode } from "react";
+import type { OrderFlowLinkItem, OrderFlowSlotProps } from "@/features/order";
 import { ORDER_FLOW_STATUSES } from "@/features/order";
 
 const MAX_ROWS = 50;
 
 /**
- * Hàng nút ở header chi tiết đơn (WF-04 UX-Q3): đi thẳng tới nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / lập kế hoạch
- * xếp xe / chuyến xe của đơn, theo trạng thái từng nhiệm vụ và lô — không phải tìm qua tab và mã. Nhiệm vụ: BE
- * `GET /fulfillment/tasks?orderId=`, lô giao: `GET /fulfillment/shipments?orderId=`. Mỗi nguồn chỉ gọi khi người xem có
- * quyền đọc; lỗi tải → không hiện nút tương ứng, không báo lỗi (người đọc vẫn dùng các tab như trước).
+ * Việc kho của đơn cho header chi tiết đơn (WF-04 UX-Q3): nhiệm vụ lấy hàng / trạm kiểm thùng / lập kế hoạch xếp xe theo
+ * trạng thái từng nhiệm vụ và lô. Không tự vẽ nút: gọi `children(links)` để header gộp vào nút split của đơn (nút chính + ▾).
+ * Liên kết tới lô giao / kế hoạch / chuyến xe nằm ở thẻ từng đợt giao (`OrderBatchFlowLinks`), không ở header. Nhiệm vụ:
+ * BE `GET /fulfillment/tasks?orderId=`, lô giao: `GET /fulfillment/shipments?orderId=`. Mỗi nguồn chỉ gọi khi người xem có
+ * quyền đọc; lỗi tải → không có đích tương ứng, không báo lỗi (người đọc vẫn dùng các tab như trước).
  */
-export function OrderFlowLinks({ orderId, status }: OrderFlowSlotProps) {
+export function OrderFlowLinks({
+  orderId,
+  status,
+  children,
+}: OrderFlowSlotProps & { children: (links: readonly OrderFlowLinkItem[]) => ReactNode }) {
   const can = usePermissionChecker();
   const inFlow = ORDER_FLOW_STATUSES.includes(status);
   const canTasks = inFlow && can(FULFILLMENT_PICK_PERMISSIONS.read);
@@ -49,21 +51,6 @@ export function OrderFlowLinks({ orderId, status }: OrderFlowSlotProps) {
     shipments: shipmentRows,
     unplannedShipmentIds: new Set((candidates.data ?? []).map((candidate) => candidate.shipmentId)),
     can,
-  });
-  if (links.length === 0) return null;
-  return (
-    <nav aria-label={ORDER_FLOW_LABELS.groupAria} className="flex flex-wrap gap-2 lg:justify-end">
-      {links.map((link) => (
-        <Button
-          key={link.key}
-          asChild
-          variant="outline"
-          size="sm"
-          className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
-        >
-          <Link href={link.href}>{link.label}</Link>
-        </Button>
-      ))}
-    </nav>
-  );
+  }).filter((link) => !isBatchLink(link));
+  return children(links);
 }

@@ -118,6 +118,7 @@ export function ActionTrigger({
   label,
   onClick,
   href,
+  newTab = false,
   disabled,
   danger = false,
   loading = false,
@@ -127,6 +128,8 @@ export function ActionTrigger({
   label: ReactNode;
   onClick?: () => void;
   href?: string;
+  /** `href` mở ở tab mới (trang in / xem tài liệu). */
+  newTab?: boolean;
   disabled?: boolean;
   /** Việc phá huỷ (huỷ, xoá, từ chối, đóng…). */
   danger?: boolean;
@@ -148,7 +151,11 @@ export function ActionTrigger({
   if (href && !disabled)
     return (
       <Button asChild size="sm" variant={variant} className={className} title={title}>
-        <Link href={href} onClick={() => inMenu && slot.close()}>
+        <Link
+          href={href}
+          onClick={() => inMenu && slot.close()}
+          {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
           {icon}
           {label}
         </Link>

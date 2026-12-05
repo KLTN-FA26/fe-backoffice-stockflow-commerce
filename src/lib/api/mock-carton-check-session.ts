@@ -60,6 +60,8 @@ export interface MockCheckSession {
   taskId: string;
   orderNumber: string;
   printSet?: MockPrintSet;
+  /** Mọi lần in bộ mẫu in, cũ trước (BE `printSetHistory`). */
+  printSetHistory?: MockPrintSet[];
   startedBy?: string;
   startedByName?: string;
   startedAt?: string;
@@ -251,8 +253,8 @@ export const mockToShip = (session: MockCheckSession): MockCarton[] =>
   session.cartons.filter((c) => c.status !== "REMOVED" && !c.shipmentId);
 
 /**
- * BE `CartonCheck.printSet` (BE-1): phát nhãn còn thiếu (nhãn đã có thì giữ), rồi các thùng chưa loại, chưa vào shipment
- * được in ở phiên bản hiện tại và phiên ghi lần in. Không thùng nào để in → 409 `LABEL_NOT_PRINTED`; phiên chưa bắt đầu /
+ * BE `CartonCheck.printSet` (BE-1): phát nhãn còn thiếu (nhãn đã có thì giữ), rồi các thùng chưa loại, chưa bàn giao
+ * (chưa vào shipment, hoặc shipment còn chờ xuất) được in ở phiên bản hiện tại và phiên ghi lần in. Không thùng nào để in → 409 `LABEL_NOT_PRINTED`; phiên chưa bắt đầu /
  * đã huỷ → 409 `PACK_STATE_CONFLICT` (route kiểm).
  */
 export function printMockSet(
@@ -262,7 +264,12 @@ export function printMockSet(
   printedByName: string | undefined,
 ): MockCarton[] {
   issueMockLabels(session, undefined, specs, at);
-  const toPrint = mockToShip(session)
+  // Anh chốt 05/12/2026: in lại được cả sau "Đã kiểm thùng", tới khi lô giao được bàn giao
+  const waiting = new Set(
+    session.shipments.filter((s) => s.status === "READY_TO_DISPATCH").map((s) => s.shipmentId),
+  );
+  const toPrint = session.cartons
+    .filter((c) => c.status !== "REMOVED" && (!c.shipmentId || waiting.has(c.shipmentId)))
     .filter((c) => c.labelVersion > 0)
     .sort((a, b) => a.packageNo - b.packageNo);
   if (toPrint.length === 0) {
@@ -274,6 +281,7 @@ export function printMockSet(
   }
   markMockPrinted(toPrint, at);
   session.printSet = { printedAt: at, printedByName, count: toPrint.length };
+  session.printSetHistory = [...(session.printSetHistory ?? []), session.printSet];
   return toPrint;
 }
 

@@ -21,12 +21,15 @@ export function DeliveryBatchRow({
   batch,
   riders = [],
   action,
+  flow,
   lockedHint,
 }: {
   batch: DeliveryBatch;
   /** Phiếu nhập hàng hoàn của các ca giao kèm đợt này (D58, §2.E mục 5). */
   riders?: readonly string[];
   action: ReactNode;
+  /** Nút split liên kết của đợt (chuyến xe / lô giao / kế hoạch); vắng = không có đích. */
+  flow?: ReactNode;
   /** Lý do không dời được (đã bàn giao…), chỉ truyền cho người có quyền dời. */
   lockedHint: string | null;
 }) {
@@ -45,7 +48,10 @@ export function DeliveryBatchRow({
           </span>
         )}
         {moved && <span className={`${CHIP} bg-bg-muted text-ink-secondary`}>{L.moved}</span>}
-        <span className="ml-auto">{action}</span>
+        <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {flow}
+          {action}
+        </span>
       </div>
       <div className="text-[0.8125rem]">
         <span className="text-ink-tertiary">{L.window}: </span>

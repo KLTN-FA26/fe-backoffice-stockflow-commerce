@@ -164,6 +164,13 @@ export const MODEL3D_VIEW_LABELS = {
   noViewDefaults:
     "Chưa vẽ được lưới với các giá trị lề hoặc đường nối hiện tại: kiểm tra lại mục Nâng cao.",
   loading: "Đang dựng model 3D…",
+  /** Chế độ xem cấu hình đã lưu: model và khuôn dựng lại từ file `.glb` trong kho. */
+  storedIntro:
+    "Model và khuôn phẳng dựng từ file .glb đang lưu, với vùng in của cấu hình này. Số ở ô nào trên model thì tìm đúng số đó trên khuôn phẳng.",
+  storedLoading: "Đang tải file .glb đã lưu…",
+  storedFailed: "Không tải được file .glb đã lưu nên chưa hiện model 3D và khuôn phẳng.",
+  storedNoView: "Cấu hình đang lưu chưa đủ vùng in để dựng model 3D và khuôn phẳng.",
+  retry: "Thử lại",
   canvas: "Model 3D của file, có lưới đánh số trên từng phần in. Kéo để xoay, cuộn để phóng to.",
   noWebGlTitle: "Trình duyệt này không hiện được 3D.",
   noWebGlText:

@@ -1,62 +1,51 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Printer } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
+import { downloadBlob, openPendingTab } from "@/lib/files/open-blob";
 import { cartonCheckErrorMessage } from "@/features/fulfillment/carton-check-errors";
 import { usePrintPackingSheet } from "@/features/fulfillment/carton-check-mutations";
-import { PrintPreviewDialog } from "@/components/shared/PrintPreviewDialog";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 
 const L = UI_LABELS.cartonCheck.sheet;
 
 /**
- * "In toàn bộ" (một mục trong nút ▾ của `PrintSetActions`): phiếu CẢ PHIÊN kiểu phiếu lấy hàng (anh chốt 02/12) — mỗi dòng một thùng, LPN bên trái | mã nhãn vận
- * chuyển bên phải, mỗi mã có QR + Code 128. Nhãn 100 × 150 từng thùng vẫn giữ. Bấm là tạo file luôn; xong thì bản in mở
- * trong hộp thoại (In / Tải xuống / Tạo lại). Lỗi hiện một câu ngắn trong hộp, không toast.
+ * "In toàn bộ" (một mục trong nút ▾ ở góc phải trên của trạm, `CartonCheckHeaderActions`): phiếu CẢ PHIÊN kiểu phiếu lấy
+ * hàng (anh chốt 02/12) — mỗi dòng một thùng, LPN bên trái | mã nhãn vận chuyển bên phải, mỗi mã có QR + Code 128. Nhãn
+ * 100 × 150 từng thùng vẫn giữ. Bấm là tạo file và mở ở TAB MỚI (trang xem PDF của trình duyệt, anh chốt 05/12/2026). Lỗi:
+ * đóng tab trống, báo một câu ngắn (`onError`), không toast.
  */
-export function PackingSheetAction({ taskId }: { taskId: string }) {
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pdf, setPdf] = useState<{ url: string; fileName: string } | null>(null);
+export function PackingSheetAction({
+  taskId,
+  label,
+  onError,
+  download = false,
+}: {
+  taskId: string;
+  label?: string;
+  /** Tải về máy thay vì mở tab mới. */
+  download?: boolean;
+  onError?: (message: string | null) => void;
+}) {
   const { mutate, isPending } = usePrintPackingSheet();
-
-  useEffect(() => (pdf ? () => URL.revokeObjectURL(pdf.url) : undefined), [pdf]);
-
-  const generate = () => {
-    setError(null);
-    mutate(taskId, {
-      onSuccess: ({ blob, fileName }) => setPdf({ url: URL.createObjectURL(blob), fileName }),
-      onError: (failure) => setError(cartonCheckErrorMessage(failure, { context: "print" })),
-    });
-  };
-
   return (
-    <>
-      <ActionTrigger
-        icon={Printer}
-        label={L.action}
-        onClick={() => {
-          setOpen(true);
-          generate();
-        }}
-      />
-      {open && (
-        <PrintPreviewDialog
-          labels={L}
-          description={L.description}
-          file={pdf}
-          isPending={isPending}
-          error={error}
-          onGenerate={generate}
-          onClose={() => {
-            setOpen(false);
-            setPdf(null);
-            setError(null);
-          }}
-        />
-      )}
-    </>
+    <ActionTrigger
+      icon={download ? Download : Printer}
+      label={label ?? L.action}
+      loading={isPending}
+      onClick={() => {
+        onError?.(null);
+        const tab = download ? null : openPendingTab();
+        mutate(taskId, {
+          onSuccess: ({ blob, fileName }) =>
+            tab ? tab.show(blob, fileName) : downloadBlob(blob, fileName),
+          onError: (failure) => {
+            tab?.close();
+            onError?.(cartonCheckErrorMessage(failure, { context: "print" }));
+          },
+        });
+      }}
+    />
   );
 }

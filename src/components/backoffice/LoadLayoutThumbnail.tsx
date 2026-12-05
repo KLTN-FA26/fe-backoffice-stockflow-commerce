@@ -83,6 +83,8 @@ function LoadLayoutThumbnail({
   return (
     <Link
       href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       aria-label={T.open}
       className="hover:bg-bg-subtle flex shrink-0 items-center gap-4 rounded-[var(--r-sm)] p-1"
     >

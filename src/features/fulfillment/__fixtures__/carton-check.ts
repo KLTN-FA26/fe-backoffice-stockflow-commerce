@@ -122,6 +122,8 @@ export function apiSession(overrides: Partial<CartonCheckSessionDto> = {}): Cart
     shipments: [],
     skusWithoutCartonSpec: [],
     labelsToPrint: 0,
+    printSetStale: false,
+    printSetHistory: [],
     ...overrides,
   };
 }
@@ -144,6 +146,8 @@ export const allPrintedSession = () =>
   startedSession({
     orderLocked: true,
     printSet: PRINT_SET,
+    printSetCreated: PRINT_SET,
+    printSetHistory: [PRINT_SET],
     cartons: [
       printedCarton(),
       printedCarton({
@@ -163,6 +167,8 @@ export const allLabeledSession = () =>
   startedSession({
     orderLocked: true,
     printSet: PRINT_SET,
+    printSetCreated: PRINT_SET,
+    printSetHistory: [PRINT_SET],
     lines: apiSession().lines.map((line) => ({
       ...line,
       checkedCartons: 1,

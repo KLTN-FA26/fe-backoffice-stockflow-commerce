@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { Hand, Printer, RefreshCw, Repeat, Trash2 } from "lucide-react";
 
 import { ADMIN_ROUTES, LOAD_PLAN_PRINT_LABELS, LOAD_PLANNING_LABELS, UI_LABELS } from "@/constants";
@@ -7,14 +9,20 @@ import { VehicleViewer } from "../viewer/VehicleViewer";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { SplitActions } from "@/components/shared/SplitActions";
 
+import { hoverTags, legendRows } from "@/features/load-planning/lib/box-colors";
+
 import { ColorLegend } from "./ColorLegend";
 import { LoadingSheetPdfButton } from "./LoadingSheetPdfButton";
 
+import type { NameByRef, OrderByRef } from "@/features/load-planning/lib/box-colors";
 import type { ColorMap } from "@/features/load-planning/lib/palette";
 import type { PlanVehicle } from "@/features/load-planning/plan-types";
 import type { Layout } from "@/features/load-planning/types";
 
 const L = UI_LABELS.loadPlan.detail;
+
+const NO_ORDERS: OrderByRef = new Map();
+const NO_NAMES: NameByRef = new Map();
 
 /**
  * Một xe: số liệu, khung 3D, chú giải màu, nút tính lại riêng xe (cần `:UPDATE` và kế hoạch PLANNED). Xe cần tính lại
@@ -37,6 +45,8 @@ export function VehiclePanel({
   onEditPlacements,
   onDrop,
   productNames,
+  orders = NO_ORDERS,
+  names = NO_NAMES,
 }: {
   planId: string;
   vehicle: PlanVehicle;
@@ -63,12 +73,18 @@ export function VehiclePanel({
   onDrop: () => void;
   /** Tên sản phẩm theo SKU cho chú giải 3D. */
   productNames?: ReadonlyMap<string, string>;
+  /** Số đơn của từng kiện (theo id kiện) — khoá màu 3D và dòng chú giải. */
+  orders?: OrderByRef;
+  /** LPN (hoặc mã nhãn) của từng kiện theo id kiện — nhãn rê chuột và chú giải. */
+  names?: NameByRef;
 }) {
+  const tags = useMemo(() => hoverTags(names, orders), [names, orders]);
   const print = (
     <ActionTrigger
       icon={Printer}
       label={LOAD_PLAN_PRINT_LABELS.printButton}
       href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}
+      newTab
     />
   );
   const editManually = (
@@ -118,12 +134,9 @@ export function VehiclePanel({
       </div>
       {layout ? (
         <>
-          <VehicleViewer layout={layout} colorMap={colorMap} />
+          <VehicleViewer layout={layout} colorMap={colorMap} tags={tags} />
           <ColorLegend
-            partNames={[...new Set(layout.boxes.map((box) => box.partName))].sort((a, b) =>
-              a.localeCompare(b, "vi"),
-            )}
-            colorMap={colorMap}
+            rows={legendRows(layout.boxes, orders, colorMap, names)}
             productNames={productNames}
           />
         </>

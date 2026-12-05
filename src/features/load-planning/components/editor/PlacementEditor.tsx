@@ -18,7 +18,7 @@ import { useEditorKeys } from "../../editor/use-editor-keys";
 import { useEditorIssues } from "../../editor/use-editor-issues";
 import { useSaveFlow } from "../../editor/use-save-flow";
 import { useUnsavedGuard } from "../../editor/use-unsaved-guard";
-import { buildColorMap } from "../../lib/palette";
+import { buildBoxColorMap } from "../../lib/box-colors";
 
 import { ConflictPanel } from "./ConflictPanel";
 import { EditorMain } from "./EditorMain";
@@ -27,10 +27,13 @@ import { EditorToolbar } from "./EditorToolbar";
 import { EditorVehicleTabs } from "./EditorVehicleTabs";
 import { SaveBar } from "./SaveBar";
 
+import type { NameByRef, OrderByRef } from "../../lib/box-colors";
 import type { DoorsByType } from "../../editor/build-state";
 import type { EditorState } from "../../editor/types";
 
 const E = UI_LABELS.loadPlan.editor;
+const NO_ORDERS: OrderByRef = new Map();
+const NO_NAMES: NameByRef = new Map();
 
 export interface PlacementEditorProps {
   loadPlanId: string;
@@ -40,6 +43,10 @@ export interface PlacementEditorProps {
   doors: DoorsByType;
   /** Tên tiếng Việt của loại xe theo `vehicleTypeId` (như trang chi tiết); thiếu thì dùng mã xe. */
   typeNames?: ReadonlyMap<string, string>;
+  /** Số đơn của từng kiện (theo id kiện) — khoá màu 3D và chú giải; vắng = chỉ phân biệt theo loại thùng. */
+  orders?: OrderByRef;
+  /** LPN (hoặc mã nhãn) của từng kiện theo id kiện — nhãn rê chuột và chú giải. */
+  names?: NameByRef;
   onExit: () => void;
 }
 
@@ -54,6 +61,8 @@ export function PlacementEditor({
   openedVersion,
   doors,
   typeNames,
+  orders = NO_ORDERS,
+  names = NO_NAMES,
   onExit,
 }: PlacementEditorProps) {
   const editor = useEditor(initial);
@@ -74,11 +83,8 @@ export function PlacementEditor({
     onSaved: leave,
   });
   const colorMap = useMemo(
-    () =>
-      buildColorMap(
-        [...initial.vehicles.flatMap((v) => v.boxes), ...initial.tray].map((p) => p.partName),
-      ),
-    [initial],
+    () => buildBoxColorMap([...initial.vehicles.flatMap((v) => v.boxes), ...initial.tray], orders),
+    [initial, orders],
   );
   const { issues, rulesOf, serverKeys, serverActive, tones, flaggedSeqs } = useEditorIssues(
     state,
@@ -127,7 +133,13 @@ export function PlacementEditor({
         onSelect={editor.selectVehicle}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <EditorMain editor={editor} colorMap={colorMap} tones={tones} />
+        <EditorMain
+          editor={editor}
+          colorMap={colorMap}
+          orders={orders}
+          names={names}
+          tones={tones}
+        />
         <EditorSidebar
           editor={editor}
           colorMap={colorMap}

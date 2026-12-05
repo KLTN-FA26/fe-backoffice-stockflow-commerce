@@ -1,15 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { UI_LABELS } from "@/constants";
 import { MoreToggle } from "@/components/shared/MoreToggle";
 
+import { hoverTags, legendRows } from "../../lib/box-colors";
 import { ColorLegend } from "../detail/ColorLegend";
 
 import { EditorViewer } from "./EditorViewer";
 
 import type { BoxTone } from "../../lib/editor-scene";
+import type { NameByRef, OrderByRef } from "../../lib/box-colors";
 import type { ColorMap } from "../../lib/palette";
 import type { EditorModel } from "../../editor/use-editor";
 
@@ -22,22 +24,25 @@ const E = UI_LABELS.loadPlan.editor;
 export function EditorMain({
   editor,
   colorMap,
+  orders,
+  names,
   tones,
 }: {
   editor: EditorModel;
   colorMap: ColorMap;
+  orders: OrderByRef;
+  names: NameByRef;
   tones: ReadonlyMap<string, BoxTone>;
 }) {
   const { vehicle } = editor;
   const [help, setHelp] = useState(false);
-  const partNames = [...new Set(vehicle.boxes.map((box) => box.partName))].sort((a, b) =>
-    a.localeCompare(b, "vi"),
-  );
+  const tags = useMemo(() => hoverTags(names, orders), [names, orders]);
   return (
     <div className="space-y-3">
       <EditorViewer
         vehicle={vehicle}
         colorMap={colorMap}
+        tags={tags}
         tones={tones}
         ghosts={editor.ghosts}
         activeGhostId={editor.activeSpot}
@@ -47,7 +52,7 @@ export function EditorMain({
         onGhostPlace={editor.placeGhost}
         onBackgroundClick={editor.clearPicked}
       />
-      <ColorLegend partNames={partNames} colorMap={colorMap} />
+      <ColorLegend rows={legendRows(vehicle.boxes, orders, colorMap, names)} />
       <div>
         <MoreToggle
           label={E.helpToggle}

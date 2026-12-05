@@ -36,7 +36,10 @@ export function colorMapForPrint(layouts: readonly Pick<Layout, "boxes">[]): Col
   return colorMapForLayouts(layouts, CAPTURE_PALETTE);
 }
 
-/** Màu của một mặt hàng; tên lạ (không có trong map) rơi về ô đầu của bảng màu. */
-export function colorOf(map: ColorMap, partName: string): string {
-  return map.get(partName) ?? VIEWER_PALETTE[0];
+/**
+ * Màu của một kiện: theo `ref` của kiện nếu bảng màu có (màu theo đơn + loại thùng, `buildBoxColorMap`), không thì theo
+ * mặt hàng; tên lạ (không có trong map) rơi về ô đầu của bảng màu.
+ */
+export function colorOf(map: ColorMap, partName: string, ref?: string): string {
+  return (ref === undefined ? undefined : map.get(ref)) ?? map.get(partName) ?? VIEWER_PALETTE[0];
 }

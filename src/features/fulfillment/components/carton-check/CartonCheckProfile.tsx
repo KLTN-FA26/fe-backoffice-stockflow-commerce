@@ -13,6 +13,7 @@ import { StatusDot } from "@/components/shared/StatusDot";
 
 import { taskCode } from "../primitives";
 
+import type { ReactNode } from "react";
 import type { CartonCheckAccess } from "@/features/fulfillment/carton-check-lifecycle";
 import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
 
@@ -34,15 +35,18 @@ function lifecycleOf(status: CartonCheckSession["status"]) {
 
 /**
  * Đầu trang + khung hồ sơ của trạm kiểm thùng (object page ERP — backoffice-erp-ui B10–B11): tên là số đơn (thiếu thì số
- * nhiệm vụ), trạng thái phiên; vòng đời; người kiểm, mốc thời gian, đơn đã khoá chưa. Thao tác bắt đầu / hoàn tất nằm ở
- * thẻ bên phải vùng làm việc.
+ * nhiệm vụ), trạng thái phiên; vòng đời; người kiểm, mốc thời gian, đơn đã khoá chưa. Thao tác (bắt đầu, mẫu in, "Đã kiểm
+ * thùng", bước kế tiếp) nằm ở góc phải trên, cùng hàng số đơn (`actions`).
  */
 export function CartonCheckProfile({
   session,
   access,
+  actions,
 }: {
   session: CartonCheckSession;
   access: CartonCheckAccess;
+  /** Nút của trạm ở góc phải trên, cùng hàng số đơn (`CartonCheckHeaderActions`). */
+  actions?: ReactNode;
 }) {
   const starter = access.isOwner ? S.you : (session.startedByName ?? S.waiting);
   const { steps, current } = lifecycleOf(session.status);
@@ -55,6 +59,7 @@ export function CartonCheckProfile({
         // Số nhiệm vụ BE cấp (mã nghiệp vụ) dưới tên — chỉ khi BE trả, không hiện id rút gọn (B17b)
         code={session.orderNumber ? (session.taskNumber ?? undefined) : undefined}
         codeLabel={S.task}
+        actions={actions}
       />
       <ProfileFrame
         label={S.profile}

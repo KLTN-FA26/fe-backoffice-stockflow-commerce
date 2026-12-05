@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +34,7 @@ function renderManifest(manifest: Manifest) {
 }
 
 describe("ManifestScreen — biên bản bàn giao in được", () => {
-  it("hiện kho, xe, mã vận đơn (kèm mã QR), từng lô với người nhận, tổng, hai ô ký Kho + Tài xế (không có hãng); Tải PDF và Xuất Excel tải file do máy chủ sinh", async () => {
+  it("hiện kho, xe, mã vận đơn (kèm mã QR), từng lô với người nhận, tổng, hai ô ký Kho + Tài xế (không có hãng); Xem PDF mở tab mới, Tải PDF + Xuất Excel lưu file do máy chủ sinh", async () => {
     const user = userEvent.setup();
     const { get } = renderManifest(apiManifest());
     expect(await screen.findByRole("heading", { name: M.docTitle })).toBeInTheDocument();
@@ -55,12 +55,33 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     expect(screen.getByText(M.warehouseSign)).toBeInTheDocument();
     expect(screen.getAllByText(M.driverSign).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Ký, ghi rõ họ tên/)).toHaveLength(2);
-    const pdf = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.downloadPdf });
+    const pdf = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.viewPdf });
     const xlsx = screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.exportExcel });
     expect(pdf).toBeEnabled();
     expect(xlsx).toBeEnabled();
     vi.stubGlobal("URL", { createObjectURL: () => "blob:manifest", revokeObjectURL: vi.fn() });
+    const open = vi.spyOn(window, "open").mockImplementation(() => window);
     await user.click(pdf);
+    // PDF mở ở tab mới; Excel vẫn là tải về
+    await waitFor(() =>
+      expect(open).toHaveBeenCalledWith("blob:manifest", "_blank", "noopener,noreferrer"),
+    );
+    // "Tải PDF" (trong ▾) lưu file về máy, không mở thêm tab
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    await user.click(
+      screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.pdfMoreActions }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: UI_LABELS.shipping.pack.manifest.downloadPdf }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toMatch(/\.pdf$/);
+    expect(open).toHaveBeenCalledTimes(1);
     await user.click(xlsx);
     vi.unstubAllGlobals();
     expect(get.mock.calls.some(([url]) => url === `${PATH}.pdf`)).toBe(true);

@@ -25,6 +25,7 @@ import { ShippingLoadError } from "./ShippingLoadError";
 import { ShippingPermissionGate } from "./ShippingPermissionGate";
 import { useShippingActor } from "./useShippingActor";
 
+import type { PdfMode } from "@/features/shipping/handover-docs-mutations";
 import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
 import type { LoadLayoutSlot } from "./ftl/PlanVehicleCard";
@@ -73,12 +74,13 @@ function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot 
   }
   const actions = allowedLoadActions(load, actor);
   const close = () => setDialog(null);
-  const print = () => {
+  const print = (mode: PdfMode = "open") => {
     setPackError(null);
     printPack.mutate({
       loadId: load.loadId,
       loadCode: load.code,
       fallbackName: L.pack.packFileName(load.code),
+      mode,
     });
   };
 
@@ -96,7 +98,8 @@ function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot 
               load={load}
               actions={actions}
               onHandover={() => setDialog("handover")}
-              onPrintPack={print}
+              onPrintPack={() => print("open")}
+              onDownloadPack={() => print("download")}
               printing={printPack.isPending}
               onOpen={setDialog}
             />
@@ -111,7 +114,7 @@ function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot 
           load={load}
           actions={actions}
           onOpen={setDialog}
-          onPrintPack={print}
+          onPrintPack={() => print("open")}
           printing={printPack.isPending}
         />
         {/* Đã bàn giao (DISPATCHED) → về từng đơn trên chuyến để làm bước kế tiếp, không tự chuyển trang (WEB-BACK-0303) */}

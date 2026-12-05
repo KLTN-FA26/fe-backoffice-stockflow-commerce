@@ -119,3 +119,59 @@ export function buildOrderFlowLinks(input: Input): OrderFlowLink[] {
     return true;
   });
 }
+
+/** Đích của một đợt giao, theo thứ tự ưu tiên của nút chính: chuyến xe, rồi lô giao, rồi kế hoạch xếp xe. */
+export type BatchFlowKind = "load" | "shipment" | "plan";
+
+export interface BatchFlowLink extends OrderFlowLink {
+  kind: BatchFlowKind;
+}
+
+const BATCH_KIND_ORDER: readonly BatchFlowKind[] = ["load", "shipment", "plan"];
+
+/**
+ * Liên kết của MỘT đợt giao: từ các lô giao của đợt (`ShipmentRow.deliveryBatchId`) lấy chuyến xe, lô giao, kế hoạch xếp xe
+ * đang giữ kiện — cùng luật quyền với `buildOrderFlowLinks` (lô / chuyến cần `SHIPMENT_PERMISSIONS.read`, kế hoạch cần
+ * `LOAD_PLAN_PERMISSIONS.read`; lô huỷ bị bỏ). Nút chính = phần tử đầu (chuyến xe, nếu chưa có thì lô giao, rồi kế hoạch),
+ * phần còn lại vào ▾. Hàm thuần.
+ */
+export function buildBatchFlowLinks(
+  shipments: readonly ShipmentRow[],
+  can: Input["can"],
+): BatchFlowLink[] {
+  const canOpen = can(SHIPMENT_PERMISSIONS.read);
+  const canPlan = can(LOAD_PLAN_PERMISSIONS.read);
+  const out: BatchFlowLink[] = [];
+  for (const shipment of shipments) {
+    if (shipment.status === PACK_SHIPMENT_STATUS.CANCELLED) continue;
+    if (canOpen && shipment.loadId)
+      out.push({
+        kind: "load",
+        key: `load-${shipment.loadId}`,
+        label: L.batchLoad(shipment.loadCode ?? shipment.loadId),
+        href: ADMIN_ROUTES.loads.detail(shipment.loadId),
+      });
+    if (canOpen)
+      out.push({
+        kind: "shipment",
+        key: `shipment-${shipment.shipmentId}`,
+        label: L.batchShipment(shipment.code),
+        href: ADMIN_ROUTES.shipments.detail(shipment.shipmentId),
+      });
+    if (canPlan && shipment.loadPlanId)
+      out.push({
+        kind: "plan",
+        key: `plan-${shipment.loadPlanId}`,
+        label: L.batchPlan(shipment.loadPlanCode ?? shipment.loadPlanId),
+        href: ADMIN_ROUTES.loadPlans.detail(shipment.loadPlanId),
+      });
+  }
+  const seen = new Set<string>();
+  return BATCH_KIND_ORDER.flatMap((kind) => out.filter((link) => link.kind === kind)).filter(
+    (link) => !seen.has(link.key) && !!seen.add(link.key),
+  );
+}
+
+/** Liên kết chỉ thuộc về thẻ đợt (không đưa lên header): lô giao, chuyến xe, kế hoạch đang giữ kiện. */
+export const isBatchLink = (link: OrderFlowLink): boolean =>
+  /^(shipment|plan-open|load)-/.test(link.key);

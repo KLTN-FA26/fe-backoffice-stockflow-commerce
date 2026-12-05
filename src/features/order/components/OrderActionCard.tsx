@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { Fragment } from "react";
 
 import {
@@ -9,7 +10,7 @@ import {
 } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 
-import { ObjectActions } from "@/components/shared/ObjectActions";
+import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 
 import { allowedOrderActions, orderActionContextOf } from "../lifecycle";
 import { createPickingTaskHref } from "../picking-task";
@@ -33,7 +34,7 @@ import {
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
-import type { OrderFlowSlot } from "../flow-slot";
+import type { OrderFlowLinkItem, OrderFlowSlot } from "../flow-slot";
 import type { OrderActionCode } from "../lifecycle";
 import type { Order } from "../types";
 
@@ -124,29 +125,46 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
     }
   };
 
+  // Header: MỘT nút chính = việc cần làm ngay (tạo nhiệm vụ lấy hàng, rồi thao tác chính của đơn, rồi việc kho đầu tiên),
+  // nút ▾ dính liền chứa các thao tác khác của đơn và các việc kho còn lại. Liên kết lô giao / chuyến xe / kế hoạch nằm
+  // ở thẻ từng đợt giao, không ở đây.
+  const renderActions = (links: readonly OrderFlowLinkItem[]) => {
+    if (actions.length === 0 && !createTaskHref && links.length === 0) return null;
+    const flowPrimary = !createTaskHref && !primary ? links[0] : undefined;
+    const flowMenu = flowPrimary ? links.slice(1) : links;
+    return (
+      <ObjectActions
+        split
+        menuLabel="Thao tác khác với đơn hàng"
+        hasMenu={menuCodes.length > 0 || flowMenu.length > 0}
+        primary={
+          createTaskHref ? (
+            <OrderCreateTaskLink href={createTaskHref} />
+          ) : primary ? (
+            render(primary)
+          ) : flowPrimary ? (
+            <ActionTrigger icon={ArrowRight} label={flowPrimary.label} href={flowPrimary.href} />
+          ) : undefined
+        }
+      >
+        {menuCodes.map((code) => (
+          <Fragment key={code}>{render(code)}</Fragment>
+        ))}
+        {flowMenu.map((link) => (
+          <ActionTrigger key={link.key} icon={ArrowRight} label={link.label} href={link.href} />
+        ))}
+      </ObjectActions>
+    );
+  };
+
   return (
     <section
       aria-label="Thao tác đơn"
       className="flex w-full max-w-xl flex-col gap-2 text-left lg:items-end lg:text-right"
     >
-      {(actions.length > 0 || createTaskHref) && (
-        <ObjectActions
-          menuLabel="Thao tác khác với đơn hàng"
-          hasMenu={menuCodes.length > 0}
-          primary={
-            createTaskHref ? (
-              <OrderCreateTaskLink href={createTaskHref} />
-            ) : primary ? (
-              render(primary)
-            ) : undefined
-          }
-        >
-          {menuCodes.map((code) => (
-            <Fragment key={code}>{render(code)}</Fragment>
-          ))}
-        </ObjectActions>
-      )}
-      {flowSlot?.({ orderId: order.orderId, status: order.status })}
+      {flowSlot
+        ? flowSlot({ orderId: order.orderId, status: order.status, children: renderActions })
+        : renderActions([])}
       {onHold && <OrderHoldNotice order={order} />}
       {blockers.length > 0 && (
         <div className="border-border-default bg-bg-subtle rounded-[var(--r-sm)] border px-3 py-2 text-left text-xs">
