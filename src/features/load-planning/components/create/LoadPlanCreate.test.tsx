@@ -163,6 +163,22 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     );
   });
 
+  it("shows the 'Hàng đã chọn' summary with totals only once a shipment is selected, and hides the fleet count", async () => {
+    const user = userEvent.setup();
+    renderCreate(ACTORS.dispatcher);
+    await screen.findByRole("checkbox", { name: "Pickup truck" });
+    expect(screen.queryByText(L.cargoTitle + ":")).not.toBeInTheDocument();
+    expect(screen.queryByText(/10 xe/)).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("checkbox", { name: `${L.shipmentCode} ${candidateFixture().code}` }),
+    );
+    const summary = (await screen.findByText(L.cargoTitle + ":")).closest("div") as HTMLElement;
+    expect(summary).toHaveTextContent(L.cargoShipments(1));
+    expect(summary).toHaveTextContent("201 kg");
+    expect(summary).toHaveTextContent("8 m³");
+    expect(summary).toHaveTextContent(L.cargoEstimateHint);
+  });
+
   it("7 cartons of 60×40×50 (0.84 m³, under the pickup's 0.855 m³) put the pickup under 'phải dùng nhiều xe', not in 'chở hết một xe'", async () => {
     const packages = Array.from({ length: 7 }, (_, i) => ({
       ...unplacedParcel("NO_SPACE", i + 1),
@@ -286,12 +302,13 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     expect(screen.queryByText(/Chỉnh tay\): làm ở trang kế hoạch/)).not.toBeInTheDocument();
   });
 
-  it("items 3/4: no helper lines under the shipments or the vehicle types; the card says '10 xe'", async () => {
+  it("items 3/4: no helper lines under the shipments or the vehicle types; the card shows size, volume and payload but no fleet count", async () => {
     renderCreate(ACTORS.dispatcher);
     expect(await screen.findByRole("heading", { name: /Lô giao chờ xuất/ })).toBeInTheDocument();
     expect(screen.queryByText(/Chọn nguyên lô/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Chọn các loại xe được dùng/)).not.toBeInTheDocument();
-    expect(await screen.findByText(/800 kg · .* m³ · 10 xe$/)).toBeInTheDocument();
+    expect(await screen.findByText(/1,5 × 1,1 × 0,5 m = 0,9 m³ · 800 kg$/)).toBeInTheDocument();
+    expect(screen.queryByText(/ 10 xe/)).not.toBeInTheDocument();
     expect(screen.queryByText(/xe sẵn có/)).not.toBeInTheDocument();
   });
 
@@ -624,7 +641,7 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
         .map((box) => box.getAttribute("aria-label") ?? "")
         .filter((label) => /Pickup|Xe tải|Container/.test(label));
     expect(names()).toEqual(["Pickup truck", "Xe tải 5 tấn"]);
-    expect(screen.getByText(/5\.000 kg · 21,9 m³/)).toBeInTheDocument();
+    expect(screen.getByText(/5\.000 kg$/)).toBeInTheDocument();
     // Mục 5: container ở sau "Xem thêm n loại ▾", đóng mặc định; mở rồi thu gọn lại được
     const more = screen.getByRole("button", { name: "Xem thêm 1 loại" });
     expect(more).toHaveAttribute("aria-expanded", "false");

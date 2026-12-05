@@ -39,7 +39,7 @@ import { OrderDetailSkeleton } from "./OrderSkeletons";
 
 import type { OrderAssistantSlot } from "../assistant-slot";
 import type { OrderEstimateSlot } from "../estimate-slot";
-import type { OrderFlowSlot } from "../flow-slot";
+import type { OrderBatchFlowSlot, OrderFlowSlot } from "../flow-slot";
 import type { OrderReturnsSlot } from "../returns-slot";
 import type { OrderSettlementSlot } from "../settlement-slot";
 
@@ -55,6 +55,8 @@ interface OrderDetailProps {
   assistantSlot?: OrderAssistantSlot;
   /** Khe nút chuyển nhanh sang màn kho / vận chuyển của đơn (WF-04 — xem `flow-slot.ts`). */
   flowSlot?: OrderFlowSlot;
+  /** Khe liên kết của từng đợt giao trên thẻ "Lịch giao" (xem `flow-slot.ts`). */
+  batchFlowSlot?: OrderBatchFlowSlot;
 }
 
 export function OrderDetail({
@@ -64,6 +66,7 @@ export function OrderDetail({
   returnsSlot,
   assistantSlot,
   flowSlot,
+  batchFlowSlot,
 }: OrderDetailProps) {
   const { id } = use(params);
   return (
@@ -75,6 +78,7 @@ export function OrderDetail({
         returnsSlot={returnsSlot}
         assistantSlot={assistantSlot}
         flowSlot={flowSlot}
+        batchFlowSlot={batchFlowSlot}
       />
     </OrderPermissionGate>
   );
@@ -87,6 +91,7 @@ function OrderDetailContent({
   returnsSlot,
   assistantSlot,
   flowSlot,
+  batchFlowSlot,
 }: {
   id: string;
   estimateSlot?: OrderEstimateSlot;
@@ -94,6 +99,7 @@ function OrderDetailContent({
   returnsSlot?: OrderReturnsSlot;
   assistantSlot?: OrderAssistantSlot;
   flowSlot?: OrderFlowSlot;
+  batchFlowSlot?: OrderBatchFlowSlot;
 }) {
   const can = usePermissionChecker();
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang — BE ADR-0004): thiếu thì không gọi API
@@ -230,6 +236,7 @@ function OrderDetailContent({
         can={can}
         estimateSlot={estimateSlot}
         fulfilmentStage={fulfilmentStage}
+        batchFlowSlot={batchFlowSlot}
         settlement={settlementSlot?.({
           orderId: order.orderId,
           orderNumber: order.orderNumber,

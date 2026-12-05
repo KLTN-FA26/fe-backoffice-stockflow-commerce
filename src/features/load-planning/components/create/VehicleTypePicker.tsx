@@ -6,7 +6,11 @@ import { UI_LABELS, VEHICLE_TYPE_KIND } from "@/constants";
 import { formatDecimal, formatNumber } from "@/lib/format";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import {
+  estimateFit,
+  GOOD_FILL_PERCENT,
   orderVehicleTypes,
+  smallestFittingType,
+  vehicleTypeSize,
   vehicleTypeVolumeM3,
 } from "@/features/load-planning/lib/vehicle-type-fit";
 import { Alert } from "@/components/shared/Alert";
@@ -16,7 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import type { PlanLoad } from "@/features/load-planning/lib/vehicle-type-fit";
+import type { FitEstimate, PlanLoad } from "@/features/load-planning/lib/vehicle-type-fit";
 import type { VehicleTypeOption } from "@/features/load-planning/plan-types";
 
 const L = UI_LABELS.loadPlan.createForm;
@@ -41,15 +45,48 @@ interface VehicleTypePickerProps {
 
 export type TypeCollapse = { kind: "containers" } | { kind: "others"; count: number };
 
+/** Thanh + chữ ước tính một xe hay nhiều xe (xanh khi lấp đầy ≥ 60%, xám nếu thấp hơn, hổ phách khi phải nhiều xe). */
+function FitLine({ estimate }: { estimate: FitEstimate }) {
+  if (estimate.kind === "many") {
+    return (
+      <span className="text-warning-ink block pt-1 text-xs font-medium">
+        {L.needVehicles(estimate.vehicles)}
+      </span>
+    );
+  }
+  const good = estimate.fillPercent >= GOOD_FILL_PERCENT;
+  return (
+    <span className="block space-y-1 pt-1">
+      <span
+        role="img"
+        aria-label={L.fitFillAria(estimate.fillPercent)}
+        className="bg-bg-subtle block h-1.5 w-full overflow-hidden rounded-full"
+      >
+        <span
+          className={`block h-full rounded-full ${good ? "bg-positive" : "bg-ink-tertiary"}`}
+          style={{ width: `${Math.min(estimate.fillPercent, 100)}%` }}
+        />
+      </span>
+      <span
+        className={`block text-xs font-medium ${good ? "text-positive-ink" : "text-ink-tertiary"}`}
+      >
+        {L.fitOne(formatNumber(estimate.fillPercent))}
+      </span>
+    </span>
+  );
+}
+
 function TypeRow({
   type,
   checked,
   recommended,
+  estimate,
   onToggle,
 }: {
   type: VehicleTypeOption;
   checked: boolean;
   recommended: boolean;
+  estimate: FitEstimate | null;
   onToggle: () => void;
 }) {
   const id = `lp-vehicle-type-${type.vehicleTypeId}`;
@@ -71,9 +108,13 @@ function TypeRow({
                 {recommended && <Badge variant="outline">{L.recommended}</Badge>}
               </span>
               <span className="text-ink-tertiary block text-xs">
-                {formatNumber(type.maxPayloadKg)} kg · {formatDecimal(vehicleTypeVolumeM3(type), 1)}{" "}
-                m³ · {L.availableCount(type.availableCount)}
+                {L.typeSpec(
+                  vehicleTypeSize(type),
+                  formatDecimal(vehicleTypeVolumeM3(type), 1),
+                  formatNumber(type.maxPayloadKg),
+                )}
               </span>
+              {estimate && <FitLine estimate={estimate} />}
             </span>
           </label>
         </TooltipTrigger>
@@ -113,6 +154,9 @@ export function VehicleTypePicker({
   if (!types || types.length === 0)
     return <p className="text-ink-tertiary text-sm">{L.vehicleTypesEmpty}</p>;
   const { fitting, others } = orderVehicleTypes(types, load, recommendedCodes);
+  // Chưa có gợi ý theo ước tính tải thì đánh dấu loại nhỏ nhất chở hết trong một xe
+  const smallestCode =
+    recommendedCodes.size === 0 ? smallestFittingType(types, load)?.code : undefined;
   const keep = (type: VehicleTypeOption) =>
     selected.has(type.vehicleTypeId) || pinned.has(type.vehicleTypeId);
   const hidden = new Set<string>();
@@ -134,7 +178,8 @@ export function VehicleTypePicker({
           key={type.vehicleTypeId}
           type={type}
           checked={selected.has(type.vehicleTypeId)}
-          recommended={recommendedCodes.has(type.code)}
+          recommended={recommendedCodes.has(type.code) || type.code === smallestCode}
+          estimate={estimateFit(type, load)}
           onToggle={() => onToggle(type.vehicleTypeId)}
         />
       ));

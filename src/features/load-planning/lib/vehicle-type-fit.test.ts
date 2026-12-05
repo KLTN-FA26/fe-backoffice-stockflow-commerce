@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  estimateFit,
   fitsInOne,
+  largestParcel,
+  sizeMetres,
+  smallestFittingType,
   orderVehicleTypes,
   sortVehicleTypes,
   vehicleTypeSize,
@@ -196,5 +200,64 @@ describe("sortVehicleTypes", () => {
 
   it("computes cargo volume in m3", () => {
     expect(vehicleTypeVolumeM3(T125)).toBeCloseTo(7.936, 3);
+  });
+});
+
+describe("estimateFit", () => {
+  it("gives null without load", () => {
+    expect(estimateFit(T125, { weightKg: 0, volumeMm3: 0 })).toBeNull();
+  });
+
+  it("one vehicle: fill is the larger of volume and weight ratio, rounded", () => {
+    // 3,1 × 1,6 × 1,6 = 7,936 m³; 1 000 kg of 1 250 = 80 %; volume 2 m³ = 25 %
+    expect(estimateFit(T125, { weightKg: 1000, volumeMm3: 2_000_000_000 })).toEqual({
+      kind: "one",
+      fillPercent: 80,
+    });
+  });
+
+  it("several vehicles: ceil of the larger ratio", () => {
+    // weight 3 000 / 1 250 = 2,4 -> 3; volume 8 m³ / 7,936 = 1,01 -> 2
+    expect(estimateFit(T125, { weightKg: 3000, volumeMm3: 8_000_000_000 })).toEqual({
+      kind: "many",
+      vehicles: 3,
+    });
+  });
+
+  it("totals fit but a parcel does not: at least 2 vehicles", () => {
+    const tooLong = { lengthMm: 4000, widthMm: 500, heightMm: 500, rotatable: false };
+    expect(
+      estimateFit(T125, { weightKg: 100, volumeMm3: 1_000_000_000, parcels: [tooLong] }),
+    ).toEqual({ kind: "many", vehicles: 2 });
+  });
+});
+
+describe("smallestFittingType", () => {
+  const all = [DC20, T5, T125, PICKUP];
+
+  it("picks the smallest inner volume that fits in one vehicle", () => {
+    expect(smallestFittingType(all, { weightKg: 1000, volumeMm3: 3_000_000_000 })?.code).toBe(
+      "TRUCK-1T25",
+    );
+  });
+
+  it("is undefined without load or when nothing fits", () => {
+    expect(smallestFittingType(all, { weightKg: 0, volumeMm3: 0 })).toBeUndefined();
+    expect(smallestFittingType(all, { weightKg: 99_000, volumeMm3: 1 })).toBeUndefined();
+  });
+});
+
+describe("largestParcel / sizeMetres", () => {
+  it("returns the biggest parcel by volume, ignoring ones without dimensions", () => {
+    const a = { lengthMm: 1000, widthMm: 500, heightMm: 500, rotatable: true };
+    const b = { lengthMm: 1200, widthMm: 800, heightMm: 600, rotatable: false };
+    const none = { lengthMm: 0, widthMm: 0, heightMm: 0, rotatable: false };
+    expect(largestParcel([a, none, b])).toBe(b);
+    expect(largestParcel([none])).toBeUndefined();
+    expect(largestParcel(undefined)).toBeUndefined();
+  });
+
+  it("writes mm as metres with one decimal", () => {
+    expect(sizeMetres(1200, 800, 600)).toBe("1,2 × 0,8 × 0,6");
   });
 });

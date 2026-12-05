@@ -27,6 +27,8 @@ export interface VehicleViewer3DProps {
   layout: Layout;
   /** Tên mặt hàng → màu, để 3D khớp chú giải bên cạnh; mặc định tự dựng từ các kiện của xe. */
   colorMap?: ColorMap;
+  /** Chữ đầu nhãn rê chuột theo `ref` kiện (LPN · số đơn). */
+  tags?: ReadonlyMap<string, string>;
   /** In mã ngắn lên MỌI thùng. */
   showLabels?: boolean;
   /** Vẽ khối gia cố ở góc trên (mặc định có). */
@@ -46,6 +48,7 @@ const EMPTY_SPACE_SHRINK = 0.99;
 export function VehicleViewer3D({
   layout,
   colorMap,
+  tags,
   showLabels = false,
   showGussets = true,
   emptySpaces,
@@ -58,7 +61,10 @@ export function VehicleViewer3D({
 
   // Hoãn việc dựng lại cảnh khi layout đổi dồn dập (kéo thả/soạn) để khung hình không giật.
   const deferredLayout = useDeferredValue(layout);
-  const scene = useMemo(() => prepareScene(deferredLayout, colorMap), [deferredLayout, colorMap]);
+  const scene = useMemo(
+    () => prepareScene(deferredLayout, colorMap, tags),
+    [deferredLayout, colorMap, tags],
+  );
   const emptyBlocks = useMemo(
     () =>
       (emptySpaces ?? []).map((space) => ({
