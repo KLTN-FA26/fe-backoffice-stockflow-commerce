@@ -26,7 +26,7 @@ const orderShipmentsSchema = z.object({
 
 export interface DeliveredShipmentRef {
   shipmentId: string;
-  /** Lúc hãng báo giao thành công (ISO). */
+  /** Lúc bên vận chuyển báo giao thành công (ISO). */
   deliveredAt: string | null;
 }
 

@@ -3,9 +3,8 @@
  *
  * Bảng `LOAD_TRANSITIONS` (lib/domain, BE `LoadStatus`). Mọi chuyến là MỘT XE của kế hoạch xếp xe (giao nguyên chuyến,
  * docs 09 BR-08). SPEC 04/12/2026: không còn "Bắt đầu xếp xe", quét ghi, dỡ kiện, huỷ có kiểm soát. Mỗi endpoint gate bằng
- * một mã quyền (BE `@RequiresPermission`): đặt xe, huỷ đặt xe, nhập mã vận đơn / tài xế, in bộ chứng từ, xác nhận bàn giao,
- * gỡ lô khỏi xe = `fulfillment-dispatch:UPDATE`; SỬA mã vận đơn sau khi chuyến rời kho cần thêm
- * `fulfillment-waybill-corrections:UPDATE` (BR-24); ghi mốc hành trình `fulfillment-tracking-milestones:UPDATE` (BR-36).
+ * một mã quyền (BE `@RequiresPermission`): đặt xe, huỷ đặt xe, nhập tài xế, in bộ chứng từ, xác nhận bàn giao,
+ * gỡ lô khỏi xe = `fulfillment-dispatch:UPDATE` (mã vận đơn do hệ thống cấp, không có thao tác sửa — NC-2); ghi mốc hành trình `fulfillment-tracking-milestones:UPDATE` (BR-36).
  * UI-only — Backend phải re-check (trạng thái chuyến, quyền + phạm vi kho).
  */
 
@@ -13,7 +12,6 @@ import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   LOAD_STATUS,
   UI_LABELS,
 } from "@/constants";
@@ -41,8 +39,6 @@ export type LoadActionCode =
   | "book"
   | "cancelBooking"
   | "recordDriver"
-  | "recordWaybill"
-  | "correctWaybill"
   | "recordMilestone"
   | "recordOutcome";
 
@@ -50,7 +46,7 @@ interface LoadAction {
   readonly code: LoadActionCode;
   /** Mã quyền BE bảo vệ endpoint (`@RequiresPermission`). */
   readonly permission: PermissionCode;
-  /** Mã quyền thêm mà dịch vụ BE kiểm riêng (sửa mã vận đơn sau khi rời kho, ghi kết quả giao). */
+  /** Mã quyền thêm mà dịch vụ BE kiểm riêng (ghi kết quả giao). */
   readonly alsoPermission?: PermissionCode;
   readonly fromStatuses: readonly LoadApiStatus[];
   readonly targetStatus?: LoadStatus;
@@ -80,15 +76,8 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
   },
   // WF4-DRIVER (BE PR #316): nhập tên tài xế của xe đã đặt, cùng mã quyền với đặt xe
   { code: "recordDriver", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
-  // Mã vận đơn (docs 09 §4.4): chỉ điền cho chuyến đã đặt xe, chưa huỷ; sau khi rời kho chỉ quản lý kho SỬA, kèm lý do (BR-24)
-  { code: "recordWaybill", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
-  {
-    code: "correctWaybill",
-    permission: UPDATE,
-    alsoPermission: FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS.update,
-    fromStatuses: [DISPATCHED],
-  },
-  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình khi hãng báo lại — chỉ chuyến đã rời kho, mỗi loại mốc một
+  // Mã vận đơn (docs 09 §4.4; NC-2): hệ thống cấp lúc đặt xe, chỉ đọc — không còn thao tác nhập tay / sửa mã
+  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình khi bên vận chuyển báo lại — chỉ chuyến đã rời kho, mỗi loại mốc một
   // lần (chỉ ghi thêm, không sửa / xoá); quyền riêng `fulfillment-tracking-milestones:UPDATE`. Backend phải re-check (BR-36).
   {
     code: "recordMilestone",
@@ -105,7 +94,6 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
 ];
 
 type GateOptional =
-  | "carrierId"
   | "handoverWarnings"
   | "trackingMilestones"
   | "documentPack"
@@ -130,10 +118,6 @@ function transitionAllowed(status: LoadApiStatus, target: LoadStatus | undefined
 /** Điều kiện riêng của từng thao tác ngoài trạng thái + quyền. */
 function loadAllows(action: LoadAction, load: LoadGateState): boolean {
   switch (action.code) {
-    // Mã vận đơn nhập tay: cần đã có hãng (BR-23)
-    case "recordWaybill":
-    case "correctWaybill":
-      return !!load.carrierId;
     // Mỗi loại mốc tối đa một lần mỗi chuyến (BR-36): ghi đủ hai mốc thì không còn việc
     case "recordMilestone":
       return remainingMilestones(load).length > 0;

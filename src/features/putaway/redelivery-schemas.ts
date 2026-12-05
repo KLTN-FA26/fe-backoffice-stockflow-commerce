@@ -1,6 +1,6 @@
 /**
  * Màn thực hiện cất hàng (2026-12-02) — zod DTO, khớp BE `PutawayTripController` (`/{id}/bin-options`,
- * `/{id}/cartons/{lpn}/assignment`). Thùng hãng hoàn về không cất lên kệ (03/12/2026): chờ giao lại ở khu xuất hoặc vào
+ * `/{id}/cartons/{lpn}/assignment`). Thùng bên vận chuyển hoàn về không cất lên kệ (03/12/2026): chờ giao lại ở khu xuất hoặc vào
  * cách ly.
  */
 

@@ -45,7 +45,7 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
       "LOAD_DRIVER_MISSING",
       "WAYBILL_DUPLICATE",
       "WAYBILL_IMPORT_INVALID_FILE",
-      "CARRIER_CODE_EXISTS",
+      "WAYBILL_CHECK_DIGIT_INVALID",
       // Mốc hành trình (BE #569, docs 09 §4.5)
       "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
       "TRACKING_MILESTONE_ALREADY_RECORDED",

@@ -1,6 +1,6 @@
 /**
  * WF-05 giao lại (chốt 03/12/2026): phiếu nhập lô giao hoàn về (RTO) — kho nhận là kho đã xuất lô, tự điền, không chọn;
- * hàng hoàn không do lỗi hãng về khu xuất chờ giao lại, thùng hư kho chọn đưa vào khu cách ly ngay trên phiếu.
+ * hàng hoàn không do lỗi bên vận chuyển về khu xuất chờ giao lại, thùng hư kho chọn đưa vào khu cách ly ngay trên phiếu.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -79,7 +79,7 @@ describe("phiếu RTO: kho nhận là kho đã xuất lô giao", () => {
     const user = userEvent.setup();
     renderReturnScreen(<ReturnReceiptList />, "?create=true");
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("radio", { name: /Lô giao hãng hoàn về/ }));
+    await user.click(within(dialog).getByRole("radio", { name: /Lô giao bên vận chuyển hoàn về/ }));
 
     const warehouse = within(dialog).getByRole("textbox", { name: /Kho nhận/ });
     expect(warehouse).toHaveValue("Chọn lô giao để biết kho đã xuất");

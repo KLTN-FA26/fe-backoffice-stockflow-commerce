@@ -1,5 +1,5 @@
 /**
- * Hàng hoàn không do lỗi hãng: giao lại / giao kèm đợt sau / chấm dứt (WF-05, D58; docs 17 §4.15 bước 61–67, §5.7).
+ * Hàng hoàn không do lỗi bên vận chuyển: giao lại / giao kèm đợt sau / chấm dứt (WF-05, D58; docs 17 §4.15 bước 61–67, §5.7).
  * BE `feat/wf05-rto-redelivery` (`3371e87ec`): `DeliveryFailureService`, `TripFee`. Enum lấy nguyên văn từ BE; giá trị lạ
  * (BE thêm sau) đọc dễ dãi ở schema, không có nhãn ở đây.
  */
@@ -61,7 +61,7 @@ export const REDELIVERY_LABELS = {
     batch: "Đợt đi kèm",
     batchValue: (seq: number, window: string) => `Đợt ${seq}, cửa sổ ${window}`,
     cause: "Nguyên nhân thực tế",
-    causeHint: (reason: string) => `Hãng báo: ${reason}. Sửa nếu nguyên nhân thật khác.`,
+    causeHint: (reason: string) => `Bên vận chuyển báo: ${reason}. Sửa nếu nguyên nhân thật khác.`,
     note: "Ghi chú",
     notePlaceholder: "VD: Khách hẹn nhận lại tuần sau, đã gọi xác nhận địa chỉ",
     modeRequired: "Chọn cách giao lại.",
@@ -149,12 +149,12 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
     redelivering: "Đang giao lại",
     redelivered: "Đã giao lại",
     terminated: "Đã chấm dứt",
-    recordedCarrierFault: "Ghi nhận hàng hoàn (lỗi hãng)",
+    recordedCarrierFault: "Ghi nhận hàng hoàn (lỗi bên vận chuyển)",
     recorded: "Ghi nhận hàng hoàn",
   },
   overdue: "Quá hạn",
   noClause: "HĐ chưa có điều khoản",
-  openedAt: "Hãng báo hoàn lúc",
+  openedAt: "Bên vận chuyển báo hoàn lúc",
   due: "Hạn khách trả lời",
   dueValue: (lastDay: string, days: number | null) =>
     days === null ? `hết ngày ${lastDay}` : `hết ngày ${lastDay} (${days} ngày)`,
@@ -188,7 +188,7 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
   returnRequest: "Đơn đang có yêu cầu trả hàng: xử lý yêu cầu trả trước.",
   missedRide:
     "Nếu ca này từng được quyết giao kèm đợt sau: đợt đó đã đi mà không mang theo hàng giao lại, nên quyết định bị rút tự động. Hãy quyết lại (chuyến riêng hoặc chấm dứt).",
-  carrierFaultNote: "Khác (hãng báo hoàn)",
+  carrierFaultNote: "Khác (bên vận chuyển báo hoàn)",
   /** Lịch giao: đợt có hàng hoàn đi kèm (§2.E mục 5). */
   riders: (receipts: string) => `Kèm hàng giao lại (phiếu ${receipts})`,
   /** "Đóng phần còn lại" bị BE từ chối khi còn ca chờ quyết / đang giao lại (§2.E mục 3). */

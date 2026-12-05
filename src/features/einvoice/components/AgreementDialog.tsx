@@ -39,7 +39,7 @@ function AgreementForm({ invoice, onClose }: { invoice: EInvoice; onClose: () =>
       title="Gắn văn bản thoả thuận"
       description={
         isSystemDrawn(invoice)
-          ? "Không bắt buộc: gắn văn bản chứng minh lần giao thất bại (xác nhận của hãng vận chuyển, biên bản với bên mua — tệp PDF, số, ngày) khi nhà cung cấp hoặc cơ quan thuế yêu cầu. Gắn lại sẽ thay văn bản cũ."
+          ? "Không bắt buộc: gắn văn bản chứng minh lần giao thất bại (xác nhận của bên vận chuyển, biên bản với bên mua — tệp PDF, số, ngày) khi nhà cung cấp hoặc cơ quan thuế yêu cầu. Gắn lại sẽ thay văn bản cũ."
           : "Điều chỉnh / thay thế vì sai sót cần văn bản thoả thuận với bên mua (tệp PDF đã ký, số, ngày) trước khi phát hành (TT 91/2026 Điều 10). Gắn lại sẽ thay văn bản cũ."
       }
       submitLabel="Gắn văn bản"

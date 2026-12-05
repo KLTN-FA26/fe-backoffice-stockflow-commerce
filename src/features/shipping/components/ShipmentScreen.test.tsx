@@ -63,7 +63,6 @@ function renderShipment(
       [`${PATH}/delivery-outcome-correction`]: (_p, body) =>
         (correction ?? (() => data))(body as never),
     },
-    put: { [`${PATH}/carrier`]: () => data },
   });
   renderShippingScreen(<ShipmentScreen id="shp-1" />);
   return spies;
@@ -77,7 +76,6 @@ describe("ShipmentScreen — chi tiết lô giao", () => {
         status: "HANDED_OVER",
         loadId: "L1",
         loadCode: "LOAD-1",
-        carrierName: "GHN",
         handedOverAt: "2026-10-21T03:00:00Z",
       }),
     );
@@ -98,20 +96,19 @@ describe("ShipmentScreen — chi tiết lô giao", () => {
     ["quản lý kho", ACTORS.warehouseManager],
     ["điều phối đơn", ACTORS.orderCoordinator],
   ])(
-    "%s: hãng chỉ là chữ (hãng của xe chở lô), không có ô chọn hãng, không gọi PUT",
+    "%s: không có hãng ở chi tiết lô (NC-3), không có ô chọn hãng, không gọi PUT",
     async (_n, actor) => {
-      const { put } = renderShipment(actor, shipment({ carrierId: "car-ghn", carrierName: "GHN" }));
+      const { put } = renderShipment(actor, shipment({ loadId: "L1", loadCode: "LOAD-1" }));
       await screen.findByRole("heading", { name: "SO-1-S1" });
-      expect(screen.getByText("GHN")).toBeInTheDocument();
+      expect(screen.queryByText(/Hãng/i)).not.toBeInTheDocument();
       expect(screen.queryByRole("combobox", { name: /hãng/i })).not.toBeInTheDocument();
       expect(put).not.toHaveBeenCalled();
     },
   );
 
-  it("lô chưa có xe / hãng: hiện 'Chưa chọn hãng', không có liên kết chuyến", async () => {
+  it("lô chưa có xe: không có liên kết chuyến", async () => {
     renderShipment(ACTORS.warehouseStaff, shipment());
     await screen.findByRole("heading", { name: "SO-1-S1" });
-    expect(screen.getByText(UI_LABELS.shipping.field.carrierNone)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /LOAD-/ })).not.toBeInTheDocument();
   });
 
@@ -306,20 +303,19 @@ describe("ShipmentScreen — hộp thoại ghi nhận theo artboard", () => {
   const handedOver = () =>
     shipment({
       status: "HANDED_OVER",
-      carrierName: "Ahamove",
       loadId: "L1",
       loadCode: "LD-1",
       handedOverAt: "2026-10-21T03:00:00Z",
     });
 
-  it("đã giao: có bảng tóm tắt đơn / hãng / chuyến / số kiện kèm cân nặng; không còn câu mở, câu gợi ý ngày giao, dòng lưu người ghi nhận (mục 38)", async () => {
+  it("đã giao: có bảng tóm tắt đơn / chuyến / số kiện kèm cân nặng; không còn câu mở, câu gợi ý ngày giao, dòng lưu người ghi nhận (mục 38)", async () => {
     const user = userEvent.setup();
     renderShipment(ACTORS.orderCoordinator, handedOver());
     await clickAction(user, L.outcomeAction.DELIVERED);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(O.summary.order)).toBeInTheDocument();
     expect(within(dialog).getByText("SO-1")).toBeInTheDocument();
-    expect(within(dialog).getByText("Ahamove")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Ahamove|Hãng/)).not.toBeInTheDocument();
     expect(within(dialog).getByText("LD-1")).toBeInTheDocument();
     // hai kiện 1,5 + 0,8 kg
     expect(within(dialog).getByText(/2 kiện · 2,3 kg/)).toBeInTheDocument();
@@ -450,7 +446,6 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
   const delivered = () =>
     shipment({
       status: "DELIVERED",
-      carrierName: "Ahamove",
       handedOverAt: "2026-10-21T03:00:00Z",
       outcomeAt: "2026-10-22T03:00:00Z",
     });
@@ -625,7 +620,6 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
   const delivered = () =>
     shipment({
       status: "DELIVERED",
-      carrierName: "Ahamove",
       loadId: "L1",
       loadCode: "LD-1",
       handedOverAt: "2026-10-21T03:00:00Z",
@@ -650,7 +644,6 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
       L.code,
       L.order,
       UI_LABELS.shipping.field.warehouse,
-      L.carrierCard,
       L.onLoad,
       L.readyAt,
       L.handedOverAt,

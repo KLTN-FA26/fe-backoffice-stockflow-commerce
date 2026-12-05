@@ -193,18 +193,12 @@ export const SHIPPING_LIMITS = {
   signatureRefMax: 255,
   noteMax: 500,
   cancelReasonMax: 500,
-  /** `BookingRequest.waybillNo` / `WaybillRequest.waybillNo` (`DispatchLoad.WAYBILL`: 1-64 ký tự in được). */
+  /** Tìm chuyến theo mã vận đơn (`DispatchLoad.WAYBILL`: tối đa 64 ký tự in được). */
   waybillNoMax: 64,
   /** Chuỗi giờ hẹn lấy hàng từ ô `datetime-local` (`yyyy-MM-ddTHH:mm`). */
   pickupAtMax: 32,
   /** Giờ của nút chọn nhanh "Hôm nay / Ngày mai" ở giờ hẹn lấy hàng (giờ bắt đầu ca kho). */
   quickPickupTime: "08:30",
-  /** Hãng: `CarrierRequest` (code 2-32, name ≤ 120, người liên hệ ≤ 120, điện thoại ≤ 32). */
-  carrierCodeMin: 2,
-  carrierCodeMax: 32,
-  carrierNameMax: 120,
-  carrierContactNameMax: 120,
-  carrierContactPhoneMax: 32,
   /** File nhập mã vận đơn: `WaybillImportFile.MAX_BYTES` (1 MiB), tối đa 1.000 dòng dữ liệu. */
   waybillImportMaxBytes: 1024 * 1024,
   waybillImportMaxRows: 1000,
@@ -212,8 +206,6 @@ export const SHIPPING_LIMITS = {
   scanFeedbackMs: 1500,
   /** Chuyến đang xếp hàng (LOADING): tự tải lại để thấy kiện quét từ máy khác. */
   loadPollMs: 15_000,
-  /** Số chuyến đã bàn giao gần nhất của kho đọc để biết hãng dùng gần nhất (ô chọn hãng khi đặt xe). */
-  recentLoadsSize: 20,
   /** Số mã kiện chưa quét liệt kê dưới nút bàn giao (còn lại ghi "và N kiện khác"). */
   unscannedListed: 5,
 } as const;

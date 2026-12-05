@@ -23,7 +23,7 @@ export const SHARED_QUERY_ROOTS = {
    * (`load-planning`, không import chéo) build key dưới đúng root này nên thêm / sửa / ngừng dùng loại xe làm mới cả hai.
    */
   vehicleTypes: "fulfillment-vehicle-types",
-  /** Chuyến xe giao hãng vận chuyển — thêm lô vào chuyến / bàn giao phụ thuộc cờ giao một phần của đơn. */
+  /** Chuyến xe giao bên vận chuyển — thêm lô vào chuyến / bàn giao phụ thuộc cờ giao một phần của đơn. */
   fulfillmentLoads: "fulfillment-loads",
   /**
    * Danh mục đơn vị sản xuất — feature `producer` sở hữu; ô chọn / tra tên đơn vị của Đơn sản xuất

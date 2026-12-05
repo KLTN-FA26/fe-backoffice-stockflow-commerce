@@ -79,7 +79,7 @@ export const deliveryFailureCaseSchema = z
     warehouseId: z.string().nullish(),
     warehouseCode: z.string().nullish(),
     warehouseName: z.string().nullish(),
-    failureReason, // lý do hãng báo — khác `decidedCause`
+    failureReason, // lý do bên vận chuyển báo — khác `decidedCause`
     failureNote: z.string().nullish(),
     customerAttributable: z.boolean().nullish(),
     status: caseStatus,

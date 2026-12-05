@@ -1,28 +1,24 @@
 /**
- * Mock routes — chuyến xe, lô giao, hãng vận chuyển, mã vận đơn (module 09), theo hợp đồng BE (`DispatchController`,
- * `LoadWaybillController`, `WaybillImportController`, `ShipmentController`, `CarrierController`; xem features/shipping/api.ts).
- * Chỉ dùng khi USE_MOCK=true. Trả đúng errorCode BE để FE map lỗi tiếng Việt. Quyền lấy từ phiên mock như BE
- * `@RequiresPermission`: fulfillment-dispatch:UPDATE cho đặt xe / mã vận đơn / quét / bàn giao,
- * fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát, fulfillment-waybill-corrections:UPDATE cho sửa mã sau khi
- * rời kho, fulfillment-waybill-imports:READ / CREATE cho file nhập, fulfillment-carriers:UPDATE cho danh mục hãng,
+ * Mock routes — chuyến xe, lô giao, đặt xe hàng loạt từ file (module 09), theo hợp đồng BE (`DispatchController`,
+ * `LoadWaybillController`, `WaybillImportController`, `ShipmentController`; xem features/shipping/api.ts). Không còn bên vận chuyển vận
+ * chuyển, `PUT /loads/{id}/waybill` và lịch sử mã (04/12/2026). Chỉ dùng khi USE_MOCK=true. Trả đúng errorCode BE để FE map lỗi
+ * tiếng Việt. Quyền lấy từ phiên mock như BE `@RequiresPermission`: fulfillment-dispatch:UPDATE cho đặt xe / quét / bàn giao,
+ * fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát, fulfillment-waybill-imports:READ / CREATE cho file đặt xe,
  * fulfillment-delivery-outcomes:UPDATE (+ APPROVE cho ĐÃ GIAO / GIAO THẤT BẠI) cho kết quả giao,
  * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao, fulfillment-tracking-milestones:UPDATE cho ghi mốc hành trình.
  */
 
 import {
-  FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS as OUTCOME,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
-  FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS,
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
-import { createCarrier, updateCarrier } from "./mock-dispatch-carriers";
 import {
   book,
   cancelBooking,
@@ -49,16 +45,14 @@ import {
   registerAttachedFilesMockRoutes,
 } from "./mock-routes-dispatch-files";
 import { getDispatchState } from "./mock-dispatch-store";
+import { hasWrongCheckDigit } from "./mock-dispatch-waybill-number";
 import {
   IMPORT_TEMPLATE,
   applyImport,
   checkImport,
   previewResponse,
-  recordWaybill,
-  waybillHistory,
 } from "./mock-dispatch-waybill";
 import {
-  carrierView,
   loadDetailView,
   loadRowView,
   manifestView,
@@ -84,7 +78,6 @@ import type { MockResponseShape } from "./mock-route-utils";
 
 const LOADS = "/fulfillment/loads";
 const SHIPMENTS = "/fulfillment/shipments";
-const CARRIERS = "/fulfillment/carriers";
 const WAYBILL_IMPORTS = "/fulfillment/waybill-imports";
 // Mỗi endpoint một mã quyền (BE `@RequiresPermission`, không còn `@PreAuthorize` theo vai trò)
 const DISPATCH_UPDATE = FULFILLMENT_DISPATCH_PERMISSIONS.update;
@@ -95,7 +88,6 @@ const IMPORT_CREATE = FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.create;
 const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
 const loadNotFound = (id: string) => fail(404, "LOAD_NOT_FOUND", `Load ${id} not found`);
 const shipmentNotFound = () => fail(404, "SHIPMENT_NOT_FOUND", "Shipment not found");
-const carrierNotFound = () => fail(404, "CARRIER_NOT_FOUND", "Carrier not found");
 const pageOf = <T>(items: readonly T[], config: AxiosRequestConfig) => {
   const params = readParams(config);
   const size = Math.min(BE_MAX_PAGE_SIZE, readInt(params.size, BE_DEFAULT_PAGE_SIZE));
@@ -140,53 +132,16 @@ function overwriteLinesOf(config: AxiosRequestConfig): Set<number> {
   );
 }
 
-function registerCarrierRoutes(): void {
-  registerMockRoute("GET", CARRIERS, async (config) => {
-    const params = readParams(config);
-    const status = readString(params.status);
-    const search = readString(params.search).toUpperCase();
-    const state = await getDispatchState();
-    return pageOf(
-      state.carriers
-        .filter((c) => !status || c.status === status)
-        .filter((c) => !search || `${c.code} ${c.name}`.toUpperCase().includes(search))
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map(carrierView),
-      config,
-    );
-  });
-  registerMockRoute("GET", `${CARRIERS}/:id`, async (config) => {
-    const state = await getDispatchState();
-    const carrier = state.carriers.find((c) => c.carrierId === routeParam(config, "id"));
-    return carrier ? ok(carrierView(carrier)) : carrierNotFound();
-  });
-  registerMockRoute("POST", CARRIERS, async (config) => {
-    if (!(await currentActor()).can(FULFILLMENT_CARRIER_PERMISSIONS.update)) return forbidden();
-    return createCarrier(await getDispatchState(), parseJsonBody(config.data));
-  });
-  registerMockRoute("PUT", `${CARRIERS}/:id`, async (config) => {
-    if (!(await currentActor()).can(FULFILLMENT_CARRIER_PERMISSIONS.update)) return forbidden();
-    const state = await getDispatchState();
-    const carrier = state.carriers.find((c) => c.carrierId === routeParam(config, "id"));
-    return carrier ? updateCarrier(state, carrier, parseJsonBody(config.data)) : carrierNotFound();
-  });
-}
-
 function registerShipmentRoutes(): void {
   registerMockRoute("GET", SHIPMENTS, async (config) => {
     const params = readParams(config);
-    const [warehouse, status, carrier, order, search] = [
-      "warehouseId",
-      "status",
-      "carrierId",
-      "orderId",
-      "search",
-    ].map((key) => readString(params[key]));
+    const [warehouse, status, order, search] = ["warehouseId", "status", "orderId", "search"].map(
+      (key) => readString(params[key]),
+    );
     const state = await getDispatchState();
     const rows = [...state.shipments.values()]
       .filter((s) => !warehouse || s.warehouseId === warehouse)
       .filter((s) => !status || s.status === status)
-      .filter((s) => !carrier || s.carrierId === carrier)
       .filter((s) => !order || s.orderId === order)
       .filter((s) => !search || s.code.toUpperCase().includes((search ?? "").toUpperCase()))
       .sort((a, b) => Date.parse(b.readyAt) - Date.parse(a.readyAt) || a.code.localeCompare(b.code))
@@ -246,19 +201,6 @@ function registerShipmentRoutes(): void {
 }
 
 function registerWaybillRoutes(): void {
-  registerMockRoute("PUT", `${LOADS}/:id/waybill`, (config) =>
-    withLoad(config, DISPATCH_UPDATE, async (state, load) =>
-      recordWaybill(
-        state,
-        load,
-        parseJsonBody(config.data),
-        (await currentActor()).can(FULFILLMENT_WAYBILL_CORRECTION_PERMISSIONS.update),
-      ),
-    ),
-  );
-  registerMockRoute("GET", `${LOADS}/:id/waybill-history`, (config) =>
-    withLoad(config, null, (_state, load) => waybillHistory(load)),
-  );
   registerMockRoute("GET", `${WAYBILL_IMPORTS}/template`, async () => {
     if (!(await currentActor()).can(IMPORT_READ)) return forbidden();
     return {
@@ -288,15 +230,12 @@ function registerWaybillRoutes(): void {
     if (!(await currentActor()).can(IMPORT_CREATE)) return forbidden();
     const file = uploadOf(config);
     const state = await getDispatchState();
-    const checked = await checkImport(state, file);
-    return "lines" in checked
-      ? applyImport(state, checked.lines, file?.name ?? "", overwriteLinesOf(config))
-      : checked;
+    const checked = await checkImport(state, file, overwriteLinesOf(config));
+    return "lines" in checked ? applyImport(state, checked.lines, file?.name ?? "") : checked;
   });
 }
 
 export function registerDispatchMockRoutes(): void {
-  registerCarrierRoutes();
   registerShipmentRoutes();
   registerWaybillRoutes();
   registerAttachedFilesMockRoutes();
@@ -305,22 +244,26 @@ export function registerDispatchMockRoutes(): void {
 
   registerMockRoute("GET", LOADS, async (config) => {
     const params = readParams(config);
-    const [warehouse, status, carrier, search] = [
-      "warehouseId",
-      "status",
-      "carrierId",
-      "search",
-    ].map((key) => readString(params[key]));
+    const [warehouse, status, search] = ["warehouseId", "status", "search"].map((key) =>
+      readString(params[key]),
+    );
+    // BE: mã đúng dạng của hệ thống mà sai số kiểm tra → 400 WAYBILL_CHECK_DIGIT_INVALID (không tìm ra chuyến khác)
+    if (hasWrongCheckDigit(search))
+      return fail(
+        400,
+        "WAYBILL_CHECK_DIGIT_INVALID",
+        "The check digit of the waybill number is wrong",
+      );
     const state = await getDispatchState();
     const rows = [...state.loads.values()]
       .filter((l) => !warehouse || l.warehouseId === warehouse)
       .filter((l) => !status || l.status === status)
-      .filter((l) => !carrier || l.carrierId === carrier)
       .filter(
         (l) =>
           !search ||
           l.code.toUpperCase().includes(search.toUpperCase()) ||
           (l.vehiclePlate ?? "").toUpperCase().includes(search.toUpperCase()) ||
+          (l.waybillNo ?? "").toUpperCase().includes(search.toUpperCase()) ||
           // Tìm cả theo mã kế hoạch xếp xe
           l.ftl.loadPlanCode.toUpperCase().includes(search.toUpperCase()),
       )
@@ -393,7 +336,7 @@ export function registerDispatchMockRoutes(): void {
       cancelBooking(state, load, readString(parseJsonBody(config.data).reason)),
     ),
   );
-  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình hãng báo lại — quyền riêng
+  // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình bên vận chuyển báo lại — quyền riêng
   registerMockRoute("POST", `${LOADS}/:id/tracking-milestones`, (config) =>
     withLoad(config, FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update, (state, load) =>
       recordMilestone(state, load, parseJsonBody(config.data)),

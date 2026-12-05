@@ -1,5 +1,5 @@
 /**
- * Gợi ý địa chỉ khi gõ (kltn-docs 18 BR-13) — dùng chung cho mọi ô địa chỉ (điểm lấy hàng của hãng, …), nên ở `lib/` thay
+ * Gợi ý địa chỉ khi gõ (kltn-docs 18 BR-13) — dùng chung cho mọi ô địa chỉ (điểm lấy hàng của bên vận chuyển, …), nên ở `lib/` thay
  * vì một feature. Gọi BE (`/geo/address-suggestions`), BE gọi Goong: khoá không bao giờ tới trình duyệt.
  *
  * Không bao giờ báo lỗi vì gợi ý: BE trả danh sách rỗng / 204 khi Goong lỗi hay chưa cấu hình; lỗi mạng hay 403 ở đây

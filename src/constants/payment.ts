@@ -207,7 +207,7 @@ export type RefundReadStatus = RefundApiStatus | typeof PAYMENT_UNKNOWN;
 
 /**
  * Nguồn của một lần tính hoàn (BE `OrderSettlement.Kind`; docs 15 §4.5, §4.6): huỷ đơn, đóng phần còn lại, trả hàng, và
- * (WF-05 Q-2, BE-03) lô hãng hoàn về / thất lạc — tính như khách trả hàng: đợt của chính lô trước, rồi nợ cũ, thừa thì hoàn.
+ * (WF-05 Q-2, BE-03) lô bên vận chuyển hoàn về / thất lạc — tính như khách trả hàng: đợt của chính lô trước, rồi nợ cũ, thừa thì hoàn.
  */
 export const SETTLEMENT_KINDS = [
   "ORDER_CANCELLED",

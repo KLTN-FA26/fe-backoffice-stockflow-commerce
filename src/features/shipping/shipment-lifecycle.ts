@@ -1,7 +1,7 @@
 /**
  * Shipping — action-gating lô giao (feature-architecture §6).
  *
- * Bảng `SHIPMENT_TRANSITIONS` (lib/domain, docs 09 §5). Hãng gắn vào xe khi ghi nhận đặt xe, không còn chọn hãng
+ * Bảng `SHIPMENT_TRANSITIONS` (lib/domain, docs 09 §5). Bên vận chuyển gắn vào xe khi ghi nhận đặt xe, không còn chọn bên vận chuyển
  * cho từng lô. Kết quả giao (BE PR #148, docs 09 BR-02): endpoint cần `fulfillment-delivery-outcomes:UPDATE`, và MỌI kết quả
  * cần thêm `fulfillment-delivery-outcomes:APPROVE` — kể cả HÀNG HOÀN VỀ KHO (WF-05 Q-7, BE-14, F-6): ghi hàng hoàn về
  * đóng hẳn phần hàng của lô khỏi đơn và dẫn tới tính tiền, không sửa lại được, nên là việc của người có quyền phê duyệt.

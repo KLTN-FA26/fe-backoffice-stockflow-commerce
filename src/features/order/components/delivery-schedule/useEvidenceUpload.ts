@@ -23,7 +23,7 @@ export type EvidenceUploadState =
 
 /**
  * Tải tệp bằng chứng lên kho ngay khi chọn (slot `declare` → PUT → `uploadId`): bằng chứng khách đồng ý dời cửa sổ giao
- * (docs 17 BR-28, `…/window-change/evidence/uploads`), xác nhận thất lạc của hãng (WF-05 Q-12, `…/lost-closure/evidence/
+ * (docs 17 BR-28, `…/window-change/evidence/uploads`), xác nhận thất lạc của bên vận chuyển (WF-05 Q-12, `…/lost-closure/evidence/
  * uploads`). `onUploadId` nhận id khi xong và `""` khi bắt đầu tệp mới / bỏ tệp / lỗi — form chỉ coi bằng chứng là có khi
  * id khác rỗng. Chọn tệp khác giữa chừng thì huỷ tệp cũ; đóng hộp thoại thì huỷ tải (cleanup khi unmount).
  * `describeError` đổi lỗi xin slot thành câu Việt của chức năng (mặc định: câu của dời cửa sổ giao).

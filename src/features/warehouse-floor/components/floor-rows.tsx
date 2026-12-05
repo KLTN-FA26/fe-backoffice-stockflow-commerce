@@ -156,7 +156,7 @@ export function loadRows(floor: WarehouseFloor): FloorRow[] {
     key: load.loadId,
     href: ADMIN_ROUTES.loads.detail(load.loadId),
     title: codes(load.code, load.vehiclePlate),
-    meta: join(load.carrierName, L.load.meta(load.shipments ?? 0, load.cartons ?? 0)),
+    meta: L.load.meta(load.shipments ?? 0, load.cartons ?? 0),
     aside: (
       <ToneDot
         tone={load.status === "LOADING" ? "warning" : "info"}

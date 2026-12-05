@@ -6,7 +6,8 @@ import { LOAD_STATUS, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { hasLoadAction } from "@/features/shipping/lifecycle";
 import { Alert } from "@/components/shared/Alert";
-import { Button } from "@/components/ui/button";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { SplitActions } from "@/components/shared/SplitActions";
 
 import { BookingInfo } from "./BookingInfo";
 
@@ -18,7 +19,7 @@ const B = UI_LABELS.shipping.ftl.booking;
 export type BookingDialogKind = "book" | "cancelBooking" | "driver";
 
 /**
- * Đặt xe của một xe trong kế hoạch (docs 09 §4.2 bước 5): hãng, biển số, tài xế đã đặt ở ngoài hệ thống. Việc chính của từng
+ * Đặt xe của một xe trong kế hoạch (docs 09 §4.2 bước 5): biển số, tài xế đã đặt ở ngoài hệ thống. Việc chính của từng
  * bước (ghi nhận đặt xe, in bộ chứng từ, xác nhận bàn giao) nằm ở dải "Việc tiếp theo" — thẻ này chỉ giữ nút sửa tài xế / sửa
  * thông tin đặt xe và huỷ đặt xe. Nút gate theo `allowedLoadActions` (quyền + trạng thái); sau khi bàn giao thẻ chỉ còn để
  * xem. Backend phải re-check (BR-14).
@@ -37,6 +38,35 @@ export function BookingCard({
   const rebook = planned ? undefined : hasLoadAction(actions, "book");
   const cancelBooking = hasLoadAction(actions, "cancelBooking");
   const driver = hasLoadAction(actions, "recordDriver");
+  const items = [
+    rebook && (
+      <ActionTrigger
+        key="book"
+        icon={Pencil}
+        label={B.rebook}
+        disabled={!!rebook.disabledReason}
+        onClick={() => onOpen("book")}
+      />
+    ),
+    driver && (
+      <ActionTrigger
+        key="driver"
+        icon={UserRound}
+        label={load.driverName ? B.editDriver : B.enterDriver}
+        onClick={() => onOpen("driver")}
+      />
+    ),
+    cancelBooking && (
+      <ActionTrigger
+        key="cancel"
+        icon={Ban}
+        label={B.cancel}
+        danger
+        onClick={() => onOpen("cancelBooking")}
+      />
+    ),
+  ];
+  const [primary, ...secondary] = items.filter(Boolean);
   return (
     <section className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)]">
       <div className="mb-3">
@@ -53,34 +83,15 @@ export function BookingCard({
       )}
       <BookingInfo load={load} />
       {(rebook || cancelBooking || driver) && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {rebook && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!!rebook.disabledReason}
-              title={rebook.disabledReason}
-              onClick={() => onOpen("book")}
-            >
-              <Pencil className="size-3.5" /> {B.rebook}
-            </Button>
-          )}
-          {driver && (
-            <Button type="button" size="sm" variant="outline" onClick={() => onOpen("driver")}>
-              <UserRound className="size-3.5" /> {load.driverName ? B.editDriver : B.enterDriver}
-            </Button>
-          )}
-          {cancelBooking && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onOpen("cancelBooking")}
-            >
-              <Ban className="size-3.5" /> {B.cancel}
-            </Button>
-          )}
+        <div className="mt-4 flex justify-start">
+          {/* Luật split-button: MỘT nút chính + "▾" cho việc phụ; huỷ (phá huỷ) đặt cuối */}
+          <SplitActions
+            primary={primary}
+            menuLabel={B.moreActions}
+            hasMenu={secondary.some(Boolean)}
+          >
+            {secondary}
+          </SplitActions>
         </div>
       )}
     </section>

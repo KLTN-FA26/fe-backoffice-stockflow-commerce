@@ -7,8 +7,10 @@ import {
   FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   ORDER_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
+  SHIPPING_ERROR_MESSAGES,
   UI_LABELS,
 } from "@/constants";
+import { ApiError } from "@/lib/api/error";
 
 import { ftlRow } from "../__fixtures__/ftl-load";
 import { LOAD_ID } from "../__fixtures__/load";
@@ -38,13 +40,12 @@ const ROW: LoadRow = {
   code: LOAD_ID,
   warehouseId: "wh-hcm",
   status: "LOADING",
-  carrierId: "car-ghn",
-  carrierName: "Giao Hàng Nhanh",
   vehiclePlate: "51C-628.14",
   driverName: "Lê Văn Xế",
   shipmentCount: 2,
   packageCount: 1,
-  waybillNo: "GHN-250001",
+  expectedPackageCount: 6,
+  waybillNo: "SFC-HAN-261021-001-1",
   version: 4,
   orders: [],
 };
@@ -58,7 +59,8 @@ function renderList(actor: TestActor, search = "", rows: LoadRow[] = [ROW]) {
 }
 
 describe("LoadList — chuyến xe", () => {
-  it("hiện chuyến với hãng, xe + tài xế, số lô, kiện đã lên xe; lọc gửi đúng tham số BE (một trạng thái)", async () => {
+  it("hiện chuyến với xe + tài xế, mã vận đơn, số lô, kiện đã lên xe; lọc gửi đúng tham số BE (một trạng thái)", async () => {
+    // `carrier` cũ trên URL bị bỏ qua
     const { get } = renderList(
       ACTORS.warehouseStaff,
       "?status=LOADING&warehouse=wh-hcm&carrier=car-ghn&q=51C",
@@ -67,8 +69,9 @@ describe("LoadList — chuyến xe", () => {
       "href",
       `/admin/loads/${LOAD_ID}`,
     );
-    // Tên hãng ở dòng chuyến và ở ô lọc hãng đang chọn (ô chỉ còn tên, R3)
-    expect(screen.getAllByText("Giao Hàng Nhanh")).toHaveLength(2);
+    // Không còn hãng ở dòng chuyến; mã vận đơn do hệ thống cấp hiện ở cột riêng
+    expect(screen.queryByText("Giao Hàng Nhanh")).not.toBeInTheDocument();
+    expect(screen.getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
     expect(screen.getByText("51C-628.14")).toBeInTheDocument();
     expect(screen.getByText("Lê Văn Xế")).toBeInTheDocument();
     await waitFor(() => {
@@ -76,28 +79,27 @@ describe("LoadList — chuyến xe", () => {
       expect(params).toMatchObject({
         status: "LOADING",
         warehouseId: "wh-hcm",
-        carrierId: "car-ghn",
         search: "51C",
       });
+      expect(params).not.toHaveProperty("carrierId");
     });
   });
 
   it("không còn bộ lọc / cột hình thức và không có nút mở chuyến: không gửi `mode` cho BE", async () => {
     const { get } = renderList(ACTORS.warehouseManager);
     await screen.findByRole("link", { name: LOAD_ID });
-    // Còn các bộ lọc trạng thái, kho, hãng; không có bộ lọc hình thức
-    for (const name of [
-      L.shipments.statusFilter,
-      L.shipments.warehouseFilter,
-      L.shipments.carrierFilter,
-    ]) {
+    // Còn các bộ lọc trạng thái, kho; không có bộ lọc hình thức, không có bộ lọc / cột hãng (NC-3)
+    for (const name of [L.shipments.statusFilter, L.shipments.warehouseFilter]) {
       expect(screen.getByRole("combobox", { name })).toBeInTheDocument();
     }
+    expect(screen.queryByRole("combobox", { name: /Hãng/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Hãng/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Hình thức/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Hình thức/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mở chuyến" })).not.toBeInTheDocument();
     const params = get.mock.calls.find(([url]) => url === "/fulfillment/loads")?.[1]?.params;
     expect(params).not.toHaveProperty("mode");
+    expect(params).not.toHaveProperty("carrierId");
   });
 
   it("mở chuyến bằng nút xem ở cuối dòng → sang chi tiết chuyến", async () => {
@@ -116,17 +118,41 @@ describe("LoadList — chuyến xe", () => {
 });
 
 describe("LoadList — tìm kiếm", () => {
-  it("ô tìm kiếm nói rõ tìm theo mã chuyến, biển số và mã kế hoạch; gửi `search` cho BE", async () => {
+  it("ô tìm kiếm nói rõ tìm theo mã chuyến, biển số, mã vận đơn và mã kế hoạch; gửi `search` cho BE", async () => {
     const { get } = renderList(ACTORS.warehouseStaff, "?q=LP-2026");
     const box = await screen.findByPlaceholderText(/mã kế hoạch/);
     expect(box).toHaveAttribute("placeholder", L.loads.searchPlaceholder);
-    expect(L.loads.searchPlaceholder).toBe("Mã chuyến, biển số, mã kế hoạch hoặc mã đơn");
+    expect(L.loads.searchPlaceholder).toBe(
+      "Mã chuyến, biển số, mã vận đơn, mã kế hoạch hoặc mã đơn",
+    );
+    expect(L.loads.searchScope).toMatch(/mã vận đơn/);
     expect(L.loads.searchScope).toMatch(/mã kế hoạch/);
     expect(L.loads.searchScope).toMatch(/mã đơn/);
     await waitFor(() => {
       const params = get.mock.calls.find(([url]) => url === "/fulfillment/loads")?.[1]?.params;
       expect(params).toMatchObject({ search: "LP-2026" });
     });
+  });
+});
+
+describe("LoadList — tìm theo mã vận đơn sai số kiểm tra (NC-2)", () => {
+  it("BE 400 WAYBILL_CHECK_DIGIT_INVALID → câu tiếng Việt đúng lý do (không phải 'Không tìm thấy'), ô tìm kiếm vẫn sửa được", async () => {
+    mockShippingApi(ACTORS.warehouseStaff, {
+      get: {
+        "/fulfillment/loads": () => {
+          throw new ApiError(400, "WAYBILL_CHECK_DIGIT_INVALID", "en");
+        },
+      },
+    });
+    renderShippingScreen(<LoadList />, "?q=SFC-HAN-261204-007-0");
+    expect(
+      await screen.findByText(SHIPPING_ERROR_MESSAGES.WAYBILL_CHECK_DIGIT_INVALID),
+    ).toBeInTheDocument();
+    expect(screen.getByText(L.waybillCheckDigitTitle)).toBeInTheDocument();
+    expect(screen.queryByText(L.notFoundTitle)).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(L.loads.searchPlaceholder)).toHaveValue(
+      "SFC-HAN-261204-007-0",
+    );
   });
 });
 
@@ -137,8 +163,6 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
     code: "LD-F002",
     status: "PLANNED",
     vehicleSeq: 2,
-    carrierId: undefined,
-    carrierName: undefined,
   });
 
   it("mỗi dòng hiện mã kế hoạch (liên kết) + số xe, trạng thái Đã lập kế hoạch / Đã đặt xe", async () => {
@@ -199,6 +223,28 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
   });
 });
 
+describe("LoadList — cột Số kiện (KIEN-COT)", () => {
+  it("cột 'Số kiện' đọc expectedPackageCount (kiện theo kế hoạch), không phải kiện đã quét: chuyến chưa bàn giao vẫn hiện số thật", async () => {
+    renderList(ACTORS.warehouseStaff, "", [
+      { ...ROW, packageCount: 0, expectedPackageCount: 6 },
+      ftlRow({ loadId: "LD-F001", code: "LD-F001", packageCount: 0, expectedPackageCount: 3 }),
+    ]);
+    await screen.findByRole("link", { name: "LD-F001" });
+    const table = screen.getByRole("table");
+    const headers = within(table).getAllByRole("columnheader");
+    const index = headers.findIndex((h) => h.textContent === L.loads.packagesColumn);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(headers.some((h) => /Kiện đã lên xe/.test(h.textContent ?? ""))).toBe(false);
+    const rows = within(table).getAllByRole("row");
+    const cell = (code: string) =>
+      within(
+        rows.find((r) => within(r).queryByRole("link", { name: code })) as HTMLElement,
+      ).getAllByRole("cell")[index];
+    expect(cell(LOAD_ID)).toHaveTextContent("6");
+    expect(cell("LD-F001")).toHaveTextContent("3");
+  });
+});
+
 describe("LoadList — cột Mã vận đơn (BR-23)", () => {
   it("có cột Mã vận đơn: chuyến đã có mã hiện mã, chuyến chưa có mã để trống", async () => {
     renderList(ACTORS.warehouseStaff, "", [
@@ -213,8 +259,10 @@ describe("LoadList — cột Mã vận đơn (BR-23)", () => {
     const rows = within(table).getAllByRole("row");
     const withCode = rows.find((r) => within(r).queryByRole("link", { name: LOAD_ID }));
     const without = rows.find((r) => within(r).queryByRole("link", { name: "LD-F001" }));
-    expect(within(withCode as HTMLElement).getByText("GHN-250001")).toBeInTheDocument();
-    expect(within(without as HTMLElement).queryByText("GHN-250001")).not.toBeInTheDocument();
+    expect(within(withCode as HTMLElement).getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
+    expect(
+      within(without as HTMLElement).queryByText("SFC-HAN-261021-001-1"),
+    ).not.toBeInTheDocument();
     expect(within(without as HTMLElement).getAllByRole("cell")[index]).toHaveTextContent(/^\s*$|—/);
   });
 });

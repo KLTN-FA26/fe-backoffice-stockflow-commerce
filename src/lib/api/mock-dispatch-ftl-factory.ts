@@ -56,7 +56,6 @@ export function shipmentOf(
     warehouseId,
     status,
     parcels,
-    carrierId: null,
     loadId: null,
     readyAt: SEED_AT,
     handedOverAt: null,
@@ -92,12 +91,11 @@ export function vehicle(
     code,
     warehouseId,
     status,
-    carrierId: null,
     vehiclePlate: null,
     driverName: null,
     driverPhone: null,
     waybillNo: null,
-    waybillHistory: [],
+    bookingNote: null,
     trackingMilestones: [],
     shipmentIds: members.map((s) => s.shipmentId),
     loaded: new Map(),
@@ -128,17 +126,9 @@ export function vehicle(
   return load;
 }
 
-/** Lần đổi mã vận đơn đầu tiên của một chuyến (nhập tay) — mã + lịch sử đi cùng nhau. */
-export function withWaybill(load: MockLoad, waybillNo: string, at = "2026-10-21T01:10:00Z"): void {
+/** Mã vận đơn có sẵn của chuyến seed: mã do hệ thống cấp lúc đặt xe, hoặc mã dạng cũ của chuyến trước 04/12/2026. */
+export function withWaybill(load: MockLoad, waybillNo: string): void {
   load.waybillNo = waybillNo;
-  load.waybillHistory.push({
-    oldWaybillNo: null,
-    newWaybillNo: waybillNo,
-    source: "MANUAL",
-    changedByName: DISPATCHER,
-    changedAt: at,
-    reason: null,
-  });
 }
 
 export const scan = (load: MockLoad, p: MockParcel, at = "2026-10-21T03:20:00Z") =>

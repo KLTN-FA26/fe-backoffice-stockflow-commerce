@@ -51,10 +51,19 @@ export function ShippingLoadError({
   backHref = ADMIN_ROUTES.shipments.list,
 }: ShippingLoadErrorProps) {
   const kind = forcedKind ?? (error ? classifyLoadError(error) : "not-found");
-  const copy = COPY[kind];
   const apiErr = error instanceof ApiError ? error : undefined;
+  // Tìm theo mã vận đơn đúng dạng của hệ thống mà sai số kiểm tra → BE 400 `WAYBILL_CHECK_DIGIT_INVALID` (NC-2): nói đúng lý do,
+  // không để rơi vào "Không tìm thấy" của mọi 400
+  const checkDigit = apiErr?.code === "WAYBILL_CHECK_DIGIT_INVALID";
+  const copy = checkDigit
+    ? {
+        title: shipping.waybillCheckDigitTitle,
+        description: SHIPPING_ERROR_MESSAGES.WAYBILL_CHECK_DIGIT_INVALID,
+      }
+    : COPY[kind];
   const isPermissionKind = kind === "forbidden" || kind === "no-read";
-  const canRetry = onRetry !== undefined && kind !== "not-found" && !isPermissionKind;
+  const canRetry =
+    onRetry !== undefined && kind !== "not-found" && !isPermissionKind && !checkDigit;
   const canOpenList = useCan(SHIPMENT_PERMISSIONS.viewPage);
   const back =
     isPermissionKind && !canOpenList

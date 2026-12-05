@@ -8,7 +8,8 @@
 export const FREIGHT_BOOKING_LABELS = {
   agreedPrice: "Giá xe đã thoả thuận (chưa VAT)",
   // §8 O-8: giá kho nhập là giá CHƯA VAT
-  agreedPriceHint: "Giá cả chuyến đã chốt với hãng, chưa gồm VAT — bắt buộc, được lưu theo chuyến.",
+  agreedPriceHint:
+    "Giá cả chuyến đã chốt với bên vận chuyển, chưa gồm VAT — bắt buộc, được lưu theo chuyến.",
   bookedPrice: "Giá đặt xe (chưa VAT)",
   unpriced: "Chưa ghi giá (đặt trước khi ghi giá)",
 } as const;

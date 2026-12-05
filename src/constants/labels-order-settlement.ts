@@ -27,7 +27,7 @@ export const SETTLEMENT_READINESS_LABELS = {
     REFUND_CLOSE: "Điều kiện tự đóng đơn sau hoàn tiền (00:30 mỗi đêm)",
   },
   /**
-   * Nhánh REFUND_CLOSE của đơn RETURNED / PARTIALLY_FULFILLED mà hãng chở hàng về hoặc làm thất lạc (WF-05 BE-45, settlement
+   * Nhánh REFUND_CLOSE của đơn RETURNED / PARTIALLY_FULFILLED mà bên vận chuyển chở hàng về hoặc làm thất lạc (WF-05 BE-45, settlement
    * 9e98660b): đơn đóng không qua hoàn tiền khi không còn gì phải hoàn — không gọi là "sau hoàn tiền".
    */
   headingCarrierEnded: "Điều kiện tự đóng đơn — hàng không giao được (00:30 mỗi đêm)",

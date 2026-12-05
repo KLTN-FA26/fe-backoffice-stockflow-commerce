@@ -10,7 +10,6 @@ import {
   handoverConfirmInputSchema,
   scanPreviewInputSchema,
   shipmentRemovalInputSchema,
-  waybillInputSchema,
 } from "./input-schemas";
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -59,9 +58,16 @@ describe("deliveryOutcomeInputSchema", () => {
   });
 });
 
-describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
-  it("giá đã thoả thuận bắt buộc cho mọi hãng (Q8): thiếu → báo bắt buộc; có → số nguyên VND", () => {
-    const base = { carrierId: "c1" };
+const GOOD = {
+  vehiclePlate: "51C-628.14",
+  driverName: "Lê Văn Xế",
+  driverPhone: "0903123456",
+  agreedPrice: "1900000",
+};
+
+describe("bookingInputSchema — đặt xe (BE BookingRequest, NC-1)", () => {
+  it("giá đã thoả thuận bắt buộc (Q8): thiếu → báo bắt buộc; có → số nguyên VND", () => {
+    const { agreedPrice: _omit, ...base } = GOOD;
     expect(firstMessage(bookingInputSchema.safeParse(base))).toBe(FREIGHT_MSG.agreedPriceRequired);
     expect(bookingInputSchema.parse({ ...base, agreedPrice: "1900000" }).agreedPrice).toBe(
       1_900_000,
@@ -71,61 +77,62 @@ describe("bookingInputSchema — đặt xe (BE BookingRequest)", () => {
     );
   });
 
-  it("BE #569 bỏ giờ hẹn lấy hàng và thứ tự điểm giao: thân đặt xe `.strict()` không nhận pickupAt", () => {
-    expect(
-      bookingInputSchema.safeParse({
-        carrierId: "c1",
-        agreedPrice: "1",
-        pickupAt: "2026-11-27T08:30",
-      }).success,
-    ).toBe(false);
+  it("không có hãng, mã vận đơn, giờ hẹn, thứ tự điểm giao: thân `.strict()` không nhận carrierId / waybillNo / pickupAt", () => {
+    for (const extra of [
+      { carrierId: "c1" },
+      { waybillNo: "SFC-HAN-261204-007-7" },
+      { pickupAt: "2026-11-27T08:30" },
+    ])
+      expect(bookingInputSchema.safeParse({ ...GOOD, ...extra }).success).toBe(false);
   });
 
-  it("chỉ hãng là bắt buộc; biển số, tài xế, SĐT tuỳ chọn, cắt khoảng trắng, rỗng → vắng", () => {
-    expect(firstMessage(bookingInputSchema.safeParse({ carrierId: "", agreedPrice: "1" }))).toBe(
-      MSG.carrierRequired,
-    );
+  it.each([
+    ["vehiclePlate", MSG.vehiclePlateRequired],
+    ["driverName", MSG.driverNameRequiredShort],
+    ["driverPhone", MSG.driverPhoneRequired],
+  ])("%s bắt buộc (BE @NotBlank): trống / chỉ khoảng trắng → báo bắt buộc", (field, message) => {
+    for (const blank of ["", "   "])
+      expect(firstMessage(bookingInputSchema.safeParse({ ...GOOD, [field]: blank }))).toBe(message);
+    expect(
+      firstMessage(bookingInputSchema.safeParse({ ...GOOD, [field]: undefined })),
+    ).toBeDefined();
+  });
+
+  it("cắt khoảng trắng ở ba ô bắt buộc; ghi chú tuỳ chọn: rỗng → vắng", () => {
     expect(
       bookingInputSchema.parse({
-        carrierId: "c1",
-        vehiclePlate: "  ",
-        driverName: " ",
-        agreedPrice: "1900000",
+        ...GOOD,
+        vehiclePlate: " 51C-1 ",
+        driverName: " An ",
+        driverPhone: " 0903 ",
+        note: "  ",
       }),
     ).toEqual({
-      carrierId: "c1",
-      vehiclePlate: undefined,
-      driverName: undefined,
-      driverPhone: undefined,
-      waybillNo: undefined,
+      vehiclePlate: "51C-1",
+      driverName: "An",
+      driverPhone: "0903",
+      note: undefined,
       agreedPrice: 1_900_000,
     });
-    expect(
-      bookingInputSchema.parse({ carrierId: "c1", vehiclePlate: " 51C-1 ", agreedPrice: "1" })
-        .vehiclePlate,
-    ).toBe("51C-1");
+    expect(bookingInputSchema.parse({ ...GOOD, note: " Cổng 2 " }).note).toBe("Cổng 2");
   });
 
-  it("giới hạn độ dài theo BE: biển số 20, tài xế 120, SĐT 32", () => {
-    const base = { carrierId: "c1", agreedPrice: "1000" };
+  it("giới hạn độ dài theo BE: biển số 20, tài xế 120, SĐT 32, ghi chú 500", () => {
+    const tooLong = {
+      vehiclePlate: "A".repeat(SHIPPING_LIMITS.vehiclePlateMax + 1),
+      driverName: "A".repeat(SHIPPING_LIMITS.driverNameMax + 1),
+      driverPhone: "9".repeat(SHIPPING_LIMITS.driverPhoneMax + 1),
+      note: "A".repeat(SHIPPING_LIMITS.noteMax + 1),
+    };
+    for (const [field, value] of Object.entries(tooLong))
+      expect(bookingInputSchema.safeParse({ ...GOOD, [field]: value }).success, field).toBe(false);
     expect(
       bookingInputSchema.safeParse({
-        ...base,
-        vehiclePlate: "A".repeat(SHIPPING_LIMITS.vehiclePlateMax + 1),
+        ...GOOD,
+        vehiclePlate: "A".repeat(SHIPPING_LIMITS.vehiclePlateMax),
+        note: "A".repeat(SHIPPING_LIMITS.noteMax),
       }).success,
-    ).toBe(false);
-    expect(
-      bookingInputSchema.safeParse({
-        ...base,
-        driverName: "A".repeat(SHIPPING_LIMITS.driverNameMax + 1),
-      }).success,
-    ).toBe(false);
-    expect(
-      bookingInputSchema.safeParse({
-        ...base,
-        driverPhone: "9".repeat(SHIPPING_LIMITS.driverPhoneMax + 1),
-      }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -134,106 +141,11 @@ describe("cancelBookingInputSchema — huỷ đặt xe", () => {
     expect(firstMessage(cancelBookingInputSchema.safeParse({ reason: "   " }))).toBe(
       MSG.cancelBookingReasonRequired,
     );
-    expect(cancelBookingInputSchema.parse({ reason: " Hãng huỷ " }).reason).toBe("Hãng huỷ");
+    expect(cancelBookingInputSchema.parse({ reason: " Đổi xe " }).reason).toBe("Đổi xe");
     expect(
       cancelBookingInputSchema.safeParse({
         reason: "x".repeat(SHIPPING_LIMITS.cancelReasonMax + 1),
       }).success,
-    ).toBe(false);
-  });
-});
-
-describe("bookingInputSchema — mã vận đơn (BE BookingRequest)", () => {
-  const base = { carrierId: "c1", agreedPrice: "1000" };
-
-  it("mã vận đơn tuỳ chọn: rỗng → vắng, có thì cắt khoảng trắng", () => {
-    expect(bookingInputSchema.parse({ ...base, waybillNo: "  " }).waybillNo).toBeUndefined();
-    expect(bookingInputSchema.parse({ ...base, waybillNo: " GHN-1 " }).waybillNo).toBe("GHN-1");
-  });
-
-  it("mã vận đơn có dấu / khoảng trắng giữa chừng hoặc quá 64 ký tự bị từ chối", () => {
-    expect(firstMessage(bookingInputSchema.safeParse({ ...base, waybillNo: "GHN 1" }))).toBe(
-      MSG.waybillInvalid,
-    );
-    expect(firstMessage(bookingInputSchema.safeParse({ ...base, waybillNo: "VẬN-1" }))).toBe(
-      MSG.waybillInvalid,
-    );
-    expect(
-      firstMessage(
-        bookingInputSchema.safeParse({
-          ...base,
-          waybillNo: "A".repeat(SHIPPING_LIMITS.waybillNoMax + 1),
-        }),
-      ),
-    ).toBe(MSG.waybillInvalid);
-    expect(
-      bookingInputSchema.safeParse({
-        ...base,
-        waybillNo: "A".repeat(SHIPPING_LIMITS.waybillNoMax),
-      }).success,
-    ).toBe(true);
-  });
-});
-
-describe("waybillInputSchema — nhập / sửa mã vận đơn (BE WaybillRequest)", () => {
-  it("mã vận đơn bắt buộc, 1-64 ký tự in được không khoảng trắng", () => {
-    const schema = waybillInputSchema(false);
-    expect(firstMessage(schema.safeParse({ waybillNo: "  " }))).toBe(MSG.waybillRequired);
-    expect(firstMessage(schema.safeParse({ waybillNo: "GHN 1" }))).toBe(MSG.waybillInvalid);
-    expect(
-      firstMessage(schema.safeParse({ waybillNo: "A".repeat(SHIPPING_LIMITS.waybillNoMax + 1) })),
-    ).toBe(MSG.waybillInvalid);
-    expect(schema.parse({ waybillNo: " GHN-250001 " }).waybillNo).toBe("GHN-250001");
-  });
-
-  it("trước khi rời kho: lý do tuỳ chọn, biển số / tài xế / SĐT rỗng → vắng", () => {
-    const parsed = waybillInputSchema(false).parse({
-      waybillNo: "GHN-1",
-      vehiclePlate: " ",
-      driverName: " An ",
-      reason: "",
-    });
-    expect(parsed).toEqual({
-      waybillNo: "GHN-1",
-      vehiclePlate: undefined,
-      driverName: "An",
-      driverPhone: undefined,
-      reason: undefined,
-    });
-  });
-
-  it("sau khi rời kho (sửa mã, BR-24): lý do bắt buộc", () => {
-    const schema = waybillInputSchema(true);
-    expect(schema.safeParse({ waybillNo: "GHN-2" }).success).toBe(false);
-    expect(firstMessage(schema.safeParse({ waybillNo: "GHN-2", reason: "" }))).toBe(
-      MSG.waybillReasonRequired,
-    );
-    expect(firstMessage(schema.safeParse({ waybillNo: "GHN-2", reason: "   " }))).toBe(
-      MSG.waybillReasonRequired,
-    );
-    expect(schema.parse({ waybillNo: "GHN-2", reason: " Nhập nhầm " }).reason).toBe("Nhập nhầm");
-    expect(
-      schema.safeParse({
-        waybillNo: "GHN-2",
-        reason: "x".repeat(SHIPPING_LIMITS.cancelReasonMax + 1),
-      }).success,
-    ).toBe(false);
-  });
-
-  it("giới hạn độ dài biển số 20, tài xế 120, SĐT 32", () => {
-    const schema = waybillInputSchema(false);
-    const base = { waybillNo: "GHN-1" };
-    expect(
-      schema.safeParse({ ...base, vehiclePlate: "5".repeat(SHIPPING_LIMITS.vehiclePlateMax + 1) })
-        .success,
-    ).toBe(false);
-    expect(
-      schema.safeParse({ ...base, driverName: "A".repeat(SHIPPING_LIMITS.driverNameMax + 1) })
-        .success,
-    ).toBe(false);
-    expect(
-      schema.safeParse({ ...base, driverPhone: "9".repeat(SHIPPING_LIMITS.driverPhoneMax + 1) })
-        .success,
     ).toBe(false);
   });
 });

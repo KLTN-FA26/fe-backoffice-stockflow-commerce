@@ -418,7 +418,7 @@ describe("CartonCheckStation — In bộ mẫu in và Đã kiểm thùng bị ch
 
   it("đơn treo: In bộ mẫu in và Đã kiểm thùng đều tắt, nói lý do", async () => {
     renderCartonCheckStation({ session: { ...allPrintedSession(), holdReason: "ADDRESS" } });
-    const reason = "Sai địa chỉ / hãng vận chuyển không giao tới";
+    const reason = "Sai địa chỉ / bên vận chuyển không giao tới";
     expect(await screen.findByRole("button", { name: L.action.printSet })).toBeDisabled();
     expect(screen.getByRole("button", { name: L.action.complete })).toBeDisabled();
     expect(screen.getAllByText(L.hold.printBlocked(reason)).length).toBeGreaterThan(0);
@@ -988,7 +988,7 @@ describe("CartonCheckStation — đơn đang treo (WF4-K2)", () => {
   it("banner 'Đơn treo – lý do – chờ Sale gỡ treo'; vẫn Thử quét được; Đã kiểm thùng bị tắt, nói lý do", async () => {
     renderCartonCheckStation({ session: heldSession("ADDRESS") });
     expect(
-      await screen.findByText(L.hold.banner("Sai địa chỉ / hãng vận chuyển không giao tới")),
+      await screen.findByText(L.hold.banner("Sai địa chỉ / bên vận chuyển không giao tới")),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.action.complete })).toBeDisabled();

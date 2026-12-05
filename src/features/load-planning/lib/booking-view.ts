@@ -20,7 +20,7 @@ export type BookingView =
 
 type Load = PlanVehicle["load"];
 
-/** Chỉ chuyến đã đặt xe / đang xếp / đã giao mới có hãng, biển số, tài xế để đọc. */
+/** Chỉ chuyến đã đặt xe / đang xếp / đã giao mới có bên vận chuyển, biển số, tài xế để đọc. */
 export function bookingNeedsFetch(load: Load, canReadLoads: boolean): boolean {
   return (
     canReadLoads &&

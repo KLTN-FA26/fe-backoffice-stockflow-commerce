@@ -1,5 +1,5 @@
 /**
- * Shipping — thời điểm hãng báo mốc hành trình (docs 09 §4.5, BR-36; BE `TrackingMilestones.requireRecordable`): ô ngày giờ
+ * Shipping — thời điểm bên vận chuyển báo mốc hành trình (docs 09 §4.5, BR-36; BE `TrackingMilestones.requireRecordable`): ô ngày giờ
  * (`DateTimePicker`, `yyyy-MM-ddTHH:mm`, giờ Việt Nam) không trước phút xe rời kho, không ở tương lai. BE kiểm lại (400
  * VALIDATION_FAILED, ô `reportedAt`). Pure — không gọi mạng.
  */

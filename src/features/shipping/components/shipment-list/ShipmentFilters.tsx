@@ -2,7 +2,6 @@
 
 import { UI_LABELS } from "@/constants";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
-import { useActiveCarriers } from "@/features/shipping/queries";
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { COLUMN_LABELS, DEFAULT_COLUMNS, LOCKED_COLUMNS, STATUS_FILTER_OPTIONS } from "./constants";
@@ -19,25 +18,19 @@ const COLUMN_OPTIONS = DEFAULT_COLUMNS.filter((c) => c !== "actions").map((c) =>
 }));
 
 /**
- * Thanh lọc danh sách lô giao (data-table-mode-a): ô tìm theo mã lô + nút "Bộ lọc" (ba cột: kho, hãng, trạng thái — BE nhận
+ * Thanh lọc danh sách lô giao (data-table-mode-a): ô tìm theo mã lô + nút "Bộ lọc" (kho, trạng thái — BE nhận
  * MỘT giá trị mỗi nhóm, nên chọn một) + "Ẩn hiện cột". Nhóm đang lọc hiện thành chip. Mặc định chỉ lô chờ xuất.
  */
 export function ShipmentFilters({ s }: { s: ShipmentListState }) {
   const status: Status | null = s.status === "ALL" ? null : s.status;
   const { data: warehouses = [] } = useWarehouseDirectory();
-  const { data: carrierPage } = useActiveCarriers({});
   const warehouseOptions = warehouses
     .filter((warehouse) => warehouse.active || warehouse.warehouseId === s.warehouseId)
     .map((warehouse) => ({
       value: warehouse.warehouseId,
       label: warehouse.code ? `${warehouse.code} · ${warehouse.name}` : warehouse.name,
     }));
-  const carrierOptions = (carrierPage?.items ?? []).map((carrier) => ({
-    value: carrier.carrierId,
-    label: carrier.name,
-  }));
   const warehouseLabel = warehouseOptions.find((o) => o.value === s.warehouseId)?.label;
-  const carrierLabel = carrierOptions.find((o) => o.value === s.carrierId)?.label;
   const statusLabel = STATUS_FILTER_OPTIONS.find((o) => o.value === status)?.label;
   return (
     <ListToolbar<Status, string, string>
@@ -59,20 +52,11 @@ export function ShipmentFilters({ s }: { s: ShipmentListState }) {
             isChecked={(value) => value === s.warehouseId}
             onSelect={(value) => s.setWarehouseId(value === s.warehouseId ? "" : value)}
           />
-          <ListFilterColumn
-            title={L.carrierFilter}
-            searchPlaceholder={L.carrierSearch}
-            emptyText={L.carrierEmpty}
-            options={carrierOptions}
-            isChecked={(value) => value === s.carrierId}
-            onSelect={(value) => s.setCarrierId(value === s.carrierId ? "" : value)}
-          />
         </>
       }
-      hasPanelFilter={s.warehouseId !== "" || s.carrierId !== ""}
+      hasPanelFilter={s.warehouseId !== ""}
       onClearPanelFilters={() => {
         s.setWarehouseId("");
-        s.setCarrierId("");
       }}
       columnOptions={COLUMN_OPTIONS}
       selectedColumns={s.config.visibleColumns}
@@ -100,12 +84,6 @@ export function ShipmentFilters({ s }: { s: ShipmentListState }) {
           value: warehouseLabel ?? (s.warehouseId ? L.selected : L.all),
           active: s.warehouseId !== "",
           onClear: () => s.setWarehouseId(""),
-        },
-        {
-          label: L.carrierFilter,
-          value: carrierLabel ?? (s.carrierId ? L.selected : L.all),
-          active: s.carrierId !== "",
-          onClear: () => s.setCarrierId(""),
         },
       ]}
       onResetAll={s.resetAll}

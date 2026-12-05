@@ -1,13 +1,12 @@
 /**
- * Contract mock giao nguyên chuyến cho hãng (BE sau đợt bỏ gửi kiện 2026-11-08): chạy handler mock thật qua
+ * Contract mock giao nguyên chuyến cho bên vận chuyển (BE sau đợt bỏ gửi kiện 2026-11-08): chạy handler mock thật qua
  * `resolveMockRoute` rồi parse bằng schema FE — đảm bảo màn demo và hợp đồng FE không lệch nhau, và mock giữ đúng mã
- * lỗi / mã quyền BE. Mọi chuyến là một xe của kế hoạch xếp xe. Mã vận đơn, nhập file, danh mục hãng: `api.mock-waybill.test.ts`.
+ * lỗi / mã quyền BE. Mọi chuyến là một xe của kế hoạch xếp xe. Mã vận đơn do hệ thống cấp, đặt xe hàng loạt từ file: `api.mock-waybill.test.ts`.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  FULFILLMENT_CARRIER_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
@@ -26,7 +25,7 @@ import {
   beLoadSchema,
   beManifestSchema,
 } from "./load-schemas";
-import { beCarrierPageSchema, beShipmentPageSchema, beShipmentSchema } from "./schemas";
+import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
 import { mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
@@ -58,7 +57,6 @@ const WAREHOUSE_STAFF: PermissionCode[] = [DISPATCH, IMPORT.read, IMPORT.create]
 const WAREHOUSE_MANAGER: PermissionCode[] = [
   ...WAREHOUSE_STAFF,
   CONTROLLED,
-  FULFILLMENT_CARRIER_PERMISSIONS.update,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
 ];
@@ -85,12 +83,11 @@ const SHIPMENTS = "/fulfillment/shipments";
 const LOADS = "/fulfillment/loads";
 // Seed `mock-dispatch-ftl-store.ts`
 const PLANNED_CLEAN = "LD-2026-F003";
-const BOOKED_NO_WAYBILL = "LD-2026-F002";
+const BOOKED_UNPRINTED = "LD-2026-F002";
 const LOADING = "LD-2026-F001";
 const CANCELLED_BOOKED = "LD-2026-F004";
 const PLANNED_WINDOW = "LD-2026-F005";
 const DISPATCHED = "LD-2026-F006";
-const MANUAL_CARRIER = "CAR-GHN";
 
 interface ErrorBody {
   errorCode?: string;
@@ -104,21 +101,16 @@ const post = (id: string, path: string, data?: unknown) =>
   call("POST", `${LOADS}/${id}/${path}`, data);
 const readLoad = async (id: string): Promise<Load> =>
   beLoadSchema.parse((await call("GET", `${LOADS}/${id}`)).data);
+/** NC-1: không hãng; biển số, tài xế, SĐT và giá đã thoả thuận (VC-11 / Q8, chưa VAT) đều bắt buộc. */
 const bookBody = (extra: Record<string, unknown> = {}) => ({
-  carrierId: MANUAL_CARRIER,
   vehiclePlate: "51C-1",
   driverName: "Trần Văn Lái",
-  // VC-11 / Q8: giá đã thoả thuận (chưa VAT) bắt buộc với mọi hãng
+  driverPhone: "0903 111 222",
   agreedPrice: 1_900_000,
   ...extra,
 });
-/** Một hãng đang dùng khác hãng GHN (để thử "cùng số mã vận đơn, hãng khác"). */
-const anotherCarrierId = async (): Promise<string> => {
-  const carriers = beCarrierPageSchema.parse((await call("GET", "/fulfillment/carriers")).data);
-  const other = carriers.items.find((c) => c.status === "ACTIVE" && c.carrierId !== MANUAL_CARRIER);
-  if (!other) throw new Error("no other active carrier in the mock");
-  return other.carrierId;
-};
+/** Mã vận đơn hệ thống cấp: `SFC-<mã kho>-<YYMMDD>-<3 số>-<số kiểm tra>`. */
+const SYSTEM_WAYBILL = /^SFC-[A-Z0-9]+-\d{6}-\d{3}-\d$/;
 /** Thân bàn giao mới (SPEC 04/12/2026 §4.3): không còn người ký / `signed`; tick từng chứng từ của lần in. */
 const handoverBody = (version: number, extra: Record<string, unknown> = {}) => ({
   version,
@@ -141,9 +133,9 @@ async function printPackOf(id: string): Promise<Load> {
   return load;
 }
 
-/** Đặt xe thủ công (hãng GHN) → bắt đầu xếp: chuyến PLANNED sang LOADING với mã vận đơn cho sẵn. */
-async function bookAndStart(id: string, waybillNo: string): Promise<Load> {
-  expect((await post(id, "booking", bookBody({ waybillNo }))).status).toBe(200);
+/** Đặt xe → bắt đầu xếp (chỉ chuyến cũ): chuyến PLANNED sang LOADING, mã vận đơn do hệ thống cấp lúc đặt. */
+async function bookAndStart(id: string): Promise<Load> {
+  expect((await post(id, "booking", bookBody())).status).toBe(200);
   return beLoadSchema.parse((await post(id, "loading-start")).data);
 }
 
@@ -153,11 +145,7 @@ beforeEach(() => {
 });
 
 describe("mock giao nguyên chuyến khớp schema FE", () => {
-  it("hãng, lô giao, chuyến, biên bản, chi tiết lô đều parse được và phủ đủ tình huống", async () => {
-    const carriers = beCarrierPageSchema.parse((await call("GET", "/fulfillment/carriers")).data);
-    // BE #569: mọi hãng là hãng ghi tay (kể cả Ahamove) — không còn `connection`
-    expect(carriers.items.some((c) => c.code === "AHAMOVE")).toBe(true);
-    expect(carriers.items.every((c) => !("connection" in c))).toBe(true);
+  it("lô giao, chuyến, biên bản, chi tiết lô đều parse được, phủ đủ tình huống và không còn hãng", async () => {
     const shipments = beShipmentPageSchema.parse(
       (await call("GET", SHIPMENTS, undefined, { size: "200" })).data,
     ).items;
@@ -175,14 +163,20 @@ describe("mock giao nguyên chuyến khớp schema FE", () => {
     expect(new Set(loads.map((l) => l.loadPlanCode))).toEqual(
       new Set(["LP-2026-0001", "LP-2026-0002"]),
     );
-    expect(loads.find((l) => l.loadId === LOADING)?.waybillNo).toBe("GHN-250001");
-    expect(loads.find((l) => l.loadId === BOOKED_NO_WAYBILL)?.waybillNo).toBeUndefined();
+    // Chuyến đã đặt: mã vận đơn hệ thống cấp; chuyến cũ giữ mã dạng cũ; chuyến chưa đặt chưa có mã
+    expect(loads.find((l) => l.loadId === LOADING)?.waybillNo).toMatch(SYSTEM_WAYBILL);
+    expect(loads.find((l) => l.loadId === BOOKED_UNPRINTED)?.waybillNo).toMatch(SYSTEM_WAYBILL);
+    expect(loads.find((l) => l.loadId === DISPATCHED)?.waybillNo).toBe("GHN-250000");
+    expect(loads.find((l) => l.loadId === PLANNED_CLEAN)?.waybillNo).toBeUndefined();
+    expect(JSON.stringify(loads)).not.toMatch(/carrier(Id|Name|Code)/);
+    expect(JSON.stringify(shipments)).not.toMatch(/carrier(Id|Name|Code)/);
 
     const manifest = beManifestSchema.parse(
       (await call("GET", `${LOADS}/${LOADING}/manifest`)).data,
     );
     expect(manifest).toMatchObject({ loadPlanCode: "LP-2026-0001", vehicleSeq: 1 });
-    expect(manifest.waybillNo).toBe("GHN-250001");
+    expect(manifest.waybillNo).toMatch(SYSTEM_WAYBILL);
+    expect(JSON.stringify(manifest)).not.toMatch(/carrier(Code|Name|Contact)/);
     expect(manifest.shipments.length).toBeGreaterThan(0);
     // Biên bản theo xe: chỉ kiện kế hoạch xếp lên xe này, không COD
     const load = await readLoad(LOADING);
@@ -195,16 +189,11 @@ describe("mock giao nguyên chuyến khớp schema FE", () => {
     expect(detail.timeline.length).toBeGreaterThan(0);
   });
 
-  it("danh sách chuyến lọc theo trạng thái / hãng / mã chuyến / biển số / mã kế hoạch; chuyến không tồn tại → 404 LOAD_NOT_FOUND", async () => {
+  it("danh sách chuyến lọc theo trạng thái / mã chuyến / biển số / mã kế hoạch; chuyến không tồn tại → 404 LOAD_NOT_FOUND", async () => {
     const list = async (params: Record<string, string>) =>
       beLoadPageSchema.parse((await call("GET", LOADS, undefined, { size: "50", ...params })).data)
         .items;
     expect((await list({ status: "LOADING" })).map((l) => l.loadId)).toEqual([LOADING]);
-    expect((await list({ carrierId: MANUAL_CARRIER })).map((l) => l.loadId).sort()).toEqual([
-      LOADING,
-      CANCELLED_BOOKED,
-      DISPATCHED,
-    ]);
     expect((await list({ search: "f001" })).map((l) => l.loadId)).toEqual([LOADING]);
     expect((await list({ search: "29c-123" })).map((l) => l.loadId)).toEqual([LOADING]);
     expect((await list({ search: "LP-2026-0002" })).map((l) => l.loadId).sort()).toEqual([
@@ -223,20 +212,14 @@ describe("mock chuyến xe — đặt xe → bắt đầu xếp → quét đủ 
     const planned = await readLoad(PLANNED_CLEAN);
     expect(planned.status).toBe("PLANNED");
     const booked = beLoadSchema.parse(
-      (
-        await post(
-          PLANNED_CLEAN,
-          "booking",
-          bookBody({ waybillNo: "GHN-HAPPY-1", driverName: "Lê Văn Xế" }),
-        )
-      ).data,
+      (await post(PLANNED_CLEAN, "booking", bookBody({ driverName: "Lê Văn Xế" }))).data,
     );
     expect(booked).toMatchObject({
       status: "VEHICLE_BOOKED",
-      carrierId: MANUAL_CARRIER,
       vehiclePlate: "51C-1",
       driverName: "Lê Văn Xế",
-      waybillNo: "GHN-HAPPY-1",
+      driverPhone: "0903 111 222",
+      waybillNo: expect.stringMatching(SYSTEM_WAYBILL),
       bookedPrice: 1_900_000,
     });
     expect(booked.bookedPriceAt).toBeDefined();
@@ -270,14 +253,14 @@ describe("mock chuyến xe — đặt xe → bắt đầu xếp → quét đủ 
   });
 
   it("quét sai → mã lỗi BE: không có nhãn 404, kiện của xe khác 409 nêu xe đúng, scanId trùng cho kiện khác 409", async () => {
-    await bookAndStart(PLANNED_CLEAN, "GHN-SCAN-1");
+    await bookAndStart(PLANNED_CLEAN);
     expect((await post(PLANNED_CLEAN, "scans", { packageCode: "NOPE-1" })).status).toBe(404);
     expect(errorCode(await post(PLANNED_CLEAN, "scans", { packageCode: "NOPE-1" }))).toBe(
       "PACKAGE_NOT_FOUND",
     );
     expect(errorCode(await post(PLANNED_CLEAN, "scans", {}))).toBe("VALIDATION_FAILED");
     // Kiện xếp lên xe số 2 của kế hoạch (F002) → 409 PACKAGE_NOT_IN_LOAD kèm vehicleSeq + loadCode
-    const other = await readLoad(BOOKED_NO_WAYBILL);
+    const other = await readLoad(BOOKED_UNPRINTED);
     const foreign = await post(PLANNED_CLEAN, "scans", {
       packageCode: other.shipments[0]?.packages[0]?.labelCode,
     });
@@ -285,7 +268,7 @@ describe("mock chuyến xe — đặt xe → bắt đầu xếp → quét đủ 
     expect(errorCode(foreign)).toBe("PACKAGE_NOT_IN_LOAD");
     expect(errorBody(foreign).fieldErrors).toEqual([
       { field: "vehicleSeq", message: "2" },
-      { field: "loadCode", message: BOOKED_NO_WAYBILL },
+      { field: "loadCode", message: BOOKED_UNPRINTED },
     ]);
     // Kiện đã lên xe khác (xe 1 đã quét kiện của lô A) → 409 PACKAGE_NOT_IN_LOAD nêu xe 1 (kế hoạch xếp nó lên xe 1)
     const onFirstVehicle = (await readLoad(LOADING)).shipments
@@ -332,101 +315,63 @@ describe("mock chuyến xe — đặt xe → bắt đầu xếp → quét đủ 
   });
 });
 
-describe("mock đặt xe — hãng nhập tay", () => {
-  it("lỗi theo thứ tự BE: thiếu hãng 400, trạng thái, hãng không có 404, hãng ngừng dùng 409, mã vận đơn sai 400, trùng mã 409", async () => {
+describe("mock đặt xe — khai báo tay không hãng (NC-1)", () => {
+  it("lỗi theo thứ tự BE: thiếu ô bắt buộc 400 từng ô, trạng thái 409; carrierId / waybillNo gửi thừa bị bỏ qua", async () => {
     expect(errorCode(await post(PLANNED_CLEAN, "booking", {}))).toBe("VALIDATION_FAILED");
     // Xe đang xếp / đã huỷ / đã đi không đặt xe lại được
     for (const id of [LOADING, CANCELLED_BOOKED, DISPATCHED]) {
       expect(errorCode(await post(id, "booking", bookBody()))).toBe("INVALID_LOAD_TRANSITION");
     }
-    expect(errorCode(await post(PLANNED_CLEAN, "booking", bookBody({ carrierId: "NOPE" })))).toBe(
-      "CARRIER_NOT_FOUND",
-    );
-    const created = await call("POST", "/fulfillment/carriers", {
-      code: "OFFCAR",
-      name: "Hãng ngừng dùng",
-      status: "INACTIVE",
-    });
-    expect(created.status).toBe(201);
-    expect(
-      errorCode(await post(PLANNED_CLEAN, "booking", bookBody({ carrierId: "carrier-offcar" }))),
-    ).toBe("CARRIER_INACTIVE");
-    const spaced = await post(PLANNED_CLEAN, "booking", bookBody({ waybillNo: "GHN 1" }));
-    expect(spaced.status).toBe(400);
-    expect(errorBody(spaced).fieldErrors?.[0]?.field).toBe("waybillNo");
-    // BR-23: GHN-250001 đang giữ bởi chuyến F001 của cùng hãng
-    const dup = await post(PLANNED_CLEAN, "booking", bookBody({ waybillNo: "GHN-250001" }));
-    expect(dup.status).toBe(409);
-    expect(errorCode(dup)).toBe("WAYBILL_DUPLICATE");
+    for (const field of ["vehiclePlate", "driverName", "driverPhone"]) {
+      const refused = await post(PLANNED_CLEAN, "booking", bookBody({ [field]: " " }));
+      expect(refused.status, field).toBe(400);
+      expect(errorBody(refused).fieldErrors?.[0]?.field, field).toBe(field);
+    }
     expect((await readLoad(PLANNED_CLEAN)).status).toBe("PLANNED");
-    // Cùng số nhưng hãng khác thì được (mã vận đơn là của một hãng)
-    const otherCarrier = await anotherCarrierId();
-    const other = await post(
+    const extra = await post(
       PLANNED_CLEAN,
       "booking",
-      bookBody({ carrierId: otherCarrier, waybillNo: "GHN-250001" }),
+      bookBody({ carrierId: "NOPE", waybillNo: "GHN 1" }),
     );
-    expect(other.status).toBe(200);
+    expect(extra.status).toBe(200);
+    // Mã vận đơn do hệ thống cấp, không lấy từ thân yêu cầu
+    expect(beLoadSchema.parse(extra.data).waybillNo).toMatch(SYSTEM_WAYBILL);
   });
 
-  it("đặt xe không kèm mã: giữ mã khi vẫn cùng hãng, bỏ mã khi đổi hãng; lịch sử ghi từng lần", async () => {
-    const otherCarrier = await anotherCarrierId();
-    const first = beLoadSchema.parse(
-      (
-        await post(
-          BOOKED_NO_WAYBILL,
-          "booking",
-          bookBody({ carrierId: otherCarrier, waybillNo: "VTP-1" }),
-        )
-      ).data,
+  it("đặt lại giữ mã vận đơn, đổi thông tin; huỷ đặt xe xoá mã — đặt lại cấp mã mới, mã cũ không dùng lại", async () => {
+    const first = beLoadSchema.parse((await post(PLANNED_CLEAN, "booking", bookBody())).data);
+    const again = beLoadSchema.parse(
+      (await post(PLANNED_CLEAN, "booking", bookBody({ vehiclePlate: "51C-2", note: "Cổng 2" })))
+        .data,
     );
-    expect(first.waybillNo).toBe("VTP-1");
-    const same = beLoadSchema.parse(
-      (
-        await post(
-          BOOKED_NO_WAYBILL,
-          "booking",
-          bookBody({ carrierId: otherCarrier, vehiclePlate: "51C-2" }),
-        )
-      ).data,
-    );
-    expect(same).toMatchObject({
-      waybillNo: "VTP-1",
-      vehiclePlate: "51C-2",
+    expect(again).toMatchObject({
       status: "VEHICLE_BOOKED",
+      vehiclePlate: "51C-2",
+      bookingNote: "Cổng 2",
+      waybillNo: first.waybillNo,
     });
-    const switched = beLoadSchema.parse(
-      (await post(BOOKED_NO_WAYBILL, "booking", bookBody())).data,
-    );
-    expect(switched.carrierId).toBe(MANUAL_CARRIER);
-    expect(switched.waybillNo).toBeUndefined();
-    const history = (await call("GET", `${LOADS}/${BOOKED_NO_WAYBILL}/waybill-history`)).data as {
-      oldWaybillNo?: string;
-      newWaybillNo?: string;
-      source: string;
-    }[];
-    expect(history).toMatchObject([
-      { newWaybillNo: "VTP-1", source: "MANUAL" },
-      { oldWaybillNo: "VTP-1", source: "MANUAL" },
-    ]);
-    expect(history[1]?.newWaybillNo).toBeUndefined();
+    await post(PLANNED_CLEAN, "booking-cancellation", { reason: "Đổi xe" });
+    const second = beLoadSchema.parse((await post(PLANNED_CLEAN, "booking", bookBody())).data);
+    expect(second.waybillNo).toMatch(SYSTEM_WAYBILL);
+    expect(second.waybillNo).not.toBe(first.waybillNo);
   });
 
-  it("huỷ đặt xe: về PLANNED, xoá hãng + mã + biển số, giữ lý do; cần lý do; không huỷ được khi đã LOADING; bắt đầu xếp cần đã đặt", async () => {
+  it("huỷ đặt xe: về PLANNED, xoá mã + biển số + ghi chú, giữ lý do; cần lý do; không huỷ được khi đã LOADING; bắt đầu xếp cần đã đặt", async () => {
     expect(errorCode(await post(PLANNED_CLEAN, "loading-start"))).toBe("INVALID_LOAD_TRANSITION");
     // Xe chưa đặt: huỷ đặt xe là vô hại (200 như cũ)
     expect((await post(PLANNED_CLEAN, "booking-cancellation", { reason: "x" })).status).toBe(200);
-    expect(errorCode(await post(BOOKED_NO_WAYBILL, "booking-cancellation", {}))).toBe(
+    expect(errorCode(await post(BOOKED_UNPRINTED, "booking-cancellation", {}))).toBe(
       "VALIDATION_FAILED",
     );
     const planned = beLoadSchema.parse(
-      (await post(BOOKED_NO_WAYBILL, "booking-cancellation", { reason: "Hãng báo hết xe" })).data,
+      (await post(BOOKED_UNPRINTED, "booking-cancellation", { reason: "Bên cung cấp xe hết xe" }))
+        .data,
     );
     expect(planned).toMatchObject({
       status: "PLANNED",
-      bookingCancelReason: "Hãng báo hết xe",
+      bookingCancelReason: "Bên cung cấp xe hết xe",
     });
-    expect(planned.carrierId).toBeUndefined();
+    expect(planned.waybillNo).toBeUndefined();
     expect(planned.vehiclePlate).toBeUndefined();
     expect(planned.bookedAt).toBeUndefined();
     expect(planned.bookingCancelledAt).toBeDefined();
@@ -436,51 +381,35 @@ describe("mock đặt xe — hãng nhập tay", () => {
   });
 });
 
-describe("mock đặt xe — giá đã thoả thuận bắt buộc, không còn nhánh API hãng (BE #569)", () => {
-  it("thiếu / âm / lẻ giá → 400 agreedPrice cho mọi hãng (kể cả Ahamove); chuyến vẫn PLANNED", async () => {
-    for (const carrierId of [MANUAL_CARRIER, "carrier-ahamove"]) {
-      for (const agreedPrice of [undefined, -1, 1.5, "100"]) {
-        const refused = await post(PLANNED_CLEAN, "booking", bookBody({ carrierId, agreedPrice }));
-        expect(refused.status).toBe(400);
-        expect(errorBody(refused).fieldErrors?.[0]?.field).toBe("agreedPrice");
-      }
+describe("mock đặt xe — giá đã thoả thuận bắt buộc, không còn nhánh API đặt xe (BE #569)", () => {
+  it("thiếu / âm / lẻ giá → 400 agreedPrice; chuyến vẫn PLANNED", async () => {
+    for (const agreedPrice of [undefined, -1, 1.5, "100"]) {
+      const refused = await post(PLANNED_CLEAN, "booking", bookBody({ agreedPrice }));
+      expect(refused.status).toBe(400);
+      expect(errorBody(refused).fieldErrors?.[0]?.field).toBe("agreedPrice");
     }
     expect((await readLoad(PLANNED_CLEAN)).status).toBe("PLANNED");
   });
 
-  it("Ahamove đặt như mọi hãng: nhận biển số / tài xế / mã vận đơn, không có đơn ở hãng; giờ hẹn và điểm giao bị bỏ qua", async () => {
+  it("đặt xe nhận biển số / tài xế / SĐT / giá, không có đơn ở bên vận chuyển; giờ hẹn và điểm giao bị bỏ qua; đặt lại thay giá cũ", async () => {
     const booked = beLoadSchema.parse(
       (
         await post(
           PLANNED_CLEAN,
           "booking",
-          bookBody({
-            carrierId: "carrier-ahamove",
-            waybillNo: "AHM-1",
-            pickupAt: "2026-12-03T01:00:00Z",
-            stopShipmentIds: ["bo-qua"],
-          }),
+          bookBody({ pickupAt: "2026-12-03T01:00:00Z", stopShipmentIds: ["bo-qua"] }),
         )
       ).data,
     );
     expect(booked).toMatchObject({
       status: "VEHICLE_BOOKED",
-      carrierId: "carrier-ahamove",
       vehiclePlate: "51C-1",
-      waybillNo: "AHM-1",
       bookedPrice: 1_900_000,
     });
     expect(booked).not.toHaveProperty("carrierBooking");
     expect(booked).not.toHaveProperty("carrierConnectionType");
-    // Đặt lại khi còn VEHICLE_BOOKED = thay thông tin, giá mới thay giá cũ
     const rebooked = beLoadSchema.parse(
-      (
-        await post(
-          PLANNED_CLEAN,
-          "booking",
-          bookBody({ carrierId: "carrier-ahamove", agreedPrice: 2_100_000 }),
-        )
-      ).data,
+      (await post(PLANNED_CLEAN, "booking", bookBody({ agreedPrice: 2_100_000 }))).data,
     );
     expect(rebooked.bookedPrice).toBe(2_100_000);
   });
@@ -493,7 +422,7 @@ describe("mock mốc hành trình — POST loads/{id}/tracking-milestones (docs 
     new Date(new Date(await leftAt()).getTime() + minutes * 60_000).toISOString();
 
   it("chỉ chuyến đã rời kho: chưa đặt / đang xếp / đã huỷ → 409 TRACKING_MILESTONE_LOAD_NOT_DISPATCHED", async () => {
-    for (const id of [PLANNED_CLEAN, BOOKED_NO_WAYBILL, LOADING, CANCELLED_BOOKED]) {
+    for (const id of [PLANNED_CLEAN, BOOKED_UNPRINTED, LOADING, CANCELLED_BOOKED]) {
       const refused = await post(id, MILESTONES, {
         milestone: "PICKED_UP",
         reportedAt: new Date().toISOString(),
@@ -571,7 +500,7 @@ describe("mock mốc hành trình — POST loads/{id}/tracking-milestones (docs 
 
 describe("mock bắt đầu xếp — cảnh báo bàn giao (answer và GET khi đang xếp)", () => {
   it("xe có đơn còn đợt thanh toán chưa thu: handoverWarnings trong answer của loading-start và trong GET khi đang xếp (WF4-A7-WARN)", async () => {
-    const started = beLoadSchema.parse((await post(BOOKED_NO_WAYBILL, "loading-start")).data);
+    const started = beLoadSchema.parse((await post(BOOKED_UNPRINTED, "loading-start")).data);
     expect(started.status).toBe("LOADING");
     expect(started.handoverWarnings).toHaveLength(1);
     expect(started.handoverWarnings?.[0]).toMatchObject({
@@ -581,15 +510,15 @@ describe("mock bắt đầu xếp — cảnh báo bàn giao (answer và GET khi 
       deliveryBatchSeq: 1,
     });
     // Tải lại trang chuyến: cảnh báo còn hiệu lực vẫn có (tính lại, không lưu)
-    expect((await readLoad(BOOKED_NO_WAYBILL)).handoverWarnings).toEqual(started.handoverWarnings);
+    expect((await readLoad(BOOKED_UNPRINTED)).handoverWarnings).toEqual(started.handoverWarnings);
     // Chỉ xe đã đặt mới bắt đầu xếp được
-    expect(errorCode(await post(BOOKED_NO_WAYBILL, "loading-start"))).toBe(
+    expect(errorCode(await post(BOOKED_UNPRINTED, "loading-start"))).toBe(
       "INVALID_LOAD_TRANSITION",
     );
   });
 
   it("xe có đơn của đợt giao chưa tới cửa sổ giao: không cảnh báo (quyết định 02/12/2026 tối)", async () => {
-    const started = await bookAndStart(PLANNED_WINDOW, "GHN-WIN-1");
+    const started = await bookAndStart(PLANNED_WINDOW);
     expect(started.handoverWarnings ?? []).toEqual([]);
   });
 });
@@ -635,9 +564,7 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
   });
 
   it("xe có đơn của đợt giao chưa tới cửa sổ giao: bàn giao được, ngày bắt đầu không phải điều kiện (BR-04)", async () => {
-    expect(
-      (await post(PLANNED_WINDOW, "booking", bookBody({ waybillNo: "GHN-WIN-2" }))).status,
-    ).toBe(200);
+    expect((await post(PLANNED_WINDOW, "booking", bookBody())).status).toBe(200);
     const printed = await printPackOf(PLANNED_WINDOW);
     expect(
       beLoadSchema.parse((await post(PLANNED_WINDOW, "handover", confirmBody(printed))).data)
@@ -645,15 +572,19 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
     ).toBe("DISPATCHED");
   });
 
-  it("xe đã đặt nhưng chưa có mã vận đơn: LOAD_WAYBILL_MISSING (BR-23), nhập mã rồi in và bàn giao được", async () => {
-    // Đặt tay không kèm mã
+  it("chuyến cũ đã đặt mà chưa có mã vận đơn (hiếm): LOAD_WAYBILL_MISSING (BR-23); không có đường nhập tay — đặt xe lại để hệ thống cấp mã, rồi in và bàn giao được", async () => {
     const booked = beLoadSchema.parse((await post(PLANNED_CLEAN, "booking", bookBody())).data);
+    // Mô phỏng chuyến đặt trước 04/12/2026 chưa có mã
+    const state = await getDispatchState();
+    const legacy = state.loads.get(PLANNED_CLEAN);
+    if (!legacy) throw new Error("no such load");
+    legacy.waybillNo = null;
     const refused = await post(PLANNED_CLEAN, "handover", handoverBody(booked.version));
     expect(refused.status).toBe(409);
     expect(errorCode(refused)).toBe("LOAD_WAYBILL_MISSING");
-    expect(booked.missingForPack).toContain("WAYBILL");
+    expect((await readLoad(PLANNED_CLEAN)).missingForPack).toContain("WAYBILL");
     expect((await post(PLANNED_CLEAN, "document-pack")).status).toBeGreaterThanOrEqual(400);
-    await call("PUT", `${LOADS}/${PLANNED_CLEAN}/waybill`, { waybillNo: "GHN-LATE-1" });
+    expect((await post(PLANNED_CLEAN, "booking", bookBody())).status).toBe(200);
     const printed = await printPackOf(PLANNED_CLEAN);
     expect(
       beLoadSchema.parse((await post(PLANNED_CLEAN, "handover", confirmBody(printed))).data).status,
@@ -664,16 +595,14 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
 describe("mock tài xế — PUT loads/{id}/driver (WF4-DRIVER, BE PR #316)", () => {
   const driver = (id: string, body: unknown) => call("PUT", `${LOADS}/${id}/driver`, body);
 
-  it("xe đã đặt không kèm tài xế: bàn giao bị từ chối LOAD_DRIVER_MISSING (sau mã vận đơn), nhập tài xế rồi in và bàn giao được; mã vận đơn không đổi", async () => {
-    const booked = beLoadSchema.parse(
-      (
-        await post(
-          PLANNED_CLEAN,
-          "booking",
-          bookBody({ driverName: undefined, waybillNo: "GHN-DRV-1" }),
-        )
-      ).data,
-    );
+  it("chuyến cũ đã đặt khi chưa bắt buộc tài xế: bàn giao bị từ chối LOAD_DRIVER_MISSING, nhập tài xế rồi in và bàn giao được; mã vận đơn không đổi", async () => {
+    // Đặt xe mới luôn có tài xế (NC-1); mô phỏng chuyến đặt trước 04/12/2026 chưa có tài xế
+    await post(PLANNED_CLEAN, "booking", bookBody());
+    const legacy = (await getDispatchState()).loads.get(PLANNED_CLEAN);
+    if (!legacy) throw new Error("no such load");
+    legacy.driverName = null;
+    legacy.driverPhone = null;
+    const booked = await readLoad(PLANNED_CLEAN);
     expect(booked.driverName).toBeFalsy();
     const refused = await post(PLANNED_CLEAN, "handover", handoverBody(booked.version));
     expect(refused.status).toBe(409);
@@ -681,7 +610,7 @@ describe("mock tài xế — PUT loads/{id}/driver (WF4-DRIVER, BE PR #316)", ()
     const saved = beLoadSchema.parse(
       (await driver(PLANNED_CLEAN, { driverName: " Lê Văn Tài " })).data,
     );
-    expect(saved).toMatchObject({ driverName: "Lê Văn Tài", waybillNo: "GHN-DRV-1" });
+    expect(saved).toMatchObject({ driverName: "Lê Văn Tài", waybillNo: booked.waybillNo });
     expect(saved.version).toBe(booked.version + 1);
     const printed = await printPackOf(PLANNED_CLEAN);
     expect(
@@ -760,9 +689,9 @@ describe("mock huỷ có kiểm soát một xe (SCRUM-474 UNLOAD-DESIGN)", () =>
       vehicleSeq: before.vehicleSeq,
     });
     expect(result.replacement?.loadedPackageCount).toBe(0);
-    // Chuyến thay thế không thừa hưởng hãng / mã vận đơn của xe cũ
+    // Chuyến thay thế không thừa hưởng mã vận đơn / thông tin đặt xe của xe cũ
     expect(result.replacement?.waybillNo).toBeUndefined();
-    expect(result.replacement?.carrierId).toBeUndefined();
+    expect(result.replacement?.bookingNote).toBeUndefined();
     expect(result.cancelled.replacementLoadId).toBe(result.replacement?.loadId);
     expect(result.replacement?.shipments.map((s) => s.code)).toEqual(
       before.shipments.map((s) => s.code),
@@ -817,7 +746,7 @@ describe("mock huỷ có kiểm soát một xe (SCRUM-474 UNLOAD-DESIGN)", () =>
         "VALIDATION_FAILED",
       );
     }
-    for (const id of [BOOKED_NO_WAYBILL, PLANNED_CLEAN, DISPATCHED, CANCELLED_BOOKED]) {
+    for (const id of [BOOKED_UNPRINTED, PLANNED_CLEAN, DISPATCHED, CANCELLED_BOOKED]) {
       expect(errorCode(await post(id, "controlled-cancellation", cancelBody))).toBe(
         "INVALID_LOAD_TRANSITION",
       );
@@ -841,7 +770,7 @@ describe("mock bỏ xe chưa xếp khỏi kế hoạch (SCRUM-474 UNLOAD-DROP)",
   /** Hai xe còn lại của kế hoạch 1 (đang xếp, đã đặt) đã rời kho: chỉ còn xe số 3 chưa xếp. */
   async function otherVehiclesLeft() {
     const state = await getDispatchState();
-    for (const id of [LOADING, BOOKED_NO_WAYBILL]) {
+    for (const id of [LOADING, BOOKED_UNPRINTED]) {
       const other = state.loads.get(id);
       if (other) other.status = "DISPATCHED";
     }
@@ -860,7 +789,7 @@ describe("mock bỏ xe chưa xếp khỏi kế hoạch (SCRUM-474 UNLOAD-DROP)",
     expect(errorCode(await post(PLANNED_CLEAN, "plan-removal", dropBody))).toBe(
       "LOAD_PLAN_OTHER_VEHICLES_NOT_LEFT",
     );
-    for (const id of [BOOKED_NO_WAYBILL, LOADING, DISPATCHED]) {
+    for (const id of [BOOKED_UNPRINTED, LOADING, DISPATCHED]) {
       expect(errorCode(await post(id, "plan-removal", dropBody))).toBe("INVALID_LOAD_TRANSITION");
     }
     expect(errorCode(await post("LD-NOPE", "plan-removal", dropBody))).toBe("LOAD_NOT_FOUND");
@@ -957,10 +886,9 @@ describe("mock mã quyền BE — mỗi route một mã", () => {
     ["DELETE", `${LOADS}/${PLANNED_CLEAN}/scans/x`, undefined],
     ["POST", `${LOADS}/${PLANNED_CLEAN}/handover`, handoverBody(2)],
     ["POST", `${LOADS}/${PLANNED_CLEAN}/unloads`, { packageCode: "PKG-1" }],
-    ["PUT", `${LOADS}/${PLANNED_CLEAN}/waybill`, { waybillNo: "X-1" }],
   ];
 
-  it("fulfillment-dispatch:UPDATE: điều phối đơn / người chỉ xem / chỉ có quyền file → 403 mọi route đặt xe, quét, bàn giao, nhập mã", async () => {
+  it("fulfillment-dispatch:UPDATE: điều phối đơn / người chỉ xem / chỉ có quyền file → 403 mọi route đặt xe, quét, bàn giao", async () => {
     for (const grants of [ORDER_COORDINATOR, [], [IMPORT.read, IMPORT.create, CONTROLLED]]) {
       actAs(grants);
       for (const [method, url, data] of dispatchRoutes) {
@@ -994,7 +922,7 @@ describe("mock mã quyền BE — mỗi route một mã", () => {
     }
   });
 
-  it("fulfillment-waybill-imports: READ cho file mẫu, CREATE cho xem trước + nhập file; hai mã độc lập", async () => {
+  it("fulfillment-waybill-imports: READ cho file mẫu, CREATE cho xem trước + nhập file; hai mã độc lập (đặt xe hàng loạt từ file)", async () => {
     const form = () => {
       const data = new FormData();
       data.append("file", new File(["a\nb"], "x.csv", { type: "text/csv" }));

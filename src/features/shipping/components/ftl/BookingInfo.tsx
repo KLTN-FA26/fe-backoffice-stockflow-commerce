@@ -14,27 +14,16 @@ const B = UI_LABELS.shipping.ftl.booking;
 const F = UI_LABELS.shipping.field;
 
 /**
- * Thông tin đặt xe của chuyến (khai báo tay, docs 09 §4.2 bước 6): hãng (tên, mã ở chú thích), biển số, tài xế, SĐT, lúc đặt
- * và giá đã thoả thuận chưa VAT (VC-11). BE #569 bỏ cách đặt xe qua API, nguồn giá, ngân sách chuyến và kiểm ngân sách.
+ * Thông tin đặt xe của chuyến (khai báo tay, docs 09 §4.2 bước 6; NC-1): biển số, tài xế, SĐT, lúc đặt, giá đã thoả thuận
+ * chưa VAT (VC-11), ghi chú đặt xe, và loại xe / kích thước thùng / tải trọng của kế hoạch (chỉ đọc). Không có bên vận chuyển.
  */
 export function BookingInfo({ load }: { load: Load }) {
   const booked = load.status !== LOAD_STATUS.PLANNED && load.status !== LOAD_STATUS.CANCELLED;
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <InfoItem
-        label={F.carrier}
-        // Tên hãng; mã chỉ ở chú thích khi rê chuột (R3) — không còn "AHAMOVE Ahamove"
-        value={
-          load.carrierName ? (
-            <span title={load.carrierCode ?? undefined}>{load.carrierName}</span>
-          ) : (
-            B.notBooked
-          )
-        }
-      />
-      <InfoItem
         label={F.vehiclePlate}
-        value={load.vehiclePlate ?? "—"}
+        value={load.vehiclePlate ?? (booked ? "—" : B.notBooked)}
         mono={!!load.vehiclePlate}
       />
       <InfoItem label={F.driverName} value={load.driverName ?? "—"} />
@@ -54,6 +43,11 @@ export function BookingInfo({ load }: { load: Load }) {
           value={load.bookedPrice == null ? FB.unpriced : formatMoney(load.bookedPrice, "VND")}
           mono={load.bookedPrice != null}
         />
+      )}
+      {load.bookingNote && (
+        <div className="col-span-2 md:col-span-4">
+          <InfoItem label={B.note} value={load.bookingNote} />
+        </div>
       )}
     </div>
   );

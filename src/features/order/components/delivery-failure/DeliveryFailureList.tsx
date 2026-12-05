@@ -44,7 +44,7 @@ const L = DELIVERY_FAILURE_LABELS;
 const ROUTE_SEGMENT = ADMIN_ROUTES.orders.deliveryFailures.split("/").at(-1);
 
 /**
- * "Lô hàng hoàn về" (WF-05, D58 §2.A; BE `GET /orders/delivery-failures`): các ca hãng báo hoàn — mọi hồ sơ mở ở "Tất cả"
+ * "Lô hàng hoàn về" (WF-05, D58 §2.A; BE `GET /orders/delivery-failures`): các ca bên vận chuyển báo hoàn — mọi hồ sơ mở ở "Tất cả"
  * (ca chờ quyết = `?status=OPEN`: mọi hàng hoàn trừ LOST / DAMAGED, kể cả hàng còn đang về); hàng xếp ca đổi gần nhất trước. Cột hạn trả lời, cách giao lại, phí; lọc
  * "Quá hạn trả lời" trên URL. Danh sách chỉ dẫn sang trang đơn — quyết định ở khối ca của chi tiết đơn. Đọc cần
  * `sales-orders:READ` (WM chỉ thấy ca hàng về kho mình).

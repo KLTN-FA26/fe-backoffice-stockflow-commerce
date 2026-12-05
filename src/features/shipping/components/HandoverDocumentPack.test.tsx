@@ -66,22 +66,17 @@ const openMenu = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getAllByRole("button", { name: P.moreActions })[0] as HTMLElement);
 
 describe("chuyến đã đặt xe — thiếu thông tin để in bộ chứng từ", () => {
-  it("nút In bộ chứng từ khoá; dòng 'Thiếu mã vận đơn' bấm mở đúng hộp thoại nhập mã vận đơn", async () => {
-    const user = userEvent.setup();
-    renderLoad(ACTORS.warehouseStaff, ftlLoad());
+  it("chuyến cũ chưa có mã vận đơn: nút In bộ chứng từ khoá; dòng 'Thiếu mã vận đơn' chỉ là chữ — không có hộp thoại nhập mã (mã do hệ thống cấp, NC-2)", async () => {
+    renderLoad(ACTORS.warehouseStaff, ftlLoad({ waybillNo: undefined }));
     const button = await screen.findByRole("button", { name: P.printPack });
     expect(button).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: P.missing.waybill }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toHaveTextContent(L.waybill.dialog.title);
+    expect(screen.queryByRole("button", { name: P.missing.waybill })).not.toBeInTheDocument();
+    expect((await strip()).getByText(P.missing.waybill)).toBeInTheDocument();
   });
 
   it("thiếu tên tài xế → dòng mở hộp thoại tài xế; thiếu biển số → hộp thoại đặt xe", async () => {
     const user = userEvent.setup();
-    renderLoad(
-      ACTORS.warehouseStaff,
-      ftlLoad({ driverName: undefined, vehiclePlate: undefined, waybillNo: "W-1" }),
-    );
+    renderLoad(ACTORS.warehouseStaff, ftlLoad({ driverName: undefined, vehiclePlate: undefined }));
     await user.click(await screen.findByRole("button", { name: P.missing.driver }));
     expect(await screen.findByRole("dialog")).toHaveTextContent(L.ftl.driverDialog.title);
     await user.keyboard("{Escape}");
@@ -119,7 +114,7 @@ describe("chuyến đã đặt xe — thiếu thông tin để in bộ chứng t
   });
 
   it("không có nút / dòng bấm được với người chỉ có quyền xem; dải việc tiếp theo nói đang chờ ai", async () => {
-    renderLoad(ACTORS.viewOnly, ftlLoad());
+    renderLoad(ACTORS.viewOnly, ftlLoad({ waybillNo: undefined }));
     await screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
     expect(screen.queryByRole("button", { name: P.printPack })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: P.missing.waybill })).not.toBeInTheDocument();

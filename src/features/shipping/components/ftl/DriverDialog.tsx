@@ -23,7 +23,7 @@ const SERVER_FIELDS = ["driverName", "driverPhone"] as const;
 
 /**
  * Nhập tài xế của xe đã đặt / đang xếp (WF4-DRIVER; BE `PUT loads/{id}/driver`, quyền `fulfillment-dispatch:UPDATE`): tên
- * bắt buộc, SĐT tuỳ chọn, không đụng mã vận đơn — dùng được cả cho hãng đặt xe qua API. Lỗi 409 INVALID_LOAD_TRANSITION
+ * bắt buộc, SĐT tuỳ chọn, không đụng mã vận đơn — dùng được cả cho bên vận chuyển đặt xe qua API. Lỗi 409 INVALID_LOAD_TRANSITION
  * (xe đã rời kho / đã huỷ) và lỗi ô hiện inline. Backend phải re-check quyền + trạng thái.
  */
 export function DriverDialog({ load, onClose }: { load: Load; onClose: () => void }) {

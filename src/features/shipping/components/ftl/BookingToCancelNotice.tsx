@@ -9,13 +9,11 @@ const F = UI_LABELS.shipping.field;
 
 /**
  * Chuyến nguyên xe đã huỷ sau khi đã đặt xe (kế hoạch mở lại / huỷ, hoặc hệ thống tự huỷ vì xe không còn gì
- * để chở): đặt xe ở ngoài hệ thống vẫn còn → nhắc điều phối huỷ với nhà xe (BE `carrierBookingToCancel`).
+ * để chở): đặt xe ở ngoài hệ thống vẫn còn → nhắc điều phối huỷ với bên vận chuyển (BE `carrierBookingToCancel`).
  */
-export function CarrierBookingNotice({ load }: { load: Load }) {
+export function BookingToCancelNotice({ load }: { load: Load }) {
   if (!needsCarrierBookingCancel(load)) return null;
-  const carrier = load.carrierName ? `${load.carrierCode ?? ""} ${load.carrierName}`.trim() : null;
   const details = [
-    carrier && `${F.carrier}: ${carrier}`,
     load.vehiclePlate && `${F.vehiclePlate}: ${load.vehiclePlate}`,
     load.driverName && `${F.driverName}: ${load.driverName}`,
     load.driverPhone && `${F.driverPhone}: ${load.driverPhone}`,

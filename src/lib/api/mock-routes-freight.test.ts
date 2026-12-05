@@ -63,12 +63,8 @@ async function plannedLoadId(): Promise<string> {
   return load.loadId;
 }
 
-const activeCarrier = async () => {
-  const state = await getDispatchState();
-  const carrier = state.carriers.find((c) => c.status === "ACTIVE");
-  if (!carrier) throw new Error("no active carrier in the mock");
-  return carrier.carrierId;
-};
+/** Ba ô bắt buộc còn lại của lần đặt xe (NC-1: không hãng). */
+const VEHICLE = { vehiclePlate: "51C-123.45", driverName: "Lê Văn Xế", driverPhone: "0903111222" };
 
 describe("công tắc ghép đơn trên mock (S4–S6)", () => {
   it("mặc định tắt (VC-13); bật rồi tắt lại; phiên bản cũ → 409", async () => {
@@ -90,14 +86,19 @@ describe("công tắc ghép đơn trên mock (S4–S6)", () => {
 describe("đặt xe trên mock (F1): giá đã thoả thuận bắt buộc, không còn ngân sách chuyến", () => {
   it("thiếu giá → 400 agreedPrice; có giá → đặt được và chuyến lưu giá, không có trường ngân sách", async () => {
     const loadId = await plannedLoadId();
-    const carrierId = await activeCarrier();
-    const missing = await errorOf(bookLoad({ loadId, values: { carrierId } }));
+    const missing = await errorOf(
+      bookLoad({
+        loadId,
+        values: { ...VEHICLE } as unknown as Parameters<typeof bookLoad>[0]["values"],
+      }),
+    );
     expect(missing.code).toBe("VALIDATION_FAILED");
     expect(missing.fieldErrors?.agreedPrice).toBeTruthy();
-    const booked = await bookLoad({ loadId, values: { carrierId, agreedPrice: 2_300_000 } });
+    const booked = await bookLoad({ loadId, values: { ...VEHICLE, agreedPrice: 2_300_000 } });
     expect(booked.status).toBe("VEHICLE_BOOKED");
     expect(booked.bookedPrice).toBe(2_300_000);
     expect(booked).not.toHaveProperty("freightBudget");
     expect(booked).not.toHaveProperty("carrierBooking");
+    expect(booked.waybillNo).toMatch(/^SFC-/);
   });
 });

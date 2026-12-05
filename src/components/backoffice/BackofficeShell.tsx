@@ -496,7 +496,7 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Ban,
         permission: CANCELLATION_REQUEST_PERMISSIONS.read,
       },
-      // Lô hàng hoàn về (WF-05 BO-01): lịch sử lô hãng mang về — BE `GET /orders/delivery-failures` đòi sales-orders:READ
+      // Lô hàng hoàn về (WF-05 BO-01): lịch sử lô bên vận chuyển mang về — BE `GET /orders/delivery-failures` đòi sales-orders:READ
       {
         id: "delivery-failures",
         label: DELIVERY_FAILURE_LABELS.title,
@@ -736,14 +736,6 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.vehicleTypes,
         icon: TruckElectric,
         permission: VEHICLE_TYPE_PERMISSIONS.viewPage,
-      },
-      {
-        id: "carriers",
-        label: UI_LABELS.shipping.waybill.carriers.title,
-        href: ADMIN_ROUTES.carriers,
-        icon: Handshake,
-        // Danh mục hãng: xem là `fulfillment-shipments:READ`, thêm / sửa là `fulfillment-carriers:UPDATE` (resource này không có VIEW_PAGE)
-        permission: SHIPMENT_PERMISSIONS.viewPage,
       },
       {
         // Báo cáo lãi / lỗ vận chuyển (VC-15, quyết định 04/12): chỉ QLKD, Kế toán, Admin — cổng trang VIEW_PAGE + READ

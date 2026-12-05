@@ -1,7 +1,7 @@
 /**
- * Shipping — API lô giao (BE `ShipmentController`). Hãng vận chuyển ở `carrier-api.ts`.
+ * Shipping — API lô giao (BE `ShipmentController`).
  *
- *   GET /fulfillment/shipments?warehouseId&status&carrierId&orderId&search&page&size
+ *   GET /fulfillment/shipments?warehouseId&status&orderId&search&page&size
  *   GET /fulfillment/shipments/{id}                 → Shipment (kiện + lịch sử)
  *   POST /fulfillment/shipments/{id}/delivery-outcome {outcome, failureReason?, note?}
  *        (fulfillment-delivery-outcomes:UPDATE + :APPROVE cho mọi kết quả, kể cả HÀNG HOÀN VỀ — WF-05 Q-7 / F-6:
@@ -9,7 +9,7 @@
  *        `deliveredAt` (Instant ISO, mặc định lúc ghi nhận; không ở tương lai, không trước lúc bàn giao)
  *   POST /fulfillment/shipments/{id}/delivery-outcome-correction {outcome, failureReason?, note?, reason, deliveredAt?}
  *        (fulfillment-delivery-corrections:UPDATE) — sửa ĐÃ GIAO ↔ GIAO THẤT BẠI, lý do bắt buộc
- * Không còn `PUT /shipments/{id}/carrier`: hãng gắn vào xe khi ghi nhận đặt xe, không gắn vào từng lô.
+ * Không có bên vận chuyển (NC-3): xe gắn vào lô qua chuyến (`loadCode`).
  */
 
 import { PAGE_SIZE } from "@/constants";
@@ -30,7 +30,6 @@ export interface ListShipmentParams extends ListQueryParams {
   warehouseId?: string;
   /** BE nhận MỘT trạng thái (READY_TO_DISPATCH, HANDED_OVER, DELIVERED, DELIVERY_FAILED, RETURNED, CANCELLED). */
   status?: string;
-  carrierId?: string;
   orderId?: string;
   /** So khớp mã lô giao. */
   search?: string;
@@ -46,7 +45,6 @@ export async function listShipments(
       size: params.size ?? PAGE_SIZE.md,
       warehouseId: params.warehouseId || undefined,
       status: params.status || undefined,
-      carrierId: params.carrierId || undefined,
       orderId: params.orderId || undefined,
       search: params.search?.trim() || undefined,
     },
@@ -60,7 +58,7 @@ export async function getShipment(id: string, signal?: AbortSignal): Promise<Shi
   return beShipmentSchema.parse(data);
 }
 
-/** Ghi nhận kết quả hãng báo lại (docs 09 §4.3). Cùng kết quả gửi lại → không đổi gì. */
+/** Ghi nhận kết quả bên vận chuyển báo lại (docs 09 §4.3). Cùng kết quả gửi lại → không đổi gì. */
 export async function recordDeliveryOutcome({
   shipmentId,
   values,
@@ -69,7 +67,7 @@ export async function recordDeliveryOutcome({
   return beShipmentSchema.parse(data);
 }
 
-/** Sửa tay kết quả giao khi hãng báo sai (docs 09 §4.3 bước 5). Cùng kết quả gửi lại → không đổi gì. */
+/** Sửa tay kết quả giao khi bên vận chuyển báo sai (docs 09 §4.3 bước 5). Cùng kết quả gửi lại → không đổi gì. */
 export async function correctDeliveryOutcome({
   shipmentId,
   values,

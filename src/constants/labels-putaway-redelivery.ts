@@ -1,6 +1,6 @@
 /**
  * Nhãn của màn thực hiện cất hàng (sơ đồ kho + danh sách LPN chọn ô kệ, 2026-12-02). Khu "Đơn hàng đang tạm giữ" + panel
- * LPN của màn lập chuyến bỏ ngày 03/12/2026: hàng hãng hoàn về chờ giao lại ở khu xuất hoặc vào cách ly, không cất lên kệ.
+ * LPN của màn lập chuyến bỏ ngày 03/12/2026: hàng bên vận chuyển hoàn về chờ giao lại ở khu xuất hoặc vào cách ly, không cất lên kệ.
  */
 
 /** Trạng thái một dòng LPN trên màn thực hiện cất hàng (server + thao tác đang chạy). */

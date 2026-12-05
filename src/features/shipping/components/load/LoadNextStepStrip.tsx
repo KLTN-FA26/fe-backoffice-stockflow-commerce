@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Flag, Pencil, Printer, Truck, UserRound } from "lucide-react";
+import { ArrowRight, CalendarCheck, Flag, Printer, Truck, UserRound } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { loadNextStep } from "@/features/shipping/load-next-step";
@@ -18,7 +18,6 @@ const N = UI_LABELS.shipping.pack.nextStep;
 const DIALOG_ICON = {
   book: CalendarCheck,
   driver: UserRound,
-  waybill: Pencil,
   handover: Truck,
   milestone: Flag,
 } as const satisfies Record<LoadStepDialog, unknown>;

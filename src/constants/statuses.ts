@@ -247,7 +247,7 @@ export const PACK_SHIPMENT_STATUS = {
   CANCELLED: "CANCELLED",
 } as const satisfies Record<string, (typeof PACK_SHIPMENT_API_STATUSES)[number]>;
 
-/** BE `DeliveryMode.java` — PARCEL (gửi kiện cho hãng) hoặc FULL_TRUCKLOAD (nguyên xe, kế hoạch xếp xe). */
+/** BE `DeliveryMode.java` — PARCEL (gửi kiện cho bên vận chuyển) hoặc FULL_TRUCKLOAD (nguyên xe, kế hoạch xếp xe). */
 export const DELIVERY_MODES = ["PARCEL", "FULL_TRUCKLOAD"] as const;
 export type DeliveryMode = (typeof DELIVERY_MODES)[number];
 
@@ -399,11 +399,8 @@ export const UNLOAD_REASON_CODE = {
   KHAC: "KHAC",
 } as const satisfies Record<string, UnloadReasonCode>;
 
-/** BE `DispatchController` / `DeliveryOutcomeRequest.outcome` — kết quả hãng báo lại (docs 09 §4.3). */
+/** BE `DispatchController` / `DeliveryOutcomeRequest.outcome` — kết quả bên vận chuyển báo lại (docs 09 §4.3). */
 export const DELIVERY_OUTCOMES = ["DELIVERED", "DELIVERY_FAILED", "RETURNED"] as const;
-
-/** BE `CarrierResponse.status` — hãng ngừng dùng thì không nhận chuyến mới. */
-export const CARRIER_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 
 /**
  * BE `LoadResponse.TrackingMilestone.milestone` (docs 09 §4.5, BR-36): mốc hành trình Quản lý kho ghi tay — đã lấy hàng /
@@ -417,30 +414,28 @@ export const TRACKING_MILESTONE = {
   IN_TRANSIT: "IN_TRANSIT",
 } as const satisfies Record<string, TrackingMilestoneCode>;
 
-/**
- * BE `WaybillChangeResponse.source` — ai điền mã vận đơn (docs 09 §4.4). Dòng mới chỉ `MANUAL` / `FILE`; `WEBHOOK` / `API`
- * chỉ còn ở lịch sử cũ (BE #569 giữ làm hằng lịch sử).
- */
-export const WAYBILL_SOURCES = ["MANUAL", "FILE", "WEBHOOK", "API"] as const;
-
 /** BE `WaybillImportResponse.Line.outcome` — một dòng file nhập mã vận đơn (docs 09 §4.4 bước 2). */
 export const WAYBILL_IMPORT_OUTCOMES = ["NEW", "OVERWRITE", "SAME", "ERROR"] as const;
 
-/** BE `WaybillImportResponse.Line.problem` — vì sao một dòng không áp dụng được (BR-23, BR-25). */
+/** BE `WaybillImportResponse.Line.problem` — vì sao một dòng không áp dụng được (BR-25; 04/12/2026: dòng là một lần đặt xe). */
 export const WAYBILL_IMPORT_PROBLEMS = [
   "MISSING_FIELDS",
-  "INVALID_WAYBILL",
   "INVALID_VEHICLE_DETAILS",
+  "INVALID_PRICE",
   "LOAD_NOT_FOUND",
   "LOAD_OUT_OF_SCOPE",
   "LOAD_REPEATED",
-  "LOAD_NOT_BOOKED",
   "LOAD_CANCELLED",
   "LOAD_LEFT",
-  "WAYBILL_FROM_CARRIER_API",
+  "LOAD_LOADING",
+  "PLAN_NOT_CONFIRMED",
+  "OVERWRITE_NOT_CONFIRMED",
+  // Chỉ còn ở lần nhập cũ (trước 04/12/2026, file nhập mã vận đơn)
+  "INVALID_WAYBILL",
+  "LOAD_NOT_BOOKED",
   "DUPLICATE_IN_FILE",
   "DUPLICATE_IN_CARRIER",
-  "OVERWRITE_NOT_CONFIRMED",
+  "WAYBILL_FROM_CARRIER_API",
 ] as const;
 
 /** BE `VehicleTypeRequest.kind` — loại phương tiện trong danh mục loại xe (docs 09 §3). */
@@ -823,8 +818,8 @@ export const FREIGHT_ESTIMATE_STATUS = {
 
 /**
  * Tuyến của lần ước tính ngân sách báo giá (HOP-DONG-API §1.3, `QuoteFreightPricing.RouteKind`): nội tỉnh / liên tỉnh theo
- * điểm lấy hàng của hãng API ở kho xuất; PROVINCE_ONLY = nháp chỉ có tỉnh. Review fix 2026-12-01: UNKNOWN = có địa chỉ
- * nhưng kho xuất chưa có hãng API / điểm lấy hàng nên chưa biết tỉnh lấy hàng (trước ghi nhầm INTER_PROVINCE).
+ * điểm lấy hàng của bên vận chuyển API ở kho xuất; PROVINCE_ONLY = nháp chỉ có tỉnh. Review fix 2026-12-01: UNKNOWN = có địa chỉ
+ * nhưng kho xuất chưa có bên vận chuyển API / điểm lấy hàng nên chưa biết tỉnh lấy hàng (trước ghi nhầm INTER_PROVINCE).
  */
 export const FREIGHT_ROUTE_KINDS = [
   "INTRA_PROVINCE",

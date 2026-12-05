@@ -133,7 +133,7 @@ export type OrderPaymentStatus = (typeof ORDER_PAYMENT_STATUSES)[number];
 export type OrderPaymentReadStatus = (typeof ORDER_PAYMENT_READ_STATUSES)[number];
 /** Hợp đồng mua bán — BE `SalesContractStatus` (docs 14 §5, origin/develop 438fe6fb). */
 /**
- * BE `SalesContractStatus`. LIQUIDATED (WF-05 Q-6, BE-06, F-3): đơn kết thúc mà không giao được gì (hãng hoàn toàn bộ,
+ * BE `SalesContractStatus`. LIQUIDATED (WF-05 Q-6, BE-06, F-3): đơn kết thúc mà không giao được gì (bên vận chuyển hoàn toàn bộ,
  * thất lạc toàn bộ, huỷ sau khi ký) và đã xong tiền — hợp đồng "Thanh lý", không bao giờ "Hoàn tất".
  */
 export const SALES_CONTRACT_STATUSES = [

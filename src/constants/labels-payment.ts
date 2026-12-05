@@ -57,8 +57,8 @@ export const SETTLEMENT_KIND_LABELS = {
   ORDER_CANCELLED: "Huỷ đơn",
   REMAINDER_CLOSED: "Đóng phần còn lại",
   GOODS_RETURNED: "Trả hàng",
-  // WF-05 Q-2 (BE-03): khách từ chối / vắng, hãng chở hàng về (hoặc thất lạc) — tính lúc kho xác nhận phiếu nhập hàng hoàn
-  SHIPMENT_RETURNED: "Lô hãng hoàn về",
+  // WF-05 Q-2 (BE-03): khách từ chối / vắng, bên vận chuyển chở hàng về (hoặc thất lạc) — tính lúc kho xác nhận phiếu nhập hàng hoàn
+  SHIPMENT_RETURNED: "Lô bên vận chuyển hoàn về",
   UNKNOWN: UNKNOWN_LABEL,
 } as const satisfies Record<SettlementReadKind, string>;
 
@@ -193,7 +193,7 @@ export const PAYMENT_LABELS = {
       PAYMENT_RECEIPT_VOID_NOT_ALLOWED:
         "Tiền của đơn đã được tất toán (đơn đã huỷ, hoàn tất, đóng, đang trả hàng hoặc đã ghi nhận hoàn tiền).",
       PAYMENT_RECEIPT_VOID_AFTER_HANDOVER:
-        "Phiếu trả khoản “khi ký” / “trước khi giao” và hàng mà khoản đó cho xuất đã bàn giao cho hãng vận chuyển. Ghi nhầm thì sửa bằng chứng từ điều chỉnh ở phần mềm kế toán.",
+        "Phiếu trả khoản “khi ký” / “trước khi giao” và hàng mà khoản đó cho xuất đã bàn giao cho bên vận chuyển. Ghi nhầm thì sửa bằng chứng từ điều chỉnh ở phần mềm kế toán.",
     } as Readonly<Record<string, string>>,
     voidBlockedUnknown: (code: string) => `Máy chủ không cho huỷ phiếu này (${code}).`,
     // BE `feat/business-documents` #5: phiếu xác nhận thanh toán của một phiếu thu cho một đợt
@@ -305,13 +305,13 @@ export const PAYMENT_LABELS = {
     feeReason: "Lý do phí",
     feeCovered: "Phí đã được tiền thu bù",
     feeOwed: "Phí còn thiếu (khách trả)",
-    // WF-05 Q-19 (G2 follow-up): lô hãng hoàn về / thất lạc được miễn phần phí vận chuyển tương ứng giá trị hàng của lô
+    // WF-05 Q-19 (G2 follow-up): lô bên vận chuyển hoàn về / thất lạc được miễn phần phí vận chuyển tương ứng giá trị hàng của lô
     // trên giá trị hàng của đơn; đơn kết thúc mà không giao được gì thì miễn toàn bộ phần phí vận chuyển còn lại.
     // Phí khuôn không bao giờ được miễn.
     shippingFeeWaived: "Phí vận chuyển được miễn",
     shippingFeeWaivedHint:
       "Phần phí vận chuyển theo tỷ lệ giá trị hàng của lô hoàn về trên giá trị hàng của đơn; đơn không giao được gì thì miễn toàn bộ phần còn lại. Phí khuôn không được miễn.",
-    // F-9: lô hãng hoàn về / thất lạc mà lần tính SHIPMENT_RETURNED đóng
+    // F-9: lô bên vận chuyển hoàn về / thất lạc mà lần tính SHIPMENT_RETURNED đóng
     shipment: "Lô giao",
     openShipment: "Mở lô giao",
     confirmationPdf: "Phiếu hoàn tiền",

@@ -37,41 +37,53 @@ const line = (
   patch: { line: number; outcome: string; loadCode?: string } & Record<string, unknown>,
 ) => {
   const loadCode = patch.loadCode ?? "LD-2026-F002";
-  return { loadCode, waybillNo: "VTP-1", loadId: loadCode, ...patch };
+  return { loadCode, loadId: loadCode, ...patch };
 };
 
-/** Xem trước: dòng 2 mới, 3 và 7 ghi đè mã cũ, 4 không đổi, 5 trùng mã trong hãng, 6 chưa đặt xe. */
+/** Xem trước (mỗi dòng là một lần đặt xe): dòng 2 mới, 3 và 7 ghi đè thông tin đặt xe cũ, 4 không đổi, 5 giá sai, 6 chuyến đang xếp. */
 const PREVIEW = {
-  fileName: "van-don.csv",
+  fileName: "dat-xe.csv",
   rowsTotal: 6,
   rowsApplied: 1,
   rowsRejected: 2,
   lines: [
-    line({ line: 2, outcome: "NEW", vehiclePlate: "51D-111.11", driverName: "Tài A" }),
-    line({ line: 3, outcome: "OVERWRITE", loadCode: "LD-2026-F001", waybillNo: "GHN-NEW-3" }),
-    line({ line: 4, outcome: "SAME", loadCode: "LD-2026-F004", waybillNo: "GHN-4" }),
+    line({
+      line: 2,
+      outcome: "NEW",
+      vehiclePlate: "51D-111.11",
+      driverName: "Tài A",
+      driverPhone: "0901",
+      agreedPrice: "1.500.000",
+    }),
+    line({
+      line: 3,
+      outcome: "OVERWRITE",
+      loadCode: "LD-2026-F001",
+      waybillNo: "SFC-HAN-261021-001-1",
+      vehiclePlate: "51D-222.22",
+      agreedPrice: "2000000",
+    }),
+    line({ line: 4, outcome: "SAME", loadCode: "LD-2026-F004", waybillNo: "SFC-HAN-261021-002-9" }),
     line({
       line: 5,
       outcome: "ERROR",
       loadCode: "LD-2026-F005",
-      waybillNo: "VTP-DUP",
-      problem: "DUPLICATE_IN_CARRIER",
-      holderCode: "LD-2026-F003",
+      agreedPrice: "12ab",
+      problem: "INVALID_PRICE",
     }),
     line({
       line: 6,
       outcome: "ERROR",
       loadCode: "LD-2026-F006",
-      waybillNo: "GHN-6",
-      problem: "LOAD_NOT_BOOKED",
+      problem: "LOAD_LOADING",
     }),
-    line({ line: 7, outcome: "OVERWRITE", loadCode: "LD-2026-F007", waybillNo: "GHN-NEW-7" }),
+    line({ line: 7, outcome: "OVERWRITE", loadCode: "LD-2026-F007", vehiclePlate: "51D-777.77" }),
   ],
 };
 
 const RESULT = {
   importId: "imp-1",
-  fileName: "van-don.csv",
+  fileName: "dat-xe.csv",
   rowsTotal: 6,
   rowsApplied: 3,
   rowsRejected: 2,
@@ -85,7 +97,7 @@ const RESULT = {
   ],
 };
 
-const csvFile = (name = "van-don.csv") => new File(["a,b"], name, { type: "text/csv" });
+const csvFile = (name = "dat-xe.csv") => new File(["a,b"], name, { type: "text/csv" });
 
 type Handler = (params: unknown, body?: unknown) => unknown;
 
@@ -129,7 +141,7 @@ let downloads: string[];
 
 beforeEach(() => {
   downloads = [];
-  URL.createObjectURL = vi.fn(() => "blob:waybill-template");
+  URL.createObjectURL = vi.fn(() => "blob:booking-template");
   URL.revokeObjectURL = vi.fn();
   // jsdom không điều hướng được tới blob: — bắt lệnh tải file thay vì để nó báo "not implemented"
   anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
@@ -152,7 +164,7 @@ describe("WaybillImportScreen — tải file mẫu", () => {
     const [call] = callsTo(get, TEMPLATE_URL);
     expect(call?.[1]).toMatchObject({ responseType: "blob" });
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:waybill-template");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:booking-template");
     expect(screen.queryByText(I.templateFailed)).not.toBeInTheDocument();
   });
 
@@ -197,7 +209,7 @@ describe("WaybillImportScreen — chọn file và xem trước", () => {
     expect(callsTo(post, IMPORT_URL)).toHaveLength(0);
   });
 
-  it("bảng hiện từng dòng với kết quả tiếng Việt, lý do lỗi và chuyến đang giữ mã trùng; tóm tắt số dòng", async () => {
+  it("bảng hiện từng dòng đặt xe với kết quả tiếng Việt, giá và lý do lỗi; tóm tắt số dòng", async () => {
     const user = userEvent.setup();
     renderScreen();
     await previewFile(user);
@@ -210,18 +222,23 @@ describe("WaybillImportScreen — chọn file và xem trước", () => {
       if (!found) throw new Error(`Không có dòng ${code}`);
       return within(found);
     };
-    expect(row("VTP-1").getByText(I.outcome.NEW)).toBeInTheDocument();
-    expect(row("VTP-1").getByText("51D-111.11")).toBeInTheDocument();
-    expect(row("VTP-1").getByText("Tài A")).toBeInTheDocument();
-    expect(row("GHN-NEW-3").getByText(I.outcome.OVERWRITE)).toBeInTheDocument();
-    expect(row("GHN-4").getByText(I.outcome.SAME)).toBeInTheDocument();
-    expect(row("VTP-DUP").getByText(I.outcome.ERROR)).toBeInTheDocument();
-    expect(
-      row("VTP-DUP").getByText(`${I.problem.DUPLICATE_IN_CARRIER} (${I.heldBy} LD-2026-F003)`),
-    ).toBeInTheDocument();
-    expect(row("GHN-6").getByText(I.problem.LOAD_NOT_BOOKED)).toBeInTheDocument();
+    // Mỗi dòng là một lần đặt xe: biển số, tài xế, SĐT, giá; chuyến chưa đặt chưa có mã vận đơn
+    const added = row("LD-2026-F002");
+    expect(added.getByText(I.outcome.NEW)).toBeInTheDocument();
+    expect(added.getByText("51D-111.11")).toBeInTheDocument();
+    expect(added.getByText("Tài A · 0901")).toBeInTheDocument();
+    expect(added.getByText("1.500.000")).toBeInTheDocument();
+    expect(row("LD-2026-F001").getByText(I.outcome.OVERWRITE)).toBeInTheDocument();
+    // Chuyến đã đặt hiện mã vận đơn hệ thống đã cấp
+    expect(row("LD-2026-F001").getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
+    expect(row("LD-2026-F004").getByText(I.outcome.SAME)).toBeInTheDocument();
+    expect(row("LD-2026-F005").getByText(I.outcome.ERROR)).toBeInTheDocument();
+    expect(row("LD-2026-F005").getByText(I.problem.INVALID_PRICE)).toBeInTheDocument();
+    expect(row("LD-2026-F006").getByText(I.problem.LOAD_LOADING)).toBeInTheDocument();
+    // Cột mã vận đơn là cột kết quả (không phải cột nhập)
+    expect(within(table).getByRole("columnheader", { name: I.price })).toBeInTheDocument();
     // Dòng của chuyến có liên kết sang chi tiết chuyến
-    expect(row("GHN-NEW-3").getByRole("link", { name: "LD-2026-F001" })).toHaveAttribute(
+    expect(row("LD-2026-F001").getByRole("link", { name: "LD-2026-F001" })).toHaveAttribute(
       "href",
       ADMIN_ROUTES.loads.detail("LD-2026-F001"),
     );
@@ -330,7 +347,7 @@ describe("WaybillImportScreen — chọn file và xem trước", () => {
     const user = userEvent.setup({ applyAccept: false });
     const { post } = renderScreen();
     await chooseWarehouse(user);
-    for (const name of ["van-don.xls", "van-don.pdf", "van-don"]) {
+    for (const name of ["dat-xe.xls", "dat-xe.pdf", "dat-xe"]) {
       await user.upload(
         await screen.findByLabelText(I.fileLabel),
         new File(["x"], name, { type: "application/octet-stream" }),

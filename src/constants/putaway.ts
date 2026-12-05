@@ -63,7 +63,7 @@ export const PUTAWAY_TRIP_ITEM_STATUS = {
   RETURNED: "RETURNED",
 } as const satisfies Record<string, (typeof PUTAWAY_TRIP_ITEM_STATUSES)[number]>;
 
-// BE PutawayTask.source; docs 05 BR-01. CARRIER_RETURN: lịch sử (02–03/12/2026) — thùng hãng hoàn về từng có nhiệm vụ
+// BE PutawayTask.source; docs 05 BR-01. CARRIER_RETURN: lịch sử (02–03/12/2026) — thùng bên vận chuyển hoàn về từng có nhiệm vụ
 // cất tuỳ chọn; từ 03/12/2026 không mở nữa (hàng chờ giao lại ở khu xuất hoặc vào cách ly).
 export const PUTAWAY_SOURCES = ["RECEIPT", "QUARANTINE_RELEASE", "CARRIER_RETURN"] as const;
 export const PUTAWAY_SOURCE = {

@@ -27,7 +27,7 @@ function ShipmentListContent() {
   );
 }
 
-/** Lô giao (docs 09 §5): xem lô theo trạng thái, kho, hãng; mở lô để ghi nhận kết quả giao. Lô đi theo xe của kế hoạch xếp xe. */
+/** Lô giao (docs 09 §5): xem lô theo trạng thái, kho, bên vận chuyển; mở lô để ghi nhận kết quả giao. Lô đi theo xe của kế hoạch xếp xe. */
 export function ShipmentList() {
   return (
     <ShippingPermissionGate permissions={[SHIPMENT_PERMISSIONS.viewPage]} variant="list">

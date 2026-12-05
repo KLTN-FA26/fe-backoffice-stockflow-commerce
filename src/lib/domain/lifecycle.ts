@@ -151,7 +151,7 @@ export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
 
 /**
  * Lô giao (BE `ShipmentStatus`, docs 09 §5): READY_TO_DISPATCH → HANDED_OVER (ký biên bản) hoặc
- * CANCELLED; kết quả hãng báo: HANDED_OVER → DELIVERED / DELIVERY_FAILED; DELIVERY_FAILED → DELIVERED
+ * CANCELLED; kết quả bên vận chuyển báo: HANDED_OVER → DELIVERED / DELIVERY_FAILED; DELIVERY_FAILED → DELIVERED
  * (giao lại) / RETURNED. DELIVERED, RETURNED, CANCELLED là cuối.
  */
 export const SHIPMENT_TRANSITIONS: Record<ShipmentApiStatus, readonly ShipmentApiStatus[]> = {
@@ -231,7 +231,7 @@ export const ORDER_TRANSITIONS: Record<OrderReadStatus, readonly OrderStatus[]> 
   // On Hold: chỉ còn trên đơn cũ (lô hoàn về giữ đơn chờ Sale, trước BE #377)
   Shipped: ["Delivered", "Delivery Failed", "Partially Fulfilled", "On Hold"],
   "Delivery Failed": ["Delivered", "Returned", "Partially Fulfilled", "On Hold"],
-  // Delivery Failed: chỉ khi Quản lý kho sửa tay vì hãng báo sai, đơn chưa hoàn tất (17 BR-27)
+  // Delivery Failed: chỉ khi Quản lý kho sửa tay vì bên vận chuyển báo sai, đơn chưa hoàn tất (17 BR-27)
   Delivered: ["Completed", "Return Requested", "Delivery Failed"],
   // Từ chối → về Delivered (quyết định 21/10). F-8 / BE-40: rút yêu cầu trả về đúng trạng thái gốc (Completed /
   // Refunded / Partially Refunded của một khiếu nại thêm)
@@ -248,7 +248,7 @@ export const ORDER_TRANSITIONS: Record<OrderReadStatus, readonly OrderStatus[]> 
   ],
   // X-8: trả hàng kết thúc không hoàn đồng nào (Q-4) → Completed nếu đơn đã hoàn tất trước đó, ngược lại Delivered.
   // Delivery Failed / Partially Fulfilled: khiếu nại kết thúc không hoàn gì, đơn về đường giao (BE-46).
-  // Closed: hãng chở mọi lô về / thất lạc và không có gì phải hoàn (WF-05 BE-45, audit r2 M-6; BE `Order.closeWithoutRefund`)
+  // Closed: bên vận chuyển chở mọi lô về / thất lạc và không có gì phải hoàn (WF-05 BE-45, audit r2 M-6; BE `Order.closeWithoutRefund`)
   // — không bao giờ với đơn RETURNED do khách trả hàng
   Returned: [
     "Refunded",

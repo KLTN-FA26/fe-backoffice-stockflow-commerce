@@ -1,6 +1,6 @@
 /**
  * Shipping — thời điểm giao Quản lý kho nhập khi ghi tay "đã giao" (docs 09 §4.3 bước 2; 21 e-invoice §4.1: ngày lập
- * hoá đơn = ngày giao hãng báo lại). Ô ngày giờ (`DateTimePicker`, giá trị `yyyy-MM-ddTHH:mm`) theo giờ Việt Nam, đổi sang Instant ở
+ * hoá đơn = ngày giao bên vận chuyển báo lại). Ô ngày giờ (`DateTimePicker`, giá trị `yyyy-MM-ddTHH:mm`) theo giờ Việt Nam, đổi sang Instant ở
  * `local-time.ts`. Pure — không gọi mạng. BE (`SHIPMENT_DELIVERY_TIME_*`) kiểm lại mọi luật dưới đây.
  */
 
@@ -10,7 +10,7 @@ import { localInstant } from "./local-time";
 
 /**
  * Lỗi của thời điểm giao nhập vào, hoặc `null` nếu dùng được. Rỗng = không nhập (BE lấy lúc ghi nhận) nên không lỗi.
- * Không ở tương lai; không trước lúc lô được bàn giao cho hãng (BE `SHIPMENT_DELIVERY_TIME_*`).
+ * Không ở tương lai; không trước lúc lô được bàn giao cho bên vận chuyển (BE `SHIPMENT_DELIVERY_TIME_*`).
  */
 export function deliveryTimeProblem(
   local: string,

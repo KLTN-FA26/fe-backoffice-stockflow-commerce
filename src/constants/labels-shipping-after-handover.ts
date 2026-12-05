@@ -12,16 +12,14 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
     packages: "kiện",
     allRemoved: "Đã chọn mọi lô — xe không còn gì để chở nên không có chuyến mới.",
   },
-  /** RTM-LOADCANCEL2 (docs 09 §4.5): hãng huỷ đơn khi xe đang xếp — chuyến về Chưa đặt xe, kiện đã quét phải dỡ. */
+  /** RTM-LOADCANCEL2 (docs 09 §4.5): bên vận chuyển huỷ đơn khi xe đang xếp — chuyến về Chưa đặt xe, kiện đã quét phải dỡ. */
   unloadBeforeBooking:
-    "Hãng đã huỷ đơn khi xe đang xếp — quét dỡ các kiện còn trên xe về khu xuất hàng rồi mới đặt xe lại.",
+    "Bên vận chuyển đã huỷ đơn khi xe đang xếp — quét dỡ các kiện còn trên xe về khu xuất hàng rồi mới đặt xe lại.",
   carrierCancelledUnload: {
-    title: "Kiện còn trên xe hãng đã huỷ đơn",
+    title: "Kiện còn trên xe bên vận chuyển đã huỷ đơn",
     description:
-      "Hãng huỷ đơn khi xe đang xếp: chuyến về Chưa đặt xe với cùng sơ đồ. Quét dỡ từng kiện về khu xuất hàng; dỡ hết mới đặt xe lại.",
+      "Bên vận chuyển huỷ đơn khi xe đang xếp: chuyến về Chưa đặt xe với cùng sơ đồ. Quét dỡ từng kiện về khu xuất hàng; dỡ hết mới đặt xe lại.",
   },
-  /** Docs 09 BR-16: chuyến đã đặt xe không đổi hãng trực tiếp. */
-  carrierLocked: "Muốn đổi hãng: huỷ đặt xe (ghi lý do) rồi đặt lại với hãng mới.",
   /** In lại sơ đồ xếp của xe sau khi tính lại (docs 09 §4.2 bước 9: "xuất lại PDF sơ đồ xếp"). */
   reprintLayout: "In lại sơ đồ xếp của xe",
   /** Sửa lý do giao thất bại (docs 09 edge "hoàn hàng khi còn Handed Over"). */
@@ -29,7 +27,7 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
     button: "Sửa lý do thất bại",
     title: "Sửa lý do giao thất bại",
     description:
-      "Khi đã biết lý do thật (ví dụ hãng báo hoàn hàng nên hệ thống ghi tạm “Khác”). Trạng thái lô không đổi. Không sửa được sau khi hàng hoàn đã nhập kho.",
+      "Khi đã biết lý do thật (ví dụ bên vận chuyển báo hoàn hàng nên hệ thống ghi tạm “Khác”). Trạng thái lô không đổi. Không sửa được sau khi hàng hoàn đã nhập kho.",
     reasonLabel: "Lý do sửa",
     reasonHint: "Ghi rõ vì sao sửa, biết lý do thật từ đâu (bắt buộc).",
     confirm: "Lưu lý do",
@@ -80,8 +78,6 @@ export const SHIPPING_AFTER_HANDOVER_ERROR_MESSAGES = {
     "Lô giao này còn kiện trên xe khác của kế hoạch — không gỡ riêng khỏi xe này được.",
   LOAD_PLAN_RELAYOUT_INCOMPLETE:
     "Không xếp lại được mọi kiện còn lại lên xe — gỡ thêm lô hoặc huỷ không gỡ lô nào.",
-  LOAD_CARRIER_CHANGE_NEEDS_CANCEL:
-    "Chuyến đã đặt xe với hãng khác — huỷ đặt xe (ghi lý do) rồi mới đặt lại với hãng mới.",
   SHIPMENT_FAILURE_REASON_LOCKED:
     "Hàng hoàn đã nhập kho và đã mở hồ sơ giao thất bại — không sửa lý do được nữa.",
 } as const;

@@ -43,7 +43,7 @@ export function deliveryFailureCaseDisplay(failure: DisplayCase): { label: strin
         return { label: S.terminated, tone: TONE.CANCELLED };
       }
       if (failure.closure === "RECORDED_ON_RETURN") {
-        // LOST / DAMAGED (lỗi hãng) giữ luật cũ; các mã khác: đơn có yêu cầu trả hàng / đã đóng phần còn lại (§4)
+        // LOST / DAMAGED (lỗi bên vận chuyển) giữ luật cũ; các mã khác: đơn có yêu cầu trả hàng / đã đóng phần còn lại (§4)
         const carrierFault =
           failure.failureReason === "LOST" || failure.failureReason === "DAMAGED";
         return {

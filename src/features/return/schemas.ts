@@ -373,7 +373,7 @@ export const returnReceiptDtoSchema = z.object({
   rmaNumber: z.string().nullish(),
   quarantineLocationId: z.string().nullish(),
   quarantineLocationCode: z.string().nullish(),
-  /** WF-05 giao lại (2026-12-02): hãng hoàn về vì lý do Sale quyết định → về khu xuất hàng ban đầu, không cách ly. */
+  /** WF-05 giao lại (2026-12-02): bên vận chuyển hoàn về vì lý do Sale quyết định → về khu xuất hàng ban đầu, không cách ly. */
   returnsToDispatchOrigin: z.boolean().nullish(),
   note: z.string().nullish(),
   receivedAt: z.string().nullish(),
@@ -462,7 +462,7 @@ export const custodyNoteDtoSchema = z.object({
 });
 export const custodyNotePageDtoSchema = bePageSchema(custodyNoteDtoSchema);
 
-/** Chuyến hãng hoàn về — chỉ những trường màn lập phiếu cần (BE `ShipmentRowResponse`, `status=RETURNED`). */
+/** Chuyến bên vận chuyển hoàn về — chỉ những trường màn lập phiếu cần (BE `ShipmentRowResponse`, `status=RETURNED`). */
 export const returnedShipmentDtoSchema = z
   .object({
     shipmentId: z.string(),
@@ -472,7 +472,7 @@ export const returnedShipmentDtoSchema = z
     warehouseId: z.string(),
     status: z.string(),
     packageCount: z.number().int(),
-    /** Lý do giao thất bại (docs 09 §4.3 bước 3): LOST / DAMAGED là lỗi hãng — vào khu cách ly như cũ. */
+    /** Lý do giao thất bại (docs 09 §4.3 bước 3): LOST / DAMAGED là lỗi bên vận chuyển — vào khu cách ly như cũ. */
     failureReason: z.string().nullish(),
   })
   .loose();

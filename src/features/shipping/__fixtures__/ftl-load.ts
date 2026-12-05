@@ -41,13 +41,13 @@ export function pendingUnload(
   };
 }
 
-/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe với GHN, chưa có mã vận đơn; lô SO-1-S1 có hai kiện chưa quét. */
+/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe (mã vận đơn do hệ thống cấp lúc đặt); lô SO-1-S1 có hai kiện chưa quét. */
 export function ftlLoad(patch: Partial<Load> = {}): Load {
   return apiLoad({
     loadId: FTL_ID,
     code: FTL_ID,
     status: "VEHICLE_BOOKED",
-    waybillNo: undefined,
+    waybillNo: "SFC-HAN-261021-001-1",
     loadingStartedAt: undefined,
     shipments: [
       loadShipment("SO-1-S1", [ftlParcel("PKG-SO-1-1", false), ftlParcel("PKG-SO-1-2", false)]),
@@ -81,7 +81,7 @@ export function documentPack(patch: Partial<DocumentPack> = {}): DocumentPack {
 
 /** Xe đã đặt, đủ tài xế / biển số / mã vận đơn, CHƯA in bộ chứng từ. */
 export function bookedComplete(patch: Partial<Load> = {}): Load {
-  return ftlLoad({ waybillNo: "GHN-250001", ...patch });
+  return ftlLoad(patch);
 }
 
 /** Xe đã đặt, đủ thông tin và đã in bộ chứng từ (còn khớp chuyến). */
@@ -89,13 +89,10 @@ export function packPrintedLoad(patch: Partial<Load> = {}): Load {
   return bookedComplete({ documentPack: documentPack(), ...patch });
 }
 
-/** Xe chưa đặt: không hãng / biển số / tài xế / mã vận đơn. */
+/** Xe chưa đặt: không bên vận chuyển / biển số / tài xế / mã vận đơn. */
 export function plannedLoad(patch: Partial<Load> = {}): Load {
   return ftlLoad({
     status: "PLANNED",
-    carrierId: undefined,
-    carrierCode: undefined,
-    carrierName: undefined,
     vehiclePlate: undefined,
     driverName: undefined,
     bookedAt: undefined,
@@ -112,7 +109,7 @@ export function loadingFtl(patch: Partial<Load> = {}): Load {
 export function dispatchedLoad(patch: Partial<Load> = {}): Load {
   return ftlLoad({
     status: "DISPATCHED",
-    waybillNo: "GHN-250001",
+    waybillNo: "SFC-HAN-261021-001-1",
     loadingStartedAt: "2026-10-21T03:00:00Z",
     dispatchedAt: "2026-10-21T04:00:00Z",
     dispatchedByName: "Nhân viên kho",
@@ -127,10 +124,9 @@ export function ftlRow(patch: Partial<LoadRow> = {}): LoadRow {
     code: FTL_ID,
     warehouseId: "wh-hcm",
     status: "VEHICLE_BOOKED",
-    carrierId: "car-ghn",
-    carrierName: "Giao Hàng Nhanh",
     shipmentCount: 1,
     packageCount: 0,
+    expectedPackageCount: 2,
     version: 2,
     orders: [],
     loadPlanId: "lp-1",
