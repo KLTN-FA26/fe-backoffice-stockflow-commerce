@@ -35,6 +35,7 @@ export interface ShippingActor {
 export type LoadActionCode =
   | "handover"
   | "printPack"
+  | "viewPack"
   | "removeShipments"
   | "book"
   | "cancelBooking"
@@ -58,6 +59,9 @@ const UPDATE = FULFILLMENT_DISPATCH_PERMISSIONS.update;
 export const LOAD_ACTIONS: readonly LoadAction[] = [
   // Bộ chứng từ + xác nhận bàn giao: xe đã đặt (LOADING chỉ ở chuyến cũ lúc triển khai — BE chấp nhận, SPEC §4.3)
   { code: "printPack", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
+  // Xe đã bàn giao: BE (DocumentPackService) vẫn in lại BẢN SAO bộ chứng từ, cùng mã quyền, không kiểm tài xế / biển số / nhãn —
+  // nên là thao tác riêng, không áp `packBlockers`.
+  { code: "viewPack", permission: UPDATE, fromStatuses: [DISPATCHED] },
   {
     code: "handover",
     permission: UPDATE,
