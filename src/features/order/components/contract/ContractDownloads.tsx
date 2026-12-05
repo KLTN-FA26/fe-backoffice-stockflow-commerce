@@ -14,12 +14,13 @@ import { getContractLink, getContractPreview } from "../../sales-contract-api";
 
 import type { SalesContract } from "../../sales-contract-schemas";
 
-type Download = "preview" | "document" | "signed";
+type Download = "preview" | "document" | "signed" | "original";
 
 /**
  * "Xem bản hợp đồng" — PDF nháp (`/preview`, kế hoạch 2 bước 5: xem trước khi Gửi), tải bản đã gửi (`/document`), tải bản đã ký (`/signed-file`). Trong lúc BE dựng
  * PDF, nút đang chạy quay vòng và cả nhóm khoá lại — không bấm chồng nhiều lần (BO-UX-31). Sau khi ký: phụ lục hợp đồng
  * và biên bản thanh lý (BE `feat/business-documents` #1, #2; quyền `sales-contracts:READ`, tên file của BE).
+ * "Tải bản đã ký" là bản để xem/in có ô "ĐÃ KÝ" (BE #648); liên kết phụ "Bản gốc ký số" tải bản PAdES (`copy=original`).
  */
 export function ContractDownloads({
   contract,
@@ -101,6 +102,25 @@ export function ContractDownloads({
           }
         >
           {icon("signed")} Tải bản đã ký
+        </Button>
+      )}
+      {contract.signedFileName && (
+        <Button
+          size="sm"
+          variant="link"
+          className="text-ink-secondary hover:text-accent-text h-7 px-1 text-xs"
+          disabled={busy !== null}
+          aria-busy={busy === "original" || undefined}
+          onClick={() =>
+            void run("original", async () =>
+              openLink((await getContractLink(contract.orderId, "signed-file", "original")).url),
+            )
+          }
+        >
+          {busy === "original" && (
+            <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />
+          )}
+          {CONTRACT_DRAFTING_LABELS.signedOriginal}
         </Button>
       )}
       {papers.appendix && (
