@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
@@ -20,9 +21,13 @@ const paymentCodes = (userId: string) =>
   [...mockGrantsOf(userId)].filter((code) => code.startsWith("payment-")).sort();
 
 describe("payment grants of the demo accounts match the BE seed (V20261108002400, V20261108003000)", () => {
-  it("accountant: view installments; record + void + export receipts; record + void refunds", () => {
+  it("accountant: view installments; record + void + export receipts; record + void refunds; bank transactions", () => {
     expect(paymentCodes("USER-ACC-01")).toEqual(
       [
+        // V20270103000100: giao dịch ngân hàng SePay — Kế toán đọc, gán, bỏ qua
+        "payment-bank-transactions:READ",
+        "payment-bank-transactions:UPDATE",
+        "payment-bank-transactions:VIEW_PAGE",
         "payment-installments:READ",
         "payment-installments:VIEW_PAGE",
         "payment-receipts:CREATE",
@@ -67,6 +72,8 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
     expect(visibleFor("USER-ACC-01")?.items.map((item) => item.href)).toEqual([
       PAYMENT_ROUTES.installments.list,
       PAYMENT_ROUTES.receipts.list,
+      // V20270103000100: giao dịch ngân hàng SePay (Kế toán)
+      BANK_TRANSACTION_ROUTES.list,
       // BO-UX-37: công nợ theo khách (`reporting-receivables`, seed V20261126000100)
       PAYMENT_ROUTES.receivables,
       // K7: sổ thu tiền, sổ công nợ, tuổi nợ (`reporting-accounting`)

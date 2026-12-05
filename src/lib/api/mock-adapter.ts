@@ -310,6 +310,9 @@ export function activateMockAdapter(): void {
     import("./mock-routes-assistant"),
     import("./mock-routes-work-queue"),
     import("./mock-routes-production-samples"),
+    import("./mock-routes-accounting-reports"),
+    import("./mock-routes-bank-transactions"),
+    import("./mock-routes-handover-grants"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -353,6 +356,9 @@ export function activateMockAdapter(): void {
       { registerAssistantMockRoutes },
       { registerWorkQueueMockRoutes },
       { registerProductionSampleMockRoutes },
+      { registerAccountingReportMockRoutes },
+      { registerBankTransactionMockRoutes },
+      { registerHandoverGrantMockRoutes },
     ]) => {
       registerAllMockRoutes();
       // Hàng chờ chưa có dữ liệu mock (trang "Việc của bạn"): TRƯỚC module đơn — `/orders/...` tĩnh phải khớp trước `/orders/:id`
@@ -369,6 +375,8 @@ export function activateMockAdapter(): void {
       // WF-02 (báo giá, hợp đồng của đơn, chat Sale) TRƯỚC đơn: `/orders/:id/contract…` phải khớp trước mọi
       // mẫu `/orders/:id/…` chung của module đơn (khớp theo thứ tự đăng ký).
       registerWf02MockRoutes();
+      // Cho giao trước (K5): `/orders/:id/handover-grants` và lệnh cho / huỷ trên đợt giao, trước mẫu chung của đơn
+      registerHandoverGrantMockRoutes();
       registerOrderMockRoutes();
       // Trả hàng (WF-05 BO-12): `/goods-receipts/returns` phải đứng TRƯỚC `/goods-receipts/:id` (khớp theo thứ tự
       // đăng ký).
@@ -385,6 +393,9 @@ export function activateMockAdapter(): void {
       registerCustomerPriceMockRoutes();
       registerStandardPriceMockRoutes();
       registerPaymentMockRoutes();
+      // Giao dịch ngân hàng SePay (K2), công nợ phải thu và báo cáo kế toán (K6 / K7)
+      registerBankTransactionMockRoutes();
+      registerAccountingReportMockRoutes();
       registerEInvoiceMockRoutes();
       registerRefundMockRoutes();
       registerAttributeMockRoutes();
