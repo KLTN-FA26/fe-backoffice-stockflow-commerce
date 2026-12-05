@@ -10,7 +10,11 @@ import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Notice } from "@/components/shared/Notice";
 
-import { defaultWarehouseId, recommendedStockSkipped } from "../../shipping-warehouse-rules";
+import {
+  defaultWarehouseId,
+  quotedWarehouseMismatch,
+  recommendedStockSkipped,
+} from "../../shipping-warehouse-rules";
 import { chooseShippingWarehouseSchema } from "../../shipping-warehouse-schemas";
 import { useShippingWarehouseOptions } from "../../shipping-warehouse-queries";
 
@@ -46,12 +50,17 @@ function OptionsBody({
   onChange: (warehouseId: string) => void;
   error: string | undefined;
 }) {
-  // Chọn sẵn kho gợi ý (đầu danh sách) — một lần, khi danh sách vừa tải; Sale vẫn bấm xác nhận. Kho bị khoá thì không.
+  // Chọn sẵn kho của báo giá (còn hoạt động), không thì kho gợi ý (đầu danh sách) — một lần, khi danh sách vừa tải; Sale
+  // vẫn bấm xác nhận. Kho bị khoá thì không.
   const preselected = useRef(false);
   const locked = options.data ? options.data.changeLock !== "NONE" : false;
   const initial =
     options.data && !locked
-      ? defaultWarehouseId(options.data.warehouses, options.data.chosenWarehouseId)
+      ? defaultWarehouseId(
+          options.data.warehouses,
+          options.data.chosenWarehouseId,
+          options.data.quotedWarehouse?.warehouseId,
+        )
       : "";
   useEffect(() => {
     if (preselected.current || !initial || value) return;
@@ -67,6 +76,7 @@ function OptionsBody({
     );
   }
   const data: ShippingWarehouseOptions = options.data;
+  const quotedName = quotedWarehouseMismatch(data.quotedWarehouse, value);
   if (data.warehouses.length === 0) {
     return <p className="text-ink-secondary text-[0.8125rem]">{L.empty}</p>;
   }
@@ -81,6 +91,7 @@ function OptionsBody({
         error={error}
         disabled={locked}
       />
+      {quotedName && <Notice tone="warning">{L.quotedFee(quotedName)}</Notice>}
     </div>
   );
 }
@@ -89,7 +100,8 @@ function OptionsBody({
  * Sale chọn kho xuất của đơn (docs 17 §4.2 bước 2-3, BR-22, BR-25, KE-HOACH §5.1, HOP-DONG-API-1 §E5): danh sách kho
  * theo gợi ý của hệ thống; chọn một kho rồi bấm "Chọn kho và giữ hàng" — hệ thống giữ ở kho này phần đang có sẵn (nguyên
  * thùng). BE `changeLock` ≠ NONE → nói lý do, khoá nút. Chọn kho khác kho gợi ý khi kho gợi ý đang có hàng của đơn → hỏi
- * xác nhận trước khi gửi. Hộp thoại chỉ mount khi mở nên mỗi lần mở là một lần thử mới (form sạch, số liệu kho tải lại).
+ * xác nhận trước khi gửi (trừ khi đó là kho của báo giá). Đơn từ báo giá (quyết định chủ dự án 2026-12-06): chọn sẵn kho
+ * của báo giá; chọn kho khác thì nhắc phí đã tính theo kho báo giá — không cần lý do, phí không đổi. Hộp thoại chỉ mount khi mở nên mỗi lần mở là một lần thử mới (form sạch, số liệu kho tải lại).
  * UI-only — Backend phải re-check (`PUT /orders/{id}/shipping-warehouse`: 409 khi khoá).
  */
 export function ChooseShippingWarehouseDialog({
@@ -112,7 +124,11 @@ export function ChooseShippingWarehouseDialog({
   } | null>(null);
   const locked = options.data ? options.data.changeLock !== "NONE" : false;
   const submit = (values: ChooseShippingWarehouseValues) => {
-    const recommended = recommendedStockSkipped(options.data?.warehouses ?? [], values.warehouseId);
+    const recommended = recommendedStockSkipped(
+      options.data?.warehouses ?? [],
+      values.warehouseId,
+      options.data?.quotedWarehouse?.warehouseId,
+    );
     if (recommended) setSkipped({ recommended, values });
     else onSubmit(values);
   };

@@ -13,6 +13,7 @@ import {
   holdOutcome,
   hasCapacityWarning,
   isWarehouseLocked,
+  quotedWarehouseMismatch,
   recommendedStockSkipped,
   shippingWarehouseControl,
 } from "./shipping-warehouse-rules";
@@ -176,6 +177,18 @@ describe("chọn kho — kho gợi ý, xác nhận bỏ hàng có sẵn, cảnh 
     expect(recommendedStockSkipped([first, second], WH_HCM)).toBeNull();
     expect(recommendedStockSkipped([emptyFirst, second], WH_HN)).toBeNull();
     expect(recommendedStockSkipped([], WH_HN)).toBeNull();
+  });
+
+  it("quyết định 2026-12-06: kho báo giá còn trong danh sách được chọn sẵn và chọn nó không cần xác nhận; khác nó thì nhắc phí", () => {
+    expect(defaultWarehouseId([first, second], null, WH_HN)).toBe(WH_HN);
+    expect(defaultWarehouseId([first, second], null, "inactive")).toBe(WH_HCM);
+    expect(defaultWarehouseId([first, second], WH_HN, WH_HN)).toBe("");
+    expect(recommendedStockSkipped([first, second], WH_HN, WH_HN)).toBeNull();
+    const quoted = { warehouseId: WH_HN, warehouseName: "Kho Hà Nội" };
+    expect(quotedWarehouseMismatch(quoted, WH_HCM)).toBe("Kho Hà Nội");
+    expect(quotedWarehouseMismatch(quoted, WH_HN)).toBeNull();
+    expect(quotedWarehouseMismatch(quoted, "")).toBeNull();
+    expect(quotedWarehouseMismatch(null, WH_HCM)).toBeNull();
   });
 
   it("một câu cảnh báo cho cả hai cờ sức chứa (BR-25)", () => {

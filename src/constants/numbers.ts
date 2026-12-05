@@ -265,6 +265,17 @@ export const QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT = 10;
 export const QUOTE_REQUEST_WAIT_HOURS = { warn: 24, long: 72 } as const;
 
 /**
+ * Gợi ý kho trên form báo giá (quyết định chủ dự án 2026-12-06, BE `POST /quotes/warehouse-availability`): hỏi BE khi
+ * Sale ngừng sửa dòng hàng một nhịp; giới hạn của BE `LinesRequest` (1–50 dòng, 1–3000 thùng một dòng; vượt → 400, nên
+ * FE không gửi) và rate limit 120 lần / phút.
+ */
+export const QUOTE_WAREHOUSE_HINT = {
+  debounceMs: 500,
+  maxLines: 50,
+  maxCartons: 3000,
+} as const;
+
+/**
  * Số dòng tối đa một ô chọn có tìm (`InputCombobox`) hiện cùng lúc — còn nữa thì nhắc "Còn N kết quả — gõ thêm"
  * (luật R1, WF4 UX audit: 8–10 dòng, người dùng thu hẹp bằng cách gõ thay vì cuộn).
  */

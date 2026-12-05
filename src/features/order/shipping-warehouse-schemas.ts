@@ -59,6 +59,13 @@ export const shippingWarehouseOptionsSchema = z.object({
   warehouses: z.array(shippingWarehouseOptionSchema).default([]),
   /** Vì sao chưa chọn / đổi kho được lúc này (BE xét theo thứ tự ORDER_STATUS → STOCK_HELD → PRODUCTION_ORDER_SENT). */
   changeLock: changeLockSchema,
+  /**
+   * Quyết định chủ dự án 2026-12-06: kho Sale chọn trên báo giá ("Kho dự kiến xuất") — phí đã tính theo kho này. Vắng khi
+   * đơn không từ báo giá hoặc báo giá không có kho; có thể là kho đã ngừng hoạt động (không nằm trong `warehouses`).
+   */
+  quotedWarehouse: z
+    .object({ warehouseId: z.string(), warehouseCode: z.string(), warehouseName: z.string() })
+    .nullish(),
 });
 
 /** BE `LineCoverage`: một dòng hàng — cần, đã giữ, còn thiếu (thùng). */
