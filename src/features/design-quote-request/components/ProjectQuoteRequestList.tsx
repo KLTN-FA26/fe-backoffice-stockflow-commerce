@@ -91,7 +91,7 @@ function ProjectQuoteRequestContent() {
         noun="yêu cầu báo giá dự án"
         onClearFilters={filters.clear}
         hasFilters={
-          filters.status !== "OPEN" ||
+          filters.statusFilter !== "ALL" ||
           filters.customerId !== "" ||
           // "Khách của tôi" ở mặc định của hồ sơ không phải bộ lọc
           !filters.responsibleToMe.isDefault ||

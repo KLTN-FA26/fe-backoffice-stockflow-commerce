@@ -44,7 +44,7 @@ export function QuoteRequestToolbar<C extends string>({
   columnLabels: Record<C, string>;
   allColumns: readonly C[];
 }) {
-  const statusChanged = filters.statusFilter !== "OPEN";
+  const statusChanged = filters.statusFilter !== "ALL";
   const statusLabel =
     filters.statusFilter === "ALL"
       ? COPY.statusAll
@@ -60,7 +60,7 @@ export function QuoteRequestToolbar<C extends string>({
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={filters.status ? [filters.status] : []}
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? null : value)}
-      onClearStatuses={() => filters.setStatus("OPEN")}
+      onClearStatuses={() => filters.setStatus(null)}
       hasStatusFilter={statusChanged}
       tools={
         <ToolbarSwitch
@@ -86,7 +86,7 @@ export function QuoteRequestToolbar<C extends string>({
           label: COPY.statusFilter,
           value: statusLabel,
           active: statusChanged,
-          onClear: () => filters.setStatus("OPEN"),
+          onClear: () => filters.setStatus(null),
         },
         {
           label: COPY.columns.customer,
@@ -107,21 +107,31 @@ export function QuoteRequestToolbar<C extends string>({
           active: !filters.responsibleToMe.isDefault,
           onClear: filters.resetResponsibleToMe,
         },
-        {
-          label: QUOTE_REQUEST_READY_LABELS.chip,
-          value:
-            filters.ready === false
-              ? QUOTE_REQUEST_READY_LABELS.waiting
-              : QUOTE_REQUEST_READY_LABELS.ready,
-          active: filters.ready !== null,
-          onClear: () => filters.setReady(null),
-        },
-        {
-          label: QUOTE_REQUEST_ADDRESS_LABELS.projectFilter,
-          value: projectName ?? QUOTE_PROJECT_LABELS.unknownProject,
-          active: !!filters.projectId,
-          onClear: () => filters.setProjectId(""),
-        },
+        // Hai viên này chỉ có khi lọc đang bật (`ready` / `projectId` rỗng = BE không lọc): không hiện "Thiết kế: Sẵn
+        // sàng báo giá" khi chưa lọc gì.
+        ...(filters.ready !== null
+          ? [
+              {
+                label: QUOTE_REQUEST_READY_LABELS.chip,
+                value:
+                  filters.ready === false
+                    ? QUOTE_REQUEST_READY_LABELS.waiting
+                    : QUOTE_REQUEST_READY_LABELS.ready,
+                active: true,
+                onClear: () => filters.setReady(null),
+              },
+            ]
+          : []),
+        ...(filters.projectId
+          ? [
+              {
+                label: QUOTE_REQUEST_ADDRESS_LABELS.projectFilter,
+                value: projectName ?? QUOTE_PROJECT_LABELS.unknownProject,
+                active: true,
+                onClear: () => filters.setProjectId(""),
+              },
+            ]
+          : []),
         columnSummaryItem(columns),
       ]}
       onResetAll={() => {

@@ -2,6 +2,8 @@
 
 import { parseAsArrayOf, parseAsString, useQueryState } from "nuqs";
 
+import { DESIGN_ROUND_LABELS } from "@/constants";
+
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { textIncludes } from "@/lib/text-match";
 
@@ -90,9 +92,22 @@ function summaryValue(selected: readonly string[], labelOf: (v: string) => strin
   return selected.length === 0 ? T.all : selected.map(labelOf).join(", ");
 }
 
+/**
+ * Lọc "Trạng thái" do BE làm (khác các lọc còn lại chỉ xét trang đang xem): BE nhận MỘT trạng thái, bấm lại giá trị đang
+ * chọn = "Tất cả" (cùng cách hộp yêu cầu báo giá thiết kế).
+ */
+export interface ReviewStatusFilter<S extends string> {
+  options: readonly ListOption<S>[];
+  /** Rỗng = "Tất cả". */
+  selected: readonly S[];
+  onToggle: (value: S) => void;
+  onClear: () => void;
+}
+
 /** Toolbar kiểu Vercel (backoffice-erp-ui A2–A4) của hàng đợi duyệt và danh sách vòng duyệt. */
-export function ReviewListToolbar<T, C extends string>({
+export function ReviewListToolbar<T, C extends string, S extends string = never>({
   filters,
+  status,
   rows,
   customerOf,
   searchPlaceholder,
@@ -101,6 +116,8 @@ export function ReviewListToolbar<T, C extends string>({
   allColumns,
 }: {
   filters: ReviewToolbarFilters<T>;
+  /** Chỉ danh sách vòng duyệt có (BE `status`); hàng đợi thiết kế không. */
+  status?: ReviewStatusFilter<S>;
   /** Dòng của trang đang xem — nguồn danh sách khách trong "Bộ lọc". */
   rows: readonly T[];
   customerOf: (row: T) => string | null | undefined;
@@ -115,6 +132,8 @@ export function ReviewListToolbar<T, C extends string>({
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, "vi"))
     .map((name) => ({ value: name, label: name }));
+  const statusSelected = status ? [...status.selected] : [];
+  const statusLabel = (v: string) => status?.options.find((o) => o.value === v)?.label ?? v;
   const waitLabel = (v: string) => WAIT_OPTIONS.find((o) => o.value === v)?.label ?? v;
 
   return (
@@ -124,6 +143,15 @@ export function ReviewListToolbar<T, C extends string>({
       onSearchChange={filters.setQ}
       searchPlaceholder={searchPlaceholder}
       {...columnToolbarProps(columns, columnLabels, allColumns)}
+      {...(status
+        ? {
+            statusOptions: [...status.options],
+            selectedStatuses: statusSelected,
+            onToggleStatus: status.onToggle,
+            onClearStatuses: status.onClear,
+            hasStatusFilter: statusSelected.length > 0,
+          }
+        : {})}
       filterPanel={
         <>
           <ListFilterColumn
@@ -147,26 +175,39 @@ export function ReviewListToolbar<T, C extends string>({
       hasPanelFilter={filters.customers.length > 0 || filters.waits.length > 0}
       onClearPanelFilters={filters.clearPanel}
       summaryItems={[
-        {
-          label: T.customer,
-          value: summaryValue(filters.customers, (v) => v),
-          active: filters.customers.length > 0,
-          onClear: filters.clearCustomers,
-        },
-        {
-          label: T.wait,
-          value: summaryValue(filters.waits, waitLabel),
-          active: filters.waits.length > 0,
-          onClear: filters.clearWaits,
-        },
-        columnSummaryItem(columns),
-        // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
-      ].filter((item) => item.active)}
+        // Viên "Trạng thái: Tất cả" luôn hiện như hộp yêu cầu báo giá thiết kế; các viên còn lại chỉ hiện khi đang lọc.
+        ...(status
+          ? [
+              {
+                label: DESIGN_ROUND_LABELS.statusFilter,
+                value: summaryValue(statusSelected, statusLabel),
+                active: statusSelected.length > 0,
+                onClear: status.onClear,
+              },
+            ]
+          : []),
+        ...[
+          {
+            label: T.customer,
+            value: summaryValue(filters.customers, (v) => v),
+            active: filters.customers.length > 0,
+            onClear: filters.clearCustomers,
+          },
+          {
+            label: T.wait,
+            value: summaryValue(filters.waits, waitLabel),
+            active: filters.waits.length > 0,
+            onClear: filters.clearWaits,
+          },
+          columnSummaryItem(columns),
+          // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
+        ].filter((item) => item.active),
+      ]}
       onResetAll={() => {
         filters.clear();
         columns.reset();
       }}
-      resetDisabled={!filters.active && !columns.hasColumnConfig}
+      resetDisabled={!filters.active && statusSelected.length === 0 && !columns.hasColumnConfig}
     />
   );
 }

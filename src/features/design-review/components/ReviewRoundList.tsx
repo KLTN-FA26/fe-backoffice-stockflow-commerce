@@ -9,6 +9,8 @@ import {
   DESIGN_PERMISSIONS,
   DESIGN_REVIEW_STORAGE_KEYS,
   DESIGN_ROUND_LABELS,
+  DESIGN_ROUND_STATUS_LABELS,
+  DESIGN_ROUND_STATUSES,
 } from "@/constants";
 
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
@@ -33,7 +35,10 @@ import {
 import type { ReviewRound } from "@/features/design-review/types";
 import type { ReviewFilterSpec } from "./review-header-filters";
 
-const NO_STATUSES: readonly never[] = [];
+const STATUS_OPTIONS = DESIGN_ROUND_STATUSES.map((value) => ({
+  value,
+  label: DESIGN_ROUND_STATUS_LABELS[value],
+}));
 
 /** Lọc trên header cột danh sách vòng duyệt (chỉ trang đang xem). */
 const ROUND_HEADER_FILTERS: readonly ReviewFilterSpec<ReviewRound>[] = [
@@ -45,9 +50,11 @@ const ROUND_HEADER_FILTERS: readonly ReviewFilterSpec<ReviewRound>[] = [
 function ReviewRoundListContent() {
   const router = useRouter();
   const [now] = useState(() => new Date());
-  const list = useServerList(DESIGN_REVIEW_STORAGE_KEYS.roundsConfig, NO_STATUSES);
-  const query = useReviewRounds({ page: list.apiPage, size: list.pageSize });
-  // Lọc ở header cột — khoá URL riêng, chỉ xét trang đang xem (BE danh sách vòng chỉ nhận page / size).
+  const list = useServerList(DESIGN_REVIEW_STORAGE_KEYS.roundsConfig, DESIGN_ROUND_STATUSES);
+  // BE nhận MỘT `status` (WAITING / DECIDED); vắng = mọi vòng ("Tất cả", mặc định).
+  const status = list.filters.status[0];
+  const query = useReviewRounds({ page: list.apiPage, size: list.pageSize, status });
+  // Lọc ở header cột — khoá URL riêng, chỉ xét trang đang xem (BE danh sách vòng chỉ nhận page / size / status).
   const header = useReviewHeaderFilters("round", ROUND_HEADER_FILTERS);
   const toolbar = useReviewToolbarFilters<ReviewRound>(
     "round",
@@ -72,6 +79,12 @@ function ReviewRoundListContent() {
       <h1 className="sr-only">{DESIGN_ROUND_LABELS.listTitle}</h1>
       <ReviewListToolbar
         filters={toolbar}
+        status={{
+          options: STATUS_OPTIONS,
+          selected: list.filters.status.slice(0, 1),
+          onToggle: (value) => list.filters.setStatus(status === value ? [] : [value]),
+          onClear: () => list.filters.setStatus([]),
+        }}
         rows={query.data?.items ?? []}
         customerOf={(row) => row.customerName}
         searchPlaceholder={REVIEW_TOOLBAR_COPY.roundSearch}
@@ -94,6 +107,7 @@ function ReviewRoundListContent() {
         matches={(row) => toolbar.matches(row) && header.matches(row)}
         filtering={toolbar.active || header.active}
         onClearFilters={() => {
+          list.filters.setStatus([]);
           toolbar.clear();
           header.clear();
         }}
