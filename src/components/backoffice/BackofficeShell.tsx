@@ -298,7 +298,7 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         // Quy cách của mọi sản phẩm (plan 2026-12-02 §5.2.1); BE `GET /variants` cần product-variants:READ.
         id: "variants",
-        label: "Quy cách",
+        label: "Biến thể",
         href: ADMIN_ROUTES.variants,
         icon: Boxes,
         permission: VARIANT_PERMISSIONS.read,
