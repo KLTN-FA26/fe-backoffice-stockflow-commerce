@@ -9,6 +9,7 @@ import { RoleKpis } from "../RoleKpis";
 import { AdminHome } from "./AdminHome";
 import { WorkHome } from "./WorkHome";
 
+import type { ReactNode } from "react";
 import type { HomeView, HomeViewState } from "../../use-home-view";
 
 interface HomeWorkProps {
@@ -18,13 +19,15 @@ interface HomeWorkProps {
   unreadChats?: number | undefined;
   /** Bố cục cũ hiện cả dải KPI vận hành (người không có "Tổng quan sàn kho" trên trang chủ). */
   withOperationalKpis: boolean;
+  /** Khối của màn khác đặt trên các thẻ việc của hồ sơ (phần tài chính của Kế toán) — chỉ truyền cho trang chủ hồ sơ đó. */
+  aboveCards?: ReactNode;
 }
 
 /**
  * Khối việc đầu trang chủ: trang quản trị, việc của một hồ sơ (§E1), hoặc việc kho và sản xuất (bố cục cũ nếu không có
  * hàng nào). Người quản trị đang xem việc của một vai trò có nút về trang quản trị.
  */
-export function HomeWork({ view, unreadChats, withOperationalKpis }: HomeWorkProps) {
+export function HomeWork({ view, unreadChats, withOperationalKpis, aboveCards }: HomeWorkProps) {
   const { home, isAdmin, viewChoices, setView } = view;
   if (home === "admin") return <AdminHome choices={viewChoices} onView={setView} />;
   const back = isAdmin && (
@@ -38,7 +41,9 @@ export function HomeWork({ view, unreadChats, withOperationalKpis }: HomeWorkPro
       {ADMIN_HOME_LABELS.backToAdmin}
     </Button>
   );
-  if (home !== "operations") return <WorkHome profile={home} headerExtra={back} />;
+  if (home !== "operations") {
+    return <WorkHome profile={home} headerExtra={back} aboveCards={aboveCards} />;
+  }
   return (
     <>
       <WorkHome

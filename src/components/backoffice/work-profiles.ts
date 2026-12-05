@@ -257,6 +257,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "installments",
         "payment-receipts",
         "receivables",
+        "bank-ledger",
       ]),
       group("finance", G.creditApproval, ShieldAlert, [
         "credit-holds",
@@ -277,7 +278,12 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "return-receipts",
         "adjustments",
       ]),
-      group("finance", G.reports, ChartColumn, ["stock-summary", "freight-pnl"]),
+      group("finance", G.reports, ChartColumn, [
+        "finance-overview",
+        "contract-payments",
+        "stock-summary",
+        "freight-pnl",
+      ]),
     ],
     hidden: ["delivery-failures"],
   },

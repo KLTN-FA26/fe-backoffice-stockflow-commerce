@@ -24,16 +24,18 @@ export const RECEIVABLE_COLUMNS = [
   "owed",
   "overdue",
   "signingOverdue",
-  "d0to30",
+  "notYetDue",
+  "d1to30",
   "d31to60",
-  "over60",
+  "d61to90",
+  "over90",
   "creditLimit",
   "oldestDueOn",
   "installmentCount",
   "actions",
 ] as const;
 export type ReceivableColumn = (typeof RECEIVABLE_COLUMNS)[number];
-/** "Hạn cũ nhất" và "Số đợt" ẩn mặc định (bật lại qua Ẩn hiện cột) — bảng vừa 1440px, cột "> 60 ngày" không bị cắt. */
+/** "Hạn cũ nhất" và "Số đợt" ẩn mặc định (bật lại qua Ẩn hiện cột); năm nhóm tuổi nợ hiện đủ, không gộp nhóm nào. */
 export const RECEIVABLE_DEFAULT_COLUMNS: readonly ReceivableColumn[] = RECEIVABLE_COLUMNS.filter(
   (column) => column !== "oldestDueOn" && column !== "installmentCount",
 );
@@ -43,9 +45,11 @@ export const RECEIVABLE_COLUMN_LABELS: Record<ReceivableColumn, string> = {
   owed: L.owed,
   overdue: L.overdue,
   signingOverdue: L.signingOverdue,
-  d0to30: L.d0to30,
+  notYetDue: L.notYetDue,
+  d1to30: L.d1to30,
   d31to60: L.d31to60,
-  over60: L.over60,
+  d61to90: L.d61to90,
+  over90: L.over90,
   creditLimit: L.creditLimit,
   oldestDueOn: L.oldestDue,
   installmentCount: L.installmentCount,
@@ -136,7 +140,7 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = [
     className: "min-w-52 whitespace-normal",
     cell: (row) => (
       <Link
-        href={PAYMENT_ROUTES.installments.owingByCustomer(row.customerId)}
+        href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
         className="flex flex-col hover:underline"
         onClick={(event) => event.stopPropagation()}
       >
@@ -174,10 +178,16 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = [
     cell: (row) => <Amount value={row.signingOverdue} currency={row.currency} />,
   },
   {
-    key: "d0to30",
-    header: L.d0to30,
+    key: "notYetDue",
+    header: L.notYetDue,
     align: "right",
-    cell: (row) => <Amount value={row.aging?.d0to30 ?? 0} currency={row.currency} />,
+    cell: (row) => <Amount value={row.aging?.notYetDue ?? 0} currency={row.currency} />,
+  },
+  {
+    key: "d1to30",
+    header: L.d1to30,
+    align: "right",
+    cell: (row) => <Amount value={row.aging?.d1to30 ?? 0} currency={row.currency} />,
   },
   {
     key: "d31to60",
@@ -186,10 +196,16 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = [
     cell: (row) => <Amount value={row.aging?.d31to60 ?? 0} currency={row.currency} />,
   },
   {
-    key: "over60",
-    header: L.over60,
+    key: "d61to90",
+    header: L.d61to90,
     align: "right",
-    cell: (row) => <Amount value={row.aging?.over60 ?? 0} currency={row.currency} />,
+    cell: (row) => <Amount value={row.aging?.d61to90 ?? 0} currency={row.currency} />,
+  },
+  {
+    key: "over90",
+    header: L.over90,
+    align: "right",
+    cell: (row) => <Amount value={row.aging?.over90 ?? 0} currency={row.currency} />,
   },
   {
     key: "creditLimit",

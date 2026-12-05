@@ -6,6 +6,7 @@ import {
   todayInVietnam,
   voidInputSchema,
 } from "../input-schemas";
+import { receivableAging } from "../selectors";
 import {
   installmentDtoSchema,
   installmentPageDtoSchema,
@@ -381,5 +382,29 @@ describe("receiptDtoSchema — WF-05 Q-20 voidable / voidBlockedBy (G2, detail o
     const row = receiptDtoSchema.parse({ ...base, voidable: null, voidBlockedBy: null });
     expect(row.voidable).toBeNull();
     expect(receiptDtoSchema.parse(base).voidable).toBeUndefined();
+  });
+});
+
+describe("receivableAging: năm nhóm tuổi nợ tách riêng (sửa lỗi gộp 61–90 với > 90)", () => {
+  it("không gộp 61–90 với trên 90 và có nhóm chưa đến hạn", () => {
+    expect(
+      receivableAging({
+        notYetDue: 7,
+        overdue1To30: 30,
+        overdue31To60: 15,
+        overdue61To90: 3,
+        overdueOver90: 2,
+      }),
+    ).toEqual({ notYetDue: 7, d1to30: 30, d31to60: 15, d61to90: 3, over90: 2 });
+  });
+
+  it("nhóm BE bỏ qua đọc là 0", () => {
+    expect(receivableAging({ overdueOver90: 2 })).toEqual({
+      notYetDue: 0,
+      d1to30: 0,
+      d31to60: 0,
+      d61to90: 0,
+      over90: 2,
+    });
   });
 });
