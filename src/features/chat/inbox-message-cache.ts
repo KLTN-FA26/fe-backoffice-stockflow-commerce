@@ -1,9 +1,12 @@
-import { sortConversations } from "./conversation-order";
+import { moveToFront } from "./conversation-order";
 import { chatKeys } from "./keys";
 
 import type { QueryClient } from "@tanstack/react-query";
 import type { ChatConversation, ChatMessage } from "./schemas";
 import type { InboxPage } from "./realtime-cache";
+
+const later = (a: string | null | undefined, b: string) =>
+  a && Date.parse(a) > Date.parse(b) ? a : b;
 
 /** Sequence makes duplicate delivery (socket + send response) and late events idempotent. */
 export function applyInboxMessage(
@@ -11,17 +14,24 @@ export function applyInboxMessage(
   message: ChatMessage,
   own: boolean,
 ): ChatConversation[] {
-  return sortConversations(
-    rows.map((row) => {
-      if (row.id !== message.conversationId || message.seq <= row.lastSeq) return row;
-      return {
-        ...row,
-        lastMessage: message,
-        lastMessageAt: message.sentAt,
-        lastSeq: message.seq,
-        unread: row.unread + (own ? 0 : 1),
-      };
-    }),
+  const current = rows.find((row) => row.id === message.conversationId);
+  // Duplicate and late deliveries change nothing: neither the row nor its place.
+  if (!current || message.seq <= current.lastSeq) return [...rows];
+  return moveToFront(
+    rows.map((row) =>
+      row === current
+        ? {
+            ...row,
+            lastMessage: message,
+            lastMessageAt: message.sentAt,
+            // A message is a change of the row too: both keys move to it, as the BE's do.
+            modifiedOrCreatedAt: later(row.modifiedOrCreatedAt, message.sentAt),
+            lastSeq: message.seq,
+            unread: row.unread + (own ? 0 : 1),
+          }
+        : row,
+    ),
+    message.conversationId,
   );
 }
 

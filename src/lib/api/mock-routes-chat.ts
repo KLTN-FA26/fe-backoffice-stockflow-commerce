@@ -107,7 +107,7 @@ async function inbox(config: AxiosRequestConfig): Promise<MockResponseShape> {
       .filter(Boolean);
   const asked = listOf("status");
   const waitingOn = listOf("waitingOn");
-  const sort = query.get("sort") ?? "PRIORITY";
+  const sort = query.get("sort") ?? "UPDATED";
   const snoozed = query.get("snoozed") ?? "EXCLUDE";
   if (
     !asked.every(isChatStatus) ||
@@ -156,12 +156,13 @@ async function inbox(config: AxiosRequestConfig): Promise<MockResponseShape> {
   });
 }
 
-const SORTS = ["PRIORITY", "WAITING_LONGEST", "RECENT"];
+const SORTS = ["UPDATED", "PRIORITY", "WAITING_LONGEST", "RECENT"];
 const SNOOZED = ["EXCLUDE", "ONLY", "INCLUDE"];
 const WAITING_ON = ["SALES_CLAIM", "SALES", "CUSTOMER", "INTERNAL", "SUPERVISOR", "NONE"];
 
 /**
- * D12.1 order: PRIORITY = requeued first (BR-S08), then overdue, then the latest activity; WAITING_LONGEST =
+ * D12.1 order: UPDATED (the default) = the row changed last first - the mock keeps no modified-at, so its latest
+ * activity stands in; PRIORITY = requeued first (BR-S08), then overdue, then the latest activity; WAITING_LONGEST =
  * `awaiting_reply_since` ascending, nulls last, then PRIORITY; RECENT = the latest activity first.
  */
 export function inboxOrder(sort: string, now: number) {
@@ -171,7 +172,8 @@ export function inboxOrder(sort: string, now: number) {
     requeued(b) - requeued(a) ||
     Number(isOverdue(b, now)) - Number(isOverdue(a, now)) ||
     last(b) - last(a);
-  if (sort === "RECENT") return (a: MockConversation, b: MockConversation) => last(b) - last(a);
+  if (sort === "RECENT" || sort === "UPDATED")
+    return (a: MockConversation, b: MockConversation) => last(b) - last(a);
   if (sort === "WAITING_LONGEST")
     return (a: MockConversation, b: MockConversation) => {
       const wa = a.awaitingReplySince ? Date.parse(a.awaitingReplySince) : Infinity;

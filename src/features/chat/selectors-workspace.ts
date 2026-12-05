@@ -13,7 +13,6 @@ import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { formatDuration } from "@/lib/format/date";
 
-import { compareConversationActivity, sortConversations } from "./conversation-order";
 import { isEnded, isMerged } from "./lifecycle";
 import { contextStatusLabel } from "./selectors";
 
@@ -87,7 +86,7 @@ export function waitingDuration(conversation: WaitingFields, now: number): strin
 
 /**
  * One row of the list per customer (owner feedback 2026-12-04: a Sales person with many customers saw a wall of
- * "Trao đổi chung" rows). Groups follow the latest conversation's activity (owner 2026-12-05), with priority kept.
+ * "Trao đổi chung" rows). Groups follow the BE's order, the row changed last first (owner SORT-COL-0303, which replaces the 2026-12-05 activity order).
  * The longest wait remains visible as a hint.
  */
 export interface CustomerGroup {
@@ -134,7 +133,7 @@ export function waitsOnMe(
   return !target || (!!meId && target === meId);
 }
 
-/** Groups inbox rows by customer, latest activity first (see {@link CustomerGroup}). */
+/** Groups inbox rows by customer, in the BE's order: changed last first (see {@link CustomerGroup}). */
 export function groupByCustomer(rows: readonly ChatConversation[], now: number): CustomerGroup[] {
   const byCustomer = new Map<string, ChatConversation[]>();
   for (const row of rows) {
@@ -166,22 +165,20 @@ export function groupByCustomer(rows: readonly ChatConversation[], now: number):
       unread: conversations.reduce((sum, c) => sum + c.unread, 0),
     };
   });
-  // Equal activity keeps the previous order.
-  return groups.sort((a, b) => compareConversationActivity(a.latest, b.latest));
+  // The groups keep the order the BE answered in (a customer sits where its first, newest-changed row is).
+  return groups;
 }
 
 /**
- * General and project conversations share the same stable activity order.
+ * General and project conversations share the BE's order (changed last first); nothing is re-sorted here.
  */
-export function customerConversationsOrder<
-  T extends Pick<ChatConversation, "project" | "lastMessageAt" | "createdAt">,
->(rows: readonly T[]): T[] {
-  return sortConversations(rows);
+export function customerConversationsOrder<T>(rows: readonly T[]): T[] {
+  return [...rows];
 }
 
 /**
  * A customer's opened row (owner feedback 2026-12-04): the conversations still going ("Trao đổi chung" first, then each
- * project by name), and the ended ones apart ("Cũ"), the latest first. A merged source counts as ended.
+ * project by name), and the ended ones apart ("Cũ"), both in the BE's order (changed last first). A merged source counts as ended.
  */
 export function splitCustomerConversations<
   T extends Pick<
@@ -192,7 +189,7 @@ export function splitCustomerConversations<
   const ended = (c: T) => isEnded(c.status) || isMerged(c);
   return {
     current: customerConversationsOrder(rows.filter((c) => !ended(c))),
-    older: rows.filter(ended).sort((a, b) => activity(b) - activity(a)),
+    older: rows.filter(ended),
   };
 }
 
