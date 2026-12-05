@@ -44,7 +44,7 @@ export const SHIPPING_HANDOVER_LABELS = {
     ISSUE_VOUCHER: (refCode: string) => `Phiếu xuất kho ${refCode}`.trim(),
     MANIFEST: () => "Biên bản bàn giao",
     DELIVERY_NOTE: (refCode: string) => `Biên bản giao nhận ${refCode}`.trim(),
-    LOADING_SHEET: () => "Sơ đồ xếp xe",
+    LOADING_SHEET: () => "Phiếu xếp hàng",
   },
   /** `kind` lạ (BE thêm loại chứng từ) → tên chung. */
   documentFallback: (refCode: string) => `Chứng từ ${refCode}`.trim(),
@@ -111,7 +111,7 @@ export const SHIPPING_HANDOVER_LABELS = {
   },
   /* ── Xe của kế hoạch: ảnh nhỏ sơ đồ ──────────────────────────── */
   thumbnail: {
-    open: "Xem sơ đồ xếp xe",
+    open: "Xem phiếu xếp hàng",
     pieces: "Số kiện",
     utilization: "% lấp đầy",
     weight: "Khối lượng",

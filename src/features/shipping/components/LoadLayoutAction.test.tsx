@@ -1,5 +1,5 @@
 /**
- * LOAD-ORDER-0303: chi tiết chuyến của kế hoạch xếp xe có nút "Xem sơ đồ xếp xe" ở đầu trang → phiếu sơ đồ xếp của đúng xe
+ * LOAD-ORDER-0303: chi tiết chuyến của kế hoạch xếp xe có nút "Xem phiếu xếp hàng" ở đầu trang → phiếu xếp hàng của đúng xe
  * (`/admin/load-plans/<kế hoạch>/vehicles/<số xe>/print`). Ẩn khi chuyến không có kế hoạch hoặc thiếu quyền đọc kế hoạch xếp xe.
  */
 import { screen } from "@testing-library/react";
@@ -38,7 +38,7 @@ async function renderLoad(actor: TestActor, load: Load, id: string) {
   await screen.findByRole("heading", { name: `${L.load.title} · ${load.code}` });
 }
 
-describe("Chi tiết chuyến — Xem sơ đồ xếp xe", () => {
+describe("Chi tiết chuyến — Xem phiếu xếp hàng", () => {
   it("chuyến của kế hoạch + có quyền đọc kế hoạch: nút dẫn tới phiếu sơ đồ của đúng xe", async () => {
     await renderLoad(withPlanAccess(ACTORS.warehouseManager), ftlLoad({ vehicleSeq: 2 }), FTL_ID);
     // Việc phụ nằm trong danh sách ▾ của nút split (quy tắc 04/12/2026)

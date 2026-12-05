@@ -275,7 +275,7 @@ describe("xác nhận bàn giao — hộp thoại tick chứng từ", () => {
       `Phiếu xuất kho ${FTL_ID}/SO-1`,
       "Biên bản bàn giao",
       "Biên bản giao nhận SO-1-S1",
-      "Sơ đồ xếp xe",
+      "Phiếu xếp hàng",
     ]);
     const submit = within(dialog).getByRole("button", { name: P.confirm });
     expect(submit).toBeDisabled();
