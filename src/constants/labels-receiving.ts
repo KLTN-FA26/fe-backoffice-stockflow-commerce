@@ -5,7 +5,7 @@
 export const RECEIVING_LABELS = {
   title: "Nhận hàng",
   /** Lọc trạng thái chọn một trên toolbar (`?tab=`): mặc định chỉ phiếu đang nhận (DRAFT). */
-  tabs: { draft: "Đang nhận", all: "Tất cả" },
+  tabs: { all: "Tất cả", draft: "Đang nhận" },
   tabsAria: "Lọc phiếu theo trạng thái",
   summaryStatus: "Trạng thái",
   // BE `search` so khớp số phiếu (GoodsReceiptSearch.Criteria.number)

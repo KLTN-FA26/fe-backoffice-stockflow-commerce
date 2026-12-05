@@ -53,8 +53,8 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     expect(link).toHaveAttribute("href", `/admin/orders/${apiOrder.orderId}#cancellation-request`);
     expect(screen.getByText("Khách yêu cầu")).toBeInTheDocument();
     expect(screen.getByText("Khách hoãn dự án")).toBeInTheDocument();
-    // BO-UX-34: không còn cột "Trạng thái" (hàng đợi luôn PENDING)
-    expect(screen.queryByRole("columnheader", { name: "Trạng thái" })).not.toBeInTheDocument();
+    // Mở ở Tất cả (owner WF04): hàng có thể ở mọi trạng thái nên có cột "Trạng thái"
+    expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toBeInTheDocument();
     // BO-UX-36: menu "⋯" của dòng mang số đơn; "Duyệt huỷ" tông nguy hiểm
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }));
@@ -98,14 +98,24 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     );
   });
 
-  it("chỉ lấy yêu cầu đang chờ: status=PENDING, trang 0", async () => {
+  it("mở ở Tất cả: không gửi status, trang 0", async () => {
     const spy = await renderQueue(WF4_PERMISSION_SETS.sales);
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     const params = (
       spy.mock.calls.find((c) => c[0] === REQUESTS_PATH)?.[1] as { params: URLSearchParams }
     ).params;
-    expect(params.get("status")).toBe("PENDING");
+    expect(params.has("status")).toBe(false);
     expect(params.get("page")).toBe("0");
+  });
+
+  it("chọn Đang chờ trên URL → status=PENDING, không có cột Trạng thái (cả hàng cùng một trạng thái)", async () => {
+    const spy = await renderQueue(WF4_PERMISSION_SETS.sales, undefined, "?status=PENDING");
+    await screen.findByRole("link", { name: apiOrder.orderNumber });
+    const params = (
+      spy.mock.calls.find((c) => c[0] === REQUESTS_PATH)?.[1] as { params: URLSearchParams }
+    ).params;
+    expect(params.get("status")).toBe("PENDING");
+    expect(screen.queryByRole("columnheader", { name: "Trạng thái" })).not.toBeInTheDocument();
   });
 
   it("chỉ đọc (không …:UPDATE) → thấy hàng nhưng không có nút quyết định", async () => {
@@ -158,9 +168,9 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
 });
 
 describe("Hàng đợi yêu cầu huỷ — trạng thái rỗng / lỗi", () => {
-  it("không có yêu cầu nào đang chờ → EmptyState có hướng dẫn", async () => {
+  it("chưa có yêu cầu nào → EmptyState có hướng dẫn", async () => {
     await renderQueue(WF4_PERMISSION_SETS.sales, () => requestPage([]));
-    expect(await screen.findByText("Không có yêu cầu huỷ nào đang chờ")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có yêu cầu huỷ nào")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -171,7 +181,7 @@ describe("Hàng đợi yêu cầu huỷ — trạng thái rỗng / lỗi", () =>
     expect(
       await screen.findByRole("button", { name: "Thử lại" }, { timeout: 4000 }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Không có yêu cầu huỷ nào đang chờ")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chưa có yêu cầu huỷ nào")).not.toBeInTheDocument();
   });
 });
 
@@ -355,7 +365,7 @@ function expectNoReset() {
   if (reset) expect(reset).toBeDisabled();
 }
 
-describe("Hàng đợi yêu cầu huỷ — mặc định 'đang chờ, khách của tôi' cho hồ sơ Kinh doanh (KE-HOACH §2.4, FIT-4)", () => {
+describe("Hàng đợi yêu cầu huỷ — mở ở Tất cả, cả với hồ sơ Kinh doanh (owner WF04)", () => {
   /** Hồ sơ Kinh doanh = giữ quyền đặc trưng lập báo giá. */
   const SALES_PROFILE: readonly PermissionCode[] = [
     ...WF4_PERMISSION_SETS.sales,
@@ -366,42 +376,45 @@ describe("Hàng đợi yêu cầu huỷ — mặc định 'đang chờ, khách c
       .filter(([url]) => url === REQUESTS_PATH)
       .map(([, config]) => (config as { params: URLSearchParams }).params);
 
-  it("Sale: mặc định gửi status=PENDING + responsibleToMe=true ngay lần gọi đầu, ô được tick, không có Đặt lại", async () => {
+  it("Sale: mặc định không gửi status cũng không gửi responsibleToMe, ô không tick, không có Đặt lại", async () => {
     const spy = await renderQueue(SALES_PROFILE);
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     expect(sentParams(spy).length).toBeGreaterThan(0);
     for (const params of sentParams(spy)) {
-      expect(params.get("status")).toBe("PENDING");
-      expect(params.get("responsibleToMe")).toBe("true");
+      expect(params.has("status")).toBe(false);
+      expect(params.has("responsibleToMe")).toBe(false);
     }
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).not.toBeChecked();
     expectNoReset();
   });
 
-  it("Sale, rỗng ở mặc định → câu của hàng việc 'Không có yêu cầu huỷ nào đang chờ'", async () => {
+  it("Sale, rỗng ở Tất cả → câu 'Chưa có yêu cầu huỷ nào'", async () => {
     await renderQueue(SALES_PROFILE, () => requestPage([]));
-    expect(await screen.findByText("Không có yêu cầu huỷ nào đang chờ")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có yêu cầu huỷ nào")).toBeInTheDocument();
   });
 
-  it("Sale bỏ tick → lệch mặc định nên hiện Đặt lại", async () => {
+  it("Sale tick 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true, lệch mặc định nên hiện Đặt lại", async () => {
     const spy = await renderQueue(SALES_PROFILE);
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
-    await waitFor(() => expect(sentParams(spy).at(-1)?.has("responsibleToMe")).toBe(false));
+    await waitFor(() => expect(sentParams(spy).at(-1)?.get("responsibleToMe")).toBe("true"));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
 
-  it("Sale đang tắt (URL responsibleToMe=false): Đặt lại → BE nhận lại responsibleToMe=true", async () => {
+  it("Đặt lại / Bỏ lọc từ một lọc trạng thái → về Tất cả, không gửi status", async () => {
     const spy = await renderQueue(
       SALES_PROFILE,
       () => requestPage([apiCancellationRequest()]),
-      "?responsibleToMe=false",
+      "?status=PENDING&responsibleToMe=true",
     );
     await screen.findByRole("link", { name: apiOrder.orderNumber });
-    expect(sentParams(spy).at(-1)?.has("responsibleToMe")).toBe(false);
+    expect(sentParams(spy).at(-1)?.get("status")).toBe("PENDING");
     await userEvent.setup().click(screen.getByRole("button", { name: "Đặt lại" }));
-    await waitFor(() => expect(sentParams(spy).at(-1)?.get("responsibleToMe")).toBe("true"));
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    await waitFor(() => {
+      expect(sentParams(spy).at(-1)?.has("status")).toBe(false);
+      expect(sentParams(spy).at(-1)?.has("responsibleToMe")).toBe(false);
+    });
+    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).not.toBeChecked();
     expectNoReset();
   });
 });

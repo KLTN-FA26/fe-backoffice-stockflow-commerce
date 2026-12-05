@@ -7,6 +7,7 @@ import {
   DELAY_ALERT_LABELS,
   ORDER_PERMISSIONS,
   PRODUCTION_LABELS,
+  PRODUCTION_ORDER_PERMISSIONS,
   STORAGE_KEYS,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
@@ -35,6 +36,17 @@ const D = PRODUCTION_LABELS.drawUp;
 /** Tiêu đề mục kèm số dòng: "Dòng cần sản xuất (n)". */
 const LINES_REGION = new RegExp(`^${D.linesTitle}`);
 
+/**
+ * Mặc định của trang là tab "Tất cả"; phần lớn test ở đây kiểm lịch nên mở sẵn tab "Cần lập" khi URL chưa chọn tab.
+ * `DEFAULT_TAB` = để nguyên URL, thấy tab mặc định thật.
+ */
+const DEFAULT_TAB = "?";
+const withTab = (search: string) => {
+  if (search === DEFAULT_TAB) return "";
+  if (search.includes("tab=")) return search;
+  return search ? `${search}&tab=batches` : "?tab=batches";
+};
+
 function setup(permissions = PRODUCTION_ACTORS.coordinator, searchParams = "") {
   const spies = mockProductionApi(permissions, {
     get: {
@@ -42,7 +54,7 @@ function setup(permissions = PRODUCTION_ACTORS.coordinator, searchParams = "") {
       "/producers": () => bePage([producerDto]),
     },
   });
-  renderProductionScreen(<ProductionSchedule />, "u-test", searchParams);
+  renderProductionScreen(<ProductionSchedule />, "u-test", withTab(searchParams));
   return spies;
 }
 
@@ -57,7 +69,7 @@ function setupData(
       "/producers": () => bePage([producerDto]),
     },
   });
-  renderProductionScreen(<ProductionSchedule />, "u-test", searchParams);
+  renderProductionScreen(<ProductionSchedule />, "u-test", withTab(searchParams));
   return spies;
 }
 
@@ -82,26 +94,50 @@ afterEach(() => {
 
 describe("ProductionSchedule (docs 17 §4.12)", () => {
   describe("tab theo việc", () => {
-    it("Điều phối sản xuất + có đợt cần lập → mở sẵn tab Cần lập, số đếm trên từng tab", async () => {
-      setup();
-      expect(await screen.findByText("SO-2026-0050")).toBeInTheDocument();
-      expect(within(await panel()).getByText(DELAY_ALERT_LABELS.PO_NEEDED)).toBeInTheDocument();
-      expect(tab(L.tabs.batches)).toHaveAttribute("aria-selected", "true");
-      expect(tab(L.tabs.batches)).toHaveTextContent("1");
+    it("mở ở tab Tất cả (đứng đầu thanh tab) khi đọc được danh sách Đơn sản xuất; số đếm vẫn có trên hai tab còn lại", async () => {
+      const { get } = setup(PRODUCTION_ACTORS.coordinator, DEFAULT_TAB);
+      await waitFor(() => expect(tab(L.tabs.batches)).toHaveTextContent("1"));
+      expect(screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual([
+        L.tabs.all,
+        L.tabs.batches,
+        L.tabs.orders,
+      ]);
+      expect(tab(L.tabs.all)).toHaveAttribute("aria-selected", "true");
       expect(tab(L.tabs.orders)).toHaveTextContent("1");
-      expect(screen.queryByText("PRD-20261120-0001")).not.toBeInTheDocument();
+      // Danh sách "Tất cả" dựng ngay, không chờ số đếm của lịch (không nhảy tab khi dữ liệu về)
+      expect(get.mock.calls.some(([url]) => url === "/production-orders")).toBe(true);
     });
 
-    it("không có đợt cần lập → mở sẵn tab Đơn sản xuất đang mở (không mở tab rỗng)", async () => {
-      setupData({ shortBatches: [] });
-      expect(await screen.findByText("PRD-20261120-0001")).toBeInTheDocument();
-      expect(tab(L.tabs.orders)).toHaveAttribute("aria-selected", "true");
-    });
+    describe("không đọc được danh sách Đơn sản xuất (không có tab Tất cả) → luật cũ", () => {
+      const noList = PRODUCTION_ACTORS.coordinator.filter(
+        (p) => p !== PRODUCTION_ORDER_PERMISSIONS.read,
+      );
 
-    it("Sales Manager (không lập được) → mở sẵn tab Đơn sản xuất đang mở", async () => {
-      setup(PRODUCTION_ACTORS.salesManager);
-      expect(await screen.findByText("PRD-20261120-0001")).toBeInTheDocument();
-      expect(screen.getByText(DELAY_ALERT_LABELS.AT_RISK)).toBeInTheDocument();
+      it("lập được + có đợt cần lập → mở sẵn tab Cần lập, số đếm trên từng tab", async () => {
+        setup(noList, DEFAULT_TAB);
+        expect(await screen.findByText("SO-2026-0050")).toBeInTheDocument();
+        expect(within(await panel()).getByText(DELAY_ALERT_LABELS.PO_NEEDED)).toBeInTheDocument();
+        expect(screen.queryByRole("tab", { name: L.tabs.all })).toBeNull();
+        expect(tab(L.tabs.batches)).toHaveAttribute("aria-selected", "true");
+        expect(tab(L.tabs.batches)).toHaveTextContent("1");
+        expect(tab(L.tabs.orders)).toHaveTextContent("1");
+        expect(screen.queryByText("PRD-20261120-0001")).not.toBeInTheDocument();
+      });
+
+      it("không có đợt cần lập → mở sẵn tab Đơn sản xuất đang mở (không mở tab rỗng)", async () => {
+        setupData({ shortBatches: [] }, DEFAULT_TAB, noList);
+        expect(await screen.findByText("PRD-20261120-0001")).toBeInTheDocument();
+        expect(tab(L.tabs.orders)).toHaveAttribute("aria-selected", "true");
+      });
+
+      it("không lập được (Sales Manager) → mở sẵn tab Đơn sản xuất đang mở", async () => {
+        setup(
+          PRODUCTION_ACTORS.salesManager.filter((p) => p !== PRODUCTION_ORDER_PERMISSIONS.read),
+          DEFAULT_TAB,
+        );
+        expect(await screen.findByText("PRD-20261120-0001")).toBeInTheDocument();
+        expect(screen.getByText(DELAY_ALERT_LABELS.AT_RISK)).toBeInTheDocument();
+      });
     });
 
     it("tab nằm đầu trang, trước ô tìm kiếm (tab quyết định toolbar bên dưới)", async () => {
@@ -339,7 +375,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
 
   it('chưa có dữ liệu, không lọc → empty "chưa có" ở cả hai tab, không có nút Bỏ bộ lọc', async () => {
     const user = userEvent.setup();
-    setupData({ productionOrders: [], shortBatches: [] });
+    setupData({ productionOrders: [], shortBatches: [] }, ORDERS_TAB);
     expect(await screen.findByText(L.ordersEmptyTitle)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.clearFilters })).not.toBeInTheDocument();
     await user.click(tab(L.tabs.batches));

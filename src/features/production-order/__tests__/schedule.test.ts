@@ -6,8 +6,6 @@ import {
   isDrawableBatch,
   lackingTotals,
   batchLineBreakdown,
-  byNeedByDate,
-  byWindowStart,
   daysUntil,
   expectedAfterNeedBy,
   filterScheduledOrders,
@@ -50,24 +48,6 @@ describe("lịch sản xuất (docs 17 §4.12 bước 47)", () => {
     void shippingWarehouseCode;
     const parsed = productionScheduleDto.parse({ ...schedule(), shortBatches: [noWarehouse] });
     expect(parsed.shortBatches[0]?.shippingWarehouseId).toBeUndefined();
-  });
-
-  it("Đơn sản xuất xếp theo ngày cần hàng, cùng ngày theo mã", () => {
-    const rows = byNeedByDate([
-      scheduledOrder({ id: "b", code: "PRD-B", needByDate: "2026-12-10" }),
-      scheduledOrder({ id: "c", code: "PRD-C", needByDate: "2026-12-01" }),
-      scheduledOrder({ id: "a", code: "PRD-A", needByDate: "2026-12-10" }),
-    ]);
-    expect(rows.map((r) => r.id)).toEqual(["c", "a", "b"]);
-  });
-
-  it("đợt còn thiếu: cửa sổ giao sớm nhất trước, đợt chưa có cửa sổ cuối", () => {
-    const rows = byWindowStart([
-      shortBatch({ deliveryBatchId: "x", windowStart: null }),
-      shortBatch({ deliveryBatchId: "y", windowStart: "2026-12-20" }),
-      shortBatch({ deliveryBatchId: "z", windowStart: "2026-12-02" }),
-    ]);
-    expect(rows.map((r) => r.deliveryBatchId)).toEqual(["z", "y", "x"]);
   });
 
   it("đếm ngày tới ngày cần hàng theo lịch, âm = đã quá", () => {

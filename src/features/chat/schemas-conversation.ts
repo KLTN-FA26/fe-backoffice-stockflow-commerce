@@ -120,6 +120,8 @@ export const chatConversationSchema = z.object({
   reopenUntil: omittedOrNull(z.string()),
   createdAt: z.string(),
   lastMessageAt: omittedOrNull(z.string()),
+  /** The key of `sort=UPDATED` (coalesce(last_modified_at, created_at)); staff rows only. */
+  modifiedOrCreatedAt: omittedOrNull(z.string()),
   lastSeq: z.number().int().default(0),
   unread: z.number().int().default(0),
   lastMessage: omittedOrNull(chatMessageSchema),

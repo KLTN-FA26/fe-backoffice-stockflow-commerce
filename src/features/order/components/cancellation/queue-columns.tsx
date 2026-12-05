@@ -89,8 +89,8 @@ export function cancellationHeaderFilters(
 }
 
 /**
- * Cột của bảng: cột đang bật (Ẩn hiện cột) + nút lọc header; xem yêu cầu đã xử lý (trạng thái khác mặc định) thì thêm
- * cột Trạng thái trước cột thao tác.
+ * Cột của bảng: cột đang bật (Ẩn hiện cột) + nút lọc header; trừ khi chỉ xem yêu cầu đang chờ (Tất cả, đã xử lý) thì
+ * thêm cột Trạng thái trước cột thao tác.
  */
 export function queueColumns(
   columns: ColumnDef<CancellationRequest>[],
@@ -101,7 +101,7 @@ export function queueColumns(
     columns
       .filter((column) => visible.some((key) => key === column.key))
       .flatMap((column) =>
-        filters.statusChanged && column.key === "actions"
+        filters.showStatusColumn && column.key === "actions"
           ? [REQUEST_STATUS_COLUMN, column]
           : [column],
       ),

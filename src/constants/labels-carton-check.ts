@@ -13,7 +13,7 @@ export const CARTON_CHECK_UI_LABELS = {
   navTitle: "Kiểm thùng",
   queueTitle: "Hàng chờ kiểm thùng",
   queueSubtitle:
-    "Đơn đã lấy hàng xong, thùng đã ở khu xuất hàng; cũ nhất trước. Mở một đơn để in bộ mẫu in rồi bấm Đã kiểm thùng.",
+    "Đơn đã lấy hàng xong, thùng đã ở khu xuất hàng; đơn vừa thao tác ở trên cùng. Mở một đơn để in bộ mẫu in rồi bấm Đã kiểm thùng.",
   stationTitle: "Kiểm thùng",
   queueCaption: "đơn chờ kiểm thùng",
   refetching: "Đang tải lại hàng chờ kiểm thùng",
@@ -26,7 +26,6 @@ export const CARTON_CHECK_UI_LABELS = {
     warehouse: "Kho",
     status: "Trạng thái",
     all: "Tất cả",
-    allWaiting: "Đang chờ (mặc định)",
     statusSearch: "Tìm trạng thái…",
     statusEmpty: "Không có trạng thái phù hợp.",
     columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
@@ -35,8 +34,10 @@ export const CARTON_CHECK_UI_LABELS = {
     warehouseLoadFailed: "Không tải được danh sách kho.",
   },
   statusFilter: {
+    QUEUED: "Đang chờ",
     PENDING: "Chờ bắt đầu",
     IN_PROGRESS: "Đang kiểm thùng",
+    COMPLETED: "Đã kiểm xong",
   },
   queueColumns: {
     order: "Đơn hàng",

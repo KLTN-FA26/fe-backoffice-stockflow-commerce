@@ -40,7 +40,8 @@ export function filterPutawayTasks(
 }
 
 /**
- * Thứ tự mặc định: theo LPN (BE trả theo id kỹ thuật — vô nghĩa với người dùng); bấm tiêu đề cột để sắp kiểu khác.
+ * Thứ tự theo LPN — chỉ cho lối đi "thùng kế tiếp" (`nextPendingTask`) và bộ chọn thùng của màn Gợi ý vị trí. KHÔNG dùng
+ * cho danh sách Cất hàng: danh sách hiện đúng thứ tự BE trả (mới sửa/tạo nhất trước); bấm tiêu đề cột để sắp kiểu khác.
  */
 export function sortByLpn(rows: readonly PutawayTask[]): PutawayTask[] {
   return [...rows].sort((a, b) => (a.lpn ?? "").localeCompare(b.lpn ?? "", "vi"));

@@ -4,11 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, PackageCheck, XCircle } from "lucide-react";
 
-import { ADMIN_ROUTES, PUTAWAY_TASK_PERMISSIONS, RECEIPT_STATUS, UI_LABELS } from "@/constants";
+import { PUTAWAY_TASK_PERMISSIONS, RECEIPT_STATUS, UI_LABELS } from "@/constants";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { usePermissionChecker } from "@/lib/auth";
 import { allowedReceiptActions, isReceiptTerminal } from "@/features/receipt/lifecycle";
 import { useCancelGoodsReceipt, useConfirmGoodsReceipt } from "@/features/receipt/mutations";
+import { putawayHrefOfReceipt } from "@/features/receipt/next-step";
 import { isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
@@ -70,14 +71,7 @@ export function ReceiptActions({
         {/* Docs 05 §4.2: xem nhiệm vụ cất hàng theo phiếu — chỉ khi phiếu đang chờ cất và người dùng vào được màn */}
         {showPutaway && (
           <Button asChild variant="outline" className={ACTION_CLASS}>
-            <Link
-              href={
-                // Có mã kho (= prefix) thì vào thẳng tab theo kho; thiếu thì route cũ tra id ra prefix
-                receipt.warehouseCode
-                  ? ADMIN_ROUTES.warehouseMap.putawayForReceipt(receipt.warehouseCode, receipt.id)
-                  : ADMIN_ROUTES.putaway.byReceipt(receipt.warehouseId, receipt.id)
-              }
-            >
+            <Link href={putawayHrefOfReceipt(receipt)}>
               <PackageCheck className="text-dot-positive size-3.5" /> {LABEL.noActions.openPutaway}
             </Link>
           </Button>

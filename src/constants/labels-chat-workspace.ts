@@ -35,10 +35,18 @@ export const CHAT_WAITING_FOR_LABELS = {
 
 /**
  * D12.1 `sort` of `GET /chat/conversations`. The list has no sort control (owner feedback 2026-12-04): it keeps the BE
- * default, `PRIORITY` (requeued, then overdue, then the latest activity).
+ * default, `UPDATED` (the row changed last first, owner decision SORT-COL-0303); PRIORITY, WAITING_LONGEST and RECENT
+ * stay available.
  */
-export const CHAT_SORTS = ["PRIORITY", "WAITING_LONGEST", "RECENT"] as const;
+export const CHAT_SORTS = ["UPDATED", "PRIORITY", "WAITING_LONGEST", "RECENT"] as const;
 export type ChatSort = (typeof CHAT_SORTS)[number];
+
+/**
+ * The order of every inbox tab when nothing asks for another - ONE constant, the same one the BE applies
+ * (`InboxFilter.DEFAULT_SORT`): the list the client fetches, the rows it places live from the socket and the mock all
+ * follow it. `UPDATED` = modifiedOrCreatedAt desc (owner CHAT-SORT-0512, "modified"); `RECENT` = last message activity desc.
+ */
+export const CHAT_DEFAULT_SORT: ChatSort = "UPDATED";
 
 /** D8 `snoozed` filter of the list (for the caller's own snoozes). */
 export const CHAT_SNOOZED_FILTERS = ["EXCLUDE", "ONLY", "INCLUDE"] as const;

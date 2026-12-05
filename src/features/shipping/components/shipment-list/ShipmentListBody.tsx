@@ -99,6 +99,7 @@ function Content({ s, columns }: { s: ShipmentListState; columns: ColumnDef<Ship
         columns={columns}
         data={page.items}
         rowKey={(row) => row.shipmentId}
+        rowHighlight={(row) => s.highlight.phaseOf(row.shipmentId)}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={s.navigateToShipment}
         pageSize={s.config.pageSize}

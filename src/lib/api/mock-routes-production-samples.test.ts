@@ -103,6 +103,19 @@ describe("hàng chờ Việc mẫu in", () => {
     );
   });
 
+  it("không gửi state = mọi trạng thái (ngăn Tất cả), mỗi dòng mang ngăn của nó", async () => {
+    const all = await call("GET", PRODUCTION_SAMPLE_API.queue);
+    expect(all.error).toBeUndefined();
+    const items = sampleQueuePageDto.parse(all.data).items;
+    const perState = await Promise.all(
+      ["NEEDS_ROUND", "NEEDS_MEDIA", "AWAITING_CUSTOMER", "REPRINT_REQUESTED"].map(
+        async (state) => (await queue(`state=${state}`)).items.length,
+      ),
+    );
+    expect(items).toHaveLength(perState.reduce((sum, n) => sum + n, 0));
+    expect(new Set(items.map((i) => i.state)).size).toBeGreaterThan(1);
+  });
+
   it("lọc đơn vị cần production-dispatch:READ (else 403 OUT_OF_DATA_SCOPE)", async () => {
     const producer = MOCK_PRODUCERS[1].id;
     const filtered = await queue(`state=AWAITING_CUSTOMER&producerId=${producer}`);

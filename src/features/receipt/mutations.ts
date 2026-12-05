@@ -12,11 +12,13 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { SHARED_QUERY_ROOTS, TOAST_MESSAGES } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
+import { usePermissionChecker } from "@/lib/auth";
 import { toast } from "@/components/shared/Toast";
 
 import { cancelGoodsReceipt, confirmGoodsReceipt } from "./api";
 import { createProductionReceipt, replaceReceiptLines } from "./count-api";
 import { isStaleReceiptError, receiptErrorMessage } from "./errors";
+import { confirmedReceiptAction, receiptConfirmedToastId } from "./next-step";
 import { receiptKeys } from "./queries";
 
 import type { ReplaceReceiptLinesVars } from "./count-api";
@@ -51,14 +53,32 @@ function withStaleRefetch<TInput, TResult>(
   };
 }
 
-export const useConfirmGoodsReceipt = withStaleRefetch(
+const useConfirmGoodsReceiptBase = withStaleRefetch(
   createMutation<string, GoodsReceipt>(confirmGoodsReceipt, {
     invalidate: RECEIPT_AND_PRODUCTION,
-    successMessage: TOAST_MESSAGES.receipt.confirmed,
     showErrorToast: false,
     onError: toastError,
   }),
 );
+
+/**
+ * Xác nhận nhập kho. Toast thành công có nút "Cất hàng theo phiếu →" khi phiếu sang `In Putaway` và người dùng vào được
+ * màn Cất hàng (`confirmedReceiptAction`); đường dẫn dựng ngay lúc này nên nút còn dùng được dù người dùng đã rời trang
+ * phiếu.
+ */
+export function useConfirmGoodsReceipt(options?: Parameters<typeof useConfirmGoodsReceiptBase>[0]) {
+  const can = usePermissionChecker();
+  return useConfirmGoodsReceiptBase({
+    ...options,
+    onSuccess: (receipt, ...rest) => {
+      toast.success(TOAST_MESSAGES.receipt.confirmed, undefined, {
+        id: receiptConfirmedToastId(receipt.id),
+        action: confirmedReceiptAction(receipt, can),
+      });
+      options?.onSuccess?.(receipt, ...rest);
+    },
+  });
+}
 
 export const useCancelGoodsReceipt = withStaleRefetch(
   createMutation<string, GoodsReceipt>(cancelGoodsReceipt, {

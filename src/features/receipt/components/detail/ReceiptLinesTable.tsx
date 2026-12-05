@@ -1,6 +1,7 @@
 "use client";
 
 import { RECEIPT_CARTON_LABELS, UI_LABELS } from "@/constants";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { DataTable } from "@/components/shared/DataTable";
 
 import { LineCartonsCell } from "../cartons/LineCartonsCell";
@@ -46,6 +47,8 @@ export function ReceiptLinesTable({
   receipt: GoodsReceipt;
   draft?: boolean;
 }) {
+  // Vào bằng nút của toast sau khi cất thùng (`?highlight=<id dòng nhận>`): dòng của thùng vừa cất nổi lên rồi mờ
+  const highlight = useRowHighlight();
   // Cột Ghi chú chỉ hiện khi có dòng nào có ghi chú — cột trống toàn "—" chỉ làm bảng rộng thêm
   const hasNotes = receipt.lines.some((line) => !!line.note);
   const columns: ColumnDef<ReceiptLineDto>[] = [
@@ -98,6 +101,7 @@ export function ReceiptLinesTable({
       data={receipt.lines}
       columns={columns}
       rowKey={(line) => line.id}
+      rowHighlight={(line) => highlight.phaseOf(line.id)}
       emptyState={UI_LABELS.receipt.noCountLines}
       stickyHeader={receipt.lines.length > 10}
     />

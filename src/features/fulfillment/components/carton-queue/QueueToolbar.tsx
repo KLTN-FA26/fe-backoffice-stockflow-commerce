@@ -67,7 +67,7 @@ export function QueueToolbar({
       summaryItems={[
         {
           label: L.filters.status,
-          value: s.status ? L.statusFilter[s.status] : L.filters.allWaiting,
+          value: s.status ? L.statusFilter[s.status] : L.filters.all,
           active: s.status !== null,
           onClear: s.clearStatus,
         },

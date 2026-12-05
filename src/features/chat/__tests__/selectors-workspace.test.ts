@@ -270,7 +270,8 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
       ],
       NOW,
     );
-    expect(groups.map((g) => g.customerId)).toEqual(["B", "A"]);
+    // The BE order stands: A's first row (a1) was changed last, whatever B's last message says.
+    expect(groups.map((g) => g.customerId)).toEqual(["A", "B"]);
     const a = groups.find((group) => group.customerId === "A");
     const b = groups.find((group) => group.customerId === "B");
     expect(a?.conversations.map((c) => c.id)).toEqual(["a1", "a2", "a3"]);
@@ -285,7 +286,7 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     expect(b?.contactName).toBeNull();
   });
 
-  it("equal activity keeps its order independently of waiting duration", () => {
+  it("groups keep the BE order independently of waiting duration", () => {
     const groups = groupByCustomer(
       [
         row("c1", "C"),
@@ -321,17 +322,17 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
     expect(waitsOnMe({ waitingOn: "CUSTOMER", waitingFor: null }, me)).toBe(false);
   });
 
-  it("a customer's general and project conversations share recent activity ordering", () => {
+  it("a customer's general and project conversations keep the BE order", () => {
     const ordered = customerConversationsOrder([
       row("p-tet", "A", { project: { id: "1", name: "Bao bì Tết" } }),
       row("g-old", "A", { lastMessageAt: at(9) }),
       row("p-ly", "A", { project: { id: "2", name: "Ánh dương ly" } }),
       row("g-new", "A", { lastMessageAt: at(1) }),
     ]);
-    expect(ordered.map((c) => c.id)).toEqual(["g-new", "g-old", "p-tet", "p-ly"]);
+    expect(ordered.map((c) => c.id)).toEqual(["p-tet", "g-old", "p-ly", "g-new"]);
   });
 
-  it("an opened customer: the ones still going in that order, the ended and merged ones apart, latest first", () => {
+  it("an opened customer: the ones still going and the ended and merged ones apart, each in the BE order", () => {
     const { current, older } = splitCustomerConversations([
       row("closed-old", "A", { status: "CLOSED", lastMessageAt: at(40) }),
       row("p-tet", "A", { project: { id: "1", name: "Bao bì Tết" } }),
@@ -339,7 +340,7 @@ describe("one row per customer (owner feedback 2026-12-04)", () => {
       row("g-new", "A", { lastMessageAt: at(1) }),
       row("resolved", "A", { status: "RESOLVED", lastMessageAt: at(5) }),
     ]);
-    expect(current.map((c) => c.id)).toEqual(["g-new", "p-tet"]);
-    expect(older.map((c) => c.id)).toEqual(["resolved", "merged", "closed-old"]);
+    expect(current.map((c) => c.id)).toEqual(["p-tet", "g-new"]);
+    expect(older.map((c) => c.id)).toEqual(["closed-old", "merged", "resolved"]);
   });
 });

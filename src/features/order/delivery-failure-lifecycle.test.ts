@@ -10,7 +10,6 @@ import {
   canCloseLostShipment,
   isStrayRecord,
   mayHaveDeliveryFailures,
-  newestFirst,
   terminationContext,
 } from "./delivery-failure-lifecycle";
 
@@ -193,22 +192,6 @@ describe("isStrayRecord / blocksRemainderClosure / mayHaveDeliveryFailures", () 
     expect(mayHaveDeliveryFailures({ holdReason: null, shipments: [shipment("DELIVERED")] })).toBe(
       false,
     );
-  });
-});
-
-describe("newestFirst — lịch sử mới nhất trước (BE trả cũ nhất trước)", () => {
-  it("sắp theo thời điểm, giá trị hỏng xếp cuối, không đổi mảng gốc", () => {
-    const cases = [
-      { openedAt: "2026-11-10T03:00:00Z" },
-      { openedAt: "not-a-date" },
-      { openedAt: "2026-11-12T03:00:00+07:00" },
-    ];
-    expect(newestFirst(cases).map((c) => c.openedAt)).toEqual([
-      "2026-11-12T03:00:00+07:00",
-      "2026-11-10T03:00:00Z",
-      "not-a-date",
-    ]);
-    expect(cases[0]?.openedAt).toBe("2026-11-10T03:00:00Z");
   });
 });
 

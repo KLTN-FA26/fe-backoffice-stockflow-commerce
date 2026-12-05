@@ -29,7 +29,15 @@ import { toast } from "@/components/shared/Toast";
 import { getConversation } from "./api";
 import { updateInboxMessage } from "./inbox-message-cache";
 import { chatKeys } from "./queries";
-import { replaceInboxRow, replaceMessageInPages, upsertMessage } from "./realtime-cache";
+import {
+  isStale,
+  leavesScope,
+  replaceInboxRow,
+  replaceMessageInPages,
+  scopeOfInboxKey,
+  sortOfInboxKey,
+  upsertMessage,
+} from "./realtime-cache";
 import { useCoalescedInvalidate, useOnReconnect } from "./realtime-hooks";
 import { chatConversationSchema, chatMessageSchema } from "./schemas";
 
@@ -82,13 +90,25 @@ export function useStaffChatRealtime(enabled: boolean) {
             row.data.lastMessage,
             row.data.lastMessage.senderId === meId,
           );
-        queryClient.setQueriesData<InboxPage | ChatConversation[]>(
-          { queryKey: chatKeys.inboxes() },
-          (page) =>
-            Array.isArray(page)
-              ? replaceInboxRow({ items: page }, row.data)?.items
-              : replaceInboxRow(page, row.data),
-        );
+        for (const query of queryClient.getQueryCache().findAll({ queryKey: chatKeys.inboxes() })) {
+          const sort = sortOfInboxKey(query.queryKey);
+          const leaves = leavesScope(scopeOfInboxKey(query.queryKey), row.data, meId);
+          queryClient.setQueryData<InboxPage | ChatConversation[]>(query.queryKey, (page) => {
+            const next = Array.isArray(page)
+              ? replaceInboxRow({ items: page }, row.data, sort)?.items
+              : replaceInboxRow(page, row.data, sort);
+            const held = (Array.isArray(page) ? page : page?.items)?.find(
+              (c) => c.id === row.data.id,
+            );
+            // A frame older than what the tab holds moves nothing, and removes nothing.
+            if (!next || !leaves || !held || isStale(held, row.data)) return next;
+            // Left this tab: gone at once; the refetch below sets the count right.
+            const items = (Array.isArray(next) ? next : next.items).filter(
+              (c) => c.id !== row.data.id,
+            );
+            return Array.isArray(next) ? items : { ...next, items };
+          });
+        }
       }
       refresh();
     } else if (event.data.type === "internal-request.updated") {

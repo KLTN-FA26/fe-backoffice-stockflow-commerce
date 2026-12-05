@@ -331,4 +331,31 @@ describe("LoadList — cột Đơn hàng (LOAD-ORDER-0303)", () => {
     );
     expect(screen.getByRole("columnheader", { name: L.ftl.planColumn })).toBeVisible();
   });
+
+  it("WF04: ?highlight=<id> (nút của toast chốt kế hoạch) làm nổi đúng chuyến vừa tạo", async () => {
+    renderList(ACTORS.warehouseStaff, "?highlight=LD-NEW", [
+      ROW,
+      { ...ROW, loadId: "LD-NEW", code: "LD-NEW", version: 0 },
+    ]);
+    const flagged = (await screen.findByRole("link", { name: "LD-NEW" })).closest(
+      "tr",
+    ) as HTMLElement;
+    await waitFor(() => expect(flagged).toHaveAttribute("data-row-highlight", "on"));
+    const other = screen.getByRole("link", { name: LOAD_ID }).closest("tr") as HTMLElement;
+    expect(other).not.toHaveAttribute("data-row-highlight");
+  });
+
+  it("WF04: giữ đúng thứ tự BE (chuyến vừa đổi trước) — không đưa chuyến đang xử lý lên đầu", async () => {
+    renderList(ACTORS.warehouseStaff, "", [
+      { ...ROW, loadId: "LD-PLANNED", code: "LD-PLANNED", status: "PLANNED" },
+      { ...ROW, loadId: "LD-LOADING", code: "LD-LOADING", status: "LOADING" },
+      { ...ROW, loadId: "LD-DONE", code: "LD-DONE", status: "DISPATCHED" },
+    ]);
+    await screen.findByRole("link", { name: "LD-PLANNED" });
+    const codes = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((tr) => within(tr).getAllByRole("cell")[0]?.textContent);
+    expect(codes).toEqual(["LD-PLANNED", "LD-LOADING", "LD-DONE"]);
+  });
 });

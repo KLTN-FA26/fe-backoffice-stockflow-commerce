@@ -98,13 +98,24 @@ afterEach(() => {
 });
 
 describe("PutawayList (docs 05 §4.2)", () => {
-  it("kho của tab → gửi warehouseId, một trang 200 dòng; dòng sắp theo LPN", async () => {
+  it("kho của tab → gửi warehouseId, một trang 200 dòng; dòng giữ đúng thứ tự BE (không sắp lại theo LPN)", async () => {
     const spies = setup();
     expect(await screen.findByText("LPN-1")).toBeInTheDocument();
     expect(taskCalls(spies).at(-1)?.[1]).toMatchObject({
       params: { page: 0, size: 200, warehouseId: "wh-1" },
     });
-    expect(lpnCells()).toEqual(["LPN-1", "LPN-2", "LPN-3"]);
+    // ROWS là thứ tự BE trả: LPN-3, LPN-1, LPN-2
+    expect(lpnCells()).toEqual(["LPN-3", "LPN-1", "LPN-2"]);
+  });
+
+  it("mở bằng ?highlight=<id nhiệm vụ> (nút của toast): nhiệm vụ đó nổi, dòng khác không", async () => {
+    setup({ search: "?highlight=t-1" });
+    await screen.findByText("LPN-1");
+    await waitFor(() =>
+      expect(document.querySelectorAll("tr[data-row-highlight='on']")).toHaveLength(1),
+    );
+    const row = document.querySelector("tr[data-row-highlight='on']") as HTMLElement;
+    expect(within(row).getByText("LPN-1")).toBeInTheDocument();
   });
 
   it("không còn ô chọn kho trong màn (kho chọn một lần ở tab)", async () => {
@@ -193,7 +204,7 @@ describe("PutawayList (docs 05 §4.2)", () => {
     await screen.findByText("LPN-1");
     const calls = taskCalls(spies).length;
     await user.type(screen.getByRole("textbox", { name: L.searchPlaceholder }), "sku-red");
-    await waitFor(() => expect(lpnCells()).toEqual(["LPN-2", "LPN-3"]));
+    await waitFor(() => expect(lpnCells()).toEqual(["LPN-3", "LPN-2"]));
     await user.type(screen.getByRole("textbox", { name: L.searchPlaceholder }), "-x");
     expect(await screen.findByText(L.empty.noMatch.title)).toBeInTheDocument();
     expect(taskCalls(spies)).toHaveLength(calls);

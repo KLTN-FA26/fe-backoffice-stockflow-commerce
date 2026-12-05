@@ -19,6 +19,7 @@ import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 
 import { useReceipts } from "../queries";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 
 import { RECEIPT_COPY } from "./copy";
 import { ReceiptFilters } from "./ReceiptFilters";
@@ -66,6 +67,8 @@ function ReceiptListContent() {
   );
   const hasFilters =
     !!status || !!q.trim() || !!reference.trim() || !!customerId || !!receivedFrom || !!receivedTo;
+  // Vào bằng nút của toast sau khi gán giao dịch ngân hàng (`?highlight=<id phiếu>`): phiếu vừa lập nổi lên rồi mờ
+  const highlight = useRowHighlight(!!query.data);
   const named = query.data?.items.find((row) => row.customerId === customerId);
   const columnState = useColumnVisibility(
     PAYMENT_STORAGE_KEYS.receiptsColumns,
@@ -142,6 +145,7 @@ function ReceiptListContent() {
           canRead={canRead}
           columns={columns}
           rowKey={(row) => row.receiptId}
+          rowHighlight={(row) => highlight.phaseOf(row.receiptId)}
           onRowClick={(row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId))}
           noun="phiếu thu"
           errorCopy={RECEIPT_COPY}

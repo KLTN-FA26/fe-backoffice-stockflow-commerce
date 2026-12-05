@@ -64,17 +64,21 @@ const lastUrl = (onUrlUpdate: ReturnType<typeof renderTab>["onUrlUpdate"]) =>
   onUrlUpdate.mock.calls.at(-1)?.[0].searchParams;
 
 describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
-  it("mặc định Đang nhận: gửi warehouseId của kho trên URL + status DRAFT, không có ô chọn kho", async () => {
+  it("mặc định Tất cả (đứng đầu): gửi warehouseId của kho trên URL, không gửi status, không có ô chọn kho", async () => {
     const { get } = renderTab(ROLES.warehouseStaff);
     await screen.findByRole("link", { name: NUMBER });
-    expect(listCalls(get)[0]).toMatchObject({ warehouseId: HCM_ID, status: ["DRAFT"] });
+    expect(listCalls(get)[0]).toMatchObject({ warehouseId: HCM_ID, status: undefined });
     expect(screen.queryByRole("combobox", { name: /kho/i })).not.toBeInTheDocument();
-    // "Đang nhận | Tất cả" là tab gạch chân trên bảng (backoffice-erp-ui D21); mặc định Đang nhận, chưa có chip
+    // "Tất cả | Đang nhận" là tab gạch chân trên bảng (backoffice-erp-ui D21); mặc định Tất cả, chưa có chip
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      L.tabs.all,
+      L.tabs.draft,
+    ]);
+    expect(screen.getByRole("tab", { name: L.tabs.all })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: L.tabs.draft })).toHaveAttribute(
       "aria-selected",
-      "true",
+      "false",
     );
-    expect(screen.getByRole("tab", { name: L.tabs.all })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByPlaceholderText(L.searchPlaceholder)).toBeInTheDocument();
   });
 
@@ -96,24 +100,42 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     );
   });
 
-  it("tab Tất cả → ?tab=all, bỏ status gửi BE, vẫn giữ kho; tab Đang nhận → về mặc định", async () => {
+  it("tab Đang nhận → ?tab=draft, gửi status DRAFT, vẫn giữ kho; tab Tất cả → về mặc định", async () => {
     const user = userEvent.setup();
     const { get, onUrlUpdate } = renderTab(ROLES.warehouseStaff);
     await screen.findByRole("link", { name: NUMBER });
-    await user.click(screen.getByRole("tab", { name: L.tabs.all }));
-    await waitFor(() =>
-      expect(listCalls(get).at(-1)).toMatchObject({ warehouseId: HCM_ID, status: undefined }),
-    );
-    expect(lastUrl(onUrlUpdate)?.get("tab")).toBe("all");
-
     await user.click(screen.getByRole("tab", { name: L.tabs.draft }));
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: L.tabs.draft })).toHaveAttribute(
+      expect(listCalls(get).at(-1)).toMatchObject({ warehouseId: HCM_ID, status: ["DRAFT"] }),
+    );
+    expect(lastUrl(onUrlUpdate)?.get("tab")).toBe("draft");
+
+    await user.click(screen.getByRole("tab", { name: L.tabs.all }));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: L.tabs.all })).toHaveAttribute(
         "aria-selected",
         "true",
       ),
     );
     expect(lastUrl(onUrlUpdate)?.has("tab")).toBe(false);
+  });
+
+  it("mở bằng ?highlight=<id phiếu> (nút của toast): phiếu đó nổi", async () => {
+    renderTab(ROLES.warehouseStaff, apiReceiptPage(), `?highlight=${RECEIPT_ID}`);
+    await screen.findByRole("link", { name: NUMBER });
+    await waitFor(() =>
+      expect(document.querySelectorAll("tr[data-row-highlight='on']")).toHaveLength(1),
+    );
+  });
+
+  it("link ?tab=draft vẫn mở Đang nhận: gửi status DRAFT", async () => {
+    const { get } = renderTab(ROLES.warehouseStaff, apiReceiptPage(), "?tab=draft");
+    await screen.findByRole("link", { name: NUMBER });
+    expect(listCalls(get)[0]).toMatchObject({ warehouseId: HCM_ID, status: ["DRAFT"] });
+    expect(screen.getByRole("tab", { name: L.tabs.draft })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("link cũ ?tab=all vẫn mở Tất cả: không gửi status", async () => {
@@ -124,7 +146,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
   });
 
   it("Đang nhận rỗng → kho chưa có phiếu đang nhận, không phải 'không tìm thấy'", async () => {
-    renderTab(ROLES.warehouseStaff, apiReceiptPage([]));
+    renderTab(ROLES.warehouseStaff, apiReceiptPage([]), "?tab=draft");
     expect(await screen.findByText(L.emptyDraftTitle)).toBeInTheDocument();
     expect(screen.getByText(L.emptyDescription)).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
@@ -132,7 +154,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
   });
 
   it("Tất cả rỗng → kho chưa có phiếu nhận, không phải 'không tìm thấy'", async () => {
-    renderTab(ROLES.warehouseStaff, apiReceiptPage([]), "?tab=all");
+    renderTab(ROLES.warehouseStaff, apiReceiptPage([]));
     expect(await screen.findByText(L.emptyAllTitle)).toBeInTheDocument();
     expect(screen.getByText(L.emptyDescription)).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
@@ -187,7 +209,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
   it("ô tìm số phiếu → gửi BE search, chip 'Tìm kiếm chính'; rỗng → 'không tìm thấy' + Bỏ bộ lọc", async () => {
     const user = userEvent.setup();
     const { get } = renderTab(ROLES.warehouseStaff, apiReceiptPage([]));
-    await screen.findByText(L.emptyDraftTitle);
+    await screen.findByText(L.emptyAllTitle);
     await user.type(screen.getByPlaceholderText(L.searchPlaceholder), "GR-9");
     await waitFor(() => expect(listCalls(get).at(-1)).toMatchObject({ search: "GR-9" }));
     expect(screen.getByText(/Tìm kiếm chính/)).toBeInTheDocument();
@@ -244,7 +266,7 @@ describe("ReceivingList — Lập phiếu nhập ngay tại màn nhận hàng c�
 
   it("kho chưa có phiếu: trạng thái trống có nút 'Lập phiếu nhập', thanh breadcrumb vẫn có 'Tạo mới'", async () => {
     renderTab(ROLES.warehouseManager, apiReceiptPage([]));
-    expect(await screen.findByText(L.emptyDraftTitle)).toBeInTheDocument();
+    expect(await screen.findByText(L.emptyAllTitle)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: RECEIPT_COUNT_LABELS.create.button }),
     ).toBeInTheDocument();

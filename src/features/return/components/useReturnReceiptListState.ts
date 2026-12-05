@@ -26,14 +26,15 @@ const statusParser = parseAsArrayOf(parseAsStringLiteral(RETURN_RECEIPT_FILTER_S
 
 /**
  * State danh sách phiếu nhập hàng hoàn: tab / tìm / trạng thái / trang trên URL (nuqs), cột + số dòng trong
- * localStorage (state-persistence). Tìm và trạng thái là tham số BE (`search`, `status`).
+ * localStorage (state-persistence). Tìm và trạng thái là tham số BE (`search`, `status`). Mở trang ở "Tất cả" (WF05, chủ
+ * sở hữu chốt); "Đang nhận" là tab chọn thêm (`?tab=draft`).
  */
 export function useReturnReceiptListState() {
   const canRead = useCan(GOODS_RECEIPT_PERMISSIONS.read);
   const paged = usePagedList(RETURN_STORAGE_KEYS.receiptsConfig, NO_SORT);
   const [tab, setTab] = useQueryState(
     "tab",
-    parseAsStringLiteral(RETURN_RECEIPT_TABS).withDefault("draft"),
+    parseAsStringLiteral(RETURN_RECEIPT_TABS).withDefault("all"),
   );
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [status, setStatus] = useQueryState("status", statusParser.withDefault([]));

@@ -47,13 +47,14 @@ const WAREHOUSES = bePage([
 function renderQueue(
   rows: CartonCheckQueueRowDto[] | ((params: unknown) => unknown),
   identity: TestIdentity = IDENTITIES.warehouseStaff,
+  search = "",
 ) {
   const spies = mockFulfillmentApi(identity, {
     [QUEUE_PATH]: typeof rows === "function" ? rows : () => bePage(rows),
     "/warehouses": () => WAREHOUSES,
   });
   const urls: string[] = [];
-  renderFulfillmentScreen(<CartonCheckQueue />, undefined, "", ({ queryString }) => {
+  renderFulfillmentScreen(<CartonCheckQueue />, undefined, search, ({ queryString }) => {
     urls.push(queryString);
   });
   return { ...spies, urls };
@@ -91,12 +92,12 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     expect(within(second).getByText(L.cartonsCell(2, 4))).toBeInTheDocument();
     // Mọi dòng cùng kho của tab → không còn cột Kho
     expect(screen.queryByRole("columnheader", { name: L.queueColumns.warehouse })).toBeNull();
-    // Phân trang BE: trang 0, mặc định PAGE_SIZE.md; luôn gửi kho của tab, chưa lọc trạng thái
+    // Phân trang BE: trang 0, mặc định PAGE_SIZE.md; luôn gửi kho của tab; mở ở Tất cả (status=ALL, kể cả phiên đã xong)
     expect(queueCalls(get)[0]).toEqual({
       page: 0,
       size: PAGE_SIZE.md,
       warehouseId: WAREHOUSE_ID,
-      status: undefined,
+      status: "ALL",
     });
   });
 
@@ -183,6 +184,16 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
   });
 
+  it("lọc 'Đang chờ' gửi status=QUEUED, 'Đã kiểm xong' gửi status=COMPLETED", async () => {
+    const user = userEvent.setup();
+    const { get } = renderQueue([queueRow()]);
+    await screen.findByText("SO-20261010-000431");
+    await pickStatus(user, L.statusFilter.QUEUED);
+    await waitFor(() => expect(queueCalls(get).at(-1)).toMatchObject({ status: "QUEUED" }));
+    await pickStatus(user, L.statusFilter.COMPLETED);
+    await waitFor(() => expect(queueCalls(get).at(-1)).toMatchObject({ status: "COMPLETED" }));
+  });
+
   it("BE nhận một trạng thái: chọn mục khác thay mục cũ; X trên chip bỏ lọc", async () => {
     const user = userEvent.setup();
     const { get, urls } = renderQueue([queueRow()]);
@@ -241,5 +252,21 @@ describe("CartonCheckQueue — đơn đang treo (WF4-K2)", () => {
     expect(screen.getByText(L.hold.queueBadge("Vấn đề thanh toán"))).toBeInTheDocument();
     expect(screen.getByText("SO-FREE")).toBeInTheDocument();
     expect(screen.getAllByText(/^Treo:/)).toHaveLength(1);
+  });
+});
+
+describe("Hàng chờ kiểm thùng — làm nổi đơn vừa lấy xong (WF04)", () => {
+  it("?highlight=<taskId> (nút 'Kiểm thùng →' của toast) làm nổi đúng đơn, đơn khác không nổi", async () => {
+    renderQueue(
+      [
+        queueRow({ taskId: "t-new", orderNumber: "SO-NEW" }),
+        queueRow({ taskId: "t-old", orderNumber: "SO-OLD" }),
+      ],
+      IDENTITIES.warehouseStaff,
+      "?highlight=t-new",
+    );
+    const flagged = (await screen.findByText("SO-NEW")).closest("tr") as HTMLElement;
+    await waitFor(() => expect(flagged).toHaveAttribute("data-row-highlight", "on"));
+    expect(screen.getByText("SO-OLD").closest("tr")).not.toHaveAttribute("data-row-highlight");
   });
 });

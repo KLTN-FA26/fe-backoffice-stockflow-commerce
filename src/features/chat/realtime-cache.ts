@@ -5,8 +5,12 @@
  * (`ChatViews.staffBroadcastRow`), so the viewer's own values stay until the GET brings fresh ones.
  */
 
-import { sortConversations } from "./conversation-order";
+import { CHAT_DEFAULT_SORT } from "@/constants/labels-chat-workspace";
 
+import { placeRow } from "./conversation-order";
+
+import type { ChatInboxScope } from "@/constants";
+import type { ChatSort } from "@/constants/labels-chat-workspace";
 import type { ChatConversation, ChatMessage, ChatMessagePage } from "./schemas";
 
 export interface InboxPage {
@@ -53,27 +57,70 @@ export function replaceMessageInPages<T extends MessagePages>(
  * An inbox page with the socket's row in place of the row of the same id. The viewer's own figures stay: `unread`
  * (the broadcast row counts for nobody) and the action flags. A row not on the page is left to the refetch, which
  * knows whether it belongs to this filter and page.
+ *
+ * Order: the row is placed where the BE's list would put it (`placeRow`, by the key of `sort`), never by a rule of the
+ * client's own. An event older than what the page already holds - a lower `lastSeq`, or an earlier
+ * `modifiedOrCreatedAt` - is ignored, so a late frame cannot move a row back.
  */
 export function replaceInboxRow<T extends InboxPage>(
   page: T | undefined,
   row: ChatConversation,
+  sort: ChatSort = CHAT_DEFAULT_SORT,
 ): T | undefined {
-  if (!page?.items.some((item) => item.id === row.id)) return page;
-  return {
-    ...page,
-    items: sortConversations(
-      page.items.map((item) =>
-        item.id === row.id && row.lastSeq >= item.lastSeq
-          ? {
-              ...row,
-              unread: item.unread,
-              nextStatuses: item.nextStatuses,
-              canReply: item.canReply,
-              canClaim: item.canClaim,
-              canAssign: item.canAssign,
-            }
-          : item,
-      ),
-    ),
-  };
+  const held = page?.items.find((item) => item.id === row.id);
+  if (!page || !held || isStale(held, row)) return page;
+  const items = page.items.map((item) =>
+    item.id === row.id
+      ? {
+          ...row,
+          unread: item.unread,
+          nextStatuses: item.nextStatuses,
+          canReply: item.canReply,
+          canClaim: item.canClaim,
+          canAssign: item.canAssign,
+        }
+      : item,
+  );
+  return { ...page, items: placeRow(items, row.id, sort) };
+}
+
+/** Whether `incoming` says less than what is already held: a lower sequence or an earlier change stamp. */
+export function isStale(held: ChatConversation, incoming: ChatConversation): boolean {
+  if (incoming.lastSeq < held.lastSeq) return true;
+  const heldAt = held.modifiedOrCreatedAt ? Date.parse(held.modifiedOrCreatedAt) : Number.NaN;
+  const incomingAt = incoming.modifiedOrCreatedAt
+    ? Date.parse(incoming.modifiedOrCreatedAt)
+    : Number.NaN;
+  return Number.isFinite(heldAt) && Number.isFinite(incomingAt) && incomingAt < heldAt;
+}
+
+/**
+ * Whether the row, as the socket tells it, has left the tab `scope` for good: claimed by someone leaves "Chưa nhận",
+ * handed to someone else leaves "Của tôi". Only these two are decided here, because the row alone says it; every other
+ * way in or out of a tab (a snooze, an overdue flag, a filter) is left to the refetch, as is a row entering a tab.
+ */
+export function leavesScope(
+  scope: ChatInboxScope | undefined,
+  row: Pick<ChatConversation, "assignedAgentId">,
+  meId: string | null | undefined,
+): boolean {
+  if (scope === "unassigned") return !!row.assignedAgentId;
+  if (scope === "mine") return !!meId && row.assignedAgentId !== meId;
+  return false;
+}
+
+/** The inbox tab a cached query belongs to (`chatKeys.inbox(params)`); undefined for a customer's expanded list. */
+export function scopeOfInboxKey(queryKey: readonly unknown[]): ChatInboxScope | undefined {
+  const params = queryKey[2];
+  return typeof params === "object" && params !== null && "scope" in params
+    ? (params.scope as ChatInboxScope)
+    : undefined;
+}
+
+/** The order a cached inbox query was fetched in (its `sort`, else the default); undefined for a customer's list. */
+export function sortOfInboxKey(queryKey: readonly unknown[]): ChatSort {
+  const params = queryKey[2];
+  return typeof params === "object" && params !== null && "sort" in params && params.sort
+    ? (params.sort as ChatSort)
+    : CHAT_DEFAULT_SORT;
 }

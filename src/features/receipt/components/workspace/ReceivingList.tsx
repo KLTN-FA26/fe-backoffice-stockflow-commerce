@@ -15,6 +15,7 @@ import {
 } from "@/constants";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
@@ -77,6 +78,8 @@ function ReceivingListContent() {
     },
     { enabled: canRead },
   );
+  // Vào bằng nút của toast (`?highlight=<id phiếu>`): phiếu vừa chạm tới nổi lên rồi mờ
+  const highlight = useRowHighlight(!!query.data);
   const open = (row: GoodsReceiptRow) => router.push(href(receivingPathOf(row)));
   const detailHref = (id: string) => href(WORKSPACE_PATHS.receivingReceipt(id));
   const columns = receivingColumns({
@@ -109,6 +112,7 @@ function ReceivingListContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.id}
+        rowHighlight={(row) => highlight.phaseOf(row.id)}
         onRowClick={open}
         noun={L.noun}
         errorCopy={UI_LABELS.receipt}
@@ -117,7 +121,7 @@ function ReceivingListContent() {
         onClearFilters={filters.reset}
         empty={{
           icon: <Inbox className="size-8" />,
-          title: tab === DEFAULT_RECEIVING_TAB ? L.emptyDraftTitle : L.emptyAllTitle,
+          title: tab === "draft" ? L.emptyDraftTitle : L.emptyAllTitle,
           description: L.emptyDescription,
           // Trạng thái trống có ngay nút Lập phiếu nhập (nút tự ẩn khi không có quyền lập)
           action: (

@@ -2,8 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PUTAWAY_TASK_PERMISSIONS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, PUTAWAY_TASK_PERMISSIONS, TOAST_MESSAGES, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
+import { toast } from "@/components/shared/Toast";
 
 import {
   HCM_ID,
@@ -109,6 +110,55 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: LABEL.action.confirm }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/confirmation`, undefined));
+  });
+
+  it("mở bằng ?highlight=<id dòng> (từ toast sau khi cất thùng): dòng đó nổi, URL được dọn", async () => {
+    const lines = [apiLine({ id: "line-a" }), apiLine({ id: "line-b" })];
+    mockReceiptApi(ROLES.reader, { [PATH]: () => apiReceipt({ status: "IN_PUTAWAY", lines }) }, {});
+    renderReceiptScreen(<ReceiptDetail id={RECEIPT_ID} />, "?highlight=line-b");
+    const table = within(
+      await screen.findByRole("region", { name: LABEL.linesConfirmedTitle }),
+    ).getByRole("table");
+    await waitFor(() =>
+      expect(table.querySelectorAll("tr[data-row-highlight='on']")).toHaveLength(1),
+    );
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+  });
+
+  describe("toast sau khi xác nhận nhập kho (WF03: việc kế tiếp)", () => {
+    async function confirmReceipt(permissions: readonly PermissionCode[]) {
+      const user = userEvent.setup();
+      const success = vi.spyOn(toast, "success").mockImplementation(() => undefined);
+      const { post } = renderDetail(permissions, apiReceipt({ lines: [apiLine()] }));
+      await user.click(await screen.findByRole("button", { name: LABEL.action.confirm }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: LABEL.action.confirm }));
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      await waitFor(() => expect(success).toHaveBeenCalled());
+      return success;
+    }
+
+    it("phiếu sang In Putaway + vào được màn Cất hàng → nút 'Cất hàng theo phiếu →' tới màn Cất hàng của kho, lọc theo phiếu", async () => {
+      const success = await confirmReceipt([
+        ...ROLES.warehouseStaff,
+        PUTAWAY_TASK_PERMISSIONS.viewPage,
+      ]);
+      expect(success).toHaveBeenCalledWith(TOAST_MESSAGES.receipt.confirmed, undefined, {
+        id: `receipt-confirmed:${RECEIPT_ID}`,
+        action: {
+          label: TOAST_MESSAGES.nextStep.openPutaway,
+          href: ADMIN_ROUTES.warehouseMap.putawayForReceipt("HCM", RECEIPT_ID),
+        },
+      });
+    });
+
+    it("không vào được màn Cất hàng → toast thường, không nút", async () => {
+      const success = await confirmReceipt(ROLES.warehouseStaff);
+      expect(success).toHaveBeenCalledWith(TOAST_MESSAGES.receipt.confirmed, undefined, {
+        id: `receipt-confirmed:${RECEIPT_ID}`,
+        action: undefined,
+      });
+    });
   });
 
   it("huỷ phiếu nháp qua ConfirmDialog → POST /cancellation", async () => {

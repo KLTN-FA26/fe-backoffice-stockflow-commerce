@@ -8,6 +8,7 @@ import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_ROUTES, RETURN_STORAGE_KEYS, RMA_PERMISSIONS } from "@/constants/returns";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -27,6 +28,8 @@ import { useReturnStatusFilter } from "./useReturnStatusFilter";
 const L = RETURN_LABELS;
 const NO_SORT = new Set<string>();
 const TABS = ["open", "all"] as const;
+/** Mở trang ở "Tất cả" (WF05, chủ sở hữu chốt); "Đang xử lý" là một tab chọn thêm (`?tab=open`). */
+const DEFAULT_TAB = "all" satisfies (typeof TABS)[number];
 type Tab = (typeof TABS)[number] | "vat";
 const ROUTE_SEGMENT = RETURN_ROUTES.list.split("/").at(-1);
 
@@ -34,15 +37,15 @@ function ReturnListContent() {
   const router = useRouter();
   const canRead = useCan(RMA_PERMISSIONS.read);
   const paged = usePagedList(RETURN_STORAGE_KEYS.listConfig, NO_SORT);
-  const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("open"));
+  const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault(DEFAULT_TAB));
   // `?vatAdjustment=true` là link của menu Kế toán / thông báo EINVOICE_RETURN_UNADJUSTED — tab riêng
   const [vat, setVat] = useQueryState("vatAdjustment", parseAsBoolean);
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const search = useDebouncedValue(q, 300);
   const active: Tab = vat ? "vat" : tab;
   const status = useReturnStatusFilter(active === "open");
-  // Q-8: "Khách của tôi" — mặc định bật ở hồ sơ Kinh doanh; chờ biết hồ sơ rồi mới tải
-  const mine = useResponsibleToMeFilter();
+  // Q-8: "Khách của tôi" — trang mở ra thấy tất cả, kể cả hồ sơ Kinh doanh (WF05): chỉ bật khi URL nói; chờ biết hồ sơ rồi mới tải
+  const mine = useResponsibleToMeFilter({ defaultForSales: false });
   const query = useReturns(
     {
       page: paged.apiPage,
@@ -54,6 +57,8 @@ function ReturnListContent() {
     },
     { enabled: canRead && mine.value !== undefined },
   );
+  // Vào bằng nút của toast sau khi kho xác nhận phiếu (`?highlight=<id yêu cầu>`): yêu cầu nổi lên rồi mờ
+  const highlight = useRowHighlight(!!query.data);
   const { headerFilters, columnState, columns } = useReturnTableConfig(
     active === "vat",
     status,
@@ -70,7 +75,7 @@ function ReturnListContent() {
     void setQ("");
     status.clear();
     headerFilters.clear();
-    // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+    // Về mặc định (tắt "Khách của tôi")
     mine.reset();
     paged.resetPage();
   };
@@ -124,6 +129,7 @@ function ReturnListContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.id}
+        rowHighlight={(row) => highlight.phaseOf(row.id)}
         onRowClick={(row) => router.push(RETURN_ROUTES.detail(row.id))}
         noun="yêu cầu trả hàng"
         errorCopy={RETURN_COPY}
