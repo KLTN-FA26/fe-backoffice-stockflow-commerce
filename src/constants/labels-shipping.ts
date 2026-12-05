@@ -134,8 +134,8 @@ export const SHIPPING_UI_LABELS = {
       manifest: "Biên bản bàn giao",
       handover: "Xác nhận bàn giao",
       refresh: "Tải lại",
-      /** Mở phiếu sơ đồ xếp của xe này trong kế hoạch xếp xe (chỉ chuyến có kế hoạch). */
-      viewLayout: "Xem sơ đồ xếp xe",
+      /** Mở phiếu xếp hàng của xe này trong kế hoạch xếp xe (chỉ chuyến có kế hoạch). */
+      viewLayout: "Xem phiếu xếp hàng",
     },
     /** Dòng "Chưa bàn giao được" dưới nút (R7): mỗi lý do khoá nút một dòng. */
     handoverMissing: {
