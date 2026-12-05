@@ -173,7 +173,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "standard-prices",
         "customer-prices",
         "lot-trace",
-        // VC-14: Sale xem % dự phòng của ước tính vận chuyển (chỉ đọc)
+        // VC-14: Sale xem bảng giá vận chuyển theo khoảng cách (chỉ đọc)
         "freight-settings",
         "pricing-settings",
         "canned-responses",
@@ -219,15 +219,16 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "attributes",
         "standard-prices",
         "customer-prices",
-        // VC-13, VC-14: % dự phòng của ước tính vận chuyển và công tắc ghép đơn
+        // VC-13, VC-14: bảng giá vận chuyển theo khoảng cách và công tắc ghép đơn
         "freight-settings",
         "pricing-settings",
       ]),
       group("sales-lead", G.reportsReconcile, ChartColumn, [
         "receivables",
+        // Màn tài chính của Kế toán: QLKD cũng xem (`reporting-finance`, V20270325000400, quyết định 05/12)
+        "finance-overview",
+        "contract-payments",
         "stock-summary",
-        // VC-15 (quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin
-        "freight-pnl",
       ]),
       group("sales-lead", G.rareLookup, Archive, [
         "installments",
@@ -282,7 +283,6 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "finance-overview",
         "contract-payments",
         "stock-summary",
-        "freight-pnl",
       ]),
     ],
     hidden: ["delivery-failures"],

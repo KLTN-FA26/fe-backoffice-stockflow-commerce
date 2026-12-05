@@ -5,6 +5,7 @@ import { Lock } from "lucide-react";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { COMBOBOX_ITEM_CLASS, InputCombobox } from "@/components/shared/InputCombobox";
+import { StatusTag } from "@/components/shared/StatusTag";
 import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 
 import type { CustomerSku } from "@/features/quote/types";
@@ -56,15 +57,34 @@ export function QuoteSkuField({
   if (locked || readOnly) {
     const shown = readOnly ?? chosen ?? { sku: value, name: null };
     return (
-      <div id={id} role="group" aria-label={ariaLabel} className="min-w-0 py-1.5">
-        <p className="text-ink-primary text-sm font-medium break-words">{skuLabel(shown)}</p>
-        <p className={`text-ink-secondary text-xs ${MONO}`}>{shown.sku}</p>
-        {locked && (
-          <p className="text-ink-secondary mt-0.5 flex items-center gap-1 text-xs">
-            <Lock className="size-3" aria-hidden="true" />
-            {QUOTE_FORM_LABELS.skuLocked}
-          </p>
-        )}
+      // Two lines, the height of an input (h-9): the name, then the code and the badge; each cut with "…" and whole in
+      // the tooltip, so every row of the table stays one height (owner 06/12/2026).
+      <div
+        id={id}
+        role="group"
+        aria-label={ariaLabel}
+        className="flex h-9 min-w-0 flex-col justify-center"
+      >
+        <p
+          className="text-ink-primary truncate text-sm leading-5 font-medium"
+          title={skuLabel(shown)}
+        >
+          {skuLabel(shown)}
+        </p>
+        <p className="flex min-w-0 items-center gap-1.5 text-xs leading-4">
+          <span className={`text-ink-secondary truncate ${MONO}`} title={shown.sku}>
+            {shown.sku}
+          </span>
+          {locked && (
+            <span title={QUOTE_FORM_LABELS.skuLocked} className="shrink-0">
+              <StatusTag>
+                <Lock className="size-2.5" aria-hidden="true" />
+                <span aria-hidden="true">{QUOTE_FORM_LABELS.skuLockedBadge}</span>
+                <span className="sr-only">{QUOTE_FORM_LABELS.skuLocked}</span>
+              </StatusTag>
+            </span>
+          )}
+        </p>
       </div>
     );
   }

@@ -109,10 +109,12 @@ describe("Phụ phí theo thùng khách thấy (B4)", () => {
   it("nhập phụ phí / thùng → thành tiền = phụ phí × thùng; thiếu lý do thì báo, có lý do thì hết", async () => {
     renderFees([]);
     const user = userEvent.setup();
-    const table = screen.getByRole("table", { name: "Phụ phí đơn ít thùng" });
+    const table = screen.getByRole("table", { name: "Phí theo sản phẩm" });
     const perCarton = within(table).getByLabelText("Phụ phí / thùng dòng 1");
     await user.type(perCarton, "1500");
-    expect(within(table).getByRole("row", { name: /^1/ })).toHaveTextContent(/30\.000/);
+    expect(within(table).getByRole("row", { name: /^Phụ phí đơn ít thùng/ })).toHaveTextContent(
+      /20 thùng.*30\.000/,
+    );
     expect(await screen.findByText("Ghi lý do phụ phí")).toBeVisible();
     await user.type(within(table).getByLabelText("Lý do phụ phí dòng 1"), "Đơn ít thùng");
     await waitFor(() => expect(screen.queryByText("Ghi lý do phụ phí")).toBeNull());
@@ -133,5 +135,21 @@ describe("S8: câu phí khuôn nói khi nào và vì sao", () => {
       "SALES_STAFF",
     );
     expect(screen.getByText("Không có phí khuôn")).toBeInTheDocument();
+  });
+});
+
+describe("Bảng phí nhóm theo SKU (chủ dự án 06/12/2026)", () => {
+  it("đầu nhóm là dòng + SKU; phí khuôn và phụ phí là hai hàng của nhóm; phí vận chuyển là ô tổng tự tính", () => {
+    mockApi("SALES_STAFF");
+    renderScreen(<Harness />, "SALES_STAFF");
+    const table = screen.getByRole("table", { name: "Phí theo sản phẩm" });
+    const groups = within(table).getAllByRole("rowgroup").slice(1);
+    expect(groups).toHaveLength(1);
+    const [group] = groups;
+    if (!group) throw new Error("no fee group");
+    expect(within(group).getByRole("columnheader", { name: `Dòng 1 · ${SKU}` })).toBeVisible();
+    expect(within(group).getByRole("rowheader", { name: "Phí khuôn / bản in" })).toBeVisible();
+    expect(within(group).getByRole("rowheader", { name: "Phụ phí đơn ít thùng" })).toBeVisible();
+    expect(screen.getByText("Tự tính")).toBeVisible();
   });
 });

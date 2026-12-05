@@ -73,6 +73,18 @@ export const beBatchPaymentSchema = z.object({
   currency: z.string(),
   blocksHandover: z.boolean(),
   installments: z.array(beBlockingInstallmentSchema).nullish(),
+  /**
+   * K5: Sale đã cho đợt giao trước khi thu (lần cho phép còn hiệu lực `handoverGrantId`). Lần cho phép chỉ bỏ tiền trước
+   * giao của CHÍNH đợt này khỏi `dueBeforeHandover`; tiền trả khi ký và tiền trước giao không gắn đợt vẫn chặn
+   * (`blocksHandover` có thể vẫn true). `installments` vẫn liệt kê mọi khoản còn nợ.
+   */
+  handoverGranted: z.boolean().nullish(),
+  handoverGrantId: z.string().nullish(),
+  /**
+   * BE #646: mọi khoản đang chặn đợt là tiền trước giao của chính đợt → cho giao trước mới mở được đợt; false khi đã
+   * cho, đợt đã giao / đã đóng, hoặc còn tiền khi ký. Nút "Cho giao trước" chỉ hiện khi true (vắng = không hiện).
+   */
+  handoverGrantable: z.boolean().nullish(),
 });
 
 export const beDeliveryBatchSchema = z.object({

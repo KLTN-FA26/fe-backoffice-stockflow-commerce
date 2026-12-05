@@ -57,6 +57,9 @@ const register = (overrides: Record<string, unknown> = {}) =>
     prefix: "hn",
     name: "Kho Hà Nội",
     address: "Lô CN2, KCN Bắc Thăng Long",
+    latitude: 21.1,
+    longitude: 105.8,
+    geoSource: "GOONG",
     mapUnit: "M",
     mapWidth: 30,
     mapHeight: 20,
@@ -115,6 +118,26 @@ describe("khai báo kho → vẽ bản đồ", () => {
   it("NV kho không tạo được kho / kệ (403)", async () => {
     actAs(STAFF);
     expect((await register()).status).toBe(403);
+  });
+
+  it("gộp địa chỉ kho 05/12: NV kho không đặt được địa chỉ kho (403)", async () => {
+    actAs(STAFF);
+    const hcm = warehousePageDto
+      .parse((await call("GET", "/warehouses")).data)
+      .items.find((w) => w.prefix === "HCM");
+    const body = { address: "KCN", latitude: 10.8, longitude: 106.7, geoSource: "GOONG" };
+    expect(
+      (await call("POST", `/warehouses/${hcm?.id}/address`, { ...body, version: 0 })).status,
+    ).toBe(403);
+  });
+
+  it("gộp địa chỉ kho 05/12: thiếu điểm → WAREHOUSE_ADDRESS_POINT_REQUIRED; nửa điểm / nguồn lạ → VALIDATION_FAILED", async () => {
+    const none = { latitude: undefined, longitude: undefined, geoSource: undefined };
+    expect(code(await register(none))).toBe("WAREHOUSE_ADDRESS_POINT_REQUIRED");
+    expect(code(await register({ longitude: undefined }))).toBe("VALIDATION_FAILED");
+    expect(code(await register({ geoSource: "MANUAL" }))).toBe("VALIDATION_FAILED");
+    const created = warehouseDto.parse((await register()).data);
+    expect(created).toMatchObject({ latitude: 21.1, longitude: 105.8, geoSource: "GOONG" });
   });
 
   it("đặt kệ → tầng → tự sinh bin: mã vị trí PREFIX-KỆ-TẦNG-BIN (BR-10, BR-14)", async () => {

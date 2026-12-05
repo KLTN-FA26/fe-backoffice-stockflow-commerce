@@ -6,7 +6,16 @@ import { toast } from "@/components/shared/Toast";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { DesignReviewDetail } from "..";
-import { ARTIFACTS, CUSTOMER, CUSTOMER_ID, DESIGN_ID, PENDING_DESIGN } from "./fixtures";
+import {
+  ARTIFACTS,
+  CUSTOMER,
+  CUSTOMER_ID,
+  DESIGN_ID,
+  fillCustomerSku,
+  PENDING_DESIGN,
+  skuCheckRoute,
+  TYPED_SKU,
+} from "./fixtures";
 
 import type { RouteTable } from "@/test/api-screen";
 
@@ -38,6 +47,7 @@ function routes(extra: RouteTable = {}): RouteTable {
     [`${detailUrl}/artifacts`]: () => ARTIFACTS,
     [`${detailUrl}/history`]: () => bePage([]),
     [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+    ...skuCheckRoute(DESIGN_ID),
     ...extra,
   };
 }
@@ -74,13 +84,18 @@ describe("Design review — round 5", () => {
       await within(dialog).findByText("Kiểm tra file mô tả thiết kế có lỗi chặn:"),
     ).toBeInTheDocument();
     expect(within(dialog).getByText(/Font chưa nhúng — Font Roboto/)).toBeInTheDocument();
+    await fillCustomerSku(user, dialog);
     const confirm = within(dialog).getByRole("button", { name: "Duyệt" });
     expect(confirm).toBeDisabled();
     await user.click(within(dialog).getByLabelText("Tôi đã xem lỗi chặn và vẫn duyệt"));
     expect(confirm).toBeEnabled();
     await user.click(confirm);
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(reviewUrl, { version: 7, approved: true }),
+      expect(api.post).toHaveBeenCalledWith(reviewUrl, {
+        version: 7,
+        approved: true,
+        customerSku: TYPED_SKU,
+      }),
     );
   });
 
@@ -92,6 +107,7 @@ describe("Design review — round 5", () => {
     expect(
       await within(dialog).findByText("Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn."),
     ).toBeInTheDocument();
+    await fillCustomerSku(user, dialog);
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeEnabled();
   });
 
@@ -105,6 +121,7 @@ describe("Design review — round 5", () => {
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn.");
     expect(screen.queryByRole("checkbox", { name: /thiết kế tiếp theo/ })).toBeNull();
+    await fillCustomerSku(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));
     expect(api.get.mock.calls.some((call) => call[0] === "/designs/review-queue")).toBe(false);

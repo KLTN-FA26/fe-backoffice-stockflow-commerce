@@ -7,7 +7,9 @@ import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ReviewRoundDetail, ReviewRoundList } from "..";
 import { pendingInRound, roundProgress } from "../selectors";
-import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN } from "./fixtures";
+import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN, skuCheckRoute } from "./fixtures";
+
+import type { AxiosRequestConfig } from "axios";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -57,8 +59,13 @@ function round(overrides: Record<string, unknown> = {}) {
 }
 
 function open(post: Record<string, () => unknown> = {}, data: unknown = round()) {
+  const ids = (data as { designs?: { designId: string }[] }).designs?.map((d) => d.designId) ?? [];
   const api = mockApi("PRODUCTION_COORDINATOR", {
-    get: { [roundUrl]: () => data, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
+    get: {
+      [roundUrl]: () => data,
+      [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      ...Object.assign({}, ...ids.map((id) => skuCheckRoute(id))),
+    },
     post,
   });
   renderScreen(<ReviewRoundDetail roundId={ROUND_ID} />, "PRODUCTION_COORDINATOR");
@@ -72,9 +79,32 @@ const designsPanel = () => screen.findByRole("region", { name: "Thiết kế tro
 const rowWith = (scope: HTMLElement, text: string) =>
   within(scope).getByText(text).closest("tr") as HTMLElement;
 
+/** BE `customer-sku-check` trả 409 `CUSTOMER_SKU_TAKEN` cho `taken` (mọi thiết kế), mã khác thì dùng được. */
+function mockTaken(api: ReturnType<typeof mockApi>, taken: string) {
+  const original = api.get.getMockImplementation();
+  api.get.mockImplementation(async (url: string, config?: AxiosRequestConfig) => {
+    const sku = (config?.params as { sku?: string } | undefined)?.sku;
+    if (url.endsWith("/customer-sku-check") && sku === taken)
+      throw apiError(409, "CUSTOMER_SKU_TAKEN", undefined, `SKU ${taken} đã được dùng.`);
+    if (!original) throw new Error("no mock");
+    return original(url, config);
+  });
+}
+
+/** Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`) rồi chờ BE báo dùng được. */
+async function fillAllSkus(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  const inputs = within(dialog).getAllByRole("textbox", { name: /^SKU riêng của khách — / });
+  for (const [i, input] of inputs.entries()) await user.type(input, `T${i}`);
+  await waitFor(
+    () => expect(within(dialog).getAllByText("SKU dùng được")).toHaveLength(inputs.length),
+    { timeout: 3000 },
+  );
+}
+
 async function runApproveAll(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await approveAllButton());
   const dialog = await screen.findByRole("dialog");
+  await fillAllSkus(user, dialog);
   await user.click(within(dialog).getByRole("button", { name: "Duyệt tất cả" }));
 }
 
@@ -195,7 +225,7 @@ describe("Danh sách vòng duyệt", () => {
 });
 
 describe("Chi tiết vòng duyệt", () => {
-  it("Duyệt tất cả gửi đúng {designs:[{id,version}]} chỉ của thiết kế còn chờ", async () => {
+  it("Duyệt tất cả gửi đúng {designs:[{id,version,customerSku}]} chỉ của thiết kế còn chờ", async () => {
     const api = open({
       [approvalsUrl]: () => ({
         outcomes: [
@@ -226,8 +256,8 @@ describe("Chi tiết vòng duyệt", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(approvalsUrl, {
         designs: [
-          { id: D1, version: 7 },
-          { id: D2, version: 9 },
+          { id: D1, version: 7, customerSku: "CUP-12OZ-WHT-T0" },
+          { id: D2, version: 9, customerSku: "CUP-12OZ-WHT-T1" },
         ],
       }),
     );
@@ -314,6 +344,7 @@ describe("Chi tiết vòng duyệt", () => {
     await user.click(await approveAllButton());
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Còn 2 thiết kế nữa/)).toBeInTheDocument();
+    await fillAllSkus(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt tất cả" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     const body = api.post.mock.calls[0]?.[1] as { designs: { id: string }[] };
@@ -346,6 +377,36 @@ describe("Chi tiết vòng duyệt", () => {
     );
   });
 
+  it("12 §4.5: ô SKU điền sẵn SKU quy cách; thiếu đuôi / trùng nhau / BE báo đã dùng → không bấm được Duyệt tất cả", async () => {
+    const api = open();
+    mockTaken(api, "CUP-12OZ-WHT-DUNG");
+    const user = userEvent.setup();
+    await user.click(await approveAllButton());
+    const dialog = await screen.findByRole("dialog");
+    const [a, b] = within(dialog).getAllByRole("textbox", { name: /^SKU riêng của khách — / });
+    expect(a).toHaveValue("CUP-12OZ-WHT-");
+    const confirm = within(dialog).getByRole("button", { name: "Duyệt tất cả" });
+    expect(confirm).toBeDisabled();
+    expect(
+      within(dialog).getAllByText(/phải bắt đầu bằng CUP-12OZ-WHT- và có thêm phần đuôi/),
+    ).toHaveLength(2);
+    // Trùng nhau trong cùng lần duyệt (so theo mã BE lưu: in hoa).
+    await user.type(a as HTMLElement, "x1");
+    await user.type(b as HTMLElement, "X1");
+    expect(
+      await within(dialog).findAllByText("Trùng SKU với một thiết kế khác trong lần duyệt này"),
+    ).toHaveLength(2);
+    expect(confirm).toBeDisabled();
+    // BE báo đã có người dùng mã → hiện câu của BE ở đúng ô.
+    await user.clear(b as HTMLElement);
+    await user.type(b as HTMLElement, "CUP-12OZ-WHT-DUNG");
+    expect(
+      await within(dialog).findByText("SKU CUP-12OZ-WHT-DUNG đã được dùng."),
+    ).toBeInTheDocument();
+    expect(confirm).toBeDisabled();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it("vòng đã đóng → không có nút Duyệt tất cả", async () => {
     open({}, round({ closedAt: "2026-11-20T01:00:00Z" }));
     // Hồ sơ vòng: "Đóng lúc" có giờ đóng (vòng mở thì là "—")
@@ -368,13 +429,14 @@ describe("Chi tiết vòng duyệt", () => {
 
   it("thẻ còn chờ dẫn tới chi tiết thiết kế kèm ?round=", async () => {
     open();
-    // Chỉ hai thiết kế còn chờ có menu "⋯" với "Xem & quyết định"
+    // Hai thiết kế còn chờ có "Xem & quyết định"; bản đã duyệt có "Xem chi tiết" (12 BR-03); bản trả lại không có menu
     const menus = await within(await designsPanel()).findAllByRole("button", {
       name: /^Thao tác — /,
     });
     expect(menus.map((menu) => menu.getAttribute("aria-label"))).toEqual([
       "Thao tác — Ly A",
       "Thao tác — Ly B",
+      "Thao tác — Ly C",
     ]);
     const user = userEvent.setup();
     for (const [index, id] of [D1, D2].entries()) {
@@ -385,6 +447,12 @@ describe("Chi tiết vòng duyệt", () => {
       );
       await user.keyboard("{Escape}");
     }
+    await user.click(menus[2] as HTMLElement);
+    expect(await screen.findByRole("link", { name: "Xem chi tiết" })).toHaveAttribute(
+      "href",
+      `/admin/designs/review-queue/${D3}?round=${ROUND_ID}`,
+    );
+    expect(screen.queryByRole("link", { name: "Xem & quyết định" })).not.toBeInTheDocument();
   });
 
   it("hết giờ / mất kết nối: không gửi lại, tải lại vòng", async () => {

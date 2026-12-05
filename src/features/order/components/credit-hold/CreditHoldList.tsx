@@ -23,6 +23,7 @@ import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ListToolbar } from "@/components/shared/ListToolbar";
+import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { RefetchBar } from "@/components/shared/RefetchBar";
 
@@ -179,7 +180,11 @@ function CreditHoldListContent() {
             <>
               <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
               <DataTable
-                columns={visibleColumns}
+                columns={moneyTableColumns(visibleColumns, {
+                  orderNumber: "code",
+                  placedAt: "date",
+                  waiting: "status",
+                })}
                 data={query.data.items}
                 stickyHeader
                 rowKey={(row) => row.order.orderId}

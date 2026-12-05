@@ -132,6 +132,7 @@ export function ReviewActions({
       )}
       <ApproveDialog
         designId={design.id}
+        sourceSku={design.sku ?? null}
         printFileId={printFileId}
         open={dialog === "approve"}
         onOpenChange={(next) => !next && setDialog(null)}
@@ -139,7 +140,7 @@ export function ReviewActions({
         error={
           error && suggestReturn ? `${error} Có thể bấm "${DESIGN_REVIEW_LABELS.return}".` : error
         }
-        onConfirm={(notes) => send({ approved: true, notes })}
+        onConfirm={(notes, customerSku) => send({ approved: true, notes, customerSku })}
       />
       <ReturnDialog
         open={dialog === "return"}

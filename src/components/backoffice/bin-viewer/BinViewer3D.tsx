@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { BIN_PACKING_LABELS, BIN_PACKING_LIMITS, BIN_VIEW_KINDS } from "@/constants";
 
 import { binCameraPosition, binScene } from "./bin-scene";
+import { BinDimensions } from "./BinDimensions";
+import { CartonInfoCard } from "./BinViewerOverlays";
 import { useBinSceneColors } from "./use-bin-scene-colors";
 
 import type { BinViewKind } from "@/constants";
@@ -19,7 +21,8 @@ export interface BinViewer3DProps {
   code: string;
   bin: BinViewerBin;
   cartons: readonly BinViewerCarton[];
-  heightPx?: number;
+  /** Chiều cao khung (px hoặc độ dài CSS). */
+  height?: number | string;
 }
 
 interface ViewRequest {
@@ -74,7 +77,17 @@ function BinFrame({ scene, colors }: { scene: BinScene; colors: BinSceneColors }
   );
 }
 
-function CartonBox({ box, colors }: { box: SceneBox; colors: BinSceneColors }) {
+function CartonBox({
+  box,
+  colors,
+  selected,
+  onSelect,
+}: {
+  box: SceneBox;
+  colors: BinSceneColors;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
   const color =
     box.tone === "incoming"
       ? colors.incoming
@@ -83,7 +96,14 @@ function CartonBox({ box, colors }: { box: SceneBox; colors: BinSceneColors }) {
         : colors.carton;
   const reserved = box.tone === "reserved";
   return (
-    <mesh position={box.position}>
+    <mesh
+      position={box.position}
+      onClick={(event) => {
+        // Chỉ thùng gần camera nhất nhận click, không xuyên xuống thùng phía sau
+        event.stopPropagation();
+        onSelect(box.id);
+      }}
+    >
       <boxGeometry args={box.size} />
       <meshStandardMaterial
         color={color}
@@ -91,8 +111,13 @@ function CartonBox({ box, colors }: { box: SceneBox; colors: BinSceneColors }) {
         opacity={reserved ? 0.35 : 1}
         depthWrite={!reserved}
         roughness={0.85}
+        emissive={colors.incoming}
+        emissiveIntensity={selected ? 0.35 : 0}
       />
-      <Edges color={box.tone === "standing" ? colors.cartonEdge : color} />
+      <Edges
+        color={selected ? colors.incoming : box.tone === "standing" ? colors.cartonEdge : color}
+        lineWidth={selected ? 2.5 : 1}
+      />
       {box.tone === "incoming" && (
         <Html center position={[0, box.size[1] / 2 + 0.08, 0]} zIndexRange={[20, 0]}>
           <span className="bg-bg-surface/90 text-ink-primary border-border-default rounded border px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[11px] whitespace-nowrap shadow-sm">
@@ -113,18 +138,20 @@ export function BinViewer3D({
   code,
   bin,
   cartons,
-  heightPx = BIN_PACKING_LIMITS.viewerHeightPx,
+  height = BIN_PACKING_LIMITS.viewerHeight,
 }: BinViewer3DProps) {
   const colors = useBinSceneColors();
   const scene = useMemo(() => binScene(bin, cartons), [bin, cartons]);
   const [request, setRequest] = useState<ViewRequest | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = cartons.find((carton) => carton.id === selectedId) ?? null;
   const [iso] = useState(() => binCameraPosition("iso", scene.cameraDistance, scene.height));
   return (
     <div
       role="group"
       aria-label={V.ariaLabel(code)}
       className="border-border-default bg-bg-subtle relative w-full overflow-hidden rounded-(--card-radius) border"
-      style={{ height: heightPx, minHeight: heightPx }}
+      style={{ height, minHeight: height }}
     >
       <div
         role="group"
@@ -147,7 +174,9 @@ export function BinViewer3D({
       <p className="border-border-default bg-bg-surface/90 text-ink-secondary absolute bottom-2 left-2 z-10 rounded border px-2 py-0.5 text-[11px]">
         {scene.openTop ? `${V.caption} · ${V.openTop}` : V.caption}
       </p>
+      <CartonInfoCard carton={selected} onClose={() => setSelectedId(null)} />
       <Canvas
+        onPointerMissed={() => setSelectedId(null)}
         camera={{ position: iso, fov: 38 }}
         dpr={[1, 1.75]}
         gl={{ antialias: true, preserveDrawingBuffer: true }}
@@ -158,8 +187,15 @@ export function BinViewer3D({
         <directionalLight position={[6, 10, -6]} intensity={1.1} />
         <directionalLight position={[-6, 4, 6]} intensity={0.35} />
         <BinFrame scene={scene} colors={colors} />
+        <BinDimensions scene={scene} bin={bin} />
         {scene.boxes.map((box) => (
-          <CartonBox key={box.id} box={box} colors={colors} />
+          <CartonBox
+            key={box.id}
+            box={box}
+            colors={colors}
+            selected={box.id === selectedId}
+            onSelect={setSelectedId}
+          />
         ))}
         <OrbitControls
           makeDefault

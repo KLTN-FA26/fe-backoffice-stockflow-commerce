@@ -12,8 +12,10 @@
  */
 
 import { registerMockRoute } from "./mock-adapter";
+import { liveHandoverGrant } from "./mock-handover-grants";
 import {
   mockInstallments,
+  deliveryBatchIdOf,
   mockReceipts,
   mockToday,
   nextMockPaymentId,
@@ -73,6 +75,12 @@ export function installmentWire(i: MockInstallment, withReceipts = false) {
     name: i.name,
     milestone: i.milestone,
     deliveryBatchSeq: i.deliveryBatchSeq,
+    deliveryBatchId: deliveryBatchIdOf(i),
+    // K5: lần cho giao trước còn hiệu lực chỉ gắn vào tiền trước giao của CHÍNH đợt giao đó
+    handoverGrantId:
+      i.milestone === "BEFORE_DELIVERY" && i.deliveryBatchSeq !== null
+        ? (liveHandoverGrant(i.orderId, deliveryBatchIdOf(i) ?? "")?.id ?? null)
+        : null,
     amount: i.amount,
     paidAmount: i.paidAmount,
     reducedAmount: i.reducedAmount,
@@ -88,8 +96,25 @@ export function installmentWire(i: MockInstallment, withReceipts = false) {
   };
 }
 
-const receiptWire = (r: MockReceipt, withFacts: boolean) => ({
+/**
+ * Phiếu trên dây: giao dịch ngân hàng lồng `bankTransaction` như BE (đọc qua `bank_transaction.receipt_id`), null với
+ * phiếu nhập tay và phiếu đã huỷ (giao dịch về lại hàng chờ).
+ */
+const receiptWire = (
+  { bankTransactionId, providerTransactionId, bankReference, ...r }: MockReceipt,
+  withFacts: boolean,
+) => ({
   ...r,
+  bankTransaction:
+    bankTransactionId && r.status === "RECORDED"
+      ? {
+          id: bankTransactionId,
+          providerTransactionId,
+          bankReference,
+          gateway: null,
+          transactionAt: null,
+        }
+      : null,
   lines: r.lines.map((line) => {
     const i = withFacts ? byId(line.installmentId) : undefined;
     return {
@@ -139,8 +164,15 @@ function listInstallments(config: AxiosRequestConfig) {
   const overdue = q.get("overdue");
   const owing = q.get("owing") === "true";
   const status = q.get("status");
+  // bo-26 / bo-27 (BE PR #497): đúng số còn phải thu; tìm theo số hợp đồng / số đơn
+  const outstanding = q.get("outstanding");
+  const search = q.get("search")?.trim().toLowerCase() ?? "";
   const rows = mockInstallments().filter(
     (i) =>
+      (outstanding === null || outstandingOf(i) === Number(outstanding)) &&
+      (!search ||
+        i.contractNumber.toLowerCase().includes(search) ||
+        i.orderNumber.toLowerCase().includes(search)) &&
       (!q.get("customerId") || i.customerId === q.get("customerId")) &&
       (!q.get("orderId") || i.orderId === q.get("orderId")) &&
       (!status || statusOf(i) === status) &&
@@ -195,7 +227,18 @@ function orderInstallments(orderId: string) {
 
 type Line = { installmentId: string; amount: number };
 
-function recordReceipt(body: Record<string, unknown>) {
+/** Nguồn gốc ngân hàng của phiếu lập từ một giao dịch SePay (K2) — gán giao dịch vào đợt. */
+export interface MockReceiptOrigin {
+  bankTransactionId: string;
+  providerTransactionId: string | null;
+  bankReference: string | null;
+}
+
+/**
+ * Lập phiếu thu (BR-02..BR-05). `origin`: phiếu lập khi gán một giao dịch ngân hàng vào đợt — giữ giao dịch, không có
+ * người ghi (hệ thống lập theo lệnh gán).
+ */
+export async function recordReceipt(body: Record<string, unknown>, origin?: MockReceiptOrigin) {
   const reference = text(body.reference);
   const receivedOn = text(body.receivedOn);
   const customerId = text(body.customerId);
@@ -256,9 +299,18 @@ function recordReceipt(body: Record<string, unknown>) {
     voidedAt: null,
     voidReason: null,
     lines: lines.map((l) => ({ installmentId: l.installmentId, amount: Number(l.amount) })),
+    bankTransactionId: origin?.bankTransactionId ?? null,
+    providerTransactionId: origin?.providerTransactionId ?? null,
+    bankReference: origin?.bankReference ?? null,
+    recordedByName: origin ? null : await currentUserName(),
   };
   mockReceipts().unshift(saved);
   return ok(receiptWire(saved, true), 201);
+}
+
+async function currentUserName(): Promise<string | null> {
+  const { useAuthStore } = await import("@/lib/auth/auth-store");
+  return useAuthStore.getState().user?.fullName ?? null;
 }
 
 async function voidReceipt(id: string, body: Record<string, unknown>) {
@@ -403,7 +455,7 @@ export function registerPaymentMockRoutes(): void {
       : fail(404, "PAYMENT_RECEIPT_NOT_FOUND", "Payment receipt not found");
   });
   registerMockRoute("POST", "/payment-receipts", async (config) =>
-    (await can("payment-receipts:CREATE")) ? recordReceipt(bodyOf(config)) : forbidden(),
+    (await can("payment-receipts:CREATE")) ? await recordReceipt(bodyOf(config)) : forbidden(),
   );
   registerMockRoute("POST", "/payment-receipts/:id/void", async (config) =>
     (await can("payment-receipts:UPDATE"))

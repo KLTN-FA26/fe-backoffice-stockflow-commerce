@@ -6,11 +6,13 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import {
+  getBankSummary,
   getBankTransaction,
   listBankTransactions,
   listCustomerInstallments,
   listMatchingInstallments,
   searchInstallments,
+  type BankFilterParams,
   type ListBankTransactionParams,
 } from "./api";
 
@@ -18,6 +20,8 @@ import type { BankTransaction } from "./types";
 
 export const bankTransactionKeys = {
   ...createQueryKeys<ListBankTransactionParams>("bank-transactions"),
+  /** Dưới root `bank-transactions`: gán / bỏ qua một giao dịch (invalidate `all`) làm mới tổng. */
+  summary: (filters: BankFilterParams) => ["bank-transactions", "summary", filters] as const,
   installments: (customerId: string) => ["bank-transactions", "installments", customerId] as const,
   matchingInstallments: (amount: number, customerId: string | null) =>
     ["bank-transactions", "installments", "matching", amount, customerId ?? ""] as const,
@@ -34,6 +38,16 @@ export const useBankTransaction = createDetailQuery<BankTransaction>(
   bankTransactionKeys,
   getBankTransaction,
 );
+
+/** Số giao dịch + tổng tiền về theo đúng bộ lọc của bảng (K2). */
+export function useBankSummary(filters: BankFilterParams, enabled: boolean) {
+  return useQuery({
+    queryKey: bankTransactionKeys.summary(filters),
+    queryFn: ({ signal }) => getBankSummary(filters, signal),
+    enabled,
+    ...QUERY_TIMES.list,
+  });
+}
 
 /** Đợt của khách để gán — chỉ khi form đang mở và đã chọn khách. */
 export function useCustomerInstallments(customerId: string | null, enabled: boolean) {

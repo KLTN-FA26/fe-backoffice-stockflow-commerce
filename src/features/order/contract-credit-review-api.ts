@@ -7,11 +7,14 @@ import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 
 import { ORDERS_PATH } from "./api";
-import { contractCreditReviewPageDtoSchema } from "./contract-credit-review-schemas";
+import {
+  contractCreditReviewPageDtoSchema,
+  liveCreditOverdueReportSchema,
+} from "./contract-credit-review-schemas";
 import { salesContractDtoSchema } from "./sales-contract-schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
-import type { ContractCreditReview } from "./contract-credit-review-schemas";
+import type { ContractCreditReview, LiveCreditOverdue } from "./contract-credit-review-schemas";
 import type { SalesContract } from "./sales-contract-schemas";
 
 export interface ListContractCreditReviewParams extends ListQueryParams {
@@ -34,6 +37,23 @@ export async function listContractCreditReviews(
     signal,
   });
   return contractCreditReviewPageDtoSchema.parse(data);
+}
+
+/**
+ * Quá hạn của khách tính HÔM NAY (`GET /reports/receivables?customerId=`, `overdueForCreditCheck` = quá hạn + quá hạn đợt
+ * ký, cùng định nghĩa kiểm tra tín dụng dùng). Số trên hàng chờ là số CHỤP lúc Sale gửi duyệt (BE lưu lại, không tính
+ * lại) — hai số có thể khác nhau, nên hiện cả hai (accounting plan 1.4, K3). `null`: khách không còn nợ nào hôm nay.
+ */
+export async function getLiveCreditOverdue(
+  customerId: string,
+  signal?: AbortSignal,
+): Promise<LiveCreditOverdue | null> {
+  const { data } = await api.get<unknown>("/reports/receivables", {
+    params: { customerId, page: 0, size: 1 },
+    signal,
+  });
+  const report = liveCreditOverdueReportSchema.parse(data);
+  return report.rows.items.find((row) => row.customerId === customerId) ?? null;
 }
 
 export interface ContractCreditDecisionInput {

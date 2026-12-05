@@ -103,9 +103,10 @@ export function QuoteLinesEditor({
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-sm">
+            {/* Fixed layout (owner 06/12/2026): the header's widths hold, the product column takes the rest. */}
+            <table className="w-full min-w-[1040px] table-fixed text-sm">
               <caption className="sr-only">{L.caption}</caption>
-              <QuoteLinesHead />
+              <QuoteLinesHead wideLead={!!supplement} />
               <tbody className="divide-y divide-(--table-line)">
                 {lines.fields.map((field, index) => (
                   <QuoteLineRow
@@ -133,7 +134,8 @@ export function QuoteLinesEditor({
             </p>
           )}
           {supplement?.footer}
-          <div className="border-t border-(--table-line) px-4 py-3">
+          {/* px-3 like the table's cells: the totals end where the table's last column does. */}
+          <div className="border-t border-(--table-line) px-3 py-3">
             <QuoteTotalsPreview form={form} quote={quote} customerSkus={skus} />
           </div>
         </>

@@ -20,8 +20,8 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
     description:
       "Bên vận chuyển huỷ đơn khi xe đang xếp: chuyến về Chưa đặt xe với cùng sơ đồ. Quét dỡ từng kiện về khu xuất hàng; dỡ hết mới đặt xe lại.",
   },
-  /** In lại sơ đồ xếp của xe sau khi tính lại (docs 09 §4.2 bước 9: "xuất lại PDF sơ đồ xếp"). */
-  reprintLayout: "In lại sơ đồ xếp của xe",
+  /** In lại phiếu xếp hàng của xe sau khi tính lại (docs 09 §4.2 bước 9). */
+  reprintLayout: "In lại phiếu xếp hàng của xe",
   /** Sửa lý do giao thất bại (docs 09 edge "hoàn hàng khi còn Handed Over"). */
   reasonCorrection: {
     button: "Sửa lý do thất bại",

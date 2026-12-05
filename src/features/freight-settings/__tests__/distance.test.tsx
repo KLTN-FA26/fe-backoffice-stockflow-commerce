@@ -16,7 +16,6 @@ import { DistanceEstimatePanel } from "../components/DistanceEstimatePanel";
 import { DistancePolicyPanel } from "../components/DistancePolicyPanel";
 import { DistanceVersions } from "../components/DistanceVersions";
 import { EstimateResult } from "../components/EstimateResult";
-import { OriginsPanel } from "../components/OriginsPanel";
 import { policyInput } from "../distance-schemas";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
@@ -31,22 +30,13 @@ afterEach(() => {
 });
 const policy = pricingMock.policies[0];
 if (!policy) throw new Error("policy seed missing");
-const origin = {
-  warehouseId: "w1",
-  warehouseCode: "HCM",
-  warehouseName: "Kho HCM",
-  address: null,
-  latitude: null,
-  longitude: null,
-  geoSource: null,
-  version: null,
-  updatedAt: null,
-  updatedByName: null,
-};
+/** Gộp địa chỉ kho 05/12: máy tính thử chọn kho trong danh mục (`GET /warehouses?status=ACTIVE`). */
+const warehouses = () =>
+  bePage([{ id: "w1", prefix: "HCM", name: "Kho HCM", address: "KCN", status: "ACTIVE" }]);
 const get = {
   [A.policy]: () => policy,
   [A.versions]: () => bePage([{ ...policy, note: "Điều chỉnh phí", savedByName: "QLKD" }]),
-  [A.origins]: () => [origin],
+  "/warehouses": warehouses,
 };
 describe("biểu phí khoảng cách", () => {
   it("Sale chỉ đọc: mốc mở, minimum và rounding; không sửa", async () => {
@@ -83,15 +73,6 @@ describe("biểu phí khoảng cách", () => {
     await user.click(screen.getByRole("button", { name: "1" }));
     expect(await screen.findByText(L.open)).toBeInTheDocument();
   });
-  it("điểm kho chưa đặt, chỉ đọc; quyền sửa mở bộ chọn địa chỉ", async () => {
-    const user = userEvent.setup();
-    mockApi("SALES_MANAGER", { get });
-    renderScreen(<OriginsPanel canEdit />, "SALES_MANAGER");
-    await user.click(await screen.findByRole("button", { name: L.setOriginOf("HCM") }));
-    expect(await screen.findByRole("combobox", { name: L.address })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: L.save }));
-    expect(await screen.findByRole("combobox", { name: L.address })).toHaveFocus();
-  });
   it("thử tính gửi m³ và hiện trạng thái BE", async () => {
     const user = userEvent.setup();
     const { post } = mockApi("SALES_STAFF", {
@@ -110,12 +91,12 @@ describe("biểu phí khoảng cách", () => {
     // BE refuses an estimate with neither a warehouse nor a band: the form asks for one first.
     expect(screen.getByRole("button", { name: L.estimate })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: `Mở danh sách ${L.warehouse}` }));
-    await user.click(await screen.findByRole("option", { name: "Kho HCM" }));
+    await user.click(await screen.findByRole("option", { name: "HCM · Kho HCM" }));
     await user.click(screen.getByRole("button", { name: L.estimate }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         A.estimate,
-        expect.objectContaining({ batches: [{ volumeM3: 1.5, cartons: null }] }),
+        expect.objectContaining({ warehouseId: "w1", batches: [{ volumeM3: 1.5, cartons: null }] }),
       ),
     );
     expect(await screen.findByText(L.statuses.NO_ORIGIN)).toBeInTheDocument();
@@ -131,7 +112,7 @@ describe("biểu phí khoảng cách", () => {
     for (const code of open) expect(offered).not.toContain(code);
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Mở danh sách ${L.warehouse}` }));
-    await user.click(await screen.findByRole("option", { name: "Kho HCM" }));
+    await user.click(await screen.findByRole("option", { name: "HCM · Kho HCM" }));
     await user.click(screen.getByRole("button", { name: `Bỏ chọn ${L.warehouse}` }));
     expect(await screen.findByText(M.warehouseOrBand)).toBeVisible();
   });

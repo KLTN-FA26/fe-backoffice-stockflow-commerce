@@ -116,8 +116,25 @@ export function deliveryBatchLabel(
  * Đợt đang chặn bàn giao: `BEFORE_DELIVERY` chưa `Paid` / `Cancelled` (docs 15 BR-08). Đợt gắn đợt
  * giao k chỉ chặn bàn giao của đợt k; đợt không gắn chặn từ lần bàn giao đầu — nhãn kèm `deliveryBatchLabel`.
  */
-export function blocksHandover(installment: Pick<Installment, "milestone" | "status">): boolean {
-  return installment.milestone === "BEFORE_DELIVERY" && installmentTakesMoney(installment.status);
+export function blocksHandover(
+  installment: Pick<Installment, "milestone" | "status" | "handoverGrantId">,
+): boolean {
+  return (
+    installment.milestone === "BEFORE_DELIVERY" &&
+    installmentTakesMoney(installment.status) &&
+    !installment.handoverGrantId
+  );
+}
+
+/** K5: đợt trước giao còn nợ mà đợt giao đã được cho giao trước (`handoverGrantId`) — "Giao trước · chưa thu". */
+export function handoverGrantedUnpaid(
+  installment: Pick<Installment, "milestone" | "status" | "handoverGrantId">,
+): boolean {
+  return (
+    installment.milestone === "BEFORE_DELIVERY" &&
+    installmentTakesMoney(installment.status) &&
+    !!installment.handoverGrantId
+  );
 }
 
 /** Đợt có thể thêm vào phiếu thu (còn nhận tiền và còn số phải thu > 0). */

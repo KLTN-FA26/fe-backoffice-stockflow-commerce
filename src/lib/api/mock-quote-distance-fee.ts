@@ -5,8 +5,8 @@
  * at least the minimum, rounded up to 1 000 đ; each SKU's suggestion is its share by volume, rounded up per carton.
  * Pricing round 2: the answer lists the policy's bands (`choosableByHand` false for the open last band); a hand band is
  * refused while the road km is known (`BandByHandWithRoad`) or for the open band (`OpenBandByHand`), as the BE does.
- * Goong contract 04/12: an origin warehouse without a departure point has no road km either (NO_ORIGIN) — Sales pick the
- * band by hand (BAND_BY_HAND) and the quote still saves.
+ * Goong contract 04/12: an origin warehouse whose address has no point yet has no road km either (NO_ORIGIN) — Sales
+ * pick the band by hand (BAND_BY_HAND) and the quote still saves.
  */
 
 import { refuseInvalid } from "./mock-quote-refusal";

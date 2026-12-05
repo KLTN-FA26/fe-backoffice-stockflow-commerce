@@ -31,7 +31,11 @@ export function LineCartonsCell({
         className={`${FORM_INPUT_CLASS} text-right ${NUM}`}
       />
       {error ? (
-        <p id={`${prefix}-cartons-error`} className="text-danger mt-1 text-xs" role="alert">
+        <p
+          id={`${prefix}-cartons-error`}
+          className="text-danger mt-1 text-right text-xs"
+          role="alert"
+        >
           {error}
         </p>
       ) : (
@@ -41,7 +45,7 @@ export function LineCartonsCell({
   );
 }
 
-/** Nhắc 1–3 chữ dưới ô còn trống của dòng — không khoá gì. */
+/** Nhắc 1–3 chữ dưới ô số còn trống của dòng (canh phải theo ô) — không khoá gì. */
 export function LineMissing({ text }: { text: string }) {
-  return <p className="text-warning-ink mt-1 text-xs">{text}</p>;
+  return <p className="text-warning-ink mt-1 text-right text-xs">{text}</p>;
 }

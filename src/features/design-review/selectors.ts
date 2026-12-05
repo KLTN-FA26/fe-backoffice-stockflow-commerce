@@ -4,6 +4,8 @@ import { DESIGN_PERMISSIONS, DESIGN_SUBMISSION_ROLES } from "@/constants";
 
 import { formatFixed } from "@/lib/format";
 
+import { customerSkuSchema } from "./schemas";
+
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Design, DesignArtifact, ReviewRound } from "./types";
 
@@ -118,4 +120,33 @@ export function roundProgress(round: Pick<ReviewRound, "designs">): {
   const count = (outcome: "APPROVED" | "RETURNED" | null) =>
     round.designs.filter((entry) => (entry.outcome ?? null) === outcome).length;
   return { approved: count("APPROVED"), returned: count("RETURNED"), waiting: count(null) };
+}
+
+/**
+ * Lỗi của SKU riêng đang gõ theo luật ở `customerSkuSchema` (kltn-docs 12 §4.5, chốt lại 2026-12-05), hoặc `null` nếu
+ * hợp lệ — kèm mã như BE sẽ lưu (bỏ khoảng trắng, in hoa) để kiểm trùng trên BE.
+ */
+export function checkCustomerSkuInput(
+  sourceSku: string,
+  value: string,
+): { code: string; problem: null } | { code: null; problem: string } {
+  const parsed = customerSkuSchema(sourceSku).safeParse(value);
+  return parsed.success
+    ? { code: parsed.data, problem: null }
+    : { code: null, problem: parsed.error.issues[0]?.message ?? "" };
+}
+
+/**
+ * Mã bị nhập trùng trong cùng một lần "Duyệt tất cả" (so theo mã BE sẽ lưu) — 12 §4.5: hai thiết kế không được cùng
+ * một SKU riêng. Ô trống / sai định dạng không tính.
+ */
+export function duplicatedCustomerSkus(codes: readonly (string | null)[]): Set<string> {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const code of codes) {
+    if (!code) continue;
+    if (seen.has(code)) twice.add(code);
+    seen.add(code);
+  }
+  return twice;
 }

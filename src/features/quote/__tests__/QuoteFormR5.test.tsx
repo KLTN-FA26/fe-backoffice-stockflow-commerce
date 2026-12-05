@@ -75,7 +75,7 @@ describe("Quote form — round 5", () => {
     // S02-2: filled in with today + 30 days (owner decision UX-Q2), still editable.
     expect(valid).not.toHaveValue("");
     expect(screen.getByText("Còn 30 ngày")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Ngày giao mong muốn/).tagName).toBe("INPUT");
+    expect(screen.getByLabelText(/^Giao trước ngày/).tagName).toBe("INPUT");
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 

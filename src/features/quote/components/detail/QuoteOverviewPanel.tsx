@@ -40,7 +40,7 @@ function lifecycle(status: Quote["status"]): { steps: string[]; current: number 
 
 /**
  * Khung hồ sơ báo giá (backoffice-erp-ui B11, GIAO-DIEN §2.2): vòng đời nằm ngang ở đầu khung; sáu thông số — khách, hiệu
- * lực, ngày giao yêu cầu, số đợt, kho dự kiến xuất, địa chỉ giao (VC-7, VC-9; không cắt) — rồi điều khoản ở cuối. Bản
+ * lực, giao trước ngày, số đợt, kho dự kiến xuất, địa chỉ giao (VC-7, VC-9; không cắt) — rồi điều khoản ở cuối. Bản
  * sửa ở tên báo giá, số dòng ở bảng, các mốc tạo / gửi / phản hồi ở tab Lịch sử; việc tiếp theo ở dải thông báo.
  */
 export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
@@ -53,7 +53,7 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
       footer={
         quote.terms ? (
           <div className="space-y-1">
-            <p className="text-ink-secondary text-[0.8125rem]">Điều khoản</p>
+            <p className="text-ink-secondary text-[0.8125rem]">{QUOTE_FORM_LABELS.terms.label}</p>
             <p className="text-ink-primary text-sm leading-relaxed whitespace-pre-line">
               {quote.terms}
             </p>
@@ -75,7 +75,7 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
           {expired ? " — Hết hiệu lực" : ""}
         </span>
       </ProfileFact>
-      <ProfileFact label="Ngày giao yêu cầu">
+      <ProfileFact label={QUOTE_FORM_LABELS.deliverBy}>
         {quote.requestedDeliveryDate ? formatDate(quote.requestedDeliveryDate) : DASH}
       </ProfileFact>
       {/* QF (HOP-DONG-API-2 §C1, E-BO1): the delivery plan the quote is priced for. */}

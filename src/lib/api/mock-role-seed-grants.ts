@@ -127,7 +127,7 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `SALES_MANAGER` — 142 mã (V20270306000300 trả lại `reporting-freight-pnl` VIEW_PAGE + READ). */
+/** `SALES_MANAGER` — 142 mã (mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ). */
 const SALES_MANAGER: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -232,8 +232,8 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "production-orders:VIEW_PAGE",
   "production-schedule:READ",
   "production-schedule:VIEW_PAGE",
-  "reporting-freight-pnl:READ",
-  "reporting-freight-pnl:VIEW_PAGE",
+  "reporting-finance:READ",
+  "reporting-finance:VIEW_PAGE",
   "reporting-receivables:EXPORT",
   "reporting-receivables:READ",
   "reporting-receivables:VIEW_PAGE",

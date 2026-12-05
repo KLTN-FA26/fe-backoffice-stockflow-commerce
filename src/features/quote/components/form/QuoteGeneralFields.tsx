@@ -108,7 +108,7 @@ export function QuoteGeneralFields({
         </FormField>
         <FormField
           id="quote-delivery"
-          label="Ngày giao mong muốn (tuỳ chọn)"
+          label={`${QUOTE_FORM_LABELS.deliverBy} ${QUOTE_FORM_LABELS.optional}`}
           error={errors.requestedDeliveryDate?.message}
         >
           <Controller
@@ -133,8 +133,12 @@ export function QuoteGeneralFields({
   );
 }
 
-/** Mục "Điều khoản" (GIAO-DIEN §1.2): ô chữ riêng ở cuối form, không chen giữa các ô giao hàng. */
-/** `step`: số thứ tự tiếp theo các thẻ giao hàng và phí đang hiển thị. */
+/**
+ * Mục "Điều khoản khác" (GIAO-DIEN §1.2): ô chữ riêng ở cuối form, không chen giữa các ô giao hàng. Khách đọc nó trên
+ * cổng khách và trên PDF báo giá, sau các điều khoản chuẩn của công ty (BE `QuoteDocument`: "Điều khoản khác"); hợp đồng
+ * không chép nó. Ô bắt đầu cao một dòng và giãn theo chữ (`field-sizing-content` của `Textarea`).
+ * `step`: số thứ tự tiếp theo các thẻ giao hàng và phí đang hiển thị.
+ */
 export function QuoteTermsField({
   form,
   step,
@@ -145,12 +149,18 @@ export function QuoteTermsField({
   const error = form.formState.errors.terms?.message;
   return (
     <DetailPanel title={QUOTE_FORM_LABELS.sections.terms} step={step}>
-      <FormField id="quote-terms" label={`Điều khoản ${QUOTE_FORM_LABELS.optional}`} error={error}>
+      <FormField
+        id="quote-terms"
+        label={`${QUOTE_FORM_LABELS.terms.label} ${QUOTE_FORM_LABELS.optional}`}
+        error={error}
+        hint={QUOTE_FORM_LABELS.terms.hint}
+      >
         <Textarea
           {...form.register("terms")}
-          {...fieldA11y("quote-terms", error)}
-          rows={3}
+          {...fieldA11y("quote-terms", error, true)}
+          rows={1}
           maxLength={2000}
+          className="max-h-48 min-h-9 py-1.5 text-sm"
         />
       </FormField>
     </DetailPanel>

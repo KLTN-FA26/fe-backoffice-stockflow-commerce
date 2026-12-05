@@ -7,7 +7,16 @@ import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { DesignReviewDetail } from "..";
 import { designKeys } from "../queries";
-import { ARTIFACTS, CUSTOMER, CUSTOMER_ID, DESIGN_ID, PENDING_DESIGN } from "./fixtures";
+import {
+  ARTIFACTS,
+  CUSTOMER,
+  CUSTOMER_ID,
+  DESIGN_ID,
+  fillCustomerSku,
+  PENDING_DESIGN,
+  skuCheckRoute,
+  TYPED_SKU,
+} from "./fixtures";
 
 import type { RouteTable, TestRole } from "@/test/api-screen";
 
@@ -42,6 +51,7 @@ function detailRoutes(design: unknown = PENDING_DESIGN): RouteTable {
         },
       ]),
     [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+    ...skuCheckRoute(DESIGN_ID),
   };
 }
 
@@ -66,6 +76,7 @@ const currentFiles = async () => {
 async function confirmApprove(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Duyệt" }));
   const dialog = await screen.findByRole("dialog");
+  await fillCustomerSku(user, dialog);
   await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
   return dialog;
 }
@@ -85,7 +96,11 @@ describe("Màn quyết định", () => {
     expect(await screen.findByText("Màu in thật có thể khác màn hình.")).toBeInTheDocument();
     await confirmApprove(user);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));
-    expect(api.post).toHaveBeenCalledWith(reviewUrl, { version: 7, approved: true });
+    expect(api.post).toHaveBeenCalledWith(reviewUrl, {
+      version: 7,
+      approved: true,
+      customerSku: TYPED_SKU,
+    });
     expect(success).toHaveBeenCalledWith("Đã duyệt — SKU riêng KH-LY-0001");
     expect(detailGets(api)).toBe(1);
   });
@@ -106,12 +121,14 @@ describe("Màn quyết định", () => {
     const notes = within(dialog).getByLabelText("Ghi chú (tuỳ chọn)");
     expect(notes).toHaveValue("");
     await user.type(notes, "  In đúng màu  ");
+    await fillCustomerSku(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(reviewUrl, {
         version: 7,
         approved: true,
         notes: "In đúng màu",
+        customerSku: TYPED_SKU,
       }),
     );
   });
@@ -199,9 +216,14 @@ describe("Màn quyết định", () => {
     current = { ...PENDING_DESIGN, version: 8 };
     await act(() => client.invalidateQueries({ queryKey: designKeys.detail(DESIGN_ID) }));
     await waitFor(() => expect(detailGets(api)).toBe(2));
+    await fillCustomerSku(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    expect(api.post).toHaveBeenCalledWith(reviewUrl, { version: 7, approved: true });
+    expect(api.post).toHaveBeenCalledWith(reviewUrl, {
+      version: 7,
+      approved: true,
+      customerSku: TYPED_SKU,
+    });
     expect(await screen.findByText(/xem lại bộ file rồi quyết định lại/)).toBeInTheDocument();
   });
 
@@ -326,6 +348,23 @@ describe("Màn quyết định", () => {
     }
     // Endpoint yêu cầu báo giá từng bản đã bỏ (404) — màn duyệt không gọi nữa.
     expect(api.get.mock.calls.map((call) => call[0])).not.toContain(`${detailUrl}/quote-requests`);
+  });
+
+  it("12 BR-03: bản đã duyệt Điều phối sản xuất vẫn mở được, chỉ xem — không có nút Duyệt/Trả lại", async () => {
+    openDetail(
+      "PRODUCTION_COORDINATOR",
+      {},
+      {
+        ...PENDING_DESIGN,
+        status: "APPROVED",
+        version: 8,
+        customerSku: "KH-LY-0001",
+      },
+    );
+    expect(await screen.findByText("Ly giấy Tết 2027")).toBeInTheDocument();
+    expect(screen.queryByText("Thiết kế không còn chờ duyệt")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trả lại" })).not.toBeInTheDocument();
   });
 
   it("SALES_STAFF không thấy nút Duyệt/Trả lại", async () => {

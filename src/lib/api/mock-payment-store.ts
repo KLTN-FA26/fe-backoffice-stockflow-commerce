@@ -6,6 +6,7 @@
  * của docs 15 §5.1 (kể cả kịch bản WF4 X03: đợt `BEFORE_DELIVERY` gắn đợt giao chưa trả → chặn bàn giao).
  */
 
+import { mockBatchIdAt } from "./mock-order-delivery-schedule";
 import { mockCustomerUuid } from "./mock-routes-orders-store";
 
 import type {
@@ -50,6 +51,12 @@ export interface MockReceipt {
   voidedAt: string | null;
   voidReason: string | null;
   lines: { installmentId: string; amount: number }[];
+  /** K2: phiếu lập từ chuyển khoản SePay; trên dây thành `bankTransaction` lồng. null với phiếu nhập tay. */
+  bankTransactionId: string | null;
+  providerTransactionId: string | null;
+  bankReference: string | null;
+  /** Người ghi phiếu; null = hệ thống tự lập từ giao dịch ngân hàng. */
+  recordedByName: string | null;
 }
 
 export interface MockRefundRecord {
@@ -98,6 +105,23 @@ export interface MockOrderRefund {
 export const mockToday = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 
+/** `days` ngày trước hôm nay nhưng không trước ngày 1 tháng này — để kỳ mặc định (đầu tháng tới nay) có phiếu thu. */
+export function recentMockDay(days: number): string {
+  const today = mockToday();
+  const at = new Date(`${today}T00:00:00Z`);
+  at.setUTCDate(at.getUTCDate() - days);
+  const day = at.toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  return day < monthStart ? monthStart : day;
+}
+
+/** Kế toán demo (USER-ACC-01) ghi các phiếu thu nhập tay của seed. */
+export const MOCK_ACCOUNTANT_NAME = "Bùi Thu Hà";
+
+/** Đợt giao mà đợt thanh toán gắn vào (cùng id với lịch giao mock); null = không gắn đợt giao. */
+export const deliveryBatchIdOf = (i: MockInstallment): string | null =>
+  i.deliveryBatchSeq === null ? null : mockBatchIdAt(i.orderId, i.deliveryBatchSeq);
+
 /** Số còn phải thu của đợt: giá trị trừ phần đã giảm (đóng phần còn lại) trừ đã thu. */
 export const outstandingOf = (i: MockInstallment) =>
   Math.max(0, i.amount - i.reducedAmount - i.paidAmount);
@@ -132,6 +156,13 @@ export const refundStatusOf = (refundable: number, refunded: number): RefundApiS
       : refunded < refundable
         ? "PARTIALLY_REFUNDED"
         : "REFUNDED";
+
+/** Id giao dịch ngân hàng mock đã ghi thành phiếu thu (cùng id ở `mock-bank-transactions.ts`). */
+export const MOCK_BANK_TX = {
+  dat: "b4a1c000-0000-4000-8000-000000000001",
+  ha: "b4a1c000-0000-4000-8000-000000000002",
+  voided: "b4a1c000-0000-4000-8000-000000000004",
+} as const;
 
 let installments: MockInstallment[] = [];
 let receipts: MockReceipt[] = [];
@@ -202,7 +233,18 @@ const receipt = (
   voidedAt: null,
   voidReason: null,
   lines: lines.map(([installmentId, amount]) => ({ installmentId, amount })),
+  bankTransactionId: null,
+  providerTransactionId: null,
+  bankReference: null,
+  recordedByName: MOCK_ACCOUNTANT_NAME,
   ...extra,
+});
+
+/** Phiếu hệ thống tự lập từ một chuyển khoản SePay (K2): giữ giao dịch, mã SePay và mã ngân hàng. */
+const fromBank = (transactionId: string, sepayId: string): Partial<MockReceipt> => ({
+  bankTransactionId: transactionId,
+  providerTransactionId: sepayId,
+  recordedByName: null,
 });
 
 export function resetPaymentMockStore(): void {
@@ -273,7 +315,7 @@ export function resetPaymentMockStore(): void {
         "Còn lại sau giao 15 ngày",
         "AFTER_DELIVERY",
         40_000_000,
-        10_000_000,
+        15_000_000,
         { reached: "2026-10-15T02:00:00Z", due: "2026-10-30", days: 15 },
       ],
     ]),
@@ -290,7 +332,10 @@ export function resetPaymentMockStore(): void {
     ]),
   ];
   receipts = [
-    receipt("FT26313123456", "CUS-0009", "2026-11-05", [["INST-ORD-2026-0013-1", 20_000_000]]),
+    receipt("FT26313123456", "CUS-0009", "2026-11-05", [["INST-ORD-2026-0013-1", 20_000_000]], {
+      ...fromBank(MOCK_BANK_TX.dat, "92704"),
+      bankReference: "FT26313123456",
+    }),
     receipt("FT26313000111", "CUS-0008", "2026-11-10", [
       ["INST-ORD-2026-0010-1", 15_000_000],
       ["INST-ORD-2026-0010-2", 5_000_000],
@@ -298,11 +343,18 @@ export function resetPaymentMockStore(): void {
     receipt("FT26312000222", "CUS-0007", "2026-10-02", [["INST-ORD-2026-0016-1", 10_000_000]]),
     receipt("FT26312000333", "CUS-0007", "2026-10-20", [["INST-ORD-2026-0016-2", 10_000_000]]),
     receipt("FT26311999333", "CUS-0012", "2026-11-09", [["INST-ORD-2026-0014-1", 30_000_000]], {
+      ...fromBank(MOCK_BANK_TX.voided, "92850"),
+      bankReference: "FT26311999333",
       status: "VOIDED",
       voidedAt: "2026-11-09T09:00:00Z",
       voidReason: "Nhầm khách: tiền thuộc về khách khác",
     }),
     receipt("FT26310111444", "CUS-0004", "2026-10-20", [["INST-ORD-2026-0015-1", 12_000_000]]),
+    // RCP-0007 (cuối danh sách để id các phiếu trước không đổi). Khách trả bớt đợt quá hạn trong tháng này qua SePay — kỳ mặc định của sổ thu tiền / trang chủ có phiếu
+    receipt("FT26339000555", "CUS-0007", recentMockDay(2), [["INST-ORD-2026-0016-2", 5_000_000]], {
+      ...fromBank(MOCK_BANK_TX.ha, "93118"),
+      bankReference: "FT26339000555",
+    }),
   ];
   refundRecords = [];
   orderRefunds = [

@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Package } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { PUTAWAY_EXECUTE_LABELS, PUTAWAY_ROW_STATE_TONE, PUTAWAY_ROW_STATES } from "@/constants";
 import { binOptionLabel, formatM3 } from "@/features/putaway/redelivery-selectors";
@@ -15,6 +15,8 @@ import {
 import { CELL } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
+
+import { TripCartonFit } from "./TripCartonFit";
 
 import type { BinOption, CartonBinOptions, PutawayTripCarton } from "@/features/putaway/types";
 import type { PutawayRowState } from "@/features/putaway/redelivery-selectors";
@@ -48,19 +50,14 @@ export function TripPutawayRow({
   onChoose: (locationCode: string) => void;
   onPutAway: () => void;
 }) {
-  // Hàng kiểu danh sách Vercel (như "Thùng trên xe"): icon · LPN · SKU · lô · trạng thái · ô kệ · sức chứa · nút
+  // Cột cố định (trừ SKU · lô) để mọi dòng thẳng cột — mỗi `li` là một lưới riêng
+  // Hàng kiểu danh sách Vercel (như "Thùng trên xe"): LPN · SKU · lô · trạng thái · ô kệ · sức chứa + kích thước + 3D · nút
   const done = state === "PLACED" || state === "RETURNED";
   const free = formatM3(chosen?.freeVolumeM3);
   const carton3 = formatM3(options?.cartonVolumeM3);
   const list = options?.options ?? [];
   return (
-    <li className="hover:bg-bg-muted/40 grid gap-3 px-4 py-3 md:grid-cols-[2rem_minmax(10rem,13rem)_minmax(0,1fr)_7rem_minmax(12rem,16rem)_auto_auto] md:items-center">
-      <span
-        aria-hidden
-        className="bg-bg-subtle text-ink-primary hidden size-8 place-items-center rounded-[var(--r-md)] md:grid"
-      >
-        <Package className="size-3.5" />
-      </span>
+    <li className="hover:bg-bg-muted/40 grid gap-3 px-4 py-3 md:grid-cols-[12rem_minmax(0,1fr)_7rem_16rem_17rem_6.5rem] md:items-center">
       <span className={`${CELL.code} truncate`}>{carton.lpn}</span>
       <span className={`${CELL.ref} min-w-0 truncate`}>
         {carton.lotNumber ? `${carton.sku} · ${carton.lotNumber}` : carton.sku}
@@ -100,9 +97,12 @@ export function TripPutawayRow({
           </Select>
         )}
       </div>
-      <span className="text-ink-secondary text-xs whitespace-nowrap tabular-nums">
-        {done ? L.unknown : free ? L.remainingOf(free, carton3 ?? L.unknown) : L.unknown}
-      </span>
+      <TripCartonFit
+        taskId={carton.putawayTaskId}
+        lpn={carton.lpn}
+        locationCode={done ? null : (chosen?.locationCode ?? null)}
+        capacity={done ? L.unknown : free ? L.remainingOf(free, carton3 ?? L.unknown) : L.unknown}
+      />
       <div className="flex flex-col items-start gap-1 md:items-end">
         {editable && !done && (
           <Button

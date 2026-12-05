@@ -86,7 +86,7 @@ export const DESIGN_QUOTE_REQUEST_STATUS_LABELS: Readonly<Record<string, string>
 /** Chữ trên màn duyệt thiết kế. */
 export const DESIGN_REVIEW_LABELS = {
   notFoundTitle: "Thiết kế không còn chờ duyệt",
-  notFoundDescription: "Thiết kế đã được duyệt, trả lại hoặc khách đã xoá.",
+  notFoundDescription: "Thiết kế đã bị trả lại cho khách hoặc khách đã xoá.",
   backToRounds: "Về danh sách vòng duyệt",
   backToRound: "Về vòng duyệt",
   colorDisclaimer: "Màu in thật có thể khác màn hình.",
@@ -94,7 +94,21 @@ export const DESIGN_REVIEW_LABELS = {
   return: "Trả lại",
   approveTitle: "Duyệt thiết kế?",
   approveDescription:
-    "Duyệt sẽ đóng dấu file mô tả thiết kế, sinh SKU riêng cho khách và khoá thiết kế.",
+    "Duyệt sẽ đóng dấu file mô tả thiết kế, cấp SKU riêng bạn nhập cho khách và khoá thiết kế.",
+  /** Ô SKU riêng khi duyệt (kltn-docs 12 §4.5, chốt lại 2026-12-05: Điều phối nhập, không tự sinh). */
+  customerSkuLabel: "SKU riêng của khách",
+  customerSkuHint: (prefix: string) =>
+    `Bắt đầu bằng ${prefix} rồi thêm phần đuôi. Mã đã cấp không đổi được.`,
+  customerSkuRequired: "Nhập SKU riêng của khách để duyệt",
+  customerSkuMalformed: "SKU chỉ gồm chữ, số, dấu - _ ., bắt đầu bằng chữ hoặc số, tối đa 64 ký tự",
+  customerSkuPrefix: (prefix: string) =>
+    `SKU riêng phải bắt đầu bằng ${prefix} và có thêm phần đuôi`,
+  customerSkuBatchHint:
+    "Mỗi SKU riêng bắt đầu bằng SKU quy cách của thiết kế rồi thêm phần đuôi. Mã đã cấp không đổi được.",
+  customerSkuDuplicate: "Trùng SKU với một thiết kế khác trong lần duyệt này",
+  customerSkuChecking: "Đang kiểm tra SKU…",
+  customerSkuAvailable: "SKU dùng được",
+  customerSkuNoSource: "Thiết kế chưa có quy cách gốc — không cấp được SKU riêng",
   approveNotesLabel: "Ghi chú (tuỳ chọn)",
   returnTitle: "Trả lại thiết kế cho khách",
   returnDescription: "Khách sẽ thấy lý do này và gửi lại bộ file sau khi sửa.",
@@ -139,6 +153,7 @@ export const DESIGN_ROUND_LABELS = {
   outcomeWaiting: "Đang chờ",
   outcomeGone: "Không còn dữ liệu",
   reviewAndDecide: "Xem & quyết định",
+  viewApproved: "Xem chi tiết",
   approveAll: "Duyệt tất cả",
   confirmTitle: "Duyệt tất cả thiết kế còn chờ?",
   running: "Đang duyệt {n} thiết kế… có thể mất vài phút, đừng đóng trang.",

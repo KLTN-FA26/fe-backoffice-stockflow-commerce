@@ -56,8 +56,7 @@ export function distanceSuggestion(fee: DistanceShippingFee | null, sku: string)
 
 /**
  * The suggestion "Dùng gợi ý" types for a SKU (pricing round 2 item 4): the line's `suggestedSurchargePerCarton` — now
- * the distance fee's share — else the distance part's map (an answer from before the line field moved). Never
- * `budgetSurchargePerCarton`, the vehicle budget's share (profit / loss only).
+ * the distance fee's share — else the distance part's map (an answer from before the line field moved).
  */
 export function lineSuggestion(
   budget: Pick<QuoteShippingBudget, "lines" | "distanceShippingFee"> | null,

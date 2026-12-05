@@ -805,44 +805,6 @@ export const CANCELLATION_REQUEST_STATUSES = [
   "EXPIRED",
 ] as const;
 
-/**
- * BE `FreightEstimate.status` của một lần ước tính ngân sách vận chuyển (HOP-DONG-API shipping-fee-2026-12-01 §1.4): mọi
- * đợt có giá → PRICED; không tính được giá → NOT_PRICED — là một câu trả lời (200), không phải lỗi: Sale gõ phụ phí tay.
- */
-export const FREIGHT_ESTIMATE_STATUSES = ["PRICED", "NOT_PRICED"] as const;
-export type FreightEstimateStatus = (typeof FREIGHT_ESTIMATE_STATUSES)[number];
-export const FREIGHT_ESTIMATE_STATUS = {
-  PRICED: "PRICED",
-  NOT_PRICED: "NOT_PRICED",
-} as const satisfies Record<FreightEstimateStatus, FreightEstimateStatus>;
-
-/**
- * Tuyến của lần ước tính ngân sách báo giá (HOP-DONG-API §1.3, `QuoteFreightPricing.RouteKind`): nội tỉnh / liên tỉnh theo
- * điểm lấy hàng của bên vận chuyển API ở kho xuất; PROVINCE_ONLY = nháp chỉ có tỉnh. Review fix 2026-12-01: UNKNOWN = có địa chỉ
- * nhưng kho xuất chưa có bên vận chuyển API / điểm lấy hàng nên chưa biết tỉnh lấy hàng (trước ghi nhầm INTER_PROVINCE).
- */
-export const FREIGHT_ROUTE_KINDS = [
-  "INTRA_PROVINCE",
-  "INTER_PROVINCE",
-  "PROVINCE_ONLY",
-  "UNKNOWN",
-] as const;
-export type FreightRouteKindCode = (typeof FREIGHT_ROUTE_KINDS)[number];
-
-/**
- * Vì sao ước tính / một đợt chưa ra giá (§1.3–§1.4, `QuoteFreightPricing.NotPriced` + NOTHING_ESTIMABLE). Review fix
- * 2026-12-01: TOO_MANY_COMPOSITIONS — quá nhiều kiểu đợt khác nhau phải xếp xe trong một lần; NOTHING_ESTIMABLE cũng là lý
- * do của một đợt chỉ có thùng chưa đo được.
- */
-export const FREIGHT_NOT_PRICED_REASONS = [
-  "TIMED_OUT",
-  "NO_PRICED_VEHICLE",
-  "TOO_MANY_CARTONS",
-  "NOTHING_ESTIMABLE",
-  "NO_VEHICLE_TYPE",
-  "TOO_MANY_COMPOSITIONS",
-] as const;
-export type FreightNotPricedReasonCode = (typeof FREIGHT_NOT_PRICED_REASONS)[number];
 // PriceCheckResponses / FreightDistancePolicyResponses (pricing plan 2026-12-03).
 export const PRICE_CHECK_VERDICTS = [
   "WITHIN",

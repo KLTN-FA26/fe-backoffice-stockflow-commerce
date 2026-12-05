@@ -6,10 +6,8 @@ import { FREIGHT_SETTINGS_LABELS as L } from "@/constants/labels-freight";
 
 import { formatDateTime } from "@/lib/format/date";
 
-import { percentText } from "../selectors";
-
 import type { ColumnDef } from "@/components/shared/DataTable";
-import type { BudgetSettingChange, ConsolidationSettingChange } from "../types";
+import type { ConsolidationSettingChange } from "../types";
 
 const H = L.history;
 const DASH = "—";
@@ -30,22 +28,6 @@ const noteColumn = <T extends { note: string | null }>(): ColumnDef<T> => ({
   cell: (row) => <span className="whitespace-pre-line">{row.note ?? DASH}</span>,
 });
 const allowedText = (allowed: boolean) => (allowed ? L.switchOn : L.switchOff);
-
-/** Nhật ký ngân sách (S3): lúc, người đổi, % dự phòng trước → sau, ghi chú. */
-export const BUDGET_COLUMNS: ColumnDef<BudgetSettingChange>[] = [
-  ...whoColumns<BudgetSettingChange>(),
-  {
-    key: "contingency",
-    header: H.contingency,
-    align: "right",
-    cell: (row) => (
-      <span className="tabular-nums">
-        {H.change(percentText(row.contingencyBefore), percentText(row.contingencyAfter))}
-      </span>
-    ),
-  },
-  noteColumn<BudgetSettingChange>(),
-];
 
 /** Nhật ký công tắc ghép đơn (S6): lúc, người đổi, trước → sau, ghi chú. */
 export const SWITCH_COLUMNS: ColumnDef<ConsolidationSettingChange>[] = [

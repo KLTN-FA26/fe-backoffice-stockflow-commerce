@@ -310,6 +310,9 @@ export function activateMockAdapter(): void {
     import("./mock-routes-assistant"),
     import("./mock-routes-work-queue"),
     import("./mock-routes-production-samples"),
+    import("./mock-routes-bank-transactions"),
+    import("./mock-routes-finance"),
+    import("./mock-routes-handover-grants"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -353,13 +356,16 @@ export function activateMockAdapter(): void {
       { registerAssistantMockRoutes },
       { registerWorkQueueMockRoutes },
       { registerProductionSampleMockRoutes },
+      { registerBankTransactionMockRoutes },
+      { registerFinanceMockRoutes },
+      { registerHandoverGrantMockRoutes },
     ]) => {
       registerAllMockRoutes();
       // Hàng chờ chưa có dữ liệu mock (trang "Việc của bạn"): TRƯỚC module đơn — `/orders/...` tĩnh phải khớp trước `/orders/:id`
       registerWorkQueueMockRoutes();
       // Mẫu in theo SKU (D137): `/production-orders/sample-queue` phải khớp trước `/production-orders/:id` của module đơn
       registerProductionSampleMockRoutes();
-      // Phí vận chuyển theo ngân sách xe (VC-11 … VC-15): tham số, ngân sách chuyến, duyệt vượt ngân sách, lãi lỗ
+      // Giá đặt xe và công tắc ghép đơn (VC-11, VC-13)
       registerFreightMockRoutes();
       registerPricingMockRoutes();
       registerDistancePolicyMockRoutes();
@@ -369,6 +375,8 @@ export function activateMockAdapter(): void {
       // WF-02 (báo giá, hợp đồng của đơn, chat Sale) TRƯỚC đơn: `/orders/:id/contract…` phải khớp trước mọi
       // mẫu `/orders/:id/…` chung của module đơn (khớp theo thứ tự đăng ký).
       registerWf02MockRoutes();
+      // Cho giao trước (K5): `/orders/:id/handover-grants` và lệnh cho / huỷ trên đợt giao, trước mẫu chung của đơn
+      registerHandoverGrantMockRoutes();
       registerOrderMockRoutes();
       // Trả hàng (WF-05 BO-12): `/goods-receipts/returns` phải đứng TRƯỚC `/goods-receipts/:id` (khớp theo thứ tự
       // đăng ký).
@@ -385,6 +393,9 @@ export function activateMockAdapter(): void {
       registerCustomerPriceMockRoutes();
       registerStandardPriceMockRoutes();
       registerPaymentMockRoutes();
+      // Giao dịch ngân hàng SePay (K2); công nợ phải thu và màn tài chính (cùng điều kiện tập đợt với BE)
+      registerBankTransactionMockRoutes();
+      registerFinanceMockRoutes();
       registerEInvoiceMockRoutes();
       registerRefundMockRoutes();
       registerAttributeMockRoutes();

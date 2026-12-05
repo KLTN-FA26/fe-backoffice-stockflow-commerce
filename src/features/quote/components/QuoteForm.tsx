@@ -133,6 +133,7 @@ export function QuoteForm({
                   budget={q.budget}
                   shippingStep={shippingStep}
                   progress={<SectionProgress missing={progress.freight} />}
+                  skus={skus}
                 />
               </section>
             )}

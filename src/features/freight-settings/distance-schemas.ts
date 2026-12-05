@@ -10,9 +10,8 @@ import {
   moneyText,
   nullableMoneyText,
   numericText,
-  originAddress,
-  originLatitude,
-  originLongitude,
+  pointLatitude,
+  pointLongitude,
   pricingMoney,
   settingNote,
 } from "@/lib/validation/pricing";
@@ -100,48 +99,12 @@ export const policyForm = z
     note: settingNote,
   })
   .pipe(policyInput);
-export const originDto = z
-  .object({
-    warehouseId: z.string(),
-    warehouseCode: z.string(),
-    warehouseName: z.string(),
-    address: omittedOrNull(z.string()),
-    latitude: omittedOrNull(z.number()),
-    longitude: omittedOrNull(z.number()),
-    geoSource: omittedOrNull(z.string()),
-    version: omittedOrNull(z.number().int()),
-    updatedAt: omittedOrNull(z.string()),
-    updatedByName: omittedOrNull(z.string()),
-  })
-  .strict();
-/** BE `FreightDistancePolicyResponses.OriginChange`: one departure point change, before (absent the first time) → after. */
-export const originChangeDto = z.object({
-  warehouseId: z.string(),
-  addressBefore: omittedOrNull(z.string()),
-  latitudeBefore: omittedOrNull(z.number()),
-  longitudeBefore: omittedOrNull(z.number()),
-  addressAfter: omittedOrNull(z.string()),
-  latitudeAfter: z.number(),
-  longitudeAfter: z.number(),
-  changedBy: omittedOrNull(z.string()),
-  changedByName: omittedOrNull(z.string()),
-  changedAt: z.string(),
-});
-// FreightDistancePolicyRequests.Origin / GeoPoint (Goong contract 04/12): a Goong suggestion or a pin dragged on the map.
-export const originInput = z
-  .object({
-    version: z.number().int().nullable(),
-    address: originAddress,
-    latitude: originLatitude,
-    longitude: originLongitude,
-    geoSource: z.enum(ADDRESS_GEO_SOURCES),
-  })
-  .strict();
 export const estimateInput = z
   .object({
     warehouseId: z.string().nullable(),
-    latitude: originInput.shape.latitude.nullable(),
-    longitude: originInput.shape.longitude.nullable(),
+    // GeoPoint (Goong contract 04/12): the destination, a Goong suggestion or a pin dragged on the map.
+    latitude: pointLatitude.nullable(),
+    longitude: pointLongitude.nullable(),
     // Goong contract 04/12: the estimate also accepts a dragged pin.
     geoSource: z.enum(ADDRESS_GEO_SOURCES).nullable(),
     bandCode: z.string().nullable(),

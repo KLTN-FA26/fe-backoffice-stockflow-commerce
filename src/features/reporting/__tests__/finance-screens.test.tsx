@@ -340,6 +340,43 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     ).toMatchObject({ status: "RECORDED", receivedTo: TODAY });
   });
 
+  it("BE #646 gửi thêm: Dự kiến 30 ngày · Cần đòi 'x đến hạn (y quá hạn)' · DSO, mỗi ô xuống đúng tập đợt của nó", async () => {
+    const added = {
+      ...OVERVIEW,
+      dueNext30: { amount: 2_400_000_000, items: 9, customers: 5, days: 30 },
+      dueOrOverdue: { amount: 1_513_145_000, items: 14, customers: 6 },
+      dso: { days: 42.5, raised: { amount: 900_000_000, count: 12 }, periodDays: 5 },
+    };
+    mockFinanceApi(GRANTS, { ...homeRoutes, "/reports/finance/overview": () => added });
+    renderScreen(<FinanceHomeBlocks />);
+    const section = await screen.findByRole("region", { name: "Tiền cần theo dõi" });
+    expect(within(section).getAllByRole("link")).toHaveLength(7);
+    const expected = within(section).getByRole("link", { name: /^Dự kiến 30 ngày/ });
+    expect(expected).toHaveTextContent("2,4 tỷ");
+    expect(expected.getAttribute("href")).toBe("/admin/reports/finance/installments?set=DUE_30");
+    const due = within(section).getByRole("link", { name: /^Cần đòi/ });
+    // x = dueOrOverdue.items, y = overdue.items (mọi đợt quá hạn đều nằm trong x)
+    expect(due).toHaveTextContent(`14 đến hạn (${OVERVIEW.overdue.items} quá hạn)`);
+    expect(due.getAttribute("href")).toBe("/admin/reports/finance/installments?set=DUE_OR_OVERDUE");
+    const dso = within(section).getByRole("link", { name: /^DSO/ });
+    expect(dso).toHaveTextContent("42,5 ngày");
+    expect(dso.getAttribute("href")).toBe("/admin/reports/finance/installments?set=OPEN");
+  });
+
+  it("DSO không tính được (kỳ không tới hôm nay / kỳ không tạo nợ): '—', không bao giờ 0", async () => {
+    const added = {
+      ...OVERVIEW,
+      dueNext30: { amount: 0, items: 0, customers: 0, days: 30 },
+      dueOrOverdue: { amount: 0, items: 0, customers: 0 },
+      dso: { days: null, raised: { amount: 0, count: 0 }, periodDays: 5 },
+    };
+    mockFinanceApi(GRANTS, { ...homeRoutes, "/reports/finance/overview": () => added });
+    renderScreen(<FinanceHomeBlocks />);
+    const dso = await screen.findByRole("link", { name: /^DSO/ });
+    expect(dso).toHaveTextContent("—");
+    expect(dso).not.toHaveTextContent("0 ngày");
+  });
+
   it("Cần xử lý hôm nay: tiền về chưa gán · đợt quá hạn nhất (tối đa 3) · hoá đơn bị từ chối", async () => {
     const api = mockFinanceApi(GRANTS, homeRoutes);
     renderScreen(<FinanceHomeBlocks />);

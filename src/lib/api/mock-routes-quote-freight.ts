@@ -1,8 +1,8 @@
 /**
  * Mock routes of the quote's shipping fee (HOP-DONG-API shipping-fee-2026-12-01 §3.3), so a draft can be estimated, sent
  * and converted with `NEXT_PUBLIC_USE_MOCK=true`:
- * - Q3 `POST /quote-shipping-estimates/budget` — deterministic budget (`mock-quote-budget.ts`), stored with `quoteId`;
- * - Q4 `GET /quotes/{id}/shipping-estimates` — the newest budget and the sent snapshots;
+ * - Q3 `POST /quote-shipping-estimates/budget` — deterministic estimate (`mock-quote-budget.ts`), stored with `quoteId`;
+ * - Q4 `GET /quotes/{id}/shipping-estimates` — the newest estimate and the sent snapshots;
  * - `GET` / `POST /customers/{customerId}/addresses`, `PUT …/{addressId}` — the address book of the demo customers (VC-7;
  *   "Ghim ngay" puts a point on an address without one).
  * Validation as §1.2 / Q3 (400 VALIDATION_FAILED with field errors; 404 for an unknown quote, address or warehouse).
@@ -21,7 +21,6 @@ import { mockActor } from "./mock-quote-price-actions";
 import { guarded, refuse, refuseInvalid, refuseNotFound } from "./mock-quote-refusal";
 import { findMockQuote } from "./mock-quote-store";
 import { bodyOf, isUuidText, ok, pathParams, text } from "./mock-route-utils";
-import { pricingMock } from "./mock-pricing-store";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
 import type { AxiosRequestConfig } from "axios";
@@ -95,8 +94,8 @@ const budgetRoute = guarded(async (config: AxiosRequestConfig) => {
   const body = bodyOf(config);
   const input = budgetInput(body);
   const actor = await mockActor();
-  // Goong 04/12: the origin warehouse's departure point (set once at Freight settings); none → NO_ORIGIN.
-  const origin = pricingMock.origins.get(input.originWarehouseId);
+  // Warehouse address merge 05/12: road km starts at the origin warehouse's own address point; none → NO_ORIGIN.
+  const origin = getWarehouseStore().warehouses.get(input.originWarehouseId);
   const distanceShippingFee = mockDistanceFee(
     input,
     text(body.distanceBandCode),
