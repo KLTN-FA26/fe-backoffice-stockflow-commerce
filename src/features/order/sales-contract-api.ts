@@ -116,8 +116,18 @@ export async function getContractPreview(orderId: string): Promise<Blob> {
   return data;
 }
 
-/** `document` = bản đã gửi; `signed-file` = bản đã ký. */
-export async function getContractLink(orderId: string, which: "document" | "signed-file") {
-  const { data } = await api.get<unknown>(contractPath(orderId, `/${which}`));
+/**
+ * `document` = bản đã gửi; `signed-file` = bản đã ký để xem/in (có ô "ĐÃ KÝ", BE #648). `copy: "original"` với
+ * `signed-file` = bản gốc ký số PAdES, bản có giá trị pháp lý.
+ */
+export async function getContractLink(
+  orderId: string,
+  which: "document" | "signed-file",
+  copy?: "original",
+) {
+  const { data } = await api.get<unknown>(
+    contractPath(orderId, `/${which}`),
+    copy ? { params: { copy } } : undefined,
+  );
   return downloadLinkDtoSchema.parse(data);
 }
