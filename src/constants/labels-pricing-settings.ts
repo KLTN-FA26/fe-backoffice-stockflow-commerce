@@ -135,6 +135,14 @@ export const PRICE_CHECK_LABELS = {
   carton: "thùng",
   indivisible: "Giá thùng không chia hết cho số cái; vui lòng sửa giá.",
   sources: { CUSTOMER_PRICE: "Giá riêng của khách", STANDARD_PRICE: "Giá chuẩn" },
+  /** One short chip per line in the quote form's "Kiểm giá" column; `verdicts` is its tooltip. */
+  chips: {
+    WITHIN: "Đạt",
+    BELOW_FLOOR: "Dưới giá sàn",
+    NO_REFERENCE: "Cần duyệt",
+    NOT_PRICED: "Chưa có giá",
+  },
+  indivisibleChip: "Giá lẻ",
   verdicts: {
     WITHIN: "Trong ngưỡng duyệt giá",
     BELOW_FLOOR: "Dưới giá sàn — cần Quản lý kinh doanh duyệt",

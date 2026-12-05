@@ -15,6 +15,8 @@ import { fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Button } from "@/components/ui/button";
 
+import { LINE_SUB } from "./line-cell-classes";
+
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
 import type { LinePriceSuggestion } from "./useLinePriceSuggestion";
@@ -70,7 +72,7 @@ export function CartonPriceCell({
   const noteId = `${id}-note`;
 
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0">
       <Controller
         control={control}
         name={`lines.${index}.cartonPrice`}
@@ -93,16 +95,16 @@ export function CartonPriceCell({
         )}
       />
       {unit !== null && (
-        <p id={noteId} className="text-ink-secondary text-xs tabular-nums">
+        <p id={noteId} className={LINE_SUB}>
           {P.perUnit(money(unit))}
         </p>
       )}
       {near && unitsPerCarton ? (
-        <div className="space-y-1">
+        <div className="mt-1 space-y-1 text-right">
           <p id={noteId} className="text-warning-ink text-xs" role="status">
             {P.notDivisible(unitsPerCarton.toLocaleString("vi-VN"))}
           </p>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap justify-end gap-1">
             {[near.lower, near.upper].map((option) =>
               option === null ? null : (
                 <Button
@@ -120,7 +122,7 @@ export function CartonPriceCell({
         </div>
       ) : (
         error && (
-          <p id={`${id}-error`} className="text-danger text-xs" role="alert">
+          <p id={`${id}-error`} className="text-danger mt-1 text-right text-xs" role="alert">
             {error}
           </p>
         )
@@ -135,7 +137,7 @@ export function CartonPriceCell({
         />
       )}
       {legacy.length > 0 && (
-        <p className="text-ink-secondary text-xs">
+        <p className="text-ink-secondary mt-1 text-right text-xs">
           {P.legacy}:{" "}
           <span className="tabular-nums">
             {legacy
@@ -162,13 +164,23 @@ function ReferenceHint({
   failed: boolean;
   onUse: (price: number) => void;
 }) {
-  if (loading) return <p className="text-ink-secondary text-xs">{P.referenceLoading}</p>;
-  if (failed) return <p className="text-danger text-xs">{P.referenceFailed}</p>;
-  if (reference === null || !source)
-    return <p className="text-ink-secondary text-xs">{P.noReference}</p>;
+  if (loading) return <p className={LINE_SUB}>{P.referenceLoading}</p>;
+  if (failed) return <p className="text-danger mt-1 text-right text-xs">{P.referenceFailed}</p>;
+  if (reference === null || !source) return <p className={LINE_SUB}>{P.noReference}</p>;
+  // Short on screen; the source (customer's own price or the standard price) is in the name and the tooltip.
+  const full = P.fromReference(money(reference), QUOTE_PRICE_REVIEW_LABELS.source[source]);
   return (
-    <Button type="button" variant="outline" className={CHIP} onClick={() => onUse(reference)}>
-      {P.fromReference(money(reference), QUOTE_PRICE_REVIEW_LABELS.source[source])}
-    </Button>
+    <div className="mt-1 flex justify-end">
+      <Button
+        type="button"
+        variant="outline"
+        className={CHIP}
+        aria-label={full}
+        title={full}
+        onClick={() => onUse(reference)}
+      >
+        {P.suggest(money(reference))}
+      </Button>
+    </div>
   );
 }

@@ -6,18 +6,20 @@ import {
   CARTON_SURCHARGE_LABELS as C,
   CARTON_SURCHARGE_REASON_MAX,
 } from "@/constants/labels-quote-pricing";
+import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { cartonSurchargeAmount } from "@/features/quote/pricing-selectors";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Input } from "@/components/ui/input";
 
-import { MONO } from "../copy";
+import { FEE_BOX, FEE_NUM, FEE_TD } from "./fee-cell-classes";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
 
-const TD = "px-3 py-2 align-top";
+const F = QUOTE_FORM_LABELS.fees;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -28,16 +30,19 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-/** One line of the per-carton surcharge (pricing plan §4): the surcharge, the reason the customer reads, the amount. */
+/**
+ * "Phụ phí đơn ít thùng" of one line, a row of the fee table under its SKU (pricing plan 2026-12-03 §4, flow audit round 2
+ * B4): a surcharge per carton (e.g. an order of few cartons) and the reason the customer reads, both or neither; the
+ * amount is surcharge × the line's cartons. On save the BE derives one CARTON_SURCHARGE fee line per SKU, at the goods
+ * line's VAT; this is not the shipping surcharge (that one makes the shipping fee).
+ */
 export function CartonSurchargeRow({
   form,
   index,
-  sku,
   cartons,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
-  sku: string;
   cartons: string | undefined;
 }) {
   const lineNo = index + 1;
@@ -53,14 +58,10 @@ export function CartonSurchargeRow({
   const amount = cartonSurchargeAmount(perCarton, cartons);
   return (
     <tr>
-      <th scope="row" className={`${TD} text-left font-normal`}>
-        <span className="text-ink-primary block">{lineNo}</span>
-        <span className={`text-ink-tertiary block text-xs ${MONO}`}>{sku}</span>
+      <th scope="row" className={`${FEE_TD} text-ink-primary text-left font-normal`}>
+        <span className={FEE_BOX}>{C.title}</span>
       </th>
-      <td className={`${TD} pt-4 text-right ${MONO}`}>
-        {/^\d+$/.test(cartons ?? "") ? formatNumber(Number(cartons)) : "—"}
-      </td>
-      <td className={`${TD} w-40`}>
+      <td className={FEE_TD}>
         <Controller
           control={form.control}
           name={`lines.${index}.cartonSurchargePerCarton`}
@@ -82,11 +83,20 @@ export function CartonSurchargeRow({
         />
         <FieldError id={`${perId}-error`} message={perError} />
       </td>
-      <td className={TD}>
+      <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
+        <span className={`${FEE_BOX} justify-end`}>
+          {/^\d+$/.test(cartons ?? "") ? F.cartons(formatNumber(Number(cartons))) : "—"}
+        </span>
+      </td>
+      <td className={`${FEE_TD} text-ink-secondary text-right text-xs`}>
+        <span className={`${FEE_BOX} justify-end`}>{F.vatOfLine}</span>
+      </td>
+      <td className={FEE_TD}>
         <Input
-          className="h-9"
+          className={FORM_INPUT_CLASS}
           id={reasonId}
           maxLength={CARTON_SURCHARGE_REASON_MAX}
+          placeholder={C.columns.reason}
           aria-label={C.reasonLabel(lineNo)}
           aria-invalid={reasonError ? true : undefined}
           aria-describedby={reasonError ? `${reasonId}-error` : undefined}
@@ -96,8 +106,10 @@ export function CartonSurchargeRow({
         />
         <FieldError id={`${reasonId}-error`} message={reasonError} />
       </td>
-      <td className={`${TD} pt-4 text-right ${MONO}`}>
-        {amount !== null ? formatMoney(amount, "VND") : "—"}
+      <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
+        <span className={`${FEE_BOX} justify-end`}>
+          {amount !== null ? formatMoney(amount, "VND") : "—"}
+        </span>
       </td>
     </tr>
   );

@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/format/money";
 import { Button } from "@/components/ui/button";
 
 import { CartonPriceCell } from "./CartonPriceCell";
+import { LINE_BOX, LINE_CELL, LINE_NUM } from "./line-cell-classes";
 import { LineCartonsCell, LineMissing } from "./LineCartonsCell";
 import { LinePriceReference } from "./LinePriceReference";
 import { QuoteLineUnits } from "./QuoteLineUnits";
@@ -20,12 +21,11 @@ import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 
 const L = QUOTE_FORM_LABELS.lines;
-const NUM = "tabular-nums font-[family-name:var(--font-mono)]";
-const LINE_CELL = "px-3 py-2.5 align-top";
 
 /**
  * Một hàng của bảng dòng hàng (GIAO-DIEN §1.2): SKU · thùng · cái · giá / thùng · kiểm giá · thành tiền · xoá. `unitsPerCarton`:
- * số BE ghi trên dòng đã lưu, không có thì của SKU riêng (R5-4) — để báo ngay giá không chia hết (F3).
+ * số BE ghi trên dòng đã lưu, không có thì của SKU riêng (R5-4) — để báo ngay giá không chia hết (F3). Mỗi ô mở đầu bằng một
+ * hộp cao bằng ô nhập (`LINE_BOX`) nên chữ và ô nhập cùng một hàng, dòng phụ cùng một kiểu (chủ dự án 06/12/2026).
  */
 interface QuoteLineRowProps {
   form: UseFormReturn<QuoteFormValues>;
@@ -70,8 +70,11 @@ export function QuoteLineRow({
 
   return (
     <tr>
-      <td className={`${LINE_CELL} text-ink-secondary ${NUM}`}>{lead ?? index + 1}</td>
-      <td className={`${LINE_CELL} min-w-56`}>
+      <td className={`${LINE_CELL} text-ink-secondary ${LINE_NUM}`}>
+        {lead ?? <span className={LINE_BOX}>{index + 1}</span>}
+      </td>
+      {/* The table is fixed-layout: the product column takes the room left, its name cut with "…" instead of wrapping. */}
+      <td className={`${LINE_CELL} min-w-0`}>
         <Controller
           control={control}
           name={`lines.${index}.sku`}
@@ -104,41 +107,49 @@ export function QuoteLineRow({
           missing={chosen && String(line?.cartons ?? "").trim() === ""}
         />
       </td>
-      <td className={`${LINE_CELL} text-ink-primary pt-4 text-right ${NUM}`}>
+      <td className={`${LINE_CELL} text-ink-primary w-28 text-right ${LINE_NUM}`}>
         <QuoteLineUnits units={units} unitsPerCarton={unitsPerCarton} />
       </td>
       <td className={`${LINE_CELL} w-56`}>
         <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} price={price} />
         {noPrice && <LineMissing text={QUOTE_FORM_LABELS.missing.price} />}
       </td>
-      <td className={`${LINE_CELL} w-40 pt-4`}>
-        <LinePriceReference
-          customerId={customerId}
-          sku={sku}
-          cartons={String(line?.cartons ?? "")}
-          cartonPrice={String(line?.cartonPrice ?? "")}
-        />
+      <td className={`${LINE_CELL} w-36`}>
+        <div className={LINE_BOX}>
+          <LinePriceReference
+            customerId={customerId}
+            sku={sku}
+            cartons={String(line?.cartons ?? "")}
+            cartonPrice={String(line?.cartonPrice ?? "")}
+          />
+        </div>
       </td>
-      <td className={`${LINE_CELL} text-ink-primary pt-4 text-right font-semibold ${NUM}`}>
-        {amount !== null ? (
-          formatMoney(amount, "VND")
-        ) : (
-          <span className="text-ink-tertiary font-normal">—</span>
-        )}
+      <td
+        className={`${LINE_CELL} text-ink-primary w-36 text-right font-semibold whitespace-nowrap ${LINE_NUM}`}
+      >
+        <span className={`${LINE_BOX} justify-end`}>
+          {amount !== null ? (
+            formatMoney(amount, "VND")
+          ) : (
+            <span className="text-ink-tertiary font-normal">—</span>
+          )}
+        </span>
       </td>
-      <td className={`${LINE_CELL} w-10 pt-3`}>
-        {canRemove && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={L.remove(index + 1)}
-            title={L.remove(index + 1)}
-            onClick={onRemove}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        )}
+      <td className={`${LINE_CELL} w-10`}>
+        <div className={LINE_BOX}>
+          {canRemove && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={L.remove(index + 1)}
+              title={L.remove(index + 1)}
+              onClick={onRemove}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          )}
+        </div>
       </td>
     </tr>
   );

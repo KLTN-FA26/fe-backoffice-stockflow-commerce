@@ -6,7 +6,7 @@ import { QuoteShippingBudgetBox } from "../shipping-estimate/QuoteShippingBudget
 
 import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import type { Quote, QuoteFormValues } from "@/features/quote/types";
+import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
 import type { QuoteShippingBudgetState } from "../shipping-estimate/useQuoteShippingBudget";
 
 /**
@@ -20,9 +20,12 @@ export function QuoteFreightSections({
   budget,
   shippingStep,
   progress,
+  skus,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
+  /** The customer's own SKUs: the product names heading the fee table's groups. */
+  skus?: readonly CustomerSku[];
   budget: QuoteShippingBudgetState;
   shippingStep: number;
   progress?: ReactNode;
@@ -31,7 +34,7 @@ export function QuoteFreightSections({
     <>
       <QuoteBatchCartonsGrid form={form} step={shippingStep - 1} />
       <QuoteShippingBudgetBox form={form} budget={budget} step={shippingStep} progress={progress} />
-      <QuoteFeesEditor form={form} quote={quote} step={shippingStep + 1} />
+      <QuoteFeesEditor form={form} quote={quote} skus={skus} step={shippingStep + 1} />
     </>
   );
 }
