@@ -5,8 +5,13 @@ import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
+import { ACCOUNTING_REPORT_PERMISSIONS } from "@/constants/permissions";
 import { mockGrantsOf } from "@/lib/api/mock-user-grants";
-import { NAV_GROUPS, visibleNavGroups } from "@/components/backoffice/BackofficeShell";
+import {
+  NAV_GROUPS,
+  navItemVisibility,
+  visibleNavGroups,
+} from "@/components/backoffice/BackofficeShell";
 
 import type { NavItem } from "@/components/backoffice/BackofficeShell";
 
@@ -64,6 +69,10 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       PAYMENT_ROUTES.receipts.list,
       // BO-UX-37: công nợ theo khách (`reporting-receivables`, seed V20261126000100)
       PAYMENT_ROUTES.receivables,
+      // K7: sổ thu tiền, sổ công nợ, tuổi nợ (`reporting-accounting`)
+      ADMIN_ROUTES.reports.receiptsBook,
+      ADMIN_ROUTES.reports.customerLedger,
+      ADMIN_ROUTES.reports.ageing,
       // Đơn treo vì tín dụng — Kế toán duyệt (docs 15 §4.3 bước 10)
       ADMIN_ROUTES.orders.creditHolds,
       PAYMENT_ROUTES.refunds.list,
@@ -90,6 +99,40 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       EINVOICE_ROUTES.list,
     ]);
     expect(visibleFor("USER-WH-01")).toBeUndefined();
+  });
+
+  it("accounting reports (K6/K7, `reporting-accounting`): the accountant and the Sales Manager, never Sales staff", () => {
+    const reports: string[] = [
+      ADMIN_ROUTES.reports.receiptsBook,
+      ADMIN_ROUTES.reports.customerLedger,
+      ADMIN_ROUTES.reports.ageing,
+    ];
+    const items = NAV_GROUPS.flatMap((group) => group.items).filter((item) =>
+      reports.includes(item.href),
+    );
+    expect(items.map((item) => [item.permission, item.allPermissions])).toEqual(
+      reports.map(() => [
+        ACCOUNTING_REPORT_PERMISSIONS.viewPage,
+        [ACCOUNTING_REPORT_PERMISSIONS.read],
+      ]),
+    );
+    const sees = (userId: string) => {
+      const grants = mockGrantsOf(userId);
+      return items.filter(navItemVisibility((code) => grants.has(code))).map((item) => item.href);
+    };
+    for (const id of ["USER-SALE-01", "USER-SALE-02", "USER-SALE-03"]) {
+      expect(sees(id)).toEqual([]);
+      // the cash-flow home widget and Xuất Excel read the same resource
+      expect(mockGrantsOf(id).has(ACCOUNTING_REPORT_PERMISSIONS.read)).toBe(false);
+      expect(mockGrantsOf(id).has(ACCOUNTING_REPORT_PERMISSIONS.export)).toBe(false);
+      // Sales keep their receivables screen
+      expect(visibleFor(id)?.items.map((item) => item.href)).toContain(PAYMENT_ROUTES.receivables);
+    }
+    for (const id of ["USER-ACC-01", "USER-SM-01", "USER-ADMIN-01"]) {
+      expect(sees(id)).toEqual(reports);
+      for (const code of Object.values(ACCOUNTING_REPORT_PERMISSIONS))
+        expect(mockGrantsOf(id).has(code)).toBe(true);
+    }
   });
 
   it("the receivables page is gated by the BE report's own resource, not by the installments'", () => {

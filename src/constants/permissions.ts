@@ -925,6 +925,18 @@ export const FREIGHT_PNL_PERMISSIONS = {
 } as const;
 
 /**
+ * Báo cáo kế toán (K6/K7) — resource `reporting-accounting` (BE `AccountingReportController`, migration
+ * V20270318000400): màn Dòng tiền ở trang chủ, sổ phiếu thu, sổ chi tiết công nợ theo khách, tuổi nợ. Kế toán, Quản lý
+ * kinh doanh và Quản trị hệ thống đủ 3 action; Sale không có (màn Công nợ phải thu của Sale vẫn theo
+ * `reporting-receivables`). EXPORT = nút Xuất Excel.
+ */
+export const ACCOUNTING_REPORT_PERMISSIONS = {
+  viewPage: "reporting-accounting:VIEW_PAGE",
+  read: "reporting-accounting:READ",
+  export: "reporting-accounting:EXPORT",
+} as const;
+
+/**
  * Công tắc ghép đơn trên xe (QUYET-DINH VC-13; HOP-DONG-API §2.1 `V20270203000130`; BE #569 bỏ ngân sách chuyến, duyệt vượt,
  * % dự phòng / ngưỡng và báo cáo lãi lỗ). Không gắn theo tên vai trò — BE seed:
  * - `fulfillment-consolidation-settings`: READ = mọi vai trò lập / sửa kế hoạch xếp xe, QLKD, Admin; UPDATE = Admin (VC-13).
@@ -987,6 +999,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   einvoices: "Hoá đơn điện tử",
   "reporting-reports": "Báo cáo bán hàng",
   "reporting-freight-pnl": "Lãi / lỗ vận chuyển",
+  "reporting-accounting": "Báo cáo kế toán",
   "procurement-goods-receipts": "Phiếu nhập kho",
   "fulfillment-shipments": "Lô giao và chuyến xe",
   "fulfillment-load-plans": "Kế hoạch xếp xe",

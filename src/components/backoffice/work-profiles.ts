@@ -225,6 +225,10 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group("sales-lead", G.reportsReconcile, ChartColumn, [
         "receivables",
+        // K7: sổ thu tiền, sổ công nợ, tuổi nợ (`reporting-accounting`: QLKD, Kế toán, Admin — Sale không có)
+        "accounting-receipts-book",
+        "accounting-customer-ledger",
+        "accounting-ageing",
         "stock-summary",
         // VC-15 (quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin
         "freight-pnl",
@@ -277,7 +281,13 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "return-receipts",
         "adjustments",
       ]),
-      group("finance", G.reports, ChartColumn, ["stock-summary", "freight-pnl"]),
+      group("finance", G.reports, ChartColumn, [
+        "accounting-receipts-book",
+        "accounting-customer-ledger",
+        "accounting-ageing",
+        "stock-summary",
+        "freight-pnl",
+      ]),
     ],
     hidden: ["delivery-failures"],
   },

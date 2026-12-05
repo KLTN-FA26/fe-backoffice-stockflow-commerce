@@ -345,6 +345,13 @@ function menuOf(grants: readonly PermissionCode[], choice: WorkProfileChoice) {
 const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
+/** Báo cáo kế toán K6/K7 (BE V20270318000400): Kế toán, Quản lý kinh doanh, Admin — Sale không có. */
+const ACCOUNTING_REPORTS: readonly PermissionCode[] = [
+  "reporting-accounting:VIEW_PAGE",
+  "reporting-accounting:READ",
+  "reporting-accounting:EXPORT",
+];
+
 /**
  * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Sale đọc % dự phòng của ước tính báo giá;
  * Quản lý kinh doanh đọc / sửa % dự phòng và đọc công tắc ghép đơn; các mã duyệt vượt / lãi lỗ đã bỏ.
@@ -365,11 +372,14 @@ const GRANTS: typeof GRANTS_20261129 = {
     // V20270204000130 (VC-15, quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin; Sale không có
     "reporting-freight-pnl:VIEW_PAGE",
     "reporting-freight-pnl:READ",
+    // V20270318000400 (K6/K7): báo cáo kế toán — QLKD, Kế toán, Admin; Sale không có
+    ...ACCOUNTING_REPORTS,
   ],
   accountant: [
     ...GRANTS_20261129.accountant,
     "reporting-freight-pnl:VIEW_PAGE",
     "reporting-freight-pnl:READ",
+    ...ACCOUNTING_REPORTS,
   ],
 };
 
@@ -486,6 +496,9 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Báo cáo & đối chiếu",
         [
           "receivables:Công nợ phải thu",
+          "accounting-receipts-book:Sổ thu tiền",
+          "accounting-customer-ledger:Sổ công nợ",
+          "accounting-ageing:Tuổi nợ",
           "stock-summary:Xuất nhập tồn",
           "freight-pnl:Lãi / lỗ vận chuyển",
         ],
@@ -538,7 +551,16 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Chứng từ kho",
         ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
       ],
-      ["Báo cáo", ["stock-summary:Xuất nhập tồn", "freight-pnl:Lãi / lỗ vận chuyển"]],
+      [
+        "Báo cáo",
+        [
+          "accounting-receipts-book:Sổ thu tiền",
+          "accounting-customer-ledger:Sổ công nợ",
+          "accounting-ageing:Tuổi nợ",
+          "stock-summary:Xuất nhập tồn",
+          "freight-pnl:Lãi / lỗ vận chuyển",
+        ],
+      ],
     ]);
   });
 });

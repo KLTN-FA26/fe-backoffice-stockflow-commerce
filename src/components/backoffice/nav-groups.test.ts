@@ -162,6 +162,10 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       PAYMENT_ROUTES.receipts.list,
       BANK_TRANSACTION_ROUTES.list,
       PAYMENT_ROUTES.receivables,
+      // K7: sổ thu tiền, sổ công nợ, tuổi nợ — sau công nợ phải thu
+      ADMIN_ROUTES.reports.receiptsBook,
+      ADMIN_ROUTES.reports.customerLedger,
+      ADMIN_ROUTES.reports.ageing,
       ADMIN_ROUTES.orders.creditHolds,
       CREDIT_REQUEST_ROUTES.list,
       // Hàng chờ duyệt lịch thanh toán mặc định (§E4) cạnh đề nghị hạn mức — cùng người duyệt

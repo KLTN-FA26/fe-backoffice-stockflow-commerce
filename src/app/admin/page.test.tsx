@@ -283,6 +283,28 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
     expect(screen.queryByRole("region", { name: REPORTING_LABELS.title })).not.toBeInTheDocument();
   });
 
+  it("K6: Kế toán (chỉ khớp hồ sơ Kế toán) thấy dòng tiền thay doanh số", async () => {
+    grant([REPORTING_READ_PERMISSION, "payment-receipts:CREATE", "reporting-accounting:READ"]);
+    server.use(
+      http.get(url("/reports/accounting/home"), () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            from: "2026-12-01",
+            to: "2026-12-05",
+            asOf: "2026-12-05",
+            cashFlow: [],
+            overdueBuckets: [],
+            notes: [],
+          },
+        }),
+      ),
+    );
+    renderPage();
+    expect(await screen.findByRole("region", { name: "Dòng tiền" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: REPORTING_LABELS.title })).not.toBeInTheDocument();
+  });
+
   it("hồ sơ Kho (chỉ khớp quyền xem sàn kho) → trang chủ có tổng quan sàn kho", async () => {
     grant(["reporting-warehouse-floor:VIEW_PAGE"]);
     renderPage();

@@ -51,6 +51,9 @@ export const STORAGE_KEYS = {
   adminLotTraceColumns: "stockflow:admin:inventory:lots:columns",
   /** Báo cáo Xuất–nhập–tồn (§E9) — số dòng / trang. */
   adminStockSummaryConfig: "stockflow:admin:reports:stock-summary:config",
+  adminReceiptsBookConfig: "stockflow:admin:reports:receipts-book:config",
+  adminCustomerLedgerConfig: "stockflow:admin:reports:customer-ledger:config",
+  adminAgeingConfig: "stockflow:admin:reports:ageing:config",
   /** Báo cáo lãi / lỗ vận chuyển — số dòng / trang. */
   adminFreightPnlConfig: "stockflow:admin:reports:freight-pnl:config",
   /** Tổng quan sàn kho (#364) — kho đang chọn khi người dùng được gán nhiều kho. */

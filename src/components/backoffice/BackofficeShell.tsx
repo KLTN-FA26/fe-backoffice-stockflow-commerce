@@ -6,6 +6,8 @@ import {
   BadgeDollarSign,
   Ban,
   Banknote,
+  BookOpen,
+  BookUser,
   Boxes,
   Building2,
   CalendarCheck,
@@ -25,6 +27,7 @@ import {
   HandCoins,
   Handshake,
   History as HistoryIcon,
+  Hourglass,
   Landmark,
   LayoutDashboard,
   ListChecks,
@@ -132,6 +135,7 @@ import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
+import { ACCOUNTING_REPORT_LABELS } from "@/constants/labels-accounting-report";
 import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
 import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
 import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
@@ -144,6 +148,7 @@ import {
   RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
 import {
+  ACCOUNTING_REPORT_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
@@ -784,6 +789,32 @@ export const NAV_GROUPS: NavGroup[] = [
         href: PAYMENT_ROUTES.receivables,
         icon: Landmark,
         permission: RECEIVABLES_REPORT_PERMISSIONS.viewPage,
+      },
+      // Báo cáo kế toán K7 (BE `/reports/accounting/*`, `reporting-accounting`: Kế toán, QLKD, Admin — Sale không có);
+      // cổng trang VIEW_PAGE + READ
+      {
+        id: "accounting-receipts-book",
+        label: ACCOUNTING_REPORT_LABELS.receiptsBook.navLabel,
+        href: ADMIN_ROUTES.reports.receiptsBook,
+        icon: BookOpen,
+        permission: ACCOUNTING_REPORT_PERMISSIONS.viewPage,
+        allPermissions: [ACCOUNTING_REPORT_PERMISSIONS.read],
+      },
+      {
+        id: "accounting-customer-ledger",
+        label: ACCOUNTING_REPORT_LABELS.ledger.navLabel,
+        href: ADMIN_ROUTES.reports.customerLedger,
+        icon: BookUser,
+        permission: ACCOUNTING_REPORT_PERMISSIONS.viewPage,
+        allPermissions: [ACCOUNTING_REPORT_PERMISSIONS.read],
+      },
+      {
+        id: "accounting-ageing",
+        label: ACCOUNTING_REPORT_LABELS.ageing.navLabel,
+        href: ADMIN_ROUTES.reports.ageing,
+        icon: Hourglass,
+        permission: ACCOUNTING_REPORT_PERMISSIONS.viewPage,
+        allPermissions: [ACCOUNTING_REPORT_PERMISSIONS.read],
       },
       // Đơn treo vì tín dụng — Kế toán duyệt / từ chối (docs 15 §4.3 bước 10). Mục riêng, gate bằng quyền
       // credit hold: ACCOUNTANT không có sales-orders:VIEW_PAGE (BE V20261013000400).

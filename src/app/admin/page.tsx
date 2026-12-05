@@ -2,6 +2,7 @@
 
 import { DASHBOARD_LABELS } from "@/constants/dashboard";
 
+import { AccountingHome } from "@/features/accounting-report";
 import { AssistantWorkQueue } from "@/features/assistant/slots";
 import { useStaffChatBadge } from "@/features/chat";
 import { HomeWork, useHomeView } from "@/features/dashboard";
@@ -23,8 +24,9 @@ export default function AdminDashboardPage() {
   // Tổng quan sàn kho (#364) — của hồ sơ Kho (khớp đúng hồ sơ đó), không phải của mọi ai giữ quyền xem sàn kho:
   // quản trị giữ mọi quyền nên khớp nhiều hồ sơ → trang chủ đầy đủ. Dưới khối việc như các khối có sẵn khác.
   const isWarehouse = profile === "warehouse";
-  // Kết quả kinh doanh: quản lý kinh doanh, kế toán (KE-HOACH §3.3). Soát luồng L11: không phải việc của kho / sản xuất
-  const showSales = home === "sales-lead" || home === "finance";
+  // Kết quả kinh doanh: quản lý kinh doanh (KE-HOACH §3.3). Soát luồng L11: không phải việc của kho / sản xuất. Kế toán
+  // xem dòng tiền thay doanh số (K6)
+  const showSales = home === "sales-lead";
   return (
     // Giao diện kiểu Vercel: không tiêu đề trang hiển thị — breadcrumb là tên trang
     <div className="surface-soft">
@@ -39,6 +41,7 @@ export default function AdminDashboardPage() {
         />
       )}
       {showSales && <SalesSection />}
+      {home === "finance" && <AccountingHome />}
       {isWarehouse && (
         <div className="mb-6">
           <WarehouseFloor />

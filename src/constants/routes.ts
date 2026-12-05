@@ -301,6 +301,10 @@ export const ADMIN_ROUTES = {
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
     freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
+    /** Báo cáo kế toán K7 (BE `GET /reports/accounting/*`, `reporting-accounting` READ / EXPORT). */
+    receiptsBook: `${ADMIN_BASE}/reports/receipts-book`,
+    customerLedger: `${ADMIN_BASE}/reports/customer-ledger`,
+    ageing: `${ADMIN_BASE}/reports/ageing`,
   },
   /** Cài đặt giá: ngưỡng duyệt giá và phí khuôn mặc định (kế hoạch giá 03-12 §1, §3). */
   pricingSettings: `${ADMIN_BASE}/pricing-settings`,
