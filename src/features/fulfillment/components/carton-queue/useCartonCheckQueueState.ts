@@ -4,6 +4,7 @@ import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } fr
 
 import { STORAGE_KEYS, WORKSPACE_PATHS } from "@/constants";
 import { usePageConfig } from "@/hooks/use-page-config";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useCartonCheckQueue } from "@/features/fulfillment/carton-check-queries";
 import { filterQueueOnPage } from "@/features/fulfillment/carton-check-selectors";
@@ -51,6 +52,9 @@ export function useCartonCheckQueueState(canRead: boolean) {
     { enabled: canRead },
   );
 
+  // Mở bằng nút của toast ("Kiểm thùng →") → làm nổi đơn vừa lấy xong (`?highlight=<taskId>`)
+  const highlight = useRowHighlight(query.data !== undefined);
+
   const pageFilters = { order: orderQ, picker: pickerQ, starter: starterQ };
   const pageFiltered = Boolean(orderQ.trim() || pickerQ.trim() || starterQ.trim());
   const filtered = !!status || pageFiltered;
@@ -74,6 +78,7 @@ export function useCartonCheckQueueState(canRead: boolean) {
   return {
     canRead,
     query,
+    highlight,
     config,
     emptyState,
     filtered,

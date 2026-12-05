@@ -5,6 +5,7 @@ import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } fr
 import { ADMIN_ROUTES, STORAGE_KEYS } from "@/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useShipments } from "@/features/shipping/queries";
 
 import {
@@ -51,6 +52,9 @@ export function useShipmentListState(canRead: boolean) {
     },
     { enabled: canRead },
   );
+
+  // Mở bằng nút của toast (`?highlight=<id>`) → làm nổi dòng vừa tạo / vừa chạm tới
+  const highlight = useRowHighlight(query.data !== undefined);
 
   const hasFilters =
     q.trim() !== "" || status !== DEFAULT_STATUS_FILTER || warehouseId !== "" || carrierId !== "";
@@ -100,6 +104,7 @@ export function useShipmentListState(canRead: boolean) {
   return {
     canRead,
     query,
+    highlight,
     config,
     page,
     q,

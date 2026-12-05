@@ -47,13 +47,14 @@ const WAREHOUSES = bePage([
 function renderQueue(
   rows: CartonCheckQueueRowDto[] | ((params: unknown) => unknown),
   identity: TestIdentity = IDENTITIES.warehouseStaff,
+  search = "",
 ) {
   const spies = mockFulfillmentApi(identity, {
     [QUEUE_PATH]: typeof rows === "function" ? rows : () => bePage(rows),
     "/warehouses": () => WAREHOUSES,
   });
   const urls: string[] = [];
-  renderFulfillmentScreen(<CartonCheckQueue />, undefined, "", ({ queryString }) => {
+  renderFulfillmentScreen(<CartonCheckQueue />, undefined, search, ({ queryString }) => {
     urls.push(queryString);
   });
   return { ...spies, urls };
@@ -251,5 +252,21 @@ describe("CartonCheckQueue — đơn đang treo (WF4-K2)", () => {
     expect(screen.getByText(L.hold.queueBadge("Vấn đề thanh toán"))).toBeInTheDocument();
     expect(screen.getByText("SO-FREE")).toBeInTheDocument();
     expect(screen.getAllByText(/^Treo:/)).toHaveLength(1);
+  });
+});
+
+describe("Hàng chờ kiểm thùng — làm nổi đơn vừa lấy xong (WF04)", () => {
+  it("?highlight=<taskId> (nút 'Kiểm thùng →' của toast) làm nổi đúng đơn, đơn khác không nổi", async () => {
+    renderQueue(
+      [
+        queueRow({ taskId: "t-new", orderNumber: "SO-NEW" }),
+        queueRow({ taskId: "t-old", orderNumber: "SO-OLD" }),
+      ],
+      IDENTITIES.warehouseStaff,
+      "?highlight=t-new",
+    );
+    const flagged = (await screen.findByText("SO-NEW")).closest("tr") as HTMLElement;
+    await waitFor(() => expect(flagged).toHaveAttribute("data-row-highlight", "on"));
+    expect(screen.getByText("SO-OLD").closest("tr")).not.toHaveAttribute("data-row-highlight");
   });
 });

@@ -10,7 +10,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { TOAST_MESSAGES } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  ROW_HIGHLIGHT_PARAM,
+  SHIPMENT_PERMISSIONS,
+  TOAST_MESSAGES,
+  WF04_NEXT_STEP_LABELS,
+} from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
 import { createMutation } from "@/lib/api/query-factory";
 import { toast } from "@/components/shared/Toast";
 
@@ -88,13 +95,37 @@ export const toastIfStale = (error: unknown) => {
   if (isStaleLoadError(error)) toastError(error);
 };
 
-export const useHandoverLoad = withLoadCache(
+const useHandoverLoadBase = withLoadCache(
   createMutation<HandoverLoadInput, Load>(handoverLoad, {
     invalidate: [loadKeys.all, shipmentKeys.all, ORDER_ROOT_KEY, LOAD_PLAN_ROOT_KEY],
-    successMessage: T.handedOver,
     // Dialog bàn giao hiện lỗi inline; lỗi dữ liệu cũ thì toast (dialog có thể đóng ngay khi tải lại)
     showErrorToast: false,
     onError: toastIfStale,
   }),
   (input) => input.loadId,
 );
+
+/**
+ * Bàn giao chuyến: toast thành công kèm nút "Lô giao →" tới danh sách lô giao, các lô trên xe vừa bàn giao được làm nổi
+ * (docs 09 §4.2 bước 8). Người không xem được lô giao chỉ thấy toast.
+ */
+export function useHandoverLoad(options?: Parameters<typeof useHandoverLoadBase>[0]) {
+  const can = usePermissionChecker();
+  return useHandoverLoadBase({
+    ...options,
+    onSuccess: (load, input, ...rest) => {
+      const shipmentIds = load.shipments.map((shipment) => shipment.shipmentId);
+      toast.success(T.handedOver, undefined, {
+        id: `handover:${input.loadId}`,
+        action:
+          shipmentIds.length > 0 && can(SHIPMENT_PERMISSIONS.read)
+            ? {
+                label: WF04_NEXT_STEP_LABELS.afterHandover,
+                href: `${ADMIN_ROUTES.shipments.list}?${ROW_HIGHLIGHT_PARAM}=${shipmentIds.map(encodeURIComponent).join(",")}`,
+              }
+            : undefined,
+      });
+      options?.onSuccess?.(load, input, ...rest);
+    },
+  });
+}

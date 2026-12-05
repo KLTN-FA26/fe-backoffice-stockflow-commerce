@@ -108,6 +108,7 @@ export function QueueBody({
         columns={columns}
         data={s.rows}
         rowKey={(row) => row.taskId}
+        rowHighlight={(row) => s.highlight.phaseOf(row.taskId)}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.queueCaption}`}
         onRowClick={s.navigateToDetail}
         emptyState={empty}

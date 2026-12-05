@@ -5,7 +5,15 @@
  * bật toast lỗi.
  */
 
-import { SHARED_QUERY_ROOTS, TOAST_MESSAGES } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  ROW_HIGHLIGHT_PARAM,
+  SHARED_QUERY_ROOTS,
+  SHIPMENT_PERMISSIONS,
+  TOAST_MESSAGES,
+  WF04_NEXT_STEP_LABELS,
+} from "@/constants";
+import { usePermissionChecker } from "@/lib/auth";
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
 import { toast } from "@/components/shared/Toast";
@@ -55,15 +63,39 @@ export const useSetLoadPlanInputs = withStaleRefetch(
   isStaleLoadPlanError,
 );
 
-/** Tính, xác nhận kiện chưa xếp, chốt, mở lại, huỷ — một mutation, rẽ nhánh theo `kind`. */
-export const usePlanStep = withStaleRefetch(
-  createMutation(runPlanStep, {
-    ...base,
-    onSuccess: (_plan, step) => toast.success(STEP_TOASTS[step.kind]),
-  }),
+const usePlanStepBase = withStaleRefetch(
+  createMutation(runPlanStep, base),
   ROOT,
   isStaleLoadPlanError,
 );
+
+/**
+ * Tính, xác nhận kiện chưa xếp, chốt, mở lại, huỷ — một mutation, rẽ nhánh theo `kind`. Chốt kế hoạch tạo mỗi xe một chuyến:
+ * toast kèm nút "Chuyến xe →" tới danh sách chuyến, các chuyến vừa tạo được làm nổi (docs 09 §4.2 bước 5 → bước 6).
+ */
+export function usePlanStep(options?: Parameters<typeof usePlanStepBase>[0]) {
+  const can = usePermissionChecker();
+  return usePlanStepBase({
+    ...options,
+    onSuccess: (plan, step, ...rest) => {
+      const loadIds =
+        step.kind === "confirm"
+          ? plan.vehicles.flatMap((vehicle) => (vehicle.load ? [vehicle.load.loadId] : []))
+          : [];
+      toast.success(STEP_TOASTS[step.kind], undefined, {
+        id: step.kind === "confirm" ? `plan-confirmed:${plan.loadPlanId}` : undefined,
+        action:
+          loadIds.length > 0 && can(SHIPMENT_PERMISSIONS.read)
+            ? {
+                label: WF04_NEXT_STEP_LABELS.afterPlanConfirmed,
+                href: `${ADMIN_ROUTES.loads.list}?${ROW_HIGHLIGHT_PARAM}=${loadIds.map(encodeURIComponent).join(",")}`,
+              }
+            : undefined,
+      });
+      options?.onSuccess?.(plan, step, ...rest);
+    },
+  });
+}
 
 /**
  * Huỷ có kiểm soát cả kế hoạch sau khi đã xếp hàng (SCRUM-474): ngoài kế hoạch còn tải lại chuyến xe (các xe huỷ theo, kiện bị

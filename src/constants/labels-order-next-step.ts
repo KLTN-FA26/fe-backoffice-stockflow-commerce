@@ -189,3 +189,14 @@ export const RELEASABLE_BATCH_LABELS = {
     `Đang hiện ${shown}/${total} đợt, đơn vừa thao tác trước.`,
   failed: "Không tải được danh sách đợt chờ xuất kho.",
 } as const;
+
+/**
+ * Nút "việc kế tiếp" trên toast của chuỗi WF04 (owner WF04; docs 07 → 08 → 09 §4.2): lấy hàng xong → Kiểm thùng; kiểm thùng
+ * xong → lập kế hoạch xếp xe (09 §4.2 bước 1); chốt kế hoạch → các chuyến xe (bước 5); bàn giao xong → lô giao (bước 8).
+ */
+export const WF04_NEXT_STEP_LABELS = {
+  afterPicking: "Kiểm thùng →",
+  afterCartonCheck: "Lập kế hoạch xếp xe →",
+  afterPlanConfirmed: "Chuyến xe →",
+  afterHandover: "Lô giao →",
+} as const;

@@ -94,9 +94,9 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
     header: L.state,
     cell: (row) =>
       row.state === "RELEASED" ? (
-        <StatusDot domain="order" status="positive" label={L.stateLabels.RELEASED} size="sm" />
+        <StatusDot domain="order" status="Completed" label={L.stateLabels.RELEASED} size="sm" />
       ) : (
-        <StatusDot domain="order" status="warning" label={L.stateLabels.RELEASABLE} size="sm" />
+        <StatusDot domain="order" status="Ready" label={L.stateLabels.RELEASABLE} size="sm" />
       ),
   },
   {

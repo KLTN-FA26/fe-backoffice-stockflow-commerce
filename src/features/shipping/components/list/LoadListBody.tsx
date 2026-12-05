@@ -97,6 +97,7 @@ function Content({ s, columns }: { s: LoadListState; columns: ColumnDef<LoadRow>
         columns={columns}
         data={inProgressFirst(page.items)}
         rowKey={(row) => row.loadId}
+        rowHighlight={(row) => s.highlight.phaseOf(row.loadId)}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={s.navigateToLoad}
         pageSize={s.config.pageSize}

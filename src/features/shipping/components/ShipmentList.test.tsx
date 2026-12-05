@@ -262,4 +262,12 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     expect(await screen.findByText(L.forbiddenDescription)).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => url === "/fulfillment/shipments")).toBe(false);
   });
+
+  it("WF04: ?highlight=<id> (nút của toast bàn giao) làm nổi đúng lô trong danh sách", async () => {
+    renderList(ACTORS.warehouseStaff, "?highlight=s2");
+    const flagged = (await screen.findByText("SO-2-S1")).closest("tr") as HTMLElement;
+    await waitFor(() => expect(flagged).toHaveAttribute("data-row-highlight", "on"));
+    const other = screen.getByText("SO-1-S1").closest("tr") as HTMLElement;
+    expect(other).not.toHaveAttribute("data-row-highlight");
+  });
 });
