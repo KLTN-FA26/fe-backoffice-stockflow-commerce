@@ -83,6 +83,8 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
      */
     capacityWarning: "Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn",
     singleHint: "Kho này được giữ hàng cho đơn ngay khi chọn.",
+    /** Kho chọn khác kho của báo giá (quyết định chủ dự án 2026-12-06): chỉ nhắc, phí không đổi, không cần lý do. */
+    quotedFee: (warehouseName: string) => `Phí đã tính theo kho ${warehouseName}`,
     /** Vì sao không chọn / đổi kho được (BE `changeLock`) — nút chọn bị khoá. */
     changeLock: {
       ORDER_STATUS: "Đơn không còn ở bước chọn kho",

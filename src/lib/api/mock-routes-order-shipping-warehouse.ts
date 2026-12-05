@@ -3,7 +3,9 @@
  * BR-25). Chỉ dùng khi USE_MOCK=true.
  *
  * - GET /orders/:id/shipping-warehouse/options — `sales-order-shipping-warehouses:READ`: các kho (tốt nhất đầu danh sách) kèm
- *   thùng có sẵn từng dòng và sức chứa; `chosenWarehouseId` vắng khi chưa chọn.
+ *   thùng có sẵn từng dòng và sức chứa; `chosenWarehouseId` vắng khi chưa chọn; `quotedWarehouse` = kho của báo giá đã
+ *   thành đơn (vắng khi không có). ASSUMPTION (mock-only): kho báo giá lấy từ kho của module kho, danh sách kho ở đây từ
+ *   mock-data — hai bộ id khác nhau, nên ở mock kho báo giá không nằm trong danh sách (như một kho đã ngừng hoạt động).
  * - GET /orders/:id/stock-coverage — `sales-order-shipping-warehouses:READ`: đã giữ bao nhiêu thùng theo dòng.
  * - PUT /orders/:id/shipping-warehouse {warehouseId} — `sales-order-shipping-warehouses:UPDATE`. Thứ tự kiểm như BE: quyền →
  *   body → 404 đơn → 404 WAREHOUSE_NOT_FOUND → 409 ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED (không phải đơn Confirmed) → 409
@@ -23,6 +25,7 @@ import {
   mockCapacity,
 } from "./mock-order-shipping-warehouse";
 import { bodyOf, fail, ok, pathParams, text } from "./mock-route-utils";
+import { mockQuotedWarehouseOf } from "./mock-routes-quote-warehouse-availability";
 import { hasMockPermission } from "./mock-routes-order-schedule";
 import { backendStatus } from "./mock-routes-orders-store";
 
@@ -88,6 +91,8 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
       chosenWarehouseId: chosen?.warehouseId ?? null,
       capacityComputed: true,
       warehouses,
+      // Quyết định chủ dự án 2026-12-06: kho báo giá đã tính phí; vắng khi đơn không từ báo giá / báo giá không có kho
+      quotedWarehouse: mockQuotedWarehouseOf(order.orderId),
     });
   });
 

@@ -52,6 +52,8 @@ describe("existing quote form from chat", () => {
         "Ly logo xanh 2026",
       ),
     );
-    expect(api.post).not.toHaveBeenCalled();
+    // Only read-only asks may go out (the warehouse hints are a POST that saves nothing); no quote is created.
+    const posted = vi.mocked(api.post).mock.calls.map(([url]) => String(url));
+    expect(posted.filter((url) => url !== "/quotes/warehouse-availability")).toEqual([]);
   });
 });
