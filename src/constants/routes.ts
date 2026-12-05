@@ -301,10 +301,14 @@ export const ADMIN_ROUTES = {
   reports: {
     stockSummary: `${ADMIN_BASE}/reports/stock-summary`,
     freightPnl: `${ADMIN_BASE}/reports/freight-pnl`,
-    /** Báo cáo kế toán K7 (BE `GET /reports/accounting/*`, `reporting-accounting` READ / EXPORT). */
-    receiptsBook: `${ADMIN_BASE}/reports/receipts-book`,
-    customerLedger: `${ADMIN_BASE}/reports/customer-ledger`,
-    ageing: `${ADMIN_BASE}/reports/ageing`,
+    /** Tổng quan tài chính (BE `GET /reports/finance/overview`, quyền `reporting-finance`). */
+    finance: `${ADMIN_BASE}/reports/finance`,
+    /** Danh sách đợt đứng sau một con số của màn tài chính (`?set=&customerId=&contractId=`). */
+    financeInstallments: `${ADMIN_BASE}/reports/finance/installments`,
+    /** Chi trả (thuê xe): các chuyến đã bàn giao trong kỳ (`?from=&to=`). */
+    financeVehicleCosts: `${ADMIN_BASE}/reports/finance/vehicle-costs`,
+    /** Thanh toán theo hợp đồng: hợp đồng ký trong kỳ, đã thanh toán / còn nợ. */
+    contractPayments: `${ADMIN_BASE}/reports/contract-payments`,
   },
   /** Cài đặt giá: ngưỡng duyệt giá và phí khuôn mặc định (kế hoạch giá 03-12 §1, §3). */
   pricingSettings: `${ADMIN_BASE}/pricing-settings`,

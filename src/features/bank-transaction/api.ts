@@ -10,6 +10,7 @@ import {
   payableInstallmentPageSchema,
 } from "./schemas";
 
+import type { BankTransactionListDirection } from "@/constants/bank-transaction";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type { AssignBody, BankTransaction, PayableInstallment } from "./types";
 
@@ -26,12 +27,20 @@ export interface ListBankTransactionParams extends ListQueryParams {
   /** Ngày ngân hàng ghi, `YYYY-MM-DD` (giờ VN): BE `from` / `to` là Instant, `to` loại trừ. */
   from?: string;
   to?: string;
+  /** `IN` (mặc định của BE) / `OUT` / `ALL`; trống = BE dùng `IN`. */
+  direction?: BankTransactionListDirection;
   /** bo-25: đúng số tiền (đồng) của giao dịch — BE `amount` (PR #497); BE cũ bỏ qua tham số. */
   amount?: number;
 }
 
-/** Bộ lọc dùng chung của bảng và dòng tổng (K2) — không có trang. */
-export type BankFilterParams = Pick<ListBankTransactionParams, "status" | "from" | "to" | "amount">;
+/**
+ * Bộ lọc dùng chung của bảng và dòng tổng (K2) — không có trang. Cùng `direction` cho cả hai: BE mặc định `IN`, nên
+ * "Tổng tiền về" không cộng tiền ra.
+ */
+export type BankFilterParams = Pick<
+  ListBankTransactionParams,
+  "status" | "from" | "to" | "amount" | "direction"
+>;
 
 /** Giờ nghiệp vụ VN — BE lọc `from` / `to` theo Instant. */
 const VN_OFFSET = "+07:00";
@@ -52,9 +61,9 @@ export async function listBankTransactions(
   params: ListBankTransactionParams,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<BankTransaction>> {
-  const { page = 0, size = PAGE_SIZE.md, status, from, to, amount } = params;
+  const { page = 0, size = PAGE_SIZE.md, status, from, to, amount, direction } = params;
   const query = bankFilterQuery(
-    { status, from, to, amount },
+    { status, from, to, amount, direction },
     new URLSearchParams({ page: String(Math.max(0, page)), size: String(size) }),
   );
   const { data } = await api.get<unknown>(BASE, { params: query, signal });
@@ -71,32 +80,24 @@ export async function getBankTransaction(
 
 /** Cùng một cách gửi bộ lọc cho bảng và dòng tổng, để hai bên đếm đúng cùng những giao dịch. */
 function bankFilterQuery(
-  { status, from, to, amount }: BankFilterParams,
+  { status, from, to, amount, direction }: BankFilterParams,
   query = new URLSearchParams(),
 ): URLSearchParams {
   if (status) query.set("status", status);
+  if (direction) query.set("direction", direction);
   if (amount != null) query.set("amount", String(amount));
   if (from) query.set("from", dayStartInstant(from));
   if (to) query.set("to", dayAfterStartInstant(to));
   return query;
 }
 
-/** K2: số giao dịch + tổng tiền về của MỌI giao dịch khớp bộ lọc (`GET /bank-transactions/summary`). */
+/** K2: số giao dịch + tổng tiền của MỌI giao dịch khớp bộ lọc, cùng chiều với bảng (`GET /bank-transactions/summary`). */
 export async function getBankSummary(filters: BankFilterParams, signal?: AbortSignal) {
   const { data } = await api.get<unknown>(`${BASE}/summary`, {
     params: bankFilterQuery(filters),
     signal,
   });
   return bankSummarySchema.parse(data);
-}
-
-/**
- * K2: JSON gốc SePay gửi (`GET /bank-transactions/{id}/raw`, không bọc envelope) — chỉ để xem, không parse theo hợp đồng
- * nào (SePay có thể thêm trường).
- */
-export async function getBankRaw(id: string, signal?: AbortSignal): Promise<unknown> {
-  const { data } = await api.get<unknown>(path(id, "/raw"), { signal });
-  return data;
 }
 
 /** Mã tham chiếu và ngày nhận BE lấy từ giao dịch — FE không gửi. */

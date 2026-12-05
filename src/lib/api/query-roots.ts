@@ -4,6 +4,7 @@
  * feature sở hữu dữ liệu; có test đối chiếu ở `query-roots.test.ts`.
  */
 
+import { BANK_LEDGER_QUERY_ROOT } from "@/constants/bank-ledger";
 import { INVENTORY_QUERY_KEYS } from "@/constants/inventory";
 
 export const QUERY_ROOTS = {
@@ -29,4 +30,6 @@ export const QUERY_ROOTS = {
   inventoryStock: [INVENTORY_QUERY_KEYS.stock],
   /** = `stockReservationKeys.all` (features/inventory) — phiếu giữ hàng. */
   inventoryReservations: [INVENTORY_QUERY_KEYS.reservations],
+  /** = `bankLedgerKeys.all` (features/bank-ledger) — gán / bỏ qua giao dịch ngân hàng đổi pill "Khớp" của Sổ dòng tiền. */
+  bankLedger: [BANK_LEDGER_QUERY_ROOT],
 } as const satisfies Record<string, readonly [string]>;

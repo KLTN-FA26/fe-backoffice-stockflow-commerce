@@ -6,7 +6,10 @@ import {
   formatCompact,
   formatCompactPair,
   formatDecimalMoney,
+  formatMillions,
   formatMoney,
+  formatMoneyShort,
+  hasShortForm,
 } from "./money";
 
 describe("formatMoney", () => {
@@ -78,5 +81,56 @@ describe("formatDecimalMoney (chuỗi BigDecimal)", () => {
   it("tiền tệ lạ → '<số> <MÃ>'; chuỗi không phải số giữ nguyên", () => {
     expect(formatDecimalMoney("10.5", "ZZ")).toBe("10,5 ZZ");
     expect(formatDecimalMoney("abc", "VND")).toBe("abc VND");
+  });
+});
+
+describe("formatMoneyShort (ô số liệu: viết đủ 'triệu' / 'tỷ', không 'tr')", () => {
+  it("triệu: một chữ số thập phân, dấu phẩy Việt", () => {
+    expect(formatMoneyShort(263_145_000)).toBe("263,1 triệu");
+    expect(formatMoneyShort(41_200_000)).toBe("41,2 triệu");
+    expect(formatMoneyShort(1_000_000)).toBe("1 triệu");
+  });
+
+  it("tỷ: hai chữ số thập phân", () => {
+    expect(formatMoneyShort(1_250_000_000)).toBe("1,25 tỷ");
+    expect(formatMoneyShort(2_000_000_000)).toBe("2 tỷ");
+    expect(formatMoneyShort(12_345_678_901)).toBe("12,35 tỷ");
+  });
+
+  it("làm tròn theo số hiển thị: sát 1 tỷ lên 'tỷ', không 'nghìn triệu'", () => {
+    expect(formatMoneyShort(999_949_999)).toBe("999,9 triệu");
+    expect(formatMoneyShort(999_950_000)).toBe("1 tỷ");
+  });
+
+  it("dưới 1 triệu và 0: dạng đầy đủ, không mất số", () => {
+    expect(formatMoneyShort(850_000)).toMatch(/^850\.000\s?₫$/);
+    expect(formatMoneyShort(40_000)).toMatch(/^40\.000\s?₫$/);
+    expect(formatMoneyShort(0)).toMatch(/^0\s?₫$/);
+  });
+
+  it("số âm giữ dấu trừ", () => {
+    expect(formatMoneyShort(-263_145_000)).toBe("-263,1 triệu");
+    expect(formatMoneyShort(-1_250_000_000)).toBe("-1,25 tỷ");
+  });
+
+  it("không bao giờ dùng chữ viết tắt 'tr'", () => {
+    for (const value of [1_500_000, 263_145_000, 999_950_000, 5_000_000_000]) {
+      expect(formatMoneyShort(value)).not.toMatch(/\btr\b/);
+    }
+  });
+
+  it("hasShortForm: chỉ từ 1 triệu trở lên (dưới đó dòng đầy đủ trùng dòng rút gọn)", () => {
+    expect(hasShortForm(999_999)).toBe(false);
+    expect(hasShortForm(1_000_000)).toBe(true);
+    expect(hasShortForm(-2_000_000)).toBe(true);
+  });
+});
+
+describe("formatMillions (trục biểu đồ, đơn vị nói một lần ở tiêu đề)", () => {
+  it("triệu đồng không kèm đơn vị", () => {
+    expect(formatMillions(13_000_000)).toBe("13");
+    expect(formatMillions(1_500_000)).toBe("1,5");
+    expect(formatMillions(0)).toBe("0");
+    expect(formatMillions(67_600_000)).toBe("68");
   });
 });

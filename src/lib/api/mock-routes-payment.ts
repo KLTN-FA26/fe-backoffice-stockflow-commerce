@@ -96,8 +96,25 @@ export function installmentWire(i: MockInstallment, withReceipts = false) {
   };
 }
 
-const receiptWire = (r: MockReceipt, withFacts: boolean) => ({
+/**
+ * Phiếu trên dây: giao dịch ngân hàng lồng `bankTransaction` như BE (đọc qua `bank_transaction.receipt_id`), null với
+ * phiếu nhập tay và phiếu đã huỷ (giao dịch về lại hàng chờ).
+ */
+const receiptWire = (
+  { bankTransactionId, providerTransactionId, bankReference, ...r }: MockReceipt,
+  withFacts: boolean,
+) => ({
   ...r,
+  bankTransaction:
+    bankTransactionId && r.status === "RECORDED"
+      ? {
+          id: bankTransactionId,
+          providerTransactionId,
+          bankReference,
+          gateway: null,
+          transactionAt: null,
+        }
+      : null,
   lines: r.lines.map((line) => {
     const i = withFacts ? byId(line.installmentId) : undefined;
     return {

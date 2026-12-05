@@ -52,8 +52,8 @@ const COPY: LoadErrorCopy = {
 
 /**
  * Dải tổng (bo-23): tổng các cột trên MỌI khách khớp bộ lọc — BE `totals`, không cộng trang đang xem. Một dải mỗi tiền
- * tệ. `DataTable` chưa có dòng chân bảng nên tổng nằm ngay trên bảng, cùng thứ tự cột. Hai hàng bốn ô (số khách + bảy cột
- * tiền, K3 thêm "Tổng nợ"): ô đủ rộng để số tiền lớn không bị cắt ở 1440px.
+ * tệ. `DataTable` chưa có dòng chân bảng nên tổng nằm ngay trên bảng, cùng thứ tự cột. Hai hàng năm ô (chín ô tiền + K3
+ * "Tổng nợ"): ô đủ rộng để số tiền lớn không bị cắt ở 1440px.
  */
 function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[] }) {
   if (totals.length === 0) return null;
@@ -63,15 +63,20 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
         const money = (amount: number | null | undefined) =>
           amount == null ? "—" : formatMoney(amount, t.currency);
         return (
-          <StatStrip key={t.currency} columns="grid-cols-4">
-            <StatCell label={L.customersOwing} value={t.customers} />
-            <StatCell label={L.owed} value={money(t.owed)} mono />
+          <StatStrip key={t.currency} columns="grid-cols-3 lg:grid-cols-5">
+            <StatCell
+              label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
+              value={money(t.owed)}
+              mono
+            />
             <StatCell label={L.totalOwed} value={money(t.totalOwed)} mono />
             <StatCell label={L.overdue} value={money(t.overdue)} mono />
             <StatCell label={L.signingOverdue} value={money(t.signingOverdue)} mono />
-            <StatCell label={L.d0to30} value={money(t.aging.d0to30)} mono />
+            <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
+            <StatCell label={L.d1to30} value={money(t.aging.d1to30)} mono />
             <StatCell label={L.d31to60} value={money(t.aging.d31to60)} mono />
-            <StatCell label={L.over60} value={money(t.aging.over60)} mono />
+            <StatCell label={L.d61to90} value={money(t.aging.d61to90)} mono />
+            <StatCell label={L.over90} value={money(t.aging.over90)} mono />
           </StatStrip>
         );
       })}
@@ -148,10 +153,8 @@ function ReceivablesContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.customerId}
-        // Bấm dòng = xem các đợt còn nợ của khách đó (drill-down)
-        onRowClick={(row) =>
-          router.push(PAYMENT_ROUTES.installments.owingByCustomer(row.customerId))
-        }
+        // Bấm dòng = trang công nợ của khách đó (duyệt 05/12); các đợt còn nợ vẫn ở menu "⋯" của dòng
+        onRowClick={(row) => router.push(PAYMENT_ROUTES.receivablesOf(row.customerId))}
         // Như thứ tự của BE: quá hạn gồm cả đợt thu khi ký đã quá hạn
         flagRow={(row) => row.overdue + row.signingOverdue > 0}
         noun="khách còn nợ"

@@ -65,8 +65,11 @@ describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11
     await waitFor(() => expect(headers()).not.toContain("Giao mong muốn"));
     expect(columnsChip()).toHaveTextContent("Cột hiển thị6/7");
     const saved = localStorage.getItem("stockflow:admin:design-project-quote-requests:columns");
-    expect(saved).toContain("customer");
-    expect(saved).not.toContain("delivery");
+    // Bản lưu còn ghi `knownColumns` (mọi cột lúc lưu, K1) — chỉ `visibleColumns` là cột đang hiện
+    const visible =
+      (JSON.parse(saved ?? "{}") as { visibleColumns?: string[] }).visibleColumns ?? [];
+    expect(visible).toContain("customer");
+    expect(visible.some((column) => column.includes("delivery"))).toBe(false);
   });
 
   it("cột thao tác ghim phải; tên dự án là link tới trang chi tiết yêu cầu", async () => {

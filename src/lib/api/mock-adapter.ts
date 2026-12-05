@@ -310,8 +310,8 @@ export function activateMockAdapter(): void {
     import("./mock-routes-assistant"),
     import("./mock-routes-work-queue"),
     import("./mock-routes-production-samples"),
-    import("./mock-routes-accounting-reports"),
     import("./mock-routes-bank-transactions"),
+    import("./mock-routes-finance"),
     import("./mock-routes-handover-grants"),
   ]).then(
     ([
@@ -356,8 +356,8 @@ export function activateMockAdapter(): void {
       { registerAssistantMockRoutes },
       { registerWorkQueueMockRoutes },
       { registerProductionSampleMockRoutes },
-      { registerAccountingReportMockRoutes },
       { registerBankTransactionMockRoutes },
+      { registerFinanceMockRoutes },
       { registerHandoverGrantMockRoutes },
     ]) => {
       registerAllMockRoutes();
@@ -393,9 +393,9 @@ export function activateMockAdapter(): void {
       registerCustomerPriceMockRoutes();
       registerStandardPriceMockRoutes();
       registerPaymentMockRoutes();
-      // Giao dịch ngân hàng SePay (K2), công nợ phải thu và báo cáo kế toán (K6 / K7)
+      // Giao dịch ngân hàng SePay (K2); công nợ phải thu và màn tài chính (cùng điều kiện tập đợt với BE)
       registerBankTransactionMockRoutes();
-      registerAccountingReportMockRoutes();
+      registerFinanceMockRoutes();
       registerEInvoiceMockRoutes();
       registerRefundMockRoutes();
       registerAttributeMockRoutes();

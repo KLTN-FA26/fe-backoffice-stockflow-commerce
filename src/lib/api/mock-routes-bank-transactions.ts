@@ -1,20 +1,21 @@
 /**
  * Mock routes — giao dịch ngân hàng SePay (BE `BankTransactionController`, PR #490 / #497, K2 BE #646):
  *
- * - GET  /bank-transactions?status&from&to&amount&page&size   mới nhất trước; `status` nối dấu phẩy; `to` loại trừ
- * - GET  /bank-transactions/summary?status&from&to&amount     số giao dịch + tổng tiền về, cùng bộ lọc
- * - GET  /bank-transactions/:id, GET /bank-transactions/:id/raw (JSON gốc SePay, không envelope)
+ * - GET  /bank-transactions?status&direction&from&to&amount&page&size   mới nhất trước; `status` nối dấu phẩy; `to` loại
+ *   trừ; `direction` mặc định IN (ALL = cả hai chiều)
+ * - GET  /bank-transactions/summary?status&direction&from&to&amount     số giao dịch + tổng tiền, cùng bộ lọc với bảng
+ * - GET  /bank-transactions/:id   kèm `raw` (JSON gốc SePay, chuỗi) và `gateway`
  * - POST /bank-transactions/:id/assignment {customerId, lines, note}  gán vào đợt → phiếu thu (mã = mã ngân hàng)
  * - POST /bank-transactions/:id/ignore {reason}
  * Đọc: `payment-bank-transactions:READ`; gán / bỏ qua: `payment-bank-transactions:UPDATE`.
  *
  * Seed gắn vào phiếu thu có sẵn của `mock-payment-store` (cùng mã tham chiếu): hai chuyển khoản hệ thống đã tự lập phiếu,
  * một giao dịch có phiếu đã huỷ (nhầm khách), một chờ gán (không ghi mã đợt, đúng số còn nợ đợt 2 của ORD-2026-0013),
- * một đã bỏ qua và một vừa nhận.
+ * một đã bỏ qua và một vừa nhận. Mọi giao dịch mock là tiền vào: lọc tiền ra trả rỗng.
  */
 
 import { registerMockRoute } from "./mock-adapter";
-import { paymentCustomerRef } from "./mock-accounting-reports";
+import { paymentCustomerRef } from "./mock-payment-customers";
 import {
   MOCK_ACCOUNTANT_NAME,
   MOCK_BANK_TX,
@@ -32,6 +33,7 @@ import type { AxiosRequestConfig } from "axios";
 const READ = "payment-bank-transactions:READ";
 const UPDATE = "payment-bank-transactions:UPDATE";
 const ACCOUNT = "0071000888999";
+const GATEWAY = "Vietcombank";
 
 interface MockBankTransaction {
   id: string;
@@ -55,6 +57,23 @@ interface MockBankTransaction {
 }
 
 let transactions: MockBankTransaction[] = [];
+
+/** Payload webhook SePay của giao dịch (chỉ để xem), BE trả nguyên văn ở `raw`. */
+const rawOf = (t: MockBankTransaction) =>
+  JSON.stringify({
+    id: Number(t.providerTransactionId),
+    gateway: GATEWAY,
+    transactionDate: t.transactionAt.replace("T", " ").slice(0, 19),
+    accountNumber: ACCOUNT,
+    code: t.paymentCode,
+    content: t.content,
+    transferType: "in",
+    transferAmount: t.amount,
+    accumulated: null,
+    subAccount: null,
+    referenceCode: t.bankReference,
+    description: `BankAPINotify ${t.content}`,
+  });
 
 const at = (day: string, time: string) => new Date(`${day}T${time}+07:00`).toISOString();
 
@@ -203,6 +222,7 @@ async function wireOf(t: MockBankTransaction) {
   const customer = customerId ? await paymentCustomerRef(customerId) : null;
   return {
     id: t.id,
+    direction: "IN",
     provider: "SEPAY",
     source: t.source,
     providerTransactionId: t.providerTransactionId,
@@ -234,12 +254,19 @@ async function wireOf(t: MockBankTransaction) {
     reviewedByName: t.reviewedByName,
     reviewedAt: t.reviewedAt,
     ignoreReason: t.ignoreReason,
+    gateway: GATEWAY,
+    raw: rawOf(t),
   };
 }
 
-/** BE lọc `status` (nối dấu phẩy), `from` ≤ giờ giao dịch < `to` (Instant), đúng `amount`. */
+/**
+ * BE lọc `status` (nối dấu phẩy), `direction` (mặc định IN; ALL = cả hai), `from` ≤ giờ giao dịch < `to` (Instant), đúng
+ * `amount`. Giao dịch mock đều là tiền vào.
+ */
 function filtered(config: AxiosRequestConfig): MockBankTransaction[] {
   const q = queryOf(config);
+  const direction = q.get("direction") ?? "IN";
+  if (direction !== "IN" && direction !== "ALL") return [];
   const statuses = (q.get("status") ?? "").split(",").filter(Boolean);
   const from = q.get("from");
   const to = q.get("to");
@@ -253,6 +280,12 @@ function filtered(config: AxiosRequestConfig): MockBankTransaction[] {
         (amount === null || t.amount === Number(amount)),
     )
     .sort((a, b) => b.transactionAt.localeCompare(a.transactionAt));
+}
+
+/** Tiền về chưa khớp đợt lúc này (RECEIVED + NEEDS_REVIEW) — ô "Đã nhận, chưa khớp đợt" của tổng quan tài chính. */
+export function mockUnmatchedBankTotal(): { amount: number; count: number } {
+  const open = transactions.filter((t) => t.status === "RECEIVED" || t.status === "NEEDS_REVIEW");
+  return { amount: open.reduce((sum, t) => sum + t.amount, 0), count: open.length };
 }
 
 const byId = (config: AxiosRequestConfig) =>
@@ -342,30 +375,6 @@ export function registerBankTransactionMockRoutes(): void {
     if (!(await can(READ))) return forbidden();
     const t = byId(config);
     return t ? ok(await wireOf(t)) : notFound();
-  });
-  registerMockRoute("GET", "/bank-transactions/:id/raw", async (config) => {
-    if (!(await can(READ))) return forbidden();
-    const t = byId(config);
-    if (!t) return notFound();
-    // Payload webhook SePay (chỉ để xem)
-    return {
-      status: 200,
-      headers: {},
-      data: {
-        id: Number(t.providerTransactionId),
-        gateway: "Vietcombank",
-        transactionDate: t.transactionAt.replace("T", " ").slice(0, 19),
-        accountNumber: ACCOUNT,
-        code: t.paymentCode,
-        content: t.content,
-        transferType: "in",
-        transferAmount: t.amount,
-        accumulated: null,
-        subAccount: null,
-        referenceCode: t.bankReference,
-        description: `BankAPINotify ${t.content}`,
-      },
-    };
   });
   registerMockRoute("POST", "/bank-transactions/:id/assignment", assign);
   registerMockRoute("POST", "/bank-transactions/:id/ignore", ignore);

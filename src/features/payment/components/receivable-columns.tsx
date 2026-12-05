@@ -27,16 +27,18 @@ export const RECEIVABLE_COLUMNS = [
   "totalOwed",
   "overdue",
   "signingOverdue",
-  "d0to30",
+  "notYetDue",
+  "d1to30",
   "d31to60",
-  "over60",
+  "d61to90",
+  "over90",
   "creditLimit",
   "oldestDueOn",
   "installmentCount",
   "actions",
 ] as const;
 export type ReceivableColumn = (typeof RECEIVABLE_COLUMNS)[number];
-/** "Hạn cũ nhất" và "Số đợt" ẩn mặc định (bật lại qua Ẩn hiện cột) — bảng vừa 1440px, cột "> 60 ngày" không bị cắt. */
+/** "Hạn cũ nhất" và "Số đợt" ẩn mặc định (bật lại qua Ẩn hiện cột); năm nhóm tuổi nợ hiện đủ, không gộp nhóm nào. */
 export const RECEIVABLE_DEFAULT_COLUMNS: readonly ReceivableColumn[] = RECEIVABLE_COLUMNS.filter(
   (column) => column !== "oldestDueOn" && column !== "installmentCount",
 );
@@ -49,9 +51,11 @@ export const RECEIVABLE_COLUMN_LABELS: Record<ReceivableColumn, string> = {
   totalOwed: L.totalOwed,
   overdue: L.overdue,
   signingOverdue: L.signingOverdue,
-  d0to30: L.d0to30,
+  notYetDue: L.notYetDue,
+  d1to30: L.d1to30,
   d31to60: L.d31to60,
-  over60: L.over60,
+  d61to90: L.d61to90,
+  over90: L.over90,
   creditLimit: L.creditLimit,
   oldestDueOn: L.oldestDue,
   installmentCount: L.installmentCount,
@@ -150,9 +154,10 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
     {
       key: "customer",
       header: L.customer,
+      className: "min-w-52 whitespace-normal",
       cell: (row) => (
         <Link
-          href={PAYMENT_ROUTES.installments.owingByCustomer(row.customerId)}
+          href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
           className="flex flex-col hover:underline"
           onClick={(event) => event.stopPropagation()}
         >
@@ -204,25 +209,34 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
       cell: (row) => <Amount value={row.signingOverdue} currency={row.currency} />,
     },
     {
-      key: "d0to30",
-      header: L.d0to30,
-      headerFilter: <HeaderHint column={L.d0to30} text={L.agingHint} />,
+      key: "notYetDue",
+      header: L.notYetDue,
       align: "right",
-      cell: (row) => <Amount value={row.aging?.d0to30 ?? 0} currency={row.currency} />,
+      cell: (row) => <Amount value={row.aging?.notYetDue ?? 0} currency={row.currency} />,
+    },
+    {
+      key: "d1to30",
+      header: L.d1to30,
+      align: "right",
+      cell: (row) => <Amount value={row.aging?.d1to30 ?? 0} currency={row.currency} />,
     },
     {
       key: "d31to60",
       header: L.d31to60,
-      headerFilter: <HeaderHint column={L.d31to60} text={L.agingHint} />,
       align: "right",
       cell: (row) => <Amount value={row.aging?.d31to60 ?? 0} currency={row.currency} />,
     },
     {
-      key: "over60",
-      header: L.over60,
-      headerFilter: <HeaderHint column={L.over60} text={L.agingHint} />,
+      key: "d61to90",
+      header: L.d61to90,
       align: "right",
-      cell: (row) => <Amount value={row.aging?.over60 ?? 0} currency={row.currency} />,
+      cell: (row) => <Amount value={row.aging?.d61to90 ?? 0} currency={row.currency} />,
+    },
+    {
+      key: "over90",
+      header: L.over90,
+      align: "right",
+      cell: (row) => <Amount value={row.aging?.over90 ?? 0} currency={row.currency} />,
     },
     {
       key: "creditLimit",

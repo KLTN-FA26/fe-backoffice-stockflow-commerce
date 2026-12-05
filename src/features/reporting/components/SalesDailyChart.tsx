@@ -14,7 +14,7 @@ import {
 
 import { REPORTING_LABELS } from "@/constants/reporting";
 
-import { formatCompactNumber, formatMoney, formatNumber } from "@/lib/format";
+import { formatMillions, formatMoney, formatNumber } from "@/lib/format";
 
 import type { SalesDaily } from "../types";
 
@@ -28,7 +28,6 @@ function dayLabel(iso: string): string {
 
 /** Revenue bars (left axis) + orders line (right axis), one point per day. Loaded via next/dynamic. */
 export default function SalesDailyChart({ rows }: { rows: readonly SalesDaily[] }) {
-  const currency = rows[0]?.currency ?? "VND";
   const data = rows.map((r) => ({ ...r, label: dayLabel(r.day) }));
   return (
     <div className="h-[300px] w-full">
@@ -55,7 +54,7 @@ export default function SalesDailyChart({ rows }: { rows: readonly SalesDaily[] 
             axisLine={false}
             tickLine={false}
             width={56}
-            tickFormatter={(v: number) => formatCompactNumber(v)}
+            tickFormatter={(v: number) => formatMillions(v)}
           />
           <YAxis
             yAxisId="orders"
@@ -91,7 +90,7 @@ export default function SalesDailyChart({ rows }: { rows: readonly SalesDaily[] 
           <Bar
             yAxisId="revenue"
             dataKey="revenue"
-            name={`${L.revenueAxis} (${currency})`}
+            name={`${L.revenueAxis} (${L.millionUnit})`}
             fill="var(--brand)"
             radius={[4, 4, 0, 0]}
             maxBarSize={24}

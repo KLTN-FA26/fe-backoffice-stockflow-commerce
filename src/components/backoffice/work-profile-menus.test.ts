@@ -345,13 +345,6 @@ function menuOf(grants: readonly PermissionCode[], choice: WorkProfileChoice) {
 const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
-/** Báo cáo kế toán K6/K7 (BE V20270318000400): Kế toán, Quản lý kinh doanh, Admin — Sale không có. */
-const ACCOUNTING_REPORTS: readonly PermissionCode[] = [
-  "reporting-accounting:VIEW_PAGE",
-  "reporting-accounting:READ",
-  "reporting-accounting:EXPORT",
-];
-
 /**
  * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Sale đọc % dự phòng của ước tính báo giá;
  * Quản lý kinh doanh đọc / sửa % dự phòng và đọc công tắc ghép đơn; các mã duyệt vượt / lãi lỗ đã bỏ.
@@ -372,14 +365,20 @@ const GRANTS: typeof GRANTS_20261129 = {
     // V20270204000130 (VC-15, quyết định 04/12): lãi / lỗ vận chuyển — QLKD, Kế toán, Admin; Sale không có
     "reporting-freight-pnl:VIEW_PAGE",
     "reporting-freight-pnl:READ",
-    // V20270318000400 (K6/K7): báo cáo kế toán — QLKD, Kế toán, Admin; Sale không có
-    ...ACCOUNTING_REPORTS,
+    // V20270322000100 (quyết định 05/12): QLKD xem Tổng quan tài chính của Kế toán; Sổ dòng tiền vẫn không
+    "reporting-finance:VIEW_PAGE",
+    "reporting-finance:READ",
   ],
   accountant: [
     ...GRANTS_20261129.accountant,
     "reporting-freight-pnl:VIEW_PAGE",
     "reporting-freight-pnl:READ",
-    ...ACCOUNTING_REPORTS,
+    // Màn tài chính duyệt 05/12/2026: Kế toán, Admin và (V20270322000100) QLKD; Sale không có
+    "reporting-finance:VIEW_PAGE",
+    "reporting-finance:READ",
+    // Sổ dòng tiền duyệt 05/12/2026: Kế toán và Admin
+    "payment-bank-ledger:VIEW_PAGE",
+    "payment-bank-ledger:READ",
   ],
 };
 
@@ -496,9 +495,8 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         "Báo cáo & đối chiếu",
         [
           "receivables:Công nợ phải thu",
-          "accounting-receipts-book:Sổ thu tiền",
-          "accounting-customer-ledger:Sổ công nợ",
-          "accounting-ageing:Tuổi nợ",
+          "finance-overview:Tổng quan tài chính",
+          "contract-payments:Thanh toán theo hợp đồng",
           "stock-summary:Xuất nhập tồn",
           "freight-pnl:Lãi / lỗ vận chuyển",
         ],
@@ -525,6 +523,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "installments:Đợt thanh toán",
           "payment-receipts:Phiếu thu",
           "receivables:Công nợ phải thu",
+          "bank-ledger:Sổ dòng tiền",
         ],
       ],
       [
@@ -554,9 +553,8 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
       [
         "Báo cáo",
         [
-          "accounting-receipts-book:Sổ thu tiền",
-          "accounting-customer-ledger:Sổ công nợ",
-          "accounting-ageing:Tuổi nợ",
+          "finance-overview:Tổng quan tài chính",
+          "contract-payments:Thanh toán theo hợp đồng",
           "stock-summary:Xuất nhập tồn",
           "freight-pnl:Lãi / lỗ vận chuyển",
         ],
@@ -689,6 +687,7 @@ describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", 
       "assistant-collections",
       "payment-receipts",
       "receivables",
+      "bank-ledger",
     ]);
   });
 

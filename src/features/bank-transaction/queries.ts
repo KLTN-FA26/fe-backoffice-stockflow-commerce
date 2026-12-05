@@ -6,7 +6,6 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import {
-  getBankRaw,
   getBankSummary,
   getBankTransaction,
   listBankTransactions,
@@ -23,7 +22,6 @@ export const bankTransactionKeys = {
   ...createQueryKeys<ListBankTransactionParams>("bank-transactions"),
   /** Dưới root `bank-transactions`: gán / bỏ qua một giao dịch (invalidate `all`) làm mới tổng. */
   summary: (filters: BankFilterParams) => ["bank-transactions", "summary", filters] as const,
-  raw: (id: string) => ["bank-transactions", "raw", id] as const,
   installments: (customerId: string) => ["bank-transactions", "installments", customerId] as const,
   matchingInstallments: (amount: number, customerId: string | null) =>
     ["bank-transactions", "installments", "matching", amount, customerId ?? ""] as const,
@@ -48,16 +46,6 @@ export function useBankSummary(filters: BankFilterParams, enabled: boolean) {
     queryFn: ({ signal }) => getBankSummary(filters, signal),
     enabled,
     ...QUERY_TIMES.list,
-  });
-}
-
-/** JSON gốc SePay gửi — chỉ tải khi người xem mở mục "Dữ liệu gốc" (K2). */
-export function useBankRaw(id: string, enabled: boolean) {
-  return useQuery({
-    queryKey: bankTransactionKeys.raw(id),
-    queryFn: ({ signal }) => getBankRaw(id, signal),
-    enabled,
-    ...QUERY_TIMES.detail,
   });
 }
 

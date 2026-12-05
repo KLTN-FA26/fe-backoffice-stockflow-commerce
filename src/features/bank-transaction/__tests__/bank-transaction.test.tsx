@@ -585,7 +585,122 @@ describe("bo-27: hộp thoại gán vào đợt", () => {
   });
 });
 
-describe("K2: tổng theo bộ lọc, Ghi vào, Dữ liệu gốc", () => {
+describe("Màn tài chính: nhiều trạng thái trên URL và dữ liệu SePay gốc (duyệt 05/12)", () => {
+  it("?status=RECEIVED,NEEDS_REVIEW ('Đã nhận chưa khớp đợt') gửi cả hai trạng thái, tab Tất cả + chip", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([{ ...needsReview, status: "RECEIVED" }]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?status=RECEIVED,NEEDS_REVIEW");
+    await screen.findAllByText("Đang xử lý");
+    expect(tableCalls(get)[0]?.get("status")).toBe("RECEIVED,NEEDS_REVIEW");
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Xoá Trạng thái" }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("status")).toBeNull());
+  });
+
+  it("chi tiết: ID SePay, ngân hàng và khối 'Xem JSON gốc SePay gửi về' thu gọn mặc định", async () => {
+    const raw = '{"id":92704,"gateway":"MBBank","transferAmount":660000}';
+    mockApi("ACCOUNTANT", {
+      get: {
+        [DETAIL]: () => ({ ...needsReview, gateway: "MBBank", raw }),
+        "/installments": () => bePage([installment]),
+      },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("ID giao dịch SePay")).toBeInTheDocument();
+    expect(screen.getAllByText("MBBank").length).toBeGreaterThan(0);
+    // Thu gọn mặc định: chưa thấy JSON
+    expect(screen.queryByText(/transferAmount/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Xem JSON gốc SePay gửi về/ }));
+    expect(await screen.findByText(/"transferAmount": 660000/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Ẩn JSON gốc/ }));
+    expect(screen.queryByText(/transferAmount/)).not.toBeInTheDocument();
+  });
+
+  it("BE chưa gửi raw (máy chủ cũ): không có khối JSON gốc", async () => {
+    mockApi("ACCOUNTANT", {
+      get: { [DETAIL]: () => needsReview, "/installments": () => bePage([installment]) },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    await screen.findByText("ID giao dịch SePay");
+    expect(screen.queryByRole("button", { name: /Xem JSON gốc/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Sổ dòng tiền: chiều giao dịch (tiền vào / tiền ra / tất cả) trên danh sách và chi tiết", () => {
+  const outgoing = {
+    ...needsReview,
+    direction: "OUT",
+    reviewReason: "NO_REFUND_MATCHED",
+    balanceAfter: 1_273_400_000,
+  };
+
+  it("mở trang = tiền vào (đúng mặc định của BE): không gửi direction, không chip lọc chiều", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([needsReview]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT");
+    await screen.findByText("Số tiền lớn hơn số còn phải thu của đợt");
+    expect(tableCalls(get)[0]?.get("direction")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Xoá Chiều" })).toBeNull();
+  });
+
+  it("?direction=OUT gửi OUT + chip 'Chiều'; chọn 'Tất cả' ở header cột gửi ALL; bỏ chip về tiền vào (không gửi tham số)", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { "/bank-transactions": () => bePage([outgoing]) },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?direction=OUT");
+    await screen.findByText("Chưa có ghi nhận hoàn tiền khớp mã tham chiếu và số tiền");
+    expect(tableCalls(get)[0]?.get("direction")).toBe("OUT");
+    await userEvent.click(screen.getByRole("button", { name: /lọc chiều giao dịch/i }));
+    await userEvent.click(await screen.findByRole("option", { name: /Tất cả/ }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("direction")).toBe("ALL"));
+    await userEvent.click(screen.getByRole("button", { name: "Xoá Chiều" }));
+    await waitFor(() => expect(tableCalls(get).at(-1)?.get("direction")).toBeNull());
+  });
+
+  it("chi tiết tiền ra: hiện chiều + số dư sau giao dịch; không có 'Gán vào đợt' (BE 409), chỉ bỏ qua", async () => {
+    mockApi("ACCOUNTANT", {
+      get: { [DETAIL]: () => outgoing, "/installments": () => bePage([installment]) },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("Số dư sau giao dịch")).toBeInTheDocument();
+    expect(screen.getAllByText("Tiền ra").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Gán vào đợt/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Bỏ qua/ })).toBeInTheDocument();
+    expect(screen.queryByText("Đợt có thể khớp")).toBeNull();
+  });
+
+  it("chi tiết tiền ra đã khớp hoàn tiền: nhãn 'Khớp hoàn tiền' và dòng ghi nhận hoàn tiền", async () => {
+    mockApi("ACCOUNTANT", {
+      get: {
+        [DETAIL]: () => ({
+          ...outgoing,
+          status: "APPLIED",
+          reviewReason: null,
+          refundRecordId: "rf-1",
+          bankReference: "FT26330123456",
+          automatic: true,
+        }),
+      },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT", "");
+    expect(await screen.findByText("Khớp hoàn tiền")).toBeInTheDocument();
+    expect(screen.getByText("Ghi nhận hoàn tiền")).toBeInTheDocument();
+  });
+
+  it("tiền ra chỉ cho bỏ qua (kể cả có quyền UPDATE); tiền vào vẫn gán + bỏ qua", () => {
+    const update = (code: string) => code === BANK_TRANSACTION_PERMISSIONS.update;
+    expect(allowedBankTransactionActions("NEEDS_REVIEW", update, "OUT")).toEqual(["ignore"]);
+    expect(allowedBankTransactionActions("NEEDS_REVIEW", update, "IN")).toEqual([
+      "assign",
+      "ignore",
+    ]);
+    expect(allowedBankTransactionActions("NEEDS_REVIEW", update)).toEqual(["assign", "ignore"]);
+  });
+});
+
+describe("K2: tổng theo bộ lọc, Ghi vào", () => {
   it("dải tổng gọi /summary với ĐÚNG bộ lọc của bảng (trạng thái, ngày) và hiện số giao dịch + tổng tiền", async () => {
     const { get } = mockApi("ACCOUNTANT", {
       get: {
@@ -607,9 +722,28 @@ describe("K2: tổng theo bộ lọc, Ghi vào, Dữ liệu gốc", () => {
     for (const key of ["status", "from", "to"]) expect(summary.get(key)).toBe(table.get(key));
     expect(summary.get("from")).toBe(dayStartInstant("2026-11-01"));
     expect(summary.has("page")).toBe(false);
+    // Mặc định tiền vào: như bảng, không gửi direction (BE mặc định IN) → "Tổng tiền về" không cộng tiền ra
+    expect(summary.get("direction")).toBeNull();
+    expect(screen.getByText(/Tổng tiền về/)).toBeInTheDocument();
   });
 
-  it("giao dịch đã ghi: khối Ghi vào có khách, số phiếu thu, đợt, hợp đồng, đơn; dữ liệu gốc chỉ tải khi mở", async () => {
+  it("dải tổng theo chiều: ?direction=OUT gửi OUT cho /summary như bảng, nhãn 'Tổng tiền ra'", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: {
+        "/bank-transactions": () => bePage([{ ...needsReview, direction: "OUT" }]),
+        "/bank-transactions/summary": () => ({ count: 1, totalAmount: 500_000, currency: "VND" }),
+      },
+    });
+    renderScreen(<BankTransactionList />, "ACCOUNTANT", "?direction=OUT");
+    expect(await screen.findByText(/Tổng tiền ra/)).toBeInTheDocument();
+    const summary = paramsOf(
+      get.mock.calls.find((call) => call[0] === "/bank-transactions/summary"),
+    )!;
+    expect(summary.get("direction")).toBe("OUT");
+    expect(tableCalls(get)[0]?.get("direction")).toBe("OUT");
+  });
+
+  it("giao dịch đã ghi: khối Ghi vào có khách, số phiếu thu, đợt, hợp đồng, đơn", async () => {
     const { get } = mockApi(
       "ACCOUNTANT",
       {
@@ -634,7 +768,6 @@ describe("K2: tổng theo bộ lọc, Ghi vào, Dữ liệu gốc", () => {
               },
             ],
           }),
-          [`${DETAIL}/raw`]: () => ({ id: 92704, gateway: "VCB" }),
         },
       },
       { extra: LINK_PAGES },
@@ -649,10 +782,6 @@ describe("K2: tổng theo bộ lọc, Ghi vào, Dữ liệu gốc", () => {
     expect(scope.getByRole("link", { name: "HD-20261126-0001-1" })).toBeInTheDocument();
     expect(scope.getByRole("link", { name: "SO-0001" })).toBeInTheDocument();
     expect(scope.getByText("Kế toán A")).toBeInTheDocument();
-    expect(screen.getByText("Mã SePay")).toBeInTheDocument();
-    expect(get.mock.calls.some((call) => call[0] === `${DETAIL}/raw`)).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: /Dữ liệu gốc/ }));
-    expect(await screen.findByText(/"gateway": "VCB"/)).toBeInTheDocument();
-    expect(get.mock.calls.some((call) => call[0] === `${DETAIL}/raw`)).toBe(true);
+    expect(get.mock.calls.some((call) => String(call[0]).endsWith("/raw"))).toBe(false);
   });
 });

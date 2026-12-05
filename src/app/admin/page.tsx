@@ -2,11 +2,10 @@
 
 import { DASHBOARD_LABELS } from "@/constants/dashboard";
 
-import { AccountingHome } from "@/features/accounting-report";
 import { AssistantWorkQueue } from "@/features/assistant/slots";
 import { useStaffChatBadge } from "@/features/chat";
 import { HomeWork, useHomeView } from "@/features/dashboard";
-import { SalesSection } from "@/features/reporting";
+import { FinanceHomeBlocks, SalesSection } from "@/features/reporting";
 import { WarehouseFloor } from "@/features/warehouse-floor";
 
 import { useWorkProfile } from "@/components/backoffice/work-profiles";
@@ -24,8 +23,8 @@ export default function AdminDashboardPage() {
   // Tổng quan sàn kho (#364) — của hồ sơ Kho (khớp đúng hồ sơ đó), không phải của mọi ai giữ quyền xem sàn kho:
   // quản trị giữ mọi quyền nên khớp nhiều hồ sơ → trang chủ đầy đủ. Dưới khối việc như các khối có sẵn khác.
   const isWarehouse = profile === "warehouse";
-  // Kết quả kinh doanh: quản lý kinh doanh (KE-HOACH §3.3). Soát luồng L11: không phải việc của kho / sản xuất. Kế toán
-  // xem dòng tiền thay doanh số (K6)
+  // Kết quả kinh doanh (Doanh số): chỉ trang của quản lý kinh doanh. Kế toán đã chuyển khối này sang Tổng quan tài chính
+  // (duyệt 05/12/2026); trang chủ Kế toán có phần tiền của nó (`FinanceHomeBlocks`). Không phải việc của kho / sản xuất.
   const showSales = home === "sales-lead";
   return (
     // Giao diện kiểu Vercel: không tiêu đề trang hiển thị — breadcrumb là tên trang
@@ -38,10 +37,10 @@ export default function AdminDashboardPage() {
           view={{ ...view, home }}
           unreadChats={unreadChats}
           withOperationalKpis={!isWarehouse}
+          aboveCards={home === "finance" ? <FinanceHomeBlocks /> : undefined}
         />
       )}
       {showSales && <SalesSection />}
-      {home === "finance" && <AccountingHome />}
       {isWarehouse && (
         <div className="mb-6">
           <WarehouseFloor />

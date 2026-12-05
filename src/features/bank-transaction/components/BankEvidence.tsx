@@ -68,7 +68,8 @@ function OrderLink({ match }: { match: Match }) {
  * danh sách ngắn, mỗi dòng một đợt. Bấm sang được từng chứng từ.
  */
 export function BankEvidence({ transaction: t }: { transaction: BankTransaction }) {
-  if (t.status !== "APPLIED") return null;
+  // Tiền ra khớp hoàn tiền không có phiếu thu hay đợt: kết quả của nó ở khối "Kết quả" của chi tiết
+  if (t.status !== "APPLIED" || t.direction === "OUT") return null;
   const matches = t.matchedInstallments;
   const single = matches.length === 1 ? matches[0] : undefined;
   return (

@@ -51,11 +51,11 @@ export interface MockReceipt {
   voidedAt: string | null;
   voidReason: string | null;
   lines: { installmentId: string; amount: number }[];
-  /** K2: phiếu lập từ chuyển khoản SePay (`bank_receipt_origin`); null với phiếu nhập tay. */
+  /** K2: phiếu lập từ chuyển khoản SePay; trên dây thành `bankTransaction` lồng. null với phiếu nhập tay. */
   bankTransactionId: string | null;
   providerTransactionId: string | null;
   bankReference: string | null;
-  /** Người ghi phiếu (sổ thu tiền K7); null = hệ thống tự lập từ giao dịch ngân hàng. */
+  /** Người ghi phiếu; null = hệ thống tự lập từ giao dịch ngân hàng. */
   recordedByName: string | null;
 }
 
