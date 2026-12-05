@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Eye } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, DESIGN_ROUND_LABELS } from "@/constants";
 
 import { formatDateTime } from "@/lib/format/date";
 
@@ -51,7 +51,7 @@ const byNumber =
     get(a) - get(b);
 
 /**
- * 6 cột của danh sách vòng duyệt + "Thao tác"; sắp xếp ở FE trong trang đang xem (BE trả vòng chưa đóng, chờ lâu nhất trước). Lọc ở header
+ * 6 cột của danh sách vòng duyệt + "Thao tác"; sắp xếp ở FE trong trang đang xem (BE trả mọi vòng, vòng thay đổi gần nhất trước). Lọc ở header
  * cột "Dự án" / "Khách hàng" do trang gắn (`withHeaderFilters`), chỉ xét trang đang xem.
  */
 export function reviewRoundColumns(now: Date): ColumnDef<ReviewRound>[] {
@@ -117,9 +117,12 @@ export function reviewRoundColumns(now: Date): ColumnDef<ReviewRound>[] {
       sortable: true,
       compare: (a, b) => b.submittedAt.localeCompare(a.submittedAt),
       align: "right",
+      // Vòng đã đóng không còn "chờ": hiện trạng thái đã quyết thay cho thời gian chờ
       cell: (row) => (
         <span className="text-ink-secondary tabular-nums">
-          {waitingSince({ reviewRequestedAt: row.submittedAt }, now) ?? "—"}
+          {row.closedAt
+            ? DESIGN_ROUND_LABELS.statusDecided
+            : (waitingSince({ reviewRequestedAt: row.submittedAt }, now) ?? "—")}
         </span>
       ),
     },
