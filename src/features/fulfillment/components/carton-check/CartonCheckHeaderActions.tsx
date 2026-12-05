@@ -60,7 +60,7 @@ const A = UI_LABELS.cartonCheck.action;
 const P = UI_LABELS.cartonCheck.printSet;
 const C = UI_LABELS.cartonCheck.complete;
 const N = UI_LABELS.cartonCheck.notice;
-const HINT = "text-ink-tertiary max-w-[22rem] text-right text-xs";
+const HINT = "text-ink-tertiary text-right text-xs whitespace-nowrap";
 const SIDE_BUTTON = "h-(--action-h) gap-1.5 rounded-(--action-radius)";
 
 /**
