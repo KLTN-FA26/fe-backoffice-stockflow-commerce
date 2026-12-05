@@ -49,6 +49,10 @@ describe("tham số vận chuyển — action-gating theo mã quyền", () => {
     expect(screen.queryByText("Nhật ký đổi % dự phòng")).not.toBeInTheDocument();
     expect(get.mock.calls.filter(([url]) => String(url).startsWith(BUDGET))).toEqual([]);
     expect(screen.queryByRole("region", { name: L.switchTitle })).not.toBeInTheDocument();
+    // Gộp địa chỉ kho 05/12: không còn bảng "Điểm xuất phát kho" / lịch sử của nó, không gọi /freight-settings/origins.
+    expect(screen.queryByText("Điểm xuất phát kho")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lịch sử đổi điểm xuất phát")).not.toBeInTheDocument();
+    expect(get.mock.calls.filter(([url]) => String(url).includes("/origins"))).toEqual([]);
   });
 
   it("Quản trị (UPDATE công tắc): bật gửi {version, consolidationAllowed: true}", async () => {

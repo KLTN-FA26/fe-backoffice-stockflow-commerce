@@ -1,4 +1,4 @@
-/** Goong contract 04/12: a warehouse without a departure point → NO_ORIGIN, no total; Sales pick the band by hand. */
+/** Goong contract 04/12: a warehouse whose address has no point yet → NO_ORIGIN, no total; Sales pick the band by hand. */
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
@@ -18,7 +18,8 @@ const base = {
 
 it("NO_ORIGIN → câu ngắn nói Sale làm gì, không có bảng phí", () => {
   render(<DistanceFeeBreakdown fee={{ ...base, status: "NO_ORIGIN" }} />);
-  expect(screen.getByText("Kho chưa có điểm")).toBeVisible();
+  expect(screen.getByText(D.statuses.NO_ORIGIN)).toBeVisible();
+  expect(D.statuses.NO_ORIGIN).toBe("Kho chưa có toạ độ");
   expect(screen.queryByText(/NO_ORIGIN/)).toBeNull();
   expect(screen.queryByRole("table")).toBeNull();
 });

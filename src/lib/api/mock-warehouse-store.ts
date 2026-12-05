@@ -23,6 +23,10 @@ export interface MockWarehouse {
   name: string;
   address: string;
   returnAddress: string | null;
+  /** Gộp địa chỉ kho 05/12: toạ độ của địa chỉ (Goong); null = chưa có, đặt một lần. */
+  latitude: number | null;
+  longitude: number | null;
+  geoSource: "GOONG" | "PIN" | null;
   mapUnit: "M";
   mapWidth: number;
   mapHeight: number;
@@ -200,6 +204,10 @@ function seed(): MockWarehouseStore {
     name: "Kho Hồ Chí Minh",
     address: "12 Đường Demo, Phường Tân Thuận, TP. Hồ Chí Minh",
     returnAddress: null,
+    // Seed BE: kho demo chưa có toạ độ — đặt địa chỉ trên Goong (D143 (4))
+    latitude: null,
+    longitude: null,
+    geoSource: null,
     mapUnit: "M",
     mapWidth: 60,
     mapHeight: 40,

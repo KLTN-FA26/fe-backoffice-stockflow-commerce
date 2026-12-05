@@ -20,12 +20,12 @@ import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { customerAddresses, resetMockAddressBook } from "./mock-quote-address-book";
-import { pricingMock } from "./mock-pricing-store";
 import { resetMockBudgets } from "./mock-quote-budget";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
 import { MOCK_PROJECT_XANH } from "./mock-quote-project";
 import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
+import { getWarehouseStore, resetWarehouseMockStore } from "./mock-warehouse-store";
 
 import type { Quote, QuoteFormOutput } from "@/features/quote/types";
 
@@ -94,22 +94,14 @@ beforeAll(async () => {
   // Loading every mock route takes seconds when the quote suites run in parallel: pay it here, not in the first test.
   await api.get("/quotes", { params: { page: 0, size: 1 } });
 }, 30_000);
-/** Goong 04/12: the origin warehouse has its departure point → road km (ROAD). */
-const setOrigin = (warehouseId: string) =>
-  pricingMock.origins.set(warehouseId, {
-    warehouseId,
-    warehouseCode: "HCM",
-    warehouseName: "Kho HCM",
-    address: "KCN",
-    latitude: 10.75,
-    longitude: 106.72,
-    geoSource: "GOONG",
-    version: 0,
-    updatedAt: null,
-    updatedByName: null,
-  });
+/** Warehouse address merge 05/12: the origin warehouse's address has its point → road km (ROAD). */
+const pinWarehouse = (warehouseId: string) => {
+  const warehouse = getWarehouseStore().warehouses.get(warehouseId);
+  if (!warehouse) throw new Error("no warehouse");
+  Object.assign(warehouse, { latitude: 10.75, longitude: 106.72, geoSource: "GOONG" });
+};
 beforeEach(() => {
-  pricingMock.origins.clear();
+  resetWarehouseMockStore();
   resetQuoteMockStore();
   resetWf02OrderMockStore();
   resetCustomerPriceMockStore();
@@ -201,7 +193,7 @@ describe("POST /quote-shipping-estimates/budget (deterministic, §1.13 shape)", 
   });
 
   it("pricing round 2: mốc chọn tay bị từ chối khi đã có địa chỉ (BandByHandWithRoad) hoặc là mốc mở (OpenBandByHand)", async () => {
-    setOrigin(MOCK_WAREHOUSE_ID);
+    pinWarehouse(MOCK_WAREHOUSE_ID);
     const withRoad = await errorOf(
       estimateShippingBudget({
         customerId: WF02_DEMO_CUSTOMER_ID,

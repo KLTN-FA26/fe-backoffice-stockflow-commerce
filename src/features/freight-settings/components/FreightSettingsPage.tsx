@@ -16,7 +16,6 @@ import { FREIGHT_SETTINGS_COPY } from "./copy";
 import { DistanceEstimatePanel } from "./DistanceEstimatePanel";
 import { DistancePolicyPanel } from "./DistancePolicyPanel";
 import { DistanceVersions } from "./DistanceVersions";
-import { OriginsPanel } from "./OriginsPanel";
 import { ConsolidationChangesTable } from "./SettingChangesTable";
 
 function FreightSettingsContent() {
@@ -34,7 +33,6 @@ function FreightSettingsContent() {
       {readBudget && <DistancePolicyPanel canEdit={actions.includes("editBudget")} />}
       {readBudget && <DistanceVersions />}
       {readBudget && <DistanceEstimatePanel />}
-      {readBudget && <OriginsPanel canEdit={actions.includes("editBudget")} />}
       {readSwitch && <ConsolidationSettingCard canEdit={actions.includes("editSwitch")} />}
       {readSwitch && <ConsolidationChangesTable />}
     </div>
@@ -42,10 +40,11 @@ function FreightSettingsContent() {
 }
 
 /**
- * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): bảng giá theo khoảng cách × m³, các phiên bản, thử tính và điểm xuất —
- * Quản lý kinh doanh sửa, Sale chỉ xem — rồi công tắc ghép đơn trên xe (Quản trị bật / tắt) với nhật ký của nó. Ô "% dự
- * phòng" và nhật ký của nó đã bỏ cùng ngân sách xe (quyết định chủ dự án 05/12). Mỗi khối chỉ hiện với người
- * giữ quyền đọc của nó; trang mở khi giữ ít nhất một (cùng luật với mục menu).
+ * Tham số vận chuyển (QUYET-DINH VC-13, VC-14): bảng giá theo khoảng cách × m³, các phiên bản và thử tính — Quản lý
+ * kinh doanh sửa, Sale chỉ xem — rồi công tắc ghép đơn trên xe (Quản trị bật / tắt) với nhật ký của nó. Ô "% dự
+ * phòng" và nhật ký của nó đã bỏ cùng ngân sách xe (quyết định chủ dự án 05/12). Km tính từ địa chỉ kho ở danh mục
+ * kho (gộp địa chỉ kho 05/12), nên trang không còn bảng điểm xuất phát. Mỗi khối chỉ hiện với người giữ quyền đọc
+ * của nó; trang mở khi giữ ít nhất một (cùng luật với mục menu).
  */
 export function FreightSettingsPage() {
   return (

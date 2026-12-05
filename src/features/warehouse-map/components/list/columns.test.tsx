@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { WAREHOUSE_COLUMNS } from "@/constants";
+import { UI_LABELS, WAREHOUSE_COLUMNS } from "@/constants";
 
 import { buildWarehouseColumns } from "./columns";
 
@@ -51,5 +51,49 @@ describe("danh mục kho đánh dấu kho không được gán (spec §5.3)", ()
       "href",
       "/admin/warehouse-map/HCM",
     );
+  });
+});
+
+describe("gộp địa chỉ kho 05/12: kho chưa có toạ độ", () => {
+  const L = UI_LABELS.warehouseMap;
+  const pinned = {
+    ...warehouse("wh-bd", "BD", "Kho Bình Dương"),
+    latitude: 10.9,
+    longitude: 106.7,
+  };
+  const addressCell = (row: Warehouse) => {
+    const column = buildWarehouseColumns({ canOpenMap: true }).find(
+      (c) => c.key === WAREHOUSE_COLUMNS.ADDRESS,
+    );
+    return render(<>{column?.cell?.(row)}</>);
+  };
+
+  it("chưa có toạ độ → ghi 'Chưa có toạ độ' dưới địa chỉ; có toạ độ → không", () => {
+    addressCell(warehouse("wh-hcm", "HCM", "Kho Hồ Chí Minh"));
+    expect(screen.getByText(L.noPoint)).toBeInTheDocument();
+    addressCell(pinned);
+    expect(screen.getAllByText(L.noPoint)).toHaveLength(1);
+  });
+
+  it("'Đặt địa chỉ' chỉ khi có quyền (onSetAddress) và kho chưa có toạ độ", async () => {
+    const user = userEvent.setup();
+    const onSetAddress = vi.fn();
+    const actionsOf = (canOpenMap: boolean, set?: (row: Warehouse) => void) =>
+      buildWarehouseColumns({ canOpenMap, onSetAddress: set }).find(
+        (c) => c.key === WAREHOUSE_COLUMNS.ACTIONS,
+      );
+    const empty = warehouse("wh-hcm", "HCM", "Kho Hồ Chí Minh");
+    // Không mở được bản đồ nhưng là Admin → vẫn có cột thao tác, chỉ có "Đặt địa chỉ"
+    const { unmount } = render(<>{actionsOf(false, onSetAddress)?.cell?.(empty)}</>);
+    await user.click(screen.getByRole("button", { name: "Thao tác — HCM" }));
+    await user.click(await screen.findByRole("button", { name: L.setAddress }));
+    expect(onSetAddress).toHaveBeenCalledWith(empty);
+    unmount();
+    render(<>{actionsOf(true, onSetAddress)?.cell?.(pinned)}</>);
+    await user.click(screen.getByRole("button", { name: "Thao tác — BD" }));
+    expect(await screen.findByRole("link", { name: L.openMap })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: L.setAddress })).toBeNull();
+    // Không quyền đặt địa chỉ và không mở bản đồ → không có cột thao tác
+    expect(actionsOf(false)).toBeUndefined();
   });
 });

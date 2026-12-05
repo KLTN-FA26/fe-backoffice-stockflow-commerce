@@ -79,6 +79,9 @@ export const WAREHOUSE_MAP_ERROR_MESSAGES: Record<string, string> = {
     "Người khác vừa sửa bản đồ — thoát chế độ sửa để tải bản mới rồi làm lại phần chưa lưu.",
   AREA_TYPE_CHANGE_NOT_ALLOWED: "Khu chứa hàng không đổi được thành khu không chứa hàng.",
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho.",
+  // Gộp địa chỉ kho 05/12: địa chỉ đặt một lần (409), tạo kho phải có điểm Goong (400)
+  WAREHOUSE_ADDRESS_LOCKED: "Địa chỉ kho đã đặt và không đổi được",
+  WAREHOUSE_ADDRESS_POINT_REQUIRED: "Chọn địa chỉ kho trên bản đồ Goong",
   // BR-04 — câu đầy đủ (kèm thùng) do `warehouseMapErrorMessage` dựng từ `details`; đây là câu khi thiếu details
   LOCATION_HOLDS_CARTONS: WAREHOUSE_HOLDS_CARTONS_LABELS.fallback,
   ...LOCATION_LABEL_ERROR_MESSAGES,
@@ -91,6 +94,10 @@ export const WAREHOUSE_MAP_UI_LABELS = {
   create: "Tạo kho",
   createAria: "Tạo mới kho",
   openMap: "Mở bản đồ",
+  /** Gộp địa chỉ kho 05/12: kho chưa có toạ độ — đặt địa chỉ một lần. */
+  noPoint: "Chưa có toạ độ",
+  setAddress: "Đặt địa chỉ",
+  setAddressOf: (prefix: string) => `Đặt địa chỉ kho ${prefix}`,
   searchPlaceholder: "Tìm theo prefix hoặc tên kho",
   summarySearch: "Tìm kiếm chính",
   statusFilter: "Trạng thái",
@@ -125,12 +132,7 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     prefix: "Prefix mã vị trí",
     name: "Tên kho",
     address: "Địa chỉ kho",
-    street: "Số nhà, tên đường",
-    province: "Tỉnh / thành phố",
-    ward: "Phường / xã",
     returnAddress: "Địa chỉ hoàn hàng",
-    /** Hợp đồng Goong 04/12: điểm xuất phát tính km, đặt ngay sau khi tạo kho. */
-    point: "Điểm kho",
     mapUnit: "Đơn vị bản đồ",
     mapWidth: "Chiều rộng (m)",
     mapHeight: "Chiều dài (m)",
@@ -144,17 +146,13 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     // BR-10 / BR-13: prefix mở đầu mọi mã vị trí, không đổi sau khi tạo — câu ngắn để không chiếm chỗ
     prefixHint: `A–Z, 0–9, ≤ ${LIMITS.prefixMax} ký tự. Không đổi được.`,
     returnAddressHint: "Để trống nếu hàng hoàn về đúng địa chỉ kho.",
-    sectionAddress: "Địa chỉ kho",
-    provincePlaceholder: "Chọn tỉnh / thành phố",
-    wardPlaceholder: "Chọn phường / xã",
-    wardNeedsProvince: "Chọn tỉnh / thành phố trước",
-    divisionSearch: "Gõ để tìm (có thể không dấu)",
-    divisionLoading: "Đang tải danh sách…",
-    divisionEmpty: "Không tìm thấy",
-    divisionFailed:
-      "Không tải được danh sách tỉnh / xã — nhập tay tên tỉnh / thành và phường / xã.",
-    streetPlaceholder: "12 Đường Demo",
-    addressPreview: "Địa chỉ lưu",
+    /** Gộp địa chỉ kho 05/12: địa chỉ chọn trên Goong, đặt một lần — hint cạnh ô + hỏi lại trước khi lưu. */
+    addressHint: "Không đổi được",
+    addressConfirmDescription: "Địa chỉ không đổi được",
+    createConfirmTitle: "Tạo kho?",
+    addressConfirmTitle: "Lưu địa chỉ?",
+    addressConfirm: "Lưu địa chỉ",
+    coordinates: "Toạ độ",
     mapUnitHint: "Chỉ hỗ trợ mét; không đổi được sau khi tạo.",
     mapHint: "Gốc toạ độ ở góc trên-trái. Khung chỉ thu nhỏ được tới phạm vi bố cục hiện có.",
     previewTitle: "Xem trước khung",
@@ -363,15 +361,12 @@ export const WAREHOUSE_MAP_UI_LABELS = {
     boundaryZero: "Điểm đầu và điểm cuối phải khác nhau.",
     zoneNameTaken: "Tên zone đã có trong kho này.",
     codeTaken: "Mã đã có trong kho này.",
-    provinceRequired: "Chọn tỉnh / thành phố.",
-    wardRequired: "Chọn phường / xã.",
   },
 } as const;
 
 export const WAREHOUSE_MAP_TOAST_MESSAGES = {
   warehouseCreated: "Đã tạo kho — bắt đầu vẽ bản đồ",
-  /** Tạo kho xong nhưng đặt điểm kho lỗi — đặt lại ở Cài đặt cước. */
-  originNotSaved: "Chưa lưu điểm",
+  addressSet: "Đã đặt địa chỉ kho",
   zoneCreated: "Đã thêm zone",
   shelfCreated: "Đã thêm kệ",
   areaCreated: "Đã thêm khu vực",
