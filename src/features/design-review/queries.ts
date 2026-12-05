@@ -12,7 +12,7 @@ import {
   listReviewRounds,
 } from "./api";
 
-import type { PageParams } from "./api";
+import type { PageParams, RoundListParams } from "./api";
 
 export const designKeys = {
   all: ["designs"] as const,
@@ -30,7 +30,7 @@ export const designKeys = {
 export const roundKeys = {
   all: ["design-review-rounds"] as const,
   lists: () => [...roundKeys.all, "list"] as const,
-  list: (params: PageParams) => [...roundKeys.lists(), params] as const,
+  list: (params: RoundListParams) => [...roundKeys.lists(), params] as const,
   details: () => [...roundKeys.all, "detail"] as const,
   detail: (id: string) => [...roundKeys.details(), id] as const,
 };
@@ -38,7 +38,7 @@ export const roundKeys = {
 /** Lịch sử lọc / phân trang ở FE (BE không có tham số lọc) → tải tối đa `Pages.MAX_PAGE_SIZE` dòng mới nhất. */
 const HISTORY_PAGE: PageParams = { page: 0, size: 200 };
 
-export function useReviewRounds(params: PageParams, options?: { enabled?: boolean }) {
+export function useReviewRounds(params: RoundListParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: roundKeys.list(params),
     queryFn: ({ signal }) => listReviewRounds(params, signal),

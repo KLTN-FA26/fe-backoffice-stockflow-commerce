@@ -167,7 +167,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
         "/production-orders/sample-queue",
         { state: "AWAITING_CUSTOMER" },
       ],
-      ["design-review-rounds", "/design-review-rounds", {}],
+      ["design-review-rounds", "/design-review-rounds", { status: "WAITING" }],
     ]);
     // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1
     const summaries: Record<string, string> = {
@@ -191,7 +191,8 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     expect(href("shipments-ready")).toBe("/admin/shipments?status=READY_TO_DISPATCH");
     expect(href("loads-loading")).toBe("/admin/loads?status=LOADING");
     expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
-    expect(href("design-review-rounds")).toBe("/admin/design-review-rounds");
+    // Đếm và mở đúng vòng đang chờ: BE mặc định trả cả vòng đã quyết
+    expect(href("design-review-rounds")).toBe("/admin/design-review-rounds?status=WAITING");
     expect(href("po-needed")).toBe("/admin/production-orders?tab=batches");
     // Việc mẫu in (D137): đúng ngăn của màn
     expect(href("sample-needs-round")).toBe(

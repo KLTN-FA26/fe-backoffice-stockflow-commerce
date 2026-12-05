@@ -42,7 +42,7 @@ const mergeConfig = (stored: Partial<PageConfig>, fallback: PageConfig): PageCon
 });
 
 /**
- * Bộ lọc trên URL (nuqs): `q` (tìm trong trang đang xem), `status` (mặc định `OPEN`; `ALL` = không gửi `status`), `customerId`, `page` (từ 1). Số dòng /
+ * Bộ lọc trên URL (nuqs): `q` (tìm trong trang đang xem), `status` (mặc định `ALL` = không gửi `status`; `OPEN` / `CLOSED` lọc theo trạng thái), `customerId`, `page` (từ 1). Số dòng /
  * trang lưu theo trình duyệt. Đổi bộ lọc → về trang đầu.
  * Không dùng `useServerList`: nó đã đăng ký khoá `status` với bộ parse khác.
  */
@@ -54,7 +54,7 @@ export function useQuoteRequestFilters(storageKey: string) {
   );
   const [statusFilter, setStatusFilter] = useQueryState(
     "status",
-    parseAsStringLiteral(STATUS_FILTERS).withDefault("OPEN"),
+    parseAsStringLiteral(STATUS_FILTERS).withDefault("ALL"),
   );
   const [customerId, setCustomerId] = useQueryState("customerId", parseAsString.withDefault(""));
   // Flow audit 2026-12-03 §3: các yêu cầu của một dự án (mỗi địa chỉ giao một yêu cầu) — BE `projectId`.
@@ -64,8 +64,9 @@ export function useQuoteRequestFilters(storageKey: string) {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   // Lọc trên header cột — cũng chỉ xét trang đang xem (BE không có tham số tên / SKU / ngày).
   const [columnFilters, setColumnFilters] = useQueryStates(COLUMN_FILTER_PARSERS);
-  // Q-4: "Khách của tôi" (mặc định bật ở hồ sơ Kinh doanh) và "sẵn sàng" — tham số BE trên URL
-  const mine = useResponsibleToMeFilter();
+  // Q-4: "Khách của tôi" và "sẵn sàng" — tham số BE trên URL. Trang này mặc định TẮT "Khách của tôi" cho mọi hồ sơ
+  // (kể cả Kinh doanh): hộp yêu cầu mở ra thấy tất cả; mặc định của hồ sơ ở các trang khác không đổi.
+  const mine = useResponsibleToMeFilter({ defaultForSales: false });
   const [ready, setReady] = useQueryState("ready", parseAsBoolean);
 
   const status: QuoteRequestStatus | undefined = statusFilter === "ALL" ? undefined : statusFilter;
@@ -133,7 +134,7 @@ export function useQuoteRequestFilters(storageKey: string) {
       void setStatusFilter(null);
       void setCustomerId(null);
       void setProjectId(null);
-      // Về mặc định của hồ sơ, không vượt qua nó (Sale: bật lại "Khách của tôi")
+      // Về mặc định của trang ("Khách của tôi" tắt), không vượt qua nó
       mine.reset();
       void setReady(null);
       void setPage(1);

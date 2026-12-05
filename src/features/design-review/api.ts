@@ -20,6 +20,7 @@ import {
   roundApprovalDtoSchema,
 } from "./schemas";
 
+import type { DesignRoundStatus } from "@/constants";
 import type { PaginatedResponse } from "@/lib/api/query-factory";
 import type {
   ArtifactLink,
@@ -107,13 +108,22 @@ export async function decideDesign({
 const ROUNDS = "/design-review-rounds";
 const roundById = (id: string) => `${ROUNDS}/${encodeURIComponent(id)}`;
 
-/** Vòng duyệt dự án chưa đóng, chờ lâu nhất trước; BE không nhận lọc / sắp xếp. */
+export interface RoundListParams extends PageParams {
+  /** Vắng = mọi vòng (BE mặc định); `WAITING` còn thiết kế chưa quyết định, `DECIDED` đã đóng. */
+  status?: DesignRoundStatus;
+}
+
+/** Mọi vòng duyệt dự án, vòng thay đổi gần nhất trước; `status` thu hẹp thành đang chờ / đã quyết, BE không nhận sắp xếp. */
 export async function listReviewRounds(
-  params: PageParams,
+  params: RoundListParams,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<ReviewRound>> {
   const { data } = await api.get<unknown>(ROUNDS, {
-    params: { page: Math.max(0, params.page), size: params.size },
+    params: {
+      page: Math.max(0, params.page),
+      size: params.size,
+      ...(params.status ? { status: params.status } : {}),
+    },
     signal,
   });
   return reviewRoundPageSchema.parse(data);

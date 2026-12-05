@@ -686,6 +686,8 @@ export {
   DESIGN_REASON_MAX,
   DESIGN_REVIEW_LABELS,
   DESIGN_ROUND_LABELS,
+  DESIGN_ROUND_STATUS_LABELS,
+  DESIGN_ROUND_STATUSES,
   DESIGN_REVIEW_STORAGE_KEYS,
   DESIGN_STATUS_LABELS,
   DESIGN_STATUS_TONE_KEY,
@@ -693,7 +695,7 @@ export {
   DESIGN_SUBMISSION_ROLES,
   PREFLIGHT_CODE_LABELS,
 } from "./labels-design";
-export type { DesignArtifactRole, DesignStatus } from "./labels-design";
+export type { DesignArtifactRole, DesignRoundStatus, DesignStatus } from "./labels-design";
 export {
   PUTAWAY_API,
   PUTAWAY_LIMITS,

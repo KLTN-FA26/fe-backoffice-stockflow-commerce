@@ -431,10 +431,17 @@ export function resolveResponsibleToMe(
  * Cờ URL `responsibleToMe` của một danh sách (nuqs, gửi BE `responsibleToMe=true` — Q-1..Q-10). URL thắng; URL không có
  * thì mặc định bật cho hồ sơ Kinh doanh, tắt cho hồ sơ khác. UI-only — BE tự lọc theo khách phụ trách / lo thay.
  */
-export function useResponsibleToMeFilter(): ResponsibleToMeFilter {
+export function useResponsibleToMeFilter(options?: {
+  /**
+   * Mặc định của hồ sơ Kinh doanh RIÊNG cho trang này (mặc định `true`, như mọi trang). `false`: trang mở ra thấy tất
+   * cả, kể cả Kinh doanh (hộp yêu cầu báo giá thiết kế). Hồ sơ khác luôn tắt; trang không truyền thì không đổi.
+   */
+  defaultForSales?: boolean;
+}): ResponsibleToMeFilter {
   const { profile } = useWorkProfile();
   const [flag, setFlag] = useQueryState("responsibleToMe", parseAsBoolean);
-  const profileDefault = profile === undefined ? undefined : profile === "sales";
+  const profileDefault =
+    profile === undefined ? undefined : profile === "sales" && (options?.defaultForSales ?? true);
   return {
     ...resolveResponsibleToMe(flag, profileDefault),
     set: (next) => void setFlag(next === profileDefault ? null : next),
