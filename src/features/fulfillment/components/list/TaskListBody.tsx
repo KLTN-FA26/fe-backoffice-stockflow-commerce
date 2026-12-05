@@ -98,8 +98,8 @@ export function TaskListBody({
     s.emptyState === "no-match" ? (
       <EmptyState
         icon={<FilterX className="size-8" />}
-        title={F.noMatchTitle}
-        description={F.noMatchDescription}
+        title={s.q.trim() ? F.searchNoMatchTitle(s.q.trim()) : F.noMatchTitle}
+        description={s.q.trim() ? F.searchNoMatchDescription : F.noMatchDescription}
         action={
           <Button type="button" variant="outline" size="sm" onClick={s.clearFilters}>
             {F.clear}

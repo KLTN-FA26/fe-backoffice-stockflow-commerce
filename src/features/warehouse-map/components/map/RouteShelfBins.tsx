@@ -46,15 +46,10 @@ export function RouteShelfBins({
     .filter((code) => byCode.has(code));
   const count = targetCodes.length;
   return (
-    <section
-      aria-label={R.shelfTitle(shelf.code)}
-      className="border-border-default bg-bg-surface space-y-2 rounded-(--card-radius) border p-3"
-    >
+    // Nằm trong modal kệ (WarehouseRouteMap) — tên kệ ở tiêu đề modal, thân không khung riêng
+    <section aria-label={R.shelfTitle(shelf.code)} className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-ink-primary text-[0.8125rem] font-semibold">
-          {R.shelfTitle(shelf.code)}
-          <span className="text-ink-secondary ml-2 font-normal">{R.shelfCount(count)}</span>
-        </h4>
+        <p className="text-ink-secondary text-[0.8125rem]">{R.shelfCount(count)}</p>
         {count > 0 && shelfAction?.({ code: shelf.code, binCodes: targetCodes })}
       </div>
       <ol className="space-y-1.5">

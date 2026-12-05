@@ -3,12 +3,7 @@
 import { PACK_STATUS, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { statusLabelVi } from "@/lib/status-map";
-import {
-  LifecycleSteps,
-  ObjectHeader,
-  ProfileFact,
-  ProfileFrame,
-} from "@/components/shared/ObjectPage";
+import { LifecycleSteps, ObjectHeader } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { taskCode } from "../primitives";
@@ -20,7 +15,6 @@ import type { CartonCheckSession } from "@/features/fulfillment/carton-check-typ
 const S = UI_LABELS.cartonCheck.status;
 const P = PACK_STATUS;
 const stepLabel = (status: string) => statusLabelVi(status, "pack") ?? status;
-const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—");
 
 /** Vòng đời phiên kiểm thùng (docs 08 §5): Chờ → Đang kiểm → Hoàn tất; huỷ là nhánh riêng. */
 function lifecycleOf(status: CartonCheckSession["status"]) {
@@ -34,7 +28,7 @@ function lifecycleOf(status: CartonCheckSession["status"]) {
 }
 
 /**
- * Đầu trang + khung hồ sơ của trạm kiểm thùng (object page ERP — backoffice-erp-ui B10–B11): tên là số đơn (thiếu thì số
+ * Đầu trang của trạm kiểm thùng (object page ERP — backoffice-erp-ui B10, B11c): tên là số đơn (thiếu thì số
  * nhiệm vụ), trạng thái phiên; vòng đời; người kiểm, mốc thời gian, đơn đã khoá chưa. Thao tác (bắt đầu, mẫu in, "Đã kiểm
  * thùng", bước kế tiếp) nằm ở góc phải trên, cùng hàng số đơn (`actions`).
  */
@@ -50,6 +44,12 @@ export function CartonCheckProfile({
 }) {
   const starter = access.isOwner ? S.you : (session.startedByName ?? S.waiting);
   const { steps, current } = lifecycleOf(session.status);
+  // Thông tin ngắn lên dòng meta dưới số đơn, ô không có giá trị thì bỏ (backoffice-erp-ui B11c)
+  const facts = [
+    `${S.starter}: ${session.startedBy ? starter : S.waiting}`,
+    session.startedAt && `${S.startedAt} ${formatDateTime(session.startedAt)}`,
+    session.completedAt && `${S.completedAt} ${formatDateTime(session.completedAt)}`,
+  ].filter(Boolean);
   return (
     <>
       <ObjectHeader
@@ -59,16 +59,17 @@ export function CartonCheckProfile({
         // Số nhiệm vụ BE cấp (mã nghiệp vụ) dưới tên — chỉ khi BE trả, không hiện id rút gọn (B17b)
         code={session.orderNumber ? (session.taskNumber ?? undefined) : undefined}
         codeLabel={S.task}
+        meta={facts.map((fact) => (
+          <span key={fact} className="tabular-nums">
+            {fact}
+          </span>
+        ))}
         actions={actions}
       />
-      <ProfileFrame
-        label={S.profile}
-        head={<LifecycleSteps label={S.lifecycle} steps={steps} current={current} />}
-      >
-        <ProfileFact label={S.starter}>{session.startedBy ? starter : S.waiting}</ProfileFact>
-        <ProfileFact label={S.startedAt}>{dt(session.startedAt)}</ProfileFact>
-        <ProfileFact label={S.completedAt}>{dt(session.completedAt)}</ProfileFact>
-      </ProfileFrame>
+      {/* Vòng đời nằm ngoài khung, ngay dưới header (B11c) */}
+      <div className="-mt-1 mb-5">
+        <LifecycleSteps label={S.lifecycle} steps={steps} current={current} />
+      </div>
     </>
   );
 }

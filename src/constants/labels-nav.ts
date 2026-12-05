@@ -150,4 +150,6 @@ export const RESPONSIBLE_TO_ME_LABELS = {
 export const SHELL_TOGGLE_LABELS = {
   collapse: "Thu gọn thanh bên",
   expand: "Mở rộng thanh bên",
+  reload: "Tải lại dữ liệu trang",
+  reloading: "Đang tải lại…",
 } as const;

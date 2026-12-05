@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 
 export const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 export const NUM = `${MONO} text-right`;
+/** Mã dẫn sang trang khác (SKU, LPN, lô) — chữ link xanh `accent.text` (design-tokens). */
+export const LINK = "text-accent-text font-semibold hover:underline";
 
 /** Hai màn dùng chung một resource BE — `scope` chỉ quyết tiêu đề, cột và nhóm thao tác. */
 export type FulfillmentScope = "picking" | "packing";

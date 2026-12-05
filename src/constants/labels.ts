@@ -258,7 +258,7 @@ export const UI_LABELS = {
     // Cột bảng dòng nhận ở trang chi tiết
     lineColumn: {
       sku: "SKU",
-      quantity: "SL",
+      quantity: "Số cái",
       lot: "Lô",
       location: "Vị trí nhận",
       note: "Ghi chú",
@@ -277,8 +277,7 @@ export const UI_LABELS = {
     // Card thao tác khi không còn nút cấp phiếu
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem phiếu nhận.",
-      inPutaway: "Đang chờ cất hàng lên vị trí lưu trữ.",
-      openPutaway: "Xem việc cất hàng của phiếu",
+      openPutaway: "Đi cất hàng của phiếu",
     },
     noCountLines: "Chưa có dòng kiểm đếm.",
     linesDraftTitle: "Dòng kiểm đếm",
@@ -302,12 +301,17 @@ export const UI_LABELS = {
       totalQuantity: "Tổng SL nhận",
       lines: "Số dòng",
       note: "Ghi chú",
+      // Ô gộp người + thời điểm trên hồ sơ phiếu
+      received: "Nhận hàng",
+      confirmed: "Xác nhận",
+      closed: "Đóng phiếu",
+      cartonCount: (n: string) => `${n} thùng`,
+      pieceCount: (n: string) => `${n} cái`,
     },
     // Trang chi tiết dạng object page ERP (backoffice-erp-ui B10–B14)
     object: {
       profile: "Hồ sơ phiếu nhận",
       lifecycle: "Vòng đời phiếu nhận",
-      moreActions: (number: string) => `Thao tác khác — ${number}`,
     },
     // Cột tiến độ thùng theo dòng Đơn sản xuất (4A-5)
     productionProgress: {
@@ -381,6 +385,11 @@ export const UI_LABELS = {
       filteredAssignee: "Người đang lọc",
       clear: "Bỏ lọc",
       clearWarehouse: "Bỏ lọc kho",
+      // Ô tìm kiếm chính (BE `search`: mã nhiệm vụ, số đơn, LPN thùng đã giữ cho dòng lấy)
+      searchPlaceholder: "Tìm mã nhiệm vụ, mã đơn hoặc LPN…",
+      summarySearch: "Tìm kiếm chính",
+      searchNoMatchTitle: (term: string) => `Không tìm thấy nhiệm vụ nào khớp “${term}”`,
+      searchNoMatchDescription: "Kiểm tra lại mã nhiệm vụ, mã đơn hoặc LPN, hoặc bỏ tìm kiếm.",
       noMatchTitle: "Không có nhiệm vụ khớp bộ lọc",
       noMatchDescription: "Thử bỏ bớt bộ lọc để xem thêm nhiệm vụ.",
       outOfScope: "Kho này nằm ngoài phạm vi dữ liệu của bạn.",
@@ -480,7 +489,6 @@ export const UI_LABELS = {
     taskTitle: (code: string) => `Nhiệm vụ ${code}`,
     taskInfoTitle: "Thông tin nhiệm vụ",
     // Object page ERP (backoffice-erp-ui B10–B11)
-    taskProfile: "Hồ sơ nhiệm vụ lấy hàng",
     taskLifecycle: "Vòng đời lấy hàng",
     startedAt: "Bắt đầu lấy hàng",
     pickedAt: "Lấy hàng xong",

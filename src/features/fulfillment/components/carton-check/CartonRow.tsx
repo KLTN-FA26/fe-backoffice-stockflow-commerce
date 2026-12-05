@@ -1,11 +1,14 @@
 "use client";
 
-import { UI_LABELS } from "@/constants";
+import Link from "next/link";
+
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
+import { INVENTORY_ROUTES } from "@/constants/inventory";
 import { formatDateTime } from "@/lib/format/date";
 import { cartonPhase } from "@/features/fulfillment/carton-check-lifecycle";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { MONO, formatMeasure } from "../primitives";
+import { LINK, MONO, formatMeasure } from "../primitives";
 import { CartonRowActions, PINNED } from "./CartonRowActions";
 
 import type { CartonRemovalReason } from "@/constants";
@@ -56,14 +59,22 @@ export function CartonRow({
   const phase = cartonPhase(carton);
   return (
     <tr className="border-border-default border-b last:border-b-0">
-      <td className={`${CODE_TD} text-ink-secondary ${MONO}`}>{carton.packageNo}</td>
-      <td className={`${CODE_TD} text-ink-primary ${MONO}`}>{carton.lpn}</td>
+      <td className={`${CODE_TD} ${MONO}`}>
+        <Link href={INVENTORY_ROUTES.carton(carton.lpn)} className={LINK}>
+          {carton.lpn}
+        </Link>
+      </td>
       <td className={CODE_TD}>
-        <span className={MONO}>{carton.sku}</span>
+        <Link href={ADMIN_ROUTES.inventoryItems.bySku(carton.sku)} className={`${LINK} ${MONO}`}>
+          {carton.sku}
+        </Link>
         {carton.lotNumber && (
-          <span className={`text-ink-tertiary block text-xs ${MONO}`}>
+          <Link
+            href={ADMIN_ROUTES.lots.byNumber(carton.lotNumber, carton.sku)}
+            className={`${LINK} block w-fit text-xs ${MONO}`}
+          >
             {L.lotLine(carton.lotNumber)}
-          </span>
+          </Link>
         )}
       </td>
       <td className={`${TD} text-right ${MONO}`}>{carton.quantity}</td>

@@ -2,7 +2,8 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { STORAGE_KEYS, WORKSPACE_PATHS } from "@/constants";
+import { STATION_LIST_LIMITS, STORAGE_KEYS, WORKSPACE_PATHS } from "@/constants";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
 import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
@@ -23,8 +24,9 @@ export type QueueEmptyState = "none" | "no-orders" | "no-match" | "invalid-page"
 /**
  * State hàng chờ kiểm thùng — trang và trạng thái nằm trên URL (nuqs), số dòng / trang trong localStorage
  * (state-persistence.md); kho là kho của tab theo kho (spec 2026-11-22). BE `GET /fulfillment/packing-queue` nhận
- * `warehouseId` + `status` + `page` + `size`; không có tìm kiếm hay sắp xếp (đơn vừa thao tác trước do BE quyết, mỗi bước
- * kiểm đẩy đơn lên đầu) — lọc chữ trên header cột (`orderQ` / `pickerQ` / `starterQ`) chỉ áp trên trang đang xem.
+ * `warehouseId` + `status` + `search` + `page` + `size`; không có sắp xếp (đơn vừa thao tác trước do BE quyết, mỗi bước
+ * kiểm đẩy đơn lên đầu). Ô tìm chính `q` (mã task, số đơn, LPN / mã nhãn thùng) gửi BE sau debounce; lọc chữ trên header
+ * cột (`orderQ` / `pickerQ` / `starterQ`) chỉ áp trên trang đang xem.
  * Trạng thái bỏ trống trên URL = Tất cả: gửi `status=ALL` (kể cả phiên đã kiểm xong).
  */
 export function useCartonCheckQueueState(canRead: boolean) {
@@ -37,6 +39,9 @@ export function useCartonCheckQueueState(canRead: boolean) {
   const [orderQ, setOrderQ] = useQueryState("orderQ", parseAsString.withDefault(""));
   const [pickerQ, setPickerQ] = useQueryState("pickerQ", parseAsString.withDefault(""));
   const [starterQ, setStarterQ] = useQueryState("starterQ", parseAsString.withDefault(""));
+  // Ô tìm chính — gửi BE `search` sau debounce
+  const [q, setQParam] = useQueryState("q", parseAsString.withDefault(""));
+  const debouncedQ = useDebouncedValue(q, STATION_LIST_LIMITS.searchDebounceMs);
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminPackingQueueConfig,
     DEFAULT_QUEUE_CONFIG,
@@ -48,6 +53,7 @@ export function useCartonCheckQueueState(canRead: boolean) {
       size: config.pageSize,
       warehouseId,
       status: status ?? QUEUE_STATUS_ALL,
+      search: debouncedQ.trim() || undefined,
     },
     { enabled: canRead },
   );
@@ -57,7 +63,8 @@ export function useCartonCheckQueueState(canRead: boolean) {
 
   const pageFilters = { order: orderQ, picker: pickerQ, starter: starterQ };
   const pageFiltered = Boolean(orderQ.trim() || pickerQ.trim() || starterQ.trim());
-  const filtered = !!status || pageFiltered;
+  const searched = q.trim() !== "";
+  const filtered = !!status || pageFiltered || searched;
   const data = query.data;
   const rows = data ? filterQueueOnPage(data.items, pageFilters) : [];
   let emptyState: QueueEmptyState = "none";
@@ -83,9 +90,11 @@ export function useCartonCheckQueueState(canRead: boolean) {
     emptyState,
     filtered,
     status,
+    q,
     rows,
     pageFilters,
     pageFiltered,
+    setQ: textSetter(setQParam),
     setOrderQ: textSetter(setOrderQ),
     setPickerQ: textSetter(setPickerQ),
     setStarterQ: textSetter(setStarterQ),
@@ -102,6 +111,7 @@ export function useCartonCheckQueueState(canRead: boolean) {
     },
     clearFilters: () => {
       void setStatus(null);
+      void setQParam(null);
       void setOrderQ(null);
       void setPickerQ(null);
       void setStarterQ(null);

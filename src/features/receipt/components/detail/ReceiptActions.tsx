@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, PackageCheck, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, PackageCheck, XCircle } from "lucide-react";
 
 import { PUTAWAY_TASK_PERMISSIONS, RECEIPT_STATUS, UI_LABELS } from "@/constants";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
@@ -12,8 +12,9 @@ import { useCancelGoodsReceipt, useConfirmGoodsReceipt } from "@/features/receip
 import { putawayHrefOfReceipt } from "@/features/receipt/next-step";
 import { isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { Button } from "@/components/ui/button";
+
+import { ReceiptLabelsButton } from "../cartons/ReceiptLabelsButton";
 
 import type { ReceiptActionCode } from "@/features/receipt/lifecycle";
 import type { GoodsReceipt } from "@/features/receipt/types";
@@ -22,17 +23,18 @@ const LABEL = UI_LABELS.receipt;
 const ACTION_CLASS = "h-(--action-h) rounded-(--action-radius) px-(--action-px) text-[0.8125rem]";
 
 /** Câu thay cho nút khi phiếu không còn thao tác cấp phiếu nào với người dùng này. */
-function noActionText(receipt: GoodsReceipt): string {
+function noActionText(receipt: GoodsReceipt): string | null {
   if (isReceiptTerminal(receipt.status))
     return `${STATUS_LABEL_VI[receipt.status]} — không còn thao tác.`;
-  if (receipt.status === RECEIPT_STATUS.IN_PUTAWAY) return LABEL.noActions.inPutaway;
+  // Chờ cất: trạng thái + nút "Đi cất hàng của phiếu" đã đủ, không lặp câu
+  if (receipt.status === RECEIPT_STATUS.IN_PUTAWAY) return null;
   if (isLegacyPurchaseReceipt(receipt)) return LABEL.legacyPurchase.confirmNote;
   return LABEL.noActions.viewOnly;
 }
 
 /**
  * Việc của phiếu ở bên phải đầu trang (backoffice-erp-ui B10): "Xác nhận nhập kho" là nút chính, "Huỷ phiếu" (nguy hiểm)
- * gom vào menu "⋯" — đều theo `allowedReceiptActions` (không rải if/else). Mọi thao tác qua ConfirmDialog; đang chạy →
+ * là nút viền đỏ cạnh bên — đều theo `allowedReceiptActions` (không rải if/else). Mọi thao tác qua ConfirmDialog; đang chạy →
  * khoá nút, chặn bấm hai lần. Nút bị khoá vẫn hiện kèm lý do.
  */
 export function ReceiptActions({
@@ -69,10 +71,13 @@ export function ReceiptActions({
     <>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {/* Docs 05 §4.2: xem nhiệm vụ cất hàng theo phiếu — chỉ khi phiếu đang chờ cất và người dùng vào được màn */}
+        <ReceiptLabelsButton receipt={receipt} className={ACTION_CLASS} />
         {showPutaway && (
           <Button asChild variant="outline" className={ACTION_CLASS}>
             <Link href={putawayHrefOfReceipt(receipt)}>
               <PackageCheck className="text-dot-positive size-3.5" /> {LABEL.noActions.openPutaway}
+              {/* Sang màn cất hàng đã lọc theo phiếu (?receipt=) — chỉ thùng của phiếu này */}
+              <ArrowRight className="text-ink-secondary size-3.5" />
             </Link>
           </Button>
         )}
@@ -87,24 +92,26 @@ export function ReceiptActions({
             <CheckCircle2 className="size-3.5" /> {action.label}
           </Button>
         ))}
-        <RowActionsMenu
-          label={LABEL.object.moreActions(receipt.number)}
-          actions={danger.map(({ action, disabledReason }) => ({
-            label: action.label,
-            icon: XCircle,
-            danger: true,
-            disabled: pending || !!disabledReason,
-            hint: disabledReason,
-            onSelect: () => setDialog(action.code),
-          }))}
-        />
+        {/* Huỷ phiếu hiện thẳng (không giấu trong "⋯") — vẫn qua ConfirmDialog */}
+        {danger.map(({ action, disabledReason }) => (
+          <Button
+            key={action.code}
+            type="button"
+            variant="outline"
+            disabled={pending || !!disabledReason}
+            onClick={() => setDialog(action.code)}
+            className={`border-danger/40 text-danger hover:text-danger hover:bg-danger/10 dark:hover:bg-danger/10 bg-transparent ${ACTION_CLASS}`}
+          >
+            <XCircle className="size-3.5" /> {action.label}
+          </Button>
+        ))}
       </div>
       {reasons.map((reason) => (
         <p key={reason} className="text-ink-tertiary max-w-sm text-xs lg:text-right">
           {reason}
         </p>
       ))}
-      {actions.length === 0 && (
+      {actions.length === 0 && noActionText(receipt) && (
         <p className="text-ink-tertiary max-w-sm text-xs lg:text-right">{noActionText(receipt)}</p>
       )}
       <ConfirmDialog

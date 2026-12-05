@@ -2,6 +2,8 @@
 
 import { RECEIPT_CARTON_LABELS, UI_LABELS } from "@/constants";
 import { useRowHighlight } from "@/hooks/use-row-highlight";
+import { formatNumber } from "@/lib/format/number";
+import { putawayCartons } from "@/features/receipt/carton-selectors";
 import { DataTable } from "@/components/shared/DataTable";
 
 import { LineCartonsCell } from "../cartons/LineCartonsCell";
@@ -12,8 +14,25 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 
 const PROGRESS = UI_LABELS.receipt.productionProgress;
 const COL = UI_LABELS.receipt.lineColumn;
+const FIELD = UI_LABELS.receipt.field;
 const MONO = "font-[family-name:var(--font-mono)] whitespace-nowrap";
 const NUM = "font-[family-name:var(--font-mono)] tabular-nums whitespace-nowrap";
+
+/** Chờ cất: số thùng trước (kho cất theo thùng), số cái nhạt bên dưới; dòng không có cỡ thùng chỉ hiện số cái. */
+function PutawayCell({ line }: { line: ReceiptLineDto }) {
+  const pieces = FIELD.pieceCount(formatNumber(line.quantityForPutaway));
+  const split = putawayCartons(line);
+  if (!split) return <span className={NUM}>{pieces}</span>;
+  return (
+    <span className="flex flex-col items-end">
+      <span className={`text-ink-primary font-medium ${NUM}`}>
+        {FIELD.cartonCount(formatNumber(split.cartons))}
+        {split.loose > 0 && ` + ${FIELD.pieceCount(formatNumber(split.loose))}`}
+      </span>
+      <span className={`text-ink-tertiary text-xs ${NUM}`}>{pieces}</span>
+    </span>
+  );
+}
 
 /**
  * 4A-5: thùng của dòng so với dòng Đơn sản xuất — đã nhận / đặt, phiếu này, còn lại. Phiếu nháp: `remaining` =
@@ -53,16 +72,17 @@ export function ReceiptLinesTable({
   const hasNotes = receipt.lines.some((line) => !!line.note);
   const columns: ColumnDef<ReceiptLineDto>[] = [
     { key: "sku", header: COL.sku, cell: (l) => <span className={MONO}>{dash(l.sku)}</span> },
-    {
-      key: "quantity",
-      header: COL.quantity,
-      align: "right",
-      cell: (l) => <span className={`text-ink-primary font-medium ${NUM}`}>{l.quantity}</span>,
-    },
+    // Thùng là đơn vị kho làm việc → đứng trước; số cái chỉ để đối chiếu, chữ nhạt
     {
       key: "cartons",
       header: RECEIPT_CARTON_LABELS.column,
       cell: (l) => <LineCartonsCell line={l} />,
+    },
+    {
+      key: "quantity",
+      header: COL.quantity,
+      align: "right",
+      cell: (l) => <span className={`text-ink-tertiary ${NUM}`}>{formatNumber(l.quantity)}</span>,
     },
     { key: "lot", header: COL.lot, cell: (l) => <span className={MONO}>{dash(l.lotNumber)}</span> },
     {
@@ -92,7 +112,7 @@ export function ReceiptLinesTable({
             key: "putaway",
             header: COL.putaway,
             align: "right" as const,
-            cell: (l: ReceiptLineDto) => <span className={NUM}>{l.quantityForPutaway}</span>,
+            cell: (l: ReceiptLineDto) => <PutawayCell line={l} />,
           },
         ]),
   ];

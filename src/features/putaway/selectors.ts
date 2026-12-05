@@ -4,6 +4,7 @@
 
 import { PUTAWAY_TASK_STATUS } from "@/constants";
 import { formatDecimal } from "@/lib/format/number";
+import { textIncludes } from "@/lib/text-match";
 
 import type { PutawayTask } from "./types";
 
@@ -36,6 +37,31 @@ export function filterPutawayTasks(
       row.returnOrigin?.shipmentCode,
       row.returnOrigin?.returnReceiptNumber,
     ),
+  );
+}
+
+/** Lọc trên header cột (FE — BE không có tham số): chữ bỏ dấu / không phân biệt hoa thường, nguồn + trạng thái chọn nhiều. */
+export interface PutawayColumnFilters {
+  lpn: string;
+  sku: string;
+  lot: string;
+  location: string;
+  source: readonly string[];
+  status: readonly string[];
+}
+
+export function filterPutawayColumns(
+  rows: readonly PutawayTask[],
+  f: PutawayColumnFilters,
+): PutawayTask[] {
+  return rows.filter(
+    (row) =>
+      textIncludes(row.lpn, f.lpn) &&
+      textIncludes(row.sku, f.sku) &&
+      textIncludes(row.lotNumber, f.lot) &&
+      textIncludes(row.sourceLocationCode, f.location) &&
+      (f.source.length === 0 || f.source.includes(row.source)) &&
+      (f.status.length === 0 || f.status.includes(row.status)),
   );
 }
 

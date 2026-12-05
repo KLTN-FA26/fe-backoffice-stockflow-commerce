@@ -99,6 +99,7 @@ export async function listCartonCheckQueue(
       size: params.size ?? PAGE_SIZE.md,
       warehouseId: params.warehouseId || undefined,
       status: params.status || undefined,
+      search: params.search?.trim() || undefined,
     },
     signal,
   });
