@@ -87,8 +87,8 @@ function pendingAsks(error: ApiError): string {
 
 /**
  * `SKU_NOT_SELLABLE` (BE `QuoteService.requireActiveSkus`): câu chung của BE không nói vì sao; mỗi dòng bị từ chối là một
- * `fieldErrors` (`lines[i].sku`, `code` = `Purchasability`) → nối lý do từng dòng. Quy cách gốc bị khoá (BE #492) thì
- * nói thêm cách gỡ: mở lại quy cách gốc là SKU bán lại được.
+ * `fieldErrors` (`lines[i].sku`, `code` = `Purchasability`) → nối lý do từng dòng. Quy cách gốc chưa xuất bản thì nói
+ * thêm cách gỡ: xuất bản lại quy cách gốc là SKU bán lại được (docs 01 §5.1, chốt lại 2026-12-04).
  */
 function unsellableLines(error: ApiError): string {
   const lines = (error.fieldErrorList ?? []).filter(
@@ -98,8 +98,8 @@ function unsellableLines(error: ApiError): string {
   const parts = lines.map(
     (item) => `${item.message.replace(/[.\s]+$/, "")}: ${purchasabilityReason(item.code)}.`,
   );
-  const blank = lines.some((item) => item.code === "SOURCE_VARIANT_NOT_ACTIVE")
-    ? " Quy cách gốc được kích hoạt lại thì SKU riêng bán lại được."
+  const blank = lines.some((item) => item.code === "VARIANT_NOT_PUBLISHED")
+    ? " Quy cách gốc được xuất bản lại thì SKU riêng bán lại được."
     : "";
   return ` ${parts.join(" ")}${blank}`;
 }

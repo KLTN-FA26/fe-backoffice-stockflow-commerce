@@ -37,7 +37,7 @@ export const quoteLineDtoSchema = z.object({
   /** R5-3 (optional until the BE ships it): the line's design name, a short-lived preview URL. */
   designName: omittedOrNull(z.string()),
   previewUrl: omittedOrNull(z.string()),
-  /** BE-14: `PURCHASABLE`, `PRODUCT_INACTIVE`… ; null on old lines (null alone never counts as discontinued). */
+  /** BE-14: `PURCHASABLE`, `PRODUCT_NOT_PUBLISHED`… (docs 01 BR-04, chốt lại 2026-12-04); null on old lines (null alone never counts as discontinued). */
   purchasability: omittedOrNull(z.string()),
   cartons: omittedOrNull(z.number().int()),
   unitsPerCarton: omittedOrNull(z.number().int()),

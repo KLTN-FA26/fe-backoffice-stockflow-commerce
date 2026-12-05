@@ -83,7 +83,7 @@ export function VariantDetail({ productId, variantId }: { productId: string; var
       <VariantDetailBody
         productId={productId}
         variant={variant}
-        productApproved={gate.approved}
+        productPublished={gate.published}
         acceptsChanges={gate.acceptsChanges}
         customizable={product.type === "Customizable"}
       />

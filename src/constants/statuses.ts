@@ -273,28 +273,47 @@ export const PACK_SHIPMENT_STATUS_DISPLAY = {
   UNKNOWN: "UNKNOWN",
 } as const;
 
+/**
+ * Vòng đời sản phẩm — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới), BE `ProductStatus`:
+ * Draft → Published ⇄ Unpublished; Draft / Published / Unpublished → Discontinued (cuối). Không còn gửi duyệt /
+ * duyệt / từ chối, không còn tạm ngưng / tiếp tục (Pending Approval, Approved, Inactive đã bỏ).
+ */
 export const PRODUCT_STATUSES = [
   "Draft",
-  "Pending Approval",
-  "Approved",
-  "Active",
   "Published",
-  "Inactive",
+  "Unpublished",
   "Discontinued",
   // Trạng thái BE chưa biết (BE mở rộng danh sách) — hiển thị "Không rõ", không chặn cả trang.
   "UNKNOWN",
 ] as const;
 
 export const PRODUCT_STATUS = {
-  ACTIVE: "Active",
-  APPROVED: "Approved",
   DISCONTINUED: "Discontinued",
   DRAFT: "Draft",
-  INACTIVE: "Inactive",
-  PENDING_APPROVAL: "Pending Approval",
   PUBLISHED: "Published",
   UNKNOWN: "UNKNOWN",
+  UNPUBLISHED: "Unpublished",
 } as const satisfies Record<string, ProductStatus>;
+
+/**
+ * Vòng đời quy cách (biến thể theo trục) — docs 01 §5.2 (chốt lại 2026-12-04, vòng đời mới), BE `VariantStatus`:
+ * DRAFT → PUBLISHED ⇄ UNPUBLISHED; DRAFT / PUBLISHED / UNPUBLISHED → OBSOLETE (cuối). `ACTIVE` / `BLOCKED` và cờ
+ * "đánh dấu lên sàn" đã gộp vào PUBLISHED / UNPUBLISHED.
+ */
+export const VARIANT_STATUSES = ["DRAFT", "PUBLISHED", "UNPUBLISHED", "OBSOLETE"] as const;
+
+export const VARIANT_STATUS = {
+  DRAFT: "DRAFT",
+  OBSOLETE: "OBSOLETE",
+  PUBLISHED: "PUBLISHED",
+  UNPUBLISHED: "UNPUBLISHED",
+} as const satisfies Record<string, VariantStatus>;
+
+/**
+ * Lý do một quy cách đang UNPUBLISHED (BE `VariantResponse.unpublishedCause`, docs 01 §5.2): PRODUCT = do sản phẩm
+ * ngừng xuất bản (xuất bản lại sản phẩm thì tự về), OWN = ngừng tự thân (bật tay từng cái).
+ */
+export const VARIANT_UNPUBLISHED_CAUSES = ["PRODUCT", "OWN"] as const;
 
 export const SKU_STATUSES = ["Active", "Blocked", "Obsolete"] as const;
 
@@ -459,6 +478,8 @@ export type PickDestination = (typeof PICK_DESTINATIONS)[number];
 export type ShortPickReason = (typeof SHORT_PICK_REASONS)[number];
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 export type SkuStatus = (typeof SKU_STATUSES)[number];
+export type VariantStatus = (typeof VARIANT_STATUSES)[number];
+export type VariantUnpublishedCause = (typeof VARIANT_UNPUBLISHED_CAUSES)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type OrderReadStatus = (typeof ORDER_READ_STATUSES)[number];
 

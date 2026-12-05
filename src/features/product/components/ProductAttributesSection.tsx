@@ -8,6 +8,7 @@ import { usePermissionChecker } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 
 import { attributeErrorMessage } from "../attribute-errors";
+import { productChangeGate } from "../product-capabilities";
 import { useProductAttributes } from "../variant-queries";
 import { AxesEditorDialog } from "./AxesEditorDialog";
 import { AxesTable } from "./ProductAxesTable";
@@ -36,8 +37,8 @@ export function ProductAttributesSection({
   const can = usePermissionChecker();
   const query = useProductAttributes(productId, canRead);
   const [editing, setEditing] = useState<"axes" | "descriptives" | null>(null);
-  const acceptsChanges =
-    status !== PRODUCT_STATUS.PENDING_APPROVAL && status !== PRODUCT_STATUS.DISCONTINUED;
+  // BE `Product.acceptsChanges` — gate chung ở product-capabilities.ts (mọi trạng thái trừ Ngừng kinh doanh)
+  const { acceptsChanges } = productChangeGate(status);
   const canEditAxes = acceptsChanges && can(VARIANT_PERMISSIONS.update);
   const canEditDescriptives = acceptsChanges && can(PRODUCT_PERMISSIONS.update);
 

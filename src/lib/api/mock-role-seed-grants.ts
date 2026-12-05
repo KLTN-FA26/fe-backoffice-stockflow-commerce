@@ -6,7 +6,7 @@
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-/** `SALES_STAFF` — 121 mã. */
+/** `SALES_STAFF` — 117 mã (V20270314000100 thu `product-products` / `product-variants` CREATE + UPDATE, docs 01 §2). */
 const SALES_STAFF: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -73,13 +73,9 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "payment-refunds:VIEW_PAGE",
   "product-attributes:READ",
   "product-attributes:VIEW_PAGE",
-  "product-products:CREATE",
   "product-products:READ",
-  "product-products:UPDATE",
   "product-products:VIEW_PAGE",
-  "product-variants:CREATE",
   "product-variants:READ",
-  "product-variants:UPDATE",
   "product-variants:VIEW_PAGE",
   "production-orders:READ",
   "production-orders:VIEW_PAGE",

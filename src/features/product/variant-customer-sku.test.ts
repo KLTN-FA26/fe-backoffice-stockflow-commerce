@@ -12,7 +12,7 @@ const row = (i: number, over: Record<string, unknown> = {}) => ({
   productId: "p",
   sku: `CUP-${String(i).padStart(4, "0")}`,
   name: `CUP ${i}`,
-  status: "ACTIVE",
+  status: "PUBLISHED",
   defaultVariant: i === 0,
   position: i,
   version: 0,

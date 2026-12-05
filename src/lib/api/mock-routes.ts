@@ -25,16 +25,17 @@ import {
 import { fail, noContent, ok, queryOf } from "./mock-route-utils";
 import { brandStore, findMockBrand, findMockCategory } from "./mock-routes-taxonomy-store";
 import {
-  activateMockDraftVariants,
   createMockProductMatrix,
   deleteMockProductVariants,
   mockHistorySubject,
   mockOpenReferences,
   obsoleteMockVariants,
+  republishMockVariants,
+  unpublishMockVariantsWithProduct,
 } from "./mock-routes-variants";
 
 import type { Product } from "@/lib/mock-data";
-import type { MockProduct } from "./mock-product-store";
+import type { MockProduct, MockProductStatus } from "./mock-product-store";
 
 /** BE PR #71 `CreateProductRequest` / `UpdateProductRequest` (+ `reason` của rejection). */
 interface CreateProductMockBody {
@@ -70,8 +71,8 @@ function withBrandId(product: MockProduct): MockProduct {
 function lastTouchedAt(product: MockProduct): string {
   return [
     product.createdAt,
-    product.approvedAt,
-    product.suspendedAt,
+    product.publishedAt,
+    product.unpublishedAt,
     product.discontinuedAt,
   ].reduce<string>((latest, value) => (value && value > latest ? value : latest), "");
 }
@@ -101,8 +102,6 @@ const brandNotFound = () => ({
   },
   headers: {},
 });
-const MOCK_SUBMITTER_ID = "11111111-1111-4111-8111-111111111111";
-const MOCK_APPROVER_ID = "22222222-2222-4222-8222-222222222222";
 
 export function registerAllMockRoutes(): void {
   /* ====================================================================
@@ -119,7 +118,7 @@ export function registerAllMockRoutes(): void {
     const statuses = params
       .getAll("status")
       .map(readProductStatus)
-      .filter((status): status is Product["status"] => status !== null);
+      .filter((status): status is MockProductStatus => status !== null);
     // Như BE `ProductServiceImpl`: không gửi sort → mới cập nhật trước (`lastModifiedAt DESC`).
     const sortParam = params.get("sort");
     const [sortField = "", sortDirection = "asc"] = (sortParam ?? "").split(",");
@@ -153,7 +152,7 @@ export function registerAllMockRoutes(): void {
     return {
       status: 200,
       data: {
-        // Issue #286: dòng danh sách kèm `categoryName` / tên người làm / `canApprove`
+        // Issue #286: dòng danh sách kèm `categoryName`
         items: await Promise.all(filtered.slice(start, start + pageSize).map(withProductNames)),
         page,
         size: pageSize,
@@ -425,40 +424,71 @@ export function registerAllMockRoutes(): void {
 
 /** Ghi lịch sử cho một lần chuyển trạng thái thành công (như `ProductServiceImpl` ghi `product_change_log`). */
 interface TransitionHistory {
-  type: "SUBMITTED" | "APPROVED" | "REJECTED" | "SUSPENDED" | "RESUMED" | "DISCONTINUED";
+  type: "PUBLISHED" | "UNPUBLISHED" | "DISCONTINUED";
   reason?: string;
 }
 
+/**
+ * Vòng đời sản phẩm — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới), BE `CatalogManagementController` /
+ * `ProductLifecycleController`: Draft → Published ⇄ Unpublished, cả ba → Discontinued. Không còn gửi duyệt / duyệt /
+ * từ chối / tạm ngưng / tiếp tục — các route đó không còn (mock trả 404 như BE).
+ */
 function registerProductTransitionRoutes(): void {
-  registerProductTransition(
-    "submission",
-    ["Draft"],
-    "Pending Approval",
-    (product) => ({
-      ...product,
-      submittedBy: MOCK_SUBMITTER_ID,
-      submittedAt: new Date().toISOString(),
-    }),
-    false,
-    () => ({ type: "SUBMITTED" }),
-  );
-  registerProductTransition(
-    "approval",
-    ["Pending Approval"],
-    "Approved",
-    (product) => ({
-      ...product,
-      approvedBy: MOCK_APPROVER_ID,
-      approvedAt: new Date().toISOString(),
-    }),
-    false,
-    () => ({ type: "APPROVED" }),
-    // BE `ProductServiceImpl.approve`: các biến thể nháp được kích hoạt cùng sản phẩm.
-    (id) => activateMockDraftVariants(id),
-  );
-  // BE `DiscontinueProductRequest`: `reason` (≤ 500) + `version` bắt buộc; từ Approved / Published /
-  // Inactive. Trả sản phẩm + `warnings` (PO / đơn mở còn tham chiếu SKU — cảnh báo, không từ chối) và
-  // chính các chứng từ đó; mọi biến thể thành OBSOLETE.
+  // POST /publication: kiểm danh mục, thương hiệu, nhóm thuế (BE `Product.publish`, BR-05); xuất bản lại thì quy cách
+  // ngừng "do sản phẩm" về lại, trừ quy cách không còn ảnh riêng đã xuất bản (`variantsLeftUnpublished`, G19).
+  registerMockRoute("POST", "/products/:id/publication", async (config) => {
+    const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
+    const current = await findMockProduct(id);
+    if (!current) return fail(404, "PRODUCT_NOT_FOUND", "Product not found");
+    if (current.status === "Published") return ok({ variantsLeftUnpublished: [] });
+    if (current.status !== "Draft" && current.status !== "Unpublished") return invalidTransition();
+    const missing = publishBlocker(withBrandId(current));
+    if (missing) return missing;
+    let left: string[] = [];
+    const result = await transitionMockProduct(
+      config,
+      ["Draft", "Unpublished"],
+      "Published",
+      (product) => ({
+        ...product,
+        publishedAt: new Date().toISOString(),
+        unpublishedAt: undefined,
+        unpublishReason: undefined,
+      }),
+      true,
+      () => ({ type: "PUBLISHED" }),
+      async (productId) => {
+        left = await republishMockVariants(productId);
+      },
+    );
+    if (result.status !== 200) return result;
+    return ok({ variantsLeftUnpublished: left });
+  });
+
+  // POST /unpublication: `reason` bắt buộc (≤ 500); quy cách PUBLISHED ngừng theo, nguyên nhân PRODUCT.
+  registerMockRoute("POST", "/products/:id/unpublication", async (config) => {
+    const reason = readString(parseCreateProductBody(config.data).reason);
+    if (!reason || reason.length > 500) {
+      return mockValidationError("reason", "reason is required (at most 500 characters)");
+    }
+    return transitionMockProduct(
+      config,
+      ["Published"],
+      "Unpublished",
+      (product) => ({
+        ...product,
+        unpublishedAt: new Date().toISOString(),
+        unpublishReason: reason,
+      }),
+      true,
+      () => ({ type: "UNPUBLISHED", reason }),
+      (productId) => unpublishMockVariantsWithProduct(productId),
+    );
+  });
+
+  // BE `DiscontinueProductRequest`: `reason` (≤ 500) + `version` bắt buộc; từ Draft / Published / Unpublished. Trả
+  // sản phẩm + `warnings` (PO / đơn mở còn tham chiếu SKU — cảnh báo, không từ chối) và chính các chứng từ đó; mọi
+  // biến thể thành OBSOLETE.
   registerMockRoute("POST", "/products/:id/discontinuation", async (config) => {
     const body = parseCreateProductBody(config.data);
     const reason = readString(body.reason);
@@ -475,14 +505,12 @@ function registerProductTransitionRoutes(): void {
     const open = await mockOpenReferences(id);
     const result = await transitionMockProduct(
       config,
-      ["Approved", "Published", "Inactive"],
+      ["Draft", "Published", "Unpublished"],
       "Discontinued",
       (product) => ({
         ...product,
         discontinuedAt: new Date().toISOString(),
         discontinueReason: reason,
-        suspendedAt: undefined,
-        suspendReason: undefined,
       }),
       false,
       () => ({ type: "DISCONTINUED", reason }),
@@ -504,75 +532,25 @@ function registerProductTransitionRoutes(): void {
       },
     };
   });
-  registerProductTransition("unpublication", ["Published"], "Approved", undefined, true);
-  registerProductTransition("publication", ["Approved"], "Published", undefined, true);
-
-  registerMockRoute("POST", "/products/:id/rejection", async (config) => {
-    const body = parseCreateProductBody(config.data);
-    const reason = readString(body.reason);
-    if (!reason) {
-      return mockValidationError("reason", "Lý do từ chối là bắt buộc.");
-    }
-    return transitionMockProduct(
-      config,
-      ["Pending Approval"],
-      "Draft",
-      (product) => ({
-        ...product,
-        submittedBy: undefined,
-        submittedAt: undefined,
-      }),
-      false,
-      () => ({ type: "REJECTED", reason }),
-    );
-  });
 }
 
-/**
- * BE SCRUM-461: tạm ngưng (`reason` + `version`, từ Approved / Published), tiếp tục (`version`, từ
- * Inactive), xoá nháp (`?version=`, chỉ Draft), chứng từ còn mở và lịch sử thay đổi.
- */
+/** BE `Product.publish`: danh mục → thương hiệu → nhóm thuế, mỗi lỗi kèm field. Seed luôn có nhóm thuế. */
+function publishBlocker(product: MockProduct) {
+  const refuse = (code: string, field: string, message: string) => ({
+    status: 409,
+    data: { errorCode: code, message, fieldErrors: [{ field, message, code }] },
+    headers: {},
+  });
+  if (!product.categoryId)
+    return refuse("PRODUCT_CATEGORY_REQUIRED", "categoryId", "A category is required");
+  if (!product.brandId) return refuse("PRODUCT_BRAND_REQUIRED", "brandId", "A brand is required");
+  if (!product.taxClass)
+    return refuse("PRODUCT_DETAILS_REQUIRED", "taxClass", "A tax class is required");
+  return null;
+}
+
+/** Xoá nháp (`?version=`, chỉ Draft), chứng từ còn mở và lịch sử thay đổi (BE SCRUM-461). */
 function registerProductLifecycleRoutes(): void {
-  registerMockRoute("POST", "/products/:id/suspension", async (config) => {
-    const body = parseCreateProductBody(config.data);
-    const reason = readString(body.reason);
-    if (!reason || reason.length > 500) {
-      return mockValidationError("reason", "reason is required (at most 500 characters)");
-    }
-    const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
-    const current = await findMockProduct(id);
-    const stale = current ? checkProductVersion(body.version, current) : null;
-    if (stale) return stale;
-    return transitionMockProduct(
-      config,
-      ["Approved", "Published"],
-      "Inactive",
-      (product) => ({
-        ...product,
-        suspendedAt: new Date().toISOString(),
-        suspendReason: reason,
-      }),
-      false,
-      () => ({ type: "SUSPENDED", reason }),
-    );
-  });
-
-  registerMockRoute("POST", "/products/:id/resumption", async (config) => {
-    const body = parseCreateProductBody(config.data);
-    const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
-    const current = await findMockProduct(id);
-    const stale = current ? checkProductVersion(body.version, current) : null;
-    if (stale) return stale;
-    return transitionMockProduct(
-      config,
-      ["Inactive"],
-      "Approved",
-      (product) => ({ ...product, suspendedAt: undefined, suspendReason: undefined }),
-      false,
-      () => ({ type: "RESUMED" }),
-    );
-  });
-
   registerMockRoute("DELETE", "/products/:id", async (config) => {
     const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;
     const current = await findMockProduct(id);
@@ -622,28 +600,6 @@ function registerProductLifecycleRoutes(): void {
   });
 }
 
-function registerProductTransition(
-  suffix: string,
-  fromStatuses: Product["status"][],
-  targetStatus: Product["status"],
-  enrich?: (product: MockProduct) => MockProduct,
-  voidResponse = false,
-  history?: () => TransitionHistory,
-  afterCommit?: (productId: string) => void | Promise<void>,
-): void {
-  registerMockRoute("POST", `/products/:id/${suffix}`, (config) =>
-    transitionMockProduct(
-      config,
-      fromStatuses,
-      targetStatus,
-      enrich,
-      voidResponse,
-      history,
-      afterCommit,
-    ),
-  );
-}
-
 const invalidTransition = () =>
   fail(
     409,
@@ -653,8 +609,8 @@ const invalidTransition = () =>
 
 async function transitionMockProduct(
   config: import("axios").AxiosRequestConfig,
-  fromStatuses: Product["status"][],
-  targetStatus: Product["status"],
+  fromStatuses: MockProductStatus[],
+  targetStatus: MockProductStatus,
   enrich?: (product: MockProduct) => MockProduct,
   voidResponse = false,
   history?: () => TransitionHistory,
@@ -752,18 +708,14 @@ function readRequestSearchParams(config: { url?: string; params?: unknown }): UR
   return new URLSearchParams(config.url?.split("?")[1] ?? "");
 }
 
-function readProductStatus(value: string): Product["status"] | null {
+function readProductStatus(value: string): MockProductStatus | null {
   switch (value) {
     case "DRAFT":
       return "Draft";
-    case "PENDING_APPROVAL":
-      return "Pending Approval";
-    case "APPROVED":
-      return "Approved";
     case "PUBLISHED":
       return "Published";
-    case "INACTIVE":
-      return "Inactive";
+    case "UNPUBLISHED":
+      return "Unpublished";
     case "DISCONTINUED":
       return "Discontinued";
     default:

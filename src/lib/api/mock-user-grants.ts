@@ -518,10 +518,10 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // V20270306000300 (lãi / lỗ vận chuyển quay lại, quyết định 04/12): Kế toán xem lãi / lỗ vận chuyển
     ...Object.values(FREIGHT_PNL_PERMISSIONS),
   ],
-  // ECOMMERCE_ADMIN: duyệt / xuất bản nhưng không tạm ngưng / ngừng kinh doanh (product-lifecycle chỉ
-  // System Admin, BE PR #123)
+  // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
+  // BE xoá, V20270314000100)
   "USER-ECAD-01": [
-    ...Object.values(PRODUCT_PERMISSIONS).filter((code) => code !== PRODUCT_PERMISSIONS.lifecycle),
+    ...Object.values(PRODUCT_PERMISSIONS),
     ...PRODUCT_STRUCTURE,
     // V20270130000100 (HOP-DONG-API-1 §B2, QUYET-DINH F3): mọi vai trò giữ `product-products:CREATE/UPDATE` trừ Sale
     // nhận `product-taxonomy:CREATE/UPDATE` và `catalog-listings:UPDATE`

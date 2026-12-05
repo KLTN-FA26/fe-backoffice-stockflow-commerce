@@ -7,12 +7,13 @@ import { Pencil } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
+  PRODUCT_LIFECYCLE_LABELS,
   PRODUCT_PERMISSIONS,
   PRODUCT_STATUS,
   UI_LABELS,
   VARIANT_PERMISSIONS,
+  VARIANT_STATUS,
 } from "@/constants";
-import { useAuthStore } from "@/lib/auth/auth-store";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { productChangeGate, useProduct, useVariants } from "@/features/product";
@@ -34,7 +35,6 @@ import { useProductStatusActions } from "./useProductStatusActions";
 export function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id: productId } = React.use(params);
   const can = usePermissionChecker();
-  const currentUserId = useAuthStore((state) => state.user?.userId);
   const router = useRouter();
 
   const productQuery = useProduct(productId);
@@ -75,16 +75,36 @@ export function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       <ProductObjectHeader
         product={product}
         can={can}
-        currentUserId={currentUserId}
         isPending={status.isPending}
         pendingAction={status.pendingAction}
         onAction={(action) => void status.run(action)}
       />
-      {/* Xuất bản và đánh dấu quy cách không phụ thuộc thứ tự (kltn-docs 13 Q13, chốt lại 2026-12-04): đã xuất bản mà
-          không quy cách Đang dùng nào được đánh dấu thì sàn không hiện gì (13 BR-19) — nhắc, không chặn. */}
+      {/* Xuất bản lỗi (thiếu danh mục / thương hiệu / nhóm thuế — docs 01 BR-05) báo nội dòng, không toast */}
+      {status.publishError && (
+        <Notice tone="danger" className="mb-4" live>
+          {status.publishError}
+        </Notice>
+      )}
+      {/* Xuất bản lại: quy cách ngừng do sản phẩm mà không còn ảnh riêng đã xuất bản thì chưa về (docs 01 §5.1,
+          chốt lại 2026-12-04, G19) — báo, không chặn. SKU lấy từ danh sách quy cách, không hiện id. */}
+      {status.leftUnpublished.length > 0 && (
+        <Notice tone="warning" className="mb-4" live>
+          <p className="font-medium">{PRODUCT_LIFECYCLE_LABELS.leftUnpublishedTitle}</p>
+          <p>
+            {PRODUCT_LIFECYCLE_LABELS.leftUnpublished(
+              status.leftUnpublished.length,
+              status.leftUnpublished
+                .map((id) => skuById.get(id))
+                .filter((sku) => sku !== undefined),
+            )}
+          </p>
+        </Notice>
+      )}
+      {/* Sản phẩm lên trước, quy cách sau (docs 01 §5.1, chốt lại 2026-12-04): đã xuất bản mà chưa quy cách nào
+          xuất bản thì sàn không hiện gì — nhắc, không chặn. */}
       {product.status === PRODUCT_STATUS.PUBLISHED &&
         variantsQuery.isSuccess &&
-        !variants.some((v) => v.status === "ACTIVE" && v.publishedAt) && (
+        !variants.some((v) => v.status === VARIANT_STATUS.PUBLISHED) && (
           <Notice tone="warning" className="mb-4">
             {UI_LABELS.product.actionCard.noVariantOnStorefront}
           </Notice>

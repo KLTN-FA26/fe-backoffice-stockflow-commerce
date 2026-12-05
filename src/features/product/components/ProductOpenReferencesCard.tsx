@@ -22,13 +22,12 @@ import type { ProductStatus } from "@/features/product";
 const L = UI_LABELS.product.openReferences;
 
 /**
- * Đã qua duyệt — có thể còn dòng Đơn sản xuất / đơn bán mở trên SKU. Gồm cả Ngừng kinh doanh: BR-PRD-005
- * cho các dòng mở chạy tiếp, cần thấy để theo dõi.
+ * Đã từng xuất bản — có thể còn dòng Đơn sản xuất / đơn bán mở trên SKU. Gồm cả Ngừng kinh doanh: BR-PRD-005
+ * cho các dòng mở chạy tiếp, cần thấy để theo dõi (docs 01 §5.1, chốt lại 2026-12-04).
  */
 const OPEN_REFERENCE_STATUSES: readonly ProductStatus[] = [
-  PRODUCT_STATUS.APPROVED,
   PRODUCT_STATUS.PUBLISHED,
-  PRODUCT_STATUS.INACTIVE,
+  PRODUCT_STATUS.UNPUBLISHED,
   PRODUCT_STATUS.DISCONTINUED,
 ];
 
@@ -54,7 +53,7 @@ export function canSeeOpenReferences(
 }
 
 /**
- * "Chứng từ còn mở" (BE `GET /products/{id}/open-references`, tối đa 20 dòng): xem trước khi tạm ngưng
+ * "Chứng từ còn mở" (BE `GET /products/{id}/open-references`, tối đa 20 dòng): xem trước khi ngừng xuất bản
  * hay ngừng kinh doanh, và theo dõi các dòng còn chạy sau khi ngừng. Tiêu đề + số lượng + giải thích ở
  * trên, bảng (loại, số chứng từ, SKU) có cuộn ngang / dọc và phân trang.
  */

@@ -11,7 +11,14 @@ import { resetProductHistoryMock } from "@/lib/api/mock-product-history";
 import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { createProduct, getProduct, listBrands, listCategories, transitionProduct } from "./api";
+import {
+  createProduct,
+  discontinueProduct,
+  getProduct,
+  listBrands,
+  listCategories,
+  publishProduct,
+} from "./api";
 import {
   addAttributeValue,
   createAttribute,
@@ -108,9 +115,15 @@ const axis = (attribute: Attribute, ...codes: string[]): AxisInput => ({
   optionValueIds: ids(attribute, ...codes),
 });
 
-async function approve(productId: string) {
-  await transitionProduct({ id: productId, action: "submit" });
-  return transitionProduct({ id: productId, action: "approve" });
+/** Xuất bản: Nháp → Đã xuất bản (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới). */
+async function publish(productId: string) {
+  return publishProduct(productId);
+}
+
+/** Ngừng kinh doanh — trạng thái duy nhất không nhận thay đổi (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới). */
+async function discontinue(productId: string) {
+  const { version } = await getProduct(productId);
+  await discontinueProduct({ id: productId, reason: "Hết mẫu", version });
 }
 
 describe("tạo sản phẩm (BE PR #116 CreateProductRequest.axes)", () => {
@@ -335,10 +348,10 @@ describe("sinh ma trận (BE PR #115)", () => {
     });
   });
 
-  it("sản phẩm chờ duyệt không nhận thay đổi → 409 INVALID_PRODUCT_STATUS_TRANSITION", async () => {
+  it("sản phẩm đã ngừng kinh doanh không nhận thay đổi → 409 INVALID_PRODUCT_STATUS_TRANSITION", async () => {
     const a = await dictionary("SELECT", ["X1"]);
     const product = await createProduct(await baseInput([axis(a, "X1")]));
-    await transitionProduct({ id: product.productId, action: "submit" });
+    await discontinue(product.productId);
     expect((await apiError(generateVariants({ productId: product.productId }))).code).toBe(
       "INVALID_PRODUCT_STATUS_TRANSITION",
     );
@@ -371,11 +384,11 @@ describe("trục của sản phẩm (BE PR #114 PUT /axes)", () => {
     expect(more.values).toEqual([]);
   });
 
-  it("đã duyệt: không thêm / gỡ trục (PRODUCT_AXES_LOCKED), thêm giá trị được, gỡ giá trị đang được biến thể dùng → ATTRIBUTE_IN_USE", async () => {
+  it("đã xuất bản: không thêm / gỡ trục (PRODUCT_AXES_LOCKED), thêm giá trị được, gỡ giá trị đang được biến thể dùng → ATTRIBUTE_IN_USE", async () => {
     const a = await dictionary("SELECT", ["X1", "X2", "X3"]);
     const b = await dictionary("SELECT", ["R"]);
     const product = await createProduct(await baseInput([axis(a, "X1", "X2")]));
-    await approve(product.productId);
+    await publish(product.productId);
 
     const addAxis = await apiError(
       replaceProductAxes({
@@ -409,10 +422,10 @@ describe("trục của sản phẩm (BE PR #114 PUT /axes)", () => {
     expect(dropUnused.axes[0]?.options.map((o) => o.code)).toEqual(["X1", "X2"]);
   });
 
-  it("chờ duyệt / đã ngừng kinh doanh → 409 INVALID_PRODUCT_STATUS_TRANSITION", async () => {
+  it("đã ngừng kinh doanh → 409 INVALID_PRODUCT_STATUS_TRANSITION", async () => {
     const a = await dictionary("SELECT", ["X1"]);
     const product = await createProduct(await baseInput([axis(a, "X1")]));
-    await transitionProduct({ id: product.productId, action: "submit" });
+    await discontinue(product.productId);
     const refused = await apiError(
       replaceProductAxes({ productId: product.productId, axes: [axis(a, "X1")] }),
     );
@@ -593,10 +606,10 @@ describe("thuộc tính mô tả: khai báo ở sản phẩm, giá trị ở quy
     ).toBe("VALIDATION_FAILED");
   });
 
-  it("sản phẩm đã duyệt vẫn sửa được thuộc tính mô tả (BE: chỉ chờ duyệt / ngừng kinh doanh bị chặn)", async () => {
+  it("sản phẩm đã xuất bản vẫn sửa được thuộc tính mô tả (BE: chỉ ngừng kinh doanh bị chặn)", async () => {
     const text = await dictionary("TEXT", []);
     const product = await createProduct(await baseInput());
-    await approve(product.productId);
+    await publish(product.productId);
     const saved = await replaceProductDescriptives({
       productId: product.productId,
       attributes: [{ attributeId: text.attributeId }],

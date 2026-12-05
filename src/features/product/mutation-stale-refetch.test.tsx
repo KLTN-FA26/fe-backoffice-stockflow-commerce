@@ -146,7 +146,7 @@ describe("biến thể / ảnh — mã variantErrorMessage nói 'Đã tải lạ
     reloaded(
       await failWith("INVALID_VARIANT_TRANSITION", () => useTransitionVariant(), {
         ...target,
-        action: "block",
+        action: "unpublish",
       }),
     );
   });

@@ -1,17 +1,21 @@
 /**
  * Biến thể và ảnh theo biến thể — hợp đồng BE PR #71:
- *  - `GET/POST/PUT /products/{id}/variants`, `/{variantId}/activation | blocking | obsoletion`
- *  - `/products/{id}/variants/{variantId}/media` (tải lên multipart, xuất bản bốn mắt)
+ *  - `GET/POST/PUT /products/{id}/variants`, `/{variantId}/obsoletion`; xuất bản / ngừng xuất bản từng quy cách là
+ *    `/{variantId}/publication | unpublication` (`CatalogManagementController`, docs 01 §5.1 chốt lại 2026-12-04)
+ *  - `/products/{id}/variants/{variantId}/media` (tải lên multipart, xuất bản ảnh)
  * Biến thể là quy cách gốc của danh mục: BE #491 bỏ hồ sơ hàng tồn của nó (chỉ SKU riêng của khách đã được đặt mới
  * có hồ sơ, nên không còn `inventoryItemId`), BE #490 đưa cờ cho phép xoay thùng (`rotatable`) về đây.
  */
 
 import { z } from "zod";
 
+import { VARIANT_STATUSES, VARIANT_UNPUBLISHED_CAUSES } from "@/constants";
+
 import { optionalSkuSchema, SKU_INPUT_PATTERN, skuSchema } from "@/lib/validation/sku";
 
-export const VARIANT_STATUSES = ["DRAFT", "ACTIVE", "BLOCKED", "OBSOLETE"] as const;
-export type VariantStatus = (typeof VARIANT_STATUSES)[number];
+/** Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): DRAFT → PUBLISHED ⇄ UNPUBLISHED, mọi trạng thái → OBSOLETE. */
+export { VARIANT_STATUSES };
+export type { VariantStatus, VariantUnpublishedCause } from "@/constants";
 
 /** BE `VariantOptionResponse` — giá trị một trục (màu, cỡ…) mà biến thể mang. */
 export const beVariantOptionSchema = z.object({
@@ -49,8 +53,13 @@ export const beVariantSchema = z.object({
   rotatable: z.boolean().default(true),
   /** Trang của quy cách trên cửa hàng (kltn-docs 13 BR-09); vắng với BE cũ. */
   slug: z.string().nullish(),
-  /** Đã đánh dấu lên sàn từ lúc này (13 BR-19); vắng = chưa đánh dấu. */
+  /** Lần xuất bản gần nhất (docs 01 §5.1 chốt lại 2026-12-04); vắng = chưa từng xuất bản. */
   publishedAt: z.string().nullish(),
+  /**
+   * Vì sao quy cách đang UNPUBLISHED: `PRODUCT` = ngừng theo sản phẩm (xuất bản lại sản phẩm thì về lại),
+   * `OWN` = ngừng riêng. `null` ở trạng thái khác (docs 01 §4.9, chốt lại 2026-12-04).
+   */
+  unpublishedCause: z.enum(VARIANT_UNPUBLISHED_CAUSES).nullish(),
 });
 export type Variant = z.infer<typeof beVariantSchema>;
 

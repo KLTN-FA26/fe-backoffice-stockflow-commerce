@@ -5,32 +5,11 @@ import {
   openReferencesSchema,
   productVersionOnlySchema,
   productVersionPageSchema,
-  suspendProductSchema,
 } from "./lifecycle-schemas";
-import { parseProduct } from "./product-parse";
 
 import type { OpenReferences, ProductVersionPage } from "./lifecycle-schemas";
-import type { Product } from "./types";
 
 const productPath = (id: string) => `/products/${encodeURIComponent(id)}`;
-
-/** Tạm ngưng: sản phẩm bị ẩn, không nhận báo giá / đơn / Đơn sản xuất mới; chứng từ đang chạy vẫn xử lý tiếp. */
-export async function suspendProduct(input: {
-  id: string;
-  reason: string;
-  version: number;
-}): Promise<Product> {
-  const body = suspendProductSchema.parse({ reason: input.reason, version: input.version });
-  const { data } = await api.post<unknown>(`${productPath(input.id)}/suspension`, body);
-  return parseProduct(data);
-}
-
-/** Tiếp tục: INACTIVE → APPROVED; muốn hiện lại trên cửa hàng phải xuất bản lại. */
-export async function resumeProduct(input: { id: string; version: number }): Promise<Product> {
-  const body = productVersionOnlySchema.parse({ version: input.version });
-  const { data } = await api.post<unknown>(`${productPath(input.id)}/resumption`, body);
-  return parseProduct(data);
-}
 
 /** BE: chỉ xoá sản phẩm DRAFT (kèm biến thể và ảnh); `version` bắt buộc ở query. */
 export async function deleteProduct(input: { id: string; version: number }): Promise<void> {

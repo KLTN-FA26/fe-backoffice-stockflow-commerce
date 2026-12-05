@@ -2,13 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api/client";
 
-import {
-  deleteProduct,
-  getOpenReferences,
-  listProductVersions,
-  resumeProduct,
-  suspendProduct,
-} from "./lifecycle-api";
+import { deleteProduct, getOpenReferences, listProductVersions } from "./lifecycle-api";
 import {
   CHANGE_TYPE_LABEL,
   changedFieldLabel,
@@ -21,49 +15,8 @@ import { parseDiscontinuationExtras } from "./lifecycle-api";
 afterEach(() => vi.restoreAllMocks());
 
 const ID = "11111111-1111-4111-8111-111111111111";
-const backendProduct = {
-  productId: ID,
-  code: "CUP",
-  name: "Ly",
-  taxClass: "STANDARD",
-  kind: "STANDARD",
-  status: "INACTIVE",
-  version: 4,
-  createdAt: "2026-01-01T00:00:00Z",
-  suspendedAt: "2026-02-01T00:00:00Z",
-  suspendReason: "Kiểm tra chất lượng",
-};
 
-describe("suspend / resume / delete (BE ProductController)", () => {
-  it("suspension posts { reason, version } (reason trimmed, 1–500) and keeps the suspend fields", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValueOnce({ data: backendProduct });
-    const product = await suspendProduct({ id: ID, reason: "  Kiểm tra chất lượng  ", version: 3 });
-    expect(post).toHaveBeenCalledWith(`/products/${ID}/suspension`, {
-      reason: "Kiểm tra chất lượng",
-      version: 3,
-    });
-    expect(product.status).toBe("Inactive");
-    expect(product.suspendReason).toBe("Kiểm tra chất lượng");
-    expect(product.suspendedAt).toBe("2026-02-01T00:00:00Z");
-  });
-
-  it("refuses a blank or over-long suspension reason before calling the backend", async () => {
-    const post = vi.spyOn(api, "post");
-    await expect(suspendProduct({ id: ID, reason: "   ", version: 3 })).rejects.toThrow();
-    await expect(suspendProduct({ id: ID, reason: "x".repeat(501), version: 3 })).rejects.toThrow();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("resumption posts { version } only", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValueOnce({
-      data: { ...backendProduct, status: "APPROVED", suspendedAt: null, suspendReason: null },
-    });
-    const product = await resumeProduct({ id: ID, version: 4 });
-    expect(post).toHaveBeenCalledWith(`/products/${ID}/resumption`, { version: 4 });
-    expect(product.status).toBe("Approved");
-    expect(product.suspendReason).toBeUndefined();
-  });
-
+describe("delete (BE ProductController)", () => {
   it("delete sends the version as ?version= (BE @RequestParam long version)", async () => {
     const del = vi.spyOn(api, "delete").mockResolvedValueOnce({ data: null });
     await expect(deleteProduct({ id: ID, version: 2 })).resolves.toBeUndefined();

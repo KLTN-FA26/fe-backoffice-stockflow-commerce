@@ -104,7 +104,6 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "terms-review-pending": at("contracts"),
     "company-signature-pending": at("contracts"),
     "orders-at-risk": at("contracts"),
-    "products-pending-approval": at("products"),
     "customers-need-assignment": at("customers"),
     "customers-unassigned": at("customers"),
     "new-leads": at("customers"),

@@ -7,7 +7,6 @@ import {
   listBrands,
   listCategories,
   publishProduct,
-  transitionProduct,
   unpublishProduct,
   updateProduct,
 } from "@/features/product/api";
@@ -99,10 +98,10 @@ describe("product mock ↔ BE version / discontinuation contract", () => {
     expect((stale as ApiError).code).toBe("OPTIMISTIC_LOCK");
   });
 
-  it("ngừng kinh doanh cần lý do + version, từ Approved; sau đó là trạng thái cuối", async () => {
+  it("ngừng kinh doanh cần lý do + version, từ Published; sau đó là trạng thái cuối", async () => {
     const created = await createProduct(draftInput(`MOCK-DISC-${Date.now()}`));
-    await transitionProduct({ id: created.productId, action: "submit" });
-    const approved = await transitionProduct({ id: created.productId, action: "approve" });
+    await publishProduct(created.productId);
+    const approved = await getProduct(created.productId);
 
     const stale = await discontinueProduct({
       id: created.productId,
@@ -121,6 +120,11 @@ describe("product mock ↔ BE version / discontinuation contract", () => {
     });
     expect(result.product.status).toBe("Discontinued");
     expect(result.warnings).toEqual([]);
+    const again = await publishProduct(created.productId).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect((again as ApiError).code).toBe("INVALID_PRODUCT_STATUS_TRANSITION");
   });
 });
 
@@ -128,15 +132,14 @@ describe("product mock lifecycle contract", () => {
   it("mirrors data-returning and void backend transitions", async () => {
     const created = await createProduct(draftInput(`MOCK-LIFECYCLE-${Date.now()}`));
 
-    const submitted = await transitionProduct({ id: created.productId, action: "submit" });
-    expect(submitted.status).toBe("Pending Approval");
-    expect(submitted.submittedBy).toBeTruthy();
-
-    const approved = await transitionProduct({ id: created.productId, action: "approve" });
-    expect(approved.status).toBe("Approved");
-    await expect(publishProduct(created.productId)).resolves.toBeUndefined();
+    // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): Draft → Published ⇄ Unpublished
+    await expect(publishProduct(created.productId)).resolves.toEqual({
+      variantsLeftUnpublished: [],
+    });
     expect((await getProduct(created.productId)).status).toBe("Published");
-    await expect(unpublishProduct(created.productId)).resolves.toBeUndefined();
-    expect((await getProduct(created.productId)).status).toBe("Approved");
+    await expect(
+      unpublishProduct({ id: created.productId, reason: "Đổi bao bì" }),
+    ).resolves.toBeUndefined();
+    expect((await getProduct(created.productId)).status).toBe("Unpublished");
   });
 });

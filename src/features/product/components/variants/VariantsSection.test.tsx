@@ -39,7 +39,7 @@ const variant = (over: Record<string, unknown> = {}) => ({
   productId: PRODUCT,
   sku: "CUP-12OZ",
   name: "Ly 12oz",
-  status: "ACTIVE",
+  status: "PUBLISHED",
   defaultVariant: true,
   attributeSignature: "SIZE=12OZ",
   position: 0,
@@ -155,7 +155,27 @@ function mockBe(
     throw new Error(`Không có mock cho GET ${url}`);
   });
   const post = vi.spyOn(api, "post").mockImplementation(async (url: string, body?: unknown) => {
-    if (url.endsWith("/blocking")) return { data: variant({ status: "BLOCKED" }) };
+    if (url.endsWith("/unpublication"))
+      return {
+        data: {
+          productId: PRODUCT,
+          variantId: "v-1",
+          sku: "CUP-12OZ",
+          name: "Ly 12oz",
+          status: "UNPUBLISHED",
+          unpublishedCause: "OWN",
+          productStatus: "PUBLISHED",
+          slug: "cup-12oz",
+          seoTitle: null,
+          seoDescription: null,
+          published: false,
+          publishedAt: null,
+          publishedBy: null,
+          onStorefront: false,
+          slugLocked: true,
+          version: 1,
+        },
+      };
     if (url === UNITS_URL) return { data: unit({ ...(body as object), id: "u-new", base: false }) };
     throw new Error(`Không có mock cho POST ${url}`);
   });
@@ -195,7 +215,7 @@ function Harness({ acceptsChanges = true }: { acceptsChanges?: boolean }) {
           <VariantDetailBody
             productId={PRODUCT}
             variant={opened}
-            productApproved
+            productPublished
             acceptsChanges={acceptsChanges}
             customizable={false}
           />
@@ -259,7 +279,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     expect(screen.queryByRole("button", { name: /Thêm biến thể/ })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
     const panel = await screen.findByRole("region", { name: PAGE });
-    expect(within(panel).queryByRole("button", { name: "Tạm chặn" })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Ngừng xuất bản" })).not.toBeInTheDocument();
     // Quy cách thùng đọc bằng `product-products:READ`; không có quyền sửa → không có nút
     expect(await within(panel).findByText("CARTON")).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: C.edit })).not.toBeInTheDocument();
@@ -294,7 +314,8 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     expect(await screen.findByText("Trắng / 12oz")).toBeInTheDocument();
     expect(screen.queryByText(/SIZE=12OZ/)).not.toBeInTheDocument();
     const plain = screen.getByText("CUP-PLAIN").closest("tr");
-    expect(plain && within(plain).getByText("—")).toBeInTheDocument();
+    // "—" ở cột Tuỳ chọn (và cột Lý do ngừng — quy cách đang xuất bản không có lý do)
+    expect(plain && within(plain).getAllByText("—")).toHaveLength(2);
 
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
     const panel = await screen.findByRole("region", { name: PAGE });
@@ -302,10 +323,12 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     expect(within(panel).getByText("Trắng")).toBeInTheDocument();
   });
 
-  it("UPDATE: tạm chặn phải qua dialog xác nhận rồi mới gọi /blocking; biến thể mặc định không có Ngừng dùng", async () => {
+  // Docs 01 §5.2 (chốt lại 2026-12-04, vòng đời mới): ngừng xuất bản từng quy cách cần quyền xuất bản sản phẩm.
+  it("APPROVE: ngừng xuất bản qua dialog xác nhận rồi mới gọi /unpublication; quy cách mặc định không có Ngừng dùng", async () => {
     const user = userEvent.setup();
     const { post } = mockBe([
       PRODUCT_PERMISSIONS.read,
+      PRODUCT_PERMISSIONS.approve,
       VARIANT_PERMISSIONS.update,
       VARIANT_PERMISSIONS.approve,
     ]);
@@ -313,12 +336,12 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     await user.click(await screen.findByText("CUP-12OZ"));
     const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).queryByRole("button", { name: "Ngừng dùng" })).not.toBeInTheDocument();
-    await user.click(within(panel).getByRole("button", { name: "Tạm chặn" }));
+    await user.click(within(panel).getByRole("button", { name: "Ngừng xuất bản" }));
     expect(post).not.toHaveBeenCalled();
-    const confirm = await screen.findByRole("dialog", { name: "Tạm chặn biến thể?" });
-    await user.click(within(confirm).getByRole("button", { name: "Tạm chặn" }));
+    const confirm = await screen.findByRole("dialog", { name: "Ngừng xuất bản quy cách?" });
+    await user.click(within(confirm).getByRole("button", { name: "Ngừng xuất bản" }));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(`/products/${PRODUCT}/variants/v-1/blocking`),
+      expect(post).toHaveBeenCalledWith(`/products/${PRODUCT}/variants/v-1/unpublication`),
     );
   });
 
@@ -359,7 +382,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).getByText(UI_LABELS.product.variants.lockedHint)).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: /Sửa/ })).not.toBeInTheDocument();
-    expect(within(panel).queryByRole("button", { name: "Tạm chặn" })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Ngừng xuất bản" })).not.toBeInTheDocument();
   });
 
   it("sản phẩm nhận thay đổi: panel không có câu khoá", async () => {

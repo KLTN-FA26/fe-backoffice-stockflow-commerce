@@ -46,8 +46,9 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Sealed",
     "Received",
     "Active",
-    // Biến thể (BE VariantStatus, PR #71)
     "ACTIVE",
+    // Quy cách đang trên sàn (BE VariantStatus.PUBLISHED, docs 01 §5.2 chốt lại 2026-12-04)
+    "PUBLISHED",
     "Paid",
     // Phiếu thu đã ghi nhận theo sao kê (docs 15 §5.3)
     "Recorded",
@@ -170,6 +171,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Quarantine",
     "Blocked",
     "BLOCKED",
+    // Quy cách ngừng xuất bản — bật lại được (BE VariantStatus.UNPUBLISHED, docs 01 §5.2 chốt lại 2026-12-04)
+    "UNPUBLISHED",
     // Kệ / bin / khu vực đang hỏng, bảo trì (BE LocationStatus.MAINTENANCE, docs 06 §5)
     "MAINTENANCE",
     // Tài khoản bị quản trị viên khoá (BE UserStatus.LOCKED, PR #72)
@@ -384,6 +387,7 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   Received: "Đã nhận",
   Active: "Hoạt động",
   ACTIVE: "Đang dùng",
+  PUBLISHED: "Đã xuất bản",
   Paid: "Đã thanh toán",
   Matched: "Khớp",
   Accepted: "Chấp nhận",
@@ -446,6 +450,7 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   Quarantine: "Cách ly",
   Blocked: "Bị chặn",
   BLOCKED: "Tạm chặn",
+  UNPUBLISHED: "Ngừng xuất bản",
   "Low stock": "Sắp hết hàng",
   "Awaiting Confirmation": "Chờ xác nhận",
   "Verification Failed": "Xác minh thất bại",
@@ -569,9 +574,10 @@ export const STATUS_LABEL_VI: Record<string, string> = {
  * (vd REJECTED: PO = "NCC từ chối", điều chỉnh tồn = "Từ chối"). Tone không đổi.
  */
 const STATUS_LABEL_VI_BY_DOMAIN: Partial<Record<StatusDomain, Record<string, string>>> = {
-  // BE `ProductStatus.INACTIVE` = tạm ngưng (kltn-docs 01 §5.1); NCC cũng có Inactive nhưng là "Không hoạt động".
+  // BE `ProductStatus.UNPUBLISHED` = ngừng xuất bản (docs 01 §5.1 chốt lại 2026-12-04, vòng đời mới) — nhãn chung
+  // "Chưa xuất bản" là của module khác.
   product: {
-    Inactive: "Tạm ngưng",
+    Unpublished: "Ngừng xuất bản",
   },
   // Điều chỉnh tồn (BE StockAdjustmentStatus) và phiếu kiểm kê (BE CycleCountStatus, docs 20 §5.2): cùng domain
   // `stock`; PLANNED / COMPLETED của chuyến xe / chuyển kho mang nghĩa khác nên ghi đè nhãn theo domain.

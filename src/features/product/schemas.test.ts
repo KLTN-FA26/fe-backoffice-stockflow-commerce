@@ -31,11 +31,16 @@ const dto = {
   createdAt: "2026-01-01T00:00:00Z",
 };
 
-describe("BE ProductStatus (INACTIVE = tạm ngưng)", () => {
-  it.each(["DRAFT", "PENDING_APPROVAL", "APPROVED", "PUBLISHED", "INACTIVE", "DISCONTINUED"])(
-    "parses %s",
+// Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): DRAFT → PUBLISHED ⇄ UNPUBLISHED → DISCONTINUED.
+describe("BE ProductStatus (vòng đời mới)", () => {
+  it.each(["DRAFT", "PUBLISHED", "UNPUBLISHED", "DISCONTINUED"])("parses %s", (status) => {
+    expect(productMasterDtoSchema.parse({ ...dto, status }).status).toBe(status);
+  });
+
+  it.each(["PENDING_APPROVAL", "APPROVED", "INACTIVE"])(
+    "the removed status %s becomes UNKNOWN (BE migrated every row)",
     (status) => {
-      expect(productMasterDtoSchema.parse({ ...dto, status }).status).toBe(status);
+      expect(productMasterDtoSchema.parse({ ...dto, status }).status).toBe("UNKNOWN");
     },
   );
 

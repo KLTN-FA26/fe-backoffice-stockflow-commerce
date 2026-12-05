@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/format/date";
 import { countVariantsByStatus, productCategoryLabel, taxClassLabel } from "@/features/product";
 import { RichTextView } from "@/components/shared/RichTextView";
 
-import { ProductLifecycleStepper } from "./ProductLifecycleCard";
+import { ProductLifecycleStepper } from "./ProductLifecycleSteps";
 
 import type { ReactNode } from "react";
 import type { Product, Variant } from "@/features/product";
@@ -54,7 +54,7 @@ export function ProductOverviewPanel({
       className="border-border-default bg-bg-surface mb-6 overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)"
     >
       <div className="border-border-default flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <ProductLifecycleStepper status={product.status} />
+        <ProductLifecycleStepper product={product} />
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
       {/* `gap-px` trên nền màu vạch kẻ → đường ngăn 1px giữa các ô; 8 ô lấp đủ hàng ở 2 lẫn 4 cột */}
@@ -66,7 +66,7 @@ export function ProductOverviewPanel({
         <Fact label="Loại sản phẩm">{TYPE_LABEL[product.type]}</Fact>
         <Fact label="Biến thể">
           <span className="tabular-nums">
-            {counts.ACTIVE} đang dùng / {variants.length}
+            {counts.PUBLISHED} đã xuất bản / {variants.length}
           </span>
         </Fact>
         <Fact label="Ngày tạo">
@@ -75,9 +75,9 @@ export function ProductOverviewPanel({
         <Fact label="Người tạo">
           <UserId id={product.createdBy} />
         </Fact>
-        <Fact label="Ngày duyệt">
+        <Fact label="Ngày xuất bản">
           <span className="tabular-nums">
-            {product.approvedAt ? formatDate(product.approvedAt) : "Chưa duyệt"}
+            {product.publishedAt ? formatDate(product.publishedAt) : "Chưa xuất bản"}
           </span>
         </Fact>
       </dl>
