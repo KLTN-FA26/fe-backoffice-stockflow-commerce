@@ -41,7 +41,9 @@ export const DESIGN_DECISION_LABELS: Readonly<Record<string, string>> = {
   REMOVED_FROM_PROJECT: "Bỏ khỏi dự án",
 };
 
-/** BE `DesignArtifactRole`. Khách gửi ba loại đầu; phiếu sản xuất do hệ thống sinh khi duyệt. */
+/** BE `DesignArtifactRole`. Khách gửi ba loại đầu; hướng dẫn sản xuất do hệ thống sinh khi duyệt.
+ * Tên hiển thị theo docs 12 §3 (vai trò của file trong bộ file xuất, chốt lại 2026-12-01): `PRINT_READY` là
+ * "file mô tả thiết kế", `TECHNICAL_SPEC` là "file đặc tả thiết kế" — hai file khác nhau, không gộp tên. */
 export const DESIGN_ARTIFACT_ROLES = [
   "CUSTOMER_PREVIEW",
   "PRINT_READY",
@@ -59,9 +61,9 @@ export const DESIGN_SUBMISSION_ROLES = [
 
 export const DESIGN_ARTIFACT_ROLE_LABELS: Readonly<Record<string, string>> = {
   CUSTOMER_PREVIEW: "Ảnh xem trước",
-  PRINT_READY: "File in (PDF)",
-  TECHNICAL_SPEC: "Mô tả thiết kế (PDF)",
-  PRODUCTION_INSTRUCTION: "Phiếu sản xuất",
+  PRINT_READY: "File mô tả thiết kế",
+  TECHNICAL_SPEC: "File đặc tả thiết kế",
+  PRODUCTION_INSTRUCTION: "Hướng dẫn sản xuất",
 };
 
 /** Mã lỗi preflight của BE (`DesignPreflight.java:126-162`). */
@@ -91,7 +93,8 @@ export const DESIGN_REVIEW_LABELS = {
   approve: "Duyệt",
   return: "Trả lại",
   approveTitle: "Duyệt thiết kế?",
-  approveDescription: "Duyệt sẽ đóng dấu file in, sinh SKU riêng cho khách và khoá thiết kế.",
+  approveDescription:
+    "Duyệt sẽ đóng dấu file mô tả thiết kế, sinh SKU riêng cho khách và khoá thiết kế.",
   approveNotesLabel: "Ghi chú (tuỳ chọn)",
   returnTitle: "Trả lại thiết kế cho khách",
   returnDescription: "Khách sẽ thấy lý do này và gửi lại bộ file sau khi sửa.",
@@ -103,13 +106,14 @@ export const DESIGN_REVIEW_LABELS = {
   slowOutcome: "Đang xử lý lâu — đã tải lại danh sách",
   staleReload: "Đã tải lại thiết kế — xem lại bộ file rồi quyết định lại.",
   inProject: "Thuộc một dự án — duyệt trong vòng duyệt",
-  preflightBlocked: "File in có lỗi chặn — nên trả lại",
-  /** BO-UX-8: kết quả kiểm tra file in ngay trong hộp "Duyệt". */
-  preflightRunning: "Đang kiểm tra file in…",
-  preflightPassed: "Kiểm tra file in: đạt, không có lỗi chặn.",
-  preflightNoFile: "Chưa có file in để kiểm tra.",
-  preflightFailed: "Không chạy được kiểm tra file in — vẫn duyệt được, nên xem lại file trước.",
-  preflightBlockingTitle: "Kiểm tra file in có lỗi chặn:",
+  preflightBlocked: "File mô tả thiết kế có lỗi chặn — nên trả lại",
+  /** BO-UX-8: kết quả kiểm tra file mô tả thiết kế ngay trong hộp "Duyệt". */
+  preflightRunning: "Đang kiểm tra file mô tả thiết kế…",
+  preflightPassed: "Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn.",
+  preflightNoFile: "Chưa có file mô tả thiết kế để kiểm tra.",
+  preflightFailed:
+    "Không chạy được kiểm tra file mô tả thiết kế — vẫn duyệt được, nên xem lại file trước.",
+  preflightBlockingTitle: "Kiểm tra file mô tả thiết kế có lỗi chặn:",
   preflightAcknowledge: "Tôi đã xem lỗi chặn và vẫn duyệt",
   /** BO-UX-9: sau khi quyết định, mở thiết kế kế tiếp của hàng đợi. */
 } as const;

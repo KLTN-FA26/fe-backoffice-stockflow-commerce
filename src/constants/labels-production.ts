@@ -324,7 +324,7 @@ export const PRODUCTION_LABELS = {
     sendDescription: "Chỉ gửi khi đã thoả thuận với đơn vị sản xuất.",
     // Ba ý ngắn thay đoạn văn dài (R7): việc hệ thống làm, ai được báo, không rút lại được
     sendSteps: [
-      "Hệ thống kiểm file in, tạo phiếu PDF và gửi cho đơn vị qua kênh của đơn vị.",
+      "Hệ thống kiểm file mô tả thiết kế, tạo phiếu PDF và gửi cho đơn vị qua kênh của đơn vị.",
       "Đơn bán chuyển sang Chờ hàng; Quản lý kho nhận và Quản lý kinh doanh nhận thông báo.",
       "Gửi rồi không rút lại được — đơn vị rút lui thì huỷ và lập đơn mới.",
     ],
