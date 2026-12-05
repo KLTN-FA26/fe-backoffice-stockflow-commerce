@@ -5,6 +5,7 @@ import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } fr
 import { ADMIN_ROUTES, STORAGE_KEYS } from "@/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useLoads } from "@/features/shipping/queries";
 
 import { DEFAULT_CONFIG, LOAD_STATUS_FILTERS, mergeStoredConfig } from "./constants";
@@ -42,6 +43,9 @@ export function useLoadListState(canRead: boolean) {
     { enabled: canRead },
   );
 
+  // Mở bằng nút của toast (`?highlight=<id>`) → làm nổi dòng vừa tạo / vừa chạm tới
+  const highlight = useRowHighlight(query.data !== undefined);
+
   const hasFilters = q.trim() !== "" || status !== "ALL" || warehouseId !== "" || carrierId !== "";
   // Empty state theo tham số của dữ liệu đang hiện (search sau debounce)
   const dataFiltered = debouncedQ.trim() !== "" || status !== "ALL" || !!warehouseId || !!carrierId;
@@ -65,6 +69,7 @@ export function useLoadListState(canRead: boolean) {
   return {
     canRead,
     query,
+    highlight,
     config,
     q,
     status,

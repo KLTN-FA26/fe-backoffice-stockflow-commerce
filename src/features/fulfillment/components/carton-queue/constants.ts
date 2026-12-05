@@ -1,7 +1,13 @@
 import { PAGE_SIZE } from "@/constants";
 
-/** Trạng thái lọc hàng chờ — `PackStatus` BE; bỏ trống = mọi đơn đang chờ (BE `QUEUED`). */
-export const QUEUE_STATUS_VALUES = ["PENDING", "IN_PROGRESS"] as const;
+/**
+ * Lọc trạng thái hàng chờ — BE `status` của `GET /fulfillment/packing-queue`: `QUEUED` = còn việc kiểm (chờ bắt đầu +
+ * đang kiểm), hoặc một `PackStatus`. Bỏ trống trên URL = "Tất cả" (BE `ALL`, kể cả phiên đã kiểm xong): mọi danh sách mở
+ * ở Tất cả, đơn vừa thao tác ở trên cùng (owner WF04).
+ */
+export const QUEUE_STATUS_VALUES = ["QUEUED", "PENDING", "IN_PROGRESS", "COMPLETED"] as const;
+/** Tham số `status` gửi BE khi URL không chọn trạng thái nào. */
+export const QUEUE_STATUS_ALL = "ALL";
 export type QueueStatus = (typeof QUEUE_STATUS_VALUES)[number];
 
 /** Sở thích hiển thị (localStorage qua usePageConfig) — trang và bộ lọc nằm trên URL. */

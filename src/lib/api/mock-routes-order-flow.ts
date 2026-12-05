@@ -2,8 +2,10 @@
  * Mock routes của soát luồng 03/12 (BE-API L5, L7) — hai hàng việc tay đôi sau hợp đồng, cùng nguồn với `releaseReadiness`
  * của trang đơn (`mock-order-flow.ts`). Chỉ dùng khi USE_MOCK=true.
  *
- * - GET /orders/releasable-batches?limit — `sales-order-releases:UPDATE`: đơn mà kho xuất kho được ngay, cửa sổ sớm nhất
- *   trước. Đăng ký TRƯỚC module đơn (segment tĩnh, `/orders/:id` sẽ nuốt nếu sau).
+ * - GET /orders/releasable-batches?limit&status — `sales-order-releases:UPDATE`: đơn mà kho xuất kho được ngay
+ *   (`status` bỏ trống / RELEASABLE, `state` RELEASABLE); `status=ALL` như BE thêm đợt đã xuất kho — mock không giữ lịch sử
+ *   xuất kho nên không có dòng RELEASED. Đơn vừa đổi trước (mock không có dấu thời gian: giữ thứ tự cửa sổ). Đăng ký TRƯỚC
+ *   module đơn (segment tĩnh, `/orders/:id` sẽ nuốt nếu sau).
  * - GET /production-schedule/short-batches?limit — `production-schedule:READ`: đợt thiếu hàng chưa có đơn sản xuất phủ,
  *   `awaitingShippingWarehouse` = đơn chưa chọn kho xuất.
  * - GET /production-schedule — `production-schedule:READ`: `shortBatches` như trên (mock không có lịch đơn sản xuất).
@@ -46,6 +48,9 @@ export function registerOrderFlowMockRoutes(): void {
     if (!(await hasMockPermission(ORDER_PERMISSIONS.release))) return forbidden();
     const limit = limitOf(config, 100);
     if (limit === null) return fail(400, "VALIDATION_FAILED", "limit must be between 1 and 100");
+    const status = queryOf(config).get("status");
+    if (status !== null && status !== "RELEASABLE" && status !== "ALL")
+      return fail(400, "VALIDATION_FAILED", "status must be RELEASABLE or ALL");
     const { warehouses } = await import("@/lib/mock-data");
     const items = (await allFlowOrders(backendStatus))
       .map((order) => ({ order, readiness: mockReleaseReadiness(order) }))
@@ -69,6 +74,8 @@ export function registerOrderFlowMockRoutes(): void {
           windowStart: batch?.windowStart ?? null,
           windowEnd: batch?.windowEnd ?? null,
           cartons: readiness.neededCartons,
+          state: "RELEASABLE",
+          releasedAt: null,
         };
       })
       .sort((a, b) => earliest(a.windowStart, b.windowStart));

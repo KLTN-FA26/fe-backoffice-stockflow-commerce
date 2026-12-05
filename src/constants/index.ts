@@ -184,6 +184,7 @@ export {
   ORDER_RELEASE_READINESS_LABELS,
   RELEASABLE_BATCH_LABELS,
   RELEASE_READINESS_REASONS,
+  WF04_NEXT_STEP_LABELS,
 } from "./labels-order-next-step";
 export type { OrderNextStepActor, ReleaseReadinessReason } from "./labels-order-next-step";
 export {

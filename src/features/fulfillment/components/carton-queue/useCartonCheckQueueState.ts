@@ -4,11 +4,17 @@ import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } fr
 
 import { STORAGE_KEYS, WORKSPACE_PATHS } from "@/constants";
 import { usePageConfig } from "@/hooks/use-page-config";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useWorkspaceHref, useWorkspaceWarehouse } from "@/lib/workspace";
 import { useCartonCheckQueue } from "@/features/fulfillment/carton-check-queries";
 import { filterQueueOnPage } from "@/features/fulfillment/carton-check-selectors";
 
-import { DEFAULT_QUEUE_CONFIG, QUEUE_STATUS_VALUES, mergeQueueConfig } from "./constants";
+import {
+  DEFAULT_QUEUE_CONFIG,
+  QUEUE_STATUS_ALL,
+  QUEUE_STATUS_VALUES,
+  mergeQueueConfig,
+} from "./constants";
 
 import type { CartonCheckQueueRow } from "@/features/fulfillment/carton-check-types";
 
@@ -17,8 +23,9 @@ export type QueueEmptyState = "none" | "no-orders" | "no-match" | "invalid-page"
 /**
  * State hàng chờ kiểm thùng — trang và trạng thái nằm trên URL (nuqs), số dòng / trang trong localStorage
  * (state-persistence.md); kho là kho của tab theo kho (spec 2026-11-22). BE `GET /fulfillment/packing-queue` nhận
- * `warehouseId` + `status` + `page` + `size`; không có tìm kiếm hay sắp xếp (cũ nhất trước do BE quyết) — lọc chữ trên
- * header cột (`orderQ` / `pickerQ` / `starterQ`) chỉ áp trên trang đang xem.
+ * `warehouseId` + `status` + `page` + `size`; không có tìm kiếm hay sắp xếp (đơn vừa thao tác trước do BE quyết, mỗi bước
+ * kiểm đẩy đơn lên đầu) — lọc chữ trên header cột (`orderQ` / `pickerQ` / `starterQ`) chỉ áp trên trang đang xem.
+ * Trạng thái bỏ trống trên URL = Tất cả: gửi `status=ALL` (kể cả phiên đã kiểm xong).
  */
 export function useCartonCheckQueueState(canRead: boolean) {
   const router = useRouter();
@@ -40,10 +47,13 @@ export function useCartonCheckQueueState(canRead: boolean) {
       page: Math.max(0, page - 1),
       size: config.pageSize,
       warehouseId,
-      status: status ?? undefined,
+      status: status ?? QUEUE_STATUS_ALL,
     },
     { enabled: canRead },
   );
+
+  // Mở bằng nút của toast ("Kiểm thùng →") → làm nổi đơn vừa lấy xong (`?highlight=<taskId>`)
+  const highlight = useRowHighlight(query.data !== undefined);
 
   const pageFilters = { order: orderQ, picker: pickerQ, starter: starterQ };
   const pageFiltered = Boolean(orderQ.trim() || pickerQ.trim() || starterQ.trim());
@@ -68,6 +78,7 @@ export function useCartonCheckQueueState(canRead: boolean) {
   return {
     canRead,
     query,
+    highlight,
     config,
     emptyState,
     filtered,
