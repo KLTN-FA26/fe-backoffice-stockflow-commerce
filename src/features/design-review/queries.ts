@@ -1,8 +1,12 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { DESIGN_REVIEW_LABELS } from "@/constants";
 
 import { QUERY_TIMES } from "@/lib/api/query-client";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 import {
+  checkCustomerSku,
   getArtifactDownloadUrl,
   getArtifactPreflight,
   getArtifactViewUrl,
@@ -12,6 +16,9 @@ import {
   listDesignHistory,
   listReviewRounds,
 } from "./api";
+
+import { designReviewErrorMessage } from "./errors";
+import { checkCustomerSkuInput } from "./selectors";
 
 import type { PageParams, RoundListParams } from "./api";
 
@@ -27,6 +34,7 @@ export const designKeys = {
   link: (id: string, artifactId: string) => [...designKeys.design(id), "link", artifactId] as const,
   viewLink: (id: string, artifactId: string) =>
     [...designKeys.design(id), "view-link", artifactId] as const,
+  skuCheck: (id: string, sku: string) => [...designKeys.design(id), "sku-check", sku] as const,
 };
 
 /** Vòng duyệt dự án. `all` để invalidate cả danh sách lẫn chi tiết sau khi quyết định. */
@@ -125,4 +133,59 @@ const artifactViewLinkOptions = (id: string, artifactId: string) => ({
 export function useFetchArtifactViewLink(id: string) {
   const queryClient = useQueryClient();
   return (artifactId: string) => queryClient.fetchQuery(artifactViewLinkOptions(id, artifactId));
+}
+
+/** Chờ người duyệt ngừng gõ rồi mới hỏi BE SKU còn trống không. */
+const SKU_CHECK_DEBOUNCE_MS = 300;
+
+export interface CustomerSkuEntry {
+  designId: string;
+  /** SKU quy cách gốc của thiết kế; vắng thì không cấp được SKU riêng. */
+  sourceSku: string | null | undefined;
+  value: string;
+}
+
+export type CustomerSkuState =
+  | { status: "ok"; code: string; message: null }
+  | { status: "checking"; code: string; message: null }
+  | { status: "invalid" | "refused"; code: string | null; message: string };
+
+/**
+ * Trạng thái từng ô SKU riêng (kltn-docs 12 §4.5, chốt lại 2026-12-05): sai luật → báo ngay ở FE; đúng luật → hỏi BE
+ * (`GET /designs/{id}/customer-sku-check`, sau 300 ms ngừng gõ) có trùng SKU riêng khác / SKU quy cách không. Kết quả
+ * không cache lâu: người khác có thể lấy mã bất cứ lúc nào, và lúc duyệt BE vẫn kiểm lại.
+ */
+export function useCustomerSkuStates(entries: readonly CustomerSkuEntry[]): CustomerSkuState[] {
+  const local = entries.map((entry) =>
+    entry.sourceSku
+      ? checkCustomerSkuInput(entry.sourceSku, entry.value)
+      : { code: null, problem: DESIGN_REVIEW_LABELS.customerSkuNoSource },
+  );
+  const settled = useDebouncedValue(
+    local.map((l) => l.code ?? "").join("\n"),
+    SKU_CHECK_DEBOUNCE_MS,
+  ).split("\n");
+  const checks = useQueries({
+    queries: entries.map((entry, i) => {
+      const code = local[i]?.code ?? "";
+      return {
+        queryKey: designKeys.skuCheck(entry.designId, code),
+        queryFn: ({ signal }: { signal?: AbortSignal }) =>
+          checkCustomerSku(entry.designId, code, signal),
+        enabled: code !== "" && settled[i] === code,
+        retry: false,
+        staleTime: 0,
+        gcTime: 30_000,
+      };
+    }),
+  });
+  return local.map((l, i): CustomerSkuState => {
+    if (l.code === null) return { status: "invalid", code: null, message: l.problem };
+    const check = checks[i];
+    if (check?.isError)
+      return { status: "refused", code: l.code, message: designReviewErrorMessage(check.error) };
+    if (check?.isSuccess && check.data === l.code)
+      return { status: "ok", code: l.code, message: null };
+    return { status: "checking", code: l.code, message: null };
+  });
 }
