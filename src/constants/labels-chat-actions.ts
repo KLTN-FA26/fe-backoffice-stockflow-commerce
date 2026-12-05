@@ -95,13 +95,14 @@ export const CHAT_INTERNAL_REQUEST_TONE_KEY = {
   ANSWERED: "Completed",
   WITHDRAWN: "Closed",
 } as const satisfies Record<ChatInternalRequestStatus, string>;
-export const CHAT_INTERNAL_REQUEST_SIDES = ["ASSIGNED", "ASKED"] as const;
+/** `ALL` = asked of me + asked by me (the first tab, WF02); the list is always the question changed last first. */
+export const CHAT_INTERNAL_REQUEST_SIDES = ["ALL", "ASSIGNED", "ASKED"] as const;
 export type ChatInternalRequestSide = (typeof CHAT_INTERNAL_REQUEST_SIDES)[number];
 
 /** D4 pages `/admin/chat/requests` (list) and `/admin/chat/requests/{id}` (the question only). */
 export const CHAT_INTERNAL_REQUEST_LABELS = {
   listTitle: "Câu hỏi nội bộ",
-  sides: { ASSIGNED: "Hỏi tôi", ASKED: "Tôi đã hỏi" },
+  sides: { ALL: "Tất cả", ASSIGNED: "Hỏi tôi", ASKED: "Tôi đã hỏi" },
   status: "Trạng thái",
   allStatuses: "Mọi trạng thái",
   columns: {
@@ -113,6 +114,7 @@ export const CHAT_INTERNAL_REQUEST_LABELS = {
     status: "Trạng thái",
   },
   caption: "Câu hỏi nội bộ của bạn",
+  emptyAll: "Chưa có câu hỏi nội bộ nào.",
   emptyAssigned: "Chưa ai hỏi bạn câu nào.",
   emptyAsked: "Bạn chưa hỏi đồng nghiệp câu nào.",
   emptyDescription: "Câu hỏi nội bộ từ hội thoại chat với khách sẽ hiện ở đây.",

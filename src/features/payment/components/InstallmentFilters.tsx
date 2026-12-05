@@ -294,7 +294,7 @@ export function InstallmentFilters({
         }
         summaryItems={summary}
         onResetAll={() => {
-          s.resetToDefault();
+          s.clearFilters();
           columns.reset();
         }}
         resetDisabled={!s.changedFromDefault && !columns.hasColumnConfig && !s.apiSort}
