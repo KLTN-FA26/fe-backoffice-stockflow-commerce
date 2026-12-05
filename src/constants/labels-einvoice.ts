@@ -133,6 +133,8 @@ export const EINVOICE_LABELS = {
     responsibleToMe: "Khách tôi phụ trách",
     /** Chip lọc theo cảnh báo (`?warning=`, liên kết từ "Việc của bạn"). */
     warningChip: "Cảnh báo",
+    /** Chip "Gửi trước" — hoá đơn đang gửi quá 30 phút (link từ Tổng quan tài chính). */
+    submittedBeforeChip: "Đã gửi trước",
     /** Tên ngắn của cảnh báo trên chip lọc; cảnh báo khác hiện mã nguyên văn. */
     warningShort: {
       BUYER_PROFILE_INCOMPLETE: "Thiếu thông tin bên mua",

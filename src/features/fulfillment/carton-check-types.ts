@@ -53,6 +53,8 @@ export interface CartonCheckQueueParams {
   warehouseId?: string;
   /** `PackStatus` BE (PENDING / IN_PROGRESS / …); bỏ trống = mọi đơn đang chờ. */
   status?: string;
+  /** Một phần mã task, số đơn, LPN hoặc mã nhãn của thùng, không phân biệt hoa thường (BE `search`). */
+  search?: string;
   [key: string]: unknown;
 }
 

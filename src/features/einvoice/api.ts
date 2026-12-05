@@ -61,6 +61,11 @@ export interface ListEInvoiceParams extends ListQueryParams {
   /** ISO instant: chưa phát hành và hạn phát hành trước mốc này. */
   dueBefore?: string;
   /**
+   * ISO instant: chỉ hoá đơn gửi nhà cung cấp trước mốc này (với `status=SUBMITTING` = "Đang gửi quá 30 phút" của màn tài
+   * chính, mốc là `einvoices.stuckSince` của tổng quan; BE thêm 05/12).
+   */
+  submittedBefore?: string;
+  /**
    * Chỉ hoá đơn mang cảnh báo này (bộ lọc "Hoá đơn lập trễ" = `ISSUED_LATE`, WF-05 Q-10) — BE G3 `GET /einvoices
    * ?warning=` (enum `EInvoice.Warning`) lọc ở máy chủ nên tổng số / số trang đúng.
    */
@@ -88,6 +93,7 @@ export async function listEInvoices(
     "issuedFrom",
     "issuedTo",
     "dueBefore",
+    "submittedBefore",
     "warning",
   ] as const) {
     const value = params[key];

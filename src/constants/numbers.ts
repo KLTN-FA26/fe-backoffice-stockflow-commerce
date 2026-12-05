@@ -134,6 +134,11 @@ export const PICK_LINE_LIMITS = {
   searchDebounceMs: 300,
 } as const;
 
+/** Ô tìm của hai danh sách Lấy hàng / Kiểm thùng gọi BE `search` nên debounce 300ms (api-conventions §9). */
+export const STATION_LIST_LIMITS = {
+  searchDebounceMs: 300,
+} as const;
+
 /**
  * Giới hạn trạm kiểm thùng — đúng ràng buộc request BE (4C-6): `CartonScanRequest.lpn` @NotBlank @Size(max = 30),
  * `CartonSelectionRequest.lpns` @Size(max = 500), `CartonRemovalRequest.note` / `PackingCompletionRequest.note`

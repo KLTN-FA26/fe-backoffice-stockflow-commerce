@@ -164,7 +164,7 @@ export const useMoveToDispatch = withStaleRefetch(
   }),
 );
 
-/** In phiếu lấy hàng — chỉ đọc, không invalidate; lỗi hiện trong hộp in (`pickSheetErrorMessage`). */
+/** PDF phiếu lấy hàng — chỉ đọc, không invalidate; nơi bấm chọn mở tab mới hay tải về; lỗi hiện dưới nút (`pickSheetErrorMessage`). */
 export const usePrintPickSheet = createMutation(
   (taskId: string) => getPickSheet(taskId, PICK_SHEET_LABELS.fallbackFile),
   { showErrorToast: false },

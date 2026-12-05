@@ -21,7 +21,7 @@ import type {
   TopProduct,
 } from "./types";
 
-function parseContract<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
+export function parseContract<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
   const result = schema.safeParse(data);
   if (!result.success) {
     throw new ApiError(502, "INVALID_REPORT_CONTRACT", "Dữ liệu trả về không đúng định dạng");

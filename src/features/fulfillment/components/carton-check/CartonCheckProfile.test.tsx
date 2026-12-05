@@ -34,13 +34,14 @@ describe("CartonCheckProfile — object page ERP (B10–B11, docs 08 §5)", () =
     ).toBeInTheDocument();
     expect(steps()).toHaveLength(3);
     expect(current()).toBe(steps()[0]);
-    expect(screen.getAllByText(S.waiting).length).toBeGreaterThan(0);
+    // Thông tin ngắn nằm trên dòng meta dưới số đơn (B11c), không còn khung hồ sơ
+    expect(screen.getByText(`${S.starter}: ${S.waiting}`)).toBeInTheDocument();
   });
 
   it("chính mình đang kiểm → bước giữa, người kiểm là 'Bạn'", () => {
     renderProfile(startedSession());
     expect(current()).toBe(steps()[1]);
-    expect(screen.getByText(S.you)).toBeInTheDocument();
+    expect(screen.getByText(`${S.starter}: ${S.you}`)).toBeInTheDocument();
   });
 
   it("phiên huỷ → nhánh riêng hai bước, đã qua hết", () => {

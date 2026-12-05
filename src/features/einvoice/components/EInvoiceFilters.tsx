@@ -6,6 +6,7 @@ import { EINVOICE_LATE_WARNING, EINVOICE_STATUSES, EINVOICE_TYPES } from "@/cons
 import { EINVOICE_LABELS, EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
 import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth/components/Can";
+import { formatDateTime } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { FilterChip, FilterSelect } from "@/components/backoffice/FilterSelect";
 import { DatePicker } from "@/components/shared/DatePicker";
@@ -26,6 +27,14 @@ const STATUS_OPTIONS = EINVOICE_STATUSES.map((value) => ({
   label: einvoiceStatusLabel(value),
 }));
 const TYPE_OPTIONS = EINVOICE_TYPES.map((value) => ({ value, label: EINVOICE_TYPE_LABELS[value] }));
+/** Mốc trên URL sai định dạng → hiện nguyên chữ (`formatDateTime` ném lỗi với ngày không hợp lệ). */
+function stampOf(iso: string): string {
+  try {
+    return formatDateTime(iso);
+  } catch {
+    return iso;
+  }
+}
 const LABEL = "text-ink-secondary text-[0.8125rem]";
 
 /**
@@ -132,6 +141,11 @@ export function EInvoiceFilters({ s, actions }: { s: EInvoiceListState; actions?
       {s.warning && s.warning !== EINVOICE_LATE_WARNING && (
         <FilterChip label={L.warningChip} onClear={() => s.setWarning(null)}>
           {L.warningShort[s.warning] ?? s.warning}
+        </FilterChip>
+      )}
+      {s.submittedBefore && (
+        <FilterChip label={L.submittedBeforeChip} onClear={() => s.setSubmittedBefore("")}>
+          {stampOf(s.submittedBefore)}
         </FilterChip>
       )}
       {s.customerId && (

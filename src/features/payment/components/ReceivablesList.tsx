@@ -60,7 +60,7 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
       {totals.map((t) => {
         const money = (amount: number) => formatMoney(amount, t.currency);
         return (
-          <StatStrip key={t.currency} columns="grid-cols-3 lg:grid-cols-6">
+          <StatStrip key={t.currency} columns="grid-cols-3 lg:grid-cols-9">
             <StatCell
               label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
               value={money(t.owed)}
@@ -68,9 +68,11 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
             />
             <StatCell label={L.overdue} value={money(t.overdue)} mono />
             <StatCell label={L.signingOverdue} value={money(t.signingOverdue)} mono />
-            <StatCell label={L.d0to30} value={money(t.aging.d0to30)} mono />
+            <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
+            <StatCell label={L.d1to30} value={money(t.aging.d1to30)} mono />
             <StatCell label={L.d31to60} value={money(t.aging.d31to60)} mono />
-            <StatCell label={L.over60} value={money(t.aging.over60)} mono />
+            <StatCell label={L.d61to90} value={money(t.aging.d61to90)} mono />
+            <StatCell label={L.over90} value={money(t.aging.over90)} mono />
           </StatStrip>
         );
       })}
@@ -143,10 +145,8 @@ function ReceivablesContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.customerId}
-        // Bấm dòng = xem các đợt còn nợ của khách đó (drill-down)
-        onRowClick={(row) =>
-          router.push(PAYMENT_ROUTES.installments.owingByCustomer(row.customerId))
-        }
+        // Bấm dòng = trang công nợ của khách đó (duyệt 05/12); các đợt còn nợ vẫn ở menu "⋯" của dòng
+        onRowClick={(row) => router.push(PAYMENT_ROUTES.receivablesOf(row.customerId))}
         // Như thứ tự của BE: quá hạn gồm cả đợt thu khi ký đã quá hạn
         flagRow={(row) => row.overdue + row.signingOverdue > 0}
         noun="khách còn nợ"

@@ -91,3 +91,43 @@ export function formatCompact(amount: number, currency: string = "VND"): string 
 export function formatVND(amount: number): string {
   return formatMoney(amount, "VND");
 }
+
+const MILLION = 1_000_000;
+const BILLION = 1_000_000_000;
+const SHORT_UNIT = { million: "triệu", billion: "tỷ" } as const;
+/** Số chữ số thập phân của dạng rút gọn: "263,1 triệu" (1) và "1,25 tỷ" (2). */
+const SHORT_DIGITS = { million: 1, billion: 2 } as const;
+
+const shortNumber = (value: number, digits: number) =>
+  new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits }).format(value);
+
+/**
+ * Tiền VND rút gọn cho ô số liệu (KPI tile): "263,1 triệu", "1,25 tỷ" — luôn viết đủ chữ "triệu" / "tỷ", không viết tắt
+ * "tr". Số đầy đủ (`formatMoney`) đi kèm bên dưới ô. Dưới 1 triệu không rút gọn (rút gọn sẽ mất số: 40.000 ₫ → "0 triệu"):
+ * trả đúng dạng đầy đủ. Số âm giữ dấu trừ; 0 → "0 ₫". Làm tròn theo số đã hiển thị: 999,95 triệu lên "1 tỷ" thay vì
+ * "1.000 triệu".
+ */
+export function formatMoneyShort(amount: number): string {
+  const abs = Math.abs(amount);
+  if (abs < MILLION) return formatMoney(amount, "VND");
+  const sign = amount < 0 ? "-" : "";
+  const inMillions = Number((abs / MILLION).toFixed(SHORT_DIGITS.million));
+  if (abs >= BILLION || inMillions >= BILLION / MILLION) {
+    return `${sign}${shortNumber(abs / BILLION, SHORT_DIGITS.billion)} ${SHORT_UNIT.billion}`;
+  }
+  return `${sign}${shortNumber(inMillions, SHORT_DIGITS.million)} ${SHORT_UNIT.million}`;
+}
+
+/** Dạng rút gọn có khác dạng đầy đủ không (dưới 1 triệu thì hai dạng trùng nhau — ô không lặp lại dòng đầy đủ). */
+export function hasShortForm(amount: number): boolean {
+  return Math.abs(amount) >= MILLION;
+}
+
+/**
+ * Số trên trục / chú thích của biểu đồ tiền: tính bằng triệu đồng, đơn vị ghi MỘT lần ở tiêu đề biểu đồ ("Đơn vị:
+ * triệu đồng") — số không kèm đơn vị. 1 chữ số thập phân khi dưới 10 triệu, còn lại làm tròn đơn vị.
+ */
+export function formatMillions(amount: number): string {
+  const inMillions = amount / MILLION;
+  return shortNumber(inMillions, Math.abs(inMillions) < 10 ? 1 : 0);
+}

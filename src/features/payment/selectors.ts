@@ -181,3 +181,20 @@ export function creditUsedPercent(row: {
   if (row.creditLimit == null || row.creditLimit <= 0 || row.exposure == null) return null;
   return Math.round((row.exposure / row.creditLimit) * 100);
 }
+
+/** The five aging buckets of a BE receivables row / totals line — a bucket the BE leaves out reads 0, none is merged. */
+export function receivableAging(source: {
+  notYetDue?: number | null | undefined;
+  overdue1To30?: number | null | undefined;
+  overdue31To60?: number | null | undefined;
+  overdue61To90?: number | null | undefined;
+  overdueOver90?: number | null | undefined;
+}) {
+  return {
+    notYetDue: source.notYetDue ?? 0,
+    d1to30: source.overdue1To30 ?? 0,
+    d31to60: source.overdue31To60 ?? 0,
+    d61to90: source.overdue61To90 ?? 0,
+    over90: source.overdueOver90 ?? 0,
+  };
+}

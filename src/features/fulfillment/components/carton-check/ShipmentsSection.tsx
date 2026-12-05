@@ -12,7 +12,7 @@ import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { MONO, Section } from "../primitives";
+import { LINK, MONO, Section } from "../primitives";
 
 import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
 
@@ -60,7 +60,7 @@ export function ShipmentsSection({ session }: { session: CartonCheckSession }) {
                   {canOpenShipment ? (
                     <Link
                       href={ADMIN_ROUTES.shipments.detail(shipment.shipmentId)}
-                      className="hover:underline"
+                      className={LINK}
                     >
                       {shipment.code}
                     </Link>

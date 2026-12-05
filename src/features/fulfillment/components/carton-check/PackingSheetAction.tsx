@@ -21,11 +21,16 @@ export function PackingSheetAction({
   label,
   onError,
   download = false,
+  disabled = false,
+  title,
 }: {
   taskId: string;
   label?: string;
   /** Tải về máy thay vì mở tab mới. */
   download?: boolean;
+  disabled?: boolean;
+  /** Gợi ý khi di chuột (vd lý do nút tắt). */
+  title?: string;
   onError?: (message: string | null) => void;
 }) {
   const { mutate, isPending } = usePrintPackingSheet();
@@ -34,6 +39,8 @@ export function PackingSheetAction({
       icon={download ? Download : Printer}
       label={label ?? L.action}
       loading={isPending}
+      disabled={disabled}
+      title={title}
       onClick={() => {
         onError?.(null);
         const tab = download ? null : openPendingTab();

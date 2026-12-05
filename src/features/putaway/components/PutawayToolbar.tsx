@@ -1,6 +1,7 @@
 "use client";
 
 import { PUTAWAY_LABELS, PUTAWAY_TRIP_PERMISSIONS, UI_LABELS } from "@/constants";
+import { statusLabelVi } from "@/lib/status-map";
 import { useCan } from "@/lib/auth";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 
@@ -14,6 +15,23 @@ import type { PutawayFiltersState } from "./usePutawayFilters";
 
 const L = PUTAWAY_LABELS;
 const COLUMN_OPTIONS = PUTAWAY_DATA_COLUMNS.map((value) => ({ value, label: L.column[value] }));
+const H = L.headerFilter;
+
+/** Chip "Tìm trong cột": gom các ô chữ trên header đang có giá trị — `LPN “000020”, Lô “PRD”`. */
+function columnSearchText(state: PutawayFiltersState): string {
+  const { filters } = state;
+  return (
+    [
+      [L.column.lpn, filters.pLpn],
+      [L.column.sku, filters.pSku],
+      [L.column.lot, filters.pLot],
+      [L.column.sourceLocation, filters.pLoc],
+    ] as const
+  )
+    .filter(([, value]) => value.trim() !== "")
+    .map(([label, value]) => `${label} “${value.trim()}”`)
+    .join(", ");
+}
 
 /** Chip thanh `Cấu hình` (data-table-mode-a §3): mỗi nhóm một chip, X bỏ riêng nhóm đó. */
 function summaryItems(state: PutawayFiltersState, columns: PutawayColumnsState): ListSummaryItem[] {
@@ -35,6 +53,24 @@ function summaryItems(state: PutawayFiltersState, columns: PutawayColumnsState):
           },
         ]
       : []),
+    {
+      label: H.summaryColumnSearch,
+      value: columnSearchText(state),
+      active: state.hasColumnText,
+      onClear: () => set({ pLpn: "", pSku: "", pLot: "", pLoc: "" }),
+    },
+    {
+      label: H.summarySource,
+      value: filters.pSource.map((source) => L.source[source]).join(", "),
+      active: filters.pSource.length > 0,
+      onClear: () => set({ pSource: [] }),
+    },
+    {
+      label: H.summaryStatus,
+      value: filters.pStatus.map((status) => statusLabelVi(status, "putaway") ?? status).join(", "),
+      active: filters.pStatus.length > 0,
+      onClear: () => set({ pStatus: [] }),
+    },
     {
       label: L.summaryColumns,
       value: `${columns.visible.length}/${PUTAWAY_DATA_COLUMNS.length}`,

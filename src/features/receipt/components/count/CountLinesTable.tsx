@@ -11,11 +11,12 @@ import type { CountRow } from "@/features/receipt/types";
 const C = RECEIPT_COUNT_LABELS.count;
 const H = C.headers;
 const HEADERS = [
-  { label: H.sku, right: false },
-  { label: H.production, right: true },
-  { label: H.location, right: false },
-  { label: H.cartons, right: false },
-  { label: H.result, right: false },
+  { label: H.sku, align: "text-left" },
+  { label: H.production, align: "text-right" },
+  { label: H.location, align: "text-left" },
+  { label: H.cartons, align: "text-left" },
+  // Đối chiếu căn giữa cùng ô trạng thái
+  { label: H.result, align: "text-center" },
 ];
 
 /** Bảng kiểm đếm theo dòng Đơn sản xuất; rộng hơn khung thì cuộn ngang, có bóng ở mép còn cột. */
@@ -38,7 +39,7 @@ export function CountLinesTable({
               <th
                 key={h.label}
                 scope="col"
-                className={`px-3 py-2 font-medium whitespace-nowrap ${h.right ? "text-right" : "text-left"}`}
+                className={`px-3 py-2 font-medium whitespace-nowrap ${h.align}`}
               >
                 {h.label}
               </th>

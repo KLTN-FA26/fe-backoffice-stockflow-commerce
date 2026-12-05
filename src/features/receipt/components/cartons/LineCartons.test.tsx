@@ -91,6 +91,24 @@ describe("Action-gating: in nhãn thùng (inventory-stock-packages:CREATE — V2
     expect(within(panel).queryAllByRole("checkbox").length > 0).toBe(visible);
   });
 
+  it.each([
+    ["NV kho", ROLES.warehouseStaff, true],
+    ["Người chỉ xem thùng", ROLES.cartonViewer, false],
+  ] as const)(
+    "%s → nút máy in ngay trong ô Thùng / Lẻ: %s",
+    async (_role, permissions, visible) => {
+      const user = userEvent.setup();
+      renderLines(permissions, apiReceipt({ status: "IN_PUTAWAY", lines: [inStock()] }));
+      await screen.findByText(L.cellSummary(2, 3010));
+      const button = screen.queryByRole("button", { name: L.printLineAria("TABLE-OAK-160") });
+      expect(button !== null).toBe(visible);
+      if (button) {
+        await user.click(button);
+        expect(await screen.findByText(P.lineDescription(2))).toBeInTheDocument();
+      }
+    },
+  );
+
   it("dòng chỉ còn thùng đã dùng hết / thất lạc → không in được", async () => {
     const user = userEvent.setup();
     const line = inStock({

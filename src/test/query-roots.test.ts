@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { bankLedgerKeys } from "@/features/bank-ledger/queries";
 import { chatKeys } from "@/features/chat/queries";
 import { customerKeys } from "@/features/customer/queries";
 import { projectQuoteRequestKeys } from "@/features/design-quote-request/queries";
@@ -25,6 +26,7 @@ describe("QUERY_ROOTS match the owning features' key factories (cross-feature in
     ["inventoryReservations", stockReservationKeys.all],
     ["paymentRefunds", refundKeys.all],
     ["paymentInstallments", installmentKeys.all],
+    ["bankLedger", bankLedgerKeys.all],
   ] as const)("%s", (root, keys) => {
     expect(QUERY_ROOTS[root]).toEqual(keys);
   });

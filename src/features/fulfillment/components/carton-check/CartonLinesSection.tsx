@@ -1,9 +1,11 @@
 "use client";
 
-import { UI_LABELS } from "@/constants";
+import Link from "next/link";
+
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 import { lineCartonUnits } from "@/features/fulfillment/carton-check-selectors";
 
-import { MONO, Section } from "../primitives";
+import { LINK, MONO, Section } from "../primitives";
 
 import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
 
@@ -17,7 +19,7 @@ const TD = "px-3 py-2 text-[0.8125rem]";
  */
 export function CartonLinesSection({ session }: { session: CartonCheckSession }) {
   return (
-    <Section bare title={L.title} description={L.description}>
+    <Section bare title={L.title}>
       <div className="border-border-default bg-bg-surface overflow-x-auto rounded-[var(--r-sm)] border">
         <table className="w-full">
           <caption className="sr-only">{L.title}</caption>
@@ -26,7 +28,7 @@ export function CartonLinesSection({ session }: { session: CartonCheckSession })
               <th scope="col" className={`${TH} text-left`}>
                 {L.sku}
               </th>
-              {[L.wanted, L.cartons, L.labeled, L.removed, L.shipped, L.cartonUnits, L.missing].map(
+              {[L.cartons, L.labeled, L.removed, L.shipped, L.cartonUnits, L.missing].map(
                 (header) => (
                   <th key={header} scope="col" className={`${TH} text-right`}>
                     {header}
@@ -43,8 +45,11 @@ export function CartonLinesSection({ session }: { session: CartonCheckSession })
                   key={line.orderLineId}
                   className="border-border-default border-b last:border-b-0"
                 >
-                  <td className={`${TD} text-ink-primary ${MONO}`}>{line.sku}</td>
-                  <td className={`${TD} text-right ${MONO}`}>{line.wantedUnits}</td>
+                  <td className={`${TD} ${MONO}`}>
+                    <Link href={ADMIN_ROUTES.inventoryItems.bySku(line.sku)} className={LINK}>
+                      {line.sku}
+                    </Link>
+                  </td>
                   <td className={`${TD} text-right ${MONO}`}>{line.cartons}</td>
                   <td className={`${TD} text-right ${MONO}`}>{line.labeledCartons}</td>
                   <td className={`${TD} text-right ${MONO}`}>{line.removedCartons}</td>
