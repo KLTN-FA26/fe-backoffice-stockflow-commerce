@@ -136,3 +136,29 @@ describe("DataTable sticky column (BO-UX-10, BO-UX-38)", () => {
     );
   });
 });
+
+describe("DataTable rowHighlight (WF03)", () => {
+  const rows: Row[] = [{ id: "a" }, { id: "b" }];
+  const renderRows = (phase: (row: Row) => "on" | "fading" | undefined) =>
+    render(
+      <DataTable data={rows} columns={columns} rowKey={(row) => row.id} rowHighlight={phase} />,
+    );
+  const rowOf = (id: string) => screen.getByText(id).closest("tr");
+
+  it("dòng đang nổi (on): gắn data-row-highlight và tô nền cảnh báo nhạt + vạch trái bằng token", () => {
+    renderRows((row) => (row.id === "a" ? "on" : undefined));
+    expect(rowOf("a")).toHaveAttribute("data-row-highlight", "on");
+    expect(rowOf("a")?.className).toContain("bg-warning/10");
+    expect(rowOf("a")?.className).toContain("inset_3px_0_0_var(--warning)");
+    expect(rowOf("b")).not.toHaveAttribute("data-row-highlight");
+    expect(rowOf("b")?.className).not.toContain("bg-warning/10");
+  });
+
+  it("đang mờ (fading): bỏ tông, có transition 1 giây (và tắt khi reduced motion)", () => {
+    renderRows((row) => (row.id === "a" ? "fading" : undefined));
+    expect(rowOf("a")).toHaveAttribute("data-row-highlight", "fading");
+    expect(rowOf("a")?.className).not.toContain("bg-warning/10");
+    expect(rowOf("a")?.className).toContain("duration-1000");
+    expect(rowOf("a")?.className).toContain("motion-reduce:transition-none");
+  });
+});

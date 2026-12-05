@@ -5,6 +5,11 @@ import { CheckCircle, XCircle, AlertTriangle, Info } from "lucide-react";
 
 import { TOAST_DURATION_MS } from "@/constants";
 
+import { ActionToastFrame, ToastActionButton } from "./ToastAction";
+
+import type { ReactNode } from "react";
+import type { ToastActionSpec } from "./ToastAction";
+
 /* -------------------------------------------------------------------------- */
 /*  Custom toast renderer — match components-preview.html §Feedback           */
 /*  .toast: border-left 3px solid tone, bg-surface, shadow-lg, r-md          */
@@ -32,10 +37,13 @@ function ToastContent({
   tone,
   title,
   description,
+  footer,
 }: {
   tone: ToastTone;
   title: string;
   description?: string;
+  /** Nút việc kế tiếp (toast có `action`). */
+  footer?: ReactNode;
 }) {
   const { borderColor, icon } = TONE_STYLES[tone];
   return (
@@ -48,6 +56,7 @@ function ToastContent({
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <div className="text-ink-primary text-[0.8125rem] font-semibold">{title}</div>
         {description && <div className="text-ink-secondary mt-0.5 text-xs">{description}</div>}
+        {footer}
       </div>
     </div>
   );
@@ -71,19 +80,50 @@ export function ToastProvider() {
   );
 }
 
-/** `id`: toast mới cùng id thay toast cũ thay vì chồng thêm (vd giữ phím lặp lại cùng một cảnh báo). */
+/**
+ * `id`: toast mới cùng id thay toast cũ thay vì chồng thêm (vd giữ phím lặp lại cùng một cảnh báo; toast có nút đặt
+ * `${loại}:${idĐốiTượng}` để chỉ có một toast việc kế tiếp cho mỗi đối tượng).
+ * `action`: nút "việc kế tiếp" — bấm chuyển tới `href` (dựng lúc tạo toast). Toast có nút nằm lâu bằng `attention`, dừng
+ * đếm khi rê chuột / focus trong toast / tab ẩn; tắt toast (X, vuốt, hết giờ) không chuyển trang.
+ */
 export interface ToastOptions {
   id?: string;
+  action?: ToastActionSpec;
 }
 
+export type { ToastActionSpec };
+
+/** Mỗi lần tạo toast có nút một số mới → toast cùng id được dựng lại và đếm giờ lại từ đầu. */
+let actionToastToken = 0;
+
 function fireToast(tone: ToastTone, title: string, description?: string, options?: ToastOptions) {
-  sonnerToast.custom(() => <ToastContent tone={tone} title={title} description={description} />, {
-    duration:
-      tone === "error" || tone === "warning"
-        ? TOAST_DURATION_MS.attention
-        : TOAST_DURATION_MS.default,
-    ...options,
-  });
+  const { action, ...sonnerOptions } = options ?? {};
+  if (!action) {
+    sonnerToast.custom(() => <ToastContent tone={tone} title={title} description={description} />, {
+      duration:
+        tone === "error" || tone === "warning"
+          ? TOAST_DURATION_MS.attention
+          : TOAST_DURATION_MS.default,
+      ...sonnerOptions,
+    });
+    return;
+  }
+  actionToastToken += 1;
+  const token = actionToastToken;
+  sonnerToast.custom(
+    (toastId) => (
+      <ActionToastFrame key={token} toastId={toastId} durationMs={TOAST_DURATION_MS.attention}>
+        <ToastContent
+          tone={tone}
+          title={title}
+          description={description}
+          footer={<ToastActionButton toastId={toastId} action={action} />}
+        />
+      </ActionToastFrame>
+    ),
+    // Giờ đóng do `ActionToastFrame` giữ (dừng được khi focus); sonner không tự đóng
+    { ...sonnerOptions, duration: Infinity },
+  );
 }
 
 export const toast = {

@@ -286,6 +286,8 @@ export {
   VIEW_KINDS,
 } from "./load-planning";
 export type { LayoutOrientation, PlacementRule, ViewKind } from "./load-planning";
+export { ROW_HIGHLIGHT_CLASS, ROW_HIGHLIGHT_MS, ROW_HIGHLIGHT_PARAM } from "./row-highlight";
+export type { RowHighlightPhase } from "./row-highlight";
 export {
   COMBOBOX_MAX_ROWS,
   CUSTOMER_OPTIONS_PAGE_SIZE,
