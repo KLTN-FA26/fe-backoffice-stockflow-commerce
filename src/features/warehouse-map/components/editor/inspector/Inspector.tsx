@@ -54,6 +54,8 @@ function StockNotice({ stock }: { stock: StockState }) {
 export function Inspector(props: InspectorProps) {
   const { item, locks } = props;
   const saved = item.id !== null;
+  // Kệ / khu vực đã lưu không xoá hẳn mà ngừng dùng (giữ mã); tường / cửa và hình mới thì xoá
+  const deactivate = saved && item.kind !== "boundary";
   const title =
     item.kind === "boundary"
       ? BOUNDARY_TYPE_LABELS[item.type]
@@ -72,23 +74,7 @@ export function Inspector(props: InspectorProps) {
       title={title}
       description={!saved ? I.newBadge : props.changed ? I.changedBadge : undefined}
       closeLabel={ED.done}
-      actions={
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={locks.remove}
-          onClick={props.onRemove}
-          className="text-danger rounded-[var(--r-sm)]"
-        >
-          <Trash2 className="size-3.5" />
-          {saved && item.kind !== "boundary" ? I.removeSaved : I.remove}
-        </Button>
-      }
     >
-      {saved && item.kind !== "boundary" && (
-        <p className="text-ink-tertiary text-xs">{I.removeSavedHint}</p>
-      )}
       {saved && locks.identity && <Alert tone="warning">{I.noUpdate}</Alert>}
       <StockNotice stock={props.stock} />
       {item.kind === "shelf" && (
@@ -112,6 +98,23 @@ export function Inspector(props: InspectorProps) {
           onPatch={line}
         />
       )}
+      {/* Việc phá huỷ tách thành mục riêng cuối form, kèm giải thích — không đặt cạnh "Xong" để khỏi bấm nhầm */}
+      <section className="border-danger/25 bg-danger/5 flex items-center gap-3 rounded-(--field-radius) border px-3 py-2.5">
+        <p className="text-ink-secondary min-w-0 flex-1 text-xs leading-snug">
+          {deactivate ? I.removeSavedHint : I.removeHint}
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={locks.remove}
+          onClick={props.onRemove}
+          className="text-danger border-danger/40 hover:bg-danger/10 hover:text-danger shrink-0 rounded-(--action-radius)"
+        >
+          <Trash2 className="size-3.5" aria-hidden />
+          {deactivate ? I.removeSaved : I.remove}
+        </Button>
+      </section>
     </MapDialog>
   );
 }
