@@ -225,7 +225,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group("sales-lead", G.reportsReconcile, ChartColumn, [
         "receivables",
-        // Màn tài chính của Kế toán: QLKD cũng xem (`reporting-finance`, V20270322000100, quyết định 05/12)
+        // Màn tài chính của Kế toán: QLKD cũng xem (`reporting-finance`, V20270325000400, quyết định 05/12)
         "finance-overview",
         "contract-payments",
         "stock-summary",

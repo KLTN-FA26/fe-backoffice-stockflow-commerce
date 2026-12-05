@@ -103,7 +103,7 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
     expect(visibleFor("USER-WH-01")).toBeUndefined();
   });
 
-  it("finance overview (`reporting-finance`): the accountant, the Sales Manager (V20270322000100) and the admin, never Sales staff", () => {
+  it("finance overview (`reporting-finance`): the accountant, the Sales Manager (V20270325000400) and the admin, never Sales staff", () => {
     for (const id of ["USER-SALE-01", "USER-SALE-02", "USER-SALE-03"]) {
       for (const code of Object.values(REPORTING_FINANCE_PERMISSIONS))
         expect(mockGrantsOf(id).has(code)).toBe(false);
