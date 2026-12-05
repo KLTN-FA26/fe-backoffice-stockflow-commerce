@@ -8,6 +8,7 @@ import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_ROUTES, RETURN_STORAGE_KEYS, RMA_PERMISSIONS } from "@/constants/returns";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePagedList } from "@/hooks/use-paged-list";
+import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -54,6 +55,8 @@ function ReturnListContent() {
     },
     { enabled: canRead && mine.value !== undefined },
   );
+  // Vào bằng nút của toast sau khi kho xác nhận phiếu (`?highlight=<id yêu cầu>`): yêu cầu nổi lên rồi mờ
+  const highlight = useRowHighlight(!!query.data);
   const { headerFilters, columnState, columns } = useReturnTableConfig(
     active === "vat",
     status,
@@ -124,6 +127,7 @@ function ReturnListContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.id}
+        rowHighlight={(row) => highlight.phaseOf(row.id)}
         onRowClick={(row) => router.push(RETURN_ROUTES.detail(row.id))}
         noun="yêu cầu trả hàng"
         errorCopy={RETURN_COPY}

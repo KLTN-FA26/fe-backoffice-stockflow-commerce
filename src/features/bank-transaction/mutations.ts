@@ -7,8 +7,11 @@ import { serverErrorMessage } from "@/lib/api/error-message";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
+import { usePermissionChecker } from "@/lib/auth";
+import { toast } from "@/components/shared/Toast";
 
 import { assignBankTransaction, ignoreBankTransaction } from "./api";
+import { assignedTransactionAction, bankTransactionAssignedToastId } from "./next-step";
 import { bankTransactionKeys } from "./queries";
 
 import type { BankTransaction } from "./types";
@@ -16,7 +19,7 @@ import type { BankTransaction } from "./types";
 const STALE_CODES = ["BANK_TRANSACTION_NOT_OPEN"] as const;
 const PAYMENT_RECEIPTS_ROOT = ["payment-receipts"] as const;
 
-export const useAssignBankTransaction = withStaleRefetch(
+const useAssignBankTransactionBase = withStaleRefetch(
   createMutation<Parameters<typeof assignBankTransaction>[0], BankTransaction>(
     assignBankTransaction,
     {
@@ -26,13 +29,29 @@ export const useAssignBankTransaction = withStaleRefetch(
         PAYMENT_RECEIPTS_ROOT,
         QUERY_ROOTS.orders,
       ],
-      successMessage: "Đã gán vào đợt — phiếu thu đã được lập.",
       showErrorToast: false,
     },
   ),
   [bankTransactionKeys.all],
   STALE_CODES,
 );
+
+/** Gán vào đợt. Toast thành công có nút "Phiếu thu →" tới phiếu vừa lập (`assignedTransactionAction`). */
+export function useAssignBankTransaction(
+  options?: Parameters<typeof useAssignBankTransactionBase>[0],
+) {
+  const can = usePermissionChecker();
+  return useAssignBankTransactionBase({
+    ...options,
+    onSuccess: (transaction, ...rest) => {
+      toast.success("Đã gán vào đợt — phiếu thu đã được lập.", undefined, {
+        id: bankTransactionAssignedToastId(transaction.id),
+        action: assignedTransactionAction(transaction, can),
+      });
+      options?.onSuccess?.(transaction, ...rest);
+    },
+  });
+}
 
 export const useIgnoreBankTransaction = withStaleRefetch(
   createMutation<Parameters<typeof ignoreBankTransaction>[0], BankTransaction>(

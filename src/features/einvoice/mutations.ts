@@ -7,6 +7,8 @@
 import { createMutation } from "@/lib/api/query-factory";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
+import { usePermissionChecker } from "@/lib/auth";
+import { toast } from "@/components/shared/Toast";
 
 import {
   adjustEInvoice,
@@ -30,6 +32,7 @@ import {
   withdrawEInvoice,
 } from "./api";
 import { EINVOICE_STALE_CODES } from "./errors";
+import { eInvoiceIssuedToastId, issuedEInvoiceAction } from "./next-step";
 import { einvoiceKeys, einvoiceSettingsKeys } from "./queries";
 import {
   activateProvider,
@@ -42,7 +45,7 @@ const INVOICE_INVALIDATION = [einvoiceKeys.all, QUERY_ROOTS.orders] as const;
 
 function einvoiceMutation<TInput, TResult>(
   fn: (input: TInput) => Promise<TResult>,
-  successMessage: string,
+  successMessage: string | undefined,
   invalidate: readonly (readonly string[])[] = INVOICE_INVALIDATION,
 ) {
   return withStaleRefetch(
@@ -56,11 +59,45 @@ export const useDrawUpEInvoice = einvoiceMutation(drawUpEInvoice, "Đã lập ho
 export const useReviseDraft = einvoiceMutation(reviseDraft, "Đã lưu hoá đơn nháp.");
 export const useRefreshBuyer = einvoiceMutation(refreshBuyer, "Đã làm mới thông tin bên mua.");
 export const useVoidDraft = einvoiceMutation(voidDraft, "Đã huỷ hoá đơn nháp.");
-export const useIssueEInvoice = einvoiceMutation(
-  issueEInvoice,
-  "Đã gửi phát hành. Đang chờ kết quả từ nhà cung cấp.",
-);
-export const useReconcileEInvoice = einvoiceMutation(reconcileEInvoice, "Đã kiểm tra lại kết quả.");
+const useIssueEInvoiceBase = einvoiceMutation(issueEInvoice, undefined);
+const useReconcileEInvoiceBase = einvoiceMutation(reconcileEInvoice, undefined);
+
+const ISSUE_SENT = "Đã gửi phát hành. Đang chờ kết quả từ nhà cung cấp.";
+const ISSUED = "Đã phát hành hoá đơn.";
+const RECONCILED = "Đã kiểm tra lại kết quả.";
+
+/**
+ * Phát hành. Hoá đơn đã `ISSUED` → toast có nút "Lịch thu của khách →" (`issuedEInvoiceAction`); còn đang chờ nhà cung cấp
+ * thì toast thường như trước (chưa phải lúc sang thu tiền).
+ */
+export function useIssueEInvoice(options?: Parameters<typeof useIssueEInvoiceBase>[0]) {
+  const can = usePermissionChecker();
+  return useIssueEInvoiceBase({
+    ...options,
+    onSuccess: (invoice, ...rest) => {
+      toast.success(invoice.status === "ISSUED" ? ISSUED : ISSUE_SENT, undefined, {
+        id: eInvoiceIssuedToastId(invoice.id),
+        action: issuedEInvoiceAction(invoice, can),
+      });
+      options?.onSuccess?.(invoice, ...rest);
+    },
+  });
+}
+
+/** Tra lại kết quả: nhà cung cấp trả `ISSUED` thì cùng nút "Lịch thu của khách →" như lúc phát hành. */
+export function useReconcileEInvoice(options?: Parameters<typeof useReconcileEInvoiceBase>[0]) {
+  const can = usePermissionChecker();
+  return useReconcileEInvoiceBase({
+    ...options,
+    onSuccess: (invoice, ...rest) => {
+      toast.success(RECONCILED, undefined, {
+        id: eInvoiceIssuedToastId(invoice.id),
+        action: issuedEInvoiceAction(invoice, can),
+      });
+      options?.onSuccess?.(invoice, ...rest);
+    },
+  });
+}
 export const useReopenEInvoice = einvoiceMutation(reopenEInvoice, "Đã mở lại thành nháp.");
 export const useResubmitEInvoice = einvoiceMutation(
   resubmitEInvoice,

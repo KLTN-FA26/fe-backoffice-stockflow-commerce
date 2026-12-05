@@ -650,6 +650,15 @@ export const TOAST_MESSAGES = {
     createReceipt: "Lập phiếu nhận →",
     openPutaway: "Cất hàng theo phiếu →",
     viewReceipt: "Xem phiếu nhận →",
+    /**
+     * WF05 (docs 17 §4.15 bước 63-65, §4.10 bước 39-40; docs 15 §4.5; docs 21 BR-11): nhãn là tên mục menu của trang đích.
+     */
+    openRefunds: "Tiến độ hoàn tiền →",
+    openReleasableBatches: "Đợt chờ xuất kho →",
+    openReturns: "Trả hàng →",
+    openDeliveryFailures: "Giao hàng cần xử lý →",
+    openInstallments: "Lịch thu của khách →",
+    openPaymentReceipts: "Phiếu thu →",
   },
   putaway: {
     confirmed: (lpn: string, locationCode: string) => `Đã cất thùng ${lpn} vào ${locationCode}`,
