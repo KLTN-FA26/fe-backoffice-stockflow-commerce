@@ -14,8 +14,29 @@ export interface OrderFlowSlotProps {
   status: OrderReadStatus;
 }
 
-/** Khe render hàng nút chuyển nhanh của đơn; chỗ ghép trả null nếu chưa có đích nào để mở. */
-export type OrderFlowSlot = (props: OrderFlowSlotProps) => ReactNode;
+/** Một đích chuyển nhanh (nhiệm vụ lấy hàng, trạm kiểm thùng, lập kế hoạch xếp xe) — xem `components/backoffice/order-flow-links.ts`. */
+export interface OrderFlowLinkItem {
+  key: string;
+  label: string;
+  href: string;
+}
+
+/**
+ * Khe việc kho ở header đơn: chỗ ghép lấy dữ liệu rồi gọi `children(links)` — header gộp các đích đó vào nút split của
+ * đơn (nút chính + ▾), không còn hàng nút rời. Không có khe thì header chỉ có thao tác của đơn.
+ */
+export type OrderFlowSlot = (
+  props: OrderFlowSlotProps & { children: (links: readonly OrderFlowLinkItem[]) => ReactNode },
+) => ReactNode;
+
+export interface OrderBatchFlowSlotProps extends OrderFlowSlotProps {
+  /** Đợt giao của thẻ (`delivery-batches` `batchId`) và số thứ tự để đặt tên nút. */
+  batchId: string;
+  batchSeq: number;
+}
+
+/** Khe liên kết của MỘT đợt giao (chuyến xe / lô giao / kế hoạch xếp xe), vẽ trên thẻ đợt ở tab "Giao hàng". */
+export type OrderBatchFlowSlot = (props: OrderBatchFlowSlotProps) => ReactNode;
 
 /**
  * Trạng thái đơn đã có việc kho (đã ra lệnh xuất kho trở đi): trước đó chưa có nhiệm vụ / lô giao nên chỗ ghép không gọi

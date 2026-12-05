@@ -24,6 +24,7 @@ import { OrderShippingWarehouseCard } from "./OrderShippingWarehouseCard";
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
+import type { OrderBatchFlowSlot } from "../flow-slot";
 import type { Order } from "../types";
 
 export const ORDER_DETAIL_TABS = ["contract", "delivery", "returns", "history"] as const;
@@ -57,6 +58,7 @@ export function OrderDetailTabs({
   fulfilmentStage,
   settlement,
   returns,
+  batchFlowSlot,
 }: {
   order: Order;
   can: (code: PermissionCode) => boolean;
@@ -67,6 +69,8 @@ export function OrderDetailTabs({
   settlement: ReactNode;
   /** Khối "Trả hàng" do chỗ ghép truyền vào (`returns-slot.ts`). */
   returns: ReactNode;
+  /** Khe liên kết của từng đợt giao (chuyến xe / lô giao / kế hoạch) trên thẻ "Lịch giao" (`flow-slot.ts`). */
+  batchFlowSlot?: OrderBatchFlowSlot;
 }) {
   const fallback = defaultOrderTab(order);
   const [tab, setTab] = useQueryState(
@@ -103,7 +107,7 @@ export function OrderDetailTabs({
           )}
           {tab === "delivery" && (
             <>
-              <DeliverySchedulePanel order={order} can={can} />
+              <DeliverySchedulePanel order={order} can={can} batchFlowSlot={batchFlowSlot} />
               <OrderDeliveryFailureSection order={order} can={can} />
               <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
                 <OrderShippingWarehouseCard order={order} can={can} />

@@ -17,11 +17,14 @@ import { DeliveryBatchRow } from "./DeliveryBatchRow";
 import { DeliveryWindowAction } from "./DeliveryWindowAction";
 
 import type { PermissionCode } from "@/lib/auth";
+import type { OrderBatchFlowSlot } from "../../flow-slot";
 import type { Order } from "../../types";
 
 interface DeliverySchedulePanelProps {
-  order: Pick<Order, "orderId" | "orderNumber" | "shipments" | "holdReason">;
+  order: Pick<Order, "orderId" | "orderNumber" | "status" | "shipments" | "holdReason">;
   can: (code: PermissionCode) => boolean;
+  /** Liên kết của đợt (chuyến xe / lô giao / kế hoạch) — nút split ở đầu thẻ đợt. */
+  batchFlowSlot?: OrderBatchFlowSlot;
 }
 
 const SECTION =
@@ -33,7 +36,7 @@ const SECTION =
  * (BE PR #317: cả quản lý kho release) nên không có quyền thì không gọi API và không hiện panel; đơn không có lịch giao (không hợp đồng
  * ký) cũng không hiện. UI-only — Backend phải re-check (@RequiresPermission sales-order-delivery-batches:READ / sales-contracts:UPDATE).
  */
-export function DeliverySchedulePanel({ order, can }: DeliverySchedulePanelProps) {
+export function DeliverySchedulePanel({ order, can, batchFlowSlot }: DeliverySchedulePanelProps) {
   const canRead = can(ORDER_DELIVERY_BATCH_PERMISSIONS.read);
   const canMove = can(SALES_CONTRACT_PERMISSIONS.update);
   const query = useDeliverySchedule(order.orderId, { enabled: canRead });
@@ -74,6 +77,12 @@ export function DeliverySchedulePanel({ order, can }: DeliverySchedulePanelProps
                   <DeliveryWindowAction order={order} batch={batch} batches={ordered} />
                 ) : null
               }
+              flow={batchFlowSlot?.({
+                orderId: order.orderId,
+                status: order.status,
+                batchId: batch.batchId,
+                batchSeq: batch.seq,
+              })}
               lockedHint={canMove && !movable ? L.lockedHint : null}
             />
           );
