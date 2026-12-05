@@ -43,11 +43,11 @@ describe("PrintConfigSection: BE PrintConfigRules before the save", () => {
     renderSection();
     await editStored(user);
     await screen.findByRole("region", RULES_SECTION);
-    await typeInto(user, "Dung lượng tối đa mỗi ảnh (MB)", "51");
+    await typeInto(user, "Dung lượng ảnh tối đa (MB)", "51");
 
     await user.click(screen.getByRole("button", SAVE));
     expect(await screen.findByText("Từ 1 đến 50.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Dung lượng tối đa mỗi ảnh (MB)")).toHaveAttribute(
+    expect(screen.getByLabelText("Dung lượng ảnh tối đa (MB)")).toHaveAttribute(
       "aria-invalid",
       "true",
     );

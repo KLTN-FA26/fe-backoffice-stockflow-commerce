@@ -6,27 +6,18 @@
  * not on the server): three.js and react-three-fiber stay out of the page's first load. Otherwise one sentence says
  * why there is no view.
  */
-import dynamic from "next/dynamic";
 import { useMemo } from "react";
 
 import { MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
 import { Alert } from "@/components/shared/Alert";
-import { Skeleton } from "@/components/shared/Skeleton";
 
+import { LazyPrintModelView } from "./LazyPrintModelView";
 import { templateOfSource } from "./save-input";
 import { useSettledDefaults } from "./use-settled-defaults";
 
 import type { ModelIssue } from "../model3d/issues";
 import type { PrintDefaultsValues } from "./print-defaults";
 import type { MeasuredFile } from "./use-glb-reading";
-
-const PrintModelView = dynamic(
-  () => import("./model-view/PrintModelView").then((module) => module.PrintModelView),
-  {
-    ssr: false,
-    loading: () => <Skeleton role="status" aria-label={LABELS.loading} className="h-112 w-full" />,
-  },
-);
 
 export interface ModelViewSlotProps {
   /** The file read, or `null` while none is chosen. */
@@ -63,7 +54,7 @@ export function ModelViewSlot({ result, issues, defaults }: ModelViewSlotProps) 
   if (!result.model) return <Reason>{LABELS.noViewBag}</Reason>;
   if (!derived) return <Reason>{LABELS.noViewDefaults}</Reason>;
   return (
-    <PrintModelView
+    <LazyPrintModelView
       key={result.root.uuid}
       root={result.root}
       parts={result.parts}
