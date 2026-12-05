@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { estimateInput, originInput } from "../distance-schemas";
+import { estimateInput } from "../distance-schemas";
 import { estimateForm } from "../estimate-form-schema";
 import { choosableBands } from "../selectors";
 
@@ -61,17 +61,5 @@ describe("estimate input", () => {
         { code: "B3", pricePerExtraKm: 4000 },
       ]).map((band) => band.code),
     ).toEqual(["B1"]);
-  });
-  it("Goong origin only, coordinates bounded to Vietnam", () => {
-    const origin = {
-      version: null,
-      address: "Kho",
-      latitude: 10.8,
-      longitude: 106.7,
-      geoSource: "GOONG",
-    };
-    expect(originInput.safeParse(origin).success).toBe(true);
-    expect(originInput.safeParse({ ...origin, latitude: 5 }).success).toBe(false);
-    expect(originInput.safeParse({ ...origin, geoSource: "MANUAL" }).success).toBe(false);
   });
 });

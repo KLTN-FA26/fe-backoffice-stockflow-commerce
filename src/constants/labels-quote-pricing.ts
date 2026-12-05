@@ -41,7 +41,7 @@ export const DISTANCE_FEE_LABELS = {
   statuses: {
     ROAD: "Theo đường bộ",
     BAND_BY_HAND: "Mốc chọn tay",
-    NO_ORIGIN: "Kho chưa có điểm",
+    NO_ORIGIN: "Kho chưa có toạ độ",
     NO_DESTINATION: "Địa chỉ chưa ghim",
     UNAVAILABLE: "Chưa có km",
     NOTHING_ESTIMABLE: "Thiếu kích thước thùng",

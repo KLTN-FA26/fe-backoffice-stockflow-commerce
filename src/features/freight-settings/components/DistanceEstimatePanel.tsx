@@ -5,16 +5,19 @@ import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
 import { PRICING_LABELS as L, PRICING_ERRORS } from "@/constants/labels-pricing-settings";
+import { WAREHOUSE_PERMISSIONS } from "@/constants/permissions";
 import { PRICING_LIMITS } from "@/constants/pricing-settings";
 
 import { serverErrorMessage } from "@/lib/api/error-message";
+import { useCan } from "@/lib/auth";
+import { useWarehouseOptions, warehouseOptionLabel } from "@/lib/references/warehouse-options";
 
 import { SettingsPointField } from "@/components/backoffice/SettingsPointField";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Button } from "@/components/ui/button";
 
 import { useDistanceEstimate } from "../distance-mutations";
-import { useDistancePolicy, useOrigins } from "../distance-queries";
+import { useDistancePolicy } from "../distance-queries";
 import { estimateForm } from "../estimate-form-schema";
 import { choosableBands } from "../selectors";
 import { EstimateBatchFields } from "./EstimateBatchFields";
@@ -42,7 +45,9 @@ export function DistanceEstimatePanel() {
   const [submittedSignature, setSubmittedSignature] = useState<string | null>(null);
   const fields = useFieldArray({ control: form.control, name: "batches" });
   const policy = useDistancePolicy(true);
-  const origins = useOrigins(true);
+  // Gộp địa chỉ kho 05/12: chọn trong danh mục kho đang hoạt động (`GET /warehouses?status=ACTIVE`, cần
+  // `warehouse-warehouses:READ`); km tính từ địa chỉ của kho đó.
+  const warehouses = useWarehouseOptions(useCan(WAREHOUSE_PERMISSIONS.read));
   const mutation = useDistanceEstimate();
   const submit = form.handleSubmit((body) => {
     setSubmittedSignature(signature);
@@ -61,9 +66,9 @@ export function DistanceEstimatePanel() {
           control={form.control}
           name="warehouseId"
           label={L.warehouse}
-          options={(origins.data ?? []).map((o) => ({
-            value: o.warehouseId,
-            label: o.warehouseName,
+          options={(warehouses.data ?? []).map((w) => ({
+            value: w.warehouseId,
+            label: warehouseOptionLabel(w),
           }))}
           placeholder={L.warehouse}
         />

@@ -1,8 +1,4 @@
-import type {
-  DistancePolicy,
-  Origin,
-  OriginChange,
-} from "@/features/freight-settings/distance-types";
+import type { DistancePolicy } from "@/features/freight-settings/distance-types";
 import type { plateChangeDto, thresholdChangeDto } from "@/features/pricing-settings/schemas";
 import type { PlateFee, Threshold } from "@/features/pricing-settings/types";
 import type { z } from "zod";
@@ -58,9 +54,6 @@ export const pricingMock = {
   plates: [] as PlateFee[],
   plateChanges: [] as z.infer<typeof plateChangeDto>[],
   policies: [seedPolicy()],
-  origins: new Map<string, Origin>(),
-  /** BE `freight_origin_change`, newest first (pricing round 2 item 9). */
-  originChanges: [] as OriginChange[],
   // No invented road distances. Tests/development may supply an actual lookup answer for a coordinate pair.
   roadKm: new Map<string, number>(),
 };
@@ -75,7 +68,5 @@ export function resetPricingMock() {
   pricingMock.plates = [];
   pricingMock.plateChanges = [];
   pricingMock.policies = [seedPolicy()];
-  pricingMock.origins.clear();
-  pricingMock.originChanges = [];
   pricingMock.roadKm.clear();
 }

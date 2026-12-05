@@ -21,7 +21,6 @@ import { mockActor } from "./mock-quote-price-actions";
 import { guarded, refuse, refuseInvalid, refuseNotFound } from "./mock-quote-refusal";
 import { findMockQuote } from "./mock-quote-store";
 import { bodyOf, isUuidText, ok, pathParams, text } from "./mock-route-utils";
-import { pricingMock } from "./mock-pricing-store";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
 import type { AxiosRequestConfig } from "axios";
@@ -95,8 +94,8 @@ const budgetRoute = guarded(async (config: AxiosRequestConfig) => {
   const body = bodyOf(config);
   const input = budgetInput(body);
   const actor = await mockActor();
-  // Goong 04/12: the origin warehouse's departure point (set once at Freight settings); none → NO_ORIGIN.
-  const origin = pricingMock.origins.get(input.originWarehouseId);
+  // Warehouse address merge 05/12: road km starts at the origin warehouse's own address point; none → NO_ORIGIN.
+  const origin = getWarehouseStore().warehouses.get(input.originWarehouseId);
   const distanceShippingFee = mockDistanceFee(
     input,
     text(body.distanceBandCode),

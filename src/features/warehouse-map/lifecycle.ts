@@ -31,8 +31,10 @@ export const LOCATION_STATUS_TRANSITIONS = {
 } as const satisfies Record<LocationStatus, readonly LocationStatus[]>;
 
 export interface WarehouseMapActions {
-  /** Khai báo kho mới (`POST /warehouses`). */
+  /** Khai báo kho mới (`POST /warehouses`) — Quản lý kho / System Admin. */
   createWarehouse: boolean;
+  /** Đặt địa chỉ một lần cho kho chưa có toạ độ (`POST /warehouses/{id}/address`) — `:UPDATE`. */
+  setAddress: boolean;
   /** Vào chế độ sửa: vẽ zone / kệ / tầng / bin / khu vực / tường-cửa. */
   editLayout: boolean;
   /** Sửa / ngừng dùng hình đã lưu. */
@@ -44,6 +46,7 @@ export interface WarehouseMapActions {
 export function warehouseMapActions(actor: WarehouseMapActor): WarehouseMapActions {
   return {
     createWarehouse: actor.can(WAREHOUSE_PERMISSIONS.create),
+    setAddress: actor.can(WAREHOUSE_PERMISSIONS.update),
     editLayout: actor.can(WAREHOUSE_LOCATION_PERMISSIONS.create),
     updateLayout: actor.can(WAREHOUSE_LOCATION_PERMISSIONS.update),
     deleteBoundary: actor.can(WAREHOUSE_LOCATION_PERMISSIONS.delete),
