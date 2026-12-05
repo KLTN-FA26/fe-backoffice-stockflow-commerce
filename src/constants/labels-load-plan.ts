@@ -141,13 +141,29 @@ export const LOAD_PLAN_UI_LABELS = {
     searchPlaceholder: "Tìm theo mã lô giao, số đơn, khách hàng hoặc tỉnh giao",
     searchEmpty: "Không có lô nào khớp.",
     vehicleTypesTitle: "Loại xe",
-    vehicleTypesHintEstimated:
-      "Đã chọn sẵn loại xe theo ước tính tải của đơn (sửa được). Số xe tối đa của mỗi loại là số xe sẵn có.",
+    vehicleTypesHintEstimated: "Đã chọn sẵn loại xe theo ước tính tải của đơn (sửa được).",
     recommended: "Gợi ý",
     vehicleTypesOthers: "Một xe không chở hết tải này — phải dùng nhiều xe",
     vehicleTypesFailed: "Không tải được danh mục loại xe.",
     vehicleTypesEmpty: "Chưa có loại xe nào đang dùng.",
-    availableCount: (count: number) => `${count} xe`,
+    /** Dòng phụ của thẻ loại xe: lòng xe dài × rộng × cao (m) = thể tích (m³) · tải trọng (kg). */
+    typeSpec: (size: string, volume: string, payload: string) =>
+      `${size} m = ${volume} m³ · ${payload} kg`,
+    /** Một xe chở hết tải đã chọn; `percent` = tỷ lệ lấp đầy lớn hơn giữa thể tích và tải trọng. */
+    fitOne: (percent: string) => `1 xe · lấp đầy ${percent}%`,
+    /** Một xe không chở hết: ước tính số xe loại này cần. */
+    needVehicles: (count: number) => `Cần ${count} xe loại này`,
+    fitFillAria: (percent: number) => `Lấp đầy ${percent}%`,
+    /** Khối "Hàng đã chọn" dưới tiêu đề Loại xe. */
+    cargoTitle: "Hàng đã chọn",
+    cargoShipments: (count: number) => `${count} lô`,
+    cargoPackages: (count: number) => `${count} kiện`,
+    cargoVolume: (volume: string) => `${volume} m³`,
+    cargoWeight: (weight: string) => `${weight} kg`,
+    cargoLargestParcel: (size: string) => `Kiện lớn nhất ${size} m`,
+    /** BR-12: số xe thật do BE tính. */
+    cargoEstimateHint:
+      "Ước tính theo thể tích và tải trọng; số xe thật do hệ thống tính khi tạo kế hoạch.",
     /** Nút mở các loại xe ít dùng (container / loại ngoài danh sách gọn) — nội dung phụ thu gọn mặc định. */
     moreTypes: (count: number) => `Xem thêm ${count} loại`,
     fewerTypes: "Thu gọn",
@@ -171,6 +187,22 @@ export const LOAD_PLAN_UI_LABELS = {
     errorTitle: "Chưa lập được kế hoạch",
     calcFailed: (message: string) =>
       `Đã tạo kế hoạch nhưng chưa tính được xếp xe: ${message} Mở kế hoạch để tính lại.`,
+  },
+  /** Chú giải màu kiện ở khung 3D: một dòng mỗi (đơn, loại thùng). */
+  boxLegend: {
+    order: "Đơn hàng",
+    carton: "Thùng",
+    packages: "Số kiện",
+    product: "Mặt hàng",
+    noOrder: "—",
+    /** Tên thùng khi dữ liệu chưa có tên đơn vị đóng gói: lấy theo kích thước (cm). */
+    cartonBySize: (size: string) => `Thùng ${size} cm`,
+    /** Nút con mắt ở cuối dòng: mở danh sách mã kiện (LPN) của dòng. */
+    viewCodes: (carton: string) => `Xem mã kiện của ${carton}`,
+    codesTitle: (count: number) => `${count} kiện (LPN)`,
+    copyAll: "Sao chép tất cả",
+    /** Một mặt hàng chung cho mọi dòng: ghi một lần dưới bảng. */
+    singleProduct: (name: string) => `Mặt hàng: ${name}`,
   },
   detail: {
     general: "Thông tin chung",

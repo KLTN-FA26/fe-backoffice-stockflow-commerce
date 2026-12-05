@@ -38,9 +38,7 @@ export interface PlanLoad {
 
 /** Lòng xe dài × rộng × cao bằng mét, một số lẻ: "3,1 × 1,6 × 1,6". */
 export function vehicleTypeSize(type: FitVehicleType): string {
-  return [type.innerLengthMm, type.innerWidthMm, type.innerHeightMm]
-    .map((mm) => formatDecimal(mm / VEHICLE_TYPE_LIMITS.mmPerMetre, 1))
-    .join(" × ");
+  return sizeMetres(type.innerLengthMm, type.innerWidthMm, type.innerHeightMm);
 }
 
 const volumeOf = (type: FitVehicleType) =>
@@ -116,4 +114,55 @@ export function orderVehicleTypes<T extends FitVehicleType>(
     fitting: [...estimated, ...fits],
     others: sorted.filter((type) => !listed.has(type)),
   };
+}
+
+/** Ước tính một loại xe với tải đang chọn (chỉ để hiển thị; số xe thật do BE tính — BR-12). */
+export type FitEstimate = { kind: "one"; fillPercent: number } | { kind: "many"; vehicles: number };
+
+/** Mức lấp đầy từ ngưỡng này trở lên coi là "tốt" (hiện màu xanh). */
+export const GOOD_FILL_PERCENT = 60;
+
+/**
+ * Một xe chở hết (khối lượng, thể tích, từng kiện) → "một xe, lấp đầy N%" với N = tỷ lệ lớn hơn giữa thể tích và tải trọng;
+ * không thì số xe loại này cần = max(làm tròn lên tỷ lệ thể tích, tỷ lệ tải trọng), tối thiểu 2 khi chỉ kiện không vừa một xe.
+ * Chưa có tải (0 kg, 0 m³) → `null`.
+ */
+export function estimateFit(type: FitVehicleType, load: PlanLoad): FitEstimate | null {
+  if (load.weightKg <= 0 && load.volumeMm3 <= 0) return null;
+  const volumeRatio = load.volumeMm3 / volumeOf(type);
+  const weightRatio = load.weightKg / type.maxPayloadKg;
+  if (fitsInOne(type, load)) {
+    return { kind: "one", fillPercent: Math.round(Math.max(volumeRatio, weightRatio) * 100) };
+  }
+  const vehicles = Math.max(Math.ceil(volumeRatio), Math.ceil(weightRatio));
+  return { kind: "many", vehicles: Math.max(vehicles, 2) };
+}
+
+/** Loại nhỏ nhất (theo thể tích lòng xe) mà một xe chở hết tải; không có → `undefined`. Chưa có tải → `undefined`. */
+export function smallestFittingType<T extends FitVehicleType>(
+  types: readonly T[],
+  load: PlanLoad,
+): T | undefined {
+  if (load.weightKg <= 0 && load.volumeMm3 <= 0) return undefined;
+  return [...types]
+    .filter((type) => fitsInOne(type, load))
+    .sort((a, b) => volumeOf(a) - volumeOf(b) || compareVehicleTypes(a, b))[0];
+}
+
+/** Kiện lớn nhất theo thể tích trong các kiện đã biết kích thước (mọi cạnh > 0); không có → `undefined`. */
+export function largestParcel(parcels: readonly LoadParcel[] | undefined): LoadParcel | undefined {
+  const size = (p: LoadParcel) => p.lengthMm * p.widthMm * p.heightMm;
+  return (parcels ?? [])
+    .filter((p) => p.lengthMm > 0 && p.widthMm > 0 && p.heightMm > 0)
+    .reduce<LoadParcel | undefined>(
+      (best, p) => (!best || size(p) > size(best) ? p : best),
+      undefined,
+    );
+}
+
+/** Kích thước dài × rộng × cao bằng mét, một số lẻ, của một kiện hoặc lòng xe (mm). */
+export function sizeMetres(lengthMm: number, widthMm: number, heightMm: number): string {
+  return [lengthMm, widthMm, heightMm]
+    .map((mm) => formatDecimal(mm / VEHICLE_TYPE_LIMITS.mmPerMetre, 1))
+    .join(" × ");
 }

@@ -54,6 +54,8 @@ export const beShipmentRowSchema = z.object({
   /** Kế hoạch xếp xe còn hiệu lực đang giữ kiện của lô (BE #570); vắng khi lô chưa vào kế hoạch nào. */
   loadPlanId: z.string().nullish(),
   loadPlanCode: z.string().nullish(),
+  /** Đợt giao của đơn mà lô chở hàng (BE: đợt của nhiệm vụ lấy hàng); vắng khi chưa rõ — thẻ đợt của đơn dùng để gắn liên kết. */
+  deliveryBatchId: z.string().nullish(),
   partial: z.boolean(),
   readyAt: isoInstant.nullish(),
   handedOverAt: isoInstant.nullish(),
