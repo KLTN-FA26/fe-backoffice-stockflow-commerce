@@ -1,7 +1,8 @@
 /**
  * Lỗi khi duyệt / trả lại thiết kế (BE `DesignReviewService.java:166-388`, `common/error/ErrorCode.java`). BE trả `message`
- * tiếng Việt → hiện nguyên văn (`DESIGN_PRINT_FILE_INVALID`, `CUSTOMER_SKU_SOURCE_UNAVAILABLE`, `PRINT_CONFIG_NOT_FOUND`,
- * `refusal.design.changed`); `DESIGN_FILES_OUTDATED` cũng hiện nguyên văn (BE viết cho người duyệt).
+ * tiếng Việt → hiện nguyên văn (`DESIGN_PRINT_FILE_INVALID`, `PRINT_CONFIG_NOT_FOUND`, `refusal.design.changed`);
+ * `DESIGN_FILES_OUTDATED` cũng hiện nguyên văn (BE viết cho người duyệt). `CUSTOMER_SKU_SOURCE_UNAVAILABLE` và
+ * `PRODUCT_NOT_CUSTOMIZABLE` BE trả câu tiếng Anh (`CustomerSkuService.issue`) → FE tự dịch theo mã.
  */
 
 import { DESIGN_REVIEW_LABELS } from "@/constants";
@@ -11,7 +12,23 @@ import { serverErrorMessage } from "@/lib/api/error-message";
 
 export const DESIGN_REVIEW_ERROR_OVERRIDES: Readonly<Record<string, string>> = {
   NOT_FOUND: `${DESIGN_REVIEW_LABELS.notFoundTitle} (đã được duyệt, trả lại hoặc khách đã xoá).`,
+  CUSTOMER_SKU_SOURCE_UNAVAILABLE: DESIGN_REVIEW_LABELS.customerSkuSourceUnavailable,
+  PRODUCT_NOT_CUSTOMIZABLE: DESIGN_REVIEW_LABELS.productNotCustomizable,
 };
+
+/**
+ * Lý do một thiết kế không duyệt được trong "Duyệt tất cả": mã có câu tiếng Việt riêng thì dùng câu đó (BE có mã trả
+ * câu tiếng Anh), không thì câu BE trả, không có nữa thì `fallback`. `NOT_FOUND` của một dòng không dịch như lỗi cả
+ * request (BE đã nói rõ thiết kế nào).
+ */
+export function roundOutcomeMessage(
+  outcome: { errorCode?: string | null; message?: string | null },
+  fallback: string,
+): string {
+  const code = outcome.errorCode;
+  const translated = code && code !== "NOT_FOUND" ? DESIGN_REVIEW_ERROR_OVERRIDES[code] : undefined;
+  return translated ?? outcome.message ?? fallback;
+}
 
 export function designReviewErrorMessage(error: unknown): string {
   return serverErrorMessage(error, DESIGN_REVIEW_ERROR_OVERRIDES);

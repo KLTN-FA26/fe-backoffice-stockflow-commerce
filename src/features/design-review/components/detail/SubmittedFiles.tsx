@@ -8,10 +8,7 @@ import { safeHttpUrl } from "@/lib/api/signed-url";
 import { formatDateTime } from "@/lib/format/date";
 
 import { designReviewErrorMessage } from "@/features/design-review/errors";
-import {
-  useFetchArtifactLink,
-  useFetchArtifactViewLink,
-} from "@/features/design-review/queries";
+import { useFetchArtifactLink, useFetchArtifactViewLink } from "@/features/design-review/queries";
 import { fileSizeLabel, labelOf } from "@/features/design-review/selectors";
 
 import { DetailPanel } from "@/components/shared/DetailPanel";
@@ -58,8 +55,8 @@ function ArtifactRow({
 }
 
 /**
- * Bộ file đang chờ duyệt (bản mới nhất mỗi loại) + "Các lần gửi trước" luôn hiện ngay dưới (backoffice-erp-ui B15: không
- * thu gọn mục). "Xem" mở file ở tab mới để trình duyệt hiện thẳng (link BE ký `inline`); "Tải về" lưu file (`attachment`).
+ * Bộ file đang chờ duyệt (bản mới nhất mỗi loại). File của các lần gửi trước không hiện (người dùng chốt 2026-12-06:
+ * người duyệt chỉ cần bộ đang chờ). "Xem" mở file ở tab mới để trình duyệt hiện thẳng (link BE ký `inline`); "Tải về" lưu file (`attachment`).
  * Cả hai lấy link mới lúc bấm vì link ký ngắn hạn.
  */
 export function SubmittedFiles({
@@ -89,7 +86,6 @@ export function SubmittedFiles({
     />
   );
   const current = listed(submission.current);
-  const previous = listed(submission.previous);
 
   return (
     <DetailPanel title={L.files} count={current.length} description={L.filesDescription}>
@@ -97,15 +93,6 @@ export function SubmittedFiles({
         <p className="text-ink-tertiary text-[0.8125rem]">{L.noFiles}</p>
       ) : (
         <ul className="divide-y divide-(--table-line)">{current.map(row)}</ul>
-      )}
-      {previous.length > 0 && (
-        <div className="mt-3 border-t border-(--table-line) pt-3">
-          <h3 className="text-ink-secondary text-xs font-semibold">
-            {L.previousFiles}{" "}
-            <span className="text-ink-tertiary font-normal tabular-nums">{previous.length}</span>
-          </h3>
-          <ul className="divide-y divide-(--table-line)">{previous.map(row)}</ul>
-        </div>
       )}
     </DetailPanel>
   );

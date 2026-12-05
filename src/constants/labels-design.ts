@@ -107,8 +107,12 @@ export const DESIGN_REVIEW_LABELS = {
     "Mỗi SKU riêng bắt đầu bằng SKU quy cách của thiết kế rồi thêm phần đuôi. Mã đã cấp không đổi được.",
   customerSkuDuplicate: "Trùng SKU với một thiết kế khác trong lần duyệt này",
   customerSkuChecking: "Đang kiểm tra SKU…",
-  customerSkuAvailable: "SKU dùng được",
   customerSkuNoSource: "Thiết kế chưa có quy cách gốc — không cấp được SKU riêng",
+  // BE (`CustomerSkuService.issue`) trả câu tiếng Anh cho hai lỗi này — FE tự nói bằng tiếng Việt.
+  customerSkuSourceUnavailable:
+    "Sản phẩm hoặc quy cách gốc đang ngừng xuất bản nên chưa cấp được SKU riêng. Xuất bản lại rồi duyệt.",
+  productNotCustomizable:
+    "Sản phẩm gốc không phải loại thiết kế được nên không cấp được SKU riêng.",
   approveNotesLabel: "Ghi chú (tuỳ chọn)",
   returnTitle: "Trả lại thiết kế cho khách",
   returnDescription: "Khách sẽ thấy lý do này và gửi lại bộ file sau khi sửa.",
@@ -161,6 +165,8 @@ export const DESIGN_ROUND_LABELS = {
   resultApproved: "Đã duyệt",
   resultNotApproved: "Không duyệt được",
   resultSkipped: "Bỏ qua — không còn chờ",
+  failedTitle: (n: number) => `${n} thiết kế không duyệt được`,
+  failedSeeTable: "Xem lý do từng thiết kế ở bảng “Kết quả duyệt tất cả”.",
   slowOutcome: "Đang xử lý lâu — đã tải lại vòng duyệt, xem kết quả trên từng thiết kế.",
   batchRest:
     "Mỗi lần duyệt tối đa {max} thiết kế. Còn {rest} thiết kế nữa — bấm “Duyệt tất cả” lần nữa khi xong.",

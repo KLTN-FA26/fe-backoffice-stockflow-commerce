@@ -18,7 +18,12 @@ import { ADMIN_ROUTES, DESIGN_REVIEW_LABELS, DESIGN_ROUND_LABELS } from "@/const
 import { toast } from "@/components/shared/Toast";
 
 import { approveRound, decideDesign } from "./api";
-import { DESIGN_STALE_CODES, isDesignErrorCode, isUncertainOutcome } from "./errors";
+import {
+  DESIGN_STALE_CODES,
+  isDesignErrorCode,
+  isUncertainOutcome,
+  roundOutcomeMessage,
+} from "./errors";
 import { designKeys, roundKeys } from "./queries";
 
 import type { ApiError } from "@/lib/api/error";
@@ -109,6 +114,17 @@ export function useApproveRound(roundId: string) {
           });
       }
       void queryClient.invalidateQueries({ queryKey: roundKeys.lists() });
+      // Thiết kế không duyệt được → toast lỗi (bảng kết quả vẫn ghi lý do từng bản): một bản thì nói luôn lý do.
+      const failed = result.outcomes.filter((entry) => entry.outcome === "NOT_APPROVED");
+      const [only] = failed;
+      if (only) {
+        toast.error(
+          DESIGN_ROUND_LABELS.failedTitle(failed.length),
+          failed.length === 1
+            ? roundOutcomeMessage(only, DESIGN_ROUND_LABELS.failedSeeTable)
+            : DESIGN_ROUND_LABELS.failedSeeTable,
+        );
+      }
     },
     onError: (error) => {
       if (isUncertainOutcome(error)) {
