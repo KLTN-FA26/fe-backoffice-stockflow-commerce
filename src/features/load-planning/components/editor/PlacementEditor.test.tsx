@@ -116,10 +116,11 @@ describe("trình soạn xếp tay — thao tác", () => {
     await user.click(within(panel).getByRole("button", { name: E.selection.nudge.toDoor }));
     expect(within(panel).getByText("(1000, 0, 1300) mm")).toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: E.selection.nudge.toDoor }));
+    // blocked nudge: position unchanged and no notice is shown (silent)
+    expect(within(panel).getByText("(1000, 0, 1300) mm")).toBeInTheDocument();
     expect(
-      await screen.findByText(UI_LABELS.loadPlan.editor.selection.stepNote),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Kiện đã sát vật cản, không nhích thêm được.")).toBeInTheDocument();
+      screen.queryByText("Kiện đã sát vật cản, không nhích thêm được."),
+    ).not.toBeInTheDocument();
   });
 
   it("moves a box to the tray, undo puts it back, redo takes it out again", async () => {
@@ -334,7 +335,7 @@ describe("trình soạn xếp tay — kiểm tra trước khi lưu", () => {
     const user = userEvent.setup();
     renderEditor(ACTORS.dispatcher);
     await openEditor(user);
-    expect(screen.getByText(E.issues.ok)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: E.issues.title })).not.toBeInTheDocument();
   });
 });
 

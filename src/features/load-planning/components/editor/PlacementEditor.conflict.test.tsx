@@ -308,7 +308,7 @@ describe("vi phạm do máy chủ báo hết hiệu lực khi bố cục đổi"
     // undo the move: the layout is back to a valid one
     await user.click(screen.getByRole("button", { name: E.toolbar.undo }));
     await waitFor(() => expect(screen.queryByText(E.save.violation(2))).not.toBeInTheDocument());
-    expect(screen.getByText(E.issues.ok)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: E.issues.title })).not.toBeInTheDocument();
     expect(screen.queryByText(/Máy chủ báo/)).not.toBeInTheDocument();
     // a different valid edit saves straight away, no confirmation about leftover violations
     await user.click(stoolButtons()[0]);

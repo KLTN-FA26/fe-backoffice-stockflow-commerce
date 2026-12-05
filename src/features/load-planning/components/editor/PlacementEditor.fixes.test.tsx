@@ -62,18 +62,12 @@ describe("save feedback is where the Save button is (BUG-02, UX-16)", () => {
     expect(bar).toContainElement(alert);
   });
 
-  it("a rejected action (blocked nudge) is announced in the same bar, not above the 3D view", async () => {
+  it("a blocked nudge is silent: no notice anywhere", async () => {
     const user = userEvent.setup();
     renderEditor(ACTORS.dispatcher);
     await openEditor(user);
     await user.click(stoolButtons()[2]);
     for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole("button", { name: N.toDoor }));
-    const notice = await screen.findByText("Kiện đã sát vật cản, không nhích thêm được.");
-    expect(screen.getByRole("button", { name: E.save.save }).closest(".sticky")).toContainElement(
-      notice,
-    );
-    // …and it goes away once the selection changes
-    await user.click(stoolButtons()[0]);
     expect(
       screen.queryByText("Kiện đã sát vật cản, không nhích thêm được."),
     ).not.toBeInTheDocument();
@@ -106,13 +100,15 @@ describe("unsaved edits and in-app navigation (BUG-01)", () => {
 });
 
 describe("nudging (UX-02, UX-03, UX-09)", () => {
-  it("the pad has visible text labels, and 'Sát cạnh' goes all the way to the obstacle", async () => {
+  it("the pad is icon-only with aria-label + title, and 'Sát cạnh' goes all the way to the obstacle", async () => {
     const user = userEvent.setup();
     renderEditor(ACTORS.dispatcher);
     await openEditor(user);
     await user.click(stoolButtons()[2]);
     const panel = screen.getByRole("region", { name: E.selection.title });
-    expect(within(panel).getByRole("button", { name: N.toDoor })).toHaveTextContent(N.toDoor);
+    const toDoor = within(panel).getByRole("button", { name: N.toDoor });
+    expect(toDoor).toHaveAttribute("title", N.toDoor);
+    expect(toDoor).toHaveTextContent("");
     await user.click(within(panel).getByRole("radio", { name: N.edge }));
     await user.click(within(panel).getByRole("button", { name: N.toDoor }));
     // z 1200 + 500 → wall at 1800: 100 mm left, taken in one click

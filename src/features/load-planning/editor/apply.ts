@@ -7,7 +7,7 @@
 import { extentOf, orientedExtent, passesDoor } from "../lib/dims";
 import { validatePlacement } from "../lib/manual-packing";
 
-import { nudgeBoxes, rotateBoxes, settleBoxes } from "./moves";
+import { nudgeBoxes, rotateBoxes, settleBoxes, compactBoxes } from "./moves";
 import type { Moved } from "./moves";
 import { toPlacedBox, toTrayParcel, weightOf } from "./parcels";
 
@@ -79,6 +79,8 @@ export function applyEdit(state: EditorState, cmd: EditCommand): EditResult {
       return applyMoved(state, cmd.seq, rotateBoxes(vehicle, cmd.refs, cmd.orientation));
     case "settle":
       return applyMoved(state, cmd.seq, settleBoxes(vehicle));
+    case "compact":
+      return applyMoved(state, cmd.seq, compactBoxes(vehicle));
     case "toTray": {
       const leaving = new Set(cmd.refs);
       const moved = vehicle.boxes.filter((box) => leaving.has(box.ref));

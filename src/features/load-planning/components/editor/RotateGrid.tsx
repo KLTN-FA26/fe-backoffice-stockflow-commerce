@@ -42,12 +42,10 @@ export function RotateGrid({
     const fits = current || rotateBoxes(vehicle, selected, pose.orientation).ok;
     return { pose, current, fits, doorBlocked: !fits && !passesDoor(pose, vehicle.door) };
   });
-  const byDoor = rows.some((row) => row.doorBlocked);
-  const bySpace = rows.some((row) => !row.fits && !row.doorBlocked);
   return (
     <div className="space-y-1">
       <p className="text-ink-tertiary text-xs">{R.title}</p>
-      <div className="grid grid-cols-3 gap-1">
+      <div className="grid grid-cols-[repeat(3,5.25rem)] gap-1">
         {rows.map(({ pose, current, fits, doorBlocked }) => (
           <button
             key={pose.orientation}
@@ -58,7 +56,7 @@ export function RotateGrid({
             title={current ? R.current : fits ? undefined : doorBlocked ? R.blockedDoor : R.noFit}
             onClick={() => onRotate(pose.orientation)}
             className={cn(
-              "flex flex-col items-center gap-0.5 rounded border px-1 py-1 font-mono text-[11px] leading-tight",
+              "flex flex-col items-center gap-0 rounded border px-0.5 py-0.5 font-mono text-[10px] leading-tight",
               current
                 ? "border-brand bg-bg-subtle font-semibold"
                 : "border-border-default hover:bg-bg-subtle",
@@ -70,11 +68,6 @@ export function RotateGrid({
           </button>
         ))}
       </div>
-      {(byDoor || bySpace) && (
-        <p className="text-ink-tertiary text-xs">
-          {byDoor && bySpace ? R.blockedBoth : byDoor ? R.blockedDoor : R.blockedSpace}
-        </p>
-      )}
     </div>
   );
 }

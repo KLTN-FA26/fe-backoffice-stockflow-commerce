@@ -18,22 +18,30 @@ import { useEditorKeys } from "../../editor/use-editor-keys";
 import { useEditorIssues } from "../../editor/use-editor-issues";
 import { useSaveFlow } from "../../editor/use-save-flow";
 import { useUnsavedGuard } from "../../editor/use-unsaved-guard";
-import { buildBoxColorMap } from "../../lib/box-colors";
+import { buildBoxColorMap, legendRows } from "../../lib/box-colors";
 
 import { ConflictPanel } from "./ConflictPanel";
+import { CompactOrderLegend } from "./CompactOrderLegend";
 import { EditorMain } from "./EditorMain";
 import { EditorSidebar } from "./EditorSidebar";
 import { EditorToolbar } from "./EditorToolbar";
 import { EditorVehicleTabs } from "./EditorVehicleTabs";
 import { SaveBar } from "./SaveBar";
+import { SelectionPanel } from "./SelectionPanel";
 
 import type { NameByRef, OrderByRef } from "../../lib/box-colors";
 import type { DoorsByType } from "../../editor/build-state";
-import type { EditorState } from "../../editor/types";
+import type { EditorState, RejectReason } from "../../editor/types";
 
 const E = UI_LABELS.loadPlan.editor;
 const NO_ORDERS: OrderByRef = new Map();
 const NO_NAMES: NameByRef = new Map();
+/** Thao tác không làm gì (đã sát vật cản, đã đúng hướng, không có kiện lơ lửng) thì im lặng, không hiện thông báo. */
+const SILENT_REASONS: ReadonlySet<RejectReason> = new Set([
+  "nudgeBlocked",
+  "unchanged",
+  "nothingToSettle",
+]);
 
 export interface PlacementEditorProps {
   loadPlanId: string;
@@ -103,6 +111,11 @@ export function PlacementEditor({
     ),
   ];
 
+  const rejectMessage =
+    editor.notice && !SILENT_REASONS.has(editor.notice.reason)
+      ? (REJECT as Partial<Record<RejectReason, string>>)[editor.notice.reason]
+      : undefined;
+
   const focus = (ref: string) => {
     const found = state.vehicles.find((v) => v.boxes.some((b) => b.ref === ref));
     if (found) editor.selectVehicle(found.seq);
@@ -139,6 +152,23 @@ export function PlacementEditor({
           orders={orders}
           names={names}
           tones={tones}
+          selection={
+            <SelectionPanel
+              vehicle={editor.vehicle}
+              otherVehicles={editor.state.vehicles.filter((v) => v.seq !== editor.vehicle.seq)}
+              selected={editor.selected}
+              ruleLabels={ruleLabels}
+              step={editor.step}
+              onStep={editor.setStep}
+              onNudge={editor.nudge}
+              onRotate={editor.rotate}
+              onToTray={() => editor.toTray()}
+              onMoveToVehicle={editor.moveToVehicle}
+              onSelectPeers={editor.selectPeers}
+              onSelectKit={editor.selectKit}
+              onDeselect={editor.clearSelection}
+            />
+          }
         />
         <EditorSidebar
           editor={editor}
@@ -146,8 +176,21 @@ export function PlacementEditor({
           issues={issues}
           serverKeys={serverKeys}
           rulesOf={rulesOf}
-          ruleLabels={ruleLabels}
           onFocus={focus}
+          bottom={
+            <CompactOrderLegend
+              rows={legendRows(editor.vehicle.boxes, orders, colorMap, names)}
+              onAllToTray={editor.allToTray}
+              onCompact={editor.compact}
+              onOrderToTray={(order) =>
+                editor.toTray(
+                  editor.vehicle.boxes
+                    .filter((box) => (orders.get(box.ref) ?? "") === order)
+                    .map((box) => box.ref),
+                )
+              }
+            />
+          }
         />
       </div>
       <SaveBar
@@ -187,9 +230,9 @@ export function PlacementEditor({
                 </div>
               </Alert>
             )}
-            {editor.notice && (
+            {rejectMessage && (
               <div role="status">
-                <Alert tone="warning">{REJECT[editor.notice.reason]}</Alert>
+                <Alert tone="warning">{rejectMessage}</Alert>
               </div>
             )}
             {save.conflict && (

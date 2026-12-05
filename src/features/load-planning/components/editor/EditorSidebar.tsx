@@ -6,17 +6,17 @@ import { CartonList } from "./CartonList";
 import { EmptySpacesPanel } from "./EmptySpacesPanel";
 import { IssuesPanel } from "./IssuesPanel";
 import { LinesPanel } from "./LinesPanel";
-import { SelectionPanel } from "./SelectionPanel";
 import { TrayPanel } from "./TrayPanel";
 
+import type { ReactNode } from "react";
 import type { PlacementRule } from "@/constants";
 import type { EditorIssue } from "../../editor/precheck";
 import type { ColorMap } from "../../lib/palette";
 import type { EditorModel } from "../../editor/use-editor";
 
 /**
- * Cột phải: kiện đang chọn (nhích / xoay / chuyển — ở ĐẦU cột để luôn thấy, không phải cuộn), khay chung, mặt hàng trên xe
- * (→ Khay), danh sách kiện, khoảng trống (khi xem chỗ trống) và kết quả kiểm tra trước khi lưu.
+ * Cột phải, từ trên xuống: mặt hàng trên xe (→ Khay), khoảng trống (khi xem chỗ trống), khay chung, danh sách kiện, kết quả
+ * kiểm tra trước khi lưu và `bottom` (chú giải "Đơn hàng trên xe"). Bảng kiện đang chọn nằm dưới khung 3D (`EditorMain`).
  */
 export function EditorSidebar({
   editor,
@@ -24,17 +24,17 @@ export function EditorSidebar({
   issues,
   serverKeys,
   rulesOf,
-  ruleLabels,
   onFocus,
+  bottom,
 }: {
   editor: EditorModel;
   colorMap: ColorMap;
   issues: readonly EditorIssue[];
   serverKeys: ReadonlySet<string>;
   rulesOf: ReadonlyMap<string, readonly PlacementRule[]>;
-  /** Vi phạm (đã dịch) của các kiện đang chọn. */
-  ruleLabels: readonly string[];
   onFocus: (ref: string) => void;
+  /** Khung cuối cột (chú giải "Đơn hàng trên xe"). */
+  bottom?: ReactNode;
 }) {
   const flaggedKeys = new Set(
     editor.lines
@@ -43,20 +43,11 @@ export function EditorSidebar({
   );
   return (
     <div className="space-y-3">
-      <SelectionPanel
-        vehicle={editor.vehicle}
-        otherVehicles={editor.state.vehicles.filter((v) => v.seq !== editor.vehicle.seq)}
+      <LinesPanel
+        rows={productRows(editor.vehicle)}
+        colorMap={colorMap}
         selected={editor.selected}
-        ruleLabels={ruleLabels}
-        step={editor.step}
-        onStep={editor.setStep}
-        onNudge={editor.nudge}
-        onRotate={editor.rotate}
-        onToTray={() => editor.toTray()}
-        onMoveToVehicle={editor.moveToVehicle}
-        onSelectPeers={editor.selectPeers}
-        onSelectKit={editor.selectKit}
-        onDeselect={editor.clearSelection}
+        onMoveOut={editor.toTray}
       />
       {editor.emptyShown && (
         <EmptySpacesPanel
@@ -81,12 +72,6 @@ export function EditorSidebar({
         onPick={editor.pickTrayLine}
         onOrientation={editor.setOrientation}
       />
-      <LinesPanel
-        rows={productRows(editor.vehicle)}
-        colorMap={colorMap}
-        selected={editor.selected}
-        onMoveOut={editor.toTray}
-      />
       <CartonList
         vehicle={editor.vehicle}
         selected={editor.selected}
@@ -94,6 +79,7 @@ export function EditorSidebar({
         onPick={editor.pickBox}
       />
       <IssuesPanel state={editor.state} issues={issues} serverKeys={serverKeys} onFocus={onFocus} />
+      {bottom}
     </div>
   );
 }

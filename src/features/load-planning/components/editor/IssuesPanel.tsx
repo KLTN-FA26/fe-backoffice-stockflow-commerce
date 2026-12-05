@@ -37,12 +37,7 @@ export function IssuesPanel({
   serverKeys: ReadonlySet<string>;
   onFocus: (ref: string) => void;
 }) {
-  if (issues.length === 0)
-    return (
-      <p role="status" className="text-positive text-xs">
-        {I.ok}
-      </p>
-    );
+  if (issues.length === 0) return null;
   return (
     <section aria-label={I.title} className="space-y-2">
       <Alert tone="warning">{I.some(issues.length)}</Alert>

@@ -20,9 +20,10 @@ const STEP_OPTIONS = [
 ];
 
 /**
- * Bàn nhích có chữ trên từng nút (mũi tên một mình khó đoán hướng trên khung 3D): "Về phía cửa" / "Vào phía đầu xe" (dọc
- * xe, z), "Sang trái / phải" (ngang xe, x), "Nâng lên / Hạ xuống" (y). Chọn bước 10 / 50 / 100 / 500 mm hoặc "Sát cạnh"; giữ
- * nút để lặp; phím mũi tên / PageUp / PageDown làm cùng việc (`use-editor-keys`). Dừng sát vật cản (gốc `moveGrid` + `moveY`).
+ * Bàn nhích chỉ có biểu tượng (mỗi nút có `aria-label` + tooltip `title` là tên hướng): chữ thập cho dọc xe (z: "Về phía
+ * cửa" ↑ / "Vào phía đầu xe" ↓) và ngang xe (x: "Sang trái" ← / "Sang phải" →), cặp "Nâng lên / Hạ xuống" (y) bên cạnh.
+ * Chọn bước 10 / 50 / 100 / 500 mm hoặc "Sát cạnh" trên một hàng; giữ nút để lặp; phím mũi tên / PageUp / PageDown làm cùng
+ * việc (`use-editor-keys`). Dừng sát vật cản (gốc `moveGrid` + `moveY`).
  */
 export function NudgePad({
   onNudge,
@@ -34,16 +35,16 @@ export function NudgePad({
   step: number;
   onStep: (step: number) => void;
 }) {
-  const cell = (label: string, icon: React.ReactNode, axis: Axis, dir: Dir, span = "") => (
+  const cell = (label: string, icon: React.ReactNode, axis: Axis, dir: Dir, place = "") => (
     <RepeatButton
-      size="sm"
+      size="icon"
       variant="outline"
       aria-label={label}
-      className={`justify-start px-2 text-xs ${span}`}
+      title={label}
+      className={`size-8 ${place}`}
       onFire={() => onNudge(axis, dir)}
     >
       {icon}
-      {label}
     </RepeatButton>
   );
   return (
@@ -60,13 +61,18 @@ export function NudgePad({
           className="[&_button]:min-h-6 [&_button]:px-2 [&_button]:text-xs"
         />
       </div>
-      <div className="grid grid-cols-[1fr_1fr_auto] gap-1">
-        {cell(N.toDoor, <ArrowUp aria-hidden />, "z", 1, "col-span-2")}
-        {cell(N.up, <ChevronsUp aria-hidden />, "y", 1)}
-        {cell(N.left, <ArrowLeft aria-hidden />, "x", -1)}
-        {cell(N.right, <ArrowRight aria-hidden />, "x", 1)}
-        {cell(N.down, <ChevronsDown aria-hidden />, "y", -1)}
-        {cell(N.inward, <ArrowDown aria-hidden />, "z", -1, "col-span-2")}
+      <div className="flex items-center gap-3">
+        <div className="grid grid-cols-[repeat(3,2rem)] grid-rows-[repeat(3,2rem)] gap-0.5">
+          {cell(N.toDoor, <ArrowUp aria-hidden />, "z", 1, "col-start-2 row-start-1")}
+          {cell(N.left, <ArrowLeft aria-hidden />, "x", -1, "col-start-1 row-start-2")}
+          <span aria-hidden className="bg-muted/40 col-start-2 row-start-2 rounded-sm" />
+          {cell(N.right, <ArrowRight aria-hidden />, "x", 1, "col-start-3 row-start-2")}
+          {cell(N.inward, <ArrowDown aria-hidden />, "z", -1, "col-start-2 row-start-3")}
+        </div>
+        <div className="grid grid-rows-2 gap-0.5">
+          {cell(N.up, <ChevronsUp aria-hidden />, "y", 1)}
+          {cell(N.down, <ChevronsDown aria-hidden />, "y", -1)}
+        </div>
       </div>
     </div>
   );

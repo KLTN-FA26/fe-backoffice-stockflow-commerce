@@ -51,18 +51,15 @@ function roomText(target: EditVehicle, blocked: "weight" | "volume" | null): str
 }
 
 /**
- * Kiện đang chọn: nhích, xoay, đưa ra khay, chuyển sang xe khác (nút split: nút chính là xe đầu tiên còn nhận được, "▾" liệt
+ * Kiện đang chọn (đặt dưới khung 3D, không chọn kiện nào thì không hiện gì): bàn nhích bên trái, bàn xoay và các nút bên phải;
+ * nhích, xoay, đưa ra khay, chuyển sang xe khác (nút split: nút chính là xe đầu tiên còn nhận được, "▾" liệt
  * kê từng xe kèm tải trọng / chỗ trống còn lại và khoá xe không nhận được), chọn thêm kiện cùng loại / cùng bộ.
  */
 export function SelectionPanel(props: SelectionPanelProps) {
   const { vehicle, selected } = props;
   const first = vehicle.boxes.find((box) => box.ref === selected[0]);
   if (!first) {
-    return (
-      <p className="border-border-default text-ink-tertiary rounded border border-dashed p-3 text-[0.8125rem]">
-        {S.none}
-      </p>
-    );
+    return null;
   }
   const peers = peerRefs(vehicle, first.ref).length;
   const kit = kitRefs(vehicle, first.ref).length;
@@ -128,40 +125,45 @@ export function SelectionPanel(props: SelectionPanelProps) {
           ))}
         </ul>
       )}
-      <NudgePad onNudge={props.onNudge} step={props.step} onStep={props.onStep} />
-      <p className="text-ink-tertiary text-xs">{S.stepNote}</p>
-      <RotateGrid vehicle={vehicle} selected={selected} onRotate={props.onRotate} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={props.onToTray}>
-          <PackageOpen aria-hidden />
-          {selected.length > 1 ? S.toTrayN(selected.length) : S.toTray}
-        </Button>
-        {main && (
-          <SplitActions
-            menuLabel={S.toVehicleMenu}
-            hasMenu={targets.length > 1}
-            primary={
-              <ActionTrigger
-                icon={ArrowRightLeft}
-                label={S.toVehicle(main.target.seq)}
-                disabled={!!main.blocked}
-                title={main.blocked ? roomText(main.target, main.blocked) : S.toVehicleHint}
-                onClick={() => props.onMoveToVehicle(main.target.seq)}
-              />
-            }
-          >
-            {targets.map(({ target, blocked }) => (
-              <ActionTrigger
-                key={target.seq}
-                icon={ArrowRightLeft}
-                label={roomText(target, blocked)}
-                disabled={!!blocked}
-                title={S.toVehicleHint}
-                onClick={() => props.onMoveToVehicle(target.seq)}
-              />
-            ))}
-          </SplitActions>
-        )}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <NudgePad onNudge={props.onNudge} step={props.step} onStep={props.onStep} />
+        </div>
+        <div className="ml-auto shrink-0 space-y-2">
+          <RotateGrid vehicle={vehicle} selected={selected} onRotate={props.onRotate} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={props.onToTray}>
+              <PackageOpen aria-hidden />
+              {selected.length > 1 ? S.toTrayN(selected.length) : S.toTray}
+            </Button>
+            {main && (
+              <SplitActions
+                menuLabel={S.toVehicleMenu}
+                hasMenu={targets.length > 1}
+                primary={
+                  <ActionTrigger
+                    icon={ArrowRightLeft}
+                    label={S.toVehicle(main.target.seq)}
+                    disabled={!!main.blocked}
+                    title={main.blocked ? roomText(main.target, main.blocked) : S.toVehicleHint}
+                    onClick={() => props.onMoveToVehicle(main.target.seq)}
+                  />
+                }
+              >
+                {targets.map(({ target, blocked }) => (
+                  <ActionTrigger
+                    key={target.seq}
+                    icon={ArrowRightLeft}
+                    label={roomText(target, blocked)}
+                    disabled={!!blocked}
+                    title={S.toVehicleHint}
+                    onClick={() => props.onMoveToVehicle(target.seq)}
+                  />
+                ))}
+              </SplitActions>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );
