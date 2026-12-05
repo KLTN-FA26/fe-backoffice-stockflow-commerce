@@ -115,8 +115,15 @@ export const LOAD_PLAN_UI_LABELS = {
     warehouse: "Kho",
     warehousePlaceholder: "Chọn kho",
     shipmentsTitle: "Lô giao chờ xuất",
-    shipmentsEmpty: "Kho này chưa có lô giao nguyên xe nào đang chờ xuất.",
-    pickWarehouseFirst: "Chọn kho để xem các lô giao nguyên xe đang chờ xuất.",
+    shipmentsEmpty: "Chưa có lô giao nguyên xe nào đang chờ xuất.",
+    /** Cột kho của bảng lô chờ xuất (màn lập mới, lô của mọi kho được xem). */
+    warehouseColumn: "Kho",
+    /** Dòng "Kho xuất" khi kho đã khoá theo lô đầu tiên được chọn (nhãn kho = "mã · tên"). */
+    exportWarehouseLocked: (warehouse: string) => `Kho xuất: ${warehouse} (theo lô đã chọn)`,
+    /** Dòng "Kho xuất" khi chỉ một kho có lô chờ xuất — kho tự được chọn, chưa cần chọn lô. */
+    exportWarehouseOnly: (warehouse: string) => `Kho xuất: ${warehouse}`,
+    /** Lý do lô bị khoá khi đã chọn lô của kho khác (một kế hoạch chỉ xuất từ một kho). */
+    otherWarehouse: "Khác kho — lập kế hoạch riêng",
     candidatesFailed: "Không tải được danh sách lô giao.",
     selectAll: "Chọn tất cả",
     clearAll: "Bỏ chọn",
@@ -170,7 +177,6 @@ export const LOAD_PLAN_UI_LABELS = {
     modeTitle: "Chế độ chọn xe",
     /** Dòng "Còn thiếu" dưới nút tạo kế hoạch (R7): nêu từng việc chưa làm. */
     missingPrefix: "Còn thiếu",
-    missingWarehouse: "chọn kho",
     missingShipments: "chọn ít nhất một lô giao",
     missingVehicleTypes: "chọn ít nhất một loại xe",
     fillTitle: "Hàng chèn",

@@ -29,8 +29,11 @@ export function StartCheckButton({
   session,
   otherAssignee = null,
   onStarted,
+  className = CARTON_CHECK_BUTTON,
 }: {
   session: CartonCheckSession;
+  /** Cỡ nút: mặc định rộng hết cột; ở góc phải trên thì cao bằng nút thao tác. */
+  className?: string;
   otherAssignee?: StartCheckAssignee | null;
   /** Phiên vừa bắt đầu — màn trạm phát nhãn và mở hộp in (anh chốt 02/12: in khi bắt đầu phiên). */
   onStarted?: () => void;
@@ -50,7 +53,7 @@ export function StartCheckButton({
         size="sm"
         disabled={start.isPending}
         onClick={() => (otherAssignee ? setAsking(true) : run())}
-        className={CARTON_CHECK_BUTTON}
+        className={className}
       >
         <PlayCircle className="size-3.5" /> {UI_LABELS.cartonCheck.action.start}
       </Button>

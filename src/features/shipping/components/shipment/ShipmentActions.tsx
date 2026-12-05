@@ -86,6 +86,10 @@ export function ShipmentActions({
             key: "note",
             node: <DeliveryNoteAction shipment={shipment} onError={setNoteError} />,
           },
+          {
+            key: "note-download",
+            node: <DeliveryNoteAction shipment={shipment} onError={setNoteError} mode="download" />,
+          },
         ]
       : []),
     ...(canCancel ? [{ key: "cancel", node: <ShipmentCancelAction data={data} /> }] : []),

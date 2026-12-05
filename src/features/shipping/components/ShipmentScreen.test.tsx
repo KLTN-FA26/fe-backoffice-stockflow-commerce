@@ -662,7 +662,7 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
     expect(screen.getByText(`${L.failureReason}:`)).toBeInTheDocument();
   });
 
-  it("mục 29 + 31: nút chính 'Ghi nhận đã giao ▾' (trong ▾: giao thất bại, Tải PDF biên bản); 'Về đơn' là nút phụ", async () => {
+  it("mục 29 + 31: nút chính 'Ghi nhận đã giao ▾' (trong ▾: giao thất bại, Xem PDF biên bản, Tải PDF biên bản); 'Về đơn' là nút phụ", async () => {
     renderShipment(
       {
         permissions: [
@@ -679,9 +679,10 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
       L.outcomeAction.DELIVERED,
       L.outcomeAction.DELIVERY_FAILED,
       L.deliveryNote.button,
+      L.deliveryNote.download,
     ]);
-    // Tải về = "Tải PDF biên bản", khác chữ với hộp tải biên bản đã ký lên
-    expect(L.deliveryNote.button).not.toBe(UI_LABELS.shipping.shipment.deliveryNote.downloading);
+    // Xem = "Xem PDF biên bản" (tab mới), tải = "Tải PDF biên bản"; khác chữ với hộp tải biên bản đã ký lên
+    expect(L.deliveryNote.button).not.toBe(L.deliveryNote.download);
     const back = screen.getByRole("link", { name: /Về đơn/ });
     expect(back).toHaveAttribute("href", "/admin/orders/ord-1");
     expect(back).not.toHaveClass("bg-brand");

@@ -443,7 +443,8 @@ function registerCartonWrites(): void {
           : `The check of order ${order.orderNumber} was cancelled with its order`,
       );
     }
-    const blocked = await requireOrderWorkable(ctx);
+    // Sau "Đã kiểm thùng" đơn đã Packed: in lại không đổi gì của đơn nên không hỏi đơn còn ở khâu kho (BE chỉ chặn đơn treo)
+    const blocked = task.packStatus === "COMPLETED" ? null : await requireOrderWorkable(ctx);
     if (blocked) return blocked;
     try {
       const printed = printMockSet(

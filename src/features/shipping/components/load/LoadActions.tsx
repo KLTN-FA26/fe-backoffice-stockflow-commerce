@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, ClipboardList, Download, Printer, Truck } from "lucide-react";
+import { Boxes, ClipboardList, Download, FileText, Printer, Truck } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -8,7 +8,9 @@ import {
   LOAD_PLAN_PRINT_LABELS,
   UI_LABELS,
 } from "@/constants";
+import { saveFile } from "@/lib/api/file-download";
 import { useCan } from "@/lib/auth";
+import { openFile } from "@/lib/files/open-blob";
 import { hasLoadAction } from "@/features/shipping/lifecycle";
 import { isPackCurrent } from "@/features/shipping/handover-pack";
 import { loadingSheetOf } from "@/features/shipping/loading-sheet-lifecycle";
@@ -37,6 +39,7 @@ export function LoadActions({
   actions,
   onHandover,
   onPrintPack,
+  onDownloadPack,
   printing,
   onOpen,
 }: {
@@ -44,6 +47,8 @@ export function LoadActions({
   actions: readonly AllowedLoadAction[];
   onHandover: () => void;
   onPrintPack: () => void;
+  /** Cùng một lần in bộ chứng từ nhưng lưu file về máy thay vì mở tab mới. */
+  onDownloadPack: () => void;
   printing: boolean;
   /** Mở hộp thoại sửa thiếu sót của dòng "Thiếu …" (tài xế, biển số, mã vận đơn). */
   onOpen: (dialog: LoadDialogKind) => void;
@@ -70,6 +75,16 @@ export function LoadActions({
       onClick={onPrintPack}
     />
   );
+  const downloadPackItem = printPack && (
+    <ActionTrigger
+      icon={Download}
+      label={P.downloadPack}
+      disabled={!!printPack.disabledReason}
+      loading={printing}
+      title={printPack.disabledReason}
+      onClick={onDownloadPack}
+    />
+  );
   const handoverItem = handover && (
     <ActionTrigger
       icon={Truck}
@@ -91,20 +106,30 @@ export function LoadActions({
   const primary = handoverFirst ? handoverItem : printItem || manifestItem;
   const manifestInMenu = primary !== manifestItem;
   const secondaryAction = handoverFirst ? printItem : handoverItem;
-  const hasMenu = !!secondaryAction || !!layoutHref || !!sheet || manifestInMenu;
+  const hasMenu =
+    !!secondaryAction || !!downloadPackItem || !!layoutHref || !!sheet || manifestInMenu;
 
   return (
     <div className="flex flex-col items-end gap-1.5">
       <SplitActions primary={primary} menuLabel={P.moreActions} hasMenu={hasMenu}>
         {secondaryAction}
-        {layoutHref && <ActionTrigger icon={Boxes} label={A.viewLayout} href={layoutHref} />}
+        {downloadPackItem}
+        {layoutHref && <ActionTrigger icon={Boxes} label={A.viewLayout} href={layoutHref} newTab />}
         {sheet && (
-          <ActionTrigger
-            icon={Download}
-            label={LOAD_PLAN_PRINT_LABELS.pdfButton}
-            loading={downloadSheet.isPending}
-            onClick={() => downloadSheet.mutate(sheet)}
-          />
+          <>
+            <ActionTrigger
+              icon={FileText}
+              label={LOAD_PLAN_PRINT_LABELS.pdfView}
+              loading={downloadSheet.isPending}
+              onClick={() => downloadSheet.mutate(sheet, { onSuccess: openFile })}
+            />
+            <ActionTrigger
+              icon={Download}
+              label={LOAD_PLAN_PRINT_LABELS.pdfButton}
+              loading={downloadSheet.isPending}
+              onClick={() => downloadSheet.mutate(sheet, { onSuccess: saveFile })}
+            />
+          </>
         )}
         {manifestInMenu && manifestItem}
       </SplitActions>

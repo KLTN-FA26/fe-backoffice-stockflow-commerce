@@ -128,10 +128,9 @@ describe("in bộ chứng từ bàn giao", () => {
   it("đủ thông tin, chưa in: nút chính là In bộ chứng từ; bấm → POST document-pack, lưu PDF với tên theo mã chuyến", async () => {
     const user = userEvent.setup();
     const saved: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      saved.push(this.download);
+    vi.spyOn(window, "open").mockImplementation((url) => {
+      saved.push(String(url));
+      return window;
     });
     const { post } = renderLoad(ACTORS.warehouseStaff, bookedComplete());
     // Chưa in → chưa có nút "Xác nhận bàn giao" làm nút chính; dải việc tiếp theo mời in bộ
@@ -139,13 +138,31 @@ describe("in bộ chứng từ bàn giao", () => {
     const button = await screen.findByRole("button", { name: P.printPack });
     expect(button).toBeEnabled();
     await user.click(button);
+    await waitFor(() => expect(saved).toEqual(["blob:pack"]));
+    expect(post.mock.calls.map(([url]) => url)).toEqual([`${PATH}/document-pack`]);
+  });
+
+  it("'Tải PDF bộ chứng từ' (trong ▾) cũng POST document-pack nhưng lưu file về máy, không mở tab", async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, "open").mockImplementation(() => window);
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+    const { post } = renderLoad(ACTORS.warehouseStaff, bookedComplete());
+    await screen.findByRole("button", { name: P.printPack });
+    await openMenu(user);
+    await user.click(screen.getByRole("button", { name: P.downloadPack }));
     await waitFor(() => expect(saved).toEqual([`bo-chung-tu-ban-giao-${FTL_ID}.pdf`]));
+    expect(open).not.toHaveBeenCalled();
     expect(post.mock.calls.map(([url]) => url)).toEqual([`${PATH}/document-pack`]);
   });
 
   it("nút của dải việc tiếp theo cũng in bộ (một việc, hai chỗ bấm)", async () => {
     const user = userEvent.setup();
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.spyOn(window, "open").mockImplementation(() => window);
     const { post } = renderLoad(ACTORS.warehouseStaff, bookedComplete());
     await user.click(
       await (await strip()).findByRole("button", { name: P.nextStep.printPack.button }),

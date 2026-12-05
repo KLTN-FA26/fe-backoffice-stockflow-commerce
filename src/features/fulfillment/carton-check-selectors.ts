@@ -65,6 +65,8 @@ export interface CompletionReadiness {
   missing: MissingLine[];
   /** Bộ mẫu in đã in ít nhất một lần (`printSet` của phiên). */
   printed: boolean;
+  /** Mẫu in đã cũ (BE `printSetStale`, `PACK_PRINT_SET_STALE`): tạo lại mẫu in trước (anh chốt 05/12/2026). */
+  stale: boolean;
   canFull: boolean;
   canPartial: boolean;
 }
@@ -73,7 +75,7 @@ export interface CompletionReadiness {
  * Điều kiện "Đã kiểm thùng" (BE `CartonCheck.complete`, docs 08 §4.4 bước 8, BE-1 04/12/2026), theo thứ tự BE: bộ mẫu in đã
  * in một lần; mọi thùng chưa loại chưa vào shipment có nhãn và nhãn hiện tại đã in; có ít nhất một thùng; thiếu so với
  * dòng đơn của đợt giao thì chỉ giao một phần kèm ghi chú. Không ai quét thùng. BE vẫn là nơi quyết (409
- * `PACK_PRINT_SET_NOT_PRINTED` / `LABEL_NOT_PRINTED` / `LABEL_REPRINT_NEEDED` / `PACK_NOTHING_TO_SHIP` /
+ * `PACK_PRINT_SET_NOT_PRINTED` / `LABEL_NOT_PRINTED` / `LABEL_REPRINT_NEEDED` / `PACK_PRINT_SET_STALE` / `PACK_NOTHING_TO_SHIP` /
  * `PACKING_INCOMPLETE` / `PACK_PARTIAL_NOT_ALLOWED`).
  */
 export function completionReadiness(session: CartonCheckSession): CompletionReadiness {
@@ -89,13 +91,16 @@ export function completionReadiness(session: CartonCheckSession): CompletionRead
       : [];
   });
   const printed = !!session.printSet;
-  const ready = printed && unlabeled.length === 0 && needsReprint.length === 0 && toShip.length > 0;
+  const stale = printed && session.printSetStale;
+  const ready =
+    printed && !stale && unlabeled.length === 0 && needsReprint.length === 0 && toShip.length > 0;
   return {
     needsReprint,
     unlabeled,
     toShip,
     missing,
     printed,
+    stale,
     canFull: ready && missing.length === 0,
     canPartial: ready && missing.length > 0,
   };

@@ -73,10 +73,31 @@ export const CARTON_CHECK_UI_LABELS = {
     start: "Bắt đầu kiểm thùng",
     /** SPEC 04/12 §6.1: thay "Hoàn tất kiểm thùng". */
     complete: "Đã kiểm thùng",
-    /** SPEC 04/12 §6.1: MỘT file PDF gồm nhãn 100 × 150 mm từng thùng + bảng "In toàn bộ"; BE ghi người in, lúc in. */
-    printSet: "In bộ mẫu in",
-    /** Chữ của nút ▾ cạnh "In bộ mẫu in" (các cách in khác). */
-    printMore: "Cách in khác",
+    /**
+     * Nút góc phải trên cùng (anh chốt 05/12/2026): Tạo mẫu in → In mẫu in (bao nhiêu lần cũng được, tới khi bàn giao) →
+     * Đã kiểm thùng. Mỗi lần là MỘT file PDF gồm nhãn 100 × 150 mm từng thùng + bảng "In toàn bộ"; BE ghi người in, lúc in.
+     */
+    createSet: "Tạo mẫu in",
+    printSet: "In mẫu in",
+    /** Mẫu đã cũ (thùng thêm / bị loại / nhãn in lại sau lúc tạo): tạo lại rồi mới "Đã kiểm thùng". */
+    recreateSet: "Tạo lại mẫu in",
+    /** Mục trong ▾ "Tạo lại mẫu in" khi mẫu chưa cũ: tắt kèm lý do. */
+    recreateSetIdle: "Chỉ mở khi mẫu in đã cũ",
+    /** Sau "Đã kiểm thùng": in lại đúng phiên bản nhãn hiện tại, tới khi lô giao được bàn giao. */
+    reprintSet: "In mẫu in (in lại)",
+    /** Chữ (tên truy cập) của nút ▾ dính liền nút chính ở góc phải trên. */
+    printMore: "Thao tác khác",
+    /** "In toàn bộ" trong ▾ của góc phải trên (bảng LPN ↔ mã nhãn). */
+    printSheet: "In toàn bộ (bảng LPN ↔ mã nhãn)",
+    printHistory: (count: number) => `Lịch sử in (${count} lần)`,
+    /** Tải về máy (PDF mở ở tab mới khi bấm In; tải về nằm trong ▾ — anh chốt 05/12/2026). */
+    downloadSet: "Tải PDF mẫu in",
+    downloadSheet: "Tải PDF In toàn bộ",
+    planLoad: "Lập kế hoạch xếp xe",
+    backToOrder: (orderNumber: string) => `Về đơn ${orderNumber}`,
+    openShipment: (code: string) => `Mở lô giao ${code}`,
+    /** Chip sau khi kiểm xong, cạnh nút chính. */
+    doneChip: (time: string) => `Đã kiểm thùng ${time}`,
     print: "In nhãn",
     printAll: "In nhãn các thùng đã có nhãn",
     /** Nút khi còn thùng chưa có nhãn (thùng nhận thêm sau lúc bắt đầu phiên). */
@@ -222,6 +243,22 @@ export const CARTON_CHECK_UI_LABELS = {
   },
   /** "In bộ mẫu in" (SPEC 04/12 §6.1): một PDF = mọi nhãn 100 × 150 mm của phiên + bảng "In toàn bộ". */
   printSet: {
+    /** Dòng dưới nút chính ở góc phải trên: mẫu in hiện tại tạo lúc nào, ai tạo, đã in mấy lần. */
+    createdLine: (time: string, name: string | null | undefined, count: number) =>
+      [`Tạo lúc ${time}`, name, `đã in ${count} lần`].filter(Boolean).join(" · "),
+    /** "Đã kiểm thùng" tắt vì chưa tạo / mẫu cũ. */
+    completeAfterCreate: '"Đã kiểm thùng" mở sau khi tạo mẫu in',
+    completeAfterRecreate: 'Mẫu in đã cũ — "Đã kiểm thùng" mở sau khi tạo lại mẫu in',
+    history: {
+      title: "Lịch sử in mẫu in",
+      description: "Mỗi lần in mẫu in (tạo, in lại) đều được ghi: ai in, lúc nào, bao nhiêu nhãn.",
+      when: "Lúc in",
+      who: "Người in",
+      count: "Số nhãn",
+      unknown: "—",
+      empty: "Chưa in lần nào.",
+      close: "Đóng",
+    },
     title: "Bộ mẫu in",
     description: "Nhãn từng thùng và bảng In toàn bộ trong một file.",
     generate: "Tạo file in",
@@ -391,6 +428,8 @@ export const CARTON_CHECK_ERROR_MESSAGES = {
   PACK_NOTHING_TO_SHIP: "Chưa có thùng nào đang chờ vào lô giao.",
   // BE-1 (04/12/2026): "Đã kiểm thùng" cần bộ mẫu in đã in một lần; thùng còn chờ in nhãn (lần đầu, in lại, nhãn kiểu cũ)
   PACK_PRINT_SET_NOT_PRINTED: "Chưa in bộ mẫu in.",
+  // Anh chốt 05/12/2026: thùng thêm / bị loại / nhãn in lại sau lúc tạo mẫu in → tạo lại mẫu in rồi mới "Đã kiểm thùng"
+  PACK_PRINT_SET_STALE: "Mẫu in đã cũ (có thùng thêm, bị loại hoặc nhãn in lại). Tạo lại mẫu in.",
   LABEL_NOT_PRINTED: "Thùng chưa có nhãn. Bấm In nhãn.",
   LABEL_REPRINT_NEEDED: "Còn thùng cần in lại nhãn.",
   OUT_OF_DATA_SCOPE: "Đơn này thuộc kho ngoài phạm vi bạn được thao tác.",
@@ -470,6 +509,7 @@ export const CARTON_CHECK_STALE_ERROR_CODES = [
   "ORDER_CANCELLED",
   // BE-1 (04/12/2026): bộ mẫu in / nhãn đã đổi ở nơi khác (in lại, thùng loại, người khác vừa in) → tải lại phiên
   "PACK_PRINT_SET_NOT_PRINTED",
+  "PACK_PRINT_SET_STALE",
   "LABEL_NOT_PRINTED",
   "LABEL_REPRINT_NEEDED",
 ] as const;

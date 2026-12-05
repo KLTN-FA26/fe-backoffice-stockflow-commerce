@@ -84,6 +84,7 @@ export function VehiclePanel({
       icon={Printer}
       label={LOAD_PLAN_PRINT_LABELS.printButton}
       href={ADMIN_ROUTES.loadPlans.print(planId, vehicle.seq)}
+      newTab
     />
   );
   const editManually = (

@@ -235,7 +235,11 @@ export const SHIPPING_UI_LABELS = {
       needsApproval:
         'Ghi kết quả giao ("đã giao", "giao thất bại", "hàng hoàn về kho") cần quyền phê duyệt kết quả giao.',
     },
-    deliveryNote: { button: "Tải PDF biên bản", downloading: "Đang tạo biên bản…" },
+    deliveryNote: {
+      button: "Xem PDF biên bản",
+      download: "Tải PDF biên bản",
+      downloading: "Đang tạo biên bản…",
+    },
     moreActions: "Thao tác khác với lô giao",
     lifecycle: "Vòng đời lô giao",
     profile: "Thông tin lô giao",

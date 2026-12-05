@@ -13,8 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { WarehouseSelect } from "../WarehouseSelect";
-
 import { PlanInputsFields } from "./PlanInputsFields";
 import { useCreatePlanForm } from "./useCreatePlanForm";
 
@@ -34,20 +32,16 @@ function CreateForm() {
       }}
     >
       <Card className="space-y-4">
-        <div className="max-w-sm space-y-1.5">
-          <Label htmlFor="lp-create-warehouse">
-            {F.warehouse} <span className="text-danger">*</span>
-          </Label>
-          <WarehouseSelect
-            id="lp-create-warehouse"
-            value={form.warehouseId}
-            onChange={form.changeWarehouse}
-            disabled={form.pending}
-          />
-        </div>
+        {form.warehouse && (
+          <p className="text-ink-primary text-sm font-medium" aria-live="polite">
+            {form.warehouse.locked
+              ? F.exportWarehouseLocked(form.warehouse.label)
+              : F.exportWarehouseOnly(form.warehouse.label)}
+          </p>
+        )}
         <PlanInputsFields
           idPrefix="lp-create"
-          warehouseId={form.warehouseId}
+          warehouses={form.shipmentWarehouses}
           candidates={form.candidates}
           types={form.types}
           inputs={form.inputs}
@@ -122,7 +116,7 @@ function CreateGate() {
 }
 
 /**
- * Lập kế hoạch xếp xe (docs 09 §4.2 bước 1–2): chọn kho, lô giao nguyên xe, loại xe, chế độ rồi tạo + tính. Cần
+ * Lập kế hoạch xếp xe (docs 09 §4.2 bước 1–2): chọn lô giao nguyên xe (kho xuất theo lô đã chọn), loại xe, chế độ rồi tạo + tính. Cần
  * `fulfillment-load-plans:VIEW_PAGE`, `:READ` (đọc lô ứng viên) và `:CREATE` — UI-only, Backend phải re-check.
  */
 export function LoadPlanCreate() {
