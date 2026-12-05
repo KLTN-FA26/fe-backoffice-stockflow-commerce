@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Download,
   History,
   Package,
   Plus,
@@ -43,7 +44,7 @@ import { HandOverDialog } from "./HandOverDialog";
 import { PackingSheetAction } from "./PackingSheetAction";
 import { PrintHistoryDialog } from "./PrintHistoryDialog";
 import { StartCheckButton } from "./StartCheckButton";
-import { usePrintSetPreview } from "./usePrintSetPreview";
+import { usePrintSetTab } from "./usePrintSetTab";
 
 import type { ReactNode } from "react";
 import type {
@@ -132,7 +133,8 @@ export function CartonCheckHeaderActions({
   const canPlanLoad = useCan(LOAD_PLAN_PERMISSIONS.create);
   const canOpenShipment = useCan(SHIPMENT_PERMISSIONS.read);
   const canOpenOrder = useCanOpenOrder();
-  const printSet = usePrintSetPreview(session.taskId);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const printSet = usePrintSetTab(session.taskId, setPdfError);
   const [dialog, setDialog] = useState<"complete" | "handover" | "history" | null>(null);
 
   const model = stationActions(session, access, {
@@ -198,17 +200,39 @@ export function CartonCheckHeaderActions({
           <ActionTrigger
             icon={Printer}
             label={`${A.printAll} (${printableCartons(session).length})`}
-            onClick={() => labelPrint.openPrint({ lpns: undefined, autoGenerate: false })}
+            loading={labelPrint.printing}
+            onClick={() => labelPrint.openPrint({ lpns: undefined })}
           />
         );
       case "printSheet":
-        return <PackingSheetAction taskId={session.taskId} label={A.printSheet} />;
+        return (
+          <PackingSheetAction taskId={session.taskId} label={A.printSheet} onError={setPdfError} />
+        );
       case "printHistory":
         return (
           <ActionTrigger
             icon={History}
             label={A.printHistory(session.printSetHistory.length)}
             onClick={() => setDialog("history")}
+          />
+        );
+      case "downloadSet":
+        return (
+          <ActionTrigger
+            icon={Download}
+            label={A.downloadSet}
+            disabled={access.held}
+            loading={printSet.isPending}
+            onClick={printSet.download}
+          />
+        );
+      case "downloadSheet":
+        return (
+          <PackingSheetAction
+            taskId={session.taskId}
+            label={A.downloadSheet}
+            onError={setPdfError}
+            download
           />
         );
       case "backToOrder":
@@ -286,13 +310,17 @@ export function CartonCheckHeaderActions({
       {created && <p className={HINT}>{created}</p>}
       {blockedReason && <p className={HINT}>{blockedReason}</p>}
       {holdText && access.canPrintSet && !blockedReason && <p className={HINT}>{holdText}</p>}
+      {pdfError && (
+        <p role="alert" className="text-danger max-w-[22rem] text-right text-xs">
+          {pdfError}
+        </p>
+      )}
       {labelPrint.error && (
         <p role="alert" className="text-danger max-w-[22rem] text-right text-xs">
           {labelPrint.error}
         </p>
       )}
       {idle && <p className={HINT}>{idle}</p>}
-      {printSet.dialog}
       {dialog === "complete" && (
         <CompleteDialog session={session} onClose={() => setDialog(null)} />
       )}

@@ -228,6 +228,8 @@ export type StationAction =
   | "printLabels"
   | "printSheet"
   | "printHistory"
+  | "downloadSet"
+  | "downloadSheet"
   | "backToOrder"
   | "openShipment"
   | "handOver"
@@ -290,6 +292,13 @@ export function stationActions(
     ...(sheet ? (["printSheet"] as const) : []),
     ...(history ? (["printHistory"] as const) : []),
   ];
+  // Tải PDF (anh chốt 05/12/2026: xem ở tab mới, tải về nằm trong ▾): mẫu in khi đã tạo và chưa cũ, phiếu In toàn bộ
+  const downloads: StationAction[] = [
+    ...(access.canPrintSet && (step === "print" || step === "done")
+      ? (["downloadSet"] as const)
+      : []),
+    ...(sheet ? (["downloadSheet"] as const) : []),
+  ];
   const none = { recreateDisabled: false, readyShipment };
 
   if (step === null) {
@@ -308,6 +317,7 @@ export function stationActions(
       ...(open ? (["openShipment"] as const) : []),
       ...(sheet ? (["printSheet"] as const) : []),
       ...(history ? (["printHistory"] as const) : []),
+      ...downloads,
       ...tail,
     ];
     const [primary = null, ...menu] = candidates;
@@ -320,7 +330,7 @@ export function stationActions(
   }
   return {
     primary: "printSet",
-    menu: [...prints, "recreateSet", ...tail],
+    menu: [...prints, "recreateSet", ...downloads, ...tail],
     recreateDisabled: true,
     readyShipment,
   };

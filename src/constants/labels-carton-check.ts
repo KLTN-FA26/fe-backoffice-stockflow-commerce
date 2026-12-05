@@ -90,6 +90,9 @@ export const CARTON_CHECK_UI_LABELS = {
     /** "In toàn bộ" trong ▾ của góc phải trên (bảng LPN ↔ mã nhãn). */
     printSheet: "In toàn bộ (bảng LPN ↔ mã nhãn)",
     printHistory: (count: number) => `Lịch sử in (${count} lần)`,
+    /** Tải về máy (PDF mở ở tab mới khi bấm In; tải về nằm trong ▾ — anh chốt 05/12/2026). */
+    downloadSet: "Tải PDF mẫu in",
+    downloadSheet: "Tải PDF In toàn bộ",
     planLoad: "Lập kế hoạch xếp xe",
     backToOrder: (orderNumber: string) => `Về đơn ${orderNumber}`,
     openShipment: (code: string) => `Mở lô giao ${code}`,

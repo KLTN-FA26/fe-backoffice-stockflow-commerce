@@ -52,7 +52,7 @@ export function CartonsSection({
           session={session}
           access={access}
           handlers={{
-            onPrint: (target) => labelPrint.openPrint({ lpns: [target.lpn], autoGenerate: false }),
+            onPrint: (target) => labelPrint.openPrint({ lpns: [target.lpn] }),
             onReprint: (target) => setDialog({ kind: "reprint", carton: target }),
             onReprintLpn: lpnLabelSlot
               ? (target) => setDialog({ kind: "lpn", lpn: target.lpn })
@@ -73,9 +73,9 @@ export function CartonsSection({
           session={session}
           carton={dialog.carton}
           onClose={() => setDialog(null)}
-          onReprinted={(lpn) => {
+          onReprinted={(lpn, tab) => {
             setDialog(null);
-            labelPrint.openPrint({ lpns: [lpn], autoGenerate: true });
+            labelPrint.openPrint({ lpns: [lpn], tab });
           }}
         />
       )}

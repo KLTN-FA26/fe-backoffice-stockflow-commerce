@@ -24,7 +24,6 @@ import { CartonLinesSection } from "./carton-check/CartonLinesSection";
 import { CartonTryScanCard } from "./carton-check/CartonTryScanCard";
 import { CartonsSection } from "./carton-check/CartonsSection";
 import { ShipmentsSection } from "./carton-check/ShipmentsSection";
-import { ShippingLabelsDialog } from "./carton-check/ShippingLabelsDialog";
 import { useLabelPrint } from "./carton-check/useLabelPrint";
 import { FulfillmentLoadError } from "./FulfillmentLoadError";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
@@ -179,14 +178,6 @@ function CartonCheckStationReady({
             </div>
           )}
         </div>
-        {labelPrint.dialog && (
-          <ShippingLabelsDialog
-            taskId={session.taskId}
-            lpns={labelPrint.dialog.lpns}
-            autoGenerate={labelPrint.dialog.autoGenerate}
-            onClose={labelPrint.closePrint}
-          />
-        )}
       </div>
     </InWorkspaceWarehouse>
   );

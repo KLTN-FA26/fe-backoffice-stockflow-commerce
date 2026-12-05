@@ -44,11 +44,31 @@ const PDF = `${CARTON_CHECK_PATH}/shipping-labels`;
 const COMPLETION = `${CARTON_CHECK_PATH}/packing-completion`;
 const cartonPath = (lpn: string, action: string) => `${CARTON_CHECK_PATH}/cartons/${lpn}/${action}`;
 
+/** Tab mới mà PDF mở vào (anh chốt 05/12/2026: mọi PDF của trạm mở ở tab mới, không xem trước trong trang). */
+let tabs: { location: { href: string }; closed: boolean; close: () => void; opener: unknown }[] =
+  [];
+const lastTab = () => tabs[tabs.length - 1];
+
 beforeEach(() => {
-  // jsdom không có blob URL — hộp thoại PDF cần để xem trước / tải xuống
+  // jsdom không có blob URL
   URL.createObjectURL = vi.fn(() => "blob:carton-labels");
   URL.revokeObjectURL = vi.fn();
+  tabs = [];
+  vi.spyOn(window, "open").mockImplementation(() => {
+    const tab = { location: { href: "" }, closed: false, close: vi.fn(), opener: null };
+    tabs.push(tab);
+    return tab as unknown as Window;
+  });
 });
+
+/** PDF đã mở ở tab mới (tab thứ `index`, mặc định tab cuối). */
+async function expectPdfTab(index?: number) {
+  await waitFor(() =>
+    expect((index === undefined ? lastTab() : tabs[index])?.location.href).toBe(
+      "blob:carton-labels",
+    ),
+  );
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -127,7 +147,7 @@ describe("CartonCheckStation — phiên chưa bắt đầu (Pending)", () => {
     expect(post).toHaveBeenCalledWith(START);
     await waitFor(() => expect(post).toHaveBeenCalledWith(LABELS, undefined));
     // In là việc của "In bộ mẫu in": bắt đầu phiên không tự mở hộp PDF nhãn
-    expect(screen.queryByTitle(L.labels.preview)).toBeNull();
+    expect(window.open).not.toHaveBeenCalled();
     expect(post.mock.calls.map((call) => call[0])).not.toContain(
       `${CARTON_CHECK_PATH}/shipping-labels`,
     );
@@ -363,12 +383,11 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(screen.getByText(L.printSet.completeAfterCreate)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
     await user.click(screen.getByRole("button", { name: L.action.createSet }));
-    expect(await screen.findByTitle(L.printSet.preview)).toHaveAttribute(
-      "src",
-      "blob:carton-labels",
-    );
+    // Mở ở tab mới, không hộp xem trước trong trang
+    await expectPdfTab();
+    expect(window.open).toHaveBeenCalledWith("", "_blank");
+    expect(screen.queryByTitle(L.printSet.preview)).toBeNull();
     expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
-    await user.click(screen.getByRole("button", { name: L.printSet.close }));
     expect(await screen.findByRole("button", { name: L.action.printSet })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.createSet })).toBeNull();
     expect(
@@ -393,12 +412,10 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(main).toHaveClass("rounded-r-none");
     expect(caret).toHaveClass("rounded-l-none");
     await user.click(main);
-    await screen.findByTitle(L.printSet.preview);
-    await user.click(screen.getByRole("button", { name: L.printSet.close }));
+    await expectPdfTab(0);
     await user.click(screen.getByRole("button", { name: L.action.printSet }));
-    await screen.findByTitle(L.printSet.preview);
+    await expectPdfTab(1);
     expect(post.mock.calls.filter((call) => call[0] === PRINT_SET_PATH)).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: L.printSet.close }));
 
     await user.click(caret);
     expect(
@@ -409,6 +426,19 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     const recreate = screen.getByRole("button", { name: L.action.recreateSet });
     expect(recreate).toBeDisabled();
     expect(recreate).toHaveAttribute("title", L.action.recreateSetIdle);
+  });
+
+  it("'Tải PDF mẫu in' (trong ▾) tải file về máy, không mở tab; BE vẫn ghi lần in (POST print-set)", async () => {
+    const user = userEvent.setup();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const { post } = renderCartonCheckStation({
+      session: allPrintedSession(),
+      post: () => ({ [PRINT_SET_PATH]: pdfBlob }),
+    });
+    await pickPrintMore(user, L.action.downloadSet);
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
+    expect(window.open).not.toHaveBeenCalled();
   });
 
   it("Lịch sử in (n lần) mở danh sách từng lần in: lúc in, người in, số nhãn", async () => {
@@ -444,9 +474,8 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(screen.getByText(L.printSet.completeAfterRecreate)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
     await user.click(screen.getByRole("button", { name: L.action.recreateSet }));
-    await screen.findByTitle(L.printSet.preview);
+    await expectPdfTab();
     expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
-    await user.click(screen.getByRole("button", { name: L.printSet.close }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: L.action.complete })).toBeEnabled(),
     );
@@ -473,7 +502,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(screen.getByRole("button", { name: L.action.printHistory(2) })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.recreateSet })).toBeNull();
     await user.click(screen.getByRole("button", { name: L.action.reprintSet }));
-    await screen.findByTitle(L.printSet.preview);
+    await expectPdfTab();
     expect(post).toHaveBeenCalledWith(PRINT_SET_PATH, undefined, PRINT_OPTIONS);
   });
 
@@ -486,7 +515,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(screen.queryByRole("button", { name: L.action.reprintSet })).toBeNull();
   });
 
-  it("Tạo mẫu in lỗi → một câu ngắn trong hộp, không có bản in, không toast", async () => {
+  it("Tạo mẫu in lỗi → đóng tab trống, một câu ngắn dưới nút, không toast", async () => {
     const user = userEvent.setup();
     const error = vi.spyOn(toast, "error").mockImplementation(() => "");
     renderCartonCheckStation({
@@ -501,7 +530,7 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
     expect(
       await screen.findByText(CARTON_CHECK_ERROR_MESSAGES.PACK_STATE_CONFLICT),
     ).toBeInTheDocument();
-    expect(screen.queryByTitle(L.printSet.preview)).toBeNull();
+    expect(lastTab()?.close).toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -557,25 +586,23 @@ describe("CartonCheckStation — mẫu in ở góc phải trên: Tạo → In (n
         expect.objectContaining({ responseType: "blob" }),
       ),
     );
+    expect(window.open).toHaveBeenCalledWith("", "_blank");
   });
 });
 
 describe("CartonCheckStation — PDF nhãn và in lại (docs 08 §4.3)", () => {
-  it("In nhãn các thùng đã có nhãn (trong ▾): PDF không chọn thùng; tạo file khi bấm 'Tạo file nhãn'", async () => {
+  it("In nhãn các thùng đã có nhãn (trong ▾): PDF không chọn thùng, mở ở tab mới", async () => {
     const user = userEvent.setup();
     const { post } = renderCartonCheckStation({
       session: allPrintedSession(),
       post: () => ({ [PDF]: pdfBlob }),
     });
     await pickPrintMore(user, new RegExp(L.action.printAll));
-    expect(screen.getByText(L.labels.descriptionAll)).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: L.labels.generate }));
-    expect(await screen.findByTitle(L.labels.preview)).toBeInTheDocument();
+    await expectPdfTab();
     expect(post.mock.calls[0]?.[1]).toBeUndefined();
   });
 
-  it("PDF lỗi (409 LABEL_NOT_PRINTED) → báo trong hộp thoại, không có xem trước", async () => {
+  it("PDF lỗi (409 LABEL_NOT_PRINTED) → đóng tab trống, báo một câu ngắn", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
       session: allPrintedSession(),
@@ -586,11 +613,10 @@ describe("CartonCheckStation — PDF nhãn và in lại (docs 08 §4.3)", () => 
       }),
     });
     await pickPrintMore(user, new RegExp(L.action.printAll));
-    await user.click(screen.getByRole("button", { name: L.labels.generate }));
     expect(
       await screen.findByText(CARTON_CHECK_ERROR_MESSAGES.LABEL_NOT_PRINTED),
     ).toBeInTheDocument();
-    expect(screen.queryByTitle(L.labels.preview)).toBeNull();
+    expect(lastTab()?.close).toHaveBeenCalled();
   });
 
   it("In lại nhãn: xác nhận → POST label-reprint?fromVersion=<đang dán>, rồi mở PDF (chỉ in, không quét lại); nhãn in xong thì thùng hết 'Cần in lại nhãn'", async () => {
@@ -614,7 +640,7 @@ describe("CartonCheckStation — PDF nhãn và in lại (docs 08 §4.3)", () => 
     expect(screen.getByText(L.reprint.description(1))).toBeInTheDocument();
     expect(screen.getByText(L.reprint.reasonNote)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: L.reprint.submit }));
-    expect(await screen.findByTitle(L.labels.preview)).toBeInTheDocument();
+    await expectPdfTab();
     expect(post).toHaveBeenCalledWith(cartonPath("LPN000001", "label-reprint"), undefined, {
       params: { fromVersion: 1, reason: undefined },
     });
@@ -623,7 +649,6 @@ describe("CartonCheckStation — PDF nhãn và in lại (docs 08 §4.3)", () => 
       { lpns: ["LPN000001"] },
       { responseType: "blob", headers: { Accept: "application/pdf, application/json" } },
     );
-    await user.click(screen.getByRole("button", { name: L.labels.close }));
     await waitFor(() =>
       expect(within(rowOf("LPN000001")).queryByText(L.cartons.phase.needsReprint)).toBeNull(),
     );
