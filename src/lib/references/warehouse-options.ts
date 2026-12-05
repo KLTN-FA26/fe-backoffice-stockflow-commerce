@@ -37,6 +37,11 @@ const warehouseOptionPageSchema = z.object({ items: z.array(warehouseOptionSchem
 
 export type WarehouseOption = z.infer<typeof warehouseOptionSchema>;
 
+/** Nhãn kho hiển thị: "mã · tên" (chưa có mã thì chỉ tên). */
+export function warehouseOptionLabel(warehouse: Pick<WarehouseOption, "code" | "name">): string {
+  return warehouse.code ? `${warehouse.code} · ${warehouse.name}` : warehouse.name;
+}
+
 export const warehouseOptionKeys = {
   all: ["references", "warehouses"] as const,
   active: () => [...warehouseOptionKeys.all, "active"] as const,

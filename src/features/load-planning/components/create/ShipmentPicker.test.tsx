@@ -57,7 +57,6 @@ function renderPicker(
   const onSetAll = vi.fn();
   render(
     <ShipmentPicker
-      warehouseId="wh-1"
       candidates={candidates}
       loading={false}
       failed={null}
