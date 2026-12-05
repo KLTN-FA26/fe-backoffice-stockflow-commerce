@@ -17,7 +17,13 @@ import type { ModelStageProps } from "./ModelStage";
  * can be expanded over the page. Loaded on demand by `ModelViewSlot` (three.js and react-three-fiber come with it),
  * only when there is something to show.
  */
-export function PrintModelView(props: Omit<ModelStageProps, "stamp" | "fill">) {
+export function PrintModelView({
+  intro = LABELS.intro,
+  ...props
+}: Omit<ModelStageProps, "stamp" | "fill"> & {
+  /** The sentence under the title: checking a file before saving it (default), or viewing the stored one. */
+  intro?: string;
+}) {
   const stamp = useThemeStamp();
   const { template, model } = props;
   return (
@@ -25,7 +31,7 @@ export function PrintModelView(props: Omit<ModelStageProps, "stamp" | "fill">) {
       <h3 id="print-config-view" className="text-ink-primary text-sm font-semibold">
         {LABELS.title}
       </h3>
-      <p className="text-ink-secondary text-[0.8125rem]">{LABELS.intro}</p>
+      <p className="text-ink-secondary text-[0.8125rem]">{intro}</p>
       <div className="grid items-stretch gap-3 xl:grid-cols-2">
         {/* The flat sheet on the left, the 3D model on the right. */}
         <ExpandablePanel title={LABELS.sheetsTitle} centered>
