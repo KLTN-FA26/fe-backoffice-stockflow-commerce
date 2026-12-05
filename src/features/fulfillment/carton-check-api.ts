@@ -7,15 +7,8 @@
  * "Thử quét" (`getScanPreview`) chỉ đọc. Parse zod một lần tại biên.
  */
 
-import {
-  UI_LABELS,
-  CARTON_STATUS,
-  PACK_API_STATUSES,
-  PACK_STATUS_BY_API,
-  PAGE_SIZE,
-} from "@/constants";
+import { CARTON_STATUS, PACK_API_STATUSES, PACK_STATUS_BY_API, PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
-import { getFile } from "@/lib/api/file-download";
 
 import { toFulfillmentTask } from "./api";
 import {
@@ -221,23 +214,9 @@ export async function printShippingLabels({
 }
 
 /**
- * Bản in CẢ PHIÊN kiểu phiếu lấy hàng (anh chốt 02/12; mỗi dòng: LPN bên trái | mã nhãn vận chuyển bên phải, QR + Code
- * 128). Đường dẫn `GET /fulfillment/tasks/{taskId}/packing-sheet` đã khớp BE PR #573 (`CartonCheckController#labelSheet`,
- * 409 `LABEL_NOT_PRINTED` khi chưa thùng nào có nhãn).
- */
-const PACKING_SHEET_SEGMENT = "packing-sheet";
-
-export function getPackingSheet(taskId: string): Promise<ShippingLabelsPdf> {
-  return getFile(
-    `${taskPath(taskId)}/${PACKING_SHEET_SEGMENT}`,
-    UI_LABELS.cartonCheck.sheet.fallbackFile,
-  );
-}
-
-/**
- * "In bộ mẫu in" (BE-1, XUAT3-KT): MỘT file PDF = nhãn 100 × 150 mm của mọi thùng chưa loại, chưa vào shipment + bảng "In
- * toàn bộ". BE phát nhãn còn thiếu trước (409 `PACK_ORDER_ON_HOLD`, 422 `CARTON_SPEC_UNMEASURED`), rồi GHI lần in (người,
- * lúc, số nhãn; phiên bản nhãn đã in của từng thùng) trong một giao dịch — render lỗi thì không ghi gì. Quyền
+ * "In bộ mẫu in" (BE-1, XUAT3-KT): MỘT file PDF = nhãn 100 × 150 mm của mọi thùng chưa loại, chưa bàn giao, và chỉ nhãn
+ * (không còn bảng "In toàn bộ", anh chốt 05/12/2026). BE phát nhãn còn thiếu trước
+ * (409 `PACK_ORDER_ON_HOLD`, 422 `CARTON_SPEC_UNMEASURED`), rồi GHI lần in (người, lúc, số nhãn; phiên bản nhãn đã in của từng thùng) trong một giao dịch — render lỗi thì không ghi gì. Quyền
  * `fulfillment-packing:UPDATE`, không kiểm người bắt đầu; 409 `PACK_STATE_CONFLICT` khi phiên chưa bắt đầu / đã huỷ, 409
  * `LABEL_NOT_PRINTED` khi không có thùng nào để in. In lại = một lần in nữa (kèm thùng nhận thêm). Kết quả in đọc ở
  * `printSet` của phiên → nơi gọi làm mới phiên.

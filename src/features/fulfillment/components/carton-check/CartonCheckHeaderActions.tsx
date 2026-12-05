@@ -43,7 +43,6 @@ import { Button } from "@/components/ui/button";
 import { assigneeLabel } from "../primitives";
 import { CompleteDialog } from "./CompleteDialog";
 import { HandOverDialog } from "./HandOverDialog";
-import { PackingSheetAction } from "./PackingSheetAction";
 import { PrintHistoryDialog } from "./PrintHistoryDialog";
 import { StartCheckButton } from "./StartCheckButton";
 import { usePrintSetTab } from "./usePrintSetTab";
@@ -110,7 +109,7 @@ function createdLine(session: CartonCheckSession): string | null {
 /**
  * Nút của trạm kiểm thùng ở góc phải trên, cùng hàng với số đơn — cùng chỗ, cùng kiểu với "Biên bản bàn giao" của trang
  * chuyến (anh chốt 05/12/2026; quy tắc nút chia 04/12/2026: một nút chính + ▾ dính liền). Nút chia chỉ chứa việc PDF: Tạo
- * nhãn thùng → In / Xem / Tải nhãn thùng (bao nhiêu lần cũng được, cả sau bàn giao), In toàn bộ, Lịch sử in. "← Về đơn" và
+ * nhãn thùng → In / Xem / Tải nhãn thùng (bao nhiêu lần cũng được, cả sau bàn giao), Lịch sử in. "← Về đơn" và
  * "→ Lập kế hoạch xếp xe" (sau "Đã kiểm thùng") là nút riêng. Đã cũ (thùng thêm / bị loại / nhãn in lại) → "Tạo lại mã vận
  * đơn" và "Đã kiểm thùng" chờ tới khi tạo lại. Nút theo `stationActions` (quyền + trạng thái) — không rải if/else trong JSX.
  * UI-only — Backend phải re-check.
@@ -204,16 +203,6 @@ export function CartonCheckHeaderActions({
             onClick={() => labelPrint.openPrint({ lpns: undefined })}
           />
         );
-      case "printSheet":
-        return (
-          <PackingSheetAction
-            taskId={session.taskId}
-            label={A.printSheet}
-            onError={setPdfError}
-            disabled={gone}
-            title={goneTitle}
-          />
-        );
       case "printHistory":
         return (
           <ActionTrigger
@@ -231,17 +220,6 @@ export function CartonCheckHeaderActions({
             title={goneTitle}
             loading={printSet.isPending}
             onClick={printSet.download}
-          />
-        );
-      case "downloadSheet":
-        return (
-          <PackingSheetAction
-            taskId={session.taskId}
-            label={A.downloadSheet}
-            onError={setPdfError}
-            download
-            disabled={gone}
-            title={goneTitle}
           />
         );
       case "openShipment":

@@ -22,11 +22,7 @@ import {
   reprintMockCarton,
 } from "./mock-carton-check-session";
 import { PackError } from "./mock-pack-error";
-import {
-  mockPackingSheetPdf,
-  mockPrintSetPdf,
-  mockShippingLabelsPdf,
-} from "./mock-shipping-labels-pdf";
+import { mockShippingLabelsPdf } from "./mock-shipping-labels-pdf";
 import { builtCheckSessions, getCheckSession } from "./mock-routes-carton-check-store";
 import {
   omitUndefined,
@@ -437,7 +433,7 @@ function registerCartonWrites(): void {
     }
   });
 
-  // BE-1 "In bộ mẫu in": MỘT PDF = nhãn từng thùng + bảng "In toàn bộ"; phát nhãn thiếu rồi ghi lần in. packing:UPDATE, KHÔNG
+  // BE-1 "In bộ mẫu in": MỘT PDF = nhãn từng thùng, chỉ nhãn; phát nhãn thiếu rồi ghi lần in. packing:UPDATE, KHÔNG
   // kiểm người bắt đầu; phiên chưa bắt đầu / đã huỷ hoặc đơn không còn ở khâu kho → PACK_STATE_CONFLICT.
   registerMockRoute("POST", `${TASK}/print-set`, async (config) => {
     const ctx = await load(config, WORK, true);
@@ -464,7 +460,7 @@ function registerCartonWrites(): void {
       );
       return {
         status: 200,
-        data: mockPrintSetPdf(order, printed),
+        data: mockShippingLabelsPdf(order, printed),
         headers: {
           "content-type": "application/pdf",
           "content-disposition": `attachment; filename="bo-mau-in-${order.orderNumber}.pdf"`,
@@ -495,26 +491,6 @@ function registerCartonWrites(): void {
         ),
       }),
     );
-  });
-
-  // Phiếu cả phiên (LPN | mã nhãn vận chuyển). Đường dẫn chưa có trong SPEC §3 — BE xác nhận.
-  registerMockRoute("GET", `${TASK}/packing-sheet`, async (config) => {
-    const ctx = await load(config, READ_LABELS, false);
-    if (failed(ctx)) return ctx;
-    const rows = ctx.session.cartons.filter((c) => c.status !== "REMOVED" && c.labelVersion > 0);
-    if (rows.length === 0) {
-      return asFailure(
-        new PackError(409, "LABEL_NOT_PRINTED", "No carton of this order has a label yet"),
-      );
-    }
-    return {
-      status: 200,
-      data: mockPackingSheetPdf(ctx.order, rows),
-      headers: {
-        "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="packing-sheet-${ctx.order.orderNumber}.pdf"`,
-      },
-    };
   });
 }
 
