@@ -16,6 +16,8 @@ const COLUMNS = L.queueColumns;
 
 export interface QueueColumnContext {
   selfId: string | null;
+  /** Tên hiển thị của tài khoản đang đăng nhập — dùng khi BE chưa trả tên người kiểm của chính mình. */
+  selfName?: string | null;
   /** Link trạm kiểm thùng — trong tab theo kho (`WORKSPACE_PATHS.packingTask`). */
   detailHref: (taskId: string) => string;
 }
@@ -27,6 +29,7 @@ const dim = (row: CartonCheckQueueRow) => (row.holdReason ? HELD_DIM : undefined
 /** Cột hàng chờ kiểm thùng — đúng field BE `CartonCheckQueueRowResponse`. */
 export function buildQueueColumns({
   selfId,
+  selfName,
   detailHref,
 }: QueueColumnContext): ColumnDef<CartonCheckQueueRow>[] {
   return [
@@ -62,7 +65,7 @@ export function buildQueueColumns({
         if (!row.startedBy) return <span className={CELL.empty}>{L.noStarter}</span>;
         const mine = row.startedBy === selfId;
         return (
-          <span className={CELL.name}>{mine ? L.status.you : (row.startedByName ?? "—")}</span>
+          <span className={CELL.name}>{row.startedByName ?? (mine ? selfName : null) ?? "—"}</span>
         );
       },
     },

@@ -103,13 +103,15 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     });
   });
 
-  it("người đang kiểm là chính mình → hiện 'Bạn'", async () => {
+  it("người đang kiểm là chính mình → hiện tên tài khoản, không hiện 'Bạn'", async () => {
     renderQueue([
       queueRow({ status: "IN_PROGRESS", startedBy: PICKER_ID, startedByName: "Hoàng Anh Tuấn" }),
     ]);
     const row = (await screen.findByText("SO-20261010-000431")).closest("tr") as HTMLElement;
     expect(PICKER_ID).toBe(STARTER_ID);
-    expect(within(row).getByText(L.status.you)).toBeInTheDocument();
+    // Người lấy + người kiểm đều là tên này (cùng một người)
+    expect(within(row).getAllByText("Hoàng Anh Tuấn")).toHaveLength(2);
+    expect(within(row).queryByText("Bạn")).toBeNull();
   });
 
   it("lọc Người lấy trên header cột: thu hẹp trang đang xem, chip 'Tìm trong cột', không gọi lại API; X trả lại", async () => {
