@@ -2,10 +2,11 @@
 
 import { useWatch } from "react-hook-form";
 
-import { WAREHOUSE_PERMISSIONS } from "@/constants";
+import { QUOTE_PERMISSIONS, WAREHOUSE_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { useCan } from "@/lib/auth";
 import { useWarehouseOptions } from "@/lib/references/warehouse-options";
+import { useQuoteWarehouseHints } from "@/features/quote/warehouse-availability-queries";
 import { FormField } from "@/components/shared/FormField";
 import { OptionCombobox } from "@/components/shared/OptionCombobox";
 
@@ -22,6 +23,11 @@ const DIRTY = { shouldDirty: true, shouldValidate: true } as const;
  * contract is signed. Active warehouses only (`warehouse-warehouses:READ`, UI-only — Backend phải re-check: 404
  * WAREHOUSE_NOT_FOUND, 409 QUOTE_ORIGIN_WAREHOUSE_INACTIVE). A saved quote shows its warehouse by name even when the list
  * cannot be read.
+ *
+ * Owner decision 2026-12-06: the order ships from this warehouse unless Sales change it, so each warehouse carries a
+ * short hint for the form's current lines — enough stock or x/y cartons, enough or short of room (BE
+ * `POST /quotes/warehouse-availability`, `sales-quotes:UPDATE` only; any error shows no hint). The list keeps its order
+ * and nothing is picked for Sales.
  */
 export function QuoteOriginWarehouseField({
   form,
@@ -32,8 +38,12 @@ export function QuoteOriginWarehouseField({
   savedName?: string | null;
 }) {
   const canRead = useCan(WAREHOUSE_PERMISSIONS.read);
+  // UI-only — Backend phải re-check: both warehouse-availability endpoints are `sales-quotes:UPDATE`.
+  const canAsk = useCan(QUOTE_PERMISSIONS.update);
   const warehouses = useWarehouseOptions(canRead);
   const value = useWatch({ control: form.control, name: "originWarehouseId" }) ?? "";
+  const lines = useWatch({ control: form.control, name: "lines" });
+  const hints = useQuoteWarehouseHints(lines, canRead && canAsk);
   const error = form.formState.errors.originWarehouseId?.message;
   const options = (warehouses.data ?? [])
     .filter((warehouse) => warehouse.active)
@@ -41,6 +51,7 @@ export function QuoteOriginWarehouseField({
       value: warehouse.warehouseId,
       label: warehouse.name,
       detail: warehouse.code,
+      tag: hints.get(warehouse.warehouseId),
     }));
   const chosen = options.find((option) => option.value === value);
   const display = chosen ? chosen.label : value ? (savedName ?? "") : "";

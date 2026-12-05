@@ -190,6 +190,15 @@ export const QUOTE_FORM_LABELS = {
     failed: "Không tải được danh sách kho.",
     noAccess: "Bạn chưa có quyền xem kho.",
     hint: "Để ước tính phí",
+    /**
+     * Gợi ý 1–3 chữ ở cuối mỗi kho (quyết định chủ dự án 2026-12-06): đủ hàng / có x/y thùng (BE `holdsEveryLine`,
+     * `availableCartons`) và đủ / thiếu chỗ (BE `exceedsProjected`). Chỉ là gợi ý, Sale tự chọn kho.
+     */
+    stock: {
+      full: "Đủ hàng",
+      partial: (available: number, cartons: number) => `Có ${available}/${cartons} thùng`,
+    },
+    room: { enough: "Đủ chỗ", short: "Thiếu chỗ" },
   },
   /** VC-10: cartons of each line in each planned batch (HOP-DONG-API §1.2). */
   batchGrid: {

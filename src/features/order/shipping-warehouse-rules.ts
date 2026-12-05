@@ -80,16 +80,31 @@ export function isWarehouseLocked(coverage: ShippingCoverage | undefined): boole
 }
 
 /**
- * Kho chọn sẵn khi mở hộp thoại: kho đầu danh sách — BE đã xếp theo gợi ý (docs 17 §4.2 bước 2, KE-HOACH §5.1 "kho đứng
- * đầu gắn nhãn Gợi ý"). Đơn đã có kho xuất (đang đổi kho) thì không chọn sẵn — đổi là việc Sale chủ động. Sale vẫn phải
- * bấm "Chọn kho và giữ hàng".
+ * Kho chọn sẵn khi mở hộp thoại: kho của báo giá khi nó còn trong danh sách (còn hoạt động — quyết định chủ dự án
+ * 2026-12-06: kho báo giá là kho xuất, phí đã tính theo nó), không thì kho đầu danh sách — BE đã xếp theo gợi ý (docs 17
+ * §4.2 bước 2, KE-HOACH §5.1 "kho đứng đầu gắn nhãn Gợi ý"). Đơn đã có kho xuất (đang đổi kho) thì không chọn sẵn — đổi là
+ * việc Sale chủ động. Sale vẫn phải bấm "Chọn kho và giữ hàng".
  */
 export function defaultWarehouseId(
   warehouses: readonly ShippingWarehouseOption[],
   chosenWarehouseId: string | null | undefined,
+  quotedWarehouseId?: string | null,
 ): string {
   if (chosenWarehouseId) return "";
-  return warehouses[0]?.warehouseId ?? "";
+  const quoted = warehouses.find((w) => w.warehouseId === quotedWarehouseId);
+  return quoted?.warehouseId ?? warehouses[0]?.warehouseId ?? "";
+}
+
+/**
+ * Tên kho báo giá khi Sale đang chọn một kho khác nó — để nhắc "Phí đã tính theo kho X" (quyết định chủ dự án
+ * 2026-12-06; không cần lý do, phí không đổi). `null` khi chưa chọn gì, đơn không có kho báo giá, hoặc chọn đúng kho đó.
+ */
+export function quotedWarehouseMismatch(
+  quoted: { warehouseId: string; warehouseName: string } | null | undefined,
+  warehouseId: string,
+): string | null {
+  if (!quoted || !warehouseId || quoted.warehouseId === warehouseId) return null;
+  return quoted.warehouseName;
 }
 
 /** Có cảnh báo sức chứa (một câu duy nhất — BR-25, chỉ cảnh báo). */
@@ -99,12 +114,15 @@ export const hasCapacityWarning = (option: ShippingWarehouseOption): boolean =>
 /**
  * Chọn một kho khác kho gợi ý (đầu danh sách) trong khi kho gợi ý đang có sẵn hàng của đơn → hỏi xác nhận trước khi gửi,
  * vì số thùng đó sẽ không dùng cho đơn này (KE-HOACH §5.1, HOP-DONG-API-1 §E5). Trả kho gợi ý khi cần hỏi, không thì `null`.
+ * Chọn đúng kho của báo giá thì không hỏi: đó là kho đã thoả với khách và tính phí (quyết định chủ dự án 2026-12-06).
  */
 export function recommendedStockSkipped(
   warehouses: readonly ShippingWarehouseOption[],
   warehouseId: string,
+  quotedWarehouseId?: string | null,
 ): ShippingWarehouseOption | null {
   const first = warehouses[0];
   if (!first || first.warehouseId === warehouseId || first.availableCartons <= 0) return null;
+  if (quotedWarehouseId && warehouseId === quotedWarehouseId) return null;
   return first;
 }
