@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
+import { RECEIVABLES_REPORT_PERMISSIONS } from "@/constants/payment";
 
 import { contractDraft } from "../__fixtures__/contract";
 import { apiCreditPosition, apiOrderPage } from "../__fixtures__/order";
@@ -141,5 +142,44 @@ describe("Hợp đồng chờ duyệt tín dụng trước khi gửi (15 BR-11, 
   it("Hàng chờ rỗng → thông báo trong bảng", async () => {
     renderQueue(ORDER_PERMISSION_SETS.accountant, []);
     expect(await screen.findByText("Không có hợp đồng chờ duyệt")).toBeInTheDocument();
+  });
+});
+
+describe("K3: quá hạn lúc gửi duyệt và hôm nay", () => {
+  it("Kế toán đọc được công nợ: thấy số chụp lúc gửi và số tính hôm nay (overdueForCreditCheck) của đúng khách", async () => {
+    const get = mockOrderApiGet(
+      [...ORDER_PERMISSION_SETS.accountant, RECEIVABLES_REPORT_PERMISSIONS.read],
+      {
+        "/orders/credit-holds": () => apiOrderPage([]),
+        "/orders/contract-credit-reviews": () => page([{ ...review, overdueAmount: 12_000_000 }]),
+        [`/orders/credit-position/${CUSTOMER_ID}`]: () => apiCreditPosition,
+        "/reports/receivables": () => ({
+          rows: page([
+            { customerId: CUSTOMER_ID, overdueForCreditCheck: 30_000_000, currency: "VND" },
+          ]),
+        }),
+      },
+    );
+    renderOrderScreen(<CreditHoldList />, "?tab=contracts");
+    const row = (await screen.findByText(review.contractNumber)).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Lúc gửi duyệt")).toBeInTheDocument();
+    expect(within(row).getByText(/12\.000\.000/)).toBeInTheDocument();
+    expect(within(row).getByText("Hôm nay")).toBeInTheDocument();
+    expect(await within(row).findByText(/30\.000\.000/)).toBeInTheDocument();
+    const call = get.mock.calls.find((c) => c[0] === "/reports/receivables");
+    expect((call?.[1] as { params: { customerId: string } }).params.customerId).toBe(CUSTOMER_ID);
+  });
+
+  it("không đọc được công nợ: chỉ số lúc gửi, không gọi báo cáo", async () => {
+    const get = mockOrderApiGet(ORDER_PERMISSION_SETS.accountant, {
+      "/orders/credit-holds": () => apiOrderPage([]),
+      "/orders/contract-credit-reviews": () => page([review]),
+      [`/orders/credit-position/${CUSTOMER_ID}`]: () => apiCreditPosition,
+    });
+    renderOrderScreen(<CreditHoldList />, "?tab=contracts");
+    const row = (await screen.findByText(review.contractNumber)).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Lúc gửi duyệt")).toBeInTheDocument();
+    expect(within(row).queryByText("Hôm nay")).not.toBeInTheDocument();
+    expect(get.mock.calls.some((c) => c[0] === "/reports/receivables")).toBe(false);
   });
 });

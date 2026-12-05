@@ -5,6 +5,7 @@
  */
 
 import { ASSISTANT_PERMISSIONS } from "@/constants/assistant";
+import { BANK_TRANSACTION_PERMISSIONS } from "@/constants/bank-transaction";
 import { CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
 import { EINVOICE_PERMISSIONS, EINVOICE_SETTINGS_PERMISSIONS } from "@/constants/einvoice";
 import {
@@ -65,6 +66,7 @@ import {
   QC_TASK_PERMISSIONS,
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
+  REPORTING_FINANCE_PERMISSIONS,
   REPORTING_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
@@ -309,7 +311,17 @@ const PAY_ACCOUNTANT = [
 // Seed BE V20261126000100 (`reporting-receivables`, công nợ theo khách): ACCOUNTANT đủ 3 action, SALES_STAFF VIEW_PAGE +
 // READ (không EXPORT: xuất là mang công nợ của mọi khách ra ngoài); SYSTEM_ADMIN giữ mọi quyền.
 const RECEIVABLES_ALL = Object.values(RECEIVABLES_REPORT_PERMISSIONS);
-const PAY_ACCOUNTANT_ALL = [...PAY_ACCOUNTANT, ...RECEIVABLES_ALL];
+// Seed BE V20270103000100 (giao dịch ngân hàng SePay): ACCOUNTANT và SYSTEM_ADMIN đủ VIEW_PAGE + READ + UPDATE.
+const BANK_TRANSACTION_ALL = Object.values(BANK_TRANSACTION_PERMISSIONS);
+// Màn tài chính (`reporting-finance`, duyệt 05/12): ACCOUNTANT và SYSTEM_ADMIN VIEW_PAGE + READ; SALES_MANAGER được cấp
+// thêm ở V20270325000400 (seed role QLKD); SALES_STAFF không có.
+const REPORTING_FINANCE_ALL = Object.values(REPORTING_FINANCE_PERMISSIONS);
+const PAY_ACCOUNTANT_ALL = [
+  ...PAY_ACCOUNTANT,
+  ...RECEIVABLES_ALL,
+  ...REPORTING_FINANCE_ALL,
+  ...BANK_TRANSACTION_ALL,
+];
 
 // Seed BE V20261120000300 (hoá đơn điện tử, docs 21): ACCOUNTANT và SYSTEM_ADMIN đủ 6 action `einvoices`;
 // cấu hình: ACCOUNTANT chỉ READ, SYSTEM_ADMIN READ + UPDATE; SALES_MANAGER chỉ VIEW_PAGE + READ hoá đơn.

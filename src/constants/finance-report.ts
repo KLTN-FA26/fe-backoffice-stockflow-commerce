@@ -43,6 +43,9 @@ export const FINANCE_INSTALLMENT_SETS = [
   "OVERDUE_31_60",
   "OVERDUE_61_90",
   "OVERDUE_OVER_90",
+  /** Thêm cho "Việc của bạn" của Kế toán (BE #646): dự kiến thu 30 ngày; quá hạn hoặc đến hạn 7 ngày. */
+  "DUE_30",
+  "DUE_OR_OVERDUE",
 ] as const;
 export type FinanceInstallmentSet = (typeof FINANCE_INSTALLMENT_SETS)[number];
 

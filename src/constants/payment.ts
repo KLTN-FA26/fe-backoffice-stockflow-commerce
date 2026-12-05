@@ -46,6 +46,16 @@ export const RECEIVABLES_REPORT_PERMISSIONS = {
   export: "reporting-receivables:EXPORT",
 } as const;
 
+/**
+ * Cho giao trước khi trả (accounting plan K5, BE `HandoverGrantController`): lý do bắt buộc, 1–500 ký tự
+ * (`GrantRequest @NotBlank @Size(max = 500)`). Ghi / huỷ dùng `sales-contracts:UPDATE` của Sale; đọc nhật ký dùng
+ * `payment-installments:READ`.
+ */
+export const HANDOVER_GRANT_REASON_MAX = 500;
+export const HANDOVER_GRANT_PAGE_SIZE = 20;
+/** BE `GET /handover-grants`: `size` trên 200 → 400. */
+export const HANDOVER_GRANT_MAX_PAGE_SIZE = 200;
+
 /* ── Route ───────────────────────────────────────────────────────────────────────────────── */
 
 const PAYMENT_BASE = "/admin/payment";

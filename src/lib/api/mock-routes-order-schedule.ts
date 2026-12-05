@@ -17,6 +17,7 @@
  */
 
 import { ORDER_DELIVERY_BATCH_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { toLocalIsoDate } from "@/lib/format/date";
 
 import { registerMockRoute } from "./mock-adapter";
@@ -35,6 +36,7 @@ import {
   windowInForce,
 } from "./mock-order-delivery-schedule";
 import { findWf02Order } from "./mock-contract-orders";
+import { mockBatchPayment } from "./mock-handover-grants";
 import {
   batchNeed,
   flowOfMockOrder,
@@ -113,8 +115,16 @@ function shipmentsFor(order: Order): readonly MockShipment[] {
 
 const today = () => toLocalIsoDate(new Date().toISOString());
 
-/** BE `DeliveryBatchService.Schedule` của một đơn. */
-function scheduleOf(order: Order) {
+/** Trạng thái hiển thị của một đợt giao (BE `stateOf`) — route cho giao trước kiểm đợt đã rời đi / đã đóng. */
+export function mockBatchState(order: Order, batch: MockBatch) {
+  return batchStateOf(order, batch, shipmentsFor(order), isClosed(order));
+}
+
+/**
+ * BE `DeliveryBatchService.Schedule` của một đơn. `withInstallments`: người xem có `payment-installments:READ` — khối
+ * thanh toán của đợt kèm các đợt thanh toán đang chặn; không thì chỉ số phải thu.
+ */
+function scheduleOf(order: Order, withInstallments: boolean) {
   const shipments = shipmentsFor(order);
   // Thùng của dòng và thùng đã giữ ở kho Sale chọn — cùng nguồn với tình trạng giữ hàng / releaseReadiness (soát luồng L2)
   const flow = flowOfMockOrder(order, backendStatus(order));
@@ -152,6 +162,8 @@ function scheduleOf(order: Order) {
           // BE `EvidenceMessage`: nội dung + giờ gửi của tin dùng làm bằng chứng (không chỉ id)
           ...(change.evidenceMessageId ? { evidenceMessage: evidenceMessageOf(change) } : {}),
         })),
+      // §C6 BS1 + K5 (BE #646): tiền phải thu trước khi bàn giao đợt; null khi đơn không có đợt thanh toán
+      payment: mockBatchPayment(order.orderId, batch.batchId, state, withInstallments),
     };
   });
   return {
@@ -226,7 +238,8 @@ export function registerOrderScheduleMockRoutes(): void {
     if (!(await hasMockPermission(ORDER_DELIVERY_BATCH_PERMISSIONS.read)))
       return fail(403, "FORBIDDEN", "Access denied");
     const order = await findOrder(pathParams(config).id ?? "");
-    if (order) return ok(scheduleOf(order));
+    if (order)
+      return ok(scheduleOf(order, await hasMockPermission(PAYMENT_INSTALLMENT_PERMISSIONS.read)));
     // Đơn WF-02 (báo giá → hợp đồng): lịch giao của hợp đồng, thùng đã giữ ở kho Sale chọn (soát luồng L2/L9)
     const wf02 = findWf02Order(pathParams(config).id ?? "");
     return wf02 ? ok(wf02ScheduleOf(flowOfWf02(wf02))) : notFound();
@@ -336,7 +349,7 @@ export function registerOrderScheduleMockRoutes(): void {
           useAuthStore.getState().user?.fullName ?? useAuthStore.getState().user?.username ?? null,
         changedAt: new Date().toISOString(),
       });
-      return ok(scheduleOf(order));
+      return ok(scheduleOf(order, await hasMockPermission(PAYMENT_INSTALLMENT_PERMISSIONS.read)));
     },
   );
 }

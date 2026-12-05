@@ -362,10 +362,13 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-pricing-settings:READ",
     "sales-pricing-settings:UPDATE",
     "sales-freight-budget-settings:UPDATE",
+    // V20270325000400 (quyết định 05/12): QLKD xem Tổng quan tài chính của Kế toán; Sổ dòng tiền vẫn không
+    "reporting-finance:VIEW_PAGE",
+    "reporting-finance:READ",
   ],
   accountant: [
     ...GRANTS_20261129.accountant,
-    // Màn tài chính duyệt 05/12/2026: Kế toán và Admin (Sale / QLKD không có)
+    // Màn tài chính duyệt 05/12/2026: Kế toán, Admin và (V20270325000400) QLKD; Sale không có
     "reporting-finance:VIEW_PAGE",
     "reporting-finance:READ",
     // Sổ dòng tiền duyệt 05/12/2026: Kế toán và Admin
@@ -483,7 +486,15 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "pricing-settings:Cài đặt giá",
         ],
       ],
-      ["Báo cáo & đối chiếu", ["receivables:Công nợ phải thu", "stock-summary:Xuất nhập tồn"]],
+      [
+        "Báo cáo & đối chiếu",
+        [
+          "receivables:Công nợ phải thu",
+          "finance-overview:Tổng quan tài chính",
+          "contract-payments:Thanh toán theo hợp đồng",
+          "stock-summary:Xuất nhập tồn",
+        ],
+      ],
       [
         "Tra cứu ít dùng",
         [

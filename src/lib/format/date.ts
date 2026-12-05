@@ -41,6 +41,12 @@ export function formatDate(iso: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/** e.g. "15/03": a day of the current period where the year adds nothing (short status labels). */
+export function formatDayMonth(iso: string): string {
+  const { day, month } = partsOf(new Date(iso), false);
+  return `${day}/${month}`;
+}
+
 /** e.g. "15/03/2026 14:30" (24-hour clock). */
 export function formatDateTime(iso: string): string {
   const { day, month, year, hour, minute } = partsOf(new Date(iso), true);

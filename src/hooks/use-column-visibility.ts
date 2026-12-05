@@ -18,6 +18,11 @@ interface ColumnSummaryItem {
 
 interface ColumnConfig<C extends string> {
   visibleColumns: C[];
+  /**
+   * Mọi cột bảng có lúc lưu. Cột không có trong đây là cột mới thêm sau lần lưu: hiện theo mặc định, không coi là người
+   * dùng đã ẩn. Bản lưu trước khi có trường này: coi mọi cột trừ `added` là đã biết.
+   */
+  knownColumns?: C[];
 }
 
 export interface ColumnVisibilityOptions<C extends string> {
@@ -25,6 +30,11 @@ export interface ColumnVisibilityOptions<C extends string> {
   defaults?: readonly C[];
   /** Cột mã / link chi tiết và cột thao tác: luôn hiện, toggle bỏ qua (data-table-mode-a §4.2). */
   locked?: readonly C[];
+  /**
+   * Cột thêm vào bảng SAU khi bản lưu chưa có `knownColumns` có thể đã được ghi (vd "Tổng nợ" của Công nợ, K3): với bản
+   * lưu cũ đó, cột này hiện theo mặc định thay vì bị coi là đã ẩn. Bản lưu mới tự biết cột mới qua `knownColumns`.
+   */
+  added?: readonly C[];
 }
 
 /**
@@ -42,10 +52,13 @@ const ACTIONS = "actions";
 export function useColumnVisibility<C extends string>(
   storageKey: string,
   all: readonly C[],
-  { defaults = all, locked = NO_COLUMNS }: ColumnVisibilityOptions<C> = {},
+  { defaults = all, locked = NO_COLUMNS, added = NO_COLUMNS }: ColumnVisibilityOptions<C> = {},
 ) {
   const defaultConfig = useMemo<ColumnConfig<C>>(
-    () => ({ visibleColumns: all.filter((c) => defaults.includes(c) || locked.includes(c)) }),
+    () => ({
+      visibleColumns: all.filter((c) => defaults.includes(c) || locked.includes(c)),
+      knownColumns: [...all],
+    }),
     [all, defaults, locked],
   );
   const merge = useCallback(
@@ -54,9 +67,17 @@ export function useColumnVisibility<C extends string>(
         ? stored.visibleColumns.filter((c): c is C => all.includes(c))
         : [];
       if (kept.length === 0) return fallback;
-      return { visibleColumns: all.filter((c) => kept.includes(c) || locked.includes(c)) };
+      const known: readonly string[] = Array.isArray(stored.knownColumns)
+        ? stored.knownColumns
+        : all.filter((c) => !added.includes(c));
+      // Cột mới (chưa biết lúc lưu) và hiện mặc định → hiện; cột người dùng đã ẩn vẫn ẩn.
+      const fresh = (c: C) => !known.includes(c) && defaults.includes(c);
+      return {
+        visibleColumns: all.filter((c) => kept.includes(c) || locked.includes(c) || fresh(c)),
+        knownColumns: [...all],
+      };
     },
-    [all, locked],
+    [all, defaults, locked, added],
   );
   const { config, updateConfig } = usePageConfig(storageKey, defaultConfig, merge);
   const visible = config.visibleColumns;
@@ -79,6 +100,7 @@ export function useColumnVisibility<C extends string>(
         visibleColumns: all.filter((c) =>
           c === column ? !current.visibleColumns.includes(c) : current.visibleColumns.includes(c),
         ),
+        knownColumns: [...all],
       }));
     },
     reset: () => updateConfig(() => defaultConfig),

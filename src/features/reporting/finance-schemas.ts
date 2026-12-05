@@ -55,6 +55,21 @@ export const financeOverviewDto = z.object({
   }),
   /** Chuyến đã bàn giao (`dispatchedAt`) trong kỳ: tổng giá thuê đã thoả thuận, chưa VAT. */
   vehicleCost: z.object({ amount: money, trips: count }),
+  /** Dự kiến thu 30 ngày: điều kiện của `dueSoon` trên `days` (30) ngày; dòng là `set=DUE_30`. BE cũ không gửi. */
+  dueNext30: amountItemsCustomers.extend({ days: count }).nullish(),
+  /** Quá hạn hoặc đến hạn 7 ngày, mỗi đợt một lần: "x đến hạn (y quá hạn)" = `items` (`overdue.items`); `set=DUE_OR_OVERDUE`. */
+  dueOrOverdue: amountItemsCustomers.nullish(),
+  /**
+   * DSO = `open.amount` × `periodDays` / `raised.amount` (đợt và khoản phí tạo trong kỳ). `days` null khi kỳ không tạo nợ
+   * hoặc kỳ không kết thúc hôm nay (`open` là số hôm nay, 15 BR-20).
+   */
+  dso: z
+    .object({
+      days: z.number().nullish(),
+      raised: z.object({ amount: money, count }),
+      periodDays: count,
+    })
+    .nullish(),
 });
 
 /** Dòng của `GET /reports/finance/installments`. */
