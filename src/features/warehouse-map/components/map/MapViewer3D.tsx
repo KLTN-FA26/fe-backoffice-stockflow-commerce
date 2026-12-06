@@ -63,11 +63,13 @@ interface MapViewerProps {
   onSelect: (id: string | null) => void;
   /** Mở modal chi tiết vị trí đang xem (3D chọn kệ = bay camera tới, không tự mở modal). */
   onOpenDetail?: () => void;
+  /** Bấm bin khi đang xem một kệ ở 3D → sang trang chi tiết vị trí đó. */
+  onOpenBin?: (locationCode: string) => void;
   controls: Omit<MapControlsProps, "zoom">;
 }
 
 /** Cổng vào 3D: không có WebGL hoặc cảnh lỗi → nhãn giải thích + bản đồ 2D cùng dữ liệu. */
-export function MapViewer3D({ controls, onOpenDetail, ...props }: MapViewerProps) {
+export function MapViewer3D({ controls, onOpenDetail, onOpenBin, ...props }: MapViewerProps) {
   // Chỉ kiểm WebGL ở client; server render coi như có để không lệch hydration
   const webGl = useSyncExternalStore(noop, detectWebGl, () => true);
   const fallback = (
@@ -83,7 +85,12 @@ export function MapViewer3D({ controls, onOpenDetail, ...props }: MapViewerProps
     <SceneBoundary fallback={fallback}>
       {/* Thanh điều khiển nổi nằm trong cảnh: lại gần / ra xa / toàn cảnh điều khiển camera 3D */}
       <div className={HEIGHT}>
-        <MapScene3D {...props} onOpenDetail={onOpenDetail} controls={controls} />
+        <MapScene3D
+          {...props}
+          onOpenDetail={onOpenDetail}
+          onOpenBin={onOpenBin}
+          controls={controls}
+        />
       </div>
     </SceneBoundary>
   );

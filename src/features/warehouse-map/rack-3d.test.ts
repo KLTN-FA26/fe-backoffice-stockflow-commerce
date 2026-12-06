@@ -20,13 +20,13 @@ describe("rackParts — kệ 3D dạng khối dựng từ dữ liệu kệ", () 
     expect(bayEdges({ ...A01, levels: [] })).toEqual([0, 10]);
   });
 
-  it("mỗi khung có cột trước + sau và giằng chéo; không beam, sàn, pallet hay nhãn", () => {
+  it("mỗi khung có cột trước + sau và giằng chéo; không beam, pallet hay nhãn", () => {
     // 3 khung (0, 5, 10) × 2 cột
     expect(count(A01, "upright")).toBe(6);
     // Cao 3 m (tầng 2: 1.5 + 1.4, +0.1 đỉnh cột) → 2 giằng mỗi khung
     expect(count(A01, "brace")).toBe(6);
     expect(new Set(rackParts(A01).map((part) => part.kind))).toEqual(
-      new Set(["upright", "brace", "bin", "pickFace", "closedFace"]),
+      new Set(["upright", "brace", "deck", "bin", "pickFace", "closedFace"]),
     );
   });
 
@@ -38,6 +38,10 @@ describe("rackParts — kệ 3D dạng khối dựng từ dữ liệu kệ", () 
       [false, "BLOCKED"],
       [true, "ACTIVE"],
     ]);
+    // Mã vị trí để bấm khối bin mở chi tiết bin
+    expect(bins.map((bin) => bin.binCode)).toEqual(
+      A01.levels.flatMap((level) => level.bins.map((bin) => bin.locationCode)),
+    );
     const allBins = A01.levels.flatMap((level) => level.bins.map((bin) => ({ level, bin })));
     bins.forEach((part, i) => {
       const entry = allBins[i];
@@ -47,6 +51,21 @@ describe("rackParts — kệ 3D dạng khối dựng từ dữ liệu kệ", () 
       expect(part.position[1]).toBeCloseTo(floor + height / 2);
       expect(part.size[0]).toBeCloseTo(entry.bin.footprint.width - 2 * R.binInset);
       expect(part.size[2]).toBeCloseTo(entry.bin.footprint.length - 2 * R.binInset);
+    });
+  });
+
+  it("mỗi bin có tấm đáy đục phủ đủ mặt bằng bin, mặt trên trùng đáy khối bin", () => {
+    const decks = rackParts(A01).filter((part) => part.kind === "deck");
+    const bins = rackParts(A01).filter((part) => part.kind === "bin");
+    const allBins = A01.levels.flatMap((level) => level.bins);
+    expect(decks).toHaveLength(bins.length);
+    decks.forEach((deck, i) => {
+      const bin = bins[i];
+      const footprint = allBins[i]?.footprint;
+      if (!bin || !footprint) throw new Error("thiếu bin");
+      expect(deck.position[1] + deck.size[1] / 2).toBeCloseTo(bin.position[1] - bin.size[1] / 2);
+      expect(deck.size[0]).toBeCloseTo(footprint.width);
+      expect(deck.size[2]).toBeCloseTo(footprint.length);
     });
   });
 

@@ -21,7 +21,11 @@ export function useMapUrlState() {
     selectedId,
     showInactive,
     toggleInactive: () => void setShowInactive((on) => (on ? null : true)),
-    setView: (next: MapView) => void setView(next),
+    // Bỏ kệ đang chọn khi đổi chế độ: chọn ở 3D là "bay tới kệ", ở 2D lại là mở dialog kệ — giữ lại thì sang 2D bật dialog
+    setView: (next: MapView) => {
+      void setView(next);
+      void setSelectedId(null);
+    },
     select: (id: string | null) => void setSelectedId(id),
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   ADMIN_ROUTES,
@@ -44,6 +45,7 @@ const M = UI_LABELS.warehouseMap.map;
 
 function WarehouseMapContent({ warehouse }: { warehouse: Warehouse }) {
   const url = useMapUrlState();
+  const router = useRouter();
   const can = usePermissionChecker();
   const canRead = useCan(WAREHOUSE_LOCATION_PERMISSIONS.read);
   const actions = warehouseMapActions({ can });
@@ -59,6 +61,8 @@ function WarehouseMapContent({ warehouse }: { warehouse: Warehouse }) {
   const status = place ? (place.kind === "shelf" ? place.shelf : place.area) : null;
   const targets = status ? placeStatusTargets(status.status, { can }) : [];
   const canEdit = actions.editLayout && Boolean(data);
+  const locationHref = (code: string) =>
+    ADMIN_ROUTES.warehouseMap.page(warehouse.prefix, WORKSPACE_PATHS.locationDetail(code));
   const closeDetail = () => (in3d ? setDetailId(null) : url.select(null));
   const startEditing = () => {
     url.select(null);
@@ -120,6 +124,7 @@ function WarehouseMapContent({ warehouse }: { warehouse: Warehouse }) {
                 {...viewer}
                 controls={controls}
                 onOpenDetail={() => setDetailId(url.selectedId)}
+                onOpenBin={(code) => router.push(locationHref(code))}
               />
             ) : (
               <MapCanvas2D {...viewer} controls={controls} />
@@ -139,9 +144,7 @@ function WarehouseMapContent({ warehouse }: { warehouse: Warehouse }) {
             place={place}
             zones={data.zones}
             onClose={closeDetail}
-            binHref={(code) =>
-              ADMIN_ROUTES.warehouseMap.page(warehouse.prefix, WORKSPACE_PATHS.locationDetail(code))
-            }
+            binHref={locationHref}
             onPrintLabels={
               place.kind === "shelf"
                 ? () => {
