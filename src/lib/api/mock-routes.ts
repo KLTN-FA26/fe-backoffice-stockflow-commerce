@@ -400,7 +400,7 @@ interface TransitionHistory {
  * từ chối / tạm ngưng / tiếp tục — các route đó không còn (mock trả 404 như BE).
  */
 function registerProductTransitionRoutes(): void {
-  // POST /publication: kiểm danh mục, thương hiệu, nhóm thuế (BE `Product.publish`, BR-05); xuất bản lại thì quy cách
+  // POST /publication: kiểm thương hiệu, nhóm thuế (BE `Product.publish`, BR-05); xuất bản lại thì quy cách
   // ngừng "do sản phẩm" về lại, trừ quy cách không còn ảnh riêng đã xuất bản (`variantsLeftUnpublished`, G19).
   registerMockRoute("POST", "/products/:id/publication", async (config) => {
     const { id } = (config as Record<string, unknown>)._mockParams as Record<string, string>;

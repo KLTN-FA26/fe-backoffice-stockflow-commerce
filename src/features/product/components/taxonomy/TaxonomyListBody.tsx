@@ -45,7 +45,7 @@ export function TaxonomyListBody<T>({
   columns: ColumnDef<T>[];
   rowKey: (row: T) => string;
   onRowClick: (row: T) => void;
-  /** "thương hiệu" / "danh mục" — dùng trong caption và thanh tải lại. */
+  /** "thương hiệu" — dùng trong caption và thanh tải lại. */
   noun: string;
   emptyTitle: string;
   emptyDescription: string;

@@ -16,7 +16,7 @@ const D = UI_LABELS.product.description;
 const F = UI_LABELS.product.edit.fields;
 
 /**
- * "Thông tin chung": mã, loại, danh mục, thương hiệu, thuế, trạng thái, người tạo, ngày xuất bản. Lý do ngừng
+ * "Thông tin chung": mã, loại, thương hiệu, thuế, trạng thái, người tạo, ngày xuất bản. Lý do ngừng
  * xuất bản / ngừng kinh doanh nằm ở header (`ProductStatusReason`).
  */
 export function ProductGeneralSection({ product }: { product: Product }) {

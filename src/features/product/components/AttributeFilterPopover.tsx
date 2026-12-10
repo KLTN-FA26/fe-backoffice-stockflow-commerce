@@ -25,7 +25,7 @@ import type { AttributeDataType } from "../attribute-schemas";
 export const ATTRIBUTE_ACTIVE_FILTERS = ["true", "false"] as const;
 type ActiveFilter = (typeof ATTRIBUTE_ACTIVE_FILTERS)[number];
 
-// Cùng nhãn cờ `active` với thương hiệu / danh mục — một nguồn duy nhất
+// Cùng nhãn cờ `active` với thương hiệu — một nguồn duy nhất
 export const ATTRIBUTE_ACTIVE_LABEL: Record<ActiveFilter, string> = {
   true: UI_LABELS.taxonomy.active,
   false: UI_LABELS.taxonomy.inactive,

@@ -48,7 +48,7 @@ export interface ProductAction {
 }
 
 export const PRODUCT_ACTIONS: readonly ProductAction[] = [
-  // Docs 01 §4.5: xuất bản Nháp — kiểm danh mục, thương hiệu, nhóm thuế; không đòi quy cách nào đã xuất bản.
+  // Docs 01 §4.5: xuất bản Nháp — kiểm thương hiệu, nhóm thuế (BR-05, chốt lại 2026-12-10); không đòi quy cách nào đã xuất bản.
   {
     code: "publish",
     label: L.publish,

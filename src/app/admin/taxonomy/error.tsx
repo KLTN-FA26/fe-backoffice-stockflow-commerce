@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 export default function TaxonomyError({ reset }: { reset: () => void }) {
   return (
     <EmptyState
-      title="Không tải được thương hiệu / danh mục"
+      title="Không tải được thương hiệu"
       description="Kiểm tra kết nối hoặc thử tải lại."
       action={
         <Button

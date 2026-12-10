@@ -182,7 +182,7 @@ export type {
   AttributeValueFormValues,
 } from "./attribute-schemas";
 export { attributeErrorMessage } from "./attribute-errors";
-export { DATA_TYPE_LABEL, ROLE_LABEL } from "./attribute-labels";
+export { DATA_TYPE_LABEL } from "./attribute-labels";
 export {
   attributeKeys,
   useActiveAttributes,

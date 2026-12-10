@@ -280,7 +280,7 @@ export function ProductList() {
     },
   ];
 
-  // Nút lọc trên header từng cột — ghi vào cùng URL state với toolbar (q / danh mục / trạng thái).
+  // Nút lọc trên header từng cột — ghi vào cùng URL state với toolbar (q / trạng thái).
   const headerFilters = productHeaderFilters({
     code: codeFilter,
     onCodeChange: (value) => {

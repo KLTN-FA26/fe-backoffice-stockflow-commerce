@@ -25,7 +25,7 @@ const BE_TO_DISPLAY: Readonly<Record<string, string>> = {
 
 /**
  * Danh sách sản phẩm có thể trùng — cảnh báo, không chặn lưu (docs 01 §4.3, BR-16; BE `ProductMatchResponse`:
- * cùng thương hiệu + danh mục chính, tên trùng khoá khi bỏ dấu / hoa thường / khoảng trắng / dấu câu).
+ * cùng thương hiệu, tên trùng khoá khi bỏ dấu / hoa thường / khoảng trắng / dấu câu).
  */
 export function ProductDuplicateList({ matches }: { matches: readonly ProductMatch[] }) {
   if (matches.length === 0) return null;
@@ -35,8 +35,7 @@ export function ProductDuplicateList({ matches }: { matches: readonly ProductMat
       className="border-warning/40 bg-bg-subtle rounded-(--section-radius) border p-3"
     >
       <p className="text-warning text-xs font-semibold">
-        Có thể trùng với {matches.length} sản phẩm cùng thương hiệu và danh mục — kiểm tra trước khi
-        lưu.
+        Có thể trùng với {matches.length} sản phẩm cùng thương hiệu — kiểm tra trước khi lưu.
       </p>
       <ul className="mt-2 space-y-1 text-[0.8125rem]">
         {matches.map((m) => (
