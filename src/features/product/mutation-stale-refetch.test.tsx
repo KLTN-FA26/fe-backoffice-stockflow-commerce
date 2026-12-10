@@ -5,12 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
-import {
-  attributeKeys,
-  useDeleteAttribute,
-  useDeleteAttributeValue,
-  useReplaceCategoryAttributes,
-} from "./attribute-queries";
+import { attributeKeys, useDeleteAttribute, useDeleteAttributeValue } from "./attribute-queries";
 import { useCreateProduct } from "./mutations";
 import {
   useDeleteVariantMedia,
@@ -75,14 +70,6 @@ describe("từ điển thuộc tính — lỗi dữ liệu cũ tải lại từ 
     expect(keys).toContain(key(attributeKeys.all));
   });
 
-  it("bộ thuộc tính danh mục 404 ATTRIBUTE_NOT_FOUND", async () => {
-    const keys = await failWith("ATTRIBUTE_NOT_FOUND", () => useReplaceCategoryAttributes(), {
-      categoryId: "c-1",
-      attributes: [],
-    });
-    expect(keys).toContain(key(attributeKeys.all));
-  });
-
   it("lỗi nghiệp vụ (ATTRIBUTE_IN_USE) không tải lại", async () => {
     const keys = await failWith("ATTRIBUTE_IN_USE", () => useDeleteAttribute(), {
       attributeId: "a-1",
@@ -128,7 +115,6 @@ describe("trục / mô tả / sinh ma trận — lỗi dữ liệu cũ tải l�
     const input: CreateProductInput = {
       code: "CUP",
       name: "Ly",
-      categoryId: "c-1",
       brandId: "b-1",
       description: "",
       taxClass: "STANDARD",

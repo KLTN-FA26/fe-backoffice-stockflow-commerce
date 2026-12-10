@@ -291,9 +291,8 @@ export const CUSTOMIZATION_TEMPLATE_PERMISSIONS = {
 } as const;
 
 /**
- * Từ điển thuộc tính — resource `product-attributes` (BE `AttributeController`,
- * `CategoryAttributeController`). Thêm / sửa / xoá một giá trị là UPDATE của thuộc tính (không có
- * quyền riêng cho giá trị); gán bộ thuộc tính cho danh mục cũng là UPDATE.
+ * Từ điển thuộc tính — resource `product-attributes` (BE `AttributeController`). Thêm / sửa / xoá một
+ * giá trị là UPDATE của thuộc tính (không có quyền riêng cho giá trị).
  */
 export const ATTRIBUTE_PERMISSIONS = {
   viewPage: "product-attributes:VIEW_PAGE",
@@ -840,7 +839,7 @@ export const CUSTOMER_LEGAL_PROFILE_PERMISSIONS = {
 /* ── Màn theo vai trò, đợt 1 (HOP-DONG-API-1 §B1/§B7, BE migration V20270130000100) ──────────────────────── */
 
 /**
- * Thương hiệu & danh mục — resource riêng `product-taxonomy` (BE `ProductResources.TAXONOMY`), tách khỏi
+ * Thương hiệu — resource riêng `product-taxonomy` (BE `ProductResources.TAXONOMY`), tách khỏi
  * `product-products`. Đọc vẫn là `product-products:READ`. Từ 2026-12-04 (docs 01 §2) Sale cũng không còn sửa sản phẩm.
  * Seed: chép cho mọi vai trò giữ `product-products:CREATE/UPDATE` trừ Sale (QUYET-DINH F3) — hệ thống: SM, SA.
  */

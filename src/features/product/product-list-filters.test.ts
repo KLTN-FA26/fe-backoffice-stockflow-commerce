@@ -16,12 +16,12 @@ const emptyPage = {
   hasPrevious: false,
 };
 
-describe("listProducts — lọc danh mục / thương hiệu (BE ListProductsQuery)", () => {
-  it("gửi categoryId và brandId khi có, bỏ khi trống", async () => {
+describe("listProducts — lọc thương hiệu (BE ListProductsQuery)", () => {
+  it("gửi brandId khi có, bỏ khi trống; không còn categoryId (docs A12)", async () => {
     const get = vi.spyOn(api, "get").mockResolvedValue({ data: emptyPage });
-    await listProducts({ page: 0, categoryId: "cat-1", brandId: "brand-1" });
+    await listProducts({ page: 0, brandId: "brand-1" });
     const params = get.mock.calls[0]?.[1]?.params as URLSearchParams;
-    expect(params.get("categoryId")).toBe("cat-1");
+    expect(params.has("categoryId")).toBe(false);
     expect(params.get("brandId")).toBe("brand-1");
 
     await listProducts({ page: 0 });

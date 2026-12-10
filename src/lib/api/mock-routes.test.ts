@@ -5,7 +5,6 @@ import {
   discontinueProduct,
   getProduct,
   listBrands,
-  listCategories,
   publishProduct,
   unpublishProduct,
   updateProduct,
@@ -16,7 +15,6 @@ import { api } from "@/lib/api/client";
 import { activateMockAdapter } from "./mock-adapter";
 
 const originalAdapter = api.defaults.adapter;
-let categoryId: string;
 let brandId: string;
 let otherBrandId: string;
 
@@ -24,11 +22,9 @@ beforeAll(async () => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   activateMockAdapter();
 
-  categoryId = (await listCategories()).items[0]?.categoryId ?? "";
   const brands = await listBrands();
   brandId = brands[0]?.brandId ?? "";
   otherBrandId = brands[1]?.brandId ?? "";
-  expect(categoryId).not.toBe("");
   expect(otherBrandId).not.toBe("");
 });
 
@@ -40,17 +36,13 @@ afterAll(() => {
 const draftInput = (code: string) => ({
   code,
   name: "Mock product",
-  categoryId,
   brandId,
   description: "",
   taxClass: "STANDARD" as const,
 });
 
 describe("product mock ↔ BE PR #71 contract", () => {
-  it("/categories và /brands trả PageResponse BE, map sang ô chọn của form", async () => {
-    const categories = await listCategories();
-    expect(categories.items[0]).toMatchObject({ level: 1, parentId: null });
-    expect(categories.items.some((c) => c.level === 2)).toBe(true);
+  it("/brands trả PageResponse BE, map sang ô chọn của form", async () => {
     expect((await listBrands()).map((b) => b.name)).toEqual(["Gildan", "StockFlow Basics"]);
   });
 

@@ -36,13 +36,6 @@ export interface MockAttribute {
   values: MockAttrValue[];
 }
 
-export interface MockCategoryAttribute {
-  attributeId: string;
-  defaultRole: "VARIANT_AXIS" | "DESCRIPTIVE";
-  required: boolean;
-  sortOrder: number;
-}
-
 /** Một trục của sản phẩm: thuộc tính + các giá trị được chọn (thứ tự hiển thị theo từ điển). */
 export interface MockAxisRow {
   attributeId: string;
@@ -60,7 +53,6 @@ export interface MockDescriptiveRow {
 }
 
 let dictionary: MockAttribute[] | null = null;
-const categoryAttributes = new Map<string, MockCategoryAttribute[]>();
 const axesByProduct = new Map<string, MockAxisRow[]>();
 const descriptivesByProduct = new Map<string, MockDescriptiveRow[]>();
 /** Giá trị thuộc tính mô tả theo từng quy cách (BE `variant_descriptive_values`, kltn-docs 13 chốt lại 2026-12-04). */
@@ -70,7 +62,6 @@ let seeded: Promise<void> | null = null;
 export function resetAttributeMockStore(): void {
   dictionary = null;
   seeded = null;
-  categoryAttributes.clear();
   axesByProduct.clear();
   descriptivesByProduct.clear();
   descriptiveValuesByVariant.clear();
@@ -182,19 +173,6 @@ export async function findMockAttribute(attributeId: string): Promise<MockAttrib
   return (await mockDictionary()).find((a) => a.attributeId === attributeId);
 }
 
-export async function mockCategoryAttributes(categoryId: string): Promise<MockCategoryAttribute[]> {
-  await ensureAttributeStore();
-  return categoryAttributes.get(categoryId) ?? [];
-}
-
-export async function setMockCategoryAttributes(
-  categoryId: string,
-  rows: MockCategoryAttribute[],
-): Promise<void> {
-  await ensureAttributeStore();
-  categoryAttributes.set(categoryId, rows);
-}
-
 export async function mockAxesOf(productId: string): Promise<MockAxisRow[]> {
   await ensureAttributeStore();
   return [...(axesByProduct.get(productId) ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -263,8 +241,7 @@ export async function isMockAttributeInUse(attributeId: string): Promise<boolean
     [...axesByProduct.values()].some((rows) => rows.some((r) => r.attributeId === attributeId)) ||
     [...descriptivesByProduct.values()].some((rows) =>
       rows.some((r) => r.attributeId === attributeId),
-    ) ||
-    [...categoryAttributes.values()].some((rows) => rows.some((r) => r.attributeId === attributeId))
+    )
   );
 }
 

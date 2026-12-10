@@ -12,7 +12,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetProductImageMockStore } from "@/lib/api/mock-routes-product-images";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { createProduct, discontinueProduct, getProduct, listBrands, listCategories } from "./api";
+import { createProduct, discontinueProduct, getProduct, listBrands } from "./api";
 import { setVariantDescription, uploadDescriptionImage } from "./description-api";
 import {
   deleteProductImage,
@@ -46,13 +46,11 @@ async function apiError(p: Promise<unknown>) {
 
 let n = 0;
 async function draft() {
-  const [category] = (await listCategories()).items;
   const [brand] = await listBrands();
   n += 1;
   return createProduct({
     code: `IMG-${Date.now()}-${n}`,
     name: "Ly giấy",
-    categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "<p>Ly giấy <strong>12oz</strong></p>",
     taxClass: "STANDARD",

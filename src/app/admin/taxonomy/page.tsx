@@ -8,7 +8,7 @@ import { TaxonomyManager } from "@/features/product/components/taxonomy/Taxonomy
 
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-/** Thương hiệu & danh mục — BE `ProductTaxonomyController` gate mọi endpoint bằng product-products. */
+/** Thương hiệu — BE `ProductTaxonomyController` gate mọi endpoint bằng product-products. */
 export default function TaxonomyPage() {
   return (
     <PermissionBoundary

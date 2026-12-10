@@ -4,7 +4,7 @@ import { FileText, Layers } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
-import { productCategoryLabel, taxClassLabel } from "@/features/product";
+import { taxClassLabel } from "@/features/product";
 import { RichTextView } from "@/components/shared/RichTextView";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -32,7 +32,6 @@ export function ProductGeneralSection({ product }: { product: Product }) {
         <InfoRow label={F.name}>
           <span className="font-medium">{product.name}</span>
         </InfoRow>
-        <InfoRow label="Danh mục">{productCategoryLabel(product)}</InfoRow>
         <InfoRow label="Thương hiệu">{product.brand}</InfoRow>
         <InfoRow label="Thuế">{taxClassLabel(product.taxClass)}</InfoRow>
         <InfoRow label="Trạng thái">

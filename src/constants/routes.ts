@@ -198,7 +198,7 @@ export const ADMIN_ROUTES = {
   variants: `${ADMIN_BASE}/variants`,
   /** Chi tiết một quy cách — trang con của "Quy cách"; id sản phẩm đọc qua BE `GET /variants/{id}`. */
   variant: (variantId: string) => `${ADMIN_BASE}/variants/${variantId}`,
-  /** Thương hiệu & danh mục — BE `ProductTaxonomyController` (gate product-products). */
+  /** Thương hiệu — BE `ProductTaxonomyController` (gate product-products). */
   taxonomy: {
     list: `${ADMIN_BASE}/taxonomy`,
   },

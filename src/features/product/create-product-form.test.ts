@@ -9,7 +9,6 @@ describe("create product form helpers", () => {
     const input = buildCreateProductInput({
       productCode: "PRD-NEW",
       name: "Áo mới",
-      categoryId: "c5ad8d15-e378-4ea7-8c75-b5c012508ced",
       brandId: "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b11",
       taxClass: "STANDARD",
       shortDescription: "  Áo thun in  ",
@@ -19,7 +18,6 @@ describe("create product form helpers", () => {
     expect(input).toEqual({
       code: "PRD-NEW",
       name: "Áo mới",
-      categoryId: "c5ad8d15-e378-4ea7-8c75-b5c012508ced",
       brandId: "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b11",
       shortDescription: "Áo thun in",
       description: "Mô tả",
@@ -27,18 +25,12 @@ describe("create product form helpers", () => {
     });
   });
 
-  it("maps backend code and category errors to visible form fields", () => {
+  it("maps backend code errors to visible form fields", () => {
     const duplicate = mapCreateProductError(
       new ApiError(409, "PRODUCT_CODE_ALREADY_EXISTS", "Trùng mã", { code: "Mã đã tồn tại" }),
     );
-    const staleCategory = mapCreateProductError(
-      new ApiError(404, "CATEGORY_NOT_FOUND", "Danh mục không tồn tại"),
-    );
 
     expect(duplicate.fieldErrors.productCode).toBe("Mã đã tồn tại");
-    expect(staleCategory.fieldErrors.categoryId).toBe(
-      "Danh mục đã bị xoá hoặc không còn khả dụng.",
-    );
   });
 
   it("maps a stale brand (BE 404 BRAND_NOT_FOUND) to the brand field", () => {
@@ -64,7 +56,6 @@ describe("create product form helpers", () => {
     const form = {
       productCode: "CUP",
       name: "Ly",
-      categoryId: "c",
       brandId: "b",
       taxClass: "STANDARD" as const,
       shortDescription: "",

@@ -6,7 +6,6 @@ import {
   discontinueProduct,
   getProduct,
   listBrands,
-  listCategories,
   listProducts,
   publishProduct,
   unpublishProduct,
@@ -23,7 +22,6 @@ const backendProduct = {
   slug: null,
   brandId: "33333333-3333-4333-8333-333333333333",
   brandName: "StockFlow",
-  categoryId: null,
   shortDescription: null,
   description: null,
   taxClass: "STANDARD",
@@ -130,7 +128,6 @@ describe("product API contract", () => {
     const saved = await updateProduct({
       id: backendProduct.productId,
       name: "Ghế",
-      categoryId: "44444444-4444-4444-8444-444444444444",
       brandId: backendProduct.brandId,
       shortDescription: "",
       description: "",
@@ -246,9 +243,9 @@ describe("product API contract", () => {
   });
 });
 
-// Danh mục / thương hiệu bị ngưng ở màn phân loại vẫn gắn với sản phẩm cũ: trang chi tiết, cột danh mục
-// của danh sách và form sửa phải tra được tên — tải cả bản ghi đã ngưng (ô chọn tự lọc khi mời chọn).
-describe("lookup danh mục / thương hiệu gồm cả bản đã ngưng", () => {
+// Thương hiệu bị ngưng ở màn phân loại vẫn gắn với sản phẩm cũ: trang chi tiết và form sửa phải tra được
+// tên — tải cả bản ghi đã ngưng (ô chọn tự lọc khi mời chọn).
+describe("lookup thương hiệu gồm cả bản đã ngưng", () => {
   const page = (items: unknown[]) => ({
     items,
     page: 0,
@@ -257,26 +254,6 @@ describe("lookup danh mục / thương hiệu gồm cả bản đã ngưng", () 
     totalPages: 1,
     hasNext: false,
     hasPrevious: false,
-  });
-  it("không lọc active và giữ cờ active của danh mục", async () => {
-    const get = vi.spyOn(api, "get").mockResolvedValue({
-      data: page([
-        {
-          categoryId: "cat-old",
-          parentId: null,
-          code: "OLD",
-          name: "Danh mục cũ",
-          slug: "old",
-          path: "/OLD",
-          depth: 0,
-          sortOrder: 0,
-          active: false,
-        },
-      ]),
-    });
-    const { items } = await listCategories();
-    expect(items).toEqual([expect.objectContaining({ categoryId: "cat-old", active: false })]);
-    expect(get.mock.calls[0]?.[1]).not.toMatchObject({ params: { active: true } });
   });
   it("thương hiệu đã ngưng vẫn có trong danh sách tra tên", async () => {
     const get = vi.spyOn(api, "get").mockResolvedValue({

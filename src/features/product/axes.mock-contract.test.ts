@@ -11,14 +11,7 @@ import { resetProductHistoryMock } from "@/lib/api/mock-product-history";
 import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import {
-  createProduct,
-  discontinueProduct,
-  getProduct,
-  listBrands,
-  listCategories,
-  publishProduct,
-} from "./api";
+import { createProduct, discontinueProduct, getProduct, listBrands, publishProduct } from "./api";
 import {
   addAttributeValue,
   createAttribute,
@@ -97,12 +90,10 @@ const ids = (attribute: Attribute, ...codes: string[]) =>
   codes.map((code) => attribute.values.find((v) => v.code === code)?.valueId ?? "");
 
 async function baseInput(axes?: AxisInput[], code = `AXP-${uid()}`) {
-  const [category] = (await listCategories()).items;
   const [brand] = await listBrands();
   return {
     code,
     name: "Sản phẩm trục",
-    categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "",
     taxClass: "STANDARD" as const,

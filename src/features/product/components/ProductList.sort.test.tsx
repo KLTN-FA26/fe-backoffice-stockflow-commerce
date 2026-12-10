@@ -20,7 +20,6 @@ const product = {
   slug: null,
   brandId: null,
   brandName: "",
-  categoryId: null,
   shortDescription: null,
   description: null,
   taxClass: "STANDARD",

@@ -9,9 +9,6 @@ export const PRODUCT_ERROR_MESSAGES = {
   // trang chi tiết (không có form) nên câu chỉ thẳng ô Thương hiệu ở màn Chỉnh sửa.
   brandRequired:
     "Chưa chọn Thương hiệu nên chưa xuất bản được — hãy Chỉnh sửa sản phẩm, chọn thương hiệu rồi xuất bản lại.",
-  // BE `ProductPublicationAdapter.publish`: không có danh mục đang dùng gắn với sản phẩm.
-  categoryRequired:
-    "Chưa xuất bản được: sản phẩm cần một danh mục đang dùng — danh mục hiện tại chưa gán hoặc đã ngưng dùng.",
   // BE `Product.publish`: 409 PRODUCT_DETAILS_REQUIRED kèm fieldErrors[taxClass] (docs 01 §3)
   detailsRequired:
     "Chưa chọn Nhóm thuế nên chưa xuất bản được — hãy Chỉnh sửa sản phẩm, chọn nhóm thuế rồi xuất bản lại.",
@@ -60,7 +57,7 @@ export const PRODUCT_LIFECYCLE_LABELS = {
 /** Trang chi tiết + form sản phẩm — `UI_LABELS.product` trỏ về đây. */
 export const PRODUCT_UI_LABELS = {
   pageTitle: "Sản phẩm",
-  // Ô chọn thương hiệu / danh mục: giá trị hiện tại đã ngưng dùng (vẫn giữ, không mời chọn cái khác)
+  // Ô chọn thương hiệu: giá trị hiện tại đã ngưng dùng (vẫn giữ, không mời chọn cái khác)
   inactiveOption: " (đã ngưng)",
   // Trang chi tiết tải lỗi — chỉ 404 mới là "không tìm thấy" (api-conventions §8)
   notFound: {
@@ -75,7 +72,6 @@ export const PRODUCT_UI_LABELS = {
     fields: {
       name: "Tên sản phẩm",
       brandId: "Thương hiệu",
-      categoryId: "Danh mục",
       taxClass: "Nhóm thuế",
       shortDescription: "Mô tả ngắn",
       description: "Mô tả",
@@ -103,7 +99,6 @@ export const PRODUCT_UI_LABELS = {
   },
   // Tên / mã BE trả cạnh id (issue #286) — hiện thay UUID, không tra danh sách chỉ để lấy tên
   names: {
-    noCategory: "Chưa chọn danh mục",
     missing: "—",
     mediaUploadedBy: (name: string) => `Tải lên: ${name}`,
     mediaPublishedBy: (name: string) => `Xuất bản: ${name}`,
@@ -143,12 +138,8 @@ export const PRODUCT_UI_LABELS = {
     loadFailed: "Không tải được chứng từ còn mở.",
     empty: "Không còn chứng từ nào đang mở.",
   },
-  // Form tạo: trục điền sẵn theo danh mục (BE `CategoryAttributeService`, spec D9 — chỉ là gợi ý) và
-  // xác nhận số SKU trước khi tạo cả ma trận (BE PR #116: một giao dịch, tối đa 100 tổ hợp)
+  // Form tạo: xác nhận số SKU trước khi tạo cả ma trận (BE PR #116: một giao dịch, tối đa 100 tổ hợp)
   create: {
-    prefilled: (names: readonly string[]) =>
-      `Danh mục gợi ý trục bắt buộc: ${names.join(", ")} — đã điền sẵn. Chọn giá trị cho từng trục, hoặc gỡ nếu sản phẩm không cần.`,
-    quickAdd: "Trục gợi ý của danh mục:",
     confirmTitle: (count: number) => `Tạo sản phẩm và ${count} SKU?`,
     confirmDescription: (count: number) =>
       `Hệ thống tạo sản phẩm, trục và ${count} biến thể Nháp trong cùng một lần; biến thể đầu tiên là biến thể mặc định. Bị từ chối thì không có gì được tạo.`,

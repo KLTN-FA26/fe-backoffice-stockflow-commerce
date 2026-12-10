@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api/error";
 
 import { clickRowAction } from "@/test/ui-actions";
 
-import { installApi, pickOption, pickTreeOption, renderApp } from "../product-test-utils";
+import { installApi, renderApp } from "../product-test-utils";
 import { AttributeDictionary } from "./AttributeDictionary";
 
 const ALL = Object.values(ATTRIBUTE_PERMISSIONS);
@@ -60,22 +60,6 @@ const page = (items: unknown[]) => ({
   hasPrevious: false,
 });
 
-/** Một dòng BE `CategoryAttributeResponse` của bộ đã lưu. */
-const savedRow = (
-  attribute: { attributeId: string; code: string; name: string; dataType: string },
-  defaultRole: string,
-  sortOrder = 0,
-) => ({
-  attributeId: attribute.attributeId,
-  attributeCode: attribute.code,
-  attributeName: attribute.name,
-  dataType: attribute.dataType,
-  attributeActive: true,
-  defaultRole,
-  required: false,
-  sortOrder,
-});
-
 afterEach(() => vi.restoreAllMocks());
 
 function setup(
@@ -84,8 +68,6 @@ function setup(
     post?: (u: string, b: unknown) => unknown;
     put?: (u: string, b: unknown) => unknown;
     del?: (u: string) => unknown;
-    /** Bộ thuộc tính đã lưu của danh mục cat-1 (BE `CategoryAttributeResponse[]`). */
-    categorySet?: unknown[];
   } = {},
 ) {
   return installApi({
@@ -96,22 +78,6 @@ function setup(
         const type = params?.get("dataType");
         return page([color, weight].filter((a) => !type || a.dataType === type));
       }
-      if (url === "/categories") {
-        return page([
-          {
-            categoryId: "cat-1",
-            parentId: null,
-            code: "C1",
-            name: "Ly giấy",
-            slug: "ly",
-            path: "/C1",
-            depth: 0,
-            sortOrder: 0,
-            active: true,
-          },
-        ]);
-      }
-      if (url === "/categories/cat-1/attributes") return over.categorySet ?? [];
       return undefined;
     },
     post: (url, body) => over.post?.(url, body),
@@ -267,7 +233,7 @@ describe("AttributeDictionary — tạo, sửa, giá trị, xoá", () => {
       expect(del).toHaveBeenCalledWith("/attributes/a-color", { params: { version: 5 } }),
     );
     expect(await within(confirm).findByRole("alert")).toHaveTextContent(
-      /Đang được sản phẩm hoặc danh mục sử dụng/,
+      /Đang được sản phẩm sử dụng/,
     );
   });
 
@@ -300,64 +266,5 @@ describe("AttributeDictionary — tạo, sửa, giá trị, xoá", () => {
     expect(
       within(panel).queryByRole("button", { name: /Sửa|Xoá|Thêm giá trị/ }),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe("AttributeDictionary — bộ thuộc tính theo danh mục", () => {
-  it("tab Theo danh mục: chọn danh mục, thêm thuộc tính (SELECT / COLOR mặc định là trục) và lưu cả bộ", async () => {
-    const put = vi.fn((_url: string, _body: unknown) => []);
-    const base = setup(ALL, { put });
-    const user = userEvent.setup();
-    renderApp(<AttributeDictionary />, { searchParams: "?tab=categories" });
-    await pickTreeOption(user, "Danh mục", "Ly giấy");
-    expect(await screen.findByText("Danh mục này chưa có thuộc tính gợi ý.")).toBeInTheDocument();
-    // Nút "Tạo mới" trên topbar mở popup chọn thuộc tính; "Lưu" ghi cả bộ kèm thuộc tính mới.
-    await user.click(screen.getByRole("button", { name: "Tạo mới thuộc tính cho danh mục" }));
-    const dialog = await screen.findByRole("dialog", { name: "Thêm thuộc tính cho danh mục" });
-    await pickOption(user, "Thuộc tính cần thêm", /COLOR\)/);
-    await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
-    await waitFor(() =>
-      expect(put).toHaveBeenCalledWith("/categories/cat-1/attributes", {
-        attributes: [
-          { attributeId: "a-color", defaultRole: "VARIANT_AXIS", required: false, sortOrder: 0 },
-        ],
-      }),
-    );
-    expect(base.get).toHaveBeenCalled();
-  });
-
-  it("thuộc tính loại số chỉ được đặt vai trò Mô tả (không chọn được Trục biến thể)", async () => {
-    setup(ALL, { categorySet: [savedRow(weight, "DESCRIPTIVE")] });
-    const user = userEvent.setup();
-    renderApp(<AttributeDictionary />, { searchParams: "?tab=categories" });
-    await pickTreeOption(user, "Danh mục", "Ly giấy");
-    const role = await screen.findByRole("combobox", { name: /Vai trò của Khối lượng/ });
-    expect(role).toHaveTextContent("Mô tả");
-    await user.click(role);
-    expect(await screen.findByRole("option", { name: "Trục biến thể" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-  });
-
-  it("sửa bộ đã lưu (bắt buộc / gỡ) rồi Lưu bộ thuộc tính gửi cả bộ đang hiển thị", async () => {
-    const put = vi.fn((_url: string, _body: unknown) => []);
-    setup(ALL, {
-      put,
-      categorySet: [savedRow(color, "VARIANT_AXIS", 0), savedRow(weight, "DESCRIPTIVE", 1)],
-    });
-    const user = userEvent.setup();
-    renderApp(<AttributeDictionary />, { searchParams: "?tab=categories" });
-    await pickTreeOption(user, "Danh mục", "Ly giấy");
-    await user.click(await screen.findByRole("button", { name: "Gỡ Khối lượng" }));
-    await user.click(screen.getByRole("checkbox", { name: "Bắt buộc" }));
-    await user.click(screen.getByRole("button", { name: "Lưu bộ thuộc tính" }));
-    await waitFor(() =>
-      expect(put).toHaveBeenCalledWith("/categories/cat-1/attributes", {
-        attributes: [
-          { attributeId: "a-color", defaultRole: "VARIANT_AXIS", required: true, sortOrder: 0 },
-        ],
-      }),
-    );
   });
 });

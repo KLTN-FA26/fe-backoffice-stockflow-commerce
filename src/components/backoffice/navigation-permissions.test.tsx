@@ -155,8 +155,8 @@ describe("declared navigation permissions", () => {
       },
     });
     mount();
-    expect(screen.queryByRole("link", { name: "Thương hiệu & danh mục" })).not.toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Thương hiệu & danh mục" })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: "Thương hiệu" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Thương hiệu" })).toHaveAttribute(
       "href",
       "/admin/taxonomy",
     );
@@ -168,7 +168,7 @@ describe("declared navigation permissions", () => {
     });
     mount();
     expect(await screen.findByRole("link", { name: "Sản phẩm & SKU" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Thương hiệu & danh mục" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Thương hiệu" })).not.toBeInTheDocument();
   });
   it.each([
     [

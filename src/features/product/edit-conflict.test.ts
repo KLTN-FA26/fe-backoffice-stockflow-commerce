@@ -12,7 +12,6 @@ const product = (patch: Partial<Product> = {}): Product => ({
   code: "TOTE",
   name: "Túi tote",
   type: "Standard",
-  categoryId: "cat-1",
   status: PRODUCT_STATUS.DRAFT,
   version: 1,
   description: "",

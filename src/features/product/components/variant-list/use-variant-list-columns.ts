@@ -8,7 +8,6 @@ export const VARIANT_LIST_COLUMN_ORDER: readonly VariantListColumn[] = [
   C.SKU,
   C.NAME,
   C.PRODUCT,
-  C.CATEGORY,
   C.STATUS,
   C.ACTIONS,
 ];

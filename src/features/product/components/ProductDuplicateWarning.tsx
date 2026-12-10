@@ -60,8 +60,8 @@ export function ProductDuplicateList({ matches }: { matches: readonly ProductMat
 }
 
 /**
- * Cảnh báo trùng ngay trong form tạo / sửa: hỏi `GET /products/duplicates` khi đã có tên + thương hiệu + danh
- * mục (BE trả rỗng nếu thiếu một trong hai). Sửa thì bỏ chính sản phẩm đang sửa (`excludeProductId`).
+ * Cảnh báo trùng ngay trong form tạo / sửa: hỏi `GET /products/duplicates` khi đã có tên + thương hiệu (docs
+ * 01 §4.3, chốt lại 2026-12-10 — không còn so danh mục; BE trả rỗng nếu thiếu thương hiệu). Sửa thì bỏ chính sản phẩm đang sửa (`excludeProductId`).
  */
 export function ProductDuplicateWarning({
   form,
@@ -70,15 +70,14 @@ export function ProductDuplicateWarning({
   form: UseFormReturn<ProductDraftFormValues>;
   excludeProductId?: string;
 }) {
-  const [name, brandId, categoryId] = useWatch({
+  const [name, brandId] = useWatch({
     control: form.control,
-    name: ["name", "brandId", "categoryId"],
+    name: ["name", "brandId"],
   });
   const debouncedName = useDebouncedValue(name.trim(), NAME_DEBOUNCE_MS);
   const query = useProductDuplicates({
     name: debouncedName,
     brandId,
-    categoryId,
     excludeProductId,
   });
   return <ProductDuplicateList matches={query.data ?? []} />;

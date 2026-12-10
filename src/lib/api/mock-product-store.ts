@@ -3,19 +3,15 @@
  * kho). Chỉ file mock được import `mock-data` — kho này tải seed theo yêu cầu.
  */
 
-import { findMockCategory } from "./mock-routes-taxonomy-store";
-
 import type { Product } from "@/lib/mock-data";
 
 /** Vòng đời sản phẩm của BE — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới). */
 export type MockProductStatus = "Draft" | "Published" | "Unpublished" | "Discontinued";
 
 /** `ProductResponse` của BE ngoài hình sản phẩm cũ của mock-data. */
-export type MockProduct = Omit<Product, "status" | "approvedBy" | "approvedAt"> & {
+export type MockProduct = Omit<Product, "status" | "approvedBy" | "approvedAt" | "categoryId"> & {
   status: MockProductStatus;
   brandId?: string | null;
-  /** Issue #286 — tên danh mục BE trả kèm, mock suy ra lúc trả (`withProductNames`), không lưu. */
-  categoryName?: string;
   shortDescription?: string;
   /** BE `ProductResponse.version`: bản ghi seed bắt đầu từ 0, mỗi lần ghi tăng 1. */
   version?: number;
@@ -38,7 +34,8 @@ export const MIGRATED_UNPUBLISH_REASON = "Chuyển từ trạng thái cũ (đã 
  * Discontinued giữ nguyên.
  */
 function migrateSeed(product: Product): MockProduct {
-  const { status, approvedBy: _approvedBy, approvedAt, ...rest } = product;
+  // Sản phẩm không còn danh mục (BE V20270326000100) — seed mock-data (không sửa được) vẫn có `categoryId`
+  const { status, approvedBy: _approvedBy, approvedAt, categoryId: _categoryId, ...rest } = product;
   switch (status) {
     case "Draft":
     case "Pending Approval":
@@ -95,12 +92,3 @@ export function resetProductMockStore(): void {
 /** BE `Product.acceptsChanges`: mọi trạng thái trừ Ngừng kinh doanh (docs 01 §5.1, chốt lại 2026-12-04). */
 export const mockProductAcceptsChanges = (product: MockProduct): boolean =>
   product.status !== "Discontinued";
-
-/**
- * Bản trả về của `ProductResponse` trong mock: thêm tên danh mục (issue #286). Trường không suy được thì bỏ — như BE
- * bỏ trường null (`NON_NULL`).
- */
-export async function withProductNames(product: MockProduct): Promise<MockProduct> {
-  const category = product.categoryId ? await findMockCategory(product.categoryId) : undefined;
-  return { ...product, ...(category ? { categoryName: category.name } : {}) };
-}

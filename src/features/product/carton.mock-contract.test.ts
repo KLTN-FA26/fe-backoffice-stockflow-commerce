@@ -11,7 +11,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetUomConversionMockStore } from "@/lib/api/mock-routes-uom-conversions";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { createProduct, discontinueProduct, getProduct, listBrands, listCategories } from "./api";
+import { createProduct, discontinueProduct, getProduct, listBrands } from "./api";
 import { deleteSkuUnit, listSkuUnits, retireSkuUnit, saveCartonSpec } from "./carton-api";
 import { cartonFormValuesOf, cartonOf } from "./carton-schemas";
 import { listVariants } from "./variant-api";
@@ -41,13 +41,11 @@ async function apiError(p: Promise<unknown>) {
 
 let n = 0;
 async function draftVariant() {
-  const [category] = (await listCategories()).items;
   const [brand] = await listBrands();
   n += 1;
   const product = await createProduct({
     code: `UOM-${Date.now()}-${n}`,
     name: "Sản phẩm quy cách thùng",
-    categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "",
     taxClass: "STANDARD",

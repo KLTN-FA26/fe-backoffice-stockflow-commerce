@@ -1,19 +1,18 @@
 /**
- * Lỗi BE của từ điển thuộc tính / bộ thuộc tính danh mục / trục sản phẩm → câu tiếng Việt.
+ * Lỗi BE của từ điển thuộc tính / trục sản phẩm → câu tiếng Việt.
  * Chỉ rẽ nhánh theo `errorCode` ổn định của BE; không lộ message tiếng Anh.
  */
 import { ApiError } from "@/lib/api/error";
 
 export type AttributeErrorContext =
-  "load" | "save" | "delete" | "value" | "category" | "axes" | "descriptives" | "generate";
+  "load" | "save" | "delete" | "value" | "axes" | "descriptives" | "generate";
 
 const CODE_MESSAGE: Record<string, string> = {
   ATTRIBUTE_CODE_ALREADY_EXISTS: "Mã này đã tồn tại (thuộc tính hoặc giá trị cùng thuộc tính).",
   ATTRIBUTE_IN_USE:
-    "Đang được sản phẩm hoặc danh mục sử dụng nên không xoá hay gỡ được. Hãy vô hiệu hoá thay vì xoá.",
+    "Đang được sản phẩm sử dụng nên không xoá hay gỡ được. Hãy vô hiệu hoá thay vì xoá.",
   ATTRIBUTE_NOT_FOUND: "Không tìm thấy thuộc tính — có thể đã bị xoá. Dữ liệu đã được tải lại.",
   ATTRIBUTE_VALUE_NOT_FOUND: "Không tìm thấy giá trị — có thể đã bị xoá. Dữ liệu đã được tải lại.",
-  CATEGORY_NOT_FOUND: "Không tìm thấy danh mục.",
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác sửa. Đã tải lại, hãy kiểm tra rồi thử lại.",
   PRODUCT_AXES_LOCKED:

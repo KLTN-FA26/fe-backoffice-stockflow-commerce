@@ -9,21 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRODUCT_PERMISSIONS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
-import {
-  goToLastStep,
-  installApi,
-  nextStep,
-  pickOption,
-  pickTreeOption,
-  renderApp,
-} from "../product-test-utils";
+import { goToLastStep, installApi, nextStep, pickOption, renderApp } from "../product-test-utils";
 import { ProductCreate } from "./ProductCreate";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
 vi.mock("@/providers/app-providers", () => ({ useIsMock: () => false }));
 
-const CATEGORY = "c5ad8d15-e378-4ea7-8c75-b5c012508ced";
 const BRAND = "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b11";
 const page = (items: unknown[]) => ({
   items,
@@ -68,32 +60,15 @@ const created = {
   createdAt: "2026-01-01T00:00:00Z",
 };
 
-function setup(dictionary: unknown[], post?: () => unknown, categoryAttributes?: unknown[]) {
+function setup(dictionary: unknown[], post?: () => unknown) {
   return installApi({
     permissions: [PRODUCT_PERMISSIONS.create],
     get: (url) => {
-      if (url === "/categories") {
-        return page([
-          {
-            categoryId: CATEGORY,
-            parentId: null,
-            code: "C",
-            name: "Ly giấy",
-            slug: "ly",
-            path: "/C",
-            depth: 0,
-            sortOrder: 0,
-            active: true,
-          },
-        ]);
-      }
       if (url === "/brands")
         return page([
           { brandId: BRAND, code: "B", name: "Thương hiệu A", slug: "a", active: true },
         ]);
       if (url === "/attributes") return page(dictionary);
-      // Bộ thuộc tính gợi ý của danh mục (BE `CategoryAttributeController`); không truyền = lỗi
-      if (url === `/categories/${CATEGORY}/attributes`) return categoryAttributes;
       return undefined;
     },
     post: (url) => (url === "/products" ? (post ? post() : created) : undefined),
@@ -107,7 +82,6 @@ async function fillMaster(user: ReturnType<typeof userEvent.setup>, code = "cup"
   await user.type(await screen.findByLabelText(/Mã sản phẩm/), code);
   await user.type(screen.getByLabelText(/^Tên sản phẩm/), "Ly");
   await pickOption(user, /Thương hiệu/, "Thương hiệu A");
-  await pickTreeOption(user, /Danh mục/, "Ly giấy");
 }
 
 /** Thông tin chung → Mô tả → Trục biến thể. */
@@ -247,7 +221,6 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
         if (url === "/categories")
           return page([
             {
-              categoryId: CATEGORY,
               parentId: null,
               code: "C",
               name: "Ly giấy",
@@ -278,63 +251,16 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
   });
 });
 
-const suggestion = (attributeId: string, name: string, required: boolean, sortOrder: number) => ({
-  attributeId,
-  attributeCode: attributeId.toUpperCase(),
-  attributeName: name,
-  dataType: "SELECT",
-  attributeActive: true,
-  defaultRole: "VARIANT_AXIS",
-  required,
-  sortOrder,
-});
-
 // Luồng nhiều bước (Radix Select + dialog) chậm khi cả bộ test chạy song song → 15 s như
 // PurchaseOrderCreate.test.
-describe("ProductCreate — trục gợi ý của danh mục (spec D9) và xác nhận số SKU", () => {
+describe("ProductCreate — xác nhận số SKU", () => {
   const dictionary = [
     attribute("a-size", "SIZE", ["S", "M"]),
     attribute("a-color", "COLOR", ["WHT", "BLK"]),
   ];
 
-  it("danh mục có trục bắt buộc: điền sẵn trục, nút thêm nhanh trục gợi ý còn lại", async () => {
-    setup(dictionary, undefined, [
-      suggestion("a-color", "Màu", false, 1),
-      suggestion("a-size", "Cỡ", true, 0),
-      { ...suggestion("a-note", "Ghi chú", false, 2), defaultRole: "DESCRIPTIVE" },
-    ]);
-    const user = userEvent.setup();
-    renderApp(<ProductCreate />);
-    await fillMaster(user);
-    await toAxesStep(user);
-
-    expect(
-      await screen.findByRole("combobox", { name: "Thuộc tính của trục 1" }),
-    ).toHaveTextContent("Thuộc tính SIZE (SIZE)");
-    expect(screen.getByText(/Danh mục gợi ý trục bắt buộc: Cỡ/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Ghi chú/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /Màu/ }));
-    expect(screen.getByRole("combobox", { name: "Thuộc tính của trục 2" })).toHaveTextContent(
-      "Thuộc tính COLOR (COLOR)",
-    );
-    expect(screen.queryByRole("button", { name: /Màu/ })).toBeNull();
-  }, 15_000);
-
-  it("danh mục không có gợi ý: form như cũ — không điền trục, không nút thêm nhanh", async () => {
-    const { get } = setup(dictionary, undefined, []);
-    const user = userEvent.setup();
-    renderApp(<ProductCreate />);
-    await fillMaster(user);
-    await toAxesStep(user);
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(`/categories/${CATEGORY}/attributes`, expect.anything()),
-    );
-    expect(screen.getByText(/Chưa có trục nào/)).toBeInTheDocument();
-    expect(screen.queryByText(/Trục gợi ý của danh mục/)).toBeNull();
-  }, 15_000);
-
   it("nhiều SKU: Huỷ ở hộp xác nhận thì không tạo; một SKU thì tạo luôn không hỏi", async () => {
-    const { post } = setup(dictionary, undefined, []);
+    const { post } = setup(dictionary);
     const user = userEvent.setup();
     renderApp(<ProductCreate />);
     await fillMaster(user);

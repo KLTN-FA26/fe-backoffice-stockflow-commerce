@@ -24,14 +24,8 @@ import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { CELL, statusCell, textCell } from "@/components/shared/column-helpers";
-import {
-  productCategoryLabel,
-  shouldFlagProductRow,
-  useBrands,
-  useCategories,
-  useProducts,
-} from "@/features/product";
+import { CELL, statusCell } from "@/components/shared/column-helpers";
+import { shouldFlagProductRow, useBrands, useProducts } from "@/features/product";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { matchesColumnSearch, productHeaderFilters } from "./product-header-filters";
@@ -50,9 +44,9 @@ import type { Product } from "@/features/product";
  * tại) đã bỏ.
  */
 type ProductStatusFilter = "all" | ProductListFilterStatus;
-type ProductSearchField = "productId" | "name" | "category" | "type";
-type ProductColumnSearchKey = "productId" | "name" | "category";
-type ProductTableColumnKey = "productId" | "name" | "category" | "status" | "actions";
+type ProductSearchField = "productId" | "name" | "type";
+type ProductColumnSearchKey = "productId" | "name";
+type ProductTableColumnKey = "productId" | "name" | "status" | "actions";
 
 interface TabConfig<
   Status extends string,
@@ -75,13 +69,7 @@ interface ProductsPageConfig {
   >;
 }
 
-const PRODUCT_DEFAULT_COLUMNS: ProductTableColumnKey[] = [
-  "productId",
-  "name",
-  "category",
-  "status",
-  "actions",
-];
+const PRODUCT_DEFAULT_COLUMNS: ProductTableColumnKey[] = ["productId", "name", "status", "actions"];
 const DEFAULT_CONFIG: ProductsPageConfig = {
   products: {
     statuses: ["all"],
@@ -98,7 +86,6 @@ const PRODUCT_STATUS_OPTIONS = ["all", ...PRODUCT_LIST_FILTER_STATUSES].map((val
 const PRODUCT_COLUMN_LABELS: Record<ProductTableColumnKey, string> = {
   productId: "Mã SP",
   name: "Tên sản phẩm",
-  category: "Danh mục",
   status: "Trạng thái",
   actions: "Thao tác",
 };
@@ -155,8 +142,7 @@ export function ProductList() {
   const [productSortParam, setProductSortParam] = useQueryState("productSort", parseAsString);
   const productSort = parseProductSort(productSortParam);
 
-  // Lọc danh mục / thương hiệu (BE `GET /products?categoryId=&brandId=`) — trên URL như các lọc khác
-  const [categoryFilter, setCategoryFilter] = useQueryState("productCategory", parseAsString);
+  // Lọc thương hiệu (BE `GET /products?brandId=`) — trên URL như các lọc khác
   const [brandFilter, setBrandFilter] = useQueryState("productBrand", parseAsString);
   const changeFacet = (set: (value: string | null) => unknown) => (value: string | null) => {
     void set(value);
@@ -177,13 +163,9 @@ export function ProductList() {
     // để thu hẹp, rồi lọc đúng theo cột ở dưới (`matchesColumnSearch`).
     q: productFilters.debouncedQ.trim() || debouncedCode || debouncedName || undefined,
     status: productFilters.status.length > 0 ? productFilters.status : undefined,
-    categoryId: categoryFilter ?? undefined,
     brandId: brandFilter ?? undefined,
     sort: productSort ? `${productSort.key},${productSort.direction}` : undefined,
   });
-  // Danh mục chỉ còn cho ô lọc + chip "Danh mục" — tên ở cột lấy `categoryName` trên dòng (issue #286),
-  // nên danh mục tải chậm / lỗi không chặn bảng.
-  const categoriesQuery = useCategories({});
 
   const rawProducts = useMemo(
     () =>
@@ -195,7 +177,6 @@ export function ProductList() {
       ),
     [productsQuery.data, debouncedCode, debouncedName],
   );
-  const categories = useMemo(() => categoriesQuery.data?.items ?? [], [categoriesQuery.data]);
   const isLoading = productsQuery.isLoading;
   const loadError = productsQuery.error;
   const productPage = productsQuery.data;
@@ -230,7 +211,6 @@ export function ProductList() {
     search: productFilters.q,
     statusCount:
       productFilters.status.length +
-      (categoryFilter ? 1 : 0) +
       (brandFilter ? 1 : 0) +
       (debouncedCode ? 1 : 0) +
       (debouncedName ? 1 : 0),
@@ -277,12 +257,6 @@ export function ProductList() {
         </Link>
       ),
     },
-    {
-      ...textCell<Product>("category", "Danh mục", (row) => productCategoryLabel(row), {
-        color: "secondary",
-      }),
-      key: "category",
-    },
     statusCell<Product>("status", "Trạng thái", (row) => row.status, "product", {
       sortable: true,
       compare: (a, b) => a.status.localeCompare(b.status),
@@ -318,11 +292,6 @@ export function ProductList() {
       void setNameFilter(value || null);
       void productFilters.setPage(1);
     },
-    categoryId: categoryFilter,
-    categoryOptions: categories
-      .filter((category) => category.active !== false)
-      .map((category) => ({ value: category.categoryId, label: category.name.vi })),
-    onCategoryChange: changeFacet(setCategoryFilter),
     statuses: productFilters.status,
     statusOptions: PRODUCT_STATUS_OPTIONS.filter((option) => option.value !== "all"),
     onToggleStatus: (value) => {
@@ -340,7 +309,7 @@ export function ProductList() {
       (column) => column !== "actions",
     ).length;
     const hasColumnConfig = visibleColumnCount !== PRODUCT_DEFAULT_COLUMNS.length - 1;
-    const hasFacet = Boolean(categoryFilter || brandFilter);
+    const hasFacet = Boolean(brandFilter);
     const hasColumnSearch = Boolean(codeFilter || nameFilter);
     const hasAnyConfig =
       hasStatusFilter ||
@@ -361,14 +330,6 @@ export function ProductList() {
           .join(", "),
         active: hasStatusFilter,
         onClear: () => productFilters.setStatus([]),
-      },
-      {
-        label: "Danh mục",
-        value: categoryFilter
-          ? categories.find((c) => c.categoryId === categoryFilter)?.name.vi || categoryFilter
-          : "Tất cả",
-        active: Boolean(categoryFilter),
-        onClear: () => changeFacet(setCategoryFilter)(null),
       },
       {
         label: "Thương hiệu",
@@ -447,24 +408,17 @@ export function ProductList() {
         onResetAll={() => {
           updateProductsConfig(() => DEFAULT_CONFIG.products);
           productFilters.reset();
-          void setCategoryFilter(null);
           void setBrandFilter(null);
           void setCodeFilter(null);
           void setNameFilter(null);
           void setProductSortParam(null);
         }}
         hasPanelFilter={hasFacet}
-        onClearPanelFilters={() => {
-          changeFacet(setCategoryFilter)(null);
-          changeFacet(setBrandFilter)(null);
-        }}
+        onClearPanelFilters={() => changeFacet(setBrandFilter)(null)}
         filterPanel={
           <ProductListFacets
-            categories={categories}
             brands={brands.filter((b) => b.active || b.brandId === brandFilter)}
-            categoryId={categoryFilter}
             brandId={brandFilter}
-            onCategoryChange={changeFacet(setCategoryFilter)}
             onBrandChange={changeFacet(setBrandFilter)}
           />
         }
@@ -493,7 +447,6 @@ export function ProductList() {
               size="sm"
               onClick={() => {
                 void productsQuery.refetch();
-                void categoriesQuery.refetch();
               }}
               className="rounded-[var(--r-sm)]"
             >

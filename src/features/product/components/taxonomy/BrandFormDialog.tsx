@@ -69,7 +69,7 @@ function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
   const submit = form.handleSubmit((values) => {
     setError(null);
     const onError = (e: unknown) => {
-      const { field, message } = taxonomyFormError(e, mode);
+      const { field, message } = taxonomyFormError(e);
       // Bản ghi đã bị sửa / không còn: danh sách vừa tải lại → đóng dialog và báo bằng toast. Không
       // để người dùng bấm Lưu lại trên dữ liệu cũ — PUT của BE không có version nên sẽ ghi đè.
       if (brand && isStaleTaxonomyError(e)) {

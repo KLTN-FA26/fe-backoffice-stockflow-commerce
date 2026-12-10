@@ -3,22 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   beProductStatusSchema,
   discontinueProductSchema,
-  productDraftFormSchema,
   productMasterDtoSchema,
-  productSchema,
   updateProductSchema,
 } from "./schemas";
 import { variantInputSchema, variantInputSchemaFor } from "./variant-schemas";
-
-describe("product category validation boundaries", () => {
-  it("accepts a null category in a loaded product", () => {
-    expect(productSchema.shape.categoryId.parse(null)).toBeNull();
-  });
-
-  it("still requires a category in the draft form", () => {
-    expect(productDraftFormSchema.shape.categoryId.safeParse("").success).toBe(false);
-  });
-});
 
 const dto = {
   productId: "11111111-1111-4111-8111-111111111111",
@@ -60,7 +48,6 @@ describe("BE ProductStatus (vòng đời mới)", () => {
 describe("update / discontinue request bodies carry the version", () => {
   const update = {
     name: "Ly",
-    categoryId: "cat-1",
     brandId: "brand-1",
     description: "",
     taxClass: "STANDARD",

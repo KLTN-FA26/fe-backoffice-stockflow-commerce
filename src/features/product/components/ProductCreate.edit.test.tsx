@@ -1,6 +1,6 @@
 /**
- * Form sản phẩm với dữ liệu thật của BE (chỉ giả `api`): ô thương hiệu / danh mục đổ đúng khi sửa, đủ
- * mọi cấp và mọi trang danh mục / thương hiệu.
+ * Form sản phẩm với dữ liệu thật của BE (chỉ giả `api`): ô thương hiệu đổ đúng khi sửa, đủ mọi trang
+ * thương hiệu. Sản phẩm không còn danh mục (docs open-questions A12).
  */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -20,18 +20,6 @@ const PRODUCT = "11111111-1111-4111-8111-111111111111";
 const BRAND = "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b11";
 const LATE_BRAND = "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b22";
 
-const category = (code: string, name: string, depth: number, active = true) => ({
-  categoryId: `cat-${code}`,
-  parentId: null,
-  code,
-  name,
-  slug: code.toLowerCase(),
-  path: `/${["A", "B", "C", "D", "E"].slice(0, depth).join("/")}${depth ? "/" : ""}${code}`,
-  depth,
-  sortOrder: 0,
-  active,
-});
-const DEEP = category("DEEP", "Ly giấy cấp 5", 4);
 const brand = (brandId: string, name: string, active = true) => ({
   brandId,
   code: name.toUpperCase().replace(/\W/g, ""),
@@ -61,7 +49,6 @@ const beProduct = {
   name: "Túi tote",
   brandId: BRAND,
   brandName: "Thương hiệu A",
-  categoryId: DEEP.categoryId,
   shortDescription: "",
   description: "",
   taxClass: "STANDARD",
@@ -79,10 +66,7 @@ function setup(
     permissions: [permission],
     get: (url, config) => {
       if (url === `/products/${PRODUCT}`) return overrides.product?.() ?? beProduct;
-      // Danh mục cấp 5 và thương hiệu thứ hai nằm ở trang thứ hai
-      if (url === "/categories") {
-        return pageOf([[category("A", "Gốc", 0), category("B", "Cấp 2", 1)], [DEEP]], config);
-      }
+      // Thương hiệu thứ hai nằm ở trang thứ hai
       if (url === "/brands") {
         return pageOf([[brand(BRAND, "Thương hiệu A")], [brand(LATE_BRAND, "Zeta")]], config);
       }
@@ -101,8 +85,8 @@ afterEach(() => vi.restoreAllMocks());
 
 // Luồng wizard nhiều bước (Radix Select + chuyển bước) chậm khi cả bộ test chạy song song → 15 s
 // như PurchaseOrderCreate.test.
-describe("ProductCreate — ô thương hiệu / danh mục", { timeout: 15_000 }, () => {
-  it("sửa: thương hiệu / danh mục đổ đúng sau khi tải và Lưu gửi lại đúng id", async () => {
+describe("ProductCreate — ô thương hiệu", { timeout: 15_000 }, () => {
+  it("sửa: thương hiệu đổ đúng sau khi tải và Lưu gửi lại đúng id, không còn ô danh mục", async () => {
     const { put } = setup(PRODUCT_PERMISSIONS.update);
     const user = userEvent.setup();
     renderApp(<ProductCreate productId={PRODUCT} />);
@@ -110,53 +94,43 @@ describe("ProductCreate — ô thương hiệu / danh mục", { timeout: 15_000 
     expect(screen.getByRole("combobox", { name: /Thương hiệu/ })).toHaveTextContent(
       "Thương hiệu A",
     );
-    // Ô đã đóng chỉ hiện tên — không chép khoảng thụt lề của danh sách
-    expect(screen.getByRole("combobox", { name: /Danh mục/ }).textContent).toBe("Ly giấy cấp 5");
+    expect(screen.queryByRole("combobox", { name: /Danh mục/ })).toBeNull();
 
     await goToLastStep(user);
     await user.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
         `/products/${PRODUCT}`,
-        expect.objectContaining({ brandId: BRAND, categoryId: DEEP.categoryId, version: 1 }),
+        expect.objectContaining({ brandId: BRAND, version: 1 }),
       ),
     );
   });
 
-  it("tạo: chọn được danh mục cấp 5 (tìm trong cây) và thương hiệu ở trang thứ hai", async () => {
+  it("tạo: chọn được thương hiệu ở trang thứ hai", async () => {
     setup(PRODUCT_PERMISSIONS.create);
     const user = userEvent.setup();
     renderApp(<ProductCreate />);
-    await user.click(await screen.findByRole("combobox", { name: /Danh mục/ }));
-    await user.type(screen.getByRole("textbox", { name: /Tìm danh mục/ }), "cấp 5");
-    const deep = await screen.findByRole("treeitem", { name: /Ly giấy cấp 5/ });
-    await user.click(deep);
-    expect(screen.getByRole("combobox", { name: /Danh mục/ }).textContent).toBe("Ly giấy cấp 5");
-
+    await screen.findByRole("combobox", { name: /Thương hiệu/ });
     await pickOption(user, /Thương hiệu/, "Zeta");
     expect(screen.getByRole("combobox", { name: /Thương hiệu/ })).toHaveTextContent("Zeta");
   });
 });
 
-describe("ProductCreate — thương hiệu / danh mục đã ngưng dùng", () => {
+describe("ProductCreate — thương hiệu đã ngưng dùng", () => {
   const OLD_BRAND = "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b33";
   const OTHER_OLD = "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b44";
-  const OLD_CATEGORY = category("OLD", "Danh mục cũ", 0, false);
   /** Như BE: `active=true` chỉ trả bản ghi đang dùng, bỏ trống thì trả hết. */
   const byActive = <T extends { active: boolean }>(rows: T[], config: unknown) => {
     const active = (config as { params?: { active?: boolean } } | undefined)?.params?.active;
     return active === undefined ? rows : rows.filter((row) => row.active === active);
   };
 
-  it("sửa: ô chọn vẫn hiện thương hiệu / danh mục hiện tại đã ngưng, không mời chọn cái đã ngưng khác", async () => {
+  it("sửa: ô chọn vẫn hiện thương hiệu hiện tại đã ngưng, không mời chọn cái đã ngưng khác", async () => {
     installApi({
       permissions: [PRODUCT_PERMISSIONS.update],
       get: (url, config) => {
         if (url === `/products/${PRODUCT}`) {
-          return { ...beProduct, brandId: OLD_BRAND, categoryId: OLD_CATEGORY.categoryId };
-        }
-        if (url === "/categories") {
-          return pageOf([byActive([category("A", "Gốc", 0), OLD_CATEGORY], config)], config);
+          return { ...beProduct, brandId: OLD_BRAND };
         }
         if (url === "/brands") {
           const rows = [
@@ -176,9 +150,6 @@ describe("ProductCreate — thương hiệu / danh mục đã ngưng dùng", () 
     const inactive = UI_LABELS.product.inactiveOption;
     expect(screen.getByRole("combobox", { name: /Thương hiệu/ })).toHaveTextContent(
       `Hiệu cũ${inactive}`,
-    );
-    expect(screen.getByRole("combobox", { name: /Danh mục/ })).toHaveTextContent(
-      `Danh mục cũ${inactive}`,
     );
     await user.click(screen.getByRole("combobox", { name: /Thương hiệu/ }));
     expect(await screen.findByRole("option", { name: "Thương hiệu A" })).toBeInTheDocument();

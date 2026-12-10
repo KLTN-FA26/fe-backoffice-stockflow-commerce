@@ -1,6 +1,5 @@
 /**
- * Mock routes — từ điển thuộc tính và bộ thuộc tính danh mục (BE PR #113 `AttributeController`,
- * `CategoryAttributeController`). Quy tắc theo `Attribute` / `CategoryAttributeService` của BE:
+ * Mock routes — từ điển thuộc tính (BE PR #113 `AttributeController`). Quy tắc theo `Attribute` của BE:
  * mã viết hoa theo mẫu, chỉ SELECT / MULTISELECT / COLOR có giá trị, COLOR bắt buộc có #RRGGBB,
  * sửa / xoá kèm `version`, đang được dùng thì không xoá (409 ATTRIBUTE_IN_USE).
  */
@@ -11,9 +10,7 @@ import {
   findMockAttribute,
   isMockAttributeInUse,
   isMockValueInUse,
-  mockCategoryAttributes,
   mockDictionary,
-  setMockCategoryAttributes,
 } from "./mock-attribute-store";
 import {
   bodyOf,
@@ -26,14 +23,8 @@ import {
   text,
   validationFailed,
 } from "./mock-route-utils";
-import { findMockCategory } from "./mock-routes-taxonomy-store";
 
-import type {
-  MockAttrType,
-  MockAttrValue,
-  MockAttribute,
-  MockCategoryAttribute,
-} from "./mock-attribute-store";
+import type { MockAttrType, MockAttrValue, MockAttribute } from "./mock-attribute-store";
 
 const TYPES: readonly MockAttrType[] = [
   "TEXT",
@@ -49,7 +40,6 @@ const HEX = /^#[0-9A-F]{6}$/;
 
 const holdsValues = (type: MockAttrType) =>
   type === "SELECT" || type === "MULTISELECT" || type === "COLOR";
-const canBeAxis = (type: MockAttrType) => type === "SELECT" || type === "COLOR";
 
 const attributeNotFound = () => fail(404, "ATTRIBUTE_NOT_FOUND", "No attribute");
 const valueNotFound = () => fail(404, "ATTRIBUTE_VALUE_NOT_FOUND", "No such value");
@@ -257,82 +247,5 @@ export function registerAttributeMockRoutes(): void {
       return fail(409, "ATTRIBUTE_IN_USE", `Value ${value.valueId} is in use`);
     attribute.values.splice(attribute.values.indexOf(value), 1);
     return ok(sortValues(attribute));
-  });
-
-  /* ── Bộ thuộc tính gợi ý của danh mục ─────────────────────────────── */
-
-  const categoryView = async (categoryId: string) => {
-    const dictionary = await mockDictionary();
-    return (await mockCategoryAttributes(categoryId))
-      .flatMap((row) => {
-        const attribute = dictionary.find((a) => a.attributeId === row.attributeId);
-        return attribute
-          ? [
-              {
-                attributeId: attribute.attributeId,
-                attributeCode: attribute.code,
-                attributeName: attribute.name,
-                dataType: attribute.dataType,
-                attributeActive: attribute.active,
-                defaultRole: row.defaultRole,
-                required: row.required,
-                sortOrder: row.sortOrder,
-              },
-            ]
-          : [];
-      })
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.attributeCode.localeCompare(b.attributeCode));
-  };
-
-  // Danh mục đọc từ store của màn Thương hiệu & danh mục — danh mục vừa tạo dùng được ngay
-  const categoryExists = async (categoryId: string) =>
-    (await findMockCategory(categoryId)) !== undefined;
-
-  registerMockRoute("GET", "/categories/:id/attributes", async (config) => {
-    const id = pathParams(config).id ?? "";
-    if (!(await categoryExists(id))) return fail(404, "CATEGORY_NOT_FOUND", `No category ${id}`);
-    return ok(await categoryView(id));
-  });
-
-  registerMockRoute("PUT", "/categories/:id/attributes", async (config) => {
-    const id = pathParams(config).id ?? "";
-    if (!(await categoryExists(id))) return fail(404, "CATEGORY_NOT_FOUND", `No category ${id}`);
-    const entries = bodyOf(config).attributes;
-    if (!Array.isArray(entries)) return validationFailed("attributes", "attributes is required");
-    const previous = await mockCategoryAttributes(id);
-    const dictionary = await mockDictionary();
-    const seen = new Set<string>();
-    const rows: MockCategoryAttribute[] = [];
-    for (const raw of entries as Record<string, unknown>[]) {
-      const attributeId = text(raw?.attributeId);
-      const role = raw?.defaultRole;
-      if (!attributeId) return validationFailed("attributeId", "attributeId is required");
-      if (role !== "VARIANT_AXIS" && role !== "DESCRIPTIVE")
-        return validationFailed("defaultRole", "defaultRole is required");
-      if (seen.has(attributeId))
-        return validationFailed("attributes", `Attribute ${attributeId} is listed more than once`);
-      seen.add(attributeId);
-      const attribute = dictionary.find((a) => a.attributeId === attributeId);
-      if (!attribute) return fail(404, "ATTRIBUTE_NOT_FOUND", `No attribute ${attributeId}`);
-      if (role === "VARIANT_AXIS" && !canBeAxis(attribute.dataType))
-        return validationFailed(
-          "defaultRole",
-          `Attribute ${attribute.code} cannot be a variant axis`,
-        );
-      // Một thuộc tính đã ngừng dùng được giữ nếu đã có trong bộ, nhưng không thêm mới.
-      if (!attribute.active && !previous.some((p) => p.attributeId === attributeId))
-        return validationFailed(
-          "attributeId",
-          `Attribute ${attribute.code} is inactive and cannot be added`,
-        );
-      rows.push({
-        attributeId,
-        defaultRole: role,
-        required: raw.required === true,
-        sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : 0,
-      });
-    }
-    await setMockCategoryAttributes(id, rows);
-    return ok(await categoryView(id));
   });
 }

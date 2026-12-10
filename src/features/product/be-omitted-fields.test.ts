@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { beAttributeSchema, beCategoryAttributeSchema } from "./attribute-schemas";
+import { beAttributeSchema } from "./attribute-schemas";
 import { beProductAttributesSchema } from "./axes-schemas";
 import {
   discontinuationExtrasSchema,
@@ -33,19 +33,7 @@ describe("response schemas accept BE payloads that omit unset fields", () => {
     expect(attribute.values[0]?.valueNumber).toBeUndefined();
   });
 
-  it("category attribute, product axes and descriptives", () => {
-    expect(
-      beCategoryAttributeSchema.safeParse({
-        attributeId: "a",
-        attributeCode: "SIZE",
-        attributeName: "Cỡ",
-        dataType: "SELECT",
-        attributeActive: true,
-        defaultRole: "DESCRIPTIVE",
-        required: false,
-        sortOrder: 0,
-      }).success,
-    ).toBe(true);
+  it("product axes and descriptives", () => {
     const parsed = beProductAttributesSchema.parse({
       productId: "p",
       axes: [

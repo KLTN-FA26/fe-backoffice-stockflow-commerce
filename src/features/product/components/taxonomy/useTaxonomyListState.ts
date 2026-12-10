@@ -21,19 +21,18 @@ const sameColumns = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((c) => b.includes(c));
 
 /**
- * Khoá URL của ô lọc trên header cột Mã / Tên — riêng từng tab (`brandCode`, `categoryName`…), tách
- * khỏi ô tìm chính `q`. `TaxonomyManager` xoá cả bộ khi đổi tab.
+ * Khoá URL của ô lọc trên header cột Mã / Tên (`brandCode`, `brandName`), tách khỏi ô tìm chính `q`.
  */
-export const columnFilterKeys = (tab: "brand" | "category") => ({
+export const columnFilterKeys = (tab: "brand") => ({
   code: `${tab}Code`,
   name: `${tab}Name`,
 });
 
-/** State danh sách dùng chung cho tab Thương hiệu và Danh mục (cấu hình cột lưu riêng từng tab). */
+/** State danh sách thương hiệu (cấu hình cột lưu ở localStorage). */
 export function useTaxonomyListState(
   storageKey: string,
   allColumns: readonly string[],
-  tab: "brand" | "category",
+  tab: "brand",
 ) {
   const can = usePermissionChecker();
   // UI-only — Backend phải re-check (@RequiresPermission product-products:READ) — thiếu thì không gọi API
@@ -71,7 +70,7 @@ export function useTaxonomyListState(
     columnFilters: { code: debouncedCode, name: debouncedName },
     // Cùng giá trị đã debounce với `params` — nếu không, cây ↔ phẳng đổi trước khi dữ liệu lọc về
     filtered: Boolean(debouncedQ.trim() || status || debouncedCode || debouncedName),
-    /** Tham số chung cho `GET /brands` / `GET /categories` (trang URL đếm từ 1, BE từ 0). */
+    /** Tham số cho `GET /brands` (trang URL đếm từ 1, BE từ 0). */
     params: {
       page: Math.max(0, page - 1),
       size: config.pageSize,

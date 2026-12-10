@@ -9,13 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRODUCT_PERMISSIONS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
-import {
-  goToLastStep,
-  installApi,
-  pickOption,
-  pickTreeOption,
-  renderApp,
-} from "../product-test-utils";
+import { goToLastStep, installApi, pickOption, renderApp } from "../product-test-utils";
 import { ProductCreate } from "./ProductCreate";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
@@ -23,7 +17,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock }) }));
 vi.mock("@/providers/app-providers", () => ({ useIsMock: () => false }));
 
 const PRODUCT = "11111111-1111-4111-8111-111111111111";
-const CATEGORY = "c5ad8d15-e378-4ea7-8c75-b5c012508ced";
 const BRAND = "0b6a2f4e-9a43-4c55-8f0e-0c1c6e8c1b11";
 const page = (items: unknown[]) => ({
   items,
@@ -39,7 +32,6 @@ const beProduct = {
   code: "TOTE",
   name: "Túi tote",
   brandId: BRAND,
-  categoryId: CATEGORY,
   shortDescription: "",
   description: "",
   taxClass: "STANDARD",
@@ -54,28 +46,12 @@ function setup(permission: string, post?: () => unknown) {
     permissions: [permission],
     get: (url) => {
       if (url === `/products/${PRODUCT}`) return beProduct;
-      if (url === "/categories") {
-        return page([
-          {
-            categoryId: CATEGORY,
-            parentId: null,
-            code: "C",
-            name: "Ly giấy",
-            slug: "ly",
-            path: "/C",
-            depth: 0,
-            sortOrder: 0,
-            active: true,
-          },
-        ]);
-      }
       if (url === "/brands") {
         return page([
           { brandId: BRAND, code: "B", name: "Thương hiệu A", slug: "a", active: true },
         ]);
       }
       if (url === "/attributes") return page([]);
-      if (url === `/categories/${CATEGORY}/attributes`) return [];
       return undefined;
     },
     post: (url) => (url === "/products" ? (post?.() ?? beProduct) : undefined),
@@ -86,7 +62,6 @@ async function fillMaster(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText(/Mã sản phẩm/), "tote");
   await user.type(screen.getByLabelText(/^Tên sản phẩm/), "Túi tote");
   await pickOption(user, /Thương hiệu/, "Thương hiệu A");
-  await pickTreeOption(user, /Danh mục/, "Ly giấy");
 }
 
 const stepButton = (name: RegExp) => screen.getByRole("button", { name });
@@ -124,7 +99,7 @@ describe("ProductCreate — wizard nhiều bước", { timeout: 15_000 }, () => 
     // Mã gõ thường vẫn hiện viết hoa như BE lưu
     expect(screen.getByText("TOTE", { selector: "dd" })).toBeInTheDocument();
     expect(screen.getByText("Thương hiệu A", { selector: "dd" })).toBeInTheDocument();
-    expect(screen.getByText("Ly giấy", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.queryByText("Danh mục", { selector: "dt" })).toBeNull();
     expect(screen.getByText(/1 biến thể mặc định/)).toBeInTheDocument();
   });
 

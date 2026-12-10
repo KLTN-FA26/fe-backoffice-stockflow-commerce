@@ -72,6 +72,7 @@ const FIELD_LABEL: Record<string, string> = {
   name: "Tên",
   nameEn: "Tên tiếng Anh",
   brandId: "Thương hiệu",
+  // Dòng lịch sử cũ (trước khi bỏ danh mục — docs open-questions A12) vẫn ghi trường này
   categoryId: "Danh mục",
   shortDescription: "Mô tả ngắn",
   description: "Mô tả",

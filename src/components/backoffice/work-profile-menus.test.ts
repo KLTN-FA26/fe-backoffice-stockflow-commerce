@@ -477,7 +477,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "products:Sản phẩm & SKU",
           "variants:Biến thể",
-          "taxonomy:Thương hiệu & danh mục",
+          "taxonomy:Thương hiệu",
           "attributes:Từ điển thuộc tính",
           "standard-prices:Giá chuẩn",
           "customer-prices:Bảng giá khách hàng",
