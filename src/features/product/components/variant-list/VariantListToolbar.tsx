@@ -25,7 +25,6 @@ const COLUMN_LABELS: Record<VariantListColumn, string> = {
   [C.SKU]: "Mã SKU",
   [C.NAME]: "Tên quy cách",
   [C.PRODUCT]: "Sản phẩm",
-  [C.CATEGORY]: "Danh mục",
   [C.STATUS]: "Trạng thái",
   [C.ACTIONS]: "Thao tác",
 };
@@ -37,20 +36,18 @@ const STATUS_OPTIONS = VARIANT_STATUSES.map((value) => ({
 
 /**
  * Hàng tìm kiếm + thanh cấu hình kiểu Vercel của danh sách quy cách, cùng dáng trang Sản phẩm (backoffice-erp-ui A3):
- * "Bộ lọc" (Trạng thái, Sản phẩm, Danh mục — cùng khoá URL với lọc trên header cột) và "Ẩn hiện cột" (`usePageConfig`).
+ * "Bộ lọc" (Trạng thái, Sản phẩm — cùng khoá URL với lọc trên header cột) và "Ẩn hiện cột" (`usePageConfig`).
  */
 export function VariantListToolbar({
   filters,
   columns,
   rows,
   productOptions,
-  categoryOptions,
 }: {
   filters: ReturnType<typeof useVariantListFilters>;
   columns: VariantListColumnsState;
   rows: readonly VariantListItem[];
   productOptions: readonly { value: string; label: string }[];
-  categoryOptions: readonly { value: string; label: string }[];
 }) {
   const { state, set } = filters;
   const dataColumns = VARIANT_LIST_COLUMN_ORDER.filter((c) => c !== C.ACTIONS);
@@ -73,12 +70,6 @@ export function VariantListToolbar({
       onClear: () => set({ product: null }),
     },
     {
-      label: "Danh mục",
-      value: categoryOptions.find((c) => c.value === state.category)?.label ?? state.category,
-      active: state.category !== null,
-      onClear: () => set({ category: null }),
-    },
-    {
       label: "Trạng thái",
       value: state.status.map((s) => statusLabelVi(s, "sku") ?? s).join(", "),
       active: state.status.length > 0,
@@ -91,7 +82,6 @@ export function VariantListToolbar({
       onClear: columns.reset,
     },
   ];
-  const currentCategory = state.category ?? ALL;
   const currentProduct = state.product ?? ALL;
 
   return (
@@ -111,31 +101,19 @@ export function VariantListToolbar({
       onClearStatuses={() => set({ status: [] })}
       hasStatusFilter={state.status.length > 0}
       filterPanel={
-        <>
-          <ListFilterColumn
-            title="Sản phẩm"
-            searchPlaceholder="Tìm sản phẩm..."
-            emptyText="Không có sản phẩm phù hợp."
-            options={[{ value: ALL, label: "Tất cả" }, ...productOptions]}
-            isChecked={(option) => option === currentProduct}
-            onSelect={(option) =>
-              set({ product: option === ALL || option === currentProduct ? null : option })
-            }
-          />
-          <ListFilterColumn
-            title="Danh mục"
-            searchPlaceholder="Tìm danh mục..."
-            emptyText="Không có danh mục phù hợp."
-            options={[{ value: ALL, label: "Tất cả" }, ...categoryOptions]}
-            isChecked={(option) => option === currentCategory}
-            onSelect={(option) =>
-              set({ category: option === ALL || option === currentCategory ? null : option })
-            }
-          />
-        </>
+        <ListFilterColumn
+          title="Sản phẩm"
+          searchPlaceholder="Tìm sản phẩm..."
+          emptyText="Không có sản phẩm phù hợp."
+          options={[{ value: ALL, label: "Tất cả" }, ...productOptions]}
+          isChecked={(option) => option === currentProduct}
+          onSelect={(option) =>
+            set({ product: option === ALL || option === currentProduct ? null : option })
+          }
+        />
       }
-      hasPanelFilter={state.category !== null || state.product !== null}
-      onClearPanelFilters={() => set({ category: null, product: null })}
+      hasPanelFilter={state.product !== null}
+      onClearPanelFilters={() => set({ product: null })}
       columnOptions={dataColumns.map((value) => ({ value, label: COLUMN_LABELS[value] }))}
       selectedColumns={columns.visible}
       defaultColumns={[...VARIANT_LIST_COLUMN_ORDER]}

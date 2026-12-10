@@ -36,7 +36,6 @@ const FIELD_STEP: Record<Field, ProductStepKey> = {
   productCode: "info",
   name: "info",
   brandId: "info",
-  categoryId: "info",
   taxClass: "info",
   shortDescription: "description",
   description: "description",

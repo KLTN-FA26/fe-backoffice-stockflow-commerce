@@ -23,7 +23,6 @@ export const beVariantListItemSchema = z.object({
   productStatus: z.string().nullish(),
   productKind: z.string().nullish(),
   brandName: z.string().nullish(),
-  categoryName: z.string().nullish(),
 });
 export type VariantListItem = z.infer<typeof beVariantListItemSchema>;
 
@@ -43,7 +42,6 @@ export interface VariantListParams {
   sku?: string;
   productId?: string;
   status?: readonly (typeof VARIANT_STATUSES)[number][];
-  categoryId?: string;
   /** `cột,asc|desc` như BE `SortWhitelist` (vd `sku,desc`) — chỉ các cột trong `VARIANT_LIST_SORTS`. */
   sort?: string;
 }

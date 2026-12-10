@@ -34,7 +34,6 @@ export const FULFILLMENT_COLUMNS = {
 
 export const PRODUCT_COLUMNS = {
   ACTIONS: "actions",
-  CATEGORY: "category",
   NAME: "name",
   PRODUCT_ID: "productId",
   SKU_COUNT: "skuCount",
@@ -65,15 +64,6 @@ export const TAXONOMY_BRAND_COLUMNS = {
   ACTIVE: "active",
 } as const;
 
-/** Cột bảng danh mục (BE `CategoryResponse`) — cây theo thứ tự `path`, tên thụt lề theo `depth`. */
-export const TAXONOMY_CATEGORY_COLUMNS = {
-  CODE: "code",
-  NAME: "name",
-  LEVEL: "level",
-  SORT_ORDER: "sortOrder",
-  ACTIVE: "active",
-} as const;
-
 export const VARIANT_COLUMNS = {
   ATTRIBUTE_ID: "attributeId",
   NAME_EN: "nameEn",
@@ -86,7 +76,6 @@ export const VARIANT_LIST_COLUMNS = {
   SKU: "sku",
   NAME: "name",
   PRODUCT: "product",
-  CATEGORY: "category",
   STATUS: "status",
   ACTIONS: "actions",
 } as const;

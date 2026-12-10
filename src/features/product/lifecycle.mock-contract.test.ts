@@ -17,7 +17,6 @@ import {
   discontinueProduct,
   getProduct,
   listBrands,
-  listCategories,
   listProducts,
   publishProduct,
   unpublishProduct,
@@ -51,13 +50,11 @@ async function apiError(p: Promise<unknown>) {
 
 let counter = 0;
 async function draft() {
-  const [category] = (await listCategories()).items;
   const [brand] = await listBrands();
   counter += 1;
   return createProduct({
     code: `LIFE-${Date.now()}-${counter}`,
     name: "Sản phẩm vòng đời",
-    categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "",
     taxClass: "STANDARD",
@@ -276,7 +273,6 @@ describe("lịch sử thay đổi", () => {
     const product = await draft();
     const body = {
       name: "Tên mới",
-      categoryId: product.categoryId ?? "",
       brandId: product.brandId ?? "",
       description: "",
       taxClass: "STANDARD" as const,

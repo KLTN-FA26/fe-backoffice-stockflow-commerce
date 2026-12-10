@@ -6,7 +6,6 @@ import {
   beAttributeSchema,
   canBeVariantAxis,
   holdsValues,
-  replaceCategoryAttributesSchema,
 } from "./attribute-schemas";
 
 import type { AttributeDataType } from "./attribute-schemas";
@@ -131,27 +130,5 @@ describe("AttributeResponse DTO", () => {
 
   it("rejects an unknown data type instead of guessing", () => {
     expect(beAttributeSchema.safeParse({ ...dto, dataType: "RANGE" }).success).toBe(false);
-  });
-});
-
-describe("category attribute set (BE ReplaceCategoryAttributesRequest)", () => {
-  const entry = (
-    attributeId: string,
-    defaultRole: "VARIANT_AXIS" | "DESCRIPTIVE" = "DESCRIPTIVE",
-  ) => ({ attributeId, defaultRole, required: false, sortOrder: 0 });
-
-  it("is the whole set: an empty list is valid (clears the set)", () => {
-    expect(replaceCategoryAttributesSchema.safeParse({ attributes: [] }).success).toBe(true);
-  });
-
-  it("lists each attribute once", () => {
-    expect(
-      replaceCategoryAttributesSchema.safeParse({ attributes: [entry("a"), entry("b")] }).success,
-    ).toBe(true);
-    expect(
-      replaceCategoryAttributesSchema.safeParse({
-        attributes: [entry("a"), entry("a", "VARIANT_AXIS")],
-      }).success,
-    ).toBe(false);
   });
 });

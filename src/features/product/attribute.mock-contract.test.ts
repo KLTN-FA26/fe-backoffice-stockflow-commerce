@@ -15,12 +15,9 @@ import {
   deleteAttributeValue,
   getAttribute,
   listAttributes,
-  listCategoryAttributes,
-  replaceCategoryAttributes,
   updateAttribute,
   updateAttributeValue,
 } from "./attribute-api";
-import { listCategories } from "./api";
 
 import type { AttributeFormValues, AttributeValueFormValues } from "./attribute-schemas";
 
@@ -313,141 +310,5 @@ describe("giá trị của thuộc tính", () => {
       }),
     );
     expect(inUse.code).toBe("ATTRIBUTE_IN_USE");
-  });
-});
-
-describe("bộ thuộc tính theo danh mục (BE /categories/{id}/attributes)", () => {
-  async function category(index = 0) {
-    const item = (await listCategories()).items[index];
-    if (!item) throw new Error("no category");
-    return item.categoryId;
-  }
-
-  it("danh mục chưa có bộ → rỗng; không tồn tại → 404 CATEGORY_NOT_FOUND", async () => {
-    expect(await listCategoryAttributes(await category(1))).toEqual([]);
-    expect((await apiError(listCategoryAttributes("không-có"))).code).toBe("CATEGORY_NOT_FOUND");
-  });
-
-  it("PUT thay cả bộ, trả theo thứ tự; bỏ thuộc tính ra là gỡ; danh sách rỗng xoá hết", async () => {
-    const categoryId = await category(2);
-    const saved = await replaceCategoryAttributes({
-      categoryId,
-      attributes: [
-        { attributeId: "ATTR-SIZE", defaultRole: "VARIANT_AXIS", required: true, sortOrder: 1 },
-        { attributeId: "ATTR-COLOR", defaultRole: "VARIANT_AXIS", required: false, sortOrder: 0 },
-      ],
-    });
-    expect(saved.map((a) => a.attributeCode)).toEqual(["COLOR", "SIZE"]);
-    expect(saved[1]).toMatchObject({ required: true, dataType: "SELECT", attributeActive: true });
-    const replaced = await replaceCategoryAttributes({
-      categoryId,
-      attributes: [
-        { attributeId: "ATTR-SIZE", defaultRole: "DESCRIPTIVE", required: false, sortOrder: 0 },
-      ],
-    });
-    expect(replaced.map((a) => a.attributeCode)).toEqual(["SIZE"]);
-    expect(await replaceCategoryAttributes({ categoryId, attributes: [] })).toEqual([]);
-    expect(await listCategoryAttributes(categoryId)).toEqual([]);
-  });
-
-  it("chỉ SELECT / COLOR làm trục; thuộc tính ngừng dùng không thêm mới; thuộc tính lạ → 404", async () => {
-    const categoryId = await category(3);
-    const text = await createAttribute(attributeForm({ dataType: "TEXT" }));
-    const axisOnText = await apiError(
-      replaceCategoryAttributes({
-        categoryId,
-        attributes: [
-          {
-            attributeId: text.attributeId,
-            defaultRole: "VARIANT_AXIS",
-            required: false,
-            sortOrder: 0,
-          },
-        ],
-      }),
-    );
-    expect(axisOnText.code).toBe("VALIDATION_FAILED");
-    // Mô tả thì được.
-    await replaceCategoryAttributes({
-      categoryId,
-      attributes: [
-        {
-          attributeId: text.attributeId,
-          defaultRole: "DESCRIPTIVE",
-          required: false,
-          sortOrder: 0,
-        },
-      ],
-    });
-
-    const retired = await createAttribute(attributeForm());
-    await updateAttribute({
-      attributeId: retired.attributeId,
-      version: retired.version,
-      values: { ...attributeForm({ code: retired.code }), active: false },
-    });
-    const inactive = await apiError(
-      replaceCategoryAttributes({
-        categoryId,
-        attributes: [
-          {
-            attributeId: retired.attributeId,
-            defaultRole: "DESCRIPTIVE",
-            required: false,
-            sortOrder: 0,
-          },
-        ],
-      }),
-    );
-    expect(inactive.code).toBe("VALIDATION_FAILED");
-    const unknown = await apiError(
-      replaceCategoryAttributes({
-        categoryId,
-        attributes: [
-          { attributeId: "không-có", defaultRole: "DESCRIPTIVE", required: false, sortOrder: 0 },
-        ],
-      }),
-    );
-    expect(unknown.code).toBe("ATTRIBUTE_NOT_FOUND");
-    await replaceCategoryAttributes({ categoryId, attributes: [] });
-  });
-
-  it("FE chặn thuộc tính trùng trong bộ trước khi gọi BE", async () => {
-    const entry = {
-      attributeId: "ATTR-SIZE",
-      defaultRole: "DESCRIPTIVE" as const,
-      required: false,
-      sortOrder: 0,
-    };
-    await expect(
-      replaceCategoryAttributes({ categoryId: await category(), attributes: [entry, entry] }),
-    ).rejects.toThrow();
-  });
-
-  it("thuộc tính thuộc bộ của một danh mục thì không xoá được (ATTRIBUTE_IN_USE)", async () => {
-    const categoryId = await category(4);
-    const attribute = await createAttribute(attributeForm());
-    await replaceCategoryAttributes({
-      categoryId,
-      attributes: [
-        {
-          attributeId: attribute.attributeId,
-          defaultRole: "DESCRIPTIVE",
-          required: false,
-          sortOrder: 0,
-        },
-      ],
-    });
-    expect(
-      (
-        await apiError(
-          deleteAttribute({ attributeId: attribute.attributeId, version: attribute.version }),
-        )
-      ).code,
-    ).toBe("ATTRIBUTE_IN_USE");
-    await replaceCategoryAttributes({ categoryId, attributes: [] });
-    await expect(
-      deleteAttribute({ attributeId: attribute.attributeId, version: attribute.version }),
-    ).resolves.toBeUndefined();
   });
 });

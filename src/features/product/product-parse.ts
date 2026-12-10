@@ -45,8 +45,6 @@ function toProduct(dto: ProductMasterDto): Product {
     // Chỉ khi BE có slug — không bịa slug từ tên.
     ...(dto.slug ? { slug: dto.slug } : {}),
     type: dto.kind === "CUSTOMIZABLE" ? "Customizable" : "Standard",
-    categoryId: dto.categoryId ?? null,
-    categoryName: dto.categoryName ?? undefined,
     status,
     version: dto.version,
     shortDescription: dto.shortDescription ?? undefined,

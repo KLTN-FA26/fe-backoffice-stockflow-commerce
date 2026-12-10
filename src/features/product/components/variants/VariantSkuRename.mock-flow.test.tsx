@@ -26,7 +26,7 @@ import { resetProductMockStore } from "@/lib/api/mock-product-store";
 import { resetUomConversionMockStore } from "@/lib/api/mock-routes-uom-conversions";
 import { resetVariantMockStore } from "@/lib/api/mock-routes-variants";
 
-import { createProduct, listBrands, listCategories } from "../../api";
+import { createProduct, listBrands } from "../../api";
 import { addAttributeValue, createAttribute } from "../../attribute-api";
 import { replaceProductAxes } from "../../axes-api";
 import { listSkuUnits } from "../../carton-api";
@@ -59,12 +59,10 @@ let seq = 0;
 /** Sản phẩm NHÁP không trục → một biến thể mặc định DRAFT, SKU = mã sản phẩm. */
 async function draftVariant(): Promise<{ productId: string; variant: Variant }> {
   seq += 1;
-  const [category] = (await listCategories()).items;
   const [brand] = await listBrands();
   const product = await createProduct({
     code: `RN-${Date.now().toString(36)}-${seq}`.toUpperCase(),
     name: "Sản phẩm đổi SKU",
-    categoryId: category?.categoryId ?? "",
     brandId: brand?.brandId ?? "",
     description: "",
     taxClass: "STANDARD",

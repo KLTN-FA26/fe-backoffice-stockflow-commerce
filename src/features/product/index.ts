@@ -1,5 +1,4 @@
 export type {
-  Category,
   PrintArea,
   PrintTechnique,
   Product,
@@ -11,7 +10,6 @@ export type {
 
 export {
   bilingualLabelSchema,
-  categorySchema,
   DISCONTINUE_REASON_MAX,
   beProductStatusSchema,
   beProductStatusValues,
@@ -37,7 +35,6 @@ export {
 } from "./schemas";
 export type {
   BrandDto,
-  CategoryDto,
   CreateProductInput,
   DiscontinueProductBody,
   ProductDraftFormValues,
@@ -65,13 +62,7 @@ export type { ProductAction, ProductTransition } from "./lifecycle";
 export { mediaCapabilities, productChangeGate } from "./product-capabilities";
 export type { MediaCapabilities, ProductChangeGate } from "./product-capabilities";
 
-export {
-  categoryName,
-  formatVnd,
-  productCategoryLabel,
-  shouldFlagProductRow,
-  taxClassLabel,
-} from "./selectors";
+export { formatVnd, shouldFlagProductRow, taxClassLabel } from "./selectors";
 
 export {
   PRODUCT_DRAFT_FORM_DEFAULTS,
@@ -89,11 +80,9 @@ export type {
 
 export {
   brandKeys,
-  categoryKeys,
   PRODUCT_HISTORY_ROOT,
   productKeys,
   useBrands,
-  useCategories,
   useOpenReferences,
   useProduct,
   useProducts,
@@ -183,7 +172,6 @@ export {
   attributeValueFormSchemaFor,
   canBeVariantAxis,
   holdsValues,
-  replaceCategoryAttributesSchema,
 } from "./attribute-schemas";
 export type {
   Attribute,
@@ -192,7 +180,6 @@ export type {
   AttributeRole,
   AttributeValue,
   AttributeValueFormValues,
-  CategoryAttribute,
 } from "./attribute-schemas";
 export { attributeErrorMessage } from "./attribute-errors";
 export { DATA_TYPE_LABEL, ROLE_LABEL } from "./attribute-labels";
@@ -201,11 +188,9 @@ export {
   useActiveAttributes,
   useAddAttributeValue,
   useAttributes,
-  useCategoryAttributes,
   useCreateAttribute,
   useDeleteAttribute,
   useDeleteAttributeValue,
-  useReplaceCategoryAttributes,
   useUpdateAttribute,
   useUpdateAttributeValue,
 } from "./attribute-queries";

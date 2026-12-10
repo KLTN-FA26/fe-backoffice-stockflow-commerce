@@ -3,13 +3,10 @@ import { ApiError } from "@/lib/api";
 
 /**
  * Câu tiếng Việt cho lỗi đổi trạng thái sản phẩm. Rẽ theo `errorCode` ổn định của BE; câu của server chỉ là dự phòng.
- * Điều kiện xuất bản (docs 01 §5.1, chốt lại 2026-12-04, vòng đời mới): danh mục đang dùng, thương hiệu, nhóm thuế.
+ * Điều kiện xuất bản (docs 01 BR-05, chốt lại 2026-12-10): thương hiệu, nhóm thuế — không còn danh mục (A12).
  */
 export function productTransitionErrorMessage(error: ApiError): string {
   switch (error.code) {
-    // BE ProductPublicationAdapter.publish: không có danh mục đang dùng gắn với sản phẩm.
-    case "PRODUCT_CATEGORY_REQUIRED":
-      return PRODUCT_ERROR_MESSAGES.categoryRequired;
     // BE Product.publish (docs 01 §3): chưa có thương hiệu — fieldErrors[brandId].
     case "PRODUCT_BRAND_REQUIRED":
       return PRODUCT_ERROR_MESSAGES.brandRequired;

@@ -16,7 +16,6 @@ export async function listAllVariants(
   if (params.q?.trim()) query.set("q", params.q.trim());
   if (params.sku?.trim()) query.set("sku", params.sku.trim());
   if (params.productId) query.set("productId", params.productId);
-  if (params.categoryId) query.set("categoryId", params.categoryId);
   for (const status of params.status ?? []) query.append("status", status);
   if (params.sort?.trim()) query.set("sort", params.sort.trim());
   const { data } = await api.get<unknown>("/variants", { params: query, signal });

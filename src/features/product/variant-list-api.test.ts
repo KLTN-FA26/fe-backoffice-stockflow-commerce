@@ -20,7 +20,6 @@ const row = {
   productStatus: "PUBLISHED",
   productKind: "CUSTOMIZABLE",
   brandName: "Kraft Xanh",
-  categoryName: "Ly giấy in logo",
 };
 
 describe("getVariantById — GET /variants/{id}", () => {

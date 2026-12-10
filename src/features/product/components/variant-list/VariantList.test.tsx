@@ -21,7 +21,6 @@ const row = (sku: string, overrides: Record<string, unknown> = {}) => ({
   productCode: "LG",
   productName: "Ly giấy 1 lớp",
   productStatus: "PUBLISHED",
-  categoryName: "Ly",
   ...overrides,
 });
 
@@ -40,28 +39,6 @@ function setup(items: unknown[] = [row("LG-8"), row("LG-12", { status: "DRAFT" }
     permissions: ["product-variants:READ", "product-products:READ"],
     get: (url) => {
       if (url === "/variants") return page(items);
-      if (url === "/categories")
-        return {
-          items: [
-            {
-              categoryId: "c-ly",
-              parentId: null,
-              code: "LY",
-              name: "Ly",
-              slug: "ly",
-              path: "/LY",
-              depth: 0,
-              sortOrder: 0,
-              active: true,
-            },
-          ],
-          page: 0,
-          size: 200,
-          totalElements: 1,
-          totalPages: 1,
-          hasNext: false,
-          hasPrevious: false,
-        };
       return undefined;
     },
   });
@@ -79,7 +56,7 @@ afterEach(() => {
 });
 
 describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §5.2.1)", () => {
-  it("lists each variant with its product and category, and opens the variant's own page", async () => {
+  it("lists each variant with its product, and opens the variant's own page", async () => {
     setup();
     renderApp(<VariantList />);
     expect(await screen.findByText("LG-8")).toBeInTheDocument();
@@ -92,14 +69,14 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     const { get } = setup();
     renderApp(<VariantList />, {
       searchParams:
-        "?vQ=giay&vSku=LG-1&vProduct=p-1&vCategory=c-ly&vStatus=PUBLISHED,DRAFT&vSort=sku,desc&vPage=2",
+        "?vQ=giay&vSku=LG-1&vProduct=p-1&vStatus=PUBLISHED,DRAFT&vSort=sku,desc&vPage=2",
     });
     await screen.findByText("LG-8");
     const params = variantCalls(get).at(-1)!;
     expect(params.get("q")).toBe("giay");
     expect(params.get("sku")).toBe("LG-1");
     expect(params.get("productId")).toBe("p-1");
-    expect(params.get("categoryId")).toBe("c-ly");
+    expect(params.has("categoryId")).toBe(false);
     expect(params.getAll("status")).toEqual(["PUBLISHED", "DRAFT"]);
     expect(params.get("sort")).toBe("sku,desc");
     expect(params.get("page")).toBe("1");
@@ -117,7 +94,7 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     await waitFor(() => expect(screen.getByText("Chưa có quy cách")).toBeInTheDocument());
   });
 
-  it("config bar like Products (A3): 'Bộ lọc' filters status and category on the BE", async () => {
+  it("config bar like Products (A3): 'Bộ lọc' filters status on the BE", async () => {
     const user = userEvent.setup();
     const { get } = setup();
     renderApp(<VariantList />);
@@ -125,12 +102,10 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
     const status = await screen.findByRole("region", { name: "Trạng thái" });
     await user.click(within(status).getByRole("option", { name: "Nháp" }));
-    const category = screen.getByRole("region", { name: "Danh mục" });
-    await user.click(within(category).getByRole("option", { name: "Ly" }));
+    expect(screen.queryByRole("region", { name: "Danh mục" })).toBeNull();
     await waitFor(() => {
       const params = variantCalls(get).at(-1)!;
       expect(params.getAll("status")).toEqual(["DRAFT"]);
-      expect(params.get("categoryId")).toBe("c-ly");
     });
   });
 
@@ -139,18 +114,18 @@ describe("VariantList — quy cách của mọi sản phẩm (plan 2026-12-02 §
     setup();
     renderApp(<VariantList />);
     await screen.findByText("LG-8");
-    const header = () => screen.queryByRole("columnheader", { name: /Danh mục/ });
+    const header = () => screen.queryByRole("columnheader", { name: /Sản phẩm/ });
     expect(header()).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     expect(screen.getByRole("option", { name: "Mã SKU" })).toHaveAttribute("aria-disabled", "true");
-    await user.click(screen.getByRole("option", { name: "Danh mục" }));
+    await user.click(screen.getByRole("option", { name: "Sản phẩm" }));
     expect(header()).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Xoá Cột hiển thị" }).parentElement,
-    ).toHaveTextContent("4/5");
+    ).toHaveTextContent("3/4");
     expect(
       JSON.parse(localStorage.getItem(STORAGE_KEYS.adminVariantsConfig) ?? "{}"),
-    ).toMatchObject({ visibleColumns: expect.not.arrayContaining(["category"]) });
+    ).toMatchObject({ visibleColumns: expect.not.arrayContaining(["product"]) });
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Xoá Cột hiển thị" }));
     expect(header()).toBeInTheDocument();

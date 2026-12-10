@@ -21,11 +21,9 @@ const {
   useOpenReferencesMock,
   pushMock,
   refetchMock,
-  useCategoriesMock,
   useVariantsMock,
 } = vi.hoisted(() => ({
   useVariantsMock: vi.fn(),
-  useCategoriesMock: vi.fn(() => ({ data: { items: [] }, isLoading: false })),
   useProductMock: vi.fn(),
   discontinueMutateMock: vi.fn(),
   publishMutateAsyncMock: vi.fn(),
@@ -49,7 +47,6 @@ vi.mock("@/features/product", async () => {
     ...actual,
     useProduct: useProductMock,
     useVariants: useVariantsMock,
-    useCategories: useCategoriesMock,
     usePublishProduct: () => ({ isPending: false, mutateAsync: publishMutateAsyncMock }),
     useUnpublishProduct: () => ({ isPending: false, mutate: unpublishMutateMock }),
     useDiscontinueProduct: () => ({ isPending: false, mutate: discontinueMutateMock }),
@@ -81,7 +78,6 @@ const product = (status: Product["status"], version = 3): Product => ({
   code: "PRD-1",
   name: "Ly giấy",
   type: "Standard",
-  categoryId: null,
   status,
   version,
   description: "",
@@ -551,25 +547,6 @@ describe("ProductDetail — lỗi tải: chỉ 404 mới là không tìm thấy 
     renderError(new ApiError(403, "FORBIDDEN", "Forbidden"));
     expect(await screen.findByText(UI_LABELS.loadError.forbiddenTitle)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: UI_LABELS.common.retry })).not.toBeInTheDocument();
-  });
-});
-
-describe("ProductDetail — tên cạnh id (issue #286)", () => {
-  it("hiện categoryName của sản phẩm, không tải danh sách danh mục chỉ để tra tên", async () => {
-    useProductMock.mockReturnValue({
-      data: {
-        ...product(PRODUCT_STATUS.PUBLISHED),
-        categoryId: "cat-1",
-        categoryName: "Ly giấy 2 lớp",
-      },
-      isLoading: false,
-      refetch: refetchMock,
-    });
-    await renderDetail();
-    const profile = screen.getByRole("region", { name: "Hồ sơ sản phẩm" });
-    expect(within(profile).getByText("Ly giấy 2 lớp")).toBeInTheDocument();
-    expect(within(profile).queryByText("cat-1")).not.toBeInTheDocument();
-    expect(useCategoriesMock).not.toHaveBeenCalled();
   });
 });
 

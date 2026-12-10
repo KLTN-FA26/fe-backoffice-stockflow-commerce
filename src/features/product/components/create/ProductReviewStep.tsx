@@ -5,12 +5,11 @@ import { cn } from "cn";
 
 import { UI_LABELS } from "@/constants";
 
-import { categoryName, taxClassLabel } from "../../selectors";
+import { taxClassLabel } from "../../selectors";
 import { MatrixPreviewBox } from "../MatrixPreviewBox";
 
 import type { MatrixPreview } from "../../axes-draft";
 import type { BrandDto, ProductDraftFormValues } from "../../schemas";
-import type { Category } from "../../types";
 import type { ProductWizard } from "./useProductWizard";
 
 const L = UI_LABELS.product;
@@ -20,14 +19,12 @@ export function ProductReviewStep({
   wizard,
   values,
   brands,
-  categories,
   isEditing,
   matrix,
 }: {
   wizard: ProductWizard;
   values: ProductDraftFormValues;
   brands: readonly BrandDto[];
-  categories: readonly Category[];
   isEditing: boolean;
   /** Ma trận của các trục đã chọn; `null` = không chọn trục (một biến thể mặc định). */
   matrix: MatrixPreview | null;
@@ -36,10 +33,6 @@ export function ProductReviewStep({
     // Mã hiện viết hoa như BE lưu (`ProductWebMapper`: code.toUpperCase()) và như SKU xem trước
     [L.wizard.fields.productCode, values.productCode.trim().toUpperCase() || "—", true],
     [L.wizard.fields.name, values.name || "—"],
-    [
-      L.edit.fields.categoryId,
-      values.categoryId ? categoryName(values.categoryId, categories) : "—",
-    ],
     [L.edit.fields.brandId, brands.find((b) => b.brandId === values.brandId)?.name ?? "—"],
     [L.edit.fields.taxClass, taxClassLabel(values.taxClass)],
   ];

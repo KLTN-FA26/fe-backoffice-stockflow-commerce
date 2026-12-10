@@ -17,7 +17,6 @@ describe("cảnh báo sản phẩm có thể trùng (BE /products/duplicates, do
     const result = await findProductDuplicates({
       name: "Ly giay 12 oz",
       brandId: "b-1",
-      categoryId: "c-1",
       excludeProductId: "p-1",
     });
     expect(get.mock.calls[0]?.[0]).toBe("/products/duplicates");
@@ -25,7 +24,6 @@ describe("cảnh báo sản phẩm có thể trùng (BE /products/duplicates, do
     expect(Object.fromEntries(params)).toEqual({
       name: "Ly giay 12 oz",
       brandId: "b-1",
-      categoryId: "c-1",
       excludeProductId: "p-1",
     });
     expect(result).toEqual([match]);

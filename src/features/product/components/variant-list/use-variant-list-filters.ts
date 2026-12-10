@@ -18,7 +18,6 @@ const PARSERS = {
   q: parseAsString.withDefault(""),
   sku: parseAsString.withDefault(""),
   product: parseAsString,
-  category: parseAsString,
   status: parseAsArrayOf(parseAsStringLiteral(VARIANT_STATUSES)).withDefault([]),
   page: parseAsInteger.withDefault(1),
   sort: parseAsString.withDefault(""),
@@ -29,7 +28,6 @@ const URL_KEYS = {
   q: "vQ",
   sku: "vSku",
   product: "vProduct",
-  category: "vCategory",
   status: "vStatus",
   page: "vPage",
   sort: "vSort",
@@ -50,16 +48,11 @@ export function useVariantListFilters(pageSize: number) {
     q: q || undefined,
     sku: sku || undefined,
     productId: state.product ?? undefined,
-    categoryId: state.category ?? undefined,
     status: state.status,
     sort: state.sort || undefined,
   };
   const hasFilters =
-    state.q !== "" ||
-    state.sku !== "" ||
-    state.product !== null ||
-    state.category !== null ||
-    state.status.length > 0;
+    state.q !== "" || state.sku !== "" || state.product !== null || state.status.length > 0;
 
   const set = (patch: Partial<typeof state>) => void setState({ ...patch, page: 1 });
   return {
@@ -69,7 +62,6 @@ export function useVariantListFilters(pageSize: number) {
     set,
     setPage: (page: number) => void setState({ page }),
     setSort: (sort: string) => void setState({ sort: sort || null, page: 1 }),
-    reset: () =>
-      void setState({ q: null, sku: null, product: null, category: null, status: null, page: 1 }),
+    reset: () => void setState({ q: null, sku: null, product: null, status: null, page: 1 }),
   };
 }

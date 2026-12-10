@@ -1,16 +1,10 @@
 /**
  * API từ điển thuộc tính (BE PR #113): `GET/POST/PUT/DELETE /attributes[/{id}]`, giá trị
- * `POST/PUT/DELETE /attributes/{id}/values[/{valueId}]`, bộ thuộc tính danh mục
- * `GET/PUT /categories/{id}/attributes`. Parse zod tại biên; mock adapter trả đúng hình response BE.
+ * `POST/PUT/DELETE /attributes/{id}/values[/{valueId}]`. Parse zod tại biên; mock adapter trả đúng hình response BE.
  */
 import { api } from "@/lib/api/client";
 
-import {
-  beAttributePageSchema,
-  beAttributeSchema,
-  beCategoryAttributeSchema,
-  replaceCategoryAttributesSchema,
-} from "./attribute-schemas";
+import { beAttributePageSchema, beAttributeSchema } from "./attribute-schemas";
 
 import type { z } from "zod";
 import type {
@@ -18,15 +12,11 @@ import type {
   AttributeDataType,
   AttributeFormValues,
   AttributeValueFormValues,
-  CategoryAttribute,
-  CategoryAttributeEntry,
 } from "./attribute-schemas";
 
 const attributePath = (id: string) => `/attributes/${encodeURIComponent(id)}`;
 const valuePath = (id: string, valueId: string) =>
   `${attributePath(id)}/values/${encodeURIComponent(valueId)}`;
-const categoryAttributesPath = (categoryId: string) =>
-  `/categories/${encodeURIComponent(categoryId)}/attributes`;
 
 /** Một trang tối đa của BE (`Pages.MAX_PAGE_SIZE`): từ điển nhỏ, màn danh sách lọc / chia trang phía FE. */
 export const ATTRIBUTE_LIST_SIZE = 200;
@@ -156,23 +146,4 @@ export async function deleteAttributeValue(input: {
     params: { version: input.version },
   });
   return beAttributeSchema.parse(data);
-}
-
-export async function listCategoryAttributes(
-  categoryId: string,
-  signal?: AbortSignal,
-): Promise<CategoryAttribute[]> {
-  const { data } = await api.get<unknown>(categoryAttributesPath(categoryId), { signal });
-  if (!Array.isArray(data)) throw new Error("Category attribute response is malformed");
-  return data.map((row) => beCategoryAttributeSchema.parse(row));
-}
-
-export async function replaceCategoryAttributes(input: {
-  categoryId: string;
-  attributes: CategoryAttributeEntry[];
-}): Promise<CategoryAttribute[]> {
-  const body = replaceCategoryAttributesSchema.parse({ attributes: input.attributes });
-  const { data } = await api.put<unknown>(categoryAttributesPath(input.categoryId), body);
-  if (!Array.isArray(data)) throw new Error("Category attribute response is malformed");
-  return data.map((row) => beCategoryAttributeSchema.parse(row));
 }

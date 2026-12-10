@@ -91,7 +91,6 @@ describe("product mutations refresh the product queries", () => {
       await update.result.current.mutateAsync({
         id: ID,
         name: "A",
-        categoryId: "c",
         brandId: "b",
         description: "",
         taxClass: "STANDARD",

@@ -5,15 +5,13 @@ import { UI_LABELS } from "@/constants";
 import { ProductInput } from "./form-controls";
 import { ProductDuplicateWarning } from "./ProductDuplicateWarning";
 import { ProductFormField } from "./ProductFormField";
-import { BrandSelectField, CategorySelectField, TaxClassSelectField } from "./ProductMasterSelects";
+import { BrandSelectField, TaxClassSelectField } from "./ProductMasterSelects";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { BrandDto, ProductDraftFormValues } from "../schemas";
-import type { Category } from "../types";
 
 interface ProductMasterFieldsProps {
   brands: readonly BrandDto[];
-  categories: readonly Category[];
   form: UseFormReturn<ProductDraftFormValues>;
   isEditing: boolean;
   /** Sửa: id sản phẩm đang sửa — bỏ khỏi cảnh báo trùng. */
@@ -22,7 +20,6 @@ interface ProductMasterFieldsProps {
 
 export function ProductMasterFields({
   brands,
-  categories,
   form,
   isEditing,
   productId,
@@ -59,11 +56,6 @@ export function ProductMasterFields({
         <ProductFormField htmlFor="name" label="Tên sản phẩm" error={errors.name?.message} required>
           <ProductInput {...register("name")} id="name" aria-invalid={Boolean(errors.name)} />
         </ProductFormField>
-        <CategorySelectField
-          categories={categories}
-          control={control}
-          error={errors.categoryId?.message}
-        />
         <TaxClassSelectField control={control} error={errors.taxClass?.message} />
       </div>
       <div className="mt-4">

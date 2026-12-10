@@ -11,7 +11,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { Button } from "@/components/ui/button";
 
-import { useCategories, useProducts } from "../../queries";
+import { useProducts } from "../../queries";
 import { useAllVariants } from "../../variant-queries";
 import { useVariantListColumns } from "./use-variant-list-columns";
 import { useVariantListFilters } from "./use-variant-list-filters";
@@ -35,7 +35,6 @@ export function VariantList() {
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZE.md);
   const filters = useVariantListFilters(pageSize);
   const query = useAllVariants(filters.params);
-  const categories = useCategories();
   const columns = useVariantListColumns();
   // shortcut: mọi sản phẩm cho ô lọc lấy một trang tối đa 200 (BE Pages.MAX_PAGE_SIZE); quá 200 sản phẩm thì cần ô
   // tìm gọi BE (`q`) thay vì danh sách tải sẵn.
@@ -43,9 +42,6 @@ export function VariantList() {
 
   const rows = query.data?.items ?? [];
   const open = (row: VariantListItem) => router.push(ADMIN_ROUTES.variant(row.variantId));
-  const categoryOptions = (categories.data?.items ?? [])
-    .filter((c) => c.active !== false)
-    .map((c) => ({ value: c.categoryId, label: c.name.vi }));
   const productOptions = (products.data?.items ?? []).map((p) => ({
     value: p.productId,
     label: p.code ? `${p.name} · ${p.code}` : p.name,
@@ -80,7 +76,6 @@ export function VariantList() {
         columns={columns}
         rows={rows}
         productOptions={productOptions}
-        categoryOptions={categoryOptions}
       />
       <DataTable
         data={rows}
@@ -88,7 +83,7 @@ export function VariantList() {
           variantListColumns(open).filter((column) =>
             columns.visible.some((key) => key === column.key),
           ),
-          variantListHeaderFilters(filters, rows, productOptions, categoryOptions),
+          variantListHeaderFilters(filters, rows, productOptions),
         )}
         rowKey={(row) => row.variantId}
         caption={`Hiển thị ${rows.length} quy cách`}

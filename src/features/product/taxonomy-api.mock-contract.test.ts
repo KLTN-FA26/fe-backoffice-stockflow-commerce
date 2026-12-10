@@ -1,7 +1,7 @@
 /**
  * Contract test: mock adapter nói đúng hợp đồng BE `ProductTaxonomyController` để `taxonomy-api.ts`
- * chạy y hệt trên mock và BE thật (PageResponse, mã in hoa, 409 trùng mã / slug, 404 cha, cây tối
- * đa 11 cấp, PUT thay toàn bộ, mã và cha bất biến).
+ * chạy y hệt trên mock và BE thật (PageResponse, mã in hoa, 409 trùng mã / slug, PUT thay toàn bộ,
+ * mã bất biến). Danh mục đã bỏ (docs open-questions A12).
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,19 +9,12 @@ import { ApiError } from "@/lib/api/error";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetTaxonomyMockStore } from "@/lib/api/mock-routes-taxonomy-store";
 
-import { createProduct, listBrands, listCategories } from "./api";
-import {
-  createBrand,
-  createCategory,
-  listBrandPage,
-  listCategoryPage,
-  updateBrand,
-  updateCategory,
-} from "./taxonomy-api";
+import { createProduct, listBrands } from "./api";
+import { createBrand, listBrandPage, updateBrand } from "./taxonomy-api";
 
-import type { BrandFormValues, CategoryFormValues } from "./taxonomy-input-schemas";
+import type { BrandFormValues } from "./taxonomy-input-schemas";
 
-// Mỗi request mock có độ trễ giả lập; ca cây 11 cấp gửi ~13 request liên tiếp
+// Mỗi request mock có độ trễ giả lập
 vi.setConfig({ testTimeout: 60_000 });
 
 beforeEach(() => {
@@ -47,18 +40,6 @@ const brand = (patch: Partial<BrandFormValues> = {}): BrandFormValues => ({
   code: "hanes",
   name: "Hanes",
   logoUrl: "",
-  active: true,
-  ...patch,
-});
-
-const category = (patch: Partial<CategoryFormValues> = {}): CategoryFormValues => ({
-  code: "cups",
-  parentId: "",
-  name: "Ly cốc",
-  sortOrder: "",
-  imageUrl: "",
-  seoTitle: "",
-  seoDescription: "",
   active: true,
   ...patch,
 });
@@ -115,113 +96,16 @@ describe("thương hiệu", () => {
   });
 });
 
-describe("danh mục", () => {
-  it("mặc định mọi danh mục theo path (thứ tự cây); roots / parentId lọc đúng", async () => {
-    const all = await listCategoryPage({ size: 200 });
-    const paths = all.items.map((c) => c.path);
-    expect(paths).toEqual([...paths].sort());
-    expect(all.items[0]).toMatchObject({ depth: 0 });
-    expect(all.items[0]).not.toHaveProperty("parentId");
-    const roots = await listCategoryPage({ roots: true });
-    expect(roots.items.every((c) => c.depth === 0)).toBe(true);
-    const children = await listCategoryPage({ parentId: "CAT-01" });
-    expect(children.items.every((c) => c.parentId === "CAT-01")).toBe(true);
-    expect(children.totalElements).toBeGreaterThan(0);
-  });
-
-  it("tạo gốc rồi con: path / depth tính từ cha, con xuất hiện ngay dưới cha", async () => {
-    const root = await createCategory(category({ sortOrder: "3" }));
-    expect(root).toMatchObject({ code: "CUPS", path: "/CUPS", depth: 0, sortOrder: 3 });
-    const child = await createCategory(category({ code: "paper", parentId: root.categoryId }));
-    expect(child).toMatchObject({ parentId: root.categoryId, path: "/CUPS/PAPER", depth: 1 });
-    const paths = (await listCategoryPage({ size: 200 })).items.map((c) => c.path);
-    expect(paths.indexOf("/CUPS/PAPER")).toBe(paths.indexOf("/CUPS") + 1);
-  });
-
-  it("cha không tồn tại → 404; cha ở cấp 11 → 400 VALIDATION_FAILED", async () => {
-    expect((await apiError(createCategory(category({ parentId: "nope" })))).code).toBe(
-      "CATEGORY_NOT_FOUND",
-    );
-    let parentId = "";
-    for (let depth = 0; depth <= 10; depth += 1) {
-      parentId = (await createCategory(category({ code: `L${depth}`, parentId }))).categoryId;
-    }
-    const error = await apiError(createCategory(category({ code: "L11", parentId })));
-    expect(error).toMatchObject({ status: 400, code: "VALIDATION_FAILED" });
-    expect(error.message).toMatch(/11 levels deep/);
-  });
-
-  it("sửa thay toàn bộ, mã / cha giữ nguyên; trùng mã khi tạo → 409", async () => {
-    const created = await createCategory(category({ seoTitle: "Ly cốc giá tốt" }));
-    const updated = await updateCategory({
-      categoryId: created.categoryId,
-      values: category({ name: "Ly", seoTitle: "", active: false }),
-    });
-    expect(updated).toMatchObject({ code: "CUPS", path: "/CUPS", name: "Ly", active: false });
-    expect(updated).not.toHaveProperty("seoTitle");
-    expect((await apiError(createCategory(category()))).code).toBe("CATEGORY_CODE_ALREADY_EXISTS");
-  });
-});
-
 describe("liên kết với sản phẩm", () => {
-  it("tạo SP với thương hiệu / danh mục vừa thêm trên màn quản lý", async () => {
+  it("tạo SP với thương hiệu vừa thêm trên màn quản lý", async () => {
     const newBrand = await createBrand(brand());
-    const newCategory = await createCategory(category());
-    expect(
-      (await listCategories()).items.some((c) => c.categoryId === newCategory.categoryId),
-    ).toBe(true);
     const product = await createProduct({
       code: `TAXO-${Date.now()}`,
       name: "Ly giấy",
-      categoryId: newCategory.categoryId,
       brandId: newBrand.brandId,
       description: "",
       taxClass: "STANDARD",
     });
     expect(product).toMatchObject({ brandId: newBrand.brandId, brand: "Hanes" });
-  });
-});
-
-describe("chuyển danh mục cha (BE PUT /categories/{id}/parent, docs 01 §4.1)", () => {
-  it("đổi cha khi sửa → chuyển cả nhánh con; không vào nhánh con của chính nó; null = lên gốc", async () => {
-    const root = await createCategory(category({ code: "MOVE-ROOT", name: "Gốc" }));
-    const child = await createCategory(
-      category({ code: "MOVE-CHILD", name: "Con", parentId: root.categoryId }),
-    );
-    const leaf = await createCategory(
-      category({ code: "MOVE-LEAF", name: "Lá", parentId: child.categoryId }),
-    );
-    const other = await createCategory(category({ code: "MOVE-OTHER", name: "Khác" }));
-
-    // Vào nhánh con của chính nó → 400 trên parentId
-    const cycle = await apiError(
-      updateCategory({
-        categoryId: root.categoryId,
-        values: category({ code: "MOVE-ROOT", name: "Gốc", parentId: leaf.categoryId }),
-        currentParentId: null,
-      }),
-    );
-    expect(cycle).toMatchObject({ status: 400, code: "VALIDATION_FAILED" });
-    expect(cycle.fieldErrors).toHaveProperty("parentId");
-
-    const moved = await updateCategory({
-      categoryId: child.categoryId,
-      values: category({ code: "MOVE-CHILD", name: "Con", parentId: other.categoryId }),
-      currentParentId: root.categoryId,
-    });
-    expect(moved).toMatchObject({ parentId: other.categoryId, depth: 1 });
-    const page = await listCategoryPage({ page: 0, size: 200 });
-    expect(page.items.find((c) => c.categoryId === leaf.categoryId)).toMatchObject({
-      depth: 2,
-      path: "/MOVE-OTHER/MOVE-CHILD/MOVE-LEAF",
-    });
-
-    const toRoot = await updateCategory({
-      categoryId: child.categoryId,
-      values: category({ code: "MOVE-CHILD", name: "Con", parentId: "" }),
-      currentParentId: other.categoryId,
-    });
-    expect(toRoot.depth).toBe(0);
-    expect(toRoot.parentId ?? null).toBeNull();
   });
 });

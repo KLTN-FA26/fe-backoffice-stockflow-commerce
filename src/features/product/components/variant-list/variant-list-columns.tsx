@@ -45,9 +45,6 @@ export function variantListColumns(
       { sortable: true },
     ),
     textCell<VariantListItem>("product", "Sản phẩm", productLabel),
-    textCell<VariantListItem>("category", "Danh mục", (row) => row.categoryName ?? "—", {
-      color: "secondary",
-    }),
     statusCell<VariantListItem>("status", "Trạng thái", (row) => row.status, "sku", {
       sortable: true,
       withIcon: true,
@@ -68,13 +65,12 @@ export function variantListColumns(
 
 /**
  * Lọc trên header từng cột — mỗi lọc ghi một khoá URL và một tham số BE `GET /variants`: SKU → `sku`, Tên → `q`
- * (BE tìm chung SKU / tên / sản phẩm), Sản phẩm → `productId` (chọn một sản phẩm, giữ lựa chọn hiện tại), Danh mục → `categoryId`, Trạng thái → `status` (chọn nhiều).
+ * (BE tìm chung SKU / tên / sản phẩm), Sản phẩm → `productId` (chọn một sản phẩm, giữ lựa chọn hiện tại), Trạng thái → `status` (chọn nhiều).
  */
 export function variantListHeaderFilters(
   filters: ReturnType<typeof useVariantListFilters>,
   rows: readonly VariantListItem[],
   productOptions: readonly HeaderFilterOption[],
-  categoryOptions: readonly HeaderFilterOption[],
 ): Partial<Record<string, ReactNode>> {
   const { state, set } = filters;
   // Mọi sản phẩm (`GET /products`); chưa tải xong thì các sản phẩm đang thấy trên trang.
@@ -110,16 +106,6 @@ export function variantListHeaderFilters(
         onChange={(value) => set({ product: value })}
         searchPlaceholder="Tìm sản phẩm…"
         emptyLabel="Không có sản phẩm"
-      />
-    ),
-    category: (
-      <HeaderOptionFilter
-        label="danh mục"
-        value={state.category}
-        options={categoryOptions}
-        onChange={(value) => set({ category: value })}
-        searchPlaceholder="Tìm danh mục…"
-        emptyLabel="Không có danh mục"
       />
     ),
     status: (

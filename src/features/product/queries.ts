@@ -3,37 +3,28 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
-import { findProductDuplicates, getProduct, listBrands, listCategories, listProducts } from "./api";
+import { findProductDuplicates, getProduct, listBrands, listProducts } from "./api";
 import { getOpenReferences, listProductVersions } from "./lifecycle-api";
 
 import type { Product } from "./types";
 import type { ListProductsParams, ProductDuplicateParams } from "./api";
 
 export const productKeys = createQueryKeys<ListProductsParams>("products");
-export const categoryKeys = createQueryKeys<Record<string, unknown>>("categories");
 export const brandKeys = createQueryKeys<Record<string, unknown>>("brands");
 
 export const useProducts = createListQuery<Product, ListProductsParams>(productKeys, listProducts);
 
 export const useProduct = createDetailQuery<Product>(productKeys, getProduct);
 
-/** Chỉ hỏi khi đủ tên + thương hiệu + danh mục — thiếu thì BE luôn trả rỗng. */
+/** Chỉ hỏi khi đủ tên + thương hiệu — thiếu thì BE luôn trả rỗng (docs 01 §4.3). */
 export function useProductDuplicates(params: ProductDuplicateParams) {
-  const ready = params.name.trim() !== "" && Boolean(params.brandId) && Boolean(params.categoryId);
+  const ready = params.name.trim() !== "" && Boolean(params.brandId);
   return useQuery({
     queryKey: [...productKeys.all, "duplicates", params] as const,
     queryFn: ({ signal }) => findProductDuplicates(params, signal),
     enabled: ready,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,
-  });
-}
-
-export function useCategories(enabled: boolean | Record<string, unknown> = true) {
-  return useQuery({
-    queryKey: categoryKeys.list({}),
-    queryFn: ({ signal }) => listCategories(signal),
-    enabled: typeof enabled === "boolean" ? enabled : true,
   });
 }
 

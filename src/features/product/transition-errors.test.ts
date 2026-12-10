@@ -9,7 +9,6 @@ describe("product transition errors", () => {
   // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): xuất bản sản phẩm cần danh mục, thương hiệu, nhóm thuế — ảnh là
   // điều kiện của từng quy cách (variant-errors), không của sản phẩm.
   it.each([
-    ["PRODUCT_CATEGORY_REQUIRED", /danh mục đang dùng/],
     ["PRODUCT_BRAND_REQUIRED", /Thương hiệu/],
     ["PRODUCT_DETAILS_REQUIRED", /Nhóm thuế/],
   ])("%s maps by code whatever the server text", (code, expected) => {
@@ -63,10 +62,9 @@ describe("product transition errors", () => {
     );
   });
 
-  // BE Product.publish (docs 01 §5.1, chốt lại 2026-12-04): danh mục → thương hiệu → nhóm thuế, mỗi lỗi kèm field.
+  // BE Product.publish (docs 01 BR-05, chốt lại 2026-12-10): thương hiệu → nhóm thuế, mỗi lỗi kèm field.
   it.each([
     ["PRODUCT_BRAND_REQUIRED", PRODUCT_ERROR_MESSAGES.brandRequired],
-    ["PRODUCT_CATEGORY_REQUIRED", PRODUCT_ERROR_MESSAGES.categoryRequired],
     ["PRODUCT_DETAILS_REQUIRED", PRODUCT_ERROR_MESSAGES.detailsRequired],
   ])("%s → câu tiếng Việt, không lộ câu tiếng Anh của BE", (code, message) => {
     expect(productTransitionErrorMessage(new ApiError(409, code, "English server text"))).toBe(

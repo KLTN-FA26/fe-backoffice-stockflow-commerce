@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDate } from "@/lib/format/date";
-import { countVariantsByStatus, productCategoryLabel, taxClassLabel } from "@/features/product";
+import { countVariantsByStatus, taxClassLabel } from "@/features/product";
 import { RichTextView } from "@/components/shared/RichTextView";
 
 import { ProductLifecycleStepper } from "./ProductLifecycleSteps";
@@ -59,8 +59,6 @@ export function ProductOverviewPanel({
       </div>
       {/* `gap-px` trên nền màu vạch kẻ → đường ngăn 1px giữa các ô; 8 ô lấp đủ hàng ở 2 lẫn 4 cột */}
       <dl className="grid grid-cols-2 gap-px bg-(--table-line) md:grid-cols-4">
-        {/* Issue #286: tên danh mục BE trả kèm — không tải danh sách danh mục chỉ để tra tên */}
-        <Fact label="Danh mục">{productCategoryLabel(product)}</Fact>
         <Fact label="Thương hiệu">{product.brand || "—"}</Fact>
         <Fact label="Thuế">{taxClassLabel(product.taxClass)}</Fact>
         <Fact label="Loại sản phẩm">{TYPE_LABEL[product.type]}</Fact>

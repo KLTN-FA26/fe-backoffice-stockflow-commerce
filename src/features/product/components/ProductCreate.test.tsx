@@ -30,7 +30,6 @@ vi.mock("@/features/product", async () => {
   return {
     ...actual,
     useProduct: useProductMock,
-    useCategories: () => ({ data: { items: [] }, isLoading: false }),
     useBrands: () => ({ data: [], isLoading: false }),
     useCreateProduct: () => ({ isPending: false, mutate: vi.fn() }),
     useUpdateProduct: useUpdateProductMock,
@@ -64,7 +63,6 @@ const product = (name: string): Product => ({
   name,
   slug: "prd-1",
   type: "Standard",
-  categoryId: null,
   status: PRODUCT_STATUS.DRAFT,
   version: 4,
   description: "",

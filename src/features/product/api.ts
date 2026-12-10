@@ -10,12 +10,11 @@ import {
   productPublicationSchema,
   unpublishProductSchema,
 } from "./schemas";
-import { listAllBrands, listAllCategoryNodes } from "./taxonomy-api";
+import { listAllBrands } from "./taxonomy-api";
 
-import type { LegacyPaginatedResponse, PaginatedResponse } from "@/lib/api/query-factory";
+import type { PaginatedResponse } from "@/lib/api/query-factory";
 import type { OpenReference } from "./lifecycle-schemas";
 import type {
-  BeCategoryDto,
   BrandDto,
   CreateProductInput,
   ProductMasterDto,
@@ -23,7 +22,7 @@ import type {
   ProductPublication,
   UpdateProductInput,
 } from "./schemas";
-import type { Category, Product } from "./types";
+import type { Product } from "./types";
 
 /** Trạng thái lọc được ở danh sách — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới). */
 export const PRODUCT_LIST_FILTER_STATUSES = [
@@ -50,8 +49,7 @@ export interface ListProductsParams {
   size?: number;
   q?: string;
   status?: ProductListFilterStatus[];
-  /** BE `ListProductsQuery.categoryId` / `brandId` (UUID, một giá trị). */
-  categoryId?: string;
+  /** BE `ListProductsQuery.brandId` (UUID, một giá trị). */
   brandId?: string;
   sort?: string;
   [key: string]: unknown;
@@ -85,14 +83,13 @@ export async function listProducts(
   params: ListProductsParams,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<Product>> {
-  const { page = 0, size = 15, q, status, categoryId, brandId, sort } = params;
+  const { page = 0, size = 15, q, status, brandId, sort } = params;
   const query = new URLSearchParams({
     page: String(Math.max(0, page)),
     size: String(size),
   });
   if (q?.trim()) query.set("q", q.trim());
   for (const value of status ?? []) query.append("status", PRODUCT_LIST_API_STATUS[value]);
-  if (categoryId) query.set("categoryId", categoryId);
   if (brandId) query.set("brandId", brandId);
   if (sort?.trim()) query.set("sort", sort.trim());
 
@@ -106,14 +103,13 @@ export async function listProducts(
 export interface ProductDuplicateParams {
   name: string;
   brandId?: string;
-  categoryId?: string;
   /** Sửa: bỏ chính sản phẩm đang sửa. */
   excludeProductId?: string;
 }
 
 /**
  * `GET /products/duplicates` — sản phẩm có thể trùng khi đang gõ tên (docs 01 §4.3, BR-16). BE trả rỗng khi
- * thiếu thương hiệu hoặc danh mục. Cảnh báo, không chặn lưu.
+ * thiếu thương hiệu. Cảnh báo, không chặn lưu.
  */
 export async function findProductDuplicates(
   params: ProductDuplicateParams,
@@ -121,7 +117,6 @@ export async function findProductDuplicates(
 ): Promise<ProductMatch[]> {
   const query = new URLSearchParams({ name: params.name });
   if (params.brandId) query.set("brandId", params.brandId);
-  if (params.categoryId) query.set("categoryId", params.categoryId);
   if (params.excludeProductId) query.set("excludeProductId", params.excludeProductId);
   const { data } = await api.get<unknown>("/products/duplicates", { params: query, signal });
   return z.array(productMatchSchema).parse(data);
@@ -182,37 +177,10 @@ export async function unpublishProduct(input: UnpublishProductInput): Promise<vo
 }
 
 /**
- * BE PR #71 `GET /categories` — MỌI danh mục (mọi cấp, tải hết các trang 200 dòng) theo thứ tự cây:
- * trang đầu một mình bỏ sót danh mục, ô chọn của form sản phẩm cần đủ cây. Gồm cả danh mục đã ngưng
- * (`active` = false, ngưng ở màn phân loại): sản phẩm cũ vẫn gắn và phải tra được tên — ô chọn chỉ mời
- * chọn danh mục đang dùng (ProductMasterSelects). Vượt mức chặn trang thì helper đã `console.warn`,
- * ô chọn chỉ dùng `rows`.
- */
-export async function listCategories(
-  signal?: AbortSignal,
-): Promise<LegacyPaginatedResponse<Category>> {
-  const { rows } = await listAllCategoryNodes({ sort: "path,asc" }, signal);
-  const items = rows.map(toCategory);
-  return { items, page: 1, pageSize: items.length, total: items.length };
-}
-
-/**
  * BE PR #71 `GET /brands` — MỌI thương hiệu (tải hết các trang), sắp theo tên; gồm cả thương hiệu đã
  * ngưng để tra tên cho sản phẩm cũ (ô chọn chỉ mời chọn cái đang dùng).
  */
 export async function listBrands(signal?: AbortSignal): Promise<BrandDto[]> {
   const { rows } = await listAllBrands({ sort: "name,asc" }, signal);
   return rows;
-}
-
-/** BE chỉ có tên một ngôn ngữ cho danh mục; `level` = `depth` + 1 (cây tối đa 11 cấp). */
-function toCategory(dto: BeCategoryDto): Category {
-  return {
-    categoryId: dto.categoryId,
-    name: { vi: dto.name, en: dto.name },
-    parentId: dto.parentId ?? null,
-    level: dto.depth + 1,
-    slug: dto.slug,
-    active: dto.active,
-  };
 }

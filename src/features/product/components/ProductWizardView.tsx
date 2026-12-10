@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { AxisDraft, MatrixPreview } from "../axes-draft";
 import type { BrandDto, ProductDraftFormValues } from "../schemas";
-import type { Category } from "../types";
 import type { ProductWizard } from "./create/useProductWizard";
 
 const HEADER = {
@@ -30,8 +29,7 @@ const HEADER = {
 
 /**
  * Bố cục wizard sản phẩm — cùng kiểu PO / NCC: stepper trái, nội dung bước, thanh dưới cố định.
- * Các bước nhập liệu luôn được mount (chỉ ẩn bước không đứng) để giữ nguyên hành vi form một trang:
- * trục bắt buộc của danh mục vẫn điền sẵn ngay khi chọn danh mục ở bước đầu.
+ * Các bước nhập liệu luôn được mount (chỉ ẩn bước không đứng) để giữ nguyên hành vi form một trang.
  */
 export function ProductWizardView({
   wizard,
@@ -39,9 +37,7 @@ export function ProductWizardView({
   isEditing,
   productId,
   brands,
-  categories,
   productCode,
-  categoryId,
   axes,
   onAxesChange,
   matrix,
@@ -56,10 +52,8 @@ export function ProductWizardView({
   /** Sửa: id sản phẩm (bỏ khỏi cảnh báo trùng). */
   productId?: string;
   brands: readonly BrandDto[];
-  categories: readonly Category[];
-  /** Theo dõi (`useWatch`) ở trang — bước trục cần để xem trước SKU và điền sẵn trục của danh mục. */
+  /** Theo dõi (`useWatch`) ở trang — bước trục cần để xem trước SKU. */
   productCode: string;
-  categoryId: string;
   axes: AxisDraft[];
   onAxesChange: (next: AxisDraft[]) => void;
   matrix: MatrixPreview | null;
@@ -98,7 +92,6 @@ export function ProductWizardView({
             <div hidden={step !== "info"}>
               <ProductMasterFields
                 brands={brands}
-                categories={categories}
                 form={form}
                 isEditing={isEditing}
                 productId={productId}
@@ -109,12 +102,7 @@ export function ProductWizardView({
             </div>
             {!isEditing && (
               <div hidden={step !== "axes"}>
-                <ProductAxesFields
-                  productCode={productCode}
-                  categoryId={categoryId}
-                  value={axes}
-                  onChange={onAxesChange}
-                />
+                <ProductAxesFields productCode={productCode} value={axes} onChange={onAxesChange} />
               </div>
             )}
             {step === "review" && (
@@ -122,7 +110,6 @@ export function ProductWizardView({
                 wizard={wizard}
                 values={form.getValues()}
                 brands={brands}
-                categories={categories}
                 isEditing={isEditing}
                 matrix={matrix}
               />

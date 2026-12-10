@@ -29,7 +29,6 @@ const product = (status: ProductStatus): Product => ({
   code: "PRD-1",
   name: "Ly giấy",
   type: "Standard",
-  categoryId: null,
   status,
   version: 3,
   description: "",

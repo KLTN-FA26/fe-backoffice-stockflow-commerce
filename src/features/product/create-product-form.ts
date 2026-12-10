@@ -17,7 +17,6 @@ export type ProductCreateFormSnapshot = ProductDraftFormValues;
 
 export const PRODUCT_DRAFT_FORM_DEFAULTS: ProductDraftFormValues = {
   brandId: "",
-  categoryId: "",
   description: "",
   name: "",
   productCode: "",
@@ -28,7 +27,6 @@ export const PRODUCT_DRAFT_FORM_DEFAULTS: ProductDraftFormValues = {
 export function productToDraftForm(product: Product): ProductDraftFormValues {
   return {
     brandId: product.brandId ?? "",
-    categoryId: product.categoryId ?? "",
     description: product.description,
     name: product.name,
     productCode: product.code ?? product.productId,
@@ -49,7 +47,6 @@ export function buildCreateProductInput(
   return {
     code: form.productCode.trim(),
     name: form.name.trim(),
-    categoryId: form.categoryId.trim(),
     brandId: form.brandId.trim(),
     shortDescription: form.shortDescription.trim(),
     description: form.description.trim(),
@@ -85,24 +82,15 @@ export function mapCreateProductError(
   if (error.code === "PRODUCT_CODE_ALREADY_EXISTS" && !fieldErrors.productCode) {
     fieldErrors.productCode = "Mã sản phẩm đã tồn tại.";
   }
-  if (error.code === "CATEGORY_NOT_FOUND" && !fieldErrors.categoryId) {
-    fieldErrors.categoryId = "Danh mục đã bị xoá hoặc không còn khả dụng.";
-  }
   if (error.code === "BRAND_NOT_FOUND" && !fieldErrors.brandId) {
     fieldErrors.brandId = "Thương hiệu đã bị xoá hoặc không còn khả dụng.";
   }
-  // BE `ProductServiceImpl` (SCRUM-87): chọn mới một thương hiệu / danh mục đã ngưng dùng → 409 kèm fieldErrors
+  // BE `ProductServiceImpl` (SCRUM-87): chọn mới một thương hiệu đã ngưng dùng → 409 kèm fieldErrors
   if (error.code === "BRAND_INACTIVE") {
     fieldErrors.brandId = "Thương hiệu này đã ngưng dùng — chọn thương hiệu khác.";
   }
-  if (error.code === "CATEGORY_INACTIVE") {
-    fieldErrors.categoryId = "Danh mục này đã ngưng dùng — chọn danh mục khác.";
-  }
-  if (
-    (error.code === "BRAND_INACTIVE" || error.code === "CATEGORY_INACTIVE") &&
-    Object.keys(fieldErrors).length > 0
-  ) {
-    return { fieldErrors, message: "Thương hiệu hoặc danh mục đã chọn không còn dùng được." };
+  if (error.code === "BRAND_INACTIVE" && Object.keys(fieldErrors).length > 0) {
+    return { fieldErrors, message: "Thương hiệu đã chọn không còn dùng được." };
   }
   if (error.code === "OPTIMISTIC_LOCK") {
     return {
@@ -162,7 +150,6 @@ function localizeKnownValidationFields(fieldErrors: CreateProductServerErrors): 
     productCode: "Mã sản phẩm không hợp lệ.",
     name: "Tên sản phẩm không hợp lệ.",
     brandId: "Thương hiệu không hợp lệ.",
-    categoryId: "Danh mục không hợp lệ.",
   };
   for (const field of Object.keys(fieldErrors) as CreateProductServerField[]) {
     if (messages[field]) fieldErrors[field] = messages[field];
@@ -185,7 +172,6 @@ function normalizeFieldName(field: string): CreateProductServerField | null {
     case "productId":
       return "productCode";
     case "brandId":
-    case "categoryId":
     case "description":
     case "name":
     case "shortDescription":

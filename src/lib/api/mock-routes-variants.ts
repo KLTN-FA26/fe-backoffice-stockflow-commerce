@@ -575,7 +575,6 @@ export function registerVariantMockRoutes(): void {
         (!term || haystack.includes(term)) &&
         (!sku || v.sku.toLowerCase().includes(sku)) &&
         (!query.get("productId") || v.productId === query.get("productId")) &&
-        (!query.get("categoryId") || product?.categoryId === query.get("categoryId")) &&
         (statuses.length === 0 || statuses.includes(v.status))
       );
     });
@@ -599,7 +598,6 @@ export function registerVariantMockRoutes(): void {
             productCode: product?.productId ?? null,
             productName: product?.name ?? null,
             productStatus: product ? beProductStatus(product.status) : null,
-            categoryName: product?.categoryName ?? null,
           };
         }),
         page,

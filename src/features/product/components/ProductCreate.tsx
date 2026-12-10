@@ -17,7 +17,6 @@ import {
   productDraftFormSchema,
   productToDraftForm,
   useBrands,
-  useCategories,
   useCreateProduct,
   useUpdateProduct,
 } from "@/features/product";
@@ -42,7 +41,6 @@ export function ProductCreate({ productId }: { productId?: string }) {
   const isEditing = Boolean(productId);
   const router = useRouter();
   const canSave = useCan(isEditing ? PRODUCT_PERMISSIONS.update : PRODUCT_PERMISSIONS.create);
-  const categoriesQuery = useCategories();
   const brandsQuery = useBrands();
   // Cùng khoá với danh sách thuộc tính của `ProductAxesFields` → dùng chung bộ nhớ đệm, không gọi thêm.
   const attributesQuery = useAttributes({ active: true }, !isEditing);
@@ -54,10 +52,7 @@ export function ProductCreate({ productId }: { productId?: string }) {
     resolver: zodResolver(productDraftFormSchema),
   });
   const source = useProductEditSource(productId, form);
-  const [productCode, categoryId] = useWatch({
-    control: form.control,
-    name: ["productCode", "categoryId"],
-  });
+  const productCode = useWatch({ control: form.control, name: "productCode" });
   const attributes = attributesQuery.data?.items ?? [];
   // Cùng cách tính với `ProductAxesFields` — chặn "Tiếp tục" ở bước trục khi ma trận lỗi
   const matrix = previewMatrix(axes, attributes, productCode || "MÃ");
@@ -119,8 +114,7 @@ export function ProductCreate({ productId }: { productId?: string }) {
   const blocked = productFormBlock({
     isEditing,
     canSave,
-    loading:
-      (isEditing && source.query.isLoading) || categoriesQuery.isLoading || brandsQuery.isLoading,
+    loading: (isEditing && source.query.isLoading) || brandsQuery.isLoading,
     loadFailed: source.query.isError,
     product: source.query.data,
   });
@@ -133,9 +127,7 @@ export function ProductCreate({ productId }: { productId?: string }) {
       isEditing={isEditing}
       productId={productId}
       brands={brandsQuery.data ?? []}
-      categories={categoriesQuery.data?.items ?? []}
       productCode={productCode}
-      categoryId={categoryId}
       axes={axes}
       onAxesChange={setAxes}
       matrix={axes.length > 0 && matrix.total > 0 ? matrix : null}

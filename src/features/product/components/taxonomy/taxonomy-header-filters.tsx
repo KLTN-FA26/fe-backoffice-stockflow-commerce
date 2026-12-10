@@ -33,9 +33,8 @@ export function matchesColumnFilters(
 }
 
 /**
- * Nút lọc trên header bảng thương hiệu / danh mục (khoá theo `key` cột, hai tab dùng chung key
- * `code` / `name` / `active`):
- * - Mã / Tên → khoá URL riêng của tab (`brandCode`, `categoryName`…), không ghi đè ô tìm chính.
+ * Nút lọc trên header bảng thương hiệu (khoá theo `key` cột `code` / `name` / `active`):
+ * - Mã / Tên → khoá URL riêng (`brandCode`, `brandName`), không ghi đè ô tìm chính.
  * - Trạng thái → cùng tham số `status` với nút "Bộ lọc" (BE nhận MỘT cờ `active` → chọn một).
  */
 export function taxonomyHeaderFilters(

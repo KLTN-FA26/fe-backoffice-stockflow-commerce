@@ -9,8 +9,6 @@ import {
   deleteAttribute,
   deleteAttributeValue,
   listAttributes,
-  listCategoryAttributes,
-  replaceCategoryAttributes,
   updateAttribute,
   updateAttributeValue,
 } from "./attribute-api";
@@ -22,7 +20,6 @@ import type { AttributePage, ListAttributesParams } from "./attribute-api";
 export const attributeKeys = {
   all: ["attributes"] as const,
   list: (params: ListAttributesParams) => ["attributes", "list", params] as const,
-  category: (categoryId: string) => ["attributes", "category", categoryId] as const,
 };
 
 export function useAttributes(params: ListAttributesParams = {}, enabled = true) {
@@ -36,15 +33,6 @@ export function useAttributes(params: ListAttributesParams = {}, enabled = true)
 /** Thuộc tính đang dùng (kèm giá trị) để chọn trục / mô tả cho sản phẩm. */
 export function useActiveAttributes(enabled = true) {
   return useAttributes({ active: true }, enabled);
-}
-
-/** Bộ thuộc tính gợi ý của danh mục; `enabled = false` khi chắc chắn thiếu quyền đọc thuộc tính. */
-export function useCategoryAttributes(categoryId: string | undefined, enabled = true) {
-  return useQuery({
-    queryKey: attributeKeys.category(categoryId ?? ""),
-    queryFn: ({ signal }) => listCategoryAttributes(categoryId ?? "", signal),
-    enabled: Boolean(categoryId) && enabled,
-  });
 }
 
 /** Trục / mô tả của sản phẩm tham chiếu giá trị từ điển nên đổi từ điển phải làm mới cả `variants`. */
@@ -77,15 +65,5 @@ export const useUpdateAttributeValue = dictionaryMutation(
   "Đã cập nhật giá trị",
 );
 export const useDeleteAttributeValue = dictionaryMutation(deleteAttributeValue, "Đã xoá giá trị");
-
-export const useReplaceCategoryAttributes = withStaleRefetch(
-  createMutation(replaceCategoryAttributes, {
-    invalidate: [attributeKeys.all],
-    showErrorToast: false,
-    successMessage: "Đã lưu bộ thuộc tính của danh mục",
-  }),
-  [attributeKeys.all],
-  isStaleAttributeError,
-);
 
 export type { AttributePage };

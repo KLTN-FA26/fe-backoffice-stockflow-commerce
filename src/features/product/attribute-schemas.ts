@@ -1,6 +1,6 @@
 /**
- * Từ điển thuộc tính (BE PR #113) — DTO của `AttributeController` / `CategoryAttributeController`
- * và schema form. Quy tắc nghiệp vụ lấy từ BE (`Attribute`, `CategoryAttributeService`):
+ * Từ điển thuộc tính (BE PR #113) — DTO của `AttributeController` và schema form. Quy tắc nghiệp
+ * vụ lấy từ BE (`Attribute`):
  *  - mã thuộc tính A-Z, 0-9, `_`; mã giá trị có thêm `-` (BE tự viết hoa);
  *  - chỉ SELECT / MULTISELECT / COLOR có danh sách giá trị; giá trị COLOR bắt buộc có màu #RRGGBB,
  *    các loại khác không được có màu;
@@ -68,19 +68,6 @@ export const beAttributeSchema = z.object({
 export type Attribute = z.infer<typeof beAttributeSchema>;
 
 export const beAttributePageSchema = bePageSchema(beAttributeSchema);
-
-/** BE `CategoryAttributeResponse` — bộ thuộc tính gợi ý của một danh mục. */
-export const beCategoryAttributeSchema = z.object({
-  attributeId: z.string(),
-  attributeCode: z.string(),
-  attributeName: z.string(),
-  dataType: z.enum(ATTRIBUTE_DATA_TYPES),
-  attributeActive: z.boolean(),
-  defaultRole: z.enum(ATTRIBUTE_ROLES),
-  required: z.boolean(),
-  sortOrder: z.number().int(),
-});
-export type CategoryAttribute = z.infer<typeof beCategoryAttributeSchema>;
 
 /* ── Input ───────────────────────────────────────────────────────────── */
 
@@ -161,21 +148,3 @@ export function attributeValueFormSchemaFor(dataType: AttributeDataType) {
   });
 }
 export type AttributeValueFormValues = z.infer<ReturnType<typeof attributeValueFormSchemaFor>>;
-
-/** Một dòng của bộ thuộc tính danh mục (`ReplaceCategoryAttributesRequest.Entry`). */
-export const categoryAttributeEntrySchema = z.object({
-  attributeId: z.string().min(1),
-  defaultRole: z.enum(ATTRIBUTE_ROLES),
-  required: z.boolean(),
-  sortOrder: z.number().int(),
-});
-export type CategoryAttributeEntry = z.infer<typeof categoryAttributeEntrySchema>;
-
-/** Cả bộ thay thế toàn bộ: thuộc tính bỏ ra khỏi danh sách bị gỡ, danh sách rỗng = xoá hết. */
-export const replaceCategoryAttributesSchema = z
-  .object({ attributes: z.array(categoryAttributeEntrySchema) })
-  // BE `CategoryAttributeService.replace`: mỗi thuộc tính một lần.
-  .refine((v) => new Set(v.attributes.map((e) => e.attributeId)).size === v.attributes.length, {
-    path: ["attributes"],
-    message: "Mỗi thuộc tính chỉ được liệt kê một lần",
-  });

@@ -277,11 +277,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         id: "taxonomy",
-        label: "Thương hiệu & danh mục",
+        label: "Thương hiệu",
         href: ADMIN_ROUTES.taxonomy.list,
         icon: FolderTree,
-        // Trang đọc bằng product-products; tạo / sửa thương hiệu, danh mục là `product-taxonomy:*` (BE
-        // ProductTaxonomyController, §B1) — người chỉ xem cây (Sale) không cần mục này. BE kiểm lại từng lệnh.
+        // Trang đọc bằng product-products; tạo / sửa thương hiệu là `product-taxonomy:*` (BE
+        // ProductTaxonomyController, §B1) — người chỉ xem (Sale) không cần mục này. BE kiểm lại từng lệnh.
         permission: PRODUCT_PERMISSIONS.viewPage,
         anyPermission: [PRODUCT_TAXONOMY_PERMISSIONS.create, PRODUCT_TAXONOMY_PERMISSIONS.update],
       },
