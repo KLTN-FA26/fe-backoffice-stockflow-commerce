@@ -54,7 +54,7 @@ export function VehicleFleetSummary({
                     {F.available} {w.available} · {F.maintenance} {w.maintenance} · {F.inactive}{" "}
                     {w.inactive}
                   </span>
-                  <span className="text-ink-tertiary mt-1 block truncate font-mono text-xs tabular-nums">
+                  <span className="text-ink-tertiary mt-1 block font-mono text-xs break-words tabular-nums">
                     {w.types
                       .map(
                         (t) =>
