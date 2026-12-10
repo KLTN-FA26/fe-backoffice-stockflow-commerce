@@ -22,6 +22,8 @@ const ADMIN_RELATIVE_SECTIONS = ["invoicing", "payment", "production"] as const;
  */
 const BE_ROUTE_ALIASES: Readonly<Record<string, string>> = {
   "/production/schedule": ADMIN_ROUTES.productionOrders.list,
+  // Xe được chuyển tới kho (docs 09 BR-48): `?vehicleId=` giữ lại, trang xe mở nhật ký của xe đó
+  "/fulfillment/vehicles": ADMIN_ROUTES.vehicles,
 };
 
 /**

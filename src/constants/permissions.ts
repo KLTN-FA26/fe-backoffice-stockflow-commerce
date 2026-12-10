@@ -314,6 +314,17 @@ export const VEHICLE_TYPE_PERMISSIONS = {
 } as const;
 
 /**
+ * Xe của công ty theo kho (docs 09 BR-48, XR-1) — resource `fulfillment-vehicles` (BE `VehicleController`). READ: danh
+ * sách, số xe theo kho, nhật ký (người đọc loại xe); UPDATE: khai báo, sửa, đổi trạng thái, chuyển kho (Quản lý kho).
+ * Người gắn kho chỉ thấy / sửa xe của kho mình — BE lọc.
+ */
+export const VEHICLE_PERMISSIONS = {
+  viewPage: "fulfillment-vehicles:VIEW_PAGE",
+  read: "fulfillment-vehicles:READ",
+  update: "fulfillment-vehicles:UPDATE",
+} as const;
+
+/**
  * Ước tính xếp xe trước đóng gói (SCRUM-287 PR EST, BE PR #160 `LoadEstimateController`) — resource
  * `fulfillment-load-estimates`. CREATE: tính ước tính (`POST /fulfillment/load-estimates`); READ: xem ước
  * tính hiện hành (`GET`). Seed: ORDER_COORDINATOR, WAREHOUSE_MANAGER, SYSTEM_ADMIN. Không có VIEW_PAGE:

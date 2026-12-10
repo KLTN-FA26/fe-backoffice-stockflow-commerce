@@ -28,6 +28,8 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
       "/production/schedule?tab=batches&drawOrder=0e380000-0000-4000-8000-000000000201&drawBatch=1",
       `${ADMIN_ROUTES.productionOrders.list}?tab=batches&drawOrder=0e380000-0000-4000-8000-000000000201&drawBatch=1`,
     ],
+    // Xe được chuyển tới kho (docs 09 BR-48): mở trang xe với nhật ký của xe đó
+    ["/fulfillment/vehicles?vehicleId=v-1", `${ADMIN_ROUTES.vehicles}?vehicleId=v-1`],
   ])("keeps the canonical in-app path %s", (raw, expected) => {
     expect(toSafeNotificationPath(raw)).toBe(expected);
   });

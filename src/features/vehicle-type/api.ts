@@ -7,8 +7,9 @@
  *   PUT  /fulfillment/vehicle-types/{id} {…, version}         → 409 OPTIMISTIC_LOCK; mã khác → 400 VALIDATION_FAILED
  *
  * Không có DELETE: ngừng dùng bằng `status: INACTIVE`. PUT thay thế toàn bộ (như bên vận chuyển): đủ
- * tên, loại, kích thước, tải trọng, số xe; `rentalPrice` vắng = xoá giá; `gussetMm` vắng = 0; cửa vắng = xoá (null = không giới hạn, BE PR #158); chỉ
+ * tên, loại, kích thước, tải trọng; `gussetMm` vắng = 0; cửa vắng = xoá (null = không giới hạn, BE PR #158); chỉ
  * `status` vắng thì giữ nguyên. Loại xe mặc định giữ `kind` (và `code`). Form luôn gửi đủ mọi trường.
+ * Số xe sẵn có (`availableCount`) BE tự đếm từ danh mục xe (XR-1) — chỉ đọc; giá thuê không còn gửi.
  */
 
 import { PAGE_SIZE } from "@/constants";
@@ -90,8 +91,6 @@ export function bodyOfVehicleType(
     doorWidthMm: row.doorWidthMm ?? null,
     doorHeightMm: row.doorHeightMm ?? null,
     maxPayloadKg: row.maxPayloadKg,
-    availableCount: row.availableCount,
-    rentalPrice: row.rentalPrice ?? undefined,
     status,
   };
 }

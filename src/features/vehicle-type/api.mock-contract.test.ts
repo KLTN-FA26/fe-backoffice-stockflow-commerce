@@ -118,7 +118,7 @@ describe("mock danh mục loại xe — tạo, sửa, ngừng dùng", () => {
     expect([res.status, errorCode(res)]).toEqual([409, "VEHICLE_TYPE_CODE_EXISTS"]);
   });
 
-  it("dữ liệu sai → 400 VALIDATION_FAILED nêu đúng trường (kích thước, tải trọng, số xe, khe góc)", async () => {
+  it("dữ liệu sai → 400 VALIDATION_FAILED nêu đúng trường (kích thước, tải trọng, khe góc); số xe gửi kèm bị bỏ qua (XR-1)", async () => {
     const res = await call(
       "POST",
       PATH,
@@ -133,12 +133,12 @@ describe("mock danh mục loại xe — tạo, sửa, ngừng dùng", () => {
     );
     expect([res.status, errorCode(res)]).toEqual([400, "VALIDATION_FAILED"]);
     expect(fieldsOf(res).sort()).toEqual(
-      ["availableCount", "gussetMm", "innerLengthMm", "kind", "maxPayloadKg", "name"].sort(),
+      ["gussetMm", "innerLengthMm", "kind", "maxPayloadKg", "name"].sort(),
     );
     expect(errorCode(await call("POST", PATH, body({ code: "A" })))).toBe("VALIDATION_FAILED");
   });
 
-  it("sửa là thay thế toàn bộ: khe góc vắng = 0, giá thuê vắng = xoá, status vắng giữ nguyên", async () => {
+  it("sửa là thay thế toàn bộ: khe góc vắng = 0, giá thuê gửi kèm bị bỏ qua (XR-1), status vắng giữ nguyên", async () => {
     const created = beVehicleTypeSchema.parse(
       (await call("POST", PATH, body({ gussetMm: 40, rentalPrice: 900000, status: "INACTIVE" })))
         .data,

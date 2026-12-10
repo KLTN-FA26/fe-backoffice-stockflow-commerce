@@ -455,6 +455,18 @@ export const VEHICLE_TYPE_STATUS = {
   INACTIVE: "INACTIVE",
 } as const satisfies Record<string, (typeof VEHICLE_TYPE_STATUSES)[number]>;
 
+/** BE `VehicleResponse.status` — xe của công ty theo kho (docs 09 BR-48, XR-1). Chỉ AVAILABLE được tính cho BR-12. */
+export const VEHICLE_STATUSES = ["AVAILABLE", "MAINTENANCE", "INACTIVE"] as const;
+
+export const VEHICLE_STATUS = {
+  AVAILABLE: "AVAILABLE",
+  MAINTENANCE: "MAINTENANCE",
+  INACTIVE: "INACTIVE",
+} as const satisfies Record<string, (typeof VEHICLE_STATUSES)[number]>;
+
+/** BE `VehicleChangeResponse.kind` — nhật ký sửa của xe (BR-48). */
+export const VEHICLE_CHANGE_KINDS = ["CREATED", "UPDATED", "STATUS", "TRANSFERRED"] as const;
+
 export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 export type ReceiptApiStatus = (typeof RECEIPT_API_STATUSES)[number];
 export type ReceiptTypeApi = (typeof RECEIPT_TYPE_API)[number];

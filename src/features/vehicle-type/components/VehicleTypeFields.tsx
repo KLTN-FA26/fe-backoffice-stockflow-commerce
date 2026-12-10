@@ -125,18 +125,12 @@ export function VehicleTypeFields({
         {text("innerHeightMm", { required: true, numeric: true })}
       </div>
       <VolumePreview control={form.control} />
-      <div className="grid grid-cols-2 gap-3">
-        {text("maxPayloadKg", { required: true, numeric: true })}
-        {text("availableCount", { required: true, numeric: true })}
-      </div>
+      {text("maxPayloadKg", { required: true, numeric: true })}
       <div className="grid grid-cols-2 gap-3">
         {text("doorWidthMm", { numeric: true, hint: L.form.doorHint })}
         {text("doorHeightMm", { numeric: true })}
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        {text("gussetMm", { numeric: true, hint: L.form.gussetHint })}
-        {text("rentalPrice", { numeric: true })}
-      </div>
+      {text("gussetMm", { numeric: true, hint: L.form.gussetHint })}
       {editing && select("status", VEHICLE_TYPE_STATUSES, VEHICLE_TYPE_STATUS_LABELS)}
     </>
   );

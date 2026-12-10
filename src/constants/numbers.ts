@@ -314,6 +314,18 @@ export const VEHICLE_TYPE_LIMITS = {
   cubicMmPerCubicMetre: 1_000_000_000,
 } as const;
 
+/** Giới hạn của BE `VehicleRequest` / `ck_vehicle_plate_key` (docs 09 BR-48, XR-1). */
+export const VEHICLE_LIMITS = {
+  /** Biển số như ghi trên xe: 4–20 ký tự chữ, số, dấu cách, chấm, gạch ngang. */
+  plateMin: 4,
+  plateMax: 20,
+  /** Phần chữ và số của biển số (khoá chống trùng): 5–12 ký tự. */
+  plateKeyMin: 5,
+  plateKeyMax: 12,
+  /** Ghi chú, lý do chuyển kho. */
+  textMax: 500,
+} as const;
+
 /**
  * Xếp hàng lên xe (SCRUM-287/391/392, design v2 §1) — số lấy nguyên từ solver và viewer gốc
  * (`nesting-standalone`: `solver_3d_kit.py`, `manual-packing.ts`, `steps.ts`, `nesting-3d-viewer.tsx`).

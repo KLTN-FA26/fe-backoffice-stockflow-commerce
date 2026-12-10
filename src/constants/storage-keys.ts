@@ -37,6 +37,9 @@ export const STORAGE_KEYS = {
   adminVehicleTypesConfig: "stockflow:admin:vehicle-types:config",
   /** Loại xe — cột đang hiện (khoá riêng với `config` của số dòng / trang). */
   adminVehicleTypesColumns: "stockflow:admin:vehicle-types:columns",
+  adminVehiclesConfig: "stockflow:admin:vehicles:config",
+  /** Xe — cột đang hiện. */
+  adminVehiclesColumns: "stockflow:admin:vehicles:columns",
   adminWarehousesConfig: "stockflow:admin:warehouses:config",
   /** Bảng sức chứa kho — cột đang hiện. */
   adminWarehouseCapacityConfig: "stockflow:admin:warehouse-capacity:config",

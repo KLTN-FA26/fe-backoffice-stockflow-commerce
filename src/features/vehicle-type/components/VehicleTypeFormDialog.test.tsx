@@ -64,21 +64,21 @@ describe("VehicleTypeFormDialog — thêm loại xe", () => {
     await waitFor(() => expect(submit).toBeEnabled());
   });
 
-  it("báo lỗi từng ô theo luật BE: kích thước > 0, tải trọng > 0, số xe ≥ 0, khe góc ≥ 0", async () => {
+  it("báo lỗi từng ô theo luật BE: kích thước > 0, tải trọng > 0, khe góc ≥ 0", async () => {
     renderDialog();
     const user = userEvent.setup();
     await screen.findByRole("button", { name: L.form.submitCreate });
     await user.type(field(L.field.innerLengthMm), "0");
     await user.type(field(L.field.maxPayloadKg), "0");
-    await user.clear(field(L.field.availableCount));
-    await user.type(field(L.field.availableCount), "-1");
     await user.type(field(L.field.gussetMm), "-5");
     expect(
       await screen.findAllByText(VEHICLE_TYPE_FIELD_MESSAGES.dimensionPositive),
     ).not.toHaveLength(0);
     expect(screen.getByText(VEHICLE_TYPE_FIELD_MESSAGES.payloadPositive)).toBeInTheDocument();
-    // Số xe và khe góc dùng chung câu "Không được âm" — mỗi ô một câu
-    expect(screen.getAllByText(VEHICLE_TYPE_FIELD_MESSAGES.countNegative)).toHaveLength(2);
+    expect(screen.getByText(VEHICLE_TYPE_FIELD_MESSAGES.gussetNegative)).toBeInTheDocument();
+    // XR-1: không còn ô số xe sẵn có / giá thuê — BE tự đếm xe AVAILABLE của danh mục xe
+    expect(screen.queryByLabelText(new RegExp(L.field.availableCount))).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(new RegExp(L.field.rentalPrice))).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.form.submitCreate })).toBeDisabled();
   });
 
@@ -101,7 +101,6 @@ describe("VehicleTypeFormDialog — thêm loại xe", () => {
       doorWidthMm: null,
       doorHeightMm: null,
       maxPayloadKg: 3000,
-      availableCount: 1,
       status: "ACTIVE",
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -341,13 +340,13 @@ describe("VehicleTypeFormDialog — sửa loại xe", () => {
   });
 
   describe("OPTIMISTIC_LOCK — giữ phần người dùng đã nhập", () => {
-    /** Người khác sửa trước (BE ở version 1, tên và số xe mới); người dùng gõ thêm vào tên rồi lưu → 409. */
+    /** Người khác sửa trước (BE ở version 1, tên và khe góc mới); người dùng gõ thêm vào tên rồi lưu → 409. */
     async function conflict() {
       const ctx = renderDialog(apiVehicleType({ version: 0 }));
       const user = userEvent.setup();
       const name = await screen.findByDisplayValue("Container 20' Dry (20DC)");
       ctx.setServerRow(
-        apiVehicleType({ version: 1, name: "Container 20 ft (đã đổi)", availableCount: 7 }),
+        apiVehicleType({ version: 1, name: "Container 20 ft (đã đổi)", gussetMm: 120 }),
       );
       ctx.put.mockRejectedValueOnce(new ApiError(409, "OPTIMISTIC_LOCK", "changed"));
       await user.type(name, "!");
@@ -363,7 +362,7 @@ describe("VehicleTypeFormDialog — sửa loại xe", () => {
       const panel = within(screen.getByRole("status", { name: L.form.conflictTitle }));
       expect(panel.getByText("Container 20 ft (đã đổi)")).toBeInTheDocument();
       expect(panel.getByText("Container 20' Dry (20DC)!")).toBeInTheDocument();
-      expect(panel.getByText("7")).toBeInTheDocument();
+      expect(panel.getByText("120")).toBeInTheDocument();
       // Ô chưa ai đổi không bị liệt kê
       expect(panel.queryByText(L.field.maxPayloadKg)).not.toBeInTheDocument();
     });
@@ -377,7 +376,7 @@ describe("VehicleTypeFormDialog — sửa loại xe", () => {
       expect(put.mock.calls[1]?.[1]).toMatchObject({
         version: 1,
         name: "Container 20' Dry (20DC)!",
-        availableCount: 10,
+        gussetMm: 150,
       });
     });
 
@@ -385,11 +384,11 @@ describe("VehicleTypeFormDialog — sửa loại xe", () => {
       const { put, user, name } = await conflict();
       await user.click(screen.getByRole("button", { name: L.form.reloadLatest }));
       expect(name).toHaveValue("Container 20 ft (đã đổi)");
-      expect(field(L.field.availableCount)).toHaveValue("7");
+      expect(field(L.field.gussetMm)).toHaveValue("120");
       expect(screen.queryByText(L.form.conflictTitle)).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: L.form.submitEdit }));
       await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
-      expect(put.mock.calls[1]?.[1]).toMatchObject({ version: 1, availableCount: 7 });
+      expect(put.mock.calls[1]?.[1]).toMatchObject({ version: 1, gussetMm: 120 });
     });
   });
 

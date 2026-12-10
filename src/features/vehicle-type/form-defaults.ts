@@ -17,8 +17,6 @@ export const SERVER_FIELDS = [
   "doorWidthMm",
   "doorHeightMm",
   "maxPayloadKg",
-  "availableCount",
-  "rentalPrice",
   "status",
 ] as const;
 
@@ -33,8 +31,6 @@ export const EMPTY_VEHICLE_TYPE_FORM: VehicleTypeFormInput = {
   doorWidthMm: "",
   doorHeightMm: "",
   maxPayloadKg: "",
-  availableCount: "1",
-  rentalPrice: "",
   status: VEHICLE_TYPE_STATUS.ACTIVE,
 };
 
@@ -49,8 +45,6 @@ export const formValuesOf = (row: VehicleType): VehicleTypeFormInput => ({
   doorWidthMm: row.doorWidthMm == null ? "" : String(row.doorWidthMm),
   doorHeightMm: row.doorHeightMm == null ? "" : String(row.doorHeightMm),
   maxPayloadKg: String(row.maxPayloadKg),
-  availableCount: String(row.availableCount),
-  rentalPrice: row.rentalPrice == null ? "" : String(row.rentalPrice),
   status: row.status,
 });
 
