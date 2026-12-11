@@ -91,6 +91,12 @@ export const NO_ACTIONS: LoadPlanActions = {
 const LOADING_LOAD_STATUSES: ReadonlySet<string> = new Set([
   LOAD_STATUS.LOADING,
   LOAD_STATUS.DISPATCHED,
+  LOAD_STATUS.COMPLETED,
+]);
+/** Xe đã rời kho: đã bàn giao hoặc đã về kho (docs 09 §5.2, BR-55). */
+const LEFT_LOAD_STATUSES: ReadonlySet<string> = new Set([
+  LOAD_STATUS.DISPATCHED,
+  LOAD_STATUS.COMPLETED,
 ]);
 /** UNLOAD-REOPEN: từng huỷ có kiểm soát xe nào (hay cả kế hoạch) cũng tính là đã bắt đầu xếp hàng — dù lúc này không xe nào đang xếp. */
 const loadingStarted = (plan: PlanDetail): boolean =>
@@ -99,7 +105,7 @@ const loadingStarted = (plan: PlanDetail): boolean =>
 
 /** Có xe đã rời kho (DISPATCHED): không huỷ cả kế hoạch được nữa (UNLOAD-DESIGN điểm 3). */
 const vehicleLeft = (plan: PlanDetail): boolean =>
-  plan.vehicles.some((vehicle) => vehicle.load?.status === LOAD_STATUS.DISPATCHED);
+  plan.vehicles.some((vehicle) => !!vehicle.load && LEFT_LOAD_STATUSES.has(vehicle.load.status));
 
 /** UNLOAD-DROP: xe nào bỏ khỏi kế hoạch được (xem `LoadPlanActions.dropVehicleSeqs`). */
 function droppableVehicleSeqs(plan: PlanDetail): number[] {
@@ -110,7 +116,7 @@ function droppableVehicleSeqs(plan: PlanDetail): number[] {
     .filter((vehicle) => live(vehicle)?.status === LOAD_STATUS.PLANNED)
     .filter((vehicle) => {
       const others = plan.vehicles.filter((v) => v !== vehicle).flatMap((v) => live(v) ?? []);
-      return others.length > 0 && others.every((load) => load.status === LOAD_STATUS.DISPATCHED);
+      return others.length > 0 && others.every((load) => LEFT_LOAD_STATUSES.has(load.status));
     })
     .map((vehicle) => vehicle.seq);
 }

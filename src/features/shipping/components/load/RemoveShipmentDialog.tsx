@@ -20,7 +20,7 @@ const P = UI_LABELS.shipping.pack;
 
 /**
  * "Gỡ lô khỏi xe" (SPEC 04/12/2026 §4.3a, §6.2; BR-40): lô rời xe và kế hoạch, kiện về khu xuất hàng chờ kế hoạch khác, chỉ xe
- * này tính lại sơ đồ, giữ đặt xe, bộ chứng từ phải in lại. Hỏi một lần, ghi chú tuỳ chọn. Đơn không cho giao một phần mà còn lô
+ * này tính lại sơ đồ, giữ phân xe, bộ chứng từ phải in lại. Hỏi một lần, ghi chú tuỳ chọn. Đơn không cho giao một phần mà còn lô
  * khác trên xe này: BE 409 ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED (cả lần gỡ bị huỷ) → hộp thoại nói `Đơn không giao một phần — gỡ cả
  * các lô này` và chọn sẵn các lô còn lại của đơn trên xe này; bấm "Gỡ lô" lần nữa. FE không tự đoán đơn nào không giao một phần
  * (`LoadResponse` không mang cờ đó) — BE quyết. Backend phải re-check (BR-40).

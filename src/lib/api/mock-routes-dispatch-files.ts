@@ -1,5 +1,5 @@
 /**
- * Mock routes — file vận đơn của chuyến và biên bản giao nhận (POD) của lô giao, theo hợp đồng BE (`LoadWaybillController`,
+ * Mock routes — file vận đơn của chuyến cũ (chỉ đọc, XR-2) và biên bản giao nhận (POD) của lô giao, theo hợp đồng BE (`LoadWaybillController`,
  * `ShipmentPodController`, `LoadWaybillFiles`, `ShipmentPodFiles`; docs 09 §4.4, §4.3 bước 2, BR-28). Chỉ dùng khi
  * USE_MOCK=true. Cùng ba bước tải thẳng lên kho như BE: POST `…/uploads` (slot) → PUT lên "kho" mock → POST `…` `{uploadId}`.
  *
@@ -158,6 +158,7 @@ function declareUpload(
 const uploadPermission = (kind: ShippingFileKind) =>
   kind === "waybill" ? FULFILLMENT_DISPATCH_PERMISSIONS.update : OUTCOME.update;
 
+/** Danh sách + link tải; file vận đơn của chuyến cũ chỉ còn đọc (hợp đồng P2 bỏ `POST /loads/{id}/waybill-files*`). */
 function registerKind(kind: ShippingFileKind, base: string): void {
   const ownerOf = (config: AxiosRequestConfig) => routeParam(config, "id");
 
@@ -165,6 +166,12 @@ function registerKind(kind: ShippingFileKind, base: string): void {
     const id = ownerOf(config);
     return (await ownerError(kind, id, false)) ?? ok((files.get(key(kind, id)) ?? []).map(view));
   });
+  registerDownload(kind, base);
+  if (kind === "pod") registerUpload(kind, base);
+}
+
+function registerUpload(kind: ShippingFileKind, base: string): void {
+  const ownerOf = (config: AxiosRequestConfig) => routeParam(config, "id");
 
   // Bước 1: khai báo file → slot PUT
   registerMockRoute("POST", `${base}/uploads`, async (config) => {
@@ -208,7 +215,10 @@ function registerKind(kind: ShippingFileKind, base: string): void {
     upload.attachedAs = file.fileId;
     return ok(view(file), 201);
   });
+}
 
+function registerDownload(kind: ShippingFileKind, base: string): void {
+  const ownerOf = (config: AxiosRequestConfig) => routeParam(config, "id");
   registerMockRoute("GET", `${base}/:fileId/download-url`, async (config) => {
     const id = ownerOf(config);
     const missing = await ownerError(kind, id, false);

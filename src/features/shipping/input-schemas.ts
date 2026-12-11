@@ -1,7 +1,7 @@
 /**
- * Shipping — Input schemas (Thử quét, xác nhận bàn giao, gỡ lô khỏi xe, huỷ đặt xe, kết quả giao; đặt xe ở
- * `booking-input-schema.ts`). Giới hạn độ dài theo BE `HandoverRequest` / `ShipmentRemovalRequest` /
- * `CancelLoadRequest` / `DeliveryOutcomeRequest`. Backend phải re-check mọi rule dưới đây.
+ * Shipping — Input schemas (Thử quét, xác nhận bàn giao, gỡ lô khỏi xe, kết quả giao; phân xe & tài xế ở
+ * `assignment-input-schema.ts`). Giới hạn độ dài theo BE `HandoverRequest` / `ShipmentRemovalRequest` /
+ * `DeliveryOutcomeRequest`. Backend phải re-check mọi rule dưới đây.
  */
 
 import { z } from "zod";
@@ -57,28 +57,6 @@ export function handoverConfirmInputSchema(documentKeys: readonly string[]) {
 export const shipmentRemovalInputSchema = z.object({
   shipmentIds: z.array(z.string()).min(1, MSG.removalNoShipment).max(L.removalMaxShipments),
   note: optionalText(L.noteMax),
-});
-
-/**
- * Nhập tài xế của một chuyến (BE `DriverRequest`, WF4-DRIVER; docs 09 §4.2 bước 6 và 8): tên bắt buộc (BE 400 nếu trống,
- * tối đa 120), SĐT tuỳ chọn (tối đa 32) — vắng thì BE giữ SĐT đang có. Không đụng tới mã vận đơn.
- */
-export const driverInputSchema = z.object({
-  driverName: z
-    .string()
-    .trim()
-    .min(1, MSG.driverNameRequiredShort)
-    .max(L.driverNameMax, MSG.tooLong),
-  driverPhone: optionalText(L.driverPhoneMax),
-});
-
-/** Đặt xe không thành trước khi bàn giao (BE `CancelLoadRequest`): bắt buộc nêu lý do. */
-export const cancelBookingInputSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, MSG.cancelBookingReasonRequired)
-    .max(L.cancelReasonMax, MSG.tooLong),
 });
 
 /**

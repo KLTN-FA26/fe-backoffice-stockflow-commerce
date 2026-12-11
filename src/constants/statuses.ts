@@ -367,23 +367,40 @@ export const ORDER_READ_STATUSES = [...ORDER_STATUSES, ORDER_STATUS_UNKNOWN] as 
 
 /**
  * Chuyến xe xuất hàng — BE `LoadStatus`. Mọi chuyến là một xe của kế hoạch xếp xe (giao nguyên chuyến, docs 09 BR-08):
- * Planned → Vehicle Booked → Loading → Dispatched, hoặc Cancelled (docs 09 §5.2).
+ * Planned → Assigned (đã phân xe & tài xế) → Dispatched → Completed (đã về kho), hoặc Cancelled (docs 09 §5.2, XR-2).
+ * `VEHICLE_BOOKED` / `LOADING` chỉ còn ở dữ liệu cũ (migration P2 đưa VEHICLE_BOOKED về PLANNED; LOADING cũ vẫn bàn giao được).
  */
 export const LOAD_STATUSES = [
   "PLANNED",
+  "ASSIGNED",
   "VEHICLE_BOOKED",
   "LOADING",
   "DISPATCHED",
+  "COMPLETED",
   "CANCELLED",
 ] as const;
 
 export const LOAD_STATUS = {
   PLANNED: "PLANNED",
+  ASSIGNED: "ASSIGNED",
   VEHICLE_BOOKED: "VEHICLE_BOOKED",
   LOADING: "LOADING",
   DISPATCHED: "DISPATCHED",
+  COMPLETED: "COMPLETED",
   CANCELLED: "CANCELLED",
 } as const satisfies Record<string, LoadStatus>;
+
+/** Trạng thái chuyến lọc được trên danh sách (bỏ VEHICLE_BOOKED / LOADING — chỉ còn ở dữ liệu cũ). */
+export const LOAD_FILTER_STATUSES = [
+  "PLANNED",
+  "ASSIGNED",
+  "DISPATCHED",
+  "COMPLETED",
+  "CANCELLED",
+] as const satisfies readonly LoadStatus[];
+
+/** BE `LoadAssignmentResponse.action` — một lần phân xe / bỏ phân xe (docs 09 BR-49). */
+export const LOAD_ASSIGNMENT_ACTIONS = ["ASSIGN", "UNASSIGN"] as const;
 
 /**
  * BE `UnloadReasonCode` — lý do huỷ có kiểm soát sau khi đã bắt đầu xếp hàng (SCRUM-474 UNLOAD-DESIGN điểm 7,
@@ -413,30 +430,6 @@ export const TRACKING_MILESTONE = {
   PICKED_UP: "PICKED_UP",
   IN_TRANSIT: "IN_TRANSIT",
 } as const satisfies Record<string, TrackingMilestoneCode>;
-
-/** BE `WaybillImportResponse.Line.outcome` — một dòng file nhập mã vận đơn (docs 09 §4.4 bước 2). */
-export const WAYBILL_IMPORT_OUTCOMES = ["NEW", "OVERWRITE", "SAME", "ERROR"] as const;
-
-/** BE `WaybillImportResponse.Line.problem` — vì sao một dòng không áp dụng được (BR-25; 04/12/2026: dòng là một lần đặt xe). */
-export const WAYBILL_IMPORT_PROBLEMS = [
-  "MISSING_FIELDS",
-  "INVALID_VEHICLE_DETAILS",
-  "INVALID_PRICE",
-  "LOAD_NOT_FOUND",
-  "LOAD_OUT_OF_SCOPE",
-  "LOAD_REPEATED",
-  "LOAD_CANCELLED",
-  "LOAD_LEFT",
-  "LOAD_LOADING",
-  "PLAN_NOT_CONFIRMED",
-  "OVERWRITE_NOT_CONFIRMED",
-  // Chỉ còn ở lần nhập cũ (trước 04/12/2026, file nhập mã vận đơn)
-  "INVALID_WAYBILL",
-  "LOAD_NOT_BOOKED",
-  "DUPLICATE_IN_FILE",
-  "DUPLICATE_IN_CARRIER",
-  "WAYBILL_FROM_CARRIER_API",
-] as const;
 
 /** BE `VehicleTypeRequest.kind` — loại phương tiện trong danh mục loại xe (docs 09 §3). */
 export const VEHICLE_TYPE_KINDS = ["CONTAINER", "TRUCK", "PICKUP"] as const;

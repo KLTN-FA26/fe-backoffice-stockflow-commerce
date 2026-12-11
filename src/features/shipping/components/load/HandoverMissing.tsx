@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, LOAD_STATUS, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { handoverBlockers } from "@/features/shipping/handover-gate";
 import { handoverBlockReasons, handoverReasonCodes } from "@/features/shipping/handover-blocks";
@@ -19,7 +19,7 @@ const L = UI_LABELS.shipping.load;
 const D = L.disabledReason;
 const P = UI_LABELS.shipping.pack;
 
-/** Dòng "Thiếu …" bấm được: mở đúng hộp thoại sửa thiếu sót (tài xế, đặt xe sửa biển số). */
+/** Dòng "Thiếu …" bấm được: mở đúng hộp thoại sửa thiếu sót (đổi xe / tài xế). */
 function FixLine({ text, onClick }: { text: string; onClick?: () => void }) {
   if (!onClick) return <li>{text}</li>;
   return (
@@ -39,8 +39,9 @@ function FixLine({ text, onClick }: { text: string; onClick?: () => void }) {
 
 /**
  * Trạng thái bộ chứng từ + lý do chưa bàn giao được, nói ngay dưới nút (R7; docs 09 BR-18 — tất cả hoặc không; SPEC
- * 04/12/2026 §6.2): `Đã in <lúc> · <người>` khi bộ còn khớp chuyến; các dòng `Thiếu tên tài xế` / `Thiếu biển số` / `Thiếu mã
- * vận đơn` (bấm mở hộp thoại sửa; mã vận đơn do hệ thống cấp nên chỉ là chữ) / `Còn k thùng cần in lại nhãn` / `Chưa in bộ chứng từ` / `Chuyến đã đổi — in lại`; từng đơn
+ * 04/12/2026 §6.2; BR-23): `Đã in <lúc> · <người>` khi bộ còn khớp chuyến; các dòng `Chưa phân xe & tài xế` / `Tài xế không
+ * còn hợp lệ — đổi tài xế` (bấm mở "Đổi xe / tài xế" khi chuyến đã phân; LOADING cũ chỉ là chữ) / `Còn k thùng cần in lại
+ * nhãn` / `Chưa in bộ chứng từ` / `Chuyến đã đổi — in lại`; từng đơn
  * chưa được phép đi kèm ai xử lý và liên kết tới đợt thu / lịch giao. Hết chặn thì dòng biến mất.
  */
 export function HandoverMissing({
@@ -51,6 +52,9 @@ export function HandoverMissing({
   /** `undefined` khi người xem không sửa được (dòng chỉ là chữ). */
   onOpen?: (dialog: LoadDialogKind) => void;
 }) {
+  // Chuyến đã phân xe: dòng thiếu xe / tài xế mở "Đổi xe / tài xế"; chuyến LOADING cũ không đổi được trên màn này
+  const reassign =
+    onOpen && load.status === LOAD_STATUS.ASSIGNED ? () => onOpen("reassign") : undefined;
   const blockers = handoverBlockers(load);
   const pack = load.documentPack;
   const reprintTask = load.shipments.find(
@@ -74,26 +78,18 @@ export function HandoverMissing({
               switch (blocker.kind) {
                 case "empty":
                   return <li key="empty">{D.empty}</li>;
-                case "driver":
+                case "notAssigned":
+                  return (
+                    <FixLine key="notAssigned" text={P.missing.notAssigned} onClick={reassign} />
+                  );
+                case "driverNotEligible":
                   return (
                     <FixLine
-                      key="driver"
-                      text={P.missing.driver}
-                      onClick={onOpen && (() => onOpen("driver"))}
+                      key="driverNotEligible"
+                      text={P.missing.driverNotEligible}
+                      onClick={reassign}
                     />
                   );
-                case "plate":
-                  // Biển số nhập ở hộp thoại đặt xe ("Sửa thông tin đặt xe")
-                  return (
-                    <FixLine
-                      key="plate"
-                      text={P.missing.plate}
-                      onClick={onOpen && (() => onOpen("book"))}
-                    />
-                  );
-                case "waybill":
-                  // Mã vận đơn do hệ thống cấp lúc đặt xe (NC-2): không có hộp thoại nhập để sửa
-                  return <li key="waybill">{P.missing.waybill}</li>;
                 case "reprint": {
                   const text =
                     blocker.count > 0 ? P.missing.reprint(blocker.count) : P.missing.reprintUnknown;

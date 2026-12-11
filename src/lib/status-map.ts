@@ -135,7 +135,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     // Chuyển kho: đang lấy hàng ở kho nguồn / đang trên đường (docs 10 §5)
     "PICKING",
     "IN_TRANSIT",
-    // Chuyến xe: đã đặt xe / đang xếp hàng lên xe
+    // Chuyến xe: đã phân xe & tài xế (XR-2); đã đặt xe / đang xếp hàng lên xe (chỉ còn ở dữ liệu cũ)
+    "ASSIGNED",
     "VEHICLE_BOOKED",
     "LOADING",
     // Thùng còn trên xe cất hàng (BE PutawayTripItemStatus.ON_CART)
@@ -374,6 +375,8 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   COMPLETED: "Hoàn tất",
   // Chuyến xe (BE 03-state-machines §11)
   PLANNED: "Đã lập kế hoạch",
+  // Docs 09 §5.2 (XR-2): chuyến đã phân xe & tài xế
+  ASSIGNED: "Đã phân xe",
   VEHICLE_BOOKED: "Đã đặt xe",
   LOADING: "Đang xếp hàng",
   DISPATCHED: "Đã bàn giao",
@@ -657,6 +660,10 @@ const STATUS_LABEL_VI_BY_DOMAIN: Partial<Record<StatusDomain, Record<string, str
     Rejected: "Từ chối",
     Cancelled: "Đã rút",
     Expired: "Quá hạn gửi hàng",
+  },
+  // Chuyến xe (BE LoadStatus, docs 09 §5.2): COMPLETED = tài xế đã bấm "Về kho" (BR-55) — nhãn chung "Hoàn tất" là của chuyển kho
+  shipment: {
+    COMPLETED: "Đã về kho",
   },
   // Đơn hàng (BE OrderStatus, PR #133): nhãn sát nghĩa nghiệp vụ hơn nhãn dùng chung với module khác
   order: {

@@ -1,9 +1,9 @@
 /**
- * Mock routes — chuyến xe, lô giao, đặt xe hàng loạt từ file (module 09), theo hợp đồng BE (`DispatchController`,
- * `LoadWaybillController`, `WaybillImportController`, `ShipmentController`; xem features/shipping/api.ts). Không còn bên vận chuyển vận
- * chuyển, `PUT /loads/{id}/waybill` và lịch sử mã (04/12/2026). Chỉ dùng khi USE_MOCK=true. Trả đúng errorCode BE để FE map lỗi
- * tiếng Việt. Quyền lấy từ phiên mock như BE `@RequiresPermission`: fulfillment-dispatch:UPDATE cho đặt xe / quét / bàn giao,
- * fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát, fulfillment-waybill-imports:READ / CREATE cho file đặt xe,
+ * Mock routes — chuyến xe, lô giao (module 09), theo hợp đồng BE (`DispatchController`, `ShipmentController`; xem
+ * features/shipping/api.ts) và hợp đồng P2 phân xe & tài xế (XR-2: không còn đặt xe, huỷ đặt xe, nhập tài xế, nhập vận đơn,
+ * tải lên file vận đơn). Chỉ dùng khi USE_MOCK=true. Trả đúng errorCode BE để FE map lỗi tiếng Việt. Quyền lấy từ phiên mock
+ * như BE `@RequiresPermission`: fulfillment-dispatch:UPDATE cho phân xe / in bộ chứng từ / bàn giao, fulfillment-shipments:READ
+ * cho lịch sử phân xe, fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát (chuyến cũ),
  * fulfillment-delivery-outcomes:UPDATE (+ APPROVE cho ĐÃ GIAO / GIAO THẤT BẠI) cho kết quả giao,
  * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao, fulfillment-tracking-milestones:UPDATE cho ghi mốc hành trình.
  */
@@ -14,18 +14,13 @@ import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS as OUTCOME,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
-  FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
-import {
-  book,
-  cancelBooking,
-  recordDriver,
-  recordMilestone,
-  startLoading,
-} from "./mock-dispatch-booking";
+import { assign, assignmentHistory, assignmentOptions, unassign } from "./mock-dispatch-assignment";
+import { holdsOf } from "./mock-dispatch-fleet";
+import { recordMilestone } from "./mock-dispatch-milestones";
 import { cancelControlled, dropFromPlan, overrideUnload, unload } from "./mock-dispatch-ftl-rules";
 import { correctOutcome } from "./mock-dispatch-correction";
 import {
@@ -45,13 +40,7 @@ import {
   registerAttachedFilesMockRoutes,
 } from "./mock-routes-dispatch-files";
 import { getDispatchState } from "./mock-dispatch-store";
-import { hasWrongCheckDigit } from "./mock-dispatch-waybill-number";
-import {
-  IMPORT_TEMPLATE,
-  applyImport,
-  checkImport,
-  previewResponse,
-} from "./mock-dispatch-waybill";
+import { hasWrongCheckDigit } from "./mock-dispatch-trip-code";
 import {
   loadDetailView,
   loadRowView,
@@ -61,6 +50,7 @@ import {
 } from "./mock-dispatch-view";
 import { currentActor, routeParam } from "./mock-routes-fulfillment-store";
 import { fail, ok } from "./mock-route-utils";
+import { setTripHoldSource } from "./mock-trip-holds";
 import {
   BE_DEFAULT_PAGE_SIZE,
   BE_MAX_PAGE_SIZE,
@@ -78,12 +68,9 @@ import type { MockResponseShape } from "./mock-route-utils";
 
 const LOADS = "/fulfillment/loads";
 const SHIPMENTS = "/fulfillment/shipments";
-const WAYBILL_IMPORTS = "/fulfillment/waybill-imports";
 // Mỗi endpoint một mã quyền (BE `@RequiresPermission`, không còn `@PreAuthorize` theo vai trò)
 const DISPATCH_UPDATE = FULFILLMENT_DISPATCH_PERMISSIONS.update;
 const FULFILLMENT_SHIPMENT_READ = SHIPMENT_PERMISSIONS.read;
-const IMPORT_READ = FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.read;
-const IMPORT_CREATE = FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.create;
 
 const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
 const loadNotFound = (id: string) => fail(404, "LOAD_NOT_FOUND", `Load ${id} not found`);
@@ -113,23 +100,6 @@ async function withShipment(
   const state = await getDispatchState();
   const shipment = state.shipments.get(routeParam(config, "id"));
   return shipment ? apply(state, shipment) : shipmentNotFound();
-}
-
-/** File `file` của body multipart (`FormData`); vắng → null. */
-function uploadOf(config: AxiosRequestConfig): File | null {
-  const file = config.data instanceof FormData ? config.data.get("file") : null;
-  return file instanceof File ? file : null;
-}
-
-/** Số dòng ghi đè đã xác nhận: `overwriteLines=1,3` (BE `Set<Integer>`). */
-function overwriteLinesOf(config: AxiosRequestConfig): Set<number> {
-  const raw = readString(readParams(config).overwriteLines);
-  return new Set(
-    raw
-      .split(",")
-      .map((value) => Number(value))
-      .filter((value) => Number.isInteger(value)),
-  );
 }
 
 function registerShipmentRoutes(): void {
@@ -200,44 +170,31 @@ function registerShipmentRoutes(): void {
   });
 }
 
-function registerWaybillRoutes(): void {
-  registerMockRoute("GET", `${WAYBILL_IMPORTS}/template`, async () => {
-    if (!(await currentActor()).can(IMPORT_READ)) return forbidden();
-    return {
-      status: 200,
-      data: new Blob([IMPORT_TEMPLATE], { type: "text/csv;charset=UTF-8" }),
-      headers: {},
-    };
-  });
-  // Kho được chọn khi nhập (BE `GET /waybill-imports/warehouses`, `…:CREATE`): kho có trong dữ liệu mock.
-  registerMockRoute("GET", `${WAYBILL_IMPORTS}/warehouses`, async () => {
-    if (!(await currentActor()).can(IMPORT_CREATE)) return forbidden();
-    const { warehouseNames } = await getDispatchState();
-    return ok(
-      [...warehouseNames].map(([warehouseId, warehouse]) => ({
-        warehouseId,
-        name: warehouse.name,
-      })),
-    );
-  });
-  registerMockRoute("POST", `${WAYBILL_IMPORTS}/preview`, async (config) => {
-    if (!(await currentActor()).can(IMPORT_CREATE)) return forbidden();
-    const file = uploadOf(config);
-    const checked = await checkImport(await getDispatchState(), file);
-    return "lines" in checked ? previewResponse(checked.lines, file?.name ?? "") : checked;
-  });
-  registerMockRoute("POST", WAYBILL_IMPORTS, async (config) => {
-    if (!(await currentActor()).can(IMPORT_CREATE)) return forbidden();
-    const file = uploadOf(config);
-    const state = await getDispatchState();
-    const checked = await checkImport(state, file, overwriteLinesOf(config));
-    return "lines" in checked ? applyImport(state, checked.lines, file?.name ?? "") : checked;
-  });
+/** Hợp đồng P2: ứng viên, phân (lại), bỏ phân, lịch sử phân xe (docs 09 BR-42, BR-49). */
+function registerAssignmentRoutes(): void {
+  // BR-49: màn Xe / Tài xế đọc chuyến đang giữ xe / tài xế để từ chối Ngưng / chuyển kho (VEHICLE_ON_TRIP / DRIVER_ON_TRIP)
+  setTripHoldSource(async () => holdsOf(await getDispatchState()));
+  registerMockRoute("GET", `${LOADS}/:id/assignment-options`, (config) =>
+    withLoad(config, DISPATCH_UPDATE, (state, load) => assignmentOptions(state, load)),
+  );
+  registerMockRoute("POST", `${LOADS}/:id/assignment`, (config) =>
+    withLoad(config, DISPATCH_UPDATE, (state, load) =>
+      assign(state, load, parseJsonBody(config.data)),
+    ),
+  );
+  registerMockRoute("POST", `${LOADS}/:id/unassignment`, (config) =>
+    withLoad(config, DISPATCH_UPDATE, (state, load) =>
+      unassign(state, load, parseJsonBody(config.data)),
+    ),
+  );
+  registerMockRoute("GET", `${LOADS}/:id/assignments`, (config) =>
+    withLoad(config, FULFILLMENT_SHIPMENT_READ, (_state, load) => assignmentHistory(load)),
+  );
 }
 
 export function registerDispatchMockRoutes(): void {
   registerShipmentRoutes();
-  registerWaybillRoutes();
+  registerAssignmentRoutes();
   registerAttachedFilesMockRoutes();
   // Gợi ý địa chỉ Goong (18 BR-13) cho mọi ô địa chỉ (sổ địa chỉ, báo giá, đổi địa chỉ giao) — giữ theo quyết định chủ dự án 02/12/2026
   registerAddressSuggestionMockRoutes();
@@ -247,13 +204,9 @@ export function registerDispatchMockRoutes(): void {
     const [warehouse, status, search] = ["warehouseId", "status", "search"].map((key) =>
       readString(params[key]),
     );
-    // BE: mã đúng dạng của hệ thống mà sai số kiểm tra → 400 WAYBILL_CHECK_DIGIT_INVALID (không tìm ra chuyến khác)
+    // BE: mã chuyến đúng dạng của hệ thống (BR-24) mà sai số kiểm tra → 400 WAYBILL_CHECK_DIGIT_INVALID
     if (hasWrongCheckDigit(search))
-      return fail(
-        400,
-        "WAYBILL_CHECK_DIGIT_INVALID",
-        "The check digit of the waybill number is wrong",
-      );
+      return fail(400, "WAYBILL_CHECK_DIGIT_INVALID", "The check digit of the trip code is wrong");
     const state = await getDispatchState();
     const rows = [...state.loads.values()]
       .filter((l) => !warehouse || l.warehouseId === warehouse)
@@ -321,29 +274,11 @@ export function registerDispatchMockRoutes(): void {
       handover(state, load, parseJsonBody(config.data)),
     ),
   );
-  registerMockRoute("POST", `${LOADS}/:id/booking`, (config) =>
-    withLoad(config, DISPATCH_UPDATE, (state, load) =>
-      book(state, load, parseJsonBody(config.data)),
-    ),
-  );
-  registerMockRoute("PUT", `${LOADS}/:id/driver`, (config) =>
-    withLoad(config, DISPATCH_UPDATE, (state, load) =>
-      recordDriver(state, load, parseJsonBody(config.data)),
-    ),
-  );
-  registerMockRoute("POST", `${LOADS}/:id/booking-cancellation`, (config) =>
-    withLoad(config, DISPATCH_UPDATE, (state, load) =>
-      cancelBooking(state, load, readString(parseJsonBody(config.data).reason)),
-    ),
-  );
   // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình bên vận chuyển báo lại — quyền riêng
   registerMockRoute("POST", `${LOADS}/:id/tracking-milestones`, (config) =>
     withLoad(config, FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update, (state, load) =>
       recordMilestone(state, load, parseJsonBody(config.data)),
     ),
-  );
-  registerMockRoute("POST", `${LOADS}/:id/loading-start`, (config) =>
-    withLoad(config, DISPATCH_UPDATE, (state, load) => startLoading(state, load)),
   );
   registerMockRoute("POST", `${LOADS}/:id/unloads`, (config) =>
     withLoad(config, DISPATCH_UPDATE, (state, load) =>

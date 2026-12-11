@@ -103,9 +103,9 @@ export const SHIPPING_FILE_LABELS = {
   common: COMMON,
   /** File vận đơn trên chuyến (BE `LoadWaybillController`). */
   waybill: {
-    title: "File vận đơn",
+    title: "File vận đơn (cũ)",
     description:
-      "PDF, ảnh hoặc Excel của bên vận chuyển, đính kèm chuyến này. Không bắt buộc; khách hàng không xem được file này.",
+      "File của bên vận chuyển đã đính kèm khi chuyến còn đặt xe thuê ngoài — chỉ còn để xem và tải về (không tải thêm được).",
     empty: "Chưa có file vận đơn nào.",
     upload: "Tải file vận đơn lên",
     typeHint: "PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",

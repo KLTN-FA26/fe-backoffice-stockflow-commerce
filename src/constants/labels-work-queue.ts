@@ -138,9 +138,8 @@ export const WORK_QUEUE_LABELS = {
     returnReceiptsDraft: "Phiếu nhập hàng hoàn đang nhận",
     adjustmentsPending: "Điều chỉnh tồn chờ duyệt",
     shipmentsReady: "Lô giao sẵn sàng xuất",
-    loadsPlanned: "Chuyến xe chờ đặt xe",
-    loadsLoading: "Chuyến xe đang xếp hàng",
-    loadsVehicleBooked: "Chuyến xe đã đặt, chờ xe đến",
+    loadsPlanned: "Chuyến xe chờ phân xe & tài xế",
+    loadsAssigned: "Chuyến xe đã phân xe, chờ bàn giao",
     productionDrafts: "Đơn sản xuất nháp chưa gửi",
     /** Soát luồng L5: đợt giao thiếu hàng chưa có đơn sản xuất phủ, đơn đã có kho xuất (lập được ngay). */
     poNeeded: "Cần lập đơn sản xuất",

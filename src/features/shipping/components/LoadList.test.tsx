@@ -2,14 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ADMIN_ROUTES,
-  FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
-  ORDER_PERMISSIONS,
-  SHIPMENT_PERMISSIONS,
-  SHIPPING_ERROR_MESSAGES,
-  UI_LABELS,
-} from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS, SHIPPING_ERROR_MESSAGES, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { ftlRow } from "../__fixtures__/ftl-load";
@@ -69,9 +62,9 @@ describe("LoadList — chuyến xe", () => {
       "href",
       `/admin/loads/${LOAD_ID}`,
     );
-    // Không còn hãng ở dòng chuyến; mã vận đơn do hệ thống cấp hiện ở cột riêng
+    // Không còn hãng ở dòng chuyến; không còn cột mã vận đơn (mã chuyến là mã duy nhất — BR-24)
     expect(screen.queryByText("Giao Hàng Nhanh")).not.toBeInTheDocument();
-    expect(screen.getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
+    expect(screen.queryByText("SFC-HAN-261021-001-1")).not.toBeInTheDocument();
     expect(screen.getByText("51C-628.14")).toBeInTheDocument();
     expect(screen.getByText("Lê Văn Xế")).toBeInTheDocument();
     await waitFor(() => {
@@ -118,14 +111,12 @@ describe("LoadList — chuyến xe", () => {
 });
 
 describe("LoadList — tìm kiếm", () => {
-  it("ô tìm kiếm nói rõ tìm theo mã chuyến, biển số, mã vận đơn và mã kế hoạch; gửi `search` cho BE", async () => {
+  it("ô tìm kiếm nói rõ tìm theo mã chuyến, biển số và mã kế hoạch (không còn mã vận đơn); gửi `search` cho BE", async () => {
     const { get } = renderList(ACTORS.warehouseStaff, "?q=LP-2026");
     const box = await screen.findByPlaceholderText(/mã kế hoạch/);
     expect(box).toHaveAttribute("placeholder", L.loads.searchPlaceholder);
-    expect(L.loads.searchPlaceholder).toBe(
-      "Mã chuyến, biển số, mã vận đơn, mã kế hoạch hoặc mã đơn",
-    );
-    expect(L.loads.searchScope).toMatch(/mã vận đơn/);
+    expect(L.loads.searchPlaceholder).toBe("Mã chuyến, biển số, mã kế hoạch hoặc mã đơn");
+    expect(L.loads.searchScope).not.toMatch(/mã vận đơn/);
     expect(L.loads.searchScope).toMatch(/mã kế hoạch/);
     expect(L.loads.searchScope).toMatch(/mã đơn/);
     await waitFor(() => {
@@ -157,7 +148,7 @@ describe("LoadList — tìm theo mã vận đơn sai số kiểm tra (NC-2)", ()
 });
 
 describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () => {
-  const FTL = ftlRow({ loadId: "LD-F001", code: "LD-F001", status: "VEHICLE_BOOKED" });
+  const FTL = ftlRow({ loadId: "LD-F001", code: "LD-F001", status: "ASSIGNED" });
   const PLANNED = ftlRow({
     loadId: "LD-F002",
     code: "LD-F002",
@@ -165,7 +156,7 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
     vehicleSeq: 2,
   });
 
-  it("mỗi dòng hiện mã kế hoạch (liên kết) + số xe, trạng thái Đã lập kế hoạch / Đã đặt xe", async () => {
+  it("mỗi dòng hiện mã kế hoạch (liên kết) + số xe, trạng thái Đã lập kế hoạch / Đã phân xe", async () => {
     renderList(ACTORS.warehouseStaff, "", [FTL, PLANNED]);
     await screen.findByRole("link", { name: "LD-F001" });
     const planLinks = screen.getAllByRole("link", { name: "LP-2026-0001" });
@@ -173,7 +164,7 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
     expect(planLinks[0]).toHaveAttribute("href", "/admin/load-plans/lp-1");
     expect(screen.getByText(`${L.ftl.vehicleSeq} 1`)).toBeInTheDocument();
     expect(screen.getByText(`${L.ftl.vehicleSeq} 2`)).toBeInTheDocument();
-    expect(screen.getByText("Đã đặt xe")).toBeInTheDocument();
+    expect(screen.getByText("Đã phân xe")).toBeInTheDocument();
     expect(screen.getByText("Đã lập kế hoạch")).toBeInTheDocument();
   });
 
@@ -192,7 +183,7 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
         },
       },
     });
-    renderShippingScreen(<LoadList />, "?status=VEHICLE_BOOKED");
+    renderShippingScreen(<LoadList />, "?status=ASSIGNED");
     await screen.findByRole("link", { name: "LD-F001" });
     await user.click(screen.getByRole("button", { name: "Sau" }));
     expect(await screen.findByRole("link", { name: "LD-F002" })).toBeInTheDocument();
@@ -200,7 +191,7 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
       .filter(([url]) => url === "/fulfillment/loads")
       .map(([, c]) => c?.params as { page?: number; status?: string })
       .find((p) => p.page === 1);
-    expect(second?.status).toBe("VEHICLE_BOOKED");
+    expect(second?.status).toBe("ASSIGNED");
   });
 
   it("BE không có chuyến nào khi đang lọc → 'không có kết quả', khác 'chưa có chuyến'", async () => {
@@ -209,16 +200,19 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
     expect(screen.queryByText(L.loads.empty.noDataTitle)).not.toBeInTheDocument();
   });
 
-  it("bộ lọc trạng thái có Đã lập kế hoạch và Đã đặt xe; gửi đúng một trạng thái cho BE", async () => {
+  it("bộ lọc trạng thái có Đã lập kế hoạch, Đã phân xe, Đã về kho — không còn Đã đặt xe / Đang xếp hàng; gửi đúng một trạng thái cho BE", async () => {
     const user = userEvent.setup();
     const { get } = renderList(ACTORS.warehouseStaff, "", [FTL]);
     await screen.findByRole("link", { name: "LD-F001" });
     await user.click(screen.getByRole("combobox", { name: L.shipments.statusFilter }));
     expect(await screen.findByRole("option", { name: "Đã lập kế hoạch" })).toBeInTheDocument();
-    await user.click(await screen.findByRole("option", { name: "Đã đặt xe" }));
+    expect(screen.getByRole("option", { name: "Đã về kho" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Đã đặt xe" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Đang xếp hàng" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("option", { name: "Đã phân xe" }));
     await waitFor(() => {
       const calls = get.mock.calls.filter(([url]) => url === "/fulfillment/loads");
-      expect(calls.at(-1)?.[1]?.params).toMatchObject({ status: "VEHICLE_BOOKED" });
+      expect(calls.at(-1)?.[1]?.params).toMatchObject({ status: "ASSIGNED" });
     });
   });
 });
@@ -245,79 +239,23 @@ describe("LoadList — cột Số kiện (KIEN-COT)", () => {
   });
 });
 
-describe("LoadList — cột Mã vận đơn (BR-23)", () => {
-  it("có cột Mã vận đơn: chuyến đã có mã hiện mã, chuyến chưa có mã để trống", async () => {
+describe("LoadList — mã chuyến thay mã vận đơn (BR-24, XR-2)", () => {
+  it("không còn cột Mã vận đơn; cột Mã chuyến là mã duy nhất (liên kết sang chuyến)", async () => {
     renderList(ACTORS.warehouseStaff, "", [
       ROW,
-      ftlRow({ loadId: "LD-F001", code: "LD-F001", waybillNo: undefined }),
+      ftlRow({ loadId: "LD-F001", code: "SFC-HAN-261211-001-7" }),
     ]);
-    await screen.findByRole("link", { name: "LD-F001" });
-    const table = screen.getByRole("table");
-    const headers = within(table).getAllByRole("columnheader");
-    const index = headers.findIndex((h) => h.textContent === L.loads.waybillColumn);
-    expect(index).toBeGreaterThanOrEqual(0);
-    const rows = within(table).getAllByRole("row");
-    const withCode = rows.find((r) => within(r).queryByRole("link", { name: LOAD_ID }));
-    const without = rows.find((r) => within(r).queryByRole("link", { name: "LD-F001" }));
-    expect(within(withCode as HTMLElement).getByText("SFC-HAN-261021-001-1")).toBeInTheDocument();
-    expect(
-      within(without as HTMLElement).queryByText("SFC-HAN-261021-001-1"),
-    ).not.toBeInTheDocument();
-    expect(within(without as HTMLElement).getAllByRole("cell")[index]).toHaveTextContent(/^\s*$|—/);
+    const link = await screen.findByRole("link", { name: "SFC-HAN-261211-001-7" });
+    expect(link).toHaveAttribute("href", "/admin/loads/LD-F001");
+    const headers = within(screen.getByRole("table")).getAllByRole("columnheader");
+    expect(headers.some((h) => /Mã vận đơn/.test(h.textContent ?? ""))).toBe(false);
+    expect(screen.queryByText("SFC-HAN-261021-001-1")).not.toBeInTheDocument();
   });
-});
 
-describe("LoadList — nhập mã vận đơn từ file (gate theo quyền)", () => {
-  it.each([
-    ["nhân viên kho", ACTORS.warehouseStaff],
-    ["quản lý kho", ACTORS.warehouseManager],
-  ])(
-    "%s (fulfillment-waybill-imports:CREATE) thấy liên kết dẫn tới trang nhập",
-    async (_n, actor) => {
-      renderList(actor);
-      await screen.findByRole("link", { name: LOAD_ID });
-      expect(screen.getByRole("link", { name: L.loads.importWaybills })).toHaveAttribute(
-        "href",
-        ADMIN_ROUTES.loads.waybillImport,
-      );
-    },
-  );
-
-  it.each([
-    ["điều phối đơn", ACTORS.orderCoordinator],
-    ["chỉ xem", ACTORS.viewOnly],
-  ])("%s không có quyền CREATE → không có liên kết", async (_n, actor) => {
-    renderList(actor);
+  it("không còn liên kết 'Đặt xe hàng loạt từ file', kể cả với quản lý kho", async () => {
+    renderList(ACTORS.warehouseManager);
     await screen.findByRole("link", { name: LOAD_ID });
-    expect(screen.queryByRole("link", { name: L.loads.importWaybills })).not.toBeInTheDocument();
-  });
-
-  it("chỉ có READ của nhập mã vận đơn (không CREATE) → không có liên kết", async () => {
-    renderList({
-      permissions: [
-        SHIPMENT_PERMISSIONS.viewPage,
-        SHIPMENT_PERMISSIONS.read,
-        FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.read,
-      ],
-    });
-    await screen.findByRole("link", { name: LOAD_ID });
-    expect(screen.queryByRole("link", { name: L.loads.importWaybills })).not.toBeInTheDocument();
-  });
-
-  it("chỉ có viewPage + CREATE (không đọc được danh sách) → vẫn có liên kết, không có bộ lọc", async () => {
-    renderList({
-      permissions: [SHIPMENT_PERMISSIONS.viewPage, FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS.create],
-    });
-    expect(await screen.findByRole("link", { name: L.loads.importWaybills })).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(L.loads.searchPlaceholder)).not.toBeInTheDocument();
-  });
-
-  it("không có quyền xem trang → không thấy danh sách lẫn liên kết", async () => {
-    renderList(ACTORS.noAccess);
-    await waitFor(() =>
-      expect(screen.queryByRole("link", { name: L.loads.importWaybills })).not.toBeInTheDocument(),
-    );
-    expect(screen.queryByRole("link", { name: LOAD_ID })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /hàng loạt từ file/ })).not.toBeInTheDocument();
   });
 });
 

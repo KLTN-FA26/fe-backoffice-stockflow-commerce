@@ -1,7 +1,7 @@
 /**
  * Mock giao hàng cho bên vận chuyển — quét kiện lên xe, mã lỗi đúng BE `DispatchService` / `DispatchLoad`: quét theo biên bản
- * (mỗi mã lỗi một ngữ cảnh), `scanId` replay. Đặt xe / bắt đầu xếp / dỡ kiện / huỷ có kiểm soát: `mock-dispatch-ftl-rules.ts`;
- * bàn giao: `mock-dispatch-handover.ts`; mã vận đơn: `mock-dispatch-waybill.ts`.
+ * (mỗi mã lỗi một ngữ cảnh), `scanId` replay (chuyến LOADING cũ). Dỡ kiện / huỷ có kiểm soát: `mock-dispatch-ftl-rules.ts`;
+ * phân xe: `mock-dispatch-assignment.ts`; bàn giao: `mock-dispatch-handover.ts`.
  */
 
 import { MOCK_DISPATCHER, type DispatchState, type MockLoad } from "./mock-dispatch-store";

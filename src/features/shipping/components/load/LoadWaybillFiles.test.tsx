@@ -1,9 +1,10 @@
 /**
- * File vận đơn trên chuyến (docs 09 §4.4, BR-28): gate theo mã quyền + trạng thái chuyến, và có mặt trên màn chuyến.
+ * File vận đơn của chuyến cũ (09 §5.2 ⚠️): chỉ đọc với mọi người, chỉ hiện trên màn chuyến có thông tin đặt xe cũ.
  */
 import { configure, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { UI_LABELS } from "@/constants";
 import { SHIPPING_FILE_LABELS as L } from "@/constants/shipping-files";
 
 import { LOAD_ID, apiLoad } from "../../__fixtures__/load";
@@ -16,7 +17,6 @@ import { LoadScreen } from "../LoadScreen";
 import { LoadWaybillFiles } from "./LoadWaybillFiles";
 
 import type { TestActor } from "../../__fixtures__/render";
-import type { Load } from "../../types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -37,53 +37,28 @@ const FILE = {
 };
 const input = () => document.querySelector<HTMLInputElement>("input[type='file']");
 
-function renderCard(actor: TestActor, load: Pick<Load, "loadId" | "status">) {
+function renderCard(actor: TestActor) {
   mockShippingApi(actor, { get: { [`${PATH}/waybill-files`]: () => [FILE] } });
-  renderShippingScreen(<LoadWaybillFiles load={load} />);
+  renderShippingScreen(<LoadWaybillFiles load={{ loadId: LOAD_ID }} />);
 }
 
-describe("LoadWaybillFiles — gate quyền và trạng thái", () => {
-  it.each(["VEHICLE_BOOKED", "LOADING", "DISPATCHED"] as const)(
-    "nhân viên kho (fulfillment-dispatch:UPDATE), chuyến %s: đã đặt xe: xem danh sách và có hộp tải lên",
-    async (status) => {
-      renderCard(ACTORS.warehouseStaff, { loadId: LOAD_ID, status });
-      expect(await screen.findByText("van-don-hang-NB.pdf")).toBeInTheDocument();
-      expect(input()).not.toBeNull();
-    },
-  );
-
-  it("chuyến chưa đặt xe (PLANNED): lý do tiếng Việt thay hộp tải lên, kể cả với quản lý kho", async () => {
-    renderCard(ACTORS.warehouseManager, { loadId: LOAD_ID, status: "PLANNED" });
-    expect(await screen.findByText(L.waybill.notBooked)).toBeInTheDocument();
-    expect(input()).toBeNull();
-  });
-
-  it("người chỉ có quyền đọc: xem và tải xuống được, không có hộp tải lên", async () => {
-    renderCard(ACTORS.viewOnly, { loadId: LOAD_ID, status: "VEHICLE_BOOKED" });
+describe("LoadWaybillFiles — file vận đơn cũ chỉ còn đọc (XR-2, hợp đồng P2 bỏ tải lên)", () => {
+  it.each([
+    ["quản lý kho", ACTORS.warehouseManager],
+    ["nhân viên kho", ACTORS.warehouseStaff],
+    ["người chỉ xem", ACTORS.viewOnly],
+  ] as const)("%s: xem danh sách, không có hộp tải lên", async (_name, actor) => {
+    renderCard(actor);
     expect(await screen.findByText("van-don-hang-NB.pdf")).toBeInTheDocument();
-    expect(input()).toBeNull();
-    expect(screen.getByText(L.common.viewOnly)).toBeInTheDocument();
-  });
-
-  it("điều phối giao hàng (không có fulfillment-dispatch:UPDATE) không tải lên được dù có quyền kết quả giao", async () => {
-    renderCard(ACTORS.orderCoordinator, { loadId: LOAD_ID, status: "VEHICLE_BOOKED" });
-    expect(await screen.findByText("van-don-hang-NB.pdf")).toBeInTheDocument();
-    expect(input()).toBeNull();
-  });
-
-  it("chuyến đã huỷ: không tải thêm (lý do tiếng Việt), file đã có vẫn xem được", async () => {
-    renderCard(ACTORS.warehouseManager, { loadId: LOAD_ID, status: "CANCELLED" });
-    expect(await screen.findByText("van-don-hang-NB.pdf")).toBeInTheDocument();
-    expect(screen.getByText(L.waybill.cancelled)).toBeInTheDocument();
     expect(input()).toBeNull();
   });
 });
 
-describe("LoadScreen — thẻ File vận đơn", () => {
-  it("màn chuyến có thẻ File vận đơn kèm file của chuyến đó", async () => {
+describe("LoadScreen — thẻ File vận đơn (cũ)", () => {
+  it("chuyến cũ có thông tin đặt xe: thẻ File vận đơn (cũ) kèm file của chuyến", async () => {
     mockShippingApi(ACTORS.warehouseStaff, {
       get: {
-        [PATH]: () => apiLoad({ status: "VEHICLE_BOOKED" }),
+        [PATH]: () => apiLoad({ status: "DISPATCHED", waybillNo: "GHN-250000" }),
         [`${PATH}/waybill-files`]: () => [FILE],
       },
     });
@@ -92,13 +67,22 @@ describe("LoadScreen — thẻ File vận đơn", () => {
       await screen.findByRole("heading", { name: `${L.waybill.title} (1)` }),
     ).toBeInTheDocument();
     expect(screen.getByText("van-don-hang-NB.pdf")).toBeInTheDocument();
+    expect(input()).toBeNull();
   });
 
-  it("chuyến chưa có file: câu trạng thái rỗng", async () => {
-    mockShippingApi(ACTORS.warehouseStaff, {
-      get: { [PATH]: () => apiLoad({ status: "VEHICLE_BOOKED" }) },
+  it("chuyến mới (đã phân xe, không có đặt xe cũ): không có thẻ file vận đơn", async () => {
+    const assigned = apiLoad({
+      status: "ASSIGNED",
+      waybillNo: undefined,
+      bookedAt: undefined,
+      assignedVehicle: { vehicleId: "veh-1", plate: "51C-628.14" },
+      assignedDriver: { userId: "drv-1", name: "Lê Văn Xế" },
     });
+    mockShippingApi(ACTORS.warehouseStaff, { get: { [PATH]: () => assigned } });
     renderShippingScreen(<LoadScreen id={LOAD_ID} />);
-    expect(await screen.findByText(L.waybill.empty)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: UI_LABELS.shipping.assignment.card.title }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(L.waybill.title, { exact: false })).not.toBeInTheDocument();
   });
 });

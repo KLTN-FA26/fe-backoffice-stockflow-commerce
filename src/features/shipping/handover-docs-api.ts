@@ -70,7 +70,7 @@ export async function previewLoadScan({ loadId, code }: ScanPreviewInput): Promi
 
 /**
  * "Gỡ lô khỏi xe" (BR-40): lô rời xe và kế hoạch (kiện về khu xuất hàng chờ kế hoạch khác), chỉ xe này tính lại sơ đồ, giữ
- * đặt xe, bộ chứng từ phải in lại. Trả chính chuyến (vẫn VEHICLE_BOOKED).
+ * phân xe và trạng thái, bộ chứng từ phải in lại. Trả chính chuyến (vẫn ASSIGNED).
  */
 export async function removeShipmentsFromLoad({
   loadId,

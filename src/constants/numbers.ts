@@ -185,21 +185,16 @@ export const SHIPPING_LIMITS = {
   /** "Gỡ lô khỏi xe" (BE `ShipmentRemovalRequest.shipmentIds`): tối đa 50 lô một lần. */
   removalMaxShipments: 50,
   carrierRepresentativeMax: 120,
-  vehiclePlateMax: 20,
-  driverNameMax: 120,
-  driverPhoneMax: 32,
   signatureRefMax: 255,
   noteMax: 500,
   cancelReasonMax: 500,
-  /** Tìm chuyến theo mã vận đơn (`DispatchLoad.WAYBILL`: tối đa 64 ký tự in được). */
-  waybillNoMax: 64,
+  /** Phân xe (hợp đồng P2): ghi chú ≤ 500; bỏ phân xe: lý do bắt buộc ≤ 500 (docs 09 BR-49). */
+  assignmentNoteMax: 500,
+  unassignReasonMax: 500,
   /** Chuỗi giờ hẹn lấy hàng từ ô `datetime-local` (`yyyy-MM-ddTHH:mm`). */
   pickupAtMax: 32,
   /** Giờ của nút chọn nhanh "Hôm nay / Ngày mai" ở giờ hẹn lấy hàng (giờ bắt đầu ca kho). */
   quickPickupTime: "08:30",
-  /** File nhập mã vận đơn: `WaybillImportFile.MAX_BYTES` (1 MiB), tối đa 1.000 dòng dữ liệu. */
-  waybillImportMaxBytes: 1024 * 1024,
-  waybillImportMaxRows: 1000,
   /** Thời gian giữ màu phản hồi sau mỗi lần quét. */
   scanFeedbackMs: 1500,
   /** Chuyến đang xếp hàng (LOADING): tự tải lại để thấy kiện quét từ máy khác. */

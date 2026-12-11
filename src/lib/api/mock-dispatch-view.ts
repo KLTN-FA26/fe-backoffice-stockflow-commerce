@@ -114,12 +114,10 @@ export function loadDetailView(
   load: MockLoad,
   given?: readonly HandoverWarningView[],
 ) {
-  // BE tính lại ở mỗi lần đọc chuyến đã đặt xe (SPEC 04/12/2026; trước đây chỉ khi LOADING)
+  // BE tính lại ở mỗi lần đọc chuyến đã phân xe (SPEC 04/12/2026, XR-2) và chuyến LOADING cũ
   const warnings =
     given ??
-    (load.status === "LOADING" || load.status === "VEHICLE_BOOKED"
-      ? handoverBlocksOf(state, load)
-      : []);
+    (load.status === "LOADING" || load.status === "ASSIGNED" ? handoverBlocksOf(state, load) : []);
   const members = membersOf(state, load);
   const expected = members.reduce((sum, s) => sum + parcelsOn(load, s).length, 0);
   const loaded = members.reduce((sum, s) => sum + loadedCount(load, s), 0);

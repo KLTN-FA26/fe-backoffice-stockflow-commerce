@@ -9,7 +9,6 @@ import {
   handoverBlockedOrders,
   handoverBlockReason,
   handoverBlockReasons,
-  isWaybillMissingError,
 } from "./handover-blocks";
 
 const B = UI_LABELS.shipping.waybill.blocked;
@@ -133,15 +132,6 @@ describe("handoverBlockReasons — mọi lý do của một đơn (A3)", () => {
   });
 });
 
-describe("isWaybillMissingError", () => {
-  it("chỉ đúng với 409 LOAD_WAYBILL_MISSING", () => {
-    expect(isWaybillMissingError(new ApiError(409, "LOAD_WAYBILL_MISSING", "en"))).toBe(true);
-    expect(isWaybillMissingError(new ApiError(409, "LOAD_EMPTY", "en"))).toBe(false);
-    expect(isWaybillMissingError(blocked({ orders: [] }))).toBe(false);
-    expect(isWaybillMissingError(new Error("LOAD_WAYBILL_MISSING"))).toBe(false);
-  });
-});
-
 describe("handoverBlockReason — câu tiếng Việt theo reasonCode", () => {
   it("chưa thu tiền: nêu số tiền theo tiền tệ, kèm đợt giao nếu có", () => {
     const money = formatMoney(15_000_000, "VND");
@@ -180,5 +170,14 @@ describe("handoverBlockReason — câu tiếng Việt theo reasonCode", () => {
     );
     expect(handoverBlockReason(blockedOrder({ reasonCode: "ORDER_CANCELLED" }))).toBe(B.cancelled);
     expect(handoverBlockReason(blockedOrder({ reasonCode: "SOMETHING_NEW" }))).toBe(B.other);
+  });
+
+  it("lý do của cả xe (hợp đồng P2, BR-23): chưa phân xe, tài xế không còn hợp lệ", () => {
+    expect(handoverBlockReason(blockedOrder({ reasonCode: "LOAD_NOT_ASSIGNED" }))).toBe(
+      B.notAssigned,
+    );
+    expect(handoverBlockReason(blockedOrder({ reasonCode: "LOAD_DRIVER_NOT_ELIGIBLE" }))).toBe(
+      B.driverNotEligible,
+    );
   });
 });

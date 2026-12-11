@@ -1,7 +1,7 @@
 /**
  * Mock chuyến xe — dỡ kiện của đơn đã huỷ, huỷ có kiểm soát một xe, bỏ xe khỏi kế hoạch (BE `DispatchService`, SCRUM-474), mã
- * lỗi đúng BE. Đặt xe / bắt đầu xếp: `mock-dispatch-booking.ts`; quét đúng xe: `mock-dispatch-ftl-scan.ts`; bàn giao (lô chỉ
- * HANDED_OVER ở xe cuối cùng): `mock-dispatch-handover.ts`; mã vận đơn: `mock-dispatch-waybill.ts`.
+ * lỗi đúng BE (chuyến cũ). Phân xe: `mock-dispatch-assignment.ts`; quét đúng xe: `mock-dispatch-ftl-scan.ts`; bàn giao (lô chỉ
+ * HANDED_OVER ở xe cuối cùng): `mock-dispatch-handover.ts`.
  */
 
 import { UNLOAD_REASON_CODES } from "@/constants";
@@ -181,7 +181,9 @@ export function dropFromPlan(
       other.loadId !== load.loadId &&
       other.status !== "CANCELLED",
   );
-  if (others.length === 0 || others.some((other) => other.status !== "DISPATCHED"))
+  // Xe đã rời kho: đã bàn giao hoặc đã về kho (docs 09 §5.2)
+  const left = (status: string) => status === "DISPATCHED" || status === "COMPLETED";
+  if (others.length === 0 || others.some((other) => !left(other.status)))
     return fail(
       409,
       "LOAD_PLAN_OTHER_VEHICLES_NOT_LEFT",
@@ -234,6 +236,7 @@ export function isLastVehicleOf(
       other.loadId !== load.loadId &&
       other.status !== "CANCELLED" &&
       other.status !== "DISPATCHED" &&
+      other.status !== "COMPLETED" &&
       other.shipmentIds.includes(shipment.shipmentId),
   );
 }

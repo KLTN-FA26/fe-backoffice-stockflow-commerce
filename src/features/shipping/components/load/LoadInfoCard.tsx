@@ -1,6 +1,6 @@
 "use client";
 
-import { UI_LABELS } from "@/constants";
+import { LOAD_STATUS, UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { isAutoCancelled } from "@/features/shipping/ftl-selectors";
 import { loadLifecycle } from "@/features/shipping/load-lifecycle";
@@ -10,18 +10,19 @@ import { StatusDot } from "@/components/shared/StatusDot";
 
 import { formatPhone } from "../../format-phone";
 import { InfoItem } from "../primitives";
+import { TripCodes } from "./TripCodes";
 
 import type { Load } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.load;
 const F = UI_LABELS.shipping.field;
-const W = UI_LABELS.shipping.waybill.card;
 const P = UI_LABELS.shipping.pack.lifecycle;
 const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—");
 
 /**
- * Thông tin chuyến: vòng đời (Lên kế hoạch → Đặt xe → In bộ chứng từ → Bàn giao → Đang giao → Kết quả giao, kèm mốc giờ của
- * bước đã qua), kho, bên vận chuyển, xe, tài xế, mã vận đơn, mốc thời gian. Không còn tiến độ quét kiện (SPEC 04/12/2026).
+ * Thông tin chuyến: vòng đời (Lên kế hoạch → Phân xe & tài xế → In bộ chứng từ → Bàn giao → Đang giao → Kết quả giao, kèm
+ * mốc giờ của bước đã qua), mã chuyến (BR-24 — mã duy nhất, kèm mã vạch), kho, xe, tài xế, mốc thời gian. Mã vận đơn của chuyến
+ * cũ ở khối "Thông tin đặt xe (cũ)".
  */
 export function LoadInfoCard({
   load,
@@ -55,13 +56,17 @@ export function LoadInfoCard({
         <InfoItem label={L.code} value={load.code} mono />
         {/* Mã + tên kho do BE trả (#286) — không tải danh mục kho; BE cũ chưa trả thì "—", không hiện UUID */}
         <InfoItem label={F.warehouse} value={warehouseRefLabel(load) ?? "—"} />
-        <InfoItem label={F.vehiclePlate} value={load.vehiclePlate ?? "—"} mono />
-        <InfoItem label={F.driverName} value={load.driverName ?? "—"} />
-        <InfoItem
-          label={F.driverPhone}
-          value={load.driverPhone ? formatPhone(load.driverPhone) : "—"}
-        />
-        <InfoItem label={W.number} value={load.waybillNo ?? "—"} mono />
+        {/* Chưa phân xe: biển số / tài xế còn lại (nếu có) là của lần đặt xe cũ — xem "Thông tin đặt xe (cũ)" */}
+        {load.status !== LOAD_STATUS.PLANNED && (
+          <>
+            <InfoItem label={F.vehiclePlate} value={load.vehiclePlate ?? "—"} mono />
+            <InfoItem label={F.driverName} value={load.driverName ?? "—"} />
+            <InfoItem
+              label={F.driverPhone}
+              value={load.driverPhone ? formatPhone(load.driverPhone) : "—"}
+            />
+          </>
+        )}
         {load.dispatchedAt && (
           <>
             <InfoItem label={L.dispatchedAt} value={dt(load.dispatchedAt)} />
@@ -90,6 +95,8 @@ export function LoadInfoCard({
           </>
         )}
       </div>
+      {/* BR-24: mã chuyến in mã vạch trên biên bản bàn giao — hiện cùng dạng để quét thử */}
+      <TripCodes value={load.code} />
       {load.handoverNote && (
         <p className="text-ink-secondary mt-3 text-[0.8125rem]">
           {L.handoverNote}: {load.handoverNote}

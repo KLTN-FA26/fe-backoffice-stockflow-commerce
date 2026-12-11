@@ -1,8 +1,8 @@
 /**
  * Shipping — vì sao nút "Xác nhận bàn giao" đang khoá (R7: lý do nói ngay dưới nút, không chỉ ở `title`). Cùng các điều kiện
- * mà `allowedLoadActions` gate (docs 09 BR-18: bàn giao là tất cả hoặc không; SPEC 04/12/2026 §6.2): chuyến có lô, có tài xế /
- * biển số / mã vận đơn, không còn thùng cần in lại nhãn, đã in bộ chứng từ và bộ đó còn khớp chuyến, mọi đơn trên xe được
- * phép đi (BE tính lại `handoverWarnings` ở mỗi lần đọc chuyến đã đặt xe). Hàm thuần; không còn "chưa quét" / "kiện phải dỡ".
+ * mà `allowedLoadActions` gate (docs 09 BR-18: bàn giao là tất cả hoặc không; BR-23: đã phân xe & tài xế; SPEC 04/12/2026
+ * §6.2): chuyến có lô, đã phân xe & tài xế còn hợp lệ, không còn thùng cần in lại nhãn, đã in bộ chứng từ và bộ đó còn khớp
+ * chuyến, mọi đơn trên xe được phép đi (BE tính lại `handoverWarnings` ở mỗi lần đọc chuyến đã phân xe). Hàm thuần.
  */
 
 import { isPackCurrent, isPackOutdated, packMissing, reprintCount } from "./handover-pack";
@@ -11,10 +11,10 @@ import type { HandoverWarning, Load } from "./types";
 
 export type HandoverBlocker =
   | { kind: "empty" }
-  /** Chưa có tên tài xế / biển số / mã vận đơn (BE 409 LOAD_DRIVER_MISSING / LOAD_PLATE_MISSING / LOAD_WAYBILL_MISSING). */
-  | { kind: "driver" }
-  | { kind: "plate" }
-  | { kind: "waybill" }
+  /** Chưa phân xe & tài xế (BE 409 LOAD_NOT_ASSIGNED, BR-23). */
+  | { kind: "notAssigned" }
+  /** Tài xế đã phân không còn hợp lệ (BE 409 LOAD_DRIVER_NOT_ELIGIBLE). */
+  | { kind: "driverNotEligible" }
   /** Còn `count` thùng cần in lại nhãn (`count` = 0 khi BE báo mà kiện chưa mang cờ). */
   | { kind: "reprint"; count: number }
   /** Chưa in bộ chứng từ (BE 409 LOAD_DOCUMENTS_NOT_PRINTED). */
@@ -29,7 +29,6 @@ type GateLoad = Pick<Load, "shipmentCount"> &
       Load,
       | "shipments"
       | "handoverWarnings"
-      | "waybillNo"
       | "driverName"
       | "vehiclePlate"
       | "documentPack"

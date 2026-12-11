@@ -173,6 +173,9 @@ export const DRIVER_ERROR_MESSAGES: Record<string, string> = {
   DRIVER_WAREHOUSE_NOT_ASSIGNED:
     "Kho này chưa được System Admin gán cho tài khoản của tài xế — gán kho ở màn Người dùng trước.",
   DRIVER_TRANSFER_SAME_WAREHOUSE: "Tài xế đã thuộc kho này.",
+  // Docs 09 BR-49 (XR-2): tài xế đang ở chuyến Đã phân xe / Đã bàn giao chưa về kho; có mã chuyến thì dùng `DRIVER_ON_TRIP_MESSAGE`
+  DRIVER_ON_TRIP:
+    "Tài xế đang ở một chuyến chưa về kho — bỏ phân xe ở chuyến đó (hoặc chờ xe về kho) rồi thử lại.",
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho.",
   OUT_OF_DATA_SCOPE: "Bạn chỉ quản lý được tài xế của kho mình.",
   OPTIMISTIC_LOCK: "Người khác vừa sửa hồ sơ này — đã tải lại, hãy thử lại.",
@@ -180,6 +183,10 @@ export const DRIVER_ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
   generic: "Không lưu được — thử lại sau.",
 };
+
+/** `DRIVER_ON_TRIP` có mã chuyến (`details.loadCode`): nêu chuyến đang giữ tài xế. */
+export const DRIVER_ON_TRIP_MESSAGE = (loadCode: string) =>
+  `Tài xế đang ở chuyến ${loadCode} chưa về kho — bỏ phân xe ở chuyến đó (hoặc chờ xe về kho) rồi thử lại.`;
 
 export const DRIVER_TOAST_MESSAGES = {
   created: "Đã gắn hồ sơ tài xế",

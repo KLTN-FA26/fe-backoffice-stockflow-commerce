@@ -1,5 +1,6 @@
 /**
- * Shipping — selector thuần cho chuyến xe (một xe của kế hoạch xếp xe): kiện cần dỡ, huỷ sau khi đã đặt xe, mã vận đơn.
+ * Shipping — selector thuần cho chuyến xe (một xe của kế hoạch xếp xe): kiện cần dỡ, huỷ sau khi đã đặt xe (chuyến cũ), mốc
+ * hành trình. Phân xe & tài xế: `assignment-selectors.ts`.
  */
 
 import { LOAD_STATUS, TRACKING_MILESTONES } from "@/constants";
@@ -17,7 +18,10 @@ export function hasPendingUnloads(load: Pick<Load, "pendingUnloads">): boolean {
   return pendingUnloadsOf(load).length > 0;
 }
 
-/** Chuyến đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống → nhắc kho tự huỷ với bên vận chuyển (hệ thống không huỷ giúp, BE #569). */
+/**
+ * Chuyến cũ (trước XR-2) đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống → nhắc kho tự huỷ với bên vận chuyển (hệ thống không huỷ
+ * giúp, BE #569). Chuyến mới không còn đặt xe thuê ngoài nên BE không bật cờ này.
+ */
 export function needsCarrierBookingCancel(
   load: Pick<Load, "status" | "carrierBookingToCancel">,
 ): boolean {
@@ -27,11 +31,6 @@ export function needsCarrierBookingCancel(
 /** BE gọi huỷ tự động khi xe không còn gì để chở: lý do bắt đầu bằng "auto-cancelled". */
 export function isAutoCancelled(load: Pick<Load, "cancelReason">): boolean {
   return (load.cancelReason ?? "").toLowerCase().startsWith("auto-cancelled");
-}
-
-/** Chuyến đã có mã vận đơn (hệ thống cấp lúc đặt xe; bắt buộc trước khi ký bàn giao). */
-export function hasWaybill(load: Pick<Load, "waybillNo">): boolean {
-  return !!load.waybillNo;
 }
 
 /**

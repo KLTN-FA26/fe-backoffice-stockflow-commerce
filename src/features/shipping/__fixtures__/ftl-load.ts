@@ -1,6 +1,7 @@
 /**
- * Fixture chuyến theo contract BE hiện tại: một xe của kế hoạch xếp xe ở từng bước (chưa đặt → đã đặt → đang xếp → đã bàn
- * giao), kiện cần dỡ, biên bản theo xe, cảnh báo / chặn bàn giao. Trường null của BE bị BỎ khỏi JSON nên fixture cũng bỏ.
+ * Fixture chuyến theo contract BE hiện tại (hợp đồng P2 — XR-2): một xe của kế hoạch xếp xe ở từng bước (chưa phân xe → đã phân
+ * xe & tài xế → (LOADING cũ) → đã bàn giao), kiện cần dỡ, biên bản theo xe, cảnh báo / chặn bàn giao. Trường null của BE bị BỎ
+ * khỏi JSON nên fixture cũng bỏ.
  */
 
 import { apiLoad, apiManifest, loadShipment, parcel } from "./load";
@@ -41,18 +42,31 @@ export function pendingUnload(
   };
 }
 
-/** Xe số 1 của kế hoạch LP-2026-0001, đã đặt xe (mã vận đơn do hệ thống cấp lúc đặt); lô SO-1-S1 có hai kiện chưa quét. */
+/** Phân xe & tài xế của `ftlLoad()` (hợp đồng P2): xe, tài xế của kho; biển số / tài xế chụp lên chuyến (q2). */
+export const ASSIGNED_VEHICLE = { vehicleId: "veh-1", plate: "51C-628.14" };
+export const ASSIGNED_DRIVER = { userId: "drv-1", name: "Lê Văn Xế", phone: "0903111222" };
+
+/** Xe số 1 của kế hoạch LP-2026-0001, đã phân xe & tài xế (ASSIGNED); lô SO-1-S1 có hai kiện. Không có đặt xe cũ. */
 export function ftlLoad(patch: Partial<Load> = {}): Load {
   return apiLoad({
     loadId: FTL_ID,
     code: FTL_ID,
-    status: "VEHICLE_BOOKED",
-    waybillNo: "SFC-HAN-261021-001-1",
+    status: "ASSIGNED",
+    waybillNo: undefined,
+    bookedAt: undefined,
+    bookedBy: undefined,
     loadingStartedAt: undefined,
+    vehiclePlate: ASSIGNED_VEHICLE.plate,
+    driverName: ASSIGNED_DRIVER.name,
+    driverPhone: ASSIGNED_DRIVER.phone,
+    assignedVehicle: ASSIGNED_VEHICLE,
+    assignedDriver: ASSIGNED_DRIVER,
+    assignedAt: "2026-10-21T01:00:00Z",
+    assignedBy: "usr-staff",
+    assignedByName: "Nhân viên kho",
     shipments: [
       loadShipment("SO-1-S1", [ftlParcel("PKG-SO-1-1", false), ftlParcel("PKG-SO-1-2", false)]),
     ],
-    bookedAt: "2026-10-21T01:00:00Z",
     ...patch,
   });
 }
@@ -79,38 +93,64 @@ export function documentPack(patch: Partial<DocumentPack> = {}): DocumentPack {
   };
 }
 
-/** Xe đã đặt, đủ tài xế / biển số / mã vận đơn, CHƯA in bộ chứng từ. */
-export function bookedComplete(patch: Partial<Load> = {}): Load {
+/** Đã phân xe & tài xế, CHƯA in bộ chứng từ. */
+export function assignedLoad(patch: Partial<Load> = {}): Load {
   return ftlLoad(patch);
 }
 
-/** Xe đã đặt, đủ thông tin và đã in bộ chứng từ (còn khớp chuyến). */
+/** Đã phân xe & tài xế và đã in bộ chứng từ (còn khớp chuyến). */
 export function packPrintedLoad(patch: Partial<Load> = {}): Load {
-  return bookedComplete({ documentPack: documentPack(), ...patch });
+  return assignedLoad({ documentPack: documentPack(), ...patch });
 }
 
-/** Xe chưa đặt: không bên vận chuyển / biển số / tài xế / mã vận đơn. */
+/** Chưa phân xe: không xe / tài xế. */
 export function plannedLoad(patch: Partial<Load> = {}): Load {
   return ftlLoad({
     status: "PLANNED",
     vehiclePlate: undefined,
     driverName: undefined,
-    bookedAt: undefined,
-    bookedBy: undefined,
+    driverPhone: undefined,
+    assignedVehicle: undefined,
+    assignedDriver: undefined,
+    assignedAt: undefined,
+    assignedBy: undefined,
+    assignedByName: undefined,
     ...patch,
   });
 }
 
+/** Chuyến cũ (trước XR-2) đã đặt xe thuê ngoài: migration đưa về PLANNED, thông tin đặt xe giữ chỉ đọc (09 §5.2 ⚠️). */
+export function legacyPlannedLoad(patch: Partial<Load> = {}): Load {
+  return plannedLoad({
+    code: "LD-20261020-0004",
+    vehiclePlate: "29C-123.45",
+    driverName: "Trần Văn Cũ",
+    driverPhone: "0912333444",
+    waybillNo: "SFC-HAN-261020-004-1",
+    bookedAt: "2026-10-20T09:00:00Z",
+    bookedByName: "Nhân viên kho",
+    bookedPrice: 2_300_000,
+    bookingNote: "Xe thuê ngoài",
+    ...patch,
+  });
+}
+
+/** Chuyến LOADING cũ (trước 04/12/2026): không có phân xe, biển số / tài xế từ đặt xe thuê ngoài. */
 export function loadingFtl(patch: Partial<Load> = {}): Load {
-  return ftlLoad({ status: "LOADING", loadingStartedAt: "2026-10-21T03:00:00Z", ...patch });
+  return ftlLoad({
+    status: "LOADING",
+    loadingStartedAt: "2026-10-21T03:00:00Z",
+    assignedVehicle: undefined,
+    assignedDriver: undefined,
+    assignedAt: undefined,
+    ...patch,
+  });
 }
 
 /** Xe đã bàn giao bằng bộ chứng từ (không người ký, không mã biên bản), thời điểm rời kho. */
 export function dispatchedLoad(patch: Partial<Load> = {}): Load {
   return ftlLoad({
     status: "DISPATCHED",
-    waybillNo: "SFC-HAN-261021-001-1",
-    loadingStartedAt: "2026-10-21T03:00:00Z",
     dispatchedAt: "2026-10-21T04:00:00Z",
     dispatchedByName: "Nhân viên kho",
     documentPack: documentPack(),
@@ -123,7 +163,7 @@ export function ftlRow(patch: Partial<LoadRow> = {}): LoadRow {
     loadId: FTL_ID,
     code: FTL_ID,
     warehouseId: "wh-hcm",
-    status: "VEHICLE_BOOKED",
+    status: "ASSIGNED",
     shipmentCount: 1,
     packageCount: 0,
     expectedPackageCount: 2,

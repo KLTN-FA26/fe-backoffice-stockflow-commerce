@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { dispatchedLoad, ftlLoad, pendingUnload } from "./__fixtures__/ftl-load";
+import { ftlLoad, pendingUnload } from "./__fixtures__/ftl-load";
 import { apiLoad } from "./__fixtures__/load";
 import {
   hasPendingUnloads,
   isAutoCancelled,
-  hasWaybill,
   remainingMilestones,
   needsCarrierBookingCancel,
   pendingUnloadsOf,
@@ -27,13 +26,6 @@ describe("ftl-selectors", () => {
         ],
       }),
     ).toEqual([]);
-  });
-
-  it("mã vận đơn: có khi chuỗi không rỗng", () => {
-    expect(hasWaybill(apiLoad())).toBe(true);
-    expect(hasWaybill(dispatchedLoad())).toBe(true);
-    expect(hasWaybill(ftlLoad({ waybillNo: undefined }))).toBe(false);
-    expect(hasWaybill({ waybillNo: "" })).toBe(false);
   });
 
   it("kiện cần dỡ: vắng = không có; có = chặn bàn giao", () => {

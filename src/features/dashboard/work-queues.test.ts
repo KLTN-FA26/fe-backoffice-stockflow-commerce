@@ -153,8 +153,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       ["batches-releasable", "/orders/releasable-batches", { status: "RELEASABLE" }],
       ["shipments-ready", "/fulfillment/shipments", { status: "READY_TO_DISPATCH" }],
       ["loads-planned", "/fulfillment/loads", { status: "PLANNED" }],
-      ["loads-loading", "/fulfillment/loads", { status: "LOADING" }],
-      ["loads-vehicle-booked", "/fulfillment/loads", { status: "VEHICLE_BOOKED" }],
+      ["loads-assigned", "/fulfillment/loads", { status: "ASSIGNED" }],
       ["po-needed", "/production-schedule/short-batches", {}],
       ["production-drafts", "/production-orders", { status: "DRAFT" }],
       ["sample-needs-media", "/production-orders/sample-queue", { state: "NEEDS_MEDIA" }],
@@ -187,7 +186,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       "/admin/inventory/adjustments?status=PENDING_APPROVAL",
     );
     expect(href("shipments-ready")).toBe("/admin/shipments?status=READY_TO_DISPATCH");
-    expect(href("loads-loading")).toBe("/admin/loads?status=LOADING");
+    expect(href("loads-assigned")).toBe("/admin/loads?status=ASSIGNED");
     expect(href("production-drafts")).toBe("/admin/production-orders?tab=all&status=DRAFT");
     // Đếm và mở đúng vòng đang chờ: BE mặc định trả cả vòng đã quyết
     expect(href("design-review-rounds")).toBe("/admin/design-review-rounds?status=WAITING");
