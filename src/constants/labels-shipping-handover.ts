@@ -95,6 +95,7 @@ export const SHIPPING_HANDOVER_LABELS = {
       "Bàn giao",
       "Đang giao",
       "Kết quả giao",
+      "Về kho",
     ],
   },
   /* ── Dải "Việc tiếp theo" của chuyến ─────────────────────────── */
@@ -104,6 +105,7 @@ export const SHIPPING_HANDOVER_LABELS = {
       coordinator: "Nhân viên điều phối",
       warehouse: "Nhân viên kho",
       manager: "Quản lý kho",
+      driver: "Tài xế",
     },
     planned: { text: "Phân xe & tài xế của kho", button: "Phân xe & tài xế" },
     missing: (parts: readonly string[]) => parts.join(", "),
@@ -113,7 +115,9 @@ export const SHIPPING_HANDOVER_LABELS = {
     printPack: { text: "In bộ chứng từ bàn giao", button: "In bộ chứng từ" },
     reprintPack: { text: "Chuyến đã đổi — in lại", button: "In bộ chứng từ" },
     confirm: { text: "Tick đủ chứng từ đã in", button: "Xác nhận bàn giao" },
-    milestone: { text: "Ghi mốc hành trình", button: "Ghi mốc hành trình" },
+    // Mốc hành trình do tài xế bấm trên app (BR-51, BR-55); Quản lý kho nhập thay khi cần (GT-16)
+    departed: { text: "Bấm “Rời kho” trên app", button: "Nhập thay mốc" },
+    returned: { text: "Bấm “Về kho” trên app", button: "Nhập thay mốc" },
     outcome: { text: "Ghi kết quả giao từng lô", button: "Ghi kết quả giao" },
     waiting: "Đang chờ",
   },

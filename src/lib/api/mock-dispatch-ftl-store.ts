@@ -243,6 +243,15 @@ function seedSecondPlan(
   });
   // Chuyến cũ (trước 04/12/2026) giữ mã vận đơn do bên vận chuyển cấp, dạng cũ
   withWaybill(v6, "GHN-250000");
+  // Mốc cũ (BE #569) Quản lý kho ghi theo giờ bên vận chuyển báo — chỉ đọc (hợp đồng P4); chưa có mốc rời kho mới (q3 P4)
+  v6.trackingMilestones.push({
+    milestone: "PICKED_UP",
+    carrierReportedAt: "2026-10-20T03:30:00Z",
+    recordedAt: "2026-10-20T03:40:00Z",
+    recordedBy: DISPATCHER,
+    recordedByName: DISPATCHER,
+    enteredOnBehalf: false,
+  });
   for (const parcelOf of placed) scan(v6, parcelOf, "2026-10-20T02:30:00Z");
   for (const shipment of members) {
     shipment.status = shipment === failed ? "DELIVERY_FAILED" : "HANDED_OVER";

@@ -10,6 +10,7 @@ import {
 import { LOAD_TRANSITIONS, SHIPMENT_TRANSITIONS } from "@/lib/domain/lifecycle";
 
 import { blockedOrder, documentPack } from "./__fixtures__/ftl-load";
+import { loadShipment } from "./__fixtures__/load";
 import { allowedLoadActions, hasLoadAction } from "./lifecycle";
 import { loadNoActionReason } from "./load-no-action-reason";
 import { allowedOutcomes, noOutcomeReason } from "./shipment-lifecycle";
@@ -141,14 +142,13 @@ describe("allowedLoadActions — phân xe & tài xế (docs 09 BR-42, BR-49)", (
   });
 });
 
-describe("allowedLoadActions — mốc hành trình (docs 09 §4.5, BR-36)", () => {
+describe("allowedLoadActions — nhập thay mốc hành trình (docs 09 §4.5, GT-16, hợp đồng P4)", () => {
   const dispatched = { status: "DISPATCHED" as const };
-  const entry = (milestone: "PICKED_UP" | "IN_TRANSIT") => ({
-    milestone,
-    reportedAt: "2026-12-02T03:00:00Z",
-  });
+  const at = "2026-12-02T03:00:00Z";
+  const departed = { milestone: "DEPARTED" as const, recordedAt: at };
+  const handedOver = loadShipment("SO-1-S1", [], { status: "HANDED_OVER" });
 
-  it("chỉ chuyến đã rời kho, cần fulfillment-tracking-milestones:UPDATE (Quản lý kho), không theo vai trò", () => {
+  it("chỉ chuyến đang giao, cần fulfillment-tracking-milestones:UPDATE (Quản lý kho), không theo vai trò", () => {
     expect(codes(gate(dispatched), MANAGER)).toEqual(["viewPack", "recordMilestone"]);
     expect(codes(gate(dispatched), ADMIN)).toContain("recordMilestone");
     expect(codes(gate(dispatched), STAFF)).not.toContain("recordMilestone");
@@ -158,15 +158,18 @@ describe("allowedLoadActions — mốc hành trình (docs 09 §4.5, BR-36)", () 
     }
   });
 
-  it("mỗi loại mốc một lần: còn mốc chưa ghi thì còn nút; đủ hai mốc thì hết nút", () => {
+  it("hết mốc làm được lúc này (đã rời kho, lô còn chờ kết quả đã tới nơi) → không còn nút", () => {
+    const arrived = {
+      milestone: "ARRIVED" as const,
+      shipmentId: handedOver.shipmentId,
+      recordedAt: at,
+    };
+    const state = { ...dispatched, shipments: [handedOver] };
+    expect(codes(gate({ ...state, trackingMilestones: [departed] }), MANAGER)).toContain(
+      "recordMilestone",
+    );
     expect(
-      codes(gate({ ...dispatched, trackingMilestones: [entry("PICKED_UP")] }), MANAGER),
-    ).toContain("recordMilestone");
-    expect(
-      codes(
-        gate({ ...dispatched, trackingMilestones: [entry("PICKED_UP"), entry("IN_TRANSIT")] }),
-        MANAGER,
-      ),
+      codes(gate({ ...state, trackingMilestones: [departed, arrived] }), MANAGER),
     ).not.toContain("recordMilestone");
   });
 });

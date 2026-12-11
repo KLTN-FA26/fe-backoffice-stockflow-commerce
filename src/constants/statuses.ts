@@ -420,13 +420,23 @@ export const UNLOAD_REASON_CODE = {
 export const DELIVERY_OUTCOMES = ["DELIVERED", "DELIVERY_FAILED", "RETURNED"] as const;
 
 /**
- * BE `LoadResponse.TrackingMilestone.milestone` (docs 09 §4.5, BR-36): mốc hành trình Quản lý kho ghi tay — đã lấy hàng /
- * đang giao. "Đã giao" không phải mốc (là kết quả giao của shipment). BE chỉ nhận hai mã này.
+ * Mốc hành trình của chuyến (docs 09 §4.5, BR-51, BR-55; hợp đồng P4): tài xế bấm trên app — rời kho (`DEPARTED`), đã tới nơi
+ * từng lô giao (`ARRIVED`, một lần mỗi lô), về kho (`RETURNED`, cùng lúc chuyến `COMPLETED`); Quản lý kho nhập thay trên web (GT-16).
  */
-export const TRACKING_MILESTONES = ["PICKED_UP", "IN_TRANSIT"] as const;
+export const JOURNEY_MILESTONES = ["DEPARTED", "ARRIVED", "RETURNED"] as const;
+export type JourneyMilestoneCode = (typeof JOURNEY_MILESTONES)[number];
+
+/** Mốc cũ (BE #569) Quản lý kho gõ theo giờ bên vận chuyển báo — chỉ còn ở chuyến cũ, chỉ đọc (BE từ chối ghi mới). */
+export const LEGACY_TRACKING_MILESTONES = ["PICKED_UP", "IN_TRANSIT"] as const;
+
+/** Mọi mã mốc BE có thể trả trong `LoadResponse.trackingMilestones[]` (mốc mới + mốc cũ chỉ đọc). */
+export const TRACKING_MILESTONES = [...JOURNEY_MILESTONES, ...LEGACY_TRACKING_MILESTONES] as const;
 export type TrackingMilestoneCode = (typeof TRACKING_MILESTONES)[number];
 
 export const TRACKING_MILESTONE = {
+  DEPARTED: "DEPARTED",
+  ARRIVED: "ARRIVED",
+  RETURNED: "RETURNED",
   PICKED_UP: "PICKED_UP",
   IN_TRANSIT: "IN_TRANSIT",
 } as const satisfies Record<string, TrackingMilestoneCode>;

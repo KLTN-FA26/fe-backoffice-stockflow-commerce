@@ -249,9 +249,9 @@ export { SHIPPING_ERROR_MESSAGES, SHIPPING_FIELD_MESSAGES } from "./labels-shipp
 export {
   SHIPPING_CORRECTION_LABELS,
   SHIPPING_DELIVERY_TIME_MESSAGES,
-  SHIPPING_MILESTONE_TIME_MESSAGES,
 } from "./labels-shipping-outcome";
 export { SHIPPING_ASSIGNMENT_BUSY_MESSAGES } from "./labels-shipping-assignment";
+export { SHIPPING_JOURNEY_PENDING_MESSAGE } from "./labels-shipping-journey";
 export {
   SHIPPING_WRONG_VEHICLE_MESSAGE,
   SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE,
@@ -523,6 +523,8 @@ export {
   CARTON_LIST_COLUMNS,
 } from "./table";
 export {
+  JOURNEY_MILESTONES,
+  LEGACY_TRACKING_MILESTONES,
   TRACKING_MILESTONE,
   TRACKING_MILESTONES,
   CUSTOMER_API_STATUSES,
@@ -560,6 +562,7 @@ export {
   ORDER_STATUSES,
   PACK_API_STATUSES,
   PACK_SHIPMENT_API_STATUSES,
+  PACK_SHIPMENT_STATUS,
   PACK_SHIPMENT_STATUS_DISPLAY,
   PACK_STATUS,
   PACK_STATUS_BY_API,
@@ -636,6 +639,7 @@ export type {
   QuoteRevisionCause,
   QuoteFeeKind,
   TrackingMilestoneCode,
+  JourneyMilestoneCode,
   DeliveryOutcome,
   LoadPlanEstimateFlag,
   LoadPlanSelectionMode,

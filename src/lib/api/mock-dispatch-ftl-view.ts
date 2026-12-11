@@ -68,6 +68,9 @@ export function ftlDetailFields(load: MockLoad) {
     replacementLoadId: ftl.replacementLoadId ?? undefined,
     replacementLoadCode: ftl.replacementLoadId ? `${load.code}-R` : undefined,
     trackingMilestones: load.trackingMilestones,
+    completedAt: load.completedAt ?? undefined,
+    completedByName: load.completedByName ?? undefined,
+    completedOnBehalf: load.completedOnBehalf ?? undefined,
   };
 }
 

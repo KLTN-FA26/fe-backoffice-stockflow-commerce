@@ -3,13 +3,13 @@
  * `features/order/next-step.ts`): ai làm bước kế tiếp và —
  * nếu người đang xem làm được — MỘT nút của bước đó. Hàm thuần: đọc chuyến + các thao tác được phép (`allowedLoadActions`, đã
  * tính quyền + trạng thái), không tự suy quyền. Người không làm được chỉ thấy đang chờ ai. Chuyến xong / huỷ → không có dải.
- * Chuyến COMPLETED (đã về kho) hết việc. UI-only — Backend phải re-check mọi lệnh (BR-14, BR-18, BR-23, BR-36, BR-37, BR-49).
+ * Chuyến COMPLETED (đã về kho) hết việc. UI-only — Backend phải re-check mọi lệnh (BR-14, BR-18, BR-23, BR-37, BR-49, BR-51, BR-55).
  */
 
 import { ADMIN_ROUTES, LOAD_STATUS, UI_LABELS } from "@/constants";
 
-import { isLoadDone } from "./load-lifecycle";
 import { isPackOutdated, packMissing, reprintCount, reprintHref } from "./handover-pack";
+import { hasDeparted, pendingShipments } from "./journey";
 import { hasLoadAction } from "./lifecycle";
 
 import type { AllowedLoadAction } from "./lifecycle";
@@ -21,7 +21,7 @@ const MISSING = UI_LABELS.shipping.pack.missing;
 
 export type LoadNextStepActor = keyof typeof N.actors;
 /** Hộp thoại / hành động mà nút của dải mở (cùng bộ với `LoadDialogKind` của màn chuyến). */
-export type LoadStepDialog = "assign" | "reassign" | "handover" | "milestone";
+export type LoadStepDialog = "assign" | "reassign" | "handover" | "journey";
 
 export type LoadNextStepAction =
   | { kind: "dialog"; dialog: LoadStepDialog; label: string; disabledReason?: string }
@@ -142,22 +142,20 @@ function assignedStep(load: StepLoad, actions: readonly AllowedLoadAction[]): Lo
   };
 }
 
-function dispatchedStep(
-  load: StepLoad,
-  actions: readonly AllowedLoadAction[],
-): LoadNextStep | null {
-  if (isLoadDone(load)) return null;
-  const inTransit = load.trackingMilestones?.some((m) => m.milestone === "IN_TRANSIT");
-  if (!inTransit)
-    return {
-      actor: "manager",
-      text: N.milestone.text,
-      action: hasLoadAction(actions, "recordMilestone")
-        ? { kind: "dialog", dialog: "milestone", label: N.milestone.button }
-        : null,
-    };
-  const waiting = load.shipments.find((shipment) => shipment.status === "HANDED_OVER");
-  if (!waiting) return null;
+/**
+ * Chuyến đang giao (hợp đồng P4): tài xế bấm "Rời kho" → điều phối ghi kết quả từng lô → tài xế bấm "Về kho" khi không còn lô chờ
+ * kết quả (BR-55). Bước của tài xế: người có quyền nhập thay (GT-16) thấy nút "Nhập thay mốc". Chuyến cũ đã có mốc cũ "đang giao"
+ * coi như đã lên đường.
+ */
+function dispatchedStep(load: StepLoad, actions: readonly AllowedLoadAction[]): LoadNextStep {
+  const onBehalf = (label: string): LoadNextStepAction | null =>
+    hasLoadAction(actions, "recordMilestone") ? { kind: "dialog", dialog: "journey", label } : null;
+  const waiting = pendingShipments(load)[0];
+  if (!waiting)
+    return { actor: "driver", text: N.returned.text, action: onBehalf(N.returned.button) };
+  const legacyLeft = load.trackingMilestones?.some((m) => m.milestone === "IN_TRANSIT");
+  if (!hasDeparted(load) && !legacyLeft)
+    return { actor: "driver", text: N.departed.text, action: onBehalf(N.departed.button) };
   return {
     actor: "coordinator",
     text: N.outcome.text,

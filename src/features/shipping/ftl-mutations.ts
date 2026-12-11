@@ -1,27 +1,28 @@
 /**
- * Shipping — mutation ghi mốc hành trình (BE #569). Phân xe & tài xế ở `assignment-mutations.ts`.
+ * Shipping — mutation nhập thay mốc hành trình (hợp đồng P4, GT-16). Phân xe & tài xế ở `assignment-mutations.ts`.
  * Dùng chung bộ bọc cache của `mutations.ts` (response ghi thẳng vào cache chi tiết chuyến).
  */
 
 import { TOAST_MESSAGES } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
 
-import { recordTrackingMilestone } from "./ftl-api";
-import { LOAD_LIST_KEY, toastIfStale, withLoadCache } from "./mutations";
+import { recordJourneyOnBehalf } from "./ftl-api";
+import { LOAD_PLAN_ROOT_KEY, toastIfStale, withLoadCache } from "./mutations";
+import { loadKeys } from "./queries";
 
-import type { Load, RecordMilestoneInput } from "./types";
+import type { JourneyOnBehalfInput, Load } from "./types";
 
 const T = TOAST_MESSAGES.shipping;
 
 /**
- * Ghi mốc hành trình (docs 09 §4.5, BR-36): hộp thoại hiện lỗi inline; lỗi dữ liệu cũ (chuyến chưa rời kho, mốc vừa được ghi
- * ở nơi khác) vẫn toast và tải lại chuyến. Chỉ chuyến này đổi — không làm mới kế hoạch xếp xe, lô giao hay đơn (mốc không
- * đổi trạng thái nào).
+ * Nhập thay mốc (docs 09 §4.5, BR-51, BR-55, GT-16): hộp thoại hiện lỗi inline; lỗi dữ liệu cũ (chuyến đổi ở nơi khác, tài xế vừa
+ * bấm cùng mốc) vẫn toast và tải lại chuyến. "Về kho" đổi trạng thái chuyến (COMPLETED) và nhả xe / tài xế (BR-49) → làm mới mọi
+ * truy vấn chuyến (danh sách, ứng viên phân xe) và kế hoạch xếp xe.
  */
-export const useRecordTrackingMilestone = withLoadCache(
-  createMutation<RecordMilestoneInput, Load>(recordTrackingMilestone, {
-    invalidate: [LOAD_LIST_KEY],
-    successMessage: T.milestoneRecorded,
+export const useRecordJourneyOnBehalf = withLoadCache(
+  createMutation<JourneyOnBehalfInput, Load>(recordJourneyOnBehalf, {
+    invalidate: [loadKeys.all, LOAD_PLAN_ROOT_KEY],
+    successMessage: T.journeyRecorded,
     showErrorToast: false,
     onError: toastIfStale,
   }),

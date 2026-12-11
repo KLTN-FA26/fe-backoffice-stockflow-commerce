@@ -1,7 +1,5 @@
 import type { z } from "zod";
 
-import type { TrackingMilestoneCode } from "@/constants";
-
 import type {
   documentPackSchema,
   handoverWarningSchema,
@@ -17,6 +15,7 @@ import type {
   vehicleCandidateSchema,
 } from "./assignment-schemas";
 import type { deliveryOutcomeInputSchema } from "./input-schemas";
+import type { journeyOnBehalfInputSchema } from "./journey-input-schema";
 import type {
   beLoadParcelSchema,
   beLoadRowSchema,
@@ -117,9 +116,15 @@ export interface UnassignLoadInput {
   reason: string;
 }
 
-/** Thân `POST loads/{id}/tracking-milestones` (BE `TrackingMilestoneRequest`, BE #569): `reportedAt` = lúc bên vận chuyển báo (Instant ISO). */
-export interface RecordMilestoneInput {
+export type JourneyOnBehalfFormInput = z.input<typeof journeyOnBehalfInputSchema>;
+export type JourneyOnBehalfValues = z.output<typeof journeyOnBehalfInputSchema>;
+
+/**
+ * Nhập thay mốc hành trình (hợp đồng P4 `POST loads/{id}/tracking-milestones`, GT-16): thân `{milestone, shipmentId?, note,
+ * version}`; `version` của chuyến trên màn (409 OPTIMISTIC_LOCK nếu đã đổi).
+ */
+export interface JourneyOnBehalfInput {
   loadId: string;
-  milestone: TrackingMilestoneCode;
-  reportedAt: string;
+  version: number;
+  values: JourneyOnBehalfValues;
 }

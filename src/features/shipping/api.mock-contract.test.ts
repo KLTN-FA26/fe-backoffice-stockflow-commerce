@@ -290,86 +290,115 @@ describe("mock chuyến xe — phân xe & tài xế → in bộ chứng từ →
   });
 });
 
-describe("mock mốc hành trình — POST loads/{id}/tracking-milestones (docs 09 §4.5, BR-36)", () => {
+describe("mock nhập thay mốc hành trình — POST loads/{id}/tracking-milestones (hợp đồng P4, GT-16)", () => {
   const MILESTONES = "tracking-milestones";
-  const leftAt = async () => (await readLoad(DISPATCHED)).dispatchedAt as string;
-  const minutesAfterLeaving = async (minutes: number) =>
-    new Date(new Date(await leftAt()).getTime() + minutes * 60_000).toISOString();
+  const NOTE = "Tài xế gọi báo — app mất sóng";
+  const record = async (body: Record<string, unknown>) => {
+    const { version } = await readLoad(DISPATCHED);
+    return post(DISPATCHED, MILESTONES, { note: NOTE, version, ...body });
+  };
+  /** Lô của chuyến DISPATCHED còn chờ kết quả (seed: một lô HANDED_OVER, một lô giao thất bại). */
+  const handedOver = async () =>
+    (await readLoad(DISPATCHED)).shipments.find((s) => s.status === "HANDED_OVER");
 
-  it("chỉ chuyến đã rời kho: chưa phân / đã phân / đang xếp / đã huỷ → 409 TRACKING_MILESTONE_LOAD_NOT_DISPATCHED", async () => {
+  it("chuyến seed giữ mốc cũ chỉ đọc (đã lấy hàng, giờ bên vận chuyển báo)", async () => {
+    const [legacy] = (await readLoad(DISPATCHED)).trackingMilestones ?? [];
+    expect(legacy).toMatchObject({ milestone: "PICKED_UP", enteredOnBehalf: false });
+    expect(legacy?.carrierReportedAt).toBeDefined();
+  });
+
+  it("chỉ chuyến đang giao: chưa phân / đã phân / đang xếp / đã huỷ → 409 TRACKING_MILESTONE_LOAD_NOT_DISPATCHED", async () => {
     for (const id of [PLANNED_CLEAN, ASSIGNED_UNPRINTED, LOADING, CANCELLED_BOOKED]) {
-      const refused = await post(id, MILESTONES, {
-        milestone: "PICKED_UP",
-        reportedAt: new Date().toISOString(),
-      });
+      const { version } = await readLoad(id);
+      const refused = await post(id, MILESTONES, { milestone: "DEPARTED", note: NOTE, version });
       expect(refused.status, id).toBe(409);
       expect(errorCode(refused)).toBe("TRACKING_MILESTONE_LOAD_NOT_DISPATCHED");
     }
   });
 
-  it("ghi PICKED_UP rồi IN_TRANSIT: trả cả chuyến kèm trackingMilestones cũ nhất trước, có người ghi / lúc ghi; GET thấy lại", async () => {
-    const first = beLoadSchema.parse(
-      (
-        await post(DISPATCHED, MILESTONES, {
-          milestone: "PICKED_UP",
-          reportedAt: await minutesAfterLeaving(30),
-        })
-      ).data,
-    );
-    expect(first.trackingMilestones).toHaveLength(1);
-    expect(first.trackingMilestones?.[0]).toMatchObject({ milestone: "PICKED_UP" });
-    expect(first.trackingMilestones?.[0]?.recordedByName).toBeDefined();
-    expect(first.trackingMilestones?.[0]?.recordedAt).toBeDefined();
-    const second = beLoadSchema.parse(
-      (
-        await post(DISPATCHED, MILESTONES, {
-          milestone: "IN_TRANSIT",
-          reportedAt: await minutesAfterLeaving(60),
-        })
-      ).data,
-    );
-    expect(second.trackingMilestones?.map((m) => m.milestone)).toEqual(["PICKED_UP", "IN_TRANSIT"]);
-    expect((await readLoad(DISPATCHED)).trackingMilestones).toHaveLength(2);
-  });
-
-  it("mỗi mốc một lần (409 TRACKING_MILESTONE_ALREADY_RECORDED); chỉ ghi thêm, không có sửa / xoá", async () => {
-    const body = { milestone: "IN_TRANSIT", reportedAt: await minutesAfterLeaving(10) };
-    expect((await post(DISPATCHED, MILESTONES, body)).status).toBe(200);
-    const again = await post(DISPATCHED, MILESTONES, body);
-    expect(again.status).toBe(409);
-    expect(errorCode(again)).toBe("TRACKING_MILESTONE_ALREADY_RECORDED");
-    expect((await readLoad(DISPATCHED)).trackingMilestones).toHaveLength(1);
-  });
-
-  it("400 khi mốc lạ ('DELIVERED' không phải mốc), thiếu / trước lúc xe rời kho / ở tương lai", async () => {
+  it("400 khi mốc cũ / mốc lạ, thiếu lý do, ARRIVED thiếu lô", async () => {
     const check = async (body: Record<string, unknown>, field: string) => {
-      const refused = await post(DISPATCHED, MILESTONES, body);
+      const refused = await record(body);
       expect(refused.status, JSON.stringify(body)).toBe(400);
       expect(errorBody(refused).fieldErrors?.[0]?.field).toBe(field);
     };
-    const ok = await minutesAfterLeaving(5);
-    await check({ milestone: "DELIVERED", reportedAt: ok }, "milestone");
-    await check({ reportedAt: ok }, "milestone");
-    await check({ milestone: "PICKED_UP" }, "reportedAt");
-    await check(
-      { milestone: "PICKED_UP", reportedAt: await minutesAfterLeaving(-10) },
-      "reportedAt",
+    await check({ milestone: "PICKED_UP" }, "milestone");
+    await check({ milestone: "IN_TRANSIT" }, "milestone");
+    await check({ milestone: "DEPARTED", note: "  " }, "note");
+    await check({ milestone: "ARRIVED" }, "shipmentId");
+    expect((await readLoad(DISPATCHED)).trackingMilestones).toHaveLength(1);
+  });
+
+  it("ARRIVED / RETURNED trước Rời kho → 409 TRIP_NOT_DEPARTED; version cũ → 409 OPTIMISTIC_LOCK", async () => {
+    const shipment = await handedOver();
+    expect(
+      errorCode(await record({ milestone: "ARRIVED", shipmentId: shipment?.shipmentId })),
+    ).toBe("TRIP_NOT_DEPARTED");
+    expect(errorCode(await record({ milestone: "RETURNED" }))).toBe("TRIP_NOT_DEPARTED");
+    expect(errorCode(await record({ milestone: "DEPARTED", version: 0 }))).toBe("OPTIMISTIC_LOCK");
+  });
+
+  it("Rời kho → Đã tới nơi một lần mỗi lô; ghi nhập thay + lý do + người ghi; lô không thuộc chuyến / đã có kết quả bị từ chối", async () => {
+    const departed = beLoadSchema.parse((await record({ milestone: "DEPARTED" })).data);
+    expect(departed.trackingMilestones?.at(-1)).toMatchObject({
+      milestone: "DEPARTED",
+      enteredOnBehalf: true,
+      note: NOTE,
+    });
+    expect(departed.trackingMilestones?.at(-1)?.recordedByName).toBeDefined();
+    expect(errorCode(await record({ milestone: "DEPARTED" }))).toBe(
+      "TRACKING_MILESTONE_ALREADY_RECORDED",
     );
-    await check(
-      { milestone: "PICKED_UP", reportedAt: new Date(Date.now() + 3_600_000).toISOString() },
-      "reportedAt",
+    const shipment = await handedOver();
+    const arrived = beLoadSchema.parse(
+      (await record({ milestone: "ARRIVED", shipmentId: shipment?.shipmentId })).data,
     );
-    expect((await readLoad(DISPATCHED)).trackingMilestones ?? []).toHaveLength(0);
+    expect(arrived.trackingMilestones?.at(-1)).toMatchObject({
+      milestone: "ARRIVED",
+      shipmentCode: shipment?.code,
+    });
+    expect(
+      errorCode(await record({ milestone: "ARRIVED", shipmentId: shipment?.shipmentId })),
+    ).toBe("TRACKING_MILESTONE_ALREADY_RECORDED");
+    expect(errorCode(await record({ milestone: "ARRIVED", shipmentId: "shp-other" }))).toBe(
+      "SHIPMENT_NOT_ON_TRIP",
+    );
+    const failed = arrived.shipments.find((s) => s.status === "DELIVERY_FAILED");
+    expect(errorCode(await record({ milestone: "ARRIVED", shipmentId: failed?.shipmentId }))).toBe(
+      "SHIPMENT_ALREADY_SETTLED",
+    );
+  });
+
+  it("Về kho khi còn lô HANDED_OVER → 409 TRIP_SHIPMENTS_PENDING kèm details.shipmentCodes; đủ kết quả → COMPLETED", async () => {
+    await record({ milestone: "DEPARTED" });
+    const pending = (await readLoad(DISPATCHED)).shipments.filter(
+      (s) => s.status === "HANDED_OVER",
+    );
+    expect(pending.length).toBeGreaterThan(0);
+    const refused = await record({ milestone: "RETURNED" });
+    expect(errorCode(refused)).toBe("TRIP_SHIPMENTS_PENDING");
+    const details = (refused.data as { details?: { shipmentCodes?: string[] } }).details;
+    expect(details?.shipmentCodes).toEqual(pending.map((s) => s.code));
+    const state = await getDispatchState();
+    for (const s of pending) {
+      const settled = state.shipments.get(s.shipmentId);
+      if (settled) settled.status = "DELIVERED";
+    }
+    const done = beLoadSchema.parse((await record({ milestone: "RETURNED" })).data);
+    expect(done).toMatchObject({ status: "COMPLETED", completedOnBehalf: true });
+    expect(done.completedAt).toBeDefined();
+    expect(errorCode(await record({ milestone: "RETURNED" }))).toBe(
+      "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
+    );
   });
 
   it("cần fulfillment-tracking-milestones:UPDATE: điều phối / nhân viên kho chỉ có dispatch → 403; có mã thì qua", async () => {
-    const body = { milestone: "PICKED_UP", reportedAt: await minutesAfterLeaving(5) };
     for (const grants of [WAREHOUSE_STAFF, ORDER_COORDINATOR, []]) {
       actAs(grants);
-      expect((await post(DISPATCHED, MILESTONES, body)).status).toBe(403);
+      expect((await record({ milestone: "DEPARTED" })).status).toBe(403);
     }
     actAs([FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update]);
-    expect((await post(DISPATCHED, MILESTONES, body)).status).toBe(200);
+    expect((await record({ milestone: "DEPARTED" })).status).toBe(200);
   });
 });
 
