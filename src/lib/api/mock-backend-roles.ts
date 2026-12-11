@@ -19,6 +19,7 @@ export const BACKEND_ROLE_BY_MOCK_ROLE: Record<RoleName, string> = {
   "Order Coordinator": "ORDER_COORDINATOR",
   "Sales Manager": "SALES_MANAGER",
   "Production Coordinator": "PRODUCTION_COORDINATOR",
+  Driver: "DRIVER",
 };
 
 function isMockRoleName(role: string): role is RoleName {

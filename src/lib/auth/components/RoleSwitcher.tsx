@@ -34,6 +34,7 @@ const ROLE_LABELS: Record<RoleName, string> = {
   "Order Coordinator": "📋 Order Coordinator",
   "Sales Manager": "📈 Sales Manager",
   "Production Coordinator": "🏷️ Production Coordinator",
+  Driver: "🚚 Driver",
 };
 
 export function RoleSwitcher() {

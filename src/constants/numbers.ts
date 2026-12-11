@@ -326,6 +326,16 @@ export const VEHICLE_LIMITS = {
   textMax: 500,
 } as const;
 
+/** Giới hạn của BE `DriverRequest` / `DriverStatusRequest` / `DriverTransferRequest` (hồ sơ tài xế, docs 09 §3). */
+export const DRIVER_LIMITS = {
+  /** Điện thoại: 8–15 chữ số, cho phép "+" đầu; cột 32 ký tự. */
+  phoneDigitsMin: 8,
+  phoneDigitsMax: 15,
+  phoneMax: 32,
+  /** Ghi chú, lý do Ngưng, lý do chuyển kho. */
+  textMax: 500,
+} as const;
+
 /**
  * Xếp hàng lên xe (SCRUM-287/391/392, design v2 §1) — số lấy nguyên từ solver và viewer gốc
  * (`nesting-standalone`: `solver_3d_kit.py`, `manual-packing.ts`, `steps.ts`, `nesting-3d-viewer.tsx`).

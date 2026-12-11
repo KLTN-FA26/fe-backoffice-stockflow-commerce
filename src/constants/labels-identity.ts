@@ -114,6 +114,7 @@ export const ROLE_CODE_LABELS: Readonly<Record<string, string>> = {
   PROCUREMENT_STAFF: "Nhân viên mua hàng",
   PRODUCTION_STAFF: "Nhân viên sản xuất",
   QC_STAFF: "Nhân viên QC",
+  DRIVER: "Tài xế",
 };
 
 /** Menu tài khoản ở đáy sidebar (avatar / nút 3 chấm). */

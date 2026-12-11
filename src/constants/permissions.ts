@@ -325,6 +325,17 @@ export const VEHICLE_PERMISSIONS = {
 } as const;
 
 /**
+ * Hồ sơ tài xế theo kho (docs 09 §2 actor Tài xế, §3 `DriverProfile`, BR-48) — resource `fulfillment-drivers` (BE
+ * `DriverController`). READ: danh sách, chi tiết, nhật ký; UPDATE: gắn hồ sơ, sửa, Ngưng / Làm lại, chuyển kho, danh sách
+ * user có thể gắn. Seed cấp cho đúng các vai trò đang giữ `fulfillment-vehicles:*`. Người gắn kho chỉ thấy kho mình — BE lọc.
+ */
+export const DRIVER_PERMISSIONS = {
+  viewPage: "fulfillment-drivers:VIEW_PAGE",
+  read: "fulfillment-drivers:READ",
+  update: "fulfillment-drivers:UPDATE",
+} as const;
+
+/**
  * Ước tính xếp xe trước đóng gói (SCRUM-287 PR EST, BE PR #160 `LoadEstimateController`) — resource
  * `fulfillment-load-estimates`. CREATE: tính ước tính (`POST /fulfillment/load-estimates`); READ: xem ước
  * tính hiện hành (`GET`). Seed: ORDER_COORDINATOR, WAREHOUSE_MANAGER, SYSTEM_ADMIN. Không có VIEW_PAGE:

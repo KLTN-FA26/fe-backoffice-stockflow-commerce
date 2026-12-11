@@ -145,13 +145,14 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Vận chuyển (09): lô giao → xếp xe → chuyến; công cụ, xe của công ty theo kho (XR-1) và danh mục loại xe (không còn danh mục hãng; báo cáo lãi / lỗ vận chuyển đã ẩn 05/12)", () => {
+  it("Vận chuyển (09): lô giao → xếp xe → chuyến; công cụ, xe của công ty theo kho (XR-1), tài xế theo kho (cạnh Xe) và danh mục loại xe (không còn danh mục hãng; báo cáo lãi / lỗ vận chuyển đã ẩn 05/12)", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.shipping)).toEqual([
       ADMIN_ROUTES.shipments.list,
       ADMIN_ROUTES.loadPlans.list,
       ADMIN_ROUTES.loads.list,
       ADMIN_ROUTES.loadEstimateTrial,
       ADMIN_ROUTES.vehicles,
+      ADMIN_ROUTES.drivers,
       ADMIN_ROUTES.vehicleTypes,
     ]);
   });
