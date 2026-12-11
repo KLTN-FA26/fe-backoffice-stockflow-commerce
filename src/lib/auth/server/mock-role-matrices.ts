@@ -19,6 +19,8 @@ const SYSTEM_SEEDS: SeedRole[] = [
   { code: "SALES_MANAGER", name: "Sales Manager" },
   { code: "PRODUCTION_COORDINATOR", name: "Production Coordinator" },
   { code: "ACCOUNTANT", name: "Accountant" },
+  // Tài xế (kế hoạch giao hàng P1, BE `V…__identity_driver_role.sql`): phạm vi kho, chưa cấp quyền nào
+  { code: "DRIVER", name: "Driver", dataScope: "WAREHOUSE" },
 ];
 
 /** Vai trò đầu bảng của demo — mock dùng để bảo vệ "phải còn ít nhất một quản trị viên" (BE `LAST_SYSTEM_ADMIN`). */

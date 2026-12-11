@@ -168,6 +168,18 @@ export const VEHICLE_COLUMNS = {
   WAREHOUSE: "warehouse",
 } as const;
 
+/** Cột danh sách tài xế (BE `DriverResponse`, docs 09 §3). */
+export const DRIVER_COLUMNS = {
+  ACTIONS: "actions",
+  LICENSE_CLASS: "licenseClass",
+  NAME: "name",
+  NOTE: "note",
+  PHONE: "phone",
+  STATUS: "status",
+  UPDATED_AT: "updatedAt",
+  WAREHOUSE: "warehouse",
+} as const;
+
 /** Cột danh mục đơn vị sản xuất (BE `ProducerResponse`, docs 17 §4.3). */
 export const PRODUCER_COLUMNS = {
   ACTIONS: "actions",

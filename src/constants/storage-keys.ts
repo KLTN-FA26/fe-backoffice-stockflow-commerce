@@ -40,6 +40,9 @@ export const STORAGE_KEYS = {
   adminVehiclesConfig: "stockflow:admin:vehicles:config",
   /** Xe — cột đang hiện. */
   adminVehiclesColumns: "stockflow:admin:vehicles:columns",
+  adminDriversConfig: "stockflow:admin:drivers:config",
+  /** Tài xế — cột đang hiện. */
+  adminDriversColumns: "stockflow:admin:drivers:columns",
   adminWarehousesConfig: "stockflow:admin:warehouses:config",
   /** Bảng sức chứa kho — cột đang hiện. */
   adminWarehouseCapacityConfig: "stockflow:admin:warehouse-capacity:config",

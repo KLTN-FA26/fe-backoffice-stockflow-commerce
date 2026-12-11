@@ -31,6 +31,7 @@ import {
   CYCLE_COUNT_PERMISSIONS,
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  DRIVER_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
   FREIGHT_BUDGET_SETTING_PERMISSIONS,
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
@@ -132,6 +133,10 @@ const VEHICLE_TYPE_ALL = Object.values(VT);
 // Seed BE V20270327000200 (XR-1): fulfillment-vehicles chép đúng quyền của fulfillment-vehicle-types.
 const VEHICLE_READ = [VEHICLE_PERMISSIONS.viewPage, VEHICLE_PERMISSIONS.read];
 const VEHICLE_ALL = Object.values(VEHICLE_PERMISSIONS);
+// Seed BE V20270328000300 (kế hoạch P1): fulfillment-drivers chép đúng quyền của fulfillment-vehicles — vai trò đọc xe
+// thì đọc tài xế, vai trò sửa xe thì sửa tài xế. Vai trò DRIVER chưa có quyền nào.
+const DRIVER_READ = [DRIVER_PERMISSIONS.viewPage, DRIVER_PERMISSIONS.read];
+const DRIVER_ALL = Object.values(DRIVER_PERMISSIONS);
 // Seed BE V20261022001200 (BE PR #160): fulfillment-load-estimates CREATE + READ cho ORDER_COORDINATOR /
 // WAREHOUSE_MANAGER / SYSTEM_ADMIN (không có dispatcher; WAREHOUSE_STAFF không có).
 const LOAD_ESTIMATE = Object.values(LOAD_ESTIMATE_PERMISSIONS);
@@ -174,6 +179,7 @@ const MANAGER_WORK = [
   ...CONTROLLED_CANCEL,
   ...VEHICLE_TYPE_ALL,
   ...VEHICLE_ALL,
+  ...DRIVER_ALL,
   ...LOAD_ESTIMATE,
   ...LOAD_PLAN_ALL,
   ...PUTAWAY_ALL,
@@ -186,6 +192,7 @@ const COORDINATOR_WORK = [
   ...Object.values(OUTCOME),
   ...VEHICLE_TYPE_READ,
   ...VEHICLE_READ,
+  ...DRIVER_READ,
   ...LOAD_ESTIMATE,
   ...LOAD_PLAN_READ,
 ];
@@ -259,6 +266,7 @@ const WH_WORK = [
   ...ITEM_READ,
   ...VEHICLE_TYPE_READ,
   ...VEHICLE_READ,
+  ...DRIVER_READ,
   ...STOCK_PACKAGE_STAFF,
   // BE PR #544: tổng quan sàn kho cho nhân viên kho / quản lý kho / admin
   ...Object.values(WAREHOUSE_FLOOR_PERMISSIONS),

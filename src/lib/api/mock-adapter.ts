@@ -296,6 +296,7 @@ export function activateMockAdapter(): void {
     import("./mock-routes-taxonomy"),
     import("./mock-routes-vehicle-types"),
     import("./mock-routes-vehicles"),
+    import("./mock-routes-drivers"),
     import("./mock-routes-load-estimates"),
     import("./mock-routes-load-plans"),
     import("./mock-routes-warehouses"),
@@ -343,6 +344,7 @@ export function activateMockAdapter(): void {
       { registerTaxonomyMockRoutes },
       { registerVehicleTypeMockRoutes },
       { registerVehicleMockRoutes },
+      { registerDriverMockRoutes },
       { registerLoadEstimateMockRoutes },
       { registerLoadPlanMockRoutes },
       { registerWarehouseMockRoutes },
@@ -414,6 +416,8 @@ export function activateMockAdapter(): void {
       registerVehicleTypeMockRoutes();
       // Xe theo kho (XR-1): `/fulfillment/vehicles/fleet` khai trước `/:id` trong chính file
       registerVehicleMockRoutes();
+      // Hồ sơ tài xế theo kho (P1): `/fulfillment/drivers/candidates` khai trước `/:id` trong chính file
+      registerDriverMockRoutes();
       registerLoadEstimateMockRoutes();
       registerLoadPlanMockRoutes();
       // Danh mục kho của module 06 (`/warehouses`)

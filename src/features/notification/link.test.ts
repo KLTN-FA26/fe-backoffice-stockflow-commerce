@@ -30,6 +30,8 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
     ],
     // Xe được chuyển tới kho (docs 09 BR-48): mở trang xe với nhật ký của xe đó
     ["/fulfillment/vehicles?vehicleId=v-1", `${ADMIN_ROUTES.vehicles}?vehicleId=v-1`],
+    // Tài xế được chuyển tới kho (P1 q5): mở trang tài xế với nhật ký của hồ sơ đó
+    ["/fulfillment/drivers?driverId=d-1", `${ADMIN_ROUTES.drivers}?driverId=d-1`],
   ])("keeps the canonical in-app path %s", (raw, expected) => {
     expect(toSafeNotificationPath(raw)).toBe(expected);
   });

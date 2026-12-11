@@ -7,7 +7,13 @@
  * Source: docs/00-system-overview §2 "Role Registry"
  */
 
-export type { RoleName } from "@/lib/mock-data";
+import type { RoleName as SeedRoleName } from "@/lib/mock-data";
+
+/**
+ * Vai trò của mock-data (file khoá, không sửa được) + vai trò BE mới chưa có trong đó: `Driver` = BE `DRIVER`
+ * ("Tài xế", kế hoạch giao hàng P1 — chưa có quyền nào, quyền app tài xế vào ở P4).
+ */
+export type RoleName = SeedRoleName | "Driver";
 
 export const ROLES = [
   "System Admin",
@@ -22,4 +28,5 @@ export const ROLES = [
   "Order Coordinator",
   "Sales Manager",
   "Production Coordinator",
-] as const;
+  "Driver",
+] as const satisfies readonly RoleName[];

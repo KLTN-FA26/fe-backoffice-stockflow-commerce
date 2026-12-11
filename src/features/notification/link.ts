@@ -24,6 +24,8 @@ const BE_ROUTE_ALIASES: Readonly<Record<string, string>> = {
   "/production/schedule": ADMIN_ROUTES.productionOrders.list,
   // Xe được chuyển tới kho (docs 09 BR-48): `?vehicleId=` giữ lại, trang xe mở nhật ký của xe đó
   "/fulfillment/vehicles": ADMIN_ROUTES.vehicles,
+  // Tài xế được chuyển tới kho (P1 q5, như xe): `?driverId=` giữ lại, trang tài xế mở nhật ký của hồ sơ đó
+  "/fulfillment/drivers": ADMIN_ROUTES.drivers,
 };
 
 /**

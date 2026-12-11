@@ -310,9 +310,13 @@ const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "warehouse-capacity:VIEW_PAGE",
 ];
 
-/** Quyền theo mã vai trò BE — chỉ ba vai trò có tài khoản demo cấp đúng như seed. */
+/** `DRIVER` — 0 mã: migration tạo vai trò Tài xế (kế hoạch giao hàng P1) chưa cấp quyền nào; quyền app tài xế vào ở P4. */
+const DRIVER: readonly PermissionCode[] = [];
+
+/** Quyền theo mã vai trò BE — các vai trò có tài khoản demo cấp đúng như seed (+ Tài xế, chưa có quyền). */
 export const BE_ROLE_SEED_GRANTS = {
   SALES_STAFF,
   SALES_MANAGER,
   PRODUCTION_COORDINATOR,
+  DRIVER,
 } as const satisfies Record<string, readonly PermissionCode[]>;

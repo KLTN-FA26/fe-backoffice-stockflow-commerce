@@ -26,6 +26,7 @@ import {
   HandCoins,
   Handshake,
   History as HistoryIcon,
+  IdCard,
   Landmark,
   LayoutDashboard,
   ListChecks,
@@ -84,6 +85,7 @@ import {
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  DRIVER_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
@@ -742,6 +744,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Truck,
         // Xe của công ty theo kho (docs 09 BR-48, XR-1)
         permission: VEHICLE_PERMISSIONS.viewPage,
+      },
+      {
+        id: "drivers",
+        label: UI_LABELS.driver.pageTitle,
+        href: ADMIN_ROUTES.drivers,
+        icon: IdCard,
+        // Hồ sơ tài xế theo kho (docs 09 §2–§3, BR-48) — cạnh "Xe", cùng người quản lý
+        permission: DRIVER_PERMISSIONS.viewPage,
       },
       {
         id: "vehicle-types",

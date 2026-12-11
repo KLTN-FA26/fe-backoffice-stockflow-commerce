@@ -11,6 +11,7 @@ import { PRODUCT_UI_LABELS } from "./labels-product";
 import { RECEIPT_CARTON_ERROR_MESSAGES } from "./labels-receipt-carton";
 import { SHIPPING_TOAST_MESSAGES, SHIPPING_UI_LABELS } from "./labels-shipping";
 import { TAXONOMY_TOAST_MESSAGES, TAXONOMY_UI_LABELS } from "./labels-taxonomy";
+import { DRIVER_TOAST_MESSAGES, DRIVER_UI_LABELS } from "./labels-driver";
 import { VEHICLE_TOAST_MESSAGES, VEHICLE_UI_LABELS } from "./labels-vehicle";
 import { VEHICLE_TYPE_TOAST_MESSAGES, VEHICLE_TYPE_UI_LABELS } from "./labels-vehicle-type";
 import {
@@ -336,6 +337,7 @@ export const UI_LABELS = {
   shipping: SHIPPING_UI_LABELS,
   vehicleType: VEHICLE_TYPE_UI_LABELS,
   vehicle: VEHICLE_UI_LABELS,
+  driver: DRIVER_UI_LABELS,
   warehouseCapacity: WAREHOUSE_CAPACITY_UI_LABELS,
   warehouseMap: WAREHOUSE_MAP_UI_LABELS,
   loadPlan: LOAD_PLAN_UI_LABELS,
@@ -692,6 +694,7 @@ export const TOAST_MESSAGES = {
   shipping: SHIPPING_TOAST_MESSAGES,
   vehicleType: VEHICLE_TYPE_TOAST_MESSAGES,
   vehicle: VEHICLE_TOAST_MESSAGES,
+  driver: DRIVER_TOAST_MESSAGES,
   warehouseCapacity: WAREHOUSE_CAPACITY_TOAST_MESSAGES,
   warehouseMap: WAREHOUSE_MAP_TOAST_MESSAGES,
   loadPlan: LOAD_PLAN_TOAST_MESSAGES,

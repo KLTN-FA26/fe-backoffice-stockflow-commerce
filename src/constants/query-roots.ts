@@ -25,6 +25,8 @@ export const SHARED_QUERY_ROOTS = {
   vehicleTypes: "fulfillment-vehicle-types",
   /** Xe của công ty theo kho — feature `vehicle` sở hữu; đổi xe làm đổi số xe sẵn có của loại xe (XR-1). */
   vehicles: "fulfillment-vehicles",
+  /** Hồ sơ tài xế theo kho — feature `driver` sở hữu (docs 09 §3 `DriverProfile`). */
+  drivers: "fulfillment-drivers",
   /** Chuyến xe giao bên vận chuyển — thêm lô vào chuyến / bàn giao phụ thuộc cờ giao một phần của đơn. */
   fulfillmentLoads: "fulfillment-loads",
   /**
