@@ -5,7 +5,7 @@
  * như BE `@RequiresPermission`: fulfillment-dispatch:UPDATE cho phân xe / in bộ chứng từ / bàn giao, fulfillment-shipments:READ
  * cho lịch sử phân xe, fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát (chuyến cũ),
  * fulfillment-delivery-outcomes:UPDATE (+ APPROVE cho ĐÃ GIAO / GIAO THẤT BẠI) cho kết quả giao,
- * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao, fulfillment-tracking-milestones:UPDATE cho ghi mốc hành trình.
+ * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao, fulfillment-tracking-milestones:UPDATE cho nhập thay mốc hành trình (GT-16).
  */
 
 import {

@@ -17,12 +17,13 @@ import type { Load } from "@/features/shipping/types";
 const L = UI_LABELS.shipping.load;
 const F = UI_LABELS.shipping.field;
 const P = UI_LABELS.shipping.pack.lifecycle;
+const J = UI_LABELS.shipping.journey;
 const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : "—");
 
 /**
- * Thông tin chuyến: vòng đời (Lên kế hoạch → Phân xe & tài xế → In bộ chứng từ → Bàn giao → Đang giao → Kết quả giao, kèm
- * mốc giờ của bước đã qua), mã chuyến (BR-24 — mã duy nhất, kèm mã vạch), kho, xe, tài xế, mốc thời gian. Mã vận đơn của chuyến
- * cũ ở khối "Thông tin đặt xe (cũ)".
+ * Thông tin chuyến: vòng đời (Lên kế hoạch → Phân xe & tài xế → In bộ chứng từ → Bàn giao → Đang giao → Kết quả giao → Về kho,
+ * kèm mốc giờ của bước đã qua), mã chuyến (BR-24 — mã duy nhất, kèm mã vạch), kho, xe, tài xế, mốc thời gian, về kho (BR-55: lúc,
+ * người bấm, "Nhập thay" khi Quản lý kho nhập thay — GT-16). Mã vận đơn của chuyến cũ ở khối "Thông tin đặt xe (cũ)".
  */
 export function LoadInfoCard({
   load,
@@ -78,6 +79,19 @@ export function LoadInfoCard({
             {load.signatureRef && (
               <InfoItem label={L.signatureRef} value={load.signatureRef} mono />
             )}
+          </>
+        )}
+        {load.completedAt && (
+          <>
+            <InfoItem label={J.completedAt} value={dt(load.completedAt)} />
+            <InfoItem
+              label={J.completedBy}
+              value={
+                load.completedOnBehalf
+                  ? `${load.completedByName ?? "—"} (${J.onBehalf})`
+                  : (load.completedByName ?? "—")
+              }
+            />
           </>
         )}
         {load.cancelledAt && (

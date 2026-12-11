@@ -15,6 +15,11 @@ import {
 } from "./labels-shipping-assignment";
 import { SHIPPING_FTL_LABELS, SHIPPING_FTL_TOAST_MESSAGES } from "./labels-shipping-ftl";
 import {
+  SHIPPING_JOURNEY_ERROR_MESSAGES,
+  SHIPPING_JOURNEY_LABELS,
+  SHIPPING_JOURNEY_TOAST_MESSAGES,
+} from "./labels-shipping-journey";
+import {
   SHIPPING_HANDOVER_ERROR_MESSAGES,
   SHIPPING_HANDOVER_LABELS,
   SHIPPING_HANDOVER_TOAST_MESSAGES,
@@ -30,6 +35,8 @@ import { SHIPPING_LIMITS } from "./numbers";
 export const SHIPPING_UI_LABELS = {
   pageTitle: "Giao cho bên vận chuyển",
   ftl: SHIPPING_FTL_LABELS,
+  /** Khối "Hành trình" + nhập thay mốc (docs 09 §4.5, BR-51, BR-55, GT-16 — hợp đồng P4). */
+  journey: SHIPPING_JOURNEY_LABELS,
   /** Phân xe & tài xế, bỏ phân xe, lịch sử phân xe, thông tin đặt xe cũ (docs 09 §4.2 bước 6, BR-42, BR-49 — XR-2). */
   assignment: SHIPPING_ASSIGNMENT_LABELS,
   /** Bộ chứng từ bàn giao, tick xác nhận, gỡ lô khỏi xe, Thử quét, vòng đời + việc tiếp theo (SPEC 04/12/2026). */
@@ -282,6 +289,7 @@ export const SHIPPING_TOAST_MESSAGES = {
   outcomeRecorded: "Đã ghi nhận kết quả giao",
   outcomeCorrected: "Đã sửa kết quả giao",
   ...SHIPPING_FTL_TOAST_MESSAGES,
+  ...SHIPPING_JOURNEY_TOAST_MESSAGES,
   ...SHIPPING_HANDOVER_TOAST_MESSAGES,
   ...SHIPPING_ASSIGNMENT_TOAST_MESSAGES,
   ...SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
@@ -318,11 +326,12 @@ export const SHIPPING_ERROR_MESSAGES = {
   SHIPMENT_ON_ANOTHER_LOAD: "Lô này đang nằm trên chuyến xe khác.",
   SHIPMENT_STATE_CONFLICT: "Lô giao không làm được thao tác này ở trạng thái hiện tại.",
   ...SHIPPING_OUTCOME_ERROR_MESSAGES,
-  // 409 — mốc hành trình (BE #569, docs 09 §4.5): ghi được khi chuyến đã rời kho, mỗi mốc một lần
+  // 409 — mốc hành trình (hợp đồng P4, docs 09 §4.5): chỉ chuyến đang giao (DISPATCHED), mỗi mốc một lần
   TRACKING_MILESTONE_LOAD_NOT_DISPATCHED:
-    "Chuyến chưa rời kho — ghi mốc hành trình được sau khi hai bên đã ký bàn giao.",
+    "Chuyến chưa rời kho hoặc đã về kho — mốc hành trình chỉ ghi khi chuyến đang giao.",
   TRACKING_MILESTONE_ALREADY_RECORDED:
     "Mốc này đã được ghi cho chuyến — mỗi mốc chỉ ghi một lần và không sửa được.",
+  ...SHIPPING_JOURNEY_ERROR_MESSAGES,
   // 400 — mã chuyến (BR-24, dạng SFC-…-Luhn): tìm / quét mã đúng dạng của hệ thống mà sai số kiểm tra → 400
   WAYBILL_CHECK_DIGIT_INVALID:
     "Số kiểm tra của mã chuyến không khớp — kiểm tra lại mã rồi thử lại.",
@@ -379,6 +388,10 @@ export const SHIPPING_FIELD_MESSAGES = {
   vehicleRequired: "Chọn xe",
   driverRequired: "Chọn tài xế",
   unassignReasonRequired: "Nhập lý do bỏ phân xe",
+  // Nhập thay mốc hành trình (GT-16): chọn mốc, lý do bắt buộc
+  journeyMilestoneRequired: "Chọn mốc",
+  journeyShipmentRequired: "Chọn lô giao đã tới nơi",
+  journeyNoteRequired: "Nhập lý do nhập thay",
   // SCRUM-474 UNLOAD-DESIGN điểm 7: mã lý do + ghi chú
   controlledReasonCodeRequired: "Chọn lý do huỷ",
   controlledNoteRequired: "Nhập ghi chú cho lý do huỷ",

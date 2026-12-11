@@ -64,10 +64,3 @@ export const SHIPPING_DELIVERY_TIME_MESSAGES = {
   beforeHandover: "Thời điểm giao không được trước lúc bàn giao lô cho bên vận chuyển.",
   invalid: "Nhập đủ ngày và giờ.",
 } as const;
-
-/** Lỗi ô thời điểm bên vận chuyển báo mốc hành trình (docs 09 §4.5, BR-36). */
-export const SHIPPING_MILESTONE_TIME_MESSAGES = {
-  future: "Thời điểm bên vận chuyển báo không được ở tương lai.",
-  beforeDeparture: "Thời điểm bên vận chuyển báo không được trước lúc xe rời kho.",
-  invalid: "Nhập đủ ngày và giờ.",
-} as const;

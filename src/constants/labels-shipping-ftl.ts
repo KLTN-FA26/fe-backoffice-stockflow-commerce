@@ -1,6 +1,6 @@
 /**
  * Nhãn của chuyến xe (mỗi xe của kế hoạch xếp xe là một chuyến — docs 09 §4.2 bước 6–9, BR-14, BR-15): xe của kế hoạch,
- * mốc hành trình, dỡ kiện / huỷ có kiểm soát (chuyến cũ), biên bản theo xe. Phân xe & tài xế: `labels-shipping-assignment.ts`.
+ * dỡ kiện / huỷ có kiểm soát (chuyến cũ), biên bản theo xe. Phân xe & tài xế: `labels-shipping-assignment.ts`.
  */
 
 export const SHIPPING_FTL_LABELS = {
@@ -15,32 +15,6 @@ export const SHIPPING_FTL_LABELS = {
     body: "Chuyến này đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống — hãy tự liên hệ bên vận chuyển để huỷ xe (hệ thống không huỷ giúp).",
     autoCancelled: "Hệ thống tự huỷ chuyến này vì xe không còn gì để chở (các đơn trên xe đã huỷ).",
     reason: "Lý do huỷ:",
-  },
-  /* ── Mốc hành trình (docs 09 §4.5, BR-36): Quản lý kho ghi tay khi bên vận chuyển báo lại ─────────────── */
-  milestones: {
-    title: "Mốc hành trình",
-    description:
-      "Ghi lại khi bên vận chuyển báo xe đã lấy hàng hoặc đang giao. Mỗi mốc ghi một lần, không sửa hay xoá được; khách xem các mốc này trên trang đơn.",
-    empty: "Chưa ghi mốc nào.",
-    name: {
-      PICKED_UP: "Đã lấy hàng",
-      IN_TRANSIT: "Đang giao",
-      UNKNOWN: "Mốc khác",
-    },
-    reportedAt: "Bên vận chuyển báo lúc",
-    recordedBy: "Người ghi",
-    recordedAt: "Ghi lúc",
-    add: "Ghi mốc hành trình",
-    allRecorded: "Đã ghi đủ hai mốc.",
-    notLeft: "Ghi mốc được sau khi xe rời kho (đã ký bàn giao).",
-    dialogTitle: "Ghi mốc hành trình",
-    dialogDescription:
-      "Chọn mốc bên vận chuyển vừa báo và thời điểm bên vận chuyển báo. Thời điểm không trước lúc xe rời kho và không ở tương lai.",
-    milestone: "Mốc",
-    milestonePlaceholder: "Chọn mốc",
-    reportedAtField: "Thời điểm bên vận chuyển báo",
-    submit: "Lưu mốc",
-    sort: "Mốc hành trình của chuyến",
   },
   /* ── Xe của kế hoạch (chỉ đọc, NC-1b) ───────────────────────────── */
   vehicleSpec: {
@@ -171,7 +145,6 @@ export const SHIPPING_FTL_TOAST_MESSAGES = {
     "Đã huỷ xe có kiểm soát — xe không còn gì để chở nên không có chuyến thay thế",
   planControlledCancelled: "Đã huỷ có kiểm soát kế hoạch",
   unloadOverridden: "Đã xác nhận dỡ kiện không quét",
-  milestoneRecorded: "Đã ghi mốc hành trình",
 } as const;
 
 /** Lỗi quét kiện sai xe (BE 409 PACKAGE_NOT_IN_LOAD kèm `vehicleSeq`, `loadCode`) — `{seq}` / `{code}` được thay. */

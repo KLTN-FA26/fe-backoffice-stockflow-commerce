@@ -191,6 +191,8 @@ export const SHIPPING_LIMITS = {
   /** Phân xe (hợp đồng P2): ghi chú ≤ 500; bỏ phân xe: lý do bắt buộc ≤ 500 (docs 09 BR-49). */
   assignmentNoteMax: 500,
   unassignReasonMax: 500,
+  /** Nhập thay mốc hành trình (hợp đồng P4, GT-16): lý do bắt buộc ≤ 500. */
+  journeyNoteMax: 500,
   /** Chuỗi giờ hẹn lấy hàng từ ô `datetime-local` (`yyyy-MM-ddTHH:mm`). */
   pickupAtMax: 32,
   /** Giờ của nút chọn nhanh "Hôm nay / Ngày mai" ở giờ hẹn lấy hàng (giờ bắt đầu ca kho). */

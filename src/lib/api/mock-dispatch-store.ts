@@ -139,13 +139,20 @@ export interface MockLoadedParcel {
   loadedBy: string;
 }
 
-/** Mốc hành trình Quản lý kho đã ghi (BE `LoadResponse.TrackingMilestone`, docs 09 §4.5). */
+/**
+ * Mốc hành trình (BE `LoadResponse.TrackingMilestone`, hợp đồng P4): DEPARTED / ARRIVED (kèm lô) / RETURNED do tài xế bấm hoặc Quản
+ * lý kho nhập thay (GT-16); PICKED_UP / IN_TRANSIT là mốc cũ (BE #569) — chỉ đọc, giữ giờ bên vận chuyển báo.
+ */
 export interface MockTrackingMilestone {
-  milestone: "PICKED_UP" | "IN_TRANSIT";
-  reportedAt: string;
+  milestone: "DEPARTED" | "ARRIVED" | "RETURNED" | "PICKED_UP" | "IN_TRANSIT";
+  shipmentId?: string;
+  shipmentCode?: string;
   recordedAt: string;
   recordedBy: string | null;
   recordedByName: string | null;
+  enteredOnBehalf: boolean;
+  note?: string;
+  carrierReportedAt?: string;
 }
 
 /** Lần in gần nhất của bộ chứng từ bàn giao (BE `LoadResponse.documentPack`): `hash` = dấu vết nội dung lúc in. */
@@ -189,6 +196,10 @@ export interface MockLoad {
   assignment?: MockAssignment | null;
   /** Lịch sử phân / bỏ phân xe, mới nhất trước. */
   assignmentLog?: MockAssignmentEntry[];
+  /** Về kho (COMPLETED, BR-55): lúc, người bấm, Quản lý kho nhập thay hay không (GT-16). */
+  completedAt?: string | null;
+  completedByName?: string | null;
+  completedOnBehalf?: boolean;
 }
 
 export interface DispatchState {
@@ -200,6 +211,8 @@ export interface DispatchState {
 }
 
 export const MOCK_DISPATCHER = "Nhân viên kho (mock)";
+/** Quản lý kho nhập thay mốc hành trình (GT-16). */
+export const MOCK_WAREHOUSE_MANAGER = "Quản lý kho (mock)";
 export const MOCK_COORDINATOR = "Điều phối đơn hàng (mock)";
 const SEED_AT = "2026-10-20T02:00:00Z";
 

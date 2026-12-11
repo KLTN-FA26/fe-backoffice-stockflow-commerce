@@ -5,14 +5,14 @@ import { LOAD_STATUS } from "@/constants";
 import { AssignmentDialog } from "../assignment/AssignmentDialog";
 import { AssignmentHistoryDialog } from "../assignment/AssignmentHistoryDialog";
 import { UnassignDialog } from "../assignment/UnassignDialog";
-import { MilestoneDialog } from "../ftl/MilestoneDialog";
 import { HandoverDialog } from "../handover/HandoverDialog";
+import { JourneyOnBehalfDialog } from "../journey/JourneyOnBehalfDialog";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
 
 export type LoadDialogKind =
-  "handover" | "assign" | "reassign" | "unassign" | "assignHistory" | "milestone" | null;
+  "handover" | "assign" | "reassign" | "unassign" | "assignHistory" | "journey" | null;
 
 /**
  * Hộp thoại của màn chuyến. Gắn với TRẠNG THÁI chuyến, không với quyền: ghi cache sau khi phân xe / bàn giao đổi trạng thái
@@ -56,9 +56,9 @@ export function LoadDialogs({
     return <UnassignDialog load={load} onClose={onClose} />;
   }
   if (dialog === "assignHistory") return <AssignmentHistoryDialog load={load} onClose={onClose} />;
-  // Ghi mốc hành trình (BR-36): chỉ chuyến đã rời kho
-  if (dialog === "milestone" && load.status === LOAD_STATUS.DISPATCHED) {
-    return <MilestoneDialog load={load} onClose={onClose} />;
+  // Nhập thay mốc hành trình (GT-16): chỉ chuyến đang giao — "Về kho" đưa chuyến sang COMPLETED, hộp thoại tự gỡ
+  if (dialog === "journey" && load.status === LOAD_STATUS.DISPATCHED) {
+    return <JourneyOnBehalfDialog load={load} onClose={onClose} />;
   }
   return null;
 }
