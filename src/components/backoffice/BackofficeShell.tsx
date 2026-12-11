@@ -107,6 +107,7 @@ import {
   STOCK_PACKAGE_PERMISSIONS,
   TRIAL_LABELS,
   UI_LABELS,
+  VEHICLE_PERMISSIONS,
   VEHICLE_TYPE_PERMISSIONS,
   WAREHOUSE_CAPACITY_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
@@ -733,6 +734,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: FlaskConical,
         // SCRUM-474 TRIAL-FLOW (LP2-9): chạy thử không lưu, quyền của BE `POST /load-estimates/trial`
         permission: LOAD_ESTIMATE_PERMISSIONS.create,
+      },
+      {
+        id: "vehicles",
+        label: UI_LABELS.vehicle.pageTitle,
+        href: ADMIN_ROUTES.vehicles,
+        icon: Truck,
+        // Xe của công ty theo kho (docs 09 BR-48, XR-1)
+        permission: VEHICLE_PERMISSIONS.viewPage,
       },
       {
         id: "vehicle-types",

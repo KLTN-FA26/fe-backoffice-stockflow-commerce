@@ -255,7 +255,6 @@ describe("VehicleTypeList — ngừng dùng / dùng lại", () => {
         kind: "CONTAINER",
         innerLengthMm: 5898,
         maxPayloadKg: 28200,
-        availableCount: 10,
         gussetMm: 150,
         // PUT thay thế toàn bộ: cửa của dòng được gửi lại nguyên
         doorWidthMm: 2340,
@@ -298,7 +297,7 @@ describe("VehicleTypeList — ngừng dùng / dùng lại", () => {
     await rowAction(L.deactivate);
     const dialog = await screen.findByRole("dialog");
     // Người khác sửa 20DC trước: BE đã ở version 1
-    latest.current = apiVehicleType({ version: 1, availableCount: 7 });
+    latest.current = apiVehicleType({ version: 1, name: "Container 20 ft (đã đổi)" });
     put.mockRejectedValueOnce(new ApiError(409, "OPTIMISTIC_LOCK", "changed"));
     await userEvent.click(within(dialog).getByRole("button", { name: L.deactivate }));
     expect(
@@ -313,7 +312,7 @@ describe("VehicleTypeList — ngừng dùng / dùng lại", () => {
     });
     expect(put.mock.calls[1]?.[1]).toMatchObject({
       version: 1,
-      availableCount: 7,
+      name: "Container 20 ft (đã đổi)",
       status: "INACTIVE",
     });
   });

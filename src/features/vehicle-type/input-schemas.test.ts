@@ -17,8 +17,6 @@ const valid: VehicleTypeFormInput = {
   doorWidthMm: "",
   doorHeightMm: "",
   maxPayloadKg: "3000",
-  availableCount: "2",
-  rentalPrice: "",
   status: "ACTIVE",
 };
 
@@ -32,16 +30,20 @@ function issues(overrides: Partial<VehicleTypeFormInput>) {
 }
 
 describe("vehicleTypeFormSchema — phản chiếu VehicleTypeRequest của BE", () => {
-  it("hợp lệ: cắt khoảng trắng, đổi chuỗi sang số, giá thuê trống → undefined", () => {
+  it("hợp lệ: cắt khoảng trắng, đổi chuỗi sang số", () => {
     const result = vehicleTypeFormSchema.parse(valid);
     expect(result).toMatchObject({
       name: "Xe tải 3 tấn",
       innerLengthMm: 4200,
       gussetMm: 50,
       maxPayloadKg: 3000,
-      availableCount: 2,
     });
-    expect(result.rentalPrice).toBeUndefined();
+  });
+
+  it("XR-1: không còn số xe sẵn có và giá thuê — BE tự đếm xe AVAILABLE của danh mục xe", () => {
+    const result = vehicleTypeFormSchema.parse(valid);
+    expect(result).not.toHaveProperty("availableCount");
+    expect(result).not.toHaveProperty("rentalPrice");
   });
 
   it("khe góc trống = 0 (BE: PUT thay thế toàn bộ, khe góc vắng = 0) — form luôn gửi số", () => {
@@ -127,24 +129,10 @@ describe("vehicleTypeFormSchema — phản chiếu VehicleTypeRequest của BE",
     );
   });
 
-  it("số xe ≥ 0 và ≤ 10.000; 0 hợp lệ", () => {
-    expect(issues({ availableCount: "-1" }).availableCount).toBe(MSG.countNegative);
-    expect(issues({ availableCount: "10001" }).availableCount).toBe(MSG.countTooLarge);
-    expect(issues({ availableCount: "0" }).availableCount).toBeUndefined();
-  });
-
   it("khe góc ≥ 0 và ≤ 1.000 mm", () => {
     expect(issues({ gussetMm: "-1" }).gussetMm).toBe(MSG.gussetNegative);
     expect(issues({ gussetMm: "1001" }).gussetMm).toBe(MSG.gussetTooLarge);
     expect(issues({ gussetMm: "0" }).gussetMm).toBeUndefined();
-  });
-
-  it("giá thuê (tuỳ chọn) ≥ 0, tối đa 4 số lẻ", () => {
-    expect(issues({ rentalPrice: "-1" }).rentalPrice).toBe(MSG.priceNegative);
-    expect(issues({ rentalPrice: "1.23456" }).rentalPrice).toBe(MSG.priceDigits);
-    expect(vehicleTypeFormSchema.parse({ ...valid, rentalPrice: "1500000" }).rentalPrice).toBe(
-      1500000,
-    );
   });
 
   it("mã 2–32 ký tự chữ / số / '-' / '_', bắt đầu bằng chữ hoặc số (không phân biệt hoa thường)", () => {

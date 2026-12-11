@@ -157,6 +157,17 @@ export const VEHICLE_TYPE_COLUMNS = {
   STATUS: "status",
 } as const;
 
+/** Cột danh sách xe (BE `VehicleResponse`, docs 09 BR-48). */
+export const VEHICLE_COLUMNS = {
+  ACTIONS: "actions",
+  NOTE: "note",
+  PLATE: "plate",
+  STATUS: "status",
+  UPDATED_AT: "updatedAt",
+  VEHICLE_TYPE: "vehicleType",
+  WAREHOUSE: "warehouse",
+} as const;
+
 /** Cột danh mục đơn vị sản xuất (BE `ProducerResponse`, docs 17 §4.3). */
 export const PRODUCER_COLUMNS = {
   ACTIONS: "actions",

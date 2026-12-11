@@ -66,7 +66,8 @@ export const VEHICLE_TYPE_UI_LABELS = {
     kind: "Loại",
     innerSize: "Kích thước trong (D × R × C, mm)",
     payload: "Tải trọng",
-    availableCount: "Số xe",
+    /** Số xe `AVAILABLE` của loại này ở mọi kho (XR-1) — BE đếm từ danh mục xe. */
+    availableCount: "Xe sẵn có",
     door: "Cửa (R × C, mm)",
     gusset: "Khe góc (mm)",
     status: "Trạng thái",

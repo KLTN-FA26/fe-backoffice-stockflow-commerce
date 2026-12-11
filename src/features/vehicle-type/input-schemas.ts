@@ -5,8 +5,9 @@
  *    2 × khe góc < rộng trong, khe góc < cao trong (`ck_vehicle_type_gusset_fits`);
  *  - cửa thùng (tuỳ chọn, trống = không giới hạn cửa): 1..30000 mm, rộng cửa ≤ rộng trong, cao cửa ≤ cao
  *    trong (`ck_vehicle_type_door_*`; LP3-DOOR: bộ xếp từ chối kiện không lọt cửa);
- *  - tải trọng > 0 và ≤ 100000 kg, tối đa 3 số lẻ; số xe 0..10000;
- *  - giá thuê ≥ 0 (tuỳ chọn, chỉ để tham khảo — docs 09 §4.2).
+ *  - tải trọng > 0 và ≤ 100000 kg, tối đa 3 số lẻ.
+ * Số xe sẵn có và giá thuê đã bỏ khỏi loại xe (XR-1, docs 09 BR-48, BR-12): số xe sẵn có là số xe `AVAILABLE`
+ * của loại đó trong danh mục xe theo kho, không nhập tay.
  */
 
 import { z } from "zod";
@@ -23,9 +24,6 @@ export const VEHICLE_TYPE_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{1,31}$/;
 
 const INTEGER = /^-?\d+$/;
 const payloadDecimal = new RegExp(`^-?\\d+(\\.\\d{1,${LIMITS.payloadFractionDigits}})?$`);
-const priceDecimal = new RegExp(
-  `^\\d{1,${LIMITS.rentalPriceIntegerDigits}}(\\.\\d{1,${LIMITS.rentalPriceFractionDigits}})?$`,
-);
 
 /** Người dùng Việt gõ dấu phẩy thập phân; BE nhận dấu chấm. */
 const normalise = (raw: string) => raw.trim().replace(",", ".");
@@ -92,17 +90,6 @@ const vehicleTypeFields = z.object({
         .refine((v) => Number(v) <= LIMITS.payloadMaxKg, MSG.payloadTooLarge)
         .transform(Number),
     ),
-  availableCount: wholeNumber(0, LIMITS.availableCountMax, MSG.countNegative, MSG.countTooLarge),
-  rentalPrice: z
-    .string()
-    .transform(normalise)
-    .pipe(
-      z
-        .string()
-        .refine((v) => v === "" || !v.startsWith("-"), MSG.priceNegative)
-        .refine((v) => v === "" || v.startsWith("-") || priceDecimal.test(v), MSG.priceDigits)
-        .transform((v) => (v === "" ? undefined : Number(v))),
-    ),
   status: z.enum(VEHICLE_TYPE_STATUSES),
 });
 
@@ -153,7 +140,5 @@ export interface VehicleTypeBody {
   doorWidthMm: number | null;
   doorHeightMm: number | null;
   maxPayloadKg: number;
-  availableCount: number;
-  rentalPrice?: number;
   status: VehicleTypeFormValues["status"];
 }

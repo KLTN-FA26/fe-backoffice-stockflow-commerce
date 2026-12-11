@@ -87,10 +87,6 @@ export function fill(
   const payloadOk = typeof payload === "number" && payload > 0 && payload <= L.payloadMaxKg;
   if (!payloadOk)
     problems.push({ field: "maxPayloadKg", message: "more than 0 and at most 100000 kg" });
-  if (!intIn(body.availableCount, 0, L.availableCountMax))
-    problems.push({ field: "availableCount", message: `0 to ${L.availableCountMax}` });
-  const price = typeof body.rentalPrice === "number" ? body.rentalPrice : null;
-  if (price !== null && price < 0) problems.push({ field: "rentalPrice", message: "0 or more" });
   const status = readString(body.status).toUpperCase() || row.status;
   if (!STATUSES.includes(status)) problems.push({ field: "status", message: "ACTIVE or INACTIVE" });
   return {
@@ -106,8 +102,9 @@ export function fill(
       doorWidthMm: doorWidth,
       doorHeightMm: doorHeight,
       maxPayloadKg: payloadOk ? payload : 1,
-      availableCount: typeof body.availableCount === "number" ? body.availableCount : 0,
-      rentalPrice: price,
+      // XR-1: số xe sẵn có là số xe AVAILABLE của danh mục xe, giá thuê đã bỏ — body không còn hai trường này
+      availableCount: row.availableCount,
+      rentalPrice: row.rentalPrice,
       status: status as MockVehicleStatus,
     },
   };

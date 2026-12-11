@@ -282,6 +282,8 @@ export const ADMIN_ROUTES = {
     }`,
   /** Danh mục loại xe (container, xe tải, bán tải) — BE `VehicleTypeController`, PR #153. */
   vehicleTypes: `${ADMIN_BASE}/vehicle-types`,
+  /** Xe của công ty theo kho (docs 09 BR-48, XR-1) — BE `VehicleController`. */
+  vehicles: `${ADMIN_BASE}/vehicles`,
   /** Kế hoạch xếp xe (SCRUM-287 PR F4): danh sách, lập mới, chi tiết — BE `LoadPlanController`, PR #161. */
   loadPlans: {
     list: `${ADMIN_BASE}/load-plans`,
