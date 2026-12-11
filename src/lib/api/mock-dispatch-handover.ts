@@ -3,15 +3,15 @@
  * (SPEC 04/12/2026 §4.3): bàn giao bằng bộ chứng từ đã in + tick đủ, không quét, không ký trên máy. Thứ tự: 409 INVALID_LOAD_TRANSITION,
  * 409 OPTIMISTIC_LOCK (`version`), LOAD_NOT_ASSIGNED, LOAD_DRIVER_NOT_ELIGIBLE (hợp đồng P2, BR-23), LOAD_EMPTY, rồi
  * LOAD_DOCUMENTS_NOT_PRINTED / LOAD_DOCUMENTS_OUTDATED, LOAD_DOCUMENTS_NOT_CONFIRMED (`details.missing`), rồi bàn giao là tất cả
- * hoặc không (09 BR-18): có đơn chưa được phép đi → 409 LOAD_HANDOVER_BLOCKED kèm `details.orders`; ghi nhận kết quả theo bảng
- * chuyển trạng thái docs 09 §5.
+ * hoặc không (09 BR-18): có đơn chưa được phép đi → 409 LOAD_HANDOVER_BLOCKED kèm `details.orders`. Kết quả giao (hợp đồng P5) ở
+ * `mock-dispatch-delivery-record.ts`.
  */
 
 import { isLastVehicleOf } from "./mock-dispatch-ftl-rules";
 import { contentHashOf, driverNoLongerEligible } from "./mock-dispatch-pack";
-import { MOCK_COORDINATOR, MOCK_DISPATCHER } from "./mock-dispatch-store";
-import { handoverBlocksOf, loadDetailView, shipmentDetailView } from "./mock-dispatch-view";
-import { fail, ok, validationFailed } from "./mock-route-utils";
+import { MOCK_DISPATCHER } from "./mock-dispatch-store";
+import { handoverBlocksOf, loadDetailView } from "./mock-dispatch-view";
+import { fail, ok } from "./mock-route-utils";
 
 import type { DispatchState, MockLoad, MockShipment } from "./mock-dispatch-store";
 import type { MockResponseShape } from "./mock-route-utils";
@@ -111,52 +111,4 @@ export function handover(
   load.handoverNote = text(body.note) || null;
   load.version += 1;
   return ok(loadDetailView(state, load));
-}
-
-const OUTCOME_TARGETS: Record<string, readonly string[]> = {
-  HANDED_OVER: ["DELIVERED", "DELIVERY_FAILED"],
-  DELIVERY_FAILED: ["DELIVERED", "RETURNED"],
-};
-const FAILURE_REASONS = ["CUSTOMER_ABSENT", "REFUSED", "WRONG_ADDRESS", "LOST", "DAMAGED", "OTHER"];
-
-export function recordOutcome(
-  state: DispatchState,
-  shipment: MockShipment,
-  body: Record<string, unknown>,
-): MockResponseShape {
-  const outcome = text(body.outcome);
-  if (!["DELIVERED", "DELIVERY_FAILED", "RETURNED"].includes(outcome)) {
-    return validationFailed("outcome", "must match DELIVERED, DELIVERY_FAILED or RETURNED");
-  }
-  const reason = text(body.failureReason);
-  const note = text(body.note);
-  if (outcome === "DELIVERY_FAILED") {
-    if (!FAILURE_REASONS.includes(reason))
-      return validationFailed("failureReason", "a failed delivery says why");
-    if (reason === "OTHER" && !note) return validationFailed("note", "OTHER needs a note");
-  }
-  // Cùng kết quả gửi lại → không đổi gì
-  if (shipment.status === outcome) return ok(shipmentDetailView(state, shipment));
-  if (!OUTCOME_TARGETS[shipment.status]?.includes(outcome)) {
-    return fail(
-      409,
-      "SHIPMENT_STATE_CONFLICT",
-      `Shipment ${shipment.code} is ${shipment.status}; it cannot become ${outcome}`,
-    );
-  }
-  const at = stamp();
-  shipment.status = outcome as MockShipment["status"];
-  shipment.outcomeAt = at;
-  if (outcome === "DELIVERY_FAILED") {
-    shipment.failureReason = reason;
-    shipment.failureNote = note || null;
-  }
-  shipment.version += 1;
-  shipment.timeline.push({
-    status: shipment.status,
-    occurredAt: at,
-    recordedByName: MOCK_COORDINATOR,
-    note: note || null,
-  });
-  return ok(shipmentDetailView(state, shipment));
 }

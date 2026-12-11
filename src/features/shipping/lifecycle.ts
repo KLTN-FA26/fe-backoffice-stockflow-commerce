@@ -42,6 +42,7 @@ export type LoadActionCode =
   | "reassign"
   | "unassign"
   | "recordMilestone"
+  | "recordIncident"
   | "recordOutcome";
 
 interface LoadAction {
@@ -83,6 +84,13 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
     code: "recordMilestone",
     permission: FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
     fromStatuses: [DISPATCHED],
+  },
+  // BR-53 (hợp đồng P5 `POST loads/{id}/incidents`): Quản lý kho ghi sự cố vận chuyển rời — chuyến đang giao, hoặc đã về kho
+  // (phải có sự cố trước khi ghi giảm thùng mất / hư). ASSUMPTION: hợp đồng chưa nêu trạng thái chuyến — BE quyết, phải re-check.
+  {
+    code: "recordIncident",
+    permission: FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
+    fromStatuses: [DISPATCHED, COMPLETED],
   },
   // Ghi kết quả giao từng lô (ở trang lô giao): UPDATE + APPROVE (shipment-lifecycle `canRecord`); từ chuyến chỉ là lối tắt.
   {

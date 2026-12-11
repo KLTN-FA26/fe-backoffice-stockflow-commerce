@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { CheckCircle2, PackageX, Pencil, Undo2 } from "lucide-react";
+import { ClipboardCheck, Pencil } from "lucide-react";
 
-import { UI_LABELS } from "@/constants";
+import { DELIVERY_RECORD_DIALOG_LABELS, UI_LABELS } from "@/constants";
 import { BackToOrderButton } from "@/components/backoffice/BackToOrder";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { SplitActions } from "@/components/shared/SplitActions";
@@ -16,15 +16,9 @@ import {
 import { ShipmentCancelAction, useCanCancelShipment } from "./ShipmentCancelAction";
 
 import type { ReactNode } from "react";
-import type { DeliveryOutcome } from "@/constants";
 import type { Shipment } from "@/features/shipping/types";
 
 const L = UI_LABELS.shipping.shipment;
-const OUTCOME_ICON = {
-  DELIVERED: CheckCircle2,
-  DELIVERY_FAILED: PackageX,
-  RETURNED: Undo2,
-} as const;
 
 /** "Về đơn …" là nút phụ (viền), không tranh nút chính với việc của lô. */
 const SECONDARY =
@@ -32,23 +26,23 @@ const SECONDARY =
 
 /**
  * Thao tác ở đầu trang chi tiết lô giao (backoffice-erp-ui mục 24): MỘT nút chính + "▾" mở các việc còn lại, "Về đơn …" là
- * nút phụ cạnh đó. Thứ tự: ghi nhận kết quả → sửa kết quả / lý do → tải PDF biên bản → huỷ lô (chữ đỏ, cuối). Việc đầu
+ * nút phụ cạnh đó. Thứ tự: nhập thay kết quả giao (GT-16) → sửa kết quả / lý do → tải PDF biên bản → huỷ lô (chữ đỏ, cuối). Việc đầu
  * tiên có mặt là nút chính. Mỗi việc tự giữ hộp thoại của nó. Quyền và trạng thái do các hàm gate quyết định (UI-only —
  * Backend phải re-check).
  */
 export function ShipmentActions({
   data,
-  outcomes,
+  canRecord,
   canCorrect,
-  onOutcome,
+  onRecord,
   onCorrect,
 }: {
   data: Shipment;
-  /** Kết quả ghi nhận được (`allowedOutcomes`). */
-  outcomes: readonly DeliveryOutcome[];
+  /** Nhập thay kết quả giao được (`canRecordOnBehalf`). */
+  canRecord: boolean;
   /** Sửa tay kết quả giao được (`canCorrectOutcome`). */
   canCorrect: boolean;
-  onOutcome: (outcome: DeliveryOutcome) => void;
+  onRecord: () => void;
   onCorrect: () => void;
 }) {
   const { shipment } = data;
@@ -59,16 +53,20 @@ export function ShipmentActions({
   const [noteError, setNoteError] = useState<string | null>(null);
 
   const items: { key: string; node: ReactNode }[] = [
-    ...outcomes.map((value) => ({
-      key: value,
-      node: (
-        <ActionTrigger
-          icon={OUTCOME_ICON[value]}
-          label={L.outcomeAction[value]}
-          onClick={() => onOutcome(value)}
-        />
-      ),
-    })),
+    ...(canRecord
+      ? [
+          {
+            key: "record",
+            node: (
+              <ActionTrigger
+                icon={ClipboardCheck}
+                label={DELIVERY_RECORD_DIALOG_LABELS.action}
+                onClick={onRecord}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(canCorrect
       ? [
           {

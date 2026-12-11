@@ -14,6 +14,7 @@ import { beDownloadLinkSchema } from "./attached-files-schemas";
 import { beOutcomeCorrectionListSchema } from "./outcome-evidence-schemas";
 import { SHIPMENTS_PATH } from "./shipment-api";
 
+import type { DeliveryUploadKind } from "@/constants";
 import type { DirectUploadProgress } from "@/lib/api/direct-upload";
 import type { OutcomeCorrection } from "./outcome-evidence-schemas";
 
@@ -29,6 +30,8 @@ const UPLOAD_PATH: Record<OutcomeEvidencePurpose, string> = {
 export interface UploadOutcomeEvidenceInput {
   shipmentId: string;
   purpose: OutcomeEvidencePurpose;
+  /** Hợp đồng P5: loại file của kết quả giao (POD / ảnh thất bại / ảnh thùng / ảnh sự cố); sửa kết quả không gửi. */
+  kind?: DeliveryUploadKind;
   file: File;
   signal?: AbortSignal;
   onProgress?: (progress: DirectUploadProgress) => void;
@@ -38,6 +41,7 @@ export interface UploadOutcomeEvidenceInput {
 export function uploadOutcomeEvidence({
   shipmentId,
   purpose,
+  kind,
   file,
   signal,
   onProgress,
@@ -49,7 +53,7 @@ export function uploadOutcomeEvidence({
     declare: async (declaration, abort) => {
       const { data } = await api.post<unknown>(
         `${shipmentBase(shipmentId)}/${UPLOAD_PATH[purpose]}`,
-        declaration,
+        kind ? { ...declaration, kind } : declaration,
         { signal: abort },
       );
       return uploadSlotSchema.parse(data);

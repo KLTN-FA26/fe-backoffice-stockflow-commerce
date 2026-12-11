@@ -13,13 +13,10 @@ import { z } from "zod";
 import { PACKAGE_API_STATUSES, PACK_SHIPMENT_API_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
-export const count = z.number().int().min(0);
-export const measure = z.number().nonnegative();
-export const isoInstant = z.iso.datetime({ offset: true });
+import { deliveryRecordFields } from "./delivery-record-schemas";
+import { count, isoInstant, measure, tolerantEnum } from "./schema-primitives";
 
-export function tolerantEnum<const T extends readonly [string, ...string[]]>(values: T) {
-  return z.enum([...values, "UNKNOWN"]).catch("UNKNOWN");
-}
+export { count, isoInstant, measure, tolerantEnum } from "./schema-primitives";
 
 /** `ShipmentStatus` của lô giao (docs 09 §5). */
 export const shipmentStatusSchema = tolerantEnum(PACK_SHIPMENT_API_STATUSES);
@@ -121,4 +118,6 @@ export const beShipmentSchema = z.object({
    * ngày khác ngày này là một lần giao mới (hoá đơn cũ bị giảm về 0, lập hoá đơn mới). Null / vắng (BE cũ) với lô khác.
    */
   undoneDeliveredAt: isoInstant.nullish(),
+  /** P5: kết quả giao (tài xế ghi / Quản lý kho nhập thay) kèm từng thùng — vắng khi lô chưa có kết quả. */
+  ...deliveryRecordFields,
 });

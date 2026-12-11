@@ -6,8 +6,8 @@ import { SHIPMENT_PERMISSIONS } from "@/constants";
 import { useCan } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import {
-  allowedOutcomes,
   canCorrectOutcome,
+  canRecordOnBehalf,
   noOutcomeReason,
 } from "@/features/shipping/shipment-lifecycle";
 import { useShipment } from "@/features/shipping/queries";
@@ -15,8 +15,9 @@ import { Alert } from "@/components/shared/Alert";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { RefetchErrorNotice } from "./primitives";
+import { DeliveryRecordDialog } from "./delivery-record/DeliveryRecordDialog";
 import { CorrectionDialog } from "./shipment/CorrectionDialog";
-import { OutcomeDialog } from "./shipment/OutcomeDialog";
+import { DeliveryRecordCard } from "./shipment/DeliveryRecordCard";
 import { ShipmentActions } from "./shipment/ShipmentActions";
 import { ShipmentDetails } from "./shipment/ShipmentDetails";
 import { ShipmentInfoCard } from "./shipment/ShipmentInfoCard";
@@ -25,13 +26,11 @@ import { ShippingLoadError } from "./ShippingLoadError";
 import { ShippingPermissionGate } from "./ShippingPermissionGate";
 import { useShippingActor } from "./useShippingActor";
 
-import type { DeliveryOutcome } from "@/constants";
-
 function ShipmentBody({ id }: { id: string }) {
   const canRead = useCan(SHIPMENT_PERMISSIONS.read);
   const actor = useShippingActor();
   const query = useShipment(id, { enabled: canRead });
-  const [outcome, setOutcome] = useState<DeliveryOutcome | null>(null);
+  const [recording, setRecording] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   useBreadcrumbLabel(id, query.data?.shipment.code);
 
@@ -46,11 +45,10 @@ function ShipmentBody({ id }: { id: string }) {
   const data = query.data;
   if (!data) return <ShippingLoadError error={query.error} onRetry={() => void query.refetch()} />;
   const { shipment } = data;
-  const outcomes = allowedOutcomes(shipment, actor);
+  const canRecord = canRecordOnBehalf(shipment, actor);
   const canCorrect = canCorrectOutcome(shipment, actor);
 
-  const noActionsReason =
-    outcomes.length === 0 && !canCorrect ? noOutcomeReason(shipment, actor) : null;
+  const noActionsReason = !canRecord && !canCorrect ? noOutcomeReason(shipment, actor) : null;
 
   return (
     // Object page ERP (backoffice-erp-ui B10–B11): đầu trang (mã lô + trạng thái + thao tác) → khung hồ sơ với vòng đời →
@@ -67,20 +65,25 @@ function ShipmentBody({ id }: { id: string }) {
         actions={
           <ShipmentActions
             data={data}
-            outcomes={outcomes}
+            canRecord={canRecord}
             canCorrect={canCorrect}
-            onOutcome={setOutcome}
+            onRecord={() => setRecording(true)}
             onCorrect={() => setCorrecting(true)}
           />
         }
       />
       <div className="space-y-5">
+        {/* P5: kết quả tài xế ghi / Quản lý kho nhập thay, kèm từng thùng (docs 09 §4.3, BR-50, BR-52) */}
+        {data.deliveryRecord && <DeliveryRecordCard data={data} record={data.deliveryRecord} />}
         <ShipmentDetails data={data} />
-        {/* Biên bản ký nhận chỉ có nghĩa khi lô đã giao thành công — chưa giao thì ẩn cả khối */}
-        {shipment.status === "DELIVERED" && <ShipmentPodFiles shipment={shipment} />}
+        {/* Biên bản ký nhận kiểu cũ (lô giao trước P5, không có bản ghi giao): chỉ khi lô đã giao thành công. Lô có bản ghi
+            giao thì POD nằm trong khối "Kết quả giao". */}
+        {shipment.status === "DELIVERED" && !data.deliveryRecord && (
+          <ShipmentPodFiles shipment={shipment} />
+        )}
       </div>
-      {outcome && outcomes.includes(outcome) && (
-        <OutcomeDialog data={data} outcome={outcome} onClose={() => setOutcome(null)} />
+      {recording && canRecord && (
+        <DeliveryRecordDialog data={data} onClose={() => setRecording(false)} />
       )}
       {correcting && canCorrect && (
         <CorrectionDialog data={data} onClose={() => setCorrecting(false)} />
@@ -89,7 +92,7 @@ function ShipmentBody({ id }: { id: string }) {
   );
 }
 
-/** Chi tiết lô giao (BE `GET /fulfillment/shipments/{id}`): kiện, lịch sử, ghi nhận kết quả giao, biên bản giao nhận (POD). */
+/** Chi tiết lô giao (BE `GET /fulfillment/shipments/{id}`): kiện, lịch sử, kết quả giao từng thùng, nhập thay kết quả giao, biên bản giao nhận (POD). */
 export function ShipmentScreen({ id }: { id: string }) {
   return (
     <ShippingPermissionGate permissions={[SHIPMENT_PERMISSIONS.viewPage]}>

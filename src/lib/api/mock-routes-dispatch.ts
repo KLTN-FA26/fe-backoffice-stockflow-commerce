@@ -4,7 +4,8 @@
  * tải lên file vận đơn). Chỉ dùng khi USE_MOCK=true. Trả đúng errorCode BE để FE map lỗi tiếng Việt. Quyền lấy từ phiên mock
  * như BE `@RequiresPermission`: fulfillment-dispatch:UPDATE cho phân xe / in bộ chứng từ / bàn giao, fulfillment-shipments:READ
  * cho lịch sử phân xe, fulfillment-controlled-cancellations:UPDATE cho huỷ có kiểm soát (chuyến cũ),
- * fulfillment-delivery-outcomes:UPDATE (+ APPROVE cho ĐÃ GIAO / GIAO THẤT BẠI) cho kết quả giao,
+ * fulfillment-delivery-outcomes:UPDATE + APPROVE cho nhập thay kết quả giao (hợp đồng P5), fulfillment-tracking-milestones:UPDATE
+ * cho ghi sự cố vận chuyển,
  * fulfillment-delivery-corrections:UPDATE cho sửa tay kết quả giao, fulfillment-tracking-milestones:UPDATE cho nhập thay mốc hành trình (GT-16).
  */
 
@@ -31,10 +32,12 @@ import {
   removeShipments,
   scanPreview,
 } from "./mock-dispatch-pack";
-import { handover, recordOutcome } from "./mock-dispatch-handover";
+import { cartonsView, recordDelivery, recordIncident } from "./mock-dispatch-delivery-record";
+import { handover } from "./mock-dispatch-handover";
 import { scan, unscan } from "./mock-dispatch-rules";
 import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
 import {
+  deliveryFileLink,
   keepOutcomeEvidence,
   outcomeEvidenceError,
   registerAttachedFilesMockRoutes,
@@ -123,30 +126,30 @@ function registerShipmentRoutes(): void {
     withShipment(config, (state, shipment) => ok(shipmentDetailView(state, shipment))),
   );
 
+  // Hợp đồng P5 (GT-16): Quản lý kho nhập thay kết quả giao — UPDATE (+ APPROVE như endpoint cũ); POD được giữ làm biên bản
   registerMockRoute("POST", `${SHIPMENTS}/:id/delivery-outcome`, async (config) => {
     const body = parseJsonBody(config.data);
     const actor = await currentActor();
-    // 09 BR-02: endpoint cần delivery-outcomes:UPDATE; ĐÃ GIAO / THẤT BẠI cần thêm :APPROVE
-    if (!actor.can(OUTCOME.update)) return forbidden();
-    if (body.outcome !== "RETURNED" && !actor.can(OUTCOME.approve)) return forbidden();
-    // Chốt 04/12/2026: ĐÃ GIAO bắt buộc 1–5 file bằng chứng, kết quả khác không kèm file
-    const id = routeParam(config, "id");
-    const ids = body.evidenceUploadIds;
-    if (body.outcome === "DELIVERED") {
-      const refused = outcomeEvidenceError(id, ids);
-      if (refused) return refused;
-    } else if (Array.isArray(ids) && ids.length > 0) {
-      return fail(400, "VALIDATION_FAILED", "Only a delivery takes evidence files", [
-        { field: "evidenceUploadIds", message: "only with DELIVERED" },
-      ]);
-    }
+    if (!actor.can(OUTCOME.update) || !actor.can(OUTCOME.approve)) return forbidden();
     const answer = await withShipment(config, (state, shipment) =>
-      recordOutcome(state, shipment, body),
+      recordDelivery(state, shipment, body),
     );
-    if (body.outcome === "DELIVERED" && answer.status < 300)
-      await keepOutcomeEvidence(id, (ids as unknown[]).map(String), actor.userId);
+    if (answer.status < 300 && body.result !== "FAILED") {
+      await keepOutcomeEvidence(
+        routeParam(config, "id"),
+        (Array.isArray(body.podUploadIds) ? body.podUploadIds : []).map(String),
+        actor.userId,
+      );
+    }
     return answer;
   });
+  registerMockRoute("GET", `${SHIPMENTS}/:id/cartons`, async (config) => {
+    if (!(await currentActor()).can(FULFILLMENT_SHIPMENT_READ)) return forbidden();
+    return withShipment(config, (_state, shipment) => ok(cartonsView(shipment)));
+  });
+  registerMockRoute("GET", `${SHIPMENTS}/:id/files/:fileId/download-url`, (config) =>
+    Promise.resolve(deliveryFileLink(routeParam(config, "fileId"))),
+  );
 
   // Docs 09 §4.3 bước 5 (E17): sửa tay ĐÃ GIAO ↔ GIAO THẤT BẠI; audit r3 EINV-1 `undoneDeliveredAt`
   registerMockRoute("POST", `${SHIPMENTS}/:id/delivery-outcome-correction`, async (config) => {
@@ -279,6 +282,15 @@ export function registerDispatchMockRoutes(): void {
     withLoad(config, FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update, (state, load) =>
       recordMilestone(state, load, parseJsonBody(config.data)),
     ),
+  );
+  // Hợp đồng P5 (BR-53): Quản lý kho ghi sự cố vận chuyển rời — cùng quyền với nhập thay mốc
+  registerMockRoute("POST", `${LOADS}/:id/incidents`, (config) =>
+    withLoad(config, FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update, (state, load) =>
+      recordIncident(state, load, parseJsonBody(config.data)),
+    ),
+  );
+  registerMockRoute("GET", `${LOADS}/:id/files/:fileId/download-url`, (config) =>
+    Promise.resolve(deliveryFileLink(routeParam(config, "fileId"))),
   );
   registerMockRoute("POST", `${LOADS}/:id/unloads`, (config) =>
     withLoad(config, DISPATCH_UPDATE, (state, load) =>

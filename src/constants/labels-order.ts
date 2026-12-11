@@ -76,6 +76,8 @@ export const ORDER_DELIVERY_FAILURE_REASONS = [
   "CUSTOMER_ABSENT",
   "REFUSED",
   "WRONG_ADDRESS",
+  // P5 (docs 09 §4.3 bước 3): xe gặp sự cố trên đường — lỗi bên bán
+  "VEHICLE_ISSUE",
   "LOST",
   "DAMAGED",
   "OTHER",
@@ -85,6 +87,7 @@ export const ORDER_DELIVERY_FAILURE_LABELS = {
   CUSTOMER_ABSENT: "Khách vắng mặt",
   REFUSED: "Khách từ chối nhận",
   WRONG_ADDRESS: "Sai địa chỉ",
+  VEHICLE_ISSUE: "Xe gặp sự cố",
   LOST: "Thất lạc hàng",
   DAMAGED: "Hàng hư hỏng",
   OTHER: "Lý do khác",
@@ -138,6 +141,8 @@ export const ORDER_REMAINDER_CLOSURE_HISTORY_REASON_LABELS: Readonly<Record<stri
 export const ORDER_SHIPMENT_STATUSES = [
   "HANDED_OVER",
   "DELIVERED",
+  // P5 (docs 09 §5.1): có thùng bị từ chối / thiếu
+  "DELIVERED_WITH_EXCEPTIONS",
   "DELIVERY_FAILED",
   "RETURNED",
 ] as const;
@@ -149,6 +154,7 @@ export const ORDER_SHIPMENT_READ_STATUSES = [...ORDER_SHIPMENT_STATUSES, "UNKNOW
 export const ORDER_SHIPMENT_STATUS_DISPLAY = {
   HANDED_OVER: "Handed Over",
   DELIVERED: "Delivered",
+  DELIVERED_WITH_EXCEPTIONS: "Delivered with Exceptions",
   DELIVERY_FAILED: "Delivery Failed",
   RETURNED: "Returned",
   UNKNOWN: "UNKNOWN",

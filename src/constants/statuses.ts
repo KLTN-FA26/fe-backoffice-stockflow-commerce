@@ -232,6 +232,8 @@ export const PACK_SHIPMENT_API_STATUSES = [
   "READY_TO_DISPATCH",
   "HANDED_OVER",
   "DELIVERED",
+  // P5 (docs 09 §5.1, BR-52): khách nhận hàng, có thùng bị từ chối theo tiêu chí hoặc thiếu
+  "DELIVERED_WITH_EXCEPTIONS",
   "DELIVERY_FAILED",
   "RETURNED",
   "CANCELLED",
@@ -242,6 +244,7 @@ export const PACK_SHIPMENT_STATUS = {
   READY_TO_DISPATCH: "READY_TO_DISPATCH",
   HANDED_OVER: "HANDED_OVER",
   DELIVERED: "DELIVERED",
+  DELIVERED_WITH_EXCEPTIONS: "DELIVERED_WITH_EXCEPTIONS",
   DELIVERY_FAILED: "DELIVERY_FAILED",
   RETURNED: "RETURNED",
   CANCELLED: "CANCELLED",
@@ -267,6 +270,7 @@ export const PACK_SHIPMENT_STATUS_DISPLAY = {
   READY_TO_DISPATCH: "Ready to Dispatch",
   HANDED_OVER: "Handed Over",
   DELIVERED: "Delivered",
+  DELIVERED_WITH_EXCEPTIONS: "Delivered with Exceptions",
   DELIVERY_FAILED: "Delivery Failed",
   RETURNED: "Returned",
   CANCELLED: "Cancelled",
@@ -415,9 +419,6 @@ export const UNLOAD_REASON_CODE = {
   KIEN_KHONG_VUA: "KIEN_KHONG_VUA",
   KHAC: "KHAC",
 } as const satisfies Record<string, UnloadReasonCode>;
-
-/** BE `DispatchController` / `DeliveryOutcomeRequest.outcome` — kết quả bên vận chuyển báo lại (docs 09 §4.3). */
-export const DELIVERY_OUTCOMES = ["DELIVERED", "DELIVERY_FAILED", "RETURNED"] as const;
 
 /**
  * Mốc hành trình của chuyến (docs 09 §4.5, BR-51, BR-55; hợp đồng P4): tài xế bấm trên app — rời kho (`DEPARTED`), đã tới nơi
@@ -668,7 +669,6 @@ export const ORDER_STATUS_GROUP_DISPLAY = {
 } as const satisfies Record<OrderStatusGroup, string>;
 export type LoadStatus = (typeof LOAD_STATUSES)[number];
 export type ShipmentApiStatus = (typeof PACK_SHIPMENT_API_STATUSES)[number];
-export type DeliveryOutcome = (typeof DELIVERY_OUTCOMES)[number];
 
 // Backend StockAdjustmentStatus (SCRUM-424); preserve wire values.
 export const STOCK_ADJUSTMENT_STATUSES = [

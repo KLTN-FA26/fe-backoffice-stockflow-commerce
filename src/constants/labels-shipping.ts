@@ -29,6 +29,10 @@ import {
   SHIPPING_OUTCOME_DIALOG_EXTRA,
   SHIPPING_OUTCOME_ERROR_MESSAGES,
 } from "./labels-shipping-outcome";
+import {
+  DELIVERY_RECORD_ERROR_MESSAGES,
+  DELIVERY_RECORD_TOAST_MESSAGES,
+} from "./labels-shipping-delivery-record";
 import { SHIPPING_WAYBILL_LABELS } from "./labels-shipping-waybill";
 import { SHIPPING_LIMITS } from "./numbers";
 
@@ -242,8 +246,7 @@ export const SHIPPING_UI_LABELS = {
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem lô giao.",
       terminal: "Lô đã có kết quả cuối — không còn thao tác.",
-      needsApproval:
-        'Ghi kết quả giao ("đã giao", "giao thất bại", "hàng hoàn về kho") cần quyền phê duyệt kết quả giao.',
+      needsApproval: "Nhập thay kết quả giao cần quyền phê duyệt kết quả giao.",
     },
     deliveryNote: {
       button: "Xem PDF biên bản",
@@ -254,20 +257,7 @@ export const SHIPPING_UI_LABELS = {
     lifecycle: "Vòng đời lô giao",
     profile: "Thông tin lô giao",
     historyRow: (count: number) => `Lịch sử (${count})`,
-    outcomeAction: {
-      DELIVERED: "Ghi nhận đã giao",
-      DELIVERY_FAILED: "Ghi nhận giao thất bại",
-      RETURNED: "Ghi nhận hàng hoàn về kho",
-    },
     outcomeDialog: {
-      DELIVERED: { title: "Ghi nhận đã giao" },
-      DELIVERY_FAILED: { title: "Ghi nhận giao thất bại" },
-      // WF-05 BO-05 + D58: nói rõ hậu quả cho đơn và tiền theo lý do — không sửa lại được
-      RETURNED: {
-        title: "Ghi nhận hàng hoàn về kho",
-        description:
-          "Bên vận chuyển đã trả kiện về kho. Lý do không do lỗi bên vận chuyển: đơn tạm giữ, kho chỉ nhập hàng khi xác nhận phiếu nhập hàng hoàn, tiền giữ nguyên; Sale quyết giao lại (riêng hoặc kèm đợt sau) hay chấm dứt phần chưa giao trong hạn khách trả lời. Hàng hư hỏng / thất lạc do bên vận chuyển: phần hàng của lô bị đóng khỏi đơn, tiền được tính khi Quản lý kho xác nhận phiếu. Ghi nhận này không sửa lại được.",
-      },
       reason: "Lý do",
       reasonPlaceholder: "Chọn lý do",
       note: "Ghi chú nội bộ",
@@ -293,6 +283,7 @@ export const SHIPPING_TOAST_MESSAGES = {
   ...SHIPPING_HANDOVER_TOAST_MESSAGES,
   ...SHIPPING_ASSIGNMENT_TOAST_MESSAGES,
   ...SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
+  ...DELIVERY_RECORD_TOAST_MESSAGES,
 } as const;
 
 /**
@@ -332,6 +323,8 @@ export const SHIPPING_ERROR_MESSAGES = {
   TRACKING_MILESTONE_ALREADY_RECORDED:
     "Mốc này đã được ghi cho chuyến — mỗi mốc chỉ ghi một lần và không sửa được.",
   ...SHIPPING_JOURNEY_ERROR_MESSAGES,
+  // Kết quả giao từng thùng, sự cố vận chuyển (hợp đồng P5 §Lỗi, BR-50, BR-52, BR-53)
+  ...DELIVERY_RECORD_ERROR_MESSAGES,
   // 400 — mã chuyến (BR-24, dạng SFC-…-Luhn): tìm / quét mã đúng dạng của hệ thống mà sai số kiểm tra → 400
   WAYBILL_CHECK_DIGIT_INVALID:
     "Số kiểm tra của mã chuyến không khớp — kiểm tra lại mã rồi thử lại.",

@@ -235,6 +235,26 @@ function registerDownload(kind: ShippingFileKind, base: string): void {
   });
 }
 
+/**
+ * Hợp đồng P5: file đã tải xong (đã PUT) cho đúng lô — `null` nếu id lạ / chưa nhận byte / của lô khác. Mock không kiểm `kind`.
+ */
+export function receivedDeliveryUpload(shipmentId: string, id: string) {
+  const upload = uploads.get(id);
+  if (!upload?.received || upload.ownerId !== shipmentId) return null;
+  return { fileId: id, fileName: upload.fileName, contentType: upload.contentType };
+}
+
+/** Link tải của file kết quả giao / sự cố (`…/files/{fileId}/download-url`) — mock: id là `uploadId`. */
+export function deliveryFileLink(fileId: string): MockResponseShape {
+  const upload = uploads.get(fileId);
+  if (!upload?.received) return fail(404, "NOT_FOUND", "No such file");
+  const url =
+    typeof URL.createObjectURL === "function"
+      ? URL.createObjectURL(upload.received)
+      : `/__mock-storage/shipping/download/${fileId}`;
+  return ok({ url, expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() });
+}
+
 const EVIDENCE_MAX = 5;
 const EVIDENCE_STATUSES = new Set(["HANDED_OVER", "DELIVERY_FAILED", "DELIVERED"]);
 

@@ -253,6 +253,36 @@ export {
 export { SHIPPING_ASSIGNMENT_BUSY_MESSAGES } from "./labels-shipping-assignment";
 export { SHIPPING_JOURNEY_PENDING_MESSAGE } from "./labels-shipping-journey";
 export {
+  CARTON_OUTCOME_LABELS,
+  CARTON_OUTCOMES,
+  CARTON_REFUSAL_REASON_LABELS,
+  CARTON_REFUSAL_REASONS,
+  DAMAGE_REFUSAL_REASONS,
+  DELIVERY_FAILURE_REASON_LABELS,
+  DELIVERY_RECORD_DETAIL_MESSAGES,
+  DELIVERY_RECORD_DIALOG_LABELS,
+  DELIVERY_RECORD_ERROR_MESSAGES,
+  DELIVERY_RECORD_FAILURE_REASONS,
+  DELIVERY_RECORD_FIELD_MESSAGES,
+  DELIVERY_RECORD_LABELS,
+  DELIVERY_RECORD_LIMITS,
+  DELIVERY_RECORD_SETTLED_MESSAGE,
+  DELIVERY_RESULT_LABELS,
+  DELIVERY_RESULTS,
+  DELIVERY_UPLOAD_KINDS,
+  INCIDENT_TYPE_LABELS,
+  INCIDENT_TYPES,
+  TRANSPORT_INCIDENT_LABELS,
+} from "./labels-shipping-delivery-record";
+export type {
+  CartonOutcome,
+  CartonRefusalReason,
+  DeliveryRecordFailureReason,
+  DeliveryResult,
+  DeliveryUploadKind,
+  IncidentType,
+} from "./labels-shipping-delivery-record";
+export {
   SHIPPING_WRONG_VEHICLE_MESSAGE,
   SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE,
 } from "./labels-shipping-ftl";
@@ -544,7 +574,6 @@ export {
   QUOTE_FEE_LABELS,
   SALES_ONBOARDING_PAYMENT_TERMS,
   DELIVERY_MODES,
-  DELIVERY_OUTCOMES,
   LOAD_PLAN_ESTIMATE_FLAGS,
   LOAD_PLAN_SELECTION_MODE,
   LOAD_PLAN_SELECTION_MODES,
@@ -640,7 +669,6 @@ export type {
   QuoteFeeKind,
   TrackingMilestoneCode,
   JourneyMilestoneCode,
-  DeliveryOutcome,
   LoadPlanEstimateFlag,
   LoadPlanSelectionMode,
   LoadPlanStatus,
