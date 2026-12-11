@@ -53,6 +53,8 @@ const ENUM_LABELS: Readonly<Record<string, string>> = {
   LOADING: "Đang xếp xe",
   IN_PROGRESS: "Đang làm",
   PLANNED: "Đã lên kế hoạch",
+  // Chuyến xe (docs 09 §5.2, XR-2); VEHICLE_BOOKED chỉ còn ở dữ liệu cũ
+  ASSIGNED: "Đã phân xe",
   VEHICLE_BOOKED: "Đã đặt xe",
   DRAFT: "Đang đếm",
   IN_PRODUCTION: "Đang sản xuất",

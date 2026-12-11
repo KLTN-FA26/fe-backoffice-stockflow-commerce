@@ -158,6 +158,9 @@ export const VEHICLE_ERROR_MESSAGES: Record<string, string> = {
   VEHICLE_WAREHOUSE_INACTIVE: "Kho này đang không hoạt động.",
   VEHICLE_WAREHOUSE_BY_TRANSFER: "Muốn đổi kho của xe, hãy dùng thao tác Chuyển kho.",
   VEHICLE_TRANSFER_SAME_WAREHOUSE: "Xe đã thuộc kho này.",
+  // Docs 09 BR-49 (XR-2): xe đang ở chuyến Đã phân xe / Đã bàn giao chưa về kho; có mã chuyến thì dùng `VEHICLE_ON_TRIP_MESSAGE`
+  VEHICLE_ON_TRIP:
+    "Xe đang ở một chuyến chưa về kho — bỏ phân xe ở chuyến đó (hoặc chờ xe về kho) rồi thử lại.",
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho.",
   OUT_OF_DATA_SCOPE: "Bạn chỉ khai báo được xe cho kho mình quản lý.",
   OPTIMISTIC_LOCK: "Người khác vừa sửa xe này — đã tải lại, hãy thử lại.",
@@ -165,6 +168,10 @@ export const VEHICLE_ERROR_MESSAGES: Record<string, string> = {
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
   generic: "Không lưu được — thử lại sau.",
 };
+
+/** `VEHICLE_ON_TRIP` có mã chuyến (`details.loadCode`): nêu chuyến đang giữ xe. */
+export const VEHICLE_ON_TRIP_MESSAGE = (loadCode: string) =>
+  `Xe đang ở chuyến ${loadCode} chưa về kho — bỏ phân xe ở chuyến đó (hoặc chờ xe về kho) rồi thử lại.`;
 
 export const VEHICLE_TOAST_MESSAGES = {
   created: "Đã khai báo xe",

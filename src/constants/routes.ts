@@ -207,13 +207,11 @@ export const ADMIN_ROUTES = {
     list: `${ADMIN_BASE}/shipments`,
     detail: (id: string) => `${ADMIN_BASE}/shipments/${id}`,
   },
-  /** Chuyến xe: đặt xe, mã vận đơn, quét kiện lên xe, bàn giao bên vận chuyển (BE `DispatchController`, docs 09 §4.2). */
+  /** Chuyến xe: phân xe & tài xế, bộ chứng từ, bàn giao (BE `DispatchController`, docs 09 §4.2, XR-2). */
   loads: {
     list: `${ADMIN_BASE}/loads`,
     detail: (id: string) => `${ADMIN_BASE}/loads/${id}`,
     manifest: (id: string) => `${ADMIN_BASE}/loads/${id}/manifest`,
-    /** Nhập mã vận đơn hàng loạt từ file (BE `WaybillImportController`, docs 09 §4.4). */
-    waybillImport: `${ADMIN_BASE}/loads/waybill-import`,
   },
   /** Danh mục kho — BE `WarehouseController` (resource `warehouse-warehouses`, docs 06 §4.1 bước 1). */
   warehouses: {

@@ -18,6 +18,7 @@ import {
   readParams,
   readString,
 } from "./mock-routes-purchase-orders-store";
+import { onTrip, vehicleTrip } from "./mock-trip-holds";
 import { getVehicleTypeStore } from "./mock-vehicle-type-store";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
@@ -87,6 +88,17 @@ function view(v: MockVehicle) {
     warehouseCode: w?.prefix,
     warehouseName: w?.name,
   };
+}
+
+/** Xe của danh mục mock — ứng viên của form phân xe chuyến (hợp đồng P2 `assignment-options`). */
+export function mockFleetVehicles() {
+  return [...store().values()].map((v) => ({
+    vehicleId: v.vehicleId,
+    plate: v.plate,
+    status: v.status,
+    warehouseId: v.warehouseId,
+    vehicleTypeCode: getVehicleTypeStore().get(v.vehicleTypeId)?.code,
+  }));
 }
 
 const log = (v: MockVehicle, kind: string, extra: Partial<MockChange> = {}) =>
@@ -238,23 +250,28 @@ export function registerVehicleMockRoutes(): void {
       return ok(view(v));
     }),
   );
-  registerMockRoute("POST", `${PATH}/:id/status`, (config) =>
-    guarded(VEHICLE_PERMISSIONS.update, () => {
+  registerMockRoute("POST", `${PATH}/:id/status`, async (config) => {
+    // Docs 09 BR-49: xe đang ở chuyến ASSIGNED / DISPATCHED không Ngưng / Bảo dưỡng được
+    const trip = await vehicleTrip(routeParam(config, "id"));
+    return guarded(VEHICLE_PERMISSIONS.update, () => {
       const v = store().get(routeParam(config, "id"));
       if (!v) return notFound();
       const body = parseJsonBody(config.data);
       if (body.version !== v.version) return fail(409, "OPTIMISTIC_LOCK", "Changed meanwhile");
+      if (trip && readString(body.status) !== "AVAILABLE") return onTrip("VEHICLE_ON_TRIP", trip);
       Object.assign(v, { status: readString(body.status) as Status, version: v.version + 1 });
       log(v, "STATUS");
       return ok(view(v));
-    }),
-  );
-  registerMockRoute("POST", `${PATH}/:id/transfer`, (config) =>
-    guarded(VEHICLE_PERMISSIONS.update, () => {
+    });
+  });
+  registerMockRoute("POST", `${PATH}/:id/transfer`, async (config) => {
+    const trip = await vehicleTrip(routeParam(config, "id"));
+    return guarded(VEHICLE_PERMISSIONS.update, () => {
       const v = store().get(routeParam(config, "id"));
       if (!v) return notFound();
       const body = parseJsonBody(config.data);
       if (body.version !== v.version) return fail(409, "OPTIMISTIC_LOCK", "Changed meanwhile");
+      if (trip) return onTrip("VEHICLE_ON_TRIP", trip);
       const to = readString(body.toWarehouseId);
       if (to === v.warehouseId) return invalid("toWarehouseId", "VEHICLE_TRANSFER_SAME_WAREHOUSE");
       if (!getWarehouseStore().warehouses.has(to))
@@ -263,6 +280,6 @@ export function registerVehicleMockRoutes(): void {
       Object.assign(v, { warehouseId: to, version: v.version + 1 });
       log(v, "TRANSFERRED", { fromWarehouseId: from, reason: readString(body.reason) });
       return ok(view(v));
-    }),
-  );
+    });
+  });
 }

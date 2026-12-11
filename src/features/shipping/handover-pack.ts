@@ -1,19 +1,21 @@
 /**
  * Shipping — bộ chứng từ bàn giao của một xe (SPEC 04/12/2026 §4.3, BR-37): xe còn thiếu gì trước khi in được, bộ đã in còn
- * khớp chuyến không. Hàm thuần, KHÔNG import web-only (mobile chép nguyên). UI-only — Backend phải re-check
- * (409 LOAD_DRIVER_MISSING / LOAD_PLATE_MISSING / LOAD_WAYBILL_MISSING / LABEL_REPRINT_NEEDED khi in; LOAD_DOCUMENTS_* khi bàn giao).
+ * khớp chuyến không. Hàm thuần, KHÔNG import web-only. UI-only — Backend phải re-check (409 LOAD_NOT_ASSIGNED /
+ * LOAD_DRIVER_NOT_ELIGIBLE / LABEL_REPRINT_NEEDED khi in; LOAD_DOCUMENTS_* khi bàn giao).
  */
 
 import type { Load } from "./types";
 
-/** Thứ tự dòng "Thiếu …" (SPEC §6.2): tài xế, biển số, mã vận đơn, nhãn in lại. */
-export type PackMissing = "driver" | "plate" | "waybill" | "reprint";
+/**
+ * Thứ tự dòng "Thiếu …": chưa phân xe & tài xế (BR-23), tài xế không còn hợp lệ (hợp đồng P2), nhãn in lại (08 BR-08).
+ */
+export type PackMissing = "notAssigned" | "driverNotEligible" | "reprint";
+
+/** Mã `missingForPack` BE gửi khi tài xế đã phân không còn hợp lệ (hồ sơ Ngưng, lệch kho, tài khoản không active). */
+export const DRIVER_NOT_ELIGIBLE_FLAG = "DRIVER_NOT_ELIGIBLE";
 
 type PackLoad = Partial<
-  Pick<
-    Load,
-    "driverName" | "vehiclePlate" | "waybillNo" | "shipments" | "missingForPack" | "documentPack"
-  >
+  Pick<Load, "driverName" | "vehiclePlate" | "shipments" | "missingForPack" | "documentPack">
 >;
 
 /** Số thùng trên xe có nhãn cần in lại (BE `needsReprint` của kiện). */
@@ -25,17 +27,16 @@ export function reprintCount(load: Pick<PackLoad, "shipments">): number {
 }
 
 /**
- * Xe còn thiếu gì để in bộ chứng từ. Tài xế / biển số / mã vận đơn đọc từ chính chuyến; "nhãn in lại" lấy từ kiện (hoặc cờ
- * `REPRINT` của BE `missingForPack` khi BE đếm mà kiện chưa mang cờ).
+ * Xe còn thiếu gì để in bộ chứng từ. BR-23: chuyến phải có xe + tài xế — đọc biển số / tên tài xế BE chụp lại lên chuyến lúc
+ * phân (q2; chuyến LOADING cũ cũng mang hai trường này). Tài xế không còn hợp lệ: cờ `DRIVER_NOT_ELIGIBLE` của BE
+ * `missingForPack`. "Nhãn in lại" lấy từ kiện (hoặc cờ `REPRINT` khi BE đếm mà kiện chưa mang cờ).
  */
 export function packMissing(load: PackLoad): PackMissing[] {
   const missing: PackMissing[] = [];
-  if (!load.driverName?.trim()) missing.push("driver");
-  if (!load.vehiclePlate?.trim()) missing.push("plate");
-  if (!load.waybillNo?.trim()) missing.push("waybill");
-  if (reprintCount(load) > 0 || (load.missingForPack ?? []).includes("REPRINT")) {
-    missing.push("reprint");
-  }
+  const flags = load.missingForPack ?? [];
+  if (!load.vehiclePlate?.trim() || !load.driverName?.trim()) missing.push("notAssigned");
+  else if (flags.includes(DRIVER_NOT_ELIGIBLE_FLAG)) missing.push("driverNotEligible");
+  if (reprintCount(load) > 0 || flags.includes("REPRINT")) missing.push("reprint");
   return missing;
 }
 

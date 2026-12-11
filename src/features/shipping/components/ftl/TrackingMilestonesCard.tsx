@@ -29,7 +29,8 @@ export function TrackingMilestonesCard({
   onAdd: () => void;
 }) {
   const milestones = load.trackingMilestones ?? [];
-  const dispatched = load.status === LOAD_STATUS.DISPATCHED;
+  const dispatched =
+    load.status === LOAD_STATUS.DISPATCHED || load.status === LOAD_STATUS.COMPLETED;
   if (!dispatched && milestones.length === 0) return null;
   const record = hasLoadAction(actions, "recordMilestone");
   return (

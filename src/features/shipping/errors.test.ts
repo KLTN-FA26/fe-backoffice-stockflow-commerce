@@ -25,7 +25,7 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
     }
   });
 
-  it("phủ các mã BE mà màn quét / bàn giao / đặt xe / mã vận đơn xử lý", () => {
+  it("phủ các mã BE mà màn bàn giao / phân xe & tài xế (hợp đồng P2) xử lý", () => {
     const required = [
       "HANDOVER_NOT_SIGNED",
       "LOAD_NOT_FOUND",
@@ -41,11 +41,13 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
       "INVALID_LOAD_PLAN_TRANSITION",
       "LOAD_UNLOAD_PENDING",
       "LOAD_HANDOVER_BLOCKED",
-      "LOAD_WAYBILL_MISSING",
-      "LOAD_DRIVER_MISSING",
-      "WAYBILL_DUPLICATE",
-      "WAYBILL_IMPORT_INVALID_FILE",
       "WAYBILL_CHECK_DIGIT_INVALID",
+      // Phân xe & tài xế (hợp đồng P2, BR-23, BR-49)
+      "LOAD_VEHICLE_NOT_ELIGIBLE",
+      "LOAD_DRIVER_NOT_ELIGIBLE",
+      "LOAD_VEHICLE_BUSY",
+      "LOAD_DRIVER_BUSY",
+      "LOAD_NOT_ASSIGNED",
       // Mốc hành trình (BE #569, docs 09 §4.5)
       "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
       "TRACKING_MILESTONE_ALREADY_RECORDED",
@@ -69,8 +71,14 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
     }
   });
 
-  it("mã của chuyến gửi kiện / lệnh chuyển kho đã bỏ → coi như mã lạ (câu chung)", () => {
-    for (const code of ["LABEL_OUTDATED", "PACKAGE_OTHER_CARRIER", "TRANSFER_NOT_PACKED"]) {
+  it("mã của chuyến gửi kiện / lệnh chuyển kho / nhập vận đơn đã bỏ → coi như mã lạ (câu chung)", () => {
+    for (const code of [
+      "LABEL_OUTDATED",
+      "PACKAGE_OTHER_CARRIER",
+      "TRANSFER_NOT_PACKED",
+      "WAYBILL_DUPLICATE",
+      "WAYBILL_IMPORT_INVALID_FILE",
+    ]) {
       expect(SHIPPING_ERROR_MESSAGES).not.toHaveProperty(code);
       expect(shippingErrorMessage(err(code))).toBe(SHIPPING_ERROR_MESSAGES.generic);
     }
@@ -126,7 +134,8 @@ describe("phân loại lỗi", () => {
       "PACKAGE_NOT_READY",
       "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
       "TRACKING_MILESTONE_ALREADY_RECORDED",
-      "LOAD_DRIVER_MISSING",
+      "LOAD_NOT_ASSIGNED",
+      "LOAD_DRIVER_NOT_ELIGIBLE",
     ]) {
       expect(isStaleLoadError(err(code))).toBe(true);
     }
@@ -134,8 +143,8 @@ describe("phân loại lỗi", () => {
       "PACKAGE_NOT_IN_LOAD",
       "HANDOVER_NOT_SIGNED",
       "LOAD_HANDOVER_BLOCKED",
-      "LOAD_WAYBILL_MISSING",
-      "WAYBILL_DUPLICATE",
+      "LOAD_VEHICLE_BUSY",
+      "LOAD_DRIVER_BUSY",
     ]) {
       expect(isStaleLoadError(err(code))).toBe(false);
     }
@@ -299,13 +308,35 @@ describe("mục 6 — lỗi nhãn vận chuyển khi xếp xe / bàn giao (SPEC 
 
   it("bộ chứng từ bàn giao + gỡ lô khỏi xe: câu tiếng Việt ngắn theo mã BE (SPEC §6.4)", () => {
     const say = (code: string) => shippingErrorMessage(new ApiError(409, code, "x"));
-    expect(say("LOAD_PLATE_MISSING")).toBe("Thiếu biển số.");
-    expect(say("LOAD_WAYBILL_MISSING")).toBe("Thiếu mã vận đơn.");
-    expect(say("LOAD_DRIVER_MISSING")).toBe("Thiếu tên tài xế.");
+    expect(say("LOAD_NOT_ASSIGNED")).toMatch(/chưa phân xe & tài xế/);
+    expect(say("LOAD_DRIVER_NOT_ELIGIBLE")).toMatch(/Tài xế không còn hợp lệ/);
     expect(say("LOAD_DOCUMENTS_NOT_PRINTED")).toBe("Chưa in bộ chứng từ bàn giao.");
     expect(say("LOAD_DOCUMENTS_OUTDATED")).toBe("Chuyến đã đổi sau lần in. In lại bộ chứng từ.");
     expect(say("LOAD_DOCUMENTS_NOT_CONFIRMED")).toBe("Chưa tick đủ chứng từ.");
     expect(say("LOAD_REMOVAL_SPLITS_SHIPMENT")).toMatch(/xe khác/);
     expect(say("LOAD_PLAN_RELAYOUT_INCOMPLETE")).toMatch(/Sơ đồ tính lại/);
+  });
+});
+
+describe("shippingErrorMessage — xe / tài xế bận (BR-49, hợp đồng P2)", () => {
+  const busy = (code: string, details?: Record<string, unknown>) =>
+    new ApiError(409, code, "en", undefined, undefined, undefined, undefined, details);
+
+  it("BE gửi mã chuyến đang giữ (`details.loadCode`) → câu nêu đúng chuyến", () => {
+    expect(
+      shippingErrorMessage(busy("LOAD_VEHICLE_BUSY", { loadCode: "SFC-HAN-261211-002-5" })),
+    ).toBe("Xe đang ở chuyến SFC-HAN-261211-002-5 — chọn xe khác.");
+    expect(
+      shippingErrorMessage(busy("LOAD_DRIVER_BUSY", { loadCode: "SFC-HAN-261211-002-5" })),
+    ).toBe("Tài xế đang ở chuyến SFC-HAN-261211-002-5 — chọn tài xế khác.");
+  });
+
+  it("không có mã chuyến → câu chung của mã, không lộ câu tiếng Anh", () => {
+    expect(shippingErrorMessage(busy("LOAD_VEHICLE_BUSY"))).toBe(
+      SHIPPING_ERROR_MESSAGES.LOAD_VEHICLE_BUSY,
+    );
+    expect(shippingErrorMessage(busy("LOAD_DRIVER_BUSY", { loadCode: 7 }))).toBe(
+      "Tài xế đang ở chuyến 7 — chọn tài xế khác.",
+    );
   });
 });

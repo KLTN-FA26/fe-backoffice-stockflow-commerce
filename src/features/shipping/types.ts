@@ -9,12 +9,14 @@ import type {
   pendingUnloadSchema,
   trackingMilestoneSchema,
 } from "./ftl-schemas";
-import type { bookingInputSchema } from "./booking-input-schema";
+import type { assignmentInputSchema, unassignmentInputSchema } from "./assignment-input-schema";
 import type {
-  cancelBookingInputSchema,
-  deliveryOutcomeInputSchema,
-  driverInputSchema,
-} from "./input-schemas";
+  assignmentOptionsSchema,
+  driverCandidateSchema,
+  loadAssignmentSchema,
+  vehicleCandidateSchema,
+} from "./assignment-schemas";
+import type { deliveryOutcomeInputSchema } from "./input-schemas";
 import type {
   beLoadParcelSchema,
   beLoadRowSchema,
@@ -24,13 +26,6 @@ import type {
   beManifestShipmentSchema,
 } from "./load-schemas";
 import type { scanPreviewSchema } from "./scan-preview-schemas";
-import type {
-  beWaybillImportLineSchema,
-  beWaybillImportRowSchema,
-  beWaybillImportSchema,
-  waybillImportFileInputSchema,
-  waybillImportPreviewInputSchema,
-} from "./waybill-schemas";
 import type {
   beShipmentParcelSchema,
   beShipmentRowSchema,
@@ -55,19 +50,18 @@ export type TrackingMilestone = z.infer<typeof trackingMilestoneSchema>;
 export type PendingUnload = z.infer<typeof pendingUnloadSchema>;
 export type Manifest = z.infer<typeof beManifestSchema>;
 export type ManifestShipment = z.infer<typeof beManifestShipmentSchema>;
-export type WaybillImport = z.infer<typeof beWaybillImportSchema>;
-export type WaybillImportLine = z.infer<typeof beWaybillImportLineSchema>;
-export type WaybillImportRow = z.infer<typeof beWaybillImportRowSchema>;
+export type AssignmentOptions = z.infer<typeof assignmentOptionsSchema>;
+export type VehicleCandidate = z.infer<typeof vehicleCandidateSchema>;
+export type DriverCandidate = z.infer<typeof driverCandidateSchema>;
+export type LoadAssignment = z.infer<typeof loadAssignmentSchema>;
 
 /** Trạng thái chuyến BE gửi — gồm "UNKNOWN" khi BE thêm giá trị mới. */
 export type LoadApiStatus = Load["status"];
 export type ShipmentApiStatusValue = ShipmentRow["status"];
 
-export type DriverFormInput = z.input<typeof driverInputSchema>;
-export type DriverValues = z.output<typeof driverInputSchema>;
-export type BookingFormInput = z.input<typeof bookingInputSchema>;
-export type BookingValues = z.output<typeof bookingInputSchema>;
-export type CancelBookingValues = z.output<typeof cancelBookingInputSchema>;
+export type AssignmentFormInput = z.input<typeof assignmentInputSchema>;
+export type AssignmentValues = z.output<typeof assignmentInputSchema>;
+export type UnassignmentValues = z.output<typeof unassignmentInputSchema>;
 export type DeliveryOutcomeFormInput = z.input<typeof deliveryOutcomeInputSchema>;
 export type DeliveryOutcomeValues = z.output<typeof deliveryOutcomeInputSchema>;
 
@@ -109,23 +103,18 @@ export interface RecordOutcomeInput {
   values: DeliveryOutcomeValues & { evidenceUploadIds?: string[] };
 }
 
-/**
- * Thân `POST loads/{id}/booking` (BE `BookingRequest`, NC-1, 04/12/2026): không còn bên vận chuyển; biển số, tài xế, SĐT và giá đã
- * thoả thuận chưa VAT bắt buộc, ghi chú tuỳ chọn. Mã vận đơn do hệ thống cấp (không có trong thân).
- */
-export interface BookingRequestBody {
-  vehiclePlate: string;
-  driverName: string;
-  driverPhone: string;
-  /** VC-11: giá đã thoả thuận, chưa VAT, số VND nguyên — bắt buộc (form chặn thiếu; BE 400 nếu thiếu). */
-  agreedPrice: number;
-  note?: string;
+/** Phân (lại) xe & tài xế (hợp đồng P2 `POST loads/{id}/assignment`): `version` của chuyến trên màn (409 OPTIMISTIC_LOCK). */
+export interface AssignLoadInput {
+  loadId: string;
+  version: number;
+  values: AssignmentValues;
 }
 
-/** Đặt xe / sửa thông tin đặt xe của một xe trong kế hoạch. */
-export interface BookLoadInput {
+/** Bỏ phân xe (hợp đồng P2 `POST loads/{id}/unassignment`): lý do bắt buộc (BR-49). */
+export interface UnassignLoadInput {
   loadId: string;
-  values: BookingRequestBody;
+  version: number;
+  reason: string;
 }
 
 /** Thân `POST loads/{id}/tracking-milestones` (BE `TrackingMilestoneRequest`, BE #569): `reportedAt` = lúc bên vận chuyển báo (Instant ISO). */
@@ -133,18 +122,4 @@ export interface RecordMilestoneInput {
   loadId: string;
   milestone: TrackingMilestoneCode;
   reportedAt: string;
-}
-
-/** Nhập tài xế của chuyến (BE `DriverRequest`, `PUT loads/{id}/driver`). */
-export interface RecordDriverInput {
-  loadId: string;
-  values: DriverValues;
-}
-
-export type WaybillImportPreviewInput = z.infer<typeof waybillImportPreviewInputSchema>;
-export type WaybillImportFileInput = z.infer<typeof waybillImportFileInputSchema>;
-
-export interface CancelBookingInput {
-  loadId: string;
-  reason: string;
 }

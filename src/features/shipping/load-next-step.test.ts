@@ -9,7 +9,7 @@ import {
 } from "@/constants";
 
 import {
-  bookedComplete,
+  assignedLoad,
   dispatchedLoad,
   documentPack,
   ftlLoad,
@@ -39,50 +39,49 @@ const handedOver = (patch: Partial<Load> = {}) =>
 const inTransit = [{ milestone: "IN_TRANSIT" as const, reportedAt: "2026-10-21T06:00:00Z" }];
 
 describe("loadNextStep — việc tiếp theo của chuyến, từng trạng thái", () => {
-  it("Chưa đặt xe: Nhân viên điều phối đặt xe, nút 'Ghi nhận đặt xe'", () => {
+  it("Chưa phân xe: Nhân viên điều phối phân xe & tài xế, nút 'Phân xe & tài xế'", () => {
     expect(stepOf(plannedLoad(), STAFF)).toEqual({
       actor: "coordinator",
       text: N.planned.text,
-      action: { kind: "dialog", dialog: "book", label: N.planned.button },
+      action: { kind: "dialog", dialog: "assign", label: N.planned.button },
     });
   });
 
-  it("Chưa đặt xe, người xem không có quyền → chỉ thấy đang chờ ai, không nút", () => {
+  it("Chưa phân xe, người xem không có quyền → chỉ thấy đang chờ ai, không nút", () => {
     expect(stepOf(plannedLoad(), READ)).toMatchObject({ actor: "coordinator", action: null });
   });
 
-  it("Đã đặt xe thiếu mã vận đơn (chuyến cũ, hệ thống cấp mã lúc đặt nên hiếm) → câu nêu thiếu, KHÔNG có nút nhập mã (NC-2)", () => {
-    const step = stepOf(ftlLoad({ waybillNo: undefined }), STAFF);
-    expect(step).toEqual({ actor: "warehouse", text: M.waybill, action: null });
-  });
-
-  it("Thiếu nhiều thứ: câu nêu đủ, nút là việc đầu tiên làm được (tài xế trước)", () => {
-    const step = stepOf(
-      ftlLoad({ driverName: undefined, vehiclePlate: undefined, waybillNo: undefined }),
-      STAFF,
-    );
-    expect(step?.text).toBe(`${M.driver}, ${M.plate}, ${M.waybill}`);
-    expect(step?.action).toEqual({ kind: "dialog", dialog: "driver", label: N.enterDriver });
-  });
-
-  it("Thiếu biển số: nút mở hộp thoại đặt xe (nơi nhập biển số)", () => {
-    expect(stepOf(ftlLoad({ vehiclePlate: undefined, waybillNo: "W-1" }), STAFF)?.action).toEqual({
-      kind: "dialog",
-      dialog: "book",
-      label: N.enterPlate,
+  it("Đã phân xe mà mất xe / tài xế (chuyến lỗi dữ liệu) → câu nêu thiếu, nút 'Đổi xe / tài xế'", () => {
+    expect(stepOf(ftlLoad({ driverName: undefined }), STAFF)).toEqual({
+      actor: "warehouse",
+      text: M.notAssigned,
+      action: { kind: "dialog", dialog: "reassign", label: N.reassign },
     });
   });
 
+  it("Tài xế không còn hợp lệ + còn thùng cần in lại nhãn: câu nêu đủ, nút đổi tài xế trước", () => {
+    const step = stepOf(ftlLoad({ missingForPack: ["DRIVER_NOT_ELIGIBLE", "REPRINT"] }), STAFF);
+    expect(step?.text).toBe(`${M.driverNotEligible}, ${M.reprintUnknown}`);
+    expect(step?.action).toEqual({ kind: "dialog", dialog: "reassign", label: N.reassign });
+  });
+
   it("Thiếu mà người xem không sửa được → không nút", () => {
-    expect(stepOf(ftlLoad({ waybillNo: undefined }), READ)).toMatchObject({
+    expect(stepOf(ftlLoad({ vehiclePlate: undefined }), READ)).toMatchObject({
       actor: "warehouse",
-      text: M.waybill,
+      text: M.notAssigned,
       action: null,
     });
   });
 
-  it("Đủ thông tin, chưa in bộ → 'In bộ chứng từ'", () => {
-    expect(stepOf(bookedComplete(), STAFF)).toEqual({
+  it("Chuyến LOADING cũ thiếu xe / tài xế → câu nêu thiếu, không đổi được trên màn", () => {
+    expect(stepOf(loadingFtl({ driverName: undefined }), STAFF)).toMatchObject({
+      text: M.notAssigned,
+      action: null,
+    });
+  });
+
+  it("Đã phân xe, chưa in bộ → 'In bộ chứng từ'", () => {
+    expect(stepOf(assignedLoad(), STAFF)).toEqual({
       actor: "warehouse",
       text: N.printPack.text,
       action: { kind: "print-pack", label: N.printPack.button },
@@ -124,12 +123,11 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
   });
 
   it("Chuyến cũ còn LOADING đi cùng đường in bộ → xác nhận", () => {
-    expect(stepOf(loadingFtl({ waybillNo: "W-1" }), STAFF)?.action).toMatchObject({
-      kind: "print-pack",
+    expect(stepOf(loadingFtl(), STAFF)?.action).toMatchObject({ kind: "print-pack" });
+    expect(stepOf(loadingFtl({ documentPack: documentPack() }), STAFF)?.action).toMatchObject({
+      kind: "dialog",
+      dialog: "handover",
     });
-    expect(
-      stepOf(loadingFtl({ waybillNo: "W-1", documentPack: documentPack() }), STAFF)?.action,
-    ).toMatchObject({ kind: "dialog", dialog: "handover" });
   });
 
   it("Đã bàn giao, chưa có mốc → Quản lý kho ghi mốc hành trình; không có quyền thì không nút", () => {
@@ -156,11 +154,12 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
     expect(stepOf(load, [...READ, OUTCOME.update])).toMatchObject({ action: null });
   });
 
-  it("Xong (mọi lô có kết quả cuối) hoặc đã huỷ → không có dải", () => {
+  it("Xong (mọi lô có kết quả cuối), đã về kho hoặc đã huỷ → không có dải", () => {
     const done = dispatchedLoad({
       shipments: [loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", false)], { status: "DELIVERED" })],
     });
     expect(stepOf(done, MANAGER)).toBeNull();
     expect(stepOf(ftlLoad({ status: "CANCELLED" }), MANAGER)).toBeNull();
+    expect(stepOf(dispatchedLoad({ status: "COMPLETED" }), MANAGER)).toBeNull();
   });
 });

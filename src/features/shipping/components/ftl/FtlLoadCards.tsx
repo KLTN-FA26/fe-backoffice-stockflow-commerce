@@ -1,19 +1,21 @@
 "use client";
 
 import { BookingToCancelNotice } from "./BookingToCancelNotice";
-import { BookingCard } from "./BookingCard";
 import { HandoverWarningsNotice } from "./HandoverWarningsNotice";
 import { PlanVehicleCard } from "./PlanVehicleCard";
 import { TrackingMilestonesCard } from "./TrackingMilestonesCard";
-import { LoadWaybillFiles } from "../load/LoadWaybillFiles";
-import { WaybillCard } from "../waybill/WaybillCard";
+import { AssignmentCard } from "../assignment/AssignmentCard";
+import { LegacyBookingCard } from "../assignment/LegacyBookingCard";
 
 import type { AllowedLoadAction } from "@/features/shipping/lifecycle";
 import type { Load } from "@/features/shipping/types";
-import type { BookingDialogKind } from "./BookingCard";
+import type { AssignmentDialogKind } from "../assignment/AssignmentCard";
 import type { LoadLayoutSlot } from "./PlanVehicleCard";
 
-/** Thẻ của chuyến: xe của kế hoạch (kèm sơ đồ), đặt xe, mã vận đơn, file vận đơn, cảnh báo bàn giao, mốc hành trình sau khi xe rời kho, nhắc huỷ xe đã đặt ngoài hệ thống. */
+/**
+ * Thẻ của chuyến: xe của kế hoạch (kèm sơ đồ), xe & tài xế đã phân (XR-2), thông tin đặt xe cũ (chỉ đọc), cảnh báo bàn giao,
+ * mốc hành trình sau khi xe rời kho, nhắc huỷ xe đã đặt ngoài hệ thống (chuyến cũ).
+ */
 export function FtlLoadCards({
   load,
   actions,
@@ -22,7 +24,7 @@ export function FtlLoadCards({
 }: {
   load: Load;
   actions: readonly AllowedLoadAction[];
-  onOpen: (dialog: BookingDialogKind | "milestone") => void;
+  onOpen: (dialog: AssignmentDialogKind | "milestone") => void;
   layoutSlot?: LoadLayoutSlot;
 }) {
   return (
@@ -33,10 +35,9 @@ export function FtlLoadCards({
         load={{ loadId: load.loadId, code: load.code }}
       />
       <PlanVehicleCard load={load} layoutSlot={layoutSlot} />
-      <BookingCard load={load} actions={actions} onOpen={onOpen} />
-      <WaybillCard load={load} />
+      <AssignmentCard load={load} actions={actions} onOpen={onOpen} />
+      <LegacyBookingCard load={load} />
       <TrackingMilestonesCard load={load} actions={actions} onAdd={() => onOpen("milestone")} />
-      <LoadWaybillFiles load={load} />
     </>
   );
 }

@@ -101,7 +101,7 @@ describe("loadPlanActions — by status", () => {
       status: "CONFIRMED",
       vehicles: [
         vehicleOfLayout(LAYOUT_PICKUP_KIT, {
-          load: { loadId: "l-1", code: "LD-1", status: "VEHICLE_BOOKED" },
+          load: { loadId: "l-1", code: "LD-1", status: "ASSIGNED" },
         }),
       ],
     });
@@ -135,7 +135,7 @@ describe("loadPlanActions — by status", () => {
       status: "CONFIRMED",
       vehicles: [
         vehicleOfLayout(LAYOUT_PICKUP_KIT, {
-          load: { loadId: "l-1", code: "LD-1", status: "VEHICLE_BOOKED" },
+          load: { loadId: "l-1", code: "LD-1", status: "ASSIGNED" },
         }),
       ],
     });
@@ -215,6 +215,8 @@ describe("loadPlanActions — by status", () => {
     it("the other vehicle left and this one is still PLANNED: droppable, with the controlled-cancel code only", () => {
       const plan = two("DISPATCHED", "PLANNED");
       expect(loadPlanActions(plan, manager).dropVehicleSeqs).toEqual([2]);
+      // Xe đã về kho (COMPLETED, docs 09 BR-55) cũng là đã rời kho
+      expect(loadPlanActions(two("COMPLETED", "PLANNED"), manager).dropVehicleSeqs).toEqual([2]);
       // The permission code alone is enough (BE checks only it); staff with :UPDATE but without it, and viewers, never
       expect(loadPlanActions(plan, actor(P.viewPage, P.read, CONTROLLED)).dropVehicleSeqs).toEqual([
         2,
@@ -224,12 +226,10 @@ describe("loadPlanActions — by status", () => {
     });
 
     it("not while another vehicle has not left (booked, loading, planned), none left, or this one is booked / loading", () => {
-      for (const other of ["PLANNED", "VEHICLE_BOOKED", "LOADING"]) {
+      for (const other of ["PLANNED", "ASSIGNED", "LOADING"]) {
         expect(loadPlanActions(two(other, "PLANNED"), manager).dropVehicleSeqs).toEqual([]);
       }
-      expect(loadPlanActions(two("DISPATCHED", "VEHICLE_BOOKED"), manager).dropVehicleSeqs).toEqual(
-        [],
-      );
+      expect(loadPlanActions(two("DISPATCHED", "ASSIGNED"), manager).dropVehicleSeqs).toEqual([]);
       expect(loadPlanActions(two("DISPATCHED", "LOADING"), manager).dropVehicleSeqs).toEqual([]);
       expect(loadPlanActions(two("DISPATCHED", "DISPATCHED"), manager).dropVehicleSeqs).toEqual([]);
     });

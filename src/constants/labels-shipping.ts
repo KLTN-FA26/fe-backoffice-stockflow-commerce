@@ -8,6 +8,11 @@ import {
   SHIPPING_AFTER_HANDOVER_LABELS,
   SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
 } from "./labels-shipping-after-handover";
+import {
+  SHIPPING_ASSIGNMENT_ERROR_MESSAGES,
+  SHIPPING_ASSIGNMENT_LABELS,
+  SHIPPING_ASSIGNMENT_TOAST_MESSAGES,
+} from "./labels-shipping-assignment";
 import { SHIPPING_FTL_LABELS, SHIPPING_FTL_TOAST_MESSAGES } from "./labels-shipping-ftl";
 import {
   SHIPPING_HANDOVER_ERROR_MESSAGES,
@@ -19,15 +24,14 @@ import {
   SHIPPING_OUTCOME_DIALOG_EXTRA,
   SHIPPING_OUTCOME_ERROR_MESSAGES,
 } from "./labels-shipping-outcome";
-import {
-  SHIPPING_WAYBILL_LABELS,
-  SHIPPING_WAYBILL_TOAST_MESSAGES,
-} from "./labels-shipping-waybill";
+import { SHIPPING_WAYBILL_LABELS } from "./labels-shipping-waybill";
 import { SHIPPING_LIMITS } from "./numbers";
 
 export const SHIPPING_UI_LABELS = {
   pageTitle: "Giao cho bên vận chuyển",
   ftl: SHIPPING_FTL_LABELS,
+  /** Phân xe & tài xế, bỏ phân xe, lịch sử phân xe, thông tin đặt xe cũ (docs 09 §4.2 bước 6, BR-42, BR-49 — XR-2). */
+  assignment: SHIPPING_ASSIGNMENT_LABELS,
   /** Bộ chứng từ bàn giao, tick xác nhận, gỡ lô khỏi xe, Thử quét, vòng đời + việc tiếp theo (SPEC 04/12/2026). */
   pack: SHIPPING_HANDOVER_LABELS,
   waybill: SHIPPING_WAYBILL_LABELS,
@@ -36,7 +40,7 @@ export const SHIPPING_UI_LABELS = {
   noReadDescription:
     "Bạn được mở trang nhưng chưa được cấp quyền xem dữ liệu giao hàng. Liên hệ quản trị để được cấp.",
   notFoundTitle: "Không tìm thấy",
-  waybillCheckDigitTitle: "Mã vận đơn chưa đúng",
+  waybillCheckDigitTitle: "Mã chuyến chưa đúng",
   notFoundDescription: "Chuyến xe hoặc lô giao không tồn tại, hoặc đường dẫn không hợp lệ.",
   refetchFailed: "Không tải lại được dữ liệu mới nhất — đang hiện bản đã tải trước đó.",
   none: "—",
@@ -81,10 +85,10 @@ export const SHIPPING_UI_LABELS = {
   loads: {
     title: "Chuyến xe",
     subtitle:
-      "Mỗi chuyến là một xe của kế hoạch xếp xe: đặt xe, in bộ chứng từ bàn giao (mã vận đơn do hệ thống cấp), hai bên ký.",
+      "Mỗi chuyến là một xe của kế hoạch xếp xe: phân xe & tài xế của kho, in bộ chứng từ bàn giao, xác nhận bàn giao.",
     // BE `search` khớp mã chuyến, biển số, mã kế hoạch, số đơn trên chuyến và mã lô giao (LOAD-ORDER-0303)
-    searchPlaceholder: "Mã chuyến, biển số, mã vận đơn, mã kế hoạch hoặc mã đơn",
-    searchScope: "Mã chuyến, biển số xe, mã vận đơn, mã kế hoạch, mã đơn, mã lô giao",
+    searchPlaceholder: "Mã chuyến, biển số, mã kế hoạch hoặc mã đơn",
+    searchScope: "Mã chuyến, biển số xe, mã kế hoạch, mã đơn, mã lô giao",
     ordersColumn: "Đơn hàng",
     ordersMore: (count: number) => `+${count}`,
     ordersMoreTitle: (numbers: string) => `Còn: ${numbers}`,
@@ -92,8 +96,6 @@ export const SHIPPING_UI_LABELS = {
     refetching: "Đang tải lại danh sách chuyến xe",
     openRow: "Mở chuyến",
     packagesColumn: "Số kiện",
-    waybillColumn: "Mã vận đơn",
-    importWaybills: "Đặt xe hàng loạt từ file",
     empty: {
       noDataTitle: "Chưa có chuyến xe",
       noDataDescription:
@@ -152,7 +154,8 @@ export const SHIPPING_UI_LABELS = {
     noActions: {
       viewOnly:
         "Bạn chỉ có quyền xem chuyến xe — in bộ chứng từ và bàn giao cần quyền xếp xe & bàn giao.",
-      dispatched: "Đã bàn giao cho bên vận chuyển.",
+      dispatched: "Đã bàn giao — xe đang đi giao.",
+      completed: "Chuyến đã về kho.",
       cancelled: "Chuyến đã huỷ.",
     },
   },
@@ -280,7 +283,7 @@ export const SHIPPING_TOAST_MESSAGES = {
   outcomeCorrected: "Đã sửa kết quả giao",
   ...SHIPPING_FTL_TOAST_MESSAGES,
   ...SHIPPING_HANDOVER_TOAST_MESSAGES,
-  ...SHIPPING_WAYBILL_TOAST_MESSAGES,
+  ...SHIPPING_ASSIGNMENT_TOAST_MESSAGES,
   ...SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
 } as const;
 
@@ -320,12 +323,9 @@ export const SHIPPING_ERROR_MESSAGES = {
     "Chuyến chưa rời kho — ghi mốc hành trình được sau khi hai bên đã ký bàn giao.",
   TRACKING_MILESTONE_ALREADY_RECORDED:
     "Mốc này đã được ghi cho chuyến — mỗi mốc chỉ ghi một lần và không sửa được.",
-  // 400 / 409 — mã vận đơn (hệ thống cấp, NC-2): tìm / quét mã đúng dạng của hệ thống mà sai số kiểm tra → 400
+  // 400 — mã chuyến (BR-24, dạng SFC-…-Luhn): tìm / quét mã đúng dạng của hệ thống mà sai số kiểm tra → 400
   WAYBILL_CHECK_DIGIT_INVALID:
-    "Số kiểm tra của mã vận đơn không khớp — kiểm tra lại mã rồi thử lại.",
-  WAYBILL_DUPLICATE: "Mã vận đơn này đã thuộc một chuyến khác.",
-  WAYBILL_IMPORT_INVALID_FILE:
-    "File không đúng mẫu đặt xe hàng loạt (cần CSV UTF-8 hoặc Excel .xlsx không đặt mật khẩu, có dòng tiêu đề và ít nhất một dòng dữ liệu, tối đa 1.000 dòng, 1 MB).",
+    "Số kiểm tra của mã chuyến không khớp — kiểm tra lại mã rồi thử lại.",
   // 409 — chuyến
   INVALID_LOAD_TRANSITION: "Trạng thái chuyến đã đổi ở nơi khác — thao tác chưa được thực hiện.",
   LOAD_NOT_FULLY_LOADED:
@@ -337,7 +337,7 @@ export const SHIPPING_ERROR_MESSAGES = {
   LOAD_PLAN_VEHICLE_DISPATCHED:
     "Đã có xe của kế hoạch rời kho nên không huỷ cả kế hoạch được — huỷ có kiểm soát từng xe còn lại.",
   INVALID_LOAD_PLAN_TRANSITION:
-    "Kế hoạch xếp xe chưa ở trạng thái Đã chốt — đặt xe, bắt đầu xếp hàng và bàn giao chỉ làm được khi kế hoạch đã chốt.",
+    "Kế hoạch xếp xe chưa ở trạng thái Đã chốt — phân xe và bàn giao chỉ làm được khi kế hoạch đã chốt.",
   LOAD_EMPTY: "Chuyến chưa có lô giao nào — không có gì để bàn giao.",
   OPTIMISTIC_LOCK: "Chuyến vừa được cập nhật ở nơi khác — đã tải lại, kiểm tra rồi thử lại.",
   LOCK_TIMEOUT: "Hệ thống đang bận xử lý chuyến này — thử lại sau vài giây.",
@@ -359,6 +359,8 @@ export const SHIPPING_ERROR_MESSAGES = {
   ...SHIPPING_AFTER_HANDOVER_ERROR_MESSAGES,
   // Bộ chứng từ bàn giao + gỡ lô khỏi xe (SPEC 04/12/2026 §4.3, §4.3a): ghi đè câu cũ cùng mã
   ...SHIPPING_HANDOVER_ERROR_MESSAGES,
+  // Phân xe & tài xế (hợp đồng P2, BR-23, BR-49)
+  ...SHIPPING_ASSIGNMENT_ERROR_MESSAGES,
   // D58 §2.H (bàn giao): BE nêu mã lô ở `shipmentCode` → câu có tiền tố "Lô <mã>:"
   DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER:
     "chở hàng giao lại cùng đợt sau: xếp lô này lên một xe của kế hoạch đang chở đợt đó (thêm đợt vào kế hoạch nếu chưa có).",
@@ -373,16 +375,13 @@ export const SHIPPING_FIELD_MESSAGES = {
   tooLong: "Quá dài",
   required: "Bắt buộc",
   warehouseRequired: "Chọn kho",
-  cancelBookingReasonRequired: "Nhập lý do huỷ đặt xe",
+  // Phân xe & tài xế (BR-42, BR-49): chọn xe + tài xế; bỏ phân xe bắt buộc lý do
+  vehicleRequired: "Chọn xe",
+  driverRequired: "Chọn tài xế",
+  unassignReasonRequired: "Nhập lý do bỏ phân xe",
   // SCRUM-474 UNLOAD-DESIGN điểm 7: mã lý do + ghi chú
   controlledReasonCodeRequired: "Chọn lý do huỷ",
   controlledNoteRequired: "Nhập ghi chú cho lý do huỷ",
-  driverPhoneRequired: "Nhập điện thoại tài xế",
-  driverNameRequired: "Nhập tên tài xế — bắt buộc trước khi ký bàn giao",
-  driverNameRequiredShort: "Nhập tên tài xế",
-  vehiclePlateRequired: "Nhập biển số xe",
-  signedRequired: "Xác nhận hai bên đã ký biên bản",
   reasonRequired: "Chọn lý do",
   noteRequiredForOther: "Lý do khác phải ghi chú rõ",
-  waybillInvalid: `Mã vận đơn gồm 1–${SHIPPING_LIMITS.waybillNoMax} ký tự in được, không có khoảng trắng — tắt bộ gõ tiếng Việt nếu có dấu.`,
 } as const;

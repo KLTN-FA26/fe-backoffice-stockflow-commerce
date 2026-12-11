@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Flag, Printer, Truck, UserRound } from "lucide-react";
+import { ArrowRight, Flag, Printer, Truck, UserRoundCog } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { loadNextStep } from "@/features/shipping/load-next-step";
@@ -16,15 +16,15 @@ import type { LoadDialogKind } from "./LoadDialogs";
 
 const N = UI_LABELS.shipping.pack.nextStep;
 const DIALOG_ICON = {
-  book: CalendarCheck,
-  driver: UserRound,
+  assign: Truck,
+  reassign: UserRoundCog,
   handover: Truck,
   milestone: Flag,
 } as const satisfies Record<LoadStepDialog, unknown>;
 
 /**
  * Dải "Việc tiếp theo" DUY NHẤT của chuyến (mẫu `OrderNextStepStrip`; chủ chốt 04/12/2026): ai làm bước kế tiếp + đúng MỘT
- * nút cho người làm được (đặt xe, nhập thứ còn thiếu, in bộ chứng từ, xác nhận bàn giao, ghi mốc, ghi kết quả giao); người
+ * nút cho người làm được (phân xe & tài xế, đổi xe / tài xế, in bộ chứng từ, xác nhận bàn giao, ghi mốc, ghi kết quả giao); người
  * khác chỉ thấy đang chờ ai. Chuyến xong / huỷ → không vẽ gì. Nút theo `allowedLoadActions` (quyền + trạng thái); Backend phải
  * re-check mọi lệnh.
  */

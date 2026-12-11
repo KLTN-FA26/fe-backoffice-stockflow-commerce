@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ADMIN_ROUTES, LOAD_COLUMNS, UI_LABELS } from "@/constants";
 import {
   CELL,
-  EmptyCell,
   dateCell,
   numberCell,
   stackCell,
@@ -21,7 +20,10 @@ import type { LoadRow } from "@/features/shipping/types";
 const C = LOAD_COLUMNS;
 const L = UI_LABELS.shipping;
 
-/** Cột bảng chuyến xe: mã chuyến, kế hoạch / xe, đơn hàng, bên vận chuyển, mã vận đơn (BR-23), biển số / tài xế, tiến độ quét, trạng thái. */
+/**
+ * Cột bảng chuyến xe: mã chuyến (BR-24 — mã duy nhất, thay mã vận đơn), kế hoạch / xe, đơn hàng, xe / tài xế đã phân, số lô,
+ * số kiện, trạng thái, lúc bàn giao.
+ */
 export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRow>[] {
   return [
     {
@@ -61,12 +63,6 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
       key: C.ORDERS,
       header: L.loads.ordersColumn,
       cell: (row) => <LoadOrdersCell orders={row.orders} />,
-    },
-    {
-      key: C.WAYBILL,
-      header: L.loads.waybillColumn,
-      cell: (row) =>
-        row.waybillNo ? <span className={CELL.ref}>{row.waybillNo}</span> : <EmptyCell />,
     },
     // Ô hai dòng: biển số (mono) + tài xế
     stackCell<LoadRow>(

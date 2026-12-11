@@ -1,12 +1,13 @@
 /**
- * Seed mock chuyến xe (một xe của kế hoạch xếp xe): hai kế hoạch phủ đủ tình huống của slice "đặt xe (mã vận đơn do hệ thống
- * cấp) → in bộ chứng từ → ký bàn giao" —
- * - xe 1 đang xếp có kiện của đơn đã huỷ cần dỡ và một đơn còn đợt thanh toán trước khi giao chưa thu (BE từ chối cả xe);
- * - xe 2 đã đặt, chưa in bộ chứng từ (bước in bộ chứng từ);
- * - xe 3 chưa đặt (đặt xe lần trước đã huỷ) chở một đơn không bị chặn — luồng "vui" đặt xe → xếp → ký;
- * - xe 4 đã huỷ sau khi đặt (nhắc huỷ xe ở ngoài hệ thống);
- * - xe của kế hoạch thứ hai: chưa đặt, đơn chưa tới cửa sổ giao; xe đã bàn giao với lô HANDED_OVER và DELIVERY_FAILED.
- * Đơn lấy từ mock-data. Chỉ type được import từ store (store gọi seed).
+ * Seed mock chuyến xe (một xe của kế hoạch xếp xe): hai kế hoạch phủ đủ tình huống của slice "phân xe & tài xế (XR-2) → in bộ
+ * chứng từ → xác nhận bàn giao" —
+ * - xe 1 (chuyến cũ, LOADING) có kiện của đơn đã huỷ cần dỡ và một đơn còn đợt thanh toán trước khi giao chưa thu (BE từ chối cả xe);
+ * - xe 2 đã phân xe & tài xế (ASSIGNED, mã chuyến BR-24), chưa in bộ chứng từ — xe và tài xế của nó hiện "Đang ở chuyến …";
+ * - xe 3 chưa phân xe (PLANNED) chở một đơn không bị chặn — luồng "vui" phân xe → in bộ chứng từ → bàn giao;
+ * - xe 4 (chuyến cũ) đã huỷ sau khi đặt xe thuê ngoài (nhắc huỷ xe ở ngoài hệ thống);
+ * - kế hoạch thứ hai: xe 1 là chuyến cũ đã đặt xe thuê ngoài, migration đưa về PLANNED — còn "Thông tin đặt xe (cũ)" chỉ đọc;
+ *   xe 2 (chuyến cũ) đã bàn giao với lô HANDED_OVER và DELIVERY_FAILED.
+ * Đơn lấy từ mock-data; xe / tài xế lấy từ mock P1 (`mock-dispatch-fleet`). Chỉ type được import từ store (store gọi seed).
  */
 
 import {
@@ -20,13 +21,20 @@ import {
   withWaybill,
   type FtlSeedOrder,
 } from "./mock-dispatch-ftl-factory";
-import { makeWaybill, warehousePrefix } from "./mock-dispatch-waybill-number";
+import { eligibleDrivers, eligibleVehicles } from "./mock-dispatch-fleet";
+import { makeTripCode, warehousePrefix } from "./mock-dispatch-trip-code";
+import { freightMock } from "./mock-freight-store";
 
-import type { DispatchState, MockHandoverBlock, MockShipment } from "./mock-dispatch-store";
+import type {
+  DispatchState,
+  MockHandoverBlock,
+  MockLoad,
+  MockShipment,
+} from "./mock-dispatch-store";
 
 export type { FtlSeedOrder };
 
-/** Ngày seed của xe 1, xe 2 (21/10/2026), dạng `YYMMDD` trong mã vận đơn. */
+/** Ngày seed của các chuyến (21/10/2026), dạng `YYMMDD` trong mã chuyến (BR-24). */
 const SEED_DAY = "261021";
 
 const OTHER_PLAN = { id: "LP-2026-0002", code: "LP-2026-0002" } as const;
@@ -64,9 +72,9 @@ export function seedFtlScenario(
   shipB.block = UNPAID;
   for (const s of [shipA, shipB, shipC, shipD]) state.shipments.set(s.shipmentId, s);
 
-  // Mã vận đơn hệ thống đã cấp ở ngày seed (xe 1, xe 2 của ngày 21/10/2026); bộ đếm đi tiếp từ đó
+  // Mã chuyến hệ thống đã cấp ở ngày seed (BR-24); bộ đếm đi tiếp từ đó
   const prefix = warehousePrefix(state, warehouseId);
-  state.waybillCounters.set(`${warehouseId}|${SEED_DAY}`, 2);
+  state.waybillCounters.set(`${warehouseId}|${SEED_DAY}`, 3);
   const booked = (plate: string, driver: string, phone: string) => ({
     vehiclePlate: plate,
     driverName: driver,
@@ -79,7 +87,8 @@ export function seedFtlScenario(
     members: [shipA, shipB],
   });
   Object.assign(v1.ftl, { bookedAt: "2026-10-21T01:00:00Z", bookedBy: DISPATCHER });
-  withWaybill(v1, makeWaybill(prefix, SEED_DAY, 1));
+  // Chuyến cũ (trước XR-2): đặt xe thuê ngoài, giữ mã vận đơn
+  withWaybill(v1, makeTripCode(prefix, SEED_DAY, 1));
   scan(v1, a1);
   scan(v1, c1);
   v1.ftl.pendingUnloads.push({
@@ -91,20 +100,19 @@ export function seedFtlScenario(
     requestedAt: "2026-10-21T03:25:00Z",
   });
 
-  // Xe 2 đã đặt: mã vận đơn do hệ thống cấp lúc đặt, chưa in bộ chứng từ
-  const v2 = vehicle(state, 2, warehouseId, "VEHICLE_BOOKED", {
-    ...booked("51D-678.90", "Trần Văn Xe", "0912 333 444"),
+  // Xe 2 đã phân xe & tài xế của kho (XR-2), chưa in bộ chứng từ
+  const v2 = vehicle(state, 2, warehouseId, "PLANNED", {
+    code: makeTripCode(prefix, SEED_DAY, 2),
     placed: [a3, b2],
     members: [shipA, shipB],
   });
-  Object.assign(v2.ftl, { bookedAt: "2026-10-21T01:30:00Z", bookedBy: DISPATCHER });
-  withWaybill(v2, makeWaybill(prefix, SEED_DAY, 2));
+  seedAssignment(v2, "2026-10-21T01:30:00Z");
 
-  // Xe 3 chưa đặt, chở một đơn không bị chặn: đặt xe (hệ thống cấp mã vận đơn) → in bộ chứng từ → xác nhận bàn giao
-  const v3 = vehicle(state, 3, warehouseId, "PLANNED", { placed: [d1], members: [shipD] });
-  Object.assign(v3.ftl, {
-    bookingCancelledAt: "2026-10-21T02:30:00Z",
-    bookingCancelReason: "Bên cung cấp xe báo hết xe trong ngày",
+  // Xe 3 chưa phân xe, chở một đơn không bị chặn: phân xe & tài xế → in bộ chứng từ → xác nhận bàn giao
+  vehicle(state, 3, warehouseId, "PLANNED", {
+    code: makeTripCode(prefix, SEED_DAY, 3),
+    placed: [d1],
+    members: [shipD],
   });
 
   vehicle(state, 4, warehouseId, "CANCELLED", {
@@ -131,12 +139,58 @@ export function seedFtlScenario(
   // Lô của kế hoạch giữ trên xe đầu tiên của nó (một lô nằm trên một chuyến còn sống)
   shipA.loadId = v1.loadId;
   shipB.loadId = v1.loadId;
-  shipD.loadId = v3.loadId;
+  shipD.loadId = "LD-2026-F003";
 
   seedSecondPlan(state, warehouseId, [e, existing]);
 }
 
-/** Kế hoạch thứ hai: một xe chưa tới cửa sổ giao (BR-04) và một xe đã bàn giao có lô để ghi kết quả giao. */
+/**
+ * Phân xe & tài xế seed (hợp đồng P2): xe AVAILABLE đầu tiên đúng loại và tài xế đang làm đầu tiên của mock P1; biển số / tài
+ * xế chụp lên chuyến (q2). Mock P1 không có ứng viên thì chuyến giữ PLANNED.
+ */
+function seedAssignment(load: MockLoad, at: string): void {
+  const [vehicleOf] = eligibleVehicles(load);
+  const [driver] = eligibleDrivers();
+  if (!vehicleOf || !driver) return;
+  load.assignment = {
+    vehicleId: vehicleOf.vehicleId,
+    plate: vehicleOf.plate,
+    driverUserId: driver.userId,
+    driverName: driver.name,
+    driverPhone: driver.phone,
+    assignedAt: at,
+    assignedBy: "mock-dispatcher",
+    assignedByName: DISPATCHER,
+    note: null,
+  };
+  Object.assign(load, {
+    status: "ASSIGNED",
+    vehiclePlate: vehicleOf.plate,
+    driverName: driver.name,
+    driverPhone: driver.phone,
+  });
+  load.assignmentLog = [
+    {
+      id: `${load.loadId}-assignment-1`,
+      action: "ASSIGN",
+      vehicleId: vehicleOf.vehicleId,
+      vehiclePlate: vehicleOf.plate,
+      driverUserId: driver.userId,
+      driverName: driver.name,
+      driverPhone: driver.phone,
+      note: null,
+      reason: null,
+      actedBy: "mock-dispatcher",
+      actedByName: DISPATCHER,
+      actedAt: at,
+    },
+  ];
+}
+
+/**
+ * Kế hoạch thứ hai: một chuyến cũ đã đặt xe thuê ngoài mà migration P2 đưa về PLANNED (thông tin đặt xe cũ chỉ đọc, 09 §5.2 ⚠️)
+ * và một xe đã bàn giao có lô để ghi kết quả giao.
+ */
 function seedSecondPlan(
   state: DispatchState,
   warehouseId: string,
@@ -146,11 +200,22 @@ function seedSecondPlan(
     const e1 = parcel(e.orderNumber, 1);
     const shipE = shipmentOf(e, warehouseId, [e1]);
     state.shipments.set(shipE.shipmentId, shipE);
-    const v5 = vehicle(state, 5, warehouseId, "PLANNED", { placed: [e1], members: [shipE] });
+    const v5 = vehicle(state, 5, warehouseId, "PLANNED", {
+      placed: [e1],
+      members: [shipE],
+      waybillNo: "SFC-HCM-261020-004-1",
+      bookingNote: "Đặt xe thuê ngoài trước khi chuyển sang phân xe của công ty",
+    });
     Object.assign(v5.ftl, {
       loadPlanId: OTHER_PLAN.id,
       loadPlanCode: OTHER_PLAN.code,
       vehicleSeq: 1,
+      bookedAt: "2026-10-20T09:00:00Z",
+      bookedBy: DISPATCHER,
+    });
+    freightMock.booked.set(v5.loadId, {
+      bookedPrice: 2_300_000,
+      bookedPriceAt: "2026-10-20T09:00:00Z",
     });
     shipE.loadId = v5.loadId;
   }

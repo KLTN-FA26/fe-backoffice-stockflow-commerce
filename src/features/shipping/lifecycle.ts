@@ -2,9 +2,10 @@
  * Shipping — action-gating chuyến xe (feature-architecture §6).
  *
  * Bảng `LOAD_TRANSITIONS` (lib/domain, BE `LoadStatus`). Mọi chuyến là MỘT XE của kế hoạch xếp xe (giao nguyên chuyến,
- * docs 09 BR-08). SPEC 04/12/2026: không còn "Bắt đầu xếp xe", quét ghi, dỡ kiện, huỷ có kiểm soát. Mỗi endpoint gate bằng
- * một mã quyền (BE `@RequiresPermission`): đặt xe, huỷ đặt xe, nhập tài xế, in bộ chứng từ, xác nhận bàn giao,
- * gỡ lô khỏi xe = `fulfillment-dispatch:UPDATE` (mã vận đơn do hệ thống cấp, không có thao tác sửa — NC-2); ghi mốc hành trình `fulfillment-tracking-milestones:UPDATE` (BR-36).
+ * docs 09 BR-08). XR-2 (10/12/2026): phân xe & tài xế của kho thay đặt xe thuê ngoài; không còn mã vận đơn. Mỗi endpoint gate
+ * bằng một mã quyền (BE `@RequiresPermission`): phân xe, đổi xe / tài xế, bỏ phân xe, in bộ chứng từ, xác nhận bàn giao, gỡ lô
+ * khỏi xe = `fulfillment-dispatch:UPDATE` (quyền đang gác đặt xe cũ — hợp đồng P2); ghi mốc hành trình
+ * `fulfillment-tracking-milestones:UPDATE` (BR-36).
  * UI-only — Backend phải re-check (trạng thái chuyến, quyền + phạm vi kho).
  */
 
@@ -37,9 +38,9 @@ export type LoadActionCode =
   | "printPack"
   | "viewPack"
   | "removeShipments"
-  | "book"
-  | "cancelBooking"
-  | "recordDriver"
+  | "assign"
+  | "reassign"
+  | "unassign"
   | "recordMilestone"
   | "recordOutcome";
 
@@ -53,34 +54,28 @@ interface LoadAction {
   readonly targetStatus?: LoadStatus;
 }
 
-const { PLANNED, VEHICLE_BOOKED, LOADING, DISPATCHED } = LOAD_STATUS;
+const { PLANNED, ASSIGNED, LOADING, DISPATCHED, COMPLETED } = LOAD_STATUS;
 const UPDATE = FULFILLMENT_DISPATCH_PERMISSIONS.update;
 
 export const LOAD_ACTIONS: readonly LoadAction[] = [
-  // Bộ chứng từ + xác nhận bàn giao: xe đã đặt (LOADING chỉ ở chuyến cũ lúc triển khai — BE chấp nhận, SPEC §4.3)
-  { code: "printPack", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
-  // Xe đã bàn giao: BE (DocumentPackService) vẫn in lại BẢN SAO bộ chứng từ, cùng mã quyền, không kiểm tài xế / biển số / nhãn —
-  // nên là thao tác riêng, không áp `packBlockers`.
-  { code: "viewPack", permission: UPDATE, fromStatuses: [DISPATCHED] },
+  // BR-23 / BR-37: in bộ chứng từ + xác nhận bàn giao khi đã phân xe (LOADING chỉ ở chuyến cũ — BE vẫn chấp nhận)
+  { code: "printPack", permission: UPDATE, fromStatuses: [ASSIGNED, LOADING] },
+  // Xe đã bàn giao / đã về kho: BE vẫn in lại BẢN SAO bộ chứng từ, cùng mã quyền, không kiểm phân xe / nhãn — nên là thao tác
+  // riêng, không áp `packBlockers`.
+  { code: "viewPack", permission: UPDATE, fromStatuses: [DISPATCHED, COMPLETED] },
   {
     code: "handover",
     permission: UPDATE,
-    fromStatuses: [VEHICLE_BOOKED, LOADING],
+    fromStatuses: [ASSIGNED, LOADING],
     targetStatus: DISPATCHED,
   },
-  // "Gỡ lô khỏi xe" (BR-40): chỉ xe đã đặt, trước bàn giao
-  { code: "removeShipments", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED] },
-  // Đặt xe (đặt lại khi còn VEHICLE_BOOKED = thay thông tin), huỷ đặt xe (về PLANNED, chỉ trước bàn giao)
-  { code: "book", permission: UPDATE, fromStatuses: [PLANNED, VEHICLE_BOOKED] },
-  {
-    code: "cancelBooking",
-    permission: UPDATE,
-    fromStatuses: [VEHICLE_BOOKED],
-    targetStatus: PLANNED,
-  },
-  // WF4-DRIVER (BE PR #316): nhập tên tài xế của xe đã đặt, cùng mã quyền với đặt xe
-  { code: "recordDriver", permission: UPDATE, fromStatuses: [VEHICLE_BOOKED, LOADING] },
-  // Mã vận đơn (docs 09 §4.4; NC-2): hệ thống cấp lúc đặt xe, chỉ đọc — không còn thao tác nhập tay / sửa mã
+  // "Gỡ lô khỏi xe" (BR-40): chỉ chuyến đã phân xe, trước bàn giao
+  { code: "removeShipments", permission: UPDATE, fromStatuses: [ASSIGNED] },
+  // BR-49: phân xe & tài xế cho chuyến PLANNED; chuyến ASSIGNED gọi lại cùng endpoint = đổi xe / tài xế (hợp đồng P2)
+  { code: "assign", permission: UPDATE, fromStatuses: [PLANNED], targetStatus: ASSIGNED },
+  { code: "reassign", permission: UPDATE, fromStatuses: [ASSIGNED] },
+  // BR-49: bỏ phân xe (bắt buộc lý do) về PLANNED, chỉ trước bàn giao
+  { code: "unassign", permission: UPDATE, fromStatuses: [ASSIGNED], targetStatus: PLANNED },
   // Docs 09 §4.5, BR-36 (BE #569): Quản lý kho ghi mốc hành trình khi bên vận chuyển báo lại — chỉ chuyến đã rời kho, mỗi loại mốc một
   // lần (chỉ ghi thêm, không sửa / xoá); quyền riêng `fulfillment-tracking-milestones:UPDATE`. Backend phải re-check (BR-36).
   {
@@ -104,8 +99,7 @@ type GateOptional =
   | "missingForPack"
   | "shipments"
   | "driverName"
-  | "vehiclePlate"
-  | "waybillNo";
+  | "vehiclePlate";
 export type LoadGateState = Pick<Load, "status" | "shipmentCount"> &
   Partial<Pick<Load, GateOptional>>;
 
@@ -143,7 +137,7 @@ export function allowedLoadActions(
       loadAllows(action, load),
   ).map((action) => {
     if (action.code === "printPack") {
-      // SPEC §4.3: BE từ chối in khi thiếu tài xế / biển số / mã vận đơn / còn thùng cần in lại nhãn — nói trước
+      // BR-23, SPEC §4.3: BE từ chối in khi chưa phân xe / tài xế không còn hợp lệ / còn thùng cần in lại nhãn — nói trước
       return packBlockers(load).length > 0
         ? { action, disabledReason: D.missingForPack }
         : { action };

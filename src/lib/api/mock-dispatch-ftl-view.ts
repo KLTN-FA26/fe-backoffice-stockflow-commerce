@@ -1,6 +1,6 @@
 /**
- * Mock giao hàng cho bên vận chuyển — phần response của chuyến xe (một xe của kế hoạch xếp xe): trường kế hoạch, đặt xe, mã vận đơn,
- * mốc hành trình, và các kiện thuộc xe (chuyến chỉ hiện kiện kế hoạch xếp lên xe đó).
+ * Mock giao hàng — phần response của chuyến xe (một xe của kế hoạch xếp xe): trường kế hoạch, phân xe & tài xế (hợp đồng P2),
+ * thông tin đặt xe cũ (chỉ đọc), mốc hành trình, và các kiện thuộc xe (chuyến chỉ hiện kiện kế hoạch xếp lên xe đó).
  */
 
 import { getVehicleTypeStore } from "./mock-vehicle-type-store";
@@ -11,15 +11,30 @@ import type { MockLoad, MockParcel, MockShipment } from "./mock-dispatch-store";
 export const parcelsOn = (load: MockLoad, shipment: MockShipment): MockParcel[] =>
   shipment.parcels.filter((parcel) => load.ftl.placed.has(parcel.packageId));
 
+/** Hợp đồng P2: `assignedVehicle`, `assignedDriver`, `assignedAt`, `assignedBy(Name)`, `assignmentNote` (vắng khi chưa phân). */
+function assignmentFields(load: MockLoad) {
+  const a = load.assignment;
+  if (!a) return {};
+  return {
+    assignedVehicle: { vehicleId: a.vehicleId, plate: a.plate },
+    assignedDriver: { userId: a.driverUserId, name: a.driverName, phone: a.driverPhone },
+    assignedAt: a.assignedAt,
+    assignedBy: a.assignedBy,
+    assignedByName: a.assignedByName,
+    assignmentNote: a.note,
+  };
+}
+
 export const ftlRowFields = (load: MockLoad) => ({
   loadPlanId: load.ftl.loadPlanId,
   loadPlanCode: load.ftl.loadPlanCode,
   vehicleSeq: load.ftl.vehicleSeq,
   waybillNo: load.waybillNo,
+  ...assignmentFields(load),
 });
 
 /** BE `LoadResponse.Vehicle` (NC-1b): loại xe của kế hoạch + thùng xe + tải trọng, đọc từ danh mục loại xe của mock. */
-function vehicleView(load: MockLoad) {
+export function vehicleView(load: MockLoad) {
   const type = [...getVehicleTypeStore().values()].find((t) => t.code === load.ftl.vehicleTypeCode);
   if (!type) return undefined;
   return {

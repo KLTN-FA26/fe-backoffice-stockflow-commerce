@@ -1,6 +1,6 @@
 /**
- * Contract mock file đính kèm (BE `LoadWaybillController`, `ShipmentPodController`, `LoadWaybillFiles`, `ShipmentPodFiles`;
- * docs 09 §4.4, §4.3 bước 2, BR-28): chạy handler mock thật qua `resolveMockRoute`, parse bằng schema FE. Ba bước:
+ * Contract mock file đính kèm (BE `ShipmentPodController`, `ShipmentPodFiles`; file vận đơn của chuyến cũ chỉ đọc — hợp
+ * đồng P2; docs 09 §4.3 bước 2, BR-28): chạy handler mock thật qua `resolveMockRoute`, parse bằng schema FE. Ba bước:
  * slot → PUT lên kho → gắn bằng uploadId.
  */
 
@@ -17,11 +17,7 @@ import { resetAttachedFilesMockStore } from "@/lib/api/mock-routes-dispatch-file
 import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import {
-  beAttachedFileListSchema,
-  beAttachedFileSchema,
-  beDownloadLinkSchema,
-} from "./attached-files-schemas";
+import { beAttachedFileListSchema, beAttachedFileSchema } from "./attached-files-schemas";
 import { beShipmentPageSchema } from "./schemas";
 import { mockEvidence } from "./__fixtures__/mock-evidence";
 
@@ -64,8 +60,8 @@ const OUTCOME = FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update;
 const LOADS = "/fulfillment/loads";
 const SHIPMENTS = "/fulfillment/shipments";
 // Seed `mock-dispatch-ftl-store.ts`
-const BOOKED = "LD-2026-F002";
-const CANCELLED = "LD-2026-F004";
+/** Chuyến cũ đã đặt xe thuê ngoài (migration P2 đưa về PLANNED). */
+const LEGACY = "LD-2026-F005";
 const SHA = "a".repeat(64);
 const MIME_PDF = "application/pdf";
 const MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -123,71 +119,15 @@ beforeEach(() => {
   actAs([DISPATCH, OUTCOME]);
 });
 
-describe("mock …/waybill-files — file vận đơn của chuyến", () => {
-  const BASE = `${LOADS}/${BOOKED}/waybill-files`;
+describe("mock …/waybill-files — file vận đơn của chuyến cũ, chỉ đọc (hợp đồng P2)", () => {
+  const BASE = `${LOADS}/${LEGACY}/waybill-files`;
 
-  it("chuyến chưa có file → danh sách rỗng; tải lên rồi liệt kê, tải xuống được link", async () => {
+  it("danh sách đọc được (kể cả không có quyền điều vận); không còn route tải lên", async () => {
     expect(beAttachedFileListSchema.parse((await call("GET", BASE)).data)).toEqual([]);
-    const created = await attach(BASE, { fileName: "van-don-NB.pdf" });
-    expect(created.status).toBe(201);
-    const file = beAttachedFileSchema.parse(created.data);
-    expect(file).toMatchObject({ fileName: "van-don-NB.pdf", contentType: MIME_PDF, sizeBytes: 3 });
-    expect(beAttachedFileListSchema.parse((await call("GET", BASE)).data)).toHaveLength(1);
-    const link = beDownloadLinkSchema.parse(
-      (await call("GET", `${BASE}/${file.fileId}/download-url`)).data,
-    );
-    expect(link.url.length).toBeGreaterThan(0);
-  });
-
-  it("gắn lại cùng uploadId trả đúng file cũ, không nhân đôi (BE: the same uploadId again answers the same file)", async () => {
-    const slot = await call("POST", `${BASE}/uploads`, {
-      fileName: "a.pdf",
-      contentType: MIME_PDF,
-      sizeBytes: 3,
-      sha256: SHA,
-    });
-    const { uploadId, url } = slot.data as { uploadId: string; url: string };
-    await call("PUT", url, new Blob(["abc"]));
-    const first = beAttachedFileSchema.parse((await call("POST", BASE, { uploadId })).data);
-    const second = beAttachedFileSchema.parse((await call("POST", BASE, { uploadId })).data);
-    expect(second.fileId).toBe(first.fileId);
-    expect(beAttachedFileListSchema.parse((await call("GET", BASE)).data)).toHaveLength(1);
-  });
-
-  it("nhận Excel (loại tài liệu của BE)", async () => {
-    const res = await attach(BASE, { fileName: "bang-ke.xlsx", contentType: MIME_XLSX });
-    expect(res.status).toBe(201);
-  });
-
-  it("loại lạ → 415; quá 25 MB → 413; khai báo sai → 400; file chưa tới kho → 400", async () => {
-    expect(errorCode(await attach(BASE, { contentType: "text/plain" }))).toBe(
-      "UNSUPPORTED_MEDIA_TYPE",
-    );
-    expect(errorCode(await attach(BASE, { sizeBytes: 25 * 1024 * 1024 + 1 }))).toBe(
-      "PAYLOAD_TOO_LARGE",
-    );
-    expect(errorCode(await attach(BASE, { sizeBytes: 0 }))).toBe("VALIDATION_FAILED");
-    const slot = await call("POST", `${BASE}/uploads`, {
-      fileName: "a.pdf",
-      contentType: MIME_PDF,
-      sizeBytes: 3,
-      sha256: SHA,
-    });
-    const { uploadId } = slot.data as { uploadId: string };
-    expect(errorCode(await call("POST", BASE, { uploadId }))).toBe("VALIDATION_FAILED");
-  });
-
-  it("chuyến đã huỷ: không tải thêm (409 INVALID_LOAD_TRANSITION) nhưng danh sách vẫn đọc được", async () => {
-    const base = `${LOADS}/${CANCELLED}/waybill-files`;
-    expect(errorCode(await attach(base))).toBe("INVALID_LOAD_TRANSITION");
-    expect((await call("GET", base)).status).toBe(200);
-  });
-
-  it("thiếu fulfillment-dispatch:UPDATE → 403 ở bước slot và bước gắn; đọc danh sách vẫn được", async () => {
     actAs([OUTCOME]);
-    expect((await call("POST", `${BASE}/uploads`, { fileName: "a.pdf" })).status).toBe(403);
-    expect((await call("POST", BASE, { uploadId: "x" })).status).toBe(403);
     expect((await call("GET", BASE)).status).toBe(200);
+    expect(resolveMockRoute("POST", `${BASE}/uploads`)).toBeNull();
+    expect(resolveMockRoute("POST", BASE)).toBeNull();
   });
 
   it("chuyến không có → 404 LOAD_NOT_FOUND; file không có → 404", async () => {

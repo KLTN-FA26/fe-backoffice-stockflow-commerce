@@ -13,7 +13,37 @@ import { seedFtlScenario } from "./mock-dispatch-ftl-store";
 export type MockShipmentStatus =
   "READY_TO_DISPATCH" | "HANDED_OVER" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNED" | "CANCELLED";
 
-export type MockLoadStatus = "PLANNED" | "VEHICLE_BOOKED" | "LOADING" | "DISPATCHED" | "CANCELLED";
+export type MockLoadStatus =
+  "PLANNED" | "ASSIGNED" | "VEHICLE_BOOKED" | "LOADING" | "DISPATCHED" | "COMPLETED" | "CANCELLED";
+
+/** Phân xe & tài xế hiện tại của chuyến (hợp đồng P2): id trong danh mục xe / hồ sơ tài xế của mock P1. */
+export interface MockAssignment {
+  vehicleId: string;
+  plate: string;
+  driverUserId: string;
+  driverName: string;
+  driverPhone: string | null;
+  assignedAt: string;
+  assignedBy: string;
+  assignedByName: string;
+  note: string | null;
+}
+
+/** Một dòng lịch sử phân / bỏ phân xe (BE `load_assignment`, chỉ ghi thêm). */
+export interface MockAssignmentEntry {
+  id: string;
+  action: "ASSIGN" | "UNASSIGN";
+  vehicleId: string | null;
+  vehiclePlate: string | null;
+  driverUserId: string | null;
+  driverName: string | null;
+  driverPhone: string | null;
+  note: string | null;
+  reason: string | null;
+  actedBy: string;
+  actedByName: string;
+  actedAt: string;
+}
 
 export interface MockParcel {
   packageId: string;
@@ -135,7 +165,7 @@ export interface MockLoad {
   vehiclePlate: string | null;
   driverName: string | null;
   driverPhone: string | null;
-  /** Mã vận đơn do hệ thống cấp lúc đặt xe (NC-2); chuyến cũ giữ mã cũ. Huỷ đặt xe thì xoá, đặt lại thì cấp mã mới. */
+  /** Mã vận đơn của chuyến cũ (trước XR-2) — chỉ đọc; chuyến mới không có (`code` là mã chuyến, BR-24). */
   waybillNo: string | null;
   /** Ghi chú của lần đặt xe (NC-1). */
   bookingNote: string | null;
@@ -155,10 +185,14 @@ export interface MockLoad {
   ftl: MockFtlPart;
   /** Lần in bộ chứng từ gần nhất (SPEC 04/12/2026); vắng / null khi chưa in. */
   pack?: MockPack | null;
+  /** Phân xe & tài xế hiện tại (XR-2); vắng / null khi chưa phân hoặc chuyến cũ. */
+  assignment?: MockAssignment | null;
+  /** Lịch sử phân / bỏ phân xe, mới nhất trước. */
+  assignmentLog?: MockAssignmentEntry[];
 }
 
 export interface DispatchState {
-  /** Bộ đếm mã vận đơn: số đã cấp của một kho trong một ngày (khoá `warehouseId|YYMMDD`). */
+  /** Bộ đếm mã chuyến (BR-24, dùng lại bộ đếm mã vận đơn cũ): số đã cấp của một kho trong một ngày (`warehouseId|YYMMDD`). */
   waybillCounters: Map<string, number>;
   shipments: Map<string, MockShipment>;
   loads: Map<string, MockLoad>;

@@ -121,18 +121,22 @@ describe("lô giao", () => {
 });
 
 describe("chuyến là một xe của kế hoạch xếp xe", () => {
-  it("parse kế hoạch, số xe, loại xe, đặt xe, kiện cần dỡ, mã vận đơn", () => {
+  it("parse kế hoạch, số xe, loại xe, phân xe (hợp đồng P2), đặt xe cũ, kiện cần dỡ, mã vận đơn cũ", () => {
     const load = beLoadSchema.parse(
       ftlLoad({
         pendingUnloads: [pendingUnload()],
         carrierBookingToCancel: true,
         waybillNo: "GHN-1",
+        bookedAt: "2026-10-21T01:00:00Z",
       }),
     );
     expect(load).toMatchObject({
       loadPlanCode: "LP-2026-0001",
       vehicleSeq: 1,
       vehicleTypeCode: "TRUCK-1T25",
+      assignedVehicle: { vehicleId: "veh-1", plate: "51C-628.14" },
+      assignedDriver: { userId: "drv-1", name: "Lê Văn Xế" },
+      assignedByName: "Nhân viên kho",
       bookedAt: "2026-10-21T01:00:00Z",
       carrierBookingToCancel: true,
       waybillNo: "GHN-1",

@@ -1,14 +1,14 @@
 /**
  * Mock bàn giao + kết quả giao — mã lỗi đúng BE `DispatchService.handOverVehicle` / `DispatchLoad.handOver` / `Shipment`
  * (SPEC 04/12/2026 §4.3): bàn giao bằng bộ chứng từ đã in + tick đủ, không quét, không ký trên máy. Thứ tự: 409 INVALID_LOAD_TRANSITION,
- * 409 OPTIMISTIC_LOCK (`version`), LOAD_WAYBILL_MISSING, LOAD_DRIVER_MISSING, LOAD_PLATE_MISSING, LOAD_EMPTY, rồi
+ * 409 OPTIMISTIC_LOCK (`version`), LOAD_NOT_ASSIGNED, LOAD_DRIVER_NOT_ELIGIBLE (hợp đồng P2, BR-23), LOAD_EMPTY, rồi
  * LOAD_DOCUMENTS_NOT_PRINTED / LOAD_DOCUMENTS_OUTDATED, LOAD_DOCUMENTS_NOT_CONFIRMED (`details.missing`), rồi bàn giao là tất cả
  * hoặc không (09 BR-18): có đơn chưa được phép đi → 409 LOAD_HANDOVER_BLOCKED kèm `details.orders`; ghi nhận kết quả theo bảng
  * chuyển trạng thái docs 09 §5.
  */
 
 import { isLastVehicleOf } from "./mock-dispatch-ftl-rules";
-import { contentHashOf } from "./mock-dispatch-pack";
+import { contentHashOf, driverNoLongerEligible } from "./mock-dispatch-pack";
 import { MOCK_COORDINATOR, MOCK_DISPATCHER } from "./mock-dispatch-store";
 import { handoverBlocksOf, loadDetailView, shipmentDetailView } from "./mock-dispatch-view";
 import { fail, ok, validationFailed } from "./mock-route-utils";
@@ -26,7 +26,9 @@ export function handover(
 ): MockResponseShape {
   // Đã bàn giao: trả nguyên chuyến (gọi lại là vô hại)
   if (load.status === "DISPATCHED") return ok(loadDetailView(state, load));
-  if (load.status !== "VEHICLE_BOOKED" && load.status !== "LOADING") {
+  if (load.status === "PLANNED")
+    return fail(409, "LOAD_NOT_ASSIGNED", `Load ${load.code} has no vehicle and driver yet`);
+  if (load.status !== "ASSIGNED" && load.status !== "LOADING") {
     return fail(
       409,
       "INVALID_LOAD_TRANSITION",
@@ -40,14 +42,11 @@ export function handover(
       `Load ${load.code} changed since version ${String(body.version)} (now ${load.version})`,
     );
   }
-  if (!load.waybillNo) {
-    return fail(409, "LOAD_WAYBILL_MISSING", `Load ${load.code} has no waybill number`);
+  if (!load.driverName || !load.vehiclePlate) {
+    return fail(409, "LOAD_NOT_ASSIGNED", `Load ${load.code} has no vehicle and driver yet`);
   }
-  if (!load.driverName) {
-    return fail(409, "LOAD_DRIVER_MISSING", `Load ${load.code} has no driver name`);
-  }
-  if (!load.vehiclePlate) {
-    return fail(409, "LOAD_PLATE_MISSING", `Load ${load.code} has no vehicle plate`);
+  if (driverNoLongerEligible(load)) {
+    return fail(409, "LOAD_DRIVER_NOT_ELIGIBLE", `The driver of load ${load.code} is not eligible`);
   }
   const members = load.shipmentIds
     .map((id) => state.shipments.get(id))

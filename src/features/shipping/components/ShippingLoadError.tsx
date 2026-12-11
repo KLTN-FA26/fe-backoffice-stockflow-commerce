@@ -52,7 +52,7 @@ export function ShippingLoadError({
 }: ShippingLoadErrorProps) {
   const kind = forcedKind ?? (error ? classifyLoadError(error) : "not-found");
   const apiErr = error instanceof ApiError ? error : undefined;
-  // Tìm theo mã vận đơn đúng dạng của hệ thống mà sai số kiểm tra → BE 400 `WAYBILL_CHECK_DIGIT_INVALID` (NC-2): nói đúng lý do,
+  // Tìm theo mã chuyến đúng dạng của hệ thống (BR-24) mà sai số kiểm tra → BE 400 `WAYBILL_CHECK_DIGIT_INVALID`: nói đúng lý do,
   // không để rơi vào "Không tìm thấy" của mọi 400
   const checkDigit = apiErr?.code === "WAYBILL_CHECK_DIGIT_INVALID";
   const copy = checkDigit

@@ -14,7 +14,6 @@ import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS,
-  FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
 import { api } from "@/lib/api/client";
@@ -39,12 +38,8 @@ Element.prototype.scrollIntoView ??= () => {};
 const SHIP = SHIPMENT_PERMISSIONS;
 const READ: PermissionCode[] = [SHIP.viewPage, SHIP.read];
 const DISPATCH_ALL = Object.values(FULFILLMENT_DISPATCH_PERMISSIONS);
-// Seed BE V20261108001500: nhân viên kho đặt xe hàng loạt từ file (READ + CREATE)
-const STAFF: PermissionCode[] = [
-  ...READ,
-  ...DISPATCH_ALL,
-  ...Object.values(FULFILLMENT_WAYBILL_IMPORT_PERMISSIONS),
-];
+// Nhân viên kho: phân xe & tài xế, in bộ chứng từ, bàn giao (hợp đồng P2 — quyền điều vận của chuyến)
+const STAFF: PermissionCode[] = [...READ, ...DISPATCH_ALL];
 const MANAGER: PermissionCode[] = [
   ...STAFF,
   // Seed V20261029007100 (SCRUM-474): huỷ có kiểm soát + xác nhận dỡ không quét — quản lý kho, không phải nhân viên kho
@@ -70,8 +65,8 @@ export interface TestActor {
 }
 
 /**
- * Người dùng thử theo seed BE: nhân viên kho đặt xe / xếp xe / bàn giao / nhập mã vận đơn (`fulfillment-dispatch`,
- * `fulfillment-waybill-imports`), quản lý kho thêm bên vận chuyển / huỷ có kiểm soát / sửa mã vận đơn sau khi rời kho / ghi hàng hoàn,
+ * Người dùng thử theo seed BE: nhân viên kho phân xe & tài xế / in bộ chứng từ / bàn giao (`fulfillment-dispatch`), quản lý kho
+ * thêm huỷ có kiểm soát (chuyến cũ) / ghi mốc hành trình / ghi hàng hoàn,
  * điều phối ghi kết quả giao (`fulfillment-delivery-outcomes` UPDATE + APPROVE) nhưng không lên xe.
  */
 export const SHIPPING_ACTORS = {

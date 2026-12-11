@@ -85,7 +85,7 @@ describe("Huỷ có kiểm soát cả kế hoạch (SCRUM-474 UNLOAD-DESIGN)", (
   });
 
   it("chưa xe nào xếp hàng: vẫn là huỷ thường, chưa có nút huỷ có kiểm soát", async () => {
-    renderPlan(ACTORS.manager, planWithVehicle("VEHICLE_BOOKED"));
+    renderPlan(ACTORS.manager, planWithVehicle("ASSIGNED"));
     expect(await planActionOf(UI_LABELS.loadPlan.detail.actions.cancel)).toBeInTheDocument();
     expect(await planActionOf(C.cancelButton)).toBeNull();
   });
@@ -219,7 +219,7 @@ describe("UNLOAD-DROP: Bỏ xe khỏi kế hoạch", () => {
 
   it.each([
     ["xe kia chưa đi (đang xếp)", ACTORS.manager, twoVehicles("LOADING")],
-    ["xe kia mới đặt", ACTORS.manager, twoVehicles("VEHICLE_BOOKED")],
+    ["xe kia mới đặt", ACTORS.manager, twoVehicles("ASSIGNED")],
     ["nhân viên kho không có mã huỷ có kiểm soát", ACTORS.dispatcher, twoVehicles("DISPATCHED")],
     ["chỉ xem", ACTORS.viewOnly, twoVehicles("DISPATCHED")],
   ])("%s: không có nút Bỏ xe khỏi kế hoạch", async (_name, actor, plan) => {

@@ -1,6 +1,6 @@
 /**
- * Nhãn của chuyến xe (mỗi xe của kế hoạch xếp xe là một chuyến — docs 09 §4.2 bước 6–9, BR-14, BR-15): đặt xe
- * (không chọn bên vận chuyển), bắt đầu xếp hàng, quét kiện của riêng xe đó, dỡ kiện, huỷ có kiểm soát, bàn giao theo xe.
+ * Nhãn của chuyến xe (mỗi xe của kế hoạch xếp xe là một chuyến — docs 09 §4.2 bước 6–9, BR-14, BR-15): xe của kế hoạch,
+ * mốc hành trình, dỡ kiện / huỷ có kiểm soát (chuyến cũ), biên bản theo xe. Phân xe & tài xế: `labels-shipping-assignment.ts`.
  */
 
 export const SHIPPING_FTL_LABELS = {
@@ -9,58 +9,6 @@ export const SHIPPING_FTL_LABELS = {
   vehicleSeq: "Xe số",
   vehicleType: "Loại xe",
   planCard: "Xe của kế hoạch xếp xe",
-  /* ── Đặt xe ─────────────────────────────────────────────────────── */
-  booking: {
-    title: "Đặt xe",
-    hintPlanned:
-      "Đặt xe ở ngoài hệ thống (gửi mã chuyến nội bộ cho bên cung cấp xe), rồi ghi nhận biển số, tài xế, giá thoả thuận ở đây. Hệ thống tự cấp mã vận đơn khi lưu.",
-    hintLocked: "Xe đã rời kho hoặc chuyến đã huỷ — không đổi hoặc huỷ đặt xe được nữa.",
-    bookedAt: "Đặt lúc",
-    bookedBy: "Người đặt xe",
-    notBooked: "Chưa đặt xe",
-    note: "Ghi chú đặt xe",
-    book: "Đặt xe",
-    rebook: "Sửa thông tin đặt xe",
-    cancel: "Huỷ đặt xe",
-    moreActions: "Thao tác khác với đặt xe",
-    lastCancelled: "Lần đặt xe trước đã huỷ",
-    lastCancelledAt: "lúc",
-    waybill: "Mã vận đơn",
-    waybillPending: "Chưa có",
-    enterDriver: "Nhập tài xế",
-    editDriver: "Sửa tài xế",
-  },
-  driverDialog: {
-    title: "Nhập tài xế",
-    editTitle: "Sửa tài xế",
-    description:
-      "Ghi tên tài xế (và số điện thoại) của xe này — bắt buộc có trước khi ký bàn giao. Tên tài xế có thể nhập hoặc sửa khi xe đã đặt hoặc đang xếp.",
-    driverName: "Tên tài xế",
-    driverPhone: "Điện thoại tài xế",
-    submit: "Lưu tài xế",
-  },
-  bookDialog: {
-    title: "Đặt xe",
-    rebookTitle: "Sửa thông tin đặt xe",
-    description:
-      "Ghi lại xe đã đặt ở ngoài hệ thống: biển số, tên tài xế, điện thoại tài xế và giá đã thoả thuận chưa VAT (đều bắt buộc); ghi chú tuỳ chọn.",
-    vehicleFromPlan: "Xe của kế hoạch xếp xe",
-    vehicleFromPlanHint: "Chỉ để xem. Muốn đổi loại xe, dùng “Đổi loại xe” trong kế hoạch xếp xe.",
-    vehiclePlate: "Biển số xe",
-    driverName: "Tên tài xế",
-    driverPhone: "Điện thoại tài xế",
-    note: "Ghi chú",
-    waybillAuto:
-      "Mã vận đơn do hệ thống tự cấp khi lưu đặt xe, không nhập hay sửa được; in thành mã vạch trên biên bản bàn giao.",
-    submit: "Lưu đặt xe",
-  },
-  cancelBookingDialog: {
-    title: "Huỷ đặt xe",
-    description:
-      "Xe quay về trạng thái chưa đặt (biển số, tài xế, giá, mã vận đơn được xoá, lý do được giữ lại; mã vận đơn đã cấp không dùng lại). Nhớ báo huỷ xe với bên cung cấp xe ngoài hệ thống. Chỉ huỷ được trước khi bàn giao.",
-    reason: "Lý do huỷ đặt xe",
-    confirm: "Huỷ đặt xe",
-  },
   /* ── Xe bị huỷ khi đã đặt ───────────────────────────────────────── */
   bookingToCancel: {
     title: "Nhớ huỷ xe đã đặt với bên vận chuyển",
@@ -192,9 +140,9 @@ export const SHIPPING_FTL_LABELS = {
       [planCode, seq != null ? `xe số ${seq}` : null].filter(Boolean).join(" · ") || "—",
     vehicleType: "Loại xe",
     perVehicleNote: "Biên bản của riêng xe này — chỉ gồm kiện kế hoạch xếp lên xe.",
-    waybill: "Mã vận đơn",
-    waybillCode: "Mã QR của mã vận đơn",
-    waybillBarcode: "Mã vạch của mã vận đơn",
+    tripCode: "Mã chuyến",
+    tripQr: "Mã QR của mã chuyến",
+    tripBarcode: "Mã vạch của mã chuyến",
   },
   handover: {
     doneTitle: "Xe đã bàn giao",
@@ -210,15 +158,12 @@ export const SHIPPING_FTL_LABELS = {
     unloadPending: "Còn kiện của đơn đã huỷ trên xe — dỡ xuống trước khi bàn giao.",
   },
   noActions: {
-    planned: "Chưa đặt xe — đặt xe ở ngoài hệ thống rồi nhập thông tin ở thẻ Đặt xe.",
-    booked: "Xe đã đặt — in bộ chứng từ bàn giao.",
+    planned: "Chưa phân xe & tài xế.",
+    assigned: "Đã phân xe — in bộ chứng từ bàn giao rồi xác nhận bàn giao.",
   },
 } as const;
 
 export const SHIPPING_FTL_TOAST_MESSAGES = {
-  booked: "Đã ghi nhận đặt xe",
-  driverRecorded: "Đã lưu tài xế",
-  bookingCancelled: "Đã huỷ đặt xe",
   unloaded: "Đã dỡ kiện khỏi xe",
   controlledCancelled: "Đã huỷ xe có kiểm soát — chuyến thay thế đã sẵn sàng để đặt xe",
   controlledCancelledNoReplacement:
