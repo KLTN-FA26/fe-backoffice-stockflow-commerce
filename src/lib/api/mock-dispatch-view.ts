@@ -74,6 +74,8 @@ export function shipmentDetailView(state: DispatchState, shipment: MockShipment)
     // Audit r3 EINV-1 (BE `ShipmentResponse.undoneDeliveredAt`): chỉ khi lô đang "giao thất bại" do sửa từ "đã giao"
     undoneDeliveredAt:
       shipment.status === "DELIVERY_FAILED" ? (shipment.undoneDeliveredAt ?? null) : null,
+    // Hợp đồng P5: kết quả giao từng thùng
+    deliveryRecord: shipment.deliveryRecord ?? null,
   };
 }
 
@@ -150,6 +152,8 @@ export function loadDetailView(
     handoverWarnings: warnings.length > 0 ? warnings : undefined,
     documentPack: packView(load),
     missingForPack: missingForPack(load),
+    // Hợp đồng P5: sự cố vận chuyển (BR-53)
+    incidents: load.incidents ?? [],
     shipments: members.map((shipment) => ({
       shipmentId: shipment.shipmentId,
       code: shipment.code,

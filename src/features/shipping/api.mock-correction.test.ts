@@ -18,7 +18,7 @@ import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
-import { mockEvidence } from "./__fixtures__/mock-evidence";
+import { mockDeliverOnBehalf, mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -72,14 +72,7 @@ async function delivered() {
     (await call("GET", SHIPMENTS, undefined, { size: "200", status: "HANDED_OVER" })).data,
   ).items;
   const id = rows[0]?.shipmentId ?? "";
-  const done = beShipmentSchema.parse(
-    (
-      await call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, {
-        outcome: "DELIVERED",
-        evidenceUploadIds: await mockEvidence(call, id),
-      })
-    ).data,
-  );
+  const done = beShipmentSchema.parse((await mockDeliverOnBehalf(call, id)).data);
   expect(done.shipment.status).toBe("DELIVERED");
   expect(done.undoneDeliveredAt ?? null).toBeNull();
   return done;

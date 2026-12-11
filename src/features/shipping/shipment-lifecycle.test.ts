@@ -51,6 +51,11 @@ describe("shipmentLifecycle — vòng đời ở đầu trang chi tiết lô", (
       steps: ["READY_TO_DISPATCH", "HANDED_OVER", "RETURNED"],
       current: 3,
     });
+    // P5 (docs 09 §5.1): đã giao, có ngoại lệ là kết quả cuối
+    expect(shipmentLifecycle("DELIVERED_WITH_EXCEPTIONS")).toEqual({
+      steps: ["READY_TO_DISPATCH", "HANDED_OVER", "DELIVERED_WITH_EXCEPTIONS"],
+      current: 3,
+    });
   });
 
   it("huỷ là nhánh riêng ngay sau Sẵn sàng xuất", () => {

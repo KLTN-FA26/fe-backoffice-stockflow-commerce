@@ -159,9 +159,12 @@ export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
  */
 export const SHIPMENT_TRANSITIONS: Record<ShipmentApiStatus, readonly ShipmentApiStatus[]> = {
   READY_TO_DISPATCH: ["HANDED_OVER", "CANCELLED"],
-  HANDED_OVER: ["DELIVERED", "DELIVERY_FAILED"],
+  // P5 (docs 09 §4.3, BR-50): tài xế ghi một lần — đã giao / đã giao, có ngoại lệ / giao thất bại
+  HANDED_OVER: ["DELIVERED", "DELIVERED_WITH_EXCEPTIONS", "DELIVERY_FAILED"],
   DELIVERY_FAILED: ["DELIVERED", "RETURNED"],
   DELIVERED: [],
+  // Cuối; Quản lý kho sửa kết quả từng thùng thuộc P6 (§4.3 bước 10)
+  DELIVERED_WITH_EXCEPTIONS: [],
   RETURNED: [],
   CANCELLED: [],
 };

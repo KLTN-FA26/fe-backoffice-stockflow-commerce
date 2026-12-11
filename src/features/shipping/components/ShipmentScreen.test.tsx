@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  DELIVERY_RECORD_DIALOG_LABELS,
   ORDER_PERMISSIONS,
-  SHIPPING_DELIVERY_TIME_MESSAGES as DT,
   SHIPPING_ERROR_MESSAGES as ERR,
   UI_LABELS,
 } from "@/constants";
@@ -39,6 +39,7 @@ const PATH = "/fulfillment/shipments/shp-1";
 const L = UI_LABELS.shipping.shipment;
 const O = L.outcomeDialog;
 const C = L.correction;
+const R = DELIVERY_RECORD_DIALOG_LABELS;
 const EVIDENCE = ["up-bien-ban.pdf"];
 
 /** Tải một file bằng chứng trong hộp thoại (bắt buộc khi ghi nhận đã giao và khi sửa kết quả — chốt 04/12/2026). */
@@ -120,170 +121,53 @@ describe("ShipmentScreen — chi tiết lô giao", () => {
   });
 });
 
-describe("ShipmentScreen — ghi nhận kết quả giao (BR-02)", () => {
-  it("điều phối đơn với lô đã bàn giao: nút chính Đã giao, Giao thất bại trong '▾', không có Hoàn hàng", async () => {
-    renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
+describe("ShipmentScreen — nhập thay kết quả giao (hợp đồng P5, GT-16): action-gating", () => {
+  it.each([
+    ["điều phối", ACTORS.orderCoordinator],
+    ["quản lý kho đủ UPDATE + APPROVE", ACTORS.warehouseManagerFull],
+  ])("%s với lô đã bàn giao: nút chính 'Nhập thay kết quả giao'", async (_name, actor) => {
+    renderShipment(actor, shipment({ status: "HANDED_OVER" }));
     const actions = await visibleActions(userEvent.setup());
-    expect(actions[0]).toBe(L.outcomeAction.DELIVERED);
-    expect(actions).toContain(L.outcomeAction.DELIVERY_FAILED);
-    expect(actions).not.toContain(L.outcomeAction.RETURNED);
+    expect(actions[0]).toBe(R.action);
   });
 
-  it("giao thất bại rồi: quản lý kho (UPDATE + APPROVE, seed BE) thấy giao lại / hoàn hàng", async () => {
-    renderShipment(
-      ACTORS.warehouseManagerFull,
-      shipment({ status: "DELIVERY_FAILED", failureReason: "REFUSED" }),
-    );
-    const actions = await visibleActions(userEvent.setup());
-    expect(actions).toEqual(
-      expect.arrayContaining([L.outcomeAction.DELIVERED, L.outcomeAction.RETURNED]),
-    );
-    expect(screen.getByText(/Khách từ chối nhận/)).toBeInTheDocument();
-  });
+  it.each(["DELIVERED", "DELIVERED_WITH_EXCEPTIONS", "DELIVERY_FAILED"] as const)(
+    "lô %s: không nhập thay nữa, nói lô đã có kết quả cuối",
+    async (status) => {
+      renderShipment(ACTORS.orderCoordinator, shipment({ status }));
+      expect(await screen.findByText(L.noActions.terminal)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: R.action })).not.toBeInTheDocument();
+    },
+  );
 
-  it("WF-05 BO-05 + D58: hộp thoại hàng hoàn về nói rõ hậu quả theo lý do — chờ Sale quyết giao lại / chấm dứt, lỗi hãng thì đóng phần hàng", async () => {
-    renderShipment(
-      ACTORS.warehouseManagerFull,
-      shipment({ status: "DELIVERY_FAILED", failureReason: "REFUSED" }),
-    );
-    await clickAction(userEvent, L.outcomeAction.RETURNED);
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/bị đóng khỏi đơn/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Sale quyết giao lại/)).toBeInTheDocument();
-    expect(within(dialog).queryByText(/tạo đơn mới/)).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/không sửa lại được/)).toBeInTheDocument();
-  });
-
-  it("WF-05 BO-05 (Q-7, F-6): chỉ có delivery-outcomes:UPDATE → KHÔNG ghi được hàng hoàn về, nói cần quyền phê duyệt", async () => {
-    renderShipment(
-      ACTORS.warehouseManager,
-      shipment({ status: "DELIVERY_FAILED", failureReason: "REFUSED" }),
-    );
+  it("chỉ delivery-outcomes:UPDATE → không nút, nói cần quyền phê duyệt", async () => {
+    renderShipment(ACTORS.warehouseManager, shipment({ status: "HANDED_OVER" }));
     expect(await screen.findByText(L.noActions.needsApproval)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: L.outcomeAction.RETURNED }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: R.action })).not.toBeInTheDocument();
   });
 
-  it("nhân viên kho / chỉ xem / lô chưa bàn giao / lô đã kết thúc → không nút kết quả, kèm lý do", async () => {
-    renderShipment(ACTORS.warehouseStaff, shipment({ status: "HANDED_OVER" }));
+  it.each([
+    ["nhân viên kho", ACTORS.warehouseStaff],
+    ["chỉ xem", ACTORS.viewOnly],
+  ])("%s → không nút, kèm lý do", async (_name, actor) => {
+    renderShipment(actor, shipment({ status: "HANDED_OVER" }));
     expect(await screen.findByText(L.noActions.viewOnly)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: L.outcomeAction.DELIVERED }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("chỉ xem: lô đã bàn giao không có nút kết quả nào, kèm lý do", async () => {
-    renderShipment(ACTORS.viewOnly, shipment({ status: "HANDED_OVER" }));
-    expect(await screen.findByText(L.noActions.viewOnly)).toBeInTheDocument();
-    for (const outcome of ["DELIVERED", "DELIVERY_FAILED", "RETURNED"] as const) {
-      expect(
-        screen.queryByRole("button", { name: L.outcomeAction[outcome] }),
-      ).not.toBeInTheDocument();
-    }
+    expect(screen.queryByRole("button", { name: R.action })).not.toBeInTheDocument();
   });
 
   it("không có quyền xem trang → không gọi API chi tiết lô", async () => {
     const { get } = renderShipment(ACTORS.noAccess, shipment({ status: "HANDED_OVER" }));
     await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: L.outcomeAction.DELIVERED }),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByRole("button", { name: R.action })).not.toBeInTheDocument(),
     );
     expect(get.mock.calls.some(([url]) => url === PATH)).toBe(false);
   });
 
-  it("quản lý kho (chỉ delivery-outcomes:UPDATE) thấy lô HANDED_OVER: không nút kết quả, nói cần quyền phê duyệt", async () => {
-    renderShipment(ACTORS.warehouseManager, shipment({ status: "HANDED_OVER" }));
-    expect(await screen.findByText(L.noActions.needsApproval)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: L.outcomeAction.DELIVERED }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("lô chưa bàn giao: không có hộp giải thích, không nút ghi nhận kết quả", async () => {
+  it("lô chưa bàn giao: không có hộp giải thích, không nút nhập thay", async () => {
     renderShipment(ACTORS.orderCoordinator, shipment());
     await screen.findByRole("heading", { name: /^SO-1-S1$/ });
-    // Không còn hộp giải thích "lô chưa bàn giao" (UI audit WF04 mục 27): trạng thái đầu trang đã nói rõ
     expect(screen.queryByText(/chưa bàn giao/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/kết quả giao chỉ ghi nhận/i)).not.toBeInTheDocument();
-  });
-
-  it("ghi chú chỉ có ở lần giao thất bại (BE không lưu ghi chú của kết quả khác)", async () => {
-    const user = userEvent.setup();
-    renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    // Đã giao chỉ có ô thời điểm giao (ô gõ ngày giờ), không có ô ghi chú
-    expect(document.getElementById("outcome-note")).toBeNull();
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Huỷ" }));
-    await clickAction(user, L.outcomeAction.DELIVERY_FAILED);
-    expect(document.getElementById("outcome-note")).not.toBeNull();
-  });
-
-  it("đã giao: xác nhận trong hộp thoại → POST {outcome: DELIVERED}", async () => {
-    const user = userEvent.setup();
-    const { post } = renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    await attachEvidence(user, dialog);
-    await user.click(within(dialog).getByRole("button", { name: O.confirm }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(`${PATH}/delivery-outcome`, {
-        outcome: "DELIVERED",
-        failureReason: undefined,
-        note: undefined,
-        evidenceUploadIds: EVIDENCE,
-      }),
-    );
-  });
-
-  it("đã giao (chốt 04/12/2026): chưa tải file bằng chứng thì không xác nhận được; xoá file thì khoá lại", async () => {
-    const user = userEvent.setup();
-    const { post } = renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    const confirm = within(dialog).getByRole("button", { name: O.confirm });
-    expect(confirm).toBeDisabled();
-    await attachEvidence(user, dialog);
-    await waitFor(() => expect(confirm).toBeEnabled());
-    await user.click(
-      within(dialog).getByRole("button", { name: OUTCOME_EVIDENCE_LABELS.remove("bien-ban.pdf") }),
-    );
-    expect(confirm).toBeDisabled();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("giao thất bại: bắt buộc lý do; 'Lý do khác' bắt buộc ghi chú; gửi đúng body", async () => {
-    const user = userEvent.setup();
-    const { post } = renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }));
-    await clickAction(user, L.outcomeAction.DELIVERY_FAILED);
-    const dialog = screen.getByRole("dialog");
-    const confirm = within(dialog).getByRole("button", { name: O.confirm });
-    expect(confirm).toBeDisabled();
-    await user.click(within(dialog).getByRole("radio", { name: "Lý do khác" }));
-    await waitFor(() => expect(confirm).toBeDisabled());
-    await user.type(within(dialog).getByLabelText(new RegExp(O.note)), "Khách chuyển nhà");
-    await waitFor(() => expect(confirm).toBeEnabled());
-    await user.click(confirm);
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(`${PATH}/delivery-outcome`, {
-        outcome: "DELIVERY_FAILED",
-        failureReason: "OTHER",
-        note: "Khách chuyển nhà",
-      }),
-    );
-  });
-
-  it("BE từ chối (409 SHIPMENT_STATE_CONFLICT) → lỗi tiếng Việt trong hộp thoại", async () => {
-    const user = userEvent.setup();
-    renderShipment(ACTORS.orderCoordinator, shipment({ status: "HANDED_OVER" }), () => {
-      throw new ApiError(409, "SHIPMENT_STATE_CONFLICT", "en");
-    });
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    await attachEvidence(user, dialog);
-    await user.click(within(dialog).getByRole("button", { name: O.confirm }));
-    expect(await within(dialog).findByText(ERR.SHIPMENT_STATE_CONFLICT)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: R.action })).not.toBeInTheDocument();
   });
 
   it("không tồn tại → màn không tìm thấy", async () => {
@@ -296,149 +180,6 @@ describe("ShipmentScreen — ghi nhận kết quả giao (BR-02)", () => {
     });
     renderShippingScreen(<ShipmentScreen id="shp-1" />);
     expect(await screen.findByText(UI_LABELS.shipping.notFoundTitle)).toBeInTheDocument();
-  });
-});
-
-describe("ShipmentScreen — hộp thoại ghi nhận theo artboard", () => {
-  const handedOver = () =>
-    shipment({
-      status: "HANDED_OVER",
-      loadId: "L1",
-      loadCode: "LD-1",
-      handedOverAt: "2026-10-21T03:00:00Z",
-    });
-
-  it("đã giao: có bảng tóm tắt đơn / chuyến / số kiện kèm cân nặng; không còn câu mở, câu gợi ý ngày giao, dòng lưu người ghi nhận (mục 38)", async () => {
-    const user = userEvent.setup();
-    renderShipment(ACTORS.orderCoordinator, handedOver());
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(O.summary.order)).toBeInTheDocument();
-    expect(within(dialog).getByText("SO-1")).toBeInTheDocument();
-    expect(within(dialog).queryByText(/Ahamove|Hãng/)).not.toBeInTheDocument();
-    expect(within(dialog).getByText("LD-1")).toBeInTheDocument();
-    // hai kiện 1,5 + 0,8 kg
-    expect(within(dialog).getByText(/2 kiện · 2,3 kg/)).toBeInTheDocument();
-    expect(within(dialog).queryByText(O.audit)).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/Hãng báo đã giao thành công/)).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/Giờ hãng báo đã giao/)).not.toBeInTheDocument();
-    // Ô thời điểm giao vẫn còn
-    expect(within(dialog).getByLabelText(O.deliveredAt)).toBeInTheDocument();
-  });
-
-  it("giao thất bại: sáu thẻ lý do hiện sẵn, không có bảng tóm tắt", async () => {
-    const user = userEvent.setup();
-    renderShipment(ACTORS.orderCoordinator, handedOver());
-    await clickAction(user, L.outcomeAction.DELIVERY_FAILED);
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getAllByRole("radio")).toHaveLength(6);
-    expect(within(dialog).queryByText(O.summary.order)).not.toBeInTheDocument();
-    // Mục 39: bỏ câu mở; ghi chú không bắt buộc là chữ mờ trong ô (không còn câu dưới ô)
-    expect(within(dialog).queryByText(/Hãng báo không giao được/)).not.toBeInTheDocument();
-    expect(within(dialog).getByPlaceholderText(O.notePlaceholder)).toBeInTheDocument();
-    expect(within(dialog).queryByText(/Chỉ nhân viên xem/)).not.toBeInTheDocument();
-  });
-
-  it("lô giao thất bại ghi nhận đã giao (giao lại): nêu kết quả hiện tại và lý do", async () => {
-    const user = userEvent.setup();
-    renderShipment(
-      ACTORS.orderCoordinator,
-      shipment({ status: "DELIVERY_FAILED", failureReason: "CUSTOMER_ABSENT" }),
-    );
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(O.summary.currentResult)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Khách vắng mặt/)).toBeInTheDocument();
-  });
-});
-
-describe("ShipmentScreen — thời điểm giao khi ghi tay (docs 09 §4.3 bước 2)", () => {
-  const handedOver = () =>
-    shipment({ status: "HANDED_OVER", handedOverAt: "2026-10-21T03:00:00Z" });
-
-  async function openDelivered(actor: TestActor = ACTORS.orderCoordinator, data = handedOver()) {
-    const user = userEvent.setup();
-    const spies = renderShipment(actor, data);
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    return { user, dialog, post: spies.post, time: within(dialog).getByLabelText(O.deliveredAt) };
-  }
-
-  it("có ô thời điểm giao, mặc định bây giờ; chặn từ lúc bàn giao (giờ Việt Nam) đến bây giờ", async () => {
-    const { dialog, time } = await openDelivered();
-    // Ô gõ dd/MM/yyyy HH:mm 24 giờ, không phải ô datetime-local gốc (mm/dd/yyyy, AM/PM)
-    expect(time).toHaveAttribute("type", "text");
-    expect((time as HTMLInputElement).value).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
-    expect(within(dialog).queryByText(/để nguyên là lúc ghi nhận/i)).not.toBeInTheDocument();
-  });
-
-  it("không đụng vào ô → không gửi deliveredAt (BE lấy lúc ghi nhận)", async () => {
-    const { user, dialog, post } = await openDelivered();
-    await attachEvidence(user, dialog);
-    await user.click(within(dialog).getByRole("button", { name: O.confirm }));
-    await waitFor(() => expect(post).toHaveBeenCalled());
-    expect(post.mock.calls[0]?.[1]).not.toHaveProperty("deliveredAt", expect.any(String));
-  });
-
-  it("nhập giờ hãng báo → gửi Instant ISO của giờ Việt Nam", async () => {
-    const { user, dialog, post, time } = await openDelivered();
-    await typeDateTime(user, time, "2026-10-22T09:15");
-    await attachEvidence(user, dialog);
-    await user.click(within(dialog).getByRole("button", { name: O.confirm }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(`${PATH}/delivery-outcome`, {
-        outcome: "DELIVERED",
-        failureReason: undefined,
-        note: undefined,
-        deliveredAt: "2026-10-22T02:15:00.000Z",
-        evidenceUploadIds: EVIDENCE,
-      }),
-    );
-  });
-
-  it("thời điểm ở tương lai → báo lỗi tiếng Việt, nút Ghi nhận bị khoá", async () => {
-    const { user, dialog, time } = await openDelivered();
-    // Năm sau (trong khoảng năm của lịch): ngày giờ thật nhưng ở tương lai
-    await typeDateTime(user, time, `${new Date().getFullYear() + 1}-01-01T10:00`);
-    expect(await within(dialog).findByText(DT.future)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: O.confirm })).toBeDisabled();
-  });
-
-  it("thời điểm gõ sai (31/11/2026 08:30) → báo lỗi, nút Ghi nhận khoá, không gửi deliveredAt", async () => {
-    const { user, dialog, post, time } = await openDelivered();
-    await user.clear(time);
-    await user.type(time, "311120260830");
-    expect(await within(dialog).findByText(DT.invalid)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: O.confirm })).toBeDisabled();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it("thời điểm trước lúc bàn giao → báo lỗi, nút Ghi nhận bị khoá", async () => {
-    const { user, dialog, time } = await openDelivered();
-    await typeDateTime(user, time, "2026-10-20T09:00");
-    expect(await within(dialog).findByText(DT.beforeHandover)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: O.confirm })).toBeDisabled();
-  });
-
-  it("BE từ chối thời điểm (422) → câu tiếng Việt của mã đó trong hộp thoại", async () => {
-    const user = userEvent.setup();
-    renderShipment(ACTORS.orderCoordinator, handedOver(), () => {
-      throw new ApiError(422, "SHIPMENT_DELIVERY_TIME_BEFORE_HANDOVER", "en");
-    });
-    await clickAction(user, L.outcomeAction.DELIVERED);
-    const dialog = screen.getByRole("dialog");
-    await attachEvidence(user, dialog);
-    await user.click(within(dialog).getByRole("button", { name: O.confirm }));
-    expect(
-      await within(dialog).findByText(ERR.SHIPMENT_DELIVERY_TIME_BEFORE_HANDOVER),
-    ).toBeInTheDocument();
-  });
-
-  it("giao thất bại / hàng hoàn không có ô thời điểm giao", async () => {
-    const user = userEvent.setup();
-    renderShipment(ACTORS.orderCoordinator, handedOver());
-    await clickAction(user, L.outcomeAction.DELIVERY_FAILED);
-    expect(screen.queryByLabelText(O.deliveredAt)).not.toBeInTheDocument();
   });
 });
 
@@ -476,7 +217,7 @@ describe("ShipmentScreen — sửa tay kết quả giao (docs 09 §4.3 bước 5
   it("lô đã bàn giao (chưa có kết quả) không có nút sửa dù có quyền", async () => {
     renderShipment(ACTORS.warehouseManagerFull, shipment({ status: "HANDED_OVER" }));
     const actions = await visibleActions(userEvent.setup());
-    expect(actions).toContain(L.outcomeAction.DELIVERED);
+    expect(actions).toContain(R.action);
     expect(actions).not.toContain(C.action);
   });
 
@@ -662,7 +403,7 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
     expect(screen.getByText(`${L.failureReason}:`)).toBeInTheDocument();
   });
 
-  it("mục 29 + 31: nút chính 'Ghi nhận đã giao ▾' (trong ▾: giao thất bại, Xem PDF biên bản, Tải PDF biên bản); 'Về đơn' là nút phụ", async () => {
+  it("mục 29 + 31: nút chính 'Nhập thay kết quả giao ▾' (trong ▾: Xem PDF biên bản, Tải PDF biên bản); 'Về đơn' là nút phụ", async () => {
     renderShipment(
       {
         permissions: [
@@ -675,12 +416,7 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
     );
     const user = userEvent.setup();
     const actions = await visibleActions(user);
-    expect(actions).toEqual([
-      L.outcomeAction.DELIVERED,
-      L.outcomeAction.DELIVERY_FAILED,
-      L.deliveryNote.button,
-      L.deliveryNote.download,
-    ]);
+    expect(actions).toEqual([R.action, L.deliveryNote.button, L.deliveryNote.download]);
     // Xem = "Xem PDF biên bản" (tab mới), tải = "Tải PDF biên bản"; khác chữ với hộp tải biên bản đã ký lên
     expect(L.deliveryNote.button).not.toBe(L.deliveryNote.download);
     const back = screen.getByRole("link", { name: /Về đơn/ });

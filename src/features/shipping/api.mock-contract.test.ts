@@ -11,6 +11,7 @@ import {
   FULFILLMENT_CONTROLLED_CANCELLATION_PERMISSIONS,
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
   FULFILLMENT_DISPATCH_PERMISSIONS,
+  SHIPMENT_PERMISSIONS,
 } from "@/constants";
 import { resolveMockRoute } from "@/lib/api/mock-adapter";
 import { getDispatchState, resetDispatchMockStore } from "@/lib/api/mock-dispatch-store";
@@ -24,8 +25,9 @@ import {
   beLoadSchema,
   beManifestSchema,
 } from "./load-schemas";
+import { beShipmentCartonListSchema } from "./delivery-record-schemas";
 import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
-import { mockEvidence } from "./__fixtures__/mock-evidence";
+import { mockDeliverOnBehalf, mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -59,6 +61,7 @@ const WAREHOUSE_MANAGER: PermissionCode[] = [
   FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
 ];
 const ORDER_COORDINATOR: PermissionCode[] = Object.values(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS);
+const READ_SHIPMENTS: PermissionCode[] = [SHIPMENT_PERMISSIONS.read];
 
 function actAs(grants: readonly PermissionCode[]) {
   MOCK_USER_GRANTS["u-test"] = grants;
@@ -656,62 +659,110 @@ describe("mock bỏ xe chưa xếp khỏi kế hoạch (SCRUM-474 UNLOAD-DROP)",
   });
 });
 
-describe("mock kết quả giao (fulfillment-delivery-outcomes)", () => {
-  async function shipmentOn(status: string) {
+describe("mock nhập thay kết quả giao (hợp đồng P5, GT-16)", () => {
+  async function handedOver() {
     const rows = beShipmentPageSchema.parse(
-      (await call("GET", SHIPMENTS, undefined, { size: "200", status })).data,
+      (await call("GET", SHIPMENTS, undefined, { size: "200", status: "HANDED_OVER" })).data,
     ).items;
-    return rows.find((s) => s.loadCode === DISPATCHED);
+    const row = rows.find((s) => s.loadCode === DISPATCHED);
+    if (!row) throw new Error("Seed không có lô đã bàn giao trên chuyến đang giao");
+    return row;
   }
-  const outcome = (id: string, body: Record<string, unknown>) =>
-    call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, body);
+  const record = (id: string, body: Record<string, unknown>) =>
+    call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, {
+      onBehalfNote: "App tài xế hỏng",
+      ...body,
+    });
+  const cartonsOf = async (id: string) =>
+    beShipmentCartonListSchema.parse((await call("GET", `${SHIPMENTS}/${id}/cartons`)).data);
 
-  it("nhân viên kho không ghi kết quả (403); quản lý kho chỉ ghi hoàn hàng; điều phối ghi đã giao / thất bại", async () => {
-    const handed = await shipmentOn("HANDED_OVER");
-    const failed = await shipmentOn("DELIVERY_FAILED");
+  it("thiếu APPROVE / chỉ nhân viên kho → 403; thân cũ (outcome) → 400; lý do cũ → DELIVERY_REASON_RETIRED", async () => {
+    const { shipmentId: id } = await handedOver();
     actAs(WAREHOUSE_STAFF);
-    expect((await outcome(handed?.shipmentId ?? "", { outcome: "DELIVERED" })).status).toBe(403);
+    expect((await record(id, { result: "DELIVERED" })).status).toBe(403);
     actAs(WAREHOUSE_MANAGER);
-    expect((await outcome(handed?.shipmentId ?? "", { outcome: "DELIVERED" })).status).toBe(403);
-    expect(
-      beShipmentSchema.parse(
-        (await outcome(failed?.shipmentId ?? "", { outcome: "RETURNED" })).data,
-      ).shipment.status,
-    ).toBe("RETURNED");
+    expect((await record(id, { result: "DELIVERED" })).status).toBe(403);
+    actAs([...ORDER_COORDINATOR, ...READ_SHIPMENTS]);
+    expect(errorCode(await record(id, { outcome: "DELIVERED" }))).toBe("VALIDATION_FAILED");
+    expect(errorCode(await record(id, { result: "FAILED", failureReason: "LOST" }))).toBe(
+      "DELIVERY_REASON_RETIRED",
+    );
+    expect(errorCode(await record(id, { result: "DELIVERED", onBehalfNote: " " }))).toBe(
+      "VALIDATION_FAILED",
+    );
+    expect(errorCode(await record(id, { result: "DELIVERED", podUploadIds: ["x"] }))).toBe(
+      "DELIVERY_FILES_INVALID",
+    );
+  });
+
+  it("đã giao: POD → DELIVERED + deliveryRecord nhập thay; ghi lần hai → 409 SHIPMENT_ALREADY_SETTLED", async () => {
+    const { shipmentId: id } = await handedOver();
+    actAs([...ORDER_COORDINATOR, ...READ_SHIPMENTS]);
+    const done = beShipmentSchema.parse((await mockDeliverOnBehalf(call, id)).data);
+    expect(done.shipment.status).toBe("DELIVERED");
+    expect(done.deliveryRecord).toMatchObject({ result: "DELIVERED", enteredOnBehalf: true });
+    expect(done.deliveryRecord?.podFiles).toHaveLength(1);
+    expect(errorCode(await mockDeliverOnBehalf(call, id))).toBe("SHIPMENT_ALREADY_SETTLED");
+  });
+
+  it("có ngoại lệ: đủ thùng, thùng thiếu cần sự cố (BR-53) → DELIVERED_WITH_EXCEPTIONS, sự cố lên chuyến", async () => {
+    const { shipmentId: id } = await handedOver();
+    // Seed chỉ có lô một thùng: thêm một thùng để có cả thùng nhận lẫn thùng thiếu
+    const seeded = (await getDispatchState()).shipments.get(id);
+    const [parcel] = seeded?.parcels ?? [];
+    if (!seeded || !parcel) throw new Error("Seed thiếu lô");
+    seeded.parcels.push({ ...parcel, packageId: "pkg-extra", labelCode: "PKG-EXTRA" });
+    actAs([...ORDER_COORDINATOR, ...READ_SHIPMENTS]);
+    const cartons = await cartonsOf(id);
+    expect(cartons).toHaveLength(2);
+    const [first, ...rest] = cartons;
+    const base = {
+      result: "DELIVERED_WITH_EXCEPTIONS",
+      podUploadIds: await mockEvidence(call, id, "outcome", "POD"),
+      cartons: [
+        { packageId: first?.packageId, outcome: "MISSING" },
+        ...rest.map((c) => ({ packageId: c.packageId, outcome: "RECEIVED" })),
+      ],
+    };
+    expect(errorCode(await record(id, { ...base, cartons: base.cartons.slice(1) }))).toBe(
+      "DELIVERY_CARTONS_INCOMPLETE",
+    );
+    const noIncident = errorBody(await record(id, base)) as {
+      errorCode?: string;
+      details?: unknown;
+    };
+    expect(noIncident.errorCode).toBe("DELIVERY_INCIDENT_REQUIRED");
+    expect(noIncident.details).toEqual({ packageIds: [first?.packageId] });
+    const incident = { type: "LOST", cause: "Rơi trên đường", packageIds: [first?.packageId] };
+    const done = beShipmentSchema.parse(
+      (await record(id, { ...base, incidents: [incident] })).data,
+    );
+    expect(done.shipment.status).toBe("DELIVERED_WITH_EXCEPTIONS");
+    expect(done.deliveryRecord).toMatchObject({ missingCartons: 1, receivedCartons: rest.length });
+    expect((await readLoad(DISPATCHED)).incidents).toHaveLength(1);
+  });
+
+  it("sự cố rời trên chuyến (fulfillment-tracking-milestones:UPDATE): thùng của chuyến, đúng version", async () => {
+    const load = await readLoad(DISPATCHED);
+    const packageId = load.shipments[0]?.packages[0]?.packageId;
+    const body = {
+      type: "DAMAGED",
+      cause: "Ướt do mưa",
+      packageIds: [packageId],
+      version: load.version,
+    };
     actAs(ORDER_COORDINATOR);
-    expect(errorCode(await outcome(handed?.shipmentId ?? "", { outcome: "NOPE" }))).toBe(
+    expect((await post(DISPATCHED, "incidents", body)).status).toBe(403);
+    actAs(WAREHOUSE_MANAGER);
+    expect(errorCode(await post(DISPATCHED, "incidents", { ...body, packageIds: ["x"] }))).toBe(
       "VALIDATION_FAILED",
     );
-    expect(errorCode(await outcome(handed?.shipmentId ?? "", { outcome: "DELIVERY_FAILED" }))).toBe(
-      "VALIDATION_FAILED",
+    expect(errorCode(await post(DISPATCHED, "incidents", { ...body, version: 0 }))).toBe(
+      "OPTIMISTIC_LOCK",
     );
-    expect(
-      errorCode(
-        await outcome(handed?.shipmentId ?? "", {
-          outcome: "DELIVERY_FAILED",
-          failureReason: "OTHER",
-        }),
-      ),
-    ).toBe("VALIDATION_FAILED");
-    expect(
-      beShipmentSchema.parse(
-        (
-          await outcome(handed?.shipmentId ?? "", {
-            outcome: "DELIVERED",
-            evidenceUploadIds: await mockEvidence(call, handed?.shipmentId ?? ""),
-          })
-        ).data,
-      ).shipment.status,
-    ).toBe("DELIVERED");
-    // Đã giao rồi không quay lại thất bại
-    expect(
-      errorCode(
-        await outcome(handed?.shipmentId ?? "", {
-          outcome: "DELIVERY_FAILED",
-          failureReason: "REFUSED",
-        }),
-      ),
-    ).toBe("SHIPMENT_STATE_CONFLICT");
+    const saved = beLoadSchema.parse((await post(DISPATCHED, "incidents", body)).data);
+    expect(saved.incidents).toMatchObject([{ type: "DAMAGED", enteredByManager: true }]);
+    expect(errorCode(await post(PLANNED_CLEAN, "incidents", body))).toBe("TRIP_NOT_DEPARTED");
   });
 });
 

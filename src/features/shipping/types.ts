@@ -14,7 +14,15 @@ import type {
   loadAssignmentSchema,
   vehicleCandidateSchema,
 } from "./assignment-schemas";
-import type { deliveryOutcomeInputSchema } from "./input-schemas";
+import type {
+  beDeliveryFileSchema,
+  beDeliveryRecordSchema,
+  beRecordCartonSchema,
+  beShipmentCartonSchema,
+  beTransportIncidentSchema,
+} from "./delivery-record-schemas";
+import type { DeliveryRecordBody, DeliveryRecordFormInput } from "./delivery-record-input-schema";
+import type { IncidentDraftFormInput, LoadIncidentBody } from "./incident-input-schema";
 import type { journeyOnBehalfInputSchema } from "./journey-input-schema";
 import type {
   beLoadParcelSchema,
@@ -61,8 +69,6 @@ export type ShipmentApiStatusValue = ShipmentRow["status"];
 export type AssignmentFormInput = z.input<typeof assignmentInputSchema>;
 export type AssignmentValues = z.output<typeof assignmentInputSchema>;
 export type UnassignmentValues = z.output<typeof unassignmentInputSchema>;
-export type DeliveryOutcomeFormInput = z.input<typeof deliveryOutcomeInputSchema>;
-export type DeliveryOutcomeValues = z.output<typeof deliveryOutcomeInputSchema>;
 
 /**
  * Thân `POST loads/{id}/handover` (BE `HandoverRequest`, SPEC 04/12/2026 §4.3): `version` của chuyến lúc mở hộp thoại (409
@@ -96,10 +102,32 @@ export interface ScanPreviewInput {
   code: string;
 }
 
-export interface RecordOutcomeInput {
+/* ── Kết quả giao từng thùng, sự cố vận chuyển (hợp đồng P5) ───────────── */
+
+export type ShipmentCarton = z.infer<typeof beShipmentCartonSchema>;
+export type DeliveryRecord = z.infer<typeof beDeliveryRecordSchema>;
+export type DeliveryRecordCarton = z.infer<typeof beRecordCartonSchema>;
+export type DeliveryFile = z.infer<typeof beDeliveryFileSchema>;
+export type TransportIncident = z.infer<typeof beTransportIncidentSchema>;
+export type {
+  DeliveryRecordBody,
+  DeliveryRecordFormInput,
+  IncidentDraftFormInput,
+  LoadIncidentBody,
+};
+
+/** Nhập thay kết quả giao (GT-16): `version` của LÔ trên màn (409 OPTIMISTIC_LOCK nếu đã đổi). */
+export interface DeliveryRecordInput {
   shipmentId: string;
-  /** `evidenceUploadIds`: bắt buộc 1–5 với DELIVERED, không gửi với kết quả khác (✅ chốt lại 04/12/2026). */
-  values: DeliveryOutcomeValues & { evidenceUploadIds?: string[] };
+  version: number;
+  body: DeliveryRecordBody;
+}
+
+/** Ghi sự cố rời trên chuyến (BR-53): `version` của CHUYẾN trên màn. */
+export interface LoadIncidentInput {
+  loadId: string;
+  version: number;
+  body: LoadIncidentBody;
 }
 
 /** Phân (lại) xe & tài xế (hợp đồng P2 `POST loads/{id}/assignment`): `version` của chuyến trên màn (409 OPTIMISTIC_LOCK). */

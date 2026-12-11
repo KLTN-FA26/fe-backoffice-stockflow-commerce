@@ -3,10 +3,7 @@
  *
  *   GET /fulfillment/shipments?warehouseId&status&orderId&search&page&size
  *   GET /fulfillment/shipments/{id}                 → Shipment (kiện + lịch sử)
- *   POST /fulfillment/shipments/{id}/delivery-outcome {outcome, failureReason?, note?}
- *        (fulfillment-delivery-outcomes:UPDATE + :APPROVE cho mọi kết quả, kể cả HÀNG HOÀN VỀ — WF-05 Q-7 / F-6:
- *        thiếu APPROVE → 403; tiền của lô hoàn về tính khi xác nhận phiếu nhận hàng hoàn); ĐÃ GIAO nhận thêm
- *        `deliveredAt` (Instant ISO, mặc định lúc ghi nhận; không ở tương lai, không trước lúc bàn giao)
+ *   POST /fulfillment/shipments/{id}/delivery-outcome — nhập thay kết quả giao (hợp đồng P5): `delivery-record-api.ts`
  *   POST /fulfillment/shipments/{id}/delivery-outcome-correction {outcome, failureReason?, note?, reason, deliveredAt?}
  *        (fulfillment-delivery-corrections:UPDATE) — sửa ĐÃ GIAO ↔ GIAO THẤT BẠI, lý do bắt buộc
  * Không có bên vận chuyển (NC-3): xe gắn vào lô qua chuyến (`loadCode`).
@@ -19,7 +16,7 @@ import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type { CorrectOutcomeInput } from "./correction-schemas";
-import type { RecordOutcomeInput, Shipment, ShipmentRow } from "./types";
+import type { Shipment, ShipmentRow } from "./types";
 
 export const SHIPMENTS_PATH = "/fulfillment/shipments";
 const shipmentPath = (id: string) => `${SHIPMENTS_PATH}/${encodeURIComponent(id)}`;
@@ -55,15 +52,6 @@ export async function listShipments(
 
 export async function getShipment(id: string, signal?: AbortSignal): Promise<Shipment> {
   const { data } = await api.get<unknown>(shipmentPath(id), { signal });
-  return beShipmentSchema.parse(data);
-}
-
-/** Ghi nhận kết quả bên vận chuyển báo lại (docs 09 §4.3). Cùng kết quả gửi lại → không đổi gì. */
-export async function recordDeliveryOutcome({
-  shipmentId,
-  values,
-}: RecordOutcomeInput): Promise<Shipment> {
-  const { data } = await api.post<unknown>(`${shipmentPath(shipmentId)}/delivery-outcome`, values);
   return beShipmentSchema.parse(data);
 }
 

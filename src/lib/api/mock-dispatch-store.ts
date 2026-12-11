@@ -11,7 +11,13 @@
 import { seedFtlScenario } from "./mock-dispatch-ftl-store";
 
 export type MockShipmentStatus =
-  "READY_TO_DISPATCH" | "HANDED_OVER" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNED" | "CANCELLED";
+  | "READY_TO_DISPATCH"
+  | "HANDED_OVER"
+  | "DELIVERED"
+  | "DELIVERED_WITH_EXCEPTIONS"
+  | "DELIVERY_FAILED"
+  | "RETURNED"
+  | "CANCELLED";
 
 export type MockLoadStatus =
   "PLANNED" | "ASSIGNED" | "VEHICLE_BOOKED" | "LOADING" | "DISPATCHED" | "COMPLETED" | "CANCELLED";
@@ -127,6 +133,8 @@ export interface MockShipment {
    */
   undoneDeliveredAt?: string | null;
   block: MockHandoverBlock | null;
+  /** Hợp đồng P5: bản ghi giao đã ghi (dạng `ShipmentResponse.deliveryRecord`); vắng khi chưa có kết quả. */
+  deliveryRecord?: Record<string, unknown> | null;
   recipient: { name: string; phone: string; address: string };
   timeline: MockStep[];
   version: number;
@@ -200,6 +208,22 @@ export interface MockLoad {
   completedAt?: string | null;
   completedByName?: string | null;
   completedOnBehalf?: boolean;
+  /** Hợp đồng P5: sự cố vận chuyển của chuyến (dạng `LoadResponse.incidents[]`), cũ trước. */
+  incidents?: MockIncident[];
+}
+
+/** Sự cố vận chuyển (BR-53) — dạng `LoadResponse.incidents[]`. */
+export interface MockIncident {
+  incidentId: string;
+  type: string;
+  cause: string;
+  shipmentCode?: string;
+  packages: { packageId: string; labelCode: string; lpn?: string }[];
+  photos: { fileId: string; fileName: string; contentType: string }[];
+  recordedAt: string;
+  recordedByName: string;
+  enteredByManager: boolean;
+  cancelledAt?: string;
 }
 
 export interface DispatchState {

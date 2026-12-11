@@ -6,13 +6,14 @@ import { AssignmentDialog } from "../assignment/AssignmentDialog";
 import { AssignmentHistoryDialog } from "../assignment/AssignmentHistoryDialog";
 import { UnassignDialog } from "../assignment/UnassignDialog";
 import { HandoverDialog } from "../handover/HandoverDialog";
+import { LoadIncidentDialog } from "../incident/LoadIncidentDialog";
 import { JourneyOnBehalfDialog } from "../journey/JourneyOnBehalfDialog";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
 
 export type LoadDialogKind =
-  "handover" | "assign" | "reassign" | "unassign" | "assignHistory" | "journey" | null;
+  "handover" | "assign" | "reassign" | "unassign" | "assignHistory" | "journey" | "incident" | null;
 
 /**
  * Hộp thoại của màn chuyến. Gắn với TRẠNG THÁI chuyến, không với quyền: ghi cache sau khi phân xe / bàn giao đổi trạng thái
@@ -60,5 +61,8 @@ export function LoadDialogs({
   if (dialog === "journey" && load.status === LOAD_STATUS.DISPATCHED) {
     return <JourneyOnBehalfDialog load={load} onClose={onClose} />;
   }
+  // Ghi sự cố vận chuyển (BR-53): chuyến đang giao hoặc đã về kho
+  const left = load.status === LOAD_STATUS.DISPATCHED || load.status === LOAD_STATUS.COMPLETED;
+  if (dialog === "incident" && left) return <LoadIncidentDialog load={load} onClose={onClose} />;
   return null;
 }

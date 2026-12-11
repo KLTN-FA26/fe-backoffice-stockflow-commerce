@@ -13,7 +13,7 @@ import { blockedOrder, documentPack } from "./__fixtures__/ftl-load";
 import { loadShipment } from "./__fixtures__/load";
 import { allowedLoadActions, hasLoadAction } from "./lifecycle";
 import { loadNoActionReason } from "./load-no-action-reason";
-import { allowedOutcomes, noOutcomeReason } from "./shipment-lifecycle";
+import { canRecordOnBehalf, noOutcomeReason } from "./shipment-lifecycle";
 
 import type { LoadGateState, ShippingActor } from "./lifecycle";
 
@@ -149,7 +149,11 @@ describe("allowedLoadActions — nhập thay mốc hành trình (docs 09 §4.5, 
   const handedOver = loadShipment("SO-1-S1", [], { status: "HANDED_OVER" });
 
   it("chỉ chuyến đang giao, cần fulfillment-tracking-milestones:UPDATE (Quản lý kho), không theo vai trò", () => {
-    expect(codes(gate(dispatched), MANAGER)).toEqual(["viewPack", "recordMilestone"]);
+    expect(codes(gate(dispatched), MANAGER)).toEqual([
+      "viewPack",
+      "recordMilestone",
+      "recordIncident",
+    ]);
     expect(codes(gate(dispatched), ADMIN)).toContain("recordMilestone");
     expect(codes(gate(dispatched), STAFF)).not.toContain("recordMilestone");
     expect(codes(gate(dispatched), VIEW_ONLY)).not.toContain("recordMilestone");
@@ -171,6 +175,19 @@ describe("allowedLoadActions — nhập thay mốc hành trình (docs 09 §4.5, 
     expect(
       codes(gate({ ...state, trackingMilestones: [departed, arrived] }), MANAGER),
     ).not.toContain("recordMilestone");
+  });
+});
+
+describe("allowedLoadActions — ghi sự cố vận chuyển (BR-53, hợp đồng P5)", () => {
+  it("chuyến đang giao / đã về kho, cần fulfillment-tracking-milestones:UPDATE", () => {
+    for (const status of ["DISPATCHED", "COMPLETED"] as const) {
+      expect(codes(gate({ status }), MANAGER)).toContain("recordIncident");
+      expect(codes(gate({ status }), STAFF)).not.toContain("recordIncident");
+      expect(codes(gate({ status }), COORDINATOR)).not.toContain("recordIncident");
+    }
+    for (const status of ["PLANNED", "ASSIGNED", "LOADING", "CANCELLED"] as const) {
+      expect(codes(gate({ status }), MANAGER)).not.toContain("recordIncident");
+    }
   });
 });
 
@@ -276,46 +293,49 @@ describe("loadNoActionReason", () => {
   });
 });
 
-describe("SHIPMENT_TRANSITIONS + allowedOutcomes (docs 09 §5, BR-02)", () => {
-  it("HANDED_OVER → giao / thất bại; thất bại → giao lại / hoàn; còn lại là cuối", () => {
-    expect(SHIPMENT_TRANSITIONS.HANDED_OVER).toEqual(["DELIVERED", "DELIVERY_FAILED"]);
+describe("SHIPMENT_TRANSITIONS + canRecordOnBehalf (docs 09 §5.1, BR-50, GT-16 — hợp đồng P5)", () => {
+  it("HANDED_OVER → đã giao / đã giao, có ngoại lệ / thất bại; có ngoại lệ là cuối (sửa thuộc P6)", () => {
+    expect(SHIPMENT_TRANSITIONS.HANDED_OVER).toEqual([
+      "DELIVERED",
+      "DELIVERED_WITH_EXCEPTIONS",
+      "DELIVERY_FAILED",
+    ]);
     expect(SHIPMENT_TRANSITIONS.DELIVERY_FAILED).toEqual(["DELIVERED", "RETURNED"]);
-    for (const terminal of ["DELIVERED", "RETURNED", "CANCELLED"] as const) {
+    for (const terminal of [
+      "DELIVERED",
+      "DELIVERED_WITH_EXCEPTIONS",
+      "RETURNED",
+      "CANCELLED",
+    ] as const) {
       expect(SHIPMENT_TRANSITIONS[terminal]).toEqual([]);
     }
   });
 
-  it("delivery-outcomes:APPROVE ghi đã giao / thất bại / hoàn; chỉ :UPDATE thì không ghi gì, kể cả hoàn hàng (WF-05 Q-7, F-6); không có quyền nào thì không ghi gì", () => {
-    expect(allowedOutcomes({ status: "HANDED_OVER" }, COORDINATOR)).toEqual([
+  it("nhập thay cần delivery-outcomes:UPDATE + APPROVE, chỉ lô còn trên đường (mỗi lô ghi một lần)", () => {
+    expect(canRecordOnBehalf({ status: "HANDED_OVER" }, COORDINATOR)).toBe(true);
+    expect(canRecordOnBehalf({ status: "HANDED_OVER" }, ADMIN)).toBe(true);
+    expect(canRecordOnBehalf({ status: "HANDED_OVER" }, MANAGER)).toBe(false);
+    expect(canRecordOnBehalf({ status: "HANDED_OVER" }, STAFF)).toBe(false);
+    expect(canRecordOnBehalf({ status: "HANDED_OVER" }, actor([...READ, OUTCOME.approve]))).toBe(
+      false,
+    );
+    for (const status of [
+      "READY_TO_DISPATCH",
       "DELIVERED",
+      "DELIVERED_WITH_EXCEPTIONS",
       "DELIVERY_FAILED",
-    ]);
-    expect(allowedOutcomes({ status: "DELIVERY_FAILED" }, COORDINATOR)).toEqual([
-      "DELIVERED",
       "RETURNED",
-    ]);
-    // BO-05: trước đây UPDATE một mình ghi được RETURNED (BE nay 403) — đóng hẳn phần hàng + tính tiền, cần APPROVE
-    expect(allowedOutcomes({ status: "DELIVERY_FAILED" }, MANAGER)).toEqual([]);
-    expect(allowedOutcomes({ status: "HANDED_OVER" }, MANAGER)).toEqual([]);
-    expect(allowedOutcomes({ status: "HANDED_OVER" }, STAFF)).toEqual([]);
-    expect(allowedOutcomes({ status: "HANDED_OVER" }, ADMIN)).toEqual([
-      "DELIVERED",
-      "DELIVERY_FAILED",
-    ]);
+      "CANCELLED",
+      "UNKNOWN",
+    ] as const) {
+      expect(canRecordOnBehalf({ status }, ADMIN), status).toBe(false);
+    }
   });
 
-  it("lô chưa bàn giao / đã kết thúc / thiếu quyền → không có kết quả nào, kèm lý do", () => {
-    expect(allowedOutcomes({ status: "READY_TO_DISPATCH" }, COORDINATOR)).toEqual([]);
-    expect(allowedOutcomes({ status: "DELIVERED" }, COORDINATOR)).toEqual([]);
-    expect(allowedOutcomes({ status: "UNKNOWN" }, ADMIN)).toEqual([]);
-    expect(allowedOutcomes({ status: "HANDED_OVER" }, actor(READ))).toEqual([]);
-    // APPROVE mà thiếu UPDATE → endpoint từ chối (BE @RequiresPermission UPDATE)
-    expect(allowedOutcomes({ status: "HANDED_OVER" }, actor([...READ, OUTCOME.approve]))).toEqual(
-      [],
-    );
-    // Lô chưa bàn giao: không câu giải thích (trạng thái đầu trang đã đủ)
+  it("không nhập thay được → lý do; lô chưa bàn giao không cần câu", () => {
     expect(noOutcomeReason({ status: "READY_TO_DISPATCH" }, COORDINATOR)).toBeNull();
     expect(noOutcomeReason({ status: "DELIVERED" }, COORDINATOR)).toMatch(/cuối/);
+    expect(noOutcomeReason({ status: "DELIVERY_FAILED" }, COORDINATOR)).toMatch(/cuối/);
     expect(noOutcomeReason({ status: "HANDED_OVER" }, STAFF)).toMatch(/chỉ có quyền xem/);
     expect(noOutcomeReason({ status: "HANDED_OVER" }, MANAGER)).toMatch(/phê duyệt/);
   });
