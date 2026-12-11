@@ -146,13 +146,14 @@ export const SHIPPING_FTL_LABELS = {
   },
   handover: {
     doneTitle: "Xe đã bàn giao",
-    shipmentStatus: { HANDED_OVER: "Đã bàn giao", READY_TO_DISPATCH: "Chờ xe cuối" },
+    // Chốt 11/12/2026: mỗi xe một lô (lô trên nhiều xe được tách khi chốt kế hoạch). "Chờ xe cuối" chỉ còn ở kế hoạch cũ.
+    shipmentStatus: { HANDED_OVER: "Đã bàn giao", READY_TO_DISPATCH: "Chờ xe cuối (kế hoạch cũ)" },
     description:
-      "Hai bên đã ký biên bản giấy của riêng xe này. Lô chở trên nhiều xe chỉ chuyển Đã bàn giao ở xe cuối cùng chở lô đó; kế hoạch xếp xe chuyển Đã xuất khi mọi xe đã đi.",
+      "Hai bên đã ký biên bản giấy của riêng xe này; các lô trên xe chuyển Đã bàn giao. Kế hoạch xếp xe chuyển Đã xuất khi mọi xe đã đi.",
     doneSummary: (packages: number, vehicle: string) =>
       `Đã bàn giao ${packages} kiện lên ${vehicle}.`,
     doneVehicleFallback: "xe",
-    doneLots: "Lô chỉ chuyển Đã bàn giao ở xe cuối cùng của lô. Các lô trên xe này:",
+    doneLots: "Các lô trên xe này:",
   },
   disabledReason: {
     unloadPending: "Còn kiện của đơn đã huỷ trên xe — dỡ xuống trước khi bàn giao.",
