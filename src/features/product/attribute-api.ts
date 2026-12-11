@@ -92,7 +92,7 @@ export async function updateAttribute(input: {
   return beAttributeSchema.parse(data);
 }
 
-/** BE: `?version=` bắt buộc; thuộc tính còn được sản phẩm / danh mục dùng → 409 ATTRIBUTE_IN_USE. */
+/** BE: `?version=` bắt buộc; thuộc tính còn được sản phẩm dùng → 409 ATTRIBUTE_IN_USE. */
 export async function deleteAttribute(input: {
   attributeId: string;
   version: number;

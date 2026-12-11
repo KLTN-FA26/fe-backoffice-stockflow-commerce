@@ -44,7 +44,7 @@ export const printAreaSchema = z.object({
   allowedTechniques: z.array(printTechniqueSchema).min(1),
 });
 
-/** BE `ProductMatchResponse` — sản phẩm có thể trùng (cùng thương hiệu + danh mục chính, tên trùng khoá). */
+/** BE `ProductMatchResponse` — sản phẩm có thể trùng (cùng thương hiệu, tên trùng khoá). */
 export const productMatchSchema = z.object({
   productId: z.string().min(1),
   code: z.string(),

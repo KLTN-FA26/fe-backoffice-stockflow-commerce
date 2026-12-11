@@ -5,7 +5,6 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import { TAXONOMY_STATUS_LABEL, TAXONOMY_STATUS_OPTIONS } from "./taxonomy-header-filters";
 
-import type { ReactNode } from "react";
 import type { TaxonomyListState, TaxonomyStatusFilter } from "./useTaxonomyListState";
 
 const L = UI_LABELS.taxonomy;
@@ -20,14 +19,11 @@ export function TaxonomyToolbar({
   searchPlaceholder,
   columnLabels,
   lockedColumn,
-  tools,
 }: {
   s: TaxonomyListState;
   searchPlaceholder: string;
   columnLabels: Record<string, string>;
   lockedColumn: string;
-  /** Công cụ riêng của tab (mở / thu gọn cây danh mục). */
-  tools?: ReactNode;
 }) {
   const allColumns = Object.keys(columnLabels);
   return (
@@ -50,7 +46,6 @@ export function TaxonomyToolbar({
       onToggleColumn={s.toggleColumn}
       onResetColumns={s.resetColumns}
       hasColumnConfig={s.hasColumnConfig}
-      tools={tools}
       summaryItems={[
         {
           label: "Tìm kiếm chính",
