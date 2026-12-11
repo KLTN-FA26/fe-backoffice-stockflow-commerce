@@ -103,7 +103,6 @@ export const SHIPPING_ASSIGNMENT_ERROR_MESSAGES = {
   LOAD_VEHICLE_BUSY: "Xe đang ở một chuyến khác chưa về kho — chọn xe khác.",
   LOAD_DRIVER_BUSY: "Tài xế đang ở một chuyến khác chưa về kho — chọn tài xế khác.",
   LOAD_NOT_ASSIGNED: "Chuyến chưa phân xe & tài xế — phân xe trước.",
-  INVALID_LOAD_TRANSITION: "Trạng thái chuyến đã đổi ở nơi khác — thao tác chưa được thực hiện.",
 } as const;
 
 /** Lỗi bận có mã chuyến (`details.loadCode`). */
