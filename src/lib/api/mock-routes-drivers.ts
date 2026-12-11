@@ -71,7 +71,8 @@ const PHONE = /^\+?\d{8,15}$/;
  */
 function store(): Map<string, MockDriver> {
   if (drivers) return drivers;
-  drivers = new Map();
+  const seeded = new Map<string, MockDriver>();
+  drivers = seeded;
   const warehouses = [...getWarehouseStore().warehouses.values()];
   warehouses.forEach((w, wi) => {
     const next = warehouses[(wi + 1) % warehouses.length]?.id ?? w.id;
@@ -97,10 +98,10 @@ function store(): Map<string, MockDriver> {
         version: 0,
         createdAt: "2026-12-11T08:00:00Z",
       };
-      drivers.set(d.driverId, d);
+      seeded.set(d.driverId, d);
     }
   });
-  return drivers;
+  return seeded;
 }
 
 function view(d: MockDriver) {
