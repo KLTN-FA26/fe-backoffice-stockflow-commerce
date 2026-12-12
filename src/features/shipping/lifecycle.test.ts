@@ -294,13 +294,17 @@ describe("loadNoActionReason", () => {
 });
 
 describe("SHIPMENT_TRANSITIONS + canRecordOnBehalf (docs 09 §5.1, BR-50, GT-16 — hợp đồng P5)", () => {
-  it("HANDED_OVER → đã giao / đã giao, có ngoại lệ / thất bại; có ngoại lệ là cuối (sửa thuộc P6)", () => {
+  it("HANDED_OVER → đã giao / đã giao, có ngoại lệ / thất bại; thất bại → sửa (đã giao / có ngoại lệ) hoặc hàng hoàn", () => {
     expect(SHIPMENT_TRANSITIONS.HANDED_OVER).toEqual([
       "DELIVERED",
       "DELIVERED_WITH_EXCEPTIONS",
       "DELIVERY_FAILED",
     ]);
-    expect(SHIPMENT_TRANSITIONS.DELIVERY_FAILED).toEqual(["DELIVERED", "RETURNED"]);
+    expect(SHIPMENT_TRANSITIONS.DELIVERY_FAILED).toEqual([
+      "DELIVERED",
+      "DELIVERED_WITH_EXCEPTIONS",
+      "RETURNED",
+    ]);
     for (const terminal of [
       "DELIVERED",
       "DELIVERED_WITH_EXCEPTIONS",

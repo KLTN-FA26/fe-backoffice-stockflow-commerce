@@ -119,6 +119,9 @@ function listItem(i: MockEInvoice) {
     issuedAt: i.issuedAt,
     reversedAt: i.reversedAt ?? null,
     correctionBasis: i.correctionBasis,
+    // Hợp đồng P6: chiều của điều chỉnh — mock suy từ dấu tổng (dòng tăng số dương, dòng giảm số âm)
+    direction:
+      i.type === "ADJUSTMENT" ? (totals(i).grandTotal < 0 ? "DECREASE" : "INCREASE") : null,
     deliveredOn: i.deliveredOn ?? null,
   };
 }

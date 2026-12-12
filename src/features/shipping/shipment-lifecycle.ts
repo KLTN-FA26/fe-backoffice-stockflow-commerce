@@ -15,6 +15,8 @@ import {
 } from "@/constants";
 import { PACK_SHIPMENT_STATUS } from "@/constants/statuses";
 
+import { correctionResults } from "./outcome-correction-selectors";
+
 import type { ShippingActor } from "./lifecycle";
 import type { ShipmentRow } from "./types";
 
@@ -53,20 +55,18 @@ export function noOutcomeReason(
 }
 
 /**
- * Sửa tay kết quả giao (docs 09 §4.3 bước 5): chỉ lô đã có kết quả ĐÃ GIAO hoặc GIAO THẤT BẠI, và người dùng có
- * `fulfillment-delivery-corrections:UPDATE`. Đơn đã hoàn tất / lô giao cả đơn do BE từ chối (409) — FE không đoán.
+ * Quản lý kho sửa kết quả giao (docs 09 §4.3 bước 10, §5.1; hợp đồng P6): lô có kết quả ĐÃ GIAO / ĐÃ GIAO, CÓ NGOẠI LỆ / GIAO
+ * THẤT BẠI (`OUTCOME_CORRECTIONS`) và người dùng có `fulfillment-delivery-corrections:UPDATE` (quyền giữ như cũ). Đơn đã hoàn tất,
+ * thùng đã nhập Hàng hoàn do BE từ chối (409) — FE không đoán. UI-only — Backend phải re-check.
  */
 export function canCorrectOutcome(
   shipment: Pick<ShipmentRow, "status">,
   actor: ShippingActor,
 ): boolean {
-  if (
-    shipment.status !== PACK_SHIPMENT_STATUS.DELIVERED &&
-    shipment.status !== PACK_SHIPMENT_STATUS.DELIVERY_FAILED
-  ) {
-    return false;
-  }
-  return actor.can(FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update);
+  return (
+    correctionResults(shipment.status).length > 0 &&
+    actor.can(FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update)
+  );
 }
 
 /**

@@ -41,7 +41,7 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
       header: C.type,
       cell: (row) => (
         <div className="w-28 whitespace-normal">
-          <TypeText type={row.type} adjusted={row.adjusted} />
+          <TypeText type={row.type} adjusted={row.adjusted} direction={row.direction} />
         </div>
       ),
     },

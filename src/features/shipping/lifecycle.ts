@@ -175,3 +175,21 @@ export function hasLoadAction(
 ): AllowedLoadAction | undefined {
   return actions.find(({ action }) => action.code === code);
 }
+
+/**
+ * Huỷ sự cố / sửa thùng của sự cố (hợp đồng P6 §Sự cố, docs 09 §4.3 bước 10 "sự cố liên quan Quản lý kho huỷ / sửa"): quyền
+ * `fulfillment-delivery-outcomes:UPDATE` (như sửa kết quả), sự cố chưa huỷ, chuyến đã rời kho (đang giao / đã về kho). Không nằm
+ * trong `LOAD_ACTIONS`: thao tác của từng sự cố, không của chuyến. UI-only — Backend phải re-check (BR-53: thùng thiếu / hư mất
+ * sự cố phủ → BE 400 DELIVERY_INCIDENT_REQUIRED).
+ */
+export function canManageIncident(
+  load: Pick<Load, "status">,
+  incident: { cancelledAt?: string | null },
+  actor: ShippingActor,
+): boolean {
+  return (
+    (load.status === DISPATCHED || load.status === COMPLETED) &&
+    !incident.cancelledAt &&
+    actor.can(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update)
+  );
+}

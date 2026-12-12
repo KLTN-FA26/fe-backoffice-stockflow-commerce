@@ -106,9 +106,17 @@ export type EInvoiceTypeRead = EInvoiceType | EInvoiceUnknown;
  * BE `CorrectionBasis` (TT 91/2026 Điều 10): ERROR — sai mã số thuế / số lượng / giá / thuế suất / tiền,
  * cần thoả thuận bằng văn bản trước khi phát hành; RETURN — trả hàng (chỉ giảm); TRADE_DISCOUNT —
  * chiết khấu thương mại (chỉ giảm); DELIVERY_FAILED — giao hàng bị sửa thành thất bại sau khi hoá đơn
- * đã phát hành: hệ thống tự lập điều chỉnh giảm toàn bộ (docs 21 §4.4, WF-05 HĐ-3; BE PR #369).
+ * đã phát hành: hệ thống tự lập điều chỉnh giảm toàn bộ (docs 21 §4.4, WF-05 HĐ-3; BE PR #369); DELIVERY_CORRECTED — Quản lý
+ * kho sửa kết quả giao làm đổi số thùng nhận: hệ thống tự lập điều chỉnh tăng / giảm phần chênh, không bắt văn bản thoả thuận
+ * (docs 21 §4.4, BR-19, TT-9; quyết định impl-giao-p6-q1).
  */
-export const CORRECTION_BASES = ["ERROR", "RETURN", "TRADE_DISCOUNT", "DELIVERY_FAILED"] as const;
+export const CORRECTION_BASES = [
+  "ERROR",
+  "RETURN",
+  "TRADE_DISCOUNT",
+  "DELIVERY_FAILED",
+  "DELIVERY_CORRECTED",
+] as const;
 export type CorrectionBasis = (typeof CORRECTION_BASES)[number];
 export type CorrectionBasisRead = CorrectionBasis | EInvoiceUnknown;
 
@@ -132,7 +140,14 @@ export type ExternalReductionBasis = (typeof EXTERNAL_REDUCTION_BASES)[number];
  * nháp tay (BE `EInvoice.voidDraft` → 409 `EINVOICE_CORRECTION_NOT_APPLICABLE`); văn bản chứng minh
  * giao thất bại được gắn kèm nhưng không bắt buộc (`acceptsAgreement()`).
  */
-export const SYSTEM_CORRECTION_BASES: readonly string[] = ["DELIVERY_FAILED"];
+export const SYSTEM_CORRECTION_BASES: readonly string[] = ["DELIVERY_FAILED", "DELIVERY_CORRECTED"];
+
+/**
+ * Chiều của hoá đơn điều chỉnh (hợp đồng P6 `direction`): INCREASE — điều chỉnh tăng (dòng số dương, docs 21 BR-19), DECREASE —
+ * điều chỉnh giảm (dòng số âm). Vắng với BE cũ / hoá đơn không phải điều chỉnh.
+ */
+export const ADJUSTMENT_DIRECTIONS = ["INCREASE", "DECREASE"] as const;
+export type AdjustmentDirection = (typeof ADJUSTMENT_DIRECTIONS)[number];
 
 /**
  * BE `EInvoice.Warning` + `EARLIER_INVOICE_PENDING` (chi tiết, `InvoicingWebMapper`). DTO đọc `warnings`

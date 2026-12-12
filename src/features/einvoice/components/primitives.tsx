@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { EINVOICE_STATUS_BY_API } from "@/constants/einvoice";
-import { EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
+import { ADJUSTMENT_DIRECTION_LABELS, EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -11,7 +11,12 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import { MONO } from "./copy";
 
 import type { ReactNode } from "react";
-import type { EInvoiceStatusRead, EInvoiceTypeRead } from "@/constants/einvoice";
+import type {
+  AdjustmentDirection,
+  EInvoiceStatusRead,
+  EInvoiceTypeRead,
+  EInvoiceUnknown,
+} from "@/constants/einvoice";
 
 const EMPTY = "—";
 
@@ -28,11 +33,30 @@ export function EInvoiceStatusDot({ status }: { status: EInvoiceStatusRead }) {
   return <StatusDot domain="invoice" status={EINVOICE_STATUS_BY_API[status]} />;
 }
 
-export function TypeText({ type, adjusted }: { type: EInvoiceTypeRead; adjusted?: boolean }) {
+/**
+ * Loại hoá đơn; hoá đơn điều chỉnh có chiều (P6, docs 21 §4.4, BR-19) thì kèm thẻ "Điều chỉnh tăng" / "Điều chỉnh giảm" — dòng
+ * của điều chỉnh tăng là số dương, hiện đúng như BE gửi.
+ */
+export function TypeText({
+  type,
+  adjusted,
+  direction,
+}: {
+  type: EInvoiceTypeRead;
+  adjusted?: boolean;
+  /** `UNKNOWN` (BE thêm giá trị mới) → không hiện thẻ. */
+  direction?: AdjustmentDirection | EInvoiceUnknown | null;
+}) {
+  const tag = direction && direction !== "UNKNOWN" ? ADJUSTMENT_DIRECTION_LABELS[direction] : null;
   return (
-    <span className="text-ink-secondary">
+    <span className="text-ink-secondary inline-flex flex-wrap items-center gap-x-1.5">
       {EINVOICE_TYPE_LABELS[type]}
       {adjusted ? " · có điều chỉnh" : ""}
+      {tag && (
+        <span className="border-border-default text-ink-primary rounded-[var(--r-sm)] border px-1.5 text-xs font-medium">
+          {tag}
+        </span>
+      )}
     </span>
   );
 }

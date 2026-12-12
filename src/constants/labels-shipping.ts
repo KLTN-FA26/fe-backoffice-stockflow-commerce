@@ -33,6 +33,10 @@ import {
   DELIVERY_RECORD_ERROR_MESSAGES,
   DELIVERY_RECORD_TOAST_MESSAGES,
 } from "./labels-shipping-delivery-record";
+import {
+  OUTCOME_CORRECTION_ERROR_MESSAGES,
+  OUTCOME_CORRECTION_TOAST_MESSAGES,
+} from "./labels-shipping-outcome-correction";
 import { SHIPPING_WAYBILL_LABELS } from "./labels-shipping-waybill";
 import { SHIPPING_LIMITS } from "./numbers";
 
@@ -284,6 +288,7 @@ export const SHIPPING_TOAST_MESSAGES = {
   ...SHIPPING_ASSIGNMENT_TOAST_MESSAGES,
   ...SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES,
   ...DELIVERY_RECORD_TOAST_MESSAGES,
+  ...OUTCOME_CORRECTION_TOAST_MESSAGES,
 } as const;
 
 /**
@@ -325,6 +330,8 @@ export const SHIPPING_ERROR_MESSAGES = {
   ...SHIPPING_JOURNEY_ERROR_MESSAGES,
   // Kết quả giao từng thùng, sự cố vận chuyển (hợp đồng P5 §Lỗi, BR-50, BR-52, BR-53)
   ...DELIVERY_RECORD_ERROR_MESSAGES,
+  // Quản lý kho sửa kết quả giao (hợp đồng P6 §Lỗi, docs 09 §4.3 bước 10)
+  ...OUTCOME_CORRECTION_ERROR_MESSAGES,
   // 400 — mã chuyến (BR-24, dạng SFC-…-Luhn): tìm / quét mã đúng dạng của hệ thống mà sai số kiểm tra → 400
   WAYBILL_CHECK_DIGIT_INVALID:
     "Số kiểm tra của mã chuyến không khớp — kiểm tra lại mã rồi thử lại.",

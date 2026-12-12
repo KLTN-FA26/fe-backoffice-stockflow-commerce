@@ -7,6 +7,7 @@
 import { z } from "zod";
 
 import {
+  ADJUSTMENT_DIRECTIONS,
   CORRECTION_BASES,
   EINVOICE_STATUSES,
   EINVOICE_TYPES,
@@ -120,6 +121,8 @@ export const einvoiceDtoSchema = z.object({
   /** Khoá lạc quan: mọi thao tác ghi gửi lại `version` đã đọc. */
   version: z.number().int(),
   correctionBasis: tolerantEnum(CORRECTION_BASES).nullish(),
+  /** Hợp đồng P6: chiều của hoá đơn điều chỉnh — tăng (dòng số dương, BR-19) / giảm. Vắng với BE cũ / hoá đơn khác. */
+  direction: tolerantEnum(ADJUSTMENT_DIRECTIONS).nullish(),
   correctionReason: z.string().nullish(),
   /** Điều chỉnh vì sai sót cần văn bản thoả thuận trước khi phát hành (TT 91/2026 Điều 10). */
   agreementRequired: z.boolean(),
@@ -245,6 +248,8 @@ export const einvoiceListItemDtoSchema = z.object({
   reversedAt: z.string().nullish(),
   /** WF-05 F-11: căn cứ của điều chỉnh (danh sách điều chỉnh / thay thế của một hoá đơn gốc). */
   correctionBasis: tolerantEnum(CORRECTION_BASES).nullish(),
+  /** Hợp đồng P6: như chi tiết. */
+  direction: tolerantEnum(ADJUSTMENT_DIRECTIONS).nullish(),
   /** HỢP ĐỒNG GIẢ ĐỊNH (như chi tiết). */
   deliveredOn: z.string().nullish(),
 });

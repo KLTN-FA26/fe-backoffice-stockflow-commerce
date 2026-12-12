@@ -25,6 +25,11 @@ import type { DeliveryRecordBody, DeliveryRecordFormInput } from "./delivery-rec
 import type { IncidentDraftFormInput, LoadIncidentBody } from "./incident-input-schema";
 import type { journeyOnBehalfInputSchema } from "./journey-input-schema";
 import type {
+  OutcomeCorrectionBody,
+  OutcomeCorrectionFormInput,
+} from "./outcome-correction-input-schema";
+import type { beOutcomeCorrectionSchema } from "./outcome-correction-schemas";
+import type {
   beLoadParcelSchema,
   beLoadRowSchema,
   beLoadSchema,
@@ -121,6 +126,32 @@ export interface DeliveryRecordInput {
   shipmentId: string;
   version: number;
   body: DeliveryRecordBody;
+}
+
+/* ── Quản lý kho sửa kết quả giao, huỷ / sửa sự cố (hợp đồng P6) ───────── */
+
+export type OutcomeCorrection = z.infer<typeof beOutcomeCorrectionSchema>;
+export type { OutcomeCorrectionBody, OutcomeCorrectionFormInput };
+
+/** Sửa kết quả giao (09 §4.3 bước 10): `version` của LÔ trên màn (409 OPTIMISTIC_LOCK nếu đã đổi). */
+export interface OutcomeCorrectionInput {
+  shipmentId: string;
+  version: number;
+  body: OutcomeCorrectionBody;
+}
+
+/** Huỷ sự cố (`POST loads/{id}/incidents/{incidentId}/cancellation`): lý do bắt buộc ≤ 500. */
+export interface CancelIncidentInput {
+  loadId: string;
+  incidentId: string;
+  reason: string;
+}
+
+/** Sửa thùng của sự cố (`PUT loads/{id}/incidents/{incidentId}/packages`): ≥ 1 thùng của chuyến. */
+export interface IncidentPackagesInput {
+  loadId: string;
+  incidentId: string;
+  packageIds: readonly string[];
 }
 
 /** Ghi sự cố rời trên chuyến (BR-53): `version` của CHUYẾN trên màn. */

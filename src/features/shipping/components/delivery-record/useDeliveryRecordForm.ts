@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { DELIVERY_RESULTS } from "@/constants";
 import {
   useShipmentCartons,
   useRecordDeliveryOnBehalf,
@@ -12,7 +13,9 @@ import { deliveryRecordErrorMessage } from "@/features/shipping/delivery-record-
 import { deliveryRecordInputSchema } from "@/features/shipping/delivery-record-input-schema";
 import {
   activeIncidentPackageIds,
+  incidentDraftFor,
   needsCartons,
+  syncedCartonOutcomes,
   uncoveredIncidentPackages,
 } from "@/features/shipping/delivery-record-selectors";
 import { useLoad } from "@/features/shipping/queries";
@@ -24,12 +27,7 @@ import type {
   Shipment,
   ShipmentCarton,
 } from "@/features/shipping/types";
-
-export type UploadPath =
-  | "podUploadIds"
-  | "evidenceUploadIds"
-  | `cartons.${number}.photoUploadIds`
-  | `incidents.${number}.photoUploadIds`;
+import type { DeliveryFormState, UploadPath } from "./delivery-form-state";
 
 const blankCarton = (carton: ShipmentCarton) => ({
   packageId: carton.packageId,
@@ -100,19 +98,8 @@ export function useDeliveryRecordForm(data: Shipment, onClose: () => void) {
     // Dạng không có phần từng thùng: bỏ các sự cố nháp (ô ảnh của chúng đã gỡ, không gửi id ẩn)
     if (!needsCartons(next, reason) && form.getValues("incidents").length > 0)
       incidents.replace([]);
-    const current = form.getValues("cartons");
-    const refuseAll = next === "FAILED" && reason === "REFUSED";
-    const resetAll =
-      next === "DELIVERED_WITH_EXCEPTIONS" &&
-      current.length > 0 &&
-      current.every((c) => c.outcome === "REFUSED");
-    if (!refuseAll && !resetAll) return;
-    const outcome = refuseAll ? ("REFUSED" as const) : ("RECEIVED" as const);
-    form.setValue(
-      "cartons",
-      current.map((c) => ({ ...c, outcome })),
-      { shouldValidate: true },
-    );
+    const synced = syncedCartonOutcomes(next, reason, form.getValues("cartons"));
+    if (synced) form.setValue("cartons", synced, { shouldValidate: true });
   };
   const pickResult = (next: DeliveryResult) => {
     form.setValue("result", next, { shouldValidate: true });
@@ -124,17 +111,7 @@ export function useDeliveryRecordForm(data: Shipment, onClose: () => void) {
     syncOutcomes(form.getValues("result"), next);
     setServerError(null);
   };
-  const addIncident = () => {
-    const missingOnly = uncovered.every(
-      (id) => cartonValues.find((c) => c.packageId === id)?.outcome === "MISSING",
-    );
-    incidents.append({
-      type: uncovered.length > 0 && missingOnly ? "LOST" : "DAMAGED",
-      cause: "",
-      packageIds: uncovered,
-      photoUploadIds: [],
-    });
-  };
+  const addIncident = () => incidents.append(incidentDraftFor(uncovered, cartonValues));
   /**
    * Ô tải file báo id đã xong + còn file đang tải không. Ô của sự cố bị gỡ (bỏ sự cố) không ghi lại id: chỉ số của các sự cố
    * sau đã dồn lên, ghi theo chỉ số cũ sẽ xoá nhầm ảnh của sự cố khác.
@@ -158,27 +135,31 @@ export function useDeliveryRecordForm(data: Shipment, onClose: () => void) {
     );
   });
 
-  return {
-    form,
-    cartons: cartons ?? [],
-    cartonsQuery,
-    incidents,
+  const shared: DeliveryFormState = {
+    results: DELIVERY_RESULTS,
     result,
     failureReason,
+    cartons: cartons ?? [],
+    cartonsQuery,
     cartonValues,
-    withCartons,
+    incidentFields: incidents.fields,
+    removeIncident: incidents.remove,
     uncovered,
     labelOf,
-    mutation,
-    serverError,
-    uploading,
-    canSubmit: form.formState.isValid && !uploading && (!withCartons || cartonsQuery.isSuccess),
     pickResult,
     pickReason,
     addIncident,
     onUploads,
+  };
+
+  return {
+    ...shared,
+    form,
+    withCartons,
+    mutation,
+    serverError,
+    uploading,
+    canSubmit: form.formState.isValid && !uploading && (!withCartons || cartonsQuery.isSuccess),
     submit,
   };
 }
-
-export type DeliveryRecordFormState = ReturnType<typeof useDeliveryRecordForm>;

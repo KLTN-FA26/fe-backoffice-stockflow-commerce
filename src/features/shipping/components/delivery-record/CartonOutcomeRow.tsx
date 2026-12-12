@@ -1,6 +1,6 @@
 "use client";
 
-import { useWatch } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import {
   CARTON_OUTCOME_LABELS,
@@ -17,7 +17,7 @@ import { ChoiceGroup } from "../ftl/ChoiceGroup";
 import { FieldError, MONO } from "../primitives";
 import { UploadIdsField } from "./UploadIdsField";
 
-import type { DeliveryRecordFormState } from "./useDeliveryRecordForm";
+import type { DeliveryFormFields, DeliveryFormState } from "./delivery-form-state";
 import type { ShipmentCarton } from "@/features/shipping/types";
 
 /**
@@ -31,13 +31,13 @@ export function CartonOutcomeRow({
   shipmentId,
   refusedAll,
 }: {
-  state: DeliveryRecordFormState;
+  state: DeliveryFormState;
   carton: ShipmentCarton;
   index: number;
   shipmentId: string;
   refusedAll: boolean;
 }) {
-  const { form } = state;
+  const form = useFormContext<DeliveryFormFields>();
   const [outcome, refusalReason] = useWatch({
     control: form.control,
     name: [`cartons.${index}.outcome`, `cartons.${index}.refusalReason`],
