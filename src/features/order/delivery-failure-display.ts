@@ -7,6 +7,7 @@ import {
   DELIVERY_FAILURE_CASE_LABELS,
   DELIVERY_FAILURE_CASE_STATUS_DISPLAY,
   DELIVERY_FAILURE_LABELS,
+  FAILURE_CASE_LABELS,
 } from "@/constants";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
@@ -22,11 +23,23 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 type DisplayCase = Pick<
   DeliveryFailureCase,
-  "status" | "closure" | "awaitingReceipt" | "awaitingDecision" | "releasedAt" | "failureReason"
+  | "status"
+  | "closure"
+  | "awaitingReceipt"
+  | "awaitingDecision"
+  | "releasedAt"
+  | "failureReason"
+  | "legacy"
 >;
 
-/** Nhãn + tone (chuỗi status của `StatusDot`) theo §2.B — không thêm trạng thái mới vào status-map. */
+/**
+ * Nhãn + tone (chuỗi status của `StatusDot`) — không thêm trạng thái mới vào status-map. Ca P7: nhãn theo docs 17 §5.7;
+ * ca cũ D58: nhãn chi tiết §2.B.
+ */
 export function deliveryFailureCaseDisplay(failure: DisplayCase): { label: string; tone: string } {
+  if (!failure.legacy) {
+    return { label: FAILURE_CASE_LABELS.statuses[failure.status], tone: TONE[failure.status] };
+  }
   switch (failure.status) {
     case "OPEN":
       if (failure.awaitingReceipt) return { label: S.awaitingReceipt, tone: TONE.AWAITING_RECEIPT };
@@ -36,6 +49,11 @@ export function deliveryFailureCaseDisplay(failure: DisplayCase): { label: strin
       return failure.releasedAt
         ? { label: S.redelivering, tone: TONE.REDELIVERY }
         : { label: S.redeliveryPending, tone: TONE.OPEN };
+    case "AWAITING_CUSTOMER":
+      return {
+        label: FAILURE_CASE_LABELS.statuses.AWAITING_CUSTOMER,
+        tone: TONE.AWAITING_CUSTOMER,
+      };
     case "REDELIVERED":
       return { label: S.redelivered, tone: TONE.REDELIVERED };
     case "CANCELLED":

@@ -1,0 +1,93 @@
+import { SHORTFALL_LABELS, SHORTFALL_STATUS_TONE } from "@/constants";
+import { formatDate, formatDateTime } from "@/lib/format/date";
+
+import { StatusDot } from "@/components/shared/StatusDot";
+
+import {
+  allowedShortfallActions,
+  choiceSourceLabel,
+  chosenLabel,
+  makeUpPending,
+} from "../../shortfall-card-lifecycle";
+
+import { ReductionReversalAction } from "./ReductionReversalAction";
+import { ShortfallCardBody } from "./ShortfallCardBody";
+import { ShortfallExecuteAction } from "./ShortfallExecuteAction";
+
+import type { PermissionCode } from "@/lib/auth";
+import type { ShortfallCard } from "../../shortfall-card-schemas";
+
+const L = SHORTFALL_LABELS;
+const META = "text-ink-tertiary text-xs tabular-nums";
+
+/** Đầu thẻ: tiêu đề "Giao thiếu N thùng", đợt, shipment, chuyến, ngày giao (bước 69). */
+function ShortfallMeta({ card }: { card: ShortfallCard }) {
+  const parts = [
+    card.code,
+    card.deliveryBatchSeq !== null ? L.meta.batch(card.deliveryBatchSeq) : null,
+    card.shipmentCode ? L.meta.shipment(card.shipmentCode) : null,
+    card.tripCode ? L.meta.trip(card.tripCode) : null,
+    card.deliveredOn ? L.meta.deliveredOn(formatDate(card.deliveredOn)) : null,
+  ].filter(Boolean);
+  return <span className={META}>{parts.join(" · ")}</span>;
+}
+
+/**
+ * Một thẻ "Giao thiếu N thùng" trên trang đơn (docs 17 §4.16, §5.8): đầu thẻ + trạng thái + nút "Thực hiện" / "Huỷ bớt"
+ * theo `allowedShortfallActions`; thân thẻ; hướng đã có (ai / nguồn / lúc), hạn chọn, kết quả thực hiện.
+ */
+export function ShortfallCardItem({
+  card,
+  can,
+}: {
+  card: ShortfallCard;
+  can: (code: PermissionCode) => boolean;
+}) {
+  const actions = allowedShortfallActions(card, can);
+  const choice = chosenLabel(card);
+  const pending = card.status === "SENT" || card.status === "ANSWERED";
+  return (
+    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-ink-primary text-[0.8125rem] font-semibold">
+          {L.title(card.missingCartons)}
+        </span>
+        <ShortfallMeta card={card} />
+        <StatusDot
+          domain="order"
+          status={SHORTFALL_STATUS_TONE[card.status]}
+          label={L.statuses[card.status]}
+        />
+        <div className="ml-auto flex gap-2">
+          {actions.includes("execute") && choice && (
+            <ShortfallExecuteAction card={card} choiceLabel={choice} />
+          )}
+          {actions.includes("reverse") && <ReductionReversalAction card={card} />}
+        </div>
+      </div>
+      <ShortfallCardBody card={card} />
+      {choice ? (
+        <p className="text-ink-primary text-xs">
+          {L.chosen(
+            choice,
+            choiceSourceLabel(card.choiceSource),
+            card.chosenByName,
+            card.chosenAt ? formatDateTime(card.chosenAt) : null,
+          )}
+        </p>
+      ) : (
+        card.status === "SENT" && <p className="text-ink-secondary text-xs">{L.awaitingCustomer}</p>
+      )}
+      {pending && card.chooseDueOn && (
+        <p className={META}>{L.meta.dueOn(formatDate(card.chooseDueOn))}</p>
+      )}
+      {card.executedAt && (
+        <p className={META}>
+          {L.executed(card.executedByName, formatDateTime(card.executedAt))}
+          {card.makeUpShipmentCode && ` · ${L.makeUpShipment(card.makeUpShipmentCode)}`}
+        </p>
+      )}
+      {makeUpPending(card) && <p className="text-warning-ink text-xs">{L.makeUpPending}</p>}
+    </li>
+  );
+}

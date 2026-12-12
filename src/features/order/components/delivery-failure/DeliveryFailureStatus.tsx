@@ -18,7 +18,13 @@ export function DeliveryFailureStatus({
 }: {
   failure: Pick<
     DeliveryFailureCase,
-    "status" | "closure" | "awaitingReceipt" | "awaitingDecision" | "releasedAt" | "failureReason"
+    | "status"
+    | "closure"
+    | "awaitingReceipt"
+    | "awaitingDecision"
+    | "releasedAt"
+    | "failureReason"
+    | "legacy"
   >;
 }) {
   const display = deliveryFailureCaseDisplay(failure);

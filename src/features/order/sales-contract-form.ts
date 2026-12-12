@@ -11,6 +11,7 @@ import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { RETURN_LIMITS } from "@/constants/returns";
 
 import { contractTermsFormShape } from "./sales-contract-esign-schemas";
+import { shortfallTermsBody, shortfallTermsForm } from "./sales-contract-shortfall-terms";
 import { refineSigners, signerFormValues } from "./sales-contract-signers";
 
 import type { SalesContract } from "./sales-contract-schemas";
@@ -169,6 +170,7 @@ export function toContractDraftBody(
           warrantyMonths: values.warrantyMonths
             ? Number(values.warrantyMonths)
             : (standardTerms?.warrantyMonths ?? null),
+          ...shortfallTermsBody(values, standardTerms),
           sellerSigner: {
             name: values.sellerSignerName || null,
             title: values.sellerSignerTitle || null,
@@ -248,6 +250,7 @@ export function toContractForm(
           warrantyMonths: termValue(
             contract.warrantyMonths ?? contract.standardTerms?.warrantyMonths,
           ),
+          ...shortfallTermsForm(contract),
           // F7: người ký đã lưu, chưa có thì người đại diện của mỗi bên (BE mới điền sẵn khi lập).
           ...signerFormValues(contract),
         }

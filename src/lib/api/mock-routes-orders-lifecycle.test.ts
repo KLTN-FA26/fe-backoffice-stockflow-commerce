@@ -144,10 +144,13 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
     // Vòng kiểm 3 S9: đếm cho ô trang chủ
     "GET /orders/delivery-failures/count",
     "GET /orders/:id/delivery-failures",
-    "POST /orders/:id/delivery-failures/:caseId/cancellation",
-    "POST /orders/:id/delivery-failures/:caseId/redelivery",
-    "POST /orders/:id/delivery-failures/:caseId/redelivery-withdrawal",
-    "POST /orders/:id/delivery-failures/cancellation",
+    // P7: quyết định / rút quyết định trên ca; thẻ giao thiếu, thực hiện, huỷ bớt
+    "POST /orders/:id/delivery-failures/:caseId/decisions",
+    "POST /orders/:id/delivery-failures/:caseId/decisions/:decisionId/withdrawal",
+    "GET /orders/shortfall-cards",
+    "GET /orders/:id/shortfall-cards",
+    "POST /orders/:id/shortfall-cards/:cardId/execution",
+    "POST /orders/:id/reductions/:reductionId/reversal",
     "POST /orders/:id/shipments/:shipmentId/lost-closure/evidence/uploads",
     "POST /orders/:id/shipments/:shipmentId/lost-closure",
     // Giữ hoàn tất (WF-05 GH-2)

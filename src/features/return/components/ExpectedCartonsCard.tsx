@@ -9,7 +9,10 @@ import type { ReturnReceipt } from "../types";
 const D = RETURN_RECEIPT_LABELS.detail;
 const R = RETURN_RECEIVING_LABELS;
 
-/** Thùng của nguồn để đối chiếu với thùng đã quét (docs 03 §4.2 bước 11); không có thùng nào thì không hiện. */
+/**
+ * Thùng của nguồn để đối chiếu với thùng đã quét (docs 03 §4.2 bước 11) — P7: kèm nguồn thùng (lô giao thất bại / thùng
+ * khách từ chối của lô có ngoại lệ); không có thùng nào thì không hiện.
+ */
 export function ExpectedCartonsCard({ receipt }: { receipt: ReturnReceipt }) {
   if (receipt.expectedCartons.length === 0) return null;
   return (
@@ -22,6 +25,9 @@ export function ExpectedCartonsCard({ receipt }: { receipt: ReturnReceipt }) {
             <span className={MONO}>
               {carton.sku} × {carton.quantity}
             </span>
+            {carton.source && D.cartonSource[carton.source] && (
+              <span className="text-ink-secondary text-xs">{D.cartonSource[carton.source]}</span>
+            )}
             <span className={carton.scanned ? "text-positive" : "text-ink-tertiary"}>
               {carton.scanned
                 ? D.scannedState

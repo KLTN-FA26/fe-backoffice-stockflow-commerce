@@ -100,6 +100,8 @@ export const WORK_QUEUE_API = {
   productionProgress: "/production-progress",
   cancellationRequests: "/orders/cancellation-requests",
   deliveryFailureCount: "/orders/delivery-failures/count",
+  /** P7: thẻ "Giao thiếu N thùng" — danh sách không phân trang (`items`). */
+  shortfallCards: "/orders/shortfall-cards",
   returns: "/returns",
   installments: "/installments",
   einvoices: "/einvoices",

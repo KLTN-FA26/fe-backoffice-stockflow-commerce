@@ -1,9 +1,9 @@
 /**
- * Chi tiết đơn — khối "Lô hàng hoàn về" (WF-05, D58; FE-VIEC-CAN-LAM §2.B–§2.E): nút theo `decisionOptions` + quyền, hộp
- * thoại giao lại (phí bắt buộc, khoá ở 0, gợi ý phí không tự điền), rút quyết định, chấm dứt (nguyên nhân, căn cứ,
- * nguyên nhân các ca khác), nhãn giữ đơn mới; "Đóng phần thất lạc" trên lô hãng báo mất (Q-12, F-5).
+ * Chi tiết đơn — khối "Ca giao thất bại" (P7, docs 17 §4.15, §5.7) và "Thẻ giao thiếu" (§4.16, §5.8): ca P7 với nút "Ghi
+ * quyết định" theo `allowedDecisions` + quyền, hộp thoại quyết định (lọc theo nhóm lỗi, phí khoá khi do bên bán), lịch sử
+ * quyết định + rút; ca cũ D58 chỉ đọc; thẻ giao thiếu (Thực hiện / Huỷ bớt); "Đóng phần thất lạc" (Q-12, F-5).
  */
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -27,378 +27,263 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(() => vi.restoreAllMocks());
 
 const FAILURES_PATH = `${DETAIL_PATH}/delivery-failures`;
+const SHORTFALL_PATH = `${DETAIL_PATH}/shortfall-cards`;
 const SHIPMENT_ID = apiPartialOrder.shipments?.[0]?.shipmentId ?? "";
 const baseShipment = apiPartialOrder.shipments?.[0] ?? {
   shipmentId: SHIPMENT_ID,
-  status: "RETURNED",
+  status: "DELIVERY_FAILED",
 };
-/** D58: hãng báo hoàn → đơn giữ DELIVERY_FAILED tới khi Sale quyết. */
-const heldOrder = apiOrderWith({
+/** P7: shipment giao thất bại — đơn KHÔNG đổi trạng thái (GT-9). */
+const failedOrder = apiOrderWith({
   ...apiPartialOrder,
-  status: "ON_HOLD",
-  holdReason: "DELIVERY_FAILED",
-  shipments: [{ ...baseShipment, status: "RETURNED" }],
+  status: "PARTIALLY_FULFILLED",
+  shipments: [{ ...baseShipment, status: "DELIVERY_FAILED" }],
 });
 const CASE_ID = "c0000000-0000-4000-8000-000000000001";
-const CASE_PATH = `${FAILURES_PATH}/${CASE_ID}`;
-/** Hàng đã về, chờ quyết, có đợt 3 đi kèm được. */
-const awaitingCase = {
+const openCase = {
   caseId: CASE_ID,
   orderId: apiOrder.orderId,
   orderNumber: apiOrder.orderNumber,
   shipmentId: SHIPMENT_ID,
-  receiptNumber: "RR-20261110-0001",
+  shipmentCode: "SH-20261210-0007",
+  deliveryBatchId: "b-1",
+  deliveryBatchSeq: 1,
   failureReason: "CUSTOMER_ABSENT",
   status: "OPEN",
-  openedAt: "2026-11-10T03:00:00Z",
-  awaitingDecision: true,
-  goodsBackAt: "2026-11-11T03:00:00Z",
-  replyDays: 7,
-  decisionDueAt: "2026-11-18T17:00:00Z",
-  contractHasFailedDeliveryClause: true,
-  decisionOptions: ["OWN_TRIP", "WITH_NEXT_BATCH", "TERMINATE"],
-  nextBatch: { id: "b-3", seq: 3, windowStart: "2026-12-10", windowEnd: "2026-12-12" },
-  lines: [{ orderLineId: "l1", units: 3000, heldUnits: 3000 }],
-  cartons: [],
-};
-const inTransitCase = {
-  ...awaitingCase,
-  receiptNumber: undefined,
-  awaitingReceipt: true,
-  goodsBackAt: undefined,
-  decisionDueAt: undefined,
-  decisionOptions: ["TERMINATE"],
-  nextBatch: undefined,
+  legacy: false,
+  firstFailedOn: "2026-12-10",
+  replyDueOn: "2026-12-17",
+  overdue: false,
+  goodsBack: true,
+  allowedDecisions: [
+    "REDELIVER_SEPARATE",
+    "REDELIVER_WITH_NEXT_BATCH",
+    "HOLD_FOR_CUSTOMER",
+    "TERMINATE",
+  ],
+  nextBatches: [{ deliveryBatchId: "b-3", seq: 3, warehouseId: "w-1" }],
+  decisions: [],
+  version: 5,
 };
 
 async function renderWith(
   permissions: readonly PermissionCode[],
   cases: unknown[],
-  order: unknown = heldOrder,
+  order: unknown = failedOrder,
+  cards: unknown[] = [],
 ) {
   mockOrderApiGet(permissions, {
     [DETAIL_PATH]: () => order,
     [FAILURES_PATH]: () => cases,
+    [SHORTFALL_PATH]: () => cards,
   });
   await act(async () => {
     renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
   });
-  return screen.findByRole("region", { name: "Lô hàng hoàn về" });
 }
 
-async function openDialog(section: HTMLElement, button: string | RegExp) {
-  await userEvent.click(await within(section).findByRole("button", { name: button }));
-  return screen.findByRole("dialog");
-}
+const failureSection = () => screen.findByRole("region", { name: "Ca giao thất bại" });
 
 // Các khối được kiểm nằm ở tab "delivery" của trang chi tiết đơn (`OrderDetailTabs`)
 openOrderDetailTabInFile("delivery");
 
-describe("OrderDetail — Lô hàng hoàn về: hiển thị + nút theo decisionOptions (§2.B)", () => {
-  it("đơn giữ DELIVERY_FAILED → nhãn giữ mới, không Gỡ giữ, không còn câu 'tạo đơn mới'", async () => {
-    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    expect(screen.getByText("Hàng giao không thành công chờ Sale quyết định")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Gỡ giữ" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/tạo đơn mới/)).not.toBeInTheDocument();
-  });
-
-  it("Sale + ca chờ quyết có đợt sau → ba nút; hạn hiện NGÀY CUỐI (decisionDueAt − 1 ngày)", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
+describe("OrderDetail — Ca giao thất bại P7: hiển thị + gating (§5.7)", () => {
+  it("Sale + ca chờ quyết → trạng thái, hạn trả lời, nút Ghi quyết định cùng hàng mã shipment", async () => {
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [openCase]);
+    const section = await failureSection();
     expect(await within(section).findByText("Chờ Sale quyết định")).toBeInTheDocument();
-    expect(within(section).getByText(/hết ngày 18\/11\/2026 \(7 ngày\)/)).toBeInTheDocument();
-    for (const name of ["Giao lại riêng", "Giao kèm đợt 3", /Chấm dứt phần chưa giao/]) {
-      expect(within(section).getByRole("button", { name })).toBeInTheDocument();
-    }
+    expect(within(section).getByText("17/12/2026")).toBeInTheDocument();
+    const header = within(section).getByText("Shipment SH-20261210-0007")
+      .parentElement as HTMLElement;
+    expect(within(header).getByRole("button", { name: "Ghi quyết định" })).toBeInTheDocument();
   });
 
-  it("hàng đang về → 'Hàng đang về kho', chỉ Chấm dứt", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [inTransitCase]);
-    expect((await within(section).findAllByText("Hàng đang về kho")).length).toBeGreaterThan(0);
-    expect(within(section).getAllByRole("button")).toHaveLength(1);
-    expect(
-      within(section).getByRole("button", { name: /Chấm dứt phần chưa giao/ }),
-    ).toBeInTheDocument();
-  });
-
-  it("Quản lý kho (chỉ đọc) → thấy ca, không nút nào", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.warehouseManager, [awaitingCase]);
-    expect(await within(section).findByText("Phiếu RR-20261110-0001")).toBeInTheDocument();
+  it("Quản lý kho (không có quyền quyết) → thấy ca, không nút nào", async () => {
+    await renderWith(ORDER_PERMISSION_SETS.warehouseManager, [openCase]);
+    const section = await failureSection();
+    expect(await within(section).findByText("Shipment SH-20261210-0007")).toBeInTheDocument();
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("quá hạn + hợp đồng chưa có điều khoản → hai huy hiệu", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
-      { ...awaitingCase, overdue: true, contractHasFailedDeliveryClause: false },
-    ]);
-    expect(await within(section).findByText("Quá hạn")).toBeInTheDocument();
-    expect(within(section).getByText("HĐ chưa có điều khoản")).toBeInTheDocument();
+  it("quá hạn trả lời → huy hiệu + câu nhắc không tự chấm dứt", async () => {
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [{ ...openCase, overdue: true }]);
+    const section = await failureSection();
+    expect(await within(section).findByText("Quá hạn trả lời")).toBeInTheDocument();
+    expect(within(section).getByText(/không tự chấm dứt/)).toBeInTheDocument();
   });
 
-  it("phí đã thu bị huỷ sau khi khách trả → báo Kế toán hoàn tay", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
+  it("ca cũ D58 (legacy) → chỉ đọc, không nút", async () => {
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
       {
-        ...awaitingCase,
-        status: "REDELIVERED",
-        decisionOptions: [],
-        redeliveryFeeNet: 500000,
-        redeliveryFeeState: "DROPPED",
-        redeliveryFeeRefundOwed: 540000,
+        ...openCase,
+        legacy: true,
+        receiptNumber: "RR-20261110-0001",
+        openedAt: "2026-11-10T03:00:00Z",
+        awaitingDecision: true,
       },
     ]);
-    expect(await within(section).findByText(/Kế toán hoàn tay/)).toBeInTheDocument();
-    expect(within(section).getByText("Không thu phí giao lại")).toBeInTheDocument();
+    const section = await failureSection();
+    expect(await within(section).findByText("Ca theo luật cũ — chỉ xem")).toBeInTheDocument();
+    expect(within(section).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("lịch sử quyết định: phí, làm hộ, quyết định đã rút gạch ngang kèm lý do", async () => {
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
+      {
+        ...openCase,
+        decisions: [
+          {
+            decisionId: "d-1",
+            seq: 1,
+            decision: "REDELIVER_SEPARATE",
+            faultGroup: "CUSTOMER",
+            basisNote: "Khách vắng",
+            redeliveryFee: 500000,
+            decidedAt: "2026-12-11T03:00:00Z",
+            decidedByName: "Lan",
+            onBehalf: true,
+            withdrawnAt: "2026-12-11T05:00:00Z",
+            withdrawnReason: "Khách đổi ý",
+          },
+        ],
+      },
+    ]);
+    const history = await screen.findByRole("region", { name: "Lịch sử quyết định" });
+    expect(within(history).getByText("Giao lại riêng")).toHaveClass("line-through");
+    expect(within(history).getByText(/Lan \(làm hộ\)/)).toBeInTheDocument();
+    expect(within(history).getByText(/Khách đổi ý/)).toBeInTheDocument();
   });
 });
 
-describe("OrderDetail — Giao lại (§2.C)", () => {
-  function mockPost() {
-    return vi
-      .spyOn(api, "post")
-      .mockResolvedValue({ data: { ...awaitingCase, status: "REDELIVERY", decisionOptions: [] } });
+describe("OrderDetail — Ghi quyết định (bước 64–66)", () => {
+  async function openDialog() {
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [openCase]);
+    const section = await failureSection();
+    await userEvent.click(await within(section).findByRole("button", { name: "Ghi quyết định" }));
+    return screen.findByRole("dialog");
   }
 
-  it("giao lại riêng: ô phí TRỐNG lúc mở, chưa nhập thì không gửi được; gửi không kèm travelsWithBatchId", async () => {
-    const post = mockPost();
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    const dialog = await openDialog(section, "Giao lại riêng");
-    const fee = within(dialog).getByLabelText(/Phí giao lại/);
-    expect(fee).toHaveValue("");
-    await userEvent.type(within(dialog).getByLabelText("Ghi chú *"), "Khách hẹn tuần sau");
-    const submit = within(dialog).getByRole("button", { name: "Lưu quyết định" });
-    expect(submit).toBeDisabled();
-    await userEvent.type(fee, "0");
-    await waitFor(() => expect(submit).toBeEnabled());
-    await userEvent.click(submit);
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        `${CASE_PATH}/redelivery`,
-        {
-          mode: "OWN_TRIP",
-          cause: "CUSTOMER_ABSENT",
-          redeliveryFee: 0,
-          note: "Khách hẹn tuần sau",
-        },
-        expect.anything(),
-      ),
-    );
-  });
-
-  it("nguyên nhân không của khách → ô phí khoá ở 0 kèm giải thích", async () => {
-    mockPost();
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    const dialog = await openDialog(section, "Giao lại riêng");
+  it("do bên bán → chỉ giao lại; phí khoá ở 0; body đúng DecisionRequest + version", async () => {
+    const post = vi
+      .spyOn(api, "post")
+      .mockResolvedValue({ data: { ...openCase, status: "REDELIVERY", allowedDecisions: [] } });
+    const dialog = await openDialog();
     await pickOption(
       userEvent.setup(),
-      within(dialog).getByRole("combobox", { name: /Nguyên nhân thực tế/ }),
-      "Lý do khác",
+      within(dialog).getByRole("combobox", { name: /Nhóm lỗi/ }),
+      "Do bên bán",
     );
-    const fee = within(dialog).getByLabelText(/Phí giao lại/);
-    expect(fee).toBeDisabled();
-    expect(fee).toHaveValue("0");
-    expect(within(dialog).getByText(/Lỗi không do khách/)).toBeInTheDocument();
-  });
-
-  it("giao kèm đợt 3: gửi travelsWithBatchId = nextBatch.id", async () => {
-    const post = mockPost();
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    const dialog = await openDialog(section, "Giao kèm đợt 3");
-    expect(within(dialog).getByText(/Đợt 3, cửa sổ/)).toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText(/Phí giao lại/), "500000");
-    await userEvent.type(within(dialog).getByLabelText("Ghi chú *"), "Đi cùng đợt 3");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu quyết định" }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        `${CASE_PATH}/redelivery`,
-        expect.objectContaining({
-          mode: "WITH_NEXT_BATCH",
-          travelsWithBatchId: "b-3",
-          redeliveryFee: 500000,
-        }),
-        expect.anything(),
-      ),
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Quyết định/ }));
+    await screen.findByRole("option", { name: "Giao lại riêng" });
+    expect(screen.queryByRole("option", { name: "Chấm dứt" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Giữ hàng chờ khách nhận" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "Giao lại riêng" }));
+    expect(within(dialog).getByText("Lỗi do bên bán — phí bằng 0.")).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/Ghi chú căn cứ/), "Xe hỏng giữa đường");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Ghi quyết định" }));
+    expect(post).toHaveBeenCalledWith(
+      `${FAILURES_PATH}/${CASE_ID}/decisions`,
+      {
+        faultGroup: "SELLER",
+        basisNote: "Xe hỏng giữa đường",
+        decision: "REDELIVER_SEPARATE",
+        redeliveryFee: 0,
+        version: 5,
+      },
+      expect.anything(),
     );
   });
 
-  it("không còn gợi ý phí (quyết định 02/12/2026): không nút 'Gợi ý phí', Sale gõ phí và body không có feeSuggestionId", async () => {
-    const post = mockPost();
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    const dialog = await openDialog(section, "Giao lại riêng");
-    expect(within(dialog).queryByRole("button", { name: "Gợi ý phí" })).not.toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText(/Phí giao lại/), "1200000");
-    await userEvent.type(within(dialog).getByLabelText("Ghi chú *"), "Đặt xe mới ngoài hệ thống");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Lưu quyết định" }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        `${CASE_PATH}/redelivery`,
-        {
-          mode: "OWN_TRIP",
-          cause: "CUSTOMER_ABSENT",
-          redeliveryFee: 1200000,
-          note: "Đặt xe mới ngoài hệ thống",
-        },
-        expect.anything(),
-      ),
+  it("chấm dứt bằng thông báo khoá khi chưa quá hạn", async () => {
+    const dialog = await openDialog();
+    await pickOption(
+      userEvent.setup(),
+      within(dialog).getByRole("combobox", { name: /Nhóm lỗi/ }),
+      "Do khách",
     );
-    expect(post.mock.calls.some(([url]) => String(url).includes("fee-suggestions"))).toBe(false);
+    await pickOption(
+      userEvent.setup(),
+      within(dialog).getByRole("combobox", { name: /Quyết định/ }),
+      "Chấm dứt",
+    );
+    expect(
+      within(dialog).getByText("Chỉ chấm dứt bằng thông báo khi đã quá hạn khách trả lời."),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("combobox", { name: /Căn cứ chấm dứt/ }));
+    const notice = await screen.findByRole("option", { name: /Thông báo chấm dứt/ });
+    expect(notice).toHaveAttribute("aria-disabled", "true");
   });
 });
 
-describe("OrderDetail — giao lại đi thẳng kiểm thùng (WF-05, chốt 03/12/2026)", () => {
-  const redelivering = apiOrderWith({
+describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
+  const exceptionOrder = apiOrderWith({
     ...apiPartialOrder,
     status: "PARTIALLY_FULFILLED",
-    shipments: [{ ...baseShipment, status: "RETURNED" }],
+    shipments: [{ ...baseShipment, status: "DELIVERED_WITH_EXCEPTIONS" }],
   });
-
-  it("ca giao lại phát hành thẳng sang kiểm thùng → thanh tiến trình đứng ở Kiểm thùng, ghi chú đỏ 'Giao hàng lại'", async () => {
-    await renderWith(
-      ORDER_PERMISSION_SETS.salesStaff,
-      [
-        {
-          ...awaitingCase,
-          status: "REDELIVERY",
-          awaitingDecision: false,
-          decisionOptions: ["TERMINATE"],
-          redeliveryMode: "OWN_TRIP",
-          releasedAt: "2026-11-12T03:00:00Z",
-          straightToCheck: true,
-        },
-      ],
-      redelivering,
-    );
-    const lifecycle = screen.getByRole("list", { name: "Vòng đời đơn hàng" });
-    const current = await waitFor(() => {
-      const step = within(lifecycle)
-        .getAllByRole("listitem")
-        .find((item) => item.getAttribute("aria-current") === "step");
-      expect(step).toBeDefined();
-      expect(within(step as HTMLElement).getByText("Giao hàng lại")).toBeInTheDocument();
-      return step as HTMLElement;
-    });
-    expect(within(current).getByText("Kiểm thùng")).toBeInTheDocument();
-  });
-
-  it("nút quyết định của Sale nằm trên đầu thẻ, cùng hàng với số phiếu", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    const receipt = await within(section).findByText(/RR-20261110-0001/);
-    const header = receipt.parentElement as HTMLElement;
-    expect(within(header).getByRole("button", { name: "Giao lại riêng" })).toBeInTheDocument();
-    expect(within(header).getByRole("button", { name: "Giao kèm đợt 3" })).toBeInTheDocument();
-  });
-});
-
-describe("OrderDetail — Rút quyết định giao lại (§2.C'')", () => {
-  it("ca REDELIVERY chưa release có WITHDRAW → rút với lý do", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: awaitingCase });
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
+  const card = {
+    cardId: "card-1",
+    orderId: apiOrder.orderId,
+    orderNumber: apiOrder.orderNumber,
+    shipmentId: SHIPMENT_ID,
+    shipmentCode: "SH-1",
+    status: "ANSWERED",
+    missingCartons: 3,
+    thresholdPercent: 2,
+    thresholdCartons: 2,
+    aboveThreshold: true,
+    lines: [
       {
-        ...awaitingCase,
-        status: "REDELIVERY",
-        decisionOptions: ["TERMINATE", "WITHDRAW"],
-        redeliveryMode: "OWN_TRIP",
+        orderLineId: "l-1",
+        sku: "SKU-1",
+        shipmentCartons: 100,
+        receivedCartons: 97,
+        missingCartons: 3,
+        reasons: ["WET"],
       },
-    ]);
-    expect(
-      await within(section).findByText("Đã quyết giao lại, chờ kho release"),
-    ).toBeInTheDocument();
-    const dialog = await openDialog(section, "Rút quyết định giao lại");
-    await userEvent.type(within(dialog).getByLabelText(/Lý do rút/), "Khách đổi ý");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Rút quyết định" }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        `${CASE_PATH}/redelivery-withdrawal`,
-        { note: "Khách đổi ý" },
-        expect.anything(),
-      ),
-    );
-  });
-});
-
-describe("OrderDetail — Chấm dứt phần chưa giao (§2.C')", () => {
-  const otherCase = {
-    ...inTransitCase,
-    caseId: "c0000000-0000-4000-8000-000000000002",
-    shipmentId: "s-other",
+    ],
+    options: [
+      { choice: "MAKE_UP_SEPARATE", available: true },
+      { choice: "REDUCE", available: true },
+    ],
+    choice: "REDUCE",
+    choiceSource: "CUSTOMER",
+    chooseDueOn: "2026-12-19",
+    version: 2,
   };
 
-  it("NOTICE khoá khi noticeAllowed=false; nguyên nhân cho ca khác còn mở; body đủ cause / basis / otherCauses", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: awaitingCase });
-    const user = userEvent.setup();
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase, otherCase]);
-    const items = await within(section).findAllByRole("listitem");
-    const first = items[0] as HTMLElement;
-    const dialog = await openDialog(first, /Chấm dứt phần chưa giao/);
-    expect(within(dialog).getByRole("radio", { name: /chấm dứt bằng thông báo/i })).toBeDisabled();
-    await pickOption(
-      user,
-      within(dialog).getByRole("combobox", { name: /Nguyên nhân thực tế của ca này/ }),
-      "Khách từ chối nhận",
-    );
-    await user.click(within(dialog).getByRole("radio", { name: "Khách đồng ý huỷ" }));
-    await pickOption(
-      user,
-      within(dialog).getByRole("combobox", { name: /Ca hàng đang về/ }),
-      "Khách vắng mặt",
-    );
-    await user.type(within(dialog).getByLabelText("Ghi chú *"), "Khách đồng ý huỷ qua email");
-    await user.click(within(dialog).getByRole("button", { name: "Chấm dứt" }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        `${CASE_PATH}/cancellation`,
-        {
-          note: "Khách đồng ý huỷ qua email",
-          cause: "REFUSED",
-          basis: "AGREED",
-          otherCauses: { [otherCase.caseId]: "CUSTOMER_ABSENT" },
-        },
-        expect.anything(),
-      ),
+  it("Sale: thẻ chờ thực hiện → nút Thực hiện gửi {version}", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { ...card, status: "EXECUTED" } });
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [card]);
+    const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
+    expect(await within(section).findByText("Giao thiếu 3 thùng")).toBeInTheDocument();
+    expect(within(section).getByText(/Bị từ chối — ướt/)).toBeInTheDocument();
+    await userEvent.click(within(section).getByRole("button", { name: "Thực hiện" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Thực hiện" }));
+    expect(post).toHaveBeenCalledWith(
+      `${DETAIL_PATH}/shortfall-cards/card-1/execution`,
+      { version: 2 },
+      expect.anything(),
     );
   });
 
-  it("bản ghi lạc → nút 'Đóng bản ghi', không căn cứ, không ô phí", async () => {
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
-      { ...awaitingCase, awaitingDecision: false, decisionOptions: ["TERMINATE"] },
-    ]);
-    const dialog = await openDialog(section, /Đóng bản ghi/);
-    expect(within(dialog).queryByText("Căn cứ chấm dứt")).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+  it("đã bớt → Huỷ bớt (lý do bắt buộc); Quản lý kho không thấy nút", async () => {
+    const executed = { ...card, status: "EXECUTED", reductionId: "r-1" };
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [executed]);
+    const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
+    await userEvent.click(await within(section).findByRole("button", { name: "Huỷ bớt" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Huỷ bớt" })).toBeDisabled();
   });
-});
 
-describe("OrderDetail — Chấm dứt kèm phí: bên chịu phí (D50)", () => {
-  it("giữ phí → phải chọn bên chịu phí (không chọn sẵn, nút khoá); body mang feeBearer", async () => {
-    const post = vi.spyOn(api, "post").mockResolvedValue({ data: awaitingCase });
-    const user = userEvent.setup();
-    const section = await renderWith(ORDER_PERMISSION_SETS.salesStaff, [awaitingCase]);
-    const dialog = await openDialog(section, /Chấm dứt phần chưa giao/);
-    await pickOption(
-      user,
-      within(dialog).getByRole("combobox", { name: /Nguyên nhân thực tế/ }),
-      "Khách từ chối nhận",
-    );
-    await user.click(within(dialog).getByRole("radio", { name: "Khách đồng ý huỷ" }));
-    await user.type(within(dialog).getByLabelText("Ghi chú *"), "Khách không nhận lại hàng");
-    await user.click(within(dialog).getByRole("checkbox"));
-    await user.type(within(dialog).getByLabelText(/Số tiền/), "300000");
-    await user.type(within(dialog).getByLabelText(/Lý do giữ/), "Hàng in theo thiết kế");
-    await user.type(within(dialog).getByLabelText(/Nội dung/), "Hai bên thống nhất");
-    expect(within(dialog).getByRole("radio", { name: "Công ty" })).not.toBeChecked();
-    const submit = within(dialog).getByRole("button", { name: "Chấm dứt" });
-    expect(submit).toBeDisabled();
-    await user.click(within(dialog).getByRole("radio", { name: "Công ty" }));
-    await waitFor(() => expect(submit).toBeEnabled());
-    await user.click(submit);
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        `${CASE_PATH}/cancellation`,
-        expect.objectContaining({
-          feeBearer: "COMPANY",
-          agreedFee: expect.objectContaining({ amount: 300000 }),
-        }),
-        expect.anything(),
-      ),
-    );
+  it("Quản lý kho → thấy thẻ, không nút", async () => {
+    await renderWith(ORDER_PERMISSION_SETS.warehouseManager, [], exceptionOrder, [card]);
+    const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
+    expect(await within(section).findByText("Giao thiếu 3 thùng")).toBeInTheDocument();
+    expect(within(section).queryAllByRole("button")).toHaveLength(0);
   });
 });
 

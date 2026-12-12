@@ -166,6 +166,8 @@ export const ADMIN_ROUTES = {
     cancellationRequests: `${ADMIN_BASE}/orders/cancellation-requests`,
     /** Hồ sơ giao thất bại chờ Sale quyết (WF-05 GH-1, BE `GET /orders/delivery-failures`). */
     deliveryFailures: `${ADMIN_BASE}/orders/delivery-failures`,
+    /** Thẻ "Giao thiếu N thùng" chờ Sale thực hiện (P7, docs 17 §4.16; BE `GET /orders/shortfall-cards`). */
+    shortfallCards: `${ADMIN_BASE}/orders/shortfall-cards`,
     /** Đợt giao đủ hàng, chờ xuất kho (soát luồng L7, BE `GET /orders/releasable-batches`) — hàng việc của Quản lý kho. */
     releasableBatches: `${ADMIN_BASE}/orders/releasable-batches`,
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,

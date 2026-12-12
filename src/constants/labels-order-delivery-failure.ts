@@ -8,18 +8,24 @@
  * tất toán, ca đóng `closure = RECORDED_ON_RETURN`. Enum lấy nguyên văn từ BE `DeliveryFailureCase.Status`.
  */
 
+import { FAILURE_CASE_ERROR_MESSAGES } from "./labels-order-failure-case";
 import { REDELIVERY_ERROR_MESSAGES } from "./labels-order-redelivery";
 
-/** BE `DeliveryFailureCase.Status`. */
+/** BE `DeliveryFailureCase.Status` — P7 (docs 17 §5.7) thêm `AWAITING_CUSTOMER` "Chờ khách hẹn lại". */
 export const DELIVERY_FAILURE_CASE_STATUSES = [
   "OPEN",
   "REDELIVERY",
+  "AWAITING_CUSTOMER",
   "REDELIVERED",
   "CANCELLED",
 ] as const;
 
-/** Ca chưa đóng (BE `Status#isClosed` = false). */
-export const DELIVERY_FAILURE_UNDECIDED_STATUSES = ["OPEN", "REDELIVERY"] as const;
+/** Ca chưa đóng (BE `Status#isClosed` = false; docs 17 §5.7 — "Chờ khách hẹn lại" chưa đóng, cờ của đợt giữ). */
+export const DELIVERY_FAILURE_UNDECIDED_STATUSES = [
+  "OPEN",
+  "REDELIVERY",
+  "AWAITING_CUSTOMER",
+] as const;
 
 /** BE `DeliveryFailureCaseResponse.closure` (contract F-4): ai đóng hồ sơ CANCELLED. */
 export const DELIVERY_FAILURE_CLOSURES = ["RECORDED_ON_RETURN", "CANCELLED_BY_SALES"] as const;
@@ -32,6 +38,7 @@ export const DELIVERY_FAILURE_CASE_STATUS_DISPLAY = {
   /** Bản ghi `OPEN` mà đơn không còn nợ hàng của lô. */
   STRAY: "Returned",
   REDELIVERY: "In Progress",
+  AWAITING_CUSTOMER: "On Hold",
   REDELIVERED: "Delivered",
   CANCELLED: "Cancelled",
   RECORDED_ON_RETURN: "Returned",
@@ -48,13 +55,14 @@ export const DELIVERY_FAILURE_LIMITS = {
 } as const;
 
 export const DELIVERY_FAILURE_LABELS = {
-  /** Mục menu + tiêu đề (ẩn) của trang. */
-  title: "Lô hàng hoàn về",
+  /** Mục menu + tiêu đề (ẩn) của trang (P7: ca giao thất bại — Sale quyết, docs 17 §4.15). */
+  title: "Ca giao thất bại",
   subtitle:
     "Các lô bên vận chuyển mang về. Hàng không do lỗi bên vận chuyển chờ Sale quyết: giao lại riêng, giao kèm đợt sau, hoặc chấm dứt phần chưa giao.",
   statusLabels: {
     OPEN: "Chờ Sale quyết định",
     REDELIVERY: "Đang giao lại",
+    AWAITING_CUSTOMER: "Chờ khách hẹn lại",
     REDELIVERED: "Đã giao lại",
     /** CANCELLED khi BE chưa trả `closure` (BE cũ) — không đoán ai đóng. */
     CANCELLED: "Đã đóng",
@@ -67,19 +75,19 @@ export const DELIVERY_FAILURE_LABELS = {
   },
   columns: {
     order: "Đơn hàng",
-    receipt: "Phiếu nhận hàng hoàn",
+    receipt: "Shipment",
     reason: "Lý do giao thất bại",
-    openedAt: "Bên vận chuyển báo hoàn lúc",
+    openedAt: "Giao thất bại lần đầu",
     due: "Hạn trả lời",
-    mode: "Cách giao lại",
+    mode: "Quyết định",
     fee: "Phí giao lại",
-    decidedCause: "Nguyên nhân Sale ghi",
+    decidedCause: "Nhóm lỗi",
     status: "Trạng thái",
     actions: "Thao tác",
   },
   emptyAll: {
-    title: "Chưa có lô hàng hoàn về",
-    description: "Chưa có lô nào bị bên vận chuyển báo hoàn.",
+    title: "Chưa có ca giao thất bại",
+    description: "Ca mở ngay khi tài xế ghi shipment giao thất bại.",
   },
   /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
   emptyAwaiting: {
@@ -87,18 +95,18 @@ export const DELIVERY_FAILURE_LABELS = {
     description:
       "Hồ sơ giao thất bại chờ bạn quyết sẽ hiện ở đây. Chọn trạng thái “Tất cả” để xem lịch sử.",
   },
-  loadFailed: "Không tải được danh sách lô hàng hoàn về.",
-  caption: (shown: number) => `${shown} lô`,
+  loadFailed: "Không tải được danh sách ca giao thất bại.",
+  caption: (shown: number) => `${shown} ca`,
   /** Toolbar + lọc trên header cột (data-table-mode-a §2, §4.1). Danh sách tải một lần (≤ `listLimit`). */
   list: {
-    search: "Tìm mã đơn, phiếu nhận hàng hoàn, lý do, ghi chú…",
+    search: "Tìm mã đơn, shipment, lý do, ghi chú…",
     columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
     statusFilter: "Trạng thái",
     statusAll: "Tất cả",
     reasonSearch: "Tìm lý do…",
     reasonEmpty: "Không có lý do",
     noMatch: "Không có hồ sơ nào khớp từ khoá hoặc bộ lọc hiện tại.",
-    filteredCaption: (shown: number, total: number) => `${shown} / ${total} lô khớp bộ lọc`,
+    filteredCaption: (shown: number, total: number) => `${shown} / ${total} ca khớp bộ lọc`,
     /** D58: lọc ca quá hạn khách trả lời (`overdue=true`, giữ trên URL cho link từ ô đếm). */
     overdue: "Quá hạn trả lời",
     overdueChip: "Quá hạn",
@@ -173,6 +181,7 @@ export const DELIVERY_FAILURE_LABELS = {
  */
 export const DELIVERY_FAILURE_ERROR_MESSAGES = {
   ...REDELIVERY_ERROR_MESSAGES,
+  ...FAILURE_CASE_ERROR_MESSAGES,
   DELIVERY_FAILURE_CASE_NOT_FOUND:
     "Không tìm thấy hồ sơ giao thất bại này trên đơn. Dữ liệu đã được tải lại.",
   DELIVERY_FAILURE_INVALID_TRANSITION:

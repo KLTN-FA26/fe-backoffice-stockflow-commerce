@@ -1,14 +1,12 @@
 /**
- * Lô hàng hoàn về / đóng phần thất lạc — lỗi API → câu tiếng Việt (BE `ErrorCode`, WF-05). Theo `error.code`, không theo
- * message tiếng Anh.
+ * Ca giao thất bại (P7) / đóng phần thất lạc — lỗi API → câu tiếng Việt (hợp đồng API P7 §Lỗi, WF-05). Theo `error.code`
+ * và `fieldErrors[].field`, không theo message tiếng Anh.
  */
 
 import {
   DELIVERY_FAILURE_ERROR_MESSAGES,
-  DELIVERY_FAILURE_LABELS,
-  FEE_BEARER_LABELS,
+  FAILURE_CASE_LABELS,
   LOST_SHIPMENT_CLOSURE_LABELS,
-  REDELIVERY_LABELS,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
@@ -21,30 +19,27 @@ import {
 } from "./errors";
 
 import type { OrderErrorView, ServerFieldMap } from "./errors";
+import type { FailureDecisionFormValues } from "./failure-case-input-schemas";
 
-/** Một lỗi ô BE có câu riêng theo mã ràng buộc (`ApiError.fieldCodes`). */
-export interface CodedFieldError<F extends string> {
-  beField: string;
-  code: string;
-  field: F;
-  message: string;
-}
-
-/** Lỗi ô có mã khớp trong `rules` — để ghi đè câu chung của `ServerFieldMap` (BE rẽ nhánh theo code, không theo câu). */
-export function codedFieldErrors<F extends string>(
-  error: ApiError,
-  rules: readonly CodedFieldError<F>[],
-): { field: F; message: string }[] {
-  return rules
-    .filter((rule) => error.fieldCodes?.[rule.beField] === rule.code)
-    .map(({ field, message }) => ({ field, message }));
-}
-
-/** Dữ liệu trên màn đã cũ (người khác đã quyết hồ sơ / hồ sơ không còn) → đóng hộp thoại, tải lại. */
+/** Dữ liệu trên màn đã cũ (người khác đã quyết ca / ca không còn) → đóng hộp thoại, tải lại. */
 export const DELIVERY_FAILURE_STALE_CODES: readonly string[] = [
   ...ORDER_STALE_ERROR_CODES.filter((code) => code !== "CONFLICT"),
   "DELIVERY_FAILURE_INVALID_TRANSITION",
   "DELIVERY_FAILURE_CASE_NOT_FOUND",
+];
+
+/** Ghi quyết định: hướng không còn hợp / hàng chưa về / đợt sau vừa đổi → tải lại (hợp đồng API P7 §Lỗi). */
+export const FAILURE_DECISION_STALE_CODES: readonly string[] = [
+  ...DELIVERY_FAILURE_STALE_CODES,
+  "DELIVERY_FAILURE_DECISION_NOT_ALLOWED",
+  "DELIVERY_FAILURE_GOODS_NOT_RECEIVED",
+  "DELIVERY_BATCH_NOT_NEXT",
+];
+
+/** Rút quyết định: kho đã release → tải lại. */
+export const FAILURE_WITHDRAW_STALE_CODES: readonly string[] = [
+  ...DELIVERY_FAILURE_STALE_CODES,
+  "DELIVERY_FAILURE_ALREADY_RELEASED",
 ];
 
 /** Lô không còn đóng được như thất lạc (người khác đã đóng / hàng đã về / đã giao) → đóng hộp thoại, tải lại. */
@@ -53,78 +48,66 @@ export const LOST_CLOSURE_STALE_CODES: readonly string[] = [
   "ORDER_SHIPMENT_NOT_LOST_CLOSABLE",
 ];
 
-export type DeliveryFailureDecision = "cancel" | "lost-closure";
+export type DeliveryFailureCommand = "decide" | "withdraw" | "lost-closure";
 
-const TITLES: Readonly<Record<DeliveryFailureDecision, string>> = {
-  cancel: DELIVERY_FAILURE_LABELS.cancel.failedTitle,
+const TITLES: Readonly<Record<DeliveryFailureCommand, string>> = {
+  decide: FAILURE_CASE_LABELS.dialog.failedTitle,
+  withdraw: FAILURE_CASE_LABELS.withdraw.failedTitle,
   "lost-closure": LOST_SHIPMENT_CLOSURE_LABELS.failedTitle,
 };
 
-const VERBS: Readonly<Record<DeliveryFailureDecision, string>> = {
-  cancel: "chấm dứt phần chưa giao",
+const VERBS: Readonly<Record<DeliveryFailureCommand, string>> = {
+  decide: "ghi quyết định",
+  withdraw: "rút quyết định",
   "lost-closure": "đóng phần thất lạc",
 };
 
-/** Câu riêng của chấm dứt khi trùng mã với thao tác khác nhưng nghĩa khác (§2.C'). */
-const CANCEL_MESSAGES: Readonly<Record<string, string>> = {
-  DELIVERY_FAILURE_INVALID_TRANSITION:
-    "Hồ sơ đã đóng, hoặc chuyến giao lại đã đi. Dữ liệu đã được tải lại.",
-  NOT_FOUND: "Không tìm thấy hồ sơ/đơn. Dữ liệu đã được tải lại.",
+const VALIDATION_DETAIL: Readonly<Record<DeliveryFailureCommand, string>> = {
+  decide: "Kiểm tra lại các ô đã nhập.",
+  withdraw: FAILURE_CASE_LABELS.validation.reasonRequired,
+  "lost-closure": "Kiểm tra lại ghi chú và tệp xác nhận đã đính kèm.",
 };
 
 export function deliveryFailureErrorView(
   error: ApiError,
-  decision: DeliveryFailureDecision,
+  command: DeliveryFailureCommand,
 ): OrderErrorView {
-  const title = TITLES[decision];
+  const title = TITLES[command];
   const traceId = error.traceId;
-  const own = decision === "cancel" ? CANCEL_MESSAGES[error.code] : undefined;
-  if (own) return { title, detail: own, traceId };
   if (isDeliveryFailureErrorCode(error.code)) {
     return { title, detail: DELIVERY_FAILURE_ERROR_MESSAGES[error.code], traceId };
   }
   if (error.code === "VALIDATION_FAILED") {
-    // Không field: phí huỷ khi đơn không còn gì để đóng (§2.C')
-    const noField = Object.keys(error.fieldErrors ?? {}).length === 0;
-    const detail =
-      decision === "cancel"
-        ? noField
-          ? REDELIVERY_LABELS.termination.nothingToClose
-          : "Kiểm tra lại các ô đã nhập."
-        : "Kiểm tra lại ghi chú và tệp xác nhận đã đính kèm.";
-    return { title, detail, traceId };
+    return { title, detail: VALIDATION_DETAIL[command], traceId };
   }
-  // Q-12: lệnh cần APPROVE riêng — nói rõ quyền nào thay vì câu 403 chung
-  if (error.code === "FORBIDDEN" && decision === "lost-closure") {
-    return { title, detail: LOST_SHIPMENT_CLOSURE_LABELS.forbidden, traceId };
+  if (error.code === "FORBIDDEN") {
+    // Q-12: lệnh cần APPROVE riêng — nói rõ quyền nào thay vì câu 403 chung
+    if (command === "lost-closure") {
+      return { title, detail: LOST_SHIPMENT_CLOSURE_LABELS.forbidden, traceId };
+    }
+    return { title, detail: FAILURE_CASE_LABELS.dialog.forbidden, traceId };
   }
-  return commonErrorView(error, title, VERBS[decision]) ?? fallback(error, title, VERBS[decision]);
+  return commonErrorView(error, title, VERBS[command]) ?? fallback(error, title, VERBS[command]);
 }
 
-const V = DELIVERY_FAILURE_LABELS.validation;
-const T = REDELIVERY_LABELS.termination;
+const V = FAILURE_CASE_LABELS.validation;
 
-/**
- * BE `DeliveryFailureCaseRequests.Cancellation` (+ `CancellationFeeRequest`) → ô form. `otherCauses`: message BE có id ca
- * thiếu — gắn vào nhóm ô các ca khác. `basis` theo code: `NoticeTooEarly` có câu riêng (`CANCEL_CODED_FIELD_ERRORS`).
- */
-export const CANCEL_UNDELIVERED_FIELD_ERRORS = {
-  note: { field: "note", message: V.noteRequired },
-  "agreedFee.amount": { field: "feeAmount", message: V.feeInvalid },
-  "agreedFee.reason": { field: "feeReason", message: V.feeReasonRequired },
-  "agreedFee.detail": { field: "feeDetail", message: V.feeDetailRequired },
-  feeBearer: { field: "feeBearer", message: FEE_BEARER_LABELS.required },
-  cause: { field: "cause", message: T.causeRequired },
-  basis: { field: "basis", message: T.basisRequired },
-  otherCauses: { field: "otherCauses", message: T.otherCausesRequired },
-} as const satisfies ServerFieldMap<
-  "note" | "feeAmount" | "feeReason" | "feeDetail" | "feeBearer" | "cause" | "basis" | "otherCauses"
->;
+/** BE `DecisionRequest` → ô form. */
+export const FAILURE_DECISION_FIELD_ERRORS = {
+  faultGroup: { field: "faultGroup", message: V.faultGroupRequired },
+  basisNote: { field: "basisNote", message: V.basisRequired },
+  decision: { field: "decision", message: V.decisionRequired },
+  travelsWithBatchId: { field: "travelsWithBatchId", message: V.nextBatchRequired },
+  addressAmendmentId: { field: "addressAmendmentId", message: V.amendmentRequired },
+  terminationBasis: { field: "terminationBasis", message: V.basisChoiceRequired },
+  redeliveryFee: { field: "redeliveryFee", message: V.feeInvalid },
+  cancellationFee: { field: "cancellationFee", message: V.feeInvalid },
+  cancellationFeeBearer: { field: "cancellationFeeBearer", message: V.feeBearerRequired },
+} as const satisfies ServerFieldMap<keyof FailureDecisionFormValues>;
 
-/** Lỗi ô có câu riêng theo `fieldErrors[].code` (§2.C'): áp SAU bảng trên. */
-export const CANCEL_CODED_FIELD_ERRORS: readonly CodedFieldError<"basis">[] = [
-  { beField: "basis", code: "NoticeTooEarly", field: "basis", message: T.noticeTooEarly },
-];
+export const FAILURE_WITHDRAW_FIELD_ERRORS = {
+  reason: { field: "reason", message: V.reasonRequired },
+} as const satisfies ServerFieldMap<"reason">;
 
 /** BE lost-closure request → ô form. */
 export const LOST_CLOSURE_FIELD_ERRORS = {

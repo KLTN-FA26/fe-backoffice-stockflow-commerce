@@ -244,6 +244,16 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           ADMIN_ROUTES.orders.deliveryFailures,
           { field: "count" },
         ),
+        // P7 (docs 17 §4.16 bước 73): danh sách không phân trang → đếm số phần tử, mở đúng bộ lọc
+        row(
+          "shortfalls-to-execute",
+          R.shortfallsToExecute,
+          [ORDER_PERMISSIONS.read],
+          API.shortfallCards,
+          { status: "ANSWERED", ...MINE },
+          ADMIN_ROUTES.orders.shortfallCards,
+          { field: "items" },
+        ),
         row(
           "returns-open",
           R.returnsOpen,

@@ -191,9 +191,9 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
   carrierFaultNote: "Khác (bên vận chuyển báo hoàn)",
   /** Lịch giao: đợt có hàng hoàn đi kèm (§2.E mục 5). */
   riders: (receipts: string) => `Kèm hàng giao lại (phiếu ${receipts})`,
-  /** "Đóng phần còn lại" bị BE từ chối khi còn ca chờ quyết / đang giao lại (§2.E mục 3). */
+  /** "Đóng phần còn lại" bị chặn khi đơn còn ca giao thất bại chưa đóng (docs 17 §4.15 bước 67). */
   remainderClosureBlocked:
-    "Còn hàng hoàn chờ quyết định hoặc đang giao lại: muốn dừng phần còn lại thì dùng “Chấm dứt phần chưa giao” ở khối “Lô hàng hoàn về”.",
+    "Đơn còn ca giao thất bại chưa đóng: lỗi do khách thì ghi quyết định “Chấm dứt” trên ca ở khối “Ca giao thất bại”; lỗi do bên bán thì giao lại.",
 } as const;
 
 /**

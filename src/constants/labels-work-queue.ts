@@ -98,9 +98,12 @@ export const WORK_QUEUE_LABELS = {
     samplesAwaitingCustomer: "Mẫu in chờ khách duyệt",
     ordersWithDelayAlert: "Đơn có nguy cơ trễ hạn",
     cancellationsPending: "Yêu cầu huỷ đơn chờ xử lý",
-    deliveriesToDecide: "Ca giao thất bại chờ quyết định",
+    // P7 (docs 17 §5.7, 00 §2.6): mục "giao thất bại chưa quyết" của trang việc Sale
+    deliveriesToDecide: "Giao thất bại chưa quyết",
     // D58 §2.I: ca chờ quyết đã quá hạn khách trả lời — Sale gửi thông báo rồi chấm dứt (`NOTICE`)
     deliveriesOverdue: "Ca giao thất bại quá hạn trả lời",
+    // P7 (docs 17 §4.16 bước 73): thẻ khách đã chọn hướng / bớt chọn sẵn, chờ Sale bấm Thực hiện
+    shortfallsToExecute: "Thẻ giao thiếu chờ thực hiện",
     returnsOpen: "Yêu cầu trả hàng đang xử lý",
     installmentsOwing: "Đợt thanh toán đến hạn chưa thu đủ",
     installmentsOverdue: "Đợt thanh toán quá hạn",

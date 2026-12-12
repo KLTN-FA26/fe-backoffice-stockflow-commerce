@@ -41,7 +41,7 @@ export function matchesCancellationRequest(
   );
 }
 
-/** Lô hàng hoàn về khớp ô tìm (mã đơn, phiếu nhận, lý do, ghi chú) + lọc cột; lý do so theo mã. */
+/** Ca giao thất bại khớp ô tìm (mã đơn, shipment / phiếu hàng hoàn, lý do, ghi chú) + lọc cột; lý do so theo mã. */
 export function matchesDeliveryFailure(
   row: DeliveryFailureCase,
   q: string,
@@ -49,9 +49,12 @@ export function matchesDeliveryFailure(
   filters: Record<DeliveryFailureFilterKey, string>,
 ): boolean {
   return (
-    anyIncludes([row.orderNumber, row.receiptNumber, reasonLabel, row.failureNote], q) &&
+    anyIncludes(
+      [row.orderNumber, row.shipmentCode, row.receiptNumber, reasonLabel, row.failureNote],
+      q,
+    ) &&
     anyIncludes([row.orderNumber], filters.dfOrder) &&
-    anyIncludes([row.receiptNumber], filters.dfReceipt) &&
+    anyIncludes([row.shipmentCode, row.receiptNumber], filters.dfReceipt) &&
     (!filters.dfReason || row.failureReason === filters.dfReason)
   );
 }

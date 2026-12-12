@@ -72,6 +72,7 @@ describe("hàng việc theo bảng §E2", () => {
       "cancellations-pending",
       "deliveries-to-decide",
       "deliveries-overdue",
+      "shortfalls-to-execute",
       "returns-open",
       "installments-owing",
       "installments-overdue",

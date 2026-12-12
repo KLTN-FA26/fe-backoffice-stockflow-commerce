@@ -303,6 +303,8 @@ export const returnReceiptCartonDtoSchema = z.object({
    * không phải tồn kho dù `stockEntered` nói gì. Vắng = BE cũ.
    */
   heldForCustomer: z.boolean().nullish(),
+  /** P7 (hợp đồng API P7 §B): thùng của lô giao thất bại hay thùng khách từ chối của lô có ngoại lệ. */
+  source: z.string().nullish(),
   /**
    * WF-05 (chốt 03/12/2026): khu cách ly kho chọn cho thùng hư của lô giao hoàn về khu xuất; vắng = về khu xuất ban
    * đầu (chờ giao lại) — hoặc phiếu vào khu cách ly của phiếu.
@@ -334,6 +336,8 @@ export const expectedCartonDtoSchema = z.object({
   receivedEarlier: z.boolean().nullish(),
   /** WF-05 giao lại (2026-12-02): nơi thùng về — khu cách ly, hoặc khu xuất hàng ban đầu của chính thùng. */
   returnLocationCode: z.string().nullish(),
+  /** P7 (hợp đồng API P7 §B): `FAILED_SHIPMENT` | `REFUSED_CARTON`; lạ / vắng → null (không hiện nhãn). */
+  source: z.string().nullish(),
 });
 
 /**
