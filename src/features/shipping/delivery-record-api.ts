@@ -6,6 +6,8 @@
  *        `onBehalfNote`; `version` của LÔ → `ShipmentResponse`. Thân cũ (`outcome`, `deliveredAt`…) đã bỏ.
  *   POST /fulfillment/loads/{id}/incidents              (fulfillment-tracking-milestones:UPDATE) `IncidentRequest` →
  *        `LoadResponse`
+ *   POST /fulfillment/loads/{id}/incidents/{incidentId}/cancellation `{reason}` / PUT …/incidents/{incidentId}/packages
+ *        `{packageIds}` (hợp đồng P6, fulfillment-delivery-outcomes:UPDATE) → `LoadResponse`
  *   GET  …/shipments/{id}/files/{fileId}/download-url, …/loads/{id}/files/{fileId}/download-url → link tải ngắn hạn
  *        (ASSUMPTION: hợp đồng ghi "`.../files/{fileId}/download-url` như POD" — đặt dưới lô / chuyến sở hữu file)
  * Lỗi: 409 SHIPMENT_ALREADY_SETTLED, OPTIMISTIC_LOCK; 400 DELIVERY_CARTONS_INCOMPLETE, DELIVERY_EXCEPTION_SHAPE,
@@ -22,7 +24,9 @@ import { beShipmentSchema } from "./schemas";
 import { SHIPMENTS_PATH } from "./shipment-api";
 
 import type {
+  CancelIncidentInput,
   DeliveryRecordInput,
+  IncidentPackagesInput,
   Load,
   LoadIncidentInput,
   Shipment,
@@ -59,6 +63,33 @@ export async function recordLoadIncident({
   body,
 }: LoadIncidentInput): Promise<Load> {
   const { data } = await api.post<unknown>(`${loadPath(loadId)}/incidents`, { ...body, version });
+  return beLoadSchema.parse(data);
+}
+
+const incidentPath = (loadId: string, incidentId: string) =>
+  `${loadPath(loadId)}/incidents/${encodeURIComponent(incidentId)}`;
+
+/** Huỷ sự cố (P6): sự cố giữ trong hồ sơ, ghi đã huỷ. Thùng thiếu / hư mất sự cố phủ → BE 400 DELIVERY_INCIDENT_REQUIRED. */
+export async function cancelLoadIncident({
+  loadId,
+  incidentId,
+  reason,
+}: CancelIncidentInput): Promise<Load> {
+  const { data } = await api.post<unknown>(`${incidentPath(loadId, incidentId)}/cancellation`, {
+    reason,
+  });
+  return beLoadSchema.parse(data);
+}
+
+/** Sửa danh sách thùng của sự cố (P6). */
+export async function updateIncidentPackages({
+  loadId,
+  incidentId,
+  packageIds,
+}: IncidentPackagesInput): Promise<Load> {
+  const { data } = await api.put<unknown>(`${incidentPath(loadId, incidentId)}/packages`, {
+    packageIds,
+  });
   return beLoadSchema.parse(data);
 }
 

@@ -39,3 +39,9 @@ export function loadIncidentInputSchema(shipmentOf: (packageId: string) => strin
 
 export type IncidentDraftFormInput = z.input<typeof incidentDraftShape>;
 export type LoadIncidentBody = z.output<ReturnType<typeof loadIncidentInputSchema>>;
+
+/** Sửa thùng của sự cố (hợp đồng P6 `PUT loads/{id}/incidents/{incidentId}/packages`): ≥ 1 thùng của chuyến (BR-53). */
+export const incidentPackagesInputSchema = z.object({
+  packageIds: z.array(z.string()).min(1, MSG.incidentCartonsRequired),
+});
+export type IncidentPackagesFormInput = z.input<typeof incidentPackagesInputSchema>;

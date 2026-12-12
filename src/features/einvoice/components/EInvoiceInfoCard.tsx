@@ -162,7 +162,7 @@ export function EInvoiceInfoCard({ invoice }: { invoice: EInvoice }) {
       )}
       <dl className={GRID}>
         <InfoRow label={C.type}>
-          <TypeText type={invoice.type} adjusted={invoice.adjusted} />
+          <TypeText type={invoice.type} adjusted={invoice.adjusted} direction={invoice.direction} />
         </InfoRow>
         {invoice.originalEInvoiceId && (
           <InfoRow label={D.original}>

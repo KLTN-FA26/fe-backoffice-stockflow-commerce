@@ -3,20 +3,17 @@
  * `DeliveryOutcomeEvidenceController`). Luồng: xin đường tải cho từng file (`…/delivery-outcome/uploads` khi ghi nhận đã
  * giao — `fulfillment-delivery-outcomes:UPDATE`; `…/delivery-outcome-correction/uploads` khi sửa kết quả —
  * `fulfillment-delivery-corrections:UPDATE`) → PUT thẳng lên kho → gửi các `uploadId` trong `evidenceUploadIds` của lệnh
- * ghi nhận / sửa: BE lưu kết quả và file trong cùng một giao dịch. Đọc lịch sử sửa kèm file bằng
- * `fulfillment-shipments:READ`.
+ * ghi nhận / sửa: BE lưu kết quả và file trong cùng một giao dịch. Hợp đồng P6: file của lần sửa kết quả cũng xin qua
+ * `…/delivery-outcome/uploads` kèm `kind` (POD / FAILURE_EVIDENCE); lịch sử sửa đọc trong `ShipmentResponse.corrections[]`.
  */
 
 import { api } from "@/lib/api/client";
 import { uploadFileDirect, uploadSlotSchema } from "@/lib/api/direct-upload";
 
-import { beDownloadLinkSchema } from "./attached-files-schemas";
-import { beOutcomeCorrectionListSchema } from "./outcome-evidence-schemas";
 import { SHIPMENTS_PATH } from "./shipment-api";
 
 import type { DeliveryUploadKind } from "@/constants";
 import type { DirectUploadProgress } from "@/lib/api/direct-upload";
-import type { OutcomeCorrection } from "./outcome-evidence-schemas";
 
 /** Bằng chứng cho lần ghi nhận đã giao, hay cho lần sửa kết quả (khác quyền xin đường tải). */
 export type OutcomeEvidencePurpose = "outcome" | "correction";
@@ -59,33 +56,4 @@ export function uploadOutcomeEvidence({
       return uploadSlotSchema.parse(data);
     },
   });
-}
-
-/** Các lần sửa tay kết quả giao của lô, cũ trước, mỗi lần kèm file bằng chứng. */
-export async function listOutcomeCorrections(
-  shipmentId: string,
-  signal?: AbortSignal,
-): Promise<OutcomeCorrection[]> {
-  const { data } = await api.get<unknown>(
-    `${shipmentBase(shipmentId)}/delivery-outcome-corrections`,
-    { signal },
-  );
-  return beOutcomeCorrectionListSchema.parse(data);
-}
-
-/**
- * Link tải ngắn hạn của một file bằng chứng: sửa thành "đã giao" thì file là biên bản giao nhận (`…/pod-files/…`), sửa
- * thành "giao thất bại" thì file nằm ở lần sửa (`…/delivery-outcome-corrections/{id}/files/…`).
- */
-export async function getOutcomeEvidenceLink(
-  shipmentId: string,
-  correctionId: string,
-  file: { fileId: string; proofOfDelivery: boolean },
-): Promise<string> {
-  const id = encodeURIComponent(file.fileId);
-  const path = file.proofOfDelivery
-    ? `${shipmentBase(shipmentId)}/pod-files/${id}/download-url`
-    : `${shipmentBase(shipmentId)}/delivery-outcome-corrections/${encodeURIComponent(correctionId)}/files/${id}/download-url`;
-  const { data } = await api.get<unknown>(path);
-  return beDownloadLinkSchema.parse(data).url;
 }

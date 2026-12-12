@@ -246,10 +246,17 @@ export {
 export { LOAD_PLAN_PRINT_LABELS } from "./labels-load-plan-print";
 export { LOAD_PLANNING_LABELS, PLACEMENT_RULE_LABELS } from "./labels-load-planning";
 export { SHIPPING_ERROR_MESSAGES, SHIPPING_FIELD_MESSAGES } from "./labels-shipping";
+export { SHIPPING_CORRECTION_LABELS } from "./labels-shipping-outcome";
 export {
-  SHIPPING_CORRECTION_LABELS,
-  SHIPPING_DELIVERY_TIME_MESSAGES,
-} from "./labels-shipping-outcome";
+  INCIDENT_MANAGE_LABELS,
+  OUTCOME_CORRECTION_DETAIL_MESSAGES,
+  OUTCOME_CORRECTION_DIALOG_LABELS,
+  OUTCOME_CORRECTION_FIELD_MESSAGES,
+  OUTCOME_CORRECTION_HISTORY_LABELS,
+  OUTCOME_CORRECTION_LIMITS,
+  OUTCOME_CURRENT_LABELS,
+  OUTCOME_STATUS_LABELS,
+} from "./labels-shipping-outcome-correction";
 export { SHIPPING_ASSIGNMENT_BUSY_MESSAGES } from "./labels-shipping-assignment";
 export { SHIPPING_JOURNEY_PENDING_MESSAGE } from "./labels-shipping-journey";
 export {

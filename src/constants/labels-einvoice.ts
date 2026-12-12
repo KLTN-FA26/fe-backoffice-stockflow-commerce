@@ -4,6 +4,7 @@
  */
 
 import type {
+  AdjustmentDirection,
   CorrectionBasisRead,
   EInvoiceSystemRejectionCode,
   EInvoiceIssueCheck,
@@ -79,8 +80,16 @@ export const CORRECTION_BASIS_LABELS = {
   RETURN: "Trả hàng",
   TRADE_DISCOUNT: "Chiết khấu thương mại",
   DELIVERY_FAILED: "Giao hàng thất bại — hệ thống điều chỉnh giảm toàn bộ",
+  // P6 (docs 21 §4.4, BR-19): hệ thống lập điều chỉnh tăng / giảm phần chênh số thùng nhận
+  DELIVERY_CORRECTED: "Sửa kết quả giao",
   UNKNOWN: "Căn cứ chưa hỗ trợ hiển thị",
 } as const satisfies Record<CorrectionBasisRead, string>;
+
+/** Nhãn chiều của hoá đơn điều chỉnh (`direction`, hợp đồng P6). */
+export const ADJUSTMENT_DIRECTION_LABELS = {
+  INCREASE: "Điều chỉnh tăng",
+  DECREASE: "Điều chỉnh giảm",
+} as const satisfies Record<AdjustmentDirection, string>;
 
 /** Căn cứ của hoá đơn giảm ghi từ cổng NCC (`EXTERNAL_REDUCTION_BASES`). */
 export const EXTERNAL_REDUCTION_BASIS_LABELS = {

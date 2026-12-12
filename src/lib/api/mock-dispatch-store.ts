@@ -135,6 +135,8 @@ export interface MockShipment {
   block: MockHandoverBlock | null;
   /** Hợp đồng P5: bản ghi giao đã ghi (dạng `ShipmentResponse.deliveryRecord`); vắng khi chưa có kết quả. */
   deliveryRecord?: Record<string, unknown> | null;
+  /** Hợp đồng P6: các lần Quản lý kho sửa kết quả (dạng `ShipmentResponse.corrections[]`), mới nhất trước. */
+  corrections?: Record<string, unknown>[];
   recipient: { name: string; phone: string; address: string };
   timeline: MockStep[];
   version: number;
@@ -224,6 +226,8 @@ export interface MockIncident {
   recordedByName: string;
   enteredByManager: boolean;
   cancelledAt?: string;
+  /** Hợp đồng P6: lý do huỷ sự cố. */
+  cancelReason?: string;
 }
 
 export interface DispatchState {

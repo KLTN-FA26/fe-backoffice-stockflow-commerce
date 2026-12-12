@@ -54,7 +54,8 @@ export interface MockEInvoice {
   voidedAt: string | null;
   voidReason: string | null;
   version: number;
-  correctionBasis: "ERROR" | "RETURN" | "TRADE_DISCOUNT" | "DELIVERY_FAILED" | null;
+  correctionBasis:
+    "ERROR" | "RETURN" | "TRADE_DISCOUNT" | "DELIVERY_FAILED" | "DELIVERY_CORRECTED" | null;
   correctionReason: string | null;
   agreement: { number: string; date: string } | null;
   returnRequestId: string | null;

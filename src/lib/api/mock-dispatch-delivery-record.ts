@@ -12,14 +12,14 @@ import { receivedDeliveryUpload } from "./mock-routes-dispatch-files";
 import type { DispatchState, MockIncident, MockLoad, MockShipment } from "./mock-dispatch-store";
 import type { MockResponseShape } from "./mock-route-utils";
 
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
-const ids = (value: unknown): string[] => list(value).map(String);
+export const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+export const ids = (value: unknown): string[] => list(value).map(String);
 const RESULTS = ["DELIVERED", "DELIVERED_WITH_EXCEPTIONS", "FAILED"];
-const REASONS = ["CUSTOMER_ABSENT", "REFUSED", "WRONG_ADDRESS", "VEHICLE_ISSUE", "OTHER"];
-const RETIRED = ["LOST", "DAMAGED", "LATE"];
+export const REASONS = ["CUSTOMER_ABSENT", "REFUSED", "WRONG_ADDRESS", "VEHICLE_ISSUE", "OTHER"];
+export const RETIRED = ["LOST", "DAMAGED", "LATE"];
 const DAMAGE = ["WET", "TORN", "CRUSHED"];
-const filesInvalid = (message: string) => fail(400, "DELIVERY_FILES_INVALID", message);
+export const filesInvalid = (message: string) => fail(400, "DELIVERY_FILES_INVALID", message);
 
 /** Thùng của lô (`GET …/cartons`) — mock không có SKU / sản phẩm theo thùng. */
 export function cartonsView(shipment: MockShipment) {
@@ -29,14 +29,14 @@ export function cartonsView(shipment: MockShipment) {
   }));
 }
 
-function filesOf(shipmentId: string, uploadIds: unknown, min: number) {
+export function filesOf(shipmentId: string, uploadIds: unknown, min: number) {
   const all = ids(uploadIds);
   const found = all.map((id) => receivedDeliveryUpload(shipmentId, id));
   if (all.length < min || all.length > 5 || found.some((file) => !file)) return null;
   return found.filter((file): file is NonNullable<typeof file> => !!file);
 }
 
-interface CartonIn {
+export interface CartonIn {
   packageId: string;
   outcome: string;
   refusalReason: string;
@@ -44,7 +44,13 @@ interface CartonIn {
   photoUploadIds: unknown;
 }
 
-function cartonError(shipment: MockShipment, cartons: CartonIn[], refusedAll: boolean) {
+/** `keptPhotos` (P6 sửa kết quả): thùng đã "Từ chối" kèm ảnh — giữ "Từ chối" thì không bắt ảnh mới. */
+export function cartonError(
+  shipment: MockShipment,
+  cartons: CartonIn[],
+  refusedAll: boolean,
+  keptPhotos: readonly string[] = [],
+) {
   const known = shipment.parcels.map((p) => p.packageId);
   const sent = cartons.map((c) => c.packageId);
   const missingPackageIds = known.filter((id) => !sent.includes(id));
@@ -72,7 +78,8 @@ function cartonError(shipment: MockShipment, cartons: CartonIn[], refusedAll: bo
     if (!["WET", "TORN", "CRUSHED", "WRONG_ITEM"].includes(carton.refusalReason)) {
       return validationFailed("refusalReason", "a refused carton says why");
     }
-    if (!filesOf(shipment.shipmentId, carton.photoUploadIds, 1)) {
+    const min = keptPhotos.includes(carton.packageId) ? 0 : 1;
+    if (!filesOf(shipment.shipmentId, carton.photoUploadIds, min)) {
       return filesInvalid("a refused carton needs photos");
     }
   }
@@ -108,18 +115,7 @@ export function recordDelivery(
   const evidence = failed ? filesOf(shipment.shipmentId, body.evidenceUploadIds, 1) : [];
   if (!pod || !evidence) return filesInvalid("1-5 files uploaded for this shipment");
   const withCartons = result === "DELIVERED_WITH_EXCEPTIONS" || (failed && reason === "REFUSED");
-  const cartons: CartonIn[] = withCartons
-    ? list(body.cartons).map((raw) => {
-        const c = (raw ?? {}) as Record<string, unknown>;
-        return {
-          packageId: text(c.packageId),
-          outcome: text(c.outcome),
-          refusalReason: text(c.refusalReason),
-          note: text(c.note),
-          photoUploadIds: c.photoUploadIds,
-        };
-      })
-    : [];
+  const cartons = withCartons ? cartonsIn(body.cartons) : [];
   const refused = withCartons ? cartonError(shipment, cartons, failed) : null;
   if (refused) return refused;
   return applyRecord(state, shipment, body, { result, reason, pod, evidence, cartons });
@@ -139,36 +135,12 @@ function applyRecord(
 ): MockResponseShape {
   const load = shipment.loadId ? state.loads.get(shipment.loadId) : undefined;
   const drafts = list(body.incidents).map((raw) => (raw ?? {}) as Record<string, unknown>);
-  // BR-53: thùng thiếu / từ chối do hư phải có sự cố (trong lệnh hoặc sự cố chưa huỷ của chuyến)
-  const covered = new Set([
-    ...drafts.flatMap((d) => ids(d.packageIds)),
-    ...(load?.incidents ?? [])
-      .filter((i) => !i.cancelledAt)
-      .flatMap((i) => i.packages.map((p) => p.packageId)),
-  ]);
-  const needing = parsed.cartons
-    .filter(
-      (c) =>
-        c.outcome === "MISSING" || (c.outcome === "REFUSED" && DAMAGE.includes(c.refusalReason)),
-    )
-    .map((c) => c.packageId)
-    .filter((id) => !covered.has(id));
-  if (needing.length > 0) {
-    return fail(
-      400,
-      "DELIVERY_INCIDENT_REQUIRED",
-      "Missing / damaged cartons need an incident",
-      [],
-      {
-        packageIds: needing,
-      },
-    );
-  }
+  const uncovered = incidentRequired(load, parsed.cartons, drafts);
+  if (uncovered) return uncovered;
   const at = new Date().toISOString();
   const { result, reason, cartons } = parsed;
-  const label = (id: string) => shipment.parcels.find((p) => p.packageId === id)?.labelCode ?? id;
-  const files = (uploadIds: unknown) =>
-    ids(uploadIds).flatMap((id) => receivedDeliveryUpload(shipment.shipmentId, id) ?? []);
+  const label = labelIn(shipment);
+  const files = filesIn(shipment);
   shipment.status =
     result === "FAILED" ? "DELIVERY_FAILED" : (result as "DELIVERED" | "DELIVERED_WITH_EXCEPTIONS");
   shipment.outcomeAt = at;
@@ -196,14 +168,7 @@ function applyRecord(
     reservation: text(body.reservation) || undefined,
     podFiles: parsed.pod,
     evidenceFiles: parsed.evidence,
-    cartons: cartons.map((c) => ({
-      packageId: c.packageId,
-      labelCode: label(c.packageId),
-      outcome: c.outcome,
-      refusalReason: c.outcome === "REFUSED" ? c.refusalReason : undefined,
-      note: c.note || undefined,
-      photos: c.outcome === "REFUSED" ? files(c.photoUploadIds) : [],
-    })),
+    cartons: cartons.map((c) => cartonView(shipment, c)),
     receivedCartons: withDefault(
       countOf("RECEIVED"),
       result === "DELIVERED",
@@ -221,10 +186,71 @@ function applyRecord(
   return ok(shipmentDetailView(state, shipment));
 }
 
+export const labelIn = (shipment: MockShipment) => (id: string) =>
+  shipment.parcels.find((p) => p.packageId === id)?.labelCode ?? id;
+export const filesIn = (shipment: MockShipment) => (uploadIds: unknown) =>
+  ids(uploadIds).flatMap((id) => receivedDeliveryUpload(shipment.shipmentId, id) ?? []);
+
+/** Thùng gửi lên (`cartons[]`) → dạng đã kiểm. */
+export function cartonsIn(raw: unknown): CartonIn[] {
+  return list(raw).map((item) => {
+    const c = (item ?? {}) as Record<string, unknown>;
+    return {
+      packageId: text(c.packageId),
+      outcome: text(c.outcome),
+      refusalReason: text(c.refusalReason),
+      note: text(c.note),
+      photoUploadIds: c.photoUploadIds,
+    };
+  });
+}
+
+/** Thùng đã ghi (dạng `deliveryRecord.cartons[]`). `keep`: ảnh cũ của thùng giữ "Từ chối" mà không gửi ảnh mới (P6). */
+export function cartonView(
+  shipment: MockShipment,
+  c: CartonIn,
+  keep: readonly Record<string, unknown>[] = [],
+) {
+  const fresh = c.outcome === "REFUSED" ? filesIn(shipment)(c.photoUploadIds) : [];
+  return {
+    packageId: c.packageId,
+    labelCode: labelIn(shipment)(c.packageId),
+    outcome: c.outcome,
+    refusalReason: c.outcome === "REFUSED" ? c.refusalReason : undefined,
+    note: c.note || undefined,
+    photos: fresh.length > 0 || c.outcome !== "REFUSED" ? fresh : keep,
+  };
+}
+
+/** BR-53: thùng thiếu / từ chối do hư phải có sự cố (trong lệnh hoặc sự cố chưa huỷ của chuyến) — 400 nếu thiếu. */
+export function incidentRequired(
+  load: MockLoad | undefined,
+  cartons: CartonIn[],
+  drafts: Record<string, unknown>[],
+): MockResponseShape | null {
+  const covered = new Set([
+    ...drafts.flatMap((d) => ids(d.packageIds)),
+    ...(load?.incidents ?? [])
+      .filter((i) => !i.cancelledAt)
+      .flatMap((i) => i.packages.map((p) => p.packageId)),
+  ]);
+  const packageIds = cartons
+    .filter(
+      (c) =>
+        c.outcome === "MISSING" || (c.outcome === "REFUSED" && DAMAGE.includes(c.refusalReason)),
+    )
+    .map((c) => c.packageId)
+    .filter((id) => !covered.has(id));
+  if (packageIds.length === 0) return null;
+  return fail(400, "DELIVERY_INCIDENT_REQUIRED", "Missing / damaged cartons need an incident", [], {
+    packageIds,
+  });
+}
+
 /** Giao đủ không gửi thùng: mọi thùng là nhận. */
 const withDefault = (counted: number, all: boolean, total: number) => (all ? total : counted);
 
-function incidentOf(
+export function incidentOf(
   draft: Record<string, unknown>,
   label: (id: string) => string,
   shipmentCode: string | undefined,
