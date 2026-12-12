@@ -8,6 +8,10 @@ export const CONTRACT_ESIGN_LIMITS = {
   specialTerms: 4000,
   penaltyPercent: 8,
   quantityTolerancePercent: 10,
+  /** P7 (hợp đồng API P7 §D, 14 BR-50; GT-19): hạn khách chọn hướng giao thiếu, 1–30 ngày, mặc định 7. */
+  shortfallChoiceDaysMin: 1,
+  shortfallChoiceDays: 30,
+  shortfallChoiceDaysDefault: 7,
   warrantyMonths: 36,
   signer: 300,
   companySigner: 200,
@@ -43,6 +47,15 @@ export const CONTRACT_ESIGN_LABELS = {
   overdue: "Quá hạn ký",
   penaltyPercent: "Phạt vi phạm (%)",
   quantityTolerancePercent: "Dung sai số lượng (%)",
+  /** P7 (✅ 11/12/2026 — GT-18, 14 BR-50): giữ tên ô, nghĩa mới — ngưỡng thiếu nhỏ khi giao thì bớt. */
+  quantityToleranceHint:
+    "Ngưỡng thiếu nhỏ khi giao: số thùng thiếu do bên bán ≤ dung sai (theo % số thùng của shipment, làm tròn xuống) thì bắt buộc bớt, không giao bù. Không cho phép giao thiếu tuỳ ý. In trong điều khoản giao nhận.",
+  shortfallChoiceDays: "Hạn chọn hướng giao thiếu (ngày)",
+  shortfallChoiceDaysHint:
+    "Số ngày khách được chọn giao bù / bớt trên thẻ “Giao thiếu N thùng”, tính từ ngày giao; quá hạn mặc định bớt. Mặc định 7.",
+  failedDeliveryFeeClause: "Điều khoản giao thất bại",
+  failedDeliveryFeeClauseHint:
+    "In điều khoản phí giao thất bại / giao lại do lỗi bên mua. Không có điều khoản thì phí giao lại phải bằng 0.",
   warrantyMonths: "Bảo hành (tháng)",
   sellerSignerName: "Họ tên người ký bên bán",
   sellerSignerTitle: "Chức danh bên bán",

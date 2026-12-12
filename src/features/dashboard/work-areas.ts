@@ -93,6 +93,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "cancellations-pending": at("afterSales"),
     "deliveries-to-decide": at("afterSales"),
     "deliveries-overdue": late("afterSales", "deliveries-to-decide"),
+    "shortfalls-to-execute": at("afterSales"),
     "returns-open": at("afterSales"),
     "installments-owing": at("collections"),
     "installments-overdue": late("collections", "installments-owing"),

@@ -14,6 +14,9 @@ export const contractStandardTermsSchema = z.object({
   penaltyPercent: z.number().int(),
   quantityTolerancePercent: z.number().int(),
   warrantyMonths: z.number().int(),
+  // P7 (hợp đồng API P7 §D): giá trị chuẩn của hai ô mới — vắng (BE cũ) → FE dùng mặc định 7 ngày / không so điều khoản
+  shortfallChoiceDays: z.number().int().nullish(),
+  failedDeliveryFeeClause: z.boolean().nullish(),
 });
 /** SalesContracts.ContractView: nullable fields may be omitted by Jackson. */
 export const contractTermsShape = {
@@ -21,6 +24,10 @@ export const contractTermsShape = {
   penaltyPercent: z.number().int().min(0).max(L.penaltyPercent).nullish(),
   quantityTolerancePercent: z.number().int().min(0).max(L.quantityTolerancePercent).nullish(),
   warrantyMonths: z.number().int().min(0).max(L.warrantyMonths).nullish(),
+  /** P7 (14 BR-50, GT-19): hạn chọn hướng giao thiếu; hợp đồng ký trước 10/12/2026 → null (GT-27). */
+  shortfallChoiceDays: z.number().int().nullish(),
+  /** P7 (14 BR-37): in điều khoản giao thất bại — phí giao lại > 0 chỉ khi có. */
+  failedDeliveryFeeClause: z.boolean().nullish(),
   sellerSigner: contractSignerSchema.nullish(),
   buyerSigner: contractSignerSchema.nullish(),
   revision: z.number().int().positive().nullish(),
@@ -117,6 +124,20 @@ export const contractTermsFormShape = {
   penaltyPercent: optionalNumberInput(L.penaltyPercent),
   quantityTolerancePercent: optionalNumberInput(L.quantityTolerancePercent),
   warrantyMonths: optionalNumberInput(L.warrantyMonths),
+  // 14 BR-50 / GT-19 (hợp đồng API P7 §D): 1–30 ngày; trống = mặc định của cấu hình (7)
+  shortfallChoiceDays: z
+    .string()
+    .trim()
+    .refine(
+      (v) =>
+        v === "" ||
+        (/^\d+$/.test(v) &&
+          Number(v) >= L.shortfallChoiceDaysMin &&
+          Number(v) <= L.shortfallChoiceDays),
+      `Nhập số nguyên từ ${L.shortfallChoiceDaysMin} đến ${L.shortfallChoiceDays}`,
+    )
+    .optional(),
+  failedDeliveryFeeClause: z.boolean().optional(),
   sellerSignerName: optionalText(L.signer),
   sellerSignerTitle: optionalText(L.signer),
   authorizationRef: optionalText(L.authorization),

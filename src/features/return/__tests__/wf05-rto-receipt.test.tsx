@@ -64,7 +64,7 @@ const rtoReceipt = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("phiếu RTO: kho nhận là kho đã xuất lô giao", () => {
-  it("chọn lô giao → kho nhận hiện sẵn, chỉ đọc, không có ô chọn kho; gửi đúng lô, không khu cách ly", async () => {
+  it("chọn lô giao → kho nhận hiện sẵn, chỉ đọc; P7: khu cách ly bắt buộc, gửi kèm lô", async () => {
     const create = vi.fn((_body: unknown) => rtoReceipt());
     mockReturnApi(WAREHOUSE_GRANTS, {
       get: {
@@ -89,14 +89,24 @@ describe("phiếu RTO: kho nhận là kho đã xuất lô giao", () => {
     await user.click(await screen.findByRole("option", { name: /SO-1-S1/ }));
     expect(warehouse).toHaveValue("Kho Long An");
     expect(warehouse).toHaveAttribute("readonly");
-    expect(within(dialog).queryByRole("combobox", { name: /Khu cách ly/ })).toBeNull();
+    // P7 (03 §4.2): mọi thùng hàng hoàn vào khu cách ly — ô khu cách ly bắt buộc, không còn "về khu xuất"
+    // Kho chỉ có một khu cách ly → chọn sẵn
+    expect(
+      await within(dialog).findByRole("combobox", { name: /Khu cách ly/ }),
+    ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Lập phiếu" }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ shipmentId: "sh-1" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({
+        shipmentId: "sh-1",
+        quarantineLocationCode: "WH1-QC01",
+      }),
+    );
   });
 });
 
-describe("phiếu RTO: nơi nhập từng thùng", () => {
+// Phiếu mở trước P7 (`returnsToDispatchOrigin = true`, chỉ còn để đọc / làm nốt) vẫn hiện nơi nhập từng thùng
+describe("phiếu RTO cũ (trước P7): nơi nhập từng thùng", () => {
   it("thùng về khu xuất mặc định; chọn khu cách ly cho thùng hư → PUT đúng thùng, đúng khu", async () => {
     const quarantine = vi.fn((_body: unknown) =>
       rtoReceipt({

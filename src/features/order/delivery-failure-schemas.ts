@@ -1,9 +1,6 @@
 /**
- * Lô hàng hoàn về — DTO của BE `DeliveryFailureCaseResponse` (WF-05 GH-1, D58; docs 17 §4.15, §5.7). Input của các
- * lệnh ghi nằm ở `delivery-failure-input-schemas.ts` (chấm dứt, đóng phần thất lạc) và `redelivery-schemas.ts`.
- *
- * Field null bị BỎ khỏi JSON (Jackson non_null) → `.nullish()` rồi chuẩn hoá null. Enum BE có thể thêm giá trị mới
- * (`decisionOptions`, `redeliveryMode`, `redeliveryFeeState`…) → đọc dễ dãi: giá trị lạ không làm hỏng trang.
+ * Ca giao thất bại — DTO `FailureCaseResponse` (P7, docs 17 §4.15, §5.7): ô P7 ở `failure-case-schemas.ts`, ô D58 dưới
+ * đây chỉ còn để đọc ca cũ (`legacy`). Field vắng (Jackson non_null) → null; enum lạ → đọc dễ dãi, không hỏng trang.
  */
 
 import { z } from "zod";
@@ -20,13 +17,14 @@ import {
 } from "@/constants";
 import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
 
+import { failureCaseP7Shape, normaliseFailureCaseP7 } from "./failure-case-schemas";
+
 /** Giá trị lạ (BE thêm sau) → "UNKNOWN": "Không rõ", không mở thao tác nào. */
 const caseStatus = z
   .enum([...DELIVERY_FAILURE_CASE_STATUSES, ORDER_STATUS_UNKNOWN])
   .catch(ORDER_STATUS_UNKNOWN);
 const reasonEnum = z.enum([...ORDER_DELIVERY_FAILURE_REASONS, ORDER_STATUS_UNKNOWN]);
 const failureReason = reasonEnum.catch(ORDER_STATUS_UNKNOWN);
-/** Nguyên nhân Sale ghi khi quyết (D58) — vắng khi chưa quyết; lạ → UNKNOWN. */
 const decidedCause = reasonEnum.nullish().catch(ORDER_STATUS_UNKNOWN);
 /** F-4: ai đóng hồ sơ CANCELLED. Vắng hoặc lạ → null: nhãn trung tính "Đã đóng", không đoán. */
 const closure = z.enum(DELIVERY_FAILURE_CLOSURES).nullish().catch(null);
@@ -84,7 +82,7 @@ export const deliveryFailureCaseSchema = z
     customerAttributable: z.boolean().nullish(),
     status: caseStatus,
     closure,
-    openedAt: z.string(),
+    openedAt: z.string().nullish(),
     awaitingReceipt: z.boolean().nullish(),
     awaitingDecision: z.boolean().nullish(),
     goodsBackAt: z.string().nullish(),
@@ -140,9 +138,12 @@ export const deliveryFailureCaseSchema = z
       )
       .nullish(),
     version: z.number().nullish(),
+    ...failureCaseP7Shape,
   })
   .transform((dto) => ({
     ...dto,
+    ...normaliseFailureCaseP7(dto),
+    openedAt: dto.openedAt ?? null,
     customerId: dto.customerId ?? null,
     customerName: dto.customerName ?? null,
     customerCode: dto.customerCode ?? null,
