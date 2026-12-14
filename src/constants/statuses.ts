@@ -368,6 +368,13 @@ export const ORDER_STATUSES = [
 export const ORDER_LEGACY_REFUND_STATUSES = ["Refunded", "Partially Refunded"] as const;
 
 /**
+ * Phần 9 (docs 17 §5.1, GT-34): giao thất bại không còn đưa ĐƠN sang `Delivery Failed` — đơn giữ `Shipped` /
+ * `Partially Fulfilled`, ca giao thất bại nằm ở hồ sơ. BE đã chuyển các đơn cũ đi (V20270402001000), nên trạng thái này
+ * cũng chỉ còn ở dữ liệu cũ. Bộ lọc gắn nhãn "dữ liệu cũ" cho cả ba.
+ */
+export const ORDER_LEGACY_STATUSES = [...ORDER_LEGACY_REFUND_STATUSES, "Delivery Failed"] as const;
+
+/**
  * Trạng thái phòng thủ khi đọc: BE trả chuỗi ngoài 21 trạng thái đã biết (BE thêm sau, hoặc mã cũ
  * IN_FULFILMENT / PAID) → hiển thị "Không rõ", không có chuyển tiếp / thao tác nào. Chỉ để ĐỌC —
  * không bao giờ là giá trị lọc / gửi BE.
