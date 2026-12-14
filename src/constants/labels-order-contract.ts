@@ -117,6 +117,9 @@ export const ORDER_CONTRACT_LABELS = {
   termsPanel: {
     signers: "Người ký",
     authorization: "Giấy uỷ quyền",
+    // P7 (14 BR-37): điều khoản giao thất bại có / không in trên hợp đồng
+    clauseYes: "Có",
+    clauseNo: "Không",
   },
   /** Khối Hợp đồng (GIAO-DIEN §3.2). */
   section: {

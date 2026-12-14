@@ -232,6 +232,8 @@ export const PACK_SHIPMENT_API_STATUSES = [
   "READY_TO_DISPATCH",
   "HANDED_OVER",
   "DELIVERED",
+  // P5 (docs 09 §5.1, BR-52): khách nhận hàng, có thùng bị từ chối theo tiêu chí hoặc thiếu
+  "DELIVERED_WITH_EXCEPTIONS",
   "DELIVERY_FAILED",
   "RETURNED",
   "CANCELLED",
@@ -242,6 +244,7 @@ export const PACK_SHIPMENT_STATUS = {
   READY_TO_DISPATCH: "READY_TO_DISPATCH",
   HANDED_OVER: "HANDED_OVER",
   DELIVERED: "DELIVERED",
+  DELIVERED_WITH_EXCEPTIONS: "DELIVERED_WITH_EXCEPTIONS",
   DELIVERY_FAILED: "DELIVERY_FAILED",
   RETURNED: "RETURNED",
   CANCELLED: "CANCELLED",
@@ -267,6 +270,7 @@ export const PACK_SHIPMENT_STATUS_DISPLAY = {
   READY_TO_DISPATCH: "Ready to Dispatch",
   HANDED_OVER: "Handed Over",
   DELIVERED: "Delivered",
+  DELIVERED_WITH_EXCEPTIONS: "Delivered with Exceptions",
   DELIVERY_FAILED: "Delivery Failed",
   RETURNED: "Returned",
   CANCELLED: "Cancelled",
@@ -356,6 +360,21 @@ export const ORDER_STATUSES = [
 ] as const;
 
 /**
+ * Phần 9 (gộp vào P8, docs 15 BR-39, TT-8; hợp đồng API P8 §H): đơn của ca giao thất bại không còn ghi mới `Refunded` /
+ * `Partially Refunded` — thông tin hoàn nằm ở phần thanh toán của đơn (phải hoàn / đã hoàn / đã chuyển thành khoản trừ /
+ * còn phải hoàn). Vẫn đọc và lọc được cho dữ liệu cũ (và đường trả hàng cũ — RMA — BE chưa đổi ở đợt này), nhưng bộ lọc
+ * gắn nhãn "dữ liệu cũ" để không ai chờ đơn mới rơi vào đó.
+ */
+export const ORDER_LEGACY_REFUND_STATUSES = ["Refunded", "Partially Refunded"] as const;
+
+/**
+ * Phần 9 (docs 17 §5.1, GT-34): giao thất bại không còn đưa ĐƠN sang `Delivery Failed` — đơn giữ `Shipped` /
+ * `Partially Fulfilled`, ca giao thất bại nằm ở hồ sơ. BE đã chuyển các đơn cũ đi (V20270402001000), nên trạng thái này
+ * cũng chỉ còn ở dữ liệu cũ. Bộ lọc gắn nhãn "dữ liệu cũ" cho cả ba.
+ */
+export const ORDER_LEGACY_STATUSES = [...ORDER_LEGACY_REFUND_STATUSES, "Delivery Failed"] as const;
+
+/**
  * Trạng thái phòng thủ khi đọc: BE trả chuỗi ngoài 21 trạng thái đã biết (BE thêm sau, hoặc mã cũ
  * IN_FULFILMENT / PAID) → hiển thị "Không rõ", không có chuyển tiếp / thao tác nào. Chỉ để ĐỌC —
  * không bao giờ là giá trị lọc / gửi BE.
@@ -415,9 +434,6 @@ export const UNLOAD_REASON_CODE = {
   KIEN_KHONG_VUA: "KIEN_KHONG_VUA",
   KHAC: "KHAC",
 } as const satisfies Record<string, UnloadReasonCode>;
-
-/** BE `DispatchController` / `DeliveryOutcomeRequest.outcome` — kết quả bên vận chuyển báo lại (docs 09 §4.3). */
-export const DELIVERY_OUTCOMES = ["DELIVERED", "DELIVERY_FAILED", "RETURNED"] as const;
 
 /**
  * Mốc hành trình của chuyến (docs 09 §4.5, BR-51, BR-55; hợp đồng P4): tài xế bấm trên app — rời kho (`DEPARTED`), đã tới nơi
@@ -668,7 +684,6 @@ export const ORDER_STATUS_GROUP_DISPLAY = {
 } as const satisfies Record<OrderStatusGroup, string>;
 export type LoadStatus = (typeof LOAD_STATUSES)[number];
 export type ShipmentApiStatus = (typeof PACK_SHIPMENT_API_STATUSES)[number];
-export type DeliveryOutcome = (typeof DELIVERY_OUTCOMES)[number];
 
 // Backend StockAdjustmentStatus (SCRUM-424); preserve wire values.
 export const STOCK_ADJUSTMENT_STATUSES = [

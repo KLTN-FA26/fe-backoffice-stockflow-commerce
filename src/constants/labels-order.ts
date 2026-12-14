@@ -5,6 +5,8 @@
  * (`order/api/HoldReason`, `DeliveryFailureReason`, `CancellationReasonCode`, `OrderShipmentStatus`).
  */
 
+import { SHORTFALL_MAKE_UP_ERROR_MESSAGES } from "./labels-order-shortfall";
+
 /* ── Lý do giữ đơn (BE HoldReason) ───────────────────────────────────── */
 
 /** Mọi lý do một đơn có thể đang ON_HOLD (BE `HoldReason`). */
@@ -76,6 +78,8 @@ export const ORDER_DELIVERY_FAILURE_REASONS = [
   "CUSTOMER_ABSENT",
   "REFUSED",
   "WRONG_ADDRESS",
+  // P5 (docs 09 §4.3 bước 3): xe gặp sự cố trên đường — lỗi bên bán
+  "VEHICLE_ISSUE",
   "LOST",
   "DAMAGED",
   "OTHER",
@@ -85,6 +89,7 @@ export const ORDER_DELIVERY_FAILURE_LABELS = {
   CUSTOMER_ABSENT: "Khách vắng mặt",
   REFUSED: "Khách từ chối nhận",
   WRONG_ADDRESS: "Sai địa chỉ",
+  VEHICLE_ISSUE: "Xe gặp sự cố",
   LOST: "Thất lạc hàng",
   DAMAGED: "Hàng hư hỏng",
   OTHER: "Lý do khác",
@@ -138,6 +143,8 @@ export const ORDER_REMAINDER_CLOSURE_HISTORY_REASON_LABELS: Readonly<Record<stri
 export const ORDER_SHIPMENT_STATUSES = [
   "HANDED_OVER",
   "DELIVERED",
+  // P5 (docs 09 §5.1): có thùng bị từ chối / thiếu
+  "DELIVERED_WITH_EXCEPTIONS",
   "DELIVERY_FAILED",
   "RETURNED",
 ] as const;
@@ -149,6 +156,7 @@ export const ORDER_SHIPMENT_READ_STATUSES = [...ORDER_SHIPMENT_STATUSES, "UNKNOW
 export const ORDER_SHIPMENT_STATUS_DISPLAY = {
   HANDED_OVER: "Handed Over",
   DELIVERED: "Delivered",
+  DELIVERED_WITH_EXCEPTIONS: "Delivered with Exceptions",
   DELIVERY_FAILED: "Delivery Failed",
   RETURNED: "Returned",
   UNKNOWN: "UNKNOWN",
@@ -461,6 +469,8 @@ export const ORDER_ACTION_LABELS = {
  * Branch theo `error.code`, KHÔNG theo `message` (tiếng Anh, có thể đổi).
  */
 export const ORDER_ERROR_MESSAGES = {
+  // P7c: giao bù đã xuất kho chưa bàn giao (xuất kho) / đang trên đường (đóng phần còn lại)
+  ...SHORTFALL_MAKE_UP_ERROR_MESSAGES,
   ORDER_INVALID_TRANSITION:
     "Đơn hàng không thể chuyển sang trạng thái này lúc này — trạng thái đơn đã đổi. Dữ liệu đã được tải lại.",
   ORDER_NOT_ON_HOLD: "Đơn hàng không ở trạng thái tạm giữ. Dữ liệu đã được tải lại.",

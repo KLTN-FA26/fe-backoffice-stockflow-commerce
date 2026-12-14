@@ -231,7 +231,6 @@ describe("input schemas", () => {
       sourceType: "RMA",
       returnRequestId: "",
       shipmentId: "",
-      dispatchOrigin: false,
       warehouseId: "wh",
       quarantineLocationCode: "WH-QC01",
       note: "",
@@ -242,7 +241,7 @@ describe("input schemas", () => {
     );
   });
 
-  it("WF-05 giao lại: lô giao hoàn về không do lỗi hãng không hỏi khu cách ly; còn lại vẫn bắt buộc", () => {
+  it("P7 (03 §4.2): khu cách ly bắt buộc cho mọi phiếu, kể cả phiếu theo lô giao", () => {
     const shipment = {
       sourceType: "SHIPMENT",
       returnRequestId: "",
@@ -251,20 +250,12 @@ describe("input schemas", () => {
       quarantineLocationCode: "",
       note: "",
     };
-    expect(createReceiptInputSchema.safeParse({ ...shipment, dispatchOrigin: true }).success).toBe(
-      true,
-    );
-    expect(createReceiptInputSchema.safeParse({ ...shipment, dispatchOrigin: false }).success).toBe(
-      false,
-    );
+    const missing = createReceiptInputSchema.safeParse(shipment);
+    expect(missing.error?.issues[0]?.path).toEqual(["quarantineLocationCode"]);
     expect(
-      createReceiptInputSchema.safeParse({
-        ...shipment,
-        sourceType: "RMA",
-        returnRequestId: "r",
-        dispatchOrigin: true,
-      }).success,
-    ).toBe(false);
+      createReceiptInputSchema.safeParse({ ...shipment, quarantineLocationCode: "WH1-QC01" })
+        .success,
+    ).toBe(true);
   });
 });
 

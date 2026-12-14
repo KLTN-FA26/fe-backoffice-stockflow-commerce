@@ -136,9 +136,7 @@ export function OrderReleaseDialog({
               ? lockedName
               : (order.shippingWarehouseName ?? order.warehouseName)
           }
-          chosenHint={
-            plan.lockedWarehouseId ? ORDER_RELEASE_PLAN_LABELS.redeliveryWarehouseHint : undefined
-          }
+          chosenHint={plan.lockedHint ?? undefined}
         />
         {canChooseBatch && !plan.hideBatchField && (
           <ReleaseBatchField orderId={order.orderId} value={batchId} onChange={setBatch} />

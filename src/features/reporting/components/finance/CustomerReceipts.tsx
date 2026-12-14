@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
@@ -23,6 +24,9 @@ const C = L.receiptsColumns;
 /** "ID SePay · mã tham chiếu" — link sang giao dịch ngân hàng đầy đủ; phiếu lập tay không có giao dịch. */
 function SepayCell({ receipt }: { receipt: CustomerReceipt }) {
   const bank = receipt.bankTransaction;
+  // P8 (TT-16): phiếu đối trừ khoản trừ không qua ngân hàng
+  if (receipt.kind === "OFFSET")
+    return <span className="text-ink-tertiary">{OFFSET_RECEIPT_LABELS.noBankTransaction}</span>;
   if (!bank) return <span className="text-ink-tertiary">{L.manualReceipt}</span>;
   return (
     <Link
@@ -39,7 +43,9 @@ const COLUMNS: ColumnDef<CustomerReceipt>[] = [
   {
     key: "receipt",
     header: C.receipt,
-    cell: (row) => <span className={MONO}>{row.reference}</span>,
+    cell: (row) => (
+      <span className={MONO}>{row.reference || OFFSET_RECEIPT_LABELS.referenceFallback}</span>
+    ),
   },
   {
     key: "receivedOn",

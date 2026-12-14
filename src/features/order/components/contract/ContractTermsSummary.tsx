@@ -63,6 +63,17 @@ export function ContractTermsSummary({ contract }: { contract: SalesContract }) 
                 </Fact>
               ),
             )}
+          {/* P7 (14 BR-50, GT-27): hợp đồng ký trước 10/12/2026 không có hai ô này — không hiện */}
+          {contract.shortfallChoiceDays != null && (
+            <Fact label={L.shortfallChoiceDays} mono>
+              {contract.shortfallChoiceDays}
+            </Fact>
+          )}
+          {contract.failedDeliveryFeeClause != null && (
+            <Fact label={L.failedDeliveryFeeClause}>
+              {contract.failedDeliveryFeeClause ? T.clauseYes : T.clauseNo}
+            </Fact>
+          )}
           {contract.specialTerms && (
             <Fact label={L.specialTerms} wide>
               <span className="whitespace-pre-wrap">{contract.specialTerms}</span>

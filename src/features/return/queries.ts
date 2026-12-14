@@ -6,7 +6,8 @@ import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/q
 
 import { getReturn, listReturns } from "./api";
 import { listCustodyNotes, listCustomerCustody } from "./custody-api";
-import { getReturnReceipt, listReturnedShipments, listReturnReceipts } from "./receipt-api";
+import { getReturnReceipt, listReturnReceipts } from "./receipt-api";
+import { listReturnedShipments } from "./return-source-api";
 
 import type { ListReturnParams } from "./api";
 import type { CustodyNoteParams, CustomerCustodyParams } from "./custody-api";

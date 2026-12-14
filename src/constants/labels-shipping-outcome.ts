@@ -23,23 +23,11 @@ export const SHIPPING_OUTCOME_DIALOG_EXTRA = {
 export const SHIPPING_CORRECTION_LABELS = {
   action: "Sửa kết quả giao",
   title: "Sửa kết quả giao",
-  current: "Kết quả hiện tại",
-  to: "Sửa thành",
-  toDelivered: "Đã giao",
-  toFailed: "Giao thất bại",
   reason: "Lý do sửa",
   reasonRequired: "Nhập lý do sửa",
   reasonPlaceholder: "Ví dụ: khách xác nhận đã nhận hàng lúc 10 giờ",
   invoiceNote:
     "Hoá đơn nháp của lô sẽ bị huỷ; nếu hoá đơn đã phát hành, hệ thống tạo nháp điều chỉnh giảm toàn bộ cho Kế toán.",
-  // Audit r3 EINV-1 (BE `undoneDeliveredAt`): sửa ngược một lần "giao thất bại" vốn sửa từ "đã giao"
-  deliveredAtUndoneHint:
-    "Điền sẵn thời điểm giao cũ (trước khi bị sửa thành giao thất bại); để nguyên thì hệ thống lấy lại đúng thời điểm đó và giữ hoá đơn cũ.",
-  // Không biết lần giao cũ: BE vẫn tự lấy lại thời điểm giao cũ nếu lần thất bại là do sửa từ "đã giao"
-  deliveredAtCorrectionHint:
-    "Giờ bên vận chuyển báo đã giao (giờ Việt Nam). Để nguyên: nếu lần giao thất bại là do sửa từ “đã giao”, hệ thống lấy lại thời điểm giao cũ; nếu không, lấy lúc ghi nhận.",
-  otherDayWarning:
-    "Ngày khác ngày giao cũ → hoá đơn cũ bị giảm về 0 và lập hoá đơn mới theo ngày này. Chỉ chọn ngày khác khi hàng thật sự được giao lại vào ngày đó.",
   submit: "Lưu thay đổi",
 } as const;
 
@@ -56,11 +44,4 @@ export const SHIPPING_OUTCOME_ERROR_MESSAGES = {
   // WF-05 G1 (Q-12): lô đã được Sale đóng như thất lạc — phần hàng đã rời đơn và đã tính tiền, không ghi kết quả giao nữa
   ORDER_SHIPMENT_INVALID_TRANSITION:
     "Lô này không ghi kết quả được nữa: Sale đã đóng phần thất lạc của lô (hàng đã rời đơn và đã tính tiền), hoặc lô đã sang bước khác. Tải lại trang để xem trạng thái mới.",
-} as const;
-
-/** Lỗi ô thời điểm giao trong form. */
-export const SHIPPING_DELIVERY_TIME_MESSAGES = {
-  future: "Thời điểm giao không được ở tương lai.",
-  beforeHandover: "Thời điểm giao không được trước lúc bàn giao lô cho bên vận chuyển.",
-  invalid: "Nhập đủ ngày và giờ.",
 } as const;

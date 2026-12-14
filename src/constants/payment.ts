@@ -233,6 +233,62 @@ export const SETTLEMENT_KINDS = [
 export type SettlementKind = (typeof SETTLEMENT_KINDS)[number];
 export type SettlementReadKind = SettlementKind | typeof PAYMENT_UNKNOWN;
 
+/* ── P8: tách đợt, số phải trả khách, khoản trừ, phiếu thu đối trừ (hợp đồng API P8 §A, §C–§E) ──── */
+
+/**
+ * Đợt tách khi giao có ngoại lệ (docs 15 BR-38, TT-10): `ORIGINAL` = đợt gốc theo số thùng nhận, `REMAINDER` = đợt con
+ * "phần còn lại", chưa có hạn tới khi đợt giao thành đã giao (giao bù / bớt). null = đợt chưa tách.
+ */
+export const INSTALLMENT_SPLIT_ROLES = ["ORIGINAL", "REMAINDER"] as const;
+export type InstallmentSplitRole = (typeof INSTALLMENT_SPLIT_ROLES)[number];
+/** Đến hạn vì Sale quyết "giữ hàng chờ khách" (docs 15 BR-34, TT-6). */
+export const INSTALLMENT_DUE_BASES = ["HOLD_FOR_CUSTOMER"] as const;
+export type InstallmentDueBasis = (typeof INSTALLMENT_DUE_BASES)[number];
+
+/** Loại phiếu thu (docs 15 §4.2 bước 6c): tiền ngân hàng (mặc định) hoặc đối trừ khoản trừ của khách. */
+export const RECEIPT_KINDS = ["BANK", "OFFSET"] as const;
+export type ReceiptKind = (typeof RECEIPT_KINDS)[number];
+
+/**
+ * Nguồn của một số phải trả khách (BE `CustomerPayable.sourceKind`). GT-44 (hợp đồng API P8 §L2): `FEE_CANCELLED` — phần
+ * khách đã trả của phí giao lại bị huỷ khi Sale rút quyết định giao lại.
+ */
+export const PAYABLE_SOURCE_KINDS = [
+  "SETTLEMENT",
+  "REDUCTION",
+  "FAILURE_TERMINATION",
+  "FEE_CANCELLED",
+] as const;
+/** Nguồn đọc được của số phải trả (BE `sourceLabel`): loại lần tính, bớt, chấm dứt ca, phí giao lại đã huỷ. */
+export const PAYABLE_SOURCE_LABELS = [
+  "ORDER_CANCELLED",
+  "REMAINDER_CLOSED",
+  "GOODS_RETURNED",
+  "SHIPMENT_RETURNED",
+  "REDUCTION",
+  "FAILURE_TERMINATION",
+  "FEE_CANCELLED",
+] as const;
+export type PayableSourceLabel = (typeof PAYABLE_SOURCE_LABELS)[number];
+/** Lựa chọn của khách (TT-11): hoàn, hoặc giữ làm khoản trừ. Chưa chọn (null) = hoàn. */
+export const PAYABLE_CHOICES = ["REFUND", "CREDIT"] as const;
+export type PayableChoice = (typeof PAYABLE_CHOICES)[number];
+/** Ai ghi lựa chọn: Sale, hay khách tự chọn trên cổng. */
+export const PAYABLE_CHOICE_SOURCES = ["SALES", "CUSTOMER"] as const;
+/** Khoản trừ của khách (docs 15 §5.6): còn dùng được → dùng hết / khách đổi ý chuyển thành hoàn. */
+export const CUSTOMER_CREDIT_STATUSES = ["OPEN", "USED", "REFUNDED"] as const;
+export type CustomerCreditStatus = (typeof CUSTOMER_CREDIT_STATUSES)[number];
+
+/**
+ * Không có quyền mới (hợp đồng API P8 §I): đọc số phải trả / khoản trừ = `payment-refunds:READ` (Kế toán, Sale, QLKD);
+ * Sale ghi lựa chọn của khách và "khách đổi ý" = `sales-order-holds:UPDATE` (như thực hiện thẻ giao thiếu); phiếu thu đối
+ * trừ / huỷ = quyền phiếu thu có sẵn.
+ */
+export const CUSTOMER_MONEY_PERMISSIONS = {
+  read: "payment-refunds:READ",
+  recordChoice: "sales-order-holds:UPDATE",
+} as const;
+
 /* ── Giới hạn (BE `RecordReceiptRequest`, `VoidReceiptRequest`, `RecordRefundRequest`) ────── */
 
 export const PAYMENT_LIMITS = {
@@ -251,6 +307,9 @@ export const PAYMENT_LIMITS = {
   amountDigitsMax: 15,
   /** Trần `size` của BE (`Pages.MAX_PAGE_SIZE`). */
   pageSizeMax: 200,
+  /** P8: ghi chú khi ghi lựa chọn của khách ≤ 500; lý do "khách đổi ý" bắt buộc, ≤ 500 (BE `CustomerPayableResponses`). */
+  choiceNoteMax: 500,
+  conversionReasonMax: 500,
 } as const;
 
 /**

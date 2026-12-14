@@ -143,6 +143,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "ON_CART",
   ],
   warning: [
+    // Lô giao đã giao nhưng có thùng bị từ chối / thiếu (docs 09 §5.1, BR-52 — P5)
+    "Delivered with Exceptions",
     "Nonstandard",
     // Giao dịch ngân hàng chờ Kế toán gán / bỏ qua (BE BankTransactionStatus.NEEDS_REVIEW)
     "Needs Review",
@@ -385,6 +387,7 @@ export const STATUS_LABEL_VI: Record<string, string> = {
   Approved: "Đã duyệt",
   Completed: "Hoàn tất",
   Delivered: "Đã giao",
+  "Delivered with Exceptions": "Đã giao, có ngoại lệ",
   Packed: "Đã đóng gói",
   Sealed: "Đã niêm phong",
   Received: "Đã nhận",

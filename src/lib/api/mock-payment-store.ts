@@ -57,6 +57,9 @@ export interface MockReceipt {
   bankReference: string | null;
   /** Người ghi phiếu; null = hệ thống tự lập từ giao dịch ngân hàng. */
   recordedByName: string | null;
+  /** P8: phiếu đối trừ khoản trừ (`kind = OFFSET`) và khoản trừ nó dùng; vắng = phiếu tiền ngân hàng. */
+  kind?: "BANK" | "OFFSET";
+  customerCreditId?: string;
 }
 
 export interface MockRefundRecord {

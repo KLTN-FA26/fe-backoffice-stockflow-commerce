@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { CheckCircle2, LoaderCircle, TriangleAlert, X } from "lucide-react";
 
 import {
@@ -25,21 +26,34 @@ const MAX = OUTCOME_EVIDENCE_LIMITS.max;
 export function OutcomeEvidenceField({
   evidence,
   correction,
+  label,
+  hint,
+  required = true,
   error,
 }: {
   evidence: OutcomeEvidence;
   /** Ô của hộp thoại sửa kết quả (nhãn + gợi ý khác ô ghi nhận đã giao). */
   correction?: boolean;
+  /** Nhãn / gợi ý riêng (ô file của nhập thay kết quả giao — POD, ảnh thất bại, ảnh thùng, ảnh sự cố). */
+  label?: string;
+  hint?: string;
+  required?: boolean;
   error?: string | null;
 }) {
+  const titleId = useId();
   return (
-    <section aria-labelledby="outcome-evidence-title" className="flex min-w-0 flex-col gap-2">
-      <p id="outcome-evidence-title" className="text-ink-secondary text-xs font-medium">
-        {correction ? L.correctionLabel : L.deliveredLabel}{" "}
-        <span className="text-danger" aria-hidden="true">
-          *
-        </span>
-        <span className="sr-only">({L.required})</span>
+    <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
+      <p id={titleId} className="text-ink-secondary text-xs font-medium">
+        {label ?? (correction ? L.correctionLabel : L.deliveredLabel)}
+        {required && (
+          <>
+            {" "}
+            <span className="text-danger" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only">({L.required})</span>
+          </>
+        )}
       </p>
       {evidence.full ? (
         <p className="text-ink-tertiary text-xs">{L.limitReached(MAX)}</p>
@@ -47,7 +61,7 @@ export function OutcomeEvidenceField({
         <UploadBox kind="pod" busy={false} onFile={evidence.add} showPreview={false} />
       )}
       <p className="text-ink-tertiary text-xs">
-        {L.hint(MAX)} {correction ? L.correctionHint : L.deliveredHint}
+        {L.hint(MAX)} {hint ?? (correction ? L.correctionHint : L.deliveredHint)}
       </p>
       {evidence.items.length > 0 && (
         <ul className="divide-border-default border-border-default divide-y rounded-[var(--r-sm)] border">

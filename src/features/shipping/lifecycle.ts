@@ -42,6 +42,7 @@ export type LoadActionCode =
   | "reassign"
   | "unassign"
   | "recordMilestone"
+  | "recordIncident"
   | "recordOutcome";
 
 interface LoadAction {
@@ -83,6 +84,13 @@ export const LOAD_ACTIONS: readonly LoadAction[] = [
     code: "recordMilestone",
     permission: FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
     fromStatuses: [DISPATCHED],
+  },
+  // BR-53 (hợp đồng P5 `POST loads/{id}/incidents`): Quản lý kho ghi sự cố vận chuyển rời — chuyến đang giao, hoặc đã về kho
+  // (phải có sự cố trước khi ghi giảm thùng mất / hư). ASSUMPTION: hợp đồng chưa nêu trạng thái chuyến — BE quyết, phải re-check.
+  {
+    code: "recordIncident",
+    permission: FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update,
+    fromStatuses: [DISPATCHED, COMPLETED],
   },
   // Ghi kết quả giao từng lô (ở trang lô giao): UPDATE + APPROVE (shipment-lifecycle `canRecord`); từ chuyến chỉ là lối tắt.
   {
@@ -166,4 +174,22 @@ export function hasLoadAction(
   code: LoadActionCode,
 ): AllowedLoadAction | undefined {
   return actions.find(({ action }) => action.code === code);
+}
+
+/**
+ * Huỷ sự cố / sửa thùng của sự cố (hợp đồng P6 §Sự cố, docs 09 §4.3 bước 10 "sự cố liên quan Quản lý kho huỷ / sửa"): quyền
+ * `fulfillment-delivery-outcomes:UPDATE` (như sửa kết quả), sự cố chưa huỷ, chuyến đã rời kho (đang giao / đã về kho). Không nằm
+ * trong `LOAD_ACTIONS`: thao tác của từng sự cố, không của chuyến. UI-only — Backend phải re-check (BR-53: thùng thiếu / hư mất
+ * sự cố phủ → BE 400 DELIVERY_INCIDENT_REQUIRED).
+ */
+export function canManageIncident(
+  load: Pick<Load, "status">,
+  incident: { cancelledAt?: string | null },
+  actor: ShippingActor,
+): boolean {
+  return (
+    (load.status === DISPATCHED || load.status === COMPLETED) &&
+    !incident.cancelledAt &&
+    actor.can(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.update)
+  );
 }

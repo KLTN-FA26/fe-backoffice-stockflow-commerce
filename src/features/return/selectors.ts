@@ -317,12 +317,3 @@ export function historyReasonText(reason: string): string {
       return reason;
   }
 }
-
-/**
- * WF-05 giao lại (chốt 2026-12-02; docs 09 §4.3 bước 3): lô giao bên vận chuyển hoàn về vì lý do Sale quyết định — mọi lý do trừ
- * lỗi của bên vận chuyển (LOST, DAMAGED), kể cả không có lý do — về đúng khu xuất hàng ban đầu của từng thùng, không vào khu cách
- * ly. UI-only — Backend phải re-check (`ReturnReceiptService.create`).
- */
-export function returnsToDispatchOrigin(failureReason: string | null | undefined): boolean {
-  return failureReason !== "LOST" && failureReason !== "DAMAGED";
-}
