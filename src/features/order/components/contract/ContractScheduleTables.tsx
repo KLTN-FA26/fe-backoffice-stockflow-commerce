@@ -12,6 +12,7 @@ import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 
+import { figuresByContractSeq } from "../../installment-split";
 import { dueRuleText } from "../../sales-contract-rules";
 import { installmentDue } from "../../selectors";
 
@@ -194,7 +195,8 @@ export function ContractScheduleTables({
   installments?: readonly ContractInstallmentFigures[];
   section?: "delivery" | "payment";
 }) {
-  const bySeq = new Map((installments ?? []).map((installment) => [installment.seq, installment]));
+  // P8 (BR-38): đợt gốc + đợt con "phần còn lại" cùng một dòng của lịch hợp đồng
+  const bySeq = figuresByContractSeq(installments ?? []);
   const today = toLocalIsoDate(new Date().toISOString());
   return (
     <>

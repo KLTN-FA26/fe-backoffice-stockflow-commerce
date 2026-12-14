@@ -4,6 +4,8 @@
  * văn từ hợp đồng API P7 (`DecisionRequest`, `FailureCaseResponse`).
  */
 
+import { SHORTFALL_MAKE_UP_ERROR_MESSAGES } from "./labels-order-shortfall";
+
 /** Nhóm lỗi Sale ghi (GT-1) — chỉ hai nhóm với khách: do khách / do bên bán (gồm xe, tài xế của công ty). */
 export const FAILURE_FAULT_GROUPS = ["CUSTOMER", "SELLER"] as const;
 
@@ -156,7 +158,12 @@ export const FAILURE_CASE_LABELS = {
     button: "Rút quyết định",
     title: "Rút quyết định",
     description:
-      "Chỉ rút được trước khi kho release shipment giao lại. Ca về “Chờ Sale quyết định”; khoản phí đã ghi giữ nguyên (giảm được ở Khoản thu).",
+      "Chỉ rút được trước khi kho release shipment giao lại. Ca về “Chờ Sale quyết định”.",
+    /** GT-44 (hợp đồng API P8 §L2): rút quyết định có phí → huỷ khoản phí giao lại của quyết định đó. */
+    feeCancelled: (fee: string) =>
+      `Phí giao lại ${fee} của quyết định này sẽ bị huỷ — khách không còn nợ khoản này.`,
+    feePaidBecomesPayable:
+      "Phần khách đã trả của khoản phí (nếu có) thành số tiền phải trả khách: Sale ghi khách chọn hoàn hoặc giữ làm khoản trừ, Kế toán hoàn như thường.",
     reason: "Lý do rút",
     reasonPlaceholder: "VD: Khách đổi ý, hẹn lại tuần sau",
     submit: "Rút quyết định",
@@ -184,6 +191,8 @@ export const FAILURE_CASE_LABELS = {
 
 /** Mã lỗi mới của hợp đồng API P7 (ca giao thất bại) → câu tiếng Việt. Gộp vào `DELIVERY_FAILURE_ERROR_MESSAGES`. */
 export const FAILURE_CASE_ERROR_MESSAGES = {
+  // P7c: chấm dứt khi giao bù của đơn đang trên đường (SHORTFALL_MAKE_UP_ON_ITS_WAY)
+  ...SHORTFALL_MAKE_UP_ERROR_MESSAGES,
   DELIVERY_FAILURE_DECISION_NOT_ALLOWED:
     "Quyết định này không ghi được lúc này (nhóm lỗi, tình trạng hàng hoàn hoặc đợt sau đã đổi). Dữ liệu đã được tải lại.",
   DELIVERY_FAILURE_NOTICE_TOO_EARLY:

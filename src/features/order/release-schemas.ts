@@ -38,8 +38,10 @@ const releasePlanSchema = z
     redeliveryCaseIds: z.array(z.string()).nullish(),
     receiptNumbers: z.array(z.string()).nullish(),
     blockedBy: z.string().nullish(),
-    /** REDELIVERY: kho hàng hoàn về; loại khác: kho xuất của đơn (null khi đơn chưa chọn kho). */
+    /** REDELIVERY: kho hàng hoàn về; MAKE_UP: kho đã xuất đợt bị thiếu; loại khác: kho xuất của đơn (null khi chưa chọn). */
     warehouseId: z.string().nullish(),
+    /** P7c: thẻ giao thiếu có giao bù được xuất — một mình (MAKE_UP) hoặc đi cùng đợt (BATCH, REDELIVERY_WITH_NEXT_BATCH). */
+    makeUpCardIds: z.array(z.string()).nullish(),
   })
   .transform((plan) => ({
     kind: plan.kind ?? ORDER_STATUS_UNKNOWN,
@@ -49,6 +51,7 @@ const releasePlanSchema = z
     receiptNumbers: plan.receiptNumbers ?? [],
     blockedBy: plan.blockedBy ?? null,
     warehouseId: plan.warehouseId ?? null,
+    makeUpCardIds: plan.makeUpCardIds ?? [],
   }));
 
 export const releaseWarningsSchema = z.object({

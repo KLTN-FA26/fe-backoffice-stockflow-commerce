@@ -360,6 +360,14 @@ export const ORDER_STATUSES = [
 ] as const;
 
 /**
+ * Phần 9 (gộp vào P8, docs 15 BR-39, TT-8; hợp đồng API P8 §H): đơn của ca giao thất bại không còn ghi mới `Refunded` /
+ * `Partially Refunded` — thông tin hoàn nằm ở phần thanh toán của đơn (phải hoàn / đã hoàn / đã chuyển thành khoản trừ /
+ * còn phải hoàn). Vẫn đọc và lọc được cho dữ liệu cũ (và đường trả hàng cũ — RMA — BE chưa đổi ở đợt này), nhưng bộ lọc
+ * gắn nhãn "dữ liệu cũ" để không ai chờ đơn mới rơi vào đó.
+ */
+export const ORDER_LEGACY_REFUND_STATUSES = ["Refunded", "Partially Refunded"] as const;
+
+/**
  * Trạng thái phòng thủ khi đọc: BE trả chuỗi ngoài 21 trạng thái đã biết (BE thêm sau, hoặc mã cũ
  * IN_FULFILMENT / PAID) → hiển thị "Không rõ", không có chuyển tiếp / thao tác nào. Chỉ để ĐỌC —
  * không bao giờ là giá trị lọc / gửi BE.

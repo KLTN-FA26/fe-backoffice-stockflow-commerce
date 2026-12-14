@@ -7,10 +7,9 @@ import {
   allowedShortfallActions,
   choiceSourceLabel,
   chosenLabel,
-  makeUpPending,
+  makeUpProgressText,
 } from "../../shortfall-card-lifecycle";
 
-import { ReductionReversalAction } from "./ReductionReversalAction";
 import { ShortfallCardBody } from "./ShortfallCardBody";
 import { ShortfallExecuteAction } from "./ShortfallExecuteAction";
 
@@ -33,8 +32,9 @@ function ShortfallMeta({ card }: { card: ShortfallCard }) {
 }
 
 /**
- * Một thẻ "Giao thiếu N thùng" trên trang đơn (docs 17 §4.16, §5.8): đầu thẻ + trạng thái + nút "Thực hiện" / "Huỷ bớt"
- * theo `allowedShortfallActions`; thân thẻ; hướng đã có (ai / nguồn / lúc), hạn chọn, kết quả thực hiện.
+ * Một thẻ "Giao thiếu N thùng" trên trang đơn (docs 17 §4.16, §5.8; GT-43): đầu thẻ + trạng thái + nút "Chọn hướng xử lý"
+ * (thẻ SENT) / "Thực hiện" (thẻ ANSWERED) theo `allowedShortfallActions`; thân thẻ; hướng đã có (ai / nguồn / lúc), hạn
+ * Sale chốt, kết quả thực hiện. Không có "Huỷ bớt" — đã thực hiện là cuối cùng.
  */
 export function ShortfallCardItem({
   card,
@@ -46,6 +46,11 @@ export function ShortfallCardItem({
   const actions = allowedShortfallActions(card, can);
   const choice = chosenLabel(card);
   const pending = card.status === "SENT" || card.status === "ANSWERED";
+  // P7c: giao bù chờ kho xuất kho / đã xuất kho chờ bàn giao
+  const progress = makeUpProgressText(
+    card,
+    card.makeUpReleasedAt ? formatDateTime(card.makeUpReleasedAt) : null,
+  );
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -59,10 +64,9 @@ export function ShortfallCardItem({
           label={L.statuses[card.status]}
         />
         <div className="ml-auto flex gap-2">
-          {actions.includes("execute") && choice && (
+          {(actions.includes("choose") || (actions.includes("execute") && choice)) && (
             <ShortfallExecuteAction card={card} choiceLabel={choice} />
           )}
-          {actions.includes("reverse") && <ReductionReversalAction card={card} />}
         </div>
       </div>
       <ShortfallCardBody card={card} />
@@ -76,7 +80,7 @@ export function ShortfallCardItem({
           )}
         </p>
       ) : (
-        card.status === "SENT" && <p className="text-ink-secondary text-xs">{L.awaitingCustomer}</p>
+        card.status === "SENT" && <p className="text-ink-secondary text-xs">{L.awaitingSales}</p>
       )}
       {pending && card.chooseDueOn && (
         <p className={META}>{L.meta.dueOn(formatDate(card.chooseDueOn))}</p>
@@ -87,7 +91,8 @@ export function ShortfallCardItem({
           {card.makeUpShipmentCode && ` · ${L.makeUpShipment(card.makeUpShipmentCode)}`}
         </p>
       )}
-      {makeUpPending(card) && <p className="text-warning-ink text-xs">{L.makeUpPending}</p>}
+      {card.makeUpSwitchedToSeparate && <p className={META}>{L.makeUpSwitched}</p>}
+      {progress && <p className="text-warning-ink text-xs">{progress}</p>}
     </li>
   );
 }

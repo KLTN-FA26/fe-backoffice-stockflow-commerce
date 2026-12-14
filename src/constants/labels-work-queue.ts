@@ -102,7 +102,9 @@ export const WORK_QUEUE_LABELS = {
     deliveriesToDecide: "Giao thất bại chưa quyết",
     // D58 §2.I: ca chờ quyết đã quá hạn khách trả lời — Sale gửi thông báo rồi chấm dứt (`NOTICE`)
     deliveriesOverdue: "Ca giao thất bại quá hạn trả lời",
-    // P7 (docs 17 §4.16 bước 73): thẻ khách đã chọn hướng / bớt chọn sẵn, chờ Sale bấm Thực hiện
+    // GT-43 (hợp đồng API P8 §L1): thẻ SENT — Sale thống nhất với khách rồi chọn hướng và thực hiện
+    shortfallsToChoose: "Thẻ giao thiếu chờ Sale chọn hướng",
+    // P7 (docs 17 §4.16 bước 73): thẻ bớt chọn sẵn (trong ngưỡng / quá hạn), chờ Sale bấm Thực hiện
     shortfallsToExecute: "Thẻ giao thiếu chờ thực hiện",
     returnsOpen: "Yêu cầu trả hàng đang xử lý",
     installmentsOwing: "Đợt thanh toán đến hạn chưa thu đủ",

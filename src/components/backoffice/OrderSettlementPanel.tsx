@@ -22,7 +22,7 @@ import { closingDate, completionChecks } from "@/lib/domain/order-completion";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
 import { DrawUpDialog, useEInvoices, invoiceReference } from "@/features/einvoice";
-import { useOrderInstallments, useOrderRefund } from "@/features/payment";
+import { OrderPayablesSection, useOrderInstallments, useOrderRefund } from "@/features/payment";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
@@ -244,31 +244,28 @@ export function OrderSettlementPanel(props: OrderSettlementSlotProps) {
 
 /** Hàng "Hoàn tiền": có tiền phải hoàn → đã hoàn / còn; không có → phí được miễn / phí còn thiếu (Q-19). */
 function RefundRow({ refund, orderId }: { refund: RefundView; orderId: string }) {
-  const money = (amount: number) => (
-    <span className={MONO}>{formatMoney(amount, refund.currency)}</span>
-  );
   const waived = waivedOf(refund);
   const owed = refund.feeOwed ?? 0;
+  // P8 (BR-39, docs 15 §5.2): 4 số — phải hoàn / đã hoàn / đã chuyển thành khoản trừ / còn phải hoàn — và từng số tiền
+  // phải trả khách kèm "Ghi lựa chọn của khách" (Sale, TT-11) ở `OrderPayablesSection`
+  const extras = [
+    refund.refundable > 0 ? null : R.nothingToRefund,
+    waived > 0 ? `phí vận chuyển được miễn ${formatMoney(waived, refund.currency)}` : null,
+    owed > 0 ? `phí khách còn thiếu ${formatMoney(owed, refund.currency)}` : null,
+  ].filter(Boolean);
   return (
-    <section aria-label="Hoàn tiền" className={ROW}>
-      <h3 className="text-ink-primary font-semibold">Hoàn tiền</h3>
-      <span className="text-ink-secondary">
-        {refund.refundable > 0 ? (
-          <>
-            Đã hoàn {money(refund.refunded)} · còn {money(refund.remaining)}
-          </>
-        ) : (
-          R.nothingToRefund
-        )}
-        {waived > 0 && <> · phí vận chuyển được miễn {money(waived)}</>}
-        {owed > 0 && <> · phí khách còn thiếu {money(owed)}</>}
-      </span>
-      <Link
-        className="text-accent-text hover:underline"
-        href={PAYMENT_ROUTES.refunds.ofOrder(orderId)}
-      >
-        Xem
-      </Link>
+    <section aria-label="Hoàn tiền" className="space-y-2">
+      <div className={ROW}>
+        <h3 className="text-ink-primary font-semibold">Hoàn tiền</h3>
+        {extras.length > 0 && <span className="text-ink-secondary">{extras.join(" · ")}</span>}
+        <Link
+          className="text-accent-text hover:underline"
+          href={PAYMENT_ROUTES.refunds.ofOrder(orderId)}
+        >
+          Xem
+        </Link>
+      </div>
+      {refund.refundable > 0 && <OrderPayablesSection orderId={orderId} />}
     </section>
   );
 }

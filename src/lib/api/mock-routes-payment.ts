@@ -24,6 +24,7 @@ import {
   statusOf,
 } from "./mock-payment-store";
 import { bodyOf, fail, ok, pageOf, pathParams, queryOf, text } from "./mock-route-utils";
+import { noteOffsetUse, recordOffset, restoreOffset } from "./mock-routes-customer-credits";
 import { backendOrderStatusOf } from "./mock-routes-orders-store";
 
 import type { AxiosRequestConfig } from "axios";
@@ -105,6 +106,9 @@ const receiptWire = (
   withFacts: boolean,
 ) => ({
   ...r,
+  // P8: phiếu đối trừ không có mã sao kê (BE bỏ trường)
+  reference: r.kind === "OFFSET" ? undefined : r.reference,
+  kind: r.kind ?? "BANK",
   bankTransaction:
     bankTransactionId && r.status === "RECORDED"
       ? {
@@ -239,6 +243,7 @@ export interface MockReceiptOrigin {
  * người ghi (hệ thống lập theo lệnh gán).
  */
 export async function recordReceipt(body: Record<string, unknown>, origin?: MockReceiptOrigin) {
+  if (text(body.kind) === "OFFSET") return recordOffsetReceipt(body);
   const reference = text(body.reference);
   const receivedOn = text(body.receivedOn);
   const customerId = text(body.customerId);
@@ -308,6 +313,37 @@ export async function recordReceipt(body: Record<string, unknown>, origin?: Mock
   return ok(receiptWire(saved, true), 201);
 }
 
+/** P8 (docs 15 §4.2 bước 6c, BR-36): phiếu đối trừ — một dòng từ khoản trừ, không mã sao kê, ngày lập hôm nay. */
+async function recordOffsetReceipt(body: Record<string, unknown>) {
+  const checked = recordOffset(body);
+  if ("status" in checked) return checked;
+  const { credit, installment, amount } = checked;
+  installment.paidAmount += amount;
+  const saved: MockReceipt = {
+    receiptId: nextMockPaymentId("RCP"),
+    customerId: credit.customerId,
+    reference: "",
+    receivedOn: mockToday(),
+    amount,
+    currency: installment.currency,
+    note: text(body.note) || null,
+    status: "RECORDED",
+    recordedAt: new Date().toISOString(),
+    voidedAt: null,
+    voidReason: null,
+    lines: [{ installmentId: installment.installmentId, amount }],
+    bankTransactionId: null,
+    providerTransactionId: null,
+    bankReference: null,
+    recordedByName: await currentUserName(),
+    kind: "OFFSET",
+    customerCreditId: credit.creditId,
+  };
+  noteOffsetUse(credit.creditId, saved.receiptId, installment.installmentId, amount);
+  mockReceipts().unshift(saved);
+  return ok(receiptWire(saved, true), 201);
+}
+
 async function currentUserName(): Promise<string | null> {
   const { useAuthStore } = await import("@/lib/auth/auth-store");
   return useAuthStore.getState().user?.fullName ?? null;
@@ -345,6 +381,8 @@ async function voidReceipt(id: string, body: Record<string, unknown>) {
       "Voiding this receipt leaves a confirmed order unpaid: confirm putting it on hold",
     );
   found.lines.forEach((l) => (byId(l.installmentId)!.paidAmount -= l.amount));
+  // P8 (docs 15 §4.4 bước 13a): huỷ phiếu đối trừ khôi phục khoản trừ
+  if (found.kind === "OFFSET") restoreOffset(found.receiptId);
   Object.assign(found, {
     status: "VOIDED",
     voidedAt: new Date().toISOString(),

@@ -20,6 +20,7 @@ import {
 } from "./mock-payment-store";
 import { fail, ok, pageOf, queryOf } from "./mock-route-utils";
 import { mockUnmatchedBankTotal } from "./mock-routes-bank-transactions";
+import { mockCreditRemainingOf } from "./mock-routes-customer-credits";
 import { can, forbidden } from "./mock-routes-payment";
 
 import type { MockInstallment } from "./mock-payment-store";
@@ -158,6 +159,8 @@ async function receivableRow(line: ReceivableLine) {
     exposure,
     creditUsed: exposure,
     creditLimit: customer?.creditLimit ?? null,
+    // P8 (TT-12): khoản trừ còn lại — không trừ vào số nợ nào
+    creditRemaining: mockCreditRemainingOf(line.customerId),
   };
 }
 

@@ -25,6 +25,7 @@ import {
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
+import { receiptReferenceLabel } from "../credit-selectors";
 import { allowedInstallmentActions } from "../lifecycle";
 import { useInstallment } from "../queries";
 import { INSTALLMENT_COPY } from "./copy";
@@ -84,7 +85,7 @@ function InstallmentDetailContent({ id }: { id: string }) {
                       href={PAYMENT_ROUTES.receipts.detail(receipt.receiptId)}
                       permission={PAYMENT_RECEIPT_PERMISSIONS.viewPage}
                     >
-                      {receipt.reference}
+                      {receiptReferenceLabel(receipt)}
                     </CodeLink>
                     <DateCell iso={receipt.receivedOn} />
                     <MoneyCell amount={receipt.amount} currency={i.currency} />

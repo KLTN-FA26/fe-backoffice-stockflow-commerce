@@ -14,10 +14,12 @@ import {
   PAYMENT_LABELS,
   PAYMENT_LIST_LABELS,
 } from "@/constants/labels-payment";
+import { INSTALLMENT_SPLIT_LABELS } from "@/constants/labels-payment-credit";
 import { daysBetween, todayIso } from "@/lib/date-range";
 import { formatDate } from "@/lib/format/date";
 import { statusLabelVi } from "@/lib/status-map";
 
+import { displaySeq, isRemainder } from "./installment-split";
 import { installmentTakesMoney } from "./lifecycle";
 
 import type {
@@ -159,6 +161,9 @@ type TitleSource = {
   seq: number;
   name?: string | null;
   milestone?: Installment["milestone"] | null;
+  /** P8 (BR-38): đợt con "phần còn lại" mang số đợt gốc. */
+  splitRole?: Installment["splitRole"];
+  parentSeq?: number | null;
 };
 
 /**
@@ -169,13 +174,16 @@ export function installmentTitle(installment: TitleSource): string {
   const name = installment.name ? installmentName(installment.name) : null;
   if (installment.milestone && isFeeInstallment(installment))
     return name ?? milestoneLabel(installment.milestone);
-  return name ? `Đợt ${installment.seq} — ${name}` : `Đợt ${installment.seq}`;
+  const seq = displaySeq(installment);
+  if (isRemainder(installment) && !name) return INSTALLMENT_SPLIT_LABELS.remainderTitle(seq);
+  return name ? `Đợt ${seq} — ${name}` : `Đợt ${seq}`;
 }
 
 /** Đợt trong câu (nhãn nút cho trình đọc màn hình): "đợt 4", khoản phí → tên khoản phí. */
 export function installmentRef(installment: TitleSource): string {
-  return installment.milestone && isFeeInstallment(installment)
-    ? installmentTitle(installment)
+  if (installment.milestone && isFeeInstallment(installment)) return installmentTitle(installment);
+  return isRemainder(installment)
+    ? INSTALLMENT_SPLIT_LABELS.remainderRef(displaySeq(installment))
     : `đợt ${installment.seq}`;
 }
 

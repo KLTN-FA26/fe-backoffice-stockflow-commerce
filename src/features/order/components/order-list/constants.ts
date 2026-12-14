@@ -1,4 +1,6 @@
 import { ORDER_STATUSES, PAGE_SIZE } from "@/constants";
+import { ORDER_STATUS_P9_LABELS } from "@/constants/labels-payment-credit";
+import { ORDER_LEGACY_REFUND_STATUSES } from "@/constants/statuses";
 import { statusLabelVi } from "@/lib/status-map";
 
 import type { OrderStatus } from "../../types";
@@ -85,10 +87,12 @@ export const PAYMENT_CELL_LABELS = {
  * (`ORDER_READ_STATUSES`), không phải giá trị lọc gửi BE — kiểu `OrderStatus` đã loại nó.
  */
 export const STATUS_OPTIONS: { label: string; value: OrderStatus }[] = ORDER_STATUSES.map(
-  (value) => ({
-    label: statusLabelVi(value, "order") ?? value,
-    value,
-  }),
+  (value) => {
+    const label = statusLabelVi(value, "order") ?? value;
+    // Phần 9 (BR-39, TT-8): không còn ghi mới cho đơn giao thất bại — nhãn nói rõ là dữ liệu cũ
+    const legacy = (ORDER_LEGACY_REFUND_STATUSES as readonly string[]).includes(value);
+    return { label: legacy ? ORDER_STATUS_P9_LABELS.legacyStatus(label) : label, value };
+  },
 );
 
 /** Giá trị trạng thái hợp lệ trên URL (`?status=`) — không gồm "UNKNOWN", mã cũ (Paid / In Fulfilment) bị bỏ. */

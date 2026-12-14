@@ -1,11 +1,12 @@
 /**
- * Thẻ "Giao thiếu N thùng" + bớt — API (hợp đồng API P7 §C; docs 17 §4.16 bước 69–73, §5.8):
+ * Thẻ "Giao thiếu N thùng" — API (hợp đồng API P7 §C, P8 §L1; docs 17 §4.16 bước 69–73, §5.8):
  *
  *   GET  /orders/{orderId}/shortfall-cards — nhân viên xem đơn
- *   GET  /orders/shortfall-cards?status&responsibleToMe — việc chờ thực hiện của Sale
- *   POST /orders/{orderId}/shortfall-cards/{cardId}/execution `{ version }` — Sale (quyền quyết như ca giao thất bại)
- *   POST /orders/{orderId}/reductions/{reductionId}/reversal `{ reason, version }` — huỷ bớt (TT-9)
+ *   GET  /orders/shortfall-cards?status&responsibleToMe — việc của Sale (SENT: chờ chọn hướng; ANSWERED: chờ thực hiện)
+ *   POST /orders/{orderId}/shortfall-cards/{cardId}/execution `{ version, choice?, targetBatchId? }` — Sale chọn + thực
+ *        hiện trong một lệnh (GT-43; quyền quyết như ca giao thất bại)
  *
+ * GT-43 bỏ `POST /orders/{orderId}/reductions/{reductionId}/reversal` (huỷ bớt) — bớt là cuối cùng.
  * Mọi lệnh ghi gửi kèm Idempotency-Key. Trả DTO đã parse.
  */
 
@@ -16,11 +17,7 @@ import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 import { ORDERS_PATH, orderPath } from "./api";
 import { shortfallCardListSchema, shortfallCardSchema } from "./shortfall-card-schemas";
 
-import type {
-  ReductionReversalValues,
-  ShortfallCard,
-  ShortfallCardStatus,
-} from "./shortfall-card-schemas";
+import type { ShortfallCard, ShortfallCardStatus, ShortfallChoice } from "./shortfall-card-schemas";
 
 export interface ListShortfallCardParams {
   status?: Exclude<ShortfallCardStatus, "UNKNOWN">;
@@ -50,35 +47,31 @@ export async function listOrderShortfallCards(
   return shortfallCardListSchema.parse(data);
 }
 
-interface CardRef {
+export interface ExecuteShortfallCardInput {
   orderId: string;
+  cardId: string;
   version: number | null;
+  /** Bắt buộc trên thẻ SENT; vắng trên thẻ ANSWERED (thực hiện như đã chọn sẵn). */
+  choice?: ShortfallChoice;
+  /** Chỉ với MAKE_UP_WITH_NEXT_BATCH: đúng `options[].targetBatchId` của hướng đó. */
+  targetBatchId?: string;
   idempotencyKey?: string;
 }
 
-export type ExecuteShortfallCardInput = CardRef & { cardId: string };
-
-/** Sale bấm "Thực hiện" hướng đã có (khách chọn / bớt chọn sẵn). */
+/** Sale chọn hướng và thực hiện (thẻ SENT), hoặc thực hiện hướng đã chọn sẵn (thẻ ANSWERED). Cuối cùng — GT-43. */
 export async function executeShortfallCard(
   input: ExecuteShortfallCardInput,
 ): Promise<ShortfallCard> {
-  const { orderId, cardId, version, idempotencyKey } = input;
+  const { orderId, cardId, version, choice, targetBatchId, idempotencyKey } = input;
+  const body = {
+    version,
+    ...(choice ? { choice } : {}),
+    ...(targetBatchId ? { targetBatchId } : {}),
+  };
   const { data } = await api.post<unknown>(
     orderPath(orderId, `/shortfall-cards/${encodeURIComponent(cardId)}/execution`),
-    { version },
+    body,
     idempotencyRequestConfig(idempotencyKey),
   );
   return shortfallCardSchema.parse(data);
-}
-
-export type ReverseReductionInput = CardRef & ReductionReversalValues & { reductionId: string };
-
-/** Huỷ bớt: hoàn nguyên số thùng dòng đơn / đợt giao và khoản giảm. BE trả bản ghi bớt — FE tải lại đơn. */
-export async function reverseReduction(input: ReverseReductionInput): Promise<void> {
-  const { orderId, reductionId, version, idempotencyKey, reason } = input;
-  await api.post<unknown>(
-    orderPath(orderId, `/reductions/${encodeURIComponent(reductionId)}/reversal`),
-    { reason, version },
-    idempotencyRequestConfig(idempotencyKey),
-  );
 }

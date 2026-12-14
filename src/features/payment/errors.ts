@@ -5,6 +5,7 @@
  * theo `errorCode` chỉ là dự phòng khi BE không kèm câu hoặc câu chỉ lặp lại mã.
  */
 
+import { P8_PAYMENT_ERROR_MESSAGES } from "@/constants/labels-payment-credit";
 import { ApiError } from "@/lib/api/error";
 import {
   apiErrorMessage,
@@ -14,6 +15,8 @@ import {
 import { formatMoney } from "@/lib/format/money";
 
 export const PAYMENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  // Phần 8: số phải trả khách, khoản trừ, phiếu đối trừ, huỷ bớt khi tiền đã chuyển (hợp đồng API P8 §K)
+  ...P8_PAYMENT_ERROR_MESSAGES,
   INSTALLMENT_NOT_FOUND: "Không tìm thấy đợt thanh toán.",
   // docs 15 BR-05: đợt Paid / Cancelled không nhận thêm tiền
   INSTALLMENT_NOT_PAYABLE:
@@ -31,9 +34,9 @@ export const PAYMENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Có dòng trả nhiều hơn số đợt đó còn phải thu. Dữ liệu đã được tải lại, kiểm tra lại số tiền.",
   // docs 15 BR-04: phiếu thu huỷ một lần
   PAYMENT_RECEIPT_ALREADY_VOIDED: "Phiếu thu này đã được huỷ. Dữ liệu đã được tải lại.",
-  // docs 15 §4.4 bước 13
+  // docs 15 §4.4 bước 13; TT-18 (P8): cả khi đơn đã có khoản trừ sinh từ nó, hoặc lần bớt sau phiếu đã ra số phải trả
   PAYMENT_RECEIPT_VOID_NOT_ALLOWED:
-    "Không huỷ được phiếu thu vì đơn đã huỷ, hoàn tất, đóng, đang trả hàng hoặc đã ghi nhận hoàn tiền.",
+    "Không huỷ được phiếu thu vì đơn đã huỷ, hoàn tất, đóng, đang trả hàng, đã ghi nhận hoàn tiền, hoặc tiền của đơn đã chuyển thành khoản trừ / đã tính khi bớt.",
   // docs 15 BR-13 / §4.4 bước 14
   PAYMENT_RECEIPT_VOID_NEEDS_HOLD:
     "Huỷ phiếu này làm đơn đã xác nhận thiếu đợt khi ký. Hãy chọn “Treo đơn” để tiếp tục.",

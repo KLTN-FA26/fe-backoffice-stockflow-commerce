@@ -14,6 +14,7 @@ import { usePermissionChecker } from "@/lib/auth";
 import { toast } from "@/components/shared/Toast";
 
 import { exportReceipts, recordReceipt, recordRefund, voidReceipt, voidRefundRecord } from "./api";
+import { creditKeys, payableKeys } from "./credit-queries";
 import { PAYMENT_STALE_CODES } from "./errors";
 import { recordedRefundAction, refundRecordedToastId } from "./next-step";
 import type { ReceiptFilterParams } from "./api";
@@ -22,11 +23,13 @@ import { installmentKeys, receiptKeys, refundKeys } from "./queries";
 const ORDER_ROOT = QUERY_ROOTS.orders;
 const LOAD_ROOT = [SHARED_QUERY_ROOTS.fulfillmentLoads] as const;
 
-/** Phiếu thu đổi đợt, đơn và chặn bàn giao: làm mới cả bốn nhóm. */
+/** Phiếu thu đổi đợt, đơn và chặn bàn giao: làm mới cả bốn nhóm; huỷ phiếu đối trừ khôi phục khoản trừ (P8). */
 const RECEIPT_INVALIDATION = [
   receiptKeys.all,
   installmentKeys.all,
   refundKeys.all,
+  creditKeys.all,
+  payableKeys.all,
   ORDER_ROOT,
   LOAD_ROOT,
 ] as const;
