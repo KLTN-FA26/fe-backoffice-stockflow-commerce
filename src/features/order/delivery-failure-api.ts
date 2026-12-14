@@ -1,37 +1,27 @@
 /**
- * Lô hàng hoàn về — API đọc + chấm dứt (BE `DeliveryFailureController`, WF-05 GH-1, D58; docs 17 §4.15):
+ * Ca giao thất bại — API đọc (hợp đồng API P7 §A; docs 17 §4.15, §5.7). Lệnh ghi: `failure-case-api.ts`.
  *
- *   GET  /orders/delivery-failures?status&responsibleToMe&overdue&limit — sales-orders:READ (WM chỉ thấy ca hàng về kho
- *        mình; `responsibleToMe` Q-6; `overdue` D58: quá hạn khách trả lời)
- *   GET  /orders/delivery-failures/count?status&responsibleToMe&overdue → {count} — cùng guard (Q-7)
- *   GET  /orders/{orderId}/delivery-failures               — sales-orders:READ, ca cũ nhất trước
- *   POST /orders/{orderId}/delivery-failures/{caseId}/cancellation
- *        {note, agreedFee?, feeBearer?, cause?, basis?, otherCauses?} — sales-order-cancellations:UPDATE
- *   POST /orders/{orderId}/delivery-failures/cancellation  (chưa có ca) — cùng body, thực tế chỉ `basis = AGREED`
- *   `feeBearer` (`CUSTOMER` | `COMPANY`, D46/D50) đi kèm `agreedFee` và chỉ khi có `agreedFee`.
+ *   GET /orders/delivery-failures?status&responsibleToMe&overdue&limit — sales-orders:READ (việc của Sale)
+ *   GET /orders/delivery-failures/count?status&responsibleToMe&overdue → {count}
+ *   GET /orders/{orderId}/delivery-failures — ca của đơn, cũ nhất trước
+ *   GET /orders/delivery-failures/refunds-owed — giữ cho ca cũ D58 (phí giao lại phải hoàn tay)
  *
- * Giao lại / rút quyết định: `redelivery-api.ts`. Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200).
- * Mọi thao tác ghi gửi kèm Idempotency-Key.
+ * Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200).
  */
 
 import { z } from "zod";
 
 import { DELIVERY_FAILURE_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
-import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
 import { ORDERS_PATH, orderPath } from "./api";
-import {
-  deliveryFailureCaseListSchema,
-  deliveryFailureCaseSchema,
-} from "./delivery-failure-schemas";
+import { deliveryFailureCaseListSchema } from "./delivery-failure-schemas";
 
-import type { CancelUndeliveredValues } from "./delivery-failure-input-schemas";
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
 
 export interface ListDeliveryFailureParams {
   /** BE `DeliveryFailureCase.Status`; vắng = mọi trạng thái. */
-  status?: "OPEN" | "REDELIVERY" | "REDELIVERED" | "CANCELLED";
+  status?: "OPEN" | "REDELIVERY" | "AWAITING_CUSTOMER" | "REDELIVERED" | "CANCELLED";
   /** Q-6: khách người gọi đang phụ trách / lo thay hôm nay (QUYET-DINH B4). */
   responsibleToMe?: boolean;
   /** D58: chỉ ca quá hạn khách trả lời (BE mặc định false). */
@@ -91,41 +81,5 @@ export async function listOrderDeliveryFailures(
   signal?: AbortSignal,
 ): Promise<DeliveryFailureCase[]> {
   const { data } = await api.get<unknown>(orderPath(orderId, "/delivery-failures"), { signal });
-  return deliveryFailureCaseListSchema.parse(data);
-}
-
-const casePath = (orderId: string, caseId: string, step: string) =>
-  orderPath(orderId, `/delivery-failures/${encodeURIComponent(caseId)}/${step}`);
-
-export type CancelUndeliveredInput = CancelUndeliveredValues & {
-  orderId: string;
-  /** Vắng = chấm dứt khi lô hoàn chưa có ca. */
-  caseId?: string;
-  idempotencyKey?: string;
-};
-
-/**
- * Chấm dứt phần chưa giao — theo ca, hoặc (không `caseId`) khi lô hoàn chưa có ca. Phí 0 thì KHÔNG gửi `agreedFee` /
- * `feeBearer`. Trả các ca bị ảnh hưởng.
- */
-export async function cancelUndelivered(
-  input: CancelUndeliveredInput,
-): Promise<DeliveryFailureCase[]> {
-  const { orderId, caseId, idempotencyKey, agreedFee, feeBearer, ...rest } = input;
-  const body = agreedFee ? { ...rest, agreedFee, feeBearer } : rest;
-  const config = idempotencyRequestConfig(idempotencyKey);
-  if (caseId) {
-    const { data } = await api.post<unknown>(
-      casePath(orderId, caseId, "cancellation"),
-      body,
-      config,
-    );
-    return [deliveryFailureCaseSchema.parse(data)];
-  }
-  const { data } = await api.post<unknown>(
-    orderPath(orderId, "/delivery-failures/cancellation"),
-    body,
-    config,
-  );
   return deliveryFailureCaseListSchema.parse(data);
 }

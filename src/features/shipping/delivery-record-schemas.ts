@@ -35,6 +35,18 @@ export const beRecordCartonSchema = beShipmentCartonSchema.extend({
   photos: z.array(beDeliveryFileSchema).default([]),
 });
 
+/**
+ * P6 `deliveryRecord.current` — kết quả hiện hành sau các lần Quản lý kho sửa (docs 09 §4.3 bước 10). Bản ghi của tài xế bên
+ * ngoài giữ nguyên. `status` là trạng thái lô (DELIVERED / DELIVERED_WITH_EXCEPTIONS / DELIVERY_FAILED) — chuỗi thô, nhãn tra bảng.
+ */
+export const beCurrentResultSchema = z.object({
+  status: z.string(),
+  cartons: z.array(beRecordCartonSchema).default([]),
+  receivedCartons: count,
+  refusedCartons: count,
+  missingCartons: count,
+});
+
 /** `ShipmentResponse.deliveryRecord` — một bản ghi mỗi shipment (BR-50); `enteredOnBehalf` = Quản lý kho nhập thay (GT-16). */
 export const beDeliveryRecordSchema = z.object({
   result: tolerantEnum(DELIVERY_RESULTS),
@@ -53,6 +65,8 @@ export const beDeliveryRecordSchema = z.object({
   receivedCartons: count,
   refusedCartons: count,
   missingCartons: count,
+  /** P6: vắng khi BE cũ (chưa có lần sửa nào thì bằng bản ghi của tài xế). */
+  current: beCurrentResultSchema.nullish(),
 });
 
 /** Trải vào `beShipmentSchema`: lô chưa có kết quả (hoặc BE cũ) → vắng. */

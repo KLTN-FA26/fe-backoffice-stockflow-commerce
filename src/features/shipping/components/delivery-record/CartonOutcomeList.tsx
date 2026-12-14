@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormContext } from "react-hook-form";
+
 import {
   DELIVERY_RECORD_DIALOG_LABELS as D,
   DELIVERY_RECORD_FIELD_MESSAGES as MSG,
@@ -9,7 +11,7 @@ import { cartonTally } from "@/features/shipping/delivery-record-selectors";
 import { FieldError } from "../primitives";
 import { CartonOutcomeRow } from "./CartonOutcomeRow";
 
-import type { DeliveryRecordFormState } from "./useDeliveryRecordForm";
+import type { DeliveryFormFields, DeliveryFormState } from "./delivery-form-state";
 
 /**
  * Phần "Từng thùng" (hợp đồng P5: đủ MỌI thùng của lô trên chuyến): có ngoại lệ → chọn từng thùng; khách từ chối cả lô → mọi
@@ -19,13 +21,14 @@ export function CartonOutcomeList({
   state,
   shipmentId,
 }: {
-  state: DeliveryRecordFormState;
+  state: DeliveryFormState;
   shipmentId: string;
 }) {
+  const form = useFormContext<DeliveryFormFields>();
   const { cartonsQuery, cartons } = state;
   const refusedAll = state.result === "FAILED";
   const tally = cartonTally(state.cartonValues);
-  const error = state.form.formState.errors.cartons;
+  const error = form.formState.errors.cartons;
   // §5.1: có ngoại lệ cần cả thùng nhận lẫn thùng từ chối / thiếu — nói ngay khi chọn, không chờ bấm lưu
   const badShape =
     !refusedAll &&

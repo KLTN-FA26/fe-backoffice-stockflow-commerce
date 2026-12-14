@@ -63,6 +63,9 @@ export const TERM_FIELDS = [
   "penaltyPercent",
   "quantityTolerancePercent",
   "warrantyMonths",
+  // P7 (hợp đồng API P7 §D): hạn chọn hướng giao thiếu, điều khoản giao thất bại
+  "shortfallChoiceDays",
+  "failedDeliveryFeeClause",
   "freeSampleRounds",
   "returnWindowDays",
 ] as const;

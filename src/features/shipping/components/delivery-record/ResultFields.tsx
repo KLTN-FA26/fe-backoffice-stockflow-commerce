@@ -1,12 +1,13 @@
 "use client";
 
+import { useFormContext } from "react-hook-form";
+
 import {
   DELIVERY_FAILURE_REASON_LABELS,
   DELIVERY_RECORD_DIALOG_LABELS as D,
   DELIVERY_RECORD_FAILURE_REASONS,
   DELIVERY_RECORD_LIMITS as LIM,
   DELIVERY_RESULT_LABELS,
-  DELIVERY_RESULTS,
 } from "@/constants";
 import { fieldA11y, FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,19 +16,27 @@ import { ChoiceGroup } from "../ftl/ChoiceGroup";
 import { FieldError } from "../primitives";
 import { UploadIdsField } from "./UploadIdsField";
 
-import type { DeliveryRecordFormState } from "./useDeliveryRecordForm";
+import type { DeliveryFormFields, DeliveryFormState } from "./delivery-form-state";
 
 const TEXTAREA = FORM_INPUT_CLASS.replace("h-9", "min-h-16");
 
-/** Kết quả (3 dạng) + phần của từng dạng: POD + bảo lưu (đã giao, có ngoại lệ) / lý do + ghi chú + ảnh (giao thất bại). */
+/**
+ * Kết quả (các dạng được chọn) + phần của từng dạng: POD + bảo lưu (đã giao, có ngoại lệ) / lý do + ghi chú + ảnh (giao thất bại).
+ * Dùng chung cho nhập thay (P5) và sửa kết quả (P6); `podHint` / `evidenceHint` thay câu gợi ý của hai ô file.
+ */
 export function ResultFields({
   state,
   shipmentId,
+  podHint = D.podHint,
+  evidenceHint = D.evidenceHint,
 }: {
-  state: DeliveryRecordFormState;
+  state: DeliveryFormState;
   shipmentId: string;
+  podHint?: string;
+  evidenceHint?: string;
 }) {
-  const { form, result } = state;
+  const form = useFormContext<DeliveryFormFields>();
+  const { result } = state;
   const errors = form.formState.errors;
   return (
     <>
@@ -40,7 +49,7 @@ export function ResultFields({
           label={D.result}
           value={result}
           onChange={state.pickResult}
-          options={DELIVERY_RESULTS.map((value) => ({
+          options={state.results.map((value) => ({
             value,
             label: DELIVERY_RESULT_LABELS[value],
           }))}
@@ -53,7 +62,7 @@ export function ResultFields({
             shipmentId={shipmentId}
             kind="POD"
             label={D.pod}
-            hint={D.podHint}
+            hint={podHint}
             required
             error={errors.podUploadIds?.message}
             onChange={state.onUploads("pod", "podUploadIds")}
@@ -112,7 +121,7 @@ export function ResultFields({
             shipmentId={shipmentId}
             kind="FAILURE_EVIDENCE"
             label={D.evidence}
-            hint={D.evidenceHint}
+            hint={evidenceHint}
             required
             error={errors.evidenceUploadIds?.message}
             onChange={state.onUploads("evidence", "evidenceUploadIds")}

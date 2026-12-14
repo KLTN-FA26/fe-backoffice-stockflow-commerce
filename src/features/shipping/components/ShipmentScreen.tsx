@@ -16,8 +16,9 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { RefetchErrorNotice } from "./primitives";
 import { DeliveryRecordDialog } from "./delivery-record/DeliveryRecordDialog";
-import { CorrectionDialog } from "./shipment/CorrectionDialog";
+import { OutcomeCorrectionDialog } from "./outcome-correction/OutcomeCorrectionDialog";
 import { DeliveryRecordCard } from "./shipment/DeliveryRecordCard";
+import { OutcomeCorrectionHistory } from "./shipment/OutcomeCorrectionHistory";
 import { ShipmentActions } from "./shipment/ShipmentActions";
 import { ShipmentDetails } from "./shipment/ShipmentDetails";
 import { ShipmentInfoCard } from "./shipment/ShipmentInfoCard";
@@ -73,8 +74,11 @@ function ShipmentBody({ id }: { id: string }) {
         }
       />
       <div className="space-y-5">
-        {/* P5: kết quả tài xế ghi / Quản lý kho nhập thay, kèm từng thùng (docs 09 §4.3, BR-50, BR-52) */}
+        {/* P5: kết quả tài xế ghi / Quản lý kho nhập thay, kèm từng thùng (docs 09 §4.3, BR-50, BR-52); P6: kết quả hiện hành
+            sau các lần sửa làm tiêu đề */}
         {data.deliveryRecord && <DeliveryRecordCard data={data} record={data.deliveryRecord} />}
+        {/* P6: các lần Quản lý kho sửa kết quả, cạnh bản ghi của tài xế (bản ghi đó không đổi — docs 09 §4.3 bước 10) */}
+        <OutcomeCorrectionHistory shipmentId={shipment.shipmentId} corrections={data.corrections} />
         <ShipmentDetails data={data} />
         {/* Biên bản ký nhận kiểu cũ (lô giao trước P5, không có bản ghi giao): chỉ khi lô đã giao thành công. Lô có bản ghi
             giao thì POD nằm trong khối "Kết quả giao". */}
@@ -86,7 +90,7 @@ function ShipmentBody({ id }: { id: string }) {
         <DeliveryRecordDialog data={data} onClose={() => setRecording(false)} />
       )}
       {correcting && canCorrect && (
-        <CorrectionDialog data={data} onClose={() => setCorrecting(false)} />
+        <OutcomeCorrectionDialog data={data} onClose={() => setCorrecting(false)} />
       )}
     </div>
   );

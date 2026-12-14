@@ -1,6 +1,6 @@
 "use client";
 
-import { useWatch } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import { Plus, X } from "lucide-react";
 
 import {
@@ -15,7 +15,7 @@ import { IncidentFields } from "../incident/IncidentFields";
 import { FieldError } from "../primitives";
 import { UploadIdsField } from "./UploadIdsField";
 
-import type { DeliveryRecordFormState } from "./useDeliveryRecordForm";
+import type { DeliveryFormFields, DeliveryFormState } from "./delivery-form-state";
 
 /**
  * Sự cố vận chuyển trong lệnh nhập thay (BR-53): bắt buộc phủ mọi thùng thiếu / từ chối do hư (trừ thùng đã có sự cố chưa huỷ).
@@ -25,10 +25,11 @@ export function IncidentDraftList({
   state,
   shipmentId,
 }: {
-  state: DeliveryRecordFormState;
+  state: DeliveryFormState;
   shipmentId: string;
 }) {
-  const { form, incidents, cartonValues } = state;
+  const form = useFormContext<DeliveryFormFields>();
+  const { cartonValues } = state;
   const drafts = useWatch({ control: form.control, name: "incidents" });
   const options = state.cartons
     .filter((carton) => {
@@ -39,7 +40,7 @@ export function IncidentDraftList({
       const outcome = cartonValues.find((c) => c.packageId === carton.packageId)?.outcome;
       return { ...carton, hint: outcome ? CARTON_OUTCOME_LABELS[outcome] : undefined };
     });
-  if (options.length === 0 && incidents.fields.length === 0) return null;
+  if (options.length === 0 && state.incidentFields.length === 0) return null;
   const errors = form.formState.errors.incidents;
   const codes = state.uncovered.map((id) => state.labelOf(id) ?? id).join(", ");
   return (
@@ -53,7 +54,7 @@ export function IncidentDraftList({
         </Button>
       </div>
       {codes && <p className="text-ink-secondary text-xs">{D.incidentsHint(codes)}</p>}
-      {incidents.fields.map((field, index) => {
+      {state.incidentFields.map((field, index) => {
         const draft = drafts[index];
         const selected = draft?.packageIds ?? [];
         const rowErrors = errors?.[index];
@@ -69,7 +70,7 @@ export function IncidentDraftList({
                 variant="ghost"
                 size="icon"
                 aria-label={D.removeIncident(index + 1)}
-                onClick={() => incidents.remove(index)}
+                onClick={() => state.removeIncident(index)}
               >
                 <X className="size-4" aria-hidden />
               </Button>

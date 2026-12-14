@@ -21,6 +21,7 @@ const base = {
   awaitingDecision: false,
   releasedAt: null,
   failureReason: "REFUSED",
+  legacy: true,
 } as const;
 
 describe("deliveryFailureCaseDisplay — nhãn ca theo §2.B", () => {
@@ -39,6 +40,15 @@ describe("deliveryFailureCaseDisplay — nhãn ca theo §2.B", () => {
     [{ status: "CANCELLED", closure: "RECORDED_ON_RETURN" }, S.recorded],
   ] as const)("%o → %s", (patch, label) => {
     expect(deliveryFailureCaseDisplay({ ...base, ...patch }).label).toBe(label);
+  });
+
+  it("ca P7 (không legacy) → nhãn §5.7 theo trạng thái, kể cả Chờ khách hẹn lại", () => {
+    const p7 = { ...base, legacy: false } as const;
+    expect(deliveryFailureCaseDisplay(p7).label).toBe("Chờ Sale quyết định");
+    expect(deliveryFailureCaseDisplay({ ...p7, status: "AWAITING_CUSTOMER" }).label).toBe(
+      "Chờ khách hẹn lại",
+    );
+    expect(deliveryFailureCaseDisplay({ ...p7, status: "CANCELLED" }).label).toBe("Đã chấm dứt");
   });
 
   it("CANCELLED không closure (BE cũ) / trạng thái lạ → nhãn trung tính, không đoán", () => {

@@ -13,15 +13,24 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createMutation } from "@/lib/api/query-factory";
 
 import {
+  cancelLoadIncident,
   listShipmentCartons,
   recordDeliveryOnBehalf,
   recordLoadIncident,
+  updateIncidentPackages,
 } from "./delivery-record-api";
 import { toastIfStale, withLoadCache } from "./mutations";
 import { loadKeys, shipmentKeys } from "./queries";
 import { DELIVERY_FOLLOWERS, withShipmentCache } from "./shipment-mutations";
 
-import type { DeliveryRecordInput, Load, LoadIncidentInput, Shipment } from "./types";
+import type {
+  CancelIncidentInput,
+  DeliveryRecordInput,
+  IncidentPackagesInput,
+  Load,
+  LoadIncidentInput,
+  Shipment,
+} from "./types";
 
 const T = TOAST_MESSAGES.shipping;
 
@@ -52,6 +61,28 @@ export const useRecordLoadIncident = withLoadCache(
   createMutation<LoadIncidentInput, Load>(recordLoadIncident, {
     invalidate: [loadKeys.all],
     successMessage: T.incidentRecorded,
+    showErrorToast: false,
+    onError: toastIfStale,
+  }),
+  (input) => input.loadId,
+);
+
+/** Huỷ sự cố (P6, lý do bắt buộc): hộp thoại hiện lỗi inline; lô của chuyến có thể đổi nhóm thiếu → tải lại cả lô. */
+export const useCancelLoadIncident = withLoadCache(
+  createMutation<CancelIncidentInput, Load>(cancelLoadIncident, {
+    invalidate: [loadKeys.all, shipmentKeys.all],
+    successMessage: T.incidentCancelled,
+    showErrorToast: false,
+    onError: toastIfStale,
+  }),
+  (input) => input.loadId,
+);
+
+/** Sửa thùng của sự cố (P6): hộp thoại hiện lỗi inline. */
+export const useUpdateIncidentPackages = withLoadCache(
+  createMutation<IncidentPackagesInput, Load>(updateIncidentPackages, {
+    invalidate: [loadKeys.all, shipmentKeys.all],
+    successMessage: T.incidentPackagesUpdated,
     showErrorToast: false,
     onError: toastIfStale,
   }),

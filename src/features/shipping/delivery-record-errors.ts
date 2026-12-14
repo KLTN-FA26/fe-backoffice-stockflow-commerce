@@ -14,14 +14,17 @@ import { ApiError } from "@/lib/api/error";
 import { shippingErrorMessage } from "./errors";
 
 /** Mảng id trong `details[key]`; vắng / sai dạng → rỗng (không bịa). */
-function detailIds(error: ApiError, key: string): string[] {
+export function detailIds(error: ApiError, key: string): string[] {
   const raw: unknown = error.details?.[key];
   return Array.isArray(raw)
     ? raw.filter((id): id is string => typeof id === "string" && id.trim() !== "")
     : [];
 }
 
-function codesOf(ids: readonly string[], labelOf: (id: string) => string | undefined): string {
+export function codesOf(
+  ids: readonly string[],
+  labelOf: (id: string) => string | undefined,
+): string {
   return ids.flatMap((id) => labelOf(id) ?? []).join(", ");
 }
 

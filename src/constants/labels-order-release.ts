@@ -54,6 +54,8 @@ export const RELEASE_PLAN_KINDS = [
   "BATCH",
   "REDELIVERY",
   "REDELIVERY_WITH_NEXT_BATCH",
+  // P7c (docs 17 §4.16 bước 74): giao bù của thẻ giao thiếu xuất kho riêng ngay khi giữ đủ hàng
+  "MAKE_UP",
 ] as const;
 
 /** Hộp thoại release theo `plan` (D58 §2.F): tiêu đề, kho, lý do khoá nút (`blockedBy`). */
@@ -65,7 +67,15 @@ export const ORDER_RELEASE_PLAN_LABELS = {
       seq === null
         ? `Xuất kho đợt kế tiếp cùng hàng giao lại (phiếu ${receipts})`
         : `Xuất kho đợt ${seq} cùng hàng giao lại (phiếu ${receipts}); hàng hoàn lên xe chở đợt ${seq}`,
+    MAKE_UP: (seq: number | null) =>
+      seq === null
+        ? "Xuất kho giao bù (thẻ giao thiếu), chuyến riêng"
+        : `Xuất kho giao bù của đợt ${seq} (thẻ giao thiếu), chuyến riêng`,
   },
+  /** P7c: đợt xuất kho kèm giao bù của các thẻ giao thiếu đi cùng đợt đó (`plan.makeUpCardIds`). */
+  withMakeUps: (title: string, count: number) =>
+    `${title}, kèm giao bù của ${count} thẻ giao thiếu`,
+  makeUpWarehouseHint: "Giao bù xuất từ kho đã xuất đợt giao bị thiếu — chỉ xuất kho từ kho đó.",
   redeliveryWarehouseHint: "Hàng hoàn về kho này — chỉ xuất kho hàng giao lại từ kho đó.",
   planWarehouseUnknown: "Kho hàng hoàn về",
   blockedTitle: "Chưa xuất kho được",
@@ -78,6 +88,8 @@ export const ORDER_RELEASE_PLAN_LABELS = {
       "Một đợt giao của đơn đang trên đường đi - hàng giao lại bằng chuyến riêng chỉ được xuất kho sau khi đợt đó bàn giao đủ.",
     DELIVERY_BATCH_NOT_NEXT:
       "Đợt đi kèm không còn là đợt kế tiếp. Báo Sale rút quyết định và quyết lại.",
+    SHORTFALL_MAKE_UP_IN_FLIGHT:
+      "Giao bù của đơn đã xuất kho nhưng chưa bàn giao — xuất đợt sau sau khi giao bù được bàn giao.",
   } as Readonly<Record<string, string>>,
   blockedFallback: "Máy chủ báo chưa xuất kho được lúc này. Tải lại hộp thoại sau.",
   /** 409 ORDER_STOCK_NOT_HELD khi xuất hàng giao lại (§2.F): không giao lại một phần. */

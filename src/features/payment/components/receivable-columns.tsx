@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FileDown, Info, ListChecks } from "lucide-react";
 
 import { RECEIVABLES_LABELS as L } from "@/constants/labels-payment";
+import { RECEIVABLES_CREDIT_LABELS as RC } from "@/constants/labels-payment-credit";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { formatCompactPair } from "@/lib/format/money";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
@@ -27,6 +28,7 @@ export const RECEIVABLE_COLUMNS = [
   "totalOwed",
   "overdue",
   "signingOverdue",
+  "creditRemaining",
   "notYetDue",
   "d1to30",
   "d31to60",
@@ -43,7 +45,10 @@ export const RECEIVABLE_DEFAULT_COLUMNS: readonly ReceivableColumn[] = RECEIVABL
   (column) => column !== "oldestDueOn" && column !== "installmentCount",
 );
 /** K3: "Tổng nợ" thêm sau khi người dùng có thể đã lưu cột — bản lưu cũ vẫn hiện nó (`useColumnVisibility.added`). */
-export const RECEIVABLE_ADDED_COLUMNS: readonly ReceivableColumn[] = ["totalOwed"];
+export const RECEIVABLE_ADDED_COLUMNS: readonly ReceivableColumn[] = [
+  "totalOwed",
+  "creditRemaining",
+];
 export const RECEIVABLE_LOCKED_COLUMNS: readonly ReceivableColumn[] = ["customer", "actions"];
 export const RECEIVABLE_COLUMN_LABELS: Record<ReceivableColumn, string> = {
   customer: L.customer,
@@ -51,6 +56,7 @@ export const RECEIVABLE_COLUMN_LABELS: Record<ReceivableColumn, string> = {
   totalOwed: L.totalOwed,
   overdue: L.overdue,
   signingOverdue: L.signingOverdue,
+  creditRemaining: RC.column,
   notYetDue: L.notYetDue,
   d1to30: L.d1to30,
   d31to60: L.d31to60,
@@ -207,6 +213,20 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
       align: "right",
       headerFilter: <HeaderHint column={L.signingOverdue} text={L.signingOverdueHint} />,
       cell: (row) => <Amount value={row.signingOverdue} currency={row.currency} />,
+    },
+    {
+      // P8 (docs 15 §4.7, TT-12): khoản trừ còn lại của khách — KHÔNG trừ vào còn phải thu / tổng nợ / hạn mức; cột
+      // "Khoản trừ còn lại" cũng có trong file Excel BE xuất (`/reports/receivables/export`)
+      key: "creditRemaining",
+      header: RC.column,
+      align: "right",
+      headerFilter: <HeaderHint column={RC.column} text={RC.hint} />,
+      cell: (row) =>
+        row.creditRemaining == null ? (
+          <span className={`text-ink-tertiary ${MONO}`}>—</span>
+        ) : (
+          <Amount value={row.creditRemaining} currency={row.currency} />
+        ),
     },
     {
       key: "notYetDue",

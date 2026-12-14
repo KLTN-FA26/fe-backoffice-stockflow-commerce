@@ -51,9 +51,11 @@ export function DeliveryFailureCaseFacts({ failure }: { failure: DeliveryFailure
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[0.8125rem]">
       <Fact term={DELIVERY_FAILURE_LABELS.columns.reason}>{reason}</Fact>
       {failure.failureNote && <Fact term={S.failureNote}>{failure.failureNote}</Fact>}
-      <Fact term={L.openedAt}>
-        <span className="tabular-nums">{formatDateTime(failure.openedAt)}</span>
-      </Fact>
+      {failure.openedAt && (
+        <Fact term={L.openedAt}>
+          <span className="tabular-nums">{formatDateTime(failure.openedAt)}</span>
+        </Fact>
+      )}
       {failure.goodsBackAt && (
         <Fact term={L.warehouse}>
           {failure.warehouseName ?? failure.warehouseCode ?? "—"}{" "}

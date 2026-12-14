@@ -27,6 +27,7 @@ import { receivableAging } from "./selectors";
 
 import type {
   Installment,
+  OffsetReceiptInput,
   OrderInstallments,
   OrderRefund,
   PaymentReceipt,
@@ -200,6 +201,21 @@ export async function recordReceipt(input: ReceiptInput): Promise<PaymentReceipt
   return receiptDtoSchema.parse(data);
 }
 
+/**
+ * Phiếu thu đối trừ (P8, docs 15 §4.2 bước 6c, BR-36): `kind = OFFSET`, đúng một dòng, không mã sao kê, không ngày nhận
+ * (BE lấy hôm nay). Cùng endpoint `POST /payment-receipts`, cùng quyền `payment-receipts:CREATE`.
+ */
+export async function recordOffsetReceipt(input: OffsetReceiptInput): Promise<PaymentReceipt> {
+  const { data } = await api.post<unknown>(RECEIPTS, {
+    customerId: input.customerId,
+    kind: "OFFSET",
+    customerCreditId: input.customerCreditId,
+    ...(input.note ? { note: input.note } : {}),
+    lines: [{ installmentId: input.installmentId, amount: Number(input.amount) }],
+  });
+  return receiptDtoSchema.parse(data);
+}
+
 export async function voidReceipt(input: { id: string } & VoidInput): Promise<PaymentReceipt> {
   const { data } = await api.post<unknown>(`${RECEIPTS}/${seg(input.id)}/void`, {
     reason: input.reason,
@@ -296,6 +312,7 @@ export async function listReceivables(
       creditLimit: row.creditLimit ?? null,
       exposure: row.exposure ?? null,
       creditUsed: row.creditUsed ?? null,
+      creditRemaining: row.creditRemaining ?? null,
     })),
   });
   const totals = (report.totals ?? []).map((t) =>
@@ -307,6 +324,7 @@ export async function listReceivables(
       overdue: t.overdue,
       signingOverdue: t.signingOverdue ?? 0,
       aging: receivableAging(t),
+      creditRemaining: t.creditRemaining ?? null,
     }),
   );
   return { ...page, totals };

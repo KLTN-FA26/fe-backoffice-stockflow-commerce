@@ -9,7 +9,7 @@ import type { ShipmentRow } from "./types";
 const with_ = (...codes: string[]) => ({ can: (code: string) => codes.includes(code) });
 const row = (status: ShipmentRow["status"]) => ({ status });
 
-describe("canCorrectOutcome — sửa tay kết quả giao (docs 09 §4.3 bước 5)", () => {
+describe("canCorrectOutcome — Quản lý kho sửa kết quả giao (docs 09 §4.3 bước 10, §5.1)", () => {
   it("cần mã quyền sửa kết quả giao; không có thì không hiện, dù ở trạng thái nào", () => {
     expect(canCorrectOutcome(row("DELIVERED"), with_())).toBe(false);
     expect(canCorrectOutcome(row("DELIVERED"), with_("fulfillment-delivery-outcomes:UPDATE"))).toBe(
@@ -17,9 +17,10 @@ describe("canCorrectOutcome — sửa tay kết quả giao (docs 09 §4.3 bướ
     );
   });
 
-  it("có quyền: chỉ lô đã giao hoặc giao thất bại", () => {
+  it("có quyền: lô đã giao, đã giao có ngoại lệ hoặc giao thất bại", () => {
     const actor = with_(CORRECTION.update);
     expect(canCorrectOutcome(row("DELIVERED"), actor)).toBe(true);
+    expect(canCorrectOutcome(row("DELIVERED_WITH_EXCEPTIONS"), actor)).toBe(true);
     expect(canCorrectOutcome(row("DELIVERY_FAILED"), actor)).toBe(true);
     for (const status of [
       "READY_TO_DISPATCH",

@@ -7,7 +7,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TRANSPORT_INCIDENT_LABELS as I } from "@/constants";
+import { INCIDENT_MANAGE_LABELS as M, TRANSPORT_INCIDENT_LABELS as I } from "@/constants";
+import { ApiError } from "@/lib/api/error";
 
 import { FTL_ID, dispatchedLoad, ftlLoad } from "../../__fixtures__/ftl-load";
 import { loadShipment, parcel } from "../../__fixtures__/load";
@@ -47,10 +48,13 @@ const INCIDENT: TransportIncident = {
   enteredByManager: false,
 };
 
-function renderLoad(actor: TestActor, load: Load) {
+const INC = `${PATH}/incidents/inc-1`;
+
+function renderLoad(actor: TestActor, load: Load, cancel: () => Load = () => load) {
   const spies = mockShippingApi(actor, {
     get: { [PATH]: () => load },
-    post: { [`${PATH}/incidents`]: () => load },
+    post: { [`${PATH}/incidents`]: () => load, [`${INC}/cancellation`]: cancel },
+    put: { [`${INC}/packages`]: () => load },
   });
   renderShippingScreen(<LoadScreen id={FTL_ID} />);
   return spies;
@@ -97,6 +101,84 @@ describe("Sự cố vận chuyển trên chuyến (BR-53)", () => {
         packageIds: [S1.packages[1]?.packageId],
         shipmentId: S1.shipmentId,
         version: 9,
+      }),
+    );
+  });
+});
+
+describe("Huỷ sự cố / sửa thùng của sự cố (hợp đồng P6, docs 09 §4.3 bước 10)", () => {
+  const pkg = { packageId: "pkg-PKG-SO-2-1", labelCode: "PKG-SO-2-1" };
+  const load = () =>
+    dispatchedLoad({ shipments: [S1, S2], incidents: [{ ...INCIDENT, packages: [pkg] }] });
+  const actions = () => screen.findByRole("group", { name: M.actions(1) });
+
+  it("quyền delivery-outcomes:UPDATE (quản lý kho, điều phối) thấy 'Sửa thùng' + 'Huỷ sự cố'; nhân viên kho không", async () => {
+    renderLoad(ACTORS.warehouseManager, load());
+    const group = await actions();
+    expect(within(group).getByRole("button", { name: M.editPackages })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: M.cancel })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["nhân viên kho", ACTORS.warehouseStaff, INCIDENT],
+    ["sự cố đã huỷ", ACTORS.warehouseManager, { ...INCIDENT, cancelledAt: "2026-12-11T05:00:00Z" }],
+  ])("%s: không có thao tác trên sự cố", async (_name, actor, incident) => {
+    renderLoad(actor, dispatchedLoad({ shipments: [S1, S2], incidents: [incident] }));
+    await screen.findByRole("region", { name: `${I.title} (1)` });
+    expect(screen.queryByRole("group", { name: M.actions(1) })).not.toBeInTheDocument();
+  });
+
+  it("huỷ: hộp xác nhận, lý do bắt buộc → POST cancellation {reason}", async () => {
+    const user = userEvent.setup();
+    const { post } = renderLoad(ACTORS.warehouseManager, load());
+    await user.click(within(await actions()).getByRole("button", { name: M.cancel }));
+    const dialog = await screen.findByRole("dialog", { name: M.cancelTitle });
+    const confirm = within(dialog).getByRole("button", { name: M.cancel });
+    expect(confirm).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(new RegExp(M.cancelReason)), "Ghi nhầm thùng");
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(`${INC}/cancellation`, { reason: "Ghi nhầm thùng" }),
+    );
+  });
+
+  it("huỷ làm thùng thiếu / hư mất sự cố phủ → BE 400 DELIVERY_INCIDENT_REQUIRED, câu nêu mã thùng trong hộp", async () => {
+    const user = userEvent.setup();
+    renderLoad(ACTORS.warehouseManager, load(), () => {
+      throw new ApiError(
+        400,
+        "DELIVERY_INCIDENT_REQUIRED",
+        "en",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        {
+          packageIds: [pkg.packageId],
+        },
+      );
+    });
+    await user.click(within(await actions()).getByRole("button", { name: M.cancel }));
+    const dialog = await screen.findByRole("dialog", { name: M.cancelTitle });
+    await user.type(within(dialog).getByLabelText(new RegExp(M.cancelReason)), "x");
+    await user.click(within(dialog).getByRole("button", { name: M.cancel }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("PKG-SO-2-1");
+  });
+
+  it("sửa thùng: điền sẵn thùng của sự cố, thêm một thùng → PUT packages {packageIds}", async () => {
+    const user = userEvent.setup();
+    const { put } = renderLoad(ACTORS.warehouseManager, load());
+    await user.click(within(await actions()).getByRole("button", { name: M.editPackages }));
+    const dialog = await screen.findByRole("dialog", { name: new RegExp(M.editTitle) });
+    expect(within(dialog).getByRole("checkbox", { name: `${I.cartons} PKG-SO-2-1` })).toBeChecked();
+    const save = within(dialog).getByRole("button", { name: M.submit });
+    expect(save).toBeDisabled();
+    await user.click(within(dialog).getByRole("checkbox", { name: `${I.cartons} PKG-SO-1-2` }));
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`${INC}/packages`, {
+        packageIds: [pkg.packageId, S1.packages[1]?.packageId],
       }),
     );
   });

@@ -34,12 +34,12 @@ import {
 } from "./mock-dispatch-pack";
 import { cartonsView, recordDelivery, recordIncident } from "./mock-dispatch-delivery-record";
 import { handover } from "./mock-dispatch-handover";
+import { cancelIncident, updateIncidentPackages } from "./mock-dispatch-incidents";
 import { scan, unscan } from "./mock-dispatch-rules";
 import { registerAddressSuggestionMockRoutes } from "./mock-routes-address-suggestions";
 import {
   deliveryFileLink,
   keepOutcomeEvidence,
-  outcomeEvidenceError,
   registerAttachedFilesMockRoutes,
 } from "./mock-routes-dispatch-files";
 import { getDispatchState } from "./mock-dispatch-store";
@@ -151,24 +151,22 @@ function registerShipmentRoutes(): void {
     Promise.resolve(deliveryFileLink(routeParam(config, "fileId"))),
   );
 
-  // Docs 09 §4.3 bước 5 (E17): sửa tay ĐÃ GIAO ↔ GIAO THẤT BẠI; audit r3 EINV-1 `undoneDeliveredAt`
+  // Hợp đồng P6 (docs 09 §4.3 bước 10, §5.1): Quản lý kho sửa kết quả giao — mọi chiều, sửa từng thùng; 1–5 file chứng cứ
   registerMockRoute("POST", `${SHIPMENTS}/:id/delivery-outcome-correction`, async (config) => {
     const body = parseJsonBody(config.data);
     const actor = await currentActor();
     if (!actor.can(FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update)) return forbidden();
-    // Chốt 04/12/2026: mỗi lần sửa, cả hai chiều, bắt buộc 1–5 file bằng chứng
-    const id = routeParam(config, "id");
-    const refused = outcomeEvidenceError(id, body.evidenceUploadIds);
-    if (refused) return refused;
     const answer = await withShipment(config, (state, shipment) =>
       correctOutcome(state, shipment, body),
     );
-    if (answer.status < 300)
+    // Sửa thành đã giao / có ngoại lệ: file lưu làm POD của lô (09 §4.3 bước 10)
+    if (answer.status < 300 && body.outcome !== "DELIVERY_FAILED") {
       await keepOutcomeEvidence(
-        id,
-        (body.evidenceUploadIds as unknown[]).map(String),
+        routeParam(config, "id"),
+        (Array.isArray(body.evidenceUploadIds) ? body.evidenceUploadIds : []).map(String),
         actor.userId,
       );
+    }
     return answer;
   });
 }
@@ -287,6 +285,22 @@ export function registerDispatchMockRoutes(): void {
   registerMockRoute("POST", `${LOADS}/:id/incidents`, (config) =>
     withLoad(config, FULFILLMENT_TRACKING_MILESTONE_PERMISSIONS.update, (state, load) =>
       recordIncident(state, load, parseJsonBody(config.data)),
+    ),
+  );
+  // Hợp đồng P6: huỷ sự cố / sửa thùng của sự cố — quyền như sửa kết quả (delivery-outcomes:UPDATE)
+  registerMockRoute("POST", `${LOADS}/:id/incidents/:incidentId/cancellation`, (config) =>
+    withLoad(config, OUTCOME.update, (state, load) =>
+      cancelIncident(state, load, routeParam(config, "incidentId"), parseJsonBody(config.data)),
+    ),
+  );
+  registerMockRoute("PUT", `${LOADS}/:id/incidents/:incidentId/packages`, (config) =>
+    withLoad(config, OUTCOME.update, (state, load) =>
+      updateIncidentPackages(
+        state,
+        load,
+        routeParam(config, "incidentId"),
+        parseJsonBody(config.data),
+      ),
     ),
   );
   registerMockRoute("GET", `${LOADS}/:id/files/:fileId/download-url`, (config) =>

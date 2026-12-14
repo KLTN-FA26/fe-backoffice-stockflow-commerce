@@ -21,13 +21,13 @@ const reference = z
   .max(PAYMENT_LIMITS.referenceMax, `Tối đa ${PAYMENT_LIMITS.referenceMax} ký tự`)
   .regex(PAYMENT_LIMITS.referencePattern, "Chỉ gồm chữ, số, khoảng trắng và . _ / : # -");
 
-const note = z
+export const note = z
   .string()
   .trim()
   .max(PAYMENT_LIMITS.noteMax, `Tối đa ${PAYMENT_LIMITS.noteMax} ký tự`);
 
 /** Số tiền dạng chữ trong ô nhập: số nguyên đồng ≥ 1 (BE `@DecimalMin(1) @Digits(fraction = 0)`). */
-const wholeAmount = z
+export const wholeAmount = z
   .string()
   .trim()
   .regex(/^\d+$/, "Nhập số tiền là số nguyên đồng")

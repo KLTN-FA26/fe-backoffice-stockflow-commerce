@@ -31,7 +31,11 @@ const cartonShape = z.object({
   note: optionalText(L.cartonNoteMax),
 });
 
-const recordShape = z.object({
+/**
+ * Ô chung của "Nhập thay kết quả giao" (P5) và "Sửa kết quả giao" (P6, `outcome-correction-input-schema.ts`): cùng tên trường,
+ * cùng luật file / thùng / sự cố bên dưới — chỉ ô lý do khác nhau.
+ */
+export const deliveryFieldsShape = z.object({
   result: z.enum(DELIVERY_RESULTS, { error: MSG.resultRequired }),
   podUploadIds: uploadIds,
   reservation: optionalText(L.reservationMax),
@@ -40,6 +44,9 @@ const recordShape = z.object({
   evidenceUploadIds: uploadIds,
   cartons: z.array(cartonShape),
   incidents: z.array(incidentDraftShape),
+});
+
+const recordShape = deliveryFieldsShape.extend({
   // GT-16: nhập thay ghi rõ người nhập và lý do
   onBehalfNote: z
     .string()
@@ -48,6 +55,8 @@ const recordShape = z.object({
     .max(L.onBehalfNoteMax, MSG.tooLong),
 });
 type RecordValues = z.output<typeof recordShape>;
+/** Phần giá trị mà luật file / thùng dùng — chung cho nhập thay và sửa kết quả. */
+export type DeliveryFieldValues = z.output<typeof deliveryFieldsShape>;
 type Ctx = z.RefinementCtx;
 
 /** Luật của form: các thùng của lô trên chuyến (`GET …/cartons`) và thùng đã có trong sự cố chưa huỷ. */
@@ -56,11 +65,17 @@ export interface DeliveryRecordRules {
   /** Mã thùng hiện cho câu lỗi thiếu sự cố. */
   labelOf?: (packageId: string) => string;
   coveredPackageIds?: readonly string[];
+  /**
+   * P6 (sửa kết quả): thùng đã "Từ chối" kèm ảnh trong kết quả hiện hành — giữ "Từ chối" thì không bắt chụp lại (ảnh cũ vẫn
+   * gắn với thùng). ASSUMPTION: hợp đồng P6 để `photoUploadIds` tuỳ chọn; BE kiểm lại.
+   */
+  photosOnFile?: readonly string[];
 }
 
-const fileCount = (ids: readonly string[]) => ids.length >= L.filesMin && ids.length <= L.filesMax;
+export const fileCount = (ids: readonly string[]) =>
+  ids.length >= L.filesMin && ids.length <= L.filesMax;
 
-function checkFiles(value: RecordValues, ctx: Ctx) {
+export function checkFiles(value: DeliveryFieldValues, ctx: Ctx) {
   // BR-28 / BR-50: POD 1–5 file với đã giao (cả có ngoại lệ); giao thất bại 1–5 ảnh bằng chứng
   if (value.result !== "FAILED" && !fileCount(value.podUploadIds)) {
     ctx.addIssue({ code: "custom", path: ["podUploadIds"], message: MSG.podRequired });
@@ -76,7 +91,11 @@ function checkFiles(value: RecordValues, ctx: Ctx) {
   }
 }
 
-function checkCartons(value: RecordValues, rules: DeliveryRecordRules, ctx: Ctx) {
+export function checkCartons(
+  value: Pick<DeliveryFieldValues, "result" | "cartons" | "incidents">,
+  rules: DeliveryRecordRules,
+  ctx: Ctx,
+) {
   const ids = value.cartons.map((carton) => carton.packageId);
   // Hợp đồng P5: phải đủ MỌI thùng của lô trên chuyến, mỗi thùng một lần (BE 400 DELIVERY_CARTONS_INCOMPLETE)
   const complete =
@@ -103,7 +122,7 @@ function checkCartons(value: RecordValues, rules: DeliveryRecordRules, ctx: Ctx)
       const path = ["cartons", index, "refusalReason"];
       ctx.addIssue({ code: "custom", path, message: MSG.refusalReasonRequired });
     }
-    if (carton.photoUploadIds.length === 0) {
+    if (carton.photoUploadIds.length === 0 && !rules.photosOnFile?.includes(carton.packageId)) {
       const path = ["cartons", index, "photoUploadIds"];
       ctx.addIssue({ code: "custom", path, message: MSG.refusalPhotoRequired });
     }
@@ -120,15 +139,18 @@ function checkCartons(value: RecordValues, rules: DeliveryRecordRules, ctx: Ctx)
   }
 }
 
+/** Thùng gửi BE: lý do + ảnh chỉ với thùng từ chối. */
+export function cartonBody(carton: DeliveryFieldValues["cartons"][number]) {
+  return carton.outcome === "REFUSED"
+    ? carton
+    : { packageId: carton.packageId, outcome: carton.outcome, note: carton.note };
+}
+
 /** Thân gửi BE: chỉ trường thuộc về dạng kết quả đã chọn. */
 function toBody(value: RecordValues) {
   const result: DeliveryResult = value.result;
   const withCartons = needsCartons(result, value.failureReason);
-  const cartons = value.cartons.map((carton) =>
-    carton.outcome === "REFUSED"
-      ? carton
-      : { packageId: carton.packageId, outcome: carton.outcome, note: carton.note },
-  );
+  const cartons = value.cartons.map(cartonBody);
   const incidents = withCartons && value.incidents.length > 0 ? value.incidents : undefined;
   const base = { result, onBehalfNote: value.onBehalfNote };
   if (result === "FAILED") {

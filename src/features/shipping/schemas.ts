@@ -14,6 +14,7 @@ import { PACKAGE_API_STATUSES, PACK_SHIPMENT_API_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
 import { deliveryRecordFields } from "./delivery-record-schemas";
+import { outcomeCorrectionFields } from "./outcome-correction-schemas";
 import { count, isoInstant, measure, tolerantEnum } from "./schema-primitives";
 
 export { count, isoInstant, measure, tolerantEnum } from "./schema-primitives";
@@ -120,4 +121,6 @@ export const beShipmentSchema = z.object({
   undoneDeliveredAt: isoInstant.nullish(),
   /** P5: kết quả giao (tài xế ghi / Quản lý kho nhập thay) kèm từng thùng — vắng khi lô chưa có kết quả. */
   ...deliveryRecordFields,
+  /** P6: các lần Quản lý kho sửa kết quả giao, mới nhất trước (docs 09 §4.3 bước 10). */
+  ...outcomeCorrectionFields,
 });

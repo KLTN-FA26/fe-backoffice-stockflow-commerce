@@ -1,5 +1,7 @@
 "use client";
 
+import { FormProvider } from "react-hook-form";
+
 import { DELIVERY_RECORD_DIALOG_LABELS as D, DELIVERY_RECORD_LIMITS as LIM } from "@/constants";
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { fieldA11y, FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
@@ -38,26 +40,28 @@ export function DeliveryRecordDialog({ data, onClose }: { data: Shipment; onClos
         onSubmit={() => void state.submit()}
         onCancel={close}
       >
-        <DialogScrollArea>
-          <ResultFields state={state} shipmentId={shipmentId} />
-          {state.withCartons && (
-            <>
-              <CartonOutcomeList state={state} shipmentId={shipmentId} />
-              <IncidentDraftList state={state} shipmentId={shipmentId} />
-            </>
-          )}
-          <FormField id="record-on-behalf-note" label={D.onBehalfNote} required error={noteError}>
-            <Textarea
-              {...fieldA11y("record-on-behalf-note", noteError)}
-              {...form.register("onBehalfNote")}
-              rows={2}
-              maxLength={LIM.onBehalfNoteMax}
-              placeholder={D.onBehalfNotePlaceholder}
-              className={FORM_INPUT_CLASS.replace("h-9", "min-h-16")}
-            />
-          </FormField>
-          {state.uploading && <p className="text-ink-tertiary text-xs">{D.waiting}</p>}
-        </DialogScrollArea>
+        <FormProvider {...form}>
+          <DialogScrollArea>
+            <ResultFields state={state} shipmentId={shipmentId} />
+            {state.withCartons && (
+              <>
+                <CartonOutcomeList state={state} shipmentId={shipmentId} />
+                <IncidentDraftList state={state} shipmentId={shipmentId} />
+              </>
+            )}
+            <FormField id="record-on-behalf-note" label={D.onBehalfNote} required error={noteError}>
+              <Textarea
+                {...fieldA11y("record-on-behalf-note", noteError)}
+                {...form.register("onBehalfNote")}
+                rows={2}
+                maxLength={LIM.onBehalfNoteMax}
+                placeholder={D.onBehalfNotePlaceholder}
+                className={FORM_INPUT_CLASS.replace("h-9", "min-h-16")}
+              />
+            </FormField>
+            {state.uploading && <p className="text-ink-tertiary text-xs">{D.waiting}</p>}
+          </DialogScrollArea>
+        </FormProvider>
       </FormDialogBody>
     </FormDialog>
   );

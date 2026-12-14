@@ -1,8 +1,7 @@
 /**
- * Audit r3 EINV-1 — sửa tay kết quả giao (BE `POST /fulfillment/shipments/{id}/delivery-outcome-correction`) và
- * `ShipmentResponse.undoneDeliveredAt` (BE r3 merge 294cc788c): chạy handler mock thật rồi parse bằng schema FE. Trường có
- * giá trị chỉ khi lô đang "giao thất bại" do chính lần sửa từ "đã giao"; sửa ngược về "đã giao" không gửi `deliveredAt`
- * thì lấy lại đúng thời điểm đó, và trường thành null.
+ * Hợp đồng P6 — Quản lý kho sửa kết quả giao (`POST /fulfillment/shipments/{id}/delivery-outcome-correction`) và huỷ / sửa thùng
+ * của sự cố (`…/loads/{id}/incidents/{incidentId}/…`): chạy handler mock thật rồi parse bằng schema FE (docs 09 §4.3 bước 10,
+ * §5.1, BR-53). Bản ghi của tài xế không đổi; kết quả mới ở `deliveryRecord.current`, lần sửa ở `corrections[]` (mới nhất trước).
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -12,22 +11,28 @@ import {
   FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS,
 } from "@/constants";
 import { resolveMockRoute } from "@/lib/api/mock-adapter";
-import { resetDispatchMockStore } from "@/lib/api/mock-dispatch-store";
+import { getDispatchState, resetDispatchMockStore } from "@/lib/api/mock-dispatch-store";
 import { registerDispatchMockRoutes } from "@/lib/api/mock-routes-dispatch";
 import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
+import { beLoadSchema } from "./load-schemas";
 import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
 import { mockDeliverOnBehalf, mockEvidence } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
+import type { Shipment } from "./types";
 
 registerDispatchMockRoutes();
 
 const SHIPMENTS = "/fulfillment/shipments";
-const CORRECT = FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update;
-const COORDINATOR: PermissionCode[] = Object.values(FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS);
+const OUTCOME = FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS;
+const MANAGER: PermissionCode[] = [
+  FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update,
+  OUTCOME.update,
+  OUTCOME.approve,
+];
 
 async function call(method: string, url: string, data?: unknown, params?: unknown) {
   const route = resolveMockRoute(method, url);
@@ -59,104 +64,143 @@ function actAs(grants: readonly PermissionCode[]) {
 }
 
 const errorCode = (res: { data: unknown }) => (res.data as { errorCode?: string }).errorCode;
-const correct = async (id: string, body: Record<string, unknown>) =>
-  call("POST", `${SHIPMENTS}/${id}/delivery-outcome-correction`, {
-    evidenceUploadIds: await mockEvidence(call, id, "correction"),
+const correct = async (data: Shipment, body: Record<string, unknown>, files = true) => {
+  const id = data.shipment.shipmentId;
+  return call("POST", `${SHIPMENTS}/${id}/delivery-outcome-correction`, {
+    evidenceUploadIds: files ? await mockEvidence(call, id, "outcome", "POD") : [],
+    version: data.shipment.version,
     ...body,
   });
+};
 
-/** Một lô đã giao (điều phối ghi "đã giao" lên một lô đã bàn giao của seed). */
-async function delivered() {
-  actAs(COORDINATOR);
+/** Một lô đã giao đủ (Quản lý kho nhập thay "đã giao" lên một lô đã bàn giao của seed). */
+async function delivered(): Promise<Shipment> {
+  actAs(MANAGER);
   const rows = beShipmentPageSchema.parse(
     (await call("GET", SHIPMENTS, undefined, { size: "200", status: "HANDED_OVER" })).data,
   ).items;
-  const id = rows[0]?.shipmentId ?? "";
-  const done = beShipmentSchema.parse((await mockDeliverOnBehalf(call, id)).data);
+  const row = rows.find((r) => r.loadId) ?? rows[0];
+  // Có ngoại lệ cần cả thùng nhận lẫn thùng thiếu: lô của seed chỉ một thùng → thêm một thùng
+  const seeded = (await getDispatchState()).shipments.get(row?.shipmentId ?? "");
+  const first = seeded?.parcels[0];
+  if (seeded && first && seeded.parcels.length < 2) {
+    seeded.parcels.push({
+      ...first,
+      packageId: `${first.packageId}-2`,
+      labelCode: `${first.labelCode}-2`,
+    });
+  }
+  const done = beShipmentSchema.parse(
+    (await mockDeliverOnBehalf(call, row?.shipmentId ?? "")).data,
+  );
   expect(done.shipment.status).toBe("DELIVERED");
-  expect(done.undoneDeliveredAt ?? null).toBeNull();
   return done;
 }
 
+const lastMissing = (data: Shipment) =>
+  data.packages.map((p, i) => ({
+    packageId: p.packageId,
+    outcome: i === data.packages.length - 1 ? "MISSING" : "RECEIVED",
+  }));
+const incidentFor = (data: Shipment) => [
+  {
+    type: "LOST",
+    cause: "Rơi dọc đường",
+    packageIds: [data.packages.at(-1)?.packageId],
+    photoUploadIds: [],
+  },
+];
+
 beforeEach(() => resetDispatchMockStore());
 
-describe("audit r3 EINV-1 — undoneDeliveredAt on the shipment's answer", () => {
-  it("set while the failure is the correction of a delivery; back to delivered with no time restores it, then null", async () => {
+describe("hợp đồng P6 — sửa kết quả giao (mock)", () => {
+  it("đã giao → có ngoại lệ: current + corrections[0], bản ghi của tài xế giữ nguyên; rồi → đã giao lại (mới nhất trước)", async () => {
     const done = await delivered();
-    const id = done.shipment.shipmentId;
-    const deliveredAt = done.shipment.outcomeAt;
-    actAs([CORRECT]);
-    const failed = beShipmentSchema.parse(
+    const all = done.packages.length;
+    expect(all).toBeGreaterThan(1);
+    const dwe = beShipmentSchema.parse(
       (
-        await correct(id, {
-          outcome: "DELIVERY_FAILED",
-          failureReason: "REFUSED",
-          reason: "Hãng báo nhầm",
+        await correct(done, {
+          outcome: "DELIVERED_WITH_EXCEPTIONS",
+          reason: "Khách báo thiếu thùng cuối",
+          cartons: lastMissing(done),
+          incidents: incidentFor(done),
         })
       ).data,
     );
-    expect(failed.shipment.status).toBe("DELIVERY_FAILED");
-    expect(failed.undoneDeliveredAt).toBe(deliveredAt);
-    // GET trả cùng trường (BE `FtlDispatchIntegrationTest#correctingAnOutcome`)
-    expect(
-      beShipmentSchema.parse((await call("GET", `${SHIPMENTS}/${id}`)).data).undoneDeliveredAt,
-    ).toBe(deliveredAt);
-    const back = beShipmentSchema.parse(
-      (await correct(id, { outcome: "DELIVERED", reason: "Khách xác nhận đã nhận" })).data,
-    );
-    expect(back.shipment.status).toBe("DELIVERED");
-    expect(back.shipment.outcomeAt).toBe(deliveredAt);
-    // Jackson non_null: null thì vắng
-    expect(back.undoneDeliveredAt ?? null).toBeNull();
-  });
-
-  it("a time sent on the way back wins; the rules and the permission are the BE's", async () => {
-    const done = await delivered();
-    const id = done.shipment.shipmentId;
-    actAs(COORDINATOR);
-    expect(
-      (await correct(id, { outcome: "DELIVERY_FAILED", failureReason: "REFUSED", reason: "x" }))
-        .status,
-    ).toBe(403);
-    actAs([CORRECT]);
-    expect(
-      errorCode(await correct(id, { outcome: "DELIVERY_FAILED", failureReason: "REFUSED" })),
-    ).toBe("VALIDATION_FAILED");
-    expect(errorCode(await correct(id, { outcome: "DELIVERY_FAILED", reason: "x" }))).toBe(
-      "VALIDATION_FAILED",
-    );
-    expect(
-      (await correct(id, { outcome: "DELIVERY_FAILED", failureReason: "REFUSED", reason: "x" }))
-        .status,
-    ).toBe(200);
-    const later = "2026-10-23T02:00:00.000Z";
-    const back = beShipmentSchema.parse(
-      (await correct(id, { outcome: "DELIVERED", reason: "Giao lại hôm sau", deliveredAt: later }))
-        .data,
-    );
-    expect(back.shipment.outcomeAt).toBe(later);
-    // Jackson non_null: null thì vắng
-    expect(back.undoneDeliveredAt ?? null).toBeNull();
-  });
-
-  it("the BE's Instant, with microseconds, parses as is", () => {
-    const parsed = beShipmentSchema.parse({
-      shipment: {
-        shipmentId: "s-1",
-        code: "SH-1",
-        orderId: "o-1",
-        warehouseId: "w-1",
-        status: "DELIVERY_FAILED",
-        packageCount: 1,
-        partial: false,
-        wholeOrderHandover: false,
-        version: 3,
-      },
-      packages: [],
-      timeline: [],
-      reasonCorrections: [],
-      undoneDeliveredAt: "2026-10-22T03:00:00.123456Z",
+    expect(dwe.shipment.status).toBe("DELIVERED_WITH_EXCEPTIONS");
+    expect(dwe.deliveryRecord?.result).toBe("DELIVERED");
+    expect(dwe.deliveryRecord?.current).toMatchObject({
+      status: "DELIVERED_WITH_EXCEPTIONS",
+      receivedCartons: all - 1,
+      missingCartons: 1,
     });
-    expect(parsed.undoneDeliveredAt).toBe("2026-10-22T03:00:00.123456Z");
+    expect(dwe.corrections[0]).toMatchObject({
+      fromStatus: "DELIVERED",
+      toStatus: "DELIVERED_WITH_EXCEPTIONS",
+      receivedBefore: all,
+      receivedAfter: all - 1,
+      reason: "Khách báo thiếu thùng cuối",
+    });
+    expect(dwe.corrections[0]?.files).toHaveLength(1);
+
+    const back = beShipmentSchema.parse(
+      (await correct(dwe, { outcome: "DELIVERED", reason: "Tìm thấy thùng" })).data,
+    );
+    expect(back.corrections.map((c) => c.toStatus)).toEqual([
+      "DELIVERED",
+      "DELIVERED_WITH_EXCEPTIONS",
+    ]);
+    expect(back.corrections[0]).toMatchObject({ receivedBefore: all - 1, receivedAfter: all });
+  });
+
+  it("mã lỗi theo hợp đồng: quyền, lý do, file, sự cố, version, không đổi gì", async () => {
+    const done = await delivered();
+    const dweBody = {
+      outcome: "DELIVERED_WITH_EXCEPTIONS",
+      reason: "x",
+      cartons: lastMissing(done),
+    };
+    actAs([OUTCOME.update]);
+    expect((await correct(done, { ...dweBody, incidents: incidentFor(done) })).status).toBe(403);
+    actAs(MANAGER);
+    expect(errorCode(await correct(done, { ...dweBody, reason: "" }))).toBe("VALIDATION_FAILED");
+    expect(errorCode(await correct(done, dweBody, false))).toBe("DELIVERY_FILES_INVALID");
+    expect(errorCode(await correct(done, dweBody))).toBe("DELIVERY_INCIDENT_REQUIRED");
+    expect(
+      errorCode(await correct({ ...done, shipment: { ...done.shipment, version: 0 } }, dweBody)),
+    ).toBe("OPTIMISTIC_LOCK");
+    expect(errorCode(await correct(done, { outcome: "DELIVERED", reason: "x" }))).toBe(
+      "DELIVERY_CORRECTION_NOTHING_CHANGED",
+    );
+    const dwe = beShipmentSchema.parse(
+      (await correct(done, { ...dweBody, incidents: incidentFor(done) })).data,
+    );
+    expect(errorCode(await correct(dwe, dweBody))).toBe("DELIVERY_CORRECTION_NOTHING_CHANGED");
+  });
+
+  it("huỷ sự cố đang phủ thùng thiếu → 400 DELIVERY_INCIDENT_REQUIRED; sửa thùng giữ phủ → 200", async () => {
+    const done = await delivered();
+    const dwe = beShipmentSchema.parse(
+      (
+        await correct(done, {
+          outcome: "DELIVERED_WITH_EXCEPTIONS",
+          reason: "x",
+          cartons: lastMissing(done),
+          incidents: incidentFor(done),
+        })
+      ).data,
+    );
+    const loadId = dwe.shipment.loadId ?? "";
+    const load = beLoadSchema.parse((await call("GET", `/fulfillment/loads/${loadId}`)).data);
+    const incident = load.incidents.at(-1);
+    const base = `/fulfillment/loads/${loadId}/incidents/${incident?.incidentId}`;
+    const refused = await call("POST", `${base}/cancellation`, { reason: "Ghi nhầm" });
+    expect(errorCode(refused)).toBe("DELIVERY_INCIDENT_REQUIRED");
+    const missingId = dwe.packages.at(-1)?.packageId;
+    const firstId = dwe.packages[0]?.packageId;
+    const kept = await call("PUT", `${base}/packages`, { packageIds: [missingId, firstId] });
+    expect(kept.status).toBe(200);
+    expect(beLoadSchema.parse(kept.data).incidents.at(-1)?.packages).toHaveLength(2);
   });
 });

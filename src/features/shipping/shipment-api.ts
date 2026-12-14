@@ -4,8 +4,9 @@
  *   GET /fulfillment/shipments?warehouseId&status&orderId&search&page&size
  *   GET /fulfillment/shipments/{id}                 → Shipment (kiện + lịch sử)
  *   POST /fulfillment/shipments/{id}/delivery-outcome — nhập thay kết quả giao (hợp đồng P5): `delivery-record-api.ts`
- *   POST /fulfillment/shipments/{id}/delivery-outcome-correction {outcome, failureReason?, note?, reason, deliveredAt?}
- *        (fulfillment-delivery-corrections:UPDATE) — sửa ĐÃ GIAO ↔ GIAO THẤT BẠI, lý do bắt buộc
+ *   POST /fulfillment/shipments/{id}/delivery-outcome-correction (fulfillment-delivery-corrections:UPDATE) — hợp đồng P6
+ *        `OutcomeCorrectionRequest` {outcome, reason, evidenceUploadIds, reservation?, failureReason?, failureNote?, cartons?,
+ *        incidents?} + `version` của lô → `ShipmentResponse` (có `corrections[]`). Thân cũ (`note`, `deliveredAt`) đã bỏ.
  * Không có bên vận chuyển (NC-3): xe gắn vào lô qua chuyến (`loadCode`).
  */
 
@@ -15,8 +16,7 @@ import { api } from "@/lib/api/client";
 import { beShipmentPageSchema, beShipmentSchema } from "./schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
-import type { CorrectOutcomeInput } from "./correction-schemas";
-import type { Shipment, ShipmentRow } from "./types";
+import type { OutcomeCorrectionInput, Shipment, ShipmentRow } from "./types";
 
 export const SHIPMENTS_PATH = "/fulfillment/shipments";
 const shipmentPath = (id: string) => `${SHIPMENTS_PATH}/${encodeURIComponent(id)}`;
@@ -55,14 +55,15 @@ export async function getShipment(id: string, signal?: AbortSignal): Promise<Shi
   return beShipmentSchema.parse(data);
 }
 
-/** Sửa tay kết quả giao khi bên vận chuyển báo sai (docs 09 §4.3 bước 5). Cùng kết quả gửi lại → không đổi gì. */
+/** Quản lý kho sửa kết quả giao (docs 09 §4.3 bước 10). Bộ thùng / kết quả giống hiện hành → BE 400 NOTHING_CHANGED. */
 export async function correctDeliveryOutcome({
   shipmentId,
-  values,
-}: CorrectOutcomeInput): Promise<Shipment> {
+  version,
+  body,
+}: OutcomeCorrectionInput): Promise<Shipment> {
   const { data } = await api.post<unknown>(
     `${shipmentPath(shipmentId)}/delivery-outcome-correction`,
-    values,
+    { ...body, version },
   );
   return beShipmentSchema.parse(data);
 }

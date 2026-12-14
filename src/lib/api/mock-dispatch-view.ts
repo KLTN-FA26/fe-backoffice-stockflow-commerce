@@ -76,6 +76,8 @@ export function shipmentDetailView(state: DispatchState, shipment: MockShipment)
       shipment.status === "DELIVERY_FAILED" ? (shipment.undoneDeliveredAt ?? null) : null,
     // Hợp đồng P5: kết quả giao từng thùng
     deliveryRecord: shipment.deliveryRecord ?? null,
+    // Hợp đồng P6: lịch sử sửa kết quả, mới nhất trước
+    corrections: shipment.corrections ?? [],
   };
 }
 

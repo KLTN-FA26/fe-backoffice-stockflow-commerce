@@ -12,8 +12,7 @@ import { correctDeliveryOutcome } from "./shipment-api";
 import { isStaleLoadError } from "./errors";
 import { loadKeys, shipmentKeys } from "./queries";
 
-import type { CorrectOutcomeInput } from "./correction-schemas";
-import type { Shipment } from "./types";
+import type { OutcomeCorrectionInput, Shipment } from "./types";
 
 /** = `orderKeys.all` của features/order — khai báo lại để không import chéo feature. */
 const ORDER_ROOT_KEY = ["orders"] as const;
@@ -53,9 +52,12 @@ export function withShipmentCache<TInput extends { shipmentId: string }>(
   };
 }
 
-/** Sửa tay kết quả giao: đơn đi theo, hoá đơn nháp của lô cũng đổi nên tải lại cả đơn. */
+/**
+ * Sửa kết quả giao (P6): đơn, hoá đơn (lập lại nháp / điều chỉnh tăng giảm), đợt thanh toán đi theo; sự cố mới (nếu có) nằm ở
+ * chuyến — tải lại cả chuyến.
+ */
 export const useCorrectDeliveryOutcome = withShipmentCache(
-  createMutation<CorrectOutcomeInput, Shipment>(correctDeliveryOutcome, {
+  createMutation<OutcomeCorrectionInput, Shipment>(correctDeliveryOutcome, {
     invalidate: [shipmentKeys.all, loadKeys.all, ...DELIVERY_FOLLOWERS],
     successMessage: T.outcomeCorrected,
     // Dialog sửa hiện lỗi inline
