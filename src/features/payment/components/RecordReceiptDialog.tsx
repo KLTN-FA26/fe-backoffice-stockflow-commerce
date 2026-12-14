@@ -16,19 +16,24 @@ import { useRecordReceipt } from "../mutations";
 import { todayInVietnam } from "../input-schemas";
 import { useReceiptForm } from "../useReceiptForm";
 
+import { OffsetReceiptForm } from "./credits/OffsetReceiptForm";
+import { useReceiptKind } from "./credits/useReceiptKind";
 import { pasteTrimmed } from "./paste-trim";
 import { ReceiptLinesEditor } from "./ReceiptLinesEditor";
 
+import type { ReactNode } from "react";
 import type { Installment, PaymentReceipt } from "../types";
 
 const L = PAYMENT_LABELS.recordDialog;
 
 function RecordReceiptForm({
   initial,
+  kindSwitch,
   onClose,
   onRecorded,
 }: {
   initial: Installment;
+  kindSwitch: ReactNode;
   onClose: () => void;
   onRecorded?: (receipt: PaymentReceipt) => void;
 }) {
@@ -74,6 +79,7 @@ function RecordReceiptForm({
       onCancel={onClose}
       onSubmit={() => void submit()}
     >
+      {kindSwitch}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           id="receipt-reference"
@@ -144,6 +150,23 @@ function RecordReceiptForm({
   );
 }
 
+/** P8: phiếu tiền ngân hàng hoặc phiếu đối trừ khoản trừ (`useReceiptKind`). */
+function ReceiptKindForms({
+  initial,
+  onClose,
+  onRecorded,
+}: {
+  initial: Installment;
+  onClose: () => void;
+  onRecorded?: (receipt: PaymentReceipt) => void;
+}) {
+  const { offset, kindSwitch } = useReceiptKind();
+  const Form = offset ? OffsetReceiptForm : RecordReceiptForm;
+  return (
+    <Form initial={initial} kindSwitch={kindSwitch} onClose={onClose} onRecorded={onRecorded} />
+  );
+}
+
 /**
  * Lập phiếu thu từ một đợt (docs 15 §4.2 bước 6): khách lấy từ đợt, thêm được các đợt khác còn nhận
  * tiền của CÙNG khách. Phiếu `Recorded` không sửa được (BR-04) — ghi sai thì huỷ phiếu và lập lại.
@@ -164,7 +187,12 @@ export function RecordReceiptDialog({
       className="sm:max-w-[640px]"
     >
       {installment && (
-        <RecordReceiptForm initial={installment} onClose={onClose} onRecorded={onRecorded} />
+        <ReceiptKindForms
+          key={installment.installmentId}
+          initial={installment}
+          onClose={onClose}
+          onRecorded={onRecorded}
+        />
       )}
     </FormDialog>
   );

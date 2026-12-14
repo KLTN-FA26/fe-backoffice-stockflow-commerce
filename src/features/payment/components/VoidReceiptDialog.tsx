@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
+import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
 import { PAYMENT_LIMITS } from "@/constants/payment";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
@@ -13,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+import { receiptReferenceLabel } from "../credit-selectors";
 import { receiptErrorMessage } from "../errors";
 import { useVoidReceipt } from "../mutations";
 import { voidInputSchema } from "../input-schemas";
@@ -54,8 +56,12 @@ function VoidReceiptForm({ receipt, onClose }: { receipt: PaymentReceipt; onClos
 
   return (
     <FormDialogBody
-      title={`${L.title} ${receipt.reference}`}
-      description={L.description}
+      title={`${L.title} ${receiptReferenceLabel(receipt)}`}
+      description={
+        receipt.kind === "OFFSET"
+          ? `${L.description} ${OFFSET_RECEIPT_LABELS.voidHint}`
+          : L.description
+      }
       submitLabel={L.submit}
       danger
       canSubmit

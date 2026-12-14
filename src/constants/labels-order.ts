@@ -5,6 +5,8 @@
  * (`order/api/HoldReason`, `DeliveryFailureReason`, `CancellationReasonCode`, `OrderShipmentStatus`).
  */
 
+import { SHORTFALL_MAKE_UP_ERROR_MESSAGES } from "./labels-order-shortfall";
+
 /* ── Lý do giữ đơn (BE HoldReason) ───────────────────────────────────── */
 
 /** Mọi lý do một đơn có thể đang ON_HOLD (BE `HoldReason`). */
@@ -467,6 +469,8 @@ export const ORDER_ACTION_LABELS = {
  * Branch theo `error.code`, KHÔNG theo `message` (tiếng Anh, có thể đổi).
  */
 export const ORDER_ERROR_MESSAGES = {
+  // P7c: giao bù đã xuất kho chưa bàn giao (xuất kho) / đang trên đường (đóng phần còn lại)
+  ...SHORTFALL_MAKE_UP_ERROR_MESSAGES,
   ORDER_INVALID_TRANSITION:
     "Đơn hàng không thể chuyển sang trạng thái này lúc này — trạng thái đơn đã đổi. Dữ liệu đã được tải lại.",
   ORDER_NOT_ON_HOLD: "Đơn hàng không ở trạng thái tạm giữ. Dữ liệu đã được tải lại.",

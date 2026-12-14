@@ -207,7 +207,9 @@ export const urgentEInvoicesDto = bePageSchema(urgentEInvoiceDto);
 /** Phiếu thu của một khách kèm giao dịch SePay nó được lập từ (`bankTransaction`, null với phiếu lập tay). */
 export const customerReceiptDto = z.object({
   receiptId: z.string(),
-  reference: z.string(),
+  /** P8: phiếu đối trừ khoản trừ (`kind = OFFSET`) không có mã sao kê — BE bỏ trường. */
+  reference: z.string().nullish(),
+  kind: z.string().nullish(),
   receivedOn: isoDate,
   amount: money,
   currency: z.string().default("VND"),

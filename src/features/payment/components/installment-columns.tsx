@@ -11,6 +11,7 @@ import { formatDate, formatDayMonth } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 
+import { remainderNoDueLabel } from "../installment-split";
 import {
   blocksHandover,
   handoverGrantedUnpaid,
@@ -92,8 +93,13 @@ export function InstallmentStatusCell({ row }: { row: Installment }) {
   );
 }
 
-/** Đợt chưa có hạn trả: đợt trả trước khi giao nói nó chờ đợt giao nào thay vì "Chưa có hạn" (accounting plan 1.2). */
+/**
+ * Đợt chưa có hạn trả: đợt trả trước khi giao nói nó chờ đợt giao nào thay vì "Chưa có hạn" (accounting plan 1.2); đợt con
+ * "phần còn lại" nói nó chờ giao bù (P8, BR-38, TT-21).
+ */
 function noDueDateLabel(row: Installment): string {
+  const remainder = remainderNoDueLabel(row);
+  if (remainder) return remainder;
   if (row.milestone !== "BEFORE_DELIVERY") return L.noDueDate;
   return row.deliveryBatchSeq != null ? L.beforeBatch(row.deliveryBatchSeq) : L.beforeDelivery;
 }

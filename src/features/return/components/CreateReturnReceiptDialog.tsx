@@ -24,7 +24,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { openDraftReceiptOf, returnErrorMessage } from "../errors";
 import { createReceiptInputSchema } from "../input-schemas";
 import { useCreateReturnReceipt } from "../mutations";
-import { returnsToDispatchOrigin } from "../selectors";
 import { useSingleChoiceDefault } from "../use-single-choice-default";
 import { useReceiptSourceReturns, useReturn, useReturnedShipments } from "../queries";
 
@@ -64,21 +63,18 @@ function CreateForm({
       sourceType: "RMA",
       returnRequestId: returnRequestId ?? "",
       shipmentId: "",
-      dispatchOrigin: false,
       warehouseId: "",
       quarantineLocationCode: "",
       note: "",
     },
   });
   const { errors } = form.formState;
-  const [sourceType, warehouseId, areaCode, dispatchOrigin, shipmentId] = useWatch({
+  const [sourceType, warehouseId, areaCode, shipmentId] = useWatch({
     control: form.control,
-    name: ["sourceType", "warehouseId", "quarantineLocationCode", "dispatchOrigin", "shipmentId"],
+    name: ["sourceType", "warehouseId", "quarantineLocationCode", "shipmentId"],
   });
   // RTO: kho nhận là kho đã xuất lô giao đã chọn (chốt 03/12/2026)
   const pickedShipment = shipments.data?.find((s) => s.shipmentId === shipmentId);
-  // WF-05 giao lại: lô giao hoàn về không do lỗi bên vận chuyển → về khu xuất hàng ban đầu, không hỏi khu cách ly
-  const toDispatch = sourceType === "SHIPMENT" && dispatchOrigin;
   const areas = useWarehouseAreas(
     warehouseId || undefined,
     useCan(WAREHOUSE_LOCATION_PERMISSIONS.read),
@@ -100,7 +96,8 @@ function CreateForm({
       {
         returnRequestId: values.sourceType === "RMA" ? values.returnRequestId : undefined,
         shipmentId: values.sourceType === "SHIPMENT" ? values.shipmentId : undefined,
-        quarantineLocationCode: toDispatch ? undefined : values.quarantineLocationCode,
+        // P7 (03 §4.2): mọi thùng hàng hoàn vào khu cách ly — kể cả lô giao thất bại
+        quarantineLocationCode: values.quarantineLocationCode,
         note: values.note,
       },
       {
@@ -164,12 +161,18 @@ function CreateForm({
                 const picked = shipments.data?.find((s) => s.shipmentId === value);
                 form.setValue("warehouseId", picked?.warehouseId ?? "");
                 form.setValue("quarantineLocationCode", "");
-                form.setValue("dispatchOrigin", returnsToDispatchOrigin(picked?.failureReason));
               }}
               empty={L.noSource}
               options={(shipments.data ?? []).map((s) => ({
                 value: s.shipmentId,
-                label: `${s.code ?? s.shipmentId} · ${s.orderNumber ?? ""}`,
+                // P7: lô có ngoại lệ chỉ nhận thùng khách từ chối — ghi rõ trên lựa chọn
+                label: [
+                  s.code ?? s.shipmentId,
+                  s.orderNumber,
+                  s.status === "DELIVERED_WITH_EXCEPTIONS" ? L.shipmentRefusedSuffix : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
               }))}
             />
           )}
@@ -202,27 +205,23 @@ function CreateForm({
           )}
         />
       )}
-      {toDispatch ? (
-        <p className="text-ink-secondary text-[0.8125rem]">{L.dispatchOrigin}</p>
-      ) : (
-        <Controller
-          control={form.control}
-          name="quarantineLocationCode"
-          render={({ field }) => (
-            <PickField
-              id="rr-area"
-              label={L.area}
-              placeholder={L.areaPlaceholder}
-              required
-              error={errors.quarantineLocationCode?.message}
-              value={field.value}
-              onChange={field.onChange}
-              empty={warehouseId && !areas.isPending ? L.noArea : undefined}
-              options={quarantine.map((area) => ({ value: area.locationCode, label: area.label }))}
-            />
-          )}
-        />
-      )}
+      <Controller
+        control={form.control}
+        name="quarantineLocationCode"
+        render={({ field }) => (
+          <PickField
+            id="rr-area"
+            label={L.area}
+            placeholder={L.areaPlaceholder}
+            required
+            error={errors.quarantineLocationCode?.message}
+            value={field.value}
+            onChange={field.onChange}
+            empty={warehouseId && !areas.isPending ? L.noArea : undefined}
+            options={quarantine.map((area) => ({ value: area.locationCode, label: area.label }))}
+          />
+        )}
+      />
       {openDraftId && (
         <p className="text-[0.8125rem]">
           <Link
