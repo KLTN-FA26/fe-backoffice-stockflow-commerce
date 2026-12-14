@@ -7,3 +7,5 @@ export { RefundDetail } from "./components/RefundDetail";
 export { RefundList } from "./components/RefundList";
 export { useOrderInstallments, useOrderRefund } from "./queries";
 export { ReceivablesList } from "./components/ReceivablesList";
+export { OrderPayablesSection } from "./components/credits/OrderPayablesSection";
+export { CustomerCreditList } from "./components/credits/CustomerCreditList";

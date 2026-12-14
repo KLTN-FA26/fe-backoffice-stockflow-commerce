@@ -1,12 +1,13 @@
 /**
- * Thẻ "Giao thiếu N thùng" — vòng đời + action-gating + nhãn thuần (docs 17 §4.16 bước 70–73, §5.8; GT-18, GT-20, TT-9).
+ * Thẻ "Giao thiếu N thùng" — vòng đời + action-gating + nhãn thuần (docs 17 §4.16 bước 70–73, §5.8; GT-18, GT-20, GT-43).
  *
- * Bảng "Chuyển tiếp cho phép" §5.8:
- * - Sent → Answered (khách chọn, hoặc quá hạn — bớt chọn sẵn), Superseded (sửa kết quả, số thiếu đổi), Expired.
- * - Answered → Executed (Sale bấm Thực hiện), Superseded, Expired.
- * - Executed, Superseded, Expired: cuối.
- * Sale chỉ "Thực hiện" thẻ `Answered`, và "Huỷ bớt" phần đã bớt của thẻ `Executed` (TT-9). Thẻ không chặn release đợt sau
- * (BR-40). UI-only — Backend phải re-check (SHORTFALL_CARD_NOT_ACTIONABLE, @RequiresPermission).
+ * Bảng "Chuyển tiếp cho phép" §5.8 sau GT-43 (hợp đồng API P8 §L1, 14/12/2026):
+ * - Sent → Executed (Sale chọn hướng và thực hiện trong một lệnh), Answered (quá hạn — bớt chọn sẵn), Superseded (sửa kết
+ *   quả, số thiếu đổi), Expired.
+ * - Answered (bớt chọn sẵn: trong ngưỡng / quá hạn) → Executed (Sale bấm Thực hiện), Superseded, Expired.
+ * - Executed, Superseded, Expired: cuối. Đã thực hiện là cuối cùng — không đổi hướng, không huỷ bớt (bỏ TT-9).
+ * Thẻ không chặn release đợt sau (BR-40). UI-only — Backend phải re-check (SHORTFALL_CARD_NOT_ACTIONABLE,
+ * @RequiresPermission).
  */
 
 import {
@@ -22,7 +23,7 @@ import type { ShortfallCard, ShortfallCardStatus, ShortfallChoice } from "./shor
 export const SHORTFALL_TRANSITIONS: Readonly<
   Record<ShortfallCardStatus, readonly ShortfallCardStatus[]>
 > = {
-  SENT: ["ANSWERED", "SUPERSEDED", "EXPIRED"],
+  SENT: ["EXECUTED", "ANSWERED", "SUPERSEDED", "EXPIRED"],
   ANSWERED: ["EXECUTED", "SUPERSEDED", "EXPIRED"],
   EXECUTED: [],
   SUPERSEDED: [],
@@ -30,42 +31,50 @@ export const SHORTFALL_TRANSITIONS: Readonly<
   UNKNOWN: [],
 };
 
-export type ShortfallAction = "execute" | "reverse";
+/** `choose`: thẻ SENT — Sale chọn hướng + thực hiện; `execute`: thẻ ANSWERED — thực hiện hướng đã chọn sẵn. */
+export type ShortfallAction = "choose" | "execute";
 
-type GatedCard = Pick<
-  ShortfallCard,
-  "status" | "choice" | "options" | "reductionId" | "reductionReversedAt"
->;
+type GatedCard = Pick<ShortfallCard, "status" | "choice" | "options">;
 
 /**
- * - "Thực hiện" (bước 73): thẻ `Answered`, đã có hướng, và hướng đó còn làm được (giao bù kèm đợt sau mất khi đợt sau vừa
- *   release — bước 72).
- * - "Huỷ bớt" (TT-9): thẻ đã thực hiện bằng bớt, bản ghi bớt chưa huỷ.
- * Cùng quyền quyết của ca giao thất bại (`sales-order-holds:UPDATE`); mọi Sale làm được, BE ghi "làm hộ" (BR-32).
+ * GT-43 (hợp đồng API P8 §L1) — cùng một lệnh `/execution`, cùng quyền quyết của ca giao thất bại
+ * (`sales-order-holds:UPDATE`); mọi Sale làm được, BE ghi "làm hộ" (BR-32):
+ * - "Chọn hướng xử lý": thẻ `Sent` còn ít nhất một hướng `available`.
+ * - "Thực hiện" (bước 73): thẻ `Answered`, đã có hướng (bớt chọn sẵn), và hướng đó còn làm được.
+ * Không còn "Huỷ bớt" — đã thực hiện là cuối cùng.
  */
 export function allowedShortfallActions(
   card: GatedCard,
   can: (code: PermissionCode) => boolean,
 ): ShortfallAction[] {
   if (!can(ORDER_PERMISSIONS.hold)) return [];
-  const actions: ShortfallAction[] = [];
+  if (card.status === "SENT") {
+    return card.options.some((option) => option.available) ? ["choose"] : [];
+  }
   const chosen = card.options.find((option) => option.choice === card.choice);
   if (
-    SHORTFALL_TRANSITIONS[card.status].includes("EXECUTED") &&
+    card.status === "ANSWERED" &&
     card.choice !== null &&
     (chosen === undefined || chosen.available)
   ) {
-    actions.push("execute");
+    return ["execute"];
   }
-  if (
-    card.status === "EXECUTED" &&
-    card.choice === "REDUCE" &&
-    card.reductionId !== null &&
-    card.reductionReversedAt === null
-  ) {
-    actions.push("reverse");
-  }
-  return actions;
+  return [];
+}
+
+/**
+ * Thân lệnh `/execution` (P8 §L1): thẻ SENT gửi `choice` (+ `targetBatchId` = `options[].targetBatchId` khi giao bù kèm đợt
+ * sau); thẻ ANSWERED chỉ gửi `version` (thực hiện như đã chọn).
+ */
+export function shortfallExecutionRequest(
+  card: Pick<ShortfallCard, "status" | "options" | "version">,
+  choice: ShortfallChoice | null,
+): { version: number | null; choice?: ShortfallChoice; targetBatchId?: string } {
+  if (card.status !== "SENT" || choice === null) return { version: card.version };
+  const option = card.options.find((entry) => entry.choice === choice);
+  const targetBatchId =
+    choice === "MAKE_UP_WITH_NEXT_BATCH" ? (option?.targetBatchId ?? undefined) : undefined;
+  return { version: card.version, choice, ...(targetBatchId ? { targetBatchId } : {}) };
 }
 
 /** Nhãn hướng (giao bù kèm đợt N có số đợt nếu BE trả). */
@@ -82,7 +91,7 @@ export function chosenLabel(card: Pick<ShortfallCard, "choice" | "options">): st
   return shortfallChoiceLabel(card.choice, option?.targetBatchSeq ?? null);
 }
 
-/** Câu ngưỡng (bước 70): hợp đồng cũ không áp (GT-27); không có dung sai → khách chọn. */
+/** Câu ngưỡng (bước 70): hợp đồng cũ không áp (GT-27); không có dung sai → Sale chọn (GT-43). */
 export function thresholdText(
   card: Pick<
     ShortfallCard,
@@ -114,9 +123,26 @@ export function mayHaveShortfallCards(order: {
 }
 
 /**
- * Giao bù đã thực hiện nhưng chưa có shipment giao bù (BE P7c chưa làm — `makeUpShipmentId` null): nói rõ "chờ tạo lô
- * giao bù" thay vì im lặng.
+ * P7c: tiến độ giao bù đã thực hiện chưa có shipment giao bù — chờ kho xuất kho (cùng đợt `makeUpTravelsWithBatchSeq`, hoặc
+ * chuyến riêng), hoặc đã xuất kho lúc `makeUpReleasedAt` và chờ bàn giao. null khi không phải giao bù / đã có shipment.
+ * `releasedAt` đã định dạng sẵn (giờ Việt Nam) do nơi gọi truyền vào.
  */
+export function makeUpProgressText(
+  card: Pick<
+    ShortfallCard,
+    "status" | "choice" | "makeUpShipmentId" | "makeUpTravelsWithBatchSeq" | "makeUpReleasedAt"
+  >,
+  releasedAt: string | null,
+): string | null {
+  if (!makeUpPending(card)) return null;
+  const P = SHORTFALL_LABELS.makeUpProgress;
+  if (card.makeUpReleasedAt && releasedAt) return P.released(releasedAt);
+  return card.makeUpTravelsWithBatchSeq !== null
+    ? P.waitingWithBatch(card.makeUpTravelsWithBatchSeq)
+    : P.waitingAlone;
+}
+
+/** Giao bù đã thực hiện nhưng chưa có shipment giao bù (`makeUpShipmentId` null). */
 export function makeUpPending(
   card: Pick<ShortfallCard, "status" | "choice" | "makeUpShipmentId">,
 ): boolean {

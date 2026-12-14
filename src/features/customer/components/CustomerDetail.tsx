@@ -19,7 +19,11 @@ import { CustomerOverviewPanel } from "./detail/CustomerOverviewPanel";
 import { CustomerSkusCard } from "./detail/CustomerSkusCard";
 import { SalesOwnerCard } from "./detail/SalesOwnerCard";
 
-function CustomerDetailContent({ id }: { id: string }) {
+import type { ReactNode } from "react";
+
+type CreditsSlot = (customerId: string) => ReactNode;
+
+function CustomerDetailContent({ id, creditsSlot }: { id: string; creditsSlot?: CreditsSlot }) {
   const canRead = useCan(CUSTOMER_PERMISSIONS.read);
   const can = usePermissionChecker();
   const query = useCustomer(id, { enabled: canRead });
@@ -67,16 +71,17 @@ function CustomerDetailContent({ id }: { id: string }) {
           canApprove={can(VARIANT_PERMISSIONS.approve)}
         />
       </div>
-      <CustomerDetailTabs customer={customer} can={can} />
+      <CustomerDetailTabs customer={customer} can={can} creditsSlot={creditsSlot} />
       <CustomerEditDialog customer={customer} open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
 }
 
-export function CustomerDetail({ id }: { id: string }) {
+/** `creditsSlot`: tab "Khoản trừ" (P8) do chỗ ghép `components/backoffice/CustomerDetailWithCredits` truyền vào. */
+export function CustomerDetail({ id, creditsSlot }: { id: string; creditsSlot?: CreditsSlot }) {
   return (
     <PermissionBoundary permissions={[CUSTOMER_PERMISSIONS.viewPage]}>
-      <CustomerDetailContent id={id} />
+      <CustomerDetailContent id={id} creditsSlot={creditsSlot} />
     </PermissionBoundary>
   );
 }

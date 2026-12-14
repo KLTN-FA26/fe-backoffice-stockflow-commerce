@@ -1,7 +1,8 @@
 /**
  * Chi tiết đơn — khối "Ca giao thất bại" (P7, docs 17 §4.15, §5.7) và "Thẻ giao thiếu" (§4.16, §5.8): ca P7 với nút "Ghi
  * quyết định" theo `allowedDecisions` + quyền, hộp thoại quyết định (lọc theo nhóm lỗi, phí khoá khi do bên bán), lịch sử
- * quyết định + rút; ca cũ D58 chỉ đọc; thẻ giao thiếu (Thực hiện / Huỷ bớt); "Đóng phần thất lạc" (Q-12, F-5).
+ * quyết định + rút (GT-44: báo huỷ phí giao lại); ca cũ D58 chỉ đọc; thẻ giao thiếu (GT-43: Sale chọn hướng + thực hiện một
+ * lần, không đổi / huỷ được); "Đóng phần thất lạc" (Q-12, F-5).
  */
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -153,6 +154,27 @@ describe("OrderDetail — Ca giao thất bại P7: hiển thị + gating (§5.7)
     expect(within(history).getByText(/Lan \(làm hộ\)/)).toBeInTheDocument();
     expect(within(history).getByText(/Khách đổi ý/)).toBeInTheDocument();
   });
+
+  it("GT-44: rút quyết định có phí → báo phí giao lại bị huỷ, phần đã trả thành số phải trả khách", async () => {
+    const decision = {
+      decisionId: "d-2",
+      seq: 1,
+      decision: "REDELIVER_SEPARATE",
+      faultGroup: "CUSTOMER",
+      redeliveryFee: 500000,
+      redeliveryFeeTax: 40000,
+      feeInstallmentId: "fee-1",
+      decidedAt: "2026-12-11T03:00:00Z",
+    };
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [
+      { ...openCase, status: "REDELIVERY", decisions: [decision] },
+    ]);
+    const section = await failureSection();
+    await userEvent.click(await within(section).findByRole("button", { name: "Rút quyết định" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/Phí giao lại 500\.000.*sẽ bị huỷ/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/thành số tiền phải trả khách/)).toBeInTheDocument();
+  });
 });
 
 describe("OrderDetail — Ghi quyết định (bước 64–66)", () => {
@@ -249,12 +271,12 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
       { choice: "REDUCE", available: true },
     ],
     choice: "REDUCE",
-    choiceSource: "CUSTOMER",
+    choiceSource: "UNDER_THRESHOLD",
     chooseDueOn: "2026-12-19",
     version: 2,
   };
 
-  it("Sale: thẻ chờ thực hiện → nút Thực hiện gửi {version}", async () => {
+  it("Sale: thẻ bớt chọn sẵn (ANSWERED) → nút Thực hiện gửi {version}, nhắc là cuối cùng", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: { ...card, status: "EXECUTED" } });
     await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [card]);
     const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
@@ -262,6 +284,7 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
     expect(within(section).getByText(/Bị từ chối — ướt/)).toBeInTheDocument();
     await userEvent.click(within(section).getByRole("button", { name: "Thực hiện" }));
     const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/quyết định cuối cùng/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Thực hiện" }));
     expect(post).toHaveBeenCalledWith(
       `${DETAIL_PATH}/shortfall-cards/card-1/execution`,
@@ -270,13 +293,49 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
     );
   });
 
-  it("đã bớt → Huỷ bớt (lý do bắt buộc); Quản lý kho không thấy nút", async () => {
+  it("GT-43: thẻ SENT → Sale chọn hướng (kèm đợt sau gửi targetBatchId) và thực hiện một lần", async () => {
+    const sent = {
+      ...card,
+      status: "SENT",
+      choice: null,
+      choiceSource: null,
+      options: [
+        {
+          choice: "MAKE_UP_WITH_NEXT_BATCH",
+          available: true,
+          targetBatchSeq: 2,
+          targetBatchId: "b-2",
+        },
+        { choice: "MAKE_UP_SEPARATE", available: true },
+        { choice: "REDUCE", available: true },
+      ],
+    };
+    const post = vi.spyOn(api, "post").mockResolvedValue({ data: { ...sent, status: "EXECUTED" } });
+    await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [sent]);
+    const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
+    expect(await within(section).findByText("Chờ Sale xử lý")).toBeInTheDocument();
+    expect(within(section).queryByRole("button", { name: "Huỷ bớt" })).not.toBeInTheDocument();
+    await userEvent.click(within(section).getByRole("button", { name: "Chọn hướng xử lý" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/không đổi được hướng và không huỷ được/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Thống nhất hướng này với khách trước/)).toBeInTheDocument();
+    const submit = within(dialog).getByRole("button", { name: "Thực hiện" });
+    expect(submit).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Giao bù kèm đợt 2/ }));
+    await userEvent.click(submit);
+    expect(post).toHaveBeenCalledWith(
+      `${DETAIL_PATH}/shortfall-cards/card-1/execution`,
+      { version: 2, choice: "MAKE_UP_WITH_NEXT_BATCH", targetBatchId: "b-2" },
+      expect.anything(),
+    );
+  });
+
+  it("GT-43: thẻ đã thực hiện bằng bớt → không có nút nào (bớt là cuối cùng)", async () => {
     const executed = { ...card, status: "EXECUTED", reductionId: "r-1" };
     await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [executed]);
     const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
-    await userEvent.click(await within(section).findByRole("button", { name: "Huỷ bớt" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Huỷ bớt" })).toBeDisabled();
+    expect(await within(section).findByText("Giao thiếu 3 thùng")).toBeInTheDocument();
+    expect(within(section).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("Quản lý kho → thấy thẻ, không nút", async () => {

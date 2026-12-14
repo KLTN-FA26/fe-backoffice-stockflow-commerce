@@ -7,6 +7,7 @@ import { Undo2 } from "lucide-react";
 import { FAILURE_CASE_LABELS, FAILURE_CASE_LIMITS } from "@/constants";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -29,11 +30,14 @@ const W = FAILURE_CASE_LABELS.withdraw;
 interface Target {
   failure: Pick<DeliveryFailureCase, "orderId" | "caseId" | "version">;
   decisionId: string;
+  /** Phí giao lại của quyết định đã định dạng (kèm thuế); null = quyết định không có phí. */
+  fee: string | null;
 }
 
 /**
- * "Rút quyết định" giao lại trước khi kho release (docs 17 §4.15 bước 67): ca về "Chờ Sale quyết định", phí đã ghi giữ
- * nguyên. UI-only — Backend phải re-check (409 DELIVERY_FAILURE_ALREADY_RELEASED).
+ * "Rút quyết định" giao lại trước khi kho release (docs 17 §4.15 bước 67): ca về "Chờ Sale quyết định". GT-44 (hợp đồng
+ * API P8 §L2): quyết định có phí → khoản phí giao lại của nó bị huỷ, phần khách đã trả thành số tiền phải trả khách
+ * (`FEE_CANCELLED`). UI-only — Backend phải re-check (409 DELIVERY_FAILURE_ALREADY_RELEASED).
  */
 export function WithdrawDecisionAction({ target }: { target: Target }) {
   const mutation = useWithdrawFailureDecision();
@@ -120,6 +124,12 @@ function WithdrawForm({
           form.setValue("reason", next, { shouldValidate: true, shouldTouch: true })
         }
       />
+      {target.fee && (
+        <Notice tone="warning">
+          <p className="font-medium">{W.feeCancelled(target.fee)}</p>
+          <p className="mt-1">{W.feePaidBecomesPayable}</p>
+        </Notice>
+      )}
       {errors.refusal && <OrderRefusalAlert view={errors.refusal} />}
     </FormDialogBody>
   );

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Calculator, Undo2, Wallet } from "lucide-react";
+import { Calculator, HandCoins, Undo2, Wallet } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
+import { PAYABLE_LABELS } from "@/constants/labels-payment-credit";
 import { PAYMENT_REFUND_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -26,6 +27,7 @@ import { allowedRefundActions, allowedRefundRecordActions } from "../lifecycle";
 import { useOrderRefund } from "../queries";
 
 import { REFUND_COPY } from "./copy";
+import { OrderPayablesSection } from "./credits/OrderPayablesSection";
 import { InfoRow, MoneyCell, RefundStateDot } from "./primitives";
 import { RecordRefundDialog } from "./RecordRefundDialog";
 import { RefundRecords } from "./RefundRecords";
@@ -67,6 +69,11 @@ function RefundDetailContent({ orderId }: { orderId: string }) {
       <h1 className="sr-only">{`${L.pageTitle} ${refund.orderNumber}`}</h1>
       <div className={DETAIL_GRID_CLASS}>
         <div className="min-w-0 space-y-5">
+          {(refund.payables ?? []).length > 0 && (
+            <DetailSection title={PAYABLE_LABELS.title} icon={HandCoins}>
+              <OrderPayablesSection orderId={refund.orderId} showFigures={false} />
+            </DetailSection>
+          )}
           {(refund.settlements ?? []).length > 0 && (
             <DetailSection title={L.settlements} icon={Calculator}>
               <RefundSettlements refund={refund} />
@@ -110,6 +117,10 @@ function RefundDetailContent({ orderId }: { orderId: string }) {
               </InfoRow>
               <InfoRow label={L.refunded}>
                 <MoneyCell amount={refund.refunded} currency={refund.currency} />
+              </InfoRow>
+              {/* P8 (BR-39, docs 15 §5.2): phần khách giữ làm khoản trừ không còn phải hoàn */}
+              <InfoRow label={PAYABLE_LABELS.figures.credited}>
+                <MoneyCell amount={refund.credited ?? 0} currency={refund.currency} />
               </InfoRow>
               <InfoRow label={L.remaining}>
                 <MoneyCell amount={refund.remaining} currency={refund.currency} />

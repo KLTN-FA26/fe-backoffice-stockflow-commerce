@@ -1,18 +1,13 @@
 /**
- * Thẻ "Giao thiếu N thùng" — DTO `ShortfallCardResponse` (hợp đồng API P7 §C; docs 17 §4.16, §5.8) + input "Huỷ bớt"
- * (`POST /orders/{id}/reductions/{reductionId}/reversal`, TT-9).
+ * Thẻ "Giao thiếu N thùng" — DTO `ShortfallCardResponse` (hợp đồng API P7 §C, P8 §L1; docs 17 §4.16, §5.8) + input "Chọn
+ * hướng xử lý" của Sale (GT-43: `POST …/shortfall-cards/{cardId}/execution` `{ version, choice, targetBatchId? }`).
  *
  * Field vắng (Jackson non_null) → null; enum lạ đọc dễ dãi: trạng thái lạ → "UNKNOWN" (không thao tác), hướng lạ bị bỏ.
  */
 
 import { z } from "zod";
 
-import {
-  SHORTFALL_CARD_STATUSES,
-  SHORTFALL_CHOICES,
-  SHORTFALL_LABELS,
-  SHORTFALL_LIMITS,
-} from "@/constants";
+import { SHORTFALL_CARD_STATUSES, SHORTFALL_CHOICES, SHORTFALL_LABELS } from "@/constants";
 import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
 
 type ShortfallChoice = (typeof SHORTFALL_CHOICES)[number];
@@ -39,6 +34,8 @@ const optionSchema = z.object({
   available: z.boolean(),
   targetBatchSeq: z.number().int().nullish(),
   note: z.string().nullish(),
+  /** P8 §L1: đợt đi kèm của MAKE_UP_WITH_NEXT_BATCH — gửi lại nguyên giá trị này làm `targetBatchId`. */
+  targetBatchId: z.string().nullish(),
 });
 
 export const shortfallCardSchema = z
@@ -71,8 +68,17 @@ export const shortfallCardSchema = z
     makeUpShipmentId: z.string().nullish(),
     makeUpShipmentCode: z.string().nullish(),
     reductionId: z.string().nullish(),
+    /** Chỉ còn trên bớt đã huỷ trước 14/12/2026 (GT-43: bớt là cuối cùng). */
     reductionReversedAt: z.string().nullish(),
     version: z.number().int().nullish(),
+    /**
+     * P7c (BE `ShortfallCardResponse`): đợt mà giao bù đi cùng (MAKE_UP_WITH_NEXT_BATCH — đợt đã chọn, hoặc đợt kế tiếp còn
+     * chưa xuất kho khi đợt đã chọn vừa xuất); lúc kho xuất kho giao bù (null khi còn chờ hàng / chờ đợt); chọn "kèm đợt
+     * sau" nhưng không còn đợt nào chưa xuất kho → thực hiện thành giao bù riêng (chủ dự án 12/12/2026).
+     */
+    makeUpTravelsWithBatchSeq: z.number().int().nullish(),
+    makeUpReleasedAt: z.string().nullish(),
+    makeUpSwitchedToSeparate: z.boolean().nullish(),
   })
   .transform((dto) => ({
     ...dto,
@@ -98,6 +104,7 @@ export const shortfallCardSchema = z
           available: option.available,
           targetBatchSeq: option.targetBatchSeq ?? null,
           note: option.note ?? null,
+          targetBatchId: option.targetBatchId ?? null,
         },
       ];
     }),
@@ -113,6 +120,9 @@ export const shortfallCardSchema = z
     reductionId: dto.reductionId ?? null,
     reductionReversedAt: dto.reductionReversedAt ?? null,
     version: dto.version ?? null,
+    makeUpTravelsWithBatchSeq: dto.makeUpTravelsWithBatchSeq ?? null,
+    makeUpReleasedAt: dto.makeUpReleasedAt ?? null,
+    makeUpSwitchedToSeparate: dto.makeUpSwitchedToSeparate ?? false,
   }));
 
 export const shortfallCardListSchema = z.array(shortfallCardSchema);
@@ -121,12 +131,21 @@ export type ShortfallCard = z.output<typeof shortfallCardSchema>;
 export type ShortfallCardStatus = ShortfallCard["status"];
 export type { ShortfallChoice };
 
-/** Huỷ bớt (TT-9): lý do bắt buộc. */
-export const reductionReversalSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, SHORTFALL_LABELS.reversal.reasonRequired)
-    .max(SHORTFALL_LIMITS.reversalReasonMax, SHORTFALL_LABELS.reversal.reasonTooLong),
-});
-export type ReductionReversalValues = z.infer<typeof reductionReversalSchema>;
+type ShortfallOption = ShortfallCard["options"][number];
+
+/**
+ * GT-43 (hợp đồng API P8 §L1): trên thẻ `SENT` Sale chọn đúng một hướng `available` của `options[]` — lệnh chọn cũng là
+ * lệnh thực hiện, không đổi lại được. UI-only — Backend phải re-check (400 VALIDATION_FAILED `choice`, 409
+ * SHORTFALL_CARD_NOT_ACTIONABLE).
+ */
+export function buildShortfallChoiceSchema(options: readonly ShortfallOption[]) {
+  const E = SHORTFALL_LABELS.execute;
+  return z
+    .object({ choice: z.enum(SHORTFALL_CHOICES, { error: E.choiceRequired }) })
+    .superRefine((value, ctx) => {
+      const option = options.find((entry) => entry.choice === value.choice);
+      if (!option || !option.available)
+        ctx.addIssue({ code: "custom", path: ["choice"], message: E.choiceUnavailable });
+    });
+}
+export type ShortfallChoiceValues = z.infer<ReturnType<typeof buildShortfallChoiceSchema>>;

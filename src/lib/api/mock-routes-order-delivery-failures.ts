@@ -1,12 +1,12 @@
 /**
- * Mock routes — ca giao thất bại + thẻ "Giao thiếu N thùng" (hợp đồng API P7 §A, §C) và đóng phần thất lạc (Q-12). Chỉ dùng
- * khi USE_MOCK=true.
+ * Mock routes — ca giao thất bại + thẻ "Giao thiếu N thùng" (hợp đồng API P7 §A, §C, P8 §L) và đóng phần thất lạc
+ * (Q-12). Chỉ dùng khi USE_MOCK=true.
  *
  * Mock không dựng ca / thẻ: BE mở ca khi tài xế ghi shipment `DELIVERY_FAILED` và lập thẻ khi shipment `DELIVERED_WITH_
- * EXCEPTIONS` — luồng mà mock chưa có, không bịa. Danh sách luôn rỗng; mọi lệnh trên ca / thẻ / bản ghi bớt lạ trả 404 như
- * BE (`DELIVERY_FAILURE_CASE_NOT_FOUND`, `SHORTFALL_CARD_NOT_FOUND`, `NOT_FOUND`); đóng phần thất lạc trả 409
- * ORDER_SHIPMENT_NOT_LOST_CLOSABLE. Endpoint D58 đã bỏ (`/redelivery`, `/redelivery-withdrawal`, `/cancellation`) không
- * còn route — gọi tới là lỗi như BE.
+ * EXCEPTIONS` — luồng mà mock chưa có, không bịa. Danh sách luôn rỗng; mọi lệnh trên ca / thẻ lạ trả 404 như BE
+ * (`DELIVERY_FAILURE_CASE_NOT_FOUND`, `SHORTFALL_CARD_NOT_FOUND`); đóng phần thất lạc trả 409
+ * ORDER_SHIPMENT_NOT_LOST_CLOSABLE. Endpoint đã bỏ không còn route — gọi tới là lỗi như BE: D58 (`/redelivery`,
+ * `/redelivery-withdrawal`, `/cancellation`) và GT-43 (hợp đồng API P8 §L1: huỷ bớt `/reductions/:id/reversal`).
  *
  * Phải đăng ký TRƯỚC `/orders/:id` (`/orders/delivery-failures`, `/orders/shortfall-cards` là segment tĩnh).
  */
@@ -61,11 +61,6 @@ export function registerOrderDeliveryFailureMockRoutes(): void {
     "POST",
     "/orders/:id/shortfall-cards/:cardId/execution",
     onOrder(() => fail(404, "SHORTFALL_CARD_NOT_FOUND", "Shortfall card not found")),
-  );
-  registerMockRoute(
-    "POST",
-    "/orders/:id/reductions/:reductionId/reversal",
-    onOrder(() => fail(404, "NOT_FOUND", "Resource not found")),
   );
 
   // Đóng phần thất lạc (Q-12, F-5): đơn mock không có lô LOST → slot tải tệp và lệnh đều 409 như BE với lô không đóng được

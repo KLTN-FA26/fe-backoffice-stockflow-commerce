@@ -7,9 +7,9 @@ import {
   ADMIN_ROUTES,
   ORDER_PERMISSIONS,
   PAGE_SIZE,
-  SHORTFALL_CARD_STATUSES,
   SHORTFALL_LABELS,
   SHORTFALL_LIMITS,
+  SHORTFALL_WORK_STATUSES,
 } from "@/constants";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useCan } from "@/lib/auth";
@@ -32,15 +32,16 @@ import { buildShortfallColumns } from "./shortfall-columns";
 
 const L = SHORTFALL_LABELS;
 const ROUTE_SEGMENT = ADMIN_ROUTES.orders.shortfallCards.split("/").at(-1);
-type Status = (typeof SHORTFALL_CARD_STATUSES)[number];
-const STATUS_OPTIONS = SHORTFALL_CARD_STATUSES.map((value) => ({
+type Status = (typeof SHORTFALL_WORK_STATUSES)[number];
+const STATUS_OPTIONS = SHORTFALL_WORK_STATUSES.map((value) => ({
   value,
   label: L.statuses[value],
 }));
 
 /**
- * "Thẻ giao thiếu chờ thực hiện" (P7, docs 17 §4.16 bước 73; BE `GET /orders/shortfall-cards?status&responsibleToMe`):
- * mặc định `ANSWERED` — khách đã chọn / bớt chọn sẵn, chờ Sale. Danh sách chỉ dẫn sang khối thẻ của chi tiết đơn.
+ * "Thẻ giao thiếu chờ Sale" (P7, docs 17 §4.16 bước 72–73; GT-43, hợp đồng API P8 §L1; BE `GET /orders/shortfall-cards
+ * ?status&responsibleToMe`): hai tab `SENT` (chờ Sale chọn hướng) / `ANSWERED` (bớt chọn sẵn, chờ thực hiện); mặc định
+ * `ANSWERED`. Danh sách chỉ dẫn sang khối thẻ của chi tiết đơn — chọn / thực hiện ở đó.
  */
 export function ShortfallCardList() {
   useBreadcrumbLabel(ROUTE_SEGMENT, L.list.title);
@@ -56,7 +57,7 @@ function ShortfallCardListContent() {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [status, setStatus] = useQueryState(
     "status",
-    parseAsStringLiteral(SHORTFALL_CARD_STATUSES).withDefault("ANSWERED"),
+    parseAsStringLiteral(SHORTFALL_WORK_STATUSES).withDefault("ANSWERED"),
   );
   const responsible = useResponsibleToMeFilter();
   const query = useShortfallCards(

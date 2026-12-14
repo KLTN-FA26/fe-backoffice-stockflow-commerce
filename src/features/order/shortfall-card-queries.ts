@@ -1,6 +1,6 @@
 /**
- * Thẻ "Giao thiếu N thùng" — query + mutation hooks. Key nằm dưới `orderKeys.all`: thực hiện / huỷ bớt đổi dòng đơn, đợt
- * giao và đợt thanh toán của đơn nên invalidate cả đơn; ô đếm việc Sale và hàng giữ / task lấy hàng (giao bù) cũng đổi.
+ * Thẻ "Giao thiếu N thùng" — query + mutation hooks. Key nằm dưới `orderKeys.all`: thực hiện (bớt / giao bù) đổi dòng đơn,
+ * đợt giao và đợt thanh toán của đơn nên invalidate cả đơn; ô đếm việc Sale và hàng giữ / task lấy hàng (giao bù) cũng đổi.
  */
 
 import { useQuery } from "@tanstack/react-query";
@@ -17,14 +17,9 @@ import {
   executeShortfallCard,
   listOrderShortfallCards,
   listShortfallCards,
-  reverseReduction,
 } from "./shortfall-card-api";
 
-import type {
-  ExecuteShortfallCardInput,
-  ListShortfallCardParams,
-  ReverseReductionInput,
-} from "./shortfall-card-api";
+import type { ExecuteShortfallCardInput, ListShortfallCardParams } from "./shortfall-card-api";
 import type { ShortfallCard } from "./shortfall-card-schemas";
 
 export const shortfallCardKeys = {
@@ -74,9 +69,3 @@ export const useExecuteShortfallCard = createMutation<ExecuteShortfallCardInput,
     showErrorToast: false,
   },
 );
-
-export const useReverseReduction = createMutation<ReverseReductionInput, void>(reverseReduction, {
-  invalidate: [...SHORTFALL_INVALIDATIONS],
-  successMessage: SHORTFALL_LABELS.reversal.success,
-  showErrorToast: false,
-});

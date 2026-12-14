@@ -83,6 +83,17 @@ export function activeDecision(
   return [...decisions].reverse().find((entry) => entry.withdrawnAt === null) ?? null;
 }
 
+/**
+ * GT-44 (hợp đồng API P8 §L2): rút quyết định giao lại có phí > 0 thì khoản phí của nó bị huỷ — số phí (net, thuế) để báo
+ * trước trong hộp thoại rút; null = quyết định không có phí (không có gì bị huỷ).
+ */
+export function withdrawnFee(
+  entry: Pick<FailureDecisionEntry, "redeliveryFee" | "redeliveryFeeTax">,
+): { fee: number; tax: number | null } | null {
+  if (entry.redeliveryFee === null || entry.redeliveryFee <= 0) return null;
+  return { fee: entry.redeliveryFee, tax: entry.redeliveryFeeTax };
+}
+
 export type FailureCaseAction = "decide" | "withdraw";
 
 /**
