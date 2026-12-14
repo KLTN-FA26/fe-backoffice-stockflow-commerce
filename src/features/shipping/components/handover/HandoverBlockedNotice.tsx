@@ -15,7 +15,9 @@ const B = UI_LABELS.shipping.waybill.blocked;
 /**
  * BE từ chối bàn giao CẢ XE (409 LOAD_HANDOVER_BLOCKED, docs 09 BR-18: tất cả hoặc không): liệt kê từng đơn chưa được
  * phép đi (`details.orders[]`) kèm lý do — chưa thu đợt trước khi giao (số tiền còn thiếu, đợt giao), chưa tới ngày mở cửa
- * sổ giao (ngày), đơn đang treo. Muốn xe đi mà không có đơn đó thì dỡ kiện của nó bằng huỷ có kiểm soát xe.
+ * sổ giao (ngày), đơn đang treo; lý do của cả xe theo hợp đồng P2 (BR-23: `LOAD_NOT_ASSIGNED` chưa phân xe & tài xế,
+ * `LOAD_DRIVER_NOT_ELIGIBLE` tài xế không còn hợp lệ) có câu riêng ở `handover-blocks.ts`. Muốn xe đi mà không có đơn đó thì
+ * gỡ lô khỏi xe (BR-40).
  */
 export function HandoverBlockedNotice({
   orders,

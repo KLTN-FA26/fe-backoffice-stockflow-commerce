@@ -12,6 +12,8 @@ import {
 import { ApiError } from "@/lib/api/error";
 import { parseLabelCode } from "@/lib/label-code";
 
+import { busyErrorMessage } from "./assignment-errors";
+
 type KnownErrorCode = Exclude<keyof typeof SHIPPING_ERROR_MESSAGES, "generic" | "shipmentRefused">;
 
 function isKnownErrorCode(code: string): code is KnownErrorCode {
@@ -54,6 +56,8 @@ export function shippingErrorMessage(error: unknown, scannedCode?: string): stri
   }
   const label = labelErrorMessage(error, scannedCode);
   if (label) return label;
+  const busy = busyErrorMessage(error);
+  if (busy) return busy;
   const shipmentCode = shipmentCodeOf(error);
   if (!isKnownErrorCode(error.code)) {
     return shipmentCode
@@ -132,10 +136,10 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   // Mốc hành trình (BE #569): chuyến đã đổi ở nơi khác (xe chưa rời kho, mốc vừa được ghi) → tải lại
   "TRACKING_MILESTONE_LOAD_NOT_DISPATCHED",
   "TRACKING_MILESTONE_ALREADY_RECORDED",
-  // WF4-DRIVER: tên tài xế vừa bị xoá / chưa có ở nơi khác → tải lại để dòng "Thiếu …" đúng
-  "LOAD_DRIVER_MISSING",
-  // SPEC 04/12/2026: chuyến đổi sau lần in / biển số vừa bị xoá / bộ chứng từ chưa in → tải lại để dòng "in lại" đúng
-  "LOAD_PLATE_MISSING",
+  // Hợp đồng P2 (BR-23, BR-49): chuyến vừa bị bỏ phân xe / đổi trạng thái / tài xế hết hợp lệ ở nơi khác → tải lại
+  "LOAD_NOT_ASSIGNED",
+  "LOAD_DRIVER_NOT_ELIGIBLE",
+  // SPEC 04/12/2026: chuyến đổi sau lần in / bộ chứng từ chưa in → tải lại để dòng "in lại" đúng
   "LOAD_DOCUMENTS_NOT_PRINTED",
   "LOAD_DOCUMENTS_OUTDATED",
   "LOAD_DOCUMENTS_NOT_CONFIRMED",

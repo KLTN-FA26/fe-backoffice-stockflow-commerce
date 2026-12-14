@@ -30,7 +30,7 @@ const P = UI_LABELS.shipping.pack;
 
 /**
  * Nút hành động của chuyến (góc phải-trên, mode-a §4.3, quy tắc split 04/12/2026): MỘT nút chính + "▾" mở các việc còn lại.
- * Xe đã đặt: nút chính là việc kế tiếp của bộ chứng từ — "In bộ chứng từ bàn giao", hoặc "Xác nhận bàn giao" khi bộ đã in còn
+ * Chuyến đã phân xe: nút chính là việc kế tiếp của bộ chứng từ — "In bộ chứng từ bàn giao", hoặc "Xác nhận bàn giao" khi bộ đã in còn
  * khớp chuyến; việc kia, sơ đồ xếp xe, phiếu xếp (PDF) và biên bản nằm trong danh sách. Chuyến khác: nút chính là biên bản.
  * Gate theo `allowedLoadActions` (quyền + trạng thái) — không rải if/else trong JSX. Backend phải re-check (BR-18, BR-37).
  */
@@ -50,10 +50,12 @@ export function LoadActions({
   /** Cùng một lần in bộ chứng từ nhưng lưu file về máy thay vì mở tab mới. */
   onDownloadPack: () => void;
   printing: boolean;
-  /** Mở hộp thoại sửa thiếu sót của dòng "Thiếu …" (tài xế, biển số, mã vận đơn). */
+  /** Mở hộp thoại sửa thiếu sót của dòng "Thiếu …" (đổi xe / tài xế). */
   onOpen: (dialog: LoadDialogKind) => void;
 }) {
   const printPack = hasLoadAction(actions, "printPack");
+  // Dòng "Thiếu …" chỉ bấm được khi người xem đổi được xe / tài xế (quyền + trạng thái)
+  const fixLines = hasLoadAction(actions, "reassign") ? onOpen : undefined;
   const viewPack = hasLoadAction(actions, "viewPack");
   const handover = hasLoadAction(actions, "handover");
   const sheet = loadingSheetOf(load, useShippingActor());
@@ -119,7 +121,7 @@ export function LoadActions({
       href={ADMIN_ROUTES.loads.manifest(load.loadId)}
     />
   );
-  // Xe đã đặt: bộ đã in còn khớp → nút chính là xác nhận; còn lại → in bộ chứng từ. Chuyến khác: biên bản.
+  // Đã phân xe: bộ đã in còn khớp → nút chính là xác nhận; còn lại → in bộ chứng từ. Chuyến khác: biên bản.
   const handoverFirst = !!handoverItem && isPackCurrent(load);
   const primary = handoverFirst ? handoverItem : printItem || viewPackItem || manifestItem;
   const manifestInMenu = primary !== manifestItem;
@@ -158,7 +160,7 @@ export function LoadActions({
         {manifestInMenu && manifestItem}
       </SplitActions>
       {/* R7: vì sao nút khoá, nói ngay dưới nút chứ không chỉ ở `title` (S18-1, FE#291 U45 / U82) */}
-      {(printPack || handover) && <HandoverMissing load={load} onOpen={onOpen} />}
+      {(printPack || handover) && <HandoverMissing load={load} onOpen={fixLines} />}
     </div>
   );
 }

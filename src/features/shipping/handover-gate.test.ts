@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   blockedOrder,
-  bookedComplete,
+  assignedLoad,
   documentPack,
   ftlLoad,
   packPrintedLoad,
@@ -11,8 +11,8 @@ import { loadShipment, parcel } from "./__fixtures__/load";
 import { handoverBlockers } from "./handover-gate";
 import { isPackCurrent, isPackOutdated, packMissing, reprintCount } from "./handover-pack";
 
-describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-18, SPEC 04/12/2026 §6.2)", () => {
-  it("đủ tài xế / biển số / mã vận đơn, bộ chứng từ đã in còn khớp, không đơn bị chặn → không có lý do", () => {
+describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-18, BR-23, SPEC 04/12/2026 §6.2)", () => {
+  it("đã phân xe & tài xế, bộ chứng từ đã in còn khớp, không đơn bị chặn → không có lý do", () => {
     expect(handoverBlockers(packPrintedLoad())).toEqual([]);
   });
 
@@ -22,17 +22,27 @@ describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-
     ]);
   });
 
-  it("thiếu tên tài xế, biển số, mã vận đơn: mỗi thứ một dòng, theo thứ tự tài xế → biển số → mã vận đơn", () => {
-    const blockers = handoverBlockers(
-      packPrintedLoad({ driverName: undefined, vehiclePlate: undefined, waybillNo: undefined }),
-    );
-    expect(blockers).toEqual([{ kind: "driver" }, { kind: "plate" }, { kind: "waybill" }]);
+  it("chưa phân xe / tài xế (BR-23, BE 409 LOAD_NOT_ASSIGNED): một dòng, không còn mã vận đơn", () => {
+    for (const patch of [{ driverName: undefined }, { vehiclePlate: undefined }]) {
+      expect(handoverBlockers(packPrintedLoad(patch))).toEqual([{ kind: "notAssigned" }]);
+    }
+    expect(handoverBlockers(packPrintedLoad({ waybillNo: undefined }))).toEqual([]);
   });
 
-  it("chuỗi trắng cũng là thiếu (BE 409 LOAD_DRIVER_MISSING / LOAD_PLATE_MISSING / LOAD_WAYBILL_MISSING)", () => {
-    expect(
-      packMissing(bookedComplete({ driverName: "  ", vehiclePlate: "", waybillNo: " " })),
-    ).toEqual(["driver", "plate", "waybill"]);
+  it("chuỗi trắng cũng là chưa phân", () => {
+    expect(packMissing(assignedLoad({ driverName: "  ", vehiclePlate: "" }))).toEqual([
+      "notAssigned",
+    ]);
+  });
+
+  it("tài xế đã phân không còn hợp lệ (BE `missingForPack` DRIVER_NOT_ELIGIBLE, 409 LOAD_DRIVER_NOT_ELIGIBLE)", () => {
+    expect(handoverBlockers(packPrintedLoad({ missingForPack: ["DRIVER_NOT_ELIGIBLE"] }))).toEqual([
+      { kind: "driverNotEligible" },
+    ]);
+    // Mã cũ của BE trước XR-2 không còn chặn
+    expect(packMissing(assignedLoad({ missingForPack: ["DRIVER", "PLATE", "WAYBILL"] }))).toEqual(
+      [],
+    );
   });
 
   it("còn thùng cần in lại nhãn: số thùng đếm từ kiện trên xe", () => {
@@ -55,7 +65,7 @@ describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-
   });
 
   it("chưa in bộ chứng từ → documents; in rồi mà chuyến đổi → documentsOutdated", () => {
-    expect(handoverBlockers(bookedComplete())).toEqual([{ kind: "documents" }]);
+    expect(handoverBlockers(assignedLoad())).toEqual([{ kind: "documents" }]);
     const outdated = packPrintedLoad({ documentPack: documentPack({ current: false }) });
     expect(handoverBlockers(outdated)).toEqual([{ kind: "documentsOutdated" }]);
     expect(isPackOutdated(outdated)).toBe(true);
@@ -70,7 +80,7 @@ describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-
   });
 
   it("BE cũ chưa trả documentPack: coi như chưa in (không đoán là đã in)", () => {
-    const old = ftlLoad({ waybillNo: "VD-1", documentPack: undefined });
+    const old = ftlLoad({ documentPack: undefined });
     expect(handoverBlockers(old)).toEqual([{ kind: "documents" }]);
   });
 });

@@ -2,20 +2,22 @@
 
 import { LOAD_STATUS } from "@/constants";
 
-import { BookingDialog } from "../ftl/BookingDialog";
-import { CancelBookingDialog } from "../ftl/BookingConfirmDialogs";
-import { DriverDialog } from "../ftl/DriverDialog";
-import { MilestoneDialog } from "../ftl/MilestoneDialog";
+import { AssignmentDialog } from "../assignment/AssignmentDialog";
+import { AssignmentHistoryDialog } from "../assignment/AssignmentHistoryDialog";
+import { UnassignDialog } from "../assignment/UnassignDialog";
 import { HandoverDialog } from "../handover/HandoverDialog";
+import { LoadIncidentDialog } from "../incident/LoadIncidentDialog";
+import { JourneyOnBehalfDialog } from "../journey/JourneyOnBehalfDialog";
 
 import type { HandoverRefusal } from "@/features/shipping/errors";
 import type { Load } from "@/features/shipping/types";
 
-export type LoadDialogKind = "handover" | "book" | "cancelBooking" | "driver" | "milestone" | null;
+export type LoadDialogKind =
+  "handover" | "assign" | "reassign" | "unassign" | "assignHistory" | "journey" | "incident" | null;
 
 /**
- * Hộp thoại của màn chuyến. Gắn với TRẠNG THÁI chuyến, không với quyền: ghi cache sau khi bàn giao / huỷ đổi trạng thái chuyến
- * và hộp thoại tự gỡ — kết quả do callback mức hook của mutation báo.
+ * Hộp thoại của màn chuyến. Gắn với TRẠNG THÁI chuyến, không với quyền: ghi cache sau khi phân xe / bàn giao đổi trạng thái
+ * chuyến và hộp thoại tự gỡ — kết quả do callback mức hook của mutation báo.
  */
 export function LoadDialogs({
   load,
@@ -30,10 +32,10 @@ export function LoadDialogs({
   onRefused: (refusal: HandoverRefusal) => void;
   onDone: (load: Load) => void;
 }) {
-  const booked = load.status === LOAD_STATUS.VEHICLE_BOOKED || load.status === LOAD_STATUS.LOADING;
+  const handoverable = load.status === LOAD_STATUS.ASSIGNED || load.status === LOAD_STATUS.LOADING;
   // Tick xác nhận bàn giao: chỉ khi đã in bộ chứng từ (keyed theo lần in — in lại thì hộp thoại tick lại từ đầu).
-  // LOADING là chuyến cũ lúc triển khai: bàn giao như xe đã đặt (SPEC §4.3).
-  if (dialog === "handover" && booked && load.documentPack) {
+  // LOADING là chuyến cũ: bàn giao như chuyến đã phân xe (SPEC §4.3).
+  if (dialog === "handover" && handoverable && load.documentPack) {
     return (
       <HandoverDialog
         key={load.documentPack.printId}
@@ -44,21 +46,23 @@ export function LoadDialogs({
       />
     );
   }
-  // Đặt xe / sửa thông tin đặt xe / huỷ đặt xe — chỉ ở đúng trạng thái của bước
-  if (
-    dialog === "book" &&
-    (load.status === LOAD_STATUS.PLANNED || load.status === LOAD_STATUS.VEHICLE_BOOKED)
-  ) {
-    return <BookingDialog load={load} onClose={onClose} />;
+  // BR-49: phân xe khi PLANNED; đổi xe / tài xế và bỏ phân xe khi ASSIGNED
+  if (dialog === "assign" && load.status === LOAD_STATUS.PLANNED) {
+    return <AssignmentDialog load={load} mode="assign" onClose={onClose} />;
   }
-  if (dialog === "cancelBooking" && load.status === LOAD_STATUS.VEHICLE_BOOKED) {
-    return <CancelBookingDialog load={load} onClose={onClose} />;
+  if (dialog === "reassign" && load.status === LOAD_STATUS.ASSIGNED) {
+    return <AssignmentDialog load={load} mode="reassign" onClose={onClose} />;
   }
-  // WF4-DRIVER: tài xế chỉ nhập được khi xe đã đặt (BE 409 INVALID_LOAD_TRANSITION sau đó)
-  if (dialog === "driver" && booked) return <DriverDialog load={load} onClose={onClose} />;
-  // Ghi mốc hành trình (BR-36): chỉ chuyến đã rời kho
-  if (dialog === "milestone" && load.status === LOAD_STATUS.DISPATCHED) {
-    return <MilestoneDialog load={load} onClose={onClose} />;
+  if (dialog === "unassign" && load.status === LOAD_STATUS.ASSIGNED) {
+    return <UnassignDialog load={load} onClose={onClose} />;
   }
+  if (dialog === "assignHistory") return <AssignmentHistoryDialog load={load} onClose={onClose} />;
+  // Nhập thay mốc hành trình (GT-16): chỉ chuyến đang giao — "Về kho" đưa chuyến sang COMPLETED, hộp thoại tự gỡ
+  if (dialog === "journey" && load.status === LOAD_STATUS.DISPATCHED) {
+    return <JourneyOnBehalfDialog load={load} onClose={onClose} />;
+  }
+  // Ghi sự cố vận chuyển (BR-53): chuyến đang giao hoặc đã về kho
+  const left = load.status === LOAD_STATUS.DISPATCHED || load.status === LOAD_STATUS.COMPLETED;
+  if (dialog === "incident" && left) return <LoadIncidentDialog load={load} onClose={onClose} />;
   return null;
 }

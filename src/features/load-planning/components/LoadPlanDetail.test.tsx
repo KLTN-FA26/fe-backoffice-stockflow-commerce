@@ -490,7 +490,7 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     renderDetail(ACTORS.dispatcher);
     await user.click(await screen.findByRole("button", { name: L.actions.confirm }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Tạo 1 chuyến xe chờ đặt xe.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Tạo 1 chuyến xe chờ phân xe & tài xế.")).toBeInTheDocument();
     expect(within(dialog).queryByText(/chưa xếp sẽ về khu chờ xuất/)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Khoá kiện và bố cục/)).not.toBeInTheDocument();
     cleanup();
@@ -504,7 +504,7 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     );
     await user.click(await screen.findByRole("button", { name: L.actions.confirm }));
     const second = await screen.findByRole("dialog");
-    expect(within(second).getByText("Tạo 1 chuyến xe chờ đặt xe.")).toBeInTheDocument();
+    expect(within(second).getByText("Tạo 1 chuyến xe chờ phân xe & tài xế.")).toBeInTheDocument();
     expect(within(second).getByText("1 kiện chưa xếp sẽ về khu chờ xuất.")).toBeInTheDocument();
   });
 

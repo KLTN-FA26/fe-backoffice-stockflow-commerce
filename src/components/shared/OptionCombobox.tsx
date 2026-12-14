@@ -14,7 +14,8 @@ const NOTE = "text-ink-tertiary px-3 py-2 text-xs";
 
 /**
  * One choice: what the box shows, an optional second line, a short mark at the end of the row (≤ 3 words, e.g. "Chưa
- * ghim"), and extra words the search matches (unaccented names…).
+ * ghim"), and extra words the search matches (unaccented names…). `disabled` keeps the row visible but not pickable — the
+ * `tag` should say why.
  */
 export interface ComboOption {
   value: string;
@@ -22,6 +23,7 @@ export interface ComboOption {
   detail?: string;
   tag?: string;
   keywords?: readonly string[];
+  disabled?: boolean;
 }
 
 export interface OptionComboboxText {
@@ -120,6 +122,7 @@ export function OptionCombobox({
                 <CommandItem
                   key={option.value}
                   value={option.value}
+                  disabled={option.disabled}
                   className={COMBOBOX_ITEM_CLASS}
                   onSelect={() => {
                     onSelect(option.value);

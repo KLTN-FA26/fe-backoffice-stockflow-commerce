@@ -40,4 +40,24 @@ describe("HandoverBlockedNotice — một lần ký thấy đủ mọi lý do (A
     expect(within(item).queryAllByRole("listitem")).toHaveLength(0);
     expect(item.textContent).toContain(B.unpaidBatch(formatMoney(15_000_000, "VND"), 1));
   });
+
+  it("lý do của cả xe (hợp đồng P2, BR-23): chưa phân xe, tài xế không còn hợp lệ — câu tiếng Việt, không mã thô", () => {
+    render(
+      <HandoverBlockedNotice
+        orders={[
+          blockedOrder({
+            reasonCode: "LOAD_NOT_ASSIGNED",
+            reasonCodes: ["LOAD_NOT_ASSIGNED", "LOAD_DRIVER_NOT_ELIGIBLE"],
+          }),
+        ]}
+      />,
+    );
+    const item = screen.getByRole("link", { name: "SO-2" }).closest("li") as HTMLElement;
+    expect(
+      within(item)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([B.notAssigned, B.driverNotEligible]);
+    expect(item.textContent).not.toMatch(/LOAD_/);
+  });
 });

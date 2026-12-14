@@ -14,7 +14,7 @@ describe("bookingViewOf", () => {
   it("is 'not booked' ONLY for a PLANNED load, whatever the permission", () => {
     expect(view(load("PLANNED"), false).kind).toBe("not-booked");
     expect(view(load("PLANNED"), true).kind).toBe("not-booked");
-    for (const status of ["VEHICLE_BOOKED", "LOADING", "DISPATCHED"]) {
+    for (const status of ["ASSIGNED", "LOADING", "DISPATCHED", "COMPLETED"]) {
       expect(view(load(status), true).kind).not.toBe("not-booked");
       expect(view(load(status), false).kind).not.toBe("not-booked");
     }
@@ -24,9 +24,9 @@ describe("bookingViewOf", () => {
     expect(view(undefined, true).kind).toBe("no-load");
     expect(view(null, true).kind).toBe("no-load");
     expect(view(load("CANCELLED"), true).kind).toBe("cancelled");
-    expect(view(load("VEHICLE_BOOKED"), false).kind).toBe("no-permission");
-    expect(view(load("VEHICLE_BOOKED"), true).kind).toBe("loading");
-    expect(view(load("VEHICLE_BOOKED"), true, undefined, true).kind).toBe("error");
+    expect(view(load("ASSIGNED"), false).kind).toBe("no-permission");
+    expect(view(load("ASSIGNED"), true).kind).toBe("loading");
+    expect(view(load("ASSIGNED"), true, undefined, true).kind).toBe("error");
     expect(view(load("LOADING"), true, BOOKING)).toEqual({ kind: "booked", booking: BOOKING });
   });
 
@@ -41,9 +41,9 @@ describe("bookingViewOf", () => {
 
 describe("bookingNeedsFetch", () => {
   it("fetches only booked-or-later loads the viewer may read", () => {
-    expect(bookingNeedsFetch(load("VEHICLE_BOOKED"), true)).toBe(true);
+    expect(bookingNeedsFetch(load("ASSIGNED"), true)).toBe(true);
     expect(bookingNeedsFetch(load("DISPATCHED"), true)).toBe(true);
-    expect(bookingNeedsFetch(load("VEHICLE_BOOKED"), false)).toBe(false);
+    expect(bookingNeedsFetch(load("ASSIGNED"), false)).toBe(false);
     expect(bookingNeedsFetch(load("PLANNED"), true)).toBe(false);
     expect(bookingNeedsFetch(load("CANCELLED"), true)).toBe(false);
     expect(bookingNeedsFetch(undefined, true)).toBe(false);

@@ -21,9 +21,10 @@ export const SHIPPING_HANDOVER_LABELS = {
   printedNoName: (time: string) => `Đã in ${time}`,
   outdated: "Chuyến đã đổi — in lại",
   missing: {
-    driver: "Thiếu tên tài xế",
-    plate: "Thiếu biển số",
-    waybill: "Thiếu mã vận đơn",
+    /** BR-23 (XR-2): chuyến chưa phân xe & tài xế (BE 409 LOAD_NOT_ASSIGNED). */
+    notAssigned: "Chưa phân xe & tài xế",
+    /** Hợp đồng P2: tài xế đã phân không còn hợp lệ (BE 409 LOAD_DRIVER_NOT_ELIGIBLE). */
+    driverNotEligible: "Tài xế không còn hợp lệ — đổi tài xế",
     reprint: (count: number) => `Còn ${count} thùng cần in lại nhãn`,
     reprintUnknown: "Còn thùng cần in lại nhãn",
   },
@@ -87,7 +88,15 @@ export const SHIPPING_HANDOVER_LABELS = {
   /* ── Vòng đời chuyến ──────────────────────────────────────────── */
   lifecycle: {
     label: "Vòng đời chuyến",
-    steps: ["Lên kế hoạch", "Đặt xe", "In bộ chứng từ", "Bàn giao", "Đang giao", "Kết quả giao"],
+    steps: [
+      "Lên kế hoạch",
+      "Phân xe & tài xế",
+      "In bộ chứng từ",
+      "Bàn giao",
+      "Đang giao",
+      "Kết quả giao",
+      "Về kho",
+    ],
   },
   /* ── Dải "Việc tiếp theo" của chuyến ─────────────────────────── */
   nextStep: {
@@ -96,16 +105,19 @@ export const SHIPPING_HANDOVER_LABELS = {
       coordinator: "Nhân viên điều phối",
       warehouse: "Nhân viên kho",
       manager: "Quản lý kho",
+      driver: "Tài xế",
     },
-    planned: { text: "Đặt xe với bên vận chuyển", button: "Ghi nhận đặt xe" },
+    planned: { text: "Phân xe & tài xế của kho", button: "Phân xe & tài xế" },
     missing: (parts: readonly string[]) => parts.join(", "),
-    enterDriver: "Nhập tên tài xế",
-    enterPlate: "Nhập biển số",
+    assign: "Phân xe & tài xế",
+    reassign: "Đổi xe / tài xế",
     reprintLabels: "In lại nhãn",
     printPack: { text: "In bộ chứng từ bàn giao", button: "In bộ chứng từ" },
     reprintPack: { text: "Chuyến đã đổi — in lại", button: "In bộ chứng từ" },
     confirm: { text: "Tick đủ chứng từ đã in", button: "Xác nhận bàn giao" },
-    milestone: { text: "Ghi mốc hành trình", button: "Ghi mốc hành trình" },
+    // Mốc hành trình do tài xế bấm trên app (BR-51, BR-55); Quản lý kho nhập thay khi cần (GT-16)
+    departed: { text: "Bấm “Rời kho” trên app", button: "Nhập thay mốc" },
+    returned: { text: "Bấm “Về kho” trên app", button: "Nhập thay mốc" },
     outcome: { text: "Ghi kết quả giao từng lô", button: "Ghi kết quả giao" },
     waiting: "Đang chờ",
   },
@@ -134,7 +146,7 @@ export const SHIPPING_HANDOVER_ERROR_MESSAGES = {
   LOAD_REMOVAL_SPLITS_SHIPMENT: "Lô này có kiện trên xe khác của kế hoạch — không gỡ riêng được.",
   LOAD_PLAN_RELAYOUT_INCOMPLETE: "Sơ đồ tính lại không xếp đủ kiện còn lại — chưa gỡ được.",
   /** Gỡ hết lô của xe: BE 400 VALIDATION_FAILED, câu riêng ở hộp thoại. */
-  removeAll: "Dùng Huỷ đặt xe hoặc Bỏ xe khỏi kế hoạch.",
+  removeAll: "Dùng Bỏ phân xe hoặc Bỏ xe khỏi kế hoạch.",
 } as const;
 
 export const SHIPPING_HANDOVER_TOAST_MESSAGES = {

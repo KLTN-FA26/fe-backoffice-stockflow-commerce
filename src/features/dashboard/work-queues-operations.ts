@@ -112,9 +112,9 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
           { status: "READY_TO_DISPATCH" },
           ADMIN_ROUTES.shipments.list,
         ),
+        // Docs 09 §5.2 (XR-2): chuyến chờ phân xe & tài xế, chuyến đã phân xe chờ in bộ chứng từ + bàn giao
         loads("loads-planned", R.loadsPlanned, LOAD_STATUS.PLANNED),
-        loads("loads-loading", R.loadsLoading, LOAD_STATUS.LOADING),
-        loads("loads-vehicle-booked", R.loadsVehicleBooked, LOAD_STATUS.VEHICLE_BOOKED),
+        loads("loads-assigned", R.loadsAssigned, LOAD_STATUS.ASSIGNED),
       ],
     },
     {

@@ -47,16 +47,23 @@ export const handoverWarningSchema = z.object({
 });
 
 /**
- * BE `LoadResponse.TrackingMilestone` (docs 09 §4.5, BE #569): một mốc hành trình của chuyến Quản lý kho đã ghi — đã lấy
- * hàng (`PICKED_UP`) hoặc đang giao (`IN_TRANSIT`) — `reportedAt` là lúc bên vận chuyển báo, `recordedAt` / `recordedByName` là lúc
- * và người ghi (null ở dòng cũ do webhook ghi trước 02/12/2026). Mã lạ → `UNKNOWN`.
+ * BE `LoadResponse.TrackingMilestone` (docs 09 §4.5, BR-51, BR-55; hợp đồng P4): một mốc hành trình của chuyến — rời kho
+ * (`DEPARTED`), đã tới nơi một lô giao (`ARRIVED`, kèm `shipmentId` / `shipmentCode`), về kho (`RETURNED`); `recordedAt` /
+ * `recordedByName` là lúc và người bấm (tài xế, hoặc Quản lý kho khi `enteredOnBehalf` — GT-16, kèm `note`). Mốc cũ
+ * `PICKED_UP` / `IN_TRANSIT` (BE #569) chỉ đọc, giữ giờ bên vận chuyển báo: hợp đồng P4 gọi là `carrierReportedAt`, BE #569 gửi
+ * `reportedAt` — đọc cả hai. Mã lạ → `UNKNOWN`.
  */
 export const trackingMilestoneSchema = z.object({
   milestone: tolerantEnum(TRACKING_MILESTONES),
-  reportedAt: isoInstant,
+  shipmentId: z.string().nullish(),
+  shipmentCode: z.string().nullish(),
   recordedAt: isoInstant.nullish(),
   recordedBy: z.string().nullish(),
   recordedByName: z.string().nullish(),
+  enteredOnBehalf: z.boolean().nullish(),
+  note: z.string().nullish(),
+  carrierReportedAt: isoInstant.nullish(),
+  reportedAt: isoInstant.nullish(),
 });
 
 /**
@@ -94,15 +101,48 @@ export const loadVehicleSchema = z.object({
   maxPayloadKg: z.number().nonnegative().nullish(),
 });
 
-/** `LoadRowResponse`: kế hoạch của xe, số thứ tự xe và mã vận đơn. */
+/** Hợp đồng P2 `assignedVehicle`: xe của kho đã phân cho chuyến (null khi chưa phân / chuyến cũ). */
+export const assignedVehicleSchema = z.object({
+  vehicleId: z.string(),
+  plate: z.string(),
+});
+
+/** Hợp đồng P2 `assignedDriver`: tài xế đã phân (tên, điện thoại đọc từ hồ sơ lúc phân). */
+export const assignedDriverSchema = z.object({
+  userId: z.string(),
+  name: z.string().nullish(),
+  phone: z.string().nullish(),
+});
+
+/**
+ * Phân xe & tài xế (docs 09 BR-42, BR-49 — XR-2; hợp đồng P2): xe, tài xế, ai phân, lúc nào, ghi chú. Biển số / tên / điện thoại
+ * tài xế còn được chụp lại vào `vehiclePlate` / `driverName` / `driverPhone` lúc phân (q2) — mọi chứng từ đọc từ đó.
+ */
+export const assignmentFields = {
+  assignedVehicle: assignedVehicleSchema.nullish(),
+  assignedDriver: assignedDriverSchema.nullish(),
+  assignedAt: isoInstant.nullish(),
+  assignedBy: z.string().nullish(),
+  assignedByName: z.string().nullish(),
+  assignmentNote: z.string().nullish(),
+};
+
+/**
+ * `LoadRowResponse`: kế hoạch của xe, số thứ tự xe, phân xe; `waybillNo` chỉ còn ở chuyến cũ (trước XR-2 — `code` là mã chuyến
+ * BR-24).
+ */
 export const ftlRowFields = {
   loadPlanId: z.string().nullish(),
   loadPlanCode: z.string().nullish(),
   vehicleSeq: z.number().int().nullish(),
   waybillNo: z.string().nullish(),
+  ...assignmentFields,
 };
 
-/** `LoadResponse`: thêm đặt xe, mã vận đơn, kiện cần dỡ, cảnh báo bàn giao, mốc hành trình và cờ "huỷ xe đã đặt ở ngoài". */
+/**
+ * `LoadResponse`: thêm thông tin đặt xe cũ (chỉ đọc, chuyến trước XR-2), kiện cần dỡ, cảnh báo bàn giao, mốc hành trình, bộ
+ * chứng từ và cờ "huỷ xe đã đặt ở ngoài" (chuyến cũ).
+ */
 export const ftlLoadFields = {
   ...ftlRowFields,
   vehicleTypeCode: z.string().nullish(),
@@ -126,13 +166,20 @@ export const ftlLoadFields = {
   bookingNote: z.string().nullish(),
   /** Chuyến CANCELLED sau khi đã đặt xe: BE #569 — phải tự huỷ đặt xe với bên vận chuyển, ngoài hệ thống. */
   carrierBookingToCancel: z.boolean().nullish(),
-  /** Mốc hành trình Quản lý kho ghi tay, cũ nhất trước; BE trả mảng rỗng khi chưa có (BE cũ: vắng). */
+  /** Mốc hành trình, cũ nhất trước; BE trả mảng rỗng khi chưa có (BE cũ: vắng). */
   trackingMilestones: z.array(trackingMilestoneSchema).nullish(),
-  /** BE tính lại ở mỗi lần đọc chuyến đã đặt xe (VEHICLE_BOOKED, và LOADING cũ) khi còn đơn chưa được phép đi (BE bỏ khi rỗng). */
+  /** Về kho (COMPLETED, BR-55): lúc, người bấm, và cờ Quản lý kho nhập thay (GT-16). */
+  completedAt: isoInstant.nullish(),
+  completedByName: z.string().nullish(),
+  completedOnBehalf: z.boolean().nullish(),
+  /** BE tính lại ở mỗi lần đọc chuyến đã phân xe (ASSIGNED, và LOADING cũ) khi còn đơn chưa được phép đi (BE bỏ khi rỗng). */
   handoverWarnings: z.array(handoverWarningSchema).nullish(),
   /** Lần in gần nhất của bộ chứng từ bàn giao; null / vắng khi chưa in (BE cũ: vắng). */
   documentPack: documentPackSchema.nullish(),
-  /** Xe đã đặt còn thiếu gì để in bộ chứng từ: `DRIVER` / `PLATE` / `WAYBILL` / `REPRINT`; mã lạ giữ nguyên chuỗi, FE bỏ qua. */
+  /**
+   * Chuyến còn thiếu gì để in bộ chứng từ: `REPRINT` (thùng cần in lại nhãn); ASSUMPTION (hợp đồng P2 chưa nêu) `DRIVER_NOT_ELIGIBLE`
+   * khi tài xế đã phân không còn hợp lệ; mã cũ (`DRIVER` / `PLATE` / `WAYBILL`) và mã lạ FE bỏ qua — chưa phân xe FE tự suy.
+   */
   missingForPack: z.array(z.string()).nullish(),
 };
 
@@ -141,5 +188,6 @@ export const ftlManifestFields = {
   loadPlanCode: z.string().nullish(),
   vehicleSeq: z.number().int().nullish(),
   vehicleTypeCode: z.string().nullish(),
+  /** Chỉ còn ở chuyến cũ; mã in mã vạch là `loadCode` (mã chuyến, BR-24). */
   waybillNo: z.string().nullish(),
 };

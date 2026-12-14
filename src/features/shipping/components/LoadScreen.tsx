@@ -118,7 +118,9 @@ function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot 
           printing={printPack.isPending}
         />
         {/* Đã bàn giao (DISPATCHED) → về từng đơn trên chuyến để làm bước kế tiếp, không tự chuyển trang (WEB-BACK-0303) */}
-        {load.status === LOAD_STATUS.DISPATCHED && <BackToOrderList orders={load.shipments} />}
+        {(load.status === LOAD_STATUS.DISPATCHED || load.status === LOAD_STATUS.COMPLETED) && (
+          <BackToOrderList orders={load.shipments} />
+        )}
         <FtlLoadCards load={load} actions={actions} onOpen={setDialog} layoutSlot={layoutSlot} />
         {load.status !== LOAD_STATUS.CANCELLED && <LoadScanPreview load={load} />}
         <LoadShipments
@@ -145,8 +147,8 @@ function LoadBody({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot 
 }
 
 /**
- * Chuyến xe (một xe của kế hoạch): vòng đời + việc tiếp theo, đặt xe, mã vận đơn, in bộ chứng từ bàn giao rồi tick xác nhận
- * bàn giao cho bên vận chuyển (docs 09 §4.2; SPEC 04/12/2026 — không quét, không "Bắt đầu xếp xe"). `layoutSlot`: ảnh nhỏ sơ đồ xếp
+ * Chuyến xe (một xe của kế hoạch): vòng đời + việc tiếp theo, phân xe & tài xế (XR-2), in bộ chứng từ bàn giao rồi tick xác
+ * nhận bàn giao (docs 09 §4.2; SPEC 04/12/2026 — không quét, không "Bắt đầu xếp xe"). `layoutSlot`: ảnh nhỏ sơ đồ xếp
  * xe do lớp ghép `components/backoffice` đưa vào (feature không import chéo).
  */
 export function LoadScreen({ id, layoutSlot }: { id: string; layoutSlot?: LoadLayoutSlot }) {

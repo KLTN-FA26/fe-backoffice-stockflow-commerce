@@ -49,6 +49,9 @@ function countEverything(count: (path: string, params: URLSearchParams) => numbe
       seen.push(url);
       const value = count(url.pathname, url.searchParams);
       if (url.pathname.endsWith("/delivery-failures/count")) return ok({ count: value });
+      // P7: thẻ giao thiếu chờ thực hiện — danh sách không phân trang (đếm số phần tử)
+      if (url.pathname.endsWith("/shortfall-cards"))
+        return ok(Array.from({ length: value }, () => ({})));
       if (url.pathname.endsWith("/production-progress"))
         return ok({ rows: page(value), orderCount: value });
       // Soát luồng L5/L7: bản tóm tắt `total` (đợt cần lập không tính đợt chờ Sale chọn kho)
@@ -225,6 +228,7 @@ describe("trạng thái", () => {
         await delay(60);
         const path = new URL(request.url).pathname;
         if (path.endsWith("/delivery-failures/count")) return ok({ count: 0 });
+        if (path.endsWith("/shortfall-cards")) return ok([]);
         if (path.endsWith("/production-progress")) return ok({ rows: page(0), orderCount: 0 });
         if (path.endsWith("/releasable-batches") || path.endsWith("/short-batches"))
           return ok({ total: 0, awaitingShippingWarehouse: 0, truncated: false, items: [] });

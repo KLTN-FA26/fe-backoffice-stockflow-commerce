@@ -72,7 +72,7 @@ describe("LoadScreen — nút Về đơn sau khi ký bàn giao", () => {
     const dispatched = twoOrders({ status: "DISPATCHED", version: 5 });
     renderLoad(
       withOrder(ACTORS.warehouseStaff),
-      twoOrders({ status: "VEHICLE_BOOKED", waybillNo: "W-1", documentPack: documentPack() }),
+      twoOrders({ status: "ASSIGNED", documentPack: documentPack() }),
       () => dispatched,
     );
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
@@ -104,8 +104,8 @@ describe("LoadScreen — nút Về đơn sau khi ký bàn giao", () => {
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 
-  it("chuyến chưa bàn giao (VEHICLE_BOOKED) → chưa có nút", async () => {
-    renderLoad(withOrder(ACTORS.warehouseStaff), twoOrders());
+  it("chuyến chưa bàn giao (ASSIGNED) → chưa có nút", async () => {
+    renderLoad(withOrder(ACTORS.warehouseStaff), twoOrders({ status: "ASSIGNED" }));
     expect(await screen.findByText(UI_LABELS.shipping.load.info)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });

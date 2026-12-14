@@ -30,6 +30,8 @@ export interface ReleasePlanView {
   batchId: string | undefined;
   /** Câu khoá nút Release (`blockedBy` ≠ null), hoặc null. */
   blocked: string | null;
+  /** Câu gợi ý dưới ô kho bị khoá (hàng hoàn về kho này / giao bù xuất từ kho đợt cũ). */
+  lockedHint: string | null;
 }
 
 /** Câu khoá nút theo mã `blockedBy`; mã lạ → câu chung (không đoán). */
@@ -48,25 +50,40 @@ export function releasePlanView(plan: ReleasePlan | null | undefined): ReleasePl
     hideBatchField: false,
     batchId: undefined,
     blocked: plan?.blockedBy ? blockedMessage(plan.blockedBy) : null,
+    lockedHint: null,
   };
   if (!plan) return base;
   const receipts = plan.receiptNumbers.join(", ");
+  // P7c: đợt xuất kho kèm giao bù của các thẻ giao thiếu đi cùng nó
+  const withMakeUps = (title: string) =>
+    plan.makeUpCardIds.length > 0 ? P.withMakeUps(title, plan.makeUpCardIds.length) : title;
   switch (plan.kind) {
     case "BATCH":
-      return { ...base, title: P.titles.BATCH(plan.batchSeq) };
+      return { ...base, title: withMakeUps(P.titles.BATCH(plan.batchSeq)) };
     case "REDELIVERY":
       return {
         ...base,
         title: P.titles.REDELIVERY(receipts),
         redelivery: true,
         lockedWarehouseId: plan.warehouseId,
+        lockedHint: P.redeliveryWarehouseHint,
+        hideBatchField: true,
+        batchId: plan.deliveryBatchId ?? undefined,
+      };
+    // P7c (docs 17 §4.16 bước 74): giao bù đủ hàng xuất kho riêng, từ kho đã xuất đợt bị thiếu (khác kho → 409 CONFLICT)
+    case "MAKE_UP":
+      return {
+        ...base,
+        title: P.titles.MAKE_UP(plan.batchSeq),
+        lockedWarehouseId: plan.warehouseId,
+        lockedHint: P.makeUpWarehouseHint,
         hideBatchField: true,
         batchId: plan.deliveryBatchId ?? undefined,
       };
     case "REDELIVERY_WITH_NEXT_BATCH":
       return {
         ...base,
-        title: P.titles.REDELIVERY_WITH_NEXT_BATCH(plan.batchSeq, receipts),
+        title: withMakeUps(P.titles.REDELIVERY_WITH_NEXT_BATCH(plan.batchSeq, receipts)),
         redelivery: true,
         hideBatchField: true,
         batchId: plan.deliveryBatchId ?? undefined,

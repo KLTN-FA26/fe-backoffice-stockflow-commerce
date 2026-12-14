@@ -98,9 +98,14 @@ export const WORK_QUEUE_LABELS = {
     samplesAwaitingCustomer: "Mẫu in chờ khách duyệt",
     ordersWithDelayAlert: "Đơn có nguy cơ trễ hạn",
     cancellationsPending: "Yêu cầu huỷ đơn chờ xử lý",
-    deliveriesToDecide: "Ca giao thất bại chờ quyết định",
+    // P7 (docs 17 §5.7, 00 §2.6): mục "giao thất bại chưa quyết" của trang việc Sale
+    deliveriesToDecide: "Giao thất bại chưa quyết",
     // D58 §2.I: ca chờ quyết đã quá hạn khách trả lời — Sale gửi thông báo rồi chấm dứt (`NOTICE`)
     deliveriesOverdue: "Ca giao thất bại quá hạn trả lời",
+    // GT-43 (hợp đồng API P8 §L1): thẻ SENT — Sale thống nhất với khách rồi chọn hướng và thực hiện
+    shortfallsToChoose: "Thẻ giao thiếu chờ Sale chọn hướng",
+    // P7 (docs 17 §4.16 bước 73): thẻ bớt chọn sẵn (trong ngưỡng / quá hạn), chờ Sale bấm Thực hiện
+    shortfallsToExecute: "Thẻ giao thiếu chờ thực hiện",
     returnsOpen: "Yêu cầu trả hàng đang xử lý",
     installmentsOwing: "Đợt thanh toán đến hạn chưa thu đủ",
     installmentsOverdue: "Đợt thanh toán quá hạn",
@@ -138,9 +143,8 @@ export const WORK_QUEUE_LABELS = {
     returnReceiptsDraft: "Phiếu nhập hàng hoàn đang nhận",
     adjustmentsPending: "Điều chỉnh tồn chờ duyệt",
     shipmentsReady: "Lô giao sẵn sàng xuất",
-    loadsPlanned: "Chuyến xe chờ đặt xe",
-    loadsLoading: "Chuyến xe đang xếp hàng",
-    loadsVehicleBooked: "Chuyến xe đã đặt, chờ xe đến",
+    loadsPlanned: "Chuyến xe chờ phân xe & tài xế",
+    loadsAssigned: "Chuyến xe đã phân xe, chờ bàn giao",
     productionDrafts: "Đơn sản xuất nháp chưa gửi",
     /** Soát luồng L5: đợt giao thiếu hàng chưa có đơn sản xuất phủ, đơn đã có kho xuất (lập được ngay). */
     poNeeded: "Cần lập đơn sản xuất",

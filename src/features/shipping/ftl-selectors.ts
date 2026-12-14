@@ -1,10 +1,10 @@
 /**
- * Shipping — selector thuần cho chuyến xe (một xe của kế hoạch xếp xe): kiện cần dỡ, huỷ sau khi đã đặt xe, mã vận đơn.
+ * Shipping — selector thuần cho chuyến xe (một xe của kế hoạch xếp xe): kiện cần dỡ, huỷ sau khi đã đặt xe (chuyến cũ). Mốc
+ * hành trình: `journey.ts`. Phân xe & tài xế: `assignment-selectors.ts`.
  */
 
-import { LOAD_STATUS, TRACKING_MILESTONES } from "@/constants";
+import { LOAD_STATUS } from "@/constants";
 
-import type { TrackingMilestoneCode } from "@/constants";
 import type { Load, PendingUnload } from "./types";
 
 /** Kiện của đơn đã huỷ còn trên xe (BE `pendingUnloads`; vắng = không có). */
@@ -17,7 +17,10 @@ export function hasPendingUnloads(load: Pick<Load, "pendingUnloads">): boolean {
   return pendingUnloadsOf(load).length > 0;
 }
 
-/** Chuyến đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống → nhắc kho tự huỷ với bên vận chuyển (hệ thống không huỷ giúp, BE #569). */
+/**
+ * Chuyến cũ (trước XR-2) đã huỷ nhưng xe vẫn còn đặt ở ngoài hệ thống → nhắc kho tự huỷ với bên vận chuyển (hệ thống không huỷ
+ * giúp, BE #569). Chuyến mới không còn đặt xe thuê ngoài nên BE không bật cờ này.
+ */
 export function needsCarrierBookingCancel(
   load: Pick<Load, "status" | "carrierBookingToCancel">,
 ): boolean {
@@ -27,20 +30,4 @@ export function needsCarrierBookingCancel(
 /** BE gọi huỷ tự động khi xe không còn gì để chở: lý do bắt đầu bằng "auto-cancelled". */
 export function isAutoCancelled(load: Pick<Load, "cancelReason">): boolean {
   return (load.cancelReason ?? "").toLowerCase().startsWith("auto-cancelled");
-}
-
-/** Chuyến đã có mã vận đơn (hệ thống cấp lúc đặt xe; bắt buộc trước khi ký bàn giao). */
-export function hasWaybill(load: Pick<Load, "waybillNo">): boolean {
-  return !!load.waybillNo;
-}
-
-/**
- * Mốc hành trình chưa ghi của chuyến (docs 09 §4.5, BR-36): mỗi loại mốc tối đa một lần mỗi chuyến — BE 409
- * TRACKING_MILESTONE_ALREADY_RECORDED. Thứ tự: đã lấy hàng rồi đang giao.
- */
-export function remainingMilestones(
-  load: Pick<Load, "trackingMilestones">,
-): readonly TrackingMilestoneCode[] {
-  const recorded = new Set((load.trackingMilestones ?? []).map((entry) => entry.milestone));
-  return TRACKING_MILESTONES.filter((milestone) => !recorded.has(milestone));
 }

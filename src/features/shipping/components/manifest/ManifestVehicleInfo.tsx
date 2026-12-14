@@ -1,15 +1,15 @@
 import { UI_LABELS } from "@/constants";
 
+import { TripCodes } from "../load/TripCodes";
 import { InfoItem } from "../primitives";
-import { WaybillCodes } from "../waybill/WaybillCodes";
 
 import type { Manifest } from "@/features/shipping/types";
 
 const F = UI_LABELS.shipping.ftl;
 
 /**
- * Biên bản của riêng một xe trong kế hoạch (docs 09 BR-15): mã kế hoạch, số xe, loại xe và mã vận đơn của chuyến — mã do hệ
- * thống cấp lúc đặt xe (NC-2), kèm mã QR và mã vạch Code 128 như bản PDF.
+ * Biên bản của riêng một xe trong kế hoạch (docs 09 BR-15): mã kế hoạch, số xe, loại xe và mã chuyến (BR-24 — mã duy nhất của
+ * chuyến, thay mã vận đơn), kèm mã QR và mã vạch Code 128 như bản PDF.
  */
 export function ManifestVehicleInfo({ manifest }: { manifest: Manifest }) {
   return (
@@ -21,16 +21,12 @@ export function ManifestVehicleInfo({ manifest }: { manifest: Manifest }) {
       />
       <InfoItem label={F.manifest.vehicleType} value={manifest.vehicleTypeCode ?? "—"} mono />
       <InfoItem
-        label={F.manifest.waybill}
+        label={F.manifest.tripCode}
         value={
-          manifest.waybillNo ? (
-            <>
-              <span>{manifest.waybillNo}</span>
-              <WaybillCodes value={manifest.waybillNo} />
-            </>
-          ) : (
-            "—"
-          )
+          <>
+            <span>{manifest.loadCode}</span>
+            <TripCodes value={manifest.loadCode} />
+          </>
         }
         mono
       />

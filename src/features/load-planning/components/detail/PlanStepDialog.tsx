@@ -49,7 +49,7 @@ export function PlanStepDialog({
   const current = useLoadPlan(plan.loadPlanId).data ?? plan;
   const [error, setError] = useState<string | null>(null);
   const copy = COPY[kind];
-  // Chốt: "Tạo n chuyến xe chờ đặt xe." — dòng "k kiện chưa xếp sẽ về khu chờ xuất" chỉ khi còn kiện chưa xếp
+  // Chốt: "Tạo n chuyến xe chờ phân xe & tài xế." — dòng "k kiện chưa xếp sẽ về khu chờ xuất" chỉ khi còn kiện chưa xếp
   const description =
     kind === "confirm" ? D.confirm.description(current.vehicles.length) : copy.description;
   const unplacedNote =

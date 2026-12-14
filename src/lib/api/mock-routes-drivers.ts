@@ -21,6 +21,7 @@ import {
   readParams,
   readString,
 } from "./mock-routes-purchase-orders-store";
+import { driverTrip, onTrip } from "./mock-trip-holds";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -65,9 +66,9 @@ let seq = 0;
 const PHONE = /^\+?\d{8,15}$/;
 
 /**
- * ASSUMPTION (demo P1): mỗi kho 4 tài khoản Tài xế — 3 đã có hồ sơ (Đang làm, Ngưng, tài khoản bị khoá) và 1 chưa có
- * (hiện ở "chọn tài khoản"); tài khoản đầu được gán thêm kho kế tiếp để thử chuyển kho; hồ sơ thứ hai của kho đầu bị Admin
- * gỡ kho để demo "Lệch kho".
+ * ASSUMPTION (demo P1, P2): mỗi kho 6 tài khoản Tài xế — 5 đã có hồ sơ (Đang làm, Ngưng, tài khoản bị khoá, thêm hai người
+ * Đang làm để demo phân xe & tài xế của P2) và 1 chưa có (hiện ở "chọn tài khoản"); tài khoản đầu được gán thêm kho kế tiếp để
+ * thử chuyển kho; hồ sơ thứ hai của kho đầu bị Admin gỡ kho để demo "Lệch kho".
  */
 function store(): Map<string, MockDriver> {
   if (drivers) return drivers;
@@ -76,7 +77,7 @@ function store(): Map<string, MockDriver> {
   const warehouses = [...getWarehouseStore().warehouses.values()];
   warehouses.forEach((w, wi) => {
     const next = warehouses[(wi + 1) % warehouses.length]?.id ?? w.id;
-    for (let n = 1; n <= 4; n++) {
+    for (let n = 1; n <= 6; n++) {
       const code = `${w.prefix}${String(n).padStart(2, "0")}`;
       const userId = `mock-driver-user-${wi}-${n}`;
       const mismatch = wi === 0 && n === 2;
@@ -162,6 +163,22 @@ function withDriver(
   const body = parseJsonBody(config.data);
   if (body.version !== d.version) return fail(409, "OPTIMISTIC_LOCK", "Changed meanwhile");
   return handle(d, body);
+}
+
+/** Hồ sơ tài xế của mock — ứng viên của form phân xe chuyến (hợp đồng P2 `assignment-options`). */
+export function mockDriverProfiles() {
+  return [...store().values()].map((d) => {
+    const v = view(d);
+    return {
+      userId: d.userId,
+      name: v.fullName ?? v.username,
+      phone: d.phone,
+      licenseClass: d.licenseClass,
+      status: d.status,
+      userActive: v.userActive,
+      warehouseMismatch: v.warehouseMismatch,
+    };
+  });
 }
 
 const touch = (d: MockDriver, patch: Partial<MockDriver>) =>
@@ -274,22 +291,27 @@ export function registerDriverMockRoutes(): void {
       }),
     ),
   );
-  registerMockRoute("POST", `${PATH}/:id/status`, (config) =>
-    guarded(DRIVER_PERMISSIONS.update, () =>
+  registerMockRoute("POST", `${PATH}/:id/status`, async (config) => {
+    // Docs 09 BR-49: tài xế đang ở chuyến ASSIGNED / DISPATCHED không Ngưng được
+    const trip = await driverTrip(store().get(routeParam(config, "id"))?.userId ?? "");
+    return guarded(DRIVER_PERMISSIONS.update, () =>
       withDriver(config, (d, body) => {
         const status = textOf(body.status);
         const reason = textOf(body.reason);
         if (status !== "ACTIVE" && status !== "INACTIVE") return invalid("status");
         if (status === "INACTIVE" && !reason) return invalid("reason", "REQUIRED");
+        if (status === "INACTIVE" && trip) return onTrip("DRIVER_ON_TRIP", trip);
         touch(d, { status });
         log(d, "STATUS", { reason: reason || undefined });
         return ok(view(d));
       }),
-    ),
-  );
-  registerMockRoute("POST", `${PATH}/:id/transfer`, (config) =>
-    guarded(DRIVER_PERMISSIONS.update, () =>
+    );
+  });
+  registerMockRoute("POST", `${PATH}/:id/transfer`, async (config) => {
+    const trip = await driverTrip(store().get(routeParam(config, "id"))?.userId ?? "");
+    return guarded(DRIVER_PERMISSIONS.update, () =>
       withDriver(config, (d, body) => {
+        if (trip) return onTrip("DRIVER_ON_TRIP", trip);
         const to = textOf(body.toWarehouseId);
         const reason = textOf(body.reason);
         if (to === d.warehouseId)
@@ -304,6 +326,6 @@ export function registerDriverMockRoutes(): void {
         log(d, "TRANSFERRED", { fromWarehouseId: from, reason });
         return ok(view(d));
       }),
-    ),
-  );
+    );
+  });
 }

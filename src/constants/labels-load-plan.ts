@@ -373,14 +373,14 @@ export const LOAD_PLAN_UI_LABELS = {
     confirm: {
       title: "Chốt kế hoạch",
       /** Câu mô tả: số chuyến xe tạo ra; câu thứ hai chỉ khi còn kiện chưa xếp. */
-      description: (vehicles: number) => `Tạo ${vehicles} chuyến xe chờ đặt xe.`,
+      description: (vehicles: number) => `Tạo ${vehicles} chuyến xe chờ phân xe & tài xế.`,
       unplacedNote: (unplaced: number) => `${unplaced} kiện chưa xếp sẽ về khu chờ xuất.`,
       confirm: "Chốt kế hoạch",
     },
     reopen: {
       title: "Mở lại kế hoạch",
       description:
-        "Đưa kế hoạch về trạng thái đã tính xếp và huỷ các chuyến xe đã tạo cho nó (kể cả chuyến đã đặt xe). Chỉ làm được khi chưa xe nào bắt đầu xếp hàng.",
+        "Đưa kế hoạch về trạng thái đã tính xếp và huỷ các chuyến xe đã tạo cho nó (kể cả chuyến đã phân xe). Chỉ làm được khi chưa xe nào bắt đầu xếp hàng.",
       confirm: "Mở lại",
       reason: "Lý do mở lại",
     },
@@ -470,7 +470,7 @@ export const LOAD_PLAN_ERROR_MESSAGES = {
   LOAD_PLAN_VEHICLE_SHARES_ORDER:
     "Xe này chở kiện của một đơn hoặc lệnh chuyển kho có kiện đã đi trên xe khác nên không bỏ khỏi kế hoạch được.",
   INVALID_LOAD_TRANSITION:
-    "Chuyến của xe này đã đổi trạng thái (đã đặt xe hoặc bắt đầu xếp) — tải lại rồi thử lại; xe đã đặt thì huỷ đặt xe trước.",
+    "Chuyến của xe này đã đổi trạng thái (đã phân xe hoặc đã bàn giao) — tải lại rồi thử lại; xe đã phân thì bỏ phân xe trước.",
   PLACEMENT_RULE_VIOLATION:
     "Bố cục hiện có vi phạm quy tắc xếp hàng, nên chưa chốt được. Tính lại xe vi phạm.",
   PACKAGE_IN_LOAD_PLAN: "Kiện đang nằm trong kế hoạch xếp xe; bỏ kiện khỏi kế hoạch trước.",

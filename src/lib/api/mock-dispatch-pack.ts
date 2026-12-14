@@ -2,40 +2,44 @@
  * Mock bộ chứng từ bàn giao của một xe (BE `DocumentPackService`, `DispatchController`; SPEC 04/12/2026 §4.3, §4.3a): lần in
  * gần nhất (`documentPack`), thứ còn thiếu trước khi in (`missingForPack`), in bộ (ghi một lần in), Thử quét (không ghi gì),
  * "Gỡ lô khỏi xe" và các file PDF / Excel giả mở được. Mã lỗi đúng BE: 409 INVALID_LOAD_TRANSITION, LOAD_EMPTY,
- * LOAD_WAYBILL_MISSING, LOAD_DRIVER_MISSING, LOAD_PLATE_MISSING, OPTIMISTIC_LOCK, LOAD_REMOVAL_SPLITS_SHIPMENT; 400
+ * LOAD_NOT_ASSIGNED, LOAD_DRIVER_NOT_ELIGIBLE (hợp đồng P2), OPTIMISTIC_LOCK, LOAD_REMOVAL_SPLITS_SHIPMENT; 400
  * VALIDATION_FAILED. Mock không có địa chỉ giao / nhãn in lại nên hai thứ đó không nằm trong dấu vết nội dung.
  */
 
+import { driverStillEligible } from "./mock-dispatch-fleet";
 import { MOCK_DISPATCHER } from "./mock-dispatch-store";
 import { fail, ok, validationFailed } from "./mock-route-utils";
 
 import type { DispatchState, MockLoad, MockPack, MockShipment } from "./mock-dispatch-store";
 import type { MockResponseShape } from "./mock-route-utils";
 
-const BOOKED = ["VEHICLE_BOOKED", "LOADING"];
+/** In bộ chứng từ / bàn giao được: đã phân xe (BR-23) hoặc chuyến LOADING cũ. */
+const ASSIGNED = ["ASSIGNED", "LOADING"];
 
 const membersOf = (state: DispatchState, load: MockLoad): MockShipment[] =>
   load.shipmentIds.map((id) => state.shipments.get(id)).filter((s): s is MockShipment => !!s);
 
-/** Dấu vết nội dung chuyến (BE `contentHash`): lô, kiện đã xếp lên xe, tài xế, biển số, mã vận đơn. */
+/** Dấu vết nội dung chuyến (BE `contentHash`): lô, kiện đã xếp lên xe, tài xế, biển số — đổi xe / tài xế ⇒ in lại (BR-37). */
 export function contentHashOf(load: MockLoad): string {
   return JSON.stringify([
     [...load.shipmentIds].sort(),
     [...load.ftl.placed].sort(),
     load.driverName,
     load.vehiclePlate,
-    load.waybillNo,
   ]);
 }
 
-/** Thứ còn thiếu để in bộ (BE `missingForPack`): chỉ xe đã đặt. */
+/** Chưa phân xe & tài xế (BR-23): biển số / tài xế chụp lên chuyến lúc phân (q2; chuyến LOADING cũ cũng có). */
+const notAssigned = (load: MockLoad) => !load.vehiclePlate || !load.driverName;
+
+/** Tài xế đã phân không còn hợp lệ (hợp đồng P2 — kiểm lại lúc in / bàn giao). */
+export const driverNoLongerEligible = (load: MockLoad): boolean =>
+  !!load.assignment && !driverStillEligible(load.assignment.driverUserId);
+
+/** Thứ còn thiếu để in bộ (BE `missingForPack`): ASSUMPTION `DRIVER_NOT_ELIGIBLE` — hợp đồng P2 chưa nêu mã này. */
 export function missingForPack(load: MockLoad): string[] {
-  if (!BOOKED.includes(load.status)) return [];
-  return [
-    ...(load.driverName ? [] : ["DRIVER"]),
-    ...(load.vehiclePlate ? [] : ["PLATE"]),
-    ...(load.waybillNo ? [] : ["WAYBILL"]),
-  ];
+  if (!ASSIGNED.includes(load.status)) return [];
+  return driverNoLongerEligible(load) ? ["DRIVER_NOT_ELIGIBLE"] : [];
 }
 
 /** Chứng từ của bộ, theo thứ tự in: 02-VT từng đơn → biên bản → biên bản giao nhận từng lô → sơ đồ xếp. */
@@ -109,15 +113,18 @@ const file = (data: Blob, name: string): MockResponseShape => ({
 
 /** `POST loads/{id}/document-pack`: in bộ chứng từ (ghi một lần in). */
 export function printPack(state: DispatchState, load: MockLoad): MockResponseShape {
-  if (![...BOOKED, "DISPATCHED"].includes(load.status))
+  if (load.status === "PLANNED")
+    return fail(409, "LOAD_NOT_ASSIGNED", `Load ${load.code} has no vehicle and driver yet`);
+  if (![...ASSIGNED, "DISPATCHED", "COMPLETED"].includes(load.status))
     return fail(409, "INVALID_LOAD_TRANSITION", `Load ${load.code} is ${load.status}`);
   if (membersOf(state, load).length === 0)
     return fail(409, "LOAD_EMPTY", `Load ${load.code} has no shipment on its manifest`);
-  if (!load.waybillNo)
-    return fail(409, "LOAD_WAYBILL_MISSING", `Load ${load.code} has no waybill number`);
-  if (!load.driverName)
-    return fail(409, "LOAD_DRIVER_MISSING", `Load ${load.code} has no driver name`);
-  if (!load.vehiclePlate) return fail(409, "LOAD_PLATE_MISSING", `Load ${load.code} has no plate`);
+  // Bản sao sau bàn giao không kiểm lại phân xe (như BE)
+  const live = ASSIGNED.includes(load.status);
+  if (live && notAssigned(load))
+    return fail(409, "LOAD_NOT_ASSIGNED", `Load ${load.code} has no vehicle and driver yet`);
+  if (live && driverNoLongerEligible(load))
+    return fail(409, "LOAD_DRIVER_NOT_ELIGIBLE", `The driver of load ${load.code} is not eligible`);
   const pack: MockPack = {
     printId: crypto.randomUUID(),
     printedAt: new Date().toISOString(),
@@ -188,7 +195,7 @@ export function scanPreview(state: DispatchState, load: MockLoad, code: string):
 }
 
 /**
- * `POST loads/{id}/shipment-removals` (BR-40): gỡ lô khỏi xe đã đặt, giữ đặt xe, bộ chứng từ thành "đã đổi". Trả lỗi, hoặc
+ * `POST loads/{id}/shipment-removals` (BR-40): gỡ lô khỏi xe đã phân, giữ phân xe, bộ chứng từ thành "đã đổi". Trả lỗi, hoặc
  * `null` khi xong (bên gọi trả chuyến).
  */
 export function removeShipments(
@@ -198,7 +205,9 @@ export function removeShipments(
 ): MockResponseShape | null {
   const ids = Array.isArray(body.shipmentIds) ? body.shipmentIds.map(String) : [];
   if (ids.length === 0) return validationFailed("shipmentIds", "must not be empty");
-  if (load.status !== "VEHICLE_BOOKED")
+  if (load.status === "PLANNED")
+    return fail(409, "LOAD_NOT_ASSIGNED", `Load ${load.code} has no vehicle and driver yet`);
+  if (load.status !== "ASSIGNED")
     return fail(409, "INVALID_LOAD_TRANSITION", `Load ${load.code} is ${load.status}`);
   if (body.expectedVersion !== load.version)
     return fail(
@@ -209,7 +218,7 @@ export function removeShipments(
   if (ids.some((id) => !load.shipmentIds.includes(id)))
     return validationFailed("shipmentIds", "a shipment is not on the manifest");
   if (ids.length >= load.shipmentIds.length)
-    return validationFailed("shipmentIds", "use the booking cancellation or drop the vehicle");
+    return validationFailed("shipmentIds", "use the unassignment or drop the vehicle");
   const parcels = new Set(
     ids.flatMap((id) => state.shipments.get(id)?.parcels.map((p) => p.packageId) ?? []),
   );
@@ -220,6 +229,6 @@ export function removeShipments(
     if (shipment) shipment.loadId = null;
   }
   load.version += 1;
-  // Thành công: bên gọi trả chính chuyến (vẫn VEHICLE_BOOKED)
+  // Thành công: bên gọi trả chính chuyến (vẫn ASSIGNED)
   return null;
 }

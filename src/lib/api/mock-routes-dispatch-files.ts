@@ -1,5 +1,5 @@
 /**
- * Mock routes — file vận đơn của chuyến và biên bản giao nhận (POD) của lô giao, theo hợp đồng BE (`LoadWaybillController`,
+ * Mock routes — file vận đơn của chuyến cũ (chỉ đọc, XR-2) và biên bản giao nhận (POD) của lô giao, theo hợp đồng BE (`LoadWaybillController`,
  * `ShipmentPodController`, `LoadWaybillFiles`, `ShipmentPodFiles`; docs 09 §4.4, §4.3 bước 2, BR-28). Chỉ dùng khi
  * USE_MOCK=true. Cùng ba bước tải thẳng lên kho như BE: POST `…/uploads` (slot) → PUT lên "kho" mock → POST `…` `{uploadId}`.
  *
@@ -158,6 +158,7 @@ function declareUpload(
 const uploadPermission = (kind: ShippingFileKind) =>
   kind === "waybill" ? FULFILLMENT_DISPATCH_PERMISSIONS.update : OUTCOME.update;
 
+/** Danh sách + link tải; file vận đơn của chuyến cũ chỉ còn đọc (hợp đồng P2 bỏ `POST /loads/{id}/waybill-files*`). */
 function registerKind(kind: ShippingFileKind, base: string): void {
   const ownerOf = (config: AxiosRequestConfig) => routeParam(config, "id");
 
@@ -165,6 +166,12 @@ function registerKind(kind: ShippingFileKind, base: string): void {
     const id = ownerOf(config);
     return (await ownerError(kind, id, false)) ?? ok((files.get(key(kind, id)) ?? []).map(view));
   });
+  registerDownload(kind, base);
+  if (kind === "pod") registerUpload(kind, base);
+}
+
+function registerUpload(kind: ShippingFileKind, base: string): void {
+  const ownerOf = (config: AxiosRequestConfig) => routeParam(config, "id");
 
   // Bước 1: khai báo file → slot PUT
   registerMockRoute("POST", `${base}/uploads`, async (config) => {
@@ -208,7 +215,10 @@ function registerKind(kind: ShippingFileKind, base: string): void {
     upload.attachedAs = file.fileId;
     return ok(view(file), 201);
   });
+}
 
+function registerDownload(kind: ShippingFileKind, base: string): void {
+  const ownerOf = (config: AxiosRequestConfig) => routeParam(config, "id");
   registerMockRoute("GET", `${base}/:fileId/download-url`, async (config) => {
     const id = ownerOf(config);
     const missing = await ownerError(kind, id, false);
@@ -225,30 +235,32 @@ function registerKind(kind: ShippingFileKind, base: string): void {
   });
 }
 
-const EVIDENCE_MAX = 5;
-const EVIDENCE_STATUSES = new Set(["HANDED_OVER", "DELIVERY_FAILED", "DELIVERED"]);
-
 /**
- * Bằng chứng của kết quả giao (✅ chốt lại 04/12/2026; BE `DeliveryOutcomeEvidence`): 1–5 `uploadId` đã tải lên kho cho
- * đúng lô, PDF / ảnh. Trả lỗi 400 như BE, hoặc `null` nếu hợp lệ. Gọi TRƯỚC khi đổi trạng thái lô.
+ * Hợp đồng P5: file đã tải xong (đã PUT) cho đúng lô — `null` nếu id lạ / chưa nhận byte / của lô khác. Mock không kiểm `kind`.
  */
-export function outcomeEvidenceError(shipmentId: string, ids: unknown): MockResponseShape | null {
-  const list = Array.isArray(ids) ? ids.map(String) : [];
-  const invalid = (message: string) =>
-    fail(400, "VALIDATION_FAILED", message, [{ field: "evidenceUploadIds", message }]);
-  if (list.length === 0) return invalid("at least one PDF or image proving the outcome");
-  if (list.length > EVIDENCE_MAX || new Set(list).size !== list.length)
-    return invalid("1-5 distinct files");
-  const bad = list.some((id) => {
-    const upload = uploads.get(id);
-    return (
-      !upload?.received ||
-      upload.ownerId !== shipmentId ||
-      !(SHIPPING_FILE_RULES.pod.contentTypes as readonly string[]).includes(upload.contentType)
-    );
-  });
-  return bad ? invalid("a PDF or an image uploaded for this shipment") : null;
+export function receivedDeliveryUpload(shipmentId: string, id: string) {
+  const upload = uploads.get(id);
+  if (!upload?.received || upload.ownerId !== shipmentId) return null;
+  return { fileId: id, fileName: upload.fileName, contentType: upload.contentType };
 }
+
+/** Link tải của file kết quả giao / sự cố (`…/files/{fileId}/download-url`) — mock: id là `uploadId`. */
+export function deliveryFileLink(fileId: string): MockResponseShape {
+  const upload = uploads.get(fileId);
+  if (!upload?.received) return fail(404, "NOT_FOUND", "No such file");
+  const url =
+    typeof URL.createObjectURL === "function"
+      ? URL.createObjectURL(upload.received)
+      : `/__mock-storage/shipping/download/${fileId}`;
+  return ok({ url, expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() });
+}
+
+const EVIDENCE_STATUSES = new Set([
+  "HANDED_OVER",
+  "DELIVERY_FAILED",
+  "DELIVERED",
+  "DELIVERED_WITH_EXCEPTIONS",
+]);
 
 /** Giữ các file bằng chứng đã kiểm làm biên bản giao nhận của lô (mock không tách file của lần sửa sang giao thất bại). */
 export async function keepOutcomeEvidence(shipmentId: string, ids: string[], userId: string) {
@@ -293,8 +305,6 @@ export function registerAttachedFilesMockRoutes(): void {
     "delivery-outcome-correction",
     FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update,
   );
-  // Lịch sử sửa kết quả kèm file: mock không lưu lần sửa riêng
-  registerMockRoute("GET", `${SHIPMENTS}/:id/delivery-outcome-corrections`, () => ok([]));
   // Kho đối tượng: nhận byte đúng khai báo (URL ký sẵn, không xác thực)
   registerMockRoute("PUT", "/__mock-storage/shipping/:uploadId", async (config) => {
     const upload = uploads.get(routeParam(config, "uploadId"));

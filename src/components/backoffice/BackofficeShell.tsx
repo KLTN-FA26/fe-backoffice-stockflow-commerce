@@ -1036,7 +1036,6 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   [ADMIN_ROUTES.quotes.create]: "Tạo báo giá",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,
   [ADMIN_ROUTES.loadPlans.create]: UI_LABELS.loadPlan.create,
-  [ADMIN_ROUTES.loads.waybillImport]: UI_LABELS.shipping.waybill.import.title,
   // Danh sách đứng sau một con số của màn tài chính (nằm dưới mục "Tổng quan tài chính")
   [ADMIN_ROUTES.reports.financeInstallments]: FINANCE_REPORT_LABELS.installments.pageTitle,
   [ADMIN_ROUTES.reports.financeVehicleCosts]: FINANCE_REPORT_LABELS.vehicleCosts.pageTitle,

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { LOAD_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
+import { incidentLoadFields } from "./delivery-record-schemas";
 import { freightLoadFields } from "./freight-schemas";
 import { ftlLoadFields, ftlManifestFields, ftlRowFields } from "./ftl-schemas";
 import {
@@ -130,6 +131,8 @@ export const beLoadSchema = z.object({
   shipments: z.array(beLoadShipmentSchema),
   ...ftlLoadFields,
   ...freightLoadFields,
+  /** P5: sự cố vận chuyển của chuyến (BR-53). */
+  ...incidentLoadFields,
 });
 
 /* ── Biên bản in ─────────────────────────────────────────────────────── */

@@ -1,16 +1,16 @@
 /**
  * Shipping — API chuyến xe (BE `DispatchController`; mọi chuyến là một xe của kế hoạch xếp xe, chỉ giao nguyên chuyến —
- * docs 09 BR-08). Base `/api/v1` đã nằm trong axios client. Xem: `fulfillment-shipments:READ`; đặt xe, quét, bàn giao
- * `fulfillment-dispatch:UPDATE`. Đặt xe, tài xế, mốc hành trình ở `ftl-api.ts`; bộ chứng từ, biên bản PDF / Excel, Thử quét,
- * gỡ lô khỏi xe ở `handover-docs-api.ts`; mã vận đơn ở `waybill-api.ts`.
+ * docs 09 BR-08). Base `/api/v1` đã nằm trong axios client. Xem: `fulfillment-shipments:READ`; phân xe, bàn giao
+ * `fulfillment-dispatch:UPDATE`. Phân xe & tài xế ở `assignment-api.ts`; mốc hành trình ở `ftl-api.ts`; bộ chứng từ, biên bản
+ * PDF / Excel, Thử quét, gỡ lô khỏi xe ở `handover-docs-api.ts`.
  *
  *   GET  /fulfillment/loads?warehouseId&status&search&page&size   → PageResponse<LoadRow>
  *   GET  /fulfillment/loads/{id}            → Load (các lô, kiện, kiện nào đã lên xe, `version`)
  *   GET  /fulfillment/loads/{id}/manifest   → Manifest (biên bản để in)
  *   POST /fulfillment/loads/{id}/handover {version, printId, confirmedDocuments, note?} (SPEC 04/12/2026 — không quét,
  *        không ký trên máy: in bộ chứng từ rồi tick đủ)
- * Lỗi: 404 LOAD_NOT_FOUND; 409 INVALID_LOAD_TRANSITION, OPTIMISTIC_LOCK, LOAD_EMPTY, LOAD_WAYBILL_MISSING,
- * LOAD_DRIVER_MISSING, LOAD_PLATE_MISSING, LOAD_DOCUMENTS_NOT_PRINTED, LOAD_DOCUMENTS_OUTDATED,
+ * Lỗi: 404 LOAD_NOT_FOUND; 409 INVALID_LOAD_TRANSITION, OPTIMISTIC_LOCK, LOAD_EMPTY, LOAD_NOT_ASSIGNED,
+ * LOAD_DRIVER_NOT_ELIGIBLE, LOAD_DOCUMENTS_NOT_PRINTED, LOAD_DOCUMENTS_OUTDATED,
  * LOAD_DOCUMENTS_NOT_CONFIRMED, LABEL_REPRINT_NEEDED, LOAD_HANDOVER_BLOCKED… (xem `errors.ts`).
  */
 
@@ -33,7 +33,7 @@ export interface ListLoadParams extends ListQueryParams {
   warehouseId?: string;
   /** BE nhận MỘT trạng thái. */
   status?: LoadStatus;
-  /** So khớp mã chuyến / biển số xe / mã kế hoạch xếp xe. */
+  /** So khớp mã chuyến / biển số xe / mã kế hoạch xếp xe / mã đơn. */
   search?: string;
 }
 
@@ -59,7 +59,7 @@ export async function getLoad(id: string, signal?: AbortSignal): Promise<Load> {
   return beLoadSchema.parse(data);
 }
 
-/** Biên bản để in (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): chuyến, xe, mã vận đơn (kèm mã vạch), lô, người nhận, kiện. */
+/** Biên bản để in (docs 09 §3 "Biên bản bàn giao", §4.2 bước 8): mã chuyến (kèm mã vạch, BR-24), xe, lô, người nhận, kiện. */
 export async function getManifest(id: string, signal?: AbortSignal): Promise<Manifest> {
   const { data } = await api.get<unknown>(`${loadPath(id)}/manifest`, { signal });
   return beManifestSchema.parse(data);

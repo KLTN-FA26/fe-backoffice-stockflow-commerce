@@ -30,7 +30,7 @@ export const LOAD_LIST_KEY = [...loadKeys.all, "list"] as const;
 const T = TOAST_MESSAGES.shipping;
 
 /**
- * Tài xế / mã vận đơn / đặt xe trả chuyến KHÔNG kèm `handoverWarnings` (BE chỉ tính ở GET): ghi thẳng response sẽ làm mất
+ * Phân xe / gỡ lô / mốc hành trình trả chuyến KHÔNG kèm `handoverWarnings` (BE chỉ tính ở GET): ghi thẳng response sẽ làm mất
  * danh sách đơn chưa được phép đi, nút bàn giao mở ra rồi BE từ chối cả xe. Response không có thì giữ danh sách đã có trong
  * cache; lần tải chi tiết kế tiếp tính lại.
  */

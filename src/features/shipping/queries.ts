@@ -5,7 +5,7 @@ import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/q
 
 import { getLoad, getManifest, listLoads } from "./api";
 import { getShipment, listShipments } from "./shipment-api";
-import { listImportWarehouses } from "./waybill-api";
+import { getAssignmentOptions, listLoadAssignments } from "./assignment-api";
 
 import type { ListLoadParams } from "./api";
 import type { ListShipmentParams } from "./shipment-api";
@@ -16,8 +16,11 @@ export const shipmentKeys = createQueryKeys<ListShipmentParams>("fulfillment-shi
 
 export const manifestKey = (loadId: string) => [...loadKeys.all, "manifest", loadId] as const;
 
-/** Kho được chọn khi đặt xe hàng loạt từ file (BE giới hạn theo kho được gán) — dưới root chuyến xe. */
-export const importWarehouseKey = () => [...loadKeys.all, "waybill-import-warehouses"] as const;
+/** Ứng viên phân xe + lịch sử phân xe của một chuyến — dưới root chuyến xe (phân / bỏ phân làm mới cả hai). */
+export const assignmentOptionsKey = (loadId: string) =>
+  [...loadKeys.all, "assignment-options", loadId] as const;
+export const assignmentHistoryKey = (loadId: string) =>
+  [...loadKeys.all, "assignments", loadId] as const;
 
 export const useLoads = createListQuery<LoadRow, ListLoadParams>(loadKeys, listLoads);
 
@@ -42,12 +45,26 @@ export const useShipments = createListQuery<ShipmentRow, ListShipmentParams>(
 
 export const useShipment = createDetailQuery<Shipment>(shipmentKeys, getShipment);
 
-/** Kho người dùng được đặt xe hàng loạt (`fulfillment-waybill-imports:CREATE`): danh mục, ít đổi. */
-export function useImportWarehouses(enabled = true) {
+/**
+ * Xe + tài xế chọn được cho chuyến (BR-42, BR-49) — luôn lấy bản mới khi mở form: ứng viên bận đổi theo chuyến khác.
+ */
+export function useAssignmentOptions(loadId: string, enabled = true) {
   return useQuery({
-    queryKey: importWarehouseKey(),
-    queryFn: ({ signal }) => listImportWarehouses(signal),
-    enabled,
-    ...QUERY_TIMES.master,
+    queryKey: assignmentOptionsKey(loadId),
+    queryFn: ({ signal }) => getAssignmentOptions(loadId, signal),
+    enabled: enabled && !!loadId,
+    ...QUERY_TIMES.detail,
+    refetchOnMount: "always",
+  });
+}
+
+/** Lịch sử phân / bỏ phân xe của chuyến (mới nhất trước). */
+export function useLoadAssignments(loadId: string, enabled = true) {
+  return useQuery({
+    queryKey: assignmentHistoryKey(loadId),
+    queryFn: ({ signal }) => listLoadAssignments(loadId, signal),
+    enabled: enabled && !!loadId,
+    ...QUERY_TIMES.detail,
+    refetchOnMount: "always",
   });
 }

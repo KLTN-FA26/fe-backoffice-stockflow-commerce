@@ -24,17 +24,18 @@ interface LoadShipmentsProps {
 }
 
 /**
- * Các lô trên biên bản của xe (docs 09 §4.2 bước 8): kiện của từng lô, phiếu xuất kho của đơn, "Gỡ lô khỏi xe" (xe đã đặt, trước
+ * Các lô trên biên bản của xe (docs 09 §4.2 bước 8): kiện của từng lô, phiếu xuất kho của đơn, "Gỡ lô khỏi xe" (đã phân xe, trước
  * bàn giao — BR-40) và lô nào đang chặn bàn giao. Danh sách lô do kế hoạch xếp xe quyết định nên không thêm lô tay.
  */
 export function LoadShipments({ load, actions, refusal, onDismissRefusal }: LoadShipmentsProps) {
   const [removing, setRemoving] = useState<string | null>(null);
   const canRemove = !!hasLoadAction(actions, "removeShipments");
-  // Phiếu xuất kho chỉ có khi đã có bộ chứng từ của chuyến: xe đã đặt, đang xếp (cũ) hoặc đã bàn giao
+  // Phiếu xuất kho chỉ có khi đã có bộ chứng từ của chuyến: đã phân xe, đang xếp (cũ), đã bàn giao hoặc đã về kho
   const showVoucher =
-    load.status === LOAD_STATUS.VEHICLE_BOOKED ||
+    load.status === LOAD_STATUS.ASSIGNED ||
     load.status === LOAD_STATUS.LOADING ||
-    load.status === LOAD_STATUS.DISPATCHED;
+    load.status === LOAD_STATUS.DISPATCHED ||
+    load.status === LOAD_STATUS.COMPLETED;
   // Lô bị chỉ mặt đã rời chuyến (tải lại) → không còn gì để đánh dấu
   const activeRefusal =
     refusal?.shipmentCode && findShipmentByCode(load, refusal.shipmentCode) ? refusal : null;

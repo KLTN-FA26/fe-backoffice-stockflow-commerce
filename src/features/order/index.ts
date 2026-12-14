@@ -136,6 +136,7 @@ export type { ReleaseOrderInput } from "./release-api";
 export { CancellationRequestList } from "./components/cancellation/CancellationRequestList";
 export { DeliveryFailureList } from "./components/delivery-failure/DeliveryFailureList";
 export { ReleasableBatchList } from "./components/releasable-batches/ReleasableBatchList";
+export { ShortfallCardList } from "./components/shortfall/ShortfallCardList";
 export { RedeliveryRefundList } from "./components/delivery-failure/RedeliveryRefundList";
 export { CreditHoldList } from "./components/credit-hold/CreditHoldList";
 export { OrderDetail } from "./components/OrderDetail";

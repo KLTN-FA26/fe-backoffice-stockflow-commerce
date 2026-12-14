@@ -107,7 +107,6 @@ export const LOAD_COLUMNS = {
   SHIPMENTS: "shipments",
   STATUS: "status",
   VEHICLE: "vehicle",
-  WAYBILL: "waybill",
 } as const;
 
 /** Cột danh mục kho (BE `WarehouseResponse`). */

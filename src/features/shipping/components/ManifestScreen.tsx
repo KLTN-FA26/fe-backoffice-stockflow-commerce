@@ -83,7 +83,9 @@ function ManifestBody({ id }: { id: string }) {
       <h1 className="sr-only">{`${M.title} · ${code}`}</h1>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-ink-secondary text-[0.8125rem]">
-          {manifest.status === LOAD_STATUS.DISPATCHED ? P.hintDispatched : P.hint}
+          {manifest.status === LOAD_STATUS.DISPATCHED || manifest.status === LOAD_STATUS.COMPLETED
+            ? P.hintDispatched
+            : P.hint}
         </p>
         <div className="flex items-center gap-2">
           {/* PDF: "Xem PDF" mở tab mới (nút chính), "Tải PDF" lưu về máy trong "▾" */}

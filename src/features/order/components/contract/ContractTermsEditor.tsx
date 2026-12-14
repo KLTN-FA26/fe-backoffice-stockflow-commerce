@@ -13,7 +13,10 @@ import { StatusDot as StatusBadge } from "@/components/shared/StatusDot";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { shortfallTermsNonstandard } from "../../sales-contract-shortfall-terms";
 import { titleLooksLikeName } from "../../sales-contract-signers";
+
+import { ContractShortfallTermsFields } from "./ContractShortfallTermsFields";
 
 import type { SalesContract } from "../../sales-contract-schemas";
 import type { UseFormReturn } from "react-hook-form";
@@ -73,8 +76,17 @@ export function ContractTermsFields({
 }) {
   const terms = useWatch({ control: form.control, name: "specialTerms" }) ?? "";
   const numeric = useWatch({ control: form.control, name: NUMERIC_FIELDS });
+  const [choiceDays, feeClause] = useWatch({
+    control: form.control,
+    name: ["shortfallChoiceDays", "failedDeliveryFeeClause"],
+  });
+  // BR-28 (14): dung sai, hạn chọn hướng giao thiếu, điều khoản giao thất bại khác chuẩn → cần duyệt (hợp đồng API P7 §D)
   const nonstandard =
     !!terms.trim() ||
+    shortfallTermsNonstandard(
+      { shortfallChoiceDays: choiceDays, failedDeliveryFeeClause: feeClause },
+      standardTerms,
+    ) ||
     NUMERIC_FIELDS.some(
       (field, index) =>
         numeric[index] != null &&
@@ -109,10 +121,16 @@ export function ContractTermsFields({
             id={`contract-${name}`}
             label={L[name]}
             error={errors[name]?.message}
+            // P7 (GT-18): giữ tên ô, giải thích nghĩa mới — ngưỡng thiếu nhỏ khi giao
+            hint={name === "quantityTolerancePercent" ? L.quantityToleranceHint : undefined}
           >
             <Input
               {...form.register(name)}
-              {...fieldA11y(`contract-${name}`, errors[name]?.message)}
+              {...fieldA11y(
+                `contract-${name}`,
+                errors[name]?.message,
+                name === "quantityTolerancePercent",
+              )}
               inputMode="numeric"
               placeholder={standardTerms?.[name] != null ? String(standardTerms[name]) : undefined}
               className={FORM_INPUT_CLASS}
@@ -120,6 +138,7 @@ export function ContractTermsFields({
           </FormField>
         ))}
       </div>
+      <ContractShortfallTermsFields form={form} standardTerms={standardTerms} />
     </fieldset>
   );
 }

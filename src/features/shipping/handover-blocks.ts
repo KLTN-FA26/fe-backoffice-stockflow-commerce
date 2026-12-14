@@ -5,7 +5,8 @@
  *   `ORDER_INVALID_TRANSITION`…), số tiền đợt còn thiếu và đợt giao. Ngày bắt đầu cửa sổ giao không phải điều kiện bàn giao
  *   (quyết định 02/12/2026 tối): không chặn, không cảnh báo.
  * - `HandoverWarning` trong câu trả lời của "bắt đầu xếp" cùng hình dạng — cảnh báo sớm, chưa chặn.
- * - `409 LOAD_WAYBILL_MISSING`: chưa có mã vận đơn (BR-23) → mở nhập mã vận đơn.
+ * - Lý do của cả xe (hợp đồng P2, BR-23): `LOAD_NOT_ASSIGNED` (chưa phân xe & tài xế), `LOAD_DRIVER_NOT_ELIGIBLE` (tài xế không còn
+ *   hợp lệ) — câu riêng nếu BE nêu trong `reasonCode` của một đơn.
  * `details` là dữ liệu mạng nên parse bằng zod; sai hình thì coi như không có danh sách (không vỡ luồng lỗi).
  */
 
@@ -27,11 +28,6 @@ export function handoverBlockedOrders(error: unknown): readonly HandoverWarning[
   if (!(error instanceof ApiError) || error.code !== "LOAD_HANDOVER_BLOCKED") return undefined;
   const parsed = detailsSchema.safeParse(error.details);
   return parsed.success ? parsed.data.orders : undefined;
-}
-
-/** Lỗi 409 LOAD_WAYBILL_MISSING: chuyến chưa có mã vận đơn nên chưa ký được (BR-23). */
-export function isWaybillMissingError(error: unknown): boolean {
-  return error instanceof ApiError && error.code === "LOAD_WAYBILL_MISSING";
 }
 
 /** Số tiền còn thiếu của một đơn (null khi lý do không phải chưa thu tiền hoặc BE không gửi tiền tệ). */
@@ -68,6 +64,11 @@ export function handoverBlockReason(order: HandoverWarning): string {
       return B.onHold;
     case "ORDER_CANCELLED":
       return B.cancelled;
+    // Hợp đồng P2 (BR-23): lý do của cả xe, không phải của đơn
+    case "LOAD_NOT_ASSIGNED":
+      return B.notAssigned;
+    case "LOAD_DRIVER_NOT_ELIGIBLE":
+      return B.driverNotEligible;
     default:
       return B.other;
   }

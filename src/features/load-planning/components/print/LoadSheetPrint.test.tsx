@@ -31,18 +31,17 @@ const PATH = `/fulfillment/load-plans/${PLAN_ID}`;
 const LOAD_ID = "load-1";
 const BOOKED = {
   loadId: LOAD_ID,
-  code: "LOAD-20261022-0001",
-  status: "VEHICLE_BOOKED",
+  code: "SFC-HAN-261022-001-0",
+  status: "ASSIGNED",
   vehiclePlate: "51C-123.45",
   driverName: "Nguyễn Văn Tài",
   driverPhone: "0901234567",
   warehouseName: "Kho Hà Nội (từ chuyến)",
-  waybillNo: "SFC-HAN-261022-001-0",
 };
 const PLAN_WITH_LOAD = planFixture({
   vehicles: [
     vehicleOfLayout(LAYOUT_PICKUP_KIT, {
-      load: { loadId: LOAD_ID, code: "LOAD-20261022-0001", status: "VEHICLE_BOOKED" },
+      load: { loadId: LOAD_ID, code: "SFC-HAN-261022-001-0", status: "ASSIGNED" },
     }),
   ],
 });
@@ -212,26 +211,14 @@ describe("LoadSheetPrint — booking, unplaced note, bad input", () => {
     expect(get.mock.calls.some(([url]) => url === `/fulfillment/loads/${LOAD_ID}`)).toBe(true);
   });
 
-  it("prints the warehouse and the waybill number from the dispatch load", async () => {
+  it("prints the trip code (BR-24, no waybill number any more) and the warehouse from the dispatch load", async () => {
     renderSheet(WITH_LOADS, PLAN_WITH_LOAD);
     await screen.findByRole("heading", { name: L.documentTitle, level: 2 });
-    expect(await screen.findByText("SFC-HAN-261022-001-0")).toBeInTheDocument();
-    expect(screen.getByText(H.waybill)).toBeInTheDocument();
+    expect(await screen.findByText("Kho Hà Nội (từ chuyến)")).toBeInTheDocument();
+    expect(screen.getByText(H.dispatchLoad)).toBeInTheDocument();
+    expect(screen.getByText("SFC-HAN-261022-001-0")).toBeInTheDocument();
+    expect(screen.queryByText(/Mã vận đơn/)).not.toBeInTheDocument();
     expect(screen.getByText(H.warehouse)).toBeInTheDocument();
-    expect(screen.getByText("Kho Hà Nội (từ chuyến)")).toBeInTheDocument();
-  });
-
-  it("says the booked load has no waybill number yet, instead of a blank", async () => {
-    mockLoadPlanApi(WITH_LOADS as never, {
-      get: {
-        [PATH]: () => PLAN_WITH_LOAD,
-        [`${PATH}/layouts`]: () => [LAYOUT_PICKUP_KIT],
-        [`/fulfillment/loads/${LOAD_ID}`]: () => ({ ...BOOKED, waybillNo: null }),
-      },
-    });
-    renderLoadPlanScreen(<LoadSheetPrint id={PLAN_ID} seq={1} />);
-    expect(await screen.findByText(H.noWaybill)).toBeInTheDocument();
-    expect(screen.queryByText("SFC-HAN-261022-001-0")).not.toBeInTheDocument();
   });
 
   it("names the warehouse from the plan's code + name when the load is not booked or cannot be read (#286)", async () => {
@@ -244,15 +231,13 @@ describe("LoadSheetPrint — booking, unplaced note, bad input", () => {
     expect(await screen.findByText("HN · Kho Hà Nội")).toBeInTheDocument();
     // không tải danh mục kho chỉ để hiện tên
     expect(get.mock.calls.some(([url]) => url === "/warehouses")).toBe(false);
-    // no load to read: no waybill to show, only the dash
-    expect(screen.queryByText(H.noWaybill)).not.toBeInTheDocument();
   });
 
   it("leaves the booking boxes blank and never calls the load API without fulfillment-shipments:READ", async () => {
     const { get } = renderSheet(ACTORS.viewOnly, PLAN_WITH_LOAD);
     await screen.findByRole("heading", { name: L.documentTitle, level: 2 });
     expect(screen.queryByText("51C-123.45")).not.toBeInTheDocument();
-    // booked (VEHICLE_BOOKED) but unreadable for this viewer: neutral dash + the reason, never "not booked"
+    // assigned (ASSIGNED) but unreadable for this viewer: neutral dash + the reason, never "not booked"
     expect(screen.getByText(H.bookingNoPermission)).toBeInTheDocument();
     expect(screen.queryByText(H.notBooked)).not.toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => String(url).startsWith("/fulfillment/loads"))).toBe(

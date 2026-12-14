@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { formatDateTime } from "@/lib/format/date";
 
 import {
-  bookedComplete,
+  assignedLoad,
   dispatchedLoad,
   documentPack,
   ftlLoad,
@@ -14,21 +14,29 @@ import {
 import { loadShipment, parcel } from "./__fixtures__/load";
 import { isLoadDone, loadLifecycle } from "./load-lifecycle";
 
-const STEPS = ["Lên kế hoạch", "Đặt xe", "In bộ chứng từ", "Bàn giao", "Đang giao", "Kết quả giao"];
+const STEPS = [
+  "Lên kế hoạch",
+  "Phân xe & tài xế",
+  "In bộ chứng từ",
+  "Bàn giao",
+  "Đang giao",
+  "Kết quả giao",
+  "Về kho",
+];
 const shipmentOf = (status: "HANDED_OVER" | "DELIVERED" | "RETURNED" | "DELIVERY_FAILED") =>
   loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", false)], { status });
 
 describe("loadLifecycle — các bước của chuyến (không còn 'Bắt đầu xếp hàng')", () => {
-  it("sáu bước theo thứ tự chủ chốt 04/12/2026", () => {
+  it("bảy bước theo thứ tự chủ chốt 04/12/2026 + Về kho (BR-55, P4)", () => {
     expect(loadLifecycle(plannedLoad())?.steps).toEqual(STEPS);
   });
 
-  it("chưa đặt xe → bước hiện tại là 'Đặt xe'; Lên kế hoạch đã qua", () => {
+  it("chưa phân xe → bước hiện tại là 'Phân xe & tài xế'; Lên kế hoạch đã qua", () => {
     expect(loadLifecycle(plannedLoad())?.current).toBe(1);
   });
 
-  it("đã đặt xe, chưa in bộ → 'In bộ chứng từ'; mốc giờ đặt xe ở bước Đặt xe", () => {
-    const lifecycle = loadLifecycle(bookedComplete());
+  it("đã phân xe, chưa in bộ → 'In bộ chứng từ'; mốc giờ phân xe ở bước Phân xe", () => {
+    const lifecycle = loadLifecycle(assignedLoad());
     expect(lifecycle?.current).toBe(2);
     expect(lifecycle?.notes[1]).toBe(formatDateTime("2026-10-21T01:00:00Z"));
     expect(lifecycle?.notes[2]).toBeNull();
@@ -46,18 +54,29 @@ describe("loadLifecycle — các bước của chuyến (không còn 'Bắt đ�
     ).toBe(2);
   });
 
-  it("chuyến cũ còn LOADING: như xe đã đặt — 'In bộ chứng từ' khi chưa in, 'Bàn giao' khi đã in", () => {
+  it("chuyến cũ còn LOADING: như chuyến đã phân xe — 'In bộ chứng từ' khi chưa in, 'Bàn giao' khi đã in", () => {
     expect(loadLifecycle(loadingFtl())?.current).toBe(2);
     expect(loadLifecycle(loadingFtl({ documentPack: documentPack() }))?.current).toBe(3);
   });
 
-  it("đã bàn giao, chưa có mốc 'đang giao' → 'Đang giao'; giờ bàn giao ở bước Bàn giao", () => {
+  it("đã bàn giao, xe chưa rời kho → 'Đang giao'; giờ bàn giao ở bước Bàn giao", () => {
     const lifecycle = loadLifecycle(dispatchedLoad({ shipments: [shipmentOf("HANDED_OVER")] }));
     expect(lifecycle?.current).toBe(4);
     expect(lifecycle?.notes[3]).toBe(formatDateTime("2026-10-21T04:00:00Z"));
   });
 
-  it("đã ghi mốc 'đang giao' → 'Kết quả giao', giờ mốc ở bước Đang giao", () => {
+  it("tài xế đã bấm Rời kho → 'Kết quả giao', giờ rời kho ở bước Đang giao", () => {
+    const lifecycle = loadLifecycle(
+      dispatchedLoad({
+        shipments: [shipmentOf("HANDED_OVER")],
+        trackingMilestones: [{ milestone: "DEPARTED", recordedAt: "2026-10-21T05:00:00Z" }],
+      }),
+    );
+    expect(lifecycle?.current).toBe(5);
+    expect(lifecycle?.notes[4]).toBe(formatDateTime("2026-10-21T05:00:00Z"));
+  });
+
+  it("chuyến cũ có mốc cũ 'đang giao' → coi như đã lên đường, giờ bên vận chuyển báo ở bước Đang giao", () => {
     const lifecycle = loadLifecycle(
       dispatchedLoad({
         shipments: [shipmentOf("HANDED_OVER")],
@@ -68,15 +87,24 @@ describe("loadLifecycle — các bước của chuyến (không còn 'Bắt đ�
     expect(lifecycle?.notes[4]).toBe(formatDateTime("2026-10-21T06:00:00Z"));
   });
 
-  it("mọi lô đã có kết quả cuối → đã qua hết các bước", () => {
-    const load = dispatchedLoad({ shipments: [shipmentOf("DELIVERED")] });
-    expect(isLoadDone(load)).toBe(true);
-    expect(loadLifecycle(load)?.current).toBe(STEPS.length);
+  it("không còn lô chờ kết quả (BR-55) → bước 'Về kho' (giao thất bại cũng đã có kết quả)", () => {
+    for (const status of ["DELIVERED", "DELIVERY_FAILED"] as const) {
+      expect(loadLifecycle(dispatchedLoad({ shipments: [shipmentOf(status)] }))?.current).toBe(6);
+    }
   });
 
-  it("giao thất bại chưa phải kết quả cuối (còn giao lại / hoàn về)", () => {
+  it("isLoadDone: giao thất bại chưa phải kết quả cuối (còn giao lại / hoàn về)", () => {
+    expect(isLoadDone({ shipments: [shipmentOf("DELIVERED")] })).toBe(true);
     expect(isLoadDone({ shipments: [shipmentOf("DELIVERY_FAILED")] })).toBe(false);
     expect(isLoadDone({ shipments: [shipmentOf("RETURNED")] })).toBe(true);
+  });
+
+  it("đã về kho (COMPLETED, BR-55) → đã qua hết các bước, giờ về kho ở bước Về kho", () => {
+    const lifecycle = loadLifecycle(
+      dispatchedLoad({ status: "COMPLETED", completedAt: "2026-10-21T10:00:00Z" }),
+    );
+    expect(lifecycle?.current).toBe(STEPS.length);
+    expect(lifecycle?.notes[6]).toBe(formatDateTime("2026-10-21T10:00:00Z"));
   });
 
   it("chuyến đã huỷ → không có thanh", () => {

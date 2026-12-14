@@ -68,6 +68,7 @@ export function apiLoad(patch: Partial<Load> = {}): Load {
     bookedBy: "staff",
     pendingUnloads: [],
     carrierBookingToCancel: false,
+    incidents: [],
     ...patch,
     shipments,
   };
@@ -101,6 +102,7 @@ export function apiShipment(patch: Partial<ShipmentRow> = {}): Shipment {
       { status: "READY_TO_DISPATCH", occurredAt: "2026-10-20T02:00:00Z", recordedByName: "Packer" },
     ],
     reasonCorrections: [],
+    corrections: [],
   };
 }
 

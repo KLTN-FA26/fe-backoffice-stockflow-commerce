@@ -1,94 +1,70 @@
-"use client";
-
-import { useState } from "react";
-import { Download } from "lucide-react";
-
-import { OUTCOME_EVIDENCE_LABELS } from "@/constants/labels-shipping-evidence";
+import {
+  DELIVERY_FAILURE_REASON_LABELS,
+  OUTCOME_CORRECTION_HISTORY_LABELS as H,
+  OUTCOME_STATUS_LABELS,
+} from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
-import { Notice } from "@/components/shared/Notice";
-import { Button } from "@/components/ui/button";
+import { DETAIL_CARD_CLASS } from "@/components/shared/DetailSection";
 
-import { fileTypeLabel, formatFileSize, openDownloadLink } from "../../attached-files";
-import { getOutcomeEvidenceLink } from "../../outcome-evidence-api";
-import { useOutcomeCorrections } from "../../outcome-evidence-hooks";
-import { Section } from "../primitives";
+import { DeliveryFileLinks } from "./DeliveryFileLinks";
 
-import type { OutcomeCorrection } from "../../outcome-evidence-schemas";
+import type { OutcomeCorrection } from "@/features/shipping/types";
 
-const H = OUTCOME_EVIDENCE_LABELS.history;
-const statusLabel = (code: string) => H.status[code] ?? code;
+const statusLabel = (code: string) => OUTCOME_STATUS_LABELS[code] ?? code;
 
 /**
- * Các lần quản lý kho sửa tay kết quả giao (docs 09 §4.3 bước 5) kèm file bằng chứng (✅ chốt lại 04/12/2026): trước →
- * sau, lý do, người sửa, lúc nào, từng file tải xuống được. Chưa sửa lần nào thì không hiện. Lần sửa trước quy định có
- * thể không có file. Chỉ nhân viên xem (BE `fulfillment-shipments:READ`).
+ * Lịch sử Quản lý kho sửa kết quả giao (hợp đồng P6 `ShipmentResponse.corrections[]`, mới nhất trước; docs 09 §4.3 bước 10):
+ * trước → sau, số thùng nhận trước → sau, có sửa từng thùng không, lý do, người sửa, lúc nào, file chứng cứ. Đặt cạnh bản ghi
+ * giao của tài xế (bản ghi đó không đổi). Chưa sửa lần nào → không vẽ. Chỉ nhân viên xem (`fulfillment-shipments:READ`).
  */
-export function OutcomeCorrectionHistory({ shipmentId }: { shipmentId: string }) {
-  const corrections = useOutcomeCorrections(shipmentId);
-  if (corrections.isError) return <Notice tone="danger">{H.loadFailed}</Notice>;
-  if (!corrections.data || corrections.data.length === 0) return null;
-  return (
-    <Section title={H.title}>
-      <ol className="space-y-3 text-[0.8125rem]">
-        {corrections.data.map((c) => (
-          <CorrectionItem key={c.correctionId} shipmentId={shipmentId} correction={c} />
-        ))}
-      </ol>
-    </Section>
-  );
-}
-
-function CorrectionItem({
+export function OutcomeCorrectionHistory({
   shipmentId,
-  correction: c,
+  corrections,
 }: {
   shipmentId: string;
-  correction: OutcomeCorrection;
+  corrections: readonly OutcomeCorrection[];
 }) {
-  const [failed, setFailed] = useState(false);
-  const download = (file: OutcomeCorrection["files"][number]) => {
-    setFailed(false);
-    getOutcomeEvidenceLink(shipmentId, c.correctionId, file)
-      .then(openDownloadLink)
-      .catch(() => setFailed(true));
-  };
+  if (corrections.length === 0) return null;
   return (
-    <li className="space-y-1">
-      <p className="text-ink-primary">
-        {H.change(statusLabel(c.fromStatus), statusLabel(c.toStatus))}
-      </p>
-      <p className="text-ink-secondary">
-        {H.why}: {c.reason}
-      </p>
-      <p className="text-ink-tertiary tabular-nums">
-        {formatDateTime(c.correctedAt)}
-        {c.correctedByName ? ` · ${H.by(c.correctedByName)}` : ""}
-      </p>
-      {c.files.length === 0 ? (
-        <p className="text-ink-tertiary text-xs">{H.noFiles}</p>
-      ) : (
-        <ul className="space-y-1">
-          {c.files.map((file) => (
-            <li key={file.fileId} className="flex min-w-0 items-center gap-2">
-              <span className="text-ink-primary min-w-0 flex-1 truncate">{file.fileName}</span>
-              <span className="text-ink-tertiary shrink-0 text-xs">
-                {fileTypeLabel(file.contentType)} · {formatFileSize(file.sizeBytes)}
-                {file.proofOfDelivery ? ` · ${H.proofTag}` : ""}
+    <section aria-labelledby="outcome-corrections-title" className={DETAIL_CARD_CLASS}>
+      <h2 id="outcome-corrections-title" className="text-ink-primary mb-3 text-sm font-semibold">
+        {H.title} ({corrections.length})
+      </h2>
+      <ol aria-label={H.title} className="divide-y divide-(--table-line) text-[0.8125rem]">
+        {corrections.map((c) => (
+          <li key={c.correctionId} className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+            <p className="text-ink-primary flex flex-wrap items-baseline gap-x-3 font-medium">
+              <span>{H.change(statusLabel(c.fromStatus), statusLabel(c.toStatus))}</span>
+              <span className="text-ink-secondary font-normal tabular-nums">
+                {H.received(c.receivedBefore, c.receivedAfter)}
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => download(file)}
-                aria-label={H.download(file.fileName)}
-              >
-                <Download className="size-4" aria-hidden />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {failed && <Notice tone="danger">{H.downloadFailed}</Notice>}
-    </li>
+              {c.cartonOutcomesChanged && (
+                <span className="border-border-default text-ink-secondary rounded-[var(--r-sm)] border px-1.5 text-xs font-normal">
+                  {H.cartonsChanged}
+                </span>
+              )}
+            </p>
+            <p className="text-ink-secondary whitespace-pre-line">
+              {H.why}: {c.reason}
+            </p>
+            {c.failureReason && (
+              <p className="text-ink-secondary">
+                {H.failureReason}:{" "}
+                {DELIVERY_FAILURE_REASON_LABELS[c.failureReason] ?? c.failureReason}
+              </p>
+            )}
+            <p className="text-ink-tertiary text-xs tabular-nums">
+              {formatDateTime(c.correctedAt)}
+              {c.correctedByName ? ` · ${H.by(c.correctedByName)}` : ""}
+            </p>
+            {c.files.length === 0 ? (
+              <p className="text-ink-tertiary text-xs">{H.noFiles}</p>
+            ) : (
+              <DeliveryFileLinks owner={{ kind: "shipment", id: shipmentId }} files={c.files} />
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

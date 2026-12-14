@@ -25,8 +25,8 @@ const BOOKING_TEXT: Record<Exclude<BookingView["kind"], "booked">, string> = {
 };
 
 /**
- * Đầu phiếu: mã kế hoạch, xe (loại, số thứ tự, lòng xe, tải trọng, mức lấp đầy), thông tin đặt xe nếu xe đã thành chuyến
- * có biển số / tài xế / mã vận đơn, kho xuất, ngày in. Chưa có thông tin đặt xe thì các ô ghi "—" và ô "Đặt xe" nêu lý do (`BookingView`).
+ * Đầu phiếu: mã kế hoạch, xe (loại, số thứ tự, lòng xe, tải trọng, mức lấp đầy), mã chuyến (BR-24), biển số / tài xế khi xe
+ * đã được phân (XR-2), kho xuất, ngày in. Chưa phân xe thì các ô ghi "—" và ô "Phân xe" nêu lý do (`BookingView`).
  */
 export function SheetHeader({
   planCode,
@@ -64,7 +64,6 @@ export function SheetHeader({
         <Field label={H.plate}>{booking?.vehiclePlate || EMPTY}</Field>
         <Field label={H.driver}>{booking ? driverOf(booking) : EMPTY}</Field>
         <Field label={H.warehouse}>{warehouse ?? EMPTY}</Field>
-        <Field label={H.waybill}>{booking ? booking.waybillNo || H.noWaybill : EMPTY}</Field>
         <Field label={H.printedAt}>{formatDate(printedAt)}</Field>
         {vehicle.load && <Field label={H.dispatchLoad}>{vehicle.load.code}</Field>}
         <Field label={H.booking}>

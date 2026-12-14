@@ -12,6 +12,8 @@ import { Notice } from "@/components/shared/Notice";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
+import { receiptReferenceLabel } from "../credit-selectors";
+
 import type { PaymentReceipt } from "../types";
 
 const R = PAYMENT_LABELS.recordDialog.recorded;
@@ -34,7 +36,7 @@ export function useRecordedReceipt(returnLoad?: ReturnLoad | null) {
       setReceipt(saved);
       toast.success(
         R.toastTitle,
-        R.toastBody(formatMoney(saved.amount, saved.currency), saved.reference),
+        R.toastBody(formatMoney(saved.amount, saved.currency), receiptReferenceLabel(saved)),
       );
     },
     notice: receipt && (
@@ -62,7 +64,9 @@ function ReceiptRecordedNotice({
   return (
     <Notice tone="positive" live>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span>{R.summary(formatMoney(receipt.amount, receipt.currency), receipt.reference)}</span>
+        <span>
+          {R.summary(formatMoney(receipt.amount, receipt.currency), receiptReferenceLabel(receipt))}
+        </span>
         {canRead && (
           <Link
             href={PAYMENT_ROUTES.receipts.detail(receipt.receiptId)}

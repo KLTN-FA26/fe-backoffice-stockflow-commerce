@@ -1,7 +1,10 @@
-import { LOAD_STATUSES, PAGE_SIZE } from "@/constants";
-import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
+import { LOAD_FILTER_STATUSES, LOAD_STATUSES, PAGE_SIZE } from "@/constants";
+import { statusLabelVi } from "@/lib/domain/status-map";
 
-/** Giá trị lọc trạng thái trên URL: một trạng thái BE hoặc `ALL` (BE nhận MỘT trạng thái). */
+/**
+ * Giá trị lọc trạng thái trên URL: một trạng thái BE hoặc `ALL` (BE nhận MỘT trạng thái). URL cũ còn VEHICLE_BOOKED / LOADING
+ * vẫn đọc được, nhưng danh sách chọn chỉ có trạng thái hiện hành (`LOAD_FILTER_STATUSES`).
+ */
 export const LOAD_STATUS_FILTERS = [...LOAD_STATUSES, "ALL"] as const;
 export type LoadStatusFilter = (typeof LOAD_STATUS_FILTERS)[number];
 
@@ -26,7 +29,8 @@ export function mergeStoredConfig(
   };
 }
 
-export const STATUS_FILTER_OPTIONS = LOAD_STATUSES.map((value) => ({
+/** Nhãn theo domain `shipment` (chuyến xe): COMPLETED = "Đã về kho", không phải "Hoàn tất" chung. */
+export const STATUS_FILTER_OPTIONS = LOAD_FILTER_STATUSES.map((value) => ({
   value,
-  label: STATUS_LABEL_VI[value] ?? value,
+  label: statusLabelVi(value, "shipment") ?? value,
 }));

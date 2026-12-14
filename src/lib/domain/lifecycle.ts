@@ -138,14 +138,17 @@ export const CARTON_TRANSITIONS: Record<CartonStatus, readonly CartonStatus[]> =
 
 /* ── Module 09: Shipping — chuyến xe (load) ──────────────────────────── */
 
-// BE `LoadStatus`: PLANNED → VEHICLE_BOOKED → DISPATCHED (SPEC 04/12/2026: không còn bước "Bắt đầu xếp xe", bàn giao bằng bộ
-// chứng từ in + tick). LOADING chỉ còn ở chuyến cũ lúc triển khai (xác nhận bàn giao được như VEHICLE_BOOKED) và trong
-// lịch sử. Huỷ đặt xe (`booking-cancellation`) đưa VEHICLE_BOOKED về PLANNED; chuyến của kế hoạch xếp xe huỷ qua kế hoạch.
+// BE `LoadStatus` (docs 09 §5.2, XR-2 — chốt 10/12/2026): PLANNED → ASSIGNED (phân xe & tài xế, BR-49) → DISPATCHED (in bộ
+// chứng từ + tick đủ + xác nhận bàn giao, BR-18 / BR-23) → COMPLETED (tài xế bấm "Về kho", BR-55). Bỏ phân xe (bắt buộc lý do)
+// đưa ASSIGNED về PLANNED; chuyến của kế hoạch xếp xe huỷ qua kế hoạch. VEHICLE_BOOKED chỉ còn ở dữ liệu cũ (migration đưa về
+// PLANNED, không còn chuyển tiếp nào); LOADING cũ vẫn bàn giao được.
 export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
-  PLANNED: ["VEHICLE_BOOKED", "CANCELLED"],
-  VEHICLE_BOOKED: ["PLANNED", "DISPATCHED", "CANCELLED"],
+  PLANNED: ["ASSIGNED", "CANCELLED"],
+  ASSIGNED: ["PLANNED", "DISPATCHED", "CANCELLED"],
+  VEHICLE_BOOKED: [],
   LOADING: ["DISPATCHED", "CANCELLED"],
-  DISPATCHED: [],
+  DISPATCHED: ["COMPLETED"],
+  COMPLETED: [],
   CANCELLED: [],
 };
 
@@ -156,9 +159,13 @@ export const LOAD_TRANSITIONS: Record<LoadStatus, readonly LoadStatus[]> = {
  */
 export const SHIPMENT_TRANSITIONS: Record<ShipmentApiStatus, readonly ShipmentApiStatus[]> = {
   READY_TO_DISPATCH: ["HANDED_OVER", "CANCELLED"],
-  HANDED_OVER: ["DELIVERED", "DELIVERY_FAILED"],
-  DELIVERY_FAILED: ["DELIVERED", "RETURNED"],
+  // P5 (docs 09 §4.3, BR-50): tài xế ghi một lần — đã giao / đã giao, có ngoại lệ / giao thất bại
+  HANDED_OVER: ["DELIVERED", "DELIVERED_WITH_EXCEPTIONS", "DELIVERY_FAILED"],
+  // §5.1: Quản lý kho sửa (lý do, 1–5 file) hoặc xác nhận phiếu Hàng hoàn
+  DELIVERY_FAILED: ["DELIVERED", "DELIVERED_WITH_EXCEPTIONS", "RETURNED"],
+  // Cuối; chỉ Quản lý kho sửa kết quả (§4.3 bước 10) — bảng chiều sửa ở features/shipping `OUTCOME_CORRECTIONS`
   DELIVERED: [],
+  DELIVERED_WITH_EXCEPTIONS: [],
   RETURNED: [],
   CANCELLED: [],
 };

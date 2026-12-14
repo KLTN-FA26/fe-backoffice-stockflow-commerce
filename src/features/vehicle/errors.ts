@@ -3,8 +3,9 @@
  * (`fieldErrors[].code`), không lộ câu tiếng Anh.
  */
 
-import { VEHICLE_ERROR_MESSAGES as MESSAGES } from "@/constants";
+import { VEHICLE_ERROR_MESSAGES as MESSAGES, VEHICLE_ON_TRIP_MESSAGE } from "@/constants";
 import { ApiError } from "@/lib/api/error";
+import { tripCodeOfError } from "@/lib/api/error-details";
 
 const known = (code: string | undefined): string | undefined =>
   code && Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : undefined;
@@ -21,6 +22,11 @@ export function vehicleErrorMessage(error: unknown): string {
     const [field] = Object.keys(error.fieldErrors ?? {});
     const detail = field ? vehicleFieldMessage(error, field) : undefined;
     return detail ?? MESSAGES.VALIDATION_FAILED ?? "";
+  }
+  // Docs 09 BR-49: Ngưng / bảo dưỡng / chuyển kho khi đang ở chuyến chưa về kho — nêu mã chuyến nếu BE gửi
+  if (error.code === "VEHICLE_ON_TRIP") {
+    const loadCode = tripCodeOfError(error);
+    if (loadCode) return VEHICLE_ON_TRIP_MESSAGE(loadCode);
   }
   const message = known(error.code);
   if (message) return message;

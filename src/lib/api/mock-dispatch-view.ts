@@ -74,6 +74,10 @@ export function shipmentDetailView(state: DispatchState, shipment: MockShipment)
     // Audit r3 EINV-1 (BE `ShipmentResponse.undoneDeliveredAt`): chỉ khi lô đang "giao thất bại" do sửa từ "đã giao"
     undoneDeliveredAt:
       shipment.status === "DELIVERY_FAILED" ? (shipment.undoneDeliveredAt ?? null) : null,
+    // Hợp đồng P5: kết quả giao từng thùng
+    deliveryRecord: shipment.deliveryRecord ?? null,
+    // Hợp đồng P6: lịch sử sửa kết quả, mới nhất trước
+    corrections: shipment.corrections ?? [],
   };
 }
 
@@ -114,12 +118,10 @@ export function loadDetailView(
   load: MockLoad,
   given?: readonly HandoverWarningView[],
 ) {
-  // BE tính lại ở mỗi lần đọc chuyến đã đặt xe (SPEC 04/12/2026; trước đây chỉ khi LOADING)
+  // BE tính lại ở mỗi lần đọc chuyến đã phân xe (SPEC 04/12/2026, XR-2) và chuyến LOADING cũ
   const warnings =
     given ??
-    (load.status === "LOADING" || load.status === "VEHICLE_BOOKED"
-      ? handoverBlocksOf(state, load)
-      : []);
+    (load.status === "LOADING" || load.status === "ASSIGNED" ? handoverBlocksOf(state, load) : []);
   const members = membersOf(state, load);
   const expected = members.reduce((sum, s) => sum + parcelsOn(load, s).length, 0);
   const loaded = members.reduce((sum, s) => sum + loadedCount(load, s), 0);
@@ -152,6 +154,8 @@ export function loadDetailView(
     handoverWarnings: warnings.length > 0 ? warnings : undefined,
     documentPack: packView(load),
     missingForPack: missingForPack(load),
+    // Hợp đồng P5: sự cố vận chuyển (BR-53)
+    incidents: load.incidents ?? [],
     shipments: members.map((shipment) => ({
       shipmentId: shipment.shipmentId,
       code: shipment.code,

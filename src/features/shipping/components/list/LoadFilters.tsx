@@ -27,7 +27,7 @@ export function LoadFilters({
   actions,
 }: {
   s: LoadListState;
-  /** Nút của trang (đặt xe hàng loạt từ file) — cuối hàng. */
+  /** Nút của trang (nếu có) — cuối hàng. */
   actions?: React.ReactNode;
 }) {
   const F = L.shipments;

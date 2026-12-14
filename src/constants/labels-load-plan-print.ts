@@ -33,23 +33,22 @@ export const LOAD_PLAN_PRINT_LABELS = {
     weightFill: "Lấp đầy khối lượng",
     parcels: "Số kiện",
     printedAt: "Ngày in",
-    booking: "Đặt xe",
+    /** Docs 09 §4.2 bước 6 (XR-2): phân xe & tài xế của kho thay đặt xe thuê ngoài. */
+    booking: "Phân xe",
     plate: "Biển số",
     driver: "Tài xế",
-    /** Kho xuất của kế hoạch (docs 09 §3 Output của phiếu đặt xe). */
+    /** Kho xuất của kế hoạch. */
     warehouse: "Kho xuất",
-    waybill: "Mã vận đơn",
-    /** Chuyến đã đặt xe nhưng chưa có mã vận đơn. */
-    noWaybill: "Chưa có mã vận đơn",
-    /** Chỉ khi chuyến của xe ở trạng thái PLANNED (chưa đặt xe). */
-    notBooked: "Chưa đặt xe",
-    booked: "Đã đặt xe",
+    /** Chỉ khi chuyến của xe ở trạng thái PLANNED (chưa phân xe). */
+    notBooked: "Chưa phân xe",
+    booked: "Đã phân xe",
     noLoad: "Chưa có chuyến (kế hoạch chưa chốt)",
-    bookingLoading: "Đang tải thông tin đặt xe…",
-    bookingError: "Không tải được thông tin đặt xe",
-    bookingNoPermission: "Cần quyền xem lô giao để hiện thông tin đặt xe",
+    bookingLoading: "Đang tải thông tin phân xe…",
+    bookingError: "Không tải được thông tin phân xe",
+    bookingNoPermission: "Cần quyền xem lô giao để hiện thông tin phân xe",
     bookingCancelled: "Chuyến đã huỷ",
-    dispatchLoad: "Chuyến",
+    /** BR-24: mã chuyến (thay mã vận đơn). */
+    dispatchLoad: "Mã chuyến",
   },
   overview: {
     title: "Tổng quan xếp hàng",

@@ -7,6 +7,7 @@
 
 import { LOAD_PLAN_STATUS, UNLOAD_REASON_CODES } from "@/constants";
 
+import { makeTripCode, vietnamDay } from "./mock-dispatch-trip-code";
 import { solveMock } from "./mock-load-plan-solver";
 import { getMockShipments, heldPackageIds } from "./mock-load-plan-store";
 import { heldParcels, parcelIndex, shipmentsOf } from "./mock-load-plan-view";
@@ -16,6 +17,10 @@ import { getVehicleTypeStore } from "./mock-vehicle-type-store";
 import type { MockResponseShape } from "./mock-route-utils";
 import type { MockPlan, MockPlanVehicle } from "./mock-load-plan-store";
 import type { SolvedVehicle } from "./mock-load-plan-solver";
+
+/** Mã kho trong mã chuyến của kế hoạch mock (kho mock duy nhất) và bộ đếm theo ngày (không lùi). */
+const TRIP_PREFIX = "HCM";
+const tripCounter = new Map<string, number>();
 
 type Err = MockResponseShape | null;
 
@@ -242,14 +247,17 @@ export function confirm(plan: MockPlan): Err {
   if (blocked) return blocked;
   plan.leftBehind = [...plan.unplaced.keys()];
   plan.unplaced.clear();
+  // BR-24 (XR-2): mỗi chuyến một mã chuyến sinh khi chốt kế hoạch — mock đếm theo ngày cho cả kho mock
+  const day = vietnamDay(new Date());
   plan.vehicles = plan.vehicles.map((v) => ({
     ...v,
     load: {
       loadId: `${v.loadPlanVehicleId}-load`,
-      code: `LD-${plan.code.slice(3)}-${v.seq}`,
+      code: makeTripCode(TRIP_PREFIX, day, (tripCounter.get(day) ?? 0) + v.seq),
       status: "PLANNED",
     },
   }));
+  tripCounter.set(day, (tripCounter.get(day) ?? 0) + plan.vehicles.length);
   plan.status = LOAD_PLAN_STATUS.CONFIRMED;
   plan.confirmedAt = new Date().toISOString();
   stamp(plan);

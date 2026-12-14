@@ -1,6 +1,19 @@
 import type { z } from "zod";
 
 import type {
+  buildOffsetReceiptInputSchema,
+  creditRefundConversionInputSchema,
+  payableChoiceInputSchema,
+} from "./credit-input-schemas";
+import type {
+  creditSummaryDtoSchema,
+  creditUseDtoSchema,
+  customerCreditDtoSchema,
+  customerCreditTotalsDtoSchema,
+  customerPayableDtoSchema,
+  orderPayablesDtoSchema,
+} from "./credit-schemas";
+import type {
   buildReceiptInputSchema,
   buildRefundRecordInputSchema,
   voidInputSchema,
@@ -37,3 +50,18 @@ export type RefundRecordInputSchema = ReturnType<typeof buildRefundRecordInputSc
 export type RefundRecordFormValues = z.input<RefundRecordInputSchema>;
 export type RefundRecordInput = z.output<RefundRecordInputSchema>;
 export type VoidRefundInput = z.output<typeof voidRefundInputSchema>;
+
+/* ── Phần 8: số phải trả khách, khoản trừ, phiếu thu đối trừ ─────────── */
+
+export type CustomerPayable = z.infer<typeof customerPayableDtoSchema>;
+export type OrderPayables = z.infer<typeof orderPayablesDtoSchema>;
+export type CreditSummary = z.infer<typeof creditSummaryDtoSchema>;
+export type CustomerCredit = z.infer<typeof customerCreditDtoSchema>;
+export type CreditUse = z.infer<typeof creditUseDtoSchema>;
+export type CustomerCreditTotals = z.infer<typeof customerCreditTotalsDtoSchema>;
+export type PayableChoiceFormValues = z.input<typeof payableChoiceInputSchema>;
+export type PayableChoiceInput = z.output<typeof payableChoiceInputSchema>;
+export type CreditRefundConversionInput = z.output<typeof creditRefundConversionInputSchema>;
+export type OffsetReceiptInputSchema = ReturnType<typeof buildOffsetReceiptInputSchema>;
+export type OffsetReceiptFormValues = z.input<OffsetReceiptInputSchema>;
+export type OffsetReceiptInput = z.output<OffsetReceiptInputSchema>;

@@ -41,7 +41,8 @@ export const SETTLEMENT_READINESS_LABELS = {
     SHIPMENT_UNINVOICED: "Còn lô giao chưa có hoá đơn điện tử phát hành",
     // BE-62 / Q-19 (settlement 9e98660b): phần phí còn lại gồm cả phí vận chuyển lẫn phí khuôn chưa hoá đơn nào mang
     SHIPPING_FEE_UNINVOICED: "Phần phí còn lại (vận chuyển, phí khuôn) chưa có hoá đơn phát hành",
-    REFUND_OUTSTANDING: "Còn tiền phải hoàn cho khách",
+    // P9 (TT-14): chặn cả tự hoàn tất — còn phải hoàn = phải hoàn − đã hoàn − đã chuyển thành khoản trừ
+    REFUND_OUTSTANDING: "Còn tiền phải hoàn cho khách (chưa hoàn, chưa chuyển thành khoản trừ)",
     COMPLETION_HELD: "Sale đang giữ hoàn tất",
   },
   /** Mã chặn máy chủ thêm sau — không đoán nghĩa. */
