@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/format";
 import { formatDate, toLocalIsoDate } from "@/lib/format/date";
 import { StatusDot } from "@/components/shared/StatusDot";
 
+import { installmentDueNote, installmentLine } from "../installment-split";
 import { useOrderInstallmentsSummary } from "../queries";
 import { installmentDue } from "../selectors";
 
@@ -118,14 +119,17 @@ export function OrderInstallmentsSummary({
                 className="flex items-center justify-between gap-3"
               >
                 <span className="text-ink-primary min-w-0">
-                  <span className="block truncate">
-                    {installment.seq}. {installment.name}
-                  </span>
+                  <span className="block truncate">{installmentLine(installment)}</span>
                   <span className="text-ink-secondary block font-mono text-xs tabular-nums">
                     {formatMoney(installment.paidAmount, currency)} /{" "}
                     {formatMoney(installment.amount, currency)}
                     {due.dueDate && <> · {L.dueOn(formatDate(due.dueDate))}</>}
                   </span>
+                  {installmentDueNote(installment) && (
+                    <span className="text-ink-tertiary block text-xs">
+                      {installmentDueNote(installment)}
+                    </span>
+                  )}
                   {due.daysOverdue > 0 && (
                     <span className="text-danger block text-xs font-medium">
                       {L.overdueDays(due.daysOverdue)}

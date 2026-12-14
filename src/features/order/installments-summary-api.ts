@@ -7,7 +7,12 @@
 
 import { z } from "zod";
 
-import { INSTALLMENT_API_STATUSES, ORDER_PAYMENT_API_STATUSES } from "@/constants/payment";
+import {
+  INSTALLMENT_API_STATUSES,
+  INSTALLMENT_DUE_BASES,
+  INSTALLMENT_SPLIT_ROLES,
+  ORDER_PAYMENT_API_STATUSES,
+} from "@/constants/payment";
 import { ORDER_STATUS_UNKNOWN } from "@/constants/statuses";
 import { api } from "@/lib/api/client";
 
@@ -30,6 +35,13 @@ const installmentSchema = z.object({
   overdue: z.boolean().nullish(),
   /** R5-12 (optional): how many days past `dueDate` it is still owing (0 when not). */
   daysOverdue: z.number().int().nullish(),
+  /** P8 (docs 15 BR-38): đợt gốc / đợt con "phần còn lại"; giá trị lạ → null (không đoán). */
+  splitRole: z.enum(INSTALLMENT_SPLIT_ROLES).nullish().catch(null),
+  /** REMAINDER: số thứ tự đợt gốc — đợt con thuộc dòng lịch thanh toán của đợt gốc. */
+  parentSeq: z.number().int().nullish(),
+  deliveryBatchSeq: z.number().int().nullish(),
+  /** P8 (BR-34, TT-6): đến hạn vì Sale quyết giữ hàng chờ khách. */
+  dueBasis: z.enum(INSTALLMENT_DUE_BASES).nullish().catch(null),
 });
 
 /** BE `OrderInstallmentsResponse.paymentStatus` — tính từ các đợt chưa huỷ; giá trị lạ → `UNKNOWN` ("Không rõ"). */

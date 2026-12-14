@@ -157,26 +157,56 @@ describe("chuyến là một xe của kế hoạch xếp xe", () => {
     expect(load.trackingMilestones).toBeUndefined();
   });
 
-  it("mốc hành trình (BE #569): đọc đủ người ghi / lúc ghi; dòng cũ do webhook không có người ghi; mốc lạ → UNKNOWN", () => {
+  it("mốc hành trình (hợp đồng P4): DEPARTED / ARRIVED kèm lô / RETURNED, người bấm, nhập thay + lý do; mốc cũ giữ giờ bên vận chuyển báo; mốc lạ → UNKNOWN", () => {
     const load = beLoadSchema.parse({
-      ...dispatchedLoad(),
+      ...dispatchedLoad({ status: "COMPLETED" }),
+      completedAt: "2026-12-11T09:00:00Z",
+      completedByName: "Quản lý kho",
+      completedOnBehalf: true,
       trackingMilestones: [
         {
           milestone: "PICKED_UP",
-          reportedAt: "2026-12-02T02:00:00Z",
+          carrierReportedAt: "2026-12-02T02:00:00Z",
           recordedAt: "2026-12-02T02:05:00Z",
-          recordedBy: "u-1",
           recordedByName: "Quản lý kho",
+          enteredOnBehalf: false,
         },
-        { milestone: "RETURNING", reportedAt: "2026-12-02T03:00:00Z" },
+        // BE #569 (trước P4) gửi giờ bên vận chuyển báo ở `reportedAt`
+        { milestone: "IN_TRANSIT", reportedAt: "2026-12-02T03:00:00Z" },
+        {
+          milestone: "DEPARTED",
+          recordedAt: "2026-12-11T01:00:00Z",
+          recordedByName: "Lê Văn Xế",
+          enteredOnBehalf: false,
+        },
+        {
+          milestone: "ARRIVED",
+          shipmentId: "shp-SO-1-S1",
+          shipmentCode: "SO-1-S1",
+          recordedAt: "2026-12-11T03:00:00Z",
+          recordedByName: "Quản lý kho",
+          enteredOnBehalf: true,
+          note: "App mất sóng",
+        },
+        { milestone: "RETURNED", recordedAt: "2026-12-11T09:00:00Z", enteredOnBehalf: true },
+        { milestone: "TELEPORTED", recordedAt: "2026-12-11T09:30:00Z" },
       ],
     });
-    expect(load.trackingMilestones?.[0]).toMatchObject({
+    const [picked, inTransit, departed, arrived, returned, unknown] = load.trackingMilestones ?? [];
+    expect(picked).toMatchObject({
       milestone: "PICKED_UP",
-      recordedByName: "Quản lý kho",
+      carrierReportedAt: "2026-12-02T02:00:00Z",
     });
-    expect(load.trackingMilestones?.[1]?.milestone).toBe("UNKNOWN");
-    expect(load.trackingMilestones?.[1]?.recordedByName).toBeUndefined();
+    expect(inTransit?.reportedAt).toBe("2026-12-02T03:00:00Z");
+    expect(departed).toMatchObject({ milestone: "DEPARTED", recordedByName: "Lê Văn Xế" });
+    expect(arrived).toMatchObject({
+      shipmentCode: "SO-1-S1",
+      enteredOnBehalf: true,
+      note: "App mất sóng",
+    });
+    expect(returned?.milestone).toBe("RETURNED");
+    expect(unknown?.milestone).toBe("UNKNOWN");
+    expect(load).toMatchObject({ completedByName: "Quản lý kho", completedOnBehalf: true });
   });
 
   it("BE #569 bỏ các trường tích hợp khỏi chuyến: không còn kiểu kết nối, đơn ở hãng, ngân sách", () => {

@@ -489,7 +489,9 @@ export const RETURN_RECEIPT_LABELS = {
     rma: "Yêu cầu trả hàng",
     rmaPlaceholder: "Chọn yêu cầu đang chờ hàng về",
     shipment: "Lô giao hoàn về",
-    shipmentPlaceholder: "Chọn lô giao đã hoàn về",
+    shipmentPlaceholder: "Chọn lô giao thất bại / có thùng bị từ chối",
+    // P7 (03 §4.2, hợp đồng API P7 §B): lô "Đã giao, có ngoại lệ" chỉ nhận thùng khách từ chối
+    shipmentRefusedSuffix: "thùng bị từ chối",
     warehouse: "Kho nhận (kho xuất của đơn)",
     warehousePlaceholder: "Chọn kho",
     // Lô giao RTO (03/12/2026): kho là kho đã xuất lô đó — hệ thống tự điền, không chọn
@@ -499,9 +501,6 @@ export const RETURN_RECEIPT_LABELS = {
     area: "Khu cách ly",
     areaPlaceholder: "Chọn khu QUARANTINE",
     noArea: "Kho chưa có khu cách ly dùng được.",
-    // WF-05 giao lại (chốt 2026-12-02): hàng bên vận chuyển hoàn về không do lỗi bên vận chuyển không vào khu cách ly
-    dispatchOrigin:
-      "Hàng hoàn không do lỗi bên vận chuyển: từng thùng về đúng khu xuất hàng nó đã xuất, chờ giao lại — không cất lên kệ. Thùng hư thì chọn đưa vào khu cách ly ngay trên phiếu. Đơn vẫn tạm giữ chờ Sale quyết định.",
     note: "Ghi chú",
     submit: "Lập phiếu",
     noSource: "Chưa có yêu cầu / lô giao nào chờ nhập.",
@@ -541,6 +540,11 @@ export const RETURN_RECEIPT_LABELS = {
     add: "Thêm",
     scanned: "Thùng đã quét",
     expected: "Thùng của nguồn",
+    /** P7 (hợp đồng API P7 §B, `carton.source`): thùng của lô giao thất bại hay thùng khách từ chối của lô có ngoại lệ. */
+    cartonSource: {
+      FAILED_SHIPMENT: "Lô giao thất bại",
+      REFUSED_CARTON: "Thùng bị từ chối",
+    } as Readonly<Record<string, string>>,
     lpn: "LPN",
     sku: "SKU",
     lot: "Lô",

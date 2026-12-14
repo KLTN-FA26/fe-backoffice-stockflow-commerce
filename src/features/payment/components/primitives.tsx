@@ -5,6 +5,7 @@ import { AlertTriangle } from "lucide-react";
 
 import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, REFUND_STATUS_LABELS } from "@/constants/labels-payment";
+import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
 import {
   INSTALLMENT_DISPLAY_STATUS_BY_API,
   ORDER_PAYMENT_STATUS_BY_API,
@@ -15,6 +16,7 @@ import { formatDate } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { StatusDot } from "@/components/shared/StatusDot";
 
+import { displaySeq, dueBasisLabel, splitChip, splitHint } from "../installment-split";
 import {
   blocksHandover,
   handoverGrantedUnpaid,
@@ -51,6 +53,18 @@ export function HandoverGateBadge({ installment }: { installment: Installment })
     <span className="text-ink-primary ml-2 inline-flex items-center gap-1 text-xs">
       <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
       {PAYMENT_LABELS.installments.handoverBlocked}
+    </span>
+  );
+}
+
+/** P8: phiếu thu đối trừ khoản trừ (`kind = OFFSET`) — không có mã sao kê, không qua ngân hàng (docs 15 §4.2 bước 6c). */
+export function OffsetReceiptBadge() {
+  return (
+    <span
+      title={OFFSET_RECEIPT_LABELS.description}
+      className="border-border-default bg-bg-subtle text-ink-secondary inline-flex items-center rounded-(--r-sm) border px-1.5 py-px text-[0.6875rem] font-medium"
+    >
+      {OFFSET_RECEIPT_LABELS.chip}
     </span>
   );
 }
@@ -149,15 +163,30 @@ export function CodeLink({
   );
 }
 
-/** Đợt trong bảng: "4 — Đặt cọc"; khoản phí (seq 21–40) không mang số đợt — chỉ tên khoản phí (FE-7). */
+/**
+ * Đợt trong bảng: "4 — Đặt cọc"; khoản phí (seq 21–40) không mang số đợt — chỉ tên khoản phí (FE-7). P8: đợt tách mang chip
+ * "Đợt gốc" / "Phần còn lại của đợt 2" (BR-38) — đợt con hiện số của đợt gốc; đợt đến hạn vì giữ hàng chờ khách có chip
+ * riêng (BR-34).
+ */
 export function InstallmentLabel({ installment: i }: { installment: Installment }) {
   if (isFeeInstallment(i)) return <>{installmentName(i.name)}</>;
+  const chip = splitChip(i);
+  const basis = dueBasisLabel(i);
   return (
     <>
-      <span className={MONO}>{i.seq}</span> — {installmentName(i.name)}
+      <span className={MONO}>{displaySeq(i)}</span> — {installmentName(i.name)}
+      {chip && (
+        <span title={splitHint(i) ?? undefined} className={SPLIT_CHIP}>
+          {chip}
+        </span>
+      )}
+      {basis && <span className={SPLIT_CHIP}>{basis}</span>}
     </>
   );
 }
+
+const SPLIT_CHIP =
+  "border-border-default bg-bg-subtle text-ink-secondary ml-2 inline-flex items-center rounded-(--r-sm) border px-1.5 py-px text-[0.6875rem] font-medium whitespace-nowrap";
 
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (

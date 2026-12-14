@@ -8,7 +8,6 @@ import { CollapsibleRow } from "@/components/shared/MoreToggle";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { FailureReasonCorrections } from "./FailureReasonCorrections";
-import { OutcomeCorrectionHistory } from "./OutcomeCorrectionHistory";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { Shipment } from "@/features/shipping/types";
@@ -81,7 +80,6 @@ export function ShipmentDetails({ data }: { data: Shipment }) {
         )}
       </CollapsibleRow>
       <FailureReasonCorrections corrections={data.reasonCorrections} />
-      <OutcomeCorrectionHistory shipmentId={data.shipment.shipmentId} />
     </div>
   );
 }

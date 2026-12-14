@@ -225,8 +225,9 @@ export const PAYMENT_LABELS = {
     voidBlockedTitle: "Không huỷ được phiếu thu này",
     voidBlockedBy: {
       PAYMENT_RECEIPT_ALREADY_VOIDED: "Phiếu thu đã được huỷ.",
+      // TT-18 (P8): cả khi tiền của đơn đã chuyển thành khoản trừ, hoặc lần bớt sau phiếu đã tính số phải trả khách
       PAYMENT_RECEIPT_VOID_NOT_ALLOWED:
-        "Tiền của đơn đã được tất toán (đơn đã huỷ, hoàn tất, đóng, đang trả hàng hoặc đã ghi nhận hoàn tiền).",
+        "Tiền của đơn đã được tất toán (đơn đã huỷ, hoàn tất, đóng, đang trả hàng, đã ghi nhận hoàn tiền, hoặc tiền của đơn đã chuyển thành khoản trừ / đã tính khi bớt).",
       PAYMENT_RECEIPT_VOID_AFTER_HANDOVER:
         "Phiếu trả khoản “khi ký” / “trước khi giao” và hàng mà khoản đó cho xuất đã bàn giao cho bên vận chuyển. Ghi nhầm thì sửa bằng chứng từ điều chỉnh ở phần mềm kế toán.",
     } as Readonly<Record<string, string>>,

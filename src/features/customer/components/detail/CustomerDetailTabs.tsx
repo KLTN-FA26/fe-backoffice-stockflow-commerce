@@ -6,8 +6,10 @@ import {
   CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   ORDER_PERMISSIONS,
+  PAYMENT_REFUND_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
+import { CUSTOMER_CREDIT_LABELS } from "@/constants/labels-payment-credit";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
 import { SALES_OWNER_PERMISSIONS } from "@/constants/sales-owner";
@@ -25,6 +27,7 @@ import { PaymentScheduleCard } from "./PaymentScheduleCard";
 import { SalesOwnerHistoryTab } from "./SalesOwnerHistoryTab";
 import { StatusHistoryCard } from "./StatusHistoryCard";
 
+import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Customer } from "@/features/customer/types";
 
@@ -33,6 +36,7 @@ const TABS = [
   "payment-schedule",
   "quotes",
   "orders",
+  "credits",
   "portal",
   "history",
   "owners",
@@ -45,6 +49,7 @@ const LABEL: Record<TabKey, string> = {
   "payment-schedule": PAYMENT_SCHEDULE_COPY.tab,
   quotes: CUSTOMER_DOCUMENTS_COPY.quotes.tab,
   orders: CUSTOMER_DOCUMENTS_COPY.orders.tab,
+  credits: CUSTOMER_CREDIT_LABELS.tab,
   portal: "Lời mời portal",
   history: "Lịch sử trạng thái",
   owners: SALES_OWNER_LABELS.history.tab,
@@ -58,9 +63,12 @@ const LABEL: Record<TabKey, string> = {
 export function CustomerDetailTabs({
   customer,
   can,
+  creditsSlot,
 }: {
   customer: Customer;
   can: (permission: PermissionCode) => boolean;
+  /** P8 (docs 15 §5.6): khoản trừ của khách — do chỗ ghép truyền vào (feature không import chéo `features/payment`). */
+  creditsSlot?: (customerId: string) => ReactNode;
 }) {
   // Tab không có quyền xem thì ẩn (B12). Báo giá / đơn của khách: BE `GET /quotes`, `GET /orders` lọc `customerId`.
   // Lịch sử phụ trách: cần `customer-sales-owners:READ`; BE chưa có endpoint (`null`) → ẩn tab.
@@ -72,6 +80,8 @@ export function CustomerDetailTabs({
     "payment-schedule": can(PAYMENT_SCHEDULE_PERMISSIONS.read),
     quotes: can(QUOTE_PERMISSIONS.read),
     orders: can(ORDER_PERMISSIONS.read),
+    // P8: đọc khoản trừ = `payment-refunds:READ` (Kế toán, Sale, QLKD — hợp đồng API P8 §I). UI-only, BE kiểm lại.
+    credits: !!creditsSlot && can(PAYMENT_REFUND_PERMISSIONS.read),
     portal: canViewInvitation(can),
     history: true,
     owners: canReadOwner && owner.data != null,
@@ -116,6 +126,7 @@ export function CustomerDetailTabs({
         {current === "payment-schedule" && <PaymentScheduleCard customerId={customer.customerId} />}
         {current === "quotes" && <CustomerQuotesTab customerId={customer.customerId} />}
         {current === "orders" && <CustomerOrdersTab customerId={customer.customerId} />}
+        {current === "credits" && creditsSlot?.(customer.customerId)}
         {current === "portal" && (
           <InvitationCard
             customerId={customer.customerId}

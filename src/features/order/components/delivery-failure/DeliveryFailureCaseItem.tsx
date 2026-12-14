@@ -1,11 +1,14 @@
-import { DELIVERY_FAILURE_CASE_LABELS, DELIVERY_FAILURE_LABELS } from "@/constants";
+import {
+  DELIVERY_FAILURE_CASE_LABELS,
+  DELIVERY_FAILURE_LABELS,
+  FAILURE_CASE_LABELS,
+} from "@/constants";
 
 import { Notice } from "@/components/shared/Notice";
 
 import { hasOtherUndecidedCase, mayHaveMissedRide } from "../../delivery-failure-display";
 import { isUndecidedCase } from "../../delivery-failure-lifecycle";
 
-import { DeliveryFailureCaseActions } from "./DeliveryFailureCaseActions";
 import { DeliveryFailureCaseFacts } from "./DeliveryFailureCaseFacts";
 import { DeliveryFailureFeeFacts } from "./DeliveryFailureFeeFacts";
 import { DeliveryFailureFlags, DeliveryFailureStatus } from "./DeliveryFailureStatus";
@@ -17,9 +20,8 @@ import type { Order } from "../../types";
 const L = DELIVERY_FAILURE_CASE_LABELS;
 
 /**
- * Một ca hàng hoàn về trong khối của chi tiết đơn (§2.B): phiếu (hoặc "Hàng đang về kho"), trạng thái + huy hiệu quá hạn /
- * hợp đồng chưa có điều khoản và nút theo `decisionOptions` ở góc trên bên phải; dưới là thông số, phí, câu giải thích các
- * trường hợp đặc biệt (§4).
+ * Một ca CŨ (D58, `legacy`) trong khối "Ca giao thất bại" — chỉ đọc (P7: lệnh D58 đã bỏ): phiếu (hoặc "Hàng đang về kho"),
+ * trạng thái + huy hiệu, thông số, phí (kể cả phí giao lại phải hoàn tay — Kế toán xử lý ở màn hoàn phí), câu giải thích.
  */
 export function DeliveryFailureCaseItem({
   failure,
@@ -43,15 +45,9 @@ export function DeliveryFailureCaseItem({
         </span>
         <DeliveryFailureFlags failure={failure} />
         <DeliveryFailureStatus failure={failure} />
-        {/* Nút quyết định của Sale ở góc trên bên phải thẻ (03/12/2026): không lẫn dưới các thông số. */}
-        <div className="ml-auto">
-          <DeliveryFailureCaseActions
-            failure={failure}
-            cases={cases}
-            currency={order.currency}
-            can={can}
-          />
-        </div>
+        <span className="text-ink-tertiary ml-auto text-xs">
+          {FAILURE_CASE_LABELS.section.legacy}
+        </span>
       </div>
       <DeliveryFailureCaseFacts failure={failure} />
       <DeliveryFailureFeeFacts

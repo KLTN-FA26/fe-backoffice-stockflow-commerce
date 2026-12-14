@@ -16,6 +16,11 @@ import {
 } from "./mock-payment-store";
 import { bodyOf, fail, ok, pageOf, pathParams, queryOf, text } from "./mock-route-utils";
 import { cancelledOrderRefund } from "./mock-routes-order-cancellation-requests";
+import {
+  mockPayablesWire,
+  mockRefundStanding,
+  registerCustomerCreditMockRoutes,
+} from "./mock-routes-customer-credits";
 import { can, forbidden } from "./mock-routes-payment";
 
 import type { MockOrderRefund, MockRefundRecord } from "./mock-payment-store";
@@ -26,17 +31,15 @@ const validation = (field: string, message: string) =>
 
 const recordsOf = (orderId: string) => mockRefundRecords().filter((r) => r.orderId === orderId);
 
-function standing(order: MockOrderRefund) {
-  const refundable = order.settlements.reduce((sum, s) => sum + s.refundable, 0);
-  const refunded = recordsOf(order.orderId)
+const refundedOf = (orderId: string) =>
+  recordsOf(orderId)
     .filter((r) => r.status === "RECORDED")
     .reduce((sum, r) => sum + r.amount, 0);
-  return {
-    refundable,
-    refunded,
-    remaining: Math.max(0, refundable - refunded),
-    status: refundStatusOf(refundable, refunded),
-  };
+
+/** P8 (BR-39): phải hoàn từ các số phải trả khách; còn phải hoàn trừ cả phần đã thành khoản trừ. */
+function standing(order: MockOrderRefund) {
+  const s = mockRefundStanding(order.orderId, refundedOf(order.orderId));
+  return { ...s, status: refundStatusOf(s.refundable, s.refunded + s.credited) };
 }
 
 function refundWire(order: MockOrderRefund, detail: boolean) {
@@ -49,7 +52,14 @@ function refundWire(order: MockOrderRefund, detail: boolean) {
     refundable: s.refundable,
     refunded: s.refunded,
     remaining: s.remaining,
-    ...(detail ? { settlements: order.settlements, records: recordsOf(order.orderId) } : {}),
+    credited: s.credited,
+    ...(detail
+      ? {
+          settlements: order.settlements,
+          records: recordsOf(order.orderId),
+          ...mockPayablesWire(order.orderId, s.refunded),
+        }
+      : {}),
   };
 }
 
@@ -119,6 +129,8 @@ function voidRecord(recordId: string, body: Record<string, unknown>) {
 }
 
 export function registerRefundMockRoutes(): void {
+  // P8: số phải trả khách / khoản trừ — cùng kho ghi nhận đã hoàn
+  registerCustomerCreditMockRoutes(refundedOf);
   registerMockRoute("GET", "/refunds", async (config) => {
     if (!(await can("payment-refunds:READ"))) return forbidden();
     const q = queryOf(config);

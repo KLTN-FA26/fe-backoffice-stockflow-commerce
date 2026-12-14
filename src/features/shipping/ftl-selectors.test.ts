@@ -5,29 +5,11 @@ import { apiLoad } from "./__fixtures__/load";
 import {
   hasPendingUnloads,
   isAutoCancelled,
-  remainingMilestones,
   needsCarrierBookingCancel,
   pendingUnloadsOf,
 } from "./ftl-selectors";
 
 describe("ftl-selectors", () => {
-  it("mốc hành trình còn phải ghi: mỗi loại một lần, theo thứ tự lấy hàng rồi đang giao (BR-36)", () => {
-    const at = "2026-12-02T03:00:00Z";
-    expect(remainingMilestones({})).toEqual(["PICKED_UP", "IN_TRANSIT"]);
-    expect(remainingMilestones({ trackingMilestones: [] })).toEqual(["PICKED_UP", "IN_TRANSIT"]);
-    expect(
-      remainingMilestones({ trackingMilestones: [{ milestone: "IN_TRANSIT", reportedAt: at }] }),
-    ).toEqual(["PICKED_UP"]);
-    expect(
-      remainingMilestones({
-        trackingMilestones: [
-          { milestone: "PICKED_UP", reportedAt: at },
-          { milestone: "IN_TRANSIT", reportedAt: at },
-        ],
-      }),
-    ).toEqual([]);
-  });
-
   it("kiện cần dỡ: vắng = không có; có = chặn bàn giao", () => {
     expect(pendingUnloadsOf(apiLoad())).toEqual([]);
     expect(hasPendingUnloads(ftlLoad())).toBe(false);

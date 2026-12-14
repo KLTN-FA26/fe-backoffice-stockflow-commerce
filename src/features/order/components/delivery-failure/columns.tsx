@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
-import { ADMIN_ROUTES, DELIVERY_FAILURE_LABELS, REDELIVERY_LABELS } from "@/constants";
-import { formatDateTime } from "@/lib/format/date";
+import { ADMIN_ROUTES, DELIVERY_FAILURE_LABELS } from "@/constants";
+
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
-import { DueCell, FeeCell } from "./DeliveryFailureCells";
+import {
+  DecisionCell,
+  DueCell,
+  FaultGroupCell,
+  FeeCell,
+  FirstFailedCell,
+  ShipmentCell,
+} from "./DeliveryFailureCells";
 import {
   DeliveryFailureFlags,
   DeliveryFailureStatus,
@@ -18,7 +25,6 @@ import type { DeliveryFailureCase } from "../../delivery-failure-schemas";
 const C = DELIVERY_FAILURE_LABELS.columns;
 const L = DELIVERY_FAILURE_LABELS.list;
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
-const META = "text-ink-tertiary text-xs tabular-nums";
 
 export const DELIVERY_FAILURE_COLUMNS = [
   "order",
@@ -35,9 +41,9 @@ export const DELIVERY_FAILURE_COLUMNS = [
 export type DeliveryFailureColumn = (typeof DELIVERY_FAILURE_COLUMNS)[number];
 /** Cột mã đơn (link sang chi tiết) và Thao tác luôn hiện. */
 export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order", "actions"];
-/** Mặc định ẩn "Nguyên nhân Sale ghi" (mở khi cần đối chiếu với lý do bên vận chuyển báo). */
+/** Mọi cột hiện mặc định (P7: cột `decidedCause` là "Nhóm lỗi" Sale ghi — GT-1). */
 export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
-  DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "decidedCause");
+  DELIVERY_FAILURE_COLUMNS;
 export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, string> = {
   order: C.order,
   receipt: C.receipt,
@@ -52,8 +58,9 @@ export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, strin
 };
 
 /**
- * Cột danh sách ca (§2.A) — danh sách chỉ dẫn sang trang đơn, không quyết ngay trên dòng. Lý do bên vận chuyển báo (`failureReason`)
- * khác nguyên nhân Sale ghi (`decidedCause`) — hai cột riêng.
+ * Cột danh sách ca (P7, docs 17 §4.15; giữ khoá cột cũ cho cấu hình đã lưu): shipment (ca cũ: phiếu hàng hoàn), lý do tài xế
+ * ghi, giao thất bại lần đầu, hạn trả lời, quyết định đang hiệu lực, phí, nhóm lỗi Sale ghi, trạng thái. Danh sách chỉ dẫn
+ * sang trang đơn — quyết định ở khối ca của chi tiết đơn.
  */
 export function buildDeliveryFailureColumns(
   canOpenOrder: boolean,
@@ -77,7 +84,7 @@ export function buildDeliveryFailureColumns(
     {
       key: "receipt",
       header: C.receipt,
-      cell: (row) => <span className={`text-ink-primary ${MONO}`}>{row.receiptNumber ?? "—"}</span>,
+      cell: (row) => <ShipmentCell row={row} />,
     },
     {
       key: "reason",
@@ -96,22 +103,13 @@ export function buildDeliveryFailureColumns(
     {
       key: "openedAt",
       header: C.openedAt,
-      cell: (row) => <span className={META}>{formatDateTime(row.openedAt)}</span>,
+      cell: (row) => <FirstFailedCell row={row} />,
     },
     { key: "due", header: C.due, cell: (row) => <DueCell row={row} />, className: "min-w-36" },
     {
       key: "mode",
       header: C.mode,
-      cell: (row) =>
-        row.redeliveryMode === null ? (
-          <span className={META}>—</span>
-        ) : (
-          <span className="text-ink-primary text-[0.8125rem]">
-            {row.redeliveryMode === "OWN_TRIP"
-              ? REDELIVERY_LABELS.modeOnCase.OWN_TRIP
-              : REDELIVERY_LABELS.modeOnCase.WITH_NEXT_BATCH(row.travelsWithBatchSeq)}
-          </span>
-        ),
+      cell: (row) => <DecisionCell row={row} />,
     },
     {
       key: "fee",
@@ -123,14 +121,7 @@ export function buildDeliveryFailureColumns(
     {
       key: "decidedCause",
       header: C.decidedCause,
-      cell: (row) =>
-        row.decidedCause ? (
-          <span className="text-ink-primary text-[0.8125rem]">
-            {failureReasonLabel(row.decidedCause)}
-          </span>
-        ) : (
-          <span className={META}>—</span>
-        ),
+      cell: (row) => <FaultGroupCell row={row} />,
     },
     {
       key: "status",

@@ -23,6 +23,7 @@ import {
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
+import { withRemaindersAfterParents } from "../installment-split";
 import { allowedInstallmentActions } from "../lifecycle";
 import { useOrderInstallments } from "../queries";
 import { installmentRef } from "../selectors";
@@ -120,7 +121,8 @@ function OrderInstallmentsContent({ orderId }: { orderId: string }) {
           <DetailSection title={O.installmentsTitle} icon={CalendarClock}>
             <DataTable
               columns={columns}
-              data={order.installments}
+              // P8 (BR-38): đợt con "phần còn lại" đứng ngay dưới đợt gốc của nó
+              data={withRemaindersAfterParents(order.installments)}
               rowKey={(row) => row.installmentId}
               dense
               pageSize={50}

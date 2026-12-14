@@ -9,15 +9,20 @@ import { z } from "zod";
 
 import {
   INSTALLMENT_API_STATUSES,
+  INSTALLMENT_DUE_BASES,
   INSTALLMENT_MILESTONES,
+  INSTALLMENT_SPLIT_ROLES,
   ORDER_PAYMENT_API_STATUSES,
   PAYMENT_UNKNOWN,
   RECEIPT_API_STATUSES,
+  RECEIPT_KINDS,
   REFUND_API_STATUSES,
   SETTLEMENT_KINDS,
 } from "@/constants/payment";
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
+
+import { creditSummaryDtoSchema, customerPayableDtoSchema } from "./credit-schemas";
 
 /**
  * Enum của BE đọc khoan dung (WF-05 BO-11, audit C-32; cùng cách `features/order/installments-summary-api.ts`): BE gửi
@@ -35,7 +40,8 @@ const milestone = tolerantEnum(INSTALLMENT_MILESTONES);
 
 export const installmentReceiptDtoSchema = z.object({
   receiptId: z.string(),
-  reference: z.string(),
+  /** P8: phiếu đối trừ không có mã sao kê (BE bỏ trường). */
+  reference: z.string().nullish(),
   receivedOn: z.string(),
   amount: z.number(),
   status: receiptStatus,
@@ -91,6 +97,17 @@ export const installmentDtoSchema = z.object({
   receipts: z.array(installmentReceiptDtoSchema).nullish(),
   /** R5-12 (BE round 5, có thể chưa có): số ngày quá `dueDate` mà vẫn còn nợ (0 khi chưa quá hạn). */
   daysOverdue: z.number().int().nullish(),
+  /**
+   * P8 (docs 15 BR-38, TT-10): `ORIGINAL` đợt gốc tách theo thùng nhận; `REMAINDER` đợt con "phần còn lại" — chưa có hạn
+   * (`dueDate` null) tới khi đợt giao thành đã giao; null = chưa tách. Giá trị lạ đọc thành null (không đoán).
+   */
+  splitRole: z.enum(INSTALLMENT_SPLIT_ROLES).nullish().catch(null),
+  /** REMAINDER: đợt gốc của nó (web tìm cặp bằng trường này — đợt gốc không trỏ ngược). */
+  parentInstallmentId: z.string().nullish(),
+  /** REMAINDER: số thứ tự đợt gốc ("Đợt 2 — phần còn lại"; `seq` của đợt con là 40 + số này). */
+  parentSeq: z.number().int().nullish(),
+  /** P8 (BR-34, TT-6): đến hạn vì Sale quyết giữ hàng chờ khách. */
+  dueBasis: z.enum(INSTALLMENT_DUE_BASES).nullish().catch(null),
 });
 export const installmentPageDtoSchema = bePageSchema(installmentDtoSchema);
 
@@ -132,7 +149,8 @@ export const receiptDtoSchema = z.object({
   customerId: z.string(),
   customerName: z.string().nullish(),
   customerCode: z.string().nullish(),
-  reference: z.string(),
+  /** BANK: mã tham chiếu sao kê; OFFSET (P8): BE bỏ trường — hiện "Phiếu đối trừ" (`receiptReferenceLabel`). */
+  reference: z.string().nullish(),
   receivedOn: z.string(),
   amount: z.number(),
   currency: z.string(),
@@ -165,6 +183,13 @@ export const receiptDtoSchema = z.object({
    */
   voidable: z.boolean().nullish(),
   voidBlockedBy: z.string().nullish(),
+  /** P8 (docs 15 §4.2 bước 6c): BANK (mặc định, cả BE cũ) hoặc OFFSET — trả từ khoản trừ `customerCreditId`. */
+  kind: z
+    .enum(RECEIPT_KINDS)
+    .nullish()
+    .catch("BANK")
+    .transform((kind) => kind ?? "BANK"),
+  customerCreditId: z.string().nullish(),
 });
 export const receiptPageDtoSchema = bePageSchema(receiptDtoSchema);
 
@@ -262,6 +287,14 @@ export const orderRefundDtoSchema = z.object({
   feeOwed: z.number().nullish(),
   settlements: z.array(settlementDtoSchema).nullish(),
   records: z.array(refundRecordDtoSchema).nullish(),
+  /**
+   * P8 (BR-39, docs 15 §5.2): "Đã chuyển thành khoản trừ"; `refundable` nay là "Phải hoàn" mọi nguồn, `remaining` = còn
+   * phải hoàn sau khi trừ cả phần thành khoản trừ. Vắng = BE trước P8.
+   */
+  credited: z.number().nullish(),
+  /** Từng số phải trả khách và khoản trừ sinh từ đơn; null ở danh sách. */
+  payables: z.array(customerPayableDtoSchema).nullish(),
+  credits: z.array(creditSummaryDtoSchema).nullish(),
 });
 export const orderRefundPageDtoSchema = bePageSchema(orderRefundDtoSchema);
 
@@ -302,6 +335,8 @@ export const receivableReportRowDtoSchema = z.object({
   /** Null for a customer without approved credit. */
   creditLimit: z.number().nullish(),
   currency: z.string().nullish(),
+  /** P8 (docs 15 §4.7, TT-12): khoản trừ còn lại của khách — KHÔNG trừ vào bất kỳ số nợ nào. */
+  creditRemaining: z.number().nullish(),
 });
 /** Column sums of one currency over EVERY row the filter keeps, not only this page. */
 export const receivableTotalsDtoSchema = z.object({
@@ -318,6 +353,7 @@ export const receivableTotalsDtoSchema = z.object({
   signingUnpaid: z.number().nullish(),
   overdueForCreditCheck: z.number().nullish(),
   signingOverdue: z.number().nullish(),
+  creditRemaining: z.number().nullish(),
 });
 export const receivableReportDtoSchema = z.object({
   asOf: z.string().nullish(),
@@ -359,6 +395,8 @@ export const receivableDtoSchema = z.object({
   exposure: z.number().nullish(),
   /** K3: hạn mức đã dùng (BE `creditUsed`); null khi BE chưa gửi — dùng `exposure`. */
   creditUsed: z.number().nullish(),
+  /** P8 (TT-12): khoản trừ còn lại; null khi BE chưa gửi. */
+  creditRemaining: z.number().nullish(),
 });
 export const receivablePageDtoSchema = bePageSchema(receivableDtoSchema);
 
@@ -371,4 +409,5 @@ export const receivableTotalsSchema = z.object({
   totalOwed: z.number().nullish(),
   signingOverdue: z.number(),
   aging: receivableAgingSchema,
+  creditRemaining: z.number().nullish(),
 });

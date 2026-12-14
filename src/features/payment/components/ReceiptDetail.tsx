@@ -24,10 +24,12 @@ import {
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
+import { receiptReferenceLabel } from "../credit-selectors";
 import { allowedReceiptActions, receiptVoidBlock } from "../lifecycle";
 import { useReceipt } from "../queries";
 import { installmentMilestoneLabel, installmentTitle, isAutomaticReceipt } from "../selectors";
 
+import { OffsetCreditFact } from "./credits/OffsetCreditFact";
 import { RECEIPT_COPY } from "./copy";
 import {
   AutomaticReceiptBadge,
@@ -35,6 +37,7 @@ import {
   DateCell,
   InfoRow,
   MoneyCell,
+  OffsetReceiptBadge,
   ReceiptStatusDot,
 } from "./primitives";
 import { VoidReceiptDialog } from "./VoidReceiptDialog";
@@ -46,7 +49,7 @@ function ReceiptDetailContent({ id }: { id: string }) {
   const canRead = useCan(PAYMENT_RECEIPT_PERMISSIONS.read);
   const can = usePermissionChecker();
   const query = useReceipt(id, { enabled: canRead });
-  useBreadcrumbLabel(id, query.data?.reference);
+  useBreadcrumbLabel(id, query.data ? receiptReferenceLabel(query.data) : undefined);
   const [voiding, setVoiding] = useState(false);
   const back = { href: PAYMENT_ROUTES.receipts.list };
   if (!canRead)
@@ -70,7 +73,7 @@ function ReceiptDetailContent({ id }: { id: string }) {
     // Trang chi tiết hai cột như báo giá (BO-UX-2): thông tin + các dòng bên trái; trạng thái, thông tin huỷ và nút huỷ
     // phiếu (cuối, tông nguy hiểm) bên phải. Không nút quay lại — breadcrumb.
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">{`${R.pageTitle} ${receipt.reference}`}</h1>
+      <h1 className="sr-only">{`${R.pageTitle} ${receiptReferenceLabel(receipt)}`}</h1>
       <div className={DETAIL_GRID_CLASS}>
         <div className="min-w-0 space-y-5">
           <DetailSection title={PAYMENT_LIST_LABELS.generalTitle} icon={FileText}>
@@ -78,11 +81,15 @@ function ReceiptDetailContent({ id }: { id: string }) {
               <InfoRow label={C.reference}>
                 <span className="inline-flex items-center gap-2">
                   <span className="text-ink-primary font-mono font-medium">
-                    {receipt.reference}
+                    {receiptReferenceLabel(receipt)}
                   </span>
                   {isAutomaticReceipt(receipt) && <AutomaticReceiptBadge />}
+                  {receipt.kind === "OFFSET" && <OffsetReceiptBadge />}
                 </span>
               </InfoRow>
+              {receipt.kind === "OFFSET" && receipt.customerCreditId && (
+                <OffsetCreditFact creditId={receipt.customerCreditId} />
+              )}
               <InfoRow label={C.customer}>
                 <CustomerName
                   id={receipt.customerId}

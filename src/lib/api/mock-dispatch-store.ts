@@ -11,7 +11,13 @@
 import { seedFtlScenario } from "./mock-dispatch-ftl-store";
 
 export type MockShipmentStatus =
-  "READY_TO_DISPATCH" | "HANDED_OVER" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNED" | "CANCELLED";
+  | "READY_TO_DISPATCH"
+  | "HANDED_OVER"
+  | "DELIVERED"
+  | "DELIVERED_WITH_EXCEPTIONS"
+  | "DELIVERY_FAILED"
+  | "RETURNED"
+  | "CANCELLED";
 
 export type MockLoadStatus =
   "PLANNED" | "ASSIGNED" | "VEHICLE_BOOKED" | "LOADING" | "DISPATCHED" | "COMPLETED" | "CANCELLED";
@@ -127,6 +133,10 @@ export interface MockShipment {
    */
   undoneDeliveredAt?: string | null;
   block: MockHandoverBlock | null;
+  /** Hợp đồng P5: bản ghi giao đã ghi (dạng `ShipmentResponse.deliveryRecord`); vắng khi chưa có kết quả. */
+  deliveryRecord?: Record<string, unknown> | null;
+  /** Hợp đồng P6: các lần Quản lý kho sửa kết quả (dạng `ShipmentResponse.corrections[]`), mới nhất trước. */
+  corrections?: Record<string, unknown>[];
   recipient: { name: string; phone: string; address: string };
   timeline: MockStep[];
   version: number;
@@ -139,13 +149,20 @@ export interface MockLoadedParcel {
   loadedBy: string;
 }
 
-/** Mốc hành trình Quản lý kho đã ghi (BE `LoadResponse.TrackingMilestone`, docs 09 §4.5). */
+/**
+ * Mốc hành trình (BE `LoadResponse.TrackingMilestone`, hợp đồng P4): DEPARTED / ARRIVED (kèm lô) / RETURNED do tài xế bấm hoặc Quản
+ * lý kho nhập thay (GT-16); PICKED_UP / IN_TRANSIT là mốc cũ (BE #569) — chỉ đọc, giữ giờ bên vận chuyển báo.
+ */
 export interface MockTrackingMilestone {
-  milestone: "PICKED_UP" | "IN_TRANSIT";
-  reportedAt: string;
+  milestone: "DEPARTED" | "ARRIVED" | "RETURNED" | "PICKED_UP" | "IN_TRANSIT";
+  shipmentId?: string;
+  shipmentCode?: string;
   recordedAt: string;
   recordedBy: string | null;
   recordedByName: string | null;
+  enteredOnBehalf: boolean;
+  note?: string;
+  carrierReportedAt?: string;
 }
 
 /** Lần in gần nhất của bộ chứng từ bàn giao (BE `LoadResponse.documentPack`): `hash` = dấu vết nội dung lúc in. */
@@ -189,6 +206,28 @@ export interface MockLoad {
   assignment?: MockAssignment | null;
   /** Lịch sử phân / bỏ phân xe, mới nhất trước. */
   assignmentLog?: MockAssignmentEntry[];
+  /** Về kho (COMPLETED, BR-55): lúc, người bấm, Quản lý kho nhập thay hay không (GT-16). */
+  completedAt?: string | null;
+  completedByName?: string | null;
+  completedOnBehalf?: boolean;
+  /** Hợp đồng P5: sự cố vận chuyển của chuyến (dạng `LoadResponse.incidents[]`), cũ trước. */
+  incidents?: MockIncident[];
+}
+
+/** Sự cố vận chuyển (BR-53) — dạng `LoadResponse.incidents[]`. */
+export interface MockIncident {
+  incidentId: string;
+  type: string;
+  cause: string;
+  shipmentCode?: string;
+  packages: { packageId: string; labelCode: string; lpn?: string }[];
+  photos: { fileId: string; fileName: string; contentType: string }[];
+  recordedAt: string;
+  recordedByName: string;
+  enteredByManager: boolean;
+  cancelledAt?: string;
+  /** Hợp đồng P6: lý do huỷ sự cố. */
+  cancelReason?: string;
 }
 
 export interface DispatchState {
@@ -200,6 +239,8 @@ export interface DispatchState {
 }
 
 export const MOCK_DISPATCHER = "Nhân viên kho (mock)";
+/** Quản lý kho nhập thay mốc hành trình (GT-16). */
+export const MOCK_WAREHOUSE_MANAGER = "Quản lý kho (mock)";
 export const MOCK_COORDINATOR = "Điều phối đơn hàng (mock)";
 const SEED_AT = "2026-10-20T02:00:00Z";
 

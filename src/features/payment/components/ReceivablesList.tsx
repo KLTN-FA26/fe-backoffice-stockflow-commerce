@@ -6,6 +6,7 @@ import { parseAsString, useQueryState } from "nuqs";
 import { Landmark } from "lucide-react";
 
 import { PAYMENT_LIST_LABELS as LL, RECEIVABLES_LABELS as L } from "@/constants/labels-payment";
+import { RECEIVABLES_CREDIT_LABELS as RC } from "@/constants/labels-payment-credit";
 import {
   PAYMENT_ROUTES,
   PAYMENT_STORAGE_KEYS,
@@ -64,7 +65,13 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
           amount == null ? "—" : formatMoney(amount, t.currency);
         return (
           <div key={t.currency} className="space-y-2">
-            <StatStrip columns="grid-cols-2 lg:grid-cols-4">
+            <StatStrip
+              columns={
+                t.creditRemaining == null
+                  ? "grid-cols-2 lg:grid-cols-4"
+                  : "grid-cols-3 lg:grid-cols-5"
+              }
+            >
               <StatCell
                 label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
                 value={money(t.owed)}
@@ -73,6 +80,10 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
               <StatCell label={L.totalOwed} value={money(t.totalOwed)} mono />
               <StatCell label={L.overdue} value={money(t.overdue)} mono />
               <StatCell label={L.signingOverdue} value={money(t.signingOverdue)} mono />
+              {/* P8 (TT-12): khoản trừ còn lại — đứng riêng, không trừ vào ô nào ở trên */}
+              {t.creditRemaining != null && (
+                <StatCell label={RC.column} value={money(t.creditRemaining)} mono />
+              )}
             </StatStrip>
             <StatStrip columns="grid-cols-3 lg:grid-cols-5">
               <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />

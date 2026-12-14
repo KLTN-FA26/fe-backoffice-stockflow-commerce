@@ -6,6 +6,7 @@ import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL } from "@/components/shared/column-helpers";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 
+import { receiptReferenceLabel } from "../credit-selectors";
 import { isAutomaticReceipt } from "../selectors";
 
 import {
@@ -13,6 +14,7 @@ import {
   CodeLink,
   DateCell,
   MoneyCell,
+  OffsetReceiptBadge,
   ReceiptStatusDot,
 } from "./primitives";
 
@@ -63,8 +65,11 @@ export const RECEIPT_COLUMNS: ColumnDef<PaymentReceipt>[] = moneyTableColumns(
       header: C.reference,
       cell: (row) => (
         <span className="inline-flex items-center gap-2">
-          <CodeLink href={PAYMENT_ROUTES.receipts.detail(row.receiptId)}>{row.reference}</CodeLink>
+          <CodeLink href={PAYMENT_ROUTES.receipts.detail(row.receiptId)}>
+            {receiptReferenceLabel(row)}
+          </CodeLink>
           {isAutomaticReceipt(row) && <AutomaticReceiptBadge />}
+          {row.kind === "OFFSET" && <OffsetReceiptBadge />}
         </span>
       ),
     },

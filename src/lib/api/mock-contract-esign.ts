@@ -11,6 +11,9 @@ export const MOCK_STANDARD_TERMS = {
   penaltyPercent: 8,
   quantityTolerancePercent: 5,
   warrantyMonths: 6,
+  // P7 (hợp đồng API P7 §D): hạn chọn hướng giao thiếu mặc định 7 ngày; mẫu hợp đồng mới in điều khoản giao thất bại
+  shortfallChoiceDays: 7,
+  failedDeliveryFeeClause: true,
 } as const;
 interface Signer {
   name?: string | null;
@@ -48,6 +51,8 @@ interface EsignState {
   penaltyPercent: number | null;
   quantityTolerancePercent: number | null;
   warrantyMonths: number | null;
+  shortfallChoiceDays: number | null;
+  failedDeliveryFeeClause: boolean | null;
   sellerSigner: Signer | null;
   buyerSigner: Signer | null;
   revision: number;
@@ -87,6 +92,8 @@ export function contractEsignState(contract: MockContract): EsignState {
       penaltyPercent: null,
       quantityTolerancePercent: null,
       warrantyMonths: null,
+      shortfallChoiceDays: null,
+      failedDeliveryFeeClause: null,
       sellerSigner: null,
       buyerSigner: null,
       revision: 1,
@@ -142,6 +149,10 @@ export function contractEsignView(contract: MockContract) {
   ];
   return {
     ...fields,
+    // P7 §D: hợp đồng mới luôn có hai ô (chuẩn khi không sửa); null chỉ dành cho hợp đồng ký trước 10/12/2026
+    shortfallChoiceDays: fields.shortfallChoiceDays ?? MOCK_STANDARD_TERMS.shortfallChoiceDays,
+    failedDeliveryFeeClause:
+      fields.failedDeliveryFeeClause ?? MOCK_STANDARD_TERMS.failedDeliveryFeeClause,
     sellerSigner,
     buyerSigner,
     signerWarnings,
@@ -161,9 +172,15 @@ export const hasNonstandardTerms = (contract: MockContract) => {
   const state = contractEsignState(contract);
   return (
     !!state.specialTerms?.trim() ||
-    (["penaltyPercent", "quantityTolerancePercent", "warrantyMonths"] as const).some(
-      (key) => state[key] != null && state[key] !== MOCK_STANDARD_TERMS[key],
-    )
+    (
+      [
+        "penaltyPercent",
+        "quantityTolerancePercent",
+        "warrantyMonths",
+        "shortfallChoiceDays",
+        "failedDeliveryFeeClause",
+      ] as const
+    ).some((key) => state[key] != null && state[key] !== MOCK_STANDARD_TERMS[key])
   );
 };
 export function saveContractEsignTerms(contract: MockContract, body: Record<string, unknown>) {
@@ -179,6 +196,7 @@ export function saveContractEsignTerms(contract: MockContract, body: Record<stri
       state[key] = typeof value === "number" && value !== MOCK_STANDARD_TERMS[key] ? value : null;
     }
   }
+  saveShortfallTerms(state, body);
   if (typeof body.specialTerms === "string" && body.specialTerms.length > LIMITS.specialTerms)
     refuse(400, "VALIDATION_FAILED", "Thoả thuận quá dài.");
   if (typeof body.specialTerms === "string") state.specialTerms = body.specialTerms.trim() || null;
@@ -212,6 +230,25 @@ export function saveContractEsignTerms(contract: MockContract, body: Record<stri
   }
   state.termsReview = "NONE";
   state.termsReviewDetail = null;
+}
+/** P7 §D: `shortfallChoiceDays` 1–30, `failedDeliveryFeeClause` boolean; bằng chuẩn → null (không khác chuẩn). */
+function saveShortfallTerms(state: EsignState, body: Record<string, unknown>) {
+  const days = body.shortfallChoiceDays;
+  if (days != null) {
+    if (
+      typeof days !== "number" ||
+      !Number.isInteger(days) ||
+      days < LIMITS.shortfallChoiceDaysMin ||
+      days > LIMITS.shortfallChoiceDays
+    )
+      refuse(400, "VALIDATION_FAILED", "Hạn chọn hướng giao thiếu không hợp lệ.");
+    state.shortfallChoiceDays = days === MOCK_STANDARD_TERMS.shortfallChoiceDays ? null : days;
+  }
+  const clause = body.failedDeliveryFeeClause;
+  if (typeof clause === "boolean") {
+    state.failedDeliveryFeeClause =
+      clause === MOCK_STANDARD_TERMS.failedDeliveryFeeClause ? null : clause;
+  }
 }
 export function requireTermsUnlocked(contract: MockContract) {
   if (contractEsignState(contract).termsReview === "PENDING")

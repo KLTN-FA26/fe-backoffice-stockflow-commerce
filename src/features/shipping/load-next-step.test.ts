@@ -36,7 +36,7 @@ const handedOver = (patch: Partial<Load> = {}) =>
     shipments: [loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", false)], { status: "HANDED_OVER" })],
     ...patch,
   });
-const inTransit = [{ milestone: "IN_TRANSIT" as const, reportedAt: "2026-10-21T06:00:00Z" }];
+const departed = [{ milestone: "DEPARTED" as const, recordedAt: "2026-10-21T05:00:00Z" }];
 
 describe("loadNextStep — việc tiếp theo của chuyến, từng trạng thái", () => {
   it("Chưa phân xe: Nhân viên điều phối phân xe & tài xế, nút 'Phân xe & tài xế'", () => {
@@ -130,17 +130,17 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
     });
   });
 
-  it("Đã bàn giao, chưa có mốc → Quản lý kho ghi mốc hành trình; không có quyền thì không nút", () => {
+  it("Đã bàn giao, xe chưa rời kho → tài xế bấm 'Rời kho' trên app; Quản lý kho có nút 'Nhập thay mốc' (GT-16)", () => {
     expect(stepOf(handedOver(), MANAGER)).toEqual({
-      actor: "manager",
-      text: N.milestone.text,
-      action: { kind: "dialog", dialog: "milestone", label: N.milestone.button },
+      actor: "driver",
+      text: N.departed.text,
+      action: { kind: "dialog", dialog: "journey", label: N.departed.button },
     });
-    expect(stepOf(handedOver(), STAFF)).toMatchObject({ actor: "manager", action: null });
+    expect(stepOf(handedOver(), STAFF)).toMatchObject({ actor: "driver", action: null });
   });
 
-  it("Đang giao (đã ghi mốc 'đang giao') → 'Ghi kết quả giao' dẫn tới lô chờ kết quả, theo quyền", () => {
-    const load = handedOver({ trackingMilestones: inTransit });
+  it("Đã rời kho → 'Ghi kết quả giao' dẫn tới lô chờ kết quả, theo quyền", () => {
+    const load = handedOver({ trackingMilestones: departed });
     expect(stepOf(load, COORDINATOR)).toEqual({
       actor: "coordinator",
       text: N.outcome.text,
@@ -149,16 +149,33 @@ describe("loadNextStep — việc tiếp theo của chuyến, từng trạng th�
     expect(stepOf(load, STAFF)).toMatchObject({ action: null });
   });
 
+  it("Chuyến cũ có mốc cũ 'đang giao' → coi như đã lên đường: ghi kết quả giao", () => {
+    const legacy = [{ milestone: "IN_TRANSIT" as const, reportedAt: "2026-10-21T06:00:00Z" }];
+    expect(stepOf(handedOver({ trackingMilestones: legacy }), COORDINATOR)).toMatchObject({
+      actor: "coordinator",
+      text: N.outcome.text,
+    });
+  });
+
   it("Ghi kết quả giao cần cả UPDATE và APPROVE", () => {
-    const load = handedOver({ trackingMilestones: inTransit });
+    const load = handedOver({ trackingMilestones: departed });
     expect(stepOf(load, [...READ, OUTCOME.update])).toMatchObject({ action: null });
   });
 
-  it("Xong (mọi lô có kết quả cuối), đã về kho hoặc đã huỷ → không có dải", () => {
+  it("Mọi lô đã có kết quả → tài xế bấm 'Về kho' (BR-55); Quản lý kho nhập thay được", () => {
     const done = dispatchedLoad({
       shipments: [loadShipment("SO-1-S1", [parcel("PKG-SO-1-1", false)], { status: "DELIVERED" })],
+      trackingMilestones: departed,
     });
-    expect(stepOf(done, MANAGER)).toBeNull();
+    expect(stepOf(done, MANAGER)).toEqual({
+      actor: "driver",
+      text: N.returned.text,
+      action: { kind: "dialog", dialog: "journey", label: N.returned.button },
+    });
+    expect(stepOf(done, COORDINATOR)).toMatchObject({ actor: "driver", action: null });
+  });
+
+  it("Đã về kho hoặc đã huỷ → không có dải", () => {
     expect(stepOf(ftlLoad({ status: "CANCELLED" }), MANAGER)).toBeNull();
     expect(stepOf(dispatchedLoad({ status: "COMPLETED" }), MANAGER)).toBeNull();
   });

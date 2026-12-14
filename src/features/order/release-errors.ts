@@ -85,6 +85,10 @@ export function releaseErrorView(
       return { title, detail: P.blockedBy.DELIVERY_BATCH_NOT_NEXT ?? R.batchNotNext, traceId };
     }
   }
+  // P7c: giao bù chỉ xuất kho từ kho đã xuất đợt bị thiếu (BE `applyMakeUpRelease` → 409 CONFLICT)
+  if (context.planKind === "MAKE_UP" && error.code === "CONFLICT") {
+    return { title, detail: P.makeUpWarehouseHint, traceId };
+  }
   switch (error.code) {
     case "ORDER_SHIPPING_WAREHOUSE_MISMATCH":
       return { title, detail: R.warehouseMismatch, rule: R.warehouseMismatchRule, traceId };

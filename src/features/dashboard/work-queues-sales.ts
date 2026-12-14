@@ -244,6 +244,26 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           ADMIN_ROUTES.orders.deliveryFailures,
           { field: "count" },
         ),
+        // GT-43 (hợp đồng API P8 §L1): thẻ SENT chờ Sale chọn hướng; danh sách không phân trang → đếm số phần tử
+        row(
+          "shortfalls-to-choose",
+          R.shortfallsToChoose,
+          [ORDER_PERMISSIONS.read],
+          API.shortfallCards,
+          { status: "SENT", ...MINE },
+          ADMIN_ROUTES.orders.shortfallCards,
+          { field: "items" },
+        ),
+        // P7 (docs 17 §4.16 bước 73): thẻ bớt chọn sẵn chờ thực hiện, mở đúng bộ lọc
+        row(
+          "shortfalls-to-execute",
+          R.shortfallsToExecute,
+          [ORDER_PERMISSIONS.read],
+          API.shortfallCards,
+          { status: "ANSWERED", ...MINE },
+          ADMIN_ROUTES.orders.shortfallCards,
+          { field: "items" },
+        ),
         row(
           "returns-open",
           R.returnsOpen,

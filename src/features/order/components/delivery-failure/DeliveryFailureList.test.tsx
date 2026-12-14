@@ -63,7 +63,7 @@ describe("Lô hàng hoàn về — toolbar + lọc", () => {
   it("không tiêu đề hiển thị, có ô tìm; mặc định không gửi status", async () => {
     const spy = await renderList();
     await screen.findByRole("link", { name: "SO-20261101-000002" });
-    expect(screen.getByRole("heading", { level: 1, name: "Lô hàng hoàn về" })).toHaveClass(
+    expect(screen.getByRole("heading", { level: 1, name: "Ca giao thất bại" })).toHaveClass(
       "sr-only",
     );
     expect(screen.getByRole("textbox", { name: /Tìm mã đơn/ })).toBeInTheDocument();
@@ -88,11 +88,11 @@ describe("Lô hàng hoàn về — toolbar + lọc", () => {
     expect(screen.queryByRole("link", { name: "SO-20261101-000002" })).not.toBeInTheDocument();
 
     await user.clear(screen.getByRole("textbox", { name: /Tìm mã đơn/ }));
-    await user.click(screen.getByRole("button", { name: "Lọc phiếu nhận hàng hoàn" }));
-    await user.type(screen.getByPlaceholderText("Tìm theo phiếu nhận hàng hoàn…"), "0002");
+    await user.click(screen.getByRole("button", { name: "Lọc shipment" }));
+    await user.type(screen.getByPlaceholderText("Tìm theo shipment…"), "0002");
     expect(screen.queryByRole("link", { name: "SO-20261101-000001" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "SO-20261101-000002" })).toBeInTheDocument();
-    expect(screen.getByText("Phiếu nhận hàng hoàn “0002”")).toBeInTheDocument();
+    expect(screen.getByText("Shipment “0002”")).toBeInTheDocument();
     expect(callsTo(spy, LIST_PATH)).toBe(before);
   });
 });
@@ -188,6 +188,47 @@ describe("Lô hàng hoàn về — Quá hạn trả lời + cột D58 (§2.A)", 
   });
 });
 
+describe("Ca giao thất bại — dòng ca P7 (docs 17 §4.15)", () => {
+  it("shipment, giao thất bại lần đầu, hạn trả lời, quyết định đang hiệu lực, phí, nhóm lỗi, trạng thái", async () => {
+    mockOrderApiGet(WF4_PERMISSION_SETS.sales, {
+      [LIST_PATH]: () => [
+        apiCase({
+          legacy: false,
+          shipmentCode: "SH-20261210-0007",
+          receiptNumber: undefined,
+          status: "REDELIVERY",
+          closure: undefined,
+          openedAt: undefined,
+          firstFailedOn: "2026-12-10",
+          replyDueOn: "2026-12-17",
+          faultGroup: "CUSTOMER",
+          decisions: [
+            {
+              decisionId: "d-1",
+              seq: 1,
+              decision: "REDELIVER_WITH_NEXT_BATCH",
+              travelsWithBatchSeq: 3,
+              redeliveryFee: 400000,
+              decidedAt: "2026-12-11T03:00:00Z",
+            },
+          ],
+        }),
+      ],
+    });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />);
+    });
+    const table = await screen.findByRole("table");
+    expect(await within(table).findByText("SH-20261210-0007")).toBeInTheDocument();
+    expect(within(table).getByText("10/12/2026")).toBeInTheDocument();
+    expect(within(table).getByText("17/12/2026")).toBeInTheDocument();
+    expect(within(table).getByText("Giao kèm đợt sau (đợt 3)")).toBeInTheDocument();
+    expect(within(table).getByText(/chưa VAT/)).toBeInTheDocument();
+    expect(within(table).getByText("Do khách")).toBeInTheDocument();
+    expect(within(table).getByText("Đang giao lại")).toBeInTheDocument();
+  });
+});
+
 describe("Lô hàng hoàn về — chuẩn danh sách ERP", () => {
   it("lọc Quá hạn trên header cột Hạn trả lời; không còn công tắc rời; có cột Thao tác ⋯ mở đơn", async () => {
     const spy = await renderList();
@@ -236,7 +277,7 @@ describe("Lô hàng hoàn về — mọi hồ sơ mở ở 'Tất cả' (WF05: k
 
   it("Sale: lần gọi đầu không có tham số nào (mọi trạng thái, mọi khách); 'Khách tôi phụ trách' tắt; không thanh 'Đặt lại'", async () => {
     const spy = await renderAs(SALES_PROFILE);
-    expect(await screen.findByText("Chưa có lô hàng hoàn về")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có ca giao thất bại")).toBeInTheDocument();
     const calls = allParams(spy);
     expect(calls.length).toBeGreaterThan(0);
     for (const params of calls)
@@ -286,7 +327,7 @@ describe("Lô hàng hoàn về — mọi hồ sơ mở ở 'Tất cả' (WF05: k
 
   it("hồ sơ khác (kho, kế toán): mọi trạng thái, mọi khách như Kinh doanh", async () => {
     const spy = await renderAs(WF4_PERMISSION_SETS.accountant);
-    await screen.findByText("Chưa có lô hàng hoàn về");
+    await screen.findByText("Chưa có ca giao thất bại");
     expect(allParams(spy)).toEqual([{ status: undefined, responsibleToMe: undefined }]);
   });
 });

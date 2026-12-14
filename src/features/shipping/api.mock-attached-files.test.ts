@@ -19,7 +19,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { beAttachedFileListSchema, beAttachedFileSchema } from "./attached-files-schemas";
 import { beShipmentPageSchema } from "./schemas";
-import { mockEvidence } from "./__fixtures__/mock-evidence";
+import { mockDeliverOnBehalf } from "./__fixtures__/mock-evidence";
 
 import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
@@ -85,11 +85,7 @@ async function deliveredShipment(): Promise<string> {
   const id = await shipmentWithStatus("HANDED_OVER");
   const granted = MOCK_USER_GRANTS["u-test"] ?? [];
   actAs([...granted, FULFILLMENT_DELIVERY_OUTCOME_PERMISSIONS.approve]);
-  const evidenceUploadIds = await mockEvidence(call, id);
-  const res = await call("POST", `${SHIPMENTS}/${id}/delivery-outcome`, {
-    outcome: "DELIVERED",
-    evidenceUploadIds,
-  });
+  const res = await mockDeliverOnBehalf(call, id);
   expect(res.status).toBe(200);
   actAs(granted);
   return id;

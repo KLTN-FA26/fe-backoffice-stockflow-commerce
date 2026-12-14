@@ -47,16 +47,23 @@ export const handoverWarningSchema = z.object({
 });
 
 /**
- * BE `LoadResponse.TrackingMilestone` (docs 09 §4.5, BE #569): một mốc hành trình của chuyến Quản lý kho đã ghi — đã lấy
- * hàng (`PICKED_UP`) hoặc đang giao (`IN_TRANSIT`) — `reportedAt` là lúc bên vận chuyển báo, `recordedAt` / `recordedByName` là lúc
- * và người ghi (null ở dòng cũ do webhook ghi trước 02/12/2026). Mã lạ → `UNKNOWN`.
+ * BE `LoadResponse.TrackingMilestone` (docs 09 §4.5, BR-51, BR-55; hợp đồng P4): một mốc hành trình của chuyến — rời kho
+ * (`DEPARTED`), đã tới nơi một lô giao (`ARRIVED`, kèm `shipmentId` / `shipmentCode`), về kho (`RETURNED`); `recordedAt` /
+ * `recordedByName` là lúc và người bấm (tài xế, hoặc Quản lý kho khi `enteredOnBehalf` — GT-16, kèm `note`). Mốc cũ
+ * `PICKED_UP` / `IN_TRANSIT` (BE #569) chỉ đọc, giữ giờ bên vận chuyển báo: hợp đồng P4 gọi là `carrierReportedAt`, BE #569 gửi
+ * `reportedAt` — đọc cả hai. Mã lạ → `UNKNOWN`.
  */
 export const trackingMilestoneSchema = z.object({
   milestone: tolerantEnum(TRACKING_MILESTONES),
-  reportedAt: isoInstant,
+  shipmentId: z.string().nullish(),
+  shipmentCode: z.string().nullish(),
   recordedAt: isoInstant.nullish(),
   recordedBy: z.string().nullish(),
   recordedByName: z.string().nullish(),
+  enteredOnBehalf: z.boolean().nullish(),
+  note: z.string().nullish(),
+  carrierReportedAt: isoInstant.nullish(),
+  reportedAt: isoInstant.nullish(),
 });
 
 /**
@@ -159,8 +166,12 @@ export const ftlLoadFields = {
   bookingNote: z.string().nullish(),
   /** Chuyến CANCELLED sau khi đã đặt xe: BE #569 — phải tự huỷ đặt xe với bên vận chuyển, ngoài hệ thống. */
   carrierBookingToCancel: z.boolean().nullish(),
-  /** Mốc hành trình Quản lý kho ghi tay, cũ nhất trước; BE trả mảng rỗng khi chưa có (BE cũ: vắng). */
+  /** Mốc hành trình, cũ nhất trước; BE trả mảng rỗng khi chưa có (BE cũ: vắng). */
   trackingMilestones: z.array(trackingMilestoneSchema).nullish(),
+  /** Về kho (COMPLETED, BR-55): lúc, người bấm, và cờ Quản lý kho nhập thay (GT-16). */
+  completedAt: isoInstant.nullish(),
+  completedByName: z.string().nullish(),
+  completedOnBehalf: z.boolean().nullish(),
   /** BE tính lại ở mỗi lần đọc chuyến đã phân xe (ASSIGNED, và LOADING cũ) khi còn đơn chưa được phép đi (BE bỏ khi rỗng). */
   handoverWarnings: z.array(handoverWarningSchema).nullish(),
   /** Lần in gần nhất của bộ chứng từ bàn giao; null / vắng khi chưa in (BE cũ: vắng). */

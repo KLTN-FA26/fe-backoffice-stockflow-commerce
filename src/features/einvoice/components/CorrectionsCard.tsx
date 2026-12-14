@@ -23,7 +23,7 @@ export function CorrectionsCard({ id }: { id: string }) {
         {rows.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5">
             <CodeLink href={EINVOICE_ROUTES.detail(row.id)}>{invoiceReference(row)}</CodeLink>
-            <TypeText type={row.type} />
+            <TypeText type={row.type} direction={row.direction} />
             <DateCell iso={row.issueDate} />
             <span className="ml-auto">
               <MoneyCell amount={row.grandTotal} />
