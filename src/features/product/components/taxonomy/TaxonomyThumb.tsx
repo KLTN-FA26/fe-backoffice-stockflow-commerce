@@ -8,7 +8,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 const DISPLAYABLE_URL = /^(https?:\/\/|\/(?!\/))/i;
 
 /**
- * Ảnh nhỏ (logo thương hiệu / ảnh danh mục) — URL do BE lưu nguyên văn, domain bất kỳ nên không qua
+ * Ảnh nhỏ (logo thương hiệu) — URL do BE lưu nguyên văn, domain bất kỳ nên không qua
  * `next/image`. Không có URL hoặc ảnh lỗi → ô chữ cái đầu của tên.
  */
 export function TaxonomyThumb({ url, name }: { url: string | null | undefined; name: string }) {

@@ -12,7 +12,7 @@ import type { LifecycleDialog } from "./ProductLifecycleDialogs";
 /**
  * Hành động trạng thái trên trang chi tiết — docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): "Xuất bản" chạy
  * thẳng; ngừng xuất bản (lý do ≤ 500), ngừng kinh doanh (lý do), xoá nháp mở `ProductLifecycleDialogs`.
- * Xuất bản lỗi (thiếu danh mục / thương hiệu / nhóm thuế…) hiện nội dòng dưới header, không toast; xuất bản lại
+ * Xuất bản lỗi (thiếu thương hiệu / nhóm thuế…) hiện nội dòng dưới header, không toast; xuất bản lại
  * mà còn quy cách chưa về (`variantsLeftUnpublished`) thì báo, không chặn.
  * 409 trạng thái / version cũ: mutation tự tải lại chi tiết (`withStaleRefetch`).
  */

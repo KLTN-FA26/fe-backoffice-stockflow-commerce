@@ -47,8 +47,8 @@ export function BrandFormDialog({
 function BrandForm({ brand, onDone }: { brand?: Brand; onDone: () => void }) {
   const can = usePermissionChecker();
   const mode = brand ? "edit" : "create";
-  // UI-only — Backend phải re-check (@RequiresPermission product-taxonomy:UPDATE, HOP-DONG-API-1 §B1: cây danh mục có
-  // quyền riêng, người sửa được sản phẩm chưa chắc sửa được thương hiệu / danh mục)
+  // UI-only — Backend phải re-check (@RequiresPermission product-taxonomy:UPDATE, HOP-DONG-API-1 §B1: thương hiệu có
+  // quyền riêng, người sửa được sản phẩm chưa chắc sửa được thương hiệu)
   const readOnly = Boolean(brand) && !can(PRODUCT_TAXONOMY_PERMISSIONS.update);
   const [error, setError] = useState<string | null>(null);
   const form = useForm<BrandFormValues>({

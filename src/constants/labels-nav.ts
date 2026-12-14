@@ -5,7 +5,7 @@
  */
 export const NAV_GROUP_LABELS = {
   overview: "Tổng quan",
-  /** Dữ liệu sản phẩm (docs 01): sản phẩm, thuộc tính, danh mục, hồ sơ hàng tồn (§4.7). */
+  /** Dữ liệu sản phẩm (docs 01): sản phẩm, thuộc tính, thương hiệu, hồ sơ hàng tồn (§4.7). */
   product: "Sản phẩm",
   /** Quản lý thiết kế (docs 12): duyệt thiết kế khách gửi, yêu cầu báo giá từ bản thiết kế (§4.8). */
   design: "Thiết kế",

@@ -1,5 +1,5 @@
 /**
- * Kho từ điển thuộc tính, bộ thuộc tính danh mục, trục và thuộc tính mô tả của sản phẩm cho mock
+ * Kho từ điển thuộc tính, trục và thuộc tính mô tả của sản phẩm cho mock
  * (BE PR #113, #114). Seed suy ra từ mock-data: thuộc tính khai trong `products[].attributes`
  * (màu có `swatch` → loại COLOR, còn lại SELECT) cùng giá trị các SKU đang dùng; một sản phẩm có
  * trục khi mọi SKU của nó mang cùng bộ thuộc tính. Không bịa bản ghi mới.
@@ -232,8 +232,7 @@ export function dropMockProductAttributes(productId: string): void {
 }
 
 /**
- * BE `AttributeRepository#isInUse`: thuộc tính còn là trục / thuộc tính mô tả của một sản phẩm hoặc
- * thuộc bộ thuộc tính của một danh mục.
+ * BE `AttributeRepository#isInUse`: thuộc tính còn là trục / thuộc tính mô tả của một sản phẩm.
  */
 export async function isMockAttributeInUse(attributeId: string): Promise<boolean> {
   await ensureAttributeStore();

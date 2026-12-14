@@ -79,7 +79,7 @@ export function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         pendingAction={status.pendingAction}
         onAction={(action) => void status.run(action)}
       />
-      {/* Xuất bản lỗi (thiếu danh mục / thương hiệu / nhóm thuế — docs 01 BR-05) báo nội dòng, không toast */}
+      {/* Xuất bản lỗi (thiếu thương hiệu / nhóm thuế — docs 01 BR-05) báo nội dòng, không toast */}
       {status.publishError && (
         <Notice tone="danger" className="mb-4" live>
           {status.publishError}

@@ -31,7 +31,7 @@ function previewUrl(image: ProductImage): string | null {
 }
 
 /**
- * Ảnh riêng của sản phẩm (ADR-0012): một ảnh, là ảnh của thẻ sản phẩm trên trang danh sách / danh mục của storefront.
+ * Ảnh riêng của sản phẩm (ADR-0012): một ảnh, là ảnh của thẻ sản phẩm trên trang danh sách của storefront.
  * Không có bước xuất bản: ảnh lên storefront khi sản phẩm được xuất bản. Chưa có thì thẻ dùng ảnh của biến thể. Sửa
  * được khi sản phẩm nhận thay đổi (`canEdit` — UI-only, BE re-check).
  */
@@ -101,7 +101,7 @@ export function ProductImageCard({ productId, canEdit }: { productId: string; ca
   return (
     <DetailPanel
       title="Ảnh sản phẩm"
-      description="Ảnh của thẻ sản phẩm trên danh sách và danh mục storefront. Chưa có thì dùng ảnh của biến thể."
+      description="Ảnh của thẻ sản phẩm trên danh sách storefront. Chưa có thì dùng ảnh của biến thể."
       actions={actions || undefined}
     >
       {query.isLoading ? (

@@ -24,7 +24,7 @@ import type { Attribute, AttributeValue } from "../attribute-schemas";
 /**
  * Chi tiết một thuộc tính: thông tin, danh sách giá trị (thêm / sửa / xoá) và xoá thuộc tính. Giá trị
  * là một phần của thuộc tính nên cùng quyền UPDATE; xoá thuộc tính cần quyền DELETE. Thuộc tính / giá
- * trị còn được sản phẩm hoặc danh mục dùng thì BE từ chối xoá (409 ATTRIBUTE_IN_USE) — vô hiệu hoá
+ * trị còn được sản phẩm dùng thì BE từ chối xoá (409 ATTRIBUTE_IN_USE) — vô hiệu hoá
  * thay vì xoá. Backend phải re-check.
  */
 export function AttributeDetailPanel({
@@ -181,7 +181,7 @@ export function AttributeDetailPanel({
         title={deleting === "attribute" ? "Xoá thuộc tính?" : "Xoá giá trị?"}
         description={
           deleting === "attribute"
-            ? `${attribute?.code ?? ""} và mọi giá trị của nó sẽ bị xoá vĩnh viễn. Thuộc tính đang được sản phẩm hoặc danh mục dùng thì không xoá được — hãy vô hiệu hoá.`
+            ? `${attribute?.code ?? ""} và mọi giá trị của nó sẽ bị xoá vĩnh viễn. Thuộc tính đang được sản phẩm dùng thì không xoá được — hãy vô hiệu hoá.`
             : `Giá trị ${deleting ? deleting.code : ""} sẽ bị xoá vĩnh viễn. Giá trị đang được sản phẩm dùng thì không xoá được — hãy vô hiệu hoá.`
         }
         confirmLabel="Xoá"
