@@ -20,7 +20,7 @@ import { api } from "@/lib/api/client";
 
 import { plateSetDto, plateSetPageDto, plateSettingDto } from "./schemas";
 
-import type { PlateSetDisplayStatus } from "./pending-shared";
+import type { PlateSetDisplayStatus } from "@/constants/plate-set";
 import type {
   CostBody,
   ExtensionBody,

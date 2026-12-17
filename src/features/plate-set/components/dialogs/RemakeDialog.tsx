@@ -6,14 +6,15 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { ORDER_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_SET_CAUSE_LABELS } from "@/constants/labels-quote-costing";
 import { usePermissionChecker } from "@/lib/auth";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { remakeInput } from "../../input-schemas";
 import { remakeCausesOf } from "../../lifecycle";
+import { remakeErrorMessage } from "../../errors";
 import { useRemakePlateSet } from "../../mutations";
-import { PLATE_SET_CAUSE_LABELS } from "../../pending-shared";
 import { costDigits, plateSetName } from "../../selectors";
 import { BorneFields } from "./BorneFields";
 import { ChoiceField, MoneyField, TextAreaField } from "./fields";
@@ -53,7 +54,10 @@ export function RemakeDialog({ set, onClose }: { set: PlateSet; onClose: () => v
     setError(null);
     remake.mutate(
       { id: set.id, version: set.version, body },
-      { onSuccess: onClose, onError: (e) => setError(showServerError(form, e)) },
+      {
+        onSuccess: onClose,
+        onError: (e) => setError(showServerError(form, e, remakeErrorMessage)),
+      },
     );
   });
 

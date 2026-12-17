@@ -1,6 +1,7 @@
 "use client";
 
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -10,7 +11,6 @@ import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { displayStatusOf, plateSetActionsOf } from "../../lifecycle";
-import { PLATE_SET_PERMISSIONS, PLATE_SET_ROUTES } from "../../pending-shared";
 import { usePlateSet } from "../../queries";
 import { plateSetName } from "../../selectors";
 import { PLATE_SET_COPY } from "../copy";
@@ -25,7 +25,7 @@ function PlateSetDetailContent({ id }: { id: string }) {
   const query = usePlateSet(id, { enabled: canRead });
   const set = query.data;
   useBreadcrumbLabel(id, set ? plateSetName(set) : undefined);
-  const back = { href: PLATE_SET_ROUTES.list };
+  const back = { href: ADMIN_ROUTES.plateSets.list };
   if (!canRead)
     return <LoadErrorState error={null} kind="no-read" copy={PLATE_SET_COPY} back={back} />;
   if (query.isError)

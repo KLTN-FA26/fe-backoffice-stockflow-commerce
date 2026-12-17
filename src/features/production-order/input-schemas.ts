@@ -7,9 +7,8 @@ import { z } from "zod";
 
 import { PRODUCTION_LABELS, PRODUCTION_LIMITS as LIMITS } from "@/constants";
 import { PRODUCTION_PLATE_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_ACTIONS } from "@/constants/quote-costing";
 import { todayIso } from "@/lib/date-range";
-
-import { PLATE_ACTIONS } from "@/features/plate-set/pending-shared";
 
 const E = PRODUCTION_LABELS.edit.validation;
 const D = PRODUCTION_LABELS.dialogs;

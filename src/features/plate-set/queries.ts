@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { PLATE_SET_QUERY_ROOT } from "@/constants/plate-set";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import { getPlateSet, getPlateSetting, listPlateSets } from "./api";
-import { PLATE_SET_QUERY_ROOT } from "./pending-shared";
 
 import type { ListPlateSetParams } from "./api";
 import type { PlateSet } from "./types";

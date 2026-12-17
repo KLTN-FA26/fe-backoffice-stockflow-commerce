@@ -6,7 +6,8 @@
  * có thể bị từ chối: hộp thoại hiện câu theo `details.reason`.
  */
 
-import type { PlateSetCause, PlateSetDisplayStatus } from "./pending-shared";
+import type { PlateSetDisplayStatus } from "@/constants/plate-set";
+import type { PlateSetCause } from "@/constants/quote-costing";
 import type { PlateSet, PlateSetAction } from "./types";
 
 type RemakeCause = Extract<PlateSetCause, "REMAKE_EXPIRED" | "REMAKE_WORN" | "REMAKE_WORKSHOP">;

@@ -21,6 +21,20 @@ export const plateSetErrorMessage = (error: unknown): string =>
     ? refusalReason(error)
     : null) ?? apiErrorMessage(error, PLATE_SET_ERROR_MESSAGES);
 
+/**
+ * "Nhập chi phí làm lại" (`PlateSetService.remake`): its refusals carry no `reason`, and the view cannot tell a set
+ * already made again or with no SKU still sold. `details` without `cause` is the no-SKU refusal; with it, the set is
+ * not (or no longer) to be made again for that cause, e.g. made again already.
+ */
+export const remakeErrorMessage = (error: unknown): string => {
+  if (error instanceof ApiError && error.code === "PLATE_SET_STATE_INVALID" && error.details) {
+    return typeof error.details.cause === "string"
+      ? PLATE_SET_REFUSAL_MESSAGES.REMAKE_NOT_READY
+      : PLATE_SET_REFUSAL_MESSAGES.NO_SKU_SOLD;
+  }
+  return plateSetErrorMessage(error);
+};
+
 /** `PLATE_SET_INVALID` / `VALIDATION_FAILED` → lỗi theo ô (`field.code`), ô form trùng tên trường BE. */
 export function plateSetFieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError) || !error.fieldErrors) return {};

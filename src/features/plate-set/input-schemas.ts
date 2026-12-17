@@ -6,8 +6,7 @@
 import { z } from "zod";
 
 import { PLATE_SET_LABELS, PLATE_SET_LIMITS as LIMITS } from "@/constants/labels-plate-set";
-
-import { PLATE_RETIRE_CHOICES } from "./pending-shared";
+import { PLATE_RETIREMENT_KINDS } from "@/constants/quote-costing";
 
 const V = PLATE_SET_LABELS.validation;
 const D = PLATE_SET_LABELS.dialog;
@@ -101,7 +100,7 @@ export const fullSetInput = z
 
 /** Ngưng dùng: chỉ ba lý do người chọn (`PlateRetiredKind.byPerson`), lý do bắt buộc. */
 export const retirementInput = z.object({
-  kind: z.enum(PLATE_RETIRE_CHOICES, { error: V.pickCause }),
+  kind: z.enum(PLATE_RETIREMENT_KINDS, { error: V.pickCause }),
   reason: requiredText,
 });
 

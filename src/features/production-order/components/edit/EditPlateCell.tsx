@@ -3,8 +3,8 @@
 import { Controller, useWatch } from "react-hook-form";
 
 import { PRODUCTION_PLATE_LABELS as P } from "@/constants/labels-plate-set";
-
-import { PLATE_ACTION_LABELS, PLATE_ACTIONS } from "@/features/plate-set/pending-shared";
+import { PLATE_ACTION_LABELS } from "@/constants/labels-quote-costing";
+import { PLATE_ACTIONS } from "@/constants/quote-costing";
 
 import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y } from "@/components/shared/FormField";

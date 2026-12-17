@@ -8,10 +8,11 @@ import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 export function showServerError<T extends FieldValues>(
   form: Pick<UseFormReturn<T>, "setError" | "getValues">,
   error: unknown,
+  message: (error: unknown) => string = plateSetErrorMessage,
 ): string {
   const values = form.getValues();
   for (const [field, message] of Object.entries(plateSetFieldErrors(error))) {
     if (field in values) form.setError(field as Path<T>, { type: "server", message });
   }
-  return plateSetErrorMessage(error);
+  return message(error);
 }

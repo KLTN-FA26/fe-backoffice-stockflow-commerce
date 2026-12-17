@@ -1,11 +1,11 @@
 /**
  * Mock `PlateSetController` (`/plate-sets`, `/plate-settings`) theo hợp đồng BE: lọc danh sách, chi tiết, sáu thao tác
  * với kiểm version (409 OPTIMISTIC_LOCK) và trạng thái (409 PLATE_SET_STATE_INVALID), cài báo trước 1–365 ngày.
- * Đăng ký trong `mock-adapter.ts`: `import("./mock-routes-plate-sets")` + `registerPlateSetMockRoutes()`.
+ * Đăng ký ở chỗ P5 của `mock-routes-quote-round.ts`.
  */
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
-import { mockPlateSetting, mockPlateSets, nextMockPlateSetId } from "./mock-plate-set-store";
+import { mockPlateSets, mockPlateSetting, nextMockPlateSetId } from "./mock-plate-set-store";
 import { MOCK_PRODUCERS } from "./mock-production-sample-store";
 import { bodyOf, fail, ok, optimisticLock, pathParams, queryOf, text } from "./mock-route-utils";
 

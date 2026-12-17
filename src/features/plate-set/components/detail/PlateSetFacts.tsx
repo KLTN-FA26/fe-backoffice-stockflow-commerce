@@ -3,15 +3,15 @@
 import Link from "next/link";
 
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { ADMIN_ROUTES } from "@/constants";
+import {
+  PLATE_RETIRED_KIND_LABELS,
+  PLATE_SET_CAUSE_LABELS,
+} from "@/constants/labels-quote-costing";
 import { formatDate, formatDateTime, formatNumber, formatVND } from "@/lib/format";
 
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 
-import {
-  PLATE_RETIRED_KIND_LABELS,
-  PLATE_SET_CAUSE_LABELS,
-  PLATE_SET_ROUTES,
-} from "../../pending-shared";
 import { PlateFeeTag } from "../PlateSetTags";
 
 import type { PlateSet } from "../../types";
@@ -94,14 +94,14 @@ export function PlateSetLinks({ set }: { set: PlateSet }) {
       <FactGrid columns={3}>
         {set.baseSetId && (
           <Fact label={set.base?.missing ? F.baseMissing : F.base}>
-            <Link href={PLATE_SET_ROUTES.detail(set.baseSetId)} className={LINK}>
+            <Link href={ADMIN_ROUTES.plateSets.detail(set.baseSetId)} className={LINK}>
               {F.open}
             </Link>
           </Fact>
         )}
         {set.basedOnSetId && (
           <Fact label={F.basedOn}>
-            <Link href={PLATE_SET_ROUTES.detail(set.basedOnSetId)} className={LINK}>
+            <Link href={ADMIN_ROUTES.plateSets.detail(set.basedOnSetId)} className={LINK}>
               {F.open}
             </Link>
           </Fact>
@@ -110,7 +110,7 @@ export function PlateSetLinks({ set }: { set: PlateSet }) {
           <Fact label={F.partials}>
             <span className="flex flex-wrap gap-3">
               {partials.map((id, index) => (
-                <Link key={id} href={PLATE_SET_ROUTES.detail(id)} className={LINK}>
+                <Link key={id} href={ADMIN_ROUTES.plateSets.detail(id)} className={LINK}>
                   {`${F.open} ${index + 1}`}
                 </Link>
               ))}

@@ -4,14 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_PAYER_LABELS, PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { fullSetInput } from "../../input-schemas";
 import { fullSetCausesOf } from "../../lifecycle";
 import { useFullSetPlateSet } from "../../mutations";
-import { PLATE_PAYER_LABELS } from "../../pending-shared";
 import { costDigits, plateSetName } from "../../selectors";
 import { ChoiceField, MoneyField, TextAreaField } from "./fields";
 import { showServerError } from "./server-errors";

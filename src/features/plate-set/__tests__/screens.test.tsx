@@ -122,7 +122,7 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
       READ_WRITE,
       plateSet({ status: "RETIRED", retired: { kind: "REPLACED", at: "2026-12-01T00:00:00Z" } }),
     );
-    expect(await screen.findByText("Đã thay bằng bộ mới")).toBeInTheDocument();
+    expect(await screen.findByText("Đã thay bộ mới")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: A.extend })).not.toBeInTheDocument();
   });
 

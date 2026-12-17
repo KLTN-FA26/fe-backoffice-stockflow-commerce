@@ -1,6 +1,7 @@
 /** Bộ khuôn mẫu theo hình dạng BE `PlateSetView` (BE bỏ trường null — `non_null`). Id cố định, không có thật. */
 
-import { PLATE_SET_PERMISSIONS } from "../pending-shared";
+import { PLATE_SET_PERMISSIONS } from "@/constants";
+import { BE_ROLE_SEED_GRANTS } from "@/lib/api/mock-role-seed-grants";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { PlateSet } from "../types";
@@ -34,9 +35,14 @@ export function plateSet(over: Partial<PlateSet> = {}): PlateSet {
   };
 }
 
-/** Quyền theo seed BE V20270420000400: SM, KT đọc; Điều phối, Quản trị đọc và thao tác. */
-export const READ_ONLY: readonly PermissionCode[] = [
-  PLATE_SET_PERMISSIONS.viewPage,
-  PLATE_SET_PERMISSIONS.read,
-];
-export const READ_WRITE: readonly PermissionCode[] = [...READ_ONLY, PLATE_SET_PERMISSIONS.update];
+const plateGrants = (grants: readonly PermissionCode[]) =>
+  grants.filter((code) => (Object.values(PLATE_SET_PERMISSIONS) as string[]).includes(code));
+
+/**
+ * Quyền bộ khuôn theo seed BE V20270420000400, lấy từ grants mock của P0: SM đọc (KT đọc như SM, mock chưa có vai trò
+ * KT); Điều phối đọc và thao tác.
+ */
+export const READ_ONLY: readonly PermissionCode[] = plateGrants(BE_ROLE_SEED_GRANTS.SALES_MANAGER);
+export const READ_WRITE: readonly PermissionCode[] = plateGrants(
+  BE_ROLE_SEED_GRANTS.PRODUCTION_COORDINATOR,
+);

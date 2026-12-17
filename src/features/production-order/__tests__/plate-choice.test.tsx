@@ -75,7 +75,7 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     renderProductionScreen(<ProductionOrderEditDialog order={order} onClose={vi.fn()} />);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(P.holderDiffers)).toBeInTheDocument();
-    await pickOption(user, `${P.choice} CUS-TEE-001`, /Làm khuôn mới/);
+    await pickOption(user, `${P.choice} CUS-TEE-001`, "Làm mới");
     await user.type(
       within(dialog).getByRole("textbox", { name: `${P.newCost} CUS-TEE-001` }),
       "1500000",

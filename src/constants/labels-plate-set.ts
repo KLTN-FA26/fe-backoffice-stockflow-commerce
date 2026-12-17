@@ -1,7 +1,7 @@
 /**
  * Bộ khuôn (BE `PlateSetController` `/plate-sets`, `/plate-settings`; khuôn trên dòng Đơn sản xuất) — chữ trên màn.
- * File riêng, import thẳng `@/constants/labels-plate-set`. Nhãn enum, route, mã quyền tạm ở
- * `features/plate-set/pending-shared.ts` cho tới khi có file dùng chung.
+ * File riêng, import thẳng `@/constants/labels-plate-set`. Nhãn enum của BE ở `labels-quote-costing.ts`, phần màn hình
+ * thêm (trạng thái Hết hạn, khoá lưu) ở `plate-set.ts`.
  */
 
 /** Giới hạn của BE: chữ ≤ 500 (`@Size`), báo trước 1–365 ngày (`PlateSetService.updateSetting`). */
@@ -189,6 +189,12 @@ export const PRODUCTION_PLATE_LABELS = {
   drawnPlates: (n: number) => `${n} dòng cần chọn khuôn`,
 } as const;
 
+/** Ai trả khi làm đủ bộ, theo lý do (`PlateSetService.fullSet`: WORN → khách, WORKSHOP → công ty). */
+export const PLATE_PAYER_LABELS = {
+  REMAKE_WORN: "Khách trả",
+  REMAKE_WORKSHOP: "Công ty chịu",
+} as const;
+
 /** Mã lỗi BE của bộ khuôn → câu tiếng Việt (BE trả câu tiếng Anh cho PLATE_SET_STATE_INVALID). */
 export const PLATE_SET_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PLATE_SET_NOT_FOUND: "Không tìm thấy bộ khuôn.",
@@ -208,6 +214,9 @@ export const PLATE_SET_REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
   BASE_REMADE: "Bộ đã được làm lại rồi.",
   CAUSE_NOT_FOR_BASE: "Người trả không hợp với lý do bộ gốc ngưng dùng.",
   NO_SKU_SOLD: "Không còn mã hàng nào đang bán in bằng bộ này.",
+  /** Không phải `reason`: làm lại bị từ chối kèm `details.cause` (`PlateSetService.remake`). */
+  REMAKE_NOT_READY:
+    "Bộ này đã được làm lại rồi, hoặc không còn ở trạng thái làm lại với lý do này.",
   NONE: "Mã hàng chưa có bộ khuôn để in.",
   /** Không phải `reason`: chuyển nơi giữ gặp `details.clashPlateSetId`. */
   CLASH: "Nhà in này đã giữ một bộ khuôn của mã hàng này.",

@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, Layers } from "lucide-react";
 
-import { PRODUCER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS, PRODUCER_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_SET_STORAGE_KEYS } from "@/constants/plate-set";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -16,13 +17,12 @@ import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions } from "@/components/shared/HeaderActions";
 import { Button } from "@/components/ui/button";
 
-import { PLATE_SET_PERMISSIONS, PLATE_SET_ROUTES, PLATE_SET_STORAGE_KEYS } from "../pending-shared";
 import { usePlateSetting } from "../queries";
 import { PLATE_SET_COPY } from "./copy";
 import {
-  buildPlateSetColumns,
   LOCKED_PLATE_SET_COLUMNS,
   PLATE_SET_COLUMN_KEYS,
+  buildPlateSetColumns,
 } from "./list/columns";
 import { plateSetHeaderFilters } from "./list/header-filters";
 import { PlateSetToolbar } from "./list/PlateSetToolbar";
@@ -49,7 +49,7 @@ function PlateSetListContent() {
       locked: LOCKED_PLATE_SET_COLUMNS,
     },
   );
-  const open = (row: PlateSet) => router.push(PLATE_SET_ROUTES.detail(row.id));
+  const open = (row: PlateSet) => router.push(ADMIN_ROUTES.plateSets.detail(row.id));
   const columns = withHeaderFilters(
     buildPlateSetColumns(open).filter((column) =>
       columnState.visible.some((key) => key === column.key),

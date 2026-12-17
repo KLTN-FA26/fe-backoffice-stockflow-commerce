@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { Factory, History } from "lucide-react";
 
-import { PRODUCTION_ORDER_STATUS_LABELS } from "@/constants";
+import { ADMIN_ROUTES, PRODUCTION_ORDER_STATUS_LABELS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_SET_CHANGE_ACTION_LABELS } from "@/constants/labels-quote-costing";
 import { formatNumber } from "@/lib/format";
 
 import { CELL, dateCell, textCell } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
-import { PLATE_CHANGE_ACTION_LABELS, productionOrderHref } from "../../pending-shared";
 import { historyChangeOf } from "../../selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -30,7 +30,7 @@ type HistoryRow = PlateSetHistoryEntry & { seq: number };
 
 const historyColumns: ColumnDef<HistoryRow>[] = [
   dateCell<HistoryRow>("at", H.at, (row) => row.at, { withTime: true }),
-  textCell<HistoryRow>("action", H.action, (row) => PLATE_CHANGE_ACTION_LABELS[row.action], {
+  textCell<HistoryRow>("action", H.action, (row) => PLATE_SET_CHANGE_ACTION_LABELS[row.action], {
     color: "primary",
   }),
   textCell<HistoryRow>("change", H.change, (row) => historyChangeOf(row) || DASH),
@@ -44,7 +44,7 @@ const useColumns: ColumnDef<PlateSetUse>[] = [
     header: U.code,
     cell: (row) => (
       <Link
-        href={productionOrderHref(row.productionOrderId)}
+        href={ADMIN_ROUTES.productionOrders.detail(row.productionOrderId)}
         className={`${CELL.code} hover:underline`}
       >
         {row.code}

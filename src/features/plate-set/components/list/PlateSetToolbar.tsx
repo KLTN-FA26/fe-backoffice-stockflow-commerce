@@ -1,16 +1,16 @@
 "use client";
 
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_SET_DISPLAY_STATUS_LABELS } from "@/constants/plate-set";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import { PLATE_SET_STATUS_LABELS } from "../../pending-shared";
 import { PLATE_SET_COLUMN_KEYS, PLATE_SET_COLUMN_LABELS } from "./columns";
 import { PLATE_SET_STATUS_OPTIONS } from "./header-filters";
 
+import type { PlateSetDisplayStatus } from "@/constants/plate-set";
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
-import type { PlateSetDisplayStatus } from "../../pending-shared";
 import type { PlateSetColumn } from "./columns";
 import type { PlateSetListState } from "./usePlateSetListState";
 
@@ -64,7 +64,7 @@ export function PlateSetToolbar({
         },
         {
           label: F.summaryStatus,
-          value: s.status ? PLATE_SET_STATUS_LABELS[s.status] : L.all,
+          value: s.status ? PLATE_SET_DISPLAY_STATUS_LABELS[s.status] : L.all,
           active: s.status !== null,
           onClear: () => s.setStatus(null),
         },

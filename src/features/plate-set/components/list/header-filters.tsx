@@ -2,22 +2,21 @@
 
 import { CUSTOMER_PERMISSIONS, PRODUCER_PERMISSIONS } from "@/constants";
 import { PLATE_SET_EXPIRING_PRESETS, PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_SET_DISPLAY_STATUS_LABELS, PLATE_SET_FILTER_STATUSES } from "@/constants/plate-set";
 
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { HeaderFilterPopover, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 
-import { PLATE_SET_FILTER_STATUSES, PLATE_SET_STATUS_LABELS } from "../../pending-shared";
-
+import type { PlateSetDisplayStatus } from "@/constants/plate-set";
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
-import type { PlateSetDisplayStatus } from "../../pending-shared";
 import type { PlateSetListState } from "./usePlateSetListState";
 
 const F = PLATE_SET_LABELS.filter;
 
 export const PLATE_SET_STATUS_OPTIONS = PLATE_SET_FILTER_STATUSES.map((value) => ({
   value,
-  label: PLATE_SET_STATUS_LABELS[value],
+  label: PLATE_SET_DISPLAY_STATUS_LABELS[value],
 }));
 
 export const EXPIRING_OPTIONS = PLATE_SET_EXPIRING_PRESETS.map((days) => ({

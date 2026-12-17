@@ -3,15 +3,13 @@
 import Link from "next/link";
 
 import { PRODUCTION_PLATE_LABELS as P } from "@/constants/labels-plate-set";
+import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS } from "@/constants";
+import {
+  PLATE_SET_DISPLAY_STATUS_LABELS,
+  PLATE_SET_DISPLAY_STATUS_TONES,
+} from "@/constants/plate-set";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format";
-
-import {
-  PLATE_SET_PERMISSIONS,
-  PLATE_SET_ROUTES,
-  PLATE_SET_STATUS_LABELS,
-  PLATE_SET_STATUS_TONES,
-} from "@/features/plate-set/pending-shared";
 
 import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { StatusTag } from "@/components/shared/StatusTag";
@@ -32,13 +30,15 @@ export function LinePlateChip({
   if (!plate) return <EmptyCell />;
   const status = plate.status === "IN_USE" && plate.expired ? "EXPIRED" : plate.status;
   const tag = (
-    <StatusTag tone={PLATE_SET_STATUS_TONES[status]}>{PLATE_SET_STATUS_LABELS[status]}</StatusTag>
+    <StatusTag tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}>
+      {PLATE_SET_DISPLAY_STATUS_LABELS[status]}
+    </StatusTag>
   );
   return (
     <span className="flex flex-col items-start gap-0.5">
       <span className="flex flex-wrap items-center gap-1">
         {canOpen ? (
-          <Link href={PLATE_SET_ROUTES.detail(plate.setId)} className="hover:underline">
+          <Link href={ADMIN_ROUTES.plateSets.detail(plate.setId)} className="hover:underline">
             {tag}
           </Link>
         ) : (

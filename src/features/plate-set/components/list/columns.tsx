@@ -3,6 +3,7 @@
 import { Eye } from "lucide-react";
 
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { ADMIN_ROUTES } from "@/constants";
 import { formatVND } from "@/lib/format";
 
 import {
@@ -16,7 +17,6 @@ import {
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { displayStatusOf } from "../../lifecycle";
-import { PLATE_SET_ROUTES } from "../../pending-shared";
 import { plateSetName } from "../../selectors";
 import { PlateFeeTag, PlateSetStatusTag } from "../PlateSetTags";
 
@@ -84,7 +84,7 @@ export function buildPlateSetColumns(onOpen: (row: PlateSet) => void): ColumnDef
     rowActionsColumn<PlateSet>(
       (row) => ({
         label: L.rowActions(plateSetName(row)),
-        actions: [{ label: L.viewDetail, icon: Eye, href: PLATE_SET_ROUTES.detail(row.id) }],
+        actions: [{ label: L.viewDetail, icon: Eye, href: ADMIN_ROUTES.plateSets.detail(row.id) }],
       }),
       "actions",
     ),

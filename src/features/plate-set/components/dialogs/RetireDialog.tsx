@@ -5,12 +5,13 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_RETIRED_KIND_LABELS } from "@/constants/labels-quote-costing";
+import { PLATE_RETIREMENT_KINDS } from "@/constants/quote-costing";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { retirementInput } from "../../input-schemas";
 import { useRetirePlateSet } from "../../mutations";
-import { PLATE_RETIRE_CHOICES, PLATE_RETIRED_KIND_LABELS } from "../../pending-shared";
 import { plateSetName } from "../../selectors";
 import { ChoiceField, TextAreaField } from "./fields";
 import { showServerError } from "./server-errors";
@@ -18,7 +19,7 @@ import { showServerError } from "./server-errors";
 import type { PlateSet, RetirementBody, RetirementValues } from "../../types";
 
 const D = PLATE_SET_LABELS.dialog;
-const KIND_OPTIONS = PLATE_RETIRE_CHOICES.map((value) => ({
+const KIND_OPTIONS = PLATE_RETIREMENT_KINDS.map((value) => ({
   value,
   label: PLATE_RETIRED_KIND_LABELS[value],
 }));

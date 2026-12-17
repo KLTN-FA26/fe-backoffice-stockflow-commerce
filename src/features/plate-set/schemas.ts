@@ -6,16 +6,15 @@
 
 import { z } from "zod";
 
-import { bePageSchema } from "@/lib/api/page-schema";
-
+import { PLATE_REUSES } from "@/constants/plate-set";
 import {
-  PLATE_CHANGE_ACTIONS,
   PLATE_FEE_STATES,
-  PLATE_REUSES,
   PLATE_RETIRED_KINDS,
   PLATE_SET_CAUSES,
+  PLATE_SET_CHANGE_ACTIONS,
   PLATE_SET_STATUSES,
-} from "./pending-shared";
+} from "@/constants/quote-costing";
+import { bePageSchema } from "@/lib/api/page-schema";
 
 /** BE `BigDecimal` tiền: số hoặc chuỗi số → number. */
 const money = z.coerce.number();
@@ -31,7 +30,7 @@ const retiredDto = z.object({
 });
 
 const historyDto = z.object({
-  action: z.enum(PLATE_CHANGE_ACTIONS),
+  action: z.enum(PLATE_SET_CHANGE_ACTIONS),
   costBefore: money.nullish(),
   costAfter: money.nullish(),
   holderBefore: z.string().nullish(),

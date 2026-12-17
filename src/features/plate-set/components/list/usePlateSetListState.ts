@@ -1,12 +1,12 @@
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { PAGE_SIZE } from "@/constants";
+import { PLATE_SET_FILTER_STATUSES, PLATE_SET_STORAGE_KEYS } from "@/constants/plate-set";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
 
 import { LIST_PAGE_SIZE_OPTIONS } from "@/components/backoffice/ServerTableBody";
 
-import { PLATE_SET_FILTER_STATUSES, PLATE_SET_STORAGE_KEYS } from "../../pending-shared";
 import { usePlateSets } from "../../queries";
 
 interface PlateSetPageConfig {

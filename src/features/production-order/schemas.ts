@@ -7,9 +7,8 @@
 import { z } from "zod";
 
 import { PRODUCTION_ORDER_STATUSES } from "@/constants";
+import { PLATE_SET_STATUSES } from "@/constants/quote-costing";
 import { bePageSchema } from "@/lib/api/page-schema";
-
-import { PLATE_SET_STATUSES } from "@/features/plate-set/pending-shared";
 
 /** BE `BigDecimal` → số JSON; nhận cả chuỗi số, chặn NaN. */
 const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
