@@ -1,21 +1,18 @@
 /**
- * Errors of the cost flow. The BE sends a Vietnamese `message` for every code here (messages_vi `error.COST_*`), shown
- * as is; only the stale answers get the FE's "đã tải lại" sentence. `COST_SHEET_SUPERSEDED` carries
- * `details.activeSheetId`, the sheet in force to open instead.
+ * Errors of the cost flow. The BE throws its refusals here with an English sentence and no bundle key, so
+ * `GlobalExceptionHandler` passes that English through (seen live: "Cost sheet <uuid> was already replaced"): every code
+ * the flow can meet has its Vietnamese sentence (`COST_ERROR_MESSAGES`), and any other BE message is shown only when it
+ * is Vietnamese. `COST_SHEET_SUPERSEDED` carries `details.activeSheetId`, the sheet in force to open instead.
  */
 
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api/error";
-import { serverErrorMessage } from "@/lib/api/error-message";
-
-const OVERRIDES: Readonly<Record<string, string>> = {
-  OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác đổi, đã tải lại — kiểm tra rồi làm lại.",
-  COST_REQUEST_NOT_OPEN: "Yêu cầu này không còn mở, đã tải lại.",
-};
+import { COST_ERROR_MESSAGES } from "@/constants/labels-cost-sheet";
+import { localizedFieldMessage, localizedServerErrorMessage } from "@/lib/api/error-message";
 
 export function costErrorMessage(error: unknown): string {
-  return serverErrorMessage(error, OVERRIDES);
+  return localizedServerErrorMessage(error, COST_ERROR_MESSAGES);
 }
 
 const supersededDetails = z.object({ activeSheetId: z.string().min(1) });
@@ -39,8 +36,12 @@ export function costSheetFieldErrors(error: unknown): { path: string; message: s
   const out: { path: string; message: string }[] = [];
   for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
     if (field === "validFrom" || field === "validUntil" || field === "note" || field === "sku")
-      out.push({ path: field, message });
-    else if (field.startsWith("breaks")) out.push({ path: "breaks", message });
+      out.push({ path: field, message: localizedFieldMessage(message, costErrorMessage(error)) });
+    else if (field.startsWith("breaks"))
+      out.push({
+        path: "breaks",
+        message: localizedFieldMessage(message, costErrorMessage(error)),
+      });
   }
   return out;
 }

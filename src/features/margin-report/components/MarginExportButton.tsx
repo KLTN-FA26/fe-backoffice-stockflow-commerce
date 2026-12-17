@@ -2,7 +2,7 @@
 
 import { Download } from "lucide-react";
 
-import { serverErrorMessage } from "@/lib/api/error-message";
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
@@ -29,7 +29,7 @@ export function MarginExportButton({
     <span className="flex items-center gap-2">
       {exportFile.isError && (
         <span role="alert" className="text-danger text-xs">
-          {serverErrorMessage(exportFile.error, {}, E.failed)}
+          {localizedServerErrorMessage(exportFile.error, {}, E.failed)}
         </span>
       )}
       <Button

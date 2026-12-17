@@ -3,7 +3,7 @@
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { PRICE_REVIEW_FIGURES_AT_LABELS } from "@/constants/labels-quote-costing";
 import { ApiError } from "@/lib/api/error";
-import { serverErrorMessage } from "@/lib/api/error-message";
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { usePriceReviewMargins } from "@/features/quote/price-review-queries";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -50,7 +50,7 @@ export function PriceReviewMarginsBlock({
       <div className="space-y-3">
         <Notice tone="danger">
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <span>{serverErrorMessage(query.error, {}, M.loadError)}</span>
+            <span>{localizedServerErrorMessage(query.error, {}, M.loadError)}</span>
             <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
               {M.retry}
             </Button>

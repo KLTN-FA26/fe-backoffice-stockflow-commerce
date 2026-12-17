@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { COST_SHEET_LIMITS, MARGIN_OVERRIDE_LABELS as M } from "@/constants/labels-cost-sheet";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
@@ -18,7 +20,9 @@ export function RemoveOverrideDialog({
   onClose: () => void;
 }) {
   const remove = useDeleteMarginOverride();
-  const band = sheet.override;
+  // The band as the dialog opened on it: a refusal that reloads the sheet (its band removed meanwhile,
+  // COST_SHEET_NOT_FOUND) keeps the dialog open to say so instead of vanishing with the band.
+  const [band] = useState(sheet.override);
   if (!band) return null;
 
   return (

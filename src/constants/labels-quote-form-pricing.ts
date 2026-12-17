@@ -16,6 +16,8 @@ export const QUOTE_FORM_PRICING_LABELS = {
   },
   summary: {
     notReady: (count: number) => `${count} dòng chưa có giá vốn`,
+    /** A plate fee the BE cannot decide (`plateFees[].decision` NOT_READY) at the last save. */
+    plateNotReady: (count: number) => `${count} phí khuôn chưa đủ giá`,
   },
   plate: {
     floor: (amount: string) => `Sàn ${amount}`,
@@ -27,8 +29,19 @@ export const QUOTE_FORM_PRICING_LABELS = {
     notReadyTitle: "Chưa gửi được: thiếu giá",
     notReadyLine: (lineNo: number, sku: string, cartons: string, reason: string) =>
       `Dòng ${lineNo} · ${sku} · ${cartons} thùng: ${reason}`,
+    /** A break of a line with no band (NO_COST / COST_EXPIRED / BELOW_LOWEST_BREAK). */
     blockNotReady: "Còn dòng chưa có giá vốn",
+    /** A plate fee that cannot be decided (`plateFees[].decision` NOT_READY), its reason from PLATE_FEE_REASON_LABELS. */
+    blockPlateNotReady: (sku: string, reason: string) => `Phí khuôn ${sku}: ${reason}`,
+    /** `ready` false with neither named (a reason this screen does not know): the send decides. */
+    blockNotReadyOther: "Chưa đủ giá vốn để gửi",
+    /** A plate-fee entry of the 409's `details.lines` (no cartons: the fee is per SKU). */
+    plateNotReadyLine: (lineNo: number, sku: string, reason: string) =>
+      `Dòng ${lineNo} · ${sku} · phí khuôn: ${reason}`,
+    openPlateSet: "Mở bộ khuôn",
   },
+  /** The header's price fact of a draft that cannot be sent for want of a cost. */
+  headerNotReady: "Chưa đủ giá vốn",
   /** Fallbacks by code when the BE sends no Vietnamese sentence (it normally does: messages_vi). */
   errors: {
     QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá vốn — chưa gửi được.",

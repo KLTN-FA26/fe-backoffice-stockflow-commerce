@@ -8,7 +8,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
+import { PLATE_SET_PERMISSIONS, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
@@ -21,6 +21,7 @@ import {
   QUOTE_ID,
   SKU,
 } from "../__fixtures__/quote-ds02";
+import { RETIRED_NO_REMAKE_COST_CHECK } from "../__fixtures__/price-check-not-ready";
 import { FREIGHT_READY } from "../__fixtures__/quote-freight";
 
 const push = vi.fn();
@@ -86,7 +87,9 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(await within(dialog).findByText("Chưa gửi được: thiếu giá")).toBeVisible();
     expect(within(dialog).getByText("Báo giá BG-1: 2 bậc giá chưa có giá.")).toBeVisible();
     expect(within(dialog).getByText(`Dòng 1 · ${SKU} · 20 thùng: Chưa có giá vốn`)).toBeVisible();
-    expect(within(dialog).getByText(`Dòng 1 · ${SKU} · 20 thùng: Chưa có giá khuôn`)).toBeVisible();
+    expect(
+      within(dialog).getByText(`Dòng 1 · ${SKU} · phí khuôn: Bộ khuôn chưa có giá khuôn`),
+    ).toBeVisible();
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(7);
     expect(push).not.toHaveBeenCalled();
   });
@@ -131,11 +134,51 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     ).toBeVisible();
   });
 
-  it("kiểm giá của nháp chưa sẵn: nút gửi khoá với lý do", async () => {
+  it("kiểm giá của nháp chưa sẵn, không rõ vì sao: nút gửi khoá với lý do chung", async () => {
     renderDetail({
       ...READY,
       priceCheck: { needsApproval: false, ready: false, snapshot: false, lines: [], plateFees: [] },
     });
-    expect(await screen.findByText("Còn dòng chưa có giá vốn")).toBeVisible();
+    expect(await screen.findByText("Chưa đủ giá vốn để gửi")).toBeVisible();
+  });
+
+  const RETIRED_NO_REMAKE_COST = RETIRED_NO_REMAKE_COST_CHECK;
+
+  it("phí khuôn chưa quyết được (bộ ngừng dùng, chưa có giá làm lại): nói đúng phí khuôn, không 'dòng chưa có giá vốn', không 'Đạt'", async () => {
+    renderDetail({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST });
+    const reason = `Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`;
+    expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Còn dòng chưa có giá vốn")).toBeNull();
+    // The header fact "Giá": not "Đạt" beside a quote that cannot be sent (the line's own tag may still say its tier is
+    // fine - it is).
+    const fact = screen.getByText("Giá", { selector: "span" }).parentElement;
+    expect(fact).toHaveTextContent("Chưa đủ giá vốn");
+    expect(fact).not.toHaveTextContent("Đạt");
+    expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
+  });
+
+  it("Sale không có quyền bộ khuôn: không có lối mở bộ khuôn", async () => {
+    renderDetail({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST });
+    await screen.findAllByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
+    expect(screen.queryByRole("link", { name: "Mở bộ khuôn" })).toBeNull();
+  });
+
+  it("phí khuôn chưa quyết được: ai mở được bộ khuôn có lối tới bộ khuôn của SKU", async () => {
+    // The BE seed grants the Sales Manager the plate sets' page (V20270420000400); the test role table predates it.
+    mockApi(
+      "SALES_MANAGER",
+      {
+        get: {
+          [detailUrl]: () => ({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST }),
+          [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+          [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
+        },
+      },
+      { extra: [PLATE_SET_PERMISSIONS.viewPage] },
+    );
+    renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_MANAGER");
+    await screen.findAllByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
+    const link = await screen.findByRole("link", { name: "Mở bộ khuôn" });
+    expect(link).toHaveAttribute("href", `/admin/plate-sets?sku=${encodeURIComponent(SKU)}`);
   });
 });

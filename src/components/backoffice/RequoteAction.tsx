@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { ADMIN_ROUTES, COST_REQUEST_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
 import { REQUOTE_LABELS as L } from "@/constants/labels-requote";
 
-import { serverErrorMessage } from "@/lib/api/error-message";
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { useCan } from "@/lib/auth/components/Can";
 import { requoteRefusalOf, useRequoteAction } from "@/lib/references/requote";
 
@@ -31,7 +31,7 @@ export function RequoteAction({
   source,
   sourceNumber,
   customerId,
-  errorMessage = serverErrorMessage,
+  errorMessage = localizedServerErrorMessage,
 }: {
   source: RequoteSource;
   /** Number of the quote / order shown in the dialog title. */

@@ -27,6 +27,7 @@ export const isStaleProductionOrderError = (error: unknown): boolean =>
     "PRODUCTION_ORDER_NOTHING_SHORT",
     "PRODUCTION_ORDER_NOT_FOUND",
     "SAMPLE_ROUND_LINE_NOT_FOUND",
+    "PLATE_SET_STATE_INVALID",
   ]);
 
 export const isForbiddenError = (error: unknown): boolean =>

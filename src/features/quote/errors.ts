@@ -14,7 +14,7 @@ import { QUOTE_PROJECT_ERROR_MESSAGES } from "@/constants/labels-quote-project";
 import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
 
 import { ApiError } from "@/lib/api/error";
-import { GENERIC_API_ERROR, serverErrorMessage } from "@/lib/api/error-message";
+import { GENERIC_API_ERROR, localizedServerErrorMessage } from "@/lib/api/error-message";
 import { mergeConflictDetails } from "@/lib/domain/merge-conflict";
 import { amendmentErrorFallback } from "@/lib/domain/quote-supplement";
 import { salesOwnerErrorMessage } from "@/lib/references/sales-owner-access";
@@ -74,7 +74,11 @@ export function quoteErrorMessage(error: unknown, ownerName?: string | null): st
   const fallback =
     amendmentErrorFallback(error) ??
     (error instanceof ApiError ? QUOTE_ERROR_FALLBACKS[error.code] : undefined);
-  const message = serverErrorMessage(error, QUOTE_ERROR_OVERRIDES, fallback ?? GENERIC_API_ERROR);
+  const message = localizedServerErrorMessage(
+    error,
+    QUOTE_ERROR_OVERRIDES,
+    fallback ?? GENERIC_API_ERROR,
+  );
   if (error instanceof ApiError && error.code === "QUOTE_MERGE_ASK_PENDING")
     return `${message.replace(/[.\s]+$/, "")}${pendingAsks(error)}.`;
   return error instanceof ApiError && error.code === "SKU_NOT_SELLABLE"

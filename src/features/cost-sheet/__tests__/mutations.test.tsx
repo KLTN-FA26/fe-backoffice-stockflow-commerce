@@ -11,6 +11,9 @@ import { describe, expect, it, vi } from "vitest";
 import { ASSISTANT_QUERY_ROOT } from "@/constants/assistant";
 import { DASHBOARD_QUERY_KEYS } from "@/constants/dashboard";
 import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
+import { ApiError } from "@/lib/api/error";
+
+import { deleteMarginOverride } from "../api";
 
 import {
   useCancelCostRequest,
@@ -46,10 +49,12 @@ const KEYS = {
   assistant: [ASSISTANT_QUERY_ROOT, "work-queue"],
   marginHistory: ["margin-policy", "changes", 0, 20, {}],
 } as const;
+/** Seeded too, outside KEYS: only a stale refusal reloads it. */
+const SHEET = ["cost-sheets", "detail", "s1"] as const;
 
 function seeded() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  for (const key of Object.values(KEYS)) client.setQueryData(key, { cached: true });
+  for (const key of [...Object.values(KEYS), SHEET]) client.setQueryData(key, { cached: true });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -71,5 +76,19 @@ describe("cost writes refresh the price check, the queue and the work counts", (
       await result.current.mutateAsync({});
     });
     for (const key of Object.values(KEYS)) expect(invalidated(key), String(key)).toBe(true);
+  });
+});
+
+describe("a band removed meanwhile is stale, not a dead end", () => {
+  it("COST_SHEET_NOT_FOUND on removing a band reloads the sheets", async () => {
+    vi.mocked(deleteMarginOverride).mockRejectedValueOnce(
+      new ApiError(404, "COST_SHEET_NOT_FOUND", "Cost sheet x has no band of its own"),
+    );
+    const { wrapper, invalidated } = seeded();
+    const { result } = renderHook(runner(useDeleteMarginOverride), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({}).catch(() => undefined);
+    });
+    expect(invalidated(["cost-sheets", "detail", "s1"])).toBe(true);
   });
 });

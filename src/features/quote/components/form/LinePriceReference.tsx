@@ -14,7 +14,7 @@ import { QUOTE_FORM_PRICING_LABELS as L } from "@/constants/labels-quote-form-pr
 import { PRICE_CHECK_LABELS as C } from "@/constants/labels-quote-price-check";
 import { PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
 
-import { serverErrorMessage } from "@/lib/api/error-message";
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
@@ -151,7 +151,7 @@ export function VerdictCell({
 }) {
   if (check.status === "idle" && !check.tiers) return <span className={LINE_BOX}>{dash}</span>;
   if (check.status === "error") {
-    const why = serverErrorMessage(check.error, {}, C.failed);
+    const why = localizedServerErrorMessage(check.error, {}, C.failed);
     return (
       <span role="alert" className={cn(LINE_BOX, "gap-1")}>
         <Button

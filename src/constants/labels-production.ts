@@ -605,6 +605,8 @@ export const PRODUCTION_TOAST_MESSAGES = {
 
 /** Mã lỗi BE (`ProducerService`, `ProductionOrderService`, `ProductionSampleService`, dispatch) → tiếng Việt. */
 export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  // `ProductionOrderService.plates` (quote round): the line's plate set changed since the screen read it.
+  PLATE_SET_STATE_INVALID: "Bộ khuôn vừa đổi, đã tải lại.",
   PRODUCER_NOT_FOUND: "Không tìm thấy đơn vị sản xuất.",
   PRODUCER_CODE_TAKEN: "Mã đơn vị sản xuất đã được dùng.",
   PRODUCER_INACTIVE: "Đơn vị sản xuất đã ngừng dùng — chọn đơn vị khác.",

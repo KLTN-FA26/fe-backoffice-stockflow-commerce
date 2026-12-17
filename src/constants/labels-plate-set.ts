@@ -239,4 +239,10 @@ export const PLATE_SET_FIELD_MESSAGES: Readonly<Record<string, string>> = {
   "borneForQuoteId.OneOf": "Chọn đơn hàng hoặc báo giá",
   "borneForQuoteId.Null": "Chỉ khi công ty chịu",
   "expiryNoticeDays.Range": "Từ 1 đến 365 ngày",
+  "plateCount.Range": "Số khuôn không hợp lệ",
+  "reason.Size": "Tối đa 500 ký tự",
+  "cause.OneOf": "Chọn lý do",
+  "kind.OneOf": "Chọn lý do",
+  /** A field code with no sentence above: the BE's own is English (`PlateSet.invalid`). */
+  fallback: "Giá trị chưa hợp lệ",
 };

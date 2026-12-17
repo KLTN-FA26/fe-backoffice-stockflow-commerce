@@ -163,6 +163,8 @@ export const ADMIN_ROUTES = {
    */
   plateSets: {
     list: `${ADMIN_BASE}/plate-sets`,
+    /** The list filtered by a SKU (`usePlateSetListState` reads `?sku=`). */
+    ofSku: (sku: string) => `${ADMIN_BASE}/plate-sets?sku=${encodeURIComponent(sku)}`,
     detail: (id: string) => `${ADMIN_BASE}/plate-sets/${encodeURIComponent(id)}`,
   },
   /** Giá chuẩn theo quy cách — BE `StandardPriceController` (route khai báo `/catalog/standard-prices`). */

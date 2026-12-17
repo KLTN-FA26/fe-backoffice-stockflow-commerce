@@ -2,7 +2,7 @@
 
 import { Banknote, Hammer, Layers, Receipt, TrendingUp } from "lucide-react";
 
-import { serverErrorMessage } from "@/lib/api/error-message";
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -50,7 +50,7 @@ export function MarginSummaryPanel({ query }: { query: UseQueryResult<MarginSumm
   if (query.isError)
     return (
       <div role="alert" className="text-danger mb-3 flex flex-wrap items-center gap-2 text-sm">
-        {serverErrorMessage(query.error, {}, S.loadError)}
+        {localizedServerErrorMessage(query.error, {}, S.loadError)}
         <Button
           type="button"
           variant="link"

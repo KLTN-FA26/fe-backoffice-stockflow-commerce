@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
 import { useCustomerCreditPosition } from "@/features/quote/queries";
+import { notReadyPlateFees, plateFeeReasonLabel } from "@/features/quote/selectors";
 import { Card } from "@/components/shared/Card";
 
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
@@ -97,15 +98,23 @@ function CustomerCard({ customerId, quote }: { customerId: string; quote?: Quote
  * Kiểm tra giá từng dòng, cập nhật khi gõ (14 BR-10, xem trước của BE `QuotePriceCheck`): dòng cần duyệt lên đầu; tất cả
  * đạt thì một dòng tóm tắt "n/n dòng đạt giá".
  */
-function PriceCheckCard({ rows }: { rows: readonly LineVerdictRow[] }) {
+function PriceCheckCard({
+  rows,
+  plates,
+}: {
+  rows: readonly LineVerdictRow[];
+  /** Plate fees the BE could not decide at the last save (`notReadyPlateFees`), each still a SKU of the form. */
+  plates: readonly { sku: string; reason: string }[];
+}) {
   const ok = rows.filter((row) => row.verdict === "ok").length;
   const approval = rows.filter((row) => row.verdict === "needsApproval").length;
   const noCost = rows.filter((row) => row.verdict === "noPrice").length;
-  const flagged = approval + noCost;
+  const flagged = approval + noCost + plates.length;
   // Below the floor goes to the Sales Manager; no cost cannot be sent at all (409 QUOTE_PRICING_NOT_READY).
   const flaggedText = [
     approval > 0 ? S.needsApproval(approval) : null,
     noCost > 0 ? PL.summary.notReady(noCost) : null,
+    plates.length > 0 ? PL.summary.plateNotReady(plates.length) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -132,6 +141,13 @@ function PriceCheckCard({ rows }: { rows: readonly LineVerdictRow[] }) {
             {flagged > 0 ? flaggedText : ok === rows.length ? S.allOk(ok, rows.length) : S.pending}
           </p>
           {/* Tất cả đạt: chỉ tóm tắt; có dòng cần chú ý: liệt kê, dòng cần duyệt trước (bo-09). */}
+          {plates.length > 0 && (
+            <ul className="text-warning-ink text-[0.8125rem]">
+              {plates.map((plate) => (
+                <li key={plate.sku}>{PL.send.blockPlateNotReady(plate.sku, plate.reason)}</li>
+              ))}
+            </ul>
+          )}
           {ok < rows.length && (
             <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
               {sorted.map((row) => (
@@ -158,6 +174,20 @@ function PriceCheckCard({ rows }: { rows: readonly LineVerdictRow[] }) {
 }
 
 /**
+ * The saved draft's plate fees that cannot be decided (the live check of the form measures breaks only), for the SKUs the
+ * form still has: a retired set with no remake cost is said as such, never as a line without a cost.
+ */
+function formPlates(quote: Quote | undefined, rows: readonly LineVerdictRow[]) {
+  const skus = new Set(rows.map((row) => row.sku.trim().toUpperCase()));
+  return notReadyPlateFees(quote?.priceCheck)
+    .filter((fee) => skus.has(fee.sku.trim().toUpperCase()))
+    .map((fee) => ({
+      sku: fee.sku,
+      reason: plateFeeReasonLabel(fee.reason),
+    }));
+}
+
+/**
  * Cột phải của form báo giá (GIAO-DIEN §1.2, gọn): khách (MST, hạn mức, còn dùng), kiểm tra giá từng dòng (một dòng tóm
  * tắt + dòng cần duyệt). Nút Lưu / Gửi ở thanh dưới (`FormBottomBar`), tạm tính dưới bảng dòng hàng.
  */
@@ -175,7 +205,9 @@ export function QuoteSummaryPanel({
   return (
     <div className="space-y-3">
       {customerId && <CustomerCard customerId={customerId} quote={quote} />}
-      {customerId && customerSkus.length > 0 && <PriceCheckCard rows={rows} />}
+      {customerId && customerSkus.length > 0 && (
+        <PriceCheckCard rows={rows} plates={formPlates(quote, rows)} />
+      )}
     </div>
   );
 }

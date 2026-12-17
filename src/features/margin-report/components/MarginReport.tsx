@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 
 import { ApiError } from "@/lib/api/error";
-import { serverErrorMessage } from "@/lib/api/error-message";
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
@@ -77,7 +77,7 @@ function ReportContent() {
         <Notice tone="warning">{periodErrorText(period.error)}</Notice>
       ) : badRequest ? (
         <Notice tone="danger">
-          {serverErrorMessage(query.error)}{" "}
+          {localizedServerErrorMessage(query.error)}{" "}
           <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
             {L.retry}
           </Button>

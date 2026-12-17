@@ -94,8 +94,14 @@ export const MARGIN_POLICY_MESSAGES = {
 } as const;
 
 /** Codes the BE answers on this page (`MarginPolicyController`); the rest show the BE's own message. */
+/**
+ * `MarginPolicyService` throws its refusals with an English sentence and no bundle key, so the BE's `message` is English:
+ * these say it instead (field errors come translated by their code).
+ */
 export const MARGIN_POLICY_ERRORS = {
   OPTIMISTIC_LOCK: "Người khác vừa sửa chính sách này. Đóng rồi mở lại để xem bản mới.",
+  MARGIN_POLICY_INVALID: "Chính sách chưa hợp lệ — xem các ô được đánh dấu.",
+  PRINT_PRODUCT_TYPE_NOT_FOUND: "Loại sản phẩm in không còn, đã tải lại.",
 } as const;
 
 export const PRINT_PRODUCT_SHAPE_LABELS = {

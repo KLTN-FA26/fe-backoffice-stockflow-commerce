@@ -5,6 +5,7 @@ import {
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 
 import { ApiError } from "@/lib/api/error";
+import { PLATE_FEE_REASONS } from "@/constants/quote-costing";
 import { formatNumber } from "@/lib/format/number";
 
 import { quoteErrorMessage } from "@/features/quote/errors";
@@ -18,6 +19,8 @@ export interface NotReadyLine {
   cartons: number;
   reason: string;
 }
+
+const PLATE_REASONS: readonly string[] = PLATE_FEE_REASONS;
 
 const REASONS: Readonly<Record<string, string>> = {
   ...PRICE_CHECK_VERDICT_LABELS,
@@ -63,12 +66,19 @@ export function PricingNotReadyError({ error }: { error: unknown }) {
         <ul className="text-ink-primary list-disc pl-5 text-[0.8125rem]">
           {lines.map((line) => (
             <li key={`${line.lineNo}-${line.cartons}-${line.reason}`}>
-              {PL.send.notReadyLine(
-                line.lineNo,
-                line.sku,
-                formatNumber(line.cartons),
-                REASONS[line.reason] ?? line.reason,
-              )}
+              {/* A plate fee's entry is per SKU, its reason the plates' (not a missing cost of the line). */}
+              {PLATE_REASONS.includes(line.reason)
+                ? PL.send.plateNotReadyLine(
+                    line.lineNo,
+                    line.sku,
+                    REASONS[line.reason] ?? PL.send.blockNotReadyOther,
+                  )
+                : PL.send.notReadyLine(
+                    line.lineNo,
+                    line.sku,
+                    formatNumber(line.cartons),
+                    REASONS[line.reason] ?? PL.send.blockNotReadyOther,
+                  )}
             </li>
           ))}
         </ul>

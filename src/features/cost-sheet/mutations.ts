@@ -23,7 +23,12 @@ import { deleteMarginOverride, enterCostSheet, extendCostSheet, putMarginOverrid
 import { costRequestKeys, costSheetKeys } from "./queries";
 import { askCost, cancelCostRequest } from "./request-api";
 
-const STALE_CODES = ["COST_SHEET_SUPERSEDED", "COST_REQUEST_NOT_OPEN"] as const;
+/** COST_SHEET_NOT_FOUND on a write: the sheet's own band (or the sheet) is gone since the screen read it - reload. */
+const STALE_CODES = [
+  "COST_SHEET_SUPERSEDED",
+  "COST_REQUEST_NOT_OPEN",
+  "COST_SHEET_NOT_FOUND",
+] as const;
 const COST_ROOTS = [
   costSheetKeys.all,
   costRequestKeys.all,

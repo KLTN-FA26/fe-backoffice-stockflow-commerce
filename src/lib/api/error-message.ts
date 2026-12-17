@@ -99,3 +99,38 @@ export function serverMessageOf(error: unknown): string | null {
     error.message !== error.code;
   return fromServer ? error.message : null;
 }
+
+/**
+ * Letters only Vietnamese writes (any letter with a diacritic, and đ). The BE answers a refusal in the caller's language
+ * only when it names a bundle key or has no message of its own (`GlobalExceptionHandler.handleBusiness`); most refusals
+ * of the quote round (cost sheets, margin policy, plate sets, `NotFoundException`) carry an English sentence of their
+ * own, so a message with none of these letters is the BE's English and never reaches the screen.
+ */
+const VIETNAMESE_LETTER = /[À-ÿĀ-ſƠ-ưẠ-ỹđĐ]/;
+
+export function isVietnameseText(text: string): boolean {
+  return VIETNAMESE_LETTER.test(text);
+}
+
+/**
+ * `serverErrorMessage`, keeping the BE's `message` only when it is Vietnamese: an English one falls to the overrides'
+ * sentence, the common one by code, then `fallback`. For screens of the quote round, whose refusals are often English.
+ */
+export function localizedServerErrorMessage(
+  error: unknown,
+  overrides: Readonly<Record<string, string>> = {},
+  fallback = GENERIC_API_ERROR,
+): string {
+  if (!(error instanceof ApiError)) return fallback;
+  if (error.code === "QUOTE_REQUEST_DESIGN_ALREADY_ASKED")
+    return quoteRequestConflictMessage(error.details);
+  const override = overrides[error.code];
+  if (override) return override;
+  const own = serverMessageOf(error);
+  if (own && isVietnameseText(own)) return own;
+  return COMMON_API_ERROR_MESSAGES[error.code] ?? fallback;
+}
+
+/** A BE field message, or `fallback` when it is the BE's English (a field code with no Vietnamese bundle entry). */
+export const localizedFieldMessage = (message: string, fallback: string) =>
+  isVietnameseText(message) ? message : fallback;

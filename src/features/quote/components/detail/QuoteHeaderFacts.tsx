@@ -12,7 +12,13 @@ import { useOrderNumber } from "@/lib/references/requote";
 import { todayVn } from "@/features/quote/form-schemas";
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
 import { useQuote } from "@/features/quote/queries";
-import { displayedPriceCheck, displayTotals, isExpired } from "@/features/quote/selectors";
+import {
+  displayedPriceCheck,
+  displayTotals,
+  isExpired,
+  pricingNotReadyReason,
+} from "@/features/quote/selectors";
+import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 
@@ -32,8 +38,13 @@ function Fact({ label, children }: { label?: string; children: ReactNode }) {
   );
 }
 
-/** Kiểm giá của bản đang xem (`displayedPriceCheck`): đã duyệt, cần duyệt, đạt, hoặc không có gì để báo. */
-function priceVerdict(quote: Quote): "approved" | "ok" | "needsApproval" | null {
+/**
+ * Kiểm giá của bản đang xem (`displayedPriceCheck`): chưa đủ giá vốn, đã duyệt, cần duyệt, đạt, hoặc không có gì để báo.
+ * A draft whose live check is not ready (a line with no cost, or a plate fee that cannot be decided) cannot be sent, so it
+ * never reads "Đạt" nor "Đã duyệt", whatever its lines' tiers say.
+ */
+function priceVerdict(quote: Quote): "notReady" | "approved" | "ok" | "needsApproval" | null {
+  if (quote.status === "DRAFT" && pricingNotReadyReason(quote.priceCheck)) return "notReady";
   const { approved, lines } = displayedPriceCheck(quote);
   if (approved) return "approved";
   if (!lines.length) return null;
@@ -112,7 +123,14 @@ export function QuoteHeaderFacts({ quote }: { quote: Quote }) {
       </Fact>
       {verdict && (
         <Fact label="Giá">
-          {verdict === "approved" ? (
+          {verdict === "notReady" ? (
+            <span title={pricingNotReadyReason(quote.priceCheck) ?? undefined}>
+              <LinePriceVerdictChip
+                verdict="noPrice"
+                label={QUOTE_FORM_PRICING_LABELS.headerNotReady}
+              />
+            </span>
+          ) : verdict === "approved" ? (
             <span className="text-positive-ink text-xs font-medium">
               {QUOTE_PRICE_REVIEW_LABELS.section.approved}
             </span>

@@ -6,7 +6,7 @@ import {
   PLATE_SET_REFUSAL_MESSAGES,
 } from "@/constants/labels-plate-set";
 import { ApiError } from "@/lib/api/error";
-import { apiErrorMessage, isStaleApiError } from "@/lib/api/error-message";
+import { apiErrorMessage, isStaleApiError, localizedFieldMessage } from "@/lib/api/error-message";
 
 const refusalReason = (error: ApiError): string | null => {
   if (typeof error.details?.clashPlateSetId === "string")
@@ -41,7 +41,9 @@ export function plateSetFieldErrors(error: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [field, message] of Object.entries(error.fieldErrors)) {
     const code = error.fieldCodes?.[field];
-    out[field] = (code ? PLATE_SET_FIELD_MESSAGES[`${field}.${code}`] : undefined) ?? message;
+    out[field] =
+      (code ? PLATE_SET_FIELD_MESSAGES[`${field}.${code}`] : undefined) ??
+      localizedFieldMessage(message, PLATE_SET_FIELD_MESSAGES.fallback ?? message);
   }
   return out;
 }
