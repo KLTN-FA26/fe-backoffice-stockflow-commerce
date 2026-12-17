@@ -113,13 +113,15 @@ export function isVietnameseText(text: string): boolean {
 }
 
 /**
- * `serverErrorMessage`, keeping the BE's `message` only when it is Vietnamese: an English one falls to the overrides'
- * sentence, the common one by code, then `fallback`. For screens of the quote round, whose refusals are often English.
+ * `serverErrorMessage`, keeping the BE's `message` only when it is Vietnamese. Order: `overrides` (a sentence the screen
+ * always says, e.g. "đã tải lại"), the BE's own Vietnamese, `byCode` (the code's sentence when the BE's is English), the
+ * common one by code, then `fallback`. For screens of the quote round, whose refusals are often English.
  */
 export function localizedServerErrorMessage(
   error: unknown,
   overrides: Readonly<Record<string, string>> = {},
   fallback = GENERIC_API_ERROR,
+  byCode: Readonly<Record<string, string>> = {},
 ): string {
   if (!(error instanceof ApiError)) return fallback;
   if (error.code === "QUOTE_REQUEST_DESIGN_ALREADY_ASKED")
@@ -128,7 +130,7 @@ export function localizedServerErrorMessage(
   if (override) return override;
   const own = serverMessageOf(error);
   if (own && isVietnameseText(own)) return own;
-  return COMMON_API_ERROR_MESSAGES[error.code] ?? fallback;
+  return byCode[error.code] ?? COMMON_API_ERROR_MESSAGES[error.code] ?? fallback;
 }
 
 /** A BE field message, or `fallback` when it is the BE's English (a field code with no Vietnamese bundle entry). */

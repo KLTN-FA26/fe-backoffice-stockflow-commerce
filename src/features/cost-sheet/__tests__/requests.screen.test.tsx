@@ -36,7 +36,7 @@ describe("Chờ giá vốn — hàng chờ", () => {
     expect(params.get("status")).toBe("OPEN");
     expect(params.get("overdue")).toBe("true");
     expect(within(row).getByText("Bản sửa của LY-12OZ-TSM")).toBeInTheDocument();
-    expect(within(row).getByText("Yêu cầu báo giá")).toBeInTheDocument();
+    expect(within(row).getByText(/^Yêu cầu báo giá · 40, 100 thùng · /)).toBeInTheDocument();
     expect(within(row).getByText("Quá hạn")).toBeInTheDocument();
   });
 

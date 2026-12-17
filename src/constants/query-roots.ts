@@ -34,6 +34,8 @@ export const SHARED_QUERY_ROOTS = {
    * (`lib/references/producer-options`) build key dưới root này nên thêm / sửa / ngừng dùng làm mới cả hai.
    */
   producers: "sales-producers",
+  /** Phương pháp in (BE `GET /print-methods`) — tên của mã in trên bộ khuôn (`lib/references/print-method-names`). */
+  printMethods: "product-print-methods",
   /**
    * Đơn bán — feature `order` sở hữu (`orderKeys.all`). Đơn sản xuất được gửi / nhận đổi trạng thái đơn bán (Awaiting
    * Stock) và phần "đơn sản xuất" trên trang đơn, nên feature `production-order` invalidate qua root này.

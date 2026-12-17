@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PRINT_METHOD_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
@@ -164,5 +165,45 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
     );
     renderScreen(<PlateSetDetail id={SET_ID} />, "PRODUCTION_COORDINATOR");
     expect(await screen.findByText(PLATE_SET_LABELS.notFoundTitle)).toBeInTheDocument();
+  });
+});
+
+describe("Phương pháp in: tên tiếng Việt, không mã", () => {
+  const METHODS = () => [
+    { code: "FLEXO", name: "In flexo" },
+    { code: "SCREEN", name: "In lụa" },
+  ];
+
+  it("danh sách và chi tiết đọc tên từ /print-methods (BE PlateSetView chỉ có mã)", async () => {
+    mockApi(
+      "SALES_MANAGER",
+      {
+        get: {
+          "/plate-sets": () => bePage([plateSet()]),
+          "/plate-settings": () => SETTING,
+          "/print-methods": METHODS,
+        },
+      },
+      { extra: [...READ_ONLY, PRINT_METHOD_PERMISSIONS.read] },
+    );
+    const view = renderScreen(<PlateSetList />, "SALES_MANAGER");
+    expect(await screen.findByText("In flexo")).toBeInTheDocument();
+    expect(screen.queryByText("FLEXO")).toBeNull();
+    view.unmount();
+
+    mockApi(
+      "SALES_MANAGER",
+      {
+        get: {
+          [DETAIL]: () => plateSet(),
+          "/producers": () => bePage([]),
+          "/print-methods": METHODS,
+        },
+      },
+      { extra: [...READ_ONLY, PRINT_METHOD_PERMISSIONS.read] },
+    );
+    renderScreen(<PlateSetDetail id={SET_ID} />, "SALES_MANAGER");
+    expect((await screen.findAllByText("In flexo")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("FLEXO")).toBeNull();
   });
 });

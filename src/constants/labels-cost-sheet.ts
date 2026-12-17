@@ -204,16 +204,20 @@ export const COMPARISON_LABELS = {
   loadFailed: "Không tải được so sánh",
 } as const;
 
+/** Stale answers: the screen reloaded, and says so whatever the BE wrote. */
+export const COST_STALE_MESSAGES: Readonly<Record<string, string>> = {
+  OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác đổi, đã tải lại — kiểm tra rồi làm lại.",
+  COST_REQUEST_NOT_OPEN: "Yêu cầu này không còn mở, đã tải lại.",
+  COST_SHEET_NOT_FOUND: "Bảng không còn như trên màn, đã tải lại.",
+};
+
 /**
  * Refusals of the cost flow in Vietnamese. The BE throws these with an English sentence of its own and no bundle key
  * (`CostSheet`, `CostSheetService`, `CostRequestService`, `MarginPolicyService.putOverride` / `removeOverride`), so its
  * `message` is English and the screen says these instead.
  */
 export const COST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác đổi, đã tải lại — kiểm tra rồi làm lại.",
-  COST_REQUEST_NOT_OPEN: "Yêu cầu này không còn mở, đã tải lại.",
   COST_SHEET_SUPERSEDED: "Bảng giá vốn này đã được thay.",
-  COST_SHEET_NOT_FOUND: "Bảng không còn như trên màn, đã tải lại.",
   CUSTOMER_SKU_NOT_FOUND: "Không tìm thấy SKU của khách.",
   COST_SHEET_SKU_INACTIVE: "SKU đã ngừng dùng.",
   COST_SHEET_EXTENSION_NOT_LATER: "Gia hạn không kéo dài hiệu lực.",

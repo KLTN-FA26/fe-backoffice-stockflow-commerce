@@ -43,11 +43,15 @@ export const PLATE_SET_COLUMN_LABELS: Record<PlateSetColumn, string> = L.column;
 /** Ngày giữ đang áp: gia hạn nếu có, không thì ngày giữ theo cách in. */
 const keptUntil = (row: PlateSet) => row.extendedUntil ?? row.keepUntil;
 
-export function buildPlateSetColumns(onOpen: (row: PlateSet) => void): ColumnDef<PlateSet>[] {
+/** `methodName`: the print method's Vietnamese name for its code (`usePrintMethodNames`), never the bare code. */
+export function buildPlateSetColumns(
+  onOpen: (row: PlateSet) => void,
+  methodName: (code: string) => string = (code) => code,
+): ColumnDef<PlateSet>[] {
   const col = L.column;
   return [
     codeCell<PlateSet>("skus", col.skus, plateSetName, { onClick: onOpen }),
-    textCell<PlateSet>("method", col.method, (row) => row.methodCode),
+    textCell<PlateSet>("method", col.method, (row) => methodName(row.methodCode)),
     textCell<PlateSet>("holder", col.holder, (row) => row.holderName ?? EMPTY_CELL),
     {
       key: "status",

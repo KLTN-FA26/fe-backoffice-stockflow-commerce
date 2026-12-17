@@ -6,7 +6,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { cartonsText } from "../../selectors";
+import { cartonsText, sourceLines } from "../../selectors";
 import { CostRequestStatusTag, DASH, MONO, NOTE } from "../shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -49,10 +49,13 @@ export const COST_REQUEST_COLUMNS: ColumnDef<CostRequest>[] = [
     header: C.sources,
     cell: (r) => (
       <ul className="space-y-0.5 text-xs">
-        {r.sources.map((s) => (
-          <li key={s.id} className={s.withdrawnAt ? "text-ink-tertiary line-through" : undefined}>
+        {sourceLines(r.sources).map(({ key, source: s, count }) => (
+          <li key={key} className={s.withdrawnAt ? "text-ink-tertiary line-through" : undefined}>
             {COST_REQUEST_SOURCE_KIND_LABELS[s.kind]}
             {s.requestedByName ? ` · ${L.sourceBy(s.requestedByName)}` : ""}
+            {s.cartons.length > 0 ? ` · ${L.sourceCartons(cartonsText(s.cartons))}` : ""}
+            {` · ${formatDateTime(s.requestedAt)}`}
+            {count > 1 ? ` ${L.sourceTimes(count)}` : ""}
           </li>
         ))}
       </ul>

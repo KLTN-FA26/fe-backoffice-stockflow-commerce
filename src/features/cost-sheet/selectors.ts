@@ -6,13 +6,49 @@ import { formatDecimal, formatNumber } from "@/lib/format";
 import { emptyCostSheetForm } from "./input-schemas";
 
 import type { CostSheetFormValues, OverrideFormValues } from "./input-schemas";
-import type { CopyCandidate, CostSheet, CostSheetHistoryEntry, PlainCostBreak } from "./types";
+import type {
+  CopyCandidate,
+  CostRequest,
+  CostSheet,
+  CostSheetHistoryEntry,
+  PlainCostBreak,
+} from "./types";
 
 /** A percent as typed and shown: 25 → "25", 12.5 → "12,5" (vi-VN, at most two decimals). */
 export const percentText = (n: number) => formatDecimal(n, 2);
 
 /** "10, 50, 100" in the order given (counts are kept ascending by the BE). */
 export const cartonsText = (counts: readonly number[]) => counts.map(formatNumber).join(", ");
+
+/** Sources of a cost request that read the same on the queue (kind, who, cartons, withdrawn or not), shown once. */
+export interface SourceLine {
+  key: string;
+  source: CostRequest["sources"][number];
+  /** How many sources read this way (a Sales asking twice for the same cartons); the newest stands for them. */
+  count: number;
+}
+
+/**
+ * The queue's source lines: what differs between two sources is said (who, the cartons each asks, when), and sources
+ * that would read alike collapse into one with a count - one request asked twice by the same Sales showed the same line
+ * twice. Newest first.
+ */
+export function sourceLines(sources: CostRequest["sources"]): SourceLine[] {
+  const groups = new Map<string, SourceLine>();
+  const newestFirst = [...sources].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
+  for (const source of newestFirst) {
+    const key = [
+      source.kind,
+      source.requestedBy ?? source.requestedByName ?? "",
+      cartonsText([...source.cartons].sort((a, b) => a - b)),
+      source.withdrawnAt ? "withdrawn" : "live",
+    ].join("|");
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { key, source, count: 1 });
+  }
+  return [...groups.values()];
+}
 
 export function breaksAscending<T extends { minCartons: number }>(breaks: readonly T[]): T[] {
   return [...breaks].sort((a, b) => a.minCartons - b.minCartons);

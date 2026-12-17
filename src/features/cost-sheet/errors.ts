@@ -1,18 +1,18 @@
 /**
  * Errors of the cost flow. The BE throws its refusals here with an English sentence and no bundle key, so
- * `GlobalExceptionHandler` passes that English through (seen live: "Cost sheet <uuid> was already replaced"): every code
- * the flow can meet has its Vietnamese sentence (`COST_ERROR_MESSAGES`), and any other BE message is shown only when it
- * is Vietnamese. `COST_SHEET_SUPERSEDED` carries `details.activeSheetId`, the sheet in force to open instead.
+ * `GlobalExceptionHandler` passes that English through (seen live: "Cost sheet <uuid> was already replaced"): a BE
+ * message is shown only when it is Vietnamese, else the code's sentence (`COST_ERROR_MESSAGES`); stale answers always say
+ * the screen reloaded (`COST_STALE_MESSAGES`). `COST_SHEET_SUPERSEDED` carries `details.activeSheetId`, the sheet in force to open instead.
  */
 
 import { z } from "zod";
 
 import { ApiError } from "@/lib/api/error";
-import { COST_ERROR_MESSAGES } from "@/constants/labels-cost-sheet";
+import { COST_ERROR_MESSAGES, COST_STALE_MESSAGES } from "@/constants/labels-cost-sheet";
 import { localizedFieldMessage, localizedServerErrorMessage } from "@/lib/api/error-message";
 
 export function costErrorMessage(error: unknown): string {
-  return localizedServerErrorMessage(error, COST_ERROR_MESSAGES);
+  return localizedServerErrorMessage(error, COST_STALE_MESSAGES, undefined, COST_ERROR_MESSAGES);
 }
 
 const supersededDetails = z.object({ activeSheetId: z.string().min(1) });

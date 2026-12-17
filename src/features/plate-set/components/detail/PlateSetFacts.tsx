@@ -9,6 +9,7 @@ import {
   PLATE_SET_CAUSE_LABELS,
 } from "@/constants/labels-quote-costing";
 import { formatDate, formatDateTime, formatNumber, formatVND } from "@/lib/format";
+import { usePrintMethodNames } from "@/lib/references/print-method-names";
 
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 
@@ -24,10 +25,11 @@ const day = (value: string | null | undefined) => (value ? formatDate(value) : D
 
 /** Dữ kiện của bộ: chi phí (có thể chưa nhập), nơi giữ, hạn giữ, tiền khuôn, ngưng dùng. */
 export function PlateSetFacts({ set }: { set: PlateSet }) {
+  const methods = usePrintMethodNames();
   return (
     <DetailPanel title={F.facts}>
       <FactGrid>
-        <Fact label={F.method}>{set.methodCode}</Fact>
+        <Fact label={F.method}>{methods.nameOf(set.methodCode)}</Fact>
         <Fact label={F.plateCount}>{set.plateCount}</Fact>
         <Fact label={F.cost} mono>
           {set.cost == null ? F.noCost : formatVND(set.cost)}

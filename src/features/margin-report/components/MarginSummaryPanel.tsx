@@ -3,7 +3,7 @@
 import { Banknote, Hammer, Layers, Receipt, TrendingUp } from "lucide-react";
 
 import { localizedServerErrorMessage } from "@/lib/api/error-message";
-import { formatMoney } from "@/lib/format/money";
+import { formatMoney, formatMoneyShort, hasShortForm } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { StatTile } from "@/components/shared/StatTile";
@@ -20,6 +20,17 @@ import type { MarginSummary } from "../types";
 const L = MARGIN_REPORT_LABELS;
 const S = L.summary;
 const TILES = "mb-3 grid grid-cols-2 gap-2 lg:grid-cols-5";
+
+/**
+ * A money tile in the repo's big-figure way (finance overview's `MoneyStat`): "159,6 triệu" on the tile, the full figure
+ * beneath when the short one is shorter - a full figure in a fifth of the row was clipped.
+ */
+function moneyTile(amount: number) {
+  return {
+    value: formatMoneyShort(amount),
+    ...(hasShortForm(amount) ? { subtitle: formatMoney(amount, "VND") } : {}),
+  };
+}
 
 /** Ô "Biên": số tiền, dòng dưới là % trên vốn — âm thì đỏ, mũi tên xuống (cách `StatTile` hiện số giảm). */
 function marginDelta(percent: number | null | undefined) {
@@ -67,11 +78,11 @@ export function MarginSummaryPanel({ query }: { query: UseQueryResult<MarginSumm
   return (
     <>
       <div className={TILES}>
-        <StatTile label={S.revenue} value={formatMoney(total.revenue, "VND")} icon={Receipt} mono />
-        <StatTile label={S.cost} value={formatMoney(total.cost, "VND")} icon={Banknote} mono />
+        <StatTile label={S.revenue} {...moneyTile(total.revenue)} icon={Receipt} mono />
+        <StatTile label={S.cost} {...moneyTile(total.cost)} icon={Banknote} mono />
         <StatTile
           label={S.margin}
-          value={formatMoney(total.marginAmount, "VND")}
+          {...moneyTile(total.marginAmount)}
           icon={TrendingUp}
           mono
           {...marginDelta(total.marginOnCostPercent)}
@@ -86,7 +97,7 @@ export function MarginSummaryPanel({ query }: { query: UseQueryResult<MarginSumm
           <StatTile
             label={S.plateCost}
             // Theo đơn BE cộng các dòng PLATE; vắng = không có bộ khuôn nào công ty chịu trong kỳ
-            value={formatMoney(summary.plateCostBorneByCompany ?? 0, "VND")}
+            {...moneyTile(summary.plateCostBorneByCompany ?? 0)}
             icon={Hammer}
             mono
           />

@@ -89,7 +89,17 @@ function action(
   });
 }
 
+/** BE seed `V20270410000200__product_print_methods_seed.sql`: the print methods' codes and names (the fields read here). */
+const MOCK_PRINT_METHODS = [
+  { code: "SCREEN", name: "In lụa" },
+  { code: "DRY_OFFSET", name: "In offset khô" },
+  { code: "OFFSET", name: "In offset" },
+  { code: "FLEXO", name: "In flexo" },
+] as const;
+
 export function registerPlateSetMockRoutes(): void {
+  // The plate set names its method by code only; its screens read the name here (`lib/references/print-method-names`).
+  registerMockRoute("GET", "/print-methods", () => ok(MOCK_PRINT_METHODS));
   registerMockRoute("GET", "/plate-settings", () => ok(mockPlateSetting()));
   registerMockRoute("PUT", "/plate-settings", (config) => {
     const body = bodyOf(config);

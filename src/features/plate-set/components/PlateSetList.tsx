@@ -10,6 +10,7 @@ import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { usePrintMethodNames } from "@/lib/references/print-method-names";
 import { useProducerDirectory } from "@/lib/references/producer-options";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
@@ -49,9 +50,10 @@ function PlateSetListContent() {
       locked: LOCKED_PLATE_SET_COLUMNS,
     },
   );
+  const methods = usePrintMethodNames();
   const open = (row: PlateSet) => router.push(ADMIN_ROUTES.plateSets.detail(row.id));
   const columns = withHeaderFilters(
-    buildPlateSetColumns(open).filter((column) =>
+    buildPlateSetColumns(open, methods.nameOf).filter((column) =>
       columnState.visible.some((key) => key === column.key),
     ),
     plateSetHeaderFilters(s, can, producers.query.data ?? []),

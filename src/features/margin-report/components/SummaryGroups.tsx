@@ -34,12 +34,13 @@ function GroupBlock({ title, groups }: { title: string; groups: readonly Group[]
             <span className="text-right">{S.marginOnCost}</span>
           </li>
           {groups.map((group) => (
+            // Money cells never wrap or shrink: the label column gives way (truncates) first.
             <li key={group.key} className={`${GRID} px-1.5 py-2`}>
               <span className="text-ink-primary min-w-0 truncate">{group.label}</span>
-              <span className="text-right">
+              <span className="text-right whitespace-nowrap">
                 <Money amount={group.figures.revenue} />
               </span>
-              <span className="text-right">
+              <span className="text-right whitespace-nowrap">
                 <Money amount={group.figures.marginAmount} />
               </span>
               <span className="text-right">
@@ -87,7 +88,8 @@ export function SummaryGroups({ summary }: { summary: MarginSummary }) {
     figures: g.figures,
   }));
   return (
-    <div className="mb-3 grid grid-cols-1 gap-2 lg:grid-cols-3">
+    // Three side by side only where each block holds its four columns (2xl); two from xl; one below - never overlapping.
+    <div className="mb-3 grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-3">
       <GroupBlock title={S.byZone} groups={zoneGroups(summary)} />
       <GroupBlock title={S.bySales} groups={sales} />
       <GroupBlock title={S.byType} groups={types} />

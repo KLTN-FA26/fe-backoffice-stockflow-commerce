@@ -49,6 +49,10 @@ export const COST_REQUEST_LABELS = {
   cancelled: "Đã huỷ yêu cầu.",
   cancelReason: "Lý do huỷ",
   sourceBy: (name: string) => `bởi ${name}`,
+  /** A source line: the cartons it asks. */
+  sourceCartons: (cartons: string) => `${cartons} thùng`,
+  /** Sources that read alike, collapsed. */
+  sourceTimes: (count: number) => `×${count}`,
   withdrawn: "Đã rút",
 } as const;
 

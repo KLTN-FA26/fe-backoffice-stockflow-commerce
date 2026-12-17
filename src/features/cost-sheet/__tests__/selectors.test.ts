@@ -14,8 +14,13 @@ import {
   formWithCandidate,
   overrideFormDefaults,
   previousSheetOf,
+  sourceLines,
 } from "../selectors";
 import { oldBand, oldSheet, sheet } from "./fixtures";
+
+import type { CostRequest } from "../types";
+
+const sourceLinesOf = (sources: unknown[]) => sourceLines(sources as CostRequest["sources"]);
 
 const TODAY = "2026-12-18";
 const valid = (form: ReturnType<typeof emptyCostSheetForm>) =>
@@ -152,5 +157,50 @@ describe("parseCartonCounts", () => {
     expect(parseCartonCounts("0, 5")).toBeNull();
     expect(parseCartonCounts("1.5")).toBeNull();
     expect(parseCartonCounts(Array.from({ length: 21 }, (_, i) => i + 1).join(","))).toBeNull();
+  });
+});
+
+describe("sourceLines — the queue's sources", () => {
+  const base = {
+    kind: "QUOTE" as const,
+    quoteRequestId: null,
+    quoteId: "q-1",
+    requestedBy: "u-sales",
+    requestedByName: "Lan",
+    withdrawnAt: null,
+  };
+
+  it("a request asked twice by the same Sales for the same cartons reads once, with a count", () => {
+    const lines = sourceLinesOf([
+      { ...base, id: "a", cartons: [40], requestedAt: "2026-12-17T02:00:00Z" },
+      { ...base, id: "b", cartons: [40], requestedAt: "2026-12-17T05:00:00Z" },
+    ]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.count).toBe(2);
+    expect(lines[0]?.source.id).toBe("b");
+  });
+
+  it("what differs is kept apart: other cartons, another Sales, withdrawn", () => {
+    const lines = sourceLinesOf([
+      { ...base, id: "a", cartons: [40], requestedAt: "2026-12-17T02:00:00Z" },
+      { ...base, id: "b", cartons: [100], requestedAt: "2026-12-17T03:00:00Z" },
+      {
+        ...base,
+        id: "c",
+        cartons: [40],
+        requestedBy: "u-2",
+        requestedByName: "Minh",
+        requestedAt: "2026-12-17T04:00:00Z",
+      },
+      {
+        ...base,
+        id: "d",
+        cartons: [40],
+        withdrawnAt: "2026-12-17T06:00:00Z",
+        requestedAt: "2026-12-17T01:00:00Z",
+      },
+    ]);
+    expect(lines.map((line) => line.source.id)).toEqual(["c", "b", "a", "d"]);
+    expect(lines.every((line) => line.count === 1)).toBe(true);
   });
 });

@@ -100,6 +100,10 @@ export const MARGIN_POLICY_MESSAGES = {
  */
 export const MARGIN_POLICY_ERRORS = {
   OPTIMISTIC_LOCK: "Người khác vừa sửa chính sách này. Đóng rồi mở lại để xem bản mới.",
+} as const;
+
+/** The code's sentence when the BE's message is English (a Vietnamese one is shown as is). */
+export const MARGIN_POLICY_REFUSALS = {
   MARGIN_POLICY_INVALID: "Chính sách chưa hợp lệ — xem các ô được đánh dấu.",
   PRINT_PRODUCT_TYPE_NOT_FOUND: "Loại sản phẩm in không còn, đã tải lại.",
 } as const;

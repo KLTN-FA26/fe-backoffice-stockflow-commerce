@@ -84,6 +84,30 @@ describe("Báo cáo biên — màn", () => {
     });
   });
 
+  it("ô số tổng lớn: rút gọn 'triệu' trên ô, số đầy đủ bên dưới (không bị cắt)", async () => {
+    const big = summary("QUOTES");
+    mockApi(
+      "SALES_MANAGER",
+      routes({
+        "/reports/margins/summary": () => ({
+          ...big,
+          total: {
+            ...big.total,
+            revenue: 159_600_000,
+            cost: 120_000_000,
+            marginAmount: 39_600_000,
+          },
+        }),
+      }),
+      { extra: GRANT },
+    );
+    renderScreen(<MarginReport />, "SALES_MANAGER", PERIOD);
+    expect(await screen.findByText("159,6 triệu")).toBeInTheDocument();
+    expect(screen.getByText("159.600.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText("120 triệu")).toBeInTheDocument();
+    expect(screen.getByText("39,6 triệu")).toBeInTheDocument();
+  });
+
   it("đổi sang Đơn đã chốt → gọi /orders, cột Ngày chốt, dòng khuôn và ô khuôn công ty chịu", async () => {
     const api = mockApi("ACCOUNTANT", routes(), { extra: GRANT });
     renderScreen(<MarginReport />, "ACCOUNTANT", PERIOD);
