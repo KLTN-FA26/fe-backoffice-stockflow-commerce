@@ -1,8 +1,14 @@
-export const PRICING_LABELS = {
+/**
+ * Labels shared by the settings screens (freight distance policy, the shared settings table, the point field). Moved out
+ * of the removed pricing-settings screen (BE PR #680 dropped its threshold and default plate fees, V20270420002110).
+ */
+
+export const SETTINGS_LABELS = {
+  /** Page name of a settings load error (was "Cài đặt giá" on the removed page). */
+  title: "Cài đặt",
   offline: "Mất kết nối — thay đổi chưa được lưu.",
   removeBandDescription:
     "Bỏ mốc này khỏi bản đang chỉnh? Biểu phí đang áp dụng chỉ đổi khi bạn lưu phiên bản mới.",
-  productUnknown: "Sản phẩm cụ thể (chưa có tên)",
   search: "Tìm kiếm chính",
   visibleColumns: "Cột hiển thị",
   sort: "Sắp xếp",
@@ -13,28 +19,10 @@ export const PRICING_LABELS = {
   discardTitle: "Chưa lưu thay đổi",
   discardDescription: "Bạn có muốn bỏ các thay đổi chưa lưu?",
   discard: "Bỏ thay đổi",
-  title: "Cài đặt giá",
-  threshold: "Ngưỡng duyệt giá",
-  plates: "Bảng phí khuôn mặc định",
-  thresholdHistory: "Lịch sử ngưỡng duyệt giá",
-  plateHistory: "Lịch sử phí khuôn",
   history: "Lịch sử thay đổi",
-  percent: "Ngưỡng duyệt (%)",
   note: "Lý do thay đổi",
   save: "Lưu thay đổi",
   edit: "Chỉnh sửa",
-  create: "Tạo mới phí khuôn",
-  remove: "Xoá phí khuôn",
-  deleteDescription: "Xoá phí khuôn mặc định này? Lịch sử thay đổi vẫn được giữ lại.",
-  description: "Thay đổi áp dụng cho lần kiểm giá tiếp theo. Báo giá đã duyệt giữ nguyên ngưỡng.",
-  plateDescription: "Để trống sản phẩm hoặc số màu để áp dụng chung. Số tiền chưa gồm VAT.",
-  product: "Sản phẩm",
-  allProducts: "Mọi sản phẩm",
-  colours: "Số màu in",
-  anyColours: "Bất kỳ",
-  amount: "Số tiền (VND)",
-  tax: "Thuế suất (%)",
-  standardTax: "Theo thuế suất chuẩn",
   who: "Người thay đổi",
   when: "Thời điểm",
   before: "Trước",
@@ -43,7 +31,7 @@ export const PRICING_LABELS = {
   empty: "Chưa có dữ liệu",
   retry: "Thử lại",
   loading: "Đang tải…",
-  saved: "Đã lưu cài đặt giá",
+  saved: "Đã lưu cài đặt",
   noRead: "Bạn không có quyền xem cài đặt này.",
   noEdit: "Bạn chỉ có quyền xem.",
   policy: "Biểu phí vận chuyển theo khoảng cách",
@@ -90,16 +78,14 @@ export const PRICING_LABELS = {
     NO_DESTINATION: "Địa chỉ chưa ghim",
     UNAVAILABLE: "Chưa có km",
   },
-  actions: { CREATE: "Tạo", UPDATE: "Sửa", DELETE: "Xoá" },
 } as const;
 
-export const PRICING_MESSAGES = {
+export const SETTINGS_MESSAGES = {
+  percent: "Nhập từ 0 đến dưới 100, tối đa hai chữ số thập phân.",
   required: "Vui lòng nhập giá trị hợp lệ.",
   noteRequired: "Ghi lý do thay đổi.",
   noteLength: "Lý do tối đa 500 ký tự.",
-  percent: "Nhập từ 0 đến dưới 100, tối đa hai chữ số thập phân.",
   money: "Nhập số đồng chẵn từ 0 trở lên, tối đa 15 chữ số.",
-  colours: "Số màu từ 1 đến 12, hoặc để trống.",
   bands:
     "Cần từ 1 đến 10 mốc. Mốc phải tăng dần, tối đa 2000 km, một chữ số thập phân; chỉ mốc cuối không có trần.",
   code: "Mã mốc gồm 1–10 chữ in hoa hoặc chữ số, không trùng nhau.",
@@ -112,41 +98,9 @@ export const PRICING_MESSAGES = {
   addressLength: "Địa chỉ tối đa 500 ký tự",
   /** BE `FreightDistancePolicyService.estimate`: no warehouse and no band → 400 "Name the warehouse, or choose a band". */
   warehouseOrBand: "Chọn kho xuất phát hoặc chọn mốc khoảng cách.",
-  duplicate: "Đã có phí khuôn mặc định cho sản phẩm và số màu in này; hãy sửa dòng đó",
-  missing: "Không tìm thấy phí khuôn mặc định",
   failed: "Không tải được dữ liệu. Vui lòng thử lại.",
 } as const;
-export const PRICING_ERRORS = {
+export const SETTINGS_ERRORS = {
   OPTIMISTIC_LOCK:
     "Dữ liệu đã được người khác thay đổi. Đóng hộp thoại rồi mở lại để xem bản mới trước khi lưu.",
-  PLATE_FEE_DEFAULT_DUPLICATE: PRICING_MESSAGES.duplicate,
-  PLATE_FEE_DEFAULT_NOT_FOUND: PRICING_MESSAGES.missing,
-} as const;
-
-export const PRICE_CHECK_LABELS = {
-  reference: "Giá tham chiếu",
-  floor: "Giá sàn",
-  discount: "Chiết khấu",
-  threshold: "Ngưỡng duyệt",
-  checking: "Đang kiểm giá…",
-  failed: "Chưa kiểm được giá. Thử lại.",
-  retry: "Thử lại",
-  unit: "đơn vị",
-  carton: "thùng",
-  indivisible: "Giá thùng không chia hết cho số cái; vui lòng sửa giá.",
-  sources: { CUSTOMER_PRICE: "Giá riêng của khách", STANDARD_PRICE: "Giá chuẩn" },
-  /** One short chip per line in the quote form's "Kiểm giá" column; `verdicts` is its tooltip. */
-  chips: {
-    WITHIN: "Đạt",
-    BELOW_FLOOR: "Dưới giá sàn",
-    NO_REFERENCE: "Cần duyệt",
-    NOT_PRICED: "Chưa có giá",
-  },
-  indivisibleChip: "Giá lẻ",
-  verdicts: {
-    WITHIN: "Trong ngưỡng duyệt giá",
-    BELOW_FLOOR: "Dưới giá sàn — cần Quản lý kinh doanh duyệt",
-    NO_REFERENCE: "Chưa có giá tham chiếu — cần Quản lý kinh doanh duyệt",
-    NOT_PRICED: "Chưa nhập giá",
-  },
 } as const;

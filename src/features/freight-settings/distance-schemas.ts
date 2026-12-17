@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { ADDRESS_GEO_SOURCES } from "@/constants";
-import { PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
-import { PRICING_LIMITS as N } from "@/constants/pricing-settings";
+import { SETTINGS_MESSAGES as M } from "@/constants/labels-settings";
+import { SETTINGS_LIMITS as N } from "@/constants/settings-limits";
 import { FREIGHT_DISTANCE_STATUSES } from "@/constants/statuses";
 
 import { bePageSchema } from "@/lib/api/page-schema";

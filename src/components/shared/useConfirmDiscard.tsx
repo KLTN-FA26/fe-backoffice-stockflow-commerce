@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
 
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
 

@@ -1,7 +1,8 @@
+/**
+ * Mock store of the freight distance policy (`/freight-settings/distance-policy`). The pricing settings it also held (the
+ * approval threshold and the default plate fees) are gone with BE PR #680 (V20270420002110).
+ */
 import type { DistancePolicy } from "@/features/freight-settings/distance-types";
-import type { plateChangeDto, thresholdChangeDto } from "@/features/pricing-settings/schemas";
-import type { PlateFee, Threshold } from "@/features/pricing-settings/types";
-import type { z } from "zod";
 
 // Exact figures from BE V20270302000300, plan §2.1. IDs for subsequently created records are generated.
 const seedPolicy = (): DistancePolicy => ({
@@ -44,29 +45,11 @@ const seedPolicy = (): DistancePolicy => ({
   ],
 });
 export const pricingMock = {
-  threshold: {
-    thresholdPercent: 10,
-    version: 0,
-    updatedAt: null,
-    updatedByName: null,
-  } as Threshold,
-  thresholdChanges: [] as z.infer<typeof thresholdChangeDto>[],
-  plates: [] as PlateFee[],
-  plateChanges: [] as z.infer<typeof plateChangeDto>[],
   policies: [seedPolicy()],
   // No invented road distances. Tests/development may supply an actual lookup answer for a coordinate pair.
   roadKm: new Map<string, number>(),
 };
 export function resetPricingMock() {
-  pricingMock.threshold = {
-    thresholdPercent: 10,
-    version: 0,
-    updatedAt: null,
-    updatedByName: null,
-  };
-  pricingMock.thresholdChanges = [];
-  pricingMock.plates = [];
-  pricingMock.plateChanges = [];
   pricingMock.policies = [seedPolicy()];
   pricingMock.roadKm.clear();
 }
