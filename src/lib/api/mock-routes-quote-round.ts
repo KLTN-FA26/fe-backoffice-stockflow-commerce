@@ -14,6 +14,7 @@ import { registerQuoteFormMockRoutes } from "./mock-routes-quote-form";
 import { registerPriceReviewMockRoutes } from "./mock-routes-price-review";
 
 // slot P3 import
+import { registerCostSheetMockRoutes } from "./mock-routes-cost-sheet";
 
 // slot P4 import
 import { registerMarginPolicyMockRoutes } from "./mock-routes-margin-policy";
@@ -38,6 +39,7 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P2 call
   registerPriceReviewMockRoutes();
   // slot P3 call
+  registerCostSheetMockRoutes();
   // slot P4 call
   registerMarginPolicyMockRoutes();
   // slot P5 call

@@ -1,0 +1,82 @@
+"use client";
+
+import { MARGIN_LAYERS } from "@/constants/quote-costing";
+import { COST_SHEET_LIST_STATES, COST_STORAGE_KEYS } from "../../local-constants";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs";
+
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
+
+import type { ListCostSheetParams } from "../../api";
+
+/** URL keys (state persistence: F5 and a shared link keep the filters); BE params of `GET /cost-sheets`. */
+const PARSERS = {
+  customer: parseAsString.withDefault(""),
+  sku: parseAsString.withDefault(""),
+  type: parseAsString.withDefault(""),
+  state: parseAsStringLiteral(COST_SHEET_LIST_STATES),
+  expiring: parseAsInteger,
+  own: parseAsBoolean.withDefault(false),
+  layer: parseAsStringLiteral(MARGIN_LAYERS),
+};
+
+export const COST_SHEET_COLUMN_KEYS = [
+  "sku",
+  "customer",
+  "productType",
+  "breaks",
+  "validUntil",
+  "state",
+  "layer",
+  "enteredAt",
+  "actions",
+] as const;
+export type CostSheetColumn = (typeof COST_SHEET_COLUMN_KEYS)[number];
+const LOCKED: readonly CostSheetColumn[] = ["sku", "actions"];
+
+/** Filters of the sheets list, every one sent to the BE (server-paged); a change goes back to page 1. */
+export function useCostSheetFilters(onChange: () => void) {
+  const [values, setValues] = useQueryStates(PARSERS);
+  const columns = useColumnVisibility(COST_STORAGE_KEYS.sheetsColumns, COST_SHEET_COLUMN_KEYS, {
+    locked: LOCKED,
+  });
+  const hasFilters = Boolean(
+    values.customer ||
+    values.sku.trim() ||
+    values.type ||
+    values.state ||
+    values.expiring !== null ||
+    values.own ||
+    values.layer,
+  );
+  const params: Omit<ListCostSheetParams, "page" | "size" | "sort"> = {
+    customerId: values.customer || undefined,
+    sku: values.sku.trim() || undefined,
+    printProductTypeId: values.type || undefined,
+    state: values.state ?? undefined,
+    expiringWithinDays: values.expiring ?? undefined,
+    hasOwnBand: values.own ? true : undefined,
+    layer: values.layer ?? undefined,
+  };
+  return {
+    ...values,
+    params,
+    columns,
+    hasFilters,
+    set: (next: Partial<{ [K in keyof typeof PARSERS]: (typeof values)[K] | null }>) => {
+      void setValues(next);
+      onChange();
+    },
+    clear: () => {
+      void setValues(null);
+      onChange();
+    },
+  };
+}
+
+export type CostSheetFilters = ReturnType<typeof useCostSheetFilters>;
