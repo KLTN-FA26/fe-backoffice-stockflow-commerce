@@ -1,0 +1,99 @@
+"use client";
+
+import { formatNumber } from "@/lib/format/number";
+
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
+
+import { Money, Percent, ZoneTag } from "./parts";
+
+import type { ReactNode } from "react";
+import type { MarginFigures, MarginSummary } from "../types";
+
+const S = MARGIN_REPORT_LABELS.summary;
+const GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto_4.5rem] items-center gap-3";
+
+interface Group {
+  key: string;
+  label: ReactNode;
+  figures: MarginFigures;
+}
+
+/** Một khối nhóm (mẫu khối "Top khách" của màn tài chính): nhãn · doanh thu · biên · % trên vốn. */
+function GroupBlock({ title, groups }: { title: string; groups: readonly Group[] }) {
+  return (
+    <section
+      aria-label={title}
+      className="border-border-default bg-bg-surface min-w-0 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-[var(--card-shadow)]"
+    >
+      <h3 className="text-ink-primary mb-3 text-[0.875rem] font-semibold">{title}</h3>
+      {groups.length === 0 ? (
+        <p className="text-ink-secondary text-sm">{S.empty}</p>
+      ) : (
+        <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
+          <li className={`${GRID} text-ink-tertiary px-1.5 pb-1.5 text-xs`} aria-hidden>
+            <span>{S.group}</span>
+            <span className="text-right">{S.revenue}</span>
+            <span className="text-right">{S.margin}</span>
+            <span className="text-right">{S.marginOnCost}</span>
+          </li>
+          {groups.map((group) => (
+            <li key={group.key} className={`${GRID} px-1.5 py-2`}>
+              <span className="text-ink-primary min-w-0 truncate">{group.label}</span>
+              <span className="text-right">
+                <Money amount={group.figures.revenue} />
+              </span>
+              <span className="text-right">
+                <Money amount={group.figures.marginAmount} />
+              </span>
+              <span className="text-right">
+                <Percent value={group.figures.marginOnCostPercent} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Vùng giá kèm số mức giá rơi vào vùng (`tiersByZone`). */
+function zoneGroups(summary: MarginSummary): Group[] {
+  return summary.byZone.map(({ zone, figures }) => {
+    const tiers = summary.tiersByZone.find((t) => t.zone === zone)?.tiers;
+    return {
+      key: zone,
+      label: (
+        <span className="flex items-center gap-2">
+          <ZoneTag zone={zone} />
+          {tiers !== undefined && (
+            <span className="text-ink-tertiary text-xs tabular-nums">
+              {S.breaks(formatNumber(tiers))}
+            </span>
+          )}
+        </span>
+      ),
+      figures,
+    };
+  });
+}
+
+/** Ba khối nhóm của số tổng: theo vùng giá, theo Sale, theo loại in (BE xếp doanh thu giảm dần). */
+export function SummaryGroups({ summary }: { summary: MarginSummary }) {
+  const sales = summary.bySales.map((g, i) => ({
+    key: g.salesUserId ?? `none-${i}`,
+    label: g.salesUserId ? (g.salesName ?? MARGIN_REPORT_LABELS.none) : S.noSales,
+    figures: g.figures,
+  }));
+  const types = summary.byProductType.map((g, i) => ({
+    key: g.printProductTypeId ?? `none-${i}`,
+    label: g.printProductTypeId ? (g.productTypeName ?? MARGIN_REPORT_LABELS.none) : S.noType,
+    figures: g.figures,
+  }));
+  return (
+    <div className="mb-3 grid grid-cols-1 gap-2 lg:grid-cols-3">
+      <GroupBlock title={S.byZone} groups={zoneGroups(summary)} />
+      <GroupBlock title={S.bySales} groups={sales} />
+      <GroupBlock title={S.byType} groups={types} />
+    </div>
+  );
+}

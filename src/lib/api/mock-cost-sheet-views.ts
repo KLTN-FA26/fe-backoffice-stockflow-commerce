@@ -11,7 +11,7 @@ import {
   markupsAt,
   mockCostSheets,
   mockSkuFacts,
-  MOCK_MARGIN_POLICY,
+  currentPolicy,
   type MockCostSheetRecord,
 } from "./mock-cost-store";
 import { addDays, vnDay } from "./mock-quote-seed";
@@ -32,13 +32,13 @@ function bandOf(sheet: MockCostSheetRecord, b: { minCartons: number; unitCost: n
   const markups = markupsAt(sheet, b.minCartons);
   const { floor, suggested } = bandOfCost(b.unitCost, markups);
   return {
-    minMarkupPercent: markups.min,
-    targetMarkupPercent: markups.target,
+    minMarkupPercent: markups.minMarkupPercent,
+    targetMarkupPercent: markups.targetMarkupPercent,
     floorUnitPrice: floor,
     suggestedUnitPrice: suggested,
     floorMarginOnPrice: round2(((floor - b.unitCost) * 100) / floor),
     suggestedMarginOnPrice: round2(((suggested - b.unitCost) * 100) / suggested),
-    layer: sheet.band ? "SKU" : "DEFAULT",
+    layer: markups.layer,
   };
 }
 
@@ -224,4 +224,4 @@ export function comparisonOf(sku: string) {
 }
 
 export const defaultValidUntil = (from: string) =>
-  addDays(from, MOCK_MARGIN_POLICY.costValidityDays);
+  addDays(from, currentPolicy().defaults.costValidityDays);

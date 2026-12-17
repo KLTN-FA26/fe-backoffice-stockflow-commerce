@@ -15,14 +15,18 @@
 import { registerCostSheetMockRoutes } from "./mock-routes-cost-sheet";
 
 // slot P4 import
+import { registerMarginPolicyMockRoutes } from "./mock-routes-margin-policy";
 
 // slot P5 import
+import { registerPlateSetMockRoutes } from "./mock-routes-plate-sets";
 
 // slot P6 import
 
 // slot P7 import
+import { registerMarginReportMockRoutes } from "./mock-routes-margin-report";
 
 // slot P8 import
+import { registerProgressMockRoutes } from "./mock-routes-progress";
 
 // slot P9 import
 
@@ -32,9 +36,13 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P3 call
   registerCostSheetMockRoutes();
   // slot P4 call
+  registerMarginPolicyMockRoutes();
   // slot P5 call
+  registerPlateSetMockRoutes();
   // slot P6 call
   // slot P7 call
+  registerMarginReportMockRoutes();
   // slot P8 call
+  registerProgressMockRoutes();
   // slot P9 call
 }

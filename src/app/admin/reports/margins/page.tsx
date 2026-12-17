@@ -1,13 +1,13 @@
-import { NAV_ITEM_LABELS, NAV_PLACEHOLDER_LABELS } from "@/constants/labels-nav";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/shared/EmptyState";
+import { MarginReport } from "@/features/margin-report";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-/** Placeholder (P0): package P7 (margin report, C12) replaces this page. */
-export default function MarginReportPage() {
+/** Báo cáo biên (BE `GET /reports/margins/**`) — quyền VIEW_PAGE + READ do `MarginReport` kiểm. */
+export default function Page() {
   return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{NAV_ITEM_LABELS.marginReport}</h1>
-      <EmptyState title={NAV_PLACEHOLDER_LABELS.empty} />
-    </div>
+    <Suspense fallback={<PageSkeleton variant="list" />}>
+      <MarginReport />
+    </Suspense>
   );
 }

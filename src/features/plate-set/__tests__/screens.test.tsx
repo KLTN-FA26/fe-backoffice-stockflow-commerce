@@ -1,0 +1,168 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
+
+import { PlateSetDetail } from "../components/detail/PlateSetDetail";
+import { PlateSetList } from "../components/PlateSetList";
+import { plateSet, READ_ONLY, READ_WRITE, SET_ID } from "./fixtures";
+
+import type { TestRole } from "@/test/api-screen";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+const A = PLATE_SET_LABELS.action;
+const DETAIL = `/plate-sets/${SET_ID}`;
+const SETTING = { expiryNoticeDays: 30, version: 2 };
+
+afterEach(() => vi.restoreAllMocks());
+
+const paramsOf = (call: unknown[] | undefined) =>
+  (call?.[1] as { params: Record<string, unknown> } | undefined)?.params ?? {};
+
+describe("Danh sách bộ khuôn", () => {
+  it("lọc từ URL gửi đúng tham số BE; dòng hiện mã hàng, trạng thái Hết hạn, tiền khuôn", async () => {
+    const { get } = mockApi(
+      "SALES_MANAGER",
+      {
+        get: {
+          "/plate-sets": () => bePage([plateSet({ expired: true, feeState: "OWED" })]),
+          "/plate-settings": () => SETTING,
+        },
+      },
+      { extra: READ_ONLY },
+    );
+    renderScreen(<PlateSetList />, "SALES_MANAGER", "?status=EXPIRED&sku=12OZ&expiring=30");
+    expect(await screen.findByRole("button", { name: "LY-GIAY-12OZ-NEX" })).toBeInTheDocument();
+    expect(screen.getAllByText("Hết hạn").length).toBeGreaterThan(0);
+    expect(screen.getByText("Chưa thu")).toBeInTheDocument();
+    await waitFor(() => {
+      const params = paramsOf(get.mock.calls.find(([url]) => url === "/plate-sets"));
+      expect(params).toMatchObject({
+        status: "EXPIRED",
+        sku: "12OZ",
+        expiringWithinDays: 30,
+        page: 0,
+      });
+    });
+  });
+
+  it("không có quyền mở trang (Sale) → không gọi danh sách", async () => {
+    const { get } = mockApi("SALES_STAFF", { get: {} });
+    renderScreen(<PlateSetList />, "SALES_STAFF");
+    await waitFor(() =>
+      expect(get.mock.calls.some(([url]) => url === "/identity/me/permissions")).toBe(true),
+    );
+    await waitFor(() => expect(get.mock.calls.some(([url]) => url === "/plate-sets")).toBe(false));
+  });
+
+  it("danh sách rỗng → câu chưa có bộ khuôn; lỗi tải → nút thử lại", async () => {
+    mockApi(
+      "ACCOUNTANT",
+      { get: { "/plate-sets": () => bePage([]), "/plate-settings": () => SETTING } },
+      { extra: READ_ONLY },
+    );
+    const view = renderScreen(<PlateSetList />, "ACCOUNTANT");
+    expect(await screen.findByText(PLATE_SET_LABELS.emptyTitle)).toBeInTheDocument();
+    view.unmount();
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          "/plate-sets": () => {
+            throw apiError(500, "INTERNAL_ERROR");
+          },
+          "/plate-settings": () => SETTING,
+        },
+      },
+      { extra: READ_ONLY },
+    );
+    renderScreen(<PlateSetList />, "ACCOUNTANT");
+    expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeInTheDocument();
+  });
+});
+
+function detail(role: TestRole, extra: typeof READ_ONLY, set = plateSet(), post = {}) {
+  const spies = mockApi(
+    role,
+    { get: { [DETAIL]: () => set, "/producers": () => bePage([]) }, post },
+    { extra },
+  );
+  renderScreen(<PlateSetDetail id={SET_ID} />, role);
+  return spies;
+}
+
+describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái", () => {
+  it.each([
+    ["SALES_MANAGER", READ_ONLY],
+    ["ACCOUNTANT", READ_ONLY],
+  ] as const)("%s chỉ xem: không nút thao tác", async (role, extra) => {
+    detail(role, extra);
+    expect(await screen.findByText("Xưởng in Bình Dương")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: A.extend })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: A.retire })).not.toBeInTheDocument();
+  });
+
+  it("Điều phối: đang dùng → Gia hạn là nút chính; chuyển / ngưng trong menu; không làm lại", async () => {
+    const user = userEvent.setup();
+    detail("PRODUCTION_COORDINATOR", READ_WRITE);
+    expect(await screen.findByRole("button", { name: A.extend })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: PLATE_SET_LABELS.detail.actionsMenu }));
+    expect(await screen.findByRole("button", { name: A.transfer })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: A.retire })).toHaveClass("text-danger");
+    expect(screen.queryByRole("button", { name: A.remake })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: A.cost })).not.toBeInTheDocument();
+  });
+
+  it("Điều phối: bộ đã thay (REPLACED) → không thao tác", async () => {
+    detail(
+      "PRODUCTION_COORDINATOR",
+      READ_WRITE,
+      plateSet({ status: "RETIRED", retired: { kind: "REPLACED", at: "2026-12-01T00:00:00Z" } }),
+    );
+    expect(await screen.findByText("Đã thay bộ mới")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: A.extend })).not.toBeInTheDocument();
+  });
+
+  it("Gia hạn gửi version đã đọc; 409 OPTIMISTIC_LOCK hiện câu trong hộp thoại", async () => {
+    const user = userEvent.setup();
+    const extend = vi.fn(() => {
+      throw apiError(409, "OPTIMISTIC_LOCK");
+    });
+    const { post } = detail("PRODUCTION_COORDINATOR", READ_WRITE, plateSet(), {
+      [`${DETAIL}/extension`]: extend,
+    });
+    await user.click(await screen.findByRole("button", { name: A.extend }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/In thêm/), "5000");
+    await user.type(within(dialog).getByLabelText(/Lý do/), "Khuôn còn tốt");
+    await user.click(within(dialog).getByRole("button", { name: PLATE_SET_LABELS.dialog.save }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(`${DETAIL}/extension`, {
+        version: 3,
+        until: undefined,
+        units: 5000,
+        note: "Khuôn còn tốt",
+      }),
+    );
+    expect(await within(dialog).findByText(/người khác thay đổi/)).toBeInTheDocument();
+  });
+
+  it("không tìm thấy → trang báo không có bộ khuôn", async () => {
+    mockApi(
+      "PRODUCTION_COORDINATOR",
+      {
+        get: {
+          [DETAIL]: () => {
+            throw apiError(404, "PLATE_SET_NOT_FOUND");
+          },
+        },
+      },
+      { extra: READ_WRITE },
+    );
+    renderScreen(<PlateSetDetail id={SET_ID} />, "PRODUCTION_COORDINATOR");
+    expect(await screen.findByText(PLATE_SET_LABELS.notFoundTitle)).toBeInTheDocument();
+  });
+});

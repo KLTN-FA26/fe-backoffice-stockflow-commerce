@@ -29,6 +29,7 @@ import {
   stateOf,
 } from "./mock-cost-sheet-views";
 import {
+  currentPolicy,
   findMockCostSheetById,
   mockCostSheets,
   mockSkuFacts,
@@ -57,8 +58,6 @@ const superseded = (sku: string) =>
     activeSheetId: activeSheetOf(sku)?.id,
   });
 const findSheet = (config: AxiosRequestConfig) => findMockCostSheetById(pathParams(config).id);
-/** `CostSheetShortcuts.EXPIRY_NOTICE_DAYS` default of `GET /cost-sheets/expiring`. */
-const NOTICE_DAYS = 30;
 const pageParams = (q: URLSearchParams) => ({
   page: Number(q.get("page") ?? 0),
   size: Number(q.get("size") ?? 20),
@@ -87,7 +86,9 @@ async function listSheets(config: AxiosRequestConfig) {
 }
 
 async function expiring(config: AxiosRequestConfig) {
-  const days = Number(queryOf(config).get("withinDays") ?? NOTICE_DAYS);
+  const days = Number(
+    queryOf(config).get("withinDays") ?? currentPolicy().defaults.costExpiryNoticeDays,
+  );
   const until = addDays(vnDay(), days);
   const rows = mockCostSheets()
     .filter((s) => stateOf(s) === "VALID" && s.validUntil <= until)
