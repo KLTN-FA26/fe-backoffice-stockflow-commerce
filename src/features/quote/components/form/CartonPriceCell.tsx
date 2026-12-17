@@ -2,13 +2,11 @@
 
 import { Controller, useWatch } from "react-hook-form";
 
-import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
 import {
   divisibleCartonPrices,
   legacyTiersOf,
-  referenceCartonPrice,
   unitPriceOfCarton,
 } from "@/features/quote/carton-price";
 import { fieldA11y } from "@/components/shared/FormField";
@@ -19,7 +17,6 @@ import { LINE_SUB } from "./line-cell-classes";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
-import type { LinePriceSuggestion } from "./useLinePriceSuggestion";
 
 const P = QUOTE_FORM_LABELS.cartonPrice;
 const money = (value: number) => formatMoney(value, "VND");
@@ -29,7 +26,8 @@ const CHIP =
 /**
  * Ô "Giá / thùng" của một dòng (F3, chủ dự án 03/12/2026): Sale gõ giá một thùng, dưới ô là giá một cái quy ra. Giá không
  * chia hết cho số cái / thùng thì báo ngay và đưa hai giá gần nhất chia hết để bấm chọn (BE cũng từ chối 400 kèm hai giá
- * đó). Ô trống: nút điền giá gợi ý theo giá tham chiếu ở đúng số thùng của dòng (F6). Dòng lập trước F3 có nhiều bậc giá:
+ * đó). Ô trống: nút điền giá đề xuất của khung giá ở đúng số thùng của dòng (ADR-0021, BE tính từ giá vốn). Dòng lập trước
+ * F3 có nhiều bậc giá:
  * bậc giá cũ hiện chỉ đọc, nhập giá một thùng là thay hết.
  */
 export function CartonPriceCell({
@@ -41,18 +39,13 @@ export function CartonPriceCell({
   form: UseFormReturn<QuoteFormValues>;
   index: number;
   unitsPerCarton: number | null;
-  /** Giá tham chiếu của dòng (`useLinePriceSuggestion`). */
-  price: { suggestion: LinePriceSuggestion | null; loading: boolean; failed: boolean };
+  /** Giá đề xuất một thùng của dòng (`useLinePriceCheck` với ô giá trống). */
+  price: { suggested: number | null; loading: boolean; failed: boolean };
 }) {
   const { control, formState, setValue } = form;
-  const [typed, cartonsText, sku, tiers] = useWatch({
+  const [typed, sku, tiers] = useWatch({
     control,
-    name: [
-      `lines.${index}.cartonPrice`,
-      `lines.${index}.cartons`,
-      `lines.${index}.sku`,
-      `lines.${index}.tiers`,
-    ],
+    name: [`lines.${index}.cartonPrice`, `lines.${index}.sku`, `lines.${index}.tiers`],
   });
   const id = `line-${index}-price`;
   const error = formState.errors.lines?.[index]?.cartonPrice?.message;
@@ -60,10 +53,6 @@ export function CartonPriceCell({
   const near = value === null ? null : divisibleCartonPrices(value, unitsPerCarton);
   const unit = value === null || near ? null : unitPriceOfCarton(value, unitsPerCarton);
   const legacy = value === null ? legacyTiersOf({ tiers }) : [];
-  const { suggestion } = price;
-  const reference = suggestion
-    ? referenceCartonPrice(suggestion.tiers, Number(cartonsText), unitsPerCarton)
-    : null;
   const pick = (next: number) =>
     setValue(`lines.${index}.cartonPrice`, String(next), {
       shouldDirty: true,
@@ -129,8 +118,7 @@ export function CartonPriceCell({
       )}
       {value === null && sku && (
         <ReferenceHint
-          reference={reference}
-          source={suggestion?.source ?? null}
+          reference={price.suggested}
           loading={price.loading}
           failed={price.failed}
           onUse={pick}
@@ -153,22 +141,19 @@ export function CartonPriceCell({
 
 function ReferenceHint({
   reference,
-  source,
   loading,
   failed,
   onUse,
 }: {
   reference: number | null;
-  source: LinePriceSuggestion["source"] | null;
   loading: boolean;
   failed: boolean;
   onUse: (price: number) => void;
 }) {
   if (loading) return <p className={LINE_SUB}>{P.referenceLoading}</p>;
   if (failed) return <p className="text-danger mt-1 text-right text-xs">{P.referenceFailed}</p>;
-  if (reference === null || !source) return <p className={LINE_SUB}>{P.noReference}</p>;
-  // Short on screen; the source (customer's own price or the standard price) is in the name and the tooltip.
-  const full = P.fromReference(money(reference), QUOTE_PRICE_REVIEW_LABELS.source[source]);
+  if (reference === null) return <p className={LINE_SUB}>{P.noReference}</p>;
+  const full = P.fromReference(money(reference));
   return (
     <div className="mt-1 flex justify-end">
       <Button

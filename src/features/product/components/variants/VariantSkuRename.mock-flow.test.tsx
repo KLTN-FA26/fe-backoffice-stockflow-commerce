@@ -12,14 +12,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { PRODUCT_PERMISSIONS, UI_LABELS, VARIANT_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/error";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
-import {
-  UNPRICED_CUSTOMER,
-  findCustomerPrice,
-  resetCustomerPriceMockStore,
-  seedMockCustomerPrice,
-} from "@/lib/api/mock-customer-price-store";
 import { resetCustomerMockStore } from "@/lib/api/mock-customer-store";
 import { resetProductHistoryMock } from "@/lib/api/mock-product-history";
 import { resetProductMockStore } from "@/lib/api/mock-product-store";
@@ -51,7 +44,6 @@ beforeEach(() => {
   resetProductHistoryMock();
   resetUomConversionMockStore();
   resetCustomerMockStore();
-  resetCustomerPriceMockStore();
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -183,105 +175,8 @@ describe("cache FE sau khi đổi SKU", () => {
   });
 });
 
-/**
- * Step 5C.2 — BE `inventory.item_in_use` coi bảng giá riêng của khách (`catalog.customer_price`) là tham
- * chiếu: SKU đã có giá riêng thì KHÔNG đổi được (409 INVALID_VARIANT_TRANSITION), ở cả hai đường đổi SKU
- * (PUT biến thể nháp; POST gán tổ hợp đầu cho biến thể mặc định nháp kèm SKU mới). Không chuyển giá sang SKU mới.
- */
-describe("bảng giá khách hàng chặn đổi SKU như BE", () => {
-  const PRICES = "/catalog/customer-prices";
-
-  async function inventorySnapshot(productId: string, variant: Variant) {
-    return {
-      variants: (await listVariants(productId)).map((v) => v.sku),
-      units: await listSkuUnits(productId, variant.variantId),
-    };
-  }
-  const apiCode = async (p: Promise<unknown>) => {
-    const error = await p.then(
-      () => null,
-      (e: unknown) => e,
-    );
-    return error instanceof ApiError ? `${error.status} ${error.code}` : "no error";
-  };
-
-  it("PUT: SKU có giá riêng (tạo qua API giá) → 409 INVALID_VARIANT_TRANSITION, không kho nào đổi", async () => {
-    const { productId, variant } = await draftVariant();
-    await api.post(`${PRICES}/${UNPRICED_CUSTOMER}/${variant.sku}`, {
-      tiers: [{ minQuantity: 1, unitPrice: 50000 }],
-      note: null,
-    });
-    const before = await inventorySnapshot(productId, variant);
-    const price = findCustomerPrice(UNPRICED_CUSTOMER, variant.sku);
-
-    expect(await apiCode(rename(productId, variant, `${variant.sku}-NEW`))).toBe(
-      "409 INVALID_VARIANT_TRANSITION",
-    );
-    expect(await inventorySnapshot(productId, variant)).toEqual(before);
-    expect(findCustomerPrice(UNPRICED_CUSTOMER, variant.sku)).toEqual(price);
-    expect(findCustomerPrice(UNPRICED_CUSTOMER, `${variant.sku}-NEW`)).toBeNull();
-  });
-
-  it("chưa gọi route giá nào (giá gieo thẳng vào kho) vẫn bị chặn — không phụ thuộc thứ tự khởi tạo route", async () => {
-    const { productId, variant } = await draftVariant();
-    seedMockCustomerPrice({
-      customerId: UNPRICED_CUSTOMER,
-      sku: variant.sku,
-      tiers: [{ minQuantity: 1, unitPrice: "50000" }],
-      note: null,
-      version: 0,
-    });
-    expect(await apiCode(rename(productId, variant, `${variant.sku}-NEW`))).toBe(
-      "409 INVALID_VARIANT_TRANSITION",
-    );
-  });
-
-  it("POST gán tổ hợp đầu cho biến thể mặc định nháp kèm SKU mới: cũng bị chặn khi SKU có giá riêng", async () => {
-    const { productId, variant } = await draftVariant();
-    let axis = await createAttribute({
-      code: `RNAX${Date.now()}`,
-      dataType: "SELECT",
-      name: "Trục đổi SKU",
-      unit: "",
-      filterable: true,
-      searchable: false,
-      sortOrder: "",
-      active: true,
-    });
-    axis = await addAttributeValue({
-      attributeId: axis.attributeId,
-      values: {
-        code: "X1",
-        label: "X1",
-        valueNumber: "",
-        hexColor: "",
-        sortOrder: "0",
-        active: true,
-      },
-    });
-    const valueId = axis.values[0]?.valueId ?? "";
-    await replaceProductAxes({
-      productId,
-      axes: [{ attributeId: axis.attributeId, optionValueIds: [valueId] }],
-    });
-    seedMockCustomerPrice({
-      customerId: UNPRICED_CUSTOMER,
-      sku: variant.sku,
-      tiers: [{ minQuantity: 1, unitPrice: "50000" }],
-      note: null,
-      version: 0,
-    });
-    const before = await inventorySnapshot(productId, variant);
-    const add = addVariant({
-      productId,
-      sku: `${variant.sku}-NEW`,
-      name: variant.name,
-      optionValueIds: [valueId],
-    });
-    expect(await apiCode(add)).toBe("409 INVALID_VARIANT_TRANSITION");
-    expect(await inventorySnapshot(productId, variant)).toEqual(before);
-  });
-
+/** Gán tổ hợp đầu cho biến thể mặc định nháp kèm SKU mới (POST) — cùng luật đổi SKU như PUT. */
+describe("POST gán tổ hợp đầu kèm SKU mới", () => {
   it("POST gán tổ hợp đầu kèm SKU mới, SKU chưa được dùng → đổi được như PUT (hồ sơ + đơn vị tính đi theo)", async () => {
     const { productId, variant } = await draftVariant();
     let axis = await createAttribute({
@@ -322,23 +217,5 @@ describe("bảng giá khách hàng chặn đổi SKU như BE", () => {
     expect(await listSkuUnits(productId, variant.variantId)).toEqual(
       before.map((unit) => ({ ...unit, sku: next })),
     );
-  });
-
-  it("đặt lại kho (reset) giữa các lần không làm mất / nhân đôi đăng ký: vẫn chặn đúng một lần", async () => {
-    const { productId, variant } = await draftVariant();
-    resetCustomerPriceMockStore();
-    seedMockCustomerPrice({
-      customerId: UNPRICED_CUSTOMER,
-      sku: variant.sku,
-      tiers: [{ minQuantity: 1, unitPrice: "50000" }],
-      note: null,
-      version: 0,
-    });
-    expect(await apiCode(rename(productId, variant, `${variant.sku}-NEW`))).toBe(
-      "409 INVALID_VARIANT_TRANSITION",
-    );
-    resetCustomerPriceMockStore();
-    // không còn giá riêng → không còn tham chiếu → đổi được
-    expect(await apiCode(rename(productId, variant, `${variant.sku}-NEW`))).toBe("no error");
   });
 });

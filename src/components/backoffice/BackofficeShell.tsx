@@ -79,8 +79,11 @@ import {
   CHAT_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
-  CUSTOMER_PRICE_PERMISSIONS,
-  CUSTOMER_PRICE_UI_LABELS,
+  COST_REQUEST_PERMISSIONS,
+  COST_SHEET_PERMISSIONS,
+  MARGIN_POLICY_PERMISSIONS,
+  MARGIN_REPORT_PERMISSIONS,
+  PLATE_SET_PERMISSIONS,
   DELIVERY_FAILURE_LABELS,
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS,
@@ -161,7 +164,6 @@ import {
   STOCK_SUMMARY_PERMISSIONS,
   VARIANT_PERMISSIONS,
 } from "@/constants/permissions";
-import { PRICING_SETTINGS_PERMISSIONS } from "@/constants/pricing-settings";
 import { QUARANTINE_LABELS } from "@/constants/quarantine";
 import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
 import { PRINT_CONFIG_SEGMENT, VARIANTS_SEGMENT } from "@/constants/routes";
@@ -427,12 +429,22 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: STANDARD_PRICE_PERMISSIONS.viewPage,
       },
       {
-        id: "customer-prices",
-        label: CUSTOMER_PRICE_UI_LABELS.navLabel,
-        href: ADMIN_ROUTES.customerPrices.list,
+        // Giá vốn & khung giá (C1): `sales-cost-sheets:VIEW_PAGE` (QLKD, Kế toán, Điều phối SX, Quản trị — V20270420000400).
+        // Sale không có: giá vốn không đến tay Sale (BR-Q10)
+        id: "cost-sheets",
+        label: NAV_ITEM_LABELS.costSheets,
+        href: ADMIN_ROUTES.costSheets.list,
         icon: Tags,
-        // BE `@PermissionResource(catalog-customer-prices)`: VIEW_PAGE mở trang (seed: ECOMMERCE_ADMIN, SALES_STAFF)
-        permission: CUSTOMER_PRICE_PERMISSIONS.viewPage,
+        permission: COST_SHEET_PERMISSIONS.viewPage,
+        allPermissions: [COST_SHEET_PERMISSIONS.read],
+      },
+      {
+        // Chờ giá vốn (C4): `sales-cost-requests` không có VIEW_PAGE — gate READ (Sale, QLKD, Kế toán, Quản trị)
+        id: "cost-requests",
+        label: NAV_ITEM_LABELS.costRequests,
+        href: ADMIN_ROUTES.costRequests.list,
+        icon: CalendarClock,
+        permission: COST_REQUEST_PERMISSIONS.read,
       },
       {
         id: "quotes",
@@ -458,13 +470,24 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: ORDER_PERMISSIONS.viewPage,
         anyPermission: [QUOTE_PERMISSIONS.viewPage],
       },
-      // Vòng kiểm 3 M5: cài đặt giá và tham số vận chuyển là việc của bán hàng (QLKD sửa, Sale xem), không phải hệ thống
+      // Chính sách biên thay "Cài đặt giá" (BE PR #680): `sales-margin-policies:VIEW_PAGE` (QLKD sửa; Kế toán, Điều phối
+      // SX, Quản trị xem). Sale không có
       {
-        id: "pricing-settings",
-        label: NAV_ITEM_LABELS.pricingSettings,
-        href: ADMIN_ROUTES.pricingSettings,
-        icon: Settings2,
-        permission: PRICING_SETTINGS_PERMISSIONS.read,
+        id: "margin-policy",
+        label: NAV_ITEM_LABELS.marginPolicy,
+        href: ADMIN_ROUTES.marginPolicy,
+        icon: SlidersHorizontal,
+        permission: MARGIN_POLICY_PERMISSIONS.viewPage,
+        allPermissions: [MARGIN_POLICY_PERMISSIONS.read],
+      },
+      // Báo cáo biên (C12) ở nhóm Bán hàng (F6): `reporting-margins:VIEW_PAGE` (QLKD, Kế toán, Quản trị)
+      {
+        id: "margin-report",
+        label: NAV_ITEM_LABELS.marginReport,
+        href: ADMIN_ROUTES.reports.margins,
+        icon: ChartColumn,
+        permission: MARGIN_REPORT_PERMISSIONS.viewPage,
+        allPermissions: [MARGIN_REPORT_PERMISSIONS.read],
       },
       {
         // VC-13, VC-14: bảng giá theo khoảng cách (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
@@ -573,6 +596,15 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Handshake,
         // BE ProducerController route `/production/producers`
         permission: PRODUCER_PERMISSIONS.viewPage,
+      },
+      {
+        // Bộ khuôn (C10): `production-plate-sets:VIEW_PAGE` (Điều phối SX sửa; QLKD, Kế toán, Quản trị xem)
+        id: "plate-sets",
+        label: NAV_ITEM_LABELS.plateSets,
+        href: ADMIN_ROUTES.plateSets.list,
+        icon: Palette,
+        permission: PLATE_SET_PERMISSIONS.viewPage,
+        allPermissions: [PLATE_SET_PERMISSIONS.read],
       },
     ],
   },

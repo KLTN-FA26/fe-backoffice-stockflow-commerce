@@ -1,6 +1,6 @@
 "use client";
 
-import { PRICING_LABELS as L, PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L, SETTINGS_MESSAGES as M } from "@/constants/labels-settings";
 
 import { Skeleton } from "../ui/skeleton";
 import { LoadErrorState } from "./LoadErrorState";

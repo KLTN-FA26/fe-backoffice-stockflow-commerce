@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
-import { PRICING_LIMITS } from "@/constants/pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
+import { SETTINGS_LIMITS } from "@/constants/settings-limits";
 
 import { pricingFormError } from "@/lib/validation/pricing-form-error";
 
@@ -118,7 +118,7 @@ export function DistancePolicyDialog({ policy, close }: DistancePolicyDialogProp
             type="button"
             variant="outline"
             size="sm"
-            disabled={bands.fields.length >= PRICING_LIMITS.bands}
+            disabled={bands.fields.length >= SETTINGS_LIMITS.bands}
             onClick={() =>
               bands.append({ code: "", toKm: "", dropFee: "", pricePerM3: "", pricePerExtraKm: "" })
             }

@@ -19,6 +19,7 @@ import {
   SKU,
 } from "../__fixtures__/quote-ds02";
 import { FREIGHT_READY, QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-freight";
+import { priceCheckRoute } from "./price-check-answer";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -253,7 +254,6 @@ describe("Quote detail", () => {
             id: "review-1",
             revision: QUOTE_ACCEPTED.revision,
             outcome: "APPROVED",
-            thresholdPercent: 10,
             submittedAt: "2026-11-20T01:00:00Z",
             decidedAt: "2026-11-20T02:00:00Z",
             lines: [],
@@ -394,7 +394,7 @@ describe("Quote detail", () => {
 });
 
 describe("Quote form", () => {
-  it("lists only ACTIVE customer SKUs and fills the carton price from the reference at the line's cartons", async () => {
+  it("lists only ACTIVE customer SKUs and fills the carton price from the suggested price at the line's cartons", async () => {
     mockApi("SALES_STAFF", {
       get: {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
@@ -416,15 +416,8 @@ describe("Quote form", () => {
             status: "OBSOLETE",
           },
         ],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => ({
-          customerId: CUSTOMER_ID,
-          sku: SKU,
-          measure: "CARTON",
-          moq: 20,
-          tiers: QUOTE_ACCEPTED.lines[0]?.tiers ?? [],
-          version: 1,
-        }),
       },
+      post: priceCheckRoute({ floor: 1_000_000, suggested: 1_150_000 }),
     });
     renderScreen(<QuoteCreate />, "SALES_STAFF");
     const user = userEvent.setup();
@@ -435,8 +428,8 @@ describe("Quote form", () => {
     // F5: no minimum cartons on the form any more.
     expect(screen.queryByText(/Số thùng tối thiểu/)).toBeNull();
     await user.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "60");
-    // F6: the reference at 60 cartons is the 50-carton tier, 1.150 ₫ a unit → 1.150.000 ₫ a carton.
-    await user.click(await screen.findByRole("button", { name: /Gợi ý 1\.150\.000/ }));
+    // ADR-0021: the band's suggested price at 60 cartons, 1.150.000 ₫ a carton.
+    await user.click(await screen.findByRole("button", { name: /Dùng giá đề xuất 1\.150\.000/ }));
     expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue("1.150.000");
     expect(screen.getByText(/≈ 1\.150.*\/cái/)).toBeInTheDocument();
   });
@@ -452,14 +445,6 @@ describe("Quote form", () => {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         // The SKU list arrives after the form: the select must still show the line's SKU.
         "/customer-skus": () => skus,
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => ({
-          customerId: CUSTOMER_ID,
-          sku: SKU,
-          measure: "CARTON",
-          moq: 20,
-          tiers: QUOTE_ACCEPTED.lines[0]?.tiers ?? [],
-          version: 1,
-        }),
       },
     });
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
@@ -497,7 +482,6 @@ describe("Quote form", () => {
             status: "ACTIVE",
           },
         ],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => null,
       },
     });
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
@@ -540,7 +524,6 @@ describe("Quote form", () => {
             unitsPerCarton: 1000,
           },
         ],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => null,
       },
     });
     renderScreen(<QuoteCreate />, "SALES_STAFF");
@@ -640,7 +623,6 @@ describe("Quote form", () => {
             status: "ACTIVE",
           },
         ],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => null,
       },
     });
     renderScreen(<QuoteCreate />, "SALES_STAFF");

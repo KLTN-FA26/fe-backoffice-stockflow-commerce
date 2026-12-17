@@ -65,10 +65,11 @@ export const QUOTE_FORM_LABELS = {
       `Dưới bậc giá cũ từ ${cartons} thùng — nhập giá một thùng`,
     legacy: "Bậc giá cũ",
     legacyHint: "Nhập giá một thùng để thay",
-    fromReference: (price: string, source: string) => `Gợi ý ${price} (${source.toLowerCase()})`,
+    /** ADR-0021: the suggestion is the price band's suggested price, from the SKU's cost (`POST /quotes/price-check`). */
+    fromReference: (price: string) => `Dùng giá đề xuất ${price}`,
     /** The visible text of the suggestion button; `fromReference` stays its accessible name and tooltip. */
     suggest: (price: string) => `Gợi ý ${price}`,
-    noReference: "Chưa có giá tham chiếu",
+    noReference: "Chưa có giá đề xuất",
     referenceLoading: "Đang tải giá gợi ý…",
     referenceFailed: "Không tải được giá gợi ý",
   },

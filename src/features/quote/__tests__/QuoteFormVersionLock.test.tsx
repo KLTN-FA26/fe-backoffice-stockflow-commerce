@@ -58,7 +58,6 @@ function renderEdit(current: () => unknown, put: Record<string, () => unknown> =
       [detailUrl]: current,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => skus,
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => null,
     },
     put,
   });

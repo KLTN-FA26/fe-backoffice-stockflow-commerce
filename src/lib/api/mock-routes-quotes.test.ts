@@ -10,7 +10,6 @@ import {
   cancelQuote,
   convertQuote,
   createQuote,
-  getCustomerPrice,
   getQuote,
   getQuotePdf,
   getQuoteStatusCounts,
@@ -27,7 +26,7 @@ import { ApiError } from "@/lib/api/error";
 
 import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetContractMockStore } from "./mock-contract-store";
-import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
+import { resetMockCosts } from "./mock-cost-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { customerAddresses } from "./mock-quote-address-book";
 import { resetPaymentMockStore } from "./mock-payment-store";
@@ -103,7 +102,7 @@ const READY = {
 };
 const readyLines = () => form().lines.map((line) => ({ ...line, shippingSurchargePerCarton: "0" }));
 
-/** Báo giá DS-02a đã gửi: lập (bậc giá từ giá riêng) → nhập phí khuôn 1.500.000 → ước tính ngân sách → gửi. */
+/** Báo giá DS-02a đã gửi: lập (bậc giá bỏ trống lấy giá đề xuất, ADR-0021) → nhập phí khuôn 1.500.000 → ước tính ngân sách → gửi. */
 async function sentQuote(): Promise<Quote> {
   const draft = await createQuote({ requestId: crypto.randomUUID(), values: form() });
   const priced = await updateQuote({
@@ -145,7 +144,7 @@ beforeEach(() => {
   resetQuoteMockStore();
   resetWf02OrderMockStore();
   resetContractMockStore();
-  resetCustomerPriceMockStore();
+  resetMockCosts();
   resetPaymentMockStore();
 });
 afterAll(() => {
@@ -225,25 +224,23 @@ describe("seed BE (V20261124000600, V20261203000100)", () => {
     expect(raw.data.items[0]?.convertedOrderStatus).toBe("PENDING_CONTRACT");
   });
 
-  it("form: SKU riêng + giá gợi ý của khách demo; khách khác không thấy SKU của khách demo", async () => {
+  it("form: SKU riêng của khách demo; khách khác không thấy SKU của khách demo", async () => {
     const skus = await listCustomerSkus(WF02_DEMO_CUSTOMER_ID);
     expect(skus.map((s) => s.sku)).toEqual([XANH_SKU]);
     expect(await listCustomerSkus(WF02_TSM_CUSTOMER_ID)).toEqual([
       expect.objectContaining({ sku: "LY-GIAY-DEMO-12OZ-TSM", status: "ACTIVE" }),
     ]);
-    const price = await getCustomerPrice(WF02_DEMO_CUSTOMER_ID, XANH_SKU);
-    expect(price?.moq).toBe(20);
-    expect(price?.tiers.map((t) => t.unitPrice)).toEqual([1250, 1150, 1050]);
   });
 });
 
 describe("POST /quotes", () => {
-  it("bỏ trống bậc giá = giá riêng; SKU sản xuất lần đầu có dòng phí khuôn chưa có tiền → chưa có tổng", async () => {
+  it("bỏ trống bậc giá = giá đề xuất ở số thùng của dòng; SKU sản xuất lần đầu có dòng phí khuôn chưa có tiền → chưa có tổng", async () => {
     const quote = await createQuote({ requestId: crypto.randomUUID(), values: form() });
     expect(quote.status).toBe("DRAFT");
     expect(quote.quoteNumber).toBe("QT-20261119-0001");
     expect(quote.version).toBe(0);
-    expect(quote.lines[0]?.tiers.map((t) => t.minQuantity)).toEqual([20, 50, 100]);
+    // mock-cost-store: XANH 884 đ từ 50 thùng → giá đề xuất 1.150 đ (+30%)
+    expect(quote.lines[0]?.tiers).toEqual([{ minQuantity: 60, unitPrice: 1150 }]);
     expect(quote.lines[0]?.taxRate).toBe(8);
     expect(quote.fees).toEqual([
       expect.objectContaining({ kind: "PLATE_FEE", sku: XANH_SKU, amount: null, taxRate: 8 }),

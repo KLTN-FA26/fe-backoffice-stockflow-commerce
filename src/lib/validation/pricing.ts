@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
-import { PRICING_LIMITS as N } from "@/constants/pricing-settings";
+import { SETTINGS_MESSAGES as M } from "@/constants/labels-settings";
+import { SETTINGS_LIMITS as N } from "@/constants/settings-limits";
 
 import { vnd } from "./primitives";
 

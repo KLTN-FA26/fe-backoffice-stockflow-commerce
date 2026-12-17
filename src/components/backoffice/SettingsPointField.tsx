@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { ADDRESS_PIN_SOURCE } from "@/constants";
-import { PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
+import { SETTINGS_MESSAGES as M } from "@/constants/labels-settings";
 
 import {
   fetchAddressPlace,

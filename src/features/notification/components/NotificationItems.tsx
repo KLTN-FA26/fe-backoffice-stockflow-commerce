@@ -1,4 +1,4 @@
-import { Camera, ClipboardList, GitMerge, Warehouse } from "lucide-react";
+import { Activity, Camera, ClipboardList, GitMerge, Palette, Tags, Warehouse } from "lucide-react";
 
 import { CHAT_NOTIFICATION_CATEGORY_LABELS } from "@/constants/labels-chat-actions";
 import { NOTIFICATION_LABELS, ORDER_NOTIFICATION_CATEGORY_LABELS } from "@/constants/notifications";
@@ -27,6 +27,9 @@ const CATEGORY_ICON: Readonly<Record<string, LucideIcon>> = {
   PRINT_SAMPLE: Camera,
   SALES_FOLLOW_UP: Warehouse,
   ORDER_FLOW: ClipboardList,
+  COST: Tags,
+  PLATE: Palette,
+  ORDER_PROGRESS: Activity,
 };
 
 function CategoryTag({ category }: { category: string }) {
