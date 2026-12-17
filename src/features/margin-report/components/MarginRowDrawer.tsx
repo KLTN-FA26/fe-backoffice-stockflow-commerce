@@ -4,13 +4,13 @@ import { formatDate, formatDateTime } from "@/lib/format/date";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 import { rowTarget } from "../selectors";
 
 import { MarginLineBlock } from "./MarginLineBlock";
 import { Money } from "./parts";
 
-import type { MarginBasis } from "../pending-shared";
+import type { MarginReportBasis } from "@/constants/quote-costing";
 import type { MarginRow } from "../types";
 
 const L = MARGIN_REPORT_LABELS;
@@ -54,7 +54,7 @@ export function MarginRowDrawer({
   onClose,
 }: {
   row: MarginRow | null;
-  basis: MarginBasis;
+  basis: MarginReportBasis;
   onClose: () => void;
 }) {
   const target = row ? rowTarget(row, basis) : null;

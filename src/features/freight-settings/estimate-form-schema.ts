@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { ADDRESS_GEO_SOURCE } from "@/constants";
-import { PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
+import { SETTINGS_MESSAGES as M } from "@/constants/labels-settings";
 
 import { numericText } from "@/lib/validation/pricing";
 

@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { marginRowsReportSchema, marginSummarySchema } from "@/features/margin-report/schemas";
 
 import { resolveMockRoute } from "./mock-adapter";
+import { mockBandAt } from "./mock-cost-store";
+import { XANH_SKU } from "./mock-quote-seed";
 import { registerMarginReportMockRoutes } from "./mock-routes-margin-report";
 
 const grants = vi.hoisted(() => ({ allowed: true }));
@@ -31,6 +33,19 @@ describe("mock /reports/margins — đúng hợp đồng MarginReportResponses",
     const quoteTotal = marginSummarySchema.parse((await call("/reports/margins/summary")).data);
     expect(quoteTotal.basis).toBe("QUOTES");
     expect(quoteTotal.plateCostBorneByCompany).toBeUndefined();
+  });
+
+  it("vốn / sàn / đề xuất lấy từ mock-cost-store (cùng số với kiểm giá của form báo giá)", async () => {
+    const page = marginRowsReportSchema.parse((await call("/reports/margins/quotes")).data);
+    const line = page.items.flatMap((row) => row.lines).find((item) => item.sku === XANH_SKU);
+    if (!line) throw new Error("seed quote with the XANH SKU is not in the report");
+    const band = mockBandAt(XANH_SKU, line.cartons).band;
+    expect(line.unitCost).toBe(band?.unitCost);
+    const applied = line.tiers.find((tier) => tier.applied);
+    expect([applied?.floorUnitPrice, applied?.suggestedUnitPrice]).toEqual([
+      band?.floor,
+      band?.suggested,
+    ]);
   });
 
   it("lọc loại in → không dòng nào (SKU mock không có loại); kỳ quá 366 ngày → 400; không quyền → 403", async () => {

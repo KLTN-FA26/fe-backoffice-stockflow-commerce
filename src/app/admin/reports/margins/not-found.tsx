@@ -1,4 +1,5 @@
-import { MARGIN_REPORT_LABELS, MARGIN_REPORT_ROUTE } from "@/features/margin-report";
+import { ADMIN_ROUTES } from "@/constants";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 import { RouteNotFound } from "@/components/backoffice/RouteStates";
 
 export default function NotFound() {
@@ -6,7 +7,7 @@ export default function NotFound() {
     <RouteNotFound
       title={MARGIN_REPORT_LABELS.notFoundTitle}
       description={MARGIN_REPORT_LABELS.notFoundDescription}
-      href={MARGIN_REPORT_ROUTE}
+      href={ADMIN_ROUTES.reports.margins}
     />
   );
 }

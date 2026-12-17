@@ -3,7 +3,6 @@
 import { Scale } from "lucide-react";
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
-import { formatDecimal } from "@/lib/format";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 
@@ -34,7 +33,6 @@ export function QuotePriceReviewSection({ quote }: { quote: Quote }) {
   const check = draft && !quote.priceReviewPending && !approved ? quote.priceCheck : null;
   if (!showReview && !check) return null;
   const lines = showReview && review ? review.lines : (check?.lines ?? []);
-  const threshold = showReview && review ? review.thresholdPercent : (check?.thresholdPercent ?? 0);
   const flagged = lines.filter((line) => line.needsApproval).length;
   if (flagged === 0 && !approved) return null;
   return (
@@ -59,9 +57,7 @@ export function QuotePriceReviewSection({ quote }: { quote: Quote }) {
         >
           {approved ? L.outcome.APPROVED : L.section.someNeedApproval(flagged, lines.length)}{" "}
           {!approved && (
-            <span className="text-ink-secondary text-xs font-normal">
-              · {L.section.threshold(formatDecimal(threshold, 2))}
-            </span>
+            <span className="text-ink-secondary text-xs font-normal">· {L.section.belowFloor}</span>
           )}
         </p>
         <PriceCheckTable lines={lines} approved={approved} />

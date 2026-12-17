@@ -1,4 +1,4 @@
-import { MARGIN_REPORT_LABELS as L } from "../labels";
+import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 

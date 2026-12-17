@@ -43,4 +43,10 @@ export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>
   PRINT_SAMPLE: "Phản hồi mẫu in",
   SALES_FOLLOW_UP: "Đơn hàng · việc của Sale",
   ORDER_FLOW: "Đơn hàng · việc tiếp theo",
+  // Đợt báo giá theo giá vốn (BE PR #680): `CostNotificationListener` (link /admin/cost-requests, /admin/cost-sheets[/{id}],
+  // /admin/quotes), `PlateNotificationListener` (/admin/plate-sets/{id}, /admin/quotes, /admin/orders/{id}),
+  // `OrderFlowSalesNotificationListener` (/admin/orders/{id})
+  COST: "Giá vốn",
+  PLATE: "Bộ khuôn",
+  ORDER_PROGRESS: "Tiến độ đơn",
 };

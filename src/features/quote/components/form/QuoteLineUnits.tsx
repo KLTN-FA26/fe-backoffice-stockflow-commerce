@@ -1,4 +1,4 @@
-import { PRICE_CHECK_LABELS as L } from "@/constants/labels-pricing-settings";
+import { PRICE_CHECK_LABELS as L } from "@/constants/labels-quote-price-check";
 
 import { formatNumber } from "@/lib/format/number";
 

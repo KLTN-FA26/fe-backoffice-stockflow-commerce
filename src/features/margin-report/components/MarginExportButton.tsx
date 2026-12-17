@@ -6,7 +6,7 @@ import { serverErrorMessage } from "@/lib/api/error-message";
 import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 import { useExportMarginRows } from "../mutations";
 
 import type { MarginFilter } from "../selectors";

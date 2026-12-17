@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { StatTile } from "@/components/shared/StatTile";
 import { Button } from "@/components/ui/button";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 import { percentText } from "../selectors";
 
 import { SummaryGroups } from "./SummaryGroups";

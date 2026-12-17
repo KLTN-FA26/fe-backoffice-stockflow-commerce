@@ -3,11 +3,12 @@ import { cn } from "cn";
 import { formatMoney } from "@/lib/format/money";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MARGIN_REPORT_LABELS as L } from "../labels";
-import { MARGIN_ZONE_LABELS, MARGIN_ZONE_TONES } from "../pending-shared";
+import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
+import { PRICE_ZONE_LABELS } from "@/constants/labels-quote-costing";
+import { PRICE_ZONE_TONES } from "@/constants/quote-costing";
 import { percentText, signedClass } from "../selectors";
 
-import type { MarginZone } from "../pending-shared";
+import type { PriceZone } from "@/constants/quote-costing";
 
 /** Số / mã: mono, tabular — cột số căn phải (data-table-mode-a). */
 export const MONO =
@@ -32,6 +33,6 @@ export function Percent({ value }: { value: number | null | undefined }) {
   return <span className={cn(MONO, signedClass(value))}>{percentText(value)}</span>;
 }
 
-export function ZoneTag({ zone }: { zone: MarginZone }) {
-  return <StatusTag tone={MARGIN_ZONE_TONES[zone]}>{MARGIN_ZONE_LABELS[zone]}</StatusTag>;
+export function ZoneTag({ zone }: { zone: PriceZone }) {
+  return <StatusTag tone={PRICE_ZONE_TONES[zone]}>{PRICE_ZONE_LABELS[zone]}</StatusTag>;
 }

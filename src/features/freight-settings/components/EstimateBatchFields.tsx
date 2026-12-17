@@ -2,7 +2,7 @@
 
 import { useFieldArray } from "react-hook-form";
 
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
 
 import { fieldA11y, FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";

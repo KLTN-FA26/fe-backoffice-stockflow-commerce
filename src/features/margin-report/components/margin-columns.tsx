@@ -5,13 +5,13 @@ import { formatDate } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 import { rowTarget, worstZone } from "../selectors";
 
 import { MONO, Money, Percent, ZoneTag } from "./parts";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
-import type { MarginBasis } from "../pending-shared";
+import type { MarginReportBasis } from "@/constants/quote-costing";
 import type { MarginRow } from "../types";
 
 const L = MARGIN_REPORT_LABELS;
@@ -19,7 +19,7 @@ const C = L.columns;
 const LINK = `${MONO} text-accent-text hover:underline`;
 
 /** Mã chứng từ → báo giá / đơn (link chỉ khi người xem mở được trang đó, UI-only — BE kiểm lại); dòng dưới là chứng từ kia. */
-function CodeCell({ row, basis }: { row: MarginRow; basis: MarginBasis }) {
+function CodeCell({ row, basis }: { row: MarginRow; basis: MarginReportBasis }) {
   const target = rowTarget(row, basis);
   const toOrder = basis === "ORDERS" && !!row.orderId;
   const secondary = toOrder ? row.quoteNumber : basis === "QUOTES" ? row.orderNumber : null;
@@ -60,7 +60,7 @@ function ZoneCell({ row }: { row: MarginRow }) {
 const isPlate = (row: MarginRow) => row.kind === "PLATE";
 
 /** Cột của bảng (theo báo giá: ngày gửi; theo đơn: ngày chốt). */
-export function marginColumns(basis: MarginBasis): ColumnDef<MarginRow>[] {
+export function marginColumns(basis: MarginReportBasis): ColumnDef<MarginRow>[] {
   return [
     {
       key: "code",

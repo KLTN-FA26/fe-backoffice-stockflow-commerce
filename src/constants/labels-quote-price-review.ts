@@ -17,10 +17,6 @@ export const QUOTE_PRICE_REVIEW_OUTCOMES = [
 ] as const;
 export type QuotePriceReviewOutcome = (typeof QUOTE_PRICE_REVIEW_OUTCOMES)[number];
 
-/** BE `QuotePriceCheck.Source` — nguồn của giá tham chiếu một bậc. */
-export const QUOTE_PRICE_SOURCES = ["CUSTOMER_PRICE", "STANDARD_PRICE"] as const;
-export type QuotePriceSource = (typeof QUOTE_PRICE_SOURCES)[number];
-
 export const QUOTE_PRICE_REVIEW_LABELS = {
   badge: "Chờ duyệt giá",
   filter: "Chờ duyệt giá",
@@ -32,29 +28,24 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     REJECTED: "Giá bị từ chối",
     WITHDRAWN: "Đã rút lại yêu cầu duyệt",
   } satisfies Record<QuotePriceReviewOutcome, string>,
-  source: {
-    CUSTOMER_PRICE: "Giá riêng của khách",
-    STANDARD_PRICE: "Giá chuẩn",
-  } satisfies Record<QuotePriceSource, string>,
-  noReference: "Chưa có giá tham chiếu",
   section: {
     checkTitle: "Kiểm tra giá",
     reviewTitle: "Giá gửi duyệt",
-    caption: "Bậc giá so với giá tham chiếu",
+    caption: "Bậc giá so với khung giá",
     lineHeader: "Dòng",
     tierHeader: "Từ (thùng)",
     priceHeader: "Đơn giá",
-    referenceHeader: "Giá tham chiếu",
-    sourceHeader: "Nguồn",
-    discountHeader: "Thấp hơn",
+    /** ADR-0021: the band of the break, from the SKU's cost — Sales read floor and suggestion only (BR-Q10). */
+    floorHeader: "Giá sàn",
+    suggestedHeader: "Giá đề xuất",
+    verdictHeader: "Khung giá",
     statusHeader: "Duyệt",
     needsApproval: "Cần duyệt",
     approved: "Đã duyệt",
     approvedTitle: "Giá đã duyệt",
     ok: "Đạt",
     cartons: (cartons: number) => `${cartons.toLocaleString("vi-VN")} thùng`,
-    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần Quản lý kinh doanh duyệt`,
-    above: (percent: string) => `cao hơn ${percent}%`,
+    belowFloor: "Dưới giá sàn cần Quản lý kinh doanh duyệt",
     /** bo-09: tóm tắt một dòng thay cho bảng toàn "Đạt". */
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
     someNeedApproval: (count: number, total: number) =>
@@ -83,7 +74,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   sendDialog: {
     approvalTitle: "Gửi Quản lý kinh doanh duyệt giá?",
     approvalDescription:
-      "Có bậc giá thấp hơn giá tham chiếu quá ngưỡng hoặc chưa có giá tham chiếu. Báo giá chưa đến khách: Quản lý kinh doanh duyệt thì báo giá được gửi khách ngay; từ chối thì báo giá trở về nháp để sửa. Trong lúc chờ không sửa được báo giá.",
+      "Có bậc giá dưới giá sàn. Báo giá chưa đến khách: Quản lý kinh doanh duyệt thì báo giá được gửi khách ngay; từ chối thì báo giá trở về nháp để sửa. Trong lúc chờ không sửa được báo giá.",
     approvalConfirm: "Gửi duyệt giá",
   },
   withdrawDialog: {

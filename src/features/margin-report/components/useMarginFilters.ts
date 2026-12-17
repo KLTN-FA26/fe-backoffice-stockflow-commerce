@@ -4,32 +4,33 @@ import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } f
 
 import { usePagedList } from "@/hooks/use-paged-list";
 
-import { MARGIN_BASES, MARGIN_REPORT_STORAGE_KEY, MARGIN_ZONES } from "../pending-shared";
+import { MARGIN_REPORT_STORAGE_KEY } from "@/constants/labels-margin-report";
+import { MARGIN_REPORT_BASES, PRICE_ZONES } from "@/constants/quote-costing";
 import { resolvePeriod } from "../selectors";
 
-import type { MarginBasis, MarginZone } from "../pending-shared";
+import type { MarginReportBasis, PriceZone } from "@/constants/quote-costing";
 import type { MarginFilter } from "../selectors";
 
 const NO_SORT = new Set<string>();
 const PARSERS = {
-  basis: parseAsStringLiteral(MARGIN_BASES),
+  basis: parseAsStringLiteral(MARGIN_REPORT_BASES),
   from: parseAsString,
   to: parseAsString,
   salesUserId: parseAsString,
   customerId: parseAsString,
   printProductTypeId: parseAsString,
-  zone: parseAsStringLiteral(MARGIN_ZONES),
+  zone: parseAsStringLiteral(PRICE_ZONES),
   belowCostOnly: parseAsBoolean,
 };
 
 interface Patch {
-  basis?: MarginBasis | null;
+  basis?: MarginReportBasis | null;
   from?: string | null;
   to?: string | null;
   salesUserId?: string | null;
   customerId?: string | null;
   printProductTypeId?: string | null;
-  zone?: MarginZone | null;
+  zone?: PriceZone | null;
   belowCostOnly?: boolean | null;
 }
 
@@ -41,7 +42,7 @@ export function useMarginFilters() {
   const paged = usePagedList(MARGIN_REPORT_STORAGE_KEY, NO_SORT);
   const [q, setQ] = useQueryStates(PARSERS);
   const period = resolvePeriod(q.from, q.to);
-  const basis: MarginBasis = q.basis ?? "QUOTES";
+  const basis: MarginReportBasis = q.basis ?? "QUOTES";
 
   const filter: MarginFilter = {
     basis,
@@ -71,13 +72,13 @@ export function useMarginFilters() {
     filter,
     period,
     hasFilters,
-    setBasis: (value: MarginBasis) => set({ basis: value === "QUOTES" ? null : value }),
+    setBasis: (value: MarginReportBasis) => set({ basis: value === "QUOTES" ? null : value }),
     setFrom: (value: string) => set({ from: value || null }),
     setTo: (value: string) => set({ to: value || null }),
     setSalesUserId: (value: string | null) => set({ salesUserId: value }),
     setCustomerId: (value: string) => set({ customerId: value || null }),
     setPrintProductTypeId: (value: string | null) => set({ printProductTypeId: value }),
-    setZone: (value: MarginZone | null) => set({ zone: value }),
+    setZone: (value: PriceZone | null) => set({ zone: value }),
     setBelowCostOnly: (value: boolean) => set({ belowCostOnly: value ? true : null }),
     clear: () =>
       set({

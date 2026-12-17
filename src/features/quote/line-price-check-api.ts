@@ -1,4 +1,4 @@
-import { PRICING_API } from "@/constants/pricing-settings";
+import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
 import { api } from "@/lib/api/client";
 
@@ -8,9 +8,11 @@ import type { LinePriceCheckInput } from "./line-price-check-schemas";
 
 export async function checkLinePrices(body: LinePriceCheckInput, signal?: AbortSignal) {
   const { data } = await api.post<unknown>(
-    PRICING_API.priceCheck,
+    QUOTE_PRICE_CHECK.path,
     linePriceCheckInput.parse(body),
-    { signal },
+    {
+      signal,
+    },
   );
   return priceCheckDto.parse(data);
 }

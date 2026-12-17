@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PRICING_ERRORS } from "@/constants/labels-pricing-settings";
+import { SETTINGS_ERRORS } from "@/constants/labels-settings";
 
 import { ApiError } from "@/lib/api/error";
 
@@ -24,26 +24,14 @@ describe("pricing field errors", () => {
       message: "Mốc phải tăng dần",
     });
   });
-  it("duplicate plate key is a Vietnamese field error; optimistic lock explains reopening", () => {
-    const setError = vi.fn<UseFormSetError<{ colourCount: string }>>();
+  it("optimistic lock explains reopening", () => {
+    const setError = vi.fn<UseFormSetError<{ code: string }>>();
     expect(
-      pricingFormError<{ colourCount: string }>(
+      pricingFormError<{ code: string }>(
         setError,
-        ["colourCount"],
-        new ApiError(409, "PLATE_FEE_DEFAULT_DUPLICATE", "duplicate"),
-        "colourCount",
-      ),
-    ).toBe(PRICING_ERRORS.PLATE_FEE_DEFAULT_DUPLICATE);
-    expect(setError).toHaveBeenCalledWith("colourCount", {
-      type: "server",
-      message: PRICING_ERRORS.PLATE_FEE_DEFAULT_DUPLICATE,
-    });
-    expect(
-      pricingFormError<{ colourCount: string }>(
-        setError,
-        ["colourCount"],
+        ["code"],
         new ApiError(409, "OPTIMISTIC_LOCK", "stale"),
       ),
-    ).toBe(PRICING_ERRORS.OPTIMISTIC_LOCK);
+    ).toBe(SETTINGS_ERRORS.OPTIMISTIC_LOCK);
   });
 });

@@ -1,8 +1,9 @@
 /**
  * Mock routes — báo cáo biên (BE `MarginReportController`, `/reports/margins/**`, `reporting-margins:READ`). Dòng lấy từ
- * các báo giá mock đã gửi (theo báo giá) / đã chuyển đơn (theo đơn). Store mock không có bảng giá vốn, nên VỐN là số mock
- * suy tất định từ giá bán theo SKU (có SKU dưới giá vốn để màn có biên âm); khung biên theo chính sách mặc định giả định
- * (tối thiểu 10 %, mục tiêu 25 % trên vốn). Hình dạng đúng `MarginReportResponses`; trường null bị bỏ (`non_null`).
+ * các báo giá mock đã gửi (theo báo giá) / đã chuyển đơn (theo đơn). Vốn, sàn và đề xuất đọc từ `mock-cost-store.ts` (cùng
+ * nguồn với kiểm giá của form báo giá): mức đang áp đọc khung tại số thùng của dòng, mức khác tại thùng đầu của nó; dòng /
+ * mức không có khung (chưa có giá vốn) không vào báo cáo, như BE chỉ đọc mức đã có khung lúc gửi. Hình dạng đúng
+ * `MarginReportResponses`; trường null bị bỏ (`non_null`).
  *
  * - GET /reports/margins/quotes|orders?from&to&salesUserId&customerId&printProductTypeId&zone&belowCostOnly&page&size
  * - GET /reports/margins/summary?basis=…   - GET /reports/margins/quotes|orders/export (XLSX)
@@ -14,11 +15,13 @@ import { addDays, todayIso, validateRange } from "@/lib/date-range";
 
 import { registerMockRoute } from "./mock-adapter";
 import { findWf02Order } from "./mock-contract-orders";
+import { MOCK_MARGIN_POLICY, mockBandAt } from "./mock-cost-store";
 import { findMockCustomer } from "./mock-customer-store";
 import { mockQuotes, priceFor } from "./mock-quote-store";
 import { fail, ok, pageOf, queryOf } from "./mock-route-utils";
 import { can, forbidden } from "./mock-routes-payment";
 
+import type { MockBand } from "./mock-cost-store";
 import type { MockQuote } from "./mock-quote-store";
 import type { AxiosRequestConfig } from "axios";
 
@@ -27,10 +30,6 @@ type Zone = "AT_OR_ABOVE_SUGGESTED" | "DISCRETION" | "BELOW_FLOOR" | "BELOW_COST
 
 const READ = "reporting-margins:READ";
 const ZONES: readonly Zone[] = ["AT_OR_ABOVE_SUGGESTED", "DISCRETION", "BELOW_FLOOR", "BELOW_COST"];
-const MIN_MARKUP = 10;
-const TARGET_MARKUP = 25;
-/** Vốn / giá bán theo SKU (mock-only): đủ bốn vùng giá, có một vùng dưới giá vốn. */
-const COST_RATIOS = [0.7, 0.85, 0.95, 1.05];
 
 const vnDay = (instant: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(instant));
@@ -38,18 +37,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const onCost = (margin: number, cost: number) =>
   cost === 0 ? null : round2((margin * 100) / cost);
 
-function costOf(sku: string, price: number): number {
-  let h = 0;
-  for (const ch of sku) h = (h * 31 + ch.charCodeAt(0)) % 997;
-  return Math.round(price * (COST_RATIOS[h % COST_RATIOS.length] ?? 1));
-}
-
-function zoneOf(price: number, cost: number): Zone {
-  if (price < cost) return "BELOW_COST";
-  if (price < Math.round(cost * (1 + MIN_MARKUP / 100))) return "BELOW_FLOOR";
-  return price < Math.round(cost * (1 + TARGET_MARKUP / 100))
-    ? "DISCRETION"
-    : "AT_OR_ABOVE_SUGGESTED";
+/** BE `ordering.price_zone_of`: dưới vốn / dưới sàn / trong khung / từ đề xuất. */
+function zoneOf(price: number, band: MockBand): Zone {
+  if (price < band.unitCost) return "BELOW_COST";
+  if (price < band.floor) return "BELOW_FLOOR";
+  return price < band.suggested ? "DISCRETION" : "AT_OR_ABOVE_SUGGESTED";
 }
 
 function figures(lines: { revenue: number; cost: number }[], rows: number) {
@@ -65,18 +57,18 @@ function figures(lines: { revenue: number; cost: number }[], rows: number) {
   };
 }
 
-function tierView(sku: string, minCartons: number, unitPrice: number, applied: boolean) {
-  const unitCost = costOf(sku, unitPrice);
+function tierView(band: MockBand, minCartons: number, unitPrice: number, applied: boolean) {
+  const { unitCost } = band;
   return {
     minCartons,
     unitPrice,
     unitCost,
-    floorUnitPrice: Math.round(unitCost * (1 + MIN_MARKUP / 100)),
-    suggestedUnitPrice: Math.round(unitCost * (1 + TARGET_MARKUP / 100)),
-    minMarkupPercent: MIN_MARKUP,
-    targetMarkupPercent: TARGET_MARKUP,
+    floorUnitPrice: band.floor,
+    suggestedUnitPrice: band.suggested,
+    minMarkupPercent: MOCK_MARGIN_POLICY.minMarkupPercent,
+    targetMarkupPercent: MOCK_MARGIN_POLICY.targetMarkupPercent,
     layer: "DEFAULT",
-    zone: zoneOf(unitPrice, unitCost),
+    zone: zoneOf(unitPrice, band),
     applied,
     marginAmount: unitPrice - unitCost,
     marginOnCostPercent: onCost(unitPrice - unitCost, unitCost),
@@ -92,7 +84,9 @@ function rowOf(quote: MockQuote, basis: Basis) {
     if (applied === null) return [];
     const cartons = basis === "ORDERS" ? (line.acceptedCartons ?? line.cartons) : line.cartons;
     const units = cartons * line.unitsPerCarton;
-    const unitCost = costOf(line.sku, applied);
+    const band = mockBandAt(line.sku, cartons).band;
+    if (!band) return [];
+    const unitCost = band.unitCost;
     const offered =
       basis === "ORDERS"
         ? line.tiers.filter((t) => t.unitPrice === applied).slice(0, 1)
@@ -108,15 +102,17 @@ function rowOf(quote: MockQuote, basis: Basis) {
         units,
         unitPrice: applied,
         unitCost,
-        zone: zoneOf(applied, unitCost),
+        zone: zoneOf(applied, band),
         reversal: false,
         revenue: applied * units,
         cost: unitCost * units,
         marginAmount: (applied - unitCost) * units,
         marginOnCostPercent: onCost(applied - unitCost, unitCost),
-        tiers: offered.map((t) =>
-          tierView(line.sku, t.minQuantity, t.unitPrice, t.unitPrice === applied),
-        ),
+        tiers: offered.flatMap((t) => {
+          const isApplied = t.unitPrice === applied;
+          const tierBand = isApplied ? band : mockBandAt(line.sku, t.minQuantity).band;
+          return tierBand ? [tierView(tierBand, t.minQuantity, t.unitPrice, isApplied)] : [];
+        }),
       },
     ];
   });

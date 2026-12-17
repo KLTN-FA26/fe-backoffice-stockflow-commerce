@@ -6,7 +6,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 
 import { MONO, Money, Percent, ZoneTag } from "./parts";
 

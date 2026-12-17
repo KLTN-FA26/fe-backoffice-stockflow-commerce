@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { MarginReport } from "..";
-import { MARGIN_REPORT_LABELS as L } from "../labels";
-import { MARGIN_REPORT_PERMISSIONS } from "../pending-shared";
+import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
+import { MARGIN_REPORT_PERMISSIONS } from "@/constants";
 
 import { orderRow, plateRow, quoteRow, rowsReport, summary } from "./fixtures";
 

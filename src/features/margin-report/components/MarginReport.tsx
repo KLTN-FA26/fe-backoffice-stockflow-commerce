@@ -12,8 +12,9 @@ import { Notice } from "@/components/shared/Notice";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Button } from "@/components/ui/button";
 
-import { MARGIN_REPORT_LABELS as L } from "../labels";
-import { MARGIN_BASES, MARGIN_REPORT_PERMISSIONS } from "../pending-shared";
+import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
+import { MARGIN_REPORT_PERMISSIONS } from "@/constants";
+import { MARGIN_REPORT_BASES } from "@/constants/quote-costing";
 import { useMarginRows, useMarginSummary } from "../queries";
 import { periodErrorText, salesOptions, typeOptions } from "../selectors";
 
@@ -27,7 +28,7 @@ import { useMarginFilters } from "./useMarginFilters";
 
 import type { MarginRow } from "../types";
 
-const BASIS_OPTIONS = MARGIN_BASES.map((basis) => ({ value: basis, label: L.basis[basis] }));
+const BASIS_OPTIONS = MARGIN_REPORT_BASES.map((basis) => ({ value: basis, label: L.basis[basis] }));
 
 function ReportContent() {
   // UI-only: BE kiểm lại `reporting-margins:READ` (Sale 403 ở mọi đường).

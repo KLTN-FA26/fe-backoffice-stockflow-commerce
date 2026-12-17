@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
-import { MARGIN_ZONE_LABELS, MARGIN_ZONES } from "../pending-shared";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
+import { PRICE_ZONE_LABELS } from "@/constants/labels-quote-costing";
+import { PRICE_ZONES } from "@/constants/quote-costing";
 
 import type { ReactNode } from "react";
 import type { FilterOption } from "../selectors";
@@ -19,7 +20,7 @@ import type { MarginFilterState } from "./useMarginFilters";
 
 const F = MARGIN_REPORT_LABELS.filters;
 const LABEL = "text-ink-secondary text-[0.8125rem]";
-const ZONE_OPTIONS = MARGIN_ZONES.map((zone) => ({ value: zone, label: MARGIN_ZONE_LABELS[zone] }));
+const ZONE_OPTIONS = PRICE_ZONES.map((zone) => ({ value: zone, label: PRICE_ZONE_LABELS[zone] }));
 
 /**
  * Bộ lọc của báo cáo — kỳ, Sale, khách, loại in, vùng giá, chỉ dưới giá vốn; mọi ô ghi lên URL với tên tham số BE. Sale và

@@ -18,10 +18,10 @@ export function PriceReviewNotice({ quote }: { quote: Quote }) {
   const submittedBy = review.submittedByName ?? N.someone;
   const decidedBy = review.decidedByName ?? N.someone;
   const decidedAt = review.decidedAt ? formatDateTime(review.decidedAt) : "—";
-  const reason = review.reason ? (
+  const reason = review.note ? (
     <span className="mt-1 block">
       <strong>{review.outcome === "APPROVED" ? N.note : N.reason}</strong>{" "}
-      <span className="whitespace-pre-line">{review.reason}</span>
+      <span className="whitespace-pre-line">{review.note}</span>
     </span>
   ) : null;
   switch (review.outcome) {

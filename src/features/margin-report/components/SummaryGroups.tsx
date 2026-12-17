@@ -2,7 +2,7 @@
 
 import { formatNumber } from "@/lib/format/number";
 
-import { MARGIN_REPORT_LABELS } from "../labels";
+import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 
 import { Money, Percent, ZoneTag } from "./parts";
 

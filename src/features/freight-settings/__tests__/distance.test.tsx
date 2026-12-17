@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  PRICING_LABELS as L,
-  PRICING_MESSAGES as M,
-  PRICING_ERRORS,
-} from "@/constants/labels-pricing-settings";
-import { PRICING_API as A } from "@/constants/pricing-settings";
+  SETTINGS_LABELS as L,
+  SETTINGS_MESSAGES as M,
+  SETTINGS_ERRORS,
+} from "@/constants/labels-settings";
+import { FREIGHT_DISTANCE_API as A } from "@/constants/freight-distance";
 
 import { ApiError } from "@/lib/api/error";
 import { pricingMock } from "@/lib/api/mock-pricing-store";
@@ -63,7 +63,7 @@ describe("biểu phí khoảng cách", () => {
     await user.type(dialog.getByLabelText(L.note, { exact: false }), "Giá nhiên liệu");
     await user.click(dialog.getByRole("button", { name: L.save }));
     await waitFor(() => expect(put).toHaveBeenCalled());
-    expect(await screen.findByText(PRICING_ERRORS.OPTIMISTIC_LOCK)).toBeInTheDocument();
+    expect(await screen.findByText(SETTINGS_ERRORS.OPTIMISTIC_LOCK)).toBeInTheDocument();
   });
   it("nhật ký hiển thị người/lý do; chọn phiên bản xem toàn bộ mốc", async () => {
     const user = userEvent.setup();

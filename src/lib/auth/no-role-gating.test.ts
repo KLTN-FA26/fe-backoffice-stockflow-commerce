@@ -90,6 +90,8 @@ const ALLOWED: Record<string, string> = {
   // Ngoại lệ duy nhất có hỏi vai trò của người đang đăng nhập (duyệt 2026-10-28, PR #27). Mọi chỗ khác vẫn cấm.
   "src/lib/auth/back-office.ts":
     "cổng back-office — phần UI tương ứng BE ScopeGuards (CurrentUser#isPortalCustomer): chỉ tách phạm vi dữ liệu tài khoản cửa hàng (CUSTOMER) khỏi phạm vi back-office; KHÔNG cấp quyền thao tác nghiệp vụ nào — quyền thao tác vẫn theo mã quyền (can()/OrderPermissionGate); gắn quyền theo vai trò ở nơi khác vẫn bị cấm",
+  "src/constants/quote-costing.ts":
+    "`QUOTE_REQUEST_HOLDER_ROLES`: giá trị BE nói bước nào của yêu cầu báo giá đang chờ ai (chỉ hiển thị nhãn), không phải vai trò người dùng, không quyết định quyền",
   "src/features/permission-management/components/PermissionManagementPage.tsx":
     "`roles` là danh mục vai trò trên màn Phân quyền (chọn vai trò để sửa ma trận), không phải vai trò người dùng",
 };

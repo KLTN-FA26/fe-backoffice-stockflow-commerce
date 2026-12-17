@@ -1,6 +1,6 @@
 /**
- * bo-10 / bo-13 (rà UI WF-02 2026-11-27): khung tóm tắt bên phải form báo giá — khách, kiểm tra giá từng dòng cập nhật khi
- * gõ, giá tham chiếu dưới ô đơn giá, nút "Lưu và gửi"; lỗi tải SKU riêng có nút Thử lại.
+ * bo-10 / bo-13 (rà UI WF-02 2026-11-27): khung tóm tắt bên phải form báo giá — khách, kiểm tra giá từng dòng (theo khung
+ * giá của BE, ADR-0021) cập nhật khi gõ, giá đề xuất dưới ô đơn giá, nút "Lưu và gửi"; lỗi tải SKU riêng có nút Thử lại.
  */
 import { configure, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -10,13 +10,8 @@ import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping"
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate } from "..";
-import {
-  CUSTOMER,
-  CUSTOMER_ID,
-  QUOTE_ACCEPTED,
-  QUOTE_DRAFT_PLATE_UNPRICED,
-  SKU,
-} from "../__fixtures__/quote-ds02";
+import { priceCheckRoute } from "./price-check-answer";
+import { CUSTOMER, CUSTOMER_ID, QUOTE_DRAFT_PLATE_UNPRICED, SKU } from "../__fixtures__/quote-ds02";
 import { pickProject, projectRoutes } from "./project-picker";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
@@ -44,15 +39,8 @@ const SKU_ROW = {
   status: "ACTIVE",
   unitsPerCarton: 1000,
 };
-// Bậc giá riêng của khách: 20 thùng → 1.250 ₫, 50 → 1.150 ₫, 100 → 1.050 ₫.
-const PRICE = {
-  customerId: CUSTOMER_ID,
-  sku: SKU,
-  measure: "CARTON",
-  moq: 20,
-  tiers: QUOTE_ACCEPTED.lines[0]?.tiers ?? [],
-  version: 1,
-};
+// Khung giá của SKU (một thùng): giá sàn 1.100.000 ₫, giá đề xuất 1.250.000 ₫.
+const PRICE_CHECK = priceCheckRoute({ floor: 1_100_000, suggested: 1_250_000 });
 
 function renderCreate(skus: () => unknown = () => [SKU_ROW]) {
   const api = mockApi("SALES_STAFF", {
@@ -60,9 +48,8 @@ function renderCreate(skus: () => unknown = () => [SKU_ROW]) {
       ...projectRoutes(),
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": skus,
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => PRICE,
     },
-    post: { "/quotes": () => QUOTE_DRAFT_PLATE_UNPRICED },
+    post: { "/quotes": () => QUOTE_DRAFT_PLATE_UNPRICED, ...PRICE_CHECK },
   });
   renderScreen(<QuoteCreate />, "SALES_STAFF");
   return api;
@@ -78,16 +65,17 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     expect(await within(summary()).findByText(CUSTOMER.fullName)).toBeInTheDocument();
 
     await user.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
-    await user.click(await screen.findByRole("button", { name: /Gợi ý 1\.250\.000/ }));
-    // Bằng giá riêng của khách ở 20 thùng: dòng đạt.
-    expect(within(summary()).getByText("1/1 dòng đạt giá")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Dùng giá đề xuất 1\.250\.000/ }));
+    // Bằng giá đề xuất: dòng đạt.
+    // The BE answers the whole draft's check after the debounce.
+    expect(await within(summary()).findByText("1/1 dòng đạt giá")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu và gửi khách" })).toBeVisible();
 
-    // 1.000.000 ₫ / thùng thấp hơn 1.250.000 ₫ 20% (> ngưỡng 10%): cần duyệt, ngay khi gõ.
+    // 1.000.000 ₫ / thùng dưới giá sàn 1.100.000 ₫: cần duyệt, ngay khi gõ.
     const price = screen.getByRole("textbox", { name: "Giá / thùng dòng 1" });
     await user.clear(price);
     await user.type(price, "1000000");
-    expect(within(summary()).getByText("1 dòng cần duyệt giá")).toBeInTheDocument();
+    expect(await within(summary()).findByText("1 dòng cần duyệt giá")).toBeInTheDocument();
     expect(within(summary()).getByText("Cần duyệt")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
   });
@@ -97,7 +85,6 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
       get: {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [SKU_ROW],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => PRICE,
         [`/orders/credit-position/${CUSTOMER_ID}`]: () => ({
           customerId: CUSTOMER_ID,
           creditLimit: 500_000_000,

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate, QuoteEdit } from "..";
+import { priceCheckRoute } from "./price-check-answer";
 import {
   CUSTOMER,
   CUSTOMER_ID,
@@ -40,14 +41,8 @@ const sku = (extra: Record<string, unknown> = {}) => ({
   status: "ACTIVE",
   ...extra,
 });
-const price = {
-  customerId: CUSTOMER_ID,
-  sku: SKU,
-  measure: "CARTON",
-  moq: 20,
-  tiers: QUOTE_ACCEPTED.lines[0]?.tiers ?? [],
-  version: 1,
-};
+/** The band of the SKU at any cartons, per carton (ADR-0021). */
+const PRICE_CHECK = priceCheckRoute({ floor: 1_100_000, suggested: 1_250_000 });
 
 function renderCreate(
   skuExtra: Record<string, unknown> = {},
@@ -57,9 +52,8 @@ function renderCreate(
     get: {
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => [sku(skuExtra)],
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => price,
     },
-    post,
+    post: { ...PRICE_CHECK, ...post },
   });
   renderScreen(<QuoteCreate />, "SALES_STAFF");
   return api;
@@ -93,8 +87,10 @@ describe("Quote form — round 5", () => {
     expect(screen.getByText("Thiếu số thùng")).toBeInTheDocument();
     expect(screen.getByText("Thiếu giá")).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
-    // F6: the reference at 20 cartons is the 20-carton tier, 1.250 ₫ a unit.
-    await userEvent.click(await screen.findByRole("button", { name: /Gợi ý 1\.250\.000/ }));
+    // ADR-0021: the suggested price of the band at the line's cartons.
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Dùng giá đề xuất 1\.250\.000/ }),
+    );
     expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue("1.250.000");
     expect(screen.queryByText("Thiếu số thùng")).toBeNull();
     expect(screen.queryByText("Thiếu giá")).toBeNull();
@@ -159,8 +155,8 @@ describe("Quote form — round 5", () => {
         [detailUrl]: () => QUOTE_DRAFT_PLATE_UNPRICED,
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [sku()],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => price,
       },
+      post: PRICE_CHECK,
     });
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
     await userEvent.type(await screen.findByRole("textbox", { name: /^Điều khoản/ }), " thêm");
@@ -183,8 +179,8 @@ describe("Quote form — round 5", () => {
         [detailUrl]: () => ({ ...QUOTE_DRAFT_PLATE_UNPRICED, fees: QUOTE_ACCEPTED.fees }),
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [sku()],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => price,
       },
+      post: PRICE_CHECK,
       put: {
         [detailUrl]: () => {
           throw apiError(409, "SOMETHING_ELSE", undefined, message);

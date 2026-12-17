@@ -9,13 +9,14 @@ import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 
-import { MARGIN_BASES, MARGIN_ROW_KINDS, MARGIN_ZONES } from "./pending-shared";
+import { MARGIN_REPORT_ROW_KINDS } from "@/constants/labels-margin-report";
+import { MARGIN_REPORT_BASES, PRICE_ZONES } from "@/constants/quote-costing";
 
 const money = z.number();
 const percent = z.number().nullish();
 const count = z.number().int().min(0);
-const zone = z.enum(MARGIN_ZONES);
-const basis = z.enum(MARGIN_BASES);
+const zone = z.enum(PRICE_ZONES);
+const basis = z.enum(MARGIN_REPORT_BASES);
 
 /** `MarginFigures` — cộng dồn; biên có thể âm (bán dưới giá vốn, dòng thu lại của phiếu bổ sung). */
 export const marginFiguresSchema = z.object({
@@ -90,7 +91,7 @@ const reviewSchema = z.object({
 /** `MarginRow` — một sự kiện của kỳ (`rowAt`): báo giá / phiếu bổ sung gửi hoặc chốt, hay bộ khuôn công ty chịu (PLATE). */
 export const marginRowSchema = z.object({
   rowId: z.string(),
-  kind: z.enum(MARGIN_ROW_KINDS),
+  kind: z.enum(MARGIN_REPORT_ROW_KINDS),
   rowAt: z.string(),
   quoteId: z.string().nullish(),
   quoteNumber: z.string().nullish(),

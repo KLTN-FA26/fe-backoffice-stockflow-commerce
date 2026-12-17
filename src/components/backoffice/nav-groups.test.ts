@@ -84,18 +84,25 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Bán hàng theo luồng: giá chuẩn (13 BR-04) → bảng giá khách (13 §4.2) → báo giá → hợp đồng → đơn", () => {
+  it("Bán hàng theo luồng: giá chuẩn → giá vốn & chờ giá vốn → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.sales)).toEqual([
       ADMIN_ROUTES.standardPrices.list,
-      ADMIN_ROUTES.customerPrices.list,
+      // Đợt báo giá theo giá vốn (BE PR #680): bảng giá khách bỏ, giá vốn và yêu cầu giá vốn thay
+      ADMIN_ROUTES.costSheets.list,
+      ADMIN_ROUTES.costRequests.list,
       ADMIN_ROUTES.quotes.list,
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
       ADMIN_ROUTES.orders.list,
-      // Vòng kiểm 3 M5: cài đặt giá và tham số vận chuyển thuộc bán hàng
-      ADMIN_ROUTES.pricingSettings,
+      // Chính sách biên thay "Cài đặt giá"; báo cáo biên ở nhóm Bán hàng (F6)
+      ADMIN_ROUTES.marginPolicy,
+      ADMIN_ROUTES.reports.margins,
       ADMIN_ROUTES.freightSettings,
     ]);
+    expect(ADMIN_ROUTES.costSheets.list).toBe("/admin/cost-sheets");
+    expect(ADMIN_ROUTES.costRequests.list).toBe("/admin/cost-requests");
+    expect(ADMIN_ROUTES.marginPolicy).toBe("/admin/margin-policy");
+    expect(ADMIN_ROUTES.reports.margins).toBe("/admin/reports/margins");
   });
 
   it("Đơn hàng (17) chỉ còn việc của đơn — không lẫn vận chuyển hay công nợ", () => {
@@ -107,13 +114,15 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → đơn vị sản xuất", () => {
+  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → đơn vị sản xuất → bộ khuôn", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionOrders.list,
       ADMIN_ROUTES.productionOrders.sampleQueue,
       ADMIN_ROUTES.orderProgress,
       ADMIN_ROUTES.producers,
+      ADMIN_ROUTES.plateSets.list,
     ]);
+    expect(ADMIN_ROUTES.plateSets.detail("p-1")).toBe("/admin/plate-sets/p-1");
   });
 
   it("Nhập kho (03) gồm phiếu theo Đơn sản xuất và phiếu hàng hoàn", () => {

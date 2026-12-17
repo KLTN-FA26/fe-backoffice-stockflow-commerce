@@ -7,22 +7,22 @@ import { REPORTING_LIMITS } from "@/constants/reporting";
 import { presetRange, validateRange } from "@/lib/date-range";
 import { formatRatePercent } from "@/lib/format/number";
 
-import { MARGIN_REPORT_LABELS as L } from "./labels";
-import { MARGIN_ZONES } from "./pending-shared";
+import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
+import { PRICE_ZONES } from "@/constants/quote-costing";
 
 import type { DateRange, RangeError } from "@/lib/date-range";
-import type { MarginBasis, MarginZone } from "./pending-shared";
+import type { MarginReportBasis, PriceZone } from "@/constants/quote-costing";
 import type { MarginRow, MarginSummary } from "./types";
 
 /** Bộ lọc — đúng tên tham số BE `GET /reports/margins/{quotes|orders|summary}` (và `/export`). */
 export interface MarginFilter {
-  basis: MarginBasis;
+  basis: MarginReportBasis;
   from: string;
   to: string;
   salesUserId?: string | undefined;
   customerId?: string | undefined;
   printProductTypeId?: string | undefined;
-  zone?: MarginZone | undefined;
+  zone?: PriceZone | undefined;
   belowCostOnly?: boolean | undefined;
 }
 
@@ -64,12 +64,12 @@ export function marginQuery(
 }
 
 /** Vùng giá thấp nhất mà các dòng hàng của dòng được bán (dòng thu lại không tính); không có dòng hàng → null. */
-export function worstZone(row: Pick<MarginRow, "lines">): MarginZone | null {
+export function worstZone(row: Pick<MarginRow, "lines">): PriceZone | null {
   let worst = -1;
   for (const line of row.lines) {
-    if (!line.reversal) worst = Math.max(worst, MARGIN_ZONES.indexOf(line.zone));
+    if (!line.reversal) worst = Math.max(worst, PRICE_ZONES.indexOf(line.zone));
   }
-  return MARGIN_ZONES[worst] ?? null;
+  return PRICE_ZONES[worst] ?? null;
 }
 
 /** "12,5%" / "-3,25%"; BE bỏ phần trăm khi vốn bằng 0 → "—". */
@@ -85,7 +85,7 @@ export function signedClass(value: number | null | undefined): string | undefine
 /** Chứng từ của dòng: theo báo giá → báo giá; theo đơn → đơn (dòng chưa có đơn thì báo giá). */
 export function rowTarget(
   row: MarginRow,
-  basis: MarginBasis,
+  basis: MarginReportBasis,
 ): { href: string; code: string } | null {
   if (basis === "ORDERS" && row.orderId)
     return { href: ADMIN_ROUTES.orders.detail(row.orderId), code: row.orderNumber ?? L.none };
