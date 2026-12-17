@@ -9,10 +9,24 @@ import { z } from "zod";
 import { PRODUCTION_ORDER_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 
+import { PLATE_SET_STATUSES } from "@/features/plate-set/pending-shared";
+
 /** BE `BigDecimal` → số JSON; nhận cả chuỗi số, chặn NaN. */
 const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
 
 export const productionOrderStatusSchema = z.enum(PRODUCTION_ORDER_STATUSES);
+
+/**
+ * BE `PlateResponse`: bộ khuôn dòng in bằng; `holderName` chỉ có khi người đọc thấy được nhà in. Null khi mã hàng chưa
+ * có bộ khuôn.
+ */
+export const productionOrderLinePlateDto = z.object({
+  setId: z.string(),
+  status: z.enum(PLATE_SET_STATUSES),
+  expired: z.boolean(),
+  holderName: z.string().nullish(),
+  keepUntil: z.string().nullish(),
+});
 
 /** BE `ProductionOrderLine`. */
 export const productionOrderLineDto = z.object({
@@ -26,6 +40,9 @@ export const productionOrderLineDto = z.object({
   printFileChecksum: z.string().nullish(),
   packingRequirements: z.string().nullish(),
   receivedCartons: z.number().int(),
+  plate: productionOrderLinePlateDto.nullish(),
+  /** Khuôn đang ở nhà in khác đơn vị sản xuất của đơn. */
+  plateHolderDiffers: z.boolean().optional(),
 });
 
 /** BE `ProductionOrderHistoryEntry` — `by` vắng khi hệ thống chuyển (nhập kho, khách duyệt mẫu). */

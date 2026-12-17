@@ -3,6 +3,7 @@
 import { Layers } from "lucide-react";
 
 import { DESIGN_SNAPSHOT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
+import { PRODUCTION_PLATE_LABELS } from "@/constants/labels-plate-set";
 import { usePermissionChecker } from "@/lib/auth";
 import { formatNumber } from "@/lib/format";
 
@@ -13,6 +14,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
 import { DesignCell } from "../DesignCell";
+import { LinePlateChip } from "../plate/LinePlateChip";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductionOrder, ProductionOrderLine } from "@/features/production-order/types";
@@ -62,6 +64,11 @@ export function LinesCard({ order }: { order: ProductionOrder }) {
           },
         ]
       : []),
+    {
+      key: "plate",
+      header: PRODUCTION_PLATE_LABELS.column,
+      cell: (row: ProductionOrderLine) => <LinePlateChip line={row} />,
+    },
     count("cartons", C.cartons, (row) => row.cartons),
     count("upc", C.unitsPerCarton, (row) => row.unitsPerCarton),
     count("units", C.totalUnits, (row) => row.totalUnits),

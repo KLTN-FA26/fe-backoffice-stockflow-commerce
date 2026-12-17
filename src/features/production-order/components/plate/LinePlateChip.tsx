@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+
+import { PRODUCTION_PLATE_LABELS as P } from "@/constants/labels-plate-set";
+import { useCan } from "@/lib/auth/components/Can";
+import { formatDate } from "@/lib/format";
+
+import {
+  PLATE_SET_PERMISSIONS,
+  PLATE_SET_ROUTES,
+  PLATE_SET_STATUS_LABELS,
+  PLATE_SET_STATUS_TONES,
+} from "@/features/plate-set/pending-shared";
+
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
+import { StatusTag } from "@/components/shared/StatusTag";
+
+import type { ProductionOrderLine } from "@/features/production-order/types";
+
+/**
+ * Khuôn của một dòng Đơn sản xuất (BE `lines[].plate`, `plateHolderDiffers`): trạng thái, nơi giữ, hạn giữ; "Khác nơi
+ * giữ" khi khuôn ở nhà in khác đơn vị của đơn. Người đọc được bộ khuôn thì trạng thái là link sang bộ.
+ */
+export function LinePlateChip({
+  line,
+}: {
+  line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers">;
+}) {
+  const canOpen = useCan(PLATE_SET_PERMISSIONS.read);
+  const plate = line.plate;
+  if (!plate) return <EmptyCell />;
+  const status = plate.status === "IN_USE" && plate.expired ? "EXPIRED" : plate.status;
+  const tag = (
+    <StatusTag tone={PLATE_SET_STATUS_TONES[status]}>{PLATE_SET_STATUS_LABELS[status]}</StatusTag>
+  );
+  return (
+    <span className="flex flex-col items-start gap-0.5">
+      <span className="flex flex-wrap items-center gap-1">
+        {canOpen ? (
+          <Link href={PLATE_SET_ROUTES.detail(plate.setId)} className="hover:underline">
+            {tag}
+          </Link>
+        ) : (
+          tag
+        )}
+        {line.plateHolderDiffers && <StatusTag tone="warning">{P.holderDiffers}</StatusTag>}
+      </span>
+      {(plate.holderName || plate.keepUntil) && (
+        <span className={CELL.sub}>
+          {[plate.holderName, plate.keepUntil ? P.keepUntil(formatDate(plate.keepUntil)) : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      )}
+    </span>
+  );
+}

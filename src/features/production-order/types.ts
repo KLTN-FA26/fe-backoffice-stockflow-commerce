@@ -61,6 +61,13 @@ export interface EditInput extends VersionInput {
     note?: string;
     sampleApprovalRequired: boolean;
     sampleWaiverReason?: string;
-    lines: { orderLineId: string; cartons: number; packingRequirements?: string }[];
+    lines: {
+      orderLineId: string;
+      cartons: number;
+      packingRequirements?: string;
+      /** Chỉ gửi khi làm khuôn mới tại đơn vị này; vắng = chuyển khuôn sang (mặc định của BE). */
+      plateAction?: "TRANSFER" | "NEW_AT_PRODUCER";
+      plateCost?: number;
+    }[];
   };
 }
