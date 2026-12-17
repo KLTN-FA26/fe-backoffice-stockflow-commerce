@@ -3,9 +3,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { QUOTE_REQUEST_PROGRESS_LABELS } from "@/constants/labels-progress";
+import { QUOTE_REQUEST_PROGRESS_STEP_LABELS } from "@/constants/labels-quote-costing";
+import { QUOTE_REQUEST_PROGRESS_STEPS } from "@/constants/quote-costing";
 
-import { QUOTE_REQUEST_PROGRESS_STEPS } from "../pending-shared";
 import { quoteRequestProgressSchema } from "../progress-schemas";
 import { holderText, quoteRequestStepView } from "../progress-selectors";
 
@@ -68,7 +68,7 @@ describe("quoteRequestProgressSchema", () => {
 
   it("every step key has a label", () => {
     for (const key of QUOTE_REQUEST_PROGRESS_STEPS)
-      expect(QUOTE_REQUEST_PROGRESS_LABELS.steps[key]).toBeTruthy();
+      expect(QUOTE_REQUEST_PROGRESS_STEP_LABELS[key]).toBeTruthy();
   });
 });
 

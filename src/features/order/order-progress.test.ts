@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { ORDER_PROGRESS_STEP_LABELS } from "@/constants/labels-progress";
+import { ORDER_PROGRESS_STEP_LABELS } from "@/constants/labels-quote-costing";
+import { ORDER_PROGRESS_STEPS } from "@/constants/quote-costing";
 
 import { orderProgressSchema } from "./order-progress-schemas";
 import {
@@ -13,7 +14,6 @@ import {
   orderStepView,
   stuckReasonLabel,
 } from "./order-progress-selectors";
-import { ORDER_PROGRESS_STEPS } from "./pending-shared";
 
 import type { OrderProgressStep } from "./order-progress-schemas";
 
@@ -96,7 +96,7 @@ describe("orderStepView", () => {
       }),
     ).toEqual({
       key: "IN_TRANSIT",
-      label: "Đang đi",
+      label: "Đang giao",
       state: "CURRENT",
       lines: ["Tài xế · Trần Văn Bình", "Từ 18/12/2026 08:30", "Dự kiến 22/12/2026"],
     });

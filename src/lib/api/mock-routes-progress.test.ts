@@ -10,7 +10,6 @@ import { ApiError } from "@/lib/api/error";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { activateMockAdapter } from "./mock-adapter";
-import { registerProgressMockRoutes } from "./mock-routes-progress";
 import { MOCK_REQUEST_XANH_MAIN } from "./mock-routes-project-quote-requests";
 
 const originalAdapter = api.defaults.adapter;
@@ -45,8 +44,8 @@ async function statusOf(promise: Promise<unknown>): Promise<number> {
 beforeAll(() => {
   // The mock server fails 5% of requests at random: pin it off.
   vi.spyOn(Math, "random").mockReturnValue(0.05);
+  // Registers the quote round block, slot P8 included.
   activateMockAdapter();
-  registerProgressMockRoutes();
   actAs("USER-SALE-01");
 });
 afterAll(() => {

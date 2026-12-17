@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { QUOTE_REQUEST_PROGRESS_STATES, QUOTE_REQUEST_PROGRESS_STEPS } from "./pending-shared";
+import { PROGRESS_STEP_STATES, QUOTE_REQUEST_PROGRESS_STEPS } from "@/constants/quote-costing";
 
 /** BE `StaffHolder`: vai trò luôn có; tên chỉ có ở bước của Sale khi khách có Sale phụ trách. */
 export const quoteRequestProgressHolderSchema = z.object({
@@ -17,7 +17,7 @@ export const quoteRequestProgressHolderSchema = z.object({
 /** BE `StaffStep`. */
 export const quoteRequestProgressStepSchema = z.object({
   key: z.enum(QUOTE_REQUEST_PROGRESS_STEPS),
-  state: z.enum(QUOTE_REQUEST_PROGRESS_STATES),
+  state: z.enum(PROGRESS_STEP_STATES),
   holder: quoteRequestProgressHolderSchema,
   /** Chỉ có ở bước CURRENT. */
   since: z.string().nullish(),

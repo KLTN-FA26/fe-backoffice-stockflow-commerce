@@ -1,13 +1,13 @@
 "use client";
 
 import { PROGRESS_LOAD_ERROR_COPY, PROGRESS_STEP_LABELS } from "@/constants/labels-progress";
+import { ORDER_PROGRESS_STEPS } from "@/constants/quote-costing";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ProgressStepsSkeleton } from "@/components/shared/ProgressSteps";
 
 import { useOrderProgress } from "../../order-progress-queries";
-import { ORDER_PROGRESS_STEPS } from "../../pending-shared";
 import { OrderProgressBatchPanel } from "./OrderProgressBatchPanel";
 
 /**

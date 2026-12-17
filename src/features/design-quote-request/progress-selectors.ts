@@ -4,10 +4,13 @@
  */
 
 import {
-  PROGRESS_HOLDER_LABELS,
   PROGRESS_STEP_LABELS,
   QUOTE_REQUEST_PROGRESS_LABELS as L,
 } from "@/constants/labels-progress";
+import {
+  QUOTE_REQUEST_HOLDER_ROLE_LABELS,
+  QUOTE_REQUEST_PROGRESS_STEP_LABELS,
+} from "@/constants/labels-quote-costing";
 
 import { formatDateTime } from "@/lib/format/date";
 
@@ -24,7 +27,10 @@ export interface QuoteRequestStepView {
 
 /** "Sale · Nguyễn An": vai trò, kèm tên khi BE có. Vai trò lạ không hiện mã thô: chỉ còn tên (nếu có). */
 export function holderText(holder: QuoteRequestProgressStep["holder"]): string | null {
-  const parts = [PROGRESS_HOLDER_LABELS[holder.role], holder.userName].filter(Boolean);
+  const parts = [
+    (QUOTE_REQUEST_HOLDER_ROLE_LABELS as Readonly<Record<string, string>>)[holder.role],
+    holder.userName,
+  ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -41,7 +47,7 @@ export function quoteRequestStepView(step: QuoteRequestProgressStep): QuoteReque
   if (outcome) lines.push(outcome);
   return {
     key: step.key,
-    label: L.steps[step.key],
+    label: QUOTE_REQUEST_PROGRESS_STEP_LABELS[step.key],
     state: step.state,
     lines,
     ...(step.overdue ? { alert: PROGRESS_STEP_LABELS.overdue } : {}),

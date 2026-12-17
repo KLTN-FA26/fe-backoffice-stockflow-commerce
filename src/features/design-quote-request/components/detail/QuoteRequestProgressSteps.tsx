@@ -4,6 +4,7 @@ import {
   PROGRESS_STEP_LABELS,
   QUOTE_REQUEST_PROGRESS_LABELS as L,
 } from "@/constants/labels-progress";
+import { QUOTE_REQUEST_PROGRESS_STEPS } from "@/constants/quote-costing";
 
 import { ApiError } from "@/lib/api/error";
 
@@ -15,7 +16,6 @@ import {
 
 import { quoteRequestStepView } from "../../progress-selectors";
 import { useQuoteRequestProgress } from "../../progress-queries";
-import { QUOTE_REQUEST_PROGRESS_STEPS } from "../../pending-shared";
 
 /** 409 `CUSTOMER_OWNED_BY_OTHER_SALES`: câu của BE; 403: không quyền (không thử lại); còn lại: lỗi tải + thử lại. */
 function errorOf(error: unknown): { message: string; retry: boolean } {

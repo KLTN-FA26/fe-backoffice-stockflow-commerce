@@ -22,6 +22,7 @@
 // slot P7 import
 
 // slot P8 import
+import { registerProgressMockRoutes } from "./mock-routes-progress";
 
 // slot P9 import
 
@@ -34,5 +35,6 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P6 call
   // slot P7 call
   // slot P8 call
+  registerProgressMockRoutes();
   // slot P9 call
 }

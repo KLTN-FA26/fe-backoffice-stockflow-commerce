@@ -1,62 +1,19 @@
 /**
- * Tiến độ (kế hoạch báo giá 8.1, 8.2; BE `QuoteRequestProgressController`, `OrderProgressController`): nhãn bước, trạng
- * thái bước, người đang giữ, lý do vướng. Mã nguyên văn BE ở khoá; nhãn 1–3 chữ (ý chủ dự án). Mã lạ → nhãn dự phòng ở
+ * Tiến độ (kế hoạch báo giá 8.1, 8.2; BE `QuoteRequestProgressController`, `OrderProgressController`): chữ trên màn và lý
+ * do vướng. Nhãn bước, trạng thái bước và người giữ là của `labels-quote-costing.ts`. Mã nguyên văn BE ở khoá; nhãn 1–3 chữ (ý chủ dự án). Mã lạ → nhãn dự phòng ở
  * chỗ đọc, không hiện mã thô.
  */
 
 import { DELIVERY_BATCH_STATE_LABELS } from "./labels-order-delivery-window";
 
-/** BE `DONE / CURRENT / TODO / SKIPPED` của cả hai tiến độ. */
-export const PROGRESS_STATE_LABELS = {
-  DONE: "Xong",
-  CURRENT: "Đang làm",
-  TODO: "Chưa tới",
-  SKIPPED: "Bỏ qua",
-} as const;
-
-/** Người giữ bước (BE `HolderRole` / `Party`): vai trò, không phải tên người. */
-export const PROGRESS_HOLDER_LABELS: Readonly<Record<string, string>> = {
-  SALES: "Sale",
-  SALES_MANAGER: "QL bán hàng",
-  ACCOUNTANT: "Kế toán",
-  CUSTOMER: "Khách",
-  PRODUCTION_COORDINATOR: "Điều phối SX",
-  PRODUCER: "Nhà in",
-  WAREHOUSE: "Kho",
-  DRIVER: "Tài xế",
-};
-
-/** BE `QuoteRequestProgress.StepKey` — bảy bước của yêu cầu báo giá. */
+/** Yêu cầu báo giá. Nhãn bước / trạng thái / người giữ: `labels-quote-costing.ts` (P0). */
 export const QUOTE_REQUEST_PROGRESS_LABELS = {
   title: "Tiến độ",
   ariaSteps: "Tiến độ yêu cầu báo giá",
-  steps: {
-    SALES_REVIEW: "Sale xem",
-    TECHNICAL_REVIEW: "Duyệt kỹ thuật",
-    COSTING: "Giá vốn",
-    DRAFTING: "Soạn báo giá",
-    PRICE_REVIEW: "Duyệt giá",
-    SENT: "Gửi khách",
-    CUSTOMER_ANSWER: "Khách trả lời",
-  },
   outcomes: {
     ACCEPTED: "Khách đồng ý",
     CHANGES_REQUESTED: "Khách xin sửa",
   } as Readonly<Record<string, string>>,
-} as const;
-
-/** BE `OrderProgressSteps.Key` — mười bước của một đợt giao. */
-export const ORDER_PROGRESS_STEP_LABELS = {
-  CONTRACT: "Hợp đồng",
-  PAYMENT: "Thanh toán",
-  PRODUCTION: "Sản xuất",
-  RECEIVING: "Nhập kho",
-  PICKING: "Lấy hàng",
-  CARTON_CHECK: "Kiểm thùng",
-  VEHICLE: "Xếp xe",
-  DEPARTED: "Xe rời kho",
-  IN_TRANSIT: "Đang đi",
-  DELIVERED: "Đã giao",
 } as const;
 
 /**

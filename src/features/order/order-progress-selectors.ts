@@ -5,11 +5,13 @@
 
 import {
   ORDER_PROGRESS_LABELS as L,
-  ORDER_PROGRESS_STEP_LABELS,
   ORDER_PROGRESS_STUCK_LABELS,
-  PROGRESS_HOLDER_LABELS,
   PROGRESS_STEP_LABELS,
 } from "@/constants/labels-progress";
+import {
+  ORDER_PROGRESS_PARTY_LABELS,
+  ORDER_PROGRESS_STEP_LABELS,
+} from "@/constants/labels-quote-costing";
 
 import { formatDate, formatDateTime } from "@/lib/format/date";
 
@@ -33,7 +35,10 @@ export function stuckReasonLabel(reason: string): string {
 /** "Kho · Trần Bình": vai trò, kèm tên khi BE có. Vai trò lạ: chỉ còn tên (nếu có). */
 export function orderHolderText(holder: OrderProgressStep["holder"]): string | null {
   if (!holder) return null;
-  const parts = [PROGRESS_HOLDER_LABELS[holder.role], holder.userName].filter(Boolean);
+  const parts = [
+    (ORDER_PROGRESS_PARTY_LABELS as Readonly<Record<string, string>>)[holder.role],
+    holder.userName,
+  ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 

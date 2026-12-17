@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { ORDER_PROGRESS_STATES, ORDER_PROGRESS_STEPS } from "./pending-shared";
+import { ORDER_PROGRESS_STEPS, PROGRESS_STEP_STATES } from "@/constants/quote-costing";
 
 /** BE `HolderView`: vai trò, kèm tên khi một người được nêu (người lấy hàng, người kiểm thùng, tài xế). */
 export const orderProgressHolderSchema = z.object({
@@ -17,7 +17,7 @@ export const orderProgressHolderSchema = z.object({
 /** BE `StepView`. */
 export const orderProgressStepSchema = z.object({
   key: z.enum(ORDER_PROGRESS_STEPS),
-  state: z.enum(ORDER_PROGRESS_STATES),
+  state: z.enum(PROGRESS_STEP_STATES),
   /** DONE: lúc xong (vắng khi thiếu dữ kiện); CURRENT: chờ từ lúc nào, khi biết. Instant. */
   at: z.string().nullish(),
   /** Ngày dự kiến (LocalDate). */

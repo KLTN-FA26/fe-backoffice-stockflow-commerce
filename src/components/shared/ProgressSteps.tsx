@@ -1,14 +1,14 @@
 import { cn } from "cn";
 
-import { PROGRESS_STATE_LABELS, PROGRESS_STEP_LABELS } from "@/constants/labels-progress";
+import { PROGRESS_STEP_LABELS } from "@/constants/labels-progress";
+import { PROGRESS_STEP_STATE_LABELS } from "@/constants/labels-quote-costing";
 
 import { Button } from "@/components/ui/button";
 
 import { Skeleton } from "./Skeleton";
 
+import type { ProgressStepState } from "@/constants/quote-costing";
 import type { ReactNode } from "react";
-
-export type ProgressStepState = keyof typeof PROGRESS_STATE_LABELS;
 
 export interface ProgressStep {
   key: string;
@@ -55,7 +55,7 @@ export function ProgressSteps({ label, steps }: { label: string; steps: readonly
           <span className={cn("block text-[0.8125rem] leading-tight", TEXT[step.state])}>
             {step.label}
           </span>
-          <span className="sr-only">: {PROGRESS_STATE_LABELS[step.state]}</span>
+          <span className="sr-only">: {PROGRESS_STEP_STATE_LABELS[step.state]}</span>
           {step.detail && (
             <span className="text-ink-tertiary mt-1 block text-xs leading-snug tabular-nums">
               {step.detail}

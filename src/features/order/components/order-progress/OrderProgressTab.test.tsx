@@ -5,6 +5,8 @@
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ORDER_PROGRESS_STEPS } from "@/constants/quote-costing";
+
 import { ApiError } from "@/lib/api/error";
 
 import { DETAIL_PATH } from "../../__fixtures__/detail";
@@ -15,7 +17,6 @@ import {
   renderOrderScreen,
 } from "../../__fixtures__/render";
 import { toOrder } from "../../order-mapper";
-import { ORDER_PROGRESS_STEPS } from "../../pending-shared";
 import { OrderDetail } from "../OrderDetail";
 import { OrderDetailTabs } from "../OrderDetailTabs";
 
@@ -82,7 +83,7 @@ describe("OrderProgressTab", () => {
     expect(steps[8]).toHaveTextContent("Tài xế · Trần Văn Bình");
     expect(steps[9]).toHaveTextContent("Dự kiến 23/12/2026");
     expect(within(first).getByText("Cửa sổ giao 20/12/2026 – 23/12/2026")).toBeInTheDocument();
-    expect(within(first).getByText("Đang giao")).toBeInTheDocument();
+    expect(within(first).getAllByText("Đang giao")).toHaveLength(2); // batch state tag + IN_TRANSIT step
     expect(within(first).queryByRole("button")).toBeNull();
 
     const second = screen.getByRole("region", { name: "Đợt 2" });
