@@ -1,6 +1,7 @@
 "use client";
 
 import { MARGIN_POLICY_LABELS as L } from "@/constants/labels-margin-policy";
+import { MARGIN_POLICY_PERMISSIONS as P } from "@/constants";
 
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -9,7 +10,6 @@ import { OfflineNotice } from "@/components/shared/OfflineNotice";
 import { QueryActivity } from "@/components/shared/QueryActivity";
 
 import { marginActions } from "../lifecycle";
-import { MARGIN_POLICY_PERMISSIONS as P } from "../pending-shared";
 import { useMarginPolicy } from "../queries";
 import { DefaultPolicyPanel } from "./DefaultPolicyPanel";
 import { MarginHistory } from "./MarginHistory";

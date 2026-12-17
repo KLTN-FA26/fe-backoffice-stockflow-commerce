@@ -2,8 +2,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
-import { PRICING_API as A } from "@/constants/pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
+import { FREIGHT_DISTANCE_API as A } from "@/constants/freight-distance";
 
 import { pricingMock } from "@/lib/api/mock-pricing-store";
 

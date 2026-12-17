@@ -1,7 +1,7 @@
 "use client";
 
 import { FREIGHT_SETTINGS_LABELS as L } from "@/constants/labels-freight";
-import { PRICING_LABELS } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS } from "@/constants/labels-settings";
 
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -28,8 +28,8 @@ function FreightSettingsContent() {
   return (
     <div className="surface-soft surface-compact space-y-5">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      <QueryActivity label={PRICING_LABELS.loading} />
-      <OfflineNotice label={PRICING_LABELS.offline} />
+      <QueryActivity label={SETTINGS_LABELS.loading} />
+      <OfflineNotice label={SETTINGS_LABELS.offline} />
       {readBudget && <DistancePolicyPanel canEdit={actions.includes("editBudget")} />}
       {readBudget && <DistanceVersions />}
       {readBudget && <DistanceEstimatePanel />}

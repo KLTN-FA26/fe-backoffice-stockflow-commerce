@@ -37,12 +37,6 @@ describe("existing quote form from chat", () => {
             unitsPerCarton: 1000,
           },
         ],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => ({
-          customerId: CUSTOMER_ID,
-          sku: SKU,
-          tiers: [],
-          version: 0,
-        }),
       },
     });
     renderScreen(<QuoteCreate />, "SALES_STAFF");
@@ -52,8 +46,10 @@ describe("existing quote form from chat", () => {
         "Ly logo xanh 2026",
       ),
     );
-    // Only read-only asks may go out (the warehouse hints are a POST that saves nothing); no quote is created.
+    // Only read-only asks may go out (the warehouse hints and the price check are POSTs that save nothing); no quote
+    // is created.
+    const readOnly = new Set(["/quotes/warehouse-availability", "/quotes/price-check"]);
     const posted = vi.mocked(api.post).mock.calls.map(([url]) => String(url));
-    expect(posted.filter((url) => url !== "/quotes/warehouse-availability")).toEqual([]);
+    expect(posted.filter((url) => !readOnly.has(url))).toEqual([]);
   });
 });

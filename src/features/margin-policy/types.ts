@@ -1,4 +1,6 @@
 import type {
+  changeFilter,
+  changeFilterParams,
   defaultForm,
   defaultUpdateInput,
   impactInput,
@@ -28,3 +30,5 @@ export type TypePairFormOutput = z.output<typeof typePairForm>;
 export type DefaultUpdateInput = z.infer<typeof defaultUpdateInput>;
 export type TypePairInput = z.infer<typeof typePairInput>;
 export type ImpactInput = z.infer<typeof impactInput>;
+export type ChangeFilter = z.infer<typeof changeFilter>;
+export type ChangeFilterParams = z.infer<typeof changeFilterParams>;

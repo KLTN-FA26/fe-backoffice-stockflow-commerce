@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MARGIN_POLICY_PERMISSIONS as P } from "@/constants";
 import {
   MARGIN_POLICY_ERRORS as E,
   MARGIN_POLICY_LABELS as L,
@@ -9,7 +10,6 @@ import {
 import { MARGIN_POLICY_API as A } from "@/constants/margin-policy";
 
 import { MarginPolicyPage } from "..";
-import { MARGIN_POLICY_PERMISSIONS as P } from "../pending-shared";
 import { CUP_PET, CUP_PP, impact, policy, rawChange } from "./fixtures";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
@@ -67,6 +67,33 @@ describe("chính sách biên", () => {
     mockApi("SALES_MANAGER", { get: { ...get, [A.changes]: () => bePage([]) } }, editor);
     renderScreen(<MarginPolicyPage />, "SALES_MANAGER");
     expect(await screen.findByText(L.empty)).toBeInTheDocument();
+  });
+
+  it("lọc lịch sử từ URL: gửi lớp và mốc giờ; không khớp thì báo và Bỏ lọc gọi lại không lọc", async () => {
+    const { get: request } = mockApi(
+      "SALES_MANAGER",
+      {
+        get: {
+          ...get,
+          [A.changes]: (params?: unknown) =>
+            bePage(
+              (params as { layer?: string } | undefined)?.layer
+                ? []
+                : [rawChange({ note: "Năm mới" })],
+            ),
+        },
+      },
+      editor,
+    );
+    renderScreen(<MarginPolicyPage />, "SALES_MANAGER", "?marginLayer=SKU&marginTo=2026-12-31");
+    expect(await screen.findByText(L.noMatch)).toBeInTheDocument();
+    const filtered = request.mock.calls.find(([url]) => url === A.changes);
+    expect(filtered?.[1]).toMatchObject({
+      params: { layer: "SKU", to: "2026-12-31T17:00:00.000Z", page: 0 },
+    });
+    await userEvent.click(screen.getAllByRole("button", { name: L.clearFilters })[0]!);
+    expect(await screen.findByText("Năm mới")).toBeInTheDocument();
+    expect(screen.queryByText(L.noMatch)).not.toBeInTheDocument();
   });
 
   it("đổi giờ bản tin: lưu thẳng, không cần xem tác động", async () => {

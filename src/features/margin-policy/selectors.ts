@@ -4,6 +4,8 @@ import { formatMoney } from "@/lib/format/money";
 import { formatRatePercent } from "@/lib/format/number";
 
 import type {
+  ChangeFilter,
+  ChangeFilterParams,
   DefaultForm,
   DefaultFormOutput,
   DefaultUpdateInput,
@@ -12,6 +14,10 @@ import type {
   MarginDefaults,
   MarginImpact,
 } from "./types";
+
+/** The label of an enum value; one the FE does not know ("UNKNOWN") reads as a dash. */
+export const labelOf = <K extends string>(labels: Record<K, string>, value: K | "UNKNOWN") =>
+  value === "UNKNOWN" ? L.unknown : labels[value];
 
 /** "10% / 30%": a markup pair, min then target. */
 export const pairText = (min: number, target: number) =>
@@ -55,6 +61,8 @@ export function changeValue(change: MarginChange, side: "before" | "after"): str
     case "COST_REQUEST_DUE_HOURS":
     case "PRICE_REVIEW_DUE_HOURS":
       return L.hours(value);
+    default:
+      return String(value);
   }
 }
 
@@ -113,3 +121,23 @@ export const impactKey = (input: ImpactInput) =>
     input.targetMarkupPercent,
     input.suggestedPriceStep ?? null,
   ]);
+
+/** The instant a Vietnam day begins (UTC+7 all year, no DST). */
+const dayStart = (day: string) => new Date(`${day}T00:00:00+07:00`).toISOString();
+const nextDay = (day: string) => {
+  const at = new Date(`${day}T00:00:00+07:00`);
+  at.setUTCDate(at.getUTCDate() + 1);
+  return at.toISOString();
+};
+
+/** The filters as the BE reads them: `to` is exclusive, so the last day counts through to the next midnight. */
+export function changeFilterParams(filter: ChangeFilter): ChangeFilterParams {
+  return {
+    ...(filter.layer ? { layer: filter.layer } : {}),
+    ...(filter.from ? { from: dayStart(filter.from) } : {}),
+    ...(filter.to ? { to: nextDay(filter.to) } : {}),
+  };
+}
+
+export const changeFilterActive = (filter: ChangeFilter) =>
+  filter.layer !== null || filter.from !== "" || filter.to !== "";

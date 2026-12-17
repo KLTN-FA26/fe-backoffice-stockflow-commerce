@@ -1,18 +1,14 @@
+import { currentPolicy, MOCK_CUP_PAPER_WHITE, resetMockCosts } from "./mock-cost-store";
 import { currentActor } from "./mock-routes-fulfillment-store";
 
-import type {
-  MarginChange,
-  MarginDefaults,
-  ProductTypePolicy,
-} from "@/features/margin-policy/types";
+import type { MarginChange, ProductTypePolicy } from "@/features/margin-policy/types";
 
 /**
- * In-memory margin policy of the mock BE. Seeds as the BE migrations do: `V20270420000100` (the company row: 10 / 30 %,
- * step 1, 30 days, 7 days, 08:00, 8 h, 8 h) and `V20270410000200` (six print product types, id = md5 of
- * 'print-product-type:' || code). No type has a pair and nothing is logged until someone saves.
+ * The print product types of the mock BE, as seed `V20270410000200` has them (id = md5 of 'print-product-type:' || code),
+ * and the margin policy's history. Nothing is logged until someone saves.
  */
 const TYPES: Omit<ProductTypePolicy, "pair">[] = [
-  ["be66c150-1c99-c5f0-4725-f57fe87acd62", "CUP_PAPER_WHITE", "Ly giấy trắng", "CUP"],
+  [MOCK_CUP_PAPER_WHITE, "CUP_PAPER_WHITE", "Ly giấy trắng", "CUP"],
   ["c0cce390-38e6-47f9-7af3-a71286ae80d2", "CUP_KRAFT", "Ly giấy kraft", "CUP"],
   ["a4280ab1-b689-176c-99a8-d17344c849d6", "CUP_PET", "Ly nhựa PET", "CUP"],
   ["e291dadd-b41c-a222-d85c-2bce40a1d00d", "CUP_PP", "Ly nhựa PP", "CUP"],
@@ -26,42 +22,25 @@ const TYPES: Omit<ProductTypePolicy, "pair">[] = [
   status: "ACTIVE" as const,
 }));
 
-function seed() {
-  const defaults: MarginDefaults = {
-    minMarkupPercent: 10,
-    targetMarkupPercent: 30,
-    suggestedPriceStep: 1,
-    costValidityDays: 30,
-    costExpiryNoticeDays: 7,
-    costDigestTime: "08:00",
-    costRequestDueHours: 8,
-    priceReviewDueHours: 8,
-    version: 0,
-    updatedBy: null,
-    updatedByName: null,
-    updatedAt: null,
-  };
-  return {
-    defaults,
-    types: TYPES,
-    pairs: new Map<string, NonNullable<ProductTypePolicy["pair"]>>(),
-    changes: [] as MarginChange[],
-  };
-}
+/** The history of the mock policy; the policy itself lives in `mock-cost-store.ts`, which every band reads. */
+export const marginMock = { types: TYPES, changes: [] as MarginChange[] };
 
-export let marginMock = seed();
-
+/** Back to the seed (tests): the policy and the sheets with `resetMockCosts`, the history here. */
 export function resetMarginMockStore(): void {
-  marginMock = seed();
+  resetMockCosts();
+  marginMock.changes = [];
 }
 
-export const marginPolicyView = () => ({
-  defaults: marginMock.defaults,
-  productTypes: marginMock.types.map((t) => ({
-    ...t,
-    pair: marginMock.pairs.get(t.printProductTypeId) ?? null,
-  })),
-});
+export const marginPolicyView = () => {
+  const policy = currentPolicy();
+  return {
+    defaults: policy.defaults,
+    productTypes: marginMock.types.map((t) => ({
+      ...t,
+      pair: policy.typePairs.get(t.printProductTypeId) ?? null,
+    })),
+  };
+};
 
 /** One row of `margin_policy_change`, newest first, by the signed-in user. */
 export async function logMarginChange(

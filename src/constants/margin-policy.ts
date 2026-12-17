@@ -49,6 +49,13 @@ export const MARGIN_POLICY_PAGES = {
   impact: "marginImpactPage",
 } as const;
 
+/** URL params of the history's filters (BE `GET .../changes` `layer`, `from`, `to`). */
+export const MARGIN_HISTORY_FILTERS = {
+  layer: "marginLayer",
+  from: "marginFrom",
+  to: "marginTo",
+} as const;
+
 export const MARGIN_POLICY_COLUMNS = {
   name: "name",
   shape: "shape",
@@ -74,3 +81,8 @@ export const MARGIN_POLICY_COLUMNS = {
   floor: "floor",
   suggested: "suggested",
 } as const;
+
+/** BE `product.api.PrintProductTypeSummary.shape` (not in the quote round's shared constants). */
+export const PRINT_PRODUCT_SHAPES = ["CUP", "BAG"] as const;
+/** BE `PrintProductTypeSummary.status`. */
+export const PRINT_PRODUCT_TYPE_STATUSES = ["ACTIVE", "INACTIVE"] as const;

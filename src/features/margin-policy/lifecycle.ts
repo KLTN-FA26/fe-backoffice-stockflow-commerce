@@ -1,4 +1,4 @@
-import { MARGIN_POLICY_PERMISSIONS as P } from "./pending-shared";
+import { MARGIN_POLICY_PERMISSIONS as P } from "@/constants";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { ProductTypePolicy } from "./types";

@@ -2,6 +2,8 @@
 
 import { MARGIN_POLICY_LABELS as L } from "@/constants/labels-margin-policy";
 import { MARGIN_POLICY_COLUMNS as C, MARGIN_POLICY_LIMITS as N } from "@/constants/margin-policy";
+import { PRICE_ZONE_LABELS } from "@/constants/labels-quote-costing";
+import { PRICE_ZONE_TONES } from "@/constants/quote-costing";
 
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
@@ -11,8 +13,7 @@ import { Fact, FactGroup } from "@/components/shared/DetailPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { PRICE_ZONE_LABELS, PRICE_ZONE_TONES } from "../pending-shared";
-import { impactRows, impactTruncated } from "../selectors";
+import { impactRows, impactTruncated, labelOf } from "../selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ImpactRow } from "../selectors";
@@ -23,7 +24,8 @@ const moved = (before: number, after: number) =>
   before === after ? money(after) : `${money(before)} → ${money(after)}`;
 
 function Zone({ zone }: { zone: ImpactTier["zoneBefore"] }) {
-  return <StatusTag tone={PRICE_ZONE_TONES[zone]}>{PRICE_ZONE_LABELS[zone]}</StatusTag>;
+  const tone = zone === "UNKNOWN" ? "neutral" : PRICE_ZONE_TONES[zone];
+  return <StatusTag tone={tone}>{labelOf(PRICE_ZONE_LABELS, zone)}</StatusTag>;
 }
 
 const COLUMNS: ColumnDef<ImpactRow>[] = [

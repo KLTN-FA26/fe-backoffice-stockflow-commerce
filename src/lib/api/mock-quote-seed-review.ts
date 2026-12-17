@@ -77,14 +77,15 @@ export function priceReviewSeedQuote(terms: string): MockQuote {
       id: "7e1d0c2b-4a5f-4b6e-8c7d-9e0f1a2b3c4d",
       revision: 1,
       outcome: "PENDING",
-      thresholdPercent: check.thresholdPercent,
       submittedAt: submitted,
       submittedBy: WF02_USERS.sales,
       submittedByName: "Trần Văn Sales (demo)",
+      // policy `priceReviewDueHours` (seed 8)
+      dueAt: new Date(Date.parse(submitted) + 8 * 3_600_000).toISOString(),
       decidedAt: null,
       decidedBy: null,
       decidedByName: null,
-      reason: null,
+      note: null,
       lines: check.lines,
     },
   ];

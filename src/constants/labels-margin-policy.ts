@@ -64,6 +64,11 @@ export const MARGIN_POLICY_LABELS = {
   pair: (min: string, target: string) => `${min} / ${target}`,
   unknown: "—",
   empty: "Chưa có dữ liệu",
+  allLayers: "Tất cả",
+  fromDay: "Từ ngày",
+  toDay: "Đến ngày",
+  clearFilters: "Bỏ lọc",
+  noMatch: "Không có thay đổi khớp bộ lọc",
   noRead: "Bạn không có quyền xem chính sách biên.",
   failed: "Không tải được dữ liệu. Vui lòng thử lại.",
   fields: {
@@ -91,4 +96,14 @@ export const MARGIN_POLICY_MESSAGES = {
 /** Codes the BE answers on this page (`MarginPolicyController`); the rest show the BE's own message. */
 export const MARGIN_POLICY_ERRORS = {
   OPTIMISTIC_LOCK: "Người khác vừa sửa chính sách này. Đóng rồi mở lại để xem bản mới.",
+} as const;
+
+export const PRINT_PRODUCT_SHAPE_LABELS = {
+  CUP: "Ly",
+  BAG: "Túi",
+} as const;
+
+export const PRINT_PRODUCT_TYPE_STATUS_LABELS = {
+  ACTIVE: "Đang dùng",
+  INACTIVE: "Ngừng dùng",
 } as const;

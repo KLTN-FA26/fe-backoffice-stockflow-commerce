@@ -1,10 +1,12 @@
+import { MARGIN_POLICY_PERMISSIONS as P } from "@/constants";
 import { MARGIN_POLICY_API as A } from "@/constants/margin-policy";
 
-import { MARGIN_POLICY_PERMISSIONS as P } from "@/features/margin-policy/pending-shared";
-
 import { registerMockRoute } from "./mock-adapter";
+import { saveMockMarginDefaults, saveMockTypePair, currentPolicy } from "./mock-cost-store";
+import { mockMarginImpact } from "./mock-margin-impact";
 import { pairRefusal, refused, settingsRefusal } from "./mock-margin-policy-rules";
 import { logMarginChange, marginMock as db, marginPolicyView } from "./mock-margin-policy-store";
+import { permissionGuard as guard } from "./mock-permission-guard";
 import {
   bodyOf,
   fail,
@@ -17,19 +19,10 @@ import {
 } from "./mock-route-utils";
 import { currentActor } from "./mock-routes-fulfillment-store";
 
-import type { PermissionCode } from "@/lib/auth";
-import type { MockResponseShape } from "./mock-route-utils";
-
-/** Mirrors `MarginPolicyController` / `MarginPolicyService` (BE origin/develop, PR #680). */
-async function guard(
-  code: PermissionCode,
-  run: () => MockResponseShape | Promise<MockResponseShape>,
-) {
-  const actor = await currentActor();
-  return actor.can(code)
-    ? run()
-    : fail(403, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.");
-}
+/**
+ * Mirrors `MarginPolicyController` / `MarginPolicyService` (BE origin/develop, PR #680). The policy is the mock cost
+ * store's, so what is saved here moves the floor and suggested price the quote's price check reads.
+ */
 
 const note = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -45,7 +38,7 @@ const SETTINGS = [
 async function updateDefault(b: Record<string, unknown>) {
   const refusal = pairRefusal(b.minMarkupPercent, b.targetMarkupPercent) ?? settingsRefusal(b);
   if (refusal) return refusal;
-  const d = db.defaults;
+  const d = currentPolicy().defaults;
   if (b.version !== d.version) return optimisticLock();
   const why = note(b.note);
   const moves: Parameters<typeof logMarginChange>[0][] = [];
@@ -73,7 +66,7 @@ async function updateDefault(b: Record<string, unknown>) {
   for (const move of moves) await logMarginChange({ ...move, note: why });
   const { useAuthStore } = await import("@/lib/auth/auth-store");
   const actor = await currentActor();
-  db.defaults = {
+  saveMockMarginDefaults({
     minMarkupPercent: b.minMarkupPercent as number,
     targetMarkupPercent: b.targetMarkupPercent as number,
     suggestedPriceStep: b.suggestedPriceStep as number,
@@ -86,7 +79,7 @@ async function updateDefault(b: Record<string, unknown>) {
     updatedBy: actor.userId,
     updatedByName: useAuthStore.getState().user?.fullName ?? null,
     updatedAt: new Date().toISOString(),
-  };
+  });
   return ok(marginPolicyView());
 }
 
@@ -99,7 +92,7 @@ async function putType(typeId: string | undefined, b: Record<string, unknown>) {
   const refusal = pairRefusal(b.minMarkupPercent, b.targetMarkupPercent);
   if (refusal) return refusal;
   if (!type) return typeMissing();
-  const before = db.pairs.get(type.printProductTypeId) ?? null;
+  const before = currentPolicy().typePairs.get(type.printProductTypeId) ?? null;
   const version = b.version ?? null;
   if (before === null ? version !== null : version !== before.version) return optimisticLock();
   const min = b.minMarkupPercent as number;
@@ -111,7 +104,7 @@ async function putType(typeId: string | undefined, b: Record<string, unknown>) {
     targetMarkupPercent: target,
     version: before ? before.version + 1 : 0,
   };
-  db.pairs.set(type.printProductTypeId, pair);
+  saveMockTypePair(type.printProductTypeId, pair);
   await logMarginChange({
     layer: "PRODUCT_TYPE",
     field: "MARKUP",
@@ -128,10 +121,10 @@ async function putType(typeId: string | undefined, b: Record<string, unknown>) {
 
 async function deleteType(typeId: string | undefined, q: URLSearchParams) {
   const type = typeOf(typeId);
-  const pair = type ? db.pairs.get(type.printProductTypeId) : undefined;
+  const pair = type ? currentPolicy().typePairs.get(type.printProductTypeId) : undefined;
   if (!type || !pair) return typeMissing();
   if (Number(q.get("version")) !== pair.version) return optimisticLock();
-  db.pairs.delete(type.printProductTypeId);
+  saveMockTypePair(type.printProductTypeId, null);
   await logMarginChange({
     layer: "PRODUCT_TYPE",
     field: "MARKUP",
@@ -144,10 +137,7 @@ async function deleteType(typeId: string | undefined, q: URLSearchParams) {
   return noContent();
 }
 
-/**
- * The mock keeps no cost sheets, so no draft tier has a band to move: the preview validates like the BE and answers
- * an empty measure. The real BE measures every DRAFT quote not sent for review.
- */
+/** BE `impact`: validated like the BE, measured over the mock's draft quotes (`mockMarginImpact`). */
 function impact(b: Record<string, unknown>) {
   if (!["DEFAULT", "PRODUCT_TYPE", "SKU"].includes(String(b.layer)))
     return refused("layer", "The layer is required");
@@ -155,13 +145,29 @@ function impact(b: Record<string, unknown>) {
   if (refusal) return refusal;
   if (b.layer === "PRODUCT_TYPE" && !typeOf(String(b.key))) return typeMissing();
   if (b.layer === "SKU") return fail(404, "COST_SHEET_NOT_FOUND", "Không tìm thấy bảng giá vốn");
-  return ok({
-    draftQuotes: 0,
-    tiersNewlyBelowFloor: 0,
-    tiersNoLongerBelowFloor: 0,
-    tiersNewlyBelowSuggested: 0,
-    quotes: [],
+  return ok(
+    mockMarginImpact({
+      layer: b.layer as "DEFAULT" | "PRODUCT_TYPE",
+      key: typeof b.key === "string" ? b.key : null,
+      minMarkupPercent: b.minMarkupPercent as number,
+      targetMarkupPercent: b.targetMarkupPercent as number,
+      suggestedPriceStep: typeof b.suggestedPriceStep === "number" ? b.suggestedPriceStep : null,
+    }),
+  );
+}
+
+/** `GET .../changes`: newest first, `layer` and the `[from, to]` instants as the BE filters them. */
+function changes(q: URLSearchParams) {
+  const layer = q.get("layer");
+  const from = q.get("from") ? Date.parse(q.get("from") ?? "") : null;
+  const to = q.get("to") ? Date.parse(q.get("to") ?? "") : null;
+  const rows = db.changes.filter((c) => {
+    const at = Date.parse(c.changedAt);
+    return (
+      (!layer || c.layer === layer) && (from === null || at >= from) && (to === null || at <= to)
+    );
   });
+  return ok(pageOf(rows, Number(q.get("page") ?? 0), Number(q.get("size") ?? 20)));
 }
 
 export function registerMarginPolicyMockRoutes() {
@@ -174,10 +180,5 @@ export function registerMarginPolicyMockRoutes() {
     guard(P.update, () => deleteType(pathParams(c).typeId, queryOf(c))),
   );
   registerMockRoute("POST", A.impact, (c) => guard(P.update, () => impact(bodyOf(c))));
-  registerMockRoute("GET", A.changes, (c) =>
-    guard(P.read, () => {
-      const q = queryOf(c);
-      return ok(pageOf(db.changes, Number(q.get("page") ?? 0), Number(q.get("size") ?? 20)));
-    }),
-  );
+  registerMockRoute("GET", A.changes, (c) => guard(P.read, () => changes(queryOf(c))));
 }

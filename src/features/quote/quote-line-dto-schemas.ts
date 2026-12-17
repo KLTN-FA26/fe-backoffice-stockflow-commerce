@@ -1,11 +1,6 @@
 import { z } from "zod";
 
-import {
-  QUOTE_API_STATUSES,
-  QUOTE_FEE_KINDS,
-  QUOTE_PRICE_REVIEW_OUTCOMES,
-  QUOTE_PRICE_SOURCES,
-} from "@/constants";
+import { QUOTE_API_STATUSES, QUOTE_FEE_KINDS } from "@/constants";
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
@@ -39,6 +34,9 @@ export const quoteLineDtoSchema = z.object({
   previewUrl: omittedOrNull(z.string()),
   /** BE-14: `PURCHASABLE`, `PRODUCT_NOT_PUBLISHED`… (docs 01 BR-04, chốt lại 2026-12-04); null on old lines (null alone never counts as discontinued). */
   purchasability: omittedOrNull(z.string()),
+  /** The SKU's product and variant names (BE `QuoteResponse.Line`). */
+  productName: omittedOrNull(z.string()),
+  variantName: omittedOrNull(z.string()),
   cartons: omittedOrNull(z.number().int()),
   unitsPerCarton: omittedOrNull(z.number().int()),
   units: z.number().int(),
@@ -92,51 +90,12 @@ export const quoteTransitionDtoSchema = z.object({
   changedByName: omittedOrNull(z.string()),
 });
 
-/**
- * 14 BR-10 (sửa ngày 2026-11-26) — một bậc giá so với giá tham chiếu (BE `QuoteResponse.PriceCheckTier`): giá riêng của
- * khách, không có thì giá chuẩn của quy cách; `source` / `referencePrice` / `discountPercent` null khi không có tham chiếu.
- * `discountPercent` dương = thấp hơn giá tham chiếu (âm = cao hơn, không bao giờ cần duyệt).
- */
-export const priceCheckTierDtoSchema = z.object({
-  minQuantity: z.number().int(),
-  unitPrice: z.number(),
-  referencePrice: omittedOrNull(z.number()),
-  source: omittedOrNull(z.enum(QUOTE_PRICE_SOURCES)),
-  discountPercent: omittedOrNull(z.number()),
-  needsApproval: z.boolean(),
-});
-
-/** Một dòng báo giá đã đo giá (BE `PriceCheckLine`). */
-export const priceCheckLineDtoSchema = z.object({
-  lineNo: z.number().int(),
-  sku: z.string(),
-  cartons: z.number().int(),
-  needsApproval: z.boolean(),
-  tiers: z.array(priceCheckTierDtoSchema).default([]),
-});
-
-/** Kiểm tra giá của bản nháp lúc này (BE `PriceCheck`) — chỉ có khi DRAFT: gửi bây giờ thì có phải chờ duyệt không. */
-export const priceCheckDtoSchema = z.object({
-  thresholdPercent: z.number(),
-  needsApproval: z.boolean(),
-  lines: z.array(priceCheckLineDtoSchema).default([]),
-});
-
-/**
- * Lần gửi duyệt giá gần nhất (BE `PriceReview`), với số liệu lúc gửi. `reason`: lý do từ chối, ghi chú khi duyệt, hoặc lý
- * do huỷ khi báo giá bị huỷ lúc đang chờ.
- */
-export const priceReviewDtoSchema = z.object({
-  id: z.string(),
-  revision: z.number().int(),
-  outcome: z.enum(QUOTE_PRICE_REVIEW_OUTCOMES),
-  thresholdPercent: z.number(),
-  submittedAt: z.string(),
-  submittedBy: omittedOrNull(z.string()),
-  submittedByName: omittedOrNull(z.string()),
-  decidedAt: omittedOrNull(z.string()),
-  decidedBy: omittedOrNull(z.string()),
-  decidedByName: omittedOrNull(z.string()),
-  reason: omittedOrNull(z.string()),
-  lines: z.array(priceCheckLineDtoSchema).default([]),
-});
+/** The quote round's price check / review shapes live in `quote-costing-schemas.ts` (BE PR #680). */
+export {
+  plateFeeCheckDtoSchema,
+  priceCheckDtoSchema,
+  priceCheckLineDtoSchema,
+  priceCheckTierDtoSchema,
+  priceReviewDtoSchema,
+  requotedFromDtoSchema,
+} from "./quote-costing-schemas";

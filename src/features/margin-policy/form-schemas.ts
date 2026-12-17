@@ -2,8 +2,7 @@ import { z } from "zod";
 
 import { MARGIN_POLICY_MESSAGES as M } from "@/constants/labels-margin-policy";
 import { MARGIN_POLICY_LIMITS as N, MARGIN_PRICE_STEPS as STEPS } from "@/constants/margin-policy";
-
-import { MARGIN_LAYERS } from "./pending-shared";
+import { MARGIN_LAYERS } from "@/constants/quote-costing";
 
 // The form mirrors the BE domain so a refusal is caught before the request; the BE re-checks every bound
 // (MarginPair, PricingPolicy) and answers MARGIN_POLICY_INVALID with the field at fault.
@@ -91,4 +90,18 @@ export const impactInput = z.object({
   minMarkupPercent: z.number(),
   targetMarkupPercent: z.number(),
   suggestedPriceStep: z.number().int().optional(),
+});
+
+/** The history's filters as the URL holds them: a layer (null = every layer) and Vietnam days `YYYY-MM-DD` ("" = open). */
+export const changeFilter = z.object({
+  layer: z.enum(MARGIN_LAYERS).nullable(),
+  from: z.string(),
+  to: z.string(),
+});
+
+/** `GET .../margins/changes` filter params: `from` inclusive, `to` exclusive (`changedAt < to`), both instants. */
+export const changeFilterParams = z.object({
+  layer: z.enum(MARGIN_LAYERS).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
 });

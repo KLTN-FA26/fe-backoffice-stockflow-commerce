@@ -31,7 +31,7 @@ afterEach(() => vi.restoreAllMocks());
 const detailUrl = `/quotes/${QUOTE_ID}`;
 const SALES = "a1a1a1a1-0000-4000-8000-000000000005";
 
-/** Bậc 20 thùng 1.000 đ so với giá riêng 1.250 đ: thấp hơn 20% (> 10%). */
+/** Bậc 20 thùng 1.000 đ dưới giá sàn 1.045 đ; bậc 50 thùng 1.200 đ trong khung (giá sàn 990, đề xuất 1.170). */
 const LINES = [
   {
     lineNo: 1,
@@ -42,17 +42,19 @@ const LINES = [
       {
         minQuantity: 20,
         unitPrice: 1000,
-        referencePrice: 1250,
-        source: "CUSTOMER_PRICE",
-        discountPercent: 20,
+        floorUnitPrice: 1045,
+        suggestedUnitPrice: 1235,
+        costValidUntil: "2099-12-31",
+        verdict: "BELOW_FLOOR",
         needsApproval: true,
       },
       {
         minQuantity: 50,
         unitPrice: 1200,
-        referencePrice: 1150,
-        source: "STANDARD_PRICE",
-        discountPercent: -4.35,
+        floorUnitPrice: 990,
+        suggestedUnitPrice: 1170,
+        costValidUntil: "2099-12-31",
+        verdict: "AT_OR_ABOVE_SUGGESTED",
         needsApproval: false,
       },
     ],
@@ -68,14 +70,13 @@ const DRAFT = {
   sentAt: undefined,
   respondedAt: undefined,
   priceReviewPending: false,
-  priceCheck: { thresholdPercent: 10, needsApproval: true, lines: LINES },
+  priceCheck: { needsApproval: true, lines: LINES },
 };
 
 const review = (over: Record<string, unknown> = {}) => ({
   id: "b0b0b0b0-0000-4000-8000-000000000001",
   revision: 1,
   outcome: "PENDING",
-  thresholdPercent: 10,
   submittedAt: "2099-11-12T05:00:00Z",
   submittedBy: SALES,
   submittedByName: "Trần Văn Sales",
@@ -105,16 +106,16 @@ async function openMoreActions() {
 }
 
 describe("nháp: kiểm tra giá trước khi gửi", () => {
-  it("bảng bậc giá ghi giá tham chiếu, nguồn, phần trăm thấp hơn; gửi sẽ chuyển Quản lý kinh doanh duyệt", async () => {
+  it("bảng bậc giá ghi giá sàn, giá đề xuất, khung giá; gửi sẽ chuyển Quản lý kinh doanh duyệt", async () => {
     const success = vi.spyOn(toast, "success");
     const api = renderDetail("SALES_STAFF", DRAFT, {
       [`${detailUrl}/sending`]: () => ({ ...PENDING, version: 3 }),
     });
-    const table = await screen.findByRole("table", { name: "Bậc giá so với giá tham chiếu" });
-    expect(within(table).getByText("Giá riêng của khách")).toBeInTheDocument();
-    expect(within(table).getByText("Giá chuẩn")).toBeInTheDocument();
-    expect(within(table).getByText("20%")).toBeInTheDocument();
-    expect(within(table).getByText("cao hơn 4,35%")).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Bậc giá so với khung giá" });
+    expect(within(table).getByText(/1\.045/)).toBeInTheDocument();
+    expect(within(table).getByText(/1\.235/)).toBeInTheDocument();
+    expect(within(table).getByText("Dưới giá sàn")).toBeInTheDocument();
+    expect(within(table).getByText("Đạt giá đề xuất")).toBeInTheDocument();
     expect(within(table).getByText("Cần duyệt")).toBeInTheDocument();
     expect(screen.getByText(/Gửi sẽ chờ Quản lý kinh doanh duyệt giá/)).toBeVisible();
 
@@ -131,7 +132,7 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
   it("giá không cần duyệt → nút vẫn là 'Gửi khách', không có cảnh báo", async () => {
     renderDetail("SALES_STAFF", {
       ...DRAFT,
-      priceCheck: { thresholdPercent: 10, needsApproval: false, lines: [] },
+      priceCheck: { needsApproval: false, lines: [] },
     });
     expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeInTheDocument();
     expect(screen.queryByText(/chuyển Quản lý kinh doanh duyệt giá/)).toBeNull();
@@ -165,9 +166,10 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
       {
         minQuantity: 20,
         unitPrice: 1250,
-        referencePrice: 1250,
-        source: "CUSTOMER_PRICE",
-        discountPercent: 0,
+        floorUnitPrice: 1045,
+        suggestedUnitPrice: 1235,
+        costValidUntil: "2099-12-31",
+        verdict: "AT_OR_ABOVE_SUGGESTED",
         needsApproval: false,
       },
     ],
@@ -176,12 +178,12 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
   it("tất cả đạt → không có khối kiểm giá riêng; bảng dòng ghi Đạt", async () => {
     renderDetail("SALES_STAFF", {
       ...DRAFT,
-      priceCheck: { thresholdPercent: 10, needsApproval: false, lines: [1, 2, 3].map(passing) },
+      priceCheck: { needsApproval: false, lines: [1, 2, 3].map(passing) },
     });
     // GIAO-DIEN §2.2: all passing → no separate block; the header and the lines table say "Đạt".
     const lines = within(await screen.findByRole("region", { name: "Dòng báo giá" }));
     expect(lines.getAllByText("Đạt")).not.toHaveLength(0);
-    expect(screen.queryByRole("table", { name: "Bậc giá so với giá tham chiếu" })).toBeNull();
+    expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
     expect(screen.queryByText("3/3 dòng đạt giá")).toBeNull();
   });
 
@@ -189,12 +191,11 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
     renderDetail("SALES_STAFF", {
       ...DRAFT,
       priceCheck: {
-        thresholdPercent: 10,
         needsApproval: true,
         lines: [passing(1), { ...LINES[0], lineNo: 2 }],
       },
     });
-    const table = await screen.findByRole("table", { name: "Bậc giá so với giá tham chiếu" });
+    const table = await screen.findByRole("table", { name: "Bậc giá so với khung giá" });
     expect(screen.getByText(/1\/2 dòng cần Quản lý kinh doanh duyệt giá/)).toBeInTheDocument();
     const firstRow = within(table).getAllByRole("row")[1] as HTMLElement;
     expect(within(firstRow).getByText(`2. ${SKU}`)).toBeInTheDocument();
@@ -280,7 +281,7 @@ describe("kết quả lần duyệt gần nhất", () => {
         outcome: "REJECTED",
         decidedAt: "2099-11-12T08:00:00Z",
         decidedByName: "Lê Quản Lý",
-        reason: "Giá thấp quá",
+        note: "Giá thấp quá",
       }),
     });
     expect(await screen.findByText(/Giá bị Lê Quản Lý từ chối lúc/)).toBeVisible();
@@ -326,7 +327,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
       expect(await screen.findByText("Giá đã duyệt")).toBeVisible();
 
       expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();
-      const table = screen.getByRole("table", { name: "Bậc giá so với giá tham chiếu" });
+      const table = screen.getByRole("table", { name: "Bậc giá so với khung giá" });
       expect(within(table).getAllByText("Đã duyệt")).toHaveLength(1);
       expect(within(table).getByText("Đạt")).toBeVisible();
       expect(within(table).queryByText("Cần duyệt")).not.toBeInTheDocument();
@@ -342,7 +343,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
         priceReview: review({ outcome }),
       });
       await screen.findByRole("heading", { name: "Dòng báo giá" });
-      expect(screen.queryByRole("table", { name: "Bậc giá so với giá tham chiếu" })).toBeNull();
+      expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
       expect(screen.queryByText("Cần duyệt")).not.toBeInTheDocument();
       expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();
     },

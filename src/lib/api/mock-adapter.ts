@@ -278,7 +278,6 @@ export function activateMockAdapter(): void {
     import("./mock-routes-customer-skus"),
     import("./mock-routes-sales-owner-access"),
     import("./mock-routes-customers"),
-    import("./mock-routes-customer-prices"),
     import("./mock-routes-standard-prices"),
     import("./mock-routes-payment"),
     import("./mock-routes-einvoice"),
@@ -307,7 +306,6 @@ export function activateMockAdapter(): void {
     import("./mock-routes-putaway-trips"),
     import("./mock-routes-bin-packing"),
     import("./mock-routes-freight"),
-    import("./mock-routes-pricing"),
     import("./mock-routes-distance-policy"),
     import("./mock-routes-assistant"),
     import("./mock-routes-work-queue"),
@@ -315,6 +313,7 @@ export function activateMockAdapter(): void {
     import("./mock-routes-bank-transactions"),
     import("./mock-routes-finance"),
     import("./mock-routes-handover-grants"),
+    import("./mock-routes-quote-round"),
   ]).then(
     ([
       { registerAllMockRoutes },
@@ -326,7 +325,6 @@ export function activateMockAdapter(): void {
       { registerCustomerSkuMockRoutes },
       { registerSalesOwnerAccessMockRoutes },
       { registerCustomerMockRoutes },
-      { registerCustomerPriceMockRoutes },
       { registerStandardPriceMockRoutes },
       { registerPaymentMockRoutes },
       { registerEInvoiceMockRoutes },
@@ -355,7 +353,6 @@ export function activateMockAdapter(): void {
       { registerPutawayTripMockRoutes },
       { registerBinPackingMockRoutes },
       { registerFreightMockRoutes },
-      { registerPricingMockRoutes },
       { registerDistancePolicyMockRoutes },
       { registerAssistantMockRoutes },
       { registerWorkQueueMockRoutes },
@@ -363,15 +360,17 @@ export function activateMockAdapter(): void {
       { registerBankTransactionMockRoutes },
       { registerFinanceMockRoutes },
       { registerHandoverGrantMockRoutes },
+      { registerQuoteRoundMockRoutes },
     ]) => {
       registerAllMockRoutes();
       // Hàng chờ chưa có dữ liệu mock (trang "Việc của bạn"): TRƯỚC module đơn — `/orders/...` tĩnh phải khớp trước `/orders/:id`
       registerWorkQueueMockRoutes();
+      // Đợt báo giá theo giá vốn (gói P1–P9): trước module đơn và WF-02 — mỗi gói điền ô của mình trong file đó
+      registerQuoteRoundMockRoutes();
       // Mẫu in theo SKU (D137): `/production-orders/sample-queue` phải khớp trước `/production-orders/:id` của module đơn
       registerProductionSampleMockRoutes();
       // Giá đặt xe và công tắc ghép đơn (VC-11, VC-13)
       registerFreightMockRoutes();
-      registerPricingMockRoutes();
       registerDistancePolicyMockRoutes();
       registerPutawayMockRoutes();
       registerPutawayTripMockRoutes();
@@ -394,7 +393,6 @@ export function activateMockAdapter(): void {
       // Sale phụ trách khách: `/customers/duplicates` phải khớp trước `/customers/:customerId`.
       registerSalesOwnerAccessMockRoutes();
       registerCustomerMockRoutes();
-      registerCustomerPriceMockRoutes();
       registerStandardPriceMockRoutes();
       registerPaymentMockRoutes();
       // Giao dịch ngân hàng SePay (K2); công nợ phải thu và màn tài chính (cùng điều kiện tập đợt với BE)

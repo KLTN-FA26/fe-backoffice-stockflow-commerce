@@ -1,18 +1,20 @@
 import { z } from "zod";
 
-import { MARGIN_CHANGE_FIELDS } from "@/constants/margin-policy";
+import {
+  MARGIN_CHANGE_FIELDS,
+  PRINT_PRODUCT_SHAPES,
+  PRINT_PRODUCT_TYPE_STATUSES,
+} from "@/constants/margin-policy";
+import { MARGIN_LAYERS, PRICE_ZONES } from "@/constants/quote-costing";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import {
-  MARGIN_LAYERS,
-  PRICE_ZONES,
-  PRINT_PRODUCT_SHAPES,
-  PRINT_PRODUCT_TYPE_STATUSES,
-} from "./pending-shared";
-
 // BE MarginPolicyService records; Jackson `non_null` drops null fields, so every nullable is omittedOrNull.
+
+/** An enum value the FE does not know yet reads "UNKNOWN" rather than breaking the page (the quote round's rule). */
+const tolerantEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.union([z.enum(values), z.string().transform((): "UNKNOWN" => "UNKNOWN")]);
 
 /** `DefaultView`: layer (a) and the settings of the cost flow. `costDigestTime` is a `LocalTime` ("08:00[:00]"). */
 export const marginDefaultsDto = z.object({
@@ -42,8 +44,8 @@ export const productTypeDto = z.object({
   printProductTypeId: z.string(),
   code: z.string(),
   name: z.string(),
-  shape: z.enum(PRINT_PRODUCT_SHAPES),
-  status: z.enum(PRINT_PRODUCT_TYPE_STATUSES),
+  shape: tolerantEnum(PRINT_PRODUCT_SHAPES),
+  status: tolerantEnum(PRINT_PRODUCT_TYPE_STATUSES),
   pair: omittedOrNull(typePairDto),
 });
 
@@ -56,13 +58,13 @@ export const marginPolicyDto = z.object({
 /** `ChangeView`: one logged change; a pair moves in min/target, any other field in value (digest time in minutes). */
 export const marginChangeDto = z.object({
   id: z.string(),
-  layer: z.enum(MARGIN_LAYERS),
+  layer: tolerantEnum(MARGIN_LAYERS),
   printProductTypeId: omittedOrNull(z.string()),
   printProductTypeName: omittedOrNull(z.string()),
   costSheetId: omittedOrNull(z.string()),
   sku: omittedOrNull(z.string()),
   minCartons: omittedOrNull(z.number().int()),
-  field: z.enum(MARGIN_CHANGE_FIELDS),
+  field: tolerantEnum(MARGIN_CHANGE_FIELDS),
   minBefore: omittedOrNull(z.number()),
   targetBefore: omittedOrNull(z.number()),
   minAfter: omittedOrNull(z.number()),
@@ -81,8 +83,8 @@ export const impactTierDto = z.object({
   sku: z.string(),
   cartons: z.number().int(),
   unitPrice: z.number(),
-  zoneBefore: z.enum(PRICE_ZONES),
-  zoneAfter: z.enum(PRICE_ZONES),
+  zoneBefore: tolerantEnum(PRICE_ZONES),
+  zoneAfter: tolerantEnum(PRICE_ZONES),
   floorBefore: z.number(),
   floorAfter: z.number(),
   suggestedBefore: z.number(),

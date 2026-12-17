@@ -3,7 +3,11 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
-import { MARGIN_POLICY_LABELS as L } from "@/constants/labels-margin-policy";
+import {
+  MARGIN_POLICY_LABELS as L,
+  PRINT_PRODUCT_SHAPE_LABELS,
+  PRINT_PRODUCT_TYPE_STATUS_LABELS,
+} from "@/constants/labels-margin-policy";
 import {
   MARGIN_POLICY_COLUMNS as C,
   MARGIN_POLICY_PAGES as PAGES,
@@ -17,7 +21,7 @@ import { SettingsTable } from "@/components/shared/SettingsTable";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import { typePairActions } from "../lifecycle";
-import { PRINT_PRODUCT_SHAPE_LABELS, PRINT_PRODUCT_TYPE_STATUS_LABELS } from "../pending-shared";
+import { labelOf } from "../selectors";
 import { RemovePairDialog } from "./RemovePairDialog";
 import { TypePairDialog } from "./TypePairDialog";
 
@@ -65,13 +69,17 @@ export function ProductTypesPanel({ types, defaults, canEdit }: ProductTypesPane
         pageKey={PAGES.types}
         columns={[
           { key: C.name, header: L.type, cell: (t) => t.name },
-          { key: C.shape, header: L.shape, cell: (t) => PRINT_PRODUCT_SHAPE_LABELS[t.shape] },
+          {
+            key: C.shape,
+            header: L.shape,
+            cell: (t) => labelOf(PRINT_PRODUCT_SHAPE_LABELS, t.shape),
+          },
           {
             key: C.status,
             header: L.status,
             cell: (t) => (
               <StatusTag tone={t.status === "ACTIVE" ? "positive" : "neutral"}>
-                {PRINT_PRODUCT_TYPE_STATUS_LABELS[t.status]}
+                {labelOf(PRINT_PRODUCT_TYPE_STATUS_LABELS, t.status)}
               </StatusTag>
             ),
           },

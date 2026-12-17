@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MARGIN_POLICY_PERMISSIONS as P } from "@/constants";
 import {
   MARGIN_POLICY_LABELS as L,
   MARGIN_POLICY_MESSAGES as M,
@@ -7,9 +8,10 @@ import {
 
 import { defaultForm, typePairForm } from "../form-schemas";
 import { marginActions, typePairActions } from "../lifecycle";
-import { MARGIN_POLICY_PERMISSIONS as P } from "../pending-shared";
 import { marginChangeDto, marginImpactDto, marginPolicyDto } from "../schemas";
 import {
+  changeFilterActive,
+  changeFilterParams,
   changeSubject,
   changeValue,
   defaultFormValues,
@@ -17,6 +19,7 @@ import {
   digestTime,
   impactKey,
   impactRows,
+  labelOf,
   minutesToTime,
 } from "../selectors";
 import { change, impact, policy, rawChange } from "./fixtures";
@@ -45,7 +48,10 @@ describe("margin policy contracts (MarginPolicyService records)", () => {
   });
   it("parses a change row and an impact as the BE serialises them", () => {
     expect(change({}).sku).toBeNull();
-    expect(marginChangeDto.safeParse(rawChange({ field: "UNKNOWN" })).success).toBe(false);
+    // an enum value the FE does not know yet reads "UNKNOWN" (tolerant), shown as a dash
+    const unknown = marginChangeDto.parse(rawChange({ field: "NEW_FIELD", layer: "NEW_LAYER" }));
+    expect([unknown.field, unknown.layer]).toEqual(["UNKNOWN", "UNKNOWN"]);
+    expect(labelOf(L.fields, unknown.field)).toBe(L.unknown);
     expect(marginImpactDto.parse(impact).quotes[0]?.salesName).toBeNull();
   });
 });
@@ -141,5 +147,20 @@ describe("gating by permission only (seed V20270420000400)", () => {
     expect(typePairActions(plain, true)).toEqual(["set"]);
     expect(typePairActions(paired, true)).toEqual(["edit", "remove"]);
     expect(typePairActions(paired, false)).toEqual([]);
+  });
+});
+
+describe("history filters (GET .../changes layer, from, to)", () => {
+  it("sends Vietnam days as instants, `to` exclusive at the next midnight; nothing when open", () => {
+    expect(changeFilterParams({ layer: null, from: "", to: "" })).toEqual({});
+    expect(
+      changeFilterParams({ layer: "PRODUCT_TYPE", from: "2026-12-01", to: "2026-12-31" }),
+    ).toEqual({
+      layer: "PRODUCT_TYPE",
+      from: "2026-11-30T17:00:00.000Z",
+      to: "2026-12-31T17:00:00.000Z",
+    });
+    expect(changeFilterActive({ layer: null, from: "", to: "" })).toBe(false);
+    expect(changeFilterActive({ layer: null, from: "", to: "2026-12-31" })).toBe(true);
   });
 });

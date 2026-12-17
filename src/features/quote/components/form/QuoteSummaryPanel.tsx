@@ -12,12 +12,12 @@ import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
 import { useCustomerCreditPosition } from "@/features/quote/queries";
-import { formLineVerdict } from "@/features/quote/carton-price";
+import { formLinePrice, verdictOfCheck } from "@/features/quote/carton-price";
 import { Card } from "@/components/shared/Card";
 
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
 import { skuLabel } from "./QuoteSkuField";
-import { usePriceReferences } from "./usePriceReferences";
+import { useQuotePriceCheck } from "./useLinePriceCheck";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { LinePriceVerdict } from "@/features/quote/selectors";
@@ -177,34 +177,33 @@ export function QuoteSummaryPanel({
   );
 }
 
-/** Kiểm giá xem trước của từng dòng đã chọn SKU (14 BR-10, F3 / F6) — dùng cho khung tóm tắt và nhãn nút gửi. */
+/**
+ * The BE's price check of every line that names a SKU (ADR-0021, `POST /quotes/price-check` in one call) — for the
+ * summary card and the send button's label. A line the form cannot measure yet (no whole cartons) reads "unknown".
+ */
 export function useLineVerdicts(
   form: UseFormReturn<QuoteFormValues>,
   customerId: string,
   customerSkus: readonly CustomerSku[],
-  thresholdPercent: number,
 ): LineVerdictRow[] {
   const lines = useWatch({ control: form.control, name: "lines" });
-  const lineSkus = (lines ?? []).map((line) => line.sku);
-  const references = usePriceReferences(customerId, lineSkus, customerSkus);
   const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
-  return (lines ?? []).flatMap((line, index) => {
+  const named = (lines ?? []).flatMap((line, index) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
-    if (!sku) return [];
+    return sku ? [{ index, sku, line, sent: formLinePrice(sku, line) }] : [];
+  });
+  const sent = named.flatMap((row) => (row.sent ? [row.sent] : []));
+  const check = useQuotePriceCheck(customerId, sent);
+  return named.map(({ index, sku, sent: request }) => {
     const option = bySku.get(sku);
     const name = option ? skuLabel(option) : null;
-    return [
-      {
-        lineNo: index + 1,
-        sku,
-        name: name && name !== sku ? name : null,
-        verdict: formLineVerdict(
-          line,
-          line.unitsPerCarton ?? option?.unitsPerCarton ?? null,
-          references[index] ?? { own: undefined, standard: undefined },
-          thresholdPercent,
-        ),
-      },
-    ];
+    const position = request ? sent.indexOf(request) + 1 : 0;
+    const tier = check?.tiers.find((item) => item.lineNo === position);
+    return {
+      lineNo: index + 1,
+      sku,
+      name: name && name !== sku ? name : null,
+      verdict: tier ? verdictOfCheck(tier.verdict) : "unknown",
+    };
   });
 }
