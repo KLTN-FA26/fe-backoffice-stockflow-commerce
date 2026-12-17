@@ -408,20 +408,53 @@ export const INVENTORY_ITEM_PERMISSIONS = {
 } as const;
 
 /**
- * Bảng giá riêng của khách hàng — resource `catalog-customer-prices` (BE `CustomerPriceController`,
- * `/api/v1/catalog/customer-prices`). Seed BE (baseline V20261111000000): SALES_MANAGER và SYSTEM_ADMIN đủ quyền
- * (kể cả DELETE); SALES_STAFF VIEW_PAGE / READ.
+ * Đợt báo giá theo giá vốn (BE PR #680, ADR-0021; seed V20270420000400, V20270420002410). Sale không giữ giá vốn lẫn %
+ * (biết sàn + % tối thiểu là suy ra giá vốn — KE-HOACH 3.9). Khách không có mã nào.
+ * - `sales-cost-sheets` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · CREATE: Kế toán, Admin.
  */
-export const CUSTOMER_PRICE_PERMISSIONS = {
-  viewPage: "catalog-customer-prices:VIEW_PAGE",
-  // GET /catalog/customer-prices?customerId=, GET …/{customerId}/{sku}
-  read: "catalog-customer-prices:READ",
-  // POST …/{customerId}/{sku}
-  create: "catalog-customer-prices:CREATE",
-  // PUT …/{customerId}/{sku} (thay toàn bộ, cần version)
-  update: "catalog-customer-prices:UPDATE",
-  // DELETE …/{customerId}/{sku}?version= (13 §4.2 bước 5)
-  delete: "catalog-customer-prices:DELETE",
+export const COST_SHEET_PERMISSIONS = {
+  viewPage: "sales-cost-sheets:VIEW_PAGE",
+  read: "sales-cost-sheets:READ",
+  create: "sales-cost-sheets:CREATE",
+} as const;
+
+/** `sales-margin-policies` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE (kể cả khung riêng): QLKD, Admin. */
+export const MARGIN_POLICY_PERMISSIONS = {
+  viewPage: "sales-margin-policies:VIEW_PAGE",
+  read: "sales-margin-policies:READ",
+  update: "sales-margin-policies:UPDATE",
+} as const;
+
+/** `production-plate-sets` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE: Điều phối SX, Admin. */
+export const PLATE_SET_PERMISSIONS = {
+  viewPage: "production-plate-sets:VIEW_PAGE",
+  read: "production-plate-sets:READ",
+  update: "production-plate-sets:UPDATE",
+} as const;
+
+/**
+ * `sales-cost-requests` (không có VIEW_PAGE): READ Sale (khách mình, BE kiểm), QLKD, Kế toán, Admin · CREATE / UPDATE
+ * ("Xin giá vốn", huỷ): Sale, QLKD, Admin. Trang `/admin/cost-requests` gate bằng READ.
+ */
+export const COST_REQUEST_PERMISSIONS = {
+  read: "sales-cost-requests:READ",
+  create: "sales-cost-requests:CREATE",
+  update: "sales-cost-requests:UPDATE",
+} as const;
+
+/** `reporting-margins` VIEW_PAGE/READ: QLKD, Kế toán, Admin (báo cáo biên, cả xuất XLSX). */
+export const MARGIN_REPORT_PERMISSIONS = {
+  viewPage: "reporting-margins:VIEW_PAGE",
+  read: "reporting-margins:READ",
+} as const;
+
+/**
+ * Lịch sử khách (V20270420002410): `sales-customer-history:READ` Sale (khách mình), QLKD, Kế toán, Admin;
+ * `sales-customer-history-margins:READ` (giá vốn lúc bán, biên) QLKD, Kế toán, Admin. Điều phối SX không có.
+ */
+export const CUSTOMER_HISTORY_PERMISSIONS = {
+  read: "sales-customer-history:READ",
+  marginsRead: "sales-customer-history-margins:READ",
 } as const;
 
 /**
@@ -631,11 +664,6 @@ export const PRODUCTION_SCHEDULE_PERMISSIONS = {
  */
 export const DELAY_ALERT_PERMISSIONS = {
   read: "delay-alerts:READ",
-} as const;
-
-/** Bảng giá theo khách — `catalog-customer-prices` (BE d215f6e, P7): Sales chỉ đọc. */
-export const CATALOG_CUSTOMER_PRICE_PERMISSIONS = {
-  read: "catalog-customer-prices:READ",
 } as const;
 
 /**
@@ -1026,7 +1054,13 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "fulfillment-load-plans": "Kế hoạch xếp xe",
   "warehouse-warehouses": "Danh mục kho",
   "warehouse-capacity": "Sức chứa kho",
-  "sales-pricing-settings": "Cài đặt giá",
+  "sales-cost-sheets": "Giá vốn & khung giá",
+  "sales-cost-requests": "Chờ giá vốn",
+  "sales-margin-policies": "Chính sách biên",
+  "production-plate-sets": "Bộ khuôn",
+  "reporting-margins": "Báo cáo biên",
+  "sales-customer-history": "Lịch sử khách",
+  "sales-customer-history-margins": "Biên theo khách",
   "sales-freight-budget-settings": "Tham số vận chuyển",
   "catalog-standard-prices": "Giá chuẩn",
 };

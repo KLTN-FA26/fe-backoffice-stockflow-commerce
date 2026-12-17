@@ -18,7 +18,6 @@ export const STORAGE_KEYS = {
   adminPickingConfig: "stockflow:admin:picking:config",
   adminCustomersConfig: "stockflow:admin:customers:config",
   adminCustomersColumns: "stockflow:admin:customers:columns",
-  adminCustomerPricesColumns: "stockflow:admin:customer-prices:columns",
   adminStandardPricesColumns: "stockflow:admin:standard-prices:columns",
   adminQuotesConfig: "stockflow:admin:quotes:config",
   adminQuotesColumns: "stockflow:admin:quotes:columns",

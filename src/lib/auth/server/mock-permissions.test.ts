@@ -12,7 +12,6 @@ import {
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
-  CUSTOMER_PRICE_PERMISSIONS,
   FULFILLMENT_PICK_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS as ITEM_PERMISSIONS,
   INVENTORY_ITEM_PERMISSIONS,
@@ -466,8 +465,7 @@ describe("Overview grants match backend seeds", () => {
   );
 });
 
-describe("Customer price grants after a real mock login (seed V20261017000510 + V20260919001600)", () => {
-  const CP = CUSTOMER_PRICE_PERMISSIONS;
+describe("Customer grants after a real mock login (seed V20260919001600; catalog-customer-prices dropped, V20270420002200)", () => {
   const LOOKUP = CUSTOMER_PERMISSIONS.read;
   const origin = "http://localhost:3000";
 
@@ -495,8 +493,6 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
     return myPermissionsSchema.parse(await response.json()).permissions;
   }
   const SALES_CUSTOMER_CODES: string[] = [
-    CP.viewPage,
-    CP.read,
     CUSTOMER_PERMISSIONS.viewPage,
     LOOKUP,
     CUSTOMER_PERMISSIONS.create,
@@ -509,26 +505,25 @@ describe("Customer price grants after a real mock login (seed V20261017000510 + 
 
   it.each([
     // SYSTEM_ADMIN (+ Warehouse Manager): mọi quyền FE khai báo
-    ["USER-ADMIN-01", [...Object.values(CP), ...SALES_CUSTOMER_CODES.slice(2)]],
-    // ECOMMERCE_ADMIN: VIEW_PAGE / READ / CREATE / UPDATE (+ DELETE của BE, FE chưa dùng) + tra khách
-    ["USER-ECAD-01", [...Object.values(CP), LOOKUP]],
-    // SALES_STAFF: bảng giá riêng chỉ xem; khách hàng xem / tạo / sửa (seed BE customer-customers cho SALES_STAFF)
+    ["USER-ADMIN-01", SALES_CUSTOMER_CODES],
+    // ECOMMERCE_ADMIN: chỉ tra khách
+    ["USER-ECAD-01", [LOOKUP]],
+    // SALES_STAFF: khách hàng xem / tạo / sửa (seed BE customer-customers cho SALES_STAFF)
     ["USER-SALE-01", SALES_CUSTOMER_CODES],
     ["USER-SALE-02", SALES_CUSTOMER_CODES],
     ["USER-SALE-03", SALES_CUSTOMER_CODES],
-    // ORDER_COORDINATOR (+ Warehouse Staff): chỉ READ — không VIEW_PAGE, không tra khách (khoảng trống G8 của BE)
-    ["USER-COORD-01", [CP.read]],
-    // Không có trong seed catalog-customer-prices / customer-customers
+    // Không có trong seed customer-customers (ORDER_COORDINATOR: không tra khách, khoảng trống G8 của BE)
+    ["USER-COORD-01", []],
     ["USER-PROC-01", []],
     ["USER-PLAN-01", []],
     ["USER-WH-01", []],
     ["USER-QC-01", []],
     ["USER-ACC-01", []],
-  ])("%s đăng nhập → quyền bảng giá / khách đúng seed BE", async (userId, expected) => {
+  ])("%s đăng nhập → quyền khách đúng seed BE", async (userId, expected) => {
     expect(customerCodes(await sessionPermissions(userId))).toEqual([...expected].sort());
   });
 
-  it("G quyền sản phẩm / mua hàng / hồ sơ hàng tồn không bị nới theo bảng giá", async () => {
+  it("G quyền sản phẩm / mua hàng / hồ sơ hàng tồn không bị nới", async () => {
     const procurement = await sessionPermissions("USER-PROC-01");
     expect(procurement).not.toContain(PRODUCT_PERMISSIONS.update);
     expect(procurement).not.toContain(PRODUCT_PERMISSIONS.read);
