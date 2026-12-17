@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
@@ -18,7 +19,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 
-import { COST_PERMISSIONS, COST_ROUTES } from "../../pending-shared";
 import { useExpiringSheets } from "../../queries";
 import { COST_SHEET_COPY, DASH, MONO } from "../shared";
 
@@ -59,7 +59,7 @@ const COLUMNS: ColumnDef<ExpiringSheet>[] = [
 /** "Sắp hết hạn": the BE's whole list (no paging) for N days, the policy's notice days by default. */
 export function ExpiringSheetTable() {
   const router = useRouter();
-  const canRead = useCan(COST_PERMISSIONS.sheetsRead);
+  const canRead = useCan(COST_SHEET_PERMISSIONS.read);
   const [days, setDays] = useState(String(COST_SHEET_LIMITS.expiringDefaultDays));
   const within = /^\d{1,4}$/.test(days) ? Number(days) : undefined;
   const query = useExpiringSheets(within, canRead);
@@ -95,7 +95,7 @@ export function ExpiringSheetTable() {
           columns={COLUMNS}
           rowKey={(s) => s.sheetId}
           caption={L.tabs.expiring}
-          onRowClick={(s) => router.push(COST_ROUTES.sheet(s.sheetId))}
+          onRowClick={(s) => router.push(ADMIN_ROUTES.costSheets.detail(s.sheetId))}
           pageSize={20}
           stickyHeader
           emptyState={

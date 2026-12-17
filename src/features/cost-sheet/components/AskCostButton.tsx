@@ -1,5 +1,6 @@
 "use client";
 
+import { COST_REQUEST_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Calculator } from "lucide-react";
@@ -16,7 +17,6 @@ import { Label } from "@/components/ui/label";
 import { costErrorMessage } from "../errors";
 import { askFormSchema, normalizeSku, parseCartonCounts } from "../input-schemas";
 import { useAskCost } from "../mutations";
-import { COST_PERMISSIONS } from "../pending-shared";
 import { NOTE } from "./shared";
 
 import type { CostRequest } from "../types";
@@ -44,7 +44,7 @@ export function AskCostButton({
   onAsked,
 }: AskCostButtonProps) {
   // UI only — the BE re-checks the permission and that the user acts for the customer
-  const canAsk = useCan(COST_PERMISSIONS.requestsCreate);
+  const canAsk = useCan(COST_REQUEST_PERMISSIONS.create);
   const [open, setOpen] = useState(false);
   const ask = useAskCost();
   const form = useForm<{ cartons: string }>({

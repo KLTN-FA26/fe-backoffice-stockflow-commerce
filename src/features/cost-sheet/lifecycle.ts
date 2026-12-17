@@ -7,8 +7,11 @@
  * (a sheet prices every count) | CANCELLED (Sales with a reason, its quote request closed, the SKU retired); both final.
  */
 
-import { COST_PERMISSIONS as P } from "./pending-shared";
-
+import {
+  COST_SHEET_PERMISSIONS,
+  MARGIN_POLICY_PERMISSIONS,
+  COST_REQUEST_PERMISSIONS,
+} from "@/constants";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { CostRequest, CostRequestStatus, CostSheet, CostSheetState } from "./types";
 
@@ -38,8 +41,8 @@ export type CostSheetAction = "extend" | "replace" | "override" | "removeOverrid
 export function costSheetActions(sheet: CostSheet, can: Can): CostSheetAction[] {
   if (sheet.status !== "ACTIVE" || sheet.state === "SUPERSEDED") return [];
   const actions: CostSheetAction[] = [];
-  if (can(P.sheetsCreate)) actions.push("extend", "replace");
-  if (can(P.marginUpdate)) {
+  if (can(COST_SHEET_PERMISSIONS.create)) actions.push("extend", "replace");
+  if (can(MARGIN_POLICY_PERMISSIONS.update)) {
     actions.push("override");
     if (sheet.override) actions.push("removeOverride");
   }
@@ -64,11 +67,11 @@ export function liveQuoteRequestOf(request: CostRequest): string | null {
 export function costRequestActions(request: CostRequest, can: Can): CostRequestAction[] {
   const actions: CostRequestAction[] = [];
   const open = request.status === "OPEN";
-  if (open && can(P.sheetsCreate)) {
+  if (open && can(COST_SHEET_PERMISSIONS.create)) {
     actions.push("enter");
     if (liveQuoteRequestOf(request)) actions.push("enterAll");
   }
-  if (request.revisionOf && can(P.sheetsRead)) actions.push("compare");
-  if (open && can(P.requestsUpdate)) actions.push("cancel");
+  if (request.revisionOf && can(COST_SHEET_PERMISSIONS.read)) actions.push("compare");
+  if (open && can(COST_REQUEST_PERMISSIONS.update)) actions.push("cancel");
   return actions;
 }

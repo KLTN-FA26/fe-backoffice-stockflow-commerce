@@ -12,6 +12,7 @@
 // slot P2 import
 
 // slot P3 import
+import { registerCostSheetMockRoutes } from "./mock-routes-cost-sheet";
 
 // slot P4 import
 
@@ -29,6 +30,7 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P1 call
   // slot P2 call
   // slot P3 call
+  registerCostSheetMockRoutes();
   // slot P4 call
   // slot P5 call
   // slot P6 call

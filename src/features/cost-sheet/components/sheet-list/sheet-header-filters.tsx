@@ -1,5 +1,8 @@
 "use client";
 
+import { MARGIN_LAYERS } from "@/constants/quote-costing";
+import { MARGIN_LAYER_LABELS, COST_SHEET_STATE_LABELS } from "@/constants/labels-quote-costing";
+import { COST_SHEET_LIST_STATES } from "../../local-constants";
 import { CUSTOMER_PERMISSIONS } from "@/constants";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { useCan } from "@/lib/auth/components/Can";
@@ -14,12 +17,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 
-import {
-  COST_SHEET_LIST_STATES,
-  COST_SHEET_STATE_BADGE,
-  MARGIN_LAYER_LABELS,
-  MARGIN_LAYERS,
-} from "../../pending-shared";
 import { NOTE } from "../shared";
 
 import type { ReactNode } from "react";
@@ -29,7 +26,7 @@ const L = COST_SHEET_LABELS;
 const F = L.filter;
 const STATE_OPTIONS = COST_SHEET_LIST_STATES.map((value) => ({
   value,
-  label: COST_SHEET_STATE_BADGE[value].label,
+  label: COST_SHEET_STATE_LABELS[value],
 }));
 const LAYER_OPTIONS = MARGIN_LAYERS.map((value) => ({ value, label: MARGIN_LAYER_LABELS[value] }));
 

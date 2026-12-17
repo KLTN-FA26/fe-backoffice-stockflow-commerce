@@ -5,16 +5,11 @@
  * nullable field is `nullish`.
  */
 
+import { COST_SHEET_STATES, MARGIN_LAYERS } from "@/constants/quote-costing";
+import { COST_SHEET_ORIGINS, COST_SHEET_STATUSES } from "./local-constants";
 import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
-
-import {
-  COST_SHEET_ORIGINS,
-  COST_SHEET_STATES,
-  COST_SHEET_STATUSES,
-  MARGIN_LAYERS,
-} from "./pending-shared";
 
 export const costSheetStateSchema = z.enum(COST_SHEET_STATES);
 export const marginLayerSchema = z.enum(MARGIN_LAYERS);

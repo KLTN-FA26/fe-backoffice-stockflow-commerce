@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_ROUTES } from "@/constants";
 import Link from "next/link";
 
 import { COST_SHEET_DETAIL_LABELS as D } from "@/constants/labels-cost-sheet";
@@ -7,7 +8,6 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import { activeSheetIdOf, costErrorMessage } from "../../errors";
 import { useExtendCostSheet } from "../../mutations";
-import { COST_ROUTES } from "../../pending-shared";
 
 import type { CostSheet } from "../../types";
 
@@ -42,7 +42,7 @@ export function ExtendSheetDialog({
             {costErrorMessage(extend.error)}{" "}
             {activeId && activeId !== sheet.id && (
               <Link
-                href={COST_ROUTES.sheet(activeId)}
+                href={ADMIN_ROUTES.costSheets.detail(activeId)}
                 className="text-accent-text font-medium hover:underline"
                 onClick={onClose}
               >

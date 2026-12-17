@@ -1,6 +1,7 @@
 /** Shapes the BE sends (`SheetView`, `RequestView`, `QuoteRequestEntry`), nulls left out as `non_null` does. */
 
-import { COST_PERMISSIONS as P } from "../pending-shared";
+import { BE_ROLE_SEED_GRANTS } from "@/lib/api/mock-role-seed-grants";
+import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
@@ -10,20 +11,17 @@ export const REQUEST_ID = "0193a000-0000-7000-8000-000000000101";
 export const QUOTE_REQUEST_ID = "0193a000-0000-7000-8000-000000000201";
 export const CUSTOMER_ID = "0193a000-0000-7000-8000-000000000301";
 
-/** Seed V20270420000400, per role (the test roles do not carry the new resources yet). */
+/** This package's codes out of a grant list (the test roles of `api-screen.tsx` do not carry them). */
+const costGrants = (codes: readonly PermissionCode[]) =>
+  codes.filter((code) => /^sales-(cost-sheets|cost-requests|margin-policies):/.test(code));
+
+/** The grants P0 copied from seed V20270420000400 / V20270420002410, per role. */
 export const GRANTS = {
-  ACCOUNTANT: [P.sheetsViewPage, P.sheetsRead, P.sheetsCreate, P.requestsRead],
-  SALES_MANAGER: [
-    P.sheetsViewPage,
-    P.sheetsRead,
-    P.marginUpdate,
-    P.requestsRead,
-    P.requestsCreate,
-    P.requestsUpdate,
-  ],
-  SALES_STAFF: [P.requestsRead, P.requestsCreate, P.requestsUpdate],
-  PRODUCTION_COORDINATOR: [P.sheetsViewPage, P.sheetsRead],
-} satisfies Record<string, PermissionCode[]>;
+  ACCOUNTANT: costGrants(MOCK_USER_GRANTS["USER-ACC-01"] ?? []),
+  SALES_MANAGER: costGrants(BE_ROLE_SEED_GRANTS.SALES_MANAGER),
+  SALES_STAFF: costGrants(BE_ROLE_SEED_GRANTS.SALES_STAFF),
+  PRODUCTION_COORDINATOR: costGrants(BE_ROLE_SEED_GRANTS.PRODUCTION_COORDINATOR),
+} satisfies Record<string, readonly PermissionCode[]>;
 
 const band = (cost: number, layer = "DEFAULT", min = 15, target = 30) => ({
   minMarkupPercent: min,

@@ -1,12 +1,12 @@
 "use client";
 
+import { MARGIN_LAYER_LABELS } from "@/constants/labels-quote-costing";
 import { COST_SHEET_DETAIL_LABELS } from "@/constants/labels-cost-sheet";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MARGIN_LAYER_LABELS } from "../../pending-shared";
 import { breaksAscending, percentText } from "../../selectors";
 import { NOTE } from "../shared";
 

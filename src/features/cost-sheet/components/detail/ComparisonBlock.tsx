@@ -1,13 +1,13 @@
 "use client";
 
-import { COMPARISON_LABELS as L } from "@/constants/labels-cost-sheet";
+import { PLATE_SET_STATUS_LABELS } from "@/constants/labels-quote-costing";
+import { COMPARISON_LABELS as L, PRINT_DIFFERENCE_LABELS } from "@/constants/labels-cost-sheet";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { PLATE_SET_STATUS_LABELS, PRINT_DIFFERENCE_LABELS } from "../../pending-shared";
 import { breaksAscending } from "../../selectors";
 import { DASH, MONO, NOTE } from "../shared";
 

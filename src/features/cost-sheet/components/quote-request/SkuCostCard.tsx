@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_ROUTES } from "@/constants";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -14,11 +15,10 @@ import { DetailPanel } from "@/components/shared/DetailPanel";
 import { StatusTag } from "@/components/shared/StatusTag";
 import { Button } from "@/components/ui/button";
 
-import { COST_ROUTES } from "../../pending-shared";
 import { breaksAscending, cartonsText, formForRequest } from "../../selectors";
 import { CostSheetFormFields } from "../form/CostSheetFormFields";
 import { useCostSheetForm } from "../form/useCostSheetForm";
-import { CostRequestStatusDot } from "../shared";
+import { CostRequestStatusTag } from "../shared";
 
 import type { QuoteRequestEntry, SheetSummary } from "../../types";
 
@@ -45,12 +45,14 @@ export function SkuCostCard({ entry }: { entry: QuoteRequestEntry }) {
     onSaved: (sheet) => setSavedId(sheet.id),
   });
   const idPrefix = `qr-${request.id}`;
+  // The BE keeps a SKU on the page once its sheet is saved (FULFILLED) or its request cancelled: no form then
+  const doneId = savedId ?? (request.status === "FULFILLED" ? (currentSheet?.id ?? null) : null);
 
   return (
     <DetailPanel
       title={request.sku}
       description={Q.asked(cartonsText(request.cartons))}
-      actions={<CostRequestStatusDot status={request.status} />}
+      actions={<CostRequestStatusTag status={request.status} />}
     >
       <div className="space-y-4">
         {request.revisionOf && (
@@ -60,17 +62,17 @@ export function SkuCostCard({ entry }: { entry: QuoteRequestEntry }) {
         )}
         {currentSheet && <SheetLine title={F.current} sheet={currentSheet} />}
         {revisionOfSheet && <SheetLine title={F.revisionSheet} sheet={revisionOfSheet} />}
-        {savedId ? (
+        {doneId ? (
           <p className="flex items-center gap-2 text-xs">
             <StatusTag tone="positive">{Q.done}</StatusTag>
             <Link
-              href={COST_ROUTES.sheet(savedId)}
+              href={ADMIN_ROUTES.costSheets.detail(doneId)}
               className="text-accent-text font-medium hover:underline"
             >
               {F.saved}
             </Link>
           </p>
-        ) : (
+        ) : request.status !== "OPEN" ? null : (
           <form
             className="space-y-4"
             onSubmit={(e) => {

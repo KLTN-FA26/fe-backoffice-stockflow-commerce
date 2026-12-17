@@ -1,9 +1,10 @@
 "use client";
 
+import { MARGIN_LAYER_LABELS, COST_SHEET_STATE_LABELS } from "@/constants/labels-quote-costing";
 import { useRouter } from "next/navigation";
 import { Calculator } from "lucide-react";
 
-import { CUSTOMER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS, CUSTOMER_PERMISSIONS } from "@/constants";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { useCan } from "@/lib/auth/components/Can";
@@ -11,12 +12,6 @@ import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 
-import {
-  COST_PERMISSIONS,
-  COST_ROUTES,
-  COST_SHEET_STATE_BADGE,
-  MARGIN_LAYER_LABELS,
-} from "../../pending-shared";
 import { usePrintProductTypes, useCostSheets } from "../../queries";
 import { COST_SHEET_COPY } from "../shared";
 import { COST_SHEET_COLUMNS, customerFilterColumn } from "./cost-sheet-columns";
@@ -57,7 +52,7 @@ export function CostSheetTable({
   paged: ReturnType<typeof usePagedList>;
 }) {
   const router = useRouter();
-  const canRead = useCan(COST_PERMISSIONS.sheetsRead);
+  const canRead = useCan(COST_SHEET_PERMISSIONS.read);
   const canPickCustomer = useCan(CUSTOMER_PERMISSIONS.read);
   const query = useCostSheets(
     { page: paged.apiPage, size: paged.pageSize, sort: paged.apiSort, ...filters.params },
@@ -98,7 +93,7 @@ export function CostSheetTable({
             ...chip(
               !!filters.state,
               S.state,
-              filters.state ? COST_SHEET_STATE_BADGE[filters.state].label : "",
+              filters.state ? COST_SHEET_STATE_LABELS[filters.state] : "",
               () => filters.set({ state: null }),
             ),
             ...chip(
@@ -128,7 +123,7 @@ export function CostSheetTable({
         canRead={canRead}
         columns={columns}
         rowKey={(s) => s.id}
-        onRowClick={(s) => router.push(COST_ROUTES.sheet(s.id))}
+        onRowClick={(s) => router.push(ADMIN_ROUTES.costSheets.detail(s.id))}
         noun="giá vốn"
         errorCopy={COST_SHEET_COPY}
         hasFilters={filters.hasFilters}

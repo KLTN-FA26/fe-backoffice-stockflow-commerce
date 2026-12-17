@@ -1,12 +1,13 @@
 "use client";
 
+import { COST_REQUEST_STATUSES } from "@/constants/quote-costing";
+import { COST_REQUEST_STATUS_LABELS } from "@/constants/labels-quote-costing";
 import { CUSTOMER_PERMISSIONS } from "@/constants";
 import { COST_REQUEST_LABELS } from "@/constants/labels-cost-request";
 import { useCan } from "@/lib/auth/components/Can";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { HeaderFilterPopover, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 
-import { COST_REQUEST_STATUS_BADGE, COST_REQUEST_STATUSES } from "../../pending-shared";
 import { NOTE } from "../shared";
 
 import type { ReactNode } from "react";
@@ -16,7 +17,7 @@ const L = COST_REQUEST_LABELS;
 const F = L.filter;
 export const STATUS_OPTIONS = COST_REQUEST_STATUSES.map((value) => ({
   value,
-  label: COST_REQUEST_STATUS_BADGE[value].label,
+  label: COST_REQUEST_STATUS_LABELS[value],
 }));
 export const OVERDUE_OPTIONS = [
   { value: "true", label: F.overdueOnly },

@@ -1,10 +1,13 @@
 "use client";
 
 import { COST_REQUEST_LABELS } from "@/constants/labels-cost-request";
+import {
+  COST_REQUEST_STATUS_LABELS,
+  COST_SHEET_STATE_LABELS,
+} from "@/constants/labels-quote-costing";
+import { COST_REQUEST_STATUS_TONES, COST_SHEET_STATE_TONES } from "@/constants/quote-costing";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
-import { StatusDot } from "@/components/shared/StatusDot";
-
-import { COST_REQUEST_STATUS_BADGE, COST_SHEET_STATE_BADGE } from "../pending-shared";
+import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 import type { CostRequestStatus, CostSheetState } from "../types";
@@ -29,12 +32,16 @@ export const MONO = "font-[family-name:var(--font-mono)]";
 export const NOTE = "text-ink-tertiary text-xs";
 export const DASH = "—";
 
-export function CostSheetStateDot({ state }: { state: CostSheetState }) {
-  const badge = COST_SHEET_STATE_BADGE[state];
-  return <StatusDot domain="order" status={badge.tone} label={badge.label} size="sm" />;
+export function CostSheetStateTag({ state }: { state: CostSheetState }) {
+  return (
+    <StatusTag tone={COST_SHEET_STATE_TONES[state]}>{COST_SHEET_STATE_LABELS[state]}</StatusTag>
+  );
 }
 
-export function CostRequestStatusDot({ status }: { status: CostRequestStatus }) {
-  const badge = COST_REQUEST_STATUS_BADGE[status];
-  return <StatusDot domain="order" status={badge.tone} label={badge.label} size="sm" />;
+export function CostRequestStatusTag({ status }: { status: CostRequestStatus }) {
+  return (
+    <StatusTag tone={COST_REQUEST_STATUS_TONES[status]}>
+      {COST_REQUEST_STATUS_LABELS[status]}
+    </StatusTag>
+  );
 }

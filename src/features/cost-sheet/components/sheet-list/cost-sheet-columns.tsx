@@ -1,3 +1,4 @@
+import { MARGIN_LAYER_LABELS } from "@/constants/labels-quote-costing";
 import { Filter } from "lucide-react";
 
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
@@ -6,9 +7,8 @@ import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
-import { MARGIN_LAYER_LABELS } from "../../pending-shared";
 import { breaksAscending } from "../../selectors";
-import { CostSheetStateDot, DASH, MONO } from "../shared";
+import { CostSheetStateTag, DASH, MONO } from "../shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CostSheet } from "../../types";
@@ -46,7 +46,7 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
     sortable: true,
     cell: (s) => <span className="tabular-nums">{formatDate(s.validUntil)}</span>,
   },
-  { key: "state", header: C.state, cell: (s) => <CostSheetStateDot state={s.state} /> },
+  { key: "state", header: C.state, cell: (s) => <CostSheetStateTag state={s.state} /> },
   {
     key: "layer",
     header: C.layer,

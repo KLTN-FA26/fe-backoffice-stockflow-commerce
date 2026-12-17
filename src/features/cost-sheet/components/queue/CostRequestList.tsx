@@ -1,10 +1,11 @@
 "use client";
 
+import { COST_STORAGE_KEYS } from "../../local-constants";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Inbox } from "lucide-react";
 
-import { CUSTOMER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, COST_REQUEST_PERMISSIONS, CUSTOMER_PERMISSIONS } from "@/constants";
 import { COST_REQUEST_LABELS } from "@/constants/labels-cost-request";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
@@ -14,7 +15,6 @@ import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import { costRequestActions, liveQuoteRequestOf } from "../../lifecycle";
-import { COST_PERMISSIONS, COST_ROUTES, COST_STORAGE_KEYS } from "../../pending-shared";
 import { useCostRequests } from "../../queries";
 import { COST_REQUEST_COPY } from "../shared";
 import { CancelCostRequestDialog } from "./CancelCostRequestDialog";
@@ -37,7 +37,7 @@ type Open = { kind: "enter" | "compare" | "cancel"; request: CostRequest } | nul
 
 function CostRequestListContent() {
   const router = useRouter();
-  const canRead = useCan(COST_PERMISSIONS.requestsRead);
+  const canRead = useCan(COST_REQUEST_PERMISSIONS.read);
   // UI only — the BE re-checks every action (and scopes Sales Staff to their customers)
   const can = usePermissionChecker();
   const canPickCustomer = useCan(CUSTOMER_PERMISSIONS.read);
@@ -64,7 +64,7 @@ function CostRequestListContent() {
         onEnter: (request) => setOpen({ kind: "enter", request }),
         onEnterAll: (r) => {
           const quoteRequestId = liveQuoteRequestOf(r);
-          if (quoteRequestId) router.push(COST_ROUTES.quoteRequest(quoteRequestId));
+          if (quoteRequestId) router.push(ADMIN_ROUTES.costRequests.quoteRequest(quoteRequestId));
         },
         onCompare: (request) => setOpen({ kind: "compare", request }),
         onCancel: (request) => setOpen({ kind: "cancel", request }),
@@ -152,7 +152,7 @@ function CostRequestListContent() {
 /** Chờ giá vốn (BR-Q20, BR-Q21): what Sales asked a cost for; the Accountant enters it, Sales may cancel. */
 export function CostRequestList() {
   return (
-    <PermissionBoundary permissions={[COST_PERMISSIONS.requestsRead]} variant="list">
+    <PermissionBoundary permissions={[COST_REQUEST_PERMISSIONS.read]} variant="list">
       <CostRequestListContent />
     </PermissionBoundary>
   );

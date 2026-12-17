@@ -1,3 +1,4 @@
+import { COST_REQUEST_SOURCE_KIND_LABELS } from "@/constants/labels-quote-costing";
 import { Ban, Calculator, Filter, GitCompare, Layers } from "lucide-react";
 
 import { COST_REQUEST_LABELS } from "@/constants/labels-cost-request";
@@ -5,9 +6,8 @@ import { formatDateTime } from "@/lib/format/date";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { COST_REQUEST_SOURCE_LABELS } from "../../pending-shared";
 import { cartonsText } from "../../selectors";
-import { CostRequestStatusDot, DASH, MONO, NOTE } from "../shared";
+import { CostRequestStatusTag, DASH, MONO, NOTE } from "../shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
@@ -51,7 +51,7 @@ export const COST_REQUEST_COLUMNS: ColumnDef<CostRequest>[] = [
       <ul className="space-y-0.5 text-xs">
         {r.sources.map((s) => (
           <li key={s.id} className={s.withdrawnAt ? "text-ink-tertiary line-through" : undefined}>
-            {COST_REQUEST_SOURCE_LABELS[s.kind]}
+            {COST_REQUEST_SOURCE_KIND_LABELS[s.kind]}
             {s.requestedByName ? ` · ${L.sourceBy(s.requestedByName)}` : ""}
           </li>
         ))}
@@ -69,7 +69,7 @@ export const COST_REQUEST_COLUMNS: ColumnDef<CostRequest>[] = [
       </span>
     ),
   },
-  { key: "status", header: C.status, cell: (r) => <CostRequestStatusDot status={r.status} /> },
+  { key: "status", header: C.status, cell: (r) => <CostRequestStatusTag status={r.status} /> },
 ];
 
 export interface RequestRowHandlers {

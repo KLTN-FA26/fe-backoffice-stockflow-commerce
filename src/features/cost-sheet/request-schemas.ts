@@ -4,19 +4,17 @@
  * A request carries no cost: Sales read it too.
  */
 
+import {
+  COST_REQUEST_STATUSES,
+  COST_REQUEST_CANCEL_KINDS,
+  COST_REQUEST_SOURCE_KINDS,
+  PLATE_SET_STATUSES,
+} from "@/constants/quote-costing";
+import { COST_SHEET_ORIGINS, COST_SHEET_STATUSES, PRINT_DIFFERENCES } from "./local-constants";
 import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 
-import {
-  COST_REQUEST_CANCEL_KINDS,
-  COST_REQUEST_SOURCE_KINDS,
-  COST_REQUEST_STATUSES,
-  COST_SHEET_ORIGINS,
-  COST_SHEET_STATUSES,
-  PLATE_SET_STATUSES,
-  PRINT_DIFFERENCES,
-} from "./pending-shared";
 import { costSheetStateSchema, plainBreakDtoSchema } from "./schemas";
 
 export const costRequestStatusSchema = z.enum(COST_REQUEST_STATUSES);

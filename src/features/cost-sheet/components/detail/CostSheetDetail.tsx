@@ -1,9 +1,14 @@
 "use client";
 
+import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import Link from "next/link";
 
-import { COMPARISON_LABELS, COST_SHEET_DETAIL_LABELS as D } from "@/constants/labels-cost-sheet";
+import {
+  COMPARISON_LABELS,
+  COST_SHEET_DETAIL_LABELS as D,
+  COST_SHEET_ORIGIN_LABELS,
+} from "@/constants/labels-cost-sheet";
 import { usePermissionChecker, useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate, formatDateTime } from "@/lib/format/date";
@@ -16,17 +21,16 @@ import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { costSheetActions } from "../../lifecycle";
-import { COST_PERMISSIONS, COST_ROUTES, COST_SHEET_ORIGIN_LABELS } from "../../pending-shared";
 import { useCostComparison, useCostSheet } from "../../queries";
 import { percentText } from "../../selectors";
-import { COST_SHEET_COPY, CostSheetStateDot, DASH, MONO, NOTE } from "../shared";
+import { COST_SHEET_COPY, CostSheetStateTag, DASH, MONO, NOTE } from "../shared";
 import { BreakBandTable } from "./BreakBandTable";
 import { ComparisonBlock } from "./ComparisonBlock";
 import { CostSheetHistory } from "./CostSheetHistory";
 import { SheetActions } from "./SheetActions";
 
 function CostSheetDetailContent({ id }: { id: string }) {
-  const canRead = useCan(COST_PERMISSIONS.sheetsRead);
+  const canRead = useCan(COST_SHEET_PERMISSIONS.read);
   // UI only — the BE re-checks sales-cost-sheets:CREATE and sales-margin-policies:UPDATE
   const can = usePermissionChecker();
   const query = useCostSheet(id, { enabled: canRead });
@@ -34,7 +38,7 @@ function CostSheetDetailContent({ id }: { id: string }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const sheet = query.data;
   useBreadcrumbLabel(id, sheet?.sku);
-  const back = { href: COST_ROUTES.sheets };
+  const back = { href: ADMIN_ROUTES.costSheets.list };
   if (!canRead)
     return <LoadErrorState error={null} kind="no-read" copy={COST_SHEET_COPY} back={back} />;
   if (query.isError)
@@ -53,7 +57,7 @@ function CostSheetDetailContent({ id }: { id: string }) {
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
         name={sheet.sku}
-        status={<CostSheetStateDot state={sheet.state} />}
+        status={<CostSheetStateTag state={sheet.state} />}
         meta={<span>{sheet.customerName ?? DASH}</span>}
         actions={<SheetActions sheet={sheet} actions={costSheetActions(sheet, can)} />}
       />
@@ -70,7 +74,7 @@ function CostSheetDetailContent({ id }: { id: string }) {
             {COST_SHEET_ORIGIN_LABELS[sheet.origin]}
             {sheet.sourceSheet && (
               <Link
-                href={COST_ROUTES.sheet(sheet.sourceSheet.id)}
+                href={ADMIN_ROUTES.costSheets.detail(sheet.sourceSheet.id)}
                 className={`${MONO} text-accent-text block font-medium hover:underline`}
               >
                 {sheet.sourceSheet.sku ?? D.facts.source}
@@ -125,7 +129,7 @@ function CostSheetDetailContent({ id }: { id: string }) {
 /** One cost sheet: per break its cost and band, the SKU's own band, the comparison, the history. */
 export function CostSheetDetail({ id }: { id: string }) {
   return (
-    <PermissionBoundary permissions={[COST_PERMISSIONS.sheetsViewPage]}>
+    <PermissionBoundary permissions={[COST_SHEET_PERMISSIONS.viewPage]}>
       <CostSheetDetailContent id={id} />
     </PermissionBoundary>
   );

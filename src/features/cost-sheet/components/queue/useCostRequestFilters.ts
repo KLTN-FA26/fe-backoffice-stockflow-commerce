@@ -1,8 +1,7 @@
 "use client";
 
+import { COST_REQUEST_STATUSES } from "@/constants/quote-costing";
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
-
-import { COST_REQUEST_STATUSES } from "../../pending-shared";
 
 import type { CostRequestStatus } from "../../types";
 

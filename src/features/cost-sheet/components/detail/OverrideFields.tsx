@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_ROUTES } from "@/constants";
 import Link from "next/link";
 
 import {
@@ -12,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { activeSheetIdOf } from "../../errors";
-import { COST_ROUTES } from "../../pending-shared";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { OverrideFormValues } from "../../input-schemas";
@@ -82,7 +82,7 @@ export function SupersededLink({
   if (!activeId || activeId === sheetId) return null;
   return (
     <Link
-      href={COST_ROUTES.sheet(activeId)}
+      href={ADMIN_ROUTES.costSheets.detail(activeId)}
       className="text-accent-text text-xs font-medium hover:underline"
       onClick={onNavigate}
     >

@@ -1,12 +1,12 @@
 "use client";
 
+import { ADMIN_ROUTES } from "@/constants";
 import { useRouter } from "next/navigation";
 
 import { COST_SHEET_FORM_LABELS as F } from "@/constants/labels-cost-sheet";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { emptyCostSheetForm, normalizeSku } from "../../input-schemas";
-import { COST_ROUTES } from "../../pending-shared";
 import { CostSheetFormFields } from "./CostSheetFormFields";
 import { useCostSheetForm } from "./useCostSheetForm";
 
@@ -37,7 +37,7 @@ export function EnterCostSheetDialog({
     initial: initial ?? emptyCostSheetForm(fixed),
     onSaved: (sheet) => {
       onClose();
-      if (!stayOnSave) router.push(COST_ROUTES.sheet(sheet.id));
+      if (!stayOnSave) router.push(ADMIN_ROUTES.costSheets.detail(sheet.id));
     },
   });
 

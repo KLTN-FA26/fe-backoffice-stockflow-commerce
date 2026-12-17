@@ -44,7 +44,7 @@ describe("Giá vốn — danh sách", () => {
       printProductTypeId: "pt-1",
     });
     const row = screen.getByText(sheet.sku).closest("tr") as HTMLElement;
-    expect(within(row).getByText("Còn hạn")).toBeInTheDocument();
+    expect(within(row).getByText("Còn hiệu lực")).toBeInTheDocument();
     expect(within(row).getByText("Mặc định")).toBeInTheDocument();
     expect(row.textContent).toMatch(/Từ 20 thùng: 1\.000\s*₫/);
   });

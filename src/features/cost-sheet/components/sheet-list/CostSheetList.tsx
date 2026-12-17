@@ -1,5 +1,7 @@
 "use client";
 
+import { COST_SHEET_PERMISSIONS } from "@/constants";
+import { COST_STORAGE_KEYS } from "../../local-constants";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
@@ -9,7 +11,6 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
-import { COST_PERMISSIONS, COST_STORAGE_KEYS } from "../../pending-shared";
 import { EnterCostSheetDialog } from "../form/EnterCostSheetDialog";
 import { CostSheetTable } from "./CostSheetTable";
 import { ExpiringSheetTable } from "./ExpiringSheetTable";
@@ -21,7 +22,7 @@ const SORTABLE = new Set(["sku", "validUntil", "enteredAt"]);
 
 function CostSheetListContent() {
   // UI only — the BE re-checks sales-cost-sheets:CREATE (the Accountant)
-  const canCreate = useCan(COST_PERMISSIONS.sheetsCreate);
+  const canCreate = useCan(COST_SHEET_PERMISSIONS.create);
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("sheets"));
   // `?create` opens the entry; `?create=<SKU>` comes from the queue with the SKU filled in
   const [createFor, setCreateFor] = useQueryState("create", parseAsString);
@@ -67,7 +68,7 @@ function CostSheetListContent() {
 /** Giá vốn & khung giá (ADR-0021): the sheets in force with their bands, and those about to expire. */
 export function CostSheetList() {
   return (
-    <PermissionBoundary permissions={[COST_PERMISSIONS.sheetsViewPage]} variant="list">
+    <PermissionBoundary permissions={[COST_SHEET_PERMISSIONS.viewPage]} variant="list">
       <CostSheetListContent />
     </PermissionBoundary>
   );

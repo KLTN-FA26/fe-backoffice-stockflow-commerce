@@ -206,3 +206,19 @@ export const COMPARISON_LABELS = {
   },
   loadFailed: "Không tải được so sánh",
 } as const;
+
+/** BE `CostSheet.Origin` (not in `labels-quote-costing.ts` yet). */
+export const COST_SHEET_ORIGIN_LABELS = {
+  ENTERED: "Nhập tay",
+  EXTENDED: "Gia hạn",
+  COPIED_FROM_PARENT: "Chép từ mã cũ",
+} as const;
+
+/** BE `PrintComparison.Difference` (not in `labels-quote-costing.ts` yet). */
+export const PRINT_DIFFERENCE_LABELS = {
+  METHOD: "Cách in",
+  LAYOUT: "Bố cục",
+  COLOUR_COUNT: "Số màu",
+  PLATE_COUNT: "Số khuôn",
+  INKS: "Màu mực",
+} as const;

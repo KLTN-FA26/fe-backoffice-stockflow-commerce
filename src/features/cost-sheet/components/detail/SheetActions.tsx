@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_ROUTES } from "@/constants";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FilePlus2, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
@@ -7,7 +8,6 @@ import { FilePlus2, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { COST_SHEET_DETAIL_LABELS } from "@/constants/labels-cost-sheet";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 
-import { COST_ROUTES } from "../../pending-shared";
 import { useSheetsOfSku } from "../../queries";
 import { breaksAscending, previousSheetOf } from "../../selectors";
 import { emptyCostSheetForm } from "../../input-schemas";
@@ -66,7 +66,7 @@ export function SheetActions({ sheet, actions }: { sheet: CostSheet; actions: Co
           onClose={close}
           onExtended={(next) => {
             close();
-            router.push(COST_ROUTES.sheet(next.id));
+            router.push(ADMIN_ROUTES.costSheets.detail(next.id));
           }}
         />
       )}

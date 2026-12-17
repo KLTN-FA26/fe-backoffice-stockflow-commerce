@@ -1,24 +1,43 @@
 /**
- * Mock routes — giá vốn & khung giá, hàng chờ giá vốn (BE `CostSheetController`, `MarginPolicyController`
- * margin-override, `CostRequestController`, `SkuComparisonController`). Chỉ dùng khi USE_MOCK=true. Đủ cho danh sách,
- * chi tiết, nhập, gia hạn, khung riêng, huỷ yêu cầu, trang theo yêu cầu báo giá; không kiểm quyền (adapter không có).
- * Đăng ký trong `activateMockAdapter()`: `import("./mock-routes-cost-pricing")` → `registerCostPricingMockRoutes()`.
+ * Mock routes of package P3 — cost sheets and their bands, the cost request queue (BE `CostSheetController`,
+ * `MarginPolicyController` margin-override, `CostRequestController`, `SkuComparisonController`). Sheets live in
+ * `mock-cost-store.ts`, so a sheet saved here moves what the quote form's mock price check answers. Each route checks
+ * the code its BE endpoint requires (`permissionGuard`). Registered by `mock-routes-quote-round.ts` (slot P3).
  */
 
 import type { AxiosRequestConfig } from "axios";
 
+import type { PermissionCode } from "@/lib/auth";
+import type { MockResponseShape } from "./mock-route-utils";
+
+import {
+  COST_REQUEST_PERMISSIONS,
+  COST_SHEET_PERMISSIONS,
+  MARGIN_POLICY_PERMISSIONS,
+} from "@/constants";
+
 import { registerMockRoute } from "./mock-adapter";
-import { costStore, MOCK_POLICY, skuFacts, type MockSheet } from "./mock-cost-pricing-store";
+import { mockCostRequests } from "./mock-cost-requests";
 import {
   activeSheetOf,
   comparisonOf,
   defaultValidUntil,
   missingOf,
+  newestSummaryOf,
   requestView,
   sheetView,
   stateOf,
-  summaryOf,
-} from "./mock-cost-pricing-views";
+} from "./mock-cost-sheet-views";
+import {
+  findMockCostSheetById,
+  mockCostSheets,
+  mockSkuFacts,
+  saveMockCostSheet,
+  setMockSkuBand,
+  type MockCostSheet,
+  type MockCostSheetRecord,
+} from "./mock-cost-store";
+import { permissionGuard } from "./mock-permission-guard";
 import { addDays, vnDay } from "./mock-quote-seed";
 import {
   bodyOf,
@@ -37,8 +56,9 @@ const superseded = (sku: string) =>
   fail(409, "COST_SHEET_SUPERSEDED", "Giá vốn này đã được thay", [], {
     activeSheetId: activeSheetOf(sku)?.id,
   });
-const findSheet = (config: AxiosRequestConfig) =>
-  costStore.sheets.find((s) => s.id === pathParams(config).id);
+const findSheet = (config: AxiosRequestConfig) => findMockCostSheetById(pathParams(config).id);
+/** `CostSheetShortcuts.EXPIRY_NOTICE_DAYS` default of `GET /cost-sheets/expiring`. */
+const NOTICE_DAYS = 30;
 const pageParams = (q: URLSearchParams) => ({
   page: Number(q.get("page") ?? 0),
   size: Number(q.get("size") ?? 20),
@@ -50,11 +70,11 @@ async function listSheets(config: AxiosRequestConfig) {
   if (state === "SUPERSEDED") return ok(pageOf([], 0, pageParams(q).size));
   const sku = q.get("sku")?.toUpperCase() ?? "";
   const within = q.get("expiringWithinDays");
-  const rows = costStore.sheets
+  const rows = mockCostSheets()
     .filter((s) => s.status === "ACTIVE")
     .filter((s) => !sku || s.sku.includes(sku))
     .filter((s) => !state || stateOf(s) === state)
-    .filter((s) => !q.get("customerId") || skuFacts(s.sku)?.customerId === q.get("customerId"))
+    .filter((s) => !q.get("customerId") || mockSkuFacts(s.sku)?.customerId === q.get("customerId"))
     .filter((s) => q.get("hasOwnBand") !== "true" || s.band !== null)
     .filter((s) => !q.get("layer") || (q.get("layer") === "SKU") === (s.band !== null))
     .filter(
@@ -67,12 +87,12 @@ async function listSheets(config: AxiosRequestConfig) {
 }
 
 async function expiring(config: AxiosRequestConfig) {
-  const days = Number(queryOf(config).get("withinDays") ?? MOCK_POLICY.noticeDays);
+  const days = Number(queryOf(config).get("withinDays") ?? NOTICE_DAYS);
   const until = addDays(vnDay(), days);
-  const rows = costStore.sheets
+  const rows = mockCostSheets()
     .filter((s) => stateOf(s) === "VALID" && s.validUntil <= until)
     .map((s) => {
-      const facts = skuFacts(s.sku);
+      const facts = mockSkuFacts(s.sku);
       return {
         sheetId: s.id,
         sku: s.sku,
@@ -90,24 +110,22 @@ async function expiring(config: AxiosRequestConfig) {
 }
 
 /** Saving a sheet replaces the SKU's sheet in force and fulfils the request it now covers (BR-Q21). */
-function save(next: MockSheet) {
-  for (const s of costStore.sheets)
-    if (s.sku === next.sku && s.status === "ACTIVE") s.status = "SUPERSEDED";
-  costStore.sheets.push(next);
-  for (const r of costStore.requests) {
+function save(next: MockCostSheet) {
+  saveMockCostSheet(next);
+  for (const r of mockCostRequests()) {
     if (r.sku === next.sku && r.status === "OPEN" && missingOf(r.cartons, r.sku).length === 0) {
       r.status = "FULFILLED";
       r.fulfilledAt = new Date().toISOString();
       r.version += 1;
     }
   }
-  return ok(sheetView(next, true), 201);
+  return ok(sheetView(findMockCostSheetById(next.id)!, true), 201);
 }
 
 async function enter(config: AxiosRequestConfig) {
   const body = bodyOf(config);
   const sku = text(body.sku).toUpperCase();
-  if (!skuFacts(sku))
+  if (!mockSkuFacts(sku))
     return fail(404, "CUSTOMER_SKU_NOT_FOUND", "Không tìm thấy SKU riêng của khách");
   const breaks = Array.isArray(body.breaks)
     ? (body.breaks as { minCartons: number; unitCost: number }[])
@@ -126,7 +144,6 @@ async function enter(config: AxiosRequestConfig) {
   return save({
     id: crypto.randomUUID(),
     sku,
-    status: "ACTIVE",
     origin: body.sourceSheetId ? "COPIED_FROM_PARENT" : "ENTERED",
     sourceSheetId: text(body.sourceSheetId) || null,
     validFrom,
@@ -144,8 +161,9 @@ async function extend(config: AxiosRequestConfig) {
   if (!sheet) return sheetNotFound();
   if (sheet.status !== "ACTIVE") return superseded(sheet.sku);
   if (bodyOf(config).version !== sheet.version) return optimisticLock();
+  const { status: _status, ...rest } = sheet;
   return save({
-    ...sheet,
+    ...rest,
     id: crypto.randomUUID(),
     origin: "EXTENDED",
     validFrom: vnDay(),
@@ -165,13 +183,13 @@ async function putOverride(config: AxiosRequestConfig) {
       { field: "reason", message: "Khung giá riêng của SKU phải ghi lý do" },
     ]);
   if (sheet.band && body.version !== sheet.band.version) return optimisticLock();
-  const kept = costStore.sheets.find((s) => s.band?.id === body.keptFromOverrideId)?.band;
+  const kept = mockCostSheets().find((s) => s.band?.id === body.keptFromOverrideId)?.band;
   if (body.keptFromOverrideId && !kept)
     return validationFailed("keptFromOverrideId", "Khung không hợp lệ");
   const breaks = Array.isArray(body.breaks)
     ? (body.breaks as { minCartons: number; min: number; target: number }[])
     : [];
-  sheet.band = {
+  setMockSkuBand(sheet.id, {
     id: sheet.band?.id ?? crypto.randomUUID(),
     min: kept?.min ?? Number(body.minMarkupPercent),
     target: kept?.target ?? Number(body.targetMarkupPercent),
@@ -180,8 +198,8 @@ async function putOverride(config: AxiosRequestConfig) {
     setAt: new Date().toISOString(),
     keptFromOverrideId: kept?.id ?? null,
     version: (sheet.band?.version ?? -1) + 1,
-  };
-  return ok(sheetView(sheet, true));
+  });
+  return ok(sheetView(findMockCostSheetById(sheet.id)!, true));
 }
 
 async function deleteOverride(config: AxiosRequestConfig) {
@@ -193,13 +211,13 @@ async function deleteOverride(config: AxiosRequestConfig) {
       { field: "note", message: "Khung giá riêng của SKU phải ghi lý do" },
     ]);
   if (!sheet.band || Number(q.get("version")) !== sheet.band.version) return optimisticLock();
-  sheet.band = null;
-  return ok(sheetView(sheet, true));
+  setMockSkuBand(sheet.id, null);
+  return ok(sheetView(findMockCostSheetById(sheet.id)!, true));
 }
 
 async function listRequests(config: AxiosRequestConfig) {
   const q = queryOf(config);
-  const rows = costStore.requests
+  const rows = mockCostRequests()
     .map(requestView)
     .filter((r) => !q.get("status") || r.status === q.get("status"))
     .filter((r) => !q.get("overdue") || String(r.overdue) === q.get("overdue"))
@@ -209,7 +227,7 @@ async function listRequests(config: AxiosRequestConfig) {
 }
 
 async function cancelRequest(config: AxiosRequestConfig) {
-  const req = costStore.requests.find((r) => r.id === pathParams(config).id);
+  const req = mockCostRequests().find((r) => r.id === pathParams(config).id);
   if (!req) return fail(404, "NOT_FOUND", "Không tìm thấy yêu cầu");
   const body = bodyOf(config);
   if (req.status !== "OPEN") return fail(409, "COST_REQUEST_NOT_OPEN", "Yêu cầu này không còn mở");
@@ -229,7 +247,7 @@ async function cancelRequest(config: AxiosRequestConfig) {
 async function ask(config: AxiosRequestConfig) {
   const body = bodyOf(config);
   const sku = text(body.sku).toUpperCase();
-  if (!skuFacts(sku))
+  if (!mockSkuFacts(sku))
     return fail(404, "CUSTOMER_SKU_NOT_FOUND", "Không tìm thấy SKU riêng của khách");
   const cartons = Array.isArray(body.cartons) ? (body.cartons as number[]) : [];
   if (
@@ -241,14 +259,14 @@ async function ask(config: AxiosRequestConfig) {
   const now = new Date().toISOString();
   const source = {
     id: crypto.randomUUID(),
-    kind: "SALES_ASK",
+    kind: "SALES_ASK" as const,
     quoteRequestId: null,
     quoteId: text(body.quoteId) || null,
     cartons,
     requestedAt: now,
     requestedByName: "Sale demo",
   };
-  const open = costStore.requests.find((r) => r.sku === sku && r.status === "OPEN");
+  const open = mockCostRequests().find((r) => r.sku === sku && r.status === "OPEN");
   if (open) {
     open.sources.push(source);
     open.cartons = [...new Set([...open.cartons, ...cartons])].sort((a, b) => a - b);
@@ -268,49 +286,132 @@ async function ask(config: AxiosRequestConfig) {
     cancelledAt: null,
     version: 0,
   };
-  costStore.requests.push(created);
+  mockCostRequests().push(created);
   return ok(requestView(created), 201);
 }
 
+/**
+ * `CostSheetShortcuts.byQuoteRequest`: every request a live source of the quote request names, in any status - open
+ * ones first, then by SKU - with the SKU's newest sheet in any state and the newest of the SKU it revises. A SKU saved
+ * stays listed, FULFILLED.
+ */
 async function byQuoteRequest(config: AxiosRequestConfig) {
   const { id } = pathParams(config);
-  const entries = costStore.requests
-    .filter((r) => r.status === "OPEN" && r.sources.some((s) => s.quoteRequestId === id))
-    .map((r) => ({
-      request: requestView(r),
-      currentSheet: summaryOf(activeSheetOf(r.sku)),
-      revisionOfSheet: null,
-    }));
+  const entries = mockCostRequests()
+    .filter((r) => r.sources.some((s) => s.quoteRequestId === id))
+    .sort(
+      (a, b) =>
+        Number(a.status !== "OPEN") - Number(b.status !== "OPEN") || a.sku.localeCompare(b.sku),
+    )
+    .map((r) => {
+      const view = requestView(r);
+      return {
+        request: view,
+        currentSheet: newestSummaryOf(r.sku),
+        revisionOfSheet: newestSummaryOf(view.revisionOf?.sku),
+      };
+    });
   return ok(entries);
 }
 
-export function registerCostPricingMockRoutes(): void {
-  registerMockRoute("GET", "/cost-sheets", listSheets);
-  registerMockRoute("GET", "/cost-sheets/expiring", expiring);
-  registerMockRoute("POST", "/cost-sheets", enter);
-  registerMockRoute("GET", "/cost-sheets/:id", async (c) => {
-    const sheet = findSheet(c);
-    return sheet ? ok(sheetView(sheet, true)) : sheetNotFound();
-  });
-  registerMockRoute("POST", "/cost-sheets/:id/extension", extend);
-  registerMockRoute("PUT", "/cost-sheets/:id/margin-override", putOverride);
-  registerMockRoute("DELETE", "/cost-sheets/:id/margin-override", deleteOverride);
-  registerMockRoute("GET", "/cost-sheets/:id/comparison", async (c) => {
-    const sheet = findSheet(c);
-    return sheet ? ok(comparisonOf(sheet.sku)) : sheetNotFound();
-  });
-  registerMockRoute("GET", "/customer-skus/:sku/cost-sheets", async (c) => {
-    const sku = pathParams(c).sku.toUpperCase();
-    const rows = costStore.sheets.filter((s) => s.sku === sku).reverse();
-    return ok(rows.map((s) => sheetView(s, false)));
-  });
-  registerMockRoute("GET", "/customer-skus/:sku/cost-copy-candidates", async () => ok([]));
-  registerMockRoute("GET", "/cost-requests", listRequests);
-  registerMockRoute("POST", "/cost-requests", ask);
-  registerMockRoute("POST", "/cost-requests/:id/cancellation", cancelRequest);
-  registerMockRoute("GET", "/cost-requests/by-quote-request/:id", byQuoteRequest);
-  registerMockRoute("GET", "/cost-requests/:id/comparison", async (c) => {
-    const req = costStore.requests.find((r) => r.id === pathParams(c).id);
-    return req ? ok(comparisonOf(req.sku)) : fail(404, "NOT_FOUND", "Không tìm thấy yêu cầu");
-  });
+/** BE `CostSheetShortcuts.copyCandidates`: the sheets in force of the SKU this one revises. */
+async function copyCandidates(config: AxiosRequestConfig) {
+  const facts = mockSkuFacts(pathParams(config).sku);
+  const parent = facts?.revisionOf ? activeSheetOf(facts.revisionOf) : undefined;
+  if (!facts || !parent) return ok([]);
+  const owner = mockSkuFacts(parent.sku);
+  return ok([
+    {
+      sheetId: parent.id,
+      sku: parent.sku,
+      customerSkuId: owner?.customerSkuId ?? "",
+      customerId: owner?.customerId ?? "",
+      customerName: owner?.customerName ?? null,
+      revisedBy: true,
+      sameCustomer: owner?.customerId === facts.customerId,
+      state: stateOf(parent),
+      validFrom: parent.validFrom,
+      validUntil: parent.validUntil,
+      breaks: parent.breaks,
+    },
+  ]);
+}
+
+const SHEET = COST_SHEET_PERMISSIONS;
+const REQUEST = COST_REQUEST_PERMISSIONS;
+const guard =
+  (code: PermissionCode, run: (config: AxiosRequestConfig) => Promise<MockResponseShape>) =>
+  (config: AxiosRequestConfig) =>
+    permissionGuard(code, () => run(config));
+
+const sheetOr404 = (
+  config: AxiosRequestConfig,
+  view: (sheet: MockCostSheetRecord) => unknown,
+): Promise<MockResponseShape> => {
+  const sheet = findSheet(config);
+  return Promise.resolve(sheet ? ok(view(sheet)) : sheetNotFound());
+};
+
+export function registerCostSheetMockRoutes(): void {
+  registerMockRoute("GET", "/cost-sheets", guard(SHEET.read, listSheets));
+  registerMockRoute("GET", "/cost-sheets/expiring", guard(SHEET.read, expiring));
+  registerMockRoute("POST", "/cost-sheets", guard(SHEET.create, enter));
+  registerMockRoute(
+    "GET",
+    "/cost-sheets/:id",
+    guard(SHEET.read, (c) => sheetOr404(c, (s) => sheetView(s, true))),
+  );
+  registerMockRoute("POST", "/cost-sheets/:id/extension", guard(SHEET.create, extend));
+  registerMockRoute(
+    "PUT",
+    "/cost-sheets/:id/margin-override",
+    guard(MARGIN_POLICY_PERMISSIONS.update, putOverride),
+  );
+  registerMockRoute(
+    "DELETE",
+    "/cost-sheets/:id/margin-override",
+    guard(MARGIN_POLICY_PERMISSIONS.update, deleteOverride),
+  );
+  registerMockRoute(
+    "GET",
+    "/cost-sheets/:id/comparison",
+    guard(SHEET.read, (c) => sheetOr404(c, (s) => comparisonOf(s.sku))),
+  );
+  registerMockRoute(
+    "GET",
+    "/customer-skus/:sku/cost-sheets",
+    guard(SHEET.read, async (c) => {
+      const sku = pathParams(c).sku.toUpperCase();
+      return ok(
+        mockCostSheets()
+          .filter((s) => s.sku === sku)
+          .map((s) => sheetView(s, false)),
+      );
+    }),
+  );
+  registerMockRoute(
+    "GET",
+    "/customer-skus/:sku/cost-copy-candidates",
+    guard(SHEET.read, copyCandidates),
+  );
+  registerMockRoute("GET", "/cost-requests", guard(REQUEST.read, listRequests));
+  registerMockRoute("POST", "/cost-requests", guard(REQUEST.create, ask));
+  registerMockRoute(
+    "POST",
+    "/cost-requests/:id/cancellation",
+    guard(REQUEST.update, cancelRequest),
+  );
+  registerMockRoute(
+    "GET",
+    "/cost-requests/by-quote-request/:id",
+    guard(SHEET.read, byQuoteRequest),
+  );
+  registerMockRoute(
+    "GET",
+    "/cost-requests/:id/comparison",
+    guard(SHEET.read, async (c) => {
+      const req = mockCostRequests().find((r) => r.id === pathParams(c).id);
+      return req ? ok(comparisonOf(req.sku)) : fail(404, "NOT_FOUND", "Không tìm thấy yêu cầu");
+    }),
+  );
 }
