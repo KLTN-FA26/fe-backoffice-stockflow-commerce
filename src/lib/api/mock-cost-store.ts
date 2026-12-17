@@ -135,3 +135,8 @@ export function mockVerdict(reading: MockBandReading, unitPrice: number | null):
 
 /** Whether a verdict sends the quote to the Sales Manager (below the floor). */
 export const mockNeedsApproval = (verdict: PriceCheckVerdict) => verdict === "BELOW_FLOOR";
+
+/** Takes the SKU's sheet away (tests of a SKU with no cost: its breaks read NO_COST). */
+export function dropMockCostSheet(sku: string): void {
+  sheets = sheets.filter((item) => item.sku.toUpperCase() !== sku.trim().toUpperCase());
+}

@@ -80,12 +80,13 @@ describe("Quote form — round 5", () => {
     const table = screen.getByRole("table", { name: "Các dòng báo giá" });
     // Kế hoạch 2 bước 5: required columns carry "*" (hidden from screen readers, which hear "(bắt buộc)").
     expect(within(table).getByRole("columnheader", { name: "Thùng (bắt buộc)" })).toBeVisible();
-    expect(
-      within(table).getByRole("columnheader", { name: "Giá / thùng (đ) (bắt buộc)" }),
-    ).toBeVisible();
-    // An SKU chosen with no cartons / price yet: a short reminder under each, nothing locked.
+    // ADR-0021: the price is not required - a blank one is saved at the band's suggestion.
+    expect(within(table).getByRole("columnheader", { name: "Giá / thùng (đ)" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá sàn" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá đề xuất" })).toBeVisible();
+    // An SKU chosen with no cartons yet: a short reminder, nothing locked.
     expect(screen.getByText("Thiếu số thùng")).toBeInTheDocument();
-    expect(screen.getByText("Thiếu giá")).toBeInTheDocument();
+    expect(screen.queryByText("Thiếu giá")).toBeNull();
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
     // ADR-0021: the suggested price of the band at the line's cartons.
     await userEvent.click(
@@ -227,10 +228,9 @@ describe("kế hoạch 2 — thứ bậc thị giác của form báo giá", () =
     renderCreate({ unitsPerCarton: 1000 });
     await screen.findByText("Ly 12oz xanh");
     const lines = screen.getByRole("region", { name: "Dòng hàng" }).querySelector("header");
-    // One line, its SKU chosen: cartons and price missing.
-    expect(lines).toHaveTextContent("Còn thiếu 2");
+    // One line, its SKU chosen: cartons missing (a blank price is not, ADR-0021: the BE saves its suggestion).
+    expect(lines).toHaveTextContent("Còn thiếu 1");
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
-    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1250000");
     await waitFor(() => expect(lines).toHaveTextContent("Xong"));
   });
 });

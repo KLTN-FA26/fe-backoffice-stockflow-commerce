@@ -108,11 +108,9 @@ export const quoteLineInputSchema = z
       return;
     }
     // Dòng lập trước F3 còn bậc giá: giữ nguyên, BE kiểm như cũ.
-    if (line.tiers.length > 0) {
-      refineLegacyTiers(line, ctx);
-      return;
-    }
-    ctx.addIssue({ code: "custom", path: ["cartonPrice"], message: PRICE.required });
+    if (line.tiers.length > 0) refineLegacyTiers(line, ctx);
+    // Ô giá trống được (ADR-0021, `QuoteService.suggestedTiers`): BE lưu giá đề xuất của khung giá, hoặc để dòng chưa có
+    // giá khi chưa có giá vốn (nháp lưu được, gửi bị từ chối).
   });
 
 /** Lỗi của ô giá một thùng: số nguyên VND ≥ 1, ≤ 15 chữ số, chia hết cho số cái / thùng khi biết (F3). */

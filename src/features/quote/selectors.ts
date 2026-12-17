@@ -3,6 +3,8 @@
  * form và luôn ghi rõ "tạm tính"; số chốt luôn đọc lại từ `proposed` / `accepted` của BE.
  */
 
+import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
+
 import type { CustomerApiStatus } from "@/constants";
 import type { Quote, QuoteLine, QuoteTier, QuoteTotals, QuoteTransition } from "./types";
 
@@ -104,11 +106,15 @@ export function unpricedPlateFees(quote: Pick<Quote, "fees">): number {
  * báo ngay trên nút.
  */
 export function sendBlockReason(
-  quote: Pick<Quote, "fees" | "priced" | "validUntil"> & {
-    lines: readonly Pick<QuoteLine, "lineNo" | "sku" | "taxRate">[];
-  },
+  quote: Pick<Quote, "fees" | "priced" | "validUntil"> &
+    Partial<Pick<Quote, "priceCheck">> & {
+      lines: readonly Pick<QuoteLine, "lineNo" | "sku" | "taxRate">[];
+    },
 ): string | null {
   if (unpricedPlateFees(quote) > 0) return "Chưa nhập phí khuôn — sửa báo giá để nhập";
+  // ADR-0021 (BE `requirePricingReady`, 409 QUOTE_PRICING_NOT_READY): a break or a plate fee with no cost to price it.
+  if (quote.priceCheck && !quote.priceCheck.snapshot && !quote.priceCheck.ready)
+    return QUOTE_FORM_PRICING_LABELS.send.blockNotReady;
   if (!quote.priced) return "Còn dòng chưa có giá";
   // BE `Quote.send`: dòng / phí chưa có thuế suất → 409 QUOTE_TAX_CLASS_MISSING.
   const noTaxLine = quote.lines.find((line) => line.taxRate == null);

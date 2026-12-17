@@ -8,6 +8,7 @@
  */
 
 // slot P1 import
+import { registerQuoteFormMockRoutes } from "./mock-routes-quote-form";
 
 // slot P2 import
 
@@ -27,6 +28,7 @@
 
 export function registerQuoteRoundMockRoutes(): void {
   // slot P1 call
+  registerQuoteFormMockRoutes();
   // slot P2 call
   // slot P3 call
   // slot P4 call
