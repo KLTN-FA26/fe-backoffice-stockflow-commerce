@@ -9,7 +9,10 @@
  * The default policy is the BE seed's: 10% / 30%, step 1 (V20270420000100).
  */
 
+import { currentPolicy, mockCompanyPair, mockPairOfSku, resetMockPolicy } from "./mock-cost-policy";
 import { TSM_SKU, XANH_SKU } from "./mock-quote-seed";
+
+import type { MockMarginPair, MockPolicyState } from "./mock-cost-policy";
 
 import type { PriceCheckVerdict } from "@/constants/quote-costing";
 
@@ -26,14 +29,6 @@ export interface MockCostSheet {
   /** Last valid Vietnam day, `YYYY-MM-DD`. */
   validUntil: string;
 }
-
-/** BE seed of `ordering.margin_policy` (company default). */
-export const MOCK_MARGIN_POLICY = {
-  minMarkupPercent: 10,
-  targetMarkupPercent: 30,
-  roundingStep: 1,
-  costValidityDays: 30,
-} as const;
 
 /**
  * Far ahead on purpose: tests pin the clock at many dates (2026-11 ... 2099), and a seed validity counted from the real
@@ -77,6 +72,7 @@ let sheets = seed();
 /** Back to the seed (tests). */
 export function resetMockCosts(): void {
   sheets = seed();
+  resetMockPolicy();
 }
 
 /** The SKU's sheet in force (one per SKU), or null. */
@@ -101,9 +97,15 @@ export type MockBandReading =
   | { band: MockBand; missing: null }
   | { band: null; missing: "NO_COST" | "COST_EXPIRED" | "BELOW_LOWEST_BREAK" };
 
-/** BE `PriceBand.of`: floor and suggested per unit, whole VND. */
-export function bandOfCost(unitCost: number): Omit<MockBand, "costValidUntil"> {
-  const { minMarkupPercent, targetMarkupPercent, roundingStep } = MOCK_MARGIN_POLICY;
+/**
+ * BE `PriceBand.of`: floor and suggested per unit, whole VND. Without `pair`, the company's pair and step in force (P4:
+ * what the margin policy page saved).
+ */
+export function bandOfCost(
+  unitCost: number,
+  pair: MockMarginPair = mockCompanyPair(),
+): Omit<MockBand, "costValidUntil"> {
+  const { minMarkupPercent, targetMarkupPercent, roundingStep } = pair;
   return {
     unitCost,
     floor: Math.ceil((unitCost * (100 + minMarkupPercent)) / 100),
@@ -113,7 +115,11 @@ export function bandOfCost(unitCost: number): Omit<MockBand, "costValidUntil"> {
 }
 
 /** The band of `sku` at `cartons` (BE `CostBands.read`), or why there is none. */
-export function mockBandAt(sku: string, cartons: number): MockBandReading {
+export function mockBandAt(
+  sku: string,
+  cartons: number,
+  policy: MockPolicyState = currentPolicy(),
+): MockBandReading {
   const sheet = findMockCostSheet(sku);
   if (!sheet) return { band: null, missing: "NO_COST" };
   if (sheet.validUntil < new Date().toISOString().slice(0, 10))
@@ -122,7 +128,13 @@ export function mockBandAt(sku: string, cartons: number): MockBandReading {
     .sort((a, b) => b.minCartons - a.minCartons)
     .find((item) => item.minCartons <= cartons);
   if (!hit) return { band: null, missing: "BELOW_LOWEST_BREAK" };
-  return { band: { ...bandOfCost(hit.unitCost), costValidUntil: sheet.validUntil }, missing: null };
+  return {
+    band: {
+      ...bandOfCost(hit.unitCost, mockPairOfSku(sku, policy)),
+      costValidUntil: sheet.validUntil,
+    },
+    missing: null,
+  };
 }
 
 /** BE `QuoteFloorCheck` as Sales read it (`forSales`: BELOW_COST reads BELOW_FLOOR). Per unit. */
@@ -135,3 +147,13 @@ export function mockVerdict(reading: MockBandReading, unitPrice: number | null):
 
 /** Whether a verdict sends the quote to the Sales Manager (below the floor). */
 export const mockNeedsApproval = (verdict: PriceCheckVerdict) => verdict === "BELOW_FLOOR";
+
+// P4: the margin policy every band reads lives beside this store, in `mock-cost-policy.ts` (one store, two files).
+export * from "./mock-cost-policy";
+
+/** `PriceZone.of` (staff side: BELOW_COST kept). */
+export function mockZone(band: MockBand, unitPrice: number) {
+  if (unitPrice >= band.suggested) return "AT_OR_ABOVE_SUGGESTED" as const;
+  if (unitPrice >= band.floor) return "DISCRETION" as const;
+  return unitPrice >= band.unitCost ? ("BELOW_FLOOR" as const) : ("BELOW_COST" as const);
+}
