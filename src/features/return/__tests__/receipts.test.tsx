@@ -81,7 +81,7 @@ describe("RMA → return receipt", () => {
     const user = userEvent.setup();
     renderReturnScreen(<ReturnReceiptList />, "?create=true&returnRequestId=ret-1");
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("combobox", { name: /Kho nhận/ }));
+    await user.click(await within(dialog).findByRole("combobox", { name: /Kho nhận/ }));
     await user.click(await screen.findByRole("option", { name: "Kho Bình Dương" }));
     await user.click(within(dialog).getByRole("combobox", { name: /Khu cách ly/ }));
     expect(screen.queryByRole("option", { name: /WH1-STG1/ })).toBeNull();
@@ -94,6 +94,50 @@ describe("RMA → return receipt", () => {
       }),
     );
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/receipts/returns/gr-1"));
+  });
+
+  it("RMA naming its warehouse: the warehouse is filled in from it, not chosen; its only quarantine area too", async () => {
+    const create = vi.fn((_body: unknown) => receiptJson());
+    const layout = vi.fn(() => ({
+      areas: [
+        {
+          code: "QC01",
+          type: "QUARANTINE",
+          name: "Cách ly",
+          usable: true,
+          locationCode: "WH2-QC01",
+        },
+      ],
+    }));
+    mockReturnApi(WAREHOUSE_GRANTS, {
+      get: {
+        "/goods-receipts/returns": () => bePage([]),
+        // BE nêu kho đã xuất đơn của yêu cầu — nơi nó mở phiếu
+        "/returns": () =>
+          bePage([returnRowJson({ status: "AWAITING_RETURN", warehouseId: "wh-2" })]),
+        "/fulfillment/shipments": () => bePage([]),
+        "/warehouses": () =>
+          bePage([
+            { id: "wh-1", prefix: "WH1", name: "Kho Bình Dương" },
+            { id: "wh-2", prefix: "WH2", name: "Kho Hà Nội" },
+          ]),
+        "/warehouses/wh-2/layout": layout,
+      },
+      post: { "/goods-receipts/returns": (_p, body) => create(body) },
+    });
+    const user = userEvent.setup();
+    renderReturnScreen(<ReturnReceiptList />, "?create=true&returnRequestId=ret-1");
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByDisplayValue("Kho Hà Nội")).toHaveAttribute("readonly");
+    expect(within(dialog).queryByRole("combobox", { name: /Kho nhận/ })).toBeNull();
+    await waitFor(() => expect(layout).toHaveBeenCalled());
+    await user.click(within(dialog).getByRole("button", { name: "Lập phiếu" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith({
+        returnRequestId: "ret-1",
+        quarantineLocationCode: "WH2-QC01",
+      }),
+    );
   });
 
   it("BE-23: a source with receiptDraftOpen is not offered — no second receipt while one is counted", async () => {
@@ -160,7 +204,7 @@ describe("RMA → return receipt", () => {
     const user = userEvent.setup();
     renderReturnScreen(<ReturnReceiptList />, "?create=true&returnRequestId=ret-1");
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("combobox", { name: /Kho nhận/ }));
+    await user.click(await within(dialog).findByRole("combobox", { name: /Kho nhận/ }));
     await user.click(await screen.findByRole("option", { name: "Kho Bình Dương" }));
     await user.click(within(dialog).getByRole("combobox", { name: /Khu cách ly/ }));
     await user.click(await screen.findByRole("option", { name: /WH1-QC01/ }));
