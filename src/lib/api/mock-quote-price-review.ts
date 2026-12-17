@@ -8,6 +8,7 @@
 import { mockBandAt, mockNeedsApproval, mockVerdict } from "./mock-cost-store";
 import { measureNow } from "./mock-quote-price-margins";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
+import { requotedFromOf } from "./mock-requote-store";
 import { text } from "./mock-route-utils";
 
 import type { PriceCheckVerdict } from "@/constants/quote-costing";
@@ -115,7 +116,7 @@ export function priceReviewView(quote: MockQuote) {
     priceReviewPending: quote.priceReviewPending ?? false,
     priceReview: asSalesRead(latest(quote)),
     priceCheck: quote.status === "DRAFT" ? priceCheckOf(quote) : null,
-    requotedFrom: null,
+    requotedFrom: requotedFromOf(quote.id),
   };
 }
 

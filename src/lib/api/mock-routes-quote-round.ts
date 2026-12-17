@@ -21,6 +21,7 @@ import { registerMarginPolicyMockRoutes } from "./mock-routes-margin-policy";
 import { registerPlateSetMockRoutes } from "./mock-routes-plate-sets";
 
 // slot P6 import
+import { registerCustomerHistoryMockRoutes } from "./mock-routes-customer-history";
 
 // slot P7 import
 import { registerMarginReportMockRoutes } from "./mock-routes-margin-report";
@@ -40,6 +41,7 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P5 call
   registerPlateSetMockRoutes();
   // slot P6 call
+  registerCustomerHistoryMockRoutes();
   // slot P7 call
   registerMarginReportMockRoutes();
   // slot P8 call

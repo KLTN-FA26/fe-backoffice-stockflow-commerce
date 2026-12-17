@@ -7,9 +7,11 @@ import {
   ORDER_LOADING_STARTED_NOTICE,
   ORDER_PERMISSIONS,
   ORDER_RELEASE_BLOCKER_LABELS,
+  QUOTE_PERMISSIONS,
 } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 
+import { RequoteAction } from "@/components/backoffice/RequoteAction";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 
 import { allowedOrderActions, orderActionContextOf } from "../lifecycle";
@@ -102,6 +104,12 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
   const menuCodes = [...PRIMARY_ORDER, ...DANGER_ORDER].filter(
     (code) => has(code) && code !== primary,
   );
+  // "Báo giá lại" (B3.1, BR-Q23; BE `RequoteService.fromOrder`): any order not cancelled, in the menu before the
+  // destructive items. UI-only — Backend phải re-check (409 REQUOTE_SOURCE_INVALID shows the BE's reason).
+  const requote = order.status !== "Cancelled" && can(QUOTE_PERMISSIONS.create);
+  const dangerFrom = menuCodes.findIndex((code) => DANGER_ORDER.includes(code));
+  const normalCodes = dangerFrom < 0 ? menuCodes : menuCodes.slice(0, dangerFrom);
+  const dangerCodes = dangerFrom < 0 ? [] : menuCodes.slice(dangerFrom);
   const render = (code: OrderActionCode) => {
     switch (code) {
       case "release":
@@ -129,14 +137,14 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
   // nút ▾ dính liền chứa các thao tác khác của đơn và các việc kho còn lại. Liên kết lô giao / chuyến xe / kế hoạch nằm
   // ở thẻ từng đợt giao, không ở đây.
   const renderActions = (links: readonly OrderFlowLinkItem[]) => {
-    if (actions.length === 0 && !createTaskHref && links.length === 0) return null;
+    if (actions.length === 0 && !createTaskHref && links.length === 0 && !requote) return null;
     const flowPrimary = !createTaskHref && !primary ? links[0] : undefined;
     const flowMenu = flowPrimary ? links.slice(1) : links;
     return (
       <ObjectActions
         split
         menuLabel="Thao tác khác với đơn hàng"
-        hasMenu={menuCodes.length > 0 || flowMenu.length > 0}
+        hasMenu={menuCodes.length > 0 || flowMenu.length > 0 || requote}
         primary={
           createTaskHref ? (
             <OrderCreateTaskLink href={createTaskHref} />
@@ -147,7 +155,17 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
           ) : undefined
         }
       >
-        {menuCodes.map((code) => (
+        {normalCodes.map((code) => (
+          <Fragment key={code}>{render(code)}</Fragment>
+        ))}
+        {requote && (
+          <RequoteAction
+            source={{ kind: "order", orderId: order.orderId }}
+            sourceNumber={order.orderNumber}
+            customerId={order.customerId}
+          />
+        )}
+        {dangerCodes.map((code) => (
           <Fragment key={code}>{render(code)}</Fragment>
         ))}
         {flowMenu.map((link) => (
@@ -177,10 +195,14 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
         </div>
       )}
       {guidance && <p className="text-ink-secondary text-xs">{guidance}</p>}
-      {actions.length === 0 && blockers.length === 0 && !guidance && !createTaskHref && (
-        // Không hiện chữ trên header (nút "⋯" / nút chính đã đủ); screen reader vẫn được nghe vì sao không có thao tác
-        <p className="sr-only">{noActionReason(order, can)}</p>
-      )}
+      {actions.length === 0 &&
+        blockers.length === 0 &&
+        !guidance &&
+        !createTaskHref &&
+        !requote && (
+          // Không hiện chữ trên header (nút "⋯" / nút chính đã đủ); screen reader vẫn được nghe vì sao không có thao tác
+          <p className="sr-only">{noActionReason(order, can)}</p>
+        )}
     </section>
   );
 }
