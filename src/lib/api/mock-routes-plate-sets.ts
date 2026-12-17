@@ -15,6 +15,14 @@ import type { AxiosRequestConfig } from "axios";
 
 const PATH = "/plate-sets";
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** BE `PlateUsageQuery.page` `expiringWithinDays`: IN_USE, not expired, keep-until day on or before today + N. */
+function expiringWithin(set: MockPlateSet, days: number): boolean {
+  if (set.status !== "IN_USE" || set.expired || !set.keepUntil) return false;
+  const until = new Date(`${today()}T00:00:00Z`);
+  until.setUTCDate(until.getUTCDate() + days);
+  return set.keepUntil <= until.toISOString().slice(0, 10);
+}
 const stateInvalid = (details: Record<string, unknown> = {}) =>
   fail(409, "PLATE_SET_STATE_INVALID", "The plate set's status does not allow this", [], details);
 const invalid = (field: string, code: string) =>
@@ -100,6 +108,7 @@ export function registerPlateSetMockRoutes(): void {
     const status = q.get("status");
     const sku = (q.get("sku") ?? "").toLowerCase();
     const holderId = q.get("holderId");
+    const within = q.get("expiringWithinDays");
     const rows = mockPlateSets()
       .filter((set) =>
         !status
@@ -109,7 +118,8 @@ export function registerPlateSetMockRoutes(): void {
             : set.status === status,
       )
       .filter((set) => !sku || set.skus.some((item) => item.sku.toLowerCase().includes(sku)))
-      .filter((set) => !holderId || set.holderId === holderId);
+      .filter((set) => !holderId || set.holderId === holderId)
+      .filter((set) => within === null || expiringWithin(set, Number(within)));
     return ok(
       paginatePage(rows.map(list), Number(q.get("page")) || 0, Number(q.get("size")) || 20),
     );

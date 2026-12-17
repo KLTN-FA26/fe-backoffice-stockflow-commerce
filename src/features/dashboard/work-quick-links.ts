@@ -1,4 +1,7 @@
-/** Dòng "Mở nhanh" dưới lưới việc (và trong trạng thái "đã xử lý hết"): 3–4 danh sách thường dùng của mỗi bộ. */
+/**
+ * Dòng "Mở nhanh" dưới lưới việc (và trong trạng thái "đã xử lý hết"): 3–5 danh sách thường dùng của mỗi bộ; link ẩn
+ * khi người xem thiếu quyền trang đích, nên mỗi vai trò thường thấy 3–4.
+ */
 import { ADMIN_ROUTES, CHAT_PERMISSIONS, ORDER_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
 import {
   BANK_TRANSACTION_PERMISSIONS,
@@ -9,9 +12,12 @@ import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import {
+  COST_REQUEST_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
+  MARGIN_REPORT_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
+  PLATE_SET_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   SALES_CONTRACT_PERMISSIONS,
@@ -69,17 +75,21 @@ export const WORK_QUICK_LINKS: Record<WorkHomeProfile, readonly WorkQuickLink[]>
     page("customers", ADMIN_ROUTES.customers.list, CUSTOMER_PERMISSIONS),
     CHAT,
     page("orderProgress", ADMIN_ROUTES.orderProgress, PRODUCTION_SCHEDULE_PERMISSIONS),
+    page("marginReport", ADMIN_ROUTES.reports.margins, MARGIN_REPORT_PERMISSIONS),
   ],
   finance: [
     INSTALLMENTS,
     page("bankTransactions", BANK_TRANSACTION_ROUTES.list, BANK_TRANSACTION_PERMISSIONS),
     page("einvoices", EINVOICE_ROUTES.list, EINVOICE_PERMISSIONS),
     page("refunds", PAYMENT_ROUTES.refunds.list, PAYMENT_REFUND_PERMISSIONS),
+    // "Chờ giá vốn" không có VIEW_PAGE ở BE — trang mở bằng READ
+    link("costRequests", ADMIN_ROUTES.costRequests.list, COST_REQUEST_PERMISSIONS.read),
   ],
   operations: [
     page("receipts", ADMIN_ROUTES.receipts.list, GOODS_RECEIPT_PERMISSIONS),
     page("shipments", ADMIN_ROUTES.shipments.list, SHIPMENT_PERMISSIONS),
     page("loads", ADMIN_ROUTES.loads.list, SHIPMENT_PERMISSIONS),
     page("productionOrders", ADMIN_ROUTES.productionOrders.list, PRODUCTION_ORDER_PERMISSIONS),
+    page("plateSets", ADMIN_ROUTES.plateSets.list, PLATE_SET_PERMISSIONS),
   ],
 };

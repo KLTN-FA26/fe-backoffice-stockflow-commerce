@@ -26,6 +26,7 @@ import {
   DESIGN_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
+  PLATE_SET_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants/permissions";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
@@ -56,6 +57,7 @@ import { ProductionWorkspace } from "@/features/production-order/components/Prod
 import { QuoteList } from "@/features/quote";
 import { ReceiptList } from "@/features/receipt/components/ReceiptList";
 import { ReturnList, ReturnReceiptList } from "@/features/return";
+import { PlateSetList } from "@/features/plate-set";
 import { LoadList } from "@/features/shipping/components/LoadList";
 import { ShipmentList } from "@/features/shipping/components/ShipmentList";
 import { api } from "@/lib/api/client";
@@ -222,6 +224,11 @@ const TARGETS: Record<string, Target> = {
     extra: [DESIGN_PERMISSIONS.viewPage, DESIGN_PERMISSIONS.read, DESIGN_PERMISSIONS.approve],
     isTableCall: notCountCall,
   },
+  // Bộ khuôn: khoá URL `expiring` → BE `expiringWithinDays` (hàng "Khuôn sắp hết hạn" của Điều phối sản xuất)
+  [ADMIN_ROUTES.plateSets.list]: {
+    ui: () => <PlateSetList />,
+    extra: [PLATE_SET_PERMISSIONS.viewPage, PLATE_SET_PERMISSIONS.read],
+  },
 };
 
 /**
@@ -324,6 +331,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "design-review-rounds",
         "po-needed",
         "batches-releasable",
+        "plate-sets-expiring",
       ]),
     );
   });
