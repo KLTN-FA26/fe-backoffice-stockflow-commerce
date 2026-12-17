@@ -1,4 +1,4 @@
-import { PRICING_API as A } from "@/constants/pricing-settings";
+import { FREIGHT_DISTANCE_API as A } from "@/constants/freight-distance";
 
 import { api } from "@/lib/api/client";
 

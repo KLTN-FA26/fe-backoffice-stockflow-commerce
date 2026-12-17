@@ -7,12 +7,12 @@ import { QuoteCreate, QuoteEdit } from "..";
 import {
   CUSTOMER,
   CUSTOMER_ID,
-  QUOTE_ACCEPTED,
   QUOTE_DRAFT_PLATE_UNPRICED,
   QUOTE_ID,
   SKU,
 } from "../__fixtures__/quote-ds02";
 import { pickProject, PROJECT_ID, PROJECT_NAME, projectRoutes } from "./project-picker";
+import { priceCheckRoute } from "./price-check-answer";
 import { pickSku } from "./sku-picker";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
@@ -37,14 +37,6 @@ const skuRow = (sku: string, name: string) => ({
   unitsPerCarton: 1000,
 });
 const SKUS = [skuRow(SKU, "Ly 12oz xanh"), skuRow(OTHER, "Ly 16oz đỏ")];
-const PRICE = {
-  customerId: CUSTOMER_ID,
-  sku: SKU,
-  measure: "CARTON",
-  moq: 20,
-  tiers: QUOTE_ACCEPTED.lines[0]?.tiers ?? [],
-  version: 1,
-};
 const PROJECT_BOX = { name: "Dự án thiết kế" } as const;
 const SKU_BOX = { name: /Sản phẩm \(SKU riêng\)/ } as const;
 
@@ -54,10 +46,11 @@ function renderCreate(projectSkus: readonly string[], save?: () => unknown) {
       ...projectRoutes(projectSkus),
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => SKUS,
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => PRICE,
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${OTHER}`]: () => ({ ...PRICE, sku: OTHER }),
     },
-    post: { "/quotes": save ?? (() => QUOTE_DRAFT_PLATE_UNPRICED) },
+    post: {
+      "/quotes": save ?? (() => QUOTE_DRAFT_PLATE_UNPRICED),
+      ...priceCheckRoute({ floor: 1_000_000, suggested: 1_150_000 }),
+    },
   });
   renderScreen(<QuoteCreate />, "SALES_STAFF");
   return api;

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
-import { PRICING_MESSAGES } from "@/constants/labels-pricing-settings";
+import { SETTINGS_MESSAGES } from "@/constants/labels-settings";
 
 import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
@@ -173,7 +173,7 @@ describe("modal khai báo kho mới", () => {
       await userEvent.type(screen.getByRole("combobox", { name: ADDRESS_FIELD }), "x");
       await userEvent.keyboard("{Escape}");
       await userEvent.click(screen.getByRole("button", { name: L.form.submit }));
-      expect(await screen.findByText(PRICING_MESSAGES.point)).toBeVisible();
+      expect(await screen.findByText(SETTINGS_MESSAGES.point)).toBeVisible();
       await waitFor(() =>
         expect(screen.getByRole("combobox", { name: ADDRESS_FIELD })).toHaveFocus(),
       );

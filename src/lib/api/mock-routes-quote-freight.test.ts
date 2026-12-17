@@ -17,7 +17,7 @@ import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 import { resetWf02OrderMockStore } from "./mock-contract-orders";
-import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
+import { resetMockCosts } from "./mock-cost-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { customerAddresses, resetMockAddressBook } from "./mock-quote-address-book";
 import { resetMockBudgets } from "./mock-quote-budget";
@@ -104,7 +104,7 @@ beforeEach(() => {
   resetWarehouseMockStore();
   resetQuoteMockStore();
   resetWf02OrderMockStore();
-  resetCustomerPriceMockStore();
+  resetMockCosts();
   resetMockAddressBook();
   resetMockBudgets();
 });

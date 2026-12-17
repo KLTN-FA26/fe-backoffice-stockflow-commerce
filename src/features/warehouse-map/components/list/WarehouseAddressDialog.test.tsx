@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
-import { PRICING_MESSAGES } from "@/constants/labels-pricing-settings";
+import { SETTINGS_MESSAGES } from "@/constants/labels-settings";
 
 import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
@@ -78,7 +78,7 @@ describe("đặt địa chỉ kho một lần", () => {
     renderWithProviders(<WarehouseAddressDialog warehouse={WAREHOUSE} onClose={() => {}} />);
     expect(screen.getByRole("dialog", { name: L.setAddressOf("BDG") })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: L.form.addressConfirm }));
-    expect(await screen.findByText(PRICING_MESSAGES.point)).toBeVisible();
+    expect(await screen.findByText(SETTINGS_MESSAGES.point)).toBeVisible();
     await waitFor(() => expect(screen.getByRole("combobox", { name: FIELD })).toHaveFocus());
     expect(mutate).not.toHaveBeenCalled();
   }, 20_000);

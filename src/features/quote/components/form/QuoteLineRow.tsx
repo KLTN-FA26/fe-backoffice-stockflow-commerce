@@ -13,7 +13,7 @@ import { LineCartonsCell, LineMissing } from "./LineCartonsCell";
 import { LinePriceReference } from "./LinePriceReference";
 import { QuoteLineUnits } from "./QuoteLineUnits";
 import { QuoteSkuField } from "./QuoteSkuField";
-import { useLinePriceSuggestion } from "./useLinePriceSuggestion";
+import { useLinePriceCheck } from "./useLinePriceCheck";
 import { useQuoteLineState } from "./useQuoteLineState";
 
 import type { CustomerSku, QuoteFormValues } from "@/features/quote/types";
@@ -37,7 +37,6 @@ interface QuoteLineRowProps {
   skuLocked: boolean;
   canRemove: boolean;
   onRemove: () => void;
-  thresholdPercent: number;
   /** Ô đầu dòng thay số thứ tự (báo giá bổ sung: vai trò của dòng, flow audit 2026-12-03 §6.3). */
   lead?: ReactNode;
 }
@@ -62,7 +61,13 @@ export function QuoteLineRow({
     skuLocked,
     unitsPerCarton,
   );
-  const price = useLinePriceSuggestion(customerId, sku, skus);
+  // The suggested carton price of the line's band at its cartons (empty price asks the BE for it, ADR-0021)
+  const suggestion = useLinePriceCheck(customerId, sku, String(line?.cartons ?? ""), "");
+  const price = {
+    suggested: suggestion.line?.suggestedCartonPrice ?? null,
+    loading: suggestion.ready && suggestion.isFetching,
+    failed: suggestion.isError,
+  };
   const prefix = `line-${index}`;
   // Kế hoạch 2 bước 5: dòng đã chọn SKU mà còn trống số thùng / giá → nhắc ngắn ngay dưới ô.
   const chosen = !!sku;

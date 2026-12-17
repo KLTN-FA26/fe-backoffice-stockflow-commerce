@@ -5,7 +5,6 @@ import { useWatch } from "react-hook-form";
 
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
-import { QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT } from "@/constants/numbers";
 
 import { useCan } from "@/lib/auth";
 
@@ -74,12 +73,7 @@ export function QuoteForm({
   const unitsPerCartonOf = (sku: string) =>
     perCarton.get(sku) ?? skus.find((option) => option.sku === sku)?.unitsPerCarton ?? null;
   const backHref = quote ? ADMIN_ROUTES.quotes.detail(quote.id) : ADMIN_ROUTES.quotes.list;
-  // Ngưỡng duyệt giá BE đã dùng cho bản nháp này; báo giá mới chưa có thì lấy mặc định của BE (chỉ để xem trước).
-  const threshold =
-    quote?.priceCheck?.thresholdPercent ??
-    quote?.priceReview?.thresholdPercent ??
-    QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT;
-  const rows = useLineVerdicts(form, q.customerId, skus, threshold);
+  const rows = useLineVerdicts(form, q.customerId, skus);
   // F2: dòng lấy từ yêu cầu báo giá của khách giữ SKU (UI-only; BE vẫn nhận đổi dòng).
   const fromRequest = useQuoteFromRequest(quote);
   const needsApproval = rows.some((row) => row.verdict === "needsApproval");
@@ -121,7 +115,6 @@ export function QuoteForm({
               }}
               unitsPerCartonOf={unitsPerCartonOf}
               skuLocked={fromRequest}
-              thresholdPercent={threshold}
               supplement={supplementEditorProps(supplement)}
               progress={q.customerId ? <SectionProgress missing={progress.lines} /> : undefined}
             />

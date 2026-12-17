@@ -2,7 +2,7 @@
 
 import { Controller } from "react-hook-form";
 
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
 
 import { FormField } from "@/components/shared/FormField";
 import { OptionCombobox } from "@/components/shared/OptionCombobox";

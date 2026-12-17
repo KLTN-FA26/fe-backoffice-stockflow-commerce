@@ -53,13 +53,12 @@ describe("hợp đồng BE — trường duyệt giá", () => {
     ]);
     expect(quoteRowDtoSchema.parse(QUOTE_ROW).priceReviewPending).toBe(false);
   });
-  it("bậc không có giá tham chiếu: nguồn / giá / phần trăm bị bỏ khỏi JSON (`non_null`)", () => {
+  it("bậc không có khung giá: giá sàn / đề xuất / hạn giá vốn bị bỏ khỏi JSON (`non_null`)", () => {
     const quote = quoteDtoSchema.parse({
       ...QUOTE_ACCEPTED,
       status: "DRAFT",
       priceReviewPending: true,
       priceCheck: {
-        thresholdPercent: 10.0,
         needsApproval: true,
         lines: [
           {
@@ -67,16 +66,19 @@ describe("hợp đồng BE — trường duyệt giá", () => {
             sku: "X",
             cartons: 5,
             needsApproval: true,
-            tiers: [{ minQuantity: 1, unitPrice: 900, needsApproval: true }],
+            tiers: [{ minQuantity: 1, unitPrice: 900, verdict: "NO_COST", needsApproval: false }],
           },
         ],
       },
     });
     expect(quote.priceCheck?.lines[0]?.tiers[0]).toMatchObject({
-      referencePrice: null,
-      source: null,
-      discountPercent: null,
+      floorUnitPrice: null,
+      suggestedUnitPrice: null,
+      costValidUntil: null,
+      verdict: "NO_COST",
     });
+    // BE defaults: `ready` / `snapshot` absent on an old answer read as ready, live
+    expect(quote.priceCheck).toMatchObject({ ready: true, snapshot: false, plateFees: [] });
   });
 });
 
@@ -90,7 +92,6 @@ describe("isPriceReviewSubmitter", () => {
         id: "r1",
         revision: 1,
         outcome,
-        thresholdPercent: 10,
         submittedAt: "2099-11-12T05:00:00Z",
         submittedBy,
         lines: [],

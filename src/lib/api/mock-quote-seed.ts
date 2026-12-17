@@ -11,7 +11,6 @@
  * Id = `md5('demo:…')::uuid` như BE `DemoData.demoId`. Chỉ các file `mock-*` đọc file này.
  */
 
-import type { MockCustomerPrice } from "./mock-customer-price-store";
 import type { MockCustomer } from "./mock-customer-store";
 
 const ZONE = "Asia/Ho_Chi_Minh";
@@ -295,32 +294,6 @@ export function wf02CustomerSkus(customerId: string, productId: string | null): 
       s.ownerCustomerId === customerId.toLowerCase() && (!productId || s.productId === productId),
   );
 }
-
-/** Giá riêng theo thùng (13 BR-05, `catalog.customer_price`): bậc đầu là MOQ. Gieo vào mock giá riêng. */
-export const WF02_CUSTOMER_PRICES: readonly MockCustomerPrice[] = [
-  {
-    customerId: WF02_DEMO_CUSTOMER_ID,
-    sku: XANH_SKU,
-    tiers: [
-      { minQuantity: 20, unitPrice: "1250" },
-      { minQuantity: 50, unitPrice: "1150" },
-      { minQuantity: 100, unitPrice: "1050" },
-    ],
-    note: "Bảng giá nội bộ theo số thùng (giá một ly)",
-    version: 0,
-  },
-  {
-    customerId: WF02_TSM_CUSTOMER_ID,
-    sku: TSM_SKU,
-    tiers: [
-      { minQuantity: 20, unitPrice: "1300" },
-      { minQuantity: 50, unitPrice: "1200" },
-      { minQuantity: 100, unitPrice: "1100" },
-    ],
-    note: "Bảng giá nội bộ theo số thùng (giá một ly)",
-    version: 0,
-  },
-];
 
 /* ── Thuế suất (BE `TaxRates.onDay`, 14 BR-21) ───────────────────────── */
 
