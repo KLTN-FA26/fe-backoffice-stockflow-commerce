@@ -48,6 +48,7 @@ export const INSTALLMENT_COLUMNS = [
   "installment",
   "dueDate",
   "amount",
+  "reduced",
   "outstanding",
   "status",
   "paid",
@@ -62,7 +63,14 @@ export type InstallmentColumn = (typeof INSTALLMENT_COLUMNS)[number];
  * thu), "Mốc" (tên đợt đã nói mốc) và "Đơn hàng" (hợp đồng đã dẫn tới đơn) — để bảng vừa 1440px, cột "Thao tác" không
  * đè lên "Trạng thái" (bo-22; tên đợt một dòng từ accounting plan 1.2 làm bảng rộng thêm).
  */
-const HIDDEN_BY_DEFAULT: readonly InstallmentColumn[] = ["batch", "paid", "milestone", "order"];
+const HIDDEN_BY_DEFAULT: readonly InstallmentColumn[] = [
+  "batch",
+  "paid",
+  "milestone",
+  "order",
+  // P8: chỉ đơn có bớt / đóng phần còn lại mới có số — bật qua Ẩn hiện cột; màn một đơn tự hiện khi có (OrderInstallmentsView)
+  "reduced",
+];
 export const INSTALLMENT_DEFAULT_COLUMNS: readonly InstallmentColumn[] = INSTALLMENT_COLUMNS.filter(
   (column) => !HIDDEN_BY_DEFAULT.includes(column),
 );
@@ -191,6 +199,18 @@ export function buildInstallmentColumns(
       sortable: true,
       align: "right",
       cell: (row) => <MoneyCell amount={row.amount} currency={row.currency} />,
+    },
+    {
+      key: "reduced",
+      header: C.reduced,
+      align: "right",
+      // P8 (docs 15 BR-37, BR-16): bớt phần giao thiếu / đóng phần còn lại trừ thẳng vào đợt — 0 thì để trống cho dễ đọc
+      cell: (row) =>
+        row.reducedAmount > 0 ? (
+          <MoneyCell amount={row.reducedAmount} currency={row.currency} />
+        ) : (
+          <span className="text-ink-tertiary">—</span>
+        ),
     },
     {
       key: "outstanding",

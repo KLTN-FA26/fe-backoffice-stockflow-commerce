@@ -68,6 +68,28 @@ describe("OrderInstallmentsView — an order's installments and handover blockin
     expect(screen.getByText("Phải thu trước khi bàn giao")).toBeInTheDocument();
   });
 
+  it("P8 (docs 15 BR-37): an installment a reduction took money off shows Số tiền and Đã giảm, the card the total", async () => {
+    const reduced = installmentJson({ reducedAmount: 3_000_000, outstanding: 22_000_000 });
+    mockPaymentApi(
+      ACCOUNTANT_GRANTS,
+      routes(orderView({ installments: [signing, reduced, batch2] })),
+    );
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Đã giảm" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Số tiền" })).toBeInTheDocument();
+    // Một lần trong bảng, một lần ở thẻ tình hình thanh toán (tổng các đợt)
+    expect(screen.getAllByText(/^3\.000\.000/)).toHaveLength(2);
+  });
+
+  it("no installment reduced → the table keeps its short columns, no Đã giảm", async () => {
+    mockPaymentApi(ACCOUNTANT_GRANTS, routes());
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    const table = await screen.findByRole("table");
+    expect(within(table).queryByRole("columnheader", { name: "Đã giảm" })).toBeNull();
+    expect(screen.queryByText("Đã giảm")).toBeNull();
+  });
+
   it("a batch-tied BEFORE_DELIVERY installment names its delivery batch; each unpaid one flags the handover block", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
