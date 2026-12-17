@@ -7,20 +7,11 @@
 
 import { z } from "zod";
 
-import { PLATE_SET_STATUSES } from "@/constants/quote-costing";
+import { PLATE_SET_STATUSES, PRINT_DIFFERENCES } from "@/constants/quote-costing";
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 import { tolerantEnum } from "./quote-freight-schemas";
-
-/** BE `PrintComparison.Difference`. */
-export const PRINT_DIFFERENCES = [
-  "METHOD",
-  "LAYOUT",
-  "COLOUR_COUNT",
-  "PLATE_COUNT",
-  "INKS",
-] as const;
 
 /** BE `SkuComparisonService.InkView`. */
 const inkViewSchema = z.object({
@@ -73,4 +64,3 @@ export const salesComparisonSchema = z.object({
 });
 
 export type SalesComparison = z.infer<typeof salesComparisonSchema>;
-export type PrintDifference = (typeof PRINT_DIFFERENCES)[number];

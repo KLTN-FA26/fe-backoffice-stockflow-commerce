@@ -1,7 +1,8 @@
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { PAGE_SIZE } from "@/constants";
-import { PLATE_SET_FILTER_STATUSES, PLATE_SET_STORAGE_KEYS } from "@/constants/plate-set";
+import { PLATE_SET_FILTER_STATUSES } from "@/constants/plate-set";
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePageConfig } from "@/hooks/use-page-config";
 
@@ -42,7 +43,7 @@ export function usePlateSetListState(canRead: boolean) {
   const [expiring, setExpiring] = useQueryState("expiring", parseAsInteger);
   const debouncedSku = useDebouncedValue(sku, SEARCH_DEBOUNCE_MS);
   const { config, updateConfig } = usePageConfig(
-    PLATE_SET_STORAGE_KEYS.listConfig,
+    STORAGE_KEYS.adminPlateSetsConfig,
     DEFAULT_CONFIG,
     mergeConfig,
   );

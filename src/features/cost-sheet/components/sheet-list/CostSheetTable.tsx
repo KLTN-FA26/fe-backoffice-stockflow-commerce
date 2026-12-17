@@ -4,7 +4,12 @@ import { MARGIN_LAYER_LABELS, COST_SHEET_STATE_LABELS } from "@/constants/labels
 import { useRouter } from "next/navigation";
 import { Calculator } from "lucide-react";
 
-import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS, CUSTOMER_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  COST_SHEET_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
+  PRINT_METHOD_PERMISSIONS,
+} from "@/constants";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { useCan } from "@/lib/auth/components/Can";
@@ -24,14 +29,14 @@ import type { CostSheetColumn, CostSheetFilters } from "./useCostSheetFilters";
 
 const L = COST_SHEET_LABELS;
 const S = L.summary;
-const COLUMN_LABELS: Record<CostSheetColumn, string> = { ...L.col, actions: "Thao tác" };
+const COLUMN_LABELS: Record<CostSheetColumn, string> = L.col;
 
 /**
  * Type filter options: the catalogue for those who read print methods (`product-print-methods:READ`), else the types
  * of the rows on screen (the Accountant), always keeping the one chosen so its chip can be named.
  */
 function useTypeOptions(rows: readonly CostSheet[] | undefined, chosen: string) {
-  const canBrowse = useCan("product-print-methods:READ");
+  const canBrowse = useCan(PRINT_METHOD_PERMISSIONS.read);
   const catalogue = usePrintProductTypes(canBrowse);
   const fromRows = new Map(
     (rows ?? []).flatMap((s) => (s.productType ? [[s.productType.id, s.productType.name]] : [])),
@@ -40,7 +45,7 @@ function useTypeOptions(rows: readonly CostSheet[] | undefined, chosen: string) 
     ? catalogue.data.map((t) => ({ value: t.id, label: t.name }))
     : [...fromRows].map(([value, label]) => ({ value, label }));
   if (chosen && !options.some((o) => o.value === chosen))
-    options.push({ value: chosen, label: "Đang lọc" });
+    options.push({ value: chosen, label: S.filtered });
   return options;
 }
 
@@ -81,7 +86,7 @@ export function CostSheetTable({
             ...chip(!!filters.sku.trim(), S.sku, `“${filters.sku.trim()}”`, () =>
               filters.set({ sku: null }),
             ),
-            ...chip(!!filters.customer, S.customer, named ?? "Đang lọc", () =>
+            ...chip(!!filters.customer, S.customer, named ?? S.filtered, () =>
               filters.set({ customer: null }),
             ),
             ...chip(
@@ -102,7 +107,7 @@ export function CostSheetTable({
               L.days(String(filters.expiring ?? "")),
               () => filters.set({ expiring: null }),
             ),
-            ...chip(filters.own, S.own, "Có", () => filters.set({ own: null })),
+            ...chip(filters.own, S.own, S.yes, () => filters.set({ own: null })),
             ...chip(
               !!filters.layer,
               S.layer,

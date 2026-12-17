@@ -3,16 +3,9 @@
  * import theo đường dẫn, không thêm vào `constants/index.ts`).
  */
 
-import type { MarginReportBasis } from "./quote-costing";
+import { MARGIN_REPORT_BASIS_LABELS, MARGIN_REPORT_ROW_KIND_LABELS } from "./labels-quote-costing";
 
-/**
- * Not in P0's shared constants yet (asked of the coordinator): the BE `QuoteMargins.RowKind` values and the page's
- * storage key. Move them to `quote-costing.ts` / `storage-keys.ts` when P0 adds them.
- */
-export const MARGIN_REPORT_ROW_KINDS = ["STANDARD", "SUPPLEMENT", "PLATE"] as const;
-export type MarginReportRowKind = (typeof MARGIN_REPORT_ROW_KINDS)[number];
-/** Rows per page of the report (`usePagedList`). */
-export const MARGIN_REPORT_STORAGE_KEY = "stockflow:admin:reports:margins:config";
+import type { MarginReportBasis } from "./quote-costing";
 
 export const MARGIN_REPORT_LABELS = {
   pageTitle: "Báo cáo biên",
@@ -24,12 +17,8 @@ export const MARGIN_REPORT_LABELS = {
   forbiddenDescription: "Bạn không có quyền xem báo cáo biên.",
   noReadDescription: "Bạn không có quyền xem báo cáo biên.",
   emptyTitle: "Chưa có số liệu",
-  emptyDescription: "Kỳ này chưa có dòng nào.",
-  basis: {
-    label: "Theo",
-    QUOTES: "Báo giá đã gửi",
-    ORDERS: "Đơn đã chốt",
-  } satisfies Record<MarginReportBasis | "label", string>,
+  emptyDescription: "Kỳ này trống",
+  basis: { label: "Theo", ...MARGIN_REPORT_BASIS_LABELS },
   filters: {
     from: "Từ",
     to: "Đến",
@@ -81,11 +70,7 @@ export const MARGIN_REPORT_LABELS = {
     marginOnCost: "% trên vốn",
     zone: "Vùng giá",
   },
-  kinds: {
-    STANDARD: "Báo giá",
-    SUPPLEMENT: "Bổ sung",
-    PLATE: "Khuôn",
-  } satisfies Record<MarginReportRowKind, string>,
+  kinds: MARGIN_REPORT_ROW_KIND_LABELS,
   belowCostTag: "Dưới giá vốn",
   drawer: {
     title: (code: string) => `Biên ${code}`,

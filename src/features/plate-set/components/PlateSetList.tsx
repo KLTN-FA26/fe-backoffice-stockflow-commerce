@@ -6,7 +6,7 @@ import { BellRing, Layers } from "lucide-react";
 
 import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS, PRODUCER_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
-import { PLATE_SET_STORAGE_KEYS } from "@/constants/plate-set";
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -43,7 +43,7 @@ function PlateSetListContent() {
   const setting = usePlateSetting(canRead);
   const [settingOpen, setSettingOpen] = useState(false);
   const columnState = useColumnVisibility(
-    PLATE_SET_STORAGE_KEYS.listColumns,
+    STORAGE_KEYS.adminPlateSetsColumns,
     PLATE_SET_COLUMN_KEYS,
     {
       locked: LOCKED_PLATE_SET_COLUMNS,

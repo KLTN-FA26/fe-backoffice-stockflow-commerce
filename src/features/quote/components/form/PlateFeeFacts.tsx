@@ -8,7 +8,7 @@ import {
   PRICE_CHECK_VERDICT_LABELS,
 } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
-import { PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
+import { PLATE_SET_STATUS_TONES, PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { StatusTag } from "@/components/shared/StatusTag";
@@ -47,7 +47,9 @@ export function PlateFeeFacts({ check }: { check: PlateFeeCheck }) {
         </StatusTag>
       )}
       {check.plateStatus && check.plateStatus !== "UNKNOWN" && (
-        <StatusTag>{PLATE_SET_STATUS_LABELS[check.plateStatus]}</StatusTag>
+        <StatusTag tone={PLATE_SET_STATUS_TONES[check.plateStatus]}>
+          {PLATE_SET_STATUS_LABELS[check.plateStatus]}
+        </StatusTag>
       )}
       {check.keepUntil && (
         <span className="text-ink-secondary">

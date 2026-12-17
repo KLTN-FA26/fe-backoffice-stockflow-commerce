@@ -11,6 +11,8 @@ export const CUSTOMER_HISTORY_PAGE_SIZES = [10, 20, 50] as const;
 
 export const CUSTOMER_HISTORY_LABELS = {
   tab: "Lịch sử bán",
+  /** Title of the card beside the price review and on the cost sheet detail. */
+  card: "Lịch sử khách",
   summary: {
     title: "Tổng quan",
     completedOrders: "Đơn đã bán",

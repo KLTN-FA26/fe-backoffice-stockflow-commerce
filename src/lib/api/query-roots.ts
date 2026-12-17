@@ -6,6 +6,7 @@
 
 import { BANK_LEDGER_QUERY_ROOT } from "@/constants/bank-ledger";
 import { INVENTORY_QUERY_KEYS } from "@/constants/inventory";
+import { MARGIN_POLICY_KEYS } from "@/constants/margin-policy";
 
 export const QUERY_ROOTS = {
   customers: ["customers"],
@@ -32,4 +33,8 @@ export const QUERY_ROOTS = {
   inventoryReservations: [INVENTORY_QUERY_KEYS.reservations],
   /** = `bankLedgerKeys.all` (features/bank-ledger) — gán / bỏ qua giao dịch ngân hàng đổi pill "Khớp" của Sổ dòng tiền. */
   bankLedger: [BANK_LEDGER_QUERY_ROOT],
+  /** = `costSheetKeys.all` (features/cost-sheet) — a margin policy save moves the band each sheet's breaks show. */
+  costSheets: ["cost-sheets"],
+  /** = `marginPolicyKeys.all` (features/margin-policy) — a sheet's margin override is written to the policy's history. */
+  marginPolicy: [MARGIN_POLICY_KEYS.root],
 } as const satisfies Record<string, readonly [string]>;

@@ -102,16 +102,14 @@ export interface FilterOption {
 /** Thêm giá trị đang lọc khi danh sách chưa có (link cũ, kỳ khác) — không để màn bị lọc ngầm mà không chỗ bỏ. */
 function withCurrent(options: FilterOption[], current: string | null): FilterOption[] {
   if (current && !options.some((o) => o.value === current))
-    options.push({ value: current, label: current.slice(0, 8) });
+    options.push({ value: current, label: L.none });
   return options;
 }
 
 /** Sale có số liệu trong kỳ (nhóm `bySales` của số tổng chưa lọc Sale / loại); bỏ nhóm "chưa gán". */
 export function salesOptions(summary: MarginSummary | undefined, current: string | null) {
   const options = (summary?.bySales ?? []).flatMap((g) =>
-    g.salesUserId
-      ? [{ value: g.salesUserId, label: g.salesName ?? g.salesUserId.slice(0, 8) }]
-      : [],
+    g.salesUserId ? [{ value: g.salesUserId, label: g.salesName ?? L.none }] : [],
   );
   return withCurrent(options, current);
 }
@@ -123,7 +121,7 @@ export function typeOptions(summary: MarginSummary | undefined, current: string 
       ? [
           {
             value: g.printProductTypeId,
-            label: g.productTypeName ?? g.printProductTypeId.slice(0, 8),
+            label: g.productTypeName ?? L.none,
           },
         ]
       : [],

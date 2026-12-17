@@ -22,7 +22,7 @@ export const PLATE_SET_LABELS = {
   forbiddenDescription: "Bạn không có quyền xem bộ khuôn.",
   noReadDescription: "Bạn không có quyền xem bộ khuôn.",
   emptyTitle: "Chưa có bộ khuôn",
-  emptyDescription: "Bộ khuôn có khi duyệt thiết kế.",
+  emptyDescription: "Có khi duyệt thiết kế",
   rowActions: (sku: string) => `Thao tác — khuôn ${sku}`,
   viewDetail: "Xem chi tiết",
   all: "Tất cả",
@@ -183,6 +183,8 @@ export const PRODUCTION_PLATE_LABELS = {
   keepUntil: (day: string) => `giữ đến ${day}`,
   choice: "Khuôn ở nhà in khác",
   newCost: "Chi phí khuôn mới (₫)",
+  /** Visible caption of the new plates' cost box (the full wording stays its accessible name). */
+  costCaption: "Chi phí khuôn",
   companyBorne: "Công ty chịu",
   costRequired: "Nhập chi phí khuôn mới",
   costPositive: "Chi phí lớn hơn 0",

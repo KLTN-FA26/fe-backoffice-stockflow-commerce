@@ -1,7 +1,7 @@
 "use client";
 
-import { MARGIN_LAYERS } from "@/constants/quote-costing";
-import { COST_SHEET_LIST_STATES, COST_STORAGE_KEYS } from "../../local-constants";
+import { STORAGE_KEYS } from "@/constants/storage-keys";
+import { COST_SHEET_LIST_STATES, MARGIN_LAYERS } from "@/constants/quote-costing";
 import {
   parseAsBoolean,
   parseAsInteger,
@@ -42,7 +42,7 @@ const LOCKED: readonly CostSheetColumn[] = ["sku", "actions"];
 /** Filters of the sheets list, every one sent to the BE (server-paged); a change goes back to page 1. */
 export function useCostSheetFilters(onChange: () => void) {
   const [values, setValues] = useQueryStates(PARSERS);
-  const columns = useColumnVisibility(COST_STORAGE_KEYS.sheetsColumns, COST_SHEET_COLUMN_KEYS, {
+  const columns = useColumnVisibility(STORAGE_KEYS.adminCostSheetsColumns, COST_SHEET_COLUMN_KEYS, {
     locked: LOCKED,
   });
   const hasFilters = Boolean(

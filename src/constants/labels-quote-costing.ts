@@ -8,8 +8,11 @@ import type {
   CostRequestCancelKind,
   CostRequestSourceKind,
   CostRequestStatus,
+  CostSheetOrigin,
   CostSheetState,
   MarginLayer,
+  MarginReportBasis,
+  MarginReportRowKind,
   OrderProgressParty,
   OrderProgressStep,
   PlateAction,
@@ -20,6 +23,7 @@ import type {
   PlateSetCause,
   PlateSetChangeAction,
   PlateSetStatus,
+  PrintDifference,
   PriceCheckVerdict,
   PriceReviewFiguresAt,
   PriceZone,
@@ -132,7 +136,7 @@ export const PLATE_SET_CHANGE_ACTION_LABELS = {
 
 export const PLATE_ACTION_LABELS = {
   TRANSFER: "Chuyển khuôn",
-  NEW_AT_PRODUCER: "Làm mới",
+  NEW_AT_PRODUCER: "Làm khuôn mới",
 } as const satisfies Record<PlateAction, string>;
 
 export const COST_SHEET_STATE_LABELS = {
@@ -140,6 +144,20 @@ export const COST_SHEET_STATE_LABELS = {
   EXPIRED: "Hết hạn",
   SUPERSEDED: "Đã thay",
 } as const satisfies Record<CostSheetState, string>;
+
+export const COST_SHEET_ORIGIN_LABELS = {
+  ENTERED: "Nhập tay",
+  EXTENDED: "Gia hạn",
+  COPIED_FROM_PARENT: "Chép từ mã cũ",
+} as const satisfies Record<CostSheetOrigin, string>;
+
+export const PRINT_DIFFERENCE_LABELS = {
+  METHOD: "Cách in",
+  LAYOUT: "Bố cục",
+  COLOUR_COUNT: "Số màu",
+  PLATE_COUNT: "Số khuôn",
+  INKS: "Màu mực",
+} as const satisfies Record<PrintDifference, string>;
 
 export const COST_REQUEST_STATUS_LABELS = {
   OPEN: "Chờ giá vốn",
@@ -215,3 +233,14 @@ export const ORDER_PROGRESS_PARTY_LABELS = {
   WAREHOUSE: "Kho",
   DRIVER: "Tài xế",
 } as const satisfies Record<OrderProgressParty, string>;
+
+export const MARGIN_REPORT_BASIS_LABELS = {
+  QUOTES: "Báo giá đã gửi",
+  ORDERS: "Đơn đã chốt",
+} as const satisfies Record<MarginReportBasis, string>;
+
+export const MARGIN_REPORT_ROW_KIND_LABELS = {
+  STANDARD: "Báo giá",
+  SUPPLEMENT: "Bổ sung",
+  PLATE: "Khuôn",
+} as const satisfies Record<MarginReportRowKind, string>;

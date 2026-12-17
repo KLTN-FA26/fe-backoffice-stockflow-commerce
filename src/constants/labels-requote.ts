@@ -7,7 +7,7 @@ export const REQUOTE_LABELS = {
   action: "Báo giá lại",
   dialog: {
     title: (source: string) => `Báo giá lại từ ${source}`,
-    description: "Lập báo giá nháp mới cho khách, cùng số thùng, theo giá đã chốt lần trước.",
+    description: "Cùng số thùng, giá đã chốt",
     confirm: "Lập nháp",
   },
   sourceOrder: "đơn hàng",

@@ -23,6 +23,20 @@ import type { ProductionOrderEditValues } from "@/features/production-order/type
 
 const E = PRODUCTION_LABELS.edit;
 
+/**
+ * Another producer: the plate choice is no longer offered (the BE picks the plates again at the new producer,
+ * `ProductionOrderService.plates`), so a "new plates" pick and its cost go back to the default, never left to block
+ * "Lưu" with an error the hidden cell cannot show.
+ */
+function resetPlateChoices(form: UseFormReturn<ProductionOrderEditValues>) {
+  form.getValues("lines").forEach((line, index) => {
+    if (line.plateAction === "TRANSFER" && line.plateCost === "") return;
+    form.setValue(`lines.${index}.plateAction`, "TRANSFER");
+    form.setValue(`lines.${index}.plateCost`, "");
+    form.clearErrors(`lines.${index}.plateCost`);
+  });
+}
+
 /** Phần đầu đơn của form sửa nháp: đơn vị sản xuất, ngày cần hàng, cờ duyệt mẫu + lý do tắt, ghi chú. */
 export function EditHeaderFields({ form }: { form: UseFormReturn<ProductionOrderEditValues> }) {
   const { active, byId } = useProducerDirectory();
@@ -47,7 +61,13 @@ export function EditHeaderFields({ form }: { form: UseFormReturn<ProductionOrder
             required
             error={errors.producerId?.message}
           >
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select
+              value={field.value}
+              onValueChange={(next) => {
+                if (next !== field.value) resetPlateChoices(form);
+                field.onChange(next);
+              }}
+            >
               <SelectTrigger id="edit-producer" className={FORM_SELECT_CLASS}>
                 <SelectValue placeholder={E.producerPlaceholder} />
               </SelectTrigger>

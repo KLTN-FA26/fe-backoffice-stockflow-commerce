@@ -1,7 +1,6 @@
 "use client";
 
-import { COST_SHEET_PERMISSIONS } from "@/constants";
-import { COST_STORAGE_KEYS } from "../../local-constants";
+import { COST_SHEET_PERMISSIONS, STORAGE_KEYS } from "@/constants";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
@@ -26,7 +25,7 @@ function CostSheetListContent() {
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("sheets"));
   // `?create` opens the entry; `?create=<SKU>` comes from the queue with the SKU filled in
   const [createFor, setCreateFor] = useQueryState("create", parseAsString);
-  const paged = usePagedList(COST_STORAGE_KEYS.sheetsList, SORTABLE);
+  const paged = usePagedList(STORAGE_KEYS.adminCostSheetsConfig, SORTABLE);
   const filters = useCostSheetFilters(paged.resetPage);
 
   return (

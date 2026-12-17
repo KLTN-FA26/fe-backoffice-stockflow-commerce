@@ -1,6 +1,6 @@
 /**
  * Screen text of the quote form's pricing by price band (package P1; BE PR #680, ADR-0021): a blank price, the plate fee
- * facts, the send refused for lines with no cost, and the "compared with the previous version" popover of a line. The
+ * facts, the send refused for lines with no cost, and the comparison popover of a line (last price, print of the old SKU). The
  * floor / suggested / check words are `labels-quote-price-check.ts`; enum labels stay in `labels-quote-costing.ts`.
  */
 
@@ -40,20 +40,20 @@ export const QUOTE_FORM_PRICING_LABELS = {
       "Không SKU nào đơn giữ lại nhận được phí khuôn này đúng thuế suất.",
     CARTON_SPEC_MISSING: "SKU chưa có quy cách thùng.",
   } as Readonly<Record<string, string>>,
+  /**
+   * The line's comparison popover: the previous quote's price and, apart, the print of the SKU this one revises ("mã cũ",
+   * the cost sheet's word for the same SKU). Row labels are `PRINT_DIFFERENCE_LABELS`.
+   */
   comparison: {
-    open: "So với bản trước",
-    previous: "Bản trước",
-    current: "Bản này",
-    method: "Cách in",
-    layout: "Bố cục",
-    colours: "Số màu",
-    plates: "Số khuôn",
-    inks: "Màu mực",
+    open: "So sánh",
+    lastPrice: "Giá lần trước",
+    print: "So với mã cũ",
+    previous: "Mã cũ",
+    current: "Mã này",
     changed: "Khác",
-    same: "Giống bản trước",
-    plateSets: "Bộ khuôn bản trước",
+    same: "In giống mã cũ",
+    plateSets: "Bộ khuôn mã cũ",
     plateCount: (count: number) => `${count} khuôn`,
-    lastPrice: "Giá báo giá trước",
     perCarton: (price: string) => `${price}/thùng`,
   },
 } as const;

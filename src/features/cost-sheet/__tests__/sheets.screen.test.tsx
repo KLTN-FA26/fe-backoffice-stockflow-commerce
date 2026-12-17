@@ -184,3 +184,17 @@ describe("Giá vốn — chi tiết, gating by role", () => {
     expect(OLD_SHEET_ID).toBe(oldSheet.id);
   });
 });
+
+describe("Giá vốn — chi tiết, customer history slot (survey C6)", () => {
+  it("the page's slot gets the SKU's customer and the SKU", async () => {
+    mockApi(
+      "SALES_MANAGER",
+      { get: { [DETAIL]: () => sheet, [`${DETAIL}/comparison`]: () => NO_COMPARISON } },
+      { extra: GRANTS.SALES_MANAGER },
+    );
+    const slot = vi.fn(() => <p>history slot</p>);
+    renderScreen(<CostSheetDetail id={SHEET_ID} customerHistorySlot={slot} />, "SALES_MANAGER");
+    expect(await screen.findByText("history slot")).toBeVisible();
+    expect(slot).toHaveBeenCalledWith({ customerId: sheet.customerId, skus: [sheet.sku] });
+  });
+});

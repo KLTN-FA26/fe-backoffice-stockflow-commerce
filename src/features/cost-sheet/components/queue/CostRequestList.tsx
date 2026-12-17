@@ -1,11 +1,15 @@
 "use client";
 
-import { COST_STORAGE_KEYS } from "../../local-constants";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Inbox } from "lucide-react";
 
-import { ADMIN_ROUTES, COST_REQUEST_PERMISSIONS, CUSTOMER_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  COST_REQUEST_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
+  STORAGE_KEYS,
+} from "@/constants";
 import { COST_REQUEST_LABELS } from "@/constants/labels-cost-request";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
@@ -41,7 +45,7 @@ function CostRequestListContent() {
   // UI only — the BE re-checks every action (and scopes Sales Staff to their customers)
   const can = usePermissionChecker();
   const canPickCustomer = useCan(CUSTOMER_PERMISSIONS.read);
-  const paged = usePagedList(COST_STORAGE_KEYS.requestsList, SORTABLE);
+  const paged = usePagedList(STORAGE_KEYS.adminCostRequestsConfig, SORTABLE);
   const filters = useCostRequestFilters(paged.resetPage);
   const [open, setOpen] = useState<Open>(null);
   const query = useCostRequests(
@@ -105,7 +109,7 @@ function CostRequestListContent() {
               ? [
                   {
                     label: S.customer,
-                    value: named ?? "Đang lọc",
+                    value: named ?? L.summary.filtered,
                     active: true,
                     onClear: () => filters.set({ customer: null }),
                   },

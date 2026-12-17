@@ -9,10 +9,11 @@ import { marginPolicyKeys } from "./queries";
 
 /**
  * A saved change applies at once to every DRAFT quote not sent for review (MarginPolicyService), so the quotes'
- * price checks are stale too. A stale version (OPTIMISTIC_LOCK) or a pair someone removed meanwhile
+ * price checks are stale too, and it moves the band every cost sheet's breaks show (`CostSheetService.SheetView.band`
+ * reads the policy). A stale version (OPTIMISTIC_LOCK) or a pair someone removed meanwhile
  * (PRINT_PRODUCT_TYPE_NOT_FOUND on removal) reloads the policy.
  */
-const invalidate = [marginPolicyKeys.all, QUERY_ROOTS.quotes];
+const invalidate = [marginPolicyKeys.all, QUERY_ROOTS.quotes, QUERY_ROOTS.costSheets];
 const stale = [marginPolicyKeys.all];
 const staleCodes = ["OPTIMISTIC_LOCK", "PRINT_PRODUCT_TYPE_NOT_FOUND"];
 

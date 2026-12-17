@@ -1,8 +1,11 @@
 "use client";
 
+import { History } from "lucide-react";
+
 import { CUSTOMER_HISTORY_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
 import {
   CUSTOMER_HISTORY_LABELS,
+  CUSTOMER_HISTORY_MAX_SKUS,
   CUSTOMER_HISTORY_PAGE_SIZES,
 } from "@/constants/labels-customer-history";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
@@ -21,6 +24,7 @@ import { HistoryError, HistorySkeleton } from "./HistoryStates";
 import { useHistorySkuFilter } from "./useHistorySkuFilter";
 
 const L = CUSTOMER_HISTORY_LABELS;
+const NO_SKUS: readonly string[] = [];
 
 /**
  * The customer history card (B3.2; THIET-KE k.5; BR-Q27): the BE's figures, the price each SKU was last sold at, and -
@@ -29,29 +33,56 @@ const L = CUSTOMER_HISTORY_LABELS;
  * re-check — 403, and 409 CUSTOMER_OWNED_BY_OTHER_SALES for another salesperson's customer). Exported for pages that
  * compose it (customer detail tab; price review, cost sheet).
  */
-export function CustomerHistoryCard({ customerId }: { customerId: string }) {
+export function CustomerHistoryCard({
+  customerId,
+  skus = NO_SKUS,
+  titled = false,
+}: {
+  customerId: string;
+  /**
+   * The SKUs of the place the card sits in (a quote's lines, a cost sheet's SKU): asked while the SKU filter is empty,
+   * instead of the BE's default of the 50 sold most recently.
+   */
+  skus?: readonly string[];
+  /** Beside another object (price review, cost sheet): a titled section of its own; on the customer tab, the tab. */
+  titled?: boolean;
+}) {
   const can = usePermissionChecker();
   if (!can(CUSTOMER_HISTORY_PERMISSIONS.read)) return null;
-  return (
+  const content = (
     <CustomerHistoryContent
       customerId={customerId}
+      placeSkus={skus}
       canReadMargins={can(CUSTOMER_HISTORY_PERMISSIONS.marginsRead)}
       canReadSkus={can(VARIANT_PERMISSIONS.read)}
     />
+  );
+  return titled ? (
+    <DetailSection title={L.card} icon={History}>
+      {content}
+    </DetailSection>
+  ) : (
+    content
   );
 }
 
 function CustomerHistoryContent({
   customerId,
+  placeSkus,
   canReadMargins,
   canReadSkus,
 }: {
   customerId: string;
+  placeSkus: readonly string[];
   canReadMargins: boolean;
   canReadSkus: boolean;
 }) {
   const filter = useHistorySkuFilter();
-  const query = useCustomerHistory(customerId, filter.skus);
+  const asked =
+    filter.skus.length > 0
+      ? filter.skus
+      : skuOptions(placeSkus).slice(0, CUSTOMER_HISTORY_MAX_SKUS);
+  const query = useCustomerHistory(customerId, asked);
   // Options of the SKU filter: the unfiltered card (cached from the first load) and, when readable, the customer's own
   // SKUs - so a SKU never sold, or older than the 50 shown, can be asked too.
   const unfiltered = useCustomerHistory(customerId, []);
@@ -93,11 +124,7 @@ function CustomerHistoryContent({
         />
       </DetailSection>
       {canReadMargins && (
-        <CustomerHistoryMarginsSection
-          customerId={customerId}
-          skus={filter.skus}
-          skuFilter={skuFilter}
-        />
+        <CustomerHistoryMarginsSection customerId={customerId} skus={asked} skuFilter={skuFilter} />
       )}
     </section>
   );

@@ -12,6 +12,7 @@ import { PriceReviewFacts } from "./PriceReviewFacts";
 import { PriceReviewMarginsBlock } from "./PriceReviewMarginsBlock";
 import { priceReviewView } from "./price-review-view";
 
+import type { QuoteCustomerHistorySlot } from "@/features/quote/assistant-slot";
 import type { Quote } from "@/features/quote/types";
 
 const L = QUOTE_PRICE_REVIEW_LABELS;
@@ -25,7 +26,14 @@ const L = QUOTE_PRICE_REVIEW_LABELS;
  * layer (`PriceReviewMarginsBlock`); anyone else reads floor and suggestion only (`PriceCheckTable`) — no cost column at
  * all, never an empty one (BR-Q10: Sales never read a cost). UI-only, Backend phải re-check (the margins answer 403).
  */
-export function QuotePriceReviewSection({ quote }: { quote: Quote }) {
+export function QuotePriceReviewSection({
+  quote,
+  customerHistorySlot,
+}: {
+  quote: Quote;
+  /** The customer history card beside the review (survey C6, flow step 7), filled by the composing page. */
+  customerHistorySlot?: QuoteCustomerHistorySlot;
+}) {
   const canReadMargins = useCan(QUOTE_PRICE_APPROVAL_PERMISSIONS.approve);
   const view = priceReviewView(quote);
   if (!view) return null;
@@ -35,7 +43,7 @@ export function QuotePriceReviewSection({ quote }: { quote: Quote }) {
     : view.mode === "review"
       ? L.section.reviewTitle
       : L.section.checkTitle;
-  return (
+  const section = (
     <DetailSection title={title} icon={Scale}>
       <div className="space-y-3">
         {view.review && <PriceReviewFacts review={view.review} />}
@@ -63,5 +71,16 @@ export function QuotePriceReviewSection({ quote }: { quote: Quote }) {
         )}
       </div>
     </DetailSection>
+  );
+  // Only where there is a price to decide: the card follows the review, with the quote's customer and SKUs.
+  if (!customerHistorySlot) return section;
+  return (
+    <>
+      {section}
+      {customerHistorySlot({
+        customerId: quote.customerId,
+        skus: quote.lines.map((line) => line.sku),
+      })}
+    </>
   );
 }

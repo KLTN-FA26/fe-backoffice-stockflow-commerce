@@ -7,6 +7,7 @@ import { QUOTE_PERMISSIONS } from "@/constants";
 import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { useCan } from "@/lib/auth";
 
 import { formLinePrice, isNotReadyVerdict, lineVerdictOf } from "../../carton-price";
@@ -17,8 +18,13 @@ import type { PriceCheckFormLine } from "../../carton-price";
 import type { LinePriceVerdict } from "../../selectors";
 import type { PriceCheckTierResponse, QuoteFormValues } from "../../types";
 
+/**
+ * Under the quotes root (`QUERY_ROOTS.quotes`): a saved quote, cost sheet, margin override or margin policy invalidates
+ * that root, so a draft's check is asked again with the new band.
+ */
 export const linePriceCheckKeys = {
-  draft: (signature: string) => [QUOTE_PRICE_CHECK.queryKey, signature] as const,
+  draft: (signature: string) =>
+    [...QUERY_ROOTS.quotes, QUOTE_PRICE_CHECK.queryKey, signature] as const,
 };
 
 /**

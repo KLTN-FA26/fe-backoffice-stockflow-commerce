@@ -21,7 +21,7 @@ export const COST_SHEET_LABELS = {
   createTooltip: "Nhập giá vốn cho một SKU",
   createDenied: "Chỉ Kế toán nhập giá vốn",
   emptyTitle: "Chưa có giá vốn",
-  emptyDescription: "Kế toán nhập giá vốn từ hàng chờ.",
+  emptyDescription: "Nhập từ hàng chờ",
   notFoundTitle: "Không tìm thấy giá vốn",
   notFoundDescription: "Giá vốn không tồn tại hoặc đường dẫn không hợp lệ.",
   forbiddenDescription: "Bạn không có quyền xem giá vốn.",
@@ -37,6 +37,7 @@ export const COST_SHEET_LABELS = {
     enteredAt: "Nhập lúc",
     daysLeft: "Còn lại",
     inUse: "Đang dùng",
+    actions: "Thao tác",
   },
   filter: {
     sku: "Tìm SKU…",
@@ -50,6 +51,9 @@ export const COST_SHEET_LABELS = {
     filterByCustomer: "Lọc theo khách này",
   },
   summary: {
+    /** The chip of a filter whose name is not on screen (a customer or type off this page). */
+    filtered: "Đang lọc",
+    yes: "Có",
     customer: "Khách hàng",
     type: "Loại",
     state: "Trạng thái",
@@ -179,7 +183,7 @@ export const MARGIN_OVERRIDE_LABELS = {
 } as const;
 
 export const COMPARISON_LABELS = {
-  title: "So với bản trước",
+  title: "So với mã cũ",
   revisionOf: (sku: string) => `Bản sửa của ${sku}`,
   current: "Mã này",
   parent: "Mã cũ",
@@ -189,13 +193,6 @@ export const COMPARISON_LABELS = {
   noLastSheet: "Mã cũ chưa có giá vốn",
   plateSets: "Bộ khuôn mã cũ",
   expired: "Hết hạn",
-  row: {
-    method: "Cách in",
-    layout: "Bố cục",
-    colours: "Số màu",
-    plates: "Số khuôn",
-    inks: "Màu mực",
-  },
   plateCol: {
     status: "Trạng thái",
     plates: "Số khuôn",
@@ -205,20 +202,4 @@ export const COMPARISON_LABELS = {
     cost: "Giá khuôn",
   },
   loadFailed: "Không tải được so sánh",
-} as const;
-
-/** BE `CostSheet.Origin` (not in `labels-quote-costing.ts` yet). */
-export const COST_SHEET_ORIGIN_LABELS = {
-  ENTERED: "Nhập tay",
-  EXTENDED: "Gia hạn",
-  COPIED_FROM_PARENT: "Chép từ mã cũ",
-} as const;
-
-/** BE `PrintComparison.Difference` (not in `labels-quote-costing.ts` yet). */
-export const PRINT_DIFFERENCE_LABELS = {
-  METHOD: "Cách in",
-  LAYOUT: "Bố cục",
-  COLOUR_COUNT: "Số màu",
-  PLATE_COUNT: "Số khuôn",
-  INKS: "Màu mực",
 } as const;

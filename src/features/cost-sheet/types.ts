@@ -1,5 +1,6 @@
 /** Cost sheets and cost requests — types inferred from the schemas only. */
 
+import type { ReactNode } from "react";
 import type { z } from "zod";
 import type {
   costComparisonDtoSchema,
@@ -41,3 +42,12 @@ export type CostRequestSource = z.infer<typeof costRequestSourceDtoSchema>;
 export type SheetSummary = z.infer<typeof sheetSummaryDtoSchema>;
 export type QuoteRequestEntry = z.infer<typeof quoteRequestEntryDtoSchema>;
 export type CostComparison = z.infer<typeof costComparisonDtoSchema>;
+
+/**
+ * The customer history card on the cost sheet detail (survey C6): the SKU's customer and the SKU. The composing page
+ * fills it from `features/customer-history`; the card gates itself on `sales-customer-history:READ`.
+ */
+export type CostSheetCustomerHistorySlot = (props: {
+  customerId: string;
+  skus: readonly string[];
+}) => ReactNode;

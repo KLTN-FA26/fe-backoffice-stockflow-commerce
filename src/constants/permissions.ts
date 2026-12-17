@@ -418,6 +418,14 @@ export const COST_SHEET_PERMISSIONS = {
   create: "sales-cost-sheets:CREATE",
 } as const;
 
+/**
+ * `product-print-methods` (BE `ProductResources.PRINT_METHODS`): READ opens `GET /print-product-types`, the cost sheet
+ * list's type filter catalogue; the Accountant lacks it and filters by the types of the rows on screen.
+ */
+export const PRINT_METHOD_PERMISSIONS = {
+  read: "product-print-methods:READ",
+} as const;
+
 /** `sales-margin-policies` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE (kể cả khung riêng): QLKD, Admin. */
 export const MARGIN_POLICY_PERMISSIONS = {
   viewPage: "sales-margin-policies:VIEW_PAGE",

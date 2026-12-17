@@ -115,7 +115,7 @@ describe("Chờ giá vốn — hàng chờ", () => {
     renderScreen(<CostRequestList />, "SALES_STAFF");
     await openMenu(request.sku);
     expect(screen.queryByRole("button", { name: "Nhập giá vốn" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "So với bản trước" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "So với mã cũ" })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Huỷ yêu cầu" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByRole("textbox"), "Khách đổi ý");

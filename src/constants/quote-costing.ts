@@ -166,6 +166,28 @@ export const COST_SHEET_STATE_TONES = {
   EXPIRED: "danger",
   SUPERSEDED: "neutral",
 } as const satisfies Record<CostSheetState, QuoteCostingTone>;
+/** The list never returns SUPERSEDED (`CostSheetService.list` answers an empty page), so it is no filter value. */
+export const COST_SHEET_LIST_STATES = [
+  "VALID",
+  "EXPIRED",
+] as const satisfies readonly CostSheetState[];
+
+/** BE `CostSheet.Origin`. */
+export const COST_SHEET_ORIGINS = ["ENTERED", "EXTENDED", "COPIED_FROM_PARENT"] as const;
+export type CostSheetOrigin = (typeof COST_SHEET_ORIGINS)[number];
+
+/** BE `CostSheet.Status`. */
+export const COST_SHEET_STATUSES = ["ACTIVE", "SUPERSEDED"] as const;
+
+/** BE `PrintComparison.Difference` (the print comparison of a revised SKU, quote line and cost sheet alike). */
+export const PRINT_DIFFERENCES = [
+  "METHOD",
+  "LAYOUT",
+  "COLOUR_COUNT",
+  "PLATE_COUNT",
+  "INKS",
+] as const;
+export type PrintDifference = (typeof PRINT_DIFFERENCES)[number];
 
 /** BE `CostRequest.Status`. */
 export const COST_REQUEST_STATUSES = ["OPEN", "FULFILLED", "CANCELLED"] as const;
@@ -249,11 +271,14 @@ export type OrderProgressParty = (typeof ORDER_PROGRESS_PARTIES)[number];
 /** `GET /reports/margins/summary?basis=`. */
 export const MARGIN_REPORT_BASES = ["QUOTES", "ORDERS"] as const;
 export type MarginReportBasis = (typeof MARGIN_REPORT_BASES)[number];
+/** BE `QuoteMargins.RowKind`. */
+export const MARGIN_REPORT_ROW_KINDS = ["STANDARD", "SUPPLEMENT", "PLATE"] as const;
+export type MarginReportRowKind = (typeof MARGIN_REPORT_ROW_KINDS)[number];
 
 /** Quote price check (`POST /quotes/price-check`, BE `PriceCheckRequests`): at most 100 lines, 20 breaks a line. */
 export const QUOTE_PRICE_CHECK = {
   path: "/quotes/price-check",
-  queryKey: "quote-price-check",
+  queryKey: "price-check",
   maxLines: 100,
   maxTiers: 20,
   debounceMs: 300,

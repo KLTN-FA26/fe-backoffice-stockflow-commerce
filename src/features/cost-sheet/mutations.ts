@@ -1,10 +1,14 @@
 /**
  * Cost sheets and cost requests — mutations + invalidation (api-conventions §2.3). A saved sheet may fulfil the SKU's
  * request (BR-Q21, same transaction) and changes the floor every draft quote reads, so it refreshes the sheets, the
- * queue and the quotes. Stale answers (OPTIMISTIC_LOCK, a sheet replaced, a request no longer open) reload first; the
+ * queue, the quotes (their price check sits under the quotes root), the work home's counts and the assistant's work
+ * queue (a request fulfilled or cancelled leaves them), and the margin policy (an override is written to its history,
+ * `MarginPolicyService.putOverride`). Stale answers (OPTIMISTIC_LOCK, a sheet replaced, a request no longer open) reload first; the
  * screen shows the BE's message in its dialog (`showErrorToast: false`).
  */
 
+import { ASSISTANT_QUERY_ROOT } from "@/constants/assistant";
+import { DASHBOARD_QUERY_KEYS } from "@/constants/dashboard";
 import { ASK_COST_LABELS as A, COST_REQUEST_LABELS as R } from "@/constants/labels-cost-request";
 import {
   COST_SHEET_DETAIL_LABELS as D,
@@ -20,7 +24,14 @@ import { costRequestKeys, costSheetKeys } from "./queries";
 import { askCost, cancelCostRequest } from "./request-api";
 
 const STALE_CODES = ["COST_SHEET_SUPERSEDED", "COST_REQUEST_NOT_OPEN"] as const;
-const COST_ROOTS = [costSheetKeys.all, costRequestKeys.all, QUERY_ROOTS.quotes] as const;
+const COST_ROOTS = [
+  costSheetKeys.all,
+  costRequestKeys.all,
+  QUERY_ROOTS.quotes,
+  QUERY_ROOTS.marginPolicy,
+  [DASHBOARD_QUERY_KEYS.count],
+  [ASSISTANT_QUERY_ROOT],
+] as const;
 
 function costMutation<TInput, TResult>(
   fn: (input: TInput) => Promise<TResult>,

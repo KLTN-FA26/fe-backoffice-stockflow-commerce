@@ -13,6 +13,8 @@
  * revising XANH so the comparison with the previous SKU has something to show.
  */
 
+import type { CostSheetOrigin } from "@/constants/quote-costing";
+
 import {
   currentPolicy,
   mockCompanyPair,
@@ -57,7 +59,7 @@ export interface MockCostSheet {
   version?: number;
 }
 
-export type MockCostSheetOrigin = "ENTERED" | "EXTENDED" | "COPIED_FROM_PARENT";
+export type MockCostSheetOrigin = CostSheetOrigin;
 
 /** BE `SkuMarginOverride`: the SKU's own markups, per break where a pair is set, with the reason. */
 export interface MockSkuBand {

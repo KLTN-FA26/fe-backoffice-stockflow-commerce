@@ -4,11 +4,12 @@ import { Controller, useWatch } from "react-hook-form";
 
 import { PRODUCTION_PLATE_LABELS as P } from "@/constants/labels-plate-set";
 import { PLATE_ACTION_LABELS } from "@/constants/labels-quote-costing";
-import { PLATE_ACTIONS } from "@/constants/quote-costing";
+import { PLATE_ACTIONS, PLATE_FEE_STATE_TONES } from "@/constants/quote-costing";
 
 import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { StatusTag } from "@/components/shared/StatusTag";
 import {
   Select,
   SelectItem,
@@ -85,6 +86,14 @@ export function EditPlateCell({
             </Select>
           )}
         />
+      )}
+      {choosing && action === "NEW_AT_PRODUCER" && (
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={costId} className="text-muted-foreground text-xs">
+            {P.costCaption}
+          </label>
+          <StatusTag tone={PLATE_FEE_STATE_TONES.BORNE}>{P.companyBorne}</StatusTag>
+        </div>
       )}
       {choosing && action === "NEW_AT_PRODUCER" && (
         <Controller

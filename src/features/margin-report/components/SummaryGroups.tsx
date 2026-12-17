@@ -3,6 +3,7 @@
 import { formatNumber } from "@/lib/format/number";
 
 import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { Money, Percent, ZoneTag } from "./parts";
 
@@ -21,11 +22,7 @@ interface Group {
 /** Một khối nhóm (mẫu khối "Top khách" của màn tài chính): nhãn · doanh thu · biên · % trên vốn. */
 function GroupBlock({ title, groups }: { title: string; groups: readonly Group[] }) {
   return (
-    <section
-      aria-label={title}
-      className="border-border-default bg-bg-surface min-w-0 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-[var(--card-shadow)]"
-    >
-      <h3 className="text-ink-primary mb-3 text-[0.875rem] font-semibold">{title}</h3>
+    <DetailPanel title={title}>
       {groups.length === 0 ? (
         <p className="text-ink-secondary text-sm">{S.empty}</p>
       ) : (
@@ -52,7 +49,7 @@ function GroupBlock({ title, groups }: { title: string; groups: readonly Group[]
           ))}
         </ul>
       )}
-    </section>
+    </DetailPanel>
   );
 }
 

@@ -9,8 +9,11 @@ import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 
-import { MARGIN_REPORT_ROW_KINDS } from "@/constants/labels-margin-report";
-import { MARGIN_REPORT_BASES, PRICE_ZONES } from "@/constants/quote-costing";
+import {
+  MARGIN_REPORT_BASES,
+  MARGIN_REPORT_ROW_KINDS,
+  PRICE_ZONES,
+} from "@/constants/quote-costing";
 
 const money = z.number();
 const percent = z.number().nullish();

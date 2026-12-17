@@ -1,8 +1,7 @@
 "use client";
 
-import { MARGIN_LAYERS } from "@/constants/quote-costing";
+import { COST_SHEET_LIST_STATES, MARGIN_LAYERS } from "@/constants/quote-costing";
 import { MARGIN_LAYER_LABELS, COST_SHEET_STATE_LABELS } from "@/constants/labels-quote-costing";
-import { COST_SHEET_LIST_STATES } from "../../local-constants";
 import { CUSTOMER_PERMISSIONS } from "@/constants";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { useCan } from "@/lib/auth/components/Can";

@@ -75,7 +75,7 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
 export function customerFilterColumn(onFilter: (sheet: CostSheet) => void): ColumnDef<CostSheet> {
   return {
     key: "actions",
-    header: "Thao tác",
+    header: L.col.actions,
     align: "right",
     className: "w-20",
     cell: (s) => (

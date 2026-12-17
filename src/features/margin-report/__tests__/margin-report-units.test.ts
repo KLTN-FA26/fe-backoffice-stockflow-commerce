@@ -88,10 +88,13 @@ describe("Báo cáo biên — vùng, số âm, chứng từ", () => {
     const s = marginSummarySchema.parse(summary("QUOTES"));
     expect(salesOptions(s, null)).toEqual([{ value: "u-sale", label: "Nguyễn Sale" }]);
     expect(typeOptions(s, null)).toEqual([{ value: "pt-1", label: "Ly giấy" }]);
-    expect(typeOptions(s, "pt-9-abcdefgh").at(-1)).toEqual({
-      value: "pt-9-abcdefgh",
-      label: "pt-9-abc",
+    // No id on screen (a UUID fragment): a value the period does not list shows a neutral dash
+    expect(typeOptions(s, "pt-9-abcdefgh").at(-1)).toEqual({ value: "pt-9-abcdefgh", label: "—" });
+    const unnamed = marginSummarySchema.parse({
+      ...summary("QUOTES"),
+      bySales: [{ ...summary("QUOTES").bySales[0], salesName: undefined }],
     });
+    expect(salesOptions(unnamed, null)).toEqual([{ value: "u-sale", label: "—" }]);
     expect(salesOptions(undefined, null)).toEqual([]);
   });
 });

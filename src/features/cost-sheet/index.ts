@@ -11,4 +11,4 @@ export {
   costSheetActions,
 } from "./lifecycle";
 export { costRequestKeys, costSheetKeys } from "./queries";
-export type { CostRequest, CostSheet } from "./types";
+export type { CostRequest, CostSheet, CostSheetCustomerHistorySlot } from "./types";

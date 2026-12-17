@@ -4,11 +4,8 @@ import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import Link from "next/link";
 
-import {
-  COMPARISON_LABELS,
-  COST_SHEET_DETAIL_LABELS as D,
-  COST_SHEET_ORIGIN_LABELS,
-} from "@/constants/labels-cost-sheet";
+import { COMPARISON_LABELS, COST_SHEET_DETAIL_LABELS as D } from "@/constants/labels-cost-sheet";
+import { COST_SHEET_ORIGIN_LABELS } from "@/constants/labels-quote-costing";
 import { usePermissionChecker, useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate, formatDateTime } from "@/lib/format/date";
@@ -29,7 +26,15 @@ import { ComparisonBlock } from "./ComparisonBlock";
 import { CostSheetHistory } from "./CostSheetHistory";
 import { SheetActions } from "./SheetActions";
 
-function CostSheetDetailContent({ id }: { id: string }) {
+import type { CostSheetCustomerHistorySlot } from "../../types";
+
+interface CostSheetDetailProps {
+  id: string;
+  /** The customer history card of the SKU's customer (survey C6); nothing without it. */
+  customerHistorySlot?: CostSheetCustomerHistorySlot;
+}
+
+function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProps) {
   const canRead = useCan(COST_SHEET_PERMISSIONS.read);
   // UI only — the BE re-checks sales-cost-sheets:CREATE and sales-margin-policies:UPDATE
   const can = usePermissionChecker();
@@ -107,6 +112,7 @@ function CostSheetDetailContent({ id }: { id: string }) {
           )}
         </DetailPanel>
       )}
+      {customerHistorySlot?.({ customerId: sheet.customerId, skus: [sheet.sku] })}
       {comparison.data && <ComparisonBlock comparison={comparison.data} />}
       {comparison.isError && <p className={NOTE}>{COMPARISON_LABELS.loadFailed}</p>}
       <div className="space-y-2">
@@ -127,10 +133,10 @@ function CostSheetDetailContent({ id }: { id: string }) {
 }
 
 /** One cost sheet: per break its cost and band, the SKU's own band, the comparison, the history. */
-export function CostSheetDetail({ id }: { id: string }) {
+export function CostSheetDetail({ id, customerHistorySlot }: CostSheetDetailProps) {
   return (
     <PermissionBoundary permissions={[COST_SHEET_PERMISSIONS.viewPage]}>
-      <CostSheetDetailContent id={id} />
+      <CostSheetDetailContent id={id} customerHistorySlot={customerHistorySlot} />
     </PermissionBoundary>
   );
 }

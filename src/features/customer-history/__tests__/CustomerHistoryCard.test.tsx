@@ -160,3 +160,37 @@ describe("CustomerHistoryCard — filter, errors, empty", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });
+
+describe("CustomerHistoryCard — beside a price review or a cost sheet (survey C6)", () => {
+  const skusAsked = (api: ReturnType<typeof mockApi>, url: string) =>
+    api.get.mock.calls
+      .filter(([called]) => called === url)
+      .map(([, config]) => (config as { params: URLSearchParams }).params.getAll("skus"));
+
+  it("asks the place's SKUs and shows its own title; margins by their own right", async () => {
+    const api = mockApi(
+      "SALES_MANAGER",
+      { get: { [SUMMARY_URL]: () => SUMMARY, [MARGINS_URL]: () => MARGINS } },
+      { extra: BOTH },
+    );
+    renderScreen(
+      <CustomerHistoryCard customerId={CUSTOMER_ID} skus={["LY-XANH-12OZ"]} titled />,
+      "SALES_MANAGER",
+    );
+    expect(await screen.findByRole("heading", { name: "Lịch sử khách" })).toBeVisible();
+    await screen.findByRole("region", { name: "Giá vốn & biên" });
+    expect(skusAsked(api, SUMMARY_URL)).toContainEqual(["LY-XANH-12OZ"]);
+    expect(skusAsked(api, MARGINS_URL)).toContainEqual(["LY-XANH-12OZ"]);
+  });
+
+  it("without sales-customer-history:READ: no title, nothing asked", async () => {
+    const api = mockApi("PRODUCTION_COORDINATOR", { get: { [SUMMARY_URL]: () => SUMMARY } });
+    renderScreen(
+      <CustomerHistoryCard customerId={CUSTOMER_ID} skus={["LY-XANH-12OZ"]} titled />,
+      "PRODUCTION_COORDINATOR",
+    );
+    await waitFor(() => expect(calledUrls(api)).toContain("/identity/me/permissions"));
+    expect(screen.queryByText("Lịch sử khách")).not.toBeInTheDocument();
+    expect(calledUrls(api)).not.toContain(SUMMARY_URL);
+  });
+});

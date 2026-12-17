@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCTION_LABELS } from "@/constants";
 import { PRODUCTION_PLATE_LABELS as P } from "@/constants/labels-plate-set";
+import { PLATE_ACTION_LABELS } from "@/constants/labels-quote-costing";
 
 import {
   bePage,
@@ -75,7 +76,9 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     renderProductionScreen(<ProductionOrderEditDialog order={order} onClose={vi.fn()} />);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(P.holderDiffers)).toBeInTheDocument();
-    await pickOption(user, `${P.choice} CUS-TEE-001`, "Làm mới");
+    await pickOption(user, `${P.choice} CUS-TEE-001`, PLATE_ACTION_LABELS.NEW_AT_PRODUCER);
+    expect(within(dialog).getByText(P.costCaption)).toBeInTheDocument();
+    expect(within(dialog).getByText(P.companyBorne)).toBeInTheDocument();
     await user.type(
       within(dialog).getByRole("textbox", { name: `${P.newCost} CUS-TEE-001` }),
       "1500000",
@@ -93,6 +96,36 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
             }),
           ],
         }),
+      ),
+    );
+  });
+  it("the plate action reads as making new plates, not as a refresh", () => {
+    expect(PLATE_ACTION_LABELS.NEW_AT_PRODUCER).toBe("Làm khuôn mới");
+  });
+
+  it("another producer drops a costless new-plates pick: Lưu is not blocked by the hidden cell", async () => {
+    const user = userEvent.setup();
+    const order = withPlates();
+    const other = {
+      ...producerDto,
+      id: "99999999-0000-4000-8000-000000000009",
+      code: "IN-KHAC",
+      name: "In Khác",
+    };
+    const { put } = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
+      get: { "/producers": () => bePage([producerDto, other]) },
+      put: { [`/production-orders/${order.id}`]: () => order },
+    });
+    renderProductionScreen(<ProductionOrderEditDialog order={order} onClose={vi.fn()} />);
+    const dialog = await screen.findByRole("dialog");
+    await pickOption(user, `${P.choice} CUS-TEE-001`, PLATE_ACTION_LABELS.NEW_AT_PRODUCER);
+    await pickOption(user, new RegExp(`^${PRODUCTION_LABELS.edit.producer}`), "IN-KHAC · In Khác");
+    expect(within(dialog).queryByText(P.costCaption)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: PRODUCTION_LABELS.edit.submit }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        `/production-orders/${order.id}`,
+        expect.objectContaining({ producerId: other.id, lines: [] }),
       ),
     );
   });

@@ -1,7 +1,10 @@
 "use client";
 
-import { PLATE_SET_STATUS_LABELS } from "@/constants/labels-quote-costing";
-import { COMPARISON_LABELS as L, PRINT_DIFFERENCE_LABELS } from "@/constants/labels-cost-sheet";
+import {
+  PLATE_SET_STATUS_LABELS,
+  PRINT_DIFFERENCE_LABELS as D,
+} from "@/constants/labels-quote-costing";
+import { COMPARISON_LABELS as L } from "@/constants/labels-cost-sheet";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
@@ -18,12 +21,12 @@ type Side = NonNullable<CostComparison["parent"]>;
 const printRows = (side: Side) => {
   const p = side.print;
   return [
-    [L.row.method, p?.methodName ?? p?.methodCode ?? DASH],
-    [L.row.layout, p?.layout ?? DASH],
-    [L.row.colours, p?.colourCount == null ? DASH : formatNumber(p.colourCount)],
-    [L.row.plates, p?.plateCount == null ? DASH : formatNumber(p.plateCount)],
+    [D.METHOD, p?.methodName ?? p?.methodCode ?? DASH],
+    [D.LAYOUT, p?.layout ?? DASH],
+    [D.COLOUR_COUNT, p?.colourCount == null ? DASH : formatNumber(p.colourCount)],
+    [D.PLATE_COUNT, p?.plateCount == null ? DASH : formatNumber(p.plateCount)],
     [
-      L.row.inks,
+      D.INKS,
       p?.inks
         ?.map((i) => i.name ?? i.ref ?? i.hex)
         .filter(Boolean)
@@ -33,7 +36,7 @@ const printRows = (side: Side) => {
 };
 
 /**
- * "So với bản trước": the SKU beside the one it revises — print facts, what differs, the old SKU's last cost sheet and
+ * "So với mã cũ": the SKU beside the one it revises — print facts, what differs, the old SKU's last cost sheet and
  * plate sets. Not shown when the SKU revises nothing (`parent` null).
  */
 export function ComparisonBlock({ comparison }: { comparison: CostComparison }) {
@@ -54,7 +57,7 @@ export function ComparisonBlock({ comparison }: { comparison: CostComparison }) 
             <span className="text-ink-secondary">{L.differences}:</span>
             {comparison.differences.map((d) => (
               <StatusTag key={d} tone="warning">
-                {PRINT_DIFFERENCE_LABELS[d]}
+                {D[d]}
               </StatusTag>
             ))}
           </>

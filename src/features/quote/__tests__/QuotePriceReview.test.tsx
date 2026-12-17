@@ -357,3 +357,15 @@ describe("Live round 2: current revision approval overrides price checks for dis
     expect(screen.queryByText("Giá đã duyệt")).not.toBeInTheDocument();
   });
 });
+
+describe("the customer history card beside the price review (survey C6, flow step 7)", () => {
+  it("the page's slot gets the quote's customer and its lines' SKUs, after the review", async () => {
+    mockApi("SALES_MANAGER", {
+      get: { [detailUrl]: () => PENDING, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
+    });
+    const slot = vi.fn(() => <p>history slot</p>);
+    renderScreen(<QuoteDetail id={QUOTE_ID} customerHistorySlot={slot} />, "SALES_MANAGER");
+    expect(await screen.findByText("history slot")).toBeVisible();
+    expect(slot).toHaveBeenCalledWith({ customerId: CUSTOMER_ID, skus: [SKU] });
+  });
+});

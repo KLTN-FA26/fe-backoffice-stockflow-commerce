@@ -85,7 +85,7 @@ export function requestActionColumn(h: RequestRowHandlers): ColumnDef<CostReques
   const A = L.actions;
   return {
     key: "actions",
-    header: "Thao tác",
+    header: L.col.actions,
     align: "right",
     className: "w-20",
     cell: (r) => {

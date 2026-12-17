@@ -28,11 +28,14 @@ export const productionOrderLineInput = z
     plateAction: z.enum(PLATE_ACTIONS),
     plateCost: z.string(),
   })
-  // BE `LineEditRequest`: làm khuôn mới tại nhà in thì kèm chi phí (số đồng nguyên > 0)
-  .refine((v) => v.plateAction !== "NEW_AT_PRODUCER" || PLATE_COST.test(v.plateCost), {
-    path: ["plateCost"],
-    message: PRODUCTION_PLATE_LABELS.costRequired,
-  });
+  // BE `LineEditRequest`: làm khuôn mới tại nhà in thì kèm chi phí (số đồng nguyên > 0) — chỉ khi ô chọn khuôn hiện
+  .refine(
+    (v) => !v.plateOffered || v.plateAction !== "NEW_AT_PRODUCER" || PLATE_COST.test(v.plateCost),
+    {
+      path: ["plateCost"],
+      message: PRODUCTION_PLATE_LABELS.costRequired,
+    },
+  );
 
 /** Form sửa nháp. `sampleRequiredByDefault` chép từ bản ghi để kiểm BR-24, không gửi lên. */
 export const productionOrderEditInput = z

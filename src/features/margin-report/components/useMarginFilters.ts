@@ -4,7 +4,7 @@ import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } f
 
 import { usePagedList } from "@/hooks/use-paged-list";
 
-import { MARGIN_REPORT_STORAGE_KEY } from "@/constants/labels-margin-report";
+import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { MARGIN_REPORT_BASES, PRICE_ZONES } from "@/constants/quote-costing";
 import { resolvePeriod } from "../selectors";
 
@@ -39,7 +39,7 @@ interface Patch {
  * gửi | Đơn đã chốt) không phải bộ lọc: chỉ đổi bảng và số tổng, không ghi khi là mặc định. Đổi gì cũng về trang 1.
  */
 export function useMarginFilters() {
-  const paged = usePagedList(MARGIN_REPORT_STORAGE_KEY, NO_SORT);
+  const paged = usePagedList(STORAGE_KEYS.adminMarginReportConfig, NO_SORT);
   const [q, setQ] = useQueryStates(PARSERS);
   const period = resolvePeriod(q.from, q.to);
   const basis: MarginReportBasis = q.basis ?? "QUOTES";

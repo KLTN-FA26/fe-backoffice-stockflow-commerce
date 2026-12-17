@@ -23,10 +23,5 @@ export const PLATE_SET_DISPLAY_STATUS_TONES = {
 /** BE `PlateSetView.plateReuse`. */
 export const PLATE_REUSES = ["PER_RUN", "REUSABLE"] as const;
 
-export const PLATE_SET_STORAGE_KEYS = {
-  listConfig: "stockflow:admin:plate-sets:config",
-  listColumns: "stockflow:admin:plate-sets:columns",
-} as const;
-
 /** Khoá gốc query (= resource BE `production-plate-sets`). */
 export const PLATE_SET_QUERY_ROOT = "production-plate-sets";

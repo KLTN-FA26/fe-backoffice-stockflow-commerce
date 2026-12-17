@@ -4,8 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { GitCompare } from "lucide-react";
 
 import { QUOTE_PERMISSIONS } from "@/constants";
-import { PLATE_SET_STATUS_LABELS } from "@/constants/labels-quote-costing";
+import { PRINT_DIFFERENCE_LABELS as D } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
+import {
+  PLATE_SET_DISPLAY_STATUS_LABELS,
+  PLATE_SET_DISPLAY_STATUS_TONES,
+} from "@/constants/plate-set";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
@@ -15,7 +19,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { fetchLinePrintComparison, printComparisonKeys } from "../../print-comparison-api";
 import { useQuote } from "../../queries";
 
-import type { PrintDifference, SalesComparison } from "../../print-comparison-schemas";
+import type { PrintDifference } from "@/constants/quote-costing";
+import type { SalesComparison } from "../../print-comparison-schemas";
 
 const C = PL.comparison;
 type Side = NonNullable<SalesComparison["parent"]>;
@@ -23,15 +28,15 @@ type Side = NonNullable<SalesComparison["parent"]>;
 const ROWS: { key: PrintDifference; label: string; read: (side: Side) => string | null }[] = [
   {
     key: "METHOD",
-    label: C.method,
+    label: D.METHOD,
     read: (s) => s.print?.methodName ?? s.print?.methodCode ?? null,
   },
-  { key: "LAYOUT", label: C.layout, read: (s) => s.print?.layout ?? null },
-  { key: "COLOUR_COUNT", label: C.colours, read: (s) => num(s.print?.colourCount) },
-  { key: "PLATE_COUNT", label: C.plates, read: (s) => num(s.print?.plateCount) },
+  { key: "LAYOUT", label: D.LAYOUT, read: (s) => s.print?.layout ?? null },
+  { key: "COLOUR_COUNT", label: D.COLOUR_COUNT, read: (s) => num(s.print?.colourCount) },
+  { key: "PLATE_COUNT", label: D.PLATE_COUNT, read: (s) => num(s.print?.plateCount) },
   {
     key: "INKS",
-    label: C.inks,
+    label: D.INKS,
     read: (s) =>
       s.print?.inks
         ?.map((ink) => ink.name ?? ink.ref ?? ink.hex)
@@ -41,10 +46,21 @@ const ROWS: { key: PrintDifference; label: string; read: (side: Side) => string 
 ];
 const num = (value: number | null | undefined) => (value == null ? null : String(value));
 
+/** The old SKU's plate set, read as everywhere else (`LinePlateChip`): an expired set in use reads "Hết hạn". */
+function PlateStatusTag({ set }: { set: SalesComparison["parentPlateSets"][number] }) {
+  if (set.status === "UNKNOWN") return null;
+  const status = set.status === "IN_USE" && set.expired ? "EXPIRED" : set.status;
+  return (
+    <StatusTag tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}>
+      {PLATE_SET_DISPLAY_STATUS_LABELS[status]}
+    </StatusTag>
+  );
+}
+
 /**
- * "So với bản trước" under a line's SKU (C13): the SKU beside the one its design revises (BE
- * `GET /quotes/lines/print-comparison`, print only, no cost) and, on a draft drawn up again from a quote, that quote's
- * carton price of the same SKU. Nothing shows when the SKU revises nothing, there is no earlier price, or the read
+ * "So sánh" under a line's SKU (C13), two separate parts: on a draft drawn up again from a quote, that quote's carton
+ * price of the same SKU ("Giá lần trước"); and the SKU beside the one its design revises ("So với mã cũ", BE
+ * `GET /quotes/lines/print-comparison`, print only, no cost). Nothing shows when the SKU revises nothing, there is no earlier price, or the read
  * fails - it is a help, not a step.
  */
 export function LinePrintComparison({
@@ -83,7 +99,8 @@ export function LinePrintComparison({
           </p>
         )}
         {parent && data && (
-          <table className="w-full">
+          <table className="mt-2 w-full">
+            <caption className="text-ink-secondary pb-1 text-left font-medium">{C.print}</caption>
             <thead className="text-ink-secondary text-left">
               <tr>
                 <th scope="col" className="py-1 font-medium" />
@@ -118,9 +135,7 @@ export function LinePrintComparison({
             <ul className="space-y-0.5">
               {data.parentPlateSets.map((set) => (
                 <li key={set.id} className="flex flex-wrap items-center gap-1">
-                  {set.status !== "UNKNOWN" && (
-                    <StatusTag>{PLATE_SET_STATUS_LABELS[set.status]}</StatusTag>
-                  )}
+                  <PlateStatusTag set={set} />
                   <span>{C.plateCount(set.plateCount)}</span>
                   {set.holderName && <span className="text-ink-secondary">{set.holderName}</span>}
                   {set.keepUntil && (
