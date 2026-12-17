@@ -6,19 +6,33 @@
 import { z } from "zod";
 
 import { PRODUCTION_LABELS, PRODUCTION_LIMITS as LIMITS } from "@/constants";
+import { PRODUCTION_PLATE_LABELS } from "@/constants/labels-plate-set";
+import { PLATE_ACTIONS } from "@/constants/quote-costing";
 import { todayIso } from "@/lib/date-range";
 
 const E = PRODUCTION_LABELS.edit.validation;
 const D = PRODUCTION_LABELS.dialogs;
 const POSITIVE_INT = /^[1-9]\d*$/;
+/** Chi phí khuôn: số đồng nguyên, tối đa 15 chữ số (số nguyên JS còn chính xác). */
+const PLATE_COST = /^[1-9]\d{0,14}$/;
 
-export const productionOrderLineInput = z.object({
-  orderLineId: z.string(),
-  sku: z.string(),
-  // BR-05 (docs 17 §6): số thùng nguyên ≥ 1
-  cartons: z.string().trim().regex(POSITIVE_INT, E.cartonsMin),
-  packingRequirements: z.string().trim().max(LIMITS.textMax, E.textMax),
-});
+export const productionOrderLineInput = z
+  .object({
+    orderLineId: z.string(),
+    sku: z.string(),
+    // BR-05 (docs 17 §6): số thùng nguyên ≥ 1
+    cartons: z.string().trim().regex(POSITIVE_INT, E.cartonsMin),
+    packingRequirements: z.string().trim().max(LIMITS.textMax, E.textMax),
+    /** Chép từ bản ghi: khuôn đang dùng ở nhà in khác → điều phối chọn chuyển khuôn hay làm mới. Không gửi lên. */
+    plateOffered: z.boolean(),
+    plateAction: z.enum(PLATE_ACTIONS),
+    plateCost: z.string(),
+  })
+  // BE `LineEditRequest`: làm khuôn mới tại nhà in thì kèm chi phí (số đồng nguyên > 0)
+  .refine((v) => v.plateAction !== "NEW_AT_PRODUCER" || PLATE_COST.test(v.plateCost), {
+    path: ["plateCost"],
+    message: PRODUCTION_PLATE_LABELS.costRequired,
+  });
 
 /** Form sửa nháp. `sampleRequiredByDefault` chép từ bản ghi để kiểm BR-24, không gửi lên. */
 export const productionOrderEditInput = z

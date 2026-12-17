@@ -1,13 +1,12 @@
-import { NAV_ITEM_LABELS, NAV_PLACEHOLDER_LABELS } from "@/constants/labels-nav";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/shared/EmptyState";
+import { PlateSetList } from "@/features/plate-set";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-/** Placeholder (P0): package P5 (plate sets, C10) replaces this page. */
 export default function PlateSetsPage() {
   return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{NAV_ITEM_LABELS.plateSets}</h1>
-      <EmptyState title={NAV_PLACEHOLDER_LABELS.empty} />
-    </div>
+    <Suspense fallback={<PageSkeleton variant="list" />}>
+      <PlateSetList />
+    </Suspense>
   );
 }

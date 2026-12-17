@@ -1,6 +1,11 @@
 /** Selector thuần của Đơn sản xuất — không side effect, test được không cần React. */
 
-import type { EditInput, ProductionOrder, ProductionOrderEditValues } from "./types";
+import type {
+  EditInput,
+  ProductionOrder,
+  ProductionOrderEditValues,
+  ProductionOrderLine,
+} from "./types";
 
 export interface ProductionOrderTotals {
   cartons: number;
@@ -90,9 +95,32 @@ export function editValuesOf(order: ProductionOrder): ProductionOrderEditValues 
       sku: line.sku,
       cartons: String(line.cartons),
       packingRequirements: line.packingRequirements ?? "",
+      plateOffered: plateChoiceOffered(line),
+      plateAction: "TRANSFER" as const,
+      plateCost: "",
     })),
   };
 }
+
+/**
+ * Khuôn của dòng đang dùng ở nhà in khác đơn vị sản xuất của đơn: điều phối chọn chuyển khuôn sang (mặc định) hay làm
+ * khuôn mới tại đây (BE `PlateSetService.newAtProducer`: `holderDiffers` và bộ IN_USE, khác thì 409).
+ */
+export function plateChoiceOffered(
+  line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers">,
+) {
+  return line.plateHolderDiffers === true && line.plate?.status === "IN_USE";
+}
+
+/** Làm khuôn mới chỉ khi còn đúng đơn vị sản xuất đã đọc (đổi đơn vị thì BE chọn lại khuôn ở đơn vị mới). */
+const newPlatesAsked = (
+  order: Pick<ProductionOrder, "producerId">,
+  values: Pick<ProductionOrderEditValues, "producerId">,
+  line: ProductionOrderEditValues["lines"][number],
+) =>
+  line.plateOffered &&
+  line.plateAction === "NEW_AT_PRODUCER" &&
+  values.producerId === (order.producerId ?? "");
 
 /**
  * Giá trị form đã kiểm → body `PUT` (BE `EditProductionOrderRequest`). `lines` chỉ gồm dòng đổi số thùng hoặc yêu cầu
@@ -109,14 +137,20 @@ export function editBodyOf(
       return (
         !before ||
         before.cartons !== Number(line.cartons) ||
-        (before.packingRequirements ?? "") !== line.packingRequirements
+        (before.packingRequirements ?? "") !== line.packingRequirements ||
+        newPlatesAsked(order, values, line)
       );
     })
-    .map((line) => ({
-      orderLineId: line.orderLineId,
-      cartons: Number(line.cartons),
-      packingRequirements: line.packingRequirements || undefined,
-    }));
+    .map((line) => {
+      const newPlates = newPlatesAsked(order, values, line);
+      return {
+        orderLineId: line.orderLineId,
+        cartons: Number(line.cartons),
+        packingRequirements: line.packingRequirements || undefined,
+        plateAction: newPlates ? ("NEW_AT_PRODUCER" as const) : undefined,
+        plateCost: newPlates ? Number(line.plateCost) : undefined,
+      };
+    });
   return {
     producerId: values.producerId,
     needByDate: values.needByDate,

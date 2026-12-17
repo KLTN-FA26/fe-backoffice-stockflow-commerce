@@ -96,7 +96,7 @@ function EditForm({ order: latest, onClose }: { order: ProductionOrder; onClose:
       onCancel={onClose}
     >
       <EditHeaderFields form={form} />
-      <EditLineFields form={form} />
+      <EditLineFields form={form} order={order} />
     </FormDialogBody>
   );
 }
