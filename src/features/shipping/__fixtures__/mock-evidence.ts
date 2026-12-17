@@ -26,8 +26,15 @@ export async function mockEvidence(
   });
   // Không xin được đường tải (thiếu quyền, lô sai trạng thái): gửi không kèm file, để lệnh tự trả lỗi của nó
   if (slot.status !== 201) return [];
-  const { uploadId, url } = slot.data as { uploadId: string; url: string };
-  await call("PUT", url, new Blob(["pdf"]));
+  // BE: ghi nhận trả `DeliveryUploadSlot` (`uploadUrl`, hợp đồng P5), sửa kết quả trả `UploadSlot` (`url`)
+  const { uploadId, url, uploadUrl } = slot.data as {
+    uploadId: string;
+    url?: string;
+    uploadUrl?: string;
+  };
+  const putUrl = purpose === "outcome" ? uploadUrl : url;
+  if (!putUrl) throw new Error(`Slot của ${path}/uploads thiếu đường PUT`);
+  await call("PUT", putUrl, new Blob(["pdf"]));
   return [uploadId];
 }
 

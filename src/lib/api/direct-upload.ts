@@ -37,6 +37,15 @@ export const uploadSlotSchema = z.object({
 });
 export type UploadSlot = z.infer<typeof uploadSlotSchema>;
 
+/**
+ * BE `DeliveryUploadSlot` (hợp đồng P5: `…/shipments/{id}/delivery-outcome/uploads`, slot của tài xế) — cùng slot nhưng
+ * đường PUT tên `uploadUrl` thay vì `url`. Đổi về `UploadSlot` để `uploadFileDirect` dùng chung.
+ */
+export const deliveryUploadSlotSchema = uploadSlotSchema
+  .omit({ url: true })
+  .extend({ uploadUrl: z.string() })
+  .transform(({ uploadUrl, ...slot }): UploadSlot => ({ ...slot, url: uploadUrl }));
+
 /** Giai đoạn đang chạy — để UI hiện "Đang kiểm tra tệp…" / "Đang tải lên 40%". */
 export type DirectUploadStage = "hashing" | "declaring" | "uploading";
 
