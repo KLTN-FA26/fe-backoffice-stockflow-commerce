@@ -18,6 +18,7 @@
 // slot P5 import
 
 // slot P6 import
+import { registerCustomerHistoryMockRoutes } from "./mock-routes-customer-history";
 
 // slot P7 import
 
@@ -32,6 +33,7 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P4 call
   // slot P5 call
   // slot P6 call
+  registerCustomerHistoryMockRoutes();
   // slot P7 call
   // slot P8 call
   // slot P9 call
