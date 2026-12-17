@@ -25,6 +25,7 @@ import { registerPlateSetMockRoutes } from "./mock-routes-plate-sets";
 import { registerMarginReportMockRoutes } from "./mock-routes-margin-report";
 
 // slot P8 import
+import { registerProgressMockRoutes } from "./mock-routes-progress";
 
 // slot P9 import
 
@@ -40,5 +41,6 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P7 call
   registerMarginReportMockRoutes();
   // slot P8 call
+  registerProgressMockRoutes();
   // slot P9 call
 }

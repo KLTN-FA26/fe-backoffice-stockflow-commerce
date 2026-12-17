@@ -2,7 +2,8 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { ORDER_DETAIL_TAB_LABELS, ORDER_FINANCE_LABELS } from "@/constants";
+import { ORDER_DETAIL_TAB_LABELS, ORDER_FINANCE_LABELS, ORDER_PERMISSIONS } from "@/constants";
+import { ORDER_PROGRESS_LABELS } from "@/constants/labels-progress";
 
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
@@ -19,6 +20,7 @@ import { OrderLotTraceLink } from "./OrderLotTraceLink";
 import { OrderPartialShipmentCard } from "./OrderPartialShipmentCard";
 import { OrderShipments } from "./OrderShipments";
 import { OrderShippingWarehouseCard } from "./OrderShippingWarehouseCard";
+import { OrderProgressTab } from "./order-progress/OrderProgressTab";
 import { ShortfallCardSection } from "./shortfall/ShortfallCardSection";
 
 import type { ReactNode } from "react";
@@ -27,8 +29,15 @@ import type { OrderEstimateSlot } from "../estimate-slot";
 import type { OrderBatchFlowSlot } from "../flow-slot";
 import type { Order } from "../types";
 
-export const ORDER_DETAIL_TABS = ["contract", "delivery", "returns", "history"] as const;
+export const ORDER_DETAIL_TABS = [
+  "contract",
+  "delivery",
+  "progress",
+  "returns",
+  "history",
+] as const;
 type TabKey = (typeof ORDER_DETAIL_TABS)[number];
+const TAB_LABELS = { ...ORDER_DETAIL_TAB_LABELS, progress: ORDER_PROGRESS_LABELS.tab };
 
 /** Trước khi đơn xác nhận, việc đang làm là hợp đồng + đợt khi ký; giữ công nợ cũng xảy ra lúc ký (docs 15 BR-06). */
 const BEFORE_CONFIRMED: readonly Order["status"][] = [
@@ -73,14 +82,19 @@ export function OrderDetailTabs({
   batchFlowSlot?: OrderBatchFlowSlot;
 }) {
   const fallback = defaultOrderTab(order);
-  const [tab, setTab] = useQueryState(
+  // Tiến độ theo đợt (BE `sales-orders:READ`, khảo sát F8): tab không quyền thì ẩn — Backend phải re-check.
+  const tabs = ORDER_DETAIL_TABS.filter(
+    (value) => value !== "progress" || can(ORDER_PERMISSIONS.read),
+  );
+  const [urlTab, setTab] = useQueryState(
     "tab",
     parseAsStringLiteral(ORDER_DETAIL_TABS).withDefault(fallback),
   );
+  const tab = tabs.includes(urlTab) ? urlTab : fallback;
   return (
     <>
       <PageTabs
-        tabs={ORDER_DETAIL_TABS.map((value) => ({ value, label: ORDER_DETAIL_TAB_LABELS[value] }))}
+        tabs={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
         value={tab}
         onChange={(next) => void setTab(next === fallback ? null : next)}
         idPrefix="order-detail"
@@ -133,6 +147,7 @@ export function OrderDetailTabs({
               {returns}
             </>
           )}
+          {tab === "progress" && <OrderProgressTab orderId={order.orderId} />}
           {tab === "history" && <OrderHistory orderId={order.orderId} bare />}
         </div>
       </PageTabPanel>
