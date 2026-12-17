@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { plateSetDto, plateSetPageDto, plateSettingDto } from "@/features/plate-set/schemas";
 
@@ -34,6 +34,22 @@ describe("mock bộ khuôn (hợp đồng BE PlateSetController)", () => {
     const page = plateSetPageDto.parse((await call("GET", "/plate-sets?status=EXPIRED")).data);
     expect(page.items.map((item) => item.skus[0]?.sku)).toEqual(["LY-GIAY-16OZ-NEX"]);
     expect(page.items[0]?.history).toBeUndefined();
+  });
+
+  it("lọc sắp hết hạn như BE: bộ đang dùng chưa hết hạn, hạn giữ ≤ hôm nay + N", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-08-15T03:00:00Z"));
+    try {
+      const skus = async (days: number) =>
+        plateSetPageDto
+          .parse((await call("GET", `/plate-sets?expiringWithinDays=${days}`)).data)
+          .items.map((item) => item.skus[0]?.sku);
+      // Bộ 1 và 5 giữ tới 2027-09-02; bộ 2 đã hết hạn, bộ 3 chưa làm, bộ 6 dùng một lần: không tính
+      expect(await skus(30)).toEqual(["LY-GIAY-12OZ-NEX", "LY-GIAY-12OZ-NEX-V2"]);
+      expect(await skus(7)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("gia hạn: version lệch → 409 OPTIMISTIC_LOCK; đúng version → tăng version", async () => {
