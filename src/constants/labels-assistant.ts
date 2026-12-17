@@ -16,6 +16,7 @@ import type {
   MATCH_REASONS,
   NOT_CHECKED_VALUES,
   PRICE_LINE_FLAGS,
+  PRICE_BAND_AS_OF,
   PRICE_REFERENCES,
   PRICE_REVIEW_FLAGS,
   REMINDER_TONES,
@@ -85,6 +86,8 @@ export const REMINDER_TONE_LABELS: LabelsOf<typeof REMINDER_TONES> = {
 
 /** Cờ từng dòng của soát giá (contract §1.4 `lines[].flags`). */
 export const PRICE_LINE_FLAG_LABELS: LabelsOf<typeof PRICE_LINE_FLAGS> = {
+  BELOW_FLOOR: "Dưới giá sàn",
+  NO_COST: "Chưa có giá vốn",
   BELOW_REFERENCE: "Thấp hơn giá tham chiếu",
   NO_REFERENCE: "Chưa có giá tham chiếu",
   BELOW_LAST_SOLD: "Thấp hơn giá bán gần nhất",
@@ -94,6 +97,8 @@ export const PRICE_LINE_FLAG_LABELS: LabelsOf<typeof PRICE_LINE_FLAGS> = {
 
 /** Cờ cả báo giá (contract §1.4 `flags`). */
 export const PRICE_REVIEW_FLAG_LABELS: LabelsOf<typeof PRICE_REVIEW_FLAGS> = {
+  LINES_BELOW_FLOOR: "Có dòng dưới giá sàn",
+  LINES_WITHOUT_COST: "Có dòng chưa có giá vốn",
   LINES_BELOW_REFERENCE: "Có dòng thấp hơn giá tham chiếu",
   LINES_WITHOUT_REFERENCE: "Có dòng chưa có giá tham chiếu",
   LINES_BELOW_LAST_SOLD: "Có dòng thấp hơn giá bán gần nhất",
@@ -101,9 +106,13 @@ export const PRICE_REVIEW_FLAG_LABELS: LabelsOf<typeof PRICE_REVIEW_FLAGS> = {
 };
 
 export const PRICE_REFERENCE_LABELS: LabelsOf<typeof PRICE_REFERENCES> = {
-  CUSTOMER_PRICE: "Giá riêng của khách",
-  STANDARD_PRICE: "Giá chuẩn",
+  SUGGESTED_PRICE: "Giá đề xuất",
   LAST_SOLD: "Giá bán gần nhất",
+};
+
+export const PRICE_BAND_AS_OF_LABELS: LabelsOf<typeof PRICE_BAND_AS_OF> = {
+  TODAY: "Khung hôm nay",
+  AS_SENT: "Khung lúc gửi",
 };
 
 /** Chỗ nên tìm thùng (contract §3.2 `whereToLook[].why`). */

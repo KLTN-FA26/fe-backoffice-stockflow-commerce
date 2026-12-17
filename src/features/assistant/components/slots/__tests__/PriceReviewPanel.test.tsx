@@ -33,27 +33,34 @@ function setup(
 }
 
 describe("PriceReviewPanel (contract §1.4)", () => {
-  it("bảng theo dòng: giá báo, giá riêng, giá chuẩn, giá bán gần nhất (ngày, số đơn), chênh lệch, cờ", async () => {
+  it("bảng theo dòng: giá báo, giá sàn, giá đề xuất, giá bán gần nhất (ngày, số đơn), chênh lệch so với tham chiếu, cờ", async () => {
     setup();
     const section = await screen.findByRole("region", { name: TITLE });
-    expect(within(section).getByText(/Gợi ý của trợ lý/)).toBeInTheDocument();
+    // B2.4: no customer price or standard price column any more
+    expect(within(section).queryByText("Giá riêng khách")).not.toBeInTheDocument();
+    expect(within(section).queryByText("Giá chuẩn")).not.toBeInTheDocument();
     const table = await within(section).findByRole("table");
+    // BE `bandAsOf` TODAY: a draft is read against today's band
+    expect(within(section).getByText(/Gợi ý của trợ lý · Khung hôm nay/)).toBeInTheDocument();
     const rows = within(table).getAllByRole("row");
     const first = rows.find((row) => within(row).queryByText("CUP-PP-12OZ-MP"));
     expect(first).toBeDefined();
     const cells = within(first as HTMLElement);
     expect(cells.getByText(money(950))).toBeInTheDocument();
+    expect(cells.getByText(money(960))).toBeInTheDocument();
     expect(cells.getByText(money(1000))).toBeInTheDocument();
-    expect(cells.getByText(money(1100))).toBeInTheDocument();
     expect(cells.getByText(money(980))).toBeInTheDocument();
     expect(first).toHaveTextContent("02/10/2026 · SO-20261002-0010");
     // Số đơn là mã → font mono riêng
     expect(cells.getByText("SO-20261002-0010").className).toContain("font-mono");
     expect(cells.getByText("-5%")).toBeInTheDocument();
+    expect(cells.getByText("Giá đề xuất")).toBeInTheDocument();
+    expect(cells.getByText("Dưới giá sàn")).toBeInTheDocument();
     expect(cells.getByText("Thấp hơn giá tham chiếu")).toBeInTheDocument();
     // Dòng chưa có giá: "—", cờ NOT_PRICED
     const second = rows.find((row) => within(row).queryByText("LID-PP-90"));
     expect(within(second as HTMLElement).getByText("Chưa có giá")).toBeInTheDocument();
+    expect(within(second as HTMLElement).getByText("Chưa có giá vốn")).toBeInTheDocument();
     // Cờ của cả báo giá
     expect(within(section).getByRole("group", { name: "Cờ của báo giá" })).toHaveTextContent(
       "Khách có công nợ quá hạn",

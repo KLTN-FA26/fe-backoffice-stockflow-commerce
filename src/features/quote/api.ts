@@ -166,15 +166,6 @@ async function action(id: string, path: string, body: object): Promise<Quote> {
  * chiếu quá ngưỡng hoặc không có giá tham chiếu — màn hình đọc response để biết đã gửi khách hay gửi duyệt.
  */
 export const sendQuote = ({ id, version }: QuoteActionInput) => action(id, "sending", { version });
-/** 14 BR-10: Quản lý kinh doanh duyệt giá → báo giá gửi khách ngay (SENT). Người gửi duyệt không tự duyệt (403). */
-export const approveQuotePrice = ({ id, version, note }: QuoteActionInput & { note?: string }) =>
-  action(id, "price-approval", { version, ...(note?.trim() ? { note: note.trim() } : {}) });
-/** 14 BR-10: từ chối giá, lý do bắt buộc → báo giá trở về nháp sửa được. */
-export const rejectQuotePrice = ({ id, version, reason }: QuoteActionInput & { reason: string }) =>
-  action(id, "price-rejection", { version, reason });
-/** 14 BR-10: Sales rút lại yêu cầu duyệt giá để sửa báo giá (`sales-quotes:UPDATE`). */
-export const withdrawQuotePriceReview = ({ id, version }: QuoteActionInput) =>
-  action(id, "price-review-withdrawal", { version });
 export const reviseQuote = ({ id, version }: QuoteActionInput) =>
   action(id, "revision", { version });
 /**

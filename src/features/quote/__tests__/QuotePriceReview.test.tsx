@@ -235,7 +235,7 @@ describe("nháp chờ duyệt giá — action gating", () => {
     // "Duyệt giá" là nút chính (nền đậm) ngoài menu
     await userEvent.click(screen.getByRole("button", { name: /Duyệt giá/ }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByLabelText("Ghi chú cho Sales"), "Khách lớn");
+    await userEvent.type(within(dialog).getByLabelText("Ghi chú"), "Khách lớn");
     await userEvent.click(within(dialog).getByRole("button", { name: "Duyệt giá" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`${detailUrl}/price-approval`, {

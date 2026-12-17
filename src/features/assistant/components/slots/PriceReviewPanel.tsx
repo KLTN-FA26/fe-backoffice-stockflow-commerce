@@ -1,7 +1,7 @@
 "use client";
 
 import { ASSISTANT_PERMISSIONS } from "@/constants/assistant";
-import { PRICE_REVIEW_FLAG_LABELS } from "@/constants/labels-assistant";
+import { PRICE_BAND_AS_OF_LABELS, PRICE_REVIEW_FLAG_LABELS } from "@/constants/labels-assistant";
 import { ASSISTANT_PRICE_REVIEW_LABELS as L } from "@/constants/labels-assistant-slots";
 
 import { formatDate } from "@/lib/format/date";
@@ -75,8 +75,9 @@ function PriceReviewBody({ review }: { review: PriceReview }) {
 }
 
 /**
- * "Soát giá (trợ lý)" (contract §1.4) — khe của chi tiết báo giá, đặt dưới phần kiểm giá cũ (`QuotePriceReviewSection`,
- * BR-10 quyết định có cần duyệt hay không). Chỉ là gợi ý thêm: giá bán gần nhất và tín dụng của khách.
+ * "Soát giá (trợ lý)" (contract §1.4; BE `PriceReviewResponse`) — khe của chi tiết báo giá, dưới phần duyệt giá
+ * (`QuotePriceReviewSection`, nơi quyết có cần duyệt hay không). Chỉ là gợi ý thêm: giá sàn / đề xuất của khung giá (hôm
+ * nay hoặc lúc gửi — `bandAsOf`), giá bán gần nhất và tín dụng của khách; không bao giờ có giá vốn.
  */
 export function PriceReviewPanel({ quoteId }: { quoteId: string }) {
   // Backend phải re-check: `@RequiresPermission(sales-quote-price-approvals:APPROVE)` — đúng người thấy màn duyệt giá
@@ -86,7 +87,10 @@ export function PriceReviewPanel({ quoteId }: { quoteId: string }) {
   if (query.isError && isForbidden(query.error)) return null;
   return (
     <DetailSection bare title={L.title}>
-      <p className="text-ink-tertiary mb-3 text-xs">{L.hint}</p>
+      <p className="text-ink-tertiary mb-3 text-xs">
+        {L.hint}
+        {query.data?.bandAsOf && ` · ${PRICE_BAND_AS_OF_LABELS[query.data.bandAsOf]}`}
+      </p>
       {query.isPending ? (
         <div aria-busy="true" aria-label={L.loading} className="space-y-2">
           <Skeleton className="h-6 w-1/2" />
