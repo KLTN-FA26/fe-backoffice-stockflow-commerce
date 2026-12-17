@@ -8,7 +8,11 @@
  */
 
 import { api } from "@/lib/api/client";
-import { uploadFileDirect, uploadSlotSchema } from "@/lib/api/direct-upload";
+import {
+  deliveryUploadSlotSchema,
+  uploadFileDirect,
+  uploadSlotSchema,
+} from "@/lib/api/direct-upload";
 
 import { SHIPMENTS_PATH } from "./shipment-api";
 
@@ -23,6 +27,11 @@ const UPLOAD_PATH: Record<OutcomeEvidencePurpose, string> = {
   outcome: "delivery-outcome/uploads",
   correction: "delivery-outcome-correction/uploads",
 };
+/** Hai endpoint trả hai DTO khác tên trường: ghi nhận → `DeliveryUploadSlot` (`uploadUrl`), sửa → `UploadSlot` (`url`). */
+const SLOT_SCHEMA = {
+  outcome: deliveryUploadSlotSchema,
+  correction: uploadSlotSchema,
+} as const satisfies Record<OutcomeEvidencePurpose, unknown>;
 
 export interface UploadOutcomeEvidenceInput {
   shipmentId: string;
@@ -53,7 +62,7 @@ export function uploadOutcomeEvidence({
         kind ? { ...declaration, kind } : declaration,
         { signal: abort },
       );
-      return uploadSlotSchema.parse(data);
+      return SLOT_SCHEMA[purpose].parse(data);
     },
   });
 }
