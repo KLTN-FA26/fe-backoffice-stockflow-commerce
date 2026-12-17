@@ -1,11 +1,20 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, RotateCw } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleDashed,
+  CircleHelp,
+  CircleMinus,
+  RotateCw,
+} from "lucide-react";
 
-import { PRICE_CHECK_LABELS as L } from "@/constants/labels-pricing-settings";
+import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
+import { PRICE_CHECK_LABELS as L } from "@/constants/labels-quote-price-check";
+import { PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
 
+import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
-import { formatRatePercent } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 
 import { StatusTag } from "@/components/shared/StatusTag";
@@ -14,92 +23,69 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 import { useLinePriceCheck } from "./useLinePriceCheck";
 
+import type { PriceCheckVerdict } from "@/constants/quote-costing";
 import type { LucideIcon } from "lucide-react";
 import type { PriceCheckLine } from "../../line-price-check-schemas";
 
-/**
- * Màu + icon của chip theo kết luận BE (14 BR-10): xanh đạt, cam cần Quản lý kinh doanh duyệt, xám chưa có giá. Chữ kèm
- * icon (WCAG 1.4.1 — không chỉ màu).
- */
-const LOOK: Record<
-  PriceCheckLine["verdict"],
-  { tone: "positive" | "warning" | "neutral"; icon: LucideIcon }
-> = {
-  WITHIN: { tone: "positive", icon: CheckCircle2 },
-  BELOW_FLOOR: { tone: "warning", icon: AlertTriangle },
-  NO_REFERENCE: { tone: "warning", icon: CircleHelp },
-  NOT_PRICED: { tone: "neutral", icon: CircleDashed },
+/** Icon of each verdict beside its words (WCAG 1.4.1: never colour alone); UNKNOWN reads as "no cost". */
+const ICON: Record<PriceCheckVerdict, LucideIcon> = {
+  AT_OR_ABOVE_SUGGESTED: CheckCircle2,
+  DISCRETION: CircleMinus,
+  BELOW_FLOOR: AlertTriangle,
+  NO_COST: CircleHelp,
+  COST_EXPIRED: CircleHelp,
+  BELOW_LOWEST_BREAK: CircleHelp,
+  NOT_PRICED: CircleDashed,
 };
 
-interface PriceReferenceFactsProps {
-  line: PriceCheckLine;
-  thresholdPercent: number;
-}
+const known = (verdict: PriceCheckLine["verdict"]): PriceCheckVerdict =>
+  verdict === "UNKNOWN" ? "NO_COST" : verdict;
 
-/**
- * Chi tiết kiểm giá của một dòng, trong tooltip của chip: kết luận đầy đủ, nguồn giá tham chiếu, giá tham chiếu, giá sàn,
- * chiết khấu và ngưỡng duyệt. Nguyên văn số BE trả, không tính lại.
- */
-export function PriceReferenceFacts({ line, thresholdPercent }: PriceReferenceFactsProps) {
-  const price = (value: number | null) => (value === null ? "—" : formatMoney(value, "VND"));
-  const pair = (unit: number | null, carton: number | null) =>
-    `${price(unit)}/${L.unit} · ${price(carton)}/${L.carton}`;
+/** The chip's tooltip: the verdict in full, the floor and the suggestion per carton, the cost's end. BE figures as sent. */
+export function PriceReferenceFacts({ line }: { line: PriceCheckLine }) {
+  const price = (value: number | null) =>
+    value === null ? "—" : `${formatMoney(value, "VND")}/${L.carton}`;
   return (
     <div className="space-y-1.5 text-left text-xs">
-      <p className="font-medium">{L.verdicts[line.verdict]}</p>
-      {line.referenceSource && <p className="opacity-80">{L.sources[line.referenceSource]}</p>}
+      <p className="font-medium">{PRICE_CHECK_VERDICT_LABELS[known(line.verdict)]}</p>
       <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 whitespace-nowrap tabular-nums">
-        <dt className="opacity-80">{L.reference}</dt>
-        <dd className="text-right">{pair(line.referenceUnitPrice, line.referenceCartonPrice)}</dd>
         <dt className="opacity-80">{L.floor}</dt>
-        <dd className="text-right font-medium">
-          {pair(line.floorUnitPrice, line.floorCartonPrice)}
-        </dd>
-        <dt className="opacity-80">{L.discount}</dt>
-        <dd className="text-right">
-          {line.discountPercent === null ? "—" : formatRatePercent(line.discountPercent)}
-        </dd>
-        <dt className="opacity-80">{L.threshold}</dt>
-        <dd className="text-right">{formatRatePercent(thresholdPercent)}</dd>
+        <dd className="text-right font-medium">{price(line.floorCartonPrice)}</dd>
+        <dt className="opacity-80">{L.suggested}</dt>
+        <dd className="text-right">{price(line.suggestedCartonPrice)}</dd>
+        {line.costValidUntil && (
+          <>
+            <dt className="opacity-80">{L.costValidUntil}</dt>
+            <dd className="text-right">{formatDate(line.costValidUntil)}</dd>
+          </>
+        )}
       </dl>
-      {!line.cartonPriceDivisible && <p className="font-medium">{L.indivisible}</p>}
     </div>
   );
 }
 
-/**
- * Ô "Kiểm giá" của dòng (chủ dự án 06/12/2026): MỘT chip ngắn theo kết luận BE; giá tham chiếu, giá sàn, chiết khấu, ngưỡng
- * ở tooltip (rê chuột hoặc Tab tới chip). Giá thùng không chia hết cho số cái thì chip đỏ "Giá lẻ" — cùng một kết quả BE.
- */
-export function PriceCheckChip({ line, thresholdPercent }: PriceReferenceFactsProps) {
-  const look = LOOK[line.verdict];
-  const Icon = line.cartonPriceDivisible ? look.icon : AlertTriangle;
-  const tone = line.cartonPriceDivisible ? look.tone : "danger";
-  const text = line.cartonPriceDivisible ? L.chips[line.verdict] : L.indivisibleChip;
-  // The chip's name carries the full verdict and the reference's source, so a screen reader needs no tooltip.
-  const name = [
-    `${text}: ${L.verdicts[line.verdict]}`,
-    line.referenceSource ? L.sources[line.referenceSource] : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+/** The line's "Kiểm giá" cell: ONE short chip of the BE's verdict; floor and suggestion in its tooltip. */
+export function PriceCheckChip({ line }: { line: PriceCheckLine }) {
+  const verdict = known(line.verdict);
+  const Icon = ICON[verdict];
+  const text = PRICE_CHECK_VERDICT_LABELS[verdict];
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label={name}
+            aria-label={text}
             className="focus-visible:ring-border-strong inline-flex max-w-full cursor-default rounded-(--r-sm) outline-none focus-visible:ring-2"
           >
-            <StatusTag tone={tone} className="text-xs">
+            <StatusTag tone={PRICE_CHECK_VERDICT_TONES[verdict]} className="text-xs">
               <Icon className="size-3" aria-hidden="true" />
               {text}
             </StatusTag>
           </button>
         </TooltipTrigger>
         <TooltipContent side="top" className="block max-w-sm px-3 py-2">
-          <PriceReferenceFacts line={line} thresholdPercent={thresholdPercent} />
+          <PriceReferenceFacts line={line} />
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -140,8 +126,8 @@ export function LinePriceReference({
     );
   return (
     <div className={cn("min-w-0", query.isFetching && "opacity-70")} aria-live="polite">
-      {query.line && query.data ? (
-        <PriceCheckChip line={query.line} thresholdPercent={query.data.thresholdPercent} />
+      {query.line ? (
+        <PriceCheckChip line={query.line} />
       ) : (
         <p role="status" className="text-ink-secondary text-xs">
           {L.checking}

@@ -90,12 +90,10 @@ export const CARTON_SURCHARGE_LABELS = {
     `${perCarton}/thùng × ${cartons} thùng${reason ? ` · ${reason}` : ""}`,
 } as const;
 
-/** Pricing plan §3: the plate fee's own VAT rate and its default from the plate-fee table. */
+/** Pricing plan §3: the plate fee's own VAT rate (the default plate-fee table is gone, BE V20270420002110). */
 export const PLATE_FEE_LABELS = {
   taxRate: "VAT phí khuôn (%)",
   taxRateOf: (sku: string) => `VAT phí khuôn ${sku} (%)`,
   taxRateInvalid: "VAT từ 0 đến dưới 100, tối đa hai chữ số thập phân.",
   taxRateHint: "Không bắt buộc",
-  defaultOf: (amount: string | null, rate: string) =>
-    amount === null ? `Chưa có mức · VAT ${rate}` : `Gợi ý ${amount} · VAT ${rate}`,
 } as const;

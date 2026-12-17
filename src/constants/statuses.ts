@@ -862,41 +862,19 @@ export const CANCELLATION_REQUEST_STATUSES = [
   "EXPIRED",
 ] as const;
 
-// PriceCheckResponses / FreightDistancePolicyResponses (pricing plan 2026-12-03).
-export const PRICE_CHECK_VERDICTS = [
-  "WITHIN",
-  "BELOW_FLOOR",
-  "NO_REFERENCE",
-  "NOT_PRICED",
-] as const;
-export const PRICE_REFERENCE_SOURCES = ["CUSTOMER_PRICE", "STANDARD_PRICE"] as const;
+// FreightDistancePolicyResponses (pricing plan 2026-12-03). The quote round's enums (price check verdicts, zones, plate
+// sets, cost requests…) live in `quote-costing.ts`.
 export const FREIGHT_DISTANCE_STATUSES = [
   "ROAD",
   "NO_ORIGIN",
   "NO_DESTINATION",
   "UNAVAILABLE",
 ] as const;
-export const PLATE_CHANGE_ACTIONS = ["CREATE", "UPDATE", "DELETE"] as const;
-export const PRICE_CHECK_VERDICT = {
-  WITHIN: PRICE_CHECK_VERDICTS[0],
-  BELOW_FLOOR: PRICE_CHECK_VERDICTS[1],
-  NO_REFERENCE: PRICE_CHECK_VERDICTS[2],
-  NOT_PRICED: PRICE_CHECK_VERDICTS[3],
-} as const;
-export const PRICE_REFERENCE_SOURCE = {
-  CUSTOMER_PRICE: PRICE_REFERENCE_SOURCES[0],
-  STANDARD_PRICE: PRICE_REFERENCE_SOURCES[1],
-} as const;
 export const FREIGHT_DISTANCE_STATUS = {
   ROAD: FREIGHT_DISTANCE_STATUSES[0],
   NO_ORIGIN: FREIGHT_DISTANCE_STATUSES[1],
   NO_DESTINATION: FREIGHT_DISTANCE_STATUSES[2],
   UNAVAILABLE: FREIGHT_DISTANCE_STATUSES[3],
-} as const;
-export const PLATE_CHANGE_ACTION = {
-  CREATE: PLATE_CHANGE_ACTIONS[0],
-  UPDATE: PLATE_CHANGE_ACTIONS[1],
-  DELETE: PLATE_CHANGE_ACTIONS[2],
 } as const;
 // Flow audit 2026-12-03 §2, §3.2, §5 (BE QuoteResponse.revisionCause, DesignProjectQuoteRequestResponse.AlreadyOn).
 export const QUOTE_REVISION_CAUSES = ["CUSTOMER_CHANGES", "SALES_WITHDRAWN"] as const;

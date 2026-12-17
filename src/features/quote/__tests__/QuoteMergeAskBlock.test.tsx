@@ -43,7 +43,7 @@ const DRAFT = {
   sentAt: undefined,
   respondedAt: undefined,
   priceReviewPending: false,
-  priceCheck: { thresholdPercent: 10, needsApproval: false, lines: [] },
+  priceCheck: { needsApproval: false, lines: [] },
 };
 const PENDING = {
   ...DRAFT,
@@ -52,7 +52,6 @@ const PENDING = {
     id: "b0b0b0b0-0000-4000-8000-000000000001",
     revision: 1,
     outcome: "PENDING",
-    thresholdPercent: 10,
     submittedAt: "2099-11-12T05:00:00Z",
     submittedBy: "a1a1a1a1-0000-4000-8000-000000000005",
     submittedByName: "Trần Văn Sales",

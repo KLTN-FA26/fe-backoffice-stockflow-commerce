@@ -42,9 +42,19 @@ export const NAV_ITEM_LABELS = {
   bankLedger: "Sổ dòng tiền",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
-  pricingSettings: "Cài đặt giá",
+  /** Đợt báo giá theo giá vốn (BE PR #680): trang mới, nhãn menu. */
+  costSheets: "Giá vốn & khung giá",
+  costRequests: "Chờ giá vốn",
+  marginPolicy: "Chính sách biên",
+  plateSets: "Bộ khuôn",
+  marginReport: "Báo cáo biên",
   /** VC-13: công tắc ghép đơn trên xe. */
   freightSettings: "Tham số vận chuyển",
+} as const;
+
+/** Trang giữ chỗ của đợt báo giá theo giá vốn — gói P3/P4/P5/P7 thay bằng trang thật. */
+export const NAV_PLACEHOLDER_LABELS = {
+  empty: "Chưa có dữ liệu",
 } as const;
 
 /**
@@ -82,6 +92,8 @@ export const WORK_PROFILE_GROUP_LABELS = {
   // finance
   collections: "Thu tiền & công nợ",
   creditApproval: "Duyệt tín dụng",
+  /** Kế toán: giá vốn chờ nhập, bảng giá vốn, bộ khuôn (đợt báo giá theo giá vốn). */
+  costing: "Giá vốn",
   invoicesRefunds: "Hoá đơn & hoàn",
   reconcile: "Đối chiếu",
   warehouseDocuments: "Chứng từ kho",

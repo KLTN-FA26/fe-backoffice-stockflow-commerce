@@ -138,9 +138,32 @@ export const ADMIN_ROUTES = {
     /** Tồn kho lọc sẵn theo mã SKU (khoá URL `itemSku` của lọc cột SKU) — khi chỉ có mã, chưa có id. */
     bySku: (sku: string) => `${ADMIN_BASE}/inventory?itemSku=${encodeURIComponent(sku)}`,
   },
-  /** Bảng giá riêng của khách hàng — BE `CustomerPriceController` (`?customerId=` giữ khách đang chọn). */
-  customerPrices: {
-    list: `${ADMIN_BASE}/customer-prices`,
+  /**
+   * Giá vốn & khung giá (C1, BE `CostSheetController` route `/admin/cost-sheets`; link hộp thư `COST`:
+   * `/admin/cost-sheets` và `/admin/cost-sheets/{costSheetId}`).
+   */
+  costSheets: {
+    list: `${ADMIN_BASE}/cost-sheets`,
+    detail: (id: string) => `${ADMIN_BASE}/cost-sheets/${encodeURIComponent(id)}`,
+  },
+  /**
+   * Chờ giá vốn (C4, BE `CostRequestController` route `/admin/cost-requests`; link hộp thư `COST`) và trang nhập giá vốn
+   * nhiều SKU của một yêu cầu báo giá (C5, route FE tự đặt — BE không khai báo).
+   */
+  costRequests: {
+    list: `${ADMIN_BASE}/cost-requests`,
+    quoteRequest: (quoteRequestId: string) =>
+      `${ADMIN_BASE}/cost-requests/quote-requests/${encodeURIComponent(quoteRequestId)}`,
+  },
+  /** Chính sách biên (C3, BE `MarginPolicyController` route `/admin/margin-policy`) — thay "Cài đặt giá". */
+  marginPolicy: `${ADMIN_BASE}/margin-policy`,
+  /**
+   * Bộ khuôn (C10, BE `PlateSetsResourceDeclaration` route `/admin/plate-sets`; link hộp thư `PLATE`:
+   * `/admin/plate-sets` và `/admin/plate-sets/{plateSetId}`).
+   */
+  plateSets: {
+    list: `${ADMIN_BASE}/plate-sets`,
+    detail: (id: string) => `${ADMIN_BASE}/plate-sets/${encodeURIComponent(id)}`,
   },
   /** Giá chuẩn theo quy cách — BE `StandardPriceController` (route khai báo `/catalog/standard-prices`). */
   standardPrices: {
@@ -312,9 +335,9 @@ export const ADMIN_ROUTES = {
     financeVehicleCosts: `${ADMIN_BASE}/reports/finance/vehicle-costs`,
     /** Thanh toán theo hợp đồng: hợp đồng ký trong kỳ, đã thanh toán / còn nợ. */
     contractPayments: `${ADMIN_BASE}/reports/contract-payments`,
+    /** Báo cáo biên (C12, BE `MarginReportController` route `/reports/margins`, quyền `reporting-margins`). */
+    margins: `${ADMIN_BASE}/reports/margins`,
   },
-  /** Cài đặt giá: ngưỡng duyệt giá và phí khuôn mặc định (kế hoạch giá 03-12 §1, §3). */
-  pricingSettings: `${ADMIN_BASE}/pricing-settings`,
   /** Tham số vận chuyển: công tắc ghép đơn (VC-13). */
   freightSettings: `${ADMIN_BASE}/freight-settings`,
   /** Truy xuất lô (BE `GET /inventory/lots`, `/inventory/lots/{id}`, §E10). */

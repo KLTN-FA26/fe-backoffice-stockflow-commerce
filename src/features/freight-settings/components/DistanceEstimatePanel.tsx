@@ -4,9 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
-import { PRICING_LABELS as L, PRICING_ERRORS } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L, SETTINGS_ERRORS } from "@/constants/labels-settings";
 import { WAREHOUSE_PERMISSIONS } from "@/constants/permissions";
-import { PRICING_LIMITS } from "@/constants/pricing-settings";
+import { SETTINGS_LIMITS } from "@/constants/settings-limits";
 
 import { serverErrorMessage } from "@/lib/api/error-message";
 import { useCan } from "@/lib/auth";
@@ -113,7 +113,7 @@ export function DistanceEstimatePanel() {
             type="button"
             size="sm"
             variant="outline"
-            disabled={fields.fields.length >= PRICING_LIMITS.batches}
+            disabled={fields.fields.length >= SETTINGS_LIMITS.batches}
             onClick={() => fields.append({ volumeM3: "", cartonLines: [] })}
           >
             {L.addBatch}
@@ -124,7 +124,7 @@ export function DistanceEstimatePanel() {
         </div>
         {mutation.isError && (
           <p role="alert" className="text-danger text-sm">
-            {serverErrorMessage(mutation.error, PRICING_ERRORS)}
+            {serverErrorMessage(mutation.error, SETTINGS_ERRORS)}
           </p>
         )}
       </form>

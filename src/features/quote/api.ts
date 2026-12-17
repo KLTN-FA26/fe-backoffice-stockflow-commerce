@@ -12,26 +12,22 @@ import { ApiError } from "@/lib/api/error";
 
 import { toQuoteBody } from "./form-body";
 import {
-  customerPriceDtoSchema,
   customerSkuListDtoSchema,
   quoteCreditPositionSchema,
   quoteDtoSchema,
   quotePageDtoSchema,
   quoteStatusCountsDtoSchema,
-  standardPriceSuggestionSchema,
 } from "./schemas";
 
 import type { QuoteApiStatus } from "@/constants";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
-  CustomerPrice,
   CustomerSku,
   Quote,
   QuoteCreditPosition,
   QuoteFormOutput,
   QuoteRow,
   QuoteStatusCounts,
-  StandardPriceSuggestion,
 } from "./types";
 
 const QUOTES = "/quotes";
@@ -209,45 +205,6 @@ export async function listCustomerSkus(
 ): Promise<CustomerSku[]> {
   const { data } = await api.get<unknown>("/customer-skus", { params: { customerId }, signal });
   return customerSkuListDtoSchema.parse(data);
-}
-
-/** Giá riêng của khách cho SKU; `null` = chưa có (404) → Sale phải nhập bậc giá. */
-export async function getCustomerPrice(
-  customerId: string,
-  sku: string,
-  signal?: AbortSignal,
-): Promise<CustomerPrice | null> {
-  try {
-    const { data } = await api.get<unknown>(
-      `/catalog/customer-prices/${encodeURIComponent(customerId)}/${encodeURIComponent(sku)}`,
-      { signal },
-    );
-    return customerPriceDtoSchema.parse(data);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
-
-/**
- * Giá chuẩn của quy cách SKU được làm từ đó (`GET /catalog/standard-prices/{sku}`, `catalog-standard-prices:READ`) — giá
- * gợi ý khi khách chưa có giá riêng (13 BR-04 sửa ngày 2026-11-26). `null` = quy cách chưa có giá chuẩn (404) hoặc người
- * dùng không được xem giá chuẩn (403): khi đó Sale nhập bậc giá như trước.
- */
-export async function getStandardPriceSuggestion(
-  variantSku: string,
-  signal?: AbortSignal,
-): Promise<StandardPriceSuggestion | null> {
-  try {
-    const { data } = await api.get<unknown>(
-      `/catalog/standard-prices/${encodeURIComponent(variantSku)}`,
-      { signal },
-    );
-    return standardPriceSuggestionSchema.parse(data);
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null;
-    throw error;
-  }
 }
 
 const conversationRefSchema = z.object({ items: z.array(z.object({ id: z.string() })) });
