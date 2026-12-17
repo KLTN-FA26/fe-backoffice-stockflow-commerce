@@ -1,0 +1,90 @@
+"use client";
+
+import { CUSTOMER_PERMISSIONS, PRODUCER_PERMISSIONS } from "@/constants";
+import { PLATE_SET_EXPIRING_PRESETS, PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+
+import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
+import { HeaderFilterPopover, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
+
+import { PLATE_SET_FILTER_STATUSES, PLATE_SET_STATUS_LABELS } from "../../pending-shared";
+
+import type { ReactNode } from "react";
+import type { PermissionCode } from "@/lib/auth";
+import type { PlateSetDisplayStatus } from "../../pending-shared";
+import type { PlateSetListState } from "./usePlateSetListState";
+
+const F = PLATE_SET_LABELS.filter;
+
+export const PLATE_SET_STATUS_OPTIONS = PLATE_SET_FILTER_STATUSES.map((value) => ({
+  value,
+  label: PLATE_SET_STATUS_LABELS[value],
+}));
+
+export const EXPIRING_OPTIONS = PLATE_SET_EXPIRING_PRESETS.map((days) => ({
+  value: String(days),
+  label: F.expiringChip(days),
+}));
+
+export const isPlateSetStatus = (value: string | null): value is PlateSetDisplayStatus =>
+  PLATE_SET_FILTER_STATUSES.some((status) => status === value);
+
+/**
+ * Lọc trên header cột (backoffice-erp-ui A5): trạng thái, nơi giữ (cần `sales-producers:READ` để có danh sách nhà in),
+ * khách (cần `customer-customers:READ`), sắp hết hạn. Tham số đến từ link vẫn có chip để bỏ.
+ */
+export function plateSetHeaderFilters(
+  s: PlateSetListState,
+  can: (code: PermissionCode) => boolean,
+  producers: readonly { id: string; name: string }[],
+): Partial<Record<string, ReactNode>> {
+  const common = {
+    searchPlaceholder: PLATE_SET_LABELS.optionSearch,
+    emptyLabel: PLATE_SET_LABELS.optionEmpty,
+  };
+  return {
+    status: (
+      <HeaderOptionFilter
+        {...common}
+        label={F.status}
+        value={s.status}
+        options={PLATE_SET_STATUS_OPTIONS}
+        onChange={(next) => s.setStatus(isPlateSetStatus(next) ? next : null)}
+      />
+    ),
+    holder: can(PRODUCER_PERMISSIONS.read) && (
+      <HeaderOptionFilter
+        {...common}
+        label={F.holder}
+        value={s.holderId || null}
+        options={producers.map((producer) => ({ value: producer.id, label: producer.name }))}
+        onChange={(next) => s.setHolderId(next ?? "")}
+      />
+    ),
+    keepUntil: (
+      <HeaderOptionFilter
+        {...common}
+        label={F.expiring}
+        value={s.expiring == null ? null : String(s.expiring)}
+        options={EXPIRING_OPTIONS}
+        onChange={(next) => s.setExpiring(next == null ? null : Number(next))}
+      />
+    ),
+    skus: can(CUSTOMER_PERMISSIONS.read) && (
+      <HeaderFilterPopover
+        label={F.customer}
+        active={s.customerId !== ""}
+        onClear={() => s.setCustomerId("")}
+        className="w-80"
+      >
+        <div className="px-1 pt-1">
+          <CustomerPicker
+            mode="filter"
+            idPrefix="plate-set-customer"
+            value={s.customerId}
+            onChange={s.setCustomerId}
+          />
+        </div>
+      </HeaderFilterPopover>
+    ),
+  };
+}
