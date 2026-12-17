@@ -3,7 +3,12 @@
 import { parseAsString, useQueryState } from "nuqs";
 
 import { REQUEST_PROFILE_LABELS as L } from "@/constants/labels-request-profile";
-import { ADMIN_ROUTES, DESIGN_PERMISSIONS, DESIGN_QUOTE_REQUEST_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  DESIGN_PERMISSIONS,
+  DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+} from "@/constants";
 
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -22,6 +27,7 @@ import { QUOTE_REQUEST_COPY } from "../copy";
 import { QuoteRequestActions } from "../QuoteRequestActions";
 import { RequestStatus } from "../RequestStatus";
 import { ProjectLineCard } from "./ProjectLineCard";
+import { QuoteRequestProgressSteps } from "./QuoteRequestProgressSteps";
 import { RequestProfile } from "./RequestProfile";
 
 import type { ProjectQuoteRequest } from "../../types";
@@ -34,6 +40,8 @@ const BACK = { href: ADMIN_ROUTES.designProjectQuoteRequests.list, label: "Về 
 function DetailBody({ request }: { request: ProjectQuoteRequest }) {
   const close = useCloseProjectQuoteRequest();
   const canOpenDesign = useCan(DESIGN_PERMISSIONS.viewPage);
+  // Tiến độ bảy bước cần `sales-quotes:READ` (BE QuoteRequestProgressController) — Backend phải re-check.
+  const canReadProgress = useCan(QUOTE_PERMISSIONS.read);
 
   return (
     // Object page ERP (backoffice-erp-ui B10–B12), cùng mẫu trang sản phẩm: header → khung hồ sơ → dữ liệu chính.
@@ -55,7 +63,12 @@ function DetailBody({ request }: { request: ProjectQuoteRequest }) {
           </>
         }
       />
-      <RequestProfile request={request} />
+      <RequestProfile
+        request={request}
+        lifecycle={
+          canReadProgress ? <QuoteRequestProgressSteps requestId={request.id} /> : undefined
+        }
+      />
 
       {/* Dữ liệu chính hiện thẳng (B12): từng thiết kế con kèm ảnh xem trước. */}
       <DetailPanel
