@@ -16,6 +16,7 @@ import {
 } from "@/features/einvoice/__fixtures__/screen";
 
 import { settlementReadinessDtoSchema } from "@/features/order/schemas";
+import { installmentJson } from "@/features/payment/__fixtures__/screen";
 
 import { OrderSettlementPanel } from "./OrderSettlementPanel";
 
@@ -93,6 +94,70 @@ const routes = (outstanding: number, invoices: unknown[]) => ({
 });
 
 describe("OrderSettlementPanel (WF-05 BO-10)", () => {
+  it("P8 (docs 15 BR-37): the order's installments show what a reduction took off each, and the total", async () => {
+    mockEInvoiceApi(ALL, {
+      get: {
+        "/installments/orders/ord-13": () => ({
+          ...plan(0),
+          installments: [
+            installmentJson({
+              installmentId: "inst-1",
+              seq: 1,
+              name: "Đặt cọc khi ký",
+              milestone: "ON_SIGNING",
+              amount: 15_000_000,
+              paidAmount: 15_000_000,
+              outstanding: 0,
+              status: "PAID",
+            }),
+            installmentJson({
+              installmentId: "inst-2",
+              name: "Thanh toán sau giao hàng",
+              milestone: "AFTER_DELIVERY",
+              amount: 35_000_000,
+              reducedAmount: 2_500_000,
+              outstanding: 32_500_000,
+            }),
+          ],
+        }),
+        "/einvoices": () => bePage([]),
+        "/refunds/orders/ord-13": () => {
+          throw new ApiError(404, "NOT_FOUND", "none");
+        },
+      },
+    });
+    renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
+    const table = await screen.findByRole("table", { name: /2 đợt thanh toán/i });
+    expect(within(table).getByRole("columnheader", { name: "Đã giảm" })).toBeInTheDocument();
+    const row = within(table)
+      .getByRole("link", { name: /Thanh toán sau giao hàng/ })
+      .closest("tr")!;
+    expect(within(row).getByText(/^2\.500\.000/)).toBeInTheDocument();
+    const section = screen.getByRole("region", { name: "Đợt thanh toán" });
+    expect(within(section).getByText(/đã giảm/)).toBeInTheDocument();
+  });
+
+  it("no installment reduced → no Đã giảm column, nothing said about it", async () => {
+    mockEInvoiceApi(ALL, {
+      get: {
+        "/installments/orders/ord-13": () => ({
+          ...plan(25_000_000),
+          installments: [installmentJson()],
+        }),
+        "/einvoices": () => bePage([]),
+        "/refunds/orders/ord-13": () => {
+          throw new ApiError(404, "NOT_FOUND", "none");
+        },
+      },
+    });
+    renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
+    const table = await screen.findByRole("table", { name: /1 đợt thanh toán/i });
+    expect(within(table).queryByRole("columnheader", { name: "Đã giảm" })).toBeNull();
+    expect(
+      within(screen.getByRole("region", { name: "Đợt thanh toán" })).queryByText(/đã giảm/),
+    ).toBeNull();
+  });
+
   it("shows the contract's money, the order's invoices and why a delivered order is not completed yet", async () => {
     vi.useFakeTimers({ now: new Date("2026-11-20T00:00:00Z"), shouldAdvanceTime: true });
     mockEInvoiceApi(

@@ -165,6 +165,8 @@ export const PAYMENT_LABELS = {
     total: "Tổng các đợt",
     paid: "Đã thu",
     outstanding: "Còn phải thu",
+    // P8 (docs 15 BR-37): tổng đã trừ khỏi các đợt (bớt phần giao thiếu, đóng phần còn lại)
+    reduced: "Đã giảm",
     onSigning: "Đợt khi ký",
     onSigningPaid: "Đã thu đủ",
     onSigningUnpaid: "Chưa thu đủ",
@@ -426,6 +428,8 @@ export const PAYMENT_LIST_LABELS = {
     outstanding: "Còn phải thu",
     status: "Trạng thái",
     amount: "Số tiền",
+    // P8 (docs 15 BR-37, BR-16): phần bớt / đóng phần còn lại đã trừ khỏi đợt
+    reduced: "Đã giảm",
     paid: "Đã thu",
     order: "Đơn hàng",
     milestone: "Mốc",
