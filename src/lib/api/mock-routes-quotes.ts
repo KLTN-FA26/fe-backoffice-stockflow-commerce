@@ -10,9 +10,12 @@
  * { version })` (test làm vậy). Seed không có báo giá nào đang chờ khách.
  */
 
-import { QUOTE_API_STATUSES } from "@/constants";
+import { QUOTE_API_STATUSES, QUOTE_PERMISSIONS } from "@/constants";
+import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
 import { registerMockRoute } from "./mock-adapter";
+import { permissionGuard } from "./mock-permission-guard";
+import { mockPriceCheck } from "./mock-price-check";
 import {
   acceptQuote,
   cancelQuote,
@@ -176,6 +179,10 @@ const actorAction = (
   });
 
 export function registerQuoteMockRoutes(): void {
+  // ADR-0021 (`QuotePriceCheckController`, `sales-quotes:READ`): before `/quotes/:id` patterns
+  registerMockRoute("POST", QUOTE_PRICE_CHECK.path, (config) =>
+    permissionGuard(QUOTE_PERMISSIONS.read, () => mockPriceCheck(bodyOf(config))),
+  );
   registerMockRoute("GET", "/quotes", guarded(list));
   registerMockRoute("GET", "/quotes/status-counts", guarded(statusCounts));
   registerMockRoute(

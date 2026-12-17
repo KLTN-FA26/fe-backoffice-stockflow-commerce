@@ -39,7 +39,6 @@ export function QuoteLinesEditor({
   skusState,
   unitsPerCartonOf,
   skuLocked,
-  thresholdPercent,
   supplement,
   progress,
 }: {
@@ -52,7 +51,6 @@ export function QuoteLinesEditor({
   unitsPerCartonOf: (sku: string) => number | null;
   /** F2: báo giá lập từ yêu cầu báo giá của khách (`useQuoteFromRequest`) — SKU từng dòng chỉ đọc. */
   skuLocked: boolean;
-  thresholdPercent: number;
   /** "✓ Xong" / "Còn thiếu n" của phần này (kế hoạch 2). */
   progress?: ReactNode;
   supplement?: {
@@ -122,7 +120,6 @@ export function QuoteLinesEditor({
                       supplement ? supplement.removeLine(index) : lines.remove(index)
                     }
                     lead={supplement?.lead(index)}
-                    thresholdPercent={thresholdPercent}
                   />
                 ))}
               </tbody>

@@ -4,10 +4,19 @@
  * hết cho số cái / thùng; không chia hết thì gợi ý hai giá gần nhất chia hết. Thuần — chỉ để xem trước, BE kiểm lại.
  */
 
-import { linePriceVerdict, tierPrice } from "./selectors";
+import { PRICE_CHECK_NOT_READY_VERDICTS } from "@/constants/quote-costing";
 
-import type { LinePriceVerdict, PriceReferences } from "./selectors";
+import { tierPrice } from "./selectors";
+
+import type { LinePriceVerdict } from "./selectors";
 import type { QuoteTier } from "./types";
+
+/** One line as the price check sends it; `cartonPrice` null = unpriced (the BE measures the suggestion). */
+export interface PriceCheckFormLine {
+  sku: string;
+  cartons: number;
+  cartonPrice: number | null;
+}
 
 /** Giá một cái của giá một thùng (có thể lẻ khi chưa chia hết); null khi chưa biết cái / thùng. */
 export function unitPriceOfCarton(
@@ -39,33 +48,15 @@ export function divisibleCartonPrices(
 }
 
 /**
- * Giá một thùng theo giá tham chiếu ở đúng số thùng của dòng (F6: tham chiếu giữ bậc) — cho nút "Dùng giá gợi ý". null khi
- * chưa biết cái / thùng hoặc số thùng dưới bậc đầu của tham chiếu (không có giá ở số thùng đó).
+ * The form's verdict of a line from the BE's (ADR-0021, `QuoteFloorCheck`): within the band, or not priced yet but with a
+ * cost (the BE prices it at the suggestion) → ok; below the floor → needs the Sales Manager; no band (no cost, cost
+ * expired, below the lowest break) → "noPrice" (the send is refused, 409 QUOTE_PRICING_NOT_READY); else unknown.
  */
-export function referenceCartonPrice(
-  tiers: readonly QuoteTier[],
-  cartons: number,
-  unitsPerCarton: number | null | undefined,
-): number | null {
-  if (!unitsPerCarton) return null;
-  const unit = tierPrice(tiers, cartons);
-  return unit === null ? null : Math.round(unit * unitsPerCarton);
-}
-
-/**
- * Kiểm giá xem trước của một dòng giá thùng (14 BR-10, F6): đọc như một bậc bắt đầu từ chính số thùng của dòng, so với
- * giá tham chiếu ở số thùng đó (BE `QuotePriceCheck`). Chưa biết cái / thùng hoặc số thùng thì "kiểm khi gửi".
- */
-export function cartonPriceVerdict(
-  cartonPrice: number,
-  cartons: number,
-  unitsPerCarton: number | null | undefined,
-  references: PriceReferences,
-  thresholdPercent: number,
-): LinePriceVerdict {
-  const unitPrice = unitPriceOfCarton(cartonPrice, unitsPerCarton);
-  if (unitPrice === null || !Number.isInteger(cartons) || cartons < 1) return "unknown";
-  return linePriceVerdict([{ minQuantity: cartons, unitPrice }], references, thresholdPercent);
+export function verdictOfCheck(verdict: string): LinePriceVerdict {
+  if (verdict === "AT_OR_ABOVE_SUGGESTED" || verdict === "DISCRETION" || verdict === "NOT_PRICED")
+    return "ok";
+  if (verdict === "BELOW_FLOOR") return "needsApproval";
+  return PRICE_CHECK_NOT_READY_VERDICTS.some((item) => item === verdict) ? "noPrice" : "unknown";
 }
 
 /** Một dòng của form như form giữ (chuỗi ô nhập). */
@@ -89,26 +80,14 @@ export function legacyTiersOf(line: FormLinePrice): QuoteTier[] {
 }
 
 /**
- * Kiểm giá xem trước của một dòng trên form: giá một thùng (F3), không có thì bậc giá cũ của dòng; chưa có giá nào thì
- * "chưa có giá".
+ * A form line as the price check sends it: whole cartons ≥ 1 and the carton price typed (null when empty — the BE then
+ * measures the suggestion). null when the cartons are not a whole number yet.
  */
-export function formLineVerdict(
-  line: FormLinePrice,
-  unitsPerCarton: number | null | undefined,
-  references: PriceReferences,
-  thresholdPercent: number,
-): LinePriceVerdict {
+export function formLinePrice(sku: string, line: FormLinePrice): PriceCheckFormLine | null {
+  const cartons = whole(line.cartons);
+  if (cartons === null || cartons < 1) return null;
   const price = whole(line.cartonPrice);
-  if (price !== null && price > 0)
-    return cartonPriceVerdict(
-      price,
-      whole(line.cartons) ?? 0,
-      unitsPerCarton,
-      references,
-      thresholdPercent,
-    );
-  const tiers = legacyTiersOf(line);
-  return tiers.length ? linePriceVerdict(tiers, references, thresholdPercent) : "noPrice";
+  return { sku, cartons, cartonPrice: price !== null && price > 0 ? price : null };
 }
 
 /**

@@ -17,7 +17,7 @@ import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import { activateMockAdapter } from "./mock-adapter";
 import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetContractMockStore } from "./mock-contract-store";
-import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
+import { resetMockCosts } from "./mock-cost-store";
 import { customerAddresses } from "./mock-quote-address-book";
 import { addMockMergeAsk, findMergeAsk } from "./mock-quote-amendment-store";
 import { MOCK_PROJECT_XANH } from "./mock-quote-project";
@@ -109,7 +109,7 @@ beforeEach(() => {
   resetQuoteMockStore();
   resetWf02OrderMockStore();
   resetContractMockStore();
-  resetCustomerPriceMockStore();
+  resetMockCosts();
 });
 afterAll(() => {
   api.defaults.adapter = originalAdapter;

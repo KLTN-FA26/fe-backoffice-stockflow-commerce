@@ -79,6 +79,13 @@ export function renderCreate(extra: readonly PermissionCode[] = []) {
     {
       post: {
         "/quotes": () => QUOTE_DRAFT_PLATE_UNPRICED,
+        // ADR-0021: the line's price check (asked with a blank price too); no band in these screens
+        "/quotes/price-check": () => ({
+          customerId: CUSTOMER_ID,
+          needsApproval: false,
+          ready: true,
+          tiers: [],
+        }),
         // The BE stores (and names) the quote only when the request names one.
         "/quote-shipping-estimates/budget": (_p, body) => ({
           ...BUDGET_PRICED,
@@ -116,14 +123,6 @@ export function renderCreate(extra: readonly PermissionCode[] = []) {
             status: "ACTIVE",
           },
         ],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => ({
-          customerId: CUSTOMER_ID,
-          sku: SKU,
-          measure: "CARTON",
-          moq: 1,
-          tiers: [{ minQuantity: 1, unitPrice: 1200 }],
-          version: 0,
-        }),
         "/geo/address-suggestions": () => [
           { placeId: "p-1", description: "1 Lê Duẩn, Phường Sài Gòn, Thành phố Hồ Chí Minh" },
         ],

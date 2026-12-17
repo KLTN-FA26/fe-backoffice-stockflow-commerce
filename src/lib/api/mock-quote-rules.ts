@@ -8,7 +8,7 @@
 import { QUOTE_FEE_KINDS } from "@/constants";
 
 import { placeQuotedOrder } from "./mock-contract-orders";
-import { findCustomerPrice } from "./mock-customer-price-store";
+import { mockBandAt } from "./mock-cost-store";
 import { findMockCustomer } from "./mock-customer-store";
 import { supplementOf } from "./mock-quote-amendment-store";
 import { mergeAsksWaitingOn } from "./mock-quote-amendment-store";
@@ -41,7 +41,6 @@ import {
 } from "./mock-quote-store";
 import { cartonSurchargeFees, readCartonSurcharge, readPlateTaxRate } from "./mock-quote-surcharge";
 import { isUuidText, text } from "./mock-route-utils";
-import { findStandardPrice } from "./mock-standard-price-store";
 
 import type { MockActor } from "./mock-quote-price-review";
 import type { MockFieldError } from "./mock-quote-refusal";
@@ -258,27 +257,13 @@ function requireOwnSkus(customerId: string, skus: readonly string[]): void {
 }
 
 /**
- * 13 BR-05 / BR-04 (sửa ngày 2026-11-26): dòng bỏ trống bậc giá lấy giá riêng của khách, không có thì giá chuẩn của quy
- * cách SKU được làm từ đó; đọc ở số thùng của dòng.
+ * ADR-0021 (BE `QuoteService.suggestedTiers`): a line Sales leave unpriced starts from its band's suggested price read
+ * at the line's own cartons; with no band (no cost, cost expired, below the lowest break) it stays unpriced — the draft
+ * saves, the send is refused.
  */
-function defaultTiers(customerId: string, sku: string, cartons: number): MockQuoteTier[] {
-  const sourceSku = wf02Sku(sku)?.sourceSku;
-  const price =
-    findCustomerPrice(customerId, sku) ?? (sourceSku ? findStandardPrice(sourceSku) : null);
-  if (!price || price.tiers.length === 0)
-    refuseInvalid(
-      `${sku} chưa có bảng giá riêng của khách lẫn giá chuẩn: nhập bậc giá cho dòng này.`,
-    );
-  const tiers = price.tiers.map((t) => ({
-    minQuantity: t.minQuantity,
-    unitPrice: Number(t.unitPrice),
-  }));
-  const moq = tiers[0]?.minQuantity ?? 0;
-  if (cartons < moq)
-    refuseInvalid(
-      `${cartons} thùng ${sku} thấp hơn mức tối thiểu ${moq} thùng của bảng giá: nhập bậc giá đã thoả thuận.`,
-    );
-  return tiers;
+function defaultTiers(sku: string, cartons: number): MockQuoteTier[] {
+  const reading = mockBandAt(sku, cartons);
+  return reading.band ? [{ minQuantity: cartons, unitPrice: reading.band.suggested }] : [];
 }
 
 /** BE `QuoteLine.belowMoq` (F-03.1): thông báo có MOQ + `details` để FE tô dòng. */
@@ -429,7 +414,7 @@ function buildOffer(customerId: string, draft: Draft): Offer {
         ? [{ minQuantity: line.cartons, unitPrice: cartonUnitPrice(line, lineNo, unitsPerCarton) }]
         : line.tiers
           ? [...line.tiers].sort((a, b) => a.minQuantity - b.minQuantity)
-          : defaultTiers(customerId, line.sku, cartonsOfSku(draft.lines, line.sku));
+          : defaultTiers(line.sku, line.cartons);
     if (line.cartons * unitsPerCarton > MAX_UNITS)
       refuseInvalid(
         `Dòng ${lineNo}: ${viNumber(line.cartons)} thùng vượt giới hạn (tối đa ${viNumber(MAX_UNITS)} cái).`,
@@ -696,7 +681,18 @@ export function sendQuote(
     );
   // HOP-DONG-API shipping-fee §3.3 Q5: also before a price review (a quote that could not be sent never reaches it).
   requireFreightSendable(quote);
-  if (priceCheckOf(quote).needsApproval) return submitForPriceReview(quote, actor);
+  const check = priceCheckOf(quote);
+  // ADR-0021 (`QuoteFloorCheck`): a break with no band (no cost, cost expired, below the lowest break) refuses the send
+  const unbanded = check.lines
+    .flatMap((line) => line.tiers)
+    .filter((t) => t.floorUnitPrice === null);
+  if (unbanded.length > 0)
+    refuse(
+      409,
+      "QUOTE_PRICING_NOT_READY",
+      `Báo giá ${quote.quoteNumber}: ${unbanded.length} bậc giá hoặc phí khuôn chưa có giá để tính; nhờ Kế toán hoặc Điều phối sản xuất nhập giá rồi gửi lại.`,
+    );
+  if (check.needsApproval) return submitForPriceReview(quote, actor);
   return markSent(quote, actor.id);
 }
 

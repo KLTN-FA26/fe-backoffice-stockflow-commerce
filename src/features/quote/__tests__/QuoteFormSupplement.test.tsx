@@ -72,8 +72,6 @@ function renderEdit() {
       [detailUrl]: () => SUPPLEMENT,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => skus,
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => null,
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${OTHER_SKU}`]: () => null,
     },
     put: { [detailUrl]: () => SUPPLEMENT },
   });

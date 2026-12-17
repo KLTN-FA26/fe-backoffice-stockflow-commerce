@@ -10,10 +10,14 @@ import { shippingFeeDetailSchema } from "./quote-pricing-schemas";
 import {
   priceCheckDtoSchema,
   priceReviewDtoSchema,
+  requoteBelowFloorLineSchema,
+  requoteOpenedCostRequestSchema,
+  requotedFromDtoSchema,
+} from "./quote-costing-schemas";
+import {
   quoteFeeDtoSchema,
   quoteLineDtoSchema,
   quoteTransitionDtoSchema,
-  tierDtoSchema,
   totalsDtoSchema,
 } from "./quote-line-dto-schemas";
 import { quoteProjectFields, quoteRowProjectFields } from "./quote-project-schemas";
@@ -23,11 +27,30 @@ export {
   quoteLineDtoSchema,
   quoteFeeDtoSchema,
   quoteTransitionDtoSchema,
-  priceCheckTierDtoSchema,
-  priceCheckLineDtoSchema,
-  priceCheckDtoSchema,
-  priceReviewDtoSchema,
 } from "./quote-line-dto-schemas";
+export {
+  plateFeeCheckDtoSchema,
+  priceApprovalBodySchema,
+  priceCheckDtoSchema,
+  priceCheckLineDtoSchema,
+  priceCheckLineRequestSchema,
+  priceCheckRequestSchema,
+  priceCheckResponseSchema,
+  priceCheckTierDtoSchema,
+  priceCheckTierRequestSchema,
+  priceCheckTierResponseSchema,
+  priceCheckVerdictSchema,
+  priceReviewDtoSchema,
+  priceReviewMakingDtoSchema,
+  priceReviewMarginLineDtoSchema,
+  priceReviewMarginPlateFeeDtoSchema,
+  priceReviewMarginsDtoSchema,
+  priceZoneSchema,
+  requoteBelowFloorLineSchema,
+  requoteOpenedCostRequestSchema,
+  requoteRequestSchema,
+  requotedFromDtoSchema,
+} from "./quote-costing-schemas";
 
 /**
  * #286: BE kèm tên / mã khách bên cạnh `customerId` (null bị bỏ khỏi JSON) — màn hình hiện tên, không tra
@@ -100,6 +123,19 @@ export const quoteDtoSchema = z.object({
   priceReviewPending: z.boolean().default(false),
   priceReview: omittedOrNull(priceReviewDtoSchema),
   priceCheck: omittedOrNull(priceCheckDtoSchema),
+  /** B3.1: the quote or order this draft was drawn up again from; null on a fresh quote. */
+  requotedFrom: omittedOrNull(requotedFromDtoSchema),
+});
+
+/**
+ * BE `RequoteResponse` (`POST /quotes/requotes`): the new DRAFT, the cost requests opened for SKUs with no valid cost,
+ * the carried-over prices now below the floor, and whether this was a replay of the same `requestId`.
+ */
+export const requoteResponseSchema = z.object({
+  quote: quoteDtoSchema,
+  openedCostRequests: z.array(requoteOpenedCostRequestSchema).default([]),
+  belowFloorLines: z.array(requoteBelowFloorLineSchema).default([]),
+  replayed: z.boolean().default(false),
 });
 
 /** Dòng danh sách — BE `QuoteRowResponse` (không có điều khoản thanh toán). */
@@ -166,26 +202,6 @@ export const customerSkuDtoSchema = z.object({
 });
 
 export const customerSkuListDtoSchema = z.array(customerSkuDtoSchema);
-
-/** Giá riêng của khách cho một SKU — BE `CustomerPriceResponse` (404 = chưa có giá riêng). */
-export const customerPriceDtoSchema = z.object({
-  customerId: z.string(),
-  sku: z.string(),
-  measure: z.string(),
-  moq: z.number().int(),
-  tiers: z.array(tierDtoSchema),
-  note: omittedOrNull(z.string()),
-  version: z.number().int(),
-});
-
-/**
- * Giá chuẩn của quy cách — BE `StandardPriceResponse` (chỉ phần form báo giá cần). Giá gợi ý khi khách chưa có giá riêng.
- */
-export const standardPriceSuggestionSchema = z.object({
-  sku: z.string(),
-  moq: z.number().int(),
-  tiers: z.array(tierDtoSchema),
-});
 
 /**
  * Phần của BE `CreditPositionResponse` (`GET /orders/credit-position/{customerId}`, `customer-credit-profiles:READ`) mà
