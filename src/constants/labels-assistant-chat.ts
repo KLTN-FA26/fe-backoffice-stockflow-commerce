@@ -81,7 +81,8 @@ export const ASSISTANT_TOOL_LABELS: Readonly<Record<string, string>> = {
   findPendingAdjustments: "phiếu điều chỉnh chờ duyệt",
   findProductionOrders: "lệnh sản xuất",
   findShipments: "vận đơn",
-  getCustomerPrice: "giá riêng của khách",
+  // BE `GetCustomerPriceTool` (B2.4): no customer price any more — the standard price behind the SKU, a reference only
+  getCustomerPrice: "giá tham khảo của SKU",
   getOrderPicking: "tiến độ lấy hàng của đơn",
   getSalesSummary: "doanh số",
   getStockLevels: "tồn kho",

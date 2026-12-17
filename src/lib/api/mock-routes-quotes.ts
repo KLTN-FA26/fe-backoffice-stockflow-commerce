@@ -27,12 +27,7 @@ import {
   sendQuote,
   withdrawQuote,
 } from "./mock-quote-rules";
-import {
-  approveQuotePrice,
-  mockActor,
-  rejectQuotePrice,
-  withdrawQuotePriceReview,
-} from "./mock-quote-price-actions";
+import { mockActor, withdrawQuotePriceReview } from "./mock-quote-price-actions";
 import { MockRefusal, guarded, refuseNotFound } from "./mock-quote-refusal";
 import { findMockQuote, mockQuotes, quoteRow, quoteView, statusAt } from "./mock-quote-store";
 import {
@@ -194,8 +189,7 @@ export function registerQuoteMockRoutes(): void {
   registerMockRoute("PUT", "/quotes/:id", action(editQuote));
   registerMockRoute("GET", "/quotes/:id/document", guarded(documentOf));
   registerMockRoute("POST", "/quotes/:id/sending", actorAction(sendQuote));
-  registerMockRoute("POST", "/quotes/:id/price-approval", actorAction(approveQuotePrice));
-  registerMockRoute("POST", "/quotes/:id/price-rejection", actorAction(rejectQuotePrice));
+  // `/price-approval`, `/price-rejection`, `/price-review/margins`: `mock-routes-price-review.ts` (quote round block)
   registerMockRoute(
     "POST",
     "/quotes/:id/price-review-withdrawal",

@@ -1,9 +1,9 @@
 /**
- * Duyệt giá báo giá (kltn-docs 14 BR-10 sửa ngày 2026-11-26; BE `QuotePriceCheck`, `QuotePriceReviews`). Khi Sales gửi,
- * từng bậc giá của từng dòng được so với giá tham chiếu: giá riêng của khách cho SKU, không có thì giá chuẩn của quy cách
- * SKU được làm từ đó. Có bậc thấp hơn giá tham chiếu quá ngưỡng (mặc định 10%) hoặc không có giá tham chiếu → báo giá
- * không gửi khách mà ở lại Nháp, chờ Quản lý kinh doanh duyệt; người gửi duyệt không tự duyệt được. Giá cao hơn giá tham
- * chiếu không cần duyệt; phí khuôn / phí vận chuyển không tính.
+ * Duyệt giá báo giá (kltn-docs 14 BR-10; BE B2.3, ADR-0021: `QuoteFloorCheck`, `QuotePriceReviews`, `QuoteService
+ * .approvePrice`). Khi Sales gửi, từng bậc giá của từng dòng (và phí khuôn) được đo với khung giá từ giá vốn của SKU:
+ * dưới giá sàn → báo giá ở lại Nháp, chờ Quản lý kinh doanh duyệt; người gửi duyệt không tự duyệt được. Quản lý kinh doanh
+ * thấy giá vốn và biên (`GET /quotes/{id}/price-review/margins`); duyệt giá dưới giá vốn phải ghi lý do, và chọn cho Sales
+ * đọc ghi chú hay không (`noteToSales`). Sales không bao giờ thấy giá vốn (BR-Q10).
  */
 
 import { QUOTE_PRICE_REVIEW_LIMITS } from "./numbers";
@@ -62,6 +62,10 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     withdrawn: (at: string) => `Yêu cầu duyệt giá đã được rút lại lúc ${at}.`,
     reason: "Lý do:",
     note: "Ghi chú:",
+    /** Hạn trả lời của lượt đang chờ (BE `PriceReview.dueAt`, policy `priceReviewDueHours`). */
+    due: (at: string) => `Hạn duyệt ${at}.`,
+    overdue: "Quá hạn",
+    editQuote: "Sửa báo giá",
     self: "Bạn là người gửi duyệt báo giá này — người khác duyệt hoặc từ chối giá.",
     someone: "một người",
   },
@@ -84,9 +88,14 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   },
   approveDialog: {
     title: "Duyệt giá báo giá?",
-    description:
-      "Báo giá được gửi cho khách ngay sau khi duyệt. Ghi chú (không bắt buộc) gửi kèm cho Sales.",
-    noteLabel: "Ghi chú cho Sales",
+    description: "Báo giá được gửi cho khách ngay sau khi duyệt.",
+    noteLabel: "Ghi chú",
+    /** BR-Q15: dưới giá vốn thì ghi chú là lý do, bắt buộc (BE 400 QUOTE_BELOW_COST_REASON_REQUIRED). */
+    belowCostNoteLabel: "Lý do duyệt dưới giá vốn",
+    belowCostRequired: "Duyệt giá dưới giá vốn phải ghi lý do.",
+    noteToSales: "Sales đọc được",
+    notReady: "Có bậc chưa có giá vốn",
+    loadingMargins: "Đang tải biên",
     confirm: "Duyệt giá",
   },
   rejectDialog: {
@@ -107,6 +116,37 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     pending: "Chờ Quản lý kinh doanh duyệt giá. Cần sửa thì Rút lại.",
     pendingApprover:
       "Báo giá chờ bạn duyệt giá — xem bảng kiểm tra giá rồi Duyệt giá hoặc Từ chối.",
+  },
+  /** Ai gửi duyệt, lúc nào, hạn (BE `PriceReview`). */
+  facts: {
+    label: "Lượt gửi duyệt",
+    submittedBy: "Người gửi",
+    submittedAt: "Gửi lúc",
+    dueAt: "Hạn duyệt",
+    decidedBy: "Người quyết",
+    decidedAt: "Quyết lúc",
+  },
+  /** Khối biên của Quản lý kinh doanh (BE `QuotePriceReviewMarginsResponse`). */
+  margins: {
+    caption: "Giá vốn và biên theo bậc",
+    plateCaption: "Phí khuôn so với chi phí khuôn",
+    figuresAt: "Số liệu",
+    belowCost: "Dưới giá vốn",
+    notReady: "Thiếu giá vốn",
+    loading: "Đang tải biên",
+    loadError: "Không tải được giá vốn và biên.",
+    retry: "Thử lại",
+    unitCost: "Giá vốn",
+    margin: "Biên",
+    zone: "Vùng",
+    layer: "Khung",
+    markup: (min: string, target: string) => `+${min}% / +${target}%`,
+    submitted: (value: string) => `Lúc gửi ${value}`,
+    plateFee: "Phí khuôn",
+    plateCost: "Chi phí khuôn",
+    makings: "Lần làm khuôn",
+    makingsChanged: "Khuôn đã đổi",
+    noMakings: "Không còn lần làm",
   },
   noteTooLong: `Tối đa ${QUOTE_PRICE_REVIEW_LIMITS.noteMax} ký tự`,
 } as const;

@@ -6,10 +6,12 @@
  */
 
 import { mockBandAt, mockNeedsApproval, mockVerdict } from "./mock-cost-store";
+import { measureNow } from "./mock-quote-price-margins";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { text } from "./mock-route-utils";
 
 import type { PriceCheckVerdict } from "@/constants/quote-costing";
+import type { MockMarginFigure } from "./mock-quote-price-margins";
 import type { MockQuote } from "./mock-quote-store";
 
 const REASON_MAX = 500;
@@ -47,6 +49,20 @@ export interface MockPriceReview {
   decidedByName: string | null;
   note: string | null;
   lines: MockPriceCheckLine[];
+  /** BE `quote_price_review.note_to_sales`: Sales read an approval's note only when true. */
+  noteToSales?: boolean;
+  /** Cost, floor, zone of every break at submission / approval (BE review stages SUBMITTED / APPROVED). */
+  submittedFigures?: MockMarginFigure[];
+  approvedFigures?: MockMarginFigure[];
+}
+
+/** BE `QuoteService` view: an approval's note reaches the quote only when the approver showed it to Sales. */
+function asSalesRead(review: MockPriceReview | null) {
+  if (!review) return null;
+  const { noteToSales, submittedFigures, approvedFigures, ...view } = review;
+  void submittedFigures;
+  void approvedFigures;
+  return review.outcome === "APPROVED" && !noteToSales ? { ...view, note: null } : view;
 }
 
 /** Người đang gọi API (mock: tài khoản demo đang đăng nhập; không có thì Sale demo). */
@@ -90,13 +106,14 @@ export function priceCheckOf(quote: MockQuote) {
   };
 }
 
-const latest = (quote: MockQuote): MockPriceReview | null => quote.priceReviews?.at(-1) ?? null;
+export const latest = (quote: MockQuote): MockPriceReview | null =>
+  quote.priceReviews?.at(-1) ?? null;
 
 /** BE `QuoteResponse`: cờ chờ duyệt, lần gửi duyệt gần nhất, kiểm tra giá của bản nháp (chỉ DRAFT). */
 export function priceReviewView(quote: MockQuote) {
   return {
     priceReviewPending: quote.priceReviewPending ?? false,
-    priceReview: latest(quote),
+    priceReview: asSalesRead(latest(quote)),
     priceCheck: quote.status === "DRAFT" ? priceCheckOf(quote) : null,
     requotedFrom: null,
   };
@@ -121,6 +138,7 @@ export function submitForPriceReview(quote: MockQuote, actor: MockActor): MockQu
       decidedByName: null,
       note: null,
       lines: check.lines,
+      submittedFigures: measureNow(quote) ?? [],
     },
   ];
   quote.priceReviewPending = true;
