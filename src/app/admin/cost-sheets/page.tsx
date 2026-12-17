@@ -1,13 +1,13 @@
-import { NAV_ITEM_LABELS, NAV_PLACEHOLDER_LABELS } from "@/constants/labels-nav";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/shared/EmptyState";
+import { CostSheetList } from "@/features/cost-sheet";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-/** Placeholder (P0): package P3 (cost sheets, C1) replaces this page. */
-export default function CostSheetsPage() {
+/** Giá vốn & khung giá (ADR-0021) — `CostSheetList` checks sales-cost-sheets:VIEW_PAGE. */
+export default function Page() {
   return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{NAV_ITEM_LABELS.costSheets}</h1>
-      <EmptyState title={NAV_PLACEHOLDER_LABELS.empty} />
-    </div>
+    <Suspense fallback={<PageSkeleton variant="list" />}>
+      <CostSheetList />
+    </Suspense>
   );
 }

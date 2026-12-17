@@ -1,13 +1,13 @@
-import { NAV_ITEM_LABELS, NAV_PLACEHOLDER_LABELS } from "@/constants/labels-nav";
+import { Suspense } from "react";
 
-import { EmptyState } from "@/components/shared/EmptyState";
+import { CostRequestList } from "@/features/cost-sheet";
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-/** Placeholder (P0): package P3 (cost requests, C4) replaces this page. */
-export default function CostRequestsPage() {
+/** Chờ giá vốn (BR-Q20) — `CostRequestList` checks sales-cost-requests:READ (the resource has no VIEW_PAGE). */
+export default function Page() {
   return (
-    <div className="surface-soft">
-      <h1 className="sr-only">{NAV_ITEM_LABELS.costRequests}</h1>
-      <EmptyState title={NAV_PLACEHOLDER_LABELS.empty} />
-    </div>
+    <Suspense fallback={<PageSkeleton variant="list" />}>
+      <CostRequestList />
+    </Suspense>
   );
 }
