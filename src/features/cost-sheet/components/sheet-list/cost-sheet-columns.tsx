@@ -1,0 +1,88 @@
+import { Filter } from "lucide-react";
+
+import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
+import { formatDate, formatDateTime } from "@/lib/format/date";
+import { formatMoney } from "@/lib/format/money";
+import { formatNumber } from "@/lib/format/number";
+import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
+
+import { MARGIN_LAYER_LABELS } from "../../pending-shared";
+import { breaksAscending } from "../../selectors";
+import { CostSheetStateDot, DASH, MONO } from "../shared";
+
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { CostSheet } from "../../types";
+
+const L = COST_SHEET_LABELS;
+const C = L.col;
+
+/** Layers a sheet's breaks follow, each once ("Khung riêng" when any break has the SKU's own band). */
+export const layersOf = (sheet: CostSheet) => [...new Set(sheet.breaks.map((b) => b.band.layer))];
+
+export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
+  { key: "sku", header: C.sku, sortable: true, cell: (s) => <span className={MONO}>{s.sku}</span> },
+  { key: "customer", header: C.customer, cell: (s) => <span>{s.customerName ?? DASH}</span> },
+  {
+    key: "productType",
+    header: C.productType,
+    cell: (s) => <span className="text-ink-secondary">{s.productType?.name ?? DASH}</span>,
+  },
+  {
+    key: "breaks",
+    header: C.breaks,
+    cell: (s) => (
+      <ul className="space-y-0.5 text-xs tabular-nums">
+        {breaksAscending(s.breaks).map((b) => (
+          <li key={b.minCartons}>
+            {L.breakLine(formatNumber(b.minCartons))}: {formatMoney(b.unitCost, "VND")}
+          </li>
+        ))}
+      </ul>
+    ),
+  },
+  {
+    key: "validUntil",
+    header: C.validUntil,
+    sortable: true,
+    cell: (s) => <span className="tabular-nums">{formatDate(s.validUntil)}</span>,
+  },
+  { key: "state", header: C.state, cell: (s) => <CostSheetStateDot state={s.state} /> },
+  {
+    key: "layer",
+    header: C.layer,
+    cell: (s) => (
+      <span className="text-ink-secondary">
+        {layersOf(s)
+          .map((layer) => MARGIN_LAYER_LABELS[layer])
+          .join(", ")}
+      </span>
+    ),
+  },
+  {
+    key: "enteredAt",
+    header: C.enteredAt,
+    sortable: true,
+    cell: (s) => (
+      <span className="text-ink-secondary tabular-nums">{formatDateTime(s.enteredAt)}</span>
+    ),
+  },
+];
+
+/**
+ * Row menu of a reader who cannot open the customer directory (`GET /customers` answers 403 to the Accountant): filter
+ * the list by this row's customer. Every other action is on the sheet's page.
+ */
+export function customerFilterColumn(onFilter: (sheet: CostSheet) => void): ColumnDef<CostSheet> {
+  return {
+    key: "actions",
+    header: "Thao tác",
+    align: "right",
+    className: "w-20",
+    cell: (s) => (
+      <RowActionsMenu
+        label={`Thao tác — ${s.sku}`}
+        actions={[{ label: L.filter.filterByCustomer, icon: Filter, onSelect: () => onFilter(s) }]}
+      />
+    ),
+  };
+}
