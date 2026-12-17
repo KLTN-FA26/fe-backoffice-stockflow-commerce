@@ -11,6 +11,7 @@
  */
 
 import { ORDER_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
+import { ORDER_PROGRESS_PARTIES, QUOTE_REQUEST_HOLDER_ROLES } from "@/constants/quote-costing";
 
 import { registerMockRoute } from "./mock-adapter";
 import { batchesOf, windowInForce } from "./mock-order-delivery-schedule";
@@ -23,6 +24,10 @@ import { backendStatus, findOrder, hasPrintLines, holdOf } from "./mock-routes-o
 
 import type { AxiosRequestConfig } from "axios";
 import type { Order } from "@/lib/mock-data";
+
+/** Holder codes taken from P0's tuples (display values, not role gating: `no-role-gating.test.ts`). */
+const [SALES, COORDINATOR, ACCOUNTANT, SALES_MANAGER, CUSTOMER] = QUOTE_REQUEST_HOLDER_ROLES;
+const [, , , , , PRODUCER, WAREHOUSE, DRIVER] = ORDER_PROGRESS_PARTIES;
 
 const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
 const notFound = () => fail(404, "NOT_FOUND", "Resource not found");
@@ -57,29 +62,24 @@ function quoteRequestProgress(requestId: string) {
   const dueAt = Date.parse(request.requestedAt) + DAY_MS;
   const perDesign = (done: number) => ({ done, total });
   const steps = [
-    quoteStep("SALES_REVIEW", allApproved ? "DONE" : "CURRENT", "SALES", perDesign(approved)),
-    quoteStep(
-      "TECHNICAL_REVIEW",
-      allApproved ? "DONE" : "TODO",
-      "PRODUCTION_COORDINATOR",
-      perDesign(approved),
-    ),
+    quoteStep("SALES_REVIEW", allApproved ? "DONE" : "CURRENT", SALES, perDesign(approved)),
+    quoteStep("TECHNICAL_REVIEW", allApproved ? "DONE" : "TODO", COORDINATOR, perDesign(approved)),
     costed
-      ? quoteStep("COSTING", "DONE", "ACCOUNTANT", perDesign(total))
-      : quoteStep("COSTING", allApproved ? "CURRENT" : "TODO", "ACCOUNTANT", {
+      ? quoteStep("COSTING", "DONE", ACCOUNTANT, perDesign(total))
+      : quoteStep("COSTING", allApproved ? "CURRENT" : "TODO", ACCOUNTANT, {
           ...perDesign(0),
           ...(allApproved ? { since: request.requestedAt, overdue: Date.now() >= dueAt } : {}),
         }),
-    quoteStep("DRAFTING", sent || reviewing ? "DONE" : costed ? "CURRENT" : "TODO", "SALES"),
+    quoteStep("DRAFTING", sent || reviewing ? "DONE" : costed ? "CURRENT" : "TODO", SALES),
     quoteStep(
       "PRICE_REVIEW",
       reviewing ? "CURRENT" : sent ? (live?.priceReviewPending ? "DONE" : "SKIPPED") : "TODO",
-      "SALES_MANAGER",
+      SALES_MANAGER,
     ),
     quoteStep(
       "SENT",
       status === "SENT" || status === "EXPIRED" ? "CURRENT" : sent ? "DONE" : "TODO",
-      "CUSTOMER",
+      CUSTOMER,
       { overdue: status === "EXPIRED", ...(live?.sentAt ? { since: live.sentAt } : {}) },
     ),
     quoteStep(
@@ -89,7 +89,7 @@ function quoteRequestProgress(requestId: string) {
         : status === "CONVERTED"
           ? "DONE"
           : "TODO",
-      "SALES",
+      SALES,
       status === "ACCEPTED" || status === "CHANGES_REQUESTED" || status === "CONVERTED"
         ? { outcome: status === "CHANGES_REQUESTED" ? "CHANGES_REQUESTED" : "ACCEPTED" }
         : {},
@@ -108,16 +108,16 @@ function quoteRequestProgress(requestId: string) {
 /* ── Order: ten steps per delivery batch ────────────────────────────────── */
 
 const ORDER_STEPS = [
-  ["CONTRACT", "CUSTOMER"],
-  ["PAYMENT", "CUSTOMER"],
-  ["PRODUCTION", "PRODUCER"],
-  ["RECEIVING", "WAREHOUSE"],
-  ["PICKING", "WAREHOUSE"],
-  ["CARTON_CHECK", "WAREHOUSE"],
-  ["VEHICLE", "WAREHOUSE"],
-  ["DEPARTED", "WAREHOUSE"],
-  ["IN_TRANSIT", "DRIVER"],
-  ["DELIVERED", "DRIVER"],
+  ["CONTRACT", CUSTOMER],
+  ["PAYMENT", CUSTOMER],
+  ["PRODUCTION", PRODUCER],
+  ["RECEIVING", WAREHOUSE],
+  ["PICKING", WAREHOUSE],
+  ["CARTON_CHECK", WAREHOUSE],
+  ["VEHICLE", WAREHOUSE],
+  ["DEPARTED", WAREHOUSE],
+  ["IN_TRANSIT", DRIVER],
+  ["DELIVERED", DRIVER],
 ] as const;
 
 /** Index of the step an order status waits on (10 = every step done). */
@@ -137,7 +137,7 @@ const REACHED: Record<string, number> = {
   RETURNED: 8,
   CANCELLED: 2,
 };
-const HOLD_HOLDER: Record<string, string> = { CREDIT: "ACCOUNTANT", INVENTORY: "WAREHOUSE" };
+const HOLD_HOLDER: Record<string, string> = { CREDIT: ACCOUNTANT, INVENTORY: WAREHOUSE };
 
 function orderSteps(order: Order, reached: number, ended: boolean, expectedAt: string | null) {
   const hold = holdOf(order);
@@ -152,7 +152,7 @@ function orderSteps(order: Order, reached: number, ended: boolean, expectedAt: s
     return {
       key,
       state: "CURRENT",
-      holder: { role: hold ? (HOLD_HOLDER[hold.reason] ?? "SALES") : role },
+      holder: { role: hold ? (HOLD_HOLDER[hold.reason] ?? SALES) : role },
       ...(hold ? { stuckReason: `HOLD_${hold.reason}` } : {}),
       ...(key === "DELIVERED" && expectedAt ? { expectedAt } : {}),
     };
