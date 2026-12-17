@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useWatch } from "react-hook-form";
 
 import { QUOTE_PERMISSIONS } from "@/constants";
 import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
@@ -8,73 +9,112 @@ import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useCan } from "@/lib/auth";
 
+import { formLinePrice, isNotReadyVerdict, lineVerdictOf } from "../../carton-price";
 import { checkLinePrices } from "../../line-price-check-api";
 
+import type { UseFormReturn } from "react-hook-form";
 import type { PriceCheckFormLine } from "../../carton-price";
+import type { LinePriceVerdict } from "../../selectors";
+import type { PriceCheckTierResponse, QuoteFormValues } from "../../types";
 
 export const linePriceCheckKeys = {
-  line: (signature: string) => [QUOTE_PRICE_CHECK.queryKey, signature] as const,
+  draft: (signature: string) => [QUOTE_PRICE_CHECK.queryKey, signature] as const,
 };
 
-// ADR-0021: the BE alone works the line's band (floor, suggestion) out of the SKU's cost at this line's cartons. An
-// empty price still asks (`cartonPrice` null): the answer carries the suggestion the "use suggested price" chip fills.
-export function useLinePriceCheck(
-  customerId: string,
-  sku: string,
-  cartonsText: string,
-  priceText: string,
-) {
-  const canRead = useCan(QUOTE_PERMISSIONS.read);
-  const signature = JSON.stringify([customerId, sku, cartonsText, priceText]);
-  const stable = useDebouncedValue(signature, QUOTE_PRICE_CHECK.debounceMs);
-  const cartons = Number(cartonsText);
-  const cartonPrice = Number(priceText);
-  const ready =
-    canRead &&
-    !!customerId &&
-    !!sku &&
-    cartonsText.trim() !== "" &&
-    Number.isInteger(cartons) &&
-    cartons > 0 &&
-    (priceText.trim() === "" || (Number.isFinite(cartonPrice) && cartonPrice >= 0));
-  const query = useQuery({
-    queryKey: linePriceCheckKeys.line(signature),
-    queryFn: ({ signal }) =>
-      checkLinePrices(
-        {
-          customerId,
-          lines: [{ sku, cartons, cartonPrice: priceText.trim() === "" ? null : cartonPrice }],
-        },
-        signal,
-      ),
-    enabled: ready && stable === signature,
-    staleTime: 0,
-    retry: false,
-  });
-  return {
-    ...query,
-    ready,
-    line: ready && stable === signature ? query.data?.tiers[0] : undefined,
-  };
+/**
+ * Where the check of the draft stands: `idle` nothing to ask (no customer, no line with a SKU and whole cartons, or no
+ * `sales-quotes:READ`); `checking` the first answer is on its way; `stale` an answer is shown while a newer draft (typed
+ * since, or being asked) waits; `error` the check itself failed; `ready` the answer is the draft as typed.
+ */
+export type PriceCheckStatus = "idle" | "checking" | "stale" | "error" | "ready";
+
+/** One form line's part of the answer (`null` tiers: the line was not asked, or no answer yet). */
+export interface LinePriceCheck {
+  status: PriceCheckStatus;
+  tiers: readonly PriceCheckTierResponse[] | null;
+  /** The suggested carton price of the line's own break (the one a blank price is saved at), when there is a band. */
+  suggested: number | null;
+  verdict: LinePriceVerdict;
+  /** The cartons of the breaks with no cost to price them from (they offer "Xin giá vốn"). */
+  notReadyCartons: number[];
+  error: unknown;
+  retry: () => void;
 }
 
+export interface DraftPriceCheck {
+  status: PriceCheckStatus;
+  lineAt: (index: number) => LinePriceCheck;
+  needsApproval: boolean;
+}
+
+const keyOf = (sku: string) => sku.trim().toUpperCase();
+
 /**
- * The whole draft's price check in ONE call (the summary card and the send button's label): the BE's verdict per line,
- * by its position in `lines` (`lineNo` counts from 1). Lines the form cannot send yet (no SKU, no whole cartons) are
- * left out by the caller.
+ * The BE's price check of the whole draft in ONE call (`POST /quotes/price-check`, ADR-0021, `sales-quotes:READ`),
+ * debounced: every line with a SKU and whole cartons, as the save would price it (`formLinePrice`). The answer is matched
+ * to form lines by SKU (one line per SKU, `quoteFormSchema`), so an answer kept while the next one loads still lands on
+ * the right line. The BE alone works the band out; nothing here computes a floor or a suggestion.
  */
-export function useQuotePriceCheck(customerId: string, lines: readonly PriceCheckFormLine[]) {
+export function useDraftPriceCheck(
+  form: UseFormReturn<QuoteFormValues>,
+  customerId: string,
+  unitsPerCartonOf: (sku: string) => number | null,
+): DraftPriceCheck {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
-  const signature = JSON.stringify([customerId, lines]);
+  const lines = useWatch({ control: form.control, name: "lines" }) ?? [];
+  const asked: PriceCheckFormLine[] = lines.flatMap((line) => {
+    const sku = keyOf(line.sku ?? "");
+    const request = sku ? formLinePrice(sku, line, unitsPerCartonOf(sku)) : null;
+    return request ? [request] : [];
+  });
+  const signature = JSON.stringify([customerId, asked]);
   const stable = useDebouncedValue(signature, QUOTE_PRICE_CHECK.debounceMs);
-  const ready =
-    canRead && !!customerId && lines.length > 0 && lines.length <= QUOTE_PRICE_CHECK.maxLines;
+  const enabled =
+    canRead && !!customerId && asked.length > 0 && asked.length <= QUOTE_PRICE_CHECK.maxLines;
   const query = useQuery({
-    queryKey: linePriceCheckKeys.line(signature),
-    queryFn: ({ signal }) => checkLinePrices({ customerId, lines: [...lines] }, signal),
-    enabled: ready && stable === signature,
+    queryKey: linePriceCheckKeys.draft(stable),
+    queryFn: ({ signal }) => {
+      const [id, body] = JSON.parse(stable) as [string, PriceCheckFormLine[]];
+      return checkLinePrices({ customerId: id, lines: body }, signal);
+    },
+    enabled: enabled && stable === signature,
+    placeholderData: keepPreviousData,
     staleTime: 0,
     retry: false,
   });
-  return ready && stable === signature ? query.data : undefined;
+  const settled = stable === signature && !query.isPlaceholderData && !query.isFetching;
+  const status: PriceCheckStatus = !enabled
+    ? "idle"
+    : query.isError && settled
+      ? "error"
+      : !query.data
+        ? "checking"
+        : settled
+          ? "ready"
+          : "stale";
+  const data = enabled ? query.data : undefined;
+  const retry = () => void query.refetch();
+  const lineAt = (index: number): LinePriceCheck => {
+    const line = lines[index];
+    const sku = keyOf(line?.sku ?? "");
+    const found = sku && data ? data.tiers.filter((tier) => keyOf(tier.sku) === sku) : [];
+    const tiers = found.length > 0 ? found : null;
+    const cartons = Number(line?.cartons);
+    const own = tiers?.find((tier) => tier.cartons === cartons) ?? tiers?.[0];
+    const asks = !!sku && !!formLinePrice(sku, line ?? {});
+    return {
+      status: asks ? status : "idle",
+      tiers,
+      suggested: own?.suggestedCartonPrice ?? null,
+      verdict: tiers ? lineVerdictOf(tiers) : "unknown",
+      notReadyCartons: [
+        ...new Set(
+          (tiers ?? []).filter((tier) => isNotReadyVerdict(tier.verdict)).map((t) => t.cartons),
+        ),
+      ],
+      error: query.error,
+      retry,
+    };
+  };
+  return { status, lineAt, needsApproval: !!data?.needsApproval };
 }

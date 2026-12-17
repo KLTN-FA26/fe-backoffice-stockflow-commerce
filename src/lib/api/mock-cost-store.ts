@@ -157,3 +157,8 @@ export function mockZone(band: MockBand, unitPrice: number) {
   if (unitPrice >= band.floor) return "DISCRETION" as const;
   return unitPrice >= band.unitCost ? ("BELOW_FLOOR" as const) : ("BELOW_COST" as const);
 }
+
+/** Takes the SKU's sheet away (tests of a SKU with no cost: its breaks read NO_COST). */
+export function dropMockCostSheet(sku: string): void {
+  sheets = sheets.filter((item) => item.sku.toUpperCase() !== sku.trim().toUpperCase());
+}

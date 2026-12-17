@@ -56,7 +56,6 @@ export const QUOTE_FORM_LABELS = {
     label: "Giá / thùng",
     unit: "đ/thùng",
     perUnit: (price: string) => `≈ ${price}/cái`,
-    required: "Nhập giá một thùng",
     invalid: "Giá một thùng là số nguyên VND ≥ 1",
     tooLarge: "Giá quá lớn",
     notDivisible: (unitsPerCarton: string) => `Chưa chia hết cho ${unitsPerCarton} cái/thùng`,
@@ -69,18 +68,7 @@ export const QUOTE_FORM_LABELS = {
     fromReference: (price: string) => `Dùng giá đề xuất ${price}`,
     /** The visible text of the suggestion button; `fromReference` stays its accessible name and tooltip. */
     suggest: (price: string) => `Gợi ý ${price}`,
-    noReference: "Chưa có giá đề xuất",
     referenceLoading: "Đang tải giá gợi ý…",
-    referenceFailed: "Không tải được giá gợi ý",
-  },
-  /** Giá tham chiếu dưới ô đơn giá của từng bậc (14 BR-10) — xem trước, BE kiểm lại khi gửi. */
-  reference: {
-    label: (price: string, source: string) => `Tham chiếu ${price} (${source.toLowerCase()})`,
-    below: (percent: string) => `thấp hơn ${percent}%`,
-    above: (percent: string) => `cao hơn ${percent}%`,
-    equal: "bằng giá",
-    needsApproval: "cần duyệt",
-    noReference: "Chưa có giá tham chiếu — cần duyệt",
   },
   /** Khung tóm tắt bên phải form báo giá. */
   summary: {
@@ -108,7 +96,6 @@ export const QUOTE_FORM_LABELS = {
       noPrice: "Chưa có giá",
     },
     noSku: "Chưa chọn sản phẩm",
-    threshold: (percent: string) => `Thấp hơn tham chiếu >${percent}% cần Quản lý kinh doanh duyệt`,
     saveAndSend: "Lưu và gửi khách",
     saveAndSendForApproval: "Lưu và gửi duyệt giá",
   },

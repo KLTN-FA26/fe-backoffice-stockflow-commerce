@@ -657,6 +657,32 @@ export function sendQuote(
           : {}),
       },
     );
+  // ADR-0021 (BE `requirePricingReady`, before `requireOfferReady`): a break with no band (no cost, cost expired, below
+  // the lowest break) refuses the send, naming each one.
+  const check = priceCheckOf(quote);
+  // A line not priced yet is read at its own cartons (BE `QuoteFloorCheck`).
+  const unbanded = check.lines.flatMap((line) => {
+    if (line.tiers.length === 0) {
+      const reading = mockBandAt(line.sku, line.cartons);
+      return reading.band
+        ? []
+        : [{ lineNo: line.lineNo, sku: line.sku, cartons: line.cartons, reason: reading.missing }];
+    }
+    return line.tiers
+      .filter((tier) => tier.floorUnitPrice === null)
+      .map((tier) => ({
+        lineNo: line.lineNo,
+        sku: line.sku,
+        cartons: tier.minQuantity,
+        reason: tier.verdict,
+      }));
+  });
+  if (unbanded.length > 0)
+    conflict(
+      "QUOTE_PRICING_NOT_READY",
+      `Báo giá ${quote.quoteNumber}: ${unbanded.length} bậc giá hoặc phí khuôn chưa có giá để tính; nhờ Kế toán hoặc Điều phối sản xuất nhập giá rồi gửi lại.`,
+      { lines: unbanded },
+    );
   const unpriced = quote.lines.find((line) => line.tiers.length === 0);
   if (unpriced)
     conflict(
@@ -681,17 +707,6 @@ export function sendQuote(
     );
   // HOP-DONG-API shipping-fee §3.3 Q5: also before a price review (a quote that could not be sent never reaches it).
   requireFreightSendable(quote);
-  const check = priceCheckOf(quote);
-  // ADR-0021 (`QuoteFloorCheck`): a break with no band (no cost, cost expired, below the lowest break) refuses the send
-  const unbanded = check.lines
-    .flatMap((line) => line.tiers)
-    .filter((t) => t.floorUnitPrice === null);
-  if (unbanded.length > 0)
-    refuse(
-      409,
-      "QUOTE_PRICING_NOT_READY",
-      `Báo giá ${quote.quoteNumber}: ${unbanded.length} bậc giá hoặc phí khuôn chưa có giá để tính; nhờ Kế toán hoặc Điều phối sản xuất nhập giá rồi gửi lại.`,
-    );
   if (check.needsApproval) return submitForPriceReview(quote, actor);
   return markSent(quote, actor.id);
 }

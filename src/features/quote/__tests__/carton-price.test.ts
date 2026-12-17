@@ -4,6 +4,7 @@ import {
   divisibleCartonPrices,
   formLineAmount,
   formLinePrice,
+  lineVerdictOf,
   unitPriceOfCarton,
   verdictOfCheck,
 } from "@/features/quote/carton-price";
@@ -63,5 +64,46 @@ describe("dòng trên form", () => {
     });
     expect(formLinePrice("SKU", { cartons: "", cartonPrice: "1000000" })).toBeNull();
     expect(formLinePrice("SKU", { cartons: "0", cartonPrice: "1000000" })).toBeNull();
+  });
+
+  it("dòng cũ nhiều bậc, ô giá trống: gửi các bậc theo giá thùng (BE chỉ đọc các bậc)", () => {
+    const line = {
+      cartons: "60",
+      cartonPrice: "",
+      tiers: [{ minQuantity: "20", unitPrice: "900" }],
+    };
+    expect(formLinePrice("SKU", line, 1_000)).toEqual({
+      sku: "SKU",
+      cartons: 60,
+      cartonPrice: null,
+      tiers: [{ cartons: 20, cartonPrice: 900_000 }],
+    });
+    // Units per carton unknown: the line asks as unpriced, never a guessed carton price.
+    expect(formLinePrice("SKU", line, null)).toEqual({
+      sku: "SKU",
+      cartons: 60,
+      cartonPrice: null,
+    });
+  });
+
+  it("ô giá trống: thành tiền theo giá đề xuất BE sẽ lưu; không có thì chưa tính", () => {
+    expect(formLineAmount({ cartons: "20", cartonPrice: "", tiers: [] }, 1_000, 1_250_000)).toBe(
+      25_000_000,
+    );
+    expect(formLineAmount({ cartons: "20", cartonPrice: "", tiers: [] }, 1_000, null)).toBeNull();
+    // A typed price wins over the suggestion.
+    expect(
+      formLineAmount({ cartons: "20", cartonPrice: "1000000", tiers: [] }, 1_000, 1_250_000),
+    ).toBe(20_000_000);
+  });
+
+  it("kết luận của dòng là bậc xấu nhất", () => {
+    expect(lineVerdictOf([{ verdict: "DISCRETION" }, { verdict: "BELOW_FLOOR" }])).toBe(
+      "needsApproval",
+    );
+    expect(lineVerdictOf([{ verdict: "NO_COST" }, { verdict: "AT_OR_ABOVE_SUGGESTED" }])).toBe(
+      "noPrice",
+    );
+    expect(lineVerdictOf([{ verdict: "NOT_PRICED" }])).toBe("ok");
   });
 });

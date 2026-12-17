@@ -1,0 +1,141 @@
+/**
+ * Sending a quote priced by band (ADR-0021, BE `QuoteService.send`): a break or a plate fee with no cost refuses the
+ * send (409 QUOTE_PRICING_NOT_READY, `details.lines`) - the dialog stays and names each line; a plate fee the SKU must
+ * not carry (409 QUOTE_PLATE_FEE_REORDER) goes back to the form; a plate fee below the plate floor goes to the Sales
+ * Manager like a break below its floor.
+ */
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
+import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+import "@/test/jsdom-popover";
+
+import { QuoteDetail } from "..";
+import {
+  CUSTOMER,
+  CUSTOMER_ID,
+  QUOTE_ACCEPTED,
+  QUOTE_DRAFT_PLATE_UNPRICED,
+  QUOTE_ID,
+  SKU,
+} from "../__fixtures__/quote-ds02";
+import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  push.mockReset();
+});
+
+const detailUrl = `/quotes/${QUOTE_ID}`;
+const READY = {
+  ...QUOTE_DRAFT_PLATE_UNPRICED,
+  fees: QUOTE_ACCEPTED.fees,
+  priced: true,
+  proposed: QUOTE_ACCEPTED.proposed,
+  ...FREIGHT_READY,
+};
+
+function renderDetail(quote: object, post = {}) {
+  const api = mockApi("SALES_STAFF", {
+    get: {
+      [detailUrl]: () => quote,
+      [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
+    },
+    post,
+  });
+  renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
+  return api;
+}
+
+async function openAndConfirm(confirm: RegExp | string = "Gửi khách") {
+  await userEvent.click(await screen.findByRole("button", { name: /Gửi khách/ }));
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.click(within(dialog).getByRole("button", { name: confirm }));
+  return dialog;
+}
+
+describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
+  it("409 QUOTE_PRICING_NOT_READY: hộp giữ nguyên, nêu từng dòng thiếu giá vốn, không về form", async () => {
+    renderDetail(READY, {
+      [`${detailUrl}/sending`]: () => {
+        throw apiError(
+          409,
+          "QUOTE_PRICING_NOT_READY",
+          undefined,
+          "Báo giá BG-1: 2 bậc giá chưa có giá.",
+          {
+            lines: [
+              { lineNo: 1, sku: SKU, cartons: 20, reason: "NO_COST" },
+              { lineNo: 1, sku: SKU, cartons: 20, reason: "PLATE_COST_MISSING" },
+              "not a line",
+            ],
+          },
+        );
+      },
+    });
+    const dialog = await openAndConfirm();
+    expect(await within(dialog).findByText("Chưa gửi được: thiếu giá")).toBeVisible();
+    expect(within(dialog).getByText("Báo giá BG-1: 2 bậc giá chưa có giá.")).toBeVisible();
+    expect(within(dialog).getByText(`Dòng 1 · ${SKU} · 20 thùng: Chưa có giá vốn`)).toBeVisible();
+    expect(within(dialog).getByText(`Dòng 1 · ${SKU} · 20 thùng: Chưa có giá khuôn`)).toBeVisible();
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(7);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("409 QUOTE_PLATE_FEE_REORDER: về form sửa để bỏ phí khuôn", async () => {
+    renderDetail(READY, {
+      [`${detailUrl}/sending`]: () => {
+        throw apiError(409, "QUOTE_PLATE_FEE_REORDER");
+      },
+    });
+    await openAndConfirm();
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}/edit`));
+  });
+
+  it("phí khuôn dưới giá sàn khuôn: hộp nói chuyển duyệt giá", async () => {
+    renderDetail({
+      ...READY,
+      priceCheck: {
+        needsApproval: false,
+        ready: true,
+        snapshot: false,
+        lines: [],
+        plateFees: [
+          {
+            sku: SKU,
+            decision: "REQUIRED",
+            reason: "FIRST_MAKING",
+            floorAmount: 1_500_000,
+            prefillAmount: 1_500_000,
+            amount: 1_000_000,
+            verdict: "BELOW_FLOOR",
+            needsApproval: true,
+            plateStatus: "NOT_MADE",
+          },
+        ],
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /Gửi/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(QUOTE_PRICE_REVIEW_LABELS.sendDialog.approvalTitle),
+    ).toBeVisible();
+  });
+
+  it("kiểm giá của nháp chưa sẵn: nút gửi khoá với lý do", async () => {
+    renderDetail({
+      ...READY,
+      priceCheck: { needsApproval: false, ready: false, snapshot: false, lines: [], plateFees: [] },
+    });
+    expect(await screen.findByText("Còn dòng chưa có giá vốn")).toBeVisible();
+  });
+});

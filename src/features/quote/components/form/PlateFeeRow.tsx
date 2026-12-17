@@ -4,6 +4,7 @@ import { Controller, useWatch } from "react-hook-form";
 
 import { QUOTE_FEE_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import { PLATE_FEE_LABELS as P } from "@/constants/labels-quote-pricing";
 import { formatMoney } from "@/lib/format/money";
 import { fieldA11y } from "@/components/shared/FormField";
@@ -12,9 +13,10 @@ import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Input } from "@/components/ui/input";
 
 import { FEE_BOX, FEE_HINT, FEE_NUM, FEE_TD } from "./fee-cell-classes";
+import { PlateFeeFacts } from "./PlateFeeFacts";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { QuoteFormValues } from "@/features/quote/types";
+import type { PlateFeeCheck, QuoteFormValues } from "@/features/quote/types";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -34,10 +36,13 @@ export function PlateFeeRow({
   form,
   index,
   sku,
+  check,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
   sku: string;
+  /** The BE's plate fee check of the SKU (saved quote only; a new quote learns it at its first save). */
+  check?: PlateFeeCheck;
 }) {
   const [amount, taxRate] = useWatch({
     control: form.control,
@@ -47,7 +52,13 @@ export function PlateFeeRow({
   const id = `plate-fee-${index}`;
   const rateId = `plate-fee-rate-${index}`;
 
-  const amountHint = amount === "" ? QUOTE_FORM_LABELS.fees.plateHint : undefined;
+  // BE `QuoteService.fees`: a REQUIRED fee left blank is filled with the plate floor.
+  const amountHint =
+    amount === ""
+      ? check?.decision === "REQUIRED"
+        ? PL.plate.blankTakesFloor
+        : QUOTE_FORM_LABELS.fees.plateHint
+      : undefined;
   const rateEmpty = (taxRate ?? "") === "";
   const typed = /^\d+$/.test(amount ?? "") ? Number(amount) : null;
   return (
@@ -106,6 +117,7 @@ export function PlateFeeRow({
             {amountHint}
           </p>
         )}
+        {check && <PlateFeeFacts check={check} />}
       </td>
       <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
         <span className={`${FEE_BOX} justify-end`}>

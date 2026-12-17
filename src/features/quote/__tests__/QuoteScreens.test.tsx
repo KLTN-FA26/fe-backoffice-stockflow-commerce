@@ -609,7 +609,7 @@ describe("Quote form", () => {
     expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toBeEnabled();
   });
 
-  it("a line without a carton price is refused at the line, with no API call", async () => {
+  it("a carton price of 0 is refused at the line, with no API call (a blank one is allowed, ADR-0021)", async () => {
     const api = mockApi("SALES_STAFF", {
       get: {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
@@ -628,8 +628,9 @@ describe("Quote form", () => {
     renderScreen(<QuoteCreate />, "SALES_STAFF");
     await screen.findByText("Ly 12oz xanh");
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "5");
+    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "0");
     await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
-    expect(await screen.findByText("Nhập giá một thùng")).toBeInTheDocument();
+    expect(await screen.findByText("Giá một thùng là số nguyên VND ≥ 1")).toBeInTheDocument();
     // No save; the shipping estimate box (E-BO2) may post to its own endpoint, which is not a save.
     expect(api.post.mock.calls.filter(([url]) => url === "/quotes")).toHaveLength(0);
   });

@@ -8,18 +8,18 @@ import {
   CUSTOMER_PERMISSIONS,
 } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
 import { useCustomerCreditPosition } from "@/features/quote/queries";
-import { formLinePrice, verdictOfCheck } from "@/features/quote/carton-price";
 import { Card } from "@/components/shared/Card";
 
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
 import { skuLabel } from "./QuoteSkuField";
-import { useQuotePriceCheck } from "./useLinePriceCheck";
 
 import type { UseFormReturn } from "react-hook-form";
+import type { DraftPriceCheck } from "./useLinePriceCheck";
 import type { LinePriceVerdict } from "@/features/quote/selectors";
 import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
 
@@ -99,9 +99,16 @@ function CustomerCard({ customerId, quote }: { customerId: string; quote?: Quote
  */
 function PriceCheckCard({ rows }: { rows: readonly LineVerdictRow[] }) {
   const ok = rows.filter((row) => row.verdict === "ok").length;
-  const flagged = rows.filter(
-    (row) => row.verdict === "needsApproval" || row.verdict === "noPrice",
-  ).length;
+  const approval = rows.filter((row) => row.verdict === "needsApproval").length;
+  const noCost = rows.filter((row) => row.verdict === "noPrice").length;
+  const flagged = approval + noCost;
+  // Below the floor goes to the Sales Manager; no cost cannot be sent at all (409 QUOTE_PRICING_NOT_READY).
+  const flaggedText = [
+    approval > 0 ? S.needsApproval(approval) : null,
+    noCost > 0 ? PL.summary.notReady(noCost) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const rank = (verdict: LinePriceVerdict) =>
     verdict === "needsApproval" ? 0 : verdict === "noPrice" ? 1 : verdict === "unknown" ? 2 : 3;
   const sorted = [...rows].sort((a, b) => rank(a.verdict) - rank(b.verdict) || a.lineNo - b.lineNo);
@@ -122,11 +129,7 @@ function PriceCheckCard({ rows }: { rows: readonly LineVerdictRow[] }) {
                   : "text-ink-secondary"
             }`}
           >
-            {flagged > 0
-              ? S.needsApproval(flagged)
-              : ok === rows.length
-                ? S.allOk(ok, rows.length)
-                : S.pending}
+            {flagged > 0 ? flaggedText : ok === rows.length ? S.allOk(ok, rows.length) : S.pending}
           </p>
           {/* Tất cả đạt: chỉ tóm tắt; có dòng cần chú ý: liệt kê, dòng cần duyệt trước (bo-09). */}
           {ok < rows.length && (
@@ -178,32 +181,28 @@ export function QuoteSummaryPanel({
 }
 
 /**
- * The BE's price check of every line that names a SKU (ADR-0021, `POST /quotes/price-check` in one call) — for the
- * summary card and the send button's label. A line the form cannot measure yet (no whole cartons) reads "unknown".
+ * Every line that names a SKU with its verdict from the draft's one price check (`useDraftPriceCheck`) — for the summary
+ * card and the send button's label. A line the check has not measured (no whole cartons, no answer yet) reads "unknown".
  */
 export function useLineVerdicts(
   form: UseFormReturn<QuoteFormValues>,
-  customerId: string,
+  priceCheck: DraftPriceCheck,
   customerSkus: readonly CustomerSku[],
 ): LineVerdictRow[] {
   const lines = useWatch({ control: form.control, name: "lines" });
   const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
-  const named = (lines ?? []).flatMap((line, index) => {
+  return (lines ?? []).flatMap((line, index) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
-    return sku ? [{ index, sku, line, sent: formLinePrice(sku, line) }] : [];
-  });
-  const sent = named.flatMap((row) => (row.sent ? [row.sent] : []));
-  const check = useQuotePriceCheck(customerId, sent);
-  return named.map(({ index, sku, sent: request }) => {
+    if (!sku) return [];
     const option = bySku.get(sku);
     const name = option ? skuLabel(option) : null;
-    const position = request ? sent.indexOf(request) + 1 : 0;
-    const tier = check?.tiers.find((item) => item.lineNo === position);
-    return {
-      lineNo: index + 1,
-      sku,
-      name: name && name !== sku ? name : null,
-      verdict: tier ? verdictOfCheck(tier.verdict) : "unknown",
-    };
+    return [
+      {
+        lineNo: index + 1,
+        sku,
+        name: name && name !== sku ? name : null,
+        verdict: priceCheck.lineAt(index).verdict,
+      },
+    ];
   });
 }

@@ -1,4 +1,5 @@
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { PRICE_CHECK_LABELS as C } from "@/constants/labels-quote-price-check";
 
 const L = QUOTE_FORM_LABELS.lines;
 /** Ô bắt buộc của mỗi dòng (kế hoạch 2 bước 5). */
@@ -31,21 +32,27 @@ export function QuoteLinesHead({ wideLead = false }: { wideLead?: boolean }) {
           {QUOTE_FORM_LABELS.sku.label}
           <Required />
         </th>
-        <th scope="col" className={`${HEAD} w-28 text-right`}>
+        <th scope="col" className={`${HEAD} w-24 text-right`}>
           {L.cartons}
           <Required />
         </th>
-        <th scope="col" className={`${HEAD} w-28 text-right`}>
+        <th scope="col" className={`${HEAD} w-24 text-right`}>
           {L.units}
         </th>
-        <th scope="col" className={`${HEAD} w-56 text-right`}>
+        {/* Không bắt buộc (ADR-0021): ô trống thì BE lưu giá đề xuất của khung giá. */}
+        <th scope="col" className={`${HEAD} w-52 text-right`}>
           {`${QUOTE_FORM_LABELS.cartonPrice.label} (đ)`}
-          <Required />
+        </th>
+        <th scope="col" className={`${HEAD} w-28 text-right`}>
+          {C.floor}
+        </th>
+        <th scope="col" className={`${HEAD} w-28 text-right`}>
+          {C.suggested}
         </th>
         <th scope="col" className={`${HEAD} w-36`}>
           {L.check}
         </th>
-        <th scope="col" className={`${HEAD} w-36 text-right`}>
+        <th scope="col" className={`${HEAD} w-32 text-right`}>
           {L.amount}
         </th>
         <th scope="col" className={`${HEAD} w-14`}>

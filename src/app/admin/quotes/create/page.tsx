@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { QuoteCreate } from "@/features/quote";
+import { QuoteCreateScreen } from "../_components/QuoteFormScreens";
 
 import { GoongMapKey } from "@/components/backoffice/GoongMapKey";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -10,7 +10,7 @@ export default function QuoteCreatePage() {
   return (
     <Suspense fallback={<PageSkeleton variant="form" />}>
       <GoongMapKey>
-        <QuoteCreate />
+        <QuoteCreateScreen />
       </GoongMapKey>
     </Suspense>
   );
