@@ -19,6 +19,7 @@ import { toast } from "@/components/shared/Toast";
 
 import { approveRound, decideDesign } from "./api";
 import {
+  DESIGN_PLATE_ERROR_CODES,
   DESIGN_STALE_CODES,
   isDesignErrorCode,
   isUncertainOutcome,
@@ -74,6 +75,10 @@ export function useDecideDesign({ roundId }: { roundId?: string | null } = {}) {
       if (isDesignErrorCode(error, DESIGN_STALE_CODES)) {
         void queryClient.invalidateQueries({ queryKey: designKeys.design(input.id) });
       }
+      // The plate choice refused: read what the BE offers now (the dialog stays open on it).
+      if (isDesignErrorCode(error, DESIGN_PLATE_ERROR_CODES)) {
+        void queryClient.invalidateQueries({ queryKey: designKeys.plateOptions(input.id) });
+      }
     },
   });
 
@@ -106,12 +111,14 @@ export function useApproveRound(roundId: string) {
     mutationFn: approveRound,
     onSuccess: (result) => {
       queryClient.setQueryData(roundKeys.detail(roundId), result.round);
-      for (const { designId, outcome } of result.outcomes) {
+      for (const { designId, outcome, errorCode } of result.outcomes) {
         if (outcome === "APPROVED")
           void queryClient.invalidateQueries({
             queryKey: designKeys.design(designId),
             refetchType: "none",
           });
+        else if (errorCode && (DESIGN_PLATE_ERROR_CODES as readonly string[]).includes(errorCode))
+          void queryClient.invalidateQueries({ queryKey: designKeys.plateOptions(designId) });
       }
       void queryClient.invalidateQueries({ queryKey: roundKeys.lists() });
       // Thiết kế không duyệt được → toast lỗi (bảng kết quả vẫn ghi lý do từng bản): một bản thì nói luôn lý do.
