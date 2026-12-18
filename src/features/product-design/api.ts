@@ -56,7 +56,6 @@ export function printConfigBody(config: PrintConfigBody, stored: { version: numb
     ...(stored ? { version: stored.version } : { code: config.code }),
     name: config.name,
     minDpi: config.minDpi,
-    printColor: config.printColor,
     allowedFileFormats: config.allowedFileFormats,
     maxFileSizeMb: config.maxFileSizeMb,
     // BE-18: no font chosen is `null` (no limit), sent as such — never left out, never `[]` (the BE refuses that).

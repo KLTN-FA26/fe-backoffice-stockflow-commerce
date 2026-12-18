@@ -56,9 +56,6 @@ export const printConfigDtoSchema = z.object({
   code: z.string().min(1),
   name: z.string().min(1),
   minDpi: z.number().int().positive(),
-  // kltn-docs 01 §4.10 (2026-12-02): In màu / Chỉ in đen, thay `colorMode` và `maxColors`. BE trước migration
-  // V20270206000100 chưa trả trường này: coi là "In màu", đúng điều mọi cấu hình cũ cho phép.
-  printColor: z.enum(LIMITS.printColors).default("FULL_COLOR"),
   allowedFileFormats: z.array(z.string().min(1)),
   maxFileSizeMb: z.number().int().positive(),
   allowedFontCodes: nullable(z.array(z.string().min(1))),
@@ -105,7 +102,6 @@ export const printConfigBodySchema = z
     code: z.string().regex(LIMITS.codePattern),
     name: z.string().min(1).max(LIMITS.nameMaxLength),
     minDpi: z.number().int().min(LIMITS.minDpiRange[0]).max(LIMITS.minDpiRange[1]),
-    printColor: z.enum(LIMITS.printColors),
     allowedFileFormats: z.array(z.string().min(1)).min(1),
     maxFileSizeMb: z
       .number()

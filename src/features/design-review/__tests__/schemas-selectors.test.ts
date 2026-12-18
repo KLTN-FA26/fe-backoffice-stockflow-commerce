@@ -91,7 +91,7 @@ describe("selectors", () => {
     ]);
   });
 
-  it("currentSubmission bỏ hướng dẫn sản xuất khỏi bộ khách gửi", () => {
+  it("currentSubmission: hướng dẫn sản xuất không vào bộ khách gửi, mà vào nhóm hệ thống tạo (bản mới nhất)", () => {
     const artifacts = designArtifactListSchema.parse([
       {
         ...ARTIFACTS[1],
@@ -101,11 +101,14 @@ describe("selectors", () => {
       },
       ...ARTIFACTS,
     ]);
-    expect(currentSubmission(artifacts).current.map((a) => a.role)).toEqual([
+    const { current, generated, previous } = currentSubmission(artifacts);
+    expect(current.map((a) => a.role)).toEqual([
       "CUSTOMER_PREVIEW",
       "PRINT_READY",
       "TECHNICAL_SPEC",
     ]);
+    expect(generated.map((a) => a.artifactId)).toEqual(["x"]);
+    expect(previous.map((a) => a.artifactId)).not.toContain("x");
   });
 
   it("isDecidable chỉ PENDING_REVIEW + APPROVE", () => {

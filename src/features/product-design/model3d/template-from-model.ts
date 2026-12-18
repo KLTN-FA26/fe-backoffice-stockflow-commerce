@@ -18,7 +18,6 @@ export type TemplateDefaults = {
   minDpi: number;
   allowedFileFormats: string[];
   maxFileSizeMb: number;
-  printColor: CustomizationTemplate["printColor"];
 };
 
 /**
@@ -29,7 +28,6 @@ export const DEFAULT_TEMPLATE_DEFAULTS: TemplateDefaults = {
   minDpi: PRINT_TEMPLATE_DEFAULTS.minDpi,
   allowedFileFormats: ["image/png", "image/jpeg"],
   maxFileSizeMb: PRINT_TEMPLATE_DEFAULTS.maxFileSizeMb,
-  printColor: PRINT_TEMPLATE_DEFAULTS.printColor,
 };
 
 const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
@@ -102,7 +100,6 @@ export function templateFromModel(
     minDpi: rules.minDpi,
     allowedFileFormats: [...rules.allowedFileFormats],
     maxFileSizeMb: rules.maxFileSizeMb,
-    printColor: rules.printColor,
     allowedFontCodes: null,
     model,
     printAreas,

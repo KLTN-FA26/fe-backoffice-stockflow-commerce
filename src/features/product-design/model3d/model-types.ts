@@ -101,7 +101,6 @@ export const customizationTemplateSchema = z
     /** The template hangs off the variant (BE decision D5). */
     sku: z.string().min(1),
     minDpi: z.number().positive(),
-    printColor: z.enum(PRINT_CONFIG_LIMITS.printColors),
     allowedFileFormats: z.array(z.string().min(1)),
     maxFileSizeMb: z.number().positive(),
     /** `null` = every font in the FE registry. */

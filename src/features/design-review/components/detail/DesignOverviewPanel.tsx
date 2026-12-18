@@ -9,12 +9,13 @@ import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/O
 
 import type { Design } from "@/features/design-review/types";
 
-const STEPS = [L.steps.DRAFT, L.steps.PENDING_REVIEW, L.steps.APPROVED];
+const STEPS = [L.steps.DRAFT, L.steps.SALES_REVIEW, L.steps.PENDING_REVIEW, L.steps.APPROVED];
 const STEP_INDEX: Record<Design["status"], number> = {
   DRAFT: 0,
-  PENDING_REVIEW: 1,
-  APPROVED: 2,
-  ARCHIVED: 3,
+  SALES_REVIEW: 1,
+  PENDING_REVIEW: 2,
+  APPROVED: 3,
+  ARCHIVED: 4,
 };
 
 const DASH = <span className="text-ink-tertiary font-normal">—</span>;
@@ -49,15 +50,6 @@ export function DesignOverviewPanel({ design, now }: { design: Design; now: Date
       </ProfileFact>
       <ProfileFact label={L.templateCode} title={design.templateCode ?? undefined}>
         {design.templateCode ? <span className={MONO}>{design.templateCode}</span> : DASH}
-        {/* kltn-docs 12 §4.4 (2026-12-02): ảnh không bị đổi màu, người duyệt phải tự kiểm */}
-        {design.printColor === "BLACK_ONLY" && (
-          <span
-            title={L.blackOnlyHint}
-            className="border-border-default text-ink-primary bg-bg-subtle ml-2 inline-flex rounded-[var(--r-sm)] border px-1.5 text-xs font-medium"
-          >
-            {L.blackOnly}
-          </span>
-        )}
       </ProfileFact>
       <ProfileFact label={L.requestedAt}>
         {design.reviewRequestedAt ? (

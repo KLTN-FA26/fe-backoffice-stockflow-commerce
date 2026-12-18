@@ -50,7 +50,6 @@ export function changesPrintVersion(
   if (newFile) return true;
   if (
     stored.minDpi !== values.minDpi ||
-    stored.printColor !== values.printColor ||
     stored.maxFileSizeMb !== values.maxFileSizeMb ||
     !sameList(stored.allowedFileFormats, values.allowedFileFormats) ||
     !sameOptionalList(stored.allowedFontCodes, values.allowedFontCodes)

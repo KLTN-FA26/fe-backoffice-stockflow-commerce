@@ -4,6 +4,7 @@ import { Palette } from "lucide-react";
 
 import { ORDER_LINE_TABLE_LABELS as L } from "@/constants";
 import { formatMoney, formatNumber } from "@/lib/format";
+import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
@@ -79,7 +80,12 @@ export function OrderLinesTable({
       key: "sku",
       header: L.sku,
       className: "min-w-48",
-      cell: (line) => <StackText main={line.sku} sub={line.designName} mono />,
+      cell: (line) => (
+        <>
+          <StackText main={line.sku} sub={line.designName} mono />
+          <LinePrintFacts print={line.print} />
+        </>
+      ),
     },
     {
       key: "kind",

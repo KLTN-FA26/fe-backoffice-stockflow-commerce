@@ -3,6 +3,8 @@ import { z } from "zod";
 import { SETTLEMENT_BLOCKERS, SETTLEMENT_BRANCHES } from "@/constants/labels-order-settlement";
 import { ORDER_STATUS_UNKNOWN, QUOTE_FEE_KINDS } from "@/constants/statuses";
 
+import { linePrintSchema } from "@/lib/domain/line-print";
+
 import { tolerantEnum } from "./order-base-schemas";
 import {
   orderDeliveryFailureReasonDtoSchema,
@@ -34,6 +36,8 @@ export const orderLineDtoSchema = z.object({
   previewUrl: z.string().nullish(),
   /** BE-API F3: giá một thùng (`unitPrice × unitsPerCarton`); vắng với dòng không theo thùng / khi giá bị ẩn. */
   cartonPrice: z.number().nullish(),
+  /** FE-02 §B9: thông tin in — chỉ `GET /orders/{id}` trả, null ở chỗ khác. */
+  print: linePrintSchema.nullish(),
 });
 
 /** BE `OrderResponse.ShipmentLine`. */

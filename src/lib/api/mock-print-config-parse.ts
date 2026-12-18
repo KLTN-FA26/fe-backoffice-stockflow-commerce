@@ -270,8 +270,7 @@ export function fieldsOf(b: Record<string, unknown>, model: Model, areas: MockAr
   return {
     name: text(b.name),
     minDpi: Number(b.minDpi) || 300,
-    // BE `CustomizationTemplateWebMapper`: FULL_COLOR when omitted; anything else is refused by `limitsInvalid`
-    printColor: typeof b.printColor === "string" ? b.printColor : "FULL_COLOR",
+    // `printColor` is gone (BE feat/design-print-methods): the colour limit lives on the print method; sent, it is ignored
     allowedFileFormats: (Array.isArray(b.allowedFileFormats) ? b.allowedFileFormats : []).map(
       String,
     ),

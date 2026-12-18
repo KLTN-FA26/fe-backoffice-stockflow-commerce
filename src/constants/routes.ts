@@ -109,6 +109,26 @@ export const ADMIN_ROUTES = {
     reviewQueue: `${ADMIN_BASE}/designs/review-queue`,
     detail: (id: string) => `${ADMIN_BASE}/designs/review-queue/${encodeURIComponent(id)}`,
   },
+  /** Cấu hình in: tra quy cách + ngoại lệ theo quy cách (FE-02 §B3, §B5); `?sku=` trên URL. */
+  printRules: `${ADMIN_BASE}/print-rules`,
+  /** Cấu hình in: loại sản phẩm in và mẫu chưa có loại (FE-02 §B2). */
+  printProductTypes: `${ADMIN_BASE}/print-product-types`,
+  /** Lịch sử cấu hình in (FE-02 §B4). */
+  printHistory: `${ADMIN_BASE}/print-history`,
+  /** Cấu hình in: cách in (FE-02 §B1, route BE khai `/admin/print-methods`). */
+  printMethods: {
+    list: `${ADMIN_BASE}/print-methods`,
+    create: `${ADMIN_BASE}/print-methods/new`,
+    detail: (id: string) => `${ADMIN_BASE}/print-methods/${encodeURIComponent(id)}`,
+  },
+  /**
+   * Hàng đợi Nhân viên Sale xem trước bản khách gửi (FE-02 §B6) — link hộp thư BE `/admin/design-sales-reviews/{roundId}`.
+   * Sale chuyển duyệt thì bản sang vòng duyệt kỹ thuật của Điều phối (`designReviewRounds`).
+   */
+  designSalesReviews: {
+    list: `${ADMIN_BASE}/design-sales-reviews`,
+    detail: (id: string) => `${ADMIN_BASE}/design-sales-reviews/${encodeURIComponent(id)}`,
+  },
   /** Vòng duyệt cả bộ của dự án (BO-4) — link thông báo BE `/admin/design-review-rounds/{roundId}`. */
   designReviewRounds: {
     list: `${ADMIN_BASE}/design-review-rounds`,

@@ -355,7 +355,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it("lưu gửi giá trị ràng buộc vừa sửa: dpi, màu in, định dạng, font", async () => {
+  it("lưu gửi giá trị ràng buộc vừa sửa: dpi, định dạng, font", async () => {
     const put = vi.spyOn(api, "put");
     const user = userEvent.setup();
     renderSection();
@@ -364,9 +364,6 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     const dpi = screen.getByLabelText("Độ phân giải tối thiểu (dpi)");
     await user.clear(dpi);
     await user.type(dpi, "450");
-    // kltn-docs 01 §4.10 (2026-12-02): Màu in replaces the colour mode and the colour count
-    await user.click(screen.getByRole("combobox", { name: "Màu in" }));
-    await user.click(await screen.findByRole("option", { name: "Chỉ in đen" }));
     await user.click(screen.getByRole("checkbox", { name: "WebP" }));
     const onlyFonts = screen.getByRole("radio", { name: "Chỉ các font được chọn" });
     await waitFor(() => expect(onlyFonts).toBeEnabled());
@@ -377,22 +374,23 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
     expect(put.mock.calls[0]?.[1]).toMatchObject({
       minDpi: 450,
-      printColor: "BLACK_ONLY",
       allowedFileFormats: ["image/png", "image/jpeg", "image/webp"],
       allowedFontCodes: ["be-vietnam-pro", "lobster"],
     });
+    // FE-02 §5: the colour limit belongs to the print method, the template no longer sends one
+    expect(put.mock.calls[0]?.[1]).not.toHaveProperty("printColor");
     // Let the save finish (the form resets to the stored values) so it cannot write into the next test's store.
     await screen.findByRole("button", EDIT_BUTTON);
   });
 
-  it("Màu in cũ không còn: không có ô hệ màu, số màu mực tối đa (kltn-docs 01 §4.10, 2026-12-02)", async () => {
+  it("không còn ô màu in: hệ màu, số màu mực, In màu / Chỉ in đen đều đã bỏ (FE-02 §5)", async () => {
     const user = userEvent.setup();
     renderSection();
     await editStored(user);
     await screen.findByRole("region", RULES_SECTION);
     expect(screen.queryByLabelText("Hệ màu")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Số màu mực tối đa")).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Màu in" })).toHaveTextContent("In màu");
+    expect(screen.queryByRole("combobox", { name: "Màu in" })).not.toBeInTheDocument();
   });
 
   it("the next save carries the version the BE answered, not the old one plus one", async () => {

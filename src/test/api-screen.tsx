@@ -71,6 +71,13 @@ export const ROLE_PERMISSIONS = {
     "design-quote-requests:VIEW_PAGE",
     "design-quote-requests:READ",
     "design-quote-requests:UPDATE",
+    // BE feat/design-print-methods (FE-02 §6): cấu hình in — chỉ xem.
+    "product-print-methods:VIEW_PAGE",
+    "product-print-methods:READ",
+    // BE feat/design-print-methods (FE-02 §6): bước Sale xem trước — xem, chuyển duyệt, trả lại.
+    "design-sales-reviews:VIEW_PAGE",
+    "design-sales-reviews:READ",
+    "design-sales-reviews:APPROVE",
     // V20261230000100 (13 BR-04 sửa ngày 2026-11-26): Sale xem giá chuẩn, không sửa.
     "catalog-standard-prices:VIEW_PAGE",
     "catalog-standard-prices:READ",
@@ -88,6 +95,15 @@ export const ROLE_PERMISSIONS = {
   // design-designs:APPROVE đã chuyển sang PRODUCTION_COORDINATOR. V20261227000400 (AUTH-4): mở trang báo giá và trang
   // đơn (link trong chat) — chỉ xem, không lập / sửa.
   SALES_MANAGER: [
+    // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
+    "product-print-methods:VIEW_PAGE",
+    "product-print-methods:READ",
+    "product-print-methods:CREATE",
+    "product-print-methods:UPDATE",
+    // BE feat/design-print-methods (FE-02 §6): bước Sale xem trước, mọi khách.
+    "design-sales-reviews:VIEW_PAGE",
+    "design-sales-reviews:READ",
+    "design-sales-reviews:APPROVE",
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "sales-quotes:VIEW_PAGE",
@@ -125,6 +141,11 @@ export const ROLE_PERMISSIONS = {
   ],
   // V20261213000200: Điều phối sản xuất duyệt thiết kế của khách (kltn-docs 12 §4.4, §4.10).
   PRODUCTION_COORDINATOR: [
+    // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
+    "product-print-methods:VIEW_PAGE",
+    "product-print-methods:READ",
+    "product-print-methods:CREATE",
+    "product-print-methods:UPDATE",
     "design-designs:VIEW_PAGE",
     "design-designs:READ",
     "design-designs:APPROVE",

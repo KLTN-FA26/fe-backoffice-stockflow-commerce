@@ -28,6 +28,7 @@ export interface QuoteRequestAction {
 }
 
 const BLOCKED_BY_STATUS: Partial<Record<DesignStatus, string>> = {
+  SALES_REVIEW: COPY.blockedPending,
   PENDING_REVIEW: COPY.blockedPending,
   DRAFT: COPY.blockedDraft,
   ARCHIVED: COPY.blockedArchived,

@@ -26,7 +26,6 @@ describe("printDefaultsSchema: nothing of the model is typed", () => {
         "allowedFontCodes",
         "maxFileSizeMb",
         "minDpi",
-        "printColor",
       ]);
     }
   });
@@ -44,14 +43,6 @@ describe("printDefaultsSchema: the file rules (BE PrintConfigRules)", () => {
     expect(refused(printDefaultsSchema, rules({ [field]: ok }))).toEqual([]);
     expect(refused(printDefaultsSchema, rules({ [field]: over })).map(([path]) => path)).toEqual([
       field,
-    ]);
-  });
-
-  it("printColor is In màu or Chỉ in đen only (kltn-docs 01 §4.10, 2026-12-02)", () => {
-    expect(refused(printDefaultsSchema, rules({ printColor: "BLACK_ONLY" }))).toEqual([]);
-    const parsed = printDefaultsSchema.safeParse({ ...rules({}), printColor: "CMYK" });
-    expect(parsed.success ? [] : parsed.error.issues.map((i) => i.path.join("."))).toEqual([
-      "printColor",
     ]);
   });
 

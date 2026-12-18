@@ -40,7 +40,6 @@ export function seedTemplates(): MockPrintTemplate[] {
       code: "CUP12-BODY",
       name: "Ly giấy 12oz - thân ly",
       minDpi: 300,
-      printColor: "FULL_COLOR",
       allowedFileFormats: ["image/png", "image/jpeg"],
       maxFileSizeMb: 50,
       allowedFontCodes: null,

@@ -1,5 +1,5 @@
 /**
- * Duyệt thiết kế của khách — BE origin/develop 5fe7b9a16 (`design/internal/controller/dto/*`). Jackson `non_null` → trường
+ * Duyệt thiết kế của khách — BE nhánh feat/design-print-methods (`design/internal/controller/dto/*`). Jackson `non_null` → trường
  * null bị bỏ khỏi JSON → mọi trường nullable dùng `omittedOrNull`.
  */
 
@@ -9,12 +9,17 @@ import {
   DESIGN_ARTIFACT_ROLES,
   DESIGN_REASON_MAX,
   DESIGN_REVIEW_LABELS,
+  DESIGN_ROUND_OUTCOMES,
+  DESIGN_ROUND_STATES,
+  DESIGN_SALES_OUTCOMES,
   DESIGN_STATUSES,
 } from "@/constants";
 
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 import { SKU_CODE_PATTERN, SKU_MAX_LENGTH } from "@/lib/validation/sku";
+
+import { designLastReturnSchema, designPrintSchema } from "./schemas-print";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
 
@@ -47,8 +52,10 @@ export const designDtoSchema = z.object({
   productName: omittedOrNull(z.string()),
   customerName: omittedOrNull(z.string()),
   customerSku: omittedOrNull(z.string()),
-  /** Màu in của cấu hình in bản vẽ trên (kltn-docs 12 §4.4, chốt 2026-12-02); vắng khi không có cấu hình in. */
-  printColor: omittedOrNull(z.enum(["FULL_COLOR", "BLACK_ONLY"])),
+  variantSlug: omittedOrNull(z.string()),
+  /** Cách in khách chọn (FE-02 §A9); `printColor` cũ đã bỏ — giới hạn màu nằm ở `print.maxColours`. */
+  print: omittedOrNull(designPrintSchema),
+  lastReturn: omittedOrNull(designLastReturnSchema),
 });
 
 /** `DesignDecisionResponse.java:6`. `decision` để chuỗi: dòng cũ có thể mang mã ngoài `DesignDecisionType`. */
@@ -59,6 +66,7 @@ export const designDecisionDtoSchema = z.object({
   notes: omittedOrNull(z.string()),
   version: z.number().int(),
   at: z.string(),
+  actorName: omittedOrNull(z.string()),
 });
 export const designDecisionPageSchema = bePageSchema(designDecisionDtoSchema);
 
@@ -152,7 +160,10 @@ export const designReturnInputSchema = designDecisionInputSchema.options[1];
 
 /* ── Vòng duyệt dự án ───────────────────────────────────────────────── */
 
-/** `DesignReviewRoundResponse.java` — `design` chỉ có khi thiết kế đang chờ hoặc đã duyệt; bị trả lại thì chỉ còn id + outcome. */
+/**
+ * `DesignReviewRoundResponse.java` (dùng chung cho Sale và Điều phối) — `design` chỉ có khi bản đang chờ người xem hoặc đã
+ * duyệt trong lượt này; bị trả lại hoặc khách đã rút thì chỉ còn id + kết quả. Màn lượt hiện `roundState`.
+ */
 export const reviewRoundDtoSchema = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -168,10 +179,17 @@ export const reviewRoundDtoSchema = z.object({
       designId: z.string(),
       design: omittedOrNull(designDtoSchema),
       /** Vắng khi thiết kế còn chờ. */
-      outcome: omittedOrNull(z.enum(["APPROVED", "RETURNED"])),
+      outcome: omittedOrNull(z.enum(DESIGN_ROUND_OUTCOMES)),
       decidedAt: omittedOrNull(z.string()),
+      salesOutcome: omittedOrNull(z.enum(DESIGN_SALES_OUTCOMES)),
+      salesDecidedAt: omittedOrNull(z.string()),
+      salesDecidedBy: omittedOrNull(z.string()),
+      /** Vị trí trong lượt; `omittedOrNull` để lượt cũ (trước bước Sale) vẫn đọc được. */
+      roundState: omittedOrNull(z.enum(DESIGN_ROUND_STATES)),
     }),
   ),
+  /** Mã điều khoản cam kết quyền hình ảnh khách tick khi gửi (hiện là `IMAGE-RIGHTS/1`). */
+  imageRightsTerms: omittedOrNull(z.string()),
 });
 export const reviewRoundPageSchema = bePageSchema(reviewRoundDtoSchema);
 

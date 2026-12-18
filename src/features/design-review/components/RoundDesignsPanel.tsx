@@ -29,15 +29,21 @@ import {
 } from "./copy";
 import { textIncludes } from "@/lib/text-match";
 
+import { roundStateOf } from "@/features/design-review/sales-selectors";
+
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ReviewRoundDesign } from "@/features/design-review/types";
 
-type Outcome = "approved" | "returned" | "waiting" | "gone";
+type Outcome = "sales" | "waiting" | "approved" | "returned" | "withdrawn" | "gone";
 
 const OUTCOMES: Record<Outcome, { status: string; label: string }> = {
+  // Còn ở bước Sale xem trước (FE-01 §3.1): chưa tới lượt Điều phối.
+  sales: { status: DESIGN_STATUS_TONE_KEY.SALES_REVIEW, label: DESIGN_ROUND_LABELS.outcomeAtSales },
   approved: { status: DESIGN_STATUS_TONE_KEY.APPROVED, label: DESIGN_ROUND_LABELS.outcomeApproved },
   // Trả lại = thiết kế về nháp (tone theo `DESIGN_STATUS_TONE_KEY`).
   returned: { status: DESIGN_STATUS_TONE_KEY.DRAFT, label: DESIGN_ROUND_LABELS.outcomeReturned },
+  // Khách rút lại khi bản còn chờ Sale (FE-01 luật 11): bản về nháp như bị trả.
+  withdrawn: { status: DESIGN_STATUS_TONE_KEY.DRAFT, label: DESIGN_ROUND_LABELS.outcomeWithdrawn },
   waiting: {
     status: DESIGN_STATUS_TONE_KEY.PENDING_REVIEW,
     label: DESIGN_ROUND_LABELS.outcomeWaiting,
@@ -49,11 +55,22 @@ const OUTCOME_OPTIONS = (Object.keys(OUTCOMES) as Outcome[]).map((value) => ({
   label: OUTCOMES[value].label,
 }));
 
-/** Kết quả của thiết kế trong vòng; còn `design` mà chưa có outcome = đang chờ. */
+/** Vị trí của thiết kế trong vòng (`roundState`, FE-02 §B6) — không theo `design.status` (bản có thể đã sang vòng sau). */
 function outcomeOf(entry: ReviewRoundDesign): Outcome {
-  if (entry.outcome === "APPROVED") return "approved";
-  if (entry.outcome === "RETURNED") return "returned";
-  return entry.design ? "waiting" : "gone";
+  switch (roundStateOf(entry)) {
+    case "SALES_REVIEW":
+      return "sales";
+    case "PENDING_REVIEW":
+      return "waiting";
+    case "APPROVED":
+      return "approved";
+    case "RETURNED":
+      return "returned";
+    case "WITHDRAWN":
+      return "withdrawn";
+    default:
+      return "gone";
+  }
 }
 
 const DASH = <span className="text-ink-tertiary">—</span>;
@@ -118,9 +135,13 @@ function columns(
       header: REVIEW_LIST_COPY.actions,
       // Thiết kế bị trả lại không còn `design` (BE chỉ trả id + outcome, 12 BR-03) → không có nút. Bản đã duyệt người
       // duyệt vẫn tra được (12 BR-03) → "Xem chi tiết" (trang chi tiết tự ở chế độ chỉ xem).
-      cell: ({ designId, design, outcome }) => {
+      cell: (entry) => {
+        const { designId, design, outcome } = entry;
         const href = `${ADMIN_ROUTES.designs.detail(designId)}?round=${encodeURIComponent(roundId)}`;
-        const pending = canApprove && outcome == null && design?.status === "PENDING_REVIEW";
+        const pending =
+          canApprove &&
+          outcome == null &&
+          roundStateOf(entry) === "PENDING_REVIEW";
         const approved = canApprove && outcome === "APPROVED" && design != null;
         if (!design || (!pending && !approved)) return DASH;
         return (

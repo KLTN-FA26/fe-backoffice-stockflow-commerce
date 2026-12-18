@@ -1,7 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { SHARED_QUERY_ROOTS } from "@/constants";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
-import { getProducer, listProducers } from "./api";
+import { QUERY_TIMES } from "@/lib/api/query-client";
+
+import { getProducer, listPrintMethodChoices, listProducers } from "./api";
 
 import type { ListProducerParams } from "./api";
 import type { Producer } from "./types";
@@ -18,3 +22,13 @@ export const useProducers = createListQuery<Producer, ListProducerParams>(
 );
 
 export const useProducer = createDetailQuery<Producer>(producerKeys, getProducer);
+
+/** Cách in đang dùng — khoá dưới gốc cấu hình in (`product-print-methods`) để sửa cách in thì ô chọn cũng mới. */
+export function usePrintMethodChoices(enabled: boolean) {
+  return useQuery({
+    queryKey: ["product-print-methods", "producer-choices"],
+    queryFn: ({ signal }) => listPrintMethodChoices(signal),
+    ...QUERY_TIMES.list,
+    enabled,
+  });
+}

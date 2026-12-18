@@ -12,8 +12,17 @@ import type {
   reviewRoundDtoSchema,
   roundApprovalDtoSchema,
 } from "./schemas";
+import type { salesForwardDtoSchema } from "./schemas-sales";
+import type {
+  designConfirmedPrintSchema,
+  designLastReturnSchema,
+  designPrintSchema,
+} from "./schemas-print";
 
 export type Design = z.infer<typeof designDtoSchema>;
+export type DesignPrint = z.infer<typeof designPrintSchema>;
+export type DesignConfirmedPrint = z.infer<typeof designConfirmedPrintSchema>;
+export type DesignLastReturn = z.infer<typeof designLastReturnSchema>;
 export type DesignDecision = z.infer<typeof designDecisionDtoSchema>;
 export type DesignArtifact = z.infer<typeof designArtifactDtoSchema>;
 export type DesignPreflight = z.infer<typeof designPreflightDtoSchema>;
@@ -28,3 +37,5 @@ export type ReviewRound = z.infer<typeof reviewRoundDtoSchema>;
 export type ReviewRoundDesign = ReviewRound["designs"][number];
 export type RoundApproval = z.infer<typeof roundApprovalDtoSchema>;
 export type RoundApprovalOutcome = RoundApproval["outcomes"][number];
+export type SalesForward = z.infer<typeof salesForwardDtoSchema>;
+export type SalesForwardOutcome = SalesForward["outcomes"][number];

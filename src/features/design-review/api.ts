@@ -9,6 +9,8 @@
 
 import { api } from "@/lib/api/client";
 
+import { decisionBody } from "./decision-body";
+
 import {
   artifactLinkSchema,
   customerSkuCheckSchema,
@@ -22,6 +24,8 @@ import {
 } from "./schemas";
 
 import type { DesignRoundStatus } from "@/constants";
+import type { ApproveConfirm } from "./schemas-approve";
+import type { DesignReturnExtras } from "./schemas-return";
 import type { PaginatedResponse } from "@/lib/api/query-factory";
 import type {
   ArtifactLink,
@@ -99,22 +103,17 @@ export async function getArtifactViewUrl(
   return artifactLinkSchema.parse(data);
 }
 
-export type DecideDesignInput = { id: string; version: number } & DesignDecisionOutput;
+/** Trả lại thì kèm được lỗi theo mặt in và cách in đề xuất (FE-02 §B8 `DecisionRequest`); duyệt thì bỏ qua. */
+export type DecideDesignInput = { id: string; version: number } & DesignDecisionOutput &
+  Partial<DesignReturnExtras> &
+  ApproveConfirm;
 
 /**
  * Duyệt / trả lại đúng `version` đang hiển thị (12 BR-11). Lệnh chạy lâu: axios và BFF chờ 120 s theo
  * `LONG_RUNNING_ROUTES` (`constants/auth.ts`).
  */
 export async function decideDesign(input: DecideDesignInput): Promise<Design> {
-  const { id, version, approved, notes } = input;
-  // 12 §4.5 (chốt lại 2026-12-05): duyệt thì bắt buộc SKU riêng Điều phối nhập.
-  const customerSku = input.approved ? input.customerSku : undefined;
-  const { data } = await api.post<unknown>(`${byId(id)}/reviews`, {
-    version,
-    approved,
-    ...(notes ? { notes } : {}),
-    ...(customerSku ? { customerSku } : {}),
-  });
+  const { data } = await api.post<unknown>(`${byId(input.id)}/reviews`, decisionBody(input));
   return designDtoSchema.parse(data);
 }
 

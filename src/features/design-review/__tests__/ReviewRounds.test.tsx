@@ -126,7 +126,7 @@ describe("selector vòng duyệt", () => {
   });
 
   it("roundProgress: đếm đã duyệt / đã trả lại / còn chờ", () => {
-    expect(roundProgress(r)).toEqual({ approved: 1, returned: 1, waiting: 2 });
+    expect(roundProgress(r)).toEqual({ approved: 1, returned: 1, waiting: 2, atSales: 0 });
   });
 });
 
@@ -149,10 +149,10 @@ describe("Danh sách vòng duyệt", () => {
     expect(call.params.page).toBe(0);
   });
 
-  it("trống: 'Chưa có vòng duyệt nào'", async () => {
+  it("trống: 'Chưa có bản Sale chuyển'", async () => {
     mockApi("PRODUCTION_COORDINATOR", { get: { "/design-review-rounds": () => bePage([]) } });
     renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR");
-    expect(await screen.findByText("Chưa có vòng duyệt nào")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có bản Sale chuyển")).toBeInTheDocument();
   });
 
   const roundParams = (api: ReturnType<typeof mockApi>) =>
