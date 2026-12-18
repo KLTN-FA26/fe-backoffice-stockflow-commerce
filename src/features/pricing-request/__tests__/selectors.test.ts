@@ -7,6 +7,7 @@ import {
   formFromRequest,
   resizeBatches,
   stripPosition,
+  withDesiredBatches,
 } from "../selectors";
 import { pricingRequest } from "./fixtures";
 
@@ -33,6 +34,21 @@ describe("selectors của yêu cầu xin giá", () => {
     const body = bodyFromForm({ ...form, deliveryDates: ["", ""], salesNote: "  " });
     expect(body).toMatchObject({ deliveryDates: [], salesNote: null, batchCount: 2 });
     expect(body.lines[0]).toMatchObject({ sku: "LY-12OZ", cartons: 40, batchCartons: [20, 20] });
+  });
+
+  it("số đợt khách muốn (§10) là số đợt ban đầu: chia lại dòng, bỏ ngày thừa; vắng / ngoài 1..20 giữ prefill", () => {
+    const form = {
+      ...formFromRequest(pricingRequest()),
+      deliveryDates: ["2027-01-05", "2027-01-20"],
+    };
+    const three = withDesiredBatches(form, 3, 20);
+    expect(three.batchCount).toBe(3);
+    expect(three.lines[0]?.batchCartons).toEqual([14, 13, 13]);
+    const one = withDesiredBatches(form, 1, 20);
+    expect(one).toMatchObject({ batchCount: 1, deliveryDates: ["2027-01-05"] });
+    expect(one.lines[0]?.batchCartons).toEqual([40]);
+    expect(withDesiredBatches(form, null, 20)).toBe(form);
+    expect(withDesiredBatches(form, 21, 20)).toBe(form);
   });
 
   it("form: tổng các đợt phải bằng số thùng, SKU không trùng, đợt nào cũng có thùng", () => {

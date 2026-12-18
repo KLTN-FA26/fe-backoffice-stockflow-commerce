@@ -12,6 +12,10 @@ import {
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "@/lib/api/mock-quote-seed";
 import { findMockQuote } from "@/lib/api/mock-quote-store";
 import { registerPricingRequestMockRoutes } from "@/lib/api/mock-routes-pricing-requests";
+import {
+  MOCK_REQUEST_XANH_MAIN,
+  registerProjectQuoteRequestMockRoutes,
+} from "@/lib/api/mock-routes-project-quote-requests";
 
 import type { AxiosAdapter, AxiosResponse } from "axios";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -21,11 +25,13 @@ import {
   drawQuote,
   endPricingRequestStep,
   getPricingRequest,
+  getPricingRequestPrefill,
   getRoutingView,
   listPricingRequests,
   lockRoute,
   revisePricingRequest,
 } from "../api";
+import { getDesiredBatchCount } from "../customer-wish";
 import { askRouteChange, costRouteChange, decideRouteChange } from "../route-change-api";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -59,6 +65,7 @@ const adapter: AxiosAdapter = async (config) => {
 
 beforeAll(() => {
   registerPricingRequestMockRoutes();
+  registerProjectQuoteRequestMockRoutes();
   api.defaults.adapter = adapter;
   seedMockPricingRequests();
 });
@@ -170,5 +177,15 @@ describe("mock yêu cầu xin giá", () => {
       reason: "Khách thôi",
     });
     expect(cancelled.status).toBe("CANCELLED");
+  });
+
+  it("số đợt khách muốn (§10): yêu cầu của khách trả desiredBatchCount, prefill lấy nó làm số đợt", async () => {
+    as("USER-SALE-01");
+    const draft = await getPricingRequestPrefill({ quoteRequestId: MOCK_REQUEST_XANH_MAIN });
+    expect(draft.batchCount).toBe(2);
+    expect(
+      await getDesiredBatchCount(MOCK_REQUEST_XANH_MAIN, draft.customerId, draft.projectId),
+    ).toBe(2);
+    expect(await getDesiredBatchCount("missing", draft.customerId, null)).toBeNull();
   });
 });

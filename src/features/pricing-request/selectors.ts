@@ -83,6 +83,24 @@ export function formFromDraft(draft: PricingRequestDraft): PricingRequestFormVal
   };
 }
 
+/**
+ * The customer's own batch count (§10 `desiredBatchCount`) as the starting batch count of the confirm form: the lines are
+ * split again evenly and dates past it dropped. Absent or out of range → the prefill's figures unchanged.
+ */
+export function withDesiredBatches(
+  form: PricingRequestFormValues,
+  desired: number | null,
+  maxBatches: number,
+): PricingRequestFormValues {
+  if (!desired || desired < 1 || desired > maxBatches || desired === form.batchCount) return form;
+  return {
+    ...form,
+    batchCount: desired,
+    lines: resizeBatches(form.lines, desired),
+    deliveryDates: form.deliveryDates.slice(0, desired),
+  };
+}
+
 export function formFromRequest(request: PricingRequest): PricingRequestFormValues {
   return {
     customerId: request.customerId,

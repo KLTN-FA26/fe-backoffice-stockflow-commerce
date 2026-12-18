@@ -50,6 +50,8 @@ interface SeedRequest {
   daysAgo: number;
   /** Kế hoạch 2 §C: ngày khách muốn giao, số ngày tính từ hôm nay (tăng dần); vắng = khách không chọn. */
   desiredInDays?: number[];
+  /** HOP-DONG-API §10: số đợt khách muốn; với từ hai ngày thì bằng số ngày (BE điền). Vắng = khách không ghi. */
+  desiredBatchCount?: number;
   alreadyOn: { where: string; number: string | null; cartons: number; quoteId?: string }[];
 }
 
@@ -67,6 +69,7 @@ const SEED: readonly SeedRequest[] = [
     cartons: 40,
     daysAgo: 1,
     desiredInDays: [10, 24],
+    desiredBatchCount: 2,
     alreadyOn: [{ where: "SIGNED_CONTRACT", number: "SO-20261120-0001", cartons: 60 }],
   },
   {
@@ -87,6 +90,7 @@ const SEED: readonly SeedRequest[] = [
     sku: TSM_SKU,
     cartons: 30,
     daysAgo: 2,
+    desiredBatchCount: 3,
     alreadyOn: [],
   },
 ];
@@ -113,7 +117,7 @@ export function mockQuoteRequestPrefill(id: string) {
     sku: seed.sku,
     cartons: seed.cartons,
     // desiredBatchCount, else the count of their dates, else 1 (§2.4)
-    batchCount: Math.max(1, dates.length),
+    batchCount: seed.desiredBatchCount ?? Math.max(1, dates.length),
     deliveryDates: dates,
   };
 }
@@ -141,6 +145,7 @@ function view(seed: SeedRequest) {
     requestedAt: vnInstantDaysAgo(seed.daysAgo, "09:30"),
     status: closed.has(seed.id) ? "CLOSED" : "OPEN",
     ...desiredView(seed.desiredInDays),
+    ...(seed.desiredBatchCount ? { desiredBatchCount: seed.desiredBatchCount } : {}),
     // BE R5-5: what closed it — Sale's reason, or the quote drawn up from it.
     ...(closed.has(seed.id)
       ? { closedOutcome: "CLOSED_BY_STAFF", closeReason: closed.get(seed.id) }

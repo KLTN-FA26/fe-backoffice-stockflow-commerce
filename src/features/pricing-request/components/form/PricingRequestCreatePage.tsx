@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
 import { PRICING_REQUEST_LABELS as L } from "@/constants/labels-pricing-request";
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
+import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
@@ -16,10 +17,11 @@ import { FormField } from "@/components/shared/FormField";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
 
+import { useDesiredBatchCount } from "../../customer-wish";
 import { pricingErrorMessage } from "../../errors";
 import { useCreatePricingRequest } from "../../mutations";
 import { usePricingRequestPrefill } from "../../queries";
-import { bodyFromForm, formFromDraft, requestLabel } from "../../selectors";
+import { bodyFromForm, formFromDraft, requestLabel, withDesiredBatches } from "../../selectors";
 import { PRICING_REQUEST_COPY } from "../copy";
 import { PricingRequestForm } from "./PricingRequestForm";
 
@@ -47,6 +49,12 @@ function CreateContent() {
     hasSource || !!customerId,
   );
   const create = useCreatePricingRequest();
+  // §10: the customer's own batch count is the hint and the starting figure (the prefill's is a fallback).
+  const wish = useDesiredBatchCount(
+    query.data?.sourceQuoteRequestId,
+    query.data?.customerId,
+    query.data?.projectId,
+  );
   const [requestId] = useState(() => crypto.randomUUID());
   const back = { href: ADMIN_ROUTES.pricingRequests.list };
   if (query.isError)
@@ -62,7 +70,11 @@ function CreateContent() {
       </div>
     );
   const draft = query.data;
-  if (!draft) return <PageSkeleton variant="detail" />;
+  if (!draft || wish.waiting) return <PageSkeleton variant="detail" />;
+  // Without the field, a design request's prefill count is the customer's dates; a requote's is not a wish.
+  const wishedBatches =
+    wish.desired ??
+    (draft.source === "QUOTE_REQUEST" && draft.batchCount > 1 ? draft.batchCount : null);
   const notes = [
     draft.customerNote ? `${F.customerNote}: ${draft.customerNote}` : null,
     ...draft.warnings.map((code) => F.warnings[code] ?? code),
@@ -71,12 +83,16 @@ function CreateContent() {
     <div className="surface-soft surface-compact">
       <PricingRequestForm
         key={draft.customerId}
-        initial={formFromDraft(draft)}
+        initial={withDesiredBatches(
+          formFromDraft(draft),
+          wish.desired,
+          PRICING_REQUEST_LIMITS.maxBatches,
+        )}
         title={F.createTitle}
         submitLabel={F.submit}
         pending={create.isPending}
         error={create.isError ? pricingErrorMessage(create.error) : null}
-        wish={draft.batchCount > 1 ? `${F.customerWish}: ${F.wishBatches(draft.batchCount)}` : null}
+        wish={wishedBatches ? `${F.customerWish}: ${F.wishBatches(wishedBatches)}` : null}
         notes={notes}
         customerLocked={hasSource}
         onSubmit={(values) =>
