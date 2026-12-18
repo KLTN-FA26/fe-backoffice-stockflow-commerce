@@ -153,6 +153,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "leads",
       ]),
       group("sales", G.selling, FileSignature, [
+        // Design round: Sales look at a customer's submitted designs before the coordinator does
+        "design-sales-review",
         "design-quote-requests",
         "quotes",
         "cost-requests",
@@ -208,6 +210,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group("sales-lead", G.business, ClipboardList, [
         "orders-sales",
+        "design-sales-review",
         "design-quote-requests",
         "cost-requests",
         "order-progress",
