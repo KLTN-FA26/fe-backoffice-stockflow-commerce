@@ -128,8 +128,9 @@ export const WORK_QUEUE_API = {
   releasableBatches: "/orders/releasable-batches",
   /** Soát luồng L4 (BE-API): danh sách đơn — hàng "Đơn đã xác nhận, cần chọn kho xuất" của Sale. */
   orders: "/orders",
-  /** Đợt báo giá theo giá vốn (BE PR #680): hàng chờ giá vốn, giá vốn đang hiệu lực, bộ khuôn — trang cỡ 1. */
-  costRequests: "/cost-requests",
+  /** Đợt báo giá theo giá vốn (BE PR #680; yêu cầu xin giá 18/12): yêu cầu, đổi phương án, giá vốn, bộ khuôn — trang cỡ 1. */
+  pricingRequests: "/pricing-requests",
+  routeChanges: "/route-changes",
   costSheets: "/cost-sheets",
   plateSets: "/plate-sets",
 } as const;

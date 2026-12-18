@@ -60,9 +60,10 @@ export const ORDER_PERMISSIONS = {
 /**
  * Kho xuất của đơn — resource `sales-order-shipping-warehouses` (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3).
  * `read` = xem kho đã chọn, tồn từng kho (`GET /orders/{id}/shipping-warehouse/options`) và tình trạng giữ hàng
- * (`GET /orders/{id}/stock-coverage`); `update` = Sale chọn kho xuất và giữ hàng (`PUT /orders/{id}/shipping-warehouse`).
+ * (`GET /orders/{id}/stock-coverage`); `update` = chọn kho xuất và giữ hàng (`PUT /orders/{id}/shipping-warehouse`) —
+ * từ 18/12 thuộc Điều phối SX (thu hồi của Sale, QLKD; đơn có yêu cầu xin giá lấy kho của phương án đã khoá).
  * Seed BE (PermissionMatrixTest): READ của SALES_STAFF, SALES_MANAGER, WAREHOUSE_MANAGER, PRODUCTION_COORDINATOR,
- * SYSTEM_ADMIN; UPDATE chỉ SALES_STAFF + SYSTEM_ADMIN.
+ * SYSTEM_ADMIN; UPDATE PRODUCTION_COORDINATOR + SYSTEM_ADMIN (HOP-DONG-API 18/12 §8.2, §11).
  */
 export const ORDER_SHIPPING_WAREHOUSE_PERMISSIONS = {
   read: "sales-order-shipping-warehouses:READ",
@@ -433,13 +434,39 @@ export const PLATE_SET_PERMISSIONS = {
 } as const;
 
 /**
- * `sales-cost-requests` (không có VIEW_PAGE): READ Sale (khách mình, BE kiểm), QLKD, Kế toán, Admin · CREATE / UPDATE
- * ("Xin giá vốn", huỷ): Sale, QLKD, Admin. Trang `/admin/cost-requests` gate bằng READ.
+ * Yêu cầu xin giá (HOP-DONG-API 18/12 §11). Sale chốt yêu cầu, Điều phối khoá phương án, Kế toán nhập giá vốn (mã
+ * `sales-cost-sheets:CREATE`), Sale lập báo giá. Thay `sales-cost-requests` (thu hồi hết).
+ * - `sales-pricing-requests` VIEW_PAGE/READ: Sale (khách mình), QLKD, Điều phối SX, Kế toán, Admin · CREATE (tạo, gửi
+ *   lại) / UPDATE (huỷ): Sale, QLKD, Admin.
  */
-export const COST_REQUEST_PERMISSIONS = {
-  read: "sales-cost-requests:READ",
-  create: "sales-cost-requests:CREATE",
-  update: "sales-cost-requests:UPDATE",
+export const PRICING_REQUEST_PERMISSIONS = {
+  viewPage: "sales-pricing-requests:VIEW_PAGE",
+  read: "sales-pricing-requests:READ",
+  create: "sales-pricing-requests:CREATE",
+  update: "sales-pricing-requests:UPDATE",
+} as const;
+
+/**
+ * `production-pricing-routes` VIEW_PAGE/READ (dữ kiện chọn phương án, thông số tính giá): Điều phối SX, Kế toán, QLKD,
+ * Admin · UPDATE (khoá, sửa trước khi có giá vốn, trả lại Sale): Điều phối SX, Admin. Không có READ = không thấy xưởng.
+ */
+export const PRICING_ROUTE_PERMISSIONS = {
+  viewPage: "production-pricing-routes:VIEW_PAGE",
+  read: "production-pricing-routes:READ",
+  update: "production-pricing-routes:UPDATE",
+} as const;
+
+/**
+ * Đổi phương án sau khi khoá — ngoại lệ (§5). `production-route-changes` VIEW_PAGE/READ: Điều phối SX, Kế toán, QLKD,
+ * Admin · CREATE (xin đổi, rút): Điều phối SX · UPDATE (tính lại giá vốn): Kế toán · APPROVE (duyệt / từ chối khi giá vốn
+ * tăng): QLKD. Admin có tất cả.
+ */
+export const ROUTE_CHANGE_PERMISSIONS = {
+  viewPage: "production-route-changes:VIEW_PAGE",
+  read: "production-route-changes:READ",
+  create: "production-route-changes:CREATE",
+  update: "production-route-changes:UPDATE",
+  approve: "production-route-changes:APPROVE",
 } as const;
 
 /** `reporting-margins` VIEW_PAGE/READ: QLKD, Kế toán, Admin (báo cáo biên, cả xuất XLSX). */
@@ -980,8 +1007,8 @@ export const STOCK_SUMMARY_PERMISSIONS = {
 } as const;
 
 /**
- * % dự phòng của ước tính vận chuyển báo giá (WF02, giữ theo quyết định chủ dự án 02/12/2026) — resource
- * `sales-freight-budget-settings`: READ = Sale, QLKD, Admin; UPDATE = QLKD, Admin (VC-14).
+ * Bảng giá vận chuyển theo khoảng cách (VC-14) — resource `sales-freight-budget-settings`. Từ 18/12 không còn phí vận chuyển
+ * trên báo giá (QUYET-DINH 18/12): màn "Tham số vận chuyển" không hiện khối này nữa; mã còn ở BE tới khi lane L6 bỏ.
  */
 export const FREIGHT_BUDGET_SETTING_PERMISSIONS = {
   read: "sales-freight-budget-settings:READ",
@@ -1028,16 +1055,6 @@ export const ADDRESS_SUGGESTION_PERMISSIONS = {
   read: "address-suggestions:READ",
 } as const;
 
-/**
- * Ước lượng vận chuyển của báo giá — resource `sales-quote-shipping-estimates` (BE
- * `QuoteShippingEstimateResourceDeclaration`, HOP-DONG-API-2 §B1.1, §C5): CREATE chạy ước lượng (SE1/SE2), READ xem
- * ước lượng đã lưu và các bản chụp lúc gửi (SE3). Chỉ dùng nội bộ, khách không bao giờ thấy. Seed: SS, SM, SA.
- */
-export const QUOTE_SHIPPING_ESTIMATE_PERMISSIONS = {
-  create: "sales-quote-shipping-estimates:CREATE",
-  read: "sales-quote-shipping-estimates:READ",
-} as const;
-
 /** Tên tiếng Việt của hành động trong mã quyền `resource:ACTION` — dùng ở trang 403. */
 export const PERMISSION_ACTION_LABELS = {
   VIEW_PAGE: "mở trang",
@@ -1080,12 +1097,13 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "warehouse-warehouses": "Danh mục kho",
   "warehouse-capacity": "Sức chứa kho",
   "sales-cost-sheets": "Giá vốn & khung giá",
-  "sales-cost-requests": "Chờ giá vốn",
+  "sales-pricing-requests": "Yêu cầu xin giá",
+  "production-pricing-routes": "Phương án sản xuất",
+  "production-route-changes": "Đổi phương án",
   "sales-margin-policies": "Chính sách biên",
   "production-plate-sets": "Bộ khuôn",
   "reporting-margins": "Báo cáo biên",
   "sales-customer-history": "Lịch sử khách",
   "sales-customer-history-margins": "Biên theo khách",
-  "sales-freight-budget-settings": "Tham số vận chuyển",
   "catalog-standard-prices": "Giá chuẩn",
 };
