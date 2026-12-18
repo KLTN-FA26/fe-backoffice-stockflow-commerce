@@ -30,6 +30,14 @@ const BE_QUOTE_REQUEST_PROGRESS = {
       done: 3,
       total: 3,
     },
+    // HOP-DONG-API §10: Sale chốt yêu cầu xin giá, Điều phối khoá phương án, rồi mới đến giá vốn
+    { key: "SALES_CONFIRM", state: "DONE", holder: { role: "SALES" }, overdue: false },
+    {
+      key: "ROUTING",
+      state: "DONE",
+      holder: { role: "PRODUCTION_COORDINATOR" },
+      overdue: false,
+    },
     {
       key: "COSTING",
       state: "CURRENT",
@@ -76,7 +84,7 @@ describe("quoteRequestStepView", () => {
   const steps = quoteRequestProgressSchema.parse(BE_QUOTE_REQUEST_PROGRESS).steps;
 
   it("a current step: done/total, holder, since, overdue", () => {
-    const step = steps[2];
+    const step = steps[4];
     if (!step) throw new Error("fixture");
     expect(quoteRequestStepView(step)).toEqual({
       key: "COSTING",
@@ -88,7 +96,7 @@ describe("quoteRequestStepView", () => {
   });
 
   it("a step not reached shows no holder; a skipped review shows nothing but its state", () => {
-    const todo = steps[3];
+    const todo = steps[5];
     if (!todo) throw new Error("fixture");
     expect(quoteRequestStepView(todo).lines).toEqual([]);
     expect(

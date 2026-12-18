@@ -5,9 +5,6 @@
 
 import type {
   BandLayer,
-  CostRequestCancelKind,
-  CostRequestSourceKind,
-  CostRequestStatus,
   CostSheetOrigin,
   CostSheetState,
   MarginLayer,
@@ -160,25 +157,6 @@ export const PRINT_DIFFERENCE_LABELS = {
   INKS: "Màu mực",
 } as const satisfies Record<PrintDifference, string>;
 
-export const COST_REQUEST_STATUS_LABELS = {
-  OPEN: "Chờ giá vốn",
-  FULFILLED: "Đã có giá vốn",
-  CANCELLED: "Đã huỷ",
-} as const satisfies Record<CostRequestStatus, string>;
-
-export const COST_REQUEST_SOURCE_KIND_LABELS = {
-  QUOTE_REQUEST: "Yêu cầu báo giá",
-  SALES_ASK: "Sale xin giá",
-  REQUOTE: "Báo giá lại",
-  MERGE_ASK: "Khách gộp yêu cầu",
-} as const satisfies Record<CostRequestSourceKind, string>;
-
-export const COST_REQUEST_CANCEL_KIND_LABELS = {
-  BY_SALES: "Sale huỷ",
-  REQUEST_CLOSED: "Yêu cầu đã đóng",
-  SKU_RETIRED: "SKU ngừng",
-} as const satisfies Record<CostRequestCancelKind, string>;
-
 export const REQUOTE_REFUSAL_LABELS = {
   NOT_ACCEPTED: "Chưa được chấp nhận",
   CANCELLED: "Đã huỷ",
@@ -196,6 +174,8 @@ export const PROGRESS_STEP_STATE_LABELS = {
 export const QUOTE_REQUEST_PROGRESS_STEP_LABELS = {
   SALES_REVIEW: "Sale xem",
   TECHNICAL_REVIEW: "Duyệt kỹ thuật",
+  SALES_CONFIRM: "Sale chốt",
+  ROUTING: "Chọn xưởng, kho",
   COSTING: "Giá vốn",
   DRAFTING: "Lập báo giá",
   PRICE_REVIEW: "Duyệt giá",

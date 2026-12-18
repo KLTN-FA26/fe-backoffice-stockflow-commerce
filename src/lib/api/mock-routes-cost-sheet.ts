@@ -10,11 +10,7 @@ import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
 import type { MockResponseShape } from "./mock-route-utils";
 
-import {
-  COST_REQUEST_PERMISSIONS,
-  COST_SHEET_PERMISSIONS,
-  MARGIN_POLICY_PERMISSIONS,
-} from "@/constants";
+import { COST_SHEET_PERMISSIONS, MARGIN_POLICY_PERMISSIONS } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
 import { mockCostRequests } from "./mock-cost-requests";
@@ -339,7 +335,13 @@ async function copyCandidates(config: AxiosRequestConfig) {
 }
 
 const SHEET = COST_SHEET_PERMISSIONS;
-const REQUEST = COST_REQUEST_PERMISSIONS;
+// The cost-request queue is revoked (HOP-DONG-API §11); its codes stay literal here until the cost-sheet lane drops these
+// routes, so the mock adapter still loads.
+const REQUEST = {
+  read: "sales-cost-requests:READ",
+  create: "sales-cost-requests:CREATE",
+  update: "sales-cost-requests:UPDATE",
+} as const;
 const guard =
   (code: PermissionCode, run: (config: AxiosRequestConfig) => Promise<MockResponseShape>) =>
   (config: AxiosRequestConfig) =>

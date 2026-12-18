@@ -2,7 +2,6 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { toast } from "@/components/shared/Toast";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { SALES_OWNER_MANAGE as MANAGE, SALES_OWNER_READ as READ } from "@/test/sales-owner-screen";
 import "@/test/jsdom-popover";
@@ -29,7 +28,7 @@ const OWNER_URL = `/customers/${CUSTOMER_ID}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
 const BLOCKED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
 const LIST = "/design-project-quote-requests";
-const CREATE = "Lập báo giá — Bộ ly Tết";
+const CREATE = "Chốt yêu cầu — Bộ ly Tết";
 
 const projectRequest = {
   id: REQUEST_ID,
@@ -79,7 +78,7 @@ describe("Hộp yêu cầu báo giá — Sale phụ trách khách (KE-HOACH BR-S
     expect(await screen.findByText(`Sale phụ trách: ${OTHER_NAME}`)).toBeInTheDocument();
   });
 
-  it("BR-S12: an owned customer of another Sales → no 'Lập báo giá' button on the row; the menu item is off with the reason", async () => {
+  it("BR-S12: an owned customer of another Sales → no 'Chốt yêu cầu' button on the row; the menu item is off with the reason", async () => {
     renderBox(() => owned("someone"));
     await screen.findByText(`Sale phụ trách: ${OTHER_NAME}`);
     await waitFor(() =>
@@ -88,7 +87,7 @@ describe("Hộp yêu cầu báo giá — Sale phụ trách khách (KE-HOACH BR-S
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Thao tác khác — Bộ ly Tết" }));
     const menu = await screen.findByRole("dialog");
-    expect(within(menu).getByRole("button", { name: /^Lập báo giá/ })).toBeDisabled();
+    expect(within(menu).getByRole("button", { name: /^Chốt yêu cầu/ })).toBeDisabled();
     expect(within(menu).getByText(BLOCKED)).toBeInTheDocument();
   });
 
@@ -123,26 +122,6 @@ describe("Hộp yêu cầu báo giá — Sale phụ trách khách (KE-HOACH BR-S
     });
     expect(await screen.findByRole("button", { name: CREATE })).toBeEnabled();
     expect(screen.queryByText(/Sale phụ trách/)).not.toBeInTheDocument();
-  });
-
-  it("BR-S12: BE 409 CUSTOMER_OWNED_BY_OTHER_SALES on 'Lập báo giá' → the Vietnamese sentence", async () => {
-    const toastError = vi.spyOn(toast, "error");
-    renderBox(
-      () => {
-        throw apiError(404, "NOT_FOUND");
-      },
-      [READ],
-      {
-        [`${LIST}/${REQUEST_ID}/quote`]: () => {
-          throw apiError(409, "CUSTOMER_OWNED_BY_OTHER_SALES", undefined, "x", {
-            salesOwnerName: OTHER_NAME,
-          });
-        },
-      },
-    );
-    await userEvent.click(await screen.findByRole("button", { name: CREATE }));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(BLOCKED));
-    expect(push).not.toHaveBeenCalled();
   });
 
   it("BR-S12 (pure rule): the owner reason wins over the design reasons", () => {

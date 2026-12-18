@@ -19,6 +19,15 @@ const workspacePage = (prefix: string, path?: string) =>
 
 const id = (value: string) => encodeURIComponent(value);
 
+/** Where the confirm screen starts from (HOP-DONG-API 18/12 §2.4): exactly one key, or none to pick a customer. */
+export interface PricingRequestCreateSource {
+  quoteRequestId?: string;
+  fromQuoteId?: string;
+  fromOrderId?: string;
+  customerId?: string;
+  amendsOrderId?: string;
+}
+
 /**
  * Đoạn đường dẫn sau `/admin/warehouse-map/{prefix}` của các trang làm việc theo một kho (spec 2026-11-22 §5.4).
  * Màn vận hành nằm trong route group `(operations)` — URL không có đoạn group.
@@ -167,13 +176,37 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/cost-sheets/${encodeURIComponent(id)}`,
   },
   /**
-   * Chờ giá vốn (C4, BE `CostRequestController` route `/admin/cost-requests`; link hộp thư `COST`) và trang nhập giá vốn
-   * nhiều SKU của một yêu cầu báo giá (C5, route FE tự đặt — BE không khai báo).
+   * Yêu cầu xin giá (HOP-DONG-API 18/12; route resource BE `/sales/pricing-requests`, link hộp thư
+   * `/sales/pricing-requests/{id}`). `create` mở màn "Chốt yêu cầu": từ yêu cầu báo giá của khách (`quoteRequestId`),
+   * báo giá lại (`fromQuoteId` / `fromOrderId`) hoặc đặt lại SKU sẵn có của khách (`customerId`). `costs` là màn nhập giá
+   * vốn của Kế toán (feature `cost-sheet`, chỉ link tới).
    */
-  costRequests: {
-    list: `${ADMIN_BASE}/cost-requests`,
-    quoteRequest: (quoteRequestId: string) =>
-      `${ADMIN_BASE}/cost-requests/quote-requests/${encodeURIComponent(quoteRequestId)}`,
+  pricingRequests: {
+    list: `${ADMIN_BASE}/sales/pricing-requests`,
+    detail: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}`,
+    create: (source: PricingRequestCreateSource = {}) => {
+      const query = new URLSearchParams(
+        Object.entries(source).filter((entry): entry is [string, string] => !!entry[1]),
+      ).toString();
+      return `${ADMIN_BASE}/sales/pricing-requests/new${query ? `?${query}` : ""}`;
+    },
+    revise: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}/revision`,
+    costs: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/cost-sheets/pricing-requests/${id(pricingRequestId)}`,
+  },
+  /** Điều phối khoá phương án (route resource BE `/production/pricing-routes`): hàng chờ + màn khoá của một yêu cầu. */
+  pricingRoutes: {
+    list: `${ADMIN_BASE}/production/pricing-routes`,
+    detail: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/production/pricing-routes/${id(pricingRequestId)}`,
+  },
+  /** Đổi phương án — ngoại lệ (route resource BE `/production/route-changes`). */
+  routeChanges: {
+    list: `${ADMIN_BASE}/production/route-changes`,
+    detail: (routeChangeId: string) =>
+      `${ADMIN_BASE}/production/route-changes/${id(routeChangeId)}`,
   },
   /** Chính sách biên (C3, BE `MarginPolicyController` route `/admin/margin-policy`) — thay "Cài đặt giá". */
   marginPolicy: `${ADMIN_BASE}/margin-policy`,

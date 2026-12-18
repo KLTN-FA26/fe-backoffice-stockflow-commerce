@@ -7,7 +7,7 @@ import {
   CHAT_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS as COPY,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
-  QUOTE_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
 } from "@/constants";
 import { QUOTE_MERGE_STATE_LABELS } from "@/constants/labels-quote-amendment";
 
@@ -65,7 +65,11 @@ export function quoteRequestActions(
   const open = row.status === "OPEN";
   if (can(CHAT_PERMISSIONS.read))
     actions.push({ id: "open-chat", label: COPY.openChat, enabled: true });
-  if (open && can(QUOTE_PERMISSIONS.create)) {
+  // "Chốt yêu cầu" (HOP-DONG-API §2.5) thay "Lập báo giá": Sale chốt số thùng, địa chỉ, đợt rồi chuyển Điều phối; báo
+  // giá lập sau khi Kế toán có giá. Đã chốt → mở yêu cầu xin giá đó.
+  if (row.pricingRequest && can(PRICING_REQUEST_PERMISSIONS.read))
+    actions.push({ id: "create-quote", label: COPY.openPricingRequest, enabled: true });
+  else if (open && can(PRICING_REQUEST_PERMISSIONS.create)) {
     const blocker = ownerBlocked ?? quoteBlocker(row);
     actions.push({
       id: "create-quote",

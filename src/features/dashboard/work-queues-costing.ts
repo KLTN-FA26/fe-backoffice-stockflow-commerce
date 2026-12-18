@@ -5,9 +5,11 @@
 import { ADMIN_ROUTES } from "@/constants";
 import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS, WORK_QUEUE_LIMITS } from "@/constants/dashboard";
 import {
-  COST_REQUEST_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
+  ROUTE_CHANGE_PERMISSIONS,
 } from "@/constants/permissions";
 
 import { row } from "./work-queue-row";
@@ -17,31 +19,92 @@ import type { WorkQueueRow } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
 
+const pricing = (
+  key: string,
+  label: string,
+  permissions: readonly PermissionCode[],
+  params: Record<string, string>,
+  route: string,
+) => row(key, label, permissions, API.pricingRequests, params, route, { linkParams: params });
+
 /**
- * Hàng chờ giá vốn của Kế toán (BE `GET /cost-requests?status&overdue`; `overdue=true` = OPEN và đã tới hạn). Trang
- * "Chờ giá vốn" chỉ cần READ (BE không có VIEW_PAGE); hàng còn đòi `sales-cost-sheets:CREATE` — người nhập giá vốn, không
- * phải Sale (Sale cũng đọc được hàng chờ của khách mình).
+ * Yêu cầu xin giá (HOP-DONG-API §2.1) theo người giữ bước: Điều phối SX chọn xưởng & kho (`step=ROUTING`), Kế toán tính
+ * giá vốn (`step=COSTING`, người nhập giá vốn: `sales-cost-sheets:CREATE`), Sale lập báo giá từ yêu cầu đã có giá hoặc
+ * sửa yêu cầu bị trả lại. Đếm bằng chính danh sách của màn đích (trang cỡ 1).
  */
-export function costRequestRows(): WorkQueueRow[] {
-  const enter = [COST_REQUEST_PERMISSIONS.read, COST_SHEET_PERMISSIONS.create];
+export function pricingRoutingRows(): WorkQueueRow[] {
+  const route = [PRICING_ROUTE_PERMISSIONS.read, PRICING_ROUTE_PERMISSIONS.update];
+  const list = ADMIN_ROUTES.pricingRoutes.list;
   return [
-    row(
-      "cost-requests-open",
-      R.costRequestsOpen,
-      enter,
-      API.costRequests,
-      { status: "OPEN" },
-      ADMIN_ROUTES.costRequests.list,
-    ),
-    row(
-      "cost-requests-overdue",
-      R.costRequestsOverdue,
-      enter,
-      API.costRequests,
-      { status: "OPEN", overdue: "true" },
-      ADMIN_ROUTES.costRequests.list,
+    pricing("pricing-awaiting-route", R.pricingAwaitingRoute, route, { step: "ROUTING" }, list),
+    pricing(
+      "pricing-route-overdue",
+      R.pricingRouteOverdue,
+      route,
+      { step: "ROUTING", overdue: "true" },
+      list,
     ),
   ];
+}
+
+export function pricingCostingRows(): WorkQueueRow[] {
+  const enter = [PRICING_REQUEST_PERMISSIONS.read, COST_SHEET_PERMISSIONS.create];
+  const list = ADMIN_ROUTES.pricingRequests.list;
+  return [
+    pricing("pricing-awaiting-cost", R.pricingAwaitingCost, enter, { step: "COSTING" }, list),
+    pricing(
+      "pricing-cost-overdue",
+      R.pricingCostOverdue,
+      enter,
+      { step: "COSTING", overdue: "true" },
+      list,
+    ),
+    routeChangeRow(
+      "route-changes-to-cost",
+      R.routeChangesToCost,
+      ROUTE_CHANGE_PERMISSIONS.update,
+      "REQUESTED",
+    ),
+  ];
+}
+
+export function pricingSalesRows(): WorkQueueRow[] {
+  const draw = [PRICING_REQUEST_PERMISSIONS.read, PRICING_REQUEST_PERMISSIONS.create];
+  const list = ADMIN_ROUTES.pricingRequests.list;
+  return [
+    pricing(
+      "pricing-costed",
+      R.pricingCosted,
+      draw,
+      { status: "COSTED", responsibleToMe: "true" },
+      list,
+    ),
+    pricing(
+      "pricing-returned",
+      R.pricingReturned,
+      draw,
+      { status: "RETURNED", responsibleToMe: "true" },
+      list,
+    ),
+  ];
+}
+
+/** Đổi phương án (HOP-DONG-API §5): Kế toán tính `REQUESTED`, QLKD duyệt `AWAITING_APPROVAL`. */
+export function routeChangeRow(
+  key: string,
+  label: string,
+  permission: PermissionCode,
+  status: "REQUESTED" | "AWAITING_APPROVAL",
+): WorkQueueRow {
+  return row(
+    key,
+    label,
+    [ROUTE_CHANGE_PERMISSIONS.read, permission],
+    API.routeChanges,
+    { status },
+    ADMIN_ROUTES.routeChanges.list,
+    { linkParams: { status } },
+  );
 }
 
 /**

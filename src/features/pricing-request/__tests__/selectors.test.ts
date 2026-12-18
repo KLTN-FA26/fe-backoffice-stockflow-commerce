@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import { pricingRequestFormSchema } from "../input-schemas";
+import {
+  bodyFromForm,
+  evenSplit,
+  formFromRequest,
+  resizeBatches,
+  stripPosition,
+} from "../selectors";
+import { pricingRequest } from "./fixtures";
+
+describe("selectors của yêu cầu xin giá", () => {
+  it("chia đều số thùng, phần dư vào các đợt đầu", () => {
+    expect(evenSplit(10, 3)).toEqual([4, 3, 3]);
+    expect(evenSplit(0, 2)).toEqual([0, 0]);
+  });
+
+  it("thanh tiến độ: theo luồng, đã lập báo giá là qua hết, trả lại đứng ở bước đã rời", () => {
+    expect(stripPosition(pricingRequest({ status: "AWAITING_COST" })).current).toBe(1);
+    expect(stripPosition(pricingRequest({ status: "QUOTED" })).current).toBe(4);
+    const returned = pricingRequest({
+      status: "RETURNED",
+      returned: { at: "x", by: { id: "u", name: "U" }, reason: "r", from: "COSTING" },
+    });
+    expect(stripPosition(returned)).toMatchObject({ current: 1, alert: { index: 1 } });
+    expect(stripPosition(pricingRequest({ status: "CANCELLED" })).endTone).toBe("muted");
+  });
+
+  it("đổi số đợt chia lại dòng không còn khớp; thân yêu cầu bỏ ngày trống và ghi chú rỗng", () => {
+    const form = formFromRequest(pricingRequest());
+    expect(resizeBatches(form.lines, 3)[0]?.batchCartons).toEqual([14, 13, 13]);
+    const body = bodyFromForm({ ...form, deliveryDates: ["", ""], salesNote: "  " });
+    expect(body).toMatchObject({ deliveryDates: [], salesNote: null, batchCount: 2 });
+    expect(body.lines[0]).toMatchObject({ sku: "LY-12OZ", cartons: 40, batchCartons: [20, 20] });
+  });
+
+  it("form: tổng các đợt phải bằng số thùng, SKU không trùng, đợt nào cũng có thùng", () => {
+    const form = { ...formFromRequest(pricingRequest()), revisionReason: null };
+    expect(pricingRequestFormSchema.safeParse(form).success).toBe(true);
+    const line = form.lines[0]!;
+    const bad = pricingRequestFormSchema.safeParse({
+      ...form,
+      lines: [{ ...line, batchCartons: [40, 0] }, { ...line }],
+    });
+    const paths = bad.success ? [] : bad.error.issues.map((issue) => issue.path.join("."));
+    expect(paths).toEqual(expect.arrayContaining(["lines.1.sku"]));
+    const empty = pricingRequestFormSchema.safeParse({
+      ...form,
+      lines: [{ ...line, batchCartons: [40, 0] }],
+    });
+    expect(empty.success ? [] : empty.error.issues.map((issue) => issue.path.join("."))).toContain(
+      "batchCount",
+    );
+  });
+});

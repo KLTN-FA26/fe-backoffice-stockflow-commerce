@@ -132,7 +132,7 @@ describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11
     expect(screen.queryByText("(bắt buộc)")).toBeNull();
   });
 
-  it("nút chính: Lập báo giá khi mọi dòng đã duyệt và có SKU riêng, Mở chat khi còn dòng chờ duyệt", () => {
+  it("nút chính: Chốt yêu cầu khi mọi dòng đã duyệt và có SKU riêng, Mở chat khi còn dòng chờ duyệt", () => {
     const all = () => true;
     const ready = quoteRequestActions(request() as never, all);
     expect(primaryQuoteRequestAction(ready)?.id).toBe("create-quote");
