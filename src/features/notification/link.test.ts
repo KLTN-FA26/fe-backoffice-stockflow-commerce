@@ -32,6 +32,10 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
     ["/fulfillment/vehicles?vehicleId=v-1", `${ADMIN_ROUTES.vehicles}?vehicleId=v-1`],
     // Tài xế được chuyển tới kho (P1 q5): mở trang tài xế với nhật ký của hồ sơ đó
     ["/fulfillment/drivers?driverId=d-1", `${ADMIN_ROUTES.drivers}?driverId=d-1`],
+    // HOP-DONG-API 18/12 §13: a pricing request's notice, as the contract and as the BE listener write it
+    ["/sales/pricing-requests/pr-1", ADMIN_ROUTES.pricingRequests.detail("pr-1")],
+    ["/admin/pricing-requests/pr-1", ADMIN_ROUTES.pricingRequests.detail("pr-1")],
+    ["/production/route-changes/rc-1", ADMIN_ROUTES.routeChanges.detail("rc-1")],
   ])("keeps the canonical in-app path %s", (raw, expected) => {
     expect(toSafeNotificationPath(raw)).toBe(expected);
   });

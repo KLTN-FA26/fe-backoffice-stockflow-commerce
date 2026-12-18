@@ -23,7 +23,6 @@ export function quoteDealView(quote: MockQuote) {
     deliveryAddressId: quote.deliveryAddressId ?? null,
     deliveryAddress: quote.deliveryAddress ?? null,
     pricingRequest: quote.pricingRequest ?? null,
-    batchAmounts: [],
     batchesFixed: !!quote.pricingRequest,
   };
 }

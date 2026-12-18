@@ -13,6 +13,7 @@ import {
   resetQuoteAmendmentMockStore,
   supplementOf,
 } from "./mock-quote-amendment-store";
+import { mockBatchAmounts } from "./mock-quote-batch-amounts";
 import { quoteDealView } from "./mock-quote-deal-fields";
 import { percentOf } from "./mock-quote-money";
 import { priceReviewView } from "./mock-quote-price-review";
@@ -525,6 +526,9 @@ export function quoteView(quote: MockQuote) {
     validUntil: quote.validUntil,
     terms: quote.terms,
     ...quoteDealView(quote),
+    batchAmounts: quote.pricingRequest
+      ? mockBatchAmounts(lines, fees, quote.plannedDeliveryBatches ?? 1)
+      : [],
     requestedDeliveryDate: quote.requestedDeliveryDate,
     legacy: quote.legacy ?? false,
     sourceRequestId: quote.sourceRequestId ?? null,
