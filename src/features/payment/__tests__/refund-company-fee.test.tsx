@@ -38,7 +38,6 @@ const cancelled = {
   feeItemId: null,
   settledAt: "2026-11-20T04:00:00Z",
   shipmentId: null,
-  shippingFeeWaived: 0,
   carriedToFee: 0,
 };
 
