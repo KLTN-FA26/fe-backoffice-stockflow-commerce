@@ -22,8 +22,16 @@ import { SalesOwnerCard } from "./detail/SalesOwnerCard";
 import type { ReactNode } from "react";
 
 type CreditsSlot = (customerId: string) => ReactNode;
+interface DetailSlots {
+  creditsSlot?: CreditsSlot;
+  salesHistorySlot?: CreditsSlot;
+}
 
-function CustomerDetailContent({ id, creditsSlot }: { id: string; creditsSlot?: CreditsSlot }) {
+function CustomerDetailContent({
+  id,
+  creditsSlot,
+  salesHistorySlot,
+}: { id: string } & DetailSlots) {
   const canRead = useCan(CUSTOMER_PERMISSIONS.read);
   const can = usePermissionChecker();
   const query = useCustomer(id, { enabled: canRead });
@@ -71,17 +79,33 @@ function CustomerDetailContent({ id, creditsSlot }: { id: string; creditsSlot?: 
           canApprove={can(VARIANT_PERMISSIONS.approve)}
         />
       </div>
-      <CustomerDetailTabs customer={customer} can={can} creditsSlot={creditsSlot} />
+      <CustomerDetailTabs
+        customer={customer}
+        can={can}
+        creditsSlot={creditsSlot}
+        salesHistorySlot={salesHistorySlot}
+      />
       <CustomerEditDialog customer={customer} open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
 }
 
-/** `creditsSlot`: tab "Khoản trừ" (P8) do chỗ ghép `components/backoffice/CustomerDetailWithCredits` truyền vào. */
-export function CustomerDetail({ id, creditsSlot }: { id: string; creditsSlot?: CreditsSlot }) {
+/**
+ * `creditsSlot`: tab "Khoản trừ" (P8), `salesHistorySlot`: tab "Lịch sử bán" (B3.2) — do chỗ ghép
+ * `components/backoffice/CustomerDetailWithCredits` truyền vào.
+ */
+export function CustomerDetail({
+  id,
+  creditsSlot,
+  salesHistorySlot,
+}: { id: string } & DetailSlots) {
   return (
     <PermissionBoundary permissions={[CUSTOMER_PERMISSIONS.viewPage]}>
-      <CustomerDetailContent id={id} creditsSlot={creditsSlot} />
+      <CustomerDetailContent
+        id={id}
+        creditsSlot={creditsSlot}
+        salesHistorySlot={salesHistorySlot}
+      />
     </PermissionBoundary>
   );
 }

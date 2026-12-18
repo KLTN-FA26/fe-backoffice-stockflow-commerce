@@ -6,6 +6,7 @@ import { FilePlus2, FileSignature, MessageSquare, Pencil } from "lucide-react";
 import {
   ADMIN_ROUTES,
   CHAT_PERMISSIONS,
+  PLATE_SET_PERMISSIONS,
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
 } from "@/constants";
@@ -15,7 +16,13 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
 import { useQuoteConversationId } from "@/features/quote/queries";
-import { isExpired, isPriceReviewSubmitter, lastChangeRequest } from "@/features/quote/selectors";
+import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
+import {
+  isExpired,
+  isPriceReviewSubmitter,
+  lastChangeRequest,
+  notReadyPlateFees,
+} from "@/features/quote/selectors";
 import { mergeAskBlock } from "@/features/quote/supplement-selectors";
 import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
@@ -68,6 +75,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const canChat = useCan(CHAT_PERMISSIONS.read);
   const canCreate = useCan(QUOTE_PERMISSIONS.create);
   const canEdit = useCan(QUOTE_PERMISSIONS.update);
+  const canOpenPlateSets = useCan(PLATE_SET_PERMISSIONS.viewPage);
   const meId = useAuthStore((state) => state.user?.userId ?? null);
   // Bốn mắt: người gửi duyệt không duyệt được, dù có quyền (14 BR-10)
   const canApprovePrice =
@@ -120,6 +128,32 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
       </Strip>
     );
   const blocked = draft && !quote.priceReviewPending ? quoteSendBlockReason(quote) : null;
+  // A plate fee that cannot be decided is entered on the plate set, not on the quote: the way there for whoever may open it
+  // (`production-plate-sets:VIEW_PAGE`); one SKU opens its sets, several the list.
+  const plateSkus = draft
+    ? [...new Set(notReadyPlateFees(quote.priceCheck).map((fee) => fee.sku))]
+    : [];
+  const plateSetLink = blocked && canOpenPlateSets && plateSkus.length > 0 && (
+    <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
+      <Link
+        href={
+          plateSkus.length === 1
+            ? ADMIN_ROUTES.plateSets.ofSku(plateSkus[0] ?? "")
+            : ADMIN_ROUTES.plateSets.list
+        }
+      >
+        {QUOTE_FORM_PRICING_LABELS.send.openPlateSet}
+      </Link>
+    </Button>
+  );
+  const blockedActions = plateSetLink ? (
+    <span className="flex shrink-0 gap-2">
+      {plateSetLink}
+      {editLink}
+    </span>
+  ) : (
+    editLink
+  );
   // Bản nháp sửa: ý khách là lý do đang sửa, nên đứng đầu dải; lý do chưa gửi được (nếu có) nối ngay dưới.
   const reason = draft && !hasPriceReviewNotice(quote);
   // Flow audit §3.3: nháp Sale thu hồi — lý do thu hồi thay cho ý khách cũ.
@@ -127,14 +161,14 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const request = reason && !withdrawn ? lastChangeRequest(quote.history) : null;
   if (withdrawn)
     return (
-      <Strip tone="info" action={editLink}>
+      <Strip tone="info" action={blockedActions}>
         <WithdrawnText quote={quote} />
         {blocked && <span className="text-ink-secondary mt-0.5 block">{blocked}</span>}
       </Strip>
     );
   if (request)
     return (
-      <Strip tone="warning" action={editLink}>
+      <Strip tone="warning" action={blockedActions}>
         <strong>
           Khách yêu cầu sửa (bản {request.revision}, {formatDateTime(request.at)}):
         </strong>{" "}
@@ -144,7 +178,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     );
   if (blocked)
     return (
-      <Strip tone="warning" action={editLink}>
+      <Strip tone="warning" action={blockedActions}>
         {blocked}
       </Strip>
     );

@@ -1,27 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
 import { QUOTE_FEE_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import { PLATE_FEE_LABELS as P } from "@/constants/labels-quote-pricing";
-import { PRICING_SETTINGS_PERMISSIONS } from "@/constants/pricing-settings";
-import { useCan } from "@/lib/auth";
 import { formatMoney } from "@/lib/format/money";
-import { formatRatePercent } from "@/lib/format/number";
-import { usePlateFeeDefault } from "@/features/quote/quote-pricing-queries";
 import { fieldA11y } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Input } from "@/components/ui/input";
 
 import { FEE_BOX, FEE_HINT, FEE_NUM, FEE_TD } from "./fee-cell-classes";
+import { PlateFeeFacts } from "./PlateFeeFacts";
 
 import type { UseFormReturn } from "react-hook-form";
-import type { QuoteFormValues } from "@/features/quote/types";
-
-const PREFILL = { shouldDirty: true, shouldValidate: true } as const;
+import type { PlateFeeCheck, QuoteFormValues } from "@/features/quote/types";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -34,22 +29,21 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 /**
  * One plate fee, a row of the fee table under its SKU (14 BR-17; pricing plan 2026-12-03 §3, flow audit round 2 B5): the
- * amount and its own VAT rate. With `sales-pricing-settings:READ` the plate-fee table's default for the SKU fills an empty
- * amount / rate once and is named in the note column — Sales may change both. Without the code nothing is looked up (the
- * BE still applies its default to an empty rate).
+ * amount and its own VAT rate. The default plate fee table is gone (BE V20270420002110): the quote's price check
+ * (`priceCheck.plateFees`) says whether a fee is due and its floor; the BE applies its default to an empty rate.
  */
 export function PlateFeeRow({
   form,
   index,
   sku,
+  check,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
   sku: string;
+  /** The BE's plate fee check of the SKU (saved quote only; a new quote learns it at its first save). */
+  check?: PlateFeeCheck;
 }) {
-  const canLookup = useCan(PRICING_SETTINGS_PERMISSIONS.read);
-  const lookup = usePlateFeeDefault(sku, canLookup);
-  const fallback = lookup.data;
   const [amount, taxRate] = useWatch({
     control: form.control,
     name: [`plateFees.${index}.amount`, `plateFees.${index}.taxRate`],
@@ -58,21 +52,13 @@ export function PlateFeeRow({
   const id = `plate-fee-${index}`;
   const rateId = `plate-fee-rate-${index}`;
 
-  useEffect(() => {
-    if (!fallback) return;
-    if (fallback.amount !== null && form.getValues(`plateFees.${index}.amount`) === "")
-      form.setValue(`plateFees.${index}.amount`, String(fallback.amount), PREFILL);
-    if ((form.getValues(`plateFees.${index}.taxRate`) ?? "") === "")
-      form.setValue(`plateFees.${index}.taxRate`, String(fallback.taxRatePercent), PREFILL);
-  }, [fallback, form, index]);
-
-  const note = fallback
-    ? P.defaultOf(
-        fallback.amount === null ? null : formatMoney(fallback.amount, "VND"),
-        formatRatePercent(fallback.taxRatePercent),
-      )
-    : null;
-  const amountHint = amount === "" ? QUOTE_FORM_LABELS.fees.plateHint : (note ?? undefined);
+  // BE `QuoteService.fees`: a REQUIRED fee left blank is filled with the plate floor.
+  const amountHint =
+    amount === ""
+      ? check?.decision === "REQUIRED"
+        ? PL.plate.blankTakesFloor
+        : QUOTE_FORM_LABELS.fees.plateHint
+      : undefined;
   const rateEmpty = (taxRate ?? "") === "";
   const typed = /^\d+$/.test(amount ?? "") ? Number(amount) : null;
   return (
@@ -131,6 +117,7 @@ export function PlateFeeRow({
             {amountHint}
           </p>
         )}
+        {check && <PlateFeeFacts check={check} />}
       </td>
       <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
         <span className={`${FEE_BOX} justify-end`}>

@@ -6,6 +6,7 @@
 import {
   Banknote,
   Boxes,
+  Calculator,
   Factory,
   FilePen,
   FileSignature,
@@ -54,6 +55,7 @@ export const WORK_AREAS: readonly WorkAreaDef[] = [
   { key: "collections", title: A.collections, icon: Banknote },
   { key: "credit", title: A.credit, icon: ShieldCheck },
   { key: "quotes", title: A.quotes, icon: FilePen },
+  { key: "costing", title: A.costing, icon: Calculator },
   { key: "contracts", title: A.contracts, icon: FileSignature },
   { key: "afterSales", title: A.afterSales, icon: Undo2 },
   { key: "invoices", title: A.invoices, icon: ReceiptText },
@@ -103,6 +105,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
   },
   "sales-lead": {
     "price-review-pending": at("quotes"),
+    "cost-sheets-expiring": at("costing", "waiting"),
     "terms-review-pending": at("contracts"),
     "company-signature-pending": at("contracts"),
     "orders-at-risk": at("contracts"),
@@ -123,6 +126,9 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "credit-holds": at("credit"),
     "credit-requests-pending": at("credit"),
     "payment-schedules-awaiting": at("credit"),
+    "cost-requests-open": at("costing"),
+    "cost-requests-overdue": late("costing", "cost-requests-open"),
+    "cost-sheets-expiring": at("costing"),
     "invoices-draft": at("invoices"),
     "invoices-rejected": at("invoices"),
     "invoices-submitting": at("invoices", "waiting"),
@@ -153,5 +159,6 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "sample-reprint": at("production"),
     "sample-awaiting-customer": at("production", "waiting"),
     "design-review-rounds": at("production"),
+    "plate-sets-expiring": at("production"),
   },
 };

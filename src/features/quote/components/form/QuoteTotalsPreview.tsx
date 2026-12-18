@@ -17,7 +17,8 @@ const T = QUOTE_FORM_LABELS.totals;
 const NUM = "tabular-nums font-[family-name:var(--font-mono)]";
 
 /**
- * Tạm tính dưới bảng dòng hàng (GIAO-DIEN §1.2, canh phải): tiền hàng = Σ thùng × giá thùng (F3; dòng cũ theo bậc giá),
+ * Tạm tính dưới bảng dòng hàng (GIAO-DIEN §1.2, canh phải): tiền hàng = Σ thùng × giá thùng (F3; dòng cũ theo bậc giá;
+ * ô giá trống theo giá đề xuất BE sẽ lưu),
  * phí đã nhập (phí vận chuyển = Σ phụ phí × thùng, VC-1), thuế từng khoản theo thuế suất BE đã điền lần lưu trước, tổng có
  * thuế. Không đoán: dòng chưa tính được thì chưa có tiền hàng; khoản chưa biết thuế suất thì thuế "tính khi lưu". Số chính
  * thức là của BE.
@@ -26,20 +27,23 @@ export function QuoteTotalsPreview({
   form,
   quote,
   customerSkus = [],
+  suggestedOf = () => null,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
   /** SKU riêng của khách: `taxRate` (R5-4, khi BE trả) cho dòng chưa lưu (BO-UX-16). */
   customerSkus?: readonly CustomerSku[];
+  /** The BE's suggested carton price of line `index`: a blank price is saved at it (ADR-0021). */
+  suggestedOf?: (index: number) => number | null;
 }) {
   const [lines, plateFees] = useWatch({ control: form.control, name: ["lines", "plateFees"] });
   const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
   const saved = new Map(quote?.lines.map((line) => [line.sku, line]) ?? []);
   const lineRate = (sku: string) => saved.get(sku)?.taxRate ?? bySku.get(sku)?.taxRate ?? null;
-  const items: (PreviewItem | null)[] = (lines ?? []).map((line) => {
+  const items: (PreviewItem | null)[] = (lines ?? []).map((line, index) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
     const units = line.unitsPerCarton ?? saved.get(sku)?.unitsPerCarton ?? null;
-    const amount = formLineAmount(line, units);
+    const amount = formLineAmount(line, units, suggestedOf(index));
     return amount === null ? null : { amount, taxRate: lineRate(sku) };
   });
   // Pricing plan §4: a line's surcharge per carton is a CARTON_SURCHARGE fee at the goods line's VAT (BE `CartonSurcharge`).

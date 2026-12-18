@@ -30,7 +30,7 @@ export const ASSISTANT_NEXT_STEPS_LABELS = {
 
 export const ASSISTANT_PRICE_REVIEW_LABELS = {
   title: "Soát giá (trợ lý)",
-  hint: "Gợi ý của trợ lý: so giá báo với giá riêng, giá chuẩn và giá bán gần nhất. Không thay phần kiểm giá ở trên.",
+  hint: "Gợi ý của trợ lý",
   caption: "Soát giá theo dòng",
   loading: "Đang soát giá",
   retry: "Thử lại",
@@ -40,8 +40,8 @@ export const ASSISTANT_PRICE_REVIEW_LABELS = {
     line: "Dòng",
     sku: "SKU",
     quoted: "Giá báo",
-    customer: "Giá riêng khách",
-    standard: "Giá chuẩn",
+    floor: "Giá sàn",
+    suggested: "Giá đề xuất",
     lastSold: "Giá bán gần nhất",
     delta: "Chênh lệch",
     flags: "Cờ",

@@ -14,6 +14,7 @@ import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/O
 import { approvedProgress, totalCartons } from "../quote-request-columns";
 import { RequestAddressFact } from "../request-address";
 
+import type { ReactNode } from "react";
 import type { ProjectQuoteRequest } from "../../types";
 const C = COPY.columns;
 
@@ -25,12 +26,23 @@ function currentStep(request: ProjectQuoteRequest): number {
   return approved === total ? 2 : 1;
 }
 
-export function RequestProfile({ request }: { request: ProjectQuoteRequest }) {
+/** `lifecycle`: tiến độ đầy đủ thay cho vòng đời ba bước ở đầu khung (người xem có quyền đọc tiến độ). */
+export function RequestProfile({
+  request,
+  lifecycle,
+}: {
+  request: ProjectQuoteRequest;
+  lifecycle?: ReactNode;
+}) {
   const { approved, total } = approvedProgress(request);
   return (
     <ProfileFrame
       label={L.title}
-      head={<LifecycleSteps label={L.progress} steps={STEPS} current={currentStep(request)} />}
+      head={
+        lifecycle ?? (
+          <LifecycleSteps label={L.progress} steps={STEPS} current={currentStep(request)} />
+        )
+      }
       footer={
         request.closeReason ? (
           <>

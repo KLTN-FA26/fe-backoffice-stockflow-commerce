@@ -85,14 +85,15 @@ describe("quote form → BE body", () => {
     ]);
   });
 
-  it("F3: a line needs a carton price", () => {
+  it("ADR-0021: a blank carton price is allowed (the BE saves the band's suggestion) and sends no price", () => {
     const result = quoteFormSchema.safeParse({
       ...base,
       lines: [{ ...base.lines[0], cartonPrice: "" }],
     });
-    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
-      "lines.0.cartonPrice",
-    ]);
+    expect(result.success).toBe(true);
+    const line = result.success ? toQuoteBody(result.data).lines[0] : undefined;
+    expect(line).not.toHaveProperty("cartonPrice");
+    expect(line).not.toHaveProperty("tiers");
   });
 
   it("a SKU appears on one line only; the shipping fee is no longer typed (VC-1)", () => {

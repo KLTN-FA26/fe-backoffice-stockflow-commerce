@@ -5,7 +5,6 @@ import { useWatch } from "react-hook-form";
 
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
-import { QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT } from "@/constants/numbers";
 
 import { useCan } from "@/lib/auth";
 
@@ -25,6 +24,7 @@ import { QuoteGeneralFields, QuoteTermsField } from "./form/QuoteGeneralFields";
 import { QuoteLinesEditor } from "./form/QuoteLinesEditor";
 import { QuoteStaleNotice } from "./form/QuoteStaleNotice";
 import { QuoteSummaryPanel, useLineVerdicts } from "./form/QuoteSummaryPanel";
+import { useDraftPriceCheck } from "./form/useLinePriceCheck";
 import { useQuoteForm } from "./form/useQuoteForm";
 import { useQuoteSectionProgress } from "./form/useQuoteSectionProgress";
 import { FormSendReadiness } from "./freight/FormSendReadiness";
@@ -32,6 +32,7 @@ import { QuoteFreightSections } from "./freight/QuoteFreightSections";
 
 import type { CustomerSku, Quote } from "@/features/quote/types";
 import type { QuickQuote } from "@/lib/domain/quick-quote";
+import type { RenderAskCost } from "./form/LinePriceReference";
 
 /**
  * Tạo / sửa báo giá theo thùng (GIAO-DIEN §1.2): khách, giao hàng, dòng hàng, phí và điều khoản. Lưu / Lưu và
@@ -41,10 +42,13 @@ export function QuoteForm({
   quote,
   initialCustomerId,
   initialQuickQuote,
+  renderAskCost,
 }: {
   quote?: Quote;
   initialCustomerId?: string;
   initialQuickQuote?: QuickQuote;
+  /** "Xin giá vốn" beside a line with no cost (P3's button, passed by the page); nothing renders without it. */
+  renderAskCost?: RenderAskCost;
 }) {
   const router = useRouter();
   const canSend = useCan(QUOTE_PERMISSIONS.update);
@@ -74,20 +78,23 @@ export function QuoteForm({
   const unitsPerCartonOf = (sku: string) =>
     perCarton.get(sku) ?? skus.find((option) => option.sku === sku)?.unitsPerCarton ?? null;
   const backHref = quote ? ADMIN_ROUTES.quotes.detail(quote.id) : ADMIN_ROUTES.quotes.list;
-  // Ngưỡng duyệt giá BE đã dùng cho bản nháp này; báo giá mới chưa có thì lấy mặc định của BE (chỉ để xem trước).
-  const threshold =
-    quote?.priceCheck?.thresholdPercent ??
-    quote?.priceReview?.thresholdPercent ??
-    QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT;
-  const rows = useLineVerdicts(form, q.customerId, skus, threshold);
+  // ADR-0021: one price check of the whole draft, shared by the lines, the summary and the send button.
+  const priceCheck = useDraftPriceCheck(form, q.customerId, unitsPerCartonOf);
+  const rows = useLineVerdicts(form, priceCheck, skus);
   // F2: dòng lấy từ yêu cầu báo giá của khách giữ SKU (UI-only; BE vẫn nhận đổi dòng).
   const fromRequest = useQuoteFromRequest(quote);
-  const needsApproval = rows.some((row) => row.verdict === "needsApproval");
+  // A break below its floor, or a plate fee below the plate floor at the last save (BE `QuoteService.send`).
+  const needsApproval =
+    rows.some((row) => row.verdict === "needsApproval") ||
+    (quote?.priceCheck?.plateFees ?? []).some((fee) => fee.needsApproval);
   const locked = q.pending || q.stale || !!q.owner.blockedReason;
   // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn, thêm SKU.
   const supplement = useSupplementLines({ form, lines: q.lines, quote, unitsPerCartonOf });
   // Kế hoạch 2 (thứ bậc thị giác): mỗi phần đánh số, kèm "✓ Xong" / "Còn thiếu n".
-  const progress = useQuoteSectionProgress(form, q.budget);
+  const progress = useQuoteSectionProgress(form, q.budget, (index) => {
+    const line = priceCheck.lineAt(index);
+    return !!line.tiers && line.suggested === null;
+  });
 
   return (
     <div className="surface-soft surface-compact content-max">
@@ -121,9 +128,10 @@ export function QuoteForm({
               }}
               unitsPerCartonOf={unitsPerCartonOf}
               skuLocked={fromRequest}
-              thresholdPercent={threshold}
               supplement={supplementEditorProps(supplement)}
               progress={q.customerId ? <SectionProgress missing={progress.lines} /> : undefined}
+              priceCheck={priceCheck}
+              renderAskCost={renderAskCost}
             />
             {q.customerId && (
               <section aria-label={QUOTE_FORM_LABELS.sections.freight} className="space-y-4">

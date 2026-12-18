@@ -11,6 +11,20 @@ import { placedWorkRows, quickLinksFor } from "./work-home-rows";
 
 import type { PermissionCode } from "@/lib/auth";
 
+/** Mã của Kế toán trong seed BE V20270420000400 (mock grants chưa có bản đủ của vai trò này). */
+const ACCOUNTANT_COSTING = [
+  "sales-cost-sheets:VIEW_PAGE",
+  "sales-cost-sheets:READ",
+  "sales-cost-sheets:CREATE",
+  "sales-margin-policies:VIEW_PAGE",
+  "sales-margin-policies:READ",
+  "production-plate-sets:VIEW_PAGE",
+  "production-plate-sets:READ",
+  "sales-cost-requests:READ",
+  "reporting-margins:VIEW_PAGE",
+  "reporting-margins:READ",
+] as const;
+
 const holder = (codes: readonly string[]) => (code: PermissionCode) => codes.includes(code);
 
 describe("trang chủ không dẫn tới trang 403", () => {
@@ -37,5 +51,44 @@ describe("trang chủ không dẫn tới trang 403", () => {
     for (const link of quickLinksFor("sales-lead", can))
       expect(link.permissions.every(can)).toBe(true);
     expect(quickLinksFor("sales-lead", can).length).toBeGreaterThan(0);
+  });
+
+  it("đợt giá vốn (seed BE): Kế toán thấy chờ giá vốn + giá vốn sắp hết hạn, Sale không", () => {
+    const accountant = holder(ACCOUNTANT_COSTING);
+    expect(placedWorkRows("finance", "2026-12-18", accountant).map((p) => p.row.key)).toEqual(
+      expect.arrayContaining([
+        "cost-requests-open",
+        "cost-requests-overdue",
+        "cost-sheets-expiring",
+      ]),
+    );
+    expect(quickLinksFor("finance", accountant).map((l) => l.key)).toContain("costRequests");
+    // Sale đọc được hàng chờ của khách mình nhưng không nhập giá vốn
+    const sales = holder(BE_ROLE_SEED_GRANTS.SALES_STAFF);
+    const salesKeys = placedWorkRows("finance", "2026-12-18", sales).map((p) => p.row.key);
+    expect(salesKeys).not.toContain("cost-requests-open");
+    expect(salesKeys).not.toContain("cost-sheets-expiring");
+  });
+
+  it("đợt giá vốn (seed BE): Quản lý kinh doanh thấy giá vốn sắp hết hạn và báo cáo biên", () => {
+    const manager = holder(BE_ROLE_SEED_GRANTS.SALES_MANAGER);
+    expect(placedWorkRows("sales-lead", "2026-12-18", manager).map((p) => p.row.key)).toContain(
+      "cost-sheets-expiring",
+    );
+    expect(quickLinksFor("sales-lead", manager).map((l) => l.key)).toContain("marginReport");
+  });
+
+  it("đợt giá vốn (seed BE): khuôn sắp hết hạn cho Điều phối sản xuất, không cho người chỉ xem khuôn", () => {
+    const coordinator = holder(BE_ROLE_SEED_GRANTS.PRODUCTION_COORDINATOR);
+    expect(placedWorkRows("operations", "2026-12-18", coordinator).map((p) => p.row.key)).toContain(
+      "plate-sets-expiring",
+    );
+    expect(quickLinksFor("operations", coordinator).map((l) => l.key)).toContain("plateSets");
+    // Kế toán xem được bộ khuôn (VIEW_PAGE + READ) nhưng không gia hạn / làm lại (UPDATE)
+    const accountant = holder(ACCOUNTANT_COSTING);
+    expect(
+      placedWorkRows("operations", "2026-12-18", accountant).map((p) => p.row.key),
+    ).not.toContain("plate-sets-expiring");
+    expect(quickLinksFor("operations", accountant).map((l) => l.key)).toContain("plateSets");
   });
 });

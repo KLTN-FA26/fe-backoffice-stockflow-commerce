@@ -22,9 +22,11 @@ import {
   reviewRoundPageSchema,
   roundApprovalDtoSchema,
 } from "./schemas";
+import { designPlateOptionsSchema } from "./schemas-plate";
 
 import type { DesignRoundStatus } from "@/constants";
 import type { ApproveConfirm } from "./schemas-approve";
+import type { DesignPlateChoice, DesignPlateOptions } from "./schemas-plate";
 import type { DesignReturnExtras } from "./schemas-return";
 import type { PaginatedResponse } from "@/lib/api/query-factory";
 import type {
@@ -106,7 +108,10 @@ export async function getArtifactViewUrl(
 /** Trả lại thì kèm được lỗi theo mặt in và cách in đề xuất (FE-02 §B8 `DecisionRequest`); duyệt thì bỏ qua. */
 export type DecideDesignInput = { id: string; version: number } & DesignDecisionOutput &
   Partial<DesignReturnExtras> &
-  ApproveConfirm;
+  ApproveConfirm & {
+    /** Required by the BE to approve (400 `PLATE_CHOICE_REQUIRED` without it); ignored on a return. */
+    plateChoice?: DesignPlateChoice;
+  };
 
 /**
  * Duyệt / trả lại đúng `version` đang hiển thị (12 BR-11). Lệnh chạy lâu: axios và BFF chờ 120 s theo
@@ -115,6 +120,18 @@ export type DecideDesignInput = { id: string; version: number } & DesignDecision
 export async function decideDesign(input: DecideDesignInput): Promise<Design> {
   const { data } = await api.post<unknown>(`${byId(input.id)}/reviews`, decisionBody(input));
   return designDtoSchema.parse(data);
+}
+
+/**
+ * What the coordinator may choose for the design's plates (BE `PlateSets.Options`): read without a lock, the approval
+ * checks again. `design-designs:APPROVE`; 404 for a design not waiting for the coordinator (`PENDING_REVIEW`).
+ */
+export async function getPlateOptions(
+  id: string,
+  signal?: AbortSignal,
+): Promise<DesignPlateOptions> {
+  const { data } = await api.get<unknown>(`${byId(id)}/plate-options`, { signal });
+  return designPlateOptionsSchema.parse(data);
 }
 
 /**
@@ -166,7 +183,7 @@ export async function getReviewRound(id: string, signal?: AbortSignal): Promise<
 export interface ApproveRoundInput {
   roundId: string;
   /** Đúng `version` đang hiển thị của từng thiết kế còn chờ (1–20, 12 BR-11), kèm SKU riêng nhập cho nó (12 §4.5). */
-  designs: { id: string; version: number; customerSku: string }[];
+  designs: { id: string; version: number; customerSku: string; plateChoice: DesignPlateChoice }[];
 }
 
 /**

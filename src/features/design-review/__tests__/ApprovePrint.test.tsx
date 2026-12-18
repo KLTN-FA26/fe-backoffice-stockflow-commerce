@@ -19,7 +19,9 @@ import {
   CUSTOMER_ID,
   DESIGN_ID,
   fillCustomerSku,
+  fillPlateCost,
   PENDING_DESIGN,
+  plateOptionsRoute,
   skuCheckRoute,
 } from "./fixtures";
 
@@ -191,6 +193,7 @@ function openDetail(design: unknown, post: Record<string, () => unknown> = {}) {
       [`${detailUrl}/history`]: () => bePage([]),
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       ...skuCheckRoute(DESIGN_ID),
+      ...plateOptionsRoute(DESIGN_ID),
     },
     post,
   });
@@ -223,6 +226,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     const approve = within(dialog).getByRole("button", { name: "Duyệt" });
     expect(approve).toBeDisabled();
     await user.type(
@@ -248,6 +252,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     expect(within(dialog).getByLabelText("Số màu")).toHaveAttribute("placeholder", "3");
     expect(
       within(dialog).getByText(
@@ -269,6 +274,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     expect(within(dialog).getByText(/4 màu, cách in cho tối đa 3/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeDisabled();
   });

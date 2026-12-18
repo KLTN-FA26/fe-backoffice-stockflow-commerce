@@ -13,6 +13,8 @@ export function useQuoteLineState(
   skus: readonly CustomerSku[],
   skuLocked: boolean,
   unitsPerCarton: number | null,
+  /** The BE's suggested carton price of the line (a blank price is saved at it, ADR-0021). */
+  suggestedCartonPrice: number | null = null,
 ) {
   const { control, setValue, getValues } = form;
   const line = useWatch({ control, name: `lines.${index}` });
@@ -33,6 +35,6 @@ export function useQuoteLineState(
   }, [unitsPerCarton, index, getValues, setValue]);
   const cartons = Number(line?.cartons);
   const units = unitsPerCarton && cartons > 0 ? cartons * unitsPerCarton : null;
-  const amount = line ? formLineAmount(line, unitsPerCarton) : null;
+  const amount = line ? formLineAmount(line, unitsPerCarton, suggestedCartonPrice) : null;
   return { line, sku, takenElsewhere, units, amount };
 }

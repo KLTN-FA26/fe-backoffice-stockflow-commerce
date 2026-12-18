@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 
 import { UI_LABELS } from "@/constants";
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
 import { SETTINGS_TABLE } from "@/constants/settings-table";
 
 import { SettingsTable } from "./SettingsTable";

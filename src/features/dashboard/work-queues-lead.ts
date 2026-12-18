@@ -17,6 +17,7 @@ import {
 } from "@/constants/sales-owner";
 
 import { row } from "./work-queue-row";
+import { costSheetsExpiringRow } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
@@ -55,6 +56,11 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           CONTRACT_ESIGN_PATHS.route,
         ),
       ],
+    },
+    {
+      // Quản lý kinh doanh chỉ theo dõi (Kế toán gia hạn) — giá vốn hết hạn làm báo giá mới thiếu giá sàn
+      key: "costing",
+      rows: [costSheetsExpiringRow()],
     },
     {
       key: "needs-assignment",

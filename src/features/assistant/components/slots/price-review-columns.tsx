@@ -1,4 +1,4 @@
-import { PRICE_LINE_FLAG_LABELS } from "@/constants/labels-assistant";
+import { PRICE_LINE_FLAG_LABELS, PRICE_REFERENCE_LABELS } from "@/constants/labels-assistant";
 import { ASSISTANT_PRICE_REVIEW_LABELS as L } from "@/constants/labels-assistant-slots";
 
 import { formatDate } from "@/lib/format/date";
@@ -24,7 +24,7 @@ function Price({ value }: { value: number | null | undefined }) {
   );
 }
 
-/** Chênh lệch so với giá tham chiếu (%, có dấu), âm là thấp hơn. Không tô màu: tín hiệu nằm ở chip của cột "Cờ". */
+/** Chênh lệch so với giá tham chiếu (giá đề xuất, không có thì giá bán gần nhất — BE `reference`; %, có dấu), âm là thấp hơn. Không tô màu: tín hiệu nằm ở chip của cột "Cờ". */
 function Delta({ value }: { value: number | null | undefined }) {
   if (value == null) return <span className="text-ink-tertiary">{DASH}</span>;
   const signed = `${value > 0 ? "+" : ""}${formatDecimal(value, 2)}`;
@@ -53,16 +53,16 @@ export function priceReviewColumns(): ColumnDef<PriceReviewLine>[] {
       cell: (row) => <Price value={row.quotedUnitPrice} />,
     },
     {
-      key: "customer",
-      header: C.customer,
+      key: "floor",
+      header: C.floor,
       align: "right",
-      cell: (row) => <Price value={row.customerPrice} />,
+      cell: (row) => <Price value={row.floorUnitPrice} />,
     },
     {
-      key: "standard",
-      header: C.standard,
+      key: "suggested",
+      header: C.suggested,
       align: "right",
-      cell: (row) => <Price value={row.standardPrice} />,
+      cell: (row) => <Price value={row.suggestedUnitPrice} />,
     },
     {
       key: "lastSold",
@@ -90,7 +90,16 @@ export function priceReviewColumns(): ColumnDef<PriceReviewLine>[] {
       key: "delta",
       header: C.delta,
       align: "right",
-      cell: (row) => <Delta value={row.deltaVsReference} />,
+      cell: (row) => (
+        <div className="flex flex-col items-end">
+          <Delta value={row.deltaVsReference} />
+          {row.reference && (
+            <span className="text-ink-tertiary text-xs">
+              {PRICE_REFERENCE_LABELS[row.reference]}
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: "flags",

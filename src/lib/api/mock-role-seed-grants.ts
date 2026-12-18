@@ -1,19 +1,17 @@
 /**
  * Quyền của ba vai trò BE dùng cho tài khoản demo (USE_MOCK=true), chép NGUYÊN VĂN từ `identity.role_permission` sau khi chạy
- * toàn bộ migration của BE tới V20270308000100 (baseline V20261111000000 + mọi migration identity sau đó). Không suy từ tên
+ * toàn bộ migration của BE tới V20270308000100 (riêng mã của đợt báo giá theo giá vốn: tới V20270420002410) (baseline V20261111000000 + mọi migration identity sau đó). Không suy từ tên
  * vai trò, không thêm bớt tay: muốn đổi thì chạy lại migration BE và chép lại danh sách.
  */
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-/** `SALES_STAFF` — 117 mã (V20270314000100 thu `product-products` / `product-variants` CREATE + UPDATE, docs 01 §2). */
+/** `SALES_STAFF` — 118 mã (V20270314000100 thu `product-products` / `product-variants` CREATE + UPDATE, docs 01 §2; đợt báo giá theo giá vốn: bỏ `catalog-customer-prices`, `sales-pricing-settings`, thêm `sales-cost-requests`, `sales-customer-history`). */
 const SALES_STAFF: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
   "assistant-conversations:READ",
   "assistant-conversations:VIEW_PAGE",
-  "catalog-customer-prices:READ",
-  "catalog-customer-prices:VIEW_PAGE",
   "catalog-standard-prices:READ",
   "catalog-standard-prices:VIEW_PAGE",
   "chat-canned-responses:CREATE",
@@ -87,6 +85,10 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "sales-contracts:CREATE",
   "sales-contracts:READ",
   "sales-contracts:UPDATE",
+  "sales-cost-requests:CREATE",
+  "sales-cost-requests:READ",
+  "sales-cost-requests:UPDATE",
+  "sales-customer-history:READ",
   "sales-freight-budget-settings:READ",
   "sales-leads:READ",
   "sales-leads:UPDATE",
@@ -105,7 +107,6 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "sales-orders:READ",
   "sales-orders:UPDATE",
   "sales-orders:VIEW_PAGE",
-  "sales-pricing-settings:READ",
   "sales-quote-conversions:CREATE",
   "sales-quote-shipping-estimates:CREATE",
   "sales-quote-shipping-estimates:READ",
@@ -127,18 +128,13 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `SALES_MANAGER` — 142 mã (mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ). */
+/** `SALES_MANAGER` — 149 mã (mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ; V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn thay bảng giá khách và cài đặt giá). */
 const SALES_MANAGER: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
   "assistant-conversations:READ",
   "assistant-conversations:VIEW_PAGE",
   "assistant-usage:READ",
-  "catalog-customer-prices:CREATE",
-  "catalog-customer-prices:DELETE",
-  "catalog-customer-prices:READ",
-  "catalog-customer-prices:UPDATE",
-  "catalog-customer-prices:VIEW_PAGE",
   "catalog-listings:UPDATE",
   "catalog-standard-prices:CREATE",
   "catalog-standard-prices:DELETE",
@@ -230,10 +226,14 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "production-order-sends:READ",
   "production-orders:READ",
   "production-orders:VIEW_PAGE",
+  "production-plate-sets:READ",
+  "production-plate-sets:VIEW_PAGE",
   "production-schedule:READ",
   "production-schedule:VIEW_PAGE",
   "reporting-finance:READ",
   "reporting-finance:VIEW_PAGE",
+  "reporting-margins:READ",
+  "reporting-margins:VIEW_PAGE",
   "reporting-receivables:EXPORT",
   "reporting-receivables:READ",
   "reporting-receivables:VIEW_PAGE",
@@ -245,18 +245,26 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "sales-contract-signatures:APPROVE",
   "sales-contract-terms:APPROVE",
   "sales-contracts:READ",
+  "sales-cost-requests:CREATE",
+  "sales-cost-requests:READ",
+  "sales-cost-requests:UPDATE",
+  "sales-cost-sheets:READ",
+  "sales-cost-sheets:VIEW_PAGE",
+  "sales-customer-history-margins:READ",
+  "sales-customer-history:READ",
   "sales-freight-budget-settings:READ",
   "sales-freight-budget-settings:UPDATE",
   "sales-leads:READ",
   "sales-leads:UPDATE",
+  "sales-margin-policies:READ",
+  "sales-margin-policies:UPDATE",
+  "sales-margin-policies:VIEW_PAGE",
   "sales-order-delivery-batches:READ",
   "sales-order-shipping-warehouses:READ",
   "sales-orders:READ",
   "sales-orders:VIEW_PAGE",
   "sales-owner-change-requests:APPROVE",
   "sales-owner-change-requests:READ",
-  "sales-pricing-settings:READ",
-  "sales-pricing-settings:UPDATE",
   "sales-producers:READ",
   "sales-producers:VIEW_PAGE",
   "sales-quote-price-approvals:APPROVE",
@@ -273,7 +281,7 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `PRODUCTION_COORDINATOR` — 33 mã. */
+/** `PRODUCTION_COORDINATOR` — 40 mã (V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn). */
 const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "assistant-conversations:CREATE",
   "assistant-conversations:READ",
@@ -296,8 +304,15 @@ const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "production-orders:READ",
   "production-orders:UPDATE",
   "production-orders:VIEW_PAGE",
+  "production-plate-sets:READ",
+  "production-plate-sets:UPDATE",
+  "production-plate-sets:VIEW_PAGE",
   "production-schedule:READ",
   "production-schedule:VIEW_PAGE",
+  "sales-cost-sheets:READ",
+  "sales-cost-sheets:VIEW_PAGE",
+  "sales-margin-policies:READ",
+  "sales-margin-policies:VIEW_PAGE",
   "sales-order-delivery-batches:READ",
   "sales-order-shipping-warehouses:READ",
   "sales-orders:READ",

@@ -1,30 +1,25 @@
 /**
- * Duyệt giá báo giá cho mock (kltn-docs 14 BR-10 sửa ngày 2026-11-26; BE `QuotePriceCheck`, `QuotePriceReviews`,
- * `QuoteService.send / approvePrice / rejectPrice / withdrawPriceReview`). Mỗi bậc giá của mỗi dòng đo với giá tham
- * chiếu ở chính điểm bắt đầu của bậc: giá riêng của khách cho SKU (nếu đã có bậc ở đó), không có thì giá chuẩn của quy
- * cách SKU được làm từ đó. Thấp hơn quá ngưỡng (10%) hoặc không có tham chiếu → phải duyệt. Người gửi duyệt không tự
+ * Duyệt giá báo giá cho mock (ADR-0021; BE `QuoteFloorCheck`, `QuotePriceReviews`, `QuoteService.send / approvePrice /
+ * rejectPrice / withdrawPriceReview`). Mỗi bậc giá của mỗi dòng đo với khung giá từ giá vốn của SKU ở chính điểm bắt đầu
+ * của bậc (`mock-cost-store`): dưới giá sàn → phải duyệt; không có giá vốn → gửi bị từ chối. Người gửi duyệt không tự
  * duyệt / từ chối (403 QUOTE_PRICE_REVIEW_SELF). Thông báo lấy theo `messages_vi.properties` (`refusal.quote.*`).
  */
 
-import { findCustomerPrice } from "./mock-customer-price-store";
+import { mockBandAt, mockNeedsApproval, mockVerdict } from "./mock-cost-store";
+import { measureNow } from "./mock-quote-price-margins";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
-import { wf02Sku } from "./mock-quote-seed";
-import { findStandardPrice } from "./mock-standard-price-store";
+import { requotedFromOf } from "./mock-requote-store";
 import { text } from "./mock-route-utils";
 
+import type { PriceCheckVerdict } from "@/constants/quote-costing";
+import type { MockMarginFigure } from "./mock-quote-price-margins";
 import type { MockQuote } from "./mock-quote-store";
 
-/** BE `stockflow.quotes.price-approval-percent` (application.yml, mặc định 10). */
-export const PRICE_APPROVAL_PERCENT = 10;
 const REASON_MAX = 500;
+/** BE policy `priceReviewDueHours` (seed 8): a review's deadline after its submission. */
+const PRICE_REVIEW_DUE_HOURS = 8;
 
-type Source = "CUSTOMER_PRICE" | "STANDARD_PRICE";
 type Outcome = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
-
-interface Break {
-  minQuantity: number;
-  unitPrice: number;
-}
 
 export interface MockPriceCheckLine {
   lineNo: number;
@@ -34,9 +29,10 @@ export interface MockPriceCheckLine {
   tiers: {
     minQuantity: number;
     unitPrice: number;
-    referencePrice: number | null;
-    source: Source | null;
-    discountPercent: number | null;
+    floorUnitPrice: number | null;
+    suggestedUnitPrice: number | null;
+    costValidUntil: string | null;
+    verdict: PriceCheckVerdict;
     needsApproval: boolean;
   }[];
 }
@@ -45,15 +41,29 @@ export interface MockPriceReview {
   id: string;
   revision: number;
   outcome: Outcome;
-  thresholdPercent: number;
   submittedAt: string;
   submittedBy: string;
   submittedByName: string | null;
+  dueAt: string;
   decidedAt: string | null;
   decidedBy: string | null;
   decidedByName: string | null;
-  reason: string | null;
+  note: string | null;
   lines: MockPriceCheckLine[];
+  /** BE `quote_price_review.note_to_sales`: Sales read an approval's note only when true. */
+  noteToSales?: boolean;
+  /** Cost, floor, zone of every break at submission / approval (BE review stages SUBMITTED / APPROVED). */
+  submittedFigures?: MockMarginFigure[];
+  approvedFigures?: MockMarginFigure[];
+}
+
+/** BE `QuoteService` view: an approval's note reaches the quote only when the approver showed it to Sales. */
+function asSalesRead(review: MockPriceReview | null) {
+  if (!review) return null;
+  const { noteToSales, submittedFigures, approvedFigures, ...view } = review;
+  void submittedFigures;
+  void approvedFigures;
+  return review.outcome === "APPROVED" && !noteToSales ? { ...view, note: null } : view;
 }
 
 /** Người đang gọi API (mock: tài khoản demo đang đăng nhập; không có thì Sale demo). */
@@ -62,47 +72,22 @@ export interface MockActor {
   name: string | null;
 }
 
-/** BE `Reference.priceAt`: giá của bậc đã bắt đầu tới số thùng này; null dưới bậc đầu. */
-function priceAt(breaks: readonly Break[], cartons: number): number | null {
-  let price: number | null = null;
-  for (const b of [...breaks].sort((x, y) => x.minQuantity - y.minQuantity)) {
-    if (b.minQuantity > cartons) break;
-    price = b.unitPrice;
-  }
-  return price;
-}
-
-const asBreaks = (tiers: readonly { minQuantity: number; unitPrice: string }[]): Break[] =>
-  tiers.map((t) => ({ minQuantity: t.minQuantity, unitPrice: Number(t.unitPrice) }));
-
-/** BE `QuotePriceCheck.of` — `discountPercent` 2 số lẻ (HALF_UP), âm khi cao hơn tham chiếu. */
+/**
+ * BE `QuoteFloorCheck` over the quote's lines (each break at its own first carton). `ready` false while a break has no
+ * band; `plateFees` empty — the mock has no plate sets (package P5 adds them).
+ */
 export function priceCheckOf(quote: MockQuote) {
   const lines: MockPriceCheckLine[] = quote.lines.map((line) => {
-    const own = findCustomerPrice(quote.customerId, line.sku);
-    const sourceSku = wf02Sku(line.sku)?.sourceSku;
-    const standard = sourceSku ? findStandardPrice(sourceSku) : null;
     const tiers = line.tiers.map((tier) => {
-      const fromOwn = own ? priceAt(asBreaks(own.tiers), tier.minQuantity) : null;
-      const fromStandard =
-        fromOwn === null && standard ? priceAt(asBreaks(standard.tiers), tier.minQuantity) : null;
-      const reference = fromOwn ?? fromStandard;
-      if (reference === null) {
-        return {
-          ...tier,
-          referencePrice: null,
-          source: null,
-          discountPercent: null,
-          needsApproval: true,
-        };
-      }
-      const discount = Math.round(((reference - tier.unitPrice) * 10_000) / reference) / 100;
+      const reading = mockBandAt(line.sku, tier.minQuantity);
+      const verdict = mockVerdict(reading, tier.unitPrice);
       return {
         ...tier,
-        referencePrice: reference,
-        source: (fromOwn !== null ? "CUSTOMER_PRICE" : "STANDARD_PRICE") as Source,
-        discountPercent: discount,
-        // So đúng như BE: (tham chiếu − giá) × 100 > ngưỡng × tham chiếu; con số làm tròn chỉ để hiện.
-        needsApproval: (reference - tier.unitPrice) * 100 > PRICE_APPROVAL_PERCENT * reference,
+        floorUnitPrice: reading.band?.floor ?? null,
+        suggestedUnitPrice: reading.band?.suggested ?? null,
+        costValidUntil: reading.band?.costValidUntil ?? null,
+        verdict,
+        needsApproval: mockNeedsApproval(verdict),
       };
     });
     return {
@@ -114,41 +99,47 @@ export function priceCheckOf(quote: MockQuote) {
     };
   });
   return {
-    thresholdPercent: PRICE_APPROVAL_PERCENT,
     needsApproval: lines.some((l) => l.needsApproval),
+    ready: lines.every((l) => l.tiers.every((t) => t.floorUnitPrice !== null)),
+    snapshot: false,
     lines,
+    plateFees: [],
   };
 }
 
-const latest = (quote: MockQuote): MockPriceReview | null => quote.priceReviews?.at(-1) ?? null;
+export const latest = (quote: MockQuote): MockPriceReview | null =>
+  quote.priceReviews?.at(-1) ?? null;
 
 /** BE `QuoteResponse`: cờ chờ duyệt, lần gửi duyệt gần nhất, kiểm tra giá của bản nháp (chỉ DRAFT). */
 export function priceReviewView(quote: MockQuote) {
   return {
     priceReviewPending: quote.priceReviewPending ?? false,
-    priceReview: latest(quote),
+    priceReview: asSalesRead(latest(quote)),
     priceCheck: quote.status === "DRAFT" ? priceCheckOf(quote) : null,
+    requotedFrom: requotedFromOf(quote.id),
   };
 }
 
 /** BE `QuoteService.send`, nhánh 14 BR-10: nháp ở lại DRAFT, chờ duyệt, với số liệu lúc gửi. */
 export function submitForPriceReview(quote: MockQuote, actor: MockActor): MockQuote {
   const check = priceCheckOf(quote);
+  const submittedAt = new Date();
   quote.priceReviews = [
     ...(quote.priceReviews ?? []),
     {
       id: crypto.randomUUID(),
       revision: quote.revision,
       outcome: "PENDING",
-      thresholdPercent: check.thresholdPercent,
-      submittedAt: new Date().toISOString(),
+      submittedAt: submittedAt.toISOString(),
       submittedBy: actor.id,
       submittedByName: actor.name,
+      dueAt: new Date(submittedAt.getTime() + PRICE_REVIEW_DUE_HOURS * 3_600_000).toISOString(),
       decidedAt: null,
       decidedBy: null,
       decidedByName: null,
-      reason: null,
+      note: null,
       lines: check.lines,
+      submittedFigures: measureNow(quote) ?? [],
     },
   ];
   quote.priceReviewPending = true;
@@ -200,7 +191,7 @@ export function decide(
   review.decidedAt = new Date().toISOString();
   review.decidedBy = actor.id;
   review.decidedByName = actor.name;
-  review.reason = reason;
+  review.note = reason;
   quote.priceReviewPending = false;
 }
 

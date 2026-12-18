@@ -9,11 +9,12 @@ import {
   pendingMergeAsksSuffix,
   QUOTE_AMENDMENT_ERROR_MESSAGES,
 } from "@/constants/labels-quote-amendment";
+import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import { QUOTE_PROJECT_ERROR_MESSAGES } from "@/constants/labels-quote-project";
 import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
 
 import { ApiError } from "@/lib/api/error";
-import { GENERIC_API_ERROR, serverErrorMessage } from "@/lib/api/error-message";
+import { GENERIC_API_ERROR, localizedServerErrorMessage } from "@/lib/api/error-message";
 import { mergeConflictDetails } from "@/lib/domain/merge-conflict";
 import { amendmentErrorFallback } from "@/lib/domain/quote-supplement";
 import { salesOwnerErrorMessage } from "@/lib/references/sales-owner-access";
@@ -53,6 +54,8 @@ export const QUOTE_ERROR_FALLBACKS: Readonly<Record<string, string>> = {
   ...QUOTE_PROJECT_ERROR_MESSAGES,
   // Gộp vào báo giá, báo giá bổ sung (flow audit 2026-12-03 §4, §6).
   ...QUOTE_AMENDMENT_ERROR_MESSAGES,
+  // Giá theo khung giá từ giá vốn (ADR-0021, BE PR #680).
+  ...QUOTE_FORM_PRICING_LABELS.errors,
 };
 
 /**
@@ -71,7 +74,11 @@ export function quoteErrorMessage(error: unknown, ownerName?: string | null): st
   const fallback =
     amendmentErrorFallback(error) ??
     (error instanceof ApiError ? QUOTE_ERROR_FALLBACKS[error.code] : undefined);
-  const message = serverErrorMessage(error, QUOTE_ERROR_OVERRIDES, fallback ?? GENERIC_API_ERROR);
+  const message = localizedServerErrorMessage(
+    error,
+    QUOTE_ERROR_OVERRIDES,
+    fallback ?? GENERIC_API_ERROR,
+  );
   if (error instanceof ApiError && error.code === "QUOTE_MERGE_ASK_PENDING")
     return `${message.replace(/[.\s]+$/, "")}${pendingAsks(error)}.`;
   return error instanceof ApiError && error.code === "SKU_NOT_SELLABLE"
@@ -129,8 +136,15 @@ export const QUOTE_FREIGHT_EDIT_CODES = [
   "QUOTE_SHIPPING_SURCHARGE_MISSING",
 ] as const;
 
-/** Lỗi gửi báo giá khi phí khuôn / giá dòng còn thiếu → đưa con trỏ về ô phí (plan §4). */
-export const QUOTE_PRICE_MISSING_CODES = ["QUOTE_PLATE_FEE_MISSING", "QUOTE_NOT_PRICED"] as const;
+/**
+ * Lỗi gửi báo giá khi phí khuôn / giá dòng còn thiếu, hay phí khuôn của SKU không được tính nữa (ADR-0021,
+ * `QuoteService.requirePlateFees`) → về form sửa (plan §4).
+ */
+export const QUOTE_PRICE_MISSING_CODES = [
+  "QUOTE_PLATE_FEE_MISSING",
+  "QUOTE_PLATE_FEE_REORDER",
+  "QUOTE_NOT_PRICED",
+] as const;
 
 export function isQuoteErrorCode(error: unknown, codes: readonly string[]): boolean {
   return error instanceof ApiError && codes.includes(error.code);

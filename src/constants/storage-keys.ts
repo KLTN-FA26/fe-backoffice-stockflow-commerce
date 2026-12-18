@@ -18,7 +18,6 @@ export const STORAGE_KEYS = {
   adminPickingConfig: "stockflow:admin:picking:config",
   adminCustomersConfig: "stockflow:admin:customers:config",
   adminCustomersColumns: "stockflow:admin:customers:columns",
-  adminCustomerPricesColumns: "stockflow:admin:customer-prices:columns",
   adminStandardPricesColumns: "stockflow:admin:standard-prices:columns",
   adminQuotesConfig: "stockflow:admin:quotes:config",
   adminQuotesColumns: "stockflow:admin:quotes:columns",
@@ -79,4 +78,11 @@ export const STORAGE_KEYS = {
    * `${chatDraft}:${conversationId}`. Cá nhân, chỉ trên máy này, xoá khi gửi.
    */
   chatDraft: "stockflow:admin:chat:draft",
+  /** Quote round (cost sheets, cost requests, plate sets, margin report): rows / page and visible columns. */
+  adminCostSheetsConfig: "stockflow:admin:cost-sheets:config",
+  adminCostSheetsColumns: "stockflow:admin:cost-sheets:columns",
+  adminCostRequestsConfig: "stockflow:admin:cost-requests:config",
+  adminPlateSetsConfig: "stockflow:admin:plate-sets:config",
+  adminPlateSetsColumns: "stockflow:admin:plate-sets:columns",
+  adminMarginReportConfig: "stockflow:admin:reports:margins:config",
 } as const;

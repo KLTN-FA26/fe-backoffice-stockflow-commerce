@@ -13,7 +13,9 @@ import {
   CUSTOMER_ID,
   DESIGN_ID,
   fillCustomerSku,
+  fillPlateCost,
   PENDING_DESIGN,
+  plateOptionsRoute,
   skuCheckRoute,
   TYPED_SKU,
 } from "./fixtures";
@@ -52,6 +54,7 @@ function detailRoutes(design: unknown = PENDING_DESIGN): RouteTable {
       ]),
     [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
     ...skuCheckRoute(DESIGN_ID),
+    ...plateOptionsRoute(DESIGN_ID),
   };
 }
 
@@ -77,6 +80,7 @@ async function confirmApprove(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole("button", { name: "Duyệt" }));
   const dialog = await screen.findByRole("dialog");
   await fillCustomerSku(user, dialog);
+  await fillPlateCost(user, dialog);
   // Lúc gõ chỉ kiểm mã; quy cách có cấp được SKU không thì BE kiểm lúc duyệt → không báo "dùng được" gây hiểu nhầm.
   expect(within(dialog).queryByText("SKU dùng được")).not.toBeInTheDocument();
   await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
@@ -102,6 +106,7 @@ describe("Màn quyết định", () => {
       version: 7,
       approved: true,
       customerSku: TYPED_SKU,
+      plateChoice: { kind: "NEW", cost: 1200000 },
     });
     expect(success).toHaveBeenCalledWith("Đã duyệt — SKU riêng KH-LY-0001");
     expect(detailGets(api)).toBe(1);
@@ -124,6 +129,7 @@ describe("Màn quyết định", () => {
     expect(notes).toHaveValue("");
     await user.type(notes, "  In đúng màu  ");
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(reviewUrl, {
@@ -131,6 +137,7 @@ describe("Màn quyết định", () => {
         approved: true,
         notes: "In đúng màu",
         customerSku: TYPED_SKU,
+        plateChoice: { kind: "NEW", cost: 1200000 },
       }),
     );
   });
@@ -219,12 +226,14 @@ describe("Màn quyết định", () => {
     await act(() => client.invalidateQueries({ queryKey: designKeys.detail(DESIGN_ID) }));
     await waitFor(() => expect(detailGets(api)).toBe(2));
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post).toHaveBeenCalledWith(reviewUrl, {
       version: 7,
       approved: true,
       customerSku: TYPED_SKU,
+      plateChoice: { kind: "NEW", cost: 1200000 },
     });
     expect(await screen.findByText(/xem lại bộ file rồi quyết định lại/)).toBeInTheDocument();
   });

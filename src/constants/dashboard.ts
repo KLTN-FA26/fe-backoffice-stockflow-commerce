@@ -128,6 +128,10 @@ export const WORK_QUEUE_API = {
   releasableBatches: "/orders/releasable-batches",
   /** Soát luồng L4 (BE-API): danh sách đơn — hàng "Đơn đã xác nhận, cần chọn kho xuất" của Sale. */
   orders: "/orders",
+  /** Đợt báo giá theo giá vốn (BE PR #680): hàng chờ giá vốn, giá vốn đang hiệu lực, bộ khuôn — trang cỡ 1. */
+  costRequests: "/cost-requests",
+  costSheets: "/cost-sheets",
+  plateSets: "/plate-sets",
 } as const;
 
 /** Trang chủ quản trị: đếm người dùng theo trạng thái (trang cỡ 1) và số vai trò (danh sách không phân trang). */
@@ -139,6 +143,13 @@ export const ADMIN_HOME_API = {
 export const WORK_QUEUE_LIMITS = {
   /** "Sắp hết hạn" = hiệu lực còn ≤ chừng này ngày (KE-HOACH §2.3, ghi rõ trên nhãn hàng). */
   expiringWithinDays: 3,
+  /**
+   * "Giá vốn sắp hết hạn": bảng giá vốn còn hiệu lực, hết hạn trong ≤ chừng này ngày — mặc định BE của
+   * `pricing_policy.cost_expiry_notice_days` (V20270420000100), ghi rõ trên nhãn hàng.
+   */
+  costSheetExpiringDays: 7,
+  /** "Khuôn sắp hết hạn": mặc định BE của `plate_setting.expiry_notice_days` (V20270420000800), ghi rõ trên nhãn hàng. */
+  plateSetExpiringDays: 30,
 } as const;
 
 export { ADMIN_HOME_LABELS, WORK_QUEUE_LABELS } from "./labels-work-queue";

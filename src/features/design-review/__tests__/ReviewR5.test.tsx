@@ -12,7 +12,9 @@ import {
   CUSTOMER_ID,
   DESIGN_ID,
   fillCustomerSku,
+  fillPlateCost,
   PENDING_DESIGN,
+  plateOptionsRoute,
   skuCheckRoute,
   TYPED_SKU,
 } from "./fixtures";
@@ -48,6 +50,7 @@ function routes(extra: RouteTable = {}): RouteTable {
     [`${detailUrl}/history`]: () => bePage([]),
     [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
     ...skuCheckRoute(DESIGN_ID),
+    ...plateOptionsRoute(DESIGN_ID),
     ...extra,
   };
 }
@@ -85,6 +88,7 @@ describe("Design review — round 5", () => {
     ).toBeInTheDocument();
     expect(within(dialog).getByText(/Font chưa nhúng — Font Roboto/)).toBeInTheDocument();
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     const confirm = within(dialog).getByRole("button", { name: "Duyệt" });
     expect(confirm).toBeDisabled();
     await user.click(within(dialog).getByLabelText("Tôi đã xem lỗi chặn và vẫn duyệt"));
@@ -95,6 +99,7 @@ describe("Design review — round 5", () => {
         version: 7,
         approved: true,
         customerSku: TYPED_SKU,
+        plateChoice: { kind: "NEW", cost: 1200000 },
       }),
     );
   });
@@ -108,6 +113,7 @@ describe("Design review — round 5", () => {
       await within(dialog).findByText("Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn."),
     ).toBeInTheDocument();
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeEnabled();
   });
 
@@ -122,6 +128,7 @@ describe("Design review — round 5", () => {
     await within(dialog).findByText("Kiểm tra file mô tả thiết kế: đạt, không có lỗi chặn.");
     expect(screen.queryByRole("checkbox", { name: /thiết kế tiếp theo/ })).toBeNull();
     await fillCustomerSku(user, dialog);
+    await fillPlateCost(user, dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/design-review-rounds"));
     expect(api.get.mock.calls.some((call) => call[0] === "/designs/review-queue")).toBe(false);

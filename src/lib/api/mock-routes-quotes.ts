@@ -10,9 +10,12 @@
  * { version })` (test làm vậy). Seed không có báo giá nào đang chờ khách.
  */
 
-import { QUOTE_API_STATUSES } from "@/constants";
+import { QUOTE_API_STATUSES, QUOTE_PERMISSIONS } from "@/constants";
+import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
 import { registerMockRoute } from "./mock-adapter";
+import { permissionGuard } from "./mock-permission-guard";
+import { mockPriceCheck } from "./mock-price-check";
 import {
   acceptQuote,
   cancelQuote,
@@ -24,12 +27,7 @@ import {
   sendQuote,
   withdrawQuote,
 } from "./mock-quote-rules";
-import {
-  approveQuotePrice,
-  mockActor,
-  rejectQuotePrice,
-  withdrawQuotePriceReview,
-} from "./mock-quote-price-actions";
+import { mockActor, withdrawQuotePriceReview } from "./mock-quote-price-actions";
 import { MockRefusal, guarded, refuseNotFound } from "./mock-quote-refusal";
 import { findMockQuote, mockQuotes, quoteRow, quoteView, statusAt } from "./mock-quote-store";
 import {
@@ -176,6 +174,10 @@ const actorAction = (
   });
 
 export function registerQuoteMockRoutes(): void {
+  // ADR-0021 (`QuotePriceCheckController`, `sales-quotes:READ`): before `/quotes/:id` patterns
+  registerMockRoute("POST", QUOTE_PRICE_CHECK.path, (config) =>
+    permissionGuard(QUOTE_PERMISSIONS.read, () => mockPriceCheck(bodyOf(config))),
+  );
   registerMockRoute("GET", "/quotes", guarded(list));
   registerMockRoute("GET", "/quotes/status-counts", guarded(statusCounts));
   registerMockRoute(
@@ -187,8 +189,7 @@ export function registerQuoteMockRoutes(): void {
   registerMockRoute("PUT", "/quotes/:id", action(editQuote));
   registerMockRoute("GET", "/quotes/:id/document", guarded(documentOf));
   registerMockRoute("POST", "/quotes/:id/sending", actorAction(sendQuote));
-  registerMockRoute("POST", "/quotes/:id/price-approval", actorAction(approveQuotePrice));
-  registerMockRoute("POST", "/quotes/:id/price-rejection", actorAction(rejectQuotePrice));
+  // `/price-approval`, `/price-rejection`, `/price-review/margins`: `mock-routes-price-review.ts` (quote round block)
   registerMockRoute(
     "POST",
     "/quotes/:id/price-review-withdrawal",

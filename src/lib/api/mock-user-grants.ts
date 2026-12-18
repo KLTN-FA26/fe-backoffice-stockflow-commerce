@@ -26,7 +26,12 @@ import {
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
-  CUSTOMER_PRICE_PERMISSIONS,
+  COST_REQUEST_PERMISSIONS,
+  COST_SHEET_PERMISSIONS,
+  CUSTOMER_HISTORY_PERMISSIONS,
+  MARGIN_POLICY_PERMISSIONS,
+  MARGIN_REPORT_PERMISSIONS,
+  PLATE_SET_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CYCLE_COUNT_PERMISSIONS,
   DESIGN_PERMISSIONS,
@@ -80,7 +85,6 @@ import {
   WAREHOUSE_LOCATION_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants/permissions";
-import { PRICING_SETTINGS_PERMISSIONS } from "@/constants/pricing-settings";
 import { RETURN_RECEIPT_APPROVAL_PERMISSIONS } from "@/constants/returns";
 import {
   OWNER_CHANGE_REQUEST_PERMISSIONS,
@@ -240,12 +244,8 @@ const SP = STOCK_PACKAGE_PERMISSIONS;
 const STOCK_PACKAGE_READ = [SP.viewPage, SP.read];
 const STOCK_PACKAGE_STAFF = [...STOCK_PACKAGE_READ, SP.create];
 const STOCK_PACKAGE_ALL = Object.values(SP);
-// Seed BE V20261017000510 (catalog-customer-prices): ECOMMERCE_ADMIN đủ quyền, SALES_STAFF VIEW_PAGE + READ,
-// ORDER_COORDINATOR chỉ READ (không VIEW_PAGE — khoảng trống của seed BE, giữ nguyên ở mock). Seed
-// V20260919001600: customer-customers cho ECOMMERCE_ADMIN / SALES_STAFF — FE chỉ dùng READ (ô chọn khách).
-// Chỉ cấp mã FE khai báo (DELETE của BE chưa dùng ở FE).
-const CP = CUSTOMER_PRICE_PERMISSIONS;
-const CUSTOMER_PRICE_ALL = Object.values(CP);
+// Seed V20260919001600: customer-customers cho ECOMMERCE_ADMIN / SALES_STAFF — FE chỉ dùng READ (ô chọn khách).
+// (Bảng giá khách `catalog-customer-prices` đã bỏ, V20270420002200.)
 const CUSTOMER_LOOKUP = CUSTOMER_PERMISSIONS.read;
 // Seed BE V20261230000100 (catalog-standard-prices, 13 BR-04 sửa ngày 2026-11-26): SALES_MANAGER và SYSTEM_ADMIN đủ
 // quyền, SALES_STAFF VIEW_PAGE + READ. Duyệt giá báo giá (`sales-quote-price-approvals:APPROVE`, 14 BR-10): SALES_MANAGER
@@ -384,13 +384,11 @@ const SALES_WF02 = [
   ...LEGAL_PROFILE_ALL,
   // V20270203000130 (VC-14): Sale xem tham số vận chuyển (bảng giá theo khoảng cách), không sửa
   FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
-  PRICING_SETTINGS_PERMISSIONS.read,
 ];
 // V20270203000130 (HOP-DONG-API §2.1): SYSTEM_ADMIN giữ đủ mã công tắc ghép đơn (VC-13); BE #569 bỏ các mã ngân sách / duyệt
 // vượt / lãi lỗ
 const FREIGHT_ALL = [
   ...Object.values(FREIGHT_BUDGET_SETTING_PERMISSIONS),
-  ...Object.values(PRICING_SETTINGS_PERMISSIONS),
   ...Object.values(CONSOLIDATION_SETTING_PERMISSIONS),
 ];
 // Sale phụ trách khách (hợp đồng sales-owner §Permissions): Sale xem người phụ trách, lập / huỷ lịch thay của mình, xử lý
@@ -448,7 +446,6 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...Object.values(WAREHOUSE_LOCATION_PERMISSIONS),
     ...SHIP,
     ...ITEM_ALL,
-    ...CUSTOMER_PRICE_ALL,
     CUSTOMER_LOOKUP,
     ...STOCK_PACKAGE_ALL,
     ...PAY_ACCOUNTANT_ALL,
@@ -533,6 +530,16 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // thao tác sửa phiếu cần UPDATE nên không hiện
     GOODS_RECEIPT_PERMISSIONS.viewPage,
     GOODS_RECEIPT_PERMISSIONS.read,
+    // V20270420000400, V20270420002410 (đợt báo giá theo giá vốn): Kế toán nhập giá vốn; xem chính sách biên, bộ khuôn,
+    // yêu cầu giá vốn, báo cáo biên, lịch sử khách kèm biên
+    ...Object.values(COST_SHEET_PERMISSIONS),
+    MARGIN_POLICY_PERMISSIONS.viewPage,
+    MARGIN_POLICY_PERMISSIONS.read,
+    PLATE_SET_PERMISSIONS.viewPage,
+    PLATE_SET_PERMISSIONS.read,
+    COST_REQUEST_PERMISSIONS.read,
+    ...Object.values(MARGIN_REPORT_PERMISSIONS),
+    ...Object.values(CUSTOMER_HISTORY_PERMISSIONS),
   ],
   // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
   // BE xoá, V20270314000100)
@@ -544,7 +551,6 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...Object.values(PRODUCT_TAXONOMY_PERMISSIONS),
     ...Object.values(CATALOG_LISTING_PERMISSIONS),
     ...Object.values(SUPPLIER_PERMISSIONS),
-    ...CUSTOMER_PRICE_ALL,
     CUSTOMER_LOOKUP,
   ],
   // Vòng kiểm 3 (S1, P1): Sale, Quản lý kinh doanh và Điều phối sản xuất nhận đúng quyền của vai trò trong seed BE (chép từ
@@ -573,8 +579,6 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     WAREHOUSE_READ,
     ...SHIP,
     ...ITEM_READ,
-    // ORDER_COORDINATOR: chỉ READ — không VIEW_PAGE / customer-customers:READ nên không vào được màn bảng giá
-    CP.read,
   ],
 };
 

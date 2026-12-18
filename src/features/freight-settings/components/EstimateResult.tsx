@@ -1,4 +1,4 @@
-import { PRICING_LABELS as L } from "@/constants/labels-pricing-settings";
+import { SETTINGS_LABELS as L } from "@/constants/labels-settings";
 import { PRICING_COLUMNS as C, PRICING_PAGES as PAGES } from "@/constants/settings-table";
 
 import { formatMoney } from "@/lib/format/money";

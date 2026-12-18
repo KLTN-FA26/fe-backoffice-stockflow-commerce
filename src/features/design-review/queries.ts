@@ -11,6 +11,7 @@ import {
   getArtifactPreflight,
   getArtifactViewUrl,
   getDesign,
+  getPlateOptions,
   getReviewRound,
   listDesignArtifacts,
   listDesignHistory,
@@ -35,6 +36,7 @@ export const designKeys = {
   viewLink: (id: string, artifactId: string) =>
     [...designKeys.design(id), "view-link", artifactId] as const,
   skuCheck: (id: string, sku: string) => [...designKeys.design(id), "sku-check", sku] as const,
+  plateOptions: (id: string) => [...designKeys.design(id), "plate-options"] as const,
 };
 
 /** Vòng duyệt dự án. `all` để invalidate cả danh sách lẫn chi tiết sau khi quyết định. */
@@ -188,4 +190,26 @@ export function useCustomerSkuStates(entries: readonly CustomerSkuEntry[]): Cust
       return { status: "ok", code: l.code, message: null };
     return { status: "checking", code: l.code, message: null };
   });
+}
+
+/**
+ * The plate choices of a design waiting for the coordinator (`GET /designs/{id}/plate-options`), read when the approve
+ * dialog opens. Never kept long: a parent's set can be retired or expire meanwhile, and the approval checks again.
+ */
+const plateOptionsQuery = (id: string, enabled: boolean) => ({
+  queryKey: designKeys.plateOptions(id),
+  queryFn: ({ signal }: { signal?: AbortSignal }) => getPlateOptions(id, signal),
+  staleTime: 0,
+  gcTime: 60_000,
+  retry: false,
+  enabled: enabled && id !== "",
+});
+
+export function usePlateOptions(id: string, enabled: boolean) {
+  return useQuery(plateOptionsQuery(id, enabled));
+}
+
+/** One plate options query per design of a round approval, in the order given. */
+export function usePlateOptionsOf(ids: readonly string[], enabled: boolean) {
+  return useQueries({ queries: ids.map((id) => plateOptionsQuery(id, enabled)) });
 }

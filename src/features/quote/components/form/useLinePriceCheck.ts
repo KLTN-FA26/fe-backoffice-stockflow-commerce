@@ -1,52 +1,126 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useWatch } from "react-hook-form";
 
 import { QUOTE_PERMISSIONS } from "@/constants";
-import { PRICING_KEYS, PRICING_LIMITS } from "@/constants/pricing-settings";
+import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { useCan } from "@/lib/auth";
 
+import { formLinePrice, isNotReadyVerdict, lineVerdictOf } from "../../carton-price";
 import { checkLinePrices } from "../../line-price-check-api";
 
+import type { UseFormReturn } from "react-hook-form";
+import type { PriceCheckFormLine } from "../../carton-price";
+import type { LinePriceVerdict } from "../../selectors";
+import type { PriceCheckTierResponse, QuoteFormValues } from "../../types";
+
+/**
+ * Under the quotes root (`QUERY_ROOTS.quotes`): a saved quote, cost sheet, margin override or margin policy invalidates
+ * that root, so a draft's check is asked again with the new band.
+ */
 export const linePriceCheckKeys = {
-  line: (signature: string) => [PRICING_KEYS.check, signature] as const,
+  draft: (signature: string) =>
+    [...QUERY_ROOTS.quotes, QUOTE_PRICE_CHECK.queryKey, signature] as const,
 };
 
-// 14 BR-10 / D111: BE alone chooses reference at this line's cartons and applies the current threshold.
-export function useLinePriceCheck(
+/**
+ * Where the check of the draft stands: `idle` nothing to ask (no customer, no line with a SKU and whole cartons, or no
+ * `sales-quotes:READ`); `checking` the first answer is on its way; `stale` an answer is shown while a newer draft (typed
+ * since, or being asked) waits; `error` the check itself failed; `ready` the answer is the draft as typed.
+ */
+export type PriceCheckStatus = "idle" | "checking" | "stale" | "error" | "ready";
+
+/** One form line's part of the answer (`null` tiers: the line was not asked, or no answer yet). */
+export interface LinePriceCheck {
+  status: PriceCheckStatus;
+  tiers: readonly PriceCheckTierResponse[] | null;
+  /** The suggested carton price of the line's own break (the one a blank price is saved at), when there is a band. */
+  suggested: number | null;
+  verdict: LinePriceVerdict;
+  /** The cartons of the breaks with no cost to price them from (they offer "Xin giá vốn"). */
+  notReadyCartons: number[];
+  error: unknown;
+  retry: () => void;
+}
+
+export interface DraftPriceCheck {
+  status: PriceCheckStatus;
+  lineAt: (index: number) => LinePriceCheck;
+  needsApproval: boolean;
+}
+
+const keyOf = (sku: string) => sku.trim().toUpperCase();
+
+/**
+ * The BE's price check of the whole draft in ONE call (`POST /quotes/price-check`, ADR-0021, `sales-quotes:READ`),
+ * debounced: every line with a SKU and whole cartons, as the save would price it (`formLinePrice`). The answer is matched
+ * to form lines by SKU (one line per SKU, `quoteFormSchema`), so an answer kept while the next one loads still lands on
+ * the right line. The BE alone works the band out; nothing here computes a floor or a suggestion.
+ */
+export function useDraftPriceCheck(
+  form: UseFormReturn<QuoteFormValues>,
   customerId: string,
-  sku: string,
-  cartonsText: string,
-  priceText: string,
-) {
+  unitsPerCartonOf: (sku: string) => number | null,
+): DraftPriceCheck {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
-  const signature = JSON.stringify([customerId, sku, cartonsText, priceText]);
-  const stable = useDebouncedValue(signature, PRICING_LIMITS.debounceMs);
-  const cartons = Number(cartonsText);
-  const cartonPrice = Number(priceText);
-  const ready =
-    canRead &&
-    !!customerId &&
-    !!sku &&
-    cartonsText.trim() !== "" &&
-    priceText.trim() !== "" &&
-    Number.isInteger(cartons) &&
-    cartons > 0 &&
-    Number.isFinite(cartonPrice) &&
-    cartonPrice >= 0;
+  const lines = useWatch({ control: form.control, name: "lines" }) ?? [];
+  const asked: PriceCheckFormLine[] = lines.flatMap((line) => {
+    const sku = keyOf(line.sku ?? "");
+    const request = sku ? formLinePrice(sku, line, unitsPerCartonOf(sku)) : null;
+    return request ? [request] : [];
+  });
+  const signature = JSON.stringify([customerId, asked]);
+  const stable = useDebouncedValue(signature, QUOTE_PRICE_CHECK.debounceMs);
+  const enabled =
+    canRead && !!customerId && asked.length > 0 && asked.length <= QUOTE_PRICE_CHECK.maxLines;
   const query = useQuery({
-    queryKey: linePriceCheckKeys.line(signature),
-    queryFn: ({ signal }) =>
-      checkLinePrices({ customerId, lines: [{ sku, cartons, cartonPrice }] }, signal),
-    enabled: ready && stable === signature,
+    queryKey: linePriceCheckKeys.draft(stable),
+    queryFn: ({ signal }) => {
+      const [id, body] = JSON.parse(stable) as [string, PriceCheckFormLine[]];
+      return checkLinePrices({ customerId: id, lines: body }, signal);
+    },
+    enabled: enabled && stable === signature,
+    placeholderData: keepPreviousData,
     staleTime: 0,
     retry: false,
   });
-  return {
-    ...query,
-    ready,
-    line: ready && stable === signature ? query.data?.lines[0] : undefined,
+  const settled = stable === signature && !query.isPlaceholderData && !query.isFetching;
+  const status: PriceCheckStatus = !enabled
+    ? "idle"
+    : query.isError && settled
+      ? "error"
+      : !query.data
+        ? "checking"
+        : settled
+          ? "ready"
+          : "stale";
+  const data = enabled ? query.data : undefined;
+  const retry = () => void query.refetch();
+  const lineAt = (index: number): LinePriceCheck => {
+    const line = lines[index];
+    const sku = keyOf(line?.sku ?? "");
+    const found = sku && data ? data.tiers.filter((tier) => keyOf(tier.sku) === sku) : [];
+    const tiers = found.length > 0 ? found : null;
+    const cartons = Number(line?.cartons);
+    const own = tiers?.find((tier) => tier.cartons === cartons) ?? tiers?.[0];
+    const asks = !!sku && !!formLinePrice(sku, line ?? {});
+    return {
+      status: asks ? status : "idle",
+      tiers,
+      suggested: own?.suggestedCartonPrice ?? null,
+      verdict: tiers ? lineVerdictOf(tiers) : "unknown",
+      notReadyCartons: [
+        ...new Set(
+          (tiers ?? []).filter((tier) => isNotReadyVerdict(tier.verdict)).map((t) => t.cartons),
+        ),
+      ],
+      error: query.error,
+      retry,
+    };
   };
+  return { status, lineAt, needsApproval: !!data?.needsApproval };
 }

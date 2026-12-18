@@ -18,8 +18,6 @@ const GRANTS_20261129: Record<"sale" | "salesManager" | "accountant", readonly P
     "assistant-conversations:CREATE",
     "assistant-conversations:READ",
     "assistant-conversations:VIEW_PAGE",
-    "catalog-customer-prices:READ",
-    "catalog-customer-prices:VIEW_PAGE",
     "catalog-standard-prices:READ",
     "catalog-standard-prices:VIEW_PAGE",
     "chat-canned-responses:CREATE",
@@ -136,11 +134,6 @@ const GRANTS_20261129: Record<"sale" | "salesManager" | "accountant", readonly P
     "assistant-conversations:READ",
     "assistant-conversations:VIEW_PAGE",
     "assistant-usage:READ",
-    "catalog-customer-prices:CREATE",
-    "catalog-customer-prices:DELETE",
-    "catalog-customer-prices:READ",
-    "catalog-customer-prices:UPDATE",
-    "catalog-customer-prices:VIEW_PAGE",
     "catalog-listings:UPDATE",
     "catalog-standard-prices:CREATE",
     "catalog-standard-prices:DELETE",
@@ -346,6 +339,7 @@ const layout = (groups: readonly NavGroup[]) =>
   groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
 
 /**
+ * `catalog-customer-prices` (V20270420002200) và `sales-pricing-settings` (V20270420002110) đã bỏ khỏi seed.
  * Quyền 29/11 cộng migration V20270203000130 (HOP-DONG-API §2.1) sau BE #569: Sale đọc % dự phòng của ước tính báo giá;
  * Quản lý kinh doanh đọc / sửa % dự phòng và đọc công tắc ghép đơn; các mã duyệt vượt / lãi lỗ đã bỏ.
  */
@@ -353,15 +347,32 @@ const GRANTS: typeof GRANTS_20261129 = {
   sale: [
     ...GRANTS_20261129.sale,
     "sales-freight-budget-settings:READ",
-    "sales-pricing-settings:READ",
+    // Đợt báo giá theo giá vốn (V20270420000400, V20270420002410): Sale xin giá vốn, xem lịch sử khách — không giá vốn
+    "sales-cost-requests:READ",
+    "sales-cost-requests:CREATE",
+    "sales-cost-requests:UPDATE",
+    "sales-customer-history:READ",
   ],
   salesManager: [
     ...GRANTS_20261129.salesManager,
     "fulfillment-consolidation-settings:READ",
     "sales-freight-budget-settings:READ",
-    "sales-pricing-settings:READ",
-    "sales-pricing-settings:UPDATE",
     "sales-freight-budget-settings:UPDATE",
+    // V20270420000400, V20270420002410: QLKD đặt chính sách biên, xem giá vốn, bộ khuôn, báo cáo biên
+    "sales-cost-sheets:VIEW_PAGE",
+    "sales-cost-sheets:READ",
+    "sales-margin-policies:VIEW_PAGE",
+    "sales-margin-policies:READ",
+    "sales-margin-policies:UPDATE",
+    "production-plate-sets:VIEW_PAGE",
+    "production-plate-sets:READ",
+    "sales-cost-requests:READ",
+    "sales-cost-requests:CREATE",
+    "sales-cost-requests:UPDATE",
+    "reporting-margins:VIEW_PAGE",
+    "reporting-margins:READ",
+    "sales-customer-history:READ",
+    "sales-customer-history-margins:READ",
     // V20270325000400 (quyết định 05/12): QLKD xem Tổng quan tài chính của Kế toán; Sổ dòng tiền vẫn không
     "reporting-finance:VIEW_PAGE",
     "reporting-finance:READ",
@@ -374,6 +385,19 @@ const GRANTS: typeof GRANTS_20261129 = {
     // Sổ dòng tiền duyệt 05/12/2026: Kế toán và Admin
     "payment-bank-ledger:VIEW_PAGE",
     "payment-bank-ledger:READ",
+    // V20270420000400, V20270420002410: Kế toán nhập giá vốn, xem chính sách biên, bộ khuôn, báo cáo biên
+    "sales-cost-sheets:VIEW_PAGE",
+    "sales-cost-sheets:READ",
+    "sales-cost-sheets:CREATE",
+    "sales-margin-policies:VIEW_PAGE",
+    "sales-margin-policies:READ",
+    "production-plate-sets:VIEW_PAGE",
+    "production-plate-sets:READ",
+    "sales-cost-requests:READ",
+    "reporting-margins:VIEW_PAGE",
+    "reporting-margins:READ",
+    "sales-customer-history:READ",
+    "sales-customer-history-margins:READ",
   ],
 };
 
@@ -398,6 +422,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "design-quote-requests:Yêu cầu báo giá thiết kế",
           "quotes:Báo giá",
+          "cost-requests:Chờ giá vốn",
           "contracts:Hợp đồng",
           "orders-sales:Đơn hàng",
         ],
@@ -428,11 +453,8 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "products:Sản phẩm & SKU",
           "variants:Biến thể",
           "standard-prices:Giá chuẩn",
-          "customer-prices:Bảng giá khách hàng",
           "lot-trace:Truy xuất lô",
           "freight-settings:Tham số vận chuyển",
-
-          "pricing-settings:Cài đặt giá",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
@@ -468,6 +490,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "orders-sales:Đơn hàng",
           "design-quote-requests:Yêu cầu báo giá thiết kế",
+          "cost-requests:Chờ giá vốn",
           "order-progress:Tiến độ & rủi ro giao",
           "delivery-failures:Ngoại lệ giao hàng",
         ],
@@ -480,15 +503,16 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "taxonomy:Thương hiệu",
           "attributes:Từ điển thuộc tính",
           "standard-prices:Giá chuẩn",
-          "customer-prices:Bảng giá khách hàng",
+          "margin-policy:Chính sách biên",
+          "cost-sheets:Giá vốn & khung giá",
+          "plate-sets:Bộ khuôn",
           "freight-settings:Tham số vận chuyển",
-
-          "pricing-settings:Cài đặt giá",
         ],
       ],
       [
         "Báo cáo & đối chiếu",
         [
+          "margin-report:Báo cáo biên",
           "receivables:Công nợ phải thu",
           "finance-overview:Tổng quan tài chính",
           "contract-payments:Thanh toán theo hợp đồng",
@@ -545,11 +569,21 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
       ],
       [
+        "Giá vốn",
+        [
+          "cost-requests:Chờ giá vốn",
+          "cost-sheets:Giá vốn & khung giá",
+          "margin-policy:Chính sách biên",
+          "plate-sets:Bộ khuôn",
+        ],
+      ],
+      [
         "Báo cáo",
         [
           "finance-overview:Tổng quan tài chính",
           "contract-payments:Thanh toán theo hợp đồng",
           "stock-summary:Xuất nhập tồn",
+          "margin-report:Báo cáo biên",
         ],
       ],
     ]);

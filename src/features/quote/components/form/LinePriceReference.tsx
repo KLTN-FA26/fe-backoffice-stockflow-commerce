@@ -1,151 +1,196 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, RotateCw } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleDashed,
+  CircleHelp,
+  CircleMinus,
+  RotateCw,
+} from "lucide-react";
 
-import { PRICE_CHECK_LABELS as L } from "@/constants/labels-pricing-settings";
+import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
+import { QUOTE_FORM_PRICING_LABELS as L } from "@/constants/labels-quote-form-pricing";
+import { PRICE_CHECK_LABELS as C } from "@/constants/labels-quote-price-check";
+import { PRICE_CHECK_VERDICT_TONES } from "@/constants/quote-costing";
 
+import { localizedServerErrorMessage } from "@/lib/api/error-message";
+import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
-import { formatRatePercent } from "@/lib/format/number";
+import { formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 
 import { StatusTag } from "@/components/shared/StatusTag";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { useLinePriceCheck } from "./useLinePriceCheck";
+import { LINE_BOX } from "./line-cell-classes";
 
+import type { PriceCheckVerdict } from "@/constants/quote-costing";
 import type { LucideIcon } from "lucide-react";
-import type { PriceCheckLine } from "../../line-price-check-schemas";
+import type { ReactNode } from "react";
+import type { PriceCheckTierResponse } from "../../types";
+import type { LinePriceCheck } from "./useLinePriceCheck";
 
-/**
- * Màu + icon của chip theo kết luận BE (14 BR-10): xanh đạt, cam cần Quản lý kinh doanh duyệt, xám chưa có giá. Chữ kèm
- * icon (WCAG 1.4.1 — không chỉ màu).
- */
-const LOOK: Record<
-  PriceCheckLine["verdict"],
-  { tone: "positive" | "warning" | "neutral"; icon: LucideIcon }
-> = {
-  WITHIN: { tone: "positive", icon: CheckCircle2 },
-  BELOW_FLOOR: { tone: "warning", icon: AlertTriangle },
-  NO_REFERENCE: { tone: "warning", icon: CircleHelp },
-  NOT_PRICED: { tone: "neutral", icon: CircleDashed },
+/** Icon of each verdict beside its words (WCAG 1.4.1: never colour alone). */
+const ICON: Record<PriceCheckVerdict, LucideIcon> = {
+  AT_OR_ABOVE_SUGGESTED: CheckCircle2,
+  DISCRETION: CircleMinus,
+  BELOW_FLOOR: AlertTriangle,
+  NO_COST: CircleHelp,
+  COST_EXPIRED: CircleHelp,
+  BELOW_LOWEST_BREAK: CircleHelp,
+  NOT_PRICED: CircleDashed,
 };
 
-interface PriceReferenceFactsProps {
-  line: PriceCheckLine;
-  thresholdPercent: number;
+/** What the line's "Xin giá vốn" slot is given (P3's `AskCostButton` props). */
+export interface AskCostArgs {
+  sku: string;
+  cartons: number[];
+  quoteId?: string;
+  disabled?: boolean;
+}
+export type RenderAskCost = (args: AskCostArgs) => ReactNode;
+
+const MUTED = "text-ink-tertiary";
+const dash = <span className={MUTED}>—</span>;
+
+/** One break's chip: the BE's verdict, its tone, the cost's last day in the title. An unknown verdict reads neutral. */
+export function PriceCheckChip({ tier }: { tier: PriceCheckTierResponse }) {
+  if (tier.verdict === "UNKNOWN")
+    return <StatusTag className="text-xs">{L.unknownVerdict}</StatusTag>;
+  const Icon = ICON[tier.verdict];
+  const text = PRICE_CHECK_VERDICT_LABELS[tier.verdict];
+  return (
+    <StatusTag tone={PRICE_CHECK_VERDICT_TONES[tier.verdict]} className="text-xs">
+      <Icon className="size-3" aria-hidden="true" />
+      <span
+        title={
+          tier.costValidUntil ? `${C.costValidUntil} ${formatDate(tier.costValidUntil)}` : undefined
+        }
+      >
+        {text}
+      </span>
+    </StatusTag>
+  );
 }
 
-/**
- * Chi tiết kiểm giá của một dòng, trong tooltip của chip: kết luận đầy đủ, nguồn giá tham chiếu, giá tham chiếu, giá sàn,
- * chiết khấu và ngưỡng duyệt. Nguyên văn số BE trả, không tính lại.
- */
-export function PriceReferenceFacts({ line, thresholdPercent }: PriceReferenceFactsProps) {
-  const price = (value: number | null) => (value === null ? "—" : formatMoney(value, "VND"));
-  const pair = (unit: number | null, carton: number | null) =>
-    `${price(unit)}/${L.unit} · ${price(carton)}/${L.carton}`;
+/** A break's rows stacked; the first sits on the input's line (`LINE_BOX`), "Từ N thùng" only with several breaks. */
+function TierRows({
+  tiers,
+  render,
+  align = "right",
+}: {
+  tiers: readonly PriceCheckTierResponse[];
+  render: (tier: PriceCheckTierResponse) => ReactNode;
+  align?: "right" | "left";
+}) {
+  const several = tiers.length > 1;
   return (
-    <div className="space-y-1.5 text-left text-xs">
-      <p className="font-medium">{L.verdicts[line.verdict]}</p>
-      {line.referenceSource && <p className="opacity-80">{L.sources[line.referenceSource]}</p>}
-      <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 whitespace-nowrap tabular-nums">
-        <dt className="opacity-80">{L.reference}</dt>
-        <dd className="text-right">{pair(line.referenceUnitPrice, line.referenceCartonPrice)}</dd>
-        <dt className="opacity-80">{L.floor}</dt>
-        <dd className="text-right font-medium">
-          {pair(line.floorUnitPrice, line.floorCartonPrice)}
-        </dd>
-        <dt className="opacity-80">{L.discount}</dt>
-        <dd className="text-right">
-          {line.discountPercent === null ? "—" : formatRatePercent(line.discountPercent)}
-        </dd>
-        <dt className="opacity-80">{L.threshold}</dt>
-        <dd className="text-right">{formatRatePercent(thresholdPercent)}</dd>
-      </dl>
-      {!line.cartonPriceDivisible && <p className="font-medium">{L.indivisible}</p>}
+    <ul className="space-y-0.5">
+      {tiers.map((tier) => (
+        <li
+          key={tier.cartons}
+          className={cn(
+            LINE_BOX,
+            "flex-col justify-center gap-0",
+            align === "right" ? "items-end" : "items-start",
+          )}
+        >
+          {several && (
+            <span className="text-ink-tertiary text-[0.6875rem]">
+              {L.fromCartons(formatNumber(tier.cartons))}
+            </span>
+          )}
+          {render(tier)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const money = (value: number | null | undefined) =>
+  value == null ? dash : <span className="tabular-nums">{formatMoney(value, "VND")}</span>;
+
+/** "Giá sàn" of each break, per carton, as the BE sent it; "—" without a band. */
+export function FloorCell({ check }: { check: LinePriceCheck }) {
+  if (!check.tiers) return <span className={cn(LINE_BOX, "justify-end")}>{dash}</span>;
+  return (
+    <div className={cn(check.status === "stale" && "opacity-60")}>
+      <TierRows tiers={check.tiers} render={(tier) => money(tier.floorCartonPrice)} />
+    </div>
+  );
+}
+
+/** "Giá đề xuất" of each break, per carton, as the BE sent it. */
+export function SuggestedCell({ check }: { check: LinePriceCheck }) {
+  if (!check.tiers) return <span className={cn(LINE_BOX, "justify-end")}>{dash}</span>;
+  return (
+    <div className={cn(check.status === "stale" && "opacity-60")}>
+      <TierRows tiers={check.tiers} render={(tier) => money(tier.suggestedCartonPrice)} />
     </div>
   );
 }
 
 /**
- * Ô "Kiểm giá" của dòng (chủ dự án 06/12/2026): MỘT chip ngắn theo kết luận BE; giá tham chiếu, giá sàn, chiết khấu, ngưỡng
- * ở tooltip (rê chuột hoặc Tab tới chip). Giá thùng không chia hết cho số cái thì chip đỏ "Giá lẻ" — cùng một kết quả BE.
+ * The line's "Kiểm giá" cell: the verdict of each break (BE `QuoteFloorCheck`, Sales' view — never "dưới giá vốn");
+ * checking / kept-while-rechecking / failed states; a line with no cost offers "Xin giá vốn" through the slot the page
+ * fills (`renderAskCost`, P3's button; nothing without it).
  */
-export function PriceCheckChip({ line, thresholdPercent }: PriceReferenceFactsProps) {
-  const look = LOOK[line.verdict];
-  const Icon = line.cartonPriceDivisible ? look.icon : AlertTriangle;
-  const tone = line.cartonPriceDivisible ? look.tone : "danger";
-  const text = line.cartonPriceDivisible ? L.chips[line.verdict] : L.indivisibleChip;
-  // The chip's name carries the full verdict and the reference's source, so a screen reader needs no tooltip.
-  const name = [
-    `${text}: ${L.verdicts[line.verdict]}`,
-    line.referenceSource ? L.sources[line.referenceSource] : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            aria-label={name}
-            className="focus-visible:ring-border-strong inline-flex max-w-full cursor-default rounded-(--r-sm) outline-none focus-visible:ring-2"
-          >
-            <StatusTag tone={tone} className="text-xs">
-              <Icon className="size-3" aria-hidden="true" />
-              {text}
-            </StatusTag>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="block max-w-sm px-3 py-2">
-          <PriceReferenceFacts line={line} thresholdPercent={thresholdPercent} />
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
-
-interface LinePriceReferenceProps {
-  customerId: string;
-  sku: string;
-  cartons: string;
-  cartonPrice: string;
-}
-
-export function LinePriceReference({
-  customerId,
+export function VerdictCell({
+  check,
   sku,
-  cartons,
-  cartonPrice,
-}: LinePriceReferenceProps) {
-  const query = useLinePriceCheck(customerId, sku, cartons, cartonPrice);
-  if (!query.ready) return <span className="text-ink-tertiary text-sm">—</span>;
-  if (query.isError)
+  quoteId,
+  disabled,
+  renderAskCost,
+}: {
+  check: LinePriceCheck;
+  sku: string;
+  quoteId?: string;
+  disabled?: boolean;
+  renderAskCost?: RenderAskCost;
+}) {
+  if (check.status === "idle" && !check.tiers) return <span className={LINE_BOX}>{dash}</span>;
+  if (check.status === "error") {
+    const why = localizedServerErrorMessage(check.error, {}, C.failed);
     return (
-      <span role="alert" className="inline-flex items-center">
-        <span className="sr-only">{L.failed}</span>
+      <span role="alert" className={cn(LINE_BOX, "gap-1")}>
         <Button
           type="button"
           variant="outline"
           size="sm"
           className="h-7 gap-1 px-2 text-xs"
-          title={L.failed}
-          onClick={() => void query.refetch()}
+          title={why}
+          aria-label={`${why}. ${C.retry}`}
+          onClick={check.retry}
         >
           <RotateCw className="size-3" aria-hidden="true" />
-          {L.retry}
+          {C.retry}
         </Button>
       </span>
     );
+  }
+  if (!check.tiers)
+    return (
+      <p role="status" className={cn(LINE_BOX, "text-ink-secondary text-xs")}>
+        {C.checking}
+      </p>
+    );
+  const ask = check.notReadyCartons.length > 0 && renderAskCost;
   return (
-    <div className={cn("min-w-0", query.isFetching && "opacity-70")} aria-live="polite">
-      {query.line && query.data ? (
-        <PriceCheckChip line={query.line} thresholdPercent={query.data.thresholdPercent} />
-      ) : (
-        <p role="status" className="text-ink-secondary text-xs">
-          {L.checking}
-        </p>
+    <div
+      className={cn("min-w-0", check.status === "stale" && "opacity-60")}
+      aria-busy={check.status === "stale"}
+      aria-live="polite"
+    >
+      <TierRows
+        tiers={check.tiers}
+        align="left"
+        render={(tier) => <PriceCheckChip tier={tier} />}
+      />
+      {ask && (
+        <div className="mt-1">
+          {renderAskCost({ sku, cartons: check.notReadyCartons, quoteId, disabled })}
+        </div>
       )}
     </div>
   );

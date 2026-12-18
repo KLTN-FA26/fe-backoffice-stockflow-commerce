@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { PRICING_KEYS as K } from "@/constants/pricing-settings";
+import { FREIGHT_DISTANCE_KEYS as K } from "@/constants/freight-distance";
 
 import { QUERY_TIMES } from "@/lib/api/query-client";
 

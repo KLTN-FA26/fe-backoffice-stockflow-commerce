@@ -180,7 +180,10 @@ export const ASSISTANT_PRIORITY_TONE = {
 export const FOLLOW_UP_REASONS = ["LATE", "PRODUCER_OVERDUE", "AT_RISK", "DUE_SOON"] as const;
 export const REMINDER_TONES = ["GENTLE", "FIRM"] as const;
 
+/** BE `PriceReviewResponse.Line.flags` (`QuotePriceReview`, ADR-0021: measured by the SKU's price band, never a cost). */
 export const PRICE_LINE_FLAGS = [
+  "BELOW_FLOOR",
+  "NO_COST",
   "BELOW_REFERENCE",
   "NO_REFERENCE",
   "BELOW_LAST_SOLD",
@@ -188,12 +191,17 @@ export const PRICE_LINE_FLAGS = [
   "LAST_SOLD_OTHER_PACK",
 ] as const;
 export const PRICE_REVIEW_FLAGS = [
+  "LINES_BELOW_FLOOR",
+  "LINES_WITHOUT_COST",
   "LINES_BELOW_REFERENCE",
   "LINES_WITHOUT_REFERENCE",
   "LINES_BELOW_LAST_SOLD",
   "CREDIT_OVERDUE",
 ] as const;
-export const PRICE_REFERENCES = ["CUSTOMER_PRICE", "STANDARD_PRICE", "LAST_SOLD"] as const;
+/** The reference a line's delta is measured against: the band's suggested price, else the last price sold. */
+export const PRICE_REFERENCES = ["SUGGESTED_PRICE", "LAST_SOLD"] as const;
+/** Which band the lines are read against: today's for a draft, the one frozen at sending otherwise (D1). */
+export const PRICE_BAND_AS_OF = ["TODAY", "AS_SENT"] as const;
 
 export const CARTON_WHERE_TO_LOOK = [
   "LAST_RECORDED",
