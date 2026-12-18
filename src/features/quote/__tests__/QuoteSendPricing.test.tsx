@@ -49,7 +49,6 @@ function renderDetail(quote: object, post = {}) {
     get: {
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-      [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
     },
     post,
   });
@@ -171,7 +170,6 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
         get: {
           [detailUrl]: () => ({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST }),
           [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-          [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
         },
       },
       { extra: [PLATE_SET_PERMISSIONS.viewPage] },
