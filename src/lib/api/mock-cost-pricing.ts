@@ -3,21 +3,32 @@
  * cost per line it enters, and its "Trả lại Sale". Only these sub-resources are mocked here: the pricing request list
  * and detail belong to the pricing request feature's own mock, which this one never shadows.
  *
- * Any request id answers: a request this store has not seen yet reads as AWAITING_COST with the demo customer's two SKUs
- * (so ids from the pricing request mock open too); `MOCK_COSTING_REQUEST_ID` is the seeded one. A cost entered saves a
- * sheet of ONE break (minCartons 1) per line in `mock-cost-store.ts`, named after its request.
+ * A request of the pricing request mock (`mock-pricing-request-store.ts`) is costed as it is: its number, customer,
+ * address, batches, lines and locked route, and entering its costs (or returning it) moves that request, so the mock
+ * walks request → route → cost → quote. Any other id reads as AWAITING_COST with the demo customer's two SKUs;
+ * `MOCK_COSTING_REQUEST_ID` is the seeded one. A cost entered saves a sheet of ONE break (minCartons 1) per line in
+ * `mock-cost-store.ts`, named after its request.
  */
 
 import { bandOfBreak } from "./mock-cost-sheet-views";
 import { findMockCostSheetById, saveMockCostSheet } from "./mock-cost-store";
+import {
+  costMockPricingRequest,
+  mockIso,
+  mockPricingRequests,
+  mockUser,
+} from "./mock-pricing-request-store";
 import { addDays, TSM_SKU, vnDay, XANH_SKU } from "./mock-quote-seed";
 
+import type { PricingRequestStatus } from "@/constants/quote-costing";
+
 import type { MockCostSheetRecord } from "./mock-cost-store";
+import type { MockPricingRequest } from "./mock-pricing-request-store";
 
 export const MOCK_COSTING_REQUEST_ID = "0193f0d0-0000-7000-8000-00000000d001";
 export const MOCK_ACCOUNTANT = { id: "USER-ACC-01", name: "Kế toán demo" };
 
-type Status = "AWAITING_COST" | "COSTED" | "QUOTED" | "RETURNED";
+type Status = PricingRequestStatus;
 
 export interface MockCostingState {
   id: string;
@@ -50,6 +61,33 @@ const LINES = [
 ] as const;
 const lineId = (requestId: string, lineNo: number) => `${requestId}-L${lineNo}`;
 
+interface CostingLine {
+  lineId: string;
+  lineNo: number;
+  sku: string;
+  cartons: number;
+  batchCartons: readonly number[];
+  colours: number;
+}
+
+const requestOf = (id: string): MockPricingRequest | undefined =>
+  mockPricingRequests().find((request) => request.id === id);
+
+/** The lines priced: the pricing request's own, else the demo customer's two SKUs. */
+function linesOf(id: string): CostingLine[] {
+  const request = requestOf(id);
+  if (request)
+    return request.lines.map((line, index) => ({
+      lineId: line.id,
+      lineNo: index + 1,
+      sku: line.sku,
+      cartons: line.cartons,
+      batchCartons: line.batchCartons,
+      colours: 2,
+    }));
+  return LINES.map((line) => ({ ...line, lineId: lineId(id, line.lineNo) }));
+}
+
 let states = new Map<string, MockCostingState>();
 
 /** Back to the seed (tests). */
@@ -60,6 +98,8 @@ export function resetMockCosting(): void {
 /** The request's costing state, created AWAITING_COST on first read. */
 export function mockCostingState(id: string): MockCostingState {
   const known = states.get(id);
+  const request = requestOf(id);
+  if (known && request) return Object.assign(known, followed(request));
   if (known) return known;
   const created: MockCostingState = {
     id,
@@ -71,15 +111,22 @@ export function mockCostingState(id: string): MockCostingState {
     returnReason: null,
   };
   states.set(id, created);
-  return created;
+  return request ? Object.assign(created, followed(request)) : created;
 }
+
+/** What the costing step reads off a pricing request of the other mock: its number, status and version. */
+const followed = (request: MockPricingRequest) => ({
+  requestNumber: request.requestNumber,
+  status: request.status as Status,
+  version: request.version,
+});
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-function factsLine(requestId: string, line: (typeof LINES)[number]) {
+function factsLine(requestId: string, line: CostingLine) {
   const units = line.cartons * 1000;
   return {
-    lineId: lineId(requestId, line.lineNo),
+    lineId: line.lineId,
     lineNo: line.lineNo,
     sku: line.sku,
     productName: "Ly giấy 2 lớp 12 oz",
@@ -118,9 +165,12 @@ function factsLine(requestId: string, line: (typeof LINES)[number]) {
 /** `CostingFacts` of a request (§4.1). */
 export function mockCostingFacts(id: string) {
   const state = mockCostingState(id);
-  const lines = LINES.map((line) => factsLine(id, line));
-  const batches = [0, 1].map((k) => {
-    const cartons = LINES.reduce((sum, l) => sum + l.batchCartons[k]!, 0);
+  const request = requestOf(id);
+  const priced = linesOf(id);
+  const lines = priced.map((line) => factsLine(id, line));
+  const batchCount = Math.max(...priced.map((line) => line.batchCartons.length), 1);
+  const batches = Array.from({ length: batchCount }, (_, k) => {
+    const cartons = priced.reduce((sum, l) => sum + (l.batchCartons[k] ?? 0), 0);
     return {
       batchNo: k + 1,
       cartons,
@@ -128,11 +178,20 @@ export function mockCostingFacts(id: string) {
       weightKg: cartons * CARTON.weightKg,
     };
   });
-  const cartons = LINES.reduce((sum, l) => sum + l.cartons, 0);
+  const cartons = priced.reduce((sum, l) => sum + l.cartons, 0);
+  const route = request?.route as { warehouse?: typeof WAREHOUSE } | null | undefined;
+  const warehouse = route?.warehouse ?? WAREHOUSE;
+  const customer = request
+    ? {
+        id: String(request.customerId),
+        code: String(request.customerCode ?? ""),
+        name: String(request.customerName),
+      }
+    : { id: "c0000000-0000-4000-8000-000000000001", code: "KH-DEMO", name: "Công ty TNHH Demo" };
   const copyText = [
-    `Yêu cầu ${state.requestNumber} - Công ty TNHH Demo`,
+    `Yêu cầu ${state.requestNumber} - ${customer.name}`,
     `Giao đến: 12 Nguyễn Trãi, Thanh Xuân, Hà Nội`,
-    `Kho xuất: ${WAREHOUSE.name} - ${WAREHOUSE.address}`,
+    `Kho xuất: ${warehouse.name} - ${warehouse.address}`,
     `Xưởng in: ${PRODUCER.name} - ${PRODUCER.address}`,
     ...lines.map((l) => `${l.lineNo}. ${l.sku}: ${l.cartons} thùng x ${l.unitsPerCarton} cái`),
   ].join("\n");
@@ -141,12 +200,8 @@ export function mockCostingFacts(id: string) {
     requestNumber: state.requestNumber,
     status: state.status,
     version: state.version,
-    customer: {
-      id: "c0000000-0000-4000-8000-000000000001",
-      code: "KH-DEMO",
-      name: "Công ty TNHH Demo",
-    },
-    deliveryAddress: {
+    customer,
+    deliveryAddress: request?.deliveryAddress ?? {
       addressId: "a7c00000-0000-4000-8000-000000000001",
       recipientName: "Nguyễn Thị Khách",
       phone: "0901234567",
@@ -155,10 +210,10 @@ export function mockCostingFacts(id: string) {
       countryCode: "VN",
       label: "12 Nguyễn Trãi, Thanh Xuân, Hà Nội",
     },
-    batchCount: 2,
-    deliveryDates: [addDays(vnDay(), 20), addDays(vnDay(), 40)],
+    batchCount,
+    deliveryDates: [addDays(vnDay(), 20), addDays(vnDay(), 40)].slice(0, batchCount),
     batches,
-    warehouse: WAREHOUSE,
+    warehouse,
     productionNote: "In trước đợt 1, giữ khuôn cho đợt 2",
     producers: [PRODUCER],
     lines,
@@ -175,18 +230,18 @@ export function mockCostingFacts(id: string) {
 /** `PricingCostsResponse` (§4.3) from the sheets the entry saved. */
 export function mockPricingCosts(id: string) {
   const state = mockCostingState(id);
-  const lines = LINES.flatMap((line) => {
-    const sheet = findMockCostSheetById(state.sheetIds[lineId(id, line.lineNo)] ?? "");
-    return sheet ? [costLine(id, line.lineNo, sheet)] : [];
+  const lines = linesOf(id).flatMap((line) => {
+    const sheet = findMockCostSheetById(state.sheetIds[line.lineId] ?? "");
+    return sheet ? [costLine(line.lineId, sheet)] : [];
   });
   return { pricingRequestId: id, status: state.status, version: state.version, lines };
 }
 
-function costLine(requestId: string, lineNo: number, sheet: MockCostSheetRecord) {
+function costLine(lineKey: string, sheet: MockCostSheetRecord) {
   const cost = sheet.breaks[0]!;
   const band = bandOfBreak(sheet, cost);
   return {
-    lineId: lineId(requestId, lineNo),
+    lineId: lineKey,
     sku: sheet.sku,
     costSheetId: sheet.id,
     unitCost: cost.unitCost,
@@ -208,8 +263,8 @@ export function mockEnterCosts(
 ) {
   const state = mockCostingState(id);
   const now = new Date().toISOString();
-  for (const line of LINES) {
-    const key = lineId(id, line.lineNo);
+  for (const line of linesOf(id)) {
+    const key = line.lineId;
     const sheetId = crypto.randomUUID();
     saveMockCostSheet({
       id: sheetId,
@@ -226,8 +281,28 @@ export function mockEnterCosts(
     state.sheetIds[key] = sheetId;
   }
   Object.assign(state, { status: "COSTED", version: state.version + 1, enteredAt: now });
+  costMockPricingRequest(id);
   return mockPricingCosts(id);
 }
 
+/** "Trả lại Sale" (§2.8): the request of the pricing request mock turns RETURNED from the costing step too. */
+export function mockReturnCosting(id: string, reason: string): MockCostingState {
+  const state = mockCostingState(id);
+  Object.assign(state, { status: "RETURNED", version: state.version + 1, returnReason: reason });
+  const request = requestOf(id);
+  if (request)
+    Object.assign(request, {
+      status: "RETURNED",
+      returned: {
+        at: mockIso(),
+        by: mockUser(MOCK_ACCOUNTANT.id, MOCK_ACCOUNTANT.name),
+        reason,
+        from: "COSTING",
+      },
+      version: request.version + 1,
+    });
+  return mockCostingState(id);
+}
+
 /** The ids of the request's lines, in order (the entry must name each once). */
-export const mockCostingLineIds = (id: string) => LINES.map((line) => lineId(id, line.lineNo));
+export const mockCostingLineIds = (id: string) => linesOf(id).map((line) => line.lineId);

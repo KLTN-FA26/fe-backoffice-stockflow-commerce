@@ -12,7 +12,11 @@ import type { AxiosRequestConfig } from "axios";
 import type { PermissionCode } from "@/lib/auth";
 import type { MockResponseShape } from "./mock-route-utils";
 
-import { COST_SHEET_PERMISSIONS, MARGIN_POLICY_PERMISSIONS } from "@/constants";
+import {
+  COST_SHEET_PERMISSIONS,
+  MARGIN_POLICY_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
+} from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
 import {
@@ -21,6 +25,7 @@ import {
   mockCostingState,
   mockEnterCosts,
   mockPricingCosts,
+  mockReturnCosting,
 } from "./mock-cost-pricing";
 import {
   activeSheetOf,
@@ -224,12 +229,12 @@ async function costReturn(config: AxiosRequestConfig) {
   if (body.version !== state.version) return optimisticLock();
   const reason = text(body.reason);
   if (!reason || reason.length > 500) return validationFailed("reason", "Cần lý do");
-  Object.assign(state, { status: "RETURNED", version: state.version + 1, returnReason: reason });
+  const returned = mockReturnCosting(id, reason);
   return ok({
     id,
-    requestNumber: state.requestNumber,
-    status: state.status,
-    version: state.version,
+    requestNumber: returned.requestNumber,
+    status: returned.status,
+    version: returned.version,
   });
 }
 
@@ -317,12 +322,10 @@ export function registerCostSheetMockRoutes(): void {
     "/customer-skus/:sku/cost-copy-candidates",
     guard(SHEET.read, copyCandidates),
   );
-  // Facts: `production-pricing-routes:READ` at the BE; the Accountant and the Coordinator hold it, as they hold
-  // sales-cost-sheets:READ, which the mock checks (no constant of the new code in this lane).
   registerMockRoute(
     "GET",
     "/pricing-requests/:id/costing-facts",
-    guard(SHEET.read, async (c) => ok(mockCostingFacts(pathParams(c).id))),
+    guard(PRICING_ROUTE_PERMISSIONS.read, async (c) => ok(mockCostingFacts(pathParams(c).id))),
   );
   registerMockRoute("GET", "/pricing-requests/:id/costs", guard(SHEET.read, pricingCosts));
   registerMockRoute("POST", "/pricing-requests/:id/costs", guard(SHEET.create, enterCosts));

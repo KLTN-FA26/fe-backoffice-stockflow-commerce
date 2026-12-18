@@ -20,7 +20,7 @@ import { withStaleRefetch } from "@/lib/api/stale-refetch";
 
 import { deleteMarginOverride, extendCostSheet, putMarginOverride } from "./api";
 import { enterPricingCosts, returnCosting } from "./pricing-api";
-import { costingKeys, costSheetKeys, PRICING_REQUESTS_ROOT } from "./queries";
+import { costingKeys, costSheetKeys } from "./queries";
 
 /** COST_SHEET_NOT_FOUND on a write: the sheet's own band (or the sheet) is gone since the screen read it - reload. */
 const STALE_CODES = [
@@ -31,7 +31,7 @@ const STALE_CODES = [
 const COST_ROOTS = [
   costSheetKeys.all,
   costingKeys.all,
-  PRICING_REQUESTS_ROOT,
+  QUERY_ROOTS.pricingRequests,
   QUERY_ROOTS.quotes,
   QUERY_ROOTS.marginPolicy,
   [DASHBOARD_QUERY_KEYS.count],

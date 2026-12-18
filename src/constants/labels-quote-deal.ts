@@ -3,12 +3,6 @@
  * it, taking a newer revision of the request ("rebase"), and the request facts the quote shows. 1–3 words on screen.
  */
 
-/**
- * Query root of the pricing request screens (`["pricing-requests"]`): drawing or rebasing a quote changes the request's
- * status. Until `QUERY_ROOTS.pricingRequests` exists (shared `lib/api/query-roots.ts`), the quote invalidates by this key.
- */
-export const QUOTE_DEAL_PRICING_REQUESTS_ROOT = ["pricing-requests"] as const;
-
 /** URL parameter of the draw screen (`/admin/quotes/create?pricingRequestId=…`). */
 export const QUOTE_DEAL_PARAMS = { pricingRequestId: "pricingRequestId" } as const;
 

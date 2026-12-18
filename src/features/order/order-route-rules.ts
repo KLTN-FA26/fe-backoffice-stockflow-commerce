@@ -6,8 +6,7 @@
  * (409 ROUTE_CHANGE_NOT_ALLOWED, reason ONE_OPEN).
  */
 
-import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants";
-import { ORDER_ROUTE_CHANGE_PERMISSIONS } from "@/constants/labels-order-route";
+import { PRODUCTION_DISPATCH_PERMISSIONS, ROUTE_CHANGE_PERMISSIONS } from "@/constants";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderRoute, OrderRouteRef } from "./order-route-schemas";
@@ -38,8 +37,7 @@ export function orderRouteView(
   return {
     producers,
     changeOpen,
-    canAskChange:
-      !!route.pricingRequestId && !changeOpen && can(ORDER_ROUTE_CHANGE_PERMISSIONS.create),
+    canAskChange: !!route.pricingRequestId && !changeOpen && can(ROUTE_CHANGE_PERMISSIONS.create),
   };
 }
 

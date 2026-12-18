@@ -92,7 +92,6 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "contract-awaiting-customer": at("contracts", "waiting"),
     "contract-awaiting-company": at("contracts", "waiting"),
     "samples-awaiting-customer": at("contracts", "waiting"),
-    "orders-awaiting-warehouse": at("contracts"),
     "orders-with-delay-alert": at("contracts"),
     "cancellations-pending": at("afterSales"),
     "deliveries-to-decide": at("afterSales"),
@@ -165,6 +164,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "design-review-rounds": at("production"),
     "pricing-awaiting-route": at("production"),
     "pricing-route-overdue": late("production", "pricing-awaiting-route"),
+    "orders-awaiting-warehouse": at("production"),
     "plate-sets-expiring": at("production"),
   },
 };

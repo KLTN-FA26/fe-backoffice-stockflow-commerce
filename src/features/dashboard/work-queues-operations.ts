@@ -15,6 +15,7 @@ import {
   INVENTORY_PERMISSIONS,
   LOAD_PLAN_PERMISSIONS,
   ORDER_PERMISSIONS,
+  ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
@@ -166,6 +167,16 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
         ),
         // Yêu cầu xin giá chờ chọn xưởng & kho (HOP-DONG-API §3)
         ...pricingRoutingRows(),
+        // Đơn đã xác nhận chờ chọn kho xuất (soát luồng L3/L4): từ 18/12 việc của Điều phối, người giữ
+        // `sales-order-shipping-warehouses:UPDATE` (HOP-DONG-API §8.2, §11); danh sách đơn đọc đúng cờ trên URL.
+        row(
+          "orders-awaiting-warehouse",
+          R.ordersAwaitingWarehouse,
+          [ORDER_PERMISSIONS.read, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update],
+          API.orders,
+          { awaitingShippingWarehouse: "true" },
+          ADMIN_ROUTES.orders.list,
+        ),
         plateSetsExpiringRow(),
       ],
     },

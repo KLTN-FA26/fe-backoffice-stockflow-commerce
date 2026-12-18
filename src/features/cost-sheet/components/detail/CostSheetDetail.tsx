@@ -4,11 +4,8 @@ import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import Link from "next/link";
 
-import {
-  COMPARISON_LABELS,
-  COST_SHEET_CLOSED_STATUS,
-  COST_SHEET_DETAIL_LABELS as D,
-} from "@/constants/labels-cost-sheet";
+import { COMPARISON_LABELS, COST_SHEET_DETAIL_LABELS as D } from "@/constants/labels-cost-sheet";
+import { COST_SHEET_CLOSED_STATUS } from "@/constants/quote-costing";
 import { usePermissionChecker, useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate, formatDateTime } from "@/lib/format/date";

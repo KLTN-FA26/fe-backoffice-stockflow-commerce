@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { GitBranch } from "lucide-react";
 
-import { ORDER_ROUTE_CHANGE_LINK, ORDER_ROUTE_LABELS } from "@/constants/labels-order-route";
+import { ADMIN_ROUTES } from "@/constants";
+import { ORDER_ROUTE_LABELS } from "@/constants/labels-order-route";
 import { formatDateTime } from "@/lib/format/date";
 
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export function OrderRouteSummary({
       </dl>
       {view.canAskChange && route.pricingRequestId && (
         <Button asChild variant="outline" size="sm" className={ORDER_ACTION_BUTTON}>
-          <Link href={ORDER_ROUTE_CHANGE_LINK(route.pricingRequestId)}>
+          <Link href={ADMIN_ROUTES.pricingRequests.detail(route.pricingRequestId)}>
             <GitBranch className="size-3.5" /> {L.askChange}
           </Link>
         </Button>

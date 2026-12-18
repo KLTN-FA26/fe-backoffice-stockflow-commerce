@@ -1,22 +1,10 @@
 /**
  * Kế toán nhập giá vốn cho một yêu cầu xin giá (quyết định 18/12/2026; hợp đồng API §4: `costing-facts`, `costs`,
- * `cost-return`). File riêng, import thẳng `@/constants/labels-cost-pricing`. Nhãn 1–3 chữ.
+ * `cost-return`). File riêng, import thẳng `@/constants/labels-cost-pricing`. Nhãn 1–3 chữ. Trạng thái và nhãn của yêu
+ * cầu: `quote-costing.ts`, `labels-pricing-request.ts`; nguồn giá vốn: `COST_SHEET_ORIGIN_LABELS`.
  */
 
-/**
- * BE `PricingRequest.Status` (hợp đồng §1). ASSUMPTION: bản chung của lane yêu cầu xin giá sẽ nằm ở hằng của nó; khi có,
- * màn này đọc từ đó — chỉ giữ ở đây để màn nhập giá vốn không import feature khác.
- */
-export const PRICING_REQUEST_STATUSES = [
-  "AWAITING_ROUTE",
-  "AWAITING_COST",
-  "COSTED",
-  "QUOTED",
-  "RETURNED",
-  "CANCELLED",
-  "SUPERSEDED",
-] as const;
-export type PricingRequestStatus = (typeof PRICING_REQUEST_STATUSES)[number];
+import type { PricingRequestStatus } from "./quote-costing";
 
 /** Chỉ ở trạng thái này Kế toán nhập giá vốn hoặc trả lại Sale (hợp đồng §2.8, §4.2). */
 export const COSTING_OPEN_STATUS = "AWAITING_COST" satisfies PricingRequestStatus;
@@ -25,35 +13,6 @@ export const COSTED_STATUSES = [
   "COSTED",
   "QUOTED",
 ] as const satisfies readonly PricingRequestStatus[];
-
-export const PRICING_REQUEST_STATUS_LABELS: Readonly<Record<PricingRequestStatus, string>> = {
-  AWAITING_ROUTE: "Chờ phương án",
-  AWAITING_COST: "Chờ giá vốn",
-  COSTED: "Đã có giá vốn",
-  QUOTED: "Đã báo giá",
-  RETURNED: "Trả lại Sale",
-  CANCELLED: "Đã huỷ",
-  SUPERSEDED: "Đã thay",
-};
-
-export const PRICING_REQUEST_STATUS_TONES = {
-  AWAITING_ROUTE: "warning",
-  AWAITING_COST: "warning",
-  COSTED: "positive",
-  QUOTED: "positive",
-  RETURNED: "danger",
-  CANCELLED: "neutral",
-  SUPERSEDED: "neutral",
-} as const satisfies Record<PricingRequestStatus, "warning" | "positive" | "danger" | "neutral">;
-
-/** Nguồn của một giá vốn (§4.3 `origin`, cộng nguồn của bảng cũ theo SKU). */
-export const COST_ORIGIN_LABELS: Readonly<Record<string, string>> = {
-  ENTERED: "Kế toán nhập",
-  EXTENDED: "Gia hạn",
-  COPIED_FROM_PARENT: "Chép từ mã cũ",
-  REUSED: "Dùng lại",
-  ROUTE_CHANGE: "Đổi phương án",
-};
 
 /** Giới hạn BE (§4.2, §2.8): giá vốn nguyên ≥ 1, ghi chú ≤ 500, lý do 1–500. */
 export const COSTING_LIMITS = {

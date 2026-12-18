@@ -16,7 +16,7 @@ import { COST_SHEET_PERMISSIONS, MARGIN_POLICY_PERMISSIONS } from "@/constants";
 import { COSTING_OPEN_STATUS } from "@/constants/labels-cost-pricing";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { PricingRequestStatus } from "@/constants/labels-cost-pricing";
+import type { PricingRequestStatus } from "@/constants/quote-costing";
 import type { CostSheet, CostSheetState } from "./types";
 
 export const COST_SHEET_TRANSITIONS: Readonly<Record<CostSheetState, readonly CostSheetState[]>> = {

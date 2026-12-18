@@ -172,12 +172,20 @@ export const COST_SHEET_LIST_STATES = [
   "EXPIRED",
 ] as const satisfies readonly CostSheetState[];
 
-/** BE `CostSheet.Origin`. */
-export const COST_SHEET_ORIGINS = ["ENTERED", "EXTENDED", "COPIED_FROM_PARENT"] as const;
+/** BE `CostSheet.Origin`; REUSED / ROUTE_CHANGE come from a pricing request's costs (HOP-DONG-API 18/12 §4.3). */
+export const COST_SHEET_ORIGINS = [
+  "ENTERED",
+  "EXTENDED",
+  "COPIED_FROM_PARENT",
+  "REUSED",
+  "ROUTE_CHANGE",
+] as const;
 export type CostSheetOrigin = (typeof COST_SHEET_ORIGINS)[number];
 
-/** BE `CostSheet.Status`. */
-export const COST_SHEET_STATUSES = ["ACTIVE", "SUPERSEDED"] as const;
+/** BE `CostSheet.Status`; CLOSED is an old per-SKU sheet, read only (HOP-DONG-API 18/12 §4.4). */
+export const COST_SHEET_STATUSES = ["ACTIVE", "SUPERSEDED", "CLOSED"] as const;
+export type CostSheetStatus = (typeof COST_SHEET_STATUSES)[number];
+export const COST_SHEET_CLOSED_STATUS = "CLOSED" satisfies CostSheetStatus;
 
 /** BE `PrintComparison.Difference` (the print comparison of a revised SKU, quote line and cost sheet alike). */
 export const PRINT_DIFFERENCES = [
@@ -275,15 +283,6 @@ export const PRICING_REQUEST_LIMITS = {
   routeChangeReasonMax: 1000,
   costNoteMax: 500,
 } as const;
-
-/** BE `RequoteService.Refusal` (409 REQUOTE_SOURCE_INVALID, `details.reason`). */
-export const REQUOTE_REFUSALS = [
-  "NOT_ACCEPTED",
-  "CANCELLED",
-  "OTHER_CUSTOMER",
-  "SKU_INACTIVE",
-] as const;
-export type RequoteRefusal = (typeof REQUOTE_REFUSALS)[number];
 
 /** Step state of both progress trackers (BE `QuoteRequestProgress.State`, `OrderProgressSteps.State`). */
 export const PROGRESS_STEP_STATES = ["DONE", "CURRENT", "TODO", "SKIPPED"] as const;

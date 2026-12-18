@@ -1,6 +1,6 @@
 /** Cost sheets and the costing of a pricing request — pure helpers (no side effects), unit-tested. */
 
-import { COST_ORIGIN_LABELS } from "@/constants/labels-cost-pricing";
+import { COST_SHEET_ORIGIN_LABELS } from "@/constants/labels-quote-costing";
 import { formatDecimal } from "@/lib/format";
 
 import type { OverrideFormValues } from "./input-schemas";
@@ -56,7 +56,8 @@ export function lastCostOf(candidates: readonly CopyCandidate[], cartons: number
 }
 
 /** The label of a cost origin, the code itself when the BE sends one this screen does not know yet. */
-export const costOriginLabel = (origin: string) => COST_ORIGIN_LABELS[origin] ?? origin;
+export const costOriginLabel = (origin: string): string =>
+  (COST_SHEET_ORIGIN_LABELS as Readonly<Record<string, string>>)[origin] ?? origin;
 
 /** The override dialog's start: the band the sheet has, else its first break's pair (what it follows now). */
 export function overrideFormDefaults(sheet: CostSheet): OverrideFormValues {

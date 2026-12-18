@@ -15,9 +15,6 @@ import type {
   priceReviewMarginLineDtoSchema,
   priceReviewMarginPlateFeeDtoSchema,
   priceReviewMarginsDtoSchema,
-  requoteBelowFloorLineSchema,
-  requoteOpenedCostRequestSchema,
-  requoteRequestSchema,
   requotedFromDtoSchema,
 } from "./quote-costing-schemas";
 import type {
@@ -33,7 +30,6 @@ import type {
   quoteLineDtoSchema,
   quoteRowDtoSchema,
   quoteTransitionDtoSchema,
-  requoteResponseSchema,
   tierDtoSchema,
   totalsDtoSchema,
 } from "./schemas";
@@ -73,10 +69,6 @@ export type PriceCheckRequest = z.infer<typeof priceCheckRequestSchema>;
 export type PriceCheckLineRequest = z.infer<typeof priceCheckLineRequestSchema>;
 export type PriceCheckResponse = z.infer<typeof priceCheckResponseSchema>;
 export type PriceCheckTierResponse = z.infer<typeof priceCheckTierResponseSchema>;
-export type RequoteRequest = z.infer<typeof requoteRequestSchema>;
-export type RequoteResponse = z.infer<typeof requoteResponseSchema>;
-export type RequoteOpenedCostRequest = z.infer<typeof requoteOpenedCostRequestSchema>;
-export type RequoteBelowFloorLine = z.infer<typeof requoteBelowFloorLineSchema>;
 export type QuoteCreditPosition = z.infer<typeof quoteCreditPositionSchema>;
 
 /* ── Quote drawn from a pricing request (HOP-DONG-API 2026-12-18 §6) ── */

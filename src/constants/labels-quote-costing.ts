@@ -27,7 +27,6 @@ import type {
   ProgressStepState,
   QuoteRequestHolderRole,
   QuoteRequestProgressStep,
-  RequoteRefusal,
 } from "./quote-costing";
 
 /** Sales' chip of a break — never "dưới giá vốn" (BR-Q10). */
@@ -147,6 +146,8 @@ export const COST_SHEET_ORIGIN_LABELS = {
   ENTERED: "Nhập tay",
   EXTENDED: "Gia hạn",
   COPIED_FROM_PARENT: "Chép từ mã cũ",
+  REUSED: "Dùng lại",
+  ROUTE_CHANGE: "Đổi phương án",
 } as const satisfies Record<CostSheetOrigin, string>;
 
 export const PRINT_DIFFERENCE_LABELS = {
@@ -156,13 +157,6 @@ export const PRINT_DIFFERENCE_LABELS = {
   PLATE_COUNT: "Số khuôn",
   INKS: "Màu mực",
 } as const satisfies Record<PrintDifference, string>;
-
-export const REQUOTE_REFUSAL_LABELS = {
-  NOT_ACCEPTED: "Chưa được chấp nhận",
-  CANCELLED: "Đã huỷ",
-  OTHER_CUSTOMER: "Khách khác",
-  SKU_INACTIVE: "SKU ngừng",
-} as const satisfies Record<RequoteRefusal, string>;
 
 export const PROGRESS_STEP_STATE_LABELS = {
   DONE: "Xong",

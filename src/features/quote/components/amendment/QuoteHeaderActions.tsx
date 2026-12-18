@@ -40,14 +40,7 @@ export function QuoteHeaderActions({ quote }: { quote: Quote }) {
           errorMessage={(error) => quoteErrorMessage(error)}
         />
       )}
-      {requotable && (
-        <RequoteAction
-          source={{ kind: "quote", quoteId: quote.id }}
-          sourceNumber={quote.quoteNumber}
-          customerId={quote.customerId}
-          errorMessage={(error) => quoteErrorMessage(error)}
-        />
-      )}
+      {requotable && <RequoteAction source={{ kind: "quote", quoteId: quote.id }} />}
       <QuoteStaffActions quote={quote} />
     </div>
   );

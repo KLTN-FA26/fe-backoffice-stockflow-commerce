@@ -13,8 +13,6 @@
 import { COST_SHEET_STATES, COST_SHEET_STATUSES, MARGIN_LAYERS } from "@/constants/quote-costing";
 import { z } from "zod";
 
-import { COST_SHEET_CLOSED_STATUS } from "@/constants/labels-cost-sheet";
-
 import { bePageSchema } from "@/lib/api/page-schema";
 
 export const costSheetStateSchema = z.enum(COST_SHEET_STATES);
@@ -89,7 +87,7 @@ export const costSheetDtoSchema = z.object({
   customerId: z.string(),
   customerName: z.string().nullish(),
   productType: productTypeDtoSchema.nullish(),
-  status: z.enum([...COST_SHEET_STATUSES, COST_SHEET_CLOSED_STATUS]),
+  status: z.enum(COST_SHEET_STATUSES),
   state: costSheetStateSchema,
   origin: z.string(),
   pricingRequestId: z.string().nullish(),

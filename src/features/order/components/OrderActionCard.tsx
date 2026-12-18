@@ -7,7 +7,7 @@ import {
   ORDER_LOADING_STARTED_NOTICE,
   ORDER_PERMISSIONS,
   ORDER_RELEASE_BLOCKER_LABELS,
-  QUOTE_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
 } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 
@@ -106,7 +106,7 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
   );
   // "Báo giá lại" (B3.1, BR-Q23; BE `RequoteService.fromOrder`): any order not cancelled, in the menu before the
   // destructive items. UI-only — Backend phải re-check (409 REQUOTE_SOURCE_INVALID shows the BE's reason).
-  const requote = order.status !== "Cancelled" && can(QUOTE_PERMISSIONS.create);
+  const requote = order.status !== "Cancelled" && can(PRICING_REQUEST_PERMISSIONS.create);
   const dangerFrom = menuCodes.findIndex((code) => DANGER_ORDER.includes(code));
   const normalCodes = dangerFrom < 0 ? menuCodes : menuCodes.slice(0, dangerFrom);
   const dangerCodes = dangerFrom < 0 ? [] : menuCodes.slice(dangerFrom);
@@ -158,13 +158,7 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
         {normalCodes.map((code) => (
           <Fragment key={code}>{render(code)}</Fragment>
         ))}
-        {requote && (
-          <RequoteAction
-            source={{ kind: "order", orderId: order.orderId }}
-            sourceNumber={order.orderNumber}
-            customerId={order.customerId}
-          />
-        )}
+        {requote && <RequoteAction source={{ kind: "order", orderId: order.orderId }} />}
         {dangerCodes.map((code) => (
           <Fragment key={code}>{render(code)}</Fragment>
         ))}

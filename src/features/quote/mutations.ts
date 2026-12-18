@@ -9,7 +9,7 @@
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
-import { QUOTE_DEAL_LABELS, QUOTE_DEAL_PRICING_REQUESTS_ROOT } from "@/constants/labels-quote-deal";
+import { QUOTE_DEAL_LABELS } from "@/constants/labels-quote-deal";
 import { QUOTE_WITHDRAWAL_LABELS } from "@/constants/labels-quote-project";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { createMutation } from "@/lib/api/query-factory";
@@ -54,11 +54,11 @@ function staff<TInput>(
 
 /** §6.1: the pricing request turns QUOTED, so its lists are asked again too. */
 export const useDrawQuote = staff(drawQuote, QUOTE_DEAL_LABELS.drawn, [
-  QUOTE_DEAL_PRICING_REQUESTS_ROOT,
+  QUERY_ROOTS.pricingRequests,
 ]);
 /** §6.3: the draft takes the newer revision of its request. */
 export const useRebaseQuote = staff(rebaseQuote, QUOTE_DEAL_LABELS.rebased, [
-  QUOTE_DEAL_PRICING_REQUESTS_ROOT,
+  QUERY_ROOTS.pricingRequests,
 ]);
 export const useUpdateQuote = staff<{ id: string; version: number; values: QuoteFormOutput }>(
   updateQuote,

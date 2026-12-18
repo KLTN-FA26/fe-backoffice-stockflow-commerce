@@ -1,7 +1,8 @@
 /**
  * Mock of the pricing requests (HOP-DONG-API §2, §3) over `mock-pricing-request-store.ts`: list with the queue filters,
  * counts, prefill, create, revise, cancel / return, routing view, lock route, draw the quote. Version checks answer 409
- * OPTIMISTIC_LOCK, a step not allowed in the status 409 PRICING_REQUEST_STATE_INVALID. Registered at slot P9.
+ * OPTIMISTIC_LOCK, a step not allowed in the status 409 PRICING_REQUEST_STATE_INVALID. Registered at slot P9. Requests
+ * are the demo customer's SKUs, so drawing the quote writes a real DRAFT into the quote mock (`writeMockDraft`).
  */
 
 import {
@@ -12,10 +13,17 @@ import {
 
 import { registerMockRoute } from "./mock-adapter";
 import { permissionGuard } from "./mock-permission-guard";
+import { findMockProject, MOCK_DESIGN_PROJECTS } from "./mock-quote-project";
+import { writeMockDraft } from "./mock-quote-draw";
+import { guarded } from "./mock-quote-refusal";
+import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
+import { findMockQuote, quoteView } from "./mock-quote-store";
+import { recordRequote } from "./mock-requote-store";
 import {
   ACTIONS_BY_STATUS,
   MOCK_PRICING_PRODUCERS,
   MOCK_PRICING_WAREHOUSES,
+  mockCustomerName,
   mockIso,
   mockPricingRequests,
   mockUser,
@@ -117,6 +125,56 @@ function endStep(endpoint: string, action: string, status: string, key: "cancell
   );
 }
 
+/** The design project holding every SKU of the request (the quote's project), else the customer's first. */
+function projectOf(request: MockPricingRequest): string | undefined {
+  const own = MOCK_DESIGN_PROJECTS.filter(
+    (project) => project.customerId === String(request.customerId).toLowerCase(),
+  );
+  const skus = request.lines.map((line) => line.sku.toUpperCase());
+  return (own.find((project) => skus.every((sku) => project.skus.includes(sku))) ?? own[0])?.id;
+}
+
+/** §6.1: the DRAFT of a COSTED request, once (a second press answers the same quote). */
+function drawQuote(config: AxiosRequestConfig): MockResponseShape {
+  const request = mockPricingRequests().find((item) => item.id === pathParams(config).id);
+  if (!request) return fail(404, "PRICING_REQUEST_NOT_FOUND", "No pricing request");
+  const drawn = request.quote ? findMockQuote(request.quote.id) : undefined;
+  if (drawn) return ok(quoteView(drawn), 201);
+  if (request.status !== "COSTED") return fail(409, "PRICING_REQUEST_NOT_COSTED", "Not costed");
+  const projectId = projectOf(request);
+  const stored = writeMockDraft({
+    customerId: String(request.customerId),
+    ...(projectId && findMockProject(projectId) ? { projectId } : {}),
+    lines: request.lines.map((line) => ({
+      sku: line.sku,
+      cartons: line.cartons,
+      batchCartons: line.batchCartons,
+    })),
+    plannedDeliveryBatches: Number(request.batchCount) || 1,
+    pricingRequest: {
+      id: request.id,
+      requestNumber: request.requestNumber,
+      revisionNo: request.revisionNo,
+      status: "QUOTED",
+    },
+  });
+  const fromQuoteId = request.requotedFromQuoteId;
+  const fromOrderId = request.requotedFromOrderId;
+  if (typeof fromQuoteId === "string" || typeof fromOrderId === "string")
+    recordRequote(stored.id, {
+      quoteId: typeof fromQuoteId === "string" ? fromQuoteId : null,
+      orderId: typeof fromOrderId === "string" ? fromOrderId : null,
+    });
+  const quote = {
+    id: stored.id,
+    quoteNumber: stored.quoteNumber,
+    status: stored.status,
+    version: stored.version,
+  };
+  Object.assign(request, { status: "QUOTED", quote, version: request.version + 1 });
+  return ok(quoteView(stored), 201);
+}
+
 export function registerPricingRequestMockRoutes(): void {
   registerMockRoute("GET", `${BASE}/status-counts`, () =>
     permissionGuard(PRICING_REQUEST_PERMISSIONS.read, () => {
@@ -129,23 +187,35 @@ export function registerPricingRequestMockRoutes(): void {
   registerMockRoute("GET", `${BASE}/prefill`, (config) =>
     permissionGuard(PRICING_REQUEST_PERMISSIONS.create, () => {
       const query = queryOf(config);
+      const fromQuote = findMockQuote(query.get("fromQuoteId") ?? "");
+      const customerId = query.get("customerId") ?? fromQuote?.customerId ?? WF02_DEMO_CUSTOMER_ID;
       return ok({
         source: query.get("quoteRequestId")
           ? "QUOTE_REQUEST"
           : query.get("fromQuoteId") || query.get("fromOrderId")
             ? "REQUOTE"
             : "REORDER",
-        customerId: query.get("customerId") ?? "cust-mock-1",
-        customerName: "Công ty Cà phê Sáng",
+        customerId,
+        customerName: mockCustomerName(customerId),
         sourceQuoteRequestId: query.get("quoteRequestId"),
         requotedFromQuoteId: query.get("fromQuoteId"),
         requotedFromOrderId: query.get("fromOrderId"),
         batchCount: 2,
         deliveryDates: [],
         deliveryAddressId: "addr-mock-1",
-        lines: query.get("quoteRequestId")
-          ? [{ sku: "LY-SANG-12OZ", unitsPerCarton: 1000, cartons: 40, batchCartons: [20, 20] }]
-          : [],
+        lines: fromQuote
+          ? fromQuote.lines.map((line) => ({
+              sku: line.sku,
+              unitsPerCarton: line.unitsPerCarton,
+              cartons: line.acceptedCartons ?? line.cartons,
+              batchCartons: [
+                Math.ceil((line.acceptedCartons ?? line.cartons) / 2),
+                Math.floor((line.acceptedCartons ?? line.cartons) / 2),
+              ],
+            }))
+          : query.get("quoteRequestId")
+            ? [{ sku: XANH_SKU, unitsPerCarton: 1000, cartons: 40, batchCartons: [20, 20] }]
+            : [],
         warnings: [],
       });
     }),
@@ -174,12 +244,19 @@ export function registerPricingRequestMockRoutes(): void {
         source: string;
         batchCount: number;
         lines: MockPricingRequest["lines"];
+        requotedFromQuoteId?: string | null;
+        requotedFromOrderId?: string | null;
       };
       if (!body.lines?.length) return fail(400, "PRICING_REQUEST_LINES_INVALID", "lines");
-      return ok(
-        viewOf(newMockPricingRequest({ ...body, customerName: "Công ty Cà phê Sáng" })),
-        201,
-      );
+      const created = newMockPricingRequest({
+        ...body,
+        customerName: mockCustomerName(body.customerId),
+      });
+      Object.assign(created, {
+        requotedFromQuoteId: body.requotedFromQuoteId ?? null,
+        requotedFromOrderId: body.requotedFromOrderId ?? null,
+      });
+      return ok(viewOf(created), 201);
     }),
   );
   registerMockRoute("GET", `${BASE}/:id`, (config) =>
@@ -255,20 +332,10 @@ export function registerPricingRequestMockRoutes(): void {
       return bump(request, { status: "AWAITING_COST", route, costDueAt: mockIso(86_400_000) });
     }),
   );
-  registerMockRoute("POST", `${BASE}/:id/quote`, (config) =>
-    permissionGuard(QUOTE_PERMISSIONS.create, () => {
-      const request = mockPricingRequests().find((item) => item.id === pathParams(config).id);
-      if (!request) return fail(404, "PRICING_REQUEST_NOT_FOUND", "No pricing request");
-      if (request.status !== "COSTED") return fail(409, "PRICING_REQUEST_NOT_COSTED", "Not costed");
-      const quote = {
-        id: `q-${request.id}`,
-        quoteNumber: `BG-${request.requestNumber}`,
-        status: "DRAFT",
-        version: 0,
-      };
-      Object.assign(request, { status: "QUOTED", quote, version: request.version + 1 });
-      return ok({ id: quote.id, quoteNumber: quote.quoteNumber, status: quote.status }, 201);
-    }),
+  registerMockRoute(
+    "POST",
+    `${BASE}/:id/quote`,
+    guarded((config) => permissionGuard(QUOTE_PERMISSIONS.create, () => drawQuote(config))),
   );
   registerRouteChangeMockRoutes();
 }

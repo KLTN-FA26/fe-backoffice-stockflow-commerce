@@ -4,8 +4,8 @@ import {
   ORDER_PERMISSIONS,
   ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_DISPATCH_PERMISSIONS,
+  ROUTE_CHANGE_PERMISSIONS,
 } from "@/constants";
-import { ORDER_ROUTE_CHANGE_PERMISSIONS } from "@/constants/labels-order-route";
 
 import { ORDER_PERMISSION_SETS } from "./render";
 import { apiOrder } from "./order";
@@ -33,7 +33,7 @@ export const SHIPPING_PERMISSION_SETS = {
     ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read,
     ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update,
     PRODUCTION_DISPATCH_PERMISSIONS.read,
-    ORDER_ROUTE_CHANGE_PERMISSIONS.create,
+    ROUTE_CHANGE_PERMISSIONS.create,
   ],
   warehouseManager: [
     ...ORDER_PERMISSION_SETS.warehouseManager,

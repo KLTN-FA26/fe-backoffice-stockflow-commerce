@@ -9,6 +9,8 @@ import {
   costMockPricingRequest,
   seedMockPricingRequests,
 } from "@/lib/api/mock-pricing-request-store";
+import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "@/lib/api/mock-quote-seed";
+import { findMockQuote } from "@/lib/api/mock-quote-store";
 import { registerPricingRequestMockRoutes } from "@/lib/api/mock-routes-pricing-requests";
 
 import type { AxiosAdapter, AxiosResponse } from "axios";
@@ -65,7 +67,7 @@ afterAll(() => {
 });
 
 const lines = [
-  { sku: "LY-A", designId: null, cartons: 10, batchCartons: [10], amendsOrderLineId: null },
+  { sku: XANH_SKU, designId: null, cartons: 10, batchCartons: [10], amendsOrderLineId: null },
 ];
 const body = {
   batchCount: 1,
@@ -83,7 +85,7 @@ describe("mock yêu cầu xin giá", () => {
       ...body,
       requestId: "r1",
       source: "REORDER",
-      customerId: "cust-mock-1",
+      customerId: WF02_DEMO_CUSTOMER_ID,
       sourceQuoteRequestId: null,
       requotedFromQuoteId: null,
       requotedFromOrderId: null,
@@ -109,6 +111,11 @@ describe("mock yêu cầu xin giá", () => {
     const quote = await drawQuote(created.id);
     expect((await getPricingRequest(created.id)).status).toBe("QUOTED");
     expect(quote.status).toBe("DRAFT");
+    // The draft is a real quote of the quote mock, drawn from the request's lines; a second press answers it again
+    expect(findMockQuote(quote.id)?.lines.map((line) => [line.sku, line.cartons])).toEqual([
+      [XANH_SKU, 10],
+    ]);
+    expect((await drawQuote(created.id)).id).toBe(quote.id);
     as("USER-PC-01");
     const quoted = await getPricingRequest(created.id);
     const change = await askRouteChange(created.id, {
@@ -137,7 +144,7 @@ describe("mock yêu cầu xin giá", () => {
       ...body,
       requestId: "r2",
       source: "REORDER",
-      customerId: "cust-mock-1",
+      customerId: WF02_DEMO_CUSTOMER_ID,
       sourceQuoteRequestId: null,
       requotedFromQuoteId: null,
       requotedFromOrderId: null,

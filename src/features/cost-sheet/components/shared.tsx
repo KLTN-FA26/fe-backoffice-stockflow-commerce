@@ -1,17 +1,14 @@
 "use client";
 
 import { COST_SHEET_STATE_LABELS } from "@/constants/labels-quote-costing";
-import { COST_SHEET_STATE_TONES } from "@/constants/quote-costing";
-import {
-  COSTING_LABELS,
-  PRICING_REQUEST_STATUS_LABELS,
-  PRICING_REQUEST_STATUS_TONES,
-} from "@/constants/labels-cost-pricing";
+import { COST_SHEET_STATE_TONES, PRICING_REQUEST_STATUS_TONES } from "@/constants/quote-costing";
+import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
+import { PRICING_REQUEST_STATUS_LABELS } from "@/constants/labels-pricing-request";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
-import type { PricingRequestStatus } from "@/constants/labels-cost-pricing";
+import type { PricingRequestStatus } from "@/constants/quote-costing";
 import type { CostSheetState } from "../types";
 
 export const COST_SHEET_COPY: LoadErrorCopy = {

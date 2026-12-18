@@ -10,8 +10,6 @@ import { quoteDeliveryFields } from "./quote-delivery-schemas";
 import {
   priceCheckDtoSchema,
   priceReviewDtoSchema,
-  requoteBelowFloorLineSchema,
-  requoteOpenedCostRequestSchema,
   requotedFromDtoSchema,
 } from "./quote-costing-schemas";
 import {
@@ -45,9 +43,6 @@ export {
   priceReviewMarginPlateFeeDtoSchema,
   priceReviewMarginsDtoSchema,
   priceZoneSchema,
-  requoteBelowFloorLineSchema,
-  requoteOpenedCostRequestSchema,
-  requoteRequestSchema,
   requotedFromDtoSchema,
 } from "./quote-costing-schemas";
 
@@ -124,17 +119,6 @@ export const quoteDtoSchema = z.object({
   priceCheck: omittedOrNull(priceCheckDtoSchema),
   /** B3.1: the quote or order this draft was drawn up again from; null on a fresh quote. */
   requotedFrom: omittedOrNull(requotedFromDtoSchema),
-});
-
-/**
- * BE `RequoteResponse` (`POST /quotes/requotes`): the new DRAFT, the cost requests opened for SKUs with no valid cost,
- * the carried-over prices now below the floor, and whether this was a replay of the same `requestId`.
- */
-export const requoteResponseSchema = z.object({
-  quote: quoteDtoSchema,
-  openedCostRequests: z.array(requoteOpenedCostRequestSchema).default([]),
-  belowFloorLines: z.array(requoteBelowFloorLineSchema).default([]),
-  replayed: z.boolean().default(false),
 });
 
 /** Dòng danh sách — BE `QuoteRowResponse` (không có điều khoản thanh toán). */

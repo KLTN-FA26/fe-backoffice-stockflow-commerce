@@ -74,7 +74,6 @@ describe("hàng việc theo bảng §E2", () => {
       "contract-awaiting-customer",
       "contract-awaiting-company",
       "samples-awaiting-customer",
-      "orders-awaiting-warehouse",
       "orders-with-delay-alert",
       "cancellations-pending",
       "deliveries-to-decide",
@@ -176,6 +175,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
       ["design-review-rounds", "/design-review-rounds", { status: "WAITING" }],
       ["pricing-awaiting-route", "/pricing-requests", { step: "ROUTING" }],
       ["pricing-route-overdue", "/pricing-requests", { step: "ROUTING", overdue: "true" }],
+      ["orders-awaiting-warehouse", "/orders", { awaitingShippingWarehouse: "true" }],
       ["plate-sets-expiring", "/plate-sets", { expiringWithinDays: "30" }],
     ]);
     // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1

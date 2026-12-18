@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { PRICING_REQUEST_STATUSES } from "@/constants/labels-cost-pricing";
+import { PRICING_REQUEST_STATUSES } from "@/constants/quote-costing";
 
 export const pricingRequestStatusSchema = z.enum(PRICING_REQUEST_STATUSES);
 

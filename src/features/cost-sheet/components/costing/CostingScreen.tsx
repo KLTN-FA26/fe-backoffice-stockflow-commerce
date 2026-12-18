@@ -1,6 +1,6 @@
 "use client";
 
-import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import { Undo2 } from "lucide-react";
 
@@ -21,13 +21,14 @@ import { CostingFactsPanel } from "./CostingFactsPanel";
 import { EnteredCosts } from "./EnteredCosts";
 import { ReturnToSalesDialog } from "./ReturnToSalesDialog";
 
-import type { PricingRequestStatus } from "@/constants/labels-cost-pricing";
+import type { PricingRequestStatus } from "@/constants/quote-costing";
 
 const isCosted = (status: PricingRequestStatus) =>
   COSTED_STATUSES.some((costed) => costed === status);
 
 function CostingScreenContent({ pricingRequestId }: { pricingRequestId: string }) {
-  // UI only — the BE re-checks sales-cost-sheets:CREATE / READ and the request's state (HOP-DONG-API §4.2, §2.8)
+  // UI only — the BE re-checks production-pricing-routes:READ (facts), sales-cost-sheets:CREATE / READ and the
+  // request's state (HOP-DONG-API §4.1-4.3, §2.8)
   const can = usePermissionChecker();
   const canReadCosts = useCan(COST_SHEET_PERMISSIONS.read);
   const query = useCostingFacts(pricingRequestId);
@@ -81,7 +82,7 @@ function CostingScreenContent({ pricingRequestId }: { pricingRequestId: string }
  */
 export function CostingScreen({ pricingRequestId }: { pricingRequestId: string }) {
   return (
-    <PermissionBoundary permissions={[COST_SHEET_PERMISSIONS.viewPage]}>
+    <PermissionBoundary permissions={[PRICING_ROUTE_PERMISSIONS.read]}>
       <CostingScreenContent pricingRequestId={pricingRequestId} />
     </PermissionBoundary>
   );

@@ -11,12 +11,6 @@ export const COST_SHEET_LIMITS = {
   expiringDefaultDays: 30,
 } as const;
 
-/**
- * Bảng giá vốn cũ theo SKU đã đóng (HOP-DONG-API §4.4 `status` may be `CLOSED`). ASSUMPTION: chưa có trong
- * `COST_SHEET_STATUSES` của hằng báo giá; khi có, đọc từ đó.
- */
-export const COST_SHEET_CLOSED_STATUS = "CLOSED";
-
 export const COST_SHEET_LABELS = {
   pageTitle: "Giá vốn & khung giá",
   tabs: { sheets: "Đang dùng", expiring: "Sắp hết hạn" },

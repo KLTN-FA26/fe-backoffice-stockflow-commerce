@@ -6,7 +6,7 @@
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ORDER_ROUTE_CHANGE_LINK } from "@/constants/labels-order-route";
+import { ADMIN_ROUTES } from "@/constants";
 
 import { OrderDetail } from "./OrderDetail";
 
@@ -72,7 +72,7 @@ describe("thẻ Kho xuất — đơn theo phương án đã khóa", () => {
     expect(route).toHaveTextContent("In Hà An (IN-HA)");
     expect(within(card).getByRole("link", { name: "Xin đổi phương án" })).toHaveAttribute(
       "href",
-      ORDER_ROUTE_CHANGE_LINK("7a000000-0000-4000-8000-0000000000p1"),
+      ADMIN_ROUTES.pricingRequests.detail("7a000000-0000-4000-8000-0000000000p1"),
     );
     expect(within(card).queryByRole("button", { name: /kho xuất/ })).toBeNull();
   });

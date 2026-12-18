@@ -31,11 +31,10 @@ export const costSheetKeys = {
   productTypes: ["print-product-types", "options"] as const,
 };
 /**
- * The costing screen reads the pricing request's sub-resources (§4.1, §4.3). ASSUMPTION: the pricing request feature's
- * own root is `["pricing-requests"]` (`PRICING_REQUESTS_ROOT`), refreshed after a cost entry or a return so its lists and
- * detail follow; the costing keys sit under their own root so this feature never reads that one's cache shapes.
+ * The costing screen reads the pricing request's sub-resources (§4.1, §4.3). A cost entry or a return refreshes the
+ * pricing request feature's root (`QUERY_ROOTS.pricingRequests`) so its lists and detail follow; the costing keys sit
+ * under their own root so this feature never reads that one's cache shapes.
  */
-export const PRICING_REQUESTS_ROOT = ["pricing-requests"] as const;
 export const costingKeys = {
   all: ["pricing-costing"] as const,
   facts: (id: string) => ["pricing-costing", "facts", id] as const,

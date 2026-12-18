@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
 
-import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  COST_SHEET_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
+} from "@/constants";
+import { COSTING_OPEN_STATUS } from "@/constants/labels-cost-pricing";
 import { PRICING_REQUEST_LABELS as L } from "@/constants/labels-pricing-request";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -26,10 +32,14 @@ function ListContent({ mode }: { mode: PricingListMode }) {
   const can = usePermissionChecker();
   const canRead = can(PRICING_REQUEST_PERMISSIONS.read);
   const s = usePricingRequestListState(canRead, mode);
-  const hrefOf = (row: PricingRequestRow) =>
-    mode === "routing"
-      ? ADMIN_ROUTES.pricingRoutes.detail(row.id)
-      : ADMIN_ROUTES.pricingRequests.detail(row.id);
+  const entersCosts = can(COST_SHEET_PERMISSIONS.create);
+  // The routing queue opens the coordinator's screen; a request waiting a cost opens the accountant's cost entry.
+  const hrefOf = (row: PricingRequestRow) => {
+    if (mode === "routing") return ADMIN_ROUTES.pricingRoutes.detail(row.id);
+    if (entersCosts && row.status === COSTING_OPEN_STATUS)
+      return ADMIN_ROUTES.pricingRequests.costs(row.id);
+    return ADMIN_ROUTES.pricingRequests.detail(row.id);
+  };
   const open = (row: PricingRequestRow) => router.push(hrefOf(row));
   const columns = withHeaderFilters(
     buildPricingRequestColumns(hrefOf, open),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PRICING_REQUEST_STATUSES } from "@/constants/labels-cost-pricing";
+import { PRICING_REQUEST_STATUSES } from "@/constants/quote-costing";
 
 import { COST_SHEET_TRANSITIONS, costingActions, costSheetActions } from "../lifecycle";
 import { costSheetDtoSchema } from "../schemas";

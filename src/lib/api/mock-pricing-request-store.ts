@@ -4,6 +4,10 @@
  * accountant's step belongs to the cost-sheet lane), quoted, returned, cancelled, superseded by a revision.
  */
 
+import { findMockCustomer } from "./mock-customer-store";
+import { customerAddresses } from "./mock-quote-address-book";
+import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
+
 const DAY = 86_400_000;
 const iso = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
 const user = (id: string, name: string) => ({ id, name });
@@ -74,6 +78,26 @@ export const ACTIONS_BY_STATUS: Record<string, string[]> = {
   SUPERSEDED: [],
 };
 
+/** The customer's name as the customer mock has it (the request is the demo world's, so a quote can be drawn from it). */
+export const mockCustomerName = (customerId: string) =>
+  findMockCustomer(customerId)?.fullName ?? customerId;
+
+/** The customer's first delivery address in the address book, as the request's snapshot. */
+function deliveryOf(customerId: string) {
+  const address = customerAddresses(customerId)[0];
+  return {
+    addressId: address?.addressId ?? "addr-mock-1",
+    recipientName: address?.recipientName ?? "Kho khách",
+    phone: address?.phone ?? "0900000000",
+    line1: address?.line1 ?? "12 Lê Lợi",
+    wardCode: address?.wardCode ?? "00001",
+    countryCode: "VN",
+    label: address
+      ? [address.line1, address.wardName, address.provinceName].filter(Boolean).join(", ")
+      : "12 Lê Lợi, Quận 1, TP.HCM",
+  };
+}
+
 export function newMockPricingRequest(input: {
   customerId: string;
   customerName: string;
@@ -100,15 +124,7 @@ export function newMockPricingRequest(input: {
     batchCount: input.batchCount,
     requestedDeliveryDate: null,
     deliveryDates: [],
-    deliveryAddress: {
-      addressId: "addr-mock-1",
-      recipientName: "Kho khách",
-      phone: "0900000000",
-      line1: "12 Lê Lợi",
-      wardCode: "00001",
-      countryCode: "VN",
-      label: "12 Lê Lợi, Quận 1, TP.HCM",
-    },
+    deliveryAddress: deliveryOf(input.customerId),
     salesNote: null,
     lines: input.lines.map((line, index) => ({
       id: `${id}-line-${index + 1}`,
@@ -148,11 +164,11 @@ export function seedMockPricingRequests() {
   changes = [];
   sequence = 0;
   newMockPricingRequest({
-    customerId: "cust-mock-1",
-    customerName: "Công ty Cà phê Sáng",
+    customerId: WF02_DEMO_CUSTOMER_ID,
+    customerName: mockCustomerName(WF02_DEMO_CUSTOMER_ID),
     source: "QUOTE_REQUEST",
     batchCount: 2,
-    lines: [{ sku: "LY-SANG-12OZ", cartons: 40, batchCartons: [20, 20] }],
+    lines: [{ sku: XANH_SKU, cartons: 40, batchCartons: [20, 20] }],
   });
 }
 seedMockPricingRequests();
