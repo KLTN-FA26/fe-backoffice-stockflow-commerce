@@ -1,10 +1,11 @@
 "use client";
 
 import { QUOTE_STATUS_LABELS as S } from "@/constants";
+import { QUOTE_DEAL_LABELS } from "@/constants/labels-quote-deal";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
 import { formatDate } from "@/lib/format/date";
-import { formatDeliveryAddress } from "@/features/quote/freight-selectors";
+import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { quoteProjectLabel } from "@/features/quote/project-selectors";
 import { isExpired } from "@/features/quote/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
@@ -12,8 +13,7 @@ import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/O
 
 import type { Quote } from "@/features/quote/types";
 
-const PLAN = QUOTE_FORM_LABELS.deliveryPlan;
-const ADDRESS = QUOTE_FORM_LABELS.deliveryAddress;
+const R = QUOTE_FORM_LABELS.request;
 const DASH = <span className="text-ink-tertiary font-normal">—</span>;
 
 /** Luồng chính (QUOTE_TRANSITIONS): nháp → đã gửi → đã chấp nhận → đã tạo đơn; nhánh rẽ nối thêm làm bước cuối. Nhãn lấy
@@ -39,8 +39,9 @@ function lifecycle(status: Quote["status"]): { steps: string[]; current: number 
 }
 
 /**
- * Khung hồ sơ báo giá (backoffice-erp-ui B11, GIAO-DIEN §2.2): vòng đời nằm ngang ở đầu khung; sáu thông số — khách, hiệu
- * lực, giao trước ngày, số đợt, kho dự kiến xuất, địa chỉ giao (VC-7, VC-9; không cắt) — rồi điều khoản ở cuối. Bản
+ * Khung hồ sơ báo giá (backoffice-erp-ui B11, GIAO-DIEN §2.2): vòng đời nằm ngang ở đầu khung; khách, dự án, hiệu lực,
+ * giao trước ngày, số đợt, yêu cầu giá, địa chỉ giao (không cắt) — rồi điều khoản ở cuối. Không có kho dự kiến xuất (chủ
+ * dự án 18/12/2026: kho là của phương án Điều phối khoá trên yêu cầu giá). Bản
  * sửa ở tên báo giá, số dòng ở bảng, các mốc tạo / gửi / phản hồi ở tab Lịch sử; việc tiếp theo ở dải thông báo.
  */
 export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
@@ -79,26 +80,31 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
         {quote.requestedDeliveryDate ? formatDate(quote.requestedDeliveryDate) : DASH}
       </ProfileFact>
       {/* QF (HOP-DONG-API-2 §C1, E-BO1): the delivery plan the quote is priced for. */}
-      <ProfileFact label={PLAN.batches}>
+      <ProfileFact label={R.batches}>
         {quote.plannedDeliveryBatches != null ? (
           <span className="tabular-nums">
-            {quote.plannedDeliveryBatches} {PLAN.batchesUnit}
+            {quote.plannedDeliveryBatches} {R.batchesUnit}
           </span>
         ) : (
           DASH
         )}
       </ProfileFact>
-      {/* VC-9: only the start of the route the budget is priced from. */}
-      <ProfileFact label={QUOTE_FORM_LABELS.originWarehouse.label}>
-        {quote.originWarehouseName ?? DASH}
+      {/* HOP-DONG-API 2026-12-18 §6.7: the pricing request the quote stands on (null on old quotes). */}
+      <ProfileFact label={R.number}>
+        {quote.pricingRequest
+          ? QUOTE_DEAL_LABELS.requestOf(
+              quote.pricingRequest.requestNumber,
+              quote.pricingRequest.revisionNo,
+            )
+          : DASH}
       </ProfileFact>
-      {/* VC-7 / VC-8: the address the customer sees and accepts — the snapshot, kept when the book entry is deleted. */}
-      <ProfileFact label={ADDRESS.label} span={3}>
+      {/* The address the customer sees and accepts — the snapshot, kept when the book entry is deleted. */}
+      <ProfileFact label={R.address} span={3}>
         {quote.deliveryAddress ? (
           <span>
             {formatDeliveryAddress(quote.deliveryAddress)}
             {quote.deliveryAddressId == null && (
-              <span className="text-ink-tertiary"> ({ADDRESS.removedFromBook})</span>
+              <span className="text-ink-tertiary"> ({R.removedFromBook})</span>
             )}
           </span>
         ) : (

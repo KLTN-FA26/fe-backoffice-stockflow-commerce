@@ -3,6 +3,7 @@
  * form và luôn ghi rõ "tạm tính"; số chốt luôn đọc lại từ `proposed` / `accepted` của BE.
  */
 
+import { QUOTE_DEAL_LABELS, QUOTE_DEAL_REQUEST_STATUS } from "@/constants/labels-quote-deal";
 import { PLATE_FEE_REASON_LABELS } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import { PRICE_CHECK_NOT_READY_VERDICTS } from "@/constants/quote-costing";
@@ -153,10 +154,13 @@ export function pricingNotReadyReason(
  */
 export function sendBlockReason(
   quote: Pick<Quote, "fees" | "priced" | "validUntil"> &
-    Partial<Pick<Quote, "priceCheck">> & {
+    Partial<Pick<Quote, "priceCheck" | "pricingRequest">> & {
       lines: readonly Pick<QuoteLine, "lineNo" | "sku" | "taxRate">[];
     },
 ): string | null {
+  // HOP-DONG-API 2026-12-18 §6.4 (409 QUOTE_PRICING_REQUEST_SUPERSEDED): the request was revised — rebase first.
+  if (quote.pricingRequest?.status === QUOTE_DEAL_REQUEST_STATUS.SUPERSEDED)
+    return QUOTE_DEAL_LABELS.supersededSend;
   if (unpricedPlateFees(quote) > 0) return "Chưa nhập phí khuôn — sửa báo giá để nhập";
   // ADR-0021 (BE `requirePricingReady`, 409 QUOTE_PRICING_NOT_READY): a break or a plate fee with no cost to price it.
   // Lines with no cost and plate fees that cannot be decided are told apart (a retired set with no remake cost is not
@@ -168,7 +172,7 @@ export function sendBlockReason(
   const noTaxLine = quote.lines.find((line) => line.taxRate == null);
   if (noTaxLine)
     return `Dòng ${noTaxLine.lineNo} (${noTaxLine.sku}): sản phẩm chưa có nhóm thuế — nhờ quản lý sản phẩm khai báo trước khi gửi`;
-  // Chỉ phí khuôn (gắn SKU) lấy thuế từ sản phẩm; phí vận chuyển BE không đòi.
+  // Chỉ phí khuôn (gắn SKU) lấy thuế từ sản phẩm.
   const noTaxFee = quote.fees.find((fee) => fee.kind === "PLATE_FEE" && fee.taxRate == null);
   if (noTaxFee)
     return `Phí khuôn ${noTaxFee.sku ?? ""}: sản phẩm chưa có nhóm thuế`.replace("  ", " ");

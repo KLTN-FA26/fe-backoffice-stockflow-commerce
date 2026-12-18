@@ -1,9 +1,7 @@
 /**
- * Request bodies the quote screens send — strict zod mirrors of the BE DTOs, so a key the BE does not know (or a missing
- * one) fails here, in the test suite, rather than on the server:
- * - `quoteSaveBodySchema`: `QuoteRequests.Create` / `Edit` without `requestId` / `customerId` / `version` (the callers add
- *   them), as extended by HOP-DONG-API shipping-fee-2026-12-01 §3.3 Q1.
- * - `quoteDeliveryAddressInputSchema`: `SaveAddressRequest` of `POST /customers/{customerId}/addresses` (§1.7, VC-7).
+ * Request bodies the quote form sends — strict zod mirrors of the BE DTOs, so a key the BE does not know (or a missing
+ * one) fails here, in the test suite, rather than on the server: `quoteSaveBodySchema` is EditQuote (HOP-DONG-API
+ * 2026-12-18 §6.2) without `version` (the caller adds it).
  */
 
 import { z } from "zod";
@@ -13,34 +11,15 @@ import {
   CARTON_SURCHARGE_REASON_MAX,
   PLATE_FEE_TAX_RATE_LIMIT,
 } from "@/constants/labels-quote-pricing";
-import { QUOTE_BATCHES_MAX, QUOTE_SHIPPING_SURCHARGE_MAX } from "@/constants/labels-quote-shipping";
-import { beUuid } from "@/lib/validation/primitives";
-
-const tierBodySchema = z
-  .object({ minQuantity: z.number().int().min(1), unitPrice: z.number().int().min(1) })
-  .strict();
 
 const lineBodySchema = z
   .object({
-    sku: z.string().min(1),
-    cartons: z.number().int().min(1),
-    tiers: z.array(tierBodySchema).max(20).optional(),
-    /** F3 (option B): the price of one carton, whole VND; the BE stores one tier from `cartons`. */
-    cartonPrice: z.number().int().min(1).optional(),
-    /** VC-10, §1.2: absent → the BE splits evenly. */
-    batchCartons: z.array(z.number().int().min(0)).min(1).max(QUOTE_BATCHES_MAX).optional(),
-    /** VC-2, §1.6: whole VND 0..10 000 000. */
-    shippingSurchargePerCarton: z
-      .number()
-      .int()
-      .min(0)
-      .max(QUOTE_SHIPPING_SURCHARGE_MAX)
-      .optional(),
-    /** Flow audit 2026-12-03 §6: báo giá bổ sung — dòng đơn mà dòng này giữ / đổi; vắng = dòng thêm. */
-    amendsOrderLineId: beUuid.optional(),
+    lineId: z.string().min(1),
+    /** F3: the price of one carton, whole VND, divisible by the units per carton (400 QUOTE_CARTON_PRICE_NOT_DIVISIBLE). */
+    cartonPrice: z.number().int().min(1),
     /**
-     * Pricing plan §4: surcharge per carton the customer pays, whole VND 1..10 000 000, always with its reason. 0 (no
-     * reason) only on a supplementary line amending an order line: it removes the surcharge agreed (omitted keeps it).
+     * Pricing plan §4: "Phụ phí" per carton, whole VND 1..10 000 000, always with its reason. 0 (no reason) only on a
+     * supplementary line amending an order line: it removes the surcharge agreed (omitted keeps it).
      */
     cartonSurchargePerCarton: z.number().int().min(0).max(CARTON_SURCHARGE_MAX).optional(),
     cartonSurchargeReason: z.string().min(1).max(CARTON_SURCHARGE_REASON_MAX).optional(),
@@ -49,14 +28,12 @@ const lineBodySchema = z
   .refine(
     (line) =>
       line.cartonSurchargePerCarton === 0
-        ? line.amendsOrderLineId != null && line.cartonSurchargeReason == null
+        ? line.cartonSurchargeReason == null
         : (line.cartonSurchargePerCarton == null) === (line.cartonSurchargeReason == null),
-    {
-      path: ["cartonSurchargeReason"],
-    },
+    { path: ["cartonSurchargeReason"] },
   );
 
-/** 4B-3 fee line: only plate fees now — the shipping fee is derived from the surcharges (§1.6, VC-1). */
+/** 4B-3 fee line: PLATE_FEE only (no SHIPPING_FEE on a new quote). */
 const feeBodySchema = z
   .object({
     kind: z.literal("PLATE_FEE"),
@@ -71,23 +48,9 @@ export const quoteSaveBodySchema = z
   .object({
     validUntil: z.string(),
     terms: z.string().max(2000).optional(),
-    requestedDeliveryDate: z.string().optional(),
     lines: z.array(lineBodySchema).min(1).max(50),
     fees: z.array(feeBodySchema).max(51),
-    plannedDeliveryBatches: z.number().int().min(1).max(QUOTE_BATCHES_MAX),
-    deliveryProvinceCode: z.string().max(20).optional(),
-    deliveryProvinceName: z.string().max(120).optional(),
-    deliveryAddressId: beUuid.optional(),
-    originWarehouseId: beUuid.optional(),
-    /** Flow audit 2026-12-03 §2: bắt buộc khi lập; khi sửa chỉ để gắn dự án cho nháp cũ (vắng = giữ dự án của báo giá). */
-    projectId: beUuid.optional(),
     /** §6: báo giá bổ sung — dòng đơn bỏ khi khách chấp nhận (`Edit.removedOrderLineIds`, ≤ 50). */
-    removedOrderLineIds: z.array(beUuid).max(50).optional(),
+    removedOrderLineIds: z.array(z.string().min(1)).max(50).optional(),
   })
   .strict();
-
-/**
- * `SaveAddressRequest`: a VN address; the point of a picked Goong suggestion (`GOONG`) or a pin set on the map (`PIN`) is
- * whole or absent. Shared with the order address change.
- */
-export { saveCustomerAddressInputSchema as quoteDeliveryAddressInputSchema } from "@/lib/references/customer-address-form";

@@ -5,11 +5,7 @@ import { Controller, useWatch } from "react-hook-form";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import { formatMoney } from "@/lib/format/money";
-import {
-  divisibleCartonPrices,
-  legacyTiersOf,
-  unitPriceOfCarton,
-} from "@/features/quote/carton-price";
+import { divisibleCartonPrices, unitPriceOfCarton } from "@/features/quote/carton-price";
 import { fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Button } from "@/components/ui/button";
@@ -28,9 +24,8 @@ const CHIP =
 /**
  * Ô "Giá / thùng" của một dòng (F3, chủ dự án 03/12/2026): Sale gõ giá một thùng, dưới ô là giá một cái quy ra. Giá không
  * chia hết cho số cái / thùng thì báo ngay và đưa hai giá gần nhất chia hết để bấm chọn (BE cũng từ chối 400 kèm hai giá
- * đó). Ô trống được (ADR-0021, `QuoteService.suggestedTiers`): BE lưu giá đề xuất của khung giá ở số thùng của dòng — ô
- * nói con số đó và có nút điền nó; không có giá vốn thì dòng lưu chưa có giá (gửi bị từ chối). Giá dưới sàn cũng có nút
- * điền giá đề xuất. Dòng lập trước F3 có nhiều bậc giá: bậc giá cũ hiện chỉ đọc, nhập giá một thùng là thay hết.
+ * đó). Mỗi dòng đúng một giá (HOP-DONG-API 2026-12-18 §6.2, không còn bậc "từ N thùng"): ô trống (dòng cũ nhiều bậc) có nút
+ * điền giá đề xuất của khung giá; giá dưới sàn cũng có nút đó.
  */
 export function CartonPriceCell({
   form,
@@ -45,16 +40,12 @@ export function CartonPriceCell({
   check: LinePriceCheck;
 }) {
   const { control, formState, setValue } = form;
-  const [typed, sku, tiers] = useWatch({
-    control,
-    name: [`lines.${index}.cartonPrice`, `lines.${index}.sku`, `lines.${index}.tiers`],
-  });
+  const typed = useWatch({ control, name: `lines.${index}.cartonPrice` });
   const id = `line-${index}-price`;
   const error = formState.errors.lines?.[index]?.cartonPrice?.message;
   const value = /^\d+$/.test(typed ?? "") ? Number(typed) : null;
   const near = value === null ? null : divisibleCartonPrices(value, unitsPerCarton);
   const unit = value === null || near ? null : unitPriceOfCarton(value, unitsPerCarton);
-  const legacy = value === null ? legacyTiersOf({ tiers }) : [];
   const pick = (next: number) =>
     setValue(`lines.${index}.cartonPrice`, String(next), {
       shouldDirty: true,
@@ -62,7 +53,7 @@ export function CartonPriceCell({
     });
   const noteId = `${id}-note`;
   const belowFloor = value !== null && check.verdict === "needsApproval";
-  const offerSuggestion = !!sku && legacy.length === 0 && (value === null || belowFloor);
+  const offerSuggestion = value === null || belowFloor;
 
   return (
     <div className="min-w-0">
@@ -121,24 +112,12 @@ export function CartonPriceCell({
         )
       )}
       {offerSuggestion && <Suggestion check={check} blank={value === null} onUse={pick} />}
-      {legacy.length > 0 && (
-        <p className="text-ink-secondary mt-1 text-right text-xs">
-          {P.legacy}:{" "}
-          <span className="tabular-nums">
-            {legacy
-              .map((tier) => `≥${tier.minQuantity} → ${money(tier.unitPrice)}/cái`)
-              .join(" · ")}
-          </span>{" "}
-          — {P.legacyHint}
-        </p>
-      )}
     </div>
   );
 }
 
 /**
- * Under a blank price: what the BE will save it at (the suggestion) and a button typing it in; under a price below the
- * floor: the button only. While the first check is on its way, a short "checking"; a failed check is told in the
+ * Under a blank price or a price below the floor: a button typing the suggestion in. While the first check is on its way, a short "checking"; a failed check is told in the
  * "Kiểm giá" cell, not here.
  */
 function Suggestion({
@@ -158,7 +137,6 @@ function Suggestion({
   const suggested = check.suggested;
   return (
     <div className="mt-1 flex flex-col items-end gap-1">
-      {blank && <p className={LINE_SUB}>{PL.price.bySuggestion(money(suggested))}</p>}
       <Button
         type="button"
         variant="outline"

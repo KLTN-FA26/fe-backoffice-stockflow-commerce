@@ -1,5 +1,6 @@
 /**
- * Báo giá theo thùng — API layer (BE `QuoteController`, origin/develop 438fe6fb). Parse tại biên.
+ * Báo giá theo thùng — API layer (BE `QuoteController`; HOP-DONG-API 2026-12-18 §6: a quote is drawn from a costed
+ * pricing request, never created by hand). Parse tại biên.
  * Mọi lệnh ghi gửi `version` đang hiển thị → BE 409 OPTIMISTIC_LOCK nếu đã cũ (plan WF-02 §1.4).
  */
 
@@ -11,6 +12,7 @@ import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 import { toQuoteBody } from "./form-body";
+import { drawQuoteBodySchema, rebaseQuoteBodySchema } from "./quote-deal-schemas";
 import {
   customerSkuListDtoSchema,
   quoteCreditPositionSchema,
@@ -126,16 +128,37 @@ export async function getQuotePdf(id: string): Promise<Blob> {
   return data;
 }
 
-/** `requestId` sinh ở FE, giữ nguyên khi bấm lại → BE trả cùng báo giá (idempotent). */
-export async function createQuote(input: {
-  requestId: string;
-  values: QuoteFormOutput;
+/**
+ * `POST /pricing-requests/{id}/quote` (HOP-DONG-API 2026-12-18 §6.1): draws the DRAFT quote from a COSTED pricing request,
+ * each line at its suggested price. Idempotent: a second press answers the same quote.
+ */
+export async function drawQuote(input: {
+  pricingRequestId: string;
+  validUntil?: string;
 }): Promise<Quote> {
-  const { data } = await api.post<unknown>(QUOTES, {
-    requestId: input.requestId,
-    customerId: input.values.customerId,
-    ...toQuoteBody(input.values),
-  });
+  const { data } = await api.post<unknown>(
+    `/pricing-requests/${encodeURIComponent(input.pricingRequestId)}/quote`,
+    drawQuoteBodySchema.parse(input.validUntil ? { validUntil: input.validUntil } : {}),
+  );
+  return quoteDtoSchema.parse(data);
+}
+
+/**
+ * `POST /quotes/{id}/pricing-request` (§6.3): a DRAFT takes a newer COSTED revision of its own request (after "changes
+ * requested" or an absorbed merge ask); prices of SKUs still on it are kept.
+ */
+export async function rebaseQuote(input: {
+  id: string;
+  version: number;
+  pricingRequestId: string;
+}): Promise<Quote> {
+  const { data } = await api.post<unknown>(
+    `${byId(input.id)}/pricing-request`,
+    rebaseQuoteBodySchema.parse({
+      version: input.version,
+      pricingRequestId: input.pricingRequestId,
+    }),
+  );
   return quoteDtoSchema.parse(data);
 }
 

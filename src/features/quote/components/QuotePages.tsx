@@ -1,53 +1,73 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
-import { QUICK_QUOTE_PARAM } from "@/constants/chat-projects";
+import { QUOTE_DEAL_LABELS, QUOTE_DEAL_PARAMS } from "@/constants/labels-quote-deal";
 
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { parseQuickQuote } from "@/lib/domain/quick-quote";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
+import { quoteErrorMessage } from "@/features/quote/errors";
+import { useDrawQuote } from "@/features/quote/mutations";
 import { useQuote } from "@/features/quote/queries";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { Notice } from "@/components/shared/Notice";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { QUOTE_COPY } from "./copy";
 import { QuoteForm } from "./QuoteForm";
 
-import type { RenderAskCost } from "./form/LinePriceReference";
-
-/** "Xin giá vốn" of a line with no cost: P3's button, passed in by the page (this feature does not import it). */
-interface AskCostSlot {
-  renderAskCost?: RenderAskCost;
+/**
+ * Lập báo giá = rút từ một yêu cầu giá đã có giá vốn (HOP-DONG-API 2026-12-18 §6.1; không còn lập tay): trang mở với
+ * `?pricingRequestId=`, gọi BE một lần (idempotent: bấm lại trả cùng báo giá) rồi mở form sửa của bản nháp vừa lập.
+ */
+function DrawContent() {
+  const router = useRouter();
+  const pricingRequestId = useSearchParams().get(QUOTE_DEAL_PARAMS.pricingRequestId) ?? "";
+  const draw = useDrawQuote();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!pricingRequestId || asked.current) return;
+    asked.current = true;
+    draw.mutate(
+      { pricingRequestId },
+      { onSuccess: (quote) => router.replace(ADMIN_ROUTES.quotes.edit(quote.id)) },
+    );
+  }, [pricingRequestId, draw, router]);
+  if (!pricingRequestId)
+    return (
+      <div className="surface-soft content-max">
+        <EmptyState title={QUOTE_DEAL_LABELS.drawNeedsRequest} />
+      </div>
+    );
+  if (draw.isError)
+    return (
+      <div className="surface-soft content-max">
+        <Notice tone="danger" live>
+          <strong>{QUOTE_DEAL_LABELS.drawFailed}:</strong> {quoteErrorMessage(draw.error)}
+        </Notice>
+      </div>
+    );
+  return <PageSkeleton variant="form" />;
 }
 
-function CreateContent({ renderAskCost }: AskCostSlot) {
-  const params = useSearchParams();
-  return (
-    <QuoteForm
-      initialCustomerId={params.get("customerId") ?? undefined}
-      initialQuickQuote={parseQuickQuote(params.get(QUICK_QUOTE_PARAM))}
-      renderAskCost={renderAskCost}
-    />
-  );
-}
-
-export function QuoteCreate({ renderAskCost }: AskCostSlot = {}) {
+export function QuoteCreate() {
   return (
     <PermissionBoundary
       permissions={[QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.create]}
       variant="detail"
     >
-      <CreateContent renderAskCost={renderAskCost} />
+      <DrawContent />
     </PermissionBoundary>
   );
 }
 
-function EditContent({ id, renderAskCost }: { id: string } & AskCostSlot) {
+function EditContent({ id }: { id: string }) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
   const query = useQuote(id, { enabled: canRead });
   // Breadcrumb ghi số báo giá thay cho UUID của đường dẫn, như trang chi tiết (WF-02 audit).
@@ -79,16 +99,17 @@ function EditContent({ id, renderAskCost }: { id: string } & AskCostSlot) {
         back={back}
       />
     );
-  return <QuoteForm quote={query.data} renderAskCost={renderAskCost} />;
+  // Re-mount on a new version from a rebase (§6.3): the form's lines are the new revision's.
+  return <QuoteForm key={query.data.pricingRequest?.id ?? query.data.id} quote={query.data} />;
 }
 
-export function QuoteEdit({ id, renderAskCost }: { id: string } & AskCostSlot) {
+export function QuoteEdit({ id }: { id: string }) {
   return (
     <PermissionBoundary
       permissions={[QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.update]}
       variant="detail"
     >
-      <EditContent id={id} renderAskCost={renderAskCost} />
+      <EditContent id={id} />
     </PermissionBoundary>
   );
 }

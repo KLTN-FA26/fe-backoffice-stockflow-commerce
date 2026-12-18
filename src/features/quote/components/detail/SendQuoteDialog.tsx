@@ -11,17 +11,16 @@ import { formatMoney } from "@/lib/format/money";
 
 import {
   isQuoteErrorCode,
-  QUOTE_FREIGHT_EDIT_CODES,
   QUOTE_PRICE_MISSING_CODES,
+  QUOTE_REBASE_CODES,
 } from "@/features/quote/errors";
-import { formatDeliveryAddress, freightReadiness } from "@/features/quote/freight-selectors";
+import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { useSendQuote } from "@/features/quote/mutations";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import { QuoteMergeError } from "../amendment/QuoteMergeError";
-import { SendReadinessList } from "../freight/SendReadinessList";
 import { PricingNotReadyError, QUOTE_PRICING_NOT_READY } from "./PricingNotReadyError";
 
 import type { Quote } from "@/features/quote/types";
@@ -31,8 +30,8 @@ import type { Quote } from "@/features/quote/types";
  * bậc giá / phí khuôn chưa có giá vốn (409 QUOTE_PRICING_NOT_READY, ADR-0021) → hộp giữ nguyên và liệt kê các dòng.
  * 14 BR-10: kiểm tra giá của nháp (`priceCheck.needsApproval`) nói trước khi gửi rằng báo giá sẽ chuyển Quản lý kinh doanh
  * duyệt giá thay vì đến khách; BE quyết định lại lúc gửi và câu báo sau khi gửi đọc theo response (`useSendQuote`).
- * Phí vận chuyển (HOP-DONG-API shipping-fee §3.3 Q5): hộp nêu địa chỉ giao khách sẽ thấy (VC-8) và danh sách điều kiện gửi
- * — địa chỉ, kho, phụ phí, ước tính khớp báo giá; BE từ chối vì thiếu địa chỉ / kho / phụ phí → về form sửa.
+ * Hộp nêu địa chỉ giao khách sẽ thấy. Yêu cầu giá đã có bản mới (409 QUOTE_PRICING_REQUEST_SUPERSEDED, HOP-DONG-API
+ * 2026-12-18 §6.4) → về form sửa, nơi Sale cập nhật báo giá theo bản mới.
  */
 export function SendQuoteDialog({
   quote,
@@ -95,10 +94,8 @@ export function SendQuoteDialog({
               }
               onClose();
               onError(error);
-              // Thiếu phí khuôn / giá, phí khuôn không được tính, hay địa chỉ / kho / phụ phí → về form sửa (plan §4).
-              if (
-                isQuoteErrorCode(error, [...QUOTE_PRICE_MISSING_CODES, ...QUOTE_FREIGHT_EDIT_CODES])
-              )
+              // Thiếu phí khuôn / giá, hay yêu cầu giá đã có bản mới → về form sửa (plan §4).
+              if (isQuoteErrorCode(error, [...QUOTE_PRICE_MISSING_CODES, ...QUOTE_REBASE_CODES]))
                 router.push(ADMIN_ROUTES.quotes.edit(quote.id));
             },
           },
@@ -115,12 +112,11 @@ export function SendQuoteDialog({
         <dd className="text-ink-primary tabular-nums">{formatDate(quote.validUntil)}</dd>
         {quote.deliveryAddress && (
           <>
-            <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.deliveryAddress.label}</dt>
+            <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.request.address}</dt>
             <dd className="text-ink-primary">{formatDeliveryAddress(quote.deliveryAddress)}</dd>
           </>
         )}
       </dl>
-      <SendReadinessList items={freightReadiness(quote)} />
     </ConfirmDialog>
   );
 }

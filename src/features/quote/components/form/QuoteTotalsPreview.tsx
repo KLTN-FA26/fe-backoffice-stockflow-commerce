@@ -7,43 +7,36 @@ import { formatMoney } from "@/lib/format/money";
 import { formLineAmount } from "@/features/quote/carton-price";
 import { cartonSurchargeAmount } from "@/features/quote/pricing-selectors";
 import { previewTotals } from "@/features/quote/selectors";
-import { shippingFee, wholeOf } from "@/features/quote/shipping-estimate-rules";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { PreviewItem } from "@/features/quote/selectors";
-import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
 const T = QUOTE_FORM_LABELS.totals;
 const NUM = "tabular-nums font-[family-name:var(--font-mono)]";
 
 /**
- * Tạm tính dưới bảng dòng hàng (GIAO-DIEN §1.2, canh phải): tiền hàng = Σ thùng × giá thùng (F3; dòng cũ theo bậc giá;
- * ô giá trống theo giá đề xuất BE sẽ lưu),
- * phí đã nhập (phí vận chuyển = Σ phụ phí × thùng, VC-1), thuế từng khoản theo thuế suất BE đã điền lần lưu trước, tổng có
- * thuế. Không đoán: dòng chưa tính được thì chưa có tiền hàng; khoản chưa biết thuế suất thì thuế "tính khi lưu". Số chính
- * thức là của BE.
+ * Tạm tính dưới bảng dòng hàng (GIAO-DIEN §1.2, canh phải): tiền hàng = Σ thùng × giá thùng (F3; ô giá trống theo giá đề
+ * xuất), phí đã nhập (phí khuôn, phụ phí), thuế từng khoản theo thuế suất BE đã điền lần lưu trước, tổng có thuế. Không
+ * còn phí vận chuyển: giá một thùng đã gồm giao hàng (chủ dự án 18/12/2026). Không đoán: dòng chưa tính được thì chưa có
+ * tiền hàng; khoản chưa biết thuế suất thì thuế "tính khi lưu". Số chính thức là của BE.
  */
 export function QuoteTotalsPreview({
   form,
   quote,
-  customerSkus = [],
   suggestedOf = () => null,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
-  /** SKU riêng của khách: `taxRate` (R5-4, khi BE trả) cho dòng chưa lưu (BO-UX-16). */
-  customerSkus?: readonly CustomerSku[];
   /** The BE's suggested carton price of line `index`: a blank price is saved at it (ADR-0021). */
   suggestedOf?: (index: number) => number | null;
 }) {
   const [lines, plateFees] = useWatch({ control: form.control, name: ["lines", "plateFees"] });
-  const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
   const saved = new Map(quote?.lines.map((line) => [line.sku, line]) ?? []);
-  const lineRate = (sku: string) => saved.get(sku)?.taxRate ?? bySku.get(sku)?.taxRate ?? null;
+  const lineRate = (sku: string) => saved.get(sku)?.taxRate ?? null;
   const items: (PreviewItem | null)[] = (lines ?? []).map((line, index) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
-    const units = line.unitsPerCarton ?? saved.get(sku)?.unitsPerCarton ?? null;
-    const amount = formLineAmount(line, units, suggestedOf(index));
+    const amount = formLineAmount(line, suggestedOf(index));
     return amount === null ? null : { amount, taxRate: lineRate(sku) };
   });
   // Pricing plan §4: a line's surcharge per carton is a CARTON_SURCHARGE fee at the goods line's VAT (BE `CartonSurcharge`).
@@ -55,21 +48,12 @@ export function QuoteTotalsPreview({
   // Pricing plan §3: the plate fee's own rate as typed; empty → the rate the BE filled at the last save, if any.
   const plateRate = (typed: string | undefined, sku: string) =>
     typed && Number.isFinite(Number(typed)) ? Number(typed) : feeRate("PLATE_FEE", sku);
-  const feeRate = (kind: "PLATE_FEE" | "SHIPPING_FEE", sku?: string) =>
-    quote?.fees.find((fee) => fee.kind === kind && (sku === undefined || fee.sku === sku))
-      ?.taxRate ?? null;
-  // VC-1 (HOP-DONG-API §1.6): the shipping fee is Σ surcharge × cartons of the lines, never typed.
-  const shipping = shippingFee(
-    (lines ?? []).map((line) => ({
-      cartons: wholeOf(line.cartons) ?? 0,
-      surcharge: wholeOf(line.shippingSurchargePerCarton),
-    })),
-  ).fee;
+  const feeRate = (kind: "PLATE_FEE", sku: string) =>
+    quote?.fees.find((fee) => fee.kind === kind && fee.sku === sku)?.taxRate ?? null;
   const fees: PreviewItem[] = [
     ...(plateFees ?? [])
       .filter((fee) => Number(fee.amount) > 0)
       .map((fee) => ({ amount: Number(fee.amount), taxRate: plateRate(fee.taxRate, fee.sku) })),
-    ...(shipping > 0 ? [{ amount: shipping, taxRate: feeRate("SHIPPING_FEE") }] : []),
     ...surcharges,
   ];
   const priced = items.length > 0 && items.every((item) => item !== null);

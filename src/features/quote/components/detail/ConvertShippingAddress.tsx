@@ -2,7 +2,7 @@
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatAddress } from "@/lib/references/customer-lookup";
-import { formatDeliveryAddress } from "@/features/quote/freight-selectors";
+import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { pinTagOf } from "@/components/backoffice/customer-address/AddressPinNotice";
 import { FormField } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";

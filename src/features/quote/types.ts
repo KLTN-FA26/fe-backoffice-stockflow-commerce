@@ -1,22 +1,15 @@
 import type { z } from "zod";
 
-import type { quoteAddressFormSchema, quoteFormSchema, quoteLineInputSchema } from "./form-schemas";
-import type { quoteDeliveryAddressDtoSchema, quoteFreightDtoSchema } from "./quote-freight-schemas";
-import type {
-  distanceBandOptionSchema,
-  distanceFeeBatchSchema,
-  distanceShippingFeeSchema,
-  shippingFeeDetailBatchSchema,
-  shippingFeeDetailSchema,
-} from "./quote-pricing-schemas";
-import type { quoteDeliveryAddressInputSchema, quoteSaveBodySchema } from "./request-schemas";
+import type { quoteFormSchema, quoteLineInputSchema } from "./form-schemas";
+import type { quoteBatchAmountSchema, quotePricingRequestSchema } from "./quote-deal-schemas";
+import type { quoteDeliveryAddressDtoSchema } from "./quote-delivery-schemas";
+import type { quoteSaveBodySchema } from "./request-schemas";
 import type {
   plateFeeCheckDtoSchema,
   priceApprovalBodySchema,
   priceCheckLineRequestSchema,
   priceCheckRequestSchema,
   priceCheckResponseSchema,
-  priceCheckTierRequestSchema,
   priceCheckTierResponseSchema,
   priceReviewMakingDtoSchema,
   priceReviewMarginLineDtoSchema,
@@ -44,15 +37,6 @@ import type {
   tierDtoSchema,
   totalsDtoSchema,
 } from "./schemas";
-import type {
-  budgetLineSchema,
-  quoteShippingBudgetInputSchema,
-  quoteShippingBudgetSchema,
-  quoteShippingEstimatesSchema,
-  quoteShippingSnapshotSchema,
-} from "./shipping-budget-schemas";
-import type { quoteShippingTotalsSchema } from "./shipping-estimate-schemas";
-
 export type Quote = z.infer<typeof quoteDtoSchema>;
 export type QuoteStatusCounts = z.infer<typeof quoteStatusCountsDtoSchema>;
 export type QuoteLine = z.infer<typeof quoteLineDtoSchema>;
@@ -87,7 +71,6 @@ export type PriceReviewMaking = z.infer<typeof priceReviewMakingDtoSchema>;
 export type PriceApprovalBody = z.infer<typeof priceApprovalBodySchema>;
 export type PriceCheckRequest = z.infer<typeof priceCheckRequestSchema>;
 export type PriceCheckLineRequest = z.infer<typeof priceCheckLineRequestSchema>;
-export type PriceCheckTierRequest = z.infer<typeof priceCheckTierRequestSchema>;
 export type PriceCheckResponse = z.infer<typeof priceCheckResponseSchema>;
 export type PriceCheckTierResponse = z.infer<typeof priceCheckTierResponseSchema>;
 export type RequoteRequest = z.infer<typeof requoteRequestSchema>;
@@ -96,21 +79,8 @@ export type RequoteOpenedCostRequest = z.infer<typeof requoteOpenedCostRequestSc
 export type RequoteBelowFloorLine = z.infer<typeof requoteBelowFloorLineSchema>;
 export type QuoteCreditPosition = z.infer<typeof quoteCreditPositionSchema>;
 
-/* ── Shipping fee by distance band × m³ (HOP-DONG-API shipping-fee-2026-12-01, owner decision 2026-12-05) ── */
+/* ── Quote drawn from a pricing request (HOP-DONG-API 2026-12-18 §6) ── */
 export type QuoteDeliveryAddress = z.infer<typeof quoteDeliveryAddressDtoSchema>;
-export type QuoteFreight = z.infer<typeof quoteFreightDtoSchema>;
-export type QuoteShippingBudget = z.infer<typeof quoteShippingBudgetSchema>;
-export type QuoteShippingBudgetInput = z.input<typeof quoteShippingBudgetInputSchema>;
-export type BudgetLine = z.infer<typeof budgetLineSchema>;
-export type QuoteShippingSnapshot = z.infer<typeof quoteShippingSnapshotSchema>;
-export type QuoteShippingEstimates = z.infer<typeof quoteShippingEstimatesSchema>;
-export type QuoteShippingTotals = z.infer<typeof quoteShippingTotalsSchema>;
+export type QuotePricingRequest = z.infer<typeof quotePricingRequestSchema>;
+export type QuoteBatchAmount = z.infer<typeof quoteBatchAmountSchema>;
 export type QuoteSaveBody = z.input<typeof quoteSaveBodySchema>;
-export type QuoteDeliveryAddressInput = z.input<typeof quoteDeliveryAddressInputSchema>;
-export type QuoteAddressFormValues = z.input<typeof quoteAddressFormSchema>;
-export type QuoteAddressFormOutput = z.output<typeof quoteAddressFormSchema>;
-export type DistanceShippingFee = z.infer<typeof distanceShippingFeeSchema>;
-export type DistanceFeeBatch = z.infer<typeof distanceFeeBatchSchema>;
-export type ShippingFeeDetailBatch = z.infer<typeof shippingFeeDetailBatchSchema>;
-export type DistanceBandOption = z.infer<typeof distanceBandOptionSchema>;
-export type ShippingFeeDetail = z.infer<typeof shippingFeeDetailSchema>;

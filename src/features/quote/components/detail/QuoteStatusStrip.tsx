@@ -14,7 +14,6 @@ import { useAuthStore } from "@/lib/auth";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
-import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
 import { useQuoteConversationId } from "@/features/quote/queries";
 import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import {
@@ -22,6 +21,7 @@ import {
   isPriceReviewSubmitter,
   lastChangeRequest,
   notReadyPlateFees,
+  sendBlockReason,
 } from "@/features/quote/selectors";
 import { mergeAskBlock } from "@/features/quote/supplement-selectors";
 import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
@@ -127,7 +127,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
         <span id="quote-merge-blocked">{merge.reason}</span>
       </Strip>
     );
-  const blocked = draft && !quote.priceReviewPending ? quoteSendBlockReason(quote) : null;
+  const blocked = draft && !quote.priceReviewPending ? sendBlockReason(quote) : null;
   // A plate fee that cannot be decided is entered on the plate set, not on the quote: the way there for whoever may open it
   // (`production-plate-sets:VIEW_PAGE`); one SKU opens its sets, several the list.
   const plateSkus = draft

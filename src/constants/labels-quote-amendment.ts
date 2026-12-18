@@ -98,7 +98,6 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   orderTotal: "Tổng đơn",
   shippingFee: "Phí vận chuyển",
   plateFeeRemoved: "bỏ phí khuôn",
-  addSku: "Thêm SKU",
   remove: "Bỏ dòng",
   restore: "Giữ lại",
   removedTitle: "Dòng bỏ khỏi đơn khi khách chấp nhận",
@@ -107,8 +106,7 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   lineBefore: (cartons: string, price: string) => `Trên đơn: ${cartons} thùng · ${price}/cái`,
   totalsBeforeTitle: "Đơn trước bổ sung",
   totalsAfterHint: "Sau bổ sung: xem tạm tính bên dưới.",
-  editorHint:
-    "Mọi dòng của đơn đều ở đây: đổi số thùng hoặc giá để đổi dòng, bỏ dòng (giữ lại được), hoặc thêm SKU mới của dự án.",
+  editorHint: "Dòng giữ bỏ được",
   amendmentsTitle: "Báo giá bổ sung đã áp vào đơn",
   amendmentsNone: "Chưa có báo giá bổ sung.",
   amendmentRow: (number: string, revision: number | null) =>

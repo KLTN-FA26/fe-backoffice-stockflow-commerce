@@ -6,10 +6,8 @@
 
 import { PRICE_CHECK_NOT_READY_VERDICTS } from "@/constants/quote-costing";
 
-import { tierPrice } from "./selectors";
-
 import type { LinePriceVerdict } from "./selectors";
-import type { PriceCheckLineRequest, PriceCheckTierResponse, QuoteTier } from "./types";
+import type { PriceCheckLineRequest, PriceCheckTierResponse } from "./types";
 
 /** One line as the price check sends it (BE `PriceCheckRequests.LineRequest`). */
 export type PriceCheckFormLine = PriceCheckLineRequest;
@@ -73,69 +71,31 @@ export function lineVerdictOf(tiers: readonly Pick<PriceCheckTierResponse, "verd
 interface FormLinePrice {
   cartons?: string;
   cartonPrice?: string;
-  tiers?: readonly { minQuantity?: string; unitPrice?: string }[];
 }
 
 const whole = (text: string | undefined): number | null =>
   text && /^\d+$/.test(text.trim()) ? Number(text) : null;
 
-/** Bậc giá cũ của dòng (chuỗi ô nhập) → số; bỏ bậc chưa hợp lệ. */
-export function legacyTiersOf(line: FormLinePrice): QuoteTier[] {
-  return (line.tiers ?? [])
-    .map((tier) => ({
-      minQuantity: whole(tier.minQuantity) ?? 0,
-      unitPrice: whole(tier.unitPrice) ?? 0,
-    }))
-    .filter((tier) => tier.minQuantity > 0 && tier.unitPrice > 0);
-}
-
 /**
- * A form line as the price check sends it, exactly as the save would price it (`toQuoteBody`): the carton price typed →
- * one break at the line's cartons; none typed but the line's old tiers (kept by the save) → those breaks at their carton
- * price (unit × units per carton); none at all → one unpriced break, which the BE reads for its suggestion. null while
- * the cartons are not a whole number ≥ 1.
+ * A form line as the price check sends it (HOP-DONG-API 2026-12-18 §6.8): its pricing request line and the carton price
+ * typed, or null while the box is blank (the BE still answers the band, for the suggestion).
  */
-export function formLinePrice(
-  sku: string,
-  line: FormLinePrice,
-  unitsPerCarton?: number | null,
-): PriceCheckFormLine | null {
-  const cartons = whole(line.cartons);
-  if (cartons === null || cartons < 1) return null;
+export function formLinePrice(lineId: string, line: FormLinePrice): PriceCheckFormLine {
   const price = whole(line.cartonPrice);
-  if (price !== null && price > 0) return { sku, cartons, cartonPrice: price };
-  const legacy = legacyTiersOf(line);
-  if (legacy.length > 0 && unitsPerCarton)
-    return {
-      sku,
-      cartons,
-      cartonPrice: null,
-      tiers: legacy.map((tier) => ({
-        cartons: tier.minQuantity,
-        cartonPrice: tier.unitPrice * unitsPerCarton,
-      })),
-    };
-  return { sku, cartons, cartonPrice: null };
+  return { lineId, cartonPrice: price !== null && price > 0 ? price : null };
 }
 
 /**
- * Tiền hàng xem trước của một dòng: thùng × giá thùng (F3); dòng cũ: thùng × cái / thùng × đơn giá theo bậc; ô giá trống
- * mà BE có giá đề xuất (`suggestedCartonPrice`) thì thùng × giá đó — đúng số BE lưu (`QuoteService.suggestedTiers`).
- * null khi chưa tính được.
+ * Tiền hàng xem trước của một dòng: thùng × giá thùng (F3); ô giá trống mà BE có giá đề xuất thì thùng × giá đó. null khi
+ * chưa tính được.
  */
 export function formLineAmount(
   line: FormLinePrice,
-  unitsPerCarton: number | null | undefined,
   suggestedCartonPrice: number | null = null,
 ): number | null {
   const cartons = whole(line.cartons);
   if (cartons === null || cartons < 1) return null;
   const price = whole(line.cartonPrice);
   if (price !== null && price > 0) return cartons * price;
-  const legacy = legacyTiersOf(line);
-  if (legacy.length > 0) {
-    const unit = tierPrice(legacy, cartons);
-    return unit === null || !unitsPerCarton ? null : cartons * unitsPerCarton * unit;
-  }
   return suggestedCartonPrice !== null ? cartons * suggestedCartonPrice : null;
 }

@@ -14,8 +14,8 @@ export function supplementEditorProps(supplement: SupplementLines | null) {
         before={supplement.beforeOf(index)}
       />
     ),
-    // Dòng giữ / đổi một dòng đơn: SKU cố định (đổi SKU là bỏ dòng đó và thêm SKU mới).
-    skuLocked: (index: number) => !!supplement.beforeOf(index),
+    hidden: supplement.isRemoved,
+    canRemove: supplement.canRemove,
     removeLine: supplement.removeLine,
     footer: <SupplementLinesFooter editor={supplement} />,
   };

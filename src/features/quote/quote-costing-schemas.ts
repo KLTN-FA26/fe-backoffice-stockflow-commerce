@@ -25,7 +25,7 @@ import {
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import { tolerantEnum } from "./quote-freight-schemas";
+import { tolerantEnum } from "./quote-delivery-schemas";
 
 export const priceCheckVerdictSchema = tolerantEnum(PRICE_CHECK_VERDICTS);
 export const priceZoneSchema = tolerantEnum(PRICE_ZONES);
@@ -187,23 +187,18 @@ export const priceApprovalBodySchema = z.object({
 
 /* ── Live price check of a draft (`POST /quotes/price-check`) ────────────────────────────────────────── */
 
-/** BE `PriceCheckRequests.TierRequest`: a further break, `cartonPrice` null when not priced yet. */
-export const priceCheckTierRequestSchema = z.object({
-  cartons: z.number().int().min(1),
-  cartonPrice: z.number().min(0).nullable(),
-});
-
-/** BE `PriceCheckRequests.LineRequest`: the line's own break first (`cartons`, `cartonPrice`), up to 20 more. */
+/**
+ * HOP-DONG-API 2026-12-18 §6.8: one line of the request by its pricing request line, `cartonPrice` null when the box is
+ * still blank (the BE answers the band for its suggestion). One price per line: no further breaks.
+ */
 export const priceCheckLineRequestSchema = z.object({
-  sku: z.string().min(1),
-  cartons: z.number().int().min(1),
+  lineId: z.string().min(1),
   cartonPrice: z.number().min(0).nullable(),
-  tiers: z.array(priceCheckTierRequestSchema).max(QUOTE_PRICE_CHECK.maxTiers).nullable().optional(),
 });
 
-/** BE `PriceCheckRequests.Request`: at most 100 lines. */
+/** `POST /quotes/price-check` body: the pricing request and at most 100 of its lines. */
 export const priceCheckRequestSchema = z.object({
-  customerId: z.string().min(1),
+  pricingRequestId: z.string().min(1),
   lines: z.array(priceCheckLineRequestSchema).min(1).max(QUOTE_PRICE_CHECK.maxLines),
 });
 
