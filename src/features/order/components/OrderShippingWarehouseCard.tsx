@@ -4,7 +4,11 @@ import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
 
 import { isRouteLocked } from "../order-route-rules";
 import { useOrderRoute, useShippingCoverage } from "../shipping-warehouse-queries";
-import { isWarehouseLocked, shippingWarehouseControl } from "../shipping-warehouse-rules";
+import {
+  isWarehouseLocked,
+  routeOrderNeedsWarehouse,
+  shippingWarehouseControl,
+} from "../shipping-warehouse-rules";
 
 import { ChooseShippingWarehouseAction } from "./shipping-warehouse/ChooseShippingWarehouseAction";
 import { CoverageSummary } from "./shipping-warehouse/CoverageSummary";
@@ -34,7 +38,8 @@ function chosenText(coverage: ShippingCoverage): string {
  * QUYET-DINH 18/12 bước 7 (HOP-DONG-API §8.1-8.2): đơn từ yêu cầu xin giá buộc theo phương án đã khoá — kho xuất chỉ đọc
  * (BE chọn tự động khi đơn xác nhận), không có nút chọn kho; đổi là "Xin đổi phương án" của Điều phối. Chỉ đơn không có
  * yêu cầu xin giá còn chọn tay, cho người có `sales-order-shipping-warehouses:UPDATE` (nay là Điều phối). Chưa tải được
- * phương án thì như đơn chọn tay: BE vẫn chặn bằng 409 ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE.
+ * phương án thì như đơn chọn tay: BE vẫn chặn bằng 409 ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE. HOP-DONG-API-L6 §F(2): đơn
+ * theo phương án Đã xác nhận mà chưa có kho (kho của phương án ngừng lúc xác nhận) → chọn tay được, chỉ trường hợp này.
  * UI-only — Backend phải re-check (`PUT /orders/{id}/shipping-warehouse`: quyền, bước của đơn, phương án, BR-22).
  */
 export function OrderShippingWarehouseCard({ order, can }: OrderShippingWarehouseCardProps) {
@@ -42,8 +47,16 @@ export function OrderShippingWarehouseCard({ order, can }: OrderShippingWarehous
   const route = useOrderRoute(order.orderId, { enabled: !!control });
   const coverage = useShippingCoverage(order.orderId, { enabled: !!control });
   if (!control) return null;
-  const fromRoute = isRouteLocked(route.data);
+  const routeLocked = isRouteLocked(route.data);
   const hasChosen = !!coverage.data?.warehouseId;
+  // F(2): phương án khoá nhưng đơn chưa có kho → như đơn chọn tay (ẩn tóm tắt kho của phương án không đổi gì)
+  const routeWithoutWarehouse =
+    routeLocked &&
+    routeOrderNeedsWarehouse(
+      order,
+      coverage.data ? (coverage.data.warehouseId ?? null) : undefined,
+    );
+  const fromRoute = routeLocked && !routeWithoutWarehouse;
   const held = isWarehouseLocked(coverage.data);
   const manual = !fromRoute && !route.isPending && control.canChoose;
   return (
@@ -53,7 +66,7 @@ export function OrderShippingWarehouseCard({ order, can }: OrderShippingWarehous
       className="border-border-default bg-bg-surface scroll-mt-20 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
       <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
-      {route.data && fromRoute && <OrderRouteSummary route={route.data} can={can} />}
+      {route.data && routeLocked && <OrderRouteSummary route={route.data} can={can} />}
       {coverage.isPending && <p className="text-ink-secondary text-xs">{L.loading}</p>}
       {coverage.isError && (
         <p role="alert" className="text-danger text-xs">

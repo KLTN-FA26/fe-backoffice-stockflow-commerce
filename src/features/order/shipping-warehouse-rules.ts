@@ -43,6 +43,18 @@ export function shippingWarehouseControl(
   return canRead || canChoose ? { canRead: canRead || canChoose, canChoose } : null;
 }
 
+/**
+ * HOP-DONG-API-L6 §F(2): đơn theo phương án đã khoá mà Đã xác nhận chưa có kho xuất (lần chọn tự động lúc xác nhận không
+ * làm được — kho của phương án ngừng hoạt động) → người có quyền chọn tay được, chỉ trường hợp này. Chưa biết kho
+ * (`warehouseId` undefined — đang tải / lỗi) thì không mở. BE kiểm lại (409 ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE).
+ */
+export function routeOrderNeedsWarehouse(
+  order: Pick<Order, "status">,
+  warehouseId: string | null | undefined,
+): boolean {
+  return order.status === "Confirmed" && warehouseId === null;
+}
+
 export interface CartonTotals {
   readonly cartons: number;
   readonly held: number;
