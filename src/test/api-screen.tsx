@@ -21,6 +21,11 @@ import type { AssignedWarehouse, MyPermissions, PermissionCode } from "@/lib/aut
 /** Quyền theo resource BE liên quan đến các màn trong bộ test. */
 export const ROLE_PERMISSIONS = {
   SALES_STAFF: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "customer-customers:CREATE",
@@ -95,6 +100,16 @@ export const ROLE_PERMISSIONS = {
   // design-designs:APPROVE đã chuyển sang PRODUCTION_COORDINATOR. V20261227000400 (AUTH-4): mở trang báo giá và trang
   // đơn (link trong chat) — chỉ xem, không lập / sửa.
   SALES_MANAGER: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
+    "production-pricing-routes:VIEW_PAGE",
+    "production-pricing-routes:READ",
+    "production-route-changes:VIEW_PAGE",
+    "production-route-changes:READ",
+    "production-route-changes:APPROVE",
     // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
     "product-print-methods:VIEW_PAGE",
     "product-print-methods:READ",
@@ -141,6 +156,15 @@ export const ROLE_PERMISSIONS = {
   ],
   // V20261213000200: Điều phối sản xuất duyệt thiết kế của khách (kltn-docs 12 §4.4, §4.10).
   PRODUCTION_COORDINATOR: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "production-pricing-routes:VIEW_PAGE",
+    "production-pricing-routes:READ",
+    "production-pricing-routes:UPDATE",
+    "production-route-changes:VIEW_PAGE",
+    "production-route-changes:READ",
+    "production-route-changes:CREATE",
     // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
     "product-print-methods:VIEW_PAGE",
     "product-print-methods:READ",
@@ -234,6 +258,14 @@ export const ROLE_PERMISSIONS = {
   ],
   // V20261013000400 (hồ sơ công nợ, hàng đợi duyệt) + WF-02 r6 AUTH-6 (BE: xem khách để cấp hạn mức).
   ACCOUNTANT: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "production-pricing-routes:VIEW_PAGE",
+    "production-pricing-routes:READ",
+    "production-route-changes:VIEW_PAGE",
+    "production-route-changes:READ",
+    "production-route-changes:UPDATE",
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "customer-credit-profiles:VIEW_PAGE",

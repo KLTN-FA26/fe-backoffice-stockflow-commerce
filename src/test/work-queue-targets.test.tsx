@@ -23,8 +23,10 @@ import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { INVENTORY_ROUTES } from "@/constants/inventory";
 import {
-  COST_REQUEST_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
+  ROUTE_CHANGE_PERMISSIONS,
   DESIGN_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   INVENTORY_PERMISSIONS,
@@ -51,7 +53,8 @@ import {
   OrderList,
   ReleasableBatchList,
 } from "@/features/order";
-import { CostRequestList, CostSheetList } from "@/features/cost-sheet";
+import { CostSheetList } from "@/features/cost-sheet";
+import { PricingRequestList, RouteChangeList } from "@/features/pricing-request";
 import { ContractList } from "@/features/order/components/contract/ContractList";
 import { OrderProgressPage } from "@/features/order-progress";
 import { InstallmentList, RefundList } from "@/features/payment";
@@ -227,10 +230,22 @@ const TARGETS: Record<string, Target> = {
     extra: [DESIGN_PERMISSIONS.viewPage, DESIGN_PERMISSIONS.read, DESIGN_PERMISSIONS.approve],
     isTableCall: notCountCall,
   },
-  // Chờ giá vốn: `status` (mặc định OPEN) + `overdue` trên URL = tham số BE; trang mở bằng READ (BE không có VIEW_PAGE)
-  [ADMIN_ROUTES.costRequests.list]: {
-    ui: () => <CostRequestList />,
-    extra: [COST_REQUEST_PERMISSIONS.read],
+  // Yêu cầu xin giá (HOP-DONG-API §2.1): `status` / `step` / `overdue` / `responsibleToMe` trên URL = tham số BE
+  [ADMIN_ROUTES.pricingRequests.list]: {
+    ui: () => <PricingRequestList />,
+    extra: [PRICING_REQUEST_PERMISSIONS.viewPage, PRICING_REQUEST_PERMISSIONS.read],
+  },
+  [ADMIN_ROUTES.pricingRoutes.list]: {
+    ui: () => <PricingRequestList mode="routing" />,
+    extra: [
+      PRICING_REQUEST_PERMISSIONS.read,
+      PRICING_ROUTE_PERMISSIONS.viewPage,
+      PRICING_ROUTE_PERMISSIONS.read,
+    ],
+  },
+  [ADMIN_ROUTES.routeChanges.list]: {
+    ui: () => <RouteChangeList />,
+    extra: [ROUTE_CHANGE_PERMISSIONS.viewPage, ROUTE_CHANGE_PERMISSIONS.read],
   },
   // Giá vốn & khung giá: khoá URL `expiring` → BE `expiringWithinDays` (tab "Bảng giá vốn", mặc định)
   [ADMIN_ROUTES.costSheets.list]: {
@@ -345,8 +360,12 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "po-needed",
         "batches-releasable",
         "plate-sets-expiring",
-        "cost-requests-open",
-        "cost-requests-overdue",
+        "pricing-awaiting-cost",
+        "pricing-cost-overdue",
+        "pricing-awaiting-route",
+        "pricing-costed",
+        "route-changes-to-cost",
+        "route-changes-to-approve",
         "cost-sheets-expiring",
       ]),
     );

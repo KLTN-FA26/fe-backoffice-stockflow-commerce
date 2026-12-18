@@ -6,7 +6,7 @@
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-/** `SYSTEM_ADMIN` — 338 mã (V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn, lịch sử khách thay bảng giá khách và cài đặt giá; V20270314000100 xoá `product-lifecycle:APPROVE`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; màn tài chính thêm `reporting-finance` VIEW_PAGE + READ). */
+/** `SYSTEM_ADMIN` — 345 mã (V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn, lịch sử khách thay bảng giá khách và cài đặt giá; V20270314000100 xoá `product-lifecycle:APPROVE`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; màn tài chính thêm `reporting-finance` VIEW_PAGE + READ). */
 export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -239,6 +239,14 @@ export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "production-plate-sets:READ",
   "production-plate-sets:UPDATE",
   "production-plate-sets:VIEW_PAGE",
+  "production-pricing-routes:READ",
+  "production-pricing-routes:UPDATE",
+  "production-pricing-routes:VIEW_PAGE",
+  "production-route-changes:APPROVE",
+  "production-route-changes:CREATE",
+  "production-route-changes:READ",
+  "production-route-changes:UPDATE",
+  "production-route-changes:VIEW_PAGE",
   "production-samples:APPROVE",
   "production-samples:READ",
   "production-samples:VIEW_PAGE",
@@ -265,9 +273,6 @@ export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "sales-contracts:CREATE",
   "sales-contracts:READ",
   "sales-contracts:UPDATE",
-  "sales-cost-requests:CREATE",
-  "sales-cost-requests:READ",
-  "sales-cost-requests:UPDATE",
   "sales-cost-sheets:CREATE",
   "sales-cost-sheets:READ",
   "sales-cost-sheets:VIEW_PAGE",
@@ -301,14 +306,16 @@ export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "sales-owner-change-requests:APPROVE",
   "sales-owner-change-requests:CREATE",
   "sales-owner-change-requests:READ",
+  "sales-pricing-requests:CREATE",
+  "sales-pricing-requests:READ",
+  "sales-pricing-requests:UPDATE",
+  "sales-pricing-requests:VIEW_PAGE",
   "sales-producers:CREATE",
   "sales-producers:READ",
   "sales-producers:UPDATE",
   "sales-producers:VIEW_PAGE",
   "sales-quote-conversions:CREATE",
   "sales-quote-price-approvals:APPROVE",
-  "sales-quote-shipping-estimates:CREATE",
-  "sales-quote-shipping-estimates:READ",
   "sales-quotes:APPROVE",
   "sales-quotes:CREATE",
   "sales-quotes:READ",
