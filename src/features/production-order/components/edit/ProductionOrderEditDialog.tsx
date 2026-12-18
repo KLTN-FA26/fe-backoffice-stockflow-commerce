@@ -10,6 +10,7 @@ import { ApiError } from "@/lib/api/error";
 import { productionOrderErrorMessage } from "@/features/production-order/errors";
 import { productionOrderEditInput } from "@/features/production-order/input-schemas";
 import { useEditProductionOrder } from "@/features/production-order/mutations";
+import { producerLabelOf } from "@/features/production-order/selectors";
 import {
   editBodyOf,
   editValuesOf,
@@ -95,7 +96,11 @@ function EditForm({ order: latest, onClose }: { order: ProductionOrder; onClose:
       onSubmit={() => void submit()}
       onCancel={onClose}
     >
-      <EditHeaderFields form={form} />
+      <EditHeaderFields
+        form={form}
+        fromRoute={order.fromRoute}
+        routeLabel={producerLabelOf(order)}
+      />
       <EditLineFields form={form} order={order} />
     </FormDialogBody>
   );
