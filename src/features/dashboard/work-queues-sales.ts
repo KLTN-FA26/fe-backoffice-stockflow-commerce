@@ -19,6 +19,7 @@ import { SALES_LEAD_PERMISSIONS, SALES_ROUTES } from "@/constants/sales-owner";
 import { addDays } from "@/lib/date-range";
 
 import { MINE, row } from "./work-queue-row";
+import { pricingSalesRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
@@ -97,6 +98,8 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     {
       key: "quotes-to-continue",
       rows: [
+        // Yêu cầu xin giá đã có giá (lập báo giá) hoặc bị trả lại (sửa, gửi lại) — HOP-DONG-API §2
+        ...pricingSalesRows(),
         row(
           "quote-changes-requested",
           R.quoteChangesRequested,

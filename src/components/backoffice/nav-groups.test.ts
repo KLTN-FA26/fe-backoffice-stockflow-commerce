@@ -91,12 +91,12 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Bán hàng theo luồng: giá chuẩn → giá vốn & chờ giá vốn → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
+  it("Bán hàng theo luồng: giá chuẩn → giá vốn & yêu cầu xin giá → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.sales)).toEqual([
       ADMIN_ROUTES.standardPrices.list,
       // Đợt báo giá theo giá vốn (BE PR #680): bảng giá khách bỏ, giá vốn và yêu cầu giá vốn thay
       ADMIN_ROUTES.costSheets.list,
-      ADMIN_ROUTES.costRequests.list,
+      ADMIN_ROUTES.pricingRequests.list,
       ADMIN_ROUTES.quotes.list,
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
@@ -107,7 +107,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.freightSettings,
     ]);
     expect(ADMIN_ROUTES.costSheets.list).toBe("/admin/cost-sheets");
-    expect(ADMIN_ROUTES.costRequests.list).toBe("/admin/cost-requests");
+    expect(ADMIN_ROUTES.pricingRequests.list).toBe("/admin/sales/pricing-requests");
     expect(ADMIN_ROUTES.marginPolicy).toBe("/admin/margin-policy");
     expect(ADMIN_ROUTES.reports.margins).toBe("/admin/reports/margins");
   });
@@ -126,6 +126,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.productionOrders.list,
       ADMIN_ROUTES.productionOrders.sampleQueue,
       ADMIN_ROUTES.orderProgress,
+      // HOP-DONG-API §3, §5: chọn xưởng & kho, đổi phương án
+      ADMIN_ROUTES.pricingRoutes.list,
+      ADMIN_ROUTES.routeChanges.list,
       ADMIN_ROUTES.producers,
       ADMIN_ROUTES.plateSets.list,
     ]);

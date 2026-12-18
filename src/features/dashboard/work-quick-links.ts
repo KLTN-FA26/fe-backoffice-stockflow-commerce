@@ -12,7 +12,7 @@ import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import {
-  COST_REQUEST_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
@@ -82,8 +82,7 @@ export const WORK_QUICK_LINKS: Record<WorkHomeProfile, readonly WorkQuickLink[]>
     page("bankTransactions", BANK_TRANSACTION_ROUTES.list, BANK_TRANSACTION_PERMISSIONS),
     page("einvoices", EINVOICE_ROUTES.list, EINVOICE_PERMISSIONS),
     page("refunds", PAYMENT_ROUTES.refunds.list, PAYMENT_REFUND_PERMISSIONS),
-    // "Chờ giá vốn" không có VIEW_PAGE ở BE — trang mở bằng READ
-    link("costRequests", ADMIN_ROUTES.costRequests.list, COST_REQUEST_PERMISSIONS.read),
+    page("pricingRequests", ADMIN_ROUTES.pricingRequests.list, PRICING_REQUEST_PERMISSIONS),
   ],
   operations: [
     page("receipts", ADMIN_ROUTES.receipts.list, GOODS_RECEIPT_PERMISSIONS),

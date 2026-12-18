@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Factory,
+  GitBranch,
   FileInput,
   FileSignature,
   FileSpreadsheet,
@@ -67,6 +68,7 @@ import {
   UsersRound,
   Warehouse as WarehouseIcon,
   Waypoints,
+  Route,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -83,11 +85,12 @@ import {
   CHAT_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
-  COST_REQUEST_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
   DELIVERY_FAILURE_LABELS,
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS,
@@ -110,6 +113,7 @@ import {
   PRINT_RULES_LABELS,
   PRINT_TYPE_LABELS,
   PRODUCER_PERMISSIONS,
+  ROUTE_CHANGE_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
@@ -166,7 +170,6 @@ import {
   BANK_LEDGER_PERMISSIONS,
   CONSOLIDATION_SETTING_PERMISSIONS,
   EINVOICE_SCOPE_PERMISSIONS,
-  FREIGHT_BUDGET_SETTING_PERMISSIONS,
   REPORTING_FINANCE_PERMISSIONS,
   LOT_TRACE_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
@@ -492,12 +495,14 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [COST_SHEET_PERMISSIONS.read],
       },
       {
-        // Chờ giá vốn (C4): `sales-cost-requests` không có VIEW_PAGE — gate READ (Sale, QLKD, Kế toán, Quản trị)
-        id: "cost-requests",
-        label: NAV_ITEM_LABELS.costRequests,
-        href: ADMIN_ROUTES.costRequests.list,
+        // Yêu cầu xin giá (HOP-DONG-API §2, §11): `sales-pricing-requests:VIEW_PAGE` (Sale, QLKD, Điều phối SX, Kế toán,
+        // Quản trị); thay "Chờ giá vốn"
+        id: "pricing-requests",
+        label: NAV_ITEM_LABELS.pricingRequests,
+        href: ADMIN_ROUTES.pricingRequests.list,
         icon: CalendarClock,
-        permission: COST_REQUEST_PERMISSIONS.read,
+        permission: PRICING_REQUEST_PERMISSIONS.viewPage,
+        allPermissions: [PRICING_REQUEST_PERMISSIONS.read],
       },
       {
         id: "quotes",
@@ -543,16 +548,13 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [MARGIN_REPORT_PERMISSIONS.read],
       },
       {
-        // VC-13, VC-14: bảng giá theo khoảng cách (Quản lý kinh doanh sửa, Sale xem) và công tắc ghép đơn (Quản trị) —
-        // không có VIEW_PAGE; trang mở với một trong hai quyền đọc, mỗi khối tự gate
+        // VC-13: công tắc ghép đơn (Quản trị) — không có VIEW_PAGE. Bảng giá theo khoảng cách bỏ khỏi trang từ 18/12
+        // (không còn phí vận chuyển trên báo giá)
         id: "freight-settings",
         label: NAV_ITEM_LABELS.freightSettings,
         href: ADMIN_ROUTES.freightSettings,
         icon: Settings2,
-        anyPermission: [
-          FREIGHT_BUDGET_SETTING_PERMISSIONS.read,
-          CONSOLIDATION_SETTING_PERMISSIONS.read,
-        ],
+        anyPermission: [CONSOLIDATION_SETTING_PERMISSIONS.read],
       },
     ],
   },
@@ -641,6 +643,24 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PRODUCTION_SCHEDULE_PERMISSIONS.viewPage,
         // §E6: trang cần cả quyền đọc dữ liệu tiến độ
         allPermissions: [PRODUCTION_SCHEDULE_PERMISSIONS.read],
+      },
+      {
+        // Chọn xưởng & kho (HOP-DONG-API §3): `production-pricing-routes:VIEW_PAGE` (Điều phối SX sửa; QLKD, Kế toán xem)
+        id: "pricing-routes",
+        label: NAV_ITEM_LABELS.pricingRoutes,
+        href: ADMIN_ROUTES.pricingRoutes.list,
+        icon: Route,
+        permission: PRICING_ROUTE_PERMISSIONS.viewPage,
+        allPermissions: [PRICING_ROUTE_PERMISSIONS.read],
+      },
+      {
+        // Đổi phương án (HOP-DONG-API §5): Điều phối SX xin, Kế toán tính, QLKD duyệt
+        id: "route-changes",
+        label: NAV_ITEM_LABELS.routeChanges,
+        href: ADMIN_ROUTES.routeChanges.list,
+        icon: GitBranch,
+        permission: ROUTE_CHANGE_PERMISSIONS.viewPage,
+        allPermissions: [ROUTE_CHANGE_PERMISSIONS.read],
       },
       {
         id: "producers",

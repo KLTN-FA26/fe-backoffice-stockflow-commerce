@@ -422,7 +422,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "design-quote-requests:Yêu cầu báo giá thiết kế",
           "quotes:Báo giá",
-          "cost-requests:Chờ giá vốn",
           "contracts:Hợp đồng",
           "orders-sales:Đơn hàng",
         ],
@@ -454,7 +453,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "variants:Biến thể",
           "standard-prices:Giá chuẩn",
           "lot-trace:Truy xuất lô",
-          "freight-settings:Tham số vận chuyển",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
@@ -490,7 +488,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "orders-sales:Đơn hàng",
           "design-quote-requests:Yêu cầu báo giá thiết kế",
-          "cost-requests:Chờ giá vốn",
           "order-progress:Tiến độ & rủi ro giao",
           "delivery-failures:Ngoại lệ giao hàng",
         ],
@@ -570,12 +567,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
       ],
       [
         "Giá vốn",
-        [
-          "cost-requests:Chờ giá vốn",
-          "cost-sheets:Giá vốn & khung giá",
-          "margin-policy:Chính sách biên",
-          "plate-sets:Bộ khuôn",
-        ],
+        ["cost-sheets:Giá vốn & khung giá", "margin-policy:Chính sách biên", "plate-sets:Bộ khuôn"],
       ],
       [
         "Báo cáo",

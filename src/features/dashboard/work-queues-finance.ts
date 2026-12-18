@@ -20,7 +20,7 @@ import {
 import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
 
 import { row } from "./work-queue-row";
-import { costRequestRows, costSheetsExpiringRow } from "./work-queues-costing";
+import { costSheetsExpiringRow, pricingCostingRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
@@ -126,7 +126,7 @@ export function financeCards(): WorkQueueCardDef[] {
     {
       // Đợt báo giá theo giá vốn: Kế toán nhập giá vốn cho hàng chờ và gia hạn bảng sắp hết hạn (CREATE)
       key: "costing",
-      rows: [...costRequestRows(), costSheetsExpiringRow([COST_SHEET_PERMISSIONS.create])],
+      rows: [...pricingCostingRows(), costSheetsExpiringRow([COST_SHEET_PERMISSIONS.create])],
     },
     {
       key: "invoices-to-handle",
