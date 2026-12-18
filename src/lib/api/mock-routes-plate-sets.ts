@@ -6,6 +6,7 @@
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { mockPlateSets, mockPlateSetting, nextMockPlateSetId } from "./mock-plate-set-store";
+import { mockPrintMethods } from "./mock-print-methods";
 import { MOCK_PRODUCERS } from "./mock-production-sample-store";
 import { bodyOf, fail, ok, optimisticLock, pathParams, queryOf, text } from "./mock-route-utils";
 
@@ -89,17 +90,12 @@ function action(
   });
 }
 
-/** BE seed `V20270410000200__product_print_methods_seed.sql`: the print methods' codes and names (the fields read here). */
-const MOCK_PRINT_METHODS = [
-  { code: "SCREEN", name: "In lụa" },
-  { code: "DRY_OFFSET", name: "In offset khô" },
-  { code: "OFFSET", name: "In offset" },
-  { code: "FLEXO", name: "In flexo" },
-] as const;
-
 export function registerPlateSetMockRoutes(): void {
-  // The plate set names its method by code only; its screens read the name here (`lib/references/print-method-names`).
-  registerMockRoute("GET", "/print-methods", () => ok(MOCK_PRINT_METHODS));
+  // The one mock of `GET /print-methods` (`mock-print-methods.ts`): the print method screens, the producer's choice and
+  // the plate sets' method names (`lib/references/print-method-names`) read the same list.
+  registerMockRoute("GET", "/print-methods", (config) =>
+    ok(mockPrintMethods(queryOf(config).get("status") ?? undefined)),
+  );
   registerMockRoute("GET", "/plate-settings", () => ok(mockPlateSetting()));
   registerMockRoute("PUT", "/plate-settings", (config) => {
     const body = bodyOf(config);

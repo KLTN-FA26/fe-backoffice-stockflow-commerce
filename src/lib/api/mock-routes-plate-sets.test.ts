@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { plateSetDto, plateSetPageDto, plateSettingDto } from "@/features/plate-set/schemas";
+import { printMethodListSchema } from "@/features/print-method/schemas";
+import { printMethodChoiceListDto } from "@/features/producer/schemas";
 
 import { resolveMockRoute } from "./mock-adapter";
 import { resetMockPlateSets } from "./mock-plate-set-store";
@@ -30,6 +32,16 @@ beforeAll(() => registerPlateSetMockRoutes());
 afterEach(() => resetMockPlateSets());
 
 describe("mock bộ khuôn (hợp đồng BE PlateSetController)", () => {
+  it("GET /print-methods: one list that every reader parses (print method screens, producer choice)", async () => {
+    const all = printMethodListSchema.parse((await call("GET", "/print-methods")).data);
+    expect(all.map((method) => method.code)).toEqual(["SCREEN", "DRY_OFFSET", "OFFSET", "FLEXO"]);
+    const active = printMethodChoiceListDto.parse(
+      (await call("GET", "/print-methods?status=ACTIVE")).data,
+    );
+    expect(active).toHaveLength(4);
+    expect((await call("GET", "/print-methods?status=INACTIVE")).data).toEqual([]);
+  });
+
   it("danh sách lọc trạng thái Hết hạn, parse đúng schema", async () => {
     const page = plateSetPageDto.parse((await call("GET", "/plate-sets?status=EXPIRED")).data);
     expect(page.items.map((item) => item.skus[0]?.sku)).toEqual(["LY-GIAY-16OZ-NEX"]);
