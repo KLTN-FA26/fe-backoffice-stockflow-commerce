@@ -1,0 +1,86 @@
+"use client";
+
+import { Trash2 } from "lucide-react";
+
+import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
+import { formatNumber } from "@/lib/format";
+
+import { Input } from "@/components/ui/input";
+
+import { evenSplit } from "../../selectors";
+
+import type { PricingRequestFormValues } from "../../input-schemas";
+
+type Line = PricingRequestFormValues["lines"][number];
+const toInt = (value: string) => (value === "" ? 0 : Number(value.replace(/\D/g, "")));
+
+/** One line of the form: cartons (spread evenly over the batches when typed) and each batch's cartons. */
+export function LineRow({
+  line,
+  batchCount,
+  error,
+  onChange,
+  onRemove,
+}: {
+  line: Line;
+  batchCount: number;
+  error?: string;
+  onChange: (patch: Partial<Line>) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <tr className="border-border-subtle border-t align-top">
+      <td className="py-2 pr-2 font-mono">{line.sku}</td>
+      <td className="py-2 pr-2">
+        {line.productName ?? ""}
+        {line.moq != null && (
+          <span className="text-ink-tertiary block text-xs">{F.moq(line.moq)}</span>
+        )}
+      </td>
+      <td className="py-2 pr-2 text-right font-mono">{formatNumber(line.unitsPerCarton)}</td>
+      <td className="py-2 pr-2">
+        <Input
+          aria-label={`${F.col.cartons} ${line.sku}`}
+          inputMode="numeric"
+          value={line.cartons ? String(line.cartons) : ""}
+          onChange={(event) => {
+            const cartons = toInt(event.target.value);
+            onChange({ cartons, batchCartons: evenSplit(cartons, batchCount) });
+          }}
+        />
+        {error && (
+          <p className="text-danger mt-1 text-xs" role="alert">
+            {error}
+          </p>
+        )}
+      </td>
+      {batchCount > 1 &&
+        Array.from({ length: batchCount }, (_, batch) => (
+          <td key={batch} className="py-2 pr-2">
+            <Input
+              aria-label={`${F.col.batch(batch + 1)} ${line.sku}`}
+              inputMode="numeric"
+              value={String(line.batchCartons[batch] ?? 0)}
+              onChange={(event) =>
+                onChange({
+                  batchCartons: line.batchCartons.map((value, at) =>
+                    at === batch ? toInt(event.target.value) : value,
+                  ),
+                })
+              }
+            />
+          </td>
+        ))}
+      <td className="py-2">
+        <button
+          type="button"
+          aria-label={F.removeLine(line.sku)}
+          className="text-ink-tertiary hover:text-danger p-1"
+          onClick={onRemove}
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </button>
+      </td>
+    </tr>
+  );
+}

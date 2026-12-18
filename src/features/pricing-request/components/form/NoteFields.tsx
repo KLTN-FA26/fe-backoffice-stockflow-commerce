@@ -1,0 +1,55 @@
+"use client";
+
+import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
+import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
+
+import { FormField } from "@/components/shared/FormField";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+import type { PricingRequestFormValues } from "../../input-schemas";
+
+/** Ghi chú cho Điều phối, và lý do sửa khi gửi lại bản sửa. */
+export function NoteFields({
+  form,
+  errors,
+  onChange,
+}: {
+  form: PricingRequestFormValues;
+  errors: Record<string, string>;
+  onChange: (patch: Partial<PricingRequestFormValues>) => void;
+}) {
+  return (
+    <>
+      <FormField
+        id="pricing-note"
+        label={F.salesNote}
+        error={errors.salesNote}
+        className="col-span-2"
+      >
+        <Textarea
+          id="pricing-note"
+          value={form.salesNote}
+          maxLength={PRICING_REQUEST_LIMITS.salesNoteMax}
+          onChange={(event) => onChange({ salesNote: event.target.value })}
+        />
+      </FormField>
+      {form.revisionReason !== null && (
+        <FormField
+          id="pricing-reason"
+          label={F.revisionReason}
+          required
+          error={errors.revisionReason}
+          className="col-span-2"
+        >
+          <Input
+            id="pricing-reason"
+            value={form.revisionReason}
+            maxLength={PRICING_REQUEST_LIMITS.reasonMax}
+            onChange={(event) => onChange({ revisionReason: event.target.value })}
+          />
+        </FormField>
+      )}
+    </>
+  );
+}
