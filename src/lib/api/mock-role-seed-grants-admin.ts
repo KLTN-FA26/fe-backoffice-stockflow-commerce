@@ -6,7 +6,7 @@
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-/** `SYSTEM_ADMIN` — 345 mã (V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn, lịch sử khách thay bảng giá khách và cài đặt giá; V20270314000100 xoá `product-lifecycle:APPROVE`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; màn tài chính thêm `reporting-finance` VIEW_PAGE + READ). */
+/** `SYSTEM_ADMIN` — 349 mã (V20270421006100 / 006200: phí giao lại và phụ phí đổi địa chỉ do Kế toán nhập; V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn, lịch sử khách thay bảng giá khách và cài đặt giá; V20270314000100 xoá `product-lifecycle:APPROVE`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; màn tài chính thêm `reporting-finance` VIEW_PAGE + READ). */
 export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -267,6 +267,8 @@ export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "reporting-stock-summary:VIEW_PAGE",
   "reporting-warehouse-floor:READ",
   "reporting-warehouse-floor:VIEW_PAGE",
+  "sales-address-change-fees:CREATE",
+  "sales-address-change-fees:READ",
   "sales-contract-signatures:APPROVE",
   "sales-contract-terms:APPROVE",
   "sales-contracts:APPROVE",
@@ -321,6 +323,8 @@ export const SYSTEM_ADMIN_SEED_GRANTS: readonly PermissionCode[] = [
   "sales-quotes:READ",
   "sales-quotes:UPDATE",
   "sales-quotes:VIEW_PAGE",
+  "sales-redelivery-fees:CREATE",
+  "sales-redelivery-fees:READ",
   "sales-rma-custody:CREATE",
   "sales-rma-custody:READ",
   "sales-rma-custody:UPDATE",

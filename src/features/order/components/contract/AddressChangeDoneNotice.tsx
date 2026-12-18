@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 
 /**
  * After a change on a signed contract (E-BO6): the change is written into the contract's appendix (PL01, drawn on
- * demand) — offer it right here with the existing contract paper download (gated inside on its own permission).
+ * demand) — offer it right here with the existing contract paper download (gated inside on its own permission). Its
+ * surcharge waits for the Accountant (HOP-DONG-API-L6 §E), said in one line.
  */
 export function AddressChangeDoneNotice({
   orderId,
@@ -21,6 +22,7 @@ export function AddressChangeDoneNotice({
     <Notice tone="positive" live className="mt-1.5">
       <div className="space-y-1.5">
         <p className="font-medium">{L.done.title}</p>
+        <p className="text-ink-secondary text-xs">{L.done.surchargePending}</p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink-secondary text-xs">{L.done.appendix}</span>
           <DocumentDownloadButton

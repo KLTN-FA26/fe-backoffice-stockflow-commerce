@@ -259,6 +259,11 @@ export const ROLE_PERMISSIONS = {
     "production-route-changes:VIEW_PAGE",
     "production-route-changes:READ",
     "production-route-changes:UPDATE",
+    // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): phí do Kế toán nhập
+    "sales-redelivery-fees:READ",
+    "sales-redelivery-fees:CREATE",
+    "sales-address-change-fees:READ",
+    "sales-address-change-fees:CREATE",
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "customer-credit-profiles:VIEW_PAGE",

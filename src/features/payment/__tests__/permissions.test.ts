@@ -77,6 +77,9 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       PAYMENT_ROUTES.refunds.list,
       // D58 §2.L: phí giao lại phải hoàn (VIEW_PAGE hoàn tiền + sales-orders:READ)
       PAYMENT_ROUTES.redeliveryRefunds,
+      // HOP-DONG-API-L6 D, E: Kế toán nhập phí giao lại / phụ phí đổi địa chỉ
+      PAYMENT_ROUTES.redeliveryFees,
+      PAYMENT_ROUTES.addressSurcharges,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       // Kế toán đọc cấu hình hoá đơn (seed V20261120000300: einvoice-settings READ)
@@ -121,7 +124,7 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
     expect(receivables?.permission).toBe("reporting-receivables:VIEW_PAGE");
   });
 
-  it("every item is gated by a permission code (never a role name): VIEW_PAGE, except the three job-scoped entries", () => {
+  it("every item is gated by a permission code (never a role name): VIEW_PAGE, except the job-scoped entries", () => {
     const group = NAV_GROUPS.find((g) => g.title === PAYMENT_LABELS.navGroup);
     const gateOf = (href: string) => group?.items.find((item) => item.href === href)?.permission;
     // BE `einvoice-settings` declares no VIEW_PAGE action (READ, UPDATE only): its page opens on READ
@@ -130,10 +133,15 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
     expect(gateOf(EINVOICE_ROUTES.register)).toBe("einvoices:EXPORT");
     // §E1/§E4: the default payment schedule queue belongs to whoever approves schedules
     expect(gateOf(ADMIN_ROUTES.paymentSchedules)).toBe("customer-payment-schedules:APPROVE");
+    // HOP-DONG-API-L6 D, E: the fee entry resources declare no VIEW_PAGE (READ, CREATE only): their pages open on READ
+    expect(gateOf(PAYMENT_ROUTES.redeliveryFees)).toBe("sales-redelivery-fees:READ");
+    expect(gateOf(PAYMENT_ROUTES.addressSurcharges)).toBe("sales-address-change-fees:READ");
     const special = new Set<string>([
       EINVOICE_ROUTES.settings,
       EINVOICE_ROUTES.register,
       ADMIN_ROUTES.paymentSchedules,
+      PAYMENT_ROUTES.redeliveryFees,
+      PAYMENT_ROUTES.addressSurcharges,
     ]);
     const pageGates = group?.items.filter((item) => !special.has(item.href));
     expect(pageGates?.every((item) => item.permission?.endsWith(":VIEW_PAGE"))).toBe(true);

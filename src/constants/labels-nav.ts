@@ -40,6 +40,8 @@ export const NAV_ITEM_LABELS = {
   contractPayments: "Thanh toán theo hợp đồng",
   /** Sổ dòng tiền (duyệt 05/12): tài khoản ngân hàng công ty, số dư đầu / cuối kỳ, từng giao dịch SePay (Kế toán, Quản trị). */
   bankLedger: "Sổ dòng tiền",
+  redeliveryFees: "Phí giao lại chờ nhập",
+  addressSurcharges: "Phụ phí đổi địa chỉ",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   /** Đợt báo giá theo giá vốn (BE PR #680): trang mới, nhãn menu. */

@@ -279,6 +279,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "einvoice-settings",
         "refunds",
         "redelivery-refunds",
+        "redelivery-fees",
+        "address-surcharges",
         "returns",
       ]),
       group("finance", G.reconcile, Scale, ["customers", "contracts", "orders"]),

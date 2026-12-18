@@ -139,6 +139,8 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "refunds-outstanding": at("afterSales"),
     "returns-settlement-pending": at("afterSales"),
     "returns-vat-adjustment": at("afterSales"),
+    "redelivery-fees-pending": at("afterSales"),
+    "address-surcharges-pending": at("afterSales"),
   },
   operations: {
     // Ô của bố cục cũ (L-12, `RoleKpis`) mà người dùng "Tất cả chức năng" vẫn giữ quyền — không mất khi đổi sang thẻ việc

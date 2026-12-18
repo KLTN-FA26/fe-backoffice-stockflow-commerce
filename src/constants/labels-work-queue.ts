@@ -176,6 +176,8 @@ export const WORK_QUEUE_LABELS = {
     routeChangesToApprove: "Đổi phương án chờ duyệt",
     costSheetsExpiring: "Giá vốn sắp hết hạn (≤ 7 ngày)",
     plateSetsExpiring: "Khuôn sắp hết hạn (≤ 30 ngày)",
+    redeliveryFeesPending: "Phí giao lại chờ nhập",
+    addressSurchargesPending: "Phụ phí đổi địa chỉ chờ nhập",
   },
 } as const;
 

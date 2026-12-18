@@ -190,6 +190,9 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.paymentSchedules,
       PAYMENT_ROUTES.refunds.list,
       PAYMENT_ROUTES.redeliveryRefunds,
+      // HOP-DONG-API-L6 D, E: phí giao lại / phụ phí đổi địa chỉ Kế toán nhập
+      PAYMENT_ROUTES.redeliveryFees,
+      PAYMENT_ROUTES.addressSurcharges,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       EINVOICE_ROUTES.settings,

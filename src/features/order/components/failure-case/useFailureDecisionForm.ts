@@ -11,9 +11,9 @@ import {
 import {
   FAILURE_DECISION_DEFAULTS,
   failureDecisionSchema,
-  redeliveryFeeLocked,
+  redeliveryFeeExpected,
 } from "../../failure-case-input-schemas";
-import { decisionsFor, isRedeliveryDecision } from "../../failure-case-lifecycle";
+import { decisionsFor } from "../../failure-case-lifecycle";
 import { useOrderActionErrors } from "../useOrderActionErrors";
 
 import type { useDecideFailureCase } from "../../delivery-failure-mutations";
@@ -22,12 +22,12 @@ import type { DecisionBody, FailureDecisionFormValues } from "../../failure-case
 
 /** Ô giá trị tự do (chuỗi) — đặt bằng `set`; ô chọn từ danh sách có hàm đổi riêng (giữ kiểu literal của RHF). */
 export type DecisionTextField =
-  "basisNote" | "travelsWithBatchId" | "addressAmendmentId" | "redeliveryFee" | "cancellationFee";
+  "basisNote" | "travelsWithBatchId" | "addressAmendmentId" | "cancellationFee";
 
 /**
  * State + gửi của hộp thoại "Ghi quyết định" (docs 17 §4.15 bước 64–66). Nhóm lỗi Sale chọn lọc danh sách quyết định
- * (`decisionsFor`); đổi nhóm sang "do bên bán" (hoặc hợp đồng không có điều khoản) → khoá phí giao lại ở 0; đổi quyết định
- * khiến ô cũ không còn nghĩa thì xoá giá trị cũ, không gửi.
+ * (`decisionsFor`); phí giao lại không nhập ở đây — Kế toán nhập sau khi lỗi do khách và hợp đồng có điều khoản
+ * (`feeExpected`, HOP-DONG-API-L6 §D); đổi quyết định khiến ô cũ không còn nghĩa thì xoá giá trị cũ, không gửi.
  */
 export function useFailureDecisionForm(
   failure: DeliveryFailureCase,
@@ -48,7 +48,7 @@ export function useFailureDecisionForm(
     ...useWatch({ control: form.control }),
   };
   const { faultGroup, decision } = values;
-  const feeLock = redeliveryFeeLocked(failure, faultGroup);
+  const feeExpected = redeliveryFeeExpected(failure, faultGroup);
   const errors = useOrderActionErrors(
     (error) => deliveryFailureErrorView(error, "decide"),
     FAILURE_DECISION_STALE_CODES,
@@ -86,7 +86,7 @@ export function useFailureDecisionForm(
   return {
     values,
     choices: decisionsFor(failure, faultGroup),
-    feeLock,
+    feeExpected,
     fieldErrors: form.formState.errors,
     canSubmit: form.formState.isValid,
     refusal: errors.refusal,
@@ -94,18 +94,13 @@ export function useFailureDecisionForm(
     set,
     changeFaultGroup: (next: FailureDecisionFormValues["faultGroup"]) => {
       form.setValue("faultGroup", next, touched);
-      // Quyết định không còn hợp với nhóm mới → bỏ chọn; phí khoá → về 0
+      // Quyết định không còn hợp với nhóm mới → bỏ chọn
       if (decision && next && !decisionsFor(failure, next).includes(decision)) {
         form.setValue("decision", "", touched);
       }
-      if (redeliveryFeeLocked(failure, next) !== null && isRedeliveryDecision(decision)) {
-        set("redeliveryFee", "0");
-      }
     },
-    changeDecision: (next: FailureDecisionFormValues["decision"]) => {
-      form.setValue("decision", next, touched);
-      if (isRedeliveryDecision(next) && feeLock !== null) set("redeliveryFee", "0");
-    },
+    changeDecision: (next: FailureDecisionFormValues["decision"]) =>
+      form.setValue("decision", next, touched),
     changeTerminationBasis: (next: FailureDecisionFormValues["terminationBasis"]) =>
       form.setValue("terminationBasis", next, touched),
     changeFeeBearer: (next: FailureDecisionFormValues["cancellationFeeBearer"]) =>

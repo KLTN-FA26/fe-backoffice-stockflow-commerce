@@ -17,8 +17,9 @@ import type { OrderMutationVars } from "./api";
 import type { Order } from "./types";
 
 /**
- * AC3 (HOP-DONG-API-2 §C3): after signing the body also carries `note`, exactly one of `evidenceUploadId` /
- * `evidenceMessageId` and `surcharge` (before VAT); a DRAFT order sends the address only (`toAddressChangeBody`).
+ * AC3 (HOP-DONG-API-2 §C3): after signing the body also carries `note` and exactly one of `evidenceUploadId` /
+ * `evidenceMessageId`; no surcharge (HOP-DONG-API-L6 §E — the Accountant enters it). A DRAFT order sends the address
+ * only (`toAddressChangeBody`).
  */
 export type ChangeShippingAddressInput = OrderMutationVars<ShippingAddressChangeBody>;
 
@@ -31,7 +32,6 @@ export async function changeShippingAddress(input: ChangeShippingAddressInput): 
       ...(body.note !== undefined ? { note: body.note } : {}),
       ...(body.evidenceUploadId ? { evidenceUploadId: body.evidenceUploadId } : {}),
       ...(body.evidenceMessageId ? { evidenceMessageId: body.evidenceMessageId } : {}),
-      ...(body.surcharge !== undefined ? { surcharge: body.surcharge } : {}),
     },
     idempotencyRequestConfig(idempotencyKey),
   );

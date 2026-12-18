@@ -54,7 +54,13 @@ function Entry({
         {action && <span className="ml-auto">{action}</span>}
       </div>
       {entry.basisNote && <p className="text-ink-secondary text-xs">{entry.basisNote}</p>}
-      {entry.redeliveryFee !== null && (
+      {entry.feePending && (
+        <p className="text-xs">
+          <span className="text-ink-secondary">{H.feeLabel}: </span>
+          <span className="text-warning-ink">{H.feePending}</span>
+        </p>
+      )}
+      {!entry.feePending && entry.redeliveryFee !== null && (
         <p className="text-xs">
           <span className="text-ink-secondary">{H.feeLabel}: </span>
           <span className="text-ink-primary font-mono tabular-nums">

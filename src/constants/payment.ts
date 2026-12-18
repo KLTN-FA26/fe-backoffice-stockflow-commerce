@@ -100,6 +100,10 @@ export const PAYMENT_ROUTES = {
     `${PAYMENT_BASE}/receivables/${encodeURIComponent(customerId)}`,
   /** D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay (chỉ đọc). */
   redeliveryRefunds: `${PAYMENT_BASE}/redelivery-refunds`,
+  /** HOP-DONG-API-L6 §D: quyết định giao lại do lỗi khách chờ Kế toán nhập phí. */
+  redeliveryFees: `${PAYMENT_BASE}/redelivery-fees`,
+  /** HOP-DONG-API-L6 §E: đổi địa chỉ sau khi ký chờ Kế toán nhập phụ phí. */
+  addressSurcharges: `${PAYMENT_BASE}/address-surcharges`,
   refunds: {
     list: `${PAYMENT_BASE}/refunds`,
     ofOrder: (orderId: string) => `${PAYMENT_BASE}/refunds/${encodeURIComponent(orderId)}`,

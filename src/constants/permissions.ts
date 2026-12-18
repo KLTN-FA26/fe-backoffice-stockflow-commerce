@@ -154,6 +154,21 @@ export const PAYMENT_REFUND_PERMISSIONS = {
 } as const;
 
 /**
+ * Phí của khách do Kế toán nhập (quyết định chủ dự án 18/12/2026, HOP-DONG-API-L6 §D, §E; seed V20270421006100 / 006200):
+ * phí giao lại của quyết định giao lại do lỗi khách, và phụ phí đổi địa chỉ sau khi ký. READ (danh sách chờ nhập) / CREATE
+ * (nhập một lần, 0 được): ACCOUNTANT, SYSTEM_ADMIN. Không có VIEW_PAGE — trang gate READ + CREATE.
+ */
+export const REDELIVERY_FEE_PERMISSIONS = {
+  read: "sales-redelivery-fees:READ",
+  create: "sales-redelivery-fees:CREATE",
+} as const;
+
+export const ADDRESS_CHANGE_FEE_PERMISSIONS = {
+  read: "sales-address-change-fees:READ",
+  create: "sales-address-change-fees:CREATE",
+} as const;
+
+/**
  * Đơn công nợ vượt hạn mức — resource `sales-order-credit-holds` (BE CreditHoldController,
  * SCRUM-427, seed V20261013000400): ACCOUNTANT có VIEW_PAGE/READ/APPROVE; SALES_STAFF và
  * ORDER_COORDINATOR chỉ VIEW_PAGE/READ (xem, không duyệt).
@@ -1086,6 +1101,8 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "payment-installments": "Đợt thanh toán",
   "payment-receipts": "Phiếu thu",
   "payment-refunds": "Hoàn tiền",
+  "sales-redelivery-fees": "Phí giao lại",
+  "sales-address-change-fees": "Phụ phí đổi địa chỉ",
   "payment-bank-transactions": "Giao dịch ngân hàng",
   einvoices: "Hoá đơn điện tử",
   "reporting-reports": "Báo cáo bán hàng",

@@ -122,7 +122,7 @@ export function FailureDecisionForm({
       <FailureDecisionMoneyFields
         values={values}
         errors={errors}
-        feeLock={form.feeLock}
+        feeExpected={form.feeExpected}
         overdue={failure.overdue}
         set={form.set}
         changeTerminationBasis={form.changeTerminationBasis}

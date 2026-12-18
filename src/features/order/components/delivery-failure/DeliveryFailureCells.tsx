@@ -84,7 +84,12 @@ export function FaultGroupCell({ row }: { row: DeliveryFailureCase }) {
 /** Phí giao lại: ca P7 — phí của quyết định đang hiệu lực (chưa thuế); ca cũ — tổng gồm VAT, phí đã bỏ ghi rõ. */
 export function FeeCell({ row }: { row: DeliveryFailureCase }) {
   if (!row.legacy) {
-    const fee = activeDecision(row.decisions)?.redeliveryFee ?? null;
+    const active = activeDecision(row.decisions);
+    // HOP-DONG-API-L6 §D: quyết định có phí mà Kế toán chưa nhập
+    if (active?.feePending) {
+      return <span className={TEXT}>{FAILURE_CASE_LABELS.history.feePending}</span>;
+    }
+    const fee = active?.redeliveryFee ?? null;
     if (fee === null) return <span className={META}>—</span>;
     return (
       <span className="text-ink-primary font-mono text-[0.8125rem] tabular-nums">

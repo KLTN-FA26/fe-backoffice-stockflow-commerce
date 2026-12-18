@@ -126,11 +126,8 @@ export const FAILURE_CASE_LABELS = {
       "Đơn chưa có phụ lục đổi địa chỉ giao nào có hiệu lực. Đổi địa chỉ giao trên đơn (có bằng chứng khách đồng ý) trước.",
     terminationBasis: "Căn cứ chấm dứt",
     noticeLocked: "Chỉ chấm dứt bằng thông báo khi đã quá hạn khách trả lời.",
-    redeliveryFee: "Phí giao lại (VND, chưa thuế GTGT)",
-    redeliveryFeeHint:
-      "Phí dịch vụ đến hạn ngay khi ghi quyết định; không vượt chi phí phát sinh. Giảm được sau khi ghi.",
-    feeLockedSeller: "Lỗi do bên bán — phí bằng 0.",
-    feeLockedNoClause: "Hợp đồng không có điều khoản giao thất bại — phí bằng 0.",
+    /** HOP-DONG-API-L6 §D: Sale không nhập phí giao lại — Kế toán nhập sau. */
+    feeAwaitsAccounting: "Phí: Kế toán nhập",
     cancellationFee: "Phí huỷ (VND)",
     cancellationFeeHint:
       "Theo điều khoản huỷ của hợp đồng; 0 được. Trừ vào tiền khách đã trả, thừa thì khách chọn hoàn hoặc khoản trừ.",
@@ -149,6 +146,8 @@ export const FAILURE_CASE_LABELS = {
     decidedBy: (who: string, onBehalf: boolean) => (onBehalf ? `${who} (làm hộ)` : who),
     fee: (amount: string, tax: string | null) => (tax ? `${amount} + thuế ${tax}` : amount),
     feeLabel: "Phí giao lại",
+    /** HOP-DONG-API-L6 §D: quyết định có phí, Kế toán chưa nhập (`feePending`). */
+    feePending: "Chờ Kế toán nhập phí",
     feeInstallment: "Xem khoản thu",
     redeliveryShipment: (code: string) => `Shipment giao lại ${code}`,
     withdrawn: (when: string) => `Đã rút lúc ${when}`,
@@ -181,8 +180,6 @@ export const FAILURE_CASE_LABELS = {
     basisChoiceRequired: "Chọn căn cứ chấm dứt.",
     noticeTooEarly: "Chưa quá hạn khách trả lời — chỉ chấm dứt theo thoả thuận.",
     feeInvalid: "Nhập số nguyên VND ≥ 0.",
-    feeRequired: "Nhập phí giao lại (0 được).",
-    feeMustBeZero: "Phí phải bằng 0 khi lỗi do bên bán hoặc hợp đồng không có điều khoản.",
     feeBearerRequired: "Chọn bên chịu phí huỷ.",
     reasonRequired: "Nhập lý do rút.",
     reasonTooLong: "Lý do tối đa 1000 ký tự.",

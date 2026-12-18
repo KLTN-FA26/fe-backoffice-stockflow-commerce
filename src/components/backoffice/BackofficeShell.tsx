@@ -120,6 +120,8 @@ import {
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
   REDELIVERY_REFUND_LABELS,
+  REDELIVERY_FEE_PERMISSIONS,
+  ADDRESS_CHANGE_FEE_PERMISSIONS,
   SAMPLE_QUEUE_LABELS,
   SHIPMENT_PERMISSIONS,
   STANDARD_PRICE_PERMISSIONS,
@@ -958,6 +960,24 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Undo2,
         permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
         allPermissions: [ORDER_PERMISSIONS.read],
+      },
+      {
+        // HOP-DONG-API-L6 §D: Kế toán nhập phí giao lại của quyết định do lỗi khách (không có VIEW_PAGE: READ + CREATE)
+        id: "redelivery-fees",
+        label: NAV_ITEM_LABELS.redeliveryFees,
+        href: PAYMENT_ROUTES.redeliveryFees,
+        icon: Truck,
+        permission: REDELIVERY_FEE_PERMISSIONS.read,
+        allPermissions: [REDELIVERY_FEE_PERMISSIONS.create],
+      },
+      {
+        // HOP-DONG-API-L6 §E: Kế toán nhập phụ phí đổi địa chỉ sau khi ký
+        id: "address-surcharges",
+        label: NAV_ITEM_LABELS.addressSurcharges,
+        href: PAYMENT_ROUTES.addressSurcharges,
+        icon: MapPin,
+        permission: ADDRESS_CHANGE_FEE_PERMISSIONS.read,
+        allPermissions: [ADDRESS_CHANGE_FEE_PERMISSIONS.create],
       },
       {
         // Hoá đơn VAT điện tử theo lần giao (docs 21) — BE `einvoices` (route `/invoicing/einvoices`)

@@ -12,6 +12,7 @@ import {
 
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { Notice } from "@/components/shared/Notice";
 
 import { isRedeliveryDecision } from "../../failure-case-lifecycle";
 
@@ -29,14 +30,12 @@ function MoneyField({
   label,
   hint,
   value,
-  disabled,
   error,
   onChange,
 }: {
   label: string;
   hint: string;
   value: string;
-  disabled?: boolean;
   error: string | undefined;
   onChange: (value: string) => void;
 }) {
@@ -46,7 +45,6 @@ function MoneyField({
       <MoneyInput
         {...fieldA11y(id, error, true)}
         value={value}
-        disabled={disabled}
         onChange={(next) => onChange(next.slice(0, FAILURE_CASE_LIMITS.feeMaxDigits))}
       />
     </FormField>
@@ -54,13 +52,14 @@ function MoneyField({
 }
 
 /**
- * Ô tiền của quyết định: phí giao lại (1 / 2 / 3 — chưa thuế, đến hạn ngay khi ghi; khoá ở 0 khi do bên bán / hợp đồng
- * không có điều khoản — docs 17 §4.15 bước 65) và căn cứ + phí huỷ + bên chịu phí (5 — bước 64, D50).
+ * Ô tiền của quyết định: giao lại (1 / 2 / 3) không có ô tiền — khi lỗi do khách và hợp đồng có điều khoản, Kế toán nhập
+ * phí sau (HOP-DONG-API-L6 §D; docs 17 §4.15 bước 65), ở đây chỉ báo "Chờ Kế toán nhập phí"; chấm dứt (5) có căn cứ + phí
+ * huỷ + bên chịu phí (bước 64, D50).
  */
 export function FailureDecisionMoneyFields({
   values,
   errors,
-  feeLock,
+  feeExpected,
   overdue,
   set,
   changeTerminationBasis,
@@ -68,8 +67,8 @@ export function FailureDecisionMoneyFields({
 }: {
   values: Values;
   errors: FieldErrors<Values>;
-  /** Lý do khoá phí giao lại ở 0, hoặc null khi nhập được. */
-  feeLock: string | null;
+  /** Giao lại này sẽ có phí do Kế toán nhập (lỗi do khách + hợp đồng có điều khoản). */
+  feeExpected: boolean;
   /** Đã quá hạn trả lời → mở căn cứ "thông báo" (bước 66). */
   overdue: boolean;
   set: (name: DecisionTextField, value: string) => void;
@@ -77,16 +76,7 @@ export function FailureDecisionMoneyFields({
   changeFeeBearer: (value: Values["cancellationFeeBearer"]) => void;
 }) {
   if (isRedeliveryDecision(values.decision)) {
-    return (
-      <MoneyField
-        label={D.redeliveryFee}
-        hint={feeLock ?? D.redeliveryFeeHint}
-        value={values.redeliveryFee}
-        disabled={feeLock !== null}
-        error={errors.redeliveryFee?.message}
-        onChange={(next) => set("redeliveryFee", next)}
-      />
-    );
+    return feeExpected ? <Notice tone="info">{D.feeAwaitsAccounting}</Notice> : null;
   }
   if (values.decision !== "TERMINATE") return null;
   const feeAboveZero = Number(values.cancellationFee) > 0;

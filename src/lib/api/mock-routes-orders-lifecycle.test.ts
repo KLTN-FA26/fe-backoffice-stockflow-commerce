@@ -147,6 +147,10 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
     // P7: quyết định / rút quyết định trên ca; thẻ giao thiếu, chọn + thực hiện (GT-43: không còn huỷ bớt)
     "POST /orders/:id/delivery-failures/:caseId/decisions",
     "POST /orders/:id/delivery-failures/:caseId/decisions/:decisionId/withdrawal",
+    "GET /orders/delivery-failures/fees-pending",
+    "GET /orders/address-changes/surcharges-pending",
+    "POST /orders/:id/delivery-failures/:caseId/decisions/:decisionId/fee",
+    "POST /orders/:id/address-changes/:changeId/surcharge",
     "GET /orders/shortfall-cards",
     "GET /orders/:id/shortfall-cards",
     "POST /orders/:id/shortfall-cards/:cardId/execution",

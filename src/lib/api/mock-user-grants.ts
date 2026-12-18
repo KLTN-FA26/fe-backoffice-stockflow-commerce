@@ -30,6 +30,8 @@ import {
   PRICING_ROUTE_PERMISSIONS,
   ROUTE_CHANGE_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
+  REDELIVERY_FEE_PERMISSIONS,
+  ADDRESS_CHANGE_FEE_PERMISSIONS,
   CUSTOMER_HISTORY_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
@@ -549,6 +551,9 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ROUTE_CHANGE_PERMISSIONS.update,
     ...Object.values(MARGIN_REPORT_PERMISSIONS),
     ...Object.values(CUSTOMER_HISTORY_PERMISSIONS),
+    // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): Kế toán nhập phí giao lại và phụ phí đổi địa chỉ
+    ...Object.values(REDELIVERY_FEE_PERMISSIONS),
+    ...Object.values(ADDRESS_CHANGE_FEE_PERMISSIONS),
   ],
   // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
   // BE xoá, V20270314000100)

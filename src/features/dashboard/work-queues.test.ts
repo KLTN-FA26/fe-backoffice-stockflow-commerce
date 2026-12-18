@@ -36,6 +36,9 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   // Giá vốn / bộ khuôn: màn giữ `expiringWithinDays` của BE ở khoá URL `expiring`
   "cost-sheets-expiring": { expiring: "7" },
   "plate-sets-expiring": { expiring: "30" },
+  // HOP-DONG-API-L6 D, E: danh sách chờ Kế toán nhập phí không phân trang, tự tải `limit` của nó — link không mang tham số
+  "redelivery-fees-pending": {},
+  "address-surcharges-pending": {},
 };
 
 describe.each(PROFILES)(
