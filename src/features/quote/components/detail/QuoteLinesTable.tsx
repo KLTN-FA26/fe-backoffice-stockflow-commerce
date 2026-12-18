@@ -7,6 +7,7 @@ import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { displayedPriceCheck } from "@/features/quote/selectors";
+import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
@@ -54,6 +55,7 @@ function SkuCell({ line }: { line: QuoteLine }) {
       {line.designName && (
         <span className="text-ink-secondary block text-xs">{line.designName}</span>
       )}
+      <LinePrintFacts print={line.print} />
       {/* 01 BR-04: SKU không còn bán được → báo lý do ngay ở dòng. */}
       {unsellable && (
         <span className="text-danger mt-0.5 block text-xs font-medium">

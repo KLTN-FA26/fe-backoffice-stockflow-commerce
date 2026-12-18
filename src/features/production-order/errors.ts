@@ -1,6 +1,8 @@
 /** Lỗi BE của Đơn sản xuất → câu tiếng Việt; không bao giờ hiện message tiếng Anh của BE. */
 
-import { PRODUCTION_ERROR_MESSAGES } from "@/constants";
+import { z } from "zod";
+
+import { PRODUCER_PRINT_METHOD_LABELS, PRODUCTION_ERROR_MESSAGES } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { apiErrorMessage, isStaleApiError, serverMessageOf } from "@/lib/api/error-message";
 
@@ -13,7 +15,27 @@ const PRINT_FILE_CODES: ReadonlySet<string> = new Set([
   "PRINT_FILE_MISMATCH",
 ]);
 
+/**
+ * `details` của 409 `PRODUCER_PRINT_METHOD_NOT_DECLARED` (FE-02 §B11): `lines[]` mỗi dòng mang cách in của chính nó —
+ * liệt kê từ đây, không từ `printMethod` (chỉ là của dòng đầu). Dữ liệu mạng → parse, sai dạng thì về câu chung.
+ */
+const printMethodRefusalSchema = z.object({
+  producer: z.string().nullish(),
+  lines: z.array(z.object({ sku: z.string(), printMethod: z.string() })).min(1),
+});
+
+export function producerPrintMethodMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "PRODUCER_PRINT_METHOD_NOT_DECLARED") return null;
+  const parsed = printMethodRefusalSchema.safeParse(error.details);
+  if (!parsed.success) return null;
+  const lines = parsed.data.lines
+    .map((line) => PRODUCER_PRINT_METHOD_LABELS.line(line.sku, line.printMethod))
+    .join(", ");
+  return PRODUCER_PRINT_METHOD_LABELS.notDeclared(parsed.data.producer ?? null, lines);
+}
+
 export const productionOrderErrorMessage = (error: unknown): string =>
+  producerPrintMethodMessage(error) ??
   (error instanceof ApiError && PRINT_FILE_CODES.has(error.code) ? serverMessageOf(error) : null) ??
   apiErrorMessage(error, PRODUCTION_ERROR_MESSAGES);
 

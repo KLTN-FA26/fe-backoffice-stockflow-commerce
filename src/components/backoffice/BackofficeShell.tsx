@@ -43,6 +43,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenTool,
+  Printer,
   ReceiptText,
   ScanBarcode,
   Settings,
@@ -52,6 +53,8 @@ import {
   SlidersHorizontal,
   TableProperties,
   Tag,
+  ScanSearch,
+  Shapes,
   Tags,
   ThumbsDown,
   Truck,
@@ -59,6 +62,7 @@ import {
   Undo2,
   UserCog,
   UserPlus,
+  UserRoundCheck,
   UserRoundSearch,
   UsersRound,
   Warehouse as WarehouseIcon,
@@ -88,6 +92,8 @@ import {
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  DESIGN_SALES_REVIEW_LABELS,
+  DESIGN_SALES_REVIEW_PERMISSIONS,
   DRIVER_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
   IDENTITY_PERMISSIONS,
@@ -98,6 +104,11 @@ import {
   LOAD_PLAN_PRINT_LABELS,
   NAV_GROUP_LABELS,
   ORDER_PERMISSIONS,
+  PRINT_METHOD_LABELS,
+  PRINT_METHOD_PERMISSIONS,
+  PRINT_HISTORY_LABELS,
+  PRINT_RULES_LABELS,
+  PRINT_TYPE_LABELS,
   PRODUCER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_LABELS,
@@ -312,6 +323,39 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Boxes,
         permission: VARIANT_PERMISSIONS.read,
       },
+      {
+        // Cấu hình in (FE-02 §B1): cách in và luật in của từng loại sản phẩm — khách chọn khi thiết kế
+        id: "print-methods",
+        label: PRINT_METHOD_LABELS.navLabel,
+        href: ADMIN_ROUTES.printMethods.list,
+        icon: Printer,
+        // `product-print-methods:VIEW_PAGE` (Sale, Quản lý KD, Điều phối, Quản trị)
+        permission: PRINT_METHOD_PERMISSIONS.viewPage,
+      },
+      {
+        // Loại sản phẩm in + mẫu chưa có loại (FE-02 §B2): hàng của ma trận cách in
+        id: "print-product-types",
+        label: PRINT_TYPE_LABELS.navLabel,
+        href: ADMIN_ROUTES.printProductTypes,
+        icon: Shapes,
+        permission: PRINT_METHOD_PERMISSIONS.viewPage,
+      },
+      {
+        // Tra quy cách + ngoại lệ theo quy cách (FE-02 §B3, §B5)
+        id: "print-rules",
+        label: PRINT_RULES_LABELS.navLabel,
+        href: ADMIN_ROUTES.printRules,
+        icon: ScanSearch,
+        permission: PRINT_METHOD_PERMISSIONS.viewPage,
+      },
+      {
+        // Lịch sử cấu hình in (FE-02 §B4): ai sửa, lúc nào, trước / sau, lý do
+        id: "print-history",
+        label: PRINT_HISTORY_LABELS.navLabel,
+        href: ADMIN_ROUTES.printHistory,
+        icon: HistoryIcon,
+        permission: PRINT_METHOD_PERMISSIONS.viewPage,
+      },
     ],
   },
   {
@@ -394,6 +438,15 @@ export const NAV_GROUPS: NavGroup[] = [
     title: NAV_GROUP_LABELS.design,
     icon: PenTool,
     items: [
+      {
+        // Bước đầu của luồng duyệt (FE-01 §3.1): Nhân viên Sale xem trước, rồi mới tới Điều phối
+        id: "design-sales-review",
+        label: DESIGN_SALES_REVIEW_LABELS.navLabel,
+        href: ADMIN_ROUTES.designSalesReviews.list,
+        icon: UserRoundCheck,
+        // `design-sales-reviews:VIEW_PAGE` (SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN)
+        permission: DESIGN_SALES_REVIEW_PERMISSIONS.viewPage,
+      },
       {
         id: "design-review",
         label: "Duyệt thiết kế",
@@ -1064,6 +1117,7 @@ const SUBPAGE_LABELS: Record<string, string> = {
 
 const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
+  [ADMIN_ROUTES.printMethods.create]: PRINT_METHOD_LABELS.newTitle,
   [ADMIN_ROUTES.customers.create]: "Tạo khách hàng",
   [ADMIN_ROUTES.quotes.create]: "Tạo báo giá",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,

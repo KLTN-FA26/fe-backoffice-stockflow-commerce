@@ -10,26 +10,22 @@ import type { PrintDefaultsValues } from "./print-defaults";
 const TEXT = PRINT_CONFIG_SCREEN_LABELS;
 const RULES = TEXT.summary.rules;
 
-export type RuleField =
-  "minDpi" | "maxFileSizeMb" | "printColor" | "allowedFileFormats" | "allowedFontCodes";
+export type RuleField = "minDpi" | "maxFileSizeMb" | "allowedFileFormats" | "allowedFontCodes";
 
 const RULE_FIELDS: readonly RuleField[] = [
   "minDpi",
   "maxFileSizeMb",
-  "printColor",
   "allowedFileFormats",
   "allowedFontCodes",
 ];
 
-/** A file rule as text: "300 dpi", "50 MB", "Chỉ in đen", "PNG, JPG", "Mọi font". */
+/** A file rule as text: "300 dpi", "50 MB", "PNG, JPG", "Mọi font". */
 export function ruleText(field: RuleField, v: PrintDefaultsValues): string {
   switch (field) {
     case "minDpi":
       return TEXT.summary.dpi(v.minDpi);
     case "maxFileSizeMb":
       return TEXT.summary.megabytes(v.maxFileSizeMb);
-    case "printColor":
-      return TEXT.fileRules.printColors[v.printColor];
     case "allowedFileFormats":
       return v.allowedFileFormats.map((format) => TEXT.fileRules.formats[format]).join(", ");
     case "allowedFontCodes":

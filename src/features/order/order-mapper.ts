@@ -45,6 +45,7 @@ export function toOrder(dto: OrderDto): Order {
       unitsPerCarton: line.unitsPerCarton ?? null,
       designName: line.designName ?? null,
       cartonPrice: line.cartonPrice ?? null,
+      print: line.print ?? null,
     })),
     signingInstallmentsPaid: dto.signingInstallmentsPaid,
     holdReason: dto.holdReason ?? null,

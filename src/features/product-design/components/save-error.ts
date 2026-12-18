@@ -26,7 +26,6 @@ function formFieldOf(path: string): keyof PrintDefaultsValues | null {
   const name = (path.split(".").pop() ?? path).replace(/\[\d+\]$/, "");
   switch (name) {
     case "minDpi":
-    case "printColor":
     case "allowedFileFormats":
     case "maxFileSizeMb":
     case "allowedFontCodes":

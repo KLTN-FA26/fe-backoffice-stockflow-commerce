@@ -694,6 +694,29 @@ export const DESIGN_PERMISSIONS = {
 } as const;
 
 /**
+ * Cấu hình in — `product-print-methods` (BE `PrintMethodController`, nhánh feat/design-print-methods; FE-02 §6). Một mã
+ * cho mọi API cấu hình in (cách in, loại sản phẩm in, ngoại lệ, tra quy cách, lịch sử). Xem: Sale, Quản lý KD, Điều phối,
+ * Quản trị; tạo / sửa / bật tắt: Quản lý KD, Điều phối (quyết định 14/12/2026), Quản trị.
+ */
+export const PRINT_METHOD_PERMISSIONS = {
+  viewPage: "product-print-methods:VIEW_PAGE",
+  read: "product-print-methods:READ",
+  create: "product-print-methods:CREATE",
+  update: "product-print-methods:UPDATE",
+} as const;
+
+/**
+ * Nhân viên Sale xem trước bản khách gửi — `design-sales-reviews` (BE `DesignSalesReviewController`, nhánh
+ * feat/design-print-methods; FE-02 §6): SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN. Phạm vi: Sale thấy lượt của khách mình
+ * phụ trách hoặc được phân che, Quản lý KD thấy mọi lượt; ngoài phạm vi BE trả 404. Chuyển duyệt / trả lại = APPROVE.
+ */
+export const DESIGN_SALES_REVIEW_PERMISSIONS = {
+  viewPage: "design-sales-reviews:VIEW_PAGE",
+  read: "design-sales-reviews:READ",
+  approve: "design-sales-reviews:APPROVE",
+} as const;
+
+/**
  * Yêu cầu báo giá thiết kế — mã `design-quote-requests` giữ nguyên sau khi bỏ yêu cầu từng bản (BE PR #560); màn của nó là
  * `/admin/design-project-quote-requests` (BE `DesignProjectQuoteRequestController`; SALES_STAFF, SALES_MANAGER).
  */

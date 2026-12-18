@@ -1,0 +1,275 @@
+/**
+ * Bước Nhân viên Sale xem trước bản khách gửi (FE-01 §3, FE-02 §B6) và nhãn thông tin in dùng chung cho màn duyệt —
+ * BE nhánh feat/design-print-methods (`DesignSalesReviewController`, `DesignReviewRoundResponse.Design.roundState`,
+ * `PrintOption.printLayout` / `overLimitPolicy`). Không import gì từ phần còn lại của `src/`.
+ */
+
+import type { DesignRoundState } from "./labels-design";
+
+/** Kiểu vùng in (`printLayout` / `layout`). */
+export const PRINT_LAYOUT_LABELS: Readonly<Record<string, string>> = {
+  ONE_SIDE: "Một mặt",
+  TWO_SIDES: "Hai mặt",
+  FULL_WRAP: "Quấn quanh thân",
+};
+
+/**
+ * Thông tin in trên dòng báo giá / đơn / đơn sản xuất / SKU khách (FE-02 §B9 `LinePrint`, `CustomerSkuPrint`). Chỉ để
+ * đọc: "Dưới tối thiểu" là cảnh báo, không chặn nút, không đổi giá.
+ */
+export const LINE_PRINT_LABELS = {
+  text: (method: string, layout: string, colours: number, plates: number) =>
+    `${method} · ${layout} · ${colours} màu (${plates} bản)`,
+  leadTime: (days: number) => `khoảng ${days} ngày làm việc`,
+  belowMinimum: "Dưới tối thiểu",
+  minimum: (pieces: string) => `Tối thiểu ${pieces} cái`,
+} as const;
+
+/** Chính sách vượt màu của cách in (`overLimitPolicy`). */
+export const OVER_LIMIT_POLICY_LABELS: Readonly<Record<string, string>> = {
+  BLOCK: "Chặn",
+  REVIEW: "Cần soát",
+};
+
+/** Vị trí của một bản trong lượt (`roundState`) — nhìn từ phía Sale. */
+export const DESIGN_ROUND_STATE_LABELS: Readonly<Record<DesignRoundState, string>> = {
+  SALES_REVIEW: "Chờ Sale xem",
+  PENDING_REVIEW: "Đã chuyển duyệt kỹ thuật",
+  APPROVED: "Đã duyệt",
+  RETURNED: "Đã trả lại",
+  WITHDRAWN: "Khách đã rút",
+};
+
+/** Khoá `lib/status-map` cho chấm của `roundState`. */
+export const DESIGN_ROUND_STATE_TONE_KEY: Readonly<Record<DesignRoundState, string>> = {
+  SALES_REVIEW: "PENDING_APPROVAL",
+  PENDING_REVIEW: "IN_PROGRESS",
+  APPROVED: "APPROVED",
+  RETURNED: "DRAFT",
+  WITHDRAWN: "DRAFT",
+};
+
+/** Lý do một bản không chuyển được (`outcomes[].errorCode` của `POST …/forwardings`). */
+export const DESIGN_FORWARD_ERROR_LABELS: Readonly<Record<string, string>> = {
+  DESIGN_FILES_OUTDATED:
+    "File đã cũ so với tài liệu hoặc luật in — trả lại để khách xuất lại file.",
+  CONFLICT: "Bản đã đổi hoặc cách in không còn áp dụng — tải lại rồi xem lại.",
+  DESIGN_NOT_IN_SALES_REVIEW: "Không còn chờ Sale (khách vừa rút hoặc đã được xử lý).",
+};
+
+/** Chữ của hàng đợi Sale (`/admin/design-sales-reviews`). */
+export const DESIGN_SALES_REVIEW_LABELS = {
+  navLabel: "Thiết kế chờ Sale xem",
+  listTitle: "Thiết kế chờ Sale xem",
+  emptyTitle: "Không có lượt chờ",
+  emptyDescription:
+    "Lượt khách gửi duyệt hiện ở đây để Sale xem trước, rồi chuyển Điều phối sản xuất duyệt kỹ thuật.",
+  search: "Tìm trong trang đang xem: dự án, khách hàng…",
+  notFoundTitle: "Không tìm thấy lượt",
+  notFoundDescription: "Lượt không tồn tại hoặc không thuộc khách bạn phụ trách.",
+  backToList: "Về hàng đợi Sale",
+  designsDescription:
+    "Xem cách in, số màu và các cờ cần soát của từng bản rồi chuyển duyệt kỹ thuật.",
+  forward: "Chuyển duyệt",
+  forwardAll: "Chuyển tất cả",
+  viewDesign: "Xem chi tiết",
+  forwarding: "Đang chuyển duyệt…",
+  forwarded: (n: number) => `Đã chuyển ${n} thiết kế sang duyệt kỹ thuật`,
+  failedTitle: (n: number) => `${n} thiết kế không chuyển được`,
+  failedSeeTable: "Xem lý do từng thiết kế ở bảng “Kết quả chuyển duyệt”.",
+  slowOutcome: "Đang xử lý lâu — đã tải lại lượt, xem kết quả trên từng thiết kế.",
+  resultTitle: "Kết quả chuyển duyệt",
+  resultDescription: "Bản không chuyển được vẫn chờ Sale; bản khác vẫn được chuyển.",
+  resultForwarded: "Đã chuyển",
+  resultNotForwarded: "Không chuyển được",
+  resultSkipped: "Bỏ qua — không còn chờ Sale",
+  notForwardedFallback: "Không chuyển được thiết kế này.",
+  batchRest: (max: number, rest: number) =>
+    `Mỗi lần chuyển tối đa ${max} thiết kế. Còn ${rest} thiết kế nữa — bấm “Chuyển tất cả” lần nữa.`,
+  colPrint: "Cách in",
+  colColours: "Số màu",
+  colPolicy: "Vượt màu",
+  colFlags: "Cần soát",
+  colState: "Trạng thái trong lượt",
+  noPrint: "Chưa chọn cách in",
+  imageRights: "Cam kết quyền hình ảnh",
+  waitingSales: "Chờ Sale",
+  forwardedCount: "Đã chuyển",
+  returnedCount: "Đã trả lại",
+  withdrawnCount: "Khách đã rút",
+} as const;
+
+/**
+ * Mã lỗi người xem chọn khi trả lại (`issues[].rule`, dạng `[A-Z][A-Z0-9_]{1,39}`) — lấy từ bảng mã phát hiện FE-02 §A5
+ * (phần người xem hay gặp) + `OTHER`.
+ */
+export const DESIGN_ISSUE_RULES = [
+  "OUTSIDE_PRINT_AREA",
+  "ON_SEAM",
+  "CROSSES_SAFE_AREA",
+  "COLOR_COUNT_EXCEEDED",
+  "COLOR_COUNT_UNCERTAIN",
+  "INK_NOT_ALLOWED",
+  "WHITE_NOT_AVAILABLE",
+  "SPECIAL_INK",
+  "TONE_NOT_ALLOWED",
+  "TRANSPARENCY_NOT_ALLOWED",
+  "DPI_BELOW_MIN",
+  "TEXT_TOO_SMALL",
+  "TOO_THIN",
+  "PRINT_FILE_INVALID",
+  "OTHER",
+] as const;
+export type DesignIssueRule = (typeof DESIGN_ISSUE_RULES)[number];
+
+export const DESIGN_ISSUE_RULE_LABELS: Readonly<Record<string, string>> = {
+  OUTSIDE_PRINT_AREA: "Ra ngoài vùng in / khung in",
+  ON_SEAM: "Nằm trên khe nối",
+  CROSSES_SAFE_AREA: "Vượt lề an toàn, có thể bị xén",
+  COLOR_COUNT_EXCEEDED: "Vượt số màu cách in cho",
+  COLOR_COUNT_UNCERTAIN: "Ảnh có thể nhiều màu hơn khai báo",
+  INK_NOT_ALLOWED: "Mực không in được bằng cách này",
+  WHITE_NOT_AVAILABLE: "Không in được mực trắng",
+  SPECIAL_INK: "Mực đặc biệt cần kiểm",
+  TONE_NOT_ALLOWED: "Ảnh chuyển sắc không in được bằng mực đặc",
+  TRANSPARENCY_NOT_ALLOWED: "Cần đặt độ đục 100%",
+  DPI_BELOW_MIN: "Ảnh không đủ độ phân giải",
+  TEXT_TOO_SMALL: "Chữ quá nhỏ",
+  TOO_THIN: "Nét quá mảnh",
+  PRINT_FILE_INVALID: "File in hỏng hoặc sai số trang",
+  OTHER: "Khác",
+};
+
+/** Mặt in (`surfaceCode`). */
+export const DESIGN_SURFACES = ["BODY", "FRONT", "BACK", "LEFT", "RIGHT"] as const;
+export const DESIGN_SURFACE_LABELS: Readonly<Record<string, string>> = {
+  BODY: "Thân ly",
+  FRONT: "Mặt trước",
+  BACK: "Mặt sau",
+  LEFT: "Hông trái",
+  RIGHT: "Hông phải",
+};
+
+/** Giới hạn của `ReturnRequest` (BE `DesignReviewController.IssueRequest`, FE-02 §B6). */
+export const DESIGN_RETURN_LIMITS = { issuesMax: 50, issueNoteMax: 500 } as const;
+
+/** Chữ của hộp "Trả lại" dùng chung Sale + Điều phối (FE-01 luật 2, 9). */
+export const DESIGN_RETURN_LABELS = {
+  salesTitle: "Sale trả lại thiết kế cho khách",
+  issuesTitle: "Lỗi cần sửa (tuỳ chọn)",
+  issuesHint: "Khách thấy từng lỗi kèm mặt in để sửa đúng chỗ.",
+  addIssue: "Thêm lỗi",
+  removeIssue: (n: number) => `Bỏ lỗi ${n}`,
+  rule: "Loại lỗi",
+  surface: "Mặt in",
+  surfaceAny: "Toàn bản",
+  issueNote: "Ghi chú cho lỗi này",
+  issuesFull: (max: number) => `Tối đa ${max} lỗi mỗi lần trả lại.`,
+  suggestion: "Cách in đề xuất (tuỳ chọn)",
+  suggestionNone: "Không đề xuất",
+  suggestionHint:
+    "Chỉ đề xuất — khách tự quyết đổi cách in, Sale và Điều phối không đổi thay khách.",
+  suggestionLoading: "Đang tải các cách in của mẫu…",
+  suggestionUnavailable:
+    "Không đọc được các cách in của mẫu — vẫn trả lại được, không kèm đề xuất.",
+  returned: "Đã trả lại thiết kế cho khách",
+  notInSalesReview: "Khách vừa rút hoặc bản đã được xử lý — đã tải lại lượt.",
+} as const;
+
+/** Cờ "Cần soát" chỉ có ở kiểm tra phía server (FE-02 §A5) — thêm vào nhãn lỗi khi hiện cờ cho người duyệt. */
+export const DESIGN_REVIEW_FLAG_LABELS: Readonly<Record<string, string>> = {
+  ...DESIGN_ISSUE_RULE_LABELS,
+  IMAGES_NOT_ANALYSED: "Có ảnh server chưa đọc được",
+};
+
+/** Khối "Thông tin in" và các ô xác nhận khi duyệt kỹ thuật (FE-02 §B8, FE-01 luật 21). */
+/** Kiểu ảnh máy đo (`measuredTone`, BE `ImageTone`). */
+export const MEASURED_TONE_LABELS: Readonly<Record<string, string>> = {
+  FLAT: "màu phẳng",
+  CONTINUOUS: "ảnh chụp / chuyển màu",
+  UNSURE: "chưa rõ phẳng hay chuyển màu",
+};
+
+export const DESIGN_PRINT_INFO_LABELS = {
+  title: "Thông tin in",
+  description: "Cách in khách chọn, số màu khách chọn trong studio và số màu hệ thống đo từ ảnh.",
+  method: "Cách in",
+  colours: "Số màu khách chọn",
+  /** Số màu theo bảng mực khách chọn trong studio (`countedColours`) và giới hạn của cách in. */
+  coloursValue: (counted: number | null, max: number | null) =>
+    `${counted ?? "—"} màu` + (max === null ? "" : ` · cách in cho tối đa ${max}`),
+  measuredFact: "Hệ thống đo từ ảnh",
+  measuredValue: (estimate: number) => `khoảng ${estimate} màu`,
+  policy: "Khi vượt số màu",
+  flags: "Cờ cần soát",
+  flagsNone: "Tự đạt — không có cờ cần soát",
+  confirmed: "Đã xác nhận khi duyệt",
+  confirmedText: (method: string, layout: string, colours: number, plates: number) =>
+    `${method} · ${layout} · ${colours} màu (${plates} bản)`,
+  overLimitReason: "Lý do duyệt vượt màu",
+  noPrint: "Bản này chưa chọn cách in.",
+  colourCount: "Số màu",
+  colourCountHint: (counted: number, estimate: number | null = null) =>
+    estimate === null
+      ? `Trống = ${counted} (máy đếm). Không nhỏ hơn số máy đếm.`
+      : `Trống = ${estimate} (hệ thống đo từ ảnh). Không nhỏ hơn ${counted} (số màu khách chọn).`,
+  /** Cột "Số màu" của hàng đợi: số hệ thống đo từ ảnh, khi lớn hơn số khách chọn. */
+  estimateSuffix: (estimate: number) => ` · đo ~${estimate}`,
+  /** Dòng số đo dưới một cờ màu: hệ thống đo ảnh ra gì, so với số màu khách chọn cho ảnh đó. */
+  measured: (tone: string | null, measured: number | null, declared: number | null) =>
+    [
+      tone && `Hệ thống đo ảnh: ${tone}`,
+      measured !== null && `${measured} màu`,
+      declared !== null && `khách chọn ${declared} màu cho ảnh này`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  measuredColours: "Màu đo được từ ảnh",
+  continuousHint: "Ảnh chuyển màu: cách in chỉ in mực đặc không in được ảnh này — xem lại cách in.",
+  plateCount: "Số bản in",
+  plateCountHint: "Trống = tự tính theo số màu và bản trắng / lót trắng.",
+  reason: "Lý do duyệt vượt giới hạn màu",
+  colourRange: (counted: number) => `Từ ${counted} (máy đếm) đến 12 màu`,
+  plateRange: (min: number, max: number) => `Từ ${min} đến ${max} bản`,
+  reasonRequired: "Nhập lý do duyệt khi số màu vượt giới hạn của cách in",
+  reasonTooLong: (max: number) => `Tối đa ${max} ký tự`,
+  blocked: (colours: number, max: number) =>
+    `${colours} màu, cách in cho tối đa ${max} và không cho duyệt vượt — trả lại để khách giảm màu.`,
+  colourExceeded: "Vượt số màu cách in cho phép (chính sách Chặn) — trả lại để khách giảm màu.",
+} as const;
+
+/** Giới hạn xác nhận khi duyệt (BE `DecisionRequest`, `DesignSnapshotPrint.confirmed`). */
+export const DESIGN_APPROVE_LIMITS = { coloursMax: 12, platesMax: 14, reasonMax: 500 } as const;
+
+/** Giai đoạn trong tổng hợp in (`stage`, khoá của `byStage`, FE-02 §2). */
+export const PRINT_SUMMARY_STAGE_LABELS: Readonly<Record<string, string>> = {
+  WITH_CUSTOMER: "Ở khách",
+  WAITING_FOR_SALES: "Chờ Sale",
+  WAITING_FOR_REVIEW: "Chờ duyệt kỹ thuật",
+  APPROVED: "Đã duyệt",
+};
+
+/** Khối "Tổng hợp in theo dự án" trên chi tiết vòng duyệt (FE-02 §B8 `print-summary`, FE-01 §3.2 bước 9). */
+export const PRINT_SUMMARY_LABELS = {
+  title: "Tổng hợp in theo dự án",
+  description: (withCustomer: number, waitingForSales: number) =>
+    `Còn ${withCustomer} bản ở khách, ${waitingForSales} bản chờ Sale — chưa tới lượt Điều phối.`,
+  byMethod: "Theo cách in",
+  designs: "Bản chờ duyệt và đã duyệt",
+  colMethod: "Cách in",
+  colDesigns: "Số bản",
+  colWaiting: "Chờ duyệt",
+  colApproved: "Đã duyệt",
+  colFlags: "Cờ cần soát",
+  colSources: "Tệp nguồn",
+  colDesign: "Thiết kế",
+  colStage: "Giai đoạn",
+  colColours: "Số màu",
+  colPlates: "Số bản in",
+  colFiles: "File",
+  noMethod: "Chưa chọn cách in",
+  coloursText: (machine: number | null, confirmed: number | null) =>
+    confirmed != null ? `${confirmed} (máy đếm ${machine ?? "—"})` : `${machine ?? "—"}`,
+  empty: "Dự án chưa có bản nào tới bước duyệt kỹ thuật.",
+  unavailable: "Không đọc được tổng hợp in của dự án.",
+} as const;

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { QUOTE_API_STATUSES, QUOTE_FEE_KINDS } from "@/constants";
 
+import { linePrintField } from "@/lib/domain/line-print";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 import { quoteLineFreightFields, tolerantEnum } from "./quote-freight-schemas";
@@ -42,6 +43,8 @@ export const quoteLineDtoSchema = z.object({
   units: z.number().int(),
   designSnapshotId: omittedOrNull(z.string()),
   printSpec: omittedOrNull(z.string()),
+  /** FE-02 §B9: thông tin in của bản duyệt — chỉ để đọc, không vào giá; null khi không có. */
+  print: linePrintField,
   priced: z.boolean(),
   moq: omittedOrNull(z.number().int()),
   tiers: z.array(tierDtoSchema).default([]),

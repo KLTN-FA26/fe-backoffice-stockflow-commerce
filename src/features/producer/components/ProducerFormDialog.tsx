@@ -15,6 +15,7 @@ import { producerFormSchema } from "@/features/producer/schemas";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { ProducerFields } from "./ProducerFields";
+import { ProducerPrintMethods } from "./ProducerPrintMethods";
 
 import type { Producer, ProducerFormValues } from "@/features/producer/types";
 
@@ -81,6 +82,7 @@ function ProducerForm({ producer, onClose }: { producer?: Producer; onClose: () 
       onCancel={onClose}
     >
       <ProducerFields form={form} editing={Boolean(producer)} />
+      <ProducerPrintMethods form={form} producer={producer} />
     </FormDialogBody>
   );
 }

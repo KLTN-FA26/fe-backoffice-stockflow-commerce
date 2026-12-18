@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import {
   PRODUCER_CHANNELS,
+  PRODUCER_PRINT_LABELS as P,
   PRODUCER_STATUSES,
   PRODUCTION_LABELS,
   PRODUCTION_LIMITS as LIMITS,
@@ -31,7 +32,33 @@ export const producerDto = z.object({
   status: z.enum(PRODUCER_STATUSES),
   note: z.string().nullish(),
   version: z.number().int(),
+  /** Cách in đơn vị khai (FE-02 §B10); rỗng = chưa khai, nhận mọi cách in. Số null = theo cách in. */
+  printMethods: z
+    .array(
+      z.object({
+        id: z.string(),
+        code: z.string(),
+        name: z.string(),
+        status: z.string(),
+        minOrderQuantity: z.number().int().nullish(),
+        leadTimeDays: z.number().int().nullish(),
+        effectiveMinOrderQuantity: z.number().int().nullish(),
+        effectiveLeadTimeDays: z.number().int().nullish(),
+      }),
+    )
+    .nullish()
+    .transform((methods) => methods ?? []),
 });
+
+/** Cách in đang dùng để khai cho đơn vị (`GET /print-methods?status=ACTIVE`) — chỉ phần ô chọn cần. */
+export const printMethodChoiceDto = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  minOrderQuantity: z.number().int().nullish(),
+  leadTimeDays: z.number().int().nullish(),
+});
+export const printMethodChoiceListDto = z.array(printMethodChoiceDto);
 
 export const producerPageDto = bePageSchema(producerDto);
 
@@ -69,6 +96,23 @@ export function producerFormSchema(editing: boolean) {
         }, V.leadDaysRange),
       note: z.string().trim().max(LIMITS.textMax, V.noteMax),
       status: z.enum(PRODUCER_STATUSES),
+      // FE-02 §B10: minOrderQuantity từ 1, leadTimeDays 1–365; trống = theo cách in.
+      printMethods: z.array(
+        z.object({
+          id: z.string(),
+          minOrderQuantity: z
+            .string()
+            .trim()
+            .refine((raw) => raw === "" || (INTEGER.test(raw) && Number(raw) >= 1), P.minRange),
+          leadTimeDays: z
+            .string()
+            .trim()
+            .refine(
+              (raw) => raw === "" || (INTEGER.test(raw) && Number(raw) >= 1 && Number(raw) <= 365),
+              P.leadRange,
+            ),
+        }),
+      ),
     })
     .superRefine((value, ctx) => {
       if (!editing) {

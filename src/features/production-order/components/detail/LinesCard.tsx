@@ -1,20 +1,29 @@
 "use client";
 
-import { Layers } from "lucide-react";
+import { useState } from "react";
+import { FolderOpen, Layers } from "lucide-react";
 
-import { DESIGN_SNAPSHOT_PERMISSIONS, PRODUCTION_LABELS } from "@/constants";
+import {
+  DESIGN_SNAPSHOT_PERMISSIONS,
+  PRODUCTION_DISPATCH_PERMISSIONS,
+  PRODUCTION_DOSSIER_LABELS,
+  PRODUCTION_LABELS,
+} from "@/constants";
 import { PRODUCTION_PLATE_LABELS } from "@/constants/labels-plate-set";
 import { usePermissionChecker } from "@/lib/auth";
 import { formatNumber } from "@/lib/format";
 
 import { productionOrderTotals } from "@/features/production-order/selectors";
 
+import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { CELL, EMPTY_CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
 import { DesignCell } from "../DesignCell";
 import { LinePlateChip } from "../plate/LinePlateChip";
+import { DossierDialog } from "./DossierDialog";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductionOrder, ProductionOrderLine } from "@/features/production-order/types";
@@ -47,8 +56,20 @@ export function LinesCard({ order }: { order: ProductionOrder }) {
   const customerId = order.customerId;
   const showDesign = can(DESIGN_SNAPSHOT_PERMISSIONS.read) && Boolean(customerId);
   const totals = productionOrderTotals(order);
+  // Hồ sơ gửi nhà in (FE-02 §B11) — cần `production-dispatch:READ` (Điều phối, Quản lý KD, Quản trị).
+  const canDossier = can(PRODUCTION_DISPATCH_PERMISSIONS.read);
+  const [dossierLine, setDossierLine] = useState<{ id: string; sku: string } | null>(null);
   const columns: ColumnDef<ProductionOrderLine>[] = [
-    { key: "sku", header: C.sku, cell: (row) => <span className={CELL.code}>{row.sku}</span> },
+    {
+      key: "sku",
+      header: C.sku,
+      cell: (row) => (
+        <>
+          <span className={`${CELL.code} block`}>{row.sku}</span>
+          <LinePrintFacts print={row.print} />
+        </>
+      ),
+    },
     ...(showDesign && customerId
       ? [
           {
@@ -88,6 +109,26 @@ export function LinesCard({ order }: { order: ProductionOrder }) {
       (row) => Math.max(0, row.cartons - row.receivedCartons),
       true,
     ),
+    ...(canDossier
+      ? [
+          {
+            key: "actions",
+            header: C.actions,
+            cell: (row: ProductionOrderLine) => (
+              <RowActionsMenu
+                label={`${C.actions} — ${row.sku}`}
+                actions={[
+                  {
+                    label: PRODUCTION_DOSSIER_LABELS.open,
+                    icon: FolderOpen,
+                    onSelect: () => setDossierLine({ id: row.id, sku: row.sku }),
+                  },
+                ]}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
   return (
     <DetailSection title={`${L.lines} (${order.lines.length})`} icon={Layers} bare>
@@ -97,6 +138,7 @@ export function LinesCard({ order }: { order: ProductionOrder }) {
         rowKey={(row) => row.id}
         caption={`${C.cartons}: ${num(totals.cartons)} · ${C.totalUnits}: ${num(totals.totalUnits)} · ${C.received}: ${num(totals.receivedCartons)}`}
       />
+      <DossierDialog orderId={order.id} line={dossierLine} onClose={() => setDossierLine(null)} />
     </DetailSection>
   );
 }

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { PRODUCTION_ORDER_STATUSES } from "@/constants";
 import { PLATE_SET_STATUSES } from "@/constants/quote-costing";
 import { bePageSchema } from "@/lib/api/page-schema";
+import { linePrintSchema } from "@/lib/domain/line-print";
 
 /** BE `BigDecimal` → số JSON; nhận cả chuỗi số, chặn NaN. */
 const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
@@ -42,6 +43,8 @@ export const productionOrderLineDto = z.object({
   plate: productionOrderLinePlateDto.nullish(),
   /** Khuôn đang ở nhà in khác đơn vị sản xuất của đơn. */
   plateHolderDiffers: z.boolean().optional(),
+  /** FE-02 §B9: thông tin in kèm số tối thiểu + ngày làm của đơn vị (không có thì của cách in); null khi không có. */
+  print: linePrintSchema.nullish(),
 });
 
 /** BE `ProductionOrderHistoryEntry` — `by` vắng khi hệ thống chuyển (nhập kho, khách duyệt mẫu). */

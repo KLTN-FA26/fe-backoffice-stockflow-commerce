@@ -55,11 +55,18 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.attributes,
       ADMIN_ROUTES.products.list,
       ADMIN_ROUTES.variants,
+      // Cấu hình in (FE-02 §B1) thuộc module sản phẩm (`product-print-methods`)
+      ADMIN_ROUTES.printMethods.list,
+      ADMIN_ROUTES.printProductTypes,
+      ADMIN_ROUTES.printRules,
+      ADMIN_ROUTES.printHistory,
     ]);
   });
 
   it("Thiết kế (12) tách khỏi Bán hàng; yêu cầu báo giá chỉ còn theo dự án (BE PR #560), một mục", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.design)).toEqual([
+      // Luồng duyệt: Sale xem trước → Điều phối duyệt kỹ thuật (FE-01 §3.1)
+      ADMIN_ROUTES.designSalesReviews.list,
       ADMIN_ROUTES.designReviewRounds.list,
       ADMIN_ROUTES.designProjectQuoteRequests.list,
     ]);

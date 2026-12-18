@@ -34,6 +34,7 @@ import {
 } from "@/components/shared/ObjectPage";
 import { RoundApprovalResult } from "./RoundApprovalResult";
 import { RoundDesignsPanel } from "./RoundDesignsPanel";
+import { RoundPrintSummary } from "./RoundPrintSummary";
 
 import type { ApproveRoundInput } from "@/features/design-review/api";
 import type { RoundApprovalOutcome } from "@/features/design-review/types";
@@ -147,6 +148,7 @@ function ReviewRoundDetailContent({ roundId }: { roundId: string }) {
           <ProfileFact label={L.waitingCount}>{tabular(String(progress.waiting))}</ProfileFact>
         </ProfileFrame>
         {outcomes && <RoundApprovalResult result={outcomes} round={round} />}
+        <RoundPrintSummary projectId={round.projectId} enabled={canApprove} />
         <RoundDesignsPanel
           roundId={roundId}
           designs={round.designs}

@@ -198,6 +198,7 @@ export const PRODUCTION_LABELS = {
       totalUnits: "Tổng cái",
       packing: "Yêu cầu đóng gói / dán nhãn",
       received: "Đã nhập",
+      actions: "Thao tác",
     },
     history: "Lịch sử trạng thái",
     historyEmpty: "Chưa có lịch sử.",
@@ -607,7 +608,13 @@ export const PRODUCTION_TOAST_MESSAGES = {
 export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   // `ProductionOrderService.plates` (quote round): the line's plate set changed since the screen read it.
   PLATE_SET_STATE_INVALID: "Bộ khuôn vừa đổi, đã tải lại.",
+  // FE-02 §B11: đơn vị đã khai cách in mà không in được dòng nào (câu có liệt kê dòng ở `PRODUCER_PRINT_METHOD_LABELS`).
+  PRODUCER_PRINT_METHOD_NOT_DECLARED:
+    "Đơn vị sản xuất không in được cách in của các dòng này — chọn đơn vị khác.",
   PRODUCER_NOT_FOUND: "Không tìm thấy đơn vị sản xuất.",
+  // FE-02 §B10: khai cách in đã tắt / không có.
+  PRINT_METHOD_INACTIVE: "Cách in đã tắt — bỏ khỏi danh sách hoặc chọn cách in đang dùng.",
+  PRINT_METHOD_NOT_FOUND: "Không tìm thấy cách in.",
   PRODUCER_CODE_TAKEN: "Mã đơn vị sản xuất đã được dùng.",
   PRODUCER_INACTIVE: "Đơn vị sản xuất đã ngừng dùng — chọn đơn vị khác.",
   PRODUCTION_ORDER_NOT_FOUND: "Không tìm thấy đơn sản xuất.",
@@ -652,3 +659,70 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PAYLOAD_TOO_LARGE: "Tệp lớn hơn 100 MB.",
   STORAGE_ERROR: "Chưa lưu được tệp. Bấm Thử lại; nếu vẫn lỗi, báo Quản trị hệ thống.",
 };
+
+/**
+ * Lỗi 409 `PRODUCER_PRINT_METHOD_NOT_DECLARED` khi lập / sửa (đổi đơn vị) / gửi đơn sản xuất (FE-02 §B11, FE-01 §3.2
+ * bước 11): đơn vị chỉ nhận dòng có cách in nằm trong danh sách đã khai. Liệt kê từng dòng với cách in của chính dòng.
+ */
+export const PRODUCER_PRINT_METHOD_LABELS = {
+  notDeclared: (producer: string | null, lines: string) =>
+    `${producer ?? "Đơn vị sản xuất"} chưa khai cách in của: ${lines}. Chọn đơn vị khai cách in đó, hoặc tách đơn cho đơn vị khác.`,
+  line: (sku: string, method: string) => `${sku} (${method})`,
+} as const;
+
+/**
+ * Cách in đơn vị sản xuất làm được (FE-02 §B10, FE-01 luật 18): chưa khai cách in nào = nhận mọi cách in; đã khai thì
+ * chỉ nhận dòng có cách in trong danh sách. Mỗi cách in có số lượng tối thiểu / thời gian làm riêng (trống = theo cách in).
+ */
+export const PRODUCER_PRINT_LABELS = {
+  title: "Cách in làm được",
+  none: "Chưa khai cách in nào — đơn vị nhận mọi cách in.",
+  add: "Thêm cách in",
+  addPlaceholder: "Chọn cách in…",
+  remove: (name: string) => `Bỏ ${name}`,
+  minOrderQuantity: "Tối thiểu (cái)",
+  leadTimeDays: "Ngày làm",
+  effective: (value: string) => `Đang áp dụng: ${value}`,
+  notDeclared: "chưa khai",
+  inactive: "Đã tắt",
+  unavailable: "Không đọc được danh sách cách in — giữ nguyên danh sách đã khai.",
+  minRange: "Số nguyên từ 1",
+  leadRange: "Số nguyên từ 1 đến 365",
+} as const;
+
+/** Loại file trong hồ sơ gửi nhà in (`files[].kind`, FE-02 §2). */
+export const DOSSIER_FILE_KIND_LABELS: Readonly<Record<string, string>> = {
+  SLIP: "Phiếu đơn sản xuất",
+  PRINT_READY: "File in",
+  TECHNICAL_SPEC: "Đặc tả thiết kế",
+  PRODUCTION_INSTRUCTION: "Lệnh sản xuất",
+  CUSTOMER_PREVIEW: "Ảnh xem trước",
+  ORIGINAL_IMAGE: "Ảnh gốc",
+  SOURCE_FILE: "Tệp nguồn",
+};
+
+/** Hồ sơ gửi nhà in của một dòng đơn sản xuất (FE-02 §B11, FE-01 §3.2 bước 11). */
+export const PRODUCTION_DOSSIER_LABELS = {
+  open: "Hồ sơ gửi nhà in",
+  title: (sku: string) => `Hồ sơ gửi nhà in · ${sku}`,
+  print: "Thông tin in",
+  printUnreadable: "Không đọc được thông tin in của bản chốt.",
+  printText: (method: string, layout: string, colours: number, plates: number) =>
+    `${method} · ${layout} · ${colours} màu (${plates} bản)`,
+  overLimitReason: "Lý do duyệt vượt màu",
+  inks: "Mực",
+  inkFlags: { white: "trắng", spot: "pha", special: "đặc biệt" },
+  files: "File",
+  noFiles: "Chưa có file nào.",
+  download: "Tải",
+  downloadAria: (name: string) => `Tải ${name}`,
+  imageRights: "Quyền sử dụng hình ảnh",
+  imageRightsText: (who: string, at: string, terms: string) => `Do ${who} cam kết lúc ${at} (${terms}).`,
+  imageRightsUnknownUser: "tài khoản không còn",
+  imageRightsNone: "Chưa ghi nhận",
+  missing: (names: string) => `Thiếu file: ${names}`,
+  missingUnnamed: "file của bộ đã duyệt",
+  storageError: "Không kết nối được kho file, thử lại.",
+  loadError: "Không đọc được hồ sơ.",
+  close: "Đóng",
+} as const;

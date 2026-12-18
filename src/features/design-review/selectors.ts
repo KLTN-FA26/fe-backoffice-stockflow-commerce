@@ -1,19 +1,21 @@
 /** Hàm thuần của màn duyệt thiết kế — không side effect. */
 
-import { DESIGN_PERMISSIONS, DESIGN_SUBMISSION_ROLES } from "@/constants";
+import { DESIGN_GENERATED_ROLES, DESIGN_PERMISSIONS, DESIGN_SUBMISSION_ROLES } from "@/constants";
 
 import { formatFixed } from "@/lib/format";
 
+import { roundStateOf } from "./sales-selectors";
 import { customerSkuSchema } from "./schemas";
 
+import type { DesignRoundState } from "@/constants";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { Design, DesignArtifact, ReviewRound } from "./types";
-
-type SubmissionRole = (typeof DESIGN_SUBMISSION_ROLES)[number];
 
 export interface Submission {
   /** Bản mới nhất của mỗi role khách gửi, theo thứ tự hiển thị (role chưa có file thì vắng). */
   current: DesignArtifact[];
+  /** Bản mới nhất của mỗi file hệ thống sinh khi duyệt (hướng dẫn sản xuất); rỗng khi bản chưa duyệt. */
+  generated: DesignArtifact[];
   /** Các file còn lại — những lần gửi trước, mới nhất trước. */
   previous: DesignArtifact[];
 }
@@ -24,14 +26,12 @@ export interface Submission {
  */
 export function currentSubmission(artifacts: readonly DesignArtifact[]): Submission {
   const newestFirst = [...artifacts].sort((a, b) => b.storedAt.localeCompare(a.storedAt));
-  const byRole = new Map<SubmissionRole, DesignArtifact>();
-  for (const artifact of newestFirst) {
-    const role = DESIGN_SUBMISSION_ROLES.find((r) => r === artifact.role);
-    if (role && !byRole.has(role)) byRole.set(role, artifact);
-  }
-  const current = DESIGN_SUBMISSION_ROLES.flatMap((role) => byRole.get(role) ?? []);
-  const currentIds = new Set(current.map((a) => a.artifactId));
-  return { current, previous: newestFirst.filter((a) => !currentIds.has(a.artifactId)) };
+  const newestOf = (roles: readonly string[]) =>
+    roles.flatMap((role) => newestFirst.find((artifact) => artifact.role === role) ?? []);
+  const current = newestOf(DESIGN_SUBMISSION_ROLES);
+  const generated = newestOf(DESIGN_GENERATED_ROLES);
+  const shown = new Set([...current, ...generated].map((a) => a.artifactId));
+  return { current, generated, previous: newestFirst.filter((a) => !shown.has(a.artifactId)) };
 }
 
 const MINUTE = 60_000;
@@ -111,15 +111,24 @@ export function pendingInRound(round: Pick<ReviewRound, "designs">): {
   );
 }
 
-/** Đã duyệt / đã trả lại / còn chờ (chưa có outcome). */
+/**
+ * Đếm theo vị trí trong lượt (`roundState`, FE-02 §B6) nhìn từ Điều phối: còn chờ = bản Sale đã chuyển, đang
+ * `PENDING_REVIEW`; bản còn ở bước Sale (`atSales`) và bản khách đã rút không phải việc của Điều phối.
+ */
 export function roundProgress(round: Pick<ReviewRound, "designs">): {
   approved: number;
   returned: number;
   waiting: number;
+  atSales: number;
 } {
-  const count = (outcome: "APPROVED" | "RETURNED" | null) =>
-    round.designs.filter((entry) => (entry.outcome ?? null) === outcome).length;
-  return { approved: count("APPROVED"), returned: count("RETURNED"), waiting: count(null) };
+  const count = (state: DesignRoundState) =>
+    round.designs.filter((entry) => roundStateOf(entry) === state).length;
+  return {
+    approved: count("APPROVED"),
+    returned: count("RETURNED"),
+    waiting: count("PENDING_REVIEW"),
+    atSales: count("SALES_REVIEW"),
+  };
 }
 
 /**

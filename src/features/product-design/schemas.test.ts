@@ -30,13 +30,9 @@ describe("PrintConfigDto", () => {
     });
   });
 
-  it("printColor: read when sent, In màu from a BE that does not send it yet (kltn-docs 01 §4.10, 2026-12-02)", () => {
-    expect(printConfigDtoSchema.parse({ ...cupWire, printColor: "BLACK_ONLY" }).printColor).toBe(
-      "BLACK_ONLY",
-    );
-    const older: Record<string, unknown> = { ...cupWire };
-    delete older.printColor;
-    expect(printConfigDtoSchema.parse(older).printColor).toBe("FULL_COLOR");
+  it("printColor is gone (FE-02 §5): an older BE that still sends it parses, the field is dropped", () => {
+    const parsed = printConfigDtoSchema.parse({ ...cupWire, printColor: "BLACK_ONLY" });
+    expect(parsed).not.toHaveProperty("printColor");
   });
 
   it("printVersion and pendingReviewCount: read when sent, null when omitted", () => {

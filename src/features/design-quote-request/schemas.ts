@@ -31,7 +31,7 @@ const isPlace = (where: string): where is (typeof QUOTE_ALREADY_ON_PLACES)[numbe
 export const projectQuoteRequestLineSchema = z.object({
   designId: z.string(),
   designName: z.string(),
-  /** DRAFT = trả lại (kèm `returnReason`), PENDING_REVIEW, APPROVED hoặc ARCHIVED (BE #451, BR-25.2). */
+  /** DRAFT = trả lại (kèm `returnReason`), SALES_REVIEW, PENDING_REVIEW, APPROVED hoặc ARCHIVED (BE #451, BR-25.2). */
   designStatus: z.enum(DESIGN_STATUSES),
   customerSku: omittedOrNull(z.string()),
   cartons: z.number().int(),

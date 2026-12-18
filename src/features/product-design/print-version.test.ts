@@ -14,7 +14,6 @@ const unchanged = (from: PrintConfigDto = stored()): PrintConfigBody => ({
   code: from.code,
   name: from.name,
   minDpi: from.minDpi,
-  printColor: from.printColor,
   allowedFileFormats: from.allowedFileFormats,
   maxFileSizeMb: from.maxFileSizeMb,
   allowedFontCodes: from.allowedFontCodes,
@@ -46,7 +45,6 @@ describe("changesPrintVersion", () => {
 
   it.each<[string, (body: PrintConfigBody) => PrintConfigBody]>([
     ["minimum dpi", (b) => ({ ...b, minDpi: 450 })],
-    ["print colour (kltn-docs 01 §4.10, 2026-12-02)", (b) => ({ ...b, printColor: "BLACK_ONLY" })],
     ["file formats", (b) => ({ ...b, allowedFileFormats: ["image/png"] })],
     ["maximum file size", (b) => ({ ...b, maxFileSizeMb: 20 })],
     ["fonts: every font to a list", (b) => ({ ...b, allowedFontCodes: ["lobster"] })],

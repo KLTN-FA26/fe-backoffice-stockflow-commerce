@@ -3,6 +3,7 @@
 import {
   CHAT_VARIANT_CONTEXT_STATUS_LABELS,
   DESIGN_QUOTE_REQUEST_LABELS,
+  DESIGN_STATUS_LABELS,
   QUOTE_STATUS_LABELS,
   SALES_CONTRACT_STATUS_LABELS,
 } from "@/constants";
@@ -123,12 +124,8 @@ export function designWaitNote(view: QuoteRequestView): string | null {
   return quoteDesignsApproved(view) ? null : DESIGN_QUOTE_REQUEST_LABELS.blockedPending;
 }
 
-export const DESIGN_STATUS_LABELS: Readonly<Record<string, string>> = {
-  DRAFT: "Bị trả lại / nháp",
-  PENDING_REVIEW: "Chờ duyệt thiết kế",
-  APPROVED: "Đã duyệt",
-  ARCHIVED: "Đã lưu trữ",
-};
+/** Nhãn trạng thái thiết kế — một nguồn ở `constants/labels-design` (gồm `SALES_REVIEW`). */
+export { DESIGN_STATUS_LABELS };
 
 const PROJECT_STATUS_LABELS: Readonly<Record<string, string>> = {
   ACTIVE: "Đang mở",

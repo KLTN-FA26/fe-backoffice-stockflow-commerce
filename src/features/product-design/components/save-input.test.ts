@@ -33,8 +33,8 @@ describe("buildSaveInput", () => {
     expect(input?.config).toMatchObject({
       code: "CUP-BODY",
       minDpi: 300,
-      printColor: "FULL_COLOR",
     });
+    expect(input?.config).not.toHaveProperty("printColor");
     expect(input?.file).toEqual(file);
     expect(input?.stored).toBeNull();
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
@@ -67,7 +67,7 @@ describe("buildSaveInput", () => {
       { code: "RIGHT", name: "Hông phải" },
     ]);
     expect(input?.config.surfaces.map((s) => s.meshName)).toEqual(FACES.map((f) => f.meshName));
-    expect(input?.config).toMatchObject({ code: "BAG-FACES", printColor: "FULL_COLOR" });
+    expect(input?.config).toMatchObject({ code: "BAG-FACES", minDpi: 300 });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 
@@ -86,13 +86,13 @@ describe("buildSaveInput", () => {
     const input = buildSaveInput({
       source: null,
       stored,
-      defaults: { ...defaultsFor("parametric-cup", stored), printColor: "BLACK_ONLY" },
+      defaults: { ...defaultsFor("parametric-cup", stored), maxFileSizeMb: 20 },
     });
     expect(input?.file).toBeUndefined();
     expect(input).not.toHaveProperty("modelFileChecksum");
     expect(input?.stored).toMatchObject({ hasFile: true });
     expect(input?.config.model).toEqual(CUP);
-    expect(input?.config.printColor).toBe("BLACK_ONLY");
+    expect(input?.config.maxFileSizeMb).toBe(20);
     expect(input?.config.code).toBe(stored.code);
     expect(input?.stored).toMatchObject({ templateId: "tpl-1", version: 3 });
     expect(input?.config.surfaces).toEqual(stored.model3d?.surfaces);
@@ -100,7 +100,7 @@ describe("buildSaveInput", () => {
   });
 
   it("with a new file on a stored configuration it keeps the stored code and the form's file rules", () => {
-    const withRules = { ...stored, minDpi: 600, printColor: "BLACK_ONLY" as const };
+    const withRules = { ...stored, minDpi: 600, maxFileSizeMb: 20 };
     const input = buildSaveInput({
       source: { model: CUP, printMeshes: BODY_MESH },
       stored: withRules,
@@ -110,7 +110,7 @@ describe("buildSaveInput", () => {
     expect(input?.config).toMatchObject({
       code: "CUP12-BODY",
       minDpi: 600,
-      printColor: "BLACK_ONLY",
+      maxFileSizeMb: 20,
     });
     expect(input).not.toHaveProperty("modelFileChecksum");
   });
@@ -119,7 +119,6 @@ describe("buildSaveInput", () => {
     const edited = {
       ...defaultsFor("parametric-cup", { ...stored, minDpi: 600 }),
       minDpi: 450,
-      printColor: "BLACK_ONLY" as const,
       allowedFileFormats: ["image/webp" as const],
       maxFileSizeMb: 20,
       allowedFontCodes: ["lobster", "oswald"],
@@ -131,7 +130,6 @@ describe("buildSaveInput", () => {
     });
     expect(input?.config).toMatchObject({
       minDpi: 450,
-      printColor: "BLACK_ONLY",
       allowedFileFormats: ["image/webp"],
       maxFileSizeMb: 20,
       allowedFontCodes: ["lobster", "oswald"],
@@ -309,7 +307,8 @@ describe("buildSaveInput: bag bands, kind change", () => {
 
 describe("defaultsFor", () => {
   it("starts from the constants, per kind", () => {
-    expect(defaultsFor("parametric-cup", null)).toMatchObject({ printColor: "FULL_COLOR" });
+    expect(defaultsFor("parametric-cup", null)).toMatchObject({ minDpi: 300, maxFileSizeMb: 50 });
+    expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("printColor");
     // the rim and the material are read from the file, not defaults (kltn-docs 01 §4.10, 2026-12-02)
     expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("rimMm");
     expect(defaultsFor("parametric-cup", null)).not.toHaveProperty("cupMaterial");
@@ -318,8 +317,8 @@ describe("defaultsFor", () => {
   });
 
   it("reads the stored configuration when it is of the same kind, the constants when it is not", () => {
-    const same = cupDto({ model: { ...CUP, rimMm: 5 }, printColor: "BLACK_ONLY" });
-    expect(defaultsFor("parametric-cup", same)).toMatchObject({ printColor: "BLACK_ONLY" });
-    expect(defaultsFor("parametric-bag", same)).toMatchObject({ printColor: "BLACK_ONLY" });
+    const same = cupDto({ model: { ...CUP, rimMm: 5 }, minDpi: 600 });
+    expect(defaultsFor("parametric-cup", same)).toMatchObject({ minDpi: 600 });
+    expect(defaultsFor("parametric-bag", same)).toMatchObject({ minDpi: 600 });
   });
 });
