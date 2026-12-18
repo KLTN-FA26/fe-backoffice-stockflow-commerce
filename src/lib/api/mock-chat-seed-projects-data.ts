@@ -49,7 +49,7 @@ export const PROJECT_CHAT_SEED = {
   /** General conversation ("Trao đổi chung") of the same customer. */
   generalConversation: u(2),
   projectContext: u(3),
-  /** Card of the open project request: offers CREATE_QUOTE. */
+  /** Card of the open project request: offers CONFIRM_REQUEST. */
   openRequestCard: u(103),
   /** Card of the request asked to merge into QT-20261120-9001. */
   mergeRequestCard: u(105),

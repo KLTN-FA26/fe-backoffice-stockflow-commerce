@@ -238,25 +238,3 @@ export function postQuoteRequestCard(
     now,
   );
 }
-
-/**
- * S17 CREATE_QUOTE: thẻ → ACTED, yêu cầu dự án → CLOSED, gắn báo giá làm ngữ cảnh. BE lập một báo giá NHÁP mới
- * (`QuoteCards.draft`); mock chưa có kho báo giá chung nên ghi id / số báo giá của seed (QT-20261120-9001).
- */
-export function actCreateQuote(c: MockConversation, card: MockChatMessage, now = Date.now()) {
-  if (!card.card) return card;
-  card.card = {
-    ...card.card,
-    state: "ACTED",
-    updatedAt: new Date(now).toISOString(),
-    payload: {
-      ...card.card.payload,
-      // Chỉ thẻ yêu cầu dự án tới được đây (thẻ từng bản cũ bị từ chối đầu tiên, `mock-chat-tools.cardAction`).
-      status: "CLOSED",
-      quoteId: CHAT_SEED.quote,
-      quoteNumber: CHAT_SEED.quoteNumber,
-    },
-  };
-  attachContextRow(c, "QUOTE", CHAT_SEED.quote, now);
-  return card;
-}

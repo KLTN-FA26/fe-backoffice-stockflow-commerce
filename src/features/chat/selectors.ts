@@ -43,6 +43,10 @@ export interface QuoteRequestView {
   desiredDeliveryDates: string[];
   quoteId: string | null;
   quoteNumber: string | null;
+  /** The customer's quote request the card stands for (`payload.requestId`): "Chốt yêu cầu" opens the confirm screen on it. */
+  requestId: string | null;
+  /** HOP-DONG-API §6.9: the pricing request confirmed from it, once there is one. */
+  pricingRequestNumber: string | null;
   lines: {
     designName: string | null;
     cartons: number | null;
@@ -73,6 +77,8 @@ export function quoteRequestView(card: ChatCard): QuoteRequestView {
       : [],
     quoteId: str(p.quoteId),
     quoteNumber: str(p.quoteNumber),
+    requestId: str(p.requestId),
+    pricingRequestNumber: str(p.pricingRequestNumber),
     lines: lines.map((line) => ({
       designName: str(line.designName),
       cartons: num(line.cartons),
@@ -103,20 +109,22 @@ const mergePending = (card: ChatCard): boolean => {
 };
 
 /**
- * "Lập báo giá" trên thẻ: theo `card.staffActions` của BE (`CREATE_QUOTE`), trừ thẻ yêu cầu từng bản cũ — không vẽ nút dù
- * BE còn liệt kê — và thẻ khách đang xin gộp vào một báo giá (merge PENDING: BE `refusal.chat.mergeAskPending`, gộp hoặc
- * từ chối gộp trước).
+ * "Chốt yêu cầu" trên thẻ: theo `card.staffActions` của BE (`CONFIRM_REQUEST`, HOP-DONG-API §6.9 — chỉ là điều hướng tới
+ * màn chốt yêu cầu xin giá, không có hành động phía server; `CREATE_QUOTE` đã bỏ), trừ thẻ yêu cầu từng bản cũ, thẻ khách
+ * đang xin gộp vào một báo giá (merge PENDING) và thẻ không nói yêu cầu nào.
  */
-export function offersCreateQuote(card: ChatCard): boolean {
+export function offersConfirmRequest(card: ChatCard): boolean {
+  const view = quoteRequestView(card);
   return (
-    !isLegacyDesignQuoteRequest(quoteRequestView(card)) &&
+    !isLegacyDesignQuoteRequest(view) &&
     !mergePending(card) &&
-    card.staffActions.includes("CREATE_QUOTE")
+    !!view.requestId &&
+    card.staffActions.includes("CONFIRM_REQUEST")
   );
 }
 
 /**
- * Vì sao thẻ yêu cầu báo giá dự án chưa lập báo giá được (không có `CREATE_QUOTE`): còn thiết kế chưa duyệt. `null` khi
+ * Vì sao thẻ yêu cầu báo giá dự án chưa chốt được (không có `CONFIRM_REQUEST`): còn thiết kế chưa duyệt. `null` khi
  * không có lý do liên quan tới thiết kế, và cho thẻ yêu cầu từng bản cũ (không bao giờ lập báo giá được nữa).
  */
 export function designWaitNote(view: QuoteRequestView): string | null {

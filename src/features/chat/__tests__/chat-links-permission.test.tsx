@@ -232,16 +232,16 @@ describe("AUTH-8 — document links only for a viewer who can open the page", ()
   });
 });
 
-// SALES_STAFF holds sales-quotes:CREATE; ORDER_COORDINATOR reads quotes but does not.
-describe("AUTH-2 — 'Lập báo giá' on a quote request card needs sales-quotes:CREATE", () => {
+// SALES_STAFF holds sales-pricing-requests:CREATE; ORDER_COORDINATOR reads quotes but does not.
+describe("AUTH-2 — 'Chốt yêu cầu' on a quote request card needs sales-pricing-requests:CREATE", () => {
   const offered = () => {
-    const message = chatMessageSchema.parse(quoteRequestCard(["CREATE_QUOTE"]));
+    const message = chatMessageSchema.parse(quoteRequestCard(["CONFIRM_REQUEST"]));
     const card = message.card;
     if (!card) throw new Error("fixture has no card");
     return { message, card };
   };
 
-  it("with quote CREATE: the button is there", async () => {
+  it("with pricing request CREATE: the button is there", async () => {
     const { message, card } = offered();
     renderAs(
       "SALES_STAFF",
@@ -251,10 +251,10 @@ describe("AUTH-2 — 'Lập báo giá' on a quote request card needs sales-quote
         quoteGate={{ allowed: true, hint: null }}
       />,
     );
-    expect(await screen.findByRole("button", { name: /^Lập báo giá$/ })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: /^Chốt yêu cầu$/ })).toBeEnabled();
   });
 
-  it("without quote CREATE: no button even though the card offers the action", async () => {
+  it("without pricing request CREATE: no button even though the card offers the action", async () => {
     const { message, card } = offered();
     // Order coordinator: reads quotes (the quote card's link proves its permissions have loaded), cannot create one.
     renderAs(
@@ -269,6 +269,6 @@ describe("AUTH-2 — 'Lập báo giá' on a quote request card needs sales-quote
       </>,
     );
     expect(await screen.findByRole("link", { name: "Mở báo giá" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Chốt yêu cầu$/ })).not.toBeInTheDocument();
   });
 });

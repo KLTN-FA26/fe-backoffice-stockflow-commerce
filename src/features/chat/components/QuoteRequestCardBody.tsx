@@ -1,9 +1,14 @@
 "use client";
 
-import { FilePlus2, LoaderCircle } from "lucide-react";
+import { FilePlus2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { ADMIN_ROUTES, CHAT_UNKNOWN_LABELS, QUOTE_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  CHAT_UNKNOWN_LABELS,
+  PRICING_REQUEST_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+} from "@/constants";
 
 import { CHAT_PROJECT_LABELS as L } from "@/constants/chat-projects";
 import { useCan } from "@/lib/auth/components/Can";
@@ -11,22 +16,19 @@ import { formatDate } from "@/lib/format/date";
 import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
-import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
-import { useChatFailure, useStaffCardAction } from "../mutations";
 import {
   DESIGN_STATUS_LABELS,
   designWaitNote,
-  offersCreateQuote,
-  payloadText,
+  offersConfirmRequest,
   quoteRequestView,
 } from "../selectors";
 import { RequestOutcome } from "./projects/RequestOutcome";
 
 import type { ChatCard, ChatMessage } from "../schemas";
 
-/** Ai lập được báo giá từ thẻ ở hội thoại này (người phụ trách / giám sát) và câu giải thích khi không. */
+/** Ai chốt được yêu cầu từ thẻ ở hội thoại này (người phụ trách / giám sát) và câu giải thích khi không. */
 export interface QuoteGate {
   allowed: boolean;
   hint: string | null;
@@ -37,29 +39,27 @@ const designStatusLabel = (status: string | null) =>
   status ? (DESIGN_STATUS_LABELS[status] ?? CHAT_UNKNOWN_LABELS.designStatus) : null;
 
 /**
- * Thẻ yêu cầu báo giá: thiết kế, số thùng, ngày giao mong muốn; "Lập báo giá" theo `card.staffActions`, trừ thẻ yêu cầu
- * từng bản cũ (`scope = "DESIGN"`, đã bỏ).
+ * Thẻ yêu cầu báo giá: thiết kế, số thùng, ngày giao mong muốn; "Chốt yêu cầu" theo `card.staffActions` (`CONFIRM_REQUEST`,
+ * HOP-DONG-API §6.9) mở màn chốt yêu cầu xin giá (`?quoteRequestId=`) — không gọi server; trừ thẻ yêu cầu từng bản cũ.
  */
 export function QuoteRequestCardBody({
-  message,
   card,
   quoteGate,
 }: {
+  /** Kept for the card bodies' common props; "Chốt yêu cầu" no longer posts to the message. */
   message: ChatMessage;
   card: ChatCard;
   quoteGate: QuoteGate;
 }) {
   const view = quoteRequestView(card);
-  const failure = useChatFailure();
   const waitNote = designWaitNote(view);
   const router = useRouter();
-  const action = useStaffCardAction();
   // The frontend checks approval independently of the backend's offered action (owner 2026-12-05).
-  const offered = offersCreateQuote(card);
-  // AUTH-2: lập báo giá từ thẻ là tạo báo giá — thiếu `sales-quotes:CREATE` thì không hiện nút.
-  // UI-only, Backend phải re-check (QuoteFromRequestService.draw đòi quyền này).
-  const mayCreateQuote = useCan(QUOTE_PERMISSIONS.create);
-  const canCreate = offered && mayCreateQuote;
+  const offered = offersConfirmRequest(card);
+  // Chốt yêu cầu là tạo yêu cầu xin giá — thiếu `sales-pricing-requests:CREATE` thì không hiện nút.
+  // UI-only, Backend phải re-check (POST /pricing-requests đòi quyền này).
+  const mayConfirm = useCan(PRICING_REQUEST_PERMISSIONS.create);
+  const canCreate = offered && mayConfirm;
   const designStatus = designStatusLabel(view.designStatus);
   // Kế hoạch 2 §C: khách chọn nhiều ngày giao → "Khách muốn giao N đợt: …" thay cho một ngày.
   const desiredDays =
@@ -116,33 +116,26 @@ export function QuoteRequestCardBody({
           {L.requestCard.quote(view.quoteNumber)}
         </PermittedLink>
       )}
+      {view.pricingRequestNumber && !view.quoteId && (
+        <div className="text-ink-secondary">
+          {L.requestCard.pricingRequest(view.pricingRequestNumber)}
+        </div>
+      )}
       {!view.quoteId && card.state === "OPEN" && waitNote && (
         <div className="text-ink-tertiary">{waitNote}</div>
       )}
-      {canCreate && (
+      {canCreate && view.requestId && (
         <Button
           size="sm"
-          disabled={action.isPending || !quoteGate.allowed || !!waitNote}
+          disabled={!quoteGate.allowed || !!waitNote}
           title={waitNote ?? quoteGate.hint ?? undefined}
           onClick={() =>
-            action.mutate(
-              { id: message.conversationId, messageId: message.id, action: "CREATE_QUOTE" },
-              {
-                onSuccess: (acted) => {
-                  const quoteId = acted.card ? payloadText(acted.card, "quoteId") : null;
-                  if (quoteId) router.push(ADMIN_ROUTES.quotes.detail(quoteId));
-                },
-                onError: (error) => toast.error(failure(error)),
-              },
+            router.push(
+              ADMIN_ROUTES.pricingRequests.create({ quoteRequestId: view.requestId ?? undefined }),
             )
           }
         >
-          {action.isPending ? (
-            <LoaderCircle className="size-3.5 animate-spin" />
-          ) : (
-            <FilePlus2 className="size-3.5" />
-          )}{" "}
-          {L.requestCard.create}
+          <FilePlus2 className="size-3.5" /> {L.requestCard.create}
         </Button>
       )}
       {canCreate && !quoteGate.allowed && quoteGate.hint && (

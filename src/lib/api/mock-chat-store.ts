@@ -172,7 +172,10 @@ export function cardActions(card: MockChatCard): { customer: string[]; staff: st
   const p = card.payload;
   switch (card.kind) {
     case "QUOTE_REQUEST":
-      return quotable(p) ? { customer: [], staff: ["CREATE_QUOTE"] } : none;
+      // HOP-DONG-API §6.9: navigation only (the confirm screen); the card is answered when the pricing request exists
+      return quotable(p) && !p.pricingRequestNumber
+        ? { customer: [], staff: ["CONFIRM_REQUEST"] }
+        : none;
     case "QUOTE":
       return p.status === "SENT" ? { customer: ["ACCEPT", "REQUEST_CHANGES"], staff: [] } : none;
     case "SAMPLE_APPROVAL":

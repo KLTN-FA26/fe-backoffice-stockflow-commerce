@@ -173,14 +173,14 @@ describe("Chat — Sale phụ trách khách (KE-HOACH BR-S05, BR-S12)", () => {
     );
   });
 
-  it("BR-S12: 'Lập báo giá' from a request card is off for another Sales' customer, with the reason", async () => {
+  it("BR-S12: 'Chốt yêu cầu' from a request card is off for another Sales' customer, with the reason", async () => {
     renderThread(
       { ...conversation, assignedAgentId: "u-test", assignedAgentName: "Test" },
       () => owned("someone"),
       {},
-      [quoteRequestCard(["CREATE_QUOTE"]), customerText],
+      [quoteRequestCard(["CONFIRM_REQUEST"]), customerText],
     );
-    const button = await screen.findByRole("button", { name: /^Lập báo giá$/ });
+    const button = await screen.findByRole("button", { name: /^Chốt yêu cầu$/ });
     await waitFor(() => expect(button).toBeDisabled());
     expect(screen.getAllByText(BLOCKED).length).toBeGreaterThan(0);
   });

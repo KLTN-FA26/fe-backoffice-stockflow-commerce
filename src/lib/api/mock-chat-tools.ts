@@ -5,7 +5,7 @@
  */
 
 import { registerMockRoute } from "./mock-adapter";
-import { actCreateQuote, postTransferCard, transferReference } from "./mock-chat-cards";
+import { postTransferCard, transferReference } from "./mock-chat-cards";
 import {
   CANNED_READ,
   chatError,
@@ -21,7 +21,6 @@ import {
 } from "./mock-chat-http";
 import {
   attachContextRow,
-  cardActions,
   chatPeople,
   chatState,
   conversationView,
@@ -63,8 +62,6 @@ const CONTEXT_KINDS = [
   "PRODUCTION_ORDER",
   "EINVOICE",
 ];
-/** `CardActions`: hành động trên thẻ thuộc về khách (BR-10, BR-11) — nhân viên không làm thay. */
-const CUSTOMER_ACTIONS = ["ACCEPT", "REQUEST_CHANGES", "APPROVE", "REQUEST_REPRINT", "RATE"];
 /** Biến của câu trả lời mẫu (`CannedResponse.VARIABLES`) và loại chứng từ điền vào biến đó. */
 const CANNED_VARIABLE_BY_KIND: Readonly<Record<string, string>> = {
   QUOTE: "quoteCode",
@@ -208,39 +205,6 @@ async function overview(config: AxiosRequestConfig): Promise<MockResponseShape> 
       .slice(0, RECENT)
       .map((c) => conversationView(c, req.caller, people, false)),
   });
-}
-
-/**
- * S17 (`ChatCardActions.staffAct`): thẻ yêu cầu báo giá không phải của dự án (thẻ từng bản cũ, BE PR #560) → 409
- * DESIGN_QUOTE_REQUEST_CLOSED, kiểm ĐẦU TIÊN; rồi hành động của khách → từ chối; không được mời trên thẻ → thẻ yêu cầu báo
- * giá đang mở là CHAT_DESIGN_NOT_APPROVED, còn lại CHAT_CARD_ACTION_NOT_ALLOWED; rồi mới kiểm người phụ trách.
- */
-async function cardAction(config: AxiosRequestConfig): Promise<MockResponseShape> {
-  const req = await guard(config, UPDATE, ["id", "messageId"]);
-  if (isError(req)) return req;
-  const c = findConversation(req.params.id ?? "");
-  if (!c) return chatError("CHAT_CONVERSATION_NOT_FOUND");
-  const card = chatState().messages.find(
-    (m) => m.id === req.params.messageId && m.conversationId === c.id && m.kind === "CARD",
-  );
-  if (!card?.card) return chatError("CHAT_MESSAGE_NOT_FOUND");
-  if (card.card.kind === "QUOTE_REQUEST" && card.card.payload.scope !== "PROJECT")
-    return chatError("DESIGN_QUOTE_REQUEST_CLOSED");
-  const action = text(bodyOf(config).action).toUpperCase();
-  if (CUSTOMER_ACTIONS.includes(action))
-    return chatError("CHAT_CARD_ACTION_NOT_ALLOWED", REFUSAL.customerAction);
-  if (!cardActions(card.card).staff.includes(action)) {
-    const waiting = card.card.kind === "QUOTE_REQUEST" && card.card.state === "OPEN";
-    return chatError(
-      waiting && action === "CREATE_QUOTE"
-        ? "CHAT_DESIGN_NOT_APPROVED"
-        : "CHAT_CARD_ACTION_NOT_ALLOWED",
-    );
-  }
-  const refused = answersError(c, req.caller);
-  if (refused) return refused;
-  actCreateQuote(c, card);
-  return ok(messageView(card, await chatPeople()));
 }
 
 /** S18 (`ChatCardActions.sendTransferDetails`, 16 BR-06): đợt của chính khách, còn phải thu. */
@@ -395,7 +359,6 @@ export function registerChatToolRoutes(): void {
   registerMockRoute("GET", "/chat/staff", staff);
   registerMockRoute("GET", "/chat/customers/:customerId/overview", overview);
   registerMockRoute("POST", `${CONV}/cards/transfer-details`, transferDetails);
-  registerMockRoute("POST", `${CONV}/cards/:messageId/actions`, cardAction);
   registerMockRoute("GET", "/chat/search", search);
   registerMockRoute("GET", "/chat/unread-count", unread);
   registerMockRoute("GET", `${CONV}/canned-responses/:cannedId/preview`, cannedPreview);
