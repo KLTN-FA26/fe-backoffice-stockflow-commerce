@@ -418,14 +418,6 @@ export const COST_SHEET_PERMISSIONS = {
   create: "sales-cost-sheets:CREATE",
 } as const;
 
-/**
- * `product-print-methods` (BE `ProductResources.PRINT_METHODS`): READ opens `GET /print-product-types`, the cost sheet
- * list's type filter catalogue; the Accountant lacks it and filters by the types of the rows on screen.
- */
-export const PRINT_METHOD_PERMISSIONS = {
-  read: "product-print-methods:READ",
-} as const;
-
 /** `sales-margin-policies` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE (kể cả khung riêng): QLKD, Admin. */
 export const MARGIN_POLICY_PERMISSIONS = {
   viewPage: "sales-margin-policies:VIEW_PAGE",
@@ -696,7 +688,9 @@ export const DESIGN_PERMISSIONS = {
 /**
  * Cấu hình in — `product-print-methods` (BE `PrintMethodController`, nhánh feat/design-print-methods; FE-02 §6). Một mã
  * cho mọi API cấu hình in (cách in, loại sản phẩm in, ngoại lệ, tra quy cách, lịch sử). Xem: Sale, Quản lý KD, Điều phối,
- * Quản trị; tạo / sửa / bật tắt: Quản lý KD, Điều phối (quyết định 14/12/2026), Quản trị.
+ * Quản trị; tạo / sửa / bật tắt: Quản lý KD, Điều phối (quyết định 14/12/2026), Quản trị. READ also opens
+ * `GET /print-product-types` for the cost sheet list's type filter; the Accountant lacks it and filters by the types of
+ * the rows on screen.
  */
 export const PRINT_METHOD_PERMISSIONS = {
   viewPage: "product-print-methods:VIEW_PAGE",
