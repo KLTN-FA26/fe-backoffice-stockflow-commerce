@@ -1,18 +1,11 @@
 /**
- * Words of a quote drawn from a costed pricing request (HOP-DONG-API 2026-12-18 §6; owner decisions 18/12/2026): drawing
- * it, taking a newer revision of the request ("rebase"), and the request facts the quote shows. 1–3 words on screen.
+ * Words of a quote drawn from a costed pricing request (HOP-DONG-API 2026-12-18 §6; owner decisions 18/12/2026): taking
+ * a newer revision of the request ("rebase") and the request facts the quote shows. 1–3 words on screen. Drawing it is
+ * the pricing request's action (`PRICING_REQUEST_LABELS`).
  */
 
-/** URL parameter of the draw screen (`/admin/quotes/create?pricingRequestId=…`). */
-export const QUOTE_DEAL_PARAMS = { pricingRequestId: "pricingRequestId" } as const;
-
 export const QUOTE_DEAL_LABELS = {
-  drawn: "Đã lập báo giá nháp.",
   rebased: "Đã cập nhật theo yêu cầu mới.",
-  /** The draw screen opened without a pricing request (a quote is never created by hand). */
-  drawNeedsRequest: "Lập báo giá từ một yêu cầu giá đã có giá vốn.",
-  drawing: "Đang lập báo giá…",
-  drawFailed: "Không lập được báo giá",
   /** A newer revision of the request is waiting (`pricingRequest.pendingRevision`). */
   pending: {
     costed: (revisionNo: number) => `Yêu cầu bản ${revisionNo} đã có giá`,

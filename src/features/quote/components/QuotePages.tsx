@@ -1,71 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
-import { QUOTE_DEAL_LABELS, QUOTE_DEAL_PARAMS } from "@/constants/labels-quote-deal";
 
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
-import { quoteErrorMessage } from "@/features/quote/errors";
-import { useDrawQuote } from "@/features/quote/mutations";
 import { useQuote } from "@/features/quote/queries";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { EmptyState } from "@/components/shared/EmptyState";
-import { Notice } from "@/components/shared/Notice";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { QUOTE_COPY } from "./copy";
 import { QuoteForm } from "./QuoteForm";
-
-/**
- * Lập báo giá = rút từ một yêu cầu giá đã có giá vốn (HOP-DONG-API 2026-12-18 §6.1; không còn lập tay): trang mở với
- * `?pricingRequestId=`, gọi BE một lần (idempotent: bấm lại trả cùng báo giá) rồi mở form sửa của bản nháp vừa lập.
- */
-function DrawContent() {
-  const router = useRouter();
-  const pricingRequestId = useSearchParams().get(QUOTE_DEAL_PARAMS.pricingRequestId) ?? "";
-  const draw = useDrawQuote();
-  const asked = useRef(false);
-  useEffect(() => {
-    if (!pricingRequestId || asked.current) return;
-    asked.current = true;
-    draw.mutate(
-      { pricingRequestId },
-      { onSuccess: (quote) => router.replace(ADMIN_ROUTES.quotes.edit(quote.id)) },
-    );
-  }, [pricingRequestId, draw, router]);
-  if (!pricingRequestId)
-    return (
-      <div className="surface-soft content-max">
-        <EmptyState title={QUOTE_DEAL_LABELS.drawNeedsRequest} />
-      </div>
-    );
-  if (draw.isError)
-    return (
-      <div className="surface-soft content-max">
-        <Notice tone="danger" live>
-          <strong>{QUOTE_DEAL_LABELS.drawFailed}:</strong> {quoteErrorMessage(draw.error)}
-        </Notice>
-      </div>
-    );
-  return <PageSkeleton variant="form" />;
-}
-
-export function QuoteCreate() {
-  return (
-    <PermissionBoundary
-      permissions={[QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.create]}
-      variant="detail"
-    >
-      <DrawContent />
-    </PermissionBoundary>
-  );
-}
 
 function EditContent({ id }: { id: string }) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);

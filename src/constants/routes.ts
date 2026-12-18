@@ -101,11 +101,8 @@ export const ADMIN_ROUTES = {
     },
   },
   quotes: {
-    /**
-     * Màn lập báo giá từ một yêu cầu xin giá đã có giá vốn (`?pricingRequestId=`). Không có đường tạo báo giá tay:
-     * "Tạo báo giá" mở `pricingRequests.create` (HOP-DONG-API 18/12 §6.8).
-     */
-    create: `${ADMIN_BASE}/quotes/create`,
+    // No create screen: a quote is drawn from a costed pricing request ("Lập báo giá" on its detail, HOP-DONG-API
+    // 18/12 §6.1); "Tạo báo giá" opens `pricingRequests.create` (§6.8).
     detail: (id: string) => `${ADMIN_BASE}/quotes/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/quotes/${id}/edit`,
     list: `${ADMIN_BASE}/quotes`,

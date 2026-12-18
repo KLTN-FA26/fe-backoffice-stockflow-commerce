@@ -1,3 +1,3 @@
 export { QuoteList } from "./components/QuoteList";
 export { QuoteDetail } from "./components/QuoteDetail";
-export { QuoteCreate, QuoteEdit } from "./components/QuotePages";
+export { QuoteEdit } from "./components/QuotePages";

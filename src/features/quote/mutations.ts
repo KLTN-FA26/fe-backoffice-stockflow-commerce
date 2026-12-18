@@ -25,7 +25,7 @@ import {
   withdrawQuote,
 } from "./api";
 import { absorbMergeAsk, declineMergeAsk } from "./amendment-api";
-import { drawQuote, rebaseQuote } from "./quote-deal-api";
+import { rebaseQuote } from "./quote-deal-api";
 import { QUOTE_STALE_CODES } from "./errors";
 import { quoteKeys } from "./queries";
 
@@ -52,10 +52,6 @@ function staff<TInput>(
   );
 }
 
-/** §6.1: the pricing request turns QUOTED, so its lists are asked again too. */
-export const useDrawQuote = staff(drawQuote, QUOTE_DEAL_LABELS.drawn, [
-  QUERY_ROOTS.pricingRequests,
-]);
 /** §6.3: the draft takes the newer revision of its request. */
 export const useRebaseQuote = staff(rebaseQuote, QUOTE_DEAL_LABELS.rebased, [
   QUERY_ROOTS.pricingRequests,

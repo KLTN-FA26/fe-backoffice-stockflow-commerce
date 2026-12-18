@@ -50,9 +50,6 @@ export const quoteDealFields = {
   batchesFixed: z.boolean().default(false),
 };
 
-/** `POST /pricing-requests/{id}/quote` (§6.1). */
-export const drawQuoteBodySchema = z.object({ validUntil: z.string().optional() }).strict();
-
 /** `POST /quotes/{quoteId}/pricing-request` (§6.3): take a newer COSTED revision of the same request. */
 export const rebaseQuoteBodySchema = z
   .object({ version: z.number().int(), pricingRequestId: z.string().min(1) })

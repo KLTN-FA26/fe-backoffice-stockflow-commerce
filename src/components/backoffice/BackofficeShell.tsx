@@ -1139,7 +1139,6 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
   [ADMIN_ROUTES.printMethods.create]: PRINT_METHOD_LABELS.newTitle,
   [ADMIN_ROUTES.customers.create]: "Tạo khách hàng",
-  [ADMIN_ROUTES.quotes.create]: "Tạo báo giá",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,
   [ADMIN_ROUTES.loadPlans.create]: UI_LABELS.loadPlan.create,
   // Danh sách đứng sau một con số của màn tài chính (nằm dưới mục "Tổng quan tài chính")
