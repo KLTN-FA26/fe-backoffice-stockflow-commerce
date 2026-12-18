@@ -11,18 +11,12 @@ import { registerContractMockRoutes } from "./mock-routes-contracts";
 import { registerCustomerProjectsMockRoutes } from "./mock-routes-customer-projects";
 import { registerLegalProfileMockRoutes } from "./mock-routes-legal-profile";
 import { registerQuoteAmendmentMockRoutes } from "./mock-routes-quote-amendments";
-import { registerQuoteFreightMockRoutes } from "./mock-routes-quote-freight";
-import { registerQuoteWarehouseAvailabilityMockRoutes } from "./mock-routes-quote-warehouse-availability";
 import { registerQuoteMockRoutes } from "./mock-routes-quotes";
 
 export function registerWf02MockRoutes(): void {
   // Giấy tờ WF-05 (BE feat/business-documents): đăng ký ở đây vì nhóm này chạy trước module đơn / thanh toán / hoá đơn
   registerBusinessDocumentMockRoutes();
   registerQuoteMockRoutes();
-  // Sổ địa chỉ giao của khách (HOP-DONG-API shipping-fee §3.3; không còn ước tính ngân sách vận chuyển).
-  registerQuoteFreightMockRoutes();
-  // Gợi ý kho trên form báo giá (quyết định chủ dự án 2026-12-06).
-  registerQuoteWarehouseAvailabilityMockRoutes();
   registerContractMockRoutes();
   registerContractEsignMockRoutes();
   registerContractListMockRoutes();

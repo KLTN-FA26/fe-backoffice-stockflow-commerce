@@ -77,7 +77,7 @@ export async function getPricingRequestCounts(
 
 /** §2.4: writes nothing; exactly one source key (the screen's URL carries it). */
 export async function getPricingRequestPrefill(
-  source: PricingRequestCreateSource & { skus?: readonly string[] },
+  source: PricingRequestCreateSource,
   signal?: AbortSignal,
 ): Promise<PricingRequestDraft> {
   const query = new URLSearchParams();

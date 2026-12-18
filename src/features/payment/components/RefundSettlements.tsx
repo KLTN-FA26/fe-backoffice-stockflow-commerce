@@ -64,12 +64,6 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
                 <MoneyCell amount={s.reduced} currency={refund.currency} />
               </InfoRow>
             )}
-            {s.shippingFeeWaived != null && s.shippingFeeWaived > 0 && (
-              <InfoRow label={L.shippingFeeWaived}>
-                <MoneyCell amount={s.shippingFeeWaived} currency={refund.currency} />
-                <p className="text-ink-tertiary text-xs">{L.shippingFeeWaivedHint}</p>
-              </InfoRow>
-            )}
             <InfoRow label={L.surplus}>
               <MoneyCell amount={s.surplus} currency={refund.currency} />
             </InfoRow>

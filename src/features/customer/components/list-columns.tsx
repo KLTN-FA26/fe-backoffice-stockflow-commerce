@@ -133,7 +133,9 @@ function customerActions(
     label: "Tạo báo giá",
     icon: FilePlus2,
     href:
-      active && can.createQuote ? ADMIN_ROUTES.quotes.createForCustomer(row.customerId) : undefined,
+      active && can.createQuote
+        ? ADMIN_ROUTES.pricingRequests.create({ customerId: row.customerId })
+        : undefined,
     disabled: !active || !can.createQuote,
     hint: !can.createQuote
       ? PERMISSION_UI.quoteCreateDenied

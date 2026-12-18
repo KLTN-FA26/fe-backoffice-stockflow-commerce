@@ -347,10 +347,10 @@ const GRANTS: typeof GRANTS_20261129 = {
   sale: [
     ...GRANTS_20261129.sale,
     "sales-freight-budget-settings:READ",
-    // Đợt báo giá theo giá vốn (V20270420000400, V20270420002410): Sale xin giá vốn, xem lịch sử khách — không giá vốn
-    "sales-cost-requests:READ",
-    "sales-cost-requests:CREATE",
-    "sales-cost-requests:UPDATE",
+    // Đợt xin giá 18/12 (HOP-DONG-API §11): Sale lập yêu cầu xin giá, xem lịch sử khách — không giá vốn
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     "sales-customer-history:READ",
   ],
   salesManager: [
@@ -366,9 +366,9 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-margin-policies:UPDATE",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
-    "sales-cost-requests:READ",
-    "sales-cost-requests:CREATE",
-    "sales-cost-requests:UPDATE",
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     "reporting-margins:VIEW_PAGE",
     "reporting-margins:READ",
     "sales-customer-history:READ",
@@ -393,7 +393,7 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-margin-policies:READ",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
-    "sales-cost-requests:READ",
+    "sales-pricing-requests:READ",
     "reporting-margins:VIEW_PAGE",
     "reporting-margins:READ",
     "sales-customer-history:READ",

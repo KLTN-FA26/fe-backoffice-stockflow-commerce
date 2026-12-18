@@ -5,8 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { DESIGN_QUOTE_REQUEST_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
-import { CHAT_PROJECT_LABELS as L, quickQuoteHref } from "@/constants/chat-projects";
+import {
+  ADMIN_ROUTES,
+  DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
+} from "@/constants";
+import { CHAT_PROJECT_LABELS as L } from "@/constants/chat-projects";
 
 import { usePermissionChecker } from "@/lib/auth";
 import { quickQuoteDesigns, quickQuoteDraft } from "@/lib/domain/quick-quote";
@@ -20,13 +24,16 @@ import { QuickQuoteDesignRow } from "./QuickQuoteDesignRow";
 
 import type { ChatConversation } from "../../schemas";
 
-/** The thread's quote gate plus the three permissions the quick quote needs (create + quote page + read projects). */
+/**
+ * The thread's quote gate plus what the quick quote needs: a quote is drawn from a pricing request only (HOP-DONG-API
+ * 18/12 §6.8), so it opens the request create screen (create + its page) with the designs picked (read projects).
+ */
 export function useCanQuickQuote(allowed: boolean) {
   const can = usePermissionChecker();
   return (
     allowed &&
-    can(QUOTE_PERMISSIONS.create) &&
-    can(QUOTE_PERMISSIONS.viewPage) &&
+    can(PRICING_REQUEST_PERMISSIONS.create) &&
+    can(PRICING_REQUEST_PERMISSIONS.viewPage) &&
     can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read)
   );
 }
@@ -106,7 +113,13 @@ function QuickQuoteFields({
       error={null}
       onCancel={onClose}
       onSubmit={() => {
-        if (draft.success) router.push(quickQuoteHref(JSON.stringify(draft.data)));
+        if (draft.success)
+          router.push(
+            ADMIN_ROUTES.pricingRequests.create({
+              customerId: draft.data.customerId,
+              skus: draft.data.lines.map((line) => line.sku),
+            }),
+          );
       }}
     >
       <ProjectPicker

@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileSignature, Hourglass, Plus } from "lucide-react";
 
-import { ADMIN_ROUTES, QUOTE_PERMISSIONS, STORAGE_KEYS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  PRICING_REQUEST_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+  STORAGE_KEYS,
+} from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
@@ -30,7 +35,9 @@ import { useQuoteListFilters } from "./useQuoteListFilters";
 function QuoteListContent() {
   const router = useRouter();
   const canRead = useCan(QUOTE_PERMISSIONS.read);
-  const canCreate = useCan(QUOTE_PERMISSIONS.create);
+  // A quote is drawn from a costed pricing request only (HOP-DONG-API 18/12 §6.8): "Tạo báo giá" opens the request
+  // create screen. UI-only gating: Backend phải re-check `sales-pricing-requests:CREATE`.
+  const canCreate = useCan(PRICING_REQUEST_PERMISSIONS.create);
   const state = useQuoteListFilters();
   const { list, filters, customerId } = state;
   const [sortKey, sortDir] = filters.sort.split(",");
@@ -67,9 +74,7 @@ function QuoteListContent() {
     ),
     quoteHeaderFilters(state),
   );
-  const createHref = customerId
-    ? ADMIN_ROUTES.quotes.createForCustomer(customerId)
-    : ADMIN_ROUTES.quotes.create;
+  const createHref = ADMIN_ROUTES.pricingRequests.create(customerId ? { customerId } : {});
 
   return (
     // Trang danh sách kiểu Vercel (backoffice-erp-ui A): không tiêu đề hiển thị — tên trang ở breadcrumb; h1 cho
@@ -107,7 +112,7 @@ function QuoteListContent() {
             : {
                 icon: <FileSignature className="size-8" />,
                 title: "Chưa có báo giá",
-                description: "Tạo báo giá nháp từ hồ sơ khách hàng hoặc nút Tạo mới.",
+                description: "Từ yêu cầu xin giá",
                 action: canCreate ? (
                   <Button asChild size="sm" className={TOOLBAR_PRIMARY_CLASS}>
                     <Link href={createHref}>

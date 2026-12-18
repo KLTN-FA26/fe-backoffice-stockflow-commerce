@@ -26,6 +26,8 @@ export interface PricingRequestCreateSource {
   fromOrderId?: string;
   customerId?: string;
   amendsOrderId?: string;
+  /** With `customerId`: the SKUs the reorder starts from (repeated `skus`, HOP-DONG-API §2.4). */
+  skus?: readonly string[];
 }
 
 /**
@@ -99,10 +101,11 @@ export const ADMIN_ROUTES = {
     },
   },
   quotes: {
+    /**
+     * Màn lập báo giá từ một yêu cầu xin giá đã có giá vốn (`?pricingRequestId=`). Không có đường tạo báo giá tay:
+     * "Tạo báo giá" mở `pricingRequests.create` (HOP-DONG-API 18/12 §6.8).
+     */
     create: `${ADMIN_BASE}/quotes/create`,
-    /** Tạo báo giá cho một khách chọn sẵn (nút "Tạo báo giá" ở chi tiết khách). */
-    createForCustomer: (customerId: string) =>
-      `${ADMIN_BASE}/quotes/create?customerId=${encodeURIComponent(customerId)}`,
     detail: (id: string) => `${ADMIN_BASE}/quotes/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/quotes/${id}/edit`,
     list: `${ADMIN_BASE}/quotes`,
@@ -186,9 +189,12 @@ export const ADMIN_ROUTES = {
     detail: (pricingRequestId: string) =>
       `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}`,
     create: (source: PricingRequestCreateSource = {}) => {
-      const query = new URLSearchParams(
-        Object.entries(source).filter((entry): entry is [string, string] => !!entry[1]),
-      ).toString();
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(source)) {
+        if (typeof value === "string" && value) params.set(key, value);
+        else if (Array.isArray(value)) for (const item of value) params.append(key, String(item));
+      }
+      const query = params.toString();
       return `${ADMIN_BASE}/sales/pricing-requests/new${query ? `?${query}` : ""}`;
     },
     revise: (pricingRequestId: string) =>

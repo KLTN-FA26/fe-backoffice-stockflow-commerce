@@ -130,7 +130,7 @@ describe("Quote detail — round 5", () => {
     expect(await screen.findByText(/Báo giá hết hiệu lực/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lập báo giá mới" })).toHaveAttribute(
       "href",
-      `/admin/quotes/create?customerId=${CUSTOMER_ID}`,
+      `/admin/sales/pricing-requests/new?customerId=${CUSTOMER_ID}`,
     );
   });
 

@@ -16,7 +16,7 @@ import { permissionGuard } from "./mock-permission-guard";
 import { findMockProject, MOCK_DESIGN_PROJECTS } from "./mock-quote-project";
 import { writeMockDraft } from "./mock-quote-draw";
 import { guarded } from "./mock-quote-refusal";
-import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
+import { WF02_DEMO_CUSTOMER_ID, wf02Sku } from "./mock-quote-seed";
 import { findMockQuote, quoteView } from "./mock-quote-store";
 import { recordRequote } from "./mock-requote-store";
 import {
@@ -31,6 +31,7 @@ import {
   rowOf,
   viewOf,
 } from "./mock-pricing-request-store";
+import { mockQuoteRequestPrefill } from "./mock-routes-project-quote-requests";
 import { registerRouteChangeMockRoutes } from "./mock-routes-route-changes";
 import {
   bodyOf,
@@ -175,6 +176,12 @@ function drawQuote(config: AxiosRequestConfig): MockResponseShape {
   return ok(quoteView(stored), 201);
 }
 
+/** DeliveryBatchSplit.even: the first batches take the remainder. */
+function evenSplitOf(cartons: number, batches: number): number[] {
+  const base = Math.floor(cartons / batches);
+  return Array.from({ length: batches }, (_, i) => base + (i < cartons % batches ? 1 : 0));
+}
+
 export function registerPricingRequestMockRoutes(): void {
   registerMockRoute("GET", `${BASE}/status-counts`, () =>
     permissionGuard(PRICING_REQUEST_PERMISSIONS.read, () => {
@@ -188,7 +195,20 @@ export function registerPricingRequestMockRoutes(): void {
     permissionGuard(PRICING_REQUEST_PERMISSIONS.create, () => {
       const query = queryOf(config);
       const fromQuote = findMockQuote(query.get("fromQuoteId") ?? "");
-      const customerId = query.get("customerId") ?? fromQuote?.customerId ?? WF02_DEMO_CUSTOMER_ID;
+      const asked = mockQuoteRequestPrefill(query.get("quoteRequestId") ?? "");
+      const customerId =
+        query.get("customerId") ??
+        fromQuote?.customerId ??
+        asked?.customerId ??
+        WF02_DEMO_CUSTOMER_ID;
+      // §2.4: the customer's desiredBatchCount, else the count of their dates, else 1; a requote keeps its batches.
+      const batchCount = asked?.batchCount ?? fromQuote?.plannedDeliveryBatches ?? 1;
+      const line = (sku: string, cartons: number) => ({
+        sku,
+        unitsPerCarton: wf02Sku(sku)?.unitsPerCarton ?? 1000,
+        cartons,
+        batchCartons: evenSplitOf(cartons, batchCount),
+      });
       return ok({
         source: query.get("quoteRequestId")
           ? "QUOTE_REQUEST"
@@ -200,22 +220,15 @@ export function registerPricingRequestMockRoutes(): void {
         sourceQuoteRequestId: query.get("quoteRequestId"),
         requotedFromQuoteId: query.get("fromQuoteId"),
         requotedFromOrderId: query.get("fromOrderId"),
-        batchCount: 2,
-        deliveryDates: [],
+        projectId: asked?.projectId ?? null,
+        batchCount,
+        deliveryDates: asked?.deliveryDates ?? [],
         deliveryAddressId: "addr-mock-1",
         lines: fromQuote
-          ? fromQuote.lines.map((line) => ({
-              sku: line.sku,
-              unitsPerCarton: line.unitsPerCarton,
-              cartons: line.acceptedCartons ?? line.cartons,
-              batchCartons: [
-                Math.ceil((line.acceptedCartons ?? line.cartons) / 2),
-                Math.floor((line.acceptedCartons ?? line.cartons) / 2),
-              ],
-            }))
-          : query.get("quoteRequestId")
-            ? [{ sku: XANH_SKU, unitsPerCarton: 1000, cartons: 40, batchCartons: [20, 20] }]
-            : [],
+          ? fromQuote.lines.map((l) => line(l.sku, l.acceptedCartons ?? l.cartons))
+          : asked
+            ? [line(asked.sku, asked.cartons)]
+            : query.getAll("skus").map((sku) => line(sku, 0)),
         warnings: [],
       });
     }),

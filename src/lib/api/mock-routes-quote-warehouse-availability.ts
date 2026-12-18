@@ -20,6 +20,3 @@ export function mockQuotedWarehouseOf(orderId: string) {
     ? { warehouseId: warehouse.id, warehouseCode: warehouse.prefix, warehouseName: warehouse.name }
     : undefined;
 }
-
-/** Registers nothing (the endpoints are gone); kept until the WF-02 route list stops calling it. */
-export function registerQuoteWarehouseAvailabilityMockRoutes(): void {}

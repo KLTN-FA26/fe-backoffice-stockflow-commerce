@@ -52,7 +52,7 @@ describe("Danh sách khách hàng — trang danh sách ERP (backoffice-erp-ui A)
     const menu = await openRowMenu(userEvent.setup(), screen.getAllByRole("row")[1]);
     expect(within(menu).getByRole("link", { name: /Tạo báo giá/ })).toHaveAttribute(
       "href",
-      "/admin/quotes/create?customerId=c-1",
+      "/admin/sales/pricing-requests/new?customerId=c-1",
     );
   });
 
@@ -65,13 +65,16 @@ describe("Danh sách khách hàng — trang danh sách ERP (backoffice-erp-ui A)
     expect(within(menu).getByText(/Chỉ khách đang hoạt động/)).toBeInTheDocument();
   });
 
-  it("SALES_MANAGER (chỉ đọc): 'Tạo mới' bị khoá, menu không mở được tạo báo giá", async () => {
+  it("SALES_MANAGER: 'Tạo mới' bị khoá; 'Tạo báo giá' mở yêu cầu xin giá (HOP-DONG-API §11: QLKD giữ sales-pricing-requests:CREATE)", async () => {
     mockApi("SALES_MANAGER", { get: { "/customers": () => bePage(ROWS) } });
     renderScreen(<CustomerList />, "SALES_MANAGER");
     await screen.findByText("Công ty Trà Sữa An");
     expect(screen.getByRole("button", { name: "Tạo mới khách hàng" })).toBeDisabled();
     const menu = await openRowMenu(userEvent.setup(), screen.getAllByRole("row")[1]);
-    expect(within(menu).getByRole("button", { name: /Tạo báo giá/ })).toBeDisabled();
+    expect(within(menu).getByRole("link", { name: /Tạo báo giá/ })).toHaveAttribute(
+      "href",
+      "/admin/sales/pricing-requests/new?customerId=c-1",
+    );
   });
 
   it("ECOMMERCE_ADMIN (không đọc báo giá): menu không có 'Báo giá của khách'", async () => {

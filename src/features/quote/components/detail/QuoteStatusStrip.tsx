@@ -7,6 +7,7 @@ import {
   ADMIN_ROUTES,
   CHAT_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
 } from "@/constants";
@@ -73,7 +74,7 @@ function hasPriceReviewNotice(quote: Quote): boolean {
  */
 export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const canChat = useCan(CHAT_PERMISSIONS.read);
-  const canCreate = useCan(QUOTE_PERMISSIONS.create);
+  const canCreate = useCan(PRICING_REQUEST_PERMISSIONS.create);
   const canEdit = useCan(QUOTE_PERMISSIONS.update);
   const canOpenPlateSets = useCan(PLATE_SET_PERMISSIONS.viewPage);
   const meId = useAuthStore((state) => state.user?.userId ?? null);
@@ -103,9 +104,9 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     </Button>
   );
   const newQuoteLink = ended && canCreate && (
-    // Chưa có đường tạo báo giá từ dòng của báo giá cũ: mở form cho đúng khách này.
+    // Báo giá mới bắt đầu từ một yêu cầu xin giá cho đúng khách này (HOP-DONG-API 18/12 §2.4).
     <Button asChild size="sm" className={`${DETAIL_ACTION_CLASS.primary} w-auto shrink-0 gap-1.5`}>
-      <Link href={ADMIN_ROUTES.quotes.createForCustomer(quote.customerId)}>
+      <Link href={ADMIN_ROUTES.pricingRequests.create({ customerId: quote.customerId })}>
         <FilePlus2 className="size-3.5" aria-hidden="true" /> Lập báo giá mới
       </Link>
     </Button>

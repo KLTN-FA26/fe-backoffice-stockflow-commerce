@@ -39,10 +39,11 @@ function CreateContent() {
   const source: PricingRequestCreateSource = Object.fromEntries(
     SOURCE_KEYS.flatMap((key) => (params.get(key) ? [[key, params.get(key)]] : [])),
   );
+  const skus = params.getAll("skus");
   const [customerId, setCustomerId] = useState(source.customerId ?? "");
   const hasSource = SOURCE_KEYS.some((key) => key !== "customerId" && source[key]);
   const query = usePricingRequestPrefill(
-    { ...source, customerId: customerId || undefined },
+    { ...source, customerId: customerId || undefined, ...(skus.length > 0 ? { skus } : {}) },
     hasSource || !!customerId,
   );
   const create = useCreatePricingRequest();

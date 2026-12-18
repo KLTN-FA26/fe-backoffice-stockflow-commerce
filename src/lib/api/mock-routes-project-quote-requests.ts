@@ -102,6 +102,22 @@ export const resetProjectQuoteRequestMock = () => {
 export const mockProjectRequests = (projectId: string) =>
   SEED.filter((r) => r.projectId === projectId).map(view);
 
+/** What the pricing request prefill (HOP-DONG-API §2.4) reads off a customer's design request. */
+export function mockQuoteRequestPrefill(id: string) {
+  const seed = SEED.find((r) => r.id === id);
+  if (!seed) return undefined;
+  const dates = (seed.desiredInDays ?? []).map((days) => addDays(vnDay(), days));
+  return {
+    customerId: seed.customerId,
+    projectId: seed.projectId,
+    sku: seed.sku,
+    cartons: seed.cartons,
+    // desiredBatchCount, else the count of their dates, else 1 (§2.4)
+    batchCount: Math.max(1, dates.length),
+    deliveryDates: dates,
+  };
+}
+
 /** Ngày khách muốn giao: `desiredDeliveryDate` = ngày đầu, `desiredDeliveryDates` vắng khi không có ngày nào (BE bỏ). */
 function desiredView(inDays: readonly number[] | undefined) {
   if (!inDays?.length) return {};
