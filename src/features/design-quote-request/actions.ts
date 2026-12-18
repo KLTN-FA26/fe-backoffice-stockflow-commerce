@@ -9,7 +9,6 @@ import { findConversationAbout } from "@/lib/references/chat-lookup";
 
 import { toast } from "@/components/shared/Toast";
 
-import { createQuoteFromProjectRequest } from "./api";
 import { quoteBlocker } from "./lifecycle";
 
 import type { ProjectQuoteRequest } from "./types";
@@ -31,19 +30,18 @@ export async function openChatAbout(row: ProjectQuoteRequest, navigate: Navigate
 }
 
 /**
- * Lập báo giá từ một yêu cầu: BE tạo (hoặc trả lại) báo giá và tự đóng yêu cầu → mở màn sửa khi còn nháp, ngược lại
- * (đã gửi khách từ trước) mở trang chi tiết. Không cần hội thoại chat.
+ * "Chốt yêu cầu": mở màn chốt yêu cầu xin giá từ yêu cầu của khách (HOP-DONG-API §2.4–2.5); đã chốt → mở yêu cầu xin giá
+ * đó. Báo giá lập sau, từ yêu cầu đã có giá.
  */
 export async function startQuoteFromRequest(
   row: ProjectQuoteRequest,
   navigate: Navigate,
 ): Promise<void> {
+  if (row.pricingRequest) {
+    navigate(ADMIN_ROUTES.pricingRequests.detail(row.pricingRequest.id));
+    return;
+  }
   const blocker = quoteBlocker(row);
   if (blocker) throw new Error(blocker);
-  const quote = await createQuoteFromProjectRequest(row.id);
-  navigate(
-    quote.status === "DRAFT"
-      ? ADMIN_ROUTES.quotes.edit(quote.id)
-      : ADMIN_ROUTES.quotes.detail(quote.id),
-  );
+  navigate(ADMIN_ROUTES.pricingRequests.create({ quoteRequestId: row.id }));
 }

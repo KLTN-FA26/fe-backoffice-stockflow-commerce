@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/shared/Toast";
-import { apiError, bePage, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
+import { bePage, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
 import { ProjectQuoteRequestList } from "..";
@@ -25,7 +25,6 @@ const DESIGN_ID = "0d000000-0000-7000-8000-000000000001";
 const PROJECT_ID = "0p000000-0000-7000-8000-000000000001";
 const CUSTOMER_ID = "0c000000-0000-7000-8000-000000000009";
 const CONVERSATION_ID = "0v000000-0000-7000-8000-000000000001";
-const QUOTE_ID = "0z000000-0000-7000-8000-000000000001";
 /** Chỉ còn yêu cầu báo giá theo dự án (BE PR #560). */
 const LIST = "/design-project-quote-requests";
 const NAME = "Bộ ly Tết";
@@ -64,8 +63,8 @@ const withLine = (line: Record<string, unknown>) =>
   });
 
 const CONVERSATIONS = "/chat/conversations";
-/** Mục "Lập báo giá" của menu "⋯" (tên kèm dòng phụ lý do khi đang tắt). */
-const CREATE = /^Lập báo giá/;
+/** Mục "Chốt yêu cầu" của menu "⋯" (tên kèm dòng phụ lý do khi đang tắt). */
+const CREATE = /^Chốt yêu cầu/;
 /** Mở menu "⋯" của dòng (tên nút mang tên dòng) rồi trả về menu (popover, ngoài bảng). */
 async function openMenu(user: ReturnType<typeof userEvent.setup>, name = NAME) {
   await user.click(await screen.findByRole("button", { name: `Thao tác khác — ${name}` }));
@@ -73,7 +72,7 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>, name = NAME) {
 }
 /** Nút "Lập báo giá" hiện thẳng trên dòng khi lập được (rà UI WF-02 bo-02), không trong menu "⋯". */
 const createButton = (name = NAME) =>
-  screen.findByRole("button", { name: `Lập báo giá — ${name}` });
+  screen.findByRole("button", { name: `Chốt yêu cầu — ${name}` });
 /** Bấm "Lập báo giá" trên dòng. */
 async function clickCreate(name = NAME) {
   await userEvent.setup().click(await createButton(name));
@@ -228,7 +227,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     expect(within(menu).getByRole("button", { name: "Mở chat" })).toBeEnabled();
     const create = within(menu).getByRole("button", { name: CREATE });
     expect(create).toBeDisabled();
-    expect(create).toHaveTextContent(/^Lập báo giáChưa duyệt$/);
+    expect(create).toHaveTextContent(/^Chốt yêu cầuChưa duyệt$/);
   });
 
   it("Lập báo giá tắt khi thiết kế đã duyệt mà chưa có SKU riêng", async () => {
@@ -277,117 +276,35 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("Lập báo giá: POST …/quote của API dự án không body, mở màn sửa báo giá, tải lại danh sách", async () => {
-    const api = mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([request()]) },
-      post: { [quoteUrl]: () => ({ id: QUOTE_ID, quoteNumber: "Q-1", status: "DRAFT" }) },
-    });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    await clickCreate();
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}/edit`));
-    expect(api.post).toHaveBeenCalledWith(quoteUrl);
-    // Không còn tìm hội thoại chat để lập báo giá.
-    expect(callsTo(api.get, CONVERSATIONS)).toHaveLength(0);
-    await waitFor(() => expect(callsTo(api.get, LIST)).toHaveLength(2));
-  });
-
-  it("Lập báo giá: yêu cầu đã trả lời từ trước, báo giá không còn nháp → mở trang chi tiết", async () => {
-    mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([request()]) },
-      post: { [quoteUrl]: () => ({ id: QUOTE_ID, status: "SENT" }) },
-    });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    await clickCreate();
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}`));
-  });
-
-  it("Lập báo giá: nút tắt trong lúc đang gọi", async () => {
-    let release: (value: { id: string; status: string }) => void = () => undefined;
-    mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([request()]) },
-      post: {
-        [quoteUrl]: () =>
-          new Promise((resolve) => {
-            release = resolve;
-          }),
-      },
-    });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    await clickCreate();
-    // Trong lúc đang gọi: nút "Lập báo giá" của dòng tắt
-    await waitFor(async () => expect(await createButton()).toBeDisabled());
-    release({ id: QUOTE_ID, status: "DRAFT" });
-    await waitFor(() => expect(push).toHaveBeenCalled());
-  });
-
-  it.each([
-    [
-      "DESIGN_NOT_APPROVED",
-      "Thiết kế chưa được duyệt hoặc chưa có SKU riêng — chưa lập báo giá được.",
-    ],
-    ["DESIGN_QUOTE_REQUEST_CLOSED", "Yêu cầu đã được đóng mà không lập báo giá."],
-  ])(
-    "Lập báo giá: 409 %s hiện câu riêng, không chuyển trang, tải lại danh sách",
-    async (code, message) => {
-      const error = vi.spyOn(toast, "error").mockImplementation(() => undefined);
-      const api = mockApi("SALES_STAFF", {
-        get: { [LIST]: () => bePage([request()]) },
-        post: {
-          [quoteUrl]: () => {
-            throw apiError(409, code, undefined, "Message tiếng Anh của BE");
-          },
-        },
-      });
-      renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-      await clickCreate();
-      await waitFor(() => expect(error).toHaveBeenCalledWith(message));
-      expect(push).not.toHaveBeenCalled();
-      // The row was stale (the button shows only on an OPEN, ready row): reload it.
-      await waitFor(() => expect(callsTo(api.get, LIST)).toHaveLength(2));
-    },
-  );
-
-  it("Lập báo giá: trạng thái báo giá FE chưa biết vẫn mở trang chi tiết (F3)", async () => {
-    mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([request()]) },
-      post: { [quoteUrl]: () => ({ id: QUOTE_ID, status: "UNDER_LEGAL_REVIEW" }) },
-    });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    await clickCreate();
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}`));
-  });
-
-  it("Lập báo giá: 404 dùng câu không tìm thấy chung", async () => {
-    const error = vi.spyOn(toast, "error").mockImplementation(() => undefined);
-    mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([request()]) },
-      post: {
-        [quoteUrl]: () => {
-          throw apiError(404, "NOT_FOUND");
-        },
-      },
-    });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    await clickCreate();
-    await waitFor(() => expect(error).toHaveBeenCalledWith("Không tìm thấy bản ghi."));
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("Lập báo giá: 403 dùng câu quyền chung", async () => {
-    const error = vi.spyOn(toast, "error").mockImplementation(() => undefined);
-    mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([request()]) },
-      post: {
-        [quoteUrl]: () => {
-          throw apiError(403, "FORBIDDEN");
-        },
-      },
-    });
+  it("Chốt yêu cầu: mở màn chốt yêu cầu xin giá từ yêu cầu này, không gọi POST …/quote cũ", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     await clickCreate();
     await waitFor(() =>
-      expect(error).toHaveBeenCalledWith("Bạn không có quyền thực hiện thao tác này."),
+      expect(push).toHaveBeenCalledWith(
+        `/admin/sales/pricing-requests/new?quoteRequestId=${REQUEST_ID}`,
+      ),
     );
+    expect(api.post).not.toHaveBeenCalledWith(quoteUrl);
+    expect(callsTo(api.get, CONVERSATIONS)).toHaveLength(0);
+  });
+
+  it("Đã chốt: dòng mở yêu cầu xin giá đã có thay vì chốt lần nữa", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [LIST]: () =>
+          bePage([
+            request({
+              pricingRequest: { id: "PR-1", requestNumber: "YCG-1", status: "AWAITING_ROUTE" },
+            }),
+          ]),
+      },
+    });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: `Yêu cầu xin giá — ${NAME}` }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/sales/pricing-requests/PR-1"));
   });
 
   it("?status=CLOSED gửi status=CLOSED; ?page=2 gọi page=1", async () => {

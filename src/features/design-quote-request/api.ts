@@ -6,10 +6,10 @@
 
 import { api } from "@/lib/api/client";
 
-import { createdQuoteSchema, designPreviewSchema, projectQuoteRequestPageSchema } from "./schemas";
+import { designPreviewSchema, projectQuoteRequestPageSchema } from "./schemas";
 
 import type { PaginatedResponse } from "@/lib/api/query-factory";
-import type { CreatedQuote, DesignPreview, ProjectQuoteRequest, QuoteRequestStatus } from "./types";
+import type { DesignPreview, ProjectQuoteRequest, QuoteRequestStatus } from "./types";
 
 const PROJECT_REQUESTS = "/design-project-quote-requests";
 const byId = (id: string) => `${PROJECT_REQUESTS}/${encodeURIComponent(id)}`;
@@ -57,14 +57,4 @@ export async function getDesignPreview(id: string, signal?: AbortSignal): Promis
 /** Đóng không báo giá kèm lý do khách đọc được (BE #451: `{reason}` bắt buộc, 1–1000 ký tự; thiếu → 400). */
 export async function closeProjectQuoteRequest(id: string, reason: string): Promise<void> {
   await api.post(`${byId(id)}/closure`, { reason: reason.trim() });
-}
-
-/**
- * Lập báo giá nháp từ yêu cầu (BE `…/quote`, không body), chỉ khi `approvedCount == lineCount`: 201 lần đầu, 200 khi đã
- * có — cùng một báo giá. BE tự đóng yêu cầu. Chỉ cần `id` và `status` để chọn màn mở; phần còn lại của báo giá do màn đó
- * tải lại.
- */
-export async function createQuoteFromProjectRequest(id: string): Promise<CreatedQuote> {
-  const { data } = await api.post<unknown>(`${byId(id)}/quote`);
-  return createdQuoteSchema.parse(data);
 }
