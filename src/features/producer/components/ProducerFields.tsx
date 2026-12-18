@@ -100,6 +100,7 @@ export function ProducerFields({
           })}
           {text("name", F.name, { required: true, placeholder: F.namePlaceholder })}
         </div>
+        {text("address", F.address, { required: true, placeholder: F.addressPlaceholder })}
         {editing &&
           select("status", F.status, PRODUCER_STATUSES, PRODUCER_STATUS_LABELS, F.statusHint)}
       </Group>

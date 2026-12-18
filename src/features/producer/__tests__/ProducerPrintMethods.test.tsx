@@ -31,6 +31,7 @@ const producer = {
   id: "p-1",
   code: "IN-MINHPHAT",
   name: "In Minh Phát",
+  address: "KCN Tân Bình, TP.HCM",
   email: "don@minhphat.vn",
   channel: "EMAIL",
   standardLeadDays: 14,

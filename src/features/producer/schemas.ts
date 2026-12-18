@@ -23,6 +23,8 @@ export const producerDto = z.object({
   id: z.string(),
   code: z.string(),
   name: z.string(),
+  /** HOP-DONG-API 18/12 §9: null với đơn vị lưu trước — chưa khoá được vào phương án tới khi có địa chỉ. */
+  address: z.string().nullish(),
   contactName: z.string().nullish(),
   contactPhone: z.string().nullish(),
   email: z.string().nullish(),
@@ -80,6 +82,12 @@ export function producerFormSchema(editing: boolean) {
     .object({
       code: z.string().trim(),
       name: z.string().trim().min(1, V.nameRequired).max(LIMITS.producerNameMax, V.nameMax),
+      // HOP-DONG-API 18/12 §9: địa chỉ bắt buộc (1–500) — Kế toán tính vận chuyển từ đây
+      address: z
+        .string()
+        .trim()
+        .min(1, V.addressRequired)
+        .max(LIMITS.producerAddressMax, V.addressMax),
       channel: z.enum(PRODUCER_CHANNELS),
       email: z.string().trim().max(LIMITS.emailMax, V.emailMax),
       contactName: z.string().trim().max(LIMITS.contactNameMax, V.contactNameMax),
