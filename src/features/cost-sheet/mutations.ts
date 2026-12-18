@@ -1,37 +1,37 @@
 /**
- * Cost sheets and cost requests — mutations + invalidation (api-conventions §2.3). A saved sheet may fulfil the SKU's
- * request (BR-Q21, same transaction) and changes the floor every draft quote reads, so it refreshes the sheets, the
- * queue, the quotes (their price check sits under the quotes root), the work home's counts and the assistant's work
- * queue (a request fulfilled or cancelled leaves them), and the margin policy (an override is written to its history,
- * `MarginPolicyService.putOverride`). Stale answers (OPTIMISTIC_LOCK, a sheet replaced, a request no longer open) reload first; the
- * screen shows the BE's message in its dialog (`showErrorToast: false`).
+ * Cost sheets and the costing of a pricing request — mutations + invalidation (api-conventions §2.3). A cost entered or
+ * a sheet extended changes the floor every draft quote reads, so it refreshes the sheets, the costing screen, the
+ * pricing requests (the request turns COSTED), the quotes (their price check sits under the quotes root), the work
+ * home's counts and the assistant's work queue, and the margin policy (an override is written to its history,
+ * `MarginPolicyService.putOverride`). Stale answers (OPTIMISTIC_LOCK, a sheet replaced, a request no longer waiting for
+ * a cost) reload first; the screen shows the BE's message in its form or dialog (`showErrorToast: false`).
  */
 
 import { ASSISTANT_QUERY_ROOT } from "@/constants/assistant";
 import { DASHBOARD_QUERY_KEYS } from "@/constants/dashboard";
-import { ASK_COST_LABELS as A, COST_REQUEST_LABELS as R } from "@/constants/labels-cost-request";
+import { COSTING_LABELS as C } from "@/constants/labels-cost-pricing";
 import {
   COST_SHEET_DETAIL_LABELS as D,
-  COST_SHEET_FORM_LABELS as F,
   MARGIN_OVERRIDE_LABELS as M,
 } from "@/constants/labels-cost-sheet";
 import { createMutation } from "@/lib/api/query-factory";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
 
-import { deleteMarginOverride, enterCostSheet, extendCostSheet, putMarginOverride } from "./api";
-import { costRequestKeys, costSheetKeys } from "./queries";
-import { askCost, cancelCostRequest } from "./request-api";
+import { deleteMarginOverride, extendCostSheet, putMarginOverride } from "./api";
+import { enterPricingCosts, returnCosting } from "./pricing-api";
+import { costingKeys, costSheetKeys, PRICING_REQUESTS_ROOT } from "./queries";
 
 /** COST_SHEET_NOT_FOUND on a write: the sheet's own band (or the sheet) is gone since the screen read it - reload. */
 const STALE_CODES = [
   "COST_SHEET_SUPERSEDED",
-  "COST_REQUEST_NOT_OPEN",
   "COST_SHEET_NOT_FOUND",
+  "PRICING_REQUEST_STATE_INVALID",
 ] as const;
 const COST_ROOTS = [
   costSheetKeys.all,
-  costRequestKeys.all,
+  costingKeys.all,
+  PRICING_REQUESTS_ROOT,
   QUERY_ROOTS.quotes,
   QUERY_ROOTS.marginPolicy,
   [DASHBOARD_QUERY_KEYS.count],
@@ -48,14 +48,13 @@ function costMutation<TInput, TResult>(
       successMessage,
       showErrorToast: false,
     }),
-    [costSheetKeys.all, costRequestKeys.all],
+    [costSheetKeys.all, costingKeys.all],
     STALE_CODES,
   );
 }
 
-export const useEnterCostSheet = costMutation(enterCostSheet, F.saved);
 export const useExtendCostSheet = costMutation(extendCostSheet, D.extended);
 export const usePutMarginOverride = costMutation(putMarginOverride, M.saved);
 export const useDeleteMarginOverride = costMutation(deleteMarginOverride, M.removed);
-export const useAskCost = costMutation(askCost, A.asked);
-export const useCancelCostRequest = costMutation(cancelCostRequest, R.cancelled);
+export const useEnterPricingCosts = costMutation(enterPricingCosts, C.entry.saved);
+export const useReturnCosting = costMutation(returnCosting, C.entry.returned);

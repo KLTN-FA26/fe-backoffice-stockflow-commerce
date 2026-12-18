@@ -1,0 +1,149 @@
+/**
+ * Costing of one pricing request — DTO schemas of the HTTP contract (HOP-DONG-API §4.1 `CostingFacts`, §4.3
+ * `PricingCostsResponse`). Money whole VND, volumes m³, weights kg, days `YYYY-MM-DD`. Fields the contract marks `T?`
+ * are `nullish` (the BE leaves nulls out).
+ */
+
+import { z } from "zod";
+
+import { PRICING_REQUEST_STATUSES } from "@/constants/labels-cost-pricing";
+
+export const pricingRequestStatusSchema = z.enum(PRICING_REQUEST_STATUSES);
+
+/** `WarehouseRef` / `ProducerRef`: the address is what the Accountant prices freight from. */
+const placeRefSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  address: z.string().nullish(),
+});
+
+const userRefSchema = z.object({ id: z.string(), name: z.string() });
+
+/** `DeliveryAddress`: `label` is the one line shown. */
+const deliveryAddressSchema = z.object({
+  addressId: z.string(),
+  recipientName: z.string(),
+  phone: z.string(),
+  label: z.string(),
+});
+
+const inkSchema = z.object({
+  hex: z.string(),
+  name: z.string().nullish(),
+  ref: z.string().nullish(),
+  white: z.boolean(),
+  spot: z.boolean(),
+  special: z.boolean(),
+});
+
+const plateSetSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  expired: z.boolean(),
+  plateReuse: z.string(),
+  plateCost: z.number().nullish(),
+  feeState: z.string().nullish(),
+  holder: placeRefSchema.nullish(),
+});
+
+const cartonSchema = z.object({
+  lengthMm: z.number(),
+  widthMm: z.number(),
+  heightMm: z.number(),
+  weightKg: z.number().nullish(),
+  volumeM3: z.number(),
+});
+
+export const costingFactsLineSchema = z.object({
+  lineId: z.string(),
+  lineNo: z.number().int(),
+  sku: z.string(),
+  productName: z.string().nullish(),
+  variantName: z.string().nullish(),
+  material: z.string().nullish(),
+  printMethodCode: z.string(),
+  printMethodName: z.string(),
+  layout: z.string().nullish(),
+  colourCount: z.number().int().nullish(),
+  inks: z.array(inkSchema).default([]),
+  plateCount: z.number().int().nullish(),
+  plateSet: plateSetSchema.nullish(),
+  producer: placeRefSchema,
+  unitsPerCarton: z.number().int(),
+  cartons: z.number().int(),
+  totalUnits: z.number().int(),
+  carton: cartonSchema.nullish(),
+  totalVolumeM3: z.number().nullish(),
+  totalWeightKg: z.number().nullish(),
+  batchCartons: z.array(z.number().int()),
+  files: z.object({
+    printReadyUrl: z.string().nullish(),
+    technicalSpecUrl: z.string().nullish(),
+  }),
+});
+
+export const costingFactsSchema = z.object({
+  pricingRequestId: z.string(),
+  requestNumber: z.string(),
+  status: pricingRequestStatusSchema,
+  version: z.number().int(),
+  customer: z.object({ id: z.string(), code: z.string(), name: z.string() }),
+  deliveryAddress: deliveryAddressSchema,
+  batchCount: z.number().int(),
+  requestedDeliveryDate: z.string().nullish(),
+  deliveryDates: z.array(z.string()).default([]),
+  batches: z.array(
+    z.object({
+      batchNo: z.number().int(),
+      cartons: z.number().int(),
+      volumeM3: z.number().nullish(),
+      weightKg: z.number().nullish(),
+    }),
+  ),
+  warehouse: placeRefSchema,
+  productionNote: z.string().nullish(),
+  producers: z.array(placeRefSchema),
+  lines: z.array(costingFactsLineSchema),
+  totals: z.object({
+    cartons: z.number().int(),
+    units: z.number().int(),
+    volumeM3: z.number().nullish(),
+    weightKg: z.number().nullish(),
+  }),
+  copyText: z.string(),
+});
+
+/** `PricingCostsResponse` (§4.3): one cost per line, its band, the line's sheet history. */
+export const pricingCostsSchema = z.object({
+  pricingRequestId: z.string(),
+  status: pricingRequestStatusSchema,
+  version: z.number().int(),
+  lines: z.array(
+    z.object({
+      lineId: z.string(),
+      sku: z.string(),
+      costSheetId: z.string(),
+      unitCost: z.number(),
+      validFrom: z.string(),
+      validUntil: z.string(),
+      origin: z.string(),
+      enteredBy: userRefSchema.nullish(),
+      enteredAt: z.string(),
+      suggestedUnitPrice: z.number(),
+      floorUnitPrice: z.number(),
+      history: z
+        .array(
+          z.object({
+            costSheetId: z.string(),
+            unitCost: z.number(),
+            origin: z.string(),
+            validUntil: z.string(),
+            status: z.string(),
+          }),
+        )
+        .default([]),
+    }),
+  ),
+  reusedFrom: z.object({ id: z.string(), requestNumber: z.string() }).nullish(),
+});

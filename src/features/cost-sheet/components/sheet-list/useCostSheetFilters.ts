@@ -23,13 +23,16 @@ const PARSERS = {
   expiring: parseAsInteger,
   own: parseAsBoolean.withDefault(false),
   layer: parseAsStringLiteral(MARGIN_LAYERS),
+  /** `?request=<pricingRequestId>`: the sheets entered for one pricing request (HOP-DONG-API §4.4). */
+  request: parseAsString.withDefault(""),
 };
 
 export const COST_SHEET_COLUMN_KEYS = [
   "sku",
   "customer",
   "productType",
-  "breaks",
+  "pricingRequest",
+  "unitCost",
   "validUntil",
   "state",
   "layer",
@@ -52,7 +55,8 @@ export function useCostSheetFilters(onChange: () => void) {
     values.state ||
     values.expiring !== null ||
     values.own ||
-    values.layer,
+    values.layer ||
+    values.request,
   );
   const params: Omit<ListCostSheetParams, "page" | "size" | "sort"> = {
     customerId: values.customer || undefined,
@@ -62,6 +66,7 @@ export function useCostSheetFilters(onChange: () => void) {
     expiringWithinDays: values.expiring ?? undefined,
     hasOwnBand: values.own ? true : undefined,
     layer: values.layer ?? undefined,
+    pricingRequestId: values.request || undefined,
   };
   return {
     ...values,

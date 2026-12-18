@@ -1,6 +1,7 @@
 /**
  * Cost sheets — API (BE `CostSheetController`, `MarginPolicyController` margin-override, `SkuComparisonController`).
- * Parsed once here. Every handler is behind `sales-cost-sheets` except the band (`sales-margin-policies:UPDATE`).
+ * Parsed once here. Every handler is behind `sales-cost-sheets` except the band (`sales-margin-policies:UPDATE`). There is
+ * no `POST /cost-sheets` any more: costs are entered on a pricing request (`pricing-api.ts`, HOP-DONG-API §4.4).
  */
 
 import { z } from "zod";
@@ -8,7 +9,7 @@ import { z } from "zod";
 import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 
-import { costComparisonDtoSchema } from "./request-schemas";
+import { costComparisonDtoSchema } from "./comparison-schemas";
 import {
   copyCandidateDtoSchema,
   costSheetDtoSchema,
@@ -18,7 +19,7 @@ import {
 } from "./schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
-import type { CostSheetEnterBody, OverrideBody } from "./input-schemas";
+import type { OverrideBody } from "./input-schemas";
 import type {
   CopyCandidate,
   CostComparison,
@@ -45,9 +46,11 @@ export interface ListCostSheetParams extends ListQueryParams {
   expiringWithinDays?: number;
   hasOwnBand?: boolean;
   layer?: MarginLayer;
+  /** The sheets of one pricing request (HOP-DONG-API §4.4). */
+  pricingRequestId?: string;
 }
 
-/** `GET /cost-sheets`: the sheets in force, one per SKU, each break with its band. */
+/** `GET /cost-sheets`: the sheets in force, each with its band (one break per request sheet, several on an old one). */
 export async function listCostSheets(
   params: ListCostSheetParams,
   signal?: AbortSignal,
@@ -98,11 +101,6 @@ export async function getSheetComparison(
 ): Promise<CostComparison> {
   const { data } = await api.get<unknown>(sheetPath(id, "/comparison"), { signal });
   return costComparisonDtoSchema.parse(data);
-}
-
-export async function enterCostSheet(body: CostSheetEnterBody): Promise<CostSheet> {
-  const { data } = await api.post<unknown>(BASE, body);
-  return costSheetDtoSchema.parse(data);
 }
 
 /** "Gia hạn": 409 COST_SHEET_SUPERSEDED carries `details.activeSheetId`. */

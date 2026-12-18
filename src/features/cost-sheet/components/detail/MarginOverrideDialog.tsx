@@ -24,8 +24,8 @@ import type { CostSheet, MarginOverride } from "../../types";
 const REASON_CODE = "MARGIN_OVERRIDE_REASON_REQUIRED";
 
 /**
- * "Đặt khung riêng" (`PUT …/margin-override`, `sales-margin-policies:UPDATE`): the sheet's own markup pair, optionally
- * per break, with a reason (MARGIN_OVERRIDE_REASON_REQUIRED lands on it). The band's version goes with every change
+ * "Đặt khung riêng" (`PUT …/margin-override`, `sales-margin-policies:UPDATE`): the sheet's own markup pair, with a
+ * reason (MARGIN_OVERRIDE_REASON_REQUIRED lands on it). The band's version goes with every change
  * after the first. "Giữ như bảng trước" sends the replaced sheet's band id instead of pairs (`keptFromOverrideId`).
  */
 export function MarginOverrideDialog({

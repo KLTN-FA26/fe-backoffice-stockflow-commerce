@@ -54,7 +54,10 @@ function GroupBlock({ title, groups }: { title: string; groups: readonly Group[]
   );
 }
 
-/** Vùng giá kèm số mức giá rơi vào vùng (`tiersByZone`). */
+/**
+ * Vùng giá kèm số giá rơi vào vùng (`tiersByZone.tiers`): một giá mỗi dòng hàng từ 18/12/2026, nên là số dòng; báo giá cũ
+ * nhiều mức thì mỗi mức một giá.
+ */
 function zoneGroups(summary: MarginSummary): Group[] {
   return summary.byZone.map(({ zone, figures }) => {
     const tiers = summary.tiersByZone.find((t) => t.zone === zone)?.tiers;

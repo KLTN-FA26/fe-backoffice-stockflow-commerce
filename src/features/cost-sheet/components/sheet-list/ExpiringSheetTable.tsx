@@ -29,7 +29,18 @@ const L = COST_SHEET_LABELS;
 const C = L.col;
 
 const COLUMNS: ColumnDef<ExpiringSheet>[] = [
-  { key: "sku", header: C.sku, cell: (s) => <span className={MONO}>{s.sku}</span> },
+  {
+    key: "sku",
+    header: C.sku,
+    cell: (s) => (
+      <span className={MONO}>
+        {s.sku}
+        {s.pricingRequestNumber && (
+          <span className="text-ink-tertiary block text-xs">{s.pricingRequestNumber}</span>
+        )}
+      </span>
+    ),
+  },
   { key: "customer", header: C.customer, cell: (s) => <span>{s.customerName ?? DASH}</span> },
   {
     key: "validUntil",

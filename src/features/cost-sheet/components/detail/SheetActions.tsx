@@ -3,15 +3,13 @@
 import { ADMIN_ROUTES } from "@/constants";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FilePlus2, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
+import { RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 
 import { COST_SHEET_DETAIL_LABELS } from "@/constants/labels-cost-sheet";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 
 import { useSheetsOfSku } from "../../queries";
-import { breaksAscending, previousSheetOf } from "../../selectors";
-import { emptyCostSheetForm } from "../../input-schemas";
-import { EnterCostSheetDialog } from "../form/EnterCostSheetDialog";
+import { previousSheetOf } from "../../selectors";
 import { ExtendSheetDialog } from "./ExtendSheetDialog";
 import { MarginOverrideDialog } from "./MarginOverrideDialog";
 import { RemoveOverrideDialog } from "./RemoveOverrideDialog";
@@ -22,16 +20,10 @@ import type { CostSheet } from "../../types";
 const A = COST_SHEET_DETAIL_LABELS.actions;
 type Open = CostSheetAction | null;
 
-/** "Nhập bảng mới" starts from this sheet's breaks and costs (a new sheet, nothing changed until saved). */
-const replaceForm = (sheet: CostSheet) => ({
-  ...emptyCostSheetForm(sheet.sku),
-  breaks: breaksAscending(sheet.breaks).map((b) => ({
-    minCartons: String(b.minCartons),
-    unitCost: String(Math.round(b.unitCost)),
-  })),
-});
-
-/** The sheet's actions the lifecycle allows the user; the first is the main button, the rest under "⋯". */
+/**
+ * The sheet's actions the lifecycle allows the user; the first is the main button, the rest under "⋯". No "new sheet"
+ * here: a new cost is entered on a pricing request (HOP-DONG-API §4.4).
+ */
 export function SheetActions({ sheet, actions }: { sheet: CostSheet; actions: CostSheetAction[] }) {
   const router = useRouter();
   const [open, setOpen] = useState<Open>(null);
@@ -42,7 +34,6 @@ export function SheetActions({ sheet, actions }: { sheet: CostSheet; actions: Co
   const trigger = (action: CostSheetAction) => {
     const props = {
       extend: { icon: RefreshCw, label: A.extend },
-      replace: { icon: FilePlus2, label: A.replace },
       override: { icon: ShieldCheck, label: sheet.override ? A.editOverride : A.override },
       removeOverride: { icon: ShieldOff, label: A.removeOverride, danger: true },
     }[action];
@@ -68,14 +59,6 @@ export function SheetActions({ sheet, actions }: { sheet: CostSheet; actions: Co
             close();
             router.push(ADMIN_ROUTES.costSheets.detail(next.id));
           }}
-        />
-      )}
-      {open === "replace" && (
-        <EnterCostSheetDialog
-          sku={sheet.sku}
-          initial={replaceForm(sheet)}
-          replacing
-          onClose={close}
         />
       )}
       {open === "override" && (history.data || history.isError) && (

@@ -1,4 +1,4 @@
-/** Shapes the BE sends (`SheetView`, `RequestView`, `QuoteRequestEntry`), nulls left out as `non_null` does. */
+/** Shapes the BE sends (`SheetView`, `CostingFacts`, `PricingCostsResponse`), nulls left out as `non_null` does. */
 
 import { BE_ROLE_SEED_GRANTS } from "@/lib/api/mock-role-seed-grants";
 import { MOCK_USER_GRANTS } from "@/lib/api/mock-user-grants";
@@ -7,13 +7,12 @@ import type { PermissionCode } from "@/lib/auth/me-permissions";
 
 export const SHEET_ID = "0193a000-0000-7000-8000-000000000001";
 export const OLD_SHEET_ID = "0193a000-0000-7000-8000-000000000000";
-export const REQUEST_ID = "0193a000-0000-7000-8000-000000000101";
-export const QUOTE_REQUEST_ID = "0193a000-0000-7000-8000-000000000201";
+export const PRICING_REQUEST_ID = "0193a000-0000-7000-8000-000000000101";
 export const CUSTOMER_ID = "0193a000-0000-7000-8000-000000000301";
 
 /** This package's codes out of a grant list (the test roles of `api-screen.tsx` do not carry them). */
 const costGrants = (codes: readonly PermissionCode[]) =>
-  codes.filter((code) => /^sales-(cost-sheets|cost-requests|margin-policies):/.test(code));
+  codes.filter((code) => /^sales-(cost-sheets|margin-policies):/.test(code));
 
 /** The grants P0 copied from seed V20270420000400 / V20270420002410, per role. */
 export const GRANTS = {
@@ -52,10 +51,9 @@ export const sheet = {
   origin: "ENTERED",
   validFrom: "2026-12-01",
   validUntil: "2027-03-01",
-  breaks: [
-    { minCartons: 20, unitCost: 1000, band: band(1000) },
-    { minCartons: 50, unitCost: 900, band: band(900) },
-  ],
+  pricingRequestId: PRICING_REQUEST_ID,
+  pricingRequestNumber: "YCG-20261221-0001",
+  breaks: [{ minCartons: 1, unitCost: 1000, band: band(1000) }],
   enteredByName: "Kế toán A",
   enteredAt: "2026-12-01T02:00:00Z",
   version: 3,
@@ -83,27 +81,96 @@ export const oldSheet = {
   version: 1,
 };
 
-export const request = {
-  id: REQUEST_ID,
-  sku: "LY-12OZ-XANH",
-  customerSkuId: "0193a000-0000-7000-8000-000000000402",
-  customerId: CUSTOMER_ID,
-  customerName: "Khách hàng demo",
-  cartons: [40, 100],
-  missingCartons: [40, 100],
-  revisionOf: { customerSkuId: "0193a000-0000-7000-8000-000000000401", sku: "LY-12OZ-TSM" },
-  sources: [
+/** An old per-SKU sheet ("từ N thùng"), closed: it still opens, read only. */
+export const historicSheet = {
+  ...sheet,
+  id: "0193a000-0000-7000-8000-000000000002",
+  status: "CLOSED",
+  pricingRequestId: undefined,
+  pricingRequestNumber: undefined,
+  breaks: [
+    { minCartons: 20, unitCost: 1000, band: band(1000) },
+    { minCartons: 50, unitCost: 900, band: band(900) },
+  ],
+};
+
+const producer = { id: "p-1", code: "IN-BN", name: "Xưởng in Bắc Ninh", address: "KCN Quế Võ" };
+
+export const facts = {
+  pricingRequestId: PRICING_REQUEST_ID,
+  requestNumber: "YCG-20261221-0001",
+  status: "AWAITING_COST",
+  version: 4,
+  customer: { id: CUSTOMER_ID, code: "KH-TSM", name: "Công ty CP Trà Sữa Mây" },
+  deliveryAddress: {
+    addressId: "a-1",
+    recipientName: "Chị Mây",
+    phone: "0901234567",
+    line1: "12 Nguyễn Trãi",
+    wardCode: "00001",
+    countryCode: "VN",
+    label: "12 Nguyễn Trãi, Thanh Xuân, Hà Nội",
+  },
+  batchCount: 2,
+  deliveryDates: ["2027-01-10", "2027-02-10"],
+  batches: [
+    { batchNo: 1, cartons: 40, volumeM3: 5.24, weightKg: 380 },
+    { batchNo: 2, cartons: 60, volumeM3: 7.86, weightKg: 570 },
+  ],
+  warehouse: { id: "w-1", code: "KHO-HN", name: "Kho Hà Nội", address: "KCN Quang Minh" },
+  productionNote: "Giữ khuôn cho đợt 2",
+  producers: [producer],
+  lines: [
     {
-      id: "src-1",
-      kind: "QUOTE_REQUEST",
-      quoteRequestId: QUOTE_REQUEST_ID,
-      cartons: [40, 100],
-      requestedAt: "2026-12-17T02:00:00Z",
+      lineId: "line-1",
+      lineNo: 1,
+      sku: "LY-12OZ-TSM",
+      productName: "Ly giấy 12 oz",
+      material: "Giấy PE",
+      printMethodCode: "FLEXO",
+      printMethodName: "In flexo",
+      layout: "Quấn quanh",
+      colourCount: 2,
+      inks: [{ hex: "#1E5AA8", name: "Pantone 2945 C", white: false, spot: true, special: false }],
+      plateCount: 2,
+      plateSet: {
+        id: "ps-1",
+        status: "IN_USE",
+        expired: false,
+        plateReuse: "REUSABLE",
+        plateCost: 1500000,
+      },
+      producer,
+      unitsPerCarton: 1000,
+      cartons: 100,
+      totalUnits: 100000,
+      carton: { lengthMm: 520, widthMm: 420, heightMm: 600, weightKg: 9.5, volumeM3: 0.131 },
+      totalVolumeM3: 13.1,
+      totalWeightKg: 950,
+      batchCartons: [40, 60],
+      files: { printReadyUrl: "https://files.example/print.pdf" },
     },
   ],
-  openedAt: "2026-12-17T02:00:00Z",
-  dueAt: "2026-12-17T10:00:00Z",
-  overdue: true,
-  status: "OPEN",
-  version: 2,
+  totals: { cartons: 100, units: 100000, volumeM3: 13.1, weightKg: 950 },
+  copyText: "YCG-20261221-0001\nLY-12OZ-TSM: 100 thùng",
+};
+
+export const costs = {
+  pricingRequestId: PRICING_REQUEST_ID,
+  status: "COSTED",
+  version: 5,
+  lines: [
+    {
+      lineId: "line-1",
+      sku: "LY-12OZ-TSM",
+      costSheetId: SHEET_ID,
+      unitCost: 1000,
+      validFrom: "2026-12-21",
+      validUntil: "2027-01-20",
+      origin: "ENTERED",
+      enteredAt: "2026-12-21T02:00:00Z",
+      suggestedUnitPrice: 1300,
+      floorUnitPrice: 1150,
+    },
+  ],
 };
