@@ -1,54 +1,13 @@
-/** Cost sheets and cost requests — pure helpers (no side effects), unit-tested. */
+/** Cost sheets and the costing of a pricing request — pure helpers (no side effects), unit-tested. */
 
-import { COST_SHEET_LIMITS as L } from "@/constants/labels-cost-sheet";
-import { formatDecimal, formatNumber } from "@/lib/format";
+import { COST_ORIGIN_LABELS } from "@/constants/labels-cost-pricing";
+import { formatDecimal } from "@/lib/format";
 
-import { emptyCostSheetForm } from "./input-schemas";
-
-import type { CostSheetFormValues, OverrideFormValues } from "./input-schemas";
-import type {
-  CopyCandidate,
-  CostRequest,
-  CostSheet,
-  CostSheetHistoryEntry,
-  PlainCostBreak,
-} from "./types";
+import type { OverrideFormValues } from "./input-schemas";
+import type { CopyCandidate, CostSheet, CostSheetHistoryEntry, PlainCostBreak } from "./types";
 
 /** A percent as typed and shown: 25 → "25", 12.5 → "12,5" (vi-VN, at most two decimals). */
 export const percentText = (n: number) => formatDecimal(n, 2);
-
-/** "10, 50, 100" in the order given (counts are kept ascending by the BE). */
-export const cartonsText = (counts: readonly number[]) => counts.map(formatNumber).join(", ");
-
-/** Sources of a cost request that read the same on the queue (kind, who, cartons, withdrawn or not), shown once. */
-export interface SourceLine {
-  key: string;
-  source: CostRequest["sources"][number];
-  /** How many sources read this way (a Sales asking twice for the same cartons); the newest stands for them. */
-  count: number;
-}
-
-/**
- * The queue's source lines: what differs between two sources is said (who, the cartons each asks, when), and sources
- * that would read alike collapse into one with a count - one request asked twice by the same Sales showed the same line
- * twice. Newest first.
- */
-export function sourceLines(sources: CostRequest["sources"]): SourceLine[] {
-  const groups = new Map<string, SourceLine>();
-  const newestFirst = [...sources].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
-  for (const source of newestFirst) {
-    const key = [
-      source.kind,
-      source.requestedBy ?? source.requestedByName ?? "",
-      cartonsText([...source.cartons].sort((a, b) => a - b)),
-      source.withdrawnAt ? "withdrawn" : "live",
-    ].join("|");
-    const group = groups.get(key);
-    if (group) group.count += 1;
-    else groups.set(key, { key, source, count: 1 });
-  }
-  return [...groups.values()];
-}
 
 export function breaksAscending<T extends { minCartons: number }>(breaks: readonly T[]): T[] {
   return [...breaks].sort((a, b) => a.minCartons - b.minCartons);
@@ -71,65 +30,41 @@ export function previousSheetOf(
   return previous && previous.status === "SUPERSEDED" ? previous : null;
 }
 
-/** Breaks into form rows, costs as digits (whole VND). */
-const toRows = (breaks: readonly PlainCostBreak[]) =>
-  breaksAscending(breaks).map((b) => ({
-    minCartons: String(b.minCartons),
-    unitCost: String(Math.round(b.unitCost)),
-  }));
-
-/** "Chép từ mã khác": the candidate's breaks fill the form; its id is sent as `sourceSheetId`. Nothing is saved. */
-export function formWithCandidate(
-  form: CostSheetFormValues,
-  candidate: CopyCandidate,
-): CostSheetFormValues {
-  return {
-    ...form,
-    breaks: toRows(candidate.breaks).slice(0, L.breaksMax),
-    sourceSheetId: candidate.sheetId,
-    sourceSku: candidate.sku,
-  };
+/**
+ * The one cost of a sheet entered per pricing request (one break, `minCartons` 1, HOP-DONG-API §4.4); null for an old
+ * per-SKU sheet with several breaks, which is shown read-only as its list of breaks.
+ */
+export function singleBreakOf<T extends { minCartons: number }>(breaks: readonly T[]): T | null {
+  return breaks.length === 1 ? (breaks[0] ?? null) : null;
 }
 
 /**
- * The form of one SKU of a quote request (T3b): the newest sheet's breaks with their costs, then each count asked that
- * is not a break yet with its cost blank — the Accountant types what is missing. At most 10 rows (the BE's limit).
+ * The cost of `cartons` on a sheet's breaks: the largest break at or below the count (`CostSheet.costAt`), else the
+ * lowest break - the "Lần trước" hint of the cost entry reads a historic sheet this way.
  */
-export function formForRequest(
-  sku: string,
-  asked: readonly number[],
-  current: { breaks: readonly PlainCostBreak[] } | null | undefined,
-): CostSheetFormValues {
-  const rows = current ? toRows(current.breaks) : [];
-  const known = new Set(rows.map((r) => r.minCartons));
-  for (const count of [...asked].sort((a, b) => a - b)) {
-    if (!known.has(String(count))) rows.push({ minCartons: String(count), unitCost: "" });
-  }
-  const breaks = breaksAscending(rows.map((r) => ({ ...r, minCartons: Number(r.minCartons) })))
-    .map((r) => ({ minCartons: String(r.minCartons), unitCost: r.unitCost }))
-    .slice(0, L.breaksMax);
-  return {
-    ...emptyCostSheetForm(sku),
-    breaks: breaks.length > 0 ? breaks : emptyCostSheetForm().breaks,
-  };
+export function costAtCartons(breaks: readonly PlainCostBreak[], cartons: number): number | null {
+  const ordered = breaksAscending(breaks);
+  const at = ordered.filter((b) => b.minCartons <= cartons).at(-1) ?? ordered[0];
+  return at ? at.unitCost : null;
 }
+
+/** The latest candidate's cost for a line, as digits for the form; null when the SKU was never costed. */
+export function lastCostOf(candidates: readonly CopyCandidate[], cartons: number): string | null {
+  const latest = [...candidates].sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
+  const cost = latest ? costAtCartons(latest.breaks, cartons) : null;
+  return cost === null ? null : String(Math.round(cost));
+}
+
+/** The label of a cost origin, the code itself when the BE sends one this screen does not know yet. */
+export const costOriginLabel = (origin: string) => COST_ORIGIN_LABELS[origin] ?? origin;
 
 /** The override dialog's start: the band the sheet has, else its first break's pair (what it follows now). */
 export function overrideFormDefaults(sheet: CostSheet): OverrideFormValues {
   const own = sheet.override;
   const first = breaksAscending(sheet.breaks)[0]?.band;
-  const pairOf = (minCartons: number) => own?.breaks.find((b) => b.minCartons === minCartons);
   return {
     min: percentText(own?.minMarkupPercent ?? first?.minMarkupPercent ?? 0),
     target: percentText(own?.targetMarkupPercent ?? first?.targetMarkupPercent ?? 0),
-    breaks: breaksAscending(sheet.breaks).map((b) => {
-      const pair = pairOf(b.minCartons);
-      return {
-        minCartons: b.minCartons,
-        min: pair ? percentText(pair.minMarkupPercent) : "",
-        target: pair ? percentText(pair.targetMarkupPercent) : "",
-      };
-    }),
     reason: own?.reason ?? "",
   };
 }

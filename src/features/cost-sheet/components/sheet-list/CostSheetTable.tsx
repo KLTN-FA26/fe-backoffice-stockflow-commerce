@@ -1,6 +1,5 @@
 "use client";
 
-import { MARGIN_LAYER_LABELS, COST_SHEET_STATE_LABELS } from "@/constants/labels-quote-costing";
 import { useRouter } from "next/navigation";
 import { Calculator } from "lucide-react";
 
@@ -20,6 +19,7 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 import { usePrintProductTypes, useCostSheets } from "../../queries";
 import { COST_SHEET_COPY } from "../shared";
 import { COST_SHEET_COLUMNS, customerFilterColumn } from "./cost-sheet-columns";
+import { filterChips } from "./filter-chips";
 import { costSheetHeaderFilters } from "./sheet-header-filters";
 import { COST_SHEET_COLUMN_KEYS } from "./useCostSheetFilters";
 
@@ -65,7 +65,6 @@ export function CostSheetTable({
   );
   const rows = query.data?.items;
   const typeOptions = useTypeOptions(rows, filters.type);
-  const named = rows?.find((s) => s.customerId === filters.customer)?.customerName;
   const base = canPickCustomer
     ? COST_SHEET_COLUMNS
     : [...COST_SHEET_COLUMNS, customerFilterColumn((s) => filters.set({ customer: s.customerId }))];
@@ -73,8 +72,6 @@ export function CostSheetTable({
     base.filter((c) => filters.columns.visible.some((key) => key === c.key)),
     costSheetHeaderFilters(filters, typeOptions),
   );
-  const chip = (active: boolean, label: string, value: string, onClear: () => void) =>
-    active ? [{ label, value, active: true, onClear }] : [];
 
   return (
     <>
@@ -83,37 +80,7 @@ export function CostSheetTable({
           {...columnToolbarProps(filters.columns, COLUMN_LABELS, COST_SHEET_COLUMN_KEYS)}
           controlsIn="summary"
           summaryItems={[
-            ...chip(!!filters.sku.trim(), S.sku, `“${filters.sku.trim()}”`, () =>
-              filters.set({ sku: null }),
-            ),
-            ...chip(!!filters.customer, S.customer, named ?? S.filtered, () =>
-              filters.set({ customer: null }),
-            ),
-            ...chip(
-              !!filters.type,
-              S.type,
-              typeOptions.find((o) => o.value === filters.type)?.label ?? "",
-              () => filters.set({ type: null }),
-            ),
-            ...chip(
-              !!filters.state,
-              S.state,
-              filters.state ? COST_SHEET_STATE_LABELS[filters.state] : "",
-              () => filters.set({ state: null }),
-            ),
-            ...chip(
-              filters.expiring !== null,
-              S.expiring,
-              L.days(String(filters.expiring ?? "")),
-              () => filters.set({ expiring: null }),
-            ),
-            ...chip(filters.own, S.own, S.yes, () => filters.set({ own: null })),
-            ...chip(
-              !!filters.layer,
-              S.layer,
-              filters.layer ? MARGIN_LAYER_LABELS[filters.layer] : "",
-              () => filters.set({ layer: null }),
-            ),
+            ...filterChips(filters, rows ?? [], typeOptions),
             columnSummaryItem(filters.columns),
           ]}
           onResetAll={() => {

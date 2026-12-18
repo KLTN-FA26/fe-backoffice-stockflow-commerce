@@ -4,8 +4,11 @@ import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import Link from "next/link";
 
-import { COMPARISON_LABELS, COST_SHEET_DETAIL_LABELS as D } from "@/constants/labels-cost-sheet";
-import { COST_SHEET_ORIGIN_LABELS } from "@/constants/labels-quote-costing";
+import {
+  COMPARISON_LABELS,
+  COST_SHEET_CLOSED_STATUS,
+  COST_SHEET_DETAIL_LABELS as D,
+} from "@/constants/labels-cost-sheet";
 import { usePermissionChecker, useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate, formatDateTime } from "@/lib/format/date";
@@ -18,11 +21,12 @@ import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { costSheetActions } from "../../lifecycle";
-import { useCostComparison, useCostSheet } from "../../queries";
-import { percentText } from "../../selectors";
+import { useCostSheet, useSheetComparison } from "../../queries";
+import { costOriginLabel, singleBreakOf } from "../../selectors";
 import { COST_SHEET_COPY, CostSheetStateTag, DASH, MONO, NOTE } from "../shared";
 import { BreakBandTable } from "./BreakBandTable";
 import { ComparisonBlock } from "./ComparisonBlock";
+import { OwnBandPanel, SingleCostFacts } from "./CostFacts";
 import { CostSheetHistory } from "./CostSheetHistory";
 import { SheetActions } from "./SheetActions";
 
@@ -39,7 +43,7 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
   // UI only — the BE re-checks sales-cost-sheets:CREATE and sales-margin-policies:UPDATE
   const can = usePermissionChecker();
   const query = useCostSheet(id, { enabled: canRead });
-  const comparison = useCostComparison("sheet", id, canRead);
+  const comparison = useSheetComparison(id, canRead);
   const [historyOpen, setHistoryOpen] = useState(false);
   const sheet = query.data;
   useBreadcrumbLabel(id, sheet?.sku);
@@ -56,7 +60,7 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       />
     );
   if (!sheet) return <PageSkeleton variant="detail" />;
-  const band = sheet.override;
+  const single = singleBreakOf(sheet.breaks);
 
   return (
     <div className="surface-soft surface-compact space-y-5">
@@ -69,14 +73,21 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       {sheet.status === "SUPERSEDED" && (
         <p className="text-warning text-xs">{D.supersededNotice}</p>
       )}
-      <DetailPanel title="Giá vốn">
+      {sheet.status === COST_SHEET_CLOSED_STATUS && <p className={NOTE}>{D.closedNotice}</p>}
+      <DetailPanel title={D.costTitle}>
         <FactGrid>
+          {single && <SingleCostFacts cost={single} />}
+          {sheet.pricingRequestNumber && (
+            <Fact label={D.facts.pricingRequest}>
+              <span className={MONO}>{sheet.pricingRequestNumber}</span>
+            </Fact>
+          )}
           <Fact label={D.facts.productType}>{sheet.productType?.name ?? DASH}</Fact>
           <Fact label={D.facts.validity}>
             {formatDate(sheet.validFrom)} – {formatDate(sheet.validUntil)}
           </Fact>
           <Fact label={D.facts.origin}>
-            {COST_SHEET_ORIGIN_LABELS[sheet.origin]}
+            {costOriginLabel(sheet.origin)}
             {sheet.sourceSheet && (
               <Link
                 href={ADMIN_ROUTES.costSheets.detail(sheet.sourceSheet.id)}
@@ -97,21 +108,12 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
           </p>
         )}
       </DetailPanel>
-      <DetailSection title={D.breaksTitle} bare>
-        <BreakBandTable breaks={sheet.breaks} />
-      </DetailSection>
-      {band && (
-        <DetailPanel title={D.overrideTitle} description={D.overrideBy(band.setByName ?? D.system)}>
-          <p className="text-[0.8125rem] tabular-nums">
-            {percentText(band.minMarkupPercent)}% – {percentText(band.targetMarkupPercent)}%
-          </p>
-          {band.reason && (
-            <p className="text-ink-secondary mt-2 text-[0.8125rem] whitespace-pre-line">
-              {band.reason}
-            </p>
-          )}
-        </DetailPanel>
+      {!single && (
+        <DetailSection title={D.breaksTitle} bare>
+          <BreakBandTable breaks={sheet.breaks} />
+        </DetailSection>
       )}
+      {sheet.override && <OwnBandPanel band={sheet.override} />}
       {customerHistorySlot?.({ customerId: sheet.customerId, skus: [sheet.sku] })}
       {comparison.data && <ComparisonBlock comparison={comparison.data} />}
       {comparison.isError && <p className={NOTE}>{COMPARISON_LABELS.loadFailed}</p>}
@@ -132,7 +134,10 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
   );
 }
 
-/** One cost sheet: per break its cost and band, the SKU's own band, the comparison, the history. */
+/**
+ * One cost sheet: its cost per piece and band (an old per-SKU sheet: per break, read only), the request it was entered
+ * for, the SKU's own band, the comparison, the history.
+ */
 export function CostSheetDetail({ id, customerHistorySlot }: CostSheetDetailProps) {
   return (
     <PermissionBoundary permissions={[COST_SHEET_PERMISSIONS.viewPage]}>

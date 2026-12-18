@@ -1,15 +1,13 @@
-/** Cost sheets and cost requests — types inferred from the schemas only. */
+/** Cost sheets and the costing of a pricing request — types inferred from the schemas only. */
 
 import type { ReactNode } from "react";
 import type { z } from "zod";
+import type { costComparisonDtoSchema } from "./comparison-schemas";
 import type {
-  costComparisonDtoSchema,
-  costRequestDtoSchema,
-  costRequestSourceDtoSchema,
-  costRequestStatusSchema,
-  quoteRequestEntryDtoSchema,
-  sheetSummaryDtoSchema,
-} from "./request-schemas";
+  costingFactsLineSchema,
+  costingFactsSchema,
+  pricingCostsSchema,
+} from "./pricing-schemas";
 import type {
   bandDtoSchema,
   breakDtoSchema,
@@ -35,13 +33,11 @@ export type PlainCostBreak = z.infer<typeof plainBreakDtoSchema>;
 export type ExpiringSheet = z.infer<typeof expiringSheetDtoSchema>;
 export type CopyCandidate = z.infer<typeof copyCandidateDtoSchema>;
 export type PrintProductTypeOption = z.infer<typeof printProductTypeOptionSchema>;
-
-export type CostRequest = z.infer<typeof costRequestDtoSchema>;
-export type CostRequestStatus = z.infer<typeof costRequestStatusSchema>;
-export type CostRequestSource = z.infer<typeof costRequestSourceDtoSchema>;
-export type SheetSummary = z.infer<typeof sheetSummaryDtoSchema>;
-export type QuoteRequestEntry = z.infer<typeof quoteRequestEntryDtoSchema>;
 export type CostComparison = z.infer<typeof costComparisonDtoSchema>;
+
+export type CostingFacts = z.infer<typeof costingFactsSchema>;
+export type CostingFactsLine = z.infer<typeof costingFactsLineSchema>;
+export type PricingCosts = z.infer<typeof pricingCostsSchema>;
 
 /**
  * The customer history card on the cost sheet detail (survey C6): the SKU's customer and the SKU. The composing page

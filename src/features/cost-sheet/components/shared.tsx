@@ -1,16 +1,18 @@
 "use client";
 
-import { COST_REQUEST_LABELS } from "@/constants/labels-cost-request";
+import { COST_SHEET_STATE_LABELS } from "@/constants/labels-quote-costing";
+import { COST_SHEET_STATE_TONES } from "@/constants/quote-costing";
 import {
-  COST_REQUEST_STATUS_LABELS,
-  COST_SHEET_STATE_LABELS,
-} from "@/constants/labels-quote-costing";
-import { COST_REQUEST_STATUS_TONES, COST_SHEET_STATE_TONES } from "@/constants/quote-costing";
+  COSTING_LABELS,
+  PRICING_REQUEST_STATUS_LABELS,
+  PRICING_REQUEST_STATUS_TONES,
+} from "@/constants/labels-cost-pricing";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
-import type { CostRequestStatus, CostSheetState } from "../types";
+import type { PricingRequestStatus } from "@/constants/labels-cost-pricing";
+import type { CostSheetState } from "../types";
 
 export const COST_SHEET_COPY: LoadErrorCopy = {
   pageTitle: COST_SHEET_LABELS.pageTitle,
@@ -20,12 +22,12 @@ export const COST_SHEET_COPY: LoadErrorCopy = {
   noReadDescription: COST_SHEET_LABELS.noReadDescription,
 };
 
-export const COST_REQUEST_COPY: LoadErrorCopy = {
-  pageTitle: COST_REQUEST_LABELS.pageTitle,
-  notFoundTitle: COST_REQUEST_LABELS.notFoundTitle,
-  notFoundDescription: COST_REQUEST_LABELS.notFoundDescription,
-  forbiddenDescription: COST_REQUEST_LABELS.forbiddenDescription,
-  noReadDescription: COST_REQUEST_LABELS.noReadDescription,
+export const COSTING_COPY: LoadErrorCopy = {
+  pageTitle: COSTING_LABELS.pageTitle,
+  notFoundTitle: COSTING_LABELS.notFoundTitle,
+  notFoundDescription: COSTING_LABELS.notFoundDescription,
+  forbiddenDescription: COSTING_LABELS.forbiddenDescription,
+  noReadDescription: COSTING_LABELS.noReadDescription,
 };
 
 export const MONO = "font-[family-name:var(--font-mono)]";
@@ -38,10 +40,10 @@ export function CostSheetStateTag({ state }: { state: CostSheetState }) {
   );
 }
 
-export function CostRequestStatusTag({ status }: { status: CostRequestStatus }) {
+export function PricingRequestStatusTag({ status }: { status: PricingRequestStatus }) {
   return (
-    <StatusTag tone={COST_REQUEST_STATUS_TONES[status]}>
-      {COST_REQUEST_STATUS_LABELS[status]}
+    <StatusTag tone={PRICING_REQUEST_STATUS_TONES[status]}>
+      {PRICING_REQUEST_STATUS_LABELS[status]}
     </StatusTag>
   );
 }

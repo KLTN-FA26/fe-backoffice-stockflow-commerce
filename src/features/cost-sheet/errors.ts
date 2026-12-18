@@ -3,6 +3,7 @@
  * `GlobalExceptionHandler` passes that English through (seen live: "Cost sheet <uuid> was already replaced"): a BE
  * message is shown only when it is Vietnamese, else the code's sentence (`COST_ERROR_MESSAGES`); stale answers always say
  * the screen reloaded (`COST_STALE_MESSAGES`). `COST_SHEET_SUPERSEDED` carries `details.activeSheetId`, the sheet in force to open instead.
+ * The costing step's refusals (PRICING_COSTS_INCOMPLETE, PRICING_REQUEST_STATE_INVALID, …) share the same tables.
  */
 
 import { z } from "zod";
@@ -25,23 +26,17 @@ export function activeSheetIdOf(error: unknown): string | null {
 }
 
 /**
- * The BE's field errors of a cost sheet save, on the form's paths. `CostBreak` names `breaks.minCartons` /
- * `breaks.unitCost` without the row, so those land on the breaks group; `sku` (CUSTOMER_SKU_NOT_FOUND has none, the
- * code is mapped here), the dates and the note on their own field.
+ * The BE's field errors of a cost entry (`POST /pricing-requests/{id}/costs`), on the form's paths: `lines[i].unitCost`
+ * (or `lines[i]`) on its row, the validity and the note on their own field; anything else stays the form's message.
  */
-export function costSheetFieldErrors(error: unknown): { path: string; message: string }[] {
+export function costEntryFieldErrors(error: unknown): { path: string; message: string }[] {
   if (!(error instanceof ApiError)) return [];
-  if (error.code === "CUSTOMER_SKU_NOT_FOUND" || error.code === "COST_SHEET_SKU_INACTIVE")
-    return [{ path: "sku", message: costErrorMessage(error) }];
   const out: { path: string; message: string }[] = [];
   for (const [field, message] of Object.entries(error.fieldErrors ?? {})) {
-    if (field === "validFrom" || field === "validUntil" || field === "note" || field === "sku")
-      out.push({ path: field, message: localizedFieldMessage(message, costErrorMessage(error)) });
-    else if (field.startsWith("breaks"))
-      out.push({
-        path: "breaks",
-        message: localizedFieldMessage(message, costErrorMessage(error)),
-      });
+    const text = localizedFieldMessage(message, costErrorMessage(error));
+    const row = /^lines\[(\d+)\]/.exec(field);
+    if (row) out.push({ path: `lines.${row[1]}.unitCost`, message: text });
+    else if (field === "validUntil" || field === "note") out.push({ path: field, message: text });
   }
   return out;
 }
