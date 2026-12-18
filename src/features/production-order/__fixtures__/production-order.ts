@@ -82,6 +82,7 @@ export function productionOrder(overrides: Partial<ProductionOrder> = {}): Produ
     code: "PRD-20261120-0001",
     salesOrderId: "55555555-5555-4555-8555-555555555555",
     deliveryBatchId: "66666666-6666-4666-8666-666666666666",
+    fromRoute: false,
     customerId: "77777777-7777-4777-8777-777777777777",
     producerId: PRODUCER_ID,
     receivingWarehouseId: "88888888-8888-4888-8888-888888888888",

@@ -8,7 +8,7 @@ import type { UseFormReturn } from "react-hook-form";
 import type { ProducerFormValues } from "@/features/producer/types";
 
 export type TextName =
-  "code" | "name" | "email" | "contactName" | "contactPhone" | "standardLeadDays";
+  "code" | "name" | "address" | "email" | "contactName" | "contactPhone" | "standardLeadDays";
 
 export interface TextOptions {
   required?: boolean;

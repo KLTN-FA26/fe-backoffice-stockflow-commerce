@@ -13,7 +13,14 @@ import {
 import { producerContact } from "@/features/producer/selectors";
 
 import { HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
-import { CELL, codeCell, StackText, textCell, ToneDot } from "@/components/shared/column-helpers";
+import {
+  CELL,
+  codeCell,
+  stackCell,
+  StackText,
+  textCell,
+  ToneDot,
+} from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import type { ReactNode } from "react";
@@ -69,7 +76,13 @@ export function buildProducerColumns(
   const col = L.column;
   const columns: ColumnDef<Producer>[] = [
     codeCell<Producer>(C.CODE, col.code, (row) => row.code),
-    textCell<Producer>(C.NAME, col.name, (row) => row.name, { color: "primary" }),
+    // Địa chỉ dưới tên (HOP-DONG-API 18/12 §9); đơn vị chưa có địa chỉ chưa khoá được vào phương án
+    stackCell<Producer>(
+      C.NAME,
+      col.name,
+      (row) => row.name,
+      (row) => row.address || L.noAddress,
+    ),
     textCell<Producer>(C.CHANNEL, col.channel, (row) => PRODUCER_CHANNEL_LABELS[row.channel]),
     {
       key: C.CONTACT,

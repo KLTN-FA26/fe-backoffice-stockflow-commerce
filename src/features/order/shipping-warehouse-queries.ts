@@ -9,12 +9,17 @@ import { ApiError } from "@/lib/api/error";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
 import { orderKeys } from "./queries";
-import { getShippingCoverage, getShippingWarehouseOptions } from "./shipping-warehouse-api";
+import {
+  getOrderRoute,
+  getShippingCoverage,
+  getShippingWarehouseOptions,
+} from "./shipping-warehouse-api";
 
 export const shippingWarehouseKeys = {
   all: [...orderKeys.all, "shipping-warehouse-view"] as const,
   options: (orderId: string) => [...shippingWarehouseKeys.all, "options", orderId] as const,
   coverage: (orderId: string) => [...shippingWarehouseKeys.all, "coverage", orderId] as const,
+  route: (orderId: string) => [...shippingWarehouseKeys.all, "route", orderId] as const,
 };
 
 /** Chỉ retry lỗi tạm thời (mạng / 5xx); 4xx và lỗi parse không retry. */
@@ -43,6 +48,17 @@ export function useShippingCoverage(orderId: string, options: { enabled?: boolea
   return useQuery({
     queryKey: shippingWarehouseKeys.coverage(orderId),
     queryFn: ({ signal }) => getShippingCoverage(orderId, signal),
+    ...QUERY_TIMES.detail,
+    enabled: !!orderId && (options.enabled ?? true),
+    retry: retryTransient,
+  });
+}
+
+/** Phương án đã khoá của đơn (HOP-DONG-API 18/12 §8.1) — quyết thẻ "Kho xuất" chỉ đọc hay chọn tay. */
+export function useOrderRoute(orderId: string, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: shippingWarehouseKeys.route(orderId),
+    queryFn: ({ signal }) => getOrderRoute(orderId, signal),
     ...QUERY_TIMES.detail,
     enabled: !!orderId && (options.enabled ?? true),
     retry: retryTransient,

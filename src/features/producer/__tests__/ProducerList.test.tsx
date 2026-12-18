@@ -19,6 +19,7 @@ const producer = {
   id: "p-1",
   code: "IN-MINHPHAT",
   name: "In Minh Phát",
+  address: "KCN Tân Bình, TP.HCM",
   contactName: "Chị Lan",
   email: "don@minhphat.vn",
   channel: "EMAIL",
@@ -84,7 +85,20 @@ describe("ProducerList (docs 17 §4.3)", () => {
     const submit = within(dialog).getByRole("button", { name: L.form.submitCreate });
     await waitFor(() => expect(submit).toBeDisabled());
     await user.type(within(dialog).getByLabelText(new RegExp(`^${L.form.email}`)), "don@b.vn");
+    // HOP-DONG-API 18/12 §9: địa chỉ bắt buộc
+    await waitFor(() => expect(submit).toBeDisabled());
+    await user.type(within(dialog).getByLabelText(new RegExp(`^${L.form.address}`)), "Q.7, TP.HCM");
     await waitFor(() => expect(submit).toBeEnabled());
+  });
+
+  it("địa chỉ hiện dưới tên; đơn vị lưu trước chưa có địa chỉ thì nói rõ", async () => {
+    const { address: _address, ...old } = producer;
+    mockProductionApi(SALES_MANAGER, {
+      get: { "/producers": () => page([producer, { ...old, id: "p-2", code: "IN-CU" }]) },
+    });
+    renderProductionScreen(<ProducerList />);
+    expect(await screen.findByText("KCN Tân Bình, TP.HCM")).toBeInTheDocument();
+    expect(screen.getByText(L.noAddress)).toBeInTheDocument();
   });
 
   it("lọc trạng thái trên header gửi status cho BE, có chip và cột thao tác", async () => {

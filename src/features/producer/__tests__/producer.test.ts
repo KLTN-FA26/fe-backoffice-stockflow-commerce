@@ -24,7 +24,13 @@ const raw = {
   version: 2,
 };
 const producer = producerDto.parse(raw);
-const valid = { ...producerFormValuesOf(), code: "in-a", name: "In A", email: "a@b.vn" };
+const valid = {
+  ...producerFormValuesOf(),
+  code: "in-a",
+  name: "In A",
+  address: "12 Lý Thường Kiệt, Hà Nội",
+  email: "a@b.vn",
+};
 
 describe("producerFormSchema (BE ProducerRequest)", () => {
   it("kênh Email bắt buộc email; kênh PDF thì không", () => {

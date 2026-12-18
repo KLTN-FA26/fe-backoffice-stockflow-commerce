@@ -9,6 +9,7 @@ export type PrintMethodChoice = z.infer<typeof printMethodChoiceDto>;
 export interface ProducerBody {
   code?: string;
   name: string;
+  address: string;
   contactName?: string;
   contactPhone?: string;
   email?: string;

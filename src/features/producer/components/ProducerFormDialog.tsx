@@ -20,7 +20,15 @@ import { ProducerPrintMethods } from "./ProducerPrintMethods";
 import type { Producer, ProducerFormValues } from "@/features/producer/types";
 
 const F = PRODUCTION_LABELS.producer.form;
-const SERVER_FIELDS = ["code", "name", "email", "contactName", "contactPhone", "note"] as const;
+const SERVER_FIELDS = [
+  "code",
+  "name",
+  "address",
+  "email",
+  "contactName",
+  "contactPhone",
+  "note",
+] as const;
 
 /**
  * Thêm hoặc sửa đơn vị sản xuất (`POST` / `PUT /producers`). Mã khoá khi sửa. Sửa gửi `version` đã đọc; 409
