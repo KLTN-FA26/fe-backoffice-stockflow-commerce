@@ -608,6 +608,8 @@ export function sendQuote(
     quote.lines.map((line) => line.sku),
   );
   requireNewWorkFor(quote.customerId);
+  // HOP-DONG-API 2026-12-18 §6.4: the request was revised — the draft takes the new revision first.
+  requireRequestCurrent(quote);
   // 14 BR-17: SKU còn sản xuất lần đầu phải có dòng phí khuôn
   const missing = [...new Set(quote.lines.map((line) => line.sku))]
     .filter(
@@ -686,8 +688,7 @@ export function sendQuote(
     refuseInvalid(
       `Báo giá ${quote.quoteNumber} có hiệu lực đến ${viDateTime(quote.validUntil)}, đã qua: đặt hạn hiệu lực mới trước khi gửi.`,
     );
-  // HOP-DONG-API shipping-fee §3.3 Q5: also before a price review (a quote that could not be sent never reaches it).
-  requireRequestCurrent(quote);
+  // Every refusal above comes before a price review: a quote that could not be sent never reaches it.
   if (check.needsApproval) return submitForPriceReview(quote, actor);
   return markSent(quote, actor.id);
 }

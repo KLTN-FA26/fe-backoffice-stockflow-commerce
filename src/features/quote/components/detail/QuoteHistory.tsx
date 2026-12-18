@@ -147,7 +147,8 @@ export function QuoteHistory({ history }: { history: QuoteTransition[] }) {
   };
 
   return (
-    <section aria-label="Lịch sử">
+    // The DetailPanel around it names the region "Lịch sử".
+    <div>
       <DataTable
         data={rows}
         columns={withHeaderFilters(COLUMNS, filters)}
@@ -160,6 +161,6 @@ export function QuoteHistory({ history }: { history: QuoteTransition[] }) {
           filtering ? "Không có thay đổi nào khớp bộ lọc." : "Chưa có thay đổi nào được ghi lại."
         }
       />
-    </section>
+    </div>
   );
 }

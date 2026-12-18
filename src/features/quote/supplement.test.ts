@@ -11,7 +11,7 @@ import { toQuoteBody, toQuoteFormValues } from "./form-body";
 import { quoteFormSchema } from "./form-schemas";
 import { quoteErrorMessage } from "./errors";
 import { quoteDtoSchema } from "./schemas";
-import { formLineRole, orderLinesBefore, restoredLine } from "./supplement-form";
+import { formLineRole, orderLinesBefore } from "./supplement-form";
 import { isSupplementQuote, mergeAbsorbBlocker, supplementSummary } from "./supplement-selectors";
 
 const ORDER_LINE = "a0000000-0000-4000-8000-000000000001";
@@ -69,24 +69,6 @@ describe("formLineRole", () => {
   });
 });
 
-describe("restoredLine", () => {
-  it("dòng bỏ được giữ lại như trên đơn: số thùng, giá một thùng, trỏ lại dòng đơn", () => {
-    expect(restoredLine(BEFORE, 1000)).toMatchObject({
-      sku: SKU,
-      cartons: "60",
-      cartonPrice: "1200000",
-      tiers: [],
-      amendsOrderLineId: ORDER_LINE,
-    });
-  });
-  it("chưa biết cái / thùng → một bậc giá một cái", () => {
-    expect(restoredLine(BEFORE, null)).toMatchObject({
-      cartonPrice: "",
-      tiers: [{ minQuantity: "1", unitPrice: "1200" }],
-    });
-  });
-});
-
 describe("supplementSummary / orderLinesBefore", () => {
   it("dòng đổi trước → sau, dòng bỏ cuối bảng, số gốc đọc từ số báo giá", () => {
     expect(isSupplementQuote(SUPPLEMENT)).toBe(true);
@@ -107,22 +89,25 @@ describe("supplementSummary / orderLinesBefore", () => {
 });
 
 describe("form-body — trường của báo giá bổ sung", () => {
-  it("đọc báo giá bổ sung vào form: dòng trỏ dòng đơn, dòng bỏ; gửi lại cả hai", () => {
+  /** EditQuote needs a carton price per line (the fixture's line has three old breaks, so its box reads blank). */
+  const priced = (values: ReturnType<typeof toQuoteFormValues>) =>
+    quoteFormSchema.parse({
+      ...values,
+      validUntil: "2099-12-31",
+      lines: values.lines.map((line) => ({ ...line, cartonPrice: "1200000" })),
+    });
+
+  it("đọc báo giá bổ sung vào form: dòng trỏ dòng đơn, dòng bỏ; body gửi dòng theo lineId và dòng bỏ", () => {
     const values = toQuoteFormValues(SUPPLEMENT);
     expect(values.lines[0]?.amendsOrderLineId).toBe(ORDER_LINE);
     expect(values.removedOrderLineIds).toEqual([REMOVED_LINE]);
-    const body = toQuoteBody(
-      quoteFormSchema.parse({
-        ...values,
-        lines: values.lines.map((line) => ({ ...line, shippingSurchargePerCarton: "0" })),
-      }),
-    );
-    expect(body.lines[0]).toMatchObject({ sku: SKU, amendsOrderLineId: ORDER_LINE });
+    const body = toQuoteBody(priced(values));
+    expect(body.lines[0]).toEqual({ lineId: LINE_ID, cartonPrice: 1_200_000 });
     expect(body.removedOrderLineIds).toEqual([REMOVED_LINE]);
   });
   it("báo giá thường: body không có hai trường đó", () => {
     const values = toQuoteFormValues(quoteDtoSchema.parse(QUOTE_DRAFT_PLATE_UNPRICED));
-    const body = toQuoteBody(quoteFormSchema.parse(values));
+    const body = toQuoteBody(priced(values));
     expect(body.lines[0]).not.toHaveProperty("amendsOrderLineId");
     expect(body).not.toHaveProperty("removedOrderLineIds");
   });

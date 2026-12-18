@@ -22,7 +22,7 @@ import {
   SKU,
 } from "../__fixtures__/quote-ds02";
 import { RETIRED_NO_REMAKE_COST_CHECK } from "../__fixtures__/price-check-not-ready";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -41,7 +41,7 @@ const READY = {
   fees: QUOTE_ACCEPTED.fees,
   priced: true,
   proposed: QUOTE_ACCEPTED.proposed,
-  ...FREIGHT_READY,
+  ...DEAL_READY,
 };
 
 function renderDetail(quote: object, post = {}) {
@@ -90,7 +90,7 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(
       within(dialog).getByText(`Dòng 1 · ${SKU} · phí khuôn: Bộ khuôn chưa có giá khuôn`),
     ).toBeVisible();
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(push).not.toHaveBeenCalled();
   });
 

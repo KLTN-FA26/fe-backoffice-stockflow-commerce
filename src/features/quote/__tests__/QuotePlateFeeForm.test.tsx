@@ -11,14 +11,8 @@ import { QUOTE_FEE_LABELS } from "@/constants";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteEdit } from "..";
-import {
-  CUSTOMER,
-  CUSTOMER_ID,
-  QUOTE_ACCEPTED,
-  QUOTE_DRAFT_PLATE_UNPRICED,
-  QUOTE_ID,
-  SKU,
-} from "../__fixtures__/quote-ds02";
+import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
+import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
 import { priceCheckRoute } from "./price-check-answer";
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -45,7 +39,7 @@ const plateCheck = (over: Record<string, unknown>) => ({
   ...over,
 });
 const quoteWith = (check: Record<string, unknown>) => ({
-  ...QUOTE_DRAFT_PLATE_UNPRICED,
+  ...DEAL_DRAFT,
   fees: QUOTE_ACCEPTED.fees,
   version: 2,
   priceCheck: { needsApproval: false, ready: true, snapshot: false, lines: [], plateFees: [check] },

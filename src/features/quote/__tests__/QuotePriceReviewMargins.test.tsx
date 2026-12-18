@@ -13,7 +13,7 @@ import { toast } from "@/components/shared/Toast";
 
 import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -63,7 +63,7 @@ const review = (over: Record<string, unknown> = {}) => ({
 
 const DRAFT = {
   ...QUOTE_ACCEPTED,
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   status: "DRAFT",
   accepted: undefined,
   sentAt: undefined,

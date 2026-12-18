@@ -50,19 +50,7 @@ describe("the form's price check card", () => {
     mockApi("SALES_STAFF", { get: { [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER } });
     renderScreen(
       <QuoteSummaryPanel
-        customerId={CUSTOMER_ID}
-        quote={{ priceCheck: check } as unknown as Quote}
-        customerSkus={[
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-            unitsPerCarton: 1000,
-          } as never,
-        ]}
+        quote={{ customerId: CUSTOMER_ID, priceCheck: check } as unknown as Quote}
         rows={[{ lineNo: 1, sku: SKU, name: null, verdict: "ok" }]}
       />,
       "SALES_STAFF",

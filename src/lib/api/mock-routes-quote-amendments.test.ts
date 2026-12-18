@@ -11,19 +11,16 @@ import { openSupplement } from "@/lib/references/quote-supplements";
 
 import { getOrder } from "@/features/order/api";
 import { absorbMergeAsk, declineMergeAsk } from "@/features/quote/amendment-api";
-import { convertQuote, createQuote, getQuote, sendQuote, updateQuote } from "@/features/quote/api";
-import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
+import { convertQuote, getQuote, sendQuote, updateQuote } from "@/features/quote/api";
 
 import { activateMockAdapter } from "./mock-adapter";
 import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetContractMockStore } from "./mock-contract-store";
 import { resetMockCosts } from "./mock-cost-store";
-import { customerAddresses } from "./mock-quote-address-book";
 import { addMockMergeAsk, findMergeAsk } from "./mock-quote-amendment-store";
-import { MOCK_PROJECT_XANH } from "./mock-quote-project";
-import { addDays, vnDay, WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
-import { resetQuoteMockStore } from "./mock-quote-store";
-import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
+import { XANH_SKU } from "./mock-quote-seed";
+import { findMockQuote, resetQuoteMockStore } from "./mock-quote-store";
+import { drawMockDraft, editValues } from "./mock-quote-test-drafts";
 
 import type { Quote, QuoteFormOutput } from "@/features/quote/types";
 
@@ -39,48 +36,30 @@ async function errorOf(promise: Promise<unknown>): Promise<ApiError> {
   throw new Error("Expected request to fail");
 }
 
-const READY = {
-  deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
-  originWarehouseId: MOCK_WAREHOUSE_ID,
-};
+const PLATE = [{ sku: XANH_SKU, amount: "1500000" }];
+const draft = () => drawMockDraft();
 
-type FormLine = QuoteFormOutput["lines"][number];
-const line = (over: Partial<FormLine> = {}): FormLine => ({
-  sku: XANH_SKU,
-  cartons: "60",
-  cartonPrice: "",
-  tiers: [],
-  batchCartons: [],
-  shippingSurchargePerCarton: "0",
-  ...over,
-});
+/** Save the edit form (plate fee 1.500.000 and what the test changes), as Sales do. */
+const save = (quote: Quote, over: Partial<QuoteFormOutput> = {}) =>
+  updateQuote({
+    id: quote.id,
+    version: quote.version,
+    values: editValues(quote, { plateFees: PLATE, ...over }),
+  });
 
-function form(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
-  return {
-    customerId: WF02_DEMO_CUSTOMER_ID,
-    projectId: MOCK_PROJECT_XANH,
-    projectOptional: false,
-    validUntil: addDays(vnDay(), 10),
-    requestedDeliveryDate: "",
-    terms: "",
-    lines: [line()],
-    plateFees: [{ sku: XANH_SKU, amount: "1500000" }],
-    plannedDeliveryBatches: "1",
-    ...READY,
-    ...over,
-  };
+async function send(quote: Quote) {
+  const saved = await save(quote);
+  return sendQuote({ id: saved.id, version: saved.version });
 }
 
-const draft = () => createQuote({ requestId: crypto.randomUUID(), values: form() });
-
-async function send(quote: Quote, cartons = 60) {
-  await estimateShippingBudget({
-    quoteId: quote.id,
-    ...READY,
-    plannedDeliveryBatches: 1,
-    lines: [{ sku: XANH_SKU, cartons, batchCartons: [cartons] }],
-  });
-  return sendQuote({ id: quote.id, version: quote.version });
+/**
+ * HOP-DONG-API 2026-12-18 §6.5: a supplement's cartons are its SUPPLEMENT pricing request's; the mock holds no request,
+ * so the request's figure is written onto the stored line, then read back as the screen reads it.
+ */
+async function requestCartons(quote: Quote, cartons: number) {
+  const stored = findMockQuote(quote.id)!;
+  stored.lines[0]!.cartons = cartons;
+  return getQuote(quote.id);
 }
 
 /** Khách chấp nhận (route của storefront). */
@@ -173,20 +152,23 @@ describe("PUT / gửi / chấp nhận báo giá bổ sung", () => {
     );
   });
 
-  it("dòng sai cách → 400 QUOTE_SUPPLEMENT_LINE_INVALID theo lý do; bỏ hết dòng → 409 EMPTIES_ORDER", async () => {
+  it("dòng đơn đã bỏ mà vẫn gửi → 400 CHANGE_AND_REMOVE; dòng không thuộc đơn → NOT_ON_ORDER; bỏ hết → 409", async () => {
     const { quote, orderLineId } = await opened();
-    const save = (over: Partial<QuoteFormOutput>) =>
-      errorOf(updateQuote({ id: quote.id, version: quote.version, values: form(over) }));
-    const useChange = await save({ lines: [line({ cartons: "80" })] });
-    expect([useChange.code, useChange.details?.reason]).toEqual([
+    // The form leaves a removed line out of the body (`toQuoteBody`): an old client sending both is driven directly.
+    const both = await errorOf(
+      api.put(`/quotes/${quote.id}`, {
+        version: quote.version,
+        validUntil: quote.validUntil,
+        lines: [{ lineId: quote.lines[0]?.id, cartonPrice: quote.lines[0]?.cartonPrice }],
+        removedOrderLineIds: [orderLineId],
+      }),
+    );
+    expect([both.code, both.details?.reason]).toEqual([
       "QUOTE_SUPPLEMENT_LINE_INVALID",
-      "USE_CHANGE",
+      "CHANGE_AND_REMOVE",
     ]);
-    const both = await save({
-      lines: [line({ amendsOrderLineId: orderLineId })],
-      removedOrderLineIds: [orderLineId],
-    });
-    expect(both.details?.reason).toBe("CHANGE_AND_REMOVE");
+    const stranger = await errorOf(save(quote, { removedOrderLineIds: [crypto.randomUUID()] }));
+    expect(stranger.details?.reason).toBe("NOT_ON_ORDER");
     // The form never sends an empty offer (zod min 1): the route is driven directly, as an old client could.
     const empties = await errorOf(
       api.put(`/quotes/${quote.id}`, {
@@ -201,13 +183,9 @@ describe("PUT / gửi / chấp nhận báo giá bổ sung", () => {
 
   it("đổi số thùng → CHANGE; khách chấp nhận → đơn theo báo giá, báo giá gốc ghi một lần sửa", async () => {
     const { order, quote, orderLineId } = await opened();
-    const saved = await updateQuote({
-      id: quote.id,
-      version: quote.version,
-      values: form({ lines: [line({ cartons: "80", amendsOrderLineId: orderLineId })] }),
-    });
+    const saved = await save(await requestCartons(quote, 80));
     expect(saved.supplement?.lines[0]).toMatchObject({ role: "CHANGE", cartonsBefore: 60 });
-    const accepted = await accept(await send(saved, 80));
+    const accepted = await accept(await send(saved));
     expect(accepted.status).toBe("CONVERTED");
     const after = await getOrder(order.orderId);
     expect(after.lines.map((l) => [l.lineId, l.cartons])).toEqual([[orderLineId, 80]]);
@@ -239,14 +217,8 @@ describe("GET /orders/{id} — amendment totals are money (BE OrderResponse.with
     const base = await convertedQuote();
     const order = await getOrder(base.convertedOrder?.orderId ?? "");
     const quote = await getQuote((await open(base.id)).id);
-    const saved = await updateQuote({
-      id: quote.id,
-      version: quote.version,
-      values: form({
-        lines: [line({ cartons: "80", amendsOrderLineId: order.lines[0]?.lineId ?? "" })],
-      }),
-    });
-    await accept(await send(saved, 80));
+    const saved = await save(await requestCartons(quote, 80));
+    await accept(await send(saved));
     signIn("USER-WH-01");
     const hidden = (await getOrder(order.orderId)).amendments?.[0];
     expect(hidden?.supplementNumber).toBe(quote.quoteNumber);
@@ -298,15 +270,8 @@ describe("POST /quotes/{id}/merge-asks/{requestId}/absorption|decline", () => {
 
   it("Q7: yêu cầu gộp chờ trên báo giá gốc → báo giá bổ sung mang pendingMergeAskCount 1 và không gửi được", async () => {
     const base = await convertedQuote();
-    const order = await getOrder(base.convertedOrder?.orderId ?? "");
     const opened = await getQuote((await open(base.id)).id);
-    const supplement = await updateQuote({
-      id: opened.id,
-      version: opened.version,
-      values: form({
-        lines: [line({ cartons: "80", amendsOrderLineId: order.lines[0]?.lineId ?? "" })],
-      }),
-    });
+    const supplement = await save(await requestCartons(opened, 80));
     expect(supplement.pendingMergeAskCount).toBe(0);
     ask(base.id);
     const blocked = await getQuote(supplement.id);

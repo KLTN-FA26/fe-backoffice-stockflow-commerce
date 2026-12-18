@@ -19,14 +19,13 @@ import { toast } from "@/components/shared/Toast";
 import {
   cancelQuote,
   convertQuote,
-  drawQuote,
-  rebaseQuote,
   reviseQuote,
   sendQuote,
   updateQuote,
   withdrawQuote,
 } from "./api";
 import { absorbMergeAsk, declineMergeAsk } from "./amendment-api";
+import { drawQuote, rebaseQuote } from "./quote-deal-api";
 import { QUOTE_STALE_CODES } from "./errors";
 import { quoteKeys } from "./queries";
 

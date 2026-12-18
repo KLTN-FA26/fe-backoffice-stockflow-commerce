@@ -1,7 +1,7 @@
 /**
- * ADR-0021 (BE PR #680): the quote form checks the whole draft in ONE `POST /quotes/price-check` call, debounced; each
- * line shows the floor, the suggested price and the BE's verdict per break; a break with no cost offers "Xin giá vốn"
- * through the page's slot.
+ * ADR-0021 (BE PR #680; HOP-DONG-API 2026-12-18 §6.8): the quote form checks the whole draft in ONE
+ * `POST /quotes/price-check` call, debounced, naming the pricing request and one price per line; each line shows the floor,
+ * the suggested price and the BE's verdict.
  */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -19,25 +19,32 @@ import { useDraftPriceCheck } from "../components/form/useLinePriceCheck";
 import { linePriceCheckInput } from "../line-price-check-schemas";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
-import type { RenderAskCost } from "../components/form/LinePriceReference";
-import type { QuoteFormValues } from "../types";
+import type { Quote, QuoteFormValues } from "../types";
 
 afterEach(() => vi.restoreAllMocks());
 
-type Line = {
-  sku: string;
-  cartons: string;
-  cartonPrice: string;
-  tiers?: { minQuantity: string; unitPrice: string }[];
-};
+type Line = { sku: string; cartons: string; cartonPrice: string };
 
-function Harness({ lines, renderAskCost }: { lines: Line[]; renderAskCost?: RenderAskCost }) {
+/** The quote the form edits: its request and one line per form line (ids `L1`, `L2`, …). */
+const quoteOf = (lines: Line[], pricingRequestId: string | null = "pr1") =>
+  ({
+    pricingRequest: pricingRequestId
+      ? { id: pricingRequestId, requestNumber: "YCG-1", revisionNo: 1, status: "COSTED" }
+      : null,
+    lines: lines.map((line, index) => ({
+      id: `L${index + 1}`,
+      sku: line.sku,
+      pricingRequestLineId: index === 0 ? "PRL1" : null,
+    })),
+  }) as unknown as Pick<Quote, "pricingRequest" | "lines">;
+
+function Harness({ lines, pricingRequestId }: { lines: Line[]; pricingRequestId?: string | null }) {
   const form = useForm<QuoteFormValues>({
     defaultValues: {
-      lines: lines.map((line) => ({ tiers: [], ...line })),
+      lines: lines.map((line, index) => ({ lineId: `L${index + 1}`, ...line })),
     } as unknown as QuoteFormValues,
   });
-  const check = useDraftPriceCheck(form, "c1", () => 1000);
+  const check = useDraftPriceCheck(form, quoteOf(lines, pricingRequestId));
   return (
     <>
       <Button onClick={() => form.setValue("lines.0.cartonPrice", "700000")}>Giá thứ hai</Button>
@@ -47,12 +54,7 @@ function Harness({ lines, renderAskCost }: { lines: Line[]; renderAskCost?: Rend
         <div key={line.sku} data-testid={`line-${index}`}>
           <FloorCell check={check.lineAt(index)} />
           <SuggestedCell check={check.lineAt(index)} />
-          <VerdictCell
-            check={check.lineAt(index)}
-            sku={line.sku}
-            quoteId="q1"
-            renderAskCost={renderAskCost}
-          />
+          <VerdictCell check={check.lineAt(index)} />
         </div>
       ))}
     </>
@@ -76,10 +78,13 @@ const answer = (tiers: ReturnType<typeof tier>[]) => ({
 });
 
 describe("kiểm giá cả bản nháp (ADR-0021)", () => {
-  it("không gọi khi chưa có số thùng", async () => {
+  it("báo giá cũ không có yêu cầu giá: không gọi", async () => {
     const { post } = mockApi("SALES_STAFF", {});
     renderScreen(
-      <Harness lines={[{ sku: "SKU", cartons: "", cartonPrice: "800000" }]} />,
+      <Harness
+        lines={[{ sku: "SKU", cartons: "20", cartonPrice: "800000" }]}
+        pricingRequestId={null}
+      />,
       "SALES_STAFF",
     );
     await new Promise((resolve) => setTimeout(resolve, QUOTE_PRICE_CHECK.debounceMs + 50));
@@ -114,56 +119,14 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
     expect(post).toHaveBeenCalledWith(
       QUOTE_PRICE_CHECK.path,
       {
-        customerId: "c1",
+        pricingRequestId: "pr1",
         lines: [
-          { sku: "A", cartons: 20, cartonPrice: 500000 },
-          { sku: "B", cartons: 30, cartonPrice: null },
+          { lineId: "PRL1", cartonPrice: 500000 },
+          { lineId: "L2", cartonPrice: null },
         ],
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-  });
-
-  it("dòng cũ nhiều bậc: gửi các bậc theo giá thùng, hiện từng bậc", async () => {
-    const { post } = mockApi("SALES_STAFF", {
-      post: {
-        [QUOTE_PRICE_CHECK.path]: () =>
-          answer([tier("A", 20, "DISCRETION"), tier("A", 50, "BELOW_FLOOR")]),
-      },
-    });
-    renderScreen(
-      <Harness
-        lines={[
-          {
-            sku: "A",
-            cartons: "60",
-            cartonPrice: "",
-            tiers: [
-              { minQuantity: "20", unitPrice: "600" },
-              { minQuantity: "50", unitPrice: "500" },
-            ],
-          },
-        ]}
-      />,
-      "SALES_STAFF",
-    );
-    expect(await screen.findByText(V.DISCRETION)).toBeInTheDocument();
-    expect(screen.getByText(V.BELOW_FLOOR)).toBeInTheDocument();
-    expect(screen.getAllByText("Từ 50 thùng").length).toBeGreaterThan(0);
-    expect(post.mock.calls[0]?.[1]).toEqual({
-      customerId: "c1",
-      lines: [
-        {
-          sku: "A",
-          cartons: 60,
-          cartonPrice: null,
-          tiers: [
-            { cartons: 20, cartonPrice: 600_000 },
-            { cartons: 50, cartonPrice: 500_000 },
-          ],
-        },
-      ],
-    });
   });
 
   it("huỷ request cũ, bỏ câu trả lời muộn; xoá giá hỏi lại với giá trống", async () => {
@@ -200,31 +163,20 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
     expect(post.mock.calls.at(-1)?.[1]).toMatchObject({ lines: [{ cartonPrice: null }] });
   });
 
-  it("chưa có giá vốn: kết luận của BE, ô Xin giá vốn của trang nhận SKU và các bậc thiếu", async () => {
+  it("chưa có giá vốn: kết luận của BE, không có giá sàn / giá đề xuất", async () => {
     mockApi("SALES_STAFF", {
       post: { [QUOTE_PRICE_CHECK.path]: () => answer([tier("SKU", 20, "NO_COST", false)]) },
     });
-    const renderAskCost = vi.fn<RenderAskCost>(() => <span>Nút xin giá vốn</span>);
     renderScreen(
-      <Harness
-        lines={[{ sku: "SKU", cartons: "20", cartonPrice: "" }]}
-        renderAskCost={renderAskCost}
-      />,
+      <Harness lines={[{ sku: "SKU", cartons: "20", cartonPrice: "" }]} />,
       "SALES_STAFF",
     );
     expect(await screen.findByText(V.NO_COST)).toBeInTheDocument();
-    expect(screen.getByText("Nút xin giá vốn")).toBeInTheDocument();
-    expect(renderAskCost).toHaveBeenLastCalledWith({
-      sku: "SKU",
-      cartons: [20],
-      quoteId: "q1",
-      disabled: undefined,
-    });
     // No band: floor and suggested are blank, never a computed figure.
     expect(screen.getByTestId("line-0")).not.toHaveTextContent("550.000");
   });
 
-  it("không có ô của trang: không hiện gì thêm", async () => {
+  it("giá vốn hết hạn: không có nút xin giá vốn", async () => {
     mockApi("SALES_STAFF", {
       post: { [QUOTE_PRICE_CHECK.path]: () => answer([tier("SKU", 20, "COST_EXPIRED", false)]) },
     });

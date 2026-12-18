@@ -5,7 +5,7 @@ import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -26,7 +26,7 @@ describe("old requests with unapproved designs (owner 2026-12-05)", () => {
         get: {
           [`/quotes/${QUOTE_ID}`]: () => ({
             ...QUOTE_ACCEPTED,
-            ...FREIGHT_READY,
+            ...DEAL_READY,
             status,
             priceReviewPending: pending,
             priceCheck: { needsApproval: false, lines: [] },

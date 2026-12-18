@@ -10,8 +10,6 @@ export const QUOTE_FORM_PRICING_LABELS = {
   /** A verdict this screen does not know yet: the send decides. */
   unknownVerdict: "Kiểm khi gửi",
   price: {
-    /** A blank price: the BE saves the suggested price (QuoteService.suggestedTiers). */
-    bySuggestion: (price: string) => `Theo đề xuất ${price}`,
     noSuggestion: "Chưa có giá đề xuất",
   },
   summary: {
