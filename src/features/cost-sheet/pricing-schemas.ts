@@ -103,6 +103,8 @@ export const costingFactsSchema = z.object({
   ),
   warehouse: placeRefSchema,
   productionNote: z.string().nullish(),
+  /** HOP-DONG-API-L6 §F(1): lý do Sale ghi khi có dòng dưới MOQ. */
+  belowMoqNote: z.string().nullish(),
   producers: z.array(placeRefSchema),
   lines: z.array(costingFactsLineSchema),
   totals: z.object({

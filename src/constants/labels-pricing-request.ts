@@ -162,6 +162,8 @@ export const PRICING_REQUEST_DETAIL_LABELS = {
   revisionsTitle: "Các bản",
   historyTitle: "Lịch sử phương án",
   salesNote: "Ghi chú của Sale",
+  /** HOP-DONG-API-L6 §F(1): lý do Sale ghi khi có dòng dưới MOQ. */
+  belowMoqNote: "Dưới tối thiểu",
   productionNote: "Ghi chú sản xuất",
   returned: (by: string, reason: string) => `${by} trả lại: ${reason}`,
   cancelled: (by: string, reason: string) => `${by} huỷ: ${reason}`,

@@ -82,6 +82,7 @@ const body = {
   deliveryDates: [],
   deliveryAddressId: "addr-mock-1",
   salesNote: null,
+  belowMoqNote: null,
   lines,
 };
 

@@ -43,6 +43,9 @@ export const PRICING_REQUEST_FORM_LABELS = {
   },
   totalCartons: (count: string) => `${count} thùng`,
   moq: (count: number) => `Tối thiểu ${count}`,
+  /** HOP-DONG-API-L6 §F(1): dòng dưới MOQ (`lines[].moq`) → bắt buộc ghi chú. */
+  belowMoq: "Dưới tối thiểu",
+  belowMoqNote: "Lý do dưới tối thiểu",
   submit: "Chốt và chuyển",
   submitRevision: "Gửi lại",
   cancel: "Huỷ",
@@ -68,12 +71,20 @@ export const PRICING_REQUEST_FORM_LABELS = {
     noteMax: "Tối đa 1000 ký tự",
     reasonRequired: "Nhập lý do",
     reasonMax: "Tối đa 500 ký tự",
+    belowMoqNoteRequired: "Nhập lý do dưới tối thiểu",
+    belowMoqNoteMax: "Tối đa 500 ký tự",
   },
 } as const;
 
 export const PRICING_ROUTE_LABELS = {
   pageTitle: "Khoá phương án",
-  facts: { cartons: "Tổng thùng", volume: "Thể tích", weight: "Khối lượng", deliverTo: "Giao tới" },
+  facts: {
+    cartons: "Tổng thùng",
+    volume: "Thể tích",
+    weight: "Khối lượng",
+    deliverTo: "Giao tới",
+    belowMoqNote: "Dưới tối thiểu",
+  },
   warehouse: "Kho xuất",
   warehousePick: "Chọn kho…",
   warehouseSearch: "Tìm kho…",
@@ -220,4 +231,5 @@ export const PRICING_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = 
   CUSTOMER_NOT_ACTIVE: "Khách đang ngừng.",
   SKU_NOT_ACTIVE: "Có SKU đã ngừng.",
   OPTIMISTIC_LOCK: "Dữ liệu vừa đổi, đã tải lại.",
+  PRICING_REQUEST_BELOW_MOQ_NOTE_REQUIRED: "Có dòng dưới tối thiểu: nhập lý do.",
 };

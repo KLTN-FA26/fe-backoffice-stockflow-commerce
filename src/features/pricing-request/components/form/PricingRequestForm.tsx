@@ -26,6 +26,7 @@ export function PricingRequestForm({
   submitLabel,
   pending,
   error,
+  serverErrors,
   wish,
   notes,
   customerLocked,
@@ -36,6 +37,8 @@ export function PricingRequestForm({
   submitLabel: string;
   pending: boolean;
   error?: string | null;
+  /** Lỗi BE theo ô (`pricingFieldErrors`) — gộp dưới lỗi kiểm tại chỗ. */
+  serverErrors?: Record<string, string>;
   wish?: string | null;
   notes?: readonly string[];
   customerLocked: boolean;
@@ -43,7 +46,8 @@ export function PricingRequestForm({
 }) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [localErrors, setErrors] = useState<Record<string, string>>({});
+  const errors = { ...serverErrors, ...localErrors };
   const change = (patch: Partial<PricingRequestFormValues>) =>
     setForm((current) => ({ ...current, ...patch }));
   const submit = () => {

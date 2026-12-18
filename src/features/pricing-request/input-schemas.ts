@@ -15,6 +15,10 @@ import { toLocalIsoDate } from "@/lib/format/date";
 const E = PRICING_REQUEST_FORM_LABELS.errors;
 
 export const todayVn = () => toLocalIsoDate(new Date().toISOString());
+
+/** HOP-DONG-API-L6 §F(1): dưới MOQ = MOQ biết (`lines[].moq` của prefill, bậc giá đầu, đơn vị thùng) và số thùng ít hơn. */
+export const belowMoq = (line: { moq: number | null; cartons: number }) =>
+  line.moq != null && line.cartons > 0 && line.cartons < line.moq;
 const notPast = (day: string) => day >= todayVn();
 
 export const formLineSchema = z.object({
@@ -42,6 +46,7 @@ export const pricingRequestFormSchema = z
     deliveryDates: z.array(z.string()),
     salesNote: z.string().max(LIM.salesNoteMax, E.noteMax),
     revisionReason: z.string().max(LIM.reasonMax, E.reasonMax).nullable(),
+    belowMoqNote: z.string().max(LIM.belowMoqNoteMax, E.belowMoqNoteMax),
     lines: z.array(formLineSchema).min(1, E.linesRequired).max(LIM.maxLines, E.linesMax),
   })
   .superRefine((form, ctx) => {
@@ -72,6 +77,9 @@ export const pricingRequestFormSchema = z
       ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datePast });
     if (dates.some((day, index) => index > 0 && day <= dates[index - 1]))
       ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datesOrder });
+    // HOP-DONG-API-L6 §F(1): dòng dưới MOQ không bị chặn nhưng phải ghi lý do (BE 400 PRICING_REQUEST_BELOW_MOQ_NOTE_REQUIRED)
+    if (form.lines.some(belowMoq) && form.belowMoqNote.trim() === "")
+      ctx.addIssue({ code: "custom", path: ["belowMoqNote"], message: E.belowMoqNoteRequired });
     if (form.revisionReason !== null && form.revisionReason.trim() === "")
       ctx.addIssue({ code: "custom", path: ["revisionReason"], message: E.reasonRequired });
   });

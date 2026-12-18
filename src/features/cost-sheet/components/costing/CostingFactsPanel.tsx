@@ -80,6 +80,11 @@ export function CostingFactsPanel({ facts }: { facts: CostingFacts }) {
           <Fact label={F.productionNote} wide>
             <span className="whitespace-pre-line">{facts.productionNote ?? DASH}</span>
           </Fact>
+          {facts.belowMoqNote && (
+            <Fact label={F.belowMoqNote} wide>
+              <span className="whitespace-pre-line">{facts.belowMoqNote}</span>
+            </Fact>
+          )}
         </FactGroup>
         <DataTable
           data={facts.batches}

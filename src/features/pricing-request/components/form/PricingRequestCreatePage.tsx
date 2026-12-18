@@ -18,7 +18,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
 
 import { useDesiredBatchCount } from "../../customer-wish";
-import { pricingErrorMessage } from "../../errors";
+import { pricingErrorMessage, pricingFieldErrors } from "../../errors";
 import { useCreatePricingRequest } from "../../mutations";
 import { usePricingRequestPrefill } from "../../queries";
 import { bodyFromForm, formFromDraft, requestLabel, withDesiredBatches } from "../../selectors";
@@ -92,6 +92,7 @@ function CreateContent() {
         submitLabel={F.submit}
         pending={create.isPending}
         error={create.isError ? pricingErrorMessage(create.error) : null}
+        serverErrors={create.isError ? pricingFieldErrors(create.error) : undefined}
         wish={wishedBatches ? `${F.customerWish}: ${F.wishBatches(wishedBatches)}` : null}
         notes={notes}
         customerLocked={hasSource}

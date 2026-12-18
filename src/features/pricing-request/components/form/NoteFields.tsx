@@ -7,9 +7,14 @@ import { FormField } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { belowMoq } from "../../input-schemas";
+
 import type { PricingRequestFormValues } from "../../input-schemas";
 
-/** Ghi chú cho Điều phối, và lý do sửa khi gửi lại bản sửa. */
+/**
+ * Ghi chú cho Điều phối, lý do dưới tối thiểu (HOP-DONG-API-L6 §F(1): bắt buộc khi có dòng dưới MOQ; hiện cả khi BE báo
+ * thiếu hoặc bản cũ đã có lý do — bản sửa không biết MOQ), và lý do sửa khi gửi lại bản sửa.
+ */
 export function NoteFields({
   form,
   errors,
@@ -34,6 +39,23 @@ export function NoteFields({
           onChange={(event) => onChange({ salesNote: event.target.value })}
         />
       </FormField>
+      {(form.lines.some(belowMoq) || form.belowMoqNote !== "" || !!errors.belowMoqNote) && (
+        <FormField
+          id="pricing-below-moq"
+          label={F.belowMoqNote}
+          required={form.lines.some(belowMoq) || !!errors.belowMoqNote}
+          error={errors.belowMoqNote}
+          className="col-span-2"
+        >
+          <Input
+            id="pricing-below-moq"
+            aria-required={form.lines.some(belowMoq) || !!errors.belowMoqNote}
+            value={form.belowMoqNote}
+            maxLength={PRICING_REQUEST_LIMITS.belowMoqNoteMax}
+            onChange={(event) => onChange({ belowMoqNote: event.target.value })}
+          />
+        </FormField>
+      )}
       {form.revisionReason !== null && (
         <FormField
           id="pricing-reason"

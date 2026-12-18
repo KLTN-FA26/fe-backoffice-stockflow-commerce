@@ -110,6 +110,7 @@ export const pricingRequestSchema = z.object({
   deliveryDates: z.array(z.string()),
   deliveryAddress: deliveryAddressSchema,
   salesNote: omittedOrNull(z.string()),
+  belowMoqNote: omittedOrNull(z.string()),
   lines: z.array(pricingRequestLineSchema),
   batches: z.array(
     z.object({

@@ -31,6 +31,7 @@ import {
   rowOf,
   viewOf,
 } from "./mock-pricing-request-store";
+import { belowMoqRefusal, mockMoqOf } from "./mock-pricing-moq";
 import { mockQuoteRequestPrefill } from "./mock-routes-project-quote-requests";
 import { registerRouteChangeMockRoutes } from "./mock-routes-route-changes";
 import {
@@ -103,6 +104,7 @@ function routingView(request: MockPricingRequest) {
     prefill: null,
     currentRoute: request.route,
     routeHistory: request.routeHistory,
+    belowMoqNote: request.belowMoqNote ?? null,
   };
 }
 
@@ -206,6 +208,7 @@ export function registerPricingRequestMockRoutes(): void {
       const line = (sku: string, cartons: number) => ({
         sku,
         unitsPerCarton: wf02Sku(sku)?.unitsPerCarton ?? 1000,
+        moq: mockMoqOf(sku),
         cartons,
         batchCartons: evenSplitOf(cartons, batchCount),
       });
@@ -259,8 +262,11 @@ export function registerPricingRequestMockRoutes(): void {
         lines: MockPricingRequest["lines"];
         requotedFromQuoteId?: string | null;
         requotedFromOrderId?: string | null;
+        belowMoqNote?: string | null;
       };
       if (!body.lines?.length) return fail(400, "PRICING_REQUEST_LINES_INVALID", "lines");
+      const moqRefusal = belowMoqRefusal(body.lines, body.belowMoqNote);
+      if (moqRefusal) return moqRefusal;
       const created = newMockPricingRequest({
         ...body,
         customerName: mockCustomerName(body.customerId),
@@ -268,6 +274,7 @@ export function registerPricingRequestMockRoutes(): void {
       Object.assign(created, {
         requotedFromQuoteId: body.requotedFromQuoteId ?? null,
         requotedFromOrderId: body.requotedFromOrderId ?? null,
+        belowMoqNote: body.belowMoqNote?.trim() || null,
       });
       return ok(viewOf(created), 201);
     }),
@@ -284,7 +291,13 @@ export function registerPricingRequestMockRoutes(): void {
     permissionGuard(PRICING_REQUEST_PERMISSIONS.create, () => {
       const request = lockedRequest(config, "REVISE");
       if (isResponse(request)) return request;
-      const body = bodyOf(config) as { batchCount: number; lines: MockPricingRequest["lines"] };
+      const body = bodyOf(config) as {
+        batchCount: number;
+        lines: MockPricingRequest["lines"];
+        belowMoqNote?: string | null;
+      };
+      const moqRefusal = belowMoqRefusal(body.lines ?? [], body.belowMoqNote);
+      if (moqRefusal) return moqRefusal;
       const next = newMockPricingRequest({
         ...body,
         customerId: String(request.customerId),
@@ -292,6 +305,7 @@ export function registerPricingRequestMockRoutes(): void {
         source: String(request.source),
         revisionOf: request,
       });
+      next.belowMoqNote = body.belowMoqNote?.trim() || null;
       Object.assign(request, {
         status: "SUPERSEDED",
         supersededById: next.id,

@@ -75,6 +75,7 @@ export function PricingRequestFacts({ request }: { request: PricingRequest }) {
 function Notes({ request }: { request: PricingRequest }) {
   const lines = [
     request.salesNote ? `${D.salesNote}: ${request.salesNote}` : null,
+    request.belowMoqNote ? `${D.belowMoqNote}: ${request.belowMoqNote}` : null,
     request.route?.productionNote ? `${D.productionNote}: ${request.route.productionNote}` : null,
     request.returned ? D.returned(request.returned.by.name, request.returned.reason) : null,
     request.cancelled ? D.cancelled(request.cancelled.by.name, request.cancelled.reason) : null,

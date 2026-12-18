@@ -62,6 +62,7 @@ export function RoutingHeader({
           {view.totalVolumeM3 == null ? "—" : formatNumber(view.totalVolumeM3)}
         </Fact>
         <Fact label={R.facts.deliverTo}>{view.deliveryAddress.label}</Fact>
+        {view.belowMoqNote && <Fact label={R.facts.belowMoqNote}>{view.belowMoqNote}</Fact>}
       </FactGrid>
       <FormField
         id="route-warehouse"

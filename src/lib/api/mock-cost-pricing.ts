@@ -215,6 +215,7 @@ export function mockCostingFacts(id: string) {
     batches,
     warehouse,
     productionNote: "In trước đợt 1, giữ khuôn cho đợt 2",
+    belowMoqNote: typeof request?.belowMoqNote === "string" ? request.belowMoqNote : null,
     producers: [PRODUCER],
     lines,
     totals: {

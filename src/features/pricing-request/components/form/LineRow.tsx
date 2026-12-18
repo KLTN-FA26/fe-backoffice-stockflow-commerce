@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/format";
 
 import { Input } from "@/components/ui/input";
 
+import { belowMoq } from "../../input-schemas";
 import { evenSplit } from "../../selectors";
 
 import type { PricingRequestFormValues } from "../../input-schemas";
@@ -36,6 +37,7 @@ export function LineRow({
         {line.moq != null && (
           <span className="text-ink-tertiary block text-xs">{F.moq(line.moq)}</span>
         )}
+        {belowMoq(line) && <span className="text-warning-ink block text-xs">{F.belowMoq}</span>}
       </td>
       <td className="py-2 pr-2 text-right font-mono">{formatNumber(line.unitsPerCarton)}</td>
       <td className="py-2 pr-2">

@@ -44,6 +44,7 @@ export function pricingRequest(patch: Partial<PricingRequest> = {}): PricingRequ
       label: "12 Lê Lợi, Quận 1",
     },
     salesNote: null,
+    belowMoqNote: null,
     lines: [
       {
         id: "l-1",

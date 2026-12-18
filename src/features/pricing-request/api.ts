@@ -103,6 +103,8 @@ export interface PricingRequestBody {
   deliveryDates: string[];
   deliveryAddressId: string;
   salesNote: string | null;
+  /** HOP-DONG-API-L6 §F(1): lý do có dòng dưới MOQ (tối đa 500); null khi không có. */
+  belowMoqNote: string | null;
   lines: PricingRequestLineBody[];
 }
 

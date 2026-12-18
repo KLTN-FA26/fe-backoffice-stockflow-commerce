@@ -92,6 +92,8 @@ export const routingViewSchema = z.object({
   ),
   currentRoute: omittedOrNull(routeSchema),
   routeHistory: z.array(routeVersionSchema),
+  /** HOP-DONG-API-L6 §F(1): lý do Sale ghi khi có dòng dưới MOQ. */
+  belowMoqNote: omittedOrNull(z.string()),
 });
 
 export const routeChangeStatusSchema = z.enum(ROUTE_CHANGE_STATUSES);

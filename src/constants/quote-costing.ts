@@ -279,6 +279,8 @@ export const PRICING_REQUEST_LIMITS = {
   maxCartons: 1_000_000,
   salesNoteMax: 1000,
   reasonMax: 500,
+  /** HOP-DONG-API-L6 §F(1): `belowMoqNote`. */
+  belowMoqNoteMax: 500,
   productionNoteMax: 1000,
   routeChangeReasonMax: 1000,
   costNoteMax: 500,

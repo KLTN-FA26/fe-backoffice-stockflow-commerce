@@ -13,7 +13,7 @@ import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
 
-import { pricingErrorMessage } from "../../errors";
+import { pricingErrorMessage, pricingFieldErrors } from "../../errors";
 import { pricingRequestActions } from "../../lifecycle";
 import { useRevisePricingRequest } from "../../mutations";
 import { usePricingRequest } from "../../queries";
@@ -42,6 +42,7 @@ function ReviseContent({ id }: { id: string }) {
         submitLabel={F.submitRevision}
         pending={revise.isPending}
         error={revise.isError ? pricingErrorMessage(revise.error) : null}
+        serverErrors={revise.isError ? pricingFieldErrors(revise.error) : undefined}
         customerLocked
         onSubmit={(values) =>
           revise.mutate(

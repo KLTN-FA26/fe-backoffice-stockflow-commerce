@@ -40,6 +40,7 @@ export const COSTING_LABELS = {
     warehouse: "Kho xuất",
     producers: "Xưởng in",
     productionNote: "Ghi chú sản xuất",
+    belowMoqNote: "Dưới tối thiểu",
     totals: "Tổng",
     totalCartons: (n: string) => `${n} thùng`,
     totalUnits: (n: string) => `${n} cái`,

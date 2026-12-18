@@ -67,6 +67,7 @@ export function formFromDraft(draft: PricingRequestDraft): PricingRequestFormVal
     deliveryDates: draft.deliveryDates,
     salesNote: "",
     revisionReason: null,
+    belowMoqNote: "",
     lines: draft.lines.map((line) => ({
       sku: line.sku,
       designId: line.designId ?? null,
@@ -110,6 +111,7 @@ export function formFromRequest(request: PricingRequest): PricingRequestFormValu
     deliveryDates: request.deliveryDates,
     salesNote: request.salesNote ?? "",
     revisionReason: "",
+    belowMoqNote: request.belowMoqNote ?? "",
     lines: request.lines.map((line) => ({
       sku: line.sku,
       designId: line.designId ?? null,
@@ -130,6 +132,7 @@ export function bodyFromForm(form: PricingRequestFormValues): PricingRequestBody
     deliveryDates: form.deliveryDates.filter(Boolean),
     deliveryAddressId: form.deliveryAddressId,
     salesNote: form.salesNote.trim() || null,
+    belowMoqNote: form.belowMoqNote.trim() || null,
     lines: form.lines.map((line) => ({
       sku: line.sku,
       designId: line.designId,
