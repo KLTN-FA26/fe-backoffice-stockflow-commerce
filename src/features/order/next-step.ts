@@ -139,16 +139,17 @@ export function orderNextStep(
       : { actor: "warehouse", text: L.release.waiting(seq), action: null };
 
   if (readiness.reason === "NO_SHIPPING_WAREHOUSE") {
+    // HOP-DONG-API 18/12 §8.2: chọn kho tay chỉ còn ở đơn không có yêu cầu xin giá, quyền chuyển sang Điều phối.
     // UI-only — Backend phải re-check (PUT /orders/{id}/shipping-warehouse, BR-22)
     if (can(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update))
       return {
-        actor: "sales",
+        actor: "coordinator",
         text: L.chooseWarehouse.doing,
         action: { kind: "choose-warehouse" },
       };
     return canRelease
-      ? notYet("sales")
-      : { actor: "sales", text: L.chooseWarehouse.waiting, action: null };
+      ? notYet("coordinator")
+      : { actor: "coordinator", text: L.chooseWarehouse.waiting, action: null };
   }
 
   if (readiness.reason === "ORDER_STOCK_NOT_HELD") {

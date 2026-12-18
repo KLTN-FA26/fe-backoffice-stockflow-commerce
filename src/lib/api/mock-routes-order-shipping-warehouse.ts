@@ -7,12 +7,14 @@
  *   thành đơn (vắng khi không có). ASSUMPTION (mock-only): kho báo giá lấy từ kho của module kho, danh sách kho ở đây từ
  *   mock-data — hai bộ id khác nhau, nên ở mock kho báo giá không nằm trong danh sách (như một kho đã ngừng hoạt động).
  * - GET /orders/:id/stock-coverage — `sales-order-shipping-warehouses:READ`: đã giữ bao nhiêu thùng theo dòng.
+ * - GET /orders/:id/route — `sales-orders:READ` (HOP-DONG-API 18/12 §8.1). ASSUMPTION (mock-only): đơn mock không có yêu
+ *   cầu xin giá → `fromRoute: false`, kho là kho đã chọn tay (vắng khi chưa chọn).
  * - PUT /orders/:id/shipping-warehouse {warehouseId} — `sales-order-shipping-warehouses:UPDATE`. Thứ tự kiểm như BE: quyền →
  *   body → 404 đơn → 404 WAREHOUSE_NOT_FOUND → 409 ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED (không phải đơn Confirmed) → 409
  *   ORDER_SHIPPING_WAREHOUSE_LOCKED (đã giữ hàng ở kho khác). Chọn xong giữ phần có sẵn và trả tình trạng giữ hàng.
  */
 
-import { ORDER_SHIPPING_WAREHOUSE_PERMISSIONS } from "@/constants";
+import { ORDER_PERMISSIONS, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
 import { findFlowOrder } from "./mock-order-flow";
@@ -93,6 +95,23 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
       warehouses,
       // Quyết định chủ dự án 2026-12-06: kho báo giá đã tính phí; vắng khi đơn không từ báo giá / báo giá không có kho
       quotedWarehouse: mockQuotedWarehouseOf(order.orderId),
+    });
+  });
+
+  registerMockRoute("GET", "/orders/:id/route", async (config) => {
+    if (!(await hasMockPermission(ORDER_PERMISSIONS.read))) return forbidden();
+    const order = await findOrder(pathParams(config).id ?? "");
+    if (!order) return notFound();
+    const chosenId = chosenShippingOf(order.orderId)?.warehouseId;
+    const warehouse = (await activeWarehouses()).find((w) => w.warehouseId === chosenId);
+    return ok({
+      orderId: order.orderId,
+      fromRoute: false,
+      warehouse: warehouse
+        ? { id: warehouse.warehouseId, code: warehouse.code, name: warehouse.name }
+        : null,
+      shippingWarehouseChosen: !!warehouse,
+      lines: order.lines.map((line) => ({ orderLineId: line.lineId, sku: line.sku })),
     });
   });
 

@@ -1,5 +1,6 @@
 /**
- * Kho xuất của đơn — Sale chọn kho và giữ hàng (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3, BR-21, BR-22,
+ * Kho xuất của đơn — chọn kho và giữ hàng (từ 18/12 chỉ đơn không có yêu cầu xin giá, do Điều phối chọn; đơn từ yêu cầu
+ * xin giá lấy kho của phương án đã khoá — HOP-DONG-API 18/12 §8.2) (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3, BR-21, BR-22,
  * BR-25): mỗi đơn có đúng một kho xuất; chọn xong hệ thống giữ ở kho đó nguyên thùng, phần có sẵn, không hạn; phần thiếu
  * được giữ tiếp khi hàng nhập kho. Chọn kho thiếu chỗ cho phần phải sản xuất chỉ bị cảnh báo, không bị chặn.
  */
@@ -25,8 +26,8 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   card: {
     title: "Kho xuất",
     none: "Chưa chọn kho xuất",
-    noneHint:
-      "Chọn kho xuất để giữ hàng cho đơn. Quản lý kho chỉ ra lệnh xuất kho được khi đơn đã giữ đủ thùng ở kho xuất.",
+    /** Đơn không có yêu cầu xin giá: Điều phối chọn kho (HOP-DONG-API 18/12 §8.2). */
+    noneHint: "Chờ chọn kho",
     /** Có tên (BE#488) thì "Kho xuất: Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
     chosen: (code: string, name?: string | null) =>
       name && name !== code ? `Kho xuất: ${name} (${code})` : `Kho xuất: ${code}`,

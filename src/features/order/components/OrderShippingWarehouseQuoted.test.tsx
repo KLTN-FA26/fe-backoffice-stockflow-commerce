@@ -51,7 +51,7 @@ const NOT_HELD = apiCoverage(
 );
 
 async function openWith(options: unknown, button = "Chọn kho xuất", coverage: unknown = NOT_HELD) {
-  mockOrderApiGet(SHIPPING_PERMISSION_SETS.sale, {
+  mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
     [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
     [HISTORY_PATH]: () => [],
     [COVERAGE_PATH]: () => coverage,
