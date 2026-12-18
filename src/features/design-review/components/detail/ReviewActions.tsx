@@ -27,6 +27,7 @@ import { ReturnDialog } from "./ReturnDialog";
 
 import type { DecideDesignMutation } from "@/features/design-review/mutations";
 import type { ApproveConfirm } from "@/features/design-review/schemas-approve";
+import type { DesignPlateChoice } from "@/features/design-review/schemas-plate";
 import type { DesignReturnExtras } from "@/features/design-review/schemas-return";
 import type { Design } from "@/features/design-review/types";
 
@@ -70,7 +71,10 @@ export function ReviewActions({
     setReturnHint(hint);
     setDialog(next);
   };
-  const send = (input: unknown, extras: Partial<DesignReturnExtras> & ApproveConfirm = {}) => {
+  const send = (
+    input: unknown,
+    extras: Partial<DesignReturnExtras> & ApproveConfirm & { plateChoice?: DesignPlateChoice } = {},
+  ) => {
     const parsed = designDecisionInputSchema.safeParse(input);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? null);
@@ -93,7 +97,9 @@ export function ReviewActions({
             return;
           }
           setError(message);
-          if (failure instanceof ApiError) setFieldErrors(failure.fieldErrors);
+          // PLATE_SET_INVALID names `cost` / `plateCount` of the plate choice, not the print fields of the same names.
+          if (failure instanceof ApiError && failure.code !== "PLATE_SET_INVALID")
+            setFieldErrors(failure.fieldErrors);
         },
       },
     );

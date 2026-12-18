@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,14 @@ import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ReviewRoundDetail, ReviewRoundList } from "..";
 import { pendingInRound, roundProgress } from "../selectors";
-import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN, skuCheckRoute } from "./fixtures";
+import {
+  CUSTOMER,
+  CUSTOMER_ID,
+  PENDING_DESIGN,
+  PLATE_OPTIONS_REVISION,
+  plateOptionsRoute,
+  skuCheckRoute,
+} from "./fixtures";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -58,19 +65,26 @@ function round(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function open(post: Record<string, () => unknown> = {}, data: unknown = round()) {
+function open(
+  post: Record<string, () => unknown> = {},
+  data: unknown = round(),
+  plateOptions: Record<string, unknown> = {},
+) {
   const ids = (data as { designs?: { designId: string }[] }).designs?.map((d) => d.designId) ?? [];
   const api = mockApi("PRODUCTION_COORDINATOR", {
     get: {
       [roundUrl]: () => data,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       ...Object.assign({}, ...ids.map((id) => skuCheckRoute(id))),
+      ...Object.assign({}, ...ids.map((id) => plateOptionsRoute(id, plateOptions[id]))),
     },
     post,
   });
   renderScreen(<ReviewRoundDetail roundId={ROUND_ID} />, "PRODUCTION_COORDINATOR");
   return api;
 }
+
+const NEW_PLATES = { kind: "NEW", cost: 1200000 };
 
 const approveAllButton = () => screen.findByRole("button", { name: /Duyệt tất cả/ });
 /** Bảng "Thiết kế trong vòng" (dữ liệu chính của trang, hiện thẳng). */
@@ -91,10 +105,16 @@ function mockTaken(api: ReturnType<typeof mockApi>, taken: string) {
   });
 }
 
-/** Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`) rồi chờ BE kiểm xong (nút bật). */
+/**
+ * Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`) và giá khuôn của từng thiết kế (NEW là
+ * lựa chọn duy nhất, đã chọn sẵn) rồi chờ BE kiểm xong (nút bật).
+ */
 async function fillAllSkus(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
   const inputs = within(dialog).getAllByRole("textbox", { name: /^SKU riêng của khách — / });
   for (const [i, input] of inputs.entries()) await user.type(input, `T${i}`);
+  const costs = await within(dialog).findAllByRole("textbox", { name: /Giá khuôn/ });
+  // A change event per field: typing 20 amounts key by key outlasts the test's time limit.
+  for (const cost of costs) fireEvent.change(cost, { target: { value: "1200000" } });
   await waitFor(
     () => expect(within(dialog).getByRole("button", { name: "Duyệt tất cả" })).toBeEnabled(),
     { timeout: 3000 },
@@ -256,8 +276,8 @@ describe("Chi tiết vòng duyệt", () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(approvalsUrl, {
         designs: [
-          { id: D1, version: 7, customerSku: "CUP-12OZ-WHT-T0" },
-          { id: D2, version: 9, customerSku: "CUP-12OZ-WHT-T1" },
+          { id: D1, version: 7, customerSku: "CUP-12OZ-WHT-T0", plateChoice: NEW_PLATES },
+          { id: D2, version: 9, customerSku: "CUP-12OZ-WHT-T1", plateChoice: NEW_PLATES },
         ],
       }),
     );
@@ -407,7 +427,8 @@ describe("Chi tiết vòng duyệt", () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     const body = api.post.mock.calls[0]?.[1] as { designs: { id: string }[] };
     expect(body.designs.map((d) => d.id)).toEqual(ids.slice(0, 20));
-  });
+    // 20 rows, each with its SKU and plate fields: typing them takes longer than the default 5 s.
+  }, 15_000);
 
   it("kết quả lần duyệt trước biến mất khi lần sau hết giờ (vòng đã được tải lại)", async () => {
     vi.spyOn(toast, "warning").mockImplementation(() => undefined);
@@ -463,6 +484,87 @@ describe("Chi tiết vòng duyệt", () => {
     ).toBeInTheDocument();
     expect(confirm).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("KE-HOACH 3.11.4: mỗi thiết kế chọn khuôn riêng; chưa chọn thì không bấm được, gửi plateChoice của từng bản", async () => {
+    const api = open({ [approvalsUrl]: () => ({ outcomes: [], round: round() }) }, round(), {
+      [D2]: PLATE_OPTIONS_REVISION,
+    });
+    const user = userEvent.setup();
+    await user.click(await approveAllButton());
+    const dialog = await screen.findByRole("dialog");
+    const [a, b] = within(dialog).getAllByRole("textbox", { name: /^SKU riêng của khách — / });
+    await user.type(a as HTMLElement, "T0");
+    await user.type(b as HTMLElement, "T1");
+    // Ly A: only NEW offered, chosen already; Ly B (a revision): three kinds, nothing chosen.
+    const groupB = await within(dialog).findByRole("radiogroup", { name: "Khuôn — Ly B" });
+    expect(within(groupB).getByRole("radio", { name: "Dùng lại khuôn cũ" })).not.toBeChecked();
+    expect(
+      within(dialog).getByText(/Mã cũ CUP-12OZ-WHT-OLD · Đang dùng · Nhà in Minh Phát/),
+    ).toBeInTheDocument();
+    await user.type(within(dialog).getByRole("textbox", { name: /Giá khuôn/ }), "900000");
+    const confirm = within(dialog).getByRole("button", { name: "Duyệt tất cả" });
+    await waitFor(() => expect(within(dialog).queryByText("Đang kiểm tra SKU…")).toBeNull(), {
+      timeout: 2000,
+    });
+    expect(confirm).toBeDisabled();
+    await user.click(within(groupB).getByRole("radio", { name: "Dùng lại khuôn cũ" }));
+    await waitFor(() => expect(confirm).toBeEnabled(), { timeout: 3000 });
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(approvalsUrl, {
+        designs: [
+          {
+            id: D1,
+            version: 7,
+            customerSku: "CUP-12OZ-WHT-T0",
+            plateChoice: { kind: "NEW", cost: 900000 },
+          },
+          {
+            id: D2,
+            version: 9,
+            customerSku: "CUP-12OZ-WHT-T1",
+            plateChoice: { kind: "REUSE_PARENT" },
+          },
+        ],
+      }),
+    );
+  });
+
+  it("PLATE_CHOICE_NOT_ALLOWED của một thiết kế → dòng kết quả nói bằng tiếng Việt, không câu tiếng Anh của BE", async () => {
+    vi.spyOn(toast, "error").mockImplementation(() => "");
+    open({
+      [approvalsUrl]: () => ({
+        outcomes: [
+          { designId: D1, outcome: "APPROVED" },
+          {
+            designId: D2,
+            outcome: "NOT_APPROVED",
+            errorCode: "PLATE_CHOICE_NOT_ALLOWED",
+            message: "Plate choice REUSE_PARENT is not available: PARENT_SET_EXPIRED",
+          },
+        ],
+        round: round({
+          designs: [
+            {
+              designId: D1,
+              design: design(D1, "Ly A", { status: "APPROVED" }),
+              outcome: "APPROVED",
+            },
+            { designId: D2, design: design(D2, "Ly B", { version: 9 }) },
+          ],
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+    await runApproveAll(user);
+    const result = await screen.findByRole("region", { name: "Kết quả duyệt tất cả" });
+    expect(
+      within(rowWith(result, "Ly B")).getByText(
+        "Lựa chọn khuôn này không còn dùng được — chọn lại.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(result).queryByText(/Plate choice/)).not.toBeInTheDocument();
   });
 
   it("vòng đã đóng → không có nút Duyệt tất cả", async () => {
