@@ -156,7 +156,9 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
     "GET /orders/:id/completion-hold",
     "POST /orders/:id/completion-hold",
     "POST /orders/:id/completion-hold/release",
-    // Kho xuất của đơn — Sale chọn kho và giữ hàng (`mock-routes-order-shipping-warehouse.ts`, docs 17 §4.2 bước 2-3)
+    // Kho xuất của đơn — Điều phối chọn kho và giữ hàng (`mock-routes-order-shipping-warehouse.ts`, docs 17 §4.2 bước 2-3);
+    // phương án đã khoá của đơn (HOP-DONG-API 18/12 §8.1)
+    "GET /orders/:id/route",
     "GET /orders/:id/shipping-warehouse/options",
     "GET /orders/:id/stock-coverage",
     "PUT /orders/:id/shipping-warehouse",
