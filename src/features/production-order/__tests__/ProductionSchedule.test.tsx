@@ -501,7 +501,11 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       windowEnd: "2026-12-12",
     });
 
-    function setupQueue(batches = [BATCH_A, BATCH_B], extra: Record<string, () => unknown> = {}) {
+    function setupQueue(
+      batches = [BATCH_A, BATCH_B],
+      extra: Record<string, () => unknown> = {},
+      create: () => unknown = () => productionOrder({ id: "po-new", code: "PRD-NEW-01" }),
+    ) {
       const user = userEvent.setup();
       const spies = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
         get: {
@@ -509,7 +513,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
           "/producers": () => bePage([producerDto]),
           ...extra,
         },
-        post: { "/production-orders": () => productionOrder({ id: "po-new", code: "PRD-NEW-01" }) },
+        post: { "/production-orders": create },
       });
       renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
       return { user, ...spies };
@@ -538,6 +542,27 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       expect(screen.queryByRole("button", { name: /Thao tác — SO/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(post).not.toHaveBeenCalled();
+    });
+
+    it("đơn vị không in được cách in của dòng (409 PRODUCER_PRINT_METHOD_NOT_DECLARED) → liệt kê từng dòng + cách in", async () => {
+      const { user } = setupQueue([BATCH_A], {}, () => {
+        throw new ApiError(409, "PRODUCER_PRINT_METHOD_NOT_DECLARED", "x", undefined, undefined, undefined, undefined, {
+          sku: "LY-GIAY-DEMO-12OZ-XANH",
+          printMethod: "SCREEN",
+          producer: "Nhà in Minh Phát",
+          lines: [
+            { sku: "LY-GIAY-DEMO-12OZ-XANH", printMethod: "SCREEN" },
+            { sku: "TUI-KRAFT-01", printMethod: "FLEXO" },
+          ],
+        });
+      });
+      const dialog = await openFirst(user);
+      await user.click(within(dialog).getByRole("button", { name: D.submit }));
+      expect(
+        await within(dialog).findByText(
+          /Nhà in Minh Phát chưa khai cách in của: LY-GIAY-DEMO-12OZ-XANH \(SCREEN\), TUI-KRAFT-01 \(FLEXO\)/,
+        ),
+      ).toBeInTheDocument();
     });
 
     it("chuyển đợt trong panel: 1/2 → Đợt sau → đợt kế tiếp; đầu hàng đợi không có Đợt trước", async () => {

@@ -85,6 +85,9 @@ export function FormDialogBody({
       className="flex max-h-[calc(100dvh-2rem)] min-h-0 min-w-0 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
+        // Sự kiện React lan qua portal theo cây component: hộp thoại mở từ trong một form khác (ô ma trận trong form
+        // cách in) mà không chặn thì form ngoài cũng nhận submit và chạy luồng lưu của nó.
+        e.stopPropagation();
         if (canSubmit && !isPending && !readOnly) onSubmit();
       }}
     >

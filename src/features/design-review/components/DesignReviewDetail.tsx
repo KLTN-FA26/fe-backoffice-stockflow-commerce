@@ -25,6 +25,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { DESIGN_DETAIL_COPY, DESIGN_DETAIL_LABELS } from "./copy";
 import { DesignHistoryPanel } from "./detail/DesignHistoryPanel";
+import { DesignPrintPanel } from "./detail/DesignPrintPanel";
 import { DesignOverviewPanel } from "./detail/DesignOverviewPanel";
 import { DesignPreview } from "./detail/DesignPreview";
 import { PreflightPanel } from "./detail/PreflightPanel";
@@ -99,6 +100,7 @@ function DesignReviewDetailContent({ id }: { id: string }) {
           <DesignPreview design={design} onRefresh={() => void query.refetch()} />
         </div>
         <div className="min-w-0 space-y-5 lg:col-span-3">
+          <DesignPrintPanel design={design} />
           <FilesBlocks design={design} />
         </div>
       </div>

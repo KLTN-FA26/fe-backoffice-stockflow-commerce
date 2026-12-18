@@ -4,14 +4,24 @@
  * `DesignDecisionType`, `api/DesignArtifactRole`, `service/DesignPreflight.java:126-162`, `QuoteRequestStatus`.
  */
 
-/** BE `DesignStatus`. */
-export const DESIGN_STATUSES = ["DRAFT", "PENDING_REVIEW", "APPROVED", "ARCHIVED"] as const;
+/**
+ * BE `DesignStatus` (nhánh feat/design-print-methods): khách gửi lượt → `SALES_REVIEW` (Nhân viên Sale xem trước) →
+ * Sale chuyển → `PENDING_REVIEW` (Điều phối sản xuất duyệt kỹ thuật) → `APPROVED`.
+ */
+export const DESIGN_STATUSES = [
+  "DRAFT",
+  "SALES_REVIEW",
+  "PENDING_REVIEW",
+  "APPROVED",
+  "ARCHIVED",
+] as const;
 export type DesignStatus = (typeof DESIGN_STATUSES)[number];
 
 /** Cùng giá trị với `features/chat/selectors.ts` (chat sẽ chuyển sang dùng bản này). */
 export const DESIGN_STATUS_LABELS: Readonly<Record<string, string>> = {
   DRAFT: "Bị trả lại / nháp",
-  PENDING_REVIEW: "Chờ duyệt thiết kế",
+  SALES_REVIEW: "Chờ Sale xem",
+  PENDING_REVIEW: "Chờ duyệt kỹ thuật",
   APPROVED: "Đã duyệt",
   ARCHIVED: "Đã lưu trữ",
 };
@@ -19,6 +29,7 @@ export const DESIGN_STATUS_LABELS: Readonly<Record<string, string>> = {
 /** Khoá `lib/status-map` để `StatusDot` tô đúng tone cho trạng thái thiết kế. */
 export const DESIGN_STATUS_TONE_KEY: Readonly<Record<DesignStatus, string>> = {
   DRAFT: "DRAFT",
+  SALES_REVIEW: "PENDING_APPROVAL",
   PENDING_REVIEW: "PENDING_APPROVAL",
   APPROVED: "APPROVED",
   ARCHIVED: "CLOSED",
@@ -39,7 +50,33 @@ export const DESIGN_DECISION_LABELS: Readonly<Record<string, string>> = {
   QUOTE_REQUESTED: "Yêu cầu báo giá",
   ADDED_TO_PROJECT: "Thêm vào dự án",
   REMOVED_FROM_PROJECT: "Bỏ khỏi dự án",
+  SALES_FORWARDED: "Sale chuyển duyệt kỹ thuật",
+  SALES_RETURNED: "Sale trả lại",
+  WITHDRAWN: "Khách rút lại",
 };
+
+/**
+ * Vị trí của một bản trong lượt duyệt — BE `DesignReviewRoundResponse.Design.roundState`. Màn lượt hiện giá trị này,
+ * không hiện `design.status` (bản có thể đã sang lượt sau).
+ */
+export const DESIGN_ROUND_STATES = [
+  "SALES_REVIEW",
+  "PENDING_REVIEW",
+  "APPROVED",
+  "RETURNED",
+  "WITHDRAWN",
+] as const;
+export type DesignRoundState = (typeof DESIGN_ROUND_STATES)[number];
+
+/** Kết quả cuối của một bản trong lượt (`designs[].outcome`); vắng khi còn chờ. */
+export const DESIGN_ROUND_OUTCOMES = ["APPROVED", "RETURNED", "WITHDRAWN"] as const;
+export type DesignRoundOutcome = (typeof DESIGN_ROUND_OUTCOMES)[number];
+
+/** Kết quả bước Sale (`designs[].salesOutcome`); vắng khi còn chờ Sale và luôn vắng với bản khách đã rút. */
+export const DESIGN_SALES_OUTCOMES = ["FORWARDED", "RETURNED"] as const;
+
+/** Ai trả lại bản nháp (`DesignDraftResponse.lastReturn.decision`). */
+export const DESIGN_RETURN_DECISIONS = ["SALES_RETURNED", "RETURNED"] as const;
 
 /** BE `DesignArtifactRole`. Khách gửi ba loại đầu; hướng dẫn sản xuất do hệ thống sinh khi duyệt.
  * Tên hiển thị theo docs 12 §3 (vai trò của file trong bộ file xuất, chốt lại 2026-12-01): `PRINT_READY` là
@@ -57,6 +94,11 @@ export const DESIGN_SUBMISSION_ROLES = [
   "CUSTOMER_PREVIEW",
   "PRINT_READY",
   "TECHNICAL_SPEC",
+] as const satisfies readonly DesignArtifactRole[];
+
+/** File hệ thống sinh khi Điều phối duyệt (BE `DesignReviewService` → `ProductionInstructionSheet`), không do khách gửi. */
+export const DESIGN_GENERATED_ROLES = [
+  "PRODUCTION_INSTRUCTION",
 ] as const satisfies readonly DesignArtifactRole[];
 
 export const DESIGN_ARTIFACT_ROLE_LABELS: Readonly<Record<string, string>> = {
@@ -141,9 +183,9 @@ export const DESIGN_ROUND_LABELS = {
   listTitle: "Vòng duyệt dự án",
   /** Kết quả "Duyệt tất cả" cho thiết kế BE không gửi tên (thay cho mảnh UUID). */
   unnamedDesign: "Thiết kế chưa đặt tên",
-  emptyTitle: "Chưa có vòng duyệt nào",
+  emptyTitle: "Chưa có bản Sale chuyển",
   emptyDescription:
-    "Thiết kế khách gửi duyệt qua dự án (một hoặc nhiều bản) sẽ hiện ở đây, vòng mới thay đổi trước.",
+    "Bản khách gửi qua Sale xem trước; Sale chuyển duyệt thì vòng hiện ở đây, vòng mới thay đổi trước.",
   notFoundTitle: "Không tìm thấy vòng duyệt",
   notFoundDescription: "Vòng duyệt không tồn tại hoặc đường dẫn không hợp lệ.",
   statusOpen: "Đang chờ",
@@ -154,6 +196,8 @@ export const DESIGN_ROUND_LABELS = {
   statusAll: "Tất cả",
   outcomeApproved: "Đã duyệt",
   outcomeReturned: "Đã trả lại",
+  outcomeWithdrawn: "Khách đã rút",
+  outcomeAtSales: "Chờ Sale xem",
   outcomeWaiting: "Đang chờ",
   outcomeGone: "Không còn dữ liệu",
   reviewAndDecide: "Xem & quyết định",
@@ -190,6 +234,8 @@ export const DESIGN_REASON_MAX = 2000;
 export const DESIGN_REVIEW_STORAGE_KEYS = {
   roundsConfig: "stockflow:admin:design-review-rounds:config",
   roundsColumns: "stockflow:admin:design-review-rounds:columns",
+  salesConfig: "stockflow:admin:design-sales-reviews:config",
+  salesColumns: "stockflow:admin:design-sales-reviews:columns",
   projectQuoteRequestsConfig: "stockflow:admin:design-project-quote-requests:config",
   projectQuoteRequestsColumns: "stockflow:admin:design-project-quote-requests:columns",
 } as const;

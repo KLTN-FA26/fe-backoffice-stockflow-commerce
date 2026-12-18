@@ -22,7 +22,6 @@ export const CUP_BODY: PrintConfigBody = {
   code: "CUP12-BODY",
   name: "Ly giấy 12oz - thân ly",
   minDpi: 300,
-  printColor: "FULL_COLOR",
   allowedFileFormats: ["image/png", "image/jpeg"],
   maxFileSizeMb: 50,
   allowedFontCodes: null,
@@ -85,7 +84,6 @@ export const cupWire = {
   code: "CUP12-BODY",
   name: "Ly giấy 12oz - thân ly",
   minDpi: 300,
-  printColor: "FULL_COLOR",
   allowedFileFormats: ["image/png"],
   maxFileSizeMb: 50,
   active: true,
@@ -114,7 +112,6 @@ export const cupWire = {
 /** `cupWire` parsed the way the API layer does, with `extra` fields on top (a typed DTO for selector tests). */
 export const cupDto = (extra: Partial<PrintConfigDto> = {}): PrintConfigDto => ({
   ...cupWire,
-  printColor: "FULL_COLOR",
   model: CUP,
   allowedFontCodes: null,
   printVersion: null,

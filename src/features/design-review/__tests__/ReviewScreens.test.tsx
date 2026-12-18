@@ -372,7 +372,7 @@ describe("Màn quyết định", () => {
   it("SALES_STAFF không thấy nút Duyệt/Trả lại", async () => {
     openDetail("SALES_STAFF");
     expect(await screen.findByText("Ly giấy Tết 2027")).toBeInTheDocument();
-    expect(screen.getByText("Chờ duyệt thiết kế")).toBeInTheDocument();
+    expect(screen.getByText("Chờ duyệt kỹ thuật")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Duyệt" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Trả lại" })).not.toBeInTheDocument();
   });
@@ -456,5 +456,32 @@ describe("Màn quyết định", () => {
       ),
     );
     expect(api.get).toHaveBeenCalledWith(`${printFile}/view-url`, expect.anything());
+  });
+});
+
+describe("File đã gửi — bản đã duyệt", () => {
+  it("tách file khách gửi với phiếu hướng dẫn sản xuất hệ thống tạo lúc duyệt", async () => {
+    const instruction = {
+      ...ARTIFACTS[1],
+      artifactId: "0a000000-0000-7000-8000-000000000009",
+      role: "PRODUCTION_INSTRUCTION",
+      originalName: "production_instruction.pdf",
+      storedAt: "2026-11-19T03:00:00Z",
+    };
+    mockApi("PRODUCTION_COORDINATOR", {
+      get: {
+        ...detailRoutes({ ...PENDING_DESIGN, status: "APPROVED", customerSku: "KH-LY-0001" }),
+        [`${detailUrl}/artifacts`]: () => [instruction, ...ARTIFACTS],
+      },
+    });
+    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    const panel = await filesPanel();
+    const fromCustomer = within(await within(panel).findByRole("region", { name: "Khách gửi" }));
+    expect(fromCustomer.getByText("print_ready.pdf")).toBeInTheDocument();
+    expect(fromCustomer.queryByText("production_instruction.pdf")).not.toBeInTheDocument();
+    const generated = within(within(panel).getByRole("region", { name: "Hệ thống tạo khi duyệt" }));
+    expect(generated.getByText("Hướng dẫn sản xuất")).toBeInTheDocument();
+    expect(generated.getByText("production_instruction.pdf")).toBeInTheDocument();
+    expect(generated.getByRole("button", { name: /Tải về/ })).toBeInTheDocument();
   });
 });

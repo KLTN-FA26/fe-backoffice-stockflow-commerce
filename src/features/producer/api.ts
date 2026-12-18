@@ -12,10 +12,16 @@
 import { PAGE_SIZE, PRODUCTION_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
 
-import { producerDto, producerPageDto } from "./schemas";
+import { printMethodChoiceListDto, producerDto, producerPageDto } from "./schemas";
 
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
-import type { Producer, ProducerBody, ProducerFormValues, UpdateProducerInput } from "./types";
+import type {
+  PrintMethodChoice,
+  Producer,
+  ProducerBody,
+  ProducerFormValues,
+  UpdateProducerInput,
+} from "./types";
 
 export const PRODUCERS_PATH = "/producers";
 const producerPath = (id: string) => `${PRODUCERS_PATH}/${encodeURIComponent(id)}`;
@@ -72,6 +78,11 @@ export function producerBodyOf(values: ProducerFormValues, existing?: Producer):
         ? PRODUCTION_LIMITS.leadDaysDefault
         : Number(values.standardLeadDays),
     note: optional(values.note),
+    printMethods: values.printMethods.map((method) => ({
+      id: method.id,
+      minOrderQuantity: method.minOrderQuantity === "" ? null : Number(method.minOrderQuantity),
+      leadTimeDays: method.leadTimeDays === "" ? null : Number(method.leadTimeDays),
+    })),
   };
   if (existing) return { ...common, status: values.status, version: existing.version };
   return { ...common, code: values.code.toUpperCase() };
@@ -91,5 +102,16 @@ export function producerFormValuesOf(producer?: Producer): ProducerFormValues {
       : String(PRODUCTION_LIMITS.leadDaysDefault),
     note: producer?.note ?? "",
     status: producer?.status ?? "ACTIVE",
+    printMethods: (producer?.printMethods ?? []).map((method) => ({
+      id: method.id,
+      minOrderQuantity: method.minOrderQuantity == null ? "" : String(method.minOrderQuantity),
+      leadTimeDays: method.leadTimeDays == null ? "" : String(method.leadTimeDays),
+    })),
   };
+}
+
+/** Cách in đang dùng để khai (FE-02 §B10 nguồn ô chọn; cần `product-print-methods:READ`). */
+export async function listPrintMethodChoices(signal?: AbortSignal): Promise<PrintMethodChoice[]> {
+  const { data } = await api.get<unknown>("/print-methods", { params: { status: "ACTIVE" }, signal });
+  return printMethodChoiceListDto.parse(data);
 }

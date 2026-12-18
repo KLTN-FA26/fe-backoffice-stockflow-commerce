@@ -7,6 +7,8 @@ import {
 import { SETTLEMENT_BLOCKERS, SETTLEMENT_BRANCHES } from "@/constants/labels-order-settlement";
 import { ORDER_STATUS_UNKNOWN, QUOTE_FEE_KINDS } from "@/constants/statuses";
 
+import { linePrintSchema } from "@/lib/domain/line-print";
+
 import { orderShipmentLineDtoSchema } from "./schemas";
 
 export const orderDeliveryFailureReasonSchema = z.enum([
@@ -40,6 +42,8 @@ export const orderLineSchema = z.object({
   designName: z.string().nullish(),
   /** F3: giá một thùng; vắng khi BE chưa trả / dòng không theo thùng / giá bị ẩn. */
   cartonPrice: z.number().nullish(),
+  /** FE-02 §B9: thông tin in (chỉ đọc); null khi BE không trả. */
+  print: linePrintSchema.nullish(),
 });
 
 export const orderShipmentSchema = z.object({

@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { PRODUCTION_ORDER_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
+import { linePrintSchema } from "@/lib/domain/line-print";
 
 /** BE `BigDecimal` → số JSON; nhận cả chuỗi số, chặn NaN. */
 const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.number());
@@ -26,6 +27,8 @@ export const productionOrderLineDto = z.object({
   printFileChecksum: z.string().nullish(),
   packingRequirements: z.string().nullish(),
   receivedCartons: z.number().int(),
+  /** FE-02 §B9: thông tin in kèm số tối thiểu + ngày làm của đơn vị (không có thì của cách in); null khi không có. */
+  print: linePrintSchema.nullish(),
 });
 
 /** BE `ProductionOrderHistoryEntry` — `by` vắng khi hệ thống chuyển (nhập kho, khách duyệt mẫu). */

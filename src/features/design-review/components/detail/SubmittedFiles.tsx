@@ -55,7 +55,7 @@ function ArtifactRow({
 }
 
 /**
- * Bộ file đang chờ duyệt (bản mới nhất mỗi loại). File của các lần gửi trước không hiện (người dùng chốt 2026-12-06:
+ * Bộ file đang chờ duyệt (bản mới nhất mỗi loại); bản đã duyệt thêm nhóm phiếu hệ thống sinh lúc duyệt (hướng dẫn sản xuất). File của các lần gửi trước không hiện (người dùng chốt 2026-12-06:
  * người duyệt chỉ cần bộ đang chờ). "Xem" mở file ở tab mới để trình duyệt hiện thẳng (link BE ký `inline`); "Tải về" lưu file (`attachment`).
  * Cả hai lấy link mới lúc bấm vì link ký ngắn hạn.
  */
@@ -86,14 +86,31 @@ export function SubmittedFiles({
     />
   );
   const current = listed(submission.current);
+  const { generated } = submission;
+  const count = current.length + generated.length;
 
   return (
-    <DetailPanel title={L.files} count={current.length} description={L.filesDescription}>
-      {current.length === 0 ? (
+    <DetailPanel title={L.files} count={count} description={L.filesDescription}>
+      {count === 0 ? (
         <p className="text-ink-tertiary text-[0.8125rem]">{L.noFiles}</p>
-      ) : (
+      ) : generated.length === 0 ? (
         <ul className="divide-y divide-(--table-line)">{current.map(row)}</ul>
+      ) : (
+        // Bản đã duyệt: tách file khách gửi với phiếu hệ thống sinh lúc duyệt (hướng dẫn sản xuất cho nhà sản xuất).
+        <div className="space-y-3">
+          <FileGroup title={L.filesFromCustomer}>{current.map(row)}</FileGroup>
+          <FileGroup title={L.filesGenerated}>{generated.map(row)}</FileGroup>
+        </div>
       )}
     </DetailPanel>
+  );
+}
+
+function FileGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h3 className="text-ink-secondary text-xs font-semibold">{title}</h3>
+      <ul className="divide-y divide-(--table-line)">{children}</ul>
+    </section>
   );
 }

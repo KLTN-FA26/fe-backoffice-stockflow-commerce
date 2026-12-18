@@ -5,6 +5,7 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 
 import { DESIGN_REVIEW_LABELS } from "@/constants";
 
+import { ApiError } from "@/lib/api/error";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 
 import {
@@ -25,6 +26,8 @@ import { ApproveDialog } from "./ApproveDialog";
 import { ReturnDialog } from "./ReturnDialog";
 
 import type { DecideDesignMutation } from "@/features/design-review/mutations";
+import type { ApproveConfirm } from "@/features/design-review/schemas-approve";
+import type { DesignReturnExtras } from "@/features/design-review/schemas-return";
 import type { Design } from "@/features/design-review/types";
 
 type Dialog = "approve" | "return" | null;
@@ -50,6 +53,7 @@ export function ReviewActions({
   const [returnHint, setReturnHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [staleNotice, setStaleNotice] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>> | undefined>();
   // Cùng khoá với khối "File đã gửi": không gọi thêm.
   const artifacts = useDesignArtifacts(design.id);
   const printFileId = currentSubmission(artifacts.data ?? []).current.find(
@@ -66,15 +70,16 @@ export function ReviewActions({
     setReturnHint(hint);
     setDialog(next);
   };
-  const send = (input: unknown) => {
+  const send = (input: unknown, extras: Partial<DesignReturnExtras> & ApproveConfirm = {}) => {
     const parsed = designDecisionInputSchema.safeParse(input);
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? null);
       return;
     }
     setError(null);
+    setFieldErrors(undefined);
     decide.decide(
-      { id: design.id, version: reviewedVersion, ...parsed.data },
+      { id: design.id, version: reviewedVersion, ...parsed.data, ...extras },
       {
         onError: (failure) => {
           const message = designReviewErrorMessage(failure);
@@ -88,6 +93,7 @@ export function ReviewActions({
             return;
           }
           setError(message);
+          if (failure instanceof ApiError) setFieldErrors(failure.fieldErrors);
         },
       },
     );
@@ -134,13 +140,17 @@ export function ReviewActions({
         designId={design.id}
         sourceSku={design.sku ?? null}
         printFileId={printFileId}
+        print={design.print}
+        fieldErrors={fieldErrors}
         open={dialog === "approve"}
         onOpenChange={(next) => !next && setDialog(null)}
         pending={decide.isPending}
         error={
           error && suggestReturn ? `${error} Có thể bấm "${DESIGN_REVIEW_LABELS.return}".` : error
         }
-        onConfirm={(notes, customerSku) => send({ approved: true, notes, customerSku })}
+        onConfirm={(notes, customerSku, confirm) =>
+          send({ approved: true, notes, customerSku }, confirm)
+        }
       />
       <ReturnDialog
         open={dialog === "return"}
@@ -148,7 +158,10 @@ export function ReviewActions({
         hint={returnHint}
         pending={decide.isPending}
         error={error}
-        onSubmit={(notes) => send({ approved: false, notes })}
+        fieldErrors={fieldErrors}
+        sku={design.sku}
+        templateCode={design.templateCode}
+        onSubmit={({ notes, ...extras }) => send({ approved: false, notes }, extras)}
         onCancel={() => setDialog(null)}
       />
     </div>

@@ -58,21 +58,22 @@ describe("templateFromModel: cup", () => {
     expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
   });
 
-  it("uses the model, the file rules and the print colour of the defaults", () => {
+  it("uses the model and the file rules of the defaults", () => {
     const template = templateFromModel(cup({ material: "kraft" }), codes("BODY"));
     expect(template.model).toEqual(cup({ material: "kraft" }));
     expect(template).toMatchObject({
       minDpi: 300,
       allowedFileFormats: ["image/png", "image/jpeg"],
       maxFileSizeMb: 50,
-      printColor: "FULL_COLOR",
       allowedFontCodes: null,
     });
+    // FE-02 §5: no print colour on a template any more, the colour limit belongs to the print method
+    expect(template).not.toHaveProperty("printColor");
   });
 
-  it("takes the print colour from the defaults argument (kltn-docs 01 §4.10, 2026-12-02)", () => {
-    const template = templateFromModel(cup(), codes("BODY"), { printColor: "BLACK_ONLY" });
-    expect(template.printColor).toBe("BLACK_ONLY");
+  it("takes the file rules from the defaults argument", () => {
+    const template = templateFromModel(cup(), codes("BODY"), { minDpi: 600 });
+    expect(template.minDpi).toBe(600);
     expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
   });
 
@@ -114,7 +115,7 @@ describe("templateFromModel: bag", () => {
       face("LEFT", "Hông trái", 120),
       face("RIGHT", "Hông phải", 120),
     ]);
-    expect(template.printColor).toBe("FULL_COLOR");
+    expect(template).not.toHaveProperty("printColor");
     expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
   });
 

@@ -18,11 +18,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { ApprovePreflight, usePreflightGate } from "./ApprovePreflight";
+import { useApprovePrint } from "./ApprovePrintFields";
 import { CustomerSkuField } from "./CustomerSkuField";
 
+import type { ApproveConfirm } from "@/features/design-review/schemas-approve";
 import type {
   DesignApproveFormOutput,
   DesignApproveFormValues,
+  DesignPrint,
 } from "@/features/design-review/types";
 
 /**
@@ -34,6 +37,8 @@ export function ApproveDialog({
   designId,
   sourceSku,
   printFileId,
+  print,
+  fieldErrors,
   open,
   onOpenChange,
   pending,
@@ -45,11 +50,15 @@ export function ApproveDialog({
   sourceSku: string | null;
   /** File mô tả thiết kế (`PRINT_READY`) đang chờ duyệt: hộp Duyệt chạy kiểm tra nó khi mở (BO-UX-8). */
   printFileId: string | undefined;
+  /** Thông tin in của bản (số màu máy đếm, giới hạn, chính sách vượt) — để xác nhận số màu / số bản (FE-02 §B8). */
+  print?: DesignPrint | null;
+  /** Lỗi theo trường BE trả (`colourCount`, `plateCount`, `overLimitReason`). */
+  fieldErrors?: Readonly<Record<string, string>>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pending: boolean;
   error: string | null;
-  onConfirm: (notes: string, customerSku: string) => void;
+  onConfirm: (notes: string, customerSku: string, confirm: ApproveConfirm) => void;
 }) {
   const inputId = useId();
   const skuId = useId();
@@ -68,6 +77,7 @@ export function ApproveDialog({
   const message = form.formState.errors.notes?.message;
   const gate = usePreflightGate(designId, printFileId, open);
   const [acknowledged, setAcknowledged] = useState(false);
+  const printConfirm = useApprovePrint(print, open, fieldErrors, pending);
   // A new opening asks again: reset the tick while rendering on the open → closed change (react.dev "adjusting state
   // when a prop changes"), not in an effect.
   const [wasOpen, setWasOpen] = useState(open);
@@ -91,10 +101,12 @@ export function ApproveDialog({
       loading={pending}
       closeOnConfirm={false}
       error={error}
-      confirmDisabled={(gate.blocking && !acknowledged) || skuState?.status !== "ok"}
+      confirmDisabled={
+        (gate.blocking && !acknowledged) || skuState?.status !== "ok" || printConfirm.invalid
+      }
       onConfirm={() =>
         void form.handleSubmit((values) =>
-          onConfirm(values.notes ?? "", values.customerSku ?? ""),
+          onConfirm(values.notes ?? "", values.customerSku ?? "", printConfirm.confirm()),
         )()
       }
     >
@@ -117,6 +129,7 @@ export function ApproveDialog({
           disabled={pending || !sourceSku}
         />
       </div>
+      {printConfirm.node}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">
           {DESIGN_REVIEW_LABELS.approveNotesLabel}

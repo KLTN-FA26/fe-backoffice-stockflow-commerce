@@ -50,11 +50,28 @@ const byNumber =
   (a: T, b: T) =>
     get(a) - get(b);
 
+/** Khác nhau giữa hàng đợi Điều phối và hàng đợi Sale: trang chi tiết và cách đếm "còn chờ". */
+export interface RoundColumnOptions {
+  href: (roundId: string) => string;
+  progress: (row: ReviewRound) => { waiting: number; decided: number };
+}
+
+const COORDINATOR_OPTIONS: RoundColumnOptions = {
+  href: ADMIN_ROUTES.designReviewRounds.detail,
+  progress: (row) => {
+    const { waiting, approved, returned } = roundProgress(row);
+    return { waiting, decided: approved + returned };
+  },
+};
+
 /**
  * 6 cột của danh sách vòng duyệt + "Thao tác"; sắp xếp ở FE trong trang đang xem (BE trả mọi vòng, vòng thay đổi gần nhất trước). Lọc ở header
  * cột "Dự án" / "Khách hàng" do trang gắn (`withHeaderFilters`), chỉ xét trang đang xem.
  */
-export function reviewRoundColumns(now: Date): ColumnDef<ReviewRound>[] {
+export function reviewRoundColumns(
+  now: Date,
+  { href, progress }: RoundColumnOptions = COORDINATOR_OPTIONS,
+): ColumnDef<ReviewRound>[] {
   return [
     {
       key: "project",
@@ -63,7 +80,7 @@ export function reviewRoundColumns(now: Date): ColumnDef<ReviewRound>[] {
       compare: byText((row) => row.projectName),
       cell: (row) => (
         <Link
-          href={ADMIN_ROUTES.designReviewRounds.detail(row.id)}
+          href={href(row.id)}
           className="text-accent-text font-medium hover:underline"
           onClick={(event) => event.stopPropagation()}
         >
@@ -90,13 +107,13 @@ export function reviewRoundColumns(now: Date): ColumnDef<ReviewRound>[] {
       key: "progress",
       header: "Còn chờ / đã quyết",
       sortable: true,
-      compare: byNumber((row) => roundProgress(row).waiting),
+      compare: byNumber((row) => progress(row).waiting),
       align: "right",
       cell: (row) => {
-        const { waiting, approved, returned } = roundProgress(row);
+        const { waiting, decided } = progress(row);
         return (
           <span className="text-ink-secondary tabular-nums">
-            {waiting} / {approved + returned}
+            {waiting} / {decided}
           </span>
         );
       },
@@ -136,7 +153,7 @@ export function reviewRoundColumns(now: Date): ColumnDef<ReviewRound>[] {
             {
               label: REVIEW_LIST_COPY.viewRoundAction,
               icon: Eye,
-              href: ADMIN_ROUTES.designReviewRounds.detail(row.id),
+              href: href(row.id),
             },
           ]}
         />

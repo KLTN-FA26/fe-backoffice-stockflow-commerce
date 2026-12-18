@@ -150,7 +150,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     rules: {
       minDpi: "Độ phân giải tối thiểu",
       maxFileSizeMb: "Dung lượng ảnh tối đa",
-      printColor: "Màu in",
       allowedFileFormats: "Định dạng ảnh",
       allowedFontCodes: "Font được dùng",
     },
@@ -228,15 +227,10 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     note: "Giới hạn file ảnh mà khách được tải lên khi thiết kế trên cấu hình in này. Studio nhắc khách theo các giá trị này.",
     fields: {
       minDpi: "Độ phân giải tối thiểu (dpi)",
-      printColor: "Màu in",
       allowedFileFormats: "Định dạng ảnh khách được tải lên",
       maxFileSizeMb: "Dung lượng ảnh tối đa (MB)",
       allowedFontCodes: "Font được dùng",
     },
-    /** kltn-docs 01 §4.10 (chốt 2026-12-02): thay hệ màu và số màu tối đa. */
-    printColors: { FULL_COLOR: "In màu", BLACK_ONLY: "Chỉ in đen" },
-    printColorNote:
-      "Chỉ in đen: chữ, nét vẽ, nền chỉ dùng màu đen; phần không in là màu của ly. Ảnh khách tải lên giữ nguyên, Điều phối sản xuất kiểm khi duyệt.",
     formats: { "image/png": "PNG", "image/jpeg": "JPG", "image/webp": "WebP" },
     fontsAll: "Mọi font",
     fontsOnly: "Chỉ các font được chọn",

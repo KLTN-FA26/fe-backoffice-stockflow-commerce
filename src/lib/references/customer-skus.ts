@@ -14,6 +14,7 @@ import { bePageSchema } from "@/lib/api/page-schema";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
+import { linePrintSchema } from "@/lib/domain/line-print";
 
 /**
  * BE `CustomerSkuResponse`. Từ BE #491 SKU riêng là bảng `product.customer_skus`, không còn là một biến thể: id của nó
@@ -34,6 +35,8 @@ export const customerSkuSchema = z.object({
   unitsPerCarton: z.number().int().nullish(),
   taxClass: z.string().nullish(),
   taxRate: z.number().nullish(),
+  /** FE-02 §B9 `CustomerSkuPrint`: cách in, kiểu vùng in, số màu / bản của bản duyệt; null khi không có. */
+  print: linePrintSchema.nullish(),
 });
 export type CustomerSku = z.infer<typeof customerSkuSchema>;
 

@@ -58,7 +58,6 @@ export function templateOfSource({ source, stored, defaults }: Omit<BuildSaveArg
   // never the stored values again: a save sends what the screen shows.
   const template = templateFromModel(model, areas, {
     minDpi: defaults.minDpi,
-    printColor: defaults.printColor,
     allowedFileFormats: defaults.allowedFileFormats,
     maxFileSizeMb: defaults.maxFileSizeMb,
   });
@@ -87,7 +86,6 @@ export function buildSaveInput({
       code: identity?.code ?? fresh.code,
       name: identity?.name ?? fresh.name,
       minDpi: template.minDpi,
-      printColor: template.printColor,
       allowedFileFormats: template.allowedFileFormats,
       maxFileSizeMb: template.maxFileSizeMb,
       allowedFontCodes: defaults.allowedFontCodes,

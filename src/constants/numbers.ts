@@ -581,8 +581,6 @@ export const MODEL3D_LIMITS = {
 export const PRINT_TEMPLATE_DEFAULTS = {
   minDpi: 300,
   maxFileSizeMb: 50,
-  /** kltn-docs 01 §4.10 (2026-12-02): màu in mặc định "In màu"; thay hệ màu và số màu tối đa. */
-  printColor: "FULL_COLOR",
   allowedFileFormats: ["image/png", "image/jpeg"],
 } as const;
 
@@ -603,10 +601,6 @@ export const PRINT_CONFIG_LIMITS = {
   maxFileSizeMbRange: [1, 50],
   /** `allowedFileFormats`: not empty, each one of these (BE `PrintConfigRules`). */
   allowedFileFormats: ["image/png", "image/jpeg", "image/webp"],
-  /** `printColor` (BE `PrintColor`, kltn-docs 01 §4.10 chốt 2026-12-02): In màu / Chỉ in đen. */
-  printColors: ["FULL_COLOR", "BLACK_ONLY"],
-  /** Màu duy nhất của "Chỉ in đen" (BE `PrintColor.BLACK`): không có trắng, phần không in là màu của ly. */
-  blackInk: "#000000",
   /** Chất liệu ly đọc từ file 3D (BE `PrintConfigRules.CUP_MATERIALS`; PP thêm 2026-12-02). */
   cupMaterials: ["paper-white", "kraft", "pet-clear", "pp"],
   /** Chất liệu túi (BE `PrintConfigRules.BAG_MATERIALS`). */

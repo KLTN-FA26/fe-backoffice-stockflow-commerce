@@ -115,8 +115,7 @@ function limitsInvalid(fields: ReturnType<typeof fieldsOf>): MockResponseShape |
     size <= maxSize &&
     fields.minDpi >= minDpi &&
     fields.minDpi <= maxDpi &&
-    // a known print colour; at least one known format; fonts null = every font, else a non-empty list
-    (LIMITS.printColors as readonly string[]).includes(fields.printColor) &&
+    // at least one known format; fonts null = every font, else a non-empty list
     fields.allowedFileFormats.length > 0 &&
     fields.allowedFileFormats.every((format) => formats.includes(format)) &&
     (fields.allowedFontCodes === null || fields.allowedFontCodes.length > 0);
@@ -182,7 +181,6 @@ const rowOf = (t: MockPrintTemplate) =>
   JSON.stringify([
     t.name,
     t.minDpi,
-    t.printColor,
     t.allowedFileFormats,
     t.maxFileSizeMb,
     t.allowedFontCodes,

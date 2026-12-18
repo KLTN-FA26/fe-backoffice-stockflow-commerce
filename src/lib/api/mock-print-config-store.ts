@@ -43,8 +43,6 @@ export interface MockPrintTemplate {
   code: string;
   name: string;
   minDpi: number;
-  /** `FULL_COLOR` | `BLACK_ONLY` once `limitsInvalid` let the request through (the DTO's zod narrows it). */
-  printColor: string;
   allowedFileFormats: string[];
   maxFileSizeMb: number;
   allowedFontCodes: string[] | null;
@@ -133,7 +131,6 @@ export function responseOf(t: MockPrintTemplate) {
     code: t.code,
     name: t.name,
     minDpi: t.minDpi,
-    printColor: t.printColor,
     allowedFileFormats: t.allowedFileFormats,
     maxFileSizeMb: t.maxFileSizeMb,
     allowedFontCodes: t.allowedFontCodes,

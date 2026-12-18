@@ -8,6 +8,7 @@ import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 import { ADMIN_ROUTES, PRODUCT_STATUS, UI_LABELS, VARIANT_STATUS } from "@/constants";
 import { formatNumber } from "@/lib/format/number";
 import { useProductCustomerSkus } from "@/lib/references/customer-skus";
+import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { HeaderOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -122,6 +123,7 @@ function customerSkuColumns(
         <>
           <span className={`text-ink-primary block ${MONO}`}>{row.sku}</span>
           <span className="text-ink-secondary block text-xs">{row.name}</span>
+          <LinePrintFacts print={row.print} />
         </>
       ),
     },

@@ -5,7 +5,7 @@
  * `PRODUCT_NOT_CUSTOMIZABLE` BE trả câu tiếng Anh (`CustomerSkuService.issue`) → FE tự dịch theo mã.
  */
 
-import { DESIGN_REVIEW_LABELS } from "@/constants";
+import { DESIGN_PRINT_INFO_LABELS, DESIGN_REVIEW_LABELS } from "@/constants";
 
 import { ApiError } from "@/lib/api/error";
 import { serverErrorMessage } from "@/lib/api/error-message";
@@ -14,6 +14,8 @@ export const DESIGN_REVIEW_ERROR_OVERRIDES: Readonly<Record<string, string>> = {
   NOT_FOUND: `${DESIGN_REVIEW_LABELS.notFoundTitle} (đã được duyệt, trả lại hoặc khách đã xoá).`,
   CUSTOMER_SKU_SOURCE_UNAVAILABLE: DESIGN_REVIEW_LABELS.customerSkuSourceUnavailable,
   PRODUCT_NOT_CUSTOMIZABLE: DESIGN_REVIEW_LABELS.productNotCustomizable,
+  // FE-02 §B8: vượt màu dưới chính sách BLOCK — không duyệt được, khách phải giảm màu.
+  DESIGN_COLOUR_COUNT_EXCEEDED: DESIGN_PRINT_INFO_LABELS.colourExceeded,
 };
 
 /**

@@ -23,12 +23,11 @@ const wholeIn = ([min, max]: readonly [number, number]) =>
 
 /**
  * The file rules the customer's uploads are held to (BE `CustomizationTemplateRequest` / `PrintConfigRules`):
- * `minDpi` 72–2400, `printColor` (In màu / Chỉ in đen — kltn-docs 01 §4.10, 2026-12-02), at least one known format,
+ * `minDpi` 72–2400, at least one known format,
  * `maxFileSizeMb` 1–50, `allowedFontCodes` null (every font) or a non-empty list of codes of 1–64 characters.
  */
 export const fileRulesSchema = z.object({
   minDpi: wholeIn(PRINT_CONFIG_LIMITS.minDpiRange),
-  printColor: z.enum(PRINT_CONFIG_LIMITS.printColors),
   allowedFileFormats: z.array(z.enum(PRINT_CONFIG_LIMITS.allowedFileFormats)).min(1, {
     error: R.formatsNeeded,
   }),
@@ -53,7 +52,6 @@ export function defaultsFor(kind: ModelKind, stored: PrintConfigDto | null): Pri
   return {
     // The file rules belong to the configuration, not to a kind: a stored one keeps them whatever file is chosen.
     minDpi: stored?.minDpi ?? PRINT_TEMPLATE_DEFAULTS.minDpi,
-    printColor: stored?.printColor ?? PRINT_TEMPLATE_DEFAULTS.printColor,
     allowedFileFormats: stored
       ? narrowFormats(stored.allowedFileFormats)
       : [...PRINT_TEMPLATE_DEFAULTS.allowedFileFormats],
