@@ -31,3 +31,14 @@ describe("ROUTE_CHANGE_NOT_ALLOWED by details.reason (as the live BE answers)", 
     }
   });
 });
+
+describe("Chốt 19/12: a warehouse move asked while stock is held at the old warehouse", () => {
+  it("the ask form says why, in Vietnamese", () => {
+    const locked = new ApiError(
+      409,
+      "ORDER_SHIPPING_WAREHOUSE_LOCKED",
+      "Order SO-1 holds stock at its shipping warehouse",
+    );
+    expect(pricingErrorMessage(locked)).toBe("Đơn đã giữ hàng ở kho cũ.");
+  });
+});

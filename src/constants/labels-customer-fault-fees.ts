@@ -62,6 +62,7 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
     ORDER_ADDRESS_CHANGE_SURCHARGE_NOT_EXPECTED:
       "Lần đổi này trước khi ký, không có phụ phí. Danh sách đã tải lại.",
     ORDER_ADDRESS_CHANGE_SURCHARGE_ALREADY_ENTERED: "Phụ phí đã được nhập. Danh sách đã tải lại.",
+    ORDER_FEE_ENTRY_ORDER_CANCELLED: "Đơn đã hủy, không nhập phí. Danh sách đã tải lại.",
     CONTRACT_FEE_ITEMS_EXHAUSTED: "Hợp đồng đã hết số khoản phí được thêm.",
     NOT_FOUND: "Không còn mục này. Danh sách đã tải lại.",
     OPTIMISTIC_LOCK: "Dữ liệu vừa đổi, đã tải lại.",
@@ -75,6 +76,7 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
     "DELIVERY_FAILURE_CASE_NOT_FOUND",
     "ORDER_ADDRESS_CHANGE_SURCHARGE_NOT_EXPECTED",
     "ORDER_ADDRESS_CHANGE_SURCHARGE_ALREADY_ENTERED",
+    "ORDER_FEE_ENTRY_ORDER_CANCELLED",
     "NOT_FOUND",
     "OPTIMISTIC_LOCK",
   ],
