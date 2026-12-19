@@ -206,6 +206,14 @@ export const ROUTE_CHANGE_LABELS = {
   samePerson: "Người xin / tính giá không tự duyệt",
 } as const;
 
+/** 409 ROUTE_CHANGE_NOT_ALLOWED theo `details.reason` (HOP-DONG-API §5); lý do khác → câu chung của mã. */
+export const ROUTE_CHANGE_NOT_ALLOWED_REASONS: Readonly<Record<string, string>> = {
+  NOT_COSTED: "Yêu cầu chưa có giá vốn: khoá phương án như thường, chưa cần đổi.",
+  ALREADY_OPEN: "Yêu cầu đang có một đề nghị đổi phương án mở, đã tải lại.",
+  NOTHING_CHANGES: "Phương án mới giống hệt phương án đang khoá.",
+  STATE: "Đề nghị đổi phương án đã sang bước khác, đã tải lại.",
+};
+
 /** Câu báo theo mã lỗi BE (§12) — mã không có ở đây hiện câu của BE. */
 export const PRICING_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PRICING_REQUEST_NOT_FOUND: "Không tìm thấy yêu cầu xin giá.",

@@ -3,7 +3,7 @@
  *
  * UI-only — Backend phải re-check: BE bỏ xưởng in khỏi JSON với người không có `production-dispatch:READ`;
  * `POST /pricing-requests/{id}/route-changes` cần `production-route-changes:CREATE` và từ chối khi đã có yêu cầu đổi mở
- * (409 ROUTE_CHANGE_NOT_ALLOWED, reason ONE_OPEN).
+ * (409 ROUTE_CHANGE_NOT_ALLOWED, reason ALREADY_OPEN).
  */
 
 import { PRODUCTION_DISPATCH_PERMISSIONS, ROUTE_CHANGE_PERMISSIONS } from "@/constants";

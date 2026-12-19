@@ -71,7 +71,7 @@ function allowedByState(action: PricingRequestAction, request: GatedRequest): bo
   if (!ACTION_RULES[action].statuses.includes(request.status)) return false;
   if (action === "REVISE" && request.status === "QUOTED")
     return REVISABLE_QUOTE_STATUSES.includes(request.quote?.status ?? "");
-  // §5: one open change at a time (409 ROUTE_CHANGE_NOT_ALLOWED, reason ONE_OPEN)
+  // §5: one open change at a time (409 ROUTE_CHANGE_NOT_ALLOWED, reason ALREADY_OPEN)
   if (action === "ASK_ROUTE_CHANGE") return !request.openRouteChange;
   return true;
 }
