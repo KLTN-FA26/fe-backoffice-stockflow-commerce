@@ -283,8 +283,9 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `PRODUCTION_COORDINATOR` — 49 mã (V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn). */
+/** `PRODUCTION_COORDINATOR` — 50 mã (V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn; `address-suggestions:READ` cho ai thêm / sửa đơn vị sản xuất — địa chỉ chọn từ gợi ý Goong). */
 const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
+  "address-suggestions:READ",
   "assistant-conversations:CREATE",
   "assistant-conversations:READ",
   "assistant-conversations:VIEW_PAGE",
