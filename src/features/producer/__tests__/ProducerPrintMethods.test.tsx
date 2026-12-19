@@ -32,6 +32,8 @@ const producer = {
   code: "IN-MINHPHAT",
   name: "In Minh Phát",
   address: "KCN Tân Bình, TP.HCM",
+  latitude: 10.8,
+  longitude: 106.65,
   email: "don@minhphat.vn",
   channel: "EMAIL",
   standardLeadDays: 14,

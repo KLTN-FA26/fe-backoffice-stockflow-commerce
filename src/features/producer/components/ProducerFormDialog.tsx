@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -58,6 +58,12 @@ function ProducerForm({ producer, onClose }: { producer?: Producer; onClose: () 
     defaultValues: producerFormValuesOf(producer),
   });
 
+  // A producer stored before its point was kept says at once why it cannot be saved yet: pick the address again.
+  useEffect(() => {
+    if (producer?.address && (producer.latitude == null || producer.longitude == null))
+      void form.trigger("address");
+  }, [form, producer]);
+
   const submit = form.handleSubmit((values) => {
     setServerError(null);
     const handlers = {
@@ -71,6 +77,9 @@ function ProducerForm({ producer, onClose }: { producer?: Producer; onClose: () 
           const message = error.fieldErrors?.[name];
           if (message) form.setError(name, { type: "server", message });
         }
+        // The point has no box of its own: a refused coordinate is the address's to fix.
+        const point = error.fieldErrors?.latitude ?? error.fieldErrors?.longitude;
+        if (point) form.setError("address", { type: "server", message: point });
       },
     };
     const body = producerBodyOf(values, producer);

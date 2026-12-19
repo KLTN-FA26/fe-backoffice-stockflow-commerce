@@ -10,6 +10,9 @@ export interface ProducerBody {
   code?: string;
   name: string;
   address: string;
+  /** Toạ độ của địa chỉ chọn từ gợi ý Goong — bắt buộc cùng `address`. */
+  latitude: number;
+  longitude: number;
   contactName?: string;
   contactPhone?: string;
   email?: string;

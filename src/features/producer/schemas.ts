@@ -25,6 +25,9 @@ export const producerDto = z.object({
   name: z.string(),
   /** HOP-DONG-API 18/12 §9: null với đơn vị lưu trước — chưa khoá được vào phương án tới khi có địa chỉ. */
   address: z.string().nullish(),
+  /** Toạ độ của địa chỉ chọn từ gợi ý Goong; vắng với đơn vị lưu trước — sửa phải chọn lại địa chỉ. */
+  latitude: z.number().nullish(),
+  longitude: z.number().nullish(),
   contactName: z.string().nullish(),
   contactPhone: z.string().nullish(),
   email: z.string().nullish(),
@@ -88,6 +91,9 @@ export function producerFormSchema(editing: boolean) {
         .trim()
         .min(1, V.addressRequired)
         .max(LIMITS.producerAddressMax, V.addressMax),
+      // Toạ độ của gợi ý đã chọn; gõ tay hay sửa chữ sau khi chọn → null, chưa lưu được (BE cần cả hai)
+      latitude: z.number().min(-90).max(90).nullable(),
+      longitude: z.number().min(-180).max(180).nullable(),
       channel: z.enum(PRODUCER_CHANNELS),
       email: z.string().trim().max(LIMITS.emailMax, V.emailMax),
       contactName: z.string().trim().max(LIMITS.contactNameMax, V.contactNameMax),
@@ -129,6 +135,8 @@ export function producerFormSchema(editing: boolean) {
         else if (!CODE.test(value.code))
           ctx.addIssue({ code: "custom", path: ["code"], message: V.codeFormat });
       }
+      if (value.address !== "" && (value.latitude === null || value.longitude === null))
+        ctx.addIssue({ code: "custom", path: ["address"], message: V.addressPick });
       // Docs 17 §4.3: kênh Email cần địa chỉ nhận đơn (BE `Producer` — email bắt buộc khi channel = EMAIL)
       if (value.channel === "EMAIL" && value.email === "")
         ctx.addIssue({ code: "custom", path: ["email"], message: V.emailRequired });
