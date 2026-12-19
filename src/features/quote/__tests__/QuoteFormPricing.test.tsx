@@ -13,7 +13,7 @@ import { mockApi, renderScreen } from "@/test/api-screen";
 import { QuoteEdit } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ID } from "../__fixtures__/quote-ds02";
 import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
-import { priceCheckRoute } from "./price-check-answer";
+import { dealRequestRoute, priceCheckRoute } from "./price-check-answer";
 
 vi.setConfig({ testTimeout: 20_000 });
 configure({ asyncUtilTimeout: 3_000 });
@@ -33,7 +33,11 @@ function renderEdit(band: { floor: number; suggested: number } | null, cartonPri
   const line = { ...DEAL_DRAFT.lines[0], cartonPrice, ...(cartonPrice ? {} : { tiers: [] }) };
   const quote = { ...DEAL_DRAFT, lines: [line] };
   const api = mockApi("SALES_STAFF", {
-    get: { [detailUrl]: () => quote, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
+    get: {
+      [detailUrl]: () => quote,
+      [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      ...dealRequestRoute(),
+    },
     post: priceCheckRoute(band),
     put: { [detailUrl]: () => quote },
   });

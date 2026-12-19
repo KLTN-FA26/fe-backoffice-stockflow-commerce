@@ -13,7 +13,7 @@ import { mockApi, renderScreen } from "@/test/api-screen";
 import { QuoteEdit } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
 import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
-import { priceCheckRoute } from "./price-check-answer";
+import { dealRequestRoute, priceCheckRoute } from "./price-check-answer";
 
 vi.setConfig({ testTimeout: 20_000 });
 configure({ asyncUtilTimeout: 3_000 });
@@ -50,6 +50,7 @@ function renderEdit(quote: object) {
     get: {
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      ...dealRequestRoute(),
       "/customer-skus": () => [
         {
           id: "v1",

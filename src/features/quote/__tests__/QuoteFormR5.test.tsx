@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteEdit } from "..";
-import { priceCheckRoute } from "./price-check-answer";
+import { dealRequestRoute, priceCheckRoute } from "./price-check-answer";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID } from "../__fixtures__/quote-ds02";
 import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
 
@@ -44,7 +44,11 @@ function renderEdit(
     ...over,
   };
   const api = mockApi("SALES_STAFF", {
-    get: { [detailUrl]: () => quote, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
+    get: {
+      [detailUrl]: () => quote,
+      [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+      ...dealRequestRoute(),
+    },
     post: PRICE_CHECK,
     put: { [detailUrl]: () => quote, ...put },
   });

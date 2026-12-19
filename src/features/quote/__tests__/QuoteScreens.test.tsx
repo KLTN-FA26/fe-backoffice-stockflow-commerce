@@ -19,7 +19,7 @@ import {
   SKU,
 } from "../__fixtures__/quote-ds02";
 import { DEAL_DRAFT, DEAL_READY, QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-deal";
-import { priceCheckRoute } from "./price-check-answer";
+import { dealRequestRoute, priceCheckRoute } from "./price-check-answer";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -401,7 +401,11 @@ describe("Quote form (edit of a draft drawn from a costed pricing request, HOP-D
   };
   const renderEdit = (quote: unknown = DEAL_DRAFT) => {
     const api = mockApi("SALES_STAFF", {
-      get: { [detailUrl]: () => quote, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
+      get: {
+        [detailUrl]: () => quote,
+        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+        ...dealRequestRoute(),
+      },
       post: priceCheckRoute({ floor: 1_000_000, suggested: 1_150_000 }),
       put: { [detailUrl]: () => quote },
     });

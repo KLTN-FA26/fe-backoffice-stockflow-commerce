@@ -1,6 +1,8 @@
 import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
+import { pricingRequest } from "../../pricing-request/__tests__/fixtures";
 import { SKU } from "../__fixtures__/quote-ds02";
+import { PRICING_REQUEST_ID } from "../__fixtures__/quote-deal";
 
 import type { RouteHandler } from "@/test/api-screen";
 
@@ -49,5 +51,25 @@ export function priceCheckRoute(
         tiers,
       };
     },
+  };
+}
+
+/**
+ * `GET /pricing-requests/{id}` of the request `DEAL_DRAFT` was drawn from, one line per SKU (`PRL-<sku>`). The quote
+ * response carries no `pricingRequestLineId` (BE `QuoteResponse.Line`), so the form matches its lines to the request's by
+ * SKU before it price-checks them (`useDraftPriceCheck`); without this route the check is never asked.
+ */
+export function dealRequestRoute(skus: readonly string[] = [SKU]): Record<string, RouteHandler> {
+  return {
+    [`/pricing-requests/${PRICING_REQUEST_ID}`]: () =>
+      pricingRequest({
+        id: PRICING_REQUEST_ID,
+        lines: skus.map((sku, index) => ({
+          ...pricingRequest().lines[0]!,
+          id: `PRL-${sku}`,
+          lineNo: index + 1,
+          sku,
+        })),
+      }),
   };
 }
