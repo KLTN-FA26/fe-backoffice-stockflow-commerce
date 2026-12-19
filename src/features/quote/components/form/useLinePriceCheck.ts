@@ -10,6 +10,8 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { useCan } from "@/lib/auth";
 
+import { usePricingRequest } from "@/features/pricing-request/queries";
+
 import { formLinePrice, lineVerdictOf } from "../../carton-price";
 import { checkLinePrices } from "../../line-price-check-api";
 
@@ -65,17 +67,30 @@ export function useDraftPriceCheck(
 ): DraftPriceCheck {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
   const lines = useWatch({ control: form.control, name: "lines" }) ?? [];
-  const requestLineOf = new Map(
-    quote.lines.map((line) => [line.id, line.pricingRequestLineId ?? line.id]),
-  );
   const pricingRequestId = quote.pricingRequest?.id ?? "";
-  const asked: PriceCheckFormLine[] = lines.map((line) =>
-    formLinePrice(requestLineOf.get(line.lineId ?? "") ?? line.lineId ?? "", line),
+  // The check names the REQUEST's lines; the quote response does not carry them (HOP-DONG-API §6), so each form line is
+  // matched to its request line by SKU (one line per SKU on a request). A quote line id would answer 422.
+  const request = usePricingRequest(pricingRequestId, { enabled: canRead });
+  const requestLineBySku = new Map(
+    (request.data?.lines ?? []).map((line) => [keyOf(line.sku), line.id]),
   );
+  const ownRequestLine = new Map(
+    quote.lines.map((line) => [line.id, line.pricingRequestLineId ?? null]),
+  );
+  const requestLineOf = (line: (typeof lines)[number]) =>
+    ownRequestLine.get(line.lineId ?? "") ?? requestLineBySku.get(keyOf(line.sku ?? "")) ?? null;
+  const asked: PriceCheckFormLine[] = lines.flatMap((line) => {
+    const requestLineId = requestLineOf(line);
+    return requestLineId ? [formLinePrice(requestLineId, line)] : [];
+  });
   const signature = JSON.stringify([pricingRequestId, asked]);
   const stable = useDebouncedValue(signature, QUOTE_PRICE_CHECK.debounceMs);
   const enabled =
-    canRead && !!pricingRequestId && asked.length > 0 && asked.length <= QUOTE_PRICE_CHECK.maxLines;
+    canRead &&
+    !!pricingRequestId &&
+    asked.length > 0 &&
+    asked.length === lines.length &&
+    asked.length <= QUOTE_PRICE_CHECK.maxLines;
   const query = useQuery({
     queryKey: linePriceCheckKeys.draft(stable),
     queryFn: ({ signal }) => {

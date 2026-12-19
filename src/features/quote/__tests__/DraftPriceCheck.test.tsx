@@ -19,6 +19,8 @@ import { useDraftPriceCheck } from "../components/form/useLinePriceCheck";
 import { linePriceCheckInput } from "../line-price-check-schemas";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
+import { pricingRequest } from "../../pricing-request/__tests__/fixtures";
+
 import type { Quote, QuoteFormValues } from "../types";
 
 afterEach(() => vi.restoreAllMocks());
@@ -77,6 +79,20 @@ const answer = (tiers: ReturnType<typeof tier>[]) => ({
   tiers,
 });
 
+/** `GET /pricing-requests/pr1`: the request the quote was drawn from, one line per SKU (`PRL-<sku>`). */
+const requestRoute = (skus: string[]) => ({
+  "/pricing-requests/pr1": () =>
+    pricingRequest({
+      id: "pr1",
+      lines: skus.map((sku, index) => ({
+        ...pricingRequest().lines[0]!,
+        id: `PRL-${sku}`,
+        lineNo: index + 1,
+        sku,
+      })),
+    }),
+});
+
 describe("kiểm giá cả bản nháp (ADR-0021)", () => {
   it("báo giá cũ không có yêu cầu giá: không gọi", async () => {
     const { post } = mockApi("SALES_STAFF", {});
@@ -93,6 +109,7 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
 
   it("một lần gọi cho mọi dòng; giá sàn, giá đề xuất và kết luận của từng dòng", async () => {
     const { post } = mockApi("SALES_STAFF", {
+      get: requestRoute(["A", "B", "SKU"]),
       post: {
         [QUOTE_PRICE_CHECK.path]: () =>
           answer([
@@ -122,7 +139,8 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
         pricingRequestId: "pr1",
         lines: [
           { lineId: "PRL1", cartonPrice: 500000 },
-          { lineId: "L2", cartonPrice: null },
+          // the quote response names no request line: matched by SKU on the request (a quote line id answers 422)
+          { lineId: "PRL-B", cartonPrice: null },
         ],
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -133,6 +151,7 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
     const user = userEvent.setup();
     let finish: ((value: ReturnType<typeof answer>) => void) | undefined;
     const { post } = mockApi("SALES_STAFF", {
+      get: requestRoute(["A", "B", "SKU"]),
       post: {
         [QUOTE_PRICE_CHECK.path]: (_params, body) => {
           const price = linePriceCheckInput.parse(body).lines[0]?.cartonPrice;
@@ -165,6 +184,7 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
 
   it("chưa có giá vốn: kết luận của BE, không có giá sàn / giá đề xuất", async () => {
     mockApi("SALES_STAFF", {
+      get: requestRoute(["A", "B", "SKU"]),
       post: { [QUOTE_PRICE_CHECK.path]: () => answer([tier("SKU", 20, "NO_COST", false)]) },
     });
     renderScreen(
@@ -178,6 +198,7 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
 
   it("giá vốn hết hạn: không có nút xin giá vốn", async () => {
     mockApi("SALES_STAFF", {
+      get: requestRoute(["A", "B", "SKU"]),
       post: { [QUOTE_PRICE_CHECK.path]: () => answer([tier("SKU", 20, "COST_EXPIRED", false)]) },
     });
     renderScreen(
@@ -192,6 +213,7 @@ describe("kiểm giá cả bản nháp (ADR-0021)", () => {
     const user = userEvent.setup();
     let calls = 0;
     const { post } = mockApi("SALES_STAFF", {
+      get: requestRoute(["A", "B", "SKU"]),
       post: {
         [QUOTE_PRICE_CHECK.path]: () => {
           calls += 1;
