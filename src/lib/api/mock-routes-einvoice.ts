@@ -243,14 +243,9 @@ function externalReductions(i: MockEInvoice) {
     (o) => o.correctionBasis === "DELIVERY_FAILED" && o.status !== "VOIDED_DRAFT",
   );
   if (liveReduction) return none;
-  // CF-4 / CF-10: hoá đơn phần còn lại của đơn (không thuộc lần giao nào) — chỉ DELIVERY_FAILED, chỉ phí vận chuyển
-  // đã miễn; BE tính số tiền nên không nhận returnRequestId / voidedAdjustmentId
-  if (!i.shipmentId) {
-    const offered = !i.reversedAt && (i.waivedShippingShare ?? 0) > 0;
-    return offered
-      ? { ...none, externalReductionAllowed: true, externalReductionBases: ["DELIVERY_FAILED"] }
-      : none;
-  }
+  // HOP-DONG-API-L6 A + C: không còn miễn phí vận chuyển → hoá đơn phần còn lại của đơn (không thuộc lần giao nào)
+  // không còn giảm trừ nào trên cổng NCC
+  if (!i.shipmentId) return none;
   const replacementInForce = i.type === "REPLACEMENT" && !i.reversedAt;
   const unsendableVoided =
     !!i.reversedAt && corrections.some((o) => o.voidReasonCode === UNSENDABLE_REVERSAL_REASON_CODE);
@@ -274,12 +269,6 @@ function externalReductions(i: MockEInvoice) {
     externalReductionReturns: returns,
     externalReductionErrors: errors,
   };
-}
-
-/** BE `recordRest`: chỉ dòng phí vận chuyển, đúng phần đã miễn (`waivedShippingShare`), không đụng phí khuôn. */
-function restShippingReduction(original: MockEInvoice): MockEInvoice["lines"] {
-  const line = original.lines.find((candidate) => candidate.feeKind === "SHIPPING_FEE");
-  return line ? [{ ...line, quantity: -1, unitPrice: original.waivedShippingShare ?? 0 }] : [];
 }
 
 const draftTotal = (draft: MockEInvoice) =>
@@ -663,12 +652,6 @@ export function registerEInvoiceMockRoutes(): void {
       );
     if (basis !== "ERROR" && voidedAdjustmentId)
       return fail(400, "VALIDATION_FAILED", "voidedAdjustmentId: only with basis ERROR");
-    // CF-4 / CF-10 `recordRest`: hoá đơn phần còn lại chỉ DELIVERY_FAILED, không kèm id nào
-    if (
-      !original.shipmentId &&
-      (basis !== "DELIVERY_FAILED" || returnRequestId || voidedAdjustmentId)
-    )
-      return fail(400, "VALIDATION_FAILED", "basis: DELIVERY_FAILED for the shipping fee waived");
     if (basis === "RETURN" && !returnRequestId)
       return fail(400, "VALIDATION_FAILED", "returnRequestId is required for basis RETURN");
     const draft =
@@ -711,9 +694,7 @@ export function registerEInvoiceMockRoutes(): void {
       agreement: draft?.agreement ?? null,
       lines: draft
         ? draft.lines.map((line) => ({ ...line }))
-        : original.shipmentId
-          ? original.lines.map((line) => ({ ...line, quantity: -line.quantity }))
-          : restShippingReduction(original),
+        : original.lines.map((line) => ({ ...line, quantity: -line.quantity })),
     });
     return ok(detail(reduction));
   });

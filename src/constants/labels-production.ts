@@ -80,6 +80,8 @@ export const PRODUCTION_LABELS = {
       actions: "Thao tác",
     },
     days: (n: number) => `${n} ngày`,
+    /** Đơn vị lưu trước 18/12 chưa có địa chỉ: chưa khoá được vào phương án (HOP-DONG-API §9). */
+    noAddress: "Chưa có địa chỉ",
     edit: "Sửa",
     rowActions: (code: string) => `Thao tác — ${code}`,
     createAria: "Tạo mới đơn vị sản xuất",
@@ -105,6 +107,7 @@ export const PRODUCTION_LABELS = {
       daysSuffix: "ngày",
       codePlaceholder: "VD: IN-MINHPHAT",
       namePlaceholder: "Tên xưởng / công ty in",
+      address: "Địa chỉ",
       emailPlaceholder: "don@xuong.vn",
       note: "Ghi chú",
       notePlaceholder: "Năng lực, mặt hàng nhận in, lưu ý khi đặt…",
@@ -121,6 +124,9 @@ export const PRODUCTION_LABELS = {
       codeFormat: `Mã ${LIMITS.producerCodeMin}–${LIMITS.producerCodeMax} ký tự, bắt đầu bằng chữ hoặc số, chỉ gồm chữ, số, '-' hoặc '_'`,
       nameRequired: "Nhập tên đơn vị sản xuất",
       nameMax: `Tên tối đa ${LIMITS.producerNameMax} ký tự`,
+      addressRequired: "Nhập địa chỉ đơn vị sản xuất",
+      addressPick: "Chọn từ gợi ý",
+      addressMax: `Địa chỉ tối đa ${LIMITS.producerAddressMax} ký tự`,
       contactNameMax: `Tối đa ${LIMITS.contactNameMax} ký tự`,
       contactPhoneMax: `Tối đa ${LIMITS.contactPhoneMax} ký tự`,
       emailRequired: "Kênh Email cần địa chỉ email nhận đơn",
@@ -165,6 +171,8 @@ export const PRODUCTION_LABELS = {
   },
   detail: {
     general: "Thông tin chung",
+    /** HOP-DONG-API 18/12 §8.4: dòng phụ dưới đơn vị sản xuất của đơn theo phương án. */
+    producerFromRoute: "theo phương án đã khóa",
     salesOrder: "Đơn bán",
     deliveryBatch: "Đợt giao",
     customer: "Khách hàng",
@@ -370,6 +378,8 @@ export const PRODUCTION_LABELS = {
     submit: "Lưu nháp",
     producer: "Đơn vị sản xuất",
     producerPlaceholder: "Chọn đơn vị sản xuất đang dùng",
+    /** HOP-DONG-API 18/12 §8.4: đơn theo phương án không đổi đơn vị sản xuất. */
+    producerFromRoute: "Theo phương án đã khóa",
     needBy: "Ngày cần hàng",
     needByHint: "Mặc định = ngày bắt đầu cửa sổ giao",
     note: "Ghi chú",
@@ -452,6 +462,11 @@ export const PRODUCTION_LABELS = {
     blockedNoWarehouse:
       "Đơn bán chưa chọn kho xuất — chọn kho xuất và giữ hàng ở đơn bán trước (BE từ chối lập khi thiếu kho).",
     blockedNoProducer: "Chọn đơn vị sản xuất trước.",
+    /** HOP-DONG-API 18/12 §8.3: đơn theo phương án — xưởng đã khoá, mỗi xưởng một đơn nháp. */
+    fromRoute: "Theo phương án đã khóa",
+    routeProducerLines: (lines: number) => `${lines} dòng`,
+    submitFor: (code: string) => `Lập cho ${code}`,
+    routeLoading: "Đang tải phương án…",
     goToOrder: "Mở đơn bán",
     coverageUnavailable: "Không đọc được lịch giao của đơn — chỉ hiện số thùng còn thiếu.",
     existingTitle: "Đơn sản xuất đã lập cho đơn bán này",
@@ -622,9 +637,19 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Thao tác không còn phù hợp với trạng thái đơn sản xuất. Dữ liệu đã được tải lại.",
   PRODUCTION_ORDER_NOT_ALLOWED:
     "Đơn bán chưa ở trạng thái cho phép lập đơn sản xuất (chưa xác nhận hoặc chưa chọn kho xuất).",
-  /** Soát luồng L6 (BE-API): đơn bán chưa có kho xuất — hàng sản xuất về đúng kho xuất; Sale đã được báo. */
+  /**
+   * Soát luồng L6 (BE-API): đơn bán chưa có kho xuất — hàng sản xuất về đúng kho xuất. Từ 18/12 kho của đơn theo phương
+   * án đã khoá; chỉ đơn không có yêu cầu xin giá còn chọn tay (Điều phối, HOP-DONG-API §8.2).
+   */
   PRODUCTION_ORDER_AWAITING_SHIPPING_WAREHOUSE:
-    "Chờ Sale chọn kho xuất cho đơn: hàng sản xuất về đúng kho xuất. Sale đã được báo.",
+    "Đơn chưa có kho xuất: hàng sản xuất về đúng kho xuất. Chọn kho xuất ở chi tiết đơn trước.",
+  // HOP-DONG-API 18/12 §8.3-8.4: đơn theo phương án đã khoá
+  PRODUCTION_ORDER_PRODUCER_REQUIRED:
+    "Đợt này có dòng thiếu của nhiều xưởng in theo phương án — lập riêng cho từng xưởng.",
+  PRODUCTION_ORDER_PRODUCER_NOT_ROUTED:
+    "Xưởng in không thuộc phương án đã khóa của đợt này. Dữ liệu đã được tải lại.",
+  PRODUCTION_ORDER_PRODUCER_FROM_ROUTE:
+    "Đơn vị sản xuất theo phương án đã khóa — không đổi được ở đây. Muốn đổi, Điều phối gửi yêu cầu đổi phương án.",
   PRODUCTION_ORDER_NOTHING_SHORT: "Đợt giao không còn thiếu thùng nào — danh sách đã được làm mới.",
   PRODUCTION_ORDER_EXCEEDS_SHORTAGE: "Số thùng vượt phần còn thiếu của đợt giao.",
   PRODUCTION_ORDER_HAS_DRAFT_RECEIPTS:
@@ -717,7 +742,8 @@ export const PRODUCTION_DOSSIER_LABELS = {
   download: "Tải",
   downloadAria: (name: string) => `Tải ${name}`,
   imageRights: "Quyền sử dụng hình ảnh",
-  imageRightsText: (who: string, at: string, terms: string) => `Do ${who} cam kết lúc ${at} (${terms}).`,
+  imageRightsText: (who: string, at: string, terms: string) =>
+    `Do ${who} cam kết lúc ${at} (${terms}).`,
   imageRightsUnknownUser: "tài khoản không còn",
   imageRightsNone: "Chưa ghi nhận",
   missing: (names: string) => `Thiếu file: ${names}`,

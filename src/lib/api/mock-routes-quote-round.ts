@@ -32,6 +32,7 @@ import { registerMarginReportMockRoutes } from "./mock-routes-margin-report";
 import { registerProgressMockRoutes } from "./mock-routes-progress";
 
 // slot P9 import
+import { registerPricingRequestMockRoutes } from "./mock-routes-pricing-requests";
 
 export function registerQuoteRoundMockRoutes(): void {
   // slot P1 call
@@ -51,4 +52,5 @@ export function registerQuoteRoundMockRoutes(): void {
   // slot P8 call
   registerProgressMockRoutes();
   // slot P9 call
+  registerPricingRequestMockRoutes();
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Undo2 } from "lucide-react";
+import { Undo2 } from "lucide-react";
 
 import { QUOTE_SUPPLEMENT_LABELS as L } from "@/constants/labels-quote-amendment";
 import { formatMoney } from "@/lib/format/money";
@@ -14,23 +14,13 @@ import type { SupplementLines } from "./useSupplementLines";
 const money = (value: number | null) => (value == null ? "—" : formatMoney(value, "VND"));
 
 /**
- * Dưới bảng dòng của báo giá bổ sung: thêm SKU mới của dự án, các dòng đơn đã bỏ (gạch ngang, "Giữ lại" để khôi phục) và
- * tổng của đơn trước bổ sung — tổng sau là tạm tính ngay dưới.
+ * Dưới bảng dòng của báo giá bổ sung: các dòng đơn đã bỏ (gạch ngang, "Giữ lại" để khôi phục) và tổng của đơn trước bổ
+ * sung — tổng sau là tạm tính ngay dưới. SKU mới đi qua yêu cầu giá bổ sung (HOP-DONG-API 2026-12-18 §6.5).
  */
 export function SupplementLinesFooter({ editor }: { editor: SupplementLines }) {
   return (
     <div className="space-y-3 border-t border-(--table-line) px-4 py-3 text-sm">
       <p className="text-ink-secondary text-xs">{L.editorHint}</p>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="gap-1.5"
-        onClick={editor.addLine}
-      >
-        <Plus className="size-3.5" aria-hidden />
-        {L.addSku}
-      </Button>
       {editor.removed.length > 0 && (
         <section aria-label={L.removedTitle}>
           <h3 className="text-ink-primary mb-1 text-[0.8125rem] font-semibold">{L.removedTitle}</h3>
@@ -67,9 +57,6 @@ export function SupplementLinesFooter({ editor }: { editor: SupplementLines }) {
         <dt className="font-semibold">{L.totalsBeforeTitle}</dt>
         <dd>
           {L.orderTotal}: <span className={MONO}>{money(editor.orderTotalBefore)}</span>
-        </dd>
-        <dd>
-          {L.shippingFee}: <span className={MONO}>{money(editor.shippingFeeBefore)}</span>
         </dd>
         <dd>{L.totalsAfterHint}</dd>
       </dl>

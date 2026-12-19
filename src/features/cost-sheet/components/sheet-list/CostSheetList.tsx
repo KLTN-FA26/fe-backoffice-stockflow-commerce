@@ -1,16 +1,13 @@
 "use client";
 
 import { COST_SHEET_PERMISSIONS, STORAGE_KEYS } from "@/constants";
-import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
-import { EnterCostSheetDialog } from "../form/EnterCostSheetDialog";
 import { CostSheetTable } from "./CostSheetTable";
 import { ExpiringSheetTable } from "./ExpiringSheetTable";
 import { useCostSheetFilters } from "./useCostSheetFilters";
@@ -20,26 +17,13 @@ const TABS = ["sheets", "expiring"] as const;
 const SORTABLE = new Set(["sku", "validUntil", "enteredAt"]);
 
 function CostSheetListContent() {
-  // UI only — the BE re-checks sales-cost-sheets:CREATE (the Accountant)
-  const canCreate = useCan(COST_SHEET_PERMISSIONS.create);
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("sheets"));
-  // `?create` opens the entry; `?create=<SKU>` comes from the queue with the SKU filled in
-  const [createFor, setCreateFor] = useQueryState("create", parseAsString);
   const paged = usePagedList(STORAGE_KEYS.adminCostSheetsConfig, SORTABLE);
   const filters = useCostSheetFilters(paged.resetPage);
 
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      {canCreate && (
-        <HeaderActions>
-          <HeaderCreateButton
-            tooltip={L.createTooltip}
-            aria-label={`Tạo mới ${L.pageTitle.toLowerCase()}`}
-            onClick={() => void setCreateFor("")}
-          />
-        </HeaderActions>
-      )}
       <PageTabs<(typeof TABS)[number]>
         tabs={[
           { value: "sheets", label: L.tabs.sheets },
@@ -57,14 +41,14 @@ function CostSheetListContent() {
           <ExpiringSheetTable />
         )}
       </PageTabPanel>
-      {canCreate && createFor !== null && (
-        <EnterCostSheetDialog sku={createFor} onClose={() => void setCreateFor(null)} />
-      )}
     </div>
   );
 }
 
-/** Giá vốn & khung giá (ADR-0021): the sheets in force with their bands, and those about to expire. */
+/**
+ * Giá vốn & khung giá (ADR-0021): the sheets in force with their bands, and those about to expire. Nothing is created
+ * here: costs are entered on a pricing request (HOP-DONG-API §4.4, `CostingScreen`).
+ */
 export function CostSheetList() {
   return (
     <PermissionBoundary permissions={[COST_SHEET_PERMISSIONS.viewPage]} variant="list">

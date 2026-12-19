@@ -1,6 +1,11 @@
 /** Fixture đúng hình BE `ShippingWarehouseService.Options` / `Coverage` (sau khi interceptor bóc envelope). */
 
-import { ORDER_PERMISSIONS, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS } from "@/constants";
+import {
+  ORDER_PERMISSIONS,
+  ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
+  PRODUCTION_DISPATCH_PERMISSIONS,
+  ROUTE_CHANGE_PERMISSIONS,
+} from "@/constants";
 
 import { ORDER_PERMISSION_SETS } from "./render";
 import { apiOrder } from "./order";
@@ -14,13 +19,21 @@ export const WH_HN = "11111111-0000-4000-8000-0000000000b2";
 export const OPTIONS_PATH = `/orders/${apiOrder.orderId}/shipping-warehouse/options`;
 export const COVERAGE_PATH = `/orders/${apiOrder.orderId}/stock-coverage`;
 export const CHOOSE_PATH = `/orders/${apiOrder.orderId}/shipping-warehouse`;
+export const ROUTE_PATH = `/orders/${apiOrder.orderId}/route`;
 
-/** Sale (SALES_STAFF) theo seed BE: đọc đơn + chọn kho xuất; quản lý kho: đọc kho xuất, không chọn. */
+/**
+ * HOP-DONG-API 18/12 §8.2, §11: chọn kho xuất (`UPDATE`) chuyển từ Sale sang Điều phối. Sale chỉ đọc kho xuất; quản lý
+ * kho đọc; Điều phối đọc + chọn (đơn không có yêu cầu xin giá) và thấy xưởng in (`production-dispatch:READ`).
+ */
 export const SHIPPING_PERMISSION_SETS = {
-  sale: [
-    ...ORDER_PERMISSION_SETS.salesStaff,
+  sale: [...ORDER_PERMISSION_SETS.salesStaff, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read],
+  coordinator: [
+    ORDER_PERMISSIONS.viewPage,
+    ORDER_PERMISSIONS.read,
     ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read,
     ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update,
+    PRODUCTION_DISPATCH_PERMISSIONS.read,
+    ROUTE_CHANGE_PERMISSIONS.create,
   ],
   warehouseManager: [
     ...ORDER_PERMISSION_SETS.warehouseManager,
@@ -115,5 +128,30 @@ export function apiCoverage(
     fullyHeld: lines.every((line) => line.shortCartons === 0),
     lines,
     batches: [],
+  };
+}
+
+/** BE `OrderRoute` (HOP-DONG-API 18/12 §8.1) của đơn từ yêu cầu xin giá; `producers` false = như BE trả cho Sale. */
+export function apiRoute({
+  producers = true,
+  patch = {},
+}: { producers?: boolean; patch?: object } = {}) {
+  const producer = (id: string, code: string, name: string) =>
+    producers ? { producer: { id, code, name, address: "KCN Tân Bình" } } : {};
+  return {
+    orderId: apiOrder.orderId,
+    fromRoute: true,
+    pricingRequestId: "7a000000-0000-4000-8000-0000000000p1",
+    requestNumber: "YCG-20261221-0001",
+    warehouse: { id: WH_HN, code: "HN01", name: "Kho Hà Nội", address: "Long Biên, Hà Nội" },
+    shippingWarehouseChosen: true,
+    lines: [
+      { orderLineId: LINE_A, sku: "CUP-12OZ-ACME", ...producer("pr-1", "IN-MP", "In Minh Phát") },
+      { orderLineId: LINE_B, sku: "CUP-16OZ-ACME", ...producer("pr-2", "IN-HA", "In Hà An") },
+    ],
+    routeNo: 1,
+    lockedBy: { id: "u-pc", name: "Điều phối A" },
+    lockedAt: "2026-12-21T03:00:00Z",
+    ...patch,
   };
 }

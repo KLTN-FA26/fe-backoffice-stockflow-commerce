@@ -164,7 +164,7 @@ export const errorNoticeInputSchema = z
     message: "Nêu tên hoặc địa chỉ đúng của bên mua",
   });
 
-/** Lập nháp thủ công cho shipment đã giao (BE `DrawUpEInvoiceRequest`); không shipment = phần phí còn lại (vận chuyển, phí khuôn — BE-62). */
+/** Lập nháp thủ công cho shipment đã giao (BE `DrawUpEInvoiceRequest`); không shipment = phần phí còn lại (phí khuôn — BE-62). */
 export const drawUpInputSchema = z.object({
   orderId: z.string().min(1, "Chọn đơn hàng"),
   shipmentId: z.string().optional(),

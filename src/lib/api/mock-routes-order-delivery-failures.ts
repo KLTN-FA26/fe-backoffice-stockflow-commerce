@@ -1,6 +1,6 @@
 /**
- * Mock routes — ca giao thất bại + thẻ "Giao thiếu N thùng" (hợp đồng API P7 §A, §C, P8 §L) và đóng phần thất lạc
- * (Q-12). Chỉ dùng khi USE_MOCK=true.
+ * Mock routes — ca giao thất bại + thẻ "Giao thiếu N thùng" (hợp đồng API P7 §A, §C, P8 §L), đóng phần thất lạc
+ * (Q-12) và phí do Kế toán nhập (HOP-DONG-API-L6 §D, §E). Chỉ dùng khi USE_MOCK=true.
  *
  * Mock không dựng ca / thẻ: BE mở ca khi tài xế ghi shipment `DELIVERY_FAILED` và lập thẻ khi shipment `DELIVERED_WITH_
  * EXCEPTIONS` — luồng mà mock chưa có, không bịa. Danh sách luôn rỗng; mọi lệnh trên ca / thẻ lạ trả 404 như BE
@@ -35,6 +35,9 @@ export function registerOrderDeliveryFailureMockRoutes(): void {
   registerMockRoute("GET", "/orders/delivery-failures/refunds-owed", async () => ok([]));
   // P7 §C: việc chờ thực hiện của Sale
   registerMockRoute("GET", "/orders/shortfall-cards", async () => ok([]));
+  // HOP-DONG-API-L6 §D, §E: danh sách chờ Kế toán nhập phí — mock không dựng ca / lần đổi địa chỉ sau ký → rỗng
+  registerMockRoute("GET", "/orders/delivery-failures/fees-pending", async () => ok([]));
+  registerMockRoute("GET", "/orders/address-changes/surcharges-pending", async () => ok([]));
 
   registerMockRoute("GET", "/orders/:id/delivery-failures", async (config) => {
     const order = await findOrder(pathParams(config).id ?? "");
@@ -56,6 +59,15 @@ export function registerOrderDeliveryFailureMockRoutes(): void {
     "POST",
     "/orders/:id/delivery-failures/:caseId/decisions/:decisionId/withdrawal",
     onOrder(caseNotFound),
+  );
+  registerMockRoute(
+    "POST",
+    "/orders/:id/delivery-failures/:caseId/decisions/:decisionId/fee",
+    onOrder(caseNotFound),
+  );
+  // Không có lần đổi địa chỉ nào trong mock → 404 NOT_FOUND như BE với lần đổi lạ
+  registerMockRoute("POST", "/orders/:id/address-changes/:changeId/surcharge", async () =>
+    orderNotFound(),
   );
   registerMockRoute(
     "POST",

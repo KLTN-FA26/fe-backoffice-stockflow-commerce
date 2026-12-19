@@ -36,6 +36,9 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   // Giá vốn / bộ khuôn: màn giữ `expiringWithinDays` của BE ở khoá URL `expiring`
   "cost-sheets-expiring": { expiring: "7" },
   "plate-sets-expiring": { expiring: "30" },
+  // HOP-DONG-API-L6 D, E: danh sách chờ Kế toán nhập phí không phân trang, tự tải `limit` của nó — link không mang tham số
+  "redelivery-fees-pending": {},
+  "address-surcharges-pending": {},
 };
 
 describe.each(PROFILES)(
@@ -65,6 +68,8 @@ describe("hàng việc theo bảng §E2", () => {
       "assigned-leads",
       "project-ready",
       "project-waiting-design",
+      "pricing-costed",
+      "pricing-returned",
       "quote-changes-requested",
       "quote-accepted",
       "quote-expiring",
@@ -72,7 +77,6 @@ describe("hàng việc theo bảng §E2", () => {
       "contract-awaiting-customer",
       "contract-awaiting-company",
       "samples-awaiting-customer",
-      "orders-awaiting-warehouse",
       "orders-with-delay-alert",
       "cancellations-pending",
       "deliveries-to-decide",
@@ -172,6 +176,9 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
         { state: "AWAITING_CUSTOMER" },
       ],
       ["design-review-rounds", "/design-review-rounds", { status: "WAITING" }],
+      ["pricing-awaiting-route", "/pricing-requests", { step: "ROUTING" }],
+      ["pricing-route-overdue", "/pricing-requests", { step: "ROUTING", overdue: "true" }],
+      ["orders-awaiting-warehouse", "/orders", { awaitingShippingWarehouse: "true" }],
       ["plate-sets-expiring", "/plate-sets", { expiringWithinDays: "30" }],
     ]);
     // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1
@@ -229,18 +236,19 @@ describe("đợt báo giá theo giá vốn — đếm bằng danh sách của m�
   const find = (profile: (typeof PROFILES)[number], key: string) =>
     rowsOf(profile).find((row) => row.key === key) as WorkQueueRow;
 
-  it("Kế toán: chờ giá vốn (OPEN) và phần quá hạn của nó, giá vốn sắp hết hạn", () => {
-    const open = find("finance", "cost-requests-open");
-    const overdue = find("finance", "cost-requests-overdue");
+  it("Kế toán: yêu cầu xin giá chờ giá vốn và phần quá hạn, đổi phương án chờ tính, giá vốn sắp hết hạn", () => {
+    const waiting = find("finance", "pricing-awaiting-cost");
+    const overdue = find("finance", "pricing-cost-overdue");
+    const routeChanges = find("finance", "route-changes-to-cost");
     const expiring = find("finance", "cost-sheets-expiring");
-    expect([open.path, open.params]).toEqual(["/cost-requests", { status: "OPEN" }]);
-    expect(overdue.params).toEqual({ status: "OPEN", overdue: "true" });
-    expect(workQueueHref(open)).toBe("/admin/cost-requests?status=OPEN");
-    expect(workQueueHref(overdue)).toBe("/admin/cost-requests?status=OPEN&overdue=true");
+    expect([waiting.path, waiting.params]).toEqual(["/pricing-requests", { step: "COSTING" }]);
+    expect(overdue.params).toEqual({ step: "COSTING", overdue: "true" });
+    expect(workQueueHref(waiting)).toBe("/admin/sales/pricing-requests?step=COSTING");
+    expect(routeChanges.path).toBe("/route-changes");
     expect([expiring.path, expiring.params]).toEqual(["/cost-sheets", { expiringWithinDays: "7" }]);
     expect(workQueueHref(expiring)).toBe("/admin/cost-sheets?expiring=7");
-    // Người nhập / gia hạn giá vốn — Sale đọc được hàng chờ nhưng không có CREATE
-    expect(open.permissions).toEqual(["sales-cost-requests:READ", "sales-cost-sheets:CREATE"]);
+    // Người nhập giá vốn — Sale đọc được yêu cầu nhưng không có CREATE giá vốn
+    expect(waiting.permissions).toContain("sales-cost-sheets:CREATE");
     expect(expiring.permissions).toEqual([
       "sales-cost-sheets:VIEW_PAGE",
       "sales-cost-sheets:READ",

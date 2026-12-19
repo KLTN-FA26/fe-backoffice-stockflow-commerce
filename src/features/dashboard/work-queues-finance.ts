@@ -5,7 +5,7 @@ import {
   BANK_TRANSACTION_ROUTES,
 } from "@/constants/bank-transaction";
 import { CREDIT_REQUEST_PERMISSIONS, CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
-import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS, WORK_QUEUE_LIMITS } from "@/constants/dashboard";
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
@@ -13,14 +13,16 @@ import {
   PAYMENT_ROUTES,
 } from "@/constants/payment";
 import {
+  ADDRESS_CHANGE_FEE_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
   PAYMENT_SCHEDULE_PERMISSIONS,
+  REDELIVERY_FEE_PERMISSIONS,
 } from "@/constants/permissions";
 import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
 
 import { row } from "./work-queue-row";
-import { costRequestRows, costSheetsExpiringRow } from "./work-queues-costing";
+import { costSheetsExpiringRow, pricingCostingRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
@@ -126,7 +128,7 @@ export function financeCards(): WorkQueueCardDef[] {
     {
       // Đợt báo giá theo giá vốn: Kế toán nhập giá vốn cho hàng chờ và gia hạn bảng sắp hết hạn (CREATE)
       key: "costing",
-      rows: [...costRequestRows(), costSheetsExpiringRow([COST_SHEET_PERMISSIONS.create])],
+      rows: [...pricingCostingRows(), costSheetsExpiringRow([COST_SHEET_PERMISSIONS.create])],
     },
     {
       key: "invoices-to-handle",
@@ -163,6 +165,30 @@ export function financeCards(): WorkQueueCardDef[] {
           API.einvoices,
           { warning: "BUYER_PROFILE_INCOMPLETE" },
           EINVOICE_ROUTES.list,
+        ),
+      ],
+    },
+    {
+      // HOP-DONG-API-L6 §D, §E: phí do Kế toán nhập — danh sách không phân trang, đếm số phần tử (tối đa `limit`)
+      key: "customer-fault-fees",
+      rows: [
+        row(
+          "redelivery-fees-pending",
+          R.redeliveryFeesPending,
+          [REDELIVERY_FEE_PERMISSIONS.read, REDELIVERY_FEE_PERMISSIONS.create],
+          API.redeliveryFeesPending,
+          { limit: String(WORK_QUEUE_LIMITS.unpagedListLimit) },
+          PAYMENT_ROUTES.redeliveryFees,
+          { field: "items", linkParams: {} },
+        ),
+        row(
+          "address-surcharges-pending",
+          R.addressSurchargesPending,
+          [ADDRESS_CHANGE_FEE_PERMISSIONS.read, ADDRESS_CHANGE_FEE_PERMISSIONS.create],
+          API.addressSurchargesPending,
+          { limit: String(WORK_QUEUE_LIMITS.unpagedListLimit) },
+          PAYMENT_ROUTES.addressSurcharges,
+          { field: "items", linkParams: {} },
         ),
       ],
     },

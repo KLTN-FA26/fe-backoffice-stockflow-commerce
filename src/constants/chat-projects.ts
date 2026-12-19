@@ -1,5 +1,3 @@
-import { ADMIN_ROUTES } from "./routes";
-
 export const CHAT_PROJECT_API = {
   dossier: (projectId: string) => `/chat/projects/${encodeURIComponent(projectId)}/dossier`,
   move: (id: string, messageId: string) =>
@@ -13,13 +11,14 @@ export const CHAT_PROJECT_LABELS = {
   dossier: "Hồ sơ dự án",
   requestCard: {
     design: "Thiết kế",
-    create: "Lập báo giá",
+    create: "Chốt yêu cầu",
     cartons: (count: number | null) => `${count ?? ""} thùng`,
     delivery: (date: string) => ` · giao mong muốn ${date}`,
     approved: (approved: number, total: number) => `Đã duyệt ${approved}/${total}`,
     returned: (reason: string) => `Lý do trả lại: ${reason}`,
     closed: (reason: string) => `Lý do đóng: ${reason}`,
     quote: (number: string | null) => `Báo giá ${number ?? ""}`,
+    pricingRequest: (number: string) => `Yêu cầu xin giá ${number}`,
   },
   request: "Yêu cầu báo giá",
   requestStates: { OPEN: "Đang mở", CLOSED: "Đã đóng" },
@@ -83,8 +82,5 @@ export const CHAT_PROJECT_LABELS = {
     CHAT_CONVERSATION_ENDED: "Hội thoại đã kết thúc, không thể chuyển tin nhắn.",
   },
 } as const;
-export const QUICK_QUOTE_PARAM = "quickQuote";
 export const QUICK_QUOTE_MAX_CARTONS = 2147483647;
-export const quickQuoteHref = (prefill: string) =>
-  `${ADMIN_ROUTES.quotes.create}?${QUICK_QUOTE_PARAM}=${encodeURIComponent(prefill)}`;
 export const CHAT_DOSSIER_QUERY_ROOT = ["chat", "project-dossier"] as const;

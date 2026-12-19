@@ -9,7 +9,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import {
   cancelQuote,
   convertQuote,
-  createQuote,
   getQuote,
   getQuotePdf,
   getQuoteStatusCounts,
@@ -19,7 +18,7 @@ import {
   sendQuote,
   updateQuote,
 } from "@/features/quote/api";
-import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
+import { rebaseQuote } from "@/features/quote/quote-deal-api";
 import { getOrder } from "@/features/order/api";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
@@ -28,20 +27,12 @@ import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetContractMockStore } from "./mock-contract-store";
 import { resetMockCosts } from "./mock-cost-store";
 import { activateMockAdapter } from "./mock-adapter";
-import { customerAddresses } from "./mock-quote-address-book";
 import { resetPaymentMockStore } from "./mock-payment-store";
-import {
-  WF02_DEMO_CUSTOMER_ID,
-  WF02_TSM_CUSTOMER_ID,
-  XANH_SKU,
-  addDays,
-  vnDay,
-} from "./mock-quote-seed";
+import { WF02_DEMO_CUSTOMER_ID, WF02_TSM_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
 import { mockQuotes, resetQuoteMockStore } from "./mock-quote-store";
-import { MOCK_PROJECT_XANH } from "./mock-quote-project";
-import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
+import { drawMockDraft, editValues } from "./mock-quote-test-drafts";
 
-import type { Quote, QuoteFormOutput } from "@/features/quote/types";
+import type { Quote } from "@/features/quote/types";
 
 const originalAdapter = api.defaults.adapter;
 const QT_9001 = "1600be93-80dd-a049-8727-200af2bff2b2";
@@ -57,68 +48,13 @@ async function errorOf(promise: Promise<unknown>): Promise<ApiError> {
   throw new Error("Expected request to fail");
 }
 
-/** Giá trị form chưa qua zod — để mô phỏng thứ form FE đã chặn nhưng BE vẫn phải từ chối. */
-function rawForm(over: Partial<QuoteFormOutput> = {}): QuoteFormOutput {
-  return {
-    customerId: WF02_DEMO_CUSTOMER_ID,
-    projectId: MOCK_PROJECT_XANH,
-    projectOptional: false,
-    validUntil: addDays(vnDay(), 10),
-    requestedDeliveryDate: addDays(vnDay(), 21),
-    terms: "",
-    lines: [
-      {
-        sku: XANH_SKU,
-        cartons: "60",
-        cartonPrice: "",
-        tiers: [],
-        batchCartons: [],
-        shippingSurchargePerCarton: "",
-      },
-    ],
-    plateFees: [],
-    plannedDeliveryBatches: "1",
-    deliveryAddressId: "",
-    originWarehouseId: "",
-    ...over,
-  };
-}
-
-/**
- * The values as the BE takes them. Since F3 (03/12/2026) the form asks for a carton price, but the BE still prices a line
- * sent without one from the reference price (13 BR-05) — these tests drive that path, so the raw values are sent.
- */
-function form(over: Partial<QuoteFormOutput> = {}) {
-  return rawForm(over);
-}
-
-/**
- * What a send needs for the shipping fee (HOP-DONG-API shipping-fee §1.7–§1.8): the customer's seed delivery address,
- * the mock warehouse, a surcharge of 0 (no fee line, so the DS-02a totals stay) and a budget estimate of the offer.
- */
-const READY = {
-  deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
-  originWarehouseId: MOCK_WAREHOUSE_ID,
-};
-const readyLines = () => form().lines.map((line) => ({ ...line, shippingSurchargePerCarton: "0" }));
-
-/** Báo giá DS-02a đã gửi: lập (bậc giá bỏ trống lấy giá đề xuất, ADR-0021) → nhập phí khuôn 1.500.000 → ước tính ngân sách → gửi. */
+/** Báo giá DS-02a đã gửi: rút từ yêu cầu giá (giá đề xuất, ADR-0021) → nhập phí khuôn 1.500.000 → gửi. */
 async function sentQuote(): Promise<Quote> {
-  const draft = await createQuote({ requestId: crypto.randomUUID(), values: form() });
+  const draft = await drawMockDraft();
   const priced = await updateQuote({
     id: draft.id,
     version: draft.version,
-    values: form({
-      plateFees: [{ sku: XANH_SKU, amount: "1500000" }],
-      ...READY,
-      lines: readyLines(),
-    }),
-  });
-  await estimateShippingBudget({
-    quoteId: priced.id,
-    ...READY,
-    plannedDeliveryBatches: 1,
-    lines: [{ sku: XANH_SKU, cartons: 60, batchCartons: [60] }],
+    values: editValues(draft, { plateFees: [{ sku: XANH_SKU, amount: "1500000" }] }),
   });
   return sendQuote({ id: priced.id, version: priced.version });
 }
@@ -233,123 +169,95 @@ describe("seed BE (V20261124000600, V20261203000100)", () => {
   });
 });
 
-describe("POST /quotes", () => {
-  it("bỏ trống bậc giá = giá đề xuất ở số thùng của dòng; SKU sản xuất lần đầu có dòng phí khuôn chưa có tiền → chưa có tổng", async () => {
-    const quote = await createQuote({ requestId: crypto.randomUUID(), values: form() });
-    expect(quote.status).toBe("DRAFT");
-    expect(quote.quoteNumber).toBe("QT-20261119-0001");
-    expect(quote.version).toBe(0);
+describe("rút từ yêu cầu giá, PUT /quotes/{id} (HOP-DONG-API 2026-12-18 §6.2)", () => {
+  it("nháp rút ra có giá đề xuất ở số thùng của dòng; SKU sản xuất lần đầu có dòng phí khuôn chưa có tiền → chưa có tổng", async () => {
+    const quote = await drawMockDraft();
+    expect([quote.status, quote.quoteNumber, quote.version]).toEqual([
+      "DRAFT",
+      "QT-20261119-0001",
+      0,
+    ]);
     // mock-cost-store: XANH 884 đ từ 50 thùng → giá đề xuất 1.150 đ (+30%)
-    expect(quote.lines[0]?.tiers).toEqual([{ minQuantity: 60, unitPrice: 1150 }]);
-    expect(quote.lines[0]?.taxRate).toBe(8);
+    expect(quote.lines[0]).toMatchObject({ cartonPrice: 1_150_000, taxRate: 8 });
+    expect(quote.pricingRequest).toMatchObject({ status: "COSTED", revisionNo: 1 });
     expect(quote.fees).toEqual([
       expect.objectContaining({ kind: "PLATE_FEE", sku: XANH_SKU, amount: null, taxRate: 8 }),
     ]);
-    // Như BE: chỉ còn phần đã có (`subtotal`), thiếu fees / tax / total.
-    expect(quote.proposed?.subtotal).toBeGreaterThan(0);
     expect(quote.proposed?.total).toBeNull();
-    expect(quote.proposedTotal).toBeNull();
   });
 
-  it("idempotent theo requestId: bấm lại trả cùng báo giá; cùng requestId khác khách → 422", async () => {
-    const requestId = crypto.randomUUID();
-    const first = await createQuote({ requestId, values: form() });
-    const again = await createQuote({ requestId, values: form() });
-    expect(again.id).toBe(first.id);
-    expect(mockQuotes()).toHaveLength(5);
-    const reused = await errorOf(
-      createQuote({ requestId, values: form({ customerId: WF02_TSM_CUSTOMER_ID }) }),
-    );
-    expect([reused.status, reused.code]).toEqual([422, "IDEMPOTENCY_KEY_REUSED"]);
-  });
-
-  it("F3: giá một thùng → một bậc từ số thùng của dòng; không chia hết → 400 kèm hai giá gần nhất", async () => {
-    const line = (cartonPrice: string) => ({
-      sku: XANH_SKU,
-      cartons: "60",
-      cartonPrice,
-      tiers: [],
-      batchCartons: [],
-      shippingSurchargePerCarton: "",
-    });
-    const quote = await createQuote({
-      requestId: crypto.randomUUID(),
-      values: rawForm({ lines: [line("1200000")] }),
+  it("giá một thùng theo lineId, dòng giữ id; không chia hết → 400 kèm hai giá gần nhất; lineId lạ → 400", async () => {
+    const draft = await drawMockDraft();
+    const line = (cartonPrice: string) => [{ ...editValues(draft).lines[0]!, cartonPrice }];
+    const quote = await updateQuote({
+      id: draft.id,
+      version: draft.version,
+      values: editValues(draft, { lines: line("1200000") }),
     });
     expect(quote.lines[0]).toEqual(
       expect.objectContaining({
+        id: draft.lines[0]?.id,
         cartonPrice: 1_200_000,
-        tiers: [{ minQuantity: 60, unitPrice: 1_200 }],
+        cartons: 60,
         proposedLineTotal: 72_000_000,
       }),
     );
     const refused = await errorOf(
-      createQuote({
-        requestId: crypto.randomUUID(),
-        values: rawForm({ lines: [line("1234567")] }),
+      updateQuote({
+        id: quote.id,
+        version: quote.version,
+        values: editValues(quote, { lines: line("1234567") }),
       }),
     );
     expect([refused.status, refused.code]).toEqual([400, "QUOTE_CARTON_PRICE_NOT_DIVISIBLE"]);
     expect(refused.details).toEqual({
-      lines: [
-        expect.objectContaining({
-          index: 0,
-          unitsPerCarton: 1000,
-          lower: 1_234_000,
-          higher: 1_235_000,
-        }),
-      ],
+      lines: [expect.objectContaining({ index: 0, lower: 1_234_000, higher: 1_235_000 })],
     });
+    const stranger = await errorOf(
+      updateQuote({
+        id: quote.id,
+        version: quote.version,
+        values: editValues(quote, {
+          lines: [{ ...editValues(quote).lines[0]!, lineId: crypto.randomUUID() }],
+        }),
+      }),
+    );
+    expect([stranger.status, stranger.code]).toEqual([400, "QUOTE_LINE_FROM_PRICING_REQUEST"]);
   });
 
-  it("dưới MOQ → QUOTE_BELOW_MOQ kèm details; SKU không phải của khách → CUSTOMER_SKU_REQUIRED", async () => {
-    const below = await errorOf(
-      createQuote({
-        requestId: crypto.randomUUID(),
-        values: rawForm({
-          lines: [
-            {
-              sku: XANH_SKU,
-              cartons: "10",
-              cartonPrice: "",
-              batchCartons: [],
-              shippingSurchargePerCarton: "",
-              tiers: [{ minQuantity: "20", unitPrice: "1250" }],
-            },
-          ],
-        }),
-      }),
+  it("§6.3: nháp nhận bản yêu cầu giá mới đã có giá vốn; bản chưa có giá vốn / không phải bản mới → 409", async () => {
+    const draft = await drawMockDraft();
+    const stored = mockQuotes().find((q) => q.id === draft.id)!;
+    const next = { id: crypto.randomUUID(), revisionNo: 2, status: "PENDING_COSTING" };
+    stored.pricingRequest = {
+      ...stored.pricingRequest!,
+      status: "SUPERSEDED",
+      pendingRevision: next,
+    };
+    const superseded = await errorOf(sendQuote({ id: draft.id, version: draft.version }));
+    expect(superseded.code).toBe("QUOTE_PRICING_REQUEST_SUPERSEDED");
+    const waiting = await errorOf(
+      rebaseQuote({ id: draft.id, version: draft.version, pricingRequestId: next.id }),
     );
-    expect([below.status, below.code]).toEqual([409, "QUOTE_BELOW_MOQ"]);
-    expect(below.details).toEqual({ lineNo: 1, sku: XANH_SKU, cartons: 10, moq: 20 });
-    expect(below.message).toBe(
-      `Dòng 1 (${XANH_SKU}): 10 thùng thấp hơn số lượng đặt tối thiểu (MOQ) là 20 thùng.`,
+    expect(waiting.code).toBe("PRICING_REQUEST_NOT_COSTED");
+    const other = await errorOf(
+      rebaseQuote({ id: draft.id, version: draft.version, pricingRequestId: crypto.randomUUID() }),
     );
-    const foreign = await errorOf(
-      createQuote({
-        requestId: crypto.randomUUID(),
-        values: form({
-          lines: [
-            {
-              sku: "SKU-001-BLK-L",
-              cartons: "5",
-              cartonPrice: "",
-              tiers: [],
-              batchCartons: [],
-              shippingSurchargePerCarton: "",
-            },
-          ],
-        }),
-      }),
-    );
-    expect(foreign.code).toBe("CUSTOMER_SKU_REQUIRED");
-    expect(foreign.fieldErrors).toHaveProperty(["lines[0].sku"]);
+    expect(other.code).toBe("QUOTE_PRICING_REQUEST_NOT_A_REVISION");
+    next.status = "COSTED";
+    const rebased = await rebaseQuote({
+      id: draft.id,
+      version: draft.version,
+      pricingRequestId: next.id,
+    });
+    expect(rebased.pricingRequest).toMatchObject({ id: next.id, revisionNo: 2, status: "COSTED" });
+    expect(rebased.version).toBe(draft.version + 1);
   });
 });
 
 describe("gửi, sửa, version", () => {
   it("phí khuôn chưa có tiền → QUOTE_NOT_PRICED; thiếu hẳn dòng phí khuôn → QUOTE_PLATE_FEE_MISSING", async () => {
-    const draft = await createQuote({ requestId: crypto.randomUUID(), values: form() });
+    const draft = await drawMockDraft();
     const unpriced = await errorOf(sendQuote({ id: draft.id, version: draft.version }));
     expect([unpriced.status, unpriced.code]).toEqual([409, "QUOTE_NOT_PRICED"]);
     const stored = mockQuotes().find((q) => q.id === draft.id);
@@ -374,7 +282,9 @@ describe("gửi, sửa, version", () => {
     const sent = await sentQuote();
     const stale = await errorOf(sendQuote({ id: sent.id, version: 0 }));
     expect([stale.status, stale.code]).toEqual([409, "OPTIMISTIC_LOCK"]);
-    const edit = await errorOf(updateQuote({ id: sent.id, version: sent.version, values: form() }));
+    const edit = await errorOf(
+      updateQuote({ id: sent.id, version: sent.version, values: editValues(sent) }),
+    );
     expect(edit.code).toBe("INVALID_QUOTE_TRANSITION");
   });
 });
@@ -451,7 +361,7 @@ describe("khách trả lời → chuyển đơn", () => {
   });
 
   it("huỷ nháp cần lý do; PDF là blob", async () => {
-    const draft = await createQuote({ requestId: crypto.randomUUID(), values: form() });
+    const draft = await drawMockDraft();
     const cancelled = await cancelQuote({ id: draft.id, version: 0, reason: "Lập nhầm" });
     expect([cancelled.status, cancelled.cancellationReason]).toEqual(["CANCELLED", "Lập nhầm"]);
     const pdf = await getQuotePdf(QT_9001);

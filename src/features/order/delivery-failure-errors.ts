@@ -100,7 +100,6 @@ export const FAILURE_DECISION_FIELD_ERRORS = {
   travelsWithBatchId: { field: "travelsWithBatchId", message: V.nextBatchRequired },
   addressAmendmentId: { field: "addressAmendmentId", message: V.amendmentRequired },
   terminationBasis: { field: "terminationBasis", message: V.basisChoiceRequired },
-  redeliveryFee: { field: "redeliveryFee", message: V.feeInvalid },
   cancellationFee: { field: "cancellationFee", message: V.feeInvalid },
   cancellationFeeBearer: { field: "cancellationFeeBearer", message: V.feeBearerRequired },
 } as const satisfies ServerFieldMap<keyof FailureDecisionFormValues>;

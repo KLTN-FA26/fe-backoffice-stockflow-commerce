@@ -126,9 +126,7 @@ describe("OrderAmendments", () => {
     const button = await screen.findByRole("button", { name: "Lập báo giá bổ sung" });
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Đơn có dòng thiếu số thùng hoặc phụ phí vận chuyển",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Đơn có dòng thiếu số thùng");
   });
 
   it("đơn đã xác nhận: chỉ liệt kê các lần đã sửa, không có nút", async () => {

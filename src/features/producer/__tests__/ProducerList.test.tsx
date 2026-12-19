@@ -10,6 +10,17 @@ import { ProducerList } from "../components/ProducerList";
 
 import type { PermissionCode } from "@/lib/auth";
 
+const PICKED = "36 Đường Trần Duy Hưng, Yên Hòa, Hà Nội";
+
+/** Gợi ý Goong thay API thật (mẫu form kho): một gợi ý, chọn xong ra toạ độ. */
+vi.mock("@/lib/references/address-suggestions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/references/address-suggestions")>()),
+  useAddressSuggestions: (text: string, typing: boolean) => ({
+    data: typing && text ? [{ placeId: "goong-1", description: PICKED }] : [],
+  }),
+  fetchAddressPlace: () => Promise.resolve({ lat: 21.011, lng: 105.8 }),
+}));
+
 const L = PRODUCTION_LABELS.producer;
 const P = PRODUCER_PERMISSIONS;
 const COORDINATOR = [P.viewPage, P.read, P.create, P.update] as PermissionCode[];
@@ -19,6 +30,9 @@ const producer = {
   id: "p-1",
   code: "IN-MINHPHAT",
   name: "In Minh Phát",
+  address: "KCN Tân Bình, TP.HCM",
+  latitude: 10.8,
+  longitude: 106.65,
   contactName: "Chị Lan",
   email: "don@minhphat.vn",
   channel: "EMAIL",
@@ -69,13 +83,24 @@ describe("ProducerList (docs 17 §4.3)", () => {
     await user.click(within(dialog).getByRole("button", { name: L.form.submitEdit }));
     await waitFor(() => expect(put).toHaveBeenCalled());
     const [, body] = put.mock.calls[0] ?? [];
-    expect(body).toMatchObject({ status: "INACTIVE", version: 4, name: "In Minh Phát" });
+    // Không đụng địa chỉ: gửi lại địa chỉ và toạ độ đã lưu
+    expect(body).toMatchObject({
+      status: "INACTIVE",
+      version: 4,
+      name: "In Minh Phát",
+      address: "KCN Tân Bình, TP.HCM",
+      latitude: 10.8,
+      longitude: 106.65,
+    });
     expect(body).not.toHaveProperty("code");
   });
 
   it("kênh Email chưa có email → không thêm được; nhập email thì thêm được", async () => {
     const user = userEvent.setup();
-    mockProductionApi(COORDINATOR, { get: { "/producers": () => page([]) } });
+    const { post } = mockProductionApi(COORDINATOR, {
+      get: { "/producers": () => page([]) },
+      post: { "/producers": (_, body) => ({ ...producer, ...(body as object), id: "p-9" }) },
+    });
     renderProductionScreen(<ProducerList />);
     await user.click(await screen.findByRole("button", { name: L.createAria }));
     const dialog = await screen.findByRole("dialog");
@@ -84,7 +109,51 @@ describe("ProducerList (docs 17 §4.3)", () => {
     const submit = within(dialog).getByRole("button", { name: L.form.submitCreate });
     await waitFor(() => expect(submit).toBeDisabled());
     await user.type(within(dialog).getByLabelText(new RegExp(`^${L.form.email}`)), "don@b.vn");
+    // HOP-DONG-API 18/12 §9: địa chỉ bắt buộc, và phải chọn từ gợi ý (gõ tay chưa có toạ độ)
+    await waitFor(() => expect(submit).toBeDisabled());
+    const address = within(dialog).getByRole("combobox", { name: L.form.address });
+    await user.type(address, "Trần");
+    await waitFor(() => expect(submit).toBeDisabled());
+    await user.click(await screen.findByRole("option", { name: PICKED }));
     await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0]?.[1]).toMatchObject({
+      address: PICKED,
+      latitude: 21.011,
+      longitude: 105.8,
+    });
+  });
+
+  it("đơn vị lưu trước chưa có toạ độ: sửa phải chọn lại địa chỉ mới lưu được", async () => {
+    const user = userEvent.setup();
+    const { latitude: _lat, longitude: _lng, ...old } = producer;
+    mockProductionApi(COORDINATOR, { get: { "/producers": () => page([old]) } });
+    renderProductionScreen(<ProducerList />);
+    await clickRowAction(
+      user,
+      L.form.editTitle,
+      (await screen.findByText("IN-MINHPHAT")).closest("tr") as HTMLElement,
+    );
+    const dialog = await screen.findByRole("dialog");
+    const submit = within(dialog).getByRole("button", { name: L.form.submitEdit });
+    expect(await within(dialog).findByText(L.validation.addressPick)).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    const address = within(dialog).getByRole("combobox", { name: L.form.address });
+    await user.clear(address);
+    await user.type(address, "Trần");
+    await user.click(await screen.findByRole("option", { name: PICKED }));
+    await waitFor(() => expect(submit).toBeEnabled());
+  });
+
+  it("địa chỉ hiện dưới tên; đơn vị lưu trước chưa có địa chỉ thì nói rõ", async () => {
+    const { address: _address, ...old } = producer;
+    mockProductionApi(SALES_MANAGER, {
+      get: { "/producers": () => page([producer, { ...old, id: "p-2", code: "IN-CU" }]) },
+    });
+    renderProductionScreen(<ProducerList />);
+    expect(await screen.findByText("KCN Tân Bình, TP.HCM")).toBeInTheDocument();
+    expect(screen.getByText(L.noAddress)).toBeInTheDocument();
   });
 
   it("lọc trạng thái trên header gửi status cho BE, có chip và cột thao tác", async () => {

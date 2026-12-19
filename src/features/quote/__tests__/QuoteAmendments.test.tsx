@@ -69,7 +69,6 @@ function renderDetail(
     get: {
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-      [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
       "/design-project-quote-requests": () =>
         bePage([{ id: REQUEST_ID, lines: [{ designStatus }] }]),
     },

@@ -277,7 +277,9 @@ describe("WF-05 BO-11 / F-9: tolerant enums and the carrier-return settlement", 
         { ...settlement, kind: "SHIPMENT_RETURNED", shipmentId: "sh-1", shippingFeeWaived: 20 },
       ],
     });
-    expect(carrier.settlements?.[0]).toMatchObject({ shipmentId: "sh-1", shippingFeeWaived: 20 });
+    expect(carrier.settlements?.[0]).toMatchObject({ shipmentId: "sh-1" });
+    // HOP-DONG-API-L6 A + C: `shippingFeeWaived` bỏ khỏi BE — một BE cũ còn gửi thì FE bỏ qua, không đọc
+    expect(carrier.settlements?.[0]).not.toHaveProperty("shippingFeeWaived");
   });
 
   it("an old BE without feeOwed still parses", () => {

@@ -32,7 +32,7 @@ export const ORDER_RELEASE_READINESS_LABELS = {
     ORDER_NOT_CONFIRMED: "Đơn chưa xác nhận: chờ ký hợp đồng và thu đợt khi ký.",
     ORDER_ON_HOLD: "Đơn đang tạm giữ.",
     ORDER_STATUS_NOT_RELEASABLE: "Đơn không còn ở bước xuất kho.",
-    NO_SHIPPING_WAREHOUSE: "Sale chưa chọn kho xuất.",
+    NO_SHIPPING_WAREHOUSE: "Chưa chọn kho xuất.",
     DELIVERY_BATCH_NOT_NEXT: "Đợt trước còn hàng chưa bàn giao.",
     DELIVERY_BATCH_ALL_RELEASED: "Mọi đợt giao của đơn đã xuất kho.",
     DELIVERY_FAILURE_DECISION_PENDING: "Có lô hàng hoàn chờ Sale quyết định.",
@@ -83,7 +83,7 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
   },
   chooseWarehouse: {
     doing: "Chọn kho xuất để giữ hàng cho đơn.",
-    waiting: "Chờ Sale chọn kho xuất.",
+    waiting: "Chờ Điều phối chọn kho xuất.",
   },
   drawUp: {
     doing: (seq: number | null, held: number | null, needed: number | null) =>

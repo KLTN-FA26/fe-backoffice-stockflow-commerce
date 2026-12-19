@@ -19,9 +19,12 @@ import { BeforeAfter, supplementMoney, SupplementRowsTable } from "./SupplementR
 import type { Quote } from "@/features/quote/types";
 
 function Totals({ summary }: { summary: NonNullable<ReturnType<typeof supplementSummary>> }) {
+  // A shipping fee only on an order agreed before 18/12/2026 (owner: no shipping fee line any more), read only.
   const items = [
     [L.orderTotal, summary.orderTotalBefore, summary.orderTotalAfter],
-    [L.shippingFee, summary.shippingFeeBefore, summary.shippingFeeAfter],
+    ...(summary.shippingFeeBefore != null || summary.shippingFeeAfter != null
+      ? ([[L.shippingFee, summary.shippingFeeBefore, summary.shippingFeeAfter]] as const)
+      : []),
   ] as const;
   return (
     <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-2">

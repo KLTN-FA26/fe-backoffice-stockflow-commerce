@@ -15,6 +15,7 @@ import {
   isWarehouseLocked,
   quotedWarehouseMismatch,
   recommendedStockSkipped,
+  routeOrderNeedsWarehouse,
   shippingWarehouseControl,
 } from "./shipping-warehouse-rules";
 import {
@@ -41,7 +42,9 @@ const coverage = (...args: Parameters<typeof apiCoverage>) =>
 describe("shippingWarehouseControl — trạng thái đơn × mã quyền", () => {
   it("Sale (READ + UPDATE) chọn được ở Đã xác nhận và Đang chờ hàng", () => {
     for (const status of ["Confirmed", "Awaiting Stock"] as const) {
-      expect(shippingWarehouseControl({ status }, canOf(SHIPPING_PERMISSION_SETS.sale))).toEqual({
+      expect(
+        shippingWarehouseControl({ status }, canOf(SHIPPING_PERMISSION_SETS.coordinator)),
+      ).toEqual({
         canRead: true,
         canChoose: true,
       });
@@ -78,7 +81,9 @@ describe("shippingWarehouseControl — trạng thái đơn × mã quyền", () =
     const others = ORDER_STATUSES.filter((status) => !SHIPPING_WAREHOUSE_STATUSES.includes(status));
     expect(others.length).toBeGreaterThan(10);
     for (const status of others) {
-      expect(shippingWarehouseControl({ status }, canOf(SHIPPING_PERMISSION_SETS.sale))).toBeNull();
+      expect(
+        shippingWarehouseControl({ status }, canOf(SHIPPING_PERMISSION_SETS.coordinator)),
+      ).toBeNull();
     }
   });
 });
@@ -227,5 +232,14 @@ describe("schema Options (§C-W W-1) — Sale không có số m³, changeLock", 
       shippingWarehouseOptionsSchema.parse({ ...apiOptions(), changeLock: "SOMETHING_NEW" })
         .changeLock,
     ).toBe("NONE");
+  });
+});
+
+describe("routeOrderNeedsWarehouse (HOP-DONG-API-L6 §F(2))", () => {
+  it("chỉ đơn Đã xác nhận mà BE nói chưa có kho; đang tải / đã có kho / bước khác thì không", () => {
+    expect(routeOrderNeedsWarehouse({ status: "Confirmed" }, null)).toBe(true);
+    expect(routeOrderNeedsWarehouse({ status: "Confirmed" }, undefined)).toBe(false);
+    expect(routeOrderNeedsWarehouse({ status: "Confirmed" }, "wh-1")).toBe(false);
+    expect(routeOrderNeedsWarehouse({ status: "Awaiting Stock" }, null)).toBe(false);
   });
 });

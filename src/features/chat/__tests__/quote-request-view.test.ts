@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   designWaitNote,
   messageNotSentText,
-  offersCreateQuote,
+  offersConfirmRequest,
   quoteRequestView,
 } from "../selectors";
 
@@ -48,23 +48,37 @@ describe("quoteRequestView: project request card (BE #451)", () => {
 
 describe("legacy design quote request card (BE PR #560: quote by project only)", () => {
   const offered = (payload: Record<string, unknown>) =>
-    ({ payload, staffActions: ["CREATE_QUOTE"] }) as unknown as ChatCard;
+    ({
+      payload: { requestId: "qr-1", ...payload },
+      staffActions: ["CONFIRM_REQUEST"],
+    }) as unknown as ChatCard;
 
-  it("offers 'Lập báo giá' on a PROJECT card only, even when a DESIGN card still lists CREATE_QUOTE", () => {
-    expect(offersCreateQuote(offered({ scope: "PROJECT", lines: [] }))).toBe(true);
-    expect(offersCreateQuote(offered({ scope: "DESIGN", designStatus: "APPROVED" }))).toBe(false);
+  it("offers 'Chốt yêu cầu' on a PROJECT card only, even when a DESIGN card still lists CONFIRM_REQUEST", () => {
+    expect(offersConfirmRequest(offered({ scope: "PROJECT", lines: [] }))).toBe(true);
+    expect(offersConfirmRequest(offered({ scope: "DESIGN", designStatus: "APPROVED" }))).toBe(
+      false,
+    );
     expect(
-      offersCreateQuote({
+      offersConfirmRequest({
         payload: { scope: "PROJECT" },
         staffActions: [],
       } as unknown as ChatCard),
     ).toBe(false);
   });
 
-  it("hides 'Lập báo giá' while the customer's merge into a quote is PENDING (pricing round 2 item 12)", () => {
+  it("never offers the removed CREATE_QUOTE (HOP-DONG-API §6.9)", () => {
+    expect(
+      offersConfirmRequest({
+        payload: { scope: "PROJECT", requestId: "qr-1" },
+        staffActions: ["CREATE_QUOTE"],
+      } as unknown as ChatCard),
+    ).toBe(false);
+  });
+
+  it("hides 'Chốt yêu cầu' while the customer's merge into a quote is PENDING (pricing round 2 item 12)", () => {
     const merging = (state: string) => offered({ scope: "PROJECT", lines: [], merge: { state } });
-    expect(offersCreateQuote(merging("PENDING"))).toBe(false);
-    expect(offersCreateQuote(merging("REJECTED"))).toBe(true);
+    expect(offersConfirmRequest(merging("PENDING"))).toBe(false);
+    expect(offersConfirmRequest(merging("REJECTED"))).toBe(true);
   });
 
   it("has no waiting note on a DESIGN card; a PROJECT card waits while a line is not approved", () => {

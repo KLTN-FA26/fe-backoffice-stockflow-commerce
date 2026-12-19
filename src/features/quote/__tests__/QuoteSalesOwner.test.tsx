@@ -15,7 +15,7 @@ import {
   QUOTE_DRAFT_PLATE_UNPRICED,
   QUOTE_ID,
 } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -43,7 +43,7 @@ const ownerUrl = `/customers/${CUSTOMER_ID}/sales-owner`;
 const priced = {
   ...QUOTE_DRAFT_PLATE_UNPRICED,
   // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate.
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   fees: QUOTE_ACCEPTED.fees,
   priced: true,
   proposed: QUOTE_ACCEPTED.proposed,

@@ -41,8 +41,7 @@ export function readCartonSurcharge(
   if ((per === null) !== (reason === null) || (reason?.length ?? 0) > MAX_REASON)
     errors.push({
       field: `lines[${i}].cartonSurchargeReason`,
-      message:
-        "Phụ phí theo thùng phải kèm lý do (tối đa 200 ký tự), không có phụ phí thì để trống.",
+      message: "Phụ phí phải kèm lý do (tối đa 200 ký tự), không có phụ phí thì để trống.",
       code: "CartonSurcharge",
     });
   return { cartonSurchargePerCarton: per, cartonSurchargeReason: reason };

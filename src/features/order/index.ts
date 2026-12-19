@@ -138,6 +138,8 @@ export { DeliveryFailureList } from "./components/delivery-failure/DeliveryFailu
 export { ReleasableBatchList } from "./components/releasable-batches/ReleasableBatchList";
 export { ShortfallCardList } from "./components/shortfall/ShortfallCardList";
 export { RedeliveryRefundList } from "./components/delivery-failure/RedeliveryRefundList";
+export { RedeliveryFeeList } from "./components/fee-entry/RedeliveryFeeList";
+export { AddressSurchargeList } from "./components/fee-entry/AddressSurchargeList";
 export { CreditHoldList } from "./components/credit-hold/CreditHoldList";
 export { OrderDetail } from "./components/OrderDetail";
 export { OrderList } from "./components/OrderList";

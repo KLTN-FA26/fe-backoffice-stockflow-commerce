@@ -538,7 +538,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       const { post } = setupQueue([
         shortBatch({ shippingWarehouseId: undefined, shippingWarehouseCode: undefined }),
       ]);
-      expect(await screen.findByText("Chờ Sale chọn kho xuất.")).toBeVisible();
+      expect(await screen.findByText("Chờ Điều phối chọn kho xuất.")).toBeVisible();
       expect(screen.queryByRole("button", { name: /Thao tác — SO/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(post).not.toHaveBeenCalled();
@@ -546,15 +546,24 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
 
     it("đơn vị không in được cách in của dòng (409 PRODUCER_PRINT_METHOD_NOT_DECLARED) → liệt kê từng dòng + cách in", async () => {
       const { user } = setupQueue([BATCH_A], {}, () => {
-        throw new ApiError(409, "PRODUCER_PRINT_METHOD_NOT_DECLARED", "x", undefined, undefined, undefined, undefined, {
-          sku: "LY-GIAY-DEMO-12OZ-XANH",
-          printMethod: "SCREEN",
-          producer: "Nhà in Minh Phát",
-          lines: [
-            { sku: "LY-GIAY-DEMO-12OZ-XANH", printMethod: "SCREEN" },
-            { sku: "TUI-KRAFT-01", printMethod: "FLEXO" },
-          ],
-        });
+        throw new ApiError(
+          409,
+          "PRODUCER_PRINT_METHOD_NOT_DECLARED",
+          "x",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          {
+            sku: "LY-GIAY-DEMO-12OZ-XANH",
+            printMethod: "SCREEN",
+            producer: "Nhà in Minh Phát",
+            lines: [
+              { sku: "LY-GIAY-DEMO-12OZ-XANH", printMethod: "SCREEN" },
+              { sku: "TUI-KRAFT-01", printMethod: "FLEXO" },
+            ],
+          },
+        );
       });
       const dialog = await openFirst(user);
       await user.click(within(dialog).getByRole("button", { name: D.submit }));
@@ -869,7 +878,7 @@ describe("Live round 2: only drawable batches have actions and enter the tab cou
     );
     expect(within(held).queryByRole("button")).not.toBeInTheDocument();
     const waiting = screen.getByRole("row", { name: /SO-WAIT/ });
-    expect(waiting).toHaveTextContent("Chờ Sale chọn kho xuất");
+    expect(waiting).toHaveTextContent("Chờ Điều phối chọn kho xuất");
     expect(within(waiting).queryByRole("button")).not.toBeInTheDocument();
     expect(tab(L.tabs.batches)).toHaveTextContent("1");
     const drawable = screen.getByRole("region", { name: "Lập được (1)" });

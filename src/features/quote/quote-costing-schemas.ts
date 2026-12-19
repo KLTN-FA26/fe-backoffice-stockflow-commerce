@@ -1,8 +1,8 @@
 /**
  * The quote round's DTOs (BE PR #680, ADR-0021): a quote's price check by price band, its price review, the Sales
- * Manager's margins, the live price check of a draft and the requote. Read from the BE records, field for field:
+ * Manager's margins, and the live price check of a draft. Read from the BE records, field for field:
  * `QuoteResponse.PriceCheck*` / `PlateFeeCheck` / `PriceReview`, `QuotePriceReviewMarginsResponse`,
- * `PriceCheckRequests` / `PriceCheckResponses`, `RequoteRequest` / `RequoteResponse`, `Quotes.RequotedFromView`.
+ * `PriceCheckRequests` / `PriceCheckResponses`, `Quotes.RequotedFromView`.
  *
  * Enum fields are tolerant (`tolerantEnum`: an unknown value reads "UNKNOWN" instead of breaking the page). Money is a
  * number of VND; BE `non_null` leaves a null out of the JSON, hence `omittedOrNull`.
@@ -12,7 +12,6 @@ import { z } from "zod";
 import { QUOTE_PRICE_REVIEW_OUTCOMES } from "@/constants";
 import {
   BAND_LAYERS,
-  COST_REQUEST_STATUSES,
   PLATE_FEE_DECISIONS,
   PLATE_FEE_REASONS,
   PLATE_SET_CAUSES,
@@ -25,7 +24,7 @@ import {
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import { tolerantEnum } from "./quote-freight-schemas";
+import { tolerantEnum } from "./quote-delivery-schemas";
 
 export const priceCheckVerdictSchema = tolerantEnum(PRICE_CHECK_VERDICTS);
 export const priceZoneSchema = tolerantEnum(PRICE_ZONES);
@@ -187,23 +186,18 @@ export const priceApprovalBodySchema = z.object({
 
 /* ── Live price check of a draft (`POST /quotes/price-check`) ────────────────────────────────────────── */
 
-/** BE `PriceCheckRequests.TierRequest`: a further break, `cartonPrice` null when not priced yet. */
-export const priceCheckTierRequestSchema = z.object({
-  cartons: z.number().int().min(1),
-  cartonPrice: z.number().min(0).nullable(),
-});
-
-/** BE `PriceCheckRequests.LineRequest`: the line's own break first (`cartons`, `cartonPrice`), up to 20 more. */
+/**
+ * HOP-DONG-API 2026-12-18 §6.8: one line of the request by its pricing request line, `cartonPrice` null when the box is
+ * still blank (the BE answers the band for its suggestion). One price per line: no further breaks.
+ */
 export const priceCheckLineRequestSchema = z.object({
-  sku: z.string().min(1),
-  cartons: z.number().int().min(1),
+  lineId: z.string().min(1),
   cartonPrice: z.number().min(0).nullable(),
-  tiers: z.array(priceCheckTierRequestSchema).max(QUOTE_PRICE_CHECK.maxTiers).nullable().optional(),
 });
 
-/** BE `PriceCheckRequests.Request`: at most 100 lines. */
+/** `POST /quotes/price-check` body: the pricing request and at most 100 of its lines. */
 export const priceCheckRequestSchema = z.object({
-  customerId: z.string().min(1),
+  pricingRequestId: z.string().min(1),
   lines: z.array(priceCheckLineRequestSchema).min(1).max(QUOTE_PRICE_CHECK.maxLines),
 });
 
@@ -224,34 +218,4 @@ export const priceCheckResponseSchema = z.object({
   needsApproval: z.boolean(),
   ready: z.boolean(),
   tiers: z.array(priceCheckTierResponseSchema).default([]),
-});
-
-/* ── Requote (`POST /quotes/requotes`) ───────────────────────────────────────────────────────────────── */
-
-/** BE `RequoteRequest`: exactly one of `fromQuoteId` / `fromOrderId`; `requestId` makes a retry return the same draft. */
-export const requoteRequestSchema = z.object({
-  fromQuoteId: z.string().optional(),
-  fromOrderId: z.string().optional(),
-  requestId: z.string().min(1),
-  /** Defaults to the source's customer. */
-  customerId: z.string().optional(),
-});
-
-/** A cost request the requote opened for a SKU with no valid cost (BE `RequoteResponse.OpenedCostRequest`). */
-export const requoteOpenedCostRequestSchema = z.object({
-  id: z.string(),
-  sku: z.string(),
-  cartons: z.array(z.number().int()).default([]),
-  dueAt: omittedOrNull(z.string()),
-  status: tolerantEnum(COST_REQUEST_STATUSES),
-});
-
-/** A carried-over price now below the floor (BE `RequoteResponse.BelowFloorLine`), per unit. */
-export const requoteBelowFloorLineSchema = z.object({
-  lineNo: z.number().int(),
-  sku: z.string(),
-  cartons: z.number().int(),
-  unitPrice: omittedOrNull(z.number()),
-  floorUnitPrice: omittedOrNull(z.number()),
-  suggestedUnitPrice: omittedOrNull(z.number()),
 });

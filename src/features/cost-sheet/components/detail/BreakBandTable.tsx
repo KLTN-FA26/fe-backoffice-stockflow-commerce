@@ -7,8 +7,8 @@ import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { breaksAscending, percentText } from "../../selectors";
-import { NOTE } from "../shared";
+import { breaksAscending } from "../../selectors";
+import { PriceWithMarkup } from "./CostFacts";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CostBreakView } from "../../types";
@@ -17,14 +17,10 @@ const L = COST_SHEET_DETAIL_LABELS;
 const C = L.col;
 const vnd = (n: number) => formatMoney(n, "VND");
 
-/** A price beside the two readings of it: markup on cost typed, margin on the price (`PriceBand`). */
-function PriceCell({ price, plus, margin }: { price: number; plus: number; margin: number }) {
+function PriceCell(props: { price: number; plus: number; margin: number }) {
   return (
     <span className="block text-right">
-      <span className="tabular-nums">{vnd(price)}</span>
-      <span className={`${NOTE} block tabular-nums`}>
-        {L.markup(percentText(plus), percentText(margin))}
-      </span>
+      <PriceWithMarkup {...props} />
     </span>
   );
 }
@@ -77,7 +73,10 @@ const COLUMNS: ColumnDef<CostBreakView>[] = [
   },
 ];
 
-/** Per break: cost, floor, suggested price, "Cộng x% · Biên y%", and the layer whose pair it follows. */
+/**
+ * An old per-SKU sheet with several breaks ("từ N thùng"), read only: per break its cost, floor, suggested price and
+ * layer. A sheet entered per pricing request has one cost and shows `SingleCostFacts` instead (18/12/2026).
+ */
 export function BreakBandTable({ breaks }: { breaks: readonly CostBreakView[] }) {
   return (
     <DataTable

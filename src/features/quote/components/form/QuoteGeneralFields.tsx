@@ -4,46 +4,50 @@ import { Controller, useWatch } from "react-hook-form";
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_DEAL_LABELS } from "@/constants/labels-quote-deal";
+import { formatDate } from "@/lib/format/date";
+import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { todayVn } from "@/features/quote/form-schemas";
-import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { Textarea } from "@/components/ui/textarea";
 
-import { QuoteDeliveryPlanFields } from "./QuoteDeliveryPlanFields";
-import { QuoteProjectField } from "./QuoteProjectField";
-
 import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
-import type { ProjectsState } from "./QuoteProjectField";
+
+const R = { ...QUOTE_FORM_LABELS.request, customer: QUOTE_FORM_LABELS.summary.customer };
 
 /** Ngày sau `iso` (`YYYY-MM-DD`): hiệu lực phải ở tương lai (BE, form-schemas). */
 function nextDay(iso: string): string {
   return format(addDays(parseISO(iso), 1), "yyyy-MM-dd");
 }
 
+/** One read-only fact of the request (label above, value below), as the form's other fields stand. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <dt className="text-ink-secondary text-[0.8125rem] font-medium">{label}</dt>
+      <dd className="text-ink-primary text-sm break-words">{children}</dd>
+    </div>
+  );
+}
+
 /**
- * Mục "Khách & giao hàng" của báo giá (GIAO-DIEN §1.2): khách, hiệu lực, ngày giao khách yêu cầu; địa chỉ giao, kho dự kiến
- * xuất, số đợt giao (VC-7, VC-9, VC-10). Lưới 3 cột, ô nhập giãn hết cột và cùng chiều cao.
- * Ngày chọn bằng `DatePicker` dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
+ * Mục "Khách & giao hàng" của báo giá: khách, dự án, yêu cầu giá, địa chỉ giao, số đợt và ngày giao là của yêu cầu giá đã
+ * có giá vốn (HOP-DONG-API 2026-12-18 §6.2), chỉ đọc — muốn đổi thì Sale gửi lại yêu cầu. Sale chỉ sửa hiệu lực. Ngày chọn
+ * bằng `DatePicker` dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
  */
 export function QuoteGeneralFields({
   form,
-  customerLocked,
   quote,
-  projects,
   progress,
 }: {
   form: UseFormReturn<QuoteFormValues>;
-  customerLocked: boolean;
+  quote: Quote;
   /** "✓ Xong" / "Còn thiếu n" của phần này (kế hoạch 2). */
   progress?: ReactNode;
-  /** Dự án của khách (flow audit 2026-12-03 §2). */
-  projects: ProjectsState;
-  /** The saved quote: its delivery address snapshot and warehouse name show before the lists load. */
-  quote?: Quote;
 }) {
   const { control, formState } = form;
   const { errors } = formState;
@@ -53,27 +57,30 @@ export function QuoteGeneralFields({
   const daysLeft = /^\d{4}-\d{2}-\d{2}$/.test(validUntil ?? "")
     ? differenceInCalendarDays(parseISO(validUntil), parseISO(today))
     : null;
+  const request = quote.pricingRequest;
   return (
     <DetailPanel title={QUOTE_FORM_LABELS.sections.customer} step={1} progress={progress}>
       <div className="grid items-start gap-4 md:grid-cols-3">
-        <Controller
-          control={control}
-          name="customerId"
-          render={({ field }) => (
-            <CustomerPicker
-              idPrefix="quote"
-              value={field.value}
-              onChange={(next: string) => {
-                // Dự án thuộc khách: đổi khách thì chọn lại dự án.
-                if (next !== field.value) form.setValue("projectId", "", { shouldDirty: true });
-                field.onChange(next);
-              }}
-              error={errors.customerId?.message}
-              locked={customerLocked}
-            />
-          )}
-        />
-        <QuoteProjectField form={form} quote={quote} projects={projects} />
+        <dl className="contents">
+          <Fact label={R.customer}>{quote.customerName ?? quote.customerCode ?? R.none}</Fact>
+          <Fact label={R.project}>{quote.projectName ?? R.none}</Fact>
+          <Fact label={R.number}>
+            {request
+              ? QUOTE_DEAL_LABELS.requestOf(request.requestNumber, request.revisionNo)
+              : R.none}
+          </Fact>
+          <Fact label={R.address}>
+            {quote.deliveryAddress ? formatDeliveryAddress(quote.deliveryAddress) : R.none}
+          </Fact>
+          <Fact label={R.batches}>
+            {quote.plannedDeliveryBatches
+              ? `${quote.plannedDeliveryBatches} ${R.batchesUnit}`
+              : R.none}
+          </Fact>
+          <Fact label={QUOTE_FORM_LABELS.deliverBy}>
+            {quote.requestedDeliveryDate ? formatDate(quote.requestedDeliveryDate) : R.none}
+          </Fact>
+        </dl>
         <FormField
           id="quote-valid"
           label="Hiệu lực đến hết ngày"
@@ -106,28 +113,6 @@ export function QuoteGeneralFields({
             )}
           />
         </FormField>
-        <FormField
-          id="quote-delivery"
-          label={`${QUOTE_FORM_LABELS.deliverBy} ${QUOTE_FORM_LABELS.optional}`}
-          error={errors.requestedDeliveryDate?.message}
-        >
-          <Controller
-            control={control}
-            name="requestedDeliveryDate"
-            render={({ field }) => (
-              <DatePicker
-                ref={field.ref}
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                min={today}
-                clearable
-                {...fieldA11y("quote-delivery", errors.requestedDeliveryDate?.message)}
-              />
-            )}
-          />
-        </FormField>
-        <QuoteDeliveryPlanFields form={form} quote={quote} />
       </div>
     </DetailPanel>
   );

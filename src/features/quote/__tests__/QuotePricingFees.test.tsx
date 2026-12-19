@@ -11,9 +11,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockApi, renderScreen } from "@/test/api-screen";
 
-import { CUSTOMER_ID, QUOTE_ACCEPTED, SKU } from "../__fixtures__/quote-ds02";
+import { QUOTE_ACCEPTED, SKU } from "../__fixtures__/quote-ds02";
+import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
 import { QuoteFeesEditor } from "../components/form/QuoteFeesEditor";
-import { emptyQuoteForm } from "../form-body";
 import { quoteFormSchema } from "../form-schemas";
 import { quoteDtoSchema } from "../schemas";
 
@@ -21,21 +21,22 @@ import type { Quote, QuoteFormValues } from "../types";
 
 afterEach(() => vi.restoreAllMocks());
 
-function Harness({ plates = true, quote }: { plates?: boolean; quote?: Quote }) {
+const DRAFT = quoteDtoSchema.parse(DEAL_DRAFT);
+
+function Harness({ plates = true, quote = DRAFT }: { plates?: boolean; quote?: Quote }) {
   const form = useForm<QuoteFormValues>({
     resolver: zodResolver(quoteFormSchema),
     mode: "onChange",
     defaultValues: {
-      ...emptyQuoteForm(CUSTOMER_ID),
+      validUntil: "2099-12-31",
+      terms: "",
       plateFees: plates ? [{ sku: SKU, amount: "", taxRate: "" }] : [],
       lines: [
         {
+          lineId: DRAFT.lines[0]?.id ?? "",
           sku: SKU,
           cartons: "20",
-          cartonPrice: "",
-          tiers: [],
-          batchCartons: [],
-          shippingSurchargePerCarton: "",
+          cartonPrice: "1150000",
           cartonSurchargePerCarton: "",
           cartonSurchargeReason: "",
         },
@@ -76,14 +77,14 @@ describe("Phí khuôn: VAT riêng, Sale tự nhập (B5)", () => {
   });
 });
 
-describe("Phụ phí theo thùng khách thấy (B4)", () => {
+describe('Phụ phí khách thấy (B4; nhãn "Phụ phí" từ 18/12/2026)', () => {
   it("nhập phụ phí / thùng → thành tiền = phụ phí × thùng; thiếu lý do thì báo, có lý do thì hết", async () => {
     renderFees();
     const user = userEvent.setup();
     const table = screen.getByRole("table", { name: "Phí theo sản phẩm" });
     const perCarton = within(table).getByLabelText("Phụ phí / thùng dòng 1");
     await user.type(perCarton, "1500");
-    expect(within(table).getByRole("row", { name: /^Phụ phí đơn ít thùng/ })).toHaveTextContent(
+    expect(within(table).getByRole("row", { name: /^Phụ phí/ })).toHaveTextContent(
       /20 thùng.*30\.000/,
     );
     expect(await screen.findByText("Ghi lý do phụ phí")).toBeVisible();
@@ -93,12 +94,6 @@ describe("Phụ phí theo thùng khách thấy (B4)", () => {
 });
 
 describe("S8: câu phí khuôn nói khi nào và vì sao", () => {
-  it("form mới chưa có dòng phí khuôn → không thêm câu nhắc nào", () => {
-    mockApi("SALES_STAFF");
-    renderScreen(<Harness plates={false} />, "SALES_STAFF");
-    expect(screen.queryByText("Sau khi lưu nháp")).toBeNull();
-    expect(screen.queryByText("Không có phí khuôn")).toBeNull();
-  });
   it("báo giá đã lưu không có phí khuôn → nói các SKU đã từng sản xuất", () => {
     mockApi("SALES_STAFF");
     renderScreen(
@@ -110,7 +105,7 @@ describe("S8: câu phí khuôn nói khi nào và vì sao", () => {
 });
 
 describe("Bảng phí nhóm theo SKU (chủ dự án 06/12/2026)", () => {
-  it("đầu nhóm là dòng + SKU; phí khuôn và phụ phí là hai hàng của nhóm; phí vận chuyển là ô tổng tự tính", () => {
+  it("đầu nhóm là dòng + SKU; phí khuôn và phụ phí là hai hàng của nhóm; không còn phí vận chuyển", () => {
     mockApi("SALES_STAFF");
     renderScreen(<Harness />, "SALES_STAFF");
     const table = screen.getByRole("table", { name: "Phí theo sản phẩm" });
@@ -120,7 +115,8 @@ describe("Bảng phí nhóm theo SKU (chủ dự án 06/12/2026)", () => {
     if (!group) throw new Error("no fee group");
     expect(within(group).getByRole("columnheader", { name: `Dòng 1 · ${SKU}` })).toBeVisible();
     expect(within(group).getByRole("rowheader", { name: "Phí khuôn / bản in" })).toBeVisible();
-    expect(within(group).getByRole("rowheader", { name: "Phụ phí đơn ít thùng" })).toBeVisible();
-    expect(screen.getByText("Tự tính")).toBeVisible();
+    expect(within(group).getByRole("rowheader", { name: "Phụ phí" })).toBeVisible();
+    expect(screen.queryByText("Tự tính")).toBeNull();
+    expect(screen.queryByText(/Phí vận chuyển/)).toBeNull();
   });
 });

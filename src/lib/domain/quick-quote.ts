@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { QUICK_QUOTE_MAX_CARTONS } from "@/constants/chat-projects";
 
-/** Navigation data only; the existing quote form validates and prices the draft. */
-export const quickQuoteSchema = z.object({
+/** Navigation data only: the customer and the SKUs the pricing request create screen starts from (§2.4). */
+const quickQuoteSchema = z.object({
   customerId: z.string().min(1),
   projectId: z.string().min(1),
   lines: z
@@ -15,16 +15,6 @@ export const quickQuoteSchema = z.object({
     )
     .min(1),
 });
-export type QuickQuote = z.infer<typeof quickQuoteSchema>;
-export function parseQuickQuote(raw: string | null): QuickQuote | undefined {
-  if (!raw) return undefined;
-  try {
-    const result = quickQuoteSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** A design the quick quote can list; `previewUrl` (signed link) shows what is being quoted. */
 interface QuickQuoteDesign {

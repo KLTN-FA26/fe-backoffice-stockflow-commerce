@@ -185,7 +185,7 @@ describe("OrderDetail — Ghi quyết định (bước 64–66)", () => {
     return screen.findByRole("dialog");
   }
 
-  it("do bên bán → chỉ giao lại; phí khoá ở 0; body đúng DecisionRequest + version", async () => {
+  it("do bên bán → chỉ giao lại; không có ô phí; body đúng DecisionRequest + version", async () => {
     const post = vi
       .spyOn(api, "post")
       .mockResolvedValue({ data: { ...openCase, status: "REDELIVERY", allowedDecisions: [] } });
@@ -202,7 +202,9 @@ describe("OrderDetail — Ghi quyết định (bước 64–66)", () => {
       screen.queryByRole("option", { name: "Giữ hàng chờ khách nhận" }),
     ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: "Giao lại riêng" }));
-    expect(within(dialog).getByText("Lỗi do bên bán — phí bằng 0.")).toBeInTheDocument();
+    // HOP-DONG-API-L6 D: Sale không nhập phí; lỗi bên bán thì không có phí nào chờ Kế toán
+    expect(within(dialog).queryByLabelText(/Phí giao lại/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Phí: Kế toán nhập")).not.toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText(/Ghi chú căn cứ/), "Xe hỏng giữa đường");
     await userEvent.click(within(dialog).getByRole("button", { name: "Ghi quyết định" }));
     expect(post).toHaveBeenCalledWith(
@@ -211,7 +213,37 @@ describe("OrderDetail — Ghi quyết định (bước 64–66)", () => {
         faultGroup: "SELLER",
         basisNote: "Xe hỏng giữa đường",
         decision: "REDELIVER_SEPARATE",
-        redeliveryFee: 0,
+        version: 5,
+      },
+      expect.anything(),
+    );
+  });
+
+  it("do khách → giao lại: không có ô phí, báo 'Phí: Kế toán nhập'; body không có redeliveryFee", async () => {
+    const post = vi
+      .spyOn(api, "post")
+      .mockResolvedValue({ data: { ...openCase, status: "REDELIVERY", allowedDecisions: [] } });
+    const dialog = await openDialog();
+    await pickOption(
+      userEvent.setup(),
+      within(dialog).getByRole("combobox", { name: /Nhóm lỗi/ }),
+      "Do khách",
+    );
+    await pickOption(
+      userEvent.setup(),
+      within(dialog).getByRole("combobox", { name: /Quyết định/ }),
+      "Giao lại riêng",
+    );
+    expect(within(dialog).getByText("Phí: Kế toán nhập")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Phí giao lại/)).not.toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/Ghi chú căn cứ/), "Khách vắng");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Ghi quyết định" }));
+    expect(post).toHaveBeenCalledWith(
+      `${FAILURES_PATH}/${CASE_ID}/decisions`,
+      {
+        faultGroup: "CUSTOMER",
+        basisNote: "Khách vắng",
+        decision: "REDELIVER_SEPARATE",
         version: 5,
       },
       expect.anything(),

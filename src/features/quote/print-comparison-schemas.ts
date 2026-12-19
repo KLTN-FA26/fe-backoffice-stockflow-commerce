@@ -11,7 +11,7 @@ import { PLATE_SET_STATUSES, PRINT_DIFFERENCES } from "@/constants/quote-costing
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import { tolerantEnum } from "./quote-freight-schemas";
+import { tolerantEnum } from "./quote-delivery-schemas";
 
 /** BE `SkuComparisonService.InkView`. */
 const inkViewSchema = z.object({

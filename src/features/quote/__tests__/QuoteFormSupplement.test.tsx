@@ -1,6 +1,7 @@
 /**
  * Flow audit 2026-12-03 §6.3: editing a supplementary quote — each line's role (KEEP / CHANGE / ADD), an order line
- * removed (struck through, restorable), and the save body carrying `amendsOrderLineId` / `removedOrderLineIds`.
+ * removed (struck through, restorable), and the save body carrying the line by `lineId` and `removedOrderLineIds`
+ * (HOP-DONG-API 2026-12-18 §6.2, §6.5: cartons are the pricing request's, so a line's role follows its price).
  */
 import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -32,8 +33,13 @@ const ORDER_LINE = "a0000000-0000-4000-8000-000000000001";
 const REMOVED_LINE = "a0000000-0000-4000-8000-000000000002";
 const OTHER_SKU = "LY-GIAY-DEMO-12OZ-BO";
 
+const LINE = {
+  ...QUOTE_DRAFT_PLATE_UNPRICED.lines[0],
+  tiers: [{ minQuantity: 1, unitPrice: 1200 }],
+};
 const SUPPLEMENT = {
   ...QUOTE_DRAFT_PLATE_UNPRICED,
+  lines: [LINE],
   fees: QUOTE_ACCEPTED.fees,
   quoteNumber: "QT-20261119-0001-BS1",
   supplement: {
@@ -48,7 +54,7 @@ const SUPPLEMENT = {
         role: "KEEP",
         orderLineId: ORDER_LINE,
         cartonsBefore: QUOTE_DRAFT_PLATE_UNPRICED.lines[0].cartons,
-        unitPriceBefore: null,
+        unitPriceBefore: 1200,
       },
     ],
     removals: [
@@ -57,21 +63,12 @@ const SUPPLEMENT = {
     orderTotalBefore: 79_200_000,
   },
 };
-const skus = [SKU, OTHER_SKU].map((sku, i) => ({
-  id: `v${i}`,
-  productId: "p1",
-  sku,
-  name: sku,
-  ownerCustomerId: CUSTOMER_ID,
-  status: "ACTIVE",
-}));
 
 function renderEdit() {
   const api = mockApi("SALES_STAFF", {
     get: {
       [detailUrl]: () => SUPPLEMENT,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-      "/customer-skus": () => skus,
     },
     put: { [detailUrl]: () => SUPPLEMENT },
   });
@@ -80,16 +77,16 @@ function renderEdit() {
 }
 
 describe("Form báo giá bổ sung", () => {
-  it("dòng giữ mang nhãn 'Giữ', đổi số thùng thành 'Đổi'; dòng bỏ gạch ngang và giữ lại được", async () => {
+  it("dòng giữ mang nhãn 'Giữ', đổi giá thành 'Đổi'; dòng bỏ gạch ngang và giữ lại được", async () => {
     renderEdit();
     const removed = await screen.findByRole("region", {
       name: "Dòng bỏ khỏi đơn khi khách chấp nhận",
     });
     expect(within(removed).getByText(new RegExp(OTHER_SKU))).toHaveClass("line-through");
     expect(screen.getByText("Giữ")).toBeInTheDocument();
-    const cartons = screen.getByRole("textbox", { name: "Số thùng dòng 1" });
-    await userEvent.clear(cartons);
-    await userEvent.type(cartons, "999");
+    const price = screen.getByRole("textbox", { name: "Giá / thùng dòng 1" });
+    await userEvent.clear(price);
+    await userEvent.type(price, "999000");
     expect(await screen.findByText("Đổi")).toBeInTheDocument();
     await userEvent.click(within(removed).getByRole("button", { name: `Giữ lại ${OTHER_SKU}` }));
     await waitFor(() =>
@@ -105,10 +102,10 @@ describe("Form báo giá bổ sung", () => {
     await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const body = api.put.mock.calls[0]?.[1] as {
-      lines: { amendsOrderLineId?: string }[];
+      lines: { lineId: string }[];
       removedOrderLineIds?: string[];
     };
-    expect(body.lines[0]?.amendsOrderLineId).toBe(ORDER_LINE);
+    expect(body.lines[0]).toMatchObject({ lineId: LINE.id });
     expect(body.removedOrderLineIds).toEqual([REMOVED_LINE]);
   });
 });

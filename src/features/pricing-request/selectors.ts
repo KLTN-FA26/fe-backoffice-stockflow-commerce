@@ -1,0 +1,144 @@
+/**
+ * Pure readings of a pricing request for the screens: its number with the revision, who holds it, where the status strip
+ * stands, an even split of cartons over batches, and the form ⇄ request body mapping (HOP-DONG-API §2).
+ */
+
+import {
+  PRICING_REQUEST_HOLDER_LABELS,
+  PRICING_REQUEST_LABELS,
+  PRICING_REQUEST_STATUS_LABELS,
+} from "@/constants/labels-pricing-request";
+import { PRICING_REQUEST_FLOW } from "@/constants/quote-costing";
+
+import type { PricingRequestBody } from "./api";
+import type { PricingRequestFormValues } from "./input-schemas";
+import type { PricingRequest, PricingRequestDraft, PricingRequestStatus } from "./types";
+
+export const requestLabel = (request: { requestNumber: string; revisionNo: number }) =>
+  PRICING_REQUEST_LABELS.revision(request.requestNumber, request.revisionNo);
+
+export const holderOf = (status: PricingRequestStatus): string | null =>
+  PRICING_REQUEST_HOLDER_LABELS[status];
+
+/** The step the strip stands on: the flow index, past the end once quoted; a side exit stands where it left. */
+export function stripPosition(request: Pick<PricingRequest, "status" | "returned" | "costed">): {
+  current: number;
+  endTone?: "danger" | "muted";
+  alert?: { index: number; text: string };
+} {
+  const index = PRICING_REQUEST_FLOW.indexOf(
+    request.status as (typeof PRICING_REQUEST_FLOW)[number],
+  );
+  if (request.status === "QUOTED") return { current: PRICING_REQUEST_FLOW.length };
+  if (index >= 0) return { current: index };
+  const at = request.returned?.from === "COSTING" ? 1 : request.costed ? 2 : 0;
+  const text = PRICING_REQUEST_STATUS_LABELS[request.status];
+  if (request.status === "RETURNED") return { current: at, alert: { index: at, text } };
+  return { current: at, endTone: "muted", alert: { index: at, text } };
+}
+
+/** `cartons` spread over `batches`, the remainder on the first ones: 10 over 3 → 4, 3, 3. */
+export function evenSplit(cartons: number, batches: number): number[] {
+  if (batches <= 0) return [];
+  const base = Math.floor(cartons / batches);
+  const rest = cartons - base * batches;
+  return Array.from({ length: batches }, (_, index) => base + (index < rest ? 1 : 0));
+}
+
+/** Resize every line's batch split to `batches`, spreading again only a line whose split no longer fits. */
+export function resizeBatches(
+  lines: readonly PricingRequestFormValues["lines"][number][],
+  batches: number,
+) {
+  return lines.map((line) =>
+    line.batchCartons.length === batches
+      ? line
+      : { ...line, batchCartons: evenSplit(line.cartons, batches) },
+  );
+}
+
+export function formFromDraft(draft: PricingRequestDraft): PricingRequestFormValues {
+  const batchCount = Math.max(1, draft.batchCount);
+  return {
+    customerId: draft.customerId,
+    deliveryAddressId: draft.deliveryAddressId ?? "",
+    batchCount,
+    requestedDeliveryDate: draft.requestedDeliveryDate ?? null,
+    deliveryDates: draft.deliveryDates,
+    salesNote: "",
+    revisionReason: null,
+    belowMoqNote: "",
+    lines: draft.lines.map((line) => ({
+      sku: line.sku,
+      designId: line.designId ?? null,
+      productName: line.productName ?? line.designName ?? null,
+      unitsPerCarton: line.unitsPerCarton,
+      amendsOrderLineId: line.amendsOrderLineId ?? null,
+      moq: line.moq ?? null,
+      cartons: line.cartons,
+      batchCartons:
+        line.batchCartons.length === batchCount
+          ? line.batchCartons
+          : evenSplit(line.cartons, batchCount),
+    })),
+  };
+}
+
+/**
+ * The customer's own batch count (§10 `desiredBatchCount`) as the starting batch count of the confirm form: the lines are
+ * split again evenly and dates past it dropped. Absent or out of range → the prefill's figures unchanged.
+ */
+export function withDesiredBatches(
+  form: PricingRequestFormValues,
+  desired: number | null,
+  maxBatches: number,
+): PricingRequestFormValues {
+  if (!desired || desired < 1 || desired > maxBatches || desired === form.batchCount) return form;
+  return {
+    ...form,
+    batchCount: desired,
+    lines: resizeBatches(form.lines, desired),
+    deliveryDates: form.deliveryDates.slice(0, desired),
+  };
+}
+
+export function formFromRequest(request: PricingRequest): PricingRequestFormValues {
+  return {
+    customerId: request.customerId,
+    deliveryAddressId: request.deliveryAddress.addressId,
+    batchCount: request.batchCount,
+    requestedDeliveryDate: request.requestedDeliveryDate ?? null,
+    deliveryDates: request.deliveryDates,
+    salesNote: request.salesNote ?? "",
+    revisionReason: "",
+    belowMoqNote: request.belowMoqNote ?? "",
+    lines: request.lines.map((line) => ({
+      sku: line.sku,
+      designId: line.designId ?? null,
+      productName: line.productName ?? line.designName ?? null,
+      unitsPerCarton: line.unitsPerCarton,
+      amendsOrderLineId: line.amendsOrderLineId ?? null,
+      moq: null,
+      cartons: line.cartons,
+      batchCartons: line.batchCartons,
+    })),
+  };
+}
+
+export function bodyFromForm(form: PricingRequestFormValues): PricingRequestBody {
+  return {
+    batchCount: form.batchCount,
+    requestedDeliveryDate: form.requestedDeliveryDate || null,
+    deliveryDates: form.deliveryDates.filter(Boolean),
+    deliveryAddressId: form.deliveryAddressId,
+    salesNote: form.salesNote.trim() || null,
+    belowMoqNote: form.belowMoqNote.trim() || null,
+    lines: form.lines.map((line) => ({
+      sku: line.sku,
+      designId: line.designId,
+      cartons: line.cartons,
+      batchCartons: line.batchCartons.slice(0, form.batchCount),
+      amendsOrderLineId: line.amendsOrderLineId,
+    })),
+  };
+}

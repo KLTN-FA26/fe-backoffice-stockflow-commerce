@@ -46,8 +46,8 @@ type ChangeOutcome = "changed" | "changedWithAppendix" | "unchanged" | null;
  * `canChangeShippingAddress` quyết (mã quyền + chưa dán nhãn + bước cho đổi). 409
  * ORDER_ADDRESS_LOCKED (vừa có thùng dán nhãn) → đóng, tải lại đơn, báo.
  * E-BO6 (HOP-DONG-API-2 §C3, QUYET-DINH C3): when the order's contract is signed, the change also needs a note, the
- * customer's consent and the agreed surcharge (`AddressChangeConsentFields`), and lands in the contract's appendix; a
- * DRAFT order keeps the plain form. UI-only — the BE re-checks the shape (400 ORDER_ADDRESS_CHANGE_*).
+ * customer's consent (`AddressChangeConsentFields`) and lands in the contract's appendix; its surcharge is entered later
+ * by the Accountant (HOP-DONG-API-L6 §E). A DRAFT order keeps the plain form. UI-only — the BE re-checks the shape (400 ORDER_ADDRESS_CHANGE_*).
  */
 export function OrderShippingAddressAction({ order }: { order: ActionOrder }) {
   const dialog = useOrderActionDialog(ADDRESS_CHANGE_ACTION);

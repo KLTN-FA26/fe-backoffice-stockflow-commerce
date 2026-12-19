@@ -55,7 +55,7 @@ describe("CustomerDetail — action gating by real role permissions", () => {
     expect(await screen.findByRole("heading", { name: "Công ty Bao Bì Xanh" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Tạo báo giá/ })).toHaveAttribute(
       "href",
-      "/admin/quotes/create?customerId=c-1",
+      "/admin/sales/pricing-requests/new?customerId=c-1",
     );
     // "Chỉnh sửa" ở đầu khung hồ sơ (backoffice-erp-ui B11); menu "⋯" chỉ có "Báo giá của khách" — không có quyền đổi
     // trạng thái thì không có "Tạm khoá"

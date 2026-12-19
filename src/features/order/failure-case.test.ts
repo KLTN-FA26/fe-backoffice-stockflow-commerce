@@ -11,6 +11,7 @@ import { failureDecisionEntrySchema } from "./failure-case-schemas";
 import {
   FAILURE_DECISION_DEFAULTS,
   failureDecisionSchema,
+  redeliveryFeeExpected,
   withdrawDecisionSchema,
 } from "./failure-case-input-schemas";
 import {
@@ -134,16 +135,12 @@ const valid = {
 };
 
 describe("failureDecisionSchema — theo allowedDecisions của ca (bước 64–66)", () => {
-  it("giao lại riêng: phí bắt buộc, body không có ô của quyết định khác", () => {
+  it("giao lại riêng: Sale không nhập phí (HOP-DONG-API-L6 D), body không có ô phí lẫn ô của quyết định khác", () => {
     const schema = failureDecisionSchema(CASE);
-    expect(schema.safeParse({ ...valid, decision: "REDELIVER_SEPARATE" }).success).toBe(false);
-    expect(
-      schema.parse({ ...valid, decision: "REDELIVER_SEPARATE", redeliveryFee: "500000" }),
-    ).toEqual({
+    expect(schema.parse({ ...valid, decision: "REDELIVER_SEPARATE" })).toEqual({
       faultGroup: "CUSTOMER",
       basisNote: "Gọi khách 9h, khách vắng dù đã hẹn",
       decision: "REDELIVER_SEPARATE",
-      redeliveryFee: 500000,
     });
   });
   it("thiếu nhóm lỗi / ghi chú căn cứ → lỗi đúng ô (GT-1)", () => {
@@ -159,26 +156,22 @@ describe("failureDecisionSchema — theo allowedDecisions của ca (bước 64�
     const result = schema.safeParse({ ...valid, decision: "HOLD_FOR_CUSTOMER" });
     expect(result.error?.issues[0]?.path).toEqual(["decision"]);
   });
-  it("do bên bán: không giữ hàng / chấm dứt; phí > 0 bị từ chối (phí = 0)", () => {
+  it("do bên bán: không giữ hàng / chấm dứt; giao lại được", () => {
     const schema = failureDecisionSchema(CASE);
     const seller = { ...valid, faultGroup: "SELLER" as const };
     expect(schema.safeParse({ ...seller, decision: "HOLD_FOR_CUSTOMER" }).success).toBe(false);
-    const fee = schema.safeParse({ ...seller, decision: "REDELIVER_SEPARATE", redeliveryFee: "1" });
-    expect(fee.error?.issues[0]?.path).toEqual(["redeliveryFee"]);
-    expect(
-      schema.safeParse({ ...seller, decision: "REDELIVER_SEPARATE", redeliveryFee: "0" }).success,
-    ).toBe(true);
+    expect(schema.safeParse({ ...seller, decision: "REDELIVER_SEPARATE" }).success).toBe(true);
   });
-  it("hợp đồng không có điều khoản giao thất bại → phí phải 0 (14 BR-37)", () => {
-    const schema = failureDecisionSchema({ ...CASE, contractHasFailedDeliveryClause: false });
-    expect(
-      schema.safeParse({ ...valid, decision: "REDELIVER_SEPARATE", redeliveryFee: "200000" })
-        .success,
-    ).toBe(false);
+  it("phí chờ Kế toán nhập chỉ khi lỗi của khách và hợp đồng có điều khoản (14 BR-37)", () => {
+    expect(redeliveryFeeExpected(CASE, "CUSTOMER")).toBe(true);
+    expect(redeliveryFeeExpected(CASE, "SELLER")).toBe(false);
+    expect(redeliveryFeeExpected({ contractHasFailedDeliveryClause: false }, "CUSTOMER")).toBe(
+      false,
+    );
   });
   it("giao kèm đợt sau: phải chọn đợt BE cho (BR-42); gửi travelsWithBatchId", () => {
     const schema = failureDecisionSchema(CASE);
-    const base = { ...valid, decision: "REDELIVER_WITH_NEXT_BATCH" as const, redeliveryFee: "0" };
+    const base = { ...valid, decision: "REDELIVER_WITH_NEXT_BATCH" as const };
     expect(schema.safeParse({ ...base, travelsWithBatchId: "b-9" }).success).toBe(false);
     expect(schema.parse({ ...base, travelsWithBatchId: "b-3" })).toMatchObject({
       travelsWithBatchId: "b-3",
@@ -186,7 +179,7 @@ describe("failureDecisionSchema — theo allowedDecisions của ca (bước 64�
   });
   it("địa chỉ mới: phải chọn phụ lục đã có hiệu lực", () => {
     const schema = failureDecisionSchema(CASE);
-    const base = { ...valid, decision: "REDELIVER_NEW_ADDRESS" as const, redeliveryFee: "0" };
+    const base = { ...valid, decision: "REDELIVER_NEW_ADDRESS" as const };
     expect(schema.safeParse(base).success).toBe(false);
     expect(schema.parse({ ...base, addressAmendmentId: "am-1" })).toMatchObject({
       addressAmendmentId: "am-1",

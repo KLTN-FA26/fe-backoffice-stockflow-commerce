@@ -3,14 +3,14 @@
  * `CostSheetShortcuts.ExpiringView` / `CopyCandidate`). Money is whole VND, markups and margins percent (25 = 25 %),
  * dates `YYYY-MM-DD` (Vietnam day), instants ISO. The BE leaves null fields out of the JSON (`non_null`), so every
  * nullable field is `nullish`.
+ *
+ * Since 18/12/2026 a cost is entered per pricing request, one unit cost per line, freight included (HOP-DONG-API §4.4):
+ * a new sheet carries ONE break `{minCartons: 1, unitCost}` and names its request; an old per-SKU sheet may carry
+ * several and be `CLOSED`. Both parse, so a historic sheet still opens read-only. `origin` is a string: the request's
+ * costs add REUSED and ROUTE_CHANGE to the per-SKU origins.
  */
 
-import {
-  COST_SHEET_ORIGINS,
-  COST_SHEET_STATES,
-  COST_SHEET_STATUSES,
-  MARGIN_LAYERS,
-} from "@/constants/quote-costing";
+import { COST_SHEET_STATES, COST_SHEET_STATUSES, MARGIN_LAYERS } from "@/constants/quote-costing";
 import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
@@ -89,7 +89,9 @@ export const costSheetDtoSchema = z.object({
   productType: productTypeDtoSchema.nullish(),
   status: z.enum(COST_SHEET_STATUSES),
   state: costSheetStateSchema,
-  origin: z.enum(COST_SHEET_ORIGINS),
+  origin: z.string(),
+  pricingRequestId: z.string().nullish(),
+  pricingRequestNumber: z.string().nullish(),
   sourceSheet: z.object({ id: z.string(), sku: z.string().nullish() }).nullish(),
   validFrom: z.string(),
   validUntil: z.string(),
@@ -120,10 +122,12 @@ export const expiringSheetDtoSchema = z.object({
   daysLeft: z.number().int(),
   inUse: z.boolean(),
   ownBand: z.boolean(),
+  pricingRequestId: z.string().nullish(),
+  pricingRequestNumber: z.string().nullish(),
   version: z.number().int(),
 });
 
-/** `CopyCandidate` ("Chép từ mã khác"): fills the form, saves nothing. */
+/** `CopyCandidate`: the SKU's latest sheet across requests, the "Lần trước" prefill of a cost entry (§4.4). */
 export const copyCandidateDtoSchema = z.object({
   sheetId: z.string(),
   sku: z.string(),

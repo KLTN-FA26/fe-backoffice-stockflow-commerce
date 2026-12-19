@@ -5,7 +5,7 @@
  *       (thùng) từng dòng và sức chứa (m³) từng kho; `chosenWarehouseId` null khi Sale chưa chọn kho. Quản lý kho dùng
  *       `getChosenShippingWarehouseId` để chọn sẵn kho ở hộp thoại release (BE vẫn kiểm kho khi release).
  *   GET /orders/{id}/stock-coverage — `sales-order-shipping-warehouses:READ`: đã giữ bao nhiêu thùng, theo dòng và đợt giao.
- *   PUT /orders/{id}/shipping-warehouse {warehouseId} — `sales-order-shipping-warehouses:UPDATE` (Sale): chọn kho và giữ
+ *   PUT /orders/{id}/shipping-warehouse {warehouseId} — `sales-order-shipping-warehouses:UPDATE` (Điều phối): chọn kho và giữ
  *       phần có sẵn (nguyên thùng, không hạn); trả `Coverage`. 404 WAREHOUSE_NOT_FOUND; 409
  *       ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED (không phải đơn đã xác nhận / chờ hàng của hợp đồng) hoặc _LOCKED (đã giữ hàng
  *       / đã có Đơn sản xuất gửi về kho hiện tại, BR-22).
@@ -17,11 +17,13 @@ import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
 import { orderPath } from "./api";
+import { orderRouteSchema } from "./order-route-schemas";
 import {
   shippingCoverageSchema,
   shippingWarehouseOptionsSchema,
 } from "./shipping-warehouse-schemas";
 
+import type { OrderRoute } from "./order-route-schemas";
 import type {
   ChooseShippingWarehouseValues,
   ShippingCoverage,
@@ -74,4 +76,13 @@ export async function chooseShippingWarehouse(
     idempotencyRequestConfig(idempotencyKey),
   );
   return shippingCoverageSchema.parse(data);
+}
+
+/**
+ * Phương án đã khoá của đơn (`GET /orders/{id}/route`, `sales-orders:READ`, HOP-DONG-API 18/12 §8.1): đơn từ yêu cầu xin
+ * giá thì kho xuất là của phương án, không chọn tay (PUT trả 409 ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE).
+ */
+export async function getOrderRoute(orderId: string, signal?: AbortSignal): Promise<OrderRoute> {
+  const { data } = await api.get<unknown>(orderPath(orderId, "/route"), { signal });
+  return orderRouteSchema.parse(data);
 }

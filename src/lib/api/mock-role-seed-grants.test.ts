@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { CUSTOMER_ADDRESS_PERMISSIONS } from "@/constants/permissions";
+import {
+  ADDRESS_SUGGESTION_PERMISSIONS,
+  CUSTOMER_ADDRESS_PERMISSIONS,
+  PRODUCER_PERMISSIONS,
+} from "@/constants/permissions";
 
 import { getMockStaffUsers } from "./mock-adapter";
 import { toBackendRoles } from "./mock-backend-roles";
@@ -22,6 +26,19 @@ describe("tài khoản demo nhận đúng quyền seed BE (vòng kiểm 3 — S1
 
   it("Sale xem được sổ địa chỉ của khách (báo giá chọn địa chỉ giao)", () => {
     expect(mockGrantsOf("USER-SALE-01").has(CUSTOMER_ADDRESS_PERMISSIONS.read)).toBe(true);
+  });
+
+  it("ai thêm / sửa được đơn vị sản xuất thì gọi được gợi ý địa chỉ (địa chỉ chọn từ Goong)", async () => {
+    expect(mockGrantsOf("USER-PC-01").has(ADDRESS_SUGGESTION_PERMISSIONS.read)).toBe(true);
+    const editors = (await getMockStaffUsers())
+      .map((user) => mockGrantsOf(user.userId))
+      .filter(
+        (grants) =>
+          grants.has(PRODUCER_PERMISSIONS.create) || grants.has(PRODUCER_PERMISSIONS.update),
+      );
+    expect(editors.length).toBeGreaterThan(0);
+    for (const grants of editors)
+      expect(grants.has(ADDRESS_SUGGESTION_PERMISSIONS.read)).toBe(true);
   });
 
   it("có tài khoản Quản lý kinh doanh và Điều phối sản xuất mang đúng mã vai trò BE", async () => {

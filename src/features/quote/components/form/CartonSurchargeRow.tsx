@@ -31,7 +31,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 /**
- * "Phụ phí đơn ít thùng" of one line, a row of the fee table under its SKU (pricing plan 2026-12-03 §4, flow audit round 2
+ * "Phụ phí" of one line, a row of the fee table under its SKU (pricing plan 2026-12-03 §4, flow audit round 2
  * B4): a surcharge per carton (e.g. an order of few cartons) and the reason the customer reads, both or neither; the
  * amount is surcharge × the line's cartons. On save the BE derives one CARTON_SURCHARGE fee line per SKU, at the goods
  * line's VAT; this is not the shipping surcharge (that one makes the shipping fee).

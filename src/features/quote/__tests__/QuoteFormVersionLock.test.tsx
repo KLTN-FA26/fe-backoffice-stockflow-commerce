@@ -1,4 +1,4 @@
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { focusManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,14 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteEdit } from "..";
-import {
-  CUSTOMER,
-  CUSTOMER_ID,
-  QUOTE_ACCEPTED,
-  QUOTE_DRAFT_PLATE_UNPRICED,
-  QUOTE_ID,
-  SKU,
-} from "../__fixtures__/quote-ds02";
+import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
+import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -39,25 +33,14 @@ function refocusAfterAMinute() {
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
 const SAVED_TERMS = "Điều khoản do người khác vừa lưu.";
-const opened = { ...QUOTE_DRAFT_PLATE_UNPRICED, fees: QUOTE_ACCEPTED.fees, version: 2 };
+const opened = { ...DEAL_DRAFT, fees: QUOTE_ACCEPTED.fees, version: 2 };
 const newer = { ...opened, terms: SAVED_TERMS, version: 3 };
-const skus = [
-  {
-    id: "v1",
-    productId: "p1",
-    sku: SKU,
-    name: "Ly 12oz xanh",
-    ownerCustomerId: CUSTOMER_ID,
-    status: "ACTIVE",
-  },
-];
 
 function renderEdit(current: () => unknown, put: Record<string, () => unknown> = {}) {
   const api = mockApi("SALES_STAFF", {
     get: {
       [detailUrl]: current,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-      "/customer-skus": () => skus,
     },
     put,
   });
@@ -113,8 +96,8 @@ describe("WF-02 N2 — form báo giá cũ không ghi đè bản mới", () => {
   });
 });
 
-describe("WF-02 mục 24 / N8 — QUOTE_BELOW_MOQ gắn về ô số thùng của dòng", () => {
-  it("details.lineNo → lỗi ở ô Số thùng của dòng đó, câu BE hiện nguyên văn", async () => {
+describe("WF-02 mục 24 / N8 — QUOTE_BELOW_MOQ", () => {
+  it("số thùng là của yêu cầu giá, không có ô để gắn: câu BE hiện nguyên văn ở đầu form", async () => {
     const message = "Dòng 1: 60 thùng thấp hơn MOQ 100 thùng.";
     renderEdit(() => opened, {
       [detailUrl]: () => {
@@ -128,8 +111,8 @@ describe("WF-02 mục 24 / N8 — QUOTE_BELOW_MOQ gắn về ô số thùng củ
     });
     await screen.findByRole("textbox", { name: /^Điều khoản/ });
     await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
-    const cartons = await screen.findByLabelText(/Số thùng/);
-    await waitFor(() => expect(cartons).toBeInvalid());
-    expect(within(cartons.closest("div") as HTMLElement).getByText(message)).toBeInTheDocument();
+    const alert = await screen.findByText(message);
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Số thùng dòng 1" })).toBeNull();
   });
 });

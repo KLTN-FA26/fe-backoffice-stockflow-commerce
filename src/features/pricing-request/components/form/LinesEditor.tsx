@@ -1,0 +1,114 @@
+"use client";
+
+import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
+import { useCustomerSkus } from "@/lib/references/customer-skus";
+
+import { OptionCombobox } from "@/components/shared/OptionCombobox";
+
+import { evenSplit } from "../../selectors";
+import { LineRow } from "./LineRow";
+
+import type { PricingRequestFormValues } from "../../input-schemas";
+
+type Line = PricingRequestFormValues["lines"][number];
+const SKU_TEXT = {
+  ariaLabel: F.addSku,
+  placeholder: F.skuPick,
+  search: F.skuSearch,
+  loading: F.addressLoading,
+  empty: F.skuEmpty,
+  failed: F.addressFailed,
+  retry: F.retry,
+};
+
+/** Dòng hàng: số thùng và số thùng từng đợt (tổng phải bằng), thêm SKU sẵn có của khách, bỏ dòng. */
+export function LinesEditor({
+  customerId,
+  batchCount,
+  lines,
+  errors,
+  onChange,
+}: {
+  customerId: string;
+  batchCount: number;
+  lines: readonly Line[];
+  errors: Record<string, string>;
+  onChange: (lines: Line[]) => void;
+}) {
+  const skus = useCustomerSkus(customerId, !!customerId);
+  const taken = new Set(lines.map((line) => line.sku));
+  const options = (skus.data ?? [])
+    .filter((sku) => sku.status === "ACTIVE" && !taken.has(sku.sku))
+    .map((sku) => ({ value: sku.sku, label: sku.sku, detail: sku.name }));
+  const update = (index: number, patch: Partial<Line>) =>
+    onChange(lines.map((line, at) => (at === index ? { ...line, ...patch } : line)));
+  const add = (value: string) => {
+    const sku = skus.data?.find((item) => item.sku === value);
+    if (!sku) return;
+    onChange([
+      ...lines,
+      {
+        sku: sku.sku,
+        designId: sku.designSnapshotId ?? null,
+        productName: sku.name,
+        unitsPerCarton: sku.unitsPerCarton ?? 0,
+        amendsOrderLineId: null,
+        moq: null,
+        cartons: 0,
+        batchCartons: evenSplit(0, batchCount),
+      },
+    ]);
+  };
+  return (
+    <div className="space-y-3">
+      <table className="w-full text-sm">
+        <thead className="text-ink-tertiary text-left text-xs">
+          <tr>
+            <th className="py-1 pr-2">{F.col.sku}</th>
+            <th className="py-1 pr-2">{F.col.product}</th>
+            <th className="py-1 pr-2 text-right">{F.col.unitsPerCarton}</th>
+            <th className="w-28 py-1 pr-2">{F.col.cartons}</th>
+            {batchCount > 1 &&
+              Array.from({ length: batchCount }, (_, batch) => (
+                <th key={batch} className="w-24 py-1 pr-2">
+                  {F.col.batch(batch + 1)}
+                </th>
+              ))}
+            <th className="w-8" />
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line, index) => (
+            <LineRow
+              key={line.sku}
+              line={line}
+              batchCount={batchCount}
+              error={errors[`lines.${index}.cartons`] ?? errors[`lines.${index}.batchCartons`]}
+              onChange={(patch) => update(index, patch)}
+              onRemove={() => onChange(lines.filter((_, at) => at !== index))}
+            />
+          ))}
+        </tbody>
+      </table>
+      {errors.lines && (
+        <p className="text-danger text-xs" role="alert">
+          {errors.lines}
+        </p>
+      )}
+      {customerId && (
+        <div className="max-w-md">
+          <OptionCombobox
+            id="pricing-add-sku"
+            text={SKU_TEXT}
+            displayValue=""
+            options={options}
+            loading={skus.isPending}
+            failed={skus.isError}
+            onRetry={() => void skus.refetch()}
+            onSelect={add}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

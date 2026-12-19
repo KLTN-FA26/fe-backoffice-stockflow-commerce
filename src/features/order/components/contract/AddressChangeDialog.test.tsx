@@ -1,7 +1,7 @@
 /**
  * E-BO6 (HOP-DONG-API-2 §C3 AC1–AC3; QUYET-DINH C3): changing the delivery address after the contract is signed needs a
- * note, the customer's consent (one file or one of their chat messages) and the agreed surcharge before VAT; a DRAFT
- * order keeps the plain form.
+ * note and the customer's consent (one file or one of their chat messages); no surcharge (the Accountant enters it,
+ * HOP-DONG-API-L6 §E); a DRAFT order keeps the plain form.
  */
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -64,8 +64,6 @@ const SALES: PermissionCode[] = [
   SALES_CONTRACT_PERMISSIONS.read,
 ];
 const SIGNED = { ...contractSent, orderId: ORDER_ID, status: "SIGNED", signedOn: "2026-11-25" };
-const HELP =
-  "Số tiền chưa gồm thuế GTGT; hệ thống cộng thuế như dòng phí vận chuyển của đơn. 0 nếu không thu thêm";
 
 const CUSTOMER_MESSAGES = [
   {
@@ -153,25 +151,19 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
     expect(within(dialog).getByText(ADDRESS_SUGGESTION_LABELS.located)).toBeInTheDocument();
   });
 
-  it("hợp đồng đã ký: ghi chú, bằng chứng và phụ phí là bắt buộc — thiếu thì không gửi", async () => {
+  it("hợp đồng đã ký: ghi chú và bằng chứng là bắt buộc, Sale không thấy ô phụ phí — thiếu thì không gửi", async () => {
     const user = userEvent.setup();
     const { put } = renderAction(() => SIGNED);
     const dialog = await openAndPickAddress(user);
     expect(await within(dialog).findByLabelText(/Ghi chú/)).toBeVisible();
-    expect(
-      within(dialog).getByLabelText(/Phụ phí vận chuyển \(chưa gồm thuế GTGT\)/),
-    ).toBeVisible();
-    expect(within(dialog).getByText(HELP)).toBeVisible();
+    expect(within(dialog).queryByLabelText(/Phụ phí/)).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: L.submit }));
     expect(await within(dialog).findByText("Ghi chú là bắt buộc khi hợp đồng đã ký")).toBeVisible();
     expect(within(dialog).getByText("Chọn tệp bằng chứng và chờ tải lên xong")).toBeVisible();
-    expect(
-      within(dialog).getByText("Nhập phụ phí đã thoả thuận với khách (0 nếu không thu thêm)"),
-    ).toBeVisible();
     expect(put).not.toHaveBeenCalled();
   });
 
-  it("hợp đồng đã ký: chọn tin nhắn của khách làm bằng chứng, phụ phí 0 → body có đúng một bằng chứng và phụ phí 0; có link phụ lục", async () => {
+  it("hợp đồng đã ký: chọn tin nhắn của khách làm bằng chứng → body có đúng một bằng chứng, không phụ phí; có link phụ lục và báo chờ Kế toán nhập phụ phí", async () => {
     const user = userEvent.setup();
     const { put, get } = renderAction(() => SIGNED);
     const dialog = await openAndPickAddress(user);
@@ -180,7 +172,6 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
     const picker = within(dialog).getByRole("combobox", { name: "Tin nhắn khách đã đồng ý" });
     await user.type(picker, "đồng ý");
     await user.click(await screen.findByRole("option", { name: /Bên em đồng ý/ }));
-    await user.type(within(dialog).getByLabelText(/Phụ phí vận chuyển/), "0");
     await user.click(within(dialog).getByRole("button", { name: L.submit }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
@@ -189,7 +180,6 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
           shippingAddressId: ADDRESS_ID,
           note: "Khách đổi kho nhận",
           evidenceMessageId: MESSAGE_ID,
-          surcharge: 0,
         },
         expect.anything(),
       ),
@@ -203,6 +193,7 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
       await screen.findByText("Đã đổi địa chỉ giao theo bằng chứng khách đồng ý."),
     ).toBeVisible();
     expect(screen.getByText("Phụ lục hợp đồng ghi lần đổi này:")).toBeVisible();
+    expect(screen.getByText("Phụ phí: chờ Kế toán nhập")).toBeVisible();
   });
 
   it("BE trả [] (Sale không được xem chat của khách, BE-2 review S2-2) → 'Không có tin nhắn bạn được xem', không báo lỗi; tải tệp vẫn dùng được", async () => {
@@ -241,7 +232,7 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
       ),
     ).toBeVisible();
     await waitFor(() => expect(contractReads()).toBeGreaterThan(before));
-    expect(await within(dialog).findByLabelText(/Phụ phí vận chuyển/)).toBeVisible();
+    expect(await within(dialog).findByLabelText(/Ghi chú/)).toBeVisible();
   });
 
   it("18 BR-13: mỗi lựa chọn ghi đã ghim / chưa ghim; không có quyền thêm / sửa sổ địa chỉ thì không có 'Thêm địa chỉ mới' / 'Ghim ngay'", async () => {
@@ -285,7 +276,6 @@ describe("Đổi địa chỉ giao — hợp đồng đã ký và đơn nháp (E
     const picker = within(dialog).getByRole("combobox", { name: "Tin nhắn khách đã đồng ý" });
     await user.type(picker, "đồng ý");
     await user.click(await screen.findByRole("option", { name: /Bên em đồng ý/ }));
-    await user.type(within(dialog).getByLabelText(/Phụ phí vận chuyển/), "500000");
     await user.click(within(dialog).getByRole("button", { name: L.submit }));
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(await screen.findByText(L.unchanged)).toBeVisible();

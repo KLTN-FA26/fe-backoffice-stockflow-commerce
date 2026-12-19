@@ -79,6 +79,12 @@ export const projectQuoteRequestDtoSchema = z.object({
     .array(z.string())
     .nullish()
     .transform((dates) => dates ?? []),
+  /** HOP-DONG-API §10: số đợt khách muốn — chỉ là gợi ý cho Sale khi chốt yêu cầu xin giá. */
+  desiredBatchCount: omittedOrNull(z.number().int()),
+  /** Yêu cầu xin giá Sale đã chốt từ yêu cầu này (bản đang dùng), nếu có. */
+  pricingRequest: omittedOrNull(
+    z.object({ id: z.string(), requestNumber: z.string(), status: z.string() }),
+  ),
   requestedBy: z.string(),
   requestedAt: z.string(),
   status: requestStatusSchema,
@@ -116,11 +122,3 @@ export const designPreviewSchema = z.object({
   name: z.string(),
   previewUrl: omittedOrNull(z.string()),
 });
-
-/**
- * Báo giá BE trả sau `…/quote` (cùng dạng `GET /quotes/{id}`); chỉ `id` và `status` cần ở đây. 200 = yêu cầu đã được trả
- * lời trước đó (ở đây hoặc trong chat) → báo giá có thể không còn nháp.
- */
-// `status` stays a plain string: the BE has already drawn the quote and closed the request, so a status this screen
-// does not know yet must not fail the parse (it opens the detail page; only "DRAFT" opens the editor).
-export const createdQuoteSchema = z.object({ id: z.string(), status: z.string() });

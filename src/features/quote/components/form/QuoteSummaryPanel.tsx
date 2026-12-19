@@ -17,12 +17,11 @@ import { notReadyPlateFees, plateFeeReasonLabel } from "@/features/quote/selecto
 import { Card } from "@/components/shared/Card";
 
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
-import { skuLabel } from "./QuoteSkuField";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { DraftPriceCheck } from "./useLinePriceCheck";
 import type { LinePriceVerdict } from "@/features/quote/selectors";
-import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
+import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
 const S = QUOTE_FORM_LABELS.summary;
 
@@ -192,22 +191,16 @@ function formPlates(quote: Quote | undefined, rows: readonly LineVerdictRow[]) {
  * tắt + dòng cần duyệt). Nút Lưu / Gửi ở thanh dưới (`FormBottomBar`), tạm tính dưới bảng dòng hàng.
  */
 export function QuoteSummaryPanel({
-  customerId,
   quote,
-  customerSkus,
   rows,
 }: {
-  customerId: string;
-  quote?: Quote;
-  customerSkus: readonly CustomerSku[];
+  quote: Quote;
   rows: readonly LineVerdictRow[];
 }) {
   return (
     <div className="space-y-3">
-      {customerId && <CustomerCard customerId={customerId} quote={quote} />}
-      {customerId && customerSkus.length > 0 && (
-        <PriceCheckCard rows={rows} plates={formPlates(quote, rows)} />
-      )}
+      <CustomerCard customerId={quote.customerId} quote={quote} />
+      <PriceCheckCard rows={rows} plates={formPlates(quote, rows)} />
     </div>
   );
 }
@@ -219,15 +212,15 @@ export function QuoteSummaryPanel({
 export function useLineVerdicts(
   form: UseFormReturn<QuoteFormValues>,
   priceCheck: DraftPriceCheck,
-  customerSkus: readonly CustomerSku[],
+  quote: Quote,
 ): LineVerdictRow[] {
   const lines = useWatch({ control: form.control, name: "lines" });
-  const bySku = new Map(customerSkus.map((sku) => [sku.sku.trim().toUpperCase(), sku]));
+  const bySku = new Map(quote.lines.map((line) => [line.sku.trim().toUpperCase(), line]));
   return (lines ?? []).flatMap((line, index) => {
     const sku = line.sku?.trim().toUpperCase() ?? "";
     if (!sku) return [];
-    const option = bySku.get(sku);
-    const name = option ? skuLabel(option) : null;
+    const saved = bySku.get(sku);
+    const name = saved?.designName ?? saved?.productName ?? null;
     return [
       {
         lineNo: index + 1,

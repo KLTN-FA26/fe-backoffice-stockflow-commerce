@@ -7,53 +7,24 @@ import { apiErrorMessage, serverErrorMessage } from "@/lib/api/error-message";
 
 import { QUOTE_ACCEPTED, QUOTE_ROW } from "../__fixtures__/quote-ds02";
 import { quoteErrorMessage } from "../errors";
-import { emptyQuoteForm, toQuoteBody, toQuoteFormValues } from "../form-body";
-import { quoteFormSchema } from "../form-schemas";
+import { toQuoteBody, toQuoteFormValues } from "../form-body";
 import { mergeCustomerProjects, projectSkuScope, quoteProjectLabel } from "../project-selectors";
 import { quoteDtoSchema, quoteRowDtoSchema } from "../schemas";
 import { PROJECT_ID } from "./project-picker";
 import { apiError } from "@/test/api-screen";
 
-const CUSTOMER = QUOTE_ACCEPTED.customerId;
-const form = (projectId: string, projectOptional = false) => ({
-  ...emptyQuoteForm(CUSTOMER, projectId),
-  projectOptional,
-  validUntil: "2099-12-31",
-  lines: [
-    {
-      sku: "LY-GIAY-DEMO-12OZ-XANH",
-      cartons: "60",
-      cartonPrice: "1200000",
-      tiers: [],
-      batchCartons: [],
-      shippingSurchargePerCarton: "",
-    },
-  ],
-});
+import type { QuoteFormOutput } from "../types";
 
-describe("quote form — dự án", () => {
-  it("báo giá mới không có dự án → lỗi ở ô projectId", () => {
-    const result = quoteFormSchema.safeParse(form(""));
-    expect(result.success).toBe(false);
-    expect(result.error?.issues).toContainEqual(
-      expect.objectContaining({ path: ["projectId"], message: QUOTE_PROJECT_LABELS.required }),
-    );
-  });
-
-  it("có dự án → body mang projectId; nháp cũ không dự án lưu được và body không có projectId", () => {
-    expect(toQuoteBody(quoteFormSchema.parse(form(PROJECT_ID))).projectId).toBe(PROJECT_ID);
-    const legacy = toQuoteBody(quoteFormSchema.parse(form("", true)));
-    expect(legacy).not.toHaveProperty("projectId");
-  });
-
-  it("form sửa: dự án của báo giá điền sẵn; báo giá cũ thì dự án là tuỳ chọn", () => {
+describe("quote form — dự án là của yêu cầu giá", () => {
+  it("form sửa không có ô dự án; body EditQuote không gửi projectId", () => {
     const quote = quoteDtoSchema.parse({ ...QUOTE_ACCEPTED, projectId: PROJECT_ID });
-    expect(toQuoteFormValues(quote)).toMatchObject({
-      projectId: PROJECT_ID,
-      projectOptional: false,
-    });
-    const legacy = quoteDtoSchema.parse(QUOTE_ACCEPTED);
-    expect(toQuoteFormValues(legacy)).toMatchObject({ projectId: "", projectOptional: true });
+    const values = toQuoteFormValues(quote);
+    expect(values).not.toHaveProperty("projectId");
+    const priced = {
+      ...values,
+      lines: values.lines.map((line) => ({ ...line, cartonPrice: "1150000" })),
+    };
+    expect(toQuoteBody(priced as QuoteFormOutput)).not.toHaveProperty("projectId");
   });
 });
 

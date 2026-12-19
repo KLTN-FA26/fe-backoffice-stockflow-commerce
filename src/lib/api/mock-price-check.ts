@@ -1,59 +1,41 @@
 /**
- * Mock of `POST /quotes/price-check` (BE `QuotePriceCheckController`, `PriceReferenceService.check`, ADR-0021): a line
- * with no further breaks is its own break; with them, those breaks only. Each is read against the band of the SKU's
- * cost where `measuredAt` says; per carton. Nothing is saved. A SKU with no cost sheet answers NO_COST (no band).
+ * Mock of `POST /quotes/price-check` (BE `QuotePriceCheckController`, HOP-DONG-API 2026-12-18 §6.8): the body names the
+ * pricing request and one price per line (`lineId`, `cartonPrice`); SKU and cartons are the line's, read from the quote
+ * holding it. Each line is read against the band of its SKU's cost at the SKU's cartons; per carton. Nothing is saved. A SKU
+ * with no cost sheet answers NO_COST (no band).
  */
-import { linePriceCheckInput } from "@/features/quote/line-price-check-schemas";
+import { priceCheckRequestSchema } from "@/features/quote/quote-costing-schemas";
 
 import { mockBandAt, mockNeedsApproval, mockVerdict } from "./mock-cost-store";
-import { findMockCustomer } from "./mock-customer-store";
-import { wf02Sku } from "./mock-quote-seed";
+import { mockQuotes } from "./mock-quote-store";
 import { fail, ok, validationFailed } from "./mock-route-utils";
-import { findMockVariantBySku } from "./mock-routes-variants";
 
 export async function mockPriceCheck(body: unknown) {
-  const parsed = linePriceCheckInput.safeParse(body);
+  const parsed = priceCheckRequestSchema.safeParse(body);
   if (!parsed.success) return validationFailed("lines", "Dòng kiểm giá chưa hợp lệ.");
-  const { customerId } = parsed.data;
-  if (!(await findMockCustomer(customerId)))
-    return fail(404, "CUSTOMER_NOT_FOUND", "Không tìm thấy khách hàng");
-  const tiers = [];
-  // BE `PriceReferenceService.check`: the charged break of a SKU is read at its cartons over every line.
+  const quote = mockQuotes().find((item) =>
+    parsed.data.lines.every((input) => item.lines.some((line) => line.id === input.lineId)),
+  );
+  if (!quote) return fail(404, "PRICING_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu giá");
   const skuCartons = new Map<string, number>();
-  for (const input of parsed.data.lines) {
-    const sku = input.sku.trim().toUpperCase();
-    skuCartons.set(sku, (skuCartons.get(sku) ?? 0) + input.cartons);
-  }
-  for (const [index, input] of parsed.data.lines.entries()) {
-    const sku = input.sku.trim().toUpperCase();
-    const own = wf02Sku(sku);
-    const variant = await findMockVariantBySku(sku);
-    if (!own && !variant) return fail(404, "VARIANT_NOT_FOUND", "Không tìm thấy SKU");
-    if (!own?.unitsPerCarton) return fail(409, "CARTON_SPEC_MISSING", "SKU chưa có quy cách thùng");
-    const unitsPerCarton = own.unitsPerCarton;
-    // No further breaks: the line's own break; else the breaks only (the line's own price is not read).
-    const breaks =
-      input.tiers && input.tiers.length > 0
-        ? input.tiers
-        : [{ cartons: input.cartons, cartonPrice: input.cartonPrice }];
-    const starts = breaks.map((item) => item.cartons);
-    for (const item of breaks) {
-      const at = measuredAt(starts, item.cartons, skuCartons.get(sku) ?? input.cartons);
-      const reading = mockBandAt(sku, at);
-      const unitPrice = item.cartonPrice === null ? null : item.cartonPrice / unitsPerCarton;
-      tiers.push({
-        lineNo: index + 1,
-        sku,
-        cartons: item.cartons,
-        floorCartonPrice: reading.band ? reading.band.floor * unitsPerCarton : null,
-        suggestedCartonPrice: reading.band ? reading.band.suggested * unitsPerCarton : null,
-        costValidUntil: reading.band?.costValidUntil ?? null,
-        verdict: mockVerdict(reading, unitPrice),
-      });
-    }
-  }
+  for (const line of quote.lines)
+    skuCartons.set(line.sku, (skuCartons.get(line.sku) ?? 0) + line.cartons);
+  const tiers = parsed.data.lines.map((input) => {
+    const line = quote.lines.find((item) => item.id === input.lineId)!;
+    const reading = mockBandAt(line.sku, skuCartons.get(line.sku) ?? line.cartons);
+    const unitPrice = input.cartonPrice === null ? null : input.cartonPrice / line.unitsPerCarton;
+    return {
+      lineNo: line.lineNo,
+      sku: line.sku,
+      cartons: line.cartons,
+      floorCartonPrice: reading.band ? reading.band.floor * line.unitsPerCarton : null,
+      suggestedCartonPrice: reading.band ? reading.band.suggested * line.unitsPerCarton : null,
+      costValidUntil: reading.band?.costValidUntil ?? null,
+      verdict: mockVerdict(reading, unitPrice),
+    };
+  });
   return ok({
-    customerId,
+    customerId: quote.customerId,
     needsApproval: tiers.some((tier) => mockNeedsApproval(tier.verdict)),
     ready: tiers.every((tier) => tier.floorCartonPrice !== null),
     tiers,

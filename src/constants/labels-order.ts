@@ -501,6 +501,9 @@ export const ORDER_ERROR_MESSAGES = {
     "Chỉ chọn được kho xuất cho đơn của hợp đồng đã ký, khi đơn đã xác nhận hoặc đang chờ hàng. Dữ liệu đã được tải lại.",
   ORDER_SHIPPING_WAREHOUSE_LOCKED:
     "Không đổi được kho xuất nữa: đơn đã giữ hàng ở kho hiện tại, hoặc đã có đơn sản xuất gửi về kho đó. Dữ liệu đã được tải lại.",
+  // HOP-DONG-API 18/12 §8.2: đơn từ yêu cầu xin giá lấy kho của phương án đã khoá
+  ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE:
+    "Kho xuất của đơn theo phương án đã khóa. Muốn đổi, Điều phối gửi yêu cầu đổi phương án. Dữ liệu đã được tải lại.",
   // BE PR #150 — thu phần còn lại ghi công nợ; huỷ / đóng phần còn lại có phí
   BALANCE_CREDIT_LIMIT_EXCEEDED:
     "Phần còn lại ghi công nợ làm công nợ của khách vượt hạn mức. Chọn cách thu khác hoặc nhờ Kế toán nâng hạn mức.",
@@ -559,7 +562,7 @@ export const ORDER_FINANCE_LABELS = {
   feeKinds: {
     PLATE_FEE: "Phí khuôn / bản in",
     SHIPPING_FEE: "Phí vận chuyển",
-    CARTON_SURCHARGE: "Phụ phí theo thùng",
+    CARTON_SURCHARGE: "Phụ phí",
     UNKNOWN: "Phí khác",
   },
   feeOfSku: (label: string, sku: string) => `${label} · ${sku}`,

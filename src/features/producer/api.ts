@@ -67,8 +67,14 @@ const optional = (value: string) => (value === "" ? undefined : value);
 
 /** Giá trị form đã kiểm → body BE. Ô trống gửi vắng (BE coi như không có); thời gian SX trống → BE dùng 14 ngày. */
 export function producerBodyOf(values: ProducerFormValues, existing?: Producer): ProducerBody {
+  // The schema refuses an address without its point, so this only guards a caller that skipped validation.
+  if (values.latitude === null || values.longitude === null)
+    throw new Error("producer address has no point");
   const common: ProducerBody = {
     name: values.name,
+    address: values.address,
+    latitude: values.latitude,
+    longitude: values.longitude,
     channel: values.channel,
     email: optional(values.email),
     contactName: optional(values.contactName),
@@ -93,6 +99,9 @@ export function producerFormValuesOf(producer?: Producer): ProducerFormValues {
   return {
     code: producer?.code ?? "",
     name: producer?.name ?? "",
+    address: producer?.address ?? "",
+    latitude: producer?.latitude ?? null,
+    longitude: producer?.longitude ?? null,
     channel: producer?.channel ?? "EMAIL",
     email: producer?.email ?? "",
     contactName: producer?.contactName ?? "",
@@ -112,6 +121,9 @@ export function producerFormValuesOf(producer?: Producer): ProducerFormValues {
 
 /** Cách in đang dùng để khai (FE-02 §B10 nguồn ô chọn; cần `product-print-methods:READ`). */
 export async function listPrintMethodChoices(signal?: AbortSignal): Promise<PrintMethodChoice[]> {
-  const { data } = await api.get<unknown>("/print-methods", { params: { status: "ACTIVE" }, signal });
+  const { data } = await api.get<unknown>("/print-methods", {
+    params: { status: "ACTIVE" },
+    signal,
+  });
   return printMethodChoiceListDto.parse(data);
 }

@@ -25,7 +25,8 @@ const printMethodRefusalSchema = z.object({
 });
 
 export function producerPrintMethodMessage(error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.code !== "PRODUCER_PRINT_METHOD_NOT_DECLARED") return null;
+  if (!(error instanceof ApiError) || error.code !== "PRODUCER_PRINT_METHOD_NOT_DECLARED")
+    return null;
   const parsed = printMethodRefusalSchema.safeParse(error.details);
   if (!parsed.success) return null;
   const lines = parsed.data.lines
@@ -50,6 +51,8 @@ export const isStaleProductionOrderError = (error: unknown): boolean =>
     "PRODUCTION_ORDER_NOT_FOUND",
     "SAMPLE_ROUND_LINE_NOT_FOUND",
     "PLATE_SET_STATE_INVALID",
+    // HOP-DONG-API 18/12 §8.3: phương án vừa đổi — tải lại để lập theo xưởng mới
+    "PRODUCTION_ORDER_PRODUCER_NOT_ROUTED",
   ]);
 
 export const isForbiddenError = (error: unknown): boolean =>

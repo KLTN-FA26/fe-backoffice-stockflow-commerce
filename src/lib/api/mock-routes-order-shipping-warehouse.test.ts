@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import {
   chooseShippingWarehouse,
+  getOrderRoute,
   getShippingCoverage,
   getShippingWarehouseOptions,
 } from "@/features/order/shipping-warehouse-api";
@@ -58,8 +59,8 @@ beforeAll(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   activateMockAdapter();
 });
-// SALES_STAFF (demo USER-SALE-01) có sales-order-shipping-warehouses:READ + UPDATE
-beforeEach(() => actAs("USER-SALE-01"));
+// Điều phối sản xuất (demo USER-PC-01) có sales-order-shipping-warehouses:READ + UPDATE (HOP-DONG-API §11)
+beforeEach(() => actAs("USER-PC-01"));
 afterEach(() => resetOrderMockStore());
 afterAll(() => {
   api.defaults.adapter = originalAdapter;
@@ -100,6 +101,14 @@ describe("GET /orders/:id/shipping-warehouse/options + /stock-coverage", () => {
 
   it("đơn lạ → 404", async () => {
     expect((await captureError(getShippingWarehouseOptions("NOPE"))).status).toBe(404);
+  });
+
+  it("GET /orders/:id/route — đơn mock không có yêu cầu xin giá: fromRoute false, chưa có kho", async () => {
+    const order = firstOrderWith("Confirmed");
+    const route = await getOrderRoute(order.orderId);
+    expect(route).toMatchObject({ orderId: order.orderId, fromRoute: false });
+    expect(route.warehouse ?? null).toBeNull();
+    expect(route.lines).toHaveLength(order.lines.length);
   });
 });
 

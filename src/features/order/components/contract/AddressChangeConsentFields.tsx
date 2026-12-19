@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
-import { Controller, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 
 import { ADDRESS_CHANGE_LABELS as L } from "@/constants/labels-address-change";
 import { WINDOW_CHANGE_LABELS } from "@/constants";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Textarea } from "@/components/ui/textarea";
 
 import { beginAddressEvidenceUpload } from "../../address-change-api";
@@ -30,8 +29,8 @@ const SET = { shouldValidate: true, shouldDirty: true } as const;
 
 /**
  * What a change after signing adds to the address (AC1–AC3, HOP-DONG-API-2 §C3, E-BO6; QUYET-DINH C3): a note, the
- * customer's consent — one uploaded file (AC1, the direct-upload helper) or one of their chat messages (AC2) — and the
- * agreed surcharge before VAT (0 allowed). The FE adds no VAT: the BE taxes it as the order's shipping fee line.
+ * customer's consent — one uploaded file (AC1, the direct-upload helper) or one of their chat messages (AC2). No amount:
+ * the Accountant enters the surcharge afterwards (owner decision 18/12/2026, HOP-DONG-API-L6 §E).
  */
 export function AddressChangeConsentFields({
   orderId,
@@ -124,28 +123,6 @@ export function AddressChangeConsentFields({
           </p>
         )}
       </fieldset>
-      <FormField
-        id="address-surcharge"
-        label={L.surcharge.label}
-        required
-        error={errors.surcharge?.message}
-        hint={L.surcharge.hint}
-      >
-        <Controller
-          control={control}
-          name="surcharge"
-          render={({ field }) => (
-            <MoneyInput
-              name={field.name}
-              ref={field.ref}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              {...fieldA11y("address-surcharge", errors.surcharge?.message, true)}
-            />
-          )}
-        />
-      </FormField>
     </div>
   );
 }

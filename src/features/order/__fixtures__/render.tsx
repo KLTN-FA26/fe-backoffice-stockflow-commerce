@@ -112,6 +112,9 @@ export function mockOrderApiGet(
       // Kế hoạch 2 §A: hợp đồng gửi được — test về ô "Còn thiếu để gửi" khai báo handler riêng
       if (!handler && url.endsWith("/contract/send-readiness"))
         return { data: { ready: true, reasons: [] } };
+      // HOP-DONG-API 18/12 §8.1: mặc định đơn không từ yêu cầu xin giá (kho xuất chọn tay) — test về phương án khai riêng
+      if (!handler && /^\/orders\/[^/]+\/route$/.test(url))
+        return { data: { orderId: url.split("/")[2], fromRoute: false, lines: [] } };
       // Giữ hoàn tất (WF-05 GH-2): mặc định đơn không bị giữ (BE trả data null)
       if (!handler && url.endsWith("/completion-hold")) return { data: null };
       // P7: thẻ "Giao thiếu N thùng" — mặc định đơn chưa có thẻ; test về thẻ khai báo handler riêng

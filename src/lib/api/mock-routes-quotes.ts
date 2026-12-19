@@ -22,6 +22,7 @@ import {
   convertQuote,
   createQuote,
   editQuote,
+  rebaseQuote,
   requestQuoteChanges,
   reviseQuote,
   sendQuote,
@@ -187,6 +188,7 @@ export function registerQuoteMockRoutes(): void {
   );
   registerMockRoute("GET", "/quotes/:id", guarded(detail));
   registerMockRoute("PUT", "/quotes/:id", action(editQuote));
+  registerMockRoute("POST", "/quotes/:id/pricing-request", action(rebaseQuote));
   registerMockRoute("GET", "/quotes/:id/document", guarded(documentOf));
   registerMockRoute("POST", "/quotes/:id/sending", actorAction(sendQuote));
   // `/price-approval`, `/price-rejection`, `/price-review/margins`: `mock-routes-price-review.ts` (quote round block)

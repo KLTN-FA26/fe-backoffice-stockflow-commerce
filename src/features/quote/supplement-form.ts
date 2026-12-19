@@ -40,14 +40,10 @@ export function orderLinesBefore(quote: Quote | undefined): Map<string, OrderLin
 
 const INT = /^\d+$/;
 
-/** Giá một cái đang nhập: giá thùng ÷ cái / thùng, hoặc bậc giá duy nhất của dòng cũ; null = chưa biết. */
+/** Giá một cái đang nhập: giá thùng ÷ cái / thùng; null = chưa biết. */
 function unitPriceOf(line: Partial<QuoteLineFormValues>, unitsPerCarton: number | null) {
   const price = line.cartonPrice?.trim() ?? "";
-  if (INT.test(price) && unitsPerCarton) return Number(price) / unitsPerCarton;
-  const tiers = line.tiers ?? [];
-  return !price && tiers.length === 1 && INT.test(tiers[0].unitPrice.trim())
-    ? Number(tiers[0].unitPrice)
-    : null;
+  return INT.test(price) && unitsPerCarton ? Number(price) / unitsPerCarton : null;
 }
 
 export function formLineRole(
@@ -62,27 +58,4 @@ export function formLineRole(
   return price !== null && before.unitPrice !== null && price !== before.unitPrice
     ? "CHANGE"
     : "KEEP";
-}
-
-/**
- * Dòng đơn đã bỏ được giữ lại: như trên đơn (số thùng và giá đã chốt), BE ghi lại là KEEP. Biết cái / thùng thì theo giá
- * một thùng (F3), không thì một bậc giá một cái.
- */
-export function restoredLine(
-  before: OrderLineBefore,
-  unitsPerCarton: number | null,
-): QuoteLineFormValues {
-  const price = before.unitPrice;
-  const byCarton = price != null && unitsPerCarton ? Math.round(price * unitsPerCarton) : null;
-  return {
-    sku: before.sku,
-    cartons: before.cartons != null ? String(before.cartons) : "",
-    cartonPrice: byCarton != null ? String(byCarton) : "",
-    unitsPerCarton,
-    tiers:
-      byCarton == null && price != null ? [{ minQuantity: "1", unitPrice: String(price) }] : [],
-    batchCartons: [],
-    shippingSurchargePerCarton: "",
-    amendsOrderLineId: before.orderLineId,
-  };
 }

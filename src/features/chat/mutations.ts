@@ -1,6 +1,6 @@
 /**
- * Chat — mutations. Mọi thao tác → tải lại `chatKeys.all` (hộp thư + hội thoại + tin). Tạo báo giá từ thẻ
- * (`CREATE_QUOTE`) còn tạo báo giá nháp → thêm root `quotes`. Toast lỗi do màn hình (message BE tiếng Việt).
+ * Chat — mutations. Mọi thao tác → tải lại `chatKeys.all` (hộp thư + hội thoại + tin). Toast lỗi do màn hình (message BE
+ * tiếng Việt).
  */
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,6 @@ import { SALES_OWNER_ERROR_CODES } from "@/constants/sales-owner";
 import { fileTooLargeMessage } from "@/constants/upload-limits";
 import { ApiError } from "@/lib/api/error";
 import { isStaleApiError, serverErrorMessage } from "@/lib/api/error-message";
-import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { createMutation } from "@/lib/api/query-factory";
 import { salesOwnerErrorMessage } from "@/lib/references/sales-owner-access";
 
@@ -26,7 +25,7 @@ import {
   sendNote,
   sendText,
 } from "./api";
-import { sendTransferDetails, staffCardAction } from "./api-cards";
+import { sendTransferDetails } from "./api-cards";
 import { tagMessageDeal } from "./api-deals";
 import {
   assignConversation,
@@ -74,10 +73,6 @@ export const useClaimConversation = createMutation(claimConversation, {
 export const useChangeStatus = createMutation(changeStatus, {
   ...base,
   successMessage: "Đã đổi trạng thái hội thoại.",
-});
-export const useStaffCardAction = createMutation(staffCardAction, {
-  ...base,
-  invalidate: [chatKeys.all, QUERY_ROOTS.quotes],
 });
 export const useSendTransferDetails = createSendMutation(sendTransferDetails, {
   successMessage: "Đã gửi thông tin chuyển khoản.",

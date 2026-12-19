@@ -49,7 +49,7 @@ describe("final backend chat cards", () => {
       "href",
       "/admin/quotes/q",
     );
-    expect(screen.queryByRole("button", { name: /Lập báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Chốt yêu cầu/ })).not.toBeInTheDocument();
   });
   it("CLOSED CSAT never offers a rating button", () => {
     show("CSAT", "CLOSED", {});

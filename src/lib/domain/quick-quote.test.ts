@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseQuickQuote, quickQuoteDesigns, quickQuoteDraft } from "./quick-quote";
+import { quickQuoteDesigns, quickQuoteDraft } from "./quick-quote";
 
 describe("quick quote navigation data", () => {
   const designs = [{ id: "d1", name: "Ly", customerSku: "SKU" }];
@@ -21,14 +21,9 @@ describe("quick quote navigation data", () => {
   it.each(["-1", "1.5", "abc"])("refuses invalid cartons %s", (cartons) => {
     expect(quickQuoteDraft("c", "p", designs, { d1: cartons }).success).toBe(false);
   });
-  it("parses prefill and rejects malformed URL data", () => {
+  it("keeps the SKUs with a carton count, and needs one at least", () => {
     const draft = quickQuoteDraft("c", "p", designs, { d1: "12" });
-    expect(draft.success && parseQuickQuote(JSON.stringify(draft.data))?.lines).toEqual([
-      { sku: "SKU", cartons: 12 },
-    ]);
-    expect(parseQuickQuote("{broken")).toBeUndefined();
-    expect(
-      parseQuickQuote(JSON.stringify({ customerId: "c", projectId: "p", lines: [] })),
-    ).toBeUndefined();
+    expect(draft.success && draft.data.lines).toEqual([{ sku: "SKU", cartons: 12 }]);
+    expect(quickQuoteDraft("c", "p", designs, {}).success).toBe(false);
   });
 });
