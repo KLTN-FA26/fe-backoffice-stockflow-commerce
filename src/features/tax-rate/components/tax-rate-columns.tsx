@@ -57,7 +57,8 @@ export function taxRateColumns(actions: TaxRateRowActions): ColumnDef<TaxRatePer
       header: C.col.note,
       cell: (p) => (
         <span
-          className="text-ink-secondary block max-w-md truncate text-[0.8125rem]"
+          // Two lines, then the tooltip: a long legal note is never just an ellipsis
+          className="text-ink-secondary line-clamp-2 block max-w-md text-[0.8125rem] whitespace-normal"
           title={p.note ?? ""}
         >
           {p.note ?? "—"}

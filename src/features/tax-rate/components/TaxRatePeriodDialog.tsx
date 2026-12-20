@@ -114,7 +114,8 @@ export function TaxRatePeriodDialog({
         onSubmit={submit}
         onCancel={onClose}
       >
-        <div className="grid grid-cols-2 gap-3">
+        {/* Every field keeps room for one message line under it, so an error appearing does not move the dialog */}
+        <div className="grid grid-cols-2 gap-3 [&>*]:min-h-[5.25rem]">
           <FormField
             id={id("taxClass")}
             label={C.col.taxClass}
