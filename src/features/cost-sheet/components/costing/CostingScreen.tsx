@@ -65,16 +65,12 @@ function CostingScreenContent({ pricingRequestId }: { pricingRequestId: string }
     <div className={`surface-soft surface-compact space-y-5 ${entering ? "pb-24" : ""}`}>
       <ObjectHeader
         name={facts.requestNumber}
-        statusInline
         status={<PricingRequestStatusTag status={facts.status} />}
         meta={<span>{`${facts.customer.name} · ${facts.customer.code}`}</span>}
         actions={
-          <ObjectActions
-            split
-            primary={<CopyFactsButton text={facts.copyText} />}
-            hasMenu={!!giveBack}
-            menuLabel={L.entry.more}
-          >
+          // The page's one primary is "Lưu giá vốn" in the bottom bar: the copy and the give-back sit in the menu.
+          <ObjectActions hasMenu menuLabel={L.entry.more}>
+            <CopyFactsButton text={facts.copyText} />
             {giveBack}
           </ObjectActions>
         }

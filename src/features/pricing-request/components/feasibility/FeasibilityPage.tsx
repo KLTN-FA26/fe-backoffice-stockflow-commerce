@@ -52,7 +52,6 @@ function FeasibilityContent({ id }: { id: string }) {
     <div className={`surface-soft surface-compact space-y-5 ${confirming ? "pb-24" : ""}`}>
       <ObjectHeader
         name={requestLabel(request)}
-        statusInline
         status={<PricingRequestStatusTag status={request.status} />}
         meta={<span>{`${request.customerName} · ${formatDateTime(request.confirmedAt)}`}</span>}
         actions={<PricingRequestActions request={request} actions={side} />}

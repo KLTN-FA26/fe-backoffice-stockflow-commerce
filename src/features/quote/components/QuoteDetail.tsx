@@ -58,7 +58,6 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
             ? `${quote.quoteNumber} · ${QUOTE_LIST_LABELS.revision(quote.revision)}`
             : quote.quoteNumber
         }
-        statusInline
         status={{
           tone: QUOTE_STATUS_TONE_KEY[quote.status],
           label: QUOTE_STATUS_LABELS[quote.status],

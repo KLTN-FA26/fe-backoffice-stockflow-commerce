@@ -46,7 +46,6 @@ function DetailContent({ id }: { id: string }) {
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
         name={requestLabel(request)}
-        statusInline
         status={<PricingRequestStatusTag status={request.status} />}
         meta={<span>{`${request.customerName} · ${formatDateTime(request.confirmedAt)}`}</span>}
         actions={

@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRICING_REQUEST_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
@@ -40,6 +41,8 @@ function show(role: TestRole, request: PricingRequest) {
 describe("chi tiết yêu cầu xin giá — thao tác theo vai trò", () => {
   it("Sale, chờ xác nhận đáp ứng: chỉ sửa / huỷ; không thấy xưởng nào", async () => {
     show("SALES_STAFF", pricingRequest());
+    // Waiting for the coordinator, revise / cancel are not this reader's step: they sit in the menu, no primary.
+    await userEvent.click(await screen.findByRole("button", { name: A.more }));
     expect(await screen.findByRole("link", { name: A.revise })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: A.confirmFeasibility })).not.toBeInTheDocument();
     expect(screen.queryByText("Xưởng in")).not.toBeInTheDocument();

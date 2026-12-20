@@ -13,7 +13,7 @@ import { StatusTag } from "@/components/shared/StatusTag";
 import type { Quote } from "@/features/quote/types";
 
 const B = QUOTE_FORM_LABELS.batchPlan;
-const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
 const CELL = "px-3 py-2 text-right tabular-nums font-[family-name:var(--font-mono)]";
 
 /**
@@ -36,7 +36,7 @@ export function QuoteBatchAmounts({ quote, step }: { quote: Quote; step?: number
       flush
     >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[48rem] text-sm">
+        <table className="w-full min-w-[48rem] text-[0.8125rem]">
           <caption className="sr-only">{B.caption}</caption>
           <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
             <tr>

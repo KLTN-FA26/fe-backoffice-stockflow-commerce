@@ -22,6 +22,9 @@ import type { PricingDialog } from "./action-triggers";
 
 type Dialog = PricingDialog | null;
 
+/** The actions that are the reader's next step on the request, whichever role reads it. */
+const LEAD_ACTIONS = ["DRAW_QUOTE", "CONFIRM_FEASIBILITY", "ENTER_COSTS", "quote"] as const;
+
 /**
  * Thao tác theo `pricingRequestActions` (trạng thái ∩ quyền ∩ `actions` của BE): việc đầu là nút chính, còn lại trong
  * "▾". Lập báo giá chuyển thẳng sang màn sửa báo giá; nhập giá vốn mở màn của Kế toán (lane giá vốn).
@@ -79,22 +82,32 @@ export function PricingRequestActions({
       />
     ) : null;
   };
-  const buttons = actions.map(triggerOf).filter(Boolean);
+  const entries: [string, ReactNode][] = actions.flatMap((action) => {
+    const node = triggerOf(action);
+    return node ? [[action, node] as [string, ReactNode]] : [];
+  });
   if (request.quote && !actions.includes("DRAW_QUOTE"))
-    buttons.push(
+    entries.push([
+      "quote",
       <ActionTrigger
         key="quote"
         icon={FileText}
         label={L.actions.openQuote}
         href={ADMIN_ROUTES.quotes.detail(request.quote.id)}
       />,
-    );
-  const [primary, ...rest] = buttons;
+    ]);
+  // One primary, and only for the step this reader takes now: a revision is the primary only once the request came
+  // back; the other actions (cancel, give back, revise while it waits) stay in the menu.
+  const leads = new Set<string>(LEAD_ACTIONS);
+  if (request.status === "RETURNED") leads.add("REVISE");
+  const lead = entries.find(([key]) => leads.has(key));
+  const primary = lead?.[1];
+  const rest = entries.filter((entry) => entry !== lead).map(([, node]) => node);
   const ending = dialog === "cancel" ? cancel : returnRouting;
 
   return (
     <>
-      {primary && (
+      {(primary || rest.length > 0) && (
         <ObjectActions split primary={primary} hasMenu={rest.length > 0} menuLabel={L.actions.more}>
           {rest}
         </ObjectActions>
