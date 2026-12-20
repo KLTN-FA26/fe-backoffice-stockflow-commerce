@@ -41,7 +41,7 @@ export const NAV_ITEM_LABELS = {
   /** Sổ dòng tiền (duyệt 05/12): tài khoản ngân hàng công ty, số dư đầu / cuối kỳ, từng giao dịch SePay (Kế toán, Quản trị). */
   bankLedger: "Sổ dòng tiền",
   redeliveryFees: "Phí giao lại chờ nhập",
-  addressSurcharges: "Phụ phí đổi địa chỉ",
+  addressSurcharges: "Phụ phí đổi địa chỉ chờ nhập",
   lotTrace: "Truy xuất lô",
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   /** Đợt báo giá theo giá vốn (BE PR #680): trang mới, nhãn menu. */
@@ -53,7 +53,8 @@ export const NAV_ITEM_LABELS = {
   plateSets: "Bộ khuôn",
   marginReport: "Báo cáo biên",
   /** VC-13: công tắc ghép đơn trên xe. */
-  freightSettings: "Tham số vận chuyển",
+  // The page holds only the consolidation switch (BE #569): named for what it holds.
+  freightSettings: "Ghép đơn trên xe",
 } as const;
 
 /** Trang giữ chỗ của đợt báo giá theo giá vốn — gói P3/P4/P5/P7 thay bằng trang thật. */

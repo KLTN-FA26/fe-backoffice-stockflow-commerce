@@ -60,8 +60,8 @@ function RedeliveryFeeListContent() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{R.title}</h1>
+      {/* Search only, no filter or column control: the summary bar (and its "Đặt lại") shows only once there is a search. */}
       <ListToolbar
-        controlsIn="summary"
         search={q}
         onSearchChange={(next) => void setQ(next || null)}
         searchPlaceholder={L.search}

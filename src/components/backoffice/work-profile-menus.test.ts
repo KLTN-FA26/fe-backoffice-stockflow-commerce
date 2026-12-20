@@ -503,7 +503,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "margin-policy:Chính sách biên",
           "cost-sheets:Giá vốn & khung giá",
           "plate-sets:Bộ khuôn",
-          "freight-settings:Tham số vận chuyển",
+          "freight-settings:Ghép đơn trên xe",
         ],
       ],
       [

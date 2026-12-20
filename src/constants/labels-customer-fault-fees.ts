@@ -26,7 +26,7 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
     dialogTitle: (order: string) => `Phí giao lại — ${order}`,
     columns: {
       order: "Đơn hàng",
-      customer: "Khách",
+      customer: "Khách hàng",
       shipment: "Lô giao",
       decision: "Quyết định",
       decidedAt: "Ghi lúc",
