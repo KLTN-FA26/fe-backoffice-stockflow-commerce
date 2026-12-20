@@ -8,6 +8,7 @@ import { registerChatMockRoutes } from "./mock-routes-chat";
 import { registerContractEsignMockRoutes } from "./mock-routes-contract-esign";
 import { registerContractListMockRoutes } from "./mock-routes-contract-list";
 import { registerContractMockRoutes } from "./mock-routes-contracts";
+import { registerCustomerAddressMockRoutes } from "./mock-routes-customer-addresses";
 import { registerCustomerProjectsMockRoutes } from "./mock-routes-customer-projects";
 import { registerLegalProfileMockRoutes } from "./mock-routes-legal-profile";
 import { registerQuoteAmendmentMockRoutes } from "./mock-routes-quote-amendments";
@@ -17,6 +18,8 @@ export function registerWf02MockRoutes(): void {
   // Giấy tờ WF-05 (BE feat/business-documents): đăng ký ở đây vì nhóm này chạy trước module đơn / thanh toán / hoá đơn
   registerBusinessDocumentMockRoutes();
   registerQuoteMockRoutes();
+  // Sổ địa chỉ của khách (BE CustomerAddressController) — form yêu cầu xin giá chọn địa chỉ giao ở đây.
+  registerCustomerAddressMockRoutes();
   registerContractMockRoutes();
   registerContractEsignMockRoutes();
   registerContractListMockRoutes();

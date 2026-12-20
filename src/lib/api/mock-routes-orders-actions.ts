@@ -10,7 +10,11 @@ import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { mockWarehouseNames } from "./mock-display-names";
 import { batchesOf } from "./mock-order-delivery-schedule";
 import { wf02Customer } from "./mock-quote-seed";
-import { sampleOrderOf, seedSampleOrders } from "./mock-production-sample-store";
+import {
+  MOCK_COORDINATOR_ID,
+  sampleOrderOf,
+  seedSampleOrders,
+} from "./mock-production-sample-store";
 import { MOCK_WAREHOUSE_ID, productionCartonsOf } from "./mock-routes-goods-receipts-store";
 import {
   MOCK_CREDIT_LIMIT,
@@ -275,7 +279,12 @@ async function productionOrderOf(order: Order) {
     }),
     status,
     needByDate: order.placedAt.slice(0, 10),
+    // BE `ProductionOrderResponse` always carries the batch, the default sample flag and who drew it up; the list's zod
+    // schema refuses a row without them ("Dữ liệu không hợp lệ" on the whole page).
+    deliveryBatchId: batchesOf(order)[0]?.batchId ?? `${order.orderId}-B1`,
     sampleApprovalRequired: false,
+    sampleRequiredByDefault: false,
+    drawnUpBy: MOCK_COORDINATOR_ID,
     lines: productionLines,
     version: 0,
   };

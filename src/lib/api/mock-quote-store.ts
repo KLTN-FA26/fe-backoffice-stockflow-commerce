@@ -14,6 +14,7 @@ import {
   supplementOf,
 } from "./mock-quote-amendment-store";
 import { mockBatchAmounts } from "./mock-quote-batch-amounts";
+import { mockPricingRequests } from "./mock-pricing-request-store";
 import { quoteDealView } from "./mock-quote-deal-fields";
 import { percentOf } from "./mock-quote-money";
 import { priceReviewView } from "./mock-quote-price-review";
@@ -139,6 +140,19 @@ export interface MockQuotePricingRequest {
   revisionNo: number;
   status: string;
   pendingRevision?: { id: string; revisionNo: number; status: string } | null;
+}
+
+/** The dates of the pricing request a quote was drawn from (what the BE dates each batch with), if the mock has it. */
+function requestDates(pricingRequestId: string) {
+  const request = mockPricingRequests().find((row) => row.id === pricingRequestId);
+  if (!request) return null;
+  const dates = Array.isArray(request.deliveryDates) ? request.deliveryDates : [];
+  return {
+    deliveryDates: dates.filter((date): date is string => typeof date === "string"),
+    requestedDeliveryDate:
+      typeof request.requestedDeliveryDate === "string" ? request.requestedDeliveryDate : null,
+    batchCount: typeof request.batchCount === "number" ? request.batchCount : 1,
+  };
 }
 
 /* ── Giá (BE `QuoteLine`) ────────────────────────────────────────────── */
@@ -527,7 +541,12 @@ export function quoteView(quote: MockQuote) {
     terms: quote.terms,
     ...quoteDealView(quote),
     batchAmounts: quote.pricingRequest
-      ? mockBatchAmounts(lines, fees, quote.plannedDeliveryBatches ?? 1)
+      ? mockBatchAmounts(
+          lines,
+          fees,
+          quote.plannedDeliveryBatches ?? 1,
+          requestDates(quote.pricingRequest.id),
+        )
       : [],
     requestedDeliveryDate: quote.requestedDeliveryDate,
     legacy: quote.legacy ?? false,
