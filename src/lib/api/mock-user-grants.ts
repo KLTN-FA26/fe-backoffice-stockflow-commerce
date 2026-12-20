@@ -31,6 +31,7 @@ import {
   COST_SHEET_PERMISSIONS,
   REDELIVERY_FEE_PERMISSIONS,
   ADDRESS_CHANGE_FEE_PERMISSIONS,
+  TAX_RATE_PERIOD_PERMISSIONS,
   CUSTOMER_HISTORY_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
@@ -551,6 +552,8 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): Kế toán nhập phí giao lại và phụ phí đổi địa chỉ
     ...Object.values(REDELIVERY_FEE_PERMISSIONS),
     ...Object.values(ADDRESS_CHANGE_FEE_PERMISSIONS),
+    // V20270421009800 (chủ dự án 21/12/2026): Kế toán giữ thuế suất GTGT theo kỳ
+    ...Object.values(TAX_RATE_PERIOD_PERMISSIONS),
   ],
   // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
   // BE xoá, V20270314000100)

@@ -169,6 +169,18 @@ export const ADDRESS_CHANGE_FEE_PERMISSIONS = {
 } as const;
 
 /**
+ * Thuế suất GTGT theo kỳ (chủ dự án 21/12/2026; seed BE V20270421009800, `TaxRatePeriodController`): ACCOUNTANT và
+ * SYSTEM_ADMIN đủ 5 action. Chỉ kỳ chưa bắt đầu mới sửa / xoá — BE kiểm lại.
+ */
+export const TAX_RATE_PERIOD_PERMISSIONS = {
+  viewPage: "sales-tax-rate-periods:VIEW_PAGE",
+  read: "sales-tax-rate-periods:READ",
+  create: "sales-tax-rate-periods:CREATE",
+  update: "sales-tax-rate-periods:UPDATE",
+  delete: "sales-tax-rate-periods:DELETE",
+} as const;
+
+/**
  * Đơn công nợ vượt hạn mức — resource `sales-order-credit-holds` (BE CreditHoldController,
  * SCRUM-427, seed V20261013000400): ACCOUNTANT có VIEW_PAGE/READ/APPROVE; SALES_STAFF và
  * ORDER_COORDINATOR chỉ VIEW_PAGE/READ (xem, không duyệt).
@@ -1091,6 +1103,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "payment-refunds": "Hoàn tiền",
   "sales-redelivery-fees": "Phí giao lại",
   "sales-address-change-fees": "Phụ phí đổi địa chỉ",
+  "sales-tax-rate-periods": "Thuế suất GTGT",
   "payment-bank-transactions": "Giao dịch ngân hàng",
   einvoices: "Hoá đơn điện tử",
   "reporting-reports": "Báo cáo bán hàng",

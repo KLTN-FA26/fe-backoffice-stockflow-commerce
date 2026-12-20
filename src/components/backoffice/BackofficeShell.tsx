@@ -43,6 +43,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenTool,
+  Percent,
   Printer,
   ReceiptText,
   ScanBarcode,
@@ -125,6 +126,7 @@ import {
   STANDARD_PRICE_PERMISSIONS,
   STANDARD_PRICE_UI_LABELS,
   STOCK_PACKAGE_PERMISSIONS,
+  TAX_RATE_PERIOD_PERMISSIONS,
   TRIAL_LABELS,
   UI_LABELS,
   VEHICLE_PERMISSIONS,
@@ -995,6 +997,14 @@ export const NAV_GROUPS: NavGroup[] = [
         href: EINVOICE_ROUTES.settings,
         icon: Settings,
         permission: EINVOICE_SETTINGS_PERMISSIONS.read,
+      },
+      {
+        // Thuế suất GTGT theo kỳ (chủ dự án 21/12/2026) — `sales-tax-rate-periods:READ`; Kế toán thêm / sửa kỳ sắp tới
+        id: "tax-rates",
+        label: "Thuế suất GTGT",
+        href: EINVOICE_ROUTES.taxRates,
+        icon: Percent,
+        permission: TAX_RATE_PERIOD_PERMISSIONS.read,
       },
       {
         // Tổng quan tài chính (duyệt 05/12): kỳ dùng chung, số tiền bấm được xuống từng dòng — `reporting-finance`, cổng trang

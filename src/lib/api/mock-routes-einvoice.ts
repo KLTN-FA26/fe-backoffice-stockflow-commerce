@@ -39,6 +39,7 @@ import {
   setMockEInvoiceSettings,
 } from "./mock-einvoice-store";
 import { can } from "./mock-routes-payment";
+import { registerTaxRateMockRoutes } from "./mock-routes-tax-rates";
 import {
   bodyOf,
   fail,
@@ -371,6 +372,8 @@ const touch = (invoice: MockEInvoice) => {
 };
 
 export function registerEInvoiceMockRoutes(): void {
+  // Thuế suất GTGT theo kỳ (chủ dự án 21/12/2026) — trang nằm cạnh cấu hình hoá đơn
+  registerTaxRateMockRoutes();
   registerMockRoute("GET", "/einvoices", async (config) =>
     (await can(P.read)) ? ok(list(config)) : forbidden(),
   );

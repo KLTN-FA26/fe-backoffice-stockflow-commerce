@@ -195,6 +195,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       EINVOICE_ROUTES.settings,
+      // Thuế suất GTGT theo kỳ (chủ dự án 21/12/2026) cạnh cấu hình hoá đơn
+      EINVOICE_ROUTES.taxRates,
       // Màn tài chính duyệt 05/12 (reporting-finance): Tổng quan tài chính, Thanh toán theo hợp đồng
       ADMIN_ROUTES.reports.finance,
       ADMIN_ROUTES.reports.contractPayments,

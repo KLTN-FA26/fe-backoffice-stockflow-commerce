@@ -274,6 +274,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "einvoices",
         "einvoice-register",
         "einvoice-settings",
+        "tax-rates",
         "refunds",
         "redelivery-refunds",
         "redelivery-fees",
