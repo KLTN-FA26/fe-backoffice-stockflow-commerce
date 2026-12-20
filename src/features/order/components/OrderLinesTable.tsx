@@ -79,10 +79,15 @@ export function OrderLinesTable({
     {
       key: "sku",
       header: L.sku,
-      className: "min-w-48",
+      // The design name and print facts wrap under the code; only the code itself stays on one line
+      className: "min-w-48 whitespace-normal",
       cell: (line) => (
         <>
-          <StackText main={line.sku} sub={line.designName} mono />
+          <StackText
+            main={<span className="whitespace-nowrap">{line.sku}</span>}
+            sub={line.designName}
+            mono
+          />
           <LinePrintFacts print={line.print} />
         </>
       ),
@@ -138,7 +143,8 @@ export function OrderLinesTable({
     columns.push({
       key: "production",
       header: L.production,
-      className: "min-w-56",
+      // Code, status and received count wrap onto their own lines rather than push the table past 1160px at 1440
+      className: "min-w-40 whitespace-normal",
       cell: (line) => (line.isCustom ? renderProduction(line) : <EmptyCell />),
     });
   return (

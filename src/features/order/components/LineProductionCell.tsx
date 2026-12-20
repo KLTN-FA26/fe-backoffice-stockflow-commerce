@@ -46,7 +46,7 @@ export function LineProductionCell({
         <li
           key={po.productionOrderId}
           aria-label={L.productionOrder(po.code)}
-          className="flex items-center gap-2 whitespace-nowrap"
+          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 [&>*]:whitespace-nowrap"
         >
           <Link
             href={ADMIN_ROUTES.productionOrders.detail(po.productionOrderId)}
