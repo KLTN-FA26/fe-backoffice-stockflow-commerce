@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
 import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
@@ -42,6 +44,9 @@ export function DeliveryFields({
   onChange: (patch: Partial<PricingRequestFormValues>) => void;
 }) {
   const addresses = useCustomerAddressOptions(form.customerId || undefined, !!form.customerId);
+  // What is typed in "Số đợt" while it is focused: it may be empty for a moment, so erasing "1" and typing "3" gives 3,
+  // not "13" (an empty field snapped straight back to 1 and the next digit landed beside it).
+  const [batchText, setBatchText] = useState<string | null>(null);
   const options = (addresses.data ?? [])
     .filter((address) => address.type === "SHIPPING")
     .map((address) => ({
@@ -86,12 +91,13 @@ export function DeliveryFields({
           type="number"
           min={1}
           max={PRICING_REQUEST_LIMITS.maxBatches}
-          value={form.batchCount}
+          value={batchText ?? form.batchCount}
+          onBlur={() => setBatchText(null)}
           onChange={(event) => {
-            const batchCount = Math.min(
-              PRICING_REQUEST_LIMITS.maxBatches,
-              Math.max(1, Number(event.target.value) || 1),
-            );
+            setBatchText(event.target.value);
+            const typed = Number(event.target.value);
+            if (event.target.value === "" || !Number.isFinite(typed)) return;
+            const batchCount = Math.min(PRICING_REQUEST_LIMITS.maxBatches, Math.max(1, typed));
             onChange({
               batchCount,
               lines: resizeBatches(form.lines, batchCount),
