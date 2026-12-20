@@ -42,6 +42,7 @@ const PRINT = {
   overLimitPolicy: "BLOCK",
   reviewFlags: [],
   confirmed: null,
+  artworkForm: null,
 };
 const fields = (
   patch: Partial<{ colourCount: string; plateCount: string; overLimitReason: string }>,
@@ -212,6 +213,23 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     expect(within(panel).getByText("2 màu · cách in cho tối đa 3")).toBeInTheDocument();
     expect(within(panel).getByText("Mực đặc biệt cần kiểm")).toBeInTheDocument();
     expect(within(panel).queryByText("special")).not.toBeInTheDocument();
+  });
+
+  it("ly loe: hiện dạng file in thân ly theo cách in; túi / ly thẳng (BE bỏ trường) không hiện", async () => {
+    openDetail({ ...PENDING_DESIGN, print: { ...PRINT, artworkForm: "RECT_MEDIAN" } });
+    const panel = await screen.findByRole("region", { name: "Thông tin in" });
+    expect(within(panel).getByText("Dạng file in thân ly")).toBeInTheDocument();
+    expect(
+      within(panel).getByText(
+        "Chữ nhật theo đường giữa thân ly — nhà in tự bẻ cong theo thân ly khi chế bản",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("không có artworkForm → không có dòng dạng file", async () => {
+    openDetail({ ...PENDING_DESIGN, print: PRINT });
+    const panel = await screen.findByRole("region", { name: "Thông tin in" });
+    expect(within(panel).queryByText("Dạng file in thân ly")).not.toBeInTheDocument();
   });
 
   it("vượt màu dưới Cần soát: hiện ô lý do, gửi colourCount + overLimitReason", async () => {

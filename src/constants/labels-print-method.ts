@@ -33,9 +33,13 @@ export const TONE_MODE_LABELS: Readonly<Record<string, string>> = {
 export const OVER_LIMIT_POLICIES = ["BLOCK", "REVIEW"] as const;
 
 export const TAPERED_CUP_ARTWORKS = ["FLAT_DEVELOPED", "RECT_MEDIAN"] as const;
+/**
+ * Dạng file thân ly côn theo cách in (BE `PrintArtwork`): hình quạt khi in tờ phẳng rồi cuốn ly, chữ nhật theo đường
+ * giữa thân khi in lên ly đã thành hình (nhà in tự bẻ cong). Nói theo cách in, không theo hình học.
+ */
 export const TAPERED_CUP_ARTWORK_LABELS: Readonly<Record<string, string>> = {
-  FLAT_DEVELOPED: "Trải phẳng hình quạt",
-  RECT_MEDIAN: "Chữ nhật bán kính giữa",
+  FLAT_DEVELOPED: "Hình quạt — in tờ phẳng rồi cuốn thành ly (offset, flexo)",
+  RECT_MEDIAN: "Chữ nhật — in lên ly thành phẩm (in lụa, offset khô)",
 };
 
 /** Giới hạn BE kiểm (`PrintMethodRequest`, `PRINT_RULE_INVALID`) — màn hình báo trước, BE vẫn kiểm lại. */
