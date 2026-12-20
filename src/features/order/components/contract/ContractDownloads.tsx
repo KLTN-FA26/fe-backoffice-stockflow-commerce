@@ -108,7 +108,7 @@ export function ContractDownloads({
         <Button
           size="sm"
           variant="link"
-          className="text-ink-secondary hover:text-accent-text h-7 px-1 text-xs"
+          className="text-ink-secondary hover:text-accent-text h-7 text-xs"
           disabled={busy !== null}
           aria-busy={busy === "original" || undefined}
           onClick={() =>
