@@ -29,8 +29,7 @@ export type ExpectedDateValues = z.infer<ReturnType<typeof expectedDateInput>>;
 export interface DrawUpInput {
   salesOrderId: string;
   deliveryBatchSeq: number;
-  /** HOP-DONG-API 18/12 §8.3: đơn theo phương án bỏ trống khi một xưởng phủ mọi dòng thiếu; đơn khác bắt buộc. */
-  producerId?: string;
+  producerId: string;
 }
 
 /** Thao tác chỉ cần `version` (gửi cho đơn vị sản xuất). */

@@ -14,7 +14,6 @@ import {
   listProductionOrderReceipts,
   listProductionOrders,
 } from "./api";
-import { getSalesOrderRoute } from "./route-api";
 import { getProductionSchedule } from "./schedule-api";
 
 import type { ListProductionOrderParams } from "./api";
@@ -34,8 +33,6 @@ export const productionOrderKeys = {
     [SHARED_QUERY_ROOTS.salesOrders, "production-batches", salesOrderId] as const,
   salesOrderLines: (salesOrderId: string) =>
     [SHARED_QUERY_ROOTS.salesOrders, "production-lines", salesOrderId] as const,
-  salesOrderRoute: (salesOrderId: string) =>
-    [SHARED_QUERY_ROOTS.salesOrders, "production-route", salesOrderId] as const,
 };
 
 export const scheduleKeys = {
@@ -118,16 +115,5 @@ export function useProductionOrderReceipts(id: string, enabled: boolean) {
     enabled,
     retry: noRetryOn4xx,
     ...QUERY_TIMES.list,
-  });
-}
-
-/** Phương án đã khoá của đơn bán (HOP-DONG-API 18/12 §8.1): đơn theo phương án lập theo xưởng đã khoá. */
-export function useSalesOrderRoute(salesOrderId: string, enabled = true) {
-  return useQuery({
-    queryKey: productionOrderKeys.salesOrderRoute(salesOrderId),
-    queryFn: ({ signal }) => getSalesOrderRoute(salesOrderId, signal),
-    enabled: enabled && Boolean(salesOrderId),
-    retry: noRetryOn4xx,
-    ...QUERY_TIMES.detail,
   });
 }

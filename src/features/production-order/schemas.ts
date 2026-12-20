@@ -101,8 +101,6 @@ export const productionOrderDto = z.object({
   producerId: z.string().nullish(),
   producerName: z.string().nullish(),
   producerCode: z.string().nullish(),
-  /** HOP-DONG-API 18/12 §8.4: đơn của đơn bán có phương án đã khoá — đơn vị sản xuất chỉ đọc. */
-  fromRoute: z.boolean().default(false),
   receivingWarehouseId: z.string(),
   receivingWarehouseCode: z.string().nullish(),
   receivingWarehouseName: z.string().nullish(),

@@ -51,8 +51,6 @@ export const isStaleProductionOrderError = (error: unknown): boolean =>
     "PRODUCTION_ORDER_NOT_FOUND",
     "SAMPLE_ROUND_LINE_NOT_FOUND",
     "PLATE_SET_STATE_INVALID",
-    // HOP-DONG-API 18/12 §8.3: phương án vừa đổi — tải lại để lập theo xưởng mới
-    "PRODUCTION_ORDER_PRODUCER_NOT_ROUTED",
   ]);
 
 export const isForbiddenError = (error: unknown): boolean =>

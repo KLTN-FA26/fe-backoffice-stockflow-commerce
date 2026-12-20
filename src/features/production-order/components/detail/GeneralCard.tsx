@@ -110,8 +110,6 @@ export function GeneralCard({
       {producerId && (
         <ProfileFact label={L.producer} title={contact || undefined}>
           {producerLabelOf(order) ?? producerLabel(producer, producerId)}
-          {/* HOP-DONG-API 18/12 §8.4: đơn vị sản xuất của phương án đã khoá, không đổi ở đây */}
-          {order.fromRoute && <Sub>{L.producerFromRoute}</Sub>}
           {contact && <Sub>{contact}</Sub>}
         </ProfileFact>
       )}
