@@ -31,6 +31,13 @@ import type { ProducerListState } from "./useProducerListState";
 
 const L = PRODUCTION_LABELS.producer;
 
+/** One line, cut with "…", the whole text in the tooltip. */
+const Cut = ({ text }: { text: string }) => (
+  <span title={text} className="block max-w-52 truncate">
+    {text}
+  </span>
+);
+
 export const PRODUCER_COLUMN_KEYS = [
   C.CODE,
   C.NAME,
@@ -77,11 +84,12 @@ export function buildProducerColumns(
   const columns: ColumnDef<Producer>[] = [
     codeCell<Producer>(C.CODE, col.code, (row) => row.code),
     // Địa chỉ dưới tên (HOP-DONG-API 18/12 §9); đơn vị chưa có địa chỉ chưa khoá được vào phương án
+    // Long names and addresses are cut with their tooltip: a real address never widens the list past 1440 px.
     stackCell<Producer>(
       C.NAME,
       col.name,
-      (row) => row.name,
-      (row) => row.address || L.noAddress,
+      (row) => <Cut text={row.name} />,
+      (row) => <Cut text={row.address || L.noAddress} />,
     ),
     textCell<Producer>(C.CHANNEL, col.channel, (row) => PRODUCER_CHANNEL_LABELS[row.channel]),
     {
@@ -89,7 +97,12 @@ export function buildProducerColumns(
       header: col.contact,
       cell: (row) => {
         const contact = producerContact(row);
-        return <StackText main={contact.main} sub={contact.sub} />;
+        return (
+          <StackText
+            main={contact.main && <Cut text={contact.main} />}
+            sub={contact.sub && <Cut text={contact.sub} />}
+          />
+        );
       },
     },
     {

@@ -23,7 +23,7 @@ export function MergeStateLine({ merge }: { merge: ProjectQuoteRequest["merge"] 
   const quoteId = absorbed ? merge.mergedIntoQuoteId : merge.quoteId;
   const number = (absorbed ? merge.mergedIntoQuoteNumber : merge.quoteNumber) ?? M.openQuote;
   return (
-    <span className="text-ink-secondary max-w-[14rem] text-xs">
+    <span className="text-ink-secondary block max-w-40 text-xs break-words">
       {quoteId ? (
         <Link href={ADMIN_ROUTES.quotes.detail(quoteId)} className={`${CELL.code} hover:underline`}>
           {M.states[merge.state](number)}
@@ -61,14 +61,14 @@ export function RequestStatus({ row }: { row: ProjectQuoteRequest }) {
       {quoted && row.quoteId && (
         <Link
           href={ADMIN_ROUTES.quotes.detail(row.quoteId)}
-          className={`${CELL.code} hover:underline`}
+          className={`${CELL.code} max-w-40 break-words hover:underline`}
         >
           {COPY.quotedAs} {row.quoteNumber ?? ""}
         </Link>
       )}
       <MergeStateLine merge={row.merge} />
       {row.closeReason && row.closedOutcome === "CLOSED_BY_STAFF" && (
-        <span className="text-ink-tertiary line-clamp-2 max-w-[14rem] text-xs">
+        <span className="text-ink-tertiary line-clamp-2 max-w-40 text-xs">
           {COPY.closeReason}: {row.closeReason}
         </span>
       )}

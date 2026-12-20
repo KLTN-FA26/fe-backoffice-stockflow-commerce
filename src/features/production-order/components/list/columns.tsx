@@ -11,14 +11,7 @@ import {
   receivingWarehouseCode,
 } from "@/features/production-order/selectors";
 
-import {
-  CELL,
-  codeCell,
-  dateCell,
-  EMPTY_CELL,
-  textCell,
-  ToneDot,
-} from "@/components/shared/column-helpers";
+import { CELL, codeCell, dateCell, EMPTY_CELL, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { producerLabel, ProductionStatusDot, shortId } from "../parts";
@@ -47,6 +40,9 @@ export const LOCKED_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] =
   C.CODE,
   "actions",
 ];
+/** "Duyệt mẫu" is off by default (the column menu turns it on; the order shows it): the list fits 1440 px. */
+export const DEFAULT_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] =
+  PRODUCTION_ORDER_COLUMN_KEYS.filter((key) => key !== C.SAMPLE);
 export const PRODUCTION_ORDER_COLUMN_LABELS: Record<ProductionOrderColumn, string> = {
   ...L.column,
   actions: L.actions,
@@ -68,15 +64,24 @@ export function buildProductionOrderColumns(
   showProducer = true,
 ): ColumnDef<ProductionOrder>[] {
   const col = L.column;
-  const producer = textCell<ProductionOrder>(
-    C.PRODUCER,
-    col.producer,
-    // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được)
-    (row) =>
-      producerLabelOf(row) ??
-      (row.producerId ? producerLabel(producerOf(row.producerId), row.producerId) : EMPTY_CELL),
-    { color: "primary" },
-  );
+  // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được). Cut with its tooltip: a long name
+  // never widens the list.
+  const producerText = (row: ProductionOrder) =>
+    producerLabelOf(row) ??
+    (row.producerId ? producerLabel(producerOf(row.producerId), row.producerId) : EMPTY_CELL);
+  const producer: ColumnDef<ProductionOrder> = {
+    key: C.PRODUCER,
+    header: col.producer,
+    cell: (row) => {
+      const text = producerText(row);
+      if (text === EMPTY_CELL) return <span className={CELL.empty}>{EMPTY_CELL}</span>;
+      return (
+        <span title={text} className={`${CELL.name} block max-w-48 truncate`}>
+          {text}
+        </span>
+      );
+    },
+  };
   return [
     codeCell<ProductionOrder>(C.CODE, col.code, (row) => row.code),
     ...(showProducer ? [producer] : []),

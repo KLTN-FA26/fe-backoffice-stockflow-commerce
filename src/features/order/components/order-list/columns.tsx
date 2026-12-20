@@ -56,7 +56,7 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       key: "customer",
       header: COLUMN_LABELS.customer,
       // bo-17: tên công ty dài xuống tối đa hai dòng thay vì cắt ở 160px; bảng 1440px không phải cuộn ngang.
-      className: "min-w-52 whitespace-normal",
+      className: "min-w-44 whitespace-normal",
       cell: (row) => (
         <CustomerCell
           customerId={row.customerId}

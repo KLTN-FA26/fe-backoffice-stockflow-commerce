@@ -30,6 +30,7 @@ import { QuoteRequestToolbar } from "./QuoteRequestToolbar";
 import {
   PROJECT_REQUEST_COLUMN_LABELS,
   PROJECT_REQUEST_COLUMNS,
+  PROJECT_REQUEST_DEFAULT_COLUMNS,
   PROJECT_REQUEST_LOCKED_COLUMNS,
   projectQuoteRequestColumns,
 } from "./quote-request-columns";
@@ -59,7 +60,7 @@ function ProjectQuoteRequestContent() {
   const columnState = useColumnVisibility(
     DESIGN_REVIEW_STORAGE_KEYS.projectQuoteRequestsColumns,
     PROJECT_REQUEST_COLUMNS,
-    { locked: PROJECT_REQUEST_LOCKED_COLUMNS },
+    { defaults: PROJECT_REQUEST_DEFAULT_COLUMNS, locked: PROJECT_REQUEST_LOCKED_COLUMNS },
   );
   const columns = withHeaderFilters(
     projectQuoteRequestColumns(close, detailHref, now).filter((column) =>

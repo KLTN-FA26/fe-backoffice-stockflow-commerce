@@ -357,7 +357,7 @@ describe(
       expect(lastListQuery().has("feeBearer")).toBe(false);
     });
 
-    it("Khách hàng / Người nhận không có nút sắp xếp (BE LIST_SORT không có); Mã đơn có", async () => {
+    it("Khách hàng không có nút sắp xếp (BE LIST_SORT không có); Mã đơn có; Người nhận ẩn mặc định", async () => {
       renderList(() => apiOrderPage([apiOrder]));
       await screen.findByText(apiOrder.orderNumber);
       // Nhãn cột là nút sort; cột BE không sort được thì nút bị khoá
@@ -369,19 +369,13 @@ describe(
       expect(label("Ngày đặt")).toBeEnabled();
       expect(label("Tổng tiền")).toBeEnabled();
       // Mọi cột dữ liệu đều có nút lọc trên header
-      for (const name of [
-        "Mã đơn",
-        "Khách hàng",
-        "Người nhận",
-        "Ngày đặt",
-        "Tổng tiền",
-        "Trạng thái",
-      ]) {
+      for (const name of ["Mã đơn", "Khách hàng", "Ngày đặt", "Tổng tiền", "Trạng thái"]) {
         const header = screen.getByRole("columnheader", { name: new RegExp(name) });
         expect(within(header).getByRole("button", { name: /^Lọc / })).toBeInTheDocument();
       }
       expect(label("Khách hàng")).toBeDisabled();
-      expect(label("Người nhận")).toBeDisabled();
+      // Off by default so the list fits 1440 px; the column menu turns it on.
+      expect(screen.queryByRole("columnheader", { name: /Người nhận/ })).not.toBeInTheDocument();
     });
   },
 );

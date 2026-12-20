@@ -13,7 +13,6 @@ import {
   EMPTY_CELL,
   StackText,
   dateCell,
-  numberCell,
   textCell,
 } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -54,19 +53,34 @@ export function buildPricingRequestColumns(
       // status in view (the full address is on the request and in the tooltip).
       key: "customer",
       header: C.customer,
+      // A long name is cut with its tooltip, as the address under it: a real customer name never widens the list.
       cell: (row) => (
         <StackText
-          main={row.customerName}
+          main={
+            <span title={row.customerName} className="block max-w-48 truncate">
+              {row.customerName}
+            </span>
+          }
           sub={
-            <span title={row.deliveryLabel} className="line-clamp-1 max-w-72 whitespace-normal">
+            <span title={row.deliveryLabel} className="block max-w-48 truncate">
               {`${PRICING_REQUEST_SOURCE_LABELS[row.source]} · ${row.deliveryLabel}`}
             </span>
           }
         />
       ),
     },
-    numberCell<PricingRequestRow>("cartons", C.cartons, (row) => row.totalCartons),
-    numberCell<PricingRequestRow>("batches", C.batches, (row) => row.batchCount),
+    {
+      // The batch count under the cartons, not a column of its own: the list fits 1440 px with real request numbers.
+      key: "cartons",
+      header: C.cartons,
+      align: "right",
+      cell: (row) => (
+        <span className="inline-flex flex-col items-end">
+          <span className={CELL.number}>{row.totalCartons.toLocaleString("vi-VN")}</span>
+          <span className={CELL.sub}>{L.batchCount(row.batchCount)}</span>
+        </span>
+      ),
+    },
     textCell<PricingRequestRow>("holder", C.holder, (row) => holderOf(row.status) ?? EMPTY_CELL),
     {
       key: "dueAt",

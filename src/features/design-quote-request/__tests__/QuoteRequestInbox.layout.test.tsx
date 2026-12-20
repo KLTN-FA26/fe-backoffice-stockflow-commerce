@@ -58,18 +58,21 @@ describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11
     mockApi("SALES_STAFF", { get: { [LIST]: () => bePage([request()]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     await screen.findByText("Cửa hàng Trà Sen");
-    expect(headers()).toContain("Giao mong muốn");
+    // Off by default so the list fits 1440 px; the column menu turns them on.
+    expect(headers()).not.toContain("Giao mong muốn");
+    expect(headers()).not.toContain("Tổng số thùng");
+    expect(headers()).toContain("Yêu cầu lúc");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
-    await user.click(await screen.findByRole("option", { name: "Giao mong muốn" }));
-    await waitFor(() => expect(headers()).not.toContain("Giao mong muốn"));
-    expect(columnsChip()).toHaveTextContent("Cột hiển thị6/7");
+    await user.click(await screen.findByRole("option", { name: "Yêu cầu lúc" }));
+    await waitFor(() => expect(headers()).not.toContain("Yêu cầu lúc"));
+    expect(columnsChip()).toHaveTextContent("Cột hiển thị4/7");
     const saved = localStorage.getItem("stockflow:admin:design-project-quote-requests:columns");
     // Bản lưu còn ghi `knownColumns` (mọi cột lúc lưu, K1) — chỉ `visibleColumns` là cột đang hiện
     const visible =
       (JSON.parse(saved ?? "{}") as { visibleColumns?: string[] }).visibleColumns ?? [];
     expect(visible).toContain("customer");
-    expect(visible.some((column) => column.includes("delivery"))).toBe(false);
+    expect(visible).not.toContain("requestedAt");
   });
 
   it("cột thao tác ghim phải; tên dự án là link tới trang chi tiết yêu cầu", async () => {

@@ -49,6 +49,8 @@ export const PRICING_REQUEST_LABELS = {
   createAria: "Tạo mới yêu cầu xin giá",
   revision: (number: string, revisionNo: number) =>
     revisionNo > 1 ? `${number}/${revisionNo}` : number,
+  /** Under "Số thùng" in the list. */
+  batchCount: (count: number) => `${count} đợt`,
   overdue: "Quá hạn",
   reused: "Dùng lại giá",
   dash: "—",

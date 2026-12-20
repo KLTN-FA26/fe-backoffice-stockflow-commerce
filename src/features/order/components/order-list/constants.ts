@@ -11,7 +11,8 @@ export interface OrderPageConfig {
   pageSize: number;
 }
 
-export const DEFAULT_COLUMNS = [
+/** Every column the list has, in order: the column menu offers these. */
+export const ALL_COLUMNS = [
   "orderNumber",
   "customer",
   "recipient",
@@ -22,6 +23,12 @@ export const DEFAULT_COLUMNS = [
   "nextStep",
   "actions",
 ];
+
+/**
+ * "Người nhận" is off by default (the column menu turns it on; the order shows it): the list fits 1440 px with the
+ * next step in view.
+ */
+export const DEFAULT_COLUMNS = ALL_COLUMNS.filter((column) => column !== "recipient");
 
 export const PAGE_SIZE_OPTIONS: number[] = [PAGE_SIZE.sm, PAGE_SIZE.md, PAGE_SIZE.lg, PAGE_SIZE.xl];
 
@@ -103,7 +110,7 @@ export function mergeStoredConfig(
   fallback: OrderPageConfig,
 ): OrderPageConfig {
   // Bỏ key cột cũ (vd `grandTotal`, `recipientName` của bản trước) để không vỡ page
-  const visibleColumns = (stored.visibleColumns ?? []).filter((c) => DEFAULT_COLUMNS.includes(c));
+  const visibleColumns = (stored.visibleColumns ?? []).filter((c) => ALL_COLUMNS.includes(c));
   return {
     visibleColumns: visibleColumns.length ? visibleColumns : fallback.visibleColumns,
     pageSize:
