@@ -7,7 +7,11 @@ import { formatDate } from "@/lib/format/date";
 import { useOrderNumber } from "@/lib/references/requote";
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
 import { useQuote } from "@/features/quote/queries";
-import { displayedPriceCheck, pricingNotReadyReason } from "@/features/quote/selectors";
+import {
+  displayedPriceCheck,
+  pricingNotReadyReason,
+  unpricedPlateFees,
+} from "@/features/quote/selectors";
 import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
@@ -31,10 +35,14 @@ function Fact({ label, children }: { label?: string; children: ReactNode }) {
 /**
  * Kiểm giá của bản đang xem (`displayedPriceCheck`): chưa đủ giá vốn, đã duyệt, cần duyệt, đạt, hoặc không có gì để báo.
  * A draft whose live check is not ready (a line with no cost, or a plate fee that cannot be decided) cannot be sent, so it
- * never reads "Đạt" nor "Đã duyệt", whatever its lines' tiers say.
+ * never reads "Đạt" nor "Đã duyệt", whatever its lines' tiers say. Nor does a quote with a plate fee it needs and has
+ * not entered (owner 21/12): "Chưa đủ dữ liệu". Display only — what may be sent is `sendBlockReason`'s, unchanged.
  */
-function priceVerdict(quote: Quote): "notReady" | "approved" | "ok" | "needsApproval" | null {
+function priceVerdict(
+  quote: Quote,
+): "notReady" | "plateFeeMissing" | "approved" | "ok" | "needsApproval" | null {
   if (quote.status === "DRAFT" && pricingNotReadyReason(quote.priceCheck)) return "notReady";
+  if (unpricedPlateFees(quote) > 0) return "plateFeeMissing";
   const { approved, lines } = displayedPriceCheck(quote);
   if (approved) return "approved";
   if (!lines.length) return null;
@@ -100,6 +108,13 @@ export function QuoteHeaderFacts({ quote }: { quote: Quote }) {
                 <LinePriceVerdictChip
                   verdict="noPrice"
                   label={QUOTE_FORM_PRICING_LABELS.headerNotReady}
+                />
+              </span>
+            ) : verdict === "plateFeeMissing" ? (
+              <span title={QUOTE_FORM_PRICING_LABELS.headerPlateFeeMissingTitle}>
+                <LinePriceVerdictChip
+                  verdict="noPrice"
+                  label={QUOTE_FORM_PRICING_LABELS.headerPlateFeeMissing}
                 />
               </span>
             ) : verdict === "approved" ? (

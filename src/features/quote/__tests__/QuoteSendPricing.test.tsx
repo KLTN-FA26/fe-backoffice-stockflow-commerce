@@ -156,6 +156,32 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
   });
 
+  it("phí khuôn chưa nhập, mọi bậc đạt (owner 21/12): đầu trang 'Chưa đủ dữ liệu', không 'Đạt'; nút gửi khoá như trước", async () => {
+    const allTiersFine = {
+      ...RETIRED_NO_REMAKE_COST,
+      ready: true,
+      plateFees: [],
+    };
+    renderDetail({ ...READY, fees: QUOTE_DRAFT_PLATE_UNPRICED.fees, priceCheck: allTiersFine });
+    const fact = (await screen.findByText("Giá", { selector: "span" })).parentElement;
+    expect(fact).toHaveTextContent("Chưa đủ dữ liệu");
+    expect(fact).not.toHaveTextContent("Đạt");
+    // The gate is sendBlockReason's, as before this change: the plate fee is missing, the send stays shut.
+    expect(
+      (await screen.findAllByText("Chưa nhập phí khuôn — sửa báo giá để nhập")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
+  });
+
+  it("phí khuôn đã nhập, mọi bậc đạt: đầu trang vẫn 'Đạt'", async () => {
+    renderDetail({
+      ...READY,
+      priceCheck: { ...RETIRED_NO_REMAKE_COST, ready: true, plateFees: [] },
+    });
+    const fact = (await screen.findByText("Giá", { selector: "span" })).parentElement;
+    expect(fact).toHaveTextContent("Đạt");
+  });
+
   it("Sale không có quyền bộ khuôn: không có lối mở bộ khuôn", async () => {
     renderDetail({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST });
     await screen.findAllByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
