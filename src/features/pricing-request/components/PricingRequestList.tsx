@@ -42,7 +42,7 @@ function ListContent({ mode }: { mode: PricingListMode }) {
   };
   const open = (row: PricingRequestRow) => router.push(hrefOf(row));
   const columns = withHeaderFilters(
-    buildPricingRequestColumns(hrefOf, open),
+    buildPricingRequestColumns(hrefOf),
     pricingRequestHeaderFilters(s),
   );
   return (

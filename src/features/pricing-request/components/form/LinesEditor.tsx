@@ -41,6 +41,8 @@ export function LinesEditor({
   const options = (skus.data ?? [])
     .filter((sku) => sku.status === "ACTIVE" && !taken.has(sku.sku))
     .map((sku) => ({ value: sku.sku, label: sku.sku, detail: sku.name }));
+  // "Đợt n chưa có thùng nào" (`batches.<n>`) belongs to this table, not to the batch count field.
+  const batchErrors = Array.from({ length: batchCount }, (_, batch) => errors[`batches.${batch}`]);
   const update = (index: number, patch: Partial<Line>) =>
     onChange(lines.map((line, at) => (at === index ? { ...line, ...patch } : line)));
   const add = (value: string) => {
@@ -103,11 +105,11 @@ export function LinesEditor({
         </table>
       </div>
       <div className="space-y-2 border-t border-(--table-line) p-4">
-        {errors.lines && (
-          <p className="text-danger text-xs" role="alert">
-            {errors.lines}
+        {[errors.lines, ...batchErrors].filter(Boolean).map((message) => (
+          <p key={message} className="text-danger text-xs" role="alert">
+            {message}
           </p>
-        )}
+        ))}
         {customerId && (
           <div className="max-w-md">
             <OptionCombobox

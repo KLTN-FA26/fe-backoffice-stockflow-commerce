@@ -40,7 +40,11 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
     header: C.sku,
     sortable: true,
     cell: (s) => (
-      <span className={`${MONO} block max-w-40 truncate`} title={s.sku}>
+      // Two lines, broken anywhere, rather than cut: the whole SKU stays readable and the list fits 1440 px.
+      <span
+        className={`${MONO} line-clamp-2 block max-w-32 break-all whitespace-normal`}
+        title={s.sku}
+      >
         {s.sku}
       </span>
     ),

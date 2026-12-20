@@ -10,7 +10,8 @@ import {
 } from "@/constants/labels-pricing-request";
 import { formatDate, formatDateTime } from "@/lib/format";
 
-import { fillRowSpan, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
+import { CELL } from "@/components/shared/column-helpers";
+import { ProfileFact, ProfileFrame, rowFillSpans } from "@/components/shared/ObjectPage";
 
 import { holderOf } from "../../selectors";
 import { PricingRequestStrip } from "./PricingRequestStrip";
@@ -18,12 +19,19 @@ import { PricingRequestStrip } from "./PricingRequestStrip";
 import type { ReactNode } from "react";
 import type { PricingRequest } from "../../types";
 
-const LINK = "text-accent-text font-medium hover:underline";
+// A document number that is a link: mono in the link colour (CELL.code), as the lists show it.
+const LINK = `${CELL.code} hover:underline`;
 const SUB = "text-ink-tertiary block text-xs font-normal";
 
 /** The one-column facts of the frame, in reading order; a fact with no value is left out, not shown as "—". */
 function factsOf(request: PricingRequest): [string, ReactNode][] {
-  const due = request.status === "AWAITING_ROUTE" ? request.routeDueAt : request.costDueAt;
+  // "Hạn xử lý" only while someone still works on the request; a finished one has no deadline left.
+  const due =
+    request.status === "AWAITING_ROUTE"
+      ? request.routeDueAt
+      : request.status === "AWAITING_COST"
+        ? request.costDueAt
+        : null;
   const holder = holderOf(request.status);
   const facts: [string, ReactNode][] = [[D.facts.customer, request.customerName]];
   if (request.projectName) facts.push([D.facts.project, request.projectName]);
@@ -87,6 +95,7 @@ function factsOf(request: PricingRequest): [string, ReactNode][] {
  */
 export function PricingRequestFacts({ request }: { request: PricingRequest }) {
   const facts = factsOf(request);
+  const spans = rowFillSpans(facts.length);
   const notes = notesOf(request);
   const address = request.deliveryAddress;
   return (
@@ -103,12 +112,13 @@ export function PricingRequestFacts({ request }: { request: PricingRequest }) {
         ) : undefined
       }
     >
-      {facts.map(([label, value]) => (
-        <ProfileFact key={label} label={label}>
+      {facts.map(([label, value], index) => (
+        <ProfileFact key={label} label={label} span={spans[index]}>
           {value}
         </ProfileFact>
       ))}
-      <ProfileFact label={D.addressTitle} span={fillRowSpan(facts.length)}>
+      {/* The address is long: always its own full row, after facts that fill theirs (no lone cell, no quarter column). */}
+      <ProfileFact label={D.addressTitle} span={4}>
         {address.label}
         <span className={SUB}>
           {address.recipientName} · {address.phone}
@@ -124,7 +134,10 @@ function notesOf(request: PricingRequest): string[] {
     request.salesNote ? `${D.salesNote}: ${request.salesNote}` : null,
     request.belowMoqNote ? `${D.belowMoqNote}: ${request.belowMoqNote}` : null,
     request.feasibility?.note ? `${D.feasibilityNote}: ${request.feasibility.note}` : null,
-    request.returned ? D.returned(request.returned.by.name, request.returned.reason) : null,
+    // While RETURNED the reason is the page's notice; afterwards (revised, cancelled) it stays here as history.
+    request.returned && request.status !== "RETURNED"
+      ? D.returned(request.returned.by.name, request.returned.reason)
+      : null,
     request.cancelled ? D.cancelled(request.cancelled.by.name, request.cancelled.reason) : null,
     request.supersededById ? D.superseded : null,
   ].filter((line): line is string => line !== null);

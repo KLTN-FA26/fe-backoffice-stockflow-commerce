@@ -227,6 +227,21 @@ export function fillRowSpan(before: number): 1 | 2 | 3 | 4 {
 }
 
 /**
+ * Spans of `count` one-column facts so every row of the 4-column frame is full and no row holds a lone cell: the last
+ * cells widen (r = count % 4 → 3: the last spans 2; 2: the last two span 2; 1: the last five read 1·1·2 | 2·2). A long
+ * value (an address) goes on its own full row after them (`span={4}`).
+ */
+export function rowFillSpans(count: number): (1 | 2 | 3 | 4)[] {
+  const spans: (1 | 2 | 3 | 4)[] = Array.from({ length: count }, () => 1);
+  const rest = count % 4;
+  if (count === 1) spans[0] = 4;
+  else if (rest === 3) spans[count - 1] = 2;
+  else if (rest === 2) spans.fill(2, count - 2);
+  else if (rest === 1) spans.fill(2, count - 3).splice(count - 5, 2, 1, 1);
+  return spans;
+}
+
+/**
  * Ô thông số của khung hồ sơ — nền surface để vạch `gap-px` hiện thành đường ngăn. Nhãn 13px `ink-secondary`, giá trị
  * 14px (G1); giá trị dài xuống dòng, không cắt "…" (địa chỉ giao bị cắt mất nửa — GIAO-DIEN §2.1).
  */

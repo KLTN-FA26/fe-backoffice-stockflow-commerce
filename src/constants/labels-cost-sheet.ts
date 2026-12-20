@@ -24,7 +24,7 @@ export const COST_SHEET_LABELS = {
     sku: "SKU",
     customer: "Khách hàng",
     productType: "Loại sản phẩm",
-    pricingRequest: "Yêu cầu",
+    pricingRequest: "Yêu cầu xin giá",
     unitCost: "Giá vốn / cái",
     validUntil: "Hiệu lực đến",
     state: "Trạng thái",
@@ -56,7 +56,7 @@ export const COST_SHEET_LABELS = {
     own: "Khung riêng",
     expiring: "Hết hạn trong",
     sku: "SKU",
-    request: "Yêu cầu",
+    request: "Yêu cầu xin giá",
   },
   /** Một mức của bảng cũ theo SKU (chỉ đọc). */
   breakLine: (cartons: string) => `Từ ${cartons} thùng`,
@@ -81,7 +81,7 @@ export const COST_SHEET_DETAIL_LABELS = {
   facts: {
     customer: "Khách hàng",
     productType: "Loại sản phẩm",
-    pricingRequest: "Yêu cầu",
+    pricingRequest: "Yêu cầu xin giá",
     unitCost: "Giá vốn / cái",
     floor: "Giá sàn",
     suggested: "Giá đề xuất",

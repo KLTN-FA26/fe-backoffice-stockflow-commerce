@@ -5,8 +5,8 @@ import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
-import { fillRowSpan, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
-import { CELL, codeCell, textCell } from "@/components/shared/column-helpers";
+import { ProfileFact, ProfileFrame, rowFillSpans } from "@/components/shared/ObjectPage";
+import { CELL, textCell } from "@/components/shared/column-helpers";
 
 import { DASH, volumeText, weightText } from "./facts-format";
 import { FactsLine } from "./FactsLine";
@@ -36,7 +36,12 @@ const BATCH_COLUMNS: ColumnDef<Batch>[] = [
 ];
 const WAREHOUSE_COLUMNS: ColumnDef<Warehouse>[] = [
   textCell<Warehouse>("name", F.warehouse, (w) => w.name),
-  codeCell<Warehouse>("code", F.code, (w) => w.code),
+  // A code that opens nothing: secondary mono, not the accent a link has.
+  {
+    key: "code",
+    header: F.code,
+    cell: (w) => <span className={CELL.ref}>{w.code}</span>,
+  },
   {
     key: "address",
     header: F.address,
@@ -94,6 +99,7 @@ function factsOf(facts: CostingFacts): [string, ReactNode][] {
  */
 export function CostingFactsPanel({ facts }: { facts: CostingFacts }) {
   const list = factsOf(facts);
+  const spans = rowFillSpans(list.length);
   const notes = [
     facts.feasibilityNote ? `${F.feasibilityNote}: ${facts.feasibilityNote}` : null,
     facts.belowMoqNote ? `${F.belowMoqNote}: ${facts.belowMoqNote}` : null,
@@ -113,12 +119,13 @@ export function CostingFactsPanel({ facts }: { facts: CostingFacts }) {
           ) : undefined
         }
       >
-        {list.map(([label, value]) => (
-          <ProfileFact key={label} label={label}>
+        {list.map(([label, value], index) => (
+          <ProfileFact key={label} label={label} span={spans[index]}>
             {value}
           </ProfileFact>
         ))}
-        <ProfileFact label={F.delivery} span={fillRowSpan(list.length)}>
+        {/* The address is long: its own full row, as on the request page. */}
+        <ProfileFact label={F.delivery} span={4}>
           {address.label}
           <span className={SUB}>
             {address.recipientName} · {address.phone}

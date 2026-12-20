@@ -22,7 +22,7 @@ const vnd = (n: number) => <span className={CELL.number}>{formatMoney(n, "VND")}
 
 type Line = PricingCosts["lines"][number];
 const COLUMNS: ColumnDef<Line>[] = [
-  { key: "sku", header: C.sku, cell: (l) => <span className={CELL.ref}>{l.sku}</span> },
+  { key: "sku", header: C.sku, cell: (l) => <span className={CELL.sku}>{l.sku}</span> },
   { key: "unitCost", header: C.unitCost, align: "right", cell: (l) => vnd(l.unitCost) },
   { key: "floor", header: C.floor, align: "right", cell: (l) => vnd(l.floorUnitPrice) },
   { key: "suggested", header: C.suggested, align: "right", cell: (l) => vnd(l.suggestedUnitPrice) },

@@ -28,6 +28,7 @@ const ID_PREFIX = "production-schedule";
 const BATCH_ALERTS: ColumnDef<ShortDeliveryBatch> = {
   key: SHORT_BATCH_COLUMNS.ALERTS,
   header: D.alerts,
+  headerClassName: "w-[15%]",
   cell: (row) => <DelayFlags flags={sortFlags(row.alerts)} />,
 };
 
@@ -114,6 +115,7 @@ export function ScheduleSections({
                   <ShortBatchTable
                     batches={group}
                     onOpen={drawable ? onOpenBatch : undefined}
+                    reserveActions
                     extraColumns={[BATCH_ALERTS]}
                     headerFilters={headerFilters.batches}
                     empty={empty(L.batchesEmptyTitle, L.batchesEmptyDescription)}

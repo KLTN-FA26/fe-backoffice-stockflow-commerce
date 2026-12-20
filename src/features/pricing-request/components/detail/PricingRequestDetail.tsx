@@ -1,12 +1,14 @@
 "use client";
 
 import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
+import { PRICING_REQUEST_DETAIL_LABELS as D } from "@/constants/labels-pricing-request";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDateTime } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { Notice } from "@/components/shared/Notice";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
@@ -52,6 +54,12 @@ function DetailContent({ id }: { id: string }) {
           <PricingRequestActions request={request} actions={pricingRequestActions(request, can)} />
         }
       />
+      {/* The coordinator's (or the accountant's) return reason, as the revision form shows it: a notice, not a footnote. */}
+      {request.status === "RETURNED" && request.returned && (
+        <Notice tone="warning">
+          {D.returned(request.returned.by.name, request.returned.reason)}
+        </Notice>
+      )}
       <PricingRequestFacts request={request} />
       <PricingRequestLines request={request} />
       <PricingRequestBatches request={request} />

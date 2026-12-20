@@ -4,7 +4,7 @@ import { PRICING_FEASIBILITY_LABELS as F } from "@/constants/labels-pricing-requ
 
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
-import { CELL, codeCell, textCell } from "@/components/shared/column-helpers";
+import { CELL, textCell } from "@/components/shared/column-helpers";
 
 import type { CostingFacts } from "@/features/cost-sheet";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -12,7 +12,7 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 type Line = CostingFacts["lines"][number];
 
 const COLUMNS: ColumnDef<Line>[] = [
-  codeCell<Line>("sku", F.col.sku, (line) => line.sku),
+  { key: "sku", header: F.col.sku, cell: (line) => <span className={CELL.sku}>{line.sku}</span> },
   textCell<Line>("method", F.col.method, (line) => line.printMethodName),
   {
     key: "producers",

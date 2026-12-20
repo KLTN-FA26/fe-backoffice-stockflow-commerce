@@ -4,6 +4,7 @@ import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { rowFillSpans } from "@/components/shared/ObjectPage";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import { MONO } from "../shared";
@@ -29,7 +30,10 @@ function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateS
   );
 }
 
-/** The facts of a line that have a value, in reading order (no empty fact). */
+/**
+ * The facts of a line that have a value, in reading order (no empty fact). Short values flow in the grid's four columns -
+ * none takes a row alone; only the producers' list (names and addresses) spans the row, last.
+ */
 function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wide?: boolean }[] {
   const product = [line.productName, line.variantName].filter(Boolean).join(" · ");
   const facts: { label: string; value: ReactNode; wide?: boolean }[] = [];
@@ -41,13 +45,12 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
         {product}
         {line.material && <span className={SUB}>{line.material}</span>}
       </>,
-      true,
     );
   add(I.method, line.printMethodName);
   if (line.layout) add(I.layout, line.layout);
   if (line.colourCount != null) add(I.colours, formatNumber(line.colourCount));
   if (line.plateCount != null) add(I.plates, formatNumber(line.plateCount));
-  if (line.inks.length > 0) add(I.inks, inksText(line.inks), true);
+  if (line.inks.length > 0) add(I.inks, inksText(line.inks));
   if (line.plateSet) add(I.plateFee, <PlateFee plateSet={line.plateSet} />);
   add(I.perCarton, formatNumber(line.unitsPerCarton));
   add(I.cartons, formatNumber(line.cartons));
@@ -60,11 +63,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
   if (line.totalVolumeM3 != null) add(I.lineVolume, volumeText(line.totalVolumeM3));
   if (line.totalWeightKg != null) add(I.lineWeight, weightText(line.totalWeightKg));
   if (line.batchCartons.length > 1)
-    add(
-      I.perBatch,
-      <span className="tabular-nums">{batchCartonsText(line.batchCartons)}</span>,
-      true,
-    );
+    add(I.perBatch, <span className="tabular-nums">{batchCartonsText(line.batchCartons)}</span>);
   const { printReadyUrl, technicalSpecUrl } = line.files;
   if (printReadyUrl || technicalSpecUrl)
     add(
@@ -90,11 +89,14 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
  * every active producer able to print its method with its address (HOP-DONG-API §4.1, owner 20/12: facts, none chosen).
  */
 export function FactsLine({ line }: { line: CostingFactsLine }) {
+  const facts = factsOf(line);
+  // The last row of the four-column grid is full, never one cell alone (`rowFillSpans`).
+  const spans = rowFillSpans(facts.length);
   return (
     <DetailPanel title={`${line.lineNo}. ${line.sku}`}>
       <FactGrid>
-        {factsOf(line).map((fact) => (
-          <Fact key={fact.label} label={fact.label} wide={fact.wide}>
+        {facts.map((fact, index) => (
+          <Fact key={fact.label} label={fact.label} wide={fact.wide} span={spans[index]}>
             {fact.value}
           </Fact>
         ))}

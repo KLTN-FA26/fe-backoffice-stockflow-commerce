@@ -66,7 +66,7 @@ describe("selectors của yêu cầu xin giá", () => {
       lines: [{ ...line, batchCartons: [40, 0] }],
     });
     expect(empty.success ? [] : empty.error.issues.map((issue) => issue.path.join("."))).toContain(
-      "batchCount",
+      "batches.1",
     );
   });
 });

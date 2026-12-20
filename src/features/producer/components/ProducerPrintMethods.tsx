@@ -45,7 +45,13 @@ export function ProducerPrintMethods({
   const declared = new Map((producer?.printMethods ?? []).map((m) => [m.id, m]));
   const active = new Map((choices.data ?? []).map((m) => [m.id, m]));
   const addable = (choices.data ?? []).filter((m) => !picked.some((p) => p.id === m.id));
-  const effective = (value: number | null | undefined) => P.effective(value == null ? P.notDeclared : formatNumber(value));
+  const effective = (value: number | null | undefined) =>
+    P.effective(value == null ? P.notDeclared : formatNumber(value));
+
+  // No declared row and nothing to add (no right to read the methods, still loading, all taken): no label without a
+  // control. A failed load keeps its line.
+  const canAdd = canRead && addable.length > 0;
+  if (fields.length === 0 && !canAdd && !choices.isError) return null;
 
   return (
     <fieldset className="space-y-2">
@@ -59,7 +65,10 @@ export function ProducerPrintMethods({
         const name = now?.name ?? was?.name ?? methodId;
         const inactive = !now && was != null && was.status !== "ACTIVE";
         return (
-          <div key={field.id} className="border-border-default grid grid-cols-[1fr_8rem_8rem_auto] items-start gap-2 rounded-(--field-radius) border p-2">
+          <div
+            key={field.id}
+            className="border-border-default grid grid-cols-[1fr_8rem_8rem_auto] items-start gap-2 rounded-(--field-radius) border p-2"
+          >
             <div className="pt-6 text-[0.8125rem]">
               <span className="text-ink-primary font-medium">{name}</span>
               {inactive && <span className="text-ink-tertiary ml-2 text-xs">{P.inactive}</span>}
@@ -80,15 +89,25 @@ export function ProducerPrintMethods({
               error={errors?.[index]?.leadTimeDays?.message}
               {...form.register(`printMethods.${index}.leadTimeDays`)}
             />
-            <Button type="button" variant="ghost" size="icon-sm" className="mt-6" aria-label={P.remove(name)} onClick={() => remove(index)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="mt-6"
+              aria-label={P.remove(name)}
+              onClick={() => remove(index)}
+            >
               <X className="size-3.5" aria-hidden />
             </Button>
           </div>
         );
       })}
       {choices.isError && <p className="text-ink-tertiary text-xs">{P.unavailable}</p>}
-      {canRead && addable.length > 0 && (
-        <Select value="" onValueChange={(id) => append({ id, minOrderQuantity: "", leadTimeDays: "" })}>
+      {canAdd && (
+        <Select
+          value=""
+          onValueChange={(id) => append({ id, minOrderQuantity: "", leadTimeDays: "" })}
+        >
           <SelectTrigger aria-label={P.add} className={`${FORM_SELECT_CLASS} max-w-xs`}>
             <SelectValue placeholder={P.addPlaceholder} />
           </SelectTrigger>

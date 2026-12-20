@@ -71,7 +71,8 @@ export function LineRow({
               className={INPUT}
               aria-label={`${F.col.batch(batch + 1)} ${line.sku}`}
               inputMode="numeric"
-              value={String(line.batchCartons[batch] ?? 0)}
+              // Empty at 0, as "Số thùng" is: a blank cell reads as "nothing typed", the same everywhere.
+              value={line.batchCartons[batch] ? String(line.batchCartons[batch]) : ""}
               onChange={(event) =>
                 onChange({
                   batchCartons: line.batchCartons.map((value, at) =>

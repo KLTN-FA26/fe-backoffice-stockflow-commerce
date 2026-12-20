@@ -66,7 +66,8 @@ function CostingScreenContent({ pricingRequestId }: { pricingRequestId: string }
       <ObjectHeader
         name={facts.requestNumber}
         status={<PricingRequestStatusTag status={facts.status} />}
-        meta={<span>{`${facts.customer.name} · ${facts.customer.code}`}</span>}
+        // The customer once by name; the code stays secondary in the facts frame (no repeat).
+        meta={<span>{facts.customer.name}</span>}
         actions={
           // The page's one primary is "Lưu giá vốn" in the bottom bar: the copy and the give-back sit in the menu.
           <ObjectActions hasMenu menuLabel={L.entry.more}>

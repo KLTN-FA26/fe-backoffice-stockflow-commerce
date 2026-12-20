@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Eye } from "lucide-react";
 
 import {
@@ -10,7 +12,6 @@ import {
   CELL,
   EMPTY_CELL,
   StackText,
-  codeCell,
   dateCell,
   numberCell,
   textCell,
@@ -32,10 +33,22 @@ const dueCell = dateCell<PricingRequestRow>("dueAt", C.dueAt, (row) => row.dueAt
 /** Columns of the list; `hrefOf` is the screen a row opens (Sales' detail, or the coordinator's confirmation). */
 export function buildPricingRequestColumns(
   hrefOf: (row: PricingRequestRow) => string,
-  onOpen: (row: PricingRequestRow) => void,
 ): ColumnDef<PricingRequestRow>[] {
   return [
-    codeCell<PricingRequestRow>("number", C.number, requestLabel, { onClick: onOpen }),
+    {
+      // A real link, as the orders list's number (open in a new tab, copy the address); the row click still opens it.
+      key: "number",
+      header: C.number,
+      cell: (row) => (
+        <Link
+          href={hrefOf(row)}
+          className={`${CELL.code} hover:underline`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {requestLabel(row)}
+        </Link>
+      ),
+    },
     {
       // The customer with where the goods go under it, and where the request came from: the list fits 1440 px with the
       // status in view (the full address is on the request and in the tooltip).

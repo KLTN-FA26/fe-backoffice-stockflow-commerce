@@ -175,6 +175,11 @@ interface DataTableProps<T> {
   dense?: boolean;
   /** Nội dung khi không có dòng (vd EmptyState "lọc không ra") — giữ header để còn chỉnh lọc trong cột. */
   emptyState?: ReactNode;
+  /**
+   * Column widths come from the header cells' `headerClassName` alone (`table-layout: fixed`), whatever the rows hold:
+   * two tables stacked on one page then line their columns up exactly.
+   */
+  fixedLayout?: boolean;
 }
 
 type SortDir = "asc" | "desc";
@@ -198,6 +203,7 @@ export function DataTable<T>({
   className,
   stickyHeader = false,
   dense = false,
+  fixedLayout = false,
   emptyState,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -309,7 +315,11 @@ export function DataTable<T>({
             : shouldScroll && "max-h-[520px] overflow-y-auto",
         )}
       >
-        <table data-slot="table" aria-label={caption} className="w-full caption-top text-sm">
+        <table
+          data-slot="table"
+          aria-label={caption}
+          className={cn("w-full caption-top text-sm", fixedLayout && "table-fixed")}
+        >
           <TableHeader
             className={cn(
               (stickyHeader || shouldScroll) &&

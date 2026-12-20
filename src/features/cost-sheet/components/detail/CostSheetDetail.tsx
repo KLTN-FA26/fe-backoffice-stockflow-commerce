@@ -14,7 +14,7 @@ import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { MoreToggle } from "@/components/shared/MoreToggle";
-import { ObjectHeader } from "@/components/shared/ObjectPage";
+import { ObjectHeader, rowFillSpans } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { costSheetActions } from "../../lifecycle";
@@ -27,6 +27,7 @@ import { OwnBandPanel, SingleCostFacts } from "./CostFacts";
 import { CostSheetHistory } from "./CostSheetHistory";
 import { SheetActions } from "./SheetActions";
 
+import type { ReactNode } from "react";
 import type { CostSheetCustomerHistorySlot } from "../../types";
 
 interface CostSheetDetailProps {
@@ -58,6 +59,50 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
     );
   if (!sheet) return <PageSkeleton variant="detail" />;
   const single = singleBreakOf(sheet.breaks);
+  // The facts after the cost (which fill one row of four): spread so the last row is full, never one cell alone.
+  const rest: [string, string, ReactNode][] = [
+    ...(sheet.pricingRequestNumber
+      ? ([
+          [
+            "request",
+            D.facts.pricingRequest,
+            <span key="request" className={MONO}>
+              {sheet.pricingRequestNumber}
+            </span>,
+          ],
+        ] as [string, string, ReactNode][])
+      : []),
+    ["type", D.facts.productType, sheet.productType?.name ?? DASH],
+    [
+      "validity",
+      D.facts.validity,
+      `${formatDate(sheet.validFrom)} – ${formatDate(sheet.validUntil)}`,
+    ],
+    [
+      "origin",
+      D.facts.origin,
+      <>
+        {costOriginLabel(sheet.origin)}
+        {sheet.sourceSheet && (
+          <Link
+            href={ADMIN_ROUTES.costSheets.detail(sheet.sourceSheet.id)}
+            className={`${MONO} text-accent-text block font-medium hover:underline`}
+          >
+            {sheet.sourceSheet.sku ?? D.facts.source}
+          </Link>
+        )}
+      </>,
+    ],
+    [
+      "enteredBy",
+      D.facts.enteredBy,
+      <>
+        {sheet.enteredByName ?? D.system}
+        <span className={`${NOTE} block font-normal`}>{formatDateTime(sheet.enteredAt)}</span>
+      </>,
+    ],
+  ];
+  const spans = rowFillSpans(rest.length);
 
   return (
     <div className="surface-soft surface-compact space-y-5">
@@ -74,30 +119,11 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       <DetailPanel title={D.costTitle}>
         <FactGrid>
           {single && <SingleCostFacts cost={single} />}
-          {sheet.pricingRequestNumber && (
-            <Fact label={D.facts.pricingRequest}>
-              <span className={MONO}>{sheet.pricingRequestNumber}</span>
+          {rest.map(([key, label, value], index) => (
+            <Fact key={key} label={label} span={spans[index]}>
+              {value}
             </Fact>
-          )}
-          <Fact label={D.facts.productType}>{sheet.productType?.name ?? DASH}</Fact>
-          <Fact label={D.facts.validity}>
-            {formatDate(sheet.validFrom)} – {formatDate(sheet.validUntil)}
-          </Fact>
-          <Fact label={D.facts.origin}>
-            {costOriginLabel(sheet.origin)}
-            {sheet.sourceSheet && (
-              <Link
-                href={ADMIN_ROUTES.costSheets.detail(sheet.sourceSheet.id)}
-                className={`${MONO} text-accent-text block font-medium hover:underline`}
-              >
-                {sheet.sourceSheet.sku ?? D.facts.source}
-              </Link>
-            )}
-          </Fact>
-          <Fact label={D.facts.enteredBy}>
-            {sheet.enteredByName ?? D.system}
-            <span className={`${NOTE} block font-normal`}>{formatDateTime(sheet.enteredAt)}</span>
-          </Fact>
+          ))}
         </FactGrid>
         {sheet.note && (
           <p className="text-ink-secondary mt-4 text-[0.8125rem] whitespace-pre-line">
@@ -114,19 +140,25 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       {customerHistorySlot?.({ customerId: sheet.customerId, skus: [sheet.sku] })}
       {comparison.data && <ComparisonBlock comparison={comparison.data} />}
       {comparison.isError && <p className={NOTE}>{COMPARISON_LABELS.loadFailed}</p>}
-      <div className="space-y-2">
-        <MoreToggle
-          label={D.historyMore}
-          open={historyOpen}
-          onOpenChange={setHistoryOpen}
-          controls="cost-sheet-history"
-        />
+      {/* A titled section with its toggle beside the title, not a link left alone under the cards. */}
+      <DetailSection
+        title={`${D.historyTitle} (${sheet.history.length})`}
+        bare
+        actions={
+          <MoreToggle
+            label={D.historyMore}
+            open={historyOpen}
+            onOpenChange={setHistoryOpen}
+            controls="cost-sheet-history"
+          />
+        }
+      >
         {historyOpen && (
           <div id="cost-sheet-history">
             <CostSheetHistory history={sheet.history} />
           </div>
         )}
-      </div>
+      </DetailSection>
     </div>
   );
 }

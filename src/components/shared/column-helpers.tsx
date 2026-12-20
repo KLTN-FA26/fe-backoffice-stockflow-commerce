@@ -30,6 +30,8 @@ export const CELL = {
   name: "text-ink-primary text-[0.8125rem] font-medium",
   /** Chữ phụ (danh mục, loại, kho…): 400 ink-secondary. */
   text: "text-ink-secondary text-[0.8125rem]",
+  /** SKU that opens nothing: mono 500 ink-primary - the order and quote lines' SKU (accent only on a link). */
+  sku: `text-ink-primary ${MONO} text-[0.8125rem] font-medium`,
   /** Mã tham chiếu phụ (PO, đơn hàng, mã vạch…): mono 400 ink-secondary. */
   ref: `text-ink-secondary ${MONO} text-[0.8125rem]`,
   /** Ngày / giờ: 400 ink-secondary, tabular. */

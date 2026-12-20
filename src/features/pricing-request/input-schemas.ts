@@ -66,7 +66,12 @@ export const pricingRequestFormSchema = z
     for (let batch = 0; batch < form.batchCount; batch += 1) {
       const any = form.lines.some((line) => (line.batchCartons[batch] ?? 0) > 0);
       if (!any && form.lines.length > 0)
-        ctx.addIssue({ code: "custom", path: ["batchCount"], message: E.emptyBatch(batch + 1) });
+        // Keyed by the batch, not by "Số đợt": the form shows it at the line table it is about.
+        ctx.addIssue({
+          code: "custom",
+          path: ["batches", batch],
+          message: E.emptyBatch(batch + 1),
+        });
     }
     if (form.requestedDeliveryDate && !notPast(form.requestedDeliveryDate))
       ctx.addIssue({ code: "custom", path: ["requestedDeliveryDate"], message: E.datePast });

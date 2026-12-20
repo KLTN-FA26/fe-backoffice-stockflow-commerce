@@ -110,9 +110,12 @@ export function Fact({
   mono = false,
   strong = false,
   wide = false,
+  span = 1,
   children,
 }: {
   label: string;
+  /** Columns taken on the 4-column grid (`rowFillSpans`), so the last row is full and holds no lone cell. */
+  span?: 1 | 2 | 3 | 4;
   mono?: boolean;
   /** Giá trị nổi bật (tổng tiền): chữ lớn hơn một bậc, đậm. */
   strong?: boolean;
@@ -121,7 +124,15 @@ export function Fact({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("min-w-0 space-y-1", wide && "col-span-full")}>
+    <div
+      className={cn(
+        "min-w-0 space-y-1",
+        wide && "col-span-full",
+        span === 2 && "lg:col-span-2",
+        span === 3 && "sm:col-span-2 lg:col-span-3",
+        span === 4 && "col-span-full",
+      )}
+    >
       <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
       <dd
         className={cn(

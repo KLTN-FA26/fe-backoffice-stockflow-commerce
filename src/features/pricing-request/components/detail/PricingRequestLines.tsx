@@ -5,7 +5,7 @@ import { formatNumber } from "@/lib/format";
 
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
-import { CELL, EMPTY_CELL, codeCell, textCell } from "@/components/shared/column-helpers";
+import { CELL, EMPTY_CELL, textCell } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PricingRequest, PricingRequestLine } from "../../types";
@@ -27,7 +27,11 @@ export function PricingRequestLines({ request }: { request: PricingRequest }) {
     num(`batch-${index}`, D.col.batch(index + 1), (line) => line.batchCartons[index] ?? 0),
   );
   const columns: ColumnDef<PricingRequestLine>[] = [
-    codeCell<PricingRequestLine>("sku", D.col.sku, (line) => line.sku),
+    {
+      key: "sku",
+      header: D.col.sku,
+      cell: (line) => <span className={CELL.sku}>{line.sku}</span>,
+    },
     textCell<PricingRequestLine>(
       "product",
       D.col.product,
