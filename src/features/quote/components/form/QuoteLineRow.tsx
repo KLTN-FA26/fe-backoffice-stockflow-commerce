@@ -60,7 +60,8 @@ export function QuoteLineRow({
         {lead ?? <span className={LINE_BOX}>{index + 1}</span>}
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
-        {/* The product name wraps on two lines and the SKU breaks anywhere: the column flexes to fit 1440 px. */}
+        {/* The product name wraps on two lines and the SKU after a hyphen only (never with "-" opening a line, as
+            `break-all` did): the column flexes to fit 1440 px. */}
         <span className="flex min-h-9 min-w-0 items-center">
           <span
             className="text-ink-primary line-clamp-2 font-medium break-words"
@@ -69,7 +70,7 @@ export function QuoteLineRow({
             {name ?? sku}
           </span>
         </span>
-        {name && <span className={`${LINE_SUB} block text-left break-all`}>{sku}</span>}
+        {name && <span className={`${LINE_SUB} block text-left break-words`}>{sku}</span>}
         {sku && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
       </td>
       <td className={`${LINE_CELL} text-ink-primary w-24 text-right ${LINE_NUM}`}>
