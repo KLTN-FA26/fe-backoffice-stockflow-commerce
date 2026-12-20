@@ -106,8 +106,9 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
     {
       key: "nextStep",
       header: COLUMN_LABELS.nextStep,
-      // Câu ngắn được xuống dòng — bảng 1440px không phải cuộn ngang vì cột này.
-      className: "min-w-36 whitespace-normal",
+      // Câu ngắn được xuống dòng — bảng 1440px không phải cuộn ngang vì cột này. 128px, không 144px: với dữ liệu thật
+      // các cột không xuống dòng đã cộng tới sát 1160px, và 144px làm bảng thừa 1px, hiện thanh cuộn ngang.
+      className: "min-w-32 whitespace-normal",
       cell: (row) => {
         const step = orderListNextStep(row);
         return step ? (
