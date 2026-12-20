@@ -82,9 +82,12 @@ describe("Yêu cầu báo giá — địa chỉ giao (flow audit §3)", () => {
     expect(
       screen.getByText("Báo giá lập từ yêu cầu này sẽ giao tới địa chỉ trên."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Mỗi dự án chỉ có một yêu cầu mở cho mỗi địa chỉ giao/),
-    ).toBeInTheDocument();
+    // The one-open-request-per-address rule is the address's tooltip, not a sentence on the screen
+    expect(screen.queryByText(/Mỗi dự án chỉ có một yêu cầu mở/)).not.toBeInTheDocument();
+    expect(screen.getByText(ADDRESS)).toHaveAttribute(
+      "title",
+      expect.stringMatching(/^Mỗi dự án chỉ có một yêu cầu mở cho mỗi địa chỉ giao/),
+    );
     const link = screen.getByRole("link", { name: "Xem mọi yêu cầu của dự án này" });
     expect(link.getAttribute("href")).toContain(`projectId=${PROJECT_ID}`);
   });

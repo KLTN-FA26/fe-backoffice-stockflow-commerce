@@ -20,15 +20,17 @@ export function RequestAddressLine({ row }: { row: ProjectQuoteRequest }) {
   );
 }
 
-/** Ô "Địa chỉ giao" ở trang chi tiết: nhãn, báo giá lập từ đây sẽ giao tới đó, và luật một yêu cầu mở mỗi địa chỉ. */
+/**
+ * Ô "Địa chỉ giao" ở trang chi tiết: nhãn, báo giá lập từ đây sẽ giao tới đó, và luật một yêu cầu mở mỗi địa chỉ — luật là
+ * tooltip của địa chỉ, không phải một câu trên màn (ghi chú trên màn 1–3 từ).
+ */
 export function RequestAddressFact({ request }: { request: ProjectQuoteRequest }) {
   return (
     <span className="flex flex-col gap-0.5">
-      <span>{request.deliveryAddressLabel ?? L.noAddress}</span>
+      <span title={L.duplicateHint}>{request.deliveryAddressLabel ?? L.noAddress}</span>
       {request.status === "OPEN" && (
         <span className="text-ink-tertiary text-xs">{L.quoteStartsHere}</span>
       )}
-      <span className="text-ink-tertiary text-xs">{L.duplicateHint}</span>
       <Link
         href={`${ADMIN_ROUTES.designProjectQuoteRequests.list}?projectId=${encodeURIComponent(request.projectId)}&status=ALL`}
         className="text-accent-text text-xs hover:underline"
