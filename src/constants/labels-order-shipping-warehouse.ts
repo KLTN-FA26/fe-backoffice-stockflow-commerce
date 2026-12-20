@@ -40,10 +40,13 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
     change: "Đổi kho xuất",
   },
   coverage: {
-    full: "Đã giữ đủ hàng — quản lý kho có thể xuất kho cho đơn.",
-    partial: (held: number, total: number) =>
-      `Đã giữ ${held}/${total} thùng. Phần còn thiếu sẽ được giữ tiếp khi hàng nhập kho.`,
-    nothing: "Chưa giữ được thùng nào. Hàng sẽ được giữ khi nhập kho; phần thiếu cần đơn sản xuất.",
+    // The fact only; what follows from it is the tooltip (`*Hint`)
+    full: "Đã giữ đủ hàng",
+    fullHint: "Quản lý kho có thể xuất kho cho đơn.",
+    partial: (held: number, total: number) => `Đã giữ ${held}/${total} thùng`,
+    partialHint: "Phần còn thiếu sẽ được giữ tiếp khi hàng nhập kho.",
+    nothing: "Chưa giữ thùng nào",
+    nothingHint: "Hàng sẽ được giữ khi nhập kho; phần thiếu cần đơn sản xuất.",
     lines: "Theo dòng hàng",
     batches: "Theo đợt giao",
     lineHeld: (held: number, total: number) => `${held}/${total} thùng`,

@@ -90,24 +90,28 @@ export function DelayAlertsPanel({
   if (alerts.length === 0) return null;
   return (
     <section className={DETAIL_CARD_CLASS} aria-label={L.orderTitle}>
-      <DetailCardTitle icon={AlarmClock}>{L.orderTitle}</DetailCardTitle>
+      {/* How the alerts open and close is a tooltip on the title, each alert's meaning one on its name */}
+      <DetailCardTitle icon={AlarmClock}>
+        <span title={L.orderDescription}>{L.orderTitle}</span>
+      </DetailCardTitle>
       <ul className="divide-y divide-(--table-line)">
         {alerts.map((alert) => (
           <li key={alert.id} className="py-2 text-[0.8125rem]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <ToneDot tone={DELAY_ALERT_TONE[alert.type]} label={DELAY_ALERT_LABELS[alert.type]} />
+              <span title={DELAY_ALERT_DESCRIPTIONS[alert.type]}>
+                <ToneDot
+                  tone={DELAY_ALERT_TONE[alert.type]}
+                  label={DELAY_ALERT_LABELS[alert.type]}
+                />
+              </span>
               <Subject alert={alert} />
               <span className="text-ink-tertiary ml-auto text-xs tabular-nums">
                 {L.since(formatDateTime(alert.openedAt))}
               </span>
             </div>
-            <p className="text-ink-secondary mt-0.5 text-xs">
-              {DELAY_ALERT_DESCRIPTIONS[alert.type]}
-            </p>
           </li>
         ))}
       </ul>
-      <p className="text-ink-tertiary mt-2 text-xs">{L.orderDescription}</p>
     </section>
   );
 }

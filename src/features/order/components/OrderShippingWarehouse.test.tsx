@@ -184,7 +184,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
     });
     const region = await card();
     expect(await within(region).findByRole("button", { name: "Đổi kho xuất" })).toBeEnabled();
-    expect(within(region).getByText(/Chưa giữ được thùng nào/)).toBeInTheDocument();
+    expect(within(region).getByText(/Chưa giữ thùng nào/)).toBeInTheDocument();
   });
 
   it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Điều phối vẫn chọn kho được", async () => {

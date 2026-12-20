@@ -45,10 +45,13 @@ export function OrderPartialShipmentCard({ order, can }: OrderPartialShipmentCar
       className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
       <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
-      <p className="text-ink-primary text-[0.8125rem] font-medium">
+      {/* What the state means for the warehouse is a tooltip: the card itself says the state only */}
+      <p
+        className="text-ink-primary text-[0.8125rem] font-medium"
+        title={control.allowed ? L.hintOn : L.hintOff}
+      >
         {control.allowed ? L.stateOn : L.stateOff}
       </p>
-      <p className="text-ink-secondary mt-1 text-xs">{control.allowed ? L.hintOn : L.hintOff}</p>
       {control.canChange && (
         <div className="mt-3">
           <OrderPartialShipmentAction order={order} next={control.next} />
