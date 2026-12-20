@@ -84,6 +84,8 @@ describe("sidebar group 'Thanh toán & hoá đơn'", () => {
       EINVOICE_ROUTES.register,
       // Kế toán đọc cấu hình hoá đơn (seed V20261120000300: einvoice-settings READ)
       EINVOICE_ROUTES.settings,
+      // Thuế suất GTGT theo kỳ (chủ dự án 21/12/2026, `sales-tax-rate-periods:VIEW_PAGE`)
+      EINVOICE_ROUTES.taxRates,
       // Màn tài chính (`reporting-finance`): Tổng quan tài chính, Thanh toán theo hợp đồng
       ADMIN_ROUTES.reports.finance,
       ADMIN_ROUTES.reports.contractPayments,
