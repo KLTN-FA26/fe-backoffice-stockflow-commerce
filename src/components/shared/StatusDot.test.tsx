@@ -30,4 +30,17 @@ describe("StatusDot label by domain", () => {
     expect(screen.getByTitle("Quá hạn — Overdue").className).toMatch(/bg-danger\/10/);
     expect(screen.getByText("Quá hạn")).toBeInTheDocument();
   });
+
+  it("codeInTitle off: a borrowed tone key stays out of the tooltip", () => {
+    render(
+      <StatusDot
+        domain="order"
+        status="IN_PROGRESS"
+        label="Đã chuyển duyệt kỹ thuật"
+        codeInTitle={false}
+      />,
+    );
+    expect(screen.getByTitle("Đã chuyển duyệt kỹ thuật")).toBeInTheDocument();
+    expect(screen.queryByTitle(/IN_PROGRESS/)).not.toBeInTheDocument();
+  });
 });

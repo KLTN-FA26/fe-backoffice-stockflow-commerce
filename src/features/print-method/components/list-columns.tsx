@@ -28,7 +28,9 @@ const byText = (get: (row: PrintMethod) => string) => (a: PrintMethod, b: PrintM
  * Cột danh sách cách in (FE-02 §B1): mã (link tới chi tiết), tên, kiểu mực, tối đa màu, chính sách vượt màu, đặt hàng
  * ("Từ 1.000 cái · 5 ngày"), trạng thái, thao tác "⋯". Sắp xếp ở FE (BE trả cả danh sách).
  */
-export function printMethodColumns(onToggle: ((row: PrintMethod) => void) | null): ColumnDef<PrintMethod>[] {
+export function printMethodColumns(
+  onToggle: ((row: PrintMethod) => void) | null,
+): ColumnDef<PrintMethod>[] {
   return [
     {
       key: "code",
@@ -57,7 +59,9 @@ export function printMethodColumns(onToggle: ((row: PrintMethod) => void) | null
       header: L.colInk,
       sortable: true,
       compare: byText((row) => row.inkMode),
-      cell: (row) => <span className="text-ink-secondary">{INK_MODE_LABELS[row.inkMode] ?? row.inkMode}</span>,
+      cell: (row) => (
+        <span className="text-ink-secondary">{INK_MODE_LABELS[row.inkMode] ?? row.inkMode}</span>
+      ),
     },
     {
       key: "maxColours",
@@ -95,6 +99,7 @@ export function printMethodColumns(onToggle: ((row: PrintMethod) => void) | null
           domain="order"
           status={PRINT_METHOD_STATUS_TONE_KEY[row.status]}
           label={PRINT_METHOD_STATUS_LABELS[row.status]}
+          codeInTitle={false}
         />
       ),
     },

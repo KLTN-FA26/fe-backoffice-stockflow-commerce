@@ -51,7 +51,7 @@ export function typeColumns({ onMembers, onEdit, onToggle }: TypeRowHandlers): C
       sortable: true,
       compare: byText((r) => r.status),
       cell: (r) => (
-        <StatusDot domain="order" status={PRINT_METHOD_STATUS_TONE_KEY[r.status]} label={PRINT_METHOD_STATUS_LABELS[r.status]} />
+        <StatusDot domain="order" status={PRINT_METHOD_STATUS_TONE_KEY[r.status]} label={PRINT_METHOD_STATUS_LABELS[r.status]} codeInTitle={false} />
       ),
     },
     {

@@ -17,6 +17,12 @@ interface StatusDotProps {
    * cần tách trạng thái khỏi chữ xung quanh (header hội thoại, thẻ). Chữ vẫn `ink.primary` (≥ 4.5:1).
    */
   variant?: "plain" | "pill";
+  /**
+   * Thêm mã trạng thái vào chú thích khi rê chuột ("Từ chối — REJECTED"), mặc định có. Tắt khi `status` chỉ mượn một
+   * khoá của status-map để lấy màu (trạng thái của module không có trong bảng): mã mượn không phải của đối tượng,
+   * hiện ra là lộ chữ kỹ thuật lên giao diện.
+   */
+  codeInTitle?: boolean;
 }
 
 /** Nền nhạt của từng tone cho biến thể `pill` (neutral / muted dùng nền trung tính). */
@@ -47,10 +53,11 @@ export function StatusDot({
   className,
   label,
   variant = "plain",
+  codeInTitle = true,
 }: StatusDotProps) {
   const tone = toneOf(status);
   const labelVi = label ?? statusLabelVi(status, domain);
-  const title = labelVi ? `${labelVi} — ${status}` : status;
+  const title = labelVi ? (codeInTitle ? `${labelVi} — ${status}` : labelVi) : status;
 
   return (
     <span
