@@ -13,6 +13,7 @@ import {
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
+import { customerAddresses } from "./mock-quote-address-book";
 import { permissionGuard } from "./mock-permission-guard";
 import { findMockProject, MOCK_DESIGN_PROJECTS } from "./mock-quote-project";
 import { writeMockDraft } from "./mock-quote-draw";
@@ -56,6 +57,12 @@ const stateInvalid = () =>
   fail(409, "PRICING_REQUEST_STATE_INVALID", "The pricing request's status does not allow this");
 
 /** The request named by the path, its version checked and `action` allowed in its status. */
+/** The customer's default shipping address in the address book (BE `DeliveryAddressSnapshots.defaultShipping`). */
+function defaultShippingOf(customerId: string): string | null {
+  const shipping = customerAddresses(customerId).filter((address) => address.type === "SHIPPING");
+  return shipping.find((address) => address.defaultAddress)?.addressId ?? null;
+}
+
 export function lockedRequest(
   config: AxiosRequestConfig,
   action: string,
@@ -196,7 +203,9 @@ export function registerPricingRequestMockRoutes(): void {
         projectId: asked?.projectId ?? null,
         batchCount,
         deliveryDates: asked?.deliveryDates ?? [],
-        deliveryAddressId: "addr-mock-1",
+        // BE `PricingRequestService.prefill`: the asked address, else the customer's default shipping address, else none -
+        // never an id the address book does not hold (the picker would show nothing while the form held a value).
+        deliveryAddressId: defaultShippingOf(customerId),
         lines: fromQuote
           ? fromQuote.lines.map((l) => line(l.sku, l.acceptedCartons ?? l.cartons))
           : asked

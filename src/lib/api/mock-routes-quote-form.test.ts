@@ -17,6 +17,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { dropMockCostSheet, resetMockCosts } from "./mock-cost-store";
 import { measuredAt } from "./mock-price-check";
+import { mockPricingRequests, seedMockPricingRequests } from "./mock-pricing-request-store";
 import { WF02_USERS, XANH_SKU } from "./mock-quote-seed";
 import { resetQuoteMockStore } from "./mock-quote-store";
 import { drawMockDraft } from "./mock-quote-test-drafts";
@@ -108,6 +109,19 @@ describe("POST /quotes/price-check", () => {
       }),
     ]);
     expect([answer.ready, answer.needsApproval]).toEqual([true, false]);
+  });
+
+  it("names the pricing request's own line, as the quote form and the BE do", async () => {
+    seedMockPricingRequests();
+    const request = mockPricingRequests()[1];
+    const lines = (request?.lines ?? []) as { id: string }[];
+    const answer = await checkLinePrices({
+      pricingRequestId: request?.id ?? "",
+      lines: [{ lineId: lines[0]?.id ?? "", cartonPrice: null }],
+    });
+    expect(answer.tiers).toEqual([
+      expect.objectContaining({ lineNo: 1, sku: XANH_SKU, verdict: "NOT_PRICED" }),
+    ]);
   });
 
   it("one price per line, read at the SKU's cartons: below the floor needs approval", async () => {

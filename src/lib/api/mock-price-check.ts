@@ -7,21 +7,75 @@
 import { priceCheckRequestSchema } from "@/features/quote/quote-costing-schemas";
 
 import { mockBandAt, mockNeedsApproval, mockVerdict } from "./mock-cost-store";
+import { mockPricingRequests } from "./mock-pricing-request-store";
 import { mockQuotes } from "./mock-quote-store";
 import { fail, ok, validationFailed } from "./mock-route-utils";
+
+interface CheckedLine {
+  lineNo: number;
+  sku: string;
+  cartons: number;
+  unitsPerCarton: number;
+}
+
+/**
+ * The lines the body names. As the BE (`PriceReferenceService.checkRequest`) a `lineId` is a line of the PRICING REQUEST -
+ * what the quote form sends; a quote line's id is still read (older mock callers name those).
+ */
+function checkedLines(pricingRequestId: string, ids: readonly string[]): CheckedLine[] | null {
+  const request = mockPricingRequests().find((row) => row.id === pricingRequestId);
+  const requestLines = Array.isArray(request?.lines) ? (request.lines as unknown[]) : [];
+  const ofRequest = (id: string): CheckedLine | null => {
+    const line = requestLines.find(
+      (item): item is Record<string, unknown> =>
+        typeof item === "object" && item !== null && (item as Record<string, unknown>).id === id,
+    );
+    if (!line) return null;
+    return {
+      lineNo: Number(line.lineNo),
+      sku: String(line.sku),
+      cartons: Number(line.cartons),
+      unitsPerCarton: Number(line.unitsPerCarton),
+    };
+  };
+  const quote = mockQuotes().find((item) =>
+    ids.every((id) => ofRequest(id) !== null || item.lines.some((line) => line.id === id)),
+  );
+  const lines = ids.map((id) => {
+    const own = ofRequest(id);
+    if (own) return own;
+    const line = quote?.lines.find((item) => item.id === id);
+    return line
+      ? {
+          lineNo: line.lineNo,
+          sku: line.sku,
+          cartons: line.cartons,
+          unitsPerCarton: line.unitsPerCarton,
+        }
+      : null;
+  });
+  return lines.every((line): line is CheckedLine => line !== null) ? lines : null;
+}
 
 export async function mockPriceCheck(body: unknown) {
   const parsed = priceCheckRequestSchema.safeParse(body);
   if (!parsed.success) return validationFailed("lines", "Dòng kiểm giá chưa hợp lệ.");
-  const quote = mockQuotes().find((item) =>
-    parsed.data.lines.every((input) => item.lines.some((line) => line.id === input.lineId)),
+  const lines = checkedLines(
+    parsed.data.pricingRequestId,
+    parsed.data.lines.map((input) => input.lineId),
   );
-  if (!quote) return fail(404, "PRICING_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu giá");
+  if (!lines) return fail(404, "PRICING_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu giá");
+  const request = mockPricingRequests().find((row) => row.id === parsed.data.pricingRequestId);
+  const quote = mockQuotes().find(
+    (item) => item.pricingRequest?.id === parsed.data.pricingRequestId,
+  );
+  const customerId =
+    typeof request?.customerId === "string" ? request.customerId : (quote?.customerId ?? "");
   const skuCartons = new Map<string, number>();
-  for (const line of quote.lines)
+  for (const line of lines)
     skuCartons.set(line.sku, (skuCartons.get(line.sku) ?? 0) + line.cartons);
-  const tiers = parsed.data.lines.map((input) => {
-    const line = quote.lines.find((item) => item.id === input.lineId)!;
+  const tiers = parsed.data.lines.map((input, index) => {
+    const line = lines[index] as CheckedLine;
     const reading = mockBandAt(line.sku, skuCartons.get(line.sku) ?? line.cartons);
     const unitPrice = input.cartonPrice === null ? null : input.cartonPrice / line.unitsPerCarton;
     return {
@@ -35,7 +89,7 @@ export async function mockPriceCheck(body: unknown) {
     };
   });
   return ok({
-    customerId: quote.customerId,
+    customerId,
     needsApproval: tiers.some((tier) => mockNeedsApproval(tier.verdict)),
     ready: tiers.every((tier) => tier.floorCartonPrice !== null),
     tiers,

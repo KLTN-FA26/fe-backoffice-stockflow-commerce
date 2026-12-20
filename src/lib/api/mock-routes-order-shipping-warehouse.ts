@@ -44,7 +44,7 @@ async function activeWarehouses() {
 
 function coverageOf(
   order: MockFlowOrder,
-  warehouse: { warehouseId: string; code: string } | undefined,
+  warehouse: { warehouseId: string; code: string; name?: string } | undefined,
 ) {
   const state = chosenShippingOf(order.orderId);
   const lines = order.lines.map((line) => {
@@ -55,6 +55,8 @@ function coverageOf(
     orderId: order.orderId,
     warehouseId: warehouse?.warehouseId ?? null,
     warehouseCode: warehouse?.code ?? null,
+    // BE `ShippingWarehouseService.Coverage` carries the name beside the code.
+    warehouseName: warehouse?.name ?? null,
     fullyHeld: lines.every((line) => line.shortCartons === 0),
     lines,
     batches: [],
