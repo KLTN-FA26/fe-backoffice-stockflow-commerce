@@ -4,6 +4,8 @@ import { cn } from "cn";
 
 import { Input } from "@/components/ui/input";
 
+import { useSuffixPadding } from "./use-suffix-padding";
+
 import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
 
 type NumberInputProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "inputMode"> & {
@@ -62,6 +64,7 @@ export function NumberInput({
     if (event.key === "ArrowUp" || event.key === "ArrowDown") event.preventDefault();
     onKeyDown?.(event);
   };
+  const { suffixRef, paddingStyle } = useSuffixPadding<HTMLSpanElement>(suffix);
   const input = (
     <Input
       autoComplete="off"
@@ -72,6 +75,7 @@ export function NumberInput({
       onChange={handleChange}
       onKeyDown={handleKeyDown}
       className={cn(suffix && "pr-9", className)}
+      style={suffix ? { ...props.style, ...paddingStyle } : props.style}
     />
   );
   if (!suffix) return input;
@@ -79,6 +83,7 @@ export function NumberInput({
     <div className="relative inline-block max-w-full">
       {input}
       <span
+        ref={suffixRef}
         aria-hidden
         className="text-ink-tertiary pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs"
       >
