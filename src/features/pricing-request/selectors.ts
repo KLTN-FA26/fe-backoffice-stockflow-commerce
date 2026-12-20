@@ -45,6 +45,19 @@ export function evenSplit(cartons: number, batches: number): number[] {
   return Array.from({ length: batches }, (_, index) => base + (index < rest ? 1 : 0));
 }
 
+/**
+ * Each batch's delivery date as the form shows it, one slot per batch: with several batches the first one IS the
+ * requested delivery date (BE `PricingRequest.requireDates`: "the first delivery date is the requested delivery date"),
+ * so the form keeps one value for both and never a second copy that could differ.
+ */
+export function batchDates(
+  form: Pick<PricingRequestFormValues, "batchCount" | "requestedDeliveryDate" | "deliveryDates">,
+): string[] {
+  return Array.from({ length: form.batchCount }, (_, at) =>
+    at === 0 ? (form.requestedDeliveryDate ?? "") : (form.deliveryDates[at] ?? ""),
+  );
+}
+
 /** Resize every line's batch split to `batches`, spreading again only a line whose split no longer fits. */
 export function resizeBatches(
   lines: readonly PricingRequestFormValues["lines"][number][],
@@ -63,7 +76,8 @@ export function formFromDraft(draft: PricingRequestDraft): PricingRequestFormVal
     customerId: draft.customerId,
     deliveryAddressId: draft.deliveryAddressId ?? "",
     batchCount,
-    requestedDeliveryDate: draft.requestedDeliveryDate ?? null,
+    // One value for "requested" and batch 1 (batchDates): a prefill naming only the dates starts from the first.
+    requestedDeliveryDate: draft.requestedDeliveryDate ?? draft.deliveryDates[0] ?? null,
     deliveryDates: draft.deliveryDates,
     salesNote: "",
     revisionReason: null,
@@ -107,7 +121,7 @@ export function formFromRequest(request: PricingRequest): PricingRequestFormValu
     customerId: request.customerId,
     deliveryAddressId: request.deliveryAddress.addressId,
     batchCount: request.batchCount,
-    requestedDeliveryDate: request.requestedDeliveryDate ?? null,
+    requestedDeliveryDate: request.requestedDeliveryDate ?? request.deliveryDates[0] ?? null,
     deliveryDates: request.deliveryDates,
     salesNote: request.salesNote ?? "",
     revisionReason: "",
@@ -129,7 +143,8 @@ export function bodyFromForm(form: PricingRequestFormValues): PricingRequestBody
   return {
     batchCount: form.batchCount,
     requestedDeliveryDate: form.requestedDeliveryDate || null,
-    deliveryDates: form.deliveryDates.filter(Boolean),
+    // The schema keeps the filled dates a prefix (no gap), so dropping the blanks keeps each date on its batch.
+    deliveryDates: batchDates(form).filter(Boolean),
     deliveryAddressId: form.deliveryAddressId,
     salesNote: form.salesNote.trim() || null,
     belowMoqNote: form.belowMoqNote.trim() || null,

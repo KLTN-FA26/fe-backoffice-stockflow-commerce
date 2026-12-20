@@ -10,7 +10,7 @@ import { FormField } from "@/components/shared/FormField";
 import { OptionCombobox } from "@/components/shared/OptionCombobox";
 import { Input } from "@/components/ui/input";
 
-import { resizeBatches } from "../../selectors";
+import { batchDates, resizeBatches } from "../../selectors";
 import { NoteFields } from "./NoteFields";
 
 import type { PricingRequestFormValues } from "../../input-schemas";
@@ -25,7 +25,10 @@ const ADDRESS_TEXT = {
   retry: F.retry,
 };
 
-/** Địa chỉ giao, số đợt (đổi số đợt chia lại dòng không còn khớp), ngày mong muốn, ngày từng đợt, ghi chú. */
+/**
+ * Địa chỉ giao, số đợt (đổi số đợt chia lại dòng không còn khớp), ngày giao: một đợt → "Ngày giao mong muốn"; nhiều đợt →
+ * ngày từng đợt, ngày đợt 1 chính là ngày mong muốn (BE `requireDates`). Ghi chú.
+ */
 export function DeliveryFields({
   form,
   errors,
@@ -97,36 +100,45 @@ export function DeliveryFields({
           }}
         />
       </FormField>
-      <FormField id="pricing-date" label={F.requestedDate} error={errors.requestedDeliveryDate}>
-        <DatePicker
+      {form.batchCount <= 1 ? (
+        <FormField
           id="pricing-date"
-          value={form.requestedDeliveryDate ?? ""}
-          clearable
-          quickKind="future"
-          onChange={(value) => onChange({ requestedDeliveryDate: value || null })}
-        />
-      </FormField>
-      {form.batchCount > 1 && (
+          label={F.requestedDate}
+          error={errors.requestedDeliveryDate ?? errors.deliveryDates}
+        >
+          <DatePicker
+            id="pricing-date"
+            value={form.requestedDeliveryDate ?? ""}
+            clearable
+            quickKind="future"
+            onChange={(value) => onChange({ requestedDeliveryDate: value || null })}
+          />
+        </FormField>
+      ) : (
+        // Several batches: batch 1's date is the requested date (one value, `batchDates`), so there is no second
+        // "requested" picker that could disagree with it.
         <FormField
           id="pricing-dates"
           label={F.deliveryDates}
-          error={errors.deliveryDates}
+          error={errors.deliveryDates ?? errors.requestedDeliveryDate}
           className="col-span-2"
         >
           <div className="flex flex-wrap gap-2">
-            {Array.from({ length: form.batchCount }, (_, batch) => (
+            {batchDates(form).map((day, batch) => (
               <DatePicker
                 key={batch}
+                id={batch === 0 ? "pricing-dates" : undefined}
                 aria-label={F.dateOf(batch + 1)}
                 className="w-44"
                 clearable
                 quickKind="future"
-                value={form.deliveryDates[batch] ?? ""}
+                value={day}
                 onChange={(value) => {
-                  const dates = Array.from(
-                    { length: form.batchCount },
-                    (_, at) => form.deliveryDates[at] ?? "",
-                  );
+                  if (batch === 0) {
+                    onChange({ requestedDeliveryDate: value || null });
+                    return;
+                  }
+                  const dates = batchDates(form);
                   dates[batch] = value;
                   onChange({ deliveryDates: dates });
                 }}

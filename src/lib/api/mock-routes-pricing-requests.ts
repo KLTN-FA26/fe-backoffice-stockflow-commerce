@@ -25,6 +25,7 @@ import { mockCostingLineIds, mockEnterCosts, resetMockCosting } from "./mock-cos
 import {
   ACTIONS_BY_STATUS,
   confirmMockPricingRequest,
+  mockBatchDatesRefusal,
   mockCustomerName,
   mockIso,
   mockPricingRequests,
@@ -55,6 +56,10 @@ const BASE = "/pricing-requests";
 const STEP_STATUS: Record<string, string> = { ROUTING: "AWAITING_ROUTE", COSTING: "AWAITING_COST" };
 const stateInvalid = () =>
   fail(409, "PRICING_REQUEST_STATE_INVALID", "The pricing request's status does not allow this");
+const batchesRefusal = (error: { field: string; message: string }) =>
+  fail(400, "PRICING_REQUEST_BATCHES_INVALID", error.message, [
+    { ...error, code: "PRICING_REQUEST_BATCHES_INVALID" },
+  ]);
 
 /** The request named by the path, its version checked and `action` allowed in its status. */
 /** The customer's default shipping address in the address book (BE `DeliveryAddressSnapshots.defaultShipping`). */
@@ -239,6 +244,8 @@ export function registerPricingRequestMockRoutes(): void {
         source: string;
         batchCount: number;
         lines: MockPricingRequest["lines"];
+        requestedDeliveryDate?: string | null;
+        deliveryDates?: string[];
         requotedFromQuoteId?: string | null;
         requotedFromOrderId?: string | null;
         belowMoqNote?: string | null;
@@ -246,6 +253,8 @@ export function registerPricingRequestMockRoutes(): void {
       if (!body.lines?.length) return fail(400, "PRICING_REQUEST_LINES_INVALID", "lines");
       const moqRefusal = belowMoqRefusal(body.lines, body.belowMoqNote);
       if (moqRefusal) return moqRefusal;
+      const datesRefusal = mockBatchDatesRefusal(body);
+      if (datesRefusal) return batchesRefusal(datesRefusal);
       const created = newMockPricingRequest({
         ...body,
         customerName: mockCustomerName(body.customerId),
@@ -273,10 +282,14 @@ export function registerPricingRequestMockRoutes(): void {
       const body = bodyOf(config) as {
         batchCount: number;
         lines: MockPricingRequest["lines"];
+        requestedDeliveryDate?: string | null;
+        deliveryDates?: string[];
         belowMoqNote?: string | null;
       };
       const moqRefusal = belowMoqRefusal(body.lines ?? [], body.belowMoqNote);
       if (moqRefusal) return moqRefusal;
+      const datesRefusal = mockBatchDatesRefusal(body);
+      if (datesRefusal) return batchesRefusal(datesRefusal);
       const next = newMockPricingRequest({
         ...body,
         customerId: String(request.customerId),

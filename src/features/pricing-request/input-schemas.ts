@@ -12,6 +12,8 @@ import { z } from "zod";
 
 import { toLocalIsoDate } from "@/lib/format/date";
 
+import { batchDates } from "./selectors";
+
 const E = PRICING_REQUEST_FORM_LABELS.errors;
 
 export const todayVn = () => toLocalIsoDate(new Date().toISOString());
@@ -35,7 +37,8 @@ export const formLineSchema = z.object({
 /**
  * QUYET-DINH 18/12 bước 2: số thùng, địa chỉ giao, số đợt và số thùng mỗi đợt đủ hết thì Sale mới chốt. BR (§2.5):
  * 1-20 đợt, 1-50 SKU mỗi SKU một dòng, mỗi dòng các đợt cộng đúng số thùng, không đợt nào trống trên mọi dòng, ngày
- * không ở quá khứ và tăng dần, tối đa bằng số đợt.
+ * không ở quá khứ và tăng dần, mỗi đợt một ngày, ngày đợt 1 là ngày giao mong muốn (điền liền từ đợt 1, không bỏ trống
+ * đợt giữa).
  */
 export const pricingRequestFormSchema = z
   .object({
@@ -73,15 +76,25 @@ export const pricingRequestFormSchema = z
           message: E.emptyBatch(batch + 1),
         });
     }
-    if (form.requestedDeliveryDate && !notPast(form.requestedDeliveryDate))
-      ctx.addIssue({ code: "custom", path: ["requestedDeliveryDate"], message: E.datePast });
-    const dates = form.deliveryDates.filter(Boolean);
-    if (dates.length > form.batchCount)
-      ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datesTooMany });
-    if (dates.some((day) => !notPast(day)))
-      ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datePast });
-    if (dates.some((day, index) => index > 0 && day <= dates[index - 1]))
-      ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datesOrder });
+    if (form.batchCount <= 1) {
+      if (form.requestedDeliveryDate && !notPast(form.requestedDeliveryDate))
+        ctx.addIssue({ code: "custom", path: ["requestedDeliveryDate"], message: E.datePast });
+    } else {
+      // Several batches: batch 1's date is the requested date (one value, see batchDates), every date on its batch's
+      // own picker, so each refusal is marked on the batch dates.
+      const slots = batchDates(form);
+      const lastFilled = slots.findLastIndex(Boolean);
+      const firstBlank = slots.indexOf("");
+      if (lastFilled > 0 && firstBlank === 0)
+        ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.dateFirst });
+      else if (firstBlank >= 0 && firstBlank < lastFilled)
+        ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datesGap });
+      const dates = slots.filter(Boolean);
+      if (dates.some((day) => !notPast(day)))
+        ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datePast });
+      if (dates.some((day, index) => index > 0 && day <= dates[index - 1]))
+        ctx.addIssue({ code: "custom", path: ["deliveryDates"], message: E.datesOrder });
+    }
     // HOP-DONG-API-L6 §F(1): dòng dưới MOQ không bị chặn nhưng phải ghi lý do (BE 400 PRICING_REQUEST_BELOW_MOQ_NOTE_REQUIRED)
     if (form.lines.some(belowMoq) && form.belowMoqNote.trim() === "")
       ctx.addIssue({ code: "custom", path: ["belowMoqNote"], message: E.belowMoqNoteRequired });

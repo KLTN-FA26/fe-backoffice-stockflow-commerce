@@ -30,13 +30,42 @@ function noProducerRefusal(error: unknown): string | null {
   return methods.length > 0 ? PRICING_FEASIBILITY_LABELS.noProducerFor(methods.join(", ")) : null;
 }
 
+const E = PRICING_REQUEST_FORM_LABELS.errors;
+
+/**
+ * 400 PRICING_REQUEST_BATCHES_INVALID bundles three causes (BE `PricingRequest.create`), told apart by the field it
+ * names: `batchCount` (1-20 batches), `deliveryDates` (one per batch, going up, the first the requested date - one
+ * code, told apart only by English text, so one neutral sentence), `lines[i].batchCartons` / `batches[k]`
+ * (`DeliveryBatchSplit`: the line's batches add up to its cartons, no batch empty). Keys are the form's (`lines.0.x`).
+ */
+function batchFieldErrors(error: ApiError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const field of Object.keys(error.fieldErrors ?? {})) {
+    const key = field.replace(/\[(\d+)\]/g, ".$1");
+    if (key === "batchCount") out[key] = E.batchCount;
+    else if (key === "deliveryDates") out[key] = E.datesInvalid;
+    else if (/^lines\.\d+\.batchCartons$/.test(key)) out[key] = E.batchSum;
+    else if (/^batches\.\d+$/.test(key)) out[key] = E.emptyBatch(Number(key.split(".")[1]) + 1);
+  }
+  return out;
+}
+
+function batchRefusal(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "PRICING_REQUEST_BATCHES_INVALID") return null;
+  const first = Object.values(batchFieldErrors(error))[0];
+  return first ? `${first}.` : null;
+}
+
 export const pricingErrorMessage = (error: unknown): string =>
   noProducerRefusal(error) ??
+  batchRefusal(error) ??
   localizedServerErrorMessage(error, {}, undefined, PRICING_REQUEST_ERROR_MESSAGES);
 
-/** Lỗi BE gắn vào ô của form (HOP-DONG-API-L6 §F(1): `belowMoqNote`); mã khác → không ô nào. */
+/** Lỗi BE gắn vào ô của form (HOP-DONG-API-L6 §F(1): `belowMoqNote`; đợt giao: `batchFieldErrors`); mã khác → không ô nào. */
 export function pricingFieldErrors(error: unknown): Record<string, string> {
   if (error instanceof ApiError && error.code === "PRICING_REQUEST_BELOW_MOQ_NOTE_REQUIRED")
-    return { belowMoqNote: PRICING_REQUEST_FORM_LABELS.errors.belowMoqNoteRequired };
+    return { belowMoqNote: E.belowMoqNoteRequired };
+  if (error instanceof ApiError && error.code === "PRICING_REQUEST_BATCHES_INVALID")
+    return batchFieldErrors(error);
   return {};
 }

@@ -85,6 +85,7 @@ export function newMockPricingRequest(input: {
   lines: { sku: string; cartons: number; batchCartons: number[]; unitsPerCarton?: number }[];
   revisionOf?: MockPricingRequest;
   deliveryDates?: string[];
+  requestedDeliveryDate?: string | null;
   salesNote?: string | null;
 }): MockPricingRequest {
   sequence += 1;
@@ -103,7 +104,8 @@ export function newMockPricingRequest(input: {
     customerName: input.customerName,
     customerCode: "KH-MOCK",
     batchCount: input.batchCount,
-    requestedDeliveryDate: null,
+    // As the BE keeps it: the first delivery date is the requested delivery date.
+    requestedDeliveryDate: input.requestedDeliveryDate ?? input.deliveryDates?.[0] ?? null,
     deliveryDates: input.deliveryDates ?? [],
     deliveryAddress: deliveryOf(input.customerId),
     salesNote: input.salesNote ?? null,
@@ -252,3 +254,25 @@ export function costMockPricingRequest(id: string) {
 
 export const mockIso = iso;
 export const mockUser = user;
+
+/**
+ * 400 PRICING_REQUEST_BATCHES_INVALID as the BE names it (`PricingRequest.requireDates`): the dates go up, at most one per
+ * batch, the first the requested delivery date; the field is `deliveryDates`. Null when they hold.
+ */
+export function mockBatchDatesRefusal(body: {
+  batchCount: number;
+  requestedDeliveryDate?: string | null;
+  deliveryDates?: string[];
+}) {
+  const dates = body.deliveryDates ?? [];
+  if (dates.length === 0) return null;
+  const message =
+    dates.length > body.batchCount
+      ? "At most one delivery date per batch"
+      : dates.some((day, at) => at > 0 && day <= dates[at - 1]!)
+        ? "The delivery dates go up, each once"
+        : dates[0] !== body.requestedDeliveryDate
+          ? "The first delivery date is the requested delivery date"
+          : null;
+  return message ? { field: "deliveryDates", message } : null;
+}

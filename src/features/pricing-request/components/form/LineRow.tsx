@@ -18,7 +18,10 @@ const NUM = "font-[family-name:var(--font-mono)] tabular-nums";
 const INPUT = `${NUM} h-9 text-right`;
 const toInt = (value: string) => (value === "" ? 0 : Number(value.replace(/\D/g, "")));
 
-/** One line of the form: cartons (spread evenly over the batches when typed) and each batch's cartons. */
+/**
+ * One line of the form: cartons (spread evenly over the batches when typed) and each batch's cartons (the line's
+ * cartons follow their sum), so the two never disagree.
+ */
 export function LineRow({
   line,
   batchCount,
@@ -73,13 +76,13 @@ export function LineRow({
               inputMode="numeric"
               // Empty at 0, as "Số thùng" is: a blank cell reads as "nothing typed", the same everywhere.
               value={line.batchCartons[batch] ? String(line.batchCartons[batch]) : ""}
-              onChange={(event) =>
-                onChange({
-                  batchCartons: line.batchCartons.map((value, at) =>
-                    at === batch ? toInt(event.target.value) : value,
-                  ),
-                })
-              }
+              onChange={(event) => {
+                const batchCartons = line.batchCartons.map((value, at) =>
+                  at === batch ? toInt(event.target.value) : value,
+                );
+                // The line's cartons are the batches' sum (BE DeliveryBatchSplit rule 2): never typed twice.
+                onChange({ batchCartons, cartons: batchCartons.reduce((sum, n) => sum + n, 0) });
+              }}
             />
           </td>
         ))}
