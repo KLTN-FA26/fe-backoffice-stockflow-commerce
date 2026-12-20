@@ -47,7 +47,14 @@ export function FormField({
   children,
 }: FormFieldProps) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
+    <div
+      className={cn(
+        "flex min-w-0 flex-col gap-1",
+        // A date field that shows why its typed text was not taken says it better than "Chọn ngày": one line, not two.
+        "[&:has([data-date-reason])>[data-field-error]]:hidden",
+        className,
+      )}
+    >
       <label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {label}{" "}
         {required && (
@@ -64,7 +71,7 @@ export function FormField({
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-danger text-xs" role="alert">
+        <p id={`${id}-error`} data-field-error className="text-danger text-xs" role="alert">
           {error}
         </p>
       )}

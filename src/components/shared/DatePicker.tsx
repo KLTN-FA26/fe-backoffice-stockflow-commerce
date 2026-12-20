@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "cn";
 import { format, isValid, parseISO } from "date-fns";
 import { CalendarIcon } from "lucide-react";
@@ -46,6 +46,16 @@ interface DatePickerProps {
   placeholder?: string;
   /** Cho xoá về "" (ô lọc). Ô bắt buộc thì để `false` — bấm lại ngày đang chọn không bỏ chọn. */
   clearable?: boolean;
+  /**
+   * Ô FORM không bắt buộc: xoá được như ô lọc (nút "Xoá ngày", bấm lại ngày đang chọn), nhưng chữ gõ chưa nhận được xử lý
+   * như ô bắt buộc — báo "" cho form, giữ chữ và lý do. Form chặn lưu bằng `onRejectedChange`, vì "" ở ô này là hợp lệ.
+   */
+  optional?: boolean;
+  /**
+   * Báo khi ô đang giữ chữ gõ chưa nhận được (dở, ngày không có thật, ngoài `min`–`max`) và khi hết: `true` lúc bắt đầu,
+   * `false` lúc chữ được nhận / xoá / ô rời khỏi màn. Form dùng để không lưu khi người dùng thấy một ngày mà form chỉ có "".
+   */
+  onRejectedChange?: (rejected: boolean) => void;
   /**
    * Nút chọn nhanh trong lịch (vd "Hết hạn báo giá"). Bỏ trống → chọn bộ theo ngữ cảnh `quickKind`; nút nào nằm ngoài
    * `min`–`max` thì không hiện.
@@ -96,7 +106,8 @@ function defaultQuickDates(today: string, kind: "past" | "future"): QuickDate[] 
  *
  * Chữ gõ không nhận được (dở, ngày không có thật, ngoài `min`–`max`, ngoài khoảng năm của lịch): ô hiện lý do bằng chữ
  * và đỏ viền. Ô BẮT BUỘC báo "" cho form (form tự báo thiếu ngày — không bao giờ gửi một ngày cũ mà người dùng không
- * chọn) và giữ chữ đã gõ sau khi rời ô; ô lọc `clearable` giữ nguyên bộ lọc đang áp và trả về bộ lọc khi rời ô.
+ * chọn) và giữ chữ đã gõ sau khi rời ô; ô lọc `clearable` giữ nguyên bộ lọc đang áp và trả về bộ lọc khi rời ô. Ô form
+ * không bắt buộc (`optional`) làm như ô bắt buộc — "" ở đó lại hợp lệ, nên form nghe `onRejectedChange` để chặn lưu.
  */
 export function DatePicker({
   value,
@@ -105,6 +116,8 @@ export function DatePicker({
   max,
   placeholder = L.placeholder,
   clearable = false,
+  optional = false,
+  onRejectedChange,
   quickDates,
   quickKind,
   className,
@@ -137,6 +150,10 @@ export function DatePicker({
   const kind = quickKind ?? (max && max <= today ? "past" : "future");
   const quick = (quickDates ?? defaultQuickDates(today, kind)).filter((q) => inRange(q.value));
 
+  // Ô lọc giữ bộ lọc đang áp khi chữ gõ chưa nhận được; ô form (bắt buộc hay `optional`) báo "" và giữ chữ.
+  const keepsApplied = clearable && !optional;
+  const canClear = clearable || optional;
+
   const text = draft ?? isoToDateText(value);
   const typedFull = draft !== null && draft.length === FULL_DATE_LENGTH;
   const typedDay = typedFull ? parseDateInput(draft, years) : null;
@@ -149,6 +166,17 @@ export function DatePicker({
     if (!typedFull && blurred) return L.incomplete;
     return null;
   })();
+  // Chữ đang hiện mà form không có: dở, không có thật, hay ngoài khoảng (lý do của chữ dở chỉ hiện sau khi rời ô).
+  const rejected = draft !== null && draft !== "" && !(typedDay !== null && inRange(typedDay));
+  const rejectedListener = useRef(onRejectedChange);
+  useEffect(() => {
+    rejectedListener.current = onRejectedChange;
+  });
+  useEffect(() => {
+    if (!rejected) return;
+    rejectedListener.current?.(true);
+    return () => rejectedListener.current?.(false);
+  }, [rejected]);
 
   const report = (next: string) => {
     setSynced(next);
@@ -176,7 +204,7 @@ export function DatePicker({
     }
     // Gõ dở / ngày không có thật / ngoài khoảng: ô BẮT BUỘC báo rỗng cho form (form tự kêu thiếu ngày, không bao giờ
     // gửi ngày cũ mà người dùng không chọn); ô lọc `clearable` giữ nguyên bộ lọc đang áp.
-    if (!clearable) report("");
+    if (!keepsApplied) report("");
   };
 
   return (
@@ -206,7 +234,7 @@ export function DatePicker({
             setBlurred(true);
             // Ô bắt buộc giữ chữ dở để người dùng thấy mình đã gõ gì và vì sao chưa nhận; ô lọc trả về bộ lọc đang áp.
             // Một ngày có thật mà ngoài min–max cũng là chữ chưa nhận: giữ lại cùng lý do, không xoá trắng ô.
-            if (clearable || (typedDay !== null && inRange(typedDay))) setDraft(null);
+            if (keepsApplied || (typedDay !== null && inRange(typedDay))) setDraft(null);
             onBlur?.();
           }}
           aria-label={ariaProps["aria-label"]}
@@ -251,7 +279,7 @@ export function DatePicker({
               autoFocus
               onSelect={(date) => {
                 if (date) commit(format(date, ISO_DATE));
-                else if (clearable) commit("");
+                else if (canClear) commit("");
                 else setOpen(false);
               }}
             />
@@ -267,7 +295,7 @@ export function DatePicker({
                   {q.label}
                 </Button>
               ))}
-              {clearable && (
+              {canClear && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -284,7 +312,8 @@ export function DatePicker({
         </Popover>
       </div>
       {reason && (
-        <p id={reasonId} className="text-danger mt-1 text-xs">
+        // `data-date-reason`: FormField hides its own message under the field while this one is shown (one line, not two).
+        <p id={reasonId} data-date-reason className="text-danger mt-1 text-xs">
           {reason}
         </p>
       )}
