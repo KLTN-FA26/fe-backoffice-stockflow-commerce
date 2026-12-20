@@ -67,7 +67,7 @@ export function CartonPriceCell({
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            suffix="đ"
+            suffix="₫"
             aria-label={`${P.label} dòng ${index + 1}`}
             {...fieldA11y(id, error, unit !== null || !!near)}
             aria-describedby={

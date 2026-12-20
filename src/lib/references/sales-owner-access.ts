@@ -99,7 +99,7 @@ export function salesOwnerAccessOf(
     ownerName,
     mine: isOwner || isCover,
     mayAct,
-    blockedReason: mayAct ? null : ownedByOtherSentence(ownerName),
+    blockedReason: mayAct ? null : ownerName ? L.blockedBy(ownerName) : L.blockedByUnnamed,
     coverNote,
   };
 }

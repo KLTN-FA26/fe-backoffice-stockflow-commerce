@@ -28,7 +28,7 @@ describe("tài khoản demo nhận đúng quyền seed BE (vòng kiểm 3 — S1
     expect(mockGrantsOf("USER-SALE-01").has(CUSTOMER_ADDRESS_PERMISSIONS.read)).toBe(true);
   });
 
-  it("ai thêm / sửa được đơn vị sản xuất thì gọi được gợi ý địa chỉ (địa chỉ chọn từ Goong)", async () => {
+  it("ai thêm / sửa được xưởng in thì gọi được gợi ý địa chỉ (địa chỉ chọn từ Goong)", async () => {
     expect(mockGrantsOf("USER-PC-01").has(ADDRESS_SUGGESTION_PERMISSIONS.read)).toBe(true);
     const editors = (await getMockStaffUsers())
       .map((user) => mockGrantsOf(user.userId))

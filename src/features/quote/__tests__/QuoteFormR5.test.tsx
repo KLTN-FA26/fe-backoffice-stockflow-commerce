@@ -71,7 +71,7 @@ describe("Quote form — round 5", () => {
     renderEdit({}, {}, true);
     const table = await screen.findByRole("table", { name: "Các dòng báo giá" });
     expect(
-      within(table).getByRole("columnheader", { name: "Giá / thùng (đ) (bắt buộc)" }),
+      within(table).getByRole("columnheader", { name: "Giá / thùng (₫) (bắt buộc)" }),
     ).toBeVisible();
     expect(within(table).getByRole("columnheader", { name: "Giá sàn" })).toBeVisible();
     expect(within(table).getByRole("columnheader", { name: "Giá đề xuất" })).toBeVisible();

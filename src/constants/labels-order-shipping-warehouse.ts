@@ -53,8 +53,7 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   },
   dialog: {
     title: "Chọn kho xuất",
-    description: (orderNumber: string) =>
-      `Chọn kho xuất hàng của đơn ${orderNumber}. Hệ thống giữ ở kho này nguyên thùng, phần đang có sẵn; phần thiếu được giữ tiếp khi hàng nhập kho. Kho đầu danh sách là kho hệ thống gợi ý.`,
+    description: (orderNumber: string) => `Đơn ${orderNumber}`,
     loading: "Đang tải danh sách kho…",
     failed: "Không tải được danh sách kho.",
     empty: "Chưa có kho nào đang hoạt động.",
@@ -82,7 +81,7 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
      * Cảnh báo duy nhất khi phần phải sản xuất có thể không vừa chỗ trống (BE `exceedsProjected` / `exceedsIfAllApproved`)
      * — chỉ cảnh báo, vẫn chọn được (BR-25, KE-HOACH §5.1).
      */
-    capacityWarning: "Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn",
+    capacityWarning: "Kho có thể thiếu chỗ",
     singleHint: "Kho này được giữ hàng cho đơn ngay khi chọn.",
     /** Kho chọn khác kho của báo giá (quyết định chủ dự án 2026-12-06): chỉ nhắc, phí không đổi, không cần lý do. */
     quotedFee: (warehouseName: string) => `Phí đã tính theo kho ${warehouseName}`,

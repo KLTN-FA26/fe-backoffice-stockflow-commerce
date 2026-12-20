@@ -238,9 +238,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(hn.querySelector("details")).toHaveTextContent("CUP-12OZ-ACME: 3/8 thùng");
     expect(hn.querySelector("details")).toHaveTextContent("Cần cho phần phải sản xuất1,25 m³");
     // Hai cờ (exceedsProjected + exceedsIfAllApproved) → MỘT câu, ngoài "Chi tiết", không chặn.
-    expect(
-      within(hn).getAllByText("Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn"),
-    ).toHaveLength(1);
+    expect(within(hn).getAllByText("Kho có thể thiếu chỗ")).toHaveLength(1);
     expect(hn.querySelector("details")).not.toHaveTextContent(/không đủ chỗ/);
     expect(within(hn).getByRole("radio")).toBeEnabled();
   });
@@ -272,9 +270,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     const { dialog } = await openDialog();
     expect(within(dialog).queryByText(/m³/)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Còn trống dự kiến/)).not.toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn"),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Kho có thể thiếu chỗ")).toBeInTheDocument();
   });
 
   it.each([

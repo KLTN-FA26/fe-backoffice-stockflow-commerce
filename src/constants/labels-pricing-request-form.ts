@@ -21,7 +21,7 @@ export const PRICING_REQUEST_FORM_LABELS = {
   retry: "Thử lại",
   batchCount: "Số đợt giao",
   requestedDate: "Ngày giao mong muốn",
-  deliveryDates: "Ngày từng đợt",
+  deliveryDates: "Ngày giao từng đợt",
   dateOf: (no: number) => `Đợt ${no}`,
   salesNote: "Ghi chú cho Điều phối",
   customerNote: "Khách ghi",
@@ -48,7 +48,7 @@ export const PRICING_REQUEST_FORM_LABELS = {
   /** HOP-DONG-API-L6 §F(1): dòng dưới MOQ (`lines[].moq`) → bắt buộc ghi chú. */
   belowMoq: "Dưới tối thiểu",
   belowMoqNote: "Lý do dưới tối thiểu",
-  submit: "Chốt và chuyển",
+  submit: "Chốt, gửi Điều phối",
   submitRevision: "Gửi lại",
   cancel: "Huỷ",
   submitting: "Đang gửi…",
@@ -92,7 +92,8 @@ export const PRICING_FEASIBILITY_LABELS = {
   noProducer: "Chưa có xưởng",
   confirmed: "Đã xác nhận",
   /** 409 PRICING_REQUEST_NO_PRODUCER: `details.lines[].methodCode`, one sentence. */
-  noProducerFor: (methods: string) => `Chưa có xưởng in được phương pháp ${methods}. Trả lại Sale.`,
+  noProducerFor: (methods: string) =>
+    `Chưa có xưởng in được phương pháp ${methods}. Trả lại Sales.`,
   errors: { noteMax: "Tối đa 1000 ký tự" },
 } as const;
 
@@ -106,9 +107,9 @@ export const PRICING_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = 
   PRICING_REQUEST_ADDRESS_INVALID: "Địa chỉ giao chưa đủ thông tin.",
   PRICING_REQUEST_REVISION_NOT_ALLOWED: "Báo giá đã gửi khách: rút báo giá trước khi sửa yêu cầu.",
   PRICING_REQUEST_NOT_COSTED: "Yêu cầu chưa có giá vốn.",
-  PRICING_REQUEST_NO_PRODUCER: "Chưa có xưởng in được phương pháp của một dòng. Trả lại Sale.",
+  PRICING_REQUEST_NO_PRODUCER: "Chưa có xưởng in được phương pháp của một dòng. Trả lại Sales.",
   PRICING_COSTS_INCOMPLETE: "Nhập giá vốn cho mọi dòng.",
-  CUSTOMER_OWNED_BY_OTHER_SALES: "Khách do Sale khác phụ trách.",
+  CUSTOMER_OWNED_BY_OTHER_SALES: "Khách do Sales khác phụ trách.",
   CUSTOMER_NOT_ACTIVE: "Khách đang ngừng.",
   SKU_NOT_ACTIVE: "Có SKU đã ngừng.",
   OPTIMISTIC_LOCK: "Dữ liệu vừa đổi, đã tải lại.",

@@ -39,7 +39,7 @@ export function QuoteLinesHead({ wideLead = false }: { wideLead?: boolean }) {
         </th>
         {/* EditQuote (§6.2): every line carries one carton price. */}
         <th scope="col" className={`${HEAD} w-52 text-right`}>
-          {`${QUOTE_FORM_LABELS.cartonPrice.label} (đ)`}
+          {`${QUOTE_FORM_LABELS.cartonPrice.label} (₫)`}
           <Required />
         </th>
         <th scope="col" className={`${HEAD} w-28 text-right`}>

@@ -26,7 +26,7 @@ const REQUEST_ID = "0q000000-0000-7000-8000-000000000002";
 const CUSTOMER_ID = "0c000000-0000-7000-8000-000000000009";
 const OWNER_URL = `/customers/${CUSTOMER_ID}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
-const BLOCKED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
 const LIST = "/design-project-quote-requests";
 const CREATE = "Chốt yêu cầu — Bộ ly Tết";
 

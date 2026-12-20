@@ -53,8 +53,8 @@ describe("ProductionOrderList — nút Lập Đơn sản xuất (docs 17 §4.3 b
   });
 });
 
-describe("ProductionOrderList — đơn vị sản xuất theo production-dispatch:READ (HOP-DONG-API-1 §C-G G-2)", () => {
-  it("Sale: không cột đơn vị sản xuất, producerId trên URL không gửi lên BE (BE trả 403)", async () => {
+describe("ProductionOrderList — xưởng in theo production-dispatch:READ (HOP-DONG-API-1 §C-G G-2)", () => {
+  it("Sale: không cột xưởng in, producerId trên URL không gửi lên BE (BE trả 403)", async () => {
     const row = productionOrder({ producerId: null, producerName: null, producerCode: null });
     const { get } = setup(PRODUCTION_ACTORS.sales, `?producerId=${PRODUCER_ID}`, [row]);
     expect(await screen.findByText(row.code)).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("ProductionOrderList — đơn vị sản xuất theo production-dispat
     expect(lastListParams(get)?.producerId).toBeUndefined();
   });
 
-  it("Điều phối sản xuất: có cột đơn vị sản xuất và lọc producerId theo URL", async () => {
+  it("Điều phối sản xuất: có cột xưởng in và lọc producerId theo URL", async () => {
     const row = productionOrder({ producerName: "In Minh Phát", producerCode: "IN-MINHPHAT" });
     const { get } = setup(PRODUCTION_ACTORS.coordinator, `?producerId=${PRODUCER_ID}`, [row]);
     expect(

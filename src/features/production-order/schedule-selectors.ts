@@ -1,10 +1,6 @@
 /** Selector thuần của lịch sản xuất (kltn-docs 17 §4.12) — không side effect. */
 
-import {
-  ORDER_HOLD_REASON_LABELS,
-  ORDER_NEXT_STEP_STRIP_LABELS,
-  PRODUCTION_LABELS,
-} from "@/constants";
+import { ORDER_HOLD_REASON_LABELS, PRODUCTION_LABELS } from "@/constants";
 
 import type { DelayAlertType } from "@/constants";
 import type { DelayFlag, ScheduledProductionOrder, ShortDeliveryBatch } from "./schedule-schemas";
@@ -33,7 +29,8 @@ export function batchDrawBlockReason(batch: ShortDeliveryBatch): string | null {
       : null;
     return PRODUCTION_LABELS.drawUp.held(label);
   }
-  return batch.shippingWarehouseId ? null : ORDER_NEXT_STEP_STRIP_LABELS.chooseWarehouse.waiting;
+  // Read by the coordinator, who chooses the warehouse: say what to do, never "wait for the coordinator".
+  return batch.shippingWarehouseId ? null : PRODUCTION_LABELS.drawUp.chooseWarehouse;
 }
 
 const DAY_MS = 86_400_000;

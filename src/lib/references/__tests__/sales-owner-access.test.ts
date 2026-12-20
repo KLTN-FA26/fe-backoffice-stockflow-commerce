@@ -20,7 +20,9 @@ const owned = (salesOwnerId: string, extra: Record<string, unknown> = {}) =>
     state: "ASSIGNED",
     ...extra,
   });
-const BLOCKED = "Khách này do Trần Văn Sales phụ trách. Nhờ Trần Văn Sales hoặc Sales Manager.";
+/** The note under a disabled action; a refusal (BE 409) keeps the full sentence. */
+const BLOCKED = "Do Trần Văn Sales phụ trách";
+const REFUSED = "Khách này do Trần Văn Sales phụ trách. Nhờ Trần Văn Sales hoặc Sales Manager.";
 
 describe("salesOwnerAccessOf — BR-S12 strict mode (mirror of BE SalesOwnership.mayActFor)", () => {
   it("BR-S12: another Sales' customer → may not act, with the reason naming the owner", () => {
@@ -99,7 +101,7 @@ describe("salesOwnerErrorMessage — BE error codes", () => {
 
   it("CUSTOMER_OWNED_BY_OTHER_SALES: the name the screen knows wins", () => {
     expect(salesOwnerErrorMessage(error("CUSTOMER_OWNED_BY_OTHER_SALES"), "Trần Văn Sales")).toBe(
-      BLOCKED,
+      REFUSED,
     );
   });
 
@@ -108,7 +110,7 @@ describe("salesOwnerErrorMessage — BE error codes", () => {
       salesOwnerErrorMessage(
         error("CUSTOMER_OWNED_BY_OTHER_SALES", "x", { salesOwnerName: "Trần Văn Sales" }),
       ),
-    ).toBe(BLOCKED);
+    ).toBe(REFUSED);
   });
 
   it("CUSTOMER_OWNED_BY_OTHER_SALES: else the BE's own Vietnamese sentence, else a generic one", () => {

@@ -32,7 +32,7 @@ export const PRODUCER_STATUS_LABELS = {
 } as const satisfies Record<ProducerStatus, string>;
 
 export const REPRINT_REASON_LABELS = {
-  PRINT_DEFECT: "Lỗi in của đơn vị sản xuất",
+  PRINT_DEFECT: "Lỗi in của xưởng in",
   CUSTOMER_CHANGE: "Khách đổi ý",
 } as const satisfies Record<ReprintReason, string>;
 
@@ -60,22 +60,22 @@ export const DELAY_ALERT_DESCRIPTIONS = {
 export const PRODUCTION_LABELS = {
   navGroup: "Sản xuất",
   producer: {
-    pageTitle: "Đơn vị sản xuất",
-    searchPlaceholder: "Tìm theo mã hoặc tên đơn vị sản xuất",
-    create: "Thêm đơn vị sản xuất",
-    noun: "đơn vị sản xuất",
+    pageTitle: "Xưởng in",
+    searchPlaceholder: "Tìm theo mã hoặc tên xưởng in",
+    create: "Thêm xưởng in",
+    noun: "xưởng in",
     all: "Tất cả",
     statusFilter: "Trạng thái",
     summarySearch: "Tìm kiếm chính",
-    emptyTitle: "Chưa có đơn vị sản xuất",
-    emptyDescription: "Thêm xưởng hoặc đối tác in để lập đơn sản xuất cho phần thiếu của đơn bán.",
-    errorCopy: errorCopy("Đơn vị sản xuất", "đơn vị sản xuất"),
+    emptyTitle: "Chưa có xưởng in",
+    emptyDescription: "Thêm xưởng in đầu tiên.",
+    errorCopy: errorCopy("Xưởng in", "xưởng in"),
     column: {
       code: "Mã",
       name: "Tên",
       channel: "Kênh nhận đơn",
       contact: "Liên hệ",
-      leadDays: "Thời gian SX chuẩn",
+      leadDays: "Thời gian sản xuất chuẩn",
       status: "Trạng thái",
       actions: "Thao tác",
     },
@@ -84,17 +84,16 @@ export const PRODUCTION_LABELS = {
     noAddress: "Chưa có địa chỉ",
     edit: "Sửa",
     rowActions: (code: string) => `Thao tác — ${code}`,
-    createAria: "Tạo mới đơn vị sản xuất",
-    createTooltip: "Thêm xưởng hoặc đối tác in",
-    createDenied: "Bạn không có quyền thêm đơn vị sản xuất",
+    createAria: "Tạo mới xưởng in",
+    createTooltip: "Thêm xưởng in",
+    createDenied: "Bạn không có quyền thêm xưởng in",
     optionSearch: "Tìm…",
     optionEmpty: "Không có lựa chọn",
     form: {
-      createTitle: "Thêm đơn vị sản xuất",
-      editTitle: "Sửa đơn vị sản xuất",
-      createDescription:
-        "Xưởng hoặc đối tác in nhận Đơn sản xuất cho phần hàng còn thiếu của đơn bán.",
-      editDescription: "Mã không đổi được sau khi tạo.",
+      createTitle: "Thêm xưởng in",
+      editTitle: "Sửa xưởng in",
+      createDescription: "Xưởng của công ty",
+      editDescription: "Mã cố định",
       submitCreate: "Thêm",
       submitEdit: "Lưu",
       code: "Mã",
@@ -112,19 +111,19 @@ export const PRODUCTION_LABELS = {
       note: "Ghi chú",
       notePlaceholder: "Năng lực, mặt hàng nhận in, lưu ý khi đặt…",
       status: "Trạng thái",
-      statusHint: "Ngừng dùng: không nhận đơn sản xuất mới; đơn đang mở vẫn chạy tiếp",
-      groupIdentity: "Thông tin đơn vị",
+      statusHint: "Ngừng dùng: không nhận đơn mới",
+      groupIdentity: "Thông tin xưởng",
       groupReceiving: "Nhận đơn sản xuất",
       groupContact: "Liên hệ",
-      channelEmailHint: "Hệ thống tự gửi phiếu sản xuất tới email bên dưới khi gửi đơn",
-      channelPdfHint: "Điều phối sản xuất tải phiếu PDF và tự giao cho đơn vị",
+      channelEmailHint: "Tự gửi phiếu qua email",
+      channelPdfHint: "Tải phiếu PDF",
     },
     validation: {
-      codeRequired: "Nhập mã đơn vị sản xuất",
+      codeRequired: "Nhập mã xưởng in",
       codeFormat: `Mã ${LIMITS.producerCodeMin}–${LIMITS.producerCodeMax} ký tự, bắt đầu bằng chữ hoặc số, chỉ gồm chữ, số, '-' hoặc '_'`,
-      nameRequired: "Nhập tên đơn vị sản xuất",
+      nameRequired: "Nhập tên xưởng in",
       nameMax: `Tên tối đa ${LIMITS.producerNameMax} ký tự`,
-      addressRequired: "Nhập địa chỉ đơn vị sản xuất",
+      addressRequired: "Nhập địa chỉ xưởng in",
       addressPick: "Chọn từ gợi ý",
       addressMax: `Địa chỉ tối đa ${LIMITS.producerAddressMax} ký tự`,
       contactNameMax: `Tối đa ${LIMITS.contactNameMax} ký tự`,
@@ -145,7 +144,7 @@ export const PRODUCTION_LABELS = {
     drawUpFromOrder: "Lập đơn sản xuất",
     all: "Tất cả",
     statusFilter: "Trạng thái",
-    producerFilter: "Đơn vị sản xuất",
+    producerFilter: "Xưởng in",
     warehouseFilter: "Kho nhận",
     /** Chip lọc theo id khi không đọc được danh mục và chưa có dòng nào mang tên — không hiện mảnh UUID (#286). */
     pickedFilter: "Đã chọn",
@@ -158,7 +157,7 @@ export const PRODUCTION_LABELS = {
     errorCopy: errorCopy("Đơn sản xuất", "Đơn sản xuất"),
     column: {
       code: "Mã",
-      producer: "Đơn vị sản xuất",
+      producer: "Xưởng in",
       warehouse: "Kho nhận",
       needBy: "Ngày cần hàng",
       expected: "Dự kiến xong",
@@ -174,7 +173,7 @@ export const PRODUCTION_LABELS = {
     salesOrder: "Đơn bán",
     deliveryBatch: "Đợt giao",
     customer: "Khách hàng",
-    producer: "Đơn vị sản xuất",
+    producer: "Xưởng in",
     warehouse: "Kho nhận",
     needBy: "Ngày cần hàng",
     expected: "Ngày hoàn thành dự kiến",
@@ -190,7 +189,7 @@ export const PRODUCTION_LABELS = {
     approvedBy: "Người duyệt (trước 2026-11-20)",
     submittedAt: "Gửi duyệt lúc",
     approvedAt: "Duyệt lúc",
-    sentAt: "Gửi đơn vị sản xuất lúc",
+    sentAt: "Gửi xưởng in lúc",
     acceptanceNote: "Ghi chú khi nhận đơn",
     productionStartedAt: "Bắt đầu sản xuất lúc",
     returnedReason: "Lý do về nháp (trước 2026-11-20)",
@@ -231,7 +230,7 @@ export const PRODUCTION_LABELS = {
       `${received} / ${total} thùng · ${pct}%`,
     daysLeft: (n: number) => (n >= 0 ? `còn ${n} ngày` : `quá ${-n} ngày`),
     expectedLate: (n: number) => `trễ ${n} ngày so với ngày cần`,
-    sentAtShort: "Gửi đơn vị lúc",
+    sentAtShort: "Gửi xưởng lúc",
     producerContact: "Liên hệ",
     notes: "Ghi chú & lý do",
     lineRemaining: "Còn thiếu",
@@ -243,7 +242,7 @@ export const PRODUCTION_LABELS = {
     tabs: {
       label: "Thông tin thêm của đơn sản xuất",
       samples: "Vòng mẫu in",
-      dispatch: "Gửi đơn vị",
+      dispatch: "Gửi xưởng",
       receipts: "Phiếu nhập",
       history: "Lịch sử",
     },
@@ -265,7 +264,7 @@ export const PRODUCTION_LABELS = {
     receiptsError: "Không tải được phiếu nhập.",
   },
   dispatch: {
-    title: "Gửi cho đơn vị sản xuất",
+    title: "Gửi cho xưởng in",
     channel: "Kênh",
     slip: "Phiếu PDF",
     slipCreated: (at: string) => `xuất lúc ${at}`,
@@ -283,7 +282,7 @@ export const PRODUCTION_LABELS = {
       status: "Kết quả",
     },
     resend: "Gửi lại mail",
-    resendConfirm: "Gửi lại mail cho đơn vị sản xuất?",
+    resendConfirm: "Gửi lại mail cho xưởng in?",
     resendDescription:
       "Hệ thống gửi lại thư mới nhất (đơn hoặc thông báo mẫu đã duyệt) kèm link tải mới. Chỉ dùng khi thư trước gửi lỗi, địa chỉ vừa sửa hoặc link đã hết hạn.",
     message: {
@@ -300,23 +299,23 @@ export const PRODUCTION_LABELS = {
     } as Readonly<Record<string, string>>,
     attempt: (n: number, generation: number) =>
       generation > 0 ? `Lần ${n} · gửi lại #${generation}` : `Lần ${n}`,
-    pdfChannelHint: "Kênh PDF: tải phiếu và tự giao cho đơn vị sản xuất.",
+    pdfChannelHint: "Kênh PDF: tải phiếu và tự giao cho xưởng in.",
     // Thư gửi đơn vị sản xuất lỗi — cảnh báo ngay cạnh trạng thái (BE#477: đơn vẫn ghi "Đã gửi")
     mailFailed:
-      "Thư gửi đơn vị sản xuất bị lỗi nên đơn vị chưa nhận được. Bấm Gửi lại mail ở tab Gửi đơn vị.",
+      "Thư gửi xưởng in bị lỗi nên xưởng chưa nhận được. Bấm Gửi lại mail ở tab Gửi xưởng.",
     sampleApprovalMailFailed:
-      "Thư báo duyệt mẫu bị lỗi nên đơn vị sản xuất chưa được thông báo mẫu đã duyệt. Bấm Gửi lại mail ở tab Gửi đơn vị.",
-    mailRetrying: "Thư gửi đơn vị sản xuất bị lỗi. Hệ thống đang tự gửi lại…",
+      "Thư báo duyệt mẫu bị lỗi nên xưởng in chưa được thông báo mẫu đã duyệt. Bấm Gửi lại mail ở tab Gửi xưởng.",
+    mailRetrying: "Thư gửi xưởng in bị lỗi. Hệ thống đang tự gửi lại…",
     sampleApprovalMailRetrying: "Thư báo duyệt mẫu bị lỗi. Hệ thống đang tự gửi lại…",
     stoppedMailRetrying: "Thư báo dừng sản xuất bị lỗi. Hệ thống đang tự gửi lại…",
     retryNext: (at: string) => `Lần gửi lại tiếp theo: ${at}.`,
     lastOrderMailFailed: "Lần gửi mail đơn sản xuất gần nhất bị lỗi.",
-    stoppedMailFailed: "Thư báo dừng sản xuất bị lỗi. Gọi đơn vị sản xuất để thông báo dừng.",
+    stoppedMailFailed: "Thư báo dừng sản xuất bị lỗi. Gọi xưởng in để thông báo dừng.",
   },
   actions: {
     title: "Trạng thái & thao tác",
     edit: "Sửa nháp",
-    send: "Gửi cho đơn vị sản xuất",
+    send: "Gửi cho xưởng in",
     accept: "Ghi nhận nhận đơn",
     changeExpected: "Đổi ngày dự kiến",
     startProduction: "Bắt đầu sản xuất",
@@ -327,8 +326,8 @@ export const PRODUCTION_LABELS = {
       "Đơn cần duyệt mẫu in: chỉ sang Đang sản xuất khi khách duyệt mẫu. Tải mẫu vòng 1 ở mục Vòng mẫu in.",
   },
   dialogs: {
-    sendTitle: "Gửi đơn sản xuất cho đơn vị sản xuất?",
-    sendDescription: "Chỉ gửi khi đã thoả thuận với đơn vị sản xuất.",
+    sendTitle: "Gửi đơn sản xuất cho xưởng in?",
+    sendDescription: "Chỉ gửi khi đã thoả thuận với xưởng in.",
     // Ba ý ngắn thay đoạn văn dài (R7): việc hệ thống làm, ai được báo, không rút lại được
     sendSteps: [
       "Hệ thống kiểm file mô tả thiết kế, tạo phiếu PDF và gửi cho đơn vị qua kênh của đơn vị.",
@@ -341,23 +340,23 @@ export const PRODUCTION_LABELS = {
     retry: "Thử lại",
     cancelTitle: "Huỷ đơn sản xuất",
     cancelDescription:
-      "Chỉ huỷ được khi chưa in hàng loạt. Đơn đã gửi thì hệ thống báo đơn vị sản xuất dừng.",
+      "Chỉ huỷ được khi chưa in hàng loạt. Đơn đã gửi thì hệ thống báo xưởng in dừng.",
     cancelReason: "Lý do huỷ",
     closeTitle: "Đóng đơn sản xuất",
     closeDescription:
-      "Đóng khi đơn vị sản xuất dừng hẳn hoặc không giao nốt. Phần còn thiếu của đợt giao sẽ cần đơn sản xuất mới.",
+      "Đóng khi xưởng in dừng hẳn hoặc không giao nốt. Phần còn thiếu của đợt giao sẽ cần đơn sản xuất mới.",
     closeReason: "Lý do đóng",
-    acceptTitle: "Ghi nhận đơn vị sản xuất đã nhận đơn",
+    acceptTitle: "Ghi nhận xưởng in đã nhận đơn",
     acceptDescription:
-      "Nhập ngày hoàn thành dự kiến đơn vị sản xuất báo. Ngày này muộn hơn ngày cần hàng sẽ sinh cảnh báo Nguy cơ trễ.",
+      "Nhập ngày hoàn thành dự kiến xưởng in báo. Ngày này muộn hơn ngày cần hàng sẽ sinh cảnh báo Nguy cơ trễ.",
     acceptNote: "Ghi chú",
     acceptNoteHint: "Tuỳ chọn — ai xác nhận, qua kênh nào. Ghi một lần, không sửa được.",
     acceptNotePlaceholder: "VD: anh Hùng xác nhận qua Zalo",
     expectedTitle: "Đổi ngày hoàn thành dự kiến",
-    expectedDescription: "Ghi ngày mới đơn vị sản xuất báo. Không được ở quá khứ.",
+    expectedDescription: "Ghi ngày mới xưởng in báo. Không được ở quá khứ.",
     startTitle: "Bắt đầu sản xuất hàng loạt",
     startDescription:
-      "Đơn không cần duyệt mẫu in: ghi nhận đơn vị sản xuất bắt đầu in hàng loạt. Có thể cập nhật ngày dự kiến (bỏ trống = giữ ngày đã ghi).",
+      "Đơn không cần duyệt mẫu in: ghi nhận xưởng in bắt đầu in hàng loạt. Có thể cập nhật ngày dự kiến (bỏ trống = giữ ngày đã ghi).",
     expectedDate: "Ngày hoàn thành dự kiến",
     expectedRequired: "Chọn ngày hoàn thành dự kiến",
     expectedPast: "Ngày dự kiến không được ở quá khứ",
@@ -372,10 +371,10 @@ export const PRODUCTION_LABELS = {
   edit: {
     title: "Sửa đơn sản xuất nháp",
     description:
-      "Đổi đơn vị sản xuất, ngày cần hàng, cờ duyệt mẫu và số thùng từng dòng. Số thùng không vượt phần đợt giao còn thiếu.",
+      "Đổi xưởng in, ngày cần hàng, cờ duyệt mẫu và số thùng từng dòng. Số thùng không vượt phần đợt giao còn thiếu.",
     submit: "Lưu nháp",
-    producer: "Đơn vị sản xuất",
-    producerPlaceholder: "Chọn đơn vị sản xuất đang dùng",
+    producer: "Xưởng in",
+    producerPlaceholder: "Chọn xưởng in đang dùng",
     needBy: "Ngày cần hàng",
     needByHint: "Mặc định = ngày bắt đầu cửa sổ giao",
     note: "Ghi chú",
@@ -385,7 +384,7 @@ export const PRODUCTION_LABELS = {
     cartons: "Số thùng",
     packing: "Yêu cầu đóng gói / dán nhãn",
     validation: {
-      producerRequired: "Chọn đơn vị sản xuất",
+      producerRequired: "Chọn xưởng in",
       needByRequired: "Chọn ngày cần hàng",
       cartonsMin: "Số thùng nguyên, ít nhất 1",
       textMax: `Tối đa ${LIMITS.textMax} ký tự`,
@@ -415,13 +414,13 @@ export const PRODUCTION_LABELS = {
     alerts: "Cảnh báo",
     action: "Lập đơn sản xuất",
     producerSearch: "Gõ mã hoặc tên đơn vị…",
-    producerNoMatch: "Không có đơn vị sản xuất nào khớp.",
+    producerNoMatch: "Không có xưởng in nào khớp.",
     dialogTitle: "Lập đơn sản xuất",
     dialogDescription: (order: string, seq: number) =>
-      `Đơn bán ${order}, đợt ${seq}. Chọn đơn vị sản xuất đang dùng — đơn nháp được tạo với các dòng còn thiếu của đợt.`,
-    producer: "Đơn vị sản xuất",
+      `Đơn bán ${order}, đợt ${seq}. Chọn xưởng in đang dùng — đơn nháp được tạo với các dòng còn thiếu của đợt.`,
+    producer: "Xưởng in",
     submit: "Lập đơn nháp",
-    noProducers: "Chưa có đơn vị sản xuất đang dùng — thêm ở Danh mục đơn vị sản xuất.",
+    noProducers: "Chưa có xưởng in đang dùng — thêm ở Danh mục xưởng in.",
     /** Panel chi tiết đợt còn thiếu — xem đủ đơn bán, dòng, đơn đã lập trước khi lập (thay hộp chỉ chọn đơn vị). */
     openDetail: "Xem và lập đơn sản xuất",
     cancel: "Huỷ",
@@ -442,6 +441,8 @@ export const PRODUCTION_LABELS = {
     /** Dòng phụ dưới tiêu đề panel — thông tin mới, không lặp số đơn / đợt đã có ở tiêu đề. */
     panelSummary: (cartons: number, window: string) => `Thiếu ${cartons} thùng · giao ${window}`,
     noWarehouse: "Chưa chọn kho xuất",
+    /** Sub-line of a batch whose order has no shipping warehouse yet (the coordinator chooses it on the order). */
+    chooseWarehouse: "Chọn kho xuất ở đơn",
     // Điều hướng hàng đợi trong panel (đợt trước / sau trong danh sách đang lọc)
     queuePosition: (index: number, total: number) => `${index}/${total}`,
     prevBatch: "Đợt trước",
@@ -457,7 +458,7 @@ export const PRODUCTION_LABELS = {
     // Lý do khoá nút "Lập đơn nháp" (backoffice-erp-ui A1: nút bị khoá phải nói lý do)
     blockedNoWarehouse:
       "Đơn bán chưa chọn kho xuất — chọn kho xuất và giữ hàng ở đơn bán trước (BE từ chối lập khi thiếu kho).",
-    blockedNoProducer: "Chọn đơn vị sản xuất trước.",
+    blockedNoProducer: "Chọn xưởng in trước.",
     goToOrder: "Mở đơn bán",
     coverageUnavailable: "Không đọc được lịch giao của đơn — chỉ hiện số thùng còn thiếu.",
     existingTitle: "Đơn sản xuất đã lập cho đơn bán này",
@@ -494,7 +495,7 @@ export const PRODUCTION_LABELS = {
     recordPhysical: "Ghi ngày gửi mẫu vật",
     openTitle: "Mở vòng mẫu",
     openFirstDescription:
-      "Tải ảnh / video mẫu thử đơn vị sản xuất in. Đơn chuyển Chờ duyệt mẫu in; hệ thống tự động gửi thẻ duyệt mẫu cho khách.",
+      "Tải ảnh / video mẫu thử xưởng in in. Đơn chuyển Chờ duyệt mẫu in; hệ thống tự động gửi thẻ duyệt mẫu cho khách.",
     openNextDescription:
       "Khách yêu cầu in lại. Phân loại lý do: lỗi in không tính vào số lần in mẫu miễn phí, khách đổi ý thì có tính.",
     addTitle: "Thêm ảnh / video cho vòng đang chờ",
@@ -542,7 +543,7 @@ export const PRODUCTION_LABELS = {
       orders: "Tiến độ đơn đang mở",
       all: "Tất cả đơn sản xuất",
     },
-    producerFilter: "Đơn vị sản xuất",
+    producerFilter: "Xưởng in",
     warehouseFilter: "Kho",
     dateRange: "Khoảng ngày",
     from: "Từ ngày",
@@ -558,8 +559,9 @@ export const PRODUCTION_LABELS = {
     // Hai loại empty tách riêng (api-conventions §8): chưa có dữ liệu ≠ lọc không ra kết quả
     ordersEmptyTitle: "Chưa có đơn sản xuất đang mở",
     ordersEmptyDescription: "Đơn sản xuất từ lúc lập (Nháp) tới khi nhập kho đủ sẽ hiện ở đây.",
-    batchesEmptyTitle: "Không có đợt giao nào còn thiếu",
-    batchesEmptyDescription: "Mọi đợt giao của đơn đã ký đều đủ hàng hoặc đã có đơn sản xuất phủ.",
+    // Shown in "Lập được (0)" too, while other batches wait in "Chưa lập được": say only that none can be drawn now
+    batchesEmptyTitle: "Không có đợt lập được",
+    batchesEmptyDescription: "",
     filteredTitle: "Không tìm thấy kết quả",
     filteredDescription: "Không có dòng nào khớp bộ lọc hiện tại.",
     clearFilters: "Bỏ bộ lọc",
@@ -567,7 +569,7 @@ export const PRODUCTION_LABELS = {
     errorCopy: errorCopy("Lịch sản xuất", "lịch sản xuất"),
     column: {
       code: "Đơn sản xuất",
-      producer: "Đơn vị sản xuất",
+      producer: "Xưởng in",
       order: "Đơn bán · đợt",
       window: "Cửa sổ giao",
       warehouse: "Kho nhận",
@@ -594,12 +596,12 @@ export const PRODUCTION_LABELS = {
 } as const;
 
 export const PRODUCTION_TOAST_MESSAGES = {
-  producerCreated: "Đã thêm đơn vị sản xuất",
-  producerUpdated: "Đã lưu đơn vị sản xuất",
+  producerCreated: "Đã thêm xưởng in",
+  producerUpdated: "Đã lưu xưởng in",
   drawnUp: "Đã lập đơn sản xuất nháp",
   edited: "Đã lưu đơn sản xuất nháp",
-  sent: "Đã gửi đơn sản xuất cho đơn vị sản xuất",
-  accepted: "Đã ghi nhận đơn vị sản xuất nhận đơn",
+  sent: "Đã gửi đơn sản xuất cho xưởng in",
+  accepted: "Đã ghi nhận xưởng in nhận đơn",
   expectedChanged: "Đã cập nhật ngày hoàn thành dự kiến",
   productionStarted: "Đã ghi nhận bắt đầu sản xuất",
   cancelled: "Đã huỷ đơn sản xuất",
@@ -616,13 +618,13 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PLATE_SET_STATE_INVALID: "Bộ khuôn vừa đổi, đã tải lại.",
   // FE-02 §B11: đơn vị đã khai cách in mà không in được dòng nào (câu có liệt kê dòng ở `PRODUCER_PRINT_METHOD_LABELS`).
   PRODUCER_PRINT_METHOD_NOT_DECLARED:
-    "Đơn vị sản xuất không in được cách in của các dòng này — chọn đơn vị khác.",
-  PRODUCER_NOT_FOUND: "Không tìm thấy đơn vị sản xuất.",
+    "Xưởng in không in được cách in của các dòng này — chọn xưởng khác.",
+  PRODUCER_NOT_FOUND: "Không tìm thấy xưởng in.",
   // FE-02 §B10: khai cách in đã tắt / không có.
   PRINT_METHOD_INACTIVE: "Cách in đã tắt — bỏ khỏi danh sách hoặc chọn cách in đang dùng.",
   PRINT_METHOD_NOT_FOUND: "Không tìm thấy cách in.",
-  PRODUCER_CODE_TAKEN: "Mã đơn vị sản xuất đã được dùng.",
-  PRODUCER_INACTIVE: "Đơn vị sản xuất đã ngừng dùng — chọn đơn vị khác.",
+  PRODUCER_CODE_TAKEN: "Mã xưởng in đã được dùng.",
+  PRODUCER_INACTIVE: "Xưởng in đã ngừng dùng — chọn xưởng khác.",
   PRODUCTION_ORDER_NOT_FOUND: "Không tìm thấy đơn sản xuất.",
   PRODUCTION_ORDER_STATUS_INVALID:
     "Thao tác không còn phù hợp với trạng thái đơn sản xuất. Dữ liệu đã được tải lại.",
@@ -672,7 +674,7 @@ export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
  */
 export const PRODUCER_PRINT_METHOD_LABELS = {
   notDeclared: (producer: string | null, lines: string) =>
-    `${producer ?? "Đơn vị sản xuất"} chưa khai cách in của: ${lines}. Chọn đơn vị khai cách in đó, hoặc tách đơn cho đơn vị khác.`,
+    `${producer ?? "Xưởng in"} chưa khai cách in của: ${lines}. Chọn xưởng khai cách in đó, hoặc tách đơn cho xưởng khác.`,
   line: (sku: string, method: string) => `${sku} (${method})`,
 } as const;
 
@@ -682,7 +684,7 @@ export const PRODUCER_PRINT_METHOD_LABELS = {
  */
 export const PRODUCER_PRINT_LABELS = {
   title: "Cách in làm được",
-  none: "Chưa khai cách in nào — đơn vị nhận mọi cách in.",
+  none: "Nhận mọi cách in",
   add: "Thêm cách in",
   addPlaceholder: "Chọn cách in…",
   remove: (name: string) => `Bỏ ${name}`,

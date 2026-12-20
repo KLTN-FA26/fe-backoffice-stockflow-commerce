@@ -116,7 +116,7 @@ describe("Chi tiết Đơn sản xuất — tên thay mã / UUID (S11-1, FE#286)
     expect(screen.queryByText(/99999999-9999/)).toBeNull();
   });
 
-  it("đơn vị sản xuất: danh mục (mã · tên) khi đọc được, thiếu quyền thì dùng tên BE kèm sẵn", async () => {
+  it("xưởng in: danh mục (mã · tên) khi đọc được, thiếu quyền thì dùng tên BE kèm sẵn", async () => {
     setup(productionOrder({ ...NAMED }), {
       permissions: PRODUCTION_ACTORS.warehouseManager.filter(
         (code) => !code.startsWith("sales-producers"),

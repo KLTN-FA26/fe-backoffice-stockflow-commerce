@@ -1077,7 +1077,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "production-orders": "Đơn sản xuất",
   "production-schedule": "Lịch và tiến độ sản xuất",
   "production-samples": "Mẫu in",
-  "sales-producers": "Đơn vị sản xuất",
+  "sales-producers": "Xưởng in",
   "sales-quotes": "Báo giá",
   "sales-quote-price-approvals": "Duyệt giá báo giá",
   "sales-contracts": "Hợp đồng bán",

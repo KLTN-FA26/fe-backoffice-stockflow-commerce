@@ -121,7 +121,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → đơn vị sản xuất → bộ khuôn", () => {
+  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → xưởng in → bộ khuôn", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionOrders.list,
       ADMIN_ROUTES.productionOrders.sampleQueue,

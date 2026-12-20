@@ -228,7 +228,7 @@ async function openByTyping(
 }
 
 describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)", () => {
-  it("chọn đơn → hiện hàng sẽ nhận: đơn vị sản xuất, ngày giao, từng SKU thùng đặt / đã nhận / còn nhận", async () => {
+  it("chọn đơn → hiện hàng sẽ nhận: xưởng in, ngày giao, từng SKU thùng đặt / đã nhận / còn nhận", async () => {
     const user = userEvent.setup();
     renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B", {}, 7)]);
     await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
@@ -249,7 +249,7 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
     ).toEqual(["LYG12-DA1-0318800259-01", "10", "7", "3", "1.000", "3.000"]);
   });
 
-  it("không có production-dispatch:READ → BE không trả đơn vị sản xuất, khối tóm tắt nói rõ là bị ẩn", async () => {
+  it("không có production-dispatch:READ → BE không trả xưởng in, khối tóm tắt nói rõ là bị ẩn", async () => {
     const user = userEvent.setup();
     renderWith([receivable("po-1", "PRD-A", { producerName: undefined })]);
     await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));

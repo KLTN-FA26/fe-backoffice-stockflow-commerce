@@ -23,7 +23,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { Button } from "@/components/ui/button";
 
-import { formatWindow, shortId } from "../parts";
+import { formatWindow } from "../parts";
 
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -112,14 +112,15 @@ export function ShortBatchTable({
     {
       key: C.WAREHOUSE,
       header: L.warehouse,
-      cell: (row) => (
-        <span className={CELL.ref}>
-          {row.shippingWarehouseCode ??
-            (row.shippingWarehouseId
-              ? shortId(row.shippingWarehouseId)
-              : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none)}
-        </span>
-      ),
+      // A code when the BE names it; never a cut id. No warehouse yet is a state, said in words, not in mono.
+      cell: (row) =>
+        row.shippingWarehouseCode ? (
+          <span className={CELL.ref}>{row.shippingWarehouseCode}</span>
+        ) : (
+          <span className={CELL.sub}>
+            {row.shippingWarehouseId ? "—" : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none}
+          </span>
+        ),
     },
     {
       key: C.SHORT,

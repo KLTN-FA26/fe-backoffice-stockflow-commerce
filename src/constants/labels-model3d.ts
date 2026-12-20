@@ -201,7 +201,7 @@ export const MODEL3D_VIEW_LABELS = {
     lines: "Đường mỏng cách nhau 10 mm, đường đậm cách nhau 50 mm; mỗi ô 50 mm có một số.",
     cup: "Trên ly hình nón, chiều dọc thân luôn đúng 50 mm mỗi ô, còn chiều ngang chỉ đúng 50 mm ở giữa thân và giãn rộng dần về phía miệng ly.",
     margins:
-      "Đường xám: thân sản phẩm. Đường đỏ: vùng in, nơi hình của khách được đặt. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
+      "Đường xám: thân sản phẩm. Đường đỏ: vùng in, nơi hình của khách được đặt. Lề tràn, đường bế, mép dán do xưởng in tự dựng.",
   },
 } as const;
 

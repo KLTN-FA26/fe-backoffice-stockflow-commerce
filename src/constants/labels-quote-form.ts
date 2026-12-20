@@ -54,7 +54,7 @@ export const QUOTE_FORM_LABELS = {
   /** F3 (03/12/2026, option B): Sales type the price of one carton; the BE keeps the unit price. */
   cartonPrice: {
     label: "Giá / thùng",
-    unit: "đ/thùng",
+    unit: "₫/thùng",
     perUnit: (price: string) => `≈ ${price}/cái`,
     invalid: "Giá một thùng là số nguyên VND ≥ 1",
     tooLarge: "Giá quá lớn",
@@ -148,7 +148,7 @@ export const QUOTE_FORM_LABELS = {
   /** The facts of the pricing request the quote stands on (HOP-DONG-API 2026-12-18 §6): read only on the form. */
   request: {
     title: "Yêu cầu",
-    number: "Yêu cầu giá",
+    number: "Yêu cầu xin giá",
     revision: (no: number) => `bản ${no}`,
     address: "Địa chỉ giao",
     batches: "Số đợt giao",

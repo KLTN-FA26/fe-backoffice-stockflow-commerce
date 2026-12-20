@@ -6,7 +6,7 @@ import { receiptErrorMessage } from "./errors";
 
 describe("receiving refusal uses backend localization", () => {
   it.each([
-    "Đơn sản xuất chưa gửi cho đơn vị sản xuất.",
+    "Đơn sản xuất chưa gửi cho xưởng in.",
     "Đơn sản xuất đã nhận đủ hàng.",
     "Điều phối sản xuất tải vòng mẫu 1 lên để khách duyệt.",
   ])("keeps the exact BE message: %s", (message) => {

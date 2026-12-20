@@ -10,7 +10,16 @@ import { ApiError } from "@/lib/api/error";
 import { productionOrderErrorMessage } from "../errors";
 
 const refusal = (details: Record<string, unknown> | undefined) =>
-  new ApiError(409, "PRODUCER_PRINT_METHOD_NOT_DECLARED", "English", undefined, undefined, undefined, undefined, details);
+  new ApiError(
+    409,
+    "PRODUCER_PRINT_METHOD_NOT_DECLARED",
+    "English",
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    details,
+  );
 
 describe("productionOrderErrorMessage — đơn vị không in được cách in của dòng", () => {
   it("liệt kê từ details.lines, không lấy printMethod của dòng đầu cho mọi dòng", () => {
@@ -26,14 +35,16 @@ describe("productionOrderErrorMessage — đơn vị không in được cách in
         ],
       }),
     );
-    expect(message).toContain("Nhà in Minh Phát chưa khai cách in của: LY-12OZ-XANH (SCREEN), TUI-KRAFT-01 (FLEXO)");
+    expect(message).toContain(
+      "Nhà in Minh Phát chưa khai cách in của: LY-12OZ-XANH (SCREEN), TUI-KRAFT-01 (FLEXO)",
+    );
     expect(message).not.toContain("English");
   });
 
-  it("không có tên đơn vị → 'Đơn vị sản xuất'", () => {
+  it("không có tên đơn vị → 'Xưởng in'", () => {
     expect(
       productionOrderErrorMessage(refusal({ lines: [{ sku: "LY-1", printMethod: "OFFSET" }] })),
-    ).toMatch(/^Đơn vị sản xuất chưa khai cách in của: LY-1 \(OFFSET\)/);
+    ).toMatch(/^Xưởng in chưa khai cách in của: LY-1 \(OFFSET\)/);
   });
 
   it("details sai dạng / vắng → câu chung trong constants, không hiện câu tiếng Anh", () => {

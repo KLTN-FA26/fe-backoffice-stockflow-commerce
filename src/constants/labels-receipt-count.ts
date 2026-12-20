@@ -10,7 +10,7 @@ export const RECEIPT_COUNT_LABELS = {
     button: "Lập phiếu nhập",
     title: "Lập phiếu nhập theo đơn sản xuất",
     description:
-      "Chọn đơn sản xuất ghi trên phiếu giao của đơn vị sản xuất. Phiếu mở ở trạng thái nháp, kiểm đếm theo thùng ở bước sau.",
+      "Chọn đơn sản xuất ghi trên phiếu giao của xưởng in. Phiếu mở ở trạng thái nháp, kiểm đếm theo thùng ở bước sau.",
     productionOrder: "Đơn sản xuất",
     productionOrderPlaceholder: "Chọn đơn sản xuất",
     productionOrderSearch: "Tìm theo mã đơn sản xuất",
@@ -45,7 +45,7 @@ export const RECEIPT_COUNT_LABELS = {
     summary: {
       title: "Hàng sẽ nhận theo đơn này",
       producer: "Đơn vị giao (sản xuất)",
-      producerMissing: "Đơn chưa ghi đơn vị sản xuất",
+      producerMissing: "Đơn chưa ghi xưởng in",
       // BE chỉ trả đơn vị sản xuất cho người có `production-dispatch:READ` (QUYET-DINH B6, F4)
       producerHidden: "Ẩn với quyền của bạn — xem trên phiếu giao",
       expected: "Giao dự kiến",
@@ -68,7 +68,7 @@ export const RECEIPT_COUNT_LABELS = {
     deliveryNote: "Số phiếu giao (không bắt buộc)",
     deliveryNotePlaceholder: "Số in trên phiếu giao, vd PXK-PRD-…",
     deliveryNoteHint: (producer: string | null | undefined) =>
-      `Số trên phiếu giao ${producer ?? "đơn vị sản xuất"} gửi kèm hàng — ghi để đối chiếu khi số thùng lệch.`,
+      `Số trên phiếu giao ${producer ?? "xưởng in"} gửi kèm hàng — ghi để đối chiếu khi số thùng lệch.`,
     note: "Ghi chú",
     submit: "Lập phiếu",
   },
@@ -78,7 +78,7 @@ export const RECEIPT_COUNT_LABELS = {
   count: {
     title: "Kiểm đếm theo thùng",
     description:
-      "Chọn khu nhận và liệt kê các thùng đúng số cái chuẩn của từng dòng. Thùng lệch số chuẩn hoặc lỗi thì trả lại đơn vị sản xuất.",
+      "Chọn khu nhận và liệt kê các thùng đúng số cái chuẩn của từng dòng. Thùng lệch số chuẩn hoặc lỗi thì trả lại xưởng in.",
     caption: "Kiểm đếm theo dòng đơn sản xuất",
     headers: {
       sku: "SKU",
@@ -136,7 +136,7 @@ export const RECEIPT_COUNT_FIELD_MESSAGES = {
   locationRequired: "Chọn khu nhận hàng",
   cartonsInvalid: "Số thùng phải là số nguyên ≥ 0",
   exceedsOpen: (max: number) =>
-    `Vượt số thùng còn nhận được (${max}) — trả thùng thừa lại đơn vị sản xuất`,
+    `Vượt số thùng còn nhận được (${max}) — trả thùng thừa lại xưởng in`,
   lineHadCartons:
     "Dòng đã có thùng dán nhãn không bỏ được — giữ ít nhất một thùng, hoặc huỷ phiếu để đếm lại",
   nothingCounted: "Đếm ít nhất một thùng trước khi lưu",
