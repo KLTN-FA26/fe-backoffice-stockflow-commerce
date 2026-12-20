@@ -5,6 +5,7 @@ import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
 
 import { DatePicker } from "@/components/shared/DatePicker";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { FormField } from "@/components/shared/FormField";
 import { OptionCombobox } from "@/components/shared/OptionCombobox";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,7 @@ export function DeliveryFields({
         hint={wish ?? undefined}
       >
         <Input
+          className={FORM_INPUT_CLASS}
           id="pricing-batches"
           type="number"
           min={1}

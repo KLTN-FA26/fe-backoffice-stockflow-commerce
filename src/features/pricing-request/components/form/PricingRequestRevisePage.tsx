@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
-import { PRICING_REQUEST_LABELS as L } from "@/constants/labels-pricing-request";
+import {
+  PRICING_REQUEST_DETAIL_LABELS as D,
+  PRICING_REQUEST_LABELS as L,
+} from "@/constants/labels-pricing-request";
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -47,6 +50,9 @@ function ReviseContent({ id }: { id: string }) {
         error={revise.isError ? pricingErrorMessage(revise.error) : null}
         serverErrors={revise.isError ? pricingFieldErrors(revise.error) : undefined}
         customerLocked
+        returnedNote={
+          request.returned ? D.returned(request.returned.by.name, request.returned.reason) : null
+        }
         onSubmit={(values) =>
           revise.mutate(
             {

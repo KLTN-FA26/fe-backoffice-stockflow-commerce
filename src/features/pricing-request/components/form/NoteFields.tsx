@@ -3,6 +3,7 @@
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
 import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
 
+import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { FormField } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +34,7 @@ export function NoteFields({
         className="col-span-2"
       >
         <Textarea
+          className={FORM_TEXTAREA_CLASS}
           id="pricing-note"
           value={form.salesNote}
           maxLength={PRICING_REQUEST_LIMITS.salesNoteMax}
@@ -48,6 +50,7 @@ export function NoteFields({
           className="col-span-2"
         >
           <Input
+            className={FORM_INPUT_CLASS}
             id="pricing-below-moq"
             aria-required={form.lines.some(belowMoq) || !!errors.belowMoqNote}
             value={form.belowMoqNote}
@@ -65,6 +68,7 @@ export function NoteFields({
           className="col-span-2"
         >
           <Input
+            className={FORM_INPUT_CLASS}
             id="pricing-reason"
             value={form.revisionReason}
             maxLength={PRICING_REQUEST_LIMITS.reasonMax}

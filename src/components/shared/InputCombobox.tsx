@@ -195,7 +195,7 @@ function ComboboxField({
             }
           }}
           className={cn(
-            "bg-bg-surface relative flex h-8 w-full items-center rounded-(--field-radius) border transition-colors",
+            "bg-bg-surface relative flex h-9 w-full items-center rounded-(--field-radius) border transition-colors",
             "has-disabled:bg-bg-muted has-disabled:cursor-not-allowed",
             hasError
               ? "border-danger focus-within:ring-danger/20 focus-within:ring-3"
@@ -227,7 +227,7 @@ function ComboboxField({
               onBlur?.();
             }}
             className={cn(
-              "text-ink-primary placeholder:text-ink-tertiary h-full min-w-0 flex-1 truncate bg-transparent pl-2.5 text-[0.8125rem] outline-none disabled:cursor-not-allowed",
+              "text-ink-primary placeholder:text-ink-tertiary h-full min-w-0 flex-1 truncate bg-transparent pl-2.5 text-sm outline-none disabled:cursor-not-allowed",
               showClear ? "pr-14" : freeText ? "pr-2.5" : "pr-7",
               mono && !open && displayValue && "font-[family-name:var(--font-mono)]",
             )}

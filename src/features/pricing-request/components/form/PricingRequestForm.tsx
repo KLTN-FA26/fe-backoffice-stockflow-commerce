@@ -9,6 +9,7 @@ import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
+import { Notice } from "@/components/shared/Notice";
 
 import { pricingRequestFormSchema } from "../../input-schemas";
 import { DeliveryFields } from "./DeliveryFields";
@@ -30,6 +31,7 @@ export function PricingRequestForm({
   wish,
   notes,
   customerLocked,
+  returnedNote,
   onSubmit,
 }: {
   initial: PricingRequestFormValues;
@@ -42,6 +44,8 @@ export function PricingRequestForm({
   wish?: string | null;
   notes?: readonly string[];
   customerLocked: boolean;
+  /** Why the coordinator sent it back (revision form): kept in view while Sales edit. */
+  returnedNote?: string | null;
   onSubmit: (values: PricingRequestFormValues) => void;
 }) {
   const router = useRouter();
@@ -66,6 +70,7 @@ export function PricingRequestForm({
       {/* The page's name is the breadcrumb (style Vercel): the heading is for screen readers only. */}
       <h1 className="sr-only">{title}</h1>
       <FormErrorNotice message={error} />
+      {returnedNote && <Notice tone="warning">{returnedNote}</Notice>}
       <DetailPanel title={F.general} description={notes?.length ? notes.join(" · ") : undefined}>
         <div className="space-y-4">
           {/* CustomerPicker carries its own label and error line. */}
