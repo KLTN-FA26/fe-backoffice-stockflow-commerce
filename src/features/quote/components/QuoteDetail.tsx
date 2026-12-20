@@ -22,7 +22,6 @@ import { QuoteLinesTable } from "./detail/QuoteLinesTable";
 import { QuoteOverviewPanel } from "./detail/QuoteOverviewPanel";
 import { QuoteRebaseNotice } from "./detail/QuoteRebaseNotice";
 import { QuoteStatusStrip } from "./detail/QuoteStatusStrip";
-import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
 import { QuotePriceReviewSection } from "./price-review/QuotePriceReviewSection";
 
 import type { QuoteDetailProps } from "../assistant-slot";
@@ -62,12 +61,7 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
           tone: QUOTE_STATUS_TONE_KEY[quote.status],
           label: QUOTE_STATUS_LABELS[quote.status],
         }}
-        meta={
-          <>
-            <QuoteHeaderFacts quote={quote} />
-            {quote.status === "DRAFT" && quote.priceReviewPending && <PriceReviewBadge />}
-          </>
-        }
+        meta={<QuoteHeaderFacts quote={quote} />}
         actions={<QuoteHeaderActions quote={quote} />}
       />
       <div className="mb-5 space-y-2">

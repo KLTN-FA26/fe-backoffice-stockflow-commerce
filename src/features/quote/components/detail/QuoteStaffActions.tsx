@@ -35,6 +35,7 @@ import { quoteActionTrigger } from "./quote-action-triggers";
 import { QuotePdfButton } from "./QuotePdfButton";
 
 import type { StaffQuoteAction } from "@/features/quote/lifecycle";
+import type { ReactNode } from "react";
 import type { Quote } from "@/features/quote/types";
 import type { PriceReviewDialog } from "../price-review/PriceReviewDialogs";
 
@@ -52,7 +53,14 @@ import type { QuoteDialog as Dialog } from "./QuoteActionDialogs";
  * BR-S12 (chế độ chặt): khách có người phụ trách khác → Sửa / Gửi / Mở bản sửa / Huỷ / Rút duyệt giá vẫn hiện nhưng tắt, lý
  * do ở chú thích và dòng dưới nút; người lo thay thấy "Bạn đang lo thay cho …". Duyệt giá, tạo đơn không bị chặn.
  */
-export function QuoteStaffActions({ quote }: { quote: Quote }) {
+export function QuoteStaffActions({
+  quote,
+  menuExtra,
+}: {
+  quote: Quote;
+  /** Secondary header actions that live in the "⋯" menu (e.g. "Mở chat dự án"), before the PDF. */
+  menuExtra?: ReactNode;
+}) {
   const can = usePermissionChecker();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [review, setReview] = useState<PriceReviewDialog>(null);
@@ -149,6 +157,7 @@ export function QuoteStaffActions({ quote }: { quote: Quote }) {
             onClick={() => setReview("withdrawPriceReview")}
           />
         )}
+        {menuExtra}
         <QuotePdfButton quote={quote} onError={onError} />
         {show("rejectPrice") && (
           <ActionTrigger

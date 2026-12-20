@@ -19,6 +19,8 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { QuoteTransition } from "@/features/quote/types";
 
 const PAGE_SIZES = [10, 20, 50];
+/** More rows than one page: the column filters show. */
+const FILTER_FROM = 10;
 const CREATED = "Tạo";
 const inRange = (date: string, from: string, to: string) =>
   (!from || date >= from) && (!to || date <= to);
@@ -96,6 +98,7 @@ export function QuoteHistory({ history }: { history: QuoteTransition[] }) {
       textIncludes(row.reason ?? "", f.qhReason),
   );
   const filtering = Object.values(f).some(Boolean);
+  // Column filters only once there is more than a page to sift (the order detail's short tables have none).
   const filters = {
     changedAt: (
       <HeaderDateRangeFilter
@@ -151,15 +154,15 @@ export function QuoteHistory({ history }: { history: QuoteTransition[] }) {
     <div>
       <DataTable
         data={rows}
-        columns={withHeaderFilters(COLUMNS, filters)}
+        columns={
+          history.length > FILTER_FROM || filtering ? withHeaderFilters(COLUMNS, filters) : COLUMNS
+        }
         rowKey={(row) => `${row.changedAt}-${row.toStatus}-${row.revision}`}
         caption={`${rows.length} thay đổi`}
         pageSize={PAGE_SIZES[0]}
         pageSizeOptions={PAGE_SIZES}
         stickyHeader
-        emptyState={
-          filtering ? "Không có thay đổi nào khớp bộ lọc." : "Chưa có thay đổi nào được ghi lại."
-        }
+        emptyState={filtering ? "Không có thay đổi nào khớp bộ lọc." : "Chưa có thay đổi"}
       />
     </div>
   );

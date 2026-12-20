@@ -47,8 +47,9 @@ export function QuoteLinesEditor({
   return (
     <DetailPanel title={L.title} count={shown} step={2} progress={progress} flush>
       <div className="overflow-x-auto">
-        {/* Fixed layout (owner 06/12/2026): the header's widths hold, the product column takes the rest. */}
-        <table className="w-full min-w-[1180px] table-fixed text-sm">
+        {/* Fixed layout (owner 06/12/2026): the header's widths hold, the product column takes the rest; 1100 px fits the
+            1440 px page (no horizontal scrollbar), the product wraps. */}
+        <table className="w-full min-w-[1100px] table-fixed text-sm">
           <caption className="sr-only">{L.caption}</caption>
           <QuoteLinesHead wideLead={!!supplement} />
           <tbody className="divide-y divide-(--table-line)">

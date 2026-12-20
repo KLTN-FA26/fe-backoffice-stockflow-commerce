@@ -45,25 +45,23 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     approvedTitle: "Giá đã duyệt",
     ok: "Đạt",
     cartons: (cartons: number) => `${cartons.toLocaleString("vi-VN")} thùng`,
-    belowFloor: "Dưới giá sàn cần Quản lý kinh doanh duyệt",
+    belowFloor: "Dưới giá sàn",
     /** bo-09: tóm tắt một dòng thay cho bảng toàn "Đạt". */
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
-    someNeedApproval: (count: number, total: number) =>
-      `${count}/${total} dòng cần Quản lý kinh doanh duyệt giá — các dòng này ở đầu bảng.`,
+    someNeedApproval: (count: number, total: number) => `${count}/${total} dòng cần duyệt`,
     showDetails: "Xem chi tiết",
     hideDetails: "Ẩn chi tiết",
   },
   notice: {
     willNeedApproval: "Gửi sẽ chờ Quản lý kinh doanh duyệt giá trước khi tới khách.",
-    pending: (by: string, at: string) =>
-      `Đang chờ Quản lý kinh doanh duyệt giá — ${by} gửi duyệt lúc ${at}. Khách chưa thấy báo giá này.`,
+    pending: (by: string, at: string) => `Chờ duyệt giá · ${by} gửi ${at}`,
     approved: (by: string, at: string) => `Giá đã được ${by} duyệt lúc ${at}.`,
     rejected: (by: string, at: string) => `Giá bị ${by} từ chối lúc ${at}.`,
     withdrawn: (at: string) => `Yêu cầu duyệt giá đã được rút lại lúc ${at}.`,
     reason: "Lý do:",
     note: "Ghi chú:",
     /** Hạn trả lời của lượt đang chờ (BE `PriceReview.dueAt`, policy `priceReviewDueHours`). */
-    due: (at: string) => `Hạn duyệt ${at}.`,
+    due: (at: string) => `Hạn ${at}`,
     overdue: "Quá hạn",
     editQuote: "Sửa báo giá",
     self: "Bạn là người gửi duyệt báo giá này — người khác duyệt hoặc từ chối giá.",

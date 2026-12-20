@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/format/number";
 import { batchPlanRows } from "@/features/quote/delivery-selectors";
 
 import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { Quote } from "@/features/quote/types";
@@ -27,14 +28,8 @@ export function QuoteBatchAmounts({ quote, step }: { quote: Quote; step?: number
   if (rows.length === 0) return null;
   const money = (value: number | undefined) =>
     value === undefined ? <span className="text-ink-tertiary">—</span> : formatMoney(value, "VND");
-  return (
-    <DetailPanel
-      title={B.title}
-      step={step}
-      count={rows.length}
-      actions={<StatusTag>{B.indicative}</StatusTag>}
-      flush
-    >
+  const body = (
+    <>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[48rem] text-[0.8125rem]">
           <caption className="sr-only">{B.caption}</caption>
@@ -78,6 +73,31 @@ export function QuoteBatchAmounts({ quote, step }: { quote: Quote; step?: number
       {rows.every((row) => row.amounts === null) && (
         <p className="text-ink-tertiary px-3 pb-3 text-xs">{B.onSave}</p>
       )}
+    </>
+  );
+  // On the detail page a table's title sits above its own frame, as the order detail's lines (and the quote's lines and
+  // history) do; inside the form it is a numbered step panel like the form's other steps.
+  if (step === undefined)
+    return (
+      <DetailSection
+        title={`${B.title} (${rows.length})`}
+        actions={<StatusTag>{B.indicative}</StatusTag>}
+        bare
+      >
+        <div className="border-border-default bg-bg-surface overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)">
+          {body}
+        </div>
+      </DetailSection>
+    );
+  return (
+    <DetailPanel
+      title={B.title}
+      step={step}
+      count={rows.length}
+      actions={<StatusTag>{B.indicative}</StatusTag>}
+      flush
+    >
+      {body}
     </DetailPanel>
   );
 }

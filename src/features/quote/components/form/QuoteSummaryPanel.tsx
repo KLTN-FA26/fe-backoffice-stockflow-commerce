@@ -14,7 +14,7 @@ import { useCan } from "@/lib/auth";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
 import { useCustomerCreditPosition } from "@/features/quote/queries";
 import { notReadyPlateFees, plateFeeReasonLabel } from "@/features/quote/selectors";
-import { Card } from "@/components/shared/Card";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { LinePriceVerdictChip } from "./LinePriceVerdict";
 
@@ -84,12 +84,13 @@ function CustomerCard({ customerId, quote }: { customerId: string; quote?: Quote
     quote?.customerCode ? S.customerCode(quote.customerCode) : null,
   ].filter((fact): fact is string => fact !== null);
   return (
-    <Card className="space-y-1">
-      <h2 className="text-ink-secondary text-xs font-medium">{S.customer}</h2>
-      <p className="text-ink-primary text-sm font-semibold break-words">{name}</p>
-      {facts.length > 0 && <p className="text-ink-secondary text-xs">{facts.join(" · ")}</p>}
-      <CreditFacts customerId={customerId} />
-    </Card>
+    <DetailPanel title={S.customer}>
+      <div className="space-y-1">
+        <p className="text-ink-primary text-sm font-semibold break-words">{name}</p>
+        {facts.length > 0 && <p className="text-ink-secondary text-xs">{facts.join(" · ")}</p>}
+        <CreditFacts customerId={customerId} />
+      </div>
+    </DetailPanel>
   );
 }
 
@@ -121,54 +122,59 @@ function PriceCheckCard({
     verdict === "needsApproval" ? 0 : verdict === "noPrice" ? 1 : verdict === "unknown" ? 2 : 3;
   const sorted = [...rows].sort((a, b) => rank(a.verdict) - rank(b.verdict) || a.lineNo - b.lineNo);
   return (
-    <Card className="space-y-2">
-      <h2 className="text-ink-primary text-sm font-semibold">{S.checkTitle}</h2>
-      {rows.length === 0 ? (
-        <p className="text-ink-tertiary text-[0.8125rem]">{S.noLines}</p>
-      ) : (
-        <>
-          <p
-            aria-live="polite"
-            className={`text-[0.8125rem] font-medium ${
-              flagged > 0
-                ? "text-warning-ink"
+    <DetailPanel title={S.checkTitle}>
+      <div className="space-y-2">
+        {rows.length === 0 ? (
+          <p className="text-ink-tertiary text-[0.8125rem]">{S.noLines}</p>
+        ) : (
+          <>
+            <p
+              aria-live="polite"
+              className={`text-[0.8125rem] font-medium ${
+                flagged > 0
+                  ? "text-warning-ink"
+                  : ok === rows.length
+                    ? "text-positive-ink"
+                    : "text-ink-secondary"
+              }`}
+            >
+              {flagged > 0
+                ? flaggedText
                 : ok === rows.length
-                  ? "text-positive-ink"
-                  : "text-ink-secondary"
-            }`}
-          >
-            {flagged > 0 ? flaggedText : ok === rows.length ? S.allOk(ok, rows.length) : S.pending}
-          </p>
-          {/* Tất cả đạt: chỉ tóm tắt; có dòng cần chú ý: liệt kê, dòng cần duyệt trước (bo-09). */}
-          {plates.length > 0 && (
-            <ul className="text-warning-ink text-[0.8125rem]">
-              {plates.map((plate) => (
-                <li key={plate.sku}>{PL.send.blockPlateNotReady(plate.sku, plate.reason)}</li>
-              ))}
-            </ul>
-          )}
-          {ok < rows.length && (
-            <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
-              {sorted.map((row) => (
-                <li key={row.lineNo} className="flex items-center justify-between gap-2 py-1.5">
-                  <span className="min-w-0">
-                    <span className="text-ink-primary block truncate">
-                      {row.lineNo}. {row.name ?? row.sku}
-                    </span>
-                    {row.name && (
-                      <span className={`text-ink-tertiary block truncate text-xs ${MONO}`}>
-                        {row.sku}
+                  ? S.allOk(ok, rows.length)
+                  : S.pending}
+            </p>
+            {/* Tất cả đạt: chỉ tóm tắt; có dòng cần chú ý: liệt kê, dòng cần duyệt trước (bo-09). */}
+            {plates.length > 0 && (
+              <ul className="text-warning-ink text-[0.8125rem]">
+                {plates.map((plate) => (
+                  <li key={plate.sku}>{PL.send.blockPlateNotReady(plate.sku, plate.reason)}</li>
+                ))}
+              </ul>
+            )}
+            {ok < rows.length && (
+              <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
+                {sorted.map((row) => (
+                  <li key={row.lineNo} className="flex items-center justify-between gap-2 py-1.5">
+                    <span className="min-w-0">
+                      <span className="text-ink-primary block truncate">
+                        {row.lineNo}. {row.name ?? row.sku}
                       </span>
-                    )}
-                  </span>
-                  <LinePriceVerdictChip verdict={row.verdict} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </Card>
+                      {row.name && (
+                        <span className={`text-ink-tertiary block truncate text-xs ${MONO}`}>
+                          {row.sku}
+                        </span>
+                      )}
+                    </span>
+                    <LinePriceVerdictChip verdict={row.verdict} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    </DetailPanel>
   );
 }
 
@@ -198,7 +204,8 @@ export function QuoteSummaryPanel({
   rows: readonly LineVerdictRow[];
 }) {
   return (
-    <div className="space-y-3">
+    // Below 2xl the two panels sit side by side at the top of the form; from 2xl they stack in the side column.
+    <div className="grid grid-cols-2 items-start gap-4 2xl:grid-cols-1">
       <CustomerCard customerId={quote.customerId} quote={quote} />
       <PriceCheckCard rows={rows} plates={formPlates(quote, rows)} />
     </div>

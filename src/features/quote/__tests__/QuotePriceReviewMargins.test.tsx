@@ -186,7 +186,7 @@ describe("the review panel", () => {
     expect(screen.queryByText("Biên")).toBeNull();
     expect(marginCalls(api)).toBe(0);
     // The strip says by when the manager should answer, overdue
-    expect(screen.getByText(/^Hạn duyệt \d/)).toBeVisible();
+    expect(screen.getByText(/^Hạn \d/)).toBeVisible();
   });
 
   it("a 403 on the margins reads as a reader without margins: the plain table, no error, no empty cost column", async () => {

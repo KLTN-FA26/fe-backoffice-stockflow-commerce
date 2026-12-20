@@ -60,12 +60,16 @@ export function QuoteLineRow({
         {lead ?? <span className={LINE_BOX}>{index + 1}</span>}
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
-        <span className={`${LINE_BOX} min-w-0`}>
-          <span className="text-ink-primary truncate font-medium" title={name ?? sku}>
+        {/* The product name wraps on two lines and the SKU breaks anywhere: the column flexes to fit 1440 px. */}
+        <span className="flex min-h-9 min-w-0 items-center">
+          <span
+            className="text-ink-primary line-clamp-2 font-medium break-words"
+            title={name ?? sku}
+          >
             {name ?? sku}
           </span>
         </span>
-        {name && <span className={`${LINE_SUB} block text-left`}>{sku}</span>}
+        {name && <span className={`${LINE_SUB} block text-left break-all`}>{sku}</span>}
         {sku && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
       </td>
       <td className={`${LINE_CELL} text-ink-primary w-24 text-right ${LINE_NUM}`}>
