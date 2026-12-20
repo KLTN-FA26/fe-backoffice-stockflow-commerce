@@ -23,7 +23,10 @@ export function ProductWizardBottomBar({
   const L = UI_LABELS.product.wizard;
   const submitLabel = isPending ? L.saving : isEditing ? L.save : L.create;
   return (
-    <div className="border-border-default bg-bg-surface/95 fixed right-0 bottom-0 left-0 z-40 border-t px-4 py-3 backdrop-blur lg:left-[240px]">
+    <div
+      data-form-bottom-bar
+      className="border-border-default bg-bg-surface/95 fixed right-0 bottom-0 left-0 z-40 border-t px-4 py-3 backdrop-blur lg:left-[240px]"
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="text-ink-tertiary text-xs">
           Bước {wizard.currentIndex + 1}/{wizard.steps.length} ·{" "}
