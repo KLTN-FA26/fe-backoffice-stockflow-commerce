@@ -20,13 +20,15 @@ vi.mock("next/navigation", () => ({
 
 const E = PRICING_REQUEST_FORM_LABELS.errors;
 
-function renderForm() {
+function renderForm({ valid = false } = {}) {
   const onSubmit = vi.fn();
   const base = { ...formFromRequest(pricingRequest()), revisionReason: null };
-  const initial = {
-    ...base,
-    lines: base.lines.map((line) => ({ ...line, cartons: 0, batchCartons: [0, 0] })),
-  };
+  const initial = valid
+    ? base
+    : {
+        ...base,
+        lines: base.lines.map((line) => ({ ...line, cartons: 0, batchCartons: [0, 0] })),
+      };
   renderWithProviders(
     <PricingRequestForm
       initial={initial}
@@ -67,5 +69,23 @@ describe("form yêu cầu xin giá — kiểm lại khi gõ", () => {
     expect(
       screen.getByRole("columnheader", { name: PRICING_REQUEST_FORM_LABELS.col.batch(3) }),
     ).toBeInTheDocument();
+  });
+
+  it("ngày đợt gõ dở: ở lại sau Tab và nói “Nhập đủ…”, không gửi; xoá đi thì gửi được (ngày không bắt buộc)", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm({ valid: true });
+    const field = screen.getByLabelText(PRICING_REQUEST_FORM_LABELS.dateOf(2));
+    await user.type(field, "1204");
+    await user.tab();
+    expect(field).toHaveValue("12/04");
+    expect(screen.getByText(/Nhập đủ ngày\/tháng\/năm/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Chốt" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(field).toHaveValue("12/04");
+
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Chốt" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
   });
 });

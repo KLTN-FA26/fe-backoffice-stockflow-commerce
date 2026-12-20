@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
@@ -66,8 +66,12 @@ export function PricingRequestForm({
   const errors = { ...serverErrors, ...localErrors };
   const change = (patch: Partial<PricingRequestFormValues>) =>
     setForm((current) => ({ ...current, ...patch }));
+  // Date fields still showing typed text the form did not take (half typed, impossible): the form holds no date for
+  // them, which is valid here, so saving would silently drop what Sales see. The field itself says why.
+  const rejectedDates = useRef(new Set<string>());
   const submit = () => {
     setSubmitted(true);
+    if (rejectedDates.current.size > 0) return;
     const parsed = pricingRequestFormSchema.safeParse(form);
     if (parsed.success) onSubmit(parsed.data);
   };
@@ -87,7 +91,16 @@ export function PricingRequestForm({
             error={errors.customerId}
             onChange={(customerId) => change({ customerId, deliveryAddressId: "", lines: [] })}
           />
-          <DeliveryFields form={form} errors={errors} wish={wish} onChange={change} />
+          <DeliveryFields
+            form={form}
+            errors={errors}
+            wish={wish}
+            onChange={change}
+            onDateRejected={(key, rejected) => {
+              if (rejected) rejectedDates.current.add(key);
+              else rejectedDates.current.delete(key);
+            }}
+          />
         </div>
       </DetailPanel>
       <DetailPanel title={F.lines} count={form.lines.length} flush>

@@ -36,12 +36,15 @@ export function DeliveryFields({
   errors,
   wish,
   onChange,
+  onDateRejected,
 }: {
   form: PricingRequestFormValues;
   errors: Record<string, string>;
   /** What the customer asked for (quote request): shown as a hint only. */
   wish?: string | null;
   onChange: (patch: Partial<PricingRequestFormValues>) => void;
+  /** A date field holds typed text the form did not take (it got null / ""), or no longer does. */
+  onDateRejected?: (key: string, rejected: boolean) => void;
 }) {
   const addresses = useCustomerAddressOptions(form.customerId || undefined, !!form.customerId);
   // What is typed in "Số đợt" while it is focused: it may be empty for a moment, so erasing "1" and typing "3" gives 3,
@@ -115,7 +118,8 @@ export function DeliveryFields({
           <DatePicker
             id="pricing-date"
             value={form.requestedDeliveryDate ?? ""}
-            clearable
+            optional
+            onRejectedChange={(rejected) => onDateRejected?.("requested", rejected)}
             quickKind="future"
             onChange={(value) => onChange({ requestedDeliveryDate: value || null })}
           />
@@ -136,7 +140,8 @@ export function DeliveryFields({
                 id={batch === 0 ? "pricing-dates" : undefined}
                 aria-label={F.dateOf(batch + 1)}
                 className="w-44"
-                clearable
+                optional
+                onRejectedChange={(rejected) => onDateRejected?.(`batch-${batch}`, rejected)}
                 quickKind="future"
                 value={day}
                 onChange={(value) => {
