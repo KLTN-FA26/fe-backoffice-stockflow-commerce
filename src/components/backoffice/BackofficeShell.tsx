@@ -158,6 +158,7 @@ import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
 import { PAYMENT_LABELS, RECEIVABLES_LABELS } from "@/constants/labels-payment";
+import { PRICING_REQUEST_FORM_LABELS } from "@/constants/labels-pricing-request-form";
 import { PRINT_CONFIG_PAGE_LABELS } from "@/constants/labels-print-config";
 import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
@@ -1148,6 +1149,8 @@ export interface BreadcrumbItem {
 /** Đoạn cuối URL là trang con của một bản ghi: `/<module>/<id>/<đoạn>` → "… / <id> / <nhãn>". */
 const SUBPAGE_LABELS: Record<string, string> = {
   edit: "Chỉnh sửa",
+  /** `/sales/pricing-requests/<id>/revision` — gửi lại bản sửa của yêu cầu xin giá. */
+  revision: PRICING_REQUEST_FORM_LABELS.reviseTitle,
   manifest: UI_LABELS.shipping.manifest.title,
   /** `/load-plans/<id>/vehicles/<seq>/print` — phiếu xếp hàng của một xe (SCRUM-287 PR F6). */
   print: LOAD_PLAN_PRINT_LABELS.documentTitle,
@@ -1157,6 +1160,7 @@ const SUBPAGE_LABELS: Record<string, string> = {
 
 const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
+  [ADMIN_ROUTES.pricingRequests.create()]: PRICING_REQUEST_FORM_LABELS.createTitle,
   [ADMIN_ROUTES.printMethods.create]: PRINT_METHOD_LABELS.newTitle,
   [ADMIN_ROUTES.customers.create]: "Tạo khách hàng",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,

@@ -4,6 +4,7 @@ import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-req
 import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
 import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
 
+import { DatePicker } from "@/components/shared/DatePicker";
 import { FormField } from "@/components/shared/FormField";
 import { OptionCombobox } from "@/components/shared/OptionCombobox";
 import { Input } from "@/components/ui/input";
@@ -95,11 +96,12 @@ export function DeliveryFields({
         />
       </FormField>
       <FormField id="pricing-date" label={F.requestedDate} error={errors.requestedDeliveryDate}>
-        <Input
+        <DatePicker
           id="pricing-date"
-          type="date"
           value={form.requestedDeliveryDate ?? ""}
-          onChange={(event) => onChange({ requestedDeliveryDate: event.target.value || null })}
+          clearable
+          quickKind="future"
+          onChange={(value) => onChange({ requestedDeliveryDate: value || null })}
         />
       </FormField>
       {form.batchCount > 1 && (
@@ -111,18 +113,19 @@ export function DeliveryFields({
         >
           <div className="flex flex-wrap gap-2">
             {Array.from({ length: form.batchCount }, (_, batch) => (
-              <Input
+              <DatePicker
                 key={batch}
                 aria-label={F.dateOf(batch + 1)}
-                type="date"
-                className="w-40"
+                className="w-44"
+                clearable
+                quickKind="future"
                 value={form.deliveryDates[batch] ?? ""}
-                onChange={(event) => {
+                onChange={(value) => {
                   const dates = Array.from(
                     { length: form.batchCount },
                     (_, at) => form.deliveryDates[at] ?? "",
                   );
-                  dates[batch] = event.target.value;
+                  dates[batch] = value;
                   onChange({ deliveryDates: dates });
                 }}
               />

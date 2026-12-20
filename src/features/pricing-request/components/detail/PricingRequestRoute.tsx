@@ -5,18 +5,54 @@ import Link from "next/link";
 import { ADMIN_ROUTES } from "@/constants";
 import {
   PRICING_REQUEST_DETAIL_LABELS as D,
-  PRICING_REQUEST_STATUS_LABELS,
   ROUTE_CAUSE_LABELS,
 } from "@/constants/labels-pricing-request";
 import { formatDateTime } from "@/lib/format";
 
+import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { requestLabel } from "../../selectors";
+import { PricingRequestStatusTag } from "../PricingRequestTags";
 
+import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PricingRequest } from "../../types";
 
-const LINK = "text-accent-text font-medium hover:underline";
+const MONO = "font-[family-name:var(--font-mono)]";
+
+type Revision = PricingRequest["revisions"][number];
+
+/** Các bản của yêu cầu: bản đang xem in đậm, bản khác là link sang bản đó. */
+function revisionColumns(request: PricingRequest): ColumnDef<Revision>[] {
+  const label = (revision: Revision) =>
+    requestLabel({ ...request, revisionNo: revision.revisionNo });
+  return [
+    {
+      key: "revision",
+      header: D.col.revision,
+      cell: (revision) =>
+        revision.id === request.id ? (
+          <span className={`${CELL.name} ${MONO}`}>{label(revision)}</span>
+        ) : (
+          <Link className={CELL.code} href={ADMIN_ROUTES.pricingRequests.detail(revision.id)}>
+            {label(revision)}
+          </Link>
+        ),
+    },
+    {
+      key: "status",
+      header: D.col.status,
+      cell: (revision) => <PricingRequestStatusTag status={revision.status} />,
+    },
+    {
+      key: "confirmedAt",
+      header: D.col.confirmedAt,
+      cell: (revision) => <span className={CELL.date}>{formatDateTime(revision.confirmedAt)}</span>,
+    },
+  ];
+}
 
 /** Phương án đã khoá (kho, ai khoá, lý do) — Sale thấy kho xuất, không thấy xưởng — và các bản của yêu cầu. */
 export function PricingRequestRoute({ request }: { request: PricingRequest }) {
@@ -39,27 +75,14 @@ export function PricingRequestRoute({ request }: { request: PricingRequest }) {
         </DetailPanel>
       )}
       {request.revisions.length > 1 && (
-        <DetailPanel title={D.revisionsTitle} count={request.revisions.length}>
-          <ul className="space-y-1 text-sm">
-            {request.revisions.map((revision) => (
-              <li key={revision.id} className="flex gap-3">
-                {revision.id === request.id ? (
-                  <span className="font-medium">
-                    {requestLabel({ ...request, revisionNo: revision.revisionNo })}
-                  </span>
-                ) : (
-                  <Link className={LINK} href={ADMIN_ROUTES.pricingRequests.detail(revision.id)}>
-                    {requestLabel({ ...request, revisionNo: revision.revisionNo })}
-                  </Link>
-                )}
-                <span className="text-ink-secondary">
-                  {PRICING_REQUEST_STATUS_LABELS[revision.status]}
-                </span>
-                <span className="text-ink-tertiary">{formatDateTime(revision.confirmedAt)}</span>
-              </li>
-            ))}
-          </ul>
-        </DetailPanel>
+        <DetailSection title={`${D.revisionsTitle} (${request.revisions.length})`} bare>
+          <DataTable
+            data={request.revisions}
+            columns={revisionColumns(request)}
+            rowKey={(revision) => revision.id}
+            dense
+          />
+        </DetailSection>
       )}
     </>
   );

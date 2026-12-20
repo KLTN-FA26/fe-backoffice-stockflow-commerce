@@ -13,7 +13,6 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { DetailPanel } from "@/components/shared/DetailPanel";
-import { FormField } from "@/components/shared/FormField";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
 
@@ -62,10 +61,11 @@ function CreateContent() {
   if (!hasSource && !customerId)
     return (
       <div className="surface-soft surface-compact">
-        <DetailPanel title={F.createTitle}>
-          <FormField id="pricing-customer" label={F.customer} required className="max-w-md">
+        <h1 className="sr-only">{F.createTitle}</h1>
+        <DetailPanel title={F.general}>
+          <div className="max-w-md">
             <CustomerPicker idPrefix="pricing-customer" value="" onChange={setCustomerId} />
-          </FormField>
+          </div>
         </DetailPanel>
       </div>
     );

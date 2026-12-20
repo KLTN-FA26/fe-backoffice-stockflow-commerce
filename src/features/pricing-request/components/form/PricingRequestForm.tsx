@@ -8,7 +8,7 @@ import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-req
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { DetailPanel } from "@/components/shared/DetailPanel";
-import { FormField } from "@/components/shared/FormField";
+import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 
 import { pricingRequestFormSchema } from "../../input-schemas";
 import { DeliveryFields } from "./DeliveryFields";
@@ -63,26 +63,25 @@ export function PricingRequestForm({
   };
   return (
     <form className="space-y-5 pb-24" onSubmit={(event) => (event.preventDefault(), submit())}>
-      <DetailPanel title={title} description={notes?.length ? notes.join(" · ") : undefined}>
+      {/* The page's name is the breadcrumb (style Vercel): the heading is for screen readers only. */}
+      <h1 className="sr-only">{title}</h1>
+      <FormErrorNotice message={error} />
+      <DetailPanel title={F.general} description={notes?.length ? notes.join(" · ") : undefined}>
         <div className="space-y-4">
-          <FormField
-            id="pricing-customer"
-            label={F.customer}
-            required
-            error={errors.customerId}
-            className="max-w-md"
-          >
+          {/* CustomerPicker carries its own label and error line. */}
+          <div className="max-w-md">
             <CustomerPicker
               idPrefix="pricing-customer"
               value={form.customerId}
               locked={customerLocked}
+              error={errors.customerId}
               onChange={(customerId) => change({ customerId, deliveryAddressId: "", lines: [] })}
             />
-          </FormField>
+          </div>
           <DeliveryFields form={form} errors={errors} wish={wish} onChange={change} />
         </div>
       </DetailPanel>
-      <DetailPanel title={F.lines} count={form.lines.length}>
+      <DetailPanel title={F.lines} count={form.lines.length} flush>
         <LinesEditor
           customerId={form.customerId}
           batchCount={form.batchCount}
@@ -91,15 +90,10 @@ export function PricingRequestForm({
           onChange={(lines) => change({ lines })}
         />
       </DetailPanel>
-      {error && (
-        <p className="text-danger text-sm" role="alert">
-          {error}
-        </p>
-      )}
       <FormBottomBar>
         <button
           type="button"
-          className={FORM_BAR_ACTION_CLASS.outline}
+          className={`border ${FORM_BAR_ACTION_CLASS.outline}`}
           onClick={() => router.back()}
         >
           {F.cancel}

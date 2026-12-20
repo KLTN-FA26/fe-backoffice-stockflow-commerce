@@ -11,6 +11,7 @@ import { LineRow } from "./LineRow";
 import type { PricingRequestFormValues } from "../../input-schemas";
 
 type Line = PricingRequestFormValues["lines"][number];
+const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
 const SKU_TEXT = {
   ariaLabel: F.addSku,
   placeholder: F.skuPick,
@@ -60,55 +61,68 @@ export function LinesEditor({
     ]);
   };
   return (
-    <div className="space-y-3">
-      <table className="w-full text-sm">
-        <thead className="text-ink-tertiary text-left text-xs">
-          <tr>
-            <th className="py-1 pr-2">{F.col.sku}</th>
-            <th className="py-1 pr-2">{F.col.product}</th>
-            <th className="py-1 pr-2 text-right">{F.col.unitsPerCarton}</th>
-            <th className="w-28 py-1 pr-2">{F.col.cartons}</th>
-            {batchCount > 1 &&
-              Array.from({ length: batchCount }, (_, batch) => (
-                <th key={batch} className="w-24 py-1 pr-2">
-                  {F.col.batch(batch + 1)}
-                </th>
-              ))}
-            <th className="w-8" />
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line, index) => (
-            <LineRow
-              key={line.sku}
-              line={line}
-              batchCount={batchCount}
-              error={errors[`lines.${index}.cartons`] ?? errors[`lines.${index}.batchCartons`]}
-              onChange={(patch) => update(index, patch)}
-              onRemove={() => onChange(lines.filter((_, at) => at !== index))}
+    <div>
+      {/* Same table rhythm as the quote form's lines (header bar, 12px cell padding, numbers right-aligned). */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
+            <tr>
+              <th scope="col" className={HEAD}>
+                {F.col.sku}
+              </th>
+              <th scope="col" className={HEAD}>
+                {F.col.product}
+              </th>
+              <th scope="col" className={`${HEAD} w-24 text-right`}>
+                {F.col.unitsPerCarton}
+              </th>
+              <th scope="col" className={`${HEAD} w-32 text-right`}>
+                {F.col.cartons}
+              </th>
+              {batchCount > 1 &&
+                Array.from({ length: batchCount }, (_, batch) => (
+                  <th key={batch} scope="col" className={`${HEAD} w-28 text-right`}>
+                    {F.col.batch(batch + 1)}
+                  </th>
+                ))}
+              <th scope="col" className={`${HEAD} w-12`} />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-(--table-line)">
+            {lines.map((line, index) => (
+              <LineRow
+                key={line.sku}
+                line={line}
+                batchCount={batchCount}
+                error={errors[`lines.${index}.cartons`] ?? errors[`lines.${index}.batchCartons`]}
+                onChange={(patch) => update(index, patch)}
+                onRemove={() => onChange(lines.filter((_, at) => at !== index))}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="space-y-2 border-t border-(--table-line) p-4">
+        {errors.lines && (
+          <p className="text-danger text-xs" role="alert">
+            {errors.lines}
+          </p>
+        )}
+        {customerId && (
+          <div className="max-w-md">
+            <OptionCombobox
+              id="pricing-add-sku"
+              text={SKU_TEXT}
+              displayValue=""
+              options={options}
+              loading={skus.isPending}
+              failed={skus.isError}
+              onRetry={() => void skus.refetch()}
+              onSelect={add}
             />
-          ))}
-        </tbody>
-      </table>
-      {errors.lines && (
-        <p className="text-danger text-xs" role="alert">
-          {errors.lines}
-        </p>
-      )}
-      {customerId && (
-        <div className="max-w-md">
-          <OptionCombobox
-            id="pricing-add-sku"
-            text={SKU_TEXT}
-            displayValue=""
-            options={options}
-            loading={skus.isPending}
-            failed={skus.isError}
-            onRetry={() => void skus.refetch()}
-            onSelect={add}
-          />
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

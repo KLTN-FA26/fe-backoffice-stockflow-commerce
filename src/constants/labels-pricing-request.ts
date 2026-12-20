@@ -185,6 +185,7 @@ export const PRICING_REQUEST_DETAIL_LABELS = {
     lockedBy: "Người khoá",
     lockedAt: "Lúc",
     revision: "Bản",
+    confirmedAt: "Ngày chốt",
     status: "Trạng thái",
     volume: "Thể tích (m³)",
     weight: "Khối lượng (kg)",

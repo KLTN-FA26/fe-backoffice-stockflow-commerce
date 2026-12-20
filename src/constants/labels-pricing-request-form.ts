@@ -6,6 +6,8 @@
 export const PRICING_REQUEST_FORM_LABELS = {
   createTitle: "Chốt yêu cầu xin giá",
   reviseTitle: "Gửi lại bản sửa",
+  /** Title of the form's first section (customer, delivery, notes). */
+  general: "Thông tin chung",
   customer: "Khách hàng",
   customerPick: "Chọn khách…",
   project: "Dự án",

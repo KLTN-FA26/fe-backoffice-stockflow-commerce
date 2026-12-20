@@ -5,7 +5,7 @@ import { COST_SHEET_STATE_TONES, PRICING_REQUEST_STATUS_TONES } from "@/constant
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { PRICING_REQUEST_STATUS_LABELS } from "@/constants/labels-pricing-request";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
-import { StatusTag } from "@/components/shared/StatusTag";
+import { ToneDot } from "@/components/shared/column-helpers";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 import type { PricingRequestStatus } from "@/constants/quote-costing";
@@ -31,16 +31,16 @@ export const MONO = "font-[family-name:var(--font-mono)]";
 export const NOTE = "text-ink-tertiary text-xs";
 export const DASH = "—";
 
+/** Document statuses render as a dot and a label, the same look as `StatusDot` on orders and quotes. */
 export function CostSheetStateTag({ state }: { state: CostSheetState }) {
-  return (
-    <StatusTag tone={COST_SHEET_STATE_TONES[state]}>{COST_SHEET_STATE_LABELS[state]}</StatusTag>
-  );
+  return <ToneDot tone={COST_SHEET_STATE_TONES[state]} label={COST_SHEET_STATE_LABELS[state]} />;
 }
 
 export function PricingRequestStatusTag({ status }: { status: PricingRequestStatus }) {
   return (
-    <StatusTag tone={PRICING_REQUEST_STATUS_TONES[status]}>
-      {PRICING_REQUEST_STATUS_LABELS[status]}
-    </StatusTag>
+    <ToneDot
+      tone={PRICING_REQUEST_STATUS_TONES[status]}
+      label={PRICING_REQUEST_STATUS_LABELS[status]}
+    />
   );
 }

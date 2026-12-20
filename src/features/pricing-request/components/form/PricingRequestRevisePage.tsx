@@ -8,6 +8,7 @@ import { PRICING_REQUEST_LABELS as L } from "@/constants/labels-pricing-request"
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -27,6 +28,8 @@ function ReviseContent({ id }: { id: string }) {
   const query = usePricingRequest(id, { enabled: can(PRICING_REQUEST_PERMISSIONS.read) });
   const revise = useRevisePricingRequest();
   const [requestId] = useState(() => crypto.randomUUID());
+  // The breadcrumb names the request (YCG-…), not its id, as on the detail page.
+  useBreadcrumbLabel(id, query.data ? requestLabel(query.data) : undefined);
   const back = { href: ADMIN_ROUTES.pricingRequests.detail(id) };
   if (query.isError)
     return <LoadErrorState error={query.error} copy={PRICING_REQUEST_COPY} back={back} />;

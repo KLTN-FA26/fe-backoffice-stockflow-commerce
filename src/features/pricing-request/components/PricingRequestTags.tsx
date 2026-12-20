@@ -5,15 +5,18 @@ import {
 } from "@/constants/labels-pricing-request";
 import { PRICING_REQUEST_STATUS_TONES, ROUTE_CHANGE_STATUS_TONES } from "@/constants/quote-costing";
 
+import { ToneDot } from "@/components/shared/column-helpers";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { PricingRequestStatus, RouteChangeStatus } from "../types";
 
+/** The request's status as the back office shows every document's: a dot and its label (same look as `StatusDot`). */
 export function PricingRequestStatusTag({ status }: { status: PricingRequestStatus }) {
   return (
-    <StatusTag tone={PRICING_REQUEST_STATUS_TONES[status]}>
-      {PRICING_REQUEST_STATUS_LABELS[status]}
-    </StatusTag>
+    <ToneDot
+      tone={PRICING_REQUEST_STATUS_TONES[status]}
+      label={PRICING_REQUEST_STATUS_LABELS[status]}
+    />
   );
 }
 

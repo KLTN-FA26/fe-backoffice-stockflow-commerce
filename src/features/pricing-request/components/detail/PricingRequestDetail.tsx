@@ -1,9 +1,9 @@
 "use client";
 
 import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
-import { PRICING_REQUEST_LABELS as L } from "@/constants/labels-pricing-request";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { formatDateTime } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
@@ -19,7 +19,6 @@ import { PricingRequestActions } from "./PricingRequestActions";
 import { PricingRequestFacts } from "./PricingRequestFacts";
 import { PricingRequestLines } from "./PricingRequestLines";
 import { PricingRequestRoute } from "./PricingRequestRoute";
-import { PricingRequestStrip } from "./PricingRequestStrip";
 
 function DetailContent({ id }: { id: string }) {
   const can = usePermissionChecker();
@@ -41,16 +40,18 @@ function DetailContent({ id }: { id: string }) {
     );
   if (!request) return <PageSkeleton variant="detail" />;
   return (
+    // Object page (backoffice-erp-ui B10, like the order page): header (number, status, customer · date, one primary
+    // action) → profile frame with the progress strip → lines table → route and revisions.
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
-        name={`${L.pageTitle} ${requestLabel(request)}`}
+        name={requestLabel(request)}
+        statusInline
         status={<PricingRequestStatusTag status={request.status} />}
-        meta={<span>{request.customerName}</span>}
+        meta={<span>{`${request.customerName} · ${formatDateTime(request.confirmedAt)}`}</span>}
         actions={
           <PricingRequestActions request={request} actions={pricingRequestActions(request, can)} />
         }
       />
-      <PricingRequestStrip request={request} />
       <PricingRequestFacts request={request} />
       <PricingRequestLines request={request} showProducer={can(PRICING_ROUTE_PERMISSIONS.read)} />
       <PricingRequestRoute request={request} />

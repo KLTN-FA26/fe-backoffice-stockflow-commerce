@@ -6,9 +6,14 @@ import {
   PRICING_REQUEST_LABELS,
   PRICING_REQUEST_SOURCE_LABELS,
 } from "@/constants/labels-pricing-request";
-import { formatNumber } from "@/lib/format";
-
-import { CELL, EMPTY_CELL, codeCell, dateCell, textCell } from "@/components/shared/column-helpers";
+import {
+  CELL,
+  EMPTY_CELL,
+  codeCell,
+  dateCell,
+  numberCell,
+  textCell,
+} from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { holderOf, requestLabel } from "../../selectors";
@@ -36,16 +41,18 @@ export function buildPricingRequestColumns(
       C.source,
       (row) => PRICING_REQUEST_SOURCE_LABELS[row.source],
     ),
+    numberCell<PricingRequestRow>("cartons", C.cartons, (row) => row.totalCartons),
+    numberCell<PricingRequestRow>("batches", C.batches, (row) => row.batchCount),
     {
-      key: "cartons",
-      header: C.cartons,
-      align: "right",
-      cell: (row) => <span className={CELL.number}>{formatNumber(row.totalCartons)}</span>,
+      key: "delivery",
+      header: C.delivery,
+      // One line, cut at a column's width: the full address is on the request and in the tooltip.
+      cell: (row) => (
+        <span title={row.deliveryLabel} className={`${CELL.text} line-clamp-1 max-w-72`}>
+          {row.deliveryLabel}
+        </span>
+      ),
     },
-    textCell<PricingRequestRow>("batches", C.batches, (row) => String(row.batchCount)),
-    textCell<PricingRequestRow>("delivery", C.delivery, (row) => row.deliveryLabel, {
-      lineClamp: true,
-    }),
     textCell<PricingRequestRow>("holder", C.holder, (row) => holderOf(row.status) ?? EMPTY_CELL),
     {
       key: "dueAt",

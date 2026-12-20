@@ -13,6 +13,9 @@ import { evenSplit } from "../../selectors";
 import type { PricingRequestFormValues } from "../../input-schemas";
 
 type Line = PricingRequestFormValues["lines"][number];
+const TD = "px-3 py-2";
+const NUM = "font-[family-name:var(--font-mono)] tabular-nums";
+const INPUT = `${NUM} h-9 text-right`;
 const toInt = (value: string) => (value === "" ? 0 : Number(value.replace(/\D/g, "")));
 
 /** One line of the form: cartons (spread evenly over the batches when typed) and each batch's cartons. */
@@ -30,18 +33,23 @@ export function LineRow({
   onRemove: () => void;
 }) {
   return (
-    <tr className="border-border-subtle border-t align-top">
-      <td className="py-2 pr-2 font-mono">{line.sku}</td>
-      <td className="py-2 pr-2">
+    <tr className="align-top">
+      <td className={`${TD} ${NUM} text-[0.8125rem] leading-9`}>{line.sku}</td>
+      <td className={`${TD} text-ink-secondary text-[0.8125rem] leading-9`}>
         {line.productName ?? ""}
         {line.moq != null && (
-          <span className="text-ink-tertiary block text-xs">{F.moq(line.moq)}</span>
+          <span className="text-ink-tertiary block text-xs leading-4">{F.moq(line.moq)}</span>
         )}
-        {belowMoq(line) && <span className="text-warning-ink block text-xs">{F.belowMoq}</span>}
+        {belowMoq(line) && (
+          <span className="text-warning-ink block text-xs leading-4">{F.belowMoq}</span>
+        )}
       </td>
-      <td className="py-2 pr-2 text-right font-mono">{formatNumber(line.unitsPerCarton)}</td>
-      <td className="py-2 pr-2">
+      <td className={`${TD} ${NUM} text-right text-[0.8125rem] leading-9`}>
+        {formatNumber(line.unitsPerCarton)}
+      </td>
+      <td className={TD}>
         <Input
+          className={INPUT}
           aria-label={`${F.col.cartons} ${line.sku}`}
           inputMode="numeric"
           value={line.cartons ? String(line.cartons) : ""}
@@ -58,8 +66,9 @@ export function LineRow({
       </td>
       {batchCount > 1 &&
         Array.from({ length: batchCount }, (_, batch) => (
-          <td key={batch} className="py-2 pr-2">
+          <td key={batch} className={TD}>
             <Input
+              className={INPUT}
               aria-label={`${F.col.batch(batch + 1)} ${line.sku}`}
               inputMode="numeric"
               value={String(line.batchCartons[batch] ?? 0)}
@@ -73,11 +82,11 @@ export function LineRow({
             />
           </td>
         ))}
-      <td className="py-2">
+      <td className={`${TD} text-center`}>
         <button
           type="button"
           aria-label={F.removeLine(line.sku)}
-          className="text-ink-tertiary hover:text-danger p-1"
+          className="text-ink-tertiary hover:text-danger inline-flex size-9 items-center justify-center"
           onClick={onRemove}
         >
           <Trash2 className="size-4" aria-hidden />

@@ -219,6 +219,14 @@ export function ProfileFrame({
 }
 
 /**
+ * Số ô cho ô cuối của khung hồ sơ (thường là địa chỉ) để hàng cuối đầy, không lộ ô xám: `before` ô một-cột đứng trước nó.
+ */
+export function fillRowSpan(before: number): 1 | 2 | 3 | 4 {
+  const left = 4 - (before % 4);
+  return left === 1 || left === 2 || left === 3 ? left : 4;
+}
+
+/**
  * Ô thông số của khung hồ sơ — nền surface để vạch `gap-px` hiện thành đường ngăn. Nhãn 13px `ink-secondary`, giá trị
  * 14px (G1); giá trị dài xuống dòng, không cắt "…" (địa chỉ giao bị cắt mất nửa — GIAO-DIEN §2.1).
  */
@@ -230,8 +238,8 @@ export function ProfileFact({
 }: {
   label: string;
   title?: string;
-  /** Số ô chiếm trên màn rộng (địa chỉ, ghi chú dài) — tính đủ khi đếm bội của 4. */
-  span?: 1 | 2 | 3;
+  /** Số ô chiếm trên màn rộng (địa chỉ, ghi chú dài) — tính đủ khi đếm bội của 4; 4 = trọn hàng. */
+  span?: 1 | 2 | 3 | 4;
   children: ReactNode;
 }) {
   return (
@@ -240,6 +248,7 @@ export function ProfileFact({
         "bg-bg-surface min-w-0 space-y-1 px-4 py-3",
         span === 2 && "md:col-span-2",
         span === 3 && "col-span-2 md:col-span-3",
+        span === 4 && "col-span-2 md:col-span-4",
       )}
     >
       <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>

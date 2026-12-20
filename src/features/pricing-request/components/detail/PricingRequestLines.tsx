@@ -4,7 +4,7 @@ import { PRICING_REQUEST_DETAIL_LABELS as D } from "@/constants/labels-pricing-r
 import { formatNumber } from "@/lib/format";
 
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { CELL, EMPTY_CELL, codeCell, textCell } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -51,7 +51,8 @@ export function PricingRequestLines({
     ...(showProducer ? [textCell<PricingRequestLine>("producer", D.col.producer, producerOf)] : []),
   ];
   return (
-    <DetailPanel title={D.linesTitle} count={request.lines.length} flush>
+    // A table carries its own frame: the section has none around it (backoffice-erp-ui B14), as on the order page.
+    <DetailSection title={`${D.linesTitle} (${request.lines.length})`} bare>
       <DataTable
         data={request.lines}
         columns={columns}
@@ -59,6 +60,6 @@ export function PricingRequestLines({
         dense
         pageSize={50}
       />
-    </DetailPanel>
+    </DetailSection>
   );
 }
