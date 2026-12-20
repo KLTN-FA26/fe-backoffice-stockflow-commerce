@@ -238,6 +238,11 @@ export function DataTable<T>({
     ? sorted
     : sorted.slice(safePage * currentPageSize, (safePage + 1) * currentPageSize);
   const shouldScroll = pageData.length > 10;
+  // The page size shown is always one of the choices (a caller's own size, e.g. "every row", was a blank select), and
+  // the choice is offered only while it can change something: rows that fit the smallest page need no "Dòng/trang".
+  const sizeChoices = [...new Set([...pageSizeOptions, effectivePageSize])].sort((a, b) => a - b);
+  const rowCount = serverPagination ? serverPagination.totalElements : sorted.length;
+  const showPageSize = totalPages > 1 || rowCount > (sizeChoices[0] ?? 0);
 
   const handleSort = (key: string) => {
     if (serverSorting) {
@@ -461,28 +466,30 @@ export function DataTable<T>({
           className="bg-bg-subtle text-ink-secondary flex flex-wrap items-center justify-between gap-3 border-t border-(--table-line) px-3.5 py-2 text-xs"
         >
           <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <span className="text-ink-tertiary">Dòng/trang</span>
-              <Select value={String(effectivePageSize)} onValueChange={handlePageSizeChange}>
-                <SelectTrigger
-                  size="sm"
-                  aria-label="Dòng mỗi trang"
-                  className="bg-bg-surface h-7 rounded-[var(--r-sm)] px-2 text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="start">
-                  <SelectGroup>
-                    <SelectLabel>Dòng/trang</SelectLabel>
-                    {pageSizeOptions.map((option) => (
-                      <SelectItem key={option} value={String(option)} className="text-xs">
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
+            {showPageSize && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-ink-tertiary">Dòng/trang</span>
+                <Select value={String(effectivePageSize)} onValueChange={handlePageSizeChange}>
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="Dòng mỗi trang"
+                    className="bg-bg-surface h-7 rounded-[var(--r-sm)] px-2 text-xs"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectGroup>
+                      <SelectLabel>Dòng/trang</SelectLabel>
+                      {sizeChoices.map((option) => (
+                        <SelectItem key={option} value={String(option)} className="text-xs">
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <span>
               {serverPagination
                 ? serverPagination.totalElements === 0

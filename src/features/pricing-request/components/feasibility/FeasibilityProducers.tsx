@@ -11,20 +11,39 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 
 type Line = CostingFacts["lines"][number];
 
+// Fixed widths (`fixedLayout`): the producers take what SKU and method leave, one producer per line, so a long name
+// wraps inside the column instead of being clipped by it.
 const COLUMNS: ColumnDef<Line>[] = [
-  { key: "sku", header: F.col.sku, cell: (line) => <span className={CELL.sku}>{line.sku}</span> },
-  textCell<Line>("method", F.col.method, (line) => line.printMethodName),
+  {
+    key: "sku",
+    header: F.col.sku,
+    headerClassName: "w-56",
+    cell: (line) => (
+      <span title={line.sku} className={`${CELL.sku} block truncate`}>
+        {line.sku}
+      </span>
+    ),
+  },
+  {
+    ...textCell<Line>("method", F.col.method, (line) => line.printMethodName),
+    headerClassName: "w-48",
+    className: "whitespace-normal",
+  },
   {
     key: "producers",
     header: F.col.producers,
+    className: "whitespace-normal",
     cell: (line) => {
       if (line.producers.length === 0)
         return <span className="text-danger text-sm">{F.noProducer}</span>;
-      const names = line.producers.map((producer) => producer.name).join(", ");
       return (
-        <span title={names} className={`${CELL.text} line-clamp-1 max-w-96`}>
-          {names}
-        </span>
+        <ul className={CELL.text}>
+          {line.producers.map((producer) => (
+            <li key={producer.id} className="break-words">
+              {producer.name}
+            </li>
+          ))}
+        </ul>
       );
     },
   },
@@ -39,7 +58,7 @@ export function FeasibilityProducers({ lines }: { lines: readonly Line[] }) {
   const sorted = [...lines].sort((a, b) => a.lineNo - b.lineNo);
   return (
     <DetailSection title={`${F.producersTitle} (${sorted.length})`} bare>
-      <DataTable data={sorted} columns={COLUMNS} rowKey={(line) => line.lineId} dense />
+      <DataTable data={sorted} columns={COLUMNS} rowKey={(line) => line.lineId} dense fixedLayout />
     </DetailSection>
   );
 }

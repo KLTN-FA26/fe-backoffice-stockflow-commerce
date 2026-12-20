@@ -34,10 +34,11 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     caption: "Bậc giá so với khung giá",
     lineHeader: "Dòng",
     tierHeader: "Từ (thùng)",
-    priceHeader: "Đơn giá",
+    /** Per piece (BE `PriceCheckTier.unitPrice`): the unit in the header, as "Từ (thùng)" beside it. */
+    priceHeader: "Đơn giá (₫/cái)",
     /** ADR-0021: the band of the break, from the SKU's cost — Sales read floor and suggestion only (BR-Q10). */
-    floorHeader: "Giá sàn",
-    suggestedHeader: "Giá đề xuất",
+    floorHeader: "Giá sàn (₫/cái)",
+    suggestedHeader: "Giá đề xuất (₫/cái)",
     verdictHeader: "Khung giá",
     statusHeader: "Duyệt",
     needsApproval: "Cần duyệt",
@@ -134,7 +135,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     loading: "Đang tải biên",
     loadError: "Không tải được giá vốn và biên.",
     retry: "Thử lại",
-    unitCost: "Giá vốn",
+    unitCost: "Giá vốn (₫/cái)",
     margin: "Biên",
     zone: "Vùng",
     layer: "Khung",

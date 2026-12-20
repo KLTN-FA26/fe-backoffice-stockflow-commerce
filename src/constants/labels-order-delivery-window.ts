@@ -60,8 +60,8 @@ export const DELIVERY_SCHEDULE_LABELS = {
   evidenceFile: (name: string) => `Tệp: ${name}`,
   changedAt: (when: string) => `lúc ${when}`,
   changedBy: (name: string) => `bởi ${name}`,
-  /** Ghi chú cuối panel — để người đọc biết vì sao nút bị ẩn khi thiếu quyền. */
-  readOnly: "Chỉ Sale",
+  /** Ghi chú cuối panel — vì sao người không có quyền sửa hợp đồng không thấy nút "Dời cửa sổ giao". */
+  readOnly: "Chỉ Sales dời được",
 } as const;
 
 export const WINDOW_CHANGE_LABELS = {

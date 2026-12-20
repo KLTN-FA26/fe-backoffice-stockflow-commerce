@@ -79,12 +79,21 @@ function UrgentToday() {
           rowKey={(row) => row.key}
           caption={L.urgentTitle}
           onRowClick={(row) => router.push(row.href)}
-          pageSize={rows.length}
+          // Every row on one page, no page choice: the size was the first render's row count, which the later
+          // sources outgrew (pagination) and which no choice matched (a blank "Dòng/trang").
+          pageSize={URGENT_MAX_ROWS}
+          pageSizeOptions={[URGENT_MAX_ROWS]}
         />
       )}
     </FinanceCard>
   );
 }
+
+/** The most rows "Cần xử lý hôm nay" can hold: each source is capped. */
+const URGENT_MAX_ROWS =
+  FINANCE_LIMITS.urgentBankTransactions +
+  FINANCE_LIMITS.urgentInstallments +
+  FINANCE_LIMITS.urgentEInvoices;
 
 /** Second-row span per number of extra cells (xl, 12 columns). */
 const EXTRA_SPAN: Record<number, string> = {

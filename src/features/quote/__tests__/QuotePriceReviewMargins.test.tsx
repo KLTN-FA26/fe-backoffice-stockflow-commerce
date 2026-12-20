@@ -161,7 +161,7 @@ describe("the review panel", () => {
     expect(within(facts).getByText("Quá hạn")).toBeVisible();
 
     const table = await screen.findByRole("table", { name: "Giá vốn và biên theo bậc" });
-    expect(within(table).getByRole("columnheader", { name: "Giá vốn" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá vốn (₫/cái)" })).toBeVisible();
     const row = within(table).getAllByRole("row")[1] as HTMLElement;
     expect(row).toHaveTextContent(text("1.012"));
     expect(row).toHaveTextContent("Lúc gửi");
@@ -181,7 +181,7 @@ describe("the review panel", () => {
   it("Sales: floor and suggestion only — no cost column, the margins are never asked for", async () => {
     const api = renderDetail("SALES_STAFF", PENDING);
     const table = await screen.findByRole("table", { name: "Bậc giá so với khung giá" });
-    expect(within(table).queryByText("Giá vốn")).toBeNull();
+    expect(within(table).queryByText("Giá vốn (₫/cái)")).toBeNull();
     expect(screen.queryByRole("table", { name: "Giá vốn và biên theo bậc" })).toBeNull();
     expect(screen.queryByText("Biên")).toBeNull();
     expect(marginCalls(api)).toBe(0);
@@ -196,7 +196,7 @@ describe("the review panel", () => {
       },
     });
     expect(await screen.findByRole("table", { name: "Bậc giá so với khung giá" })).toBeVisible();
-    expect(screen.queryByText("Giá vốn")).toBeNull();
+    expect(screen.queryByText("Giá vốn (₫/cái)")).toBeNull();
     expect(screen.queryByText("Không tải được giá vốn và biên.")).toBeNull();
   });
 
