@@ -11,11 +11,11 @@ import { stripPosition } from "../../selectors";
 
 import type { PricingRequest } from "../../types";
 
-/** chờ chọn xưởng và kho → chờ giá vốn → đã có giá → đã lập báo giá; trả lại / huỷ / thay thế đứng ở bước đã rời. */
+/** chờ xác nhận đáp ứng → chờ giá vốn → đã có giá → đã lập báo giá; trả lại / huỷ / thay thế đứng ở bước đã rời. */
 export function PricingRequestStrip({ request }: { request: PricingRequest }) {
   const position = stripPosition(request);
   const notes = [
-    request.route ? formatDateTime(request.route.lockedAt) : formatDateTime(request.routeDueAt),
+    formatDateTime(request.feasibility?.confirmedAt ?? request.routeDueAt),
     request.costed
       ? formatDateTime(request.costed.at)
       : request.costDueAt

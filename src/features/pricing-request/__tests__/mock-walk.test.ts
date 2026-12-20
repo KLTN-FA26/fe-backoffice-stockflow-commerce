@@ -1,4 +1,4 @@
-/** The mock walks one request through every state with the API functions the screens use (HOP-DONG-API §2–§5). */
+/** The mock walks one request through every state with the API functions the screens use (HOP-DONG-API §2–§3, §6.1). */
 
 import { AxiosError } from "axios";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { api } from "@/lib/api/client";
 import { resolveMockRoute } from "@/lib/api/mock-adapter";
 import {
   costMockPricingRequest,
+  mockPricingRequests,
   seedMockPricingRequests,
 } from "@/lib/api/mock-pricing-request-store";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "@/lib/api/mock-quote-seed";
@@ -21,18 +22,16 @@ import type { AxiosAdapter, AxiosResponse } from "axios";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import {
+  confirmFeasibility,
   createPricingRequest,
   drawQuote,
   endPricingRequestStep,
   getPricingRequest,
   getPricingRequestPrefill,
-  getRoutingView,
   listPricingRequests,
-  lockRoute,
   revisePricingRequest,
 } from "../api";
 import { getDesiredBatchCount } from "../customer-wish";
-import { askRouteChange, costRouteChange, decideRouteChange } from "../route-change-api";
 
 vi.setConfig({ testTimeout: 30_000 });
 const original = api.defaults.adapter;
@@ -87,7 +86,7 @@ const body = {
 };
 
 describe("mock yêu cầu xin giá", () => {
-  it("Sale chốt → Điều phối khoá → Kế toán có giá → Sale lập báo giá → đổi phương án", async () => {
+  it("Sale chốt → Điều phối xác nhận đáp ứng → Kế toán có giá → Sale lập báo giá", async () => {
     as("USER-SALE-01");
     const created = await createPricingRequest({
       ...body,
@@ -103,17 +102,17 @@ describe("mock yêu cầu xin giá", () => {
     as("USER-PC-01");
     const queue = await listPricingRequests({ step: "ROUTING" });
     expect(queue.items.map((row) => row.id)).toContain(created.id);
-    const view = await getRoutingView(created.id);
-    const routed = await lockRoute(created.id, {
+    const confirmed = await confirmFeasibility(created.id, {
       version: created.version,
-      warehouseId: view.warehouses[0]!.id,
-      productionNote: null,
-      lines: view.lines.map((line) => ({
-        lineId: line.lineId,
-        producerId: line.producers[0]!.producer.id,
-      })),
+      note: "Kịp lịch",
     });
-    expect(routed.status).toBe("AWAITING_COST");
+    expect(confirmed.status).toBe("AWAITING_COST");
+    expect(confirmed.feasibility?.note).toBe("Kịp lịch");
+    expect(confirmed.feasibility?.confirmedBy.id).toBe("USER-PC-01");
+    // written once: a second confirmation is refused (409 PRICING_REQUEST_STATE_INVALID)
+    await expect(
+      confirmFeasibility(created.id, { version: confirmed.version, note: null }),
+    ).rejects.toMatchObject({ status: 409, code: "PRICING_REQUEST_STATE_INVALID" });
     expect(costMockPricingRequest(created.id)).toBe(true);
     as("USER-SALE-01");
     const quote = await drawQuote(created.id);
@@ -124,26 +123,16 @@ describe("mock yêu cầu xin giá", () => {
       [XANH_SKU, 10],
     ]);
     expect((await drawQuote(created.id)).id).toBe(quote.id);
-    as("USER-PC-01");
-    const quoted = await getPricingRequest(created.id);
-    const change = await askRouteChange(created.id, {
-      version: quoted.version,
-      warehouseId: null,
-      lines: [{ lineId: quoted.lines[0]!.id, producerId: "producer-mock-b" }],
-      reason: "Xưởng A kín lịch",
-    });
-    as("USER-ACC-01");
-    const costed = await costRouteChange(change.id, {
-      version: change.version,
-      validUntil: null,
-      note: null,
-      lines: [{ lineId: quoted.lines[0]!.id, unitCost: 1200 }],
-    });
-    expect(costed.status).toBe("AWAITING_APPROVAL");
-    as("USER-SM-01");
-    expect(
-      (await decideRouteChange(costed.id, "approval", { version: costed.version })).status,
-    ).toBe("APPLIED");
+  });
+
+  it("dữ liệu mẫu có một yêu cầu ở mỗi bước", () => {
+    seedMockPricingRequests();
+    const statuses = mockPricingRequests().map((request) => request.status);
+    expect(new Set(statuses)).toEqual(
+      new Set(["AWAITING_ROUTE", "AWAITING_COST", "RETURNED", "COSTED", "QUOTED"]),
+    );
+    const quoted = mockPricingRequests().find((request) => request.status === "QUOTED");
+    expect(quoted?.quote && findMockQuote(quoted.quote.id)?.status).toBe("DRAFT");
   });
 
   it("trả lại Sale, gửi lại bản sửa (bản cũ bị thay), huỷ", async () => {

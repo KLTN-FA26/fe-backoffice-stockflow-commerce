@@ -8,7 +8,7 @@ import {
 } from "@/constants";
 import { CONTRACT_ESIGN_PATHS, CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
 import { WORK_QUEUE_API as API, WORK_QUEUE_LABELS } from "@/constants/dashboard";
-import { ROUTE_CHANGE_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
+import { SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
 import {
   OWNER_CHANGE_REQUEST_PERMISSIONS,
   SALES_LEAD_PERMISSIONS,
@@ -17,7 +17,7 @@ import {
 } from "@/constants/sales-owner";
 
 import { row } from "./work-queue-row";
-import { costSheetsExpiringRow, routeChangeRow } from "./work-queues-costing";
+import { costSheetsExpiringRow } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
@@ -60,16 +60,7 @@ export function salesLeadCards(): WorkQueueCardDef[] {
     {
       // Quản lý kinh doanh chỉ theo dõi (Kế toán gia hạn) — giá vốn hết hạn làm báo giá mới thiếu giá sàn
       key: "costing",
-      rows: [
-        costSheetsExpiringRow(),
-        // Đổi phương án làm giá vốn tăng chờ QLKD duyệt (HOP-DONG-API §5)
-        routeChangeRow(
-          "route-changes-to-approve",
-          R.routeChangesToApprove,
-          ROUTE_CHANGE_PERMISSIONS.approve,
-          "AWAITING_APPROVAL",
-        ),
-      ],
+      rows: [costSheetsExpiringRow()],
     },
     {
       key: "needs-assignment",

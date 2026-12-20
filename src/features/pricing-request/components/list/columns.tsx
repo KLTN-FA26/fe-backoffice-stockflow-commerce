@@ -28,7 +28,7 @@ const dueCell = dateCell<PricingRequestRow>("dueAt", C.dueAt, (row) => row.dueAt
   withTime: true,
 });
 
-/** Columns of the list; `hrefOf` is the screen a row opens (Sales' detail, or the coordinator's routing). */
+/** Columns of the list; `hrefOf` is the screen a row opens (Sales' detail, or the coordinator's confirmation). */
 export function buildPricingRequestColumns(
   hrefOf: (row: PricingRequestRow) => string,
   onOpen: (row: PricingRequestRow) => void,

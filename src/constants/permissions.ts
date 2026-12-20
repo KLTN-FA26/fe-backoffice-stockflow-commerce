@@ -449,7 +449,7 @@ export const PLATE_SET_PERMISSIONS = {
 } as const;
 
 /**
- * Yêu cầu xin giá (HOP-DONG-API 18/12 §11). Sale chốt yêu cầu, Điều phối khoá phương án, Kế toán nhập giá vốn (mã
+ * Yêu cầu xin giá (HOP-DONG-API §11). Sale chốt yêu cầu, Điều phối xác nhận đáp ứng, Kế toán nhập giá vốn (mã
  * `sales-cost-sheets:CREATE`), Sale lập báo giá. Thay `sales-cost-requests` (thu hồi hết).
  * - `sales-pricing-requests` VIEW_PAGE/READ: Sale (khách mình), QLKD, Điều phối SX, Kế toán, Admin · CREATE (tạo, gửi
  *   lại) / UPDATE (huỷ): Sale, QLKD, Admin.
@@ -462,26 +462,14 @@ export const PRICING_REQUEST_PERMISSIONS = {
 } as const;
 
 /**
- * `production-pricing-routes` VIEW_PAGE/READ (dữ kiện chọn phương án, thông số tính giá): Điều phối SX, Kế toán, QLKD,
- * Admin · UPDATE (khoá, sửa trước khi có giá vốn, trả lại Sale): Điều phối SX, Admin. Không có READ = không thấy xưởng.
+ * `production-pricing-routes` (mã giữ từ bước chọn tuyến cũ, chốt 20/12) VIEW_PAGE/READ (thông số tính giá, có xưởng):
+ * Điều phối SX, Kế toán, Admin · UPDATE (xác nhận đáp ứng, trả lại Sale): Điều phối SX, Admin. Không có READ = không thấy
+ * xưởng (Sale, QLKD).
  */
 export const PRICING_ROUTE_PERMISSIONS = {
   viewPage: "production-pricing-routes:VIEW_PAGE",
   read: "production-pricing-routes:READ",
   update: "production-pricing-routes:UPDATE",
-} as const;
-
-/**
- * Đổi phương án sau khi khoá — ngoại lệ (§5). `production-route-changes` VIEW_PAGE/READ: Điều phối SX, Kế toán, QLKD,
- * Admin · CREATE (xin đổi, rút): Điều phối SX · UPDATE (tính lại giá vốn): Kế toán · APPROVE (duyệt / từ chối khi giá vốn
- * tăng): QLKD. Admin có tất cả.
- */
-export const ROUTE_CHANGE_PERMISSIONS = {
-  viewPage: "production-route-changes:VIEW_PAGE",
-  read: "production-route-changes:READ",
-  create: "production-route-changes:CREATE",
-  update: "production-route-changes:UPDATE",
-  approve: "production-route-changes:APPROVE",
 } as const;
 
 /** `reporting-margins` VIEW_PAGE/READ: QLKD, Kế toán, Admin (báo cáo biên, cả xuất XLSX). */
@@ -1115,8 +1103,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "warehouse-capacity": "Sức chứa kho",
   "sales-cost-sheets": "Giá vốn & khung giá",
   "sales-pricing-requests": "Yêu cầu xin giá",
-  "production-pricing-routes": "Phương án sản xuất",
-  "production-route-changes": "Đổi phương án",
+  "production-pricing-routes": "Xác nhận đáp ứng",
   "sales-margin-policies": "Chính sách biên",
   "production-plate-sets": "Bộ khuôn",
   "reporting-margins": "Báo cáo biên",

@@ -16,7 +16,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Factory,
-  GitBranch,
   FileInput,
   FileSignature,
   FileSpreadsheet,
@@ -113,7 +112,6 @@ import {
   PRINT_RULES_LABELS,
   PRINT_TYPE_LABELS,
   PRODUCER_PERMISSIONS,
-  ROUTE_CHANGE_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
@@ -648,22 +646,13 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [PRODUCTION_SCHEDULE_PERMISSIONS.read],
       },
       {
-        // Chọn xưởng & kho (HOP-DONG-API §3): `production-pricing-routes:VIEW_PAGE` (Điều phối SX sửa; QLKD, Kế toán xem)
+        // Xác nhận đáp ứng (HOP-DONG-API §3): `production-pricing-routes:VIEW_PAGE` (Điều phối SX xác nhận; Kế toán xem)
         id: "pricing-routes",
         label: NAV_ITEM_LABELS.pricingRoutes,
         href: ADMIN_ROUTES.pricingRoutes.list,
         icon: Route,
         permission: PRICING_ROUTE_PERMISSIONS.viewPage,
         allPermissions: [PRICING_ROUTE_PERMISSIONS.read],
-      },
-      {
-        // Đổi phương án (HOP-DONG-API §5): Điều phối SX xin, Kế toán tính, QLKD duyệt
-        id: "route-changes",
-        label: NAV_ITEM_LABELS.routeChanges,
-        href: ADMIN_ROUTES.routeChanges.list,
-        icon: GitBranch,
-        permission: ROUTE_CHANGE_PERMISSIONS.viewPage,
-        allPermissions: [ROUTE_CHANGE_PERMISSIONS.read],
       },
       {
         id: "producers",

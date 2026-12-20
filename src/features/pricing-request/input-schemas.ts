@@ -1,11 +1,11 @@
 /**
- * Form schemas of the pricing request (HOP-DONG-API 18/12 §2.5-2.7, §3.2, §5). Each refine repeats a rule the BE checks
- * again (400 `PRICING_REQUEST_LINES_INVALID` / `_BATCHES_INVALID`, `PRICING_ROUTE_INCOMPLETE`, `VALIDATION_FAILED`).
+ * Form schemas of the pricing request (HOP-DONG-API §2.5-2.7, §3.1). Each refine repeats a rule the BE checks again
+ * (400 `PRICING_REQUEST_LINES_INVALID` / `_BATCHES_INVALID`, `VALIDATION_FAILED`).
  */
 
 import {
+  PRICING_FEASIBILITY_LABELS,
   PRICING_REQUEST_FORM_LABELS,
-  PRICING_ROUTE_LABELS,
 } from "@/constants/labels-pricing-request-form";
 import { PRICING_REQUEST_LIMITS as LIM } from "@/constants/quote-costing";
 import { z } from "zod";
@@ -85,35 +85,10 @@ export const pricingRequestFormSchema = z
   });
 export type PricingRequestFormValues = z.infer<typeof pricingRequestFormSchema>;
 
-const R = PRICING_ROUTE_LABELS.errors;
+const F = PRICING_FEASIBILITY_LABELS.errors;
 
-/** §3.2: one warehouse, every line once with a producer; the note is optional (QUYET-DINH bước 3). */
-export const lockRouteFormSchema = z.object({
-  warehouseId: z.string().min(1, R.warehouseRequired),
-  productionNote: z.string().max(LIM.productionNoteMax, R.noteMax),
-  lines: z.array(
-    z.object({ lineId: z.string(), producerId: z.string().min(1, R.producerRequired) }),
-  ),
+/** §3.1 "Đáp ứng được": an optional note, at most 1000 characters (blank = none). */
+export const feasibilityFormSchema = z.object({
+  note: z.string().max(LIM.feasibilityNoteMax, F.noteMax),
 });
-export type LockRouteFormValues = z.infer<typeof lockRouteFormSchema>;
-
-/** §5 POST route-changes: changed lines only, a reason; something must change (else 409 NOTHING_CHANGES). */
-export const askRouteChangeSchema = z
-  .object({
-    warehouseId: z.string(),
-    lines: z.array(z.object({ lineId: z.string(), producerId: z.string() })),
-    reason: z.string().trim().min(1, E.reasonRequired).max(LIM.routeChangeReasonMax),
-  })
-  .refine((form) => form.warehouseId !== "" || form.lines.some((line) => line.producerId !== ""), {
-    path: ["lines"],
-    message: "nothing",
-  });
-export type AskRouteChangeValues = z.infer<typeof askRouteChangeSchema>;
-
-/** §5 costing: every line of the change, a whole unit cost of at least 1 VND (freight included, QUYET-DINH bước 4). */
-export const costRouteChangeSchema = z.object({
-  validUntil: z.string().nullable(),
-  note: z.string().max(LIM.costNoteMax),
-  lines: z.array(z.object({ lineId: z.string(), unitCost: z.number().int().min(1) })),
-});
-export type CostRouteChangeValues = z.infer<typeof costRouteChangeSchema>;
+export type FeasibilityFormValues = z.infer<typeof feasibilityFormSchema>;

@@ -129,7 +129,7 @@ export interface MockQuote extends MockQuoteProjectState {
   deliveryAddressId?: string | null;
   deliveryAddress?: MockAddressSnapshot | null;
   pricingRequest?: MockQuotePricingRequest | null;
-  /** Internal: the warehouse of the coordinator's plan on the request; only the order's `quotedWarehouse` reads it. */
+  /** Internal: the warehouse an old quote named (a request's quote names none); only the order's `quotedWarehouse` reads it. */
   originWarehouseId?: string | null;
 }
 

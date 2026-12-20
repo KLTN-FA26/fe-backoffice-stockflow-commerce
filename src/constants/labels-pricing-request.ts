@@ -4,15 +4,10 @@
  * Chữ phụ trên màn tối đa 1-3 từ (ghi nhớ "UI notes short or none").
  */
 
-import type {
-  PricingRequestSource,
-  PricingRequestStatus,
-  RouteCause,
-  RouteChangeStatus,
-} from "./quote-costing";
+import type { PricingRequestSource, PricingRequestStatus } from "./quote-costing";
 
 export const PRICING_REQUEST_STATUS_LABELS = {
-  AWAITING_ROUTE: "Chờ chọn xưởng & kho",
+  AWAITING_ROUTE: "Chờ xác nhận đáp ứng",
   AWAITING_COST: "Chờ giá vốn",
   COSTED: "Đã có giá",
   QUOTED: "Đã lập báo giá",
@@ -29,20 +24,6 @@ export const PRICING_REQUEST_SOURCE_LABELS = {
   SUPPLEMENT: "Bổ sung đơn",
 } as const satisfies Record<PricingRequestSource, string>;
 
-export const ROUTE_CAUSE_LABELS = {
-  INITIAL: "Khoá lần đầu",
-  CORRECTION: "Sửa trước giá vốn",
-  CHANGE: "Đổi phương án",
-} as const satisfies Record<RouteCause, string>;
-
-export const ROUTE_CHANGE_STATUS_LABELS = {
-  REQUESTED: "Chờ tính giá vốn",
-  AWAITING_APPROVAL: "Chờ duyệt",
-  APPLIED: "Đã đổi",
-  REJECTED: "Từ chối",
-  WITHDRAWN: "Đã rút",
-} as const satisfies Record<RouteChangeStatus, string>;
-
 /** Ai đang giữ yêu cầu ở mỗi trạng thái — cột "Đang ở" và dải trạng thái. */
 export const PRICING_REQUEST_HOLDER_LABELS = {
   AWAITING_ROUTE: "Điều phối",
@@ -56,7 +37,7 @@ export const PRICING_REQUEST_HOLDER_LABELS = {
 
 export const PRICING_REQUEST_LABELS = {
   pageTitle: "Yêu cầu xin giá",
-  routingQueueTitle: "Chọn xưởng & kho",
+  routingQueueTitle: "Xác nhận đáp ứng",
   noun: "yêu cầu",
   notFoundTitle: "Không tìm thấy yêu cầu",
   notFoundDescription: "Yêu cầu không tồn tại hoặc bạn không phụ trách khách này.",
@@ -80,7 +61,6 @@ export const PRICING_REQUEST_LABELS = {
     cartons: "Số thùng",
     batches: "Số đợt",
     delivery: "Giao tới",
-    warehouse: "Kho xuất",
     holder: "Đang ở",
     dueAt: "Hạn bước",
     confirmedAt: "Ngày chốt",
@@ -107,11 +87,10 @@ export const PRICING_REQUEST_LABELS = {
     search: "Tìm kiếm chính",
     all: "Tất cả",
   },
-  steps: { ROUTING: "Chờ chọn xưởng & kho", COSTING: "Chờ giá vốn" },
+  steps: { ROUTING: "Chờ xác nhận đáp ứng", COSTING: "Chờ giá vốn" },
   actions: {
     view: "Xem chi tiết",
-    lockRoute: "Khoá phương án",
-    correctRoute: "Sửa phương án",
+    confirmFeasibility: "Xác nhận đáp ứng",
     returnRouting: "Trả lại Sale",
     enterCosts: "Nhập giá vốn",
     returnCosting: "Trả lại Sale",
@@ -119,7 +98,6 @@ export const PRICING_REQUEST_LABELS = {
     openQuote: "Mở báo giá",
     revise: "Gửi lại bản sửa",
     cancel: "Huỷ yêu cầu",
-    askRouteChange: "Xin đổi phương án",
     more: "Thao tác khác",
   },
   dialogs: {
@@ -134,7 +112,7 @@ export const PRICING_REQUEST_LABELS = {
     revised: (number: string) => `Đã gửi lại ${number}`,
     cancelled: "Đã huỷ yêu cầu",
     returned: "Đã trả lại Sale",
-    routed: "Đã khoá phương án",
+    confirmed: "Đã xác nhận đáp ứng",
     costedAtOnce: "Dùng lại giá vốn",
     quoteDrawn: (number: string) => `Đã lập ${number}`,
   },
@@ -154,21 +132,20 @@ export const PRICING_REQUEST_DETAIL_LABELS = {
     quote: "Báo giá",
     batches: "Số đợt",
     requestedDate: "Ngày giao mong muốn",
+    feasibility: "Điều phối xác nhận",
   },
   linesTitle: "Dòng hàng",
   batchesTitle: "Theo đợt",
   addressTitle: "Giao tới",
-  routeTitle: "Phương án đã khoá",
   revisionsTitle: "Các bản",
-  historyTitle: "Lịch sử phương án",
+  batchesCount: (count: number) => `Theo đợt (${count})`,
   salesNote: "Ghi chú của Sale",
   /** HOP-DONG-API-L6 §F(1): lý do Sale ghi khi có dòng dưới MOQ. */
   belowMoqNote: "Dưới tối thiểu",
-  productionNote: "Ghi chú sản xuất",
+  feasibilityNote: "Ghi chú Điều phối",
   returned: (by: string, reason: string) => `${by} trả lại: ${reason}`,
   cancelled: (by: string, reason: string) => `${by} huỷ: ${reason}`,
   superseded: "Đã có bản mới",
-  openRouteChange: "Đang xin đổi phương án",
   reusedFrom: (number: string) => `Dùng lại giá của ${number}`,
   col: {
     lineNo: "#",
@@ -178,17 +155,12 @@ export const PRICING_REQUEST_DETAIL_LABELS = {
     cartons: "Số thùng",
     units: "Số cái",
     batch: (no: number) => `Đợt ${no}`,
-    producer: "Xưởng in",
-    warehouse: "Kho xuất",
-    routeNo: "Bản",
-    cause: "Lý do khoá",
-    lockedBy: "Người khoá",
-    lockedAt: "Lúc",
     revision: "Bản",
     confirmedAt: "Ngày chốt",
     status: "Trạng thái",
     volume: "Thể tích (m³)",
     weight: "Khối lượng (kg)",
+    batchNo: "Đợt",
+    date: "Ngày giao",
   },
-  producerHidden: "—",
 } as const;

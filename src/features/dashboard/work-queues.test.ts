@@ -236,15 +236,14 @@ describe("đợt báo giá theo giá vốn — đếm bằng danh sách của m�
   const find = (profile: (typeof PROFILES)[number], key: string) =>
     rowsOf(profile).find((row) => row.key === key) as WorkQueueRow;
 
-  it("Kế toán: yêu cầu xin giá chờ giá vốn và phần quá hạn, đổi phương án chờ tính, giá vốn sắp hết hạn", () => {
+  it("Kế toán: yêu cầu xin giá chờ giá vốn và phần quá hạn, giá vốn sắp hết hạn", () => {
     const waiting = find("finance", "pricing-awaiting-cost");
     const overdue = find("finance", "pricing-cost-overdue");
-    const routeChanges = find("finance", "route-changes-to-cost");
     const expiring = find("finance", "cost-sheets-expiring");
     expect([waiting.path, waiting.params]).toEqual(["/pricing-requests", { step: "COSTING" }]);
     expect(overdue.params).toEqual({ step: "COSTING", overdue: "true" });
     expect(workQueueHref(waiting)).toBe("/admin/sales/pricing-requests?step=COSTING");
-    expect(routeChanges.path).toBe("/route-changes");
+    expect(find("finance", "route-changes-to-cost")).toBeUndefined();
     expect([expiring.path, expiring.params]).toEqual(["/cost-sheets", { expiringWithinDays: "7" }]);
     expect(workQueueHref(expiring)).toBe("/admin/cost-sheets?expiring=7");
     // Người nhập giá vốn — Sale đọc được yêu cầu nhưng không có CREATE giá vốn

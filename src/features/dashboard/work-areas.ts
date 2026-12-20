@@ -107,7 +107,6 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
   "sales-lead": {
     "price-review-pending": at("quotes"),
     "cost-sheets-expiring": at("costing", "waiting"),
-    "route-changes-to-approve": at("costing"),
     "terms-review-pending": at("contracts"),
     "company-signature-pending": at("contracts"),
     "orders-at-risk": at("contracts"),
@@ -130,7 +129,6 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "payment-schedules-awaiting": at("credit"),
     "pricing-awaiting-cost": at("costing"),
     "pricing-cost-overdue": late("costing", "pricing-awaiting-cost"),
-    "route-changes-to-cost": at("costing"),
     "cost-sheets-expiring": at("costing"),
     "invoices-draft": at("invoices"),
     "invoices-rejected": at("invoices"),

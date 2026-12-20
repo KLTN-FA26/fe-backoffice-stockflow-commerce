@@ -66,7 +66,7 @@ export interface MockCostSheet {
 }
 
 /** The per-SKU origins, plus those of a request's costs (`PricingCostsResponse.origin`). */
-export type MockCostSheetOrigin = CostSheetOrigin | "REUSED" | "ROUTE_CHANGE";
+export type MockCostSheetOrigin = CostSheetOrigin | "REUSED";
 
 /** BE `SkuMarginOverride`: the SKU's own markups, per break where a pair is set, with the reason. */
 export interface MockSkuBand {

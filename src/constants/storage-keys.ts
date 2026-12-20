@@ -81,9 +81,8 @@ export const STORAGE_KEYS = {
   /** Quote round (cost sheets, cost requests, plate sets, margin report): rows / page and visible columns. */
   adminCostSheetsConfig: "stockflow:admin:cost-sheets:config",
   adminCostSheetsColumns: "stockflow:admin:cost-sheets:columns",
-  /** Yêu cầu xin giá và đổi phương án (18/12): số dòng / trang. */
+  /** Yêu cầu xin giá (18/12): số dòng / trang. */
   adminPricingRequestsConfig: "stockflow:admin:sales:pricing-requests:config",
-  adminRouteChangesConfig: "stockflow:admin:production:route-changes:config",
   adminPlateSetsConfig: "stockflow:admin:plate-sets:config",
   adminPlateSetsColumns: "stockflow:admin:plate-sets:columns",
   adminMarginReportConfig: "stockflow:admin:reports:margins:config",

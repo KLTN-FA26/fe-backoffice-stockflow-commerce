@@ -1,6 +1,6 @@
 /**
  * Mock mode: the cost rows of "Việc của bạn" count from P3's mock store (`mock-routes-cost-sheet`), and the pricing requests' mock
- * (`mock-routes-pricing-requests`), the same routes the "Yêu cầu xin giá", "Đổi phương án" and "Giá vốn & khung giá" lists read — the number on the row is the number of rows its list shows.
+ * (`mock-routes-pricing-requests`), the same routes the "Yêu cầu xin giá" and "Giá vốn & khung giá" lists read — the number on the row is the number of rows its list shows.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,17 +63,15 @@ async function listed(r: WorkQueueRow): Promise<number> {
 }
 
 describe("cost rows on the mock count what their list shows", () => {
-  it.each([
-    "pricing-awaiting-cost",
-    "pricing-cost-overdue",
-    "route-changes-to-cost",
-    "cost-sheets-expiring",
-  ])("%s", async (key) => {
-    const r = row(key);
-    const count = await fetchWorkQueueCount(r);
-    expect(Number.isInteger(count)).toBe(true);
-    expect(count).toBe(await listed(r));
-  });
+  it.each(["pricing-awaiting-cost", "pricing-cost-overdue", "cost-sheets-expiring"])(
+    "%s",
+    async (key) => {
+      const r = row(key);
+      const count = await fetchWorkQueueCount(r);
+      expect(Number.isInteger(count)).toBe(true);
+      expect(count).toBe(await listed(r));
+    },
+  );
 
   it("overdue is a part of the requests waiting for a cost", async () => {
     const waiting = await fetchWorkQueueCount(row("pricing-awaiting-cost"));

@@ -8,28 +8,24 @@ import { ASSISTANT_QUERY_ROOT } from "@/constants/assistant";
 import { DASHBOARD_QUERY_KEYS } from "@/constants/dashboard";
 import { PRICING_REQUEST_LABELS } from "@/constants/labels-pricing-request";
 import { createMutation } from "@/lib/api/query-factory";
+import { costingKeys } from "@/features/cost-sheet";
 import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
 
 import {
   createPricingRequest,
   drawQuote,
+  confirmFeasibility,
   endPricingRequestStep,
-  lockRoute,
   revisePricingRequest,
 } from "./api";
-import { pricingRequestKeys, routeChangeKeys } from "./queries";
+import { pricingRequestKeys } from "./queries";
 
 const T = PRICING_REQUEST_LABELS.toasts;
-export const PRICING_STALE_CODES = [
-  "PRICING_REQUEST_STATE_INVALID",
-  "PRICING_ROUTE_ALREADY_COSTED",
-  "ROUTE_CHANGE_STALE",
-  "ROUTE_CHANGE_NOT_ALLOWED",
-] as const;
+export const PRICING_STALE_CODES = ["PRICING_REQUEST_STATE_INVALID"] as const;
 export const PRICING_ROOTS = [
   pricingRequestKeys.all,
-  routeChangeKeys.all,
+  costingKeys.all,
   QUERY_ROOTS.projectQuoteRequests,
   QUERY_ROOTS.chat,
   QUERY_ROOTS.quotes,
@@ -48,7 +44,7 @@ export function pricingMutation<TInput, TResult>(
       successMessage,
       showErrorToast: false,
     }),
-    [pricingRequestKeys.all, routeChangeKeys.all],
+    [pricingRequestKeys.all],
     PRICING_STALE_CODES,
   );
 }
@@ -68,7 +64,8 @@ export const useReturnRouting = pricingMutation(
     endPricingRequestStep(id, "route-return", { version, reason }),
   T.returned,
 );
-export const useLockRoute = pricingMutation(
-  ({ id, body }: { id: string; body: Parameters<typeof lockRoute>[1] }) => lockRoute(id, body),
+export const useConfirmFeasibility = pricingMutation(
+  ({ id, version, note }: { id: string; version: number; note: string | null }) =>
+    confirmFeasibility(id, { version, note }),
 );
 export const useDrawQuote = pricingMutation((id: string) => drawQuote(id));

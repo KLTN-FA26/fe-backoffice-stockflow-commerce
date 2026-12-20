@@ -22,8 +22,6 @@ const ACCOUNTANT_COSTING = [
   "production-plate-sets:READ",
   "sales-pricing-requests:VIEW_PAGE",
   "sales-pricing-requests:READ",
-  "production-route-changes:READ",
-  "production-route-changes:UPDATE",
   "reporting-margins:VIEW_PAGE",
   "reporting-margins:READ",
 ] as const;
@@ -56,13 +54,12 @@ describe("trang chủ không dẫn tới trang 403", () => {
     expect(quickLinksFor("sales-lead", can).length).toBeGreaterThan(0);
   });
 
-  it("đợt xin giá: Kế toán thấy yêu cầu chờ giá vốn, đổi phương án chờ tính + giá vốn sắp hết hạn; Sale không", () => {
+  it("đợt xin giá: Kế toán thấy yêu cầu chờ giá vốn + giá vốn sắp hết hạn; Sale không", () => {
     const accountant = holder(ACCOUNTANT_COSTING);
     expect(placedWorkRows("finance", "2026-12-18", accountant).map((p) => p.row.key)).toEqual(
       expect.arrayContaining([
         "pricing-awaiting-cost",
         "pricing-cost-overdue",
-        "route-changes-to-cost",
         "cost-sheets-expiring",
       ]),
     );

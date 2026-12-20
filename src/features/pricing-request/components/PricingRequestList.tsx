@@ -84,8 +84,8 @@ function ListContent({ mode }: { mode: PricingListMode }) {
 }
 
 /**
- * Yêu cầu xin giá (HOP-DONG-API §2.1) cho mọi vai trò; `mode="routing"` là hàng chờ chọn xưởng & kho của Điều phối
- * (mở màn khoá phương án). UI-only gating: BE kiểm lại và lọc khách theo Sale phụ trách.
+ * Yêu cầu xin giá (HOP-DONG-API §2.1) cho mọi vai trò; `mode="routing"` là hàng chờ xác nhận đáp ứng của Điều phối
+ * (mở màn xác nhận). UI-only gating: BE kiểm lại và lọc khách theo Sale phụ trách.
  */
 export function PricingRequestList({ mode = "sales" }: { mode?: PricingListMode }) {
   const page =

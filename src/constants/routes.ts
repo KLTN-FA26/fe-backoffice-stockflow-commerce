@@ -199,17 +199,11 @@ export const ADMIN_ROUTES = {
     costs: (pricingRequestId: string) =>
       `${ADMIN_BASE}/cost-sheets/pricing-requests/${id(pricingRequestId)}`,
   },
-  /** Điều phối khoá phương án (route resource BE `/production/pricing-routes`): hàng chờ + màn khoá của một yêu cầu. */
+  /** Điều phối xác nhận đáp ứng (route resource BE `/production/pricing-routes`, tên giữ): hàng chờ + màn xác nhận. */
   pricingRoutes: {
     list: `${ADMIN_BASE}/production/pricing-routes`,
     detail: (pricingRequestId: string) =>
       `${ADMIN_BASE}/production/pricing-routes/${id(pricingRequestId)}`,
-  },
-  /** Đổi phương án — ngoại lệ (route resource BE `/production/route-changes`). */
-  routeChanges: {
-    list: `${ADMIN_BASE}/production/route-changes`,
-    detail: (routeChangeId: string) =>
-      `${ADMIN_BASE}/production/route-changes/${id(routeChangeId)}`,
   },
   /** Chính sách biên (C3, BE `MarginPolicyController` route `/admin/margin-policy`) — thay "Cài đặt giá". */
   marginPolicy: `${ADMIN_BASE}/margin-policy`,

@@ -101,11 +101,6 @@ export const ROLE_PERMISSIONS = {
     "sales-pricing-requests:READ",
     "sales-pricing-requests:CREATE",
     "sales-pricing-requests:UPDATE",
-    "production-pricing-routes:VIEW_PAGE",
-    "production-pricing-routes:READ",
-    "production-route-changes:VIEW_PAGE",
-    "production-route-changes:READ",
-    "production-route-changes:APPROVE",
     // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
     "product-print-methods:VIEW_PAGE",
     "product-print-methods:READ",
@@ -155,9 +150,6 @@ export const ROLE_PERMISSIONS = {
     "production-pricing-routes:VIEW_PAGE",
     "production-pricing-routes:READ",
     "production-pricing-routes:UPDATE",
-    "production-route-changes:VIEW_PAGE",
-    "production-route-changes:READ",
-    "production-route-changes:CREATE",
     // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
     "product-print-methods:VIEW_PAGE",
     "product-print-methods:READ",
@@ -256,9 +248,6 @@ export const ROLE_PERMISSIONS = {
     "sales-pricing-requests:READ",
     "production-pricing-routes:VIEW_PAGE",
     "production-pricing-routes:READ",
-    "production-route-changes:VIEW_PAGE",
-    "production-route-changes:READ",
-    "production-route-changes:UPDATE",
     // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): phí do Kế toán nhập
     "sales-redelivery-fees:READ",
     "sales-redelivery-fees:CREATE",

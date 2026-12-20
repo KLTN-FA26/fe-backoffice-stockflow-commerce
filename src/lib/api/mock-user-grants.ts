@@ -28,7 +28,6 @@ import {
   CUSTOMER_PERMISSIONS,
   PRICING_REQUEST_PERMISSIONS,
   PRICING_ROUTE_PERMISSIONS,
-  ROUTE_CHANGE_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
   REDELIVERY_FEE_PERMISSIONS,
   ADDRESS_CHANGE_FEE_PERMISSIONS,
@@ -542,14 +541,11 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     MARGIN_POLICY_PERMISSIONS.read,
     PLATE_SET_PERMISSIONS.viewPage,
     PLATE_SET_PERMISSIONS.read,
-    // HOP-DONG-API §11: Kế toán xem yêu cầu xin giá và phương án, tính giá đổi phương án
+    // HOP-DONG-API §11: Kế toán xem yêu cầu xin giá và thông số tính giá
     PRICING_REQUEST_PERMISSIONS.viewPage,
     PRICING_REQUEST_PERMISSIONS.read,
     PRICING_ROUTE_PERMISSIONS.viewPage,
     PRICING_ROUTE_PERMISSIONS.read,
-    ROUTE_CHANGE_PERMISSIONS.viewPage,
-    ROUTE_CHANGE_PERMISSIONS.read,
-    ROUTE_CHANGE_PERMISSIONS.update,
     ...Object.values(MARGIN_REPORT_PERMISSIONS),
     ...Object.values(CUSTOMER_HISTORY_PERMISSIONS),
     // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): Kế toán nhập phí giao lại và phụ phí đổi địa chỉ

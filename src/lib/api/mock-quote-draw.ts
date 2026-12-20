@@ -27,7 +27,7 @@ export interface MockDraftInput {
   plannedDeliveryBatches?: number;
   /** The request drawn; a made-up COSTED request when absent (quote suites only). */
   pricingRequest?: MockQuotePricingRequest;
-  /** The warehouse the coordinator locked: only the order's `quotedWarehouse` reads it. */
+  /** The warehouse of a quote from before the pricing requests: only the order's `quotedWarehouse` reads it. */
   originWarehouseId?: string | null;
 }
 

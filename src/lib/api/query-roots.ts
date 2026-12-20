@@ -37,8 +37,6 @@ export const QUERY_ROOTS = {
   costSheets: ["cost-sheets"],
   /** = `pricingRequestKeys.all` (features/pricing-request) — entering costs moves a request to COSTED (HOP-DONG-API 18/12). */
   pricingRequests: ["pricing-requests"],
-  /** = `routeChangeKeys.all` (features/pricing-request) — the Accountant's costing moves a route change on. */
-  routeChanges: ["route-changes"],
   /** = `marginPolicyKeys.all` (features/margin-policy) — a sheet's margin override is written to the policy's history. */
   marginPolicy: [MARGIN_POLICY_KEYS.root],
 } as const satisfies Record<string, readonly [string]>;

@@ -14,7 +14,6 @@ import { toast } from "@/components/shared/Toast";
 
 import { pricingErrorMessage } from "../../errors";
 import { useCancelPricingRequest, useDrawQuote, useReturnRouting } from "../../mutations";
-import { AskRouteChangeDialog } from "../route-change/AskRouteChangeDialog";
 import { DIALOG_ACTIONS, LINK_ACTIONS } from "./action-triggers";
 
 import type { ReactNode } from "react";
@@ -120,7 +119,6 @@ export function PricingRequestActions({
           )
         }
       />
-      {dialog === "askRouteChange" && <AskRouteChangeDialog request={request} onClose={close} />}
     </>
   );
 }

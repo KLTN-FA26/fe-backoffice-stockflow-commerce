@@ -165,7 +165,7 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
           { status: "WAITING" },
           ADMIN_ROUTES.designReviewRounds.list,
         ),
-        // Yêu cầu xin giá chờ chọn xưởng & kho (HOP-DONG-API §3)
+        // Yêu cầu xin giá chờ xác nhận đáp ứng (HOP-DONG-API §3)
         ...pricingRoutingRows(),
         // Đơn đã xác nhận chờ chọn kho xuất (soát luồng L3/L4): từ 18/12 việc của Điều phối, người giữ
         // `sales-order-shipping-warehouses:UPDATE` (HOP-DONG-API §8.2, §11); danh sách đơn đọc đúng cờ trên URL.

@@ -1,12 +1,11 @@
 /**
- * Yêu cầu xin giá — API (HOP-DONG-API 18/12 §2, §3, §6.1). Parse một lần ở đây. Đổi phương án ở `route-change-api.ts`.
+ * Yêu cầu xin giá — API (HOP-DONG-API §2, §3, §6.1). Parse một lần ở đây.
  */
 
 import { PAGE_SIZE } from "@/constants";
 import { api } from "@/lib/api/client";
 
 import { pricingRequestDraftSchema } from "./draft-schemas";
-import { routingViewSchema } from "./routing-schemas";
 import {
   drawnQuoteSchema,
   pricingRequestCountsSchema,
@@ -25,7 +24,6 @@ import type {
   PricingRequestSource,
   PricingRequestStatus,
   PricingRequestStep,
-  RoutingView,
 } from "./types";
 
 const BASE = "/pricing-requests";
@@ -147,20 +145,18 @@ export async function endPricingRequestStep(
   return pricingRequestSchema.parse(data);
 }
 
-export async function getRoutingView(id: string, signal?: AbortSignal): Promise<RoutingView> {
-  const { data } = await api.get<unknown>(pricingRequestPath(id, "/routing"), { signal });
-  return routingViewSchema.parse(data);
-}
-
-export interface LockRouteBody {
-  version: number;
-  warehouseId: string;
-  productionNote: string | null;
-  lines: { lineId: string; producerId: string }[];
-}
-
-export async function lockRoute(id: string, body: LockRouteBody): Promise<PricingRequest> {
-  const { data } = await api.put<unknown>(pricingRequestPath(id, "/route"), body);
+/**
+ * §3.1 "Đáp ứng được": AWAITING_ROUTE → AWAITING_COST, or COSTED at once when an identical earlier request's costs are
+ * reused. Nothing is chosen; 409 PRICING_REQUEST_NO_PRODUCER names the lines nobody can print.
+ */
+export async function confirmFeasibility(
+  id: string,
+  body: { version: number; note: string | null },
+): Promise<PricingRequest> {
+  const { data } = await api.post<unknown>(
+    pricingRequestPath(id, "/feasibility-confirmation"),
+    body,
+  );
   return pricingRequestSchema.parse(data);
 }
 

@@ -101,7 +101,6 @@ export const COST_SHEET_DETAIL_LABELS = {
     EXTENDED: "Gia hạn",
     COPIED_FROM_PARENT: "Chép từ mã cũ",
     REUSED: "Dùng lại",
-    ROUTE_CHANGE: "Đổi phương án",
     SUPERSEDED: "Bị thay",
     SET: "Đặt khung riêng",
     REMOVED: "Bỏ khung riêng",

@@ -172,14 +172,8 @@ export const COST_SHEET_LIST_STATES = [
   "EXPIRED",
 ] as const satisfies readonly CostSheetState[];
 
-/** BE `CostSheet.Origin`; REUSED / ROUTE_CHANGE come from a pricing request's costs (HOP-DONG-API 18/12 §4.3). */
-export const COST_SHEET_ORIGINS = [
-  "ENTERED",
-  "EXTENDED",
-  "COPIED_FROM_PARENT",
-  "REUSED",
-  "ROUTE_CHANGE",
-] as const;
+/** BE `CostSheet.Origin`; REUSED comes from a pricing request's costs (HOP-DONG-API §4.3). */
+export const COST_SHEET_ORIGINS = ["ENTERED", "EXTENDED", "COPIED_FROM_PARENT", "REUSED"] as const;
 export type CostSheetOrigin = (typeof COST_SHEET_ORIGINS)[number];
 
 /** BE `CostSheet.Status`; CLOSED is an old per-SKU sheet, read only (HOP-DONG-API 18/12 §4.4). */
@@ -198,9 +192,10 @@ export const PRINT_DIFFERENCES = [
 export type PrintDifference = (typeof PRINT_DIFFERENCES)[number];
 
 /**
- * Pricing request ("yêu cầu xin giá", HOP-DONG-API 18/12 §1): Sale confirms cartons, address and batches, the Production
- * Coordinator locks one warehouse and one producer per line, the Accountant enters one cost per line, Sale draws the
- * quote. RETURNED / CANCELLED / SUPERSEDED end a revision; a correction is a new revision.
+ * Pricing request ("yêu cầu xin giá", HOP-DONG-API §1): Sale confirms cartons, address and batches, the Production
+ * Coordinator confirms the delivery schedule can be met (owner 20/12: nothing chosen or locked; AWAITING_ROUTE keeps its
+ * name), the Accountant enters one cost per line, Sale draws the quote. RETURNED / CANCELLED / SUPERSEDED end a revision;
+ * a correction is a new revision.
  */
 export const PRICING_REQUEST_STATUSES = [
   "AWAITING_ROUTE",
@@ -242,37 +237,16 @@ export const PRICING_REQUEST_STEPS = ["ROUTING", "COSTING"] as const;
 export type PricingRequestStep = (typeof PRICING_REQUEST_STEPS)[number];
 /** `PricingRequestResponse.actions`: what the caller may do now (§2.2) — the BE decides, the FE only draws. */
 export const PRICING_REQUEST_ACTIONS = [
-  "LOCK_ROUTE",
-  "CORRECT_ROUTE",
+  "CONFIRM_FEASIBILITY",
   "RETURN_ROUTING",
   "ENTER_COSTS",
   "RETURN_COSTING",
   "DRAW_QUOTE",
   "REVISE",
   "CANCEL",
-  "ASK_ROUTE_CHANGE",
 ] as const;
 export type PricingRequestAction = (typeof PRICING_REQUEST_ACTIONS)[number];
-/** `Route.cause`. */
-export const ROUTE_CAUSES = ["INITIAL", "CORRECTION", "CHANGE"] as const;
-export type RouteCause = (typeof ROUTE_CAUSES)[number];
-/** Route change (§5): the Coordinator asks, the Accountant costs, the Sales Manager decides when a cost rose. */
-export const ROUTE_CHANGE_STATUSES = [
-  "REQUESTED",
-  "AWAITING_APPROVAL",
-  "APPLIED",
-  "REJECTED",
-  "WITHDRAWN",
-] as const;
-export type RouteChangeStatus = (typeof ROUTE_CHANGE_STATUSES)[number];
-export const ROUTE_CHANGE_STATUS_TONES = {
-  REQUESTED: "warning",
-  AWAITING_APPROVAL: "warning",
-  APPLIED: "positive",
-  REJECTED: "danger",
-  WITHDRAWN: "neutral",
-} as const satisfies Record<RouteChangeStatus, QuoteCostingTone>;
-/** Field limits of the pricing request and route change bodies (§2.5, §2.6, §2.7, §3.2, §5). */
+/** Field limits of the pricing request bodies (§2.5, §2.6, §2.7, §3.1). */
 export const PRICING_REQUEST_LIMITS = {
   maxBatches: 20,
   maxLines: 50,
@@ -281,8 +255,8 @@ export const PRICING_REQUEST_LIMITS = {
   reasonMax: 500,
   /** HOP-DONG-API-L6 §F(1): `belowMoqNote`. */
   belowMoqNoteMax: 500,
-  productionNoteMax: 1000,
-  routeChangeReasonMax: 1000,
+  /** §3.1 the coordinator's note at the confirmation. */
+  feasibilityNoteMax: 1000,
   costNoteMax: 500,
 } as const;
 

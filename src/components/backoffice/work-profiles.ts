@@ -211,9 +211,6 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "design-sales-review",
         "design-quote-requests",
         "pricing-requests",
-        // HOP-DONG-API §5: QLKD duyệt đổi phương án làm giá vốn tăng; xem phương án đã khoá
-        "route-changes",
-        "pricing-routes",
         "order-progress",
         "delivery-failures",
       ]),
@@ -292,7 +289,6 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       // Kế toán nhập giá vốn (C1, C4, C5): `sales-cost-sheets:CREATE`; chính sách biên chỉ xem (seed V20270420000400)
       group("finance", G.costing, Tags, [
         "pricing-requests",
-        "route-changes",
         "pricing-routes",
         "cost-sheets",
         "margin-policy",

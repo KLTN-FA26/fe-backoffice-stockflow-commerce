@@ -35,6 +35,14 @@ function factsOf(request: PricingRequest): [string, ReactNode][] {
       <span className={SUB}>{formatDateTime(request.confirmedAt)}</span>
     </>,
   ]);
+  if (request.feasibility)
+    facts.push([
+      D.facts.feasibility,
+      <>
+        {request.feasibility.confirmedBy.name}
+        <span className={SUB}>{formatDateTime(request.feasibility.confirmedAt)}</span>
+      </>,
+    ]);
   if (holder) facts.push([D.facts.holder, holder]);
   if (due)
     facts.push([
@@ -74,8 +82,8 @@ function factsOf(request: PricingRequest): [string, ReactNode][] {
 
 /**
  * Khung hồ sơ của yêu cầu (backoffice-erp-ui B11, cùng dáng khung hồ sơ đơn hàng): tiến độ ở đầu khung; khách, nguồn, Sale
- * chốt, người giữ và hạn bước, số đợt, ngày mong muốn, giá vốn đến, báo giá; địa chỉ giao lấp đầy hàng cuối (không lộ ô
- * trống); ghi chú và kết cục ở cuối khung.
+ * chốt, Điều phối xác nhận, người giữ và hạn bước, số đợt, ngày mong muốn, giá vốn đến, báo giá; địa chỉ giao lấp đầy hàng
+ * cuối (không lộ ô trống); ghi chú và kết cục ở cuối khung.
  */
 export function PricingRequestFacts({ request }: { request: PricingRequest }) {
   const facts = factsOf(request);
@@ -115,10 +123,9 @@ function notesOf(request: PricingRequest): string[] {
   return [
     request.salesNote ? `${D.salesNote}: ${request.salesNote}` : null,
     request.belowMoqNote ? `${D.belowMoqNote}: ${request.belowMoqNote}` : null,
-    request.route?.productionNote ? `${D.productionNote}: ${request.route.productionNote}` : null,
+    request.feasibility?.note ? `${D.feasibilityNote}: ${request.feasibility.note}` : null,
     request.returned ? D.returned(request.returned.by.name, request.returned.reason) : null,
     request.cancelled ? D.cancelled(request.cancelled.by.name, request.cancelled.reason) : null,
     request.supersededById ? D.superseded : null,
-    request.openRouteChange ? D.openRouteChange : null,
   ].filter((line): line is string => line !== null);
 }

@@ -9,7 +9,6 @@ import {
   PLATE_SET_PERMISSIONS,
   PRICING_REQUEST_PERMISSIONS,
   PRICING_ROUTE_PERMISSIONS,
-  ROUTE_CHANGE_PERMISSIONS,
 } from "@/constants/permissions";
 
 import { row } from "./work-queue-row";
@@ -28,7 +27,7 @@ const pricing = (
 ) => row(key, label, permissions, API.pricingRequests, params, route, { linkParams: params });
 
 /**
- * Yêu cầu xin giá (HOP-DONG-API §2.1) theo người giữ bước: Điều phối SX chọn xưởng & kho (`step=ROUTING`), Kế toán tính
+ * Yêu cầu xin giá (HOP-DONG-API §2.1) theo người giữ bước: Điều phối SX xác nhận đáp ứng (`step=ROUTING`), Kế toán tính
  * giá vốn (`step=COSTING`, người nhập giá vốn: `sales-cost-sheets:CREATE`), Sale lập báo giá từ yêu cầu đã có giá hoặc
  * sửa yêu cầu bị trả lại. Đếm bằng chính danh sách của màn đích (trang cỡ 1).
  */
@@ -59,12 +58,6 @@ export function pricingCostingRows(): WorkQueueRow[] {
       { step: "COSTING", overdue: "true" },
       list,
     ),
-    routeChangeRow(
-      "route-changes-to-cost",
-      R.routeChangesToCost,
-      ROUTE_CHANGE_PERMISSIONS.update,
-      "REQUESTED",
-    ),
   ];
 }
 
@@ -87,24 +80,6 @@ export function pricingSalesRows(): WorkQueueRow[] {
       list,
     ),
   ];
-}
-
-/** Đổi phương án (HOP-DONG-API §5): Kế toán tính `REQUESTED`, QLKD duyệt `AWAITING_APPROVAL`. */
-export function routeChangeRow(
-  key: string,
-  label: string,
-  permission: PermissionCode,
-  status: "REQUESTED" | "AWAITING_APPROVAL",
-): WorkQueueRow {
-  return row(
-    key,
-    label,
-    [ROUTE_CHANGE_PERMISSIONS.read, permission],
-    API.routeChanges,
-    { status },
-    ADMIN_ROUTES.routeChanges.list,
-    { linkParams: { status } },
-  );
 }
 
 /**

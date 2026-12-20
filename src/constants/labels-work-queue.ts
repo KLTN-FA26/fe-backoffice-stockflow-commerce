@@ -165,15 +165,13 @@ export const WORK_QUEUE_LABELS = {
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
     quoteRequestsOpen: "Yêu cầu báo giá đang mở",
     // Đợt báo giá theo giá vốn (BE PR #680): số ngày khớp `WORK_QUEUE_LIMITS` (mặc định thông báo của BE)
-    // Yêu cầu xin giá (18/12): hàng của Điều phối, Kế toán, Sale; đổi phương án của Kế toán và QLKD
-    pricingAwaitingRoute: "Yêu cầu chờ chọn xưởng & kho",
-    pricingRouteOverdue: "Chọn xưởng & kho quá hạn",
+    // Yêu cầu xin giá (18/12): hàng của Điều phối, Kế toán, Sale
+    pricingAwaitingRoute: "Yêu cầu chờ xác nhận đáp ứng",
+    pricingRouteOverdue: "Xác nhận đáp ứng quá hạn",
     pricingAwaitingCost: "Yêu cầu chờ giá vốn",
     pricingCostOverdue: "Chờ giá vốn quá hạn",
     pricingCosted: "Đã có giá, chờ lập báo giá",
     pricingReturned: "Yêu cầu bị trả lại",
-    routeChangesToCost: "Đổi phương án chờ tính giá vốn",
-    routeChangesToApprove: "Đổi phương án chờ duyệt",
     costSheetsExpiring: "Giá vốn sắp hết hạn (≤ 7 ngày)",
     plateSetsExpiring: "Khuôn sắp hết hạn (≤ 30 ngày)",
     redeliveryFeesPending: "Phí giao lại chờ nhập",

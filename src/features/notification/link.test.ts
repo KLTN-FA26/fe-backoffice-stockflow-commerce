@@ -35,7 +35,7 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
     // HOP-DONG-API 18/12 §13: a pricing request's notice, as the contract and as the BE listener write it
     ["/sales/pricing-requests/pr-1", ADMIN_ROUTES.pricingRequests.detail("pr-1")],
     ["/admin/pricing-requests/pr-1", ADMIN_ROUTES.pricingRequests.detail("pr-1")],
-    ["/production/route-changes/rc-1", ADMIN_ROUTES.routeChanges.detail("rc-1")],
+    ["/production/pricing-routes/pr-1", ADMIN_ROUTES.pricingRoutes.detail("pr-1")],
   ])("keeps the canonical in-app path %s", (raw, expected) => {
     expect(toSafeNotificationPath(raw)).toBe(expected);
   });

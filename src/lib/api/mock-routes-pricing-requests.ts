@@ -1,6 +1,7 @@
 /**
  * Mock of the pricing requests (HOP-DONG-API §2, §3) over `mock-pricing-request-store.ts`: list with the queue filters,
- * counts, prefill, create, revise, cancel / return, routing view, lock route, draw the quote. Version checks answer 409
+ * counts, prefill, create, revise, cancel / return, the coordinator's confirmation, draw the quote. It also walks the
+ * seeded requests to AWAITING_COST, COSTED and QUOTED through the same code (`onMockPricingSeed`). Version checks answer 409
  * OPTIMISTIC_LOCK, a step not allowed in the status 409 PRICING_REQUEST_STATE_INVALID. Registered at slot P9. Requests
  * are the demo customer's SKUs, so drawing the quote writes a real DRAFT into the quote mock (`writeMockDraft`).
  */
@@ -19,21 +20,21 @@ import { guarded } from "./mock-quote-refusal";
 import { WF02_DEMO_CUSTOMER_ID, wf02Sku } from "./mock-quote-seed";
 import { findMockQuote, quoteView } from "./mock-quote-store";
 import { recordRequote } from "./mock-requote-store";
+import { mockCostingLineIds, mockEnterCosts, resetMockCosting } from "./mock-cost-pricing";
 import {
   ACTIONS_BY_STATUS,
-  MOCK_PRICING_PRODUCERS,
-  MOCK_PRICING_WAREHOUSES,
+  confirmMockPricingRequest,
   mockCustomerName,
   mockIso,
   mockPricingRequests,
   mockUser,
   newMockPricingRequest,
+  onMockPricingSeed,
   rowOf,
   viewOf,
 } from "./mock-pricing-request-store";
 import { belowMoqRefusal, mockMoqOf } from "./mock-pricing-moq";
 import { mockQuoteRequestPrefill } from "./mock-routes-project-quote-requests";
-import { registerRouteChangeMockRoutes } from "./mock-routes-route-changes";
 import {
   bodyOf,
   fail,
@@ -73,41 +74,6 @@ function bump(request: MockPricingRequest, patch: Record<string, unknown>) {
   return ok(viewOf(request));
 }
 
-function routingView(request: MockPricingRequest) {
-  return {
-    pricingRequestId: request.id,
-    requestNumber: request.requestNumber,
-    status: request.status,
-    version: request.version,
-    totalCartons: request.lines.reduce((sum, line) => sum + line.cartons, 0),
-    totalVolumeM3: 12.5,
-    deliveryAddress: request.deliveryAddress,
-    batches: request.batches,
-    warehouses: MOCK_PRICING_WAREHOUSES,
-    lines: request.lines.map((line) => ({
-      lineId: line.id,
-      sku: line.sku,
-      productName: `Ly in ${line.sku}`,
-      printMethodCode: "OFFSET",
-      printMethodName: "In offset",
-      colourCount: 4,
-      cartons: line.cartons,
-      plateSet: null,
-      producers: MOCK_PRICING_PRODUCERS.map((producer, index) => ({
-        producer,
-        standardLeadDays: 10 + index * 4,
-        holdsPlates: index === 0,
-        plateHeldByOther: false,
-        missingAddress: false,
-      })),
-    })),
-    prefill: null,
-    currentRoute: request.route,
-    routeHistory: request.routeHistory,
-    belowMoqNote: request.belowMoqNote ?? null,
-  };
-}
-
 function endStep(endpoint: string, action: string, status: string, key: "cancelled" | "returned") {
   registerMockRoute("POST", `${BASE}/:id/${endpoint}`, (config) =>
     permissionGuard(
@@ -141,6 +107,10 @@ function projectOf(request: MockPricingRequest): string | undefined {
 function drawQuote(config: AxiosRequestConfig): MockResponseShape {
   const request = mockPricingRequests().find((item) => item.id === pathParams(config).id);
   if (!request) return fail(404, "PRICING_REQUEST_NOT_FOUND", "No pricing request");
+  return drawQuoteOf(request);
+}
+
+function drawQuoteOf(request: MockPricingRequest): MockResponseShape {
   const drawn = request.quote ? findMockQuote(request.quote.id) : undefined;
   if (drawn) return ok(quoteView(drawn), 201);
   if (request.status !== "COSTED") return fail(409, "PRICING_REQUEST_NOT_COSTED", "Not costed");
@@ -316,47 +286,16 @@ export function registerPricingRequestMockRoutes(): void {
   );
   endStep("cancellation", "CANCEL", "CANCELLED", "cancelled");
   endStep("route-return", "RETURN_ROUTING", "RETURNED", "returned");
-  registerMockRoute("GET", `${BASE}/:id/routing`, (config) =>
-    permissionGuard(PRICING_ROUTE_PERMISSIONS.read, () => {
-      const request = mockPricingRequests().find((item) => item.id === pathParams(config).id);
-      return request
-        ? ok(routingView(request))
-        : fail(404, "PRICING_REQUEST_NOT_FOUND", "No pricing request");
-    }),
-  );
-  registerMockRoute("PUT", `${BASE}/:id/route`, (config) =>
+  // §3.1 "Đáp ứng được": nothing chosen; a note of at most 1000 characters (blank = none)
+  registerMockRoute("POST", `${BASE}/:id/feasibility-confirmation`, (config) =>
     permissionGuard(PRICING_ROUTE_PERMISSIONS.update, () => {
-      const current = mockPricingRequests().find((item) => item.id === pathParams(config).id);
-      const request = lockedRequest(
-        config,
-        current?.status === "AWAITING_COST" ? "CORRECT_ROUTE" : "LOCK_ROUTE",
-      );
+      const request = lockedRequest(config, "CONFIRM_FEASIBILITY");
       if (isResponse(request)) return request;
-      const body = bodyOf(config) as {
-        warehouseId: string;
-        productionNote: string | null;
-        lines: { lineId: string; producerId: string }[];
-      };
-      const warehouse = MOCK_PRICING_WAREHOUSES.find((item) => item.id === body.warehouseId);
-      if (!warehouse) return fail(409, "PRICING_ROUTE_WAREHOUSE_INVALID", "warehouse");
-      const routeNo = (request.route ? Number(request.route.routeNo) : 0) + 1;
-      const route = {
-        routeNo,
-        cause: routeNo === 1 ? "INITIAL" : "CORRECTION",
-        warehouse,
-        productionNote: body.productionNote,
-        lines: request.lines.map((line) => ({
-          lineId: line.id,
-          sku: line.sku,
-          producer:
-            MOCK_PRICING_PRODUCERS.find(
-              (p) => p.id === body.lines.find((l) => l.lineId === line.id)?.producerId,
-            ) ?? null,
-        })),
-        lockedBy: mockUser("USER-PC-01", "Điều phối demo"),
-        lockedAt: mockIso(),
-      };
-      return bump(request, { status: "AWAITING_COST", route, costDueAt: mockIso(86_400_000) });
+      const note = text(bodyOf(config).note);
+      if (note.length > 1000)
+        return fail(400, "VALIDATION_FAILED", "note", [{ field: "note", message: "note" }]);
+      confirmMockPricingRequest(request, note || null);
+      return ok(viewOf(request));
     }),
   );
   registerMockRoute(
@@ -364,5 +303,18 @@ export function registerPricingRequestMockRoutes(): void {
     `${BASE}/:id/quote`,
     guarded((config) => permissionGuard(QUOTE_PERMISSIONS.create, () => drawQuote(config))),
   );
-  registerRouteChangeMockRoutes();
+  onMockPricingSeed(walkSeed);
+}
+
+/** The seeded requests walked by the routes' own steps: confirmed, costed (sheets saved), quoted (a DRAFT drawn). */
+function walkSeed(seeded: Record<"awaitingCost" | "costed" | "quoted", MockPricingRequest>) {
+  resetMockCosting();
+  confirmMockPricingRequest(seeded.awaitingCost, null);
+  for (const request of [seeded.costed, seeded.quoted]) {
+    confirmMockPricingRequest(request, "Xưởng An Phát in kịp cả hai đợt");
+    const validUntil = mockIso(30 * 86_400_000).slice(0, 10);
+    const costs = Object.fromEntries(mockCostingLineIds(request.id).map((id) => [id, 950]));
+    mockEnterCosts(request.id, { validUntil, note: null, costs });
+  }
+  drawQuoteOf(seeded.quoted);
 }

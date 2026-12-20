@@ -1,6 +1,6 @@
 "use client";
 
-import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDateTime } from "@/lib/format";
@@ -17,8 +17,9 @@ import { PRICING_REQUEST_COPY } from "../copy";
 import { PricingRequestStatusTag } from "../PricingRequestTags";
 import { PricingRequestActions } from "./PricingRequestActions";
 import { PricingRequestFacts } from "./PricingRequestFacts";
+import { PricingRequestBatches } from "./PricingRequestBatches";
 import { PricingRequestLines } from "./PricingRequestLines";
-import { PricingRequestRoute } from "./PricingRequestRoute";
+import { PricingRequestRevisions } from "./PricingRequestRevisions";
 
 function DetailContent({ id }: { id: string }) {
   const can = usePermissionChecker();
@@ -41,7 +42,7 @@ function DetailContent({ id }: { id: string }) {
   if (!request) return <PageSkeleton variant="detail" />;
   return (
     // Object page (backoffice-erp-ui B10, like the order page): header (number, status, customer · date, one primary
-    // action) → profile frame with the progress strip → lines table → route and revisions.
+    // action) → profile frame with the progress strip → lines table → batches → revisions.
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
         name={requestLabel(request)}
@@ -53,13 +54,14 @@ function DetailContent({ id }: { id: string }) {
         }
       />
       <PricingRequestFacts request={request} />
-      <PricingRequestLines request={request} showProducer={can(PRICING_ROUTE_PERMISSIONS.read)} />
-      <PricingRequestRoute request={request} />
+      <PricingRequestLines request={request} />
+      <PricingRequestBatches request={request} />
+      <PricingRequestRevisions request={request} />
     </div>
   );
 }
 
-/** Chi tiết yêu cầu xin giá (HOP-DONG-API §2.2): mọi vai trò có `sales-pricing-requests:READ`; Sale không thấy xưởng. */
+/** Chi tiết yêu cầu xin giá (HOP-DONG-API §2.2): mọi vai trò có `sales-pricing-requests:READ`; không có xưởng nào. */
 export function PricingRequestDetail({ id }: { id: string }) {
   return (
     <PermissionBoundary permissions={[PRICING_REQUEST_PERMISSIONS.viewPage]}>

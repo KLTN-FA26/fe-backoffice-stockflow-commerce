@@ -147,7 +147,6 @@ export const COST_SHEET_ORIGIN_LABELS = {
   EXTENDED: "Gia hạn",
   COPIED_FROM_PARENT: "Chép từ mã cũ",
   REUSED: "Dùng lại",
-  ROUTE_CHANGE: "Đổi phương án",
 } as const satisfies Record<CostSheetOrigin, string>;
 
 export const PRINT_DIFFERENCE_LABELS = {
@@ -169,7 +168,7 @@ export const QUOTE_REQUEST_PROGRESS_STEP_LABELS = {
   SALES_REVIEW: "Sale xem",
   TECHNICAL_REVIEW: "Duyệt kỹ thuật",
   SALES_CONFIRM: "Sale chốt",
-  ROUTING: "Chọn xưởng, kho",
+  ROUTING: "Xác nhận đáp ứng",
   COSTING: "Giá vốn",
   DRAFTING: "Lập báo giá",
   PRICE_REVIEW: "Duyệt giá",

@@ -1,6 +1,6 @@
 /**
- * Yêu cầu xin giá — DTO từ BE (HOP-DONG-API 18/12 §1, §2). Một schema cho mỗi bản ghi BE; parse một lần ở `api.ts`.
- * Không có giá vốn ở đây (§2.2): Sale đọc cùng bản ghi. Xưởng in là `null` với người không có quyền xem phương án.
+ * Yêu cầu xin giá — DTO từ BE (HOP-DONG-API §1, §2). Một schema cho mỗi bản ghi BE; parse một lần ở `api.ts`.
+ * Không có giá vốn và không có xưởng ở đây (§2.2): Sale đọc cùng bản ghi.
  */
 
 import {
@@ -13,13 +13,7 @@ import { z } from "zod";
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import {
-  deliveryAddressSchema,
-  routeSchema,
-  routeVersionSchema,
-  userRefSchema,
-  warehouseRefSchema,
-} from "./ref-schemas";
+import { deliveryAddressSchema, userRefSchema } from "./ref-schemas";
 
 export const pricingRequestStatusSchema = z.enum(PRICING_REQUEST_STATUSES);
 export const pricingRequestSourceSchema = z.enum(PRICING_REQUEST_SOURCES);
@@ -43,7 +37,6 @@ export const pricingRequestRowSchema = z.object({
   totalCartons: z.number().int(),
   batchCount: z.number().int(),
   deliveryLabel: z.string(),
-  warehouse: omittedOrNull(warehouseRefSchema),
   confirmedBy: userRefSchema,
   confirmedAt: z.string(),
   dueAt: omittedOrNull(z.string()),
@@ -120,8 +113,14 @@ export const pricingRequestSchema = z.object({
       weightKg: omittedOrNull(z.number()),
     }),
   ),
-  route: omittedOrNull(routeSchema),
-  routeHistory: z.array(routeVersionSchema),
+  /** §3.1: the coordinator's confirmation that the delivery schedule can be met. */
+  feasibility: omittedOrNull(
+    z.object({
+      confirmedAt: z.string(),
+      confirmedBy: userRefSchema,
+      note: omittedOrNull(z.string()),
+    }),
+  ),
   confirmedBy: userRefSchema,
   confirmedAt: z.string(),
   routeDueAt: z.string(),
@@ -144,13 +143,6 @@ export const pricingRequestSchema = z.object({
       quoteNumber: z.string(),
       status: z.string(),
       version: z.number().int(),
-    }),
-  ),
-  openRouteChange: omittedOrNull(
-    z.object({
-      id: z.string(),
-      status: z.enum(["REQUESTED", "AWAITING_APPROVAL"]),
-      requestedAt: z.string(),
     }),
   ),
   actions: z.array(actionSchema),

@@ -46,10 +46,9 @@ export const NAV_ITEM_LABELS = {
   paymentScheduleQueue: "Lịch thanh toán chờ duyệt",
   /** Đợt báo giá theo giá vốn (BE PR #680): trang mới, nhãn menu. */
   costSheets: "Giá vốn & khung giá",
-  /** Yêu cầu xin giá (18/12): Sale chốt, Điều phối khoá phương án, Kế toán nhập giá vốn. */
+  /** Yêu cầu xin giá (18/12): Sale chốt, Điều phối xác nhận đáp ứng, Kế toán nhập giá vốn. */
   pricingRequests: "Yêu cầu xin giá",
-  pricingRoutes: "Chọn xưởng & kho",
-  routeChanges: "Đổi phương án",
+  pricingRoutes: "Xác nhận đáp ứng",
   marginPolicy: "Chính sách biên",
   plateSets: "Bộ khuôn",
   marginReport: "Báo cáo biên",

@@ -1,11 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  PRICING_REQUEST_PERMISSIONS,
-  PRICING_ROUTE_PERMISSIONS,
-  ROUTE_CHANGE_PERMISSIONS,
-} from "@/constants";
+import { PRICING_REQUEST_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
 import { PRICING_REQUEST_LABELS } from "@/constants/labels-pricing-request";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
@@ -28,7 +24,6 @@ const EXTRA: Record<string, readonly PermissionCode[]> = {
     PRICING_ROUTE_PERMISSIONS.viewPage,
     PRICING_ROUTE_PERMISSIONS.read,
     PRICING_ROUTE_PERMISSIONS.update,
-    ROUTE_CHANGE_PERMISSIONS.create,
   ],
   ACCOUNTANT: [...READ, PRICING_ROUTE_PERMISSIONS.read],
 };
@@ -43,38 +38,29 @@ function show(role: TestRole, request: PricingRequest) {
 }
 
 describe("chi tiết yêu cầu xin giá — thao tác theo vai trò", () => {
-  it("Sale, chờ chọn xưởng: chỉ sửa / huỷ; không thấy cột xưởng in", async () => {
+  it("Sale, chờ xác nhận đáp ứng: chỉ sửa / huỷ; không thấy xưởng nào", async () => {
     show("SALES_STAFF", pricingRequest());
     expect(await screen.findByRole("link", { name: A.revise })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: A.lockRoute })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: A.confirmFeasibility })).not.toBeInTheDocument();
     expect(screen.queryByText("Xưởng in")).not.toBeInTheDocument();
   });
 
-  it("Điều phối, chờ chọn xưởng: khoá phương án dẫn tới màn chọn xưởng & kho", async () => {
+  it("Điều phối, chờ xác nhận đáp ứng: nút xác nhận dẫn tới màn xác nhận đáp ứng", async () => {
     show("PRODUCTION_COORDINATOR", pricingRequest());
-    const lock = await screen.findByRole("link", { name: A.lockRoute });
-    expect(lock).toHaveAttribute("href", "/admin/production/pricing-routes/pr-1");
+    const confirm = await screen.findByRole("link", { name: A.confirmFeasibility });
+    expect(confirm).toHaveAttribute("href", "/admin/production/pricing-routes/pr-1");
     expect(screen.queryByRole("link", { name: A.revise })).not.toBeInTheDocument();
   });
 
-  it("Kế toán, chờ giá vốn: nhập giá vốn mở màn của Kế toán; thấy xưởng in", async () => {
-    const route = {
-      routeNo: 1,
-      cause: "INITIAL" as const,
-      warehouse: { id: "w", code: "HCM", name: "Kho HCM", address: null },
-      productionNote: null,
-      lines: [
-        {
-          lineId: "l-1",
-          sku: "LY-12OZ",
-          producer: { id: "p", code: "P", name: "Xưởng An Phát", address: null },
-        },
-      ],
-      lockedBy: { id: "pc", name: "PC" },
-      lockedAt: "2026-12-18T03:00:00Z",
+  it("Kế toán, chờ giá vốn: thấy ai xác nhận và ghi chú của Điều phối; không sửa được", async () => {
+    const feasibility = {
+      confirmedAt: "2026-12-18T03:00:00Z",
+      confirmedBy: { id: "pc", name: "Điều phối Minh" },
+      note: "Kịp cả hai đợt",
     };
-    show("ACCOUNTANT", pricingRequest({ status: "AWAITING_COST", route }));
-    await waitFor(() => expect(screen.getByText("Xưởng An Phát")).toBeInTheDocument());
+    show("ACCOUNTANT", pricingRequest({ status: "AWAITING_COST", feasibility }));
+    await waitFor(() => expect(screen.getByText("Điều phối Minh")).toBeInTheDocument());
+    expect(screen.getByText(/Ghi chú Điều phối: Kịp cả hai đợt/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: A.revise })).not.toBeInTheDocument();
   });
 });
