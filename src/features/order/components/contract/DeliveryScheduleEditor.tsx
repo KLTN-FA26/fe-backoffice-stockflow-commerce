@@ -42,6 +42,7 @@ export function DeliveryScheduleEditor({
   requestedBatches,
   suggestedDates = [],
   prefilled,
+  onDateRejected,
 }: {
   form: UseFormReturn<ContractFormValues>;
   lines: readonly Order["lines"][number][];
@@ -53,6 +54,8 @@ export function DeliveryScheduleEditor({
   suggestedDates?: readonly string[];
   /** Đợt vừa được điền ngày gợi ý (chưa ai sửa) — đánh dấu "gợi ý, kiểm lại". */
   prefilled?: ReadonlySet<number>;
+  /** Ô ngày của đợt `key` còn chữ gõ chưa nhận được (`focus` về ô đó) hoặc hết (`null`). */
+  onDateRejected?: (key: string, focus: (() => void) | null) => void;
 }) {
   const { control, register, formState } = form;
   const batches = useFieldArray({ control, name: "deliverySchedule" });
@@ -112,6 +115,7 @@ export function DeliveryScheduleEditor({
                   index={i}
                   today={today}
                   suggestedDay={prefilled?.has(i) ? (suggestedDates[i] ?? null) : null}
+                  onRejectedChange={(focus) => onDateRejected?.(field.id, focus)}
                 />
               </div>
               {batches.fields.length > 1 && (

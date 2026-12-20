@@ -98,6 +98,7 @@ export function ContractEditor({
           requestedBatches={contract.requestedBatchCount}
           suggestedDates={contract.suggestedDeliveryDates}
           prefilled={editor.prefilled}
+          onDateRejected={editor.markDateRejected}
         />
       </DraftSection>
       <DraftSection
