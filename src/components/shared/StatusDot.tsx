@@ -60,6 +60,8 @@ export function StatusDot({
         className,
       )}
       // No tooltip: the label is shown whole (no wrap, no ellipsis), and the status code behind it is English.
+      // The code stays on the element, unseen, so a test can tell which status a label stands for.
+      data-status={status}
     >
       <span
         className={cn(
