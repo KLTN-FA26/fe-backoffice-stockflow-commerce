@@ -4,8 +4,9 @@
  * and detail belong to the pricing request feature's own mock, which this one never shadows.
  *
  * A request of the pricing request mock (`mock-pricing-request-store.ts`) is costed as it is: its number, customer,
- * address, batches, lines and locked route, and entering its costs (or returning it) moves that request, so the mock
- * walks request → route → cost → quote. Any other id reads as AWAITING_COST with the demo customer's two SKUs;
+ * address, batches, lines and the coordinator's note, and entering its costs (or returning it) moves that request, so
+ * the mock walks request → confirmation → cost → quote. The warehouses and each line's producers are fixed facts (every
+ * active one, owner 20/12), the same for every request. Any other id reads as AWAITING_COST with the demo customer's two SKUs;
  * `MOCK_COSTING_REQUEST_ID` is the seeded one. A cost entered saves a sheet of ONE break (minCartons 1) per line in
  * `mock-cost-store.ts`, named after its request.
  */
@@ -14,6 +15,8 @@ import { bandOfBreak } from "./mock-cost-sheet-views";
 import { findMockCostSheetById, saveMockCostSheet } from "./mock-cost-store";
 import {
   costMockPricingRequest,
+  MOCK_PRICING_PRODUCERS,
+  MOCK_PRICING_WAREHOUSES,
   mockIso,
   mockPricingRequests,
   mockUser,
@@ -41,18 +44,8 @@ export interface MockCostingState {
   returnReason: string | null;
 }
 
-const WAREHOUSE = {
-  id: "a7a00000-0000-4000-8000-000000000001",
-  code: "KHO-HN",
-  name: "Kho Hà Nội",
-  address: "Lô A2, KCN Quang Minh, Mê Linh, Hà Nội",
-};
-const PRODUCER = {
-  id: "a7b00000-0000-4000-8000-000000000001",
-  code: "IN-BN",
-  name: "Xưởng in Bắc Ninh",
-  address: "KCN Quế Võ, Bắc Ninh",
-};
+/** Plates are held by the first producer able to print (a fact of the plate set, not a choice). */
+const PRODUCER = MOCK_PRICING_PRODUCERS[0]!;
 const CARTON = { lengthMm: 520, widthMm: 420, heightMm: 600, weightKg: 9.5, volumeM3: 0.131 };
 
 const LINES = [
@@ -150,7 +143,7 @@ function factsLine(requestId: string, line: CostingLine) {
       feeState: "CHARGEABLE",
       holder: PRODUCER,
     },
-    producer: PRODUCER,
+    producers: MOCK_PRICING_PRODUCERS,
     unitsPerCarton: 1000,
     cartons: line.cartons,
     totalUnits: units,
@@ -179,8 +172,6 @@ export function mockCostingFacts(id: string) {
     };
   });
   const cartons = priced.reduce((sum, l) => sum + l.cartons, 0);
-  const route = request?.route as { warehouse?: typeof WAREHOUSE } | null | undefined;
-  const warehouse = route?.warehouse ?? WAREHOUSE;
   const customer = request
     ? {
         id: String(request.customerId),
@@ -188,12 +179,17 @@ export function mockCostingFacts(id: string) {
         name: String(request.customerName),
       }
     : { id: "c0000000-0000-4000-8000-000000000001", code: "KH-DEMO", name: "Công ty TNHH Demo" };
+  const feasibility = request?.feasibility;
   const copyText = [
     `Yêu cầu ${state.requestNumber} - ${customer.name}`,
     `Giao đến: 12 Nguyễn Trãi, Thanh Xuân, Hà Nội`,
-    `Kho xuất: ${warehouse.name} - ${warehouse.address}`,
-    `Xưởng in: ${PRODUCER.name} - ${PRODUCER.address}`,
-    ...lines.map((l) => `${l.lineNo}. ${l.sku}: ${l.cartons} thùng x ${l.unitsPerCarton} cái`),
+    "Kho:",
+    ...MOCK_PRICING_WAREHOUSES.map((w) => `- ${w.name} - ${w.address}`),
+    ...lines.flatMap((l) => [
+      `${l.lineNo}. ${l.sku}: ${l.cartons} thùng x ${l.unitsPerCarton} cái, ${l.printMethodName}`,
+      "   Xưởng in được:",
+      ...l.producers.map((p) => `   - ${p.name} - ${p.address}`),
+    ]),
   ].join("\n");
   return {
     pricingRequestId: id,
@@ -211,12 +207,13 @@ export function mockCostingFacts(id: string) {
       label: "12 Nguyễn Trãi, Thanh Xuân, Hà Nội",
     },
     batchCount,
-    deliveryDates: [addDays(vnDay(), 20), addDays(vnDay(), 40)].slice(0, batchCount),
+    deliveryDates: Array.isArray(request?.deliveryDates)
+      ? (request.deliveryDates as string[])
+      : [addDays(vnDay(), 20), addDays(vnDay(), 40)].slice(0, batchCount),
     batches,
-    warehouse,
-    productionNote: "In trước đợt 1, giữ khuôn cho đợt 2",
+    feasibilityNote: feasibility?.note ?? null,
     belowMoqNote: typeof request?.belowMoqNote === "string" ? request.belowMoqNote : null,
-    producers: [PRODUCER],
+    warehouses: MOCK_PRICING_WAREHOUSES,
     lines,
     totals: {
       cartons,

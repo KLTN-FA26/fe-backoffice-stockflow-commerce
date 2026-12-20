@@ -95,6 +95,7 @@ export const historicSheet = {
 };
 
 const producer = { id: "p-1", code: "IN-BN", name: "Xưởng in Bắc Ninh", address: "KCN Quế Võ" };
+const producerB = { id: "p-2", code: "IN-HY", name: "Xưởng in Hưng Yên", address: "KCN Phố Nối" };
 
 export const facts = {
   pricingRequestId: PRICING_REQUEST_ID,
@@ -117,9 +118,12 @@ export const facts = {
     { batchNo: 1, cartons: 40, volumeM3: 5.24, weightKg: 380 },
     { batchNo: 2, cartons: 60, volumeM3: 7.86, weightKg: 570 },
   ],
-  warehouse: { id: "w-1", code: "KHO-HN", name: "Kho Hà Nội", address: "KCN Quang Minh" },
-  productionNote: "Giữ khuôn cho đợt 2",
-  producers: [producer],
+  warehouses: [
+    { id: "w-1", code: "KHO-HN", name: "Kho Hà Nội", address: "KCN Quang Minh" },
+    { id: "w-2", code: "KHO-HCM", name: "Kho Hồ Chí Minh", address: "Thủ Đức" },
+  ],
+  feasibilityNote: "Kịp cả hai đợt",
+  belowMoqNote: null,
   lines: [
     {
       lineId: "line-1",
@@ -140,7 +144,7 @@ export const facts = {
         plateReuse: "REUSABLE",
         plateCost: 1500000,
       },
-      producer,
+      producers: [producer, producerB],
       unitsPerCarton: 1000,
       cartons: 100,
       totalUnits: 100000,

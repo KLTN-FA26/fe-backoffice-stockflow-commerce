@@ -4,100 +4,143 @@ import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailPanel, Fact, FactGroup } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
+import { fillRowSpan, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
+import { CELL, codeCell, textCell } from "@/components/shared/column-helpers";
 
-import { CopyFactsButton } from "./CopyFactsButton";
 import { DASH, volumeText, weightText } from "./facts-format";
 import { FactsLine } from "./FactsLine";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
+import type { ReactNode } from "react";
 import type { CostingFacts } from "../../types";
 
 const F = COSTING_LABELS.facts;
 const B = COSTING_LABELS.batch;
-const ADDRESS = "text-ink-tertiary block text-xs font-normal";
+const SUB = "text-ink-tertiary block text-xs font-normal";
 
 type Batch = CostingFacts["batches"][number];
+type Warehouse = CostingFacts["warehouses"][number];
+
+const right = (key: string, header: string, text: (b: Batch) => string): ColumnDef<Batch> => ({
+  key,
+  header,
+  align: "right",
+  cell: (b) => <span className={CELL.number}>{text(b)}</span>,
+});
 const BATCH_COLUMNS: ColumnDef<Batch>[] = [
   { key: "no", header: B.no, cell: (b) => <span>{B.label(b.batchNo)}</span> },
+  right("cartons", B.cartons, (b) => formatNumber(b.cartons)),
+  right("volume", B.volume, (b) => volumeText(b.volumeM3)),
+  right("weight", B.weight, (b) => weightText(b.weightKg)),
+];
+const WAREHOUSE_COLUMNS: ColumnDef<Warehouse>[] = [
+  textCell<Warehouse>("name", F.warehouse, (w) => w.name),
+  codeCell<Warehouse>("code", F.code, (w) => w.code),
   {
-    key: "cartons",
-    header: B.cartons,
-    align: "right",
-    cell: (b) => <span className="tabular-nums">{formatNumber(b.cartons)}</span>,
+    key: "address",
+    header: F.address,
+    cell: (w) => (
+      <span title={w.address ?? undefined} className={`${CELL.text} line-clamp-1 max-w-96`}>
+        {w.address ?? DASH}
+      </span>
+    ),
   },
-  { key: "volume", header: B.volume, align: "right", cell: (b) => volumeText(b.volumeM3) },
-  { key: "weight", header: B.weight, align: "right", cell: (b) => weightText(b.weightKg) },
 ];
 
 const datesText = (facts: CostingFacts) => {
   const days = facts.deliveryDates.length > 0 ? facts.deliveryDates : [facts.requestedDeliveryDate];
-  return days.flatMap((d) => (d ? [formatDate(d)] : [])).join(", ") || DASH;
+  return days.flatMap((d) => (d ? [formatDate(d)] : [])).join(", ");
 };
 
+/** The frame's facts in reading order; one with no value is left out (the address fills the last row). */
+function factsOf(facts: CostingFacts): [string, ReactNode][] {
+  const { totals } = facts;
+  const list: [string, ReactNode][] = [
+    [
+      F.customer,
+      <>
+        {facts.customer.name}
+        <span className={SUB}>{facts.customer.code}</span>
+      </>,
+    ],
+    [
+      F.batches,
+      <span key="batches" className="tabular-nums">
+        {formatNumber(facts.batchCount)}
+      </span>,
+    ],
+  ];
+  const dates = datesText(facts);
+  if (dates) list.push([F.dates, dates]);
+  list.push([
+    F.totals,
+    <>
+      {F.totalCartons(formatNumber(totals.cartons))}
+      <span className={SUB}>
+        {F.totalUnits(formatNumber(totals.units))} · {volumeText(totals.volumeM3)} ·{" "}
+        {weightText(totals.weightKg)}
+      </span>
+    </>,
+  ]);
+  return list;
+}
+
 /**
- * "Thông số tính giá" (HOP-DONG-API §4.1), read only: what the Accountant prices from - the delivery, the batches, the
- * locked warehouse and producers with their addresses (freight is worked out outside the system), each line's print and
- * cartons - and "Sao chép thông số", the same as plain text.
+ * "Thông số tính giá" (HOP-DONG-API §4.1), read only, laid out like the request page: the frame (customer, batches,
+ * dates, totals, delivery address; the coordinator's and Sales' notes below), the batches, every active warehouse with
+ * its address, then each line with every active producer able to print it. Facts, not a choice: nothing is marked; the
+ * Accountant prices freight from these addresses outside the system. The copy is the header's "Sao chép thông số".
  */
 export function CostingFactsPanel({ facts }: { facts: CostingFacts }) {
-  const { totals } = facts;
+  const list = factsOf(facts);
+  const notes = [
+    facts.feasibilityNote ? `${F.feasibilityNote}: ${facts.feasibilityNote}` : null,
+    facts.belowMoqNote ? `${F.belowMoqNote}: ${facts.belowMoqNote}` : null,
+  ].filter((line): line is string => line !== null);
+  const address = facts.deliveryAddress;
   return (
-    <DetailPanel title={F.title} actions={<CopyFactsButton text={facts.copyText} />}>
-      <div className="space-y-4">
-        <FactGroup title={F.general}>
-          <Fact label={F.customer}>
-            {facts.customer.name}
-            <span className={ADDRESS}>{facts.customer.code}</span>
-          </Fact>
-          <Fact label={F.delivery} wide>
-            {facts.deliveryAddress.label}
-            <span className={ADDRESS}>
-              {facts.deliveryAddress.recipientName} · {facts.deliveryAddress.phone}
-            </span>
-          </Fact>
-          <Fact label={F.batches}>{formatNumber(facts.batchCount)}</Fact>
-          <Fact label={F.dates}>{datesText(facts)}</Fact>
-          <Fact label={F.totals}>
-            {F.totalCartons(formatNumber(totals.cartons))}
-            <span className={ADDRESS}>
-              {F.totalUnits(formatNumber(totals.units))} · {volumeText(totals.volumeM3)} ·{" "}
-              {weightText(totals.weightKg)}
-            </span>
-          </Fact>
-          <Fact label={F.warehouse}>
-            {facts.warehouse.name}
-            <span className={ADDRESS}>{facts.warehouse.address ?? DASH}</span>
-          </Fact>
-          <Fact label={F.producers} wide>
-            {facts.producers.map((p) => (
-              <span key={p.id} className="block">
-                {p.name}
-                <span className={ADDRESS}>{p.address ?? DASH}</span>
-              </span>
-            ))}
-          </Fact>
-          <Fact label={F.productionNote} wide>
-            <span className="whitespace-pre-line">{facts.productionNote ?? DASH}</span>
-          </Fact>
-          {facts.belowMoqNote && (
-            <Fact label={F.belowMoqNote} wide>
-              <span className="whitespace-pre-line">{facts.belowMoqNote}</span>
-            </Fact>
-          )}
-        </FactGroup>
+    <>
+      <ProfileFrame
+        label={F.title}
+        footer={
+          notes.length > 0 ? (
+            <ul className="text-ink-secondary space-y-1 text-sm whitespace-pre-line">
+              {notes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : undefined
+        }
+      >
+        {list.map(([label, value]) => (
+          <ProfileFact key={label} label={label}>
+            {value}
+          </ProfileFact>
+        ))}
+        <ProfileFact label={F.delivery} span={fillRowSpan(list.length)}>
+          {address.label}
+          <span className={SUB}>
+            {address.recipientName} · {address.phone}
+          </span>
+        </ProfileFact>
+      </ProfileFrame>
+      <DetailSection title={B.titleCount(facts.batches.length)} bare>
         <DataTable
           data={facts.batches}
           columns={BATCH_COLUMNS}
           rowKey={(b) => String(b.batchNo)}
-          caption={B.title}
+          dense
         />
-        {[...facts.lines]
-          .sort((a, b) => a.lineNo - b.lineNo)
-          .map((line) => (
-            <FactsLine key={line.lineId} line={line} />
-          ))}
-      </div>
-    </DetailPanel>
+      </DetailSection>
+      <DetailSection title={F.warehousesTitle(facts.warehouses.length)} bare>
+        <DataTable data={facts.warehouses} columns={WAREHOUSE_COLUMNS} rowKey={(w) => w.id} dense />
+      </DetailSection>
+      {[...facts.lines]
+        .sort((a, b) => a.lineNo - b.lineNo)
+        .map((line) => (
+          <FactsLine key={line.lineId} line={line} />
+        ))}
+    </>
   );
 }

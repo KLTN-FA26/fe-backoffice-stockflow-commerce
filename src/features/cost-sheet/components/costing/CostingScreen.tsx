@@ -9,13 +9,14 @@ import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { Button } from "@/components/ui/button";
 
 import { costingActions } from "../../lifecycle";
 import { useCostingFacts } from "../../queries";
 import { COSTING_COPY, PricingRequestStatusTag } from "../shared";
+import { CopyFactsButton } from "./CopyFactsButton";
 import { CostEntryForm } from "./CostEntryForm";
 import { CostingFactsPanel } from "./CostingFactsPanel";
 import { EnteredCosts } from "./EnteredCosts";
@@ -47,25 +48,39 @@ function CostingScreenContent({ pricingRequestId }: { pricingRequestId: string }
     );
   if (!facts) return <PageSkeleton variant="detail" />;
   const actions = costingActions(facts.status, can);
+  const entering = actions.includes("enterCosts");
+  const giveBack = actions.includes("returnToSales") ? (
+    <ActionTrigger
+      key="return"
+      icon={Undo2}
+      label={L.entry.returnToSales}
+      danger
+      onClick={() => setReturning(true)}
+    />
+  ) : null;
 
   return (
-    <div className="surface-soft surface-compact space-y-5">
+    // Object page like the pricing request's: header (number, status, customer, the copy and "Trả lại Sale"), the facts,
+    // then the entry form with its bottom bar, or the costs once entered.
+    <div className={`surface-soft surface-compact space-y-5 ${entering ? "pb-24" : ""}`}>
       <ObjectHeader
         name={facts.requestNumber}
         statusInline
         status={<PricingRequestStatusTag status={facts.status} />}
-        meta={<span>{facts.customer.name}</span>}
+        meta={<span>{`${facts.customer.name} · ${facts.customer.code}`}</span>}
         actions={
-          actions.includes("returnToSales") && (
-            <Button type="button" variant="outline" onClick={() => setReturning(true)}>
-              <Undo2 className="size-4" aria-hidden />
-              {L.entry.returnToSales}
-            </Button>
-          )
+          <ObjectActions
+            split
+            primary={<CopyFactsButton text={facts.copyText} />}
+            hasMenu={!!giveBack}
+            menuLabel={L.entry.more}
+          >
+            {giveBack}
+          </ObjectActions>
         }
       />
       <CostingFactsPanel facts={facts} />
-      {actions.includes("enterCosts") && <CostEntryForm key={facts.version} facts={facts} />}
+      {entering && <CostEntryForm key={facts.version} facts={facts} />}
       {canReadCosts && isCosted(facts.status) && (
         <EnteredCosts pricingRequestId={facts.pricingRequestId} />
       )}
@@ -76,7 +91,7 @@ function CostingScreenContent({ pricingRequestId }: { pricingRequestId: string }
 
 /**
  * Nhập giá vốn of one pricing request (decision 18/12/2026, HOP-DONG-API §4): the read-only "Thông số tính giá" with its
- * copy button, then - while it waits for a cost and the user is the Accountant - one unit cost per line and "Trả lại
+ * copy action, then - while it waits for a cost and the user is the Accountant - one unit cost per line and "Trả lại
  * Sale"; once costed, the costs entered. The queue of requests waiting for a cost is the pricing request list
  * (`GET /pricing-requests?step=COSTING`), owned by that feature.
  */

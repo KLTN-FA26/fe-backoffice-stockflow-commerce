@@ -66,7 +66,8 @@ describe("contract shapes", () => {
     expect(singleBreakOf(old.breaks)).toBeNull();
   });
   it("an origin the screen does not know shows as its code", () => {
-    expect(costOriginLabel("ROUTE_CHANGE")).toBe("Đổi phương án");
+    expect(costOriginLabel("REUSED")).not.toBe("REUSED");
+    expect(costOriginLabel("ROUTE_CHANGE")).toBe("ROUTE_CHANGE");
     expect(costOriginLabel("NEW_ONE")).toBe("NEW_ONE");
   });
 });

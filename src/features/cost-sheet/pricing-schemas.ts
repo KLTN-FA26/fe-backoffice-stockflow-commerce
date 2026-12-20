@@ -10,7 +10,10 @@ import { PRICING_REQUEST_STATUSES } from "@/constants/quote-costing";
 
 export const pricingRequestStatusSchema = z.enum(PRICING_REQUEST_STATUSES);
 
-/** `WarehouseRef` / `ProducerRef`: the address is what the Accountant prices freight from. */
+/**
+ * `WarehouseRef` / `ProducerRef`: the address is what the Accountant prices freight from. Fixed facts (owner 20/12): every
+ * ACTIVE warehouse and, per line, every ACTIVE producer able to print it; none is marked or chosen.
+ */
 const placeRefSchema = z.object({
   id: z.string(),
   code: z.string(),
@@ -69,7 +72,7 @@ export const costingFactsLineSchema = z.object({
   inks: z.array(inkSchema).default([]),
   plateCount: z.number().int().nullish(),
   plateSet: plateSetSchema.nullish(),
-  producer: placeRefSchema,
+  producers: z.array(placeRefSchema).default([]),
   unitsPerCarton: z.number().int(),
   cartons: z.number().int(),
   totalUnits: z.number().int(),
@@ -101,11 +104,11 @@ export const costingFactsSchema = z.object({
       weightKg: z.number().nullish(),
     }),
   ),
-  warehouse: placeRefSchema,
-  productionNote: z.string().nullish(),
+  /** §3.1: the coordinator's note at the confirmation. */
+  feasibilityNote: z.string().nullish(),
   /** HOP-DONG-API-L6 §F(1): lý do Sale ghi khi có dòng dưới MOQ. */
   belowMoqNote: z.string().nullish(),
-  producers: z.array(placeRefSchema),
+  warehouses: z.array(placeRefSchema).default([]),
   lines: z.array(costingFactsLineSchema),
   totals: z.object({
     cartons: z.number().int(),

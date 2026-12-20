@@ -3,29 +3,24 @@
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
-import { FactGroup, Fact } from "@/components/shared/DetailPanel";
+import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import { MONO } from "../shared";
-import {
-  batchCartonsText,
-  cartonSizeText,
-  DASH,
-  inksText,
-  volumeText,
-  weightText,
-} from "./facts-format";
+import { batchCartonsText, cartonSizeText, inksText, volumeText, weightText } from "./facts-format";
 
+import type { ReactNode } from "react";
 import type { CostingFactsLine } from "../../types";
 
 const I = COSTING_LABELS.line;
+const SUB = "text-ink-tertiary block text-xs font-normal";
 const LINK = "text-accent-text block font-medium hover:underline";
 
 function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateSet"]> }) {
   return (
     <>
-      {plateSet.plateCost == null ? DASH : formatMoney(plateSet.plateCost, "VND")}
-      <span className="text-ink-tertiary block text-xs font-normal">
+      {plateSet.plateCost == null ? null : formatMoney(plateSet.plateCost, "VND")}
+      <span className={SUB}>
         {I.plateReuse[plateSet.plateReuse] ?? plateSet.plateReuse}
         {plateSet.holder ? ` · ${plateSet.holder.name}` : ""}
       </span>
@@ -34,57 +29,88 @@ function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateS
   );
 }
 
-/** One line of the request as the Accountant prices it: product, print (from the approved design), cartons, files. */
-export function FactsLine({ line }: { line: CostingFactsLine }) {
-  const product = [line.productName, line.variantName].filter(Boolean).join(" · ") || DASH;
-  return (
-    <FactGroup title={`${line.lineNo}. ${line.sku}`}>
-      <Fact label={I.product} wide>
-        <span>{product}</span>
-        {line.material && <span className="text-ink-secondary block text-xs">{line.material}</span>}
-      </Fact>
-      <Fact label={I.method}>{line.printMethodName}</Fact>
-      <Fact label={I.layout}>{line.layout ?? DASH}</Fact>
-      <Fact label={I.colours}>
-        {line.colourCount == null ? DASH : formatNumber(line.colourCount)}
-      </Fact>
-      <Fact label={I.plates}>{line.plateCount == null ? DASH : formatNumber(line.plateCount)}</Fact>
-      <Fact label={I.inks} wide>
-        {inksText(line.inks)}
-      </Fact>
-      <Fact label={I.plateFee}>{line.plateSet ? <PlateFee plateSet={line.plateSet} /> : DASH}</Fact>
-      <Fact label={I.producer}>
-        {line.producer.name}
-        <span className="text-ink-tertiary block text-xs font-normal">
-          {line.producer.address ?? DASH}
-        </span>
-      </Fact>
-      <Fact label={I.perCarton}>{formatNumber(line.unitsPerCarton)}</Fact>
-      <Fact label={I.cartons}>{formatNumber(line.cartons)}</Fact>
-      <Fact label={I.units}>{formatNumber(line.totalUnits)}</Fact>
-      <Fact label={I.carton}>
-        <span className={MONO}>{line.carton ? cartonSizeText(line.carton) : DASH}</span>
-      </Fact>
-      <Fact label={I.cartonVolume}>{volumeText(line.carton?.volumeM3)}</Fact>
-      <Fact label={I.cartonWeight}>{weightText(line.carton?.weightKg)}</Fact>
-      <Fact label={I.lineVolume}>{volumeText(line.totalVolumeM3)}</Fact>
-      <Fact label={I.lineWeight}>{weightText(line.totalWeightKg)}</Fact>
-      <Fact label={I.perBatch} wide>
-        <span className="tabular-nums">{batchCartonsText(line.batchCartons)}</span>
-      </Fact>
-      <Fact label={I.files}>
-        {line.files.printReadyUrl && (
-          <a href={line.files.printReadyUrl} target="_blank" rel="noreferrer" className={LINK}>
+/** The facts of a line that have a value, in reading order (no empty fact). */
+function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wide?: boolean }[] {
+  const product = [line.productName, line.variantName].filter(Boolean).join(" · ");
+  const facts: { label: string; value: ReactNode; wide?: boolean }[] = [];
+  const add = (label: string, value: ReactNode, wide = false) => facts.push({ label, value, wide });
+  if (product || line.material)
+    add(
+      I.product,
+      <>
+        {product}
+        {line.material && <span className={SUB}>{line.material}</span>}
+      </>,
+      true,
+    );
+  add(I.method, line.printMethodName);
+  if (line.layout) add(I.layout, line.layout);
+  if (line.colourCount != null) add(I.colours, formatNumber(line.colourCount));
+  if (line.plateCount != null) add(I.plates, formatNumber(line.plateCount));
+  if (line.inks.length > 0) add(I.inks, inksText(line.inks), true);
+  if (line.plateSet) add(I.plateFee, <PlateFee plateSet={line.plateSet} />);
+  add(I.perCarton, formatNumber(line.unitsPerCarton));
+  add(I.cartons, formatNumber(line.cartons));
+  add(I.units, formatNumber(line.totalUnits));
+  if (line.carton) {
+    add(I.carton, <span className={MONO}>{cartonSizeText(line.carton)}</span>);
+    add(I.cartonVolume, volumeText(line.carton.volumeM3));
+    if (line.carton.weightKg != null) add(I.cartonWeight, weightText(line.carton.weightKg));
+  }
+  if (line.totalVolumeM3 != null) add(I.lineVolume, volumeText(line.totalVolumeM3));
+  if (line.totalWeightKg != null) add(I.lineWeight, weightText(line.totalWeightKg));
+  if (line.batchCartons.length > 1)
+    add(
+      I.perBatch,
+      <span className="tabular-nums">{batchCartonsText(line.batchCartons)}</span>,
+      true,
+    );
+  const { printReadyUrl, technicalSpecUrl } = line.files;
+  if (printReadyUrl || technicalSpecUrl)
+    add(
+      I.files,
+      <>
+        {printReadyUrl && (
+          <a href={printReadyUrl} target="_blank" rel="noreferrer" className={LINK}>
             {I.printReady}
           </a>
         )}
-        {line.files.technicalSpecUrl && (
-          <a href={line.files.technicalSpecUrl} target="_blank" rel="noreferrer" className={LINK}>
+        {technicalSpecUrl && (
+          <a href={technicalSpecUrl} target="_blank" rel="noreferrer" className={LINK}>
             {I.technicalSpec}
           </a>
         )}
-        {!line.files.printReadyUrl && !line.files.technicalSpecUrl && DASH}
-      </Fact>
-    </FactGroup>
+      </>,
+    );
+  return facts;
+}
+
+/**
+ * One line of the request as the Accountant prices it: product, print (from the approved design), cartons, files, and
+ * every active producer able to print its method with its address (HOP-DONG-API §4.1, owner 20/12: facts, none chosen).
+ */
+export function FactsLine({ line }: { line: CostingFactsLine }) {
+  return (
+    <DetailPanel title={`${line.lineNo}. ${line.sku}`}>
+      <FactGrid>
+        {factsOf(line).map((fact) => (
+          <Fact key={fact.label} label={fact.label} wide={fact.wide}>
+            {fact.value}
+          </Fact>
+        ))}
+        <Fact label={I.producers(line.producers.length)} wide>
+          {line.producers.length === 0 ? (
+            <span className="text-danger">{I.noProducer}</span>
+          ) : (
+            line.producers.map((producer) => (
+              <span key={producer.id} className="block">
+                {producer.name}
+                {producer.address && <span className={SUB}>{producer.address}</span>}
+              </span>
+            ))
+          )}
+        </Fact>
+      </FactGrid>
+    </DetailPanel>
   );
 }

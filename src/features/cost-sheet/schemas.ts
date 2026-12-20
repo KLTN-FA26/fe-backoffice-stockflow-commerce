@@ -7,7 +7,7 @@
  * Since 18/12/2026 a cost is entered per pricing request, one unit cost per line, freight included (HOP-DONG-API §4.4):
  * a new sheet carries ONE break `{minCartons: 1, unitCost}` and names its request; an old per-SKU sheet may carry
  * several and be `CLOSED`. Both parse, so a historic sheet still opens read-only. `origin` is a string: the request's
- * costs add REUSED and ROUTE_CHANGE to the per-SKU origins.
+ * costs add REUSED to the per-SKU origins; an origin the screen does not know shows as its code.
  */
 
 import { COST_SHEET_STATES, COST_SHEET_STATUSES, MARGIN_LAYERS } from "@/constants/quote-costing";

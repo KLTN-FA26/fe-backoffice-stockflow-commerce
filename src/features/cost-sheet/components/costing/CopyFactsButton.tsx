@@ -4,14 +4,15 @@ import { Copy } from "lucide-react";
 
 import { CLIPBOARD_LABELS } from "@/constants";
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { toast } from "@/components/shared/Toast";
-import { Button } from "@/components/ui/button";
 
 const F = COSTING_LABELS.facts;
 
 /**
- * "Sao chép thông số": the BE's plain-text block (`CostingFacts.copyText`) onto the clipboard, for pasting into the
- * freight / costing software outside the system. `navigator.clipboard` is absent outside a secure context: say so.
+ * "Sao chép thông số": the BE's plain-text block (`CostingFacts.copyText`: delivery, batches, the warehouses and each
+ * line's producers with their addresses) onto the clipboard, for the freight / costing software outside the system. An
+ * action of the page header. `navigator.clipboard` is absent outside a secure context: say so.
  */
 export function CopyFactsButton({ text }: { text: string }) {
   const copy = async () => {
@@ -23,10 +24,5 @@ export function CopyFactsButton({ text }: { text: string }) {
       toast.error(CLIPBOARD_LABELS.failed);
     }
   };
-  return (
-    <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
-      <Copy className="size-3.5" aria-hidden />
-      {F.copy}
-    </Button>
-  );
+  return <ActionTrigger icon={Copy} label={F.copy} onClick={() => void copy()} />;
 }

@@ -24,11 +24,24 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    expect(await screen.findByText("Thông số tính giá")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Thông số tính giá" })).toBeInTheDocument();
     expect(screen.getAllByText(facts.customer.name).length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole("button", { name: "Sao chép thông số" }));
     expect(writeText).toHaveBeenCalledWith(facts.copyText);
     vi.unstubAllGlobals();
+  });
+
+  it("lists every active warehouse and each line's producers, none of them chosen", async () => {
+    mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("Kho (2)")).toBeInTheDocument();
+    expect(screen.getByText("Kho Hà Nội")).toBeInTheDocument();
+    expect(screen.getByText("Kho Hồ Chí Minh")).toBeInTheDocument();
+    expect(screen.getByText("Xưởng in được (2)")).toBeInTheDocument();
+    expect(screen.getByText(/Xưởng in Bắc Ninh/)).toBeInTheDocument();
+    expect(screen.getByText(/Xưởng in Hưng Yên/)).toBeInTheDocument();
+    expect(screen.getByText(/Kịp cả hai đợt/)).toBeInTheDocument();
+    expect(screen.queryByText(/Kho xuất|đã chọn|Xưởng đã chọn/i)).not.toBeInTheDocument();
   });
 
   it("Accountant: one unit cost per line, sent with the facts' version", async () => {
@@ -58,8 +71,9 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
       { extra: GRANTS.ACCOUNTANT },
     );
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác" }));
     await userEvent.click(await screen.findByRole("button", { name: "Trả lại Sale" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = (await screen.findByLabelText(/Lý do/)).closest("[role=dialog]") as HTMLElement;
     const confirm = within(dialog).getByRole("button", { name: "Trả lại Sale" });
     expect(confirm).toBeDisabled();
     await userEvent.type(within(dialog).getByLabelText(/Lý do/), "Thiếu file in");
@@ -72,14 +86,25 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     );
   });
 
-  it("Sales Manager and Coordinator read the facts, with no entry and no return", async () => {
-    for (const role of ["SALES_MANAGER", "PRODUCTION_COORDINATOR"] as const) {
+  it("the coordinator reads the facts, with no entry and no return; Sales never see them", async () => {
+    mockApi("PRODUCTION_COORDINATOR", { get: routes() }, { extra: GRANTS.PRODUCTION_COORDINATOR });
+    const view = renderScreen(
+      <CostingScreen pricingRequestId={PRICING_REQUEST_ID} />,
+      "PRODUCTION_COORDINATOR",
+    );
+    expect(await screen.findByRole("region", { name: "Thông số tính giá" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lưu giá vốn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Thao tác khác" })).not.toBeInTheDocument();
+    view.unmount();
+    // HOP-DONG-API 20/12 §11: not SALES_MANAGER any more - the facts name the producers
+    for (const role of ["SALES_MANAGER", "SALES_STAFF"] as const) {
       mockApi(role, { get: routes() }, { extra: GRANTS[role] });
-      const view = renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, role);
-      expect(await screen.findByText("Thông số tính giá")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Lưu giá vốn" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Trả lại Sale" })).not.toBeInTheDocument();
-      view.unmount();
+      const other = renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, role);
+      await waitFor(() =>
+        expect(screen.queryByRole("region", { name: "Thông số tính giá" })).not.toBeInTheDocument(),
+      );
+      expect(screen.queryByText("Xưởng in Bắc Ninh")).not.toBeInTheDocument();
+      other.unmount();
     }
   });
 
