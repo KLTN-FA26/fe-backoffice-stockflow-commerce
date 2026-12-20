@@ -1,9 +1,8 @@
 /**
  * Thông báo tay đôi của soát luồng 03/12 (BE-API L4, L5, L6, L7) dựng từ trạng thái hiện tại của mock đơn — để hộp thư
- * mock có đủ bốn loại BE gửi: đơn đã xác nhận cần chọn kho xuất (Điều phối — người chọn kho, owner 21/12), đợt thiếu
- * hàng cần lập đơn sản xuất (Điều phối),
- * Điều phối đang chờ Sale chọn kho (Sale), đợt đủ hàng chờ xuất kho (Quản lý kho). Câu và link chép nguyên văn BE
- * (`messages_vi.properties`, `BatchStockNotices`, `OrderConfirmedNotices`). Mỗi việc một thông báo (khoá chống trùng
+ * mock có đủ ba loại BE gửi: đơn đã xác nhận cần chọn kho xuất (Điều phối — người chọn kho, owner 21/12), đợt thiếu
+ * hàng cần lập đơn sản xuất (Điều phối), đợt đủ hàng chờ xuất kho (Quản lý kho). L6 ("Điều phối đang chờ Sale chọn
+ * kho") đã bỏ: Điều phối tự chọn kho. Câu và link chép nguyên văn BE (`messages_vi.properties`, `BatchStockNotices`, `OrderConfirmedNotices`). Mỗi việc một thông báo (khoá chống trùng
  * như BE), người nhận theo mã quyền. Chỉ dùng khi USE_MOCK=true.
  */
 
@@ -63,13 +62,13 @@ function notice(
 export async function currentFlowNotices(recipientId: string): Promise<MockFlowNotice[]> {
   const orders = await allFlowOrders(backendStatus);
   // Người chọn kho xuất (Điều phối từ 18/12) — BE `SalesFollowUpService.CHOOSES_WAREHOUSE`
-  const sales = ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update;
+  const chooser = ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update;
   const out: MockFlowNotice[] = finalRoundNotices(recipientId, notice);
   for (const order of orders) {
     // L4: ORDER_FLOW "Đơn {số} đã xác nhận — chọn kho xuất", tới Điều phối (owner 21/12)
     if (order.status === "CONFIRMED" && !chosenShippingOf(order.orderId))
       out.push(
-        notice(recipientId, `confirmed:${order.orderId}`, sales, {
+        notice(recipientId, `confirmed:${order.orderId}`, chooser, {
           category: "ORDER_FLOW",
           severity: "INFO",
           title: `Đơn ${order.orderNumber} đã xác nhận — chọn kho xuất`,
@@ -79,31 +78,23 @@ export async function currentFlowNotices(recipientId: string): Promise<MockFlowN
         }),
       );
     for (const batch of mockShortBatches(order)) {
+      // BE `BatchStockNotices`: chỉ đơn đã có kho xuất; đơn chưa có kho thì Điều phối đã có nhắc chọn kho (L4)
+      if (batch.awaitingShippingWarehouse) continue;
       out.push(
-        batch.awaitingShippingWarehouse
-          ? // L6: Điều phối chưa lập được đơn sản xuất vì đơn chưa có kho xuất
-            notice(recipientId, `awaits-warehouse:${order.orderId}`, sales, {
-              category: "SALES_FOLLOW_UP",
-              severity: "WARN",
-              title: `Điều phối đang chờ Sale chọn kho xuất cho đơn ${order.orderNumber}`,
-              body: `Điều phối sản xuất chưa lập được đơn sản xuất cho đơn ${order.orderNumber} vì đơn chưa có kho xuất (hàng sản xuất về đúng kho xuất). Vui lòng chọn kho xuất trên đơn.`,
-              link: ADMIN_ROUTES.orders.detail(order.orderId),
-              sourceId: order.orderId,
-            })
-          : // L5: link BE viết theo route của module (`/production/...`) — bell đổi sang trang Đơn sản xuất
-            notice(
-              recipientId,
-              `batch-short:${batch.deliveryBatchId}`,
-              PRODUCTION_ORDER_PERMISSIONS.create,
-              {
-                category: "ORDER_FLOW",
-                severity: "WARN",
-                title: `Đợt ${batch.seq} của đơn ${order.orderNumber} thiếu ${batch.shortCartons} thùng — cần lập đơn sản xuất`,
-                body: `Đợt giao ${batch.seq} của đơn ${order.orderNumber} còn thiếu ${batch.shortCartons} thùng mà hàng đã giữ và các đơn sản xuất đang mở chưa bù đủ. Vui lòng lập đơn sản xuất cho đợt này.`,
-                link: `/production/schedule?tab=batches&drawOrder=${order.orderId}&drawBatch=${batch.seq}`,
-                sourceId: order.orderId,
-              },
-            ),
+        // L5: link BE viết theo route của module (`/production/...`) — bell đổi sang trang Đơn sản xuất
+        notice(
+          recipientId,
+          `batch-short:${batch.deliveryBatchId}`,
+          PRODUCTION_ORDER_PERMISSIONS.create,
+          {
+            category: "ORDER_FLOW",
+            severity: "WARN",
+            title: `Đợt ${batch.seq} của đơn ${order.orderNumber} thiếu ${batch.shortCartons} thùng — cần lập đơn sản xuất`,
+            body: `Đợt giao ${batch.seq} của đơn ${order.orderNumber} còn thiếu ${batch.shortCartons} thùng mà hàng đã giữ và các đơn sản xuất đang mở chưa bù đủ. Vui lòng lập đơn sản xuất cho đợt này.`,
+            link: `/production/schedule?tab=batches&drawOrder=${order.orderId}&drawBatch=${batch.seq}`,
+            sourceId: order.orderId,
+          },
+        ),
       );
     }
     // L7: đợt giữ đủ thùng, kho xuất kho được ngay

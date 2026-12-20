@@ -41,7 +41,7 @@ export function OrderReleaseAction({
   blockedReason,
 }: OrderReleaseActionProps) {
   const [open, setOpen] = useState(false);
-  // Kho Sale đã chọn (docs 17 §4.2 bước 2) → chọn sẵn ở hộp thoại; không có quyền đọc / chưa chọn thì để trống.
+  // Kho xuất đã chọn (docs 17 §4.2 bước 2; Điều phối chọn từ 18/12) → chọn sẵn ở hộp thoại; không có quyền đọc / chưa chọn thì để trống.
   const chosenWarehouse = useChosenShippingWarehouse(order.orderId, {
     enabled: can(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read),
   });
