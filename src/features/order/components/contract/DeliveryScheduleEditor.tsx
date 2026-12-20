@@ -39,6 +39,7 @@ export function DeliveryScheduleEditor({
   form,
   lines,
   plannedBatches,
+  requestedBatches,
   suggestedDates = [],
   prefilled,
 }: {
@@ -46,6 +47,8 @@ export function DeliveryScheduleEditor({
   lines: readonly Order["lines"][number][];
   /** CT2: the quote's planned delivery batches (E-BO5) — a mismatch with the rows is warned, never blocked. */
   plannedBatches?: number | null;
+  /** Chốt 21/12: the pricing request's batch count (`requestedBatchCount`) — compared instead of the quote's plan. */
+  requestedBatches?: number | null;
   /** `ContractView.suggestedDeliveryDates`: đợt i gợi ý ngày i. */
   suggestedDates?: readonly string[];
   /** Đợt vừa được điền ngày gợi ý (chưa ai sửa) — đánh dấu "gợi ý, kiểm lại". */
@@ -59,7 +62,10 @@ export function DeliveryScheduleEditor({
   const today = toLocalIsoDate(new Date().toISOString());
   const errors = formState.errors.deliverySchedule;
   const listError = errors?.root?.message ?? errors?.message;
-  const mismatch = editedBatchPlanMismatch(plannedBatches, batches.fields.length);
+  const mismatch =
+    requestedBatches != null
+      ? editedBatchPlanMismatch(requestedBatches, batches.fields.length, true)
+      : editedBatchPlanMismatch(plannedBatches, batches.fields.length);
 
   return (
     <fieldset className="min-w-0 space-y-3">

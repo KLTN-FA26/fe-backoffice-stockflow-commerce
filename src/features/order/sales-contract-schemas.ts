@@ -166,6 +166,11 @@ export const salesContractDtoSchema = z.object({
   scheduleWarning: omittedOrNull(
     z.object({ plannedDeliveryBatches: z.number().int(), scheduledBatches: z.number().int() }),
   ),
+  /**
+   * Chốt 21/12: số đợt của yêu cầu xin giá mà đơn đến từ đó — lịch giao của bản nháp được điền sẵn theo yêu cầu; Sale
+   * sửa thoải mái, số đợt khác thì chỉ cảnh báo "Khác yêu cầu". Chỉ hợp đồng NHÁP; null khi đơn không từ yêu cầu xin giá.
+   */
+  requestedBatchCount: omittedOrNull(z.number().int()),
 });
 
 export const salesContractHistoryDtoSchema = z.array(salesContractDtoSchema);

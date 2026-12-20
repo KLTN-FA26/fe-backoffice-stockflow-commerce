@@ -42,6 +42,7 @@ import {
   suggestTied,
 } from "./mock-contract-terms";
 import { readinessReasonsOf } from "./mock-contract-readiness";
+import { requestedSchedule } from "./mock-contract-requested";
 import { legalBuyerOf } from "./mock-legal-profile-store";
 import { mockInstallments } from "./mock-payment-store";
 import { viDay, wholeNumber } from "./mock-quote-money";
@@ -277,9 +278,10 @@ export async function createContract(orderId: string, body: Record<string, unkno
       `Khách của đơn ${order.orderNumber} chưa có hồ sơ pháp lý: nhập địa chỉ đăng ký kinh doanh và người đại diện trước.`,
     );
   requireDraftOrder(order);
+  // Chốt 21/12: đơn từ yêu cầu xin giá → lịch điền sẵn theo yêu cầu; không thì như cũ.
   const batches = draft.deliverySchedule
     ? schedule(order, draft.deliverySchedule)
-    : defaultSchedule(order);
+    : (requestedSchedule(order) ?? defaultSchedule(order));
   const installments = plan(
     order,
     batches.length,

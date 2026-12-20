@@ -106,3 +106,41 @@ describe("Hợp đồng nháp lệch số đợt của báo giá (E-BO5)", () =>
     expect(await screen.findByText(MISMATCH)).toBeVisible();
   });
 });
+
+describe("Chốt 21/12: lịch điền sẵn theo yêu cầu xin giá — đổi số đợt chỉ cảnh báo", () => {
+  // contractDraft has 2 batches; the request asked 3 (the quote planned 3 as well).
+  const fromRequest = { ...planned3, requestedBatchCount: 3 };
+
+  it("bản nháp đã lưu: “Khác yêu cầu: 3 đợt”, không dùng câu của báo giá", async () => {
+    renderSection(fromRequest);
+    expect(await screen.findByText("Khác yêu cầu: 3 đợt")).toBeVisible();
+    expect(screen.queryByText(MISMATCH)).toBeNull();
+  });
+
+  it("trong editor: cảnh báo, không có “Tạo 3 đợt”; xoá bớt đợt vẫn chỉ cảnh báo", async () => {
+    renderSection(fromRequest);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    const editor = screen.getByRole("group", { name: "Lịch giao" });
+    expect(within(editor).getByText("Khác yêu cầu: 3 đợt")).toBeVisible();
+    expect(within(editor).queryByRole("button", { name: "Tạo 3 đợt" })).toBeNull();
+  });
+
+  it("gửi: hộp xác nhận nói khác yêu cầu nhưng vẫn gửi được", async () => {
+    const { post } = renderSection(fromRequest);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Gửi hợp đồng/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Khác yêu cầu: 3 đợt")).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Gửi hợp đồng" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(`${PATH}/sending`, { version: contractDraft.version }),
+    );
+  });
+
+  it("số đợt bằng yêu cầu: không cảnh báo", async () => {
+    renderSection({ ...contractDraft, plannedDeliveryBatches: 2, requestedBatchCount: 2 });
+    await screen.findByRole("button", { name: /Gửi hợp đồng/ });
+    expect(screen.queryByText(/^Khác yêu cầu/)).toBeNull();
+  });
+});

@@ -95,6 +95,7 @@ export function ContractEditor({
           form={form}
           lines={order.lines}
           plannedBatches={contract.plannedDeliveryBatches}
+          requestedBatches={contract.requestedBatchCount}
           suggestedDates={contract.suggestedDeliveryDates}
           prefilled={editor.prefilled}
         />
