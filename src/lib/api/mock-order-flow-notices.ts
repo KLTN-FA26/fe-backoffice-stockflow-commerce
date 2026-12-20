@@ -1,6 +1,7 @@
 /**
  * Thông báo tay đôi của soát luồng 03/12 (BE-API L4, L5, L6, L7) dựng từ trạng thái hiện tại của mock đơn — để hộp thư
- * mock có đủ bốn loại BE gửi: đơn đã xác nhận cần chọn kho xuất (Sale), đợt thiếu hàng cần lập đơn sản xuất (Điều phối),
+ * mock có đủ bốn loại BE gửi: đơn đã xác nhận cần chọn kho xuất (Điều phối — người chọn kho, owner 21/12), đợt thiếu
+ * hàng cần lập đơn sản xuất (Điều phối),
  * Điều phối đang chờ Sale chọn kho (Sale), đợt đủ hàng chờ xuất kho (Quản lý kho). Câu và link chép nguyên văn BE
  * (`messages_vi.properties`, `BatchStockNotices`, `OrderConfirmedNotices`). Mỗi việc một thông báo (khoá chống trùng
  * như BE), người nhận theo mã quyền. Chỉ dùng khi USE_MOCK=true.
@@ -61,17 +62,18 @@ function notice(
 /** Thông báo tay đôi hiện có cho một người nhận (lọc theo quyền ở hộp thư). */
 export async function currentFlowNotices(recipientId: string): Promise<MockFlowNotice[]> {
   const orders = await allFlowOrders(backendStatus);
+  // Người chọn kho xuất (Điều phối từ 18/12) — BE `SalesFollowUpService.CHOOSES_WAREHOUSE`
   const sales = ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update;
   const out: MockFlowNotice[] = finalRoundNotices(recipientId, notice);
   for (const order of orders) {
-    // L4: SALES_FOLLOW_UP "Đơn {số} đã xác nhận — chọn kho xuất"
+    // L4: ORDER_FLOW "Đơn {số} đã xác nhận — chọn kho xuất", tới Điều phối (owner 21/12)
     if (order.status === "CONFIRMED" && !chosenShippingOf(order.orderId))
       out.push(
         notice(recipientId, `confirmed:${order.orderId}`, sales, {
-          category: "SALES_FOLLOW_UP",
+          category: "ORDER_FLOW",
           severity: "INFO",
           title: `Đơn ${order.orderNumber} đã xác nhận — chọn kho xuất`,
-          body: null,
+          body: `Đơn ${order.orderNumber} đã xác nhận nhưng chưa chọn kho xuất. Chọn kho xuất hàng để giữ hàng cho đơn.`,
           link: ADMIN_ROUTES.orders.detail(order.orderId),
           sourceId: order.orderId,
         }),

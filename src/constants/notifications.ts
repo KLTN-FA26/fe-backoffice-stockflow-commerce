@@ -35,8 +35,9 @@ export const NOTIFICATION_LABELS = {
 } as const;
 
 /**
- * Soát luồng 03/12 (BE-API L4–L7): nhãn nhóm của thông báo tay đôi trên đơn — `SALES_FOLLOW_UP` (đơn đã xác nhận cần chọn
- * kho xuất; Điều phối đang chờ Sale chọn kho), `ORDER_FLOW` (đợt thiếu hàng cần lập đơn sản xuất; đợt đủ hàng chờ xuất kho).
+ * Soát luồng 03/12 (BE-API L4–L7): nhãn nhóm của thông báo tay đôi trên đơn — `SALES_FOLLOW_UP` (việc của Sale trên
+ * đơn), `ORDER_FLOW` (đơn đã xác nhận cần Điều phối chọn kho xuất — owner 21/12; đợt thiếu hàng cần lập đơn sản xuất;
+ * đợt đủ hàng chờ xuất kho).
  */
 export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   QUOTE_MERGE_ASK: "Yêu cầu gộp báo giá",
