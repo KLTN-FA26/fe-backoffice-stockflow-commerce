@@ -136,6 +136,9 @@ export const ORDER_DETAIL_TAB_LABELS = {
   history: "Lịch sử",
 } as const;
 
+/** Tab "Trả hàng & huỷ" khi đơn chưa có yêu cầu huỷ hay trả hàng nào hiện ra. */
+export const ORDER_RETURNS_TAB_EMPTY = "Chưa có yêu cầu";
+
 /** Bảng dòng hàng của trang đơn (GIAO-DIEN §4.2). */
 export const ORDER_LINE_TABLE_LABELS = {
   title: "Dòng hàng",

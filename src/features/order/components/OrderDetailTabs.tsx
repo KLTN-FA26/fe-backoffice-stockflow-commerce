@@ -2,9 +2,15 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { ORDER_DETAIL_TAB_LABELS, ORDER_FINANCE_LABELS, ORDER_PERMISSIONS } from "@/constants";
+import {
+  ORDER_DETAIL_TAB_LABELS,
+  ORDER_FINANCE_LABELS,
+  ORDER_PERMISSIONS,
+  ORDER_RETURNS_TAB_EMPTY,
+} from "@/constants";
 import { ORDER_PROGRESS_LABELS } from "@/constants/labels-progress";
 
+import { EmptyState } from "@/components/shared/EmptyState";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { CancellationRequestCard } from "./cancellation/CancellationRequestCard";
@@ -143,8 +149,14 @@ export function OrderDetailTabs({
           )}
           {tab === "returns" && (
             <>
-              <CancellationRequestCard order={order} can={can} />
-              {returns}
+              {/* Both cards hide themselves when there is nothing to show; the empty state appears only then (`peer-empty`) */}
+              <div className="peer space-y-5 empty:hidden">
+                <CancellationRequestCard order={order} can={can} />
+                {returns}
+              </div>
+              <div className="hidden peer-empty:block">
+                <EmptyState title={ORDER_RETURNS_TAB_EMPTY} />
+              </div>
             </>
           )}
           {tab === "progress" && <OrderProgressTab orderId={order.orderId} />}
