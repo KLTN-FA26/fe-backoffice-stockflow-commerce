@@ -24,6 +24,7 @@ import { redeliveryFeeColumns } from "./fee-entry-columns";
 
 import type { PendingRedeliveryFee } from "../../fee-entry-schemas";
 
+const IN_TABLE_EMPTY = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 const R = L.redelivery;
 
 /**
@@ -71,7 +72,7 @@ function RedeliveryFeeListContent() {
             active: q.trim() !== "",
             onClear: () => void setQ(null),
           },
-        ]}
+        ].filter((item) => item.active)}
         onResetAll={() => void setQ(null)}
         resetDisabled={q.trim() === ""}
       />
@@ -79,12 +80,6 @@ function RedeliveryFeeListContent() {
         <OrderLoadError inline error={query.error} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <OrderTableSkeleton />
-      ) : all.length === 0 ? (
-        <EmptyState
-          icon={<Truck className="size-8" />}
-          title={R.empty.title}
-          description={R.empty.description}
-        />
       ) : (
         <>
           <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
@@ -93,7 +88,19 @@ function RedeliveryFeeListContent() {
             columns={redeliveryFeeColumns(canEnter ? setEntering : null)}
             data={rows}
             rowKey={(row) => row.decision.decisionId}
-            emptyState={<FilteredEmpty description={L.noMatch} onClear={() => void setQ(null)} />}
+            // Nothing waiting, or nothing matching: the message sits in the table, headers stay (backoffice-erp-ui A7).
+            emptyState={
+              all.length === 0 ? (
+                <EmptyState
+                  icon={<Truck className="size-8" />}
+                  title={R.empty.title}
+                  description={R.empty.description}
+                  className={IN_TABLE_EMPTY}
+                />
+              ) : (
+                <FilteredEmpty description={L.noMatch} onClear={() => void setQ(null)} />
+              )
+            }
             caption={q.trim() ? L.filteredCaption(rows.length, all.length) : L.caption(all.length)}
             pageSize={PAGE_SIZE.md}
           />

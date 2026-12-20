@@ -85,6 +85,8 @@ export const COSTING_LABELS = {
   },
   entry: {
     title: "Giá vốn",
+    sku: "SKU",
+    cartons: "Số thùng",
     unitCost: "Giá vốn / cái",
     unitCostHint: "Gồm vận chuyển",
     suffix: "₫/cái",

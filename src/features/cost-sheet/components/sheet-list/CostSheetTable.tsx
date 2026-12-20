@@ -82,7 +82,8 @@ export function CostSheetTable({
           summaryItems={[
             ...filterChips(filters, rows ?? [], typeOptions),
             columnSummaryItem(filters.columns),
-          ]}
+            // Only what is switched on shows as a chip (data-table-mode-a §3).
+          ].filter((item) => item.active)}
           onResetAll={() => {
             filters.clear();
             filters.columns.reset();

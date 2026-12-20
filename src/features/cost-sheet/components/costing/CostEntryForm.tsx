@@ -19,6 +19,8 @@ import { useCostEntryForm } from "./useCostEntryForm";
 import type { CostingFacts } from "../../types";
 
 const E = COSTING_LABELS.entry;
+const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const TD = "px-3 py-2";
 
 /**
  * The Accountant's entry for one pricing request (HOP-DONG-API §4.2): ONE unit cost per line, VND per piece, freight
@@ -40,44 +42,64 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
           submit();
         }}
       >
-        <ul className="space-y-3">
-          {rows.map((row, i) => (
-            <li key={row.lineId} className="grid grid-cols-[minmax(0,1fr)_14rem] items-start gap-3">
-              <div className="min-w-0 pt-1.5">
-                <p className={`${MONO} text-[0.8125rem] font-medium`}>{row.sku}</p>
-                <p className="text-ink-tertiary text-xs tabular-nums">
-                  {COSTING_LABELS.facts.totalCartons(formatNumber(cartonsOf(row.lineId)))}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <Controller
-                  control={form.control}
-                  name={`lines.${i}.unitCost`}
-                  render={({ field }) => (
-                    <MoneyInput
-                      id={`cost-line-${row.lineId}`}
-                      aria-label={E.lineLabel(row.sku)}
-                      aria-invalid={!!errors.lines?.[i]?.unitCost}
-                      value={field.value}
-                      onChange={field.onChange}
-                      suffix={E.suffix}
+        {/* One row per line, the quote form's table rhythm: header bar, numbers right-aligned, the input right. */}
+        <div className="border-border-default overflow-hidden rounded-(--section-radius) border">
+          <table className="w-full text-sm">
+            <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
+              <tr>
+                <th scope="col" className={HEAD}>
+                  {E.sku}
+                </th>
+                <th scope="col" className={`${HEAD} w-32 text-right`}>
+                  {E.cartons}
+                </th>
+                <th scope="col" className={`${HEAD} w-64`}>
+                  {E.unitCost}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-(--table-line)">
+              {rows.map((row, i) => (
+                <tr key={row.lineId} className="align-top">
+                  <td className={`${TD} ${MONO} text-[0.8125rem] leading-9 font-medium`}>
+                    {row.sku}
+                  </td>
+                  <td
+                    className={`${TD} ${MONO} text-right text-[0.8125rem] leading-9 tabular-nums`}
+                  >
+                    {formatNumber(cartonsOf(row.lineId))}
+                  </td>
+                  <td className={`${TD} space-y-1`}>
+                    <Controller
+                      control={form.control}
+                      name={`lines.${i}.unitCost`}
+                      render={({ field }) => (
+                        <MoneyInput
+                          id={`cost-line-${row.lineId}`}
+                          aria-label={E.lineLabel(row.sku)}
+                          aria-invalid={!!errors.lines?.[i]?.unitCost}
+                          value={field.value}
+                          onChange={field.onChange}
+                          suffix={E.suffix}
+                        />
+                      )}
                     />
-                  )}
-                />
-                {errors.lines?.[i]?.unitCost && (
-                  <p className="text-danger text-xs">{errors.lines[i]?.unitCost?.message}</p>
-                )}
-                <LastCostHint
-                  sku={row.sku}
-                  cartons={cartonsOf(row.lineId)}
-                  onUse={(digits) =>
-                    form.setValue(`lines.${i}.unitCost`, digits, { shouldValidate: true })
-                  }
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+                    {errors.lines?.[i]?.unitCost && (
+                      <p className="text-danger text-xs">{errors.lines[i]?.unitCost?.message}</p>
+                    )}
+                    <LastCostHint
+                      sku={row.sku}
+                      cartons={cartonsOf(row.lineId)}
+                      onUse={(digits) =>
+                        form.setValue(`lines.${i}.unitCost`, digits, { shouldValidate: true })
+                      }
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <FormField
             id="cost-valid-until"
