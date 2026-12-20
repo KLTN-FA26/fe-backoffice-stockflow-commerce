@@ -222,14 +222,14 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     // Đủ hàng → chỉ "Có sẵn y/y thùng"; số m³ có vì BE gửi (người có warehouse-capacity:READ).
     expect(hcm).toHaveTextContent("Có sẵn 12/12 thùng");
     expect(hcm).not.toHaveTextContent("thiếu");
-    expect(hcm).toHaveTextContent("Còn trống dự kiến: 120,5 m³");
+    expect(hcm).toHaveTextContent("Còn trống dự kiến: 120,50 m³");
     // Mã kho, từng dòng và các số sức chứa khác nằm trong "Chi tiết", gập sẵn.
     const details = hcm.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(within(details).getByText("Chi tiết")).toBeInTheDocument();
     expect(details).toHaveTextContent("Mã kho: HCM01");
     expect(details).toHaveTextContent("CUP-12OZ-ACME: 8/8 thùng");
-    expect(details).toHaveTextContent("Chờ duyệt10 m³");
+    expect(details).toHaveTextContent("Chờ duyệt10,00 m³");
     expect(hcm).not.toHaveTextContent("không đủ chỗ");
 
     expect(within(hn).getByText("Kho Hà Nội")).toBeInTheDocument();

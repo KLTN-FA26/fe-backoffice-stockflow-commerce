@@ -1,5 +1,5 @@
 import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
-import { formatDecimal } from "@/lib/format/number";
+import { formatFixed } from "@/lib/format/number";
 import { Notice } from "@/components/shared/Notice";
 
 import { hasCapacityWarning } from "../../shipping-warehouse-rules";
@@ -8,8 +8,9 @@ import type { ShippingWarehouseOption } from "../../shipping-warehouse-schemas";
 
 const L = ORDER_SHIPPING_WAREHOUSE_LABELS.dialog;
 
+// Always two decimals, so the figures of one warehouse line up ("82,96 m³" beside "-7,44 m³", not "82,963" / "-7,44")
 const volume = (m3: number | null | undefined) =>
-  m3 == null ? null : L.volume(formatDecimal(m3, 3));
+  m3 == null ? null : L.volume(formatFixed(m3, 2));
 
 /**
  * Hai số docs 17 §4.2 bước 2 đòi hiện cho Sale ở mỗi kho: tồn khả dụng (thùng, ở dòng "Có sẵn x/y thùng") và còn trống
