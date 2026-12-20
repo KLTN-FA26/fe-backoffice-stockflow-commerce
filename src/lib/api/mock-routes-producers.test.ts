@@ -3,7 +3,7 @@
  * 404, tạo (400 thiếu địa chỉ, 409 trùng mã), sửa (409 OPTIMISTIC_LOCK).
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createProducer,
@@ -59,12 +59,17 @@ const NEW_BODY = {
   printMethods: [],
 };
 
-beforeAll(() => activateMockAdapter());
+beforeAll(() => {
+  activateMockAdapter();
+  // the adapter answers 5% of calls with a random 500 when Math.random() < 0.05: never here
+  vi.spyOn(Math, "random").mockReturnValue(0.05);
+});
 // Điều phối sản xuất có sales-producers READ / CREATE / UPDATE
 beforeEach(() => actAs("USER-PC-01"));
 afterEach(() => resetMockProducers());
 afterAll(() => {
   api.defaults.adapter = originalAdapter;
+  vi.restoreAllMocks();
 });
 
 describe("GET /producers", () => {
