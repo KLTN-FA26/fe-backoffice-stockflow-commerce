@@ -55,7 +55,9 @@ export function MatrixTable({
     else delete next[key];
     onChange(next);
   };
-  const sorted = [...rows].sort((a, b) => a.shape.localeCompare(b.shape) || a.code.localeCompare(b.code));
+  const sorted = [...rows].sort(
+    (a, b) => a.shape.localeCompare(b.shape) || a.code.localeCompare(b.code),
+  );
 
   return (
     <DetailPanel title={M.title} description={M.description} flush>
@@ -67,7 +69,9 @@ export function MatrixTable({
           <table className="w-full text-[0.8125rem]">
             <thead className="bg-bg-subtle text-ink-primary">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">{M.colType}</th>
+                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                  {M.colType}
+                </th>
                 {PRINT_LAYOUTS.map((layout) => (
                   <th key={layout} scope="col" className="px-3 py-2 text-left font-semibold">
                     {PRINT_LAYOUT_LABELS[layout]}
@@ -89,23 +93,36 @@ export function MatrixTable({
                     const key = cellKey(row.id, layout);
                     const cell = draft[key];
                     const invalid =
-                      cell != null && (errors[key] != null || Object.keys(cellIssues(cell, row.shape, layout, methodMax)).length > 0);
+                      cell != null &&
+                      (errors[key] != null ||
+                        Object.keys(cellIssues(cell, row.shape, layout, methodMax)).length > 0);
                     const label = M.enable(row.name, PRINT_LAYOUT_LABELS[layout] ?? layout);
                     return (
                       <td key={layout} className="px-3 py-2 align-top">
-                        <div className={cn("flex flex-col gap-1 rounded-(--r-sm) p-1.5", invalid && "ring-danger ring-1")}>
+                        <div
+                          className={cn(
+                            "flex flex-col gap-1 rounded-(--r-sm) p-1.5",
+                            invalid && "ring-danger ring-1",
+                          )}
+                        >
                           <label className="flex items-center gap-2">
                             <Checkbox
                               aria-label={label}
                               checked={cell != null}
                               disabled={disabled}
-                              onCheckedChange={(checked) => set(key, checked === true ? { ...EMPTY_CELL } : null)}
+                              onCheckedChange={(checked) =>
+                                set(key, checked === true ? { ...EMPTY_CELL } : null)
+                              }
                             />
                             <span className={cell ? "text-ink-primary" : "text-ink-tertiary"}>
                               {cell ? cellSummary(cell, row.shape, layout) || "—" : M.off}
                             </span>
                           </label>
-                          {cell && invalid && <span className="text-danger text-xs">{errors[key] ?? M.needsValues}</span>}
+                          {cell && invalid && (
+                            <span className="text-danger text-xs">
+                              {errors[key] ?? M.needsValues}
+                            </span>
+                          )}
                           {cell && !disabled && (
                             <Button
                               type="button"
@@ -131,7 +148,11 @@ export function MatrixTable({
       )}
       <CellDialog
         open={editing != null}
-        title={editing ? M.cellTitle(editing.row.name, PRINT_LAYOUT_LABELS[editing.layout] ?? editing.layout) : ""}
+        title={
+          editing
+            ? M.cellTitle(editing.row.name, PRINT_LAYOUT_LABELS[editing.layout] ?? editing.layout)
+            : ""
+        }
         shape={editing?.row.shape ?? ""}
         layout={editing?.layout ?? ""}
         methodMax={methodMax}

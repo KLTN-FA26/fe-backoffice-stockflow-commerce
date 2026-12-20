@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Link2, Undo2 } from "lucide-react";
 
-import { PRINT_MATERIAL_LABELS, PRINT_SHAPE_LABELS, PRINT_TYPE_LABELS as T, PRINT_TYPE_PROBLEM_LABELS } from "@/constants";
+import {
+  PRINT_MATERIAL_LABELS,
+  PRINT_SHAPE_LABELS,
+  PRINT_TYPE_LABELS as T,
+  PRINT_TYPE_PROBLEM_LABELS,
+} from "@/constants";
 
 import { printTypeErrorMessage } from "@/features/print-method/errors";
 import { useUnassignVariantType } from "@/features/print-method/product-type-mutations";
@@ -26,7 +31,13 @@ const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
  * Mẫu không thuộc loại sản phẩm in đang dùng nào (FE-02 §B2 `/unmatched`) kèm lý do. Gán tay quy cách vào loại cùng hình
  * dạng; quy cách đang gán tay (loại đã tắt / khác hình dạng) bỏ được gán tay để về tự khớp.
  */
-export function UnmatchedTable({ types, canEdit }: { types: readonly PrintProductType[]; canEdit: boolean }) {
+export function UnmatchedTable({
+  types,
+  canEdit,
+}: {
+  types: readonly PrintProductType[];
+  canEdit: boolean;
+}) {
   const query = useUnmatchedTemplates();
   const unassign = useUnassignVariantType();
   const [assigning, setAssigning] = useState<UnmatchedTemplate | null>(null);
@@ -41,10 +52,26 @@ export function UnmatchedTable({ types, canEdit }: { types: readonly PrintProduc
       ),
     },
     { key: "variant", header: T.colVariant, cell: (r) => <span className={MONO}>{r.sku}</span> },
-    { key: "shape", header: T.colShape, cell: (r) => (r.shape ? (PRINT_SHAPE_LABELS[r.shape] ?? r.shape) : "—") },
-    { key: "material", header: T.colMaterial, cell: (r) => (r.material ? (PRINT_MATERIAL_LABELS[r.material] ?? r.material) : "—") },
-    { key: "problem", header: T.colProblem, cell: (r) => PRINT_TYPE_PROBLEM_LABELS[r.problem] ?? r.problem },
-    { key: "manual", header: T.colManual, cell: (r) => (r.manualTypeCode ? <span className={MONO}>{r.manualTypeCode}</span> : "—") },
+    {
+      key: "shape",
+      header: T.colShape,
+      cell: (r) => (r.shape ? (PRINT_SHAPE_LABELS[r.shape] ?? r.shape) : "—"),
+    },
+    {
+      key: "material",
+      header: T.colMaterial,
+      cell: (r) => (r.material ? (PRINT_MATERIAL_LABELS[r.material] ?? r.material) : "—"),
+    },
+    {
+      key: "problem",
+      header: T.colProblem,
+      cell: (r) => PRINT_TYPE_PROBLEM_LABELS[r.problem] ?? r.problem,
+    },
+    {
+      key: "manual",
+      header: T.colManual,
+      cell: (r) => (r.manualTypeCode ? <span className={MONO}>{r.manualTypeCode}</span> : "—"),
+    },
     {
       key: "actions",
       header: T.colActions,
@@ -55,7 +82,13 @@ export function UnmatchedTable({ types, canEdit }: { types: readonly PrintProduc
             actions={[
               { label: T.assign, icon: Link2, onSelect: () => setAssigning(r) },
               ...(r.manualTypeId
-                ? [{ label: T.unassign, icon: Undo2, onSelect: () => unassign.mutate({ variantId: r.variantId }) }]
+                ? [
+                    {
+                      label: T.unassign,
+                      icon: Undo2,
+                      onSelect: () => unassign.mutate({ variantId: r.variantId }),
+                    },
+                  ]
                 : []),
             ]}
           />
@@ -77,7 +110,9 @@ export function UnmatchedTable({ types, canEdit }: { types: readonly PrintProduc
         pageSize={20}
         emptyState={<EmptyState className={IN_TABLE} title={T.unmatchedEmpty} />}
       />
-      {assigning && <AssignDialog row={assigning} types={types} onClose={() => setAssigning(null)} />}
+      {assigning && (
+        <AssignDialog row={assigning} types={types} onClose={() => setAssigning(null)} />
+      )}
     </div>
   );
 }

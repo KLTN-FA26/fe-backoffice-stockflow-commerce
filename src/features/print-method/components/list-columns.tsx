@@ -24,6 +24,30 @@ const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 const byText = (get: (row: PrintMethod) => string) => (a: PrintMethod, b: PrintMethod) =>
   get(a).localeCompare(get(b), "vi");
 
+/** Khoá cột theo thứ tự; mã (link chi tiết) và thao tác luôn hiện (data-table-mode-a §4.2). */
+export const METHOD_COLUMNS = [
+  "code",
+  "name",
+  "inkMode",
+  "maxColours",
+  "policy",
+  "order",
+  "status",
+  "actions",
+] as const;
+export type MethodColumn = (typeof METHOD_COLUMNS)[number];
+export const METHOD_LOCKED_COLUMNS: readonly MethodColumn[] = ["code", "actions"];
+export const METHOD_COLUMN_LABELS: Record<MethodColumn, string> = {
+  code: L.colCode,
+  name: L.colName,
+  inkMode: L.colInk,
+  maxColours: L.colColours,
+  policy: L.colPolicy,
+  order: L.colOrder,
+  status: L.colStatus,
+  actions: L.colActions,
+};
+
 /**
  * Cột danh sách cách in (FE-02 §B1): mã (link tới chi tiết), tên, kiểu mực, tối đa màu, chính sách vượt màu, đặt hàng
  * ("Từ 1.000 cái · 5 ngày"), trạng thái, thao tác "⋯". Sắp xếp ở FE (BE trả cả danh sách).

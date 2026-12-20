@@ -68,6 +68,7 @@ export function EnumField({
   options,
   labels,
   hint,
+  details,
   disabled,
 }: {
   control: Control<PrintMethodForm>;
@@ -76,6 +77,8 @@ export function EnumField({
   options: readonly string[];
   labels: Readonly<Record<string, string>>;
   hint?: string;
+  /** Dòng phụ dưới nhãn của từng lựa chọn khi danh sách mở; ô đã chọn chỉ hiện nhãn. */
+  details?: Readonly<Record<string, string>>;
   disabled: boolean;
 }) {
   const id = `print-method-${name}`;
@@ -90,14 +93,29 @@ export function EnumField({
         render={({ field }) => (
           <Select value={field.value} onValueChange={field.onChange} disabled={disabled}>
             <SelectTrigger id={id} className={FORM_SELECT_CLASS}>
-              <SelectValue />
+              <SelectValue>
+                {details ? (labels[field.value] ?? field.value) : undefined}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {options.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {labels[value] ?? value}
-                </SelectItem>
-              ))}
+              {options.map((value) => {
+                const label = labels[value] ?? value;
+                const detail = details?.[value];
+                return (
+                  <SelectItem key={value} value={value} textValue={label}>
+                    {detail ? (
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate">{label}</span>
+                        <span className="text-ink-tertiary truncate text-xs font-normal">
+                          {detail}
+                        </span>
+                      </span>
+                    ) : (
+                      label
+                    )}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         )}

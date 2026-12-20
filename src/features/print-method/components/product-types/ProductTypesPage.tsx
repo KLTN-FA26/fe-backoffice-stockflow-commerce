@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { Shapes } from "lucide-react";
 
 import { PRINT_METHOD_PERMISSIONS, PRINT_TYPE_LABELS as T } from "@/constants";
 
@@ -13,14 +12,12 @@ import { printMethodActions } from "@/features/print-method/lifecycle";
 import { usePrintProductTypes } from "@/features/print-method/queries";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { DataTable } from "@/components/shared/DataTable";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
+import { TypesTab } from "./list/TypesTab";
 import { MembersDialog } from "./MembersDialog";
-import { typeColumns } from "./type-columns";
 import { TypeFormDialog } from "./TypeFormDialog";
 import { TypeStatusDialog } from "./TypeStatusDialog";
 import { UnmatchedTable } from "./UnmatchedTable";
@@ -29,7 +26,6 @@ import type { PrintProductType } from "@/features/print-method/types";
 
 const TABS = ["types", "unmatched"] as const;
 type Tab = (typeof TABS)[number];
-const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 const PREFIX = "print-types";
 
 type Dialog =
@@ -43,14 +39,17 @@ function ProductTypesContent() {
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("types"));
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
-  if (query.isError) return <LoadErrorState error={query.error} copy={T.errorCopy} onRetry={() => void query.refetch()} />;
+  if (query.isError)
+    return (
+      <LoadErrorState error={query.error} copy={T.errorCopy} onRetry={() => void query.refetch()} />
+    );
   if (query.isPending && actions.read) return <PageSkeleton variant="list" />;
   const types = query.data ?? [];
-  const columns = typeColumns({
-    onMembers: (type) => setDialog({ kind: "members", type }),
-    onEdit: actions.edit ? (type) => setDialog({ kind: "form", type }) : null,
-    onToggle: actions.edit ? (type) => setDialog({ kind: "status", type }) : null,
-  });
+  const handlers = {
+    onMembers: (type: PrintProductType) => setDialog({ kind: "members", type }),
+    onEdit: actions.edit ? (type: PrintProductType) => setDialog({ kind: "form", type }) : null,
+    onToggle: actions.edit ? (type: PrintProductType) => setDialog({ kind: "status", type }) : null,
+  };
 
   return (
     <div className="surface-soft space-y-4">
@@ -75,28 +74,21 @@ function ProductTypesContent() {
       />
       <PageTabPanel idPrefix={PREFIX} value={tab}>
         {tab === "types" ? (
-          <DataTable
-            data={types}
-            columns={columns}
-            rowKey={(row) => row.id}
-            onRowClick={(type) => setDialog({ kind: "members", type })}
-            stickyHeader
-            pageSize={20}
-            emptyState={
-              <EmptyState
-                className={IN_TABLE}
-                icon={<Shapes className="size-8" />}
-                title={T.emptyTitle}
-                description={T.emptyDescription}
-              />
-            }
-          />
+          <TypesTab types={types} handlers={handlers} />
         ) : (
           <UnmatchedTable types={types} canEdit={actions.edit} />
         )}
       </PageTabPanel>
-      <TypeFormDialog open={dialog?.kind === "form"} type={dialog?.kind === "form" ? dialog.type : null} onClose={close} />
-      <MembersDialog type={dialog?.kind === "members" ? dialog.type : null} canEdit={actions.edit} onClose={close} />
+      <TypeFormDialog
+        open={dialog?.kind === "form"}
+        type={dialog?.kind === "form" ? dialog.type : null}
+        onClose={close}
+      />
+      <MembersDialog
+        type={dialog?.kind === "members" ? dialog.type : null}
+        canEdit={actions.edit}
+        onClose={close}
+      />
       {dialog?.kind === "status" && <TypeStatusDialog type={dialog.type} onClose={close} />}
     </div>
   );

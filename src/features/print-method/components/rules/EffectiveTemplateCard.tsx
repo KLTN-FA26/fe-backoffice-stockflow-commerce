@@ -31,9 +31,11 @@ function Valued({ value, source }: { value: string; source: string | undefined }
 }
 
 const mm = (value: number | null | undefined) => (value == null ? "—" : `${value} mm`);
-const safe = (o: PrintOptionRow) => `${o.safeTopMm ?? 0} / ${o.safeBottomMm ?? 0} / ${o.safeSideMm ?? 0} mm`;
+const safe = (o: PrintOptionRow) =>
+  `${o.safeTopMm ?? 0} / ${o.safeBottomMm ?? 0} / ${o.safeSideMm ?? 0} mm`;
 
-const COLUMNS: ColumnDef<PrintOptionRow>[] = [
+/** Cột bảng lựa chọn in — dùng cả cho bảng trống khi chưa tra / không có quy cách. */
+export const OPTION_COLUMNS: ColumnDef<PrintOptionRow>[] = [
   {
     key: "option",
     header: R.colOption,
@@ -43,15 +45,33 @@ const COLUMNS: ColumnDef<PrintOptionRow>[] = [
       </span>
     ),
   },
-  { key: "colours", header: R.colColours, cell: (o) => <Valued value={String(o.maxColours)} source={o.sources.maxColours} /> },
+  {
+    key: "colours",
+    header: R.colColours,
+    cell: (o) => <Valued value={String(o.maxColours)} source={o.sources.maxColours} />,
+  },
   {
     key: "frame",
     header: R.colFrame,
-    cell: (o) => <Valued value={frameText(o)} source={o.sources.frameWidthMm ?? o.sources.seamMode} />,
+    cell: (o) => (
+      <Valued value={frameText(o)} source={o.sources.frameWidthMm ?? o.sources.seamMode} />
+    ),
   },
-  { key: "safe", header: R.colSafe, cell: (o) => <Valued value={safe(o)} source={o.sources.safeTopMm} /> },
-  { key: "bleed", header: R.colBleed, cell: (o) => <Valued value={mm(o.bleedMm)} source={o.sources.bleedMm} /> },
-  { key: "order", header: R.colOrder, cell: (o) => <span className="text-ink-secondary">{orderSummary(o)}</span> },
+  {
+    key: "safe",
+    header: R.colSafe,
+    cell: (o) => <Valued value={safe(o)} source={o.sources.safeTopMm} />,
+  },
+  {
+    key: "bleed",
+    header: R.colBleed,
+    cell: (o) => <Valued value={mm(o.bleedMm)} source={o.sources.bleedMm} />,
+  },
+  {
+    key: "order",
+    header: R.colOrder,
+    cell: (o) => <span className="text-ink-secondary">{orderSummary(o)}</span>,
+  },
 ];
 
 /**
@@ -74,7 +94,7 @@ export function EffectiveTemplateCard({ template }: { template: EffectiveTemplat
         <DataTable
           className="rounded-none border-0 shadow-none"
           data={template.options}
-          columns={COLUMNS}
+          columns={OPTION_COLUMNS}
           rowKey={(o) => `${o.methodCode}|${o.printLayout}`}
           pageSize={20}
         />

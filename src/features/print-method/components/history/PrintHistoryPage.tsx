@@ -1,17 +1,18 @@
 "use client";
 
-import { History, X } from "lucide-react";
+import { History } from "lucide-react";
 
 import {
   PRINT_HISTORY_LABELS as H,
-  PRINT_LAYOUT_LABELS,
+  PRINT_LIST_LABELS as P,
+  PRINT_LIST_STORAGE_KEYS,
   PRINT_METHOD_PERMISSIONS,
-  PRINT_RULE_TIER_LABELS,
-  PRINT_RULE_TIERS,
 } from "@/constants";
 
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { useVariantOption } from "@/lib/references/variant-options";
 
 import { usePrintHistory } from "@/features/print-method/history";
 import { changeSetStarts } from "@/features/print-method/history-selectors";
@@ -20,88 +21,86 @@ import { usePrintMethods, usePrintProductTypes } from "@/features/print-method/q
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { HeaderOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
-import { Badge } from "@/components/ui/badge";
 
 import { historyColumns } from "./history-columns";
+import { HistoryToolbar, TIER_OPTIONS } from "./HistoryToolbar";
 import { useHistoryFilters } from "./useHistoryFilters";
 
-const FILTER_TEXT = { searchPlaceholder: H.filterSearch, emptyLabel: H.filterEmpty };
-
-/** Viên lọc chỉ mở bằng link (loại sản phẩm, kiểu vùng in, quy cách) — có X để bỏ. */
-function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
-  return (
-    <Badge variant="outline" className="bg-bg-subtle gap-1">
-      {label}
-      <button
-        type="button"
-        aria-label={`Bỏ lọc ${label}`}
-        onClick={onClear}
-        className="hover:text-ink-primary"
-      >
-        <X className="size-3" aria-hidden />
-      </button>
-    </Badge>
-  );
-}
+const FILTER_TEXT = { searchPlaceholder: P.filterSearch, emptyLabel: P.filterEmpty };
+/** Khoá cột theo thứ tự; thời điểm (kèm người sửa) luôn hiện (data-table-mode-a §4.2). */
+const COLUMNS = ["when", "tier", "target", "changes", "reason"] as const;
+type Column = (typeof COLUMNS)[number];
+const LOCKED: readonly Column[] = ["when"];
+const COLUMN_LABELS: Record<Column, string> = {
+  when: H.colWhen,
+  tier: H.colTier,
+  target: H.colTarget,
+  changes: H.colChanges,
+  reason: H.colReason,
+};
 
 function PrintHistoryContent() {
   const actions = printMethodActions(usePermissionChecker());
   const filters = useHistoryFilters();
   const { state, set } = filters;
   const query = usePrintHistory(filters.params, actions.read);
-  const methods = usePrintMethods({}, { enabled: actions.read }).data ?? [];
-  const types = usePrintProductTypes({ enabled: actions.read }).data ?? [];
-  const rows = query.data?.items ?? [];
-  const typeCode = types.find((type) => type.id === state.type)?.code ?? H.none;
-  const variantSku = rows.find((row) => row.variantId === state.variant)?.variantSku;
-
-  const columns = withHeaderFilters(historyColumns(changeSetStarts(rows)), {
-    tier: (
-      <HeaderOptionFilter
-        label={H.colTier}
-        value={state.tier}
-        options={PRINT_RULE_TIERS.map((tier) => ({
-          value: tier,
-          label: PRINT_RULE_TIER_LABELS[tier] ?? tier,
-        }))}
-        onChange={(next) => set("tier", next)}
-        {...FILTER_TEXT}
-      />
-    ),
-    target: (
-      <HeaderOptionFilter
-        label={H.colTarget}
-        value={state.method}
-        options={methods.map((method) => ({
-          value: method.id,
-          label: `${method.name} · ${method.code}`,
-        }))}
-        onChange={(next) => set("method", next)}
-        {...FILTER_TEXT}
-      />
-    ),
+  const methods = (usePrintMethods({}, { enabled: actions.read }).data ?? []).map((method) => ({
+    value: method.id,
+    label: method.name,
+  }));
+  const types = (usePrintProductTypes({ enabled: actions.read }).data ?? []).map((type) => ({
+    value: type.id,
+    label: type.name,
+  }));
+  const columnState = useColumnVisibility(PRINT_LIST_STORAGE_KEYS.historyColumns, COLUMNS, {
+    locked: LOCKED,
   });
+  const rows = query.data?.items ?? [];
+  // SKU của quy cách đang lọc: có trong các dòng đã tải thì lấy luôn, không thì hỏi danh mục quy cách.
+  const skuInRows = rows.find((row) => row.variantId === state.variant)?.variantSku;
+  const variantLookup = useVariantOption(state.variant && !skuInRows ? state.variant : null);
+  const variantSku = skuInRows ?? variantLookup.data?.sku;
+
+  const columns = withHeaderFilters(
+    historyColumns(changeSetStarts(rows)).filter((column) =>
+      columnState.visible.some((key) => key === column.key),
+    ),
+    {
+      tier: (
+        <HeaderOptionFilter
+          label={H.colTier}
+          value={state.tier}
+          options={TIER_OPTIONS}
+          onChange={(next) => set("tier", next)}
+          {...FILTER_TEXT}
+        />
+      ),
+      target: (
+        <HeaderOptionFilter
+          label={H.colTarget}
+          value={state.method}
+          options={methods}
+          onChange={(next) => set("method", next)}
+          {...FILTER_TEXT}
+        />
+      ),
+    },
+  );
 
   return (
     <div className="surface-soft space-y-3">
       <h1 className="sr-only">{H.listTitle}</h1>
-      {(state.type || state.layout || state.variant) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {state.type && <FilterChip label={typeCode} onClear={() => set("type", null)} />}
-          {state.layout && (
-            <FilterChip
-              label={PRINT_LAYOUT_LABELS[state.layout] ?? state.layout}
-              onClear={() => set("layout", null)}
-            />
-          )}
-          {state.variant && (
-            <FilterChip
-              label={variantSku ? H.variantFilter(variantSku) : H.variantFilterUnknown}
-              onClear={() => set("variant", null)}
-            />
-          )}
-        </div>
-      )}
+      <HistoryToolbar
+        filters={filters}
+        methods={methods}
+        types={types}
+        variant={
+          state.variant ? { id: state.variant, sku: variantSku ?? H.variantFilterUnknown } : null
+        }
+        columns={columnState}
+        columnLabels={COLUMN_LABELS}
+        allColumns={COLUMNS}
+      />
       <ServerTableBody
         query={query}
         canRead={actions.read}
@@ -130,8 +129,9 @@ function PrintHistoryContent() {
 }
 
 /**
- * Lịch sử cấu hình in (FE-02 §B4): ai sửa, lúc nào, cấp nào, trước / sau, lý do — gom theo lần lưu (`changeSetId`). Xem
- * cần `product-print-methods:VIEW_PAGE` + READ; chỉ đọc.
+ * Lịch sử quy tắc in (FE-02 §B4): ai sửa, lúc nào, cấp nào, trước / sau, lý do — gom theo lần lưu (`changeSetId`). Lọc
+ * theo cấp, cách in, loại sản phẩm in, kiểu in, quy cách đều là tham số BE. Xem cần `product-print-methods:VIEW_PAGE` +
+ * READ; chỉ đọc.
  */
 export function PrintHistoryPage() {
   return (

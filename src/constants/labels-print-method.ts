@@ -38,8 +38,13 @@ export const TAPERED_CUP_ARTWORKS = ["FLAT_DEVELOPED", "RECT_MEDIAN"] as const;
  * giữa thân khi in lên ly đã thành hình (nhà in tự bẻ cong). Nói theo cách in, không theo hình học.
  */
 export const TAPERED_CUP_ARTWORK_LABELS: Readonly<Record<string, string>> = {
-  FLAT_DEVELOPED: "Hình quạt — in tờ phẳng rồi cuốn thành ly (offset, flexo)",
-  RECT_MEDIAN: "Chữ nhật — in lên ly thành phẩm (in lụa, offset khô)",
+  FLAT_DEVELOPED: "Hình quạt",
+  RECT_MEDIAN: "Chữ nhật",
+};
+/** Dòng thứ hai của mỗi kiểu khuôn trong ô chọn: cách in đi với nó (ô đã chọn chỉ hiện tên ngắn). */
+export const TAPERED_CUP_ARTWORK_DETAILS: Readonly<Record<string, string>> = {
+  FLAT_DEVELOPED: "In tờ phẳng rồi cuốn thành ly · offset, flexo",
+  RECT_MEDIAN: "In lên ly thành phẩm · in lụa, offset khô",
 };
 
 /** Giới hạn BE kiểm (`PrintMethodRequest`, `PRINT_RULE_INVALID`) — màn hình báo trước, BE vẫn kiểm lại. */
@@ -283,6 +288,8 @@ export const PRINT_TYPE_LABELS = {
   createTooltip: "Tạo loại sản phẩm in mới",
   createDenied: "Bạn không có quyền tạo loại sản phẩm in",
   emptyTitle: "Chưa có loại sản phẩm in",
+  noResults: "Không có loại nào khớp bộ lọc.",
+  clearFilters: "Bỏ bộ lọc",
   emptyDescription: "Thêm loại (ly giấy trắng, túi kraft…) để ma trận cách in biết in được gì.",
   unmatchedEmpty: "Mọi mẫu đã có loại",
   unmatchedDescription:
@@ -386,10 +393,13 @@ export const PRINT_RULES_LABELS = {
   navLabel: "Tra quy cách in",
   title: "Tra quy cách in",
   skuLabel: "SKU quy cách",
-  skuPlaceholder: "Nhập SKU quy cách, vd LY-GIAY-DEMO-12OZ",
-  search: "Tra",
-  prompt: "Nhập SKU để xem các lựa chọn in của từng mẫu và giá trị lấy từ đâu.",
-  notFound: "Không có quy cách này.",
+  skuPlaceholder: "Tra SKU quy cách, vd LY-GIAY-DEMO-12OZ",
+  prompt: "Nhập SKU quy cách",
+  promptDescription:
+    "Gõ SKU ở ô tìm phía trên để xem các lựa chọn in của từng mẫu và giá trị lấy từ đâu.",
+  notFound: "Không có quy cách này",
+  notFoundDescription: "Kiểm tra lại SKU — phải đúng cả mã, vd LY-GIAY-DEMO-12OZ.",
+  loading: "Đang tra quy cách…",
   template: (code: string, name: string) => `Mẫu ${code} · ${name}`,
   templateInactive: "Mẫu đang tắt",
   type: "Loại sản phẩm in",

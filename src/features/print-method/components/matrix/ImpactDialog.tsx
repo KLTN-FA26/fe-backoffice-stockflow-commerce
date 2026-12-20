@@ -29,9 +29,15 @@ export function ImpactDialog({
 }) {
   const lines = impact
     ? [
-        impact.templatesLosing > 0 ? M.impactLosing(impact.templatesLosing, impact.variantsLosing) : null,
-        impact.templatesChanging > 0 ? M.impactChanging(impact.templatesChanging, impact.variantsChanging) : null,
-        impact.templatesGaining > 0 ? M.impactGaining(impact.templatesGaining, impact.variantsGaining) : null,
+        impact.templatesLosing > 0
+          ? M.impactLosing(impact.templatesLosing, impact.variantsLosing)
+          : null,
+        impact.templatesChanging > 0
+          ? M.impactChanging(impact.templatesChanging, impact.variantsChanging)
+          : null,
+        impact.templatesGaining > 0
+          ? M.impactGaining(impact.templatesGaining, impact.variantsGaining)
+          : null,
       ].filter((line): line is string => line != null)
     : [];
   return (
@@ -51,8 +57,16 @@ export function ImpactDialog({
       {failed && <p className="text-ink-secondary text-[0.8125rem]">{M.impactFailed}</p>}
       {impact && (
         <ul className="text-ink-primary list-disc space-y-1 pl-5 text-[0.8125rem]">
-          {lines.length === 0 ? <li>{M.impactNone}</li> : lines.map((line) => <li key={line}>{line}</li>)}
-          <li>{M.impactPending(impact.pendingReviews == null ? L.unknown : String(impact.pendingReviews))}</li>
+          {lines.length === 0 ? (
+            <li>{M.impactNone}</li>
+          ) : (
+            lines.map((line) => <li key={line}>{line}</li>)
+          )}
+          <li>
+            {M.impactPending(
+              impact.pendingReviews == null ? L.unknown : String(impact.pendingReviews),
+            )}
+          </li>
         </ul>
       )}
     </ConfirmDialog>
