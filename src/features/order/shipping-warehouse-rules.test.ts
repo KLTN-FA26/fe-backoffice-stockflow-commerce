@@ -1,6 +1,6 @@
 /**
  * Kho xuất của đơn — luật gating (docs 17 §4.2 bước 2-3, BR-22; BE `Order#chooseShippingWarehouse`): chỉ đơn Đã xác nhận /
- * Đang chờ hàng; Sale (UPDATE) chọn được, quản lý kho (READ) chỉ xem, người không có mã nào không thấy gì.
+ * Đang chờ hàng; Điều phối (UPDATE) chọn được, quản lý kho (READ) chỉ xem, người không có mã nào không thấy gì.
  */
 import { describe, expect, it } from "vitest";
 
@@ -15,7 +15,6 @@ import {
   isWarehouseLocked,
   quotedWarehouseMismatch,
   recommendedStockSkipped,
-  routeOrderNeedsWarehouse,
   shippingWarehouseControl,
 } from "./shipping-warehouse-rules";
 import {
@@ -40,7 +39,7 @@ const coverage = (...args: Parameters<typeof apiCoverage>) =>
   shippingCoverageSchema.parse(apiCoverage(...args));
 
 describe("shippingWarehouseControl — trạng thái đơn × mã quyền", () => {
-  it("Sale (READ + UPDATE) chọn được ở Đã xác nhận và Đang chờ hàng", () => {
+  it("Điều phối (READ + UPDATE) chọn được ở Đã xác nhận và Đang chờ hàng", () => {
     for (const status of ["Confirmed", "Awaiting Stock"] as const) {
       expect(
         shippingWarehouseControl({ status }, canOf(SHIPPING_PERMISSION_SETS.coordinator)),
@@ -232,14 +231,5 @@ describe("schema Options (§C-W W-1) — Sale không có số m³, changeLock", 
       shippingWarehouseOptionsSchema.parse({ ...apiOptions(), changeLock: "SOMETHING_NEW" })
         .changeLock,
     ).toBe("NONE");
-  });
-});
-
-describe("routeOrderNeedsWarehouse (HOP-DONG-API-L6 §F(2))", () => {
-  it("chỉ đơn Đã xác nhận mà BE nói chưa có kho; đang tải / đã có kho / bước khác thì không", () => {
-    expect(routeOrderNeedsWarehouse({ status: "Confirmed" }, null)).toBe(true);
-    expect(routeOrderNeedsWarehouse({ status: "Confirmed" }, undefined)).toBe(false);
-    expect(routeOrderNeedsWarehouse({ status: "Confirmed" }, "wh-1")).toBe(false);
-    expect(routeOrderNeedsWarehouse({ status: "Awaiting Stock" }, null)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Sale chọn kho xuất và giữ hàng (docs 17 §4.2 bước 2-3, BR-22, BR-25; BE `ShippingWarehouseController`): thẻ "Kho xuất" ở
+ * Điều phối chọn kho xuất và giữ hàng (docs 17 §4.2 bước 2-3, BR-22, BR-25; BE `ShippingWarehouseController`): thẻ "Kho xuất" ở
  * chi tiết đơn gate theo trạng thái + mã quyền `sales-order-shipping-warehouses:READ/UPDATE`, hộp thoại liệt kê kho với tồn
  * và sức chứa, chọn → PUT, báo kết quả giữ hàng (đủ / một phần / chưa có), lỗi BE hiện tiếng Việt.
  */
@@ -78,7 +78,7 @@ async function openDialog() {
 openOrderDetailTabInFile("delivery");
 
 describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
-  it("Sale (READ + UPDATE), đơn Đã xác nhận chưa chọn kho → thẻ nói chưa chọn + nút Chọn kho xuất", async () => {
+  it("Điều phối (READ + UPDATE), đơn Đã xác nhận chưa chọn kho → thẻ nói chưa chọn + nút Chọn kho xuất", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const region = await card();
     expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
@@ -93,6 +93,13 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
       order: apiOrderAt("AWAITING_STOCK"),
     });
     expect(await screen.findByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
+  });
+
+  it("HOP-DONG-API §11: Sale (chỉ READ) thấy thẻ, KHÔNG có nút chọn kho xuất", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+    const region = await card();
+    expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("quản lý kho (chỉ READ): thấy kho đã chọn và đã giữ bao nhiêu thùng, KHÔNG có nút chọn / đổi", async () => {
@@ -180,7 +187,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
     expect(within(region).getByText(/Chưa giữ được thùng nào/)).toBeInTheDocument();
   });
 
-  it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Sale vẫn chọn kho được", async () => {
+  it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Điều phối vẫn chọn kho được", async () => {
     mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
       [HISTORY_PATH]: () => [],
@@ -238,7 +245,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(within(hn).getByRole("radio")).toBeEnabled();
   });
 
-  it("S10-1: kho gợi ý được chọn sẵn — nút bấm được ngay, Sale vẫn phải bấm xác nhận", async () => {
+  it("S10-1: kho gợi ý được chọn sẵn — nút bấm được ngay, vẫn phải bấm xác nhận", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const { dialog } = await openDialog();
     await waitFor(() =>

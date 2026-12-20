@@ -17,13 +17,11 @@ import { api } from "@/lib/api/client";
 import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
 import { orderPath } from "./api";
-import { orderRouteSchema } from "./order-route-schemas";
 import {
   shippingCoverageSchema,
   shippingWarehouseOptionsSchema,
 } from "./shipping-warehouse-schemas";
 
-import type { OrderRoute } from "./order-route-schemas";
 import type {
   ChooseShippingWarehouseValues,
   ShippingCoverage,
@@ -76,13 +74,4 @@ export async function chooseShippingWarehouse(
     idempotencyRequestConfig(idempotencyKey),
   );
   return shippingCoverageSchema.parse(data);
-}
-
-/**
- * Phương án đã khoá của đơn (`GET /orders/{id}/route`, `sales-orders:READ`, HOP-DONG-API 18/12 §8.1): đơn từ yêu cầu xin
- * giá thì kho xuất là của phương án, không chọn tay (PUT trả 409 ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE).
- */
-export async function getOrderRoute(orderId: string, signal?: AbortSignal): Promise<OrderRoute> {
-  const { data } = await api.get<unknown>(orderPath(orderId, "/route"), { signal });
-  return orderRouteSchema.parse(data);
 }

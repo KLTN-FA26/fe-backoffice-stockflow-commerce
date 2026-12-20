@@ -119,8 +119,6 @@ export const ORDER_STALE_ERROR_CODES: readonly string[] = [
   // Docs 17 §4.2 bước 2, BR-22: đơn đã đổi bước / đã giữ hàng ở kho hiện tại — tải lại, thẻ "Kho xuất" hiện đúng trạng thái
   "ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED",
   "ORDER_SHIPPING_WAREHOUSE_LOCKED",
-  // HOP-DONG-API 18/12 §8.2: đơn theo phương án đã khoá — tải lại, thẻ "Kho xuất" hiện phương án chỉ đọc
-  "ORDER_SHIPPING_WAREHOUSE_FROM_ROUTE",
 ];
 
 export type OrderErrorCategory =
