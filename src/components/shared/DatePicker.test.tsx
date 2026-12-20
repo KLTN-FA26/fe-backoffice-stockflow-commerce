@@ -118,6 +118,11 @@ describe("DatePicker", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Chọn ngày từ 10/03/2027 trở đi")).toBeInTheDocument();
     expect(field).toHaveAccessibleDescription("Chọn ngày từ 10/03/2027 trở đi");
+
+    // Leaving the field keeps what was typed and why it was refused, instead of blanking it silently
+    await user.tab();
+    expect(field).toHaveValue("01/03/2027");
+    expect(screen.getByText("Chọn ngày từ 10/03/2027 trở đi")).toBeInTheDocument();
   });
 
   it("năm gõ ngoài khoảng của lịch bị từ chối", async () => {

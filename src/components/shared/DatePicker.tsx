@@ -204,8 +204,9 @@ export function DatePicker({
           onChange={(event) => handleType(event.target)}
           onBlur={() => {
             setBlurred(true);
-            // Ô bắt buộc giữ chữ dở để người dùng thấy mình đã gõ gì và vì sao chưa nhận; ô lọc trả về bộ lọc đang áp
-            if (clearable || typedDay !== null) setDraft(null);
+            // Ô bắt buộc giữ chữ dở để người dùng thấy mình đã gõ gì và vì sao chưa nhận; ô lọc trả về bộ lọc đang áp.
+            // Một ngày có thật mà ngoài min–max cũng là chữ chưa nhận: giữ lại cùng lý do, không xoá trắng ô.
+            if (clearable || (typedDay !== null && inRange(typedDay))) setDraft(null);
             onBlur?.();
           }}
           aria-label={ariaProps["aria-label"]}
