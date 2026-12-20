@@ -38,6 +38,9 @@ export function PricingRequestActions({
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>(null);
+  // The dialog last opened: it keeps its title, text and mutation while the dialog fades out, or a closing cancel
+  // would read "Trả lại Sales?" for a moment.
+  const [shown, setShown] = useState<PricingDialog>("cancel");
   const draw = useDrawQuote();
   const cancel = useCancelPricingRequest();
   const returnRouting = useReturnRouting();
@@ -78,7 +81,10 @@ export function PricingRequestActions({
         icon={open.icon}
         label={open.label}
         danger={open.danger}
-        onClick={() => setDialog(open.dialog)}
+        onClick={() => {
+          setShown(open.dialog);
+          setDialog(open.dialog);
+        }}
       />
     ) : null;
   };
@@ -103,7 +109,7 @@ export function PricingRequestActions({
   const lead = entries.find(([key]) => leads.has(key));
   const primary = lead?.[1];
   const rest = entries.filter((entry) => entry !== lead).map(([, node]) => node);
-  const ending = dialog === "cancel" ? cancel : returnRouting;
+  const ending = shown === "cancel" ? cancel : returnRouting;
 
   return (
     <>
@@ -115,10 +121,8 @@ export function PricingRequestActions({
       <ConfirmDialog
         open={dialog === "cancel" || dialog === "returnRouting"}
         onOpenChange={(open) => !open && !ending.isPending && close()}
-        title={dialog === "cancel" ? L.dialogs.cancelTitle : L.dialogs.returnTitle}
-        description={
-          dialog === "cancel" ? L.dialogs.cancelDescription : L.dialogs.returnDescription
-        }
+        title={shown === "cancel" ? L.dialogs.cancelTitle : L.dialogs.returnTitle}
+        description={shown === "cancel" ? L.dialogs.cancelDescription : L.dialogs.returnDescription}
         requireReason
         reasonLabel={L.dialogs.reason}
         reasonMaxLength={PRICING_REQUEST_LIMITS.reasonMax}
