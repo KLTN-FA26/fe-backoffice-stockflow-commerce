@@ -1,12 +1,10 @@
 "use client";
 
-import { Calculator } from "lucide-react";
-
 import { QUOTE_FEE_KIND_LABELS } from "@/constants/labels-quote-pricing";
 import { formatMoney } from "@/lib/format/money";
 import { cartonSurchargeText } from "@/features/quote/pricing-selectors";
 import { displayTotals } from "@/features/quote/selectors";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { MONO } from "../copy";
 
@@ -19,7 +17,7 @@ import type { Quote } from "@/features/quote/types";
 export function QuoteFeesTotals({ quote }: { quote: Quote }) {
   const totals = displayTotals(quote);
   return (
-    <DetailSection title="Phí & tổng" icon={Calculator}>
+    <DetailPanel title="Phí & tổng">
       {quote.fees.length === 0 ? (
         <p className="text-ink-tertiary text-[0.8125rem]">Không có phí.</p>
       ) : (
@@ -52,7 +50,8 @@ export function QuoteFeesTotals({ quote }: { quote: Quote }) {
           </tbody>
         </table>
       )}
-      <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 border-t border-(--table-line) pt-3 text-[0.8125rem]">
+      {/* Totals sit right, under the amounts they add up, as on an invoice. */}
+      <dl className="mt-3 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-(--table-line) pt-3 text-[0.8125rem]">
         {totals ? (
           <>
             <dt className="text-ink-tertiary">Tiền hàng</dt>
@@ -72,6 +71,6 @@ export function QuoteFeesTotals({ quote }: { quote: Quote }) {
           <dd className="text-ink-tertiary col-span-2">Chưa đủ giá các dòng / phí để tính tổng.</dd>
         )}
       </dl>
-    </DetailSection>
+    </DetailPanel>
   );
 }

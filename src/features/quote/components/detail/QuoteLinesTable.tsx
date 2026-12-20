@@ -1,7 +1,5 @@
 "use client";
 
-import { Boxes } from "lucide-react";
-
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
 import { formatDateTime } from "@/lib/format/date";
@@ -188,7 +186,7 @@ function columns(quote: Quote): ColumnDef<QuoteLine>[] {
  */
 export function QuoteLinesTable({ quote }: { quote: Quote }) {
   return (
-    <DetailSection title="Dòng báo giá" icon={Boxes} bare>
+    <DetailSection title={`Dòng báo giá (${quote.lines.length})`} bare>
       <DataTable
         data={quote.lines}
         columns={columns(quote)}

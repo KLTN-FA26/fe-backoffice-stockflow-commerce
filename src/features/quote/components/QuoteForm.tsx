@@ -6,6 +6,7 @@ import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
 import { useCan } from "@/lib/auth";
+import { batchPlanRows } from "@/features/quote/delivery-selectors";
 
 import { SectionProgress } from "@/components/shared/SectionProgress";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
@@ -51,6 +52,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
   // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn.
   const supplement = useSupplementLines({ form, quote, unitsPerCartonOf });
   const progress = useQuoteSectionProgress(form);
+  const hasBatchPlan = batchPlanRows(quote).length > 0;
 
   return (
     <div className="surface-soft surface-compact content-max">
@@ -79,7 +81,8 @@ export function QuoteForm({ quote }: { quote: Quote }) {
             />
             <QuoteFeesEditor form={form} quote={quote} step={3} />
             <QuoteBatchAmounts quote={quote} step={4} />
-            <QuoteTermsField form={form} step={5} />
+            {/* Steps stay 1, 2, 3, 4…: without the batch section the terms are step 4, not 5. */}
+            <QuoteTermsField form={form} step={hasBatchPlan ? 5 : 4} />
           </div>
           <aside
             aria-label={QUOTE_FORM_LABELS.summary.region}

@@ -181,7 +181,7 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
       priceCheck: { needsApproval: false, lines: [1, 2, 3].map(passing) },
     });
     // GIAO-DIEN §2.2: all passing → no separate block; the header and the lines table say "Đạt".
-    const lines = within(await screen.findByRole("region", { name: "Dòng báo giá" }));
+    const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
     expect(lines.getAllByText("Đạt")).not.toHaveLength(0);
     expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
     expect(screen.queryByText("3/3 dòng đạt giá")).toBeNull();
@@ -342,7 +342,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
         status: "SENT",
         priceReview: review({ outcome }),
       });
-      await screen.findByRole("heading", { name: "Dòng báo giá" });
+      await screen.findByRole("heading", { name: /^Dòng báo giá/ });
       expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
       expect(screen.queryByText("Cần duyệt")).not.toBeInTheDocument();
       expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();

@@ -98,8 +98,8 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
             )
           : DASH}
       </ProfileFact>
-      {/* The address the customer sees and accepts — the snapshot, kept when the book entry is deleted. */}
-      <ProfileFact label={R.address} span={3}>
+      {/* Two cells: with the six above the frame's last row is full (no grey gap). The address the customer sees and accepts — the snapshot, kept when the book entry is deleted. */}
+      <ProfileFact label={R.address} span={2}>
         {quote.deliveryAddress ? (
           <span>
             {formatDeliveryAddress(quote.deliveryAddress)}

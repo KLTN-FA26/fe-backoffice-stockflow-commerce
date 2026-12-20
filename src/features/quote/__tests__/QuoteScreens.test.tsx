@@ -108,7 +108,7 @@ describe("Quote detail", () => {
       get: { [detailUrl]: () => QUOTE_ACCEPTED, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    const table = within(await screen.findByRole("region", { name: "Dòng báo giá" })).getByRole(
+    const table = within(await screen.findByRole("region", { name: /^Dòng báo giá/ })).getByRole(
       "table",
     );
     expect(within(table).getByText(SKU)).toBeInTheDocument();

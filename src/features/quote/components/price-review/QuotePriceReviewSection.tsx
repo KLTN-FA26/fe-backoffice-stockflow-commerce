@@ -1,10 +1,8 @@
 "use client";
 
-import { Scale } from "lucide-react";
-
 import { QUOTE_PRICE_APPROVAL_PERMISSIONS, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth/components/Can";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
 
 import { PriceCheckTable } from "./PriceCheckTable";
@@ -44,7 +42,7 @@ export function QuotePriceReviewSection({
       ? L.section.reviewTitle
       : L.section.checkTitle;
   const section = (
-    <DetailSection title={title} icon={Scale}>
+    <DetailPanel title={title}>
       <div className="space-y-3">
         {view.review && <PriceReviewFacts review={view.review} />}
         {view.willNeedApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
@@ -70,7 +68,7 @@ export function QuotePriceReviewSection({
           <PriceCheckTable lines={view.lines} approved={view.approved} />
         )}
       </div>
-    </DetailSection>
+    </DetailPanel>
   );
   // Only where there is a price to decide: the card follows the review, with the quote's customer and SKUs.
   if (!customerHistorySlot) return section;

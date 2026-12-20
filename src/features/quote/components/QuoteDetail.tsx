@@ -6,7 +6,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { useQuote } from "@/features/quote/queries";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
@@ -91,9 +91,10 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
         <QuoteFeesTotals quote={quote} />
         <QuoteBatchAmounts quote={quote} />
       </div>
-      <DetailPanel title={QUOTE_HISTORY_TITLE} flush>
+      {/* A table carries its own frame: the section around it has none (backoffice-erp-ui B14). */}
+      <DetailSection title={QUOTE_HISTORY_TITLE} bare>
         <QuoteHistory history={quote.history} />
-      </DetailPanel>
+      </DetailSection>
     </div>
   );
 }

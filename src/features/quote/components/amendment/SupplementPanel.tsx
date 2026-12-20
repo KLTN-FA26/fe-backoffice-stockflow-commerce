@@ -1,6 +1,5 @@
 "use client";
 
-import { FileDiff } from "lucide-react";
 import Link from "next/link";
 
 import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
@@ -11,7 +10,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { supplementSummary } from "@/features/quote/supplement-selectors";
 
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { MONO } from "../copy";
 import { BeforeAfter, supplementMoney, SupplementRowsTable } from "./SupplementRowsTable";
@@ -45,7 +44,7 @@ function AmendmentList({ quote }: { quote: Quote }) {
   const amendments = quote.supplement?.amendments ?? [];
   if (amendments.length === 0) return null;
   return (
-    <DetailSection title={L.amendmentsTitle} icon={FileDiff}>
+    <DetailPanel title={L.amendmentsTitle}>
       <ul className="space-y-1 text-sm">
         {amendments.map((item) => (
           <li key={item.supplementQuoteId} className="flex flex-wrap justify-between gap-2">
@@ -67,7 +66,7 @@ function AmendmentList({ quote }: { quote: Quote }) {
           </li>
         ))}
       </ul>
-    </DetailSection>
+    </DetailPanel>
   );
 }
 
@@ -79,7 +78,7 @@ export function SupplementPanel({ quote }: { quote: Quote }) {
   const summary = supplementSummary(quote);
   if (!summary) return <AmendmentList quote={quote} />;
   return (
-    <DetailSection title={L.panelTitle(summary.baseQuoteNumber)} icon={FileDiff}>
+    <DetailPanel title={L.panelTitle(summary.baseQuoteNumber)}>
       <p className="text-ink-secondary mb-3 text-sm">
         {summary.baseQuoteId && summary.baseQuoteNumber ? (
           <Link
@@ -102,6 +101,6 @@ export function SupplementPanel({ quote }: { quote: Quote }) {
       </p>
       <SupplementRowsTable rows={summary.rows} />
       <Totals summary={summary} />
-    </DetailSection>
+    </DetailPanel>
   );
 }

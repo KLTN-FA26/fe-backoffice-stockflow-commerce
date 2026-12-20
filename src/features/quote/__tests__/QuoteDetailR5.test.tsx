@@ -38,7 +38,7 @@ describe("Quote detail — round 5", () => {
   it("BO-UX-18: a line shows its design name and units per carton under the SKU; the rate sits by the tax", async () => {
     const line = { ...QUOTE_ACCEPTED.lines[0], designName: "Ly logo Tết" };
     renderDetail({ ...QUOTE_ACCEPTED, lines: [line] });
-    const table = within(await screen.findByRole("region", { name: "Dòng báo giá" })).getByRole(
+    const table = within(await screen.findByRole("region", { name: /^Dòng báo giá/ })).getByRole(
       "table",
     );
     expect(within(table).getByText(SKU)).toBeInTheDocument();
