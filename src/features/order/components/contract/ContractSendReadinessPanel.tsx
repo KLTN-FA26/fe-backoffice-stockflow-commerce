@@ -2,6 +2,7 @@
 
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { Notice } from "@/components/shared/Notice";
+import { StatusTag } from "@/components/shared/StatusTag";
 import { Button } from "@/components/ui/button";
 
 import { readinessReasonText } from "../../sales-contract-readiness";
@@ -22,11 +23,17 @@ export function ContractSendReadinessPanel({
   readiness,
   pending,
   failed,
+  unsaved = false,
   onPick,
 }: {
   readiness: ContractSendReadiness | undefined;
   pending: boolean;
   failed: boolean;
+  /**
+   * Form soạn đang mở còn thay đổi chưa lưu. BE kiểm bản ĐÃ LƯU, nên "Đủ điều kiện gửi" (xanh) không được trông như phán
+   * quyết về các ô đang sửa: thay bằng "Chưa lưu" trung tính; danh sách còn thiếu vẫn hiện (mỗi dòng đưa tới ô), kèm thẻ.
+   */
+  unsaved?: boolean;
   /** Bấm một lý do gắn ô: `field` là đường dẫn của BE (`deliverySchedule[1].windowStart`). */
   onPick: (field: string) => void;
 }) {
@@ -36,6 +43,12 @@ export function ContractSendReadinessPanel({
       <p className="text-ink-tertiary text-xs" aria-live="polite">
         {R.loading}
       </p>
+    );
+  if (readiness.ready && unsaved)
+    return (
+      <div id={SEND_READINESS_ID}>
+        <Notice tone="info">{R.unsaved}</Notice>
+      </div>
     );
   if (readiness.ready)
     return (
@@ -49,6 +62,11 @@ export function ContractSendReadinessPanel({
         <div className="space-y-1">
           <p id={`${SEND_READINESS_ID}-title`} className="font-medium">
             {R.title} ({R.count(Math.max(readiness.reasons.length, 1))})
+            {unsaved && (
+              <StatusTag tone="neutral" className="ml-2">
+                {R.unsaved}
+              </StatusTag>
+            )}
           </p>
           <ul className="list-disc space-y-0.5 pl-5">
             {readiness.reasons.map((reason, index) => (

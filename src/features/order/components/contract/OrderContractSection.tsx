@@ -85,6 +85,8 @@ export function OrderContractSection({
   const query = useSalesContract(order.orderId, canRead);
   const [signed, setSigned] = useState(false);
   const [dialog, setDialog] = useState<ContractDialog>(null);
+  // The draft editor below has changes not saved yet: the readiness above is about the saved draft.
+  const [editorDirty, setEditorDirty] = useState(false);
   const contract = query.data ?? null;
   // Flow audit 2026-12-03 §6.4: báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa → chưa ký được.
   const amendment = useContractAmendment(order, contract);
@@ -217,6 +219,7 @@ export function OrderContractSection({
               readiness={readiness.data}
               pending={readiness.isPending}
               failed={readiness.isError}
+              unsaved={drafting.editing && editable && editorDirty}
               onPick={editable ? drafting.pick : () => undefined}
             />
           )}
@@ -240,6 +243,7 @@ export function OrderContractSection({
                 focus={drafting.focus}
                 fieldErrors={drafting.fieldErrors}
                 readinessFields={readinessFieldsOf(readiness.data)}
+                onDirtyChange={setEditorDirty}
                 onDone={drafting.close}
                 onSaved={() => {
                   drafting.close();

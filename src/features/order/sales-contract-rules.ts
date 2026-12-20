@@ -57,6 +57,27 @@ export function cartonGaps(
 }
 
 /**
+ * "Còn thiếu n" của phần Lịch giao theo các ô ĐANG SỬA (chưa lưu): mỗi đợt chưa có ngày hoặc ngày đã qua, mỗi đợt không
+ * có thùng nào, mỗi dòng đơn mà Σ thùng các đợt lệch số thùng dòng — đúng những điều gửi / lưu bị BE từ chối
+ * (`ContractTerms.windowErrors`, `schedule`: batchEmpty, cartonsMismatch). Câu trả lời `send-readiness` của BE là về bản
+ * đã lưu, nên không nói được gì về một đợt vừa thêm.
+ */
+export function scheduleMissing(
+  lines: readonly Pick<Order["lines"][number], "lineId" | "sku" | "cartons">[],
+  schedule: ContractFormValues["deliverySchedule"],
+  today: string,
+): number {
+  const batches = schedule.reduce(
+    (count, batch) =>
+      count +
+      (!batch.windowStart || !batch.windowEnd || batch.windowStart < today ? 1 : 0) +
+      (batch.lines.some((line) => Number(line.cartons) > 0) ? 0 : 1),
+    0,
+  );
+  return batches + cartonGaps(lines, schedule).filter((gap) => gap.diff !== 0).length;
+}
+
+/**
  * Quy tắc ra hạn của một đợt thanh toán, viết thành câu (BO-UX-26 / BO-UX-28): số ngày là số ngày SAU MỐC, không phải
  * một ngày trong tháng. ON_SIGNING trống số ngày → 3 ngày (BE-13); AFTER_DELIVERY trống → theo hạn tín dụng của khách;
  * BEFORE_DELIVERY không có số ngày (phải trả trước khi hàng rời kho, 15 BR-08).
