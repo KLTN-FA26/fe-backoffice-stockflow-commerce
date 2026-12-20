@@ -21,6 +21,15 @@ import type { PricingRequestFormValues } from "../../input-schemas";
  * Sale chốt yêu cầu (HOP-DONG-API §2.5 / §2.6): số thùng từng SKU, địa chỉ giao, số đợt và số thùng mỗi đợt; gợi ý của
  * khách chỉ để xem. Kiểm tra tại chỗ đúng luật BE (`pricingRequestFormSchema`), BE kiểm lại.
  */
+/** The schema's first message per field path (`lines.0.cartons`, `batches.1`, …). */
+function fieldErrorsOf(values: PricingRequestFormValues): Record<string, string> {
+  const parsed = pricingRequestFormSchema.safeParse(values);
+  const errors: Record<string, string> = {};
+  if (!parsed.success)
+    for (const issue of parsed.error.issues) errors[issue.path.join(".")] ??= issue.message;
+  return errors;
+}
+
 export function PricingRequestForm({
   initial,
   title,
@@ -50,20 +59,17 @@ export function PricingRequestForm({
 }) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
-  const [localErrors, setErrors] = useState<Record<string, string>>({});
+  // Nothing is flagged before the first submit; from then on the errors follow the values as they are typed, so a
+  // corrected field loses its message at once instead of at the next submit.
+  const [submitted, setSubmitted] = useState(false);
+  const localErrors = submitted ? fieldErrorsOf(form) : {};
   const errors = { ...serverErrors, ...localErrors };
   const change = (patch: Partial<PricingRequestFormValues>) =>
     setForm((current) => ({ ...current, ...patch }));
   const submit = () => {
+    setSubmitted(true);
     const parsed = pricingRequestFormSchema.safeParse(form);
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) next[issue.path.join(".")] ??= issue.message;
-      setErrors(next);
-      return;
-    }
-    setErrors({});
-    onSubmit(parsed.data);
+    if (parsed.success) onSubmit(parsed.data);
   };
   return (
     <form className="space-y-5 pb-24" onSubmit={(event) => (event.preventDefault(), submit())}>
@@ -73,16 +79,14 @@ export function PricingRequestForm({
       {returnedNote && <Notice tone="warning">{returnedNote}</Notice>}
       <DetailPanel title={F.general} description={notes?.length ? notes.join(" · ") : undefined}>
         <div className="space-y-4">
-          {/* CustomerPicker carries its own label and error line. */}
-          <div className="max-w-md">
-            <CustomerPicker
-              idPrefix="pricing-customer"
-              value={form.customerId}
-              locked={customerLocked}
-              error={errors.customerId}
-              onChange={(customerId) => change({ customerId, deliveryAddressId: "", lines: [] })}
-            />
-          </div>
+          {/* CustomerPicker carries its own label and error line; full width like the address under it. */}
+          <CustomerPicker
+            idPrefix="pricing-customer"
+            value={form.customerId}
+            locked={customerLocked}
+            error={errors.customerId}
+            onChange={(customerId) => change({ customerId, deliveryAddressId: "", lines: [] })}
+          />
           <DeliveryFields form={form} errors={errors} wish={wish} onChange={change} />
         </div>
       </DetailPanel>

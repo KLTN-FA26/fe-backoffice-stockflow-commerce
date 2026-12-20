@@ -63,9 +63,8 @@ function CreateContent() {
       <div className="surface-soft surface-compact">
         <h1 className="sr-only">{F.createTitle}</h1>
         <DetailPanel title={F.general}>
-          <div className="max-w-md">
-            <CustomerPicker idPrefix="pricing-customer" value="" onChange={setCustomerId} />
-          </div>
+          {/* Full width, as in the form that replaces this step once a customer is chosen */}
+          <CustomerPicker idPrefix="pricing-customer" value="" onChange={setCustomerId} />
         </DetailPanel>
       </div>
     );
