@@ -13,16 +13,6 @@ export const DELIVERY_BATCH_STATE_LABELS = {
   UNKNOWN: "Không rõ",
 } as const;
 
-/** Mã `Awaiting Stock` … của docs §5.5 (hiện trong tooltip để đối chiếu docs). */
-export const DELIVERY_BATCH_STATE_CODES = {
-  AWAITING_STOCK: "Awaiting Stock",
-  READY: "Ready",
-  IN_DELIVERY: "In Delivery",
-  DELIVERED: "Delivered",
-  CLOSED: "Closed",
-  UNKNOWN: "Unknown",
-} as const;
-
 /** BE `WindowChangeReason` (docs 17 BR-28). */
 export const WINDOW_CHANGE_REASONS = ["CUSTOMER_REQUEST", "SELLER_DELAY"] as const;
 export const WINDOW_CHANGE_REASON_LABELS = {

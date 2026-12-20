@@ -50,7 +50,6 @@ export function StatusDot({
 }: StatusDotProps) {
   const tone = toneOf(status);
   const labelVi = label ?? statusLabelVi(status, domain);
-  const title = labelVi ? `${labelVi} — ${status}` : status;
 
   return (
     <span
@@ -60,7 +59,7 @@ export function StatusDot({
         variant === "pill" && cn("rounded-full px-2 py-0.5", PILL_TONE_CLASSES[tone]),
         className,
       )}
-      title={title}
+      // No tooltip: the label is shown whole (no wrap, no ellipsis), and the status code behind it is English.
     >
       <span
         className={cn(

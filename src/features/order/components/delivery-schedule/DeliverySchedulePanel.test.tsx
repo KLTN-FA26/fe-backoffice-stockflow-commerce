@@ -117,13 +117,13 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
     expect(within(card).getByText("2/6 thùng đã giữ")).toBeInTheDocument();
   });
 
-  it("đủ năm trạng thái hiển thị của docs §5.5 có nhãn Việt + mã nguyên văn trong tooltip", async () => {
+  it("đủ năm trạng thái hiển thị của docs §5.5 có nhãn Việt, không tooltip tiếng Anh", async () => {
     const states = [
-      ["AWAITING_STOCK", "Chờ hàng", "Awaiting Stock"],
-      ["READY", "Sẵn sàng", "Ready"],
-      ["IN_DELIVERY", "Đang giao", "In Delivery"],
-      ["DELIVERED", "Đã giao", "Delivered"],
-      ["CLOSED", "Đã đóng", "Closed"],
+      ["AWAITING_STOCK", "Chờ hàng"],
+      ["READY", "Sẵn sàng"],
+      ["IN_DELIVERY", "Đang giao"],
+      ["DELIVERED", "Đã giao"],
+      ["CLOSED", "Đã đóng"],
     ] as const;
     await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
       apiSchedule(
@@ -131,11 +131,8 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
       ),
     );
     const card = await panel();
-    for (const [, label, code] of states) {
-      expect(within(card).getByText(label).closest("[title]")).toHaveAttribute(
-        "title",
-        `${label} — ${code}`,
-      );
+    for (const [, label] of states) {
+      expect(within(card).getByText(label).closest("[title]")).toBeNull();
     }
   });
 

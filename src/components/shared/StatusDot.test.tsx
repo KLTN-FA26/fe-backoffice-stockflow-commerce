@@ -10,24 +10,23 @@ describe("StatusDot label by domain", () => {
     render(<StatusDot domain="stock" status="REJECTED" />);
     expect(screen.getByText("Từ chối")).toBeInTheDocument();
     expect(screen.queryByText("NCC từ chối")).not.toBeInTheDocument();
-    expect(screen.getByTitle("Từ chối — REJECTED")).toBeInTheDocument();
+    // No tooltip: the label is whole, and the code behind it is English
+    expect(screen.getByText("Từ chối").closest("[title]")).toBeNull();
   });
 
   it("po REJECTED keeps the global supplier-response label", () => {
     render(<StatusDot domain="po" status="REJECTED" />);
     expect(screen.getByText("NCC từ chối")).toBeInTheDocument();
-    expect(screen.getByTitle("NCC từ chối — REJECTED")).toBeInTheDocument();
   });
 
   it("shows an unmapped status verbatim", () => {
     render(<StatusDot domain="stock" status="FUTURE_STATUS" />);
     expect(screen.getByText("FUTURE_STATUS")).toBeInTheDocument();
-    expect(screen.getByTitle("FUTURE_STATUS")).toBeInTheDocument();
   });
 
   it("pill variant: the same tone's soft background, the label unchanged", () => {
     render(<StatusDot domain="order" status="Overdue" label="Quá hạn" variant="pill" />);
-    expect(screen.getByTitle("Quá hạn — Overdue").className).toMatch(/bg-danger\/10/);
-    expect(screen.getByText("Quá hạn")).toBeInTheDocument();
+    expect(screen.getByText("Quá hạn").className).toMatch(/bg-danger\/10/);
+    expect(screen.queryByTitle(/Overdue/)).toBeNull();
   });
 });
