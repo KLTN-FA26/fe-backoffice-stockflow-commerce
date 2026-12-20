@@ -41,11 +41,16 @@ export const COST_SHEET_COLUMN_KEYS = [
 ] as const;
 export type CostSheetColumn = (typeof COST_SHEET_COLUMN_KEYS)[number];
 const LOCKED: readonly CostSheetColumn[] = ["sku", "actions"];
+/** "Nhập lúc" is off by default (the column menu turns it on): the list fits 1440 px with the status in view. */
+const DEFAULTS: readonly CostSheetColumn[] = COST_SHEET_COLUMN_KEYS.filter(
+  (column) => column !== "enteredAt",
+);
 
 /** Filters of the sheets list, every one sent to the BE (server-paged); a change goes back to page 1. */
 export function useCostSheetFilters(onChange: () => void) {
   const [values, setValues] = useQueryStates(PARSERS);
   const columns = useColumnVisibility(STORAGE_KEYS.adminCostSheetsColumns, COST_SHEET_COLUMN_KEYS, {
+    defaults: DEFAULTS,
     locked: LOCKED,
   });
   const hasFilters = Boolean(

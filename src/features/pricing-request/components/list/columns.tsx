@@ -9,6 +9,7 @@ import {
 import {
   CELL,
   EMPTY_CELL,
+  StackText,
   codeCell,
   dateCell,
   numberCell,
@@ -35,24 +36,24 @@ export function buildPricingRequestColumns(
 ): ColumnDef<PricingRequestRow>[] {
   return [
     codeCell<PricingRequestRow>("number", C.number, requestLabel, { onClick: onOpen }),
-    textCell<PricingRequestRow>("customer", C.customer, (row) => row.customerName),
-    textCell<PricingRequestRow>(
-      "source",
-      C.source,
-      (row) => PRICING_REQUEST_SOURCE_LABELS[row.source],
-    ),
-    numberCell<PricingRequestRow>("cartons", C.cartons, (row) => row.totalCartons),
-    numberCell<PricingRequestRow>("batches", C.batches, (row) => row.batchCount),
     {
-      key: "delivery",
-      header: C.delivery,
-      // One line, cut at a column's width: the full address is on the request and in the tooltip.
+      // The customer with where the goods go under it, and where the request came from: the list fits 1440 px with the
+      // status in view (the full address is on the request and in the tooltip).
+      key: "customer",
+      header: C.customer,
       cell: (row) => (
-        <span title={row.deliveryLabel} className={`${CELL.text} line-clamp-1 max-w-72`}>
-          {row.deliveryLabel}
-        </span>
+        <StackText
+          main={row.customerName}
+          sub={
+            <span title={row.deliveryLabel} className="line-clamp-1 max-w-72 whitespace-normal">
+              {`${PRICING_REQUEST_SOURCE_LABELS[row.source]} · ${row.deliveryLabel}`}
+            </span>
+          }
+        />
       ),
     },
+    numberCell<PricingRequestRow>("cartons", C.cartons, (row) => row.totalCartons),
+    numberCell<PricingRequestRow>("batches", C.batches, (row) => row.batchCount),
     textCell<PricingRequestRow>("holder", C.holder, (row) => holderOf(row.status) ?? EMPTY_CELL),
     {
       key: "dueAt",
@@ -60,7 +61,12 @@ export function buildPricingRequestColumns(
       className: "whitespace-nowrap",
       cell: (row) => (row.overdue ? <OverdueTag /> : dueCell.cell(row)),
     },
-    textCell<PricingRequestRow>("quote", C.quote, (row) => row.quoteNumber ?? EMPTY_CELL),
+    {
+      key: "quote",
+      header: C.quote,
+      cell: (row) =>
+        row.quoteNumber ? <span className={CELL.ref}>{row.quoteNumber}</span> : EMPTY_CELL,
+    },
     {
       key: "status",
       header: C.status,

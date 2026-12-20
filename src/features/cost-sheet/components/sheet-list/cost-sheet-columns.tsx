@@ -35,8 +35,25 @@ function UnitCostCell({ sheet }: { sheet: CostSheet }) {
 }
 
 export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
-  { key: "sku", header: C.sku, sortable: true, cell: (s) => <span className={MONO}>{s.sku}</span> },
-  { key: "customer", header: C.customer, cell: (s) => <span>{s.customerName ?? DASH}</span> },
+  {
+    key: "sku",
+    header: C.sku,
+    sortable: true,
+    cell: (s) => (
+      <span className={`${MONO} block max-w-40 truncate`} title={s.sku}>
+        {s.sku}
+      </span>
+    ),
+  },
+  {
+    key: "customer",
+    header: C.customer,
+    cell: (s) => (
+      <span className="line-clamp-2 block max-w-40 whitespace-normal">
+        {s.customerName ?? DASH}
+      </span>
+    ),
+  },
   {
     key: "productType",
     header: C.productType,
@@ -71,7 +88,9 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
     header: C.enteredAt,
     sortable: true,
     cell: (s) => (
-      <span className="text-ink-secondary tabular-nums">{formatDateTime(s.enteredAt)}</span>
+      <span className="text-ink-secondary tabular-nums" title={formatDateTime(s.enteredAt)}>
+        {formatDate(s.enteredAt)}
+      </span>
     ),
   },
 ];

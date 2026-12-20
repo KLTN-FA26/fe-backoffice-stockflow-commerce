@@ -25,7 +25,13 @@ import { TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { QUOTE_COPY, QUOTE_PRICE_REVIEW_QUEUE_EMPTY } from "./copy";
-import { buildQuoteColumns, QUOTE_COLUMNS, QUOTE_LOCKED_COLUMNS, SORTABLE } from "./list-columns";
+import {
+  buildQuoteColumns,
+  QUOTE_COLUMNS,
+  QUOTE_DEFAULT_COLUMNS,
+  QUOTE_LOCKED_COLUMNS,
+  SORTABLE,
+} from "./list-columns";
 import { quoteHeaderFilters } from "./quote-header-filters";
 import { quoteActionsColumn } from "./quote-row-actions";
 import { QuoteListToolbar } from "./QuoteListToolbar";
@@ -64,6 +70,7 @@ function QuoteListContent() {
     canRead && state.responsibleToMe.value !== undefined,
   );
   const columnState = useColumnVisibility(STORAGE_KEYS.adminQuotesColumns, QUOTE_COLUMNS, {
+    defaults: QUOTE_DEFAULT_COLUMNS,
     locked: QUOTE_LOCKED_COLUMNS,
   });
   // R5-2: BE chưa trả `total` cho dòng nào của trang → không có cột "Tổng có thuế" (không hiện cột toàn "—").

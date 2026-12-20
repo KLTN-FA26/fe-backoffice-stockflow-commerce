@@ -47,6 +47,10 @@ export const QUOTE_COLUMNS = [
 ] as const;
 export type QuoteColumn = (typeof QUOTE_COLUMNS)[number];
 export const QUOTE_LOCKED_COLUMNS: readonly QuoteColumn[] = ["quoteNumber", "actions"];
+/** "Ngày gửi" is off by default (the column menu turns it on): the list fits 1440 px with the status in view. */
+export const QUOTE_DEFAULT_COLUMNS: readonly QuoteColumn[] = QUOTE_COLUMNS.filter(
+  (column) => column !== "sentAt",
+);
 export const QUOTE_COLUMN_LABELS: Record<QuoteColumn, string> = {
   quoteNumber: L.number,
   customer: L.customer,
@@ -110,12 +114,15 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
       header: L.customer,
       // #286: tên / mã khách BE kèm sẵn trong dòng → luôn có `name`, <CustomerName> không gọi `GET /customers/{id}`
       // cho từng dòng (N+1). Thiếu cả hai thì nhãn trung tính, không tra.
+      // Two lines at most rather than a wide column: the list fits 1440 px.
       cell: (row) => (
-        <CustomerName
-          id={row.customerId}
-          name={row.customerName ?? row.customerCode ?? CUSTOMER_FALLBACK_LABEL}
-          code={row.customerCode}
-        />
+        <span className="line-clamp-2 block max-w-40 whitespace-normal">
+          <CustomerName
+            id={row.customerId}
+            name={row.customerName ?? row.customerCode ?? CUSTOMER_FALLBACK_LABEL}
+            code={row.customerCode}
+          />
+        </span>
       ),
     },
     {
