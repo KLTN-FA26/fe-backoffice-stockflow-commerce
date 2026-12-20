@@ -62,6 +62,14 @@ export function TaxRatePeriodDialog({
   const [touched, setTouched] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [serverErrors, setServerErrors] = useState<Partial<Record<Field, string>>>({});
+  // TAX_RATE_PERIOD_OVERLAP is about the days (of this class): the message stays at form level and the two date fields
+  // are marked until one of them, or the class, changes - never the rate, which the refusal does not name.
+  const [overlap, setOverlap] = useState(false);
+  const daysChanged = () => {
+    if (!overlap) return;
+    setOverlap(false);
+    setRefusal(null);
+  };
 
   const parsed = taxRatePeriodInputSchema.safeParse({
     taxClass,
@@ -93,6 +101,7 @@ export function TaxRatePeriodDialog({
           onClose();
         },
         onError: (error) => {
+          setOverlap(error instanceof ApiError && error.code === "TAX_RATE_PERIOD_OVERLAP");
           if (error instanceof ApiError && error.fieldErrors) {
             setServerErrors(error.fieldErrors as Partial<Record<Field, string>>);
           }
@@ -111,6 +120,7 @@ export function TaxRatePeriodDialog({
         canSubmit={!touched || parsed.success}
         isPending={save.isPending}
         error={refusal}
+        reserveError
         onSubmit={submit}
         onCancel={onClose}
       >
@@ -122,7 +132,13 @@ export function TaxRatePeriodDialog({
             required
             error={errorOf("taxClass")}
           >
-            <Select value={taxClass} onValueChange={setTaxClass}>
+            <Select
+              value={taxClass}
+              onValueChange={(next) => {
+                setTaxClass(next);
+                daysChanged();
+              }}
+            >
               <SelectTrigger id={id("taxClass")} className={FORM_SELECT_CLASS}>
                 <SelectValue placeholder={C.col.taxClass} />
               </SelectTrigger>
@@ -146,19 +162,27 @@ export function TaxRatePeriodDialog({
           <FormField id={id("validFrom")} label={C.col.from} required error={errorOf("validFrom")}>
             <DatePicker
               {...fieldA11y(id("validFrom"), errorOf("validFrom"))}
+              aria-invalid={errorOf("validFrom") || overlap ? true : undefined}
               value={validFrom}
               min={tomorrow}
               quickKind="future"
-              onChange={setValidFrom}
+              onChange={(next) => {
+                setValidFrom(next);
+                daysChanged();
+              }}
             />
           </FormField>
           <FormField id={id("validTo")} label={C.col.to} required error={errorOf("validTo")}>
             <DatePicker
               {...fieldA11y(id("validTo"), errorOf("validTo"))}
+              aria-invalid={errorOf("validTo") || overlap ? true : undefined}
               value={validTo}
               min={validFrom || tomorrow}
               quickKind="future"
-              onChange={setValidTo}
+              onChange={(next) => {
+                setValidTo(next);
+                daysChanged();
+              }}
             />
           </FormField>
           <FormField

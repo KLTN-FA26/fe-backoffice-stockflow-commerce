@@ -112,6 +112,17 @@ describe("TaxRatePeriodList", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
     expect(await within(dialog).findByText("Trùng ngày với kỳ khác")).toBeInTheDocument();
+    // The overlap is about the days: the two dates are marked, never the rate the refusal does not name
+    const from = within(dialog).getByRole("textbox", { name: /Từ ngày/ });
+    expect(from).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByRole("textbox", { name: /Đến ngày/ })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(within(dialog).getByLabelText(/Thuế suất/)).not.toHaveAttribute("aria-invalid");
+    // Changing a day clears the refusal and the marks
+    await user.clear(from);
+    expect(within(dialog).queryByText("Trùng ngày với kỳ khác")).toBeNull();
   });
 
   it("chỉ có quyền đọc: không có nút Thêm / Sửa / Xoá", async () => {
