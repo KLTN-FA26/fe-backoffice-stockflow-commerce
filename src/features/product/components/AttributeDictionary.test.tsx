@@ -183,7 +183,7 @@ describe("AttributeDictionary — tạo, sửa, giá trị, xoá", () => {
     await user.click(await screen.findByText("COLOR"));
     const panel = await screen.findByRole("dialog");
     const values = within(panel).getByRole("region", { name: "Giá trị" });
-    expect(within(values).getByRole("heading", { name: /^Giá trị\s*2$/ })).toBeInTheDocument();
+    expect(within(values).getByRole("heading", { name: /^Giá trị\s*\(2\)$/ })).toBeInTheDocument();
     const oldRow = within(values).getByText("OLD").closest("tr") as HTMLElement;
     expect(oldRow).toHaveTextContent("Ngừng dùng");
 
