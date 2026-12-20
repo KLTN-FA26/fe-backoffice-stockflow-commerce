@@ -297,6 +297,29 @@ export const PRODUCTION_LABELS = {
       FAILED: "Gửi lỗi",
       SKIPPED: "Không gửi",
     } as Readonly<Record<string, string>>,
+    /**
+     * BE notification failure code of an attempt (`DeliveryAttemptRecorder.failureCode`, `ProductionOrderMailListener`,
+     * the mail transports), short; an unknown code reads `failureOther` with the code in a tooltip.
+     */
+    failure: {
+      MAIL_SEND_FAILED: "Lỗi gửi mail",
+      SMTP_SEND_FAILED: "Lỗi máy chủ mail",
+      SMTP_AUTH_FAILED: "Sai cấu hình mail",
+      RESEND_UNAVAILABLE: "Dịch vụ mail lỗi",
+      RESEND_RATE_LIMITED: "Gửi quá dày",
+      RESEND_SENDER_REJECTED: "Sai địa chỉ gửi",
+      RENDER_FAILED: "Lỗi tạo thư",
+      DELIVERY_INVALID: "Thư không hợp lệ",
+      RECIPIENT_MISSING: "Thiếu email",
+      RECIPIENT_INVALID: "Email sai",
+      PRODUCER_CHANNEL_PDF: "Kênh PDF",
+      SUPERSEDED_BY_STOP: "Đơn đã dừng",
+      NOTHING_SENT_TO_STOP: "Chưa gửi đơn",
+      PRODUCTION_ORDER_NOT_FOUND: "Không thấy đơn",
+      SAMPLE_EMAIL_DISABLED: "Mail mẫu tắt",
+      DOCUMENT_EMAIL_DISABLED: "Mail chứng từ tắt",
+    } as Readonly<Record<string, string>>,
+    failureOther: "Lỗi khác",
     attempt: (n: number, generation: number) =>
       generation > 0 ? `Lần ${n} · gửi lại #${generation}` : `Lần ${n}`,
     pdfChannelHint: "Kênh PDF: tải phiếu và tự giao cho xưởng in.",

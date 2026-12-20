@@ -22,6 +22,16 @@ const TONE: Readonly<Record<string, "positive" | "danger" | "info" | "muted">> =
   SKIPPED: "muted",
 };
 
+/** Why an attempt failed or was skipped, in words; a code the labels do not know keeps its code in the tooltip. */
+function FailureReason({ code }: { code: string }) {
+  const label = L.failure[code];
+  return (
+    <span className="text-ink-tertiary text-xs" title={label ? undefined : code}>
+      {label ?? L.failureOther}
+    </span>
+  );
+}
+
 const COLUMNS: ColumnDef<DispatchMessage>[] = [
   {
     key: "attempt",
@@ -54,7 +64,7 @@ const COLUMNS: ColumnDef<DispatchMessage>[] = [
     cell: (m) => (
       <span className="flex flex-col gap-0.5">
         <ToneDot tone={TONE[m.status] ?? "muted"} label={L.deliveryStatus[m.status] ?? m.status} />
-        {m.failure && <span className="text-ink-tertiary text-xs">{m.failure}</span>}
+        {m.failure && <FailureReason code={m.failure} />}
       </span>
     ),
   },
