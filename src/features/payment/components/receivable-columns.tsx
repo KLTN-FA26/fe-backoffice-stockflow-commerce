@@ -154,8 +154,12 @@ function ReceivableRowActions({ row }: { row: Receivable }) {
   );
 }
 
-/** Cột công nợ phải thu theo khách (BO-UX-37, bo-23). */
-export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns(
+/**
+ * Cột công nợ phải thu theo khách (BO-UX-37, bo-23). An ageing report: eleven money columns of full "62.273.750 ₫" do not
+ * fit 1160px however tight, so the table keeps its own sideways scroll with the customer pinned left and "⋯" pinned right
+ * (`moneyTableColumns`); money headers take two lines so a long header does not widen its column past its figures.
+ */
+export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns<Receivable>(
   [
     {
       key: "customer",
@@ -280,4 +284,4 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
     { key: "actions", header: L.actions, cell: (row) => <ReceivableRowActions row={row} /> },
   ],
   { oldestDueOn: "date" },
-);
+).map((column) => (column.align === "right" ? { ...column, wrapHeader: true } : column));
