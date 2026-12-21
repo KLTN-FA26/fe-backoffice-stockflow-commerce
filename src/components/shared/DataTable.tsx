@@ -83,6 +83,11 @@ export interface ColumnDef<T> {
   className?: string;
   /** Header extra class */
   headerClassName?: string;
+  /**
+   * The header may wrap instead of staying on one line: a long header over short figures ("Còn trống nếu duyệt hết"
+   * over "82,96") no longer sets the column's width. Words stay whole; a width class on the column narrows it further.
+   */
+  wrapHeader?: boolean;
   searchable?: boolean;
   headerSearch?: ReactNode;
   headerFilter?: ReactNode;
@@ -352,6 +357,7 @@ export function DataTable<T>({
                     isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle text-center`,
                     col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
                     col.headerClassName,
+                    col.wrapHeader && "py-1.5 leading-tight whitespace-normal",
                   )}
                 >
                   <div
@@ -371,9 +377,13 @@ export function DataTable<T>({
                         "text-ink-primary h-auto min-w-0 justify-start gap-1 rounded-none bg-transparent p-0 text-left text-xs font-semibold hover:bg-transparent",
                         col.sortable && "hover:text-ink-primary cursor-pointer select-none",
                         !col.sortable && "cursor-default opacity-100 disabled:opacity-100",
+                        col.wrapHeader && "h-auto shrink whitespace-normal",
+                        col.wrapHeader && col.align === "right" && "text-right",
                       )}
                     >
-                      <span className="truncate">{col.header}</span>
+                      <span className={col.wrapHeader ? "break-normal" : "truncate"}>
+                        {col.header}
+                      </span>
                       {col.sortable && (
                         <span className="text-ink-tertiary shrink-0">
                           {activeSortKey === col.key ? (
