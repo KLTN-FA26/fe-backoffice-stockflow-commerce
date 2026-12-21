@@ -128,6 +128,7 @@ async function extend(config: AxiosRequestConfig) {
     ...rest,
     id: crypto.randomUUID(),
     origin: "EXTENDED" as const,
+    sourceSheetId: sheet.id,
     validFrom: vnDay(),
     validUntil: defaultValidUntil(vnDay()),
     enteredAt: new Date().toISOString(),

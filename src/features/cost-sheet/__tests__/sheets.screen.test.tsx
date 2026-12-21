@@ -125,6 +125,46 @@ describe("Giá vốn — chi tiết, gating by role", () => {
     expect(screen.queryByRole("button", { name: "Đặt khung riêng" })).not.toBeInTheDocument();
   });
 
+  it("'Nguồn' names the source sheet by its request number, else its SKU, and opens that sheet", async () => {
+    const source = { id: OLD_SHEET_ID, sku: "SKU-NGUON" };
+    const reused = {
+      ...sheet,
+      origin: "REUSED",
+      sourceSheet: {
+        ...source,
+        pricingRequestId: "0193a000-0000-7000-8000-000000000102",
+        pricingRequestNumber: "YCG-20261221-0023",
+      },
+    };
+    mockApi(
+      "ACCOUNTANT",
+      { get: routes({ [DETAIL]: () => reused }) },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    const { unmount } = renderScreen(<CostSheetDetail id={SHEET_ID} />, "ACCOUNTANT");
+    expect(await screen.findByRole("link", { name: "YCG-20261221-0023" })).toHaveAttribute(
+      "href",
+      `/admin/cost-sheets/${OLD_SHEET_ID}`,
+    );
+    unmount();
+
+    const oldSource = {
+      ...sheet,
+      origin: "EXTENDED",
+      sourceSheet: { ...source, pricingRequestId: null, pricingRequestNumber: null },
+    };
+    mockApi(
+      "ACCOUNTANT",
+      { get: routes({ [DETAIL]: () => oldSource }) },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    renderScreen(<CostSheetDetail id={SHEET_ID} />, "ACCOUNTANT");
+    expect(await screen.findByRole("link", { name: "SKU-NGUON" })).toHaveAttribute(
+      "href",
+      `/admin/cost-sheets/${OLD_SHEET_ID}`,
+    );
+  });
+
   it("an old per-SKU sheet opens read only with its breaks and no action", async () => {
     const id = historicSheet.id;
     mockApi(

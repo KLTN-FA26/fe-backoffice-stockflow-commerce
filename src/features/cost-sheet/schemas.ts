@@ -92,7 +92,15 @@ export const costSheetDtoSchema = z.object({
   origin: z.string(),
   pricingRequestId: z.string().nullish(),
   pricingRequestNumber: z.string().nullish(),
-  sourceSheet: z.object({ id: z.string(), sku: z.string().nullish() }).nullish(),
+  /** REUSED / EXTENDED: the sheet it came from and the request that sheet costed (null for an old per-SKU sheet). */
+  sourceSheet: z
+    .object({
+      id: z.string(),
+      sku: z.string().nullish(),
+      pricingRequestId: z.string().nullish(),
+      pricingRequestNumber: z.string().nullish(),
+    })
+    .nullish(),
   validFrom: z.string(),
   validUntil: z.string(),
   breaks: z.array(breakDtoSchema),

@@ -84,12 +84,16 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       <>
         {costOriginLabel(sheet.origin)}
         {sheet.sourceSheet && (
-          <Link
-            href={ADMIN_ROUTES.costSheets.detail(sheet.sourceSheet.id)}
-            className={`${MONO} text-accent-text block font-medium hover:underline`}
-          >
-            {sheet.sourceSheet.sku ?? D.facts.source}
-          </Link>
+          <>
+            {" · "}
+            {/* The source sheet's page: every reader of this page may open it, and it names its own request. */}
+            <Link
+              href={ADMIN_ROUTES.costSheets.detail(sheet.sourceSheet.id)}
+              className={`${MONO} text-accent-text font-medium hover:underline`}
+            >
+              {sheet.sourceSheet.pricingRequestNumber ?? sheet.sourceSheet.sku ?? D.facts.source}
+            </Link>
+          </>
         )}
       </>,
     ],

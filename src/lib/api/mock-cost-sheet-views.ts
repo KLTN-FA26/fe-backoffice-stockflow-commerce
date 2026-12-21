@@ -76,7 +76,14 @@ export function sheetView(sheet: MockCostSheetRecord, withHistory: boolean) {
     origin: sheet.origin,
     pricingRequestId: sheet.pricingRequestId,
     pricingRequestNumber: sheet.pricingRequestNumber,
-    sourceSheet: source ? { id: source.id, sku: source.sku } : null,
+    sourceSheet: source
+      ? {
+          id: source.id,
+          sku: source.sku,
+          pricingRequestId: source.pricingRequestId ?? null,
+          pricingRequestNumber: source.pricingRequestNumber ?? null,
+        }
+      : null,
     validFrom: sheet.validFrom,
     validUntil: sheet.validUntil,
     breaks: [...sheet.breaks]
