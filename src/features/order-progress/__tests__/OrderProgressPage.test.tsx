@@ -121,7 +121,7 @@ describe("Tiến độ đơn của khách — hồ sơ công việc và tham s�
 });
 
 describe("Tiến độ đơn của khách — cột, link và thao tác", () => {
-  it("một dòng: khách, đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, thùng, đơn sản xuất, vòng mẫu, cảnh báo, Sale; số đơn", async () => {
+  it("một dòng: khách, đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, thùng, đơn sản xuất, vòng mẫu, cảnh báo; Sale off by default; số đơn", async () => {
     setup("SALES_STAFF");
     const row = (await screen.findByText("SO-2026-0042")).closest("tr") as HTMLElement;
     expect(row).toHaveTextContent("Công ty Bao Bì An Phát");
@@ -135,7 +135,9 @@ describe("Tiến độ đơn của khách — cột, link và thao tác", () => 
     expect(row).toHaveTextContent("Đã nhận 40/100 thùng");
     expect(row).toHaveTextContent("Vòng 3 chờ khách duyệt");
     expect(within(row).getByText("Vượt số vòng miễn phí")).toBeInTheDocument();
-    expect(row).toHaveTextContent("Nguyễn Văn Sale");
+    // "Sale phụ trách" is off by default (the column menu turns it on) so the table fits 1440 px
+    expect(row).not.toHaveTextContent("Nguyễn Văn Sale");
+    expect(screen.queryByRole("columnheader", { name: /Sale phụ trách/ })).not.toBeInTheDocument();
     expect(screen.getByText("1 đợt giao · 1 đơn")).toBeInTheDocument();
   });
 
