@@ -140,7 +140,7 @@ describe("trang khách — tab chứng từ theo khách (B5)", () => {
     });
     renderScreen(<CustomerDetailWithCredits id="c-1" />, "SALES_STAFF", "?tab=quote-requests");
     expect(await screen.findByText("Khách chưa có yêu cầu báo giá")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở danh sách yêu cầu của khách" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xem tất cả" })).toHaveAttribute(
       "href",
       "/admin/design-project-quote-requests?customerId=c-1",
     );

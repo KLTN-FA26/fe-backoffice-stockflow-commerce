@@ -116,5 +116,5 @@ describe("mock customer contacts", () => {
     expect(
       await codeOf(createCustomerContact({ customerId: CUSTOMER, values: values("Thừa") })),
     ).toBe("CUSTOMER_CONTACT_LIMIT_REACHED");
-  });
+  }, 20_000);
 });

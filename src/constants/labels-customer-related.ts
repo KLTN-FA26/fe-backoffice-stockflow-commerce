@@ -31,7 +31,7 @@ export const CUSTOMER_RELATED_LABELS = {
     noun: "yêu cầu",
     empty: "Khách chưa có yêu cầu báo giá",
     emptyHint: "Yêu cầu báo giá theo dự án hiện ở đây.",
-    openList: "Mở danh sách yêu cầu của khách",
+    openList: "Xem tất cả",
     loadError: "Không tải được yêu cầu báo giá của khách.",
     view: "Xem chi tiết",
     actionsOf: (name: string) => `Thao tác — yêu cầu ${name}`,

@@ -56,6 +56,7 @@ const TABS = [
   "owners",
 ] as const;
 type TabKey = (typeof TABS)[number];
+const MORE_TABS: readonly TabKey[] = ["credits", "portal", "history", "owners"];
 type Slot = (customerId: string) => ReactNode;
 export interface CustomerRelatedSlots {
   quoteRequests?: Slot;
@@ -146,6 +147,8 @@ export function CustomerDetailTabs({
         onChange={(next) => void setTab(next === fallback ? null : next)}
         idPrefix="customer-detail"
         ariaLabel="Thông tin khách hàng"
+        // 13 tab không vừa 1440 px: khoản trừ, lời mời và hai lịch sử ít mở → nút "Thêm"
+        more={MORE_TABS}
       />
       <PageTabPanel idPrefix="customer-detail" value={current}>
         {current === "profile" && (
