@@ -65,10 +65,13 @@ export function stockSummaryQuery(
   return query;
 }
 
-/** "120 cái" và "10 thùng" (thùng trống khi BE không chia được thành thùng chẵn — xem `cartonNote`). */
+/**
+ * "120" (cái — the unit is in the column header) và "10 thùng" (thùng trống khi BE không chia được thành thùng chẵn — xem
+ * `cartonNote`).
+ */
 export function measureText(measure: StockMeasure): { units: string; cartons: string | null } {
   return {
-    units: L.units(formatNumber(measure.units)),
+    units: formatNumber(measure.units),
     cartons: measure.cartons == null ? null : L.cartons(formatNumber(measure.cartons)),
   };
 }
