@@ -1,9 +1,10 @@
 /**
  * Báo giá seed chờ Quản lý kinh doanh duyệt giá (vòng kiểm 3, "chưa kiểm được trong mock"): một nháp của Trà Sữa Mây,
- * giá thùng thấp hơn giá riêng của khách quá ngưỡng 10% (14 BR-10), Sale demo đã gửi duyệt hôm qua. Ô "Báo giá chờ duyệt
+ * một bậc dưới giá sàn và một bậc dưới giá vốn (14 BR-10, BR-Q15), Sale demo đã gửi duyệt hôm qua. Ô "Báo giá chờ duyệt
  * giá" của trang chủ QLKD và tab duyệt giá của báo giá có việc để làm. Chỉ có ở mock: seed BE không có báo giá chờ duyệt.
  */
 
+import { measureNow } from "./mock-quote-price-margins";
 import { priceCheckOf } from "./mock-quote-price-review";
 import {
   addDays,
@@ -39,8 +40,12 @@ export function priceReviewSeedQuote(terms: string): MockQuote {
         sku: TSM_SKU,
         cartons: 120,
         unitsPerCarton: 1000,
-        // 900 đ/ly: thấp hơn giá riêng 1.100 đ/ly ở bậc 100 thùng hơn 10% → phải duyệt
-        tiers: [{ minQuantity: 100, unitPrice: 900 }],
+        // 900 đ/ly ở bậc 100 thùng: dưới giá sàn 931 đ (giá vốn 846 đ) → phải duyệt; 840 đ/ly từ 200 thùng: dưới cả giá
+        // vốn 846 đ → Quản lý kinh doanh duyệt phải ghi lý do (BR-Q15)
+        tiers: [
+          { minQuantity: 100, unitPrice: 900 },
+          { minQuantity: 200, unitPrice: 840 },
+        ],
         taxClass: "STANDARD",
         taxRate: taxRateOn("STANDARD", vnDay()),
         acceptedCartons: null,
@@ -77,15 +82,17 @@ export function priceReviewSeedQuote(terms: string): MockQuote {
       id: "7e1d0c2b-4a5f-4b6e-8c7d-9e0f1a2b3c4d",
       revision: 1,
       outcome: "PENDING",
-      thresholdPercent: check.thresholdPercent,
       submittedAt: submitted,
       submittedBy: WF02_USERS.sales,
       submittedByName: "Trần Văn Sales (demo)",
+      // policy `priceReviewDueHours` (seed 8)
+      dueAt: new Date(Date.parse(submitted) + 8 * 3_600_000).toISOString(),
       decidedAt: null,
       decidedBy: null,
       decidedByName: null,
-      reason: null,
+      note: null,
       lines: check.lines,
+      submittedFigures: measureNow(quote) ?? [],
     },
   ];
   return quote;

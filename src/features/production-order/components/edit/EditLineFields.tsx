@@ -3,13 +3,16 @@
 import { useFieldArray } from "react-hook-form";
 
 import { PRODUCTION_LABELS } from "@/constants";
+import { PRODUCTION_PLATE_LABELS } from "@/constants/labels-plate-set";
 
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 
+import { EditPlateCell } from "./EditPlateCell";
+
 import type { UseFormReturn } from "react-hook-form";
-import type { ProductionOrderEditValues } from "@/features/production-order/types";
+import type { ProductionOrder, ProductionOrderEditValues } from "@/features/production-order/types";
 
 const E = PRODUCTION_LABELS.edit;
 const C = PRODUCTION_LABELS.detail.lineColumns;
@@ -18,8 +21,16 @@ const C = PRODUCTION_LABELS.detail.lineColumns;
  * Dòng của form sửa nháp (`useFieldArray`): số thùng nguyên ≥ 1 (BR-05) và yêu cầu đóng gói / dán nhãn. Không thêm /
  * bớt dòng — dòng do BE điền theo phần thiếu của đợt giao.
  */
-export function EditLineFields({ form }: { form: UseFormReturn<ProductionOrderEditValues> }) {
+export function EditLineFields({
+  form,
+  order,
+}: {
+  form: UseFormReturn<ProductionOrderEditValues>;
+  /** Bản đã đọc: khuôn của từng dòng và đơn vị sản xuất lúc mở form. */
+  order: Pick<ProductionOrder, "lines" | "producerId">;
+}) {
   const { fields } = useFieldArray({ control: form.control, name: "lines" });
+  const lineOf = new Map(order.lines.map((line) => [line.orderLineId, line]));
   const errors = form.formState.errors.lines;
   return (
     <table className="w-full text-[0.8125rem]">
@@ -32,8 +43,11 @@ export function EditLineFields({ form }: { form: UseFormReturn<ProductionOrderEd
           <th scope="col" className="w-28 py-1 pr-2 font-medium">
             {E.cartons}
           </th>
-          <th scope="col" className="py-1 font-medium">
+          <th scope="col" className="py-1 pr-2 font-medium">
             {E.packing}
+          </th>
+          <th scope="col" className="w-52 py-1 font-medium">
+            {PRODUCTION_PLATE_LABELS.column}
           </th>
         </tr>
       </thead>
@@ -65,7 +79,7 @@ export function EditLineFields({ form }: { form: UseFormReturn<ProductionOrderEd
                   </p>
                 )}
               </td>
-              <td className="py-1.5">
+              <td className="py-1.5 pr-2">
                 <Input
                   {...fieldA11y(packingId, packingError)}
                   aria-label={`${E.packing} ${field.sku}`}
@@ -77,6 +91,14 @@ export function EditLineFields({ form }: { form: UseFormReturn<ProductionOrderEd
                     {packingError}
                   </p>
                 )}
+              </td>
+              <td className="py-1.5">
+                <EditPlateCell
+                  form={form}
+                  index={index}
+                  line={lineOf.get(field.orderLineId)}
+                  originalProducerId={order.producerId ?? ""}
+                />
               </td>
             </tr>
           );

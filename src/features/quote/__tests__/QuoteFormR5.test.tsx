@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { QuoteCreate, QuoteEdit } from "..";
+import { priceCheckRoute } from "./price-check-answer";
 import {
   CUSTOMER,
   CUSTOMER_ID,
@@ -40,14 +41,8 @@ const sku = (extra: Record<string, unknown> = {}) => ({
   status: "ACTIVE",
   ...extra,
 });
-const price = {
-  customerId: CUSTOMER_ID,
-  sku: SKU,
-  measure: "CARTON",
-  moq: 20,
-  tiers: QUOTE_ACCEPTED.lines[0]?.tiers ?? [],
-  version: 1,
-};
+/** The band of the SKU at any cartons, per carton (ADR-0021). */
+const PRICE_CHECK = priceCheckRoute({ floor: 1_100_000, suggested: 1_250_000 });
 
 function renderCreate(
   skuExtra: Record<string, unknown> = {},
@@ -57,9 +52,8 @@ function renderCreate(
     get: {
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       "/customer-skus": () => [sku(skuExtra)],
-      [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => price,
     },
-    post,
+    post: { ...PRICE_CHECK, ...post },
   });
   renderScreen(<QuoteCreate />, "SALES_STAFF");
   return api;
@@ -86,15 +80,18 @@ describe("Quote form — round 5", () => {
     const table = screen.getByRole("table", { name: "Các dòng báo giá" });
     // Kế hoạch 2 bước 5: required columns carry "*" (hidden from screen readers, which hear "(bắt buộc)").
     expect(within(table).getByRole("columnheader", { name: "Thùng (bắt buộc)" })).toBeVisible();
-    expect(
-      within(table).getByRole("columnheader", { name: "Giá / thùng (đ) (bắt buộc)" }),
-    ).toBeVisible();
-    // An SKU chosen with no cartons / price yet: a short reminder under each, nothing locked.
+    // ADR-0021: the price is not required - a blank one is saved at the band's suggestion.
+    expect(within(table).getByRole("columnheader", { name: "Giá / thùng (đ)" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá sàn" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá đề xuất" })).toBeVisible();
+    // An SKU chosen with no cartons yet: a short reminder, nothing locked.
     expect(screen.getByText("Thiếu số thùng")).toBeInTheDocument();
-    expect(screen.getByText("Thiếu giá")).toBeInTheDocument();
+    expect(screen.queryByText("Thiếu giá")).toBeNull();
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
-    // F6: the reference at 20 cartons is the 20-carton tier, 1.250 ₫ a unit.
-    await userEvent.click(await screen.findByRole("button", { name: /Gợi ý 1\.250\.000/ }));
+    // ADR-0021: the suggested price of the band at the line's cartons.
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Dùng giá đề xuất 1\.250\.000/ }),
+    );
     expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue("1.250.000");
     expect(screen.queryByText("Thiếu số thùng")).toBeNull();
     expect(screen.queryByText("Thiếu giá")).toBeNull();
@@ -159,8 +156,8 @@ describe("Quote form — round 5", () => {
         [detailUrl]: () => QUOTE_DRAFT_PLATE_UNPRICED,
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [sku()],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => price,
       },
+      post: PRICE_CHECK,
     });
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
     await userEvent.type(await screen.findByRole("textbox", { name: /^Điều khoản/ }), " thêm");
@@ -183,8 +180,8 @@ describe("Quote form — round 5", () => {
         [detailUrl]: () => ({ ...QUOTE_DRAFT_PLATE_UNPRICED, fees: QUOTE_ACCEPTED.fees }),
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/customer-skus": () => [sku()],
-        [`/catalog/customer-prices/${CUSTOMER_ID}/${SKU}`]: () => price,
       },
+      post: PRICE_CHECK,
       put: {
         [detailUrl]: () => {
           throw apiError(409, "SOMETHING_ELSE", undefined, message);
@@ -231,10 +228,9 @@ describe("kế hoạch 2 — thứ bậc thị giác của form báo giá", () =
     renderCreate({ unitsPerCarton: 1000 });
     await screen.findByText("Ly 12oz xanh");
     const lines = screen.getByRole("region", { name: "Dòng hàng" }).querySelector("header");
-    // One line, its SKU chosen: cartons and price missing.
-    expect(lines).toHaveTextContent("Còn thiếu 2");
+    // One line, its SKU chosen: cartons missing (a blank price is not, ADR-0021: the BE saves its suggestion).
+    expect(lines).toHaveTextContent("Còn thiếu 1");
     await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
-    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1250000");
     await waitFor(() => expect(lines).toHaveTextContent("Xong"));
   });
 });

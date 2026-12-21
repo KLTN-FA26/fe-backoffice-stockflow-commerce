@@ -60,8 +60,9 @@ export function toQuoteFormValues(quote: Quote): QuoteFormValues {
       cartonSurchargeReason: line.cartonSurchargeReason ?? "",
       cartonSurchargeSaved: textOf(line.cartonSurchargePerCarton),
     })),
+    // A fee of a SKU the BE now REFUSES is not offered again: the save would answer 400 `fees[i].sku` (ADR-0021).
     plateFees: quote.fees
-      .filter((fee) => fee.kind === "PLATE_FEE" && fee.sku)
+      .filter((fee) => fee.kind === "PLATE_FEE" && fee.sku && !plateRefused(quote, fee.sku))
       .map((fee) => ({
         sku: fee.sku ?? "",
         amount: textOf(fee.amount),
@@ -75,6 +76,12 @@ export function toQuoteFormValues(quote: Quote): QuoteFormValues {
 }
 
 const textOf = (value: number | null | undefined) => (value != null ? String(value) : "");
+
+const plateRefused = (quote: Quote, sku: string) =>
+  (quote.priceCheck?.plateFees ?? []).some(
+    (check) =>
+      check.decision === "REFUSED" && check.sku.trim().toUpperCase() === sku.trim().toUpperCase(),
+  );
 
 /** Báo giá bổ sung (§6): dòng đơn mà dòng báo giá `lineId` giữ / đổi; "" với dòng thêm hay báo giá thường. */
 function amendedOrderLine(quote: Quote, lineId: string): string {

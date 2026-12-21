@@ -284,7 +284,19 @@ export async function keepOutcomeEvidence(shipmentId: string, ids: string[], use
   }
 }
 
-function registerOutcomeEvidence(path: string, permission: PermissionCode): void {
+/** BE `DeliveryUploadSlot` (hợp đồng P5) gọi đường PUT là `uploadUrl`; `UploadSlot` gọi là `url`. */
+function asDeliveryUploadSlot(response: MockResponseShape): MockResponseShape {
+  if (response.status >= 300 || typeof response.data !== "object" || response.data === null)
+    return response;
+  const { url, ...slot } = response.data as Record<string, unknown>;
+  return { ...response, data: { ...slot, uploadUrl: url } };
+}
+
+function registerOutcomeEvidence(
+  path: string,
+  permission: PermissionCode,
+  slotDto: "UploadSlot" | "DeliveryUploadSlot",
+): void {
   registerMockRoute("POST", `${SHIPMENTS}/:id/${path}/uploads`, async (config) => {
     if (!(await currentActor()).can(permission)) return forbidden();
     const id = routeParam(config, "id");
@@ -292,7 +304,8 @@ function registerOutcomeEvidence(path: string, permission: PermissionCode): void
     if (!shipment) return fail(404, "SHIPMENT_NOT_FOUND", "Shipment not found");
     if (!EVIDENCE_STATUSES.has(shipment.status))
       return fail(409, "SHIPMENT_STATE_CONFLICT", "Evidence is uploaded once it left");
-    return declareUpload("pod", id, parseJsonBody(config.data));
+    const response = declareUpload("pod", id, parseJsonBody(config.data));
+    return slotDto === "DeliveryUploadSlot" ? asDeliveryUploadSlot(response) : response;
   });
 }
 
@@ -300,10 +313,11 @@ function registerOutcomeEvidence(path: string, permission: PermissionCode): void
 export function registerAttachedFilesMockRoutes(): void {
   registerKind("waybill", `${LOADS}/:id/waybill-files`);
   registerKind("pod", `${SHIPMENTS}/:id/pod-files`);
-  registerOutcomeEvidence("delivery-outcome", OUTCOME.update);
+  registerOutcomeEvidence("delivery-outcome", OUTCOME.update, "DeliveryUploadSlot");
   registerOutcomeEvidence(
     "delivery-outcome-correction",
     FULFILLMENT_DELIVERY_CORRECTION_PERMISSIONS.update,
+    "UploadSlot",
   );
   // Kho đối tượng: nhận byte đúng khai báo (URL ký sẵn, không xác thực)
   registerMockRoute("PUT", "/__mock-storage/shipping/:uploadId", async (config) => {

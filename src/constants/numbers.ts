@@ -225,9 +225,6 @@ export const PRICE_TIER_LIMITS = {
   priceIntegerDigitsMax: 16,
 } as const;
 
-/** Bảng giá riêng của khách hàng — cùng giới hạn bậc giá (`PRICE_TIER_LIMITS`). */
-export const CUSTOMER_PRICE_LIMITS = PRICE_TIER_LIMITS;
-
 /** Duyệt giá báo giá — BE `QuoteRequests.PriceApproval.note` / `PriceRejection.reason` (`@Size(max = 500)`). */
 export const QUOTE_PRICE_REVIEW_LIMITS = { noteMax: 500 } as const;
 
@@ -240,13 +237,6 @@ export const CUSTOMER_ADDRESS_LIMITS = {
   lineMax: 255,
   divisionNameMax: 120,
 } as const;
-
-/**
- * Ngưỡng duyệt giá mặc định của BE (`stockflow.order.quote.price-approval-percent`, mặc định 10; 14 BR-10): bậc giá thấp
- * hơn giá tham chiếu QUÁ ngưỡng này thì báo giá chờ Quản lý kinh doanh duyệt. Form chỉ dùng để XEM TRƯỚC khi báo giá
- * chưa có `priceCheck.thresholdPercent` (báo giá mới, chưa lưu) — BE quyết định lại lúc gửi.
- */
-export const QUOTE_PRICE_APPROVAL_DEFAULT_PERCENT = 10;
 
 /**
  * Yêu cầu báo giá đang mở đã chờ bao lâu thì tô (rà UI WF-02 bo-01): từ `warnHours` giờ → cam, từ `longHours` → đỏ.

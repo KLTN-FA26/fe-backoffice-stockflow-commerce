@@ -2,13 +2,12 @@
 
 import { Controller, useWatch } from "react-hook-form";
 
-import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import { formatMoney } from "@/lib/format/money";
 import {
   divisibleCartonPrices,
   legacyTiersOf,
-  referenceCartonPrice,
   unitPriceOfCarton,
 } from "@/features/quote/carton-price";
 import { fieldA11y } from "@/components/shared/FormField";
@@ -19,7 +18,7 @@ import { LINE_SUB } from "./line-cell-classes";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
-import type { LinePriceSuggestion } from "./useLinePriceSuggestion";
+import type { LinePriceCheck } from "./useLinePriceCheck";
 
 const P = QUOTE_FORM_LABELS.cartonPrice;
 const money = (value: number) => formatMoney(value, "VND");
@@ -29,30 +28,26 @@ const CHIP =
 /**
  * Ô "Giá / thùng" của một dòng (F3, chủ dự án 03/12/2026): Sale gõ giá một thùng, dưới ô là giá một cái quy ra. Giá không
  * chia hết cho số cái / thùng thì báo ngay và đưa hai giá gần nhất chia hết để bấm chọn (BE cũng từ chối 400 kèm hai giá
- * đó). Ô trống: nút điền giá gợi ý theo giá tham chiếu ở đúng số thùng của dòng (F6). Dòng lập trước F3 có nhiều bậc giá:
- * bậc giá cũ hiện chỉ đọc, nhập giá một thùng là thay hết.
+ * đó). Ô trống được (ADR-0021, `QuoteService.suggestedTiers`): BE lưu giá đề xuất của khung giá ở số thùng của dòng — ô
+ * nói con số đó và có nút điền nó; không có giá vốn thì dòng lưu chưa có giá (gửi bị từ chối). Giá dưới sàn cũng có nút
+ * điền giá đề xuất. Dòng lập trước F3 có nhiều bậc giá: bậc giá cũ hiện chỉ đọc, nhập giá một thùng là thay hết.
  */
 export function CartonPriceCell({
   form,
   index,
   unitsPerCarton,
-  price,
+  check,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
   unitsPerCarton: number | null;
-  /** Giá tham chiếu của dòng (`useLinePriceSuggestion`). */
-  price: { suggestion: LinePriceSuggestion | null; loading: boolean; failed: boolean };
+  /** The draft check's part of this line (`useDraftPriceCheck`). */
+  check: LinePriceCheck;
 }) {
   const { control, formState, setValue } = form;
-  const [typed, cartonsText, sku, tiers] = useWatch({
+  const [typed, sku, tiers] = useWatch({
     control,
-    name: [
-      `lines.${index}.cartonPrice`,
-      `lines.${index}.cartons`,
-      `lines.${index}.sku`,
-      `lines.${index}.tiers`,
-    ],
+    name: [`lines.${index}.cartonPrice`, `lines.${index}.sku`, `lines.${index}.tiers`],
   });
   const id = `line-${index}-price`;
   const error = formState.errors.lines?.[index]?.cartonPrice?.message;
@@ -60,16 +55,14 @@ export function CartonPriceCell({
   const near = value === null ? null : divisibleCartonPrices(value, unitsPerCarton);
   const unit = value === null || near ? null : unitPriceOfCarton(value, unitsPerCarton);
   const legacy = value === null ? legacyTiersOf({ tiers }) : [];
-  const { suggestion } = price;
-  const reference = suggestion
-    ? referenceCartonPrice(suggestion.tiers, Number(cartonsText), unitsPerCarton)
-    : null;
   const pick = (next: number) =>
     setValue(`lines.${index}.cartonPrice`, String(next), {
       shouldDirty: true,
       shouldValidate: true,
     });
   const noteId = `${id}-note`;
+  const belowFloor = value !== null && check.verdict === "needsApproval";
+  const offerSuggestion = !!sku && legacy.length === 0 && (value === null || belowFloor);
 
   return (
     <div className="min-w-0">
@@ -127,15 +120,7 @@ export function CartonPriceCell({
           </p>
         )
       )}
-      {value === null && sku && (
-        <ReferenceHint
-          reference={reference}
-          source={suggestion?.source ?? null}
-          loading={price.loading}
-          failed={price.failed}
-          onUse={pick}
-        />
-      )}
+      {offerSuggestion && <Suggestion check={check} blank={value === null} onUse={pick} />}
       {legacy.length > 0 && (
         <p className="text-ink-secondary mt-1 text-right text-xs">
           {P.legacy}:{" "}
@@ -151,35 +136,38 @@ export function CartonPriceCell({
   );
 }
 
-function ReferenceHint({
-  reference,
-  source,
-  loading,
-  failed,
+/**
+ * Under a blank price: what the BE will save it at (the suggestion) and a button typing it in; under a price below the
+ * floor: the button only. While the first check is on its way, a short "checking"; a failed check is told in the
+ * "Kiểm giá" cell, not here.
+ */
+function Suggestion({
+  check,
+  blank,
   onUse,
 }: {
-  reference: number | null;
-  source: LinePriceSuggestion["source"] | null;
-  loading: boolean;
-  failed: boolean;
+  check: LinePriceCheck;
+  blank: boolean;
   onUse: (price: number) => void;
 }) {
-  if (loading) return <p className={LINE_SUB}>{P.referenceLoading}</p>;
-  if (failed) return <p className="text-danger mt-1 text-right text-xs">{P.referenceFailed}</p>;
-  if (reference === null || !source) return <p className={LINE_SUB}>{P.noReference}</p>;
-  // Short on screen; the source (customer's own price or the standard price) is in the name and the tooltip.
-  const full = P.fromReference(money(reference), QUOTE_PRICE_REVIEW_LABELS.source[source]);
+  if (check.status === "checking" && check.suggested === null)
+    return <p className={LINE_SUB}>{P.referenceLoading}</p>;
+  if (check.suggested === null)
+    return blank && check.tiers ? <p className={LINE_SUB}>{PL.price.noSuggestion}</p> : null;
+  const full = P.fromReference(money(check.suggested));
+  const suggested = check.suggested;
   return (
-    <div className="mt-1 flex justify-end">
+    <div className="mt-1 flex flex-col items-end gap-1">
+      {blank && <p className={LINE_SUB}>{PL.price.bySuggestion(money(suggested))}</p>}
       <Button
         type="button"
         variant="outline"
         className={CHIP}
         aria-label={full}
         title={full}
-        onClick={() => onUse(reference)}
+        onClick={() => onUse(suggested)}
       >
-        {P.suggest(money(reference))}
+        {P.suggest(money(suggested))}
       </Button>
     </div>
   );

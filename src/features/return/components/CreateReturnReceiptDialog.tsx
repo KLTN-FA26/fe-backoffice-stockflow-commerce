@@ -32,8 +32,10 @@ import { ReceiptSourceTypeField } from "./ReceiptSourceTypeField";
 import { ShipmentWarehouseFact } from "./ShipmentWarehouseFact";
 
 import { rmaSourceOptions } from "./rma-source-options";
+import { rmaWarehouseOf } from "./rma-warehouse";
 
 import type { CreateReceiptFormValues } from "../types";
+import type { RmaWarehouse } from "./rma-warehouse";
 
 const L = RETURN_RECEIPT_LABELS.createDialog;
 
@@ -69,12 +71,19 @@ function CreateForm({
     },
   });
   const { errors } = form.formState;
-  const [sourceType, warehouseId, areaCode, shipmentId] = useWatch({
+  const [sourceType, warehouseId, areaCode, shipmentId, pickedReturnId] = useWatch({
     control: form.control,
-    name: ["sourceType", "warehouseId", "quarantineLocationCode", "shipmentId"],
+    name: ["sourceType", "warehouseId", "quarantineLocationCode", "shipmentId", "returnRequestId"],
   });
   // RTO: kho nhận là kho đã xuất lô giao đã chọn (chốt 03/12/2026)
   const pickedShipment = shipments.data?.find((s) => s.shipmentId === shipmentId);
+  // RMA: kho nhận là kho đã xuất đơn của yêu cầu (BE nêu `warehouseId`); BE không nêu → chọn tay như trước
+  const sourceRows = sources.data?.items ?? [];
+  const rmaWarehouse: RmaWarehouse =
+    sourceType === "RMA"
+      ? rmaWarehouseOf(pickedReturnId, sourceRows, preselected.data ?? null)
+      : { kind: "PENDING" };
+  const rmaWarehouseId = rmaWarehouse.kind === "KNOWN" ? rmaWarehouse.warehouseId : undefined;
   const areas = useWarehouseAreas(
     warehouseId || undefined,
     useCan(WAREHOUSE_LOCATION_PERMISSIONS.read),
@@ -83,9 +92,13 @@ function CreateForm({
   const warehouseList = warehouses.data ?? [];
   const onlyWarehouseId = warehouseList.length === 1 ? warehouseList[0]?.warehouseId : undefined;
   const onlyAreaCode = quarantine.length === 1 ? quarantine[0]?.locationCode : undefined;
-  // Chỉ có một kho / một khu cách ly để chọn thì chọn sẵn (UX audit S21-2)
-  useSingleChoiceDefault(sourceType === "RMA" ? onlyWarehouseId : undefined, warehouseId, (id) =>
-    form.setValue("warehouseId", id),
+  // Yêu cầu mở sẵn từ màn chi tiết: kho của nó điền ngay khi tải xong
+  useSingleChoiceDefault(rmaWarehouseId, warehouseId, (id) => form.setValue("warehouseId", id));
+  // Chỉ có một kho / một khu cách ly để chọn thì chọn sẵn (UX audit S21-2) — khi phải chọn kho tay
+  useSingleChoiceDefault(
+    rmaWarehouse.kind === "CHOOSE" ? onlyWarehouseId : undefined,
+    warehouseId,
+    (id) => form.setValue("warehouseId", id),
   );
   useSingleChoiceDefault(onlyAreaCode, areaCode, (code) =>
     form.setValue("quarantineLocationCode", code),
@@ -137,7 +150,13 @@ function CreateForm({
               required
               error={errors.returnRequestId?.message}
               value={field.value}
-              onChange={field.onChange}
+              onChange={(value) => {
+                field.onChange(value);
+                // Yêu cầu biết kho đã xuất đơn — chọn sẵn kho nhận; không biết thì để chọn tay
+                const picked = rmaWarehouseOf(value, sourceRows, preselected.data ?? null);
+                form.setValue("warehouseId", picked.kind === "KNOWN" ? picked.warehouseId : "");
+                form.setValue("quarantineLocationCode", "");
+              }}
               empty={L.noSource}
               options={rmaOptions}
             />
@@ -183,6 +202,13 @@ function CreateForm({
         <ShipmentWarehouseFact
           picked={!!pickedShipment}
           name={warehouseList.find((w) => w.warehouseId === pickedShipment?.warehouseId)?.name}
+        />
+      ) : rmaWarehouse.kind !== "CHOOSE" ? (
+        // RMA: kho là kho đã xuất đơn của yêu cầu — tự điền theo yêu cầu, không chọn (BE lấy kho của đơn)
+        <ShipmentWarehouseFact
+          source="RMA"
+          picked={rmaWarehouse.kind === "KNOWN"}
+          name={warehouseList.find((w) => w.warehouseId === rmaWarehouseId)?.name}
         />
       ) : (
         <Controller

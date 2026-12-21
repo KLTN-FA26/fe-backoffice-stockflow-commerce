@@ -26,6 +26,7 @@ import {
   ReceiptText,
   Scale,
   ShieldAlert,
+  Tags,
   Undo2,
 } from "lucide-react";
 import { parseAsBoolean, useQueryState } from "nuqs";
@@ -152,8 +153,11 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "leads",
       ]),
       group("sales", G.selling, FileSignature, [
+        // Design round: Sales look at a customer's submitted designs before the coordinator does
+        "design-sales-review",
         "design-quote-requests",
         "quotes",
+        "cost-requests",
         "contracts",
         "orders-sales",
       ]),
@@ -171,11 +175,9 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "products",
         "variants",
         "standard-prices",
-        "customer-prices",
         "lot-trace",
         // VC-14: Sale xem bảng giá vận chuyển theo khoảng cách (chỉ đọc)
         "freight-settings",
-        "pricing-settings",
         "canned-responses",
         "covers",
       ]),
@@ -208,7 +210,9 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group("sales-lead", G.business, ClipboardList, [
         "orders-sales",
+        "design-sales-review",
         "design-quote-requests",
+        "cost-requests",
         "order-progress",
         "delivery-failures",
       ]),
@@ -218,12 +222,15 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "taxonomy",
         "attributes",
         "standard-prices",
-        "customer-prices",
+        // Đợt báo giá theo giá vốn: QLKD đặt chính sách biên, xem giá vốn và bộ khuôn
+        "margin-policy",
+        "cost-sheets",
+        "plate-sets",
         // VC-13, VC-14: bảng giá vận chuyển theo khoảng cách và công tắc ghép đơn
         "freight-settings",
-        "pricing-settings",
       ]),
       group("sales-lead", G.reportsReconcile, ChartColumn, [
+        "margin-report",
         "receivables",
         // Màn tài chính của Kế toán: QLKD cũng xem (`reporting-finance`, V20270325000400, quyết định 05/12)
         "finance-overview",
@@ -279,10 +286,18 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "return-receipts",
         "adjustments",
       ]),
+      // Kế toán nhập giá vốn (C1, C4, C5): `sales-cost-sheets:CREATE`; chính sách biên chỉ xem (seed V20270420000400)
+      group("finance", G.costing, Tags, [
+        "cost-requests",
+        "cost-sheets",
+        "margin-policy",
+        "plate-sets",
+      ]),
       group("finance", G.reports, ChartColumn, [
         "finance-overview",
         "contract-payments",
         "stock-summary",
+        "margin-report",
       ]),
     ],
     hidden: ["delivery-failures"],

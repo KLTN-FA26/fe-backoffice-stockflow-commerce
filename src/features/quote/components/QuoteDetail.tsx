@@ -34,7 +34,7 @@ import type { QuoteDetailProps } from "../assistant-slot";
 const TABS = ["shipping", "history"] as const;
 const TAB_LABELS = { shipping: "Vận chuyển (nội bộ)", history: "Lịch sử" } as const;
 
-function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
+function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDetailProps) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
   const query = useQuote(id, { enabled: canRead });
   const [tab, setTab] = useQueryState("tab", parseAsStringLiteral(TABS).withDefault("shipping"));
@@ -86,7 +86,7 @@ function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
       <div className="mb-6 space-y-5">
         <SupplementPanel quote={quote} />
         <QuoteLinesTable quote={quote} />
-        <QuotePriceReviewSection quote={quote} />
+        <QuotePriceReviewSection quote={quote} customerHistorySlot={customerHistorySlot} />
         {/* Kế hoạch v2 FE-4a: "Soát giá (trợ lý)" dưới phần kiểm giá cũ; không truyền khe → không vẽ gì */}
         {assistantSlot?.({
           quoteId: quote.id,
@@ -118,10 +118,14 @@ function QuoteDetailContent({ id, assistantSlot }: QuoteDetailProps) {
   );
 }
 
-export function QuoteDetail({ id, assistantSlot }: QuoteDetailProps) {
+export function QuoteDetail({ id, assistantSlot, customerHistorySlot }: QuoteDetailProps) {
   return (
     <PermissionBoundary permissions={[QUOTE_PERMISSIONS.viewPage]}>
-      <QuoteDetailContent id={id} assistantSlot={assistantSlot} />
+      <QuoteDetailContent
+        id={id}
+        assistantSlot={assistantSlot}
+        customerHistorySlot={customerHistorySlot}
+      />
     </PermissionBoundary>
   );
 }

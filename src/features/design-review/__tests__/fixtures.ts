@@ -75,6 +75,48 @@ export const skuCheckRoute = (designId: string) => ({
   }),
 });
 
+/**
+ * `GET /designs/{id}/plate-options` of a new design (not a revision) of a method that keeps its plates: NEW is the one
+ * kind offered (BE `PlateOptions.of(false, false, null)`).
+ */
+export const PLATE_OPTIONS_NEW = {
+  method: { code: "OFFSET", plateReuse: "REUSABLE" },
+  allowed: ["NEW"],
+  refused: { REUSE_PARENT: "NOT_A_REVISION", PARTIAL: "NOT_A_REVISION", PER_RUN: "KEPT_METHOD" },
+};
+
+/** A revision whose parent SKU's set is in use: NEW, REUSE_PARENT and PARTIAL offered. */
+export const PLATE_OPTIONS_REVISION = {
+  method: { code: "OFFSET", plateReuse: "REUSABLE" },
+  parent: {
+    sku: "CUP-12OZ-WHT-OLD",
+    plateSet: {
+      id: "0s000000-0000-7000-8000-000000000001",
+      status: "IN_USE",
+      expired: false,
+      holderName: "Nhà in Minh Phát",
+      lastUsedOn: "2026-11-02",
+      unitsPrinted: 12000,
+      cost: 1500000,
+    },
+  },
+  allowed: ["NEW", "REUSE_PARENT", "PARTIAL"],
+  refused: { PER_RUN: "KEPT_METHOD" },
+};
+
+export const plateOptionsRoute = (designId: string, options: unknown = PLATE_OPTIONS_NEW) => ({
+  [`/designs/${designId}/plate-options`]: () => options,
+});
+
+/** Types the plate cost of the (already chosen) kind in `scope` — the approve dialog, or one design's row. */
+export async function fillPlateCost(
+  user: ReturnType<typeof userEvent.setup>,
+  scope: HTMLElement,
+  cost = "1200000",
+) {
+  await user.type(await within(scope).findByRole("textbox", { name: /Giá khuôn/ }), cost);
+}
+
 /** Gõ phần đuôi vào ô SKU riêng (đã điền sẵn `<SKU quy cách>-`) và chờ BE kiểm xong. */
 export async function fillCustomerSku(
   user: ReturnType<typeof userEvent.setup>,

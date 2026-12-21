@@ -22,7 +22,13 @@ import { closingDate, completionChecks } from "@/lib/domain/order-completion";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
 import { DrawUpDialog, useEInvoices, invoiceReference } from "@/features/einvoice";
-import { OrderPayablesSection, useOrderInstallments, useOrderRefund } from "@/features/payment";
+import {
+  OrderInstallmentsTable,
+  OrderPayablesSection,
+  reducedTotal,
+  useOrderInstallments,
+  useOrderRefund,
+} from "@/features/payment";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
@@ -125,12 +131,27 @@ export function OrderSettlementPanel(props: OrderSettlementSlotProps) {
               </Link>
             </div>
             {plan ? (
-              <p className="text-ink-secondary">
-                Hợp đồng <span className={MONO}>{plan.contractNumber}</span> · đã thu{" "}
-                <span className={MONO}>{formatMoney(plan.paid, plan.currency)}</span> /{" "}
-                <span className={MONO}>{formatMoney(plan.total, plan.currency)}</span> · còn{" "}
-                <span className={MONO}>{formatMoney(plan.outstanding, plan.currency)}</span>
-              </p>
+              <>
+                <p className="text-ink-secondary">
+                  Hợp đồng <span className={MONO}>{plan.contractNumber}</span> · đã thu{" "}
+                  <span className={MONO}>{formatMoney(plan.paid, plan.currency)}</span> /{" "}
+                  <span className={MONO}>{formatMoney(plan.total, plan.currency)}</span>
+                  {/* P8 (docs 15 BR-37): phần bớt / đóng phần còn lại đã trừ khỏi các đợt */}
+                  {reducedTotal(plan.installments) > 0 && (
+                    <>
+                      {" "}
+                      · đã giảm{" "}
+                      <span className={MONO}>
+                        {formatMoney(reducedTotal(plan.installments), plan.currency)}
+                      </span>
+                    </>
+                  )}{" "}
+                  · còn <span className={MONO}>{formatMoney(plan.outstanding, plan.currency)}</span>
+                </p>
+                {plan.installments.length > 0 && (
+                  <OrderInstallmentsTable installments={plan.installments} />
+                )}
+              </>
             ) : (
               <p className="text-ink-tertiary">
                 {installments.isPending

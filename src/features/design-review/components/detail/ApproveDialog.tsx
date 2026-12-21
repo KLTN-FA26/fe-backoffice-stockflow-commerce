@@ -6,12 +6,17 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { DESIGN_REASON_MAX, DESIGN_REVIEW_LABELS } from "@/constants";
 
-import { useCustomerSkuStates } from "@/features/design-review/queries";
+import { useCustomerSkuStates, usePlateOptions } from "@/features/design-review/queries";
 import {
   customerSkuPrefix,
   customerSkuSchema,
   designApproveInputSchema,
 } from "@/features/design-review/schemas";
+import {
+  EMPTY_PLATE_FIELDS,
+  initialPlateFields,
+  toPlateChoice,
+} from "@/features/design-review/schemas-plate";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Label } from "@/components/ui/label";
@@ -20,8 +25,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApprovePreflight, usePreflightGate } from "./ApprovePreflight";
 import { useApprovePrint } from "./ApprovePrintFields";
 import { CustomerSkuField } from "./CustomerSkuField";
+import { PlateChoiceFields } from "./PlateChoiceFields";
 
 import type { ApproveConfirm } from "@/features/design-review/schemas-approve";
+import type { DesignPlateChoice, DesignPlateFields } from "@/features/design-review/schemas-plate";
 import type {
   DesignApproveFormOutput,
   DesignApproveFormValues,
@@ -58,7 +65,11 @@ export function ApproveDialog({
   onOpenChange: (open: boolean) => void;
   pending: boolean;
   error: string | null;
-  onConfirm: (notes: string, customerSku: string, confirm: ApproveConfirm) => void;
+  onConfirm: (
+    notes: string,
+    customerSku: string,
+    confirm: ApproveConfirm & { plateChoice: DesignPlateChoice },
+  ) => void;
 }) {
   const inputId = useId();
   const skuId = useId();
@@ -78,12 +89,23 @@ export function ApproveDialog({
   const gate = usePreflightGate(designId, printFileId, open);
   const [acknowledged, setAcknowledged] = useState(false);
   const printConfirm = useApprovePrint(print, open, fieldErrors, pending);
+  // The plates (KE-HOACH 3.11.4): required by the BE; the one kind offered is chosen already.
+  const plateOptions = usePlateOptions(designId, open);
+  const [typedPlates, setTypedPlates] = useState<DesignPlateFields>(EMPTY_PLATE_FIELDS);
+  const plates: DesignPlateFields = {
+    ...typedPlates,
+    kind: typedPlates.kind ?? initialPlateFields(plateOptions.data).kind,
+  };
+  const plateChoice = toPlateChoice(plateOptions.data, plates);
   // A new opening asks again: reset the tick while rendering on the open → closed change (react.dev "adjusting state
   // when a prop changes"), not in an effect.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (!open) setAcknowledged(false);
+    if (!open) {
+      setAcknowledged(false);
+      setTypedPlates(EMPTY_PLATE_FIELDS);
+    }
   }
   // The parent closes the dialog itself after a decision: whatever closed it, the next opening starts empty.
   useEffect(() => {
@@ -102,12 +124,19 @@ export function ApproveDialog({
       closeOnConfirm={false}
       error={error}
       confirmDisabled={
-        (gate.blocking && !acknowledged) || skuState?.status !== "ok" || printConfirm.invalid
+        (gate.blocking && !acknowledged) ||
+        skuState?.status !== "ok" ||
+        printConfirm.invalid ||
+        plateChoice == null
       }
       onConfirm={() =>
-        void form.handleSubmit((values) =>
-          onConfirm(values.notes ?? "", values.customerSku ?? "", printConfirm.confirm()),
-        )()
+        void form.handleSubmit((values) => {
+          if (!plateChoice) return;
+          onConfirm(values.notes ?? "", values.customerSku ?? "", {
+            ...printConfirm.confirm(),
+            plateChoice,
+          });
+        })()
       }
     >
       <ApprovePreflight
@@ -130,6 +159,12 @@ export function ApproveDialog({
         />
       </div>
       {printConfirm.node}
+      <PlateChoiceFields
+        query={plateOptions}
+        fields={plates}
+        onChange={setTypedPlates}
+        disabled={pending}
+      />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">
           {DESIGN_REVIEW_LABELS.approveNotesLabel}

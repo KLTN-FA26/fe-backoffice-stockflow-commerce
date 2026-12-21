@@ -498,6 +498,9 @@ export const RETURN_RECEIPT_LABELS = {
     shipmentWarehouse: "Kho nhận (kho đã xuất lô giao)",
     shipmentWarehousePending: "Chọn lô giao để biết kho đã xuất",
     shipmentWarehouseUnnamed: "Kho đã xuất lô giao",
+    // RMA: kho là kho đã xuất đơn của yêu cầu — BE nêu theo yêu cầu, hệ thống tự điền, không chọn
+    rmaWarehousePending: "Chọn yêu cầu trả hàng để biết kho đã xuất đơn",
+    rmaWarehouseUnnamed: "Kho đã xuất đơn",
     area: "Khu cách ly",
     areaPlaceholder: "Chọn khu QUARANTINE",
     noArea: "Kho chưa có khu cách ly dùng được.",

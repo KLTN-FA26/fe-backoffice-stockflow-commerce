@@ -12,7 +12,6 @@
 import { SKU_INPUT_PATTERN } from "@/lib/validation/sku";
 
 import { registerMockRoute } from "./mock-adapter";
-import { mockCustomerPriceUsesSku } from "./mock-customer-price-store";
 import {
   ensureAttributeStore,
   mockAxesOf,
@@ -472,9 +471,9 @@ export function registerMockSkuReferences(key: string, references: MockSkuRefere
   skuReferences.set(key, references);
 }
 
-/** Bảng giá riêng của khách (`catalog.customer_price`) đọc thẳng — không phụ thuộc thứ tự nạp module. */
+/** Một SKU còn được dữ liệu khác tham chiếu (các module tự đăng ký qua `registerMockSkuReferences`). */
 const mockSkuInUse = (sku: string) =>
-  mockCustomerPriceUsesSku(sku) || [...skuReferences.values()].some((r) => r.inUse?.(sku) ?? false);
+  [...skuReferences.values()].some((r) => r.inUse?.(sku) ?? false);
 
 /**
  * BE `inventory.guard_item_sku_rename` (V20261008000200): hồ sơ hàng tồn giữ nguyên id, SKU đi theo biến

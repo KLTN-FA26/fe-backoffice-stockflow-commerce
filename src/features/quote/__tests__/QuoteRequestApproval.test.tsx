@@ -29,13 +29,12 @@ describe("old requests with unapproved designs (owner 2026-12-05)", () => {
             ...FREIGHT_READY,
             status,
             priceReviewPending: pending,
-            priceCheck: { thresholdPercent: 10, needsApproval: false, lines: [] },
+            priceCheck: { needsApproval: false, lines: [] },
             priceReview: pending
               ? {
                   id: "review-1",
                   revision: 1,
                   outcome: "PENDING",
-                  thresholdPercent: 10,
                   submittedAt: "2026-12-05",
                   submittedBy: "other-sales",
                   lines: [],

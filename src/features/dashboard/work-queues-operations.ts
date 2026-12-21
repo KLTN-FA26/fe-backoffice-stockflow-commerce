@@ -23,6 +23,7 @@ import { RETURN_ROUTES } from "@/constants/returns";
 import { LOAD_STATUS, RECEIPT_STATUS_BY_API } from "@/constants/statuses";
 
 import { row } from "./work-queue-row";
+import { plateSetsExpiringRow } from "./work-queues-costing";
 import { officeRows } from "./work-queues-office";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
@@ -163,6 +164,7 @@ export function operationsCards(today: string): WorkQueueCardDef[] {
           { status: "WAITING" },
           ADMIN_ROUTES.designReviewRounds.list,
         ),
+        plateSetsExpiringRow(),
       ],
     },
   ];

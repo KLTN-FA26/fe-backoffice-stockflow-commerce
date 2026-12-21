@@ -188,6 +188,11 @@ export const returnRequestDtoSchema = z.object({
   customerCode: z.string().nullish(),
   /** Lô giao đã giao mà hàng trả thuộc về (WF-05 TH-1); null với đơn giao không qua lô. */
   shipmentId: z.string().nullish(),
+  /**
+   * Kho hàng trả về — kho xuất của đơn, nơi BE mở phiếu nhập hàng hoàn: màn lập phiếu tự điền, không cho chọn. Null khi
+   * đơn chưa rời kho nào hoặc BE cũ (màn quay về chọn tay).
+   */
+  warehouseId: z.string().nullish(),
   status,
   reasonCode: reason,
   description: z.string().nullish(),
@@ -248,6 +253,8 @@ export const returnRowDtoSchema = z.object({
   orderNumber: z.string(),
   customerId: z.string(),
   shipmentId: z.string().nullish(),
+  /** Kho hàng trả về (kho xuất của đơn) — như ở chi tiết; null ở danh sách của khách / đơn chưa rời kho / BE cũ. */
+  warehouseId: z.string().nullish(),
   status,
   reasonCode: reason,
   requestedResolution: z.string().nullish(),

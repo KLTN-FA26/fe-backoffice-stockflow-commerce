@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "./client";
 import {
+  deliveryUploadSlotSchema,
   DirectUploadError,
   sha256Hex,
   storageClient,
@@ -40,6 +41,33 @@ describe("uploadSlotSchema (BE UploadSlot)", () => {
       uploadSlotSchema.parse({ uploadId: "u", method: "PUT", url: "https://s3/x" }).headers,
     ).toEqual({});
     expect(uploadSlotSchema.safeParse({ uploadId: "u", method: "PUT" }).success).toBe(false);
+  });
+});
+
+describe("deliveryUploadSlotSchema (BE DeliveryUploadSlot, hợp đồng P5)", () => {
+  it("`uploadUrl` đổi thành `url` của UploadSlot, giữ headers / expiresAt", () => {
+    const parsed = deliveryUploadSlotSchema.parse({
+      uploadId: "u-1",
+      method: "PUT",
+      uploadUrl: "https://s3/x",
+      headers: { "Content-Type": "image/jpeg" },
+      expiresAt: "2026-12-17T10:15:00Z",
+    });
+    expect(parsed).toEqual({
+      uploadId: "u-1",
+      method: "PUT",
+      url: "https://s3/x",
+      headers: { "Content-Type": "image/jpeg" },
+      expiresAt: "2026-12-17T10:15:00Z",
+    });
+    expect(uploadSlotSchema.parse(parsed).url).toBe("https://s3/x");
+  });
+
+  it("thiếu `uploadUrl` bị từ chối (kể cả khi có `url`)", () => {
+    expect(
+      deliveryUploadSlotSchema.safeParse({ uploadId: "u", method: "PUT", url: "https://s3/x" })
+        .success,
+    ).toBe(false);
   });
 });
 

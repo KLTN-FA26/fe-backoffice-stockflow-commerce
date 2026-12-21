@@ -11,7 +11,23 @@ import type {
 } from "./quote-pricing-schemas";
 import type { quoteDeliveryAddressInputSchema, quoteSaveBodySchema } from "./request-schemas";
 import type {
-  customerPriceDtoSchema,
+  plateFeeCheckDtoSchema,
+  priceApprovalBodySchema,
+  priceCheckLineRequestSchema,
+  priceCheckRequestSchema,
+  priceCheckResponseSchema,
+  priceCheckTierRequestSchema,
+  priceCheckTierResponseSchema,
+  priceReviewMakingDtoSchema,
+  priceReviewMarginLineDtoSchema,
+  priceReviewMarginPlateFeeDtoSchema,
+  priceReviewMarginsDtoSchema,
+  requoteBelowFloorLineSchema,
+  requoteOpenedCostRequestSchema,
+  requoteRequestSchema,
+  requotedFromDtoSchema,
+} from "./quote-costing-schemas";
+import type {
   customerSkuDtoSchema,
   priceCheckDtoSchema,
   priceCheckLineDtoSchema,
@@ -24,7 +40,7 @@ import type {
   quoteLineDtoSchema,
   quoteRowDtoSchema,
   quoteTransitionDtoSchema,
-  standardPriceSuggestionSchema,
+  requoteResponseSchema,
   tierDtoSchema,
   totalsDtoSchema,
 } from "./schemas";
@@ -54,7 +70,6 @@ export type QuoteTier = z.infer<typeof tierDtoSchema>;
 export type QuoteRow = z.infer<typeof quoteRowDtoSchema>;
 export type QuoteTransition = z.infer<typeof quoteTransitionDtoSchema>;
 export type CustomerSku = z.output<typeof customerSkuDtoSchema>;
-export type CustomerPrice = z.infer<typeof customerPriceDtoSchema>;
 export type QuoteFormValues = z.input<typeof quoteFormSchema>;
 export type QuoteFormOutput = z.output<typeof quoteFormSchema>;
 export type QuoteLineFormValues = z.input<typeof quoteLineInputSchema>;
@@ -62,7 +77,23 @@ export type PriceCheck = z.infer<typeof priceCheckDtoSchema>;
 export type PriceCheckLine = z.infer<typeof priceCheckLineDtoSchema>;
 export type PriceCheckTier = z.infer<typeof priceCheckTierDtoSchema>;
 export type PriceReview = z.infer<typeof priceReviewDtoSchema>;
-export type StandardPriceSuggestion = z.infer<typeof standardPriceSuggestionSchema>;
+/* ── Quote round (BE PR #680): price bands, plate fees, margins, live check, requote ── */
+export type PlateFeeCheck = z.infer<typeof plateFeeCheckDtoSchema>;
+export type RequotedFrom = z.infer<typeof requotedFromDtoSchema>;
+export type PriceReviewMargins = z.infer<typeof priceReviewMarginsDtoSchema>;
+export type PriceReviewMarginLine = z.infer<typeof priceReviewMarginLineDtoSchema>;
+export type PriceReviewMarginPlateFee = z.infer<typeof priceReviewMarginPlateFeeDtoSchema>;
+export type PriceReviewMaking = z.infer<typeof priceReviewMakingDtoSchema>;
+export type PriceApprovalBody = z.infer<typeof priceApprovalBodySchema>;
+export type PriceCheckRequest = z.infer<typeof priceCheckRequestSchema>;
+export type PriceCheckLineRequest = z.infer<typeof priceCheckLineRequestSchema>;
+export type PriceCheckTierRequest = z.infer<typeof priceCheckTierRequestSchema>;
+export type PriceCheckResponse = z.infer<typeof priceCheckResponseSchema>;
+export type PriceCheckTierResponse = z.infer<typeof priceCheckTierResponseSchema>;
+export type RequoteRequest = z.infer<typeof requoteRequestSchema>;
+export type RequoteResponse = z.infer<typeof requoteResponseSchema>;
+export type RequoteOpenedCostRequest = z.infer<typeof requoteOpenedCostRequestSchema>;
+export type RequoteBelowFloorLine = z.infer<typeof requoteBelowFloorLineSchema>;
 export type QuoteCreditPosition = z.infer<typeof quoteCreditPositionSchema>;
 
 /* ── Shipping fee by distance band × m³ (HOP-DONG-API shipping-fee-2026-12-01, owner decision 2026-12-05) ── */

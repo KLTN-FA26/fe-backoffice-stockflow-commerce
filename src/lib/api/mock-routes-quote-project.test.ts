@@ -17,7 +17,7 @@ import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
 import { activateMockAdapter } from "./mock-adapter";
-import { resetCustomerPriceMockStore } from "./mock-customer-price-store";
+import { resetMockCosts } from "./mock-cost-store";
 import { customerAddresses } from "./mock-quote-address-book";
 import { MOCK_PROJECT_TET, MOCK_PROJECT_TSM, MOCK_PROJECT_XANH } from "./mock-quote-project";
 import {
@@ -103,7 +103,7 @@ beforeAll(async () => {
 }, 30_000);
 beforeEach(() => {
   resetQuoteMockStore();
-  resetCustomerPriceMockStore();
+  resetMockCosts();
 });
 afterAll(() => {
   api.defaults.adapter = originalAdapter;

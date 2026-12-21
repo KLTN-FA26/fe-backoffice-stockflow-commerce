@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { QuoteEdit } from "@/features/quote";
+import { QuoteEditScreen } from "../../_components/QuoteFormScreens";
 
 import { GoongMapKey } from "@/components/backoffice/GoongMapKey";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -11,7 +11,7 @@ export default async function QuoteEditPage({ params }: PageProps<"/admin/quotes
   return (
     <Suspense fallback={<PageSkeleton variant="form" />}>
       <GoongMapKey>
-        <QuoteEdit id={id} />
+        <QuoteEditScreen id={id} />
       </GoongMapKey>
     </Suspense>
   );

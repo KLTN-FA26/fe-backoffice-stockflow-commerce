@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   ASSISTANT_PRIORITIES,
   MATCH_REASONS,
+  PRICE_BAND_AS_OF,
   PRICE_LINE_FLAGS,
   PRICE_REFERENCES,
   PRICE_REVIEW_FLAGS,
@@ -19,15 +20,20 @@ const localDate = z.iso.date();
 const instant = z.iso.datetime({ offset: true });
 const money = z.number();
 
-/* §1.4 Price review */
+/*
+ * §1.4 Price review (BE `PriceReviewResponse`, B2.3 / ADR-0021): each line beside the floor and the suggested price of
+ * its SKU's band at its cartons — today's for a draft, frozen at sending otherwise (`bandAsOf`) — and the last price sold.
+ * Never a cost. Customer prices are gone (B2.4).
+ */
 export const priceReviewLineDto = z.object({
   lineNo: z.number().int(),
   sku: z.string(),
   cartons: z.number().int().nullish(),
   unitsPerCarton: z.number().int().nullish(),
   quotedUnitPrice: money.nullish(),
-  customerPrice: money.nullish(),
-  standardPrice: money.nullish(),
+  floorUnitPrice: money.nullish(),
+  suggestedUnitPrice: money.nullish(),
+  costValidUntil: localDate.nullish(),
   lastSoldUnitPrice: money.nullish(),
   lastSoldOn: localDate.nullish(),
   lastSoldOrderNumber: z.string().nullish(),
@@ -48,6 +54,7 @@ export const priceReviewDto = z.object({
   quoteNumber: z.string(),
   quoteStatus: z.string(),
   customer: z.object({ id: z.string(), name: z.string().nullish(), code: z.string().nullish() }),
+  bandAsOf: tolerantEnum(PRICE_BAND_AS_OF).optional(),
   lines: z.array(priceReviewLineDto),
   credit: priceReviewCreditDto.nullish(),
   flags: z.array(tolerantEnum(PRICE_REVIEW_FLAGS)),

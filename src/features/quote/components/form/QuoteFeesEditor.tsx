@@ -13,6 +13,7 @@ import { StatusTag } from "@/components/shared/StatusTag";
 
 import { CartonSurchargeRow } from "./CartonSurchargeRow";
 import { FEE_NUM } from "./fee-cell-classes";
+import { PlateCheckRow } from "./PlateFeeFacts";
 import { PlateFeeRow } from "./PlateFeeRow";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -57,9 +58,9 @@ function feeGroups(
 /**
  * Phí của báo giá (14 BR-17, BR-20 sửa 2026-12-01), một bảng nhóm theo SKU (chủ dự án 06/12/2026): đầu nhóm là tên sản phẩm
  * và mã SKU, dưới là các khoản phí của SKU đó, cùng cột đơn giá / số lượng / VAT / ghi chú / thành tiền.
- * - Phí khuôn / bản in: BE tự thêm cho SKU sản xuất lần đầu khi lưu nháp; Sale nhập tiền (0 = miễn phí), bắt buộc
- *   trước khi gửi, và VAT riêng (pricing plan §3), gợi ý từ bảng phí khuôn mặc định. Không cho thêm tay (SKU đã từng sản
- *   xuất không có phí khuôn).
+ * - Phí khuôn / bản in (ADR-0021): BE quyết theo kiểm phí khuôn của báo giá (`priceCheck.plateFees`) khi lưu nháp —
+ *   REQUIRED: một ô tiền (trống = BE điền giá sàn của khuôn), VAT riêng (pricing plan §3), sàn và kết luận cạnh bên;
+ *   REFUSED / NOT_READY chưa nhập: một hàng chỉ đọc, không ô tiền (BE từ chối / bỏ khoản gõ vào). Không cho thêm tay.
  * - Phụ phí đơn ít thùng (pricing plan §4): mỗi dòng một mức / thùng kèm lý do khách đọc; BE lập dòng CARTON_SURCHARGE.
  * - Phí vận chuyển: KHÔNG nhập tay — bằng Σ phụ phí / thùng × số thùng của các dòng (VC-1, VC-2, HOP-DONG-API
  *   shipping-fee §1.6); một ô tổng chỉ đọc canh phải như tạm tính của "Dòng hàng". Nháp cũ có phí gõ tay mà chưa có phụ
@@ -91,11 +92,15 @@ export function QuoteFeesEditor({
     : (quote?.fees.find((item) => item.kind === "SHIPPING_FEE")?.amount ?? null);
   const groups = feeGroups(lines ?? [], plateFees ?? []);
   const names = new Map(skus.map((option) => [keyOf(option.sku), option.name?.trim() || null]));
+  // ADR-0021: the BE's plate fee decision per SKU, as of the last save (a draft's live check).
+  const checks = new Map(
+    (quote?.priceCheck?.plateFees ?? []).map((check) => [keyOf(check.sku), check]),
+  );
 
   return (
     <DetailPanel title={QUOTE_FORM_LABELS.sections.fees} step={step} flush>
       {/* Form mới: phí khuôn do BE thêm khi lưu nháp — không cần một câu nhắc. */}
-      {quote && (plateFees ?? []).length === 0 && (
+      {quote && (plateFees ?? []).length === 0 && checks.size === 0 && (
         <p className="text-ink-secondary px-4 pt-3 text-sm">{F.plateNone}</p>
       )}
       {groups.length > 0 && (
@@ -126,6 +131,7 @@ export function QuoteFeesEditor({
             </thead>
             {groups.map((group) => {
               const name = names.get(keyOf(group.sku)) ?? null;
+              const check = checks.get(keyOf(group.sku));
               // "Dòng 1 · Ly 12oz xanh": the line number and the product name as one heading.
               const title = [
                 group.lineIndex === null ? null : `${C.columns.line} ${group.lineIndex + 1}`,
@@ -157,12 +163,15 @@ export function QuoteFeesEditor({
                       </span>
                     </th>
                   </tr>
-                  {group.plateIndex !== null && (
+                  {group.plateIndex !== null ? (
                     <PlateFeeRow
                       form={form}
                       index={group.plateIndex}
                       sku={plateFees?.[group.plateIndex]?.sku ?? group.sku}
+                      check={check}
                     />
+                  ) : (
+                    check && <PlateCheckRow check={check} />
                   )}
                   {group.lineIndex !== null && (
                     <CartonSurchargeRow

@@ -12,16 +12,21 @@ import {
   PAYMENT_RECEIPT_PERMISSIONS,
   PAYMENT_ROUTES,
 } from "@/constants/payment";
-import { PAYMENT_REFUND_PERMISSIONS, PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
+import {
+  COST_SHEET_PERMISSIONS,
+  PAYMENT_REFUND_PERMISSIONS,
+  PAYMENT_SCHEDULE_PERMISSIONS,
+} from "@/constants/permissions";
 import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
 
 import { row } from "./work-queue-row";
+import { costRequestRows, costSheetsExpiringRow } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
 
-/** Thẻ của hồ sơ Kế toán: tiền về, đợt cần thu, duyệt công nợ, hạn mức + lịch mặc định, hoá đơn, hoàn tiền. */
+/** Thẻ của hồ sơ Kế toán: tiền về, đợt cần thu, duyệt công nợ, hạn mức + lịch mặc định, giá vốn, hoá đơn, hoàn tiền. */
 export function financeCards(): WorkQueueCardDef[] {
   const bank = [BANK_TRANSACTION_PERMISSIONS.read];
   // Sales cũng đọc được đợt; hai hàng này là việc của người lập phiếu thu
@@ -117,6 +122,11 @@ export function financeCards(): WorkQueueCardDef[] {
           ADMIN_ROUTES.paymentSchedules,
         ),
       ],
+    },
+    {
+      // Đợt báo giá theo giá vốn: Kế toán nhập giá vốn cho hàng chờ và gia hạn bảng sắp hết hạn (CREATE)
+      key: "costing",
+      rows: [...costRequestRows(), costSheetsExpiringRow([COST_SHEET_PERMISSIONS.create])],
     },
     {
       key: "invoices-to-handle",

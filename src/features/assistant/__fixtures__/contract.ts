@@ -154,6 +154,7 @@ export const priceReviewFixture = {
   quoteNumber: "BG-20261125-0007",
   quoteStatus: "DRAFT",
   customer: { id: ID(20), name: "Công ty TNHH Minh Phát", code: "KH-0001" },
+  bandAsOf: "TODAY",
   lines: [
     {
       lineNo: 1,
@@ -161,14 +162,15 @@ export const priceReviewFixture = {
       cartons: 20,
       unitsPerCarton: 1000,
       quotedUnitPrice: 950,
-      customerPrice: 1000,
-      standardPrice: 1100,
+      floorUnitPrice: 960,
+      suggestedUnitPrice: 1000,
+      costValidUntil: "2099-12-31",
       lastSoldUnitPrice: 980,
       lastSoldOn: "2026-10-02",
       lastSoldOrderNumber: "SO-20261002-0010",
       deltaVsReference: -5,
-      reference: "CUSTOMER_PRICE",
-      flags: ["BELOW_REFERENCE", "BELOW_LAST_SOLD"],
+      reference: "SUGGESTED_PRICE",
+      flags: ["BELOW_FLOOR", "BELOW_REFERENCE", "BELOW_LAST_SOLD"],
     },
     {
       lineNo: 2,
@@ -176,7 +178,7 @@ export const priceReviewFixture = {
       cartons: 5,
       unitsPerCarton: 2000,
       reference: null,
-      flags: ["NOT_PRICED", "NO_REFERENCE"],
+      flags: ["NOT_PRICED", "NO_COST", "NO_REFERENCE"],
     },
   ],
   credit: {
@@ -188,6 +190,8 @@ export const priceReviewFixture = {
     currency: "VND",
   },
   flags: [
+    "LINES_BELOW_FLOOR",
+    "LINES_WITHOUT_COST",
     "LINES_BELOW_REFERENCE",
     "LINES_WITHOUT_REFERENCE",
     "LINES_BELOW_LAST_SOLD",

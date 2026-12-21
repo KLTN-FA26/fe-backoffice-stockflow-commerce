@@ -12,6 +12,8 @@ import { QuoteLinesHead } from "./QuoteLinesHead";
 import { QuoteTotalsPreview } from "./QuoteTotalsPreview";
 
 import type { ReactNode } from "react";
+import type { RenderAskCost } from "./LinePriceReference";
+import type { DraftPriceCheck } from "./useLinePriceCheck";
 import type { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import type { CustomerSku, Quote, QuoteFormValues } from "@/features/quote/types";
 
@@ -39,10 +41,15 @@ export function QuoteLinesEditor({
   skusState,
   unitsPerCartonOf,
   skuLocked,
-  thresholdPercent,
   supplement,
   progress,
+  priceCheck,
+  renderAskCost,
 }: {
+  /** The price check of the whole draft (one BE call, `useDraftPriceCheck`). */
+  priceCheck: DraftPriceCheck;
+  /** "Xin giá vốn" of a line with no cost: filled by the page (P3's button); nothing renders without it. */
+  renderAskCost?: RenderAskCost;
   form: UseFormReturn<QuoteFormValues>;
   lines: UseFieldArrayReturn<QuoteFormValues, "lines">;
   quote?: Quote;
@@ -52,7 +59,6 @@ export function QuoteLinesEditor({
   unitsPerCartonOf: (sku: string) => number | null;
   /** F2: báo giá lập từ yêu cầu báo giá của khách (`useQuoteFromRequest`) — SKU từng dòng chỉ đọc. */
   skuLocked: boolean;
-  thresholdPercent: number;
   /** "✓ Xong" / "Còn thiếu n" của phần này (kế hoạch 2). */
   progress?: ReactNode;
   supplement?: {
@@ -104,7 +110,7 @@ export function QuoteLinesEditor({
         <>
           <div className="overflow-x-auto">
             {/* Fixed layout (owner 06/12/2026): the header's widths hold, the product column takes the rest. */}
-            <table className="w-full min-w-[1040px] table-fixed text-sm">
+            <table className="w-full min-w-[1180px] table-fixed text-sm">
               <caption className="sr-only">{L.caption}</caption>
               <QuoteLinesHead wideLead={!!supplement} />
               <tbody className="divide-y divide-(--table-line)">
@@ -113,8 +119,11 @@ export function QuoteLinesEditor({
                     key={field.id}
                     form={form}
                     index={index}
-                    customerId={customerId}
                     skus={skus}
+                    check={priceCheck.lineAt(index)}
+                    quoteId={quote?.id}
+                    previousQuoteId={quote?.requotedFrom?.quoteId}
+                    renderAskCost={renderAskCost}
                     unitsPerCarton={unitsPerCartonOf(form.getValues(`lines.${index}.sku`))}
                     skuLocked={skuLocked || !!supplement?.skuLocked(index)}
                     canRemove={lines.fields.length > 1}
@@ -122,7 +131,6 @@ export function QuoteLinesEditor({
                       supplement ? supplement.removeLine(index) : lines.remove(index)
                     }
                     lead={supplement?.lead(index)}
-                    thresholdPercent={thresholdPercent}
                   />
                 ))}
               </tbody>
@@ -136,7 +144,12 @@ export function QuoteLinesEditor({
           {supplement?.footer}
           {/* px-3 like the table's cells: the totals end where the table's last column does. */}
           <div className="border-t border-(--table-line) px-3 py-3">
-            <QuoteTotalsPreview form={form} quote={quote} customerSkus={skus} />
+            <QuoteTotalsPreview
+              form={form}
+              quote={quote}
+              customerSkus={skus}
+              suggestedOf={(index) => priceCheck.lineAt(index).suggested}
+            />
           </div>
         </>
       )}

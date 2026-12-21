@@ -10,34 +10,39 @@ import { Button } from "@/components/ui/button";
 import { CartonPriceCell } from "./CartonPriceCell";
 import { LINE_BOX, LINE_CELL, LINE_NUM } from "./line-cell-classes";
 import { LineCartonsCell, LineMissing } from "./LineCartonsCell";
-import { LinePriceReference } from "./LinePriceReference";
+import { FloorCell, SuggestedCell, VerdictCell } from "./LinePriceReference";
+import { LinePrintComparison } from "./LinePrintComparison";
 import { QuoteLineUnits } from "./QuoteLineUnits";
 import { QuoteSkuField } from "./QuoteSkuField";
-import { useLinePriceSuggestion } from "./useLinePriceSuggestion";
 import { useQuoteLineState } from "./useQuoteLineState";
 
 import type { CustomerSku, QuoteFormValues } from "@/features/quote/types";
 import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
+import type { RenderAskCost } from "./LinePriceReference";
+import type { LinePriceCheck } from "./useLinePriceCheck";
 
 const L = QUOTE_FORM_LABELS.lines;
 
 /**
- * Một hàng của bảng dòng hàng (GIAO-DIEN §1.2): SKU · thùng · cái · giá / thùng · kiểm giá · thành tiền · xoá. `unitsPerCarton`:
- * số BE ghi trên dòng đã lưu, không có thì của SKU riêng (R5-4) — để báo ngay giá không chia hết (F3). Mỗi ô mở đầu bằng một
- * hộp cao bằng ô nhập (`LINE_BOX`) nên chữ và ô nhập cùng một hàng, dòng phụ cùng một kiểu (chủ dự án 06/12/2026).
+ * Một hàng của bảng dòng hàng (GIAO-DIEN §1.2): SKU · thùng · cái · giá / thùng · giá sàn · giá đề xuất · kiểm giá ·
+ * thành tiền · xoá. Giá sàn / đề xuất / kết luận là của kiểm giá cả bản nháp (`useDraftPriceCheck`, một lần gọi BE), theo
+ * từng bậc. `unitsPerCarton`: số BE ghi trên dòng đã lưu, không có thì của SKU riêng (R5-4).
  */
 interface QuoteLineRowProps {
   form: UseFormReturn<QuoteFormValues>;
   index: number;
-  customerId: string;
   skus: readonly CustomerSku[];
   unitsPerCarton: number | null;
   /** F2: dòng của báo giá lập từ yêu cầu báo giá — SKU chỉ đọc. */
   skuLocked: boolean;
   canRemove: boolean;
   onRemove: () => void;
-  thresholdPercent: number;
+  check: LinePriceCheck;
+  quoteId?: string;
+  /** The quote this draft was drawn up again from (C13: its price of the same SKU). */
+  previousQuoteId?: string | null;
+  renderAskCost?: RenderAskCost;
   /** Ô đầu dòng thay số thứ tự (báo giá bổ sung: vai trò của dòng, flow audit 2026-12-03 §6.3). */
   lead?: ReactNode;
 }
@@ -45,12 +50,15 @@ interface QuoteLineRowProps {
 export function QuoteLineRow({
   form,
   index,
-  customerId,
   skus,
   unitsPerCarton,
   skuLocked,
   canRemove,
   onRemove,
+  check,
+  quoteId,
+  previousQuoteId,
+  renderAskCost,
   lead,
 }: QuoteLineRowProps) {
   const { formState, control } = form;
@@ -61,12 +69,15 @@ export function QuoteLineRow({
     skus,
     skuLocked,
     unitsPerCarton,
+    check.suggested,
   );
-  const price = useLinePriceSuggestion(customerId, sku, skus);
   const prefix = `line-${index}`;
-  // Kế hoạch 2 bước 5: dòng đã chọn SKU mà còn trống số thùng / giá → nhắc ngắn ngay dưới ô.
+  // Kế hoạch 2 bước 5: dòng đã chọn SKU mà còn trống số thùng → nhắc ngắn; giá trống được (BE lưu giá đề xuất), chỉ nhắc
+  // khi kiểm giá nói không có giá đề xuất.
   const chosen = !!sku;
-  const noPrice = chosen && String(line?.cartonPrice ?? "").trim() === "" && !errors?.cartonPrice;
+  const blankPrice = String(line?.cartonPrice ?? "").trim() === "";
+  const noPrice =
+    chosen && blankPrice && !errors?.cartonPrice && !!check.tiers && check.suggested === null;
 
   return (
     <tr>
@@ -99,33 +110,33 @@ export function QuoteLineRow({
             />
           )}
         />
+        {chosen && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
       </td>
-      <td className={`${LINE_CELL} w-28`}>
+      <td className={`${LINE_CELL} w-24`}>
         <LineCartonsCell
           form={form}
           index={index}
           missing={chosen && String(line?.cartons ?? "").trim() === ""}
         />
       </td>
-      <td className={`${LINE_CELL} text-ink-primary w-28 text-right ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} text-ink-primary w-24 text-right ${LINE_NUM}`}>
         <QuoteLineUnits units={units} unitsPerCarton={unitsPerCarton} />
       </td>
-      <td className={`${LINE_CELL} w-56`}>
-        <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} price={price} />
+      <td className={`${LINE_CELL} w-52`}>
+        <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} check={check} />
         {noPrice && <LineMissing text={QUOTE_FORM_LABELS.missing.price} />}
       </td>
+      <td className={`${LINE_CELL} w-28 text-right ${LINE_NUM}`}>
+        <FloorCell check={check} />
+      </td>
+      <td className={`${LINE_CELL} w-28 text-right ${LINE_NUM}`}>
+        <SuggestedCell check={check} />
+      </td>
       <td className={`${LINE_CELL} w-36`}>
-        <div className={LINE_BOX}>
-          <LinePriceReference
-            customerId={customerId}
-            sku={sku}
-            cartons={String(line?.cartons ?? "")}
-            cartonPrice={String(line?.cartonPrice ?? "")}
-          />
-        </div>
+        <VerdictCell check={check} sku={sku} quoteId={quoteId} renderAskCost={renderAskCost} />
       </td>
       <td
-        className={`${LINE_CELL} text-ink-primary w-36 text-right font-semibold whitespace-nowrap ${LINE_NUM}`}
+        className={`${LINE_CELL} text-ink-primary w-32 text-right font-semibold whitespace-nowrap ${LINE_NUM}`}
       >
         <span className={`${LINE_BOX} justify-end`}>
           {amount !== null ? (

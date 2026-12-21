@@ -1,6 +1,6 @@
-import { PRICING_MESSAGES as M } from "@/constants/labels-pricing-settings";
+import { SETTINGS_MESSAGES as M } from "@/constants/labels-settings";
 import { FREIGHT_BUDGET_SETTING_PERMISSIONS as P } from "@/constants/permissions";
-import { PRICING_API as A } from "@/constants/pricing-settings";
+import { FREIGHT_DISTANCE_API as A } from "@/constants/freight-distance";
 import { FREIGHT_DISTANCE_STATUS } from "@/constants/statuses";
 
 import { estimateInput, policyInput } from "@/features/freight-settings/distance-schemas";
@@ -18,7 +18,7 @@ import {
   validationFailed,
 } from "./mock-route-utils";
 import { MOCK_CARTON_SPEC } from "./mock-routes-carton-check-store";
-import { pricingGuard } from "./mock-routes-pricing";
+import { permissionGuard as pricingGuard } from "./mock-permission-guard";
 import { getWarehouseStore } from "./mock-warehouse-store";
 
 import type { DistancePolicy } from "@/features/freight-settings/distance-types";

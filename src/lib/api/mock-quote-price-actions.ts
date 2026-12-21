@@ -7,6 +7,7 @@
 import { supplementOf } from "./mock-quote-amendment-store";
 import { mergeAsksWaitingOn } from "./mock-quote-amendment-store";
 import { viDateTime } from "./mock-quote-money";
+import { anyBelowCost, measureNow } from "./mock-quote-price-margins";
 import { decide, pendingReview, refuseSelfReview, reviewText } from "./mock-quote-price-review";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { markSent, quoteGuards } from "./mock-quote-rules";
@@ -68,7 +69,26 @@ export function approveQuotePrice(
     refuseInvalid(
       `Báo giá ${quote.quoteNumber} có hiệu lực đến ${viDateTime(quote.validUntil)}, đã qua: đặt hạn hiệu lực mới trước khi gửi.`,
     );
+  // D1 (BE `approvePrice`): measured again on the approval day — a break with no cost now refuses it; one under its cost
+  // needs the note as its reason (BR-Q15).
+  const figures = measureNow(quote);
+  if (!figures)
+    refuse(
+      409,
+      "QUOTE_PRICING_NOT_READY",
+      `Báo giá ${quote.quoteNumber} có bậc giá chưa có giá vốn còn hiệu lực.`,
+    );
+  if (anyBelowCost(figures) && !note)
+    refuse(400, "QUOTE_BELOW_COST_REASON_REQUIRED", "Duyệt giá dưới giá vốn phải ghi lý do.", [
+      {
+        field: "note",
+        message: "Say why a price below cost is approved",
+        code: "QUOTE_BELOW_COST_REASON_REQUIRED",
+      },
+    ]);
   decide(quote, review, "APPROVED", actor, note);
+  review.noteToSales = body.noteToSales === true && note !== null;
+  review.approvedFigures = figures;
   // Khách thấy báo giá như Sale đã gửi: người gửi là người gửi duyệt (BE `Quote.send` lúc duyệt)
   return markSent(quote, review.submittedBy);
 }

@@ -16,16 +16,13 @@ import { withStaleRefetch } from "@/lib/api/stale-refetch";
 import { toast } from "@/components/shared/Toast";
 
 import {
-  approveQuotePrice,
   cancelQuote,
   convertQuote,
   createQuote,
-  rejectQuotePrice,
   reviseQuote,
   sendQuote,
   updateQuote,
   withdrawQuote,
-  withdrawQuotePriceReview,
 } from "./api";
 import { absorbMergeAsk, declineMergeAsk } from "./amendment-api";
 import { QUOTE_STALE_CODES } from "./errors";
@@ -73,9 +70,6 @@ export const useWithdrawQuote = staff(withdrawQuote, QUOTE_WITHDRAWAL_LABELS.suc
 export const useConvertQuote = staff(convertQuote, "Đã tạo đơn Nháp từ báo giá.", [
   QUERY_ROOTS.orders,
 ]);
-export const useApproveQuotePrice = staff(approveQuotePrice, T.approved);
-export const useRejectQuotePrice = staff(rejectQuotePrice, T.rejected);
-export const useWithdrawQuotePriceReview = staff(withdrawQuotePriceReview, T.withdrawn);
 
 /**
  * Flow audit 2026-12-03 §4.4, §4.5: gộp / từ chối yêu cầu gộp của khách — hộp yêu cầu báo giá đổi trạng thái gộp. Gộp vào

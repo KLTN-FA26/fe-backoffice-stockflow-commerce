@@ -18,28 +18,36 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { QUOTE_COPY } from "./copy";
 import { QuoteForm } from "./QuoteForm";
 
-function CreateContent() {
+import type { RenderAskCost } from "./form/LinePriceReference";
+
+/** "Xin giá vốn" of a line with no cost: P3's button, passed in by the page (this feature does not import it). */
+interface AskCostSlot {
+  renderAskCost?: RenderAskCost;
+}
+
+function CreateContent({ renderAskCost }: AskCostSlot) {
   const params = useSearchParams();
   return (
     <QuoteForm
       initialCustomerId={params.get("customerId") ?? undefined}
       initialQuickQuote={parseQuickQuote(params.get(QUICK_QUOTE_PARAM))}
+      renderAskCost={renderAskCost}
     />
   );
 }
 
-export function QuoteCreate() {
+export function QuoteCreate({ renderAskCost }: AskCostSlot = {}) {
   return (
     <PermissionBoundary
       permissions={[QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.create]}
       variant="detail"
     >
-      <CreateContent />
+      <CreateContent renderAskCost={renderAskCost} />
     </PermissionBoundary>
   );
 }
 
-function EditContent({ id }: { id: string }) {
+function EditContent({ id, renderAskCost }: { id: string } & AskCostSlot) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
   const query = useQuote(id, { enabled: canRead });
   // Breadcrumb ghi số báo giá thay cho UUID của đường dẫn, như trang chi tiết (WF-02 audit).
@@ -71,16 +79,16 @@ function EditContent({ id }: { id: string }) {
         back={back}
       />
     );
-  return <QuoteForm quote={query.data} />;
+  return <QuoteForm quote={query.data} renderAskCost={renderAskCost} />;
 }
 
-export function QuoteEdit({ id }: { id: string }) {
+export function QuoteEdit({ id, renderAskCost }: { id: string } & AskCostSlot) {
   return (
     <PermissionBoundary
       permissions={[QUOTE_PERMISSIONS.viewPage, QUOTE_PERMISSIONS.update]}
       variant="detail"
     >
-      <EditContent id={id} />
+      <EditContent id={id} renderAskCost={renderAskCost} />
     </PermissionBoundary>
   );
 }

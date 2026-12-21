@@ -12,26 +12,22 @@ import { ApiError } from "@/lib/api/error";
 
 import { toQuoteBody } from "./form-body";
 import {
-  customerPriceDtoSchema,
   customerSkuListDtoSchema,
   quoteCreditPositionSchema,
   quoteDtoSchema,
   quotePageDtoSchema,
   quoteStatusCountsDtoSchema,
-  standardPriceSuggestionSchema,
 } from "./schemas";
 
 import type { QuoteApiStatus } from "@/constants";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
-  CustomerPrice,
   CustomerSku,
   Quote,
   QuoteCreditPosition,
   QuoteFormOutput,
   QuoteRow,
   QuoteStatusCounts,
-  StandardPriceSuggestion,
 } from "./types";
 
 const QUOTES = "/quotes";
@@ -170,15 +166,6 @@ async function action(id: string, path: string, body: object): Promise<Quote> {
  * chiếu quá ngưỡng hoặc không có giá tham chiếu — màn hình đọc response để biết đã gửi khách hay gửi duyệt.
  */
 export const sendQuote = ({ id, version }: QuoteActionInput) => action(id, "sending", { version });
-/** 14 BR-10: Quản lý kinh doanh duyệt giá → báo giá gửi khách ngay (SENT). Người gửi duyệt không tự duyệt (403). */
-export const approveQuotePrice = ({ id, version, note }: QuoteActionInput & { note?: string }) =>
-  action(id, "price-approval", { version, ...(note?.trim() ? { note: note.trim() } : {}) });
-/** 14 BR-10: từ chối giá, lý do bắt buộc → báo giá trở về nháp sửa được. */
-export const rejectQuotePrice = ({ id, version, reason }: QuoteActionInput & { reason: string }) =>
-  action(id, "price-rejection", { version, reason });
-/** 14 BR-10: Sales rút lại yêu cầu duyệt giá để sửa báo giá (`sales-quotes:UPDATE`). */
-export const withdrawQuotePriceReview = ({ id, version }: QuoteActionInput) =>
-  action(id, "price-review-withdrawal", { version });
 export const reviseQuote = ({ id, version }: QuoteActionInput) =>
   action(id, "revision", { version });
 /**
@@ -209,45 +196,6 @@ export async function listCustomerSkus(
 ): Promise<CustomerSku[]> {
   const { data } = await api.get<unknown>("/customer-skus", { params: { customerId }, signal });
   return customerSkuListDtoSchema.parse(data);
-}
-
-/** Giá riêng của khách cho SKU; `null` = chưa có (404) → Sale phải nhập bậc giá. */
-export async function getCustomerPrice(
-  customerId: string,
-  sku: string,
-  signal?: AbortSignal,
-): Promise<CustomerPrice | null> {
-  try {
-    const { data } = await api.get<unknown>(
-      `/catalog/customer-prices/${encodeURIComponent(customerId)}/${encodeURIComponent(sku)}`,
-      { signal },
-    );
-    return customerPriceDtoSchema.parse(data);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
-
-/**
- * Giá chuẩn của quy cách SKU được làm từ đó (`GET /catalog/standard-prices/{sku}`, `catalog-standard-prices:READ`) — giá
- * gợi ý khi khách chưa có giá riêng (13 BR-04 sửa ngày 2026-11-26). `null` = quy cách chưa có giá chuẩn (404) hoặc người
- * dùng không được xem giá chuẩn (403): khi đó Sale nhập bậc giá như trước.
- */
-export async function getStandardPriceSuggestion(
-  variantSku: string,
-  signal?: AbortSignal,
-): Promise<StandardPriceSuggestion | null> {
-  try {
-    const { data } = await api.get<unknown>(
-      `/catalog/standard-prices/${encodeURIComponent(variantSku)}`,
-      { signal },
-    );
-    return standardPriceSuggestionSchema.parse(data);
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 403)) return null;
-    throw error;
-  }
 }
 
 const conversationRefSchema = z.object({ items: z.array(z.object({ id: z.string() })) });

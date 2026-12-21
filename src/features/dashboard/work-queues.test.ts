@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { WORK_QUEUE_LIMITS } from "@/constants/dashboard";
+
 import { isUnpagedRow } from "./work-queue-row";
 import { workQueueCards, workQueueHref, workQueueRequestParams } from "./work-queues";
 
@@ -31,6 +33,9 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "production-drafts": { tab: "all", status: "DRAFT" },
   // Soát luồng L5: tab "Cần lập" của trang Đơn sản xuất (cùng các dòng `shortBatches` mà bản tóm tắt đếm)
   "po-needed": { tab: "batches" },
+  // Giá vốn / bộ khuôn: màn giữ `expiringWithinDays` của BE ở khoá URL `expiring`
+  "cost-sheets-expiring": { expiring: "7" },
+  "plate-sets-expiring": { expiring: "30" },
 };
 
 describe.each(PROFILES)(
@@ -167,6 +172,7 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
         { state: "AWAITING_CUSTOMER" },
       ],
       ["design-review-rounds", "/design-review-rounds", { status: "WAITING" }],
+      ["plate-sets-expiring", "/plate-sets", { expiringWithinDays: "30" }],
     ]);
     // Hai hàng của soát luồng đọc bản tóm tắt của BE (`total`, `total - awaitingShippingWarehouse`), còn lại trang cỡ 1
     const summaries: Record<string, string> = {
@@ -216,5 +222,54 @@ describe("kho và sản xuất — chỉ hàng có màn lọc đúng tham số v
     // Soát luồng: chỉ người lập được đơn sản xuất / ra lệnh xuất kho
     expect(codes("po-needed")).toContain("production-orders:CREATE");
     expect(codes("batches-releasable")).toEqual(["sales-order-releases:UPDATE"]);
+  });
+});
+
+describe("đợt báo giá theo giá vốn — đếm bằng danh sách của màn đích (BE không có lệnh đếm riêng)", () => {
+  const find = (profile: (typeof PROFILES)[number], key: string) =>
+    rowsOf(profile).find((row) => row.key === key) as WorkQueueRow;
+
+  it("Kế toán: chờ giá vốn (OPEN) và phần quá hạn của nó, giá vốn sắp hết hạn", () => {
+    const open = find("finance", "cost-requests-open");
+    const overdue = find("finance", "cost-requests-overdue");
+    const expiring = find("finance", "cost-sheets-expiring");
+    expect([open.path, open.params]).toEqual(["/cost-requests", { status: "OPEN" }]);
+    expect(overdue.params).toEqual({ status: "OPEN", overdue: "true" });
+    expect(workQueueHref(open)).toBe("/admin/cost-requests?status=OPEN");
+    expect(workQueueHref(overdue)).toBe("/admin/cost-requests?status=OPEN&overdue=true");
+    expect([expiring.path, expiring.params]).toEqual(["/cost-sheets", { expiringWithinDays: "7" }]);
+    expect(workQueueHref(expiring)).toBe("/admin/cost-sheets?expiring=7");
+    // Người nhập / gia hạn giá vốn — Sale đọc được hàng chờ nhưng không có CREATE
+    expect(open.permissions).toEqual(["sales-cost-requests:READ", "sales-cost-sheets:CREATE"]);
+    expect(expiring.permissions).toEqual([
+      "sales-cost-sheets:VIEW_PAGE",
+      "sales-cost-sheets:READ",
+      "sales-cost-sheets:CREATE",
+    ]);
+  });
+
+  it("Quản lý kinh doanh: giá vốn sắp hết hạn với quyền của trang (chỉ theo dõi)", () => {
+    const expiring = find("sales-lead", "cost-sheets-expiring");
+    expect(expiring.params).toEqual({ expiringWithinDays: "7" });
+    expect(expiring.permissions).toEqual(["sales-cost-sheets:VIEW_PAGE", "sales-cost-sheets:READ"]);
+  });
+
+  it("Điều phối sản xuất: khuôn sắp hết hạn, đòi cả quyền gia hạn / làm lại", () => {
+    const plates = find("operations", "plate-sets-expiring");
+    expect(workQueueHref(plates)).toBe("/admin/plate-sets?expiring=30");
+    expect(plates.permissions).toEqual([
+      "production-plate-sets:VIEW_PAGE",
+      "production-plate-sets:READ",
+      "production-plate-sets:UPDATE",
+    ]);
+  });
+
+  it("số ngày trên nhãn khớp số ngày gửi BE", () => {
+    expect(find("finance", "cost-sheets-expiring").label).toContain(
+      `≤ ${WORK_QUEUE_LIMITS.costSheetExpiringDays} ngày`,
+    );
+    expect(find("operations", "plate-sets-expiring").label).toContain(
+      `≤ ${WORK_QUEUE_LIMITS.plateSetExpiringDays} ngày`,
+    );
   });
 });

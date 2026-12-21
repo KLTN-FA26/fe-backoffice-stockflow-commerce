@@ -1,7 +1,7 @@
 "use client";
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
-import { formatDecimal } from "@/lib/format";
+import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
 import { formatMoney } from "@/lib/format/money";
 import { cn } from "@/lib/utils";
 
@@ -10,18 +10,15 @@ import { MONO } from "../copy";
 import type { PriceCheckLine, PriceCheckTier } from "@/features/quote/types";
 
 const S = QUOTE_PRICE_REVIEW_LABELS.section;
-const L = QUOTE_PRICE_REVIEW_LABELS;
 const TH = "px-3 py-2 font-medium";
 const TD = "px-3 py-1.5 align-top";
 const NUM = `${TD} text-right ${MONO}`;
 
-/** "12,5%" thấp hơn; số âm = cao hơn giá tham chiếu (không bao giờ cần duyệt). */
-function discountText(tier: PriceCheckTier): string {
-  if (tier.discountPercent == null) return "—";
-  return tier.discountPercent < 0
-    ? S.above(formatDecimal(-tier.discountPercent, 2))
-    : `${formatDecimal(tier.discountPercent, 2)}%`;
-}
+const money = (value: number | null) => (value == null ? "—" : formatMoney(value, "VND"));
+
+/** The verdict's words; a value the screen does not know yet reads "—". */
+const verdictText = (tier: PriceCheckTier) =>
+  tier.verdict === "UNKNOWN" ? "—" : PRICE_CHECK_VERDICT_LABELS[tier.verdict];
 
 /** Dòng cần duyệt lên đầu bảng (bo-09), giữ thứ tự dòng trong mỗi nhóm. */
 export function orderedForReview(lines: readonly PriceCheckLine[]): PriceCheckLine[] {
@@ -31,8 +28,8 @@ export function orderedForReview(lines: readonly PriceCheckLine[]): PriceCheckLi
 }
 
 /**
- * Bảng kiểm tra giá (14 BR-10): mỗi bậc của mỗi dòng với giá tham chiếu, nguồn ("Giá riêng của khách" / "Giá chuẩn"),
- * phần trăm thấp hơn và có phải duyệt không. Số đọc nguyên từ BE (`priceCheck` của nháp, hoặc `priceReview.lines` lúc
+ * Bảng kiểm tra giá (ADR-0021): mỗi bậc của mỗi dòng với giá sàn, giá đề xuất của khung giá (từ giá vốn — Sale không
+ * thấy giá vốn) và có phải duyệt không. Số đọc nguyên từ BE (`priceCheck` của nháp, hoặc `priceReview.lines` lúc
  * gửi duyệt) — FE không tự tính. Bậc cần duyệt được tô và ghi "Cần duyệt" bằng chữ.
  */
 export function PriceCheckTable({
@@ -63,13 +60,13 @@ export function PriceCheckTable({
               {S.priceHeader}
             </th>
             <th scope="col" className={`${TH} text-right`}>
-              {S.referenceHeader}
-            </th>
-            <th scope="col" className={TH}>
-              {S.sourceHeader}
+              {S.floorHeader}
             </th>
             <th scope="col" className={`${TH} text-right`}>
-              {S.discountHeader}
+              {S.suggestedHeader}
+            </th>
+            <th scope="col" className={TH}>
+              {S.verdictHeader}
             </th>
             <th scope="col" className={TH}>
               {S.statusHeader}
@@ -96,18 +93,10 @@ export function PriceCheckTable({
                   )}
                 </td>
                 <td className={NUM}>≥ {tier.minQuantity}</td>
-                <td className={NUM}>{formatMoney(tier.unitPrice, "VND")}</td>
-                <td className={NUM}>
-                  {tier.referencePrice != null ? formatMoney(tier.referencePrice, "VND") : "—"}
-                </td>
-                <td className={TD}>
-                  {tier.source ? (
-                    L.source[tier.source]
-                  ) : (
-                    <span className="text-ink-tertiary">{L.noReference}</span>
-                  )}
-                </td>
-                <td className={NUM}>{discountText(tier)}</td>
+                <td className={NUM}>{money(tier.unitPrice)}</td>
+                <td className={NUM}>{money(tier.floorUnitPrice)}</td>
+                <td className={NUM}>{money(tier.suggestedUnitPrice)}</td>
+                <td className={TD}>{verdictText(tier)}</td>
                 <td className={TD}>
                   {approved && tier.needsApproval ? (
                     <span className="text-positive-ink font-medium">{S.approved}</span>

@@ -1,34 +1,26 @@
 "use client";
 
-import { useState } from "react";
-
 import { QUOTE_PRICE_REVIEW_LABELS, QUOTE_PRICE_REVIEW_LIMITS } from "@/constants";
-
-import { ApiError } from "@/lib/api/error";
-
 import {
-  useApproveQuotePrice,
   useRejectQuotePrice,
   useWithdrawQuotePriceReview,
-} from "@/features/quote/mutations";
-
+} from "@/features/quote/price-review-mutations";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
-import { QuoteMergeError } from "../amendment/QuoteMergeError";
+import { ApprovePriceDialog } from "./ApprovePriceDialog";
+import { closesReviewDialog } from "./price-review-errors";
 
 import type { Quote } from "@/features/quote/types";
 
 const L = QUOTE_PRICE_REVIEW_LABELS;
-const MAX = QUOTE_PRICE_REVIEW_LIMITS.noteMax;
 
 export type PriceReviewDialog = "approvePrice" | "rejectPrice" | "withdrawPriceReview" | null;
 
 /**
- * Ba hộp thoại duyệt giá (14 BR-10), gửi kèm `version` đang hiển thị: duyệt (ghi chú không bắt buộc, ≤ 500 ký tự) → báo
- * giá gửi khách ngay; từ chối (lý do bắt buộc, ≤ 500 ký tự) → về nháp; rút lại (Sales) → về nháp. Lỗi hiện trong hộp
- * thoại; lỗi dữ liệu cũ tải lại báo giá (mutation).
+ * The three price review dialogs (14 BR-10, B2.3), each sending the `version` on screen: approve (`ApprovePriceDialog`:
+ * note required below cost, `noteToSales`) → sent to the customer; reject (reason required, ≤ 500, BE
+ * `PriceRejection`) → the draft is Sales' again; withdraw (Sales) → the draft is Sales' again. The four-eyes rule (the
+ * submitter decides nothing, BE 403 QUOTE_PRICE_REVIEW_SELF) is gated by the lifecycle and answered by the BE's message.
  */
 export function PriceReviewDialogs({
   quote,
@@ -41,70 +33,41 @@ export function PriceReviewDialogs({
   onClose: () => void;
   onError: (error: unknown) => void;
 }) {
-  const [mergeError, setMergeError] = useState<unknown>(null);
-  const [note, setNote] = useState("");
-  const approve = useApproveQuotePrice();
   const reject = useRejectQuotePrice();
   const withdraw = useWithdrawQuotePriceReview();
   const target = { id: quote.id, version: quote.version };
-  const close = () => {
-    setMergeError(null);
-    setNote("");
-    onClose();
-  };
   const callbacks = {
-    onSuccess: close,
+    onSuccess: onClose,
     onError: (error: unknown) => {
-      if (error instanceof ApiError && error.code === "QUOTE_MERGE_ASK_PENDING")
-        setMergeError(error);
-      else onError(error);
+      if (closesReviewDialog(error)) onClose();
+      onError(error);
     },
   };
 
   return (
     <>
-      <ConfirmDialog
+      <ApprovePriceDialog
+        quote={quote}
         open={open === "approvePrice"}
-        onOpenChange={(next) => !next && close()}
-        title={L.approveDialog.title}
-        description={L.approveDialog.description}
-        confirmLabel={L.approveDialog.confirm}
-        variant="default"
-        loading={approve.isPending}
-        closeOnConfirm={false}
-        error={mergeError ? <QuoteMergeError error={mergeError} quoteId={quote.id} /> : undefined}
-        confirmDisabled={note.length > MAX}
-        onConfirm={() => approve.mutate({ ...target, note }, callbacks)}
-      >
-        <div className="space-y-1">
-          <Label htmlFor="price-approval-note" className="text-ink-secondary text-xs font-medium">
-            {L.approveDialog.noteLabel}
-          </Label>
-          <Textarea
-            id="price-approval-note"
-            rows={3}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-          {note.length > MAX && <p className="text-danger text-xs">{L.noteTooLong}</p>}
-        </div>
-      </ConfirmDialog>
+        onClose={onClose}
+        onError={onError}
+      />
       <ConfirmDialog
         open={open === "rejectPrice"}
-        onOpenChange={(next) => !next && close()}
+        onOpenChange={(next) => !next && onClose()}
         title={L.rejectDialog.title}
         description={L.rejectDialog.description}
         confirmLabel={L.rejectDialog.confirm}
         requireReason
         reasonLabel={L.rejectDialog.reasonLabel}
-        reasonMaxLength={MAX}
+        reasonMaxLength={QUOTE_PRICE_REVIEW_LIMITS.noteMax}
         loading={reject.isPending}
         closeOnConfirm={false}
         onConfirm={(reason) => reject.mutate({ ...target, reason: reason ?? "" }, callbacks)}
       />
       <ConfirmDialog
         open={open === "withdrawPriceReview"}
-        onOpenChange={(next) => !next && close()}
+        onOpenChange={(next) => !next && onClose()}
         title={L.withdrawDialog.title}
         description={L.withdrawDialog.description}
         confirmLabel={L.withdrawDialog.confirm}

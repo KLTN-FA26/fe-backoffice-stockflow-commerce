@@ -4,10 +4,15 @@
  * hết cho số cái / thùng; không chia hết thì gợi ý hai giá gần nhất chia hết. Thuần — chỉ để xem trước, BE kiểm lại.
  */
 
-import { linePriceVerdict, tierPrice } from "./selectors";
+import { PRICE_CHECK_NOT_READY_VERDICTS } from "@/constants/quote-costing";
 
-import type { LinePriceVerdict, PriceReferences } from "./selectors";
-import type { QuoteTier } from "./types";
+import { tierPrice } from "./selectors";
+
+import type { LinePriceVerdict } from "./selectors";
+import type { PriceCheckLineRequest, PriceCheckTierResponse, QuoteTier } from "./types";
+
+/** One line as the price check sends it (BE `PriceCheckRequests.LineRequest`). */
+export type PriceCheckFormLine = PriceCheckLineRequest;
 
 /** Giá một cái của giá một thùng (có thể lẻ khi chưa chia hết); null khi chưa biết cái / thùng. */
 export function unitPriceOfCarton(
@@ -38,34 +43,30 @@ export function divisibleCartonPrices(
   return { lower: lower > 0 ? lower : null, upper: lower + unitsPerCarton };
 }
 
-/**
- * Giá một thùng theo giá tham chiếu ở đúng số thùng của dòng (F6: tham chiếu giữ bậc) — cho nút "Dùng giá gợi ý". null khi
- * chưa biết cái / thùng hoặc số thùng dưới bậc đầu của tham chiếu (không có giá ở số thùng đó).
- */
-export function referenceCartonPrice(
-  tiers: readonly QuoteTier[],
-  cartons: number,
-  unitsPerCarton: number | null | undefined,
-): number | null {
-  if (!unitsPerCarton) return null;
-  const unit = tierPrice(tiers, cartons);
-  return unit === null ? null : Math.round(unit * unitsPerCarton);
-}
+const NOT_READY: readonly string[] = PRICE_CHECK_NOT_READY_VERDICTS;
+
+/** BE `QuoteFloorCheck.Verdict.notReady`: no band to price the break from — the send answers 409. */
+export const isNotReadyVerdict = (verdict: string) => NOT_READY.includes(verdict);
 
 /**
- * Kiểm giá xem trước của một dòng giá thùng (14 BR-10, F6): đọc như một bậc bắt đầu từ chính số thùng của dòng, so với
- * giá tham chiếu ở số thùng đó (BE `QuotePriceCheck`). Chưa biết cái / thùng hoặc số thùng thì "kiểm khi gửi".
+ * The form's verdict of one break from the BE's (ADR-0021, `QuoteFloorCheck`, as Sales read it): within the band, or not
+ * priced yet but with a cost (the BE saves the suggestion) → ok; below the floor → needs the Sales Manager; no band → no
+ * price (the send is refused, 409 QUOTE_PRICING_NOT_READY); a verdict this screen does not know → unknown.
  */
-export function cartonPriceVerdict(
-  cartonPrice: number,
-  cartons: number,
-  unitsPerCarton: number | null | undefined,
-  references: PriceReferences,
-  thresholdPercent: number,
-): LinePriceVerdict {
-  const unitPrice = unitPriceOfCarton(cartonPrice, unitsPerCarton);
-  if (unitPrice === null || !Number.isInteger(cartons) || cartons < 1) return "unknown";
-  return linePriceVerdict([{ minQuantity: cartons, unitPrice }], references, thresholdPercent);
+export function verdictOfCheck(verdict: string): LinePriceVerdict {
+  if (verdict === "AT_OR_ABOVE_SUGGESTED" || verdict === "DISCRETION" || verdict === "NOT_PRICED")
+    return "ok";
+  if (verdict === "BELOW_FLOOR") return "needsApproval";
+  return isNotReadyVerdict(verdict) ? "noPrice" : "unknown";
+}
+
+const RANK: Record<LinePriceVerdict, number> = { needsApproval: 0, noPrice: 1, unknown: 2, ok: 3 };
+
+/** A line's verdict is its worst break's: below the floor first, then no cost, then unknown. */
+export function lineVerdictOf(tiers: readonly Pick<PriceCheckTierResponse, "verdict">[]) {
+  return tiers
+    .map((tier) => verdictOfCheck(tier.verdict))
+    .reduce<LinePriceVerdict>((worst, next) => (RANK[next] < RANK[worst] ? next : worst), "ok");
 }
 
 /** Một dòng của form như form giữ (chuỗi ô nhập). */
@@ -89,40 +90,52 @@ export function legacyTiersOf(line: FormLinePrice): QuoteTier[] {
 }
 
 /**
- * Kiểm giá xem trước của một dòng trên form: giá một thùng (F3), không có thì bậc giá cũ của dòng; chưa có giá nào thì
- * "chưa có giá".
+ * A form line as the price check sends it, exactly as the save would price it (`toQuoteBody`): the carton price typed →
+ * one break at the line's cartons; none typed but the line's old tiers (kept by the save) → those breaks at their carton
+ * price (unit × units per carton); none at all → one unpriced break, which the BE reads for its suggestion. null while
+ * the cartons are not a whole number ≥ 1.
  */
-export function formLineVerdict(
+export function formLinePrice(
+  sku: string,
   line: FormLinePrice,
-  unitsPerCarton: number | null | undefined,
-  references: PriceReferences,
-  thresholdPercent: number,
-): LinePriceVerdict {
+  unitsPerCarton?: number | null,
+): PriceCheckFormLine | null {
+  const cartons = whole(line.cartons);
+  if (cartons === null || cartons < 1) return null;
   const price = whole(line.cartonPrice);
-  if (price !== null && price > 0)
-    return cartonPriceVerdict(
-      price,
-      whole(line.cartons) ?? 0,
-      unitsPerCarton,
-      references,
-      thresholdPercent,
-    );
-  const tiers = legacyTiersOf(line);
-  return tiers.length ? linePriceVerdict(tiers, references, thresholdPercent) : "noPrice";
+  if (price !== null && price > 0) return { sku, cartons, cartonPrice: price };
+  const legacy = legacyTiersOf(line);
+  if (legacy.length > 0 && unitsPerCarton)
+    return {
+      sku,
+      cartons,
+      cartonPrice: null,
+      tiers: legacy.map((tier) => ({
+        cartons: tier.minQuantity,
+        cartonPrice: tier.unitPrice * unitsPerCarton,
+      })),
+    };
+  return { sku, cartons, cartonPrice: null };
 }
 
 /**
- * Tiền hàng xem trước của một dòng: thùng × giá thùng (F3); dòng cũ: thùng × cái / thùng × đơn giá theo bậc. null khi chưa
- * tính được (thiếu giá, dưới bậc đầu, chưa biết cái / thùng).
+ * Tiền hàng xem trước của một dòng: thùng × giá thùng (F3); dòng cũ: thùng × cái / thùng × đơn giá theo bậc; ô giá trống
+ * mà BE có giá đề xuất (`suggestedCartonPrice`) thì thùng × giá đó — đúng số BE lưu (`QuoteService.suggestedTiers`).
+ * null khi chưa tính được.
  */
 export function formLineAmount(
   line: FormLinePrice,
   unitsPerCarton: number | null | undefined,
+  suggestedCartonPrice: number | null = null,
 ): number | null {
   const cartons = whole(line.cartons);
   if (cartons === null || cartons < 1) return null;
   const price = whole(line.cartonPrice);
   if (price !== null && price > 0) return cartons * price;
-  const unit = tierPrice(legacyTiersOf(line), cartons);
-  return unit === null || !unitsPerCarton ? null : cartons * unitsPerCarton * unit;
+  const legacy = legacyTiersOf(line);
+  if (legacy.length > 0) {
+    const unit = tierPrice(legacy, cartons);
+    return unit === null || !unitsPerCarton ? null : cartons * unitsPerCarton * unit;
+  }
+  return suggestedCartonPrice !== null ? cartons * suggestedCartonPrice : null;
 }

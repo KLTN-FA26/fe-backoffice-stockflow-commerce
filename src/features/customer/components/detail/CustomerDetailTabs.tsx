@@ -4,11 +4,13 @@ import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import {
   CREDIT_PROFILE_PERMISSIONS,
+  CUSTOMER_HISTORY_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   ORDER_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
+import { CUSTOMER_HISTORY_LABELS } from "@/constants/labels-customer-history";
 import { CUSTOMER_CREDIT_LABELS } from "@/constants/labels-payment-credit";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
@@ -36,6 +38,7 @@ const TABS = [
   "payment-schedule",
   "quotes",
   "orders",
+  "sales-history",
   "credits",
   "portal",
   "history",
@@ -49,6 +52,7 @@ const LABEL: Record<TabKey, string> = {
   "payment-schedule": PAYMENT_SCHEDULE_COPY.tab,
   quotes: CUSTOMER_DOCUMENTS_COPY.quotes.tab,
   orders: CUSTOMER_DOCUMENTS_COPY.orders.tab,
+  "sales-history": CUSTOMER_HISTORY_LABELS.tab,
   credits: CUSTOMER_CREDIT_LABELS.tab,
   portal: "Lời mời portal",
   history: "Lịch sử trạng thái",
@@ -64,11 +68,14 @@ export function CustomerDetailTabs({
   customer,
   can,
   creditsSlot,
+  salesHistorySlot,
 }: {
   customer: Customer;
   can: (permission: PermissionCode) => boolean;
   /** P8 (docs 15 §5.6): khoản trừ của khách — do chỗ ghép truyền vào (feature không import chéo `features/payment`). */
   creditsSlot?: (customerId: string) => ReactNode;
+  /** B3.2: lịch sử bán của khách (`features/customer-history`) — do chỗ ghép truyền vào, như `creditsSlot`. */
+  salesHistorySlot?: (customerId: string) => ReactNode;
 }) {
   // Tab không có quyền xem thì ẩn (B12). Báo giá / đơn của khách: BE `GET /quotes`, `GET /orders` lọc `customerId`.
   // Lịch sử phụ trách: cần `customer-sales-owners:READ`; BE chưa có endpoint (`null`) → ẩn tab.
@@ -80,6 +87,8 @@ export function CustomerDetailTabs({
     "payment-schedule": can(PAYMENT_SCHEDULE_PERMISSIONS.read),
     quotes: can(QUOTE_PERMISSIONS.read),
     orders: can(ORDER_PERMISSIONS.read),
+    // B3.2: `sales-customer-history:READ` (Sale khách mình, QLKD, Kế toán, Admin; V20270420002410). UI-only, BE kiểm lại.
+    "sales-history": !!salesHistorySlot && can(CUSTOMER_HISTORY_PERMISSIONS.read),
     // P8: đọc khoản trừ = `payment-refunds:READ` (Kế toán, Sale, QLKD — hợp đồng API P8 §I). UI-only, BE kiểm lại.
     credits: !!creditsSlot && can(PAYMENT_REFUND_PERMISSIONS.read),
     portal: canViewInvitation(can),
@@ -126,6 +135,7 @@ export function CustomerDetailTabs({
         {current === "payment-schedule" && <PaymentScheduleCard customerId={customer.customerId} />}
         {current === "quotes" && <CustomerQuotesTab customerId={customer.customerId} />}
         {current === "orders" && <CustomerOrdersTab customerId={customer.customerId} />}
+        {current === "sales-history" && salesHistorySlot?.(customer.customerId)}
         {current === "credits" && creditsSlot?.(customer.customerId)}
         {current === "portal" && (
           <InvitationCard

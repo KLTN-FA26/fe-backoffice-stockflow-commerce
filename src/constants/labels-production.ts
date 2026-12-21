@@ -606,6 +606,8 @@ export const PRODUCTION_TOAST_MESSAGES = {
 
 /** Mã lỗi BE (`ProducerService`, `ProductionOrderService`, `ProductionSampleService`, dispatch) → tiếng Việt. */
 export const PRODUCTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  // `ProductionOrderService.plates` (quote round): the line's plate set changed since the screen read it.
+  PLATE_SET_STATE_INVALID: "Bộ khuôn vừa đổi, đã tải lại.",
   // FE-02 §B11: đơn vị đã khai cách in mà không in được dòng nào (câu có liệt kê dòng ở `PRODUCER_PRINT_METHOD_LABELS`).
   PRODUCER_PRINT_METHOD_NOT_DECLARED:
     "Đơn vị sản xuất không in được cách in của các dòng này — chọn đơn vị khác.",

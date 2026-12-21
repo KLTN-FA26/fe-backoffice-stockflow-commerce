@@ -3,6 +3,10 @@
  * form và luôn ghi rõ "tạm tính"; số chốt luôn đọc lại từ `proposed` / `accepted` của BE.
  */
 
+import { PLATE_FEE_REASON_LABELS } from "@/constants/labels-quote-costing";
+import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
+import { PRICE_CHECK_NOT_READY_VERDICTS } from "@/constants/quote-costing";
+
 import type { CustomerApiStatus } from "@/constants";
 import type { Quote, QuoteLine, QuoteTier, QuoteTotals, QuoteTransition } from "./types";
 
@@ -99,16 +103,66 @@ export function unpricedPlateFees(quote: Pick<Quote, "fees">): number {
   return quote.fees.filter((fee) => fee.kind === "PLATE_FEE" && fee.amount == null).length;
 }
 
+type PriceCheck = NonNullable<Quote["priceCheck"]>;
+
+/** The live price check of a draft, or null (none, or frozen: sent, or a review waiting). */
+const liveCheck = (check: Quote["priceCheck"] | null | undefined): PriceCheck | null =>
+  check && !check.snapshot ? check : null;
+
+const PLATE_REASONS: Readonly<Record<string, string>> = PLATE_FEE_REASON_LABELS;
+
+/** A plate fee's reason in words; one this screen does not know (UNKNOWN) reads as "not enough cost to send". */
+export const plateFeeReasonLabel = (reason: string | null | undefined): string =>
+  (reason ? PLATE_REASONS[reason] : undefined) ?? QUOTE_FORM_PRICING_LABELS.send.blockNotReadyOther;
+
+/** Plate fees the BE cannot decide on the live check (`decision` NOT_READY): no remake cost, no cost, no set. */
+export function notReadyPlateFees(check: Quote["priceCheck"] | null | undefined) {
+  return (liveCheck(check)?.plateFees ?? []).filter((fee) => fee.decision === "NOT_READY");
+}
+
+/** Lines with a break that has no band to price it from (NO_COST / COST_EXPIRED / BELOW_LOWEST_BREAK). */
+export function linesWithoutCost(check: Quote["priceCheck"] | null | undefined): number {
+  const notReady: readonly string[] = PRICE_CHECK_NOT_READY_VERDICTS;
+  return (liveCheck(check)?.lines ?? []).filter((line) =>
+    line.tiers.some((tier) => notReady.includes(tier.verdict)),
+  ).length;
+}
+
+/**
+ * Why a draft's live check is not ready (BE `requirePricingReady`, 409 QUOTE_PRICING_NOT_READY), telling the two causes
+ * apart: lines with no cost, and plate fees that cannot be decided (each with its reason). Null when ready or frozen.
+ */
+export function pricingNotReadyReason(
+  check: Quote["priceCheck"] | null | undefined,
+): string | null {
+  const live = liveCheck(check);
+  if (!live || live.ready) return null;
+  const L = QUOTE_FORM_PRICING_LABELS.send;
+  const parts = [
+    linesWithoutCost(live) > 0 ? L.blockNotReady : null,
+    ...notReadyPlateFees(live).map((fee) =>
+      L.blockPlateNotReady(fee.sku, plateFeeReasonLabel(fee.reason)),
+    ),
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? parts.join(" · ") : L.blockNotReadyOther;
+}
+
 /**
  * Lý do chưa gửi được (BE QUOTE_PLATE_FEE_MISSING / QUOTE_NOT_PRICED / QUOTE_TAX_CLASS_MISSING / hạn đã qua) —
  * báo ngay trên nút.
  */
 export function sendBlockReason(
-  quote: Pick<Quote, "fees" | "priced" | "validUntil"> & {
-    lines: readonly Pick<QuoteLine, "lineNo" | "sku" | "taxRate">[];
-  },
+  quote: Pick<Quote, "fees" | "priced" | "validUntil"> &
+    Partial<Pick<Quote, "priceCheck">> & {
+      lines: readonly Pick<QuoteLine, "lineNo" | "sku" | "taxRate">[];
+    },
 ): string | null {
   if (unpricedPlateFees(quote) > 0) return "Chưa nhập phí khuôn — sửa báo giá để nhập";
+  // ADR-0021 (BE `requirePricingReady`, 409 QUOTE_PRICING_NOT_READY): a break or a plate fee with no cost to price it.
+  // Lines with no cost and plate fees that cannot be decided are told apart (a retired set with no remake cost is not
+  // "a line without a cost").
+  const notReady = pricingNotReadyReason(quote.priceCheck);
+  if (notReady) return notReady;
   if (!quote.priced) return "Còn dòng chưa có giá";
   // BE `Quote.send`: dòng / phí chưa có thuế suất → 409 QUOTE_TAX_CLASS_MISSING.
   const noTaxLine = quote.lines.find((line) => line.taxRate == null);
@@ -146,84 +200,8 @@ export function isPriceReviewSubmitter(
   return !!review.submittedBy && review.submittedBy.toLowerCase() === userId.toLowerCase();
 }
 
-/**
- * Giá tham chiếu của một dòng mà form đang biết (14 BR-10, BE `QuotePriceCheck`): `own` = bậc giá riêng của khách cho SKU,
- * `standard` = bậc giá chuẩn của quy cách. `null` = biết chắc là không có; `undefined` = chưa biết (đang tải, lỗi, không
- * được xem giá chuẩn, hoặc không cần hỏi vì đã có giá riêng).
- */
-export interface PriceReferences {
-  own: readonly QuoteTier[] | null | undefined;
-  standard: readonly QuoteTier[] | null | undefined;
-}
-
-/**
- * Kết quả xem trước của một bậc giá: `ok` = đạt, `over` = thấp hơn tham chiếu quá ngưỡng (cần duyệt), `noReference` = không
- * có giá tham chiếu ở bậc này (cần duyệt), `unknown` = form chưa đủ dữ liệu để nói (BE kiểm khi gửi).
- */
-export type TierPriceVerdict =
-  | {
-      kind: "ok" | "over";
-      referencePrice: number;
-      source: "CUSTOMER_PRICE" | "STANDARD_PRICE";
-      /** Dương = thấp hơn tham chiếu, âm = cao hơn; 2 chữ số thập phân như BE. */
-      discountPercent: number;
-    }
-  | { kind: "noReference" }
-  | { kind: "unknown" };
-
-/**
- * Xem trước luật duyệt giá cho MỘT bậc, đúng cách BE `QuotePriceCheck.of` tính: bậc đọc ở chính số thùng bắt đầu của nó;
- * tham chiếu là giá riêng của khách ở số thùng đó, không có thì giá chuẩn của quy cách; cần duyệt khi
- * (tham chiếu − giá) × 100 > ngưỡng × tham chiếu, hoặc không có tham chiếu. Giá cao hơn tham chiếu luôn đạt. Chỉ để XEM
- * TRƯỚC — BE quyết định lại lúc gửi.
- */
-export function checkTierPrice(
-  tier: QuoteTier,
-  references: PriceReferences,
-  thresholdPercent: number,
-): TierPriceVerdict {
-  if (references.own === undefined) return { kind: "unknown" };
-  const fromOwn = references.own ? tierPrice(references.own, tier.minQuantity) : null;
-  let referencePrice = fromOwn;
-  let source: "CUSTOMER_PRICE" | "STANDARD_PRICE" = "CUSTOMER_PRICE";
-  if (referencePrice === null) {
-    // Không có giá riêng ở bậc này → BE lấy giá chuẩn; form chưa hỏi giá chuẩn thì chưa nói được.
-    if (references.standard === undefined) return { kind: "unknown" };
-    referencePrice = references.standard ? tierPrice(references.standard, tier.minQuantity) : null;
-    source = "STANDARD_PRICE";
-  }
-  if (referencePrice === null || referencePrice <= 0) return { kind: "noReference" };
-  const below = (referencePrice - tier.unitPrice) * 100;
-  return {
-    kind: below > thresholdPercent * referencePrice ? "over" : "ok",
-    referencePrice,
-    source,
-    discountPercent: Math.round((below / referencePrice) * 100) / 100,
-  };
-}
-
-/** Kết luận xem trước của một dòng báo giá trên form. */
+/** Kết luận xem trước của một dòng báo giá trên form (từ kiểm giá của BE, `verdictOfCheck`). */
 export type LinePriceVerdict = "ok" | "needsApproval" | "unknown" | "noPrice";
-
-/**
- * Gộp kết quả các bậc của một dòng: có bậc cần duyệt (thấp quá ngưỡng / không tham chiếu) → `needsApproval`; còn bậc chưa
- * biết → `unknown`. Dòng bỏ trống bậc giá thì BE tự lấy giá riêng / giá chuẩn (13 BR-04 / BR-05) — đạt khi có giá đó,
- * `noPrice` khi không có, `unknown` khi chưa biết.
- */
-export function linePriceVerdict(
-  tiers: readonly QuoteTier[],
-  references: PriceReferences,
-  thresholdPercent: number,
-): LinePriceVerdict {
-  if (tiers.length === 0) {
-    if (references.own) return "ok";
-    if (references.own === undefined || references.standard === undefined) return "unknown";
-    return references.standard ? "ok" : "noPrice";
-  }
-  const verdicts = tiers.map((tier) => checkTierPrice(tier, references, thresholdPercent).kind);
-  if (verdicts.some((kind) => kind === "over" || kind === "noReference")) return "needsApproval";
-  return verdicts.some((kind) => kind === "unknown") ? "unknown" : "ok";
-}
 
 /**
  * Kiểm giá hiển thị cho bản đang xem (14 BR-10; soát luồng VPS 03/12, lỗi 11) — một chỗ cho header, bảng dòng và khung

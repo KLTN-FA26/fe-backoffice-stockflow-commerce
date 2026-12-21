@@ -1,0 +1,131 @@
+"use client";
+
+import { History } from "lucide-react";
+
+import { CUSTOMER_HISTORY_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
+import {
+  CUSTOMER_HISTORY_LABELS,
+  CUSTOMER_HISTORY_MAX_SKUS,
+  CUSTOMER_HISTORY_PAGE_SIZES,
+} from "@/constants/labels-customer-history";
+import { usePermissionChecker } from "@/lib/auth/components/Can";
+import { useCustomerSkus } from "@/lib/references/customer-skus";
+import { HeaderMultiOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
+import { DataTable } from "@/components/shared/DataTable";
+import { DetailSection } from "@/components/shared/DetailSection";
+import { EmptyState } from "@/components/shared/EmptyState";
+
+import { useCustomerHistory } from "../queries";
+import { neverSold, skuOptions } from "../selectors";
+import { CustomerHistoryMarginsSection } from "./CustomerHistoryMarginsSection";
+import { CustomerHistorySummary } from "./CustomerHistorySummary";
+import { LAST_SOLD_COLUMNS } from "./history-columns";
+import { HistoryError, HistorySkeleton } from "./HistoryStates";
+import { useHistorySkuFilter } from "./useHistorySkuFilter";
+
+const L = CUSTOMER_HISTORY_LABELS;
+const NO_SKUS: readonly string[] = [];
+
+/**
+ * The customer history card (B3.2; THIET-KE k.5; BR-Q27): the BE's figures, the price each SKU was last sold at, and -
+ * for holders of the margins right - each sale with its cost and margin. The one filter the BE takes is the SKUs asked
+ * (header filter on the SKU columns, in the URL). Hidden without `sales-customer-history:READ` (UI-only: Backend phải
+ * re-check — 403, and 409 CUSTOMER_OWNED_BY_OTHER_SALES for another salesperson's customer). Exported for pages that
+ * compose it (customer detail tab; price review, cost sheet).
+ */
+export function CustomerHistoryCard({
+  customerId,
+  skus = NO_SKUS,
+  titled = false,
+}: {
+  customerId: string;
+  /**
+   * The SKUs of the place the card sits in (a quote's lines, a cost sheet's SKU): asked while the SKU filter is empty,
+   * instead of the BE's default of the 50 sold most recently.
+   */
+  skus?: readonly string[];
+  /** Beside another object (price review, cost sheet): a titled section of its own; on the customer tab, the tab. */
+  titled?: boolean;
+}) {
+  const can = usePermissionChecker();
+  if (!can(CUSTOMER_HISTORY_PERMISSIONS.read)) return null;
+  const content = (
+    <CustomerHistoryContent
+      customerId={customerId}
+      placeSkus={skus}
+      canReadMargins={can(CUSTOMER_HISTORY_PERMISSIONS.marginsRead)}
+      canReadSkus={can(VARIANT_PERMISSIONS.read)}
+    />
+  );
+  return titled ? (
+    <DetailSection title={L.card} icon={History}>
+      {content}
+    </DetailSection>
+  ) : (
+    content
+  );
+}
+
+function CustomerHistoryContent({
+  customerId,
+  placeSkus,
+  canReadMargins,
+  canReadSkus,
+}: {
+  customerId: string;
+  placeSkus: readonly string[];
+  canReadMargins: boolean;
+  canReadSkus: boolean;
+}) {
+  const filter = useHistorySkuFilter();
+  const asked =
+    filter.skus.length > 0
+      ? filter.skus
+      : skuOptions(placeSkus).slice(0, CUSTOMER_HISTORY_MAX_SKUS);
+  const query = useCustomerHistory(customerId, asked);
+  // Options of the SKU filter: the unfiltered card (cached from the first load) and, when readable, the customer's own
+  // SKUs - so a SKU never sold, or older than the 50 shown, can be asked too.
+  const unfiltered = useCustomerHistory(customerId, []);
+  const ownSkus = useCustomerSkus(customerId, canReadSkus);
+  const options = skuOptions(
+    (ownSkus.data ?? []).map((s) => s.sku),
+    (unfiltered.data?.skus ?? []).map((s) => s.sku),
+    filter.skus,
+  ).map((value) => ({ value, label: value }));
+
+  if (query.isPending) return <HistorySkeleton />;
+  if (query.isError) return <HistoryError error={query.error} retry={() => void query.refetch()} />;
+  const history = query.data;
+  if (filter.skus.length === 0 && neverSold(history)) return <EmptyState title={L.empty} />;
+
+  const skuFilter = (
+    <HeaderMultiOptionFilter
+      label={L.filter.sku}
+      values={filter.skus}
+      options={options}
+      onToggle={filter.toggle}
+      onClear={filter.clear}
+      searchPlaceholder={L.filter.search}
+      emptyLabel={L.filter.none}
+    />
+  );
+  return (
+    <section aria-label={L.tab} className="space-y-5" aria-busy={query.isFetching}>
+      <CustomerHistorySummary history={history} />
+      <DetailSection title={L.lastSold.title} bare>
+        <DataTable
+          data={history.skus}
+          columns={withHeaderFilters(LAST_SOLD_COLUMNS, { sku: skuFilter })}
+          rowKey={(row) => row.sku}
+          caption={L.lastSold.caption(history.skus.length)}
+          pageSize={CUSTOMER_HISTORY_PAGE_SIZES[0]}
+          pageSizeOptions={CUSTOMER_HISTORY_PAGE_SIZES}
+          emptyState={L.empty}
+        />
+      </DetailSection>
+      {canReadMargins && (
+        <CustomerHistoryMarginsSection customerId={customerId} skus={asked} skuFilter={skuFilter} />
+      )}
+    </section>
+  );
+}

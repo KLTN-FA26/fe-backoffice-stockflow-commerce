@@ -23,6 +23,7 @@ import {
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
+import { anyReduced, reducedTotal } from "../installment-reduced";
 import { withRemaindersAfterParents } from "../installment-split";
 import { allowedInstallmentActions } from "../lifecycle";
 import { useOrderInstallments } from "../queries";
@@ -82,6 +83,7 @@ function OrderInstallmentsContent({ orderId }: { orderId: string }) {
     !order.paymentStatus &&
     order.installments.length > 0 &&
     order.installments.every((row) => row.status === "CANCELLED");
+  const reduced = anyReduced(order.installments);
   // BO-UX-42: một đơn → hợp đồng, đơn, khách giống nhau ở mọi dòng — bỏ ba cột đó (đã ở thẻ bên phải)
   const columns = buildInstallmentColumns(
     (row) =>
@@ -100,7 +102,11 @@ function OrderInstallmentsContent({ orderId }: { orderId: string }) {
     // BO-UX-42 + S07-1: hợp đồng, đơn, khách giống nhau ở mọi dòng; "Số tiền" và "Đã thu" bỏ vì đã có "Còn phải thu" (số kế
     // toán cần khi lập phiếu; tổng đã thu và còn phải thu của đơn ở thẻ bên phải, từng khoản ở trang chi tiết đợt); mốc và
     // đợt giao gắn kèm xuống dòng phụ của tên đợt — bảng vừa khung, không cột nào bị cột Thao tác đè, không phải cuộn ngang.
-    ["contract", "order", "customer", "amount", "paid", "milestone", "batch"],
+    // P8 (docs 15 BR-37): đơn có đợt bị trừ (bớt phần giao thiếu, đóng phần còn lại) thì hiện "Số tiền" và "Đã giảm" để đọc
+    // được "còn phải thu" đến từ đâu; không có thì giữ bảng gọn như cũ.
+    reduced
+      ? ["contract", "order", "customer", "paid", "milestone", "batch"]
+      : ["contract", "order", "customer", "amount", "reduced", "paid", "milestone", "batch"],
   ).map((column) => ({
     ...column,
     sortable: false,
@@ -174,6 +180,14 @@ function OrderInstallmentsContent({ orderId }: { orderId: string }) {
                   <InfoRow label={O.paid}>
                     <MoneyCell amount={order.paid} currency={order.currency} />
                   </InfoRow>
+                  {reduced && (
+                    <InfoRow label={O.reduced}>
+                      <MoneyCell
+                        amount={reducedTotal(order.installments)}
+                        currency={order.currency}
+                      />
+                    </InfoRow>
+                  )}
                   <InfoRow label={O.outstanding}>
                     <MoneyCell amount={order.outstanding} currency={order.currency} />
                   </InfoRow>
