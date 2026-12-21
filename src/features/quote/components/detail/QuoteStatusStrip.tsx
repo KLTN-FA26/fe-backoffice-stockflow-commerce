@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { MONO } from "../copy";
 import { WithdrawnText } from "./QuoteNotices";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
-import { quoteNextStep } from "./QuoteNextStep";
+import { draftNeedsPriceApproval, quoteNextStep } from "./QuoteNextStep";
 
 import type { ReactNode } from "react";
 import type { Quote } from "@/features/quote/types";
@@ -229,7 +229,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     return <Strip tone="info">Báo giá cũ — chỉ xem. Cần bán: lập báo giá mới.</Strip>;
   return (
     <Strip
-      tone="info"
+      tone={draftNeedsPriceApproval(quote) ? "warning" : "info"}
       action={
         chatLink || newQuoteLink ? (
           <span className="flex shrink-0 gap-2">

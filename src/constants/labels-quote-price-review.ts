@@ -112,6 +112,8 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     withdrawn: "Đã rút lại yêu cầu duyệt giá.",
   },
   nextStep: {
+    /** A priced draft whose send waits for the Sales Manager (`priceCheck.needsApproval`): the button is "Gửi duyệt giá". */
+    needsApproval: "Cần duyệt giá",
     pending: "Chờ Quản lý kinh doanh duyệt giá. Cần sửa thì Rút lại.",
     pendingApprover:
       "Báo giá chờ bạn duyệt giá — xem bảng kiểm tra giá rồi Duyệt giá hoặc Từ chối.",

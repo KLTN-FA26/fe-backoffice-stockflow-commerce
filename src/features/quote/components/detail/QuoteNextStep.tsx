@@ -6,6 +6,19 @@ import { isExpired } from "@/features/quote/selectors";
 import type { Quote } from "@/features/quote/types";
 
 /**
+ * A priced draft that sending would put up for price approval (some price below the floor, `priceCheck.needsApproval`):
+ * its next step is "Gửi duyệt giá", not sending to the customer, so it never reads "Sẵn sàng gửi".
+ */
+export function draftNeedsPriceApproval(quote: Quote): boolean {
+  return (
+    quote.status === "DRAFT" &&
+    !quote.priceReviewPending &&
+    !!quote.priced &&
+    (quote.priceCheck?.needsApproval ?? false)
+  );
+}
+
+/**
  * Một dòng "việc tiếp theo" theo trạng thái (BO-UX-19): ai đang chờ ai, đến khi nào. Nháp chờ duyệt giá (14 BR-10): người
  * duyệt được thấy việc của mình, còn lại thấy đang chờ Quản lý kinh doanh.
  */
@@ -19,6 +32,7 @@ export function quoteNextStep(quote: Quote, canApprovePrice = false): string {
   switch (quote.status) {
     case "DRAFT":
       // Theo trạng thái thật (`priced` do BE tính): đã đủ giá và phí thì chỉ còn kiểm lại rồi gửi.
+      if (draftNeedsPriceApproval(quote)) return QUOTE_PRICE_REVIEW_LABELS.nextStep.needsApproval;
       return quote.priced
         ? QUOTE_FORM_LABELS.nextStep.readyToSend
         : QUOTE_FORM_LABELS.nextStep.needPrices;

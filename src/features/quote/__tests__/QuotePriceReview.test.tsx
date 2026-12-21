@@ -118,6 +118,9 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
     expect(within(table).getByText("Đạt giá đề xuất")).toBeInTheDocument();
     expect(within(table).getByText("Cần duyệt")).toBeInTheDocument();
     expect(screen.getByText(/Gửi sẽ chờ Quản lý kinh doanh duyệt giá/)).toBeVisible();
+    // The page's strip names the true next step: a price below the floor goes for review, not to the customer.
+    expect(screen.getByText("Cần duyệt giá")).toBeVisible();
+    expect(screen.queryByText("Sẵn sàng gửi")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: /Gửi duyệt giá/ }));
     const dialog = await screen.findByRole("dialog");
@@ -136,6 +139,8 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
     });
     expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeInTheDocument();
     expect(screen.queryByText(/chuyển Quản lý kinh doanh duyệt giá/)).toBeNull();
+    expect(screen.getByText("Sẵn sàng gửi")).toBeInTheDocument();
+    expect(screen.queryByText("Cần duyệt giá")).toBeNull();
   });
 });
 
