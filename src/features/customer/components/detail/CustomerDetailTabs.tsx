@@ -6,6 +6,7 @@ import {
   CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_HISTORY_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
+  CUSTOMER_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   ORDER_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
@@ -24,6 +25,7 @@ import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { CreditProfileCard } from "./CreditProfileCard";
 import { CustomerOrdersTab, CustomerQuotesTab } from "./CustomerDocumentsTab";
+import { ContactsSection } from "./ContactsSection";
 import { CustomerProjectsTab } from "./CustomerProjectsTab";
 import { CUSTOMER_DOCUMENTS_COPY } from "./documents-copy";
 import { InvitationCard } from "./InvitationCard";
@@ -148,6 +150,12 @@ export function CustomerDetailTabs({
       <PageTabPanel idPrefix="customer-detail" value={current}>
         {current === "profile" && (
           <div className="space-y-5">
+            {/* B2: người liên hệ — đọc `customer-customers:READ`, ghi `customer-customers:UPDATE` (UI-only, BE kiểm lại) */}
+            <ContactsSection
+              customerId={customer.customerId}
+              canRead={can(CUSTOMER_PERMISSIONS.read)}
+              canUpdate={can(CUSTOMER_PERMISSIONS.update)}
+            />
             {/* Sửa hồ sơ pháp lý: `customer-legal-profiles:UPDATE` — Kế toán không còn mã này (QUYET-DINH F1), vẫn đọc được */}
             <LegalProfileCard
               customerId={customer.customerId}
