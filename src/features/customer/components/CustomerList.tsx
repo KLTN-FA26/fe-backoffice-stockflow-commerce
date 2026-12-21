@@ -117,6 +117,7 @@ function CustomerListContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.customerId}
+        dense
         onRowClick={(row) => router.push(ADMIN_ROUTES.customers.detail(row.customerId))}
         flagRow={(row) => row.status === "PENDING_ACTIVATION"}
         noun="khách hàng"

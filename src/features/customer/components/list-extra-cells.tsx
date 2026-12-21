@@ -98,7 +98,8 @@ export function SalesOwnerCell({ customer }: { customer: Customer }) {
 export const SALES_OWNER_COLUMN: ColumnDef<Customer> = {
   key: "salesOwner",
   header: SALES_OWNER_LABELS.list.column,
-  className: "min-w-40 whitespace-normal",
+  wrapHeader: true,
+  className: "min-w-28 whitespace-normal",
   cell: (row) => <SalesOwnerCell customer={row} />,
 };
 
