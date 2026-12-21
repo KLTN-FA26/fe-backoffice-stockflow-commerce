@@ -20,17 +20,20 @@ import { CustomerSkusCard } from "./detail/CustomerSkusCard";
 import { SalesOwnerCard } from "./detail/SalesOwnerCard";
 
 import type { ReactNode } from "react";
+import type { CustomerRelatedSlots } from "./detail/CustomerDetailTabs";
 
 type CreditsSlot = (customerId: string) => ReactNode;
 interface DetailSlots {
   creditsSlot?: CreditsSlot;
   salesHistorySlot?: CreditsSlot;
+  relatedSlots?: CustomerRelatedSlots;
 }
 
 function CustomerDetailContent({
   id,
   creditsSlot,
   salesHistorySlot,
+  relatedSlots,
 }: { id: string } & DetailSlots) {
   const canRead = useCan(CUSTOMER_PERMISSIONS.read);
   const can = usePermissionChecker();
@@ -84,6 +87,7 @@ function CustomerDetailContent({
         can={can}
         creditsSlot={creditsSlot}
         salesHistorySlot={salesHistorySlot}
+        relatedSlots={relatedSlots}
       />
       <CustomerEditDialog customer={customer} open={editOpen} onOpenChange={setEditOpen} />
     </div>
@@ -91,13 +95,15 @@ function CustomerDetailContent({
 }
 
 /**
- * `creditsSlot`: tab "Khoản trừ" (P8), `salesHistorySlot`: tab "Lịch sử bán" (B3.2) — do chỗ ghép
+ * `creditsSlot`: tab "Khoản trừ" (P8), `salesHistorySlot`: tab "Lịch sử bán" (B3.2), `relatedSlots`: yêu cầu báo giá /
+ * yêu cầu xin giá / hợp đồng của khách (HOP-DONG-API-B §B5) — do chỗ ghép
  * `components/backoffice/CustomerDetailWithCredits` truyền vào.
  */
 export function CustomerDetail({
   id,
   creditsSlot,
   salesHistorySlot,
+  relatedSlots,
 }: { id: string } & DetailSlots) {
   return (
     <PermissionBoundary permissions={[CUSTOMER_PERMISSIONS.viewPage]}>
@@ -105,6 +111,7 @@ export function CustomerDetail({
         id={id}
         creditsSlot={creditsSlot}
         salesHistorySlot={salesHistorySlot}
+        relatedSlots={relatedSlots}
       />
     </PermissionBoundary>
   );
