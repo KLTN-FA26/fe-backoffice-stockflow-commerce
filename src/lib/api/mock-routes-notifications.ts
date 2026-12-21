@@ -1,6 +1,6 @@
 /** In-memory inbox mock, scoped to the authenticated user like BE SCRUM-147. */
 import { NOTIFICATION_API } from "@/constants/notifications";
-import { ORDER_PERMISSIONS } from "@/constants/permissions";
+import { ORDER_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants/permissions";
 import { ADMIN_ROUTES } from "@/constants/routes";
 
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -8,6 +8,7 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { registerMockRoute } from "./mock-adapter";
 import { chatNoticesFor } from "./mock-chat-notices";
 import { currentFlowNotices, resetFlowNoticeMockStore } from "./mock-order-flow-notices";
+import { demoQuoteFollowUpNotices } from "./mock-quote-follow-up-notices";
 import { mockInstallments, outstandingOf, overdueOf } from "./mock-payment-store";
 import { fail, noContent, ok, pageOf, pathParams, queryOf, typeMismatch } from "./mock-route-utils";
 import { mockGrantsOf } from "./mock-user-grants";
@@ -68,6 +69,10 @@ async function inbox(): Promise<Notification[] | null> {
   const known = new Set(entries.map((item) => item.id));
   for (const { permission, notice } of await currentFlowNotices(user.userId))
     if (grants.has(permission) && !known.has(notice.id)) entries.unshift({ ...notice });
+  // HOP-DONG-API-A §2: ba thông báo theo dõi báo giá trình diễn của `?mockDay=busy`, cho người đọc được báo giá
+  if (grants.has(QUOTE_PERMISSIONS.read))
+    for (const notice of demoQuoteFollowUpNotices())
+      if (!known.has(notice.id)) entries.unshift(notice);
   return entries;
 }
 

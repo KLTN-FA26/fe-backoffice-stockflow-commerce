@@ -91,3 +91,14 @@ describe("toSafeNotificationPath — e-invoice notices (audit r3 EINV-6)", () =>
     expect(toSafeNotificationPath(`/customers/${customer}`)).toBeNull();
   });
 });
+
+describe("toSafeNotificationPath — quote follow-up notices (HOP-DONG-API-A §2)", () => {
+  it("opens the quote's back-office page as the BE writes it", () => {
+    const quote = "0193a2b4-1c2d-7e3f-8a9b-0c1d2e3f4a5b";
+    expect(toSafeNotificationPath(`/admin/quotes/${quote}`)).toBe(`/admin/quotes/${quote}`);
+  });
+
+  it("the customer's storefront link never reaches the back-office router", () => {
+    expect(toSafeNotificationPath("/account/quotes/q-1")).toBeNull();
+  });
+});

@@ -57,4 +57,21 @@ export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>
   PRICING_REQUEST_RETURNED: "Yêu cầu bị trả",
   PRICING_REQUEST_DUE_SOON: "Sắp quá hạn",
   PRICING_REQUEST_OVERDUE: "Quá hạn",
+  // Thông báo của báo giá (`QuoteNotificationListener`, duyệt giá, hết hiệu lực…): nhóm chung khi không biết loại riêng
+  QUOTE: "Báo giá",
 };
+
+/**
+ * Theo dõi báo giá (HOP-DONG-API-A §2): loại đọc từ `dedupeKey` (`quote:{id}:expiring:r<n>`, `quote:{id}:expired:r<n>`,
+ * `quote-unanswered:{id}:r<n>`, `quote-unanswered-again:{id}:r<n>`). Thiếu khoá (BE develop chưa trả) thì chỉ hiện
+ * nhóm: `QUOTE` → "Báo giá"; `SALES_FOLLOW_UP` mà nguồn là báo giá → `QUOTE_SALES_FOLLOW_UP_LABEL` (cùng nhóm còn có
+ * báo giá bổ sung chặn ký, nên không đoán "chưa trả lời").
+ */
+export const QUOTE_FOLLOW_UP_NOTICE_LABELS = {
+  expiring: "Báo giá sắp hết hiệu lực",
+  expired: "Báo giá đã hết hiệu lực",
+  unanswered: "Báo giá chưa trả lời",
+  unansweredAgain: "Báo giá chưa trả lời · nhắc lại",
+} as const;
+
+export const QUOTE_SALES_FOLLOW_UP_LABEL = "Báo giá · việc của Sale";

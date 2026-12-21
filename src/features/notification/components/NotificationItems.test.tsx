@@ -2,7 +2,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ORDER_NOTIFICATION_CATEGORY_LABELS } from "@/constants/notifications";
+import {
+  ORDER_NOTIFICATION_CATEGORY_LABELS,
+  QUOTE_FOLLOW_UP_NOTICE_LABELS,
+  QUOTE_SALES_FOLLOW_UP_LABEL,
+} from "@/constants/notifications";
 
 import { NotificationItems } from "./NotificationItems";
 
@@ -22,7 +26,7 @@ const notice = (over: Partial<Notification>): Notification => ({
 });
 
 describe("NotificationItems — nhóm thông báo của đơn", () => {
-  it.each(["ORDER_FLOW", "SALES_FOLLOW_UP"])("%s → nhãn nhóm của đơn", (category) => {
+  it.each(["ORDER_FLOW", "SALES_FOLLOW_UP"])("%s (nguồn đơn) → nhãn nhóm của đơn", (category) => {
     render(<NotificationItems items={[notice({ category })]} onSelect={vi.fn()} />);
     expect(screen.getByText(ORDER_NOTIFICATION_CATEGORY_LABELS[category]!)).toBeInTheDocument();
   });
@@ -32,5 +36,47 @@ describe("NotificationItems — nhóm thông báo của đơn", () => {
     for (const label of Object.values(ORDER_NOTIFICATION_CATEGORY_LABELS)) {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
+  });
+});
+
+describe("NotificationItems — theo dõi báo giá (HOP-DONG-API-A §2)", () => {
+  const quote = (over: Partial<Notification>) =>
+    notice({ sourceType: "QUOTE", sourceId: "q-1", link: "/admin/quotes/q-1", ...over });
+
+  it.each([
+    ["QUOTE", "quote:q-1:expiring:r2", QUOTE_FOLLOW_UP_NOTICE_LABELS.expiring],
+    ["QUOTE", "quote:q-1:expired:r2", QUOTE_FOLLOW_UP_NOTICE_LABELS.expired],
+    ["SALES_FOLLOW_UP", "quote-unanswered:q-1:r2", QUOTE_FOLLOW_UP_NOTICE_LABELS.unanswered],
+    [
+      "SALES_FOLLOW_UP",
+      "quote-unanswered-again:q-1:r2",
+      QUOTE_FOLLOW_UP_NOTICE_LABELS.unansweredAgain,
+    ],
+  ])("%s + %s → %s", (category, dedupeKey, label) => {
+    render(<NotificationItems items={[quote({ category, dedupeKey })]} onSelect={vi.fn()} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
+  it("không có khoá: báo giá → 'Báo giá'; việc của Sale trên báo giá không đọc thành việc trên đơn", () => {
+    render(
+      <NotificationItems
+        items={[
+          quote({ id: "77777777-7777-4777-8777-777777777771", category: "QUOTE" }),
+          quote({ id: "77777777-7777-4777-8777-777777777772", category: "SALES_FOLLOW_UP" }),
+        ]}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(ORDER_NOTIFICATION_CATEGORY_LABELS.QUOTE!)).toBeInTheDocument();
+    expect(screen.getByText(QUOTE_SALES_FOLLOW_UP_LABEL)).toBeInTheDocument();
+    expect(screen.queryByText(ORDER_NOTIFICATION_CATEGORY_LABELS.SALES_FOLLOW_UP!)).toBeNull();
+  });
+
+  it("bấm thông báo → mở đúng dòng (link /admin/quotes/{id})", async () => {
+    const onSelect = vi.fn();
+    const item = quote({ category: "QUOTE", dedupeKey: "quote:q-1:expired:r1" });
+    render(<NotificationItems items={[item]} onSelect={onSelect} />);
+    screen.getByRole("button").click();
+    expect(onSelect).toHaveBeenCalledWith(item);
   });
 });
