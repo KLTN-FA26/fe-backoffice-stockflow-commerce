@@ -37,6 +37,10 @@ const oldest = (values: readonly (string | null | undefined)[]): string | null =
 
 /** ASSUMPTION (trình diễn `?mockDay=busy`): tuổi của hàng mà mock không có dữ liệu — không phải số nghiệp vụ. */
 const BUSY_AGES_HOURS: Partial<Record<(typeof QUEUE_KEYS)[number], number>> = {
+  "quote-changes-requested": 26,
+  "quote-accepted": 50,
+  "contract-awaiting-customer": 96,
+  "contract-awaiting-company": 7,
   "cancellations-pending": 5,
   "deliveries-to-decide": 30,
 };
@@ -94,6 +98,18 @@ const NO_UNANSWERED = {
   pastSecondFollowUp: 0,
 };
 
+/** ASSUMPTION (trình diễn `?mockDay=busy`): khớp số 2 của hàng "SENT" trong `mock-work-day.ts`, một cái quá mốc nhắc. */
+function busyUnanswered(now: number) {
+  return {
+    count: 2,
+    oldestSentAt: new Date(now - 5 * DAY).toISOString(),
+    oldestAgeDays: 5,
+    followUpAfterDays: FOLLOW_UP_DAYS,
+    pastFollowUp: 1,
+    pastSecondFollowUp: 0,
+  };
+}
+
 /** Yêu cầu chờ Điều phối (AWAITING_ROUTE) hoặc Kế toán (AWAITING_COST), hạn gần nhất trước. */
 function pricingWaits(now: number) {
   return mockPricingRequests()
@@ -130,7 +146,11 @@ export function registerSalesWorkHomeMockRoutes(): void {
       const waits = empty ? [] : pricingWaits(now);
       return ok({
         asOf: new Date(now).toISOString(),
-        unansweredQuotes: empty ? NO_UNANSWERED : unanswered(now),
+        unansweredQuotes: empty
+          ? NO_UNANSWERED
+          : day === "busy"
+            ? busyUnanswered(now)
+            : unanswered(now),
         pricingRequests: waits.slice(0, MAX_PRICING_ROWS),
         pricingRequestCount: waits.length,
         pricingRequestsTruncated: waits.length > MAX_PRICING_ROWS,
