@@ -52,6 +52,7 @@ function LotListContent() {
         canRead={canRead}
         columns={buildLotColumns({ visible: columnState.visible, s, warehouses, open })}
         rowKey={(lot) => lot.lotId}
+        dense
         onRowClick={open}
         noun={L.noun}
         errorCopy={LOT_TRACE_COPY}

@@ -51,10 +51,22 @@ function lotColumns(open: (lot: Lot) => void): (ColumnDef<Lot> & { key: LotColum
     {
       key: "sku",
       header: C.sku,
-      cell: (lot) => <span className="font-mono whitespace-nowrap">{lot.sku}</span>,
+      // A long SKU wraps after a hyphen only; origin and warehouse wrap too, so real values fit 1160px at 1440
+      className: "min-w-28 whitespace-normal",
+      cell: (lot) => <span className="block max-w-44 font-mono break-words">{lot.sku}</span>,
     },
-    { key: "origin", header: C.origin, cell: (lot) => originText(lot) },
-    { key: "warehouse", header: C.warehouse, cell: (lot) => receivingWarehouseText(lot) },
+    {
+      key: "origin",
+      header: C.origin,
+      className: "min-w-32 whitespace-normal",
+      cell: (lot) => originText(lot),
+    },
+    {
+      key: "warehouse",
+      header: C.warehouse,
+      className: "min-w-24 whitespace-normal",
+      cell: (lot) => receivingWarehouseText(lot),
+    },
     {
       key: "receivedAt",
       header: C.receivedAt,
@@ -72,6 +84,7 @@ function lotColumns(open: (lot: Lot) => void): (ColumnDef<Lot> & { key: LotColum
       key: "onHand",
       header: C.onHand,
       align: "right",
+      wrapHeader: true,
       cell: (lot) => <span className={NUM}>{unitsText(lot.onHand)}</span>,
     },
     {
