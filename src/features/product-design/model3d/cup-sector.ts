@@ -125,3 +125,20 @@ export function bandVRangeOf(model: CupModel): readonly [number, number] {
   const s = cupSector(model);
   return [s.outerRadiusMm - s.trimOuterMm, s.outerRadiusMm - s.trimInnerMm];
 }
+
+/**
+ * A tapered cup's printed band as it is on the cup (CF-01, owner decision 2026-12-21): its height down the wall and its
+ * length round the cup at its top and bottom edge. The unrolled band is a fan, whose box (`trimBoundsOf`) is taller than
+ * the band by the arc's sag; null for a near-straight wall, where the box is the band.
+ */
+export function taperedBandOf(
+  model: CupModel,
+): { heightMm: number; topMm: number; bottomMm: number } | null {
+  if (isCylindricalCup(model)) return null;
+  const s = cupSector(model);
+  return {
+    heightMm: s.trimOuterMm - s.trimInnerMm,
+    topMm: s.sweepRad * s.trimOuterMm,
+    bottomMm: s.sweepRad * s.trimInnerMm,
+  };
+}

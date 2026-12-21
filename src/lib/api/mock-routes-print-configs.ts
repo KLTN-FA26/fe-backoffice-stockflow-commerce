@@ -287,8 +287,41 @@ const MOCK_DESIGN_FONTS = [
   { code: "pacifico", label: "Pacifico" },
 ];
 
+/** BE `GET /print-materials`: sáu chất liệu BE nạp sẵn (V20270420000100), đúng hình `PrintMaterialResponse`. */
+const material = (
+  n: number,
+  code: string,
+  shape: "CUP" | "BAG",
+  name: string,
+  tone: "WHITE" | "DARK" | "OTHER",
+  customerNote: string | null = null,
+) => ({
+  id: `01a29500-0000-7000-8000-00000000000${n}`,
+  code,
+  shape,
+  name,
+  tone,
+  customerNote,
+  sortOrder: n * 10,
+  status: "ACTIVE",
+  version: 0,
+  templateCount: 0,
+  typeCodes: [],
+});
+const KRAFT_NOTE =
+  "Trên giấy kraft, màu in sẽ tối và trầm hơn; màu trắng hoặc rất nhạt có thể không lên rõ.";
+const MOCK_PRINT_MATERIALS = [
+  material(1, "paper-white", "CUP", "Giấy trắng", "WHITE"),
+  material(2, "kraft", "CUP", "Giấy kraft", "DARK", KRAFT_NOTE),
+  material(3, "pet-clear", "CUP", "Nhựa PET trong", "OTHER"),
+  material(4, "pp", "CUP", "Nhựa PP", "OTHER"),
+  material(5, "kraft-brown", "BAG", "Kraft nâu", "DARK", KRAFT_NOTE),
+  material(6, "kraft-white", "BAG", "Kraft trắng", "WHITE"),
+];
+
 export function registerPrintConfigMockRoutes(): void {
   registerMockRoute("GET", "/design-fonts", () => wrapped(MOCK_DESIGN_FONTS));
+  registerMockRoute("GET", "/print-materials", () => wrapped(MOCK_PRINT_MATERIALS));
 
   const base = "/products/:id/variants/:variantId/customization-templates";
 

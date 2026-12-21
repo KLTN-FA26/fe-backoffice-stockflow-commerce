@@ -36,6 +36,9 @@ export const printRuleChangeSchema = z.object({
   changedAt: z.string(),
   changedById: omittedOrNull(z.string()),
   changedByName: omittedOrNull(z.string()),
+  /** Cấp MATERIAL (chất liệu in, 2026-12-20). */
+  printMaterialId: z.string().nullish(),
+  printMaterialCode: z.string().nullish(),
 });
 
 export const printRuleChangePageSchema = bePageSchema(printRuleChangeSchema);
@@ -48,6 +51,7 @@ export interface PrintHistoryParams {
   variantId?: string;
   tier?: string;
   printLayout?: string;
+  printMaterialId?: string;
   page: number;
   size: number;
 }

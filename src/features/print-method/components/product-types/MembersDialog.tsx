@@ -37,7 +37,11 @@ export function MembersDialog({
   const columns: ColumnDef<TypeMember>[] = [
     { key: "sku", header: T.colVariant, cell: (row) => <span className={MONO}>{row.sku}</span> },
     { key: "name", header: T.colName, cell: (row) => row.variantName ?? "—" },
-    { key: "source", header: T.colSource, cell: (row) => PRINT_TYPE_SOURCE_LABELS[row.source] ?? row.source },
+    {
+      key: "source",
+      header: T.colSource,
+      cell: (row) => PRINT_TYPE_SOURCE_LABELS[row.source] ?? row.source,
+    },
     {
       key: "templates",
       header: T.colTemplate,
@@ -66,17 +70,28 @@ export function MembersDialog({
   ];
 
   return (
-    <FormDialog open={type != null} onOpenChange={(next) => !next && onClose()} className="sm:max-w-3xl">
+    <FormDialog
+      open={type != null}
+      onOpenChange={(next) => !next && onClose()}
+      className="sm:max-w-3xl"
+    >
       {type && (
         <div className="space-y-3 p-5">
           <DialogHeader>
             <DialogTitle>{T.membersTitle(type.name)}</DialogTitle>
           </DialogHeader>
-          {unassign.isError && <Notice tone="danger">{printTypeErrorMessage(unassign.error)}</Notice>}
+          {unassign.isError && (
+            <Notice tone="danger">{printTypeErrorMessage(unassign.error)}</Notice>
+          )}
           {members.data && members.data.length === 0 ? (
             <p className="text-ink-tertiary text-[0.8125rem]">{T.membersEmpty}</p>
           ) : (
-            <DataTable data={members.data ?? []} columns={columns} rowKey={(row) => row.variantId} pageSize={10} />
+            <DataTable
+              data={members.data ?? []}
+              columns={columns}
+              rowKey={(row) => row.variantId}
+              pageSize={10}
+            />
           )}
         </div>
       )}

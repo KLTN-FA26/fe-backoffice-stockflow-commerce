@@ -118,7 +118,7 @@ export const MODEL3D_FILE_CHECKLIST: readonly string[] = [
   "Túi đặt chính giữa gốc toạ độ; ly có tâm đáy ở gốc toạ độ.",
   "Phần in là object riêng, đặt tên đúng: print:BODY (ly) hoặc print:FRONT, print:BACK, print:LEFT, print:RIGHT (túi), không có đuôi .001.",
   // kltn-docs 01 §4.10 (2026-12-02): chất liệu đọc từ file, không nhập tay
-  "Vật liệu (material) của phần in đặt tên theo chất liệu: stock:paper-white (giấy), stock:kraft, stock:pet-clear (nhựa PET), stock:pp (nhựa PP); túi: stock:kraft-white hoặc stock:kraft-brown. Hệ thống giữ nguyên màu, độ trong của vật liệu này khi xem 3D.",
+  "Vật liệu (material) của phần in đặt tên stock:<mã chất liệu>, lấy mã ở trang Chất liệu in (vd stock:paper-white, stock:kraft-brown). Hệ thống giữ nguyên màu, độ trong của vật liệu này khi xem 3D.",
   "Không để bản sao thân ly nằm dưới phần in: nó sẽ lộ ra qua hình in.",
   "Khi xuất: tích Apply Modifiers; các mặt quay ra ngoài (Recalculate Outside).",
   "Không nén Draco, không animation, nặng tối đa 10 MB.",
@@ -149,6 +149,10 @@ export const MODEL3D_GRID_LABELS = {
   topEdge: "Mép trên của phần in",
   leftEdge: "Mép trái",
   leftEdgeSeam: "Mép trái / đường nối",
+  /**
+   * CF-03 (chốt 21/12): số ô của túi kèm tên mặt, để số thấy trên model chỉ có ở một khuôn; ly một vùng in giữ số trơn.
+   */
+  cellPrefix: { BODY: "", FRONT: "T", BACK: "S", LEFT: "HT", RIGHT: "HP" },
 } as const;
 
 /** Chữ của khung xem model 3D có lưới đánh số và của khuôn phẳng đặt cạnh nó (cấu hình in, module 12). */
@@ -196,9 +200,29 @@ export const MODEL3D_VIEW_LABELS = {
   sheetsTitle: "Khuôn phẳng của từng phần in",
   sheetLabel: (name: string) => `Khuôn phẳng của ${name}, có lưới đánh số`,
   sheetCaption: (name: string, size: string) => `${name}: phần in ${size}`,
+  /**
+   * CF-01 (chốt 21/12): thân ly côn trải phẳng là hình quạt; "rộng × cao" của nó là khung bao quạt (khổ trang file in),
+   * cao hơn dải in vì độ võng của cung. Ghi rõ nghĩa, kèm số thật của dải in trên ly.
+   */
+  taperedSize: (box: string, height: string, top: string, bottom: string) =>
+    `khổ khuôn (khung bao hình quạt) ${box} · dải in cao ${height} · chu vi trên ${top} / dưới ${bottom}`,
+  taperedCaption: (name: string, detail: string) => `${name}: ${detail}`,
+  /** Thanh xem khuôn (CF-03): bố cục, phóng to / thu nhỏ, vừa khung. */
+  sheetLayoutGroup: "Bố cục khuôn",
+  sheetLayout: { grid: "Lưới 2×2", row: "1 hàng" },
+  sheetLayoutHint: {
+    grid: "Thấy cả 4 mặt cùng lúc",
+    row: "Xếp theo thứ tự trải phẳng của túi: Trước, Hông phải, Sau, Hông trái",
+  },
+  sheetZoomIn: "Phóng to khuôn",
+  sheetZoomOut: "Thu nhỏ khuôn",
+  sheetFit: "Vừa khung",
+  sheetZoomLevel: (percent: number) => `${percent}%`,
+  sheetScrollHint: "Cuộn ngang (lăn chuột hoặc kéo thanh cuộn) để xem các mặt còn lại.",
   legendTitle: "Cách đọc lưới",
   legend: {
     lines: "Đường mỏng cách nhau 10 mm, đường đậm cách nhau 50 mm; mỗi ô 50 mm có một số.",
+    bag: "Trên túi, số ô kèm tên mặt: T (mặt trước), S (mặt sau), HT (hông trái), HP (hông phải). Ví dụ T3 là ô số 3 của mặt trước. Mọi mặt vẽ cùng một tỉ lệ nên hông rộng bằng nửa mặt túi.",
     cup: "Trên ly hình nón, chiều dọc thân luôn đúng 50 mm mỗi ô, còn chiều ngang chỉ đúng 50 mm ở giữa thân và giãn rộng dần về phía miệng ly.",
     margins:
       "Đường xám: thân sản phẩm. Đường đỏ: vùng in, nơi hình của khách được đặt. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",

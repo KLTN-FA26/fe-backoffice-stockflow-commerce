@@ -35,8 +35,16 @@ export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; can
   const [deleting, setDeleting] = useState<VariantRule | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const columns: ColumnDef<VariantRule>[] = [
-    { key: "method", header: R.colMethod, cell: (r) => <span className="font-medium">{r.methodName}</span> },
-    { key: "layout", header: R.colLayout, cell: (r) => PRINT_LAYOUT_LABELS[r.printLayout] ?? r.printLayout },
+    {
+      key: "method",
+      header: R.colMethod,
+      cell: (r) => <span className="font-medium">{r.methodName}</span>,
+    },
+    {
+      key: "layout",
+      header: R.colLayout,
+      cell: (r) => PRINT_LAYOUT_LABELS[r.printLayout] ?? r.printLayout,
+    },
     { key: "allowed", header: R.colAllowed, cell: (r) => (r.allowed ? R.allowedYes : R.allowedNo) },
     { key: "override", header: R.colOverride, cell: (r) => (r.allowed ? overrideSummary(r) : "—") },
     { key: "reason", header: R.colReason, className: "whitespace-normal", cell: (r) => r.reason },
@@ -49,7 +57,12 @@ export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; can
             label={`${R.colActions} — ${r.methodCode} ${r.printLayout}`}
             actions={[
               { label: R.editException, icon: Pencil, onSelect: () => setEditing({ rule: r }) },
-              { label: R.deleteException, icon: Trash2, danger: true, onSelect: () => setDeleting(r) },
+              {
+                label: R.deleteException,
+                icon: Trash2,
+                danger: true,
+                onSelect: () => setDeleting(r),
+              },
             ]}
           />
         ) : (
@@ -66,7 +79,13 @@ export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; can
       flush
       actions={
         canEdit ? (
-          <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => setEditing({ rule: null })}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="gap-1.5"
+            onClick={() => setEditing({ rule: null })}
+          >
             <Plus className="text-dot-info size-3.5" aria-hidden />
             {R.addException}
           </Button>
@@ -81,7 +100,12 @@ export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; can
         pageSize={20}
         emptyState={<EmptyState className={IN_TABLE} title={R.exceptionsEmpty} />}
       />
-      <ExceptionDialog open={editing != null} variantId={variantId} rule={editing?.rule ?? null} onClose={() => setEditing(null)} />
+      <ExceptionDialog
+        open={editing != null}
+        variantId={variantId}
+        rule={editing?.rule ?? null}
+        onClose={() => setEditing(null)}
+      />
       <ConfirmDialog
         open={deleting != null}
         onOpenChange={(next) => !next && !remove.isPending && setDeleting(null)}

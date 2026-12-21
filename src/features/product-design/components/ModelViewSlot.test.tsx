@@ -114,7 +114,12 @@ describe("ModelViewSlot: a clean file", () => {
     expect(
       screen.getByRole("img", { name: "Khuôn phẳng của Thân ly, có lưới đánh số" }),
     ).toBeVisible();
-    expect(screen.getByText(/^Thân ly: phần in .* mm × .* mm$/)).toBeVisible();
+    // CF-01: a tapered body's box is named as the fan's, with the band's own height and lengths round the cup.
+    expect(
+      screen.getByText(
+        /^Thân ly: khổ khuôn \(khung bao hình quạt\) .* mm × .* mm · dải in cao .* mm · chu vi trên .* mm \/ dưới .* mm$/,
+      ),
+    ).toBeVisible();
     expect(screen.getByText(/Đường mỏng cách nhau 10 mm, đường đậm cách nhau 50 mm/)).toBeVisible();
     expect(screen.getByText(/giãn rộng dần về phía miệng ly/)).toBeVisible();
     expect(screen.getByText(/Đường xám: thân sản phẩm. Đường đỏ: vùng in/)).toBeVisible();
@@ -127,8 +132,9 @@ describe("ModelViewSlot: a clean file", () => {
     render(view(measured()));
     await shown();
     const front = screen.getByRole("button", { name: "Xoay tới mặt trước ly" });
-    // The panels' "expand" buttons (the 2D sheet comes first, on the left) are tab stops before the turn controls.
-    for (let stop = 0; stop < 6 && document.activeElement !== front; stop += 1) {
+    // The panels' "expand" buttons and the sheets' − / + / "Vừa khung" (CF-03; the 2D sheet comes first, on the left)
+    // are tab stops before the turn controls.
+    for (let stop = 0; stop < 10 && document.activeElement !== front; stop += 1) {
       await userEvent.tab();
     }
     expect(front).toHaveFocus();

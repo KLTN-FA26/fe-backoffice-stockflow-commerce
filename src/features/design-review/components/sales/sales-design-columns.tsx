@@ -156,6 +156,8 @@ export function salesDesignColumns({
             domain="order"
             status={DESIGN_ROUND_STATE_TONE_KEY[state]}
             label={DESIGN_ROUND_STATE_LABELS[state]}
+            // The tone key is borrowed from orders for its colour: it is not this design's status.
+            codeInTitle={false}
           />
         ) : (
           DASH

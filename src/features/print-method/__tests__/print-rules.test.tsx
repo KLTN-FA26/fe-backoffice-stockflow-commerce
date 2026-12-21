@@ -149,6 +149,33 @@ function open(role: "SALES_STAFF" | "SALES_MANAGER", routes: Parameters<typeof m
 }
 
 describe("Tra quy cách", () => {
+  it("chưa nhập: bảng lựa chọn in vẫn có header, lời nhắc nằm trong bảng; gõ SKU thì tự tra (không nút Tra)", async () => {
+    const user = userEvent.setup();
+    const api = mockApi("SALES_STAFF", {
+      get: {
+        "/print-methods/effective": () => EFFECTIVE,
+        "/print-variant-rules": () => [],
+        "/print-methods": () => [],
+      },
+    });
+    renderScreen(<PrintRulesPage />, "SALES_STAFF");
+    expect(await screen.findByText("Nhập SKU quy cách")).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Cách in · kiểu vùng in" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tra" })).not.toBeInTheDocument();
+    await user.type(
+      screen.getByPlaceholderText("Tra SKU quy cách, vd LY-GIAY-DEMO-12OZ"),
+      "ly-giay-demo-12oz",
+    );
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        "/print-methods/effective",
+        expect.objectContaining({ params: { sku: "LY-GIAY-DEMO-12OZ" } }),
+      ),
+    );
+  });
+
   it("gửi sku; hiện lựa chọn in kèm nguồn (Ngoại lệ / Ma trận), ô chưa dùng được kèm lý do", async () => {
     const api = open("SALES_STAFF");
     const panel = await screen.findByRole("region", { name: "Mẫu STD · Mẫu in thân ly 12 oz" });
@@ -160,10 +187,23 @@ describe("Tra quy cách", () => {
       "/print-methods/effective",
       expect.objectContaining({ params: { sku: "LY-GIAY-DEMO-12OZ" } }),
     );
-    expect(screen.getByLabelText("SKU quy cách")).toHaveValue("LY-GIAY-DEMO-12OZ");
+    expect(screen.getByPlaceholderText("Tra SKU quy cách, vd LY-GIAY-DEMO-12OZ")).toHaveValue(
+      "LY-GIAY-DEMO-12OZ",
+    );
   });
 
-  it("không có quy cách (404) → 'Không có quy cách này.'", async () => {
+  it("link lịch sử nói rõ phạm vi: 'Lịch sử ngoại lệ & gán loại' lọc ?variant=, tooltip khi rê chuột", async () => {
+    const user = userEvent.setup();
+    open("SALES_STAFF");
+    const link = await screen.findByRole("link", { name: /Lịch sử ngoại lệ & gán loại/ });
+    expect(link.getAttribute("href")).toContain(`variant=${EFFECTIVE.variantId}`);
+    await user.hover(link);
+    expect(
+      (await screen.findAllByText(/Chỉ gồm thay đổi riêng của quy cách này/)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("không có quy cách (404) → 'Không có quy cách này' trong thân bảng, header bảng vẫn hiện", async () => {
     open("SALES_STAFF", {
       get: {
         "/print-methods/effective": () => {
@@ -171,7 +211,10 @@ describe("Tra quy cách", () => {
         },
       },
     });
-    expect(await screen.findByText("Không có quy cách này.")).toBeInTheDocument();
+    expect(await screen.findByText("Không có quy cách này")).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Cách in · kiểu vùng in" }),
+    ).toBeInTheDocument();
   });
 
   it("Sale chỉ xem: không có nút Thêm ngoại lệ", async () => {

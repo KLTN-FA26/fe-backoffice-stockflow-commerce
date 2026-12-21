@@ -2,101 +2,70 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Printer } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
+  PRINT_LIST_LABELS,
+  PRINT_LIST_STORAGE_KEYS,
   PRINT_METHOD_LABELS as L,
   PRINT_METHOD_PERMISSIONS,
-  PRINT_METHOD_STATUS_LABELS,
-  PRINT_METHOD_STATUSES,
 } from "@/constants";
 
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { textIncludes } from "@/lib/text-match";
 
 import { printMethodActions } from "@/features/print-method/lifecycle";
+import { colourLimits, matchesMethod } from "@/features/print-method/list-filters";
 import { usePrintMethods } from "@/features/print-method/queries";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import {
-  ColumnFilterButton,
-  HeaderOptionFilter,
-  withHeaderFilters,
-} from "@/components/shared/ColumnHeaderFilter";
+import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
-import { printMethodColumns } from "./list-columns";
+import {
+  METHOD_COLUMN_LABELS,
+  METHOD_COLUMNS,
+  METHOD_LOCKED_COLUMNS,
+  printMethodColumns,
+} from "./list-columns";
+import { methodHeaderFilters } from "./method-list/method-header-filters";
+import { MethodListToolbar } from "./method-list/MethodListToolbar";
+import { useMethodListFilters } from "./method-list/useMethodListFilters";
 import { StatusDialog } from "./StatusDialog";
 
 import type { PrintMethod } from "@/features/print-method/types";
 
-const STATUS_OPTIONS = PRINT_METHOD_STATUSES.map((value) => ({
-  value,
-  label: PRINT_METHOD_STATUS_LABELS[value],
-}));
 const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 
 function PrintMethodListContent() {
   const router = useRouter();
   const actions = printMethodActions(usePermissionChecker());
   const query = usePrintMethods({}, { enabled: actions.read });
-  // Lọc trên header cột — khoá URL riêng (F5 / gửi link giữ nguyên); BE trả cả danh sách nên lọc ở FE.
-  const [code, setCode] = useQueryState("code", parseAsString.withDefault(""));
-  const [name, setName] = useQueryState("name", parseAsString.withDefault(""));
-  const [status, setStatus] = useQueryState("status", parseAsStringLiteral(PRINT_METHOD_STATUSES));
-  const [toggling, setToggling] = useState<PrintMethod | null>(null);
-  const rows = useMemo(
-    () =>
-      (query.data ?? []).filter(
-        (row) =>
-          textIncludes(row.code, code) && textIncludes(row.name, name) && (!status || row.status === status),
-      ),
-    [query.data, code, name, status],
-  );
-  const filtering = Boolean(code.trim() || name.trim() || status);
-  const clear = () => {
-    void setCode(null);
-    void setName(null);
-    void setStatus(null);
-  };
-  const columns = withHeaderFilters(printMethodColumns(actions.edit ? setToggling : null), {
-    code: (
-      <ColumnFilterButton
-        label={L.colCode}
-        placeholder={L.filterCode}
-        value={code}
-        onChange={(v) => void setCode(v || null)}
-      />
-    ),
-    name: (
-      <ColumnFilterButton
-        label={L.colName}
-        placeholder={L.filterName}
-        value={name}
-        onChange={(v) => void setName(v || null)}
-      />
-    ),
-    status: (
-      <HeaderOptionFilter
-        label={L.colStatus}
-        value={status}
-        options={STATUS_OPTIONS}
-        onChange={(value) => void setStatus(value === "ACTIVE" || value === "INACTIVE" ? value : null)}
-        searchPlaceholder={L.filterSearch}
-        emptyLabel={L.filterEmpty}
-      />
-    ),
+  // BE trả cả danh sách, không có tham số tìm: mọi lọc so ở FE trên dòng đã tải (data-table-mode-a §4.1).
+  const filters = useMethodListFilters();
+  const columnState = useColumnVisibility(PRINT_LIST_STORAGE_KEYS.methodColumns, METHOD_COLUMNS, {
+    locked: METHOD_LOCKED_COLUMNS,
   });
+  const [toggling, setToggling] = useState<PrintMethod | null>(null);
+  const all = useMemo(() => query.data ?? [], [query.data]);
+  const rows = all.filter((row) => matchesMethod(row, filters.filter));
+  const columns = withHeaderFilters(
+    printMethodColumns(actions.edit ? setToggling : null).filter((column) =>
+      columnState.visible.some((key) => key === column.key),
+    ),
+    methodHeaderFilters(filters, colourLimits(all)),
+  );
 
   if (query.isError)
-    return <LoadErrorState error={query.error} copy={L.errorCopy} onRetry={() => void query.refetch()} />;
+    return (
+      <LoadErrorState error={query.error} copy={L.errorCopy} onRetry={() => void query.refetch()} />
+    );
   if (query.isPending && actions.read) return <PageSkeleton variant="list" />;
 
   return (
@@ -110,6 +79,12 @@ function PrintMethodListContent() {
           tooltip={actions.create ? L.createTooltip : L.createDenied}
         />
       </HeaderActions>
+      <MethodListToolbar
+        filters={filters}
+        columns={columnState}
+        columnLabels={METHOD_COLUMN_LABELS}
+        allColumns={METHOD_COLUMNS}
+      />
       <DataTable
         data={rows}
         columns={columns}
@@ -117,15 +92,16 @@ function PrintMethodListContent() {
         onRowClick={(row) => router.push(ADMIN_ROUTES.printMethods.detail(row.id))}
         stickyHeader
         pageSize={20}
+        caption={PRINT_LIST_LABELS.caption(rows.length, all.length)}
         emptyState={
           <EmptyState
             className={IN_TABLE}
             icon={<Printer className="size-8" />}
-            title={filtering ? L.noResults : L.emptyTitle}
-            description={filtering ? undefined : L.emptyDescription}
+            title={filters.active ? L.noResults : L.emptyTitle}
+            description={filters.active ? undefined : L.emptyDescription}
             action={
-              filtering ? (
-                <Button type="button" variant="outline" size="sm" onClick={clear}>
+              filters.active ? (
+                <Button type="button" variant="outline" size="sm" onClick={filters.reset}>
                   {L.clearFilters}
                 </Button>
               ) : undefined

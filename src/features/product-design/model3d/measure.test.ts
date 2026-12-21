@@ -358,9 +358,16 @@ describe("measureModel: cup", () => {
       const missing = measureModel(rootOf(stocked(cupBody(), "paper-print")));
       expect(missing.issues.map((i) => i.code)).toEqual(["MATERIAL_MISSING"]);
       expect(missing.model).toBeNull();
-      const unknown = measureModel(rootOf(stocked(cupBody(), "stock:glass")));
+      // Which codes exist is data (the BE's print materials, 2026-12-20): against the list read, a code not on it is
+      // refused; with no list read, only a code of the wrong form is.
+      const materials = { cup: ["paper-white", "pp"], bag: ["kraft-brown"] };
+      const unknown = measureModel(rootOf(stocked(cupBody(), "stock:glass")), { materials });
       expect(unknown.issues.map((i) => i.code)).toEqual(["MATERIAL_UNKNOWN"]);
       expect(unknown.model).toBeNull();
+      const malformed = measureModel(rootOf(stocked(cupBody(), "stock:Glass Cup")));
+      expect(malformed.issues.map((i) => i.code)).toEqual(["MATERIAL_UNKNOWN"]);
+      const anyWellFormed = measureModel(rootOf(stocked(cupBody(), "stock:glass")));
+      expect(anyWellFormed.model).toMatchObject({ material: "glass" });
     });
   });
 

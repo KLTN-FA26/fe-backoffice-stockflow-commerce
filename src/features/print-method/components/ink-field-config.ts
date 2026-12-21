@@ -4,6 +4,7 @@ import {
   OVER_LIMIT_POLICIES,
   OVER_LIMIT_POLICY_LABELS,
   PRINT_METHOD_LABELS as L,
+  TAPERED_CUP_ARTWORK_DETAILS,
   TAPERED_CUP_ARTWORK_LABELS,
   TAPERED_CUP_ARTWORKS,
   TONE_MODE_LABELS,
@@ -28,6 +29,7 @@ export const INK_ENUMS = [
     label: L.taperedCupArtwork,
     options: TAPERED_CUP_ARTWORKS,
     labels: TAPERED_CUP_ARTWORK_LABELS,
+    details: TAPERED_CUP_ARTWORK_DETAILS,
   },
 ] as const satisfies readonly {
   name: EnumFieldName;
@@ -35,6 +37,8 @@ export const INK_ENUMS = [
   options: readonly string[];
   labels: Readonly<Record<string, string>>;
   hint?: string;
+  /** Dòng phụ của từng lựa chọn trong danh sách (ô đã chọn chỉ hiện nhãn). */
+  details?: Readonly<Record<string, string>>;
 }[];
 
 export const INK_FLAGS = [

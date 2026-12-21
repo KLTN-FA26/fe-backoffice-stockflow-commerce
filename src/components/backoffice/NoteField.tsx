@@ -14,6 +14,7 @@ export function NoteField({
   register,
   rows = 2,
   placeholder,
+  disabled,
 }: {
   id: string;
   label?: string;
@@ -21,6 +22,7 @@ export function NoteField({
   register: UseFormRegisterReturn;
   rows?: number;
   placeholder?: string;
+  disabled?: boolean;
 }) {
   return (
     <FormField id={id} label={label} error={error}>
@@ -28,6 +30,7 @@ export function NoteField({
         {...fieldA11y(id, error)}
         rows={rows}
         placeholder={placeholder}
+        disabled={disabled}
         className={FORM_TEXTAREA_CLASS}
         {...register}
       />

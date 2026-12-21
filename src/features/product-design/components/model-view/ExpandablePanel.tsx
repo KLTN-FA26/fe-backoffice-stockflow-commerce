@@ -21,12 +21,18 @@ export function ExpandablePanel({
   title,
   className,
   centered = false,
+  scrollsItself = false,
   children,
 }: {
   title: string;
   className?: string;
   /** Center the content vertically: a short content (the flat sheet) next to a taller panel (the 3D stage). */
   centered?: boolean;
+  /**
+   * The content scrolls inside a box of its own (the flat sheets, CF-03): the expanded panel then never shows a scroll
+   * bar of its own, which would narrow the content, change its scale and flicker as it comes and goes.
+   */
+  scrollsItself?: boolean;
   /** Rendered with whether the panel is expanded, so the content can fill the screen. */
   children: (expanded: boolean) => ReactNode;
 }) {
@@ -88,8 +94,10 @@ export function ExpandablePanel({
       <div
         className={cn(
           "min-h-0 flex-1",
-          centered && "flex flex-col justify-center",
-          expanded && "overflow-auto",
+          // `safe` centring: content taller than the panel (a bag's four sheets, expanded) starts at the top and scrolls,
+          // instead of overflowing above the scroll box where it cannot be reached.
+          centered && "flex flex-col justify-center-safe",
+          expanded && (scrollsItself ? "overflow-hidden" : "overflow-auto"),
         )}
       >
         {children(expanded)}
@@ -105,7 +113,11 @@ export function ExpandablePanel({
           panel is outside the page wrapper and would fall back to the root tokens (square corners). */}
       {createPortal(
         <div className="surface-soft">
-          <div aria-hidden className="bg-ink-primary/40 fixed inset-0 z-(--z-overlay)" onClick={toggle} />
+          <div
+            aria-hidden
+            className="bg-ink-primary/40 fixed inset-0 z-(--z-overlay)"
+            onClick={toggle}
+          />
           {panel}
         </div>,
         document.body,

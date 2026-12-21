@@ -24,7 +24,7 @@ export const cupModelSchema = z.object({
   bandTopOffsetMm: offsetMm,
   bandBottomOffsetMm: offsetMm,
   // kltn-docs 01 §4.10: paper, kraft, PET and PP (PP added 2026-12-02), read from the file's `stock:<code>`
-  material: z.enum(PRINT_CONFIG_LIMITS.cupMaterials),
+  material: z.string().regex(PRINT_CONFIG_LIMITS.materialCode),
 });
 
 export const bagModelSchema = z.object({
@@ -36,7 +36,7 @@ export const bagModelSchema = z.object({
   // bands; a configuration saved before then has no bottom margin (0). No handle: it is only a shape in the file.
   topFoldMm: offsetMm,
   bottomMarginMm: offsetMm.default(0),
-  material: z.enum(PRINT_CONFIG_LIMITS.bagMaterials),
+  material: z.string().regex(PRINT_CONFIG_LIMITS.materialCode),
 });
 
 /** glTF port: accepted by the contract but not enabled in v1. */

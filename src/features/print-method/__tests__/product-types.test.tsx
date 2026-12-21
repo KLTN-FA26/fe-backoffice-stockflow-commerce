@@ -10,6 +10,7 @@ import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ProductTypesPage } from "..";
 import { productTypeCreateFormSchema, toProductTypeBody } from "../schemas-product-type";
+import { PRINT_MATERIALS } from "./print-material-fixtures";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -87,6 +88,7 @@ function openPage(
     ...routes,
     get: {
       "/print-product-types": () => [CUP, BAG],
+      "/print-materials": () => PRINT_MATERIALS,
       "/print-product-types/unmatched": () => [UNMATCHED],
       ...routes.get,
     },
@@ -99,7 +101,7 @@ describe("Bảng loại sản phẩm in", () => {
   it("hiện mã, tên, hình dạng, chất liệu; Sale không tạo được", async () => {
     openPage("SALES_STAFF");
     expect(await screen.findByText("CUP_PAPER_WHITE")).toBeInTheDocument();
-    expect(screen.getByText("Giấy trắng")).toBeInTheDocument();
+    expect(await screen.findByText("Giấy trắng")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạo mới loại sản phẩm in" })).toBeDisabled();
   });
 
