@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
-import { Search } from "lucide-react";
+import { SearchX, ScanSearch } from "lucide-react";
 
-import { PRINT_METHOD_PERMISSIONS, PRINT_RULES_LABELS as R } from "@/constants";
+import {
+  PRINT_LIST_LABELS as P,
+  PRINT_METHOD_PERMISSIONS,
+  PRINT_RULES_LABELS as R,
+} from "@/constants";
 
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { ApiError } from "@/lib/api/error";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -14,76 +19,92 @@ import { printMethodErrorMessage } from "@/features/print-method/errors";
 import { printMethodActions } from "@/features/print-method/lifecycle";
 import { useEffectiveRules } from "@/features/print-method/rules-queries";
 
-import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 import { Notice } from "@/components/shared/Notice";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 import { HistoryLink } from "../history/HistoryLink";
-import { EffectiveTemplateCard } from "./EffectiveTemplateCard";
+import { EffectiveTemplateCard, OPTION_COLUMNS } from "./EffectiveTemplateCard";
 import { ExceptionsPanel } from "./ExceptionsPanel";
 
-const SKU_ID = "print-rules-sku";
+const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
+
+/** Bảng lựa chọn in còn trống (chưa tra / đang tra / không có quy cách): giữ header, lời nhắn trong thân bảng. */
+function EmptyOptions({
+  title,
+  description,
+  notFound,
+}: {
+  title: string;
+  description?: string;
+  notFound?: boolean;
+}) {
+  return (
+    <DataTable
+      data={[]}
+      columns={OPTION_COLUMNS}
+      rowKey={(o) => `${o.methodCode}|${o.printLayout}`}
+      emptyState={
+        <EmptyState
+          className={IN_TABLE}
+          icon={notFound ? <SearchX className="size-8" /> : <ScanSearch className="size-8" />}
+          title={title}
+          description={description}
+        />
+      }
+    />
+  );
+}
 
 function PrintRulesContent() {
   const actions = printMethodActions(usePermissionChecker());
   const [sku, setSku] = useQueryState("sku", parseAsString.withDefault(""));
+  // Ô tìm như các trang danh sách: gõ xong (300 ms) thì tra; SKU trên URL để F5 / gửi link giữ nguyên.
   const [typed, setTyped] = useState(sku);
-  // URL đổi (mở link có `?sku=`, back / forward) → ô nhập theo URL (react.dev "adjusting state when a prop changes").
-  const [shownSku, setShownSku] = useState(sku);
-  if (sku !== shownSku) {
-    setShownSku(sku);
-    setTyped(sku);
-  }
-  const query = useEffectiveRules(sku);
+  const settled = useDebouncedValue(typed, 300).trim();
+  useEffect(() => {
+    if (settled !== sku) void setSku(settled || null);
+  }, [settled, sku, setSku]);
+  const query = useEffectiveRules(sku.toUpperCase());
   const notFound = query.error instanceof ApiError && query.error.status === 404;
 
   return (
     <div className="surface-soft surface-compact space-y-4">
       <h1 className="sr-only">{R.title}</h1>
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void setSku(typed.trim().toUpperCase() || null);
-        }}
-      >
-        <div className="flex max-w-md flex-1 flex-col gap-1.5">
-          <Label htmlFor={SKU_ID} className={FIELD_LABEL_CLASS}>
-            {R.skuLabel}
-          </Label>
-          <Input
-            id={SKU_ID}
-            value={typed}
-            placeholder={R.skuPlaceholder}
-            className={`${FORM_INPUT_CLASS} font-[family-name:var(--font-mono)]`}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        </div>
-        <Button type="submit" size="sm" className="gap-1.5">
-          <Search className="size-3.5" aria-hidden />
-          {R.search}
-        </Button>
-      </form>
-      {!sku && <EmptyState title={R.prompt} />}
-      {sku && query.isPending && <PageSkeleton variant="detail" />}
-      {notFound && <EmptyState title={R.notFound} />}
+      <ListToolbar
+        search={typed}
+        onSearchChange={setTyped}
+        searchPlaceholder={R.skuPlaceholder}
+        summaryItems={[
+          {
+            label: R.skuLabel,
+            value: sku ? sku.toUpperCase() : P.unused,
+            active: Boolean(sku),
+            onClear: () => setTyped(""),
+          },
+        ]}
+        onResetAll={() => setTyped("")}
+        resetDisabled={!sku}
+        controlsIn="summary"
+      />
+      {!sku && <EmptyOptions title={R.prompt} description={R.promptDescription} />}
+      {sku && query.isPending && <EmptyOptions title={R.loading} />}
+      {notFound && <EmptyOptions title={R.notFound} description={R.notFoundDescription} notFound />}
       {query.isError && !notFound && (
         <Notice tone="danger">{printMethodErrorMessage(query.error)}</Notice>
       )}
       {query.data && (
         <>
-          <p className="text-ink-primary text-[0.8125rem]">
-            <span className="font-[family-name:var(--font-mono)]">{query.data.sku}</span>
-            {query.data.variantName && (
-              <span className="text-ink-secondary"> · {query.data.variantName}</span>
-            )}
-          </p>
-          <HistoryLink filter={{ variant: query.data.variantId }} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-ink-primary text-[0.8125rem]">
+              <span className="font-[family-name:var(--font-mono)]">{query.data.sku}</span>
+              {query.data.variantName && (
+                <span className="text-ink-secondary"> · {query.data.variantName}</span>
+              )}
+            </p>
+            <HistoryLink filter={{ variant: query.data.variantId }} />
+          </div>
           {query.data.templates.map((template) => (
             <EffectiveTemplateCard key={template.templateId} template={template} />
           ))}

@@ -58,6 +58,11 @@ export function DesignPrintPanel({ design }: { design: Design }) {
             </span>
           </Fact>
         )}
+        {print.artworkForm && (
+          <Fact label={P.artworkForm} wide>
+            {P.artworkFormValue[print.artworkForm] ?? print.artworkForm}
+          </Fact>
+        )}
         <Fact label={P.policy}>
           {print.overLimitPolicy
             ? (OVER_LIMIT_POLICY_LABELS[print.overLimitPolicy] ?? print.overLimitPolicy)

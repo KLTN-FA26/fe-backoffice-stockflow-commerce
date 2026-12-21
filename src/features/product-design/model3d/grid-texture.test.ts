@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { cupSector } from "./cup-sector";
 import { readGridColors } from "./grid-colors";
-import { drawGridTexture, gridPxPerMm, GRID_CELL_MM } from "./grid-texture";
+import { cellPrefixOf, drawGridTexture, gridPxPerMm, GRID_CELL_MM } from "./grid-texture";
 import { createSurfaces } from "./surfaces";
 import { templateFromModel } from "./template-from-model";
 
@@ -50,7 +50,7 @@ function recordingContext() {
   return { context: context as unknown as CanvasRenderingContext2D, calls };
 }
 
-function paint(surface: PrintSurface, seamAtMm: number | null) {
+function paint(surface: PrintSurface, seamAtMm: number | null, cellPrefix?: string) {
   const { context, calls } = recordingContext();
   const canvas = document.createElement("canvas");
   vi.spyOn(canvas, "getContext").mockReturnValue(context as never);
@@ -58,6 +58,7 @@ function paint(surface: PrintSurface, seamAtMm: number | null) {
     pxPerMm: gridPxPerMm(surface.flatBounds),
     colors: COLORS,
     seamAtMm,
+    ...(cellPrefix === undefined ? {} : { cellPrefix }),
   });
   return { canvas, calls };
 }
@@ -149,6 +150,16 @@ describe("drawGridTexture on a bag face (120 x 70 mm, no bleed)", () => {
     const scale = gridPxPerMm(frontOf().flatBounds);
     expect(canvas.width).toBe(Math.ceil(120 * scale));
     expect(canvas.height).toBe(Math.ceil(70 * scale));
+  });
+
+  it("CF-03: a bag face's numbers carry the face's name, so the same number is on one sheet only", () => {
+    const { calls } = paint(frontOf(), null, cellPrefixOf("FRONT"));
+    const texts = labels(calls).map(({ text }) => text);
+    expect(texts).toEqual(expect.arrayContaining(["T1", "T2", "T3", "T4", "T5", "T6"]));
+    expect(texts).not.toContain("1");
+    expect(
+      ["FRONT", "BACK", "LEFT", "RIGHT", "BODY"].map((c) => cellPrefixOf(c as PrintAreaCode)),
+    ).toEqual(["T", "S", "HT", "HP", ""]);
   });
 
   it("draws a line every 10 mm and a heavy one every 50 mm, at the right places", () => {

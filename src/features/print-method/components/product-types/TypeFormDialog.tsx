@@ -4,14 +4,10 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import {
-  PRINT_MATERIAL_LABELS,
-  PRINT_MATERIALS_BY_SHAPE,
-  PRINT_SHAPE_LABELS,
-  PRINT_TYPE_LABELS as T,
-} from "@/constants";
+import { PRINT_SHAPE_LABELS, PRINT_TYPE_LABELS as T } from "@/constants";
 
 import { ApiError } from "@/lib/api/error";
+import { usePrintMaterials } from "@/lib/references/print-materials";
 
 import { PRINT_TYPE_FIELD_CODES, printTypeErrorMessage } from "@/features/print-method/errors";
 import {
@@ -55,6 +51,12 @@ function TypeForm({ type, onClose }: { type: PrintProductType | null; onClose: (
     },
   });
   const shape = useWatch({ control: form.control, name: "shape" });
+  // Chất liệu là dữ liệu (trang Chất liệu in, 2026-12-20): chất liệu đang dùng của hình dạng này, cộng chất liệu loại
+  // đã có dù đã ngừng (BE giữ cho loại đã nhận nó).
+  const materials = usePrintMaterials();
+  const choices = (materials.data ?? []).filter(
+    (m) => m.shape === shape && (m.status === "ACTIVE" || type?.materials.includes(m.code)),
+  );
   const { errors } = form.formState;
   const fail = (failure: unknown) => {
     setError(printTypeErrorMessage(failure));
@@ -113,7 +115,7 @@ function TypeForm({ type, onClose }: { type: PrintProductType | null; onClose: (
           name="materials"
           render={({ field }) => (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {(PRINT_MATERIALS_BY_SHAPE[shape] ?? []).map((material) => (
+              {choices.map(({ code: material, name }) => (
                 <label
                   key={material}
                   className="text-ink-primary flex items-center gap-2 text-[0.8125rem]"
@@ -128,7 +130,7 @@ function TypeForm({ type, onClose }: { type: PrintProductType | null; onClose: (
                       )
                     }
                   />
-                  {PRINT_MATERIAL_LABELS[material] ?? material}
+                  {name}
                 </label>
               ))}
             </div>

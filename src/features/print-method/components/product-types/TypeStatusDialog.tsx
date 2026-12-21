@@ -13,7 +13,13 @@ import { toast } from "@/components/shared/Toast";
 import type { PrintProductType } from "@/features/print-method/types";
 
 /** Bật / tắt loại sản phẩm in (FE-02 §B2). Tắt: không khớp nữa, kể cả quy cách gán tay → nút đỏ. */
-export function TypeStatusDialog({ type, onClose }: { type: PrintProductType; onClose: () => void }) {
+export function TypeStatusDialog({
+  type,
+  onClose,
+}: {
+  type: PrintProductType;
+  onClose: () => void;
+}) {
   const activate = type.status === "INACTIVE";
   const mutation = useSetProductTypeStatus();
   const [error, setError] = useState<string | null>(null);

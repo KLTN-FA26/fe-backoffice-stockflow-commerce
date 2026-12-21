@@ -122,6 +122,8 @@ export const ADMIN_ROUTES = {
   printRules: `${ADMIN_BASE}/print-rules`,
   /** Cấu hình in: loại sản phẩm in và mẫu chưa có loại (FE-02 §B2). */
   printProductTypes: `${ADMIN_BASE}/print-product-types`,
+  /** Cấu hình in: chất liệu in — dữ liệu, không viết cứng (chốt 2026-12-20). */
+  printMaterials: `${ADMIN_BASE}/print-materials`,
   /** Lịch sử cấu hình in (FE-02 §B4). */
   printHistory: `${ADMIN_BASE}/print-history`,
   /** Cấu hình in: cách in (FE-02 §B1, route BE khai `/admin/print-methods`). */

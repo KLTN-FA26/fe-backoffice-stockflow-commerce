@@ -33,9 +33,18 @@ export const TONE_MODE_LABELS: Readonly<Record<string, string>> = {
 export const OVER_LIMIT_POLICIES = ["BLOCK", "REVIEW"] as const;
 
 export const TAPERED_CUP_ARTWORKS = ["FLAT_DEVELOPED", "RECT_MEDIAN"] as const;
+/**
+ * Dạng file thân ly côn theo cách in (BE `PrintArtwork`): hình quạt khi in tờ phẳng rồi cuốn ly, chữ nhật theo đường
+ * giữa thân khi in lên ly đã thành hình (nhà in tự bẻ cong). Nói theo cách in, không theo hình học.
+ */
 export const TAPERED_CUP_ARTWORK_LABELS: Readonly<Record<string, string>> = {
-  FLAT_DEVELOPED: "Trải phẳng hình quạt",
-  RECT_MEDIAN: "Chữ nhật bán kính giữa",
+  FLAT_DEVELOPED: "Hình quạt",
+  RECT_MEDIAN: "Chữ nhật",
+};
+/** Dòng thứ hai của mỗi kiểu khuôn trong ô chọn: cách in đi với nó (ô đã chọn chỉ hiện tên ngắn). */
+export const TAPERED_CUP_ARTWORK_DETAILS: Readonly<Record<string, string>> = {
+  FLAT_DEVELOPED: "In tờ phẳng rồi cuốn thành ly · offset, flexo",
+  RECT_MEDIAN: "In lên ly thành phẩm · in lụa, offset khô",
 };
 
 /** Giới hạn BE kiểm (`PrintMethodRequest`, `PRINT_RULE_INVALID`) — màn hình báo trước, BE vẫn kiểm lại. */
@@ -240,18 +249,21 @@ export const PRINT_MATRIX_LABELS = {
   confirmSave: "Lưu",
 } as const;
 
-/** Chất liệu của loại sản phẩm in, tự khớp theo chất liệu đọc từ model 3D (BE `PrintConfigRules`). */
-export const PRINT_MATERIALS_BY_SHAPE: Readonly<Record<string, readonly string[]>> = {
-  CUP: ["paper-white", "kraft", "pet-clear", "pp"],
-  BAG: ["kraft-brown", "kraft-white"],
+/**
+ * Nền của chất liệu in (BE `PrintMaterialTone`): quyết định hai luật phụ thuộc chất liệu. Chất liệu là dữ liệu — trang
+ * "Chất liệu in" (chủ sản phẩm chốt 2026-12-20), không còn danh sách viết cứng ở FE.
+ */
+export const PRINT_MATERIAL_TONES = ["WHITE", "DARK", "OTHER"] as const;
+export const PRINT_MATERIAL_TONE_LABELS: Readonly<Record<string, string>> = {
+  WHITE: "Nền trắng",
+  DARK: "Nền sẫm",
+  OTHER: "Nền khác",
 };
-export const PRINT_MATERIAL_LABELS: Readonly<Record<string, string>> = {
-  "paper-white": "Giấy trắng",
-  kraft: "Giấy kraft",
-  "pet-clear": "Nhựa PET trong",
-  pp: "Nhựa PP",
-  "kraft-brown": "Kraft nâu",
-  "kraft-white": "Kraft trắng",
+/** Dòng giải thích dưới từng nền trong ô chọn. */
+export const PRINT_MATERIAL_TONE_DETAILS: Readonly<Record<string, string>> = {
+  WHITE: "Màu trắng là màu giấy: không tính là một màu mực",
+  DARK: "Màu trắng / rất nhạt khó lên: studio cảnh báo khách",
+  OTHER: "Màu trắng in bằng mực trắng, tính là một màu (vd nhựa trong)",
 };
 
 /** Vì sao một mẫu chưa thuộc loại sản phẩm in đang dùng nào (`problem`, FE-02 §2). */
@@ -279,6 +291,8 @@ export const PRINT_TYPE_LABELS = {
   createTooltip: "Tạo loại sản phẩm in mới",
   createDenied: "Bạn không có quyền tạo loại sản phẩm in",
   emptyTitle: "Chưa có loại sản phẩm in",
+  noResults: "Không có loại nào khớp bộ lọc.",
+  clearFilters: "Bỏ bộ lọc",
   emptyDescription: "Thêm loại (ly giấy trắng, túi kraft…) để ma trận cách in biết in được gì.",
   unmatchedEmpty: "Mọi mẫu đã có loại",
   unmatchedDescription:
@@ -382,10 +396,13 @@ export const PRINT_RULES_LABELS = {
   navLabel: "Tra quy cách in",
   title: "Tra quy cách in",
   skuLabel: "SKU quy cách",
-  skuPlaceholder: "Nhập SKU quy cách, vd LY-GIAY-DEMO-12OZ",
-  search: "Tra",
-  prompt: "Nhập SKU để xem các lựa chọn in của từng mẫu và giá trị lấy từ đâu.",
-  notFound: "Không có quy cách này.",
+  skuPlaceholder: "Tra SKU quy cách, vd LY-GIAY-DEMO-12OZ",
+  prompt: "Nhập SKU quy cách",
+  promptDescription:
+    "Gõ SKU ở ô tìm phía trên để xem các lựa chọn in của từng mẫu và giá trị lấy từ đâu.",
+  notFound: "Không có quy cách này",
+  notFoundDescription: "Kiểm tra lại SKU — phải đúng cả mã, vd LY-GIAY-DEMO-12OZ.",
+  loading: "Đang tra quy cách…",
   template: (code: string, name: string) => `Mẫu ${code} · ${name}`,
   templateInactive: "Mẫu đang tắt",
   type: "Loại sản phẩm in",

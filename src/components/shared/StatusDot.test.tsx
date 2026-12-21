@@ -29,4 +29,10 @@ describe("StatusDot label by domain", () => {
     expect(screen.getByText("Quá hạn").className).toMatch(/bg-danger\/10/);
     expect(screen.queryByTitle(/Overdue/)).toBeNull();
   });
+
+  it("a borrowed tone key: the label only, no tooltip", () => {
+    render(<StatusDot domain="order" status="IN_PROGRESS" label="Đã chuyển duyệt kỹ thuật" />);
+    expect(screen.getByText("Đã chuyển duyệt kỹ thuật").closest("[title]")).toBeNull();
+    expect(screen.queryByTitle(/IN_PROGRESS/)).not.toBeInTheDocument();
+  });
 });

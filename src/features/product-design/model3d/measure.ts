@@ -1,12 +1,12 @@
 // Ported from stockflow-storefront src/features/product-design/engine/model3d/measure.ts
 import { Mesh, type Object3D, type Vector3 } from "three";
 
-import { MODEL3D_LIMITS, PRINT_CONFIG_LIMITS } from "@/constants/numbers";
+import { MODEL3D_LIMITS } from "@/constants/numbers";
 
 import { findNearMissNames } from "./find-print-meshes";
 import { issueMessages, type ModelIssue, modelIssue } from "./issues";
 import { type FaceInput, measureBag } from "./measure-bag";
-import { readBagStock, readCupStock } from "./material-of";
+import { readBagStock, readCupStock, type KnownMaterials } from "./material-of";
 import { cupModelOf, measureCup } from "./measure-cup";
 import { highestWorldY, lowestWorldY, printPoints, triangleCount } from "./measure-points";
 import { type PrintMeshInfo, resolvePrintMeshes } from "./measure-resolve";
@@ -57,9 +57,15 @@ function worldPoints(root: Object3D): Vector3[] {
 }
 
 /** A trim (a bag's handle) is only a shape for the 3D preview: not part of the body measured (kltn-docs 01 §4.10). */
+/** A bag face is still sized when its material cannot be read: the result is blocked by that error anyway. */
+const UNREAD_MATERIAL = "unread";
+
 const isTrim = (object: Object3D) => /^handle/i.test(object.name);
 
-export function measureModel(root: Object3D, info: { byteLength?: number } = {}): ModelMeasurement {
+export function measureModel(
+  root: Object3D,
+  info: { byteLength?: number; materials?: KnownMaterials } = {},
+): ModelMeasurement {
   root.updateMatrixWorld(true);
 
   const issues: ModelIssue[] = [];
@@ -122,7 +128,7 @@ export function measureModel(root: Object3D, info: { byteLength?: number } = {})
       issues.push(...result.issues);
       body.entry.shape = result.shape;
       const stock = body.entry.mesh
-        ? readCupStock([{ mesh: body.entry.mesh, meshName: body.entry.meshName }])
+        ? readCupStock([{ mesh: body.entry.mesh, meshName: body.entry.meshName }], info.materials)
         : { material: null, issues: [] };
       issues.push(...stock.issues);
       if (result.band && stock.material) {
@@ -154,11 +160,12 @@ export function measureModel(root: Object3D, info: { byteLength?: number } = {})
         const entry = measurable.get(code)?.entry;
         return entry?.mesh ? [{ mesh: entry.mesh, meshName: entry.meshName }] : [];
       }),
+      info.materials,
     );
     issues.push(...stock.issues);
     if (Object.keys(faces).length > 0) {
       // Each face is still sized without a stock; a missing one is an error, so no model is kept (`blocked` below).
-      const material = stock.material ?? PRINT_CONFIG_LIMITS.bagMaterials[0];
+      const material = stock.material ?? UNREAD_MATERIAL;
       const result = measureBag(faces, {
         material,
         body: Number.isFinite(bodyTopY) ? { bottomYMm: bodyBottomY, topYMm: bodyTopY } : null,

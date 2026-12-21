@@ -257,6 +257,25 @@ describe("Form cách in", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/print-methods/new-id"));
   });
 
+  it("dạng file ly côn: ô đã chọn chỉ hiện tên ngắn, danh sách nói thêm cách in của từng kiểu", async () => {
+    mockApi("SALES_MANAGER", {});
+    renderScreen(<PrintMethodEditor />, "SALES_MANAGER");
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/^Mã cách in/), "PAD");
+    await user.type(screen.getByLabelText(/^Tên cách in/), "In tampon");
+    await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
+    const field = await screen.findByLabelText("Dạng file ly côn");
+    expect(field).toHaveTextContent(/^Hình quạt$/);
+    await user.click(field);
+    const rect = await screen.findByRole("option", { name: /Chữ nhật/ });
+    expect(rect).toHaveTextContent("In lên ly thành phẩm · in lụa, offset khô");
+    expect(screen.getByRole("option", { name: /Hình quạt/ })).toHaveTextContent(
+      "In tờ phẳng rồi cuốn thành ly · offset, flexo",
+    );
+    await user.click(rect);
+    expect(screen.getByLabelText("Dạng file ly côn")).toHaveTextContent(/^Chữ nhật$/);
+  });
+
   it("wizard: thiếu ô bắt buộc → 'Tiếp tục' không qua bước, hiện 'Cần xử lý'; bước sau chưa bấm được", async () => {
     mockApi("SALES_MANAGER");
     renderScreen(<PrintMethodEditor />, "SALES_MANAGER");

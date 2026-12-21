@@ -43,6 +43,11 @@ export const designPrintSchema = z.object({
   overLimitPolicy: omittedOrNull(z.string()),
   /** Chỉ khi `APPROVED`. */
   confirmed: omittedOrNull(designConfirmedPrintSchema),
+  /**
+   * Dạng file in của thân ly loe theo cách in (`RECT_MEDIAN` / `FLAT_DEVELOPED`, BE `PrintArtwork.taperedForm`); vắng với
+   * túi, ly thẳng, hoặc cách in mẫu không còn cho.
+   */
+  artworkForm: omittedOrNull(z.string()),
 });
 
 /** `DesignDraftResponse.Issue` — lỗi người xem đánh dấu trên một phần tử khi trả lại. */

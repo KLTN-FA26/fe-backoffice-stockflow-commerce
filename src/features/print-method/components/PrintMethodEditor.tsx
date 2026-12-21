@@ -28,10 +28,10 @@ import {
 import { formValuesOf, usageText } from "@/features/print-method/selectors";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { NoteField } from "@/components/backoffice/NoteField";
 import { Notice } from "@/components/shared/Notice";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { TextField } from "@/components/shared/TextField";
 import { Button } from "@/components/ui/button";
 
 import { PrintMethodWizard } from "./create/PrintMethodWizard";
@@ -122,11 +122,13 @@ function EditorForm({ method }: { method: PrintMethod | null }) {
       />
       {canSave && (
         <div className="space-y-3">
-          <TextField
+          <NoteField
+            id="print-method-note"
             label={L.note}
+            rows={3}
             error={form.formState.errors.note?.message}
             disabled={pending}
-            {...form.register("note")}
+            register={form.register("note")}
           />
           {error && <Notice tone="danger">{error}</Notice>}
           <div className="flex justify-end gap-2">

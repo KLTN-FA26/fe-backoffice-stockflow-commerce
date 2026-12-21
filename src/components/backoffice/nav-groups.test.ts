@@ -58,6 +58,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       // Cấu hình in (FE-02 §B1) thuộc module sản phẩm (`product-print-methods`)
       ADMIN_ROUTES.printMethods.list,
       ADMIN_ROUTES.printProductTypes,
+      // Chất liệu in: dữ liệu, không viết cứng (chốt 2026-12-20)
+      ADMIN_ROUTES.printMaterials,
       ADMIN_ROUTES.printRules,
       ADMIN_ROUTES.printHistory,
     ]);
