@@ -62,9 +62,21 @@ export function MarginHistory() {
               header: L.changedAt,
               cell: (r) => <span className="tabular-nums">{formatDateTime(r.changedAt)}</span>,
             },
-            { key: C.changedBy, header: L.changedBy, cell: (r) => r.changedByName ?? L.unknown },
+            // Names, subjects and notes wrap (the cell default is one line): a long note no longer pushes the table past
+            // 1160px at 1440; time, values and the layer stay on one line
+            {
+              key: C.changedBy,
+              header: L.changedBy,
+              className: "min-w-28 whitespace-normal",
+              cell: (r) => r.changedByName ?? L.unknown,
+            },
             { key: C.layer, header: L.layer, cell: (r) => labelOf(MARGIN_LAYER_LABELS, r.layer) },
-            { key: C.subject, header: L.subject, cell: changeSubject },
+            {
+              key: C.subject,
+              header: L.subject,
+              className: "min-w-28 whitespace-normal",
+              cell: changeSubject,
+            },
             { key: C.field, header: L.field, cell: (r) => labelOf(L.fields, r.field) },
             {
               key: C.before,
@@ -78,7 +90,12 @@ export function MarginHistory() {
               align: "right",
               cell: (r) => <span className="tabular-nums">{changeValue(r, "after")}</span>,
             },
-            { key: C.note, header: L.note, cell: (r) => r.note ?? L.unknown },
+            {
+              key: C.note,
+              header: L.note,
+              className: "min-w-48 whitespace-normal",
+              cell: (r) => r.note ?? L.unknown,
+            },
           ]}
         />
       )}
