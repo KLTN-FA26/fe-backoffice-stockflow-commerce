@@ -17,6 +17,7 @@ import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
 import { SALES_LEAD_PERMISSIONS, SALES_ROUTES } from "@/constants/sales-owner";
 import { addDays } from "@/lib/date-range";
 
+import { UNANSWERED_QUOTES_ROW } from "./work-home-ages";
 import { MINE, row } from "./work-queue-row";
 import { pricingSalesRows } from "./work-queues-costing";
 
@@ -119,6 +120,16 @@ export function salesCards(today: string): WorkQueueCardDef[] {
             status: "ACCEPTED",
             ...MINE,
           },
+          ADMIN_ROUTES.quotes.list,
+        ),
+        // HOP-DONG-API-A §3: báo giá đã gửi, khách chưa chấp nhận / chưa yêu cầu sửa. Đếm bằng chính danh sách hàng mở
+        // (`/admin/quotes?status=SENT&responsibleToMe=true`, số trên ô = số dòng); tuổi + quá mốc nhắc lấy ở work-home.
+        row(
+          UNANSWERED_QUOTES_ROW,
+          R.quoteUnanswered,
+          quotes,
+          API.quotes,
+          { status: "SENT", ...MINE },
           ADMIN_ROUTES.quotes.list,
         ),
         // Q-1 `validUntilTo` thay cách quét 100 báo giá ở FE; mốc là ngày làm việc Việt Nam + 3

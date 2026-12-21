@@ -40,12 +40,30 @@ const page = (totalElements: number) => ({
   hasPrevious: false,
 });
 
+const EMPTY_WORK_HOME = {
+  asOf: "2026-11-29T03:00:00Z",
+  unansweredQuotes: {
+    count: 0,
+    oldestSentAt: null,
+    oldestAgeDays: null,
+    followUpAfterDays: 3,
+    pastFollowUp: 0,
+    pastSecondFollowUp: 0,
+  },
+  pricingRequests: [],
+  pricingRequestCount: 0,
+  pricingRequestsTruncated: false,
+  queues: [],
+};
+
 /** Trả lời mọi lệnh đếm theo hình dạng của endpoint (trang / G-1 / Q-7); ghi lại từng request. */
 function countEverything(count: (path: string, params: URLSearchParams) => number) {
   const seen: URL[] = [];
   server.use(
     http.get(/\/api\/backend\/(?!identity\/).*/, ({ request }) => {
       const url = new URL(request.url);
+      // HOP-DONG-API-A §3: thời gian chờ + yêu cầu xin giá — không phải lệnh đếm của một hàng
+      if (url.pathname.endsWith("/sales/work-home")) return ok(EMPTY_WORK_HOME);
       seen.push(url);
       const value = count(url.pathname, url.searchParams);
       if (url.pathname.endsWith("/delivery-failures/count")) return ok({ count: value });

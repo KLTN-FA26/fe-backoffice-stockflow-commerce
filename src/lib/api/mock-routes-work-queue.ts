@@ -12,6 +12,7 @@ import { ok } from "./mock-route-utils";
 import { registerContractCreditMockRoutes } from "./mock-routes-contract-credit";
 import { registerOrderFlowMockRoutes } from "./mock-routes-order-flow";
 import { registerProjectQuoteRequestMockRoutes } from "./mock-routes-project-quote-requests";
+import { registerSalesWorkHomeMockRoutes } from "./mock-routes-sales-work-home";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -33,4 +34,6 @@ export function registerWorkQueueMockRoutes(): void {
   registerMockRoute("GET", API.designReviewRounds, emptyPage);
   // Soát luồng L5/L7: đợt thiếu hàng (Điều phối) và đợt chờ xuất kho (Quản lý kho) — dữ liệu thật của mock đơn
   registerOrderFlowMockRoutes();
+  // HOP-DONG-API-A §3: thời gian chờ của hàng việc Sale + yêu cầu xin giá đang chờ bên trong
+  registerSalesWorkHomeMockRoutes();
 }

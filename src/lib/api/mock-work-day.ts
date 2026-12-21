@@ -92,7 +92,8 @@ const BUSY_COUNTS = new Map(
 );
 const PATHS = new Set<string>(Object.values(API));
 
-function workDay(): WorkDay | null {
+/** Ngày mẫu đang bật trên URL (`?mockDay=`), `null` khi tắt. */
+export function mockWorkDay(): WorkDay | null {
   if (typeof window === "undefined") return null;
   const value = new URLSearchParams(window.location.search).get(MOCK_WORK_DAY_PARAM);
   return value === "busy" || value === "empty" ? value : null;
@@ -114,7 +115,7 @@ function countBody(path: string, count: number): unknown {
 
 /** Trả lời lệnh đếm của trang theo ngày mẫu đang bật; `null` = để route mock thường xử lý. */
 export function mockWorkDayResponse(method: string, url: string): MockResponse | null {
-  const day = workDay();
+  const day = mockWorkDay();
   if (!day || method !== "GET") return null;
   const [path = "", query = ""] = url.split("?");
   if (!PATHS.has(path)) return null;

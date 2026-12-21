@@ -1,12 +1,12 @@
-import { DASHBOARD_LABELS, DASHBOARD_LIMITS } from "@/constants/dashboard";
+import { DASHBOARD_LABELS, DASHBOARD_LIMITS, WORK_QUEUE_API } from "@/constants/dashboard";
 
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 
-import { countPageDto } from "./schemas";
+import { countPageDto, salesWorkHomeDto } from "./schemas";
 
 import type { z } from "zod";
-import type { CountSource } from "./types";
+import type { CountSource, SalesWorkHome } from "./types";
 
 function parseContract<T extends z.ZodType>(schema: T, data: unknown): z.infer<T> {
   const result = schema.safeParse(data);
@@ -43,4 +43,13 @@ export async function fetchCount(source: CountSource, signal?: AbortSignal): Pro
     source.statuses.map((status) => countOnce(source.path, [status], signal)),
   );
   return counts.reduce((sum, value) => sum + value, 0);
+}
+
+/**
+ * HOP-DONG-API-A §3: thời gian chờ của các hàng việc của Sale, báo giá chưa trả lời và yêu cầu xin giá đang chờ bên
+ * trong — một lệnh, không tham số (BE tự lấy khách người gọi phụ trách / lo thay hôm nay).
+ */
+export async function fetchSalesWorkHome(signal?: AbortSignal): Promise<SalesWorkHome> {
+  const { data } = await api.get<unknown>(WORK_QUEUE_API.salesWorkHome, { signal });
+  return parseContract(salesWorkHomeDto, data);
 }

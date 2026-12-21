@@ -72,6 +72,7 @@ describe("hàng việc theo bảng §E2", () => {
       "pricing-returned",
       "quote-changes-requested",
       "quote-accepted",
+      "quote-unanswered",
       "quote-expiring",
       "contract-draft-rejected",
       "contract-awaiting-customer",

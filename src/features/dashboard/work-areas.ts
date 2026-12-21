@@ -87,6 +87,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "pricing-returned": at("quotes"),
     "quote-changes-requested": at("quotes"),
     "quote-accepted": at("quotes"),
+    "quote-unanswered": at("quotes", "waiting"),
     "quote-expiring": at("quotes"),
     "contract-draft-rejected": at("contracts"),
     "contract-awaiting-customer": at("contracts", "waiting"),
