@@ -32,6 +32,8 @@ function numeric(
     align: "right",
     sortable: true,
     compare: (a, b) => compareNullable(read(a), read(b)),
+    // Small counts under long headers: the header takes two lines rather than set the width (fits 1440 px)
+    wrapHeader: true,
     className: "whitespace-nowrap",
     cell: (row) => count(read(row)),
   };
@@ -69,7 +71,7 @@ export function boardColumns(actions: {
       header: "Sale",
       sortable: true,
       compare: (a, b) => a.name.localeCompare(b.name, "vi"),
-      className: "min-w-48",
+      className: "min-w-40 whitespace-normal",
       cell: (row) => <SalesCell row={row} />,
     },
     numeric("customers", "Khách phụ trách", (r) => r.customers),
@@ -84,6 +86,7 @@ export function boardColumns(actions: {
       align: "right",
       sortable: true,
       compare: (a, b) => compareNullable(a.revenue30d, b.revenue30d),
+      wrapHeader: true,
       className: "whitespace-nowrap",
       cell: (row) =>
         row.revenue30d == null ? (
@@ -98,6 +101,7 @@ export function boardColumns(actions: {
       align: "right",
       sortable: true,
       compare: (a, b) => compareNullable(a.newCustomersThisMonth, b.newCustomersThisMonth),
+      wrapHeader: true,
       className: "whitespace-nowrap",
       cell: (row) => (
         <span className={CELL.number}>
