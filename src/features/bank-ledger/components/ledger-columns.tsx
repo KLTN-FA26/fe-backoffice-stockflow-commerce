@@ -6,7 +6,7 @@ import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import { PAYMENT_REFUND_PERMISSIONS, REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
 
-import { formatDateTime } from "@/lib/format/date";
+import { formatClock, formatDate } from "@/lib/format/date";
 
 import { FullMoney, MONO } from "@/features/reporting";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
@@ -21,7 +21,7 @@ import type { BankLedgerRow } from "../types";
 
 /** Nội dung CK dài xuống dòng trong cột hẹp, để cột Vào / Ra / Số dư luôn nằm trong màn hình. */
 const WRAPPED_MONO =
-  "block max-w-60 font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums break-words whitespace-normal";
+  "block max-w-44 font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums break-words whitespace-normal";
 
 const L = BANK_LEDGER_LABELS.table;
 const C = L.columns;
@@ -84,7 +84,7 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
     );
   if (lines.length === 0) return <span className="text-ink-tertiary">{DASH}</span>;
   return (
-    <span className="flex max-w-52 flex-col gap-0.5 break-words whitespace-normal">{lines}</span>
+    <span className="flex max-w-40 flex-col gap-0.5 break-words whitespace-normal">{lines}</span>
   );
 }
 
@@ -104,9 +104,11 @@ export function buildLedgerColumns(options: {
         <Link
           href={BANK_TRANSACTION_ROUTES.detail(row.id)}
           onClick={(event) => event.stopPropagation()}
-          className={`${MONO} ${LINK} font-medium`}
+          className={`${MONO} ${LINK} flex flex-col font-medium`}
         >
-          {formatDateTime(row.transactionAt)}
+          {/* Date over time: one line made this the widest text column after the content */}
+          <span>{formatDate(row.transactionAt)}</span>
+          <span className="text-xs">{formatClock(row.transactionAt)}</span>
         </Link>
       ),
     },
@@ -118,24 +120,27 @@ export function buildLedgerColumns(options: {
     {
       key: "content",
       header: C.content,
-      className: "min-w-44 max-w-60 whitespace-normal",
+      className: "min-w-36 max-w-44 whitespace-normal",
       cell: (row) => <span className={WRAPPED_MONO}>{row.content ?? DASH}</span>,
     },
     {
       key: "bank",
       header: C.bank,
-      className: "min-w-32 max-w-40 whitespace-normal",
+      wrapHeader: true,
+      className: "min-w-28 max-w-32 whitespace-normal",
       cell: (row) => {
         const text = [row.gateway, row.bankReference].filter(Boolean).join(" · ");
         return (
-          <span className="text-ink-secondary block max-w-40 text-[0.8125rem]">{text || DASH}</span>
+          <span className="text-ink-secondary block max-w-32 text-[0.8125rem] break-words">
+            {text || DASH}
+          </span>
         );
       },
     },
     {
       key: "party",
       header: C.party,
-      className: "min-w-44 max-w-52 whitespace-normal break-words",
+      className: "min-w-36 max-w-40 whitespace-normal break-words",
       cell: (row) => <PartyCell row={row} />,
     },
     {

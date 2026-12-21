@@ -121,6 +121,7 @@ export function LedgerTable({
         data={visible}
         columns={columns}
         rowKey={(row) => row.id}
+        dense
         onRowClick={(row) => router.push(BANK_TRANSACTION_ROUTES.detail(row.id))}
         emptyState={<EmptyBody filtered={hasRowFilter(filter)} onClear={filters.reset} />}
       />
