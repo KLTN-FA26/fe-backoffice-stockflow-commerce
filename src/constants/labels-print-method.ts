@@ -249,18 +249,21 @@ export const PRINT_MATRIX_LABELS = {
   confirmSave: "Lưu",
 } as const;
 
-/** Chất liệu của loại sản phẩm in, tự khớp theo chất liệu đọc từ model 3D (BE `PrintConfigRules`). */
-export const PRINT_MATERIALS_BY_SHAPE: Readonly<Record<string, readonly string[]>> = {
-  CUP: ["paper-white", "kraft", "pet-clear", "pp"],
-  BAG: ["kraft-brown", "kraft-white"],
+/**
+ * Nền của chất liệu in (BE `PrintMaterialTone`): quyết định hai luật phụ thuộc chất liệu. Chất liệu là dữ liệu — trang
+ * "Chất liệu in" (chủ sản phẩm chốt 2026-12-20), không còn danh sách viết cứng ở FE.
+ */
+export const PRINT_MATERIAL_TONES = ["WHITE", "DARK", "OTHER"] as const;
+export const PRINT_MATERIAL_TONE_LABELS: Readonly<Record<string, string>> = {
+  WHITE: "Nền trắng",
+  DARK: "Nền sẫm",
+  OTHER: "Nền khác",
 };
-export const PRINT_MATERIAL_LABELS: Readonly<Record<string, string>> = {
-  "paper-white": "Giấy trắng",
-  kraft: "Giấy kraft",
-  "pet-clear": "Nhựa PET trong",
-  pp: "Nhựa PP",
-  "kraft-brown": "Kraft nâu",
-  "kraft-white": "Kraft trắng",
+/** Dòng giải thích dưới từng nền trong ô chọn. */
+export const PRINT_MATERIAL_TONE_DETAILS: Readonly<Record<string, string>> = {
+  WHITE: "Màu trắng là màu giấy: không tính là một màu mực",
+  DARK: "Màu trắng / rất nhạt khó lên: studio cảnh báo khách",
+  OTHER: "Màu trắng in bằng mực trắng, tính là một màu (vd nhựa trong)",
 };
 
 /** Vì sao một mẫu chưa thuộc loại sản phẩm in đang dùng nào (`problem`, FE-02 §2). */

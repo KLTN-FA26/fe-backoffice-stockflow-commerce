@@ -6,7 +6,11 @@ import {
 
 import { formatDateTime } from "@/lib/format";
 
-import { changedFields, changeTarget } from "@/features/print-method/history-selectors";
+import {
+  changedFields,
+  changeTarget,
+  type ValueLabels,
+} from "@/features/print-method/history-selectors";
 
 import { CELL } from "@/components/shared/column-helpers";
 
@@ -16,8 +20,8 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 const SUB = "text-ink-tertiary block text-xs";
 
 /** Thay đổi của một dòng: "Nhãn: trước → sau" (thêm chỉ có sau, xoá chỉ có trước). */
-function ChangeList({ change }: { change: PrintRuleChange }) {
-  const fields = changedFields(change);
+function ChangeList({ change, labels }: { change: PrintRuleChange; labels: ValueLabels }) {
+  const fields = changedFields(change, labels);
   return (
     <div className="space-y-0.5 text-[0.8125rem]">
       <span className="text-ink-primary block font-medium">
@@ -45,7 +49,10 @@ function ChangeList({ change }: { change: PrintRuleChange }) {
  * Cột bảng lịch sử (FE-02 §B4). Một lần lưu ghi nhiều dòng chung `changeSetId`: thời điểm, người sửa chỉ hiện ở dòng đầu
  * của lần lưu trong trang, các dòng sau ghi "cùng lần lưu".
  */
-export function historyColumns(starts: ReadonlySet<string>): ColumnDef<PrintRuleChange>[] {
+export function historyColumns(
+  starts: ReadonlySet<string>,
+  labels: ValueLabels = {},
+): ColumnDef<PrintRuleChange>[] {
   return [
     {
       key: "when",
@@ -83,7 +90,7 @@ export function historyColumns(starts: ReadonlySet<string>): ColumnDef<PrintRule
       key: "changes",
       header: H.colChanges,
       className: "min-w-72",
-      cell: (row) => <ChangeList change={row} />,
+      cell: (row) => <ChangeList change={row} labels={labels} />,
     },
     {
       key: "reason",

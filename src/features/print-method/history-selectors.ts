@@ -22,9 +22,12 @@ export interface FieldChange {
 
 const ID_FIELDS: ReadonlySet<string> = new Set(PRINT_HISTORY_ID_FIELDS);
 
+/** Nhãn đọc từ dữ liệu (tên chất liệu in theo mã), thêm vào nhãn cố định của từng trường. */
+export type ValueLabels = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
 /** Giá trị JSON → chữ: mã → nhãn, boolean → Có/Không, mảng nối dấu phẩy, null / rỗng → "—". */
-export function fieldValueText(key: string, value: unknown): string {
-  const labels = PRINT_HISTORY_VALUE_LABELS[key];
+export function fieldValueText(key: string, value: unknown, extra: ValueLabels = {}): string {
+  const labels = extra[key] ?? PRINT_HISTORY_VALUE_LABELS[key];
   const one = (item: unknown): string => {
     if (item == null || item === "") return H.none;
     if (typeof item === "boolean") return item ? H.yes : H.no;
@@ -41,7 +44,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stri
  * Trường đổi của một dòng: thêm → mọi trường có giá trị của `after`; xoá → của `before`; sửa → trường khác nhau. Bỏ trường
  * id (đã hiện ở cột "Áp cho"). Giữ thứ tự cột BE.
  */
-export function changedFields(change: Pick<PrintRuleChange, "before" | "after">): FieldChange[] {
+export function changedFields(
+  change: Pick<PrintRuleChange, "before" | "after">,
+  extra: ValueLabels = {},
+): FieldChange[] {
   const before = change.before ?? {};
   const after = change.after ?? {};
   const keys = [...new Set([...Object.keys(after), ...Object.keys(before)])];
@@ -55,8 +61,8 @@ export function changedFields(change: Pick<PrintRuleChange, "before" | "after">)
     .map((key) => ({
       key,
       label: PRINT_HISTORY_FIELD_LABELS[key] ?? key,
-      before: change.before ? fieldValueText(key, before[key]) : null,
-      after: change.after ? fieldValueText(key, after[key]) : null,
+      before: change.before ? fieldValueText(key, before[key], extra) : null,
+      after: change.after ? fieldValueText(key, after[key], extra) : null,
     }));
 }
 
@@ -65,7 +71,13 @@ export function changeTarget(change: PrintRuleChange): string {
   const layout = change.printLayout
     ? (PRINT_LAYOUT_LABELS[change.printLayout] ?? change.printLayout)
     : null;
-  const parts = [change.printMethodCode, change.printProductTypeCode, change.variantSku, layout];
+  const parts = [
+    change.printMethodCode,
+    change.printProductTypeCode,
+    change.variantSku,
+    layout,
+    change.printMaterialCode,
+  ];
   const text = parts.filter((part): part is string => Boolean(part)).join(" · ");
   return text || H.none;
 }

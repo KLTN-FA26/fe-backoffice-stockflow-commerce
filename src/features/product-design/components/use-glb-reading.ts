@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MODEL3D_READ_MESSAGES as MESSAGES } from "@/constants/labels-model3d";
 import { MODEL3D_LIMITS, PRINT_CONFIG_LIMITS } from "@/constants/numbers";
+import { activeMaterialCodes, usePrintMaterials } from "@/lib/references/print-materials";
 
 import { Model3dError } from "../model3d/model3d-error";
 
@@ -73,6 +74,8 @@ function reasonOf(error: unknown): string {
 
 export function useGlbReading(loadModel?: GlbLoader) {
   const [phase, setPhase] = useState<ReadPhase>({ status: "idle" });
+  // The material codes a new file may use: the BE's ACTIVE print materials (data, 2026-12-20).
+  const knownMaterials = usePrintMaterials().data;
   const counter = useRef(0);
   const held = useRef<{ root: Object3D; dispose: (root: Object3D) => void } | null>(null);
 
@@ -107,7 +110,10 @@ export function useGlbReading(loadModel?: GlbLoader) {
         dispose = model3d.disposeGlbTree;
         const bytes = await readBytes(file);
         root = await (loadModel ?? model3d.loadGlb)(bytes.slice(0));
-        const measured = model3d.measureModel(root, { byteLength: bytes.byteLength });
+        const measured = model3d.measureModel(root, {
+          byteLength: bytes.byteLength,
+          materials: activeMaterialCodes(knownMaterials),
+        });
         if (mine !== counter.current) {
           dispose(root);
           return null;
@@ -136,7 +142,7 @@ export function useGlbReading(loadModel?: GlbLoader) {
         return null;
       }
     },
-    [loadModel, release],
+    [loadModel, release, knownMaterials],
   );
 
   /** Forget the result (after a save the file is stored; the screen starts again from the saved state). */

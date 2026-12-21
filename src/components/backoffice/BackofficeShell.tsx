@@ -28,6 +28,7 @@ import {
   History as HistoryIcon,
   IdCard,
   Landmark,
+  Layers,
   LayoutDashboard,
   ListChecks,
   Map as MapIcon,
@@ -104,6 +105,7 @@ import {
   PRINT_METHOD_LABELS,
   PRINT_METHOD_PERMISSIONS,
   PRINT_HISTORY_LABELS,
+  PRINT_MATERIAL_PAGE_LABELS,
   PRINT_RULES_LABELS,
   PRINT_TYPE_LABELS,
   PRODUCER_PERMISSIONS,
@@ -336,6 +338,14 @@ export const NAV_GROUPS: NavGroup[] = [
         label: PRINT_TYPE_LABELS.navLabel,
         href: ADMIN_ROUTES.printProductTypes,
         icon: Shapes,
+        permission: PRINT_METHOD_PERMISSIONS.viewPage,
+      },
+      {
+        // Chất liệu in (chốt 2026-12-20): mã stock:<mã> của file 3D, nền, lưu ý cho khách — dữ liệu, không viết cứng
+        id: "print-materials",
+        label: PRINT_MATERIAL_PAGE_LABELS.navLabel,
+        href: ADMIN_ROUTES.printMaterials,
+        icon: Layers,
         permission: PRINT_METHOD_PERMISSIONS.viewPage,
       },
       {

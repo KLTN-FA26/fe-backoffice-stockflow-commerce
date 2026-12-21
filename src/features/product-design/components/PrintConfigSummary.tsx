@@ -2,6 +2,7 @@ import { Save } from "lucide-react";
 import { cn } from "cn";
 
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
+import { usePrintMaterials } from "@/lib/references/print-materials";
 import { DetailSection } from "@/components/shared/DetailSection";
 import {
   Table,
@@ -38,6 +39,7 @@ export function PrintConfigSummary({
   editing?: boolean;
 }) {
   const { model } = config;
+  const materials = usePrintMaterials();
   const stored = model ? defaultsFor(model.kind, config) : null;
   return (
     <DetailSection title={PRINT_CONFIG_SCREEN_LABELS.cards.saved} icon={Save}>
@@ -61,7 +63,7 @@ export function PrintConfigSummary({
           <div
             className={cn("grid items-start gap-3 @xl:grid-cols-2", !editing && "@5xl:grid-cols-3")}
           >
-            <ValueTable caption={TEXT.measuredTitle} rows={measuredRows(model)} />
+            <ValueTable caption={TEXT.measuredTitle} rows={measuredRows(model, materials.data)} />
             {!editing && <ValueTable caption={TEXT.rulesTitle} rows={ruleRows(stored)} />}
           </div>
         )}

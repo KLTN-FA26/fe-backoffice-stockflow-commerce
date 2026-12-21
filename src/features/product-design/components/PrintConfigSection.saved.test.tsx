@@ -92,8 +92,9 @@ describe("PrintConfigSection: the saved configuration", () => {
     // Said once, in the page band: there is no second status card any more.
     expect(screen.getAllByText("Đang dùng")).toHaveLength(1);
     // the material is read from the file too (kltn-docs 01 §4.10, 2026-12-02): a cup has no defaults table left
+    // The name comes from the print materials (data, 2026-12-20), read beside the configuration.
     expect(
-      rows.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
+      await rows.findByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("table", { name: "Số không lấy từ file 3D" }),

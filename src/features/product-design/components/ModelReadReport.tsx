@@ -9,6 +9,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { usePrintMaterials } from "@/lib/references/print-materials";
+
 import { measuredRows } from "./default-rows";
 import { formatMm } from "./format-mm";
 import { ValueTable } from "./ValueTable";
@@ -61,6 +63,7 @@ function PartSize({ part }: { part: PrintPart }) {
  * values the file cannot tell are not repeated here: they are the form "Số không lấy từ file 3D" right below.
  */
 export function ModelReadReport({ result }: { result: MeasuredFile }) {
+  const materials = usePrintMaterials();
   const kind = result.kind === null ? null : PRINT_CONFIG_SCREEN_LABELS.kinds[result.kind];
   return (
     <section aria-labelledby="print-config-report" className="space-y-3">
@@ -72,7 +75,10 @@ export function ModelReadReport({ result }: { result: MeasuredFile }) {
       </div>
 
       {result.model !== null && (
-        <ValueTable caption={TEXT.measuredTitle} rows={measuredRows(result.model)} />
+        <ValueTable
+          caption={TEXT.measuredTitle}
+          rows={measuredRows(result.model, materials.data)}
+        />
       )}
 
       {result.parts.length > 0 && (

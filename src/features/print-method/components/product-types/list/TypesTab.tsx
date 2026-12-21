@@ -5,6 +5,7 @@ import { Shapes } from "lucide-react";
 import { PRINT_LIST_LABELS, PRINT_LIST_STORAGE_KEYS, PRINT_TYPE_LABELS as T } from "@/constants";
 
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
+import { materialLabels, usePrintMaterials } from "@/lib/references/print-materials";
 
 import { matchesType, typeFacetOptions } from "@/features/print-method/list-filters";
 
@@ -38,14 +39,18 @@ export function TypesTab({
   types: readonly PrintProductType[];
   handlers: TypeRowHandlers;
 }) {
-  const filters = useTypeListFilters();
+  // Tên chất liệu theo mã: dữ liệu của trang Chất liệu in (2026-12-20).
+  const names = materialLabels(usePrintMaterials().data);
+  const filters = useTypeListFilters(names);
   const columnState = useColumnVisibility(PRINT_LIST_STORAGE_KEYS.typeColumns, TYPE_COLUMNS, {
     locked: TYPE_LOCKED_COLUMNS,
   });
-  const facets = typeFacetOptions(types);
-  const rows = types.filter((row) => matchesType(row, filters.filter));
+  const facets = typeFacetOptions(types, names);
+  const rows = types.filter((row) => matchesType(row, filters.filter, names));
   const columns = withHeaderFilters(
-    typeColumns(handlers).filter((column) => columnState.visible.some((key) => key === column.key)),
+    typeColumns(handlers, names).filter((column) =>
+      columnState.visible.some((key) => key === column.key),
+    ),
     typeHeaderFilters(filters, facets),
   );
   return (

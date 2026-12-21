@@ -601,10 +601,11 @@ export const PRINT_CONFIG_LIMITS = {
   maxFileSizeMbRange: [1, 50],
   /** `allowedFileFormats`: not empty, each one of these (BE `PrintConfigRules`). */
   allowedFileFormats: ["image/png", "image/jpeg", "image/webp"],
-  /** Chất liệu ly đọc từ file 3D (BE `PrintConfigRules.CUP_MATERIALS`; PP thêm 2026-12-02). */
-  cupMaterials: ["paper-white", "kraft", "pet-clear", "pp"],
-  /** Chất liệu túi (BE `PrintConfigRules.BAG_MATERIALS`). */
-  bagMaterials: ["kraft-brown", "kraft-white"],
+  /**
+   * Dạng mã chất liệu (BE `ck_print_materials_code`). Mã nào có, cho ly hay túi, là dữ liệu — bảng chất liệu in của BE
+   * (chủ sản phẩm chốt 2026-12-20), không viết cứng ở đây.
+   */
+  materialCode: /^[a-z0-9]+(-[a-z0-9]+)*$/,
   /** Tiền tố tên vật liệu của lưới in trong file `.glb`: `stock:<mã chất liệu>` (kltn-docs 01 §4.10). */
   stockPrefix: "stock:",
   /** `allowedFontCodes` entries are 1–64 characters. */

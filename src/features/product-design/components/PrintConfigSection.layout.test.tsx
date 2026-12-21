@@ -181,8 +181,9 @@ describe("the defaults card", () => {
       expect(screen.queryByLabelText(field)).not.toBeInTheDocument();
     }
     const measured = within(screen.getByRole("table", { name: "Số đo lấy từ file 3D" }));
+    // The name comes from the print materials (data, 2026-12-20), read beside the configuration.
     expect(
-      measured.getByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
+      await measured.findByRole("row", { name: /Chất liệu \(đọc từ file\).*Giấy trắng/ }),
     ).toBeInTheDocument();
   });
 

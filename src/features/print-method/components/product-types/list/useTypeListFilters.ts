@@ -4,7 +4,6 @@ import { parseAsString, useQueryStates } from "nuqs";
 
 import {
   PRINT_LIST_LABELS as P,
-  PRINT_MATERIAL_LABELS,
   PRINT_METHOD_STATUS_LABELS,
   PRINT_SHAPE_LABELS,
   PRINT_TYPE_LABELS as T,
@@ -26,7 +25,7 @@ const label = (labels: Readonly<Record<string, string>>, value: string | null) =
  * Bộ lọc danh sách loại sản phẩm in trên URL (nuqs): ô tìm chính `typeQ`, lọc chữ `typeCode` / `typeName`, lựa chọn
  * `typeStatus` / `typeShape` / `typeMaterial`. Tiền tố `type` vì trang có tab "Mẫu chưa có loại" dùng chung URL.
  */
-export function useTypeListFilters() {
+export function useTypeListFilters(materialNames: Readonly<Record<string, string>> = {}) {
   const [state, setState] = useQueryStates(
     {
       q: parseAsString.withDefault(""),
@@ -90,7 +89,7 @@ export function useTypeListFilters() {
     },
     {
       label: T.colMaterials,
-      value: label(PRINT_MATERIAL_LABELS, state.material),
+      value: label(materialNames, state.material),
       active: Boolean(state.material),
       onClear: () => set("material", null),
     },

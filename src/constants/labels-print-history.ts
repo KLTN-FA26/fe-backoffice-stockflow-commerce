@@ -7,7 +7,7 @@
 import { OVER_LIMIT_POLICY_LABELS, PRINT_LAYOUT_LABELS } from "./labels-design-sales";
 import {
   INK_MODE_LABELS,
-  PRINT_MATERIAL_LABELS,
+  PRINT_MATERIAL_TONE_LABELS,
   PRINT_MATRIX_LABELS as M,
   PRINT_METHOD_LABELS as P,
   PRINT_METHOD_STATUS_LABELS,
@@ -17,13 +17,14 @@ import {
   TONE_MODE_LABELS,
 } from "./labels-print-method";
 
-/** Năm cấp của quy tắc in (BE `PrintRuleTier`). */
+/** Các cấp của quy tắc in (BE `PrintRuleTier`); chất liệu in thêm 2026-12-20. */
 export const PRINT_RULE_TIERS = [
   "METHOD",
   "PRODUCT_TYPE",
   "MATRIX_CELL",
   "VARIANT_RULE",
   "VARIANT_TYPE",
+  "MATERIAL",
 ] as const;
 export const PRINT_RULE_TIER_LABELS: Readonly<Record<string, string>> = {
   METHOD: "Cách in",
@@ -31,6 +32,7 @@ export const PRINT_RULE_TIER_LABELS: Readonly<Record<string, string>> = {
   MATRIX_CELL: "Ô ma trận",
   VARIANT_RULE: "Ngoại lệ quy cách",
   VARIANT_TYPE: "Gán loại cho quy cách",
+  MATERIAL: "Chất liệu in",
 };
 
 /** BE `PrintRuleChangeAction` — bật / tắt là `UPDATE` của trạng thái. */
@@ -65,6 +67,7 @@ export const PRINT_HISTORY_FIELD_LABELS: Readonly<Record<string, string>> = {
   shape: "Hình dạng",
   printLayout: "Kiểu vùng in",
   materials: "Chất liệu",
+  tone: "Nền",
   allowed: "Cho in",
   reason: "Lý do ngoại lệ",
   frameWidthMm: M.frameWidthMm,
@@ -89,7 +92,7 @@ export const PRINT_HISTORY_VALUE_LABELS: Readonly<
   shape: PRINT_SHAPE_LABELS,
   printLayout: PRINT_LAYOUT_LABELS,
   seamMode: SEAM_MODE_LABELS,
-  materials: PRINT_MATERIAL_LABELS,
+  tone: PRINT_MATERIAL_TONE_LABELS,
 };
 
 /** Trường id — đã hiện ở cột "Áp cho" bằng mã / SKU, không lặp trong cột thay đổi. */
@@ -125,6 +128,7 @@ export const PRINT_HISTORY_LABELS = {
   noFieldChange: "Không đổi trường nào",
   variantFilter: (sku: string) => `Quy cách ${sku}`,
   variantFilterUnknown: "Một quy cách",
+  filterMaterial: "Chất liệu in",
   filterSearch: "Tìm…",
   filterEmpty: "Không có lựa chọn",
   pageScope: "Các dòng của một lần lưu có thể nằm ở hai trang liền nhau.",

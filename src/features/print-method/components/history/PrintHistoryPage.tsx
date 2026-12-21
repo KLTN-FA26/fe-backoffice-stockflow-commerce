@@ -12,6 +12,7 @@ import {
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { materialLabels, usePrintMaterials } from "@/lib/references/print-materials";
 import { useVariantOption } from "@/lib/references/variant-options";
 
 import { usePrintHistory } from "@/features/print-method/history";
@@ -60,11 +61,13 @@ function PrintHistoryContent() {
   const skuInRows = rows.find((row) => row.variantId === state.variant)?.variantSku;
   const variantLookup = useVariantOption(state.variant && !skuInRows ? state.variant : null);
   const variantSku = skuInRows ?? variantLookup.data?.sku;
+  // Tên chất liệu theo mã (dữ liệu, 2026-12-20) cho cột thay đổi của loại sản phẩm in.
+  const printMaterials = usePrintMaterials();
 
   const columns = withHeaderFilters(
-    historyColumns(changeSetStarts(rows)).filter((column) =>
-      columnState.visible.some((key) => key === column.key),
-    ),
+    historyColumns(changeSetStarts(rows), {
+      materials: materialLabels(printMaterials.data),
+    }).filter((column) => columnState.visible.some((key) => key === column.key)),
     {
       tier: (
         <HeaderOptionFilter
@@ -96,6 +99,16 @@ function PrintHistoryContent() {
         types={types}
         variant={
           state.variant ? { id: state.variant, sku: variantSku ?? H.variantFilterUnknown } : null
+        }
+        material={
+          state.material
+            ? {
+                id: state.material,
+                code:
+                  printMaterials.data?.find((m) => m.id === state.material)?.code ??
+                  H.variantFilterUnknown,
+              }
+            : null
         }
         columns={columnState}
         columnLabels={COLUMN_LABELS}

@@ -210,15 +210,6 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     bagIncomplete:
       "Chưa đủ mặt để dựng cấu hình của cả túi từ file này nên chưa lưu được. Kích thước từng mặt vẫn hiển thị ở trên.",
   },
-  advanced: {
-    cupMaterials: {
-      "paper-white": "Giấy trắng",
-      kraft: "Giấy kraft",
-      "pet-clear": "Nhựa PET",
-      pp: "Nhựa PP",
-    },
-    bagMaterials: { "kraft-brown": "Kraft nâu", "kraft-white": "Kraft trắng" },
-  },
   /** "Ràng buộc file": giới hạn file khách được tải lên (BE `PrintConfigRules`), sửa được cùng số mặc định. */
   /** Dòng nhỏ dưới ô đã sửa ở chế độ sửa: giá trị đang lưu, để so mà không cần khung thứ hai. */
   savedValue: (value: string) => `Đang lưu: ${value}`,

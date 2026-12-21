@@ -102,7 +102,11 @@ describe("history-selectors", () => {
 
   it("giá trị: boolean, mảng chất liệu, rỗng, trường lạ", () => {
     expect(fieldValueText("whiteInk", true)).toBe("Có");
-    expect(fieldValueText("materials", ["kraft", "pp"])).toBe("Giấy kraft, Nhựa PP");
+    // Tên chất liệu là dữ liệu (trang Chất liệu in, 2026-12-20): truyền vào; chưa có thì hiện mã.
+    const names = { materials: { kraft: "Giấy kraft", pp: "Nhựa PP" } };
+    expect(fieldValueText("materials", ["kraft", "pp"], names)).toBe("Giấy kraft, Nhựa PP");
+    expect(fieldValueText("materials", ["kraft", "pp"])).toBe("kraft, pp");
+    expect(fieldValueText("tone", "DARK")).toBe("Nền sẫm");
     expect(fieldValueText("customerNote", "")).toBe("—");
     expect(fieldValueText("somethingNew", 7)).toBe("7");
   });

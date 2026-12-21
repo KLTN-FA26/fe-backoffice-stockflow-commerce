@@ -3,12 +3,9 @@
 import { useState } from "react";
 import { Link2, Undo2 } from "lucide-react";
 
-import {
-  PRINT_MATERIAL_LABELS,
-  PRINT_SHAPE_LABELS,
-  PRINT_TYPE_LABELS as T,
-  PRINT_TYPE_PROBLEM_LABELS,
-} from "@/constants";
+import { PRINT_SHAPE_LABELS, PRINT_TYPE_LABELS as T, PRINT_TYPE_PROBLEM_LABELS } from "@/constants";
+
+import { materialLabel, usePrintMaterials } from "@/lib/references/print-materials";
 
 import { printTypeErrorMessage } from "@/features/print-method/errors";
 import { useUnassignVariantType } from "@/features/print-method/product-type-mutations";
@@ -41,6 +38,7 @@ export function UnmatchedTable({
   const query = useUnmatchedTemplates();
   const unassign = useUnassignVariantType();
   const [assigning, setAssigning] = useState<UnmatchedTemplate | null>(null);
+  const materials = usePrintMaterials();
   const columns: ColumnDef<UnmatchedTemplate>[] = [
     {
       key: "template",
@@ -60,7 +58,7 @@ export function UnmatchedTable({
     {
       key: "material",
       header: T.colMaterial,
-      cell: (r) => (r.material ? (PRINT_MATERIAL_LABELS[r.material] ?? r.material) : "—"),
+      cell: (r) => (r.material ? materialLabel(materials.data, r.material) : "—"),
     },
     {
       key: "problem",

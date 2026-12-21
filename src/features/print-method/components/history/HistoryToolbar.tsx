@@ -48,6 +48,7 @@ export function HistoryToolbar<C extends string>({
   methods,
   types,
   variant,
+  material,
   columns,
   columnLabels,
   allColumns,
@@ -57,6 +58,8 @@ export function HistoryToolbar<C extends string>({
   types: readonly Option[];
   /** Quy cách đang lọc (id trên URL) và SKU của nó, null khi không lọc. */
   variant: { id: string; sku: string } | null;
+  /** Chất liệu in đang lọc (link từ trang chất liệu) và mã của nó, null khi không lọc. */
+  material: { id: string; code: string } | null;
   columns: ColumnVisibility<C>;
   columnLabels: Record<C, string>;
   allColumns: readonly C[];
@@ -73,7 +76,11 @@ export function HistoryToolbar<C extends string>({
       onSelect={(value) => toggle(key, value)}
     />
   );
-  const chip = (key: Choice | "variant", title: string, value: string): ListSummaryItem => ({
+  const chip = (
+    key: Choice | "variant" | "material",
+    title: string,
+    value: string,
+  ): ListSummaryItem => ({
     label: title,
     value,
     active: Boolean(state[key]),
@@ -98,6 +105,7 @@ export function HistoryToolbar<C extends string>({
         chip("type", H.filterType, label(types, state.type)),
         chip("layout", H.filterLayout, label(LAYOUT_OPTIONS, state.layout)),
         ...(variant ? [chip("variant", H.filterVariant, variant.sku)] : []),
+        ...(material ? [chip("material", H.filterMaterial, material.code)] : []),
         columnSummaryItem(columns),
       ]}
       onResetAll={() => {

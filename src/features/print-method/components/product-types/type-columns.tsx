@@ -9,7 +9,7 @@ import {
   PRINT_TYPE_LABELS as T,
 } from "@/constants";
 
-import { materialText } from "@/features/print-method/list-filters";
+import { materialText, type MaterialNames } from "@/features/print-method/list-filters";
 
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -51,11 +51,10 @@ export interface TypeRowHandlers {
 }
 
 /** Cột bảng loại sản phẩm in: mã, tên, hình dạng, chất liệu tự khớp, số quy cách, trạng thái, "⋯". */
-export function typeColumns({
-  onMembers,
-  onEdit,
-  onToggle,
-}: TypeRowHandlers): ColumnDef<PrintProductType>[] {
+export function typeColumns(
+  { onMembers, onEdit, onToggle }: TypeRowHandlers,
+  names: MaterialNames = {},
+): ColumnDef<PrintProductType>[] {
   return [
     {
       key: "code",
@@ -82,8 +81,8 @@ export function typeColumns({
       key: "materials",
       header: T.colMaterials,
       sortable: true,
-      compare: byText(materialText),
-      cell: (r) => materialText(r) || "—",
+      compare: byText((r) => materialText(r, names)),
+      cell: (r) => materialText(r, names) || "—",
     },
     {
       key: "variants",
