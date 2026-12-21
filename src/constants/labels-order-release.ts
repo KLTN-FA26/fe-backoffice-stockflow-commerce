@@ -16,9 +16,9 @@ export const ORDER_RELEASE_LABELS = {
   /** 403: seed BE chưa cấp `warehouse-warehouses:READ` cho vai trò này — nói rõ mã quyền thay vì "không tải được". */
   warehousesForbidden: "Tài khoản chưa được xem danh sách kho — nhờ quản trị cấp quyền",
   warehouseRequired: "Chọn kho xuất hàng",
-  // Kho Sale đã chọn cho đơn: hiện chữ, không bắt chọn lại
-  chosenWarehouseUnknown: "Kho Sale đã chọn cho đơn",
-  chosenWarehouseHint: "Sale đã chọn kho này làm kho xuất của đơn.",
+  // Kho xuất đã chọn cho đơn (Điều phối chọn từ 18/12, hoặc hệ thống theo báo giá): hiện chữ, không bắt chọn lại
+  chosenWarehouseUnknown: "Kho xuất đã chọn cho đơn",
+  chosenWarehouseHint: "Kho này đã được chọn làm kho xuất của đơn.",
   submit: "Xuất kho",
   success: "Đã ra lệnh xuất kho cho đơn",
   failedTitle: "Không ra lệnh xuất kho được",
@@ -121,7 +121,7 @@ export const ORDER_RELEASE_REFUSAL_LABELS = {
    * hàng giao lại (hàng hoàn còn cách ly / thiếu; hàng chờ ở khu xuất hàng lấy thẳng khi release) — không giao lại một phần.
    */
   stockNotHeld:
-    "Hàng của đơn chưa được giữ đủ thùng ở kho xuất (kể cả hàng hoàn giao lại còn cách ly / thiếu — hàng chờ ở khu xuất hàng được lấy thẳng khi release). Sale chọn kho xuất và giữ hàng trước, rồi mới ra lệnh xuất kho; hàng giao lại không giao một phần.",
+    "Hàng của đơn chưa được giữ đủ thùng ở kho xuất (kể cả hàng hoàn giao lại còn cách ly / thiếu — hàng chờ ở khu xuất hàng được lấy thẳng khi release). Điều phối chọn kho xuất và giữ hàng trước, rồi mới ra lệnh xuất kho; hàng giao lại không giao một phần.",
   stockNotHeldRule: "BR-21",
   /** 409 DELIVERY_BATCH_NOT_NEXT (docs 17 BR-29): chỉ release đợt giao kế tiếp. */
   batchNotNext: "Đây không phải đợt giao kế tiếp của đơn — chỉ xuất kho được đợt kế tiếp.",

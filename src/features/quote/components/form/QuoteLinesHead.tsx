@@ -30,18 +30,17 @@ export function QuoteLinesHead({ wideLead = false }: { wideLead?: boolean }) {
         </th>
         <th scope="col" className={HEAD}>
           {QUOTE_FORM_LABELS.sku.label}
-          <Required />
         </th>
         <th scope="col" className={`${HEAD} w-24 text-right`}>
           {L.cartons}
-          <Required />
         </th>
         <th scope="col" className={`${HEAD} w-24 text-right`}>
           {L.units}
         </th>
-        {/* Không bắt buộc (ADR-0021): ô trống thì BE lưu giá đề xuất của khung giá. */}
+        {/* EditQuote (§6.2): every line carries one carton price. */}
         <th scope="col" className={`${HEAD} w-52 text-right`}>
-          {`${QUOTE_FORM_LABELS.cartonPrice.label} (đ)`}
+          {`${QUOTE_FORM_LABELS.cartonPrice.label} (₫)`}
+          <Required />
         </th>
         <th scope="col" className={`${HEAD} w-28 text-right`}>
           {C.floor}

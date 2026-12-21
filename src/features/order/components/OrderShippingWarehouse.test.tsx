@@ -1,5 +1,5 @@
 /**
- * Sale chọn kho xuất và giữ hàng (docs 17 §4.2 bước 2-3, BR-22, BR-25; BE `ShippingWarehouseController`): thẻ "Kho xuất" ở
+ * Điều phối chọn kho xuất và giữ hàng (docs 17 §4.2 bước 2-3, BR-22, BR-25; BE `ShippingWarehouseController`): thẻ "Kho xuất" ở
  * chi tiết đơn gate theo trạng thái + mã quyền `sales-order-shipping-warehouses:READ/UPDATE`, hộp thoại liệt kê kho với tồn
  * và sức chứa, chọn → PUT, báo kết quả giữ hàng (đủ / một phần / chưa có), lỗi BE hiện tiếng Việt.
  */
@@ -78,8 +78,8 @@ async function openDialog() {
 openOrderDetailTabInFile("delivery");
 
 describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
-  it("Sale (READ + UPDATE), đơn Đã xác nhận chưa chọn kho → thẻ nói chưa chọn + nút Chọn kho xuất", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+  it("Điều phối (READ + UPDATE), đơn Đã xác nhận chưa chọn kho → thẻ nói chưa chọn + nút Chọn kho xuất", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const region = await card();
     expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
     expect(within(region).getByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
@@ -89,8 +89,17 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   });
 
   it("đơn Đang chờ hàng cũng chọn được (BE Order#chooseShippingWarehouse: CONFIRMED hoặc AWAITING_STOCK)", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, { order: apiOrderAt("AWAITING_STOCK") });
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
+      order: apiOrderAt("AWAITING_STOCK"),
+    });
     expect(await screen.findByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
+  });
+
+  it("HOP-DONG-API §11: Sale (chỉ READ) thấy thẻ, KHÔNG có nút chọn kho xuất", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+    const region = await card();
+    expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("quản lý kho (chỉ READ): thấy kho đã chọn và đã giữ bao nhiêu thùng, KHÔNG có nút chọn / đổi", async () => {
@@ -144,13 +153,15 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   });
 
   it("đơn đã Sẵn sàng thực hiện (đã release) → không có thẻ, không gọi API", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, { order: apiOrderAt("READY_TO_FULFILL") });
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
+      order: apiOrderAt("READY_TO_FULFILL"),
+    });
     expect(screen.queryByRole("region", { name: "Kho xuất" })).not.toBeInTheDocument();
     expect(coverageCalls()).toHaveLength(0);
   });
 
   it("đã giữ hàng ở kho hiện tại → ẩn nút đổi kho, nói lý do (BR-22)", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
       coverage: apiCoverage([
         [8, 8],
         [1, 4],
@@ -165,7 +176,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   });
 
   it("đã chọn kho nhưng chưa giữ được thùng nào → nút đổi thành Đổi kho xuất", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
       coverage: apiCoverage([
         [0, 8],
         [0, 4],
@@ -173,11 +184,11 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
     });
     const region = await card();
     expect(await within(region).findByRole("button", { name: "Đổi kho xuất" })).toBeEnabled();
-    expect(within(region).getByText(/Chưa giữ được thùng nào/)).toBeInTheDocument();
+    expect(within(region).getByText(/Chưa giữ thùng nào/)).toBeInTheDocument();
   });
 
-  it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Sale vẫn chọn kho được", async () => {
-    mockOrderApiGet(SHIPPING_PERMISSION_SETS.sale, {
+  it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Điều phối vẫn chọn kho được", async () => {
+    mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
       [HISTORY_PATH]: () => [],
       [COVERAGE_PATH]: () => {
@@ -196,7 +207,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
 
 describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4.2 bước 2, BR-25)", () => {
   it("§E5: một dòng mỗi kho theo thứ tự BE, kho đầu gắn 'Gợi ý', 'Có sẵn x/y thùng; thiếu z thùng phải sản xuất'; mã kho và số từng dòng ở 'Chi tiết'; một câu cảnh báo sức chứa không chặn", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const { dialog } = await openDialog();
     const radios = within(dialog).getAllByRole("radio");
     expect(radios).toHaveLength(2);
@@ -211,14 +222,14 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     // Đủ hàng → chỉ "Có sẵn y/y thùng"; số m³ có vì BE gửi (người có warehouse-capacity:READ).
     expect(hcm).toHaveTextContent("Có sẵn 12/12 thùng");
     expect(hcm).not.toHaveTextContent("thiếu");
-    expect(hcm).toHaveTextContent("Còn trống dự kiến: 120,5 m³");
+    expect(hcm).toHaveTextContent("Còn trống dự kiến: 120,50 m³");
     // Mã kho, từng dòng và các số sức chứa khác nằm trong "Chi tiết", gập sẵn.
     const details = hcm.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(within(details).getByText("Chi tiết")).toBeInTheDocument();
     expect(details).toHaveTextContent("Mã kho: HCM01");
     expect(details).toHaveTextContent("CUP-12OZ-ACME: 8/8 thùng");
-    expect(details).toHaveTextContent("Chờ duyệt10 m³");
+    expect(details).toHaveTextContent("Chờ duyệt10,00 m³");
     expect(hcm).not.toHaveTextContent("không đủ chỗ");
 
     expect(within(hn).getByText("Kho Hà Nội")).toBeInTheDocument();
@@ -227,15 +238,13 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(hn.querySelector("details")).toHaveTextContent("CUP-12OZ-ACME: 3/8 thùng");
     expect(hn.querySelector("details")).toHaveTextContent("Cần cho phần phải sản xuất1,25 m³");
     // Hai cờ (exceedsProjected + exceedsIfAllApproved) → MỘT câu, ngoài "Chi tiết", không chặn.
-    expect(
-      within(hn).getAllByText("Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn"),
-    ).toHaveLength(1);
+    expect(within(hn).getAllByText("Kho có thể thiếu chỗ")).toHaveLength(1);
     expect(hn.querySelector("details")).not.toHaveTextContent(/không đủ chỗ/);
     expect(within(hn).getByRole("radio")).toBeEnabled();
   });
 
-  it("S10-1: kho gợi ý được chọn sẵn — nút bấm được ngay, Sale vẫn phải bấm xác nhận", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+  it("S10-1: kho gợi ý được chọn sẵn — nút bấm được ngay, vẫn phải bấm xác nhận", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const { dialog } = await openDialog();
     await waitFor(() =>
       expect(within(dialog).getByRole("radio", { name: /Kho TP\.HCM/ })).toBeChecked(),
@@ -245,7 +254,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
   });
 
   it("§C-W W-1: Sale nhận kho không có số m³ (thiếu warehouse-capacity:READ) → không hiện khối m³, cảnh báo vẫn hiện", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
       warehouses: apiOptions(null, [
         apiOptionForSales(),
         apiOptionForSales({
@@ -261,9 +270,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     const { dialog } = await openDialog();
     expect(within(dialog).queryByText(/m³/)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Còn trống dự kiến/)).not.toBeInTheDocument();
-    expect(
-      within(dialog).getByText("Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn"),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Kho có thể thiếu chỗ")).toBeInTheDocument();
   });
 
   it.each([
@@ -271,7 +278,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     ["STOCK_HELD", "Đã giữ hàng tại kho này"],
     ["PRODUCTION_ORDER_SENT", "Đã gửi đơn sản xuất cho kho này"],
   ])("§E5: changeLock %s → nói lý do, không chọn sẵn, khoá kho và nút chọn", async (lock, text) => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
       warehouses: apiOptions(null, undefined, lock),
     });
     const { dialog } = await openDialog();
@@ -284,7 +291,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
   });
 
   it("S10-1: chỉ một kho → chọn sẵn kho đó và nói giữ hàng ngay khi chọn", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
       warehouses: apiOptions(null, [apiOption()]),
     });
     const { dialog } = await openDialog();
@@ -295,14 +302,14 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
   });
 
   it("danh sách kho nằm trong vùng cuộn của hộp thoại (DialogScrollArea)", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const { dialog } = await openDialog();
     const scroll = within(dialog).getByRole("radiogroup").closest(".overflow-y-auto");
     expect(scroll).not.toBeNull();
   });
 
   it("kho đang là kho xuất của đơn có nhãn Đang chọn", async () => {
-    mockOrderApiGet(SHIPPING_PERMISSION_SETS.sale, {
+    mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
       [HISTORY_PATH]: () => [],
       [COVERAGE_PATH]: () =>
@@ -327,7 +334,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
 
 describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả giữ hàng", () => {
   async function choose(response: unknown, label: RegExp = /Kho TP\.HCM/) {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const { user, dialog } = await openDialog();
     const put = vi.spyOn(api, "put");
     if (response instanceof ApiError) put.mockRejectedValue(response);
@@ -423,7 +430,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
   });
 
   it("§E5: kho gợi ý không có hàng nào → chọn kho khác không cần hỏi", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale, {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
       warehouses: apiOptions(null, [
         apiOption({ holdsEveryLine: false, availableCartons: 0 }),
         apiOption({ warehouseId: WH_HN, warehouseCode: "HN01", warehouseName: "Kho Hà Nội" }),
@@ -479,7 +486,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
   });
 
   it("bấm gửi hai lần liên tiếp chỉ gửi MỘT request (chặn gửi lặp)", async () => {
-    await renderOrder(SHIPPING_PERMISSION_SETS.sale);
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const { user, dialog } = await openDialog();
     const put = vi.spyOn(api, "put").mockImplementation(() => new Promise(() => undefined));
     await user.click(within(dialog).getByRole("radio", { name: /Kho TP\.HCM/ }));
@@ -491,7 +498,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
 
 describe("danh sách kho — trạng thái tải", () => {
   it("không tải được danh sách kho → báo tiếng Việt trong hộp thoại, nút gửi vẫn khoá", async () => {
-    mockOrderApiGet(SHIPPING_PERMISSION_SETS.sale, {
+    mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
       [HISTORY_PATH]: () => [],
       [COVERAGE_PATH]: () => NOT_HELD,

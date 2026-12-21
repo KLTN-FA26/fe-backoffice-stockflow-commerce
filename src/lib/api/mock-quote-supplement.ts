@@ -147,10 +147,15 @@ const lineInvalid = (field: string, reason: string): never =>
     { reason },
   );
 
-/** `PUT /quotes/{id}` của báo giá bổ sung: kiểm `amendsOrderLineId` / `removedOrderLineIds` như `SupplementRules.plan`. */
+/**
+ * `PUT /quotes/{id}` của báo giá bổ sung (HOP-DONG-API 2026-12-18 §6.2, §6.5): số thùng là của yêu cầu giá bổ sung; Sale
+ * chỉ định giá và bỏ dòng đơn giữ nguyên (`removedOrderLineIds`, như `SupplementRules.plan`). Dòng của dòng đơn đã bỏ không
+ * gửi lại (CHANGE_AND_REMOVE); dòng đơn bỏ rời báo giá.
+ */
 export function editMockSupplement(id: string, body: Record<string, unknown>): MockQuote {
   const state = supplementOf(id.toLowerCase());
   if (!state) return editQuote(id, body);
+  const quote = find(id);
   const raw = Array.isArray(body.lines) ? (body.lines as Record<string, unknown>[]) : [];
   const removed = (Array.isArray(body.removedOrderLineIds) ? body.removedOrderLineIds : []).map(
     (value) => text(value).toLowerCase(),
@@ -159,42 +164,18 @@ export function editMockSupplement(id: string, body: Record<string, unknown>): M
     if (!state.before.some((line) => line.lineId === value))
       lineInvalid(`removedOrderLineIds[${i}]`, "NOT_ON_ORDER");
   });
-  const amends: Record<string, string> = {};
-  const named = raw.map((line, i) => {
-    const sku = text(line.sku).toUpperCase();
-    const target = text(line.amendsOrderLineId).toLowerCase();
-    const field = `lines[${i}].amendsOrderLineId`;
-    if (!target) {
-      if (state.before.some((item) => item.sku === sku && !removed.includes(item.lineId)))
-        lineInvalid(field, "USE_CHANGE");
-      return line;
-    }
-    const before = state.before.find((item) => item.lineId === target);
-    if (!before) return lineInvalid(field, "NOT_ON_ORDER");
-    if (removed.includes(target)) lineInvalid(field, "CHANGE_AND_REMOVE");
-    if (before.sku !== sku || Object.values(amends).includes(target))
-      lineInvalid(field, "SKU_OF_OTHER_LINE");
-    amends[sku] = target;
-    return line;
+  raw.forEach((line, i) => {
+    const sku = quote.lines.find((item) => item.id === text(line.lineId))?.sku;
+    const target = sku ? state.amends[sku] : undefined;
+    if (target && removed.includes(target)) lineInvalid(`lines[${i}].lineId`, "CHANGE_AND_REMOVE");
   });
-  // Dòng đơn không nêu và không bỏ thì giữ nguyên (BE `supplementOffer`).
-  const kept = state.before
-    .filter(
-      (line) => !removed.includes(line.lineId) && !Object.values(amends).includes(line.lineId),
-    )
-    .map((line) => {
-      amends[line.sku] = line.lineId;
-      return {
-        sku: line.sku,
-        cartons: line.cartons,
-        tiers: [{ minQuantity: 1, unitPrice: line.unitPrice }],
-      };
-    });
-  const lines = [...kept, ...named];
-  if (lines.length === 0)
+  if (raw.length === 0)
     refuse(409, "QUOTE_SUPPLEMENT_EMPTIES_ORDER", M.QUOTE_SUPPLEMENT_EMPTIES_ORDER);
-  const saved = editQuote(id, { ...body, lines });
-  state.amends = amends;
+  const amends = state.amends;
+  const saved = editQuote(id, body);
+  state.amends = Object.fromEntries(
+    saved.lines.flatMap((line) => (amends[line.sku] ? [[line.sku, amends[line.sku]]] : [])),
+  );
   state.removed = removed;
   return saved;
 }

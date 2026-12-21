@@ -18,9 +18,10 @@ import type { Order } from "./types";
 
 const ORDER_ID = "0b6f7c1e-4c5d-4f1a-9a77-2f3e6f1d2a10";
 
+// HOP-DONG-API 18/12 §8.2: chọn kho xuất tay (đơn không có yêu cầu xin giá) là việc của Điều phối
 const ROLES = {
-  sales: [ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update],
-  coordinator: [PRODUCTION_ORDER_PERMISSIONS.create],
+  sales: [ORDER_PERMISSIONS.read],
+  coordinator: [PRODUCTION_ORDER_PERMISSIONS.create, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update],
   warehouse: [ORDER_PERMISSIONS.release],
 } satisfies Record<string, PermissionCode[]>;
 type Role = keyof typeof ROLES;
@@ -97,13 +98,19 @@ describe("orderNextStep — đơn nháp theo hợp đồng của nó (soát lu�
 describe("orderNextStep — đã xác nhận, theo vai trò người xem", () => {
   it.each([
     // [vai trò, readiness, actor, câu, loại nút]
-    ["sales", NO_WAREHOUSE, "sales", "Chọn kho xuất để giữ hàng cho đơn.", "choose-warehouse"],
-    ["coordinator", NO_WAREHOUSE, "sales", "Chờ Sale chọn kho xuất.", null],
+    ["sales", NO_WAREHOUSE, "coordinator", "Chờ Điều phối chọn kho xuất.", null],
+    [
+      "coordinator",
+      NO_WAREHOUSE,
+      "coordinator",
+      "Chọn kho xuất để giữ hàng cho đơn.",
+      "choose-warehouse",
+    ],
     [
       "warehouse",
       NO_WAREHOUSE,
-      "sales",
-      "Chưa tới bước của kho — Sale chưa chọn kho xuất.",
+      "coordinator",
+      "Chưa tới bước của kho — Chưa chọn kho xuất.",
       "release",
     ],
     [

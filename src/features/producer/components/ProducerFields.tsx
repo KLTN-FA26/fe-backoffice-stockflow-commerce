@@ -15,6 +15,7 @@ import { fieldA11y, FormField } from "@/components/shared/FormField";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Textarea } from "@/components/ui/textarea";
 
+import { ProducerAddressField } from "./ProducerAddressField";
 import { ProducerTextField } from "./ProducerTextField";
 
 import type { ReactNode } from "react";
@@ -100,6 +101,7 @@ export function ProducerFields({
           })}
           {text("name", F.name, { required: true, placeholder: F.namePlaceholder })}
         </div>
+        <ProducerAddressField form={form} />
         {editing &&
           select("status", F.status, PRODUCER_STATUSES, PRODUCER_STATUS_LABELS, F.statusHint)}
       </Group>

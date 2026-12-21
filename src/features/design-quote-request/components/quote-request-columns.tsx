@@ -45,6 +45,12 @@ export const PROJECT_REQUEST_LOCKED_COLUMNS: readonly ProjectRequestColumn[] = [
   "project",
   "actions",
 ];
+/**
+ * "Tổng số thùng" and "Giao mong muốn" are off by default (the column menu turns them on; the request shows both): the
+ * list fits 1440 px with the approval progress, the status and its action in view.
+ */
+export const PROJECT_REQUEST_DEFAULT_COLUMNS: readonly ProjectRequestColumn[] =
+  PROJECT_REQUEST_COLUMNS.filter((column) => column !== "cartons" && column !== "delivery");
 export const PROJECT_REQUEST_COLUMN_LABELS: Record<ProjectRequestColumn, string> = {
   project: C.project,
   customer: C.customer,
@@ -244,6 +250,8 @@ export function projectQuoteRequestColumns(
       header: C.status,
       sortable: true,
       compare: SORT_STATUS,
+      // Wraps (the merge line names a quote number): the column never grows past its status.
+      className: "whitespace-normal",
       cell: (row) => <RequestStatus row={row} />,
     },
     actionsColumn(close, viewHref),

@@ -8,6 +8,9 @@
  * (`PriceBand`): floor = ceil(cost × (100 + min%) / 100), suggested = ceil(cost × (100 + target%) / 100 / step) × step.
  * The default policy is the BE seed's: 10% / 30%, step 1 (V20270420000100).
  *
+ * The seeded sheets are per-SKU sheets with several breaks, as they were before 18/12/2026 (kept so the quote mocks'
+ * figures hold); a cost entered on a pricing request (`mock-cost-pricing.ts`) saves a sheet of ONE break, minCartons 1.
+ *
  * P3 (cost sheets) adds what its pages read: each sheet's lifecycle facts (origin, from-day, note, version), the SKU's
  * own band (`SkuMarginOverride`, which the band of a break then follows), the superseded sheets, and one mock-only SKU
  * revising XANH so the comparison with the previous SKU has something to show.
@@ -57,9 +60,13 @@ export interface MockCostSheet {
   enteredAt?: string;
   note?: string | null;
   version?: number;
+  /** The pricing request the cost was entered for (HOP-DONG-API §4.4); null on the seeded per-SKU sheets. */
+  pricingRequestId?: string | null;
+  pricingRequestNumber?: string | null;
 }
 
-export type MockCostSheetOrigin = CostSheetOrigin;
+/** The per-SKU origins, plus those of a request's costs (`PricingCostsResponse.origin`). */
+export type MockCostSheetOrigin = CostSheetOrigin | "REUSED";
 
 /** BE `SkuMarginOverride`: the SKU's own markups, per break where a pair is set, with the reason. */
 export interface MockSkuBand {
@@ -133,6 +140,8 @@ const record = (
   enteredAt: new Date().toISOString(),
   note: null,
   version: 0,
+  pricingRequestId: null,
+  pricingRequestNumber: null,
   ...sheet,
   status,
 });

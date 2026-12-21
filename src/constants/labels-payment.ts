@@ -343,12 +343,6 @@ export const PAYMENT_LABELS = {
     feeReason: "Lý do phí",
     feeCovered: "Phí đã được tiền thu bù",
     feeOwed: "Phí còn thiếu (khách trả)",
-    // WF-05 Q-19 (G2 follow-up): lô bên vận chuyển hoàn về / thất lạc được miễn phần phí vận chuyển tương ứng giá trị hàng của lô
-    // trên giá trị hàng của đơn; đơn kết thúc mà không giao được gì thì miễn toàn bộ phần phí vận chuyển còn lại.
-    // Phí khuôn không bao giờ được miễn.
-    shippingFeeWaived: "Phí vận chuyển được miễn",
-    shippingFeeWaivedHint:
-      "Phần phí vận chuyển theo tỷ lệ giá trị hàng của lô hoàn về trên giá trị hàng của đơn; đơn không giao được gì thì miễn toàn bộ phần còn lại. Phí khuôn không được miễn.",
     // F-9: lô bên vận chuyển hoàn về / thất lạc mà lần tính SHIPMENT_RETURNED đóng
     shipment: "Lô giao",
     openShipment: "Mở lô giao",

@@ -44,6 +44,8 @@ interface ServerTableBodyProps<T> {
   };
   /** Bảng chính của trang danh sách (style Vercel): header dính, thân cuộn trong khung. */
   stickyHeader?: boolean;
+  /** Ô sát hơn (`DataTable dense`, 10px mỗi bên): bảng nhiều cột vừa 1440px mà không cuộn ngang. */
+  dense?: boolean;
   /**
    * Trạng thái rỗng (chưa có dữ liệu / lọc không ra / trang vượt) nằm TRONG thân bảng, giữ header và nút lọc ở
    * header cột (backoffice-erp-ui §7). Mặc định tắt để trang cũ giữ nguyên.
@@ -81,6 +83,7 @@ export function ServerTableBody<T>({
   onPageSizeChange,
   sorting,
   stickyHeader = false,
+  dense = false,
   emptyInTable = false,
   rowFilter,
 }: ServerTableBodyProps<T>) {
@@ -160,6 +163,7 @@ export function ServerTableBody<T>({
         rowHighlight={rowHighlight}
         onRowClick={onRowClick}
         stickyHeader={stickyHeader}
+        dense={dense}
         pageSize={pageSize}
         pageSizeOptions={LIST_PAGE_SIZE_OPTIONS}
         serverPagination={{

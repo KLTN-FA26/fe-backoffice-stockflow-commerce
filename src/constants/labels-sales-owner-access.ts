@@ -10,6 +10,9 @@ export const SALES_OWNER_ACCESS_LABELS = {
   ownedByOther: (name: string) => `Khách này do ${name} phụ trách. Nhờ ${name} hoặc Sales Manager.`,
   /** BE không nêu tên và màn chưa biết tên. */
   ownedByOtherUnnamed: "Khách này do Sale khác phụ trách. Nhờ người đó hoặc Sales Manager.",
+  /** The note under a disabled action (BR-S12): the owner, in a few words; the refusal keeps the full sentence. */
+  blockedBy: (name: string) => `Do ${name} phụ trách`,
+  blockedByUnnamed: "Do Sales khác phụ trách",
   /** Người đang lo thay (BR-S07). */
   coveringFor: (name: string, until: string | null) =>
     until ? `Bạn đang lo thay cho ${name} tới ${until}` : `Bạn đang lo thay cho ${name}`,

@@ -93,12 +93,12 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Bán hàng theo luồng: giá chuẩn → giá vốn & chờ giá vốn → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
+  it("Bán hàng theo luồng: giá chuẩn → giá vốn & yêu cầu xin giá → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.sales)).toEqual([
       ADMIN_ROUTES.standardPrices.list,
       // Đợt báo giá theo giá vốn (BE PR #680): bảng giá khách bỏ, giá vốn và yêu cầu giá vốn thay
       ADMIN_ROUTES.costSheets.list,
-      ADMIN_ROUTES.costRequests.list,
+      ADMIN_ROUTES.pricingRequests.list,
       ADMIN_ROUTES.quotes.list,
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
@@ -109,7 +109,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.freightSettings,
     ]);
     expect(ADMIN_ROUTES.costSheets.list).toBe("/admin/cost-sheets");
-    expect(ADMIN_ROUTES.costRequests.list).toBe("/admin/cost-requests");
+    expect(ADMIN_ROUTES.pricingRequests.list).toBe("/admin/sales/pricing-requests");
     expect(ADMIN_ROUTES.marginPolicy).toBe("/admin/margin-policy");
     expect(ADMIN_ROUTES.reports.margins).toBe("/admin/reports/margins");
   });
@@ -123,11 +123,13 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → đơn vị sản xuất → bộ khuôn", () => {
+  it("Sản xuất: Đơn sản xuất (gộp lịch) → Việc mẫu in (D137) → tiến độ đơn của khách (§E6) → xưởng in → bộ khuôn", () => {
     expect(hrefsOf(PRODUCTION_LABELS.navGroup)).toEqual([
       ADMIN_ROUTES.productionOrders.list,
       ADMIN_ROUTES.productionOrders.sampleQueue,
       ADMIN_ROUTES.orderProgress,
+      // HOP-DONG-API §3: xác nhận đáp ứng
+      ADMIN_ROUTES.pricingRoutes.list,
       ADMIN_ROUTES.producers,
       ADMIN_ROUTES.plateSets.list,
     ]);
@@ -189,9 +191,14 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.paymentSchedules,
       PAYMENT_ROUTES.refunds.list,
       PAYMENT_ROUTES.redeliveryRefunds,
+      // HOP-DONG-API-L6 D, E: phí giao lại / phụ phí đổi địa chỉ Kế toán nhập
+      PAYMENT_ROUTES.redeliveryFees,
+      PAYMENT_ROUTES.addressSurcharges,
       EINVOICE_ROUTES.list,
       EINVOICE_ROUTES.register,
       EINVOICE_ROUTES.settings,
+      // Thuế suất GTGT theo kỳ (chủ dự án 21/12/2026) cạnh cấu hình hoá đơn
+      EINVOICE_ROUTES.taxRates,
       // Màn tài chính duyệt 05/12 (reporting-finance): Tổng quan tài chính, Thanh toán theo hợp đồng
       ADMIN_ROUTES.reports.finance,
       ADMIN_ROUTES.reports.contractPayments,

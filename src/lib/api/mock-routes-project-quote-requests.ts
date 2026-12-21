@@ -2,8 +2,8 @@
  * Mock `GET /design-project-quote-requests` (BE `DesignProjectQuoteRequestController`; flow audit 2026-12-03 §3): vài yêu
  * cầu mở theo dự án của hai khách WF-02 — mỗi (dự án, địa chỉ giao) một yêu cầu, nhãn địa chỉ đọc từ sổ địa chỉ mock,
  * `lines[].alreadyOn` nơi thiết kế đã được báo / đặt. Lọc `customerId`, `projectId`, `status`, `ready`, phân trang từ 0.
- * `responsibleToMe` không lọc (hai khách demo cùng một Sale phụ trách). `POST …/{id}/quote` lập báo giá nháp từ yêu cầu
- * (BE `QuoteFromRequestController`). Chỉ dùng khi USE_MOCK=true.
+ * `responsibleToMe` không lọc (hai khách demo cùng một Sale phụ trách). Báo giá không lập từ yêu cầu nữa: Sale "Chốt yêu cầu"
+ * thành yêu cầu xin giá (HOP-DONG-API §2.5, §6.8 bỏ `POST …/{id}/quote`). Chỉ dùng khi USE_MOCK=true.
  */
 
 import { WORK_QUEUE_API as API } from "@/constants/dashboard";
@@ -12,8 +12,6 @@ import { paginatePage, registerMockRoute } from "./mock-adapter";
 import { customerAddresses } from "./mock-quote-address-book";
 import { findMergeAsk, mergeOfRequest } from "./mock-quote-amendment-store";
 import { findMockProject, MOCK_PROJECT_TSM, MOCK_PROJECT_XANH } from "./mock-quote-project";
-import { guarded } from "./mock-quote-refusal";
-import { createQuote } from "./mock-quote-rules";
 import {
   addDays,
   TSM_SKU,
@@ -25,7 +23,7 @@ import {
   wf02Customer,
   XANH_SKU,
 } from "./mock-quote-seed";
-import { findMockQuote, quoteView } from "./mock-quote-store";
+import { findMockQuote } from "./mock-quote-store";
 import {
   bodyOf,
   fail,
@@ -38,7 +36,6 @@ import {
   typeMismatch,
   validationFailed,
 } from "./mock-route-utils";
-import { mockCan } from "./mock-warehouse-rules";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -53,6 +50,8 @@ interface SeedRequest {
   daysAgo: number;
   /** Kế hoạch 2 §C: ngày khách muốn giao, số ngày tính từ hôm nay (tăng dần); vắng = khách không chọn. */
   desiredInDays?: number[];
+  /** HOP-DONG-API §10: số đợt khách muốn; với từ hai ngày thì bằng số ngày (BE điền). Vắng = khách không ghi. */
+  desiredBatchCount?: number;
   alreadyOn: { where: string; number: string | null; cartons: number; quoteId?: string }[];
 }
 
@@ -70,6 +69,7 @@ const SEED: readonly SeedRequest[] = [
     cartons: 40,
     daysAgo: 1,
     desiredInDays: [10, 24],
+    desiredBatchCount: 2,
     alreadyOn: [{ where: "SIGNED_CONTRACT", number: "SO-20261120-0001", cartons: 60 }],
   },
   {
@@ -90,6 +90,7 @@ const SEED: readonly SeedRequest[] = [
     sku: TSM_SKU,
     cartons: 30,
     daysAgo: 2,
+    desiredBatchCount: 3,
     alreadyOn: [],
   },
 ];
@@ -97,17 +98,29 @@ const SEED: readonly SeedRequest[] = [
 /** Requests Sales closed without a quote (`POST …/{id}/closure`), with the reason the customer reads. */
 const closed = new Map<string, string>();
 
-/** Requests answered with a quote (`POST …/{id}/quote`): request id → the DRAFT quote drawn up. */
-const quoted = new Map<string, string>();
-
 /** Test hook: every seed request OPEN again. */
 export const resetProjectQuoteRequestMock = () => {
   closed.clear();
-  quoted.clear();
 };
 
 export const mockProjectRequests = (projectId: string) =>
   SEED.filter((r) => r.projectId === projectId).map(view);
+
+/** What the pricing request prefill (HOP-DONG-API §2.4) reads off a customer's design request. */
+export function mockQuoteRequestPrefill(id: string) {
+  const seed = SEED.find((r) => r.id === id);
+  if (!seed) return undefined;
+  const dates = (seed.desiredInDays ?? []).map((days) => addDays(vnDay(), days));
+  return {
+    customerId: seed.customerId,
+    projectId: seed.projectId,
+    sku: seed.sku,
+    cartons: seed.cartons,
+    // desiredBatchCount, else the count of their dates, else 1 (§2.4)
+    batchCount: seed.desiredBatchCount ?? Math.max(1, dates.length),
+    deliveryDates: dates,
+  };
+}
 
 /** Ngày khách muốn giao: `desiredDeliveryDate` = ngày đầu, `desiredDeliveryDates` vắng khi không có ngày nào (BE bỏ). */
 function desiredView(inDays: readonly number[] | undefined) {
@@ -130,13 +143,13 @@ function view(seed: SeedRequest) {
     requestedBy:
       seed.customerId === WF02_TSM_CUSTOMER_ID ? WF02_USERS.tsmCustomer : WF02_USERS.demoCustomer,
     requestedAt: vnInstantDaysAgo(seed.daysAgo, "09:30"),
-    status: closed.has(seed.id) || quoted.has(seed.id) ? "CLOSED" : "OPEN",
+    status: closed.has(seed.id) ? "CLOSED" : "OPEN",
     ...desiredView(seed.desiredInDays),
+    ...(seed.desiredBatchCount ? { desiredBatchCount: seed.desiredBatchCount } : {}),
     // BE R5-5: what closed it — Sale's reason, or the quote drawn up from it.
     ...(closed.has(seed.id)
       ? { closedOutcome: "CLOSED_BY_STAFF", closeReason: closed.get(seed.id) }
       : {}),
-    ...quotedView(seed.id),
     lines: [
       {
         designId: seed.id.replace("f2000000", "d3000000"),
@@ -166,13 +179,6 @@ function view(seed: SeedRequest) {
         }
       : {}),
   };
-}
-
-function quotedView(requestId: string) {
-  const quote = findMockQuote(quoted.get(requestId) ?? "");
-  return quote
-    ? { closedOutcome: "QUOTED", quoteId: quote.id, quoteNumber: quote.quoteNumber }
-    : {};
 }
 
 function list(config: AxiosRequestConfig) {
@@ -207,7 +213,7 @@ function list(config: AxiosRequestConfig) {
 function close(config: AxiosRequestConfig) {
   const { id = "" } = pathParams(config);
   const seed = SEED.find((item) => item.id === id.toLowerCase());
-  if (!seed || closed.has(seed.id) || quoted.has(seed.id))
+  if (!seed || closed.has(seed.id))
     return fail(404, "DESIGN_QUOTE_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu báo giá đang mở");
   const reason = text(bodyOf(config).reason);
   if (!reason || reason.length > 1000)
@@ -222,43 +228,7 @@ function close(config: AxiosRequestConfig) {
   return noContent();
 }
 
-/**
- * `POST /design-project-quote-requests/{id}/quote` (BE `QuoteFromRequestController`, `sales-quotes:CREATE`): one DRAFT
- * quote of the request's designs, on its project, and the request closed `QUOTED` with that quote. 201 the first time;
- * 200 with the same quote when the request was answered already. 409 `DESIGN_QUOTE_REQUEST_CLOSED` for a request Sales
- * closed without a quote.
- */
-async function quoteFromRequest(config: AxiosRequestConfig) {
-  if (!(await mockCan("sales-quotes:CREATE"))) return fail(403, "FORBIDDEN", "Access denied");
-  const { id = "" } = pathParams(config);
-  const seed = SEED.find((item) => item.id === id.toLowerCase());
-  if (!seed) return fail(404, "DESIGN_QUOTE_REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu báo giá");
-  const earlier = findMockQuote(quoted.get(seed.id) ?? "");
-  if (earlier) return ok(quoteView(earlier));
-  if (closed.has(seed.id))
-    return fail(
-      409,
-      "DESIGN_QUOTE_REQUEST_CLOSED",
-      "Yêu cầu đã đóng không kèm báo giá: không lập báo giá từ nó được nữa.",
-    );
-  const address =
-    seed.address === null ? undefined : customerAddresses(seed.customerId)[seed.address];
-  const quote = createQuote({
-    requestId: crypto.randomUUID(),
-    customerId: seed.customerId,
-    projectId: seed.projectId,
-    validUntil: addDays(vnDay(), 30),
-    lines: [{ sku: seed.sku, cartons: seed.cartons }],
-    // Kế hoạch 2 §C: số đợt giao mặc định = số ngày khách muốn giao.
-    ...(seed.desiredInDays?.length ? { plannedDeliveryBatches: seed.desiredInDays.length } : {}),
-    ...(address?.type === "SHIPPING" ? { deliveryAddressId: address.addressId } : {}),
-  });
-  quoted.set(seed.id, quote.id);
-  return ok(quoteView(quote), 201);
-}
-
 export function registerProjectQuoteRequestMockRoutes(): void {
   registerMockRoute("GET", API.projectQuoteRequests, list);
   registerMockRoute("POST", `${API.projectQuoteRequests}/:id/closure`, close);
-  registerMockRoute("POST", `${API.projectQuoteRequests}/:id/quote`, guarded(quoteFromRequest));
 }

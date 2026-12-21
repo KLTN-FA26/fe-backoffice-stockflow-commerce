@@ -105,7 +105,7 @@ describe("Thu hồi báo giá đã gửi (flow audit §3.3)", () => {
       revisionCause: "SALES_WITHDRAWN",
       revisionNote: "Sai đơn giá dòng 1",
     });
-    expect(await screen.findByText("Sale đã thu hồi báo giá để sửa (bản 2):")).toBeInTheDocument();
+    expect(await screen.findByText("Sales đã thu hồi báo giá để sửa (bản 2):")).toBeInTheDocument();
     expect(screen.getByText("Sai đơn giá dòng 1")).toBeInTheDocument();
   });
 });

@@ -34,7 +34,9 @@ function volumeColumn(
     align: "right",
     sortable: true,
     compare: byNumber(get),
-    headerClassName: "whitespace-nowrap",
+    // Short figures under long headers ("Còn trống nếu duyệt hết"): the header takes two lines rather than set the
+    // width, so the board fits 1440 px
+    wrapHeader: true,
     cell: (row) => (
       <div className="flex flex-col items-end gap-0.5" title={opts.title}>
         <VolumeText m3={get(row)} muted={opts.muted} />

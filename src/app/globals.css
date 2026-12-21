@@ -226,6 +226,12 @@
   --accent-text: #d89e60;
 }
 
+/* Toast góc dưới phải đứng trên thanh nút cố định ở chân trang form (`data-form-bottom-bar`, cao ~60px) thay vì nằm nửa dưới
+   nó ("Đã lưu báo giá" bị che). Trang không có thanh ấy giữ vị trí cũ. */
+body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: calc(var(--offset-bottom) + 4rem);
+}
+
 /* In (biên bản bàn giao…): luôn in bảng màu sáng — trình duyệt bỏ nền khi in, giữ token tối sẽ ra chữ
    gần trắng trên giấy trắng. Toast cố định góc màn hình không thuộc tài liệu in. */
 @media print {

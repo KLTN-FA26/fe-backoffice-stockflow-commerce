@@ -252,7 +252,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     expect(tab(L.tabs.batches)).toHaveAttribute("aria-selected", "true");
   });
 
-  it("chọn đơn vị sản xuất ở header → gửi producerId cho BE", async () => {
+  it("chọn xưởng in ở header → gửi producerId cho BE", async () => {
     const user = userEvent.setup();
     const { get } = setup(PRODUCTION_ACTORS.coordinator, ORDERS_TAB);
     await screen.findByText("PRD-20261120-0001");
@@ -437,7 +437,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     });
   });
 
-  describe("hộp Lập Đơn sản xuất — đơn vị sản xuất (S11-4)", () => {
+  describe("hộp Lập Đơn sản xuất — xưởng in (S11-4)", () => {
     const producer = (index: number) => ({
       ...producerDto,
       id: `00000000-0000-4000-8000-0000000000${String(index).padStart(2, "0")}`,
@@ -538,7 +538,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       const { post } = setupQueue([
         shortBatch({ shippingWarehouseId: undefined, shippingWarehouseCode: undefined }),
       ]);
-      expect(await screen.findByText("Chờ Sale chọn kho xuất.")).toBeVisible();
+      expect(await screen.findByText("Chọn kho xuất ở đơn")).toBeVisible();
       expect(screen.queryByRole("button", { name: /Thao tác — SO/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(post).not.toHaveBeenCalled();
@@ -546,15 +546,24 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
 
     it("đơn vị không in được cách in của dòng (409 PRODUCER_PRINT_METHOD_NOT_DECLARED) → liệt kê từng dòng + cách in", async () => {
       const { user } = setupQueue([BATCH_A], {}, () => {
-        throw new ApiError(409, "PRODUCER_PRINT_METHOD_NOT_DECLARED", "x", undefined, undefined, undefined, undefined, {
-          sku: "LY-GIAY-DEMO-12OZ-XANH",
-          printMethod: "SCREEN",
-          producer: "Nhà in Minh Phát",
-          lines: [
-            { sku: "LY-GIAY-DEMO-12OZ-XANH", printMethod: "SCREEN" },
-            { sku: "TUI-KRAFT-01", printMethod: "FLEXO" },
-          ],
-        });
+        throw new ApiError(
+          409,
+          "PRODUCER_PRINT_METHOD_NOT_DECLARED",
+          "x",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          {
+            sku: "LY-GIAY-DEMO-12OZ-XANH",
+            printMethod: "SCREEN",
+            producer: "Nhà in Minh Phát",
+            lines: [
+              { sku: "LY-GIAY-DEMO-12OZ-XANH", printMethod: "SCREEN" },
+              { sku: "TUI-KRAFT-01", printMethod: "FLEXO" },
+            ],
+          },
+        );
       });
       const dialog = await openFirst(user);
       await user.click(within(dialog).getByRole("button", { name: D.submit }));
@@ -728,8 +737,8 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
   });
 });
 
-describe("ProductionSchedule — đơn vị sản xuất chỉ cho người có production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
-  it("Sale: không có cột / nút lọc đơn vị sản xuất; producerId trên URL không được gửi lên BE (BE trả 403)", async () => {
+describe("ProductionSchedule — xưởng in chỉ cho người có production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
+  it("Sale: không có cột / nút lọc xưởng in; producerId trên URL không được gửi lên BE (BE trả 403)", async () => {
     // BE G-2 bỏ producerId / producerCode / producerName khỏi dòng với người gọi này
     const { get } = mockProductionApi(PRODUCTION_ACTORS.sales, {
       get: {
@@ -762,7 +771,7 @@ describe("ProductionSchedule — đơn vị sản xuất chỉ cho người có 
   it.each([
     ["Sales Manager", PRODUCTION_ACTORS.salesManager],
     ["Điều phối sản xuất", PRODUCTION_ACTORS.coordinator],
-  ])("%s: có cột đơn vị sản xuất", async (_role, actor) => {
+  ])("%s: có cột xưởng in", async (_role, actor) => {
     setup(actor, ORDERS_TAB);
     const table = await panel();
     expect(
@@ -772,7 +781,7 @@ describe("ProductionSchedule — đơn vị sản xuất chỉ cho người có 
   });
 });
 
-describe("Panel chi tiết đợt (develop #348) — đơn vị sản xuất theo §E7 / §C-G G-2", () => {
+describe("Panel chi tiết đợt (develop #348) — xưởng in theo §E7 / §C-G G-2", () => {
   async function openBatchPanel(permissions: readonly PermissionCode[]) {
     const user = userEvent.setup();
     const spies = mockProductionApi(permissions, {
@@ -869,7 +878,7 @@ describe("Live round 2: only drawable batches have actions and enter the tab cou
     );
     expect(within(held).queryByRole("button")).not.toBeInTheDocument();
     const waiting = screen.getByRole("row", { name: /SO-WAIT/ });
-    expect(waiting).toHaveTextContent("Chờ Sale chọn kho xuất");
+    expect(waiting).toHaveTextContent("Chọn kho xuất ở đơn");
     expect(within(waiting).queryByRole("button")).not.toBeInTheDocument();
     expect(tab(L.tabs.batches)).toHaveTextContent("1");
     const drawable = screen.getByRole("region", { name: "Lập được (1)" });

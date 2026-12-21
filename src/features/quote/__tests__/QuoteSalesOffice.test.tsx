@@ -7,18 +7,16 @@ import { formatDate } from "@/lib/format/date";
 import { mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
-import { QuoteCreate, QuoteDetail, QuoteEdit } from "..";
+import { QuoteDetail, QuoteEdit } from "..";
 import {
   CUSTOMER,
   CUSTOMER_ID,
   QUOTE_ACCEPTED,
   QUOTE_DRAFT_PLATE_UNPRICED,
   QUOTE_ID,
-  SKU,
 } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
-import { defaultValidUntil, emptyQuoteForm } from "../form-body";
-import { pickSku } from "./sku-picker";
+import { DEAL_DRAFT, DEAL_READY } from "../__fixtures__/quote-deal";
+import { defaultValidUntil } from "../form-body";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -37,15 +35,6 @@ afterEach(() => {
 });
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
-const skuRow = (id: string, sku: string, name: string) => ({
-  id,
-  productId: "p1",
-  sku,
-  name,
-  ownerCustomerId: CUSTOMER_ID,
-  status: "ACTIVE",
-});
-const TWO_SKUS = [skuRow("v1", SKU, "Ly 12oz xanh"), skuRow("v2", "LY-16OZ-DO", "Ly 16oz đỏ")];
 
 describe("default quote validity (UX-Q2, S02-2)", () => {
   it("is today + 30 days, in Vietnam time", () => {
@@ -53,80 +42,37 @@ describe("default quote validity (UX-Q2, S02-2)", () => {
     expect(defaultValidUntil("2026-11-26")).toBe("2026-12-26");
     expect(defaultValidUntil("2026-12-10")).toBe("2027-01-09");
   });
-
-  it("fills a new form but never a saved quote's own date", () => {
-    expect(emptyQuoteForm("c1").validUntil).toBe(defaultValidUntil());
-  });
 });
 
-describe("Quote line — SKU box (S02-1)", () => {
-  it("with several SKUs: a search box, typed by name, the code under each option", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => TWO_SKUS,
-      },
-    });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
-    const user = userEvent.setup();
-    const box = await screen.findByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ });
-    expect(box).toHaveValue("");
-    // Typing part of the NAME finds it; the code is the second line of the row.
-    await user.type(box, "16oz");
-    const option = await screen.findByRole("option", { name: /Ly 16oz đỏ/ });
-    expect(option).toHaveTextContent("LY-16OZ-DO");
-    expect(screen.queryByRole("option", { name: /Ly 12oz xanh/ })).toBeNull();
-    await user.click(option);
-    expect(box).toHaveValue("Ly 16oz đỏ");
-  });
-
-  it("with one SKU only: chosen already and shown as text; no line to add (F2)", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [TWO_SKUS[0]],
-      },
-    });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
-    expect(await screen.findByText("Ly 12oz xanh")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: /Sản phẩm/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
-  });
-
-  it("on a two-line draft, a SKU used on the other line is not offered again (BE: one line per SKU)", async () => {
-    const line = QUOTE_DRAFT_PLATE_UNPRICED.lines[0];
+describe("Quote line — SKU is the pricing request's (HOP-DONG-API 2026-12-18 §6.2)", () => {
+  it("on a two-line draft, each SKU is read only text: no SKU box, no line to add", async () => {
+    const line = DEAL_DRAFT.lines[0];
     mockApi("SALES_STAFF", {
       get: {
         [detailUrl]: () => ({
-          ...QUOTE_DRAFT_PLATE_UNPRICED,
-          lines: [line, { ...line, id: "line-2", lineNo: 2, sku: "LY-16OZ-DO" }],
+          ...DEAL_DRAFT,
+          lines: [
+            { ...line, designName: "Ly 12oz xanh" },
+            { ...line, id: "line-2", lineNo: 2, sku: "LY-16OZ-DO", designName: "Ly 16oz đỏ" },
+          ],
         }),
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [...TWO_SKUS, skuRow("v3", "LY-8OZ-TRANG", "Ly 8oz trắng")],
       },
     });
     renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
-    const user = userEvent.setup();
-    const second = (await screen.findAllByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ }))[1];
-    await user.clear(second as HTMLElement);
-    await pickSku(user, "Ly 8oz", 1);
-    const boxes = screen.getAllByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ });
-    expect(boxes.map((box) => (box as HTMLInputElement).value)).toEqual([
-      "Ly 12oz xanh",
-      "Ly 8oz trắng",
-    ]);
-    await user.clear(boxes[1] as HTMLElement);
-    await user.type(boxes[1] as HTMLElement, "Ly");
-    expect(await screen.findByRole("option", { name: /Ly 16oz đỏ/ })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Ly 12oz xanh/ })).toBeNull();
+    expect(await screen.findByText("Ly 16oz đỏ")).toBeInTheDocument();
+    expect(screen.getByText("Ly 12oz xanh")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Sản phẩm/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: /Số thùng dòng/ })).toBeNull();
   });
 });
 
 describe("Quote detail — next step and send confirmation (S03-1)", () => {
   const priced = {
     ...QUOTE_DRAFT_PLATE_UNPRICED,
-    // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate.
-    ...FREIGHT_READY,
+    // HOP-DONG-API 2026-12-18 §6.7: drawn from a costed pricing request.
+    ...DEAL_READY,
     fees: QUOTE_ACCEPTED.fees,
     priced: true,
     proposed: QUOTE_ACCEPTED.proposed,

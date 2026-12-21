@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { useWatch } from "react-hook-form";
 import { LoaderCircle } from "lucide-react";
 
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
+import { toLocalIsoDate } from "@/lib/format/date";
 import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { DiscardChangesButton } from "@/components/shared/DiscardChangesButton";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
@@ -21,6 +24,7 @@ import { PaymentPlanEditor } from "./PaymentPlanEditor";
 import { useContractEditor } from "./useContractEditor";
 import { useEditorRequests } from "./useEditorRequests";
 import { SIGNER_FIELDS, TERM_FIELDS } from "../../contract-draft";
+import { scheduleMissing } from "../../sales-contract-rules";
 import { useSectionMissing } from "./useSectionMissing";
 
 import type { SalesContract } from "../../sales-contract-schemas";
@@ -29,6 +33,12 @@ import type { ContractFieldError } from "./useContractEditor";
 import type { EditorRequest } from "./useEditorRequests";
 
 const S = CONTRACT_DRAFTING_LABELS.sections;
+
+/** Một giá trị `dirtyFields` của RHF (object / mảng lồng nhau) còn ô nào đã sửa không. */
+const anyDirty = (value: unknown): boolean =>
+  value === true ||
+  (typeof value === "object" && value !== null && Object.values(value).some(anyDirty));
+
 /**
  * Soạn hợp đồng nháp (`PUT /orders/{id}/contract` kèm `version`). Kế hoạch 2 (04/12): bốn phần theo thứ tự làm — Lịch giao
  * → Thanh toán → Điều khoản → Người ký; giá trị điền sẵn khi lập ghi "gợi ý, kiểm lại"; nhắc do FE tính ở đầu (không khoá
@@ -43,6 +53,7 @@ export function ContractEditor({
   focus = null,
   fieldErrors = null,
   readinessFields = null,
+  onDirtyChange,
 }: {
   contract: SalesContract;
   order: Pick<Order, "lines" | "customerId">;
@@ -58,6 +69,8 @@ export function ContractEditor({
   fieldErrors?: EditorRequest<readonly ContractFieldError[]> | null;
   /** Lý do "Còn thiếu để gửi" gắn ô (đường dẫn BE + câu); `null` = BE chưa trả lời. */
   readinessFields?: readonly ContractFieldError[] | null;
+  /** Form còn thay đổi chưa lưu hay không — ô "Còn thiếu để gửi" ở trên nói về bản đã lưu. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const editor = useContractEditor({
     contract,
@@ -72,6 +85,24 @@ export function ContractEditor({
   // BO-UX-5: đóng tab / tải lại trang khi còn sửa dở thì trình duyệt hỏi lại.
   useUnsavedChangesWarning(form.formState.isDirty && !editor.pending);
   useEditorRequests(focus, fieldErrors, focusField, applyFieldErrors);
+  const isDirty = form.formState.isDirty;
+  const dirtyListener = useRef(onDirtyChange);
+  useEffect(() => {
+    dirtyListener.current = onDirtyChange;
+  });
+  useEffect(() => {
+    dirtyListener.current?.(isDirty);
+  }, [isDirty]);
+  useEffect(() => () => dirtyListener.current?.(false), []);
+  // "Lịch giao" đang sửa: BE (`send-readiness`) chỉ biết bản đã lưu — một đợt vừa thêm chưa có ngày / chưa có thùng vẫn
+  // hiện "Xong". Khi phần này có thay đổi chưa lưu, đếm theo các ô hiện tại (cùng những điều BE từ chối).
+  const schedule = useWatch({ control: form.control, name: "deliverySchedule" });
+  const scheduleStatus =
+    readinessFields === null
+      ? null
+      : anyDirty(dirty.deliverySchedule)
+        ? scheduleMissing(order.lines, schedule ?? [], toLocalIsoDate(new Date().toISOString()))
+        : missing("schedule");
 
   return (
     <form onSubmit={(event) => void editor.submit(event)} noValidate className="space-y-4 pb-24">
@@ -89,14 +120,16 @@ export function ContractEditor({
         step={1}
         title={S.schedule}
         suggested={suggested(["deliverySchedule"])}
-        missing={missing("schedule")}
+        missing={scheduleStatus}
       >
         <DeliveryScheduleEditor
           form={form}
           lines={order.lines}
           plannedBatches={contract.plannedDeliveryBatches}
+          requestedBatches={contract.requestedBatchCount}
           suggestedDates={contract.suggestedDeliveryDates}
           prefilled={editor.prefilled}
+          onDateRejected={editor.markDateRejected}
         />
       </DraftSection>
       <DraftSection

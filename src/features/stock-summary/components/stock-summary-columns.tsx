@@ -59,23 +59,31 @@ const MEASURES = [
   "closing",
 ] as const;
 
-/** Cột của báo cáo (§E9): kho, SKU, khách, cái/thùng, tồn đầu, tám cột biến động, tồn cuối. */
+/**
+ * Cột của báo cáo (§E9): SKU · kho, khách, cái/thùng, tồn đầu, tám cột biến động, tồn cuối. Fits 1160px at 1440: the SKU
+ * carries its warehouse under it and wraps after a hyphen only, the customer wraps, the figures drop the "cái" their
+ * header now names and the headers take two lines. A much larger figure still widens its own column: the table then
+ * scrolls inside its frame with the SKU pinned left, never the page.
+ */
 export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
-  {
-    key: "warehouse",
-    header: C.warehouse,
-    cell: (row) => <span className="whitespace-nowrap">{warehouseLabel(row)}</span>,
-  },
   {
     key: "sku",
     header: C.sku,
-    cell: (row) => <span className="font-mono whitespace-nowrap">{row.sku}</span>,
+    sticky: "left",
+    className: "min-w-32 whitespace-normal",
+    cell: (row) => (
+      <span className="flex max-w-40 flex-col gap-0.5">
+        <span className="font-mono break-words">{row.sku}</span>
+        <span className="text-ink-tertiary text-xs">{warehouseLabel(row)}</span>
+      </span>
+    ),
   },
   {
     key: "owner",
     header: C.owner,
+    className: "min-w-28 whitespace-normal",
     cell: (row) => (
-      <span className="flex flex-col">
+      <span className="flex max-w-36 flex-col">
         <span>{row.ownerName ?? STOCK_SUMMARY_LABELS.noOwner}</span>
         {row.ownerCode && (
           <span className="text-ink-tertiary font-mono text-xs">{row.ownerCode}</span>
@@ -87,6 +95,7 @@ export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
     key: "unitsPerCarton",
     header: C.unitsPerCarton,
     align: "right",
+    wrapHeader: true,
     cell: (row) => (
       <span className={NUM}>
         {row.unitsPerCarton == null ? "—" : formatNumber(row.unitsPerCarton)}
@@ -100,6 +109,7 @@ export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
     key,
     header: C[key],
     align: "right",
+    wrapHeader: true,
     cell: (row) => <MeasureCell measure={row[key]} />,
   })),
 ];

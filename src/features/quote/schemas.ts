@@ -5,13 +5,11 @@ import { QUOTE_API_STATUSES } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import { quoteFreightFields } from "./quote-freight-schemas";
-import { shippingFeeDetailSchema } from "./quote-pricing-schemas";
+import { quoteDealFields } from "./quote-deal-schemas";
+import { quoteDeliveryFields } from "./quote-delivery-schemas";
 import {
   priceCheckDtoSchema,
   priceReviewDtoSchema,
-  requoteBelowFloorLineSchema,
-  requoteOpenedCostRequestSchema,
   requotedFromDtoSchema,
 } from "./quote-costing-schemas";
 import {
@@ -37,7 +35,6 @@ export {
   priceCheckRequestSchema,
   priceCheckResponseSchema,
   priceCheckTierDtoSchema,
-  priceCheckTierRequestSchema,
   priceCheckTierResponseSchema,
   priceCheckVerdictSchema,
   priceReviewDtoSchema,
@@ -46,9 +43,6 @@ export {
   priceReviewMarginPlateFeeDtoSchema,
   priceReviewMarginsDtoSchema,
   priceZoneSchema,
-  requoteBelowFloorLineSchema,
-  requoteOpenedCostRequestSchema,
-  requoteRequestSchema,
   requotedFromDtoSchema,
 } from "./quote-costing-schemas";
 
@@ -77,9 +71,9 @@ export const quoteDtoSchema = z.object({
   plannedDeliveryBatches: omittedOrNull(z.number().int()),
   deliveryProvinceCode: omittedOrNull(z.string()),
   deliveryProvinceName: omittedOrNull(z.string()),
-  ...quoteFreightFields,
-  /** Pricing plan 2026-12-03 §2: the shipping fee by distance behind SHIPPING_FEE (as sent, or the draft's newest run). */
-  shippingFeeDetail: omittedOrNull(shippingFeeDetailSchema),
+  ...quoteDeliveryFields,
+  /** HOP-DONG-API 2026-12-18 §6.7: the pricing request, the indicative amounts per batch, the lines fixed by it. */
+  ...quoteDealFields,
   ...quoteProjectFields,
   /** Báo giá cũ trước rescope (theo cái): chỉ xem. */
   legacy: z.boolean().default(false),
@@ -125,17 +119,6 @@ export const quoteDtoSchema = z.object({
   priceCheck: omittedOrNull(priceCheckDtoSchema),
   /** B3.1: the quote or order this draft was drawn up again from; null on a fresh quote. */
   requotedFrom: omittedOrNull(requotedFromDtoSchema),
-});
-
-/**
- * BE `RequoteResponse` (`POST /quotes/requotes`): the new DRAFT, the cost requests opened for SKUs with no valid cost,
- * the carried-over prices now below the floor, and whether this was a replay of the same `requestId`.
- */
-export const requoteResponseSchema = z.object({
-  quote: quoteDtoSchema,
-  openedCostRequests: z.array(requoteOpenedCostRequestSchema).default([]),
-  belowFloorLines: z.array(requoteBelowFloorLineSchema).default([]),
-  replayed: z.boolean().default(false),
 });
 
 /** Dòng danh sách — BE `QuoteRowResponse` (không có điều khoản thanh toán). */

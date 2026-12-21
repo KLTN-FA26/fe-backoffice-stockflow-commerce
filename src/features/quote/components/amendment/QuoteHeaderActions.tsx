@@ -30,7 +30,6 @@ export function QuoteHeaderActions({ quote }: { quote: Quote }) {
     (!isSupplementQuote(quote) || quote.status === "CONVERTED");
   return (
     <div className="flex flex-wrap items-start justify-end gap-2">
-      <ProjectConversationAction customerId={quote.customerId} projectId={quote.projectId} />
       {amendable && order && (
         <SupplementQuoteAction
           baseQuoteId={quote.id}
@@ -40,15 +39,17 @@ export function QuoteHeaderActions({ quote }: { quote: Quote }) {
           errorMessage={(error) => quoteErrorMessage(error)}
         />
       )}
-      {requotable && (
-        <RequoteAction
-          source={{ kind: "quote", quoteId: quote.id }}
-          sourceNumber={quote.quoteNumber}
-          customerId={quote.customerId}
-          errorMessage={(error) => quoteErrorMessage(error)}
-        />
-      )}
-      <QuoteStaffActions quote={quote} />
+      {requotable && <RequoteAction source={{ kind: "quote", quoteId: quote.id }} />}
+      <QuoteStaffActions
+        quote={quote}
+        menuExtra={
+          <ProjectConversationAction
+            customerId={quote.customerId}
+            projectId={quote.projectId}
+            asMenuItem
+          />
+        }
+      />
     </div>
   );
 }

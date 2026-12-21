@@ -58,8 +58,8 @@ beforeAll(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
   activateMockAdapter();
 });
-// SALES_STAFF (demo USER-SALE-01) có sales-order-shipping-warehouses:READ + UPDATE
-beforeEach(() => actAs("USER-SALE-01"));
+// Điều phối sản xuất (demo USER-PC-01) có sales-order-shipping-warehouses:READ + UPDATE (HOP-DONG-API §11)
+beforeEach(() => actAs("USER-PC-01"));
 afterEach(() => resetOrderMockStore());
 afterAll(() => {
   api.defaults.adapter = originalAdapter;

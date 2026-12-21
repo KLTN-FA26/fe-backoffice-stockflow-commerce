@@ -1,10 +1,8 @@
 /**
- * Mock views of cost sheets and cost requests in the BE's shapes (`CostSheetService.SheetView`,
- * `CostRequestService.RequestView`, `CostSheetShortcuts.QuoteRequestEntry`, `SkuComparisonService.CostComparison`), built
- * from `mock-cost-store.ts` (the sheets the price check reads) and `mock-cost-requests.ts`.
+ * Mock views of cost sheets in the BE's shapes (`CostSheetService.SheetView`, `SkuComparisonService.CostComparison`),
+ * built from `mock-cost-store.ts` (the sheets the price check reads).
  */
 
-import { ACCOUNTANT_NAME, type MockCostRequest } from "./mock-cost-requests";
 import {
   bandOfCost,
   findMockCostSheet,
@@ -17,6 +15,8 @@ import {
 import { addDays, vnDay } from "./mock-quote-seed";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export const ACCOUNTANT_NAME = "Kế toán demo";
 
 export function stateOf(sheet: MockCostSheetRecord, today = vnDay()) {
   if (sheet.status === "SUPERSEDED") return "SUPERSEDED" as const;
@@ -60,6 +60,9 @@ const customerOf = (sku: string) => {
   };
 };
 
+/** `bandOf` of a sheet's break, exported for the request's costs (`PricingCostsResponse` floor / suggested). */
+export const bandOfBreak = bandOf;
+
 export function sheetView(sheet: MockCostSheetRecord, withHistory: boolean) {
   const source = mockCostSheets().find((s) => s.id === sheet.sourceSheetId);
   const band = sheet.band;
@@ -71,7 +74,16 @@ export function sheetView(sheet: MockCostSheetRecord, withHistory: boolean) {
     status: sheet.status,
     state: stateOf(sheet),
     origin: sheet.origin,
-    sourceSheet: source ? { id: source.id, sku: source.sku } : null,
+    pricingRequestId: sheet.pricingRequestId,
+    pricingRequestNumber: sheet.pricingRequestNumber,
+    sourceSheet: source
+      ? {
+          id: source.id,
+          sku: source.sku,
+          pricingRequestId: source.pricingRequestId ?? null,
+          pricingRequestNumber: source.pricingRequestNumber ?? null,
+        }
+      : null,
     validFrom: sheet.validFrom,
     validUntil: sheet.validUntil,
     breaks: [...sheet.breaks]
@@ -112,41 +124,6 @@ export function sheetView(sheet: MockCostSheetRecord, withHistory: boolean) {
           },
         ]
       : [],
-  };
-}
-
-/** `CostRequest.missingCartons`: no sheet, past its last day, or below its lowest break. */
-export function missingOf(cartons: readonly number[], sku: string) {
-  const sheet = activeSheetOf(sku);
-  if (!sheet || stateOf(sheet) !== "VALID") return [...cartons];
-  const lowest = Math.min(...sheet.breaks.map((b) => b.minCartons));
-  return cartons.filter((c) => c < lowest);
-}
-
-export function requestView(req: MockCostRequest) {
-  const facts = mockSkuFacts(req.sku);
-  const parent = facts?.revisionOf ? mockSkuFacts(facts.revisionOf) : null;
-  const dueAt = new Date(Date.parse(req.openedAt) + 86_400_000).toISOString();
-  return {
-    id: req.id,
-    sku: req.sku,
-    ...customerOf(req.sku),
-    cartons: req.cartons,
-    missingCartons: req.status === "OPEN" ? missingOf(req.cartons, req.sku) : [],
-    revisionOf:
-      parent && facts?.revisionOf
-        ? { customerSkuId: parent.customerSkuId, sku: facts.revisionOf }
-        : null,
-    sources: req.sources.map((s) => ({ ...s, requestedBy: null, withdrawnAt: null })),
-    openedAt: req.openedAt,
-    dueAt,
-    overdue: req.status === "OPEN" && Date.parse(dueAt) < Date.now(),
-    status: req.status,
-    fulfilledAt: req.fulfilledAt,
-    cancelledAt: req.cancelledAt,
-    cancelKind: req.cancelKind,
-    cancelReason: req.cancelReason,
-    version: req.version,
   };
 }
 

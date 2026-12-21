@@ -13,7 +13,13 @@ const PROBE_ORIGIN = "https://notification.invalid";
  * `/admin` (e.g. invoicing's `/invoicing/einvoices/{id}`, production's `/production/...`; WF-05 BO-11).
  * Only these get `/admin` put in front; any other path outside `/admin` is still refused.
  */
-const ADMIN_RELATIVE_SECTIONS = ["invoicing", "payment", "production"] as const;
+const ADMIN_RELATIVE_SECTIONS = ["invoicing", "payment", "production", "sales"] as const;
+
+/**
+ * A pricing request's notice (HOP-DONG-API 18/12 §13): the contract names `/sales/pricing-requests/{id}`, the BE
+ * listener writes `/admin/pricing-requests/{id}`; both open the request's page under `/admin/sales`.
+ */
+const PRICING_REQUEST_LINK = /^\/(?:admin\/)?pricing-requests\/([A-Za-z0-9-]+)$/;
 
 /**
  * BE route names with a different back-office page: the production schedule is now the tabs of the production orders
@@ -47,12 +53,15 @@ export function toSafeNotificationPath(raw: string): string | null {
   const admin = ADMIN_ROUTES.home;
   const section = url.pathname.split("/")[1] ?? "";
   const productionOrder = /^\/production\/orders\/([^/]+)$/.exec(url.pathname);
+  const pricingRequest = PRICING_REQUEST_LINK.exec(url.pathname);
   const path = productionOrder?.[1]
     ? ADMIN_ROUTES.productionOrders.detail(productionOrder[1])
-    : (BE_ROUTE_ALIASES[url.pathname] ??
-      ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
-        ? `${admin}${url.pathname}`
-        : url.pathname));
+    : pricingRequest?.[1]
+      ? ADMIN_ROUTES.pricingRequests.detail(pricingRequest[1])
+      : (BE_ROUTE_ALIASES[url.pathname] ??
+        ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
+          ? `${admin}${url.pathname}`
+          : url.pathname));
   if (path !== admin && !path.startsWith(`${admin}/`)) return null;
   return `${path}${url.search}${url.hash}`;
 }

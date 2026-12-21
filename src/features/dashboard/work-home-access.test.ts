@@ -20,7 +20,8 @@ const ACCOUNTANT_COSTING = [
   "sales-margin-policies:READ",
   "production-plate-sets:VIEW_PAGE",
   "production-plate-sets:READ",
-  "sales-cost-requests:READ",
+  "sales-pricing-requests:VIEW_PAGE",
+  "sales-pricing-requests:READ",
   "reporting-margins:VIEW_PAGE",
   "reporting-margins:READ",
 ] as const;
@@ -53,20 +54,20 @@ describe("trang chủ không dẫn tới trang 403", () => {
     expect(quickLinksFor("sales-lead", can).length).toBeGreaterThan(0);
   });
 
-  it("đợt giá vốn (seed BE): Kế toán thấy chờ giá vốn + giá vốn sắp hết hạn, Sale không", () => {
+  it("đợt xin giá: Kế toán thấy yêu cầu chờ giá vốn + giá vốn sắp hết hạn; Sale không", () => {
     const accountant = holder(ACCOUNTANT_COSTING);
     expect(placedWorkRows("finance", "2026-12-18", accountant).map((p) => p.row.key)).toEqual(
       expect.arrayContaining([
-        "cost-requests-open",
-        "cost-requests-overdue",
+        "pricing-awaiting-cost",
+        "pricing-cost-overdue",
         "cost-sheets-expiring",
       ]),
     );
-    expect(quickLinksFor("finance", accountant).map((l) => l.key)).toContain("costRequests");
+    expect(quickLinksFor("finance", accountant).map((l) => l.key)).toContain("pricingRequests");
     // Sale đọc được hàng chờ của khách mình nhưng không nhập giá vốn
     const sales = holder(BE_ROLE_SEED_GRANTS.SALES_STAFF);
     const salesKeys = placedWorkRows("finance", "2026-12-18", sales).map((p) => p.row.key);
-    expect(salesKeys).not.toContain("cost-requests-open");
+    expect(salesKeys).not.toContain("pricing-awaiting-cost");
     expect(salesKeys).not.toContain("cost-sheets-expiring");
   });
 

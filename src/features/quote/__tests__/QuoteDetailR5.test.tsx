@@ -7,7 +7,7 @@ import "@/test/jsdom-popover";
 
 import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -38,7 +38,7 @@ describe("Quote detail — round 5", () => {
   it("BO-UX-18: a line shows its design name and units per carton under the SKU; the rate sits by the tax", async () => {
     const line = { ...QUOTE_ACCEPTED.lines[0], designName: "Ly logo Tết" };
     renderDetail({ ...QUOTE_ACCEPTED, lines: [line] });
-    const table = within(await screen.findByRole("region", { name: "Dòng báo giá" })).getByRole(
+    const table = within(await screen.findByRole("region", { name: /^Dòng báo giá/ })).getByRole(
       "table",
     );
     expect(within(table).getByText(SKU)).toBeInTheDocument();
@@ -54,8 +54,7 @@ describe("Quote detail — round 5", () => {
       ...QUOTE_ACCEPTED.history.slice(1),
     ];
     renderDetail({ ...QUOTE_ACCEPTED, history });
-    // GIAO-DIEN §2.2: lịch sử ở tab "Lịch sử" (tab đầu là phần vận chuyển nội bộ).
-    await userEvent.click(await screen.findByRole("tab", { name: "Lịch sử" }));
+    // Lịch sử hiện thẳng cuối trang (không còn tab vận chuyển nội bộ, 18/12/2026).
     // Bảng lịch sử có cột "Người thực hiện"
     const table = within(await screen.findByRole("region", { name: "Lịch sử" }));
     expect(await table.findByRole("cell", { name: "Trần Văn Sales" })).toBeInTheDocument();
@@ -131,12 +130,12 @@ describe("Quote detail — round 5", () => {
     expect(await screen.findByText(/Báo giá hết hiệu lực/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lập báo giá mới" })).toHaveAttribute(
       "href",
-      `/admin/quotes/create?customerId=${CUSTOMER_ID}`,
+      `/admin/sales/pricing-requests/new?customerId=${CUSTOMER_ID}`,
     );
   });
 
   it("send confirmation names the total the customer will see", async () => {
-    renderDetail({ ...QUOTE_ACCEPTED, ...FREIGHT_READY, status: "DRAFT", accepted: undefined });
+    renderDetail({ ...QUOTE_ACCEPTED, ...DEAL_READY, status: "DRAFT", accepted: undefined });
     await userEvent.click(await screen.findByRole("button", { name: /Gửi khách/ }));
     expect(
       within(await screen.findByRole("dialog")).getByText(/Tổng có thuế 77\.550\.000/),

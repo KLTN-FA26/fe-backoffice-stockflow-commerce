@@ -15,10 +15,15 @@ export const OPTIONS_PATH = `/orders/${apiOrder.orderId}/shipping-warehouse/opti
 export const COVERAGE_PATH = `/orders/${apiOrder.orderId}/stock-coverage`;
 export const CHOOSE_PATH = `/orders/${apiOrder.orderId}/shipping-warehouse`;
 
-/** Sale (SALES_STAFF) theo seed BE: đọc đơn + chọn kho xuất; quản lý kho: đọc kho xuất, không chọn. */
+/**
+ * HOP-DONG-API §11 (20/12): chọn kho xuất (`UPDATE`) là của Điều phối, không còn của Sale. Sale chỉ đọc kho xuất; quản lý
+ * kho đọc; Điều phối đọc + chọn.
+ */
 export const SHIPPING_PERMISSION_SETS = {
-  sale: [
-    ...ORDER_PERMISSION_SETS.salesStaff,
+  sale: [...ORDER_PERMISSION_SETS.salesStaff, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read],
+  coordinator: [
+    ORDER_PERMISSIONS.viewPage,
+    ORDER_PERMISSIONS.read,
     ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read,
     ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update,
   ],

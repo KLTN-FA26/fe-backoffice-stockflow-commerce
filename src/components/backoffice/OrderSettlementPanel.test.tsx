@@ -379,13 +379,13 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
       get: { ...routes(0, []).get, "/refunds/orders/ord-13": () => refund },
     });
 
-    it("money M-4 (BO): nothing refundable but a waived shipping fee → the Hoàn tiền row still shows, with the fee", async () => {
+    it("QUYET-DINH 18/12: a historic waived shipping fee alone shows no Hoàn tiền row (no shipping fee waiver any more)", async () => {
       mockEInvoiceApi(ALL, withRefund(refundJson({ settlements: [settlement(300_000)] })));
       renderEInvoiceScreen(<OrderSettlementPanel {...props} status="Returned" />);
-      const row = await screen.findByRole("region", { name: "Hoàn tiền" });
-      expect(row).toHaveTextContent("Không có tiền phải hoàn");
-      expect(row).toHaveTextContent(/phí vận chuyển được miễn 300\.000/);
-      expect(row).not.toHaveTextContent("Đã hoàn");
+      expect(await screen.findByRole("region", { name: "Hoá đơn điện tử" })).toBeInTheDocument();
+      await screen.findByText(/Chưa có hoá đơn/);
+      expect(screen.queryByRole("region", { name: "Hoàn tiền" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/vận chuyển được miễn/)).not.toBeInTheDocument();
     });
 
     it("nothing refundable, waived or owed → no Hoàn tiền row", async () => {
@@ -422,7 +422,7 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
       const checks = await screen.findByRole("region", { name: "Điều kiện hoàn tất" });
       expect(within(checks).getByText(/hàng không giao được/)).toBeInTheDocument();
       expect(within(checks).queryByText(/sau hoàn tiền/)).not.toBeInTheDocument();
-      expect(within(checks).getByText(/vận chuyển, phí khuôn/)).toBeInTheDocument();
+      expect(within(checks).getByText(/còn lại \(phí khuôn\)/)).toBeInTheDocument();
     });
   });
 });

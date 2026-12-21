@@ -71,10 +71,10 @@ describe("project conversation seed", () => {
     expect(texts.map((m) => [m.kind, m.senderType])).toEqual([["TEXT", "CUSTOMER"]]);
   });
 
-  it("offers CREATE_QUOTE on the open request card and shows the other one waiting to merge", async () => {
+  it("offers CONFIRM_REQUEST (HOP-DONG-API §6.9) on the open request card and shows the other one waiting to merge", async () => {
     const messages = (await listMessages(P.projectConversation)).items;
     const open = messages.find((m) => m.id === P.openRequestCard);
-    expect(open?.card?.staffActions).toEqual(["CREATE_QUOTE"]);
+    expect(open?.card?.staffActions).toEqual(["CONFIRM_REQUEST"]);
     const merging = messages.find((m) => m.id === P.mergeRequestCard);
     expect(merging?.card?.payload?.merge).toMatchObject({
       state: "PENDING",

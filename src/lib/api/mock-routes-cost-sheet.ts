@@ -1,8 +1,10 @@
 /**
- * Mock routes of package P3 — cost sheets and their bands, the cost request queue (BE `CostSheetController`,
- * `MarginPolicyController` margin-override, `CostRequestController`, `SkuComparisonController`). Sheets live in
- * `mock-cost-store.ts`, so a sheet saved here moves what the quote form's mock price check answers. Each route checks
- * the code its BE endpoint requires (`permissionGuard`). Registered by `mock-routes-quote-round.ts` (slot P3).
+ * Mock routes of package P3 — cost sheets and their bands (BE `CostSheetController`, `MarginPolicyController`
+ * margin-override, `SkuComparisonController`), and the costing step of a pricing request (HOP-DONG-API §4.1–4.3, §2.8
+ * `cost-return`; `mock-cost-pricing.ts`). Sheets live in `mock-cost-store.ts`, so a cost entered here moves what the
+ * quote form's mock price check answers. Since 18/12/2026 there is no `POST /cost-sheets` and no cost request queue.
+ * Each route checks the code its BE endpoint requires (`permissionGuard`). Registered by `mock-routes-quote-round.ts`
+ * (slot P3). The pricing request list and detail are NOT registered here (that feature's mock owns them).
  */
 
 import type { AxiosRequestConfig } from "axios";
@@ -11,20 +13,24 @@ import type { PermissionCode } from "@/lib/auth";
 import type { MockResponseShape } from "./mock-route-utils";
 
 import {
-  COST_REQUEST_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
 } from "@/constants";
 
 import { registerMockRoute } from "./mock-adapter";
-import { mockCostRequests } from "./mock-cost-requests";
+import {
+  mockCostingFacts,
+  mockCostingLineIds,
+  mockCostingState,
+  mockEnterCosts,
+  mockPricingCosts,
+  mockReturnCosting,
+} from "./mock-cost-pricing";
 import {
   activeSheetOf,
   comparisonOf,
   defaultValidUntil,
-  missingOf,
-  newestSummaryOf,
-  requestView,
   sheetView,
   stateOf,
 } from "./mock-cost-sheet-views";
@@ -35,7 +41,6 @@ import {
   mockSkuFacts,
   saveMockCostSheet,
   setMockSkuBand,
-  type MockCostSheet,
   type MockCostSheetRecord,
 } from "./mock-cost-store";
 import { permissionGuard } from "./mock-permission-guard";
@@ -75,6 +80,7 @@ async function listSheets(config: AxiosRequestConfig) {
     .filter((s) => !state || stateOf(s) === state)
     .filter((s) => !q.get("customerId") || mockSkuFacts(s.sku)?.customerId === q.get("customerId"))
     .filter((s) => q.get("hasOwnBand") !== "true" || s.band !== null)
+    .filter((s) => !q.get("pricingRequestId") || s.pricingRequestId === q.get("pricingRequestId"))
     .filter((s) => !q.get("layer") || (q.get("layer") === "SKU") === (s.band !== null))
     .filter(
       (s) =>
@@ -104,57 +110,12 @@ async function expiring(config: AxiosRequestConfig) {
         daysLeft: Math.round((Date.parse(s.validUntil) - Date.parse(vnDay())) / 86_400_000),
         inUse: true,
         ownBand: s.band !== null,
+        pricingRequestId: s.pricingRequestId,
+        pricingRequestNumber: s.pricingRequestNumber,
         version: s.version,
       };
     });
   return ok(rows);
-}
-
-/** Saving a sheet replaces the SKU's sheet in force and fulfils the request it now covers (BR-Q21). */
-function save(next: MockCostSheet) {
-  saveMockCostSheet(next);
-  for (const r of mockCostRequests()) {
-    if (r.sku === next.sku && r.status === "OPEN" && missingOf(r.cartons, r.sku).length === 0) {
-      r.status = "FULFILLED";
-      r.fulfilledAt = new Date().toISOString();
-      r.version += 1;
-    }
-  }
-  return ok(sheetView(findMockCostSheetById(next.id)!, true), 201);
-}
-
-async function enter(config: AxiosRequestConfig) {
-  const body = bodyOf(config);
-  const sku = text(body.sku).toUpperCase();
-  if (!mockSkuFacts(sku))
-    return fail(404, "CUSTOMER_SKU_NOT_FOUND", "Không tìm thấy SKU riêng của khách");
-  const breaks = Array.isArray(body.breaks)
-    ? (body.breaks as { minCartons: number; unitCost: number }[])
-    : [];
-  const counts = new Set(breaks.map((b) => b.minCartons));
-  if (
-    breaks.length < 1 ||
-    breaks.length > 10 ||
-    counts.size !== breaks.length ||
-    breaks.some((b) => !(b.unitCost > 0))
-  )
-    return fail(400, "COST_SHEET_BREAKS_INVALID", "Các mức số thùng chưa hợp lệ", [
-      { field: "breaks.minCartons", message: "Các mức số thùng chưa hợp lệ" },
-    ]);
-  const validFrom = text(body.validFrom) || vnDay();
-  return save({
-    id: crypto.randomUUID(),
-    sku,
-    origin: body.sourceSheetId ? "COPIED_FROM_PARENT" : "ENTERED",
-    sourceSheetId: text(body.sourceSheetId) || null,
-    validFrom,
-    validUntil: text(body.validUntil) || defaultValidUntil(validFrom),
-    breaks,
-    band: null,
-    enteredAt: new Date().toISOString(),
-    note: text(body.note) || null,
-    version: 0,
-  });
 }
 
 async function extend(config: AxiosRequestConfig) {
@@ -163,15 +124,18 @@ async function extend(config: AxiosRequestConfig) {
   if (sheet.status !== "ACTIVE") return superseded(sheet.sku);
   if (bodyOf(config).version !== sheet.version) return optimisticLock();
   const { status: _status, ...rest } = sheet;
-  return save({
+  const next = {
     ...rest,
     id: crypto.randomUUID(),
-    origin: "EXTENDED",
+    origin: "EXTENDED" as const,
+    sourceSheetId: sheet.id,
     validFrom: vnDay(),
     validUntil: defaultValidUntil(vnDay()),
     enteredAt: new Date().toISOString(),
     version: 0,
-  });
+  };
+  saveMockCostSheet(next);
+  return ok(sheetView(findMockCostSheetById(next.id)!, true), 201);
 }
 
 async function putOverride(config: AxiosRequestConfig) {
@@ -216,130 +180,95 @@ async function deleteOverride(config: AxiosRequestConfig) {
   return ok(sheetView(findMockCostSheetById(sheet.id)!, true));
 }
 
-async function listRequests(config: AxiosRequestConfig) {
-  const q = queryOf(config);
-  const rows = mockCostRequests()
-    .map(requestView)
-    .filter((r) => !q.get("status") || r.status === q.get("status"))
-    .filter((r) => !q.get("overdue") || String(r.overdue) === q.get("overdue"))
-    .filter((r) => !q.get("customerId") || r.customerId === q.get("customerId"));
-  const { page, size } = pageParams(q);
-  return ok(pageOf(rows, page, size));
-}
+/* ── The costing step of a pricing request (HOP-DONG-API §4, §2.8) ─────── */
 
-async function cancelRequest(config: AxiosRequestConfig) {
-  const req = mockCostRequests().find((r) => r.id === pathParams(config).id);
-  if (!req) return fail(404, "NOT_FOUND", "Không tìm thấy yêu cầu");
-  const body = bodyOf(config);
-  if (req.status !== "OPEN") return fail(409, "COST_REQUEST_NOT_OPEN", "Yêu cầu này không còn mở");
-  if (body.version !== req.version) return optimisticLock();
-  if (!text(body.reason)) return validationFailed("reason", "Cần lý do");
-  Object.assign(req, {
-    status: "CANCELLED",
-    cancelKind: "BY_SALES",
-    cancelReason: text(body.reason),
-    cancelledAt: new Date().toISOString(),
-    version: req.version + 1,
-  });
-  return ok(requestView(req));
-}
+const notAwaitingCost = () =>
+  fail(409, "PRICING_REQUEST_STATE_INVALID", "Yêu cầu không còn chờ giá vốn");
 
-/** `CostRequestService.ask`: joins the SKU's open request (adding its counts) or opens one. */
-async function ask(config: AxiosRequestConfig) {
+/** `POST …/costs`: every line once, a whole VND ≥ 1 each; AWAITING_COST → COSTED. */
+async function enterCosts(config: AxiosRequestConfig) {
+  const { id } = pathParams(config);
+  const state = mockCostingState(id);
   const body = bodyOf(config);
-  const sku = text(body.sku).toUpperCase();
-  if (!mockSkuFacts(sku))
-    return fail(404, "CUSTOMER_SKU_NOT_FOUND", "Không tìm thấy SKU riêng của khách");
-  const cartons = Array.isArray(body.cartons) ? (body.cartons as number[]) : [];
+  if (state.status !== "AWAITING_COST") return notAwaitingCost();
+  if (body.version !== state.version) return optimisticLock();
+  const lines = Array.isArray(body.lines)
+    ? (body.lines as { lineId?: unknown; unitCost?: unknown }[])
+    : [];
+  const costs: Record<string, number> = {};
+  for (const line of lines)
+    if (typeof line.lineId === "string" && typeof line.unitCost === "number")
+      costs[line.lineId] = line.unitCost;
+  const ids = mockCostingLineIds(id);
   if (
-    cartons.length < 1 ||
-    cartons.length > 20 ||
-    cartons.some((c) => !Number.isInteger(c) || c < 1)
+    lines.length !== ids.length ||
+    ids.some((l) => !(costs[l]! >= 1 && Number.isInteger(costs[l])))
   )
-    return validationFailed("cartons", "Số thùng chưa hợp lệ");
-  const now = new Date().toISOString();
-  const source = {
-    id: crypto.randomUUID(),
-    kind: "SALES_ASK" as const,
-    quoteRequestId: null,
-    quoteId: text(body.quoteId) || null,
-    cartons,
-    requestedAt: now,
-    requestedByName: "Sale demo",
-  };
-  const open = mockCostRequests().find((r) => r.sku === sku && r.status === "OPEN");
-  if (open) {
-    open.sources.push(source);
-    open.cartons = [...new Set([...open.cartons, ...cartons])].sort((a, b) => a - b);
-    open.version += 1;
-    return ok(requestView(open));
-  }
-  const created = {
-    id: crypto.randomUUID(),
-    sku,
-    cartons: [...new Set(cartons)].sort((a, b) => a - b),
-    sources: [source],
-    openedAt: now,
-    status: "OPEN" as const,
-    cancelKind: null,
-    cancelReason: null,
-    fulfilledAt: null,
-    cancelledAt: null,
-    version: 0,
-  };
-  mockCostRequests().push(created);
-  return ok(requestView(created), 201);
+    return fail(400, "PRICING_COSTS_INCOMPLETE", "Cần giá vốn cho mọi dòng");
+  const validUntil = text(body.validUntil) || defaultValidUntil(vnDay());
+  if (validUntil < vnDay())
+    return fail(400, "COST_SHEET_VALIDITY_INVALID", "Hiệu lực chưa hợp lệ", [
+      { field: "validUntil", message: "Hiệu lực không trước hôm nay" },
+    ]);
+  return ok(mockEnterCosts(id, { validUntil, note: text(body.note) || null, costs }));
+}
+
+/** `GET …/costs`: only once costed. */
+async function pricingCosts(config: AxiosRequestConfig) {
+  const { id } = pathParams(config);
+  const state = mockCostingState(id);
+  if (state.status !== "COSTED" && state.status !== "QUOTED") return notAwaitingCost();
+  return ok(mockPricingCosts(id));
+}
+
+/** `POST …/cost-return`: AWAITING_COST → RETURNED with a reason. */
+async function costReturn(config: AxiosRequestConfig) {
+  const { id } = pathParams(config);
+  const state = mockCostingState(id);
+  const body = bodyOf(config);
+  if (state.status !== "AWAITING_COST") return notAwaitingCost();
+  if (body.version !== state.version) return optimisticLock();
+  const reason = text(body.reason);
+  if (!reason || reason.length > 500) return validationFailed("reason", "Cần lý do");
+  const returned = mockReturnCosting(id, reason);
+  return ok({
+    id,
+    requestNumber: returned.requestNumber,
+    status: returned.status,
+    version: returned.version,
+  });
 }
 
 /**
- * `CostSheetShortcuts.byQuoteRequest`: every request a live source of the quote request names, in any status - open
- * ones first, then by SKU - with the SKU's newest sheet in any state and the newest of the SKU it revises. A SKU saved
- * stays listed, FULFILLED.
+ * BE `CostSheetShortcuts.copyCandidates` (HOP-DONG-API §4.4): the SKU's latest sheet across requests, else the sheet in
+ * force of the SKU it revises - the "Lần trước" prefill of a cost entry.
  */
-async function byQuoteRequest(config: AxiosRequestConfig) {
-  const { id } = pathParams(config);
-  const entries = mockCostRequests()
-    .filter((r) => r.sources.some((s) => s.quoteRequestId === id))
-    .sort(
-      (a, b) =>
-        Number(a.status !== "OPEN") - Number(b.status !== "OPEN") || a.sku.localeCompare(b.sku),
-    )
-    .map((r) => {
-      const view = requestView(r);
-      return {
-        request: view,
-        currentSheet: newestSummaryOf(r.sku),
-        revisionOfSheet: newestSummaryOf(view.revisionOf?.sku),
-      };
-    });
-  return ok(entries);
-}
-
-/** BE `CostSheetShortcuts.copyCandidates`: the sheets in force of the SKU this one revises. */
 async function copyCandidates(config: AxiosRequestConfig) {
   const facts = mockSkuFacts(pathParams(config).sku);
-  const parent = facts?.revisionOf ? activeSheetOf(facts.revisionOf) : undefined;
-  if (!facts || !parent) return ok([]);
-  const owner = mockSkuFacts(parent.sku);
+  if (!facts) return ok([]);
+  const own = activeSheetOf(pathParams(config).sku.toUpperCase());
+  const parent = facts.revisionOf ? activeSheetOf(facts.revisionOf) : undefined;
+  const sheet = own ?? parent;
+  if (!sheet) return ok([]);
+  const owner = mockSkuFacts(sheet.sku);
   return ok([
     {
-      sheetId: parent.id,
-      sku: parent.sku,
+      sheetId: sheet.id,
+      sku: sheet.sku,
       customerSkuId: owner?.customerSkuId ?? "",
       customerId: owner?.customerId ?? "",
       customerName: owner?.customerName ?? null,
-      revisedBy: true,
+      revisedBy: sheet === parent,
       sameCustomer: owner?.customerId === facts.customerId,
-      state: stateOf(parent),
-      validFrom: parent.validFrom,
-      validUntil: parent.validUntil,
-      breaks: parent.breaks,
+      state: stateOf(sheet),
+      validFrom: sheet.validFrom,
+      validUntil: sheet.validUntil,
+      breaks: sheet.breaks,
     },
   ]);
 }
 
 const SHEET = COST_SHEET_PERMISSIONS;
-const REQUEST = COST_REQUEST_PERMISSIONS;
 const guard =
   (code: PermissionCode, run: (config: AxiosRequestConfig) => Promise<MockResponseShape>) =>
   (config: AxiosRequestConfig) =>
@@ -356,7 +285,6 @@ const sheetOr404 = (
 export function registerCostSheetMockRoutes(): void {
   registerMockRoute("GET", "/cost-sheets", guard(SHEET.read, listSheets));
   registerMockRoute("GET", "/cost-sheets/expiring", guard(SHEET.read, expiring));
-  registerMockRoute("POST", "/cost-sheets", guard(SHEET.create, enter));
   registerMockRoute(
     "GET",
     "/cost-sheets/:id",
@@ -395,24 +323,12 @@ export function registerCostSheetMockRoutes(): void {
     "/customer-skus/:sku/cost-copy-candidates",
     guard(SHEET.read, copyCandidates),
   );
-  registerMockRoute("GET", "/cost-requests", guard(REQUEST.read, listRequests));
-  registerMockRoute("POST", "/cost-requests", guard(REQUEST.create, ask));
-  registerMockRoute(
-    "POST",
-    "/cost-requests/:id/cancellation",
-    guard(REQUEST.update, cancelRequest),
-  );
   registerMockRoute(
     "GET",
-    "/cost-requests/by-quote-request/:id",
-    guard(SHEET.read, byQuoteRequest),
+    "/pricing-requests/:id/costing-facts",
+    guard(PRICING_ROUTE_PERMISSIONS.read, async (c) => ok(mockCostingFacts(pathParams(c).id))),
   );
-  registerMockRoute(
-    "GET",
-    "/cost-requests/:id/comparison",
-    guard(SHEET.read, async (c) => {
-      const req = mockCostRequests().find((r) => r.id === pathParams(c).id);
-      return req ? ok(comparisonOf(req.sku)) : fail(404, "NOT_FOUND", "Không tìm thấy yêu cầu");
-    }),
-  );
+  registerMockRoute("GET", "/pricing-requests/:id/costs", guard(SHEET.read, pricingCosts));
+  registerMockRoute("POST", "/pricing-requests/:id/costs", guard(SHEET.create, enterCosts));
+  registerMockRoute("POST", "/pricing-requests/:id/cost-return", guard(SHEET.create, costReturn));
 }

@@ -1,7 +1,7 @@
 /**
- * What a cost write refreshes: the sheets and the queue, the draft quotes' price check (under the quotes root), the
- * work home's counts and the assistant's work queue (a request fulfilled or cancelled leaves them), and the margin
- * policy's history (an override is written there, `MarginPolicyService.putOverride`).
+ * What a cost write refreshes: the sheets, the costing screen and the pricing requests (a request turns COSTED or
+ * RETURNED), the draft quotes' price check (under the quotes root), the work home's counts and the assistant's work
+ * queue, and the margin policy's history (an override is written there, `MarginPolicyService.putOverride`).
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -16,26 +16,25 @@ import { ApiError } from "@/lib/api/error";
 import { deleteMarginOverride } from "../api";
 
 import {
-  useCancelCostRequest,
   useDeleteMarginOverride,
-  useEnterCostSheet,
+  useEnterPricingCosts,
   useExtendCostSheet,
   usePutMarginOverride,
+  useReturnCosting,
 } from "../mutations";
 
 import type { ReactNode } from "react";
 
 vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
-  enterCostSheet: vi.fn(async () => ({})),
   extendCostSheet: vi.fn(async () => ({})),
   putMarginOverride: vi.fn(async () => ({})),
   deleteMarginOverride: vi.fn(async () => ({})),
 }));
-vi.mock("../request-api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../request-api")>()),
-  askCost: vi.fn(async () => ({})),
-  cancelCostRequest: vi.fn(async () => ({})),
+vi.mock("../pricing-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../pricing-api")>()),
+  enterPricingCosts: vi.fn(async () => ({})),
+  returnCosting: vi.fn(async () => undefined),
 }));
 
 /** Each hook takes its own variables; the test only runs them. */
@@ -44,8 +43,9 @@ const runner = (hook: () => unknown) => hook as Runner;
 
 const KEYS = {
   priceCheck: ["quotes", QUOTE_PRICE_CHECK.queryKey, "[]"],
-  queue: ["cost-requests", "list", {}],
-  workQueue: [DASHBOARD_QUERY_KEYS.count, "work-queue", "/cost-requests", {}],
+  pricingRequests: ["pricing-requests", "list", {}],
+  facts: ["pricing-costing", "facts", "r1"],
+  workQueue: [DASHBOARD_QUERY_KEYS.count, "work-queue", "/pricing-requests", {}],
   assistant: [ASSISTANT_QUERY_ROOT, "work-queue"],
   marginHistory: ["margin-policy", "changes", 0, 20, {}],
 } as const;
@@ -62,13 +62,13 @@ function seeded() {
   return { wrapper, invalidated };
 }
 
-describe("cost writes refresh the price check, the queue and the work counts", () => {
+describe("cost writes refresh the price check, the requests and the work counts", () => {
   it.each([
-    ["enter", runner(useEnterCostSheet)],
+    ["enter costs", runner(useEnterPricingCosts)],
+    ["return to Sales", runner(useReturnCosting)],
     ["extend", runner(useExtendCostSheet)],
     ["override", runner(usePutMarginOverride)],
     ["override removal", runner(useDeleteMarginOverride)],
-    ["request cancel", runner(useCancelCostRequest)],
   ] as const)("%s", async (_name, useHook) => {
     const { wrapper, invalidated } = seeded();
     const { result } = renderHook(useHook, { wrapper });

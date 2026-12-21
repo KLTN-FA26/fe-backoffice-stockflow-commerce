@@ -128,10 +128,13 @@ export const WORK_QUEUE_API = {
   releasableBatches: "/orders/releasable-batches",
   /** Soát luồng L4 (BE-API): danh sách đơn — hàng "Đơn đã xác nhận, cần chọn kho xuất" của Sale. */
   orders: "/orders",
-  /** Đợt báo giá theo giá vốn (BE PR #680): hàng chờ giá vốn, giá vốn đang hiệu lực, bộ khuôn — trang cỡ 1. */
-  costRequests: "/cost-requests",
+  /** Đợt báo giá theo giá vốn (BE PR #680; yêu cầu xin giá 18/12): yêu cầu, giá vốn, bộ khuôn — trang cỡ 1. */
+  pricingRequests: "/pricing-requests",
   costSheets: "/cost-sheets",
   plateSets: "/plate-sets",
+  /** HOP-DONG-API-L6 §D, §E: phí do Kế toán nhập — danh sách không phân trang (`limit` ≤ 200), đếm số phần tử. */
+  redeliveryFeesPending: "/orders/delivery-failures/fees-pending",
+  addressSurchargesPending: "/orders/address-changes/surcharges-pending",
 } as const;
 
 /** Trang chủ quản trị: đếm người dùng theo trạng thái (trang cỡ 1) và số vai trò (danh sách không phân trang). */
@@ -150,6 +153,8 @@ export const WORK_QUEUE_LIMITS = {
   costSheetExpiringDays: 7,
   /** "Khuôn sắp hết hạn": mặc định BE của `plate_setting.expiry_notice_days` (V20270420000800), ghi rõ trên nhãn hàng. */
   plateSetExpiringDays: 30,
+  /** Danh sách không phân trang đếm bằng số phần tử: xin trọn trần BE (`limit` ≤ 200). */
+  unpagedListLimit: 200,
 } as const;
 
 export { ADMIN_HOME_LABELS, WORK_QUEUE_LABELS } from "./labels-work-queue";

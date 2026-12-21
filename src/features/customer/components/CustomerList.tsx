@@ -8,6 +8,7 @@ import {
   ADMIN_ROUTES,
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
   QUOTE_PERMISSIONS,
   STORAGE_KEYS,
 } from "@/constants";
@@ -43,7 +44,7 @@ function CustomerListContent() {
   const canRead = useCan(CUSTOMER_PERMISSIONS.read);
   const canCreate = useCan(CUSTOMER_PERMISSIONS.create);
   const readQuote = useCan(QUOTE_PERMISSIONS.read);
-  const createQuote = useCan(QUOTE_PERMISSIONS.create);
+  const createQuote = useCan(PRICING_REQUEST_PERMISSIONS.create);
   const state = useCustomerListFilters();
   const { list, filters } = state;
   const [sortKey, sortDir] = filters.sort.split(",");
@@ -116,6 +117,7 @@ function CustomerListContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.customerId}
+        dense
         onRowClick={(row) => router.push(ADMIN_ROUTES.customers.detail(row.customerId))}
         flagRow={(row) => row.status === "PENDING_ACTIVATION"}
         noun="khách hàng"

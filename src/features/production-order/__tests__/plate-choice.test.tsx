@@ -54,7 +54,7 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     expect(plateChoiceOffered({ plate: PLATE, plateHolderDiffers: false })).toBe(false);
   });
 
-  it("làm khuôn mới gửi plateAction + plateCost; đổi đơn vị sản xuất thì không gửi", () => {
+  it("làm khuôn mới gửi plateAction + plateCost; đổi xưởng in thì không gửi", () => {
     const order = withPlates();
     const values = editValuesOf(order);
     const line = values.lines[0];

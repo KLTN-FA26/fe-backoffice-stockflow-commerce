@@ -9,6 +9,7 @@ import { SALES_CONTRACT_SIGNED_STATUSES } from "@/constants";
 
 import { mockCreditPending } from "./mock-contract-credit";
 import { contractEsignView } from "./mock-contract-esign";
+import { requestedBatchCountOf } from "./mock-contract-requested";
 import {
   findWf02Order,
   orderNet,
@@ -364,6 +365,8 @@ export function contractView(
     creditWarning: warning,
     returnWindowDays: contract.returnWindowDays,
     suggestedDeliveryDates: suggestedDatesOf(contract, order),
+    // Chốt 21/12 (BE `withRequestedBatchCount`): chỉ bản nháp.
+    requestedBatchCount: contract.status === "DRAFT" ? requestedBatchCountOf(order) : null,
     appendixAvailable:
       (SALES_CONTRACT_SIGNED_STATUSES as readonly string[]).includes(contract.status) &&
       windowMovedFromSigned(contract.orderId),

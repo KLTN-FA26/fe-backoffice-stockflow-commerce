@@ -14,7 +14,7 @@ import "@/test/jsdom-popover";
 
 import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID } from "../__fixtures__/quote-ds02";
-import { QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-freight";
+import { QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-deal";
 import { ConvertShippingAddress } from "../components/detail/ConvertShippingAddress";
 
 vi.mock("next/navigation", () => ({
@@ -46,7 +46,6 @@ function renderConvert(
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       [`/customers/${CUSTOMER_ID}/addresses`]: () => addresses,
-      [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
     },
     post: { [`${detailUrl}/conversion`]: conversion },
   });

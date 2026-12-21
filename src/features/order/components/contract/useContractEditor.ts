@@ -22,6 +22,7 @@ import {
 
 import { contractFieldPath, focusContractPath } from "./contract-field-path";
 
+import type { BaseSyntheticEvent } from "react";
 import type { Path } from "react-hook-form";
 import type { ContractFormOutput, ContractFormValues } from "../../sales-contract-form";
 import type { SalesContract } from "../../sales-contract-schemas";
@@ -126,7 +127,15 @@ export function useContractEditor({
     setFormError(contractErrorMessage(error) + (needsCredit ? NEEDS_CREDIT_HINT : ""));
   };
 
-  const submit = form.handleSubmit((values) => {
+  // Batch dates still showing typed text the form did not take (the form holds "" for them, which saves as "no date
+  // yet"): saving then would drop what Sales see, so the save goes to the first such field instead.
+  const rejectedDates = useRef(new Map<string, () => void>());
+  const markDateRejected = (key: string, focus: (() => void) | null) => {
+    if (focus) rejectedDates.current.set(key, focus);
+    else rejectedDates.current.delete(key);
+  };
+
+  const save = form.handleSubmit((values) => {
     setFormError(null);
     edit.mutate(
       {
@@ -137,6 +146,13 @@ export function useContractEditor({
       { onSuccess: onSaved, onError },
     );
   });
+  const submit = (event?: BaseSyntheticEvent) => {
+    const focusRejected = rejectedDates.current.values().next().value;
+    if (!focusRejected) return save(event);
+    event?.preventDefault();
+    focusRejected();
+    return Promise.resolve();
+  };
 
   /**
    * Gợi ý số tiền theo đợt giao (`GET …/payment-plan-suggestion`) — điền bảng, Sale vẫn sửa được. BE tính theo lịch
@@ -177,6 +193,7 @@ export function useContractEditor({
   return {
     form,
     submit,
+    markDateRejected,
     focusField,
     applyFieldErrors,
     prefilled,

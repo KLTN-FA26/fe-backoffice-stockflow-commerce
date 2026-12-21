@@ -247,7 +247,7 @@ describe("adjustment queue", () => {
     renderInventory(<AdjustmentList />);
     expect(await screen.findByRole("link", { name: fixture.number })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "FUTURE_REASON" })).toBeInTheDocument();
-    expect(screen.getByTitle(/APPROVED/)).toBeInTheDocument();
+    expect(document.querySelector('[data-status="APPROVED"]')).not.toBeNull();
   });
 
   it("labels stock statuses in the filter and sends only the wire value", async () => {

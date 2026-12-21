@@ -5,7 +5,6 @@ import {
   CANCELLATION_REQUEST_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   ORDER_PERMISSIONS,
-  ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
@@ -19,6 +18,7 @@ import { SALES_LEAD_PERMISSIONS, SALES_ROUTES } from "@/constants/sales-owner";
 import { addDays } from "@/lib/date-range";
 
 import { MINE, row } from "./work-queue-row";
+import { pricingSalesRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
@@ -97,6 +97,8 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     {
       key: "quotes-to-continue",
       rows: [
+        // Yêu cầu xin giá đã có giá (lập báo giá) hoặc bị trả lại (sửa, gửi lại) — HOP-DONG-API §2
+        ...pricingSalesRows(),
         row(
           "quote-changes-requested",
           R.quoteChangesRequested,
@@ -188,16 +190,6 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           },
           ADMIN_ROUTES.orderProgress,
           { field: "rows.totalElements" },
-        ),
-        // Soát luồng L3/L4 (BE-API): đơn đã xác nhận chờ Sale chọn kho xuất — việc đầu tiên sau hợp đồng; danh sách đơn
-        // đọc đúng hai cờ trên URL. Chỉ người chọn được kho xuất (BE kiểm lại quyền + `responsibleToMe`).
-        row(
-          "orders-awaiting-warehouse",
-          R.ordersAwaitingWarehouse,
-          [ORDER_PERMISSIONS.read, ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update],
-          API.orders,
-          { awaitingShippingWarehouse: "true", ...MINE },
-          ADMIN_ROUTES.orders.list,
         ),
         // G-1 `orderCount`: một đơn nhiều đợt trễ chỉ đếm một lần
         row(

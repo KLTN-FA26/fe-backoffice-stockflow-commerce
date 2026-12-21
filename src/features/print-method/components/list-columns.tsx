@@ -123,7 +123,6 @@ export function printMethodColumns(
           domain="order"
           status={PRINT_METHOD_STATUS_TONE_KEY[row.status]}
           label={PRINT_METHOD_STATUS_LABELS[row.status]}
-          codeInTitle={false}
         />
       ),
     },

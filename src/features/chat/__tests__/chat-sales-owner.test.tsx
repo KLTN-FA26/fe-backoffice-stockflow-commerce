@@ -35,7 +35,9 @@ afterEach(() => {
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;
 const OWNER_URL = `/customers/${CUSTOMER_ID}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
-const BLOCKED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+/** The note under a disabled action; a refusal (BE 409) keeps the full sentence. */
+const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
+const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
 const owned = (salesOwnerId: string) => ({
   customerId: CUSTOMER_ID,
   salesOwnerId,
@@ -173,21 +175,21 @@ describe("Chat — Sale phụ trách khách (KE-HOACH BR-S05, BR-S12)", () => {
     );
   });
 
-  it("BR-S12: 'Lập báo giá' from a request card is off for another Sales' customer, with the reason", async () => {
+  it("BR-S12: 'Chốt yêu cầu' from a request card is off for another Sales' customer, with the reason", async () => {
     renderThread(
       { ...conversation, assignedAgentId: "u-test", assignedAgentName: "Test" },
       () => owned("someone"),
       {},
-      [quoteRequestCard(["CREATE_QUOTE"]), customerText],
+      [quoteRequestCard(["CONFIRM_REQUEST"]), customerText],
     );
-    const button = await screen.findByRole("button", { name: /^Lập báo giá$/ });
+    const button = await screen.findByRole("button", { name: /^Chốt yêu cầu$/ });
     await waitFor(() => expect(button).toBeDisabled());
     expect(screen.getAllByText(BLOCKED).length).toBeGreaterThan(0);
   });
 
   it("BR-S12: chatErrorMessage maps CUSTOMER_OWNED_BY_OTHER_SALES with the known owner", () => {
     expect(chatErrorMessage(apiError(409, "CUSTOMER_OWNED_BY_OTHER_SALES"), OTHER_NAME)).toBe(
-      BLOCKED,
+      REFUSED,
     );
   });
 });

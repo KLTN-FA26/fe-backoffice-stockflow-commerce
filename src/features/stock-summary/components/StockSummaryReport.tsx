@@ -90,6 +90,7 @@ function ReportContent() {
           query={query}
           canRead={canRead}
           columns={STOCK_SUMMARY_COLUMNS}
+          dense
           rowKey={(row) => `${row.warehouseId ?? ""}|${row.sku}|${row.ownerId ?? ""}`}
           onRowClick={(row) => setOpened(row)}
           noun={L.noun}

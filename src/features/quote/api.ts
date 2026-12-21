@@ -1,5 +1,6 @@
 /**
- * Báo giá theo thùng — API layer (BE `QuoteController`, origin/develop 438fe6fb). Parse tại biên.
+ * Báo giá theo thùng — API layer (BE `QuoteController`; HOP-DONG-API 2026-12-18 §6: a quote is drawn from a costed
+ * pricing request, never created by hand). Parse tại biên.
  * Mọi lệnh ghi gửi `version` đang hiển thị → BE 409 OPTIMISTIC_LOCK nếu đã cũ (plan WF-02 §1.4).
  */
 
@@ -124,19 +125,6 @@ export async function getQuotePdf(id: string): Promise<Blob> {
     headers: { Accept: "application/pdf, application/json" },
   });
   return data;
-}
-
-/** `requestId` sinh ở FE, giữ nguyên khi bấm lại → BE trả cùng báo giá (idempotent). */
-export async function createQuote(input: {
-  requestId: string;
-  values: QuoteFormOutput;
-}): Promise<Quote> {
-  const { data } = await api.post<unknown>(QUOTES, {
-    requestId: input.requestId,
-    customerId: input.values.customerId,
-    ...toQuoteBody(input.values),
-  });
-  return quoteDtoSchema.parse(data);
 }
 
 export async function updateQuote(input: {

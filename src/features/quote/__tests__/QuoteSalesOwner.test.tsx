@@ -15,7 +15,7 @@ import {
   QUOTE_DRAFT_PLATE_UNPRICED,
   QUOTE_ID,
 } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -35,7 +35,9 @@ afterEach(() => vi.restoreAllMocks());
 const ME = "u-test";
 const OTHER = "aa40c7cb-70b4-2d3a-f730-e2b5a217c662";
 const OTHER_NAME = "Trần Văn Sales";
-const BLOCKED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
+/** The refusal (BE 409) keeps the full sentence; the note under a disabled action is the short one. */
+const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
 const MORE = "Thao tác khác với báo giá";
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
@@ -43,7 +45,7 @@ const ownerUrl = `/customers/${CUSTOMER_ID}/sales-owner`;
 const priced = {
   ...QUOTE_DRAFT_PLATE_UNPRICED,
   // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate.
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   fees: QUOTE_ACCEPTED.fees,
   priced: true,
   proposed: QUOTE_ACCEPTED.proposed,
@@ -118,7 +120,7 @@ describe("Quote detail — sales owner, strict mode (KE-HOACH BR-S12)", () => {
     renderDetail(priced, () => owner(ME, { salesOwnerName: "Test" }));
     const send = await screen.findByRole("button", { name: /Gửi khách/ });
     await waitFor(() => expect(send).toBeEnabled());
-    expect(screen.queryByText(/phụ trách\. Nhờ/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Do .+ phụ trách$/)).not.toBeInTheDocument();
   });
 
   it("BR-S07: the active cover acts and sees 'Bạn đang lo thay cho …'", async () => {
@@ -149,7 +151,7 @@ describe("Quote detail — sales owner, strict mode (KE-HOACH BR-S12)", () => {
       throw apiError(404, "NOT_FOUND");
     });
     await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
-    expect(screen.queryByText(/phụ trách\. Nhờ/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Do .+ phụ trách$/)).not.toBeInTheDocument();
   });
 
   it("fallback: without customer-sales-owners:READ the owner is not asked for", async () => {
@@ -178,7 +180,7 @@ describe("Quote detail — sales owner, strict mode (KE-HOACH BR-S12)", () => {
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Gửi khách" }),
     );
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(BLOCKED));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(REFUSED));
   });
 });
 

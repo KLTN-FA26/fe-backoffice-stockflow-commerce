@@ -42,7 +42,7 @@ export const QUOTE_WITHDRAWAL_LABELS = {
   action: "Thu hồi để sửa",
   title: "Thu hồi báo giá đã gửi?",
   description:
-    "Báo giá trở về nháp (bản mới) để Sale sửa. Khách vẫn xem được bản đã gửi nhưng không chấp nhận hay yêu cầu sửa được cho tới khi nhận bản mới. Khách đọc được lý do bạn ghi.",
+    "Báo giá trở về nháp (bản mới) để Sales sửa. Khách vẫn xem được bản đã gửi nhưng không chấp nhận hay yêu cầu sửa được cho tới khi nhận bản mới. Khách đọc được lý do bạn ghi.",
   reasonLabel: "Lý do thu hồi",
   confirm: "Thu hồi báo giá",
   success: "Đã thu hồi báo giá về nháp.",
@@ -52,9 +52,9 @@ export const QUOTE_WITHDRAWAL_LABELS = {
 export const QUOTE_REVISION_LABELS = {
   causes: {
     CUSTOMER_CHANGES: "Khách yêu cầu sửa",
-    SALES_WITHDRAWN: "Sale thu hồi để sửa",
+    SALES_WITHDRAWN: "Sales thu hồi để sửa",
   } satisfies Record<QuoteRevisionCause, string>,
-  withdrawnTitle: (revision: number) => `Sale đã thu hồi báo giá để sửa (bản ${revision}):`,
+  withdrawnTitle: (revision: number) => `Sales đã thu hồi báo giá để sửa (bản ${revision}):`,
   noNote: "Không ghi lý do.",
   revisingNote: "Khách đang xem bản đã gửi và chờ bản mới.",
 } as const;
@@ -83,7 +83,7 @@ export const QUOTE_PROJECT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   QUOTE_PROJECT_REQUIRED: "Báo giá phải thuộc một dự án thiết kế",
   QUOTE_LINE_OUTSIDE_PROJECT: "Các SKU này không thuộc bản thiết kế của dự án trong báo giá",
   QUOTE_PROJECT_FIXED: "Không đổi được dự án của báo giá",
-  QUOTE_BEING_REVISED: "Sale đang sửa báo giá này, vui lòng chờ bản mới",
+  QUOTE_BEING_REVISED: "Sales đang sửa báo giá này, vui lòng chờ bản mới",
   QUOTE_REQUEST_ADDRESS_INVALID: "Hãy chọn một địa chỉ giao hàng trong sổ địa chỉ của khách",
 };
 

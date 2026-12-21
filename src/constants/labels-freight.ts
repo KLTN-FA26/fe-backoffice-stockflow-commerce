@@ -23,7 +23,7 @@ const panelDescription = (description: string, readOnlyNote: string) => (canEdit
 
 /** Tham số vận chuyển (VC-13): công tắc ghép đơn trên xe. */
 export const FREIGHT_SETTINGS_LABELS = {
-  pageTitle: "Tham số vận chuyển",
+  pageTitle: "Ghép đơn trên xe",
   notFoundTitle: "Không tìm thấy tham số",
   notFoundDescription: "Tham số vận chuyển chưa được khởi tạo trên máy chủ.",
   forbiddenDescription: "Bạn không xem được tham số vận chuyển.",

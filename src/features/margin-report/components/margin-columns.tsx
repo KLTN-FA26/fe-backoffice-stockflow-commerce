@@ -78,10 +78,16 @@ export function marginColumns(basis: MarginReportBasis): ColumnDef<MarginRow>[] 
     {
       key: "customer",
       header: C.customer,
-      className: "min-w-40 whitespace-normal",
+      // Customer and Sale wrap (the cell default is one line): with real names the report fits 1160px at 1440 (dense)
+      className: "min-w-32 whitespace-normal",
       cell: (row) => row.customerName ?? L.none,
     },
-    { key: "sales", header: C.sales, cell: (row) => row.salesName ?? L.none },
+    {
+      key: "sales",
+      header: C.sales,
+      className: "min-w-24 whitespace-normal",
+      cell: (row) => row.salesName ?? L.none,
+    },
     {
       key: "revenue",
       header: C.revenue,
@@ -108,6 +114,11 @@ export function marginColumns(basis: MarginReportBasis): ColumnDef<MarginRow>[] 
       align: "right",
       cell: (row) => <Percent value={isPlate(row) ? null : row.totals.marginOnCostPercent} />,
     },
-    { key: "zone", header: C.zone, cell: (row) => <ZoneCell row={row} /> },
+    {
+      key: "zone",
+      header: C.zone,
+      className: "whitespace-normal",
+      cell: (row) => <ZoneCell row={row} />,
+    },
   ];
 }

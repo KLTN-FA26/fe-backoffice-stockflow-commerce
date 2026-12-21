@@ -56,20 +56,13 @@ const isNoPlan = (error: unknown) => error instanceof ApiError && error.status =
 
 type RefundView = NonNullable<ReturnType<typeof useOrderRefund>["data"]>;
 
-/** Phí vận chuyển được miễn trên mọi khoản quyết toán của đơn (Q-19); âm / vắng tính 0. */
-const waivedOf = (refund: RefundView) =>
-  (refund.settlements ?? []).reduce(
-    (sum, settlement) => sum + Math.max(settlement.shippingFeeWaived ?? 0, 0),
-    0,
-  );
-
 /**
- * Hàng "Hoàn tiền" có gì để xem: tiền phải hoàn, phí vận chuyển được miễn (Q-19) hoặc phí khách còn thiếu (`feeOwed`) — như
- * thẻ Hoàn tiền của cổng khách (SF money M-4). Khách trả sau chưa trả đồng nào mà lô bị hoàn: `refundable` = 0 nhưng vẫn
- * được miễn phí vận chuyển, Sale / Kế toán phải thấy điều đó (audit r2 money M-4, BO).
+ * Hàng "Hoàn tiền" có gì để xem: tiền phải hoàn hoặc phí khách còn thiếu (`feeOwed`) — như thẻ Hoàn tiền của cổng khách
+ * (SF money M-4). Không còn dòng "phí vận chuyển được miễn": giá đã gồm vận chuyển, quy tắc miễn phí vận chuyển khi trả hàng
+ * bỏ cho mọi đơn (QUYET-DINH 18/12).
  */
 function hasRefundRow(refund: RefundView): boolean {
-  return refund.refundable > 0 || (refund.feeOwed ?? 0) > 0 || waivedOf(refund) > 0;
+  return refund.refundable > 0 || (refund.feeOwed ?? 0) > 0;
 }
 
 /** Lần giao có hoá đơn gốc / thay thế đã phát hành (docs 21 BR-01). */
@@ -263,15 +256,13 @@ export function OrderSettlementPanel(props: OrderSettlementSlotProps) {
   );
 }
 
-/** Hàng "Hoàn tiền": có tiền phải hoàn → đã hoàn / còn; không có → phí được miễn / phí còn thiếu (Q-19). */
+/** Hàng "Hoàn tiền": có tiền phải hoàn → đã hoàn / còn; không có → phí khách còn thiếu. */
 function RefundRow({ refund, orderId }: { refund: RefundView; orderId: string }) {
-  const waived = waivedOf(refund);
   const owed = refund.feeOwed ?? 0;
   // P8 (BR-39, docs 15 §5.2): 4 số — phải hoàn / đã hoàn / đã chuyển thành khoản trừ / còn phải hoàn — và từng số tiền
   // phải trả khách kèm "Ghi lựa chọn của khách" (Sale, TT-11) ở `OrderPayablesSection`
   const extras = [
     refund.refundable > 0 ? null : R.nothingToRefund,
-    waived > 0 ? `phí vận chuyển được miễn ${formatMoney(waived, refund.currency)}` : null,
     owed > 0 ? `phí khách còn thiếu ${formatMoney(owed, refund.currency)}` : null,
   ].filter(Boolean);
   return (

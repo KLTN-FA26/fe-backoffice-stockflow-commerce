@@ -8,6 +8,7 @@ import { formatCompact } from "@/lib/format/money";
 import { Input } from "@/components/ui/input";
 
 import { FORM_INPUT_CLASS } from "./form-control-classes";
+import { useSuffixPadding } from "./use-suffix-padding";
 
 import type { ChangeEvent, Ref } from "react";
 
@@ -123,6 +124,7 @@ export function MoneyInput({
   const pendingCaret = useRef<number | null>(null);
   const [fractionRefused, setFractionRefused] = useState(false);
   const fallbackId = useId();
+  const { suffixRef, paddingStyle } = useSuffixPadding<HTMLSpanElement>(suffix);
   const digits = moneyDigits(value == null ? "" : String(value));
   const formatted = groupMoney(digits);
 
@@ -195,9 +197,11 @@ export function MoneyInput({
             suffix && "pr-7",
             className,
           )}
+          style={suffix ? paddingStyle : undefined}
         />
         {suffix && (
           <span
+            ref={suffixRef}
             aria-hidden="true"
             className="text-ink-secondary pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs"
           >

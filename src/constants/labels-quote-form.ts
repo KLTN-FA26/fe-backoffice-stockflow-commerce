@@ -1,7 +1,5 @@
 /** Chữ của form báo giá và hộp thoại gửi / tạo đơn (docs 14 §4.1). */
 
-import { CUSTOMER_ADDRESS_DIALOG_LABELS } from "./labels-customer-address";
-
 export const QUOTE_FORM_LABELS = {
   /** Hậu tố nhãn của ô không bắt buộc (S01-14): ô bắt buộc có dấu * đỏ, ô tuỳ chọn ghi rõ. */
   optional: "(không bắt buộc)",
@@ -11,6 +9,8 @@ export const QUOTE_FORM_LABELS = {
     /** Lỗi ô số thùng (trống, 0 hay chữ): ngắn, không ký hiệu. */
     cartonsMin: "Số thùng từ 1",
     price: "Thiếu giá",
+    /** EditQuote (§6.2): every line carries one carton price. */
+    priceRequired: "Nhập giá một thùng",
     field: "Còn thiếu",
   },
   sku: {
@@ -54,7 +54,7 @@ export const QUOTE_FORM_LABELS = {
   /** F3 (03/12/2026, option B): Sales type the price of one carton; the BE keeps the unit price. */
   cartonPrice: {
     label: "Giá / thùng",
-    unit: "đ/thùng",
+    unit: "₫/thùng",
     perUnit: (price: string) => `≈ ${price}/cái`,
     invalid: "Giá một thùng là số nguyên VND ≥ 1",
     tooLarge: "Giá quá lớn",
@@ -102,7 +102,6 @@ export const QUOTE_FORM_LABELS = {
   /** Section titles of the form, in entry order (GIAO-DIEN §1.2). */
   sections: {
     customer: "Khách & giao hàng",
-    freight: "Vận chuyển & phí",
     fees: "Phí",
     terms: "Điều khoản khác",
   },
@@ -146,68 +145,37 @@ export const QUOTE_FORM_LABELS = {
     noAccess: "Bạn chưa có quyền xem sổ địa chỉ.",
     billingFallback: "Dùng địa chỉ mặc định",
   },
-  /** Delivery plan of the quote (VC-7, VC-9, VC-10; HOP-DONG-API §1.2, §1.7). */
-  deliveryPlan: {
-    batches: "Số đợt giao dự kiến",
+  /** The facts of the pricing request the quote stands on (HOP-DONG-API 2026-12-18 §6): read only on the form. */
+  request: {
+    title: "Yêu cầu",
+    number: "Yêu cầu xin giá",
+    revision: (no: number) => `bản ${no}`,
+    address: "Địa chỉ giao",
+    batches: "Số đợt giao",
     batchesUnit: "đợt",
-    batchesInvalid: "Số đợt giao từ 1 đến 20",
-  },
-  /** VC-7: the delivery address of the quote, one of the customer's SHIPPING addresses. */
-  deliveryAddress: {
-    label: "Địa chỉ giao",
-    placeholder: "Chọn địa chỉ giao của khách",
-    search: "Gõ tên người nhận, số nhà, phường / xã…",
-    none: "Không có địa chỉ khớp.",
-    empty: "Khách chưa có địa chỉ giao — thêm địa chỉ mới.",
-    loading: "Đang tải sổ địa chỉ…",
-    failed: "Không tải được sổ địa chỉ của khách.",
-    noAccess: "Bạn chưa có quyền xem sổ địa chỉ.",
-    needCustomer: "Chọn khách hàng trước.",
-    add: "Thêm địa chỉ mới",
+    project: "Dự án",
+    none: "—",
+    fixed: "Theo yêu cầu",
     removedFromBook: "đã xoá khỏi sổ địa chỉ",
   },
-  /** VC-7: a new address typed on the quote and saved into the customer's address book (`POST /customers/{id}/addresses`). */
-  addressDialog: CUSTOMER_ADDRESS_DIALOG_LABELS,
-  /** VC-9: the warehouse the goods are expected to leave from, for the route only. */
-  originWarehouse: {
-    label: "Kho dự kiến xuất",
-    placeholder: "Chọn kho",
-    search: "Gõ tên hoặc mã kho…",
-    none: "Không có kho khớp.",
-    loading: "Đang tải danh sách kho…",
-    failed: "Không tải được danh sách kho.",
-    noAccess: "Bạn chưa có quyền xem kho.",
-    hint: "Để ước tính phí",
-    /**
-     * Gợi ý 1–3 chữ ở cuối mỗi kho (quyết định chủ dự án 2026-12-06): đủ hàng / có x/y thùng (BE `holdsEveryLine`,
-     * `availableCartons`) và đủ / thiếu chỗ (BE `exceedsProjected`). Chỉ là gợi ý, Sale tự chọn kho.
-     */
-    stock: {
-      full: "Đủ hàng",
-      partial: (available: number, cartons: number) => `Có ${available}/${cartons} thùng`,
-    },
-    room: { enough: "Đủ chỗ", short: "Thiếu chỗ" },
-  },
-  /** VC-10: cartons of each line in each planned batch (HOP-DONG-API §1.2). */
-  batchGrid: {
-    title: "Số thùng từng đợt",
-    hint: "Mặc định chia đều",
+  /** The cartons of each line in each batch and the indicative amount of each batch (§6.7: "dự kiến"). */
+  batchPlan: {
+    title: "Theo đợt giao",
+    indicative: "Dự kiến",
+    caption: "Số thùng và giá trị dự kiến từng đợt",
+    batchHead: "Đợt",
+    batch: (n: number) => `Đợt ${n}`,
     line: "Dòng",
     cartons: "Thùng",
-    batch: (n: number) => `Đợt ${n}`,
-    cell: (lineNo: number, batch: number) => `Số thùng dòng ${lineNo}, đợt ${batch}`,
-    evenSplit: "Chia đều",
-    evenSplitLabel: (lineNo: number) => `Chia đều dòng ${lineNo}`,
-    batchTotals: "Cả đợt",
-    cellInvalid: "Số thùng là số nguyên ≥ 0",
-    countMismatch: (count: number, batches: number) =>
-      `Có ${count} số thùng theo đợt nhưng số đợt dự kiến là ${batches}`,
-    sumMismatch: (sum: number, cartons: number) =>
-      `Tổng thùng các đợt là ${sum}, không bằng ${cartons} thùng của dòng`,
-    batchEmpty: (batches: string) =>
-      `Đợt ${batches} không có thùng nào — giảm số đợt hoặc chuyển thùng sang đợt đó`,
+    goods: "Tiền hàng",
+    surcharge: "Phụ phí",
+    plateFees: "Phí khuôn",
+    tax: "Thuế",
+    total: "Tổng",
+    deliveryDate: "Ngày giao",
+    onSave: "Tính khi lưu",
   },
-  /** The fees card: plate fees typed, the shipping fee derived (VC-1, HOP-DONG-API §1.6). */
+  /** The fees card: plate fees and carton surcharges, grouped by SKU. */
   fees: {
     /** The fee table of the form: one group per SKU, its plate fee and its small-order surcharge. */
     table: "Phí theo sản phẩm",
@@ -222,23 +190,7 @@ export const QUOTE_FORM_LABELS = {
     cartons: (count: string) => `${count} thùng`,
     /** A carton surcharge is taxed at its goods line's rate (BE `CartonSurcharge`). */
     vatOfLine: "Theo hàng",
-    shippingDerived: "Tự tính",
     plateHint: "0 = miễn phí",
     plateNone: "Không có phí khuôn",
-    shippingMissing: (count: number) => `thiếu ${count} dòng`,
-    shippingNone: "không thu",
-    /** O-13: a draft saved by the old form with a typed shipping fee and no surcharge yet. */
-    legacyTyped: (amount: string) => `Phí nhập tay cũ: ${amount}`,
-  },
-  /** What a send needs (VC-7, VC-9, VC-2, §1.8), shown before Sales send. */
-  sendReadiness: {
-    title: "Điều kiện gửi khách",
-    address: "Có địa chỉ giao",
-    warehouse: "Có kho dự kiến xuất",
-    surcharges: "Cước xe / thùng đủ mọi dòng",
-    estimate: "Đã ước tính phí",
-    measures: "Đủ kích thước thùng",
-    done: "đã có",
-    missing: "còn thiếu",
   },
 } as const;

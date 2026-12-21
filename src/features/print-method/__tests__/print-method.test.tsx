@@ -77,7 +77,7 @@ describe("selectors", () => {
 
   it("usageText: số chưa đếm được hiện 'không rõ', không hiện 0", () => {
     expect(usageText({ variants: 1, designs: 8, pendingReviews: 0, producers: null })).toBe(
-      "1 quy cách · 8 bản thiết kế · 0 bản chờ duyệt · không rõ đơn vị sản xuất",
+      "1 quy cách · 8 bản thiết kế · 0 bản chờ duyệt · không rõ xưởng in",
     );
   });
 

@@ -80,8 +80,12 @@ export function TopProductsWidget({ range }: { range: DateRange }) {
         <TableBody>
           {rows.map((row) => (
             <TableRow key={row.sku}>
-              <TableCell className="font-mono">{row.sku}</TableCell>
-              <TableCell>{topProductLabel(row)}</TableCell>
+              {/* The SKU wraps after a hyphen only and the name wraps too (the cell default is one line): the card is
+                  half the dashboard wide, and figures stay on one line */}
+              <TableCell className="min-w-28 font-mono break-words whitespace-normal">
+                {row.sku}
+              </TableCell>
+              <TableCell className="min-w-32 whitespace-normal">{topProductLabel(row)}</TableCell>
               <TableCell className="text-right font-mono tabular-nums">
                 {formatNumber(row.quantitySold)}
               </TableCell>

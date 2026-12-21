@@ -13,7 +13,7 @@ import { toast } from "@/components/shared/Toast";
 
 import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -63,7 +63,7 @@ const review = (over: Record<string, unknown> = {}) => ({
 
 const DRAFT = {
   ...QUOTE_ACCEPTED,
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   status: "DRAFT",
   accepted: undefined,
   sentAt: undefined,
@@ -161,7 +161,7 @@ describe("the review panel", () => {
     expect(within(facts).getByText("Quá hạn")).toBeVisible();
 
     const table = await screen.findByRole("table", { name: "Giá vốn và biên theo bậc" });
-    expect(within(table).getByRole("columnheader", { name: "Giá vốn" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Giá vốn (₫/cái)" })).toBeVisible();
     const row = within(table).getAllByRole("row")[1] as HTMLElement;
     expect(row).toHaveTextContent(text("1.012"));
     expect(row).toHaveTextContent("Lúc gửi");
@@ -181,12 +181,12 @@ describe("the review panel", () => {
   it("Sales: floor and suggestion only — no cost column, the margins are never asked for", async () => {
     const api = renderDetail("SALES_STAFF", PENDING);
     const table = await screen.findByRole("table", { name: "Bậc giá so với khung giá" });
-    expect(within(table).queryByText("Giá vốn")).toBeNull();
+    expect(within(table).queryByText("Giá vốn (₫/cái)")).toBeNull();
     expect(screen.queryByRole("table", { name: "Giá vốn và biên theo bậc" })).toBeNull();
     expect(screen.queryByText("Biên")).toBeNull();
     expect(marginCalls(api)).toBe(0);
     // The strip says by when the manager should answer, overdue
-    expect(screen.getByText(/^Hạn duyệt \d/)).toBeVisible();
+    expect(screen.getByText(/^Hạn \d/)).toBeVisible();
   });
 
   it("a 403 on the margins reads as a reader without margins: the plain table, no error, no empty cost column", async () => {
@@ -196,7 +196,7 @@ describe("the review panel", () => {
       },
     });
     expect(await screen.findByRole("table", { name: "Bậc giá so với khung giá" })).toBeVisible();
-    expect(screen.queryByText("Giá vốn")).toBeNull();
+    expect(screen.queryByText("Giá vốn (₫/cái)")).toBeNull();
     expect(screen.queryByText("Không tải được giá vốn và biên.")).toBeNull();
   });
 

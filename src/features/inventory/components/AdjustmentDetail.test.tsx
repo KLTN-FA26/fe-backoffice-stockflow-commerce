@@ -77,7 +77,7 @@ describe("adjustment detail", () => {
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: INVENTORY_LABELS.approve }),
     );
-    expect(await screen.findByTitle(/^Đã ghi sổ/)).toBeInTheDocument();
+    expect(await screen.findByText("Đã ghi sổ", { selector: "[data-status]" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(
@@ -231,7 +231,7 @@ describe("adjustment detail", () => {
     );
     renderInventory(<AdjustmentDetail id={fixture.adjustmentId} />);
     expect(await screen.findByText("FUTURE_REASON")).toBeInTheDocument();
-    expect(screen.getByTitle(/APPROVED/)).toBeInTheDocument();
+    expect(document.querySelector('[data-status="APPROVED"]')).not.toBeNull();
     expectNoDecisionControls();
   });
 
@@ -329,7 +329,7 @@ describe("adjustment detail", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(INVENTORY_ERROR_MESSAGES.transition);
     await waitFor(() => expect(reads).toBe(2));
     expect(await screen.findByText("Decided by a peer")).toBeInTheDocument();
-    expect(screen.getByTitle(/^Từ chối/)).toBeInTheDocument();
+    expect(screen.getByText("Từ chối", { selector: "[data-status]" })).toBeInTheDocument();
     expect(screen.queryByText("NCC từ chối")).not.toBeInTheDocument();
     expectNoDecisionControls();
     expect(screen.queryByText(/already REJECTED/)).not.toBeInTheDocument();
@@ -506,7 +506,9 @@ describe("adjustment detail", () => {
       within(screen.getByRole("dialog")).getByRole("button", { name: INVENTORY_LABELS.withdraw }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(await screen.findByTitle(/^Đã rút yêu cầu/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Đã rút yêu cầu", { selector: "[data-status]" }),
+    ).toBeInTheDocument();
     expect(posts).toBe(1);
   });
 

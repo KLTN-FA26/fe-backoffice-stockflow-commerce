@@ -1,5 +1,5 @@
 /**
- * Address change — errors → Vietnamese (HOP-DONG-API-2 §B1.2, §C3). The two consent codes are new; everything else
+ * Address change — errors → Vietnamese (HOP-DONG-API-2 §B1.2, §C3). The consent code is new; everything else
  * (ORDER_ADDRESS_LOCKED, ADDRESS_NOT_FOUND, VALIDATION_FAILED, the common codes) keeps the order action's wording
  * (`orderActionErrorView(…, "shippingAddress")`).
  */
@@ -13,11 +13,8 @@ import { ORDER_STALE_ERROR_CODES, orderActionErrorView } from "./errors";
 import type { CustomOrderAction } from "./components/useOrderActionDialog";
 import type { OrderErrorView } from "./errors";
 
-/** 400s that mean the contract got signed since the dialog read it: the form must switch to the consent shape. */
-export const ADDRESS_CONSENT_CODES = [
-  "ORDER_ADDRESS_CHANGE_EVIDENCE_REQUIRED",
-  "ORDER_ADDRESS_CHANGE_SURCHARGE_REQUIRED",
-] as const;
+/** 400 that means the contract got signed since the dialog read it: the form must switch to the consent shape. */
+export const ADDRESS_CONSENT_CODES = ["ORDER_ADDRESS_CHANGE_EVIDENCE_REQUIRED"] as const;
 
 type ConsentCode = (typeof ADDRESS_CONSENT_CODES)[number];
 const isConsentCode = (code: string): code is ConsentCode =>

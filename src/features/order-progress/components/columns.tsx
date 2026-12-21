@@ -54,8 +54,9 @@ function ProductionCell({ row }: { row: ProgressRow }) {
         </PermittedLink>
         <span className="text-ink-secondary">{productionStatusLabel(po.status)}</span>
       </span>
+      {/* Need-by and expected on their own lines: side by side they made this the widest column of the table */}
+      <span className="text-ink-secondary tabular-nums">{L.needBy(formatDate(po.needByDate))}</span>
       <span className="text-ink-secondary tabular-nums">
-        {L.needBy(formatDate(po.needByDate))} ·{" "}
         {po.expectedCompletionDate
           ? L.expected(formatDate(po.expectedCompletionDate))
           : L.expectedUnknown}
@@ -144,6 +145,8 @@ export function buildOrderProgressColumns(
     {
       key: C.CUSTOMER,
       header: H.customer,
+      // Text columns wrap (the cell default is one line): with real names the table fits 1160px at 1440 (dense)
+      className: "min-w-28 whitespace-normal",
       cell: (row) => (
         <StackText
           main={row.customerName ?? row.customerCode ?? row.customerId}
@@ -171,11 +174,16 @@ export function buildOrderProgressColumns(
     {
       key: C.BATCH,
       header: H.batch,
+      wrapHeader: true,
+      // A window of two dates breaks after its dash: "07/01/2027 –" over "09/01/2027"
+      className: "min-w-24 whitespace-normal",
       cell: (row) => <StackText main={L.batch(row.batchSeq)} sub={windowLabel(row)} />,
     },
     {
       key: C.BATCH_STATE,
       header: H.batchState,
+      wrapHeader: true,
+      className: "whitespace-normal",
       cell: (row) => (
         <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
           {batchStateLabel(row.batchState)}
@@ -186,6 +194,7 @@ export function buildOrderProgressColumns(
     {
       key: C.WAREHOUSE,
       header: H.warehouse,
+      className: "min-w-24 whitespace-normal",
       cell: (row) => (
         <span className={CELL.text}>{row.shippingWarehouseName ?? L.noWarehouse}</span>
       ),
@@ -193,6 +202,9 @@ export function buildOrderProgressColumns(
     {
       key: C.LINES,
       header: H.lines,
+      wrapHeader: true,
+      // A long SKU wraps after a hyphen only, its count stays on the SKU's last line
+      className: "min-w-36 whitespace-normal",
       cell: (row) =>
         row.lines.length === 0 ? (
           <EmptyCell />
@@ -204,7 +216,12 @@ export function buildOrderProgressColumns(
           </ul>
         ),
     },
-    { key: C.PRODUCTION, header: H.production, cell: (row) => <ProductionCell row={row} /> },
+    {
+      key: C.PRODUCTION,
+      header: H.production,
+      className: "min-w-32 whitespace-normal",
+      cell: (row) => <ProductionCell row={row} />,
+    },
     {
       key: C.SAMPLE,
       header: H.sample,
@@ -213,11 +230,15 @@ export function buildOrderProgressColumns(
     {
       key: C.ALERTS,
       header: H.alerts,
+      // A flag's label may take two lines ("Cần lập đơn" / "sản xuất")
+      className: "min-w-24 whitespace-normal [&_li>span]:whitespace-normal",
       cell: (row) => <DelayFlags flags={knownAlerts(row.alerts)} />,
     },
     {
       key: C.OWNER,
       header: H.owner,
+      wrapHeader: true,
+      className: "min-w-24 whitespace-normal",
       cell: (row) => <span className={CELL.text}>{row.salesOwnerName ?? L.noOwner}</span>,
     },
     rowActionsColumn((row) => ({

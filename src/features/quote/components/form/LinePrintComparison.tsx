@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { GitCompare } from "lucide-react";
 
 import { QUOTE_PERMISSIONS } from "@/constants";
+import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
 import { PRINT_DIFFERENCE_LABELS as D } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import {
@@ -31,7 +32,11 @@ const ROWS: { key: PrintDifference; label: string; read: (side: Side) => string 
     label: D.METHOD,
     read: (s) => s.print?.methodName ?? s.print?.methodCode ?? null,
   },
-  { key: "LAYOUT", label: D.LAYOUT, read: (s) => s.print?.layout ?? null },
+  {
+    key: "LAYOUT",
+    label: D.LAYOUT,
+    read: (s) => (s.print?.layout ? (PRINT_LAYOUT_LABELS[s.print.layout] ?? s.print.layout) : null),
+  },
   { key: "COLOUR_COUNT", label: D.COLOUR_COUNT, read: (s) => num(s.print?.colourCount) },
   { key: "PLATE_COUNT", label: D.PLATE_COUNT, read: (s) => num(s.print?.plateCount) },
   {

@@ -5,7 +5,7 @@ import { QUOTE_API_STATUSES, QUOTE_FEE_KINDS } from "@/constants";
 import { linePrintField } from "@/lib/domain/line-print";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-import { quoteLineFreightFields, tolerantEnum } from "./quote-freight-schemas";
+import { quoteLineBatchFields, tolerantEnum } from "./quote-delivery-schemas";
 import { quoteFeeSurchargeFields, quoteLineSurchargeFields } from "./quote-pricing-schemas";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */
@@ -65,7 +65,12 @@ export const quoteLineDtoSchema = z.object({
   taxRate: omittedOrNull(z.number()),
   proposedTax: omittedOrNull(z.number()),
   acceptedTax: omittedOrNull(z.number()),
-  ...quoteLineFreightFields,
+  /**
+   * The pricing request line this line was drawn from (HOP-DONG-API 2026-12-18 §6.8 price check keys a line by it). Not
+   * in the contract's response yet: read when present, else the price check sends the quote line's own id.
+   */
+  pricingRequestLineId: omittedOrNull(z.string()),
+  ...quoteLineBatchFields,
   ...quoteLineSurchargeFields,
 });
 

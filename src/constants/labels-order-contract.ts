@@ -179,5 +179,7 @@ export const ORDER_CONTRACT_LABELS = {
     mismatch: (planned: number, scheduled: number) =>
       `Báo giá dự kiến ${planned} đợt, hợp đồng có ${scheduled} đợt`,
     prefill: (planned: number) => `Tạo ${planned} đợt`,
+    /** Chốt 21/12: lịch điền sẵn theo yêu cầu xin giá, Sale đổi số đợt — chỉ cảnh báo. */
+    requestMismatch: (requested: number) => `Khác yêu cầu: ${requested} đợt`,
   },
 } as const;

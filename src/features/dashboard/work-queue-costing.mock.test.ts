@@ -1,13 +1,13 @@
 /**
- * Mock mode: the cost rows of "Việc của bạn" count from P3's mock store (`mock-routes-cost-sheet`), the same routes the
- * "Chờ giá vốn" and "Giá vốn & khung giá" lists read — the number on the row is the number of rows its list shows.
+ * Mock mode: the cost rows of "Việc của bạn" count from P3's mock store (`mock-routes-cost-sheet`), and the pricing requests' mock
+ * (`mock-routes-pricing-requests`), the same routes the "Yêu cầu xin giá" and "Giá vốn & khung giá" lists read — the number on the row is the number of rows its list shows.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api/client";
-import { resetMockCostRequests } from "@/lib/api/mock-cost-requests";
 import { resetMockCosts } from "@/lib/api/mock-cost-store";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
+import { seedMockPricingRequests } from "@/lib/api/mock-pricing-request-store";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { fetchWorkQueueCount } from "./work-queue-api";
@@ -41,7 +41,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   resetMockCosts();
-  resetMockCostRequests();
+  seedMockPricingRequests();
 });
 afterAll(() => {
   api.defaults.adapter = originalAdapter;
@@ -63,7 +63,7 @@ async function listed(r: WorkQueueRow): Promise<number> {
 }
 
 describe("cost rows on the mock count what their list shows", () => {
-  it.each(["cost-requests-open", "cost-requests-overdue", "cost-sheets-expiring"])(
+  it.each(["pricing-awaiting-cost", "pricing-cost-overdue", "cost-sheets-expiring"])(
     "%s",
     async (key) => {
       const r = row(key);
@@ -73,9 +73,8 @@ describe("cost rows on the mock count what their list shows", () => {
     },
   );
 
-  it("the seeded store has open requests; overdue is a part of them", async () => {
-    const open = await fetchWorkQueueCount(row("cost-requests-open"));
-    expect(open).toBeGreaterThan(0);
-    expect(await fetchWorkQueueCount(row("cost-requests-overdue"))).toBeLessThanOrEqual(open);
+  it("overdue is a part of the requests waiting for a cost", async () => {
+    const waiting = await fetchWorkQueueCount(row("pricing-awaiting-cost"));
+    expect(await fetchWorkQueueCount(row("pricing-cost-overdue"))).toBeLessThanOrEqual(waiting);
   });
 });

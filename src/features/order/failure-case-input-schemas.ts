@@ -15,7 +15,7 @@ import {
   TERMINATION_BASES,
 } from "@/constants";
 
-import { decisionsFor, isRedeliveryDecision } from "./failure-case-lifecycle";
+import { decisionsFor } from "./failure-case-lifecycle";
 
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
 
@@ -32,7 +32,6 @@ export const failureDecisionFormSchema = z.object({
   travelsWithBatchId: z.string(),
   addressAmendmentId: z.string(),
   terminationBasis: orBlank(TERMINATION_BASES),
-  redeliveryFee: z.string(),
   cancellationFee: z.string(),
   cancellationFeeBearer: orBlank(FEE_BEARERS),
 });
@@ -45,7 +44,6 @@ export const FAILURE_DECISION_DEFAULTS: FailureDecisionFormValues = {
   travelsWithBatchId: "",
   addressAmendmentId: "",
   terminationBasis: "",
-  redeliveryFee: "",
   cancellationFee: "",
   cancellationFeeBearer: "",
 };
@@ -63,16 +61,14 @@ export type FailureDecisionContext = Pick<
   | "contractHasFailedDeliveryClause"
 >;
 
-/** Phí giao lại > 0 chỉ khi do khách VÀ hợp đồng có điều khoản giao thất bại (docs 17 §4.15 bước 65, 14 BR-37). */
-export const redeliveryFeeLocked = (
+/**
+ * Phí giao lại do Kế toán nhập sau (quyết định chủ dự án 18/12/2026, HOP-DONG-API-L6 §D): Sale không nhập số tiền. Phí chỉ
+ * có khi lỗi do khách VÀ hợp đồng có điều khoản giao thất bại (docs 17 §4.15 bước 65, 14 BR-37) — BE đặt `feeExpected`.
+ */
+export const redeliveryFeeExpected = (
   context: Pick<FailureDecisionContext, "contractHasFailedDeliveryClause">,
   faultGroup: string,
-): string | null =>
-  faultGroup === "SELLER"
-    ? FAILURE_CASE_LABELS.dialog.feeLockedSeller
-    : context.contractHasFailedDeliveryClause
-      ? null
-      : FAILURE_CASE_LABELS.dialog.feeLockedNoClause;
+): boolean => faultGroup === "CUSTOMER" && context.contractHasFailedDeliveryClause;
 
 const issue = (ctx: z.RefinementCtx, path: string, message: string) =>
   ctx.addIssue({ code: "custom", path: [path], message });
@@ -90,7 +86,6 @@ export function toDecisionBody(values: FailureDecisionFormValues) {
     ...(decision === "REDELIVER_NEW_ADDRESS"
       ? { addressAmendmentId: values.addressAmendmentId }
       : {}),
-    ...(isRedeliveryDecision(decision) ? { redeliveryFee: Number(values.redeliveryFee) } : {}),
     ...(decision === "TERMINATE"
       ? {
           terminationBasis: values.terminationBasis,
@@ -137,26 +132,9 @@ export function failureDecisionSchema(context: FailureDecisionContext) {
       ) {
         issue(ctx, "addressAmendmentId", V.amendmentRequired);
       }
-      if (isRedeliveryDecision(form.decision)) refineRedeliveryFee(form, context, ctx);
       if (form.decision === "TERMINATE") refineTermination(form, context, ctx);
     })
     .transform(toDecisionBody);
-}
-
-/** Bước 65 (GT-5): phí số nguyên VND ≥ 0, chưa thuế; > 0 chỉ khi do khách và hợp đồng có điều khoản. */
-function refineRedeliveryFee(
-  form: FailureDecisionFormValues,
-  context: FailureDecisionContext,
-  ctx: z.RefinementCtx,
-) {
-  const fee = form.redeliveryFee.trim();
-  if (!fee) return issue(ctx, "redeliveryFee", V.feeRequired);
-  if (!DIGITS.test(fee) || fee.length > FAILURE_CASE_LIMITS.feeMaxDigits) {
-    return issue(ctx, "redeliveryFee", V.feeInvalid);
-  }
-  if (Number(fee) > 0 && redeliveryFeeLocked(context, form.faultGroup) !== null) {
-    issue(ctx, "redeliveryFee", V.feeMustBeZero);
-  }
 }
 
 /** Bước 64 (5), 66: căn cứ bắt buộc; `NOTICE` chỉ khi đã quá hạn trả lời; phí huỷ ≥ 0, > 0 thì có bên chịu phí (D50). */

@@ -10,8 +10,6 @@ export const QUOTE_FORM_PRICING_LABELS = {
   /** A verdict this screen does not know yet: the send decides. */
   unknownVerdict: "Kiểm khi gửi",
   price: {
-    /** A blank price: the BE saves the suggested price (QuoteService.suggestedTiers). */
-    bySuggestion: (price: string) => `Theo đề xuất ${price}`,
     noSuggestion: "Chưa có giá đề xuất",
   },
   summary: {
@@ -42,6 +40,10 @@ export const QUOTE_FORM_PRICING_LABELS = {
   },
   /** The header's price fact of a draft that cannot be sent for want of a cost. */
   headerNotReady: "Chưa đủ giá vốn",
+  /** The header's price fact while a plate fee the quote needs is not entered (owner 21/12): never "Đạt". */
+  headerPlateFeeMissing: "Chưa đủ dữ liệu",
+  /** Its tooltip. */
+  headerPlateFeeMissingTitle: "Chưa nhập phí khuôn",
   /** Fallbacks by code when the BE sends no Vietnamese sentence (it normally does: messages_vi). */
   errors: {
     QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá vốn — chưa gửi được.",

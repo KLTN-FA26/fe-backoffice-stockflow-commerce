@@ -118,7 +118,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     expect(screen.getByText("Chưa ghi nhận lần hoàn nào.")).toBeInTheDocument();
   });
 
-  it("WF-05 Q-2 / BE-51: a carrier return reads 'Lô bên vận chuyển hoàn về', with the waived shipping fee and the fees still owed", async () => {
+  it("WF-05 Q-2 / BE-51: a carrier return reads 'Lô bên vận chuyển hoàn về' with the fees still owed; no waived shipping fee (QUYET-DINH 18/12)", async () => {
     mockPaymentApi(
       ACCOUNTANT_GRANTS,
       routes(
@@ -130,7 +130,6 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
               ...settlement,
               kind: "SHIPMENT_RETURNED",
               shipmentId: "sh-1",
-              shippingFeeWaived: 50_000,
             },
           ],
         }),
@@ -138,7 +137,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
     expect(await screen.findByText("Lô bên vận chuyển hoàn về")).toBeInTheDocument();
-    expect(screen.getByText("Phí vận chuyển được miễn")).toBeInTheDocument();
+    expect(screen.queryByText("Phí vận chuyển được miễn")).not.toBeInTheDocument();
     expect(screen.getByText("Phí khách còn nợ")).toBeInTheDocument();
   });
 
@@ -250,7 +249,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
 });
 
 describe("RefundDetail — WF-05 F-9 / Q-19 and the refund confirmation (documents #4)", () => {
-  it("a SHIPMENT_RETURNED settlement shows the waived shipping fee by share, and the shipment to whoever may open it", async () => {
+  it("a SHIPMENT_RETURNED settlement shows the shipment to whoever may open it, never a waived shipping fee", async () => {
     mockPaymentApi([...SALES_GRANTS, "fulfillment-shipments:READ"], {
       get: {
         "/refunds/orders/ord-15": () =>
@@ -261,19 +260,17 @@ describe("RefundDetail — WF-05 F-9 / Q-19 and the refund confirmation (documen
                 kind: "SHIPMENT_RETURNED",
                 closed: 4_400_000,
                 shipmentId: "shp-7",
-                shippingFeeWaived: 400_000,
               },
             ],
           }),
       },
     });
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    expect(await screen.findByText("Phí vận chuyển được miễn")).toBeInTheDocument();
-    expect(screen.getByText(/theo tỷ lệ giá trị hàng của lô hoàn về/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở lô giao" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Mở lô giao" })).toHaveAttribute(
       "href",
       expect.stringContaining("/shipments/shp-7"),
     );
+    expect(screen.queryByText("Phí vận chuyển được miễn")).not.toBeInTheDocument();
   });
 
   it("without the shipment grant the shipment row is left out", async () => {

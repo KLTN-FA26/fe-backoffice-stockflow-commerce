@@ -11,9 +11,23 @@ const L = ORDER_SHIPPING_WAREHOUSE_LABELS.coverage;
 function OutcomeNotice({ coverage }: { coverage: ShippingCoverage }) {
   const outcome = holdOutcome(coverage);
   const { held, cartons } = cartonTotals(coverage.lines);
-  if (outcome === "full") return <Notice tone="positive">{L.full}</Notice>;
-  if (outcome === "partial") return <Notice tone="warning">{L.partial(held, cartons)}</Notice>;
-  return <Notice tone="info">{L.nothing}</Notice>;
+  if (outcome === "full")
+    return (
+      <Notice tone="positive">
+        <span title={L.fullHint}>{L.full}</span>
+      </Notice>
+    );
+  if (outcome === "partial")
+    return (
+      <Notice tone="warning">
+        <span title={L.partialHint}>{L.partial(held, cartons)}</span>
+      </Notice>
+    );
+  return (
+    <Notice tone="info">
+      <span title={L.nothingHint}>{L.nothing}</span>
+    </Notice>
+  );
 }
 
 /**

@@ -1,11 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import {
-  costComparisonDtoSchema,
-  costRequestPageDtoSchema,
-  quoteRequestEntryDtoSchema,
-} from "@/features/cost-sheet/request-schemas";
+import { costComparisonDtoSchema } from "@/features/cost-sheet/comparison-schemas";
+import { costingFactsSchema, pricingCostsSchema } from "@/features/cost-sheet/pricing-schemas";
 import {
   copyCandidateDtoSchema,
   costSheetDtoSchema,
@@ -15,11 +12,10 @@ import {
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { resolveMockRoute } from "./mock-adapter";
-import { resetMockCostRequests } from "./mock-cost-requests";
+import { MOCK_COSTING_REQUEST_ID, resetMockCosting } from "./mock-cost-pricing";
 import { mockBandAt, resetMockCosts, XANH_REVISION_SKU } from "./mock-cost-store";
 import { TSM_SKU, XANH_SKU } from "./mock-quote-seed";
 import { registerCostSheetMockRoutes } from "./mock-routes-cost-sheet";
-import { MOCK_REQUEST_XANH_MAIN } from "./mock-routes-project-quote-requests";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -47,7 +43,7 @@ function actAs(userId: string) {
 beforeAll(() => registerCostSheetMockRoutes());
 beforeEach(() => {
   resetMockCosts();
-  resetMockCostRequests();
+  resetMockCosting();
   actAs(ACCOUNTANT);
 });
 
@@ -84,21 +80,42 @@ describe("mock cost sheets — the BE's shapes, one store with the price check",
     expect((await call("GET", "/cost-sheets?state=SUPERSEDED")).data).toMatchObject({ items: [] });
   });
 
-  it("a sheet saved here moves what the price check answers", async () => {
+  it("costs entered on a request save one-break sheets that move the price check", async () => {
+    const base = `/pricing-requests/${MOCK_COSTING_REQUEST_ID}`;
+    const facts = costingFactsSchema.parse((await call("GET", `${base}/costing-facts`)).data);
+    expect(facts.status).toBe("AWAITING_COST");
+    expect(facts.copyText).toContain(facts.requestNumber);
+    const lines = facts.lines.map((l) => ({ lineId: l.lineId, unitCost: 1000 }));
     expect(mockBandAt(XANH_SKU, 10)).toMatchObject({ missing: "BELOW_LOWEST_BREAK" });
-    const saved = await call("POST", "/cost-sheets", {
-      sku: XANH_SKU,
-      breaks: [
-        { minCartons: 10, unitCost: 1000 },
-        { minCartons: 50, unitCost: 900 },
-      ],
+    const stale = await call("POST", `${base}/costs`, { version: facts.version - 1, lines });
+    expect(stale.status).toBe(409);
+    const partial = await call("POST", `${base}/costs`, {
+      version: facts.version,
+      lines: lines.slice(1),
     });
-    expect(saved.status).toBe(201);
-    expect(mockBandAt(XANH_SKU, 10).band).toMatchObject({
-      unitCost: 1000,
-      floor: 1100,
-      suggested: 1300,
-    });
+    expect(partial.data).toMatchObject({ errorCode: "PRICING_COSTS_INCOMPLETE" });
+    const saved = await call("POST", `${base}/costs`, { version: facts.version, lines });
+    const costs = pricingCostsSchema.parse(saved.data);
+    expect(costs.status).toBe("COSTED");
+    expect(costs.lines.every((l) => l.unitCost === 1000)).toBe(true);
+    expect(mockBandAt(XANH_SKU, 10).band).toMatchObject({ unitCost: 1000, floor: 1100 });
+    const sheet = costSheetDtoSchema.parse(
+      (await call("GET", `/cost-sheets/${costs.lines[0]?.costSheetId}`)).data,
+    );
+    expect(sheet.breaks).toHaveLength(1);
+    expect(sheet.pricingRequestNumber).toBe(facts.requestNumber);
+    pricingCostsSchema.parse((await call("GET", `${base}/costs`)).data);
+    const again = await call("POST", `${base}/costs`, { version: costs.version, lines });
+    expect(again.data).toMatchObject({ errorCode: "PRICING_REQUEST_STATE_INVALID" });
+  });
+
+  it("'Trả lại Sale' needs a reason and closes the costing", async () => {
+    const base = "/pricing-requests/any-request";
+    const { version } = costingFactsSchema.parse((await call("GET", `${base}/costing-facts`)).data);
+    expect((await call("POST", `${base}/cost-return`, { version, reason: " " })).status).toBe(400);
+    const back = await call("POST", `${base}/cost-return`, { version, reason: "Thiếu file in" });
+    expect(back.data).toMatchObject({ status: "RETURNED" });
+    expect((await call("GET", `${base}/costing-facts`)).data).toMatchObject({ status: "RETURNED" });
   });
 
   it("the SKU's own band moves the price check's floor too", async () => {
@@ -112,26 +129,7 @@ describe("mock cost sheets — the BE's shapes, one store with the price check",
     expect(mockBandAt(TSM_SKU, 20).band).toMatchObject({ floor: 1200, suggested: 1400 });
   });
 
-  it("the quote request's page keeps a SKU once saved, FULFILLED, with its new sheet", async () => {
-    const url = `/cost-requests/by-quote-request/${MOCK_REQUEST_XANH_MAIN}`;
-    const before = z.array(quoteRequestEntryDtoSchema).parse((await call("GET", url)).data);
-    expect(before.map((e) => [e.request.sku, e.request.status, e.request.missingCartons])).toEqual([
-      [XANH_SKU, "OPEN", [10]],
-    ]);
-    await call("POST", "/cost-sheets", {
-      sku: XANH_SKU,
-      breaks: [{ minCartons: 10, unitCost: 1100 }],
-    });
-    const after = z.array(quoteRequestEntryDtoSchema).parse((await call("GET", url)).data);
-    expect(after[0]?.request.status).toBe("FULFILLED");
-    expect(after[0]?.currentSheet?.breaks).toEqual([{ minCartons: 10, unitCost: 1100 }]);
-    const queue = costRequestPageDtoSchema.parse(
-      (await call("GET", "/cost-requests?status=FULFILLED")).data,
-    );
-    expect(queue.items.map((r) => r.sku)).toEqual([XANH_SKU]);
-  });
-
-  it("the revision SKU has a comparison and its parent's sheet as copy candidate", async () => {
+  it("the revision SKU has a comparison; its own latest sheet is the copy candidate", async () => {
     const sheet = await sheetOf(XANH_REVISION_SKU.sku);
     const comparison = costComparisonDtoSchema.parse(
       (await call("GET", `/cost-sheets/${sheet.id}/comparison`)).data,
@@ -143,11 +141,7 @@ describe("mock cost sheets — the BE's shapes, one store with the price check",
       .parse(
         (await call("GET", `/customer-skus/${XANH_REVISION_SKU.sku}/cost-copy-candidates`)).data,
       );
-    expect(candidates.map((c) => c.sku)).toEqual([XANH_SKU]);
-    const open = costRequestPageDtoSchema.parse(
-      (await call("GET", "/cost-requests?status=OPEN")).data,
-    );
-    expect(open.items.find((r) => r.sku === XANH_REVISION_SKU.sku)?.revisionOf?.sku).toBe(XANH_SKU);
+    expect(candidates.map((c) => c.sku)).toEqual([XANH_REVISION_SKU.sku]);
   });
 
   it("extension of a replaced sheet answers 409 COST_SHEET_SUPERSEDED with the sheet in force", async () => {
@@ -192,7 +186,10 @@ describe("mock cost sheets — the BE's shapes, one store with the price check",
   it("each route asks the BE's code: Sales read no cost, the Accountant sets no band", async () => {
     actAs(SALES);
     expect((await call("GET", "/cost-sheets")).status).toBe(403);
-    expect((await call("GET", "/cost-requests")).status).toBe(200);
+    expect(resolveMockRoute("GET", "/cost-requests")).toBeNull();
+    expect(
+      (await call("POST", `/pricing-requests/${MOCK_COSTING_REQUEST_ID}/costs`, {})).status,
+    ).toBe(403);
     actAs(ACCOUNTANT);
     const id = (await sheetOf(TSM_SKU)).id;
     const put = await call("PUT", `/cost-sheets/${id}/margin-override`, {

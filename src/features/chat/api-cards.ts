@@ -1,5 +1,6 @@
 /**
- * Chat — cards Sales act on (S17, S18): create a quote from a quote request card, send transfer details.
+ * Chat — cards Sales send (S18): transfer details. A quote request card has no server action any more (HOP-DONG-API
+ * §6.9: `CONFIRM_REQUEST` is navigation; the staff card action endpoint is gone).
  */
 
 import { api } from "@/lib/api/client";
@@ -8,17 +9,6 @@ import { chatMessageSchema } from "./schemas";
 
 const conv = (id: string, suffix = "") => `/chat/conversations/${encodeURIComponent(id)}${suffix}`;
 const parseMessage = (data: unknown) => chatMessageSchema.parse(data);
-
-/** S17: hành động của Sale trên thẻ — chỉ `CREATE_QUOTE` có nghĩa; trả thẻ đã ACTED kèm `payload.quoteId`. */
-export async function staffCardAction(input: { id: string; messageId: string; action: string }) {
-  const { data } = await api.post<unknown>(
-    conv(input.id, `/cards/${encodeURIComponent(input.messageId)}/actions`),
-    {
-      action: input.action,
-    },
-  );
-  return parseMessage(data);
-}
 
 /** S18: thẻ thông tin chuyển khoản (BR-06) — `reminder` = thẻ nhắc thanh toán. */
 export async function sendTransferDetails(input: {

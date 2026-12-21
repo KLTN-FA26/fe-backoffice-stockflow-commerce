@@ -7,21 +7,13 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  cancelQuote,
-  createQuote,
-  getQuote,
-  listQuotes,
-  sendQuote,
-  updateQuote,
-} from "@/features/quote/api";
+import { cancelQuote, getQuote, listQuotes, sendQuote, updateQuote } from "@/features/quote/api";
 import {
   approveQuotePrice,
   getPriceReviewMargins,
   rejectQuotePrice,
   withdrawQuotePriceReview,
 } from "@/features/quote/price-review-api";
-import { estimateShippingBudget } from "@/features/quote/shipping-estimate-api";
 import {
   createStandardPrice,
   deleteStandardPrice,
@@ -35,15 +27,13 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { resetWf02OrderMockStore } from "./mock-contract-orders";
 import { resetMockCosts, saveMockCostSheet } from "./mock-cost-store";
 import { activateMockAdapter } from "./mock-adapter";
-import { customerAddresses } from "./mock-quote-address-book";
 import { addMockMergeAsk } from "./mock-quote-amendment-store";
-import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
+import { WF02_USERS, XANH_SKU } from "./mock-quote-seed";
 import { resetQuoteMockStore } from "./mock-quote-store";
-import { MOCK_PROJECT_XANH } from "./mock-quote-project";
-import { MOCK_WAREHOUSE_ID } from "./mock-routes-goods-receipts-store";
+import { drawMockDraft, editValues } from "./mock-quote-test-drafts";
 import { resetStandardPriceMockStore } from "./mock-standard-price-store";
 
-import type { Quote, QuoteFormOutput } from "@/features/quote/types";
+import type { Quote } from "@/features/quote/types";
 
 const originalAdapter = api.defaults.adapter;
 /** The mock's Sales Manager (`mock-user-grants`: BE seed grants, `sales-quote-price-approvals:APPROVE`). */
@@ -77,60 +67,27 @@ function signInAs(userId: string, fullName: string) {
   });
 }
 
-function form(tiers: { minQuantity: string; unitPrice: string }[]) {
-  const raw: QuoteFormOutput = {
-    customerId: WF02_DEMO_CUSTOMER_ID,
-    projectId: MOCK_PROJECT_XANH,
-    projectOptional: false,
-    validUntil: addDays(vnDay(), 10),
-    requestedDeliveryDate: addDays(vnDay(), 21),
-    terms: "",
-    lines: [
-      {
-        sku: XANH_SKU,
-        cartons: "60",
-        cartonPrice: "",
-        tiers,
-        batchCartons: [],
-        // HOP-DONG-API shipping-fee §1.7–§1.8: what a send needs (no fee line: the price checks are unchanged, VC-6).
-        shippingSurchargePerCarton: "0",
-      },
-    ],
+/**
+ * The edit form of `quote` priced at `unitPrice` đ per cup (× 1.000 cups per carton; null keeps the price the draft has)
+ * with the plate fee 1.500.000.
+ */
+function form(quote: Quote, unitPrice: number | null) {
+  return editValues(quote, {
+    lines: editValues(quote).lines.map((line) =>
+      unitPrice === null ? line : { ...line, cartonPrice: String(unitPrice * 1000) },
+    ),
     plateFees: [{ sku: XANH_SKU, amount: "1500000" }],
-    plannedDeliveryBatches: "1",
-    deliveryAddressId: customerAddresses(WF02_DEMO_CUSTOMER_ID)[0]?.addressId ?? "",
-    originWarehouseId: MOCK_WAREHOUSE_ID,
-  };
-  // Raw values: a line sent without a carton price starts from its band's suggested price (ADR-0021).
-  return raw;
-}
-
-/** Nháp đã đủ giá + phí khuôn, có ước tính ngân sách khớp báo giá, sẵn sàng gửi. */
-async function draft(tiers: { minQuantity: string; unitPrice: string }[]): Promise<Quote> {
-  const created = await createQuote({ requestId: crypto.randomUUID(), values: form([]) });
-  const priced = await updateQuote({
-    id: created.id,
-    version: created.version,
-    values: form(tiers),
   });
-  return estimated(priced.id);
 }
 
-/** §1.8: the budget estimate a send matches, stored on the quote. */
-async function estimated(quoteId: string): Promise<Quote> {
-  const values = form([]);
-  await estimateShippingBudget({
-    quoteId,
-    originWarehouseId: values.originWarehouseId,
-    deliveryAddressId: values.deliveryAddressId,
-    plannedDeliveryBatches: 1,
-    lines: [{ sku: XANH_SKU, cartons: 60, batchCartons: [60] }],
-  });
-  return getQuote(quoteId);
+/** Nháp rút từ yêu cầu giá (60 thùng), đủ giá + phí khuôn, sẵn sàng gửi. */
+async function draft(unitPrice: number | null): Promise<Quote> {
+  const drawn = await drawMockDraft();
+  return updateQuote({ id: drawn.id, version: drawn.version, values: form(drawn, unitPrice) });
 }
 
-/** Bậc 20 thùng 1.000 đ — dưới giá sàn 1.058 đ (giá vốn 961 đ + 10%, `mock-cost-store`). */
-const LOW = [{ minQuantity: "20", unitPrice: "1000" }];
+/** 900 đ — dưới giá sàn 973 đ ở 60 thùng (giá vốn 884 đ từ 50 thùng + 10%, `mock-cost-store`). */
+const LOW = 900;
 
 beforeAll(async () => {
   // Mock server có lỗi ngẫu nhiên 5% — ghim như mock-routes-quotes.test.ts
@@ -155,39 +112,30 @@ afterAll(() => {
 });
 
 describe("kiểm tra giá của nháp theo khung giá (ADR-0021)", () => {
-  it("bậc dưới giá sàn → cần duyệt; bậc trong khung không cần", async () => {
-    const quote = await draft([...LOW, { minQuantity: "50", unitPrice: "1200" }]);
+  it("giá dưới sàn ở số thùng của dòng → cần duyệt; giá trong khung không cần", async () => {
+    const quote = await draft(LOW);
     expect(quote.priceReviewPending).toBe(false);
     expect(quote.priceCheck).toMatchObject({ needsApproval: true, ready: true });
     expect(quote.priceCheck?.lines[0]?.tiers).toEqual([
       expect.objectContaining({
-        minQuantity: 20,
-        floorUnitPrice: 1058,
-        suggestedUnitPrice: 1250,
+        minQuantity: 60,
+        floorUnitPrice: 973,
+        suggestedUnitPrice: 1150,
         verdict: "BELOW_FLOOR",
         needsApproval: true,
       }),
-      expect.objectContaining({
-        minQuantity: 50,
-        verdict: "AT_OR_ABOVE_SUGGESTED",
-        needsApproval: false,
-      }),
     ]);
+    expect((await draft(1200)).priceCheck?.needsApproval).toBe(false);
   });
 
-  it("bậc giá bỏ trống lấy giá đề xuất ở số thùng của dòng → gửi thẳng khách", async () => {
-    const created = await createQuote({ requestId: crypto.randomUUID(), values: form([]) });
-    expect(created.lines[0]?.tiers).toEqual([{ minQuantity: 60, unitPrice: 1150 }]);
-    const priced = await updateQuote({
-      id: created.id,
-      version: created.version,
-      values: form([]),
-    });
+  it("nháp rút ra có giá đề xuất ở số thùng của dòng → gửi thẳng khách", async () => {
+    const drawn = await drawMockDraft();
+    expect(drawn.lines[0]?.cartonPrice).toBe(1_150_000);
+    const priced = await draft(null);
     expect(priced.priceCheck?.needsApproval).toBe(false);
     expect(priced.priceCheck?.lines[0]?.tiers[0]).toMatchObject({
       verdict: "AT_OR_ABOVE_SUGGESTED",
     });
-    await estimated(priced.id);
     const sent = await sendQuote({ id: priced.id, version: priced.version });
     expect([sent.status, sent.priceReviewPending]).toEqual(["SENT", false]);
   });
@@ -199,7 +147,7 @@ describe("kiểm tra giá của nháp theo khung giá (ADR-0021)", () => {
       breaks: [{ minCartons: 20, unitCost: 961 }],
       validUntil: "2026-11-01",
     });
-    const quote = await draft([{ minQuantity: "20", unitPrice: "1500" }]);
+    const quote = await draft(1500);
     expect(quote.priceCheck).toMatchObject({ ready: false });
     expect(quote.priceCheck?.lines[0]?.tiers[0]).toMatchObject({
       floorUnitPrice: null,
@@ -228,7 +176,7 @@ describe("gửi duyệt → duyệt / từ chối / rút lại", () => {
     expect(queue.items.every((row) => row.priceReviewPending)).toBe(true);
 
     const edit = await errorOf(
-      updateQuote({ id: waiting.id, version: waiting.version, values: form(LOW) }),
+      updateQuote({ id: waiting.id, version: waiting.version, values: form(waiting, LOW) }),
     );
     expect([edit.status, edit.code]).toEqual([409, "QUOTE_PRICE_REVIEW_PENDING"]);
     // Sales hold no `sales-quote-price-approvals:APPROVE`: refused before any rule (BE `@RequiresPermission`)
@@ -274,7 +222,7 @@ describe("gửi duyệt → duyệt / từ chối / rút lại", () => {
     const edited = await updateQuote({
       id: rejected.id,
       version: rejected.version,
-      values: form([{ minQuantity: "20", unitPrice: "1250" }]),
+      values: form(rejected, 1250),
     });
     expect(edited.priceCheck?.needsApproval).toBe(false);
   });
@@ -322,18 +270,18 @@ describe("biên của Quản lý kinh doanh (B2.3, D1) và duyệt dưới giá 
     expect(margins.lines).toEqual([
       expect.objectContaining({
         lineNo: 1,
-        minCartons: 20,
-        price: 1000,
-        unitCost: 961,
-        floorPrice: 1058,
-        suggestedPrice: 1250,
+        minCartons: 60,
+        price: 900,
+        unitCost: 884,
+        floorPrice: 973,
+        suggestedPrice: 1150,
         minMarkupPercent: 10,
         targetMarkupPercent: 30,
         layer: "DEFAULT",
-        marginAmount: 39,
-        marginOnPrice: 3.9,
+        marginAmount: 16,
+        marginOnPrice: 1.78,
         zone: "BELOW_FLOOR",
-        submittedUnitCost: 961,
+        submittedUnitCost: 884,
         submittedZone: "BELOW_FLOOR",
       }),
     ]);
@@ -353,9 +301,12 @@ describe("biên của Quản lý kinh doanh (B2.3, D1) và duyệt dưới giá 
     expect([margins.belowCost, margins.lines[0]?.zone, margins.lines[0]?.marginAmount]).toEqual([
       true,
       "BELOW_COST",
-      -10,
+      -110,
     ]);
-    expect(margins.lines[0]).toMatchObject({ marginOnPrice: -1, submittedZone: "BELOW_FLOOR" });
+    expect(margins.lines[0]).toMatchObject({
+      marginOnPrice: -12.22,
+      submittedZone: "BELOW_FLOOR",
+    });
     const blank = await errorOf(
       approveQuotePrice({ id: waiting.id, version: waiting.version, note: "  " }),
     );

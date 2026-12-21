@@ -209,7 +209,7 @@ export const UI_LABELS = {
     networkTitle: "Không kết nối được máy chủ",
     networkDescription: "Kiểm tra kết nối mạng rồi thử lại.",
     invalidDataTitle: "Dữ liệu trả về không đúng định dạng",
-    invalidDataDescription: "Máy chủ trả dữ liệu sai hợp đồng. Vui lòng báo lại cho kỹ thuật.",
+    invalidDataDescription: "Báo bộ phận kỹ thuật.",
     serverTitle: "Không tải được dữ liệu",
     serverDescription: "Đã xảy ra lỗi khi tải dữ liệu.",
     forbiddenTitle: "Bạn không có quyền",
@@ -291,7 +291,7 @@ export const UI_LABELS = {
     field: {
       receiptType: "Loại phiếu",
       productionOrder: "Đơn sản xuất",
-      producer: "Đơn vị sản xuất",
+      producer: "Xưởng in",
       warehouse: "Kho nhận",
       deliveryNote: "Phiếu giao",
       receivedAt: "Ngày nhận",

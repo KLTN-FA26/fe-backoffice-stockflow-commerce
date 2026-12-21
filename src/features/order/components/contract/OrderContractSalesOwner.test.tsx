@@ -30,7 +30,9 @@ const PATH = `/orders/${CONTRACT_ORDER_ID}/contract`;
 const order = toOrder(orderDtoSchema.parse(contractOrderDto));
 const OWNER_URL = `/customers/${order.customerId}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
-const BLOCKED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+/** The note under a disabled action; a refusal (BE 409) keeps the full sentence. */
+const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
+const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
 
 const owner = (salesOwnerId: string, extra: Record<string, unknown> = {}) => ({
   customerId: order.customerId,
@@ -135,6 +137,6 @@ describe("Hợp đồng — Sale phụ trách khách, chế độ chặt (KE-HOA
     const toastError = vi.spyOn(toast, "error");
     // Kế hoạch 2: no confirmation dialog — the click creates the draft.
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(BLOCKED));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(REFUSED));
   });
 });

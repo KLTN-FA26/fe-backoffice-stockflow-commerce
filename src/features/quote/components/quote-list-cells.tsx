@@ -29,7 +29,7 @@ export function QuoteNumberCell({ row }: { row: QuoteRow }) {
       </Link>
       <SupplementOf row={row} />
       {row.firstItemName && (
-        <span className="text-ink-tertiary max-w-56 truncate text-xs" title={row.firstItemName}>
+        <span className="text-ink-tertiary max-w-40 truncate text-xs" title={row.firstItemName}>
           {row.firstItemName}
           {more > 0 && ` ${L.moreLines(more)}`}
         </span>
@@ -43,7 +43,7 @@ function SupplementOf({ row }: { row: QuoteRow }) {
   if (row.kind !== "SUPPLEMENT" || !row.baseQuoteId) return null;
   const parsed = parseSupplementNumber(row.quoteNumber);
   return (
-    <span className="text-ink-tertiary text-xs">
+    <span className="text-ink-tertiary block max-w-40 truncate text-xs">
       {QUOTE_SUPPLEMENT_LABELS.badge} ·{" "}
       <Link
         href={ADMIN_ROUTES.quotes.detail(row.baseQuoteId)}
@@ -61,7 +61,7 @@ export function QuoteProjectCell({ row }: { row: QuoteRow }) {
   const label = quoteProjectLabel(row, QUOTE_PROJECT_LABELS);
   return (
     <span
-      className={`block max-w-48 truncate ${row.projectId ? "text-ink-primary" : "text-ink-tertiary text-xs"}`}
+      className={`block max-w-28 truncate ${row.projectId ? "text-ink-primary" : "text-ink-tertiary text-xs"}`}
       title={label}
     >
       {label}

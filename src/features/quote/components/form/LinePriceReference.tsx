@@ -42,15 +42,6 @@ const ICON: Record<PriceCheckVerdict, LucideIcon> = {
   NOT_PRICED: CircleDashed,
 };
 
-/** What the line's "Xin giá vốn" slot is given (P3's `AskCostButton` props). */
-export interface AskCostArgs {
-  sku: string;
-  cartons: number[];
-  quoteId?: string;
-  disabled?: boolean;
-}
-export type RenderAskCost = (args: AskCostArgs) => ReactNode;
-
 const MUTED = "text-ink-tertiary";
 const dash = <span className={MUTED}>—</span>;
 
@@ -74,7 +65,10 @@ export function PriceCheckChip({ tier }: { tier: PriceCheckTierResponse }) {
   );
 }
 
-/** A break's rows stacked; the first sits on the input's line (`LINE_BOX`), "Từ N thùng" only with several breaks. */
+/**
+ * A break's rows stacked; the first sits on the input's line (`LINE_BOX`). A line has one price now (HOP-DONG-API
+ * 2026-12-18 §6.7); "Từ N thùng" shows only for an old line that still answers several breaks.
+ */
 function TierRows({
   tiers,
   render,
@@ -132,23 +126,10 @@ export function SuggestedCell({ check }: { check: LinePriceCheck }) {
 }
 
 /**
- * The line's "Kiểm giá" cell: the verdict of each break (BE `QuoteFloorCheck`, Sales' view — never "dưới giá vốn");
- * checking / kept-while-rechecking / failed states; a line with no cost offers "Xin giá vốn" through the slot the page
- * fills (`renderAskCost`, P3's button; nothing without it).
+ * The line's "Kiểm giá" cell: the verdict (BE `QuoteFloorCheck`, Sales' view — never "dưới giá vốn"); checking /
+ * kept-while-rechecking / failed states. A cost that expired is the accountant's to extend (§6.4), not asked from here.
  */
-export function VerdictCell({
-  check,
-  sku,
-  quoteId,
-  disabled,
-  renderAskCost,
-}: {
-  check: LinePriceCheck;
-  sku: string;
-  quoteId?: string;
-  disabled?: boolean;
-  renderAskCost?: RenderAskCost;
-}) {
+export function VerdictCell({ check }: { check: LinePriceCheck }) {
   if (check.status === "idle" && !check.tiers) return <span className={LINE_BOX}>{dash}</span>;
   if (check.status === "error") {
     const why = localizedServerErrorMessage(check.error, {}, C.failed);
@@ -175,7 +156,6 @@ export function VerdictCell({
         {C.checking}
       </p>
     );
-  const ask = check.notReadyCartons.length > 0 && renderAskCost;
   return (
     <div
       className={cn("min-w-0", check.status === "stale" && "opacity-60")}
@@ -187,11 +167,6 @@ export function VerdictCell({
         align="left"
         render={(tier) => <PriceCheckChip tier={tier} />}
       />
-      {ask && (
-        <div className="mt-1">
-          {renderAskCost({ sku, cartons: check.notReadyCartons, quoteId, disabled })}
-        </div>
-      )}
     </div>
   );
 }

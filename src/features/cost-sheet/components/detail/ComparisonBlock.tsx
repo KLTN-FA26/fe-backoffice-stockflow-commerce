@@ -5,13 +5,14 @@ import {
   PRINT_DIFFERENCE_LABELS as D,
 } from "@/constants/labels-quote-costing";
 import { COMPARISON_LABELS as L } from "@/constants/labels-cost-sheet";
+import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { breaksAscending } from "../../selectors";
+import { breaksAscending, singleBreakOf } from "../../selectors";
 import { DASH, MONO, NOTE } from "../shared";
 
 import type { CostComparison } from "../../types";
@@ -22,7 +23,7 @@ const printRows = (side: Side) => {
   const p = side.print;
   return [
     [D.METHOD, p?.methodName ?? p?.methodCode ?? DASH],
-    [D.LAYOUT, p?.layout ?? DASH],
+    [D.LAYOUT, p?.layout ? (PRINT_LAYOUT_LABELS[p.layout] ?? p.layout) : DASH],
     [D.COLOUR_COUNT, p?.colourCount == null ? DASH : formatNumber(p.colourCount)],
     [D.PLATE_COUNT, p?.plateCount == null ? DASH : formatNumber(p.plateCount)],
     [
@@ -34,6 +35,15 @@ const printRows = (side: Side) => {
     ],
   ] as const;
 };
+
+/** One cost per piece; an old per-SKU sheet's breaks "N: cost" each. */
+function lastCostText(breaks: readonly { minCartons: number; unitCost: number }[]) {
+  const single = singleBreakOf(breaks);
+  if (single) return L.perUnit(formatMoney(single.unitCost, "VND"));
+  return breaksAscending(breaks)
+    .map((b) => `${formatNumber(b.minCartons)}: ${formatMoney(b.unitCost, "VND")}`)
+    .join(" · ");
+}
 
 /**
  * "So với mã cũ": the SKU beside the one it revises — print facts, what differs, the old SKU's last cost sheet and
@@ -83,9 +93,7 @@ export function ComparisonBlock({ comparison }: { comparison: CostComparison }) 
         <p className="text-ink-secondary text-xs font-medium">{L.lastSheet}</p>
         {last ? (
           <p className="text-xs tabular-nums">
-            {breaksAscending(last.breaks)
-              .map((b) => `${formatNumber(b.minCartons)}: ${formatMoney(b.unitCost, "VND")}`)
-              .join(" · ")}
+            {lastCostText(last.breaks)}
             <span className={`${NOTE} ml-2`}>
               {formatDate(last.validFrom)} – {formatDate(last.validUntil)}
             </span>

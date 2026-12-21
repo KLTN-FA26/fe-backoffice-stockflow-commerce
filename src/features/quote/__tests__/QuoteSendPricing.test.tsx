@@ -22,7 +22,7 @@ import {
   SKU,
 } from "../__fixtures__/quote-ds02";
 import { RETIRED_NO_REMAKE_COST_CHECK } from "../__fixtures__/price-check-not-ready";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -41,7 +41,7 @@ const READY = {
   fees: QUOTE_ACCEPTED.fees,
   priced: true,
   proposed: QUOTE_ACCEPTED.proposed,
-  ...FREIGHT_READY,
+  ...DEAL_READY,
 };
 
 function renderDetail(quote: object, post = {}) {
@@ -49,7 +49,6 @@ function renderDetail(quote: object, post = {}) {
     get: {
       [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-      [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
     },
     post,
   });
@@ -90,7 +89,7 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(
       within(dialog).getByText(`Dòng 1 · ${SKU} · phí khuôn: Bộ khuôn chưa có giá khuôn`),
     ).toBeVisible();
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -157,6 +156,32 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
   });
 
+  it("phí khuôn chưa nhập, mọi bậc đạt (owner 21/12): đầu trang 'Chưa đủ dữ liệu', không 'Đạt'; nút gửi khoá như trước", async () => {
+    const allTiersFine = {
+      ...RETIRED_NO_REMAKE_COST,
+      ready: true,
+      plateFees: [],
+    };
+    renderDetail({ ...READY, fees: QUOTE_DRAFT_PLATE_UNPRICED.fees, priceCheck: allTiersFine });
+    const fact = (await screen.findByText("Giá", { selector: "span" })).parentElement;
+    expect(fact).toHaveTextContent("Chưa đủ dữ liệu");
+    expect(fact).not.toHaveTextContent("Đạt");
+    // The gate is sendBlockReason's, as before this change: the plate fee is missing, the send stays shut.
+    expect(
+      (await screen.findAllByText("Chưa nhập phí khuôn — sửa báo giá để nhập")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
+  });
+
+  it("phí khuôn đã nhập, mọi bậc đạt: đầu trang vẫn 'Đạt'", async () => {
+    renderDetail({
+      ...READY,
+      priceCheck: { ...RETIRED_NO_REMAKE_COST, ready: true, plateFees: [] },
+    });
+    const fact = (await screen.findByText("Giá", { selector: "span" })).parentElement;
+    expect(fact).toHaveTextContent("Đạt");
+  });
+
   it("Sale không có quyền bộ khuôn: không có lối mở bộ khuôn", async () => {
     renderDetail({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST });
     await screen.findAllByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
@@ -171,7 +196,6 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
         get: {
           [detailUrl]: () => ({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST }),
           [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-          [`${detailUrl}/shipping-estimates`]: () => ({ sent: [] }),
         },
       },
       { extra: [PLATE_SET_PERMISSIONS.viewPage] },

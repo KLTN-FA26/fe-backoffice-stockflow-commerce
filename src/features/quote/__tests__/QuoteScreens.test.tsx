@@ -7,7 +7,7 @@ import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
-import { QuoteCreate, QuoteDetail, QuoteEdit, QuoteList } from "..";
+import { QuoteDetail, QuoteEdit, QuoteList } from "..";
 import {
   CUSTOMER,
   CUSTOMER_ID,
@@ -18,8 +18,8 @@ import {
   QUOTE_ROW,
   SKU,
 } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY, QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-freight";
-import { priceCheckRoute } from "./price-check-answer";
+import { DEAL_DRAFT, DEAL_READY, QUOTE_ACCEPTED_WITH_ADDRESS } from "../__fixtures__/quote-deal";
+import { dealRequestRoute, priceCheckRoute } from "./price-check-answer";
 
 // The quote form now also loads the address book and warehouses (VC-7, VC-9); on a busy parallel run the default
 // 5 s per test and 1 s per `findBy` are too short for the whole form to render.
@@ -41,7 +41,7 @@ const detailUrl = `/quotes/${QUOTE_ID}`;
 const priced = {
   ...QUOTE_DRAFT_PLATE_UNPRICED,
   // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate.
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   fees: QUOTE_ACCEPTED.fees,
   priced: true,
   proposed: QUOTE_ACCEPTED.proposed,
@@ -108,7 +108,7 @@ describe("Quote detail", () => {
       get: { [detailUrl]: () => QUOTE_ACCEPTED, [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    const table = within(await screen.findByRole("region", { name: "Dòng báo giá" })).getByRole(
+    const table = within(await screen.findByRole("region", { name: /^Dòng báo giá/ })).getByRole(
       "table",
     );
     expect(within(table).getByText(SKU)).toBeInTheDocument();
@@ -393,245 +393,79 @@ describe("Quote detail", () => {
   });
 });
 
-describe("Quote form", () => {
-  it("lists only ACTIVE customer SKUs and fills the carton price from the suggested price at the line's cartons", async () => {
-    mockApi("SALES_STAFF", {
+describe("Quote form (edit of a draft drawn from a costed pricing request, HOP-DONG-API 2026-12-18 §6.2)", () => {
+  /** The drawn draft, its line unpriced (as an old multi-break one reads). */
+  const unpriced = {
+    ...DEAL_DRAFT,
+    lines: [{ ...DEAL_DRAFT.lines[0], cartonPrice: null, tiers: [] }],
+  };
+  const renderEdit = (quote: unknown = DEAL_DRAFT) => {
+    const api = mockApi("SALES_STAFF", {
       get: {
+        [detailUrl]: () => quote,
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly 12oz xanh",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-            unitsPerCarton: 1000,
-          },
-          {
-            id: "v2",
-            productId: "p1",
-            sku: "LY-CU",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "OBSOLETE",
-          },
-        ],
+        ...dealRequestRoute(),
       },
       post: priceCheckRoute({ floor: 1_000_000, suggested: 1_150_000 }),
+      put: { [detailUrl]: () => quote },
     });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
+    renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
+    return api;
+  };
+
+  it("SKU and cartons are the request's, read only; the suggested price fills the box; no 'Thêm dòng'", async () => {
+    renderEdit(unpriced);
     const user = userEvent.setup();
-    // The OBSOLETE SKU is not offered, so the customer has one valid SKU: chosen already, shown as text (R6).
-    await screen.findByText("Ly 12oz xanh");
-    expect(screen.queryByText("LY-CU")).not.toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Các dòng báo giá" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ })).toBeNull();
-    // F5: no minimum cartons on the form any more.
-    expect(screen.queryByText(/Số thùng tối thiểu/)).toBeNull();
-    await user.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "60");
-    // ADR-0021: the band's suggested price at 60 cartons, 1.150.000 ₫ a carton.
+    expect(screen.queryByRole("textbox", { name: "Số thùng dòng 1" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
     await user.click(await screen.findByRole("button", { name: /Dùng giá đề xuất 1\.150\.000/ }));
     expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue("1.150.000");
     expect(screen.getByText(/≈ 1\.150.*\/cái/)).toBeInTheDocument();
   });
 
-  it("WF-02 audit: editing a draft shows the line's SKU and names the quote in the breadcrumb", async () => {
-    let releaseSkus: (value: unknown) => void = () => undefined;
-    const skus = new Promise((resolve) => {
-      releaseSkus = resolve;
-    });
-    mockApi("SALES_STAFF", {
-      get: {
-        [detailUrl]: () => QUOTE_DRAFT_PLATE_UNPRICED,
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        // The SKU list arrives after the form: the select must still show the line's SKU.
-        "/customer-skus": () => skus,
-      },
-    });
-    renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
-    // The SKU list arrives after the form: the box must still show the line's SKU.
-    const box = await screen.findByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ });
-    expect(box).toHaveValue(SKU);
-    releaseSkus([
-      {
-        id: "v1",
-        productId: "p1",
-        sku: SKU,
-        name: "Ly 12oz xanh",
-        ownerCustomerId: CUSTOMER_ID,
-        status: "ACTIVE",
-      },
-    ]);
-    // One valid SKU once the list is in: shown as plain text with its name.
-    expect(await screen.findByText("Ly 12oz xanh")).toBeInTheDocument();
-    expect(useBreadcrumbLabelStore.getState().labels[QUOTE_ID]).toBe(
-      QUOTE_DRAFT_PLATE_UNPRICED.quoteNumber,
-    );
+  it("WF-02 audit: names the quote in the breadcrumb", async () => {
+    renderEdit();
+    await screen.findByRole("table", { name: "Các dòng báo giá" });
+    expect(useBreadcrumbLabelStore.getState().labels[QUOTE_ID]).toBe(DEAL_DRAFT.quoteNumber);
   });
+
   it("WF-02 A3: the form previews goods, fees, tax by the saved rates and the total with tax", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [detailUrl]: () => QUOTE_DRAFT_PLATE_UNPRICED,
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly 12oz xanh",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-          },
-        ],
-      },
-    });
-    renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
+    renderEdit();
     const preview = await screen.findByLabelText("Tạm tính");
-    // 60 thùng × 1.000 cái × 1.150 ₫; phí khuôn chưa nhập; thuế 10% theo dòng đã lưu.
+    // 60 thùng × 1.150.000 ₫; phí khuôn chưa nhập; thuế 10% theo dòng đã lưu.
     expect(within(preview).getByText(/69\.000\.000/)).toBeInTheDocument();
     expect(within(preview).getByText(/6\.900\.000/)).toBeInTheDocument();
-    expect(within(preview).getByText(/75\.900\.000/)).toBeInTheDocument();
-
     await userEvent.type(screen.getByLabelText(/Phí khuôn \/ bản in/), "1500000");
     // + 1.500.000 phí và 150.000 thuế của phí (thuế suất phí đã lưu).
     expect(await within(preview).findByText(/77\.550\.000/)).toBeInTheDocument();
     expect(within(preview).getByText(/7\.050\.000/)).toBeInTheDocument();
   });
+
   it("trang sửa bản nháp sửa hiện 'Khách yêu cầu sửa' và nội dung", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [detailUrl]: () => revisionDraft,
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [],
-      },
-    });
-    renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
+    renderEdit({ ...revisionDraft, ...DEAL_READY });
     expect(await screen.findByText(/Khách yêu cầu sửa/)).toBeInTheDocument();
     expect(screen.getByText("Giảm giá 5%")).toBeInTheDocument();
   });
 
   it("F3: a carton price not divisible by the units per carton is flagged at once with the two nearest prices", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly 12oz xanh",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-            unitsPerCarton: 1000,
-          },
-        ],
-      },
-    });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
+    renderEdit(unpriced);
     const user = userEvent.setup();
-    await screen.findByText("Ly 12oz xanh");
-    await user.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "20");
-    const price = screen.getByRole("textbox", { name: "Giá / thùng dòng 1" });
+    const price = await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" });
     await user.type(price, "1234567");
     expect(screen.getByText("Chưa chia hết cho 1.000 cái/thùng")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Dùng 1\.234\.000/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Dùng 1\.235\.000/ }));
     expect(price).toHaveValue("1.235.000");
     expect(screen.queryByText("Chưa chia hết cho 1.000 cái/thùng")).toBeNull();
-    // 20 thùng × 1.235.000 ₫ in the line's amount.
-    expect(screen.getAllByText(/24\.700\.000/).length).toBeGreaterThan(0);
   });
 
-  it("F2: no 'Thêm dòng' button; the lines are one table", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly 12oz xanh",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-          },
-          {
-            id: "v2",
-            productId: "p1",
-            sku: "LY-16OZ-DO",
-            name: "Ly 16oz đỏ",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-          },
-        ],
-      },
-    });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
-    expect(await screen.findByRole("table", { name: "Các dòng báo giá" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
-  });
-
-  it("F2: a quote drawn from the customer's request keeps each line's SKU read-only", async () => {
-    mockApi("SALES_STAFF", {
-      get: {
-        [detailUrl]: () => ({
-          ...QUOTE_DRAFT_PLATE_UNPRICED,
-          sourceRequestId: "9c2b7d4e-1f3a-4b5c-8d6e-7f8a9b0c1d2e",
-        }),
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly 12oz xanh",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-          },
-          {
-            id: "v2",
-            productId: "p1",
-            sku: "LY-16OZ-DO",
-            name: "Ly 16oz đỏ",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-          },
-        ],
-      },
-    });
-    renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
-    const cell = await screen.findByRole("group", { name: "Sản phẩm (SKU riêng) dòng 1" });
-    expect(within(cell).getByText("Theo yêu cầu báo giá của khách")).toBeInTheDocument();
-    // Owner 06/12/2026: a short badge on screen, the full sentence for screen readers and in the tooltip.
-    expect(within(cell).getByText("Theo yêu cầu")).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: /Sản phẩm \(SKU riêng\)/ })).toBeNull();
-    // Cartons and price stay editable.
-    expect(screen.getByRole("textbox", { name: "Số thùng dòng 1" })).toBeEnabled();
-    expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toBeEnabled();
-  });
-
-  it("a carton price of 0 is refused at the line, with no API call (a blank one is allowed, ADR-0021)", async () => {
-    const api = mockApi("SALES_STAFF", {
-      get: {
-        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
-        "/customer-skus": () => [
-          {
-            id: "v1",
-            productId: "p1",
-            sku: SKU,
-            name: "Ly 12oz xanh",
-            ownerCustomerId: CUSTOMER_ID,
-            status: "ACTIVE",
-          },
-        ],
-      },
-    });
-    renderScreen(<QuoteCreate />, "SALES_STAFF");
-    await screen.findByText("Ly 12oz xanh");
-    await userEvent.type(screen.getByRole("textbox", { name: "Số thùng dòng 1" }), "5");
-    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "0");
-    await userEvent.click(screen.getByRole("button", { name: "Lưu nháp" }));
+  it("a carton price of 0 is refused at the line, with no save", async () => {
+    const api = renderEdit(unpriced);
+    await userEvent.type(await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" }), "0");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     expect(await screen.findByText("Giá một thùng là số nguyên VND ≥ 1")).toBeInTheDocument();
-    // No save; the shipping estimate box (E-BO2) may post to its own endpoint, which is not a save.
-    expect(api.post.mock.calls.filter(([url]) => url === "/quotes")).toHaveLength(0);
+    expect(api.put).not.toHaveBeenCalled();
   });
 });

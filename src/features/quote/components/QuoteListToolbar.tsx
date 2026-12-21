@@ -149,7 +149,8 @@ export function QuoteListToolbar({
             ]
           : []),
         columnSummaryItem(columns),
-      ]}
+        // Only what is switched on shows as a chip (data-table-mode-a §3): no "Tất cả" / "8/8" pills at rest.
+      ].filter((item) => item.active)}
       onResetAll={() => {
         state.clear();
         columns.reset();

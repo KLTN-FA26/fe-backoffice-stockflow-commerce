@@ -66,6 +66,8 @@ export const PRODUCTION_LIMITS = {
   producerCodeMin: 2,
   producerCodeMax: 32,
   producerNameMax: 200,
+  /** `ProducerRequest.address` (HOP-DONG-API 18/12 §9): bắt buộc, 1–500 ký tự. */
+  producerAddressMax: 500,
   contactNameMax: 200,
   contactPhoneMax: 32,
   emailMax: 254,

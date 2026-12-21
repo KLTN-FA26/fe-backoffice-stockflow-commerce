@@ -25,6 +25,7 @@ import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 
 import {
   buildProductionOrderColumns,
+  DEFAULT_PRODUCTION_ORDER_COLUMNS,
   LOCKED_PRODUCTION_ORDER_COLUMNS,
   PRODUCTION_ORDER_COLUMN_KEYS,
   productionOrderActionsColumn,
@@ -67,6 +68,7 @@ export function ProductionOrderListContent({ embedded = false }: { embedded?: bo
   // Không biết đơn vị thì cột đơn vị không có cả trong "Ẩn hiện cột" (không bật lại được một cột BE không gửi)
   const columnKeys = canSeeProducer ? PRODUCTION_ORDER_COLUMN_KEYS : COLUMN_KEYS_WITHOUT_PRODUCER;
   const columnState = useColumnVisibility(STORAGE_KEYS.adminProductionOrdersColumns, columnKeys, {
+    defaults: DEFAULT_PRODUCTION_ORDER_COLUMNS,
     locked: LOCKED_PRODUCTION_ORDER_COLUMNS,
   });
   const open = (row: { id: string }) => router.push(ADMIN_ROUTES.productionOrders.detail(row.id));

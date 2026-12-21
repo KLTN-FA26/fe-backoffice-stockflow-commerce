@@ -20,7 +20,7 @@ export const chatCardSchema = z.object({
   payload: z.record(z.string(), z.unknown()).nullish(),
   updatedAt: omittedOrNull(z.string()),
   customerActions: z.array(z.string()).default([]),
-  /** Nút back-office vẽ ĐÚNG danh sách này (vd `CREATE_QUOTE`). */
+  /** Nút back-office vẽ ĐÚNG danh sách này (vd `CONFIRM_REQUEST`). */
   staffActions: z.array(z.string()).default([]),
 });
 

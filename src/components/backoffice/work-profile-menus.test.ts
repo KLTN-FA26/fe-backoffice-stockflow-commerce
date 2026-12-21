@@ -347,10 +347,10 @@ const GRANTS: typeof GRANTS_20261129 = {
   sale: [
     ...GRANTS_20261129.sale,
     "sales-freight-budget-settings:READ",
-    // Đợt báo giá theo giá vốn (V20270420000400, V20270420002410): Sale xin giá vốn, xem lịch sử khách — không giá vốn
-    "sales-cost-requests:READ",
-    "sales-cost-requests:CREATE",
-    "sales-cost-requests:UPDATE",
+    // Đợt xin giá 18/12 (HOP-DONG-API §11): Sale lập yêu cầu xin giá, xem lịch sử khách — không giá vốn
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     "sales-customer-history:READ",
   ],
   salesManager: [
@@ -366,9 +366,9 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-margin-policies:UPDATE",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
-    "sales-cost-requests:READ",
-    "sales-cost-requests:CREATE",
-    "sales-cost-requests:UPDATE",
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     "reporting-margins:VIEW_PAGE",
     "reporting-margins:READ",
     "sales-customer-history:READ",
@@ -393,7 +393,7 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-margin-policies:READ",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
-    "sales-cost-requests:READ",
+    "sales-pricing-requests:READ",
     "reporting-margins:VIEW_PAGE",
     "reporting-margins:READ",
     "sales-customer-history:READ",
@@ -422,7 +422,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "design-quote-requests:Yêu cầu báo giá thiết kế",
           "quotes:Báo giá",
-          "cost-requests:Chờ giá vốn",
           "contracts:Hợp đồng",
           "orders-sales:Đơn hàng",
         ],
@@ -454,7 +453,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "variants:Biến thể",
           "standard-prices:Giá chuẩn",
           "lot-trace:Truy xuất lô",
-          "freight-settings:Tham số vận chuyển",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
         ],
@@ -490,7 +488,6 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
         [
           "orders-sales:Đơn hàng",
           "design-quote-requests:Yêu cầu báo giá thiết kế",
-          "cost-requests:Chờ giá vốn",
           "order-progress:Tiến độ & rủi ro giao",
           "delivery-failures:Ngoại lệ giao hàng",
         ],
@@ -506,7 +503,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "margin-policy:Chính sách biên",
           "cost-sheets:Giá vốn & khung giá",
           "plate-sets:Bộ khuôn",
-          "freight-settings:Tham số vận chuyển",
+          "freight-settings:Ghép đơn trên xe",
         ],
       ],
       [
@@ -570,12 +567,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
       ],
       [
         "Giá vốn",
-        [
-          "cost-requests:Chờ giá vốn",
-          "cost-sheets:Giá vốn & khung giá",
-          "margin-policy:Chính sách biên",
-          "plate-sets:Bộ khuôn",
-        ],
+        ["cost-sheets:Giá vốn & khung giá", "margin-policy:Chính sách biên", "plate-sets:Bộ khuôn"],
       ],
       [
         "Báo cáo",

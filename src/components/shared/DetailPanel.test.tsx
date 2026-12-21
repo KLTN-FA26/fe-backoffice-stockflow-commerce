@@ -10,6 +10,6 @@ describe("DetailPanel", () => {
         <p>x</p>
       </DetailPanel>,
     );
-    expect(screen.getByRole("heading", { name: "Dòng hàng 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Dòng hàng (1)" })).toBeInTheDocument();
   });
 });

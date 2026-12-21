@@ -26,8 +26,12 @@ import {
   CUSTOMER_CREDIT_PROFILE_PERMISSIONS,
   CUSTOMER_LEGAL_PROFILE_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
-  COST_REQUEST_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
+  PRICING_ROUTE_PERMISSIONS,
   COST_SHEET_PERMISSIONS,
+  REDELIVERY_FEE_PERMISSIONS,
+  ADDRESS_CHANGE_FEE_PERMISSIONS,
+  TAX_RATE_PERIOD_PERMISSIONS,
   CUSTOMER_HISTORY_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
@@ -62,6 +66,7 @@ import {
   ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
   PO_PERMISSIONS,
+  PRODUCER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
   PRODUCTION_DISPATCH_PERMISSIONS,
@@ -301,14 +306,14 @@ const ORDER_SALES_EXTRA = [
 const CANCELLATION_QUEUE_READ = CANCELLATION_REQUEST_PERMISSIONS.read;
 const CONTRACT_UPDATE = SALES_CONTRACT_PERMISSIONS.update;
 const REFUND_READ = PAYMENT_REFUND_PERMISSIONS.read;
-// Seed BE (PermissionMatrixTest, 4B-7; docs 17 §4.2 bước 2): `sales-order-shipping-warehouses:UPDATE` (Sale chọn kho xuất và giữ
-// hàng) chỉ SALES_STAFF + SYSTEM_ADMIN; READ còn cho SALES_MANAGER / WAREHOUSE_MANAGER / PRODUCTION_COORDINATOR.
-const SHIPPING_WAREHOUSE_ALL = Object.values(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS);
+// HOP-DONG-API §11 (18/12): `sales-order-shipping-warehouses:UPDATE` (chọn kho xuất và giữ hàng) chuyển sang
+// PRODUCTION_COORDINATOR + SYSTEM_ADMIN; Sale chỉ còn READ.
+const SHIPPING_WAREHOUSE_READ = ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read;
 const SALES_WF4_EXTRA = [
   CANCELLATION_QUEUE_READ,
   CONTRACT_UPDATE,
   REFUND_READ,
-  ...SHIPPING_WAREHOUSE_ALL,
+  SHIPPING_WAREHOUSE_READ,
 ];
 
 // Seed BE V20261108002400 + V20261108003000 (thanh toán theo hợp đồng, docs 15): ACCOUNTANT và SYSTEM_ADMIN —
@@ -537,9 +542,18 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     MARGIN_POLICY_PERMISSIONS.read,
     PLATE_SET_PERMISSIONS.viewPage,
     PLATE_SET_PERMISSIONS.read,
-    COST_REQUEST_PERMISSIONS.read,
+    // HOP-DONG-API §11: Kế toán xem yêu cầu xin giá và thông số tính giá
+    PRICING_REQUEST_PERMISSIONS.viewPage,
+    PRICING_REQUEST_PERMISSIONS.read,
+    PRICING_ROUTE_PERMISSIONS.viewPage,
+    PRICING_ROUTE_PERMISSIONS.read,
     ...Object.values(MARGIN_REPORT_PERMISSIONS),
     ...Object.values(CUSTOMER_HISTORY_PERMISSIONS),
+    // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): Kế toán nhập phí giao lại và phụ phí đổi địa chỉ
+    ...Object.values(REDELIVERY_FEE_PERMISSIONS),
+    ...Object.values(ADDRESS_CHANGE_FEE_PERMISSIONS),
+    // V20270421009800 (chủ dự án 21/12/2026): Kế toán giữ thuế suất GTGT theo kỳ
+    ...Object.values(TAX_RATE_PERIOD_PERMISSIONS),
   ],
   // ECOMMERCE_ADMIN: mọi việc trên sản phẩm (xuất bản, ngừng xuất bản, ngừng kinh doanh — `product-lifecycle` đã bị
   // BE xoá, V20270314000100)
@@ -595,12 +609,15 @@ const FREIGHT_JOIN_GRANTS: readonly (readonly [readonly string[], PermissionCode
 
 /**
  * Như migration BE V20270201000400 (kltn-docs 18 BR-13): ai nhập được địa chỉ ở đâu đó có gợi ý (sổ địa chỉ, đổi địa chỉ
- * giao, điểm lấy hàng của bên vận chuyển) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
+ * giao, điểm lấy hàng của bên vận chuyển, địa chỉ đơn vị sản xuất) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê
+ * tay theo tài khoản. Địa chỉ đơn vị sản xuất chọn từ gợi ý (lưu toạ độ): BE cấp cho ai thêm / sửa được đơn vị.
  */
 const ADDRESS_ENTRY_GRANTS: readonly string[] = [
   CUSTOMER_ADDRESS_PERMISSIONS.create,
   CUSTOMER_ADDRESS_PERMISSIONS.update,
   ORDER_PERMISSIONS.shippingAddress,
+  PRODUCER_PERMISSIONS.create,
+  PRODUCER_PERMISSIONS.update,
 ];
 
 /**

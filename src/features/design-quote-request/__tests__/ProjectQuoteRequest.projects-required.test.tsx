@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/shared/Toast";
-import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
 import { ProjectQuoteRequestDetail, ProjectQuoteRequestList } from "..";
@@ -120,44 +120,5 @@ describe("Yêu cầu báo giá dự án (BE #451)", () => {
     });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     expect(await screen.findByText("Lý do đóng: Đã thống nhất qua điện thoại")).toBeInTheDocument();
-  });
-
-  it("a quote refused for unapproved designs names them", async () => {
-    const error = vi.spyOn(toast, "error").mockImplementation(() => undefined);
-    const approvedRow = projectRequest({
-      approvedCount: 2,
-      lines: [
-        {
-          designId: "0d000000-0000-7000-8000-000000000001",
-          designName: "Ly A",
-          designStatus: "APPROVED",
-          customerSku: "TRASEN-CUP-01",
-          cartons: 10,
-        },
-        {
-          designId: "0d000000-0000-7000-8000-000000000002",
-          designName: "Ly B",
-          designStatus: "APPROVED",
-          customerSku: "TRASEN-CUP-02",
-          cartons: 5,
-        },
-      ],
-    });
-    mockApi("SALES_STAFF", {
-      get: { [LIST]: () => bePage([approvedRow]) },
-      post: {
-        [`${LIST}/${REQUEST_ID}/quote`]: () => {
-          throw apiError(409, "DESIGN_NOT_APPROVED", undefined, "x", {
-            designIds: ["0d000000-0000-7000-8000-000000000002"],
-          });
-        },
-      },
-    });
-    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Lập báo giá — Bộ ly Tết" }));
-    await waitFor(() =>
-      expect(error).toHaveBeenCalledWith("Chưa lập báo giá được: còn thiết kế chưa duyệt (Ly B)."),
-    );
   });
 });

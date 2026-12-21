@@ -34,10 +34,11 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     caption: "Bậc giá so với khung giá",
     lineHeader: "Dòng",
     tierHeader: "Từ (thùng)",
-    priceHeader: "Đơn giá",
+    /** Per piece (BE `PriceCheckTier.unitPrice`): the unit in the header, as "Từ (thùng)" beside it. */
+    priceHeader: "Đơn giá (₫/cái)",
     /** ADR-0021: the band of the break, from the SKU's cost — Sales read floor and suggestion only (BR-Q10). */
-    floorHeader: "Giá sàn",
-    suggestedHeader: "Giá đề xuất",
+    floorHeader: "Giá sàn (₫/cái)",
+    suggestedHeader: "Giá đề xuất (₫/cái)",
     verdictHeader: "Khung giá",
     statusHeader: "Duyệt",
     needsApproval: "Cần duyệt",
@@ -45,25 +46,23 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     approvedTitle: "Giá đã duyệt",
     ok: "Đạt",
     cartons: (cartons: number) => `${cartons.toLocaleString("vi-VN")} thùng`,
-    belowFloor: "Dưới giá sàn cần Quản lý kinh doanh duyệt",
+    belowFloor: "Dưới giá sàn",
     /** bo-09: tóm tắt một dòng thay cho bảng toàn "Đạt". */
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
-    someNeedApproval: (count: number, total: number) =>
-      `${count}/${total} dòng cần Quản lý kinh doanh duyệt giá — các dòng này ở đầu bảng.`,
+    someNeedApproval: (count: number, total: number) => `${count}/${total} dòng cần duyệt`,
     showDetails: "Xem chi tiết",
     hideDetails: "Ẩn chi tiết",
   },
   notice: {
     willNeedApproval: "Gửi sẽ chờ Quản lý kinh doanh duyệt giá trước khi tới khách.",
-    pending: (by: string, at: string) =>
-      `Đang chờ Quản lý kinh doanh duyệt giá — ${by} gửi duyệt lúc ${at}. Khách chưa thấy báo giá này.`,
+    pending: (by: string, at: string) => `Chờ duyệt giá · ${by} gửi ${at}`,
     approved: (by: string, at: string) => `Giá đã được ${by} duyệt lúc ${at}.`,
     rejected: (by: string, at: string) => `Giá bị ${by} từ chối lúc ${at}.`,
     withdrawn: (at: string) => `Yêu cầu duyệt giá đã được rút lại lúc ${at}.`,
     reason: "Lý do:",
     note: "Ghi chú:",
     /** Hạn trả lời của lượt đang chờ (BE `PriceReview.dueAt`, policy `priceReviewDueHours`). */
-    due: (at: string) => `Hạn duyệt ${at}.`,
+    due: (at: string) => `Hạn ${at}`,
     overdue: "Quá hạn",
     editQuote: "Sửa báo giá",
     self: "Bạn là người gửi duyệt báo giá này — người khác duyệt hoặc từ chối giá.",
@@ -113,6 +112,8 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     withdrawn: "Đã rút lại yêu cầu duyệt giá.",
   },
   nextStep: {
+    /** A priced draft whose send waits for the Sales Manager (`priceCheck.needsApproval`): the button is "Gửi duyệt giá". */
+    needsApproval: "Cần duyệt giá",
     pending: "Chờ Quản lý kinh doanh duyệt giá. Cần sửa thì Rút lại.",
     pendingApprover:
       "Báo giá chờ bạn duyệt giá — xem bảng kiểm tra giá rồi Duyệt giá hoặc Từ chối.",
@@ -136,7 +137,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     loading: "Đang tải biên",
     loadError: "Không tải được giá vốn và biên.",
     retry: "Thử lại",
-    unitCost: "Giá vốn",
+    unitCost: "Giá vốn (₫/cái)",
     margin: "Biên",
     zone: "Vùng",
     layer: "Khung",

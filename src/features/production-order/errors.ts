@@ -25,7 +25,8 @@ const printMethodRefusalSchema = z.object({
 });
 
 export function producerPrintMethodMessage(error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.code !== "PRODUCER_PRINT_METHOD_NOT_DECLARED") return null;
+  if (!(error instanceof ApiError) || error.code !== "PRODUCER_PRINT_METHOD_NOT_DECLARED")
+    return null;
   const parsed = printMethodRefusalSchema.safeParse(error.details);
   if (!parsed.success) return null;
   const lines = parsed.data.lines

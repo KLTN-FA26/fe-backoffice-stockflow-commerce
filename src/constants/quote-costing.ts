@@ -1,5 +1,5 @@
 /**
- * Enums of the quote round (BE PR #680, ADR-0021): price bands from a SKU's cost, cost requests, plate sets, the price
+ * Enums of the quote round (BE PR #680, ADR-0021; pricing requests 18/12): price bands, pricing requests, plate sets, the price
  * review by margin, progress trackers. Values are the BE's Java enum constants verbatim — never translate them; labels
  * live in `labels-quote-costing.ts`. Import straight from `@/constants/quote-costing`.
  *
@@ -172,12 +172,14 @@ export const COST_SHEET_LIST_STATES = [
   "EXPIRED",
 ] as const satisfies readonly CostSheetState[];
 
-/** BE `CostSheet.Origin`. */
-export const COST_SHEET_ORIGINS = ["ENTERED", "EXTENDED", "COPIED_FROM_PARENT"] as const;
+/** BE `CostSheet.Origin`; REUSED comes from a pricing request's costs (HOP-DONG-API §4.3). */
+export const COST_SHEET_ORIGINS = ["ENTERED", "EXTENDED", "COPIED_FROM_PARENT", "REUSED"] as const;
 export type CostSheetOrigin = (typeof COST_SHEET_ORIGINS)[number];
 
-/** BE `CostSheet.Status`. */
-export const COST_SHEET_STATUSES = ["ACTIVE", "SUPERSEDED"] as const;
+/** BE `CostSheet.Status`; CLOSED is an old per-SKU sheet, read only (HOP-DONG-API 18/12 §4.4). */
+export const COST_SHEET_STATUSES = ["ACTIVE", "SUPERSEDED", "CLOSED"] as const;
+export type CostSheetStatus = (typeof COST_SHEET_STATUSES)[number];
+export const COST_SHEET_CLOSED_STATUS = "CLOSED" satisfies CostSheetStatus;
 
 /** BE `PrintComparison.Difference` (the print comparison of a revised SKU, quote line and cost sheet alike). */
 export const PRINT_DIFFERENCES = [
@@ -189,42 +191,84 @@ export const PRINT_DIFFERENCES = [
 ] as const;
 export type PrintDifference = (typeof PRINT_DIFFERENCES)[number];
 
-/** BE `CostRequest.Status`. */
-export const COST_REQUEST_STATUSES = ["OPEN", "FULFILLED", "CANCELLED"] as const;
-export type CostRequestStatus = (typeof COST_REQUEST_STATUSES)[number];
-export const COST_REQUEST_STATUS_TONES = {
-  OPEN: "warning",
-  FULFILLED: "positive",
-  CANCELLED: "neutral",
-} as const satisfies Record<CostRequestStatus, QuoteCostingTone>;
-/** BE `CostRequest.SourceKind`. */
-export const COST_REQUEST_SOURCE_KINDS = [
-  "QUOTE_REQUEST",
-  "SALES_ASK",
-  "REQUOTE",
-  "MERGE_ASK",
-] as const;
-export type CostRequestSourceKind = (typeof COST_REQUEST_SOURCE_KINDS)[number];
-/** BE `CostRequest.CancelKind`. */
-export const COST_REQUEST_CANCEL_KINDS = ["BY_SALES", "REQUEST_CLOSED", "SKU_RETIRED"] as const;
-export type CostRequestCancelKind = (typeof COST_REQUEST_CANCEL_KINDS)[number];
-
-/** BE `RequoteService.Refusal` (409 REQUOTE_SOURCE_INVALID, `details.reason`). */
-export const REQUOTE_REFUSALS = [
-  "NOT_ACCEPTED",
+/**
+ * Pricing request ("yêu cầu xin giá", HOP-DONG-API §1): Sale confirms cartons, address and batches, the Production
+ * Coordinator confirms the delivery schedule can be met (owner 20/12: nothing chosen or locked; AWAITING_ROUTE keeps its
+ * name), the Accountant enters one cost per line, Sale draws the quote. RETURNED / CANCELLED / SUPERSEDED end a revision;
+ * a correction is a new revision.
+ */
+export const PRICING_REQUEST_STATUSES = [
+  "AWAITING_ROUTE",
+  "AWAITING_COST",
+  "COSTED",
+  "QUOTED",
+  "RETURNED",
   "CANCELLED",
-  "OTHER_CUSTOMER",
-  "SKU_INACTIVE",
+  "SUPERSEDED",
 ] as const;
-export type RequoteRefusal = (typeof REQUOTE_REFUSALS)[number];
+export type PricingRequestStatus = (typeof PRICING_REQUEST_STATUSES)[number];
+export const PRICING_REQUEST_STATUS_TONES = {
+  AWAITING_ROUTE: "warning",
+  AWAITING_COST: "warning",
+  COSTED: "positive",
+  QUOTED: "positive",
+  RETURNED: "danger",
+  CANCELLED: "neutral",
+  SUPERSEDED: "neutral",
+} as const satisfies Record<PricingRequestStatus, QuoteCostingTone>;
+/** The four steps of the status strip, in order (the ends RETURNED / CANCELLED / SUPERSEDED sit beside it). */
+export const PRICING_REQUEST_FLOW = [
+  "AWAITING_ROUTE",
+  "AWAITING_COST",
+  "COSTED",
+  "QUOTED",
+] as const satisfies readonly PricingRequestStatus[];
+/** BE `PricingRequestSource`. */
+export const PRICING_REQUEST_SOURCES = [
+  "QUOTE_REQUEST",
+  "REORDER",
+  "REQUOTE",
+  "MERGE",
+  "SUPPLEMENT",
+] as const;
+export type PricingRequestSource = (typeof PRICING_REQUEST_SOURCES)[number];
+/** Query `step` of `GET /pricing-requests`: ROUTING = AWAITING_ROUTE, COSTING = AWAITING_COST (§2.1). */
+export const PRICING_REQUEST_STEPS = ["ROUTING", "COSTING"] as const;
+export type PricingRequestStep = (typeof PRICING_REQUEST_STEPS)[number];
+/** `PricingRequestResponse.actions`: what the caller may do now (§2.2) — the BE decides, the FE only draws. */
+export const PRICING_REQUEST_ACTIONS = [
+  "CONFIRM_FEASIBILITY",
+  "RETURN_ROUTING",
+  "ENTER_COSTS",
+  "RETURN_COSTING",
+  "DRAW_QUOTE",
+  "REVISE",
+  "CANCEL",
+] as const;
+export type PricingRequestAction = (typeof PRICING_REQUEST_ACTIONS)[number];
+/** Field limits of the pricing request bodies (§2.5, §2.6, §2.7, §3.1). */
+export const PRICING_REQUEST_LIMITS = {
+  maxBatches: 20,
+  maxLines: 50,
+  maxCartons: 1_000_000,
+  salesNoteMax: 1000,
+  reasonMax: 500,
+  /** HOP-DONG-API-L6 §F(1): `belowMoqNote`. */
+  belowMoqNoteMax: 500,
+  /** §3.1 the coordinator's note at the confirmation. */
+  feasibilityNoteMax: 1000,
+  costNoteMax: 500,
+} as const;
 
 /** Step state of both progress trackers (BE `QuoteRequestProgress.State`, `OrderProgressSteps.State`). */
 export const PROGRESS_STEP_STATES = ["DONE", "CURRENT", "TODO", "SKIPPED"] as const;
 export type ProgressStepState = (typeof PROGRESS_STEP_STATES)[number];
-/** BE `QuoteRequestProgress.StepKey` (staff view, 7 steps). */
+/** BE `QuoteRequestProgress.StepKey` (staff view, 9 steps; HOP-DONG-API 18/12 §7). */
 export const QUOTE_REQUEST_PROGRESS_STEPS = [
   "SALES_REVIEW",
   "TECHNICAL_REVIEW",
+  "SALES_CONFIRM",
+  "ROUTING",
   "COSTING",
   "DRAFTING",
   "PRICE_REVIEW",

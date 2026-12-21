@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 
-import { breaksAscending } from "../../selectors";
+import { breaksAscending, singleBreakOf } from "../../selectors";
 import { CostSheetStateTag, DASH, MONO } from "../shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -19,27 +19,53 @@ const C = L.col;
 /** Layers a sheet's breaks follow, each once ("Khung riêng" when any break has the SKU's own band). */
 export const layersOf = (sheet: CostSheet) => [...new Set(sheet.breaks.map((b) => b.band.layer))];
 
+/** One cost per piece; an old per-SKU sheet lists its breaks ("Từ N thùng: cost"), read only. */
+function UnitCostCell({ sheet }: { sheet: CostSheet }) {
+  const single = singleBreakOf(sheet.breaks);
+  if (single) return <span className="tabular-nums">{formatMoney(single.unitCost, "VND")}</span>;
+  return (
+    <ul className="space-y-0.5 text-xs tabular-nums">
+      {breaksAscending(sheet.breaks).map((b) => (
+        <li key={b.minCartons}>
+          {L.breakLine(formatNumber(b.minCartons))}: {formatMoney(b.unitCost, "VND")}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
-  { key: "sku", header: C.sku, sortable: true, cell: (s) => <span className={MONO}>{s.sku}</span> },
-  { key: "customer", header: C.customer, cell: (s) => <span>{s.customerName ?? DASH}</span> },
+  {
+    key: "sku",
+    header: C.sku,
+    sortable: true,
+    cell: (s) => (
+      // Wide enough for a usual SKU on one line; a longer one wraps after a hyphen only, never inside a part.
+      <span className={`${MONO} block max-w-48 whitespace-normal`} title={s.sku}>
+        {s.sku}
+      </span>
+    ),
+  },
+  {
+    key: "customer",
+    header: C.customer,
+    cell: (s) => (
+      <span className="line-clamp-2 block max-w-40 whitespace-normal">
+        {s.customerName ?? DASH}
+      </span>
+    ),
+  },
   {
     key: "productType",
     header: C.productType,
     cell: (s) => <span className="text-ink-secondary">{s.productType?.name ?? DASH}</span>,
   },
   {
-    key: "breaks",
-    header: C.breaks,
-    cell: (s) => (
-      <ul className="space-y-0.5 text-xs tabular-nums">
-        {breaksAscending(s.breaks).map((b) => (
-          <li key={b.minCartons}>
-            {L.breakLine(formatNumber(b.minCartons))}: {formatMoney(b.unitCost, "VND")}
-          </li>
-        ))}
-      </ul>
-    ),
+    key: "pricingRequest",
+    header: C.pricingRequest,
+    cell: (s) => <span className={MONO}>{s.pricingRequestNumber ?? DASH}</span>,
   },
+  { key: "unitCost", header: C.unitCost, align: "right", cell: (s) => <UnitCostCell sheet={s} /> },
   {
     key: "validUntil",
     header: C.validUntil,
@@ -63,7 +89,9 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
     header: C.enteredAt,
     sortable: true,
     cell: (s) => (
-      <span className="text-ink-secondary tabular-nums">{formatDateTime(s.enteredAt)}</span>
+      <span className="text-ink-secondary tabular-nums" title={formatDateTime(s.enteredAt)}>
+        {formatDate(s.enteredAt)}
+      </span>
     ),
   },
 ];

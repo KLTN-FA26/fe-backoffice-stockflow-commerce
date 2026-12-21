@@ -20,6 +20,7 @@ import {
   passedBatches,
   passedBatchesText,
   planTotal,
+  scheduleMissing,
   sendBlockers,
   sendBlockersText,
   signOutcomeText,
@@ -302,5 +303,28 @@ describe("S06-3 — gửi hợp đồng cần cửa sổ giao đủ và không �
   it("đủ cửa sổ, không ở quá khứ → không có gì chặn", () => {
     const blockers = sendBlockers(of(batch(1, TODAY), batch(2, "2026-12-10")), TODAY);
     expect(sendBlockersText(blockers)).toBeNull();
+  });
+});
+
+describe("scheduleMissing — Lịch giao theo các ô đang sửa", () => {
+  const lines = [{ lineId: "L1", sku: "SKU-1", cartons: 10 }];
+  const batch = (day: string, cartons: string) => ({
+    windowStart: day,
+    windowEnd: day,
+    lines: [{ orderLineId: "L1", cartons }],
+  });
+
+  it("đủ ngày, có thùng, Σ đúng → 0", () => {
+    expect(
+      scheduleMissing(lines, [batch("2027-01-10", "4"), batch("2027-01-20", "6")], "2027-01-01"),
+    ).toBe(0);
+  });
+
+  it("đợt mới chưa ngày + 0 thùng → 2; ngày đã qua → 1; Σ lệch → thêm 1 mỗi dòng", () => {
+    expect(scheduleMissing(lines, [batch("2027-01-10", "10"), batch("", "0")], "2027-01-01")).toBe(
+      2,
+    );
+    expect(scheduleMissing(lines, [batch("2026-12-01", "10")], "2027-01-01")).toBe(1);
+    expect(scheduleMissing(lines, [batch("2027-01-10", "9")], "2027-01-01")).toBe(1);
   });
 });

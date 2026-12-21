@@ -1,27 +1,21 @@
 /**
- * Giá vốn & khung giá, Chờ giá vốn (ADR-0021; BE `CostSheetController`, `CostRequestController`, `MarginPolicyController`
- * margin-override, `SkuComparisonController`). File riêng, import thẳng `@/constants/labels-cost-sheet`. Nhãn 1–3 chữ.
+ * Giá vốn & khung giá (ADR-0021; BE `CostSheetController`, `MarginPolicyController` margin-override,
+ * `SkuComparisonController`). Từ 18/12/2026 giá vốn nhập theo yêu cầu xin giá, một giá một cái (nhãn của màn nhập:
+ * `labels-cost-pricing.ts`). File riêng, import thẳng `@/constants/labels-cost-sheet`. Nhãn 1–3 chữ.
  */
 
-/** Giới hạn BE: 1–10 mức (`CostSheet.MAX_BREAKS`), số thùng 1–1.000.000 (`CostBreak.MAX_CARTONS`), chữ ≤ 500. */
+/** Giới hạn BE: chữ ≤ 500, cộng trên vốn 0–1000 %. */
 export const COST_SHEET_LIMITS = {
-  breaksMax: 10,
-  minCartonsMax: 1_000_000,
-  /** Giá vốn VND nguyên; số JSON chỉ giữ chính xác 15 chữ số. */
-  unitCostDigitsMax: 15,
   textMax: 500,
   markupMax: 1000,
-  askCountsMax: 20,
   expiringDefaultDays: 30,
 } as const;
 
 export const COST_SHEET_LABELS = {
   pageTitle: "Giá vốn & khung giá",
   tabs: { sheets: "Đang dùng", expiring: "Sắp hết hạn" },
-  createTooltip: "Nhập giá vốn cho một SKU",
-  createDenied: "Chỉ Kế toán nhập giá vốn",
   emptyTitle: "Chưa có giá vốn",
-  emptyDescription: "Nhập từ hàng chờ",
+  emptyDescription: "Nhập theo yêu cầu",
   notFoundTitle: "Không tìm thấy giá vốn",
   notFoundDescription: "Giá vốn không tồn tại hoặc đường dẫn không hợp lệ.",
   forbiddenDescription: "Bạn không có quyền xem giá vốn.",
@@ -30,7 +24,8 @@ export const COST_SHEET_LABELS = {
     sku: "SKU",
     customer: "Khách hàng",
     productType: "Loại sản phẩm",
-    breaks: "Mức số thùng",
+    pricingRequest: "Yêu cầu xin giá",
+    unitCost: "Giá vốn / cái",
     validUntil: "Hiệu lực đến",
     state: "Trạng thái",
     layer: "Khung",
@@ -61,7 +56,9 @@ export const COST_SHEET_LABELS = {
     own: "Khung riêng",
     expiring: "Hết hạn trong",
     sku: "SKU",
+    request: "Yêu cầu xin giá",
   },
+  /** Một mức của bảng cũ theo SKU (chỉ đọc). */
   breakLine: (cartons: string) => `Từ ${cartons} thùng`,
   days: (n: string) => `${n} ngày`,
   inUse: "Đang dùng",
@@ -70,48 +67,9 @@ export const COST_SHEET_LABELS = {
   expiringWithin: "Trong",
 } as const;
 
-export const COST_SHEET_FORM_LABELS = {
-  createTitle: "Nhập giá vốn",
-  replaceTitle: "Nhập bảng mới",
-  sku: "SKU",
-  skuHint: "SKU riêng của khách",
-  validFrom: "Từ ngày",
-  validUntil: "Đến ngày",
-  validityHint: "Bỏ trống: theo chính sách",
-  breaks: "Mức số thùng",
-  minCartons: "Từ số thùng",
-  unitCost: "Giá vốn / cái (VND)",
-  addBreak: "Thêm mức",
-  removeBreak: (n: number) => `Xoá mức ${n}`,
-  breakLabel: (n: number) => `Mức ${n}`,
-  breakLimit: "Tối đa 10 mức.",
-  note: "Ghi chú",
-  copyFrom: "Chép từ mã khác",
-  copiedFrom: (sku: string) => `Đã chép từ ${sku}`,
-  copyEmpty: "Không có mã để chép",
-  copyRevised: "Mã được sửa",
-  copySameCustomer: "Cùng khách",
-  save: "Lưu giá vốn",
-  saved: "Đã lưu giá vốn.",
-  current: "Bảng hiện tại",
-  revisionSheet: "Bảng mã cũ",
-  useThese: "Dùng các mức này",
-  err: {
-    sku: "SKU chưa đúng (chữ, số, . _ -)",
-    breaksCount: "Cần 1 đến 10 mức",
-    minCartons: "Số thùng là số nguyên 1–1.000.000",
-    duplicate: "Hai mức trùng số thùng",
-    unitCost: "Giá vốn là số VND nguyên > 0, tối đa 15 chữ số",
-    digitsOnly: "Chỉ gõ chữ số (vd 1250)",
-    fromAfterToday: "Từ ngày không sau hôm nay",
-    untilBeforeToday: "Đến ngày không trước hôm nay",
-    untilBeforeFrom: "Đến ngày không trước từ ngày",
-    note: "Tối đa 500 ký tự",
-  },
-} as const;
-
 export const COST_SHEET_DETAIL_LABELS = {
-  breaksTitle: "Mức số thùng",
+  costTitle: "Giá vốn",
+  breaksTitle: "Mức số thùng (bảng cũ)",
   col: {
     minCartons: "Từ số thùng",
     unitCost: "Giá vốn",
@@ -123,6 +81,11 @@ export const COST_SHEET_DETAIL_LABELS = {
   facts: {
     customer: "Khách hàng",
     productType: "Loại sản phẩm",
+    pricingRequest: "Yêu cầu xin giá",
+    unitCost: "Giá vốn / cái",
+    floor: "Giá sàn",
+    suggested: "Giá đề xuất",
+    layer: "Khung",
     validity: "Hiệu lực",
     origin: "Nguồn",
     source: "Chép từ",
@@ -137,12 +100,14 @@ export const COST_SHEET_DETAIL_LABELS = {
     ENTERED: "Nhập giá vốn",
     EXTENDED: "Gia hạn",
     COPIED_FROM_PARENT: "Chép từ mã cũ",
+    REUSED: "Dùng lại",
     SUPERSEDED: "Bị thay",
     SET: "Đặt khung riêng",
     REMOVED: "Bỏ khung riêng",
   } as Readonly<Record<string, string>>,
   allBreaks: "Mọi mức",
   supersededNotice: "Bảng này đã được thay.",
+  closedNotice: "Bảng cũ theo SKU, chỉ đọc.",
   openActive: "Mở bảng đang dùng",
   overrideTitle: "Khung riêng",
   overrideBy: (name: string) => `Đặt bởi ${name}`,
@@ -152,7 +117,6 @@ export const COST_SHEET_DETAIL_LABELS = {
     override: "Đặt khung riêng",
     editOverride: "Sửa khung riêng",
     removeOverride: "Bỏ khung riêng",
-    replace: "Nhập bảng mới",
   },
   extendTitle: "Gia hạn giá vốn",
   extendDescription: "Giữ nguyên giá vốn, hiệu lực từ hôm nay theo chính sách.",
@@ -165,14 +129,13 @@ export const MARGIN_OVERRIDE_LABELS = {
   description: "Cộng trên giá vốn, áp cho SKU này.",
   min: "Cộng tối thiểu (%)",
   target: "Cộng đề xuất (%)",
-  perBreak: "Theo từng mức",
   reason: "Lý do",
   keepPrevious: "Giữ như bảng trước",
   keepPreviousHint: (min: string, target: string) => `Bảng trước: ${min}% – ${target}%`,
   save: "Lưu khung",
   saved: "Đã lưu khung riêng.",
   removeTitle: "Bỏ khung riêng",
-  removeDescription: "Các mức sẽ theo khung của loại sản phẩm hoặc mặc định.",
+  removeDescription: "Giá sẽ theo khung của loại sản phẩm hoặc mặc định.",
   removeConfirm: "Bỏ khung",
   removed: "Đã bỏ khung riêng.",
   err: {
@@ -190,6 +153,7 @@ export const COMPARISON_LABELS = {
   noDifference: "In giống mã cũ",
   differences: "Khác",
   lastSheet: "Giá vốn mã cũ",
+  perUnit: (cost: string) => `${cost} / cái`,
   noLastSheet: "Mã cũ chưa có giá vốn",
   plateSets: "Bộ khuôn mã cũ",
   expired: "Hết hạn",
@@ -207,13 +171,13 @@ export const COMPARISON_LABELS = {
 /** Stale answers: the screen reloaded, and says so whatever the BE wrote. */
 export const COST_STALE_MESSAGES: Readonly<Record<string, string>> = {
   OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác đổi, đã tải lại — kiểm tra rồi làm lại.",
-  COST_REQUEST_NOT_OPEN: "Yêu cầu này không còn mở, đã tải lại.",
+  PRICING_REQUEST_STATE_INVALID: "Yêu cầu không còn chờ giá vốn, đã tải lại.",
   COST_SHEET_NOT_FOUND: "Bảng không còn như trên màn, đã tải lại.",
 };
 
 /**
  * Refusals of the cost flow in Vietnamese. The BE throws these with an English sentence of its own and no bundle key
- * (`CostSheet`, `CostSheetService`, `CostRequestService`, `MarginPolicyService.putOverride` / `removeOverride`), so its
+ * (`CostSheet`, `CostSheetService`, `MarginPolicyService.putOverride` / `removeOverride`), so its
  * `message` is English and the screen says these instead.
  */
 export const COST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
@@ -225,4 +189,7 @@ export const COST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   MARGIN_POLICY_INVALID: "Khung giá chưa hợp lệ.",
   INVALID_QUOTE_TRANSITION: "Báo giá không còn ở bản nháp.",
   NOT_FOUND: "Không còn tìm thấy, đã tải lại.",
+  PRICING_COSTS_INCOMPLETE: "Cần giá vốn cho mọi dòng.",
+  COST_SHEET_VALIDITY_INVALID: "Hiệu lực chưa hợp lệ.",
+  PRICING_REQUEST_NOT_FOUND: "Không tìm thấy yêu cầu.",
 };

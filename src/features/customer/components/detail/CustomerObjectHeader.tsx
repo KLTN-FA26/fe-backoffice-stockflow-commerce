@@ -2,7 +2,12 @@
 
 import { FilePlus2, FileText } from "lucide-react";
 
-import { ADMIN_ROUTES, CUSTOMER_STATUS_BY_API, QUOTE_PERMISSIONS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  CUSTOMER_STATUS_BY_API,
+  PRICING_REQUEST_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+} from "@/constants";
 import { allowedCustomerActions, canChangeCustomerStatus } from "@/features/customer/lifecycle";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
@@ -26,7 +31,8 @@ export function CustomerObjectHeader({
   customer: Customer;
   can: (permission: PermissionCode) => boolean;
 }) {
-  const canQuote = customer.status === "ACTIVE" && can(QUOTE_PERMISSIONS.create);
+  // "Tạo báo giá" starts a pricing request for this customer (HOP-DONG-API 18/12 §2.4, §6.8).
+  const canQuote = customer.status === "ACTIVE" && can(PRICING_REQUEST_PERMISSIONS.create);
   const statusActions = allowedCustomerActions(customer.status, canChangeCustomerStatus(can));
   // Nút chính: tạo báo giá; khách bị khoá / đã đóng thì bước đưa khách về hoạt động
   const primaryStatus = canQuote
@@ -60,7 +66,7 @@ export function CustomerObjectHeader({
               <ActionTrigger
                 icon={FilePlus2}
                 label="Tạo báo giá"
-                href={ADMIN_ROUTES.quotes.createForCustomer(customer.customerId)}
+                href={ADMIN_ROUTES.pricingRequests.create({ customerId: customer.customerId })}
               />
             ) : primaryStatus ? (
               <CustomerStatusAction customer={customer} action={primaryStatus} />

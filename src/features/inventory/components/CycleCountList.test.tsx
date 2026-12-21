@@ -137,7 +137,7 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     renderInventory(<CycleCountList />);
     expect(await screen.findByRole("link", { name: "CC-ODD" })).toBeInTheDocument();
     expect(screen.getByText("FUTURE_SOURCE")).toBeInTheDocument();
-    expect(screen.getByTitle(/ON_HOLD/)).toBeInTheDocument();
+    expect(document.querySelector('[data-status="ON_HOLD"]')).not.toBeNull();
   });
 
   it("sends only the wire status of the filter and keeps it on the URL", async () => {

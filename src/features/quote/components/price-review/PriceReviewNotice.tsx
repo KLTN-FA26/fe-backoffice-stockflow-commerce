@@ -66,14 +66,18 @@ export function PriceReviewNotice({ quote }: { quote: Quote }) {
     case "PENDING":
       // Only while the quote itself says it waits (the BE keeps the flag on the quote); trust the quote's flag
       return quote.priceReviewPending ? (
+        // One line: who sent it and when, the deadline beside it.
         <Notice tone="info">
-          {N.pending(submittedBy, formatDateTime(review.submittedAt))}
-          {review.dueAt && (
-            <span className="mt-1 flex flex-wrap items-center gap-1.5">
-              {N.due(formatDateTime(review.dueAt))}
-              {isReviewOverdue(review) && <StatusTag tone="danger">{N.overdue}</StatusTag>}
-            </span>
-          )}
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            {N.pending(submittedBy, formatDateTime(review.submittedAt))}
+            {review.dueAt && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{N.due(formatDateTime(review.dueAt))}</span>
+                {isReviewOverdue(review) && <StatusTag tone="danger">{N.overdue}</StatusTag>}
+              </>
+            )}
+          </span>
         </Notice>
       ) : null;
     case "APPROVED":

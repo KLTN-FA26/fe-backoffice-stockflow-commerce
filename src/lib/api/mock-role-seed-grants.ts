@@ -6,7 +6,7 @@
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
-/** `SALES_STAFF` — 118 mã (V20270314000100 thu `product-products` / `product-variants` CREATE + UPDATE, docs 01 §2; đợt báo giá theo giá vốn: bỏ `catalog-customer-prices`, `sales-pricing-settings`, thêm `sales-cost-requests`, `sales-customer-history`). */
+/** `SALES_STAFF` — 116 mã (đợt xin giá 18/12, HOP-DONG-API §11: thêm yêu cầu xin giá, bỏ `sales-cost-requests`, `sales-quote-shipping-estimates`; chọn kho xuất về Điều phối) (V20270314000100 thu `product-products` / `product-variants` CREATE + UPDATE, docs 01 §2; đợt báo giá theo giá vốn: bỏ `catalog-customer-prices`, `sales-pricing-settings`, thêm `sales-cost-requests`, `sales-customer-history`). */
 const SALES_STAFF: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -85,9 +85,6 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "sales-contracts:CREATE",
   "sales-contracts:READ",
   "sales-contracts:UPDATE",
-  "sales-cost-requests:CREATE",
-  "sales-cost-requests:READ",
-  "sales-cost-requests:UPDATE",
   "sales-customer-history:READ",
   "sales-freight-budget-settings:READ",
   "sales-leads:READ",
@@ -102,14 +99,15 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "sales-order-holds:UPDATE",
   "sales-order-partial-shipments:UPDATE",
   "sales-order-shipping-warehouses:READ",
-  "sales-order-shipping-warehouses:UPDATE",
   "sales-orders:CREATE",
   "sales-orders:READ",
   "sales-orders:UPDATE",
   "sales-orders:VIEW_PAGE",
+  "sales-pricing-requests:CREATE",
+  "sales-pricing-requests:READ",
+  "sales-pricing-requests:UPDATE",
+  "sales-pricing-requests:VIEW_PAGE",
   "sales-quote-conversions:CREATE",
-  "sales-quote-shipping-estimates:CREATE",
-  "sales-quote-shipping-estimates:READ",
   "sales-quotes:CREATE",
   "sales-quotes:READ",
   "sales-quotes:UPDATE",
@@ -128,7 +126,7 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `SALES_MANAGER` — 149 mã (mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ; V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn thay bảng giá khách và cài đặt giá). */
+/** `SALES_MANAGER` — 148 mã (chốt 20/12: thu `production-pricing-routes`, bỏ `production-route-changes`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ; V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn thay bảng giá khách và cài đặt giá). */
 const SALES_MANAGER: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -245,9 +243,6 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "sales-contract-signatures:APPROVE",
   "sales-contract-terms:APPROVE",
   "sales-contracts:READ",
-  "sales-cost-requests:CREATE",
-  "sales-cost-requests:READ",
-  "sales-cost-requests:UPDATE",
   "sales-cost-sheets:READ",
   "sales-cost-sheets:VIEW_PAGE",
   "sales-customer-history-margins:READ",
@@ -265,11 +260,13 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "sales-orders:VIEW_PAGE",
   "sales-owner-change-requests:APPROVE",
   "sales-owner-change-requests:READ",
+  "sales-pricing-requests:CREATE",
+  "sales-pricing-requests:READ",
+  "sales-pricing-requests:UPDATE",
+  "sales-pricing-requests:VIEW_PAGE",
   "sales-producers:READ",
   "sales-producers:VIEW_PAGE",
   "sales-quote-price-approvals:APPROVE",
-  "sales-quote-shipping-estimates:CREATE",
-  "sales-quote-shipping-estimates:READ",
   "sales-quotes:READ",
   "sales-quotes:VIEW_PAGE",
   "sales-workload:READ",
@@ -281,8 +278,9 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `PRODUCTION_COORDINATOR` — 40 mã (V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn). */
+/** `PRODUCTION_COORDINATOR` — 47 mã (chốt 20/12: bỏ `production-route-changes`; V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn; `address-suggestions:READ` cho ai thêm / sửa đơn vị sản xuất — địa chỉ chọn từ gợi ý Goong). */
 const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
+  "address-suggestions:READ",
   "assistant-conversations:CREATE",
   "assistant-conversations:READ",
   "assistant-conversations:VIEW_PAGE",
@@ -307,6 +305,9 @@ const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "production-plate-sets:READ",
   "production-plate-sets:UPDATE",
   "production-plate-sets:VIEW_PAGE",
+  "production-pricing-routes:READ",
+  "production-pricing-routes:UPDATE",
+  "production-pricing-routes:VIEW_PAGE",
   "production-schedule:READ",
   "production-schedule:VIEW_PAGE",
   "sales-cost-sheets:READ",
@@ -315,8 +316,11 @@ const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "sales-margin-policies:VIEW_PAGE",
   "sales-order-delivery-batches:READ",
   "sales-order-shipping-warehouses:READ",
+  "sales-order-shipping-warehouses:UPDATE",
   "sales-orders:READ",
   "sales-orders:VIEW_PAGE",
+  "sales-pricing-requests:READ",
+  "sales-pricing-requests:VIEW_PAGE",
   "sales-producers:CREATE",
   "sales-producers:READ",
   "sales-producers:UPDATE",

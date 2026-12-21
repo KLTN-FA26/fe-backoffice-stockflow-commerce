@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ADMIN_ROUTES } from "@/constants";
 import { CHAT_PROJECT_LABELS as L } from "@/constants/chat-projects";
 
 import { conversation, CUSTOMER_ID, customerText } from "../__fixtures__/chat";
@@ -84,7 +85,7 @@ describe("project chat", () => {
       latestProjectStatus({ ...base, cardKind: "QUOTE", status: "SENT", number: "QT-1" }),
     ).not.toContain(L.unknownStatus);
   });
-  it("quick picker opens the existing quote form with project and carton lines", async () => {
+  it("quick picker opens the pricing request create screen with the customer and the SKUs picked", async () => {
     mockApi("SALES_STAFF", { get: { [projectsPath]: () => [project] } });
     renderScreen(<QuickQuotePicker conversation={conv} allowed />, "SALES_STAFF");
     const user = userEvent.setup();
@@ -94,15 +95,11 @@ describe("project chat", () => {
       "12",
     );
     await user.click(screen.getByRole("button", { name: L.continue }));
-    await waitFor(() => expect(push).toHaveBeenCalled());
-    const href = String(push.mock.calls[0]?.[0]);
-    expect(
-      JSON.parse(new URL(href, "http://local").searchParams.get("quickQuote") ?? "{}"),
-    ).toEqual({
-      customerId: CUSTOMER_ID,
-      projectId: "p1",
-      lines: [{ sku: "LY-XANH", cartons: 12 }],
-    });
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        ADMIN_ROUTES.pricingRequests.create({ customerId: CUSTOMER_ID, skus: ["LY-XANH"] }),
+      ),
+    );
   });
   it("each design row shows its preview (alt = design name), its SKU and a labelled carton box", async () => {
     mockApi("SALES_STAFF", { get: { [projectsPath]: () => [project] } });

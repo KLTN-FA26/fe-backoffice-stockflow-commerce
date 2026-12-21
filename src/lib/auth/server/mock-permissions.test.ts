@@ -68,7 +68,8 @@ describe("explicit mock permission responses", () => {
     const queue = CANCELLATION_REQUEST_PERMISSIONS.read;
     // BE PR #317 (V20261124000650): lịch giao `sales-order-delivery-batches:READ` cho mọi vai đọc hợp đồng và vai release
     const schedule = ORDER_DELIVERY_BATCH_PERMISSIONS.read;
-    // 4B-7 (PermissionMatrixTest): `sales-order-shipping-warehouses` READ + UPDATE cho SALES_STAFF + SYSTEM_ADMIN
+    // 4B-7 (PermissionMatrixTest) đổi theo HOP-DONG-API §11 (18/12): UPDATE (chọn kho xuất, giữ hàng) sang Điều phối sản
+    // xuất + SYSTEM_ADMIN; SALES_STAFF chỉ còn READ
     const shipping = Object.values(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS);
     const sales = [
       ORDER.viewPage,
@@ -83,7 +84,7 @@ describe("explicit mock permission responses", () => {
       CREDIT.read,
       queue,
       schedule,
-      ...shipping,
+      ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.read,
       // Seed BE (vòng kiểm 3, S1 — Sale nhận đúng quyền của SALES_STAFF): tạo / sửa đơn và đổi địa chỉ giao của đơn
       ORDER.create,
       "sales-orders:UPDATE",
@@ -137,6 +138,7 @@ describe("explicit mock permission responses", () => {
     expect(orderScope("USER-COORD-01")).not.toContain(CREDIT.approve);
     expect(orderScope("USER-SALE-01")).not.toContain(ORDER.release);
     expect(orderScope("USER-SALE-01")).not.toContain(CREDIT.approve);
+    expect(orderScope("USER-SALE-01")).not.toContain(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update);
     // Quyền không thuộc đơn bán của develop vẫn giữ (kho xuất của Coordinator, NCC của Accountant)
     expect(mockSessionPermissions("USER-COORD-01", []).permissions).toContain(
       FULFILLMENT_PICK_PERMISSIONS.read,

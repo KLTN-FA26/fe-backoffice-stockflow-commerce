@@ -251,12 +251,6 @@ const settlementDtoSchema = z.object({
   /** WF-05 Q-2 (BE G2): lô bên vận chuyển hoàn về / thất lạc mà lần tính này đóng (`SHIPMENT_RETURNED`); null với loại khác. */
   shipmentId: z.string().nullish(),
   /**
-   * WF-05 Q-19 (BE G2 follow-up): phần của `closed` là phí vận chuyển được miễn, đồng nguyên. SHIPMENT_RETURNED: phí theo
-   * tỷ lệ giá trị hàng của lô trên giá trị hàng của đơn, hoặc toàn bộ phần còn lại khi đơn kết thúc không giao được gì;
-   * REMAINDER_CLOSED: phần còn lại khi lần đóng đó kết thúc đơn mà không giao được gì; 0 / vắng với loại khác, BE cũ.
-   */
-  shippingFeeWaived: z.number().nullish(),
-  /**
    * Audit r3 LM-3 (BE r3a `carriedToFee`): REMAINDER_CLOSED — phần các đợt trả trước khi giao của lô bị đóng cả lô còn phải
    * trả trên giá trị hàng đã đóng (phần phí khuôn, phí vận chuyển), chuyển sang khoản phí `feeItemId`, đến hạn từ ngày đóng.
    * Nằm trong `reduced`, phải trả cạnh `feeOwed`. 0 / vắng với loại khác, BE cũ.

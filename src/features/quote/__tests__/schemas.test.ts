@@ -5,7 +5,6 @@ import { toQuoteBody, toQuoteFormValues } from "../form-body";
 import { quoteFormSchema } from "../form-schemas";
 import { quoteDtoSchema, quotePageDtoSchema } from "../schemas";
 import { lineAmount, previewTotals, tierPrice } from "../selectors";
-import { PROJECT_ID } from "./project-picker";
 
 describe("quote DTO (BE QuoteResponse, seed QT-20261120-9001)", () => {
   it("parses the real shape; omitted nulls read as null", () => {
@@ -63,49 +62,36 @@ describe("TC-F03-02 — line amount and totals", () => {
   });
 });
 
-describe("quote form → BE body", () => {
+describe("quote form → BE body (EditQuote, HOP-DONG-API 2026-12-18 §6.2)", () => {
   const base = {
-    customerId: QUOTE_ACCEPTED.customerId,
-    projectId: PROJECT_ID,
     validUntil: "2099-12-31",
-    requestedDeliveryDate: "",
     terms: "",
-    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", cartonPrice: "1200000", tiers: [] }],
+    lines: [{ lineId: "L1", sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", cartonPrice: "1200000" }],
     plateFees: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", amount: "1500000" }],
   };
 
-  it("F3: the carton price goes to the BE as `cartonPrice`; plate fee sent with its sku and amount", () => {
+  it("one carton price per line by lineId; plate fee sent with its sku and amount; nothing else", () => {
     const body = toQuoteBody(quoteFormSchema.parse(base));
-    // VC-10 (HOP-DONG-API shipping-fee §1.2): one batch by default, its split always sent.
-    expect(body.lines).toEqual([
-      { sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: 60, cartonPrice: 1_200_000, batchCartons: [60] },
-    ]);
+    expect(body.lines).toEqual([{ lineId: "L1", cartonPrice: 1_200_000 }]);
     expect(body.fees).toEqual([
       { kind: "PLATE_FEE", sku: "LY-GIAY-DEMO-12OZ-XANH", amount: 1500000 },
     ]);
+    for (const gone of ["customerId", "projectId", "plannedDeliveryBatches", "deliveryAddressId"])
+      expect(body).not.toHaveProperty(gone);
+    expect(body.fees).not.toContainEqual(expect.objectContaining({ kind: "SHIPPING_FEE" }));
   });
 
-  it("ADR-0021: a blank carton price is allowed (the BE saves the band's suggestion) and sends no price", () => {
+  it("the carton price is required (EditQuote `cartonPrice` NotNull)", () => {
     const result = quoteFormSchema.safeParse({
       ...base,
       lines: [{ ...base.lines[0], cartonPrice: "" }],
     });
-    expect(result.success).toBe(true);
-    const line = result.success ? toQuoteBody(result.data).lines[0] : undefined;
-    expect(line).not.toHaveProperty("cartonPrice");
-    expect(line).not.toHaveProperty("tiers");
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "lines.0.cartonPrice",
+    ]);
   });
 
-  it("a SKU appears on one line only; the shipping fee is no longer typed (VC-1)", () => {
-    const result = quoteFormSchema.safeParse({ ...base, lines: [base.lines[0], base.lines[0]] });
-    const paths = result.error?.issues.map((issue) => issue.path.join(".")) ?? [];
-    expect(paths).toEqual(expect.arrayContaining(["lines.1.sku"]));
-    expect(toQuoteBody(quoteFormSchema.parse(base)).fees).not.toContainEqual(
-      expect.objectContaining({ kind: "SHIPPING_FEE" }),
-    );
-  });
-
-  describe("giá một thùng (F3) và bậc giá cũ", () => {
+  describe("giá một thùng (F3)", () => {
     const issuesOf = (line: object) =>
       quoteFormSchema
         .safeParse({ ...base, lines: [{ ...base.lines[0], ...line }] })
@@ -124,108 +110,56 @@ describe("quote form → BE body", () => {
         ["lines.0.cartonPrice", expect.stringContaining("≥ 1")],
       ]);
     });
-    it("dòng cũ giữ bậc giá khi chưa nhập giá thùng; dưới bậc đầu → lỗi ở ô giá", () => {
-      const legacy = {
-        cartonPrice: "",
-        cartons: "10",
-        tiers: [{ minQuantity: "20", unitPrice: "1000" }],
-      };
-      expect(issuesOf(legacy)).toEqual([
-        ["lines.0.cartonPrice", expect.stringContaining("20 thùng")],
-      ]);
-      expect(issuesOf({ ...legacy, cartons: "25" })).toEqual([]);
-      const body = toQuoteBody(
-        quoteFormSchema.parse({ ...base, lines: [{ ...base.lines[0], ...legacy, cartons: "25" }] }),
-      );
-      expect(body.lines[0]).toEqual(
-        expect.objectContaining({ tiers: [{ minQuantity: 20, unitPrice: 1000 }] }),
-      );
-      expect(body.lines[0]).not.toHaveProperty("cartonPrice");
+  });
+
+  it("sửa báo giá cũ nhiều bậc: ô giá trống, phải định giá lại; báo giá một giá đọc lại giá thùng", () => {
+    const legacy = toQuoteFormValues(quoteDtoSchema.parse(QUOTE_DRAFT_PLATE_UNPRICED));
+    expect(legacy.lines[0]).toMatchObject({
+      lineId: QUOTE_DRAFT_PLATE_UNPRICED.lines[0]?.id,
+      cartonPrice: "",
     });
-    it("nhập giá thùng trên dòng cũ thì thay hết bậc giá", () => {
-      const body = toQuoteBody(
-        quoteFormSchema.parse({
-          ...base,
-          lines: [
-            {
-              ...base.lines[0],
-              cartonPrice: "900000",
-              tiers: [{ minQuantity: "20", unitPrice: "1000" }],
-            },
-          ],
-        }),
-      );
-      expect(body.lines[0]).toEqual(expect.objectContaining({ cartonPrice: 900_000 }));
-      expect(body.lines[0]).not.toHaveProperty("tiers");
-    });
+    const single = toQuoteFormValues(
+      quoteDtoSchema.parse({
+        ...QUOTE_DRAFT_PLATE_UNPRICED,
+        lines: [
+          { ...QUOTE_DRAFT_PLATE_UNPRICED.lines[0], tiers: [{ minQuantity: 60, unitPrice: 1150 }] },
+        ],
+      }),
+    );
+    expect(single.lines[0]?.cartonPrice).toBe("1150000");
   });
 });
 
-describe("QF — số đợt giao dự kiến; tỉnh / thành chỉ đọc từ BE (HOP-DONG-API-2 §C1)", () => {
-  const base = {
-    customerId: QUOTE_ACCEPTED.customerId,
-    projectId: PROJECT_ID,
-    validUntil: "2099-12-31",
-    requestedDeliveryDate: "",
-    terms: "",
-    lines: [{ sku: "LY-GIAY-DEMO-12OZ-XANH", cartons: "60", cartonPrice: "1200000", tiers: [] }],
-    plateFees: [],
-    plannedDeliveryBatches: "1",
-  };
-  const issuesOf = (patch: object) =>
-    quoteFormSchema
-      .safeParse({ ...base, ...patch })
-      .error?.issues.map((issue) => issue.path.join(".")) ?? [];
-
-  it("DTO đọc ba trường khi BE gửi, vắng (BE cũ / chưa đặt) thì là null", () => {
+describe("số đợt, tỉnh / thành, yêu cầu giá — chỉ đọc từ BE (§6.7)", () => {
+  it("DTO đọc các trường khi BE gửi, vắng (BE cũ / chưa đặt) thì là null / rỗng", () => {
     const withPlan = quoteDtoSchema.parse({
       ...QUOTE_ACCEPTED,
       plannedDeliveryBatches: 3,
       deliveryProvinceCode: "79",
       deliveryProvinceName: "Thành phố Hồ Chí Minh",
+      pricingRequest: { id: "pr1", requestNumber: "YCG-1", revisionNo: 2, status: "COSTED" },
+      batchesFixed: true,
     });
     expect(withPlan).toMatchObject({
       plannedDeliveryBatches: 3,
       deliveryProvinceCode: "79",
-      deliveryProvinceName: "Thành phố Hồ Chí Minh",
+      pricingRequest: { id: "pr1", revisionNo: 2, pendingRevision: null },
+      batchesFixed: true,
     });
     const without = quoteDtoSchema.parse(QUOTE_ACCEPTED);
-    expect(without.plannedDeliveryBatches).toBeNull();
-    expect(without.deliveryProvinceCode).toBeNull();
-    expect(without.deliveryProvinceName).toBeNull();
+    expect([without.plannedDeliveryBatches, without.pricingRequest]).toEqual([null, null]);
+    expect([without.batchAmounts, without.batchesFixed]).toEqual([[], false]);
   });
 
-  it("số đợt từ 1 đến 20; 0, 21, chữ và trống bị chặn (VC-10: luôn có số đợt)", () => {
-    expect(issuesOf({ plannedDeliveryBatches: "1" })).toEqual([]);
-    // 60 cartons over 20 batches: every batch keeps 3 cartons (§1.2 rule 3).
-    expect(issuesOf({ plannedDeliveryBatches: "20" })).toEqual([]);
-    for (const bad of ["0", "21", "2a", ""])
-      expect(issuesOf({ plannedDeliveryBatches: bad })).toEqual(["plannedDeliveryBatches"]);
-  });
-
-  it("form không có ô tỉnh / thành: schema strict từ chối trường tỉnh", () => {
-    expect(issuesOf({ deliveryProvinceCode: "79", deliveryProvinceName: "TP HCM" })).toEqual([""]);
-  });
-
-  it("body gửi BE: số đợt luôn có (VC-10); không bao giờ gửi tỉnh (BE lấy từ địa chỉ giao)", () => {
-    const body = toQuoteBody(quoteFormSchema.parse({ ...base, plannedDeliveryBatches: "3" }));
-    expect(body.plannedDeliveryBatches).toBe(3);
-    expect(body).not.toHaveProperty("deliveryProvinceCode");
-    expect(body).not.toHaveProperty("deliveryProvinceName");
-    const empty = toQuoteBody(quoteFormSchema.parse(base));
-    expect(empty.plannedDeliveryBatches).toBe(1);
-  });
-
-  it("sửa báo giá: form đọc lại số đợt, không mang tỉnh đã lưu vào form", () => {
-    const quote = quoteDtoSchema.parse({
-      ...QUOTE_DRAFT_PLATE_UNPRICED,
-      plannedDeliveryBatches: 2,
-      deliveryProvinceCode: "01",
-      deliveryProvinceName: "Thành phố Hà Nội",
-    });
-    const values = toQuoteFormValues(quote);
-    expect(values).toMatchObject({ plannedDeliveryBatches: "2" });
-    expect(values).not.toHaveProperty("deliveryProvinceCode");
-    expect(values).not.toHaveProperty("deliveryProvinceName");
+  it("form sửa không mang số đợt, tỉnh hay địa chỉ", () => {
+    const values = toQuoteFormValues(
+      quoteDtoSchema.parse({
+        ...QUOTE_DRAFT_PLATE_UNPRICED,
+        plannedDeliveryBatches: 2,
+        deliveryProvinceCode: "01",
+      }),
+    );
+    for (const gone of ["plannedDeliveryBatches", "deliveryProvinceCode", "deliveryAddressId"])
+      expect(values).not.toHaveProperty(gone);
   });
 });

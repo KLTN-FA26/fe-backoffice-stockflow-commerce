@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { costErrorMessage, costSheetFieldErrors } from "@/features/cost-sheet/errors";
+import { costEntryFieldErrors, costErrorMessage } from "@/features/cost-sheet/errors";
 import { customerHistoryErrorMessage } from "@/features/customer-history/errors";
 import { marginErrorMessage } from "@/features/margin-policy/errors";
 import { plateSetFieldErrors } from "@/features/plate-set/errors";
@@ -31,11 +31,13 @@ describe("English refusals of the quote round never reach the screen", () => {
     expect(english(text)).toBe(false);
   });
 
-  it("the sku field error of a cost sheet save is Vietnamese", () => {
-    const [field] = costSheetFieldErrors(
-      new ApiError(404, "CUSTOMER_SKU_NOT_FOUND", "Customer SKU NO-SUCH-SKU-XYZ not found"),
+  it("a line field error of a cost entry is Vietnamese", () => {
+    const [field] = costEntryFieldErrors(
+      new ApiError(400, "VALIDATION_FAILED", "Validation failed", {
+        "lines[0].unitCost": "must be greater than or equal to 1",
+      }),
     );
-    expect(field?.path).toBe("sku");
+    expect(field?.path).toBe("lines.0.unitCost");
     expect(english(field?.message ?? "")).toBe(false);
   });
 

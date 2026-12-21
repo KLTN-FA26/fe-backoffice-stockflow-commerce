@@ -19,7 +19,7 @@ interface ReleaseWarehouseFieldProps {
   onChange: (warehouseId: string) => void;
   /** Lỗi của ô (zod hoặc 400 `warehouseId` của BE). */
   error: string | undefined;
-  /** Kho Sale đã chọn cho đơn (docs 17 BR-22: mỗi đơn đúng một kho xuất) — hiện dạng chữ, không bắt chọn lại. */
+  /** Kho xuất đã chọn cho đơn (docs 17 BR-22: mỗi đơn đúng một kho xuất) — hiện dạng chữ, không bắt chọn lại. */
   chosenWarehouseId?: string | null;
   /** Tên kho BE kèm sẵn trên đơn (nếu có) — dùng thay cho tra danh mục kho. */
   chosenWarehouseName?: string | null;

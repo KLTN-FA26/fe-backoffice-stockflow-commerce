@@ -39,17 +39,23 @@ export function DeliveryScheduleEditor({
   form,
   lines,
   plannedBatches,
+  requestedBatches,
   suggestedDates = [],
   prefilled,
+  onDateRejected,
 }: {
   form: UseFormReturn<ContractFormValues>;
   lines: readonly Order["lines"][number][];
   /** CT2: the quote's planned delivery batches (E-BO5) — a mismatch with the rows is warned, never blocked. */
   plannedBatches?: number | null;
+  /** Chốt 21/12: the pricing request's batch count (`requestedBatchCount`) — compared instead of the quote's plan. */
+  requestedBatches?: number | null;
   /** `ContractView.suggestedDeliveryDates`: đợt i gợi ý ngày i. */
   suggestedDates?: readonly string[];
   /** Đợt vừa được điền ngày gợi ý (chưa ai sửa) — đánh dấu "gợi ý, kiểm lại". */
   prefilled?: ReadonlySet<number>;
+  /** Ô ngày của đợt `key` còn chữ gõ chưa nhận được (`focus` về ô đó) hoặc hết (`null`). */
+  onDateRejected?: (key: string, focus: (() => void) | null) => void;
 }) {
   const { control, register, formState } = form;
   const batches = useFieldArray({ control, name: "deliverySchedule" });
@@ -59,7 +65,10 @@ export function DeliveryScheduleEditor({
   const today = toLocalIsoDate(new Date().toISOString());
   const errors = formState.errors.deliverySchedule;
   const listError = errors?.root?.message ?? errors?.message;
-  const mismatch = editedBatchPlanMismatch(plannedBatches, batches.fields.length);
+  const mismatch =
+    requestedBatches != null
+      ? editedBatchPlanMismatch(requestedBatches, batches.fields.length, true)
+      : editedBatchPlanMismatch(plannedBatches, batches.fields.length);
 
   return (
     <fieldset className="min-w-0 space-y-3">
@@ -106,6 +115,7 @@ export function DeliveryScheduleEditor({
                   index={i}
                   today={today}
                   suggestedDay={prefilled?.has(i) ? (suggestedDates[i] ?? null) : null}
+                  onRejectedChange={(focus) => onDateRejected?.(field.id, focus)}
                 />
               </div>
               {batches.fields.length > 1 && (

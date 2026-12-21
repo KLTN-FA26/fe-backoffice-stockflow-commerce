@@ -1,7 +1,5 @@
 "use client";
 
-import { History } from "lucide-react";
-
 import { CUSTOMER_HISTORY_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
 import {
   CUSTOMER_HISTORY_LABELS,
@@ -13,7 +11,6 @@ import { useCustomerSkus } from "@/lib/references/customer-skus";
 import { HeaderMultiOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
-import { EmptyState } from "@/components/shared/EmptyState";
 
 import { useCustomerHistory } from "../queries";
 import { neverSold, skuOptions } from "../selectors";
@@ -57,13 +54,7 @@ export function CustomerHistoryCard({
       canReadSkus={can(VARIANT_PERMISSIONS.read)}
     />
   );
-  return titled ? (
-    <DetailSection title={L.card} icon={History}>
-      {content}
-    </DetailSection>
-  ) : (
-    content
-  );
+  return titled ? <DetailSection title={L.card}>{content}</DetailSection> : content;
 }
 
 function CustomerHistoryContent({
@@ -96,7 +87,9 @@ function CustomerHistoryContent({
   if (query.isPending) return <HistorySkeleton />;
   if (query.isError) return <HistoryError error={query.error} retry={() => void query.refetch()} />;
   const history = query.data;
-  if (filter.skus.length === 0 && neverSold(history)) return <EmptyState title={L.empty} />;
+  // Never sold: one line, as the orders tables say "nothing yet" - not a tall dashed box.
+  if (filter.skus.length === 0 && neverSold(history))
+    return <p className="text-ink-tertiary text-[0.8125rem]">{L.empty}</p>;
 
   const skuFilter = (
     <HeaderMultiOptionFilter

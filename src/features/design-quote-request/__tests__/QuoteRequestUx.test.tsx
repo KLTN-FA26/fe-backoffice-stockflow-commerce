@@ -1,4 +1,4 @@
-/** Rà UI WF-02 2026-11-27 (bo-01 … bo-05): "Đã chờ", nút "Lập báo giá" trên dòng, link tên dự án, header không UUID. */
+/** Rà UI WF-02 2026-11-27 (bo-01 … bo-05): "Đã chờ", nút "Chốt yêu cầu" trên dòng, link tên dự án, header không UUID. */
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -66,7 +66,7 @@ describe("waitingOf", () => {
 });
 
 describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
-  it("shows how long an open request has waited, and 'Lập báo giá' on the row", async () => {
+  it("shows how long an open request has waited, and 'Chốt yêu cầu' on the row", async () => {
     const name = "Bộ ly Tết in logo — bản dài để thử cắt chữ";
     mockApi("SALES_STAFF", {
       get: {
@@ -77,7 +77,7 @@ describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     const waited = await screen.findByText("Đã chờ 3 ngày");
     expect(waited.className).toContain("text-danger");
-    expect(screen.getByRole("button", { name: `Lập báo giá — ${name}` })).toBeEnabled();
+    expect(screen.getByRole("button", { name: `Chốt yêu cầu — ${name}` })).toBeEnabled();
   });
 
   it("the project name links to the request page", async () => {
@@ -90,7 +90,7 @@ describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
     expect(screen.getByText("Đã chờ 5 giờ")).toBeInTheDocument();
   });
 
-  it("project request page: no raw id in the header, 'Lập báo giá' is the main button", async () => {
+  it("project request page: no raw id in the header, 'Chốt yêu cầu' is the main button", async () => {
     mockApi("SALES_STAFF", {
       get: {
         "/design-project-quote-requests": () => bePage([projectRequest()]),
@@ -108,7 +108,7 @@ describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
     expect(await screen.findByRole("heading", { name: "Bộ ly Tết" })).toBeInTheDocument();
     expect(screen.queryByText(/0q000000/)).toBeNull();
     expect(screen.getByLabelText("Yêu cầu gửi ngày 22/11/2026")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Lập báo giá — Bộ ly Tết" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Chốt yêu cầu — Bộ ly Tết" })).toBeEnabled();
     expect(await screen.findByText("Chưa có ảnh xem trước")).toBeInTheDocument();
   });
 });

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 
 import { buildOrderColumns } from "./order-list/columns";
 import {
+  ALL_COLUMNS,
   COLUMN_LABELS,
   DEFAULT_COLUMNS,
   FILTER_LABELS,
@@ -25,7 +26,7 @@ import { buildSummaryItems } from "./order-list/summary";
 import { useOrderListState } from "./order-list/useOrderListState";
 import { OrderPermissionGate } from "./OrderPermissionGate";
 
-const COLUMN_OPTIONS = DEFAULT_COLUMNS.filter((c) => c !== "actions").map((c) => ({
+const COLUMN_OPTIONS = ALL_COLUMNS.filter((c) => c !== "actions").map((c) => ({
   label: COLUMN_LABELS[c] ?? c,
   value: c,
 }));

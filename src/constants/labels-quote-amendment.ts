@@ -98,7 +98,6 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   orderTotal: "Tổng đơn",
   shippingFee: "Phí vận chuyển",
   plateFeeRemoved: "bỏ phí khuôn",
-  addSku: "Thêm SKU",
   remove: "Bỏ dòng",
   restore: "Giữ lại",
   removedTitle: "Dòng bỏ khỏi đơn khi khách chấp nhận",
@@ -107,8 +106,7 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   lineBefore: (cartons: string, price: string) => `Trên đơn: ${cartons} thùng · ${price}/cái`,
   totalsBeforeTitle: "Đơn trước bổ sung",
   totalsAfterHint: "Sau bổ sung: xem tạm tính bên dưới.",
-  editorHint:
-    "Mọi dòng của đơn đều ở đây: đổi số thùng hoặc giá để đổi dòng, bỏ dòng (giữ lại được), hoặc thêm SKU mới của dự án.",
+  editorHint: "Dòng giữ bỏ được",
   amendmentsTitle: "Báo giá bổ sung đã áp vào đơn",
   amendmentsNone: "Chưa có báo giá bổ sung.",
   amendmentRow: (number: string, revision: number | null) =>
@@ -119,8 +117,8 @@ export const QUOTE_SUPPLEMENT_LABELS = {
     ORDER_CANCELLED: "Đơn đã huỷ: không lập báo giá bổ sung được.",
     CONTRACT_CUSTOMER_SIGNED: "Khách đã ký hợp đồng của đơn: thay đổi bây giờ là một đơn mới.",
     CONTRACT_SIGNED: "Hợp đồng của đơn đã ký: thay đổi bây giờ là một đơn mới.",
-    ORDER_WITHOUT_SHIPPING_PLAN:
-      "Đơn có dòng thiếu số thùng hoặc phụ phí vận chuyển: báo giá bổ sung không tính lại phí vận chuyển được.",
+    // HOP-DONG-API-L6 A + C: chỉ còn báo khi dòng không có số thùng
+    ORDER_WITHOUT_SHIPPING_PLAN: "Đơn có dòng thiếu số thùng: chưa lập báo giá bổ sung được.",
   } satisfies Record<SupplementRefusalReason, string>,
   lineReasons: {
     USE_CHANGE: "SKU này đã có trên đơn: hãy đổi dòng đó thay vì thêm mới.",

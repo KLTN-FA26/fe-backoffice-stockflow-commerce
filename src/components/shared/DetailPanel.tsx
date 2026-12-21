@@ -45,19 +45,15 @@ export function DetailPanel({
         <div className="flex min-w-0 items-center gap-2">
           {step !== undefined && <SectionStep step={step} />}
           <div className="min-w-0">
-            <h2
-              className={cn(
-                "font-semibold",
-                // A numbered form section (kế hoạch 2): larger, brand-tinted title so the eye stops at each part.
-                step !== undefined ? "text-accent-text text-base" : "text-ink-primary text-sm",
-              )}
-            >
+            {/* One section-title pattern across pages: 14px/600 ink, the count as "Tên (n)"; the step number badge marks a
+                numbered form section. */}
+            <h2 className="text-ink-primary text-sm font-semibold">
               {title}
-              {/* A real space before the count: without it the heading reads "Dòng hàng1" (vòng kiểm 3 S8) */}
+              {/* A real space before the count, outside the span: the heading reads "Dòng hàng (1)", not "Dòng hàng(1)" */}
               {count !== undefined && (
                 <>
                   {" "}
-                  <span className="text-ink-tertiary ml-1 font-normal tabular-nums">{count}</span>
+                  <span className="text-ink-tertiary font-normal tabular-nums">{`(${count})`}</span>
                 </>
               )}
             </h2>
@@ -114,9 +110,12 @@ export function Fact({
   mono = false,
   strong = false,
   wide = false,
+  span = 1,
   children,
 }: {
   label: string;
+  /** Columns taken on the 4-column grid (`rowFillSpans`), so the last row is full and holds no lone cell. */
+  span?: 1 | 2 | 3 | 4;
   mono?: boolean;
   /** Giá trị nổi bật (tổng tiền): chữ lớn hơn một bậc, đậm. */
   strong?: boolean;
@@ -125,7 +124,15 @@ export function Fact({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("min-w-0 space-y-1", wide && "col-span-full")}>
+    <div
+      className={cn(
+        "min-w-0 space-y-1",
+        wide && "col-span-full",
+        span === 2 && "lg:col-span-2",
+        span === 3 && "sm:col-span-2 lg:col-span-3",
+        span === 4 && "col-span-full",
+      )}
+    >
       <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
       <dd
         className={cn(

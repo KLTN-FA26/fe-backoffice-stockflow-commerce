@@ -21,7 +21,9 @@ export function ScheduleEmpty({
   description: string;
   onClearFilters: () => void;
 }) {
-  if (!filtered) return <EmptyState className="py-8" title={title} description={description} />;
+  // One line when the copy has no description (empty states stay short).
+  if (!filtered)
+    return <EmptyState className="py-8" title={title} description={description || undefined} />;
   return (
     <EmptyState
       className="py-8"

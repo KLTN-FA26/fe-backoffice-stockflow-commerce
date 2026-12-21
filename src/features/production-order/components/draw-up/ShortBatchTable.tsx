@@ -23,7 +23,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { Button } from "@/components/ui/button";
 
-import { formatWindow, shortId } from "../parts";
+import { formatWindow } from "../parts";
 
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -46,6 +46,7 @@ export function ShortBatchTable({
   empty,
   headerFilters,
   stickyHeader,
+  reserveActions = false,
 }: {
   batches: ShortDeliveryBatch[];
   onOpen?: (batch: ShortDeliveryBatch) => void;
@@ -55,6 +56,8 @@ export function ShortBatchTable({
   headerFilters?: Partial<Record<string, ReactNode>>;
   /** Bảng chính của trang (lịch) → header dính, thân cuộn trong khung. */
   stickyHeader?: boolean;
+  /** Keep the (empty) action column with no `onOpen`, so two stacked tables line their columns up. */
+  reserveActions?: boolean;
 }) {
   if (batches.length === 0 && !headerFilters)
     return empty ?? <p className="text-ink-tertiary py-6 text-center text-sm">{L.empty}</p>;
@@ -62,6 +65,9 @@ export function ShortBatchTable({
     {
       key: C.ORDER,
       header: L.orderNumber,
+      // Every column has a share of the width, read from the header (`fixedLayout`): the "Lập được" and "Chưa lập được"
+      // tables stacked on one page line their columns up.
+      headerClassName: "w-[16%]",
       cell: (row) => (
         <StackText
           main={
@@ -105,6 +111,7 @@ export function ShortBatchTable({
     {
       key: C.WINDOW,
       header: L.window,
+      headerClassName: "w-[17%]",
       cell: (row) => (
         <span className={CELL.date}>{formatWindow(row.windowStart, row.windowEnd)}</span>
       ),
@@ -112,27 +119,31 @@ export function ShortBatchTable({
     {
       key: C.WAREHOUSE,
       header: L.warehouse,
-      cell: (row) => (
-        <span className={CELL.ref}>
-          {row.shippingWarehouseCode ??
-            (row.shippingWarehouseId
-              ? shortId(row.shippingWarehouseId)
-              : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none)}
-        </span>
-      ),
+      headerClassName: "w-[12%]",
+      // A code when the BE names it; never a cut id. No warehouse yet is a state, said in words, not in mono.
+      cell: (row) =>
+        row.shippingWarehouseCode ? (
+          <span className={CELL.ref}>{row.shippingWarehouseCode}</span>
+        ) : (
+          <span className={CELL.sub}>
+            {row.shippingWarehouseId ? "—" : ORDER_SHIPPING_WAREHOUSE_LABELS.card.none}
+          </span>
+        ),
     },
     {
       key: C.SHORT,
       header: L.shortCartons,
       align: "right",
+      headerClassName: "w-[11%]",
       cell: (row) => <span className={CELL.number}>{formatNumber(row.shortCartons)}</span>,
     },
     {
       key: C.LINES,
       header: L.lines,
+      headerClassName: "w-[21%]",
       // Nhiều SKU thì xuống dòng trong khung rộng cố định (ô bảng mặc định không bẻ dòng); mỗi "SKU × n" không bị bẻ giữa mã
       cell: (row) => (
-        <span className={cn(CELL.ref, "block max-w-96 min-w-56 whitespace-normal")}>
+        <span className={cn(CELL.ref, "block whitespace-normal")}>
           {/* Dấu ", " nằm NGOÀI khối không bẻ dòng — đó là chỗ trình duyệt được phép xuống dòng */}
           {row.lines.map((line, i) => (
             <Fragment key={`${line.sku}-${i}`}>
@@ -145,14 +156,14 @@ export function ShortBatchTable({
     },
     ...extraColumns,
   ];
-  if (onOpen)
+  if (onOpen || reserveActions)
     columns.push({
       key: C.ACTION,
       header: L.actions,
       align: "right",
-      className: "w-20",
+      headerClassName: "w-[8%]",
       cell: (row) =>
-        isDrawableBatch(row) ? (
+        onOpen && isDrawableBatch(row) ? (
           <RowActionsMenu
             label={L.rowActions(row.orderNumber, row.seq)}
             actions={[{ label: L.openDetail, icon: PanelRight, onSelect: () => onOpen(row) }]}
@@ -167,6 +178,7 @@ export function ShortBatchTable({
       caption={L.title}
       emptyState={empty}
       stickyHeader={stickyHeader}
+      fixedLayout
       onRowClick={
         onOpen
           ? (row) => {

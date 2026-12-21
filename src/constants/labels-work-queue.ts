@@ -67,7 +67,7 @@ export const WORK_QUEUE_LABELS = {
     shipments: "Lô giao",
     loads: "Chuyến xe",
     productionOrders: "Đơn sản xuất",
-    costRequests: "Chờ giá vốn",
+    pricingRequests: "Yêu cầu xin giá",
     marginReport: "Báo cáo biên",
     plateSets: "Bộ khuôn",
   },
@@ -165,10 +165,17 @@ export const WORK_QUEUE_LABELS = {
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
     quoteRequestsOpen: "Yêu cầu báo giá đang mở",
     // Đợt báo giá theo giá vốn (BE PR #680): số ngày khớp `WORK_QUEUE_LIMITS` (mặc định thông báo của BE)
-    costRequestsOpen: "Chờ giá vốn",
-    costRequestsOverdue: "Chờ giá vốn quá hạn",
+    // Yêu cầu xin giá (18/12): hàng của Điều phối, Kế toán, Sale
+    pricingAwaitingRoute: "Yêu cầu chờ xác nhận đáp ứng",
+    pricingRouteOverdue: "Xác nhận đáp ứng quá hạn",
+    pricingAwaitingCost: "Yêu cầu chờ giá vốn",
+    pricingCostOverdue: "Chờ giá vốn quá hạn",
+    pricingCosted: "Đã có giá, chờ lập báo giá",
+    pricingReturned: "Yêu cầu bị trả lại",
     costSheetsExpiring: "Giá vốn sắp hết hạn (≤ 7 ngày)",
     plateSetsExpiring: "Khuôn sắp hết hạn (≤ 30 ngày)",
+    redeliveryFeesPending: "Phí giao lại chờ nhập",
+    addressSurchargesPending: "Phụ phí đổi địa chỉ chờ nhập",
   },
 } as const;
 

@@ -36,7 +36,7 @@ function renderList(
 }
 
 describe("ReceiptList — danh sách phiếu nhận (BE GET /goods-receipts)", () => {
-  it("hiện phiếu kèm Đơn sản xuất + đơn vị sản xuất; không gọi API mua hàng, không có nút tạo theo PO", async () => {
+  it("hiện phiếu kèm Đơn sản xuất + xưởng in; không gọi API mua hàng, không có nút tạo theo PO", async () => {
     const { get } = renderList(ROLES.warehouseManager);
     expect(await screen.findByRole("link", { name: "GR-20261009-0001" })).toBeInTheDocument();
     expect(screen.getByText("PO-HCM-0007")).toBeInTheDocument();

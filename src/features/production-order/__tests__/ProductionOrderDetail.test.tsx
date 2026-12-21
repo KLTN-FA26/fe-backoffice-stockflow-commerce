@@ -123,7 +123,7 @@ describe("mail failure banner and resend", () => {
 });
 
 describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt lại 2026-11-20)", () => {
-  it("Draft + Điều phối sản xuất (chính người lập) → Gửi cho đơn vị sản xuất, Sửa nháp, Huỷ đơn", async () => {
+  it("Draft + Điều phối sản xuất (chính người lập) → Gửi cho xưởng in, Sửa nháp, Huỷ đơn", async () => {
     setup(productionOrder(), PRODUCTION_ACTORS.coordinator, COORDINATOR_ID);
     // Header đối tượng (backoffice-erp-ui B10): gửi là nút chính; sửa / huỷ trong menu "⋯", huỷ chữ đỏ ở cuối
     expect(await screen.findByRole("button", { name: A.send })).toBeInTheDocument();
@@ -298,7 +298,7 @@ describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo pr
     expect(dispatchCalls(get)).toBe(0);
   });
 
-  it("Quản lý kho (có production-dispatch:READ) → gọi /dispatch, thấy thẻ gửi xưởng và đơn vị sản xuất", async () => {
+  it("Quản lý kho (có production-dispatch:READ) → gọi /dispatch, thấy thẻ gửi xưởng và xưởng in", async () => {
     const order = sentOrder({ producerName: "In Minh Phát", producerCode: "IN-MINHPHAT" });
     const { get } = setup(order, PRODUCTION_ACTORS.warehouseManager, "wm");
     expect(

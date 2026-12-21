@@ -138,7 +138,7 @@ export const PRINT_METHOD_LABELS = {
   stepIssuesTitle: "Cần xử lý trước khi tiếp tục",
   usage: "Đang dùng ở",
   usageText: (variants: number, designs: string, pending: string, producers: string) =>
-    `${variants} quy cách · ${designs} bản thiết kế · ${pending} bản chờ duyệt · ${producers} đơn vị sản xuất`,
+    `${variants} quy cách · ${designs} bản thiết kế · ${pending} bản chờ duyệt · ${producers} xưởng in`,
   unknown: "không rõ",
   statusTitle: (activate: boolean) => (activate ? "Bật lại cách in?" : "Tắt cách in?"),
   statusDescription: (activate: boolean) =>

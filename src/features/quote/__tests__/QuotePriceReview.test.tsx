@@ -19,7 +19,7 @@ import {
   QUOTE_ROW,
   SKU,
 } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -64,7 +64,7 @@ const LINES = [
 const DRAFT = {
   ...QUOTE_ACCEPTED,
   // HOP-DONG-API shipping-fee §1.7–§1.8: address, warehouse, surcharges, a matching estimate (VC-6: price review unchanged).
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   status: "DRAFT",
   accepted: undefined,
   sentAt: undefined,
@@ -118,6 +118,9 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
     expect(within(table).getByText("Đạt giá đề xuất")).toBeInTheDocument();
     expect(within(table).getByText("Cần duyệt")).toBeInTheDocument();
     expect(screen.getByText(/Gửi sẽ chờ Quản lý kinh doanh duyệt giá/)).toBeVisible();
+    // The page's strip names the true next step: a price below the floor goes for review, not to the customer.
+    expect(screen.getByText("Cần duyệt giá")).toBeVisible();
+    expect(screen.queryByText("Sẵn sàng gửi")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: /Gửi duyệt giá/ }));
     const dialog = await screen.findByRole("dialog");
@@ -136,6 +139,8 @@ describe("nháp: kiểm tra giá trước khi gửi", () => {
     });
     expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeInTheDocument();
     expect(screen.queryByText(/chuyển Quản lý kinh doanh duyệt giá/)).toBeNull();
+    expect(screen.getByText("Sẵn sàng gửi")).toBeInTheDocument();
+    expect(screen.queryByText("Cần duyệt giá")).toBeNull();
   });
 });
 
@@ -181,7 +186,7 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
       priceCheck: { needsApproval: false, lines: [1, 2, 3].map(passing) },
     });
     // GIAO-DIEN §2.2: all passing → no separate block; the header and the lines table say "Đạt".
-    const lines = within(await screen.findByRole("region", { name: "Dòng báo giá" }));
+    const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
     expect(lines.getAllByText("Đạt")).not.toHaveLength(0);
     expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
     expect(screen.queryByText("3/3 dòng đạt giá")).toBeNull();
@@ -196,7 +201,7 @@ describe("bo-09: bảng kiểm tra giá gọn khi tất cả đạt", () => {
       },
     });
     const table = await screen.findByRole("table", { name: "Bậc giá so với khung giá" });
-    expect(screen.getByText(/1\/2 dòng cần Quản lý kinh doanh duyệt giá/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/2 dòng cần duyệt/)).toBeInTheDocument();
     const firstRow = within(table).getAllByRole("row")[1] as HTMLElement;
     expect(within(firstRow).getByText(`2. ${SKU}`)).toBeInTheDocument();
   });
@@ -208,7 +213,7 @@ describe("nháp chờ duyệt giá — action gating", () => {
       [`${detailUrl}/price-review-withdrawal`]: () => ({ ...DRAFT, version: 3 }),
     });
     expect(await screen.findByText("Chờ duyệt giá")).toBeVisible();
-    expect(screen.getByText(/Trần Văn Sales gửi duyệt lúc/)).toBeVisible();
+    expect(screen.getByText(/Trần Văn Sales gửi \d/)).toBeVisible();
     // Mở menu "⋯" để kiểm cả việc nằm trong menu (nút chính ở ngoài cũng vẫn thấy)
     await openMoreActions();
     expect(screen.queryByRole("link", { name: /Sửa/ })).toBeNull();
@@ -326,7 +331,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
       });
       expect(await screen.findByText("Giá đã duyệt")).toBeVisible();
 
-      expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/\d+\/\d+ dòng cần duyệt/)).not.toBeInTheDocument();
       const table = screen.getByRole("table", { name: "Bậc giá so với khung giá" });
       expect(within(table).getAllByText("Đã duyệt")).toHaveLength(1);
       expect(within(table).getByText("Đạt")).toBeVisible();
@@ -342,10 +347,10 @@ describe("Live round 2: current revision approval overrides price checks for dis
         status: "SENT",
         priceReview: review({ outcome }),
       });
-      await screen.findByRole("heading", { name: "Dòng báo giá" });
+      await screen.findByRole("heading", { name: /^Dòng báo giá/ });
       expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
       expect(screen.queryByText("Cần duyệt")).not.toBeInTheDocument();
-      expect(screen.queryByText(/dòng cần Quản lý kinh doanh duyệt giá/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/\d+\/\d+ dòng cần duyệt/)).not.toBeInTheDocument();
     },
   );
   it("an older approval cannot approve the current draft", async () => {
@@ -353,7 +358,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
       ...DRAFT,
       priceReview: review({ outcome: "APPROVED", revision: 0 }),
     });
-    expect(await screen.findByText(/dòng cần Quản lý kinh doanh duyệt giá/)).toBeVisible();
+    expect(await screen.findByText(/\d+\/\d+ dòng cần duyệt/)).toBeVisible();
     expect(screen.queryByText("Giá đã duyệt")).not.toBeInTheDocument();
   });
 });

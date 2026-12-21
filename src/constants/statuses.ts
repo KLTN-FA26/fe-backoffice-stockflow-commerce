@@ -617,7 +617,7 @@ export type QuoteFeeKind = (typeof QUOTE_FEE_KINDS)[number];
 export const QUOTE_FEE_LABELS = {
   PLATE_FEE: "Phí khuôn / bản in",
   SHIPPING_FEE: "Phí vận chuyển",
-  CARTON_SURCHARGE: "Phụ phí theo thùng",
+  CARTON_SURCHARGE: "Phụ phí",
 } as const satisfies Record<QuoteFeeKind, string>;
 /** BE `DistanceShippingFee.status` / `ShippingFeeDetail.status` (pricing plan 2026-12-03 §2); unknown → "UNKNOWN". */
 export const DISTANCE_FEE_STATUSES = [

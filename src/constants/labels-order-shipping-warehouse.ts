@@ -1,5 +1,6 @@
 /**
- * Kho xuất của đơn — Sale chọn kho và giữ hàng (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3, BR-21, BR-22,
+ * Kho xuất của đơn — chọn kho và giữ hàng (từ 18/12 chỉ đơn không có yêu cầu xin giá, do Điều phối chọn; đơn từ yêu cầu
+ * xin giá lấy kho của phương án đã khoá — HOP-DONG-API 18/12 §8.2) (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3, BR-21, BR-22,
  * BR-25): mỗi đơn có đúng một kho xuất; chọn xong hệ thống giữ ở kho đó nguyên thùng, phần có sẵn, không hạn; phần thiếu
  * được giữ tiếp khi hàng nhập kho. Chọn kho thiếu chỗ cho phần phải sản xuất chỉ bị cảnh báo, không bị chặn.
  */
@@ -25,8 +26,8 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   card: {
     title: "Kho xuất",
     none: "Chưa chọn kho xuất",
-    noneHint:
-      "Chọn kho xuất để giữ hàng cho đơn. Quản lý kho chỉ ra lệnh xuất kho được khi đơn đã giữ đủ thùng ở kho xuất.",
+    /** Đơn không có yêu cầu xin giá: Điều phối chọn kho (HOP-DONG-API 18/12 §8.2). */
+    noneHint: "Chờ chọn kho",
     /** Có tên (BE#488) thì "Kho xuất: Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
     chosen: (code: string, name?: string | null) =>
       name && name !== code ? `Kho xuất: ${name} (${code})` : `Kho xuất: ${code}`,
@@ -39,10 +40,13 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
     change: "Đổi kho xuất",
   },
   coverage: {
-    full: "Đã giữ đủ hàng — quản lý kho có thể xuất kho cho đơn.",
-    partial: (held: number, total: number) =>
-      `Đã giữ ${held}/${total} thùng. Phần còn thiếu sẽ được giữ tiếp khi hàng nhập kho.`,
-    nothing: "Chưa giữ được thùng nào. Hàng sẽ được giữ khi nhập kho; phần thiếu cần đơn sản xuất.",
+    // The fact only; what follows from it is the tooltip (`*Hint`)
+    full: "Đã giữ đủ hàng",
+    fullHint: "Quản lý kho có thể xuất kho cho đơn.",
+    partial: (held: number, total: number) => `Đã giữ ${held}/${total} thùng`,
+    partialHint: "Phần còn thiếu sẽ được giữ tiếp khi hàng nhập kho.",
+    nothing: "Chưa giữ thùng nào",
+    nothingHint: "Hàng sẽ được giữ khi nhập kho; phần thiếu cần đơn sản xuất.",
     lines: "Theo dòng hàng",
     batches: "Theo đợt giao",
     lineHeld: (held: number, total: number) => `${held}/${total} thùng`,
@@ -52,8 +56,7 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   },
   dialog: {
     title: "Chọn kho xuất",
-    description: (orderNumber: string) =>
-      `Chọn kho xuất hàng của đơn ${orderNumber}. Hệ thống giữ ở kho này nguyên thùng, phần đang có sẵn; phần thiếu được giữ tiếp khi hàng nhập kho. Kho đầu danh sách là kho hệ thống gợi ý.`,
+    description: (orderNumber: string) => `Đơn ${orderNumber}`,
     loading: "Đang tải danh sách kho…",
     failed: "Không tải được danh sách kho.",
     empty: "Chưa có kho nào đang hoạt động.",
@@ -81,7 +84,7 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
      * Cảnh báo duy nhất khi phần phải sản xuất có thể không vừa chỗ trống (BE `exceedsProjected` / `exceedsIfAllApproved`)
      * — chỉ cảnh báo, vẫn chọn được (BR-25, KE-HOACH §5.1).
      */
-    capacityWarning: "Kho có thể không đủ chỗ — hỏi Điều phối sản xuất trước khi chọn",
+    capacityWarning: "Kho có thể thiếu chỗ",
     singleHint: "Kho này được giữ hàng cho đơn ngay khi chọn.",
     /** Kho chọn khác kho của báo giá (quyết định chủ dự án 2026-12-06): chỉ nhắc, phí không đổi, không cần lý do. */
     quotedFee: (warehouseName: string) => `Phí đã tính theo kho ${warehouseName}`,

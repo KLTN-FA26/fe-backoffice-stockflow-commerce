@@ -11,7 +11,7 @@ import {
 } from "@/constants/labels-quote-amendment";
 import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import { QUOTE_PROJECT_ERROR_MESSAGES } from "@/constants/labels-quote-project";
-import { QUOTE_FREIGHT_ERROR_MESSAGES } from "@/constants/labels-quote-shipping";
+import { QUOTE_DEAL_ERROR_MESSAGES } from "@/constants/labels-quote-deal";
 
 import { ApiError } from "@/lib/api/error";
 import { GENERIC_API_ERROR, localizedServerErrorMessage } from "@/lib/api/error-message";
@@ -48,8 +48,8 @@ export const QUOTE_ERROR_FALLBACKS: Readonly<Record<string, string>> = {
   STANDARD_PRICE_NOT_FOUND: "Quy cách này chưa có giá chuẩn.",
   STANDARD_PRICE_VARIANT_REQUIRED:
     "Giá chuẩn đặt cho quy cách của danh mục, không đặt cho SKU riêng của khách.",
-  // Phí vận chuyển theo ngân sách xe (HOP-DONG-API shipping-fee-2026-12-01 §3.1): chín mã mới của báo giá.
-  ...QUOTE_FREIGHT_ERROR_MESSAGES,
+  // Báo giá lập từ yêu cầu giá (HOP-DONG-API 2026-12-18 §12).
+  ...QUOTE_DEAL_ERROR_MESSAGES,
   // Báo giá theo dự án, thu hồi báo giá (flow audit 2026-12-03 §2, §3.3).
   ...QUOTE_PROJECT_ERROR_MESSAGES,
   // Gộp vào báo giá, báo giá bổ sung (flow audit 2026-12-03 §4, §6).
@@ -117,6 +117,7 @@ function unsellableLines(error: ApiError): string {
  */
 export const QUOTE_STALE_CODES = [
   "INVALID_QUOTE_TRANSITION",
+  "QUOTE_PRICING_REQUEST_NOT_A_REVISION",
   "QUOTE_EXPIRED",
   "QUOTE_PRICE_REVIEW_PENDING",
   "QUOTE_PRICE_REVIEW_NOT_PENDING",
@@ -124,17 +125,10 @@ export const QUOTE_STALE_CODES = [
 ] as const;
 
 /**
- * Gửi bị từ chối vì báo giá còn thiếu phần của phí vận chuyển (VC-7, VC-9, VC-2; HOP-DONG-API §3.3 Q5) → về form sửa để
- * chọn địa chỉ / kho, nhập phụ phí. Thiếu ước tính khớp báo giá (`QUOTE_SHIPPING_ESTIMATE_STALE`) thì ở lại trang: thẻ
- * ngân sách có nút ước tính.
+ * Gửi / duyệt bị từ chối vì yêu cầu giá của báo giá đã có bản mới (HOP-DONG-API 2026-12-18 §6.4) → về form sửa, nơi có nút
+ * "Cập nhật theo bản mới".
  */
-export const QUOTE_FREIGHT_EDIT_CODES = [
-  "QUOTE_DELIVERY_ADDRESS_REQUIRED",
-  "QUOTE_DELIVERY_ADDRESS_INCOMPLETE",
-  "QUOTE_ORIGIN_WAREHOUSE_REQUIRED",
-  "QUOTE_ORIGIN_WAREHOUSE_INACTIVE",
-  "QUOTE_SHIPPING_SURCHARGE_MISSING",
-] as const;
+export const QUOTE_REBASE_CODES = ["QUOTE_PRICING_REQUEST_SUPERSEDED"] as const;
 
 /**
  * Lỗi gửi báo giá khi phí khuôn / giá dòng còn thiếu, hay phí khuôn của SKU không được tính nữa (ADR-0021,

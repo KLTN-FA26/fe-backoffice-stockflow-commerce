@@ -225,7 +225,7 @@ export const MODEL3D_VIEW_LABELS = {
     bag: "Trên túi, số ô kèm tên mặt: T (mặt trước), S (mặt sau), HT (hông trái), HP (hông phải). Ví dụ T3 là ô số 3 của mặt trước. Mọi mặt vẽ cùng một tỉ lệ nên hông rộng bằng nửa mặt túi.",
     cup: "Trên ly hình nón, chiều dọc thân luôn đúng 50 mm mỗi ô, còn chiều ngang chỉ đúng 50 mm ở giữa thân và giãn rộng dần về phía miệng ly.",
     margins:
-      "Đường xám: thân sản phẩm. Đường đỏ: vùng in, nơi hình của khách được đặt. Lề tràn, đường bế, mép dán do đơn vị sản xuất tự dựng.",
+      "Đường xám: thân sản phẩm. Đường đỏ: vùng in, nơi hình của khách được đặt. Lề tràn, đường bế, mép dán do xưởng in tự dựng.",
   },
 } as const;
 

@@ -16,6 +16,8 @@ export const CONTRACT_DRAFTING_LABELS = {
     title: "Còn thiếu để gửi",
     count: (n: number) => `${n} mục`,
     ready: "Đủ điều kiện gửi",
+    /** Form soạn còn thay đổi chưa lưu: câu trả lời của BE là về bản đã lưu, không phải về các ô đang sửa. */
+    unsaved: "Chưa lưu",
     loading: "Đang kiểm…",
     /** API lỗi: nút Gửi vẫn bấm được, BE kiểm lần cuối lúc gửi. */
     error: "Chưa kiểm được",

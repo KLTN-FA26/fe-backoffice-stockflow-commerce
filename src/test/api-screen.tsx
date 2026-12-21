@@ -21,6 +21,11 @@ import type { AssignedWarehouse, MyPermissions, PermissionCode } from "@/lib/aut
 /** Quyền theo resource BE liên quan đến các màn trong bộ test. */
 export const ROLE_PERMISSIONS = {
   SALES_STAFF: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "customer-customers:CREATE",
@@ -86,15 +91,16 @@ export const ROLE_PERMISSIONS = {
     "einvoices:VIEW_PAGE",
     "einvoices:READ",
     "einvoice-mails:UPDATE",
-    // V20270131000100 (HOP-DONG-API-2 §B1.1): ước lượng vận chuyển của báo giá. Mất design-designs:CREATE / UPDATE
-    // (không có trong bộ này: chỉ khách thiết kế, KE-HOACH §0 Q11).
-    "sales-quote-shipping-estimates:CREATE",
-    "sales-quote-shipping-estimates:READ",
   ],
   // V20261111000000 (baseline) + V20261213000200: yêu cầu báo giá, xem khách; đọc thiết kế qua yêu cầu báo giá đang mở.
   // design-designs:APPROVE đã chuyển sang PRODUCTION_COORDINATOR. V20261227000400 (AUTH-4): mở trang báo giá và trang
   // đơn (link trong chat) — chỉ xem, không lập / sửa.
   SALES_MANAGER: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "sales-pricing-requests:CREATE",
+    "sales-pricing-requests:UPDATE",
     // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
     "product-print-methods:VIEW_PAGE",
     "product-print-methods:READ",
@@ -135,12 +141,15 @@ export const ROLE_PERMISSIONS = {
     "einvoices-all-customers:READ",
     "einvoice-mails:UPDATE",
     "production-dispatch:READ",
-    // V20270131000100 (HOP-DONG-API-2 §B1.1): ước lượng vận chuyển của báo giá.
-    "sales-quote-shipping-estimates:CREATE",
-    "sales-quote-shipping-estimates:READ",
   ],
   // V20261213000200: Điều phối sản xuất duyệt thiết kế của khách (kltn-docs 12 §4.4, §4.10).
   PRODUCTION_COORDINATOR: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "production-pricing-routes:VIEW_PAGE",
+    "production-pricing-routes:READ",
+    "production-pricing-routes:UPDATE",
     // BE feat/design-print-methods (FE-02 §6): cấu hình in — tạo / sửa / bật tắt (quyết định 14/12/2026).
     "product-print-methods:VIEW_PAGE",
     "product-print-methods:READ",
@@ -234,6 +243,16 @@ export const ROLE_PERMISSIONS = {
   ],
   // V20261013000400 (hồ sơ công nợ, hàng đợi duyệt) + WF-02 r6 AUTH-6 (BE: xem khách để cấp hạn mức).
   ACCOUNTANT: [
+    // HOP-DONG-API §11 (đợt xin giá 18/12)
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-pricing-requests:READ",
+    "production-pricing-routes:VIEW_PAGE",
+    "production-pricing-routes:READ",
+    // V20270421006100 / 006200 (HOP-DONG-API-L6 §D, §E): phí do Kế toán nhập
+    "sales-redelivery-fees:READ",
+    "sales-redelivery-fees:CREATE",
+    "sales-address-change-fees:READ",
+    "sales-address-change-fees:CREATE",
     "customer-customers:VIEW_PAGE",
     "customer-customers:READ",
     "customer-credit-profiles:VIEW_PAGE",

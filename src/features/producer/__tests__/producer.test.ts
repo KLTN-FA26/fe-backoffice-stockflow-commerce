@@ -17,6 +17,9 @@ const raw = {
   id: "p1",
   code: "IN-A",
   name: "In A",
+  address: "12 Lý Thường Kiệt, Hà Nội",
+  latitude: 21.02,
+  longitude: 105.85,
   channel: "EMAIL",
   email: "a@b.vn",
   standardLeadDays: 14,
@@ -24,7 +27,15 @@ const raw = {
   version: 2,
 };
 const producer = producerDto.parse(raw);
-const valid = { ...producerFormValuesOf(), code: "in-a", name: "In A", email: "a@b.vn" };
+const valid = {
+  ...producerFormValuesOf(),
+  code: "in-a",
+  name: "In A",
+  address: "12 Lý Thường Kiệt, Hà Nội",
+  latitude: 21.02,
+  longitude: 105.85,
+  email: "a@b.vn",
+};
 
 describe("producerFormSchema (BE ProducerRequest)", () => {
   it("kênh Email bắt buộc email; kênh PDF thì không", () => {
@@ -32,6 +43,13 @@ describe("producerFormSchema (BE ProducerRequest)", () => {
     expect(
       producerFormSchema(false).safeParse({ ...valid, channel: "PDF", email: "" }).success,
     ).toBe(true);
+  });
+
+  it("địa chỉ phải là gợi ý đã chọn: thiếu toạ độ thì chưa lưu được", () => {
+    const noPoint = producerFormSchema(false).safeParse({ ...valid, latitude: null });
+    expect(noPoint.success).toBe(false);
+    expect(noPoint.error?.issues.map((issue) => issue.path.join("."))).toContain("address");
+    expect(producerFormSchema(false).safeParse({ ...valid, longitude: 181 }).success).toBe(false);
   });
 
   it("mã 2–32 ký tự chữ / số / '-' / '_' khi tạo; bỏ qua khi sửa", () => {
@@ -54,13 +72,26 @@ describe("producerFormSchema (BE ProducerRequest)", () => {
 
   it("body tạo viết hoa mã, không gửi status / version; body sửa gửi version đã đọc, không gửi mã", () => {
     const created = producerBodyOf({ ...valid, standardLeadDays: "" });
-    expect(created).toMatchObject({ code: "IN-A", standardLeadDays: 14 });
+    expect(created).toMatchObject({
+      code: "IN-A",
+      standardLeadDays: 14,
+      address: "12 Lý Thường Kiệt, Hà Nội",
+      latitude: 21.02,
+      longitude: 105.85,
+    });
     expect(created.version).toBeUndefined();
     const edited = producerBodyOf(
       { ...producerFormValuesOf(producer), status: "INACTIVE" },
       producer,
     );
-    expect(edited).toMatchObject({ status: "INACTIVE", version: 2 });
+    // Sửa mà không đụng địa chỉ: gửi lại địa chỉ và toạ độ đã lưu
+    expect(edited).toMatchObject({
+      status: "INACTIVE",
+      version: 2,
+      address: "12 Lý Thường Kiệt, Hà Nội",
+      latitude: 21.02,
+      longitude: 105.85,
+    });
     expect(edited.code).toBeUndefined();
   });
 });

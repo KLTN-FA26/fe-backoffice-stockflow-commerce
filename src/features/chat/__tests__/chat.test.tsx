@@ -14,7 +14,6 @@ import { ChatInbox } from "../__fixtures__/workspace";
 import {
   CONVERSATION_ID,
   CUSTOMER_ID,
-  QUOTE_ID,
   conversation,
   customerText,
   internalNote,
@@ -72,37 +71,34 @@ describe("Lập báo giá nhanh — vị trí nút", () => {
 });
 
 describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
-  it("thẻ QUOTE_REQUEST có CREATE_QUOTE trong staffActions → 'Lập báo giá' → mở báo giá nháp vừa tạo", async () => {
-    const acted = quoteRequestCard([]);
-    const api = renderConversation([quoteRequestCard(["CREATE_QUOTE"])], {
-      [`${BASE}/cards/m-card/actions`]: () => ({
-        ...acted,
-        card: {
-          ...acted.card,
-          state: "ACTED",
-          payload: { ...acted.card.payload, quoteId: QUOTE_ID, quoteNumber: "QT-1" },
-        },
-      }),
-    });
-    await userEvent.click(await screen.findByRole("button", { name: /^Lập báo giá$/ }));
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(`${BASE}/cards/m-card/actions`, {
-        action: "CREATE_QUOTE",
-      }),
-    );
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/admin/quotes/${QUOTE_ID}`));
+  it("thẻ QUOTE_REQUEST có CONFIRM_REQUEST → 'Chốt yêu cầu' → mở màn chốt yêu cầu xin giá, không gọi server", async () => {
+    const api = renderConversation([quoteRequestCard(["CONFIRM_REQUEST"])]);
+    await userEvent.click(await screen.findByRole("button", { name: /^Chốt yêu cầu$/ }));
+    expect(push).toHaveBeenCalledWith("/admin/sales/pricing-requests/new?quoteRequestId=r1");
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("thẻ đã có yêu cầu xin giá hiện số yêu cầu", async () => {
+    const card = quoteRequestCard([]);
+    renderConversation([
+      {
+        ...card,
+        card: { ...card.card, payload: { ...card.card.payload, pricingRequestNumber: "YCG-0007" } },
+      },
+    ]);
+    expect(await screen.findByText("Yêu cầu xin giá YCG-0007")).toBeInTheDocument();
   });
 
   it("unapproved designs without staff actions show the approval reason", async () => {
     renderConversation([quoteRequestCard([], "PENDING_REVIEW")]);
     expect(await screen.findByText("Chưa duyệt")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Chốt yêu cầu$/ })).not.toBeInTheDocument();
   });
 
   it.each(["PENDING_REVIEW", "DRAFT"])(
-    "blocks %s even when the chat card offers CREATE_QUOTE without counts",
+    "blocks %s even when the chat card offers CONFIRM_REQUEST without counts",
     async (status) => {
-      const message = quoteRequestCard(["CREATE_QUOTE"], status);
+      const message = quoteRequestCard(["CONFIRM_REQUEST"], status);
       const api = renderConversation([
         {
           ...message,
@@ -112,7 +108,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
           },
         },
       ]);
-      const button = await screen.findByRole("button", { name: /^Lập báo giá$/ });
+      const button = await screen.findByRole("button", { name: /^Chốt yêu cầu$/ });
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute("title", "Chưa duyệt");
       await userEvent.click(button);
@@ -134,19 +130,19 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
     ]);
     expect(await screen.findByText(/Thiếu vùng cắt/)).toBeInTheDocument();
     expect(screen.getByText("Đã duyệt 0/1")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Chốt yêu cầu$/ })).not.toBeInTheDocument();
   });
 
-  // BE PR #560: yêu cầu báo giá từng bản đã bỏ — thẻ DESIGN cũ đã bị đóng, bấm "Lập báo giá" thì 409.
-  it("thẻ DESIGN cũ không có nút 'Lập báo giá' dù BE còn liệt kê CREATE_QUOTE; thẻ PROJECT thì có", async () => {
+  // BE PR #560: yêu cầu báo giá từng bản đã bỏ — thẻ DESIGN cũ đã bị đóng.
+  it("thẻ DESIGN cũ không có nút 'Chốt yêu cầu' dù BE còn liệt kê CONFIRM_REQUEST; thẻ PROJECT thì có", async () => {
     renderConversation([
-      quoteRequestCard(["CREATE_QUOTE"]),
-      { ...legacyDesignQuoteRequestCard(["CREATE_QUOTE"]), seq: 2 },
+      quoteRequestCard(["CONFIRM_REQUEST"]),
+      { ...legacyDesignQuoteRequestCard(["CONFIRM_REQUEST"]), seq: 2 },
     ]);
     // Cả hai thẻ đều hiện; chỉ thẻ dự án có nút
     expect(await screen.findByText("Bộ ly Tết")).toBeInTheDocument();
     expect(screen.getByText("Ly giấy 12oz logo xanh", { selector: "div" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Lập báo giá$/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Chốt yêu cầu$/ })).toHaveLength(1);
   });
 
   it("thẻ DESIGN cũ còn mở: không có câu 'Chờ duyệt thiết kế' (không bao giờ lập được nữa)", async () => {
@@ -164,7 +160,7 @@ describe("TC-F13 phía Sale — thẻ và ghi chú", () => {
       await screen.findByText("Ly giấy 12oz logo xanh", { selector: "div" }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Chờ duyệt thiết kế")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Lập báo giá$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Chốt yêu cầu$/ })).not.toBeInTheDocument();
   });
 
   // Phòng thủ của bảng mã lỗi: BE chỉ trả mã này cho thẻ yêu cầu từng bản cũ (ChatCardActions.staffAct, kiểm đầu tiên),

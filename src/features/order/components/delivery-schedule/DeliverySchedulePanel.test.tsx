@@ -117,13 +117,13 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
     expect(within(card).getByText("2/6 thùng đã giữ")).toBeInTheDocument();
   });
 
-  it("đủ năm trạng thái hiển thị của docs §5.5 có nhãn Việt + mã nguyên văn trong tooltip", async () => {
+  it("đủ năm trạng thái hiển thị của docs §5.5 có nhãn Việt, không tooltip tiếng Anh", async () => {
     const states = [
-      ["AWAITING_STOCK", "Chờ hàng", "Awaiting Stock"],
-      ["READY", "Sẵn sàng", "Ready"],
-      ["IN_DELIVERY", "Đang giao", "In Delivery"],
-      ["DELIVERED", "Đã giao", "Delivered"],
-      ["CLOSED", "Đã đóng", "Closed"],
+      ["AWAITING_STOCK", "Chờ hàng"],
+      ["READY", "Sẵn sàng"],
+      ["IN_DELIVERY", "Đang giao"],
+      ["DELIVERED", "Đã giao"],
+      ["CLOSED", "Đã đóng"],
     ] as const;
     await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
       apiSchedule(
@@ -131,11 +131,8 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
       ),
     );
     const card = await panel();
-    for (const [, label, code] of states) {
-      expect(within(card).getByText(label).closest("[title]")).toHaveAttribute(
-        "title",
-        `${label} — ${code}`,
-      );
+    for (const [, label] of states) {
+      expect(within(card).getByText(label).closest("[title]")).toBeNull();
     }
   });
 
@@ -335,7 +332,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     await renderSchedule();
     const card = await panel();
     expect(within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })).toHaveLength(2);
-    expect(within(card).queryByText(/Chỉ Sale/)).not.toBeInTheDocument();
+    expect(within(card).queryByText(/Chỉ Sales dời được/)).not.toBeInTheDocument();
   });
 
   it("chỉ đọc hợp đồng (sales-contracts:READ — Kế toán / Sale chỉ xem) → thấy lịch nhưng KHÔNG có nút, có giải thích", async () => {
@@ -345,7 +342,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
       expect(
         within(card).queryByRole("button", { name: "Dời cửa sổ giao" }),
       ).not.toBeInTheDocument();
-      expect(within(card).getByText("Chỉ Sale")).toBeInTheDocument();
+      expect(within(card).getByText("Chỉ Sales dời được")).toBeInTheDocument();
       vi.restoreAllMocks();
       document.body.innerHTML = "";
     }
@@ -355,7 +352,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     await renderSchedule(WF4_PERMISSION_SETS.warehouseManager);
     const card = await panel();
     expect(within(card).queryByRole("button", { name: "Dời cửa sổ giao" })).not.toBeInTheDocument();
-    expect(within(card).getByText("Chỉ Sale")).toBeInTheDocument();
+    expect(within(card).getByText("Chỉ Sales dời được")).toBeInTheDocument();
   });
 
   it("không có sales-order-delivery-batches:READ (kể cả khi đọc được hợp đồng) → không hiện panel và KHÔNG gọi API lịch giao", async () => {

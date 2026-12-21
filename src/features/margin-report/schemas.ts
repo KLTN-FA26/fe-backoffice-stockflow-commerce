@@ -38,7 +38,10 @@ const approvalSchema = z.object({
   reason: z.string().nullish(),
 });
 
-/** `MarginTier` — một mức giá như lúc gửi, tính trên một cái. */
+/**
+ * `MarginTier` — một giá như lúc gửi, tính trên một cái. Báo giá theo yêu cầu (18/12/2026) có đúng một giá mỗi dòng
+ * (`minCartons` 1); báo giá cũ có thể nhiều mức "từ N thùng" — vẫn đọc được, hiện chỉ đọc.
+ */
 export const marginTierSchema = z.object({
   minCartons: z.number().int(),
   unitPrice: money,
@@ -75,7 +78,7 @@ export const marginLineSchema = z.object({
   cost: money,
   marginAmount: money,
   marginOnCostPercent: percent,
-  tiers: z.array(marginTierSchema),
+  tiers: z.array(marginTierSchema).default([]),
 });
 
 const reviewSchema = z.object({

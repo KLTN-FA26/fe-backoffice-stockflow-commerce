@@ -75,7 +75,10 @@ export function WizardBottomBar({
 }) {
   const outline = `border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-muted disabled:opacity-40 ${ACTION}`;
   return (
-    <div className="border-border-default bg-bg-surface/95 fixed right-0 bottom-0 left-0 z-40 border-t px-4 py-3 backdrop-blur lg:left-[240px]">
+    <div
+      data-form-bottom-bar
+      className="border-border-default bg-bg-surface/95 fixed right-0 bottom-0 left-0 z-40 border-t px-4 py-3 backdrop-blur lg:left-[240px]"
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="text-ink-tertiary text-xs">
           {L.wizardStep(

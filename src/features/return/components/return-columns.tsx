@@ -11,6 +11,8 @@ import {
 } from "@/constants/labels-return";
 import { RETURN_ROUTES } from "@/constants/returns";
 
+import { formatClock } from "@/lib/format/date";
+
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { CodeLink, Money, ReturnStatusDot, When } from "./primitives";
@@ -60,12 +62,36 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
       <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{row.orderNumber}</CodeLink>
     ),
   },
-  { key: "reason", header: C.reason, cell: (row) => RETURN_REASON_LABELS[row.reasonCode] },
-  { key: "channel", header: C.channel, cell: (row) => RETURN_CHANNEL_LABELS[row.channel] },
-  { key: "requestedAt", header: C.requestedAt, cell: (row) => <When iso={row.requestedAt} /> },
+  // Reason and source wrap (the cell default is one line) and the time sits under the date: with real values the queue
+  // fits 1160px at 1440 (dense)
+  {
+    key: "reason",
+    header: C.reason,
+    className: "min-w-28 whitespace-normal",
+    cell: (row) => RETURN_REASON_LABELS[row.reasonCode],
+  },
+  {
+    key: "channel",
+    header: C.channel,
+    className: "min-w-28 whitespace-normal",
+    cell: (row) => RETURN_CHANNEL_LABELS[row.channel],
+  },
+  {
+    key: "requestedAt",
+    header: C.requestedAt,
+    cell: (row) => (
+      <span className="flex flex-col">
+        <When iso={row.requestedAt} withTime={false} />
+        <span className="text-ink-tertiary text-xs tabular-nums">
+          {formatClock(row.requestedAt)}
+        </span>
+      </span>
+    ),
+  },
   {
     key: "deadline",
     header: C.deadline,
+    wrapHeader: true,
     cell: (row) =>
       row.status === "AWAITING_RETURN" ? <When iso={row.returnDeadline} withTime={false} /> : null,
   },
@@ -73,6 +99,7 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
     key: "settlement",
     header: C.settlement,
     align: "right",
+    wrapHeader: true,
     cell: (row) => <Money amount={row.settlementAmount} currency={row.currency} />,
   },
   {

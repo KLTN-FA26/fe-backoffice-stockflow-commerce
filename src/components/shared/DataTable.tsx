@@ -83,6 +83,11 @@ export interface ColumnDef<T> {
   className?: string;
   /** Header extra class */
   headerClassName?: string;
+  /**
+   * The header may wrap instead of staying on one line: a long header over short figures ("Còn trống nếu duyệt hết"
+   * over "82,96") no longer sets the column's width. Words stay whole; a width class on the column narrows it further.
+   */
+  wrapHeader?: boolean;
   searchable?: boolean;
   headerSearch?: ReactNode;
   headerFilter?: ReactNode;
@@ -175,6 +180,11 @@ interface DataTableProps<T> {
   dense?: boolean;
   /** Nội dung khi không có dòng (vd EmptyState "lọc không ra") — giữ header để còn chỉnh lọc trong cột. */
   emptyState?: ReactNode;
+  /**
+   * Column widths come from the header cells' `headerClassName` alone (`table-layout: fixed`), whatever the rows hold:
+   * two tables stacked on one page then line their columns up exactly.
+   */
+  fixedLayout?: boolean;
 }
 
 type SortDir = "asc" | "desc";
@@ -198,6 +208,7 @@ export function DataTable<T>({
   className,
   stickyHeader = false,
   dense = false,
+  fixedLayout = false,
   emptyState,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -232,6 +243,11 @@ export function DataTable<T>({
     ? sorted
     : sorted.slice(safePage * currentPageSize, (safePage + 1) * currentPageSize);
   const shouldScroll = pageData.length > 10;
+  // The page size shown is always one of the choices (a caller's own size, e.g. "every row", was a blank select), and
+  // the choice is offered only while it can change something: rows that fit the smallest page need no "Dòng/trang".
+  const sizeChoices = [...new Set([...pageSizeOptions, effectivePageSize])].sort((a, b) => a - b);
+  const rowCount = serverPagination ? serverPagination.totalElements : sorted.length;
+  const showPageSize = totalPages > 1 || rowCount > (sizeChoices[0] ?? 0);
 
   const handleSort = (key: string) => {
     if (serverSorting) {
@@ -309,7 +325,11 @@ export function DataTable<T>({
             : shouldScroll && "max-h-[520px] overflow-y-auto",
         )}
       >
-        <table data-slot="table" aria-label={caption} className="w-full caption-top text-sm">
+        <table
+          data-slot="table"
+          aria-label={caption}
+          className={cn("w-full caption-top text-sm", fixedLayout && "table-fixed")}
+        >
           <TableHeader
             className={cn(
               (stickyHeader || shouldScroll) &&
@@ -337,6 +357,7 @@ export function DataTable<T>({
                     isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle text-center`,
                     col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
                     col.headerClassName,
+                    col.wrapHeader && "py-1.5 leading-tight whitespace-normal",
                   )}
                 >
                   <div
@@ -356,9 +377,13 @@ export function DataTable<T>({
                         "text-ink-primary h-auto min-w-0 justify-start gap-1 rounded-none bg-transparent p-0 text-left text-xs font-semibold hover:bg-transparent",
                         col.sortable && "hover:text-ink-primary cursor-pointer select-none",
                         !col.sortable && "cursor-default opacity-100 disabled:opacity-100",
+                        col.wrapHeader && "h-auto shrink whitespace-normal",
+                        col.wrapHeader && col.align === "right" && "text-right",
                       )}
                     >
-                      <span className="truncate">{col.header}</span>
+                      <span className={col.wrapHeader ? "break-normal" : "truncate"}>
+                        {col.header}
+                      </span>
                       {col.sortable && (
                         <span className="text-ink-tertiary shrink-0">
                           {activeSortKey === col.key ? (
@@ -451,28 +476,30 @@ export function DataTable<T>({
           className="bg-bg-subtle text-ink-secondary flex flex-wrap items-center justify-between gap-3 border-t border-(--table-line) px-3.5 py-2 text-xs"
         >
           <div className="flex flex-wrap items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <span className="text-ink-tertiary">Dòng/trang</span>
-              <Select value={String(effectivePageSize)} onValueChange={handlePageSizeChange}>
-                <SelectTrigger
-                  size="sm"
-                  aria-label="Dòng mỗi trang"
-                  className="bg-bg-surface h-7 rounded-[var(--r-sm)] px-2 text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="start">
-                  <SelectGroup>
-                    <SelectLabel>Dòng/trang</SelectLabel>
-                    {pageSizeOptions.map((option) => (
-                      <SelectItem key={option} value={String(option)} className="text-xs">
-                        {option}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
+            {showPageSize && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-ink-tertiary">Dòng/trang</span>
+                <Select value={String(effectivePageSize)} onValueChange={handlePageSizeChange}>
+                  <SelectTrigger
+                    size="sm"
+                    aria-label="Dòng mỗi trang"
+                    className="bg-bg-surface h-7 rounded-[var(--r-sm)] px-2 text-xs"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectGroup>
+                      <SelectLabel>Dòng/trang</SelectLabel>
+                      {sizeChoices.map((option) => (
+                        <SelectItem key={option} value={String(option)} className="text-xs">
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <span>
               {serverPagination
                 ? serverPagination.totalElements === 0

@@ -168,6 +168,7 @@ function ReceivablesContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.customerId}
+        dense
         // Bấm dòng = trang công nợ của khách đó (duyệt 05/12); các đợt còn nợ vẫn ở menu "⋯" của dòng
         onRowClick={(row) => router.push(PAYMENT_ROUTES.receivablesOf(row.customerId))}
         // Như thứ tự của BE: quá hạn gồm cả đợt thu khi ký đã quá hạn

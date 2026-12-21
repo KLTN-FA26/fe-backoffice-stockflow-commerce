@@ -144,7 +144,9 @@ describe("Xuất–nhập–tồn — màn (§E9)", () => {
     const tr = sku.closest("tr") as HTMLElement;
     expect(within(tr).getByText("HCM · Kho Thủ Đức")).toBeInTheDocument();
     expect(within(tr).getByText("Công ty An Phát")).toBeInTheDocument();
-    expect(within(tr).getByText("1.025 cái")).toBeInTheDocument();
+    // The unit is in the header ("Tồn đầu (cái)"), not after every figure
+    expect(within(tr).getByText("1.025")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Tồn đầu (cái)" })).toBeInTheDocument();
     expect(within(tr).getByText("20 thùng")).toBeInTheDocument();
     expect(
       within(tr).getByRole("button", { name: STOCK_SUMMARY_LABELS.cartonNote.NOT_WHOLE_CARTONS }),

@@ -7,6 +7,7 @@ import {
   ADMIN_ROUTES,
   CHAT_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
+  PRICING_REQUEST_PERMISSIONS,
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
 } from "@/constants";
@@ -14,7 +15,6 @@ import { useAuthStore } from "@/lib/auth";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
-import { quoteSendBlockReason } from "@/features/quote/freight-selectors";
 import { useQuoteConversationId } from "@/features/quote/queries";
 import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import {
@@ -22,6 +22,7 @@ import {
   isPriceReviewSubmitter,
   lastChangeRequest,
   notReadyPlateFees,
+  sendBlockReason,
 } from "@/features/quote/selectors";
 import { mergeAskBlock } from "@/features/quote/supplement-selectors";
 import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
@@ -31,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { MONO } from "../copy";
 import { WithdrawnText } from "./QuoteNotices";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
-import { quoteNextStep } from "./QuoteNextStep";
+import { draftNeedsPriceApproval, quoteNextStep } from "./QuoteNextStep";
 
 import type { ReactNode } from "react";
 import type { Quote } from "@/features/quote/types";
@@ -73,7 +74,7 @@ function hasPriceReviewNotice(quote: Quote): boolean {
  */
 export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const canChat = useCan(CHAT_PERMISSIONS.read);
-  const canCreate = useCan(QUOTE_PERMISSIONS.create);
+  const canCreate = useCan(PRICING_REQUEST_PERMISSIONS.create);
   const canEdit = useCan(QUOTE_PERMISSIONS.update);
   const canOpenPlateSets = useCan(PLATE_SET_PERMISSIONS.viewPage);
   const meId = useAuthStore((state) => state.user?.userId ?? null);
@@ -103,9 +104,9 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     </Button>
   );
   const newQuoteLink = ended && canCreate && (
-    // Chưa có đường tạo báo giá từ dòng của báo giá cũ: mở form cho đúng khách này.
+    // Báo giá mới bắt đầu từ một yêu cầu xin giá cho đúng khách này (HOP-DONG-API 18/12 §2.4).
     <Button asChild size="sm" className={`${DETAIL_ACTION_CLASS.primary} w-auto shrink-0 gap-1.5`}>
-      <Link href={ADMIN_ROUTES.quotes.createForCustomer(quote.customerId)}>
+      <Link href={ADMIN_ROUTES.pricingRequests.create({ customerId: quote.customerId })}>
         <FilePlus2 className="size-3.5" aria-hidden="true" /> Lập báo giá mới
       </Link>
     </Button>
@@ -127,7 +128,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
         <span id="quote-merge-blocked">{merge.reason}</span>
       </Strip>
     );
-  const blocked = draft && !quote.priceReviewPending ? quoteSendBlockReason(quote) : null;
+  const blocked = draft && !quote.priceReviewPending ? sendBlockReason(quote) : null;
   // A plate fee that cannot be decided is entered on the plate set, not on the quote: the way there for whoever may open it
   // (`production-plate-sets:VIEW_PAGE`); one SKU opens its sets, several the list.
   const plateSkus = draft
@@ -228,7 +229,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     return <Strip tone="info">Báo giá cũ — chỉ xem. Cần bán: lập báo giá mới.</Strip>;
   return (
     <Strip
-      tone="info"
+      tone={draftNeedsPriceApproval(quote) ? "warning" : "info"}
       action={
         chatLink || newQuoteLink ? (
           <span className="flex shrink-0 gap-2">

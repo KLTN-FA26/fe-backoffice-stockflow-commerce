@@ -118,6 +118,11 @@ describe("DatePicker", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Chọn ngày từ 10/03/2027 trở đi")).toBeInTheDocument();
     expect(field).toHaveAccessibleDescription("Chọn ngày từ 10/03/2027 trở đi");
+
+    // Leaving the field keeps what was typed and why it was refused, instead of blanking it silently
+    await user.tab();
+    expect(field).toHaveValue("01/03/2027");
+    expect(screen.getByText("Chọn ngày từ 10/03/2027 trở đi")).toBeInTheDocument();
   });
 
   it("năm gõ ngoài khoảng của lịch bị từ chối", async () => {
@@ -261,6 +266,57 @@ describe("DatePicker", () => {
     // Xoá hết chữ ở ô bắt buộc: form nhận rỗng và tự báo thiếu ngày (không giữ ngày cũ âm thầm)
     await user.clear(screen.getByLabelText("Ngày"));
     expect(required).toHaveBeenLastCalledWith("");
+  });
+
+  it("ô form không bắt buộc (optional): có nút Xoá ngày, nhưng chữ dở / ngoài khoảng ở lại cùng lý do và form nhận rỗng", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onRejectedChange = vi.fn();
+    render(
+      <Harness
+        initial="2027-03-15"
+        min="2027-03-10"
+        optional
+        onChange={onChange}
+        onRejectedChange={onRejectedChange}
+      />,
+    );
+    const field = screen.getByLabelText("Ngày");
+    await user.clear(field);
+    await user.type(field, "1204");
+    expect(onChange).toHaveBeenLastCalledWith("");
+    expect(onRejectedChange).toHaveBeenLastCalledWith(true);
+    await user.tab();
+    // Not reverted to the date before (as a filter would), not cleared: the text and why
+    expect(field).toHaveValue("12/04");
+    expect(screen.getByText(/Nhập đủ ngày/)).toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, "01032027");
+    await user.tab();
+    expect(field).toHaveValue("01/03/2027");
+    expect(screen.getByText("Chọn ngày từ 10/03/2027 trở đi")).toBeInTheDocument();
+    expect(onChange).toHaveBeenLastCalledWith("");
+
+    await user.clear(field);
+    expect(onRejectedChange).toHaveBeenLastCalledWith(false);
+    await user.type(field, "20032027");
+    expect(onChange).toHaveBeenLastCalledWith("2027-03-20");
+    expect(onRejectedChange).toHaveBeenLastCalledWith(false);
+
+    await user.click(screen.getByRole("button", { name: /^Mở lịch/ }));
+    await user.click(screen.getByRole("button", { name: "Xoá ngày" }));
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
+
+  it("chữ chưa nhận được báo onRejectedChange(true), rời màn thì báo false", async () => {
+    const user = userEvent.setup();
+    const onRejectedChange = vi.fn();
+    const { unmount } = render(<Harness onRejectedChange={onRejectedChange} />);
+    await user.type(screen.getByLabelText("Ngày"), "31022027");
+    expect(onRejectedChange).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(onRejectedChange).toHaveBeenLastCalledWith(false);
   });
 
   it("aria-invalid được gắn lên ô gõ", () => {

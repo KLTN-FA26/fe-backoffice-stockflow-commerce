@@ -17,7 +17,7 @@ import {
   QUOTE_ROW,
   SKU,
 } from "../__fixtures__/quote-ds02";
-import { FREIGHT_READY } from "../__fixtures__/quote-freight";
+import { DEAL_READY } from "../__fixtures__/quote-deal";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -37,7 +37,7 @@ const ASK = {
 
 const DRAFT = {
   ...QUOTE_ACCEPTED,
-  ...FREIGHT_READY,
+  ...DEAL_READY,
   status: "DRAFT",
   accepted: undefined,
   sentAt: undefined,

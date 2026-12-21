@@ -1,13 +1,13 @@
 /**
  * Mock of the quote form's BE answers (package P1, BE PR #680), through real axios and the screen's zod parsers: the
- * price check of a draft (`PriceReferenceService.check`: tiers only, the charged break read at the SKU's cartons), a SKU
+ * price check of a draft (HOP-DONG-API 2026-12-18 §6.8: one price per line by `lineId`, read at the SKU's cartons), a SKU
  * with no cost, the send refused for a break with no cost (409 QUOTE_PRICING_NOT_READY with `details.lines`), and the
  * line's print comparison.
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createQuote, sendQuote } from "@/features/quote/api";
+import { sendQuote } from "@/features/quote/api";
 import { checkLinePrices } from "@/features/quote/line-price-check-api";
 import { fetchLinePrintComparison } from "@/features/quote/print-comparison-api";
 import { api } from "@/lib/api/client";
@@ -17,11 +17,10 @@ import { useAuthStore } from "@/lib/auth/auth-store";
 import { activateMockAdapter } from "./mock-adapter";
 import { dropMockCostSheet, resetMockCosts } from "./mock-cost-store";
 import { measuredAt } from "./mock-price-check";
-import { MOCK_PROJECT_XANH } from "./mock-quote-project";
-import { WF02_DEMO_CUSTOMER_ID, WF02_USERS, XANH_SKU, addDays, vnDay } from "./mock-quote-seed";
+import { mockPricingRequests, seedMockPricingRequests } from "./mock-pricing-request-store";
+import { WF02_USERS, XANH_SKU } from "./mock-quote-seed";
 import { resetQuoteMockStore } from "./mock-quote-store";
-
-import type { QuoteFormOutput } from "@/features/quote/types";
+import { drawMockDraft } from "./mock-quote-test-drafts";
 
 const originalAdapter = api.defaults.adapter;
 
@@ -88,11 +87,17 @@ describe("measuredAt (BE QuoteFloorCheck)", () => {
 describe("POST /quotes/price-check", () => {
   beforeEach(() => signInAs(SALES_STAFF));
 
-  it("a blank line reads NOT_PRICED with the band of its cartons, per carton", async () => {
-    const answer = await checkLinePrices({
-      customerId: WF02_DEMO_CUSTOMER_ID,
-      lines: [{ sku: XANH_SKU, cartons: 60, cartonPrice: null }],
+  /** The line of a drawn draft as the check names it: the request and the line's id. */
+  async function checkOf(cartonPrice: number | null) {
+    const draft = await drawMockDraft();
+    return checkLinePrices({
+      pricingRequestId: draft.pricingRequest?.id ?? "",
+      lines: [{ lineId: draft.lines[0]?.id ?? "", cartonPrice }],
     });
+  }
+
+  it("a blank line reads NOT_PRICED with the band of its cartons, per carton", async () => {
+    const answer = await checkOf(null);
     // XANH 884 đ ≥ 50 cartons: floor 973, suggested 1.150 per unit; 1.000 units per carton.
     expect(answer.tiers).toEqual([
       expect.objectContaining({
@@ -106,35 +111,33 @@ describe("POST /quotes/price-check", () => {
     expect([answer.ready, answer.needsApproval]).toEqual([true, false]);
   });
 
-  it("with further breaks only those are read (the line's own price is not); the charged one at the SKU's cartons", async () => {
+  it("names the pricing request's own line, as the quote form and the BE do", async () => {
+    seedMockPricingRequests();
+    const request = mockPricingRequests()[1];
+    const lines = (request?.lines ?? []) as { id: string }[];
     const answer = await checkLinePrices({
-      customerId: WF02_DEMO_CUSTOMER_ID,
-      lines: [
-        {
-          sku: XANH_SKU,
-          cartons: 60,
-          cartonPrice: 1,
-          tiers: [
-            { cartons: 20, cartonPrice: 1_250_000 },
-            { cartons: 50, cartonPrice: 900_000 },
-          ],
-        },
-      ],
+      pricingRequestId: request?.id ?? "",
+      lines: [{ lineId: lines[0]?.id ?? "", cartonPrice: null }],
     });
+    expect(answer.tiers).toEqual([
+      expect.objectContaining({ lineNo: 1, sku: XANH_SKU, verdict: "NOT_PRICED" }),
+    ]);
+  });
+
+  it("one price per line, read at the SKU's cartons: below the floor needs approval", async () => {
+    const answer = await checkOf(900_000);
     expect(answer.tiers.map((tier) => [tier.cartons, tier.floorCartonPrice, tier.verdict])).toEqual(
-      [
-        [20, 1_058_000, "AT_OR_ABOVE_SUGGESTED"],
-        [50, 973_000, "BELOW_FLOOR"],
-      ],
+      [[60, 973_000, "BELOW_FLOOR"]],
     );
     expect(answer.needsApproval).toBe(true);
   });
 
   it("a SKU with no cost: NO_COST, no band, not ready", async () => {
+    const draft = await drawMockDraft({ lines: [{ sku: XANH_SKU, cartons: 60 }] });
     dropMockCostSheet(XANH_SKU);
     const answer = await checkLinePrices({
-      customerId: WF02_DEMO_CUSTOMER_ID,
-      lines: [{ sku: XANH_SKU, cartons: 20, cartonPrice: null }],
+      pricingRequestId: draft.pricingRequest?.id ?? "",
+      lines: [{ lineId: draft.lines[0]?.id ?? "", cartonPrice: null }],
     });
     expect(answer.tiers[0]).toMatchObject({
       verdict: "NO_COST",
@@ -148,29 +151,7 @@ describe("POST /quotes/price-check", () => {
 describe("POST /quotes/{id}/sending", () => {
   it("a line with no cost refuses the send with QUOTE_PRICING_NOT_READY naming it", async () => {
     dropMockCostSheet(XANH_SKU);
-    const values = {
-      customerId: WF02_DEMO_CUSTOMER_ID,
-      projectId: MOCK_PROJECT_XANH,
-      projectOptional: false,
-      validUntil: addDays(vnDay(), 10),
-      requestedDeliveryDate: "",
-      terms: "",
-      lines: [
-        {
-          sku: XANH_SKU,
-          cartons: "20",
-          cartonPrice: "",
-          tiers: [],
-          batchCartons: [],
-          shippingSurchargePerCarton: "",
-        },
-      ],
-      plateFees: [],
-      plannedDeliveryBatches: "1",
-      deliveryAddressId: "",
-      originWarehouseId: "",
-    } as QuoteFormOutput;
-    const draft = await createQuote({ requestId: crypto.randomUUID(), values });
+    const draft = await drawMockDraft({ lines: [{ sku: XANH_SKU, cartons: 20 }] });
     const refused = await errorOf(sendQuote({ id: draft.id, version: draft.version }));
     expect([refused.status, refused.code]).toEqual([409, "QUOTE_PRICING_NOT_READY"]);
     expect(refused.details?.lines).toEqual([

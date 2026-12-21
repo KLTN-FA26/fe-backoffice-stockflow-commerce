@@ -35,6 +35,8 @@ export const QUERY_ROOTS = {
   bankLedger: [BANK_LEDGER_QUERY_ROOT],
   /** = `costSheetKeys.all` (features/cost-sheet) — a margin policy save moves the band each sheet's breaks show. */
   costSheets: ["cost-sheets"],
+  /** = `pricingRequestKeys.all` (features/pricing-request) — entering costs moves a request to COSTED (HOP-DONG-API 18/12). */
+  pricingRequests: ["pricing-requests"],
   /** = `marginPolicyKeys.all` (features/margin-policy) — a sheet's margin override is written to the policy's history. */
   marginPolicy: [MARGIN_POLICY_KEYS.root],
 } as const satisfies Record<string, readonly [string]>;

@@ -13,7 +13,9 @@ import {
   resetQuoteAmendmentMockStore,
   supplementOf,
 } from "./mock-quote-amendment-store";
-import { quoteFreightView } from "./mock-quote-freight-fields";
+import { mockBatchAmounts } from "./mock-quote-batch-amounts";
+import { mockPricingRequests } from "./mock-pricing-request-store";
+import { quoteDealView } from "./mock-quote-deal-fields";
 import { percentOf } from "./mock-quote-money";
 import { priceReviewView } from "./mock-quote-price-review";
 import { priceReviewSeedQuote } from "./mock-quote-seed-review";
@@ -55,9 +57,8 @@ export interface MockQuoteLine {
   taxRate: number | null;
   acceptedCartons: number | null;
   acceptedUnitPrice: number | null;
-  /** VC-10 / VC-2 (HOP-DONG-API shipping-fee §1.2, §1.6): cartons per batch and the surcharge per carton, when sent. */
+  /** HOP-DONG-API 2026-12-18 §6.7: cartons per batch, the pricing request's. */
   batchCartons?: number[] | null;
-  shippingSurchargePerCarton?: number | null;
   /** Pricing plan §4: the surcharge per carton the customer reads, with its reason. */
   cartonSurchargePerCarton?: number | null;
   cartonSurchargeReason?: string | null;
@@ -120,15 +121,38 @@ export interface MockQuote extends MockQuoteProjectState {
   /** 14 BR-10: các lần gửi duyệt giá, cũ trước (BE `ordering.quote_price_review`). */
   priceReviews?: MockPriceReview[];
   /**
-   * HOP-DONG-API shipping-fee §1.2, §1.7 (`mock-quote-freight-fields.ts`): planned batches, the province, the delivery
-   * address chosen and its snapshot, the warehouse the route is priced from. Seed quotes have none (legacy offers).
+   * HOP-DONG-API 2026-12-18 §6.7 (`mock-quote-deal-fields.ts`): planned batches, the province, the delivery address and
+   * its snapshot, and the pricing request the quote was drawn from. Seed quotes have none (legacy offers).
    */
   plannedDeliveryBatches?: number | null;
   deliveryProvinceCode?: string | null;
   deliveryProvinceName?: string | null;
   deliveryAddressId?: string | null;
   deliveryAddress?: MockAddressSnapshot | null;
+  pricingRequest?: MockQuotePricingRequest | null;
+  /** Internal: the warehouse an old quote named (a request's quote names none); only the order's `quotedWarehouse` reads it. */
   originWarehouseId?: string | null;
+}
+
+export interface MockQuotePricingRequest {
+  id: string;
+  requestNumber: string;
+  revisionNo: number;
+  status: string;
+  pendingRevision?: { id: string; revisionNo: number; status: string } | null;
+}
+
+/** The dates of the pricing request a quote was drawn from (what the BE dates each batch with), if the mock has it. */
+function requestDates(pricingRequestId: string) {
+  const request = mockPricingRequests().find((row) => row.id === pricingRequestId);
+  if (!request) return null;
+  const dates = Array.isArray(request.deliveryDates) ? request.deliveryDates : [];
+  return {
+    deliveryDates: dates.filter((date): date is string => typeof date === "string"),
+    requestedDeliveryDate:
+      typeof request.requestedDeliveryDate === "string" ? request.requestedDeliveryDate : null,
+    batchCount: typeof request.batchCount === "number" ? request.batchCount : 1,
+  };
 }
 
 /* ── Giá (BE `QuoteLine`) ────────────────────────────────────────────── */
@@ -489,7 +513,6 @@ export function quoteView(quote: MockQuote) {
       proposedTax,
       acceptedTax,
       batchCartons: line.batchCartons ?? null,
-      shippingSurchargePerCarton: line.shippingSurchargePerCarton ?? null,
       cartonSurchargePerCarton: line.cartonSurchargePerCarton ?? null,
       cartonSurchargeReason: line.cartonSurchargeReason ?? null,
     };
@@ -516,11 +539,15 @@ export function quoteView(quote: MockQuote) {
     revision: quote.revision,
     validUntil: quote.validUntil,
     terms: quote.terms,
-    ...quoteFreightView(quote),
-    // VC-1: the shipping fee line is derived when every line carries its surcharge.
-    shippingFeeDerived:
-      quote.lines.length > 0 &&
-      quote.lines.every((line) => line.shippingSurchargePerCarton != null),
+    ...quoteDealView(quote),
+    batchAmounts: quote.pricingRequest
+      ? mockBatchAmounts(
+          lines,
+          fees,
+          quote.plannedDeliveryBatches ?? 1,
+          requestDates(quote.pricingRequest.id),
+        )
+      : [],
     requestedDeliveryDate: quote.requestedDeliveryDate,
     legacy: quote.legacy ?? false,
     sourceRequestId: quote.sourceRequestId ?? null,

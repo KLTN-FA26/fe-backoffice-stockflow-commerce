@@ -56,6 +56,7 @@ export function FormDialogBody({
   danger = false,
   hideCancel = false,
   readOnly = false,
+  reserveError = false,
   onSubmit,
   onCancel,
   children,
@@ -73,6 +74,8 @@ export function FormDialogBody({
   hideCancel?: boolean;
   /** Chỉ xem (thiếu quyền sửa): khoá mọi ô qua `fieldset disabled`, footer chỉ còn nút Đóng. */
   readOnly?: boolean;
+  /** Giữ sẵn chỗ một dòng cho lỗi server: hộp thoại có chiều cao cố định (các ô đã chừa dòng lỗi) không nhảy khi lỗi hiện. */
+  reserveError?: boolean;
   onSubmit: () => void;
   onCancel: () => void;
   children?: React.ReactNode;
@@ -109,10 +112,15 @@ export function FormDialogBody({
         ) : (
           children
         )}
-        {error && (
-          <p role="alert" className="text-danger text-[0.8125rem]">
+        {error ? (
+          <p
+            role="alert"
+            className={cn("text-danger text-[0.8125rem]", reserveError && "min-h-5 leading-5")}
+          >
             {error}
           </p>
+        ) : (
+          reserveError && <p aria-hidden="true" className="min-h-5" />
         )}
       </div>
       <DialogFooter className="surface-soft surface-compact border-border-default bg-bg-subtle mx-0 mb-0 shrink-0 rounded-b-[var(--r-xl)] border-t px-[18px] py-[14px]">

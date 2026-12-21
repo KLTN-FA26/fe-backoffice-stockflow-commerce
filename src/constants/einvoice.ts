@@ -62,6 +62,8 @@ export const EINVOICE_ROUTES = {
   pending: `${INVOICING_BASE}/einvoices?status=DRAFT`,
   register: `${INVOICING_BASE}/register`,
   settings: `${INVOICING_BASE}/settings`,
+  /** Thuế suất GTGT theo kỳ (BE `sales-tax-rate-periods`, chủ dự án 21/12/2026). */
+  taxRates: `${INVOICING_BASE}/tax-rates`,
 } as const;
 
 /* ── Trạng thái, loại, căn cứ (BE enums) ─────────────────────────────────────────────── */

@@ -31,6 +31,9 @@ const producer = {
   id: "p-1",
   code: "IN-MINHPHAT",
   name: "In Minh Phát",
+  address: "KCN Tân Bình, TP.HCM",
+  latitude: 10.8,
+  longitude: 106.65,
   email: "don@minhphat.vn",
   channel: "EMAIL",
   standardLeadDays: 14,
@@ -97,7 +100,7 @@ async function openEdit(
   return { user, dialog, ...spies };
 }
 
-describe("Form đơn vị sản xuất — cách in làm được", () => {
+describe("Form xưởng in — cách in làm được", () => {
   it("hiện số đang áp dụng; cách in đã tắt có nhãn; thêm flexo → PUT chỉ gửi printMethods", async () => {
     const { user, dialog, put } = await openEdit();
     expect(within(dialog).getByText("In lụa")).toBeInTheDocument();
@@ -121,7 +124,7 @@ describe("Form đơn vị sản xuất — cách in làm được", () => {
     const { user, dialog, put } = await openEdit();
     await user.click(within(dialog).getByRole("button", { name: "Bỏ In lụa" }));
     await user.click(within(dialog).getByRole("button", { name: "Bỏ In cũ" }));
-    expect(within(dialog).getByText(/đơn vị nhận mọi cách in/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Nhận mọi cách in")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: L.form.submitEdit }));
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect((put.mock.calls[0]?.[1] as { printMethods: unknown[] }).printMethods).toEqual([]);

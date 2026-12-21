@@ -224,8 +224,8 @@ describe("blind count by a counter (docs 20 §4.2 b, BR-07)", () => {
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: L.submit }),
     );
-    // The header status dot (the stepper also names every step, so match the dot by its title)
-    expect(await screen.findByTitle(/^Đã nộp/)).toBeInTheDocument();
+    // The header status dot (the stepper also names every step, so match the dot by its status)
+    expect(await screen.findByText("Đã nộp", { selector: "[data-status]" })).toBeInTheDocument();
     expect(submitted).toHaveBeenCalledTimes(1);
     // Completed: no tick boxes, no submit; a counter has no recount either.
     expect(screen.queryByRole("checkbox", { name: L.checkFor(LPN) })).not.toBeInTheDocument();
@@ -373,8 +373,8 @@ describe("the manager's view (docs 20 §4.2 d–e, BR-07)", () => {
     await userEvent.type(within(dialog).getByLabelText(/Lý do huỷ/), "Kho kiểm lại sau");
     await userEvent.click(within(dialog).getByRole("button", { name: L.cancel }));
     await waitFor(() => expect(bodies).toHaveBeenCalledWith({ reason: "Kho kiểm lại sau" }));
-    // The header status dot (the stepper also names every step, so match the dot by its title)
-    expect(await screen.findByTitle(/^Đã huỷ/)).toBeInTheDocument();
+    // The header status dot (the stepper also names every step, so match the dot by its status)
+    expect(await screen.findByText("Đã huỷ", { selector: "[data-status]" })).toBeInTheDocument();
     // Cancelled is terminal: no tick box, no action.
     expect(
       screen.queryByRole("checkbox", { name: new RegExp(L.checkFor("")) }),

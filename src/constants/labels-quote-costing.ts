@@ -5,9 +5,6 @@
 
 import type {
   BandLayer,
-  CostRequestCancelKind,
-  CostRequestSourceKind,
-  CostRequestStatus,
   CostSheetOrigin,
   CostSheetState,
   MarginLayer,
@@ -30,7 +27,6 @@ import type {
   ProgressStepState,
   QuoteRequestHolderRole,
   QuoteRequestProgressStep,
-  RequoteRefusal,
 } from "./quote-costing";
 
 /** Sales' chip of a break — never "dưới giá vốn" (BR-Q10). */
@@ -150,6 +146,7 @@ export const COST_SHEET_ORIGIN_LABELS = {
   ENTERED: "Nhập tay",
   EXTENDED: "Gia hạn",
   COPIED_FROM_PARENT: "Chép từ mã cũ",
+  REUSED: "Dùng lại",
 } as const satisfies Record<CostSheetOrigin, string>;
 
 export const PRINT_DIFFERENCE_LABELS = {
@@ -160,32 +157,6 @@ export const PRINT_DIFFERENCE_LABELS = {
   INKS: "Màu mực",
 } as const satisfies Record<PrintDifference, string>;
 
-export const COST_REQUEST_STATUS_LABELS = {
-  OPEN: "Chờ giá vốn",
-  FULFILLED: "Đã có giá vốn",
-  CANCELLED: "Đã huỷ",
-} as const satisfies Record<CostRequestStatus, string>;
-
-export const COST_REQUEST_SOURCE_KIND_LABELS = {
-  QUOTE_REQUEST: "Yêu cầu báo giá",
-  SALES_ASK: "Sale xin giá",
-  REQUOTE: "Báo giá lại",
-  MERGE_ASK: "Khách gộp yêu cầu",
-} as const satisfies Record<CostRequestSourceKind, string>;
-
-export const COST_REQUEST_CANCEL_KIND_LABELS = {
-  BY_SALES: "Sale huỷ",
-  REQUEST_CLOSED: "Yêu cầu đã đóng",
-  SKU_RETIRED: "SKU ngừng",
-} as const satisfies Record<CostRequestCancelKind, string>;
-
-export const REQUOTE_REFUSAL_LABELS = {
-  NOT_ACCEPTED: "Chưa được chấp nhận",
-  CANCELLED: "Đã huỷ",
-  OTHER_CUSTOMER: "Khách khác",
-  SKU_INACTIVE: "SKU ngừng",
-} as const satisfies Record<RequoteRefusal, string>;
-
 export const PROGRESS_STEP_STATE_LABELS = {
   DONE: "Xong",
   CURRENT: "Đang làm",
@@ -194,8 +165,10 @@ export const PROGRESS_STEP_STATE_LABELS = {
 } as const satisfies Record<ProgressStepState, string>;
 
 export const QUOTE_REQUEST_PROGRESS_STEP_LABELS = {
-  SALES_REVIEW: "Sale xem",
+  SALES_REVIEW: "Sales xem",
   TECHNICAL_REVIEW: "Duyệt kỹ thuật",
+  SALES_CONFIRM: "Sales chốt",
+  ROUTING: "Xác nhận đáp ứng",
   COSTING: "Giá vốn",
   DRAFTING: "Lập báo giá",
   PRICE_REVIEW: "Duyệt giá",
@@ -204,7 +177,7 @@ export const QUOTE_REQUEST_PROGRESS_STEP_LABELS = {
 } as const satisfies Record<QuoteRequestProgressStep, string>;
 
 export const QUOTE_REQUEST_HOLDER_ROLE_LABELS = {
-  SALES: "Sale",
+  SALES: "Sales",
   PRODUCTION_COORDINATOR: "Điều phối sản xuất",
   ACCOUNTANT: "Kế toán",
   SALES_MANAGER: "Quản lý kinh doanh",
@@ -225,7 +198,7 @@ export const ORDER_PROGRESS_STEP_LABELS = {
 } as const satisfies Record<OrderProgressStep, string>;
 
 export const ORDER_PROGRESS_PARTY_LABELS = {
-  SALES: "Sale",
+  SALES: "Sales",
   SALES_MANAGER: "Quản lý kinh doanh",
   ACCOUNTANT: "Kế toán",
   CUSTOMER: "Khách hàng",

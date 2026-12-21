@@ -13,7 +13,14 @@ import {
 import { producerContact } from "@/features/producer/selectors";
 
 import { HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
-import { CELL, codeCell, StackText, textCell, ToneDot } from "@/components/shared/column-helpers";
+import {
+  CELL,
+  codeCell,
+  stackCell,
+  StackText,
+  textCell,
+  ToneDot,
+} from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import type { ReactNode } from "react";
@@ -23,6 +30,13 @@ import type { Producer } from "@/features/producer/types";
 import type { ProducerListState } from "./useProducerListState";
 
 const L = PRODUCTION_LABELS.producer;
+
+/** One line, cut with "…", the whole text in the tooltip. */
+const Cut = ({ text }: { text: string }) => (
+  <span title={text} className="block max-w-52 truncate">
+    {text}
+  </span>
+);
 
 export const PRODUCER_COLUMN_KEYS = [
   C.CODE,
@@ -69,14 +83,26 @@ export function buildProducerColumns(
   const col = L.column;
   const columns: ColumnDef<Producer>[] = [
     codeCell<Producer>(C.CODE, col.code, (row) => row.code),
-    textCell<Producer>(C.NAME, col.name, (row) => row.name, { color: "primary" }),
+    // Địa chỉ dưới tên (HOP-DONG-API 18/12 §9); đơn vị chưa có địa chỉ chưa khoá được vào phương án
+    // Long names and addresses are cut with their tooltip: a real address never widens the list past 1440 px.
+    stackCell<Producer>(
+      C.NAME,
+      col.name,
+      (row) => <Cut text={row.name} />,
+      (row) => <Cut text={row.address || L.noAddress} />,
+    ),
     textCell<Producer>(C.CHANNEL, col.channel, (row) => PRODUCER_CHANNEL_LABELS[row.channel]),
     {
       key: C.CONTACT,
       header: col.contact,
       cell: (row) => {
         const contact = producerContact(row);
-        return <StackText main={contact.main} sub={contact.sub} />;
+        return (
+          <StackText
+            main={contact.main && <Cut text={contact.main} />}
+            sub={contact.sub && <Cut text={contact.sub} />}
+          />
+        );
       },
     },
     {

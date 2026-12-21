@@ -35,18 +35,26 @@ export const NOTIFICATION_LABELS = {
 } as const;
 
 /**
- * Soát luồng 03/12 (BE-API L4–L7): nhãn nhóm của thông báo tay đôi trên đơn — `SALES_FOLLOW_UP` (đơn đã xác nhận cần chọn
- * kho xuất; Điều phối đang chờ Sale chọn kho), `ORDER_FLOW` (đợt thiếu hàng cần lập đơn sản xuất; đợt đủ hàng chờ xuất kho).
+ * Soát luồng 03/12 (BE-API L4–L7): nhãn nhóm của thông báo tay đôi trên đơn — `SALES_FOLLOW_UP` (việc của Sale trên
+ * đơn), `ORDER_FLOW` (đơn đã xác nhận cần Điều phối chọn kho xuất — owner 21/12; đợt thiếu hàng cần lập đơn sản xuất;
+ * đợt đủ hàng chờ xuất kho).
  */
 export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>> = {
   QUOTE_MERGE_ASK: "Yêu cầu gộp báo giá",
   PRINT_SAMPLE: "Phản hồi mẫu in",
   SALES_FOLLOW_UP: "Đơn hàng · việc của Sale",
   ORDER_FLOW: "Đơn hàng · việc tiếp theo",
-  // Đợt báo giá theo giá vốn (BE PR #680): `CostNotificationListener` (link /admin/cost-requests, /admin/cost-sheets[/{id}],
+  // Đợt báo giá theo giá vốn (BE PR #680): `CostNotificationListener` (link /admin/cost-sheets/pricing-requests/{id}, /admin/cost-sheets[/{id}],
   // /admin/quotes), `PlateNotificationListener` (/admin/plate-sets/{id}, /admin/quotes, /admin/orders/{id}),
   // `OrderFlowSalesNotificationListener` (/admin/orders/{id})
   COST: "Giá vốn",
   PLATE: "Bộ khuôn",
   ORDER_PROGRESS: "Tiến độ đơn",
+  // Yêu cầu xin giá (HOP-DONG-API 18/12 §13): loại thông báo nằm ở `category` (BE `PricingRequestNotificationListener`)
+  PRICING_REQUEST_FORWARDED: "Chờ xác nhận đáp ứng",
+  PRICING_REQUEST_ROUTED: "Chờ giá vốn",
+  PRICING_REQUEST_COSTED: "Đã có giá vốn",
+  PRICING_REQUEST_RETURNED: "Yêu cầu bị trả",
+  PRICING_REQUEST_DUE_SOON: "Sắp quá hạn",
+  PRICING_REQUEST_OVERDUE: "Quá hạn",
 };

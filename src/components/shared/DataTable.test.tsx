@@ -162,3 +162,26 @@ describe("DataTable rowHighlight (WF03)", () => {
     expect(rowOf("a")?.className).toContain("motion-reduce:transition-none");
   });
 });
+
+describe("DataTable page size choice", () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `r${i}` }));
+
+  it("rows that fit the smallest page: caption only, no 'Dòng/trang'", () => {
+    render(<DataTable data={rows(1)} columns={columns} rowKey={(r) => r.id} caption="Lịch sử" />);
+    expect(screen.getByText("Lịch sử")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Dòng mỗi trang" })).not.toBeInTheDocument();
+  });
+
+  it("a caller's own page size outside the choices still shows its value", () => {
+    render(
+      <DataTable
+        data={rows(12)}
+        columns={columns}
+        rowKey={(r) => r.id}
+        caption="x"
+        pageSize={12}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "Dòng mỗi trang" })).toHaveTextContent("12");
+  });
+});

@@ -90,6 +90,7 @@ function ReportContent() {
             canRead={canRead}
             columns={marginColumns(filter.basis)}
             rowKey={(row) => `${row.kind}|${row.rowId}`}
+            dense
             onRowClick={setOpened}
             noun={L.noun}
             errorCopy={MARGIN_REPORT_COPY}

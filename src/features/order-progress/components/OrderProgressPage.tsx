@@ -30,9 +30,13 @@ import type { ProgressRow } from "../types";
 const TABS = ORDER_PROGRESS_VIEWS.map((value) => ({ value, label: L.views[value] }));
 const COLUMN_KEYS = [...Object.values(ORDER_PROGRESS_COLUMNS), "actions"] as const;
 type ProgressColumn = (typeof COLUMN_KEYS)[number];
-/** Khách và Đơn bán (mở đơn) + Thao tác luôn hiện. */
+/**
+ * Khách và Đơn bán (mở đơn) + Thao tác luôn hiện. "Sale phụ trách" is off by default (the column menu turns it on; the
+ * toolbar's "Khách tôi phụ trách" filters by it): the production and SKU columns get its room and the table fits 1440 px.
+ */
 const COLUMN_OPTIONS = {
   locked: [ORDER_PROGRESS_COLUMNS.CUSTOMER, ORDER_PROGRESS_COLUMNS.ORDER, "actions"] as const,
+  defaults: COLUMN_KEYS.filter((key) => key !== ORDER_PROGRESS_COLUMNS.OWNER),
 };
 
 function OrderProgressContent() {
@@ -80,6 +84,7 @@ function OrderProgressContent() {
             canRead={canRead}
             columns={columns}
             rowKey={(row) => row.batchId}
+            dense
             flagRow={(row) => row.late || row.alerts.length > 0}
             noun={L.noun}
             errorCopy={L.errorCopy}

@@ -102,7 +102,6 @@ export function typeColumns(
           domain="order"
           status={PRINT_METHOD_STATUS_TONE_KEY[r.status]}
           label={PRINT_METHOD_STATUS_LABELS[r.status]}
-          codeInTitle={false}
         />
       ),
     },

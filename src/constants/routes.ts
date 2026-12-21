@@ -19,6 +19,17 @@ const workspacePage = (prefix: string, path?: string) =>
 
 const id = (value: string) => encodeURIComponent(value);
 
+/** Where the confirm screen starts from (HOP-DONG-API 18/12 §2.4): exactly one key, or none to pick a customer. */
+export interface PricingRequestCreateSource {
+  quoteRequestId?: string;
+  fromQuoteId?: string;
+  fromOrderId?: string;
+  customerId?: string;
+  amendsOrderId?: string;
+  /** With `customerId`: the SKUs the reorder starts from (repeated `skus`, HOP-DONG-API §2.4). */
+  skus?: readonly string[];
+}
+
 /**
  * Đoạn đường dẫn sau `/admin/warehouse-map/{prefix}` của các trang làm việc theo một kho (spec 2026-11-22 §5.4).
  * Màn vận hành nằm trong route group `(operations)` — URL không có đoạn group.
@@ -90,10 +101,8 @@ export const ADMIN_ROUTES = {
     },
   },
   quotes: {
-    create: `${ADMIN_BASE}/quotes/create`,
-    /** Tạo báo giá cho một khách chọn sẵn (nút "Tạo báo giá" ở chi tiết khách). */
-    createForCustomer: (customerId: string) =>
-      `${ADMIN_BASE}/quotes/create?customerId=${encodeURIComponent(customerId)}`,
+    // No create screen: a quote is drawn from a costed pricing request ("Lập báo giá" on its detail, HOP-DONG-API
+    // 18/12 §6.1); "Tạo báo giá" opens `pricingRequests.create` (§6.8).
     detail: (id: string) => `${ADMIN_BASE}/quotes/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/quotes/${id}/edit`,
     list: `${ADMIN_BASE}/quotes`,
@@ -169,13 +178,34 @@ export const ADMIN_ROUTES = {
     detail: (id: string) => `${ADMIN_BASE}/cost-sheets/${encodeURIComponent(id)}`,
   },
   /**
-   * Chờ giá vốn (C4, BE `CostRequestController` route `/admin/cost-requests`; link hộp thư `COST`) và trang nhập giá vốn
-   * nhiều SKU của một yêu cầu báo giá (C5, route FE tự đặt — BE không khai báo).
+   * Yêu cầu xin giá (HOP-DONG-API 18/12; route resource BE `/sales/pricing-requests`, link hộp thư
+   * `/sales/pricing-requests/{id}`). `create` mở màn "Chốt yêu cầu": từ yêu cầu báo giá của khách (`quoteRequestId`),
+   * báo giá lại (`fromQuoteId` / `fromOrderId`) hoặc đặt lại SKU sẵn có của khách (`customerId`). `costs` là màn nhập giá
+   * vốn của Kế toán (feature `cost-sheet`, chỉ link tới).
    */
-  costRequests: {
-    list: `${ADMIN_BASE}/cost-requests`,
-    quoteRequest: (quoteRequestId: string) =>
-      `${ADMIN_BASE}/cost-requests/quote-requests/${encodeURIComponent(quoteRequestId)}`,
+  pricingRequests: {
+    list: `${ADMIN_BASE}/sales/pricing-requests`,
+    detail: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}`,
+    create: (source: PricingRequestCreateSource = {}) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(source)) {
+        if (typeof value === "string" && value) params.set(key, value);
+        else if (Array.isArray(value)) for (const item of value) params.append(key, String(item));
+      }
+      const query = params.toString();
+      return `${ADMIN_BASE}/sales/pricing-requests/new${query ? `?${query}` : ""}`;
+    },
+    revise: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}/revision`,
+    costs: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/cost-sheets/pricing-requests/${id(pricingRequestId)}`,
+  },
+  /** Điều phối xác nhận đáp ứng (route resource BE `/production/pricing-routes`, tên giữ): hàng chờ + màn xác nhận. */
+  pricingRoutes: {
+    list: `${ADMIN_BASE}/production/pricing-routes`,
+    detail: (pricingRequestId: string) =>
+      `${ADMIN_BASE}/production/pricing-routes/${id(pricingRequestId)}`,
   },
   /** Chính sách biên (C3, BE `MarginPolicyController` route `/admin/margin-policy`) — thay "Cài đặt giá". */
   marginPolicy: `${ADMIN_BASE}/margin-policy`,

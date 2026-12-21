@@ -119,7 +119,6 @@ export function materialColumns({
           domain="order"
           status={STATUS_TONE_KEY[r.status] ?? r.status}
           label={STATUS_LABELS[r.status] ?? r.status}
-          codeInTitle={false}
         />
       ),
     },
