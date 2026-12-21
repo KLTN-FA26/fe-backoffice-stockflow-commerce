@@ -3,6 +3,7 @@
 import { MODEL3D_GRID_LABELS as LABELS } from "@/constants/labels-model3d";
 import { MODEL3D_GRID as GRID } from "@/constants/numbers";
 
+import type { PrintAreaCode } from "./model-types";
 import type { PathCmd, PrintSurface, RectMm } from "./surface-types";
 
 /** A line every 10 mm, heavier every 50 mm; a number in each 50 mm cell. */
@@ -38,7 +39,12 @@ export type GridOptions = {
    * exactly once round the cup, no glue flap); `null` for a bag face.
    */
   seamAtMm: number | null;
+  /** Put before each cell's number (CF-03: a bag face's "T", "S", "HT", "HP"; none on a cup). */
+  cellPrefix?: string;
 };
+
+/** The prefix of a print area's cell numbers (`MODEL3D_GRID_LABELS.cellPrefix`): one face's "T3" is no other's. */
+export const cellPrefixOf = (code: PrintAreaCode): string => LABELS.cellPrefix[code];
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -70,7 +76,7 @@ const range = (from: number, to: number, step: number) => {
 export function drawGridTexture(
   canvas: HTMLCanvasElement,
   surface: PrintSurface,
-  { pxPerMm, colors, seamAtMm }: GridOptions,
+  { pxPerMm, colors, seamAtMm, cellPrefix = "" }: GridOptions,
 ): void {
   const ctx = canvas.getContext("2d");
   if (ctx === null) return;
@@ -159,7 +165,7 @@ export function drawGridTexture(
       const vFrom = v0 + row * GRID_CELL_MM;
       const uTo = Math.min(uFrom + GRID_CELL_MM, printedEnd);
       const vTo = Math.min(vFrom + GRID_CELL_MM, v1);
-      const number = String(row * columns + column + 1);
+      const number = `${cellPrefix}${row * columns + column + 1}`;
       note(number, (uFrom + uTo) / 2, (vFrom + vTo) / 2, 0, GRID.labelMm);
     }
   }

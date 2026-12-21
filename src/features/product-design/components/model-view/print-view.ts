@@ -14,7 +14,7 @@ import { printedWidthMm } from "../../model3d/cup-sector";
 import { disposeMaterials } from "../../model3d/dispose";
 import { findPrintObjects } from "../../model3d/find-print-meshes";
 import { readGridColors } from "../../model3d/grid-colors";
-import { drawGridTexture, gridPxPerMm } from "../../model3d/grid-texture";
+import { cellPrefixOf, drawGridTexture, gridPxPerMm } from "../../model3d/grid-texture";
 import { printGeometry } from "../../model3d/print-uv";
 import { createSurfaces } from "../../model3d/surfaces";
 
@@ -36,6 +36,7 @@ export const paintGrid: GridPainter = (surface, seamAtMm) => {
     pxPerMm: gridPxPerMm(surface.flatBounds),
     colors: readGridColors(),
     seamAtMm,
+    cellPrefix: cellPrefixOf(surface.code),
   });
   return canvas;
 };

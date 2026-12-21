@@ -660,8 +660,19 @@ export const MODEL3D_VIEW = {
   /** Zoom gần nhất / xa nhất, theo khoảng cách lấy khung. */
   minDistanceFactor: 0.4,
   maxDistanceFactor: 3,
-  /** Tỷ lệ pixel của khuôn phẳng so với texture trên model. */
-  sheetScale: 0.5,
+  /**
+   * Khuôn phẳng (CF-03, chốt 21/12): mọi mặt chung một tỉ lệ mm → px. Mỗi bấm + / − nhân / chia hệ số này; giới hạn
+   * thu nhỏ / phóng to so với "Vừa khung"; canvas vẽ lại theo độ phóng (nét ở mọi mức) nhưng cạnh dài không quá giới hạn.
+   */
+  sheetZoomStep: 1.25,
+  sheetZoomMin: 0.25,
+  sheetZoomMax: 6,
+  sheetMaxCanvasPx: 4096,
+  /** Khoảng cách giữa các khuôn (px, = `gap-4`) và phần khung quanh mỗi khuôn (viền 1 px + đệm 16 px mỗi bên). */
+  sheetGapPx: 16,
+  sheetFramePx: 34,
+  /** Chỗ cho chú thích dưới mỗi khuôn (tối đa ~3 dòng chữ nhỏ) khi tính "Vừa khung" theo chiều cao. */
+  sheetCaptionPx: 52,
   /** Chờ người dùng gõ xong ô lề/đường nối rồi mới vẽ lại lưới (ms). */
   redrawDelayMs: 300,
   /** Độ nét texture lưới khi nhìn nghiêng (lọc dị hướng): lưới đường mảnh vẫn đọc được ở góc xiên. */

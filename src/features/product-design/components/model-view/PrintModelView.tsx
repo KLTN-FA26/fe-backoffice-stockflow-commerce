@@ -34,7 +34,7 @@ export function PrintModelView({
       <p className="text-ink-secondary text-[0.8125rem]">{intro}</p>
       <div className="grid items-stretch gap-3 xl:grid-cols-2">
         {/* The flat sheet on the left, the 3D model on the right. */}
-        <ExpandablePanel title={LABELS.sheetsTitle} centered>
+        <ExpandablePanel title={LABELS.sheetsTitle} centered scrollsItself>
           {(expanded) => (
             <PrintSheets template={template} model={model} stamp={stamp} large={expanded} />
           )}
@@ -43,7 +43,10 @@ export function PrintModelView({
           {(expanded) => <ModelStage {...props} stamp={stamp} fill={expanded} />}
         </ExpandablePanel>
       </div>
-      <PrintLegend tapered={model.kind === "parametric-cup" && !isCylindricalCup(model)} />
+      <PrintLegend
+        tapered={model.kind === "parametric-cup" && !isCylindricalCup(model)}
+        bag={model.kind === "parametric-bag"}
+      />
     </section>
   );
 }

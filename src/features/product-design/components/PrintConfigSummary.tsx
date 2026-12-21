@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/table";
 
 import { hasModel } from "../selectors";
+import { areaSizeOf } from "./area-size";
 import { measuredRows } from "./default-rows";
-import { formatMm } from "./format-mm";
 import { ModelFileLink } from "./ModelFileLink";
 import { defaultsFor } from "./print-defaults";
 import { ruleRows } from "./saved-values";
@@ -82,11 +82,8 @@ export function PrintConfigSummary({
             {config.printAreas.map((area) => (
               <TableRow key={area.code}>
                 <TableCell className="text-ink-primary">{area.name}</TableCell>
-                <TableCell className="tabular-nums">
-                  {PRINT_CONFIG_SCREEN_LABELS.report.faceSize(
-                    formatMm(area.widthMm),
-                    formatMm(area.heightMm),
-                  )}
+                <TableCell className="whitespace-normal tabular-nums">
+                  {areaSizeOf(area, model).text}
                 </TableCell>
               </TableRow>
             ))}
