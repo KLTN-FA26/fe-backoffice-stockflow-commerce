@@ -129,6 +129,7 @@ function ReturnListContent() {
         canRead={canRead}
         columns={columns}
         rowKey={(row) => row.id}
+        dense
         rowHighlight={(row) => highlight.phaseOf(row.id)}
         onRowClick={(row) => router.push(RETURN_ROUTES.detail(row.id))}
         noun="yêu cầu trả hàng"
