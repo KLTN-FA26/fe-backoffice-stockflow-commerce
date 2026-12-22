@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { QUOTE_REQUEST_HOLDER_ROLES } from "@/constants/quote-costing";
+
+const [, COORDINATOR, ACCOUNTANT] = QUOTE_REQUEST_HOLDER_ROLES;
+
 // Only the paging total is read: counters never look at the rows.
 export const countPageDto = z.object({ totalElements: z.number().int().nonnegative() });
 
@@ -30,3 +34,47 @@ export const summaryCountDto = z.object({
 
 /** Q-7 `GET /orders/delivery-failures/count` → `CountResponse`. */
 export const countResponseDto = z.object({ count: z.number().int().nonnegative() });
+
+/**
+ * HOP-DONG-API-A §3 `GET /sales/work-home` — khách người gọi phụ trách / lo thay hôm nay. Mọi thời điểm là ISO-8601 UTC.
+ * `assigneeUserId` / `assigneeName` hiện luôn null (bước giữ theo vai trò) nhưng vẫn đọc để hiện tên khi BE giao người.
+ */
+const instant = z.iso.datetime({ offset: true });
+
+export const salesPricingWaitDto = z.object({
+  pricingRequestId: z.string().min(1),
+  requestNumber: z.string().min(1),
+  revisionNo: z.number().int().positive(),
+  customerId: z.string().min(1),
+  customerName: z.string(),
+  customerCode: z.string().nullish(),
+  step: z.enum(["ROUTING", "COSTING"]),
+  holderRole: z.enum([COORDINATOR, ACCOUNTANT]),
+  assigneeUserId: z.string().nullish(),
+  assigneeName: z.string().nullish(),
+  waitingSince: instant,
+  dueAt: instant.nullish(),
+  overdue: z.boolean(),
+});
+
+export const salesWorkHomeDto = z.object({
+  asOf: instant,
+  unansweredQuotes: z.object({
+    count: z.number().int().nonnegative(),
+    oldestSentAt: instant.nullish(),
+    oldestAgeDays: z.number().int().nonnegative().nullish(),
+    followUpAfterDays: z.number().int().positive(),
+    pastFollowUp: z.number().int().nonnegative(),
+    pastSecondFollowUp: z.number().int().nonnegative(),
+  }),
+  pricingRequests: z.array(salesPricingWaitDto),
+  pricingRequestCount: z.number().int().nonnegative(),
+  pricingRequestsTruncated: z.boolean(),
+  queues: z.array(
+    z.object({
+      key: z.string().min(1),
+      count: z.number().int().nonnegative(),
+      oldestSince: instant.nullish(),
+    }),
+  ),
+});

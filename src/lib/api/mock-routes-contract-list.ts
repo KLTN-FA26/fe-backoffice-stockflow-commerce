@@ -70,6 +70,8 @@ export function registerContractListMockRoutes() {
           (!status.length || status.includes(row.status)) &&
           (!mine || mine === row.salesOwnerId) &&
           (!q.get("salesOwnerId") || q.get("salesOwnerId") === row.salesOwnerId) &&
+          // HOP-DONG-API-B §B5: hợp đồng của một khách (tab trên trang khách)
+          (!q.get("customerId") || q.get("customerId") === row.customerId) &&
           (!q.get("termsReview") || q.get("termsReview") === row.termsReview) &&
           (!q.get("signByBefore") ||
             (row.status === "SENT" &&

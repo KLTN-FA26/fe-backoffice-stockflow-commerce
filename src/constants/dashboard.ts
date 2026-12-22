@@ -10,6 +10,7 @@ export const DASHBOARD_API = {
 
 export const DASHBOARD_QUERY_KEYS = {
   count: "dashboard-count",
+  salesWorkHome: "dashboard-sales-work-home",
 } as const;
 
 // Đếm bằng `totalElements` của một trang cỡ 1 (BE `Pages`: size tối thiểu 1).
@@ -96,6 +97,8 @@ export const WORK_QUEUE_API = {
   leads: "/leads",
   projectQuoteRequests: "/design-project-quote-requests",
   quotes: "/quotes",
+  /** HOP-DONG-API-A §3: thời gian chờ của các hàng, báo giá chưa trả lời, yêu cầu xin giá đang chờ bên trong. */
+  salesWorkHome: "/sales/work-home",
   salesContracts: "/sales-contracts",
   productionProgress: "/production-progress",
   cancellationRequests: "/orders/cancellation-requests",

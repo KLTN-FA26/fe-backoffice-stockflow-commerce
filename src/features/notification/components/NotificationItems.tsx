@@ -1,12 +1,32 @@
-import { Activity, Camera, ClipboardList, GitMerge, Palette, Tags, Warehouse } from "lucide-react";
+import {
+  Activity,
+  Camera,
+  CalendarClock,
+  CalendarX,
+  ClipboardList,
+  FileText,
+  GitMerge,
+  MessageSquareWarning,
+  Palette,
+  Tags,
+  Warehouse,
+} from "lucide-react";
 
 import { CHAT_NOTIFICATION_CATEGORY_LABELS } from "@/constants/labels-chat-actions";
-import { NOTIFICATION_LABELS, ORDER_NOTIFICATION_CATEGORY_LABELS } from "@/constants/notifications";
+import {
+  NOTIFICATION_LABELS,
+  ORDER_NOTIFICATION_CATEGORY_LABELS,
+  QUOTE_FOLLOW_UP_NOTICE_LABELS,
+  QUOTE_SALES_FOLLOW_UP_LABEL,
+} from "@/constants/notifications";
 
 import { formatDateTime } from "@/lib/format/date";
 
 import { Badge } from "@/components/ui/badge";
 
+import { isQuoteFollowUp, quoteFollowUpKind } from "../notice-kind";
+
+import type { QuoteFollowUpKind } from "../notice-kind";
 import type { Notification } from "../types";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -30,12 +50,29 @@ const CATEGORY_ICON: Readonly<Record<string, LucideIcon>> = {
   COST: Tags,
   PLATE: Palette,
   ORDER_PROGRESS: Activity,
+  QUOTE: FileText,
 };
 
-function CategoryTag({ category }: { category: string }) {
-  const label = categoryLabel(category);
-  if (!label) return null;
-  const Icon = CATEGORY_ICON[category];
+/** HOP-DONG-API-A §2: quote follow-up notices read by kind first (expiring, expired, unanswered). */
+const QUOTE_FOLLOW_UP_ICON: Readonly<Record<QuoteFollowUpKind, LucideIcon>> = {
+  expiring: CalendarClock,
+  expired: CalendarX,
+  unanswered: MessageSquareWarning,
+  unansweredAgain: MessageSquareWarning,
+};
+
+function tagOf(item: Notification): { label: string; Icon: LucideIcon | undefined } | null {
+  const kind = quoteFollowUpKind(item);
+  if (kind) return { label: QUOTE_FOLLOW_UP_NOTICE_LABELS[kind], Icon: QUOTE_FOLLOW_UP_ICON[kind] };
+  if (isQuoteFollowUp(item)) return { label: QUOTE_SALES_FOLLOW_UP_LABEL, Icon: FileText };
+  const label = categoryLabel(item.category);
+  return label ? { label, Icon: CATEGORY_ICON[item.category] } : null;
+}
+
+function CategoryTag({ item }: { item: Notification }) {
+  const tag = tagOf(item);
+  if (!tag) return null;
+  const { label, Icon } = tag;
   return (
     <span className="text-ink-tertiary flex items-center gap-1 text-xs">
       {Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}
@@ -72,7 +109,7 @@ export function NotificationItems({
                 <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>
                   {NOTIFICATION_LABELS.severity[item.severity]}
                 </Badge>
-                <CategoryTag category={item.category} />
+                <CategoryTag item={item} />
               </span>
               <span className="text-ink-tertiary text-xs tabular-nums">
                 {formatDateTime(item.createdAt)}

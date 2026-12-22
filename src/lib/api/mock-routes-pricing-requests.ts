@@ -228,6 +228,10 @@ export function registerPricingRequestMockRoutes(): void {
       const rows = mockPricingRequests()
         .filter((request) => !status || request.status === status)
         .filter((request) => query.get("overdue") !== "true" || request.overdue === true)
+        // HOP-DONG-API-B §B5: yêu cầu của một khách (tab trên trang khách)
+        .filter(
+          (request) => !query.get("customerId") || request.customerId === query.get("customerId"),
+        )
         .filter(
           (request) =>
             !q ||

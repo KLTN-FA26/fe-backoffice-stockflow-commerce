@@ -58,6 +58,16 @@ function get(extra: RouteTable = {}, ownerDto: unknown = owner()): RouteTable {
 
 const card = () => screen.findByRole("region", { name: "Sale phụ trách" });
 
+/** Tên các tab trong nút "Thêm" (mở rồi đóng lại menu). */
+async function moreTabs(): Promise<string[]> {
+  await userEvent.click(await screen.findByRole("button", { name: "Thêm" }));
+  const names = (await screen.findAllByRole("button"))
+    .map((button) => button.textContent ?? "")
+    .filter((name) => name.startsWith("Lịch sử") || name.startsWith("Lời mời"));
+  await userEvent.keyboard("{Escape}");
+  return names;
+}
+
 describe("Trang khách — thẻ Sale phụ trách (sales-owner, hợp đồng 'FE screens')", () => {
   it("SALES_STAFF (READ): tên, từ ngày, người đang lo thay; KHÔNG có nút đổi (BR-S01)", async () => {
     mockSalesOwnerApi("SALES_STAFF", {
@@ -93,12 +103,32 @@ describe("Trang khách — thẻ Sale phụ trách (sales-owner, hợp đồng '
     expect(await within(await card()).findByText("Chưa có người phụ trách")).toBeInTheDocument();
   });
 
+  it("khách của Sale khác (BR-S12): ẩn tab Dự án, BE không trả dự án cho người này", async () => {
+    mockSalesOwnerApi("SALES_STAFF", { get: get() });
+    const view = renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
+    await within(await card()).findByText("Sale An");
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "Dự án" })).toBeNull());
+    expect(screen.getByRole("tab", { name: "Báo giá" })).toBeInTheDocument();
+    view.unmount();
+    vi.restoreAllMocks();
+    // Khách chưa có ai phụ trách: ai cũng làm được, tab còn đó
+    mockSalesOwnerApi("SALES_STAFF", {
+      get: get(
+        {},
+        owner({ state: "UNASSIGNED", salesOwnerId: undefined, salesOwnerName: undefined }),
+      ),
+    });
+    renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
+    await within(await card()).findByText("Chưa có người phụ trách");
+    expect(screen.getByRole("tab", { name: "Dự án" })).toBeInTheDocument();
+  });
+
   it("không có customer-sales-owners:READ → không thẻ, không tab, không gọi API mới", async () => {
     const api = mockSalesOwnerApi("SALES_STAFF", { get: get() }, []);
     renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
     await screen.findByRole("heading", { name: "Công ty Bao Bì Xanh" });
     expect(screen.queryByRole("region", { name: "Sale phụ trách" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Lịch sử phụ trách" })).toBeNull();
+    expect(await moreTabs()).not.toContain("Lịch sử phụ trách");
     expect(api.get.mock.calls.some((c) => c[0] === "/customers/c-1/sales-owner")).toBe(false);
   });
 
@@ -115,7 +145,7 @@ describe("Trang khách — thẻ Sale phụ trách (sales-owner, hợp đồng '
     await waitFor(() =>
       expect(screen.queryByRole("region", { name: "Sale phụ trách" })).toBeNull(),
     );
-    expect(screen.queryByRole("tab", { name: "Lịch sử phụ trách" })).toBeNull();
+    expect(await moreTabs()).not.toContain("Lịch sử phụ trách");
   });
 
   it("tab 'Lịch sử phụ trách': bảng từ → sang, lý do, người đổi; phân trang server", async () => {
@@ -136,7 +166,9 @@ describe("Trang khách — thẻ Sale phụ trách (sales-owner, hợp đồng '
       }),
     });
     renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
-    await userEvent.click(await screen.findByRole("tab", { name: "Lịch sử phụ trách" }));
+    // Tab ít dùng nằm trong nút "Thêm" của thanh tab
+    await userEvent.click(await screen.findByRole("button", { name: "Thêm" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Lịch sử phụ trách" }));
     expect(await screen.findByText("Sale nghỉ việc")).toBeInTheDocument();
     expect(screen.getByText("Quản lý Hà")).toBeInTheDocument();
     const call = api.get.mock.calls.find((c) => c[0] === "/customers/c-1/sales-owner-history");

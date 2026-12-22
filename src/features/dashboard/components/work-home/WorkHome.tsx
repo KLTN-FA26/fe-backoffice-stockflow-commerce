@@ -1,5 +1,6 @@
 "use client";
 
+import { QUOTE_PERMISSIONS } from "@/constants";
 import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
 
 import { todayIso } from "@/lib/date-range";
@@ -7,10 +8,13 @@ import { hasPermission, useMyPermissions } from "@/lib/auth";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { useSalesWorkHome } from "../../queries";
 import { useWorkCounts } from "../../use-work-counts";
 import { buildWorkAreas, isClearDay, summarize, urgentRows } from "../../work-home";
+import { withAges, workRowAges } from "../../work-home-ages";
 import { placedWorkRows, quickLinksFor } from "../../work-home-rows";
 import { PermissionsError } from "./PermissionsError";
+import { PricingWaitsBlock } from "./PricingWaitsBlock";
 import { WorkAreaCard } from "./WorkAreaCard";
 import { WorkGrid } from "./WorkGrid";
 import { WorkHomeCleared } from "./WorkHomeCleared";
@@ -73,6 +77,8 @@ export function WorkHome({
       headerExtra={headerExtra}
       cleared={cleared ?? DEFAULT_CLEARED}
       aboveCards={aboveCards}
+      // HOP-DONG-API-A §3: `GET /sales/work-home` cần `sales-quotes:READ` — chỉ hồ sơ Kinh doanh (UI-only, BE kiểm lại)
+      salesHome={profile === "sales" && can(QUOTE_PERMISSIONS.read)}
     />
   );
 }
@@ -86,6 +92,8 @@ interface WorkHomeBodyProps {
   headerExtra: ReactNode;
   cleared: WorkCleared;
   aboveCards: ReactNode;
+  /** Đọc thêm thời gian chờ của hàng + khối yêu cầu xin giá đang chờ (trang việc của Sale). */
+  salesHome: boolean;
 }
 
 function WorkHomeBody({
@@ -95,11 +103,15 @@ function WorkHomeBody({
   headerExtra,
   cleared,
   aboveCards,
+  salesHome,
 }: WorkHomeBodyProps) {
   const counts = useWorkCounts(rows);
-  const clear = isClearDay(counts.states);
-  const urgent = urgentRows(counts.states);
-  const cells = buildWorkAreas(counts.states).map(
+  const home = useSalesWorkHome(salesHome);
+  // Tuổi của hàng chỉ là thông tin thêm: work-home lỗi / đang tải thì hàng vẫn đủ số, không có tuổi
+  const states = withAges(counts.states, home.data ? workRowAges(home.data) : undefined);
+  const clear = isClearDay(states);
+  const urgent = urgentRows(states);
+  const cells = buildWorkAreas(states).map(
     (model) =>
       function AreaCell(className: string) {
         return <WorkAreaCard key={model.area.key} model={model} className={className} />;
@@ -113,19 +125,23 @@ function WorkHomeBody({
             {/* Mọi hàng 0: chỉ thêm nhãn ngắn ở dòng đầu — lưới thẻ (số 0) vẫn hiện, không bị đẩy xuống */}
             {clear && <WorkHomeCleared {...cleared} />}
             <WorkSummaryLine
-              summary={clear ? undefined : summarize(counts.states)}
+              summary={clear ? undefined : summarize(states)}
               scope={L.scope[profile]}
             />
           </>
         }
         updatedAt={counts.updatedAt}
-        isRefreshing={counts.isRefreshing}
-        onRefresh={counts.refresh}
+        isRefreshing={counts.isRefreshing || (home.isFetching && !home.isPending)}
+        onRefresh={() => {
+          counts.refresh();
+          if (salesHome) void home.refetch();
+        }}
         extra={headerExtra}
       />
       {aboveCards}
       {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}
       <WorkGrid cells={cells} />
+      {salesHome && <PricingWaitsBlock query={home} />}
       <WorkQuickLinks links={links} className="mt-2" />
     </section>
   );

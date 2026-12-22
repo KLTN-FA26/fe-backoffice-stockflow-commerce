@@ -4,6 +4,7 @@
  * `mock-routes-customer-create`. Danh sách che mã số thuế
  * (`toMaskedResponse`); chi tiết trả nguyên. Lỗi theo `GlobalExceptionHandler` / `Pages` / `SortWhitelist`.
  */
+import { registerCustomerContactMockRoutes } from "./mock-routes-customer-contacts";
 import { registerMockRoute } from "./mock-adapter";
 import { registerCustomerCreateMockRoute } from "./mock-routes-customer-create";
 import {
@@ -130,4 +131,5 @@ export function registerCustomerMockRoutes(): void {
   registerMockRoute("GET", "/customers", listRoute);
   registerMockRoute("GET", "/customers/:customerId", detailRoute);
   registerCustomerCreateMockRoute();
+  registerCustomerContactMockRoutes();
 }

@@ -21,6 +21,15 @@ export const WORK_QUEUE_LABELS = {
   openList: (label: string, count: string, note?: string) =>
     `${label}, ${count}${note ? `, ${note}` : ""} — mở danh sách`,
   overdueTag: "quá hạn",
+  /**
+   * Thời gian chờ của mục lâu nhất (HOP-DONG-API-A §3 `oldestSince` / `oldestSentAt`): chữ trên hàng ngắn ("3 ngày"),
+   * câu đủ trong tooltip và tên truy cập.
+   */
+  age: {
+    title: (text: string) => `Mục chờ lâu nhất: ${text}`,
+    note: (text: string) => `chờ lâu nhất ${text}`,
+    pastFollowUp: (days: number) => `Quá ${days} ngày chưa trả lời`,
+  },
   waitingNote: "đang chờ người khác",
   waitingCaption: "Đang chờ người khác",
   areaTotal: (count: string) => `${count} việc của bạn`,
@@ -96,6 +105,8 @@ export const WORK_QUEUE_LABELS = {
     quoteChangesRequested: "Báo giá khách yêu cầu sửa",
     quoteAccepted: "Báo giá khách đã chấp nhận, chờ tạo đơn",
     quoteExpiring: "Báo giá sắp hết hiệu lực (≤ 3 ngày)",
+    // HOP-DONG-API-A §3: báo giá SENT khách chưa chấp nhận / chưa yêu cầu sửa
+    quoteUnanswered: "Báo giá chưa trả lời",
     contractDraftRejected: "Hợp đồng bị từ chối điều khoản",
     contractAwaitingCustomer: "Hợp đồng chờ khách ký",
     contractAwaitingCompany: "Hợp đồng chờ công ty ký",

@@ -141,6 +141,7 @@ export { RedeliveryRefundList } from "./components/delivery-failure/RedeliveryRe
 export { RedeliveryFeeList } from "./components/fee-entry/RedeliveryFeeList";
 export { AddressSurchargeList } from "./components/fee-entry/AddressSurchargeList";
 export { CreditHoldList } from "./components/credit-hold/CreditHoldList";
+export { ContractsOfCustomer } from "./components/contract/ContractsOfCustomer";
 export { OrderDetail } from "./components/OrderDetail";
 export { OrderList } from "./components/OrderList";
 export { OrderLoadError } from "./components/OrderLoadError";

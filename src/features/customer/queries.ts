@@ -11,6 +11,7 @@ import {
   getPortalInvitation,
   listCustomers,
 } from "./api";
+import { listCustomerContacts } from "./contacts-api";
 import { getCreditPosition } from "./credit-profile-api";
 import { listCustomerOrders, listCustomerQuotes } from "./documents-api";
 import { getPaymentSchedule } from "./payment-schedule-api";
@@ -132,5 +133,17 @@ export function useSalesContacts(customerIds: readonly string[], enabled = true)
     enabled: enabled && customerIds.length > 0,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,
+  });
+}
+
+/** Người liên hệ của khách (HOP-DONG-API-B §B2) — khoá dưới chi tiết khách nên sửa khách cũng làm mới. */
+export const customerContactsKey = (id: string) => sub(id, "contacts");
+
+export function useCustomerContacts(id: string, enabled = true) {
+  return useQuery({
+    queryKey: customerContactsKey(id),
+    queryFn: ({ signal }) => listCustomerContacts(id, signal),
+    enabled,
+    ...QUERY_TIMES.detail,
   });
 }

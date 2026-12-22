@@ -31,6 +31,12 @@ describe("SCRUM-147 BE response contract", () => {
     expect(notificationPageDto.parse(response)).toEqual(response);
   });
 
+  it("HOP-DONG-API-A §2: keeps the optional dedupeKey that names a quote follow-up", () => {
+    const item = { ...response.items[0], dedupeKey: "quote-unanswered:q-1:r2" };
+    const parsed = notificationPageDto.parse({ ...response, items: [item] });
+    expect(parsed.items[0]?.dedupeKey).toBe("quote-unanswered:q-1:r2");
+  });
+
   it("accepts explicit nulls and a read timestamp", () => {
     const item = { ...response.items[0], read: true, readAt: "2026-10-16T12:00:00Z", body: null };
     expect(notificationPageDto.parse({ ...response, items: [item] }).items[0]?.readAt).toBe(

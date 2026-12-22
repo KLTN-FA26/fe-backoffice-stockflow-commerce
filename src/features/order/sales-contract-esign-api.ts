@@ -136,6 +136,8 @@ export interface ContractListParams {
   q?: string;
   /** Q-2: khách người gọi đang phụ trách / lo thay hôm nay (QUYET-DINH B4). */
   responsibleToMe?: boolean;
+  /** HOP-DONG-API-B §B5: hợp đồng của một khách (tab trên trang khách). */
+  customerId?: string;
 }
 export function listSalesContracts(params: ContractListParams, signal?: AbortSignal) {
   return optionalContractEndpoint(async () => {

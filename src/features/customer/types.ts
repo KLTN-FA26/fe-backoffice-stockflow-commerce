@@ -1,5 +1,6 @@
 import type { z } from "zod";
 
+import type { customerContactDtoSchema, customerContactFormSchema } from "./contacts-schemas";
 import type { creditPositionDtoSchema, creditProfileInputSchema } from "./credit-profile-schemas";
 import type { customerOrderRowSchema, customerQuoteRowSchema } from "./documents-schemas";
 import type {
@@ -41,3 +42,5 @@ export type SalesContact = z.infer<typeof salesContactDtoSchema>;
 export type PaymentSchedule = z.infer<typeof paymentScheduleDtoSchema>;
 export type PaymentInstallment = z.infer<typeof paymentInstallmentDtoSchema>;
 export type PaymentScheduleValues = z.infer<typeof paymentScheduleInputSchema>;
+export type CustomerContact = z.infer<typeof customerContactDtoSchema>;
+export type CustomerContactValues = z.infer<typeof customerContactFormSchema>;

@@ -9,6 +9,7 @@ import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
 import { WORK_AREAS } from "./work-areas";
 
 import type { WorkAreaDef, WorkPlacement } from "./work-areas";
+import type { WorkRowAge } from "./work-home-ages";
 import type { WorkQueueRow } from "./work-queue-row";
 
 export type WorkRowStatus = "loading" | "ready" | "error";
@@ -20,6 +21,8 @@ export interface WorkRowState {
   count: number | undefined;
   status: WorkRowStatus;
   retry: () => void;
+  /** Mục chờ lâu nhất (HOP-DONG-API-A §3) — chỉ hàng BE trả thời điểm chờ, khi hàng có việc. */
+  age?: WorkRowAge | undefined;
 }
 
 export interface WorkAreaModel {

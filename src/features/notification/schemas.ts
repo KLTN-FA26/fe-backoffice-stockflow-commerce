@@ -20,6 +20,9 @@ export const notificationDto = z.object({
     .transform((link) => (link ? toSafeNotificationPath(link) : null)),
   sourceType: z.string().nullish(),
   sourceId: z.string().nullish(),
+  // HOP-DONG-API-A §2: khoá chống trùng của BE, đọc loại thông báo theo dõi báo giá (`notice-kind.ts`).
+  // Tuỳ chọn: thiếu thì chỉ hiện nhóm.
+  dedupeKey: z.string().nullish(),
   createdAt: z.iso.datetime({ offset: true }),
   readAt: z.iso.datetime({ offset: true }).nullish(),
   read: z.boolean(),

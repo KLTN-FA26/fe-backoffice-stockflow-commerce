@@ -11,7 +11,7 @@ import { ApiError } from "@/lib/api/error";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import { fetchCount } from "./api";
+import { fetchCount, fetchSalesWorkHome } from "./api";
 import { KPI_DEFINITIONS } from "./kpis";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -86,5 +86,26 @@ describe("dashboard sources on the mock", () => {
       repeatStatus: true,
     });
     expect(pending).toBeLessThanOrEqual(all);
+  });
+
+  it("HOP-DONG-API-A §3: work-home của Sale parse được, đủ 7 hàng, yêu cầu chờ hạn gần nhất trước", async () => {
+    const home = await fetchSalesWorkHome();
+    expect(home.queues.map((queue) => queue.key)).toEqual([
+      "quote-changes-requested",
+      "quote-accepted",
+      "contract-awaiting-customer",
+      "contract-awaiting-company",
+      "cancellations-pending",
+      "deliveries-to-decide",
+      "shortfalls-to-choose",
+    ]);
+    expect(home.pricingRequestCount).toBe(home.pricingRequests.length);
+    expect(home.pricingRequests.length).toBeGreaterThan(0);
+    const dues = home.pricingRequests.map((wait) => wait.dueAt ?? "~");
+    expect(dues).toEqual([...dues].sort());
+    for (const wait of home.pricingRequests)
+      expect(wait.holderRole).toBe(
+        wait.step === "ROUTING" ? "PRODUCTION_COORDINATOR" : "ACCOUNTANT",
+      );
   });
 });

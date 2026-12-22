@@ -24,8 +24,10 @@ const ROW = "flex min-h-9 items-center gap-2.5 px-2 text-[0.8125rem]";
  */
 export function WorkRow({ state }: { state: WorkRowState }) {
   const { row, placement, count } = state;
-  const overdue = placement?.kind === "overdue";
-  const waiting = placement?.kind === "waiting";
+  // Hàng có hạn do BE nói (HOP-DONG-API-A §3) mà mục lâu nhất đã quá mốc → cùng kiểu quá hạn của hàng quá hạn
+  const pastDue = !!state.age?.overdue && count !== 0;
+  const overdue = placement?.kind === "overdue" || pastDue;
+  const waiting = placement?.kind === "waiting" && !pastDue;
   if (state.status === "error") {
     return (
       <li className={cn(ROW, "text-ink-secondary")}>
@@ -49,13 +51,17 @@ export function WorkRow({ state }: { state: WorkRowState }) {
   }
   const loading = state.status === "loading";
   // Nhãn đã nói "quá hạn" thì không thêm thẻ / chữ "quá hạn" lần nữa
-  const tag = overdueNote(state);
-  const note = overdue ? tag : waiting ? L.waitingNote : undefined;
+  const tag = pastDue ? L.overdueTag : overdueNote(state);
+  // Tuổi chỉ hiện khi hàng có việc (BE trả `null` cho hàng trống; số đếm riêng có thể đã về 0 trước)
+  const age = !loading && count !== 0 ? state.age : undefined;
+  const note = [overdue ? tag : waiting ? L.waitingNote : undefined, age && L.age.note(age.text)]
+    .filter(Boolean)
+    .join(", ");
   return (
     <li>
       <Link
         href={workQueueHref(row)}
-        aria-label={L.openList(row.label, loading ? L.loading : String(count), note)}
+        aria-label={L.openList(row.label, loading ? L.loading : String(count), note || undefined)}
         aria-busy={loading || undefined}
         title={row.hint}
         className={cn(
@@ -91,6 +97,22 @@ export function WorkRow({ state }: { state: WorkRowState }) {
           >
             {L.overdueTag}
           </Badge>
+        )}
+        {age && (
+          <span
+            title={
+              pastDue && age.deadlineDays !== undefined
+                ? `${L.age.title(age.text)} · ${L.age.pastFollowUp(age.deadlineDays)}`
+                : L.age.title(age.text)
+            }
+            className={cn(
+              "shrink-0 text-xs whitespace-nowrap tabular-nums",
+              pastDue ? "text-danger font-medium" : "text-ink-tertiary",
+            )}
+            aria-hidden
+          >
+            {age.text}
+          </span>
         )}
         {loading ? (
           <Skeleton className="h-4 w-6" aria-hidden />

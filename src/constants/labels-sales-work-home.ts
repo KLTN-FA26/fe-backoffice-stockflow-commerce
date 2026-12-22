@@ -1,0 +1,26 @@
+/** Khối "Yêu cầu xin giá đang chờ" trên trang việc của Sale (HOP-DONG-API-A §3 `pricingRequests`). */
+export const PRICING_WAITS_LABELS = {
+  title: "Yêu cầu xin giá đang chờ",
+  count: (count: number) => `${count} yêu cầu đang chờ`,
+  openAll: "Xem tất cả",
+  openAllAria: "Mở danh sách yêu cầu xin giá của khách bạn phụ trách",
+  truncated: (shown: number, total: number) => `Hiện ${shown}/${total}`,
+  truncatedTitle: "Danh sách chỉ hiện các yêu cầu có hạn gần nhất",
+  col: {
+    number: "Số yêu cầu",
+    customer: "Khách hàng",
+    holder: "Đang chờ",
+    since: "Chờ từ",
+    dueAt: "Hạn bước",
+    state: "Tình trạng",
+  },
+  overdue: "Quá hạn",
+  onTime: "Trong hạn",
+  waitedFor: (text: string) => `chờ ${text}`,
+  openRow: (number: string) => `Mở yêu cầu ${number}`,
+  view: "Xem chi tiết",
+  empty: "Không có yêu cầu đang chờ",
+  emptyHint: "Yêu cầu chờ Điều phối hoặc Kế toán hiện ở đây.",
+  error: "Không tải được yêu cầu đang chờ.",
+  retry: "Thử lại",
+} as const;
