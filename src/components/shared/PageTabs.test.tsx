@@ -54,4 +54,11 @@ describe("PageTabs — tab ít dùng trong nút Thêm", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(screen.getByText("nội dung a")).toBeInTheDocument();
   });
+
+  it("goes left from the Thêm button to the last tab on the strip", async () => {
+    render(<Harness start="d" />);
+    screen.getByRole("tab", { name: "Bốn" }).focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByText("nội dung b")).toBeInTheDocument();
+  });
 });

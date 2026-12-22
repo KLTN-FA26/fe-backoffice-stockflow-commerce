@@ -63,7 +63,7 @@ export const ORDER_NOTIFICATION_CATEGORY_LABELS: Readonly<Record<string, string>
 
 /**
  * Theo dõi báo giá (HOP-DONG-API-A §2): loại đọc từ `dedupeKey` (`quote:{id}:expiring:r<n>`, `quote:{id}:expired:r<n>`,
- * `quote-unanswered:{id}:r<n>`, `quote-unanswered-again:{id}:r<n>`). Thiếu khoá (BE develop chưa trả) thì chỉ hiện
+ * `quote-unanswered:{id}:r<n>`, `quote-unanswered-again:{id}:r<n>`). Thiếu khoá thì chỉ hiện
  * nhóm: `QUOTE` → "Báo giá"; `SALES_FOLLOW_UP` mà nguồn là báo giá → `QUOTE_SALES_FOLLOW_UP_LABEL` (cùng nhóm còn có
  * báo giá bổ sung chặn ký, nên không đoán "chưa trả lời").
  */

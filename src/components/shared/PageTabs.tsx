@@ -61,8 +61,10 @@ export function PageTabs<T extends string>({
       onKeyDown={(e) => {
         if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
         if (!(e.target instanceof HTMLElement) || e.target.getAttribute("role") !== "tab") return;
+        // Tab đang chọn nằm trong "Thêm" (index -1), nút đó đứng cuối: sang trái là tab hiện cuối cùng, sang phải là tab đầu
+        const from = index < 0 && e.key === "ArrowLeft" ? shown.length : index;
         const next =
-          shown[(index + (e.key === "ArrowRight" ? 1 : -1) + shown.length) % shown.length];
+          shown[(from + (e.key === "ArrowRight" ? 1 : -1) + shown.length) % shown.length];
         if (!next) return;
         onChange(next.value);
         document.getElementById(`${idPrefix}-tab-${next.value}`)?.focus();

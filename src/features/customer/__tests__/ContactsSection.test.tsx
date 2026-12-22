@@ -123,6 +123,29 @@ describe("ContactsSection", () => {
     expect(api.put.mock.calls[0]?.[1]).toMatchObject({ version: 0, primary: false });
   });
 
+  it("keeps the dialog and what was typed when a colleague deleted the contact meanwhile", async () => {
+    let deleted = false;
+    mockApi("SALES_STAFF", {
+      get: { [URL]: () => (deleted ? [PRIMARY] : [PRIMARY, OTHER]) },
+      put: {
+        [`${URL}/k-2`]: () => {
+          deleted = true;
+          throw apiError(404, "CUSTOMER_CONTACT_NOT_FOUND");
+        },
+      },
+    });
+    render();
+    await userEvent.click(await menuOf("Trần Thị Bình"));
+    await userEvent.click(await screen.findByRole("button", { name: "Sửa" }));
+    await userEvent.type(screen.getByLabelText(/Họ tên/), " Hai");
+    await userEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    expect(
+      await screen.findByText("Người liên hệ này đã bị xoá, đã tải lại danh sách."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("binh@cty.vn")).toBeNull());
+    expect(screen.getByLabelText(/Họ tên/)).toHaveValue("Trần Thị Bình Hai");
+  });
+
   it("makes another contact primary", async () => {
     const api = mockApi("SALES_STAFF", {
       get: { [URL]: () => [PRIMARY, OTHER] },

@@ -20,6 +20,7 @@ import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 import { PAYMENT_SCHEDULE_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
 import { SALES_OWNER_PERMISSIONS } from "@/constants/sales-owner";
 import { useSalesOwnerDetail } from "@/lib/references/sales-owner";
+import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { canResendInvitation, canViewInvitation } from "@/features/customer/lifecycle";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
@@ -109,14 +110,19 @@ export function CustomerDetailTabs({
   // Lịch sử phụ trách: cần `customer-sales-owners:READ`; BE chưa có endpoint (`null`) → ẩn tab.
   const canReadOwner = can(SALES_OWNER_PERMISSIONS.read);
   const owner = useSalesOwnerDetail(customer.customerId, canReadOwner);
+  // Dự án và hai loại yêu cầu: BE chỉ trả cho người được làm với khách (BR-S12) — khách của Sale khác thì 404 hoặc danh
+  // sách rỗng, nên ẩn tab thay vì báo lỗi hay "chưa có yêu cầu".
+  const { mayAct } = useSalesOwnerAccess(customer.customerId);
   const visible: Record<TabKey, boolean> = {
     profile: true,
     // HOP-DONG-API-1 §E4: lịch thanh toán mặc định — `customer-payment-schedules:READ` (UI-only, BE kiểm lại)
     "payment-schedule": can(PAYMENT_SCHEDULE_PERMISSIONS.read),
     // B5: mỗi tab cần quyền đọc của chính danh sách đó (UI-only, BE kiểm lại và giữ phạm vi dữ liệu của nó)
-    projects: can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read),
-    "quote-requests": !!relatedSlots.quoteRequests && can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read),
-    "pricing-requests": !!relatedSlots.pricingRequests && can(PRICING_REQUEST_PERMISSIONS.read),
+    projects: mayAct && can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read),
+    "quote-requests":
+      mayAct && !!relatedSlots.quoteRequests && can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read),
+    "pricing-requests":
+      mayAct && !!relatedSlots.pricingRequests && can(PRICING_REQUEST_PERMISSIONS.read),
     quotes: can(QUOTE_PERMISSIONS.read),
     contracts: !!relatedSlots.contracts && can(SALES_CONTRACT_PERMISSIONS.read),
     orders: can(ORDER_PERMISSIONS.read),

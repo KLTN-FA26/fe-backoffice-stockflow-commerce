@@ -31,7 +31,7 @@ import type { CustomerContact } from "@/features/customer/types";
 const IN_TABLE_EMPTY = "rounded-none border-0 bg-transparent py-8 whitespace-normal";
 const DASH = <span className="text-ink-tertiary">—</span>;
 
-type Editing = { mode: "add" } | { mode: "edit"; contactId: string } | null;
+type Editing = { mode: "add" } | { mode: "edit"; contact: CustomerContact } | null;
 
 function columns(
   canUpdate: boolean,
@@ -141,10 +141,11 @@ export function ContactsSection({
 
   const rows = query.data ?? [];
   const full = rows.length >= CUSTOMER_CONTACT_LIMIT;
-  // Bản mới nhất trong danh sách: dialog thấy version mới khi danh sách tải lại sau 409
+  // Bản mới nhất trong danh sách: dialog thấy version mới khi danh sách tải lại sau 409. Người khác vừa xoá liên hệ này
+  // thì giữ bản đã mở: dialog còn đó, báo "đã bị xoá" và không mất chữ đang gõ.
   const editingContact =
     editing?.mode === "edit"
-      ? (rows.find((row) => row.contactId === editing.contactId) ?? null)
+      ? (rows.find((row) => row.contactId === editing.contact.contactId) ?? editing.contact)
       : null;
 
   const add = canUpdate ? (
@@ -162,7 +163,7 @@ export function ContactsSection({
   ) : null;
 
   const table = columns(canUpdate, rows.length, {
-    edit: (row) => setEditing({ mode: "edit", contactId: row.contactId }),
+    edit: (row) => setEditing({ mode: "edit", contact: row }),
     primary: (row) =>
       makePrimary.mutate(
         { customerId, contactId: row.contactId },
@@ -209,7 +210,7 @@ export function ContactsSection({
         customerId={customerId}
         contact={editingContact}
         first={editing?.mode === "add" && rows.length === 0}
-        open={editing != null && (editing.mode === "add" || editingContact != null)}
+        open={editing != null}
         onOpenChange={(open) => !open && setEditing(null)}
       />
       <ConfirmDialog

@@ -103,6 +103,26 @@ describe("Trang khách — thẻ Sale phụ trách (sales-owner, hợp đồng '
     expect(await within(await card()).findByText("Chưa có người phụ trách")).toBeInTheDocument();
   });
 
+  it("khách của Sale khác (BR-S12): ẩn tab Dự án, BE không trả dự án cho người này", async () => {
+    mockSalesOwnerApi("SALES_STAFF", { get: get() });
+    const view = renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
+    await within(await card()).findByText("Sale An");
+    await waitFor(() => expect(screen.queryByRole("tab", { name: "Dự án" })).toBeNull());
+    expect(screen.getByRole("tab", { name: "Báo giá" })).toBeInTheDocument();
+    view.unmount();
+    vi.restoreAllMocks();
+    // Khách chưa có ai phụ trách: ai cũng làm được, tab còn đó
+    mockSalesOwnerApi("SALES_STAFF", {
+      get: get(
+        {},
+        owner({ state: "UNASSIGNED", salesOwnerId: undefined, salesOwnerName: undefined }),
+      ),
+    });
+    renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
+    await within(await card()).findByText("Chưa có người phụ trách");
+    expect(screen.getByRole("tab", { name: "Dự án" })).toBeInTheDocument();
+  });
+
   it("không có customer-sales-owners:READ → không thẻ, không tab, không gọi API mới", async () => {
     const api = mockSalesOwnerApi("SALES_STAFF", { get: get() }, []);
     renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
