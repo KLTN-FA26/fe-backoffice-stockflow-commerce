@@ -5,6 +5,7 @@
  */
 import { QUOTE_PERMISSIONS } from "@/constants";
 import { WORK_QUEUE_API as API } from "@/constants/dashboard";
+import { QUOTE_REQUEST_HOLDER_ROLES } from "@/constants/quote-costing";
 
 import { registerMockRoute } from "./mock-adapter";
 import { contractEsignState } from "./mock-contract-esign";
@@ -15,6 +16,7 @@ import { mockQuotes, statusAt } from "./mock-quote-store";
 import { ok } from "./mock-route-utils";
 import { mockWorkDay } from "./mock-work-day";
 
+const [, COORDINATOR, ACCOUNTANT] = QUOTE_REQUEST_HOLDER_ROLES;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** BE `stockflow.order.quote-follow-up.unanswered-after` mặc định `P3D`. */
@@ -126,7 +128,7 @@ function pricingWaits(now: number) {
         customerName: String(r.customerName),
         customerCode: r.customerCode,
         step: routing ? "ROUTING" : "COSTING",
-        holderRole: routing ? "PRODUCTION_COORDINATOR" : "ACCOUNTANT",
+        holderRole: routing ? COORDINATOR : ACCOUNTANT,
         assigneeUserId: null,
         assigneeName: null,
         waitingSince: (routing ? r.confirmedAt : feasibility?.confirmedAt) ?? r.confirmedAt,

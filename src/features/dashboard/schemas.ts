@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { QUOTE_REQUEST_HOLDER_ROLES } from "@/constants/quote-costing";
+
+const [, COORDINATOR, ACCOUNTANT] = QUOTE_REQUEST_HOLDER_ROLES;
+
 // Only the paging total is read: counters never look at the rows.
 export const countPageDto = z.object({ totalElements: z.number().int().nonnegative() });
 
@@ -45,7 +49,7 @@ export const salesPricingWaitDto = z.object({
   customerName: z.string(),
   customerCode: z.string().nullish(),
   step: z.enum(["ROUTING", "COSTING"]),
-  holderRole: z.enum(["PRODUCTION_COORDINATOR", "ACCOUNTANT"]),
+  holderRole: z.enum([COORDINATOR, ACCOUNTANT]),
   assigneeUserId: z.string().nullish(),
   assigneeName: z.string().nullish(),
   waitingSince: instant,
