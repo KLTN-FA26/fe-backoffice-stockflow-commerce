@@ -4,7 +4,7 @@
  */
 import { createMutation } from "@/lib/api/query-factory";
 
-import { draftProducerMessage, draftReminder, draftReply, summarizeChat } from "./api";
+import { draftReminder, draftReply, summarizeChat } from "./api";
 import { askQuestion, rateAnswer, startConversation } from "./api-chat";
 import { assistantKeys } from "./queries";
 
@@ -14,11 +14,6 @@ import type { AskInput, FeedbackInput, ReminderDraftInput, ReplyDraftInput } fro
 export const useDraftReminder = createMutation(
   ({ installmentId, input }: { installmentId: string; input: ReminderDraftInput }) =>
     draftReminder(installmentId, input),
-  { showErrorToast: false },
-);
-
-export const useDraftProducerMessage = createMutation(
-  ({ productionOrderId }: { productionOrderId: string }) => draftProducerMessage(productionOrderId),
   { showErrorToast: false },
 );
 

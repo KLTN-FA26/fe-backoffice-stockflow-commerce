@@ -65,7 +65,7 @@ const ENUM_LABELS: Readonly<Record<string, string>> = {
   PRODUCTION: "Nhập từ sản xuất",
   RETURN: "Hàng hoàn",
   LATE: "Trễ hạn cần",
-  PRODUCER_OVERDUE: "Nhà sản xuất trễ",
+  PRINTING_OVERDUE: "Xưởng in trễ",
   AT_RISK: "Có nguy cơ trễ",
   DUE_SOON: "Sắp đến hạn",
 };
@@ -142,7 +142,7 @@ export const WAREHOUSE_FLOOR_LABELS = {
   load: { meta: (shipments: number, cartons: number) => `${shipments} vận đơn · ${cartons} thùng` },
   production: {
     needBy: (date: string) => `Cần ngày ${date}`,
-    promised: (date: string) => `Nhà sản xuất hẹn xong ${date}`,
+    promised: (date: string) => `Hẹn in xong ${date}`,
     daysLate: (n: number) => `trễ ${n} ngày`,
     received: (received: number, total: number) => `Đã nhận ${received}/${total} thùng`,
   },

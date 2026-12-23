@@ -13,6 +13,7 @@ import { usePrintMethodNames } from "@/lib/references/print-method-names";
 
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 
+import { holderLabelOf } from "../../selectors";
 import { PlateFeeTag } from "../PlateSetTags";
 
 import type { PlateSet } from "../../types";
@@ -40,7 +41,7 @@ export function PlateSetFacts({ set }: { set: PlateSet }) {
           </Fact>
         )}
         <Fact label={F.cause}>{PLATE_SET_CAUSE_LABELS[set.cause]}</Fact>
-        <Fact label={F.holder}>{set.holderName ?? F.noHolder}</Fact>
+        <Fact label={F.holder}>{holderLabelOf(set) ?? F.noHolder}</Fact>
         <Fact label={F.madeOn}>{day(set.madeOn)}</Fact>
         <Fact label={F.lastUsedOn}>{day(set.lastUsedOn)}</Fact>
         <Fact label={F.unitsPrinted} mono>

@@ -1,5 +1,5 @@
 /**
- * Hồ sơ gửi nhà in của một dòng đơn sản xuất (FE-02 §B11, FE-01 §3.2 bước 11): thông tin in + mực, file với nút tải (đọc
+ * Hồ sơ in của một dòng đơn sản xuất (FE-02 §B11, FE-01 §3.2 bước 11): thông tin in + mực, file với nút tải (đọc
  * lại để lấy link mới), cam kết quyền hình ảnh, cảnh báo file thiếu, lỗi kho file.
  */
 
@@ -33,25 +33,44 @@ const DOSSIER = {
     plateCount: 2,
     inks: [{ hex: "#1B3A6B", name: "Xanh logo", ref: "PANTONE 534 C", spot: true }],
   },
-  files: [{ kind: "PRINT_READY", name: "print.pdf", contentType: "application/pdf", sizeBytes: 1, checksum: "x", url: "https://files/print-1", expiresAt: "2026-12-14T03:15:00Z" }],
-  imageRights: { terms: "IMAGE-RIGHTS/1", confirmedBy: "u", confirmedByName: "Nguyễn Văn An", confirmedAt: "2026-12-14T02:00:00Z" },
+  files: [
+    {
+      kind: "PRINT_READY",
+      name: "print.pdf",
+      contentType: "application/pdf",
+      sizeBytes: 1,
+      checksum: "x",
+      url: "https://files/print-1",
+      expiresAt: "2026-12-14T03:15:00Z",
+    },
+  ],
+  imageRights: {
+    terms: "IMAGE-RIGHTS/1",
+    confirmedBy: "u",
+    confirmedByName: "Nguyễn Văn An",
+    confirmedAt: "2026-12-14T02:00:00Z",
+  },
   missing: [{ kind: "SOURCE_FILE", name: "logo.ai", reason: "NOT_IN_STORAGE" }],
 };
 
 function open(get: () => unknown) {
-  const spies = mockProductionApi([PRODUCTION_DISPATCH_PERMISSIONS.read], { get: { [URL_PATH]: get } });
+  const spies = mockProductionApi([PRODUCTION_DISPATCH_PERMISSIONS.read], {
+    get: { [URL_PATH]: get },
+  });
   renderProductionScreen(<DossierDialog orderId={ORDER} line={LINE} onClose={() => undefined} />);
   return spies;
 }
 
-describe("Hồ sơ gửi nhà in", () => {
+describe("Hồ sơ in", () => {
   it("hiện thông tin in, mực, file, cam kết quyền hình ảnh và cảnh báo file thiếu", async () => {
     open(() => DOSSIER);
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("In lụa · Một mặt · 2 màu (2 bản)")).toBeInTheDocument();
     expect(within(dialog).getByText("Xanh logo")).toBeInTheDocument();
     expect(within(dialog).getByText("print.pdf")).toBeInTheDocument();
-    expect(within(dialog).getByText(/Do Nguyễn Văn An cam kết lúc .* \(IMAGE-RIGHTS\/1\)\./)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/Do Nguyễn Văn An cam kết lúc .* \(IMAGE-RIGHTS\/1\)\./),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Thiếu file: logo.ai")).toBeInTheDocument();
   });
 
@@ -70,7 +89,13 @@ describe("Hồ sơ gửi nhà in", () => {
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Tải print.pdf" }));
-    await waitFor(() => expect(openWindow).toHaveBeenCalledWith("https://files/print-2", "_blank", "noopener,noreferrer"));
+    await waitFor(() =>
+      expect(openWindow).toHaveBeenCalledWith(
+        "https://files/print-2",
+        "_blank",
+        "noopener,noreferrer",
+      ),
+    );
   });
 
   it("kho file mất kết nối (503 STORAGE_ERROR) → câu tiếng Việt, không lộ mã", async () => {

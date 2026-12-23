@@ -12,8 +12,8 @@ import { permissionGuard } from "./mock-permission-guard";
 import { mockPlatePrice } from "./mock-plate-price-store";
 import { mockPlateSets, mockPlateSetting, nextMockPlateSetId } from "./mock-plate-set-store";
 import { mockPrintMethods } from "./mock-print-methods";
-import { MOCK_PRODUCERS } from "./mock-production-sample-store";
 import { bodyOf, fail, ok, optimisticLock, pathParams, queryOf, text } from "./mock-route-utils";
+import { mockWorkshopOf, mockWorkshopView } from "./mock-workshop-store";
 
 import type { MockPlateSet } from "./mock-plate-set-store";
 import type { MockResponseShape } from "./mock-route-utils";
@@ -53,7 +53,17 @@ function remakePrice(set: MockPlateSet) {
   const unitPrice = mockPlatePrice(set.methodCode);
   return { plateCount, unitPrice, amount: unitPrice === null ? null : unitPrice * plateCount };
 }
-const view = (set: MockPlateSet) => ({ ...set, remakePrice: remakePrice(set) });
+/** BE `PlateSetView`: kho của xưởng đang giữ đi kèm tên xưởng. */
+function view(set: MockPlateSet) {
+  const holder = set.holderWorkshopId ? mockWorkshopOf(set.holderWorkshopId) : undefined;
+  const warehouse = holder && mockWorkshopView(holder);
+  return {
+    ...set,
+    holderWarehouseId: warehouse?.warehouseId ?? null,
+    holderWarehouseName: warehouse?.warehouseName ?? null,
+    remakePrice: remakePrice(set),
+  };
+}
 const list = (set: MockPlateSet) => ({ ...view(set), history: null, productionOrders: null });
 
 function locked(config: AxiosRequestConfig): MockPlateSet | MockResponseShape {
@@ -118,7 +128,7 @@ function action(
 }
 
 export function registerPlateSetMockRoutes(): void {
-  // The one mock of `GET /print-methods` (`mock-print-methods.ts`): the print method screens, the producer's choice and
+  // The one mock of `GET /print-methods` (`mock-print-methods.ts`): the print method screens, the workshop's choice and
   // the plate sets' method names (`lib/references/print-method-names`) read the same list.
   registerMockRoute("GET", "/print-methods", (config) =>
     ok(mockPrintMethods(queryOf(config).get("status") ?? undefined)),
@@ -140,7 +150,7 @@ export function registerPlateSetMockRoutes(): void {
     const q = queryOf(config);
     const status = q.get("status");
     const sku = (q.get("sku") ?? "").toLowerCase();
-    const holderId = q.get("holderId");
+    const holderId = q.get("holderWorkshopId");
     const within = q.get("expiringWithinDays");
     const rows = mockPlateSets()
       .filter((set) =>
@@ -151,7 +161,7 @@ export function registerPlateSetMockRoutes(): void {
             : set.status === status,
       )
       .filter((set) => !sku || set.skus.some((item) => item.sku.toLowerCase().includes(sku)))
-      .filter((set) => !holderId || set.holderId === holderId)
+      .filter((set) => !holderId || set.holderWorkshopId === holderId)
       .filter((set) => within === null || expiringWithin(set, Number(within)));
     return ok(
       paginatePage(rows.map(list), Number(q.get("page")) || 0, Number(q.get("size")) || 20),
@@ -223,15 +233,18 @@ export function registerPlateSetMockRoutes(): void {
 
   action("transfer", (set, body) => {
     if (set.status !== "IN_USE" || perRun(set)) return stateInvalid();
-    const producer = MOCK_PRODUCERS.find((item) => item.id === text(body.producerId));
-    if (!producer) return fail(404, "PRODUCER_NOT_FOUND", "No producer");
+    const workshop = mockWorkshopOf(text(body.workshopId));
+    if (!workshop) return fail(404, "WORKSHOP_NOT_FOUND", "Không tìm thấy xưởng");
+    if (workshop.status !== "ACTIVE")
+      return fail(409, "WORKSHOP_INACTIVE", "Xưởng này đã ngừng hoạt động");
     record(set, "TRANSFERRED", {
-      holderBeforeName: set.holderName,
-      holderAfter: producer.id,
-      holderAfterName: producer.name,
+      holderBefore: set.holderWorkshopId,
+      holderBeforeName: set.holderWorkshopName,
+      holderAfter: workshop.id,
+      holderAfterName: workshop.name,
     });
-    set.holderId = producer.id;
-    set.holderName = producer.name;
+    set.holderWorkshopId = workshop.id;
+    set.holderWorkshopName = workshop.name;
     return set;
   });
 

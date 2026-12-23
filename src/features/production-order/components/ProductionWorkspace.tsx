@@ -4,6 +4,7 @@ import { PRODUCTION_ORDER_PERMISSIONS, PRODUCTION_SCHEDULE_PERMISSIONS } from "@
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
+import { MakeUpPanel } from "./draw-up/MakeUpPanel";
 import { ProductionOrderList } from "./ProductionOrderList";
 import { ProductionSchedule } from "./schedule/ProductionSchedule";
 
@@ -24,6 +25,7 @@ export function ProductionWorkspace() {
   return (
     <PermissionBoundary permissions={[PRODUCTION_ORDER_PERMISSIONS.viewPage]} variant="list">
       <Workspace />
+      <MakeUpPanel />
     </PermissionBoundary>
   );
 }

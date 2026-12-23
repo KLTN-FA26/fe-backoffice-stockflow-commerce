@@ -12,8 +12,8 @@ export const PLATE_WORK_CAUSE_LABELS = {
   PER_RUN: "Làm mỗi lần in",
   REMAKE_EXPIRED: "Làm lại · hết hạn",
   REMAKE_WORN: "Làm lại · mòn",
-  REMAKE_WORKSHOP: "Làm lại · lỗi nhà in",
-  REMAKE_PRODUCER: "Làm lại · đổi nhà in",
+  REMAKE_WORKSHOP: "Làm lại · lỗi xưởng",
+  REMAKE_PRODUCER: "Làm lại · đổi xưởng",
   BACKFILL: "Làm khuôn",
 } as const satisfies Record<PlateSetCause, string>;
 

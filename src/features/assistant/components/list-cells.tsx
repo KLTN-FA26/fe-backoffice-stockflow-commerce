@@ -46,11 +46,10 @@ export function OptionalText({
 export const NAME_WIDTH = {
   customer: "max-w-32",
   installment: "max-w-28",
-  producer: "max-w-32",
 } as const;
 
 /**
- * Tên dài (khách hàng, nhà sản xuất, tên đợt): một dòng, cắt bằng "…", tên đủ ở `title` — để cột mặc định vừa 1366px
+ * Tên dài (khách hàng, tên đợt): một dòng, cắt bằng "…", tên đủ ở `title` — để cột mặc định vừa 1366px
  * (data-table-mode-a) mà không mất chữ.
  */
 export function TruncatedText({

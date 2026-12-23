@@ -23,6 +23,8 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
       "/admin/invoicing/einvoices?orderId=0e380000-0000-4000-8000-000000000201",
     ],
     ["/production/orders/p-1", ADMIN_ROUTES.productionOrders.detail("p-1")],
+    // Bàn giao thùng đã in: kho mở thẳng phiếu nhập cần đếm
+    ["/procurement/goods-receipts/gr-1", ADMIN_ROUTES.receipts.detail("gr-1")],
     // Soát luồng L5: "Đợt … thiếu … thùng" (BE `BatchStockNotices`) mở hộp Lập của đợt trên trang Đơn sản xuất
     [
       "/production/schedule?tab=batches&drawOrder=0e380000-0000-4000-8000-000000000201&drawBatch=1",
@@ -63,6 +65,7 @@ describe("toSafeNotificationPath — strict root-relative /admin policy (SCRUM-1
     ["encoded backslash", "/admin/%5Cevil.test"],
     ["encoded dot segment", "/admin/%2e%2e/login"],
     ["outside the back-office", "/login"],
+    ["a goods-receipt route that is no receipt", "/procurement/goods-receipts/gr-1/lines"],
     ["prefix look-alike", "/administrator"],
     ["section look-alike", "/invoicingx/einvoices"],
     ["dot segments into a section", "/invoicing/../login"],

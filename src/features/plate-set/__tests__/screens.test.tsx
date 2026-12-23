@@ -2,13 +2,22 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRINT_METHOD_PERMISSIONS } from "@/constants";
+import { PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { pickOption } from "@/test/ui-actions";
 
 import { PlateSetDetail } from "../components/detail/PlateSetDetail";
 import { PlateSetList } from "../components/PlateSetList";
-import { plateSet, PRICE_KEEPER, READ_ONLY, READ_WRITE, SET_ID } from "./fixtures";
+import {
+  plateSet,
+  PRICE_KEEPER,
+  READ_ONLY,
+  READ_WRITE,
+  SET_ID,
+  WORKSHOP_A,
+  WORKSHOP_B,
+} from "./fixtures";
 
 import type { TestRole } from "@/test/api-screen";
 
@@ -88,7 +97,7 @@ describe("Danh sách bộ khuôn", () => {
 function detail(role: TestRole, extra: typeof READ_ONLY, set = plateSet(), post = {}) {
   const spies = mockApi(
     role,
-    { get: { [DETAIL]: () => set, "/producers": () => bePage([]) }, post },
+    { get: { [DETAIL]: () => set, "/workshops": () => [] }, post },
     { extra },
   );
   renderScreen(<PlateSetDetail id={SET_ID} />, role);
@@ -101,7 +110,7 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
     ["ACCOUNTANT", READ_ONLY],
   ] as const)("%s chỉ xem: không nút thao tác", async (role, extra) => {
     detail(role, extra);
-    expect(await screen.findByText("Xưởng in Bình Dương")).toBeInTheDocument();
+    expect(await screen.findByText("Xưởng Bình Dương · Kho Hồ Chí Minh")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: A.extend })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: A.retire })).not.toBeInTheDocument();
   });
@@ -124,7 +133,7 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
       {
         get: {
           [DETAIL]: () => plateSet({ status: "NOT_MADE", cost: undefined, unitPrice: undefined }),
-          "/producers": () => bePage([]),
+          "/workshops": () => [],
         },
         put: { [`${DETAIL}/cost`]: () => plateSet({ status: "NOT_MADE", cost: 900_000 }) },
       },
@@ -291,7 +300,7 @@ describe("Phương pháp in: tên tiếng Việt, không mã", () => {
       {
         get: {
           [DETAIL]: () => plateSet(),
-          "/producers": () => bePage([]),
+          "/workshops": () => [],
           "/print-methods": METHODS,
         },
       },
@@ -300,5 +309,78 @@ describe("Phương pháp in: tên tiếng Việt, không mã", () => {
     renderScreen(<PlateSetDetail id={SET_ID} />, "SALES_MANAGER");
     expect((await screen.findAllByText("In flexo")).length).toBeGreaterThan(0);
     expect(screen.queryByText("FLEXO")).toBeNull();
+  });
+});
+
+const workshopRef = (id: string, name: string, warehouseCode: string, status = "ACTIVE") => ({
+  id,
+  code: `${warehouseCode}-${name}`,
+  name,
+  warehouseId: `wh-${warehouseCode}`,
+  warehouseCode,
+  status,
+});
+
+describe("Chuyển khuôn sang xưởng khác", () => {
+  const TRANSFER = `${DETAIL}/transfer`;
+  const openTransfer = async (post: Record<string, () => unknown>) => {
+    const user = userEvent.setup();
+    const spies = mockApi(
+      "PRODUCTION_COORDINATOR",
+      {
+        get: {
+          [DETAIL]: () => plateSet(),
+          "/workshops": () => [
+            workshopRef(WORKSHOP_A, "Xưởng Bình Dương", "HCM"),
+            workshopRef(WORKSHOP_B, "Xưởng Cầu Giấy", "HAN"),
+            workshopRef("w-old", "Xưởng Cũ", "HAN", "INACTIVE"),
+          ],
+        },
+        post,
+      },
+      { extra: [...READ_WRITE, WORKSHOP_PERMISSIONS.read] },
+    );
+    renderScreen(<PlateSetDetail id={SET_ID} />, "PRODUCTION_COORDINATOR");
+    await user.click(
+      await screen.findByRole("button", { name: PLATE_SET_LABELS.detail.actionsMenu }),
+    );
+    await user.click(await screen.findByRole("button", { name: A.transfer }));
+    const dialog = await screen.findByRole("dialog", {
+      name: PLATE_SET_LABELS.dialog.transferTitle,
+    });
+    return { user, dialog, ...spies };
+  };
+
+  it("chọn trong các xưởng đang dùng của mọi kho, trừ xưởng đang giữ; gửi workshopId", async () => {
+    const { user, dialog, post } = await openTransfer({
+      [TRANSFER]: () => plateSet({ holderWorkshopId: WORKSHOP_B, version: 4 }),
+    });
+    const submit = within(dialog).getByRole("button", { name: A.transfer });
+    expect(submit).toBeDisabled();
+    await user.click(within(dialog).getByRole("combobox"));
+    expect(await screen.findByRole("option", { name: "Xưởng Cầu Giấy · HAN" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Bình Dương/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Xưởng Cũ/ })).toBeNull();
+    await user.click(screen.getByRole("option", { name: "Xưởng Cầu Giấy · HAN" }));
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(TRANSFER, {
+        version: 3,
+        workshopId: WORKSHOP_B,
+        note: undefined,
+      }),
+    );
+  });
+
+  it("409 WORKSHOP_INACTIVE: câu tiếng Việt trong hộp thoại, còn mở để chọn lại", async () => {
+    const { user, dialog } = await openTransfer({
+      [TRANSFER]: () => {
+        throw apiError(409, "WORKSHOP_INACTIVE");
+      },
+    });
+    await pickOption(user, within(dialog).getByRole("combobox"), "Xưởng Cầu Giấy · HAN");
+    await user.click(within(dialog).getByRole("button", { name: A.transfer }));
+    expect(await within(dialog).findByText(/Xưởng đã ngừng dùng/)).toBeInTheDocument();
   });
 });

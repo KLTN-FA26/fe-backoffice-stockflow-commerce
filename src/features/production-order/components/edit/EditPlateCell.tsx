@@ -28,26 +28,26 @@ import type {
 const isPlateAction = (value: string) => PLATE_ACTIONS.find((action) => action === value);
 
 /**
- * Ô "Khuôn" của dòng trong form sửa nháp: chip khuôn, và khi khuôn đang dùng ở nhà in khác (cùng đơn vị đã đọc) thì
+ * Ô "Khuôn" của dòng trong form sửa nháp: chip khuôn, và khi khuôn đang dùng ở xưởng khác (cùng xưởng đã đọc) thì
  * chọn chuyển khuôn sang hay làm khuôn mới tại đây (công ty chịu — BE REMAKE_PRODUCER; tiền BE lấy từ bảng giá khuôn).
  */
 export function EditPlateCell({
   form,
   index,
   line,
-  originalProducerId,
+  originalWorkshopId,
 }: {
   form: UseFormReturn<ProductionOrderEditValues>;
   index: number;
   line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers" | "sku"> | undefined;
-  originalProducerId: string;
+  originalWorkshopId: string;
 }) {
-  const producerId = useWatch({ control: form.control, name: "producerId" });
+  const workshopId = useWatch({ control: form.control, name: "workshopId" });
   const offered = useWatch({ control: form.control, name: `lines.${index}.plateOffered` });
   const action = useWatch({ control: form.control, name: `lines.${index}.plateAction` });
   const actionId = `edit-line-${index}-plate-action`;
   if (!line) return null;
-  const choosing = offered && producerId === originalProducerId;
+  const choosing = offered && workshopId === originalWorkshopId;
   return (
     <div className="flex flex-col gap-1.5">
       <LinePlateChip line={line} />

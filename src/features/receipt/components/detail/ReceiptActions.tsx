@@ -4,13 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, PackageCheck, XCircle } from "lucide-react";
 
-import { PUTAWAY_TASK_PERMISSIONS, RECEIPT_STATUS, UI_LABELS } from "@/constants";
+import {
+  PUTAWAY_TASK_PERMISSIONS,
+  RECEIPT_COUNT_LABELS,
+  RECEIPT_STATUS,
+  UI_LABELS,
+} from "@/constants";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { usePermissionChecker } from "@/lib/auth";
 import { allowedReceiptActions, isReceiptTerminal } from "@/features/receipt/lifecycle";
 import { useCancelGoodsReceipt, useConfirmGoodsReceipt } from "@/features/receipt/mutations";
 import { putawayHrefOfReceipt } from "@/features/receipt/next-step";
-import { isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
+import { handoverTotals, isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 
@@ -30,6 +35,14 @@ function noActionText(receipt: GoodsReceipt): string | null {
   if (receipt.status === RECEIPT_STATUS.IN_PUTAWAY) return null;
   if (isLegacyPurchaseReceipt(receipt)) return LABEL.legacyPurchase.confirmNote;
   return LABEL.noActions.viewOnly;
+}
+
+/** Đếm ít hơn số bàn giao → nói rõ phần thiếu trước khi chốt (BE báo Điều phối sản xuất in bù). */
+function confirmDescription(receipt: GoodsReceipt): string {
+  const { handedOver, counted } = handoverTotals(receipt);
+  return counted < handedOver
+    ? RECEIPT_COUNT_LABELS.handover.confirmShort(counted, handedOver)
+    : LABEL.confirmDialog.confirmDescription(receipt.number);
 }
 
 /**
@@ -118,7 +131,7 @@ export function ReceiptActions({
         open={dialog === "confirm"}
         onOpenChange={(open) => !open && setDialog(null)}
         title={LABEL.action.confirm}
-        description={LABEL.confirmDialog.confirmDescription(receipt.number)}
+        description={confirmDescription(receipt)}
         confirmLabel={LABEL.action.confirm}
         variant="default"
         loading={confirm.isPending}

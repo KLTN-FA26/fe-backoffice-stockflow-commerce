@@ -19,7 +19,7 @@ export const productionOrderLineInput = z.object({
   // BR-05 (docs 17 §6): số thùng nguyên ≥ 1
   cartons: z.string().trim().regex(POSITIVE_INT, E.cartonsMin),
   packingRequirements: z.string().trim().max(LIMITS.textMax, E.textMax),
-  /** Chép từ bản ghi: khuôn đang dùng ở nhà in khác → điều phối chọn chuyển khuôn hay làm mới. Không gửi lên. */
+  /** Chép từ bản ghi: khuôn đang dùng ở xưởng khác → điều phối chọn chuyển khuôn hay làm mới. Không gửi lên. */
   plateOffered: z.boolean(),
   plateAction: z.enum(PLATE_ACTIONS),
 });
@@ -27,7 +27,7 @@ export const productionOrderLineInput = z.object({
 /** Form sửa nháp. `sampleRequiredByDefault` chép từ bản ghi để kiểm BR-24, không gửi lên. */
 export const productionOrderEditInput = z
   .object({
-    producerId: z.string().min(1, E.producerRequired),
+    workshopId: z.string().min(1, E.workshopRequired),
     // BR-26 (docs 17 §6): ngày cần hàng sửa được khi còn Draft
     needByDate: z.string().min(1, E.needByRequired),
     note: z.string().trim().max(LIMITS.textMax, E.textMax),

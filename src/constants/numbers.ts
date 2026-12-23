@@ -555,7 +555,7 @@ export const MODEL3D_LIMITS = {
 
 /**
  * Quy tắc file in mặc định (§6). Vành miệng ly đo từ file 3D (`cupModelOf`). Không còn lề an toàn, tràn lề, mép dán
- * (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): đơn vị sản xuất tự dựng bản in.
+ * (chủ dự án chốt 2026-12-01, kltn-docs 01 §4.10): xưởng tự dựng bản in.
  */
 export const PRINT_TEMPLATE_DEFAULTS = {
   minDpi: 300,

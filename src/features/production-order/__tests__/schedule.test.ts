@@ -80,8 +80,8 @@ describe("lịch sản xuất (docs 17 §4.12 bước 47)", () => {
         id: "po-2",
         code: "PRD-20261121-0002",
         orderNumber: "SO-2026-0077",
-        producerCode: "TANPHU",
-        producerName: "Xưởng In Tân Phú",
+        workshopCode: "XUONG-02",
+        workshopName: "Xưởng In Tân Phú",
         receivingWarehouseCode: "BDG",
       }),
     ];
@@ -92,7 +92,7 @@ describe("lịch sản xuất (docs 17 §4.12 bước 47)", () => {
       expect(filterShortBatches([shortBatch()], none)).toHaveLength(1);
     });
 
-    it("search chính khớp mã, đơn bán, đơn vị, kho — không phân biệt hoa thường, bỏ khoảng trắng", () => {
+    it("search chính khớp mã, đơn bán, xưởng, kho — không phân biệt hoa thường, bỏ khoảng trắng", () => {
       expect(ids(filterScheduledOrders(rows, { ...none, q: "  tân phú " }))).toEqual(["po-2"]);
       expect(ids(filterScheduledOrders(rows, { ...none, q: "bdg" }))).toEqual(["po-2"]);
       expect(ids(filterScheduledOrders(rows, { ...none, q: "so-2026-0042" }))).toEqual(["po-1"]);

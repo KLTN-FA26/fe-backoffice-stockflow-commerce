@@ -2,7 +2,7 @@
  * The values of a print configuration the `.glb` cannot tell: its file rules. Every figure of the model is read from
  * the file (kltn-docs 01 §4.10: material 2026-12-02; a bag's top fold and bottom margin 2026-12-03 — no handle, it is
  * only a shape in the file). Prefilled from the constants (or the stored configuration), validated here. No margin, bleed, seam, glue
- * flap or bottom fold: the producer builds the press's file (owner decision 2026-12-01, kltn-docs 01 §4.10).
+ * flap or bottom fold: the workshop builds the press's file (owner decision 2026-12-01, kltn-docs 01 §4.10).
  */
 import { z } from "zod";
 

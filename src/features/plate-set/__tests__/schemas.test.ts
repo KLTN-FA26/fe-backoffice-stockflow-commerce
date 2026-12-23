@@ -9,7 +9,7 @@ import {
   transferInput,
 } from "../input-schemas";
 import { plateSetDto, plateSetPageDto } from "../schemas";
-import { PRODUCER_A, plateSet } from "./fixtures";
+import { WORKSHOP_A, plateSet } from "./fixtures";
 
 const TODAY = "2026-12-18";
 
@@ -103,7 +103,7 @@ describe("form thao tác", () => {
   });
 
   it("chuyển nơi giữ khác nơi đang giữ; sửa chi phí phải khác chi phí cũ; báo trước 1–365", () => {
-    expect(transferInput(PRODUCER_A).safeParse({ producerId: PRODUCER_A, note: "" }).success).toBe(
+    expect(transferInput(WORKSHOP_A).safeParse({ workshopId: WORKSHOP_A, note: "" }).success).toBe(
       false,
     );
     expect(costInput(3_200_000).safeParse({ cost: "3200000", reason: "x" }).success).toBe(false);

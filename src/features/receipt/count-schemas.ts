@@ -30,16 +30,18 @@ export const countedCartonSchema = z.object({
 });
 
 /**
- * Một dòng Đơn sản xuất trong form. Các field số liệu (`orderedCartons`, `receivedCartons`, `maxCartons`,
- * `unitsPerCarton`, `onReceipt`) chỉ để hiển thị và kiểm — không gửi lên BE.
+ * Một dòng Đơn sản xuất trong form. Các field số liệu (`handedOver`, `expectedCartons`, `receivedCartons`,
+ * `maxCartons`, `onReceipt`) chỉ để hiển thị và kiểm — không gửi lên BE.
  */
 export const countRowSchema = z
   .object({
     productionOrderLineId: z.string(),
     sku: z.string(),
-    unitsPerCarton: z.number().int(),
-    orderedCartons: z.number().int(),
-    /** Thùng đã nhận ở các phiếu khác (đã xác nhận) — trước phiếu này. */
+    /** Phiếu mở bằng bàn giao: đếm so với số đã bàn giao; phiếu kho tự lập: so với số Đơn sản xuất đặt. */
+    handedOver: z.boolean(),
+    /** Số thùng để đối chiếu: đã bàn giao, hoặc đặt. */
+    expectedCartons: z.number().int(),
+    /** Thùng đã nhận ở các phiếu khác (đã xác nhận); phiếu bàn giao chỉ so với chính nó nên luôn 0. */
     receivedCartons: z.number().int(),
     /** Số thùng tối đa phiếu này còn nhận được. */
     maxCartons: z.number().int(),
@@ -54,13 +56,13 @@ export const countRowSchema = z
   })
   .superRefine((row, ctx) => {
     const total = countRowTotal(row);
-    // BR-02 (docs 03 §6): số thùng nhận luỹ kế của dòng ≤ số thùng đặt — chặn, không có dung sai. Giới hạn ở đây chỉ
-    // tính phiếu đã xác nhận; phiếu nháp khác do BE kiểm (`RECEIPT_EXCEEDS_PRODUCTION_ORDER`).
+    // BR-02 (docs 03 §6): số thùng nhận luỹ kế của dòng ≤ số thùng đặt, phiếu bàn giao ≤ số đã bàn giao — chặn, không
+    // có dung sai. BE kiểm lại dưới khoá (`RECEIPT_EXCEEDS_PRODUCTION_ORDER`, `RECEIPT_EXCEEDS_HANDOVER`).
     if (total > row.maxCartons) {
       ctx.addIssue({
         code: "custom",
         path: ["newCartons"],
-        message: M.exceedsOpen(row.maxCartons),
+        message: (row.handedOver ? M.exceedsHandover : M.exceedsOpen)(row.maxCartons),
       });
     }
     // Docs 03 §4.1 bước 5 + BR-09: dòng đã từng có thùng không bỏ được

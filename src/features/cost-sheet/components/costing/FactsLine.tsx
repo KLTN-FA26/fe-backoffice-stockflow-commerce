@@ -38,7 +38,7 @@ function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateS
 
 /**
  * The facts of a line that have a value, in reading order (no empty fact). Short values flow in the grid's four columns -
- * none takes a row alone; only the producers' list (names and addresses) spans the row, last.
+ * none takes a row alone; only the warehouses' list (names and addresses) spans the row, last.
  */
 function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wide?: boolean }[] {
   const product = [line.productName, line.variantName].filter(Boolean).join(" · ");
@@ -52,7 +52,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
         {line.material && <span className={SUB}>{line.material}</span>}
       </>,
     );
-  add(I.method, line.printMethodName);
+  if (line.printMethodName) add(I.method, line.printMethodName);
   if (line.layout) add(I.layout, PRINT_LAYOUT_LABELS[line.layout] ?? line.layout);
   if (line.colourCount != null) add(I.colours, formatNumber(line.colourCount));
   if (line.plateCount != null) add(I.plates, formatNumber(line.plateCount));
@@ -92,7 +92,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
 
 /**
  * One line of the request as the Accountant prices it: product, print (from the approved design), cartons, files, and
- * every active producer able to print its method with its address (HOP-DONG-API §4.1, owner 20/12: facts, none chosen).
+ * every active warehouse able to print it with its address (HOP-DONG-API §4.1, owner 20/12: facts, none chosen).
  */
 export function FactsLine({ line }: { line: CostingFactsLine }) {
   const facts = factsOf(line);
@@ -106,14 +106,14 @@ export function FactsLine({ line }: { line: CostingFactsLine }) {
             {fact.value}
           </Fact>
         ))}
-        <Fact label={I.producers(line.producers.length)} wide>
-          {line.producers.length === 0 ? (
-            <span className="text-danger">{I.noProducer}</span>
+        <Fact label={I.warehouses(line.warehouses.length)} wide>
+          {line.warehouses.length === 0 ? (
+            <span className="text-danger">{I.noWarehouse}</span>
           ) : (
-            line.producers.map((producer) => (
-              <span key={producer.id} className="block">
-                {producer.name}
-                {producer.address && <span className={SUB}>{producer.address}</span>}
+            line.warehouses.map((warehouse) => (
+              <span key={warehouse.id} className="block">
+                {warehouse.name}
+                {warehouse.address && <span className={SUB}>{warehouse.address}</span>}
               </span>
             ))
           )}

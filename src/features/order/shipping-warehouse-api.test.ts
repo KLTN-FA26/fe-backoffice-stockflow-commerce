@@ -13,7 +13,13 @@ import {
 } from "./shipping-warehouse-api";
 import { chooseShippingWarehouseSchema } from "./shipping-warehouse-schemas";
 
-import { apiCoverage, apiOption, apiOptions, WH_HCM } from "./__fixtures__/shipping-warehouse";
+import {
+  apiCoverage,
+  apiOption,
+  apiOptionCannotPrint,
+  apiOptions,
+  WH_HCM,
+} from "./__fixtures__/shipping-warehouse";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -45,6 +51,22 @@ describe("getShippingWarehouseOptions — GET /orders/{id}/shipping-warehouse/op
     const options = await getShippingWarehouseOptions("o-1");
     expect(options.chosenWarehouseId).toBeUndefined();
     expect(options.warehouses[0]?.projectedFreeM3).toBeUndefined();
+  });
+
+  it("kho không in được cả đơn: dòng không in được (BE bỏ printMethod null) và xưởng của kho; thiếu printsEveryLine → ném lỗi", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({
+      data: apiOptions(null, [
+        apiOptionCannotPrint({ unprintableLines: [{ sku: "CUP-16OZ-ACME" }], workshops: [] }),
+      ]),
+    });
+    const [option] = (await getShippingWarehouseOptions("o-1")).warehouses;
+    expect(option).toMatchObject({
+      printsEveryLine: false,
+      unprintableLines: [{ sku: "CUP-16OZ-ACME", printMethod: null }],
+      workshops: [],
+    });
+    get.mockResolvedValue({ data: apiOptions(null, [apiOption({ printsEveryLine: undefined })]) });
+    await expect(getShippingWarehouseOptions("o-1")).rejects.toThrow();
   });
 
   it("sai hình (thiếu mã kho) → ném lỗi parse ở biên, không đưa dữ liệu hỏng vào cache", async () => {

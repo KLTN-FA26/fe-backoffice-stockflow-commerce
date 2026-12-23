@@ -26,7 +26,7 @@ import type { ProductionOrder, ProductionOrderEditValues } from "@/features/prod
 const E = PRODUCTION_LABELS.edit;
 
 /**
- * Sửa Đơn sản xuất nháp (docs 17 §4.3, BR-24, BR-26): đơn vị sản xuất (chỉ ACTIVE), ngày cần hàng, ghi chú, cờ duyệt
+ * Sửa Đơn sản xuất nháp (docs 17 §4.3, BR-24, BR-26): xưởng (đang dùng, của kho nhận), ngày cần hàng, ghi chú, cờ duyệt
  * mẫu (+ lý do khi tắt), số thùng và yêu cầu đóng gói từng dòng. 409 PRODUCTION_ORDER_EXCEEDS_SHORTAGE → báo tại dòng.
  */
 export function ProductionOrderEditDialog({
@@ -95,7 +95,7 @@ function EditForm({ order: latest, onClose }: { order: ProductionOrder; onClose:
       onSubmit={() => void submit()}
       onCancel={onClose}
     >
-      <EditHeaderFields form={form} />
+      <EditHeaderFields form={form} order={order} />
       <EditLineFields form={form} order={order} />
     </FormDialogBody>
   );

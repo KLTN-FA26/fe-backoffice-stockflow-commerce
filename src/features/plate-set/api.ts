@@ -1,13 +1,13 @@
 /**
  * Bộ khuôn, base `/api/v1` — BE `PlateSetController` (đọc `production-plate-sets:READ`, ghi `:UPDATE`):
  *
- *   GET  /plate-sets?holderId&status&expiringWithinDays&sku&customerId&page&size → PageResponse<PlateSetView>
+ *   GET  /plate-sets?holderWorkshopId&status&expiringWithinDays&sku&customerId&page&size → PageResponse<PlateSetView>
  *   GET  /plate-sets/{id}                    → PlateSetView + history + productionOrders (404 PLATE_SET_NOT_FOUND)
  *   POST /plate-sets/{id}/extension          {version, until?, units?, note}
  *   POST /plate-sets/{id}/remake             {version, cause, companyBorne, borneForQuoteId?, borneForOrderId?, note?}
  *   POST /plate-sets/{id}/full-set           {version, cause, note?}
  *   POST /plate-sets/{id}/retirement         {version, kind, reason}
- *   POST /plate-sets/{id}/transfer           {version, producerId, note?}  (404 PRODUCER_NOT_FOUND, 409 PRODUCER_INACTIVE)
+ *   POST /plate-sets/{id}/transfer           {version, workshopId, note?}  (404 WORKSHOP_NOT_FOUND, 409 WORKSHOP_INACTIVE)
  *   PUT  /plate-sets/{id}/cost               {version, cost, reason}  (`sales-plate-prices:UPDATE`)
  *   GET|PUT /plate-settings                  {expiryNoticeDays, version}
  *
@@ -40,7 +40,8 @@ export const PLATE_SETTINGS_PATH = "/plate-settings";
 const setPath = (id: string, tail = "") => `${PLATE_SETS_PATH}/${encodeURIComponent(id)}${tail}`;
 
 export interface ListPlateSetParams extends ListQueryParams {
-  holderId?: string;
+  /** Xưởng đang giữ khuôn, của bất kỳ kho nào. */
+  holderWorkshopId?: string;
   status?: PlateSetDisplayStatus;
   expiringWithinDays?: number;
   sku?: string;
@@ -55,7 +56,7 @@ export async function listPlateSets(
     params: {
       page: Math.max(0, params.page ?? 0),
       size: params.size ?? PAGE_SIZE.md,
-      holderId: params.holderId || undefined,
+      holderWorkshopId: params.holderWorkshopId || undefined,
       status: params.status || undefined,
       expiringWithinDays: params.expiringWithinDays ?? undefined,
       sku: params.sku?.trim() || undefined,

@@ -242,8 +242,6 @@ const GRANTS_20261129: Record<"sale" | "salesManager" | "accountant", readonly P
     "sales-orders:VIEW_PAGE",
     "sales-owner-change-requests:APPROVE",
     "sales-owner-change-requests:READ",
-    "sales-producers:READ",
-    "sales-producers:VIEW_PAGE",
     "sales-quote-price-approvals:APPROVE",
     "sales-quotes:READ",
     "sales-quotes:VIEW_PAGE",
@@ -254,6 +252,7 @@ const GRANTS_20261129: Record<"sale" | "salesManager" | "accountant", readonly P
     "warehouse-capacity:READ",
     "warehouse-capacity:VIEW_PAGE",
     "warehouse-warehouses:READ",
+    "workshops:READ",
   ],
   accountant: [
     "assistant-conversations:CREATE",

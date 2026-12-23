@@ -2,7 +2,7 @@
  * Thao tác nào một bộ khuôn cho phép — đọc đúng điều kiện BE (`PlateSet`, `PlateSetService`), để màn hình chỉ hiện
  * nút BE sẽ nhận. Thuần, không React; quyền do màn hình kiểm (`PlateSetRights`).
  *
- * Điều BE biết mà màn hình không thấy (đã làm lại rồi, không còn mã hàng đang bán, nhà in đã giữ bộ khác của mã đó) vẫn
+ * Điều BE biết mà màn hình không thấy (đã làm lại rồi, không còn mã hàng đang bán, xưởng đã giữ bộ khác của mã đó) vẫn
  * có thể bị từ chối: hộp thoại hiện câu theo `details.reason`.
  */
 
@@ -27,7 +27,7 @@ export const isPerRun = (set: Pick<PlateSet, "plateReuse">): boolean =>
 export const canExtend = (set: PlateSet): boolean => set.status === "IN_USE" && !isPerRun(set);
 
 /**
- * Lý do làm lại BE nhận (`PlateSetService.remake`): hết hạn → REMAKE_EXPIRED; ngưng vì mòn → REMAKE_WORN; nhà in làm
+ * Lý do làm lại BE nhận (`PlateSetService.remake`): hết hạn → REMAKE_EXPIRED; ngưng vì mòn → REMAKE_WORN; xưởng làm
  * hỏng / mất → REMAKE_WORKSHOP; lý do khác → điều phối chọn ai trả.
  */
 export function remakeCausesOf(set: PlateSet): RemakeCause[] {

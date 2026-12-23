@@ -13,6 +13,7 @@
 
 import { registerMockRoute } from "./mock-adapter";
 import { cartonsVoided } from "./mock-receipt-cartons";
+import { registerProductionHandoverMockRoutes } from "./mock-routes-production-handovers";
 import {
   confirmProductionReceipt,
   registerProductionReceiptMockRoutes,
@@ -48,8 +49,12 @@ const SORTABLE: Record<string, (r: MockReceipt) => string> = {
 
 /** `GoodsReceiptRowResponse`: một dòng danh sách, không kèm dòng nhận. */
 function toRow(receipt: MockReceipt) {
-  const { lines: _lines, note: _note, warnings: _warnings, ...row } = toReceiptView(receipt);
-  return row;
+  const { lines, handover, note: _note, ...row } = toReceiptView(receipt);
+  return {
+    ...row,
+    cartons: lines.reduce((sum, line) => sum + line.packages.length, 0),
+    handedOverCartons: handover.reduce((sum, line) => sum + line.handedOverCartons, 0),
+  };
 }
 
 export function registerGoodsReceiptMockRoutes(): void {
@@ -130,4 +135,5 @@ export function registerGoodsReceiptMockRoutes(): void {
 
   registerStockPackageMockRoutes();
   registerProductionReceiptMockRoutes();
+  registerProductionHandoverMockRoutes();
 }

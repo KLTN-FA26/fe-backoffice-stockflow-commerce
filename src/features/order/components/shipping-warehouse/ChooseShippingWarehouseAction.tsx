@@ -26,10 +26,22 @@ export function successMessageOf(coverage: ShippingCoverage): string {
   return outcome === "partial" ? L.success.partial(held, cartons) : L.success.none;
 }
 
+/** Đơn sản xuất nháp bị huỷ theo kho cũ phải lập lại → toast cảnh báo (nằm lâu) kèm mã; không có thì toast thành công. */
+function announce(coverage: ShippingCoverage) {
+  const message = successMessageOf(coverage);
+  const cancelled = coverage.cancelledProductionOrders;
+  if (cancelled.length > 0) {
+    toast.warning(message, L.success.cancelledDrafts(cancelled.join(", ")));
+  } else {
+    toast.success(message);
+  }
+}
+
 /**
  * Nút "Chọn / Đổi kho xuất" + hộp thoại (BE `PUT /orders/{id}/shipping-warehouse`, docs 17 §4.2 bước 2-3). Hiện hay không
  * do `shippingWarehouseControl` quyết (mã quyền `sales-order-shipping-warehouses:UPDATE` + đơn đúng bước). Thành công →
- * toast theo kết quả giữ hàng + đóng; 409 (đã giữ hàng / đơn đổi bước) → đóng, tải lại đơn, báo.
+ * toast theo kết quả giữ hàng + đóng (kèm đơn sản xuất nháp bị huỷ vì đổi kho, nếu có); 409 (đã giữ hàng / đơn đổi bước) →
+ * đóng, tải lại đơn, báo.
  */
 export function ChooseShippingWarehouseAction({
   order,
@@ -61,7 +73,7 @@ export function ChooseShippingWarehouseAction({
               (variables) =>
                 mutate(variables, {
                   onSuccess: (coverage) => {
-                    toast.success(successMessageOf(coverage));
+                    announce(coverage);
                     // S06-4: về thẻ "Kho xuất" — thấy tình trạng giữ hàng vừa có, không dừng giữa trang.
                     scrollToSection("order-shipping-warehouse");
                   },

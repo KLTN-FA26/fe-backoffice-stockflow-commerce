@@ -7,12 +7,13 @@
 import { z } from "zod";
 
 import { PRICING_REQUEST_STATUSES } from "@/constants/quote-costing";
+import { omittedOrNull } from "@/lib/validation/primitives";
 
 export const pricingRequestStatusSchema = z.enum(PRICING_REQUEST_STATUSES);
 
 /**
- * `WarehouseRef` / `ProducerRef`: the address is what the Accountant prices freight from. Fixed facts (owner 20/12): every
- * ACTIVE warehouse and, per line, every ACTIVE producer able to print it; none is marked or chosen.
+ * `WarehouseRef`: the address is what the Accountant prices freight from. Fixed facts (owner 20/12): every ACTIVE
+ * warehouse and, per line, those able to print it in a workshop of their own (ADR-0023); none is marked or chosen.
  */
 const placeRefSchema = z.object({
   id: z.string(),
@@ -47,6 +48,7 @@ const plateSetSchema = z.object({
   plateReuse: z.string(),
   plateCost: z.number().nullish(),
   feeState: z.string().nullish(),
+  /** The warehouse whose workshop keeps the plates. */
   holder: placeRefSchema.nullish(),
 });
 
@@ -65,14 +67,16 @@ export const costingFactsLineSchema = z.object({
   productName: z.string().nullish(),
   variantName: z.string().nullish(),
   material: z.string().nullish(),
-  printMethodCode: z.string(),
-  printMethodName: z.string(),
+  /** Null: the approved design names no method. */
+  printMethodCode: omittedOrNull(z.string()),
+  printMethodName: omittedOrNull(z.string()),
   layout: z.string().nullish(),
   colourCount: z.number().int().nullish(),
   inks: z.array(inkSchema).default([]),
   plateCount: z.number().int().nullish(),
   plateSet: plateSetSchema.nullish(),
-  producers: z.array(placeRefSchema).default([]),
+  /** Every ACTIVE warehouse able to print this line. */
+  warehouses: z.array(placeRefSchema),
   unitsPerCarton: z.number().int(),
   cartons: z.number().int(),
   totalUnits: z.number().int(),
@@ -91,7 +95,11 @@ export const costingFactsSchema = z.object({
   requestNumber: z.string(),
   status: pricingRequestStatusSchema,
   version: z.number().int(),
-  customer: z.object({ id: z.string(), code: z.string(), name: z.string() }),
+  customer: z.object({
+    id: z.string(),
+    code: omittedOrNull(z.string()),
+    name: omittedOrNull(z.string()),
+  }),
   deliveryAddress: deliveryAddressSchema,
   batchCount: z.number().int(),
   requestedDeliveryDate: z.string().nullish(),

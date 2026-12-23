@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   ADDRESS_SUGGESTION_PERMISSIONS,
   CUSTOMER_ADDRESS_PERMISSIONS,
-  PRODUCER_PERMISSIONS,
+  PRINT_METHOD_PERMISSIONS,
+  PRODUCTION_HANDOVER_PERMISSIONS,
+  WAREHOUSE_CAPACITY_PERMISSIONS,
+  WAREHOUSE_PERMISSIONS,
+  WORKSHOP_PERMISSIONS,
 } from "@/constants/permissions";
 
 import { getMockStaffUsers } from "./mock-adapter";
@@ -28,17 +32,25 @@ describe("tài khoản demo nhận đúng quyền seed BE (vòng kiểm 3 — S1
     expect(mockGrantsOf("USER-SALE-01").has(CUSTOMER_ADDRESS_PERMISSIONS.read)).toBe(true);
   });
 
-  it("ai thêm / sửa được xưởng in thì gọi được gợi ý địa chỉ (địa chỉ chọn từ Goong)", async () => {
-    expect(mockGrantsOf("USER-PC-01").has(ADDRESS_SUGGESTION_PERMISSIONS.read)).toBe(true);
-    const editors = (await getMockStaffUsers())
-      .map((user) => mockGrantsOf(user.userId))
-      .filter(
-        (grants) =>
-          grants.has(PRODUCER_PERMISSIONS.create) || grants.has(PRODUCER_PERMISSIONS.update),
-      );
-    expect(editors.length).toBeGreaterThan(0);
-    for (const grants of editors)
-      expect(grants.has(ADDRESS_SUGGESTION_PERMISSIONS.read)).toBe(true);
+  it("Điều phối sản xuất thêm / sửa được xưởng, đọc được cách in để khai và kho để chọn", () => {
+    const coordinator = mockGrantsOf("USER-PC-01");
+    expect(coordinator.has(WORKSHOP_PERMISSIONS.create)).toBe(true);
+    expect(coordinator.has(WORKSHOP_PERMISSIONS.update)).toBe(true);
+    expect(coordinator.has(PRINT_METHOD_PERMISSIONS.read)).toBe(true);
+    // Không đọc được danh mục kho: ô chọn kho lấy từ bảng sức chứa
+    expect(coordinator.has(WAREHOUSE_PERMISSIONS.read)).toBe(false);
+    expect(coordinator.has(WAREHOUSE_CAPACITY_PERMISSIONS.read)).toBe(true);
+    // V20270422000400: xưởng không có địa chỉ riêng nên Điều phối thôi gọi gợi ý địa chỉ
+    expect(coordinator.has(ADDRESS_SUGGESTION_PERMISSIONS.read)).toBe(false);
+    expect(mockGrantsOf("USER-SM-01").has(WORKSHOP_PERMISSIONS.create)).toBe(false);
+  });
+
+  it("chỉ Điều phối sản xuất và quản trị bàn giao thùng đã in cho kho (V20270422000510)", () => {
+    const handOver = PRODUCTION_HANDOVER_PERMISSIONS.create;
+    expect(mockGrantsOf("USER-PC-01").has(handOver)).toBe(true);
+    expect(mockGrantsOf("USER-ADMIN-01").has(handOver)).toBe(true);
+    for (const id of ["USER-SALE-01", "USER-SM-01", "USER-ACC-01"])
+      expect(mockGrantsOf(id).has(handOver)).toBe(false);
   });
 
   it("có tài khoản Quản lý kinh doanh và Điều phối sản xuất mang đúng mã vai trò BE", async () => {

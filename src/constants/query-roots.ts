@@ -30,10 +30,10 @@ export const SHARED_QUERY_ROOTS = {
   /** Chuyến xe giao bên vận chuyển — thêm lô vào chuyến / bàn giao phụ thuộc cờ giao một phần của đơn. */
   fulfillmentLoads: "fulfillment-loads",
   /**
-   * Danh mục đơn vị sản xuất — feature `producer` sở hữu; ô chọn / tra tên đơn vị của Đơn sản xuất
-   * (`lib/references/producer-options`) build key dưới root này nên thêm / sửa / ngừng dùng làm mới cả hai.
+   * Xưởng in của kho — feature `workshop` sở hữu; danh bạ xưởng cho màn khác (`lib/references/workshop-options`) build
+   * key dưới root này nên thêm / sửa / ngừng dùng làm mới cả hai.
    */
-  producers: "sales-producers",
+  workshops: "workshops",
   /** Phương pháp in (BE `GET /print-methods`) — tên của mã in trên bộ khuôn (`lib/references/print-method-names`). */
   printMethods: "product-print-methods",
   /**
@@ -47,6 +47,11 @@ export const SHARED_QUERY_ROOTS = {
    * thái Đơn sản xuất (docs 03 §4.1 bước 6) nên invalidate root làm mới cả hai.
    */
   productionOrders: "production-orders",
+  /**
+   * Phiếu nhập — feature `receipt` sở hữu (`receiptKeys`). Bàn giao từ Đơn sản xuất mở phiếu nháp, rút bàn giao huỷ phiếu,
+   * nên feature `production-order` invalidate qua root này.
+   */
+  goodsReceipts: "goods-receipts",
   /** Lịch sản xuất + đợt giao còn thiếu — lập / gửi / huỷ Đơn sản xuất đổi cả hai danh sách (docs 17 §4.12). */
   productionSchedule: "production-schedule",
   /** Cảnh báo trễ của đơn (`GET /delay-alerts`) — tự đóng / mở khi Đơn sản xuất đổi ngày hoặc trạng thái. */

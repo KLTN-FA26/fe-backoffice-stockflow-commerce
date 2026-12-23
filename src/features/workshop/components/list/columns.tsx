@@ -1,0 +1,145 @@
+"use client";
+
+import { Pencil, Power, PowerOff } from "lucide-react";
+
+import {
+  WORKSHOP_COLUMNS as C,
+  WORKSHOP_LABELS as L,
+  WORKSHOP_STATUS_LABELS,
+  WORKSHOP_STATUSES,
+} from "@/constants";
+
+import { statusChangeOf } from "@/features/workshop/lifecycle";
+import { methodNamesOf } from "@/features/workshop/selectors";
+
+import { HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
+import { CELL, codeCell, stackCell, StackText, ToneDot } from "@/components/shared/column-helpers";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+
+import type { ReactNode } from "react";
+import type { WorkshopStatus } from "@/constants";
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { Workshop } from "@/features/workshop/types";
+import type { WorkshopListState } from "./useWorkshopListState";
+
+/** Một dòng, cắt bằng "…", đủ chữ trong tooltip. */
+const Cut = ({ text }: { text: string }) => (
+  <span title={text} className="block max-w-56 truncate">
+    {text}
+  </span>
+);
+
+export const WORKSHOP_COLUMN_KEYS = [
+  C.CODE,
+  C.NAME,
+  C.WAREHOUSE,
+  C.METHODS,
+  C.MANAGER,
+  C.LEAD_DAYS,
+  C.STATUS,
+  C.ACTIONS,
+] as const;
+export type WorkshopColumn = (typeof WORKSHOP_COLUMN_KEYS)[number];
+/** Mã và thao tác luôn hiện (data-table-mode-a §4.2). */
+export const LOCKED_WORKSHOP_COLUMNS: readonly WorkshopColumn[] = [C.CODE, C.ACTIONS];
+export const WORKSHOP_COLUMN_LABELS: Record<WorkshopColumn, string> = L.column;
+
+export const WORKSHOP_STATUS_OPTIONS = WORKSHOP_STATUSES.map((value) => ({
+  value,
+  label: WORKSHOP_STATUS_LABELS[value],
+}));
+
+const isStatus = (value: string | null): value is WorkshopStatus =>
+  WORKSHOP_STATUSES.some((status) => status === value);
+
+/** Lọc trên header (backoffice-erp-ui A5): kho và trạng thái. */
+export const workshopHeaderFilters = (
+  s: WorkshopListState,
+): Partial<Record<string, ReactNode>> => ({
+  [C.WAREHOUSE]: (
+    <HeaderOptionFilter
+      label={L.column.warehouse}
+      value={s.warehouseId}
+      options={s.warehouses}
+      onChange={s.setWarehouseId}
+      searchPlaceholder={L.optionSearch}
+      emptyLabel={L.optionEmpty}
+    />
+  ),
+  [C.STATUS]: (
+    <HeaderOptionFilter
+      label={L.column.status}
+      value={s.status}
+      options={WORKSHOP_STATUS_OPTIONS}
+      onChange={(next) => s.setStatus(isStatus(next) ? next : null)}
+      searchPlaceholder={L.optionSearch}
+      emptyLabel={L.optionEmpty}
+    />
+  ),
+});
+
+export interface WorkshopRowHandlers {
+  onEdit: (row: Workshop) => void;
+  onChangeStatus: (row: Workshop) => void;
+}
+
+/** Cột bảng xưởng; cột thao tác chỉ có khi được sửa (`workshopActions().edit`). */
+export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): ColumnDef<Workshop>[] {
+  const col = L.column;
+  const columns: ColumnDef<Workshop>[] = [
+    codeCell<Workshop>(C.CODE, col.code, (row) => row.code),
+    { key: C.NAME, header: col.name, cell: (row) => <Cut text={row.name} /> },
+    stackCell<Workshop>(
+      C.WAREHOUSE,
+      col.warehouse,
+      (row) => row.warehouseCode ?? "—",
+      (row) => row.warehouseName && <Cut text={row.warehouseName} />,
+    ),
+    { key: C.METHODS, header: col.methods, cell: (row) => <Cut text={methodNamesOf(row)} /> },
+    {
+      key: C.MANAGER,
+      header: col.manager,
+      cell: (row) => (
+        <StackText
+          main={<Cut text={row.managerName || row.managerPhone || "—"} />}
+          sub={row.managerName && row.managerPhone}
+        />
+      ),
+    },
+    {
+      key: C.LEAD_DAYS,
+      header: col.leadDays,
+      align: "right",
+      cell: (row) => <span className={CELL.number}>{L.days(row.standardLeadDays)}</span>,
+    },
+    {
+      key: C.STATUS,
+      header: col.status,
+      className: "whitespace-nowrap",
+      cell: (row) => (
+        <ToneDot
+          tone={row.status === "ACTIVE" ? "positive" : "muted"}
+          label={WORKSHOP_STATUS_LABELS[row.status]}
+        />
+      ),
+    },
+  ];
+  if (!handlers) return columns;
+  return [...columns, actionsColumn(handlers)];
+}
+
+const actionsColumn = ({ onEdit, onChangeStatus }: WorkshopRowHandlers) =>
+  rowActionsColumn<Workshop>((row) => {
+    const stopping = statusChangeOf(row) === "deactivate";
+    return {
+      label: L.rowActions(row.code),
+      actions: [
+        { label: L.edit, icon: Pencil, onSelect: () => onEdit(row) },
+        {
+          label: stopping ? L.deactivate : L.activate,
+          icon: stopping ? PowerOff : Power,
+          onSelect: () => onChangeStatus(row),
+        },
+      ],
+    };
+  }, C.ACTIONS);

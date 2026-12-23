@@ -18,7 +18,8 @@ const sameBatch = (a: ShortDeliveryBatch, b: ShortDeliveryBatch) =>
  * Không khớp đợt nào / nhiều đợt mà không chỉ rõ đợt: để nguyên danh sách, bỏ tham số (không đoán).
  *
  * Hàng đợi: `visible` là danh sách đợt đang hiện (đã lọc / sắp) — panel chuyển đợt trước / sau theo đúng thứ tự đó. Lập
- * xong một đợt → sang đợt kế tiếp (hoặc đợt trước nếu là đợt cuối) và báo đơn nháp vừa lập; hết đợt → mở đơn nháp.
+ * xong một đợt → sang đợt kế tiếp (hoặc đợt trước nếu là đợt cuối) và báo đơn nháp vừa lập; hết đợt → mở đơn nháp. Đợt còn
+ * thiếu (kho nhiều xưởng, mới giao một phần) → ở lại đợt đó.
  */
 export function useDrawUpLink(
   shortBatches: readonly ShortDeliveryBatch[] | undefined,
@@ -44,7 +45,9 @@ export function useDrawUpLink(
     if (unmatched) void setLink({ drawOrder: null, drawBatch: null });
   }, [unmatched, setLink]);
 
-  const open = picked ?? (canDrawUp ? linked : null);
+  // Lịch tải lại thì lấy số thiếu mới của đợt đang mở; đợt đã rời danh sách thì giữ bản đang xem
+  const fresh = picked && shortBatches?.find((item) => sameBatch(item, picked));
+  const open = fresh ?? picked ?? (canDrawUp ? linked : null);
   const index = open ? visible.findIndex((item) => sameBatch(item, open)) : -1;
   const go = (target: ShortDeliveryBatch | undefined) =>
     target
@@ -68,7 +71,12 @@ export function useDrawUpLink(
           onNext: go(visible[index + 1]),
         };
 
-  const onDrawn = (created: ProductionOrder) => {
+  const onDrawn = (created: ProductionOrder, stillShort: boolean) => {
+    if (stillShort) {
+      setPicked(open);
+      setLastDrawn({ id: created.id, code: created.code, stillShort });
+      return;
+    }
     // Đợt vừa lập sẽ rời danh sách khi lịch tải lại — chọn đợt kế tiếp ngay từ danh sách hiện tại
     const next = index < 0 ? undefined : (visible[index + 1] ?? visible[index - 1]);
     if (!next) {
@@ -77,7 +85,7 @@ export function useDrawUpLink(
       return;
     }
     setPicked(next);
-    setLastDrawn({ id: created.id, code: created.code });
+    setLastDrawn({ id: created.id, code: created.code, stillShort });
   };
 
   return {

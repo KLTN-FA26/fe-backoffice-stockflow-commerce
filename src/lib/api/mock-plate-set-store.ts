@@ -3,7 +3,7 @@
  * dùng, hết hạn, chưa làm, ngưng dùng vì mòn, bộ làm một phần chờ bộ gốc, làm mỗi lần in. Id cố định.
  */
 
-import { MOCK_PRODUCERS } from "./mock-production-sample-store";
+import { MOCK_WORKSHOPS } from "./mock-workshop-store";
 
 export interface MockPlateSet {
   id: string;
@@ -19,8 +19,8 @@ export interface MockPlateSet {
   companyBorne: boolean;
   status: "NOT_MADE" | "IN_USE" | "RETIRED";
   expired: boolean;
-  holderId: string | null;
-  holderName: string | null;
+  holderWorkshopId: string | null;
+  holderWorkshopName: string | null;
   madeOn: string | null;
   lastUsedOn: string | null;
   unitsPrinted: number;
@@ -45,7 +45,7 @@ export interface MockPlateSet {
   partialSetIds: string[];
 }
 
-const [XBD, BBLA] = MOCK_PRODUCERS;
+const [X1, X2] = MOCK_WORKSHOPS;
 const ID = (n: number) => `77777777-7777-4777-8777-${String(n).padStart(12, "0")}`;
 
 const set = (n: number, sku: string, over: Partial<MockPlateSet>): MockPlateSet => ({
@@ -60,8 +60,8 @@ const set = (n: number, sku: string, over: Partial<MockPlateSet>): MockPlateSet 
   companyBorne: false,
   status: "IN_USE",
   expired: false,
-  holderId: XBD.id,
-  holderName: XBD.name,
+  holderWorkshopId: X1.id,
+  holderWorkshopName: X1.name,
   madeOn: "2026-09-02",
   lastUsedOn: "2026-11-20",
   unitsPrinted: 48_000,
@@ -100,8 +100,8 @@ function seed(): MockPlateSet[] {
     set(2, "LY-GIAY-16OZ-NEX", {
       expired: true,
       keepUntil: "2026-11-30",
-      holderId: BBLA.id,
-      holderName: BBLA.name,
+      holderWorkshopId: X2.id,
+      holderWorkshopName: X2.name,
     }),
     set(3, "HOP-GIAY-NEX", {
       status: "NOT_MADE",
@@ -152,8 +152,8 @@ function seed(): MockPlateSet[] {
       plateCount: 3,
       cost: 1_500_000,
       status: "NOT_MADE",
-      holderId: null,
-      holderName: null,
+      holderWorkshopId: null,
+      holderWorkshopName: null,
       madeOn: null,
       lastUsedOn: null,
       unitsPrinted: 0,

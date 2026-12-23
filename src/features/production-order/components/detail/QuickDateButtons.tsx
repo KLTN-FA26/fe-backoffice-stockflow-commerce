@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 
 const D = PRODUCTION_LABELS.dialogs;
 
-/** Nút ngày nhanh: ngày đơn vị sản xuất báo thường gần ngày cần hàng hoặc 1–2 tuần nữa; không tự điền, người dùng bấm chọn. */
+/** Nút ngày nhanh: ngày xưởng báo thường gần ngày cần hàng hoặc 1–2 tuần nữa; không tự điền, người dùng bấm chọn. */
 const QUICK_OFFSETS = [7, 14] as const;
 
 /**
  * Nút ngày nhanh của hộp ghi ngày hoàn thành dự kiến: bằng ngày cần hàng, sau 7 / 14 ngày. Chỉ điền khi người dùng bấm
- * (ngày do đơn vị sản xuất báo, không tự điền); nút có ngày đã qua thì khoá.
+ * (ngày do xưởng báo, không tự điền); nút có ngày đã qua thì khoá.
  */
 export function QuickDateButtons({
   needByDate,

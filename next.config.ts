@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
         destination: "/admin/production-schedule",
         permanent: false,
       },
-      { source: "/admin/production/producers", destination: "/admin/producers", permanent: false },
+      { source: "/admin/production/producers", destination: "/admin/workshops", permanent: false },
     ];
   },
 };

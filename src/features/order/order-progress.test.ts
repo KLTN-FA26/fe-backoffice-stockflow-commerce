@@ -117,7 +117,7 @@ describe("orderStepView", () => {
 describe("labels never show a raw code", () => {
   it("stuck reasons: known, unknown hold, unknown other", () => {
     expect(stuckReasonLabel("HOLD_CREDIT")).toBe("Giữ: công nợ");
-    expect(stuckReasonLabel("PO_NEEDED")).toBe("Cần lệnh SX");
+    expect(stuckReasonLabel("PO_NEEDED")).toBe("Cần đơn SX");
     expect(stuckReasonLabel("HOLD_NEW_KIND")).toBe("Đơn bị giữ");
     expect(stuckReasonLabel("SOMETHING_NEW")).toBe("Đang vướng");
   });

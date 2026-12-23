@@ -12,6 +12,7 @@ import type {
   beGoodsReceiptRowSchema,
   beGoodsReceiptSchema,
   beProductionLineProgressSchema,
+  beReceiptHandoverLineSchema,
   beReceiptLineSchema,
 } from "./schemas";
 
@@ -20,6 +21,7 @@ import type {
 export type GoodsReceiptApiDto = z.infer<typeof beGoodsReceiptSchema>;
 export type GoodsReceiptRowApiDto = z.infer<typeof beGoodsReceiptRowSchema>;
 export type ReceiptLineDto = z.infer<typeof beReceiptLineSchema>;
+export type ReceiptHandoverLine = z.infer<typeof beReceiptHandoverLineSchema>;
 export type ProductionLineProgressDto = z.infer<typeof beProductionLineProgressSchema>;
 export type ReceiptPackageDto = z.infer<typeof beReceiptPackageSchema>;
 export type ReceiptUnitDto = z.infer<typeof beReceiptUnitSchema>;

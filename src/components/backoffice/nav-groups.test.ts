@@ -132,7 +132,7 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.orderProgress,
       // HOP-DONG-API §3: xác nhận đáp ứng
       ADMIN_ROUTES.pricingRoutes.list,
-      ADMIN_ROUTES.producers,
+      ADMIN_ROUTES.workshops,
       ADMIN_ROUTES.plateSets.list,
     ]);
     expect(ADMIN_ROUTES.plateSets.detail("p-1")).toBe("/admin/plate-sets/p-1");

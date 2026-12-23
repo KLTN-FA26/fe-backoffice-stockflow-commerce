@@ -29,7 +29,7 @@ const mergeConfig = (
 
 /**
  * State danh sách bộ khuôn — trang và bộ lọc trên URL (BE `GET /plate-sets`: `sku` chứa chuỗi, `status` một giá trị,
- * `holderId`, `customerId`, `expiringWithinDays`); số dòng / trang ở localStorage.
+ * `holderWorkshopId`, `customerId`, `expiringWithinDays`); số dòng / trang ở localStorage.
  */
 export function usePlateSetListState(canRead: boolean) {
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
@@ -53,7 +53,7 @@ export function usePlateSetListState(canRead: boolean) {
       size: config.pageSize,
       sku: debouncedSku,
       status: status ?? undefined,
-      holderId: holderId || undefined,
+      holderWorkshopId: holderId || undefined,
       customerId: customerId || undefined,
       expiringWithinDays: expiring != null && expiring >= 0 ? expiring : undefined,
     },

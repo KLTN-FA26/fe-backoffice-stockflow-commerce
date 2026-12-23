@@ -33,17 +33,37 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lists every active warehouse and each line's producers, none of them chosen", async () => {
+  it("lists every active warehouse and those able to print each line, none of them chosen", async () => {
     mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    expect(await screen.findByText("Kho (2)")).toBeInTheDocument();
-    expect(screen.getByText("Kho Hà Nội")).toBeInTheDocument();
-    expect(screen.getByText("Kho Hồ Chí Minh")).toBeInTheDocument();
-    expect(screen.getByText("Xưởng in được (2)")).toBeInTheDocument();
-    expect(screen.getByText(/Xưởng in Bắc Ninh/)).toBeInTheDocument();
-    expect(screen.getByText(/Xưởng in Hưng Yên/)).toBeInTheDocument();
+    expect(await screen.findByText("Kho (3)")).toBeInTheDocument();
+    expect(screen.getByText("Kho in được (2)")).toBeInTheDocument();
+    // The list of all, then the line's own list with the address freight is priced from
+    expect(screen.getAllByText(/Kho Hà Nội/)).toHaveLength(2);
+    expect(screen.getAllByText("KCN Quang Minh")).toHaveLength(2);
+    expect(screen.getAllByText(/Kho Hồ Chí Minh/)).toHaveLength(2);
+    expect(screen.getAllByText(/Kho Đà Nẵng/)).toHaveLength(1);
     expect(screen.getByText(/Kịp cả hai đợt/)).toBeInTheDocument();
-    expect(screen.queryByText(/Kho xuất|đã chọn|Xưởng đã chọn/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kho xuất|đã chọn/i)).not.toBeInTheDocument();
+  });
+
+  it("a line no warehouse prints says so; a design with no print method shows no method", async () => {
+    const [line] = facts.lines;
+    const bare = { ...line, printMethodCode: undefined, printMethodName: undefined };
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          ...routes(),
+          [`${BASE}/costing-facts`]: () => ({ ...facts, lines: [{ ...bare, warehouses: [] }] }),
+        },
+      },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("Kho in được (0)")).toBeInTheDocument();
+    expect(screen.getByText("Chưa có kho")).toBeInTheDocument();
+    expect(screen.queryByText("Cách in")).not.toBeInTheDocument();
   });
 
   it("Accountant: one unit cost per line, sent with the facts' version", async () => {
@@ -100,14 +120,14 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     expect(await screen.findByRole("button", { name: "Sao chép thông số" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Trả lại Sales" })).not.toBeInTheDocument();
     view.unmount();
-    // HOP-DONG-API 20/12 §11: not SALES_MANAGER any more - the facts name the producers
+    // HOP-DONG-API 20/12 §11: not SALES_MANAGER any more - the facts are the costing's
     for (const role of ["SALES_MANAGER", "SALES_STAFF"] as const) {
       mockApi(role, { get: routes() }, { extra: GRANTS[role] });
       const other = renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, role);
       await waitFor(() =>
         expect(screen.queryByRole("region", { name: "Thông số tính giá" })).not.toBeInTheDocument(),
       );
-      expect(screen.queryByText("Xưởng in Bắc Ninh")).not.toBeInTheDocument();
+      expect(screen.queryByText("Kho in được (2)")).not.toBeInTheDocument();
       other.unmount();
     }
   });

@@ -15,9 +15,9 @@ import { mockProductionApi, renderProductionScreen } from "@/test/production-scr
 import {
   bePage,
   COORDINATOR_ID,
-  producerDto,
   PRODUCTION_ACTORS,
   productionOrder,
+  workshopDto,
 } from "../__fixtures__/production-order";
 import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
 import { ProductionOrderList } from "../components/ProductionOrderList";
@@ -34,7 +34,7 @@ const NAMED = {
   salesOrderNumber: "SO-20261126-000012",
   customerName: "Công ty TNHH Trà Sữa Mây",
   customerCode: "0312345678",
-  producerName: "In Minh Phát",
+  workshopName: "Xưởng In Minh Phát",
   receivingWarehouseCode: "HNI",
   receivingWarehouseName: "Kho Hà Nội",
   drawnUpByName: "Võ Thị Điều Phối",
@@ -45,7 +45,6 @@ function setup(
   order: ProductionOrder,
   options: {
     permissions?: readonly PermissionCode[];
-    dispatch?: unknown;
     sending?: () => unknown;
   } = {},
 ) {
@@ -53,13 +52,11 @@ function setup(
     get: {
       [URL]: () => order,
       "/delay-alerts": () => bePage([]),
-      "/producers": () => bePage([producerDto]),
       [`/orders/${order.salesOrderId}/delivery-batches`]: () => ({
         orderId: order.salesOrderId,
         orderNumber: "SO-FALLBACK",
         batches: [],
       }),
-      [`${URL}/dispatch`]: () => options.dispatch ?? { channel: "EMAIL", messages: bePage([]) },
     },
     post: {
       [`${URL}/sending`]: options.sending ?? (() => ({ ...order, status: "SENT" })),
@@ -116,13 +113,12 @@ describe("Chi tiết Đơn sản xuất — tên thay mã / UUID (S11-1, FE#286)
     expect(screen.queryByText(/99999999-9999/)).toBeNull();
   });
 
-  it("xưởng in: danh mục (mã · tên) khi đọc được, thiếu quyền thì dùng tên BE kèm sẵn", async () => {
-    setup(productionOrder({ ...NAMED }), {
-      permissions: PRODUCTION_ACTORS.warehouseManager.filter(
-        (code) => !code.startsWith("sales-producers"),
-      ),
+  it("tên xưởng lấy từ đơn, không cần đọc danh sách xưởng", async () => {
+    const { get } = setup(productionOrder({ ...NAMED }), {
+      permissions: PRODUCTION_ACTORS.warehouseManager,
     });
-    expect(await screen.findByText("In Minh Phát")).toBeInTheDocument();
+    expect(await screen.findByText("Xưởng In Minh Phát")).toBeInTheDocument();
+    expect(get.mock.calls.some(([url]) => url === "/workshops")).toBe(false);
   });
 });
 
@@ -132,7 +128,7 @@ describe("Danh sách Đơn sản xuất — tên kho, trạng thái không bị 
       get: {
         "/production-orders": () =>
           bePage([productionOrder({ ...NAMED, status: "IN_PRODUCTION" })]),
-        "/producers": () => bePage([producerDto]),
+        "/workshops": () => [workshopDto()],
         "/warehouses": () => bePage([]),
       },
     });
@@ -147,13 +143,14 @@ describe("Danh sách Đơn sản xuất — tên kho, trạng thái không bị 
 });
 
 describe("Gửi Đơn sản xuất — câu có bước tiếp (S11-2)", () => {
-  it("hộp xác nhận có ba ý ngắn, không thuật ngữ 'Sales Manager'", async () => {
+  it("hộp xác nhận nêu tên xưởng và ba ý ngắn, không nhắc email", async () => {
     const user = userEvent.setup();
     setup(productionOrder());
     await user.click(await screen.findByRole("button", { name: A.send }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
-    expect(dialog).not.toHaveTextContent(/Sales Manager/);
+    expect(within(dialog).getByRole("heading")).toHaveTextContent("Xưởng In Minh Phát");
+    for (const step of D.sendSteps) expect(within(dialog).getByText(step)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/mail|thư/i);
   });
 
   it("lỗi kho tệp (STORAGE_ERROR): nói đơn còn Nháp + việc tiếp theo, nút đổi thành Thử lại, bấm lại gửi lại", async () => {
@@ -174,22 +171,6 @@ describe("Gửi Đơn sản xuất — câu có bước tiếp (S11-2)", () => {
     expect(D.sendStorageError).toMatch(/Quản trị hệ thống/);
     await user.click(within(dialog).getByRole("button", { name: D.retry }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
-  });
-
-  it("đã gửi mà thư lỗi → cảnh báo ngay cạnh trạng thái; gửi lại thành công thì hết cảnh báo", async () => {
-    const failed = {
-      channel: "EMAIL",
-      messages: bePage([
-        { message: "production_order_sent", status: "FAILED", attemptNumber: 5, generation: 0 },
-      ]),
-    };
-    setup(
-      productionOrder({ status: "SENT", sentAt: "2026-11-20T03:00:00Z", sentBy: COORDINATOR_ID }),
-      {
-        dispatch: failed,
-      },
-    );
-    expect(await screen.findByText(PRODUCTION_LABELS.dispatch.mailFailed)).toBeInTheDocument();
   });
 });
 
@@ -241,12 +222,26 @@ describe("Ghi nhận nhận đơn — ngày nhanh (S11-3)", () => {
 });
 
 describe("Lập phiếu nhập từ Đơn sản xuất (S12-1)", () => {
-  it("đơn nhận được hàng + có quyền lập phiếu → link mở hộp Lập phiếu đã chọn sẵn đơn này", async () => {
-    setup(productionOrder({ status: "IN_PRODUCTION", sampleApprovalRequired: false }), {
-      permissions: [...PRODUCTION_ACTORS.coordinator, GOODS_RECEIPT_PERMISSIONS.create],
+  const receivable = productionOrder({ status: "IN_PRODUCTION", sampleApprovalRequired: false });
+
+  it("Quản lý kho, đơn nhận được hàng → link mở hộp Lập phiếu đã chọn sẵn đơn này", async () => {
+    setup(receivable, {
+      permissions: [...PRODUCTION_ACTORS.warehouseManager, GOODS_RECEIPT_PERMISSIONS.create],
     });
     const link = await screen.findByRole("link", { name: A.createReceipt });
     expect(link).toHaveAttribute("href", `/admin/receipts?createFor=${ID}`);
+  });
+
+  it("người có cả hai quyền (quản trị) → nút chính là Bàn giao, Lập phiếu nhập nằm trong menu", async () => {
+    setup(receivable, {
+      permissions: [...PRODUCTION_ACTORS.coordinator, GOODS_RECEIPT_PERMISSIONS.create],
+    });
+    expect(await screen.findByRole("button", { name: A.handOver })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: A.createReceipt })).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: PRODUCTION_LABELS.detail.moreActions }));
+    expect(await screen.findByRole("link", { name: A.createReceipt })).toBeInTheDocument();
   });
 
   it("thiếu quyền lập phiếu, hoặc đơn chưa nhận được hàng → không có link", async () => {
@@ -255,22 +250,3 @@ describe("Lập phiếu nhập từ Đơn sản xuất (S12-1)", () => {
     expect(screen.queryByRole("link", { name: A.createReceipt })).toBeNull();
   });
 });
-
-it.each(["ACCEPTED", "IN_PRODUCTION", "RECEIVED", "CANCELLED"] as const)(
-  "failed mail banner is hidden after %s",
-  async (status) => {
-    const { get } = setup(productionOrder({ status, sentAt: "2026-11-20T03:00:00Z" }), {
-      dispatch: {
-        channel: "EMAIL",
-        messages: bePage([
-          { message: "production_order_sent", status: "FAILED", attemptNumber: 1, generation: 0 },
-        ]),
-      },
-    });
-    await screen.findByRole("heading", { level: 1, name: productionOrder().code });
-    await waitFor(() =>
-      expect(get.mock.calls.some(([url]) => url === URL + "/dispatch")).toBe(true),
-    );
-    expect(screen.queryByText(PRODUCTION_LABELS.dispatch.mailFailed)).not.toBeInTheDocument();
-  },
-);

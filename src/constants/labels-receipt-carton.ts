@@ -23,6 +23,8 @@ export const CARTON_LABEL_FORMAT_PARTS = {
  * Mã lỗi BE khi lưu kiểm đếm có thùng / in nhãn → câu tiếng Việt (gộp vào `RECEIPT_ERROR_MESSAGES`).
  */
 export const RECEIPT_CARTON_ERROR_MESSAGES = {
+  // Phiếu mở bằng bàn giao: kho đếm nhiều nhất bằng số đã bàn giao
+  RECEIPT_EXCEEDS_HANDOVER: "Vượt số thùng đã bàn giao",
   RECEIPT_PACKAGES_EXCEED_LINE: "Các thùng chứa nhiều hơn số lượng nhận của dòng",
   // Docs 03 §4.1 bước 5: dòng đã từng có thùng (kể cả Void) không bỏ được, không đổi đơn vị thùng khi còn thùng cũ
   RECEIPT_LINE_HAS_PACKAGES:

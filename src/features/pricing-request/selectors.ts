@@ -10,6 +10,8 @@ import {
 } from "@/constants/labels-pricing-request";
 import { PRICING_REQUEST_FLOW } from "@/constants/quote-costing";
 
+import type { CostingFacts } from "@/features/cost-sheet";
+
 import type { PricingRequestBody } from "./api";
 import type { PricingRequestFormValues } from "./input-schemas";
 import type { PricingRequest, PricingRequestDraft, PricingRequestStatus } from "./types";
@@ -35,6 +37,17 @@ export function stripPosition(request: Pick<PricingRequest, "status" | "returned
   const text = PRICING_REQUEST_STATUS_LABELS[request.status];
   if (request.status === "RETURNED") return { current: at, alert: { index: at, text } };
   return { current: at, endTone: "muted", alert: { index: at, text } };
+}
+
+/** The warehouses printing every line: one of them prints and ships the whole order (ADR-0023), else none can take it. */
+export function warehousesPrintingAll(
+  lines: readonly Pick<CostingFacts["lines"][number], "warehouses">[],
+): CostingFacts["warehouses"] {
+  const [first, ...rest] = lines;
+  if (!first) return [];
+  return first.warehouses.filter((warehouse) =>
+    rest.every((line) => line.warehouses.some((other) => other.id === warehouse.id)),
+  );
 }
 
 /** `cartons` spread over `batches`, the remainder on the first ones: 10 over 3 → 4, 3, 3. */

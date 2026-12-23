@@ -4,7 +4,9 @@ import { RECEIPT_COUNT_FIELD_MESSAGES as M, RECEIPT_ERROR_MESSAGES } from "@/con
 import { ApiError } from "@/lib/api/error";
 
 import {
+  OTHER_PRODUCTION_LINE_ID as OTHER_LINE_ID,
   PRODUCTION_ORDER_LINE_ID,
+  apiHandoverReceipt,
   apiLine,
   apiReceipt,
   cartonPackage,
@@ -23,8 +25,7 @@ import { toReceipt } from "./api";
 import type { ProductionLineRef } from "@/lib/references/production-orders";
 import type { CountRow } from "./types";
 
-const OTHER_LINE_ID = "6c2f3a4b-8d5e-4f9a-8c1d-000000000002";
-/** Dòng 1: 10 thùng × 50, đã nhận 4. Dòng 2: 6 thùng × 24, chưa nhận. */
+/** Dòng 1: 10 thùng × 50, đã nhận 4, bàn giao chờ đếm 1. Dòng 2: 6 thùng × 24, chưa nhận. */
 const ORDER_LINES: ProductionLineRef[] = [
   {
     id: PRODUCTION_ORDER_LINE_ID,
@@ -32,6 +33,8 @@ const ORDER_LINES: ProductionLineRef[] = [
     cartons: 10,
     unitsPerCarton: 50,
     receivedCartons: 4,
+    awaitingReceiptCartons: 1,
+    remainingCartons: 5,
   },
   {
     id: OTHER_LINE_ID,
@@ -39,6 +42,8 @@ const ORDER_LINES: ProductionLineRef[] = [
     cartons: 6,
     unitsPerCarton: 24,
     receivedCartons: 0,
+    awaitingReceiptCartons: 0,
+    remainingCartons: 6,
   },
 ];
 
@@ -72,8 +77,8 @@ function row(overrides: Partial<CountRow> = {}): CountRow {
   return {
     productionOrderLineId: OTHER_LINE_ID,
     sku: "LID-PRINT-ACME-90",
-    unitsPerCarton: 24,
-    orderedCartons: 6,
+    handedOver: false,
+    expectedCartons: 6,
     receivedCartons: 0,
     maxCartons: 6,
     onReceipt: false,
@@ -85,10 +90,10 @@ function row(overrides: Partial<CountRow> = {}): CountRow {
 }
 
 describe("buildCountRows — dòng form theo dòng Đơn sản xuất (docs 03 §4.1 bước 2)", () => {
-  it("phiếu nháp mới (chưa dòng) → mỗi dòng Đơn sản xuất một dòng, giới hạn = đặt − đã nhận", () => {
+  it("phiếu kho tự lập (chưa dòng) → mỗi dòng Đơn sản xuất một dòng, giới hạn = còn phải nhận của dòng", () => {
     const rows = buildCountRows(toReceipt(apiReceipt()), ORDER_LINES, "HCM-RCV01");
     expect(rows.map((r) => [r.sku, r.maxCartons, r.onReceipt, r.existing.length])).toEqual([
-      ["CUP-PRINT-ACME-12OZ", 6, false, 0],
+      ["CUP-PRINT-ACME-12OZ", 5, false, 0],
       ["LID-PRINT-ACME-90", 6, false, 0],
     ]);
   });
@@ -103,6 +108,32 @@ describe("buildCountRows — dòng form theo dòng Đơn sản xuất (docs 03 �
     ]);
     // Khu đã lưu của dòng thắng khu mặc định
     expect(first?.locationCode).toBe("HCM-RCV01");
+  });
+
+  it("phiếu bàn giao → chỉ các dòng đã bàn giao, đối chiếu và giới hạn theo số bàn giao, không cần Đơn sản xuất", () => {
+    const receipt = toReceipt(apiHandoverReceipt());
+    const [lid] = receipt.handover.slice(1);
+    const rows = buildCountRows({ ...receipt, handover: lid ? [lid] : [] }, [], "HCM-RCV01");
+    expect(rows).toEqual([
+      row({ handedOver: true, expectedCartons: 3, receivedCartons: 0, maxCartons: 3 }),
+    ]);
+  });
+
+  it("phiếu bàn giao đã đếm một phần → giới hạn vẫn là số bàn giao (BE: còn lại + phiếu này)", () => {
+    const receipt = toReceipt(
+      apiHandoverReceipt({
+        lines: [
+          apiLine({
+            packages: [cartonPackage()],
+            production: productionProgress({ thisReceiptCartons: 1, remainingCartons: 5 }),
+          }),
+        ],
+      }),
+    );
+    const [cup, lid] = buildCountRows(receipt, [], "HCM-RCV01");
+    expect(cup).toMatchObject({ expectedCartons: 6, maxCartons: 6, onReceipt: true });
+    expect(cup?.existing).toHaveLength(1);
+    expect(lid).toMatchObject({ expectedCartons: 3, maxCartons: 3, onReceipt: false });
   });
 });
 
@@ -159,6 +190,20 @@ describe("countFieldErrors — lỗi BE lines[i] về đúng dòng form", () => 
     ]);
   });
 
+  it("RECEIPT_EXCEEDS_HANDOVER → ô số thùng của đúng dòng, câu tiếng Việt", () => {
+    const error = new ApiError(
+      409,
+      "RECEIPT_EXCEEDS_HANDOVER",
+      "3 carton(s) were handed over on this receipt, not 4",
+      { "lines[0].packages": "3 carton(s) were handed over on this receipt, not 4" },
+      undefined,
+      { "lines[0].packages": "RECEIPT_EXCEEDS_HANDOVER" },
+    );
+    expect(countFieldErrors(error, [1])).toEqual([
+      { row: 1, field: "newCartons", message: RECEIPT_ERROR_MESSAGES.RECEIPT_EXCEEDS_HANDOVER },
+    ]);
+  });
+
   it("BE #396: thùng chưa đủ kích thước / khối lượng → RECEIPT_LINE_UNIT_INVALID ở lines[i].unitOfMeasure, hiện ở ô thùng của đúng dòng", () => {
     const error = new ApiError(
       422,
@@ -190,6 +235,13 @@ describe("countResult — đối chiếu đủ / thiếu / thừa theo số thù
     expect(countResult(row({ newCartons: cartons }))).toBe(expected);
   });
 
+  it("phiếu bàn giao: đủ khi bằng số bàn giao, dù Đơn sản xuất còn thùng chưa in xong", () => {
+    const handed = { handedOver: true, expectedCartons: 3, maxCartons: 3 };
+    expect(countResult(row({ ...handed, newCartons: 3 }))).toBe("full");
+    expect(countResult(row({ ...handed, newCartons: 2 }))).toBe("short");
+    expect(countResult(row(handed))).toBe("none");
+  });
+
   it("dòng đã nhận đủ ở phiếu khác, phiếu này 0 thùng → done (không phải Chưa đếm)", () => {
     expect(countResult(row({ receivedCartons: 6, maxCartons: 0 }))).toBe("done");
   });
@@ -204,6 +256,11 @@ describe("receiptCountInputSchema — BR traceable", () => {
 
   it("BR-02: vượt số thùng còn nhận được → chặn", () => {
     expect(messages([row({ newCartons: 7 })])).toContain(M.exceedsOpen(6));
+  });
+
+  it("phiếu bàn giao: đếm nhiều hơn số bàn giao → chặn, nói số đã bàn giao", () => {
+    const handed = row({ handedOver: true, expectedCartons: 3, maxCartons: 3, newCartons: 4 });
+    expect(messages([handed])).toContain(M.exceedsHandover(3));
   });
 
   it("Bước 5: dòng đã có thùng bỏ hết thùng → chặn", () => {

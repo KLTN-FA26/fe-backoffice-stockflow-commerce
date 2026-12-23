@@ -248,7 +248,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     hidden: [
       "production-orders",
       "production-sample-queue",
-      "producers",
+      "workshops",
       "warehouse-capacity",
       "redelivery-refunds",
     ],

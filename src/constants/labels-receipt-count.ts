@@ -9,17 +9,15 @@ export const RECEIPT_COUNT_LABELS = {
   create: {
     button: "Lập phiếu nhập",
     title: "Lập phiếu nhập theo đơn sản xuất",
-    description:
-      "Chọn đơn sản xuất ghi trên phiếu giao của xưởng in. Phiếu mở ở trạng thái nháp, kiểm đếm theo thùng ở bước sau.",
     productionOrder: "Đơn sản xuất",
     productionOrderPlaceholder: "Chọn đơn sản xuất",
     productionOrderSearch: "Tìm theo mã đơn sản xuất",
     productionOrderEmpty: "Không có đơn sản xuất nào đang nhận được hàng",
     loading: "Đang tải danh sách đơn sản xuất…",
     loadError: "Không tải được danh sách đơn sản xuất — bấm để thử lại",
-    /** Dòng phụ trong danh sách: đơn vị sản xuất · SKU · thùng còn nhận · ngày giao dự kiến (hoặc ngày cần hàng). */
+    /** Dòng phụ trong danh sách: xưởng · SKU · thùng còn nhận · ngày xong dự kiến (hoặc ngày cần hàng). */
     optionSub: (parts: {
-      producer: string | null | undefined;
+      workshop: string | null | undefined;
       skus: readonly string[];
       remaining: number;
       ordered: number;
@@ -27,13 +25,13 @@ export const RECEIPT_COUNT_LABELS = {
       needBy: string | null | undefined;
     }) =>
       [
-        parts.producer,
+        parts.workshop,
         parts.skus.length > 3
           ? `${parts.skus.slice(0, 3).join(", ")} +${parts.skus.length - 3}`
           : parts.skus.join(", "),
         `còn ${parts.remaining}/${parts.ordered} thùng`,
         parts.expected
-          ? `giao dự kiến ${parts.expected}`
+          ? `xong dự kiến ${parts.expected}`
           : parts.needBy
             ? `cần hàng ${parts.needBy}`
             : null,
@@ -43,46 +41,54 @@ export const RECEIPT_COUNT_LABELS = {
     retry: "Thử lại",
     /** Khối tóm tắt Đơn sản xuất vừa chọn — đủ để biết sẽ nhận gì trước khi lập phiếu. */
     summary: {
-      title: "Hàng sẽ nhận theo đơn này",
-      producer: "Đơn vị giao (sản xuất)",
-      producerMissing: "Đơn chưa ghi xưởng in",
-      // BE chỉ trả đơn vị sản xuất cho người có `production-dispatch:READ` (QUYET-DINH B6, F4)
-      producerHidden: "Ẩn với quyền của bạn — xem trên phiếu giao",
-      expected: "Giao dự kiến",
+      title: "Hàng sẽ nhận",
+      workshop: "Xưởng",
+      expected: "Xong dự kiến",
       needBy: "Cần hàng trước",
       remaining: "Còn nhận",
       remainingValue: (cartons: number, ordered: number, units: string) =>
         `${cartons}/${ordered} thùng · ${units} sp`,
-      caption: "Dòng của đơn sản xuất: số thùng đặt, đã nhận và còn nhận",
+      caption: "Dòng của đơn sản xuất: số thùng đặt, đã nhận, chờ đếm và còn nhận",
       sku: "SKU",
       ordered: "Thùng đặt",
       received: "Đã nhận",
+      awaiting: "Chờ đếm",
       open: "Còn nhận",
       perCarton: "SL/thùng",
       openUnits: "SL còn nhận",
       done: "Đã nhận đủ",
-      hint: "Kiểm đếm theo thùng ở bước sau; số nhận vượt số còn lại sẽ bị chặn.",
     },
-    // Không bắt buộc: bước bắt buộc chỉ là chọn đúng Đơn sản xuất (docs 03 §4.1 bước 1); phiếu giao là giấy của đơn
-    // vị sản xuất gửi kèm hàng (glossary "Delivery note") — ghi lại để đối chiếu khi số thùng lệch
-    deliveryNote: "Số phiếu giao (không bắt buộc)",
-    deliveryNotePlaceholder: "Số in trên phiếu giao, vd PXK-PRD-…",
-    deliveryNoteHint: (producer: string | null | undefined) =>
-      `Số trên phiếu giao ${producer ?? "xưởng in"} gửi kèm hàng — ghi để đối chiếu khi số thùng lệch.`,
+    // Không bắt buộc: bước bắt buộc chỉ là chọn đúng Đơn sản xuất (docs 03 §4.1 bước 1)
+    deliveryNote: "Số phiếu giao",
     note: "Ghi chú",
     submit: "Lập phiếu",
   },
-  // BE chỉ cấp `production-orders:READ` cho quản lý kho trở lên — thiếu quyền thì không chọn / đọc được Đơn sản xuất
-  noProductionRead:
-    "Tài khoản chưa được xem đơn sản xuất nên chưa chọn được đơn và lấy dòng cần đếm — liên hệ quản trị để được cấp quyền.",
+  // Lập phiếu và đếm phiếu tự lập cần đọc Đơn sản xuất (`production-orders:READ`); phiếu bàn giao thì không
+  noProductionRead: "Chưa có quyền xem đơn sản xuất",
+  /** Phiếu mở bằng bàn giao của Điều phối sản xuất (BE `GoodsReceiptResponse.handover`). */
+  handover: {
+    title: "Bàn giao",
+    /** Người bàn giao và lúc bàn giao, trên dải thông số của phiếu. */
+    by: "Bàn giao",
+    cartons: "Thùng bàn giao",
+    sku: "SKU",
+    handedOver: "Bàn giao",
+    counted: "Đã đếm",
+    short: "Thiếu",
+    total: (cartons: string) => `${cartons} thùng`,
+    /** Đã đếm / đã bàn giao ở cột Số thùng của danh sách. */
+    countedOf: (counted: number, handedOver: number) => `${counted}/${handedOver}`,
+    confirmShort: (counted: number, handedOver: number) =>
+      `Đã đếm ${counted}/${handedOver} thùng bàn giao, thiếu ${handedOver - counted} thùng.`,
+  },
+  workshop: "Xưởng",
   count: {
     title: "Kiểm đếm theo thùng",
-    description:
-      "Chọn khu nhận và liệt kê các thùng đúng số cái chuẩn của từng dòng. Thùng lệch số chuẩn hoặc lỗi thì trả lại xưởng in.",
     caption: "Kiểm đếm theo dòng đơn sản xuất",
     headers: {
       sku: "SKU",
       production: "Đã nhận / đặt",
+      handover: "Bàn giao",
       location: "Khu nhận",
       cartons: "Thùng phiếu này",
       result: "Đối chiếu",
@@ -97,25 +103,22 @@ export const RECEIPT_COUNT_LABELS = {
     allLocation: "Khu nhận cho cả phiếu",
     allLocationPlaceholder: "Chọn khu cho mọi dòng",
     allLocationMixed: "Mỗi dòng một khu",
-    allLocationHint: "Áp cho mọi dòng; sửa riêng từng dòng ở cột Khu nhận.",
-    lot: (code: string) => `Lô ${code} (tự gán)`,
-    cartonsAndUnits: (cartons: number, units: number) => `${cartons} thùng · ${units} cái`,
+    lot: (code: string) => `Lô ${code}`,
     // Nhãn nằm bên phải ô số (cùng hàng với ô Khu nhận), không đặt trên ô làm lệch hàng
     newCartons: "thùng mới",
-    existingCartons: (count: number) => `Đã có ${count} thùng — nhập số thêm`,
+    existingCartons: (count: number) => `Đã có ${count} thùng`,
     newCartonsAria: (sku: string) => `Số thùng mới của ${sku}`,
     locationAria: (sku: string) => `Khu nhận của ${sku}`,
     locationPlaceholder: "Chọn khu",
-    noReceivingArea: "Kho chưa có khu nhận hàng (RECEIVING)",
-    noLocationRead:
-      "Tài khoản chưa được xem vị trí kho nên chưa chọn được khu nhận hàng — liên hệ quản trị để được cấp quyền.",
-    areasLoadError: "Không tải được danh sách khu nhận hàng của kho",
+    noReceivingArea: "Kho chưa có khu nhận hàng",
+    noLocationRead: "Chưa có quyền xem vị trí kho",
+    areasLoadError: "Không tải được khu nhận hàng",
     removeCarton: (lpn: string) => `Bỏ thùng ${lpn}`,
     restoreCarton: (lpn: string) => `Giữ lại thùng ${lpn}`,
-    voidHint: "Thùng gạch ngang sẽ bị bỏ khỏi phiếu khi lưu.",
+    voidHint: "Thùng gạch ngang bị bỏ khi lưu",
     save: "Lưu kiểm đếm",
     discard: "Bỏ thay đổi",
-    dirtyBlocksConfirm: "Còn thay đổi kiểm đếm chưa lưu — lưu trước khi xác nhận",
+    dirtyBlocksConfirm: "Chưa lưu kiểm đếm",
     loadError: "Không tải được dòng của đơn sản xuất",
     retry: "Thử lại",
     result: {
@@ -135,10 +138,9 @@ export const RECEIPT_COUNT_FIELD_MESSAGES = {
   noteTooLong: `Tối đa ${PRODUCTION_RECEIPT_LIMITS.noteMax} ký tự`,
   locationRequired: "Chọn khu nhận hàng",
   cartonsInvalid: "Số thùng phải là số nguyên ≥ 0",
-  exceedsOpen: (max: number) =>
-    `Vượt số thùng còn nhận được (${max}) — trả thùng thừa lại xưởng in`,
-  lineHadCartons:
-    "Dòng đã có thùng dán nhãn không bỏ được — giữ ít nhất một thùng, hoặc huỷ phiếu để đếm lại",
-  nothingCounted: "Đếm ít nhất một thùng trước khi lưu",
+  exceedsOpen: (max: number) => `Chỉ còn nhận ${max} thùng`,
+  exceedsHandover: (max: number) => `Chỉ bàn giao ${max} thùng`,
+  lineHadCartons: "Giữ ít nhất một thùng, hoặc huỷ phiếu",
+  nothingCounted: "Đếm ít nhất một thùng",
   tooManyLines: `Tối đa ${PRODUCTION_RECEIPT_LIMITS.linesMax} dòng mỗi phiếu`,
 } as const;

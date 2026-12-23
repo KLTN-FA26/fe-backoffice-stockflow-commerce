@@ -58,7 +58,6 @@ export const ASSISTANT_FEATURE_LABELS: Readonly<Record<string, string>> = {
   "work-queue": "Việc cần xử lý",
   "carton-investigation": "Tìm thùng",
   "production-follow-ups": "Cần đôn đốc",
-  "producer-message-draft": "Nháp tin nhà sản xuất",
   "error-explanation": "Giải thích lỗi",
 };
 

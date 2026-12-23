@@ -128,7 +128,7 @@ describe("ProductionOrder (GET /production-orders, BE ProductionOrderController#
     salesOrderId: "5e5e5e5e-0000-4000-8000-000000000001",
     deliveryBatchId: "5e5e5e5e-0000-4000-8000-000000000009",
     customerId: "5e5e5e5e-0000-4000-8000-000000000003",
-    producerId: "9a9a9a9a-0000-4000-8000-000000000001",
+    workshopId: "9a9a9a9a-0000-4000-8000-000000000001",
     receivingWarehouseId: "8f8f8f8f-0000-4000-8000-000000000001",
     needByDate: "2026-11-05",
     status: "SENT",
@@ -163,7 +163,7 @@ describe("ProductionOrder (GET /production-orders, BE ProductionOrderController#
   it("field null bị bỏ khỏi JSON (non_null) vẫn parse; field thừa của BE bị bỏ", () => {
     const parsed = productionOrderDtoSchema.parse(order);
     expect(parsed.expectedCompletionDate).toBeUndefined();
-    expect(parsed).not.toHaveProperty("producerId");
+    expect(parsed).not.toHaveProperty("workshopId");
     expect(parsed.lines[0]).toMatchObject({ cartons: 10, receivedCartons: 0 });
   });
 

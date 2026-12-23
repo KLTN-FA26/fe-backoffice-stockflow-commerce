@@ -207,10 +207,10 @@ export const DESIGN_PRINT_INFO_LABELS = {
   confirmedText: (method: string, layout: string, colours: number, plates: number) =>
     `${method} · ${layout} · ${colours} màu (${plates} bản)`,
   overLimitReason: "Lý do duyệt vượt màu",
-  /** Dạng file in của thân ly loe (BE `artworkForm`) — nhà in cần biết để chế bản đúng. */
+  /** Dạng file in của thân ly loe (BE `artworkForm`) — xưởng cần biết để chế bản đúng. */
   artworkForm: "Dạng file in thân ly",
   artworkFormValue: {
-    RECT_MEDIAN: "Chữ nhật theo đường giữa thân ly — nhà in tự bẻ cong theo thân ly khi chế bản",
+    RECT_MEDIAN: "Chữ nhật theo đường giữa thân ly — xưởng tự bẻ cong theo thân ly khi chế bản",
     FLAT_DEVELOPED: "Hình quạt trải phẳng — in trên tờ phẳng rồi cuốn thành ly",
   } as Readonly<Record<string, string>>,
   noPrint: "Bản này chưa chọn cách in.",

@@ -67,7 +67,6 @@ import {
   ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PAYMENT_REFUND_PERMISSIONS,
   PO_PERMISSIONS,
-  PRODUCER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCT_TAXONOMY_PERMISSIONS,
   PRODUCTION_DISPATCH_PERMISSIONS,
@@ -259,6 +258,8 @@ const CUSTOMER_LOOKUP = CUSTOMER_PERMISSIONS.read;
 const STANDARD_PRICE_ALL = Object.values(STANDARD_PRICE_PERMISSIONS);
 const WH_WORK = [
   ...GR_WORK,
+  // V20270131000800: nhân viên kho đọc Đơn sản xuất của kho mình để tự lập và đếm phiếu nhập
+  PRODUCTION_ORDER_PERMISSIONS.read,
   ...FULFILLMENT_READ,
   ...FLOOR_WORK,
   ...INVENTORY_FLOOR,
@@ -613,15 +614,12 @@ const FREIGHT_JOIN_GRANTS: readonly (readonly [readonly string[], PermissionCode
 
 /**
  * Như migration BE V20270201000400 (kltn-docs 18 BR-13): ai nhập được địa chỉ ở đâu đó có gợi ý (sổ địa chỉ, đổi địa chỉ
- * giao, điểm lấy hàng của bên vận chuyển, địa chỉ đơn vị sản xuất) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê
- * tay theo tài khoản. Địa chỉ đơn vị sản xuất chọn từ gợi ý (lưu toạ độ): BE cấp cho ai thêm / sửa được đơn vị.
+ * giao, điểm lấy hàng của bên vận chuyển) thì được gọi gợi ý địa chỉ — suy ra, không liệt kê tay theo tài khoản.
  */
 const ADDRESS_ENTRY_GRANTS: readonly string[] = [
   CUSTOMER_ADDRESS_PERMISSIONS.create,
   CUSTOMER_ADDRESS_PERMISSIONS.update,
   ORDER_PERMISSIONS.shippingAddress,
-  PRODUCER_PERMISSIONS.create,
-  PRODUCER_PERMISSIONS.update,
 ];
 
 /**

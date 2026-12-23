@@ -64,10 +64,10 @@ export const COLLECTIONS_LABELS = {
 
 export const FOLLOW_UPS_LABELS = {
   pageTitle: ASSISTANT_NAV_LABELS.followUps,
-  searchPlaceholder: "Tìm mã lệnh, nhà sản xuất, đơn, khách…",
+  searchPlaceholder: "Tìm mã đơn sản xuất, đơn bán, kho, khách…",
   column: {
-    code: "Mã lệnh",
-    producer: "Nhà sản xuất",
+    code: "Đơn sản xuất",
+    warehouse: "Kho in",
     reason: "Lý do",
     expectedCompletion: "Hạn hoàn thành",
     neededBy: "Ngày cần",
@@ -78,19 +78,15 @@ export const FOLLOW_UPS_LABELS = {
   },
   reasonFilter: "Lý do",
   batch: (seq: number) => `Đợt ${seq}`,
-  emptyTitle: "Chưa có lệnh cần đôn đốc",
-  emptyDescription: "Không có lệnh sản xuất nào trễ, có nguy cơ trễ hoặc sắp tới hạn.",
+  emptyTitle: "Chưa có đơn cần đôn đốc",
+  emptyDescription: "Không có đơn sản xuất nào trễ, có nguy cơ trễ hoặc sắp tới hạn.",
   rowActions: (code: string) => `Thao tác cho ${code}`,
-  viewOrder: "Xem lệnh",
-  draftMessage: "Soạn tin gửi nhà sản xuất",
-  draftTitle: "Soạn tin gửi nhà sản xuất",
-  draftDescription: (code: string, producer: string | null) =>
-    [code, producer].filter(Boolean).join(" · "),
+  viewOrder: "Xem đơn",
   errorCopy: {
     pageTitle: ASSISTANT_NAV_LABELS.followUps,
     notFoundTitle: "Không tìm thấy trang",
     notFoundDescription: "Trang Cần đôn đốc chưa được bật hoặc không tồn tại.",
-    forbiddenDescription: "Bạn không có quyền xem lệnh sản xuất cần đôn đốc.",
-    noReadDescription: "Bạn không có quyền xem lệnh sản xuất cần đôn đốc.",
+    forbiddenDescription: "Bạn không có quyền xem đơn sản xuất cần đôn đốc.",
+    noReadDescription: "Bạn không có quyền xem đơn sản xuất cần đôn đốc.",
   },
 } as const;

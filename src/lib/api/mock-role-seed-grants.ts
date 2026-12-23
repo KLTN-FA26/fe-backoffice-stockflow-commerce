@@ -269,8 +269,6 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "sales-pricing-requests:READ",
   "sales-pricing-requests:UPDATE",
   "sales-pricing-requests:VIEW_PAGE",
-  "sales-producers:READ",
-  "sales-producers:VIEW_PAGE",
   "sales-quote-price-approvals:APPROVE",
   "sales-quotes:READ",
   "sales-quotes:VIEW_PAGE",
@@ -281,11 +279,11 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "warehouse-capacity:READ",
   "warehouse-capacity:VIEW_PAGE",
   "warehouse-warehouses:READ",
+  "workshops:READ",
 ];
 
-/** `PRODUCTION_COORDINATOR` — 49 mã (23/12: xem bảng giá khuôn; chốt 20/12: bỏ `production-route-changes`; V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn; `address-suggestions:READ` cho ai thêm / sửa đơn vị sản xuất — địa chỉ chọn từ gợi ý Goong). */
+/** `PRODUCTION_COORDINATOR` — 52 mã (V20270422000510: bàn giao thùng đã in cho kho; V20270422000400: xưởng in thay đơn vị sản xuất, không còn `address-suggestions:READ`; V20270416000100: cấu hình in; 23/12: xem bảng giá khuôn; chốt 20/12: bỏ `production-route-changes`; V20270420000400: xem giá vốn, chính sách biên; sửa bộ khuôn). */
 const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
-  "address-suggestions:READ",
   "assistant-conversations:CREATE",
   "assistant-conversations:READ",
   "assistant-conversations:VIEW_PAGE",
@@ -301,8 +299,13 @@ const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "notification-notifications:READ",
   "notification-notifications:UPDATE",
   "notification-notifications:VIEW_PAGE",
+  "product-print-methods:CREATE",
+  "product-print-methods:READ",
+  "product-print-methods:UPDATE",
+  "product-print-methods:VIEW_PAGE",
   "product-variants:READ",
   "production-dispatch:READ",
+  "production-handovers:CREATE",
   "production-orders:CREATE",
   "production-orders:READ",
   "production-orders:UPDATE",
@@ -328,12 +331,11 @@ const PRODUCTION_COORDINATOR: readonly PermissionCode[] = [
   "sales-plate-prices:VIEW_PAGE",
   "sales-pricing-requests:READ",
   "sales-pricing-requests:VIEW_PAGE",
-  "sales-producers:CREATE",
-  "sales-producers:READ",
-  "sales-producers:UPDATE",
-  "sales-producers:VIEW_PAGE",
   "warehouse-capacity:READ",
   "warehouse-capacity:VIEW_PAGE",
+  "workshops:CREATE",
+  "workshops:READ",
+  "workshops:UPDATE",
 ];
 
 /** `DRIVER` — 0 mã: migration tạo vai trò Tài xế (kế hoạch giao hàng P1) chưa cấp quyền nào; quyền app tài xế vào ở P4. */

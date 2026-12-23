@@ -70,7 +70,7 @@ const empty = (text: string) => (
   <p className="text-ink-tertiary px-3 py-6 text-center text-[0.8125rem]">{text}</p>
 );
 
-/** Lệnh sản xuất đã in bằng bộ và lịch sử thay đổi — phần phụ, đóng sẵn lịch sử. */
+/** Đơn sản xuất đã in bằng bộ và lịch sử thay đổi — phần phụ, đóng sẵn lịch sử. */
 export function PlateSetRecords({
   history,
   uses,

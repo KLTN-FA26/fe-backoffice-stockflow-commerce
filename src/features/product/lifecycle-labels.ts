@@ -10,7 +10,7 @@ import type { OpenReference, ProductChangeType } from "./lifecycle-schemas";
  */
 const WARNING_LABEL: Record<string, string> = {
   OPEN_PRODUCTION_ORDER_LINES:
-    "Còn dòng Đơn sản xuất đang mở tham chiếu SKU của sản phẩm — hàng nhà sản xuất giao vẫn được nhận.",
+    "Còn dòng Đơn sản xuất đang mở tham chiếu SKU của sản phẩm — hàng in xong vẫn được nhận.",
   UNSHIPPED_ORDER_LINES:
     "Còn dòng đơn bán đã đặt chưa giao tham chiếu SKU của sản phẩm — các đơn này vẫn được xử lý tiếp.",
 };

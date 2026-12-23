@@ -47,7 +47,7 @@ export const SAMPLE_SKU_LABELS = {
 const TAB_HINTS = {
   ALL: "Mọi việc mẫu in đang mở. Cột Việc cần làm cho biết đơn đang ở ngăn nào.",
   NEEDS_MEDIA: F.mediaHint,
-  NEEDS_ROUND: "Xưởng in đã nhận đơn — tải ảnh mẫu vòng 1 để khách duyệt.",
+  NEEDS_ROUND: "Xưởng đã nhận đơn — tải ảnh mẫu vòng 1 để khách duyệt.",
   AWAITING_CUSTOMER: `Khách chưa trả lời. Chờ quá ${SAMPLE_QUEUE.longWaitDays} ngày được tô vàng — nhờ Sale nhắc khách.`,
   REPRINT_REQUESTED: "Khách yêu cầu in lại một số SKU — mở vòng mới chỉ với các SKU đó.",
 } as const satisfies Record<SampleQueueTab, string>;
@@ -67,7 +67,7 @@ export const SAMPLE_QUEUE_LABELS = {
     code: "Đơn sản xuất",
     order: "Đơn bán",
     customer: "Khách hàng",
-    producer: "Xưởng in",
+    workshop: "Xưởng",
     needBy: "Ngày cần hàng",
     round: "Vòng",
     skus: "SKU",
@@ -83,11 +83,8 @@ export const SAMPLE_QUEUE_LABELS = {
   openFirst: "Mở vòng 1",
   openNext: (n: number) => `Mở vòng ${n}`,
   rowAction: (label: string, code: string) => `${label} — ${code}`,
-  producerFilter: "Xưởng in",
   allOption: "Tất cả",
   customerFilter: "Khách hàng",
-  optionSearch: "Tìm…",
-  optionEmpty: "Không có lựa chọn",
   noun: "đơn sản xuất",
   emptyTitle: {
     ALL: "Không có việc mẫu in nào đang mở",
@@ -96,8 +93,7 @@ export const SAMPLE_QUEUE_LABELS = {
     AWAITING_CUSTOMER: "Không có vòng nào đang chờ khách",
     REPRINT_REQUESTED: "Không có SKU nào cần in lại",
   } as const satisfies Record<SampleQueueTab, string>,
-  emptyDescription:
-    "Hết việc ở ngăn này. Việc mới tự hiện khi xưởng in nhận đơn hoặc khách trả lời.",
-  emptyDescriptionAll: "Việc mới tự hiện khi xưởng in nhận đơn hoặc khách trả lời.",
+  emptyDescription: "Hết việc ở ngăn này. Việc mới tự hiện khi xưởng nhận đơn hoặc khách trả lời.",
+  emptyDescriptionAll: "Việc mới tự hiện khi xưởng nhận đơn hoặc khách trả lời.",
   loadingRounds: "Đang tải vòng mẫu…",
 } as const;

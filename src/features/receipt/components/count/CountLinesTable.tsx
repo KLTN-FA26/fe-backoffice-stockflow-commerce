@@ -10,16 +10,16 @@ import type { CountRow } from "@/features/receipt/types";
 
 const C = RECEIPT_COUNT_LABELS.count;
 const H = C.headers;
-const HEADERS = [
+const headersOf = (handedOver: boolean) => [
   { label: H.sku, align: "text-left" },
-  { label: H.production, align: "text-right" },
+  { label: handedOver ? H.handover : H.production, align: "text-right" },
   { label: H.location, align: "text-left" },
   { label: H.cartons, align: "text-left" },
   // Đối chiếu căn giữa cùng ô trạng thái
   { label: H.result, align: "text-center" },
 ];
 
-/** Bảng kiểm đếm theo dòng Đơn sản xuất; rộng hơn khung thì cuộn ngang, có bóng ở mép còn cột. */
+/** Bảng kiểm đếm theo dòng Đơn sản xuất (phiếu bàn giao: theo dòng đã bàn giao); rộng hơn khung thì cuộn ngang, có bóng ở mép còn cột. */
 export function CountLinesTable({
   rows,
   areas,
@@ -29,13 +29,14 @@ export function CountLinesTable({
   areas: readonly AreaOption[];
   lot: string;
 }) {
+  const headers = headersOf(rows.some((row) => row.handedOver));
   return (
     <ScrollShadowBox>
       <table className="w-full text-[0.8125rem]">
         <caption className="sr-only">{C.caption}</caption>
         <thead className="bg-bg-subtle text-ink-secondary">
           <tr>
-            {HEADERS.map((h) => (
+            {headers.map((h) => (
               <th
                 key={h.label}
                 scope="col"

@@ -95,7 +95,7 @@ export const PLATE_OPTIONS_REVISION = {
       id: "0s000000-0000-7000-8000-000000000001",
       status: "IN_USE",
       expired: false,
-      holderName: "Nhà in Minh Phát",
+      holderName: "Xưởng Bình Dương",
       lastUsedOn: "2026-11-02",
       unitsPrinted: 12000,
       cost: 1500000,

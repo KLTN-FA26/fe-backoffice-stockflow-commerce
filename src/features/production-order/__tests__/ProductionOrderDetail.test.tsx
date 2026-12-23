@@ -9,14 +9,14 @@ import {
   bePage,
   COORDINATOR_ID,
   MANAGER_ID,
-  producerDto,
   PRODUCTION_ACTORS,
   productionOrder,
+  workshopDto,
 } from "../__fixtures__/production-order";
 import { sampleRounds } from "../__fixtures__/sample-rounds";
 import { ProductionOrderDetail } from "../components/ProductionOrderDetail";
 
-import type { ProductionOrder, ProductionOrderDispatch } from "../types";
+import type { ProductionOrder } from "../types";
 import type { PermissionCode } from "@/lib/auth";
 
 import { pickDate } from "@/test/date-picker";
@@ -33,13 +33,12 @@ function setup(
   permissions: readonly PermissionCode[],
   userId: string,
   alerts: unknown[] = [],
-  messages: ProductionOrderDispatch["messages"]["items"] = [],
 ) {
   const apiSpies = mockProductionApi(permissions, {
     get: {
       [URL]: () => order,
       "/delay-alerts": () => bePage(alerts),
-      "/producers": () => bePage([producerDto]),
+      "/workshops": () => [workshopDto()],
       [`/orders/${order.salesOrderId}/delivery-batches`]: () => ({
         orderId: order.salesOrderId,
         orderNumber: "SO-2026-0042",
@@ -52,7 +51,12 @@ function setup(
           },
         ],
       }),
-      [`${URL}/dispatch`]: () => ({ channel: "EMAIL", messages: bePage(messages) }),
+      [`${URL}/slip`]: () => ({
+        fileName: "phieu.pdf",
+        url: "https://files.example.com/phieu.pdf",
+        expiresAt: "2026-11-20T04:00:00Z",
+      }),
+      [`${URL}/write-offs`]: () => [],
       "/goods-receipts": () =>
         bePage([
           {
@@ -62,6 +66,8 @@ function setup(
             status: "CLOSED",
             receivedAt: "2026-11-26T01:00:00Z",
             receivedByName: "Lý Văn Tâm",
+            cartons: 8,
+            handedOverCartons: 10,
           },
         ]),
       [`${URL}/sample-rounds`]: () =>
@@ -80,50 +86,8 @@ const actionsCard = () => screen.getByRole("region", { name: A.title, hidden: fa
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("mail failure banner and resend", () => {
-  it.each([
-    {
-      message: "production_order_sent",
-      status: "SENT",
-      text: PRODUCTION_LABELS.dispatch.mailFailed,
-      resend: true,
-    },
-    { message: "production_order_sent", status: "ACCEPTED", text: null, resend: true },
-    {
-      message: "production_order_sample_approved",
-      status: "IN_PRODUCTION",
-      text: PRODUCTION_LABELS.dispatch.sampleApprovalMailFailed,
-      resend: true,
-    },
-    {
-      message: "production_order_stopped",
-      status: "IN_PRODUCTION",
-      text: PRODUCTION_LABELS.dispatch.stoppedMailFailed,
-      resend: false,
-    },
-  ] as const)("$message / $status", async ({ message, status, text, resend }) => {
-    const order = productionOrder({ status, sentAt: "2026-11-20T03:00:00Z" });
-    setup(
-      order,
-      PRODUCTION_ACTORS.coordinator,
-      COORDINATOR_ID,
-      [],
-      [{ message, status: "FAILED", generation: 1, attemptNumber: 5 }],
-    );
-    const dispatchTab = await screen.findByRole("tab", {
-      name: PRODUCTION_LABELS.detail.tabs.dispatch,
-    });
-    if (text) expect(screen.getByText(text)).toBeVisible();
-    else expect(screen.queryByText(PRODUCTION_LABELS.dispatch.mailFailed)).not.toBeInTheDocument();
-    await userEvent.click(dispatchTab);
-    const button = screen.queryByRole("button", { name: PRODUCTION_LABELS.dispatch.resend });
-    if (resend) expect(button).toBeVisible();
-    else expect(button).not.toBeInTheDocument();
-  });
-});
-
 describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt lại 2026-11-20)", () => {
-  it("Draft + Điều phối sản xuất (chính người lập) → Gửi cho xưởng in, Sửa nháp, Huỷ đơn", async () => {
+  it("Draft + Điều phối sản xuất (chính người lập) → Gửi xưởng, Sửa nháp, Huỷ đơn", async () => {
     setup(productionOrder(), PRODUCTION_ACTORS.coordinator, COORDINATOR_ID);
     // Header đối tượng (backoffice-erp-ui B10): gửi là nút chính; sửa / huỷ trong menu "⋯", huỷ chữ đỏ ở cuối
     expect(await screen.findByRole("button", { name: A.send })).toBeInTheDocument();
@@ -252,6 +216,8 @@ describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt l
       "href",
       "/admin/receipts/gr-1",
     );
+    // Phiếu bàn giao: đã đếm / đã bàn giao
+    expect(screen.getByRole("cell", { name: "8/10" })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(
       "/goods-receipts",
       expect.objectContaining({ params: expect.objectContaining({ productionOrderId: ID }) }),
@@ -266,7 +232,8 @@ describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt l
   });
 });
 
-describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
+describe("ProductionOrderDetail — xưởng, phiếu sản xuất, đơn bù (ADR-0023)", () => {
+  const T = PRODUCTION_LABELS.detail.tabs;
   const sentOrder = (overrides: Partial<ProductionOrder> = {}) =>
     productionOrder({
       status: "ACCEPTED",
@@ -275,50 +242,60 @@ describe("ProductionOrderDetail — thông tin nội bộ của xưởng theo pr
       expectedCompletionDate: "2026-12-05",
       ...overrides,
     });
-  const dispatchCalls = (get: ReturnType<typeof setup>["get"]) =>
-    get.mock.calls.filter(([url]) => url === `${URL}/dispatch`).length;
 
-  it("Sale (không có production-dispatch:READ): BE bỏ đơn vị, ghi chú nhận đơn, sức chứa → không gọi /dispatch, không hiện các khối đó", async () => {
-    // BE G-2: producerId / producerName / acceptanceNote / capacity vắng khỏi JSON với người gọi này
-    const order = sentOrder({
-      producerId: null,
-      producerName: null,
-      producerCode: null,
-      acceptanceNote: null,
-      capacity: null,
-    });
-    const { get } = setup(order, PRODUCTION_ACTORS.sales, "sale");
-    await screen.findByText(order.code);
-    expect(screen.queryByText(PRODUCTION_LABELS.detail.producer)).not.toBeInTheDocument();
+  it("Sale: thấy tên xưởng; không có production-dispatch:READ → không có tab phiếu, không sức chứa", async () => {
+    // BE bỏ ghi chú nhận đơn và sức chứa khỏi JSON với người gọi này; tên xưởng ai đọc được đơn cũng thấy
+    const order = sentOrder({ acceptanceNote: null, capacity: null });
+    setup(order, PRODUCTION_ACTORS.sales, "sale");
+    expect(await screen.findByText("Xưởng In Minh Phát")).toBeInTheDocument();
+    expect(screen.getByText(PRODUCTION_LABELS.detail.workshop)).toBeInTheDocument();
     expect(screen.queryByText(PRODUCTION_LABELS.detail.acceptanceNote)).not.toBeInTheDocument();
     expect(screen.queryByText(PRODUCTION_LABELS.detail.capacityTitle)).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.dispatch }),
-    ).not.toBeInTheDocument();
-    expect(dispatchCalls(get)).toBe(0);
+    expect(screen.queryByRole("tab", { name: T.slip })).not.toBeInTheDocument();
   });
 
-  it("Quản lý kho (có production-dispatch:READ) → gọi /dispatch, thấy thẻ gửi xưởng và xưởng in", async () => {
-    const order = sentOrder({ producerName: "In Minh Phát", producerCode: "IN-MINHPHAT" });
-    const { get } = setup(order, PRODUCTION_ACTORS.warehouseManager, "wm");
-    expect(
-      await screen.findByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.dispatch }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(PRODUCTION_LABELS.detail.producer)).toBeInTheDocument();
-    expect(screen.getByText("IN-MINHPHAT · In Minh Phát")).toBeInTheDocument();
-    expect(dispatchCalls(get)).toBeGreaterThan(0);
+  it("Quản lý kho: tab phiếu → tải phiếu bằng link BE ký", async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { get } = setup(sentOrder(), PRODUCTION_ACTORS.warehouseManager, "wm");
+    await user.click(await screen.findByRole("tab", { name: T.slip }));
+    await user.click(screen.getByRole("button", { name: PRODUCTION_LABELS.slip.download }));
+    await waitFor(() => expect(get.mock.calls.some(([url]) => url === `${URL}/slip`)).toBe(true));
+    await waitFor(() => expect(open).toHaveBeenCalled());
   });
 
-  it("Sales Manager (có production-dispatch:READ) → thấy thẻ gửi xưởng; không có sức chứa (capacity vắng) → không cảnh báo", async () => {
-    const { get } = setup(
-      sentOrder({ capacity: null }),
-      PRODUCTION_ACTORS.salesManager,
-      MANAGER_ID,
+  it("đơn nháp chưa có phiếu → không có tab phiếu", async () => {
+    setup(productionOrder(), PRODUCTION_ACTORS.coordinator, COORDINATOR_ID);
+    await screen.findByRole("tab", { name: T.history });
+    expect(screen.queryByRole("tab", { name: T.slip })).not.toBeInTheDocument();
+  });
+
+  it("không gọi /dispatch, không có nút gửi lại mail", async () => {
+    const { get } = setup(sentOrder(), PRODUCTION_ACTORS.coordinator, COORDINATOR_ID);
+    await screen.findByRole("tab", { name: T.slip });
+    expect(get.mock.calls.some(([url]) => url.endsWith("/dispatch"))).toBe(false);
+    expect(screen.queryByRole("button", { name: /gửi lại/i })).not.toBeInTheDocument();
+  });
+
+  it("đơn bù: nhãn 'bù', link về đơn gốc; đơn gốc: link các đơn bù", async () => {
+    setup(
+      sentOrder({
+        kind: "REPLACEMENT",
+        replacesProductionOrderId: "po-origin",
+        replacesProductionOrderCode: "PRD-GOC-01",
+        replacements: [{ id: "po-bu-2", code: "PRD-BU-02", status: "DRAFT" }],
+      }),
+      PRODUCTION_ACTORS.coordinator,
+      COORDINATOR_ID,
     );
-    expect(
-      await screen.findByRole("tab", { name: PRODUCTION_LABELS.detail.tabs.dispatch }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(PRODUCTION_LABELS.detail.capacityTitle)).not.toBeInTheDocument();
-    expect(dispatchCalls(get)).toBeGreaterThan(0);
+    expect(await screen.findByText(PRODUCTION_LABELS.kind.REPLACEMENT)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "PRD-GOC-01" })).toHaveAttribute(
+      "href",
+      "/admin/production-orders/po-origin",
+    );
+    expect(screen.getByRole("link", { name: "PRD-BU-02" })).toHaveAttribute(
+      "href",
+      "/admin/production-orders/po-bu-2",
+    );
   });
 });

@@ -4,14 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing, Layers } from "lucide-react";
 
-import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS, PRODUCER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { usePrintMethodNames } from "@/lib/references/print-method-names";
-import { useProducerDirectory } from "@/lib/references/producer-options";
+import { useWorkshopDirectory, workshopWithWarehouse } from "@/lib/references/workshop-options";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
@@ -40,7 +40,7 @@ function PlateSetListContent() {
   const canRead = can(PLATE_SET_PERMISSIONS.read);
   const canUpdate = can(PLATE_SET_PERMISSIONS.update);
   const s = usePlateSetListState(canRead);
-  const producers = useProducerDirectory(canRead && can(PRODUCER_PERMISSIONS.read));
+  const workshops = useWorkshopDirectory(canRead && can(WORKSHOP_PERMISSIONS.read));
   const setting = usePlateSetting(canRead);
   const [settingOpen, setSettingOpen] = useState(false);
   const columnState = useColumnVisibility(
@@ -56,7 +56,7 @@ function PlateSetListContent() {
     buildPlateSetColumns(open, methods.nameOf).filter((column) =>
       columnState.visible.some((key) => key === column.key),
     ),
-    plateSetHeaderFilters(s, can, producers.query.data ?? []),
+    plateSetHeaderFilters(s, can, workshops.items),
   );
 
   return (
@@ -83,7 +83,10 @@ function PlateSetListContent() {
         <PlateSetToolbar
           s={s}
           columns={columnState}
-          holderName={(id) => producers.byId(id)?.name}
+          holderName={(id) => {
+            const workshop = workshops.byId(id);
+            return workshop && workshopWithWarehouse(workshop);
+          }}
         />
       )}
       <ServerTableBody

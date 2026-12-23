@@ -6,9 +6,12 @@ import { RECEIVING_LABELS, UI_LABELS } from "@/constants";
 
 import {
   PRODUCTION_ORDER_ID,
+  apiHandoverReceipt,
+  apiLine,
   apiPurchaseReceipt,
   apiReceipt,
   apiReceiptPage,
+  cartonPackage,
 } from "../__fixtures__/receipt";
 import {
   RECEIPT_ROLE_PERMISSIONS as ROLES,
@@ -36,11 +39,28 @@ function renderList(
 }
 
 describe("ReceiptList — danh sách phiếu nhận (BE GET /goods-receipts)", () => {
-  it("hiện phiếu kèm Đơn sản xuất + xưởng in; không gọi API mua hàng, không có nút tạo theo PO", async () => {
+  it("cột Số thùng: phiếu bàn giao hiện đã đếm / đã bàn giao, phiếu kho tự lập hiện số đã đếm", async () => {
+    const lines = [
+      apiLine({ packages: [cartonPackage({ id: "c-1" }), cartonPackage({ id: "c-2" })] }),
+    ];
+    renderList(
+      ROLES.warehouseManager,
+      apiReceiptPage([
+        apiHandoverReceipt({ number: "GR-HANDOVER", lines }),
+        apiReceipt({ id: "gr-own", number: "GR-OWN", lines }),
+      ]),
+    );
+    const rowOf = async (number: string) =>
+      (await screen.findByRole("link", { name: number })).closest("tr") as HTMLElement;
+    expect(within(await rowOf("GR-HANDOVER")).getByText("2/9")).toBeInTheDocument();
+    expect(within(await rowOf("GR-OWN")).getByText("2")).toBeInTheDocument();
+  });
+
+  it("hiện phiếu kèm Đơn sản xuất + xưởng; không gọi API mua hàng, không có nút tạo theo PO", async () => {
     const { get } = renderList(ROLES.warehouseManager);
     expect(await screen.findByRole("link", { name: "GR-20261009-0001" })).toBeInTheDocument();
     expect(screen.getByText("PO-HCM-0007")).toBeInTheDocument();
-    expect(screen.getByText("Xưởng in Ánh Dương")).toBeInTheDocument();
+    expect(screen.getByText("Xưởng Ánh Dương")).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => url === "/purchase-orders")).toBe(false);
     expect(get.mock.calls.some(([url]) => url === "/suppliers")).toBe(false);
     expect(screen.queryByRole("link", { name: /Tạo phiếu nhận/ })).not.toBeInTheDocument();

@@ -1,4 +1,13 @@
-import { CalendarClock, ClipboardCheck, Lock, Pencil, Play, Send, XCircle } from "lucide-react";
+import {
+  CalendarClock,
+  ClipboardCheck,
+  Lock,
+  PackageCheck,
+  Pencil,
+  Play,
+  Send,
+  XCircle,
+} from "lucide-react";
 
 import { PRODUCTION_LABELS } from "@/constants";
 
@@ -12,7 +21,8 @@ const A = PRODUCTION_LABELS.actions;
 export type Dialog =
   | { kind: "confirm"; action: ConfirmActionKind }
   | { kind: "date"; mode: ExpectedDateMode }
-  | { kind: "edit" };
+  | { kind: "edit" }
+  | { kind: "handover" };
 
 export interface ActionSpec {
   key: keyof ProductionOrderActions;
@@ -46,6 +56,14 @@ export const ACTIONS: ActionSpec[] = [
     label: A.startProduction,
     icon: Play,
     dialog: { kind: "date", mode: "start" },
+    primary: true,
+  },
+  // Docs 17 §4.3 bước 11: in xong thùng nào bàn giao thùng đó, kho đếm rồi mới tính là đã nhập
+  {
+    key: "handOver",
+    label: A.handOver,
+    icon: PackageCheck,
+    dialog: { kind: "handover" },
     primary: true,
   },
   { key: "edit", label: A.edit, icon: Pencil, dialog: { kind: "edit" } },

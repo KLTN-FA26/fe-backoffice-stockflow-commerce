@@ -12,6 +12,7 @@ import {
   EmptyCell,
   codeCell,
   dateCell,
+  stackCell,
   textCell,
 } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -53,7 +54,12 @@ export function buildPlateSetColumns(
   return [
     codeCell<PlateSet>("skus", col.skus, plateSetName, { onClick: onOpen }),
     textCell<PlateSet>("method", col.method, (row) => methodName(row.methodCode)),
-    textCell<PlateSet>("holder", col.holder, (row) => row.holderName ?? EMPTY_CELL),
+    stackCell<PlateSet>(
+      "holder",
+      col.holder,
+      (row) => row.holderWorkshopName ?? EMPTY_CELL,
+      (row) => row.holderWarehouseName,
+    ),
     {
       key: "status",
       header: col.status,

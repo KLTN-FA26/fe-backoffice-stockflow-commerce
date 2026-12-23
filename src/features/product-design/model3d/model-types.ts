@@ -54,7 +54,7 @@ export const productModelSchema = z.discriminatedUnion("kind", [
 
 /**
  * `shape_json`: a cup's sector keeps a copy of the band derived in §4.3. No glue flap, safe margin or
- * bleed (owner decision 2026-12-01): the shop describes where the artwork sits, the producer builds the
+ * bleed (owner decision 2026-12-01): the shop describes where the artwork sits, the workshop builds the
  * press's file.
  */
 const printAreaShapeSchema = z.discriminatedUnion("type", [

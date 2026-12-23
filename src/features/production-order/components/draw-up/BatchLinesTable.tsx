@@ -51,7 +51,7 @@ export function BatchLinesTable({
     {
       key: "sku",
       header: L.lineSku,
-      cell: (row) => <span className={CELL.code}>{row.sku}</span>,
+      cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
     },
     ...(lineOf
       ? [
