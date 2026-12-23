@@ -4,7 +4,7 @@ import { PackageMinus } from "lucide-react";
 
 import { ORDER_PERMISSIONS, SHORTFALL_LABELS } from "@/constants";
 
-import { mayHaveShortfallCards } from "../../shortfall-card-lifecycle";
+import { mayHaveShortfallCards, orderStillDelivers } from "../../shortfall-card-lifecycle";
 import { useOrderShortfallCards } from "../../shortfall-card-queries";
 
 import { ShortfallCardItem } from "./ShortfallCardItem";
@@ -45,7 +45,12 @@ export function ShortfallCardSection({
       ) : (
         <ul className="divide-y divide-[var(--table-line)]">
           {query.data.map((card) => (
-            <ShortfallCardItem key={card.cardId} card={card} can={can} />
+            <ShortfallCardItem
+              key={card.cardId}
+              card={card}
+              stillDelivers={orderStillDelivers(order)}
+              can={can}
+            />
           ))}
         </ul>
       )}

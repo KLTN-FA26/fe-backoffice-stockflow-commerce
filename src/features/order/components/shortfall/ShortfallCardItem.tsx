@@ -47,23 +47,26 @@ function ShortfallMeta({ card }: { card: ShortfallCard }) {
  */
 export function ShortfallCardItem({
   card,
+  stillDelivers,
   can,
 }: {
   card: ShortfallCard;
+  /** Đơn còn hàng phải giao (`orderStillDelivers`); không thì giao bù đang chờ đã huỷ. */
+  stillDelivers: boolean;
   can: (code: PermissionCode) => boolean;
 }) {
   const actions = allowedShortfallActions(card, can);
   const choice = chosenLabel(card);
   const pending = card.status === "SENT" || card.status === "ANSWERED";
   // P7c: giao bù chờ kho xuất kho / đã xuất kho chờ bàn giao
-  const progress = makeUpProgressText(
-    card,
-    card.makeUpReleasedAt ? formatDateTime(card.makeUpReleasedAt) : null,
-  );
+  const awaitsMakeUp = stillDelivers && makeUpPending(card);
+  const progress = awaitsMakeUp
+    ? makeUpProgressText(card, card.makeUpReleasedAt ? formatDateTime(card.makeUpReleasedAt) : null)
+    : null;
   // Kho nhiều xưởng: hệ thống không tự lập đơn cho phần giao bù, Điều phối lập (17 §4.16). Đã xuất kho thì thôi.
   // UI-only — Backend phải re-check.
   const canDrawUpMakeUp =
-    makeUpPending(card) && !card.makeUpReleasedAt && can(PRODUCTION_ORDER_PERMISSIONS.create);
+    awaitsMakeUp && !card.makeUpReleasedAt && can(PRODUCTION_ORDER_PERMISSIONS.create);
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
