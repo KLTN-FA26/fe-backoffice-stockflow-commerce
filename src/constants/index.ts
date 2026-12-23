@@ -958,6 +958,7 @@ export {
   DESIGN_LIBRARY_STATUS_LABELS,
   DESIGN_LIBRARY_STATUSES,
   DESIGN_LIBRARY_STORAGE_KEYS,
+  LIBRARY_PREVIEW_REPEAT,
 } from "./labels-design-library";
 export type { DesignLibraryKind, DesignLibraryStatus } from "./labels-design-library";
 export {

@@ -16,6 +16,9 @@ export const DESIGN_LIBRARY_LIMITS = {
   sortOrderMax: 1_000_000,
 } as const;
 
+/** Xem trước nền: lặp 3 × 3 để thấy mối nối giữa các ô. */
+export const LIBRARY_PREVIEW_REPEAT = 3;
+
 export const DESIGN_LIBRARY_KIND_LABELS: Readonly<Record<DesignLibraryKind, string>> = {
   BACKGROUND: "Nền",
   ELEMENT: "Hình",
