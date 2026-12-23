@@ -171,11 +171,11 @@ describe("ReceiptList — danh sách phiếu nhận (BE GET /goods-receipts)", (
     });
   });
 
-  it("lọc ngày nhận nằm trên header cột, không còn hàng lọc riêng dưới toolbar", async () => {
+  it("lọc ngày lập nằm trên header cột, không còn hàng lọc riêng dưới toolbar", async () => {
     renderList(ROLES.reader);
     await screen.findByRole("link", { name: "GR-20261009-0001" });
-    expect(screen.getByRole("button", { name: "Lọc ngày nhận" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Ngày nhận từ")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lọc ngày lập" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Ngày lập từ")).not.toBeInTheDocument();
   });
 
   it("lọc từ link không khớp → header bảng vẫn hiện, 'Bỏ bộ lọc' trả lại dòng", async () => {

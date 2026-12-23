@@ -242,7 +242,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
       receivedFrom: "2026-10-31T17:00:00.000Z",
       receivedTo: "2026-11-15T17:00:00.000Z",
     });
-    expect(screen.getByRole("columnheader", { name: /Ngày nhận/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Ngày lập/ })).toBeInTheDocument();
   });
 
   it("chỉ có VIEW_PAGE (thiếu READ) → không gọi API danh sách, không có toolbar", async () => {

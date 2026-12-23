@@ -13,7 +13,8 @@ export const RECEIVING_LABELS = {
   summarySearch: "Tìm kiếm chính",
   summaryType: "Loại phiếu",
   summaryAll: "Tất cả",
-  summaryReceivedAt: "Ngày nhận",
+  // Phiếu mở lúc Điều phối bàn giao nên mốc này là lúc lập phiếu, chưa phải lúc kho nhận hàng
+  summaryReceivedAt: "Ngày lập",
   typeSearch: "Tìm loại phiếu",
   typeEmpty: "Không có loại phiếu",
   createAria: "Tạo mới phiếu nhập theo đơn sản xuất",

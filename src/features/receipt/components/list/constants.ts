@@ -53,7 +53,7 @@ export const COLUMN_LABELS: Record<string, string> = {
   [C.PRODUCTION_ORDER]: UI_LABELS.receipt.field.productionOrder,
   [C.CARTONS]: UI_LABELS.receipt.field.cartons,
   [C.DELIVERY_NOTE]: "Phiếu giao",
-  [C.RECEIVED_AT]: "Ngày nhận",
+  [C.RECEIVED_AT]: "Ngày lập",
   [C.CONFIRMED_AT]: "Ngày xác nhận",
   [C.STATUS]: "Trạng thái",
   [C.ACTIONS]: "Thao tác",
