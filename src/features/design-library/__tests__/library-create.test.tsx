@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError } from "@/test/api-screen";
 
 import { DRAWING, GROUP_COFFEE, item, svgFile } from "./fixtures";
-import { openLibrary } from "./open-library";
+import { openLibrary } from "./open-library.test-support";
 
 import type { RouteTable } from "@/test/api-screen";
 

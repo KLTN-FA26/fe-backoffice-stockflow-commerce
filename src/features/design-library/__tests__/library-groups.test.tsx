@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError } from "@/test/api-screen";
 
 import { BACKGROUND_GROUPS, GROUP_LEAF } from "./fixtures";
-import { openLibrary } from "./open-library";
+import { openLibrary } from "./open-library.test-support";
 
 const GROUPS = "/design-library-groups";
 

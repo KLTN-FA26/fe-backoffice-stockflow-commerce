@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, bePage } from "@/test/api-screen";
 
 import { DRAWING, GROUP_COFFEE, item, svgFile } from "./fixtures";
-import { lastParams, openLibrary } from "./open-library";
+import { lastParams, openLibrary } from "./open-library.test-support";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/components/shared/Toast", async (original) => ({

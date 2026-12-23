@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bePage } from "@/test/api-screen";
 
 import { GROUP_COFFEE, item } from "./fixtures";
-import { lastParams, openLibrary } from "./open-library";
+import { lastParams, openLibrary } from "./open-library.test-support";
 
 afterEach(() => {
   vi.restoreAllMocks();
