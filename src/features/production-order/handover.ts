@@ -56,6 +56,12 @@ export const handoverValuesOf = (order: Pick<ProductionOrder, "lines">): Handove
   note: "",
 });
 
+/** Số thùng còn phải làm của một dòng theo bản đơn mới nhất; dòng không còn trên đơn → 0. */
+export const remainingCartonsOf = (
+  order: Pick<ProductionOrder, "lines">,
+  productionOrderLineId: string,
+): number => order.lines.find((line) => line.id === productionOrderLineId)?.remainingCartons ?? 0;
+
 /** Tổng thùng đang gõ; ô trống hoặc chưa hợp lệ không cộng. */
 export const handoverTotal = (lines: readonly Pick<HandoverValues["lines"][number], "cartons">[]) =>
   lines.reduce(
@@ -77,21 +83,27 @@ export function handoverBodyOf(
   return { body: { productionOrderId, lines, note: values.note || undefined }, rowOf };
 }
 
+/** Câu chung của BE nêu dòng sai đầu tiên (đếm từ 1) và số thùng dòng đó còn bàn giao được. */
+const FIRST_REFUSED = /^Receipt line (\d+): .*? (\d+) are left to hand over/;
+
 /**
- * Các dòng BE từ chối vì vượt (`lines[i].cartons`) → dòng form và số còn bàn giao được. BE ghi số đó trong câu
- * "… N are left to hand over …"; không đọc được thì báo chung ở chân hộp thoại.
+ * Các dòng BE từ chối vì vượt (`lines[i].cartons`) → dòng form và câu báo. Câu của từng dòng BE đã dịch, không có số, nên số
+ * còn bàn giao được chỉ có ở dòng sai đầu tiên. Số này có thể nhỏ hơn "Còn phải làm" của đơn: BE trừ cả thùng kho đang đếm
+ * trên phiếu kho tự lập.
  */
 export function handoverLineErrors(
   error: unknown,
   rowOf: readonly number[],
 ): { row: number; message: string }[] {
   if (!(error instanceof ApiError) || error.code !== "HANDOVER_EXCEEDS_PRODUCTION_ORDER") return [];
-  return Object.entries(error.fieldErrors ?? {}).flatMap(([field, message]) => {
-    const row = rowOf[Number(/^lines\[(\d+)\]\.cartons$/.exec(field)?.[1])];
-    const left = /(\d+) are left to hand over/.exec(message)?.[1];
-    return row === undefined || left === undefined
-      ? []
-      : [{ row, message: V.exceeds(formatNumber(Number(left))) }];
+  const [, first, left] = FIRST_REFUSED.exec(error.message) ?? [];
+  return Object.keys(error.fieldErrors ?? {}).flatMap((field) => {
+    const sent = Number(/^lines\[(\d+)\]\.cartons$/.exec(field)?.[1]);
+    const row = rowOf[sent];
+    if (row === undefined) return [];
+    const message =
+      sent + 1 === Number(first) ? V.exceeds(formatNumber(Number(left))) : V.exceedsRemaining;
+    return [{ row, message }];
   });
 }
 

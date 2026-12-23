@@ -82,6 +82,20 @@ function setup(
   return spies;
 }
 
+/** Như BE: câu chung (tiếng Anh) nêu dòng sai đầu tiên và số còn lại; câu ở từng dòng đã dịch, không có số. */
+const exceeds = (left: number, refusedLines: number) =>
+  new ApiError(
+    409,
+    "HANDOVER_EXCEEDS_PRODUCTION_ORDER",
+    `Receipt line 1: SKU of PRD-1 orders 4 carton(s) and ${left} are left to hand over, not 4`,
+    Object.fromEntries(
+      Array.from({ length: refusedLines }, (_, i) => [
+        `lines[${i}].cartons`,
+        "Số thùng bàn giao vượt phần còn phải làm của Đơn sản xuất",
+      ]),
+    ),
+  );
+
 const skuOf = (order: ProductionOrder, index: number) => order.lines[index]?.sku ?? "";
 const cartonsField = (dialog: HTMLElement, sku: string) =>
   within(dialog).getByRole("textbox", { name: L.cartonsOf(sku) });
@@ -181,10 +195,7 @@ describe("Bàn giao", () => {
   it("BE từ chối vì người khác vừa bàn giao → số còn lại mới hiện đúng dòng, hộp thoại vẫn mở", async () => {
     const user = userEvent.setup();
     const order = printing();
-    const message = "SKU orders 4 carton(s) and 1 are left to hand over, not 4";
-    const refused = new ApiError(409, "HANDOVER_EXCEEDS_PRODUCTION_ORDER", message, {
-      "lines[0].cartons": message,
-    });
+    const refused = exceeds(1, 1);
     setup(order, undefined, {
       [HANDOVERS]: () => {
         throw refused;
@@ -196,6 +207,59 @@ describe("Bàn giao", () => {
     expect(await within(dialog).findByText(L.validation.exceeds("1"))).toBeInTheDocument();
     expect(within(dialog).getByText(productionOrderErrorMessage(refused))).toBeInTheDocument();
     expect(within(dialog).queryByText(/left to hand over/)).toBeNull();
+  });
+
+  it("BE từ chối hai dòng → dòng đầu có số còn lại, dòng sau báo vượt", async () => {
+    const user = userEvent.setup();
+    const order = printing();
+    setup(order, undefined, {
+      [HANDOVERS]: () => {
+        throw exceeds(1, 2);
+      },
+    });
+    const dialog = await openHandover(user);
+    await user.click(within(dialog).getByRole("button", { name: L.fillAll }));
+    await user.click(within(dialog).getByRole("button", { name: L.submit }));
+    const errorAt = (index: number) =>
+      within(cartonsField(dialog, skuOf(order, index)).closest("tr") as HTMLElement).findByRole(
+        "alert",
+      );
+    expect(await errorAt(0)).toHaveTextContent(L.validation.exceeds("1"));
+    expect(await errorAt(1)).toHaveTextContent(L.validation.exceedsRemaining);
+  });
+
+  it("đơn tải lại sau khi bị từ chối → còn phải làm theo số mới, 'Điền hết' điền số mới, gửi lại được", async () => {
+    const user = userEvent.setup();
+    const order = printing();
+    const [shirt, cap] = order.lines;
+    if (!shirt || !cap) throw new Error("fixture cần hai dòng");
+    let taken = false;
+    const { post } = setup(order, undefined, {
+      [HANDOVERS]: () => {
+        if (taken) return RECEIPT;
+        taken = true;
+        // Người khác vừa bàn giao: áo hết, mũ còn 1 — bản đơn đọc lần sau đã khác
+        Object.assign(shirt, { awaitingReceiptCartons: 7, remainingCartons: 0 });
+        Object.assign(cap, { awaitingReceiptCartons: 3, remainingCartons: 1 });
+        throw exceeds(1, 1);
+      },
+    });
+    const dialog = await openHandover(user);
+    await user.type(cartonsField(dialog, cap.sku), "4");
+    await user.click(within(dialog).getByRole("button", { name: L.submit }));
+    const row = cartonsField(dialog, cap.sku).closest("tr") as HTMLElement;
+    expect(await within(row).findByText("1")).toBeInTheDocument();
+    expect(cartonsField(dialog, cap.sku)).toHaveValue("4");
+    await user.click(within(dialog).getByRole("button", { name: L.fillAll }));
+    expect(cartonsField(dialog, shirt.sku)).toHaveValue("");
+    expect(cartonsField(dialog, cap.sku)).toHaveValue("1");
+    await user.click(within(dialog).getByRole("button", { name: L.submit }));
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(
+        HANDOVERS,
+        expect.objectContaining({ lines: [{ productionOrderLineId: cap.id, cartons: 1 }] }),
+      ),
+    );
   });
 
   it("không còn thùng phải làm → không có nút Bàn giao", async () => {

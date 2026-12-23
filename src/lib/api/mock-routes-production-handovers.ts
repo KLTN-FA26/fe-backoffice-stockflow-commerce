@@ -77,7 +77,7 @@ export function registerProductionHandoverMockRoutes(): void {
       return beError(
         first.code === "VALIDATION_FAILED" ? 400 : 409,
         first.code,
-        `Receipt line: ${first.message}`,
+        `Receipt line ${Number(/\d+/.exec(first.field)?.[0]) + 1}: ${first.message}`,
         errors,
       );
     if (lines.length === 0)

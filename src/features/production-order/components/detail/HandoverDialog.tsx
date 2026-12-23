@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -12,6 +12,7 @@ import {
   handoverInput,
   handoverLineErrors,
   handoverValuesOf,
+  remainingCartonsOf,
 } from "@/features/production-order/handover";
 import { useHandOverCartons } from "@/features/production-order/mutations";
 
@@ -47,6 +48,15 @@ export function HandoverDialog({
     defaultValues: handoverValuesOf(order),
   });
   const noteError = form.formState.errors.note?.message;
+
+  // Đơn tải lại sau 409 (người khác vừa bàn giao): số còn phải làm theo bản mới, số đang gõ giữ nguyên.
+  useEffect(() => {
+    form.getValues("lines").forEach((line, index) => {
+      const remaining = remainingCartonsOf(order, line.productionOrderLineId);
+      if (remaining !== line.remainingCartons)
+        form.setValue(`lines.${index}.remainingCartons`, remaining);
+    });
+  }, [form, order]);
 
   const submit = form.handleSubmit((values) => {
     setError(null);

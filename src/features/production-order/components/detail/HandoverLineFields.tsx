@@ -22,14 +22,20 @@ const C = PRODUCTION_LABELS.detail.lineColumns;
 /** Dòng còn phải làm và số thùng bàn giao lần này; để trống là chưa bàn giao dòng đó. */
 export function HandoverLineFields({ form }: { form: UseFormReturn<HandoverValues> }) {
   const { fields } = useFieldArray({ control: form.control, name: "lines" });
-  const total = handoverTotal(useWatch({ control: form.control, name: "lines" }));
+  // `fields` giữ giá trị lúc mở; số còn phải làm đổi khi đơn tải lại nên đọc từ giá trị đang có của form
+  const lines = useWatch({ control: form.control, name: "lines" });
+  const total = handoverTotal(lines);
   const errors = form.formState.errors.lines;
   const fillAll = () =>
-    fields.forEach((field, index) =>
-      form.setValue(`lines.${index}.cartons`, String(field.remainingCartons), {
-        shouldValidate: true,
-        shouldDirty: true,
-      }),
+    lines.forEach(({ remainingCartons }, index) =>
+      form.setValue(
+        `lines.${index}.cartons`,
+        remainingCartons > 0 ? String(remainingCartons) : "",
+        {
+          shouldValidate: true,
+          shouldDirty: true,
+        },
+      ),
     );
   return (
     <div>
@@ -61,7 +67,9 @@ export function HandoverLineFields({ form }: { form: UseFormReturn<HandoverValue
                   <span className={CELL.sku}>{field.sku}</span>
                 </th>
                 <td className="py-3 pr-3 text-right">
-                  <span className={CELL.number}>{formatNumber(field.remainingCartons)}</span>
+                  <span className={CELL.number}>
+                    {formatNumber(lines[index]?.remainingCartons ?? 0)}
+                  </span>
                 </td>
                 <td className="py-1.5 text-right">
                   <NumberInput

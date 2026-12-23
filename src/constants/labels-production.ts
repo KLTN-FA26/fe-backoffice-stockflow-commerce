@@ -211,6 +211,7 @@ export const PRODUCTION_LABELS = {
     validation: {
       whole: "Số nguyên, ít nhất 1",
       exceeds: (n: string) => `Còn ${n} thùng`,
+      exceedsRemaining: "Vượt phần còn phải làm",
       noteMax: `Tối đa ${LIMITS.handoverNoteMax} ký tự`,
       empty: "Nhập số thùng",
     },
