@@ -8,7 +8,7 @@ import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { PlateSetDetail } from "../components/detail/PlateSetDetail";
 import { PlateSetList } from "../components/PlateSetList";
-import { plateSet, READ_ONLY, READ_WRITE, SET_ID } from "./fixtures";
+import { plateSet, PRICE_KEEPER, READ_ONLY, READ_WRITE, SET_ID } from "./fixtures";
 
 import type { TestRole } from "@/test/api-screen";
 
@@ -115,6 +115,101 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
     expect(screen.getByRole("button", { name: A.retire })).toHaveClass("text-danger");
     expect(screen.queryByRole("button", { name: A.remake })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: A.cost })).not.toBeInTheDocument();
+  });
+
+  it("Sale Manager: chỉ sửa được chi phí; Điều phối không thấy việc đó", async () => {
+    const user = userEvent.setup();
+    const { put } = mockApi(
+      "SALES_MANAGER",
+      {
+        get: {
+          [DETAIL]: () => plateSet({ status: "NOT_MADE", cost: undefined, unitPrice: undefined }),
+          "/producers": () => bePage([]),
+        },
+        put: { [`${DETAIL}/cost`]: () => plateSet({ status: "NOT_MADE", cost: 900_000 }) },
+      },
+      { extra: PRICE_KEEPER },
+    );
+    const view = renderScreen(<PlateSetDetail id={SET_ID} />, "SALES_MANAGER");
+    expect((await screen.findAllByText("Chưa có giá")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: A.retire })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: A.cost }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: /Chi phí/ }), "900000");
+    await user.type(within(dialog).getByLabelText(/Lý do/), "Khuôn khổ lớn");
+    await user.click(within(dialog).getByRole("button", { name: PLATE_SET_LABELS.dialog.save }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(`${DETAIL}/cost`, {
+        version: 3,
+        cost: 900_000,
+        reason: "Khuôn khổ lớn",
+      }),
+    );
+    view.unmount();
+
+    detail("PRODUCTION_COORDINATOR", READ_WRITE, plateSet({ status: "NOT_MADE" }));
+    expect(await screen.findByRole("button", { name: A.retire })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: A.cost })).not.toBeInTheDocument();
+  });
+
+  it("hiện chi phí và giá một bản", async () => {
+    detail("ACCOUNTANT", READ_ONLY);
+    expect(await screen.findByText("2.000.000 ₫")).toBeInTheDocument();
+    expect(screen.getByText("500.000 ₫")).toBeInTheDocument();
+  });
+
+  it("Làm lại: thấy tiền từ bảng giá, không có ô nhập tiền, gửi không kèm tiền", async () => {
+    const user = userEvent.setup();
+    const { post } = detail(
+      "PRODUCTION_COORDINATOR",
+      READ_WRITE,
+      plateSet({
+        status: "RETIRED",
+        retired: { kind: "WORN", at: "2026-12-01T00:00:00Z" },
+        remakePrice: { plateCount: 4, unitPrice: 500_000, amount: 2_000_000 },
+      }),
+      { [`${DETAIL}/remake`]: () => plateSet() },
+    );
+    await user.click(await screen.findByRole("button", { name: A.remake }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("4 bản × 500.000 ₫ = 2.000.000 ₫")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox", { name: /chi phí/i })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: A.remake }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0]?.[1]).toMatchObject({ version: 3, cause: "REMAKE_WORN" });
+    expect(post.mock.calls[0]?.[1]).not.toHaveProperty("cost");
+  });
+
+  it("Làm đủ bộ: chưa có giá vẫn quyết được, gửi không kèm tiền", async () => {
+    const user = userEvent.setup();
+    const { post } = detail(
+      "PRODUCTION_COORDINATOR",
+      READ_WRITE,
+      plateSet({
+        cause: "PARTIAL",
+        plateCount: 1,
+        base: {
+          setId: "base",
+          cause: "NEW_DESIGN",
+          status: "RETIRED",
+          expired: false,
+          retiredKind: "WORN",
+          missing: true,
+          fullSetCauses: ["REMAKE_WORN"],
+        },
+        remakePrice: { plateCount: 4, unitPrice: null, amount: null },
+      }),
+      { [`${DETAIL}/full-set`]: () => plateSet() },
+    );
+    await user.click(
+      await screen.findByRole("button", { name: PLATE_SET_LABELS.detail.actionsMenu }),
+    );
+    await user.click(await screen.findByRole("button", { name: A.fullSet }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("4 bản · Chưa có giá")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: A.fullSet }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0]?.[1]).not.toHaveProperty("cost");
   });
 
   it("Điều phối: bộ đã thay (REPLACED) → không thao tác", async () => {

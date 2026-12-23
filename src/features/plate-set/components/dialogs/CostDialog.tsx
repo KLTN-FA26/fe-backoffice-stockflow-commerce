@@ -18,7 +18,7 @@ import type { CostBody, CostValues, PlateSet } from "../../types";
 
 const D = PLATE_SET_LABELS.dialog;
 
-/** Sửa chi phí khuôn (chưa làm, làm mỗi lần in, hoặc nhập bù chưa có chi phí): khác chi phí hiện tại, kèm lý do. */
+/** Sale Manager sửa chi phí một bộ khuôn (chưa làm, làm mỗi lần in, hoặc chưa có chi phí): khác hiện tại, kèm lý do. */
 export function CostDialog({ set, onClose }: { set: PlateSet; onClose: () => void }) {
   const correct = useCorrectPlateSetCost();
   const [error, setError] = useState<string | null>(null);

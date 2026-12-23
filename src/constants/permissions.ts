@@ -453,6 +453,16 @@ export const MARGIN_POLICY_PERMISSIONS = {
   update: "sales-margin-policies:UPDATE",
 } as const;
 
+/**
+ * Bảng giá khuôn: `sales-plate-prices` VIEW_PAGE/READ: Sale, QLKD, Điều phối SX, Kế toán, Admin · UPDATE: QLKD, Admin (cả sửa
+ * tay tiền một bộ khuôn, `PUT /plate-sets/{id}/cost`).
+ */
+export const PLATE_PRICE_PERMISSIONS = {
+  viewPage: "sales-plate-prices:VIEW_PAGE",
+  read: "sales-plate-prices:READ",
+  update: "sales-plate-prices:UPDATE",
+} as const;
+
 /** `production-plate-sets` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE: Điều phối SX, Admin. */
 export const PLATE_SET_PERMISSIONS = {
   viewPage: "production-plate-sets:VIEW_PAGE",
@@ -1118,6 +1128,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "sales-pricing-requests": "Yêu cầu xin giá",
   "production-pricing-routes": "Xác nhận đáp ứng",
   "sales-margin-policies": "Chính sách biên",
+  "sales-plate-prices": "Bảng giá khuôn",
   "production-plate-sets": "Bộ khuôn",
   "reporting-margins": "Báo cáo biên",
   "sales-customer-history": "Lịch sử khách",

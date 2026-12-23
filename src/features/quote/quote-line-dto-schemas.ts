@@ -3,9 +3,9 @@ import { z } from "zod";
 import { QUOTE_API_STATUSES, QUOTE_FEE_KINDS } from "@/constants";
 
 import { linePrintField } from "@/lib/domain/line-print";
-import { omittedOrNull } from "@/lib/validation/primitives";
+import { omittedOrNull, tolerantEnum } from "@/lib/validation/primitives";
 
-import { quoteLineBatchFields, tolerantEnum } from "./quote-delivery-schemas";
+import { quoteLineBatchFields } from "./quote-delivery-schemas";
 import { quoteFeeSurchargeFields, quoteLineSurchargeFields } from "./quote-pricing-schemas";
 
 /* ── DTO ─────────────────────────────────────────────────────────────── */

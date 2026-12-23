@@ -8,6 +8,8 @@ import { PLATE_FEE_REASON_LABELS } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import { PRICE_CHECK_NOT_READY_VERDICTS } from "@/constants/quote-costing";
 
+import { plateChecksWithoutFee } from "./plate-work-selectors";
+
 import type { CustomerApiStatus } from "@/constants";
 import type { Quote, QuoteLine, QuoteTier, QuoteTotals, QuoteTransition } from "./types";
 
@@ -99,9 +101,23 @@ export function isExpired(validUntil: string, now = Date.now()): boolean {
   return new Date(validUntil).getTime() <= now;
 }
 
-/** Phí khuôn còn chưa nhập tiền → chưa gửi được (QUOTE_PLATE_FEE_MISSING / QUOTE_NOT_PRICED). */
-export function unpricedPlateFees(quote: Pick<Quote, "fees">): number {
-  return quote.fees.filter((fee) => fee.kind === "PLATE_FEE" && fee.amount == null).length;
+/**
+ * Phí khuôn còn chưa nhập tiền → chưa gửi được (QUOTE_PLATE_FEE_MISSING / QUOTE_NOT_PRICED): a fee line with no amount,
+ * or plates the live check says must be charged and the draft has no line for (decided or priced since it was saved).
+ */
+export function unpricedPlateFees(
+  quote: Pick<Quote, "fees"> & Partial<Pick<Quote, "priceCheck">>,
+): number {
+  const check = liveCheck(quote.priceCheck);
+  const lineless = check
+    ? plateChecksWithoutFee({ fees: quote.fees, priceCheck: check }).filter(
+        (fee) => fee.decision === "REQUIRED",
+      )
+    : [];
+  return (
+    quote.fees.filter((fee) => fee.kind === "PLATE_FEE" && fee.amount == null).length +
+    lineless.length
+  );
 }
 
 type PriceCheck = NonNullable<Quote["priceCheck"]>;
@@ -116,7 +132,7 @@ const PLATE_REASONS: Readonly<Record<string, string>> = PLATE_FEE_REASON_LABELS;
 export const plateFeeReasonLabel = (reason: string | null | undefined): string =>
   (reason ? PLATE_REASONS[reason] : undefined) ?? QUOTE_FORM_PRICING_LABELS.send.blockNotReadyOther;
 
-/** Plate fees the BE cannot decide on the live check (`decision` NOT_READY): no remake cost, no cost, no set. */
+/** Plate fees the BE cannot decide on the live check (`decision` NOT_READY): no remake decided, no price, no set. */
 export function notReadyPlateFees(check: Quote["priceCheck"] | null | undefined) {
   return (liveCheck(check)?.plateFees ?? []).filter((fee) => fee.decision === "NOT_READY");
 }
@@ -163,7 +179,7 @@ export function sendBlockReason(
     return QUOTE_DEAL_LABELS.supersededSend;
   if (unpricedPlateFees(quote) > 0) return "Chưa nhập phí khuôn — sửa báo giá để nhập";
   // ADR-0021 (BE `requirePricingReady`, 409 QUOTE_PRICING_NOT_READY): a break or a plate fee with no cost to price it.
-  // Lines with no cost and plate fees that cannot be decided are told apart (a retired set with no remake cost is not
+  // Lines with no cost and plate fees that cannot be decided are told apart (a retired set not made again is not
   // "a line without a cost").
   const notReady = pricingNotReadyReason(quote.priceCheck);
   if (notReady) return notReady;

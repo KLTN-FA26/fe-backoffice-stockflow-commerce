@@ -1,9 +1,10 @@
 "use client";
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
-import { PLATE_SET_CAUSE_LABELS } from "@/constants/labels-quote-costing";
+import { PlateWork } from "@/components/backoffice/PlateWork";
 import { StatusTag } from "@/components/shared/StatusTag";
 
+import { marginPlateWork } from "../../plate-work-selectors";
 import { MONO } from "../copy";
 import { MARGIN_TABLE_FRAME } from "./MarginTable";
 import { SubmittedMoney, SubmittedZone, ZoneTag, money } from "./margin-cells";
@@ -16,25 +17,15 @@ const TH = "px-3 py-2 font-medium";
 const TD = "px-3 py-1.5 align-top";
 const NUM = `${TD} text-right ${MONO}`;
 
-/** The makings the fee charges (BE `Making`: set, cause, cost), one per line. */
+/** The makings the fee charges (BE `Making`: cause, plates, price of one, cost), one per line. */
 function Makings({ fee }: { fee: PriceReviewMarginPlateFee }) {
   if (fee.makings.length === 0) return <span className="text-ink-tertiary">{M.noMakings}</span>;
-  return (
-    <ul className="space-y-0.5">
-      {fee.makings.map((making) => (
-        <li key={making.plateSetId}>
-          {making.cause && making.cause !== "UNKNOWN" ? PLATE_SET_CAUSE_LABELS[making.cause] : "—"}
-          {" · "}
-          <span className={MONO}>{money(making.cost)}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  return <PlateWork work={marginPlateWork(fee)} />;
 }
 
 /**
  * Each plate fee against what its plates cost (BE `QuotePriceReviewMarginsResponse.plateFees`, KE-HOACH 3.11.5): the fee,
- * the plate cost (its floor), the zone, the makings charged — of now while the review waits, flagged "Khuôn đã đổi"
+ * the plate cost (its floor), the zone, the makings charged — of now while the review waits, flagged "Đã đổi từ lúc gửi"
  * when they changed since the submission (`makingsChanged`).
  */
 export function PlateFeeMarginTable({ fees }: { fees: readonly PriceReviewMarginPlateFee[] }) {

@@ -7,6 +7,7 @@
  */
 
 import { findMockCustomer } from "./mock-customer-store";
+import { mockPlateWork } from "./mock-plate-work";
 import { customerAddresses } from "./mock-quote-address-book";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
 
@@ -207,7 +208,7 @@ seedMockPricingRequests();
 
 export const mockPricingRequests = () => requests;
 
-/** The view a caller reads: `actions` from the status, `revisions` from the chain. */
+/** The view a caller reads: `actions` from the status, `revisions` from the chain, each line's plate work as of now. */
 export function viewOf(request: MockPricingRequest) {
   const revisions = requests
     .filter((item) => item.rootId === request.rootId)
@@ -218,7 +219,12 @@ export function viewOf(request: MockPricingRequest) {
       confirmedAt: item.confirmedAt,
     }))
     .sort((a, b) => a.revisionNo - b.revisionNo);
-  return { ...request, revisions, actions: ACTIONS_BY_STATUS[request.status] ?? [] };
+  return {
+    ...request,
+    lines: request.lines.map((line) => ({ ...line, plates: mockPlateWork(line.sku) })),
+    revisions,
+    actions: ACTIONS_BY_STATUS[request.status] ?? [],
+  };
 }
 
 export function rowOf(request: MockPricingRequest) {

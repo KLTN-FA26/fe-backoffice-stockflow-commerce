@@ -9,8 +9,8 @@
 export const DESIGN_PLATE_CHOICES = ["NEW", "REUSE_PARENT", "PARTIAL", "PER_RUN"] as const;
 export type DesignPlateChoiceKind = (typeof DESIGN_PLATE_CHOICES)[number];
 
-/** Kinds that make plates and therefore carry a cost (BE `PlateSet.requireCost`: whole dong above 0). */
-export const DESIGN_PLATE_COSTED: readonly DesignPlateChoiceKind[] = ["NEW", "PARTIAL", "PER_RUN"];
+/** Kinds that make plates: the BE prices them from the plate price list, the coordinator types no money. */
+export const DESIGN_PLATE_MAKING: readonly DesignPlateChoiceKind[] = ["NEW", "PARTIAL", "PER_RUN"];
 
 /** `PlateChoiceRequest.plateCount` (`@Positive @Max(14)`), read for PARTIAL only. */
 export const DESIGN_PLATE_PARTIAL_MAX = 14;
@@ -55,15 +55,12 @@ export const DESIGN_PLATE_SET_STATUS_LABELS: Readonly<Record<string, string>> = 
 
 export const DESIGN_PLATE_LABELS = {
   title: "Khuôn",
-  cost: "Giá khuôn",
   partialCount: "Số khuôn làm lại",
   partialCountHint: "Trống = tất cả",
   loading: "Đang tải lựa chọn khuôn…",
   loadFailed: "Không tải được lựa chọn khuôn.",
   retry: "Thử lại",
   required: "Chọn khuôn",
-  costRequired: "Nhập giá khuôn",
-  costPositive: "Giá khuôn phải lớn hơn 0",
   partialRange: `Từ 1 đến ${DESIGN_PLATE_PARTIAL_MAX} khuôn`,
   parent: (sku: string) => `Mã cũ ${sku}`,
   expired: "Hết hạn lưu",
@@ -73,6 +70,5 @@ export const DESIGN_PLATE_LABELS = {
   errorNotAllowed: "Lựa chọn khuôn này không còn dùng được — chọn lại.",
   errorNotAllowedReason: (reason: string) =>
     `Lựa chọn khuôn này không còn dùng được (${reason}) — chọn lại.`,
-  errorInvalid:
-    "Thông tin khuôn không hợp lệ: giá khuôn là số đồng lớn hơn 0, số khuôn làm lại không quá số khuôn của thiết kế.",
+  errorInvalid: "Thông tin khuôn không hợp lệ: số khuôn làm lại không quá số khuôn của thiết kế.",
 } as const;

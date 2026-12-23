@@ -9,15 +9,16 @@ import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { PLATE_SET_CAUSE_LABELS } from "@/constants/labels-quote-costing";
 import { usePermissionChecker } from "@/lib/auth";
 
+import { PlatePriceLine } from "@/components/backoffice/PlatePriceLine";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { remakeInput } from "../../input-schemas";
 import { remakeCausesOf } from "../../lifecycle";
 import { remakeErrorMessage } from "../../errors";
 import { useRemakePlateSet } from "../../mutations";
-import { costDigits, plateSetName } from "../../selectors";
+import { plateSetName, remakePriceOf } from "../../selectors";
 import { BorneFields } from "./BorneFields";
-import { ChoiceField, MoneyField, TextAreaField } from "./fields";
+import { ChoiceField, TextAreaField } from "./fields";
 import { showServerError } from "./server-errors";
 
 import type { PlateSet, RemakeBody, RemakeValues } from "../../types";
@@ -25,7 +26,8 @@ import type { PlateSet, RemakeBody, RemakeValues } from "../../types";
 const D = PLATE_SET_LABELS.dialog;
 
 /**
- * Làm lại bộ khuôn: lý do theo trạng thái (`remakeCausesOf`), chi phí gợi ý từ lần làm trước (`remakeCostPrefill`).
+ * Làm lại bộ khuôn: lý do theo trạng thái (`remakeCausesOf`), tiền lấy từ bảng giá khuôn (`remakePrice`), chưa có giá
+ * vẫn làm lại được.
  * Công ty chịu chỉ khi làm lại vì hết hạn. Bộ làm một phần đứng trên bộ này sẽ theo bộ mới.
  */
 export function RemakeDialog({ set, onClose }: { set: PlateSet; onClose: () => void }) {
@@ -39,7 +41,6 @@ export function RemakeDialog({ set, onClose }: { set: PlateSet; onClose: () => v
     mode: "onChange",
     defaultValues: {
       cause: causes.length === 1 ? causes[0] : undefined,
-      cost: costDigits(set.remakeCostPrefill),
       companyBorne: false,
       borneKind: can(ORDER_PERMISSIONS.read) ? "ORDER" : "QUOTE",
       borneForId: "",
@@ -90,21 +91,7 @@ export function RemakeDialog({ set, onClose }: { set: PlateSet; onClose: () => v
             />
           )}
         />
-        <Controller
-          control={form.control}
-          name="cost"
-          render={({ field }) => (
-            <MoneyField
-              id="plate-remake-cost"
-              label={D.cost}
-              required
-              error={errors.cost?.message}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-            />
-          )}
-        />
+        <PlatePriceLine price={remakePriceOf(set)} />
         {cause === "REMAKE_EXPIRED" && (
           <BorneFields
             control={form.control}

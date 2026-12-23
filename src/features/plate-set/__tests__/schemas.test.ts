@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   costInput,
   extensionInput,
+  fullSetInput,
   remakeInput,
   settingInput,
   transferInput,
@@ -14,10 +15,11 @@ const TODAY = "2026-12-18";
 
 describe("plateSetDto (hợp đồng BE PlateSetView)", () => {
   it("parse dòng danh sách không có history / productionOrders, chi phí vắng (nhập bù)", () => {
-    const { history, productionOrders, cost, ...row } = plateSet();
+    const { history, productionOrders, cost, unitPrice, ...row } = plateSet();
     void history;
     void productionOrders;
     void cost;
+    void unitPrice;
     const parsed = plateSetPageDto.parse({
       items: [row],
       page: 0,
@@ -28,6 +30,8 @@ describe("plateSetDto (hợp đồng BE PlateSetView)", () => {
       hasPrevious: false,
     });
     expect(parsed.items[0]?.cost).toBeUndefined();
+    expect(parsed.items[0]?.unitPrice ?? null).toBeNull();
+    expect(parsed.items[0]?.remakePrice ?? null).toBeNull();
     expect(parsed.items[0]?.history).toBeUndefined();
   });
 
@@ -53,7 +57,7 @@ describe("form thao tác", () => {
   });
 
   it("làm lại: công ty chịu chỉ khi hết hạn — cần đơn / báo giá và lý do; lý do khác thì bỏ", () => {
-    const base = { cost: "3200000", borneKind: "ORDER", borneForId: "", note: "" } as const;
+    const base = { borneKind: "ORDER", borneForId: "", note: "" } as const;
     expect(
       remakeInput.safeParse({ ...base, cause: "REMAKE_EXPIRED", companyBorne: true }).success,
     ).toBe(false);
@@ -68,7 +72,6 @@ describe("form thao tác", () => {
       }),
     ).toEqual({
       cause: "REMAKE_EXPIRED",
-      cost: 3_200_000,
       companyBorne: true,
       borneForQuoteId: "q-1",
       borneForOrderId: undefined,
@@ -82,10 +85,21 @@ describe("form thao tác", () => {
     });
     expect(worn.companyBorne).toBe(false);
     expect(worn.borneForOrderId).toBeUndefined();
-    expect(
-      remakeInput.safeParse({ ...base, cause: "REMAKE_WORN", companyBorne: false, cost: "0" })
-        .success,
-    ).toBe(false);
+  });
+
+  it("làm lại, làm đủ bộ: không gửi tiền — BE lấy từ bảng giá khuôn", () => {
+    const remake = remakeInput.parse({
+      cause: "REMAKE_WORN",
+      companyBorne: false,
+      borneKind: "ORDER",
+      borneForId: "",
+      note: "",
+    });
+    expect(remake).not.toHaveProperty("cost");
+    expect(fullSetInput.parse({ cause: "REMAKE_WORN", note: "" })).toStrictEqual({
+      cause: "REMAKE_WORN",
+      note: undefined,
+    });
   });
 
   it("chuyển nơi giữ khác nơi đang giữ; sửa chi phí phải khác chi phí cũ; báo trước 1–365", () => {

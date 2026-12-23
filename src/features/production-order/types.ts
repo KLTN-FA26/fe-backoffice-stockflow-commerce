@@ -67,7 +67,6 @@ export interface EditInput extends VersionInput {
       packingRequirements?: string;
       /** Chỉ gửi khi làm khuôn mới tại đơn vị này; vắng = chuyển khuôn sang (mặc định của BE). */
       plateAction?: "TRANSFER" | "NEW_AT_PRODUCER";
-      plateCost?: number;
     }[];
   };
 }

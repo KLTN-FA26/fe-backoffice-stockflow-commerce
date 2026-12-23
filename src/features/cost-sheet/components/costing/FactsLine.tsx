@@ -2,6 +2,7 @@
 
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
+import { PLATE_WORK_LABELS } from "@/constants/labels-plate-work";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
@@ -21,7 +22,11 @@ const LINK = "text-accent-text block font-medium hover:underline";
 function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateSet"]> }) {
   return (
     <>
-      {plateSet.plateCost == null ? null : formatMoney(plateSet.plateCost, "VND")}
+      {plateSet.plateCost == null ? (
+        <span className="text-warning-ink">{PLATE_WORK_LABELS.noPrice}</span>
+      ) : (
+        formatMoney(plateSet.plateCost, "VND")
+      )}
       <span className={SUB}>
         {I.plateReuse[plateSet.plateReuse] ?? plateSet.plateReuse}
         {plateSet.holder ? ` · ${plateSet.holder.name}` : ""}

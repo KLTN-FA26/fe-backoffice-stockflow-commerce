@@ -197,7 +197,14 @@ describe("gửi duyệt → duyệt / từ chối / rút lại", () => {
       decidedByName: "Quản lý KD",
       note: "Khách lấy số lượng lớn",
     });
-    expect(approved.priceCheck).toBeNull();
+    // Frozen at the send: the plates charged, without the reason
+    expect(approved.priceCheck).toMatchObject({
+      snapshot: true,
+      needsApproval: false,
+      plateFees: [
+        { sku: XANH_SKU, reason: null, makings: [{ plateCount: 3, unitPrice: 500_000 }] },
+      ],
+    });
     // Only the seeded QT-20261203-9004 still waits
     expect(
       (await listQuotes({ page: 0, priceReview: "PENDING" })).items.map((row) => row.quoteNumber),
@@ -265,7 +272,14 @@ describe("biên của Quản lý kinh doanh (B2.3, D1) và duyệt dưới giá 
       figuresAt: "NOW",
       ready: true,
       belowCost: false,
-      plateFees: [],
+      plateFees: [
+        {
+          sku: XANH_SKU,
+          plateCost: 1_500_000,
+          zone: "AT_OR_ABOVE_SUGGESTED",
+          makings: [{ cause: "NEW_DESIGN", plateCount: 3, unitPrice: 500_000, cost: 1_500_000 }],
+        },
+      ],
     });
     expect(margins.lines).toEqual([
       expect.objectContaining({

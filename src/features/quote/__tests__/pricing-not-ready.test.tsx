@@ -1,7 +1,7 @@
 /**
  * A draft whose check is not ready (BE `requirePricingReady`) tells lines with no cost apart from plate fees that cannot
  * be decided. The payload is QT-20261218-9708 as the real backend answered it: every tier fine, the plate fee of a
- * retired set with no remake cost NOT_READY - never "Còn dòng chưa có giá vốn".
+ * retired set nobody decided to make again NOT_READY - never "Còn dòng chưa có giá vốn".
  */
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ describe("pricingNotReadyReason", () => {
   it("names the plate fee and what is missing, not a line without a cost", () => {
     expect(linesWithoutCost(check)).toBe(0);
     expect(notReadyPlateFees(check).map((fee) => fee.sku)).toEqual([SKU]);
-    expect(pricingNotReadyReason(check)).toBe(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
+    expect(pricingNotReadyReason(check)).toBe(`Phí khuôn ${SKU}: Chờ quyết làm lại`);
   });
 
   it("a line with no cost and a plate fee: both, told apart", () => {
@@ -34,7 +34,7 @@ describe("pricingNotReadyReason", () => {
       })),
     };
     expect(pricingNotReadyReason(both)).toBe(
-      `Còn dòng chưa có giá vốn · Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`,
+      `Còn dòng chưa có giá vốn · Phí khuôn ${SKU}: Chờ quyết làm lại`,
     );
   });
 
@@ -55,8 +55,8 @@ describe("the form's price check card", () => {
       />,
       "SALES_STAFF",
     );
-    expect(await screen.findByText("1 phí khuôn chưa đủ giá")).toBeVisible();
-    expect(screen.getByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`)).toBeVisible();
+    expect(await screen.findByText("1 phí khuôn còn chờ")).toBeVisible();
+    expect(screen.getByText(`Phí khuôn ${SKU}: Chờ quyết làm lại`)).toBeVisible();
     expect(screen.queryByText(/dòng chưa có giá vốn/)).toBeNull();
   });
 });

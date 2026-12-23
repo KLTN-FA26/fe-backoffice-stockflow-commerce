@@ -25,15 +25,11 @@ const E = PRODUCTION_LABELS.edit;
 
 /**
  * Another producer: the plate choice is no longer offered (the BE picks the plates again at the new producer,
- * `ProductionOrderService.plates`), so a "new plates" pick and its cost go back to the default, never left to block
- * "Lưu" with an error the hidden cell cannot show.
+ * `ProductionOrderService.plates`), so a "new plates" pick goes back to the default.
  */
 function resetPlateChoices(form: UseFormReturn<ProductionOrderEditValues>) {
   form.getValues("lines").forEach((line, index) => {
-    if (line.plateAction === "TRANSFER" && line.plateCost === "") return;
-    form.setValue(`lines.${index}.plateAction`, "TRANSFER");
-    form.setValue(`lines.${index}.plateCost`, "");
-    form.clearErrors(`lines.${index}.plateCost`);
+    if (line.plateAction !== "TRANSFER") form.setValue(`lines.${index}.plateAction`, "TRANSFER");
   });
 }
 

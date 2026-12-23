@@ -1,7 +1,9 @@
 /** Chữ hiển thị của bộ khuôn — thuần, không React. */
 
+import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { formatDate, formatNumber, formatVND } from "@/lib/format";
 
+import type { PlatePriceFacts } from "@/lib/domain/plate-work";
 import type { PlateSet, PlateSetHistoryEntry } from "./types";
 
 const ARROW = " → ";
@@ -37,6 +39,22 @@ export function historyChangeOf(entry: PlateSetHistoryEntry): string {
   return parts.join(" · ");
 }
 
+/** Note the BE writes when a set takes the listed price (`PlateSetService.takePrice`), said in Vietnamese. */
+const LIST_PRICE_NOTE = /^Plate price list: (\d+) x (\d+)$/;
+
+/** Ghi chú của một dòng lịch sử: chữ người nhập giữ nguyên, câu hệ thống ghi khi bộ nhận giá thì đọc bằng tiếng Việt. */
+export function historyNoteOf(entry: Pick<PlateSetHistoryEntry, "note">): string | null {
+  const listed = entry.note?.match(LIST_PRICE_NOTE);
+  if (!listed) return entry.note ?? null;
+  return PLATE_SET_LABELS.listPriceNote(Number(listed[1]), money(Number(listed[2])));
+}
+
 /** Chữ số cho ô tiền (`MoneyInput`) từ số tiền BE; không có → rỗng. */
 export const costDigits = (value: number | null | undefined): string =>
   value == null ? "" : String(Math.round(value));
+
+/** Tiền của lần làm lại / làm đủ bộ sắp quyết (`PlatePriceLine`); BE trước bảng giá không trả thì coi là chưa có giá. */
+export const remakePriceOf = (set: Pick<PlateSet, "remakePrice">): PlatePriceFacts => ({
+  plateCount: set.remakePrice?.plateCount ?? null,
+  unitPrice: set.remakePrice?.unitPrice ?? null,
+});

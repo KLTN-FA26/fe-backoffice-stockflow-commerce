@@ -4,10 +4,11 @@
  * carton: price, cost, floor, suggested, markup pair, layer (the mock has the company default only), margin per unit and
  * on price, zone (BELOW_COST under the cost). While the review waits the figures are of now — what approving freezes —
  * unless a break has no cost now (`ready` false, the submission's figures); approved: the approval's; else the
- * submission's. The mock has no plate sets, so `plateFees` is empty (package P5 adds them).
+ * submission's. The plate fees are of now: what the plates of each SKU cost (`mock-plate-work`).
  */
 
 import { MOCK_MARGIN_POLICY, mockBandAt } from "./mock-cost-store";
+import { mockPlateWork } from "./mock-plate-work";
 
 import type { PriceZone } from "@/constants/quote-costing";
 import type { MockPriceReview } from "./mock-quote-price-review";
@@ -58,6 +59,31 @@ const halfUp2 = (value: number) => (Math.sign(value) * Math.round(Math.abs(value
 export const anyBelowCost = (figures: readonly MockMarginFigure[]) =>
   figures.some((figure) => figure.zone === "BELOW_COST");
 
+/** BE `…Margins.PlateFee`: each plate fee against what its plates cost. */
+const marginPlateFees = (quote: MockQuote) =>
+  quote.fees
+    .filter((fee) => fee.kind === "PLATE_FEE")
+    .map((fee) => {
+      const makings = mockPlateWork(fee.sku ?? "")?.makings ?? [];
+      const plateCost =
+        makings.length === 0
+          ? null
+          : makings.reduce((sum, making) => sum + (making.amount ?? 0), 0);
+      return {
+        lineNo: quote.lines.find((line) => line.sku === fee.sku)?.lineNo ?? 1,
+        sku: fee.sku,
+        price: fee.amount,
+        plateCost,
+        zone:
+          plateCost === null || fee.amount === null
+            ? null
+            : fee.amount < plateCost
+              ? "BELOW_FLOOR"
+              : "AT_OR_ABOVE_SUGGESTED",
+        makings: makings.map(({ amount, ...making }) => ({ ...making, cost: amount })),
+      };
+    });
+
 /** BE `QuotePriceReviewMarginsResponse` for the quote's latest review. */
 export function marginsOf(quote: MockQuote, review: MockPriceReview) {
   const submitted = review.submittedFigures ?? [];
@@ -101,6 +127,6 @@ export function marginsOf(quote: MockQuote, review: MockPriceReview) {
         submittedZone: was?.zone ?? null,
       };
     }),
-    plateFees: [],
+    plateFees: marginPlateFees(quote),
   };
 }

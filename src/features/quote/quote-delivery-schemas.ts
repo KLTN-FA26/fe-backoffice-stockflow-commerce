@@ -8,10 +8,6 @@ import { z } from "zod";
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
-/** An enum read tolerantly: a value the screen does not know yet reads "UNKNOWN" instead of breaking the page. */
-export const tolerantEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
-  z.union([z.enum(values), z.string().transform((): "UNKNOWN" => "UNKNOWN")]);
-
 /**
  * The delivery address snapshot: taken from the pricing request; what the customer sees and accepts and what the order
  * gets. A book entry edited or deleted later does not move it.

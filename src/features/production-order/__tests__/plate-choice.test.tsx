@@ -54,19 +54,24 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     expect(plateChoiceOffered({ plate: PLATE, plateHolderDiffers: false })).toBe(false);
   });
 
-  it("làm khuôn mới gửi plateAction + plateCost; đổi xưởng in thì không gửi", () => {
+  it("làm khuôn mới gửi plateAction, không gửi tiền; đổi xưởng in thì không gửi", () => {
     const order = withPlates();
     const values = editValuesOf(order);
     const line = values.lines[0];
     if (!line) throw new Error("fixture");
-    values.lines[0] = { ...line, plateAction: "NEW_AT_PRODUCER", plateCost: "1500000" };
-    expect(editBodyOf(order, values).lines).toEqual([
-      { orderLineId: "ol-1", cartons: 10, plateAction: "NEW_AT_PRODUCER", plateCost: 1_500_000 },
+    values.lines[0] = { ...line, plateAction: "NEW_AT_PRODUCER" };
+    expect(editBodyOf(order, values).lines).toStrictEqual([
+      {
+        orderLineId: "ol-1",
+        cartons: 10,
+        packingRequirements: undefined,
+        plateAction: "NEW_AT_PRODUCER",
+      },
     ]);
     expect(editBodyOf(order, { ...values, producerId: "other" }).lines).toEqual([]);
   });
 
-  it("form sửa nháp: chọn làm khuôn mới, nhập chi phí → PUT kèm khuôn", async () => {
+  it("form sửa nháp: chọn làm khuôn mới, không hỏi tiền → PUT kèm khuôn", async () => {
     const user = userEvent.setup();
     const order = withPlates();
     const { put } = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
@@ -77,33 +82,24 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(P.holderDiffers)).toBeInTheDocument();
     await pickOption(user, `${P.choice} CUS-TEE-001`, PLATE_ACTION_LABELS.NEW_AT_PRODUCER);
-    expect(within(dialog).getByText(P.costCaption)).toBeInTheDocument();
     expect(within(dialog).getByText(P.companyBorne)).toBeInTheDocument();
-    await user.type(
-      within(dialog).getByRole("textbox", { name: `${P.newCost} CUS-TEE-001` }),
-      "1500000",
-    );
+    expect(within(dialog).queryByRole("textbox", { name: /chi phí/i })).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: PRODUCTION_LABELS.edit.submit }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
         `/production-orders/${order.id}`,
         expect.objectContaining({
-          lines: [
-            expect.objectContaining({
-              orderLineId: "ol-1",
-              plateAction: "NEW_AT_PRODUCER",
-              plateCost: 1_500_000,
-            }),
-          ],
+          lines: [expect.objectContaining({ orderLineId: "ol-1", plateAction: "NEW_AT_PRODUCER" })],
         }),
       ),
     );
+    expect(JSON.stringify(put.mock.calls)).not.toContain("plateCost");
   });
   it("the plate action reads as making new plates, not as a refresh", () => {
     expect(PLATE_ACTION_LABELS.NEW_AT_PRODUCER).toBe("Làm khuôn mới");
   });
 
-  it("another producer drops a costless new-plates pick: Lưu is not blocked by the hidden cell", async () => {
+  it("another producer drops the new-plates pick: the BE picks the plates again there", async () => {
     const user = userEvent.setup();
     const order = withPlates();
     const other = {
@@ -120,7 +116,7 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     const dialog = await screen.findByRole("dialog");
     await pickOption(user, `${P.choice} CUS-TEE-001`, PLATE_ACTION_LABELS.NEW_AT_PRODUCER);
     await pickOption(user, new RegExp(`^${PRODUCTION_LABELS.edit.producer}`), "IN-KHAC · In Khác");
-    expect(within(dialog).queryByText(P.costCaption)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(P.companyBorne)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: PRODUCTION_LABELS.edit.submit }));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(

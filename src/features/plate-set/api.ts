@@ -4,15 +4,15 @@
  *   GET  /plate-sets?holderId&status&expiringWithinDays&sku&customerId&page&size → PageResponse<PlateSetView>
  *   GET  /plate-sets/{id}                    → PlateSetView + history + productionOrders (404 PLATE_SET_NOT_FOUND)
  *   POST /plate-sets/{id}/extension          {version, until?, units?, note}
- *   POST /plate-sets/{id}/remake             {version, cause, cost, companyBorne, borneForQuoteId?, borneForOrderId?, note?}
- *   POST /plate-sets/{id}/full-set           {version, cause, cost, note?}
+ *   POST /plate-sets/{id}/remake             {version, cause, companyBorne, borneForQuoteId?, borneForOrderId?, note?}
+ *   POST /plate-sets/{id}/full-set           {version, cause, note?}
  *   POST /plate-sets/{id}/retirement         {version, kind, reason}
  *   POST /plate-sets/{id}/transfer           {version, producerId, note?}  (404 PRODUCER_NOT_FOUND, 409 PRODUCER_INACTIVE)
- *   PUT  /plate-sets/{id}/cost               {version, cost, reason}
+ *   PUT  /plate-sets/{id}/cost               {version, cost, reason}  (`sales-plate-prices:UPDATE`)
  *   GET|PUT /plate-settings                  {expiryNoticeDays, version}
  *
  * Mọi ghi: 409 OPTIMISTIC_LOCK khi version lệch, 409 PLATE_SET_STATE_INVALID (`details.reason`) khi trạng thái không cho.
- * Làm lại / làm đủ bộ trả bộ MỚI (khác id).
+ * Làm lại / làm đủ bộ trả bộ MỚI (khác id); tiền của nó BE lấy từ bảng giá khuôn, chưa có giá thì `cost` null.
  */
 
 import { PAGE_SIZE } from "@/constants";

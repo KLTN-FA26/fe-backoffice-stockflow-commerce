@@ -15,6 +15,12 @@ import { plateSet } from "./fixtures";
 const retired = (kind: "WORN" | "DAMAGED_OR_LOST_BY_WORKSHOP" | "OTHER" | "REPLACED") =>
   plateSet({ status: "RETIRED", retired: { kind, reason: "x", at: "2026-12-01T00:00:00Z" } });
 
+/** Điều phối thao tác khuôn; Sale Manager giữ giá; không ai có cả hai ngoài Quản trị. */
+const NONE = { update: false, price: false };
+const COORDINATOR = { update: true, price: false };
+const PRICES = { update: false, price: true };
+const ADMIN = { update: true, price: true };
+
 describe("trạng thái hiển thị", () => {
   it("đang dùng quá ngày giữ là Hết hạn; còn lại theo status", () => {
     expect(displayStatusOf(plateSet({ expired: true }))).toBe("EXPIRED");
@@ -25,15 +31,15 @@ describe("trạng thái hiển thị", () => {
 
 describe("thao tác theo trạng thái (BE PlateSet / PlateSetService)", () => {
   it("không có quyền sửa → không thao tác nào", () => {
-    expect(plateSetActionsOf(plateSet(), false)).toEqual([]);
+    expect(plateSetActionsOf(plateSet(), NONE)).toEqual([]);
   });
 
   it("đang dùng, còn hạn: gia hạn, chuyển nơi giữ, ngưng dùng — không làm lại, không sửa chi phí", () => {
-    expect(plateSetActionsOf(plateSet(), true)).toEqual(["extend", "transfer", "retire"]);
+    expect(plateSetActionsOf(plateSet(), ADMIN)).toEqual(["extend", "transfer", "retire"]);
   });
 
   it("đang dùng, hết hạn: thêm làm lại vì hết hạn", () => {
-    expect(plateSetActionsOf(plateSet({ expired: true }), true)).toEqual([
+    expect(plateSetActionsOf(plateSet({ expired: true }), ADMIN)).toEqual([
       "extend",
       "remake",
       "transfer",
@@ -43,12 +49,19 @@ describe("thao tác theo trạng thái (BE PlateSet / PlateSetService)", () => {
   });
 
   it("chưa làm: sửa chi phí, ngưng dùng", () => {
-    expect(plateSetActionsOf(plateSet({ status: "NOT_MADE" }), true)).toEqual(["cost", "retire"]);
+    expect(plateSetActionsOf(plateSet({ status: "NOT_MADE" }), ADMIN)).toEqual(["cost", "retire"]);
   });
 
   it("làm mỗi lần in: không gia hạn / chuyển / làm lại; sửa chi phí khi đang dùng", () => {
     const perRun = plateSet({ plateReuse: "PER_RUN", expired: true });
-    expect(plateSetActionsOf(perRun, true)).toEqual(["cost", "retire"]);
+    expect(plateSetActionsOf(perRun, ADMIN)).toEqual(["cost", "retire"]);
+  });
+
+  it("sửa chi phí là quyền giữ giá, các việc khác là của điều phối", () => {
+    const notMade = plateSet({ status: "NOT_MADE" });
+    expect(plateSetActionsOf(notMade, COORDINATOR)).toEqual(["retire"]);
+    expect(plateSetActionsOf(notMade, PRICES)).toEqual(["cost"]);
+    expect(plateSetActionsOf(plateSet(), PRICES)).toEqual([]);
   });
 
   it("nhập bù chưa có chi phí đang dùng: sửa chi phí được", () => {
@@ -60,8 +73,8 @@ describe("thao tác theo trạng thái (BE PlateSet / PlateSetService)", () => {
     expect(remakeCausesOf(retired("WORN"))).toEqual(["REMAKE_WORN"]);
     expect(remakeCausesOf(retired("DAMAGED_OR_LOST_BY_WORKSHOP"))).toEqual(["REMAKE_WORKSHOP"]);
     expect(remakeCausesOf(retired("OTHER"))).toEqual(["REMAKE_WORN", "REMAKE_WORKSHOP"]);
-    expect(plateSetActionsOf(retired("REPLACED"), true)).toEqual([]);
-    expect(plateSetActionsOf(retired("WORN"), true)).toEqual(["remake"]);
+    expect(plateSetActionsOf(retired("REPLACED"), ADMIN)).toEqual([]);
+    expect(plateSetActionsOf(retired("WORN"), ADMIN)).toEqual(["remake"]);
   });
 
   it("làm đủ bộ chỉ khi BE nêu người trả (base.fullSetCauses)", () => {
@@ -78,7 +91,7 @@ describe("thao tác theo trạng thái (BE PlateSet / PlateSetService)", () => {
       },
     });
     expect(fullSetCausesOf(partial)).toEqual(["REMAKE_WORN", "REMAKE_WORKSHOP"]);
-    expect(plateSetActionsOf(partial, true)).toContain("fullSet");
+    expect(plateSetActionsOf(partial, ADMIN)).toContain("fullSet");
     expect(fullSetCausesOf(plateSet())).toEqual([]);
   });
 });

@@ -83,6 +83,7 @@ export const PLATE_OPTIONS_NEW = {
   method: { code: "OFFSET", plateReuse: "REUSABLE" },
   allowed: ["NEW"],
   refused: { REUSE_PARENT: "NOT_A_REVISION", PARTIAL: "NOT_A_REVISION", PER_RUN: "KEPT_METHOD" },
+  unitPrice: 400000,
 };
 
 /** A revision whose parent SKU's set is in use: NEW, REUSE_PARENT and PARTIAL offered. */
@@ -102,20 +103,16 @@ export const PLATE_OPTIONS_REVISION = {
   },
   allowed: ["NEW", "REUSE_PARENT", "PARTIAL"],
   refused: { PER_RUN: "KEPT_METHOD" },
+  unitPrice: 400000,
 };
 
 export const plateOptionsRoute = (designId: string, options: unknown = PLATE_OPTIONS_NEW) => ({
   [`/designs/${designId}/plate-options`]: () => options,
 });
 
-/** Types the plate cost of the (already chosen) kind in `scope` — the approve dialog, or one design's row. */
-export async function fillPlateCost(
-  user: ReturnType<typeof userEvent.setup>,
-  scope: HTMLElement,
-  cost = "1200000",
-) {
-  await user.type(await within(scope).findByRole("textbox", { name: /Giá khuôn/ }), cost);
-}
+/** Waits for the plate choice of the (already chosen) kind in `scope`: the approve dialog, or one design's row. */
+export const platesShown = (scope: HTMLElement) =>
+  within(scope).findByRole("radiogroup", { name: /^Khuôn/ });
 
 /** Gõ phần đuôi vào ô SKU riêng (đã điền sẵn `<SKU quy cách>-`) và chờ BE kiểm xong. */
 export async function fillCustomerSku(

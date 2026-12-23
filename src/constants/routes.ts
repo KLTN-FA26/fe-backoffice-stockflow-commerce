@@ -209,6 +209,8 @@ export const ADMIN_ROUTES = {
   },
   /** Chính sách biên (C3, BE `MarginPolicyController` route `/admin/margin-policy`) — thay "Cài đặt giá". */
   marginPolicy: `${ADMIN_BASE}/margin-policy`,
+  /** Bảng giá khuôn (BE route resource `sales-plate-prices` → `/admin/plate-prices`). */
+  platePrices: `${ADMIN_BASE}/plate-prices`,
   /**
    * Bộ khuôn (C10, BE `PlateSetsResourceDeclaration` route `/admin/plate-sets`; link hộp thư `PLATE`:
    * `/admin/plate-sets` và `/admin/plate-sets/{plateSetId}`).
