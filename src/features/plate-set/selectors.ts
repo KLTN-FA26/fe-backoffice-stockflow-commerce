@@ -13,6 +13,12 @@ const EMPTY = "—";
 export const plateSetName = (set: Pick<PlateSet, "skus">): string =>
   set.skus.length > 0 ? set.skus.map((sku) => sku.sku).join(", ") : EMPTY;
 
+/** Nơi giữ: xưởng và kho của xưởng ("Xưởng 1 · Kho Hà Nội"); chưa ai giữ → null. */
+export const holderLabelOf = (
+  set: Pick<PlateSet, "holderWorkshopName" | "holderWarehouseName">,
+): string | null =>
+  [set.holderWorkshopName, set.holderWarehouseName].filter(Boolean).join(" · ") || null;
+
 const money = (value: number | null | undefined) => (value == null ? EMPTY : formatVND(value));
 const day = (value: string | null | undefined) => (value ? formatDate(value) : EMPTY);
 const units = (value: number | null | undefined) => (value == null ? EMPTY : formatNumber(value));
@@ -26,9 +32,7 @@ export function historyChangeOf(entry: PlateSetHistoryEntry): string {
     parts.push(pair(money(entry.costBefore), money(entry.costAfter)));
   }
   if (entry.holderBefore != null || entry.holderAfter != null) {
-    parts.push(
-      pair(entry.holderBeforeName ?? EMPTY, entry.holderAfterName ?? entry.holderAfter ?? EMPTY),
-    );
+    parts.push(pair(entry.holderBeforeName ?? EMPTY, entry.holderAfterName ?? EMPTY));
   }
   if (entry.extendedUntilBefore != null || entry.extendedUntilAfter != null) {
     parts.push(pair(day(entry.extendedUntilBefore), day(entry.extendedUntilAfter)));

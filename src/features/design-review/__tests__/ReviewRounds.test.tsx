@@ -497,7 +497,7 @@ describe("Chi tiết vòng duyệt", () => {
     const groupB = await within(dialog).findByRole("radiogroup", { name: "Khuôn — Ly B" });
     expect(within(groupB).getByRole("radio", { name: "Dùng lại khuôn cũ" })).not.toBeChecked();
     expect(
-      within(dialog).getByText(/Mã cũ CUP-12OZ-WHT-OLD · Đang dùng · Nhà in Minh Phát/),
+      within(dialog).getByText(/Mã cũ CUP-12OZ-WHT-OLD · Đang dùng · Xưởng Bình Dương/),
     ).toBeInTheDocument();
     // Ly A: the price of one plate to read, no money to type.
     expect(within(dialog).getByText("400.000 ₫ / bản")).toBeInTheDocument();

@@ -291,7 +291,6 @@ export const UI_LABELS = {
     field: {
       receiptType: "Loại phiếu",
       productionOrder: "Đơn sản xuất",
-      producer: "Xưởng in",
       warehouse: "Kho nhận",
       deliveryNote: "Phiếu giao",
       receivedAt: "Ngày nhận",

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { RECEIPT_COUNT_LABELS, RECEIPT_STATUSES, UI_LABELS } from "@/constants";
 
+import { apiHandoverReceipt, apiReceipt } from "./__fixtures__/receipt";
 import { RECEIPT_ROLE_PERMISSIONS as ROLES } from "./__fixtures__/render";
+import { toReceipt } from "./api";
 import { allowedReceiptActions, productionReceiptCreateGate, receiptCountGate } from "./lifecycle";
 
 import type { PermissionCode } from "@/lib/auth";
@@ -18,7 +20,7 @@ describe("productionReceiptCreateGate — lập phiếu theo Đơn sản xuất 
     expect(productionReceiptCreateGate(can(ROLES.warehouseManager))).toEqual({});
   });
 
-  it("NV kho (seed BE chưa cấp production-orders:READ) → hiện nút khoá kèm lý do", () => {
+  it("thiếu production-orders:READ → hiện nút khoá kèm lý do", () => {
     expect(productionReceiptCreateGate(can(ROLES.warehouseStaff))).toEqual(NO_PRODUCTION_READ);
   });
 
@@ -29,7 +31,8 @@ describe("productionReceiptCreateGate — lập phiếu theo Đơn sản xuất 
 });
 
 describe("receiptCountGate — kiểm đếm theo thùng (docs 03 §4.1 bước 2–5)", () => {
-  const draft = { status: "Draft", receiptType: "PRODUCTION" } as const;
+  const draft = { ...toReceipt(apiReceipt()), status: "Draft" } as const;
+  const handedOver = { ...toReceipt(apiHandoverReceipt()), status: "Draft" } as const;
 
   it("Draft theo Đơn sản xuất + Quản lý kho → được đếm", () => {
     expect(receiptCountGate(draft, can(ROLES.warehouseManager))).toEqual({});
@@ -39,16 +42,19 @@ describe("receiptCountGate — kiểm đếm theo thùng (docs 03 §4.1 bước 
     expect(receiptCountGate(draft, can(ROLES.warehouseStaff))).toEqual(NO_PRODUCTION_READ);
   });
 
-  it("Draft + chỉ đọc phiếu → không hiện khối kiểm đếm", () => {
+  it("phiếu bàn giao mang sẵn dòng cần đếm → đếm được dù không đọc được Đơn sản xuất", () => {
+    expect(receiptCountGate(handedOver, can(ROLES.warehouseStaff))).toEqual({});
+  });
+
+  it("Draft + chỉ đọc phiếu → không hiện khối kiểm đếm, kể cả phiếu bàn giao", () => {
     expect(receiptCountGate(draft, can(ROLES.reader))).toBeNull();
+    expect(receiptCountGate(handedOver, can(ROLES.reader))).toBeNull();
   });
 
   it.each(RECEIPT_STATUSES.filter((status) => status !== "Draft"))(
     "%s → không đếm được nữa (chỉ phiếu Draft sửa được, docs 03 §5)",
     (status) => {
-      expect(
-        receiptCountGate({ status, receiptType: "PRODUCTION" }, can(ROLES.warehouseManager)),
-      ).toBeNull();
+      expect(receiptCountGate({ ...handedOver, status }, can(ROLES.warehouseManager))).toBeNull();
     },
   );
 

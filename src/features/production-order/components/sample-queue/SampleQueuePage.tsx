@@ -6,17 +6,14 @@ import { Camera } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
-  PRODUCER_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
   SAMPLE_QUEUE_ALL,
   SAMPLE_QUEUE_LABELS,
   SAMPLE_QUEUE_TABS,
 } from "@/constants";
-import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { useProducerDirectory } from "@/lib/references/producer-options";
 
 import { isLongWait, sampleQueueAction } from "@/features/production-order/sample-queue-selectors";
 
@@ -29,39 +26,19 @@ import { SampleQueueToolbar } from "./SampleQueueToolbar";
 import { useSampleQueueState } from "./useSampleQueueState";
 
 import type { SampleQueueTab } from "@/constants";
-import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { SampleQueueItem } from "@/features/production-order/sample-queue-schemas";
 
 const Q = SAMPLE_QUEUE_LABELS;
 const ID_PREFIX = "production-sample-queue";
 
-/** Danh mục đơn vị + đơn vị đang có trên trang (danh mục chưa tải / không đọc được vẫn lọc được). */
-function producerOptions(
-  directory: readonly { id: string; code: string; name: string }[] | undefined,
-  rows: readonly SampleQueueItem[],
-): HeaderFilterOption[] {
-  const options = new Map<string, string>();
-  for (const p of directory ?? []) options.set(p.id, `${p.code} · ${p.name}`);
-  for (const row of rows)
-    if (row.producerId && !options.has(row.producerId))
-      options.set(row.producerId, row.producerName ?? row.producerId);
-  return [...options].map(([value, label]) => ({ value, label }));
-}
-
 function QueueContent() {
   const router = useRouter();
   const can = usePermissionChecker();
   const canRead = can(PRODUCTION_ORDER_PERMISSIONS.read);
-  // Đơn vị sản xuất là thông tin nội bộ (QUYET-DINH B6): cột và lọc chỉ khi có `production-dispatch:READ` (UI-only)
-  const canSeeProducer = can(PRODUCTION_DISPATCH_PERMISSIONS.read);
-  const state = useSampleQueueState(canRead, canSeeProducer);
-  const directory = useProducerDirectory(canSeeProducer && can(PRODUCER_PERMISSIONS.read));
+  const state = useSampleQueueState(canRead);
   const [acting, setActing] = useState<SampleQueueItem | null>(null);
   const action = acting ? sampleQueueAction(acting) : null;
-  const rows = state.query.data?.items ?? [];
   const columns = sampleQueueColumns({
-    // BE sends the producer's name to more readers than the filter (goods-receipts:CREATE too): show what it sent.
-    showProducer: canSeeProducer || rows.some((row) => !!row.producerName),
     canUpdate: can(PRODUCTION_ORDER_PERMISSIONS.update),
     onAction: setActing,
     // Ngăn "Tất cả" trộn mọi trạng thái: cột cho biết mỗi đơn cần việc gì
@@ -85,10 +62,7 @@ function QueueContent() {
       />
       <PageTabPanel idPrefix={ID_PREFIX} value={state.state}>
         <p className="text-ink-secondary mb-2 text-xs">{Q.tabHints[state.state]}</p>
-        <SampleQueueToolbar
-          state={state}
-          producers={canSeeProducer ? producerOptions(directory.query.data, rows) : null}
-        />
+        <SampleQueueToolbar state={state} />
         <ServerTableBody
           query={state.query}
           canRead={canRead}
@@ -128,7 +102,7 @@ function QueueContent() {
 }
 
 /**
- * "Việc mẫu in" của Điều phối sản xuất (D137): "Tất cả" (mặc định) rồi các ngăn — Cần mở vòng (đơn vị đã nhận đơn), Chờ khách duyệt (số ngày chờ,
+ * "Việc mẫu in" của Điều phối sản xuất (D137): "Tất cả" (mặc định) rồi các ngăn — Cần mở vòng (xưởng đã nhận đơn), Chờ khách duyệt (số ngày chờ,
  * quá `SAMPLE_QUEUE.longWaitDays` ngày tô vàng), Cần in lại (khách gửi trả SKU) — thứ tự dòng do BE quyết định.
  * Bấm dòng mở Đơn sản xuất ở tab mẫu; nút trên dòng mở vòng ngay. Xem chỉ cần `production-orders:READ` (như BE).
  */

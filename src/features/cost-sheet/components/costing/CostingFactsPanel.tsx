@@ -65,7 +65,7 @@ function factsOf(facts: CostingFacts): [string, ReactNode][] {
     [
       F.customer,
       <>
-        {facts.customer.name}
+        {facts.customer.name ?? DASH}
         <span className={SUB}>{facts.customer.code}</span>
       </>,
     ],
@@ -94,7 +94,7 @@ function factsOf(facts: CostingFacts): [string, ReactNode][] {
 /**
  * "Thông số tính giá" (HOP-DONG-API §4.1), read only, laid out like the request page: the frame (customer, batches,
  * dates, totals, delivery address; the coordinator's and Sales' notes below), the batches, every active warehouse with
- * its address, then each line with every active producer able to print it. Facts, not a choice: nothing is marked; the
+ * its address, then each line with every active warehouse able to print it. Facts, not a choice: nothing is marked; the
  * Accountant prices freight from these addresses outside the system. The copy is the header's "Sao chép thông số".
  */
 export function CostingFactsPanel({ facts }: { facts: CostingFacts }) {

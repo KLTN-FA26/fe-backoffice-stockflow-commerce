@@ -1,6 +1,6 @@
 /**
- * Sản xuất theo đơn bán (kltn-docs 17 §4.3, §4.12, §5.3): đơn vị sản xuất, Đơn sản xuất, vòng mẫu in, lịch sản xuất,
- * cảnh báo trễ. Giá trị enum chép nguyên văn từ BE `order/internal/domain/*` (Producer, ProductionOrderStatus,
+ * Sản xuất theo đơn bán (kltn-docs 17 §4.3, §4.12, §5.3): xưởng in của kho, Đơn sản xuất, vòng mẫu in, lịch sản xuất,
+ * cảnh báo trễ. Giá trị enum chép nguyên văn từ BE `order/internal/domain/*` (Workshop, ProductionOrderStatus,
  * ReprintReason, SampleRound.Result, DelayAlertType). Trạng thái Đơn sản xuất nằm ở `orders.ts`
  * (`PRODUCTION_ORDER_STATUSES`) vì trang đơn bán dùng trước.
  */
@@ -9,24 +9,13 @@ import type { ProductionOrderStatus } from "./orders";
 
 // ---- Enum BE --------------------------------------------------------------------------------------------------------
 
-/** BE `Producer.Channel`: EMAIL = hệ thống gửi mail, PDF = Điều phối sản xuất tự giao phiếu (docs 17 §4.3). */
-export const PRODUCER_CHANNELS = ["EMAIL", "PDF"] as const;
-export type ProducerChannel = (typeof PRODUCER_CHANNELS)[number];
+/** BE `Workshop.Status`: INACTIVE = không nhận Đơn sản xuất mới (409 WORKSHOP_INACTIVE). */
+export const WORKSHOP_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+export type WorkshopStatus = (typeof WORKSHOP_STATUSES)[number];
 
-/** BE notification message types and delivery state (production dispatch). */
-export const PRODUCTION_MAIL = {
-  sent: "production_order_sent",
-  sampleApproved: "production_order_sample_approved",
-  stopped: "production_order_stopped",
-  failed: "FAILED",
-  pending: "PENDING",
-  awaitingAcceptance: "SENT",
-  maxAttempts: 5,
-} as const;
-
-/** BE `Producer.Status`: INACTIVE = không nhận Đơn sản xuất mới (409 PRODUCER_INACTIVE). */
-export const PRODUCER_STATUSES = ["ACTIVE", "INACTIVE"] as const;
-export type ProducerStatus = (typeof PRODUCER_STATUSES)[number];
+/** BE `ProductionOrderKind`: đơn thường, bù thùng hỏng (17 §4.13), hàng giao bù của thẻ giao thiếu (17 §4.16). */
+export const PRODUCTION_ORDER_KINDS = ["STANDARD", "REPLACEMENT", "MAKE_UP"] as const;
+export type ProductionOrderKind = (typeof PRODUCTION_ORDER_KINDS)[number];
 
 /** BE `ReprintReason` (docs 17 §4.3 bước 9, BR-24): PRINT_DEFECT không tính vào số lần in mẫu miễn phí. */
 export const REPRINT_REASONS = ["PRINT_DEFECT", "CUSTOMER_CHANGE"] as const;
@@ -61,22 +50,25 @@ export const OPEN_PRODUCTION_ORDER_STATUSES = [
 
 // ---- Giới hạn (BE `@Size`, `@Min`, `@Max`) -------------------------------------------------------------------------
 
-export const PRODUCTION_LIMITS = {
-  /** `ProducerRequest.code`: 2–32 ký tự chữ / số / '-' / '_', bắt đầu bằng chữ hoặc số. */
-  producerCodeMin: 2,
-  producerCodeMax: 32,
-  producerNameMax: 200,
-  /** `ProducerRequest.address` (HOP-DONG-API 18/12 §9): bắt buộc, 1–500 ký tự. */
-  producerAddressMax: 500,
-  contactNameMax: 200,
-  contactPhoneMax: 32,
-  emailMax: 254,
-  /** Thời gian sản xuất chuẩn (ngày) — docs 17 §4.3, open-questions B44: mặc định 14, 1–365. */
+/** BE `WorkshopController.CreateRequest` / `UpdateRequest`. */
+export const WORKSHOP_LIMITS = {
+  /** 2–32 ký tự chữ / số / '-' / '_', bắt đầu bằng chữ hoặc số; BE viết hoa. */
+  codeMin: 2,
+  codeMax: 32,
+  nameMax: 200,
+  managerNameMax: 200,
+  managerPhoneMax: 32,
+  /** Ngày làm chuẩn — docs 17 §4.3, open-questions B44: mặc định 14, 1–365. */
   leadDaysMin: 1,
   leadDaysMax: 365,
   leadDaysDefault: 14,
+} as const;
+
+export const PRODUCTION_LIMITS = {
   /** Ghi chú, lý do, yêu cầu đóng gói: ≤ 500 ký tự (`ProductionOrder.TEXT_MAX`). */
   textMax: 500,
+  /** BE `ProductionHandoverRequest.note` @Size(max = 2000). */
+  handoverNoteMax: 2000,
   /** BE `SampleRounds.MEDIA_PER_UPLOAD_MAX`: tối đa 10 tệp mỗi lần. */
   mediaPerUploadMax: 10,
   /** BE sample upload: ảnh / MP4 / QuickTime / WebM, tối đa 100 MB mỗi tệp. */

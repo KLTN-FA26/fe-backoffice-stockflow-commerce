@@ -13,9 +13,11 @@ import {
   holdOutcome,
   hasCapacityWarning,
   isWarehouseLocked,
+  isWarehouseSelectable,
   quotedWarehouseMismatch,
   recommendedStockSkipped,
   shippingWarehouseControl,
+  unprintableText,
 } from "./shipping-warehouse-rules";
 import {
   shippingCoverageSchema,
@@ -26,6 +28,7 @@ import {
 import {
   apiCoverage,
   apiOption,
+  apiOptionCannotPrint,
   apiOptions,
   SHIPPING_PERMISSION_SETS,
   WH_HCM,
@@ -193,6 +196,33 @@ describe("chọn kho — kho gợi ý, xác nhận bỏ hàng có sẵn, cảnh 
     expect(quotedWarehouseMismatch(quoted, WH_HN)).toBeNull();
     expect(quotedWarehouseMismatch(quoted, "")).toBeNull();
     expect(quotedWarehouseMismatch(null, WH_HCM)).toBeNull();
+  });
+
+  it("ADR-0023: kho không in được cả đơn không bao giờ là kho gợi ý hay kho chọn sẵn, kể cả khi là kho báo giá", () => {
+    const cannot = shippingWarehouseOptionSchema.parse(apiOptionCannotPrint());
+    expect(defaultWarehouseId([first, cannot], null, WH_HN)).toBe(WH_HCM);
+    expect(defaultWarehouseId([cannot], null)).toBe("");
+    // Đầu danh sách không in được → hàng có sẵn ở đó không phải lý do để hỏi lại
+    expect(recommendedStockSkipped([cannot, first], WH_HCM)).toBeNull();
+    expect(isWarehouseSelectable(first, null)).toBe(true);
+    expect(isWarehouseSelectable(cannot, null)).toBe(false);
+    // Chọn lại chính kho đang là kho xuất: BE không từ chối
+    expect(isWarehouseSelectable(cannot, WH_HN)).toBe(true);
+  });
+
+  it("dòng không in được: SKU kèm tên cách in; không có tên thì chỉ SKU, không hiện mã", () => {
+    const nameOf = (code: string | null) => (code === "OFFSET" ? "In offset" : (code ?? ""));
+    expect(
+      unprintableText(
+        [
+          { sku: "A", printMethod: "OFFSET" },
+          { sku: "A", printMethod: "OFFSET" },
+          { sku: "B", printMethod: "SCREEN" },
+          { sku: "C", printMethod: null },
+        ],
+        nameOf,
+      ),
+    ).toBe("A (In offset), B, C");
   });
 
   it("một câu cảnh báo cho cả hai cờ sức chứa (BR-25)", () => {

@@ -63,8 +63,8 @@ describe("AssistantWorkQueue (contract §3.1)", () => {
 
   it("section failed: không số, không link, 'Không tải được phần này'", async () => {
     setup();
-    const late = await screen.findByRole("region", { name: "Lệnh sản xuất trễ" });
-    expect(within(late).getByRole("heading")).toHaveTextContent(/^Lệnh sản xuất trễ$/);
+    const late = await screen.findByRole("region", { name: "Đơn sản xuất trễ" });
+    expect(within(late).getByRole("heading")).toHaveTextContent(/^Đơn sản xuất trễ$/);
     expect(within(late).getByText("Không tải được phần này")).toBeInTheDocument();
     expect(within(late).queryByRole("link")).not.toBeInTheDocument();
   });
@@ -156,7 +156,7 @@ describe("AssistantShiftSummary — tóm tắt đầu ca trên sơ đồ kho", (
       await within(strip).findByRole("link", { name: "Đơn đang giữ 2, Cần xử lý" }),
     ).toHaveAttribute("href", "/admin/orders?status=On%20Hold");
     expect(
-      within(strip).getByText("Lệnh sản xuất trễ: Không tải được phần này"),
+      within(strip).getByText("Đơn sản xuất trễ: Không tải được phần này"),
     ).toBeInTheDocument();
     expect(within(strip).queryByRole("region", { name: "Đơn đang giữ" })).not.toBeInTheDocument();
     const call = get.mock.calls.find(([url]) => url === ASSISTANT_API.workQueue);

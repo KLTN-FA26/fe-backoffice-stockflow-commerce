@@ -34,8 +34,6 @@ export const ASSISTANT_API = {
     `${BASE}/collections/${enc(installmentId)}/reminder-draft`,
   cartonInvestigation: (lpn: string) => `${BASE}/cartons/${enc(lpn)}/investigation`,
   productionFollowUps: `${BASE}/production-follow-ups`,
-  producerMessageDraft: (productionOrderId: string) =>
-    `${BASE}/production-follow-ups/${enc(productionOrderId)}/message-draft`,
   // Giải thích lỗi (contract §4.1) và quản trị (§5)
   errorExplanation: (errorCode: string) => `${BASE}/error-explanations/${enc(errorCode)}`,
   markedAnswers: `${BASE}/feedback`,
@@ -71,7 +69,6 @@ export const ASSISTANT_PERMISSIONS = {
   collections: "payment-installments:READ",
   cartonInvestigation: "inventory-stock-packages:READ",
   productionFollowUps: "production-orders:READ",
-  producerMessageDraft: "production-orders:UPDATE",
   chatDrafts: "chat-conversations:READ",
 } as const;
 
@@ -177,7 +174,7 @@ export const ASSISTANT_PRIORITY_TONE = {
   LOW: "info",
 } as const satisfies Record<(typeof ASSISTANT_PRIORITIES)[number], string>;
 
-export const FOLLOW_UP_REASONS = ["LATE", "PRODUCER_OVERDUE", "AT_RISK", "DUE_SOON"] as const;
+export const FOLLOW_UP_REASONS = ["LATE", "PRINTING_OVERDUE", "AT_RISK", "DUE_SOON"] as const;
 export const REMINDER_TONES = ["GENTLE", "FIRM"] as const;
 
 /** BE `PriceReviewResponse.Line.flags` (`QuotePriceReview`, ADR-0021: measured by the SKU's price band, never a cost). */
@@ -259,7 +256,8 @@ export const ASSISTANT_ERROR_CODES = {
 /** Khoá localStorage (`usePageConfig`) cho sở thích cột của trang trợ lý. */
 export const ASSISTANT_STORAGE_KEYS = {
   collectionsConfig: "stockflow:admin:payment:collections:config",
-  followUpsConfig: "stockflow:admin:production-orders:follow-ups:config",
+  // v2: cột "Kho in" thay cột nhà in (ADR-0023) — cấu hình cũ sẽ giấu cột mới
+  followUpsConfig: "stockflow:admin:production-orders:follow-ups:config:v2",
   markedAnswersConfig: "stockflow:admin:assistant:feedback:config",
   usageConfig: "stockflow:admin:assistant:usage:config",
 } as const;

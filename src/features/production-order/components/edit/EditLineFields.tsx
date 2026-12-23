@@ -26,8 +26,8 @@ export function EditLineFields({
   order,
 }: {
   form: UseFormReturn<ProductionOrderEditValues>;
-  /** Bản đã đọc: khuôn của từng dòng và đơn vị sản xuất lúc mở form. */
-  order: Pick<ProductionOrder, "lines" | "producerId">;
+  /** Bản đã đọc: khuôn của từng dòng và xưởng lúc mở form. */
+  order: Pick<ProductionOrder, "lines" | "workshopId">;
 }) {
   const { fields } = useFieldArray({ control: form.control, name: "lines" });
   const lineOf = new Map(order.lines.map((line) => [line.orderLineId, line]));
@@ -97,7 +97,7 @@ export function EditLineFields({
                   form={form}
                   index={index}
                   line={lineOf.get(field.orderLineId)}
-                  originalProducerId={order.producerId ?? ""}
+                  originalWorkshopId={order.workshopId}
                 />
               </td>
             </tr>

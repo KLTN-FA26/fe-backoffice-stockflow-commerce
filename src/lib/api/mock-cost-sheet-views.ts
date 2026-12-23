@@ -189,7 +189,7 @@ export function comparisonOf(sku: string) {
         status: "IN_USE",
         expired: false,
         plateCount: 2,
-        holderName: "Nhà in demo",
+        holderName: "Xưởng Bình Dương",
         lastUsedOn: addDays(vnDay(), -40),
         unitsPrinted: 50_000,
         keepUntil: addDays(vnDay(), 140),

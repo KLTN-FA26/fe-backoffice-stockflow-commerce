@@ -25,8 +25,8 @@ import { useConfirmFeasibility } from "../../mutations";
 import type { PricingRequest } from "../../types";
 
 /**
- * §3.1 "Đáp ứng được": a note (optional, ≤ 1000) and the one primary button. 409 PRICING_REQUEST_NO_PRODUCER is shown on
- * top of the form (which methods nobody prints); the way out is "Trả lại Sale" in the header.
+ * §3.1 "Đáp ứng được": a note (optional, ≤ 1000) and the one primary button. 409 PRICING_REQUEST_NO_WAREHOUSE is shown on
+ * top of the form (no active warehouse prints every line); the way out is "Trả lại Sale" in the header.
  */
 export function FeasibilityForm({ request }: { request: PricingRequest }) {
   const router = useRouter();

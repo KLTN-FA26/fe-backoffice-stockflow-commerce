@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 
-import { GOODS_RECEIPT_PERMISSIONS, RECEIPT_STATUS, UI_LABELS } from "@/constants";
+import {
+  GOODS_RECEIPT_PERMISSIONS,
+  RECEIPT_COUNT_LABELS,
+  RECEIPT_STATUS,
+  UI_LABELS,
+} from "@/constants";
 import { useCan, usePermissionChecker } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { receiptCountGate } from "@/features/receipt/lifecycle";
 import { useGoodsReceipt } from "@/features/receipt/queries";
-import { isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
+import { isHandoverReceipt, isLegacyPurchaseReceipt } from "@/features/receipt/selectors";
 import { Alert } from "@/components/shared/Alert";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
@@ -15,6 +20,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { ReceiptCountSection } from "./count/ReceiptCountSection";
+import { HandoverTable } from "./detail/HandoverTable";
 import { ReceiptActions } from "./detail/ReceiptActions";
 import { ReceiptProfile } from "./detail/ReceiptInfo";
 import { ReceiptLinesTable } from "./detail/ReceiptLinesTable";
@@ -76,6 +82,12 @@ function ReceiptDetailBody({ id }: { id: string }) {
           onDirtyChange={setCountDirty}
           onFailedChange={setCountFailed}
         />
+        {/* Bảng kiểm đếm đã có cột Bàn giao — chỉ hiện bảng riêng khi không đếm ở đây */}
+        {!counting && isHandoverReceipt(receipt) && (
+          <DetailSection bare title={RECEIPT_COUNT_LABELS.handover.title}>
+            <HandoverTable receipt={receipt} />
+          </DetailSection>
+        )}
         {!counting && (
           <DetailSection
             bare

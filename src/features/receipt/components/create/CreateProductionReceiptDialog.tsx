@@ -46,9 +46,11 @@ function CreateForm({
     defaultValues: { productionOrderId, deliveryNote: "", note: "" },
   });
   const { errors } = form.formState;
-  // Chỉ có đúng một Đơn sản xuất nhận được hàng → chọn sẵn (R6), người dùng vẫn đổi / xoá được
+  // Chỉ có đúng một Đơn sản xuất nhận được hàng → chọn sẵn (R6), người dùng vẫn đổi / xoá được. Danh sách tải theo từng
+  // trạng thái: phải đủ mọi phần mới biết là "đúng một", nếu không phần về trước có một đơn sẽ bị chọn nhầm
   const receivable = useReceivableProductionOrders(true, warehouseId);
-  const onlyId = receivable.data.length === 1 ? receivable.data[0]?.id : undefined;
+  const allLoaded = !receivable.isPending && !receivable.isError;
+  const onlyId = allLoaded && receivable.data.length === 1 ? receivable.data[0]?.id : undefined;
   const pickedId = useWatch({ control: form.control, name: "productionOrderId" });
   const picked = receivable.data.find((order) => order.id === pickedId);
   useEffect(() => {
@@ -71,7 +73,6 @@ function CreateForm({
   return (
     <FormDialogBody
       title={L.title}
-      description={L.description}
       submitLabel={L.submit}
       canSubmit
       isPending={create.isPending}
@@ -103,14 +104,14 @@ function CreateForm({
       {/* Đơn nhiều SKU làm hộp cao quá màn hình — phần dưới ô chọn cuộn, nút Lập phiếu luôn thấy được */}
       <DialogScrollArea>
         {picked && <ProductionOrderSummary order={picked} />}
-        <CreateReceiptNoteFields form={form} producer={picked?.producerName} />
+        <CreateReceiptNoteFields form={form} />
       </DialogScrollArea>
     </FormDialogBody>
   );
 }
 
 /**
- * Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1; BE `POST /goods-receipts/production`): chọn một Đơn sản xuất
+ * Kho tự lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1; BE `POST /goods-receipts/production`): chọn một Đơn sản xuất
  * nhận được hàng (BR-01, BR-15), ghi số phiếu giao → phiếu `Draft`, rồi sang trang chi tiết để kiểm đếm theo thùng.
  */
 export function CreateProductionReceiptDialog({

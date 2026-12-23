@@ -27,7 +27,7 @@ import type { Order } from "@/lib/mock-data";
 
 /** Holder codes taken from P0's tuples (display values, not role gating: `no-role-gating.test.ts`). */
 const [SALES, COORDINATOR, ACCOUNTANT, SALES_MANAGER, CUSTOMER] = QUOTE_REQUEST_HOLDER_ROLES;
-const [, , , , , PRODUCER, WAREHOUSE, DRIVER] = ORDER_PROGRESS_PARTIES;
+const [, , , , , WAREHOUSE, DRIVER] = ORDER_PROGRESS_PARTIES;
 
 const forbidden = () => fail(403, "FORBIDDEN", "Access denied");
 const notFound = () => fail(404, "NOT_FOUND", "Resource not found");
@@ -110,7 +110,7 @@ function quoteRequestProgress(requestId: string) {
 const ORDER_STEPS = [
   ["CONTRACT", CUSTOMER],
   ["PAYMENT", CUSTOMER],
-  ["PRODUCTION", PRODUCER],
+  ["PRODUCTION", WAREHOUSE],
   ["RECEIVING", WAREHOUSE],
   ["PICKING", WAREHOUSE],
   ["CARTON_CHECK", WAREHOUSE],

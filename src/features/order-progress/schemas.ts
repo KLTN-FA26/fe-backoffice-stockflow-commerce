@@ -4,7 +4,7 @@
  * `default-property-inclusion: non_null` nên trường có thể null bị bỏ khỏi JSON → `.nullish()`; kiểu nguyên thuỷ và danh
  * sách (`late`, `lines`, `alerts`, số thùng) luôn có → bắt buộc, để BE đổi tên thì parse lỗi chứ không hiện sai.
  * Mã trạng thái / loại cảnh báo giữ là chuỗi (BE thêm mã mới không làm hỏng cả trang); màn tra nhãn và rơi về mã.
- * Không có — và không được có — đơn vị sản xuất, phiếu, sức chứa hay ghi chú nhận đơn (QUYET-DINH B6).
+ * Không có — và không được có — xưởng, phiếu, sức chứa hay ghi chú nhận đơn (QUYET-DINH B6).
  */
 
 import { z } from "zod";

@@ -52,9 +52,9 @@ export function scheduledOrderColumns(today: string): ColumnDef<ScheduledProduct
       ),
     },
     {
-      key: C.PRODUCER,
-      header: col.producer,
-      cell: (row) => <StackText main={row.producerName} sub={row.producerCode} />,
+      key: C.WORKSHOP,
+      header: col.workshop,
+      cell: (row) => <StackText main={row.workshopName} sub={row.workshopCode} />,
     },
     {
       key: C.ORDER,

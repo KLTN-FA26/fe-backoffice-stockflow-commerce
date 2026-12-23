@@ -1,5 +1,5 @@
 /**
- * `GET /production-schedule?producerId&warehouseId&from&to&alertsOnly&limit` (production-schedule:READ; Quản lý kho
+ * `GET /production-schedule?workshopId&warehouseId&from&to&alertsOnly&limit` (production-schedule:READ; Quản lý kho
  * chỉ thấy kho mình — BE lọc). Mỗi danh sách tối đa `limit` dòng (mặc định 100, tối đa 200), `truncated` báo bị cắt.
  */
 
@@ -18,7 +18,7 @@ export async function getProductionSchedule(
 ): Promise<ProductionSchedule> {
   const { data } = await api.get<unknown>(PRODUCTION_SCHEDULE_PATH, {
     params: {
-      producerId: params.producerId || undefined,
+      workshopId: params.workshopId || undefined,
       warehouseId: params.warehouseId || undefined,
       from: params.from || undefined,
       to: params.to || undefined,

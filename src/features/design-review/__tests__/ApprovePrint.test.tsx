@@ -224,7 +224,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     expect(within(panel).getByText("Dạng file in thân ly")).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        "Chữ nhật theo đường giữa thân ly — nhà in tự bẻ cong theo thân ly khi chế bản",
+        "Chữ nhật theo đường giữa thân ly — xưởng tự bẻ cong theo thân ly khi chế bản",
       ),
     ).toBeInTheDocument();
   });

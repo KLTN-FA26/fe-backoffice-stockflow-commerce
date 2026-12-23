@@ -28,23 +28,20 @@ const labelOf = (options: Option[], value: string | null, onRows: () => string |
   value ? (options.find((o) => o.value === value)?.label ?? onRows() ?? L.pickedFilter) : L.all;
 
 /**
- * Thanh tìm + cấu hình kiểu Vercel (backoffice-erp-ui A2–A4): hàng tìm chỉ có ô tìm trong trang; nút "Bộ lọc" (cột Đơn
- * vị, Kho nhận, Trạng thái — BE nhận MỘT giá trị mỗi tham số, bấm lại để bỏ) và "Ẩn hiện cột" ở đầu thanh cấu hình.
+ * Thanh tìm + cấu hình kiểu Vercel (backoffice-erp-ui A2–A4): hàng tìm chỉ có ô tìm trong trang; nút "Bộ lọc" (cột
+ * Xưởng, Kho nhận, Trạng thái — BE nhận MỘT giá trị mỗi tham số, bấm lại để bỏ) và "Ẩn hiện cột" ở đầu thanh cấu hình.
  * Không có nút lập: lập ở tab "Cần lập đơn sản xuất" (BR-05).
  */
 export function ProductionOrderToolbar({
   s,
-  producerOptions,
+  workshopOptions,
   warehouseOptions,
   columns,
-  columnKeys = PRODUCTION_ORDER_COLUMN_KEYS,
 }: {
   s: ProductionOrderListState;
-  producerOptions: Option[];
+  workshopOptions: Option[];
   warehouseOptions: Option[];
   columns: ColumnVisibility<ProductionOrderColumn>;
-  /** Cột người xem có thể có (không có `production-dispatch:READ` → không có cột đơn vị, §C-G G-2). */
-  columnKeys?: readonly ProductionOrderColumn[];
 }) {
   const panelColumn = (
     title: string,
@@ -64,7 +61,7 @@ export function ProductionOrderToolbar({
     );
   return (
     <ListToolbar<ProductionOrderStatus, never, ProductionOrderColumn>
-      {...columnToolbarProps(columns, PRODUCTION_ORDER_COLUMN_LABELS, columnKeys)}
+      {...columnToolbarProps(columns, PRODUCTION_ORDER_COLUMN_LABELS, PRODUCTION_ORDER_COLUMN_KEYS)}
       controlsIn="summary"
       statusInHeader
       search={s.q}
@@ -77,13 +74,13 @@ export function ProductionOrderToolbar({
       hasStatusFilter={s.status !== null}
       filterPanel={
         <>
-          {panelColumn(L.producerFilter, producerOptions, s.producerId, s.setProducerId)}
+          {panelColumn(L.workshopFilter, workshopOptions, s.workshopId, s.setWorkshopId)}
           {panelColumn(L.warehouseFilter, warehouseOptions, s.warehouseId, s.setWarehouseId)}
         </>
       }
-      hasPanelFilter={s.producerId !== null || s.warehouseId !== null}
+      hasPanelFilter={s.workshopId !== null || s.warehouseId !== null}
       onClearPanelFilters={() => {
-        s.setProducerId(null);
+        s.setWorkshopId(null);
         s.setWarehouseId(null);
       }}
       summaryItems={[
@@ -100,12 +97,12 @@ export function ProductionOrderToolbar({
           onClear: () => s.setStatus(null),
         },
         {
-          label: L.producerFilter,
-          value: labelOf(producerOptions, s.producerId, () =>
-            filterLabelOnRows(s.query.data?.items, { producerId: s.producerId }),
+          label: L.workshopFilter,
+          value: labelOf(workshopOptions, s.workshopId, () =>
+            filterLabelOnRows(s.query.data?.items, { workshopId: s.workshopId }),
           ),
-          active: s.producerId !== null,
-          onClear: () => s.setProducerId(null),
+          active: s.workshopId !== null,
+          onClear: () => s.setWorkshopId(null),
         },
         {
           label: L.warehouseFilter,

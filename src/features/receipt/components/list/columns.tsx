@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Eye } from "lucide-react";
 
-import { ADMIN_ROUTES, RECEIPT_COLUMNS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, RECEIPT_COLUMNS, RECEIPT_COUNT_LABELS, UI_LABELS } from "@/constants";
 import { CELL, dateCell, refCell, statusCell } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
@@ -28,10 +28,14 @@ function dateTimeCell(
   });
 }
 
-/**
- * Cột bảng phiếu nhận — chỉ field có trong BE `GoodsReceiptRowResponse`. Dòng danh sách không kèm dòng nhận nên
- * không có cột SL.
- */
+/** Số thùng của phiếu; phiếu bàn giao hiện đã đếm / đã bàn giao. */
+function cartonsText(row: GoodsReceiptRow): string {
+  return row.handedOverCartons > 0
+    ? RECEIPT_COUNT_LABELS.handover.countedOf(row.cartons, row.handedOverCartons)
+    : String(row.cartons);
+}
+
+/** Cột bảng phiếu nhận — chỉ field có trong BE `GoodsReceiptRowResponse`. */
 export function buildReceiptColumns(
   navigateToDetail: (row: GoodsReceiptRow) => void,
   /** Link chi tiết — màn Nhận hàng trong tab theo kho trỏ vào route của kho. */
@@ -66,13 +70,19 @@ export function buildReceiptColumns(
         row.productionOrderCode ? (
           <span className="inline-flex flex-col">
             <span className={CELL.ref}>{row.productionOrderCode}</span>
-            {row.producerName && (
-              <span className="text-ink-tertiary mt-0.5 text-xs">{row.producerName}</span>
+            {row.workshopName && (
+              <span className="text-ink-tertiary mt-0.5 text-xs">{row.workshopName}</span>
             )}
           </span>
         ) : (
           <span className="text-ink-tertiary">—</span>
         ),
+    },
+    {
+      key: C.CARTONS,
+      header: COLUMN_LABELS[C.CARTONS] ?? C.CARTONS,
+      align: "right",
+      cell: (row) => <span className={CELL.number}>{cartonsText(row)}</span>,
     },
     refCell<GoodsReceiptRow>(
       C.DELIVERY_NOTE,

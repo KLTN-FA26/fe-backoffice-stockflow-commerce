@@ -302,10 +302,10 @@ describe(
 
       await user.click(await orderAction("Huỷ đơn"));
       const dialog = screen.getByRole("dialog");
-      // BE PrintRunService#onOrderCancelled: LSX chưa in huỷ, đang in / gia công ngoài bị treo. Form không gửi
+      // BE SalesOrderCancellationListener: đơn sản xuất chưa in huỷ, đang in thì đóng. Form không gửi
       // phí → không được nói "tính phí sản xuất" mâu thuẫn với ghi chú hoàn toàn bộ tiền đã thu bên dưới
       const consequence = within(dialog).getByText(/Đơn đang sản xuất/);
-      expect(consequence).toHaveTextContent(/lệnh sản xuất chưa in sẽ được huỷ/);
+      expect(consequence).toHaveTextContent(/đơn sản xuất chưa in sẽ được huỷ/);
       expect(consequence).toHaveTextContent(
         /Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/,
       );

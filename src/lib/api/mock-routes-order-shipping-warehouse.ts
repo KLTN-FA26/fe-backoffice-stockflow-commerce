@@ -8,8 +8,8 @@
  *   mock-data — hai bộ id khác nhau, nên ở mock kho báo giá không nằm trong danh sách (như một kho đã ngừng hoạt động).
  * - GET /orders/:id/stock-coverage — `sales-order-shipping-warehouses:READ`: đã giữ bao nhiêu thùng theo dòng.
  * - PUT /orders/:id/shipping-warehouse {warehouseId} — `sales-order-shipping-warehouses:UPDATE`. Thứ tự kiểm như BE: quyền →
- *   body → 404 đơn → 404 WAREHOUSE_NOT_FOUND → 409 ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED (không phải đơn Confirmed) → 409
- *   ORDER_SHIPPING_WAREHOUSE_LOCKED (đã giữ hàng ở kho khác). Chọn xong giữ phần có sẵn và trả tình trạng giữ hàng.
+ *   body → 404 đơn → 404 WAREHOUSE_NOT_FOUND → 409 WAREHOUSE_CANNOT_PRINT (kho không in được mọi dòng) → 409
+ *   ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED (không phải đơn Confirmed) → 409 ORDER_SHIPPING_WAREHOUSE_LOCKED (đã giữ hàng ở kho khác). Chọn xong giữ phần có sẵn và trả tình trạng giữ hàng.
  */
 
 import { ORDER_SHIPPING_WAREHOUSE_PERMISSIONS } from "@/constants";
@@ -23,6 +23,8 @@ import {
   chosenShippingOf,
   heldCartonsTotal,
   mockCapacity,
+  mockPrinting,
+  unprintableAt,
 } from "./mock-order-shipping-warehouse";
 import { bodyOf, fail, ok, pathParams, text } from "./mock-route-utils";
 import { mockQuotedWarehouseOf } from "./mock-routes-quote-warehouse-availability";
@@ -60,6 +62,7 @@ function coverageOf(
     fullyHeld: lines.every((line) => line.shortCartons === 0),
     lines,
     batches: [],
+    cancelledProductionOrders: [],
   };
 }
 
@@ -85,6 +88,7 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
         holdsEveryLine: lacking === 0,
         availableCartons: availability.reduce((sum, a) => sum + a.availableCartons, 0),
         lines: availability,
+        ...mockPrinting(rank, lines),
         ...mockCapacity(rank, lacking),
       };
     });
@@ -121,6 +125,16 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
     const warehouses = await activeWarehouses();
     const rank = warehouses.findIndex((w) => w.warehouseId === warehouseId);
     if (rank < 0) return fail(404, "WAREHOUSE_NOT_FOUND", `No active warehouse ${warehouseId}`);
+    const current = chosenShippingOf(order.orderId);
+    // Chọn lại chính kho đang chọn không bao giờ bị từ chối (BE `ShippingWarehouseService#choose`)
+    const unprintable = unprintableAt(rank, order.lines);
+    if (current?.warehouseId !== warehouseId && unprintable.length > 0) {
+      return fail(
+        409,
+        "WAREHOUSE_CANNOT_PRINT",
+        `Warehouse ${warehouses[rank]?.code} does not print SKU ${unprintable[0]?.sku}`,
+      );
+    }
     if (order.status !== "CONFIRMED") {
       return fail(
         409,
@@ -128,7 +142,6 @@ export function registerOrderShippingWarehouseMockRoutes(): void {
         `Order ${order.orderNumber}: the shipping warehouse is chosen for a confirmed order of a contract`,
       );
     }
-    const current = chosenShippingOf(order.orderId);
     if (current && current.warehouseId !== warehouseId && heldCartonsTotal(current) > 0) {
       return fail(
         409,

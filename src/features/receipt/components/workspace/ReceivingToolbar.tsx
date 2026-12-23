@@ -26,6 +26,7 @@ export const RECEIVING_COLUMNS: readonly ReceivingColumn[] = [
   C.NUMBER,
   C.RECEIPT_TYPE,
   C.PRODUCTION_ORDER,
+  C.CARTONS,
   C.DELIVERY_NOTE,
   C.RECEIVED_AT,
   C.STATUS,

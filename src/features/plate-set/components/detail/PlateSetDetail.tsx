@@ -60,7 +60,7 @@ function PlateSetDetailContent({ id }: { id: string }) {
   );
 }
 
-/** Chi tiết bộ khuôn: dữ kiện, bộ liên quan, lệnh sản xuất đã in, lịch sử; thao tác theo trạng thái cho Điều phối / Quản trị. */
+/** Chi tiết bộ khuôn: dữ kiện, bộ liên quan, đơn sản xuất đã in, lịch sử; thao tác theo trạng thái cho Điều phối / Quản trị. */
 export function PlateSetDetail({ id }: { id: string }) {
   return (
     <PermissionBoundary permissions={[PLATE_SET_PERMISSIONS.viewPage]}>

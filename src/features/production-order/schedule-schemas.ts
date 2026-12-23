@@ -21,13 +21,9 @@ export const scheduledProductionOrderDto = z.object({
   id: z.string(),
   code: z.string(),
   status: productionOrderStatusSchema,
-  /**
-   * Đơn vị sản xuất — BE trả rỗng (bỏ khỏi JSON) cho người không có `production-dispatch:READ` (HOP-DONG-API-1 §C-G G-2,
-   * QUYET-DINH B6: Sale không được biết xưởng nào in).
-   */
-  producerId: z.string().nullish(),
-  producerCode: z.string().nullish(),
-  producerName: z.string().nullish(),
+  workshopId: z.string(),
+  workshopCode: z.string().nullish(),
+  workshopName: z.string().nullish(),
   salesOrderId: z.string(),
   orderNumber: z.string(),
   customerId: z.string().nullish(),
@@ -77,7 +73,7 @@ export type ShortDeliveryBatch = z.infer<typeof shortDeliveryBatchDto>;
 export type ProductionSchedule = z.infer<typeof productionScheduleDto>;
 
 export interface ProductionScheduleParams {
-  producerId?: string;
+  workshopId?: string;
   warehouseId?: string;
   /** "yyyy-MM-dd" — lọc theo ngày cần hàng / ngày bắt đầu cửa sổ giao. */
   from?: string;

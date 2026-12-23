@@ -51,7 +51,7 @@ const progress = {
     batch(2, {
       PRODUCTION: {
         state: "CURRENT",
-        holder: { role: "PRODUCER" },
+        holder: { role: "PRODUCTION_COORDINATOR" },
         stuckReason: "PRODUCTION_LATE",
       },
       RECEIVING: { state: "TODO" },
@@ -89,7 +89,7 @@ describe("OrderProgressTab", () => {
     const second = screen.getByRole("region", { name: "Đợt 2" });
     expect(within(second).getByText("Trễ")).toBeInTheDocument();
     expect(within(second).getByText("Sản xuất trễ")).toBeInTheDocument();
-    expect(within(second).getByText("Nhà in")).toBeInTheDocument();
+    expect(within(second).getByText("Điều phối sản xuất")).toBeInTheDocument();
   });
 
   it("an order without batches reads as one whole-order panel", async () => {

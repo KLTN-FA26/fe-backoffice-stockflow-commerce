@@ -188,7 +188,7 @@ describe("FloorGroups", () => {
     expect(screen.getByText(/Đã đếm 3\/40 thùng/)).toBeInTheDocument();
   });
 
-  it("nhà sản xuất trễ: ghi ngày hẹn xong (mốc trễ), không chỉ ngày cần hàng ở tương lai", () => {
+  it("xưởng in trễ: ghi ngày hẹn in xong (mốc trễ), không chỉ ngày cần hàng ở tương lai", () => {
     renderWithProviders(
       <FloorGroups
         floor={floorWith({
@@ -203,7 +203,7 @@ describe("FloorGroups", () => {
                 status: "IN_PRODUCTION",
                 needByDate: "2026-12-09",
                 expectedCompletionDate: "2026-11-22",
-                reason: "PRODUCER_OVERDUE",
+                reason: "PRINTING_OVERDUE",
                 daysLate: 9,
               },
             ],
@@ -212,7 +212,7 @@ describe("FloorGroups", () => {
       />,
     );
     const card = screen.getByRole("region", { name: L.sections.incomingProduction });
-    expect(within(card).getByText(/Nhà sản xuất hẹn xong 22\/11/)).toBeInTheDocument();
+    expect(within(card).getByText(/Hẹn in xong 22\/11/)).toBeInTheDocument();
     expect(within(card).getByRole("listitem").dataset.urgent).toBe("true");
   });
 });

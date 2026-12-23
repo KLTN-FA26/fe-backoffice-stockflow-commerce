@@ -45,7 +45,7 @@ export const workQueueFixture = {
     },
     {
       key: "productionOrdersLate",
-      title: "Lệnh sản xuất trễ",
+      title: "Đơn sản xuất trễ",
       severity: "WARN",
       items: [],
       failed: true,
@@ -226,7 +226,7 @@ export const followUpsFixture = {
     {
       productionOrderId: ID(60),
       code: "PO-PRD-20261115-0003",
-      producer: null,
+      warehouseCode: "HCM",
       status: "IN_PRODUCTION",
       reason: "LATE",
       expectedCompletion: "2026-11-28",

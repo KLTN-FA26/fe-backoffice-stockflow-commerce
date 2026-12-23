@@ -6,6 +6,7 @@ import {
   GOODS_RECEIPT_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   RECEIPT_COLUMNS,
+  RECEIVING_LABELS,
   UI_LABELS,
 } from "@/constants";
 import { useCan } from "@/lib/auth";
@@ -49,7 +50,7 @@ function ReceiptListContent() {
         <ListToolbar
           search={filters.q}
           onSearchChange={(v) => void filters.setQ(v)}
-          searchPlaceholder="Tìm theo số phiếu nhận (GR-…)"
+          searchPlaceholder={RECEIVING_LABELS.searchPlaceholder}
           statusOptions={STATUS_OPTIONS}
           selectedStatuses={filters.status}
           onToggleStatus={s.toggleStatus}

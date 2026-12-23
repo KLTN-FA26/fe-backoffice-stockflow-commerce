@@ -6,6 +6,7 @@ import {
   ADMIN_ROUTES,
   CARTON_PRINT_LABELS,
   PUTAWAY_TASK_PERMISSIONS,
+  RECEIPT_COUNT_LABELS,
   TOAST_MESSAGES,
   UI_LABELS,
 } from "@/constants";
@@ -15,6 +16,7 @@ import { toast } from "@/components/shared/Toast";
 import {
   HCM_ID,
   RECEIPT_ID,
+  apiHandoverReceipt,
   apiLine,
   apiPurchaseReceipt,
   apiReceipt,
@@ -57,11 +59,11 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     expect(await screen.findByRole("heading", { name: LABEL.linesDraftTitle })).toBeInTheDocument();
   });
 
-  it("hiện Đơn sản xuất, xưởng in, người nhận và tiến độ thùng của dòng", async () => {
+  it("hiện Đơn sản xuất, xưởng, người nhận và tiến độ thùng của dòng", async () => {
     renderDetail(ROLES.reader, apiReceipt({ status: "IN_PUTAWAY", lines: [apiLine()] }));
     // Mã Đơn sản xuất vừa ở thông tin phiếu vừa là lô của dòng (lô = mã Đơn sản xuất)
     expect(await screen.findAllByText("PO-HCM-0007")).toHaveLength(2);
-    expect(screen.getByText("Xưởng in Ánh Dương")).toBeInTheDocument();
+    expect(screen.getByText("Xưởng Ánh Dương")).toBeInTheDocument();
     expect(screen.getByText("Nguyễn Văn Kho")).toBeInTheDocument();
     const table = within(screen.getByRole("region", { name: LABEL.linesConfirmedTitle })).getByRole(
       "table",
@@ -110,6 +112,58 @@ describe("ReceiptDetail — phiếu theo Đơn sản xuất (docs 03 §4.1)", ()
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: LABEL.action.confirm }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/confirmation`, undefined));
+  });
+
+  describe("phiếu mở bằng bàn giao", () => {
+    const H = RECEIPT_COUNT_LABELS.handover;
+    /** Ly bàn giao 6 đếm được 2; nắp bàn giao 3 không đếm được thùng nào. */
+    const counted = (status: GoodsReceiptApiDto["status"]) => {
+      const receipt = apiHandoverReceipt({ status, lines: [apiLine()] });
+      const [cup, ...rest] = receipt.handover;
+      return { ...receipt, handover: cup ? [{ ...cup, countedCartons: 2 }, ...rest] : rest };
+    };
+    const rowsOf = (section: HTMLElement) =>
+      within(section)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) =>
+          within(row)
+            .getAllByRole("cell")
+            .map((cell) => cell.textContent),
+        );
+
+    it("đã xác nhận → bàn giao, đã đếm, thiếu của từng SKU, kể cả SKU không đếm được thùng nào", async () => {
+      renderDetail(ROLES.reader, counted("IN_PUTAWAY"));
+      const section = await screen.findByRole("region", { name: H.title });
+      expect(within(section).getByRole("columnheader", { name: H.short })).toBeInTheDocument();
+      expect(rowsOf(section)).toEqual([
+        ["CUP-PRINT-ACME-12OZ", "6", "2", "4"],
+        ["LID-PRINT-ACME-90", "3", "0", "3"],
+      ]);
+      expect(screen.getByText("Trần Điều Phối")).toBeInTheDocument();
+    });
+
+    it("còn nháp → chưa nói thiếu vì kho chưa chốt số", async () => {
+      renderDetail(ROLES.reader, counted("DRAFT"));
+      const section = await screen.findByRole("region", { name: H.title });
+      expect(within(section).queryByRole("columnheader", { name: H.short })).toBeNull();
+    });
+
+    it("xác nhận khi đếm thiếu → hộp thoại nói đã đếm bao nhiêu trên số bàn giao", async () => {
+      const user = userEvent.setup();
+      renderDetail(ROLES.warehouseStaff, counted("DRAFT"));
+      await user.click(await screen.findByRole("button", { name: LABEL.action.confirm }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent(H.confirmShort(2, 9));
+    });
+
+    it("phiếu kho tự lập → không có mục Bàn giao", async () => {
+      renderDetail(ROLES.reader, apiReceipt({ status: "IN_PUTAWAY", lines: [apiLine()] }));
+      expect(
+        await screen.findByRole("region", { name: LABEL.linesConfirmedTitle }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: H.title })).toBeNull();
+    });
   });
 
   it("mở bằng ?highlight=<id dòng> (từ toast sau khi cất thùng): dòng đó nổi, URL được dọn", async () => {

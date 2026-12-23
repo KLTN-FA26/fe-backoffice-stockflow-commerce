@@ -1,7 +1,7 @@
 /**
  * The print methods as BE `GET /print-methods` answers them (`PrintMethodResponse`), from the seed
  * `V20270410000200__product_print_methods_seed.sql`. One list for every reader in mock mode: the print method screens
- * (`features/print-method`), the producer's method choice (`?status=ACTIVE`) and the plate sets' method names
+ * (`features/print-method`), a workshop's method choice (`?status=ACTIVE`) and the plate sets' method names
  * (`lib/references/print-method-names`). No matrix cells and no usage: the seed's matrix is not mocked.
  */
 

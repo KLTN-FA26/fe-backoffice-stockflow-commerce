@@ -10,14 +10,12 @@ import { PRODUCTION_SAMPLE_API } from "@/constants";
 
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import { dispatchDto } from "@/features/production-order/dispatch-schemas";
-import { mailFailureNotices } from "@/features/production-order/mail-selectors";
 import { sampleQueuePageDto } from "@/features/production-order/sample-queue-schemas";
 import { sampleRoundsDto } from "@/features/production-order/sample-schemas";
 import { productionOrderDto } from "@/features/production-order/schemas";
 
 import { resolveMockRoute } from "./mock-adapter";
-import { MOCK_PRODUCERS, resetSampleStore } from "./mock-production-sample-store";
+import { resetSampleStore } from "./mock-production-sample-store";
 import { registerOrderActionMockRoutes } from "./mock-routes-orders-actions";
 import { registerProductionSampleMockRoutes } from "./mock-routes-production-samples";
 
@@ -116,28 +114,13 @@ describe("hàng chờ Việc mẫu in", () => {
     expect(new Set(items.map((i) => i.state)).size).toBeGreaterThan(1);
   });
 
-  it("lọc đơn vị cần production-dispatch:READ (else 403 OUT_OF_DATA_SCOPE)", async () => {
-    const producer = MOCK_PRODUCERS[1].id;
-    const filtered = await queue(`state=AWAITING_CUSTOMER&producerId=${producer}`);
-    expect(filtered.items.every((i) => i.producerId === producer)).toBe(true);
-    login("USER-SALE-01");
-    const refused = await call(
-      "GET",
-      `${PRODUCTION_SAMPLE_API.queue}?state=NEEDS_ROUND&producerId=${producer}`,
-    );
-    expect([refused.status, refused.error]).toEqual([403, "OUT_OF_DATA_SCOPE"]);
-    login("USER-ADMIN-01");
-  });
-
-  it("đơn vị in theo quyền (BE Shown): Sale không thấy mã lẫn tên; QLKD có dispatch:READ thấy cả hai", async () => {
-    login("USER-SALE-01");
-    const sale = await call("GET", `${PRODUCTION_SAMPLE_API.queue}?state=AWAITING_CUSTOMER`);
-    const saleItems = (sale.data.items ?? []) as Json[];
-    expect(saleItems.length).toBeGreaterThan(0);
-    expect(saleItems.some((i) => "producerId" in i || "producerName" in i)).toBe(false);
-    login("USER-SM-01");
-    const manager = await queue("state=AWAITING_CUSTOMER");
-    expect(manager.items.every((i) => !!i.producerId && !!i.producerName)).toBe(true);
+  it("tên xưởng ai đọc được đơn cũng thấy (BE không giấu xưởng)", async () => {
+    for (const user of ["USER-SALE-01", "USER-SM-01"]) {
+      login(user);
+      const { items } = await queue("state=AWAITING_CUSTOMER");
+      expect(items.length).toBeGreaterThan(0);
+      expect(items.every((i) => !!i.workshopId && !!i.workshopName)).toBe(true);
+    }
     login("USER-ADMIN-01");
   });
 });
@@ -245,32 +228,5 @@ describe("vòng mẫu theo SKU", () => {
       `/production-orders/${id}/sample-rounds/${first?.id ?? ""}/media/${first?.media[0]?.id ?? ""}/view-url`,
     );
     expect(String(link.data.url)).toMatch(/^data:image\/svg\+xml|^blob:/);
-  });
-});
-
-describe("nhật ký gửi mail", () => {
-  it("mailType + latest[]: mail duyệt mẫu thất bại còn tự gửi lại → banner info", async () => {
-    await queue("state=NEEDS_ROUND");
-    const dispatch = dispatchDto.parse(
-      (await call("GET", "/production-orders/PRD-SAMPLE-5/dispatch")).data,
-    );
-    expect(dispatch.latest?.map((a) => a.mailType)).toEqual(["SAMPLE_APPROVED", "SENT"]);
-    expect(mailFailureNotices(dispatch, "IN_PRODUCTION")).toEqual([
-      expect.objectContaining({ tone: "info", canResend: false }),
-    ]);
-  });
-
-  it("như BE: channel, gaveUp luôn có, theo size; thiếu production-dispatch:READ → 403", async () => {
-    await queue("state=NEEDS_ROUND");
-    const url = "/production-orders/PRD-SAMPLE-5/dispatch";
-    const raw = await call("GET", `${url}?page=0&size=1`);
-    const dispatch = dispatchDto.parse(raw.data);
-    expect(dispatch.channel).toBe("EMAIL");
-    expect("slip" in raw.data).toBe(false);
-    expect(dispatch.messages.items).toHaveLength(1);
-    expect(dispatch.latest?.every((a) => a.gaveUp === false)).toBe(true);
-    login("USER-SALE-01");
-    expect((await call("GET", url)).status).toBe(403);
-    login("USER-ADMIN-01");
   });
 });

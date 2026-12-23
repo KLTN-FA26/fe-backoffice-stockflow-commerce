@@ -13,7 +13,7 @@ import type { RequoteSource } from "@/lib/references/requote";
 
 /**
  * "Báo giá lại" on an accepted / converted quote and on an order not cancelled. Since the costing round (HOP-DONG-API §2,
- * 18/12) a repeat order is priced again from scratch: the coordinator picks producer and warehouse and accounting costs
+ * 18/12) a repeat order is priced again from scratch: the coordinator confirms it can be delivered and accounting costs
  * it, so the action opens a pricing request prefilled from the source (`GET /pricing-requests/prefill`) instead of
  * drawing a quote at the last price. UI-only gating: Backend phải re-check (`sales-pricing-requests:CREATE`).
  */

@@ -97,8 +97,8 @@ export const PLATE_SET_LABELS = {
     note: "Ghi chú",
     history: "Lịch sử",
     historyEmpty: "Chưa có lịch sử.",
-    uses: "Lệnh sản xuất đã in",
-    usesEmpty: "Chưa có lệnh sản xuất nào.",
+    uses: "Đơn sản xuất dùng khuôn",
+    usesEmpty: "Chưa có đơn sản xuất nào.",
     actionsMenu: "Thao tác khác với bộ khuôn",
     units: (n: string) => `${n} cái`,
   },
@@ -112,7 +112,7 @@ export const PLATE_SET_LABELS = {
     by: "Người làm",
   },
   usesColumn: {
-    code: "Lệnh sản xuất",
+    code: "Đơn sản xuất",
     sku: "Mã hàng",
     status: "Trạng thái",
     started: "Bắt đầu in",
@@ -150,8 +150,8 @@ export const PLATE_SET_LABELS = {
     retireTitle: "Ngưng dùng bộ khuôn",
     retireKind: "Vì sao",
     transferTitle: "Chuyển nơi giữ khuôn",
-    transferTo: "Nhà in nhận",
-    transferPick: "Chọn nhà in",
+    transferTo: "Xưởng nhận",
+    transferPick: "Chọn xưởng",
     costTitle: "Sửa chi phí khuôn",
     partialsFollow: (n: number) => `${n} bộ làm một phần sẽ theo bộ mới`,
   },
@@ -164,7 +164,7 @@ export const PLATE_SET_LABELS = {
     textMax: "Tối đa 500 ký tự",
     unitsMin: "Ít nhất 1 cái",
     untilFuture: "Chọn ngày sau hôm nay",
-    pickProducer: "Chọn nhà in",
+    pickWorkshop: "Chọn xưởng",
     pickCause: "Chọn lý do",
   },
   toast: {
@@ -185,7 +185,7 @@ export const PRODUCTION_PLATE_LABELS = {
   holderDiffers: "Khác nơi giữ",
   expired: "Hết hạn",
   keepUntil: (day: string) => `giữ đến ${day}`,
-  choice: "Khuôn ở nhà in khác",
+  choice: "Khuôn ở xưởng khác",
   companyBorne: "Công ty chịu",
   drawnPlates: (n: number) => `${n} dòng cần chọn khuôn`,
 } as const;
@@ -201,8 +201,8 @@ export const PLATE_SET_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PLATE_SET_NOT_FOUND: "Không tìm thấy bộ khuôn.",
   PLATE_SET_STATE_INVALID: "Trạng thái bộ khuôn không cho phép việc này. Dữ liệu đã được tải lại.",
   PLATE_SET_INVALID: "Thông tin bộ khuôn chưa hợp lệ.",
-  PRODUCER_NOT_FOUND: "Không tìm thấy nhà in.",
-  PRODUCER_INACTIVE: "Nhà in đã ngừng dùng — chọn nhà in khác.",
+  WORKSHOP_NOT_FOUND: "Không tìm thấy xưởng.",
+  WORKSHOP_INACTIVE: "Xưởng đã ngừng dùng — chọn xưởng khác.",
   OPTIMISTIC_LOCK: "Bộ khuôn vừa được người khác thay đổi, đã tải lại — kiểm tra rồi làm lại.",
 };
 
@@ -220,7 +220,7 @@ export const PLATE_SET_REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
     "Bộ này đã được làm lại rồi, hoặc không còn ở trạng thái làm lại với lý do này.",
   NONE: "Mã hàng chưa có bộ khuôn để in.",
   /** Không phải `reason`: chuyển nơi giữ gặp `details.clashPlateSetId`. */
-  CLASH: "Nhà in này đã giữ một bộ khuôn của mã hàng này.",
+  CLASH: "Xưởng này đã giữ một bộ khuôn của mã hàng này.",
 };
 
 /** `PLATE_SET_INVALID` → `fieldErrors[].code` theo trường (`PlateSet`, `PlateSetService.invalid`). */

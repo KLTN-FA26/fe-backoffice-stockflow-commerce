@@ -24,7 +24,7 @@ const KIND_OPTIONS = PLATE_RETIREMENT_KINDS.map((value) => ({
   label: PLATE_RETIRED_KIND_LABELS[value],
 }));
 
-/** Ngưng dùng bộ khuôn: mòn / nhà in làm hỏng hoặc mất / lý do khác, kèm lý do. */
+/** Ngưng dùng bộ khuôn: mòn / xưởng làm hỏng hoặc mất / lý do khác, kèm lý do. */
 export function RetireDialog({ set, onClose }: { set: PlateSet; onClose: () => void }) {
   const retire = useRetirePlateSet();
   const [error, setError] = useState<string | null>(null);

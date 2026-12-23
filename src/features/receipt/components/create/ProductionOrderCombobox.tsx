@@ -50,10 +50,10 @@ export function ProductionOrderCombobox({
   const [search, setSearch] = useState("");
   const orders = useReceivableProductionOrders(true, warehouseId);
   const picked = orders.data.find((order) => order.id === value);
-  // Lọc ở client (gõ mã đơn, đơn vị sản xuất hoặc SKU), chỉ hiện 10 đơn đầu + "Còn N kết quả — gõ thêm" (R1)
+  // Lọc ở client (gõ mã đơn, tên xưởng hoặc SKU), chỉ hiện 10 đơn đầu + "Còn N kết quả — gõ thêm" (R1)
   const { visible, hidden } = limitComboboxOptions(orders.data, search, (order) => [
     order.code,
-    order.producerName ?? "",
+    order.workshopName ?? "",
     ...skusOf(order),
   ]);
 
@@ -100,15 +100,15 @@ export function ProductionOrderCombobox({
               {visible.map((order) => (
                 <CommandItem
                   key={order.id}
-                  // Gõ mã đơn, đơn vị sản xuất hoặc SKU đều tìm ra đơn
-                  value={`${order.code} ${order.producerName ?? ""} ${skusOf(order).join(" ")}`}
+                  // Gõ mã đơn, tên xưởng hoặc SKU đều tìm ra đơn
+                  value={`${order.code} ${order.workshopName ?? ""} ${skusOf(order).join(" ")}`}
                   className={COMBOBOX_ITEM_CLASS}
                   onSelect={() => {
                     onChange(order.id);
                     setOpen(false);
                   }}
                 >
-                  {/* Hai tầng: mã Đơn sản xuất / đơn vị · SKU · thùng còn nhận · ngày giao dự kiến */}
+                  {/* Hai tầng: mã Đơn sản xuất / xưởng · SKU · thùng còn nhận · ngày xong dự kiến */}
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-[family-name:var(--font-mono)]">
                       {order.code}
@@ -116,7 +116,7 @@ export function ProductionOrderCombobox({
                     {/* Khoảng trắng giữa hai tầng: trình đọc màn hình đọc "mã, rồi thông tin", không dính liền */}{" "}
                     <span className="text-ink-tertiary text-xs leading-snug tabular-nums">
                       {L.optionSub({
-                        producer: order.producerName,
+                        workshop: order.workshopName,
                         skus: skusOf(order),
                         remaining: openCartonsOf(order),
                         ordered: orderedCartonsOf(order),

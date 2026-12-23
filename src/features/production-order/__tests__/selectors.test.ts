@@ -12,10 +12,19 @@ import {
 import { productionOrder } from "../__fixtures__/production-order";
 
 describe("production order selectors", () => {
-  it("cộng số thùng / đã nhập / tổng cái của các dòng", () => {
-    expect(productionOrderTotals(productionOrder())).toEqual({
+  it("cộng bốn số thùng (đặt, chờ kho đếm, đã nhập, còn phải làm) và tổng cái của các dòng", () => {
+    const order = productionOrder();
+    const [first, ...rest] = order.lines;
+    if (!first) throw new Error("fixture không có dòng");
+    const lines = [
+      { ...first, receivedCartons: 3, awaitingReceiptCartons: 5, remainingCartons: 2 },
+      ...rest,
+    ];
+    expect(productionOrderTotals({ ...order, lines })).toEqual({
       cartons: 14,
-      receivedCartons: 0,
+      awaitingReceiptCartons: 5,
+      receivedCartons: 3,
+      remainingCartons: 6,
       totalUnits: 596,
     });
   });

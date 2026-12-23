@@ -2,9 +2,10 @@
  * Mock routes — phiếu nhập theo Đơn sản xuất (docs 03 §4.1, BE `GoodsReceiptController` 4A-5, FE SCRUM-566). Chỉ
  * dùng khi USE_MOCK=true.
  *
- *   POST /goods-receipts/production       lập phiếu DRAFT (BR-01 / BR-15)
+ *   POST /goods-receipts/production       kho tự lập phiếu DRAFT (BR-01 / BR-15)
  *   PUT  /goods-receipts/{id}/lines        thay toàn bộ bản đếm theo thùng (BR-02, BR-03, BR-12, BR-13)
  *   confirmProductionReceipt               xác nhận → IN_PUTAWAY (gọi từ route xác nhận chung)
+ *   Bàn giao và rút bàn giao của Điều phối sản xuất: `mock-routes-production-handovers.ts`.
  *
  * Trả đúng hợp đồng BE: mã lỗi, HTTP status, `fieldErrors` theo `lines[i]…`. Message lỗi tiếng Anh như BE.
  */
@@ -12,11 +13,11 @@
 import { registerMockRoute } from "./mock-adapter";
 import { cartonsInStock, nextLpn } from "./mock-receipt-cartons";
 import {
+  committedCartonsOf,
   invalidReceiptTransition,
   loadReceipt,
   MOCK_RECEIPT_ACTOR,
   nextReceiptNumber,
-  productionCartonsOf,
   receiptNotFound,
   saveReceipt,
 } from "./mock-routes-goods-receipts-store";
@@ -33,12 +34,12 @@ import type { MockFieldError } from "./mock-routes-purchase-orders-store";
 const PATH = "/goods-receipts";
 
 /** BR-15 (docs 03 §6) — như BE `GoodsReceiptServiceImpl#requireReceivable`. */
-function receivable(order: MockProductionOrder): boolean {
+export function receivable(order: MockProductionOrder): boolean {
   if (order.status === "IN_PRODUCTION" || order.status === "PARTIALLY_RECEIVED") return true;
   return (order.status === "SENT" || order.status === "ACCEPTED") && !order.sampleApprovalRequired;
 }
 
-function notReceivable(order: MockProductionOrder) {
+export function notReceivable(order: MockProductionOrder) {
   return beError(
     409,
     "PRODUCTION_ORDER_NOT_RECEIVABLE",
@@ -48,8 +49,31 @@ function notReceivable(order: MockProductionOrder) {
   );
 }
 
-/** Thùng giữ chỗ trên mọi phiếu chưa huỷ khác (kể cả nháp) — BR-02 tính cả phiếu nháp. */
-const notCancelled = (status: string) => status !== "CANCELLED";
+/** Phiếu nháp rỗng của một Đơn sản xuất — kho tự lập và bàn giao cùng mở một loại phiếu. */
+export function draftProductionReceipt(order: MockProductionOrder): MockReceipt {
+  const at = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    number: nextReceiptNumber(at),
+    purchaseOrderId: null,
+    purchaseOrderNumber: null,
+    warehouseId: order.receivingWarehouseId ?? "",
+    status: "DRAFT",
+    deliveryNote: null,
+    note: null,
+    receivedAt: at,
+    receivedBy: MOCK_RECEIPT_ACTOR,
+    confirmedAt: null,
+    confirmedBy: null,
+    closedAt: null,
+    lines: [],
+    productionOrderId: order.id,
+    productionOrderCode: order.code,
+    workshopId: order.workshopId,
+    workshopCode: order.workshopCode,
+    workshopName: order.workshopName,
+  };
+}
 
 interface RawLine {
   productionOrderLineId: string;
@@ -112,7 +136,17 @@ async function countLines(receipt: MockReceipt, order: MockProductionOrder, raws
     });
     const cartons = raw.lpns.length + raw.fresh;
     if (cartons === 0) add(i, "packages", "VALIDATION_FAILED", "A line lists at least one carton");
-    const others = productionCartonsOf(orderLine.id, notCancelled, receipt.id);
+    const handover = receipt.handover ?? [];
+    const handed = handover.find((l) => l.productionOrderLineId === orderLine.id);
+    if (handover.length > 0 && cartons > (handed?.handedOverCartons ?? 0))
+      add(
+        i,
+        handed ? "packages" : "productionOrderLineId",
+        "RECEIPT_EXCEEDS_HANDOVER",
+        `${handed?.handedOverCartons ?? 0} carton(s) were handed over on this receipt, not ${cartons}`,
+      );
+    // BR-02 tính cả phiếu nháp khác
+    const others = committedCartonsOf(orderLine.id, receipt.id);
     if (others + cartons > orderLine.cartons)
       add(
         i,
@@ -220,24 +254,10 @@ export function registerProductionReceiptMockRoutes(): void {
     const order = await findMockProductionOrder(id);
     if (!order) return beError(404, "PRODUCTION_ORDER_NOT_FOUND", `No production order ${id}`);
     if (!receivable(order)) return notReceivable(order);
-    const at = new Date().toISOString();
     return saveReceipt({
-      id: crypto.randomUUID(),
-      number: nextReceiptNumber(at),
-      purchaseOrderId: null,
-      purchaseOrderNumber: null,
-      warehouseId: order.receivingWarehouseId ?? "",
-      status: "DRAFT",
+      ...draftProductionReceipt(order),
       deliveryNote: readString(body.deliveryNote) || null,
       note: readString(body.note) || null,
-      receivedAt: at,
-      receivedBy: MOCK_RECEIPT_ACTOR,
-      confirmedAt: null,
-      confirmedBy: null,
-      closedAt: null,
-      lines: [],
-      productionOrderId: order.id,
-      productionOrderCode: order.code,
     });
   });
 

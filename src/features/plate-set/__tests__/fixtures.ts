@@ -7,8 +7,8 @@ import type { PermissionCode } from "@/lib/auth";
 import type { PlateSet } from "../types";
 
 export const SET_ID = "77777777-0000-4000-8000-000000000001";
-export const PRODUCER_A = "33333333-0000-4000-8000-0000000000a1";
-export const PRODUCER_B = "33333333-0000-4000-8000-0000000000b2";
+export const WORKSHOP_A = "33333333-0000-4000-8000-0000000000a1";
+export const WORKSHOP_B = "33333333-0000-4000-8000-0000000000b2";
 
 export function plateSet(over: Partial<PlateSet> = {}): PlateSet {
   return {
@@ -23,8 +23,10 @@ export function plateSet(over: Partial<PlateSet> = {}): PlateSet {
     companyBorne: false,
     status: "IN_USE",
     expired: false,
-    holderId: PRODUCER_A,
-    holderName: "Xưởng in Bình Dương",
+    holderWorkshopId: WORKSHOP_A,
+    holderWorkshopName: "Xưởng Bình Dương",
+    holderWarehouseId: "22222222-0000-4000-8000-0000000000c1",
+    holderWarehouseName: "Kho Hồ Chí Minh",
     madeOn: "2026-09-02",
     unitsPrinted: 48_000,
     keepUntil: "2027-09-02",

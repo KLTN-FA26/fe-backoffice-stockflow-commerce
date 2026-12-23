@@ -161,7 +161,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     expect(screen.queryByRole("button", { name: "Bỏ bộ lọc" })).not.toBeInTheDocument();
   });
 
-  it("ẩn hiện cột: tắt Phiếu giao → mất cột, chip 5/6; Số phiếu khoá; X trả lại", async () => {
+  it("ẩn hiện cột: tắt Phiếu giao → mất cột, chip 6/7; Số phiếu khoá; X trả lại", async () => {
     const user = userEvent.setup();
     renderTab(ROLES.warehouseStaff);
     await screen.findByRole("link", { name: NUMBER });
@@ -175,10 +175,10 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
     expect(numberOption).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("option", { name: DELIVERY_NOTE }));
     expect(header()).not.toBeInTheDocument();
-    // Viên "Cột hiển thị 5/6" trên thanh cấu hình (nhãn + giá trị tách phần chữ)
+    // Viên "Cột hiển thị 6/7" trên thanh cấu hình (nhãn + giá trị tách phần chữ)
     expect(
       screen.getByRole("button", { name: "Xoá Cột hiển thị" }).parentElement,
-    ).toHaveTextContent("5/6");
+    ).toHaveTextContent("6/7");
     expect(
       JSON.parse(window.localStorage.getItem(STORAGE_KEYS.adminReceivingColumns) ?? "{}"),
     ).toMatchObject({ visibleColumns: expect.not.arrayContaining(["deliveryNote"]) });
@@ -242,7 +242,7 @@ describe("ReceivingList — Nhận hàng trong tab theo kho (docs 03)", () => {
       receivedFrom: "2026-10-31T17:00:00.000Z",
       receivedTo: "2026-11-15T17:00:00.000Z",
     });
-    expect(screen.getByRole("columnheader", { name: /Ngày nhận/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /Ngày lập/ })).toBeInTheDocument();
   });
 
   it("chỉ có VIEW_PAGE (thiếu READ) → không gọi API danh sách, không có toolbar", async () => {
@@ -287,7 +287,17 @@ describe("ReceivingList — Lập phiếu nhập ngay tại màn nhận hàng c�
       status: "IN_PRODUCTION",
       receivingWarehouseId: warehouseId,
       sampleApprovalRequired: false,
-      lines: [{ id: `${id}-l`, sku: "SKU-A", cartons: 5, unitsPerCarton: 10, receivedCartons: 0 }],
+      lines: [
+        {
+          id: `${id}-l`,
+          sku: "SKU-A",
+          cartons: 5,
+          unitsPerCarton: 10,
+          receivedCartons: 0,
+          awaitingReceiptCartons: 0,
+          remainingCartons: 5,
+        },
+      ],
     });
     mockReceiptApi(ROLES.warehouseManager, {
       "/goods-receipts": () => apiReceiptPage(),

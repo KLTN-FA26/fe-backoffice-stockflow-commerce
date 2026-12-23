@@ -57,10 +57,10 @@ export function hasCollectionFilters(filters: CollectionFilters): boolean {
 }
 
 export interface FollowUpFilters {
-  /** Tìm chính: mã lệnh, nhà sản xuất, đơn và khách bị ảnh hưởng. */
+  /** Tìm chính: mã lệnh, kho in, đơn và khách bị ảnh hưởng. */
   q: string;
   code: string;
-  producer: string;
+  warehouse: string;
   /** Đơn bị ảnh hưởng: mã đơn hoặc tên khách. */
   affects: string;
   reason: readonly string[];
@@ -75,9 +75,9 @@ export function filterFollowUps(
 ): FollowUpItem[] {
   return items.filter(
     (item) =>
-      anyIncludes([item.code, item.producer, ...affectedTexts(item)], filters.q) &&
+      anyIncludes([item.code, item.warehouseCode, ...affectedTexts(item)], filters.q) &&
       textIncludes(item.code, filters.code) &&
-      textIncludes(item.producer, filters.producer) &&
+      textIncludes(item.warehouseCode, filters.warehouse) &&
       anyIncludes(affectedTexts(item), filters.affects) &&
       inSet(item.reason, filters.reason),
   );
@@ -85,7 +85,7 @@ export function filterFollowUps(
 
 export function hasFollowUpFilters(filters: FollowUpFilters): boolean {
   return (
-    [filters.q, filters.code, filters.producer, filters.affects].some(
+    [filters.q, filters.code, filters.warehouse, filters.affects].some(
       (value) => value.trim() !== "",
     ) || filters.reason.length > 0
   );

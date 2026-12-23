@@ -4,7 +4,17 @@
  * chọn kho giữ phần có sẵn, kho lạ → 404, đơn không phải Đã xác nhận → 409, đổi kho sau khi đã giữ hàng → 409.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import {
   chooseShippingWarehouse,
@@ -125,6 +135,25 @@ describe("PUT /orders/:id/shipping-warehouse", () => {
     expect((await getShippingWarehouseOptions(order.orderId)).chosenWarehouseId).toBe(
       first.warehouseId,
     );
+  });
+
+  it("ADR-0023: kho không in được mọi dòng → options nói dòng nào, chọn thì 409 WAREHOUSE_CANNOT_PRINT", async () => {
+    // Kho thứ ba của mock chỉ in được dòng đầu của đơn; đơn Đã xác nhận trong mock-data có một dòng → thêm một dòng
+    const order = firstOrderWith("Confirmed");
+    const [line] = order.lines;
+    if (!line) throw new Error("đơn mock không có dòng");
+    order.lines.push({ ...line, lineId: "ORDL-TEST-2", skuId: "SKU-TEST-2" });
+    onTestFinished(() => void order.lines.pop());
+    const third = warehouseAt(2);
+    const options = await getShippingWarehouseOptions(order.orderId);
+    expect(options.warehouses.map((w) => w.printsEveryLine)).toEqual([true, true, false]);
+    expect(options.warehouses[2]?.unprintableLines.map(({ sku }) => sku)).toEqual(["SKU-TEST-2"]);
+    expect(
+      await captureError(
+        chooseShippingWarehouse({ orderId: order.orderId, warehouseId: third.warehouseId }),
+      ),
+    ).toMatchObject({ status: 409, code: "WAREHOUSE_CANNOT_PRINT" });
+    expect((await getShippingCoverage(order.orderId)).warehouseId ?? null).toBeNull();
   });
 
   it("kho không có hàng thì chọn được và chưa giữ thùng nào; sau đó đổi sang kho khác được (chưa giữ gì)", async () => {

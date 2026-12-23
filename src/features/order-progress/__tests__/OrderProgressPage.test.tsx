@@ -238,12 +238,12 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
     expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeInTheDocument();
   });
 
-  it("không bao giờ hiện thông tin xưởng: dòng có trường lạ producerName vẫn không hiện", async () => {
+  it("không bao giờ hiện thông tin xưởng: dòng có trường lạ workshopName vẫn không hiện", async () => {
     setup("SALES_STAFF", "", {
       handler: () =>
-        progressResponse([progressRow({ producerName: "In Minh Phát", producerId: "p-1" })]),
+        progressResponse([progressRow({ workshopName: "Xưởng Bình Dương", workshopId: "w-1" })]),
     });
     await screen.findByText("SO-2026-0042");
-    expect(screen.queryByText("In Minh Phát")).not.toBeInTheDocument();
+    expect(screen.queryByText("Xưởng Bình Dương")).not.toBeInTheDocument();
   });
 });

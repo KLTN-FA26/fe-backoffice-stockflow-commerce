@@ -55,18 +55,14 @@ function WaitingCell({ row }: { row: SampleQueueItem }) {
 }
 
 /**
- * Cột của "Việc mẫu in". Đơn vị sản xuất khi BE trả tên (`showProducer`): BE gửi `producerName` cho người có
- * `production-dispatch:READ` hoặc `procurement-goods-receipts:CREATE` (`ProductionOrderController.Shown`), bỏ trường
- * với người khác — cột theo dữ liệu, không đoán lại quyền.
+ * Cột của "Việc mẫu in".
  * Thao tác trực tiếp (Mở vòng 1 / Mở vòng N) chỉ khi có `production-orders:UPDATE` — UI-only, BE kiểm lại.
  */
 export function sampleQueueColumns({
-  showProducer,
   showState = false,
   canUpdate,
   onAction,
 }: {
-  showProducer: boolean;
   /** Thêm cột "Việc cần làm" (ngăn "Tất cả" trộn nhiều trạng thái). */
   showState?: boolean;
   canUpdate: boolean;
@@ -86,9 +82,7 @@ export function sampleQueueColumns({
       cell: (row) =>
         row.customerName ? <span className={CELL.name}>{row.customerName}</span> : <EmptyCell />,
     },
-    ...(showProducer
-      ? [refCell<SampleQueueItem>("producer", C.producer, (r) => r.producerName)]
-      : []),
+    refCell<SampleQueueItem>("workshop", C.workshop, (row) => row.workshopName),
     dateCell("needBy", C.needBy, (row) => row.needByDate),
     {
       key: "round",

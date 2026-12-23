@@ -8,6 +8,7 @@ import { useProductionOrderRef } from "@/lib/references/production-orders";
 import { useWarehouseAreas } from "@/lib/references/warehouse-layout";
 import { buildCountRows, countSignature } from "@/features/receipt/count-selectors";
 import { receiptCountGate } from "@/features/receipt/lifecycle";
+import { isHandoverReceipt } from "@/features/receipt/selectors";
 import { Alert } from "@/components/shared/Alert";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,10 @@ function CountBody({
   onDirtyChange: (dirty: boolean) => void;
   onFailedChange?: (failed: boolean) => void;
 }) {
-  const order = useProductionOrderRef(receipt.productionOrderId);
-  const failed = !order.isLoading && !order.data;
+  // Phiếu bàn giao mang sẵn dòng cần đếm; chỉ phiếu kho tự lập phải đọc Đơn sản xuất
+  const handedOver = isHandoverReceipt(receipt);
+  const order = useProductionOrderRef(receipt.productionOrderId, !handedOver);
+  const failed = !handedOver && !order.isLoading && !order.data;
   // Báo trang chi tiết: không dựng được form thì trang hiện lại bảng dòng đã lưu (chỗ duy nhất còn thấy số đã đếm)
   useEffect(() => onFailedChange?.(failed), [failed, onFailedChange]);
   const canReadLocations = useCan(WAREHOUSE_LOCATION_PERMISSIONS.read);
@@ -38,7 +41,7 @@ function CountBody({
   const receiving = (areas.data ?? []).filter((area) => area.type === "RECEIVING");
 
   if (order.isLoading || areas.isLoading) return <Skeleton className="h-40 w-full" />;
-  if (!order.data)
+  if (failed)
     return (
       <Alert tone="danger" title={C.loadError}>
         <Button type="button" variant="outline" size="sm" onClick={() => void order.refetch()}>
@@ -46,7 +49,7 @@ function CountBody({
         </Button>
       </Alert>
     );
-  const lines = order.data.lines;
+  const lines = order.data?.lines ?? [];
   const defaultLocation = receiving.length === 1 ? (receiving[0]?.locationCode ?? "") : "";
 
   return (
@@ -70,7 +73,7 @@ function CountBody({
         rows={buildCountRows(receipt, lines, defaultLocation)}
         rebuild={(saved) => buildCountRows(saved, lines, defaultLocation)}
         areas={receiving}
-        lot={order.data.code}
+        lot={receipt.productionOrderCode ?? ""}
         onDirtyChange={onDirtyChange}
       />
     </>
@@ -79,7 +82,7 @@ function CountBody({
 
 /**
  * Khối kiểm đếm theo thùng trên trang chi tiết phiếu (docs 03 §4.1 bước 2–5). Gate qua `receiptCountGate`: chỉ phiếu
- * theo Đơn sản xuất còn nháp và người có quyền sửa; thiếu quyền đọc Đơn sản xuất → báo lý do thay vì form.
+ * theo Đơn sản xuất còn nháp và người có quyền sửa; phiếu kho tự lập mà thiếu quyền đọc Đơn sản xuất → báo lý do.
  */
 export function ReceiptCountSection({
   receipt,
@@ -94,7 +97,7 @@ export function ReceiptCountSection({
   const gate = receiptCountGate(receipt, usePermissionChecker());
   if (!gate) return null;
   return (
-    <Section title={C.title} description={C.description}>
+    <Section title={C.title}>
       {gate.disabledReason ? (
         <Alert tone="info">{gate.disabledReason}</Alert>
       ) : (

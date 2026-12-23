@@ -99,8 +99,8 @@ export const PLATE_SET_CAUSE_LABELS = {
   PER_RUN: "Mỗi lần in",
   REMAKE_EXPIRED: "Hết hạn lưu",
   REMAKE_WORN: "Khuôn mòn",
-  REMAKE_WORKSHOP: "Lỗi nhà in",
-  REMAKE_PRODUCER: "Đổi nhà in",
+  REMAKE_WORKSHOP: "Lỗi xưởng",
+  REMAKE_PRODUCER: "Đổi xưởng",
   BACKFILL: "Bổ sung dữ liệu",
 } as const satisfies Record<PlateSetCause, string>;
 
@@ -113,7 +113,7 @@ export const PLATE_FEE_STATE_LABELS = {
 
 export const PLATE_RETIRED_KIND_LABELS = {
   WORN: "Khuôn mòn",
-  DAMAGED_OR_LOST_BY_WORKSHOP: "Nhà in làm hỏng / mất",
+  DAMAGED_OR_LOST_BY_WORKSHOP: "Xưởng làm hỏng / mất",
   OTHER: "Lý do khác",
   REPLACED: "Đã thay bộ mới",
   SKU_RETIRED: "SKU ngừng",
@@ -124,7 +124,7 @@ export const PLATE_SET_CHANGE_ACTION_LABELS = {
   COST_CORRECTED: "Sửa giá khuôn",
   MADE: "Đã làm",
   EXTENDED: "Gia hạn",
-  TRANSFERRED: "Chuyển nhà in",
+  TRANSFERRED: "Chuyển xưởng",
   RETIRED: "Ngừng dùng",
   SKU_ADDED: "Thêm SKU",
   FEE_RECORDED: "Ghi phí khuôn",
@@ -204,7 +204,6 @@ export const ORDER_PROGRESS_PARTY_LABELS = {
   ACCOUNTANT: "Kế toán",
   CUSTOMER: "Khách hàng",
   PRODUCTION_COORDINATOR: "Điều phối sản xuất",
-  PRODUCER: "Nhà in",
   WAREHOUSE: "Kho",
   DRIVER: "Tài xế",
 } as const satisfies Record<OrderProgressParty, string>;

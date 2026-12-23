@@ -10,15 +10,15 @@ import type { FollowUpFilters } from "../../selectors-lists";
 const PARSERS = {
   q: parseAsString.withDefault(""),
   code: parseAsString.withDefault(""),
-  producer: parseAsString.withDefault(""),
+  warehouse: parseAsString.withDefault(""),
   affects: parseAsString.withDefault(""),
   reason: parseAsArrayOf(parseAsString).withDefault([]),
 };
 
-const CLEARED = { q: null, code: null, producer: null, affects: null, reason: null };
+const CLEARED = { q: null, code: null, warehouse: null, affects: null, reason: null };
 
 /**
- * Bộ lọc trang "Cần đôn đốc" trên URL (state-persistence): tìm chính, lọc chữ trên header (mã lệnh, nhà sản xuất, đơn
+ * Bộ lọc trang "Cần đôn đốc" trên URL (state-persistence): tìm chính, lọc chữ trên header (mã lệnh, kho in, đơn
  * bị ảnh hưởng), lý do (chọn nhiều).
  */
 export function useFollowUpFilters() {
@@ -35,7 +35,7 @@ export function useFollowUpFilters() {
           ? filters.reason.filter((value) => value !== reason)
           : [...filters.reason, reason],
       }),
-    clearColumnSearch: () => void setFilters({ code: null, producer: null, affects: null }),
+    clearColumnSearch: () => void setFilters({ code: null, warehouse: null, affects: null }),
     reset: () => void setFilters(CLEARED),
   };
 }

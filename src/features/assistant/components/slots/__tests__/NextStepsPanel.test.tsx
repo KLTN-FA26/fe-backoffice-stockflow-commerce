@@ -58,7 +58,7 @@ describe("NextStepsPanel (contract §1.1)", () => {
     expect(within(panel).getByText("Đợt giao 2")).toBeInTheDocument();
     expect(within(panel).getByText(money(50_000_000))).toBeInTheDocument();
     // notChecked: dòng xám, không bao giờ "không có gì chặn"
-    expect(within(panel).getByText("Chưa kiểm được: Lệnh sản xuất")).toBeInTheDocument();
+    expect(within(panel).getByText("Chưa kiểm được: Đơn sản xuất")).toBeInTheDocument();
     expect(within(panel).queryByText(/không có gì chặn/i)).not.toBeInTheDocument();
     expect(within(panel).queryByText("Còn vướng mắc khác")).not.toBeInTheDocument();
   });

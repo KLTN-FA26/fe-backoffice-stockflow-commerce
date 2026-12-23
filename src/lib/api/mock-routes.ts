@@ -22,8 +22,8 @@ import {
   recordMockHistory,
 } from "./mock-product-history";
 import { fail, noContent, ok, queryOf } from "./mock-route-utils";
-import { registerProducerMockRoutes } from "./mock-routes-producers";
 import { brandStore, findMockBrand } from "./mock-routes-taxonomy-store";
+import { registerWorkshopMockRoutes } from "./mock-routes-workshops";
 import {
   createMockProductMatrix,
   deleteMockProductVariants,
@@ -299,7 +299,7 @@ export function registerAllMockRoutes(): void {
 
   registerProductTransitionRoutes();
   registerProductLifecycleRoutes();
-  registerProducerMockRoutes();
+  registerWorkshopMockRoutes();
 
   // GET /brands (+ tạo / sửa): mock-routes-taxonomy.ts
 

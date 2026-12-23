@@ -77,13 +77,15 @@ export function QueueNav({ queue }: { queue: BatchQueue }) {
 export interface DrawnOrder {
   id: string;
   code: string;
+  /** Đợt vẫn còn thiếu (đã giao một phần cho một xưởng): panel ở lại đợt đó. */
+  stillShort: boolean;
 }
 
-/** Báo đã lập đơn nháp cho đợt trước — panel đã tự sang đợt kế tiếp; link mở đơn nháp nếu muốn sửa / gửi ngay. */
+/** Báo đơn nháp vừa lập — panel đã sang đợt kế tiếp, hoặc ở lại vì đợt còn thiếu; link mở đơn nháp để sửa / gửi. */
 export function DrawnNotice({ drawn }: { drawn: DrawnOrder }) {
   return (
     <Notice tone="positive">
-      {L.drawnNotice(drawn.code)}{" "}
+      {drawn.stillShort ? L.drawnStay(drawn.code) : L.drawnNotice(drawn.code)}{" "}
       <Link
         href={ADMIN_ROUTES.productionOrders.detail(drawn.id)}
         className="text-accent-text font-medium hover:underline"

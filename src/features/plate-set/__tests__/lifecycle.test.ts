@@ -97,7 +97,7 @@ describe("thao tác theo trạng thái (BE PlateSet / PlateSetService)", () => {
 });
 
 describe("lỗi BE → câu tiếng Việt", () => {
-  it("PLATE_SET_STATE_INVALID theo details.reason, chuyển trùng nhà in theo clashPlateSetId", () => {
+  it("PLATE_SET_STATE_INVALID theo details.reason, chuyển trùng xưởng theo clashPlateSetId", () => {
     const reason = apiError(409, "PLATE_SET_STATE_INVALID", undefined, "x", {
       reason: "NO_QUOTE_BEFORE_EXPIRY",
     });

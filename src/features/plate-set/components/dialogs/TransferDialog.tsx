@@ -4,10 +4,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import { WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
-import { useProducerDirectory } from "@/lib/references/producer-options";
+import { WORKSHOP_CHOICE_LABELS } from "@/constants/labels-workshop";
+import { useCan } from "@/lib/auth";
+import { useWorkshopDirectory, workshopWithWarehouse } from "@/lib/references/workshop-options";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { WorkshopsLoadFailed } from "@/components/shared/WorkshopsLoadFailed";
 
 import { transferInput } from "../../input-schemas";
 import { useTransferPlateSet } from "../../mutations";
@@ -19,20 +23,20 @@ import type { PlateSet, TransferBody, TransferValues } from "../../types";
 
 const D = PLATE_SET_LABELS.dialog;
 
-/** Chuyển khuôn sang nhà in khác: chỉ nhà in đang dùng, khác nơi giữ hiện tại (BE 409 PRODUCER_INACTIVE). */
+/** Chuyển khuôn sang xưởng khác, của bất kỳ kho nào: chỉ xưởng đang dùng, khác xưởng đang giữ (BE 409 WORKSHOP_INACTIVE). */
 export function TransferDialog({ set, onClose }: { set: PlateSet; onClose: () => void }) {
   const transfer = useTransferPlateSet();
-  const producers = useProducerDirectory();
+  const workshops = useWorkshopDirectory(useCan(WORKSHOP_PERMISSIONS.read));
   const [error, setError] = useState<string | null>(null);
   const form = useForm<TransferValues, unknown, TransferBody>({
-    resolver: zodResolver(transferInput(set.holderId)),
+    resolver: zodResolver(transferInput(set.holderWorkshopId)),
     mode: "onChange",
-    defaultValues: { producerId: "", note: "" },
+    defaultValues: { workshopId: "", note: "" },
   });
   const { errors, isValid } = form.formState;
-  const options = producers.active
-    .filter((producer) => producer.id !== set.holderId)
-    .map((producer) => ({ value: producer.id, label: producer.name }));
+  const options = workshops.active
+    .filter((workshop) => workshop.id !== set.holderWorkshopId)
+    .map((workshop) => ({ value: workshop.id, label: workshopWithWarehouse(workshop) }));
   const submit = form.handleSubmit((body) => {
     setError(null);
     transfer.mutate(
@@ -53,22 +57,28 @@ export function TransferDialog({ set, onClose }: { set: PlateSet; onClose: () =>
         onSubmit={() => void submit()}
         onCancel={onClose}
       >
-        <Controller
-          control={form.control}
-          name="producerId"
-          render={({ field }) => (
-            <ChoiceField
-              id="plate-transfer-producer"
-              label={D.transferTo}
-              required
-              error={errors.producerId?.message}
-              value={field.value}
-              onChange={field.onChange}
-              options={options}
-              placeholder={D.transferPick}
-            />
-          )}
-        />
+        {workshops.query.isError && !workshops.query.data ? (
+          <WorkshopsLoadFailed onRetry={() => void workshops.query.refetch()} />
+        ) : (
+          <Controller
+            control={form.control}
+            name="workshopId"
+            render={({ field }) => (
+              <ChoiceField
+                id="plate-transfer-workshop"
+                label={D.transferTo}
+                required
+                error={errors.workshopId?.message}
+                value={field.value}
+                onChange={field.onChange}
+                options={options}
+                placeholder={
+                  workshops.query.isLoading ? WORKSHOP_CHOICE_LABELS.loading : D.transferPick
+                }
+              />
+            )}
+          />
+        )}
         <TextAreaField
           id="plate-transfer-note"
           label={D.note}

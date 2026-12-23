@@ -2,11 +2,12 @@
  * Kho xuất của đơn — API layer (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2–3, BR-21, BR-22):
  *
  *   GET /orders/{id}/shipping-warehouse/options — `sales-order-shipping-warehouses:READ`: các kho xếp theo gợi ý, tồn
- *       (thùng) từng dòng và sức chứa (m³) từng kho; `chosenWarehouseId` null khi Sale chưa chọn kho. Quản lý kho dùng
+ *       (thùng) từng dòng và sức chứa (m³) từng kho; `chosenWarehouseId` null khi chưa chọn kho. Quản lý kho dùng
  *       `getChosenShippingWarehouseId` để chọn sẵn kho ở hộp thoại release (BE vẫn kiểm kho khi release).
  *   GET /orders/{id}/stock-coverage — `sales-order-shipping-warehouses:READ`: đã giữ bao nhiêu thùng, theo dòng và đợt giao.
  *   PUT /orders/{id}/shipping-warehouse {warehouseId} — `sales-order-shipping-warehouses:UPDATE` (Điều phối): chọn kho và giữ
  *       phần có sẵn (nguyên thùng, không hạn); trả `Coverage`. 404 WAREHOUSE_NOT_FOUND; 409
+ *       WAREHOUSE_CANNOT_PRINT (kho không in được mọi dòng, kể cả dòng đã có sẵn hàng — ADR-0023),
  *       ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED (không phải đơn đã xác nhận / chờ hàng của hợp đồng) hoặc _LOCKED (đã giữ hàng
  *       / đã có Đơn sản xuất gửi về kho hiện tại, BR-22).
  */

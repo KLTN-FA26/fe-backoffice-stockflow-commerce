@@ -43,6 +43,8 @@ function productionOrder(id: string, code: string, status: string, sampleApprova
         cartons: 10,
         unitsPerCarton: 50,
         receivedCartons: 4,
+        awaitingReceiptCartons: 0,
+        remainingCartons: 6,
       },
     ],
   };
@@ -174,10 +176,16 @@ describe("Lập phiếu nhập theo Đơn sản xuất (docs 03 §4.1 bước 1)
 });
 
 /** Đơn tuỳ biến cho các ca chọn sẵn / dòng hai tầng (S12-1). */
-function receivable(id: string, code: string, extra: Record<string, unknown> = {}, received = 4) {
+function receivable(
+  id: string,
+  code: string,
+  extra: Record<string, unknown> = {},
+  received = 4,
+  awaiting = 0,
+) {
   return {
     ...productionOrder(id, code, "IN_PRODUCTION"),
-    producerName: "Xưởng In Ly Giấy Long Xuyên",
+    workshopName: "Xưởng Ly Giấy Long Xuyên",
     expectedCompletionDate: "2026-12-05",
     lines: [
       {
@@ -186,6 +194,8 @@ function receivable(id: string, code: string, extra: Record<string, unknown> = {
         cartons: 10,
         unitsPerCarton: 1000,
         receivedCartons: received,
+        awaitingReceiptCartons: awaiting,
+        remainingCartons: 10 - received - awaiting,
       },
     ],
     ...extra,
@@ -228,34 +238,25 @@ async function openByTyping(
 }
 
 describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)", () => {
-  it("chọn đơn → hiện hàng sẽ nhận: xưởng in, ngày giao, từng SKU thùng đặt / đã nhận / còn nhận", async () => {
+  it("chọn đơn → hiện hàng sẽ nhận: xưởng, ngày xong, từng SKU thùng đặt / đã nhận / chờ đếm / còn nhận", async () => {
     const user = userEvent.setup();
-    renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B", {}, 7)]);
+    renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B", {}, 5, 2)]);
     await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
     const box = await screen.findByRole("combobox", { name: L.productionOrder });
     expect(screen.queryByRole("region", { name: /Hàng sẽ nhận/ })).toBeNull();
     await openByTyping(user, box, "PRD-B");
     await user.click(await screen.findByRole("option", { name: /PRD-B/ }));
     const summary = await screen.findByRole("region", { name: `${L.summary.title} PRD-B` });
-    expect(within(summary).getByText("Xưởng In Ly Giấy Long Xuyên")).toBeInTheDocument();
+    expect(within(summary).getByText("Xưởng Ly Giấy Long Xuyên")).toBeInTheDocument();
     expect(within(summary).getByText("05/12/2026")).toBeInTheDocument();
-    // 10 thùng đặt, đã nhận 7 → còn 3 thùng × 1.000 = 3.000 sp
+    // 10 thùng đặt, đã nhận 5, bàn giao chờ đếm 2 → còn 3 thùng × 1.000 = 3.000 sp
     expect(within(summary).getByText("3/10 thùng · 3.000 sp")).toBeInTheDocument();
     const row = within(summary).getByRole("row", { name: /LYG12-DA1-0318800259-01/ });
     expect(
       within(row)
         .getAllByRole("cell")
         .map((c) => c.textContent),
-    ).toEqual(["LYG12-DA1-0318800259-01", "10", "7", "3", "1.000", "3.000"]);
-  });
-
-  it("không có production-dispatch:READ → BE không trả xưởng in, khối tóm tắt nói rõ là bị ẩn", async () => {
-    const user = userEvent.setup();
-    renderWith([receivable("po-1", "PRD-A", { producerName: undefined })]);
-    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
-    const summary = await screen.findByRole("region", { name: `${L.summary.title} PRD-A` });
-    expect(within(summary).getByText(L.summary.producerHidden)).toBeInTheDocument();
-    expect(screen.getByText(L.deliveryNoteHint(undefined))).toBeInTheDocument();
+    ).toEqual(["LYG12-DA1-0318800259-01", "10", "5", "2", "3", "1.000", "3.000"]);
   });
 
   it("chỉ có một Đơn sản xuất nhận được hàng → chọn sẵn, lập luôn không phải chọn lại", async () => {
@@ -273,7 +274,37 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
     );
   });
 
-  it("nhiều đơn → không chọn sẵn; mỗi dòng hai tầng: mã / đơn vị SX · SKU · thùng còn · ngày giao dự kiến", async () => {
+  it("danh sách tải làm nhiều phần: phần về trước có một đơn thì chưa chọn sẵn, vì phần sau có thể còn đơn khác", async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    const late = new Promise<void>((resolve) => (release = resolve));
+    mockReceiptApi(ROLES.warehouseManager, {
+      "/goods-receipts": () => apiReceiptPage(),
+      "/production-orders": async (params) => {
+        const { status } = params as { status: string };
+        if (status === "IN_PRODUCTION") {
+          await late;
+          return bePage([receivable("po-late", "PRD-LATE")]);
+        }
+        return bePage(
+          status === "PARTIALLY_RECEIVED"
+            ? [receivable("po-first", "PRD-FIRST", { status: "PARTIALLY_RECEIVED" })]
+            : [],
+        );
+      },
+    });
+    renderReceiptScreen(<ReceiptList />);
+    await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
+    const box = await screen.findByRole("combobox", { name: L.productionOrder });
+    await openByTyping(user, box, "PRD");
+    await screen.findByRole("option", { name: /PRD-FIRST/ });
+    release();
+    await screen.findByRole("option", { name: /PRD-LATE/ });
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("combobox", { name: L.productionOrder })).toHaveValue("");
+  });
+
+  it("nhiều đơn → không chọn sẵn; mỗi dòng hai tầng: mã / xưởng · SKU · thùng còn · ngày xong dự kiến", async () => {
     const user = userEvent.setup();
     renderWith([receivable("po-1", "PRD-A"), receivable("po-2", "PRD-B")]);
     await user.click(await screen.findByRole("button", { name: RECEIVING_LABELS.createAria }));
@@ -281,10 +312,10 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
     expect(box).toHaveValue("");
     await openByTyping(user, box, "PRD");
     const option = await screen.findByRole("option", { name: /PRD-A/ });
-    expect(option).toHaveTextContent("Xưởng In Ly Giấy Long Xuyên");
+    expect(option).toHaveTextContent("Xưởng Ly Giấy Long Xuyên");
     expect(option).toHaveTextContent("LYG12-DA1-0318800259-01");
     expect(option).toHaveTextContent("còn 6/10 thùng");
-    expect(option).toHaveTextContent(/giao dự kiến/);
+    expect(option).toHaveTextContent(/xong dự kiến/);
   });
 
   it("đơn đã nhập đủ thùng thì không còn trong danh sách", async () => {

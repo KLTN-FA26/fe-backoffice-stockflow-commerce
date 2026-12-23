@@ -35,7 +35,7 @@ export interface PlateOptionsState {
   refetch: () => unknown;
 }
 
-/** "Mã cũ X · Đang dùng · Nhà in Y · 1.200.000 ₫": the parent SKU's set the choices build on. */
+/** "Mã cũ X · Đang dùng · Xưởng Y · 1.200.000 ₫": the parent SKU's set the choices build on. */
 function parentLine(options: DesignPlateOptions): string | null {
   const parent = options.parent;
   if (!parent) return null;

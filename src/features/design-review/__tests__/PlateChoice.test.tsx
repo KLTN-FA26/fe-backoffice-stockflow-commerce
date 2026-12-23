@@ -83,7 +83,7 @@ describe("plate options and choice — schema and body", () => {
     const options = designPlateOptionsSchema.parse(PLATE_OPTIONS_NEW);
     expect(options.parent).toBeNull();
     expect(options.refused.PER_RUN).toBe("KEPT_METHOD");
-    expect(revision.parent?.plateSet?.holderName).toBe("Nhà in Minh Phát");
+    expect(revision.parent?.plateSet?.holderName).toBe("Xưởng Bình Dương");
     expect(options.unitPrice).toBe(400000);
     const { unitPrice, ...unpriced } = PLATE_OPTIONS_NEW;
     void unitPrice;

@@ -27,8 +27,8 @@ const TD = "px-3 py-2";
 
 /**
  * The Accountant's entry for one pricing request (HOP-DONG-API §4.2): ONE unit cost per line, VND per piece, freight
- * included (decision 18/12/2026: freight is priced outside the system and folded in), tied to no producer and no warehouse
- * (owner 20/12); then the validity (blank = the policy's days) and a note. The error on top, Cancel / Save in the bottom
+ * included (decision 18/12/2026: freight is priced outside the system and folded in), tied to no warehouse (owner
+ * 20/12); then the validity (blank = the policy's days) and a note. The error on top, Cancel / Save in the bottom
  * bar, as every form.
  */
 export function CostEntryForm({ facts }: { facts: CostingFacts }) {

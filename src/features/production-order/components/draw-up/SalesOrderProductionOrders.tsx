@@ -3,8 +3,6 @@
 import Link from "next/link";
 
 import { ADMIN_ROUTES, PRODUCTION_LABELS } from "@/constants";
-import { PRODUCTION_DISPATCH_PERMISSIONS } from "@/constants/permissions";
-import { useCan } from "@/lib/auth";
 import { formatNumber } from "@/lib/format";
 
 import { useProductionOrderPage } from "@/features/production-order/queries";
@@ -26,20 +24,16 @@ const muted = (text: string) => <p className="text-ink-tertiary py-2 text-sm">{t
 
 /**
  * Đơn sản xuất đã lập cho cùng đơn bán (`GET /production-orders?salesOrderId=`) — người lập thấy đơn nào đã có, đợt nào,
- * đến đâu, tránh lập trùng. `seqOf` đổi id đợt → số đợt (từ lịch giao); vắng thì để trống. Cột đơn vị sản xuất chỉ có
- * với `production-dispatch:READ` (§C-G G-2: BE bỏ tên đơn vị với người khác). UI-only — BE kiểm lại.
+ * xưởng nào, đến đâu, tránh lập trùng.
  */
 export function SalesOrderProductionOrders({
   salesOrderId,
   enabled,
-  seqOf,
 }: {
   salesOrderId: string;
   enabled: boolean;
-  seqOf: (batchId: string) => number | undefined;
 }) {
   const page = useProductionOrderPage({ salesOrderId }, { enabled });
-  const canSeeProducer = useCan(PRODUCTION_DISPATCH_PERMISSIONS.read);
   if (!enabled) return null;
   if (page.isPending) return <Skeleton className="h-16 w-full" />;
   if (page.isError) return muted(L.existingUnavailable);
@@ -59,19 +53,13 @@ export function SalesOrderProductionOrders({
       key: "batch",
       header: L.batch,
       align: "right",
-      cell: (row) => <span className={CELL.number}>{seqOf(row.deliveryBatchId) ?? ""}</span>,
+      cell: (row) => <span className={CELL.number}>{row.deliveryBatchSeq ?? ""}</span>,
     },
-    ...(canSeeProducer
-      ? [
-          {
-            key: "producer",
-            header: col.producer,
-            cell: (row: ProductionOrder) => (
-              <span className={CELL.text}>{row.producerName ?? ""}</span>
-            ),
-          },
-        ]
-      : []),
+    {
+      key: "workshop",
+      header: col.workshop,
+      cell: (row) => <span className={CELL.text}>{row.workshopName ?? ""}</span>,
+    },
     dateCell<ProductionOrder>("needBy", col.needBy, (row) => row.needByDate),
     {
       key: "cartons",

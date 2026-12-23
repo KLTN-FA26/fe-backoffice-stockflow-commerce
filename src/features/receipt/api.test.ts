@@ -52,7 +52,7 @@ describe("goods receipt API — hợp đồng BE sau 4A-9", () => {
       status: "Draft",
       receiptType: "PRODUCTION",
       productionOrderCode: "PO-HCM-0007",
-      producerName: "Xưởng in Ánh Dương",
+      workshopName: "Xưởng Ánh Dương",
     });
   });
 

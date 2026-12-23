@@ -89,7 +89,7 @@ describe("after-sales cards (D11) — read-only, words not codes", () => {
     );
   });
 
-  it("production progress: the current stage named, cartons arrived, no producer", async () => {
+  it("production progress: the current stage named, cartons arrived, no workshop", async () => {
     show(
       card("PRODUCTION_PROGRESS", "OPEN", {
         productionOrderId: "p-1",
