@@ -5,6 +5,7 @@ import { GitCompare } from "lucide-react";
 
 import { QUOTE_PERMISSIONS } from "@/constants";
 import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
+import { PLATE_WORK_LABELS } from "@/constants/labels-plate-work";
 import { PRINT_DIFFERENCE_LABELS as D } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import {
@@ -145,7 +146,7 @@ export function LinePrintComparison({
                   {set.holderName && <span className="text-ink-secondary">{set.holderName}</span>}
                   {set.keepUntil && (
                     <span className="text-ink-secondary">
-                      {PL.plate.keepUntil(formatDate(set.keepUntil))}
+                      {PLATE_WORK_LABELS.keepUntil(formatDate(set.keepUntil))}
                     </span>
                   )}
                 </li>

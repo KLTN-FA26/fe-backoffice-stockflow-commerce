@@ -35,6 +35,7 @@ import {
   CUSTOMER_HISTORY_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
+  PLATE_PRICE_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   CYCLE_COUNT_PERMISSIONS,
@@ -540,6 +541,9 @@ export const MOCK_USER_GRANTS: Record<string, readonly PermissionCode[]> = {
     ...Object.values(COST_SHEET_PERMISSIONS),
     MARGIN_POLICY_PERMISSIONS.viewPage,
     MARGIN_POLICY_PERMISSIONS.read,
+    // Bảng giá khuôn (23/12): Kế toán chỉ xem
+    PLATE_PRICE_PERMISSIONS.viewPage,
+    PLATE_PRICE_PERMISSIONS.read,
     PLATE_SET_PERMISSIONS.viewPage,
     PLATE_SET_PERMISSIONS.read,
     // HOP-DONG-API §11: Kế toán xem yêu cầu xin giá và thông số tính giá

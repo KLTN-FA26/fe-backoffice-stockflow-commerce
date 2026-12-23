@@ -1,7 +1,7 @@
 "use client";
 
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
-import { ADMIN_ROUTES, PLATE_SET_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, PLATE_PRICE_PERMISSIONS, PLATE_SET_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { usePrintMethodNames } from "@/lib/references/print-method-names";
@@ -40,7 +40,10 @@ function PlateSetDetailContent({ id }: { id: string }) {
       />
     );
   if (!set) return <PageSkeleton variant="detail" />;
-  const actions = plateSetActionsOf(set, can(PLATE_SET_PERMISSIONS.update));
+  const actions = plateSetActionsOf(set, {
+    update: can(PLATE_SET_PERMISSIONS.update),
+    price: can(PLATE_PRICE_PERMISSIONS.update),
+  });
 
   return (
     <div className="surface-soft surface-compact space-y-5">

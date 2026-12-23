@@ -18,6 +18,7 @@ import {
   initialPlateFields,
   plateChoiceIssues,
   plateChoiceOptions,
+  platePriceOf,
   toPlateChoice,
 } from "../schemas-plate";
 import {
@@ -26,11 +27,11 @@ import {
   CUSTOMER_ID,
   DESIGN_ID,
   fillCustomerSku,
-  fillPlateCost,
   PENDING_DESIGN,
   PLATE_OPTIONS_NEW,
   PLATE_OPTIONS_REVISION,
   plateOptionsRoute,
+  platesShown,
   skuCheckRoute,
   TYPED_SKU,
 } from "./fixtures";
@@ -73,7 +74,6 @@ const EXPIRED_PARENT_OPTIONS = {
 const revision = designPlateOptionsSchema.parse(PLATE_OPTIONS_REVISION);
 const fields = (patch: Partial<DesignPlateFields>): DesignPlateFields => ({
   kind: null,
-  cost: "",
   plateCount: "",
   ...patch,
 });
@@ -84,6 +84,10 @@ describe("plate options and choice — schema and body", () => {
     expect(options.parent).toBeNull();
     expect(options.refused.PER_RUN).toBe("KEPT_METHOD");
     expect(revision.parent?.plateSet?.holderName).toBe("Nhà in Minh Phát");
+    expect(options.unitPrice).toBe(400000);
+    const { unitPrice, ...unpriced } = PLATE_OPTIONS_NEW;
+    void unitPrice;
+    expect(designPlateOptionsSchema.parse(unpriced).unitPrice).toBeNull();
   });
 
   it("shows offered kinds, the parent's refusals disabled, hides kinds that do not apply", () => {
@@ -105,41 +109,43 @@ describe("plate options and choice — schema and body", () => {
     expect(initialPlateFields(undefined).kind).toBeNull();
   });
 
-  it("NEW / PER_RUN: cost required, whole and above 0", () => {
+  it("a kind is all NEW / PER_RUN / REUSE_PARENT need: no money, no plate count", () => {
     expect(plateChoiceIssues(revision, fields({}))).toEqual({ kind: "Chọn khuôn" });
-    expect(plateChoiceIssues(revision, fields({ kind: "NEW" }))).toEqual({
-      cost: "Nhập giá khuôn",
+    expect(toPlateChoice(revision, fields({ kind: "NEW", plateCount: "3" }))).toEqual({
+      kind: "NEW",
     });
-    expect(plateChoiceIssues(revision, fields({ kind: "NEW", cost: "0" }))).toEqual({
-      cost: "Giá khuôn phải lớn hơn 0",
-    });
-    expect(
-      toPlateChoice(revision, fields({ kind: "NEW", cost: "1200000", plateCount: "3" })),
-    ).toEqual({ kind: "NEW", cost: 1200000 });
     const perRun = designPlateOptionsSchema.parse(PER_RUN_OPTIONS);
-    expect(toPlateChoice(perRun, fields({ kind: "PER_RUN", cost: "450000" }))).toEqual({
-      kind: "PER_RUN",
-      cost: 450000,
-    });
-  });
-
-  it("REUSE_PARENT: no cost sent", () => {
-    expect(toPlateChoice(revision, fields({ kind: "REUSE_PARENT", cost: "5" }))).toEqual({
+    expect(toPlateChoice(perRun, fields({ kind: "PER_RUN" }))).toEqual({ kind: "PER_RUN" });
+    expect(toPlateChoice(revision, fields({ kind: "REUSE_PARENT" }))).toEqual({
       kind: "REUSE_PARENT",
     });
   });
 
-  it("PARTIAL: cost required, plate count 1-14 or empty (every plate)", () => {
-    expect(toPlateChoice(revision, fields({ kind: "PARTIAL", cost: "300000" }))).toEqual({
+  it("PARTIAL: plate count 1-14 or empty (every plate)", () => {
+    expect(toPlateChoice(revision, fields({ kind: "PARTIAL" }))).toEqual({ kind: "PARTIAL" });
+    expect(toPlateChoice(revision, fields({ kind: "PARTIAL", plateCount: "2" }))).toEqual({
       kind: "PARTIAL",
-      cost: 300000,
+      plateCount: 2,
     });
-    expect(
-      toPlateChoice(revision, fields({ kind: "PARTIAL", cost: "300000", plateCount: "2" })),
-    ).toEqual({ kind: "PARTIAL", cost: 300000, plateCount: 2 });
-    expect(
-      plateChoiceIssues(revision, fields({ kind: "PARTIAL", cost: "300000", plateCount: "15" })),
-    ).toEqual({ plateCount: "Từ 1 đến 14 khuôn" });
+    expect(plateChoiceIssues(revision, fields({ kind: "PARTIAL", plateCount: "15" }))).toEqual({
+      plateCount: "Từ 1 đến 14 khuôn",
+    });
+  });
+
+  it("the price to read: the plates of the design, for PARTIAL the count typed; none when reused", () => {
+    expect(platePriceOf(revision, fields({}), 3)).toBeNull();
+    expect(platePriceOf(revision, fields({ kind: "REUSE_PARENT" }), 3)).toBeNull();
+    const price = (patch: Partial<DesignPlateFields>, plates: number | null) =>
+      platePriceOf(revision, fields(patch), plates);
+    expect(price({ kind: "NEW" }, 3)).toEqual({ plateCount: 3, unitPrice: 400000 });
+    expect(price({ kind: "NEW" }, null)).toEqual({ plateCount: null, unitPrice: 400000 });
+    expect(price({ kind: "PARTIAL", plateCount: "2" }, 3)).toEqual({
+      plateCount: 2,
+      unitPrice: 400000,
+    });
+    // Empty = every plate; a count out of range is not counted
+    expect(price({ kind: "PARTIAL" }, 3)?.plateCount).toBe(3);
+    expect(price({ kind: "PARTIAL", plateCount: "99" }, 3)?.plateCount).toBe(3);
   });
 
   it("a kind not offered is not a choice", () => {
@@ -148,7 +154,7 @@ describe("plate options and choice — schema and body", () => {
   });
 
   it("decisionBody carries plateChoice when approving only", () => {
-    const plateChoice = { kind: "NEW" as const, cost: 1200000 };
+    const plateChoice = { kind: "NEW" as const };
     expect(
       decisionBody({
         id: DESIGN_ID,
@@ -221,7 +227,7 @@ async function openApprove(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("approve dialog — plates", () => {
-  it("a revision: cannot approve until a kind is chosen; PARTIAL sends cost and plate count", async () => {
+  it("a revision: cannot approve until a kind is chosen; PARTIAL shows its price and sends the plate count", async () => {
     const api = openDetail(PLATE_OPTIONS_REVISION, {
       [reviewUrl]: () => ({ ...PENDING_DESIGN, status: "APPROVED" }),
     });
@@ -231,10 +237,12 @@ describe("approve dialog — plates", () => {
     expect(within(dialog).getByText(/Mã cũ CUP-12OZ-WHT-OLD · Đang dùng/)).toBeInTheDocument();
     const approve = within(dialog).getByRole("button", { name: "Duyệt" });
     expect(approve).toBeDisabled();
+    expect(within(dialog).queryByText("Tiền khuôn")).toBeNull();
     await user.click(within(group).getByRole("radio", { name: "Làm một phần" }));
-    expect(approve).toBeDisabled();
-    await fillPlateCost(user, dialog, "300000");
+    expect(within(dialog).queryByRole("textbox", { name: /giá khuôn|chi phí/i })).toBeNull();
+    expect(within(dialog).getByText("400.000 ₫ / bản")).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText("Số khuôn làm lại"), "2");
+    expect(within(dialog).getByText("2 bản × 400.000 ₫ = 800.000 ₫")).toBeInTheDocument();
     await waitFor(() => expect(approve).toBeEnabled());
     await user.click(approve);
     await waitFor(() =>
@@ -242,7 +250,27 @@ describe("approve dialog — plates", () => {
         version: 7,
         approved: true,
         customerSku: TYPED_SKU,
-        plateChoice: { kind: "PARTIAL", cost: 300000, plateCount: 2 },
+        plateChoice: { kind: "PARTIAL", plateCount: 2 },
+      }),
+    );
+  });
+
+  it("no price for the method: said, and the approval still goes through", async () => {
+    const api = openDetail(
+      { ...PLATE_OPTIONS_NEW, unitPrice: undefined },
+      { [reviewUrl]: () => ({ ...PENDING_DESIGN, status: "APPROVED" }) },
+    );
+    const user = userEvent.setup();
+    const dialog = await openApprove(user);
+    await platesShown(dialog);
+    expect(within(dialog).getByText("Chưa có giá")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(reviewUrl, {
+        version: 7,
+        approved: true,
+        customerSku: TYPED_SKU,
+        plateChoice: { kind: "NEW" },
       }),
     );
   });
@@ -269,7 +297,7 @@ describe("approve dialog — plates", () => {
     });
     const user = userEvent.setup();
     const dialog = await openApprove(user);
-    await fillPlateCost(user, dialog);
+    await platesShown(dialog);
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
     expect(
       await within(dialog).findByText(

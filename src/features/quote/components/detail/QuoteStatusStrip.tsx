@@ -6,7 +6,6 @@ import { FilePlus2, FileSignature, MessageSquare, Pencil } from "lucide-react";
 import {
   ADMIN_ROUTES,
   CHAT_PERMISSIONS,
-  PLATE_SET_PERMISSIONS,
   PRICING_REQUEST_PERMISSIONS,
   QUOTE_PERMISSIONS,
   QUOTE_PRICE_APPROVAL_PERMISSIONS,
@@ -16,12 +15,10 @@ import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { useQuoteConversationId } from "@/features/quote/queries";
-import { QUOTE_FORM_PRICING_LABELS } from "@/constants/labels-quote-form-pricing";
 import {
   isExpired,
   isPriceReviewSubmitter,
   lastChangeRequest,
-  notReadyPlateFees,
   sendBlockReason,
 } from "@/features/quote/selectors";
 import { mergeAskBlock } from "@/features/quote/supplement-selectors";
@@ -30,6 +27,7 @@ import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
 import { MONO } from "../copy";
+import { usePlateFeeFixLink } from "./PlateFeeFixLink";
 import { WithdrawnText } from "./QuoteNotices";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
 import { draftNeedsPriceApproval, quoteNextStep } from "./QuoteNextStep";
@@ -76,7 +74,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const canChat = useCan(CHAT_PERMISSIONS.read);
   const canCreate = useCan(PRICING_REQUEST_PERMISSIONS.create);
   const canEdit = useCan(QUOTE_PERMISSIONS.update);
-  const canOpenPlateSets = useCan(PLATE_SET_PERMISSIONS.viewPage);
+  const plateFeeFixLink = usePlateFeeFixLink(quote);
   const meId = useAuthStore((state) => state.user?.userId ?? null);
   // Bốn mắt: người gửi duyệt không duyệt được, dù có quyền (14 BR-10)
   const canApprovePrice =
@@ -129,32 +127,16 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
       </Strip>
     );
   const blocked = draft && !quote.priceReviewPending ? sendBlockReason(quote) : null;
-  // A plate fee that cannot be decided is entered on the plate set, not on the quote: the way there for whoever may open it
-  // (`production-plate-sets:VIEW_PAGE`); one SKU opens its sets, several the list.
-  const plateSkus = draft
-    ? [...new Set(notReadyPlateFees(quote.priceCheck).map((fee) => fee.sku))]
-    : [];
-  const plateSetLink = blocked && canOpenPlateSets && plateSkus.length > 0 && (
-    <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
-      <Link
-        href={
-          plateSkus.length === 1
-            ? ADMIN_ROUTES.plateSets.ofSku(plateSkus[0] ?? "")
-            : ADMIN_ROUTES.plateSets.list
-        }
-      >
-        {QUOTE_FORM_PRICING_LABELS.send.openPlateSet}
-      </Link>
-    </Button>
-  );
-  const blockedActions = plateSetLink ? (
-    <span className="flex shrink-0 gap-2">
-      {plateSetLink}
-      {editLink}
-    </span>
-  ) : (
-    editLink
-  );
+  // A plate fee that cannot be decided is settled elsewhere (the plate price list, the plate set), not on the quote.
+  const blockedActions =
+    blocked && plateFeeFixLink ? (
+      <span className="flex shrink-0 gap-2">
+        {plateFeeFixLink}
+        {editLink}
+      </span>
+    ) : (
+      editLink
+    );
   // Bản nháp sửa: ý khách là lý do đang sửa, nên đứng đầu dải; lý do chưa gửi được (nếu có) nối ngay dưới.
   const reason = draft && !hasPriceReviewNotice(quote);
   // Flow audit §3.3: nháp Sale thu hồi — lý do thu hồi thay cho ý khách cũ.

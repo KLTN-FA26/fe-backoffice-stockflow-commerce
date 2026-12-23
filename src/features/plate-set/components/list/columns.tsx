@@ -33,6 +33,7 @@ export const PLATE_SET_COLUMN_KEYS = [
   "fee",
   "keepUntil",
   "units",
+  "unitPrice",
   "cost",
   "actions",
 ] as const;
@@ -75,12 +76,25 @@ export function buildPlateSetColumns(
       ),
     },
     {
+      key: "unitPrice",
+      header: col.unitPrice,
+      align: "right",
+      cell: (row) =>
+        row.unitPrice == null ? (
+          <EmptyCell />
+        ) : (
+          <span className={CELL.number}>{formatVND(row.unitPrice)}</span>
+        ),
+    },
+    {
       key: "cost",
       header: col.cost,
       align: "right",
       cell: (row) =>
         row.cost == null ? (
-          <EmptyCell />
+          <span className="text-warning-ink text-[0.8125rem] whitespace-nowrap">
+            {L.detail.noCost}
+          </span>
         ) : (
           <span className={CELL.number}>{formatVND(row.cost)}</span>
         ),

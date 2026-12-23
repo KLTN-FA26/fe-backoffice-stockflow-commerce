@@ -1,6 +1,6 @@
 /**
  * Plate fees on the quote form by the BE's plate fee check (ADR-0021, `QuoteResponse.priceCheck.plateFees`): REQUIRED
- * keeps the amount box with its floor (labelled "Sàn", never cost) and the plate set's facts; REFUSED shows a read-only
+ * keeps the amount box with its floor (labelled "Sàn", never cost) and the plates to make; REFUSED shows a read-only
  * row and the save no longer sends the fee the BE would refuse (400 `fees[i].sku`).
  */
 import { configure, screen, waitFor } from "@testing-library/react";
@@ -36,6 +36,16 @@ const plateCheck = (over: Record<string, unknown>) => ({
   verdict: "AT_OR_ABOVE_SUGGESTED",
   needsApproval: false,
   plateStatus: "NOT_MADE",
+  totalPlates: 3,
+  makings: [
+    {
+      plateSetId: "77777777-0000-4000-8000-000000000007",
+      cause: "NEW_DESIGN",
+      plateCount: 3,
+      unitPrice: 500_000,
+      amount: 1_500_000,
+    },
+  ],
   ...over,
 });
 const quoteWith = (check: Record<string, unknown>) => ({
@@ -70,16 +80,45 @@ function renderEdit(quote: object) {
 }
 
 describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
-  it("REQUIRED: ô tiền, sàn của khuôn, quyết định và tình trạng bộ khuôn", async () => {
+  it("REQUIRED: ô tiền, phần việc khuôn, sàn; không nhắc lại quyết định và tình trạng", async () => {
     renderEdit(quoteWith(plateCheck({})));
     expect(
       await screen.findByRole("textbox", { name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}` }),
     ).toBeVisible();
     expect(screen.getByText(/^Sàn 1\.500\.000/)).toBeVisible();
-    expect(screen.getByText("Bắt buộc")).toBeVisible();
-    expect(screen.getByText("Làm khuôn lần đầu")).toBeVisible();
-    expect(screen.getByText("Chưa làm")).toBeVisible();
+    expect(screen.getByText("Làm mới 3 bản × 500.000 ₫")).toBeVisible();
+    expect(screen.queryByText("Bắt buộc")).toBeNull();
+    expect(screen.queryByText("Làm khuôn lần đầu")).toBeNull();
+    expect(screen.queryByText("Chưa làm")).toBeNull();
     expect(screen.queryByText(/giá vốn/i)).toBeNull();
+  });
+
+  it("chưa có giá trong bảng giá khuôn: nói số bản và chưa có giá", async () => {
+    renderEdit(
+      quoteWith(
+        plateCheck({
+          decision: "NOT_READY",
+          reason: "PLATE_COST_MISSING",
+          floorAmount: null,
+          prefillAmount: null,
+          verdict: null,
+          makings: [
+            {
+              plateSetId: "77777777-0000-4000-8000-000000000007",
+              cause: "NEW_DESIGN",
+              plateCount: 3,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(await screen.findByText("Làm mới 3 bản · Chưa có giá")).toBeVisible();
+    expect(screen.queryByText(/^Sàn/)).toBeNull();
+  });
+
+  it("BE trước bảng giá khuôn (không có makings): vẫn nói lý do", async () => {
+    renderEdit(quoteWith(plateCheck({ totalPlates: undefined, makings: undefined })));
+    expect(await screen.findByText("Làm khuôn lần đầu")).toBeVisible();
   });
 
   it("REFUSED: hàng chỉ đọc, không ô tiền; lưu không gửi phí khuôn nữa", async () => {
@@ -94,11 +133,12 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
           verdict: null,
           plateStatus: "IN_USE",
           keepUntil: "2027-06-30",
+          makings: [],
         }),
       ),
     );
     expect(await screen.findByText("Không thu phí khuôn")).toBeVisible();
-    expect(screen.getByText("Khuôn còn dùng")).toBeVisible();
+    expect(screen.getByText("Dùng lại 3 bản")).toBeVisible();
     expect(screen.getByText(/^Lưu khuôn đến .*2027/)).toBeVisible();
     expect(
       screen.queryByRole("textbox", { name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}` }),

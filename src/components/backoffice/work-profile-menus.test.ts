@@ -352,6 +352,9 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-pricing-requests:CREATE",
     "sales-pricing-requests:UPDATE",
     "sales-customer-history:READ",
+    // Bảng giá khuôn (23/12): Sale xem
+    "sales-plate-prices:VIEW_PAGE",
+    "sales-plate-prices:READ",
   ],
   salesManager: [
     ...GRANTS_20261129.salesManager,
@@ -364,6 +367,9 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-margin-policies:VIEW_PAGE",
     "sales-margin-policies:READ",
     "sales-margin-policies:UPDATE",
+    "sales-plate-prices:VIEW_PAGE",
+    "sales-plate-prices:READ",
+    "sales-plate-prices:UPDATE",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
     "sales-pricing-requests:READ",
@@ -391,6 +397,8 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-cost-sheets:CREATE",
     "sales-margin-policies:VIEW_PAGE",
     "sales-margin-policies:READ",
+    "sales-plate-prices:VIEW_PAGE",
+    "sales-plate-prices:READ",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
     "sales-pricing-requests:READ",
@@ -452,6 +460,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "products:Sản phẩm & SKU",
           "variants:Biến thể",
           "standard-prices:Giá chuẩn",
+          "plate-prices:Bảng giá khuôn",
           "lot-trace:Truy xuất lô",
           "canned-responses:Câu trả lời mẫu",
           "covers:Lịch người thay",
@@ -501,6 +510,7 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
           "attributes:Từ điển thuộc tính",
           "standard-prices:Giá chuẩn",
           "margin-policy:Chính sách biên",
+          "plate-prices:Bảng giá khuôn",
           "cost-sheets:Giá vốn & khung giá",
           "plate-sets:Bộ khuôn",
           "freight-settings:Ghép đơn trên xe",
@@ -567,7 +577,12 @@ describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () 
       ],
       [
         "Giá vốn",
-        ["cost-sheets:Giá vốn & khung giá", "margin-policy:Chính sách biên", "plate-sets:Bộ khuôn"],
+        [
+          "cost-sheets:Giá vốn & khung giá",
+          "margin-policy:Chính sách biên",
+          "plate-prices:Bảng giá khuôn",
+          "plate-sets:Bộ khuôn",
+        ],
       ],
       [
         "Báo cáo",

@@ -81,16 +81,16 @@ describe("mock bộ khuôn (hợp đồng BE PlateSetController)", () => {
     const remade = await call("POST", `/plate-sets/${ID(2)}/remake`, {
       version: 0,
       cause: "REMAKE_EXPIRED",
-      cost: 3_200_000,
       companyBorne: false,
     });
     const born = plateSetDto.parse(remade.data);
     expect(born.status).toBe("NOT_MADE");
     expect(born.basedOnSetId).toBe(ID(2));
+    // In flexo, 4 bản, 500.000 ₫ một bản: BE tự tính, không ai gửi tiền
+    expect(born).toMatchObject({ plateCount: 4, unitPrice: 500_000, cost: 2_000_000 });
     const refused = await call("POST", `/plate-sets/${ID(1)}/remake`, {
       version: 0,
       cause: "REMAKE_EXPIRED",
-      cost: 1,
     });
     expect(refused.error).toBe("PLATE_SET_STATE_INVALID");
   });

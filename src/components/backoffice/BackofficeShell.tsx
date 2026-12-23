@@ -53,6 +53,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Stamp,
   TableProperties,
   Tag,
   ScanSearch,
@@ -89,6 +90,7 @@ import {
   COST_SHEET_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
+  PLATE_PRICE_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
   PRICING_REQUEST_PERMISSIONS,
   PRICING_ROUTE_PERMISSIONS,
@@ -550,6 +552,15 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: SlidersHorizontal,
         permission: MARGIN_POLICY_PERMISSIONS.viewPage,
         allPermissions: [MARGIN_POLICY_PERMISSIONS.read],
+      },
+      // Bảng giá khuôn (23/12): `sales-plate-prices:VIEW_PAGE` (QLKD sửa; Sale, Điều phối SX, Kế toán, Quản trị xem)
+      {
+        id: "plate-prices",
+        label: NAV_ITEM_LABELS.platePrices,
+        href: ADMIN_ROUTES.platePrices,
+        icon: Stamp,
+        permission: PLATE_PRICE_PERMISSIONS.viewPage,
+        allPermissions: [PLATE_PRICE_PERMISSIONS.read],
       },
       // Báo cáo biên (C12) ở nhóm Bán hàng (F6): `reporting-margins:VIEW_PAGE` (QLKD, Kế toán, Quản trị)
       {

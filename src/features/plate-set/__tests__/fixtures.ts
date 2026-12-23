@@ -1,6 +1,6 @@
 /** Bộ khuôn mẫu theo hình dạng BE `PlateSetView` (BE bỏ trường null — `non_null`). Id cố định, không có thật. */
 
-import { PLATE_SET_PERMISSIONS } from "@/constants";
+import { PLATE_PRICE_PERMISSIONS, PLATE_SET_PERMISSIONS } from "@/constants";
 import { BE_ROLE_SEED_GRANTS } from "@/lib/api/mock-role-seed-grants";
 
 import type { PermissionCode } from "@/lib/auth";
@@ -17,7 +17,8 @@ export function plateSet(over: Partial<PlateSet> = {}): PlateSet {
     methodCode: "FLEXO",
     plateReuse: "REUSABLE",
     plateCount: 4,
-    cost: 3_200_000,
+    cost: 2_000_000,
+    unitPrice: 500_000,
     cause: "NEW_DESIGN",
     companyBorne: false,
     status: "IN_USE",
@@ -35,14 +36,23 @@ export function plateSet(over: Partial<PlateSet> = {}): PlateSet {
   };
 }
 
+const CODES: readonly string[] = [
+  ...Object.values(PLATE_SET_PERMISSIONS),
+  ...Object.values(PLATE_PRICE_PERMISSIONS),
+];
 const plateGrants = (grants: readonly PermissionCode[]) =>
-  grants.filter((code) => (Object.values(PLATE_SET_PERMISSIONS) as string[]).includes(code));
+  grants.filter((code) => CODES.includes(code));
 
 /**
- * Quyền bộ khuôn theo seed BE V20270420000400, lấy từ grants mock của P0: SM đọc (KT đọc như SM, mock chưa có vai trò
- * KT); Điều phối đọc và thao tác.
+ * Quyền bộ khuôn và bảng giá khuôn theo seed BE, lấy từ grants mock của P0: Sale Manager đọc bộ khuôn và giữ giá; Kế toán
+ * chỉ đọc cả hai; Điều phối đọc và thao tác bộ khuôn, chỉ đọc giá.
  */
-export const READ_ONLY: readonly PermissionCode[] = plateGrants(BE_ROLE_SEED_GRANTS.SALES_MANAGER);
+export const PRICE_KEEPER: readonly PermissionCode[] = plateGrants(
+  BE_ROLE_SEED_GRANTS.SALES_MANAGER,
+);
+export const READ_ONLY: readonly PermissionCode[] = PRICE_KEEPER.filter(
+  (code) => code !== PLATE_PRICE_PERMISSIONS.update,
+);
 export const READ_WRITE: readonly PermissionCode[] = plateGrants(
   BE_ROLE_SEED_GRANTS.PRODUCTION_COORDINATOR,
 );

@@ -80,9 +80,10 @@ export const PLATE_FEE_REASON_LABELS = {
   FEE_CARRIED: "Đơn khác đã thu",
   COMPANY_BORNE: "Công ty chịu",
   SHARED_ON_QUOTE: "Dòng khác đã tính",
-  // NOT_READY: what is missing, so the Production Coordinator knows what to enter on the plate set.
-  PLATE_REMAKE_COST_MISSING: "Bộ khuôn chưa có giá làm lại",
-  PLATE_COST_MISSING: "Bộ khuôn chưa có giá khuôn",
+  // NOT_READY: what the fee waits for. The BE keeps the first code's name, but since the plate price list (23/12) it means
+  // the coordinator has not decided the remake; the price itself is the Sales Manager's (`/admin/plate-prices`).
+  PLATE_REMAKE_COST_MISSING: "Chờ quyết làm lại",
+  PLATE_COST_MISSING: "Chưa có giá khuôn",
   PLATE_SET_MISSING: "SKU chưa có bộ khuôn",
 } as const satisfies Record<PlateFeeReason, string>;
 

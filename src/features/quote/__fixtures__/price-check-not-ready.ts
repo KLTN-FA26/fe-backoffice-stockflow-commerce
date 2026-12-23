@@ -2,7 +2,7 @@ import { SKU } from "./quote-ds02";
 
 /**
  * QT-20261218-9708 seen live on the real backend: every tier fine (AT_OR_ABOVE_SUGGESTED), yet `ready` false because the
- * plate fee of a retired set with no remake cost cannot be decided (`plateFees[0].decision` NOT_READY).
+ * plate fee of a retired set nobody decided to make again cannot be charged (`plateFees[0].decision` NOT_READY).
  */
 export const RETIRED_NO_REMAKE_COST_CHECK = {
   needsApproval: false,

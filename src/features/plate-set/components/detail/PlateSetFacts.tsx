@@ -23,7 +23,7 @@ const LINK = "text-accent-text font-medium hover:underline";
 
 const day = (value: string | null | undefined) => (value ? formatDate(value) : DASH);
 
-/** Dữ kiện của bộ: chi phí (có thể chưa nhập), nơi giữ, hạn giữ, tiền khuôn, ngưng dùng. */
+/** Dữ kiện của bộ: chi phí (có thể chưa có giá), giá một bản, nơi giữ, hạn giữ, tiền khuôn, ngưng dùng. */
 export function PlateSetFacts({ set }: { set: PlateSet }) {
   const methods = usePrintMethodNames();
   return (
@@ -34,6 +34,11 @@ export function PlateSetFacts({ set }: { set: PlateSet }) {
         <Fact label={F.cost} mono>
           {set.cost == null ? F.noCost : formatVND(set.cost)}
         </Fact>
+        {set.unitPrice != null && (
+          <Fact label={F.unitPrice} mono>
+            {formatVND(set.unitPrice)}
+          </Fact>
+        )}
         <Fact label={F.cause}>{PLATE_SET_CAUSE_LABELS[set.cause]}</Fact>
         <Fact label={F.holder}>{set.holderName ?? F.noHolder}</Fact>
         <Fact label={F.madeOn}>{day(set.madeOn)}</Fact>

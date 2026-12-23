@@ -102,6 +102,8 @@ export function useApprovePrint(
 
   return {
     node,
+    /** The plates as typed; null while the field is empty (the BE works them out) or wrong. */
+    plateCount: issues.plateCount ? null : (toApproveConfirm(print, fields).plateCount ?? null),
     invalid: Object.keys(issues).length > 0,
     confirm: () => toApproveConfirm(print, fields),
   };

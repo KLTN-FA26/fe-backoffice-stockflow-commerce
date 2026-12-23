@@ -97,7 +97,6 @@ export function editValuesOf(order: ProductionOrder): ProductionOrderEditValues 
       packingRequirements: line.packingRequirements ?? "",
       plateOffered: plateChoiceOffered(line),
       plateAction: "TRANSFER" as const,
-      plateCost: "",
     })),
   };
 }
@@ -141,16 +140,12 @@ export function editBodyOf(
         newPlatesAsked(order, values, line)
       );
     })
-    .map((line) => {
-      const newPlates = newPlatesAsked(order, values, line);
-      return {
-        orderLineId: line.orderLineId,
-        cartons: Number(line.cartons),
-        packingRequirements: line.packingRequirements || undefined,
-        plateAction: newPlates ? ("NEW_AT_PRODUCER" as const) : undefined,
-        plateCost: newPlates ? Number(line.plateCost) : undefined,
-      };
-    });
+    .map((line) => ({
+      orderLineId: line.orderLineId,
+      cartons: Number(line.cartons),
+      packingRequirements: line.packingRequirements || undefined,
+      plateAction: newPlatesAsked(order, values, line) ? ("NEW_AT_PRODUCER" as const) : undefined,
+    }));
   return {
     producerId: values.producerId,
     needByDate: values.needByDate,

@@ -36,7 +36,7 @@ function Fact({ label, children }: { label?: string; children: ReactNode }) {
  * Kiểm giá của bản đang xem (`displayedPriceCheck`): chưa đủ giá vốn, đã duyệt, cần duyệt, đạt, hoặc không có gì để báo.
  * A draft whose live check is not ready (a line with no cost, or a plate fee that cannot be decided) cannot be sent, so it
  * never reads "Đạt" nor "Đã duyệt", whatever its lines' tiers say. Nor does a quote with a plate fee it needs and has
- * not entered (owner 21/12): "Chưa đủ dữ liệu". Display only — what may be sent is `sendBlockReason`'s, unchanged.
+ * not entered (owner 21/12): "Chưa đủ dữ liệu"; a plate fee below its plates' cost needs approval as a line does. Display only — what may be sent is `sendBlockReason`'s, unchanged.
  */
 function priceVerdict(
   quote: Quote,
@@ -45,8 +45,9 @@ function priceVerdict(
   if (unpricedPlateFees(quote) > 0) return "plateFeeMissing";
   const { approved, lines } = displayedPriceCheck(quote);
   if (approved) return "approved";
-  if (!lines.length) return null;
-  return lines.some((line) => line.needsApproval) ? "needsApproval" : "ok";
+  const plateFees = quote.status === "DRAFT" ? (quote.priceCheck?.plateFees ?? []) : [];
+  if ([...lines, ...plateFees].some((priced) => priced.needsApproval)) return "needsApproval";
+  return lines.length ? "ok" : null;
 }
 
 const LINK = "text-accent-text hover:underline";

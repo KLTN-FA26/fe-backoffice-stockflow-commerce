@@ -114,7 +114,16 @@ const MARGINS = {
         {
           plateSetId: "c0c0c0c0-0000-4000-8000-000000000001",
           cause: "NEW_DESIGN",
+          plateCount: 3,
+          unitPrice: 600_000,
           cost: 1_800_000,
+        },
+        // Corrected by hand: the amount stands, no price per plate
+        {
+          plateSetId: "c0c0c0c0-0000-4000-8000-000000000002",
+          cause: "REMAKE_EXPIRED",
+          plateCount: 1,
+          cost: 550_000,
         },
       ],
       makingsChanged: true,
@@ -174,8 +183,9 @@ describe("the review panel", () => {
     expect(screen.getByText("Hiện hành")).toBeVisible();
 
     const plates = screen.getByRole("table", { name: "Phí khuôn so với chi phí khuôn" });
-    expect(plates).toHaveTextContent("Thiết kế mới");
-    expect(within(plates).getByText("Khuôn đã đổi")).toBeVisible();
+    expect(within(plates).getByText("Làm mới 3 bản × 600.000 ₫")).toBeVisible();
+    expect(within(plates).getByText("Làm lại · hết hạn 1 bản · 550.000 ₫")).toBeVisible();
+    expect(within(plates).getByText("Đã đổi từ lúc gửi")).toBeVisible();
   });
 
   it("Sales: floor and suggestion only — no cost column, the margins are never asked for", async () => {

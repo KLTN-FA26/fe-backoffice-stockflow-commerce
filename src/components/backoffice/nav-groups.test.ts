@@ -103,14 +103,16 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       CONTRACT_ESIGN_PATHS.route,
       // L-6: người làm báo giá thấy "Đơn hàng" ở đây (bản ở nhóm Đơn hàng ẩn với họ — `unlessPermission`)
       ADMIN_ROUTES.orders.list,
-      // Chính sách biên thay "Cài đặt giá"; báo cáo biên ở nhóm Bán hàng (F6)
+      // Chính sách biên thay "Cài đặt giá"; bảng giá khuôn cạnh nó; báo cáo biên ở nhóm Bán hàng (F6)
       ADMIN_ROUTES.marginPolicy,
+      ADMIN_ROUTES.platePrices,
       ADMIN_ROUTES.reports.margins,
       ADMIN_ROUTES.freightSettings,
     ]);
     expect(ADMIN_ROUTES.costSheets.list).toBe("/admin/cost-sheets");
     expect(ADMIN_ROUTES.pricingRequests.list).toBe("/admin/sales/pricing-requests");
     expect(ADMIN_ROUTES.marginPolicy).toBe("/admin/margin-policy");
+    expect(ADMIN_ROUTES.platePrices).toBe("/admin/plate-prices");
     expect(ADMIN_ROUTES.reports.margins).toBe("/admin/reports/margins");
   });
 

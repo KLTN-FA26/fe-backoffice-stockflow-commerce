@@ -11,7 +11,10 @@ export interface MockPlateSet {
   methodCode: string;
   plateReuse: "PER_RUN" | "REUSABLE";
   plateCount: number;
+  /** null = the price list has none for the method yet, or entered later without a cost. */
   cost: number | null;
+  /** The price list's; null once the cost was corrected by hand, or without a price. */
+  unitPrice: number | null;
   cause: string;
   companyBorne: boolean;
   status: "NOT_MADE" | "IN_USE" | "RETIRED";
@@ -38,7 +41,6 @@ export interface MockPlateSet {
   version: number;
   history: Record<string, unknown>[];
   productionOrders: Record<string, unknown>[];
-  remakeCostPrefill: number | null;
   base: Record<string, unknown> | null;
   partialSetIds: string[];
 }
@@ -52,7 +54,8 @@ const set = (n: number, sku: string, over: Partial<MockPlateSet>): MockPlateSet 
   methodCode: "FLEXO",
   plateReuse: "REUSABLE",
   plateCount: 4,
-  cost: 3_200_000,
+  cost: 2_000_000,
+  unitPrice: 500_000,
   cause: "NEW_DESIGN",
   companyBorne: false,
   status: "IN_USE",
@@ -72,10 +75,9 @@ const set = (n: number, sku: string, over: Partial<MockPlateSet>): MockPlateSet 
   note: null,
   version: 0,
   history: [
-    { action: "CREATED", costAfter: 3_200_000, byName: "Điều phối", at: "2026-09-01T03:00:00Z" },
+    { action: "CREATED", costAfter: 2_000_000, byName: "Điều phối", at: "2026-09-01T03:00:00Z" },
   ],
   productionOrders: [],
-  remakeCostPrefill: null,
   base: null,
   partialSetIds: [],
   ...over,
@@ -98,7 +100,6 @@ function seed(): MockPlateSet[] {
     set(2, "LY-GIAY-16OZ-NEX", {
       expired: true,
       keepUntil: "2026-11-30",
-      remakeCostPrefill: 3_200_000,
       holderId: BBLA.id,
       holderName: BBLA.name,
     }),
@@ -119,15 +120,14 @@ function seed(): MockPlateSet[] {
         byName: "Điều phối",
         at: "2026-12-01T02:00:00Z",
       },
-      remakeCostPrefill: 2_800_000,
       cost: 2_800_000,
+      unitPrice: null,
     }),
     set(5, "LY-GIAY-12OZ-NEX-V2", {
       cause: "PARTIAL",
       plateCount: 1,
       baseSetId: ID(4),
-      cost: 900_000,
-      remakeCostPrefill: 2_800_000,
+      cost: 500_000,
       base: {
         setId: ID(4),
         cause: "NEW_DESIGN",
@@ -139,11 +139,31 @@ function seed(): MockPlateSet[] {
       },
     }),
     set(6, "LY-GIAY-DEMO-12OZ-DO", {
+      methodCode: "DRY_OFFSET",
       plateReuse: "PER_RUN",
       cause: "BACKFILL",
       cost: null,
+      unitPrice: null,
       feeState: "NONE",
       keepUntil: null,
+    }),
+    // The two SKUs the demo quotes and pricing requests sell: one never made (its fee is owed), one kept from the last order.
+    set(7, "LY-GIAY-DEMO-12OZ-XANH", {
+      plateCount: 3,
+      cost: 1_500_000,
+      status: "NOT_MADE",
+      holderId: null,
+      holderName: null,
+      madeOn: null,
+      lastUsedOn: null,
+      unitsPrinted: 0,
+      keepUntil: null,
+      feeState: "OWED",
+    }),
+    set(8, "LY-GIAY-DEMO-12OZ-TSM", {
+      plateCount: 3,
+      cost: 1_500_000,
+      keepUntil: "2027-12-02",
     }),
   ];
 }

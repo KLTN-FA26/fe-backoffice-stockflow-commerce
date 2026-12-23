@@ -164,6 +164,7 @@ export function ApproveDialog({
         fields={plates}
         onChange={setTypedPlates}
         disabled={pending}
+        designPlates={printConfirm.plateCount}
       />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">

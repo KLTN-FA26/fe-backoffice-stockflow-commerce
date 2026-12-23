@@ -6,13 +6,14 @@ import { Controller, useForm } from "react-hook-form";
 
 import { PLATE_PAYER_LABELS, PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 
+import { PlatePriceLine } from "@/components/backoffice/PlatePriceLine";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 
 import { fullSetInput } from "../../input-schemas";
 import { fullSetCausesOf } from "../../lifecycle";
 import { useFullSetPlateSet } from "../../mutations";
-import { costDigits, plateSetName } from "../../selectors";
-import { ChoiceField, MoneyField, TextAreaField } from "./fields";
+import { plateSetName, remakePriceOf } from "../../selectors";
+import { ChoiceField, TextAreaField } from "./fields";
 import { showServerError } from "./server-errors";
 
 import type { FullSetBody, FullSetValues, PlateSet } from "../../types";
@@ -21,7 +22,7 @@ const D = PLATE_SET_LABELS.dialog;
 
 /**
  * Làm đủ bộ cho bộ làm một phần khi bộ gốc không dùng được: người trả theo lý do bộ gốc ngưng (`base.fullSetCauses` —
- * một lý do thì cố định, hai thì điều phối chọn), chi phí gợi ý là lần làm bộ gốc.
+ * một lý do thì cố định, hai thì điều phối chọn), tiền theo số bản của cả bộ (`remakePrice`).
  */
 export function FullSetDialog({ set, onClose }: { set: PlateSet; onClose: () => void }) {
   const fullSet = useFullSetPlateSet();
@@ -32,7 +33,6 @@ export function FullSetDialog({ set, onClose }: { set: PlateSet; onClose: () => 
     mode: "onChange",
     defaultValues: {
       cause: causes.length === 1 ? causes[0] : undefined,
-      cost: costDigits(set.remakeCostPrefill),
       note: "",
     },
   });
@@ -72,21 +72,7 @@ export function FullSetDialog({ set, onClose }: { set: PlateSet; onClose: () => 
             />
           )}
         />
-        <Controller
-          control={form.control}
-          name="cost"
-          render={({ field }) => (
-            <MoneyField
-              id="plate-full-set-cost"
-              label={D.cost}
-              required
-              error={errors.cost?.message}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-            />
-          )}
-        />
+        <PlatePriceLine price={remakePriceOf(set)} />
         <TextAreaField
           id="plate-full-set-note"
           label={D.note}

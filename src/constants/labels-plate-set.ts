@@ -36,6 +36,7 @@ export const PLATE_SET_LABELS = {
     fee: "Tiền khuôn",
     keepUntil: "Giữ đến",
     units: "Đã in",
+    unitPrice: "Giá / bản",
     cost: "Chi phí",
     actions: "Thao tác",
   },
@@ -69,7 +70,8 @@ export const PLATE_SET_LABELS = {
     method: "Cách in",
     plateCount: "Số bản",
     cost: "Chi phí làm",
-    noCost: "Chưa nhập",
+    unitPrice: "Giá / bản",
+    noCost: "Chưa có giá",
     cause: "Lý do làm",
     holder: "Nơi giữ",
     noHolder: "Chưa có",
@@ -100,6 +102,8 @@ export const PLATE_SET_LABELS = {
     actionsMenu: "Thao tác khác với bộ khuôn",
     units: (n: string) => `${n} cái`,
   },
+  /** A set took the price of the plate price list: how many plates, at which price. */
+  listPriceNote: (plates: number, price: string) => `Theo bảng giá: ${plates} bản × ${price}`,
   historyColumn: {
     at: "Lúc",
     action: "Việc",
@@ -182,12 +186,7 @@ export const PRODUCTION_PLATE_LABELS = {
   expired: "Hết hạn",
   keepUntil: (day: string) => `giữ đến ${day}`,
   choice: "Khuôn ở nhà in khác",
-  newCost: "Chi phí khuôn mới (₫)",
-  /** Visible caption of the new plates' cost box (the full wording stays its accessible name). */
-  costCaption: "Chi phí khuôn",
   companyBorne: "Công ty chịu",
-  costRequired: "Nhập chi phí khuôn mới",
-  costPositive: "Chi phí lớn hơn 0",
   drawnPlates: (n: number) => `${n} dòng cần chọn khuôn`,
 } as const;
 
