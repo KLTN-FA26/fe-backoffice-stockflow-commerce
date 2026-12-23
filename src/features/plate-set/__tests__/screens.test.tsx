@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { WORKSHOP_CHOICE_LABELS } from "@/constants/labels-workshop";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { pickOption } from "@/test/ui-actions";
 
@@ -323,18 +324,22 @@ const workshopRef = (id: string, name: string, warehouseCode: string, status = "
 
 describe("Chuyển khuôn sang xưởng khác", () => {
   const TRANSFER = `${DETAIL}/transfer`;
-  const openTransfer = async (post: Record<string, () => unknown>) => {
+  const WORKSHOPS = [
+    workshopRef(WORKSHOP_A, "Xưởng Bình Dương", "HCM"),
+    workshopRef(WORKSHOP_B, "Xưởng Cầu Giấy", "HAN"),
+    workshopRef("w-old", "Xưởng Cũ", "HAN", "INACTIVE"),
+  ];
+  const openTransfer = async (
+    post: Record<string, () => unknown>,
+    workshops: () => unknown = () => WORKSHOPS,
+  ) => {
     const user = userEvent.setup();
     const spies = mockApi(
       "PRODUCTION_COORDINATOR",
       {
         get: {
           [DETAIL]: () => plateSet(),
-          "/workshops": () => [
-            workshopRef(WORKSHOP_A, "Xưởng Bình Dương", "HCM"),
-            workshopRef(WORKSHOP_B, "Xưởng Cầu Giấy", "HAN"),
-            workshopRef("w-old", "Xưởng Cũ", "HAN", "INACTIVE"),
-          ],
+          "/workshops": workshops,
         },
         post,
       },
@@ -371,6 +376,19 @@ describe("Chuyển khuôn sang xưởng khác", () => {
         note: undefined,
       }),
     );
+  });
+
+  it("danh sách xưởng tải lỗi: nói rõ thay cho ô chọn trống, tải lại thì chọn được", async () => {
+    let fail = true;
+    const { user, dialog } = await openTransfer({}, () => {
+      if (fail) throw apiError(503, "BACKEND_UNAVAILABLE");
+      return WORKSHOPS;
+    });
+    const retry = await within(dialog).findByRole("button", { name: WORKSHOP_CHOICE_LABELS.retry });
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    fail = false;
+    await user.click(retry);
+    expect(await within(dialog).findByRole("combobox")).toBeInTheDocument();
   });
 
   it("409 WORKSHOP_INACTIVE: câu tiếng Việt trong hộp thoại, còn mở để chọn lại", async () => {

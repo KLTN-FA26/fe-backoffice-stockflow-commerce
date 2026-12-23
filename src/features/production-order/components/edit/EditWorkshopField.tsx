@@ -9,6 +9,7 @@ import { useWorkshopDirectory } from "@/lib/references/workshop-options";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { FormField } from "@/components/shared/FormField";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
+import { WorkshopsLoadFailed } from "@/components/shared/WorkshopsLoadFailed";
 import {
   Select,
   SelectItem,
@@ -43,7 +44,7 @@ export function EditWorkshopField({
   form: UseFormReturn<ProductionOrderEditValues>;
   order: Pick<ProductionOrder, "workshopId" | "workshopName" | "receivingWarehouseId">;
 }) {
-  const { active, byId } = useWorkshopDirectory(useCan(WORKSHOP_PERMISSIONS.read));
+  const { query, active, byId } = useWorkshopDirectory(useCan(WORKSHOP_PERMISSIONS.read));
   const workshopId = useWatch({ control: form.control, name: "workshopId" });
   const usable = active.filter((workshop) => workshop.warehouseId === order.receivingWarehouseId);
   if (!usable.some((workshop) => workshop.id !== order.workshopId))
@@ -52,6 +53,9 @@ export function EditWorkshopField({
         <output id={ID} className="text-ink-primary flex h-9 items-center text-sm">
           {order.workshopName}
         </output>
+        {query.isError && !query.data && (
+          <WorkshopsLoadFailed onRetry={() => void query.refetch()} />
+        )}
       </FormField>
     );
   const current = byId(order.workshopId);

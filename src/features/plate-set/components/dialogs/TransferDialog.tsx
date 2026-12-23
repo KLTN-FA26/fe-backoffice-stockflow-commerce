@@ -6,10 +6,12 @@ import { Controller, useForm } from "react-hook-form";
 
 import { WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
+import { WORKSHOP_CHOICE_LABELS } from "@/constants/labels-workshop";
 import { useCan } from "@/lib/auth";
 import { useWorkshopDirectory, workshopWithWarehouse } from "@/lib/references/workshop-options";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { WorkshopsLoadFailed } from "@/components/shared/WorkshopsLoadFailed";
 
 import { transferInput } from "../../input-schemas";
 import { useTransferPlateSet } from "../../mutations";
@@ -55,22 +57,28 @@ export function TransferDialog({ set, onClose }: { set: PlateSet; onClose: () =>
         onSubmit={() => void submit()}
         onCancel={onClose}
       >
-        <Controller
-          control={form.control}
-          name="workshopId"
-          render={({ field }) => (
-            <ChoiceField
-              id="plate-transfer-workshop"
-              label={D.transferTo}
-              required
-              error={errors.workshopId?.message}
-              value={field.value}
-              onChange={field.onChange}
-              options={options}
-              placeholder={D.transferPick}
-            />
-          )}
-        />
+        {workshops.query.isError && !workshops.query.data ? (
+          <WorkshopsLoadFailed onRetry={() => void workshops.query.refetch()} />
+        ) : (
+          <Controller
+            control={form.control}
+            name="workshopId"
+            render={({ field }) => (
+              <ChoiceField
+                id="plate-transfer-workshop"
+                label={D.transferTo}
+                required
+                error={errors.workshopId?.message}
+                value={field.value}
+                onChange={field.onChange}
+                options={options}
+                placeholder={
+                  workshops.query.isLoading ? WORKSHOP_CHOICE_LABELS.loading : D.transferPick
+                }
+              />
+            )}
+          />
+        )}
         <TextAreaField
           id="plate-transfer-note"
           label={D.note}

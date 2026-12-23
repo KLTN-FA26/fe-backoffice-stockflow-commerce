@@ -4,12 +4,14 @@
  * - lịch sản xuất + đợt còn thiếu (§4.12) và cờ trễ (tự mở / đóng theo trạng thái, ngày dự kiến — bước 48–49);
  * - đơn bán: gửi đẩy đơn sang Awaiting Stock (§4.3 bước 7), trang đơn hiện Đơn sản xuất của từng dòng;
  * - bảng sức chứa kho nhận: chờ gửi / sắp nhập đổi khi lập, gửi, huỷ (docs 06 §4.6);
- * - phiếu nhập: bàn giao mở phiếu nháp, rút bàn giao huỷ phiếu (docs 17 §4.3 bước 11).
+ * - phiếu nhập: bàn giao mở phiếu nháp, rút bàn giao huỷ phiếu (docs 17 §4.3 bước 11);
+ * - bộ khuôn: bắt đầu sản xuất thì khuôn được làm, hoặc chuyển về xưởng của đơn.
  * Lỗi hiện trong dialog đã map tiếng Việt → tắt toast lỗi mặc định.
  */
 
 import { PRODUCTION_TOAST_MESSAGES as T, SHARED_QUERY_ROOTS } from "@/constants";
 import { createMutation } from "@/lib/api/query-factory";
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
 
 import {
@@ -33,6 +35,7 @@ const AFFECTED = [
   [SHARED_QUERY_ROOTS.salesOrders],
   [SHARED_QUERY_ROOTS.warehouseCapacity],
   [SHARED_QUERY_ROOTS.goodsReceipts],
+  QUERY_ROOTS.plateSets,
 ] as const;
 
 function action<TInput, TResult>(fn: (input: TInput) => Promise<TResult>, successMessage: string) {

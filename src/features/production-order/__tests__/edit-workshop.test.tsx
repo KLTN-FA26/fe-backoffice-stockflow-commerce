@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCTION_LABELS, WORKSHOP_PERMISSIONS } from "@/constants";
+import { WORKSHOP_CHOICE_LABELS } from "@/constants/labels-workshop";
 import { apiError } from "@/test/api-screen";
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 import { pickOption } from "@/test/ui-actions";
@@ -23,12 +24,12 @@ const URL = `/production-orders/${order.id}`;
 const WORKSHOP = new RegExp(`^${E.workshop}`);
 
 async function open(
-  workshops: unknown[],
+  workshops: unknown[] | (() => unknown),
   { permissions = PRODUCTION_ACTORS.coordinator, save = () => order as unknown } = {},
 ) {
   const user = userEvent.setup();
   const spies = mockProductionApi(permissions, {
-    get: { "/workshops": () => workshops },
+    get: { "/workshops": typeof workshops === "function" ? workshops : () => workshops },
     put: { [URL]: save },
   });
   renderProductionScreen(<ProductionOrderEditDialog order={order} onClose={vi.fn()} />);
@@ -76,6 +77,21 @@ describe("đổi xưởng ở form sửa nháp", () => {
     });
     expect(within(dialog).getByText("Xưởng In Minh Phát")).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => url === "/workshops")).toBe(false);
+  });
+
+  it("danh sách xưởng tải lỗi → vẫn hiện tên xưởng, nói rõ; tải lại thì chọn được", async () => {
+    let fail = true;
+    const { user, dialog } = await open(() => {
+      if (fail) throw apiError(503, "BACKEND_UNAVAILABLE");
+      return [workshopDto(), otherWorkshopDto()];
+    });
+    expect(
+      await within(dialog).findByText(new RegExp(WORKSHOP_CHOICE_LABELS.loadFailed)),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Xưởng In Minh Phát")).toBeInTheDocument();
+    fail = false;
+    await user.click(within(dialog).getByRole("button", { name: WORKSHOP_CHOICE_LABELS.retry }));
+    expect(await within(dialog).findByRole("combobox", { name: WORKSHOP })).toBeInTheDocument();
   });
 
   it("409 WORKSHOP_CANNOT_PRINT khi lưu → câu của BE", async () => {

@@ -257,6 +257,31 @@ describe("lỗi khi lập", () => {
   });
 });
 
+describe("đang chọn xưởng", () => {
+  it("lần đọc lại xưởng bị lỗi → vẫn giữ bảng chọn đã tải, không thay bằng câu báo lỗi", async () => {
+    let reads = 0;
+    const { user } = setup(
+      () => {
+        reads += 1;
+        if (reads > 1) throw apiError(503, "BACKEND_UNAVAILABLE");
+        return TWO;
+      },
+      {
+        create: () => {
+          throw apiError(409, "PRODUCTION_ORDER_EXCEEDS_SHORTAGE");
+        },
+      },
+    );
+    const dialog = await openPanel(user);
+    await user.click(await within(dialog).findByRole("radio", { name: "Xưởng In Minh Phát" }));
+    await user.click(within(dialog).getByRole("checkbox", { name: W.giveLine("CUS-BAG-009") }));
+    await user.click(submitOf(dialog));
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    expect(within(dialog).getByRole("table", { name: W.options })).toBeInTheDocument();
+    expect(within(dialog).queryByText(new RegExp(W.loadFailed))).toBeNull();
+  });
+});
+
 describe("lập đơn giao bù (?makeUp=)", () => {
   const link = "?makeUp=card-1&makeUpOrder=so-2";
 

@@ -8,11 +8,12 @@ import { WORKSHOP_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { createBodyOf, updateInputOf, workshopFormValuesOf } from "@/features/workshop/api";
-import { workshopErrorMessage } from "@/features/workshop/errors";
+import { isStaleWorkshopError, workshopErrorMessage } from "@/features/workshop/errors";
 import { useCreateWorkshop, useUpdateWorkshop } from "@/features/workshop/mutations";
 import { workshopFormSchema } from "@/features/workshop/schemas";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { toast } from "@/components/shared/Toast";
 
 import { WorkshopPrintMethods } from "./WorkshopPrintMethods";
 import { WorkshopTextField } from "./WorkshopTextField";
@@ -38,7 +39,10 @@ const FIELD_OF_CODE: Readonly<Record<string, "code" | "name" | "warehouseId">> =
 };
 const ROW = "grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2";
 
-/** Thêm hoặc sửa xưởng (`POST` / `PUT /workshops`). Sửa gửi `version` đã đọc; 409 thì danh sách đã được tải lại. */
+/**
+ * Thêm hoặc sửa xưởng (`POST` / `PUT /workshops`). Sửa gửi `version` đã đọc; người khác vừa sửa (409) thì danh sách đã tải
+ * lại và hộp thoại đóng — không lưu đè lên bản họ vừa sửa.
+ */
 export function WorkshopFormDialog({
   workshop,
   onClose,
@@ -65,6 +69,11 @@ function WorkshopForm({ workshop, onClose }: { workshop?: Workshop; onClose: () 
 
   const onError = (error: unknown) => {
     const message = workshopErrorMessage(error);
+    if (workshop && isStaleWorkshopError(error)) {
+      toast.error(F.notSaved(workshop.name), message);
+      onClose();
+      return;
+    }
     setServerError(message);
     if (!(error instanceof ApiError)) return;
     const field = FIELD_OF_CODE[error.code];

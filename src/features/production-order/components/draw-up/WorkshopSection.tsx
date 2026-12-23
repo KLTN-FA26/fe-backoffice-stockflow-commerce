@@ -7,7 +7,7 @@ import { WORKSHOP_CHOICE_LABELS as L } from "@/constants/labels-workshop";
 import { useCan } from "@/lib/auth";
 
 import { Alert } from "@/components/shared/Alert";
-import { Button } from "@/components/ui/button";
+import { WorkshopsLoadFailed } from "@/components/shared/WorkshopsLoadFailed";
 
 import { Section } from "./panel-parts";
 import { WorkshopMatrix } from "./WorkshopMatrix";
@@ -21,15 +21,8 @@ import type { WorkshopChoiceForm } from "./useWorkshopChoice";
 export function WorkshopSection({ choice }: { choice: WorkshopChoiceForm }) {
   const canOpenWorkshops = useCan(WORKSHOP_PERMISSIONS.read);
   const { query, draft, setDraft, state } = choice;
-  if (query.isError)
-    return (
-      <Alert tone="danger">
-        {L.loadFailed}{" "}
-        <Button type="button" variant="link" size="sm" onClick={() => void query.refetch()}>
-          {L.retry}
-        </Button>
-      </Alert>
-    );
+  if (query.isError && !query.data)
+    return <WorkshopsLoadFailed onRetry={() => void query.refetch()} />;
   if (!query.data) return null;
   if (query.data.length === 0)
     return (

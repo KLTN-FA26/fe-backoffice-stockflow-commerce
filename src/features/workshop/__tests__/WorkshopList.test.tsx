@@ -182,6 +182,39 @@ describe("WorkshopList", () => {
     expect(body).not.toHaveProperty("warehouseId");
   });
 
+  it("người khác vừa sửa xưởng: không lưu đè, hộp thoại đóng; mở lại thấy bản mới và gửi version mới", async () => {
+    const user = userEvent.setup();
+    let current = workshop;
+    const api = mockProductionApi(COORDINATOR, {
+      get: { ...get, "/workshops": () => [current, second] },
+      put: {
+        "/workshops/w-1": () => {
+          if (current !== workshop) return { ...current, version: 6 };
+          current = { ...workshop, name: "Xưởng Cầu Giấy 2", version: 5 };
+          throw apiError(409, "OPTIMISTIC_LOCK");
+        },
+      },
+    });
+    renderProductionScreen(<WorkshopList />);
+    await clickRowAction(user, L.edit, await rowOf("HAN-X1"));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: L.form.submitEdit }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Xưởng Cầu Giấy 2")).toBeInTheDocument();
+
+    await clickRowAction(user, L.edit, await rowOf("HAN-X1"));
+    const again = await screen.findByRole("dialog");
+    expect(within(again).getByLabelText(/^Tên/)).toHaveValue("Xưởng Cầu Giấy 2");
+    await user.click(within(again).getByRole("button", { name: L.form.submitEdit }));
+    await waitFor(() =>
+      expect(api.put).toHaveBeenLastCalledWith(
+        "/workshops/w-1",
+        expect.objectContaining({ version: 5, name: "Xưởng Cầu Giấy 2" }),
+      ),
+    );
+  });
+
   it("ngừng dùng: hiện việc xưởng đang có rồi gửi version; xưởng đã ngừng thì có Dùng lại", async () => {
     const user = userEvent.setup();
     const api = mockProductionApi(COORDINATOR, {
