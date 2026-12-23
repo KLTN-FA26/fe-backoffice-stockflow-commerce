@@ -9,6 +9,7 @@ import { MAX_UPLOAD_REQUEST_BYTES } from "@/constants/upload-limits";
 import {
   CHAT_ATTACHMENT_UPLOAD_LIMIT_BYTES as CHAT,
   DEFAULT_PROXY_BODY_LIMIT_BYTES as DEFAULT,
+  DESIGN_LIBRARY_UPLOAD_LIMIT_BYTES as DRAWING,
   EINVOICE_AGREEMENT_UPLOAD_LIMIT_BYTES as AGREEMENT,
   PRINT_MODEL_UPLOAD_LIMIT_BYTES as MODEL,
   SIGNED_CONTRACT_UPLOAD_LIMIT_BYTES as SIGNED,
@@ -128,6 +129,12 @@ describe("limit resolution uses only method + path", () => {
     ["POST", ["fulfillment", "waybill-imports"], WAYBILL],
     ["POST", ["fulfillment", "waybill-imports", "preview"], WAYBILL],
     ["POST", ["fulfillment", "waybill-imports", "w-1"], DEFAULT],
+    ["POST", ["design-library-items"], DRAWING],
+    ["POST", ["design-library-items", "readings"], DRAWING],
+    ["PUT", ["design-library-items", "i-1", "drawing"], DRAWING],
+    ["PUT", ["design-library-items", "i-1"], DEFAULT],
+    ["POST", ["design-library-items", "i-1", "activation"], DEFAULT],
+    ["POST", ["design-library-groups"], DEFAULT],
   ])("%s %j → %i bytes", (method, paths, limit) => {
     expect(requestBodyLimit(method, paths)).toBe(limit);
   });
@@ -140,6 +147,7 @@ describe("limit resolution uses only method + path", () => {
     expect(CHAT).toBe(20 * 1024 * 1024 + 64 * 1024);
     expect(AGREEMENT).toBe(10 * 1024 * 1024 + 64 * 1024);
     expect(WAYBILL).toBe(2 * 1024 * 1024 + 64 * 1024);
+    expect(DRAWING).toBe(1024 * 1024 + 64 * 1024);
   });
   it("Next's proxy lets the largest allowed body through whole (it cuts bodies at proxyClientMaxBodySize)", () => {
     // `src/proxy.ts` runs on /api/*; Next buffers the body for it and hands the route only the first
@@ -157,6 +165,14 @@ describe("limit resolution uses only method + path", () => {
   });
   it("a signed contract scan above 25 MiB is still 413 without calling Spring", async () => {
     await expectTooLarge(await proxy("POST", SIGNATURE, bytes(SIGNED + 1)));
+  });
+  it("a library drawing of exactly 1 MiB passes with its multipart envelope", async () => {
+    const response = await proxy(
+      "POST",
+      ["design-library-items", "readings"],
+      bytes(1024 * 1024 + 400),
+    );
+    expect(response.status).toBe(200);
   });
   it("a template save carrying a 2 MiB .glb reaches the BE", async () => {
     const response = await proxy("PUT", [...TEMPLATES, "t-1"], bytes(2 * 1024 * 1024));

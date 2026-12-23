@@ -742,6 +742,18 @@ export const PRINT_METHOD_PERMISSIONS = {
 } as const;
 
 /**
+ * Kho mẫu của studio — `design-library` (BE `DesignLibraryItemController`, `DesignLibraryGroupController`; docs 12
+ * §4.13): SALES_MANAGER, SYSTEM_ADMIN đủ năm mã. Sửa, thay file, hiện / ẩn và nhóm đều là UPDATE.
+ */
+export const DESIGN_LIBRARY_PERMISSIONS = {
+  viewPage: "design-library:VIEW_PAGE",
+  read: "design-library:READ",
+  create: "design-library:CREATE",
+  update: "design-library:UPDATE",
+  delete: "design-library:DELETE",
+} as const;
+
+/**
  * Nhân viên Sale xem trước bản khách gửi — `design-sales-reviews` (BE `DesignSalesReviewController`, nhánh
  * feat/design-print-methods; FE-02 §6): SALES_STAFF, SALES_MANAGER, SYSTEM_ADMIN. Phạm vi: Sale thấy lượt của khách mình
  * phụ trách hoặc được phân che, Quản lý KD thấy mọi lượt; ngoài phạm vi BE trả 404. Chuyển duyệt / trả lại = APPROVE.
@@ -1098,6 +1110,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "customer-addresses": "Địa chỉ khách hàng",
   "chat-conversations": "Trao đổi với khách",
   "design-quote-requests": "Yêu cầu báo giá theo dự án",
+  "design-library": "Kho mẫu",
   "payment-installments": "Đợt thanh toán",
   "payment-receipts": "Phiếu thu",
   "payment-refunds": "Hoàn tiền",
