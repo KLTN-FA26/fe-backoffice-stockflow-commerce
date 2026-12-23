@@ -60,6 +60,7 @@ export const DESIGN_LIBRARY_LABELS = {
   colours: (count: number) => `${count} màu`,
   // Chip của thanh cấu hình
   chipSearch: "Tìm kiếm chính",
+  pageOnlyNote: "Khoảng thứ tự và ngày cập nhật chỉ lọc trong trang đang xem.",
   chipUnknownGroup: "Nhóm không còn",
   // Menu của dòng
   rowMenu: (name: string) => `Thao tác — ${name}`,
