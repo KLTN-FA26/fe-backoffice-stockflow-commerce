@@ -256,7 +256,8 @@ export const ASSISTANT_ERROR_CODES = {
 /** Khoá localStorage (`usePageConfig`) cho sở thích cột của trang trợ lý. */
 export const ASSISTANT_STORAGE_KEYS = {
   collectionsConfig: "stockflow:admin:payment:collections:config",
-  followUpsConfig: "stockflow:admin:production-orders:follow-ups:config",
+  // v2: cột "Kho in" thay cột nhà in (ADR-0023) — cấu hình cũ sẽ giấu cột mới
+  followUpsConfig: "stockflow:admin:production-orders:follow-ups:config:v2",
   markedAnswersConfig: "stockflow:admin:assistant:feedback:config",
   usageConfig: "stockflow:admin:assistant:usage:config",
 } as const;
