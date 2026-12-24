@@ -127,7 +127,7 @@ export const DESIGN_ISSUE_RULE_LABELS: Readonly<Record<string, string>> = {
   ON_SEAM: "Nằm trên khe nối",
   CROSSES_SAFE_AREA: "Vượt lề an toàn, có thể bị xén",
   COLOR_COUNT_EXCEEDED: "Vượt số màu cách in cho",
-  COLOR_COUNT_UNCERTAIN: "Ảnh có thể nhiều màu hơn khai báo",
+  COLOR_COUNT_UNCERTAIN: "Số màu của ảnh cần xem lại",
   INK_NOT_ALLOWED: "Mực không in được bằng cách này",
   WHITE_NOT_AVAILABLE: "Không in được mực trắng",
   SPECIAL_INK: "Mực đặc biệt cần kiểm",
@@ -192,10 +192,10 @@ export const MEASURED_TONE_LABELS: Readonly<Record<string, string>> = {
 
 export const DESIGN_PRINT_INFO_LABELS = {
   title: "Thông tin in",
-  description: "Cách in khách chọn, số màu khách chọn trong studio và số màu hệ thống đo từ ảnh.",
+  description: "Cách in khách chọn và số màu của thiết kế, tính cả màu hệ thống đọc trong ảnh.",
   method: "Cách in",
-  colours: "Số màu khách chọn",
-  /** Số màu theo bảng mực khách chọn trong studio (`countedColours`) và giới hạn của cách in. */
+  colours: "Số màu của thiết kế",
+  /** Số màu BE đếm lúc gửi (`countedColours`: bảng mực của thiết kế + màu đọc trong ảnh) và giới hạn của cách in. */
   coloursValue: (counted: number | null, max: number | null) =>
     `${counted ?? "—"} màu` + (max === null ? "" : ` · cách in cho tối đa ${max}`),
   measuredFact: "Hệ thống đo từ ảnh",
@@ -218,8 +218,8 @@ export const DESIGN_PRINT_INFO_LABELS = {
   colourCountHint: (counted: number, estimate: number | null = null) =>
     estimate === null
       ? `Trống = ${counted} (máy đếm). Không nhỏ hơn số máy đếm.`
-      : `Trống = ${estimate} (hệ thống đo từ ảnh). Không nhỏ hơn ${counted} (số màu khách chọn).`,
-  /** Cột "Số màu" của hàng đợi: số hệ thống đo từ ảnh, khi lớn hơn số khách chọn. */
+      : `Trống = ${estimate} (hệ thống đo từ ảnh). Không nhỏ hơn ${counted} (số màu của thiết kế).`,
+  /** Cột "Số màu" của hàng đợi: số hệ thống đo từ ảnh, khi lớn hơn số đã đếm (lượt gửi trước 2026-12-24). */
   estimateSuffix: (estimate: number) => ` · đo ~${estimate}`,
   /** Dòng số đo dưới một cờ màu: hệ thống đo ảnh ra gì, so với số màu khách chọn cho ảnh đó. */
   measured: (tone: string | null, measured: number | null, declared: number | null) =>

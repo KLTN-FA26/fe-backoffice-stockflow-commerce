@@ -1,7 +1,7 @@
 /**
  * Số liệu máy đo màu ảnh mà BE ghi kèm cờ "Cần soát" lúc gửi lượt (`design_draft.review_flags`, BE
- * `DesignSubmissionService.flags` + `InkCheck` + `ImageAnalysis`): kiểu ảnh, số mực đo được so với khách khai, các màu
- * đo được, số màu ước tính của cả thiết kế. Cờ giữ nguyên dạng `Map` nên đọc mềm: khoá thiếu / sai kiểu thì bỏ qua.
+ * `DesignSubmissionService.flags` + `ImageAnalysis`): kiểu ảnh, số mực đo được, các màu đo được, số màu ước tính của cả
+ * thiết kế. Từ 2026-12-24 (docs 12 BR-05) khách không khai màu ảnh nữa: `declaredInks` chỉ còn ở cờ của lượt gửi cũ. Cờ giữ nguyên dạng `Map` nên đọc mềm: khoá thiếu / sai kiểu thì bỏ qua.
  */
 
 import { z } from "zod";

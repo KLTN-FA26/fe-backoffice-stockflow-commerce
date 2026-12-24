@@ -3,7 +3,7 @@ import { DESIGN_PRINT_INFO_LABELS as P, MEASURED_TONE_LABELS } from "@/constants
 import type { ColourReading } from "@/features/design-review/colour-readings";
 
 /**
- * Số đo màu ảnh dưới một cờ "Cần soát": kiểu ảnh + số mực đo được so với khách khai, các màu đo được (ô màu + mã), và
+ * Số đo màu ảnh dưới một cờ "Cần soát": kiểu ảnh + số mực đo được (lượt gửi cũ: so với khách khai), các màu đo được (ô màu + mã), và
  * lời nhắc khi ảnh chuyển màu. Người duyệt thấy máy đo ra gì thay vì tự đoán lại từ ảnh.
  */
 export function ColourReadingLine({ reading }: { reading: ColourReading }) {

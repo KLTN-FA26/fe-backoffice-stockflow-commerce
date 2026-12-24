@@ -1,5 +1,5 @@
 /**
- * Số đo màu ảnh BE ghi kèm cờ "Cần soát" (`review_flags`, BE `DesignSubmissionService.flags` / `InkCheck`) — đọc ra và
+ * Số đo màu ảnh BE ghi kèm cờ "Cần soát" (`review_flags`, BE `DesignSubmissionService.flags`) — đọc ra và
  * hiện cho người duyệt: kiểu ảnh, số mực đo so với khai, các màu đo được, số màu ước tính.
  */
 
@@ -13,7 +13,7 @@ import { DesignPrintPanel } from "../components/detail/DesignPrintPanel";
 
 import type { Design, DesignPrint } from "../types";
 
-/** Cờ thật BE ghi khi gửi logo 2 màu phẳng mà khách khai 0 mực (bản LYDEMO-8OZ, in lụa một mặt). */
+/** Cờ của lượt gửi trước 2026-12-24 (khách còn tự khai mực của ảnh): logo 2 màu phẳng mà khách khai 0 mực (bản LYDEMO-8OZ, in lụa một mặt). */
 const FLAT_FLAG = {
   rule: "COLOR_COUNT_UNCERTAIN",
   surfaceCode: "BODY",
@@ -85,6 +85,25 @@ describe("colourReadingOf / colourEstimate", () => {
   });
 });
 
+/** Từ 2026-12-24 (docs 12 BR-05) BE tự đọc màu ảnh, khách không khai: cờ không còn `declaredInks` / `verdict`. */
+const ESTIMATE_FLAG = {
+  ...FLAT_FLAG,
+  estimated: 1,
+  values: {
+    cause: "MEASURED_TONE_UNSURE",
+    estimated: 1,
+    limit: 3,
+    measuredInks: 2,
+    measuredTone: "UNSURE",
+    measuredColours: ["#C2ABBD", "#6B4272"],
+  },
+};
+const UNREAD_FLAG = {
+  ...FLAT_FLAG,
+  estimated: 1,
+  values: { cause: "NOT_MEASURABLE", reason: "UNREADABLE", estimated: 1, limit: 3 },
+};
+
 const design = (p: DesignPrint) => ({ print: p }) as Design;
 
 describe("DesignPrintPanel — số đo màu ảnh", () => {
@@ -110,5 +129,19 @@ describe("DesignPrintPanel — số đo màu ảnh", () => {
     expect(screen.getByText(/Hệ thống đo ảnh: ảnh chụp \/ chuyển màu · 4 màu/)).toBeInTheDocument();
     expect(screen.getByText(/Ảnh chuyển màu: cách in chỉ in mực đặc/)).toBeInTheDocument();
     expect(screen.getByText("khoảng 5 màu")).toHaveClass("text-danger");
+  });
+
+  it("cờ mới: ảnh chỉ ước tính được → số màu đo, không nhắc khách chọn gì", () => {
+    renderWithProviders(<DesignPrintPanel design={design(print([ESTIMATE_FLAG]))} />);
+    expect(screen.getByText(/Số màu của ảnh cần xem lại/)).toBeInTheDocument();
+    expect(screen.getByText(/^Hệ thống đo ảnh: .* · 2 màu$/)).toBeInTheDocument();
+    expect(screen.queryByText(/khách chọn \d/)).toBeNull();
+    expect(screen.queryByText("Hệ thống đo từ ảnh")).toBeNull();
+  });
+
+  it("cờ mới: ảnh không đọc được màu → chỉ có cờ, không có số đo", () => {
+    renderWithProviders(<DesignPrintPanel design={design(print([UNREAD_FLAG]))} />);
+    expect(screen.getByText(/Số màu của ảnh cần xem lại/)).toBeInTheDocument();
+    expect(screen.queryByText(/Hệ thống đo ảnh/)).toBeNull();
   });
 });
