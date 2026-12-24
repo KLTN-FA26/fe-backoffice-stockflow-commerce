@@ -17,7 +17,7 @@ export function LibraryReadingPreview({
 }) {
   return (
     <div className="space-y-2">
-      <div className="bg-bg-muted flex h-56 items-center justify-center overflow-hidden rounded-(--field-radius) p-3">
+      <div className="bg-drawing-paper flex h-56 items-center justify-center overflow-hidden rounded-(--field-radius) p-3">
         <LibraryDrawing
           drawing={drawing}
           label={label}

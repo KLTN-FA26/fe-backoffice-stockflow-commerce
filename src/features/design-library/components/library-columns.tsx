@@ -41,8 +41,8 @@ export function libraryColumns(
       header: L.col.drawing,
       className: "w-20",
       cell: (row) => (
-        // Nền xám nhạt để mẫu có phần màu trắng vẫn thấy được
-        <span className="bg-bg-muted flex size-14 items-center justify-center overflow-hidden rounded-(--r-sm) p-1">
+        // Nền giấy xám nhạt, cả khi giao diện tối: thấy được cả phần màu trắng lẫn màu sẫm
+        <span className="bg-drawing-paper flex size-14 items-center justify-center overflow-hidden rounded-(--r-sm) p-1">
           <LibraryDrawing drawing={row} label={row.name} className="size-full" />
         </span>
       ),
