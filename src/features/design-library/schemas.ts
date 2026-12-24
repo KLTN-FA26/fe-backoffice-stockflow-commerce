@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import {
+  DESIGN_LIBRARY_DRAWING_KINDS,
   DESIGN_LIBRARY_KINDS,
   DESIGN_LIBRARY_LABELS as L,
   DESIGN_LIBRARY_LIMITS as LIMITS,
@@ -22,6 +23,19 @@ export const libraryShapeDtoSchema = z.object({
   d: z.string().min(1),
 });
 
+/** Phần chung của mọi dòng trong kho: nền, hình và mẫu chữ. */
+const rowShape = {
+  id: beUuid,
+  groupId: beUuid,
+  groupName: z.string(),
+  name: z.string(),
+  colourCount: z.number().int(),
+  status: z.enum(DESIGN_LIBRARY_STATUSES),
+  sortOrder: z.number().int(),
+  version: z.number().int(),
+  lastModifiedAt: z.string(),
+};
+
 /** Hình đã đọc từ file SVG: cạnh dài 1000 đơn vị, `colours[slot]` là màu gốc trong file. */
 export const libraryDrawingDtoSchema = z.object({
   key: z.string(),
@@ -32,20 +46,39 @@ export const libraryDrawingDtoSchema = z.object({
 });
 
 export const libraryItemDtoSchema = libraryDrawingDtoSchema.extend({
-  id: beUuid,
-  kind: z.enum(DESIGN_LIBRARY_KINDS),
-  groupId: beUuid,
-  groupName: z.string(),
-  name: z.string(),
-  colourCount: z.number().int(),
-  status: z.enum(DESIGN_LIBRARY_STATUSES),
-  sortOrder: z.number().int(),
+  ...rowShape,
+  kind: z.enum(DESIGN_LIBRARY_DRAWING_KINDS),
   sourceName: z.string().nullish(),
   sourceSize: z.number().nullish(),
-  version: z.number().int(),
-  lastModifiedAt: z.string(),
 });
 export const libraryItemPageDtoSchema = bePageSchema(libraryItemDtoSchema);
+
+const slot = z.number().int().min(0);
+
+/**
+ * Một phần của mẫu chữ (BE `TextTemplate.Part`): một đoạn chữ cùng định dạng. `xMm`, `yMm` tính từ tâm mẫu: mép canh lề
+ * (hoặc giữa) của đoạn, và giữa các dòng theo chiều dọc. `slot` là vị trí màu trong `colours`.
+ */
+export const libraryTextPartSchema = z.object({
+  content: z.string(),
+  fontCode: z.string(),
+  sizePt: z.number().positive(),
+  bold: z.boolean(),
+  italic: z.boolean(),
+  align: z.enum(["left", "center", "right"]),
+  letterSpacingEm: z.number(),
+  lineHeight: z.number().positive(),
+  slot,
+  outline: z.object({ slot, widthMm: z.number().positive() }).nullish(),
+  xMm: z.number(),
+  yMm: z.number(),
+});
+
+/** Mẫu chữ (BE `DesignLibraryTextResponse`); BE không gửi `kind`, thêm vào để đi chung danh sách với nền và hình. */
+export const libraryTextDtoSchema = z
+  .object({ ...rowShape, colours: z.array(z.string()), parts: z.array(libraryTextPartSchema) })
+  .transform((row) => ({ ...row, kind: "TEXT" as const }));
+export const libraryTextPageDtoSchema = bePageSchema(libraryTextDtoSchema);
 
 export const libraryGroupDtoSchema = z.object({
   id: beUuid,

@@ -72,13 +72,13 @@ describe("API kho mẫu", () => {
     await replaceLibraryDrawing({ id: ID, version: 3, file: svgFile() });
     expect(put.mock.calls[1]?.[0]).toBe(`${BASE}/drawing`);
     expect(formOf(put.mock.calls[1]?.[1])).toMatchObject({ version: "3" });
-    await setLibraryItemStatus({ id: ID, version: 3, active: true });
-    await setLibraryItemStatus({ id: ID, version: 4, active: false });
+    await setLibraryItemStatus({ kind: "BACKGROUND", id: ID, version: 3, active: true });
+    await setLibraryItemStatus({ kind: "BACKGROUND", id: ID, version: 4, active: false });
     expect(post.mock.calls.map(([url]) => url)).toEqual([
       `${BASE}/activation`,
       `${BASE}/deactivation`,
     ]);
-    await deleteLibraryItem({ id: ID, version: 5 });
+    await deleteLibraryItem({ kind: "BACKGROUND", id: ID, version: 5 });
     expect(del).toHaveBeenCalledWith(BASE, { params: { version: 5 } });
   });
 

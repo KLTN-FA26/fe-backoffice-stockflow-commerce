@@ -7,11 +7,7 @@ import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibi
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { LIBRARY_COLUMN_LABELS, LIBRARY_COLUMNS } from "./library-columns";
-import {
-  groupOptions,
-  LIBRARY_COLOUR_OPTIONS,
-  LIBRARY_STATUS_OPTIONS,
-} from "./library-header-filters";
+import { colourOptions, groupOptions, LIBRARY_STATUS_OPTIONS } from "./library-header-filters";
 import { librarySummaryItems } from "./library-summary";
 
 import type { ReactNode } from "react";
@@ -57,7 +53,7 @@ export function LibraryListToolbar({
           />
           <ListFilterColumn
             title={L.col.colourCount}
-            options={LIBRARY_COLOUR_OPTIONS}
+            options={colourOptions(filters.kind)}
             isChecked={(value) => c.colourCount === Number(value)}
             onSelect={(value) =>
               set({ colourCount: c.colourCount === Number(value) ? null : Number(value) })

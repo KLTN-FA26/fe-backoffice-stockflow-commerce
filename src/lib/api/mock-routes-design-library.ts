@@ -3,11 +3,12 @@
  * trạng thái trong phiên. File SVG chỉ được đọc màu (`fill="#…"`): bộ đọc thật nằm ở BE.
  */
 
-import { DESIGN_LIBRARY_LIMITS as LIMITS } from "@/constants";
+import { DESIGN_LIBRARY_KINDS, DESIGN_LIBRARY_LIMITS as LIMITS } from "@/constants";
 import { textIncludes } from "@/lib/text-match";
 
 import { registerMockRoute } from "./mock-adapter";
 import { seedGroups, seedItems, squares } from "./mock-design-library-seed";
+import { createTextStore } from "./mock-routes-design-library-texts";
 import {
   bodyOf,
   fail,
@@ -26,9 +27,11 @@ import type { MockResponseShape } from "./mock-route-utils";
 
 let groups = seedGroups();
 let items = seedItems();
+const texts = createTextStore((id) => groups.find((group) => group.id === id));
 export function resetDesignLibraryMockStore() {
   groups = seedGroups();
   items = seedItems();
+  texts.reset();
 }
 
 const ITEMS = "/design-library-items";
@@ -52,8 +55,11 @@ const view = (item: MockLibraryItem) => ({
 });
 const groupView = (id: string) => {
   const group = groupOf(id);
-  return { ...group, itemCount: items.filter((item) => item.groupId === id).length };
+  const itemCount = [...items, ...texts.all()].filter((row) => row.groupId === id).length;
+  return { ...group, itemCount };
 };
+const kindOf = (kind: string) =>
+  DESIGN_LIBRARY_KINDS.find((known) => known === kind) ?? "BACKGROUND";
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Multipart: `config.data` là FormData; JSON: object. */
@@ -67,7 +73,7 @@ async function drawingOf(config: AxiosRequestConfig): Promise<MockLibraryDrawing
   if (!(file instanceof File)) return null;
   const svg = await file.text();
   const colours = [...new Set([...svg.matchAll(/fill="(#[0-9a-f]{6})"/gi)].map((m) => m[1] ?? ""))];
-  if (colours.length === 0 || colours.length > LIMITS.maxColours) return null;
+  if (colours.length === 0 || colours.length > LIMITS.maxColours.ELEMENT) return null;
   return squares(colours, `mock-${file.name}-${svg.length}`);
 }
 const PROBLEM = { code: "NO_COLOUR", message: "File không có hình nào được tô màu." };
@@ -151,10 +157,7 @@ function registerGroupRoutes() {
     if (groups.some((g) => g.kind === kind && sameName(g.name, name))) return nameTaken(name);
     const id = crypto.randomUUID();
     const sortOrder = Number(field(config, "sortOrder")) || 0;
-    groups = [
-      ...groups,
-      { id, kind: kind === "ELEMENT" ? "ELEMENT" : "BACKGROUND", name, sortOrder, version: 0 },
-    ];
+    groups = [...groups, { id, kind: kindOf(kind), name, sortOrder, version: 0 }];
     return ok(groupView(id), 201);
   });
   registerMockRoute("put", `${GROUPS}/:id`, (config) => {
@@ -173,6 +176,7 @@ function registerGroupRoutes() {
 
 export function registerDesignLibraryMockRoutes() {
   registerGroupRoutes();
+  texts.register();
   registerMockRoute("get", ITEMS, list);
   registerMockRoute("post", `${ITEMS}/readings`, async (config) => {
     const drawing = await drawingOf(config);

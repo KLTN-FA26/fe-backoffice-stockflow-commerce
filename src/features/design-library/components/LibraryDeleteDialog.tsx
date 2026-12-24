@@ -10,7 +10,7 @@ import { useDeleteLibraryItem } from "@/features/design-library/mutations";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { toast } from "@/components/shared/Toast";
 
-import type { LibraryItem } from "@/features/design-library/types";
+import type { LibraryRow } from "@/features/design-library/types";
 
 /** Hỏi lại trước khi xoá hẳn một mẫu; lỗi hiện ngay trong hộp. */
 export function LibraryDeleteDialog({
@@ -18,7 +18,7 @@ export function LibraryDeleteDialog({
   onDeleted,
   onClose,
 }: {
-  item: LibraryItem;
+  item: LibraryRow;
   onDeleted: () => void;
   onClose: () => void;
 }) {
@@ -36,7 +36,7 @@ export function LibraryDeleteDialog({
       error={error}
       onConfirm={() =>
         remove.mutate(
-          { id: item.id, version: item.version },
+          { kind: item.kind, id: item.id, version: item.version },
           {
             onSuccess: () => {
               toast.success(L.deleted(item.name));

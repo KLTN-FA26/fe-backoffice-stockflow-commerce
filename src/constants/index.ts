@@ -953,6 +953,7 @@ export {
   PRINT_MATERIAL_STORAGE_KEY,
 } from "./labels-print-material";
 export {
+  DESIGN_LIBRARY_DRAWING_KINDS,
   DESIGN_LIBRARY_ERROR_COPY,
   DESIGN_LIBRARY_ERROR_MESSAGES,
   DESIGN_LIBRARY_KIND_LABELS,
@@ -964,7 +965,16 @@ export {
   DESIGN_LIBRARY_STORAGE_KEYS,
   LIBRARY_PREVIEW_REPEAT,
 } from "./labels-design-library";
-export type { DesignLibraryKind, DesignLibraryStatus } from "./labels-design-library";
+export type {
+  DesignLibraryDrawingKind,
+  DesignLibraryKind,
+  DesignLibraryStatus,
+} from "./labels-design-library";
+export {
+  JOINED_FONT_CODES,
+  TEXT_TEMPLATE_LABELS,
+  TEXT_TEMPLATE_LIMITS,
+} from "./labels-text-template";
 export {
   PRINT_HISTORY_FIELD_LABELS,
   PRINT_HISTORY_ID_FIELDS,

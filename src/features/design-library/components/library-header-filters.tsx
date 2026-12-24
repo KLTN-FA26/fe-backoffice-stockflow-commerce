@@ -14,6 +14,7 @@ import {
   HeaderOptionFilter,
 } from "@/components/shared/ColumnHeaderFilter";
 
+import type { DesignLibraryKind } from "@/constants";
 import type { LibraryGroup } from "@/features/design-library/types";
 import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { LibraryFilters } from "./useLibraryFilters";
@@ -22,10 +23,12 @@ export const LIBRARY_STATUS_OPTIONS = DESIGN_LIBRARY_STATUSES.map((value) => ({
   value,
   label: DESIGN_LIBRARY_STATUS_LABELS[value],
 }));
-export const LIBRARY_COLOUR_OPTIONS: HeaderFilterOption[] = Array.from(
-  { length: DESIGN_LIBRARY_LIMITS.maxColours },
-  (_, i) => ({ value: String(i + 1), label: L.colours(i + 1) }),
-);
+/** Nền và hình tối đa 4 màu, chữ tối đa 6. */
+export const colourOptions = (kind: DesignLibraryKind): HeaderFilterOption[] =>
+  Array.from({ length: DESIGN_LIBRARY_LIMITS.maxColours[kind] }, (_, i) => ({
+    value: String(i + 1),
+    label: L.colours(i + 1),
+  }));
 
 /** Lựa chọn nhóm; URL đang lọc theo nhóm không có trong danh mục thì vẫn hiện để bỏ được. */
 export function groupOptions(
@@ -64,7 +67,7 @@ export function libraryHeaderFilters(filters: LibraryFilters, groups: readonly L
       <HeaderOptionFilter
         label={L.col.colourCount}
         value={columns.colourCount === null ? null : String(columns.colourCount)}
-        options={LIBRARY_COLOUR_OPTIONS}
+        options={colourOptions(filters.kind)}
         onChange={(value) => set({ colourCount: value === null ? null : Number(value) })}
         {...text}
       />

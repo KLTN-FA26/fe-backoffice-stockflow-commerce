@@ -276,7 +276,7 @@ async function changeStatus(config: AxiosRequestConfig, activate: boolean) {
 }
 
 /** BE `PrintFont` (BE-18): the fourteen fonts of the storefront studio, in the BE's order. */
-const MOCK_DESIGN_FONTS = [
+export const MOCK_DESIGN_FONTS = [
   { code: "be-vietnam-pro", label: "Be Vietnam Pro" },
   { code: "montserrat", label: "Montserrat" },
   { code: "roboto-slab", label: "Roboto Slab" },

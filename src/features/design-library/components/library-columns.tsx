@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "cn";
+
 import {
   DESIGN_LIBRARY_LABELS as L,
   DESIGN_LIBRARY_STATUS_LABELS,
@@ -12,8 +14,9 @@ import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { LibraryColours, LibraryDrawing } from "./LibraryDrawing";
+import { LibraryTextThumb } from "./LibraryTextThumb";
 
-import type { LibraryItem } from "@/features/design-library/types";
+import type { LibraryRow } from "@/features/design-library/types";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 
@@ -33,8 +36,8 @@ export const LIBRARY_LOCKED_COLUMNS: readonly LibraryColumn[] = ["name", "action
 export const LIBRARY_COLUMN_LABELS: Record<LibraryColumn, string> = L.col;
 
 export function libraryColumns(
-  actionsOf: (row: LibraryItem) => readonly RowAction[],
-): ColumnDef<LibraryItem>[] {
+  actionsOf: (row: LibraryRow) => readonly RowAction[],
+): ColumnDef<LibraryRow>[] {
   return [
     {
       key: "drawing",
@@ -42,8 +45,17 @@ export function libraryColumns(
       className: "w-20",
       cell: (row) => (
         // Nền giấy xám nhạt, cả khi giao diện tối: thấy được cả phần màu trắng lẫn màu sẫm
-        <span className="bg-drawing-paper flex size-14 items-center justify-center overflow-hidden rounded-(--r-sm) p-1">
-          <LibraryDrawing drawing={row} label={row.name} className="size-full" />
+        <span
+          className={cn(
+            "bg-drawing-paper flex h-14 items-center justify-center overflow-hidden rounded-(--r-sm) p-1",
+            row.kind === "TEXT" ? "w-24" : "w-14",
+          )}
+        >
+          {row.kind === "TEXT" ? (
+            <LibraryTextThumb text={row} />
+          ) : (
+            <LibraryDrawing drawing={row} label={row.name} className="size-full" />
+          )}
         </span>
       ),
     },

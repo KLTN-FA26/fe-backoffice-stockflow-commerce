@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { FolderTree } from "lucide-react";
 
 import {
+  ADMIN_ROUTES,
   DESIGN_LIBRARY_KIND_LABELS,
   DESIGN_LIBRARY_KINDS,
   DESIGN_LIBRARY_LABELS as L,
@@ -13,25 +15,23 @@ import {
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
-import { getLibrarySourceUrl } from "@/features/design-library/api";
-import { libraryErrorMessage } from "@/features/design-library/errors";
-import { libraryActions, nextLibraryStatus } from "@/features/design-library/lifecycle";
-import { useSetLibraryItemStatus } from "@/features/design-library/mutations";
+import { libraryActions } from "@/features/design-library/lifecycle";
 import { useLibraryGroups, useLibraryItems } from "@/features/design-library/queries";
 import { pageAfterDelete } from "@/features/design-library/selectors";
 
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
-import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
 import { libraryRowActions } from "./library-row-actions";
 import { LibraryDialogs } from "./LibraryDialogs";
 import { LibraryItemList } from "./LibraryItemList";
+import { TextFontsProvider } from "./text-fonts";
 import { useLibraryFilters } from "./useLibraryFilters";
+import { useLibraryRowHandlers } from "./useLibraryRowHandlers";
 
-import type { LibraryRowHandlers } from "./library-row-actions";
+import type { TextFonts } from "@/features/design-library/text/fonts";
 import type { LibraryDialog } from "./LibraryDialogs";
 
 const TABS = DESIGN_LIBRARY_KINDS.map((value) => ({
@@ -45,31 +45,15 @@ function DesignLibraryContent() {
   const filters = useLibraryFilters();
   const query = useLibraryItems(filters.params, { enabled: can.read });
   const groups = useLibraryGroups(filters.kind, { enabled: can.read }).data ?? [];
-  const toggle = useSetLibraryItemStatus();
+  const router = useRouter();
   const [dialog, setDialog] = useState<LibraryDialog | null>(null);
   const rows = query.data?.items ?? [];
-  const failed = (error: unknown) => toast.error(libraryErrorMessage(error));
+  const handlers = useLibraryRowHandlers(setDialog);
 
-  const handlers: LibraryRowHandlers = {
-    onEdit: (item) => setDialog({ kind: "edit", item }),
-    onReplace: (item) => setDialog({ kind: "replace", item }),
-    onDelete: (item) => setDialog({ kind: "delete", item }),
-    onDownload: (item) => {
-      getLibrarySourceUrl(item.id).then(
-        (url) => window.open(url, "_blank", "noopener,noreferrer"),
-        failed,
-      );
-    },
-    onToggle: (item) => {
-      const active = nextLibraryStatus(item.status) === "ACTIVE";
-      toggle.mutate(
-        { id: item.id, version: item.version, active },
-        {
-          onSuccess: () => toast.success(active ? L.shown(item.name) : L.hidden(item.name)),
-          onError: failed,
-        },
-      );
-    },
+  const create = () => {
+    if (!can.create) return;
+    if (filters.kind === "TEXT") router.push(ADMIN_ROUTES.designLibrary.textCreate);
+    else setDialog({ kind: "create", of: filters.kind });
   };
 
   return (
@@ -77,10 +61,10 @@ function DesignLibraryContent() {
       <h1 className="sr-only">{L.pageTitle}</h1>
       <HeaderActions>
         <HeaderCreateButton
-          onClick={() => can.create && setDialog({ kind: "create" })}
+          onClick={create}
           disabled={!can.create}
           aria-label={L.createAria}
-          tooltip={can.create ? L.createTooltip : L.createDenied}
+          tooltip={can.create ? L.createTooltip[filters.kind] : L.createDenied}
         />
       </HeaderActions>
       <PageTabs
@@ -130,13 +114,16 @@ function DesignLibraryContent() {
 }
 
 /**
- * Kho mẫu (docs 12 §4.13): nền lặp và hình khách dùng trong studio, thêm từ file SVG. Xem cần `design-library:VIEW_PAGE`;
+ * Kho mẫu (docs 12 §4.13): nền lặp và hình thêm từ file SVG, mẫu chữ soạn trên màn riêng. `fonts` là phông của studio,
+ * trang nạp vào vì `next/font` chỉ gọi được ở tầng app. Xem cần `design-library:VIEW_PAGE`;
  * thêm / sửa / xoá theo CREATE / UPDATE / DELETE.
  */
-export function DesignLibraryPage() {
+export function DesignLibraryPage({ fonts }: { fonts: TextFonts }) {
   return (
     <PermissionBoundary permissions={[DESIGN_LIBRARY_PERMISSIONS.viewPage]} variant="list">
-      <DesignLibraryContent />
+      <TextFontsProvider value={fonts}>
+        <DesignLibraryContent />
+      </TextFontsProvider>
     </PermissionBoundary>
   );
 }

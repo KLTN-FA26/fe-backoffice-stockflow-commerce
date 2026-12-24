@@ -5,12 +5,15 @@ import { LibraryGroupsDialog } from "./LibraryGroupsDialog";
 import { LibraryItemFormDialog } from "./LibraryItemFormDialog";
 import { LibraryReplaceDialog } from "./LibraryReplaceDialog";
 
-import type { DesignLibraryKind } from "@/constants";
+import type { DesignLibraryDrawingKind, DesignLibraryKind } from "@/constants";
 import type { LibraryActions } from "@/features/design-library/lifecycle";
-import type { LibraryGroup, LibraryItem } from "@/features/design-library/types";
+import type { LibraryGroup, LibraryItem, LibraryRow } from "@/features/design-library/types";
 
 export type LibraryDialog =
-  { kind: "create" | "groups" } | { kind: "edit" | "replace" | "delete"; item: LibraryItem };
+  | { kind: "groups" }
+  | { kind: "create"; of: DesignLibraryDrawingKind }
+  | { kind: "edit" | "replace"; item: LibraryItem }
+  | { kind: "delete"; item: LibraryRow };
 
 /**
  * Hộp thoại đang mở của trang. Mẫu lấy theo dòng mới nhất của danh sách: người khác vừa sửa thì danh sách tải lại và lần
@@ -27,22 +30,23 @@ export function LibraryDialogs({
 }: {
   dialog: LibraryDialog | null;
   libraryKind: DesignLibraryKind;
-  rows: readonly LibraryItem[];
+  rows: readonly LibraryRow[];
   groups: readonly LibraryGroup[];
   can: LibraryActions;
   onDeleted: () => void;
   onClose: () => void;
 }) {
   if (!dialog) return null;
-  if (!("item" in dialog))
-    return dialog.kind === "groups" ? (
-      <LibraryGroupsDialog kind={libraryKind} groups={groups} can={can} onClose={onClose} />
-    ) : (
-      <LibraryItemFormDialog kind={libraryKind} item={null} groups={groups} onClose={onClose} />
-    );
+  if (dialog.kind === "groups")
+    return <LibraryGroupsDialog kind={libraryKind} groups={groups} can={can} onClose={onClose} />;
+  if (dialog.kind === "create")
+    return <LibraryItemFormDialog kind={dialog.of} item={null} groups={groups} onClose={onClose} />;
   const item = rows.find((row) => row.id === dialog.item.id) ?? dialog.item;
+  if (dialog.kind === "delete")
+    return <LibraryDeleteDialog item={item} onDeleted={onDeleted} onClose={onClose} />;
+  // Mẫu chữ sửa trên màn soạn, không mở hộp thoại này
+  if (item.kind === "TEXT") return null;
   if (dialog.kind === "edit")
     return <LibraryItemFormDialog kind={item.kind} item={item} groups={groups} onClose={onClose} />;
-  if (dialog.kind === "replace") return <LibraryReplaceDialog item={item} onClose={onClose} />;
-  return <LibraryDeleteDialog item={item} onDeleted={onDeleted} onClose={onClose} />;
+  return <LibraryReplaceDialog item={item} onClose={onClose} />;
 }

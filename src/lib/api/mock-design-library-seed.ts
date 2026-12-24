@@ -1,6 +1,9 @@
-/** Dữ liệu giả của kho mẫu: 13 nhóm như migration V20270422000600 và 6 mẫu đủ hai trạng thái, 1–4 màu. */
+/** Dữ liệu giả của kho mẫu: 18 nhóm như migration V20270422000600 và V20270424000100, 6 mẫu nền / hình
+ * đủ hai trạng thái, 1–4 màu. Mẫu chữ ở `mock-routes-design-library-texts.ts`. */
 
-import type { DesignLibraryKind, DesignLibraryStatus } from "@/constants";
+import { DESIGN_LIBRARY_KINDS } from "@/constants";
+
+import type { DesignLibraryDrawingKind, DesignLibraryKind, DesignLibraryStatus } from "@/constants";
 
 export interface MockLibraryGroup {
   id: string;
@@ -18,7 +21,7 @@ export interface MockLibraryDrawing {
 }
 export interface MockLibraryItem extends MockLibraryDrawing {
   id: string;
-  kind: DesignLibraryKind;
+  kind: DesignLibraryDrawingKind;
   groupId: string;
   name: string;
   status: DesignLibraryStatus;
@@ -47,13 +50,20 @@ const GROUP_NAMES: Readonly<Record<DesignLibraryKind, readonly string[]>> = {
     "Biểu tượng liên hệ",
     "Môi trường",
   ],
+  TEXT: [
+    "Lời chào và cảm ơn",
+    "Cà phê và trà",
+    "Lễ Tết và Giáng sinh",
+    "Khuyến mãi",
+    "Tên quán và khẩu hiệu",
+  ],
 };
 
-const uuid = (block: number, n: number) =>
+export const uuid = (block: number, n: number) =>
   `00000000-0000-4000-8${String(block).padStart(3, "0")}-${String(n).padStart(12, "0")}`;
 
 export const seedGroups = (): MockLibraryGroup[] =>
-  (["BACKGROUND", "ELEMENT"] as const).flatMap((kind, k) =>
+  DESIGN_LIBRARY_KINDS.flatMap((kind, k) =>
     GROUP_NAMES[kind].map((name, i) => ({
       id: uuid(k + 1, i + 1),
       kind,
@@ -82,7 +92,7 @@ export function squares(colours: readonly string[], key: string): MockLibraryDra
   };
 }
 
-const SEED: readonly [DesignLibraryKind, number, string, DesignLibraryStatus, string[]][] = [
+const SEED: readonly [DesignLibraryDrawingKind, number, string, DesignLibraryStatus, string[]][] = [
   ["BACKGROUND", 1, "Gạch bông", "ACTIVE", ["#1F4D3A", "#C9A227"]],
   ["BACKGROUND", 4, "Hạt cà phê", "ACTIVE", ["#4A2A1A"]],
   ["BACKGROUND", 5, "Cam chanh", "INACTIVE", ["#E8792B", "#9DBF5A", "#F4D35E"]],

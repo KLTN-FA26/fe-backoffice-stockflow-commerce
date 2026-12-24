@@ -131,6 +131,7 @@ import {
   STANDARD_PRICE_UI_LABELS,
   STOCK_PACKAGE_PERMISSIONS,
   TAX_RATE_PERIOD_PERMISSIONS,
+  TEXT_TEMPLATE_LABELS,
   TRIAL_LABELS,
   UI_LABELS,
   VEHICLE_PERMISSIONS,
@@ -487,7 +488,7 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: DESIGN_QUOTE_REQUEST_PERMISSIONS.viewPage,
       },
       {
-        // Nền và hình khách dùng trong studio (docs 12 §4.13): SALES_MANAGER, SYSTEM_ADMIN
+        // Nền, hình và mẫu chữ khách dùng trong studio (docs 12 §4.13): SALES_MANAGER, SYSTEM_ADMIN
         id: "design-library",
         label: DESIGN_LIBRARY_LABELS.navLabel,
         href: ADMIN_ROUTES.designLibrary.list,
@@ -1193,6 +1194,7 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
   [ADMIN_ROUTES.pricingRequests.create()]: PRICING_REQUEST_FORM_LABELS.createTitle,
   [ADMIN_ROUTES.printMethods.create]: PRINT_METHOD_LABELS.newTitle,
+  [ADMIN_ROUTES.designLibrary.textCreate]: TEXT_TEMPLATE_LABELS.createTitle,
   [ADMIN_ROUTES.customers.create]: "Tạo khách hàng",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,
   [ADMIN_ROUTES.loadPlans.create]: UI_LABELS.loadPlan.create,

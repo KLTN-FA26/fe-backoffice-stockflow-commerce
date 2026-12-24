@@ -19,7 +19,7 @@ import { LibraryListToolbar } from "./LibraryListToolbar";
 
 import type { ReactNode } from "react";
 import type { useLibraryItems } from "@/features/design-library/queries";
-import type { LibraryGroup, LibraryItem } from "@/features/design-library/types";
+import type { LibraryGroup, LibraryRow } from "@/features/design-library/types";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { LibraryFilters } from "./useLibraryFilters";
 
@@ -36,7 +36,7 @@ export function LibraryItemList({
   groups: readonly LibraryGroup[];
   query: ReturnType<typeof useLibraryItems>;
   canRead: boolean;
-  rowActions: (row: LibraryItem) => readonly RowAction[];
+  rowActions: (row: LibraryRow) => readonly RowAction[];
   toolbarActions?: ReactNode;
 }) {
   const columnState = useColumnVisibility(DESIGN_LIBRARY_STORAGE_KEYS.columns, LIBRARY_COLUMNS, {
@@ -71,7 +71,7 @@ export function LibraryItemList({
         empty={{
           icon: <Shapes className="size-8" />,
           title: L.emptyTitle[filters.kind],
-          description: L.emptyDescription,
+          description: L.emptyDescription[filters.kind],
         }}
         pageSize={filters.list.pageSize}
         onPageChange={filters.list.goToPage}
