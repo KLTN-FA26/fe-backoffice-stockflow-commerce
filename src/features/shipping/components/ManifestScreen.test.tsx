@@ -114,7 +114,7 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     expect(screen.getByRole("img", { name: /QR.*SFC-HAN-261211-001-7/ })).toBeInTheDocument();
   });
 
-  it("biên bản BE không còn COD / mode: trường thừa không làm hỏng, lô và kiện vẫn in ra", async () => {
+  it("biên bản BE không còn COD / mode: trường thừa không làm hỏng, lô và thùng vẫn in ra", async () => {
     const base = apiManifest();
     const legacy = {
       ...base,
@@ -132,7 +132,7 @@ describe("ManifestScreen — biên bản bàn giao in được", () => {
     expect(screen.queryByText(/270\.000/)).not.toBeInTheDocument();
   });
 
-  it("biên bản theo xe: hiện kế hoạch + số xe, loại xe và ghi chú chỉ gồm kiện của xe", async () => {
+  it("biên bản theo xe: hiện kế hoạch + số xe, loại xe và ghi chú chỉ gồm thùng của xe", async () => {
     renderManifest(apiManifest());
     expect(await screen.findByText("LP-2026-0001 · xe số 1")).toBeInTheDocument();
     expect(screen.getByText("TRUCK-1T25")).toBeInTheDocument();

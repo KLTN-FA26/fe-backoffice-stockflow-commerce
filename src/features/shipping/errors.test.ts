@@ -71,7 +71,7 @@ describe("shippingErrorMessage — mọi mã lỗi BE có câu tiếng Việt", 
     }
   });
 
-  it("mã của chuyến gửi kiện / lệnh chuyển kho / nhập vận đơn đã bỏ → coi như mã lạ (câu chung)", () => {
+  it("mã của chuyến gửi thùng / lệnh chuyển kho / nhập vận đơn đã bỏ → coi như mã lạ (câu chung)", () => {
     for (const code of [
       "LABEL_OUTDATED",
       "PACKAGE_OTHER_CARRIER",
@@ -224,18 +224,18 @@ describe("ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED (BE PR #150) — bàn giao", () => 
 });
 
 describe("chuyến là một xe của kế hoạch", () => {
-  it("quét kiện của xe khác: câu nêu số xe và mã chuyến của xe đúng", () => {
+  it("quét thùng của xe khác: câu nêu số xe và mã chuyến của xe đúng", () => {
     const error = err("PACKAGE_NOT_IN_LOAD", 409, { vehicleSeq: "2", loadCode: "LD-F002" });
     expect(wrongVehicleOf(error)).toEqual({ seq: "2", loadCode: "LD-F002" });
     expect(shippingErrorMessage(error)).toBe(
-      "Kiện này thuộc xe số 2 (LD-F002) — không xếp lên xe này.",
+      "Thùng này thuộc xe số 2 (LD-F002) — không xếp lên xe này.",
     );
   });
 
   it("BE bỏ loadCode nhưng gửi vehicleSeq → vẫn nêu số xe (không kèm mã chuyến)", () => {
     const error = err("PACKAGE_NOT_IN_LOAD", 409, { vehicleSeq: "3" });
     expect(wrongVehicleOf(error)).toEqual({ seq: "3", loadCode: undefined });
-    expect(shippingErrorMessage(error)).toBe("Kiện này thuộc xe số 3 — không xếp lên xe này.");
+    expect(shippingErrorMessage(error)).toBe("Thùng này thuộc xe số 3 — không xếp lên xe này.");
   });
 
   it("PACKAGE_NOT_IN_LOAD thiếu vehicleSeq → câu chung (kể cả khi chỉ có loadCode); mã khác không bao giờ thành 'sai xe'", () => {
@@ -250,7 +250,7 @@ describe("chuyến là một xe của kế hoạch", () => {
     expect(wrongVehicleOf(new Error("x"))).toBeUndefined();
   });
 
-  it("dỡ kiện: PACKAGE_NOT_IN_LOAD nghĩa là kiện không nằm trong danh sách cần dỡ; mã khác dùng câu chung", () => {
+  it("dỡ thùng: PACKAGE_NOT_IN_LOAD nghĩa là thùng không nằm trong danh sách cần dỡ; mã khác dùng câu chung", () => {
     expect(unloadErrorMessage(err("PACKAGE_NOT_IN_LOAD"))).toBe(
       UI_LABELS.shipping.ftl.unload.notPending,
     );

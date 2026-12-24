@@ -10,7 +10,7 @@ export const CONFIRM: Record<
   issue: {
     title: "Phát hành hoá đơn?",
     description:
-      "Hoá đơn được gửi tới nhà cung cấp để ký số, cấp số và nộp cơ quan thuế; hoá đơn mang ngày phát hành (hôm nay). Đã phát hành thì không sửa, không xoá — chỉ điều chỉnh hoặc thay thế.",
+      "Hoá đơn được ký số, cấp số và nộp cơ quan thuế, mang ngày hôm nay. Phát hành rồi chỉ điều chỉnh hoặc thay thế được.",
   },
   void: {
     title: "Huỷ hoá đơn nháp?",
@@ -22,7 +22,7 @@ export const CONFIRM: Record<
   voidUnsendable: {
     title: "Huỷ bản giảm không gửi được?",
     description:
-      "Chỉ dùng khi bản giảm này không gửi được qua nhà cung cấp (nhà cung cấp cũ không còn dùng được, không điều chỉnh được, hoặc đã từ chối nhiều lần). Hoá đơn gốc vẫn ghi nhận là đã giảm. Sau khi huỷ, Kế toán lập hoá đơn giảm trên cổng nhà cung cấp rồi bấm “Ghi hoá đơn giảm làm trên cổng NCC” ở hoá đơn gốc.",
+      "Huỷ xong, Kế toán lập hoá đơn giảm trên cổng nhà cung cấp rồi ghi vào hoá đơn gốc. Bản giảm này không dùng lại được.",
     danger: true,
     reasonLabel: "Vì sao không gửi được",
   },
@@ -40,7 +40,7 @@ export const CONFIRM: Record<
   withdraw: {
     title: "Rút hoá đơn khỏi nhà cung cấp?",
     description:
-      "Hệ thống hỏi lại nhà cung cấp trước khi rút. Hoá đơn nhà cung cấp đã nhận và đang xử lý (kể cả “đã phát hành nhưng chưa có số”) là đang chờ — không bao giờ rút. Chỉ rút khi nhà cung cấp không có bản ghi, hoặc không xác nhận được kết quả và đã có văn bản trả lời của bộ phận hỗ trợ nhà cung cấp. Hoá đơn rút xong chuyển sang “Bị từ chối” để mở lại và phát hành như giao dịch mới.",
+      "Hệ thống hỏi lại nhà cung cấp, họ còn giữ hoá đơn thì không rút được. Rút xong, hoá đơn thành “Bị từ chối” để mở lại.",
     danger: true,
     reasonLabel: "Đã kiểm tra gì với nhà cung cấp",
   },
@@ -48,7 +48,7 @@ export const CONFIRM: Record<
   reduceFailedDelivery: {
     title: "Lập bản giảm do giao thất bại?",
     description:
-      "Lần giao của hoá đơn này đã được sửa thành thất bại. Hệ thống lập nháp điều chỉnh giảm phần còn lại của hoá đơn (căn cứ “giao không thành công”); Kế toán phát hành nháp đó như thường.",
+      "Hệ thống lập nháp giảm phần còn lại của hoá đơn vì giao không thành công. Kế toán phát hành nháp đó như thường.",
   },
 };
 

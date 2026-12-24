@@ -97,7 +97,7 @@ export function DistancePolicyDialog({ policy, close }: DistancePolicyDialogProp
           onCancel={requestClose}
         >
           {bands.fields.map((b, index) => (
-            <div key={b.id} className="space-y-(--space-sm)">
+            <div key={b.id} className="space-y-3">
               <PolicyBandFields form={form} index={index} />
               <Button
                 type="button"

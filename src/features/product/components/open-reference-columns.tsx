@@ -1,9 +1,8 @@
 import { openReferenceKindLabel } from "@/features/product";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { OpenReference } from "@/features/product";
-
-const MONO = "font-[family-name:var(--font-mono)]";
 
 export const uniqueOptions = (pairs: readonly (readonly [string, string])[]) =>
   [...new Map(pairs).entries()]
@@ -15,19 +14,19 @@ export const OPEN_REFERENCE_COLUMNS: ColumnDef<OpenReference>[] = [
   {
     key: "kind",
     header: "Loại chứng từ",
-    className: "min-w-44 text-ink-secondary",
-    cell: (row) => openReferenceKindLabel(row.kind),
+    className: "min-w-44",
+    cell: (row) => <span className={CELL.text}>{openReferenceKindLabel(row.kind)}</span>,
   },
   {
     key: "documentNumber",
     header: "Số chứng từ",
-    className: `min-w-52 text-ink-primary font-medium ${MONO}`,
-    cell: (row) => row.documentNumber,
+    className: "min-w-52",
+    cell: (row) => <span className={CELL.sku}>{row.documentNumber}</span>,
   },
   {
     key: "sku",
     header: "SKU",
-    className: `min-w-36 text-ink-secondary ${MONO}`,
-    cell: (row) => row.sku,
+    className: "min-w-36",
+    cell: (row) => <span className={CELL.ref}>{row.sku}</span>,
   },
 ];

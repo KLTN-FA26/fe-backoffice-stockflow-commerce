@@ -121,8 +121,8 @@ export function ReturnReceiptProfile({ receipt }: { receipt: ReturnReceipt }) {
     >
       <ProfileFact label={D.source}>
         {receipt.returnRequestId ? (
-          <CodeLink href={RETURN_ROUTES.detail(receipt.returnRequestId)}>
-            {L.source.rma(receipt.rmaNumber ?? "")}
+          <CodeLink fact href={RETURN_ROUTES.detail(receipt.returnRequestId)}>
+            {receipt.rmaNumber ?? L.source.rmaShort}
           </CodeLink>
         ) : // #286: mã chuyến BE kèm sẵn; thiếu mã → nhãn trung tính, không hiện UUID
         receipt.shipmentCode ? (
@@ -133,7 +133,7 @@ export function ReturnReceiptProfile({ receipt }: { receipt: ReturnReceipt }) {
       </ProfileFact>
       <ProfileFact label={D.order}>
         {receipt.orderId ? (
-          <CodeLink href={ADMIN_ROUTES.orders.detail(receipt.orderId)}>
+          <CodeLink fact href={ADMIN_ROUTES.orders.detail(receipt.orderId)}>
             {receipt.orderNumber ?? receipt.orderId}
           </CodeLink>
         ) : (
@@ -148,20 +148,14 @@ export function ReturnReceiptProfile({ receipt }: { receipt: ReturnReceipt }) {
         )}
       </ProfileFact>
       <ProfileFact label={D.receivedAt}>
-        <When iso={receipt.receivedAt} />
+        <When fact iso={receipt.receivedAt} />
       </ProfileFact>
       <ProfileFact label={D.confirmedAt}>
-        <When iso={receipt.closedAt ?? receipt.confirmedAt} />
+        <When fact iso={receipt.closedAt ?? receipt.confirmedAt} />
       </ProfileFact>
-      <ProfileFact label={D.scanned}>
-        <span className={`${MONO} tabular-nums`}>{receipt.cartons.length}</span>
-      </ProfileFact>
-      <ProfileFact label={D.expected}>
-        <span className={`${MONO} tabular-nums`}>{receipt.expectedCartons.length}</span>
-      </ProfileFact>
-      <ProfileFact label={D.loose.title}>
-        <span className={`${MONO} tabular-nums`}>{(receipt.looseLines ?? []).length}</span>
-      </ProfileFact>
+      <ProfileFact label={D.scanned}>{receipt.cartons.length}</ProfileFact>
+      <ProfileFact label={D.expected}>{receipt.expectedCartons.length}</ProfileFact>
+      <ProfileFact label={D.loose.title}>{(receipt.looseLines ?? []).length}</ProfileFact>
     </ProfileFrame>
   );
 }

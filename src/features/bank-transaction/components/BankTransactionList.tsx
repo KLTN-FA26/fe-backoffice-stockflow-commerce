@@ -16,6 +16,11 @@ import {
   BANK_TRANSACTION_STORAGE_KEYS,
   BANK_TRANSACTION_TABS,
 } from "@/constants/bank-transaction";
+import {
+  columnSummaryItem,
+  columnToolbarProps,
+  useColumnVisibility,
+} from "@/hooks/use-column-visibility";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
@@ -29,7 +34,7 @@ import {
   HeaderOptionFilter,
   withHeaderFilters,
 } from "@/components/shared/ColumnHeaderFilter";
-import { ListConfigSummary } from "@/components/shared/ListConfigSummary";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -40,7 +45,13 @@ import { useBankTransactions } from "../queries";
 import { AmountHeaderFilter } from "./AmountHeaderFilter";
 import { AssignDialog } from "./AssignDialog";
 import { BankSummary } from "./BankSummary";
-import { BANK_TRANSACTION_COLUMNS, BANK_TRANSACTION_STATUS_LABEL } from "./list-columns";
+import {
+  BANK_TRANSACTION_COLUMN_KEYS,
+  BANK_TRANSACTION_COLUMN_LABELS,
+  BANK_TRANSACTION_COLUMNS,
+  BANK_TRANSACTION_LOCKED_COLUMNS,
+  BANK_TRANSACTION_STATUS_LABEL,
+} from "./list-columns";
 import { BANK_TRANSACTION_COPY } from "./primitives";
 
 import type { BankTransactionApiStatus, BankTransactionTab } from "@/constants/bank-transaction";
@@ -160,8 +171,16 @@ function BankTransactionListContent() {
     count: value === "review" ? pending.data?.totalElements : undefined,
   }));
 
+  const columnState = useColumnVisibility(
+    BANK_TRANSACTION_STORAGE_KEYS.listColumns,
+    BANK_TRANSACTION_COLUMN_KEYS,
+    { locked: BANK_TRANSACTION_LOCKED_COLUMNS },
+  );
+  const shownColumns = BANK_TRANSACTION_COLUMNS.filter((column) =>
+    columnState.visible.some((key) => key === column.key),
+  );
   const columns = [
-    ...withHeaderFilters(BANK_TRANSACTION_COLUMNS, {
+    ...withHeaderFilters(shownColumns, {
       transactionAt: (
         <HeaderDateRangeFilter
           label={L.dateFilterLabel}
@@ -226,8 +245,14 @@ function BankTransactionListContent() {
         ariaLabel={L.pageTitle}
       />
       <PageTabPanel idPrefix="bank-transactions" value={tab}>
-        <ListConfigSummary
-          items={[
+        {/* BE không có tham số tìm chữ: thanh chỉ có ẩn hiện cột và chip; lọc nằm ở header cột */}
+        <ListToolbar
+          {...columnToolbarProps(
+            columnState,
+            BANK_TRANSACTION_COLUMN_LABELS,
+            BANK_TRANSACTION_COLUMN_KEYS,
+          )}
+          summaryItems={[
             {
               label: BANK_TRANSACTION_STATUS_LABEL,
               value: statusFilter
@@ -254,15 +279,19 @@ function BankTransactionListContent() {
               active: !!amount,
               onClear: clearAmount,
             },
+            columnSummaryItem(columnState),
           ]}
-          onResetAll={clearAll}
-          resetDisabled={!hasFilters}
+          onResetAll={() => {
+            clearAll();
+            columnState.reset();
+          }}
+          resetDisabled={!hasFilters && !columnState.hasColumnConfig}
         />
         <BankSummary enabled={canRead} filters={filters} />
         <ServerTableBody
           query={query}
           canRead={canRead}
-          columns={moneyTableColumns(columns, { transactionAt: "date" })}
+          columns={moneyTableColumns(columns, { transactionAt: "date", content: "note" })}
           rowKey={(row) => row.id}
           onRowClick={(row) => router.push(BANK_TRANSACTION_ROUTES.detail(row.id))}
           noun="giao dịch"

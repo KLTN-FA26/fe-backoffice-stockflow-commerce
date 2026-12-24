@@ -11,7 +11,7 @@ import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { formatNumber } from "@/lib/format/number";
 import { useVehicleTypeOptions } from "@/features/shipping/vehicle-type-options";
 
-import { InfoItem, MONO } from "../primitives";
+import { InfoItem } from "../primitives";
 import { formatBoxSize } from "./LoadVehicleSpec";
 
 import type { ReactNode } from "react";
@@ -70,10 +70,7 @@ export function PlanVehicleCard({ load, layoutSlot }: { load: Load; layoutSlot?:
             }
             mono
           />
-          <InfoItem
-            label={F.vehicleSeq}
-            value={load.vehicleSeq != null ? <span className={MONO}>{load.vehicleSeq}</span> : "—"}
-          />
+          <InfoItem label={F.vehicleSeq} value={load.vehicleSeq ?? "—"} />
           <InfoItem
             label={F.vehicleType}
             value={
@@ -88,7 +85,7 @@ export function PlanVehicleCard({ load, layoutSlot }: { load: Load; layoutSlot?:
           {/* Thùng xe + tải trọng của kế hoạch, chỉ đọc (NC-1b) */}
           {load.vehicle && (
             <>
-              <InfoItem label={F.vehicleSpec.box} value={formatBoxSize(load.vehicle)} mono />
+              <InfoItem label={F.vehicleSpec.box} value={formatBoxSize(load.vehicle)} />
               <InfoItem
                 label={F.vehicleSpec.payload}
                 value={
@@ -96,7 +93,6 @@ export function PlanVehicleCard({ load, layoutSlot }: { load: Load; layoutSlot?:
                     ? `${formatNumber(load.vehicle.maxPayloadKg)} ${F.vehicleSpec.kg}`
                     : "—"
                 }
-                mono={load.vehicle.maxPayloadKg != null}
               />
             </>
           )}

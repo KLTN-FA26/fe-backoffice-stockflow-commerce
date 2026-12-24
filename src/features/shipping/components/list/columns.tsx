@@ -9,7 +9,6 @@ import {
   numberCell,
   stackCell,
   statusCell,
-  viewColumn,
 } from "@/components/shared/column-helpers";
 
 import { LoadOrdersCell } from "./LoadOrdersCell";
@@ -22,9 +21,9 @@ const L = UI_LABELS.shipping;
 
 /**
  * Cột bảng chuyến xe: mã chuyến (BR-24 — mã duy nhất, thay mã vận đơn), kế hoạch / xe, đơn hàng, xe / tài xế đã phân, số lô,
- * số kiện, trạng thái, lúc bàn giao.
+ * số kiện, trạng thái, lúc bàn giao. Không có cột "Thao tác": bấm mã hoặc dòng là vào chi tiết.
  */
-export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRow>[] {
+export function buildLoadColumns(): ColumnDef<LoadRow>[] {
   return [
     {
       key: C.CODE,
@@ -39,6 +38,9 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
         </Link>
       ),
     },
+    statusCell<LoadRow>(C.STATUS, "Trạng thái", (row) => row.status, "shipment", {
+      withIcon: true,
+    }),
     // Chuyến nguyên xe: mã kế hoạch (liên kết sang chi tiết kế hoạch) + số xe
     stackCell<LoadRow>(
       C.PLAN,
@@ -75,18 +77,8 @@ export function buildLoadColumns(open: (row: LoadRow) => void): ColumnDef<LoadRo
     numberCell<LoadRow>(C.SHIPMENTS, L.load.shipmentCount, (row) => row.shipmentCount),
     // Số kiện của xe theo kế hoạch (không phải kiện đã quét: không còn ai quét kiện lên xe)
     numberCell<LoadRow>(C.PROGRESS, L.loads.packagesColumn, (row) => row.expectedPackageCount),
-    statusCell<LoadRow>(C.STATUS, "Trạng thái", (row) => row.status, "shipment", {
-      withIcon: true,
-    }),
     dateCell<LoadRow>(C.DISPATCHED_AT, L.load.dispatchedAt, (row) => row.dispatchedAt, {
       withTime: true,
     }),
-    {
-      ...viewColumn<LoadRow>((row) => ({
-        label: `${L.loads.openRow} ${row.code}`,
-        onOpen: () => open(row),
-      })),
-      key: C.ACTIONS,
-    },
   ];
 }

@@ -11,6 +11,7 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
 
+import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 
 import { FullMoney, MONO } from "./finance-shared";
@@ -43,16 +44,19 @@ const COLUMNS: ColumnDef<CustomerReceipt>[] = [
   {
     key: "receipt",
     header: C.receipt,
-    cell: (row) => (
-      <span className={MONO}>{row.reference || OFFSET_RECEIPT_LABELS.referenceFallback}</span>
-    ),
+    cell: (row) =>
+      row.reference ? (
+        <span className={CELL.code}>{row.reference}</span>
+      ) : (
+        <span className="text-accent-text font-medium">
+          {OFFSET_RECEIPT_LABELS.referenceFallback}
+        </span>
+      ),
   },
   {
     key: "receivedOn",
     header: C.receivedOn,
-    cell: (row) => (
-      <span className="text-ink-secondary tabular-nums">{formatDate(row.receivedOn)}</span>
-    ),
+    cell: (row) => <span className={CELL.date}>{formatDate(row.receivedOn)}</span>,
   },
   {
     key: "amount",
@@ -77,7 +81,7 @@ export function CustomerReceipts({ rows }: { rows: readonly CustomerReceipt[] })
       columns={COLUMNS}
       data={[...rows]}
       rowKey={(row) => row.receiptId}
-      caption={L.receiptsTitle}
+      label={L.receiptsTitle}
       onRowClick={(row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId))}
       pageSize={FINANCE_LIMITS.customerReceipts}
     />

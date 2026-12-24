@@ -7,6 +7,7 @@ import {
   COST_SHEET_DETAIL_LABELS as D,
   MARGIN_OVERRIDE_LABELS as M,
 } from "@/constants/labels-cost-sheet";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +27,7 @@ export function OverrideFields({ form }: { form: UseFormReturn<OverrideFormValue
     <div className="grid grid-cols-2 gap-3">
       {(["min", "target"] as const).map((key) => (
         <div key={key} className="space-y-1">
-          <Label htmlFor={`ovr-${key}`} className="text-ink-secondary text-xs font-medium">
+          <Label htmlFor={`ovr-${key}`} className={FIELD_LABEL_CLASS}>
             {key === "min" ? M.min : M.target}
           </Label>
           <Input

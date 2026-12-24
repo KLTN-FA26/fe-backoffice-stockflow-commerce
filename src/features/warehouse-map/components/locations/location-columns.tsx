@@ -8,8 +8,9 @@ import {
 } from "@/constants";
 import { formatFixed, formatNumber } from "@/lib/format";
 
+import { CodeText } from "@/components/shared/CodeText";
 import { CopyButton } from "@/components/shared/CopyButton";
-import { CELL, EmptyCell, StackText, ViewAction } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { HiddenDuringCountBadge } from "@/components/shared/HiddenDuringCountBadge";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -39,7 +40,13 @@ function SkuCell({ stock }: { stock: LocationStock | null }) {
       <StackText
         mono
         main={first}
-        sub={rest.length > 0 ? L.moreSkus(rest.length) : stock.lots.join(", ") || undefined}
+        sub={
+          rest.length > 0 ? (
+            L.moreSkus(rest.length)
+          ) : stock.lots.length > 0 ? (
+            <CodeText>{stock.lots.join(", ")}</CodeText>
+          ) : undefined
+        }
       />
     </span>
   );
@@ -65,6 +72,16 @@ export function locationColumns(onOpen: (row: LocationRow) => void): ColumnDef<L
           </button>
           <CopyButton value={row.locationCode} />
         </span>
+      ),
+    },
+    {
+      key: C.STATUS,
+      header: H.status,
+      cell: (row) => (
+        <StackText
+          main={<StatusDot domain="location" status={row.status} />}
+          sub={row.usable ? undefined : L.notUsable}
+        />
       ),
     },
     {
@@ -94,16 +111,6 @@ export function locationColumns(onOpen: (row: LocationRow) => void): ColumnDef<L
         ) : (
           <span className={CELL.number}>{row.levelIndex}</span>
         ),
-    },
-    {
-      key: C.STATUS,
-      header: H.status,
-      cell: (row) => (
-        <StackText
-          main={<StatusDot domain="location" status={row.status} />}
-          sub={row.usable ? undefined : L.notUsable}
-        />
-      ),
     },
     { key: C.SKUS, header: H.skus, cell: (row) => <SkuCell stock={row.stock} /> },
     {
@@ -155,15 +162,6 @@ export function locationColumns(onOpen: (row: LocationRow) => void): ColumnDef<L
         ) : (
           <span className={CELL.number}>{formatNumber(row.maxWeightKg)}</span>
         ),
-    },
-    {
-      key: C.ACTIONS,
-      header: H.actions,
-      align: "right",
-      sticky: "right",
-      cell: (row) => (
-        <ViewAction label={L.openDetail(row.locationCode)} onOpen={() => onOpen(row)} />
-      ),
     },
   ];
 }

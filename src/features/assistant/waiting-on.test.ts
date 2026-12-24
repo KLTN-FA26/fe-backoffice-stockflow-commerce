@@ -13,7 +13,7 @@ import { labelOf } from "./selectors";
 describe("waitingOn — nhãn của hai giá trị trùng tên mã vai trò", () => {
   it.each([
     ["ACCOUNTANT", "Chờ Kế toán"],
-    ["SALES_MANAGER", "Chờ Quản lý bán hàng"],
+    ["SALES_MANAGER", "Chờ Quản lý kinh doanh"],
   ])("%s → %s", (value, label) => {
     const [first, ...rest] = nextStepsFixture.blockers;
     const parsed = nextStepsDto.parse({

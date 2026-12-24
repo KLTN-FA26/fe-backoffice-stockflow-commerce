@@ -7,6 +7,8 @@ import { XCircle } from "lucide-react";
 import { ORDER_LIMITS, UI_LABELS } from "@/constants";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -136,6 +138,7 @@ function RejectForm({
       title="Từ chối tín dụng"
       description={`Đơn ${order.orderNumber} sẽ bị huỷ. Tiền đã thu (nếu có) chuyển thành số tiền phải hoàn.`}
       submitLabel="Từ chối và huỷ đơn"
+      cancelLabel={UI_LABELS.common.back}
       canSubmit={form.formState.isValid}
       isPending={isPending}
       error={null}
@@ -143,8 +146,10 @@ function RejectForm({
       onCancel={onClose}
     >
       <div className="grid gap-1.5">
-        <Label htmlFor="credit-reject-note" className="text-ink-secondary text-xs font-medium">
-          Ghi chú <RequiredMark />
+        <Label htmlFor="credit-reject-note" className={FIELD_LABEL_CLASS}>
+          <span>
+            Ghi chú <RequiredMark />
+          </span>
         </Label>
         <Textarea
           id="credit-reject-note"
@@ -154,6 +159,7 @@ function RejectForm({
           aria-required="true"
           aria-invalid={noteError ? true : undefined}
           aria-describedby={noteError ? "credit-reject-note-error" : undefined}
+          className={FORM_TEXTAREA_CLASS}
           {...form.register("note")}
         />
         <FormFieldError id="credit-reject-note-error" message={noteError} />

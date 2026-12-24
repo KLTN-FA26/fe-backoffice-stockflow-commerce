@@ -13,6 +13,7 @@ import { salesOwnerHistoryNote, useSalesOwnerHistory } from "@/lib/references/sa
 
 import { DataTable } from "@/components/shared/DataTable";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { SalesOwnerHistoryEntry } from "@/lib/references/sales-owner";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -23,9 +24,9 @@ const PAGE_SIZES = [10, 20, 50];
 const COLUMNS: ColumnDef<SalesOwnerHistoryEntry>[] = [
   {
     key: "changedAt",
-    header: "Thời gian",
+    header: "Thời điểm",
     className: "min-w-40 whitespace-nowrap",
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.changedAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.changedAt)}</span>,
   },
   {
     key: "change",

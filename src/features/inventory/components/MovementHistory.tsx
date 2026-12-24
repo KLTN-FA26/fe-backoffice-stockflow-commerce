@@ -7,6 +7,7 @@ import {
 } from "@/constants/inventory";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
@@ -14,7 +15,6 @@ import { DataTable } from "@/components/shared/DataTable";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { useMovements } from "../queries";
-import { useInventoryColumns } from "../use-inventory-columns";
 import { useInventoryListFilters } from "../use-list-filters";
 import {
   InventoryError,
@@ -23,16 +23,14 @@ import {
   InventoryNoMovements,
   InventoryOffline,
 } from "./InventoryFeedback";
-import { buildMovementColumns } from "./inventory-columns";
+import { buildMovementColumns, movementColumnConfig } from "./inventory-columns";
 import { isInvalidPage, serverPage } from "./inventory-page";
 import { InventoryPermissionGate } from "./InventoryPermissionGate";
 import { inventoryHeaderFilters, InventoryToolbar } from "./InventoryToolbar";
 
 const MOVEMENT_COLUMNS = buildMovementColumns();
-const COLUMN_KEYS = MOVEMENT_COLUMNS.map((c) => c.key);
+const COLUMNS = movementColumnConfig(MOVEMENT_COLUMNS);
 const COLUMN_OPTIONS = MOVEMENT_COLUMNS.map((c) => ({ value: c.key, label: c.header }));
-/** Thời điểm + SKU định danh dòng sổ (không có trang chi tiết) — luôn hiện. */
-const LOCKED = ["occurredAt", "sku"];
 
 export function MovementHistory() {
   return (
@@ -47,7 +45,11 @@ export function MovementHistory() {
 
 function MovementHistoryContent() {
   const state = useInventoryListFilters(INVENTORY_STORAGE_KEYS.movements);
-  const columns = useInventoryColumns(INVENTORY_STORAGE_KEYS.movementColumns, COLUMN_KEYS, LOCKED);
+  const columns = useColumnVisibility(
+    INVENTORY_STORAGE_KEYS.movementColumns,
+    COLUMNS.keys,
+    COLUMNS.options,
+  );
   // Ô gõ ghi URL ngay; request dùng giá trị debounce 300ms như các trang danh sách khác
   const sku = useDebouncedValue(state.filters.sku.trim(), 300);
   const location = useDebouncedValue(state.filters.location.trim(), 300);

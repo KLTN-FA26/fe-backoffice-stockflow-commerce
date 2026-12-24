@@ -85,7 +85,7 @@ export const SHIPPING_UI_LABELS = {
     warehouseEmpty: "Không có kho nào khớp.",
     selected: "Đã chọn",
     all: "Tất cả",
-    clearFilters: "Xoá bộ lọc",
+    clearFilters: "Bỏ bộ lọc",
     filterLoadFailed: "Không tải được danh sách kho.",
     onLoad: "Trên chuyến",
     partial: "Giao một phần",
@@ -102,7 +102,7 @@ export const SHIPPING_UI_LABELS = {
     subtitle:
       "Mỗi chuyến là một xe của kế hoạch xếp xe: phân xe & tài xế của kho, in bộ chứng từ bàn giao, xác nhận bàn giao.",
     // BE `search` khớp mã chuyến, biển số, mã kế hoạch, số đơn trên chuyến và mã lô giao (LOAD-ORDER-0303)
-    searchPlaceholder: "Mã chuyến, biển số, mã kế hoạch hoặc mã đơn",
+    searchPlaceholder: "Tìm theo mã chuyến, biển số, mã kế hoạch hoặc mã đơn",
     searchScope: "Mã chuyến, biển số xe, mã kế hoạch, mã đơn, mã lô giao",
     ordersColumn: "Đơn hàng",
     ordersMore: (count: number) => `+${count}`,
@@ -110,7 +110,7 @@ export const SHIPPING_UI_LABELS = {
     listCaption: "chuyến xe",
     refetching: "Đang tải lại danh sách chuyến xe",
     openRow: "Mở chuyến",
-    packagesColumn: "Số kiện",
+    packagesColumn: "Số thùng",
     empty: {
       noDataTitle: "Chưa có chuyến xe",
       noDataDescription:
@@ -136,8 +136,8 @@ export const SHIPPING_UI_LABELS = {
     cancelReason: "Lý do huỷ",
     shipmentCount: "Lô giao",
     shipmentsTitle: "Lô giao trên chuyến",
-    parcels: "Kiện",
-    parcelCode: "Mã kiện",
+    parcels: "Thùng",
+    parcelCode: "Mã thùng",
     parcelWeight: "Cân nặng (kg)",
     /** Cờ trên kiện: nhãn cần in lại (SPEC 04/12/2026 §4.2: không còn quét lại). */
     needsReprint: "Cần in lại nhãn",
@@ -209,13 +209,13 @@ export const SHIPPING_UI_LABELS = {
     order: "Đơn hàng",
     recipient: "Người nhận",
     address: "Địa chỉ giao",
-    packages: "Số kiện",
+    packages: "Số thùng",
     weight: "Cân nặng (kg)",
-    parcelCode: "Mã kiện",
+    parcelCode: "Mã thùng",
     dimensions: "Kích thước (cm)",
     totals: "Tổng",
     totalShipments: "Số lô:",
-    totalPackages: "Số kiện:",
+    totalPackages: "Số thùng:",
     totalWeight: "Tổng cân nặng:",
     note: "Ghi chú:",
     signatureRef: "Mã biên bản đã ký:",
@@ -230,7 +230,7 @@ export const SHIPPING_UI_LABELS = {
     back: "Danh sách lô giao",
     info: "Thông tin lô",
     order: "Đơn hàng",
-    openOrder: "Xem đơn",
+    openOrder: "Mở đơn",
     readyAt: "Sẵn sàng xuất lúc",
     handedOverAt: "Bàn giao lúc",
     outcomeAt: "Ghi nhận kết quả lúc",
@@ -239,9 +239,9 @@ export const SHIPPING_UI_LABELS = {
     partialNote: "Ghi chú giao một phần",
     wholeOrder: "Bàn giao theo cả đơn (trước khi có chuyến) — kết quả ghi nhận theo đơn.",
     onLoad: "Chuyến",
-    packages: "Kiện trong lô",
-    parcelCode: "Mã kiện",
-    parcelStatus: "Trạng thái kiện",
+    packages: "Thùng trong lô",
+    parcelCode: "Mã thùng",
+    parcelStatus: "Trạng thái thùng",
     timeline: "Lịch sử",
     timelineWho: "Người ghi nhận",
     timelineNote: "Ghi chú",
@@ -273,12 +273,12 @@ export const SHIPPING_UI_LABELS = {
     correction: SHIPPING_CORRECTION_LABELS,
   },
   orderShipments: {
-    open: "Xem lô giao",
+    open: "Mở lô giao",
   },
 } as const;
 
 export const SHIPPING_TOAST_MESSAGES = {
-  unscanned: "Đã gỡ kiện khỏi xe",
+  unscanned: "Đã gỡ thùng khỏi xe",
   handedOver: "Đã bàn giao chuyến cho bên vận chuyển",
   outcomeRecorded: "Đã ghi nhận kết quả giao",
   outcomeCorrected: "Đã sửa kết quả giao",
@@ -303,14 +303,14 @@ export const SHIPPING_ERROR_MESSAGES = {
   OUT_OF_DATA_SCOPE: "Bạn không phụ trách kho của chuyến / lô giao này.",
   LOAD_NOT_FOUND: "Không tìm thấy chuyến xe.",
   SHIPMENT_NOT_FOUND: "Không tìm thấy lô giao.",
-  PACKAGE_NOT_FOUND: "Không tìm thấy kiện với mã này.",
+  PACKAGE_NOT_FOUND: "Không tìm thấy thùng với mã này.",
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho.",
   // 409 — quét kiện
   PACKAGE_NOT_IN_LOAD:
-    "Kiện không có trong biên bản của chuyến này (lô khác, kho khác, hoặc kế hoạch xếp kiện này lên xe khác) — không xếp lên xe.",
-  PACKAGE_ALREADY_LOADED: "Kiện đã nằm trên chuyến xe khác — không xếp lên xe này.",
+    "Thùng không có trong biên bản của chuyến này (lô khác, kho khác, hoặc kế hoạch xếp thùng này lên xe khác) — không xếp lên xe.",
+  PACKAGE_ALREADY_LOADED: "Thùng đã nằm trên chuyến xe khác — không xếp lên xe này.",
   PACKAGE_NOT_READY:
-    "Kiện chưa sẵn sàng bàn giao (chưa niêm phong, chưa vào lô giao, hoặc lô đã huỷ / đã đi).",
+    "Thùng chưa sẵn sàng bàn giao (chưa niêm phong, chưa vào lô giao, hoặc lô đã huỷ / đã đi).",
   // 409 — nhãn vận chuyển (mục 6, SPEC 02/12 §1.2, §1.5); `LABEL_VOIDED` và `HANDOVER_LABEL_RESCAN_NEEDED` có câu
   // riêng theo `details` ở `errors.ts`
   LOAD_SCAN_NEEDS_SHIPPING_LABEL: "Đây là mã LPN. Quét mã trên nhãn vận chuyển.",
@@ -338,11 +338,11 @@ export const SHIPPING_ERROR_MESSAGES = {
   // 409 — chuyến
   INVALID_LOAD_TRANSITION: "Trạng thái chuyến đã đổi ở nơi khác — thao tác chưa được thực hiện.",
   LOAD_NOT_FULLY_LOADED:
-    "Còn kiện kế hoạch xếp lên xe này chưa quét — quét đủ mọi kiện của xe rồi ký bàn giao.",
-  LOAD_UNLOAD_PENDING: "Xe còn kiện của đơn đã huỷ — dỡ các kiện đó xuống trước khi bàn giao.",
+    "Còn thùng kế hoạch xếp lên xe này chưa quét — quét đủ mọi thùng của xe rồi ký bàn giao.",
+  LOAD_UNLOAD_PENDING: "Xe còn thùng của đơn đã huỷ — dỡ các thùng đó xuống trước khi bàn giao.",
   // SCRUM-474 UNLOAD-DESIGN: kiện của xe đã huỷ có kiểm soát bị khoá tới khi quét dỡ xuống
   PACKAGE_UNLOAD_PENDING:
-    "Kiện này còn nằm trên xe đã huỷ có kiểm soát — quét dỡ kiện xuống ở chuyến đó trước khi xếp lên xe khác.",
+    "Thùng này còn nằm trên xe đã huỷ có kiểm soát — quét dỡ thùng xuống ở chuyến đó trước khi xếp lên xe khác.",
   LOAD_PLAN_VEHICLE_DISPATCHED:
     "Đã có xe của kế hoạch rời kho nên không huỷ cả kế hoạch được — huỷ có kiểm soát từng xe còn lại.",
   INVALID_LOAD_PLAN_TRANSITION:
@@ -376,8 +376,8 @@ export const SHIPPING_ERROR_MESSAGES = {
 } as const;
 
 export const SHIPPING_FIELD_MESSAGES = {
-  scanRequired: "Nhập mã kiện",
-  scanTooLong: `Mã kiện quá dài (tối đa ${SHIPPING_LIMITS.scanPreviewCodeMax} ký tự)`,
+  scanRequired: "Nhập mã thùng",
+  scanTooLong: `Mã thùng quá dài (tối đa ${SHIPPING_LIMITS.scanPreviewCodeMax} ký tự)`,
   documentsNotTicked: "Tick đủ chứng từ",
   removalNoShipment: "Chọn ít nhất một lô",
   scanNotAscii: "Mã có ký tự có dấu / khoảng trắng — tắt bộ gõ tiếng Việt rồi quét lại.",

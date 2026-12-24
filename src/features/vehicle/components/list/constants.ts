@@ -29,9 +29,9 @@ export function mergeStoredConfig(
 /** Cột của bảng xe theo thứ tự hiện; thao tác luôn cuối, không nằm trong "Ẩn hiện cột". */
 export const VEHICLE_COLUMN_KEYS = [
   C.PLATE,
+  C.STATUS,
   C.VEHICLE_TYPE,
   C.WAREHOUSE,
-  C.STATUS,
   C.NOTE,
   C.UPDATED_AT,
   C.ACTIONS,

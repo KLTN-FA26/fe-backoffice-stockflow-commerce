@@ -14,7 +14,7 @@ export const useSetVariantDescription = withStaleRefetch(
   createMutation(setVariantDescription, {
     invalidate: [variantKeys.all, PRODUCT_HISTORY_ROOT],
     showErrorToast: false,
-    successMessage: "Đã lưu mô tả biến thể",
+    successMessage: "Đã lưu mô tả quy cách",
   }),
   (input: { productId: string }) => [variantKeys.product(input.productId)],
   isStaleVariantError,

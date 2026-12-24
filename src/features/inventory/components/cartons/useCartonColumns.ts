@@ -6,20 +6,24 @@ export type CartonColumn = (typeof C)[keyof typeof C];
 /** Thứ tự cột; cột thao tác không đếm trong `x/y` và không ẩn được. */
 export const CARTON_COLUMNS: readonly CartonColumn[] = [
   C.LPN,
+  C.STATUS,
+  C.STOCK_STATUS,
   C.PRODUCT,
   C.WAREHOUSE,
   C.LOCATION,
-  C.LOT,
   C.QTY,
   C.RESERVED,
-  C.STATUS,
-  C.STOCK_STATUS,
   C.RECEIVED_AT,
   C.SOURCE,
   C.OPEN_TASK,
 ];
-/** Mặc định ẩn hai cột phụ cho bảng gọn — bật lại ở "Ẩn hiện cột". */
-const HIDDEN_BY_DEFAULT: readonly CartonColumn[] = [C.RESERVED, C.SOURCE];
+/** Mặc định ẩn cột phụ cho bảng vừa màn 1440 (mã kho đã đứng đầu mã vị trí) — bật lại ở "Chọn cột hiển thị". */
+const HIDDEN_BY_DEFAULT: readonly CartonColumn[] = [
+  C.WAREHOUSE,
+  C.RESERVED,
+  C.RECEIVED_AT,
+  C.SOURCE,
+];
 /** LPN mở chi tiết + sao chép — luôn hiện. */
 export const LOCKED_CARTON_COLUMNS: CartonColumn[] = [C.LPN];
 

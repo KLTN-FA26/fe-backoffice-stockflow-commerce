@@ -159,8 +159,8 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
     });
     const updates: UrlUpdateEvent[] = [];
     renderPaymentScreen(<InstallmentList />, "", (event) => updates.push(event));
-    const preset = await screen.findByRole("button", { name: /Đã giao, chưa thu/ });
-    expect(preset).toHaveAttribute("aria-pressed", "false");
+    const preset = await screen.findByRole("switch", { name: "Đã giao, chưa thu" });
+    expect(preset).not.toBeChecked();
 
     await userEvent.click(preset);
     await waitFor(() => {
@@ -168,7 +168,7 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
       expect(last?.get("milestone")).toBe("AFTER_DELIVERY");
       expect(last?.get("owing")).toBe("true");
     });
-    expect(preset).toHaveAttribute("aria-pressed", "true");
+    expect(preset).toBeChecked();
     await waitFor(() => {
       const params = tableCalls(get).at(-1);
       expect(params?.get("milestone")).toBe("AFTER_DELIVERY");
@@ -183,12 +183,9 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
     });
   });
 
-  it("mở từ link ?milestone=AFTER_DELIVERY&owing=true → nút đang bật", async () => {
+  it("mở từ link ?milestone=AFTER_DELIVERY&owing=true → công tắc đang bật", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/installments": () => bePage([afterDelivery]) } });
     renderPaymentScreen(<InstallmentList />, "?milestone=AFTER_DELIVERY&owing=true");
-    expect(await screen.findByRole("button", { name: /Đã giao, chưa thu/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(await screen.findByRole("switch", { name: "Đã giao, chưa thu" })).toBeChecked();
   });
 });

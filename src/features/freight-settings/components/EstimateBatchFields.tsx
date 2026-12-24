@@ -22,7 +22,7 @@ export function EstimateBatchFields({ form, index }: EstimateBatchFieldsProps) {
   const errors = form.formState.errors.batches?.[index];
   const volumeId = `estimate-${index}-volumeM3`;
   return (
-    <fieldset className="space-y-(--space-sm)">
+    <fieldset className="space-y-3">
       <legend className="text-sm font-medium">{L.batchLabel(index + 1)}</legend>
       <FormField id={volumeId} label={L.volume} error={errors?.volumeM3?.message}>
         <Input
@@ -32,7 +32,7 @@ export function EstimateBatchFields({ form, index }: EstimateBatchFieldsProps) {
         />
       </FormField>
       {lines.fields.map((row, i) => (
-        <div key={row.id} className="grid grid-cols-3 items-end gap-(--space-sm)">
+        <div key={row.id} className="grid grid-cols-3 items-end gap-3">
           {(
             [
               ["sku", L.sku],

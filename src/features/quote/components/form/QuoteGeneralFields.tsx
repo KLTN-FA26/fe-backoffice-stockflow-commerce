@@ -11,6 +11,7 @@ import { todayVn } from "@/features/quote/form-schemas";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { ReactNode } from "react";
@@ -145,7 +146,7 @@ export function QuoteTermsField({
           {...fieldA11y("quote-terms", error, true)}
           rows={1}
           maxLength={2000}
-          className="max-h-48 min-h-9 py-1.5 text-sm"
+          className={`${FORM_TEXTAREA_CLASS} max-h-48 min-h-9 py-1.5`}
         />
       </FormField>
     </DetailPanel>

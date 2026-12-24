@@ -11,8 +11,7 @@ import type { ShipmentListState } from "./useShipmentListState";
 const L = UI_LABELS.shipping.shipments;
 type Status = (typeof STATUS_FILTER_OPTIONS)[number]["value"];
 
-// "Thao tác" không nằm trong danh sách ẩn hiện cột (backoffice-erp-ui mục 6)
-const COLUMN_OPTIONS = DEFAULT_COLUMNS.filter((c) => c !== "actions").map((c) => ({
+const COLUMN_OPTIONS = DEFAULT_COLUMNS.map((c) => ({
   label: COLUMN_LABELS[c] ?? c,
   value: c,
 }));

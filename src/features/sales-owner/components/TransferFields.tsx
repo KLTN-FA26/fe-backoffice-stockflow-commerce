@@ -12,6 +12,7 @@ import { ChoiceField } from "@/components/backoffice/ChoiceField";
 import { NoteField } from "@/components/backoffice/NoteField";
 import { SalesPickerField, salesOptionLabel } from "@/components/backoffice/SalesPickerField";
 import { CheckboxField } from "@/components/shared/CheckboxField";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Notice } from "@/components/shared/Notice";
 
 import { useCustomersOf } from "../queries";
@@ -83,7 +84,7 @@ export function TransferFields({
         )}
       />
       <fieldset className="m-0 border-0 p-0">
-        <legend className="text-ink-secondary mb-1 text-xs font-medium">Khách cần chuyển</legend>
+        <legend className={`${FIELD_LABEL_CLASS} mb-1`}>Khách cần chuyển</legend>
         <div className="flex flex-wrap gap-4">
           {SCOPES.map((option) => (
             <label key={option.value} className="flex items-center gap-2 text-[0.8125rem]">

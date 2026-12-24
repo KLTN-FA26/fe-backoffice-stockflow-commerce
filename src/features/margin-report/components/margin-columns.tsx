@@ -4,11 +4,12 @@ import { ORDER_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { StatusTag } from "@/components/shared/StatusTag";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
 import { rowTarget, worstZone } from "../selectors";
 
-import { MONO, Money, Percent, ZoneTag } from "./parts";
+import { Money, Percent, ZoneTag } from "./parts";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { MarginReportBasis } from "@/constants/quote-costing";
@@ -16,7 +17,7 @@ import type { MarginRow } from "../types";
 
 const L = MARGIN_REPORT_LABELS;
 const C = L.columns;
-const LINK = `${MONO} text-accent-text hover:underline`;
+const LINK = `${CELL.code} hover:underline`;
 
 /** Mã chứng từ → báo giá / đơn (link chỉ khi người xem mở được trang đó, UI-only — BE kiểm lại); dòng dưới là chứng từ kia. */
 function CodeCell({ row, basis }: { row: MarginRow; basis: MarginReportBasis }) {
@@ -30,13 +31,13 @@ function CodeCell({ row, basis }: { row: MarginRow; basis: MarginReportBasis }) 
           permission={toOrder ? ORDER_PERMISSIONS.viewPage : QUOTE_PERMISSIONS.viewPage}
           href={target.href}
           className={LINK}
-          plainClassName={MONO}
+          plainClassName={CELL.sku}
           onClick={(event) => event.stopPropagation()}
         >
           {target.code}
         </PermittedLink>
       ) : (
-        <span className={MONO}>{L.none}</span>
+        <span className={CELL.empty}>{L.none}</span>
       )}
       {secondary && <span className="text-ink-tertiary font-mono text-xs">{secondary}</span>}
     </span>
@@ -71,16 +72,14 @@ export function marginColumns(basis: MarginReportBasis): ColumnDef<MarginRow>[] 
     {
       key: "rowAt",
       header: basis === "QUOTES" ? C.sentAt : C.convertedAt,
-      cell: (row) => (
-        <span className="whitespace-nowrap tabular-nums">{formatDate(row.rowAt)}</span>
-      ),
+      cell: (row) => <span className={CELL.date}>{formatDate(row.rowAt)}</span>,
     },
     {
       key: "customer",
       header: C.customer,
       // Customer and Sale wrap (the cell default is one line): with real names the report fits 1160px at 1440 (dense)
       className: "min-w-32 whitespace-normal",
-      cell: (row) => row.customerName ?? L.none,
+      cell: (row) => <span className={CELL.name}>{row.customerName ?? L.none}</span>,
     },
     {
       key: "sales",

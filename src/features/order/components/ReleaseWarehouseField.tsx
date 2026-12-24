@@ -6,6 +6,7 @@ import { ORDER_RELEASE_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { useWarehouseOptions } from "@/lib/references/warehouse-options";
 import { Label } from "@/components/ui/label";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -13,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 interface ReleaseWarehouseFieldProps {
   value: string;
@@ -79,8 +81,10 @@ export function ReleaseWarehouseField({
   }
   return (
     <div>
-      <Label htmlFor={id} className="text-[0.8125rem]">
-        {L.warehouseLabel} <span className="text-danger">*</span>
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <span>
+          {L.warehouseLabel} <span className="text-danger">*</span>
+        </span>
       </Label>
       <Select value={value} onValueChange={onChange} disabled={!warehouses.data}>
         <SelectTrigger
@@ -88,7 +92,7 @@ export function ReleaseWarehouseField({
           autoFocus
           aria-required="true"
           aria-invalid={error ? true : undefined}
-          className="border-border-default bg-bg-surface text-ink-primary mt-1 w-full rounded-[var(--r-sm)] text-[0.8125rem]"
+          className={`${FORM_SELECT_CLASS} mt-1`}
         >
           <SelectValue
             placeholder={warehouses.isPending ? L.warehousesLoading : L.warehousePlaceholder}

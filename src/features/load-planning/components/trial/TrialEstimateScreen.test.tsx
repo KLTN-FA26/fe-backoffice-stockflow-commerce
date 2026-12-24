@@ -27,7 +27,7 @@ import type { TrialRow } from "../../trial/trial-parse";
 vi.mock("../viewer/VehicleViewer", () => ({
   VehicleViewer: ({ layout }: { layout: { code: string; boxes: unknown[] } }) => (
     <div data-testid="viewer" data-code={layout.code}>
-      {layout.boxes.length} kiện
+      {layout.boxes.length} thùng
     </div>
   ),
 }));
@@ -100,12 +100,12 @@ describe("TrialEstimateScreen — cổng quyền theo mã (UI-only; Backend re-c
 });
 
 describe("TrialEstimateScreen — từ file tới kết quả", () => {
-  it("xem trước: tóm tắt, dòng bị bỏ có cảnh báo, bảng kiện; chưa chọn file thì chưa có nút chạy", async () => {
+  it("xem trước: tóm tắt, dòng bị bỏ có cảnh báo, bảng thùng; chưa chọn file thì chưa có nút chạy", async () => {
     const user = await open();
     expect(screen.queryByRole("button", { name: "Chạy thử" })).not.toBeInTheDocument();
     await pickFile(user);
     expect(
-      await screen.findByText(/2 dòng · 16 kiện · 1 nhóm · 630 kg · đơn vị trong file: xentimét/),
+      await screen.findByText(/2 dòng · 16 thùng · 1 nhóm · 630 kg · đơn vị trong file: xentimét/),
     ).toBeInTheDocument();
     expect(screen.getByText("Đã bỏ qua 1 dòng")).toBeInTheDocument();
     expect(screen.getByText("Dòng 6: bỏ qua — thiếu Pieces hoặc bằng 0.")).toBeInTheDocument();
@@ -260,14 +260,14 @@ describe("TrialEstimateScreen — từ file tới kết quả", () => {
     );
   });
 
-  it("lỗi BE được dịch: quá 3 000 kiện (422)", async () => {
+  it("lỗi BE được dịch: quá 3 000 thùng (422)", async () => {
     vi.spyOn(api, "post").mockRejectedValue(
       new ApiError(422, "LOAD_ESTIMATE_TOO_MANY_CARTONS", "x"),
     );
     const user = await open();
     await pickFile(user);
     await user.click(await screen.findByRole("button", { name: "Chạy thử" }));
-    expect(await screen.findByText(/Quá nhiều kiện cho một lần ước tính/)).toBeInTheDocument();
+    expect(await screen.findByText(/Quá nhiều thùng cho một lần ước tính/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Kết quả chạy thử" })).not.toBeInTheDocument();
   });
 
@@ -283,7 +283,7 @@ describe("TrialEstimateScreen — từ file tới kết quả", () => {
     expect(await screen.findByText(/Dòng thứ 2 trong danh sách không hợp lệ/)).toBeInTheDocument();
   });
 
-  it(`quá ${TRIAL_MAX_BOXES} kiện: báo ngay ở bước xem trước và khoá nút chạy thử (không gọi BE)`, async () => {
+  it(`quá ${TRIAL_MAX_BOXES} thùng: báo ngay ở bước xem trước và khoá nút chạy thử (không gọi BE)`, async () => {
     sheet.read.mockResolvedValue([
       ...SHEET.slice(0, 3),
       ["", "Nhiều", TRIAL_MAX_BOXES + 1, 10, 10, 10, 1],
@@ -291,7 +291,7 @@ describe("TrialEstimateScreen — từ file tới kết quả", () => {
     const post = vi.spyOn(api, "post");
     const user = await open();
     await pickFile(user);
-    expect(await screen.findByText(/vượt giới hạn 3000 kiện/)).toBeInTheDocument();
+    expect(await screen.findByText(/vượt giới hạn 3000 thùng/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chạy thử" })).toBeDisabled();
     expect(post).not.toHaveBeenCalled();
   });

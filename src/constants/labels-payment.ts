@@ -71,7 +71,7 @@ export const PAYMENT_LABELS = {
     receivablesPreset: "Công nợ phải thu",
     receivablesHint:
       "Mọi đợt đã đến mốc mà chưa trả đủ: sau giao, trước giao, quá hạn, phí huỷ, phí giao thất bại",
-    customerSearch: "Tìm khách (tên hoặc mã số thuế)",
+    customerSearch: "Tìm theo tên khách hoặc mã số thuế",
     customerSearchTooMany: "Có quá nhiều khách khớp — gõ cụ thể hơn",
     reachedOnly: "Chỉ đợt đã đến mốc",
     overdueOnly: "Chỉ đợt quá hạn",
@@ -83,8 +83,7 @@ export const PAYMENT_LABELS = {
     orderChip: "Đơn hàng",
     filterByOrderCustomer: "Lọc theo khách của đơn",
     emptyTitle: "Chưa có đợt thanh toán",
-    emptyDescription:
-      "Đợt thanh toán được hệ thống sinh khi hợp đồng chuyển sang Signed — chưa có hợp đồng nào được ký.",
+    emptyDescription: "Sẽ có khi khách ký hợp đồng.",
     noReadDescription:
       "Bạn được mở trang nhưng chưa có quyền xem đợt thanh toán. Liên hệ quản trị để được cấp.",
     forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem đợt thanh toán.",
@@ -172,8 +171,7 @@ export const PAYMENT_LABELS = {
     onSigningUnpaid: "Chưa thu đủ",
     beforeDeliveryUnpaid: "Đợt trước khi giao còn thiếu",
     dueBeforeHandover: "Phải thu trước khi bàn giao",
-    handoverHint:
-      "Đợt trước khi giao chưa thu đủ thì chặn bàn giao cho đơn vị vận chuyển; đợt gắn đợt giao chỉ chặn đợt giao đó.",
+    handoverHint: "Chưa thu đủ thì chưa bàn giao được.",
     installmentsTitle: "Các đợt thanh toán",
     noPaymentStatus: "Mọi đợt đã huỷ",
     paidWhenCancelled: "Đã thanh toán",
@@ -190,13 +188,14 @@ export const PAYMENT_LABELS = {
     noReceipts: "Chưa có phiếu thu nào cho đợt này.",
     viewOrder: "Các đợt của đơn",
     viewCustomer: "Các đợt của khách này",
+    moreActions: "Thao tác khác với đợt thanh toán",
   },
   receipts: {
     navLabel: "Phiếu thu",
     pageTitle: "Phiếu thu",
     /** Giao dịch SePay mà phiếu thu được lập từ (duyệt 05/12). */
-    bankTransactionTitle: "Giao dịch ngân hàng (SePay)",
-    bankProviderId: "ID giao dịch SePay",
+    bankTransactionTitle: "Giao dịch ngân hàng",
+    bankProviderId: "Mã SePay",
     bankReference: "Mã tham chiếu ngân hàng",
     bankGateway: "Ngân hàng",
     bankTransactionAt: "Thời điểm ngân hàng ghi",
@@ -211,27 +210,25 @@ export const PAYMENT_LABELS = {
     /** Cột "Hợp đồng · Đợt" (bo-24): các đợt phiếu thu đã trả, từ `lines[]` của danh sách. */
     installmentsColumn: "Hợp đồng · Đợt",
     moreInstallments: (count: number) => `+${count} đợt`,
-    createHint:
-      "Lập phiếu thu từ danh sách đợt thanh toán: mở đợt cần ghi tiền rồi chọn “Lập phiếu thu”.",
+    createHint: "Lập phiếu thu ở trang",
     emptyTitle: "Chưa có phiếu thu",
-    emptyDescription:
-      "Kế toán lập phiếu thu khi đối chiếu sao kê ngân hàng với các đợt thanh toán.",
+    emptyDescription: "Sẽ có khi Kế toán ghi tiền khách trả.",
     noReadDescription:
       "Bạn được mở trang nhưng chưa có quyền xem phiếu thu. Liên hệ quản trị để được cấp.",
     forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem phiếu thu.",
     notFoundTitle: "Không tìm thấy phiếu thu",
     notFoundDescription: "Phiếu thu không tồn tại hoặc đường dẫn không hợp lệ.",
     lines: "Các dòng của phiếu thu",
+    moreActions: "Thao tác khác với phiếu thu",
     voidAction: "Huỷ phiếu thu",
     // WF-05 Q-20 (G2 `voidable` / `voidBlockedBy` trên chi tiết phiếu): khoá nút huỷ và nói lý do
     voidBlockedTitle: "Không huỷ được phiếu thu này",
     voidBlockedBy: {
       PAYMENT_RECEIPT_ALREADY_VOIDED: "Phiếu thu đã được huỷ.",
       // TT-18 (P8): cả khi tiền của đơn đã chuyển thành khoản trừ, hoặc lần bớt sau phiếu đã tính số phải trả khách
-      PAYMENT_RECEIPT_VOID_NOT_ALLOWED:
-        "Tiền của đơn đã được tất toán (đơn đã huỷ, hoàn tất, đóng, đang trả hàng, đã ghi nhận hoàn tiền, hoặc tiền của đơn đã chuyển thành khoản trừ / đã tính khi bớt).",
+      PAYMENT_RECEIPT_VOID_NOT_ALLOWED: "Tiền của đơn này đã tất toán.",
       PAYMENT_RECEIPT_VOID_AFTER_HANDOVER:
-        "Phiếu trả khoản “khi ký” / “trước khi giao” và hàng mà khoản đó cho xuất đã bàn giao cho bên vận chuyển. Ghi nhầm thì sửa bằng chứng từ điều chỉnh ở phần mềm kế toán.",
+        "Hàng của khoản này đã bàn giao. Ghi nhầm thì điều chỉnh ở phần mềm kế toán.",
     } as Readonly<Record<string, string>>,
     voidBlockedUnknown: (code: string) => `Máy chủ không cho huỷ phiếu này (${code}).`,
     // BE `feat/business-documents` #5: phiếu xác nhận thanh toán của một phiếu thu cho một đợt
@@ -291,7 +288,7 @@ export const PAYMENT_LABELS = {
       toastBody: (amount: string, reference: string) => `${amount} — mã sao kê ${reference}`,
       summary: (amount: string, reference: string) =>
         `Đã lập phiếu thu ${amount} (mã sao kê ${reference}).`,
-      view: "Xem phiếu thu",
+      view: "Mở phiếu thu",
       backToLoad: (code: string) => `Quay lại chuyến ${code}`,
       dismiss: "Đóng",
     },
@@ -299,7 +296,7 @@ export const PAYMENT_LABELS = {
   voidDialog: {
     title: "Huỷ phiếu thu?",
     description:
-      "Phiếu chuyển sang Đã huỷ, giữ nguyên nội dung kèm người huỷ, thời điểm và lý do. Các đợt trong phiếu được tính lại; mã tham chiếu sao kê dùng lại được cho phiếu lập đúng. Phiếu trả khoản “khi ký” / “trước khi giao” của hàng đã bàn giao thì không huỷ được — sửa bằng chứng từ điều chỉnh ở phần mềm kế toán.",
+      "Các đợt trong phiếu được tính lại, mã sao kê dùng lại được cho phiếu lập đúng. Phiếu đã huỷ không khôi phục được.",
     reason: "Lý do huỷ phiếu thu",
     holdOrders: "Treo đơn nếu huỷ làm đơn đã xác nhận thiếu đợt khi ký",
     holdHint: "Không chọn mà huỷ làm đơn đã xác nhận thiếu đợt khi ký thì thao tác bị từ chối.",
@@ -313,8 +310,7 @@ export const PAYMENT_LABELS = {
     pageTitle: "Hoàn tiền",
     outstandingOnly: "Chỉ đơn còn phải hoàn",
     emptyTitle: "Chưa có đơn nào phải hoàn tiền",
-    emptyDescription:
-      "Số tiền phải hoàn do hệ thống tính khi huỷ đơn, đóng phần còn lại hoặc trả hàng được duyệt hoàn tiền.",
+    emptyDescription: "Sẽ có khi huỷ đơn hoặc trả hàng được duyệt hoàn tiền.",
     noReadDescription:
       "Bạn được mở trang nhưng chưa có quyền xem hoàn tiền. Liên hệ quản trị để được cấp.",
     forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem hoàn tiền.",
@@ -395,6 +391,8 @@ export const PAYMENT_LIST_LABELS = {
   reached: "Đã đến mốc",
   overdue: "Quá hạn",
   dueBefore: "Hạn trả trước",
+  dueDate: "Hạn trả",
+  noOption: "Không có mục phù hợp.",
   owing: "Công nợ phải thu",
   order: "Đơn hàng",
   pickedOrder: "Đơn đã chọn",
@@ -411,7 +409,6 @@ export const PAYMENT_LIST_LABELS = {
   voidedBy: "Người huỷ",
   orderStatusTitle: "Tình hình thanh toán",
   generalTitle: "Thông tin chung",
-  statusTitle: "Trạng thái",
   receiptLinesTitle: "Các đợt được trả",
   unknownContract: "Hợp đồng",
   installmentColumns: {
@@ -436,7 +433,7 @@ export const PAYMENT_LIST_LABELS = {
 export const RECEIVABLES_LABELS = {
   navLabel: "Công nợ phải thu",
   pageTitle: "Công nợ phải thu",
-  searchPlaceholder: "Tìm khách (tên, mã khách hoặc mã số thuế)",
+  searchPlaceholder: "Tìm theo tên khách, mã khách hoặc mã số thuế",
   customer: "Khách hàng",
   reconciliation: "Đối chiếu công nợ",
   taxCode: "MST",
@@ -445,7 +442,7 @@ export const RECEIVABLES_LABELS = {
   totalOwed: "Tổng nợ",
   overdue: "Quá hạn",
   /** BE `signingOverdue`: đợt thu khi ký đã quá hạn — không nằm trong "Còn phải thu" / "Quá hạn" (docs 15 §4.3). */
-  signingOverdue: "Quá hạn đợt ký",
+  signingOverdue: "Đợt ký quá hạn",
   oldestDue: "Hạn cũ nhất",
   /** Năm nhóm tuổi nợ, tách riêng như BE trả (không gộp 61–90 với > 90). */
   notYetDue: "Chưa đến hạn",
@@ -477,7 +474,7 @@ export const RECEIVABLES_LABELS = {
   totalsTitle: (customers: number) => `Tổng ${customers} khách`,
   totalsLabel: "Tổng các cột trên mọi khách đang lọc",
   emptyTitle: "Không có khách nào còn nợ",
-  emptyDescription: "Khi đợt thanh toán đến mốc mà khách chưa trả đủ, khách sẽ hiện ở đây.",
+  emptyDescription: "Sẽ có khi khách còn đợt chưa trả đủ.",
   noReadDescription:
     "Bạn được mở trang nhưng chưa có quyền xem công nợ. Liên hệ quản trị để được cấp.",
   forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem công nợ.",

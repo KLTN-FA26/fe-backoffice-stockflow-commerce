@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PICK_LINE_LABELS as L, PUT_BACK_LABELS } from "@/constants";
+import { PUT_BACK_LABELS } from "@/constants";
 
 import { PICK_LINE_2, apiPickLines } from "./__fixtures__/pick-lines";
 import { apiTaskLines } from "./__fixtures__/task";
@@ -12,9 +12,7 @@ import {
   linesComplete,
   needsLinePlanning,
   nextOpenLine,
-  openLineCount,
   openLinesFirst,
-  pickIncompleteReason,
   sameScannedCode,
   pickProgress,
   putBackLocationOptions,
@@ -81,9 +79,6 @@ describe("pick-line selectors", () => {
     expect(linesComplete(withStatus(["Put Back", "Cancelled", "Staged"]))).toBe(true);
     expect(linesComplete(withStatus(["Put Back", "Open", "Picked"]))).toBe(false);
     expect(linesComplete(withStatus(["Put Back", "Short", "Picked"]))).toBe(false);
-    expect(
-      pickIncompleteReason(withStatus(["Picked", "Put Back", "Put Back"]), false),
-    ).toBeUndefined();
   });
 
   it("linesComplete: mọi dòng Picked / Staged / Cancelled; còn Open / Short → false; không có dòng → true", () => {
@@ -95,25 +90,10 @@ describe("pick-line selectors", () => {
     expect(linesComplete(withStatus(["Picked", "Short", "Picked"]))).toBe(false);
   });
 
-  it("pickIncompleteReason: lỗi tải → nhắc thử lại; còn dòng mở / thiếu → đếm; đủ dòng → không có", () => {
-    expect(pickIncompleteReason(undefined, true)).toBe(L.linesUnavailable);
-    expect(pickIncompleteReason(undefined, false)).toBeUndefined();
-    expect(pickIncompleteReason(withStatus(["Picked", "Open", "Short"]), false)).toBe(
-      L.openLeft(1),
-    );
-    expect(pickIncompleteReason(withStatus(["Picked", "Short", "Cancelled"]), false)).toBe(
-      L.shortLeft(1),
-    );
-    expect(
-      pickIncompleteReason(withStatus(["Picked", "Cancelled", "Picked"]), false),
-    ).toBeUndefined();
-  });
-
   it("task Picking chưa có dòng mà đơn còn dòng hàng sẵn → cần lập dòng, chưa đủ để hoàn tất (BE PICK_LINES_INCOMPLETE)", () => {
     const picking = { pickStatus: "Picking" as const, lines: apiTaskLines };
     expect(needsLinePlanning(picking, [])).toBe(true);
     expect(linesComplete([], picking)).toBe(false);
-    expect(pickIncompleteReason([], false, picking)).toBe(L.planLinesFirst);
     // Có dòng rồi, chưa bắt đầu, hoặc đơn chỉ có dòng in → không cần lập
     expect(needsLinePlanning(picking, lines())).toBe(false);
     expect(needsLinePlanning({ ...picking, pickStatus: "Pending" }, [])).toBe(false);
@@ -122,10 +102,8 @@ describe("pick-line selectors", () => {
     expect(linesComplete([], printOnly)).toBe(true);
   });
 
-  it("openLineCount / shortLineCount", () => {
-    const mixed = withStatus(["Open", "Short", "Open"]);
-    expect(openLineCount(mixed)).toBe(2);
-    expect(shortLineCount(mixed)).toBe(1);
+  it("shortLineCount: chỉ đếm dòng báo thiếu", () => {
+    expect(shortLineCount(withStatus(["Open", "Short", "Open"]))).toBe(1);
   });
 
   it("awaitingPutBackCount: đếm dòng Picked / Staged khi task Cancelled (docs 07 §4.5 bước 13)", () => {

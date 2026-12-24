@@ -1,6 +1,7 @@
 "use client";
 
 import { PRODUCTION_LABELS, REPRINT_REASON_LABELS, REPRINT_REASONS } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 import type { ReprintReason } from "@/constants";
 
@@ -16,7 +17,9 @@ export function ReprintReasonField({
 }) {
   return (
     <fieldset className="space-y-1.5">
-      <legend className="text-ink-secondary mb-1 text-xs font-medium">{S.reprintReason} *</legend>
+      <legend className={`${FIELD_LABEL_CLASS} mb-1`}>
+        {S.reprintReason} <span className="text-danger">*</span>
+      </legend>
       {REPRINT_REASONS.map((reason) => (
         <label key={reason} className="flex items-center gap-2 text-[0.8125rem]">
           <input

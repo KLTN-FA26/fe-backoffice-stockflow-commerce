@@ -66,7 +66,11 @@ describe("Tiến độ đơn của khách — ngăn 'Xem mẫu in'", () => {
   it("Sale (có production-orders:READ): kết quả vòng, ghi chú của khách, ảnh qua view-url; video chỉ xin link khi bấm", async () => {
     const { linkCalls } = setup("SALES_STAFF", progressRow({ latestSampleRound }));
     const dialog = await openDrawer();
-    expect(within(dialog).getByText("Mẫu in — SO-2026-0042 · đợt 2")).toBeInTheDocument();
+    expect(within(dialog).getByText("SO-2026-0042 · đợt 2")).toBeInTheDocument();
+    // Đơn sản xuất của đợt: bảng chỉ có mã và trạng thái, ngày và số thùng đã nhận ở đây
+    expect(within(dialog).getByText("40/100 thùng")).toBeInTheDocument();
+    expect(within(dialog).getByText("05/12/2026")).toBeInTheDocument();
+    expect(within(dialog).getByText("08/12/2026")).toBeInTheDocument();
     expect(within(dialog).getByText("Khách yêu cầu in lại")).toBeInTheDocument();
     expect(within(dialog).getByText("Logo lệch trái 2 mm, in lại giúp")).toBeInTheDocument();
     // Vòng đang chờ của dòng: số vòng đã tính / miễn phí và cảnh báo vượt

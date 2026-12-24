@@ -103,8 +103,8 @@ function watchClicks() {
   return { seen, stop: () => document.removeEventListener("click", listener) };
 }
 
-describe("Trang biến thể — link tới cấu hình in", () => {
-  it("sản phẩm tuỳ chỉnh: có link tới trang cấu hình in của biến thể", async () => {
+describe("Trang quy cách — link tới cấu hình in", () => {
+  it("sản phẩm tuỳ chỉnh: có link tới trang cấu hình in của quy cách", async () => {
     setup(true);
     const link = await screen.findByRole("link", { name: LINK });
     expect(link).toHaveAttribute("href", HREF);

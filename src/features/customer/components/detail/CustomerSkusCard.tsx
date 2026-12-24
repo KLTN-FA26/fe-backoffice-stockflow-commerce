@@ -12,6 +12,7 @@ import {
   useTransitionCustomerSku,
 } from "@/lib/references/customer-skus";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
+import { CodeText } from "@/components/shared/CodeText";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -111,7 +112,11 @@ export function CustomerSkusCard({
                   {sku.sku}
                 </Link>
                 <p className="text-ink-primary truncate">{sku.name}</p>
-                {sku.sourceSku && <p className={NOTE}>Từ quy cách {sku.sourceSku}</p>}
+                {sku.sourceSku && (
+                  <p className={NOTE}>
+                    <CodeText>{`Từ quy cách ${sku.sourceSku}`}</CodeText>
+                  </p>
+                )}
                 <LinePrintFacts print={sku.print} />
                 {/* BE #490: SKU riêng không có thùng riêng — đóng theo thùng của quy cách gốc */}
                 <p className={NOTE}>

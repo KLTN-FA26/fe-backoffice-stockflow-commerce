@@ -12,6 +12,7 @@ import { shipmentMatches, sortByReadyAt, totalsOf } from "@/features/load-planni
 import { companionsToAdd, missingCompanions } from "@/features/load-planning/ride-together";
 
 import { Alert } from "@/components/shared/Alert";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -146,7 +147,7 @@ export function ShipmentPicker({
           onChange={(event) => setQuery(event.target.value)}
           placeholder={L.searchPlaceholder}
           aria-label={L.searchPlaceholder}
-          className="h-8 max-w-sm text-[0.8125rem]"
+          className={`${FORM_INPUT_CLASS} max-w-sm`}
         />
       )}
       <MissingCompanionsAlert missing={missingCompanions(candidates, selected)} />

@@ -81,14 +81,14 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
     });
     renderDialog();
 
-    const submit = await screen.findByRole("button", { name: "Thêm biến thể" });
+    const submit = await screen.findByRole("button", { name: "Thêm quy cách" });
     await waitFor(() => expect(screen.queryByText(/Đang tải thuộc tính/)).not.toBeInTheDocument());
     expect(screen.queryByLabelText(/Tổ hợp thuộc tính/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Mã SKU *")).toBeInTheDocument();
     expect(submit).toBeDisabled();
 
     await user.type(screen.getByLabelText("Mã SKU *"), "CUP_12");
-    await user.type(screen.getByLabelText("Tên biến thể *"), "Ly");
+    await user.type(screen.getByLabelText("Tên quy cách *"), "Ly");
     await user.click(submit);
 
     await waitFor(() =>
@@ -121,8 +121,8 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
     const color = await screen.findByRole("combobox", { name: /Màu/ });
     const size = screen.getByRole("combobox", { name: /Cỡ/ });
     expect(screen.getByLabelText("Mã SKU")).toBeInTheDocument(); // không có dấu * — tuỳ chọn
-    expect(screen.getByLabelText("Tên biến thể")).toBeInTheDocument();
-    const submit = screen.getByRole("button", { name: "Thêm biến thể" });
+    expect(screen.getByLabelText("Tên quy cách")).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: "Thêm quy cách" });
     expect(submit).toBeDisabled();
 
     await user.click(color);
@@ -143,7 +143,7 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
     );
   });
 
-  it("BE #490: sửa biến thể đã hoạt động — tắt 'Cho phép xoay' gửi rotatable false", async () => {
+  it("BE #490: sửa quy cách đã hoạt động — tắt 'Cho phép xoay' gửi rotatable false", async () => {
     const user = userEvent.setup();
     mockAxes([]);
     const variant = {
@@ -185,6 +185,6 @@ describe("VariantFormDialog — theo trục của sản phẩm (BE VariantReques
 
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText(/Không tải được thuộc tính/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Thêm biến thể" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Thêm quy cách" })).toBeDisabled();
   });
 });

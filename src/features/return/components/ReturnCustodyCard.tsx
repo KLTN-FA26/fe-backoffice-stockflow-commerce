@@ -8,11 +8,13 @@ import { ArchiveRestore } from "lucide-react";
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_LIMITS } from "@/constants/returns";
 import { DirectUploadError, uploadFileDirect } from "@/lib/api/direct-upload";
+import { formatNumber } from "@/lib/format/number";
 import { Card } from "@/components/shared/Card";
 import { FilePickerField } from "@/components/shared/FilePickerField";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Notice } from "@/components/shared/Notice";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,16 +27,16 @@ import { custodyEvidence, evidenceFileProblem } from "../selectors";
 
 import { CustodyNoteActions, CustodyOutcomeText } from "./CustodyNoteActions";
 import { QuantityField } from "./QuantityField";
-import { EMPTY, MONO, When } from "./primitives";
+import { EMPTY, When } from "./primitives";
 
 import type { CustodyFormValues, ReturnRequest } from "../types";
 
 const C = RETURN_LABELS.detail.custody;
 const D = RETURN_LABELS.detail;
-const TH = "py-1 pr-3 font-medium";
+const TH = "py-1 pr-3 font-semibold";
 const MAX = RETURN_LIMITS.evidenceMax;
 
-function CustodyForm({ ret }: { ret: ReturnRequest }) {
+function CustodyForm({ ret, onClose }: { ret: ReturnRequest; onClose: () => void }) {
   const photoId = useId();
   const photoRef = useRef<HTMLInputElement>(null);
   const controller = useRef<AbortController | null>(null);
@@ -68,9 +70,7 @@ function CustodyForm({ ret }: { ret: ReturnRequest }) {
         declare: (declaration, signal) => beginCustodyUpload(ret.id, declaration, signal),
       });
       await add.mutateAsync({ id: ret.id, uploadId, ...values });
-      form.reset();
-      setPhoto(null);
-      if (photoRef.current) photoRef.current.value = "";
+      onClose();
     } catch (failure: unknown) {
       if (!(failure instanceof DirectUploadError && failure.kind === "aborted"))
         setError(returnEvidenceErrorMessage(failure));
@@ -89,6 +89,7 @@ function CustodyForm({ ret }: { ret: ReturnRequest }) {
       <FormField id="custody-sku" label={C.sku} error={errors.sku?.message}>
         <Input
           maxLength={RETURN_LIMITS.custodySkuMax}
+          className={FORM_INPUT_CLASS}
           {...fieldA11y("custody-sku", errors.sku?.message)}
           {...form.register("sku")}
         />
@@ -96,6 +97,7 @@ function CustodyForm({ ret }: { ret: ReturnRequest }) {
       <FormField id="custody-lpn" label={C.lpn} error={errors.lpn?.message}>
         <Input
           maxLength={RETURN_LIMITS.custodyLpnMax}
+          className={FORM_INPUT_CLASS}
           {...fieldA11y("custody-lpn", errors.lpn?.message)}
           {...form.register("lpn")}
         />
@@ -135,9 +137,14 @@ function CustodyForm({ ret }: { ret: ReturnRequest }) {
           />
         </FormField>
       </div>
-      <Button type="submit" size="sm" className="sm:self-end" disabled={busy}>
-        <ArchiveRestore className="size-3.5" aria-hidden /> {uploading ? C.uploading : C.add}
-      </Button>
+      <div className="flex justify-end gap-2 sm:self-end">
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
+          {C.close}
+        </Button>
+        <Button type="submit" size="sm" disabled={busy}>
+          <ArchiveRestore className="size-3.5" aria-hidden /> {uploading ? C.uploading : C.add}
+        </Button>
+      </div>
       {error && (
         <div className="sm:col-span-3">
           <Notice tone="danger" live>
@@ -162,11 +169,12 @@ export function custodyWhat(
  * hoàn không nhận — SKU không được duyệt (`RETURN_CARTON_NOT_CLAIMED`), vượt số duyệt (`RETURN_LOOSE_EXCEEDS_APPROVED`),
  * kiện về sau khi đã chốt tiền. Hàng vẫn là của khách: không nhập tồn, không hoàn, không điều chỉnh hoá đơn. Ghi được ở
  * mọi trạng thái của yêu cầu (`sales-rmas:CREATE`); mỗi yêu cầu tối đa `evidenceMax` biên nhận (BE
- * `RETURN_EVIDENCE_LIMIT_REACHED`).
+ * `RETURN_EVIDENCE_LIMIT_REACHED`). Việc hiếm gặp: mẫu nhập đóng sẵn, bấm "Ghi hàng giữ hộ" mới mở.
  */
 export function ReturnCustodyCard({ ret, canAdd }: { ret: ReturnRequest; canAdd: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const kept = custodyEvidence(ret);
   if (!canAdd && kept.length === 0) return null;
   const full = kept.length >= MAX;
@@ -186,14 +194,20 @@ export function ReturnCustodyCard({ ret, canAdd }: { ret: ReturnRequest; canAdd:
 
   return (
     <Card className="space-y-3">
-      <h2 className="text-ink-primary text-sm font-semibold">{C.title}</h2>
-      <p className="text-ink-secondary text-[0.8125rem]">{C.hint}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-ink-primary text-sm font-semibold">{C.title}</h2>
+        {canAdd && !full && !adding && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+            <ArchiveRestore className="size-3.5" aria-hidden /> {C.open}
+          </Button>
+        )}
+      </div>
       {kept.length === 0 ? (
         <p className="text-ink-tertiary text-[0.8125rem]">{C.none}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-[0.8125rem]">
-            <thead className="text-ink-tertiary text-left">
+            <thead className="text-ink-primary text-left text-xs">
               <tr>
                 <th scope="col" className={TH}>
                   {C.sku}
@@ -219,10 +233,10 @@ export function ReturnCustodyCard({ ret, canAdd }: { ret: ReturnRequest; canAdd:
             <tbody>
               {kept.map((photo) => (
                 <tr key={photo.id} className="border-border-default border-t">
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{photo.custody?.sku ?? EMPTY}</td>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{photo.custody?.lpn ?? EMPTY}</td>
-                  <td className={`py-1.5 pr-3 text-right ${MONO}`}>
-                    {photo.custody?.quantity ?? EMPTY}
+                  <td className={`py-1.5 pr-3 ${CELL.sku}`}>{photo.custody?.sku ?? EMPTY}</td>
+                  <td className={`py-1.5 pr-3 ${CELL.ref}`}>{photo.custody?.lpn ?? EMPTY}</td>
+                  <td className={`py-1.5 pr-3 text-right ${CELL.number}`}>
+                    {photo.custody ? formatNumber(photo.custody.quantity) : EMPTY}
                   </td>
                   <td className="py-1.5 pr-3">{photo.custody?.note ?? EMPTY}</td>
                   <td className="py-1.5 pr-3">
@@ -268,7 +282,7 @@ export function ReturnCustodyCard({ ret, canAdd }: { ret: ReturnRequest; canAdd:
         (full ? (
           <p className="text-ink-tertiary text-xs">{C.full(MAX)}</p>
         ) : (
-          <CustodyForm ret={ret} />
+          adding && <CustodyForm ret={ret} onClose={() => setAdding(false)} />
         ))}
     </Card>
   );

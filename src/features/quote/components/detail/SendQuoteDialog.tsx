@@ -68,7 +68,7 @@ export function SendQuoteDialog({
       description={
         approval
           ? `${totalText}${R.approvalDescription}`
-          : `${totalText}Khách thấy báo giá trong chat / trang báo giá và có thể chấp nhận hoặc yêu cầu sửa. Sau khi gửi không sửa được nội dung.`
+          : `${totalText}Khách nhận báo giá ngay và có thể chấp nhận hoặc yêu cầu sửa. Gửi rồi muốn sửa thì phải thu hồi.`
       }
       confirmLabel={approval ? R.approvalConfirm : "Gửi khách"}
       variant="default"

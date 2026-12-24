@@ -1,7 +1,9 @@
 "use client";
 
 import { CHAT_LIST_LABELS, CHAT_CONTEXT_PANE_LABELS as L } from "@/constants/labels-chat-workspace";
+import { formatPhone } from "@/lib/format";
 
+import { EmailText } from "@/components/shared/EmailText";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
@@ -48,7 +50,8 @@ export function ContextPane({
   const overview = useCustomerOverview(conversation.customerId);
   const data = overview.data;
   const name = data?.name ?? conversation.customerName ?? "—";
-  const contact = [data?.phone, data?.email].filter(Boolean).join(" · ");
+  const phone = data?.phone ? formatPhone(data.phone) : null;
+  const email = data?.email;
   return (
     <div className="space-y-4 px-5 py-5">
       <h3 className="text-ink-primary text-[0.9375rem] font-semibold">{L.title}</h3>
@@ -78,7 +81,12 @@ export function ContextPane({
           <dl className="space-y-3">
             {data.taxCode && data.code && <Fact label={L.code}>{data.code}</Fact>}
             {data.contactName && <Fact label={L.contact}>{data.contactName}</Fact>}
-            {contact && <Fact label={L.phoneEmail}>{contact}</Fact>}
+            {(phone || email) && (
+              <Fact label={L.phoneEmail}>
+                {phone && <span className="block tabular-nums">{phone}</span>}
+                {email && <EmailText email={email} className="block" />}
+              </Fact>
+            )}
           </dl>
           <OpenOrdersCard
             conversation={conversation}

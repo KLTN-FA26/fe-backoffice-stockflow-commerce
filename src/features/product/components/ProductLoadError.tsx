@@ -59,7 +59,7 @@ export function ProductLoadError({ error, onRetry }: { error: unknown; onRetry: 
           </div>
         }
       />
-      {traceId && (
+      {kind !== "not-found" && traceId && (
         <p className="text-ink-tertiary mt-2 text-center text-xs">
           {common.traceId}: <span className="font-[family-name:var(--font-mono)]">{traceId}</span>
         </p>

@@ -1,7 +1,6 @@
 /**
  * Selector thuần của "Việc của bạn" (Kiểu C): gom hàng theo phân hệ, xếp thẻ theo mức khẩn, chia thẻ thành các hàng cân
- * đối trên lưới 12 cột, cộng tổng cho dòng tóm tắt. Hàng 0 vẫn hiện (ghi "0" — đã kiểm, không có việc), nên bộ hàng / thẻ
- * cố định ngay từ lúc tải, không co lại khi có số. Không đoán số: hàng chưa tải xong / lỗi làm tổng thành "chưa biết"
+ * đối trên lưới 12 cột, cộng tổng cho dòng tóm tắt. Hàng 0 tách ra khỏi lưới khi đã có đủ số (`splitIdle`). Không đoán số: hàng chưa tải xong / lỗi làm tổng thành "chưa biết"
  * (`undefined`), không bao giờ thành 0.
  */
 import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
@@ -99,6 +98,22 @@ export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[]
 export function overdueNote(state: WorkRowState): string | undefined {
   if (state.placement?.kind !== "overdue" || state.placement.labelSaysOverdue) return undefined;
   return WORK_QUEUE_LABELS.overdueTag;
+}
+
+/**
+ * Tách hàng đã có số và bằng 0 khỏi lưới việc (chủ dự án duyệt 23/12/2026: hàng 0 gộp thành "N mục không có việc"). Chỉ tách
+ * khi mọi hàng đã tải xong lần đầu, nên lưới co lại đúng một lần; hàng lỗi vẫn ở lưới để thử lại.
+ */
+export function splitIdle(states: readonly WorkRowState[]): {
+  active: readonly WorkRowState[];
+  idle: readonly WorkRowState[];
+} {
+  if (states.some((state) => state.status === "loading")) return { active: states, idle: [] };
+  const isIdle = (state: WorkRowState) => state.status === "ready" && state.count === 0;
+  return {
+    active: states.filter((state) => !isIdle(state)),
+    idle: states.filter(isIdle),
+  };
 }
 
 /** Hàng quá hạn có việc — nội dung dải "Làm ngay". */

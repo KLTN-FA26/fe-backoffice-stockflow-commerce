@@ -171,6 +171,8 @@ export const customerReceivableDto = z.object({
   overdue61To90: money.nullish(),
   overdueOver90: money.nullish(),
   overdue: money.nullish(),
+  /** Đợt trả khi ký đã quá hạn: không nằm trong năm nhóm tuổi nợ (15 §4.3). */
+  signingOverdue: money.nullish(),
   /** `receivable + committedNotReached` (15 BR-10): số kiểm tra hạn mức tính. */
   exposure: money.nullish(),
   /** Null = khách chưa được cấp hạn mức. */

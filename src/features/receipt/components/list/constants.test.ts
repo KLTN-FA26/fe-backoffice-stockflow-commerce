@@ -9,23 +9,19 @@ const C = RECEIPT_COLUMNS;
 describe("mergeStoredConfig — cấu hình cột lưu trong localStorage", () => {
   it("cấu hình cũ có cột Đơn đặt hàng → thay bằng Loại phiếu + Đơn sản xuất", () => {
     const merged = mergeStoredConfig(
-      { visibleColumns: [C.NUMBER, "purchaseOrder", C.STATUS, C.ACTIONS], pageSize: PAGE_SIZE.md },
+      { visibleColumns: [C.NUMBER, "purchaseOrder", C.STATUS, "actions"], pageSize: PAGE_SIZE.md },
       DEFAULT_CONFIG,
     );
-    expect(merged.visibleColumns).toEqual([
-      C.NUMBER,
-      C.RECEIPT_TYPE,
-      C.PRODUCTION_ORDER,
-      C.STATUS,
-      C.ACTIONS,
-    ]);
+    expect(merged.visibleColumns).toEqual([C.NUMBER, C.RECEIPT_TYPE, C.PRODUCTION_ORDER, C.STATUS]);
   });
 
   it("cấu hình mới giữ nguyên lựa chọn ẩn cột của người dùng", () => {
-    const merged = mergeStoredConfig(
-      { visibleColumns: [C.NUMBER, C.STATUS, C.ACTIONS] },
-      DEFAULT_CONFIG,
-    );
-    expect(merged.visibleColumns).toEqual([C.NUMBER, C.STATUS, C.ACTIONS]);
+    const merged = mergeStoredConfig({ visibleColumns: [C.NUMBER, C.STATUS] }, DEFAULT_CONFIG);
+    expect(merged.visibleColumns).toEqual([C.NUMBER, C.STATUS]);
+  });
+
+  it("cấu hình cũ ẩn Số phiếu → hiện lại, vì đó là đường mở phiếu", () => {
+    const merged = mergeStoredConfig({ visibleColumns: [C.STATUS, "actions"] }, DEFAULT_CONFIG);
+    expect(merged.visibleColumns).toEqual([C.NUMBER, C.STATUS]);
   });
 });

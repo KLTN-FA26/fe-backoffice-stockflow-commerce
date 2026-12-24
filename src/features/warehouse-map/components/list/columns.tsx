@@ -52,7 +52,7 @@ export function buildWarehouseColumns({
       header: col.name,
       cell: (row) => (
         <span className="flex min-w-0 items-center gap-2">
-          <span className="text-ink-primary truncate">{row.name}</span>
+          <span className={`${CELL.name} truncate`}>{row.name}</span>
           {!isAssigned(row.prefix) && (
             <Badge variant="outline" className="shrink-0">
               {L.workspace.notAssignedBadge}
@@ -60,21 +60,6 @@ export function buildWarehouseColumns({
           )}
         </span>
       ),
-    },
-    {
-      ...textCell<Warehouse>(C.ADDRESS, col.address, (row) => row.address),
-      cell: (row) => (
-        <span className="flex min-w-0 flex-col">
-          <span className="text-ink-secondary truncate">{row.address}</span>
-          {hasNoPoint(row) && <span className="text-warning-ink text-xs">{L.noPoint}</span>}
-        </span>
-      ),
-    },
-    {
-      key: C.MAP_SIZE,
-      header: col.mapSize,
-      align: "right",
-      cell: (row) => <span className={CELL.number}>{formatMapSize(row)}</span>,
     },
     {
       key: C.STATUS,
@@ -85,6 +70,21 @@ export function buildWarehouseColumns({
           label={WAREHOUSE_STATUS_LABELS[row.status]}
         />
       ),
+    },
+    {
+      ...textCell<Warehouse>(C.ADDRESS, col.address, (row) => row.address),
+      cell: (row) => (
+        <span className="flex min-w-0 flex-col">
+          <span className={`${CELL.text} truncate`}>{row.address}</span>
+          {hasNoPoint(row) && <span className="text-warning-ink text-xs">{L.noPoint}</span>}
+        </span>
+      ),
+    },
+    {
+      key: C.MAP_SIZE,
+      header: col.mapSize,
+      align: "right",
+      cell: (row) => <span className={CELL.number}>{formatMapSize(row)}</span>,
     },
     {
       key: C.ACTIONS,

@@ -9,7 +9,11 @@ import { DatePicker } from "@/components/shared/DatePicker";
 import { FilePickerField } from "@/components/shared/FilePickerField";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import {
+  FORM_INPUT_CLASS,
+  FORM_SELECT_CLASS,
+  FORM_TEXTAREA_CLASS,
+} from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -156,7 +160,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
   return (
     <FormDialogBody
       title={`Ghi hoá đơn giảm làm trên cổng nhà cung cấp cho ${invoice.code}`}
-      description="Hoá đơn giảm không gửi được qua hệ thống (nhà cung cấp cũ hoặc không điều chỉnh được, hoặc trả hàng / giao thất bại trên hoá đơn thay thế): Kế toán lập trên cổng nhà cung cấp rồi ghi số, ngày và tệp vào đây. Hệ thống đọc tệp XML và đối chiếu mẫu số, ký hiệu, số, ngày đã nhập với tệp trước khi ghi."
+      description="Nhập đúng số, ngày và tệp của hoá đơn giảm đã lập trên cổng. Số liệu khác tệp XML thì hệ thống không ghi."
       submitLabel="Ghi hoá đơn giảm"
       canSubmit
       isPending={record.isPending}
@@ -171,7 +175,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
         error={fieldErrors.basis}
         hint={
           isRest
-            ? "Hoá đơn này không thuộc lần giao nào: hoá đơn giảm chỉ lấy lại phí vận chuyển đã miễn (hệ thống tự tính số tiền, không lấy phí khuôn) — hoá đơn giảm làm trên cổng phải đúng số đó."
+            ? "Chỉ giảm phí vận chuyển đã miễn, không gồm phí khuôn. Số tiền trên cổng phải đúng số hệ thống tính."
             : undefined
         }
       >
@@ -179,7 +183,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
           value={basis}
           onValueChange={(value) => setBasis(bases.find((entry) => entry === value) ?? basis)}
         >
-          <SelectTrigger id="reduction-basis">
+          <SelectTrigger id="reduction-basis" className={FORM_SELECT_CLASS}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -213,6 +217,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             <SelectTrigger
               id="reduction-return"
               aria-invalid={fieldErrors.returnRequestId ? true : undefined}
+              className={FORM_SELECT_CLASS}
             >
               <SelectValue placeholder="Chọn yêu cầu trả hàng" />
             </SelectTrigger>
@@ -235,7 +240,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
           hint={
             errorDrafts.length === 0
               ? "Không có bản điều chỉnh sai sót nào chờ ghi trên hoá đơn này."
-              : "Hệ thống ghi đúng các dòng và văn bản thoả thuận của bản nháp đã huỷ — hoá đơn làm trên cổng phải giảm đúng như vậy."
+              : "Hoá đơn trên cổng phải giảm đúng các dòng của bản nháp đã huỷ."
           }
         >
           <Select
@@ -246,6 +251,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             <SelectTrigger
               id="reduction-error"
               aria-invalid={fieldErrors.voidedAdjustmentId ? true : undefined}
+              className={FORM_SELECT_CLASS}
             >
               <SelectValue placeholder="Chọn bản điều chỉnh sai sót" />
             </SelectTrigger>
@@ -271,13 +277,14 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             id="reduction-template"
             value={templateCode}
             onChange={(event) => setTemplateCode(event.target.value)}
+            className={FORM_INPUT_CLASS}
           />
         </FormField>
         <FormField id="reduction-symbol" label="Ký hiệu" required error={fieldErrors.symbol}>
           <Input
             id="reduction-symbol"
             placeholder="C26TAA"
-            className="font-mono uppercase"
+            className={`${FORM_INPUT_CLASS} font-mono uppercase`}
             value={symbol}
             onChange={(event) => setSymbol(event.target.value)}
           />
@@ -293,6 +300,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             inputMode="numeric"
             value={invoiceNumber}
             onChange={(event) => setInvoiceNumber(event.target.value)}
+            className={FORM_INPUT_CLASS}
           />
         </FormField>
       </div>
@@ -315,6 +323,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             maxLength={EINVOICE_LIMITS.providerCodeMax}
             value={taxAuthorityCode}
             onChange={(event) => setTaxAuthorityCode(event.target.value)}
+            className={FORM_INPUT_CLASS}
           />
         </FormField>
         <FormField id="reduction-lookup" label="Mã tra cứu" error={fieldErrors.lookupCode}>
@@ -323,6 +332,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             maxLength={EINVOICE_LIMITS.providerCodeMax}
             value={lookupCode}
             onChange={(event) => setLookupCode(event.target.value)}
+            className={FORM_INPUT_CLASS}
           />
         </FormField>
       </div>

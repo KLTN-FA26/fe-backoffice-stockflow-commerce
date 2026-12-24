@@ -30,7 +30,7 @@ const fileDto = {
   version: 0,
 };
 
-describe("ảnh biến thể — BE ProductMediaController", () => {
+describe("ảnh quy cách — BE ProductMediaController", () => {
   it("tải lên gửi Idempotency-Key (BE nhận ở upload)", async () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: fileDto });
     await uploadVariantMedia({

@@ -6,9 +6,10 @@ import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { Button } from "@/components/ui/button";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { CartonPriceCell } from "./CartonPriceCell";
-import { LINE_BOX, LINE_CELL, LINE_NUM, LINE_SUB } from "./line-cell-classes";
+import { LINE_BOX, LINE_CELL, LINE_NUM, LINE_SUB_TEXT } from "./line-cell-classes";
 import { FloorCell, SuggestedCell, VerdictCell } from "./LinePriceReference";
 import { LinePrintComparison } from "./LinePrintComparison";
 import { QuoteLineUnits } from "./QuoteLineUnits";
@@ -56,7 +57,7 @@ export function QuoteLineRow({
 
   return (
     <tr>
-      <td className={`${LINE_CELL} text-ink-secondary ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} ${CELL.ref}`}>
         {lead ?? <span className={LINE_BOX}>{index + 1}</span>}
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
@@ -70,7 +71,7 @@ export function QuoteLineRow({
             {name ?? sku}
           </span>
         </span>
-        {name && <span className={`${LINE_SUB} block text-left break-words`}>{sku}</span>}
+        {name && <span className={LINE_SUB_TEXT}>{sku}</span>}
         {sku && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
       </td>
       <td className={`${LINE_CELL} text-ink-primary w-24 text-right ${LINE_NUM}`}>
@@ -93,9 +94,7 @@ export function QuoteLineRow({
       <td className={`${LINE_CELL} w-36`}>
         <VerdictCell check={check} />
       </td>
-      <td
-        className={`${LINE_CELL} text-ink-primary w-32 text-right font-semibold whitespace-nowrap ${LINE_NUM}`}
-      >
+      <td className={`${LINE_CELL} text-ink-primary w-32 text-right whitespace-nowrap ${LINE_NUM}`}>
         <span className={`${LINE_BOX} justify-end`}>
           {amount !== null ? (
             formatMoney(amount, "VND")

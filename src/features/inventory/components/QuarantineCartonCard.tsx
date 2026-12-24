@@ -3,7 +3,9 @@
 import { QUARANTINE_LABELS } from "@/constants/quarantine";
 
 import { formatDateTime } from "@/lib/format/date";
+import { formatNumber } from "@/lib/format/number";
 
+import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import {
@@ -29,38 +31,37 @@ export function QuarantineCartonCard({
   carton: StockPackageDetail;
   returnReceiptId?: string | null;
 }) {
-  const facts = [
-    [L.lpn, carton.lpn],
-    [L.sku, carton.sku],
-    [L.lot, carton.lotNumber],
-    [L.location, carton.locationCode],
-    [L.onHand, carton.onHand.toLocaleString("vi-VN")],
-    [L.reserved, carton.reserved.toLocaleString("vi-VN")],
-    [L.stockStatus, isQuarantined(carton) ? L.quarantined : L.notQuarantined],
-    ...(isOpenedOnReturn(carton)
-      ? ([
-          [
-            L.openedOnReturn,
-            carton.returnOpenedAt ? formatDateTime(carton.returnOpenedAt) : L.openedOnReturnYes,
-          ],
-        ] as const)
-      : []),
-    // Audit r3 RAD-4: "Chờ duyệt hoàn tiền — RMA-…" / "Hàng của khách (giữ hộ) — RMA-…"
-    ...(returnOwnershipBadge(carton)
-      ? ([[L.returnOwnership, returnOwnershipBadge(carton)]] as const)
-      : []),
-  ];
+  const ownership = returnOwnershipBadge(carton);
   return (
     <div className="space-y-[var(--card-pad)]">
-      <StatusDot domain="stock" status={cartonStatusLabel(carton.status)} />
-      <dl className="border-border-default bg-bg-surface grid grid-cols-1 gap-[var(--card-pad)] rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow) md:grid-cols-2">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-ink-secondary text-sm">{label}</dt>
-            <dd className="break-words tabular-nums">{value ?? L.missing}</dd>
-          </div>
-        ))}
-      </dl>
+      <DetailPanel
+        title={carton.lpn}
+        progress={<StatusDot domain="stock" status={cartonStatusLabel(carton.status)} size="sm" />}
+      >
+        <FactGrid columns={3}>
+          <Fact label={L.sku} mono>
+            {carton.sku}
+          </Fact>
+          <Fact label={L.lot} mono>
+            {carton.lotNumber ?? L.missing}
+          </Fact>
+          <Fact label={L.location} mono>
+            {carton.locationCode ?? L.missing}
+          </Fact>
+          <Fact label={L.onHand}>{formatNumber(carton.onHand)}</Fact>
+          <Fact label={L.reserved}>{formatNumber(carton.reserved)}</Fact>
+          <Fact label={L.stockStatus}>
+            {isQuarantined(carton) ? L.quarantined : L.notQuarantined}
+          </Fact>
+          {isOpenedOnReturn(carton) && (
+            <Fact label={L.openedOnReturn}>
+              {carton.returnOpenedAt ? formatDateTime(carton.returnOpenedAt) : L.openedOnReturnYes}
+            </Fact>
+          )}
+          {/* Audit r3 RAD-4: "Chờ duyệt hoàn tiền — RMA-…" / "Hàng của khách (giữ hộ) — RMA-…" */}
+          {ownership && <Fact label={L.returnOwnership}>{ownership}</Fact>}
+        </FactGrid>
+      </DetailPanel>
       <QuarantineActions carton={carton} returnReceiptId={returnReceiptId} />
     </div>
   );

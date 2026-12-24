@@ -42,7 +42,7 @@ export function QueueBoard({ queues }: { queues: QueueDef[] }) {
       className="bg-bg-surface border-border-default grid overflow-hidden rounded-[var(--card-radius)] border shadow-[var(--card-shadow)] lg:grid-cols-[minmax(16rem,22rem)_1fr]"
     >
       <div className="border-border-default flex flex-col gap-1 border-b p-4 lg:border-r lg:border-b-0">
-        <h2 className="text-ink-secondary px-2 pt-1 pb-2 text-sm font-medium">{L.queues.title}</h2>
+        <h2 className="text-ink-primary px-2 pt-1 pb-2 text-sm font-semibold">{L.queues.title}</h2>
         <ul aria-label={L.queues.pick} className="flex flex-col gap-2">
           {queues.map((q) => {
             const active = q.key === selected.key;
@@ -92,7 +92,7 @@ export function QueueBoard({ queues }: { queues: QueueDef[] }) {
         aria-label={selected.title}
         className="flex flex-col gap-2 p-4"
       >
-        <h3 className="text-ink-primary text-base font-semibold">{selected.title}</h3>
+        <h3 className="text-ink-primary pt-1 text-sm font-semibold">{selected.title}</h3>
         {selected.failed ? (
           <p className="text-ink-secondary flex items-center gap-2 py-2 text-sm">
             <TriangleAlert className="text-dot-warning size-3.5" aria-hidden />

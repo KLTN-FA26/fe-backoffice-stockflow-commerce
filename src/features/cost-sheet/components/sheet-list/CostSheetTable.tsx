@@ -20,9 +20,10 @@ import { usePrintProductTypes, useCostSheets } from "../../queries";
 import { COST_SHEET_COPY } from "../shared";
 import { COST_SHEET_COLUMNS, customerFilterColumn } from "./cost-sheet-columns";
 import { filterChips } from "./filter-chips";
-import { costSheetHeaderFilters } from "./sheet-header-filters";
+import { costSheetHeaderFilters, STATE_OPTIONS } from "./sheet-header-filters";
 import { COST_SHEET_COLUMN_KEYS } from "./useCostSheetFilters";
 
+import type { COST_SHEET_LIST_STATES } from "@/constants/quote-costing";
 import type { usePagedList } from "@/hooks/use-paged-list";
 import type { CostSheet } from "../../types";
 import type { CostSheetColumn, CostSheetFilters } from "./useCostSheetFilters";
@@ -30,6 +31,7 @@ import type { CostSheetColumn, CostSheetFilters } from "./useCostSheetFilters";
 const L = COST_SHEET_LABELS;
 const S = L.summary;
 const COLUMN_LABELS: Record<CostSheetColumn, string> = L.col;
+type ListState = (typeof COST_SHEET_LIST_STATES)[number];
 
 /**
  * Type filter options: the catalogue for those who read print methods (`product-print-methods:READ`), else the types
@@ -76,9 +78,18 @@ export function CostSheetTable({
   return (
     <>
       {canRead && (
-        <ListToolbar<never, never, CostSheetColumn>
+        <ListToolbar<ListState, never, CostSheetColumn>
           {...columnToolbarProps(filters.columns, COLUMN_LABELS, COST_SHEET_COLUMN_KEYS)}
           controlsIn="summary"
+          statusInHeader
+          search={filters.sku}
+          onSearchChange={(value) => filters.set({ sku: value || null })}
+          searchPlaceholder={L.filter.search}
+          statusOptions={STATE_OPTIONS}
+          selectedStatuses={filters.state ? [filters.state] : []}
+          onToggleStatus={(value) => filters.set({ state: filters.state === value ? null : value })}
+          onClearStatuses={() => filters.set({ state: null })}
+          hasStatusFilter={filters.state !== null}
           summaryItems={[
             ...filterChips(filters, rows ?? [], typeOptions),
             columnSummaryItem(filters.columns),

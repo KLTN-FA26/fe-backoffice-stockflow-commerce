@@ -79,7 +79,7 @@ describe("ProductHistory — GET /products/{id}/versions", () => {
     expect(document.body).not.toHaveTextContent("categoryId");
   });
 
-  it("dòng biến thể nêu SKU; người thực hiện system / unknown và trường ảnh hiện tiếng Việt", async () => {
+  it("dòng quy cách nêu SKU; người thực hiện system / unknown và trường ảnh hiện tiếng Việt", async () => {
     installApi({
       permissions: [],
       get: (url) =>
@@ -120,7 +120,7 @@ describe("ProductHistory — GET /products/{id}/versions", () => {
     expect(screen.queryByText("m-1")).not.toBeInTheDocument();
   });
 
-  it("issue #286: hiện subjectSku + subjectLabel BE trả kèm, không cần bảng tra biến thể", async () => {
+  it("issue #286: hiện subjectSku + subjectLabel BE trả kèm, không cần bảng tra quy cách", async () => {
     installApi({
       permissions: [],
       get: (url) =>
@@ -156,7 +156,7 @@ describe("ProductHistory — GET /products/{id}/versions", () => {
 
     // Lọc cột Biến thể theo SKU BE trả: dòng đối tượng đã xoá biến mất
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Lọc biến thể" }));
+    await user.click(screen.getByRole("button", { name: "Lọc quy cách" }));
     await user.click(await screen.findByRole("option", { name: "CUP-16OZ" }));
     await waitFor(() => expect(screen.queryByText("Đã xoá")).not.toBeInTheDocument());
     expect(screen.getByText("Ly 16oz trắng")).toBeInTheDocument();

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,7 +58,7 @@ export function NoteConfirmDialog({
       onConfirm={() => onConfirm(note)}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={id} className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
           {noteLabel}
         </Label>
         <Textarea

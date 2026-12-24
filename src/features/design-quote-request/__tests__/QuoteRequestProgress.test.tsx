@@ -3,6 +3,7 @@
  * `sales-quotes:READ`): bước theo trạng thái BE gửi, lỗi 409 hiện câu BE, không quyền thì giữ vòng đời ba bước cũ.
  */
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -91,14 +92,18 @@ const renderDetail = (role: "SALES_STAFF" | "ACCOUNTANT") =>
   );
 
 describe("Quote request progress on the request page", () => {
-  it("shows the seven steps in the states the BE sent, replacing the three-step lifecycle", async () => {
+  it("folds the seven steps the BE sent to the ones around the current step; the button shows them all", async () => {
     mockApi(
       "SALES_STAFF",
       routes(() => progress),
     );
     renderDetail("SALES_STAFF");
     const list = await screen.findByRole("list", { name: "Tiến độ yêu cầu báo giá" });
-    const items = within(list).getAllByRole("listitem");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    await userEvent.click(screen.getByRole("button", { name: "+3 bước" }));
+    const items = within(
+      screen.getByRole("list", { name: "Tiến độ yêu cầu báo giá" }),
+    ).getAllByRole("listitem");
     expect(items).toHaveLength(7);
     expect(items[4]).toHaveTextContent("Duyệt giá: Bỏ qua");
     expect(items[6]).toHaveAttribute("aria-current", "step");

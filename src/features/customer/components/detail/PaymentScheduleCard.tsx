@@ -14,6 +14,7 @@ import { usePaymentSchedule } from "@/features/customer/queries";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL as LOOK } from "@/components/shared/column-helpers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +25,7 @@ import type { PaymentInstallment, PaymentSchedule } from "@/features/customer/ty
 
 const C = T.columns;
 const CELL = "py-1.5 pr-3";
-const NUM = `${CELL} text-right tabular-nums`;
+const NUM = `${CELL} text-right ${LOOK.number}`;
 
 const milestoneLabel = (milestone: PaymentInstallment["milestone"]) =>
   milestone === "UNKNOWN" ? T.unknownMilestone : INSTALLMENT_MILESTONE_LABELS[milestone];
@@ -37,7 +38,7 @@ function InstallmentTable({ schedule }: { schedule: PaymentSchedule }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[0.8125rem]">
-        <thead className="text-ink-primary text-left font-semibold">
+        <thead className="text-ink-primary text-left text-xs">
           <tr>
             <th scope="col" className={CELL}>
               {C.seq}
@@ -59,10 +60,10 @@ function InstallmentTable({ schedule }: { schedule: PaymentSchedule }) {
         <tbody className="divide-y divide-[var(--table-line)]">
           {schedule.installments.map((line) => (
             <tr key={line.seq}>
-              <td className={`${CELL} tabular-nums`}>{line.seq}</td>
-              <td className={CELL}>{line.name}</td>
+              <td className={`${CELL} ${LOOK.ref}`}>{line.seq}</td>
+              <td className={`${CELL} ${LOOK.name}`}>{line.name}</td>
               <td className={NUM}>{formatRatePercent(line.percent)}</td>
-              <td className={CELL}>{milestoneLabel(line.milestone)}</td>
+              <td className={`${CELL} ${LOOK.text}`}>{milestoneLabel(line.milestone)}</td>
               <td className={NUM}>{line.dueDays}</td>
             </tr>
           ))}

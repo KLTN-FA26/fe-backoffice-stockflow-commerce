@@ -1,5 +1,6 @@
 "use client";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 
 export interface ChecklistItem {
@@ -32,7 +33,7 @@ export function Checklist({
   const chosen = new Set(selected);
   return (
     <fieldset className="m-0 min-w-0 space-y-1.5 border-0 p-0" disabled={disabled}>
-      <legend className="text-ink-secondary mb-1 text-xs font-medium">{legend}</legend>
+      <legend className={`${FIELD_LABEL_CLASS} mb-1`}>{legend}</legend>
       {items.length === 0 ? (
         <p className="text-ink-tertiary text-xs">{emptyText}</p>
       ) : (

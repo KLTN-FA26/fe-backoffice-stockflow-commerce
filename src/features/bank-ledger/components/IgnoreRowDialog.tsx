@@ -16,7 +16,7 @@ import type { BankLedgerRow } from "../types";
 const L = BANK_LEDGER_LABELS.ignoreDialog;
 
 /**
- * "Đánh dấu bỏ qua" cho giao dịch TIỀN RA chưa khớp hoàn tiền — đúng endpoint bỏ qua có sẵn (lý do bắt buộc ≤ 500). Xong thì
+ * "Bỏ qua" cho giao dịch TIỀN RA chưa khớp hoàn tiền — đúng endpoint bỏ qua có sẵn (lý do bắt buộc ≤ 500). Xong thì
  * tải lại sổ: dòng đổi pill sang "Bỏ qua". BE kiểm lại quyền `payment-bank-transactions:UPDATE` và trạng thái chờ.
  */
 export function IgnoreRowDialog({

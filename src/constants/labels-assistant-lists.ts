@@ -30,7 +30,7 @@ export const ASSISTANT_LIST_LABELS = {
 
 export const COLLECTIONS_LABELS = {
   pageTitle: ASSISTANT_NAV_LABELS.collections,
-  searchPlaceholder: "Tìm hợp đồng, đơn, khách, người phụ trách…",
+  searchPlaceholder: "Tìm theo hợp đồng, đơn, khách hoặc người phụ trách",
   column: {
     contract: "Hợp đồng",
     order: "Đơn hàng",
@@ -64,7 +64,7 @@ export const COLLECTIONS_LABELS = {
 
 export const FOLLOW_UPS_LABELS = {
   pageTitle: ASSISTANT_NAV_LABELS.followUps,
-  searchPlaceholder: "Tìm mã đơn sản xuất, đơn bán, kho, khách…",
+  searchPlaceholder: "Tìm theo mã đơn sản xuất, đơn bán, kho hoặc khách",
   column: {
     code: "Đơn sản xuất",
     warehouse: "Kho in",
@@ -81,7 +81,7 @@ export const FOLLOW_UPS_LABELS = {
   emptyTitle: "Chưa có đơn cần đôn đốc",
   emptyDescription: "Không có đơn sản xuất nào trễ, có nguy cơ trễ hoặc sắp tới hạn.",
   rowActions: (code: string) => `Thao tác cho ${code}`,
-  viewOrder: "Xem đơn",
+  viewOrder: "Mở đơn",
   errorCopy: {
     pageTitle: ASSISTANT_NAV_LABELS.followUps,
     notFoundTitle: "Không tìm thấy trang",

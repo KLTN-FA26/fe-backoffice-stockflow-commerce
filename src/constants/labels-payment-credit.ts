@@ -77,13 +77,13 @@ export const PAYABLE_LABELS = {
   dialog: {
     title: "Ghi lựa chọn của khách",
     description: (amount: string) =>
-      `Khách nhận lại ${amount} bằng chuyển khoản hoàn, hay giữ làm khoản trừ để trả các đơn khác của cùng khách (cùng mã số thuế). Khoản trừ không hết hạn và không tự giảm công nợ.`,
+      `Khách nhận lại ${amount} qua chuyển khoản, hay giữ làm khoản trừ cho đơn khác? Khoản trừ không hết hạn.`,
     choice: "Lựa chọn của khách",
     REFUND: "Hoàn tiền",
     REFUNDHint: "Kế toán chuyển khoản hoàn như thường.",
     CREDIT: "Giữ làm khoản trừ",
     CREDITHint:
-      "Tạo khoản trừ bằng phần đơn còn phải hoàn (tối đa số tiền này). Đã giữ làm khoản trừ thì không đổi lại ở đây — khách đổi ý thì ghi trên khoản trừ.",
+      "Khoản trừ tối đa bằng số tiền này. Chọn rồi không đổi lại ở đây, khách đổi ý thì ghi trên khoản trừ.",
     creditUnavailable: "Không chọn được: đơn không còn phải hoàn.",
     refundCurrent: "Đang là lựa chọn hiện tại.",
     note: "Ghi chú (không bắt buộc)",
@@ -153,7 +153,7 @@ export const CUSTOMER_CREDIT_LABELS = {
   conversion: {
     title: "Khách đổi ý — chuyển thành hoàn",
     description: (remaining: string, order: string) =>
-      `Toàn bộ phần còn lại ${remaining} của khoản trừ thành tiền còn phải hoàn của đơn ${order}; Kế toán hoàn như thường. Khoản trừ chuyển sang “Đã chuyển thành hoàn”, không dùng đối trừ được nữa.`,
+      `${remaining} còn lại thành tiền phải hoàn của đơn ${order}. Khoản trừ này không dùng đối trừ được nữa.`,
     reason: "Lý do",
     reasonPlaceholder: "VD: Khách muốn nhận lại tiền, báo qua email ngày 14/12",
     reasonRequired: "Nhập lý do khách đổi ý.",
@@ -170,7 +170,7 @@ export const OFFSET_RECEIPT_LABELS = {
   kindLabel: "Loại phiếu thu",
   kinds: { BANK: "Tiền ngân hàng", OFFSET: "Đối trừ khoản trừ" },
   description:
-    "Trả một đợt hoặc một khoản phí (phí huỷ, phí giao lại, phụ phí đổi địa chỉ) của đơn khác bằng khoản trừ của khách: không có mã sao kê, ngày lập là hôm nay, không vào sổ dòng tiền và không khớp giao dịch ngân hàng. Huỷ phiếu thì số tiền được khôi phục vào khoản trừ.",
+    "Trả đợt hoặc phí của đơn khác bằng khoản trừ của khách. Huỷ phiếu thì số tiền về lại khoản trừ.",
   credit: "Khoản trừ dùng",
   creditPlaceholder: "Chọn khoản trừ…",
   creditOption: (order: string, remaining: string) => `Từ đơn ${order} · còn ${remaining}`,
@@ -199,7 +199,8 @@ export const OFFSET_RECEIPT_LABELS = {
   referenceFallback: "Phiếu đối trừ",
   creditRow: "Khoản trừ đã dùng",
   noBankTransaction: "Phiếu đối trừ — không có giao dịch ngân hàng",
-  voidHint: "Phiếu đối trừ: huỷ sẽ khôi phục số tiền về khoản trừ của khách.",
+  voidHint:
+    "Các đợt trong phiếu được tính lại, số tiền về lại khoản trừ của khách. Phiếu đã huỷ không khôi phục được.",
 } as const;
 
 /** Cột "Khoản trừ còn lại" của công nợ phải thu (docs 15 §4.7, TT-12). */

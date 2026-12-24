@@ -87,7 +87,7 @@ export const MOVE_LABELS = {
   // Trang tạo lệnh (thay modal): quét / tìm thùng ở trên, bảng lệnh mỗi thùng một đích ở dưới
   cartonsSection: "Thùng cần chuyển",
   mapSection: "Bản đồ kho",
-  rowNo: "No.",
+  rowNo: "#",
   mapRowFor: (lpn: string) => `Chọn đích trên bản đồ cho ${lpn}`,
   mapTarget: (lpn: string) => `Bấm bản đồ để chọn vị trí đích cho thùng ${lpn}`,
   mapIdle: "Thêm thùng rồi bấm vào ô Chuyển tới của một dòng để chọn đích trên bản đồ.",
@@ -102,10 +102,10 @@ export const MOVE_LABELS = {
       ? "Quét thùng và chọn vị trí đích cho từng thùng để chuyển."
       : `${count} thùng · ${destinations} vị trí đích${missing ? ` · ${missing} thùng chưa có đích` : ""}`,
   // Bin gợi ý (BE #412, docs 11 BR-10): chỉ để tham khảo, không giữ chỗ
-  suggestionsTitle: "Bin gợi ý",
-  suggestionsLoading: "Đang tìm bin phù hợp…",
-  suggestionsOverflow: "Có thể chuyển tạm vào khu OVERFLOW:",
-  suggestionsUnavailable: "Không tải được bin gợi ý — vẫn quét hoặc nhập vị trí đích.",
+  suggestionsTitle: "Ô kệ gợi ý",
+  suggestionsLoading: "Đang tìm ô kệ phù hợp…",
+  suggestionsOverflow: "Có thể chuyển tạm vào khu tràn:",
+  suggestionsUnavailable: "Không tải được ô kệ gợi ý — vẫn quét hoặc nhập vị trí đích.",
   submit: "Chuyển thùng",
   submitting: "Đang chuyển…",
   resultTitle: "Đã chuyển thùng",
@@ -115,7 +115,7 @@ export const MOVE_LABELS = {
   failedGroup: (count: number, location: string, detail: string) =>
     `${count} thùng tới ${location}: ${detail}`,
   recentTitle: "Các lần chuyển gần đây",
-  recentEmpty: "Chưa có lần chuyển vị trí nào.",
+  recentEmpty: "Chưa có lần chuyển vị trí nào",
   recentAll: "Xem sổ kho",
   // Chip của thanh Cấu hình trên trang Di chuyển nội bộ (danh sách = các lần chuyển gần nhất của kho)
   recentFetching: "Đang tải lại các lần chuyển",
@@ -193,7 +193,7 @@ export const MOVE_ERROR_MESSAGES = {
   // Docs 11 BR-09 — 409: khu tập kết chỉ nhận hàng khi lấy hàng và chỉ ra khi xuất / trả lại.
   staging: "Khu tập kết không nhận / trả thùng bằng lệnh chuyển tay. Chọn vị trí khác.",
   // Docs 06 BR-01, 11 BR-10 — 422: đích là bin và thùng không vừa.
-  doesNotFit: "Thùng không vừa bin đích. Chọn bin lớn hơn hoặc một khu.",
+  doesNotFit: "Thùng không vừa ô kệ đích. Chọn ô kệ lớn hơn hoặc một khu.",
   // Docs 20 BR-21: hàng cách ly rời khu bằng gỡ cách ly; hàng đang bán vào khu cách ly bằng cách ly, không chuyển tay.
   quarantined: "Thùng đang cách ly — chỉ rời khu cách ly khi gỡ cách ly.",
   areaMismatch: "Không chuyển tay thùng đang bán vào khu cách ly — dùng thao tác Cách ly.",

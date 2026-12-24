@@ -18,7 +18,7 @@ import { formatRatePercent } from "@/lib/format/number";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { SettingsTable } from "@/components/shared/SettingsTable";
-import { StatusTag } from "@/components/shared/StatusTag";
+import { CELL, ToneDot } from "@/components/shared/column-helpers";
 
 import { typePairActions } from "../lifecycle";
 import { labelOf } from "../selectors";
@@ -32,9 +32,9 @@ type WithPair = ProductTypePolicy & { pair: NonNullable<ProductTypePolicy["pair"
 const hasPair = (t: ProductTypePolicy): t is WithPair => t.pair !== null;
 const percentCell = (value: number | undefined) =>
   value === undefined ? (
-    <span className="text-ink-tertiary">{L.followsCompany}</span>
+    <span className={CELL.empty}>{L.followsCompany}</span>
   ) : (
-    <span className="tabular-nums">{formatRatePercent(value)}</span>
+    <span className={CELL.number}>{formatRatePercent(value)}</span>
   );
 
 interface ProductTypesPanelProps {
@@ -78,9 +78,10 @@ export function ProductTypesPanel({ types, defaults, canEdit }: ProductTypesPane
             key: C.status,
             header: L.status,
             cell: (t) => (
-              <StatusTag tone={t.status === "ACTIVE" ? "positive" : "neutral"}>
-                {labelOf(PRINT_PRODUCT_TYPE_STATUS_LABELS, t.status)}
-              </StatusTag>
+              <ToneDot
+                tone={t.status === "ACTIVE" ? "positive" : "neutral"}
+                label={labelOf(PRINT_PRODUCT_TYPE_STATUS_LABELS, t.status)}
+              />
             ),
           },
           {

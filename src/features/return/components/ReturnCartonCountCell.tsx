@@ -15,13 +15,13 @@ const D = RETURN_RECEIPT_LABELS.detail;
 export function CountCell({ carton, draft }: { carton: ReturnReceiptCarton; draft: boolean }) {
   if (!cartonOpened(carton) && (draft || carton.stockEntered !== false))
     return carton.heldForCustomer && !draft ? (
-      <span className="text-warning">{D.heldForCustomer}</span>
+      <span className="text-warning-ink">{D.heldForCustomer}</span>
     ) : (
       <span className="text-ink-tertiary">{D.sealed}</span>
     );
   const stock = draft ? D.willNotStock : carton.stockEntered === false ? D.notStocked : null;
   return (
-    <span className="text-warning tabular-nums">
+    <span className="text-warning-ink tabular-nums">
       {D.openedState(carton.countedQuantity ?? 0, carton.quantity)}
       {stock && <span className="block text-xs">{stock}</span>}
     </span>

@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UI_LABELS } from "@/constants";
@@ -42,22 +43,22 @@ function renderLoad(actor: TestActor, load: Load) {
   return spies;
 }
 
-/** Thẻ "Thông tin chuyến": các giá trị cùng có ở thẻ Xe & tài xế nên phải tìm trong đúng thẻ. */
-const infoCard = () =>
-  within(screen.getByRole("heading", { name: L.load.info }).closest("section") as HTMLElement);
+/** Khung hồ sơ "Thông tin chuyến" ở đầu trang. */
+const infoCard = () => within(screen.getByRole("region", { name: L.load.info }));
 
 describe("LoadScreen — thông tin chuyến", () => {
-  it("thẻ thông tin hiện mã chuyến (kèm mã vạch), xe, tài xế (không hãng, không mã vận đơn) và các bước vòng đời; không còn ô quét hay thanh tiến độ kiện", async () => {
+  it("khung hồ sơ có mã vạch của mã chuyến và các bước vòng đời (không hãng, không mã vận đơn); xe, tài xế chỉ ở thẻ 'Xe & tài xế'; không còn ô quét hay thanh tiến độ thùng", async () => {
     renderLoad(ACTORS.warehouseStaff, assigned());
-    expect(
-      await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: LOAD_ID })).toBeInTheDocument();
     const info = infoCard();
     expect(info.queryByText(/Hãng|Giao Hàng Nhanh/)).not.toBeInTheDocument();
-    expect(info.getByText("51C-628.14")).toBeInTheDocument();
-    expect(info.getByText("Lê Văn Xế")).toBeInTheDocument();
+    expect(info.queryByText("51C-628.14")).not.toBeInTheDocument();
+    expect(screen.getAllByText("51C-628.14")).toHaveLength(1);
+    expect(screen.getAllByText("Lê Văn Xế")).toHaveLength(1);
     expect(info.getByRole("img", { name: new RegExp(`Mã vạch.*${LOAD_ID}`) })).toBeInTheDocument();
     expect(info.queryByText(/Mã vận đơn/)).not.toBeInTheDocument();
+    // Bảy bước, gập lại còn các bước quanh bước hiện tại; nút cuối thanh mở hết
+    await userEvent.click(info.getByRole("button", { name: /^\+\d+ bước$/ }));
     for (const step of P.lifecycle.steps) expect(info.getByText(step)).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     // "Thử quét" chỉ đọc (BE không ghi gì) — ô duy nhất còn lại
@@ -66,7 +67,7 @@ describe("LoadScreen — thông tin chuyến", () => {
 
   it("chuyến cũ còn mã vận đơn: mã nằm ở khối 'Thông tin đặt xe (cũ)', không ở thẻ thông tin", async () => {
     renderLoad(ACTORS.warehouseStaff, assigned({ waybillNo: "SFC-HAN-261021-001-1" }));
-    await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` });
+    await screen.findByRole("heading", { level: 1, name: LOAD_ID });
     expect(infoCard().queryByText("SFC-HAN-261021-001-1")).not.toBeInTheDocument();
     const legacy = screen
       .getByRole("heading", { name: L.assignment.legacy.title })
@@ -89,7 +90,7 @@ describe("LoadScreen — gate mã quyền / trạng thái", () => {
     ["chỉ xem", ACTORS.viewOnly, false],
   ])("%s: nút In bộ chứng từ / Xác nhận bàn giao theo mã quyền", async (_n, actor, can) => {
     renderLoad(actor, assigned({ documentPack: documentPack() }));
-    await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` });
+    await screen.findByRole("heading", { level: 1, name: LOAD_ID });
     const present = (name: string) => screen.queryAllByRole("button", { name }).length > 0;
     expect(present(L.load.actions.handover)).toBe(can);
   });
@@ -104,7 +105,7 @@ describe("LoadScreen — gate mã quyền / trạng thái", () => {
       ACTORS.warehouseManager,
       assigned({ status: "DISPATCHED", dispatchedAt: "2026-10-21T03:00:00Z" }),
     );
-    await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` });
+    await screen.findByRole("heading", { level: 1, name: LOAD_ID });
     expect(screen.queryByRole("button", { name: P.printPack })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.load.actions.handover })).not.toBeInTheDocument();
     expect(screen.queryByText(P.nextStep.printPack.text)).not.toBeInTheDocument();
@@ -115,7 +116,7 @@ describe("LoadScreen — gate mã quyền / trạng thái", () => {
       ACTORS.viewOnly,
       assigned({ status: "DISPATCHED", dispatchedAt: "2026-10-21T03:00:00Z" }),
     );
-    await screen.findByRole("heading", { name: `${L.load.title} · ${LOAD_ID}` });
+    await screen.findByRole("heading", { level: 1, name: LOAD_ID });
     expect(screen.queryByRole("button", { name: P.viewPack })).not.toBeInTheDocument();
   });
 });

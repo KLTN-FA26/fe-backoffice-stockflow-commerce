@@ -65,7 +65,7 @@ function PriceReviewBody({ review }: { review: PriceReview }) {
         columns={priceReviewColumns()}
         data={review.lines}
         rowKey={(row) => String(row.lineNo)}
-        caption={L.caption}
+        label={L.caption}
         dense
         emptyState={<EmptyState title={L.empty} className={IN_TABLE_EMPTY_CLASS} />}
       />

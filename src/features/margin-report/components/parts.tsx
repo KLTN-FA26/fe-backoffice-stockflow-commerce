@@ -24,13 +24,15 @@ export function Money({
 }) {
   if (amount == null) return <span className={MONO}>{L.none}</span>;
   return (
-    <span className={cn(MONO, signedClass(amount), className)}>{formatMoney(amount, "VND")}</span>
+    <span className={cn(MONO, "font-medium", signedClass(amount), className)}>
+      {formatMoney(amount, "VND")}
+    </span>
   );
 }
 
 /** % biên trên vốn ("12,5%" / "-3,25%"); vắng khi vốn bằng 0. */
 export function Percent({ value }: { value: number | null | undefined }) {
-  return <span className={cn(MONO, signedClass(value))}>{percentText(value)}</span>;
+  return <span className={cn(MONO, "font-medium", signedClass(value))}>{percentText(value)}</span>;
 }
 
 export function ZoneTag({ zone }: { zone: PriceZone }) {

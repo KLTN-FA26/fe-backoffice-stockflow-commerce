@@ -40,7 +40,7 @@ import type { PlanDetail, PlanPreview } from "../plan-types";
 // jsdom không có WebGL: hộp 3D thay bằng nhãn xe (hình học cảnh đã test ở lib/scene.test.ts)
 vi.mock("./viewer/VehicleViewer", () => ({
   VehicleViewer: ({ layout }: { layout: { seq: number; code: string; boxes: unknown[] } }) => (
-    <div data-testid="viewer">{`3D xe #${layout.seq} ${layout.code} (${layout.boxes.length} kiện)`}</div>
+    <div data-testid="viewer">{`3D xe #${layout.seq} ${layout.code} (${layout.boxes.length} thùng)`}</div>
   ),
 }));
 
@@ -206,7 +206,7 @@ describe("LoadPlanDetail — hiển thị", () => {
   it("shows the code, status, mode, shipments, vehicle types and the 3D viewer of the first vehicle", async () => {
     renderDetail(ACTORS.viewOnly);
     expect(await screen.findByText("LP-20261022-0001")).toBeInTheDocument();
-    expect(screen.getByText("Đã tính xếp")).toBeInTheDocument();
+    expect(screen.getAllByText("Đã tính xếp").length).toBeGreaterThan(0);
     expect(screen.getByText("Một loại xe")).toBeInTheDocument();
     expect(screen.getByText("SO-20261004-000001-S1")).toBeInTheDocument();
     // Mục 14: loại xe cho phép là thông tin phụ — sau "Thêm thông tin ▾", đóng mặc định
@@ -232,7 +232,7 @@ describe("LoadPlanDetail — hiển thị", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("item 12: two vehicles show ONE collapsed row 'Số kiện theo xe'; opening it shows the table grouped by SKU and size (title once)", async () => {
+  it("item 12: two vehicles show ONE collapsed row 'Số thùng theo xe'; opening it shows the table grouped by SKU and size (title once)", async () => {
     const user = userEvent.setup();
     renderDetail(ACTORS.viewOnly, TWO_VEHICLES);
     const row = await screen.findByRole("button", { name: LOAD_PLANNING_LABELS.itemTable.title });
@@ -320,7 +320,7 @@ describe("LoadPlanDetail — hiển thị", () => {
     expect(within(tray).getByText(L.unplaced.pending)).toBeInTheDocument();
   });
 
-  it("item 13: with nothing unplaced the 'Kiện chưa xếp' section is hidden (the metrics strip already says 'Chưa xếp 0')", async () => {
+  it("item 13: with nothing unplaced the 'Thùng chưa xếp' section is hidden (the metrics strip already says 'Chưa xếp 0')", async () => {
     renderDetail(ACTORS.viewOnly);
     await screen.findByTestId("viewer");
     expect(screen.queryByText(L.unplaced.title)).not.toBeInTheDocument();
@@ -406,7 +406,9 @@ describe("LoadPlanDetail — hiển thị", () => {
     // Mục 20: không tiêu đề "Đối chiếu số kiện" (trùng tên tab) và không câu giải thích; cột đầu là "Phạm vi"
     expect(await screen.findByText(R.balanced)).toBeInTheDocument();
     expect(screen.queryByText(R.pieceCheck, { selector: "h3" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Số kiện kế hoạch giữ = đã xếp \+ chưa xếp/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Số thùng kế hoạch giữ = đã xếp \+ chưa xếp/),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: R.scope })).toBeInTheDocument();
     expect(screen.getByText(R.unbalanced)).toBeInTheDocument();
     // Mục 21: bỏ câu "Chỉ để tham khảo…"
@@ -492,7 +494,7 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Tạo 1 chuyến xe chờ phân xe & tài xế.")).toBeInTheDocument();
     expect(within(dialog).queryByText(/chưa xếp sẽ về khu chờ xuất/)).not.toBeInTheDocument();
-    expect(within(dialog).queryByText(/Khoá kiện và bố cục/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/Khoá thùng và bố cục/)).not.toBeInTheDocument();
     cleanup();
     vi.restoreAllMocks();
     // Còn kiện chưa xếp (đã xác nhận để lại) → dòng thứ hai
@@ -505,7 +507,7 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
     await user.click(await screen.findByRole("button", { name: L.actions.confirm }));
     const second = await screen.findByRole("dialog");
     expect(within(second).getByText("Tạo 1 chuyến xe chờ phân xe & tài xế.")).toBeInTheDocument();
-    expect(within(second).getByText("1 kiện chưa xếp sẽ về khu chờ xuất.")).toBeInTheDocument();
+    expect(within(second).getByText("1 thùng chưa xếp sẽ về khu chờ xuất.")).toBeInTheDocument();
   });
 
   it("09 §4.2 step 9: a PLANNED plan takes one shipment out after a confirmation; the vehicle that carried it shows 'Cần tính lại'", async () => {
@@ -723,7 +725,7 @@ describe("LoadPlanDetail — hộp thoại xác nhận ngay trong trang", () => 
   });
 });
 
-describe("LoadPlanDetail — tính lại xe và đưa kiện lại vào xe", () => {
+describe("LoadPlanDetail — tính lại xe và đưa thùng lại vào xe", () => {
   it("the vehicle's split button: main = 'Chỉnh xếp tay'; 'Tính lại xe' and 'Đổi loại xe' sit in its ▾ list, 'Đổi loại xe' opens the edit-inputs dialog", async () => {
     const user = userEvent.setup();
     renderDetail(ACTORS.dispatcher, TWO_VEHICLES);
@@ -892,7 +894,7 @@ describe("LoadPlanDetail — cổng quyền và trạng thái", () => {
       // 6 kiện còn trên "khay" nhưng chưa tính: không được báo là chưa xếp
       planWithUnplaced("NO_SPACE", { status: "DRAFT", vehicles: [], calculatedAt: null }),
     );
-    const empty = await screen.findByText(/^Chưa tính xếp xe · \d+ lô · \d+ kiện$/);
+    const empty = await screen.findByText(/^Chưa tính xếp xe · \d+ lô · \d+ thùng$/);
     expect(empty).toBeInTheDocument();
     expect(screen.queryByText(L.unplaced.title)).not.toBeInTheDocument();
     expect(screen.queryByText(L.unplaced.pending)).not.toBeInTheDocument();

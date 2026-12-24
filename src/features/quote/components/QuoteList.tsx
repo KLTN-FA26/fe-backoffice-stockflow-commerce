@@ -24,7 +24,7 @@ import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderAct
 import { TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
-import { QUOTE_COPY, QUOTE_PRICE_REVIEW_QUEUE_EMPTY } from "./copy";
+import { QUOTE_COPY, QUOTE_LIST_LABELS, QUOTE_PRICE_REVIEW_QUEUE_EMPTY } from "./copy";
 import {
   buildQuoteColumns,
   QUOTE_COLUMNS,
@@ -41,7 +41,7 @@ import { useQuoteListFilters } from "./useQuoteListFilters";
 function QuoteListContent() {
   const router = useRouter();
   const canRead = useCan(QUOTE_PERMISSIONS.read);
-  // A quote is drawn from a costed pricing request only (HOP-DONG-API 18/12 §6.8): "Tạo báo giá" opens the request
+  // A quote is drawn from a costed pricing request only (HOP-DONG-API 18/12 §6.8): "Xin giá" opens the request
   // create screen. UI-only gating: Backend phải re-check `sales-pricing-requests:CREATE`.
   const canCreate = useCan(PRICING_REQUEST_PERMISSIONS.create);
   const state = useQuoteListFilters();
@@ -92,9 +92,10 @@ function QuoteListContent() {
         <HeaderCreateButton
           onClick={() => canCreate && router.push(createHref)}
           disabled={!canCreate}
-          aria-label="Tạo mới báo giá"
-          tooltip={canCreate ? "Tạo báo giá" : PERMISSION_UI.quoteCreateDenied}
-        />
+          tooltip={canCreate ? QUOTE_LIST_LABELS.createHint : PERMISSION_UI.quoteCreateDenied}
+        >
+          {QUOTE_LIST_LABELS.create}
+        </HeaderCreateButton>
       </HeaderActions>
       {canRead && <QuoteStatusTabs state={state} counts={counts.data} />}
       {canRead && <QuoteListToolbar state={state} columns={columnState} />}
@@ -123,7 +124,7 @@ function QuoteListContent() {
                 action: canCreate ? (
                   <Button asChild size="sm" className={TOOLBAR_PRIMARY_CLASS}>
                     <Link href={createHref}>
-                      <Plus className="size-3.5" /> Tạo báo giá đầu tiên
+                      <Plus className="size-3.5" /> {QUOTE_LIST_LABELS.create}
                     </Link>
                   </Button>
                 ) : undefined,

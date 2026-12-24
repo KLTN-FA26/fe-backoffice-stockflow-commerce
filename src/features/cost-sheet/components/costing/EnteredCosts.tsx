@@ -70,7 +70,7 @@ export function EnteredCosts({ pricingRequestId }: { pricingRequestId: string })
         data={query.data.lines}
         columns={COLUMNS}
         rowKey={(l) => l.lineId}
-        caption={C.title}
+        label={C.title}
         dense
       />
     </DetailSection>

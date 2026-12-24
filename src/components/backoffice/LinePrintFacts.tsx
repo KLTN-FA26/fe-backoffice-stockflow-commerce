@@ -21,7 +21,6 @@ export function LinePrintFacts({ print }: { print: LinePrint | null | undefined 
   return (
     <span className="text-ink-secondary flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
       <span>{L.text(print.methodName, layout, print.colourCount, print.plateCount)}</span>
-      {print.leadTimeDays != null && <span>· {L.leadTime(print.leadTimeDays)}</span>}
       {print.belowMinimum === true && (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -35,6 +34,9 @@ export function LinePrintFacts({ print }: { print: LinePrint | null | undefined 
           </TooltipTrigger>
           {minimum != null && <TooltipContent>{L.minimum(formatNumber(minimum))}</TooltipContent>}
         </Tooltip>
+      )}
+      {print.leadTimeDays != null && (
+        <span className="basis-full">{L.leadTime(print.leadTimeDays)}</span>
       )}
     </span>
   );

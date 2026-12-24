@@ -1,5 +1,6 @@
 /** Rà UI WF-02 2026-11-27 (bo-01 … bo-05): "Đã chờ", nút "Chốt yêu cầu" trên dòng, link tên dự án, header không UUID. */
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -107,8 +108,48 @@ describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
     );
     expect(await screen.findByRole("heading", { name: "Bộ ly Tết" })).toBeInTheDocument();
     expect(screen.queryByText(/0q000000/)).toBeNull();
-    expect(screen.getByLabelText("Yêu cầu gửi ngày 22/11/2026")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chốt yêu cầu — Bộ ly Tết" })).toBeEnabled();
+    expect(screen.getAllByText("22/11/2026").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Chốt yêu cầu" })).toBeEnabled();
     expect(await screen.findByText("Chưa có ảnh xem trước")).toBeInTheDocument();
+  });
+
+  it("project request page: the other actions wait in one menu, with one way into the chat", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        "/design-project-quote-requests": () =>
+          bePage([
+            projectRequest({
+              approvedCount: 0,
+              lines: [
+                {
+                  designId: "0d000000-0000-7000-8000-000000000004",
+                  designName: "Ly A",
+                  designStatus: "PENDING_REVIEW",
+                  customerSku: null,
+                  cartons: 10,
+                },
+              ],
+            }),
+          ]),
+        "/designs/0d000000-0000-7000-8000-000000000004": () => ({
+          id: "0d000000-0000-7000-8000-000000000004",
+          name: "Ly A",
+        }),
+      },
+    });
+    const user = userEvent.setup();
+    renderScreen(
+      <ProjectQuoteRequestDetail requestId={REQUEST_ID} />,
+      "SALES_STAFF",
+      `?customer=${CUSTOMER_ID}`,
+    );
+    await user.click(await screen.findByRole("button", { name: "Thao tác khác" }));
+    // Một việc chat duy nhất trong menu: chat của dự án
+    expect(screen.getAllByRole("button", { name: "Mở chat" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Mở chat" })).toBeEnabled();
+    // Not every design is approved: the main action stays readable in the menu, with the reason under it.
+    expect(screen.getByRole("button", { name: /^Chốt yêu cầu\s*Chưa duyệt$/ })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
+    expect(await screen.findByRole("dialog", { name: "Đóng yêu cầu báo giá?" })).toBeVisible();
   });
 });

@@ -76,17 +76,18 @@ describe("Sổ dòng tiền — số liệu", () => {
     const newest = within(rows[0]!);
     expect(newest.getByText("92704581")).toBeInTheDocument();
     expect(newest.getByText("CK KHONG NOI DUNG")).toBeInTheDocument();
-    expect(newest.getByText("BIDV · FT2633860001")).toBeInTheDocument();
+    expect(newest.getByText("BIDV")).toBeInTheDocument();
+    expect(newest.getByText("FT2633860001")).toBeInTheDocument();
     expect(newest.getByText(plain(1_000_000))).toBeInTheDocument();
     expect(newest.getByText(plain(1_273_400_000))).toBeInTheDocument();
     expect(newest.getByText("Chưa khớp")).toBeInTheDocument();
     const matched = within(rows[3]!);
     expect(matched.getByText("Đã khớp")).toBeInTheDocument();
-    expect(matched.getByText("Phiếu thu PT-1120")).toBeInTheDocument();
+    expect(rows[3]).toHaveTextContent("Phiếu thu PT-1120");
     expect(matched.getByText("Thực phẩm Hương Việt")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("Khớp hoàn tiền")).toBeInTheDocument();
-    expect(within(rows[1]!).getByText("Hoàn tiền RF-20261203-002")).toBeInTheDocument();
-    expect(within(rows[2]!).getByText("Bỏ qua")).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("Hoàn tiền RF-20261203-002");
+    expect(within(rows[2]!).getByText("Đã bỏ qua")).toBeInTheDocument();
   });
 
   it("bấm dòng (và ngày giờ) mở chi tiết giao dịch ngân hàng có sẵn", async () => {
@@ -99,7 +100,7 @@ describe("Sổ dòng tiền — số liệu", () => {
 
   it("kỳ không có giao dịch: 'Không có giao dịch trong kỳ này.' — không số 0 giả", async () => {
     await open(ACCOUNTANT_LEDGER, { ...LEDGER, rows: [], in: { amount: 0, count: 0 } });
-    expect(await screen.findByText("Không có giao dịch trong kỳ này.")).toBeInTheDocument();
+    expect(await screen.findByText("Không có giao dịch trong kỳ này")).toBeInTheDocument();
   });
 
   it("lỗi tải: báo lỗi chuẩn + Thử lại (gọi lại BE), không hiện số", async () => {
@@ -377,7 +378,9 @@ describe("phân quyền theo mã", () => {
   it("không có VIEW_PAGE: trang 403, không gọi BE", async () => {
     const api = mockLedgerApi([BANK_LEDGER_PERMISSIONS.read], { get: ledgerRoutes() });
     renderScreen(<BankLedgerView />);
-    expect(await screen.findByText(/payment-bank-ledger:VIEW_PAGE/)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    // Mã quyền là chữ của máy — không hiện cho người dùng
+    expect(screen.queryByText(/VIEW_PAGE/)).not.toBeInTheDocument();
     expect(api.calls(LEDGER_PATH)).toHaveLength(0);
   });
 
@@ -399,7 +402,7 @@ describe("phân quyền theo mã", () => {
   });
 });
 
-describe("Đánh dấu bỏ qua (tiền ra chưa khớp)", () => {
+describe("Bỏ qua (tiền ra chưa khớp)", () => {
   it("chỉ dòng TIỀN RA chưa khớp có mục trong menu ⋯; lý do bắt buộc, gửi tới /ignore của giao dịch", async () => {
     const api = mockLedgerApi(ACCOUNTANT_LEDGER, {
       get: ledgerRoutes(),
@@ -409,12 +412,12 @@ describe("Đánh dấu bỏ qua (tiền ra chưa khớp)", () => {
     await screen.findByRole("heading", { name: "Vietcombank" });
     // dòng tiền vào chưa khớp (bt-1): menu chỉ có "Xem chi tiết"
     await userEvent.click(screen.getByRole("button", { name: "Thao tác — giao dịch 92704433" }));
-    expect(screen.queryByRole("button", { name: "Đánh dấu bỏ qua" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bỏ qua" })).toBeNull();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Thao tác — giao dịch 92704581" }));
-    await userEvent.click(screen.getByRole("button", { name: "Đánh dấu bỏ qua" }));
+    await userEvent.click(screen.getByRole("button", { name: "Bỏ qua" }));
     const dialog = await screen.findByRole("dialog");
-    const confirm = within(dialog).getByRole("button", { name: "Đánh dấu bỏ qua" });
+    const confirm = within(dialog).getByRole("button", { name: "Bỏ qua" });
     expect(confirm).toBeDisabled();
     await userEvent.type(within(dialog).getByRole("textbox"), "Phí ngân hàng");
     await userEvent.click(confirm);
@@ -433,6 +436,6 @@ describe("Đánh dấu bỏ qua (tiền ra chưa khớp)", () => {
     renderScreen(<BankLedgerView />);
     await screen.findByRole("heading", { name: "Vietcombank" });
     await userEvent.click(screen.getByRole("button", { name: "Thao tác — giao dịch 92704581" }));
-    expect(screen.queryByRole("button", { name: "Đánh dấu bỏ qua" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bỏ qua" })).toBeNull();
   });
 });

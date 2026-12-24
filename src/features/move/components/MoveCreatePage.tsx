@@ -14,7 +14,7 @@ import {
 import { useCan } from "@/lib/auth";
 import { useWorkspaceWarehouse } from "@/lib/workspace";
 
-import { FORM_BAR_ACTION_CLASS } from "@/components/backoffice/FormBottomBar";
+import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { Alert } from "@/components/shared/Alert";
 import { DETAIL_CARD_CLASS } from "@/components/shared/DetailSection";
 import { Button } from "@/components/ui/button";
@@ -113,7 +113,7 @@ function MoveForm({ destinationMap }: { destinationMap?: DestinationMap }) {
   return (
     <form
       noValidate
-      className="space-y-4"
+      className="space-y-4 pb-24"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void batch.submit(groups);
@@ -145,30 +145,6 @@ function MoveForm({ destinationMap }: { destinationMap?: DestinationMap }) {
           )}
           onRemoveDraft={removeDraft}
           onAdd={addDraft}
-          // Huỷ / Chuyển thùng trên đầu bảng (không còn thanh dưới đáy màn)
-          actions={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                className={FORM_BAR_ACTION_CLASS.outline}
-                onClick={() =>
-                  router.push(
-                    ADMIN_ROUTES.warehouseMap.page(warehouse.prefix, WORKSPACE_PATHS.moves),
-                  )
-                }
-              >
-                {MOVE_LABELS.cancel}
-              </Button>
-              <Button
-                type="submit"
-                className={FORM_BAR_ACTION_CLASS.primary}
-                disabled={!canSubmit || batch.pending}
-              >
-                {batch.pending ? MOVE_LABELS.submitting : MOVE_LABELS.submit}
-              </Button>
-            </>
-          }
         />
         {destinationMap && (
           <section aria-label={MOVE_LABELS.mapSection} className={`${DETAIL_CARD_CLASS} space-y-2`}>
@@ -195,6 +171,28 @@ function MoveForm({ destinationMap }: { destinationMap?: DestinationMap }) {
           </section>
         )}
       </fieldset>
+      <FormBottomBar>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={FORM_BAR_ACTION_CLASS.outline}
+          disabled={batch.pending}
+          onClick={() =>
+            router.push(ADMIN_ROUTES.warehouseMap.page(warehouse.prefix, WORKSPACE_PATHS.moves))
+          }
+        >
+          {MOVE_LABELS.cancel}
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          className={FORM_BAR_ACTION_CLASS.primary}
+          disabled={!canSubmit || batch.pending}
+        >
+          {batch.pending ? MOVE_LABELS.submitting : MOVE_LABELS.submit}
+        </Button>
+      </FormBottomBar>
     </form>
   );
 }

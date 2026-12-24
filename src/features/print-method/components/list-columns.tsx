@@ -16,11 +16,11 @@ import { orderSummary } from "@/features/print-method/selectors";
 
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PrintMethod } from "@/features/print-method/types";
 
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 const byText = (get: (row: PrintMethod) => string) => (a: PrintMethod, b: PrintMethod) =>
   get(a).localeCompare(get(b), "vi");
 
@@ -28,11 +28,11 @@ const byText = (get: (row: PrintMethod) => string) => (a: PrintMethod, b: PrintM
 export const METHOD_COLUMNS = [
   "code",
   "name",
+  "status",
   "inkMode",
   "maxColours",
   "policy",
   "order",
-  "status",
   "actions",
 ] as const;
 export type MethodColumn = (typeof METHOD_COLUMNS)[number];
@@ -64,7 +64,7 @@ export function printMethodColumns(
       cell: (row) => (
         <Link
           href={ADMIN_ROUTES.printMethods.detail(row.id)}
-          className={`text-accent-text hover:underline ${MONO}`}
+          className={`${CELL.code} hover:underline`}
           onClick={(event) => event.stopPropagation()}
         >
           {row.code}
@@ -77,6 +77,19 @@ export function printMethodColumns(
       sortable: true,
       compare: byText((row) => row.name),
       cell: (row) => <span className="text-ink-primary font-medium">{row.name}</span>,
+    },
+    {
+      key: "status",
+      header: L.colStatus,
+      sortable: true,
+      compare: byText((row) => row.status),
+      cell: (row) => (
+        <StatusDot
+          domain="order"
+          status={PRINT_METHOD_STATUS_TONE_KEY[row.status]}
+          label={PRINT_METHOD_STATUS_LABELS[row.status]}
+        />
+      ),
     },
     {
       key: "inkMode",
@@ -93,7 +106,7 @@ export function printMethodColumns(
       sortable: true,
       align: "right",
       compare: (a, b) => a.maxColours - b.maxColours,
-      cell: (row) => <span className="tabular-nums">{row.maxColours}</span>,
+      cell: (row) => <span className={CELL.number}>{row.maxColours}</span>,
     },
     {
       key: "policy",
@@ -112,19 +125,6 @@ export function printMethodColumns(
       sortable: true,
       compare: (a, b) => (a.minOrderQuantity ?? 0) - (b.minOrderQuantity ?? 0),
       cell: (row) => <span className="text-ink-secondary tabular-nums">{orderSummary(row)}</span>,
-    },
-    {
-      key: "status",
-      header: L.colStatus,
-      sortable: true,
-      compare: byText((row) => row.status),
-      cell: (row) => (
-        <StatusDot
-          domain="order"
-          status={PRINT_METHOD_STATUS_TONE_KEY[row.status]}
-          label={PRINT_METHOD_STATUS_LABELS[row.status]}
-        />
-      ),
     },
     {
       key: "actions",

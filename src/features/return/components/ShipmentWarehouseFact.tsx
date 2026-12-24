@@ -1,5 +1,8 @@
+import { cn } from "cn";
+
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { FormField } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 
 const L = RETURN_RECEIPT_LABELS.createDialog;
@@ -40,7 +43,7 @@ export function ShipmentWarehouseFact({
         value={value}
         readOnly
         aria-readonly="true"
-        className={picked ? "bg-bg-muted" : "bg-bg-muted text-ink-tertiary"}
+        className={cn(FORM_INPUT_CLASS, "bg-bg-muted", !picked && "text-ink-tertiary")}
       />
     </FormField>
   );

@@ -98,8 +98,7 @@ function RequestsContent() {
         empty={{
           icon: <UserRoundSearch className="size-8" />,
           title: "Chưa có yêu cầu đổi Sale",
-          description:
-            "Khách gửi yêu cầu từ trang tài khoản; Sale hiện tại không thấy yêu cầu cho tới khi bạn quyết.",
+          description: "Sẽ có khi khách xin đổi Sale.",
         }}
         pageSize={paged.pageSize}
         onPageChange={paged.goToPage}

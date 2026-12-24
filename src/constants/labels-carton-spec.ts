@@ -6,21 +6,21 @@ export const CARTON_SPEC_UI_LABELS = {
   title: "Logistics & quy cách thùng",
   loading: "Đang tải quy cách thùng…",
   saved: "Đã lưu quy cách thùng",
-  retired: "Đã ngưng dùng đơn vị",
+  retired: "Đã ngừng dùng đơn vị",
   deleted: "Đã xoá đơn vị",
   otherUnits: "Đơn vị đóng gói khác",
   declareNew: "Khai báo thùng mới",
   declareNewHint:
-    "Đổi số cái / thùng của thùng đã dùng: khai báo thùng mới (mã khác, là đơn vị giao mặc định) rồi ngưng thùng cũ.",
-  retireUnit: (code: string) => `Ngưng dùng ${code}`,
+    "Đổi số cái / thùng của thùng đã dùng: khai báo thùng mới (mã khác, là đơn vị giao mặc định) rồi ngừng dùng thùng cũ.",
+  retireUnit: (code: string) => `Ngừng dùng ${code}`,
   deleteUnit: (code: string) => `Xoá ${code}`,
-  retireTitle: (code: string) => `Ngưng dùng đơn vị ${code}?`,
+  retireTitle: (code: string) => `Ngừng dùng đơn vị ${code}?`,
   deleteTitle: (code: string) => `Xoá đơn vị ${code}?`,
   retireDescription:
-    "Đơn vị ngưng dùng không còn được chọn cho chứng từ mới; chứng từ cũ vẫn đọc được. Không làm đơn vị mua / giao mặc định nữa.",
+    "Chứng từ mới không chọn được đơn vị này nữa, chứng từ cũ vẫn giữ. Đơn vị cũng không còn là mặc định khi mua và giao.",
   deleteDescription:
     "Chỉ xoá được đơn vị chưa từng dùng trên chứng từ và không đang bán. Không hoàn tác được.",
-  retireConfirm: "Ngưng dùng",
+  retireConfirm: "Ngừng dùng",
   deleteConfirm: "Xoá",
   retry: "Thử lại",
   noPermission: "Bạn không có quyền xem quy cách thùng của SKU này.",
@@ -51,12 +51,12 @@ export const CARTON_SPEC_UI_LABELS = {
     createTitle: "Khai báo quy cách thùng",
     editTitle: (code: string) => `Sửa quy cách thùng ${code}`,
     description:
-      "Thùng là một đơn vị quy đổi của SKU: hệ số là số cái chuẩn trong một thùng, cố định cho SKU. Kích thước và khối lượng thùng đầy dùng cho nhãn giao, cất hàng và xếp xe.",
+      "Số cái trong một thùng là cố định cho SKU. Kích thước và khối lượng dùng để in nhãn giao, cất hàng và xếp xe.",
     submitCreate: "Khai báo",
     submitEdit: "Lưu",
-    unitOfMeasure: "Mã đơn vị thùng *",
+    unitOfMeasure: "Mã đơn vị thùng",
     unitOfMeasureHint: "Chữ in hoa, số hoặc _, tối đa 16 ký tự (vd CARTON).",
-    unitsPerCarton: "Số cái chuẩn / thùng *",
+    unitsPerCarton: "Số cái chuẩn / thùng",
     lengthCm: "Dài (cm)",
     widthCm: "Rộng (cm)",
     heightCm: "Cao (cm)",
@@ -74,13 +74,13 @@ export const CARTON_SPEC_UI_LABELS = {
   error: {
     forbidden: "Bạn không có quyền với quy cách thùng của SKU này.",
     noItem: "SKU chưa có hồ sơ hàng tồn nên chưa có đơn vị tính.",
-    notFound: "Không tìm thấy sản phẩm hoặc biến thể.",
+    notFound: "Không tìm thấy sản phẩm hoặc quy cách.",
     loadFailed: "Không tải được quy cách thùng. Vui lòng thử lại.",
     versionConflict:
       "Quy cách thùng vừa được người khác sửa. Dữ liệu đã được tải lại — hãy mở lại và nhập lại.",
     duplicate: "SKU đã có một đơn vị với mã này (kể cả đơn vị đã ngừng dùng).",
     cartonAlreadyDeclared:
-      "Biến thể đã có quy cách thùng đang dùng. Ngừng dùng thùng cũ trước khi khai báo thùng mới.",
+      "Quy cách này đã có thùng đang dùng. Ngừng dùng thùng cũ trước khi khai báo thùng mới.",
     inUse:
       "Không đổi được mã hoặc số cái / thùng: đơn vị này đang được bán hoặc đã dùng trên chứng từ.",
     unitGone: "Đơn vị này không còn. Dữ liệu đã được tải lại.",
@@ -88,11 +88,11 @@ export const CARTON_SPEC_UI_LABELS = {
       "Kích thước mới làm thùng đang cất không còn vừa vị trí hiện tại. Hãy chuyển thùng trước rồi sửa lại.",
     productLocked:
       "Sản phẩm đang chờ duyệt hoặc đã ngừng kinh doanh nên không sửa được quy cách thùng.",
-    variantObsolete: "Biến thể đã ngừng dùng: đơn vị tính được giữ nguyên.",
+    variantObsolete: "Quy cách đã ngừng dùng: đơn vị tính được giữ nguyên.",
     invalid: "Dữ liệu chưa hợp lệ.",
     unexpected: "Không lưu được quy cách thùng. Vui lòng thử lại.",
-    retireInUse: "Biến thể đang bán theo đơn vị này — bỏ đơn vị bán đó trước rồi ngưng dùng.",
+    retireInUse: "Quy cách đang bán theo đơn vị này — bỏ đơn vị bán đó trước rồi ngừng dùng.",
     deleteInUse:
-      "Không xoá được: đơn vị đang được bán hoặc đã dùng trên chứng từ (hoặc là đơn vị cơ sở). Hãy ngưng dùng thay vì xoá.",
+      "Không xoá được: đơn vị đang được bán hoặc đã dùng trên chứng từ (hoặc là đơn vị cơ sở). Hãy ngừng dùng thay vì xoá.",
   },
 } as const;

@@ -20,7 +20,7 @@ vi.mock("./EditorViewer", () => ({
           key={box.ref}
           type="button"
           onClick={(event) => props.onBoxPick(box.ref, event.shiftKey)}
-        >{`kiện ${box.label}`}</button>
+        >{`thùng ${box.label}`}</button>
       ))}
     </div>
   ),
@@ -69,7 +69,7 @@ describe("save feedback is where the Save button is (BUG-02, UX-16)", () => {
     await user.click(stoolButtons()[2]);
     for (let i = 0; i < 3; i += 1) await user.click(screen.getByRole("button", { name: N.toDoor }));
     expect(
-      screen.queryByText("Kiện đã sát vật cản, không nhích thêm được."),
+      screen.queryByText("Thùng đã sát vật cản, không nhích thêm được."),
     ).not.toBeInTheDocument();
   });
 });
@@ -177,7 +177,7 @@ describe("tabs, carton list and quantity (UX-05, UX-13)", () => {
     await openEditor(user);
     await user.click(screen.getByRole("button", { name: E.cartons.toggle }));
     const list = screen.getByRole("region", { name: E.cartons.title });
-    await user.click(within(list).getAllByRole("button", { name: /^Chọn kiện/ })[0]);
+    await user.click(within(list).getAllByRole("button", { name: /^Chọn thùng/ })[0]);
     expect(screen.getByRole("region", { name: E.selection.title })).toBeInTheDocument();
   });
 });

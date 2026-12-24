@@ -108,7 +108,7 @@ export const SALES_OWNER_LABELS = {
     title: "Đổi người phụ trách",
     assignTitle: "Giao người phụ trách",
     description: (customer: string) =>
-      `Chọn Sale phụ trách ${customer}. Hội thoại đang mở và thông báo về sau đi theo người mới; doanh số đã chốt vẫn thuộc người cũ.`,
+      `Hội thoại đang mở và thông báo của ${customer} đi theo người mới. Doanh số đã chốt vẫn thuộc người cũ.`,
     sales: "Sale phụ trách mới",
     salesPlaceholder: "Chọn Sale",
     reason: "Lý do",

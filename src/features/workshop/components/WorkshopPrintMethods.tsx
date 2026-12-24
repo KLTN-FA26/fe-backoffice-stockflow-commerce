@@ -9,6 +9,7 @@ import { formatNumber } from "@/lib/format/number";
 
 import { usePrintMethodChoices } from "@/features/workshop/queries";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -50,7 +51,7 @@ export function WorkshopPrintMethods({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-ink-primary text-[0.8125rem] font-medium">{M.title}</legend>
+      <legend className={FIELD_LABEL_CLASS}>{M.title}</legend>
       {fields.length === 0 && <p className="text-ink-tertiary text-xs">{M.none}</p>}
       {fields.map((field, index) => {
         // `field.id` là khoá nội bộ của useFieldArray — id cách in nằm trong giá trị form.

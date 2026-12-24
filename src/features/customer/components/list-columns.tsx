@@ -10,8 +10,10 @@ import { PERMISSION_UI } from "@/constants/permissions";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDate } from "@/lib/format/date";
 
+import { EmailText } from "@/components/shared/EmailText";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import {
   CreditPositionCell,
@@ -24,6 +26,7 @@ import {
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { CreditPosition, Customer, SalesContact } from "@/features/customer/types";
+import { formatPhone } from "@/lib/format";
 
 export const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums";
 
@@ -34,10 +37,10 @@ export const STATUS_OPTIONS = CUSTOMER_API_STATUSES.map((value) => ({
 
 export const CUSTOMER_COLUMNS = [
   "fullName",
+  "status",
   "taxCode",
   "email",
   "phone",
-  "status",
   "credit",
   "salesOwner",
   "salesContact",
@@ -60,24 +63,6 @@ export const CUSTOMER_COLUMN_LABELS: Record<CustomerColumn, string> = {
   actions: "Thao tác",
 };
 
-/** An e-mail breaks before its "@" when it must ("muahang.bmv" over "@stockflow.local"), never inside a word. */
-function EmailText({ email }: { email: string }) {
-  const at = email.indexOf("@");
-  return (
-    <span className="text-ink-secondary break-words">
-      {at > 0 ? (
-        <>
-          {email.slice(0, at)}
-          <wbr />
-          {email.slice(at)}
-        </>
-      ) : (
-        email
-      )}
-    </span>
-  );
-}
-
 const DATA_COLUMNS: ColumnDef<Customer>[] = [
   {
     key: "fullName",
@@ -88,12 +73,19 @@ const DATA_COLUMNS: ColumnDef<Customer>[] = [
     cell: (row) => (
       <Link
         href={ADMIN_ROUTES.customers.detail(row.customerId)}
-        className="text-ink-primary font-medium hover:underline"
+        className="text-accent-text font-medium hover:underline"
         onClick={(event) => event.stopPropagation()}
       >
         {row.fullName}
       </Link>
     ),
+  },
+  {
+    key: "status",
+    header: "Trạng thái",
+    sortable: true,
+    wrapHeader: true,
+    cell: (row) => <StatusDot domain="customer" status={CUSTOMER_STATUS_BY_API[row.status]} />,
   },
   {
     key: "taxCode",
@@ -108,20 +100,17 @@ const DATA_COLUMNS: ColumnDef<Customer>[] = [
     header: "Email",
     sortable: true,
     className: "min-w-32 whitespace-normal",
-    cell: (row) => <EmailText email={row.email} />,
+    cell: (row) => <EmailText email={row.email} className={CELL.text} />,
   },
   {
     key: "phone",
     header: "Điện thoại",
     wrapHeader: true,
-    cell: (row) => <span className={`text-ink-secondary ${MONO}`}>{row.phone ?? "—"}</span>,
-  },
-  {
-    key: "status",
-    header: "Trạng thái",
-    sortable: true,
-    wrapHeader: true,
-    cell: (row) => <StatusDot domain="customer" status={CUSTOMER_STATUS_BY_API[row.status]} />,
+    cell: (row) => (
+      <span className={`text-ink-secondary ${MONO}`}>
+        {row.phone ? formatPhone(row.phone) : "—"}
+      </span>
+    ),
   },
   {
     key: "createdAt",
@@ -156,7 +145,7 @@ function customerActions(
     });
   const active = row.status === "ACTIVE";
   actions.push({
-    label: "Tạo báo giá",
+    label: "Xin giá",
     icon: FilePlus2,
     href:
       active && can.createQuote
@@ -166,7 +155,7 @@ function customerActions(
     hint: !can.createQuote
       ? PERMISSION_UI.quoteCreateDenied
       : !active
-        ? "Chỉ khách đang hoạt động mới lập được báo giá."
+        ? "Chỉ khách đang hoạt động mới xin giá được."
         : undefined,
   });
   return actions;

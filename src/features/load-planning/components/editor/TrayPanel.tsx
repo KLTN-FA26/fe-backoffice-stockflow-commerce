@@ -147,7 +147,7 @@ export function TrayPanel(props: TrayPanelProps) {
             role="status"
             className={cn(
               "text-xs",
-              props.ghosts.length === 0 && !props.computing ? "text-danger" : "text-positive",
+              props.ghosts.length === 0 && !props.computing ? "text-danger" : "text-positive-ink",
             )}
           >
             {props.computing

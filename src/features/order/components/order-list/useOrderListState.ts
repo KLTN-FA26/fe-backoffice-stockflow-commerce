@@ -103,13 +103,12 @@ export function useOrderListState(canRead = true) {
     );
 
   const toggleColumn = (column: string) => {
-    if (column === "actions") return;
-    updateConfig((c) => {
-      const next = c.visibleColumns.includes(column)
+    updateConfig((c) => ({
+      ...c,
+      visibleColumns: c.visibleColumns.includes(column)
         ? c.visibleColumns.filter((x) => x !== column)
-        : [...c.visibleColumns, column];
-      return { ...c, visibleColumns: next.includes("actions") ? next : [...next, "actions"] };
-    });
+        : [...c.visibleColumns, column],
+    }));
   };
 
   const changeSort = (key: string, direction: SortDir) => {
@@ -134,7 +133,10 @@ export function useOrderListState(canRead = true) {
     clearFilters();
   };
 
-  const visibleColumnCount = config.visibleColumns.filter((c) => c !== "actions").length;
+  /** Bản lưu cũ còn giữ cột đã bỏ ("actions") → chỉ đếm cột đang có. */
+  const visibleColumnCount = config.visibleColumns.filter((c) =>
+    DEFAULT_COLUMNS.some((column) => column === c),
+  ).length;
 
   return {
     canRead,
@@ -150,7 +152,7 @@ export function useOrderListState(canRead = true) {
     pageFiltered:
       numberText !== "" || recipientText !== "" || extra.totalFrom !== "" || extra.totalTo !== "",
     visibleColumnCount,
-    hasColumnConfig: visibleColumnCount !== DEFAULT_COLUMNS.length - 1,
+    hasColumnConfig: visibleColumnCount !== DEFAULT_COLUMNS.length,
     updateConfig,
     navigateToDetail,
     toggleStatus,

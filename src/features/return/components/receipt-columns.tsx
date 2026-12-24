@@ -8,8 +8,9 @@ import { RETURN_RECEIPT_STATUS_BY_API, RETURN_ROUTES } from "@/constants/returns
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { HeaderMultiOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { CELL } from "@/components/shared/column-helpers";
 
-import { CodeLink, MONO, ReturnReceiptStatusDot, When } from "./primitives";
+import { CodeLink, ReturnReceiptStatusDot, TextLink, When } from "./primitives";
 
 import type { ReturnReceiptApiStatus } from "@/constants/returns";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -21,12 +22,12 @@ const C = L.columns;
 
 export const RETURN_RECEIPT_LIST_COLUMNS = [
   "number",
+  "status",
   "source",
   "order",
   "cartons",
   "receivedAt",
   "closedAt",
-  "status",
   "actions",
 ] as const;
 export type ReturnReceiptListColumn = (typeof RETURN_RECEIPT_LIST_COLUMNS)[number];
@@ -69,11 +70,16 @@ export const RETURN_RECEIPT_COLUMNS: (ColumnDef<ReturnReceiptRow> & {
     cell: (row) => <CodeLink href={RETURN_ROUTES.receipts.detail(row.id)}>{row.number}</CodeLink>,
   },
   {
+    key: "status",
+    header: C.status,
+    cell: (row) => <ReturnReceiptStatusDot status={row.status} />,
+  },
+  {
     key: "source",
     header: C.source,
     cell: (row) =>
       row.returnRequestId ? (
-        <CodeLink href={RETURN_ROUTES.detail(row.returnRequestId)}>{L.source.rmaShort}</CodeLink>
+        <TextLink href={RETURN_ROUTES.detail(row.returnRequestId)}>{L.source.rmaShort}</TextLink>
       ) : (
         <span className="text-ink-secondary">{L.createDialog.sourceShipment}</span>
       ),
@@ -83,22 +89,17 @@ export const RETURN_RECEIPT_COLUMNS: (ColumnDef<ReturnReceiptRow> & {
     header: C.order,
     cell: (row) =>
       row.orderId ? (
-        <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{L.viewOrder}</CodeLink>
+        <TextLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{L.viewOrder}</TextLink>
       ) : null,
   },
   {
     key: "cartons",
     header: C.cartons,
     align: "right",
-    cell: (row) => <span className={MONO}>{row.cartonCount}</span>,
+    cell: (row) => <span className={CELL.number}>{row.cartonCount}</span>,
   },
   { key: "receivedAt", header: C.receivedAt, cell: (row) => <When iso={row.receivedAt} /> },
   { key: "closedAt", header: C.closedAt, cell: (row) => <When iso={row.closedAt} /> },
-  {
-    key: "status",
-    header: C.status,
-    cell: (row) => <ReturnReceiptStatusDot status={row.status} />,
-  },
   // Một nút "⋯" (backoffice-erp-ui A6); xác nhận / huỷ phiếu làm ở trang chi tiết
   {
     ...rowActionsColumn<ReturnReceiptRow>((row) => ({

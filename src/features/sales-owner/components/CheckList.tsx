@@ -1,5 +1,6 @@
 "use client";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 
 /**
@@ -34,7 +35,7 @@ export function CheckList({
   };
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={describedBy || undefined}>
-      <legend className="text-ink-secondary mb-1 text-xs font-medium">{label}</legend>
+      <legend className={`${FIELD_LABEL_CLASS} mb-1`}>{label}</legend>
       {options.length === 0 && empty && <p className="text-ink-tertiary text-xs">{empty}</p>}
       <div className="border-border-default max-h-44 space-y-1 overflow-y-auto rounded-(--field-radius) border p-2">
         {options.map((option) => (

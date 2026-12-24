@@ -7,6 +7,7 @@ import { formatNumber, formatPercent } from "@/lib/format";
 import { comparePreview, isRowChanged } from "@/features/load-planning/plan-selectors";
 import { Alert } from "@/components/shared/Alert";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -94,11 +95,13 @@ export function PlanPreviewBanner({
             const changed = isRowChanged(row);
             return (
               <TableRow key={`${row.id}-${"name" in row ? row.name : "seq" in row ? row.seq : ""}`}>
-                <TableCell>{rowLabel(row)}</TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={CELL.text}>{rowLabel(row)}</TableCell>
+                <TableCell className={`text-right ${CELL.name} tabular-nums`}>
                   {cellText(row.saved, row.unit)}
                 </TableCell>
-                <TableCell className={cn("text-right tabular-nums", changed && "font-semibold")}>
+                <TableCell
+                  className={cn("text-right tabular-nums", CELL.name, changed && "font-semibold")}
+                >
                   {cellText(row.preview, row.unit)}
                 </TableCell>
               </TableRow>

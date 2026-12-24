@@ -185,7 +185,7 @@ describe("ứng viên và lập kế hoạch (BR-09, idempotent)", () => {
   });
 });
 
-describe("tính xếp xe và kiện chưa xếp (BR-13, LP-4)", () => {
+describe("tính xếp xe và thùng chưa xếp (BR-13, LP-4)", () => {
   it("calculates a plan: PLANNED, vehicles with fill %, the oversized parcels unplaced as TOO_LARGE", async () => {
     const { plan, draft } = await planOf(SEED.bigShipment, "WH-HN-01", "PICKUP");
     expect(plan).toMatchObject({ status: "PLANNED", version: draft.version + 1, unplacedCount: 2 });

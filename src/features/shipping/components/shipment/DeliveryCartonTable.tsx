@@ -74,7 +74,7 @@ export function DeliveryCartonTable({
         columns={columns(shipmentId)}
         data={[...cartons]}
         rowKey={(c) => c.packageId}
-        caption={C.title}
+        label={C.title}
       />
     </DetailSection>
   );

@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 import { MOVE_LABELS } from "@/constants/move";
 
 import { Alert } from "@/components/shared/Alert";
@@ -7,7 +11,8 @@ import type { MovedCarton } from "../types";
 
 /**
  * Kết quả gửi bảng lệnh: mỗi đích một dòng "Đã chuyển N thùng tới X" (BE `MovedStockPackageResponse`), và mỗi đích bị
- * từ chối một dòng lý do — các thùng đó còn lại trong bảng để sửa.
+ * từ chối một dòng lý do — các thùng đó còn lại trong bảng để sửa. Nút gửi ở thanh dưới nên kết quả tự cuộn vào giữa màn
+ * (người gửi có thể đang ở bản đồ cuối trang).
  */
 export function MoveResult({
   moved,
@@ -16,11 +21,16 @@ export function MoveResult({
   moved: readonly MovedCarton[];
   failures: readonly MoveGroupFailure[];
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const answered = moved.length > 0 || failures.length > 0;
+  useEffect(() => {
+    if (answered) ref.current?.scrollIntoView?.({ block: "center" });
+  }, [answered]);
   const byTo = new Map<string, number>();
   for (const carton of moved)
     byTo.set(carton.locationCode, (byTo.get(carton.locationCode) ?? 0) + 1);
   return (
-    <div className="space-y-2">
+    <div ref={ref} className="space-y-2">
       {byTo.size > 0 && (
         <div role="status">
           <Alert tone="info" title={MOVE_LABELS.resultTitle}>

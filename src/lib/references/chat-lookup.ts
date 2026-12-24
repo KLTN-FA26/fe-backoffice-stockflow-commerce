@@ -33,7 +33,7 @@ async function firstConversation(
   return lookupPageSchema.parse(data).items[0]?.id ?? null;
 }
 
-/** Query keys of the cached lookups (one `useQuery` today: the "Hội thoại liên quan" link). */
+/** Query keys of the cached lookups (one `useQuery` today: the "Mở chat" link). */
 export const chatLookupKeys = {
   all: ["references", "chat-conversation-lookup"] as const,
   /** The first conversation about an order / quote (`kind` + `id`) or of a customer (`kind: "CUSTOMER"`). */

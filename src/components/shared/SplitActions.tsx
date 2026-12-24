@@ -16,6 +16,7 @@ export function SplitActions({
   primary,
   menuLabel,
   hasMenu,
+  quiet,
   children,
 }: {
   /** Nút chính — một `ActionTrigger` (hoặc component thao tác dùng nó). */
@@ -24,11 +25,13 @@ export function SplitActions({
   menuLabel: string;
   /** Có mục nào trong danh sách — không có thì chỉ còn nút chính. */
   hasMenu: boolean;
+  /** Nút viền — trang đã có nút chính ở chỗ khác. */
+  quiet?: boolean;
   /** Các mục của danh sách: các `ActionTrigger`. */
   children?: ReactNode;
 }) {
   return (
-    <ObjectActions primary={primary} menuLabel={menuLabel} hasMenu={hasMenu} split>
+    <ObjectActions primary={primary} menuLabel={menuLabel} hasMenu={hasMenu} quiet={quiet} split>
       {children}
     </ObjectActions>
   );

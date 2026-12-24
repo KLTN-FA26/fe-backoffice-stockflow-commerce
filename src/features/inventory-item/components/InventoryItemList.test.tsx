@@ -17,7 +17,10 @@ import { InventoryItemList } from "./InventoryItemList";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 const L = UI_LABELS.inventoryItem;
 const ITEMS = "/inventory/items";
@@ -103,8 +106,12 @@ describe("InventoryItemList", () => {
     expect(screen.getByText("10.500")).toBeInTheDocument();
     expect(screen.getByText(L.cell.cartons(35))).toBeInTheDocument();
     expect(screen.getByText(L.cell.warehouseQty("BDG", 10500))).toBeInTheDocument();
-    expect(screen.getByText(L.cell.lots(3))).toBeInTheDocument();
     expect(screen.getByText("600")).toBeInTheDocument();
+    // Lô ẩn sẵn cho bảng vừa màn 1440 — bật ở "Chọn cột hiển thị"
+    expect(screen.queryByText(L.cell.lots(3))).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await userEvent.click(screen.getByRole("option", { name: L.field.lots }));
+    expect(screen.getByText(L.cell.lots(3))).toBeInTheDocument();
   });
 
   it("tab Kho + quyền đọc tồn → gửi warehouse = prefix, không có cột Kho; thiếu quyền → không gửi (tránh 403)", async () => {

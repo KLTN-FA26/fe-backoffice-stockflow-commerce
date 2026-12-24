@@ -21,18 +21,17 @@ export const QUARANTINE_RETURN_STATE_TONE = {
 
 export const QUARANTINE_RETURN_LABELS = {
   title: "Đơn có hàng hoàn đang cách ly",
-  hint: "Phiếu nhập hàng hoàn đã xác nhận còn thùng ở khu QUARANTINE. Chọn một phiếu để xem LPN dự kiến và quét đối chiếu.",
+  hint: "Chọn một phiếu để xem và quét đối chiếu từng thùng.",
   caption: "Phiếu nhập hàng hoàn còn thùng đang cách ly",
   empty: "Không có hàng hoàn nào đang chờ xử lý",
-  emptyDescription:
-    "Chỉ hiện phiếu nhập hàng hoàn đã xác nhận còn thùng đang ở khu cách ly. Vẫn có thể quét LPN hoặc xem theo khu bên dưới.",
+  emptyDescription: "Chỉ hiện phiếu còn thùng ở khu cách ly.",
   loadError: "Không tải được danh sách hàng hoàn đang cách ly",
   open: "Xem LPN",
   /** Phiếu chưa có số (BE không trả) — không hiện id kỹ thuật thay vào (backoffice-erp-ui 17b). */
   unnamedReceipt: "đang chọn",
   columns: {
     order: "Đơn hàng",
-    shipment: "Shipment / yêu cầu trả",
+    shipment: "Lô giao / yêu cầu trả",
     receipt: "Phiếu hoàn",
     failureCase: "Ca giao thất bại",
     receivedAt: "Ngày nhận",
@@ -43,7 +42,7 @@ export const QUARANTINE_RETURN_LABELS = {
   selected: {
     back: "Về danh sách đơn có hàng hoàn",
     order: "Đơn hàng",
-    shipment: "Shipment hoàn về",
+    shipment: "Lô giao hoàn về",
     returnRequest: "Yêu cầu trả hàng",
     receipt: "Phiếu nhập hàng hoàn",
     failureCase: "Ca giao thất bại",

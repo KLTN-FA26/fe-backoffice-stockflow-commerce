@@ -111,7 +111,9 @@ describe("CartonCheckStation — phiên chưa bắt đầu (Pending)", () => {
     renderCartonCheckStation({
       session: withFirst(apiSession(), { lotNumber: "PRD-20261126-0005" }),
     });
-    expect(await screen.findByText(L.cartons.lotLine("PRD-20261126-0005"))).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: `${L.cartons.lotLine} PRD-20261126-0005` }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Lô" })).toBeNull();
   });
 
@@ -942,6 +944,8 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
       userId: OTHER_STARTER_ID,
     });
     expect(await screen.findByLabelText(L.tryScan.label)).toBeInTheDocument();
+    // Chưa kiểm xong: ô thử quét luôn mở, không có nút thu / mở
+    expect(screen.queryByRole("button", { name: L.tryScan.title })).toBeNull();
     expect(screen.getByText(L.notice.managerTitle("Hoàng Anh Tuấn"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: L.action.complete })).toBeInTheDocument();
   });
@@ -959,7 +963,7 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
     expect(screen.queryByRole("button", { name: L.action.printSet })).toBeNull();
   });
 
-  it("phiên Completed: không còn nút Đã kiểm thùng (thay bằng chip giờ kiểm xong); vẫn thử quét, in lại / in nhãn thùng đã kiểm", async () => {
+  it("phiên Completed: không còn nút Đã kiểm thùng (thay bằng chip giờ kiểm xong); ô thử quét thu thành một nút, vẫn in lại / in nhãn thùng đã kiểm", async () => {
     const user = userEvent.setup();
     renderCartonCheckStation({
       session: {
@@ -969,7 +973,12 @@ describe("CartonCheckStation — action-gating theo quyền và người bắt �
       },
     });
     expect(await screen.findByText(/^Đã kiểm thùng \d{2}:\d{2}$/)).toBeInTheDocument();
+    // Bảng thùng rộng hết trang; bấm "Thử quét" mới mở ô quét, bấm lại thì thu
+    expect(screen.queryByLabelText(L.tryScan.label)).toBeNull();
+    await user.click(screen.getByRole("button", { name: L.tryScan.title }));
     expect(screen.getByLabelText(L.tryScan.label)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: L.tryScan.fold }));
+    expect(screen.queryByLabelText(L.tryScan.label)).toBeNull();
     // In nhãn thùng vẫn có sau khi kiểm xong (anh chốt 05/12/2026)
     expect(screen.getByRole("button", { name: L.action.printSet })).toBeEnabled();
     expect(screen.queryByRole("button", { name: L.action.complete })).toBeNull();

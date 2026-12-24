@@ -89,13 +89,13 @@ describe("GenerateVariantsDialog — POST /products/{id}/variants/generation", (
       ]),
     ]);
     renderDialog();
-    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp quy cách" });
     expect(await within(dialog).findByText(/tổ hợp ·/)).toHaveTextContent(
       "6 tổ hợp · 1 đã có · 5 sẽ tạo mới",
     );
     expect(within(dialog).getByText("CUP-WHT-M")).toBeInTheDocument();
     expect(within(dialog).queryByText("CUP-WHT-S")).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Sinh 5 biến thể" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Sinh 5 quy cách" })).toBeEnabled();
   });
 
   it("không bỏ chọn gì thì gửi body rỗng; kết quả liệt kê SKU / tên vừa tạo và số tổ hợp đã có", async () => {
@@ -108,14 +108,14 @@ describe("GenerateVariantsDialog — POST /products/{id}/variants/generation", (
     const { post } = setup([], undefined, () => ({ created, skipped: 2 }));
     const user = userEvent.setup();
     renderDialog();
-    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp biến thể" });
-    await user.click(await within(dialog).findByRole("button", { name: "Sinh 6 biến thể" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp quy cách" });
+    await user.click(await within(dialog).findByRole("button", { name: "Sinh 6 quy cách" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/products/${PRODUCT}/variants/generation`, {}),
     );
-    const result = await screen.findByRole("dialog", { name: "Đã sinh biến thể" });
+    const result = await screen.findByRole("dialog", { name: "Đã sinh quy cách" });
     expect(
-      within(result).getByText(/Tạo 1 biến thể mới \(Nháp\); 2 tổ hợp đã có/),
+      within(result).getByText(/Tạo 1 quy cách mới \(Nháp\); 2 tổ hợp đã có/),
     ).toBeInTheDocument();
     expect(within(result).getByText("CUP-BLK-S")).toBeInTheDocument();
     expect(within(result).getByText("Ly – BLK / S")).toBeInTheDocument();
@@ -125,11 +125,11 @@ describe("GenerateVariantsDialog — POST /products/{id}/variants/generation", (
     const { post } = setup([], undefined, () => ({ created: [], skipped: 0 }));
     const user = userEvent.setup();
     renderDialog();
-    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp quy cách" });
     await user.click(await within(dialog).findByLabelText("M"));
     await user.click(within(dialog).getByLabelText("L"));
     expect(await within(dialog).findByText(/tổ hợp ·/)).toHaveTextContent("2 tổ hợp");
-    await user.click(within(dialog).getByRole("button", { name: "Sinh 2 biến thể" }));
+    await user.click(within(dialog).getByRole("button", { name: "Sinh 2 quy cách" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(`/products/${PRODUCT}/variants/generation`, {
         optionValueIds: { "a-size": ["SIZE-S"] },
@@ -137,31 +137,31 @@ describe("GenerateVariantsDialog — POST /products/{id}/variants/generation", (
     );
   });
 
-  it("quá 100 biến thể cần tạo → chặn và báo; trục không còn giá trị nào cũng chặn", async () => {
+  it("quá 100 quy cách cần tạo → chặn và báo; trục không còn giá trị nào cũng chặn", async () => {
     const many = Array.from({ length: 11 }, (_, i) => `B${i}`);
     const ten = Array.from({ length: 10 }, (_, i) => `T${i}`);
     setup([], [axis("a-color", "COLOR", "Màu", many), axis("a-size", "SIZE", "Cỡ", ten)]);
     const user = userEvent.setup();
     renderDialog();
-    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp quy cách" });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      /Tối đa 100 biến thể mỗi lần sinh/,
+      /Tối đa 100 quy cách mỗi lần sinh/,
     );
-    expect(within(dialog).getByRole("button", { name: /Sinh 110 biến thể/ })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: /Sinh 110 quy cách/ })).toBeDisabled();
     await user.click(within(dialog).getByLabelText("B0"));
     expect(await within(dialog).findByText(/tổ hợp ·/)).toHaveTextContent("100 tổ hợp");
-    expect(within(dialog).getByRole("button", { name: "Sinh 100 biến thể" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Sinh 100 quy cách" })).toBeEnabled();
   });
 
-  it("mọi tổ hợp đã có → không sinh được; biến thể mặc định chưa gán được nhắc nhở", async () => {
+  it("mọi tổ hợp đã có → không sinh được; quy cách mặc định chưa gán được nhắc nhở", async () => {
     setup(
       [variant("CUP", [], { defaultVariant: true })],
       [axis("a-color", "COLOR", "Màu", ["WHT"])],
     );
     renderDialog();
-    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp quy cách" });
     expect(await within(dialog).findByText(/nhận tổ hợp đầu tiên/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Sinh 1 biến thể" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "Sinh 1 quy cách" })).toBeEnabled();
   });
 
   it("lỗi BE hiện bằng tiếng Việt (VARIANT_MATRIX_TOO_LARGE)", async () => {
@@ -173,10 +173,10 @@ describe("GenerateVariantsDialog — POST /products/{id}/variants/generation", (
     );
     const user = userEvent.setup();
     renderDialog();
-    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp biến thể" });
-    await user.click(await within(dialog).findByRole("button", { name: "Sinh 6 biến thể" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sinh tổ hợp quy cách" });
+    await user.click(await within(dialog).findByRole("button", { name: "Sinh 6 quy cách" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      /Quá nhiều biến thể cho một lần sinh/,
+      /Quá nhiều quy cách cho một lần sinh/,
     );
   });
 });

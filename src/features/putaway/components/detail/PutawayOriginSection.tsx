@@ -8,6 +8,7 @@ import { RETURN_ROUTES } from "@/constants/returns";
 
 import { DeliveryFailureCaseDot } from "@/components/backoffice/DeliveryFailureCaseDot";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 
 import type { ReactNode } from "react";
 import type { PutawayReturnOrigin } from "@/features/putaway/types";
@@ -19,8 +20,8 @@ const LINK = `text-accent-text hover:underline ${MONO}`;
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd className="text-ink-primary mt-0.5 truncate text-[0.8125rem] font-medium">{children}</dd>
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
+      <dd className={`${FACT_VALUE_CLASS} mt-0.5`}>{children}</dd>
     </div>
   );
 }

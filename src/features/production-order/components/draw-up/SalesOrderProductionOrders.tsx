@@ -50,6 +50,12 @@ export function SalesOrderProductionOrders({
       ),
     },
     {
+      key: "status",
+      header: col.status,
+      className: "whitespace-nowrap",
+      cell: (row) => <ProductionStatusDot status={row.status} />,
+    },
+    {
       key: "batch",
       header: L.batch,
       align: "right",
@@ -58,7 +64,7 @@ export function SalesOrderProductionOrders({
     {
       key: "workshop",
       header: col.workshop,
-      cell: (row) => <span className={CELL.text}>{row.workshopName ?? ""}</span>,
+      cell: (row) => <span className={CELL.name}>{row.workshopName ?? ""}</span>,
     },
     dateCell<ProductionOrder>("needBy", col.needBy, (row) => row.needByDate),
     {
@@ -73,12 +79,6 @@ export function SalesOrderProductionOrders({
           </span>
         );
       },
-    },
-    {
-      key: "status",
-      header: col.status,
-      className: "whitespace-nowrap",
-      cell: (row) => <ProductionStatusDot status={row.status} />,
     },
   ];
   return <DataTable columns={columns} data={rows} rowKey={(row) => row.id} />;

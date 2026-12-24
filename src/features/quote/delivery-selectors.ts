@@ -1,5 +1,7 @@
 /** Delivery facts of a quote — pure helpers. */
 
+import { formatPhone } from "@/lib/format";
+
 import type { Quote, QuoteBatchAmount, QuoteDeliveryAddress } from "./types";
 
 /**
@@ -10,7 +12,7 @@ export function formatDeliveryAddress(address: QuoteDeliveryAddress): string {
   if (address.label) return address.label;
   return [
     address.recipientName,
-    address.phone,
+    address.phone && formatPhone(address.phone),
     address.line1,
     address.line2,
     address.wardName,

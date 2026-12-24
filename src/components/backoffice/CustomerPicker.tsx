@@ -66,6 +66,7 @@ export function CustomerPicker({
   locked,
   idPrefix = "picker",
   mode = "pick",
+  labelHidden,
 }: {
   value: string;
   onChange: (customerId: string) => void;
@@ -78,6 +79,8 @@ export function CustomerPicker({
    * form báo giá / làm mẫu, không phải của việc lọc), không ép khách ACTIVE.
    */
   mode?: "pick" | "filter";
+  /** The filter group or column filter around it already says "Khách hàng". */
+  labelHidden?: boolean;
 }) {
   const filterMode = mode === "filter";
   const [open, setOpen] = useState(false);
@@ -112,6 +115,7 @@ export function CustomerPicker({
     <FormField
       id={searchId}
       label={L.label}
+      labelHidden={labelHidden}
       required={!filterMode}
       error={error}
       className={filterMode ? "w-72 max-w-full" : undefined}

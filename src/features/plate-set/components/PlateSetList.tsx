@@ -53,7 +53,7 @@ function PlateSetListContent() {
   const methods = usePrintMethodNames();
   const open = (row: PlateSet) => router.push(ADMIN_ROUTES.plateSets.detail(row.id));
   const columns = withHeaderFilters(
-    buildPlateSetColumns(open, methods.nameOf).filter((column) =>
+    buildPlateSetColumns(methods.nameOf).filter((column) =>
       columnState.visible.some((key) => key === column.key),
     ),
     plateSetHeaderFilters(s, can, workshops.items),

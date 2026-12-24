@@ -152,7 +152,7 @@ export function variantInputSchemaFor(axisCount: number) {
     sku: hasAxes ? optionalSkuSchema() : skuSchema(),
     name: hasAxes
       ? z.string().trim().max(255, "Tên tối đa 255 ký tự")
-      : z.string().trim().min(1, "Nhập tên biến thể").max(255, "Tên tối đa 255 ký tự"),
+      : z.string().trim().min(1, "Nhập tên quy cách").max(255, "Tên tối đa 255 ký tự"),
     optionValueIds: z
       .array(z.string().min(1))
       .length(

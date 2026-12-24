@@ -1,14 +1,7 @@
 "use client";
 
 import { QUARANTINE_LABELS, QUARANTINE_LIST_LABELS } from "@/constants/quarantine";
-import {
-  CELL,
-  EmptyCell,
-  codeCell,
-  refCell,
-  statusCell,
-  textCell,
-} from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, codeCell, refCell, statusCell } from "@/components/shared/column-helpers";
 
 import { cartonStatusLabel, returnOwnershipBadge } from "../quarantine-lifecycle";
 
@@ -21,7 +14,8 @@ const C = QUARANTINE_LIST_LABELS.columns;
 export function buildQuarantineColumns(open: (lpn: string) => void): ColumnDef<StockPackage>[] {
   return [
     codeCell<StockPackage>("lpn", C.lpn, (row) => row.lpn, { onClick: (row) => open(row.lpn) }),
-    textCell<StockPackage>("sku", C.sku, (row) => row.sku, { color: "primary" }),
+    statusCell<StockPackage>("status", C.status, (row) => cartonStatusLabel(row.status), "stock"),
+    refCell<StockPackage>("sku", C.sku, (row) => row.sku),
     refCell<StockPackage>("lot", C.lot, (row) => row.lotNumber ?? null),
     refCell<StockPackage>("location", C.location, (row) => row.locationCode ?? null),
     {
@@ -45,14 +39,13 @@ export function buildQuarantineColumns(open: (lpn: string) => void): ColumnDef<S
           <EmptyCell />
         ),
     },
-    statusCell<StockPackage>("status", C.status, (row) => cartonStatusLabel(row.status), "stock"),
     // WF-05 BE-24: thùng hàng trả về đã mở — chỉ ghi giảm
     {
       key: "openedOnReturn",
       header: C.openedOnReturn,
       cell: (row) =>
         row.openedOnReturn ? (
-          <span className="text-warning">{QUARANTINE_LABELS.openedOnReturnYes}</span>
+          <span className="text-warning-ink">{QUARANTINE_LABELS.openedOnReturnYes}</span>
         ) : (
           <EmptyCell />
         ),
@@ -63,7 +56,7 @@ export function buildQuarantineColumns(open: (lpn: string) => void): ColumnDef<S
       header: C.returnOwnership,
       cell: (row) => {
         const badge = returnOwnershipBadge(row);
-        return badge ? <span className="text-warning">{badge}</span> : <EmptyCell />;
+        return badge ? <span className="text-warning-ink">{badge}</span> : <EmptyCell />;
       },
     },
   ];

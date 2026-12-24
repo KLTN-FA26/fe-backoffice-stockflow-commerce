@@ -7,8 +7,8 @@ import { ADMIN_ROUTES, ORDER_FLOW_LABELS, ORDER_PERMISSIONS } from "@/constants"
 import { usePermissionChecker } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 
-const PRIMARY =
-  "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse h-(--action-h) rounded-(--action-radius) px-(--action-px)";
+const SIZE = "h-(--action-h) rounded-(--action-radius) px-(--action-px)";
+const PRIMARY = `bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${SIZE}`;
 
 /** Đơn cần quay về; `orderNumber` vắng (BE cũ / màn chưa tra được) → nhãn chung "Về đơn hàng", không bịa số đơn. */
 export interface BackToOrderTarget {
@@ -34,11 +34,21 @@ export function BackToOrderButton({
   orderId,
   orderNumber,
   className,
-}: BackToOrderTarget & { className?: string }) {
+  quiet = false,
+}: BackToOrderTarget & {
+  className?: string;
+  /** Nút viền — trang còn việc chính khác ("Mở chuyến xe", "Lập kế hoạch xếp xe"…). */
+  quiet?: boolean;
+}) {
   const canOpen = useCanOpenOrder();
   if (!canOpen) return null;
   return (
-    <Button asChild size="sm" className={className ?? PRIMARY}>
+    <Button
+      asChild
+      size="sm"
+      variant={quiet ? "outline" : "default"}
+      className={className ?? (quiet ? SIZE : PRIMARY)}
+    >
       <Link href={ADMIN_ROUTES.orders.detail(orderId)}>
         <ArrowLeft className="size-3.5" /> {ORDER_FLOW_LABELS.backToOrder(orderNumber)}
       </Link>
@@ -53,9 +63,12 @@ export function BackToOrderButton({
 export function BackToOrderList({
   orders,
   className,
+  quiet,
 }: {
   orders: readonly BackToOrderTarget[];
   className?: string;
+  /** Nút viền (xem `BackToOrderButton`). */
+  quiet?: boolean;
 }) {
   const canOpen = useCanOpenOrder();
   const unique = new Map<string, BackToOrderTarget>();
@@ -71,7 +84,7 @@ export function BackToOrderList({
       className={className ?? "flex flex-wrap gap-2"}
     >
       {[...unique.values()].map((order) => (
-        <BackToOrderButton key={order.orderId} {...order} />
+        <BackToOrderButton key={order.orderId} {...order} quiet={quiet} />
       ))}
     </nav>
   );

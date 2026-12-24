@@ -27,7 +27,7 @@ const STATUS_OPTIONS = RESERVATION_STATUSES.map((value) => ({
 const time = (value?: string | null) =>
   value ? <span className={CELL.date}>{formatDateTime(value)}</span> : <EmptyCell />;
 const code = (value?: string | null) =>
-  value ? <span className={CELL.code}>{value}</span> : <EmptyCell />;
+  value ? <span className={CELL.ref}>{value}</span> : <EmptyCell />;
 const text = (value: string) => <span className={CELL.text}>{value}</span>;
 
 const COLUMNS: ColumnDef<StockReservation>[] = [
@@ -47,6 +47,11 @@ const COLUMNS: ColumnDef<StockReservation>[] = [
         <EmptyCell />
       ),
   },
+  {
+    key: "status",
+    header: L.status,
+    cell: (hold) => text(enumLabel(L.reservationStatusLabel, hold.status)),
+  },
   { key: "location", header: L.location, cell: (hold) => code(hold.locationCode) },
   { key: "lot", header: L.lot, cell: (hold) => code(hold.lotNumber) },
   {
@@ -58,11 +63,6 @@ const COLUMNS: ColumnDef<StockReservation>[] = [
         <CartonFigure cartons={hold.cartons} units={hold.quantity} />
       </span>
     ),
-  },
-  {
-    key: "status",
-    header: L.status,
-    cell: (hold) => text(enumLabel(L.reservationStatusLabel, hold.status)),
   },
   { key: "reservedAt", header: L.reservedAt, cell: (hold) => time(hold.reservedAt) },
   {

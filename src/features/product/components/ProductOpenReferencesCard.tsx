@@ -99,7 +99,7 @@ export function ProductOpenReferencesCard({
       <ColumnFilterButton
         label="số chứng từ"
         value={doc}
-        placeholder="Tìm số chứng từ…"
+        placeholder="Tìm theo số chứng từ…"
         onChange={(v) => void setDoc(v || null)}
       />
     ),

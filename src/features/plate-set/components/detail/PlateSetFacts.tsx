@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { ADMIN_ROUTES } from "@/constants";
 import {
+  PLATE_FEE_STATE_LABELS,
   PLATE_RETIRED_KIND_LABELS,
   PLATE_SET_CAUSE_LABELS,
 } from "@/constants/labels-quote-costing";
@@ -14,8 +15,6 @@ import { usePrintMethodNames } from "@/lib/references/print-method-names";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 
 import { holderLabelOf } from "../../selectors";
-import { PlateFeeTag } from "../PlateSetTags";
-
 import type { PlateSet } from "../../types";
 
 const F = PLATE_SET_LABELS.detail;
@@ -32,38 +31,26 @@ export function PlateSetFacts({ set }: { set: PlateSet }) {
       <FactGrid>
         <Fact label={F.method}>{methods.nameOf(set.methodCode)}</Fact>
         <Fact label={F.plateCount}>{set.plateCount}</Fact>
-        <Fact label={F.cost} mono>
-          {set.cost == null ? F.noCost : formatVND(set.cost)}
-        </Fact>
-        {set.unitPrice != null && (
-          <Fact label={F.unitPrice} mono>
-            {formatVND(set.unitPrice)}
-          </Fact>
-        )}
+        <Fact label={F.cost}>{set.cost == null ? F.noCost : formatVND(set.cost)}</Fact>
+        {set.unitPrice != null && <Fact label={F.unitPrice}>{formatVND(set.unitPrice)}</Fact>}
         <Fact label={F.cause}>{PLATE_SET_CAUSE_LABELS[set.cause]}</Fact>
         <Fact label={F.holder}>{holderLabelOf(set) ?? F.noHolder}</Fact>
         <Fact label={F.madeOn}>{day(set.madeOn)}</Fact>
         <Fact label={F.lastUsedOn}>{day(set.lastUsedOn)}</Fact>
-        <Fact label={F.unitsPrinted} mono>
-          {F.units(formatNumber(set.unitsPrinted))}
-        </Fact>
+        <Fact label={F.unitsPrinted}>{F.units(formatNumber(set.unitsPrinted))}</Fact>
         <Fact label={F.keepUntil}>{day(set.keepUntil)}</Fact>
         {set.extendedUntil && <Fact label={F.extendedUntil}>{day(set.extendedUntil)}</Fact>}
         {set.extendedUnits != null && (
-          <Fact label={F.extendedUnits} mono>
-            {F.units(formatNumber(set.extendedUnits))}
-          </Fact>
+          <Fact label={F.extendedUnits}>{F.units(formatNumber(set.extendedUnits))}</Fact>
         )}
-        <Fact label={F.fee}>
-          <PlateFeeTag state={set.feeState} />
-        </Fact>
+        <Fact label={F.fee}>{PLATE_FEE_STATE_LABELS[set.feeState]}</Fact>
         {(set.borneForOrderId || set.borneForQuoteId) && (
           <Fact label={F.borneFor}>{set.borneForOrderId ? F.borneOrder : F.borneQuote}</Fact>
         )}
         {set.enteredAt && (
           <Fact label={F.enteredBy}>
             {set.enteredByName ?? DASH}
-            <span className="text-ink-tertiary block font-normal">
+            <span className="text-ink-tertiary block text-xs font-normal">
               {formatDateTime(set.enteredAt)}
             </span>
           </Fact>
@@ -72,7 +59,7 @@ export function PlateSetFacts({ set }: { set: PlateSet }) {
           <Fact label={F.retired}>
             {PLATE_RETIRED_KIND_LABELS[set.retired.kind]}
             {set.retired.at && (
-              <span className="text-ink-tertiary block font-normal">
+              <span className="text-ink-tertiary block text-xs font-normal">
                 {formatDateTime(set.retired.at)}
               </span>
             )}

@@ -61,7 +61,7 @@ const COLUMNS: ColumnDef<SupplementRow>[] = [
     className: "min-w-48",
     cell: (row) => (
       <span className={row.role === "REMOVE" ? "text-ink-tertiary line-through" : undefined}>
-        <span className={`block ${MONO}`}>{row.sku}</span>
+        <span className={`block font-medium ${MONO}`}>{row.sku}</span>
         {row.designName && <span className="block text-xs">{row.designName}</span>}
         {row.plateFeeRemoved && <span className="block text-xs">{L.plateFeeRemoved}</span>}
       </span>

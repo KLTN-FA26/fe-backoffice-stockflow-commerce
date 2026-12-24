@@ -5,7 +5,7 @@ export const TAX_RATE_COPY = {
   notFoundDescription: "Không tải được thuế suất.",
   forbiddenDescription: "Không có quyền xem thuế suất.",
   noReadDescription: "Không có quyền xem thuế suất.",
-  add: "Thêm kỳ",
+  createAria: "Tạo mới kỳ thuế suất",
   addTitle: "Thêm kỳ thuế suất",
   editTitle: "Sửa kỳ thuế suất",
   save: "Lưu",

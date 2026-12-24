@@ -97,7 +97,7 @@ export function StandardPriceTable({
     <div className="space-y-3">
       {query.isError && (
         <div role="status" className="flex items-center gap-2">
-          <p className="text-warning text-xs">{T.refreshFailed}</p>
+          <p className="text-warning-ink text-xs">{T.refreshFailed}</p>
           {retry}
         </div>
       )}
@@ -106,7 +106,7 @@ export function StandardPriceTable({
         data={rows}
         columns={columns}
         rowKey={(p) => p.sku}
-        caption={T.caption}
+        label={T.caption}
         pageSize={PAGE_SIZE}
         stickyHeader
         emptyState={

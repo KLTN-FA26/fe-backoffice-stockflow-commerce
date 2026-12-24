@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { cartonCheckHoldReasonLabel, UI_LABELS } from "@/constants";
-import { CELL, dateCell, ViewAction } from "@/components/shared/column-helpers";
+import { CELL, dateCell } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { orderLabel } from "../primitives";
@@ -48,6 +48,22 @@ export function buildQueueColumns({
         </Link>
       ),
     },
+    {
+      key: "status",
+      header: COLUMNS.status,
+      cell: (row) => (
+        <div className="flex flex-col gap-0.5">
+          <span className={dim(row)}>
+            <StatusDot domain="pack" status={row.status} size="sm" />
+          </span>
+          {row.holdReason && (
+            <span className="text-warning-ink text-xs">
+              {L.hold.queueBadge(cartonCheckHoldReasonLabel(row.holdReason))}
+            </span>
+          )}
+        </div>
+      ),
+    },
     dateCell<CartonCheckQueueRow>("pickedAt", COLUMNS.pickedAt, (row) => row.pickedAt, {
       withTime: true,
     }),
@@ -70,22 +86,6 @@ export function buildQueueColumns({
       },
     },
     {
-      key: "status",
-      header: COLUMNS.status,
-      cell: (row) => (
-        <div className="flex flex-col gap-0.5">
-          <span className={dim(row)}>
-            <StatusDot domain="pack" status={row.status} size="sm" />
-          </span>
-          {row.holdReason && (
-            <span className="text-warning text-xs">
-              {L.hold.queueBadge(cartonCheckHoldReasonLabel(row.holdReason))}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
       key: "cartons",
       header: COLUMNS.cartons,
       cell: (row) => (
@@ -99,18 +99,6 @@ export function buildQueueColumns({
       header: COLUMNS.shipments,
       align: "right",
       cell: (row) => <span className={CELL.number}>{row.shipmentCount}</span>,
-    },
-    {
-      key: "actions",
-      header: COLUMNS.actions,
-      align: "right",
-      className: "w-20",
-      cell: (row) => (
-        <ViewAction
-          label={`${L.openStation} ${row.orderNumber ?? orderLabel(row.orderId, undefined)}`}
-          href={detailHref(row.taskId)}
-        />
-      ),
     },
   ];
 }

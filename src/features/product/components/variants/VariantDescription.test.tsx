@@ -31,7 +31,7 @@ const variant = (description: string | null): Variant => ({
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("VariantDescription — mô tả riêng của biến thể (ADR-0013)", () => {
+describe("VariantDescription — mô tả riêng của quy cách (ADR-0013)", () => {
   it("không có quyền sửa: chỉ xem; chưa có mô tả thì nói storefront dùng mô tả sản phẩm", () => {
     installApi({ permissions: [PRODUCT_PERMISSIONS.read] });
     renderApp(<VariantDescription productId={PRODUCT} variant={variant(null)} canEdit={false} />);

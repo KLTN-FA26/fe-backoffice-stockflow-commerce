@@ -31,11 +31,14 @@ export function ContractCreditWarning({
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="sm">
+            <button
+              type="button"
+              className="text-ink-primary focus-visible:ring-brand/30 rounded-(--r-sm) font-medium outline-none focus-visible:ring-2"
+            >
               {warning.outcome === "OVERDUE"
                 ? CONTRACT_SCHEDULE_LABELS.credit.overdue
                 : CONTRACT_SCHEDULE_LABELS.credit.exceeded}
-            </Button>
+            </button>
           </TooltipTrigger>
           <TooltipContent>{creditWarningText(warning, money)}</TooltipContent>
         </Tooltip>

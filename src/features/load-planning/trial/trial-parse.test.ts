@@ -211,7 +211,7 @@ describe("parseTrialRows — giá trị ô", () => {
     expect(lines[3]?.group).toHaveLength(100);
   });
 
-  it("tóm tắt: số dòng, số nhóm khác nhau (không đếm nhóm trống), tổng kiện", () => {
+  it("tóm tắt: số dòng, số nhóm khác nhau (không đếm nhóm trống), tổng thùng", () => {
     const { summary } = parseTrialRows(
       table(
         ["A", "x", 2, 1, 1, 1],

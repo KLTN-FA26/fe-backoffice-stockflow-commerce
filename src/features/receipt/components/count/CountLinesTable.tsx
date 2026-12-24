@@ -34,13 +34,13 @@ export function CountLinesTable({
     <ScrollShadowBox>
       <table className="w-full text-[0.8125rem]">
         <caption className="sr-only">{C.caption}</caption>
-        <thead className="bg-bg-subtle text-ink-secondary">
+        <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
           <tr>
             {headers.map((h) => (
               <th
                 key={h.label}
                 scope="col"
-                className={`px-3 py-2 font-medium whitespace-nowrap ${h.align}`}
+                className={`px-3 py-2 font-semibold whitespace-nowrap ${h.align}`}
               >
                 {h.label}
               </th>

@@ -26,9 +26,9 @@ export const OUTCOME_CORRECTION_DIALOG_LABELS = {
   receivedChange: (before: number, after: number) => `${before} → ${after}`,
   evidenceHint: "1–5 file PDF hoặc ảnh chứng minh lần sửa; sửa thành đã giao thì lưu làm POD.",
   invoiceIncrease:
-    "Số thùng nhận tăng: hoá đơn nháp lập lại theo số mới; hoá đơn đã phát hành thì hệ thống tạo nháp điều chỉnh tăng phần chênh cho Kế toán.",
+    "Số thùng nhận tăng. Hoá đơn nháp được lập lại, hoá đơn đã phát hành thì có thêm nháp điều chỉnh tăng cho Kế toán.",
   invoiceDecrease:
-    "Số thùng nhận giảm: hoá đơn nháp lập lại (hoặc huỷ khi không còn thùng nhận); hoá đơn đã phát hành thì hệ thống tạo nháp điều chỉnh giảm cho Kế toán.",
+    "Số thùng nhận giảm. Hoá đơn nháp được lập lại hoặc huỷ, hoá đơn đã phát hành thì có thêm nháp điều chỉnh giảm.",
   submit: "Lưu kết quả mới",
   waiting: "Đợi các file tải lên xong rồi mới lưu.",
 } as const;

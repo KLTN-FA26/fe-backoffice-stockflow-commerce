@@ -114,7 +114,12 @@ export function VehiclePanel({
         {/* Nút split (backoffice-erp-ui mục 24): được chỉnh xếp tay → chính là "Chỉnh xếp tay"; không thì "In phiếu xếp
             hàng". Còn lại trong "▾" (tính lại xe, in, tải PDF, đổi loại xe), việc phá huỷ (bỏ xe) đỏ ở cuối. */}
         {primary && (
-          <SplitActions menuLabel={L.vehicleMoreActions} hasMenu={menuHasItems} primary={primary}>
+          <SplitActions
+            quiet
+            menuLabel={L.vehicleMoreActions}
+            hasMenu={menuHasItems}
+            primary={primary}
+          >
             {canRecalculate && recalculate}
             {editPlacements && canPrint && print}
             {canDownloadSheet && <LoadingSheetPdfButton planId={planId} seq={vehicle.seq} />}

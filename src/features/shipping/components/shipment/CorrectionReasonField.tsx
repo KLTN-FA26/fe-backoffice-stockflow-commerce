@@ -1,6 +1,8 @@
 "use client";
 
 import { SHIPPING_LIMITS, UI_LABELS } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -23,11 +25,10 @@ export function CorrectionReasonField({
 }) {
   return (
     <div>
-      <Label
-        htmlFor="correction-reason"
-        className="text-ink-secondary mb-1 block text-xs font-medium"
-      >
-        {C.reason} <span className="text-danger">*</span>
+      <Label htmlFor="correction-reason" className={`${FIELD_LABEL_CLASS} mb-1 block`}>
+        <span>
+          {C.reason} <span className="text-danger">*</span>
+        </span>
       </Label>
       <Textarea
         id="correction-reason"
@@ -36,7 +37,7 @@ export function CorrectionReasonField({
         placeholder={C.reasonPlaceholder}
         aria-invalid={error ? true : undefined}
         aria-describedby="correction-reason-count"
-        className="border-border-default bg-bg-surface rounded-[var(--r-sm)] text-[0.8125rem]"
+        className={FORM_TEXTAREA_CLASS}
         {...register}
       />
       <p

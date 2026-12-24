@@ -127,7 +127,7 @@ export function ProductLifecycleDialogs({ product, dialog, onClose, onDeleted }:
         open={dialog === "delete"}
         onOpenChange={change}
         title="Xoá sản phẩm nháp?"
-        description={`${name} cùng biến thể và ảnh của nó sẽ bị xoá vĩnh viễn, không hoàn tác được.`}
+        description={`${name} cùng quy cách và ảnh của nó sẽ bị xoá vĩnh viễn, không hoàn tác được.`}
         confirmLabel="Xoá sản phẩm"
         closeOnConfirm={false}
         loading={remove.isPending}
@@ -168,7 +168,7 @@ function DiscontinueReferences({ query }: { query: ReturnType<typeof useOpenRefe
   }
   return (
     <div className="space-y-1.5">
-      <p className="text-warning text-xs font-medium">
+      <p className="text-warning-ink text-xs font-medium">
         Còn chứng từ đang mở tham chiếu SKU của sản phẩm (vẫn được xử lý tiếp sau khi ngừng):
       </p>
       <OpenReferencesList references={query.data.references} truncated={query.data.truncated} />

@@ -6,7 +6,7 @@
 
 export const ADDRESS_CHANGE_LABELS = {
   signedDescription:
-    "Hợp đồng đã ký: địa chỉ giao đổi ngay khi ghi nhận bằng chứng khách đồng ý, và được ghi vào phụ lục hợp đồng.",
+    "Địa chỉ đổi ngay khi ghi nhận bằng chứng khách đồng ý. Lần đổi được ghi vào phụ lục hợp đồng.",
   contractLoading: "Đang kiểm tra hợp đồng của đơn…",
   contractFailed: "Không tải được hợp đồng của đơn nên chưa biết cần bằng chứng hay không.",
   retry: "Thử lại",

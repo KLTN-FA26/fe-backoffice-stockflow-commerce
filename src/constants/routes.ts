@@ -102,7 +102,7 @@ export const ADMIN_ROUTES = {
   },
   quotes: {
     // No create screen: a quote is drawn from a costed pricing request ("Lập báo giá" on its detail, HOP-DONG-API
-    // 18/12 §6.1); "Tạo báo giá" opens `pricingRequests.create` (§6.8).
+    // 18/12 §6.1); "Xin giá" opens `pricingRequests.create` (§6.8).
     detail: (id: string) => `${ADMIN_BASE}/quotes/${id}`,
     edit: (id: string) => `${ADMIN_BASE}/quotes/${id}/edit`,
     list: `${ADMIN_BASE}/quotes`,

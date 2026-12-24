@@ -4,15 +4,16 @@ import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
 import { formatMoney } from "@/lib/format/money";
 import { cn } from "@/lib/utils";
+import { CELL } from "@/components/shared/column-helpers";
 
-import { MONO } from "../copy";
+import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
 
 import type { PriceCheckLine, PriceCheckTier } from "@/features/quote/types";
 
 const S = QUOTE_PRICE_REVIEW_LABELS.section;
-const TH = "px-3 py-2 font-medium";
+const TH = "px-3 py-2 font-semibold";
 const TD = "px-3 py-1.5 align-top";
-const NUM = `${TD} text-right ${MONO}`;
+const NUM = `${TD} text-right ${CELL.number}`;
 
 const money = (value: number | null) => (value == null ? "—" : formatMoney(value, "VND"));
 
@@ -48,7 +49,7 @@ export function PriceCheckTable({
     >
       <table className="w-full min-w-[720px] text-[0.8125rem]">
         <caption className="sr-only">{S.caption}</caption>
-        <thead className="bg-bg-subtle text-ink-secondary border-b border-(--table-line) text-left">
+        <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
           <tr>
             <th scope="col" className={TH}>
               {S.lineHeader}
@@ -83,7 +84,7 @@ export function PriceCheckTable({
                 <td className={TD}>
                   {index === 0 && (
                     <>
-                      <span className={`text-ink-primary block ${MONO}`}>
+                      <span className={`block ${CELL.sku}`}>
                         {line.lineNo}. {line.sku}
                       </span>
                       <span className="text-ink-secondary block text-xs">
@@ -96,14 +97,14 @@ export function PriceCheckTable({
                 <td className={NUM}>{money(tier.unitPrice)}</td>
                 <td className={NUM}>{money(tier.floorUnitPrice)}</td>
                 <td className={NUM}>{money(tier.suggestedUnitPrice)}</td>
-                <td className={TD}>{verdictText(tier)}</td>
+                <td className={`${TD} ${CELL.text}`}>{verdictText(tier)}</td>
                 <td className={TD}>
                   {approved && tier.needsApproval ? (
-                    <span className="text-positive-ink font-medium">{S.approved}</span>
+                    <LinePriceVerdictChip verdict="ok" label={S.approved} />
                   ) : tier.needsApproval ? (
-                    <span className="text-warning-ink font-medium">{S.needsApproval}</span>
+                    <LinePriceVerdictChip verdict="needsApproval" label={S.needsApproval} />
                   ) : (
-                    <span className="text-ink-secondary">{S.ok}</span>
+                    <span className={CELL.sub}>{S.ok}</span>
                   )}
                 </td>
               </tr>

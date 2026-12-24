@@ -100,13 +100,17 @@ describe("LoadScreen — nút Về đơn sau khi ký bàn giao", () => {
 
   it("không có quyền đọc đơn → không có nút Về đơn (chuyến vẫn hiện)", async () => {
     renderLoad(ACTORS.warehouseStaff, twoOrders({ status: "DISPATCHED" }));
-    expect(await screen.findByText(UI_LABELS.shipping.load.info)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: UI_LABELS.shipping.load.info }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 
   it("chuyến chưa bàn giao (ASSIGNED) → chưa có nút", async () => {
     renderLoad(withOrder(ACTORS.warehouseStaff), twoOrders({ status: "ASSIGNED" }));
-    expect(await screen.findByText(UI_LABELS.shipping.load.info)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: UI_LABELS.shipping.load.info }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 });

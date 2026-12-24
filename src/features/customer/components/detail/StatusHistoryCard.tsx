@@ -16,6 +16,7 @@ import {
 } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { CustomerApiStatus } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -41,9 +42,9 @@ const PARSERS = {
 const COLUMNS: ColumnDef<Entry>[] = [
   {
     key: "changedAt",
-    header: "Thời gian",
+    header: "Thời điểm",
     className: "min-w-40 whitespace-nowrap",
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.changedAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.changedAt)}</span>,
   },
   {
     key: "status",

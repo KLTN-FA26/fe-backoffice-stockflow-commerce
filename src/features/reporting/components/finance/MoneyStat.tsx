@@ -67,11 +67,7 @@ export function MoneyStat({
           {fullBelow}
         </p>
       )}
-      {extra && (
-        <p className="text-ink-secondary mt-1 truncate font-[family-name:var(--font-mono)] text-xs tabular-nums">
-          {extra}
-        </p>
-      )}
+      {extra && <p className="text-ink-secondary mt-1 truncate text-xs tabular-nums">{extra}</p>}
     </>
   );
   const ariaLabel = `${label}: ${fullBelow ?? short}`;

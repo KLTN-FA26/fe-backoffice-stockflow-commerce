@@ -64,7 +64,7 @@ describe("Tạo đơn — báo giá có địa chỉ giao (VC-8)", () => {
     ]);
     const dialog = await openDialog();
     expect(
-      within(dialog).getByText(/Kho A, 0900000000, 12 Nguyễn Huệ, Phường Bến Nghé/),
+      within(dialog).getByText(/Kho A, 0900 000 000, 12 Nguyễn Huệ, Phường Bến Nghé/),
     ).toBeVisible();
     expect(within(dialog).getByText("Theo báo giá đã chấp nhận")).toBeVisible();
     expect(within(dialog).queryByRole("combobox", { name: "Địa chỉ giao hàng" })).toBeNull();

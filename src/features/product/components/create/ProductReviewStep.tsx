@@ -4,6 +4,11 @@ import { CheckCircle2, CircleAlert } from "lucide-react";
 import { cn } from "cn";
 
 import { UI_LABELS } from "@/constants";
+import {
+  FACT_CODE_CLASS,
+  FACT_LABEL_CLASS,
+  FACT_VALUE_CLASS,
+} from "@/components/shared/fact-classes";
 
 import { taxClassLabel } from "../../selectors";
 import { MatrixPreviewBox } from "../MatrixPreviewBox";
@@ -44,8 +49,8 @@ export function ProductReviewStep({
         </h2>
         <p className="text-ink-secondary mt-1 text-xs">
           {isEditing
-            ? "Chỉ lưu thông tin chung và mô tả; sản phẩm vẫn ở trạng thái Draft."
-            : "Sản phẩm được tạo ở trạng thái Draft; biến thể ở trạng thái Nháp."}
+            ? "Chỉ lưu thông tin chung và mô tả."
+            : "Sản phẩm và quy cách được tạo ở trạng thái Nháp."}
         </p>
       </div>
       <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -54,15 +59,8 @@ export function ProductReviewStep({
             key={label}
             className="border-border-default bg-bg-subtle rounded-[var(--r-sm)] border px-3 py-2"
           >
-            <dt className="text-ink-tertiary text-xs">{label}</dt>
-            <dd
-              className={cn(
-                "text-ink-primary mt-1 truncate text-[0.8125rem] font-medium",
-                mono && "font-[family-name:var(--font-mono)]",
-              )}
-            >
-              {value}
-            </dd>
+            <dt className={FACT_LABEL_CLASS}>{label}</dt>
+            <dd className={cn(FACT_VALUE_CLASS, "mt-1", mono && FACT_CODE_CLASS)}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -94,13 +92,13 @@ export function ProductReviewStep({
       </ul>
       {isEditing ? (
         <p className="text-ink-tertiary text-[0.8125rem]">
-          Trục biến thể và SKU không đổi ở đây — sửa ở trang chi tiết sản phẩm.
+          Trục quy cách và SKU không đổi ở đây — sửa ở trang chi tiết sản phẩm.
         </p>
       ) : matrix ? (
         <MatrixPreviewBox preview={matrix} />
       ) : (
         <p className="text-ink-tertiary text-[0.8125rem]">
-          Không có trục — tạo một biến thể mặc định với SKU = mã sản phẩm.
+          Không có trục — tạo một quy cách mặc định với SKU = mã sản phẩm.
         </p>
       )}
     </section>

@@ -1,11 +1,14 @@
 "use client";
 
+import { cn } from "cn";
+
 import { ORDER_PERMISSIONS } from "@/constants";
 import { CUSTOMER_HISTORY_LABELS } from "@/constants/labels-customer-history";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatRatePercent } from "@/lib/format/number";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { orderSearchHref } from "../selectors";
 
@@ -15,7 +18,6 @@ import type { LastSoldSku } from "../types";
 
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums";
 const LINK = `text-accent-text font-medium hover:underline ${MONO}`;
-const MUTED = "text-ink-secondary text-[0.8125rem] tabular-nums";
 const DASH = <span className="text-ink-tertiary">—</span>;
 
 /** An order number linked to the order list searched by it (only for who may open that page, AUTH-8). */
@@ -39,7 +41,7 @@ export const LAST_SOLD_COLUMNS: ColumnDef<LastSoldSku>[] = [
     key: "sku",
     header: S.sku,
     className: "min-w-40",
-    cell: (row) => <span className={MONO}>{row.sku}</span>,
+    cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
   },
   {
     key: "unitPrice",
@@ -48,7 +50,7 @@ export const LAST_SOLD_COLUMNS: ColumnDef<LastSoldSku>[] = [
     className: "min-w-32",
     cell: (row) =>
       row.lastSoldUnitPrice != null ? (
-        <span className={MONO}>{formatMoney(row.lastSoldUnitPrice, "VND")}</span>
+        <span className={CELL.number}>{formatMoney(row.lastSoldUnitPrice, "VND")}</span>
       ) : (
         <span className="text-ink-tertiary text-[0.8125rem]">{S.neverSold}</span>
       ),
@@ -57,7 +59,7 @@ export const LAST_SOLD_COLUMNS: ColumnDef<LastSoldSku>[] = [
     key: "soldOn",
     header: S.soldOn,
     cell: (row) =>
-      row.lastSoldOn ? <span className={MUTED}>{formatDate(row.lastSoldOn)}</span> : DASH,
+      row.lastSoldOn ? <span className={CELL.date}>{formatDate(row.lastSoldOn)}</span> : DASH,
   },
   {
     key: "order",
@@ -73,19 +75,19 @@ export const SALE_COLUMNS: ColumnDef<SaleRow>[] = [
     key: "sku",
     header: M.sku,
     className: "min-w-40",
-    cell: (row) => <span className={MONO}>{row.sku}</span>,
+    cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
   },
   { key: "order", header: M.order, cell: (row) => <OrderLink orderNumber={row.orderNumber} /> },
   {
     key: "soldOn",
     header: M.soldOn,
-    cell: (row) => <span className={MUTED}>{formatDate(row.soldOn)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDate(row.soldOn)}</span>,
   },
   {
     key: "unitPrice",
     header: M.unitPrice,
     align: "right",
-    cell: (row) => <span className={MONO}>{formatMoney(row.unitPrice, "VND")}</span>,
+    cell: (row) => <span className={CELL.number}>{formatMoney(row.unitPrice, "VND")}</span>,
   },
   {
     key: "cost",
@@ -93,7 +95,7 @@ export const SALE_COLUMNS: ColumnDef<SaleRow>[] = [
     align: "right",
     cell: (row) =>
       row.costAtTheTime != null ? (
-        <span className={MONO}>{formatMoney(row.costAtTheTime, "VND")}</span>
+        <span className={CELL.number}>{formatMoney(row.costAtTheTime, "VND")}</span>
       ) : (
         <span className="text-ink-tertiary text-[0.8125rem]">{M.noCost}</span>
       ),
@@ -105,7 +107,7 @@ export const SALE_COLUMNS: ColumnDef<SaleRow>[] = [
     // BE `marginOnPrice`: (price - cost) / price in percent, two decimals; null without a cost.
     cell: (row) =>
       row.marginOnPrice != null ? (
-        <span className={`${MONO} ${row.marginOnPrice < 0 ? "text-danger" : ""}`}>
+        <span className={cn(CELL.number, row.marginOnPrice < 0 && "text-danger")}>
           {formatRatePercent(row.marginOnPrice)}
         </span>
       ) : (

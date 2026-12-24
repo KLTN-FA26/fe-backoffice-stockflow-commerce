@@ -3,6 +3,7 @@ import { DATA_SCOPE_LABELS } from "@/constants";
 /** Chuỗi của phần quản lý vai trò tuỳ chỉnh trên màn Phân quyền (SCRUM-458). */
 export const ROLE_ADMIN = {
   create: "Tạo vai trò",
+  createAria: "Tạo mới vai trò",
   edit: "Đổi tên / phạm vi",
   remove: "Xoá vai trò",
   systemNote:

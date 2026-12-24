@@ -104,7 +104,7 @@ function CannedContent() {
               data={rows}
               columns={columns}
               rowKey={(item) => item.id}
-              caption={L.caption}
+              label={L.caption}
               stickyHeader
               emptyState={
                 rows.length > 0 ? undefined : (

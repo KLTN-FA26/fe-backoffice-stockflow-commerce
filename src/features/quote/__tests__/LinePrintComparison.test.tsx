@@ -46,6 +46,6 @@ describe("LinePrintComparison", () => {
     expect(within(table).getByText(`${C.previous} · LY-XANH`)).toBeInTheDocument();
     expect(within(table).getByText("Số màu")).toBeInTheDocument();
     expect(screen.queryByText(/bản trước/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Hết hạn")).toHaveClass("text-warning-ink");
+    expect(screen.getByText("Hết hạn").firstElementChild).toHaveClass("bg-dot-warning");
   });
 });

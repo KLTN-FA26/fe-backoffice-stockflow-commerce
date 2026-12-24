@@ -27,7 +27,10 @@ const ICONS: Record<PlateSetAction, LucideIcon> = {
   retire: Ban,
 };
 
-/** Thao tác của bộ theo `plateSetActionsOf`: việc đầu là nút chính, còn lại trong "▾"; Ngưng dùng chữ đỏ ở cuối. */
+/**
+ * Thao tác của bộ theo `plateSetActionsOf`: việc đầu là nút chính, còn lại trong "▾"; Ngừng dùng chữ đỏ ở cuối, không bao
+ * giờ là nút chính.
+ */
 export function PlateSetActions({
   set,
   actions,
@@ -37,7 +40,8 @@ export function PlateSetActions({
 }) {
   const [open, setOpen] = useState<PlateSetAction | null>(null);
   const close = () => setOpen(null);
-  const [primary, ...rest] = actions;
+  const primary = actions.find((action) => action !== "retire");
+  const rest = actions.filter((action) => action !== primary);
   const trigger = (action: PlateSetAction) => (
     <ActionTrigger
       key={action}
@@ -47,13 +51,13 @@ export function PlateSetActions({
       onClick={() => setOpen(action)}
     />
   );
-  if (!primary) return null;
+  if (actions.length === 0) return null;
 
   return (
     <>
       <ObjectActions
         split
-        primary={trigger(primary)}
+        primary={primary && trigger(primary)}
         hasMenu={rest.length > 0}
         menuLabel={PLATE_SET_LABELS.detail.actionsMenu}
       >

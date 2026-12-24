@@ -3,6 +3,7 @@
 import { UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { LayeredDialogContent } from "@/components/shared/LayeredDialogContent";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,12 +44,12 @@ export function PrintHistoryDialog({
             <p className="text-ink-secondary text-[0.8125rem]">{H.empty}</p>
           ) : (
             <table className="w-full text-[0.8125rem]">
-              <thead>
+              <thead className="text-ink-primary text-left text-xs">
                 <tr className="text-ink-tertiary text-left text-xs">
-                  <th className="pb-2 font-medium">#</th>
-                  <th className="pb-2 font-medium">{H.when}</th>
-                  <th className="pb-2 font-medium">{H.who}</th>
-                  <th className="pb-2 text-right font-medium">{H.count}</th>
+                  <th className="pb-2 font-semibold">#</th>
+                  <th className="pb-2 font-semibold">{H.when}</th>
+                  <th className="pb-2 font-semibold">{H.who}</th>
+                  <th className="pb-2 text-right font-semibold">{H.count}</th>
                 </tr>
               </thead>
               <tbody>
@@ -57,14 +58,10 @@ export function PrintHistoryDialog({
                     key={`${print.printedAt}-${index}`}
                     className="border-border-default border-t"
                   >
-                    <td className="text-ink-tertiary py-2 pr-3 tabular-nums">{index + 1}</td>
-                    <td className="text-ink-primary py-2 pr-3 tabular-nums">
-                      {formatDateTime(print.printedAt)}
-                    </td>
-                    <td className="text-ink-primary py-2 pr-3">
-                      {print.printedByName ?? H.unknown}
-                    </td>
-                    <td className="text-ink-primary py-2 text-right tabular-nums">{print.count}</td>
+                    <td className={`py-2 pr-3 ${CELL.ref}`}>{index + 1}</td>
+                    <td className={`py-2 pr-3 ${CELL.date}`}>{formatDateTime(print.printedAt)}</td>
+                    <td className={`py-2 pr-3 ${CELL.text}`}>{print.printedByName ?? H.unknown}</td>
+                    <td className={`py-2 text-right ${CELL.number}`}>{print.count}</td>
                   </tr>
                 ))}
               </tbody>

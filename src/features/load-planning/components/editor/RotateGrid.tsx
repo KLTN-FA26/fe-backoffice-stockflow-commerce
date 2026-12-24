@@ -33,7 +33,7 @@ export function RotateGrid({
   if (!anchor) return null;
   const uniform = peerRefs(vehicle, anchor.ref);
   if (!selected.every((ref) => uniform.includes(ref)))
-    return <p className="text-warning text-xs">{R.mixed}</p>;
+    return <p className="text-warning-ink text-xs">{R.mixed}</p>;
   if (!anchor.rotatable) return <p className="text-ink-tertiary text-xs">{R.fixed}</p>;
   const poses = orientationsOf(anchor.origMm, true);
   if (poses.length <= 1) return <p className="text-ink-tertiary text-xs">{R.single}</p>;

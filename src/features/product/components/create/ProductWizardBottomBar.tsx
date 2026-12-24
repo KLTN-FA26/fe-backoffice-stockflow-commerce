@@ -1,26 +1,40 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Save } from "lucide-react";
 
-import { UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, UI_LABELS } from "@/constants";
 
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 
 import type { ProductWizard } from "./useProductWizard";
 
-/** Thanh dưới cố định — "Quay lại" / "Tiếp tục", bước cuối là "Tạo bản nháp" / "Lưu thay đổi". */
+/**
+ * Thanh dưới cố định — "Huỷ" / "Quay lại" / "Tiếp tục", bước cuối là "Tạo bản nháp" / "Lưu thay đổi". Đã nhập gì thì "Huỷ" hỏi
+ * trước khi bỏ (như trang tạo khách).
+ */
 export function ProductWizardBottomBar({
   wizard,
-  isEditing,
+  productId,
+  dirty,
   isPending,
   onSubmit,
 }: {
   wizard: ProductWizard;
-  isEditing: boolean;
+  /** Có = đang sửa: "Huỷ" về trang chi tiết; không có = đang tạo: về danh sách. */
+  productId?: string;
+  dirty: boolean;
   isPending: boolean;
   onSubmit: () => void;
 }) {
   const L = UI_LABELS.product.wizard;
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  const isEditing = productId !== undefined;
+  const leave = () =>
+    router.push(productId ? ADMIN_ROUTES.products.detail(productId) : ADMIN_ROUTES.products.list);
   const submitLabel = isPending ? L.saving : isEditing ? L.save : L.create;
   return (
     <div
@@ -33,6 +47,16 @@ export function ProductWizardBottomBar({
           {wizard.steps[wizard.currentIndex]?.label}
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => (dirty ? setLeaving(true) : leave())}
+            disabled={isPending}
+            className="text-ink-secondary h-(--action-h) rounded-(--action-radius) px-(--action-px)"
+          >
+            {L.cancel}
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -67,6 +91,15 @@ export function ProductWizardBottomBar({
           )}
         </div>
       </div>
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={L.leaveTitle}
+        description={L.leaveDescription}
+        confirmLabel={L.leave}
+        cancelLabel={L.stay}
+        onConfirm={leave}
+      />
     </div>
   );
 }

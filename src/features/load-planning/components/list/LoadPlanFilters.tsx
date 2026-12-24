@@ -1,10 +1,14 @@
 "use client";
 
 import { LOAD_PLAN_STATUS_LABELS, LOAD_PLAN_STATUSES, UI_LABELS } from "@/constants";
+import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import type { ReactNode } from "react";
+import { LOAD_PLAN_COLUMN_KEYS, LOAD_PLAN_COLUMN_LABELS } from "./constants";
+
+import type { ColumnVisibility } from "@/hooks/use-column-visibility";
+import type { LoadPlanColumn } from "./constants";
 import type { LoadPlanListState } from "./useLoadPlanListState";
 
 const L = UI_LABELS.loadPlan;
@@ -16,9 +20,15 @@ const STATUS_OPTIONS = LOAD_PLAN_STATUSES.map((value) => ({
 
 /**
  * Toolbar data-table Mode A: tìm theo mã kế hoạch, lọc trạng thái và kho (BE nhận MỘT giá trị nên là chọn một; kho là
- * một cột của bảng "Bộ lọc" cùng hàng với ô tìm), thanh cấu hình. `actions` = nút lập kế hoạch (góc phải, cùng cỡ `TOOLBAR_ACTION_CLASS`).
+ * một cột của bảng "Bộ lọc"), ẩn hiện cột. Nút lập kế hoạch nằm trên thanh breadcrumb (backoffice-erp-ui §1).
  */
-export function LoadPlanFilters({ s, actions }: { s: LoadPlanListState; actions?: ReactNode }) {
+export function LoadPlanFilters({
+  s,
+  columns,
+}: {
+  s: LoadPlanListState;
+  columns: ColumnVisibility<LoadPlanColumn>;
+}) {
   const status: Status | null = s.status === "ALL" ? null : s.status;
   const { data: warehouses = [] } = useWarehouseDirectory();
   const warehouseOptions = warehouses
@@ -29,7 +39,8 @@ export function LoadPlanFilters({ s, actions }: { s: LoadPlanListState; actions?
     }));
   const warehouseLabel = warehouseOptions.find((o) => o.value === s.warehouseId)?.label;
   return (
-    <ListToolbar<Status, string, string>
+    <ListToolbar<Status, string, LoadPlanColumn>
+      {...columnToolbarProps(columns, LOAD_PLAN_COLUMN_LABELS, LOAD_PLAN_COLUMN_KEYS)}
       search={s.q}
       onSearchChange={s.setQ}
       searchPlaceholder={L.searchPlaceholder}
@@ -69,10 +80,13 @@ export function LoadPlanFilters({ s, actions }: { s: LoadPlanListState; actions?
           active: s.warehouseId !== "",
           onClear: () => s.setWarehouseId(""),
         },
+        columnSummaryItem(columns),
       ]}
-      actions={actions}
-      onResetAll={s.clearFilters}
-      resetDisabled={!s.hasFilters}
+      onResetAll={() => {
+        s.clearFilters();
+        columns.reset();
+      }}
+      resetDisabled={!s.hasFilters && !columns.hasColumnConfig}
     />
   );
 }

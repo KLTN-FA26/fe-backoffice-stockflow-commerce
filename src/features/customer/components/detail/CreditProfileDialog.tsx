@@ -15,6 +15,7 @@ import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Notice } from "@/components/shared/Notice";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -67,7 +68,7 @@ function CreditProfileForm({
   return (
     <FormDialogBody
       title={profile.configured ? "Sửa hạn mức công nợ" : "Cấp hạn mức công nợ"}
-      description="Áp dụng cho đơn mới và lần duyệt công nợ tiếp theo. Hợp đồng đã ký giữ nguyên lịch thanh toán đã chốt. Để trống cả hai ô = không cho công nợ."
+      description="Áp dụng cho đơn mới, hợp đồng đã ký không đổi. Để trống cả hai ô là không cho công nợ."
       submitLabel="Lưu"
       canSubmit={!stale}
       isPending={save.isPending}
@@ -133,7 +134,7 @@ function CreditProfileForm({
           {...fieldA11y("credit-note", errors.note?.message)}
           maxLength={CREDIT_NOTE_MAX}
           rows={3}
-          className={FORM_INPUT_CLASS}
+          className={FORM_TEXTAREA_CLASS}
         />
       </FormField>
     </FormDialogBody>

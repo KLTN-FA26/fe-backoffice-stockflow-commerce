@@ -26,7 +26,7 @@ export function ShiftStrip({ shift }: { shift?: Record<string, number> }) {
       aria-label={L.groups.shift}
       className="bg-bg-surface border-border-default flex h-full flex-col gap-2 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-[var(--card-shadow)]"
     >
-      <h2 className="text-ink-secondary text-[0.8125rem] font-medium">{L.groups.shift}</h2>
+      <h2 className="text-ink-primary text-sm font-semibold">{L.groups.shift}</h2>
       <p className="flex items-baseline gap-2">
         <span className="text-ink-primary font-display text-2xl font-semibold tracking-tight tabular-nums">
           {formatNumber(shiftTotal(shift))}

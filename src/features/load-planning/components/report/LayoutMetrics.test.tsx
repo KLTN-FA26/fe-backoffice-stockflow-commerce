@@ -13,7 +13,7 @@ describe("LayoutMetrics", () => {
   it("shows vehicles, pieces, volume, utilisation, weight and unplaced for a plan", () => {
     render(<LayoutMetrics summary={summarizeLayouts([LAYOUT_PICKUP_KIT], 0)} />);
     expect(valueOf("Số xe")).toHaveTextContent("1");
-    expect(valueOf("Số kiện")).toHaveTextContent("23");
+    expect(valueOf("Số thùng")).toHaveTextContent("23");
     expect(valueOf("Thể tích dùng")).toHaveTextContent(/^\d+,\d{2} m³$/);
     expect(valueOf("Lấp đầy thể tích")).toHaveTextContent(/%$/);
     expect(valueOf("Khối lượng")).toHaveTextContent("133 / 1.000 kg");
@@ -27,10 +27,10 @@ describe("LayoutMetrics", () => {
 
   it("tones utilisation: good when the 40HC is well filled, a warning under 50%", () => {
     const { unmount } = render(<LayoutMetrics summary={summarizeLayouts([LAYOUT_40HC])} />);
-    expect(valueOf("Lấp đầy thể tích")).toHaveClass("text-positive"); // 438 kiện ≈ 63% thể tích
+    expect(valueOf("Lấp đầy thể tích")).toHaveClass("text-positive-ink"); // 438 kiện ≈ 63% thể tích
     unmount();
     render(<LayoutMetrics summary={summarizeLayouts([LAYOUT_PICKUP_KIT])} />);
-    expect(valueOf("Lấp đầy thể tích")).toHaveClass("text-warning");
+    expect(valueOf("Lấp đầy thể tích")).toHaveClass("text-warning-ink");
   });
 
   it("tones the weight as a problem when ONE vehicle is overloaded even though the totals fit", () => {

@@ -56,7 +56,6 @@ export function CartonCheckProfile({
     <>
       <ObjectHeader
         name={session.orderNumber ?? taskCode(session.taskId, session.taskNumber)}
-        statusInline
         status={<StatusDot domain="pack" status={session.status} size="sm" />}
         // Số nhiệm vụ BE cấp (mã nghiệp vụ) dưới tên — chỉ khi BE trả, không hiện id rút gọn (B17b)
         code={session.orderNumber ? (session.taskNumber ?? undefined) : undefined}

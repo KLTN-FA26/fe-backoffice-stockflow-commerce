@@ -37,8 +37,8 @@ export const STOCK_SUMMARY_LABELS = {
     sku: "SKU",
     skuPlaceholder: "Mã SKU",
     includeZero: "Hiện dòng bằng 0",
-    customerChip: "Khách",
-    clear: "Bỏ lọc",
+    customerChip: "Khách hàng",
+    clear: "Bỏ bộ lọc",
   },
   range: {
     invalid: "Ngày chưa hợp lệ — chọn lại từ ngày và đến ngày.",
@@ -55,7 +55,7 @@ export const STOCK_SUMMARY_LABELS = {
   columns: {
     /** SKU with its warehouse under it: one identifying column, so the ten figures fit 1440px. */
     sku: "SKU · kho",
-    owner: "Khách",
+    owner: "Khách hàng",
     unitsPerCarton: "Cái/thùng",
     /** The unit is in the header, once, and not after every figure: "33.000" over "33 thùng". */
     opening: "Tồn đầu (cái)",

@@ -33,7 +33,7 @@ export function ProductDescriptionFields({
     <section className="border-border-default bg-bg-surface rounded-(--section-radius) border p-4 shadow-(--card-shadow)">
       <h2 className="text-ink-primary text-sm font-semibold">Mô tả</h2>
       <p className="text-ink-secondary mt-1 text-xs">
-        Hình ảnh quản lý theo từng biến thể; kích thước, khối lượng theo từng SKU.
+        Hình ảnh quản lý theo từng quy cách; kích thước, khối lượng theo từng SKU.
         {!productId && " Ảnh trong mô tả chèn được sau khi lưu sản phẩm."}
       </p>
       <div className="mt-4 grid grid-cols-1 gap-4">

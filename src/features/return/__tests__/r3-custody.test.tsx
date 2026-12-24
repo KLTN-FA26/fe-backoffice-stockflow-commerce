@@ -58,7 +58,8 @@ const withNote = (outcome: Record<string, unknown> | null, over: Record<string, 
     ...over,
   });
 const custodyCard = async () =>
-  (await screen.findByRole("heading", { name: C.title })).parentElement as HTMLElement;
+  (await screen.findByRole("heading", { name: C.title })).parentElement
+    ?.parentElement as HTMLElement;
 
 describe("RAD-3: goods on a custody note have an ending", () => {
   it("before: no choice recorded — Sales see 'Ghi lựa chọn', the warehouse manager cannot end it yet", async () => {

@@ -177,11 +177,11 @@ export function cancelConsequence(
     // chờ xong phiếu mới dừng (17 BR-07, BR-09). Phí (FB-STAFF, D50) là việc của ô "Phí giữ lại" trong form
     // (OrderCancelForm), không mặc định → câu này không hứa phí và không nói là không có phí.
     case "In Production":
-      return 'Đơn đang sản xuất: đơn sản xuất chưa in sẽ được huỷ; đơn đang in sẽ được đóng và xưởng dừng in. Phí huỷ (nếu có) chỉ giữ được khi hàng đã in hàng loạt — chọn ở mục "Phí giữ lại" bên dưới.';
+      return "Đơn sản xuất chưa in bị huỷ, đang in thì xưởng dừng in.";
     case "Ready to Fulfill":
-      return "Đơn đã có lệnh xuất kho nhưng chưa lấy hàng: huỷ sẽ nhả giữ chỗ tồn.";
+      return "Hàng kho đang giữ cho đơn được nhả ra.";
     case "Picking":
-      return "Kho đang lấy hàng: huỷ sẽ dừng lấy hàng và put-back hàng đã lấy về vị trí.";
+      return "Kho dừng lấy hàng và trả hàng đã lấy về kệ.";
     default:
       return null;
   }

@@ -7,6 +7,7 @@ import { openPendingTab } from "@/lib/files/open-blob";
 import { cartonCheckErrorMessage } from "@/features/fulfillment/carton-check-errors";
 import { useReprintCartonLabel } from "@/features/fulfillment/carton-check-mutations";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -14,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 
 import type { PendingTab } from "@/lib/files/open-blob";
@@ -87,7 +89,7 @@ export function ReprintLabelDialog({
         onCancel={onClose}
       >
         <div className="space-y-1">
-          <Label htmlFor="reprint-reason" className="text-[0.8125rem]">
+          <Label htmlFor="reprint-reason" className={FIELD_LABEL_CLASS}>
             {R.reasonLabel}
           </Label>
           <Select
@@ -96,10 +98,7 @@ export function ReprintLabelDialog({
               setReason(CARTON_LABEL_REPRINT_REASONS.find((known) => known === value) ?? NO_REASON)
             }
           >
-            <SelectTrigger
-              id="reprint-reason"
-              className="border-border-default bg-bg-surface text-ink-primary w-full rounded-[var(--r-sm)] text-[0.8125rem]"
-            >
+            <SelectTrigger id="reprint-reason" className={FORM_SELECT_CLASS}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

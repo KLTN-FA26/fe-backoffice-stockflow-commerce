@@ -47,25 +47,28 @@ export function TripInfoSection({ trip, action }: { trip: PutawayTrip; action?: 
   const { steps, current } = lifecycleOf(trip.status);
   const meta = [
     trip.operatorName && <span key="operator">{trip.operatorName}</span>,
-    fact(L.warehouse, trip.warehouseName ?? trip.warehouseCode),
+    // Tên kho đã có chữ "Kho" — chỉ mã kho mới cần nhãn
+    trip.warehouseName ? (
+      <span key="warehouse">{trip.warehouseName}</span>
+    ) : (
+      fact(L.warehouse, trip.warehouseCode)
+    ),
     trip.status !== S.LOADING &&
       fact(L.progress, L.progressValue(progress.placed, progress.total), true),
     fact(L.startFrom, trip.startLocationCode, true),
     fact(L.startedAt, trip.startedAt && formatDateTime(trip.startedAt)),
-    <span key="activity">{L.activityAt(formatDateTime(trip.lastActivityAt))}</span>,
+    fact(L.activityAt, formatDateTime(trip.lastActivityAt)),
     fact(L.closedAt, trip.closedAt && formatDateTime(trip.closedAt)),
   ].filter(Boolean);
   return (
     <header className="mb-5 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-ink-primary font-[family-name:var(--font-display)] text-2xl leading-tight font-semibold tracking-tight">
-              {L.title}
-            </h1>
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-ink-primary font-[family-name:var(--font-display)] text-2xl leading-tight font-semibold tracking-tight">
+            {L.title}
+          </h1>
+          <p className="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
             <StatusDot domain="move" status={trip.status} size="sm" />
-          </div>
-          <p className="text-ink-secondary flex flex-wrap gap-x-4 gap-y-0.5 text-[0.8125rem]">
             {meta}
           </p>
         </div>

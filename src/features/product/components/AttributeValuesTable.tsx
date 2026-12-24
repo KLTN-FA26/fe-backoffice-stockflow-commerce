@@ -70,7 +70,7 @@ export function AttributeValuesTable({
       key: "code",
       header: "Mã",
       className: "min-w-28",
-      cell: (v) => <span className={CELL.code}>{v.code}</span>,
+      cell: (v) => <span className={CELL.sku}>{v.code}</span>,
     },
     {
       key: "active",

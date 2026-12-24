@@ -10,7 +10,7 @@ import { apiErrorMessage } from "@/lib/api/error-message";
 import { useCan } from "@/lib/auth/components/Can";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField } from "@/components/shared/FormField";
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
   SelectItem,
@@ -95,6 +95,7 @@ function ProductRow({ product, onDone }: { product: ProductTaxClass; onDone: () 
           maxLength={REASON_MAX}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
+          className={FORM_TEXTAREA_CLASS}
         />
       </FormField>
       {error && (
@@ -133,7 +134,7 @@ function TaxClassBody({ invoice, onClose }: { invoice: EInvoice; onClose: () => 
   return (
     <FormDialogBody
       title="Gán nhóm thuế cho sản phẩm"
-      description="Nhóm thuế quyết định thuế suất trên báo giá và hoá đơn lập từ bây giờ. Nháp này giữ thuế suất cũ: sau khi lưu, huỷ nháp rồi lập lại để áp dụng."
+      description="Áp dụng cho báo giá và hoá đơn lập từ bây giờ. Nháp này giữ thuế suất cũ, muốn đổi thì huỷ rồi lập lại."
       submitLabel="Đóng"
       canSubmit
       hideCancel

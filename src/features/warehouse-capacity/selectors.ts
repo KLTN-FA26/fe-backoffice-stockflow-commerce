@@ -62,7 +62,7 @@ export function usageTone(percent: number | null | undefined): CapacityTone {
   return "info";
 }
 
-/** Còn trống âm (Sắp về / Chờ duyệt vượt chỗ — BR-21) → danger. */
+/** Còn trống âm (Sắp về / Đơn nháp vượt chỗ — BR-21) → danger. */
 export const freeTone = (m3: number | null | undefined): CapacityTone =>
   m3 !== null && m3 !== undefined && m3 < 0 ? "danger" : "neutral";
 
@@ -74,7 +74,7 @@ export interface CapacitySegment {
 }
 
 /**
- * Thanh phân bổ: Đang chiếm → Sắp về → Chờ duyệt xếp nối nhau trên nền Sức chứa. Tổng vượt sức chứa thì thang đo
+ * Thanh phân bổ: Đang chiếm → Sắp về → Đơn nháp xếp nối nhau trên nền Sức chứa. Tổng vượt sức chứa thì thang đo
  * giãn theo tổng để thấy phần vượt; `capacityMark` là vị trí vạch Sức chứa (%).
  */
 export function capacitySegments(board: CapacityBoard): {

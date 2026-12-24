@@ -20,7 +20,7 @@ describe("open project conversation", () => {
       <ProjectConversationAction customerId="customer" projectId="project" />,
       "SALES_STAFF",
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Mở chat dự án" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Mở chat" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/chat/conversation"));
     expect(api.post).toHaveBeenCalledWith("/chat/conversations", {
       customerId: "customer",

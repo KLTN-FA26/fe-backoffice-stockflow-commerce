@@ -34,7 +34,7 @@ export function ProductDuplicateList({ matches }: { matches: readonly ProductMat
       role="status"
       className="border-warning/40 bg-bg-subtle rounded-(--section-radius) border p-3"
     >
-      <p className="text-warning text-xs font-semibold">
+      <p className="text-warning-ink text-xs font-semibold">
         Có thể trùng với {matches.length} sản phẩm cùng thương hiệu — kiểm tra trước khi lưu.
       </p>
       <ul className="mt-2 space-y-1 text-[0.8125rem]">

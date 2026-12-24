@@ -16,6 +16,7 @@ import {
   openTaskHref,
 } from "@/features/inventory/carton-selectors";
 
+import { CodeText } from "@/components/shared/CodeText";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 
 import type { CartonRow } from "@/features/inventory/quarantine-types";
@@ -80,10 +81,16 @@ export function OpenTaskCell({ row }: { row: CartonRow }) {
   if (!task) return <EmptyCell />;
   const href = openTaskHref(task, row.warehouseCode);
   return href ? (
-    <Link href={href} onClick={stop} className={`${CELL.text} text-accent-text hover:underline`}>
-      {openTaskText(task)}
+    <Link
+      href={href}
+      onClick={stop}
+      className="text-accent-text text-[0.8125rem] font-medium hover:underline"
+    >
+      <CodeText>{openTaskText(task)}</CodeText>
     </Link>
   ) : (
-    <span className={CELL.text}>{openTaskText(task)}</span>
+    <span className={CELL.text}>
+      <CodeText>{openTaskText(task)}</CodeText>
+    </span>
   );
 }

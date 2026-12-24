@@ -61,7 +61,6 @@ export function CycleCountHeader({ count, actions }: { count: CycleCount; action
     <>
       <ObjectHeader
         name={count.countNumber}
-        statusInline
         status={<StatusDot domain="stock" status={count.status} size="sm" />}
         meta={facts.filter(Boolean).map((fact, index) => (
           <span key={index} className="tabular-nums">

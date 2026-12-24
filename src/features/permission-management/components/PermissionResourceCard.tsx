@@ -1,3 +1,4 @@
+import { permissionResourceName } from "@/lib/auth/permission-text";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 
@@ -15,11 +16,12 @@ export function PermissionResourceCard({
   resource: RoleMatrixResource;
   editor?: PermissionEditor;
 }) {
+  const name = permissionResourceName(resource.code, resource.label);
   return (
     <article className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-4 shadow-(--card-shadow)">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-ink-primary font-semibold">{resource.label}</h3>
+          <h3 className="text-ink-primary font-semibold">{name}</h3>
           <p className="text-ink-tertiary mt-1 font-[family-name:var(--font-mono)] text-xs">
             {resource.code}
           </p>
@@ -35,7 +37,7 @@ export function PermissionResourceCard({
             variant="outline"
             size="sm"
             disabled={editor.pending}
-            aria-label={`${resource.label}: ${RBAC_EDITOR.select}`}
+            aria-label={`${name}: ${RBAC_EDITOR.select}`}
             onClick={() => editor.bulk([resource], true)}
           >
             {RBAC_EDITOR.select}
@@ -44,7 +46,7 @@ export function PermissionResourceCard({
             variant="outline"
             size="sm"
             disabled={editor.pending}
-            aria-label={`${resource.label}: ${RBAC_EDITOR.clear}`}
+            aria-label={`${name}: ${RBAC_EDITOR.clear}`}
             onClick={() => editor.bulk([resource], false)}
           >
             {RBAC_EDITOR.clear}
@@ -57,18 +59,14 @@ export function PermissionResourceCard({
             <PermissionActionChip
               key={action.action}
               action={action}
-              resourceLabel={resource.label}
+              resourceLabel={name}
               disabled={!editor?.canEdit || editor.pending}
               onToggle={() => editor?.toggle(matrixPermissionCode(resource.code, action.action))}
             />
           ))}
         </div>
       ) : (
-        <EmptyState
-          className="mt-4 py-6"
-          title="Chưa có action"
-          description="Resource này chưa khai báo action nào."
-        />
+        <EmptyState className="mt-4 py-6" title="Chưa có quyền nào" />
       )}
     </article>
   );

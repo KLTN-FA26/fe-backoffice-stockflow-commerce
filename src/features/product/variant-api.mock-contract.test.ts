@@ -49,8 +49,8 @@ async function apiError(p: Promise<unknown>) {
   return e as ApiError;
 }
 
-describe("biến thể", () => {
-  it("liệt kê theo sản phẩm, đúng một biến thể mặc định, sắp theo vị trí", async () => {
+describe("quy cách", () => {
+  it("liệt kê theo sản phẩm, đúng một quy cách mặc định, sắp theo vị trí", async () => {
     const variants = await listVariants(PRODUCT);
     expect(variants.length).toBeGreaterThan(1);
     expect(variants.every((v) => v.productId === PRODUCT)).toBe(true);
@@ -81,7 +81,7 @@ describe("biến thể", () => {
         optionValueIds: [],
       }),
     );
-    expect(variantErrorMessage(dup, "save")).toMatch(/đã có ở một biến thể khác/);
+    expect(variantErrorMessage(dup, "save")).toMatch(/đã có ở một quy cách khác/);
 
     const id = { productId: NO_AXES_PRODUCT, variantId: created.variantId };
     const beforeProduct = await apiError(transitionVariant({ ...id, action: "publish" }));
@@ -109,7 +109,7 @@ describe("biến thể", () => {
         optionValueIds: [],
       }),
     );
-    expect(variantErrorMessage(renamed, "save")).toMatch(/chỉ đổi được khi biến thể còn Nháp/);
+    expect(variantErrorMessage(renamed, "save")).toMatch(/chỉ đổi được khi quy cách còn Nháp/);
     expect(await transitionVariant({ ...id, action: "unpublish" })).toMatchObject({
       status: "UNPUBLISHED",
       unpublishedCause: "OWN",
@@ -121,18 +121,18 @@ describe("biến thể", () => {
     expect(obsolete?.obsoletedAt).toBeTruthy();
   });
 
-  it("biến thể mặc định không ngừng dùng riêng → 409 có câu tiếng Việt", async () => {
+  it("quy cách mặc định không ngừng dùng riêng → 409 có câu tiếng Việt", async () => {
     const def = (await listVariants(PRODUCT)).find((v) => v.defaultVariant);
     if (!def) throw new Error("no default variant");
     const e = await apiError(
       transitionVariant({ productId: PRODUCT, variantId: def.variantId, action: "obsolete" }),
     );
     expect(e.code).toBe("INVALID_VARIANT_TRANSITION");
-    expect(variantErrorMessage(e, "obsolete")).toMatch(/Biến thể mặc định không ngừng riêng/);
+    expect(variantErrorMessage(e, "obsolete")).toMatch(/Quy cách mặc định không ngừng riêng/);
   });
 });
 
-describe("biến thể theo trục (BE PR #115/#116: optionValueIds, không còn attributeSignature)", () => {
+describe("quy cách theo trục (BE PR #115/#116: optionValueIds, không còn attributeSignature)", () => {
   it("đọc trục của sản phẩm; sản phẩm không có trục trả danh sách rỗng", async () => {
     const axes = (await getProductAttributes(PRODUCT)).axes;
     expect(axes.map((a) => a.code)).toEqual(["COLOR", "SIZE"]);
@@ -190,7 +190,7 @@ describe("biến thể theo trục (BE PR #115/#116: optionValueIds, không còn
 });
 
 // BE #491: quy cách gốc không có hồ sơ hàng tồn; BE #490: cờ cho phép xoay thùng nằm ở biến thể.
-describe("biến thể là quy cách gốc (BE #490, #491)", () => {
+describe("quy cách có sẵn của sản phẩm (BE #490, #491)", () => {
   it("không mang inventoryItemId, có rotatable; đơn vị cơ sở của SKU đọc được qua uom-conversions", async () => {
     const variants = await listVariants(PRODUCT);
     expect(variants.every((v) => !("inventoryItemId" in v))).toBe(true);
@@ -233,7 +233,7 @@ describe("biến thể là quy cách gốc (BE #490, #491)", () => {
   });
 });
 
-describe("ảnh theo biến thể", () => {
+describe("ảnh theo quy cách", () => {
   it("tải lên (riêng tư) → đặt bìa → xuất bản → gỡ → xoá", async () => {
     const [v] = await listVariants(PRODUCT);
     if (!v) throw new Error("no variant");

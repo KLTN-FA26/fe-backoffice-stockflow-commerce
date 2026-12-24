@@ -125,7 +125,7 @@ function AskForm({
   );
 }
 
-/** D4 "Hỏi bộ phận khác…": a question to one named colleague, who reads the question only (16 BR-16). */
+/** D4 "Hỏi bộ phận khác": a question to one named colleague, who reads the question only (16 BR-16). */
 export function AskInternalDialog({
   conversation,
   open,

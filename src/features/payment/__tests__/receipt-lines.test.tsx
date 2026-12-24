@@ -81,7 +81,7 @@ describe("Receipt dialog — the installment it was opened from (S07-3)", () => 
     await user.type(box, "000014");
     // The order is the group heading; the row has the installment and its contract / due day / what is owed.
     expect(await screen.findByText("Đơn SO-20261109-000014")).toBeInTheDocument();
-    const option = screen.getByRole("option", { name: /Đợt 3 — Thanh toán sau giao/ });
+    const option = screen.getByRole("option", { name: /Đợt 3 — Sau giao/ });
     expect(option).toHaveTextContent("HD-20261109-000014-1");
     expect(option).toHaveTextContent("còn 10.000.000");
     await user.click(option);
@@ -151,7 +151,7 @@ describe("After 'Lập phiếu thu' (S07-5)", () => {
     await waitFor(() => expect(success).toHaveBeenCalled());
     expect(success.mock.calls[0]?.[0]).toBe("Đã lập phiếu thu");
     expect(success.mock.calls[0]?.[1]).toMatch(/^25\.000\.000\s₫ — mã sao kê FT26313123456$/);
-    const link = await screen.findByRole("link", { name: "Xem phiếu thu" });
+    const link = await screen.findByRole("link", { name: "Mở phiếu thu" });
     expect(link).toHaveAttribute("href", "/admin/payment/receipts/rcp-1");
     expect(screen.getByText(/Đã lập phiếu thu 25\.000\.000\s₫/)).toBeInTheDocument();
     // Not from a load's handover block: no way back to a load.
@@ -196,18 +196,18 @@ describe("After 'Lập phiếu thu' from a load's handover block (S07-5)", () =>
     await record(`?loadId=${LOAD}&loadCode=LD-20261126-0001`);
     const back = await screen.findByRole("link", { name: "Quay lại chuyến LD-20261126-0001" });
     expect(back).toHaveAttribute("href", `/admin/loads/${LOAD}`);
-    expect(screen.getByRole("link", { name: "Xem phiếu thu" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở phiếu thu" })).toBeInTheDocument();
   });
 
   it("without permission to read loads there is no link to a page that would refuse them", async () => {
     await record(`?loadId=${LOAD}&loadCode=LD-20261126-0001`, ACCOUNTANT_GRANTS);
-    await screen.findByRole("link", { name: "Xem phiếu thu" });
+    await screen.findByRole("link", { name: "Mở phiếu thu" });
     expect(screen.queryByRole("link", { name: /Quay lại chuyến/ })).toBeNull();
   });
 
   it("a load code or id that is not shaped like one is ignored, never turned into a link", async () => {
     await record(`?loadId=${LOAD}&loadCode=${encodeURIComponent("<b>x</b> javascript:1")}`);
-    await screen.findByRole("link", { name: "Xem phiếu thu" });
+    await screen.findByRole("link", { name: "Mở phiếu thu" });
     expect(screen.queryByRole("link", { name: /Quay lại chuyến/ })).toBeNull();
   });
 
@@ -218,6 +218,6 @@ describe("After 'Lập phiếu thu' from a load's handover block (S07-5)", () =>
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     await screen.findByText("Tình hình thanh toán của đơn");
     const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
-    expect(headers).toEqual(["Đợt", "Hạn trả", "Còn phải thu", "Trạng thái", "Thao tác"]);
+    expect(headers).toEqual(["Đợt", "Trạng thái", "Hạn trả", "Còn phải thu", "Thao tác"]);
   });
 });

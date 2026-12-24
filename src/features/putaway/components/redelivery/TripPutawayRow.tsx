@@ -2,7 +2,12 @@
 
 import { Loader2 } from "lucide-react";
 
-import { PUTAWAY_EXECUTE_LABELS, PUTAWAY_ROW_STATE_TONE, PUTAWAY_ROW_STATES } from "@/constants";
+import {
+  PUTAWAY_EXECUTE_LABELS,
+  PUTAWAY_ROW_STATE_TONE,
+  PUTAWAY_ROW_STATES,
+  PUTAWAY_TRIP_LABELS,
+} from "@/constants";
 import { binOptionLabel, formatM3 } from "@/features/putaway/redelivery-selectors";
 
 import {
@@ -14,6 +19,7 @@ import {
 } from "@/components/shared/combobox-select";
 import { CELL } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 
 import { TripCartonFit } from "./TripCartonFit";
@@ -25,9 +31,9 @@ const L = PUTAWAY_EXECUTE_LABELS;
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 
 /**
- * Một dòng LPN cần cất: mã, trạng thái, ô kệ đích (dropdown — mặc định ô kệ BE gợi ý khi bắt đầu đi), sức chứa còn lại
- * của ô kệ đang chọn cho chính thùng này (m³) và nút "Cất hàng". Không có ô kệ hợp lệ → báo rõ, khoá nút. Thùng đã cất
- * thì chỉ còn xem. `editable` = chủ chuyến, chuyến đang đi (gate ở `tripActions`).
+ * Một dòng LPN cần cất: mã, trạng thái, ô kệ đích kèm chỗ trống (dropdown — mặc định ô kệ BE gợi ý khi bắt đầu đi), thể
+ * tích + kích thước thùng và nút "Cất hàng". Không có ô kệ hợp lệ → báo rõ, khoá nút. Thùng đã cất thì chỉ còn xem.
+ * `editable` = chủ chuyến, chuyến đang đi (gate ở `tripActions`).
  */
 export function TripPutawayRow({
   carton,
@@ -51,16 +57,20 @@ export function TripPutawayRow({
   onPutAway: () => void;
 }) {
   // Cột cố định (trừ SKU · lô) để mọi dòng thẳng cột — mỗi `li` là một lưới riêng
-  // Hàng kiểu danh sách Vercel (như "Thùng trên xe"): LPN · SKU · lô · trạng thái · ô kệ · sức chứa + kích thước + 3D · nút
+  // Hàng kiểu danh sách Vercel (như "Thùng trên xe"): LPN · SKU + lô · trạng thái · ô kệ · cỡ thùng + 3D · nút
   const done = state === "PLACED" || state === "RETURNED";
-  const free = formatM3(chosen?.freeVolumeM3);
   const carton3 = formatM3(options?.cartonVolumeM3);
   const list = options?.options ?? [];
   return (
-    <li className="hover:bg-bg-muted/40 grid gap-3 px-4 py-3 md:grid-cols-[12rem_minmax(0,1fr)_7rem_16rem_17rem_6.5rem] md:items-center">
-      <span className={`${CELL.code} truncate`}>{carton.lpn}</span>
-      <span className={`${CELL.ref} min-w-0 truncate`}>
-        {carton.lotNumber ? `${carton.sku} · ${carton.lotNumber}` : carton.sku}
+    <li className="hover:bg-bg-muted/40 grid gap-3 px-4 py-3 md:grid-cols-[10rem_minmax(0,1fr)_6rem_15.5rem_12.5rem_5rem] md:items-center">
+      <span className={`${CELL.sku} truncate`}>{carton.lpn}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className={`${CELL.ref} [overflow-wrap:anywhere]`}>{carton.sku}</span>
+        {carton.lotNumber && (
+          <span className="text-ink-tertiary text-xs">
+            {PUTAWAY_TRIP_LABELS.cart.lot(carton.lotNumber)}
+          </span>
+        )}
       </span>
       <StatusDot
         domain="move"
@@ -84,7 +94,10 @@ export function TripPutawayRow({
             onValueChange={(code) => code && code !== chosen?.locationCode && onChoose(code)}
             disabled={disabled}
           >
-            <SelectTrigger aria-label={L.binLabel(carton.lpn)} className={`h-9 w-full ${MONO}`}>
+            <SelectTrigger
+              aria-label={L.binLabel(carton.lpn)}
+              className={`${FORM_SELECT_CLASS} ${MONO}`}
+            >
               <SelectValue placeholder={L.binPlaceholder} />
             </SelectTrigger>
             <SelectContent>
@@ -101,12 +114,14 @@ export function TripPutawayRow({
         taskId={carton.putawayTaskId}
         lpn={carton.lpn}
         locationCode={done ? null : (chosen?.locationCode ?? null)}
-        capacity={done ? L.unknown : free ? L.remainingOf(free, carton3 ?? L.unknown) : L.unknown}
+        volume={done || !carton3 ? L.unknown : L.cartonVolume(carton3)}
       />
       <div className="flex flex-col items-start gap-1 md:items-end">
         {editable && !done && (
           <Button
             type="button"
+            // Nút viền: nút nền đậm của trang là "Cất toàn bộ"
+            variant="outline"
             size="sm"
             aria-label={L.putAwayOf(carton.lpn)}
             disabled={disabled || chosen === null}

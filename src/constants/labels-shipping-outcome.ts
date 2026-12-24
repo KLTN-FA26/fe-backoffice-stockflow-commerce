@@ -9,11 +9,11 @@ export const SHIPPING_OUTCOME_DIALOG_EXTRA = {
     currentResult: "Kết quả hiện tại",
     order: "Đơn hàng",
     load: "Chuyến",
-    packages: "Số kiện",
+    packages: "Số thùng",
     failureReason: "Lý do giao thất bại",
   },
   /** Mô tả số kiện: "4 kiện · 34,4 kg"; thiếu cân nặng thì chỉ nêu số kiện. */
-  packagesCount: (count: number) => `${count} kiện`,
+  packagesCount: (count: number) => `${count} thùng`,
   audit: "Hệ thống lưu người ghi nhận và thời điểm ghi nhận.",
   deliveredAt: "Thời điểm giao",
   deliveredNow: "Bây giờ",
@@ -27,7 +27,7 @@ export const SHIPPING_CORRECTION_LABELS = {
   reasonRequired: "Nhập lý do sửa",
   reasonPlaceholder: "Ví dụ: khách xác nhận đã nhận hàng lúc 10 giờ",
   invoiceNote:
-    "Hoá đơn nháp của lô sẽ bị huỷ; nếu hoá đơn đã phát hành, hệ thống tạo nháp điều chỉnh giảm toàn bộ cho Kế toán.",
+    "Hoá đơn nháp bị huỷ, hoá đơn đã phát hành thì có thêm nháp điều chỉnh giảm toàn bộ cho Kế toán.",
   submit: "Lưu thay đổi",
 } as const;
 

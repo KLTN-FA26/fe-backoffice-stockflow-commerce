@@ -12,9 +12,10 @@ import { formatNumber } from "@/lib/format/number";
 import { cartonSurchargeAmount } from "@/features/quote/pricing-selectors";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { CELL } from "@/components/shared/column-helpers";
 import { Input } from "@/components/ui/input";
 
-import { FEE_BOX, FEE_NUM, FEE_TD } from "./fee-cell-classes";
+import { FEE_BOX, FEE_TD } from "./fee-cell-classes";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
@@ -83,7 +84,7 @@ export function CartonSurchargeRow({
         />
         <FieldError id={`${perId}-error`} message={perError} />
       </td>
-      <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
+      <td className={`${FEE_TD} text-right whitespace-nowrap ${CELL.number}`}>
         <span className={`${FEE_BOX} justify-end`}>
           {/^\d+$/.test(cartons ?? "") ? F.cartons(formatNumber(Number(cartons))) : "—"}
         </span>
@@ -106,7 +107,7 @@ export function CartonSurchargeRow({
         />
         <FieldError id={`${reasonId}-error`} message={reasonError} />
       </td>
-      <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
+      <td className={`${FEE_TD} text-right whitespace-nowrap ${CELL.number}`}>
         <span className={`${FEE_BOX} justify-end`}>
           {amount !== null ? formatMoney(amount, "VND") : "—"}
         </span>

@@ -5,6 +5,7 @@ import { cn } from "cn";
 
 import { ASSISTANT_LABELS } from "@/constants/labels-assistant";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +23,7 @@ export function DraftText({
   const id = useId();
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {L.textLabel}
       </Label>
       <Textarea

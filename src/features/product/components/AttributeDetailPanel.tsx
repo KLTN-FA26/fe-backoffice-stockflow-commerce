@@ -181,8 +181,8 @@ export function AttributeDetailPanel({
         title={deleting === "attribute" ? "Xoá thuộc tính?" : "Xoá giá trị?"}
         description={
           deleting === "attribute"
-            ? `${attribute?.code ?? ""} và mọi giá trị của nó sẽ bị xoá vĩnh viễn. Thuộc tính đang được sản phẩm dùng thì không xoá được — hãy vô hiệu hoá.`
-            : `Giá trị ${deleting ? deleting.code : ""} sẽ bị xoá vĩnh viễn. Giá trị đang được sản phẩm dùng thì không xoá được — hãy vô hiệu hoá.`
+            ? `${attribute?.code ?? ""} và mọi giá trị của nó bị xoá vĩnh viễn. Sản phẩm đang dùng thì không xoá được, chỉ vô hiệu hoá được.`
+            : `Giá trị ${deleting ? deleting.code : ""} bị xoá vĩnh viễn. Sản phẩm đang dùng thì không xoá được, chỉ vô hiệu hoá được.`
         }
         confirmLabel="Xoá"
         closeOnConfirm={false}

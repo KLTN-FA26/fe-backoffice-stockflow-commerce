@@ -126,19 +126,18 @@ describe("dòng đơn & lệnh sản xuất", () => {
 describe("cancelConsequence — hệ quả huỷ theo trạng thái (19 trạng thái, BE PR #133)", () => {
   it("In Production → hệ quả với đơn sản xuất theo BE, không hứa phí: phí là việc của ô 'Phí giữ lại' (FB-STAFF)", () => {
     const text = cancelConsequence("In Production") ?? "";
-    expect(text).toMatch(/đơn sản xuất chưa in sẽ được huỷ/);
-    expect(text).toMatch(/đơn đang in sẽ được đóng và xưởng dừng in/);
-    expect(text).toMatch(/Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/);
+    expect(text).toMatch(/Đơn sản xuất chưa in bị huỷ/);
+    expect(text).toMatch(/đang in thì xưởng dừng in/);
     expect(text).not.toMatch(/không áp dụng phí|tính phí|BR-10|hoàn đủ|đã hoàn/);
   });
   it("Ready to Fulfill → đã release, chưa lấy hàng: nhả giữ chỗ, KHÔNG nói put-back", () => {
     const text = cancelConsequence("Ready to Fulfill");
     expect(text).not.toMatch(/BR-\d|docs/);
-    expect(text).toContain("chưa lấy hàng");
-    expect(text).not.toContain("put-back");
+    expect(text).toContain("Hàng kho đang giữ cho đơn được nhả ra");
+    expect(text).not.toContain("về kệ");
   });
   it("Picking → dừng lấy hàng + put-back (docs 17 BR-03)", () => {
-    expect(cancelConsequence("Picking")).toContain("put-back");
+    expect(cancelConsequence("Picking")).toContain("trả hàng đã lấy về kệ");
     expect(cancelConsequence("Picking")).not.toMatch(/BR-\d|docs/);
   });
   it("Packed / Partially Fulfilled trở đi (BE không cho huỷ) → không có câu nào gợi ý huỷ được", () => {
@@ -147,7 +146,7 @@ describe("cancelConsequence — hệ quả huỷ theo trạng thái (19 trạng 
     }
   });
   it("On Hold → theo trạng thái đã bị giữ; không biết thì không cảnh báo thêm", () => {
-    expect(cancelConsequence("On Hold", "Picking")).toContain("put-back");
+    expect(cancelConsequence("On Hold", "Picking")).toContain("trả hàng đã lấy về kệ");
     expect(cancelConsequence("On Hold", "In Production")).toBe(cancelConsequence("In Production"));
     expect(cancelConsequence("On Hold", null)).toBeNull();
     expect(cancelConsequence("On Hold")).toBeNull();

@@ -12,6 +12,7 @@ import {
   DESIGN_SURFACES,
 } from "@/constants";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { TextField } from "@/components/shared/TextField";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function ReturnIssuesField({
 
   return (
     <fieldset disabled={disabled} className="space-y-2">
-      <legend className="text-ink-primary text-[0.8125rem] font-medium">{R.issuesTitle}</legend>
+      <legend className={FIELD_LABEL_CLASS}>{R.issuesTitle}</legend>
       <p className="text-ink-tertiary text-xs">{R.issuesHint}</p>
       {fields.map((field, index) => {
         const rowErrors = errors.issues?.[index];
@@ -95,7 +96,10 @@ export function ReturnIssuesField({
                   value={surface.value || ANY_SURFACE}
                   onValueChange={(value) => surface.onChange(value === ANY_SURFACE ? "" : value)}
                 >
-                  <SelectTrigger aria-label={`${R.surface} ${index + 1}`} className={FORM_SELECT_CLASS}>
+                  <SelectTrigger
+                    aria-label={`${R.surface} ${index + 1}`}
+                    className={FORM_SELECT_CLASS}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -138,10 +142,12 @@ export function ReturnIssuesField({
         disabled={full}
         onClick={() => append({ rule: "OTHER", surfaceCode: "", note: "" })}
       >
-        <Plus className="size-3.5 text-dot-info" aria-hidden />
+        <Plus className="text-dot-info size-3.5" aria-hidden />
         {R.addIssue}
       </Button>
-      {full && <p className="text-ink-tertiary text-xs">{R.issuesFull(DESIGN_RETURN_LIMITS.issuesMax)}</p>}
+      {full && (
+        <p className="text-ink-tertiary text-xs">{R.issuesFull(DESIGN_RETURN_LIMITS.issuesMax)}</p>
+      )}
     </fieldset>
   );
 }

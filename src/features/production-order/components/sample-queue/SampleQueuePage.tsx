@@ -38,6 +38,7 @@ function QueueContent() {
   const state = useSampleQueueState(canRead);
   const [acting, setActing] = useState<SampleQueueItem | null>(null);
   const action = acting ? sampleQueueAction(acting) : null;
+  const hint = Q.tabHints[state.state];
   const columns = sampleQueueColumns({
     canUpdate: can(PRODUCTION_ORDER_PERMISSIONS.update),
     onAction: setActing,
@@ -61,7 +62,7 @@ function QueueContent() {
         }))}
       />
       <PageTabPanel idPrefix={ID_PREFIX} value={state.state}>
-        <p className="text-ink-secondary mb-2 text-xs">{Q.tabHints[state.state]}</p>
+        {hint && <p className="text-ink-secondary mb-2 text-xs">{hint}</p>}
         <SampleQueueToolbar state={state} />
         <ServerTableBody
           query={state.query}
@@ -79,8 +80,7 @@ function QueueContent() {
           empty={{
             icon: <Camera className="size-8" />,
             title: Q.emptyTitle[state.state],
-            description:
-              state.state === SAMPLE_QUEUE_ALL ? Q.emptyDescriptionAll : Q.emptyDescription,
+            description: Q.emptyDescription,
           }}
           pageSize={state.paged.pageSize}
           onPageChange={state.paged.goToPage}
@@ -102,7 +102,7 @@ function QueueContent() {
 }
 
 /**
- * "Việc mẫu in" của Điều phối sản xuất (D137): "Tất cả" (mặc định) rồi các ngăn — Cần mở vòng (xưởng đã nhận đơn), Chờ khách duyệt (số ngày chờ,
+ * "Việc mẫu in" của Điều phối sản xuất (D137): "Tất cả" (mặc định) rồi các ngăn — Cần tải mẫu (xưởng đã nhận đơn), Chờ khách duyệt (số ngày chờ,
  * quá `SAMPLE_QUEUE.longWaitDays` ngày tô vàng), Cần in lại (khách gửi trả SKU) — thứ tự dòng do BE quyết định.
  * Bấm dòng mở Đơn sản xuất ở tab mẫu; nút trên dòng mở vòng ngay. Xem chỉ cần `production-orders:READ` (như BE).
  */

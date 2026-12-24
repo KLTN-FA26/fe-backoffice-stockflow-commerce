@@ -167,6 +167,8 @@ export const RESPONSIBLE_TO_ME_LABELS = {
 export const SHELL_TOGGLE_LABELS = {
   collapse: "Thu gọn thanh bên",
   expand: "Mở rộng thanh bên",
+  /** Vạch mảnh ở mép phải thanh bên (`SidebarRail`). */
+  rail: "Thu gọn hoặc mở rộng",
   reload: "Tải lại dữ liệu trang",
   reloading: "Đang tải lại…",
 } as const;

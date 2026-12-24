@@ -44,8 +44,9 @@ export function UserListBody({
     );
   }
   if (query.isPending) return <PageSkeleton variant="list" />;
+  let empty;
   if (s.emptyState === "no-users") {
-    return (
+    empty = (
       <EmptyState
         icon={<Users className="size-8" />}
         title={USER_UI.emptyTitle}
@@ -56,7 +57,7 @@ export function UserListBody({
   }
   if (s.emptyState === "no-results" || s.emptyState === "invalid-page") {
     const invalidPage = s.emptyState === "invalid-page";
-    return (
+    empty = (
       <EmptyState
         icon={<Users className="size-8" />}
         title={invalidPage ? "Trang không còn dữ liệu" : USER_UI.noResultsTitle}
@@ -90,6 +91,7 @@ export function UserListBody({
         caption={`Hiển thị ${page.items.length} / ${page.totalElements} người dùng`}
         flagRow={(user) => user.status !== "ACTIVE"}
         onRowClick={s.openDetail}
+        emptyState={empty}
         pageSize={s.size}
         pageSizeOptions={USER_PAGE_SIZE_OPTIONS}
         serverPagination={{

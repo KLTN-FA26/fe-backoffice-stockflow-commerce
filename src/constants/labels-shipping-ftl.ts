@@ -19,41 +19,41 @@ export const SHIPPING_FTL_LABELS = {
   /* ── Xe của kế hoạch (chỉ đọc, NC-1b) ───────────────────────────── */
   vehicleSpec: {
     type: "Loại xe",
-    box: "Thùng xe (dài × rộng × cao)",
+    box: "Lòng xe (dài × rộng × cao)",
     payload: "Tải trọng",
     mm: "mm",
     kg: "kg",
   },
   /* ── Dỡ kiện của đơn đã huỷ ─────────────────────────────────────── */
   unload: {
-    title: "Kiện cần dỡ khỏi xe",
+    title: "Thùng cần dỡ khỏi xe",
     description:
-      "Đơn của các kiện này đã huỷ khi xe đang xếp. Quét từng kiện để dỡ xuống; còn kiện chưa dỡ thì chưa bàn giao được.",
-    label: "Quét mã kiện để dỡ xuống",
-    placeholder: "Quét hoặc nhập mã kiện cần dỡ rồi nhấn Enter",
+      "Đơn của các thùng này đã huỷ khi xe đang xếp. Quét từng thùng để dỡ xuống; còn thùng chưa dỡ thì chưa bàn giao được.",
+    label: "Quét mã thùng để dỡ xuống",
+    placeholder: "Quét hoặc nhập mã thùng cần dỡ rồi nhấn Enter",
     hint: "Hàng dỡ xuống quay về kho qua hàng đợi cất hàng của lấy hàng.",
-    parcel: "Mã kiện",
+    parcel: "Mã thùng",
     shipment: "Lô giao",
     reason: "Lý do",
     requestedAt: "Yêu cầu lúc",
     accepted: "Đã dỡ xuống",
-    readOnly: "Bạn chỉ có quyền xem — dỡ kiện cần quyền xếp xe & bàn giao.",
-    notPending: "Kiện này không nằm trong danh sách cần dỡ của xe này.",
+    readOnly: "Bạn chỉ có quyền xem — dỡ thùng cần quyền xếp xe & bàn giao.",
+    notPending: "Thùng này không nằm trong danh sách cần dỡ của xe này.",
     /** Xe đã huỷ có kiểm soát: kiện bị khoá tới khi quét dỡ xuống (SCRUM-474 UNLOAD-DESIGN điểm 4-5). */
-    controlledTitle: "Kiện còn trên xe đã huỷ — quét dỡ xuống",
+    controlledTitle: "Thùng còn trên xe đã huỷ — quét dỡ xuống",
     controlledDescription:
-      "Xe này đã huỷ có kiểm soát. Kiện bị khoá — không xếp lên xe khác, không đưa vào kế hoạch mới — cho tới khi từng kiện được quét dỡ xuống. Quét mã trên nhãn từng kiện.",
+      "Xe này đã huỷ có kiểm soát. Thùng bị khoá — không xếp lên xe khác, không đưa vào kế hoạch mới — cho tới khi từng thùng được quét dỡ xuống. Quét mã trên nhãn từng thùng.",
     reasonCode: "Mã lý do",
     action: "Thao tác",
     overrideButton: "Xác nhận không quét",
-    overrideTitle: "Xác nhận dỡ kiện không cần quét",
+    overrideTitle: "Xác nhận dỡ thùng không cần quét",
     overrideDescription:
-      "Chỉ dùng khi nhãn kiện bị hỏng, không quét được. Kiện được coi là đã dỡ xuống; hệ thống ghi lại người xác nhận, thời điểm và ghi chú.",
+      "Chỉ dùng khi nhãn thùng bị hỏng, không quét được. Thùng được coi là đã dỡ xuống; hệ thống ghi lại người xác nhận, thời điểm và ghi chú.",
     overrideNote: "Ghi chú (tình trạng nhãn)",
     overrideConfirm: "Xác nhận đã dỡ",
-    overrideDone: "Đã xác nhận dỡ kiện không quét",
-    overrideAria: (labelCode: string) => `Xác nhận dỡ kiện ${labelCode} không cần quét`,
-    needsManager: "Nhãn hỏng không quét được? Quản lý kho xác nhận dỡ kiện không cần quét.",
+    overrideDone: "Đã xác nhận dỡ thùng không quét",
+    overrideAria: (labelCode: string) => `Xác nhận dỡ thùng ${labelCode} không cần quét`,
+    needsManager: "Nhãn hỏng không quét được? Quản lý kho xác nhận dỡ thùng không cần quét.",
   },
   /* ── Huỷ có kiểm soát sau khi đã xếp hàng (SCRUM-474 UNLOAD-DESIGN, docs 09 BR-14) ─────────── */
   controlledCancel: {
@@ -61,33 +61,33 @@ export const SHIPPING_FTL_LABELS = {
     reasonCode: {
       XE_HONG: "Xe hỏng",
       SAI_XE: "Sai xe",
-      KIEN_KHONG_VUA: "Kiện không vừa",
+      KIEN_KHONG_VUA: "Thùng không vừa",
       KHAC: "Khác",
     },
     reasonCodeLabel: "Lý do",
     reasonCodePlaceholder: "Chọn lý do huỷ",
     noteLabel: "Ghi chú",
-    noteHint: "Ghi rõ chuyện gì đã xảy ra (bắt buộc, tối đa 500 ký tự).",
+    noteHint: "Ghi rõ chuyện gì đã xảy ra.",
     cancelButton: "Huỷ có kiểm soát",
     vehicle: {
       title: "Huỷ có kiểm soát xe",
       description:
-        "Xe hỏng hoặc sai xe: chuyến này bị huỷ ngay, các kiện đã quét lên xe bị khoá cho tới khi từng kiện được quét dỡ xuống. Một chuyến mới (Chưa đặt xe) với cùng sơ đồ xếp được tạo thay thế để đặt xe khác — hoặc sơ đồ tính lại nếu gỡ lô giao khỏi xe; các xe còn lại của kế hoạch vẫn đi tiếp.",
+        "Xe hỏng hoặc sai xe: chuyến này bị huỷ ngay, các thùng đã quét lên xe bị khoá cho tới khi từng thùng được quét dỡ xuống. Một chuyến mới (Chưa đặt xe) với cùng sơ đồ xếp được tạo thay thế để đặt xe khác — hoặc sơ đồ tính lại nếu gỡ lô giao khỏi xe; các xe còn lại của kế hoạch vẫn đi tiếp.",
       confirm: "Huỷ xe này",
       cardTitle: "Xe gặp sự cố?",
       cardHint:
-        "Huỷ có kiểm soát xe đang xếp hàng: xe dỡ hết kiện xuống rồi quay về Chưa đặt xe với cùng sơ đồ xếp, để đặt xe khác. Chỉ quản lý kho làm được.",
+        "Huỷ có kiểm soát xe đang xếp hàng: xe dỡ hết thùng xuống rồi quay về Chưa đặt xe với cùng sơ đồ xếp, để đặt xe khác. Chỉ quản lý kho làm được.",
     },
     plan: {
       title: "Huỷ có kiểm soát kế hoạch",
       description:
-        "Kế hoạch bị huỷ ngay, các xe huỷ theo. Kiện đã quét lên xe đang xếp bị khoá cho tới khi từng kiện được quét dỡ xuống; xe chưa xếp được huỷ như thường. Không thể mở lại kế hoạch.",
+        "Kế hoạch và các xe bị huỷ ngay, không mở lại được. Thùng đã lên xe bị khoá tới khi quét dỡ xuống.",
       confirm: "Huỷ kế hoạch",
       disabledVehicleLeft:
         "Đã có xe rời kho nên không huỷ cả kế hoạch được — huỷ có kiểm soát từng xe còn lại ở màn chuyến của xe đó.",
-      pendingTitle: "Kiện còn phải dỡ khỏi xe",
+      pendingTitle: "Thùng còn phải dỡ khỏi xe",
       pendingDescription:
-        "Các kiện này còn nằm trên xe (đơn đã huỷ hoặc xe đã huỷ có kiểm soát) và bị khoá cho tới khi được quét dỡ xuống. Mở chuyến của xe để quét từng kiện (hoặc để quản lý kho xác nhận khi nhãn hỏng).",
+        "Các thùng này còn nằm trên xe (đơn đã huỷ hoặc xe đã huỷ có kiểm soát) và bị khoá cho tới khi được quét dỡ xuống. Mở chuyến của xe để quét từng thùng (hoặc để quản lý kho xác nhận khi nhãn hỏng).",
       pendingLoad: "Chuyến",
       pendingVehicle: "Xe số",
       pendingOpen: "Mở chuyến để dỡ",
@@ -98,7 +98,7 @@ export const SHIPPING_FTL_LABELS = {
       button: "Bỏ xe khỏi kế hoạch",
       title: "Bỏ khỏi kế hoạch xe số",
       description:
-        "Các xe khác của kế hoạch đã rời kho và không có xe nào đến chở xe này. Chuyến của xe này bị huỷ, xe được bỏ khỏi kế hoạch, các kiện xếp trên xe quay về chờ kế hoạch mới (như kiện chưa lập kế hoạch) và kế hoạch được coi là hoàn tất.",
+        "Chuyến của xe này bị huỷ, thùng trên xe chờ kế hoạch mới. Các xe khác đã đi nên kế hoạch hoàn tất.",
       confirm: "Bỏ xe khỏi kế hoạch",
     },
     cancelledBanner: {
@@ -113,7 +113,7 @@ export const SHIPPING_FTL_LABELS = {
     vehicleValue: (planCode: string | null | undefined, seq: number | null | undefined) =>
       [planCode, seq != null ? `xe số ${seq}` : null].filter(Boolean).join(" · ") || "—",
     vehicleType: "Loại xe",
-    perVehicleNote: "Biên bản của riêng xe này — chỉ gồm kiện kế hoạch xếp lên xe.",
+    perVehicleNote: "Biên bản của riêng xe này — chỉ gồm thùng kế hoạch xếp lên xe.",
     tripCode: "Mã chuyến",
     tripQr: "Mã QR của mã chuyến",
     tripBarcode: "Mã vạch của mã chuyến",
@@ -125,12 +125,12 @@ export const SHIPPING_FTL_LABELS = {
     description:
       "Hai bên đã ký biên bản giấy của riêng xe này; các lô trên xe chuyển Đã bàn giao. Kế hoạch xếp xe chuyển Đã xuất khi mọi xe đã đi.",
     doneSummary: (packages: number, vehicle: string) =>
-      `Đã bàn giao ${packages} kiện lên ${vehicle}.`,
+      `Đã bàn giao ${packages} thùng lên ${vehicle}.`,
     doneVehicleFallback: "xe",
     doneLots: "Các lô trên xe này:",
   },
   disabledReason: {
-    unloadPending: "Còn kiện của đơn đã huỷ trên xe — dỡ xuống trước khi bàn giao.",
+    unloadPending: "Còn thùng của đơn đã huỷ trên xe — dỡ xuống trước khi bàn giao.",
   },
   noActions: {
     planned: "Chưa phân xe & tài xế.",
@@ -139,17 +139,17 @@ export const SHIPPING_FTL_LABELS = {
 } as const;
 
 export const SHIPPING_FTL_TOAST_MESSAGES = {
-  unloaded: "Đã dỡ kiện khỏi xe",
+  unloaded: "Đã dỡ thùng khỏi xe",
   controlledCancelled: "Đã huỷ xe có kiểm soát — chuyến thay thế đã sẵn sàng để đặt xe",
   controlledCancelledNoReplacement:
     "Đã huỷ xe có kiểm soát — xe không còn gì để chở nên không có chuyến thay thế",
   planControlledCancelled: "Đã huỷ có kiểm soát kế hoạch",
-  unloadOverridden: "Đã xác nhận dỡ kiện không quét",
+  unloadOverridden: "Đã xác nhận dỡ thùng không quét",
 } as const;
 
 /** Lỗi quét kiện sai xe (BE 409 PACKAGE_NOT_IN_LOAD kèm `vehicleSeq`, `loadCode`) — `{seq}` / `{code}` được thay. */
 export const SHIPPING_WRONG_VEHICLE_NO_CODE_MESSAGE =
-  "Kiện này thuộc xe số {seq} — không xếp lên xe này.";
+  "Thùng này thuộc xe số {seq} — không xếp lên xe này.";
 
 export const SHIPPING_WRONG_VEHICLE_MESSAGE =
-  "Kiện này thuộc xe số {seq} ({code}) — không xếp lên xe này.";
+  "Thùng này thuộc xe số {seq} ({code}) — không xếp lên xe này.";

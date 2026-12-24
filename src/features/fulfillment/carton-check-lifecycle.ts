@@ -167,16 +167,17 @@ export function cartonsWithoutLabel(session: Pick<CartonCheckSession, "cartons">
 }
 
 /** Cách gọi một thùng ở cột trạng thái (SPEC 04/12 §6.1). `null` = thùng đã loại / trạng thái lạ: dùng trạng thái chung. */
-export type CartonPhase = "toCheck" | "checked" | "needsReprint";
+export type CartonPhase = "toCheck" | "checked" | "needsPrint" | "needsReprint";
 
 /**
- * Chữ trạng thái của thùng cho người kiểm: Chưa kiểm / Đã kiểm / Cần in lại nhãn (BE-1, 04/12/2026; "Đã loại" là trạng thái
- * chung của thùng loại). Không quét nên không còn "Đã quét LPN"; thùng chưa qua "Đã kiểm thùng" (To Check, hoặc Checked
+ * Chữ trạng thái của thùng cho người kiểm: Chưa kiểm / Đã kiểm / Cần in nhãn (nhãn đầu tiên chưa in lần nào) / Cần in lại
+ * nhãn (BE-1, 04/12/2026; "Đã loại" là trạng thái chung của thùng loại). Không quét nên không còn "Đã quét LPN"; thùng chưa qua "Đã kiểm thùng" (To Check, hoặc Checked
  * của bản cũ — chỉ còn trong lịch sử) là "Chưa kiểm"; Labeled là "Đã kiểm".
  */
 export function cartonPhase(carton: Carton): CartonPhase | null {
   if (carton.status === CARTON_STATUS.REMOVED || carton.status === "Unknown") return null;
-  if (carton.needsReprint) return "needsReprint";
+  if (carton.needsReprint)
+    return carton.labelVersion > 1 || carton.labelPrintedAt ? "needsReprint" : "needsPrint";
   return carton.status === CARTON_STATUS.LABELED ? "checked" : "toCheck";
 }
 
@@ -282,7 +283,7 @@ export interface StationActions {
  *   nhãn, Lịch sử in, "Tạo lại nhãn thùng" (đang kiểm: tắt tới khi cũ). Bàn giao hết thì
  *   các việc in / xem / tải tắt kèm "Đơn đã giao cho khách" (`handedOver`).
  * - Đã cũ (đang kiểm): "↻ Tạo lại nhãn thùng".
- * Mở lô giao, Giao phiên cho người khác và Xem lấy hàng ở cuối ▾. "Đã kiểm thùng" là nút riêng. UI-only — Backend phải
+ * Mở lô giao, Giao phiên cho người khác và Mở phiếu lấy hàng ở cuối ▾. "Đã kiểm thùng" là nút riêng. UI-only — Backend phải
  * re-check (BE `print-set`, `packing-completion`, `@RequiresPermission`).
  */
 export function stationActions(

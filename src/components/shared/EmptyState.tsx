@@ -2,6 +2,10 @@ import { cn } from "cn";
 import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
 
+/** Trong ô bảng (`DataTable emptyState`) khung nét đứt tự bỏ: bảng đã có khung (backoffice-erp-ui §7, §14). */
+const IN_TABLE =
+  "in-[td]:rounded-none in-[td]:border-0 in-[td]:bg-transparent in-[td]:py-10 in-[td]:whitespace-normal";
+
 interface EmptyStateProps {
   icon?: ReactNode;
   title: string;
@@ -15,6 +19,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
     <div
       className={cn(
         "border-border-strong bg-bg-surface flex flex-col items-center justify-center rounded-[var(--card-radius)] border border-dashed px-6 py-12 text-center",
+        IN_TABLE,
         className,
       )}
     >

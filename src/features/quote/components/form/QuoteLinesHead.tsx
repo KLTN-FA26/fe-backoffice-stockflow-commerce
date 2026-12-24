@@ -15,7 +15,7 @@ function Required() {
   );
 }
 
-const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
 
 /**
  * Hàng tiêu đề của bảng dòng hàng trên form báo giá; bảng `table-fixed` nên độ rộng cột đặt ở đây. `wideLead`: báo giá bổ
@@ -23,7 +23,7 @@ const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespa
  */
 export function QuoteLinesHead({ wideLead = false }: { wideLead?: boolean }) {
   return (
-    <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
+    <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
       <tr>
         <th scope="col" className={`${HEAD} ${wideLead ? "w-52" : "w-12"}`}>
           {L.no}

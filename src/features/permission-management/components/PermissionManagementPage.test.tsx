@@ -190,8 +190,8 @@ describe("PermissionManagementPage", () => {
     expect(screen.getByText("Được cấp")).toBeInTheDocument();
     expect(screen.getByText("Chưa cấp")).toBeInTheDocument();
     expect(screen.getByText("Nhạy cảm")).toBeInTheDocument();
-    expect(screen.getByText("System role")).toBeInTheDocument();
-    expect(screen.getByText("Phạm vi dữ liệu: ALL")).toBeInTheDocument();
+    expect(screen.getByText("Vai trò hệ thống")).toBeInTheDocument();
+    expect(screen.getByText("Phạm vi dữ liệu: Toàn bộ dữ liệu")).toBeInTheDocument();
   });
 
   it("keeps headings and regions distinct when groups share a name", () => {
@@ -241,7 +241,7 @@ describe("PermissionManagementPage", () => {
       [[], "Chưa có nhóm quyền"],
       [
         [{ name: "Empty resources", grantedCount: 0, totalCount: 0, resources: [] }],
-        "Chưa có resource",
+        "Chưa có quyền nào",
       ],
       [
         [
@@ -262,7 +262,7 @@ describe("PermissionManagementPage", () => {
             ],
           },
         ],
-        "Chưa có action",
+        "Chưa có quyền nào",
       ],
     ];
 
@@ -321,7 +321,10 @@ describe("PermissionManagementPage", () => {
 
     render(<PermissionManagementPage />);
 
-    expect(await screen.findByText("Create dynamically")).toBeInTheDocument();
+    // Hành động mang tên tiếng Việt, mã nhỏ bên dưới; đối tượng lạ giữ tên BE gửi
+    expect(await screen.findByText("Tạo")).toBeInTheDocument();
+    expect(screen.getByText("CREATE")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Unknown resource" })).toBeInTheDocument();
   });
 
   it("falls back to a valid role when a refetch removes the selected role", async () => {

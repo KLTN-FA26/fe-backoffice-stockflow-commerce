@@ -122,6 +122,8 @@ function renderCount(
   return spies;
 }
 
+const CUPS = "CUP-PRINT-ACME-12OZ";
+const viewCartons = () => screen.findByRole("button", { name: C.viewCartonsAria(CUPS) });
 const newCartons = (sku: string) =>
   screen.findByRole("spinbutton", { name: C.newCartonsAria(sku) });
 
@@ -151,9 +153,7 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     });
 
     // Form nhận lại thùng có LPN; thêm 1 thùng rồi lưu tiếp
-    expect(
-      await screen.findByRole("button", { name: C.removeCarton("LPN-20261120-000002") }),
-    ).toBeInTheDocument();
+    expect(await viewCartons()).toBeInTheDocument();
     const again = await newCartons("CUP-PRINT-ACME-12OZ");
     expect(again).toHaveValue(0);
     await user.clear(again);
@@ -176,11 +176,15 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     const user = userEvent.setup();
     const { put } = renderCount(MANAGER, () => savedWith(["LPN-A"]), savedWith(["LPN-A", "LPN-B"]));
 
-    const remove = await screen.findByRole("button", { name: C.removeCarton("LPN-B") });
+    await user.click(await viewCartons());
+    const cartons = await screen.findByRole("dialog", { name: CUPS });
     // Dòng nhắc chỉ hiện khi có thùng bị gạch
-    expect(screen.queryByText(C.voidHint)).toBeNull();
-    await user.click(remove);
-    expect(screen.getByText(C.voidHint)).toBeInTheDocument();
+    expect(within(cartons).queryByText(C.voidHint)).toBeNull();
+    await user.click(within(cartons).getByRole("button", { name: C.removeCarton("LPN-B") }));
+    expect(within(cartons).getByText(C.voidHint)).toBeInTheDocument();
+    await user.click(within(cartons).getByRole("button", { name: "Đóng" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(C.cartonCount(1, 1))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: UI_LABELS.receipt.action.confirm })).toBeDisabled();
     expect(screen.getByText(C.dirtyBlocksConfirm)).toBeInTheDocument();
 
@@ -402,10 +406,18 @@ describe("Kiểm đếm — một khu nhận cho cả phiếu, cột rõ nghĩa 
     expect(screen.getByText("CUP-PRINT-ACME-12OZ").closest("th")).toHaveClass("whitespace-nowrap");
   });
 
-  it("phiếu đã có thùng: nhãn nói 'Đã có N thùng' và kết quả 'Đã đếm N/M thùng'", async () => {
+  it("phiếu đã có thùng: trong bảng chỉ ghi số thùng, bấm 'Xem thùng' mới thấy mã; kết quả 'Đã đếm N/M thùng'", async () => {
+    const user = userEvent.setup();
     renderCount(MANAGER, () => savedWith(["LPN-A"]), savedWith(["LPN-A", "LPN-B"]));
-    expect(await screen.findByText(C.existingCartons(2))).toBeInTheDocument();
+    const view = await viewCartons();
+    // Đúng ô của dòng: phần tóm tắt phiếu cũng ghi "2 thùng"
+    expect(view.closest("td")).toHaveTextContent(C.cartonCount(2, 0));
     expect(screen.getByText(C.countedOfOpen(2, 6))).toBeInTheDocument();
+    expect(screen.queryByText("LPN-B")).toBeNull();
+    await user.click(view);
+    const cartons = await screen.findByRole("dialog", { name: CUPS });
+    expect(within(cartons).getByText("LPN-A")).toBeInTheDocument();
+    expect(within(cartons).getByText("LPN-B")).toBeInTheDocument();
   });
 
   it("phiếu nháp đang kiểm đếm → ẩn bảng 'Dòng kiểm đếm' (chỉ lặp lại bảng nhập)", async () => {

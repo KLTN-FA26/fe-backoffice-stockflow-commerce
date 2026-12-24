@@ -35,7 +35,7 @@ export function HistoryCard({
       key: "at",
       header: C.at,
       className: "whitespace-nowrap",
-      cell: (row) => <span className={CELL.number}>{formatDateTime(row.at)}</span>,
+      cell: (row) => <span className={CELL.date}>{formatDateTime(row.at)}</span>,
     },
     {
       key: "change",

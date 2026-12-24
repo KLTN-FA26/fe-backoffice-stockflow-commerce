@@ -62,7 +62,7 @@ export function CartonRow({
         <FieldError id={`${id}-error`}>{errors.quantity}</FieldError>
       </div>
       <span
-        className={`pt-1.5 text-right text-xs tabular-nums ${diff ? "text-warning" : "text-ink-tertiary"}`}
+        className={`pt-1.5 text-right text-xs tabular-nums ${diff ? "text-warning-ink" : "text-ink-tertiary"}`}
       >
         {diff === null ? "" : L.vsNominal(diff)}
       </span>

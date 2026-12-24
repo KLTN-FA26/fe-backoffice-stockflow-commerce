@@ -74,10 +74,12 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
     lineAvailable: (sku: string, available: number, cartons: number) =>
       `${sku}: ${available}/${cartons} thùng`,
     projectedFree: "Còn trống dự kiến",
-    pending: "Chờ duyệt",
-    freeIfAllApproved: "Còn trống nếu duyệt hết",
+    pending: "Đơn nháp",
+    freeIfAllApproved: "Còn trống nếu gửi hết đơn nháp",
     needed: "Cần cho phần phải sản xuất",
     volume: (m3: string) => `${m3} m³`,
+    short: (m3: string) => `Thiếu khoảng ${m3} m³`,
+    projectedShort: (m3: string) => `Dự kiến thiếu khoảng ${m3} m³`,
     /**
      * Cảnh báo duy nhất khi phần phải sản xuất có thể không vừa chỗ trống (BE `exceedsProjected` / `exceedsIfAllApproved`)
      * — chỉ cảnh báo, vẫn chọn được (BR-25, KE-HOACH §5.1).
@@ -102,7 +104,7 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
     confirmOther: {
       title: "Không dùng hàng có sẵn ở kho gợi ý?",
       description: (recommended: string, cartons: number, chosen: string) =>
-        `Kho gợi ý ${recommended} đang có sẵn ${cartons} thùng cho đơn này. Chọn ${chosen} thì số thùng đó sẽ không được dùng cho đơn.`,
+        `Kho gợi ý ${recommended} có sẵn ${cartons} thùng cho đơn này. Chọn ${chosen} thì không dùng số thùng đó.`,
       confirm: "Vẫn chọn kho này",
       cancel: "Quay lại",
     },

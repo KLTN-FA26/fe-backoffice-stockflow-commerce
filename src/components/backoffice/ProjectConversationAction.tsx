@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 const useOpen = createMutation(openProjectChat, { invalidate: [QUERY_ROOTS.chat] });
 
 /**
- * "Mở chat dự án". `asMenuItem`: an `ActionTrigger`, for an object header's "⋯" menu (quote detail) rather than a
+ * "Mở chat". `asMenuItem`: an `ActionTrigger`, for an object header's "⋯" menu (quote detail) rather than a
  * floating outline button.
  */
 export function ProjectConversationAction({

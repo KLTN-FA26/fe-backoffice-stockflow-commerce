@@ -3,6 +3,8 @@ import { USAGE_LABELS } from "@/constants/labels-assistant-admin";
 import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import { featureLabel, usageRoleLabel } from "../../selectors-admin";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -22,7 +24,7 @@ export const USAGE_COLUMNS: ColumnDef<UsageRow>[] = [
     sortable: true,
     compare: (a, b) => a.day.localeCompare(b.day),
     className: "whitespace-nowrap",
-    cell: (row) => <span className="tabular-nums">{formatDate(row.day)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDate(row.day)}</span>,
   },
   {
     key: "feature",
@@ -42,6 +44,6 @@ export const USAGE_COLUMNS: ColumnDef<UsageRow>[] = [
     align: "right",
     sortable: true,
     compare: (a, b) => a.uses - b.uses,
-    cell: (row) => <span className="font-mono tabular-nums">{formatNumber(row.uses)}</span>,
+    cell: (row) => <span className={CELL.number}>{formatNumber(row.uses)}</span>,
   },
 ];

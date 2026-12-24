@@ -51,7 +51,7 @@ export function WarehousesCard({ user, canEdit, items, roles }: WarehousesCardPr
         <AssignedWarehouses user={user} />
       )}
       {bound.length > 0 && current.length === 0 && (
-        <p role="status" className="text-warning mt-3 text-xs">
+        <p role="status" className="text-warning-ink mt-3 text-xs">
           Người dùng giữ vai trò chỉ thấy dữ liệu theo kho được gán nhưng chưa có kho nào — họ không
           truy cập được dữ liệu kho.
         </p>

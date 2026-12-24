@@ -1,12 +1,13 @@
 "use client";
 
 import { PRODUCTION_LABELS, UI_LABELS } from "@/constants";
+import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { isValidIsoDay } from "@/lib/date-range";
 import { formatDate } from "@/lib/format";
 
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import { LOCKED_SCHEDULE_COLUMNS } from "./useScheduleColumns";
+import { SCHEDULE_COLUMNS } from "./useScheduleColumns";
 
 import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
@@ -76,15 +77,6 @@ function summaryItems(
   ];
 }
 
-function columnsItem(columns: ScheduleColumnsState): ListSummaryItem {
-  return {
-    label: L.summaryColumns,
-    value: `${columns.visible.length}/${columns.available.length}`,
-    active: columns.hasColumnConfig,
-    onClear: columns.reset,
-  };
-}
-
 /**
  * Toolbar lịch sản xuất (Mode A, style Vercel — backoffice-erp-ui A2–A4): hàng tìm chỉ có ô tìm; nút "Bộ lọc" (cột
  * Xưởng, Kho, Cảnh báo) và "Ẩn hiện cột" ở đầu thanh cấu hình, chip của bộ lọc đang bật. Đơn bán, khoảng ngày
@@ -147,20 +139,11 @@ export function ScheduleToolbar({
       search={state.filters.q}
       onSearchChange={(q) => state.set({ q })}
       searchPlaceholder={L.searchPlaceholder}
-      {...(columns && {
-        columnOptions: columns.available.map((value) => ({ value, label: L.column[value] })),
-        selectedColumns: columns.visible,
-        defaultColumns: [...columns.available],
-        lockedColumns: LOCKED_SCHEDULE_COLUMNS,
-        visibleColumnCount: columns.visible.length,
-        onToggleColumn: columns.toggle,
-        onResetColumns: columns.reset,
-        hasColumnConfig: columns.hasColumnConfig,
-      })}
+      {...(columns && columnToolbarProps(columns, L.column, SCHEDULE_COLUMNS))}
       // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
       summaryItems={[
         ...summaryItems(state, workshops, warehouses),
-        ...(columns ? [columnsItem(columns)] : []),
+        ...(columns ? [columnSummaryItem(columns)] : []),
       ].filter((item) => item.active)}
       onResetAll={() => {
         state.reset();

@@ -27,6 +27,8 @@ const D = RETURN_LABELS.detail;
 export function ReturnEvidenceCard({ ret, canUpload }: { ret: ReturnRequest; canUpload: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  /** Ảnh nhỏ tải không được (link hết hạn, file mất) → ô có biểu tượng, không để ảnh vỡ. */
+  const [broken, setBroken] = useState<readonly string[]>([]);
   // Biên nhận giữ hộ (CUSTODY) có thẻ riêng — `ReturnCustodyCard`
   const photos = claimEvidence(ret);
 
@@ -52,12 +54,13 @@ export function ReturnEvidenceCard({ ret, canUpload }: { ret: ReturnRequest; can
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {photos.map((photo) => (
             <li key={photo.id} className="space-y-1">
-              {photo.thumbnailUrl ? (
+              {photo.thumbnailUrl && !broken.includes(photo.id) ? (
                 // Link có hạn ngắn của BE — không qua next/image (không tối ưu được URL ký).
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={photo.thumbnailUrl}
                   alt={photo.originalName ?? D.evidence}
+                  onError={() => setBroken((ids) => [...ids, photo.id])}
                   className="border-border-default aspect-square w-full rounded-[var(--card-radius)] border object-cover"
                 />
               ) : (

@@ -7,7 +7,7 @@ import { Controller, useFieldArray } from "react-hook-form";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
-import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FIELD_LABEL_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
 import { COMBOBOX_ITEM_CLASS, InputCombobox } from "@/components/shared/InputCombobox";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Button } from "@/components/ui/button";
@@ -104,9 +104,7 @@ function InstallmentPicker({
                 }}
                 className={`${COMBOBOX_ITEM_CLASS} flex-col items-start gap-0`}
               >
-                <span className="text-ink-primary text-[0.8125rem] font-medium">
-                  {installmentTitle(choice)}
-                </span>
+                <span className={FIELD_LABEL_CLASS}>{installmentTitle(choice)}</span>
                 <span className="text-ink-tertiary text-xs">
                   {installmentDetail(choice, currency)}
                 </span>
@@ -173,7 +171,7 @@ export function ReceiptLinesEditor({
           >
             {fixed && selected ? (
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-ink-secondary text-xs font-medium">{L.installmentLabel}</span>
+                <span className={FIELD_LABEL_CLASS}>{L.installmentLabel}</span>
                 <p className="text-ink-primary text-[0.8125rem] font-medium">
                   {installmentTitle(selected)}
                 </p>

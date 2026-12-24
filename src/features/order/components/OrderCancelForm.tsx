@@ -55,6 +55,7 @@ export function CancelForm({
       title="Huỷ đơn hàng"
       description={`Huỷ đơn ${order.orderNumber}? Hành động này không thể hoàn tác.`}
       submitLabel={UI_LABELS.order.actions.cancel}
+      cancelLabel={UI_LABELS.common.back}
       danger
       canSubmit={form.formState.isValid && fee.canSubmit}
       isPending={isPending}
@@ -73,9 +74,8 @@ export function CancelForm({
       {/* Không giữ phí, hoặc công ty chịu phí → BE tạo refund PENDING cho toàn bộ khoản đã thu; kế toán xử lý chi trả */}
       {paid > 0 && (fee.mode === "none" || fee.feeBearer === "COMPANY") && (
         <p className="text-ink-secondary text-xs">
-          Khi huỷ đơn, hệ thống sẽ tạo yêu cầu hoàn tiền cho toàn bộ số tiền đã thu (
-          {formatMoney(paid, paidCurrency)}). Yêu cầu này cần kế toán xử lý; việc huỷ đơn không đồng
-          nghĩa tiền đã được hoàn.
+          Số tiền đã thu {formatMoney(paid, paidCurrency)} thành yêu cầu hoàn tiền, chờ Kế toán xử
+          lý.
         </p>
       )}
       {refusal && <OrderRefusalAlert view={refusal} />}

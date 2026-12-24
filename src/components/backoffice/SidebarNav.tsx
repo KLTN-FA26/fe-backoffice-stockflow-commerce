@@ -15,7 +15,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW as ROW, WarnBadge } from "./SidebarNavParts";
+import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW as ROW, NavLabel, WarnBadge } from "./SidebarNavParts";
 
 import type { NavGroup, NavItem } from "./BackofficeShell";
 
@@ -110,7 +110,7 @@ export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProp
               const row = (
                 <>
                   <group.icon className="size-3.5 shrink-0" />
-                  <span className="flex-1 truncate">{group.title}</span>
+                  <NavLabel>{group.title}</NavLabel>
                   <WarnBadge count={warnOf(group.items)} />
                   <ChevronRight className="text-ink-tertiary size-3.5 shrink-0" />
                 </>
@@ -163,7 +163,7 @@ function NavLinkItem({
       >
         <Link href={item.href}>
           <item.icon className="size-3.5 shrink-0" />
-          <span className="flex-1 truncate">{item.label}</span>
+          <NavLabel>{item.label}</NavLabel>
           <WarnBadge count={warnCount} />
         </Link>
       </SidebarMenuButton>

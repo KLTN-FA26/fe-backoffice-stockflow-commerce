@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Controller, useWatch } from "react-hook-form";
 
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 
 import { useDesignFonts } from "../queries";
@@ -53,7 +54,7 @@ export function Fonts({
         name="allowedFontCodes"
         render={({ field }) => (
           <fieldset disabled={disabled} className="flex flex-col gap-1">
-            <legend className="text-ink-secondary mb-1.5 text-xs font-medium">
+            <legend className={`${FIELD_LABEL_CLASS} mb-1.5`}>
               {TEXT.fields.allowedFontCodes}
             </legend>
             {[false, true].map((only) => (

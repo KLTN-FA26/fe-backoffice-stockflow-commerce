@@ -67,13 +67,13 @@ describe("driverChangeDetail — dòng nhật ký", () => {
 
   it("Ngưng: hạng, điện thoại, kho, trạng thái tiếng Việt, lý do", () => {
     expect(driverChangeDetail(change({ kind: "STATUS", status: "INACTIVE", reason: "Nghỉ" }))).toBe(
-      "Hạng C · 0901234567 · HCM · Ngưng · Lý do: Nghỉ",
+      "Hạng C · 0901 234 567 · HCM · Ngừng làm · Lý do: Nghỉ",
     );
   });
 
   it("trạng thái lạ giữ nguyên chữ BE", () => {
     expect(driverChangeDetail(change({ status: "LEGACY", note: "ghi chú" }))).toBe(
-      "Hạng C · 0901234567 · HCM · LEGACY · ghi chú",
+      "Hạng C · 0901 234 567 · HCM · LEGACY · ghi chú",
     );
   });
 });

@@ -24,6 +24,9 @@ const HOUR = 3_600_000;
 const LEGAL_PREFIX = /^(công ty|cty|tnhh|cổ phần|cp|mtv|một thành viên|dntn|hộ kinh doanh|hkd)\s+/i;
 
 const words = (name: string) => name.trim().split(/\s+/).filter(Boolean);
+/** A person's words, without a note in brackets at the end ("Lan (Sale)" → "Lan"). */
+const personWords = (name: string | null | undefined) =>
+  words((name ?? "").replace(/\s*\([^)]*\)\s*$/, ""));
 const initial = (word: string | undefined) => (word ? word.charAt(0).toLocaleUpperCase("vi") : "");
 
 /**
@@ -44,13 +47,13 @@ export function customerInitials(name: string | null | undefined): string {
 
 /** A Vietnamese person's initials: the last two words ("Nguyễn Thị Lan" → "TL"). */
 export function personInitials(name: string | null | undefined): string {
-  const parts = words(name ?? "");
+  const parts = personWords(name);
   return `${initial(parts[parts.length - 2])}${initial(parts[parts.length - 1])}` || "?";
 }
 
 /** The given name, as colleagues call each other ("Nguyễn Thị Lan" → "Lan"). */
 export function shortName(name: string | null | undefined): string | null {
-  const parts = words(name ?? "");
+  const parts = personWords(name);
   return parts[parts.length - 1] ?? null;
 }
 

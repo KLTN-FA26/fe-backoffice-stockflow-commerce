@@ -14,9 +14,7 @@ const L = UI_LABELS.shipping;
 function ShipmentListContent() {
   const canRead = useCan(SHIPMENT_PERMISSIONS.read);
   const s = useShipmentListState(canRead);
-  const columns = buildShipmentColumns(s.navigateToShipment).filter((c) =>
-    s.config.visibleColumns.includes(c.key),
-  );
+  const columns = buildShipmentColumns().filter((c) => s.config.visibleColumns.includes(c.key));
 
   return (
     <div className="surface-soft">

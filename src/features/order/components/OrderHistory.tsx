@@ -13,6 +13,7 @@ import {
   withHeaderFilters,
 } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { useOrderHistory } from "../queries";
@@ -42,13 +43,13 @@ const COLUMNS: ColumnDef<OrderHistoryEntry>[] = [
     key: "occurredAt",
     header: C.occurredAt,
     className: "min-w-40 whitespace-nowrap",
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.occurredAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.occurredAt)}</span>,
   },
   {
     key: "kind",
     header: C.kind,
-    className: "min-w-36 text-ink-primary font-medium",
-    cell: (row) => L.kinds[row.kind],
+    className: "min-w-36",
+    cell: (row) => <span className={CELL.name}>{L.kinds[row.kind]}</span>,
   },
   {
     key: "detail",

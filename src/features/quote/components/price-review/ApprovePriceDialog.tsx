@@ -8,7 +8,9 @@ import { serverMessageOf } from "@/lib/api/error-message";
 import { useApproveQuotePrice } from "@/features/quote/price-review-mutations";
 import { usePriceReviewMargins } from "@/features/quote/price-review-queries";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { StatusTag } from "@/components/shared/StatusTag";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -101,9 +103,16 @@ export function ApprovePriceDialog({
           </p>
         )}
         <div className="space-y-1">
-          <Label htmlFor="price-approval-note" className="text-ink-secondary text-xs font-medium">
-            {belowCost ? A.belowCostNoteLabel : A.noteLabel}
-            {belowCost && <span aria-hidden="true"> *</span>}
+          <Label htmlFor="price-approval-note" className={FIELD_LABEL_CLASS}>
+            <span>
+              {belowCost ? A.belowCostNoteLabel : A.noteLabel}
+              {belowCost && (
+                <span aria-hidden="true" className="text-danger">
+                  {" "}
+                  *
+                </span>
+              )}
+            </span>
           </Label>
           <Textarea
             id="price-approval-note"
@@ -113,6 +122,7 @@ export function ApprovePriceDialog({
             aria-invalid={belowCostError !== null || note.length > MAX}
             aria-describedby={belowCostError ? "price-approval-note-error" : undefined}
             onChange={(event) => setNote(event.target.value)}
+            className={FORM_TEXTAREA_CLASS}
           />
           {note.length > MAX && (
             <p className="text-danger text-xs">{QUOTE_PRICE_REVIEW_LABELS.noteTooLong}</p>

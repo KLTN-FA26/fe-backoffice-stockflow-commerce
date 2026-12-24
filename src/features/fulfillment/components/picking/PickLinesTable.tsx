@@ -5,9 +5,11 @@ import Link from "next/link";
 import { PICK_LINE_LABELS, PICK_LINE_STATUS, PUT_BACK_LABELS, WORKSPACE_PATHS } from "@/constants";
 import { useWorkspaceHref } from "@/lib/workspace";
 import { isConfirmableLine } from "@/features/fulfillment/pick-line-lifecycle";
+import { CodeText } from "@/components/shared/CodeText";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 
 import { LINK, MONO } from "../primitives";
 import { usePickLineHeaderFilters } from "./PickLineHeaderFilters";
@@ -96,8 +98,12 @@ export function PickLinesTable({
       header: COL.skuLot,
       cell: (line) => (
         <>
-          <span className={MONO}>{line.sku}</span>
-          {line.lotNumber && <span className={NOTE}>{L.lot(line.lotNumber)}</span>}
+          <span className={CELL.sku}>{line.sku}</span>
+          {line.lotNumber && (
+            <span className={NOTE}>
+              <CodeText>{L.lot(line.lotNumber)}</CodeText>
+            </span>
+          )}
         </>
       ),
     },
@@ -107,7 +113,8 @@ export function PickLinesTable({
             key: "short",
             header: L.shortColumn,
             align: "right",
-            cell: (line) => line.shortQty || "—",
+            cell: (line) =>
+              line.shortQty ? <span className={CELL.number}>{line.shortQty}</span> : <EmptyCell />,
           } satisfies ColumnDef<PickLine>,
         ]
       : []),
@@ -132,8 +139,8 @@ export function PickLinesTable({
       columns={withHeaderFilters(columns, headerFilters)}
       emptyState={emptyState}
       rowKey={(line) => line.lineId}
-      caption={L.sectionTitle}
-      selectable={canSelect}
+      label={L.sectionTitle}
+      selectable={canSelect && lines.some(isConfirmableLine)}
       canSelectRow={isConfirmableLine}
       selectedKeys={new Set(selectedIds)}
       onSelectionChange={onSelectionChange}

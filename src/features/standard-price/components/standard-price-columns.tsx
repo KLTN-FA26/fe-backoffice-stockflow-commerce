@@ -4,12 +4,12 @@ import { STANDARD_PRICE_UI_LABELS } from "@/constants";
 import { formatDecimalMoney, formatNumber } from "@/lib/format";
 import { tiersAscending } from "@/lib/pricing/price-tiers";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { StandardPrice } from "../schemas";
 
 const L = STANDARD_PRICE_UI_LABELS;
-const MONO = "font-[family-name:var(--font-mono)]";
 
 /** VND nguyên từ chuỗi chữ số — `Intl` định dạng thẳng chuỗi, không qua số thực. */
 export const vnd = (digits: string) => formatDecimalMoney(digits, "VND", 0);
@@ -23,25 +23,25 @@ export const STANDARD_PRICE_COLUMNS: ColumnDef<StandardPrice>[] = [
     header: L.field.sku,
     sortable: true,
     compare: (a, b) => byText(a.sku, b.sku),
-    cell: (p) => <span className={MONO}>{p.sku}</span>,
+    cell: (p) => <span className={CELL.sku}>{p.sku}</span>,
   },
   {
     key: "product",
     header: L.field.product,
     sortable: true,
     compare: (a, b) => byText(a.productName ?? "", b.productName ?? ""),
-    cell: (p) => <span>{p.productName ?? L.table.unnamed}</span>,
+    cell: (p) => <span className={CELL.text}>{p.productName ?? L.table.unnamed}</span>,
   },
   {
     key: "variant",
     header: L.field.variant,
-    cell: (p) => <span className="text-ink-secondary">{p.variantName ?? L.table.unnamed}</span>,
+    cell: (p) => <span className={CELL.text}>{p.variantName ?? L.table.unnamed}</span>,
   },
   {
     key: "tiers",
     header: L.field.tiers,
     cell: (p) => (
-      <ul className="space-y-0.5 text-xs tabular-nums">
+      <ul className={`space-y-0.5 ${CELL.name} tabular-nums`}>
         {tiersAscending(p.tiers).map((tier) => (
           <li key={tier.minQuantity}>
             {L.table.tierLine(formatNumber(tier.minQuantity), vnd(tier.unitPrice))}
@@ -53,7 +53,7 @@ export const STANDARD_PRICE_COLUMNS: ColumnDef<StandardPrice>[] = [
   {
     key: "note",
     header: L.field.note,
-    cell: (p) => <span className="text-ink-secondary line-clamp-2">{p.note ?? "—"}</span>,
+    cell: (p) => <span className={`${CELL.text} line-clamp-2`}>{p.note ?? "—"}</span>,
   },
 ];
 

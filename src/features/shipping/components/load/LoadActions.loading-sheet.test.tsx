@@ -31,6 +31,7 @@ const VIEW = { name: LOAD_PLAN_PRINT_LABELS.pdfView };
 const rendered = (load = ftlLoad({ loadPlanId: "lp-1", vehicleSeq: 2 })) =>
   renderWithProviders(
     <LoadActions
+      step={null}
       load={load}
       actions={[]}
       onHandover={() => {}}

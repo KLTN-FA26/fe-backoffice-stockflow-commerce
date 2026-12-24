@@ -31,6 +31,8 @@ export {
   formatRatePercent,
 } from "./number";
 export { formatDeliveryWindow, formatDesiredDelivery, isSingleDayWindow } from "./delivery-window";
+export { shortInstallmentName } from "./installment-name";
+export { formatPhone } from "./phone";
 export {
   addDaysIso,
   caretAfterDigits,

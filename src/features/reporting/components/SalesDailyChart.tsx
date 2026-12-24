@@ -86,7 +86,10 @@ export default function SalesDailyChart({ rows }: { rows: readonly SalesDaily[] 
               );
             }}
           />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend
+            wrapperStyle={{ fontSize: 12 }}
+            formatter={(name: string) => <span className="text-ink-secondary">{name}</span>}
+          />
           <Bar
             yAxisId="revenue"
             dataKey="revenue"

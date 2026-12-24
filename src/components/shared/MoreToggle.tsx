@@ -34,7 +34,7 @@ export function MoreToggle({
       aria-controls={controls}
       onClick={() => onOpenChange(!open)}
       className={cn(
-        "text-accent hover:text-ink-primary focus-visible:ring-brand/30 inline-flex items-center gap-1 rounded-[var(--r-sm)] text-[0.8125rem] font-medium outline-none focus-visible:ring-2",
+        "text-accent-text hover:text-ink-primary focus-visible:ring-brand/30 inline-flex items-center gap-1 rounded-[var(--r-sm)] text-[0.8125rem] font-medium outline-none focus-visible:ring-2",
         className,
       )}
     >

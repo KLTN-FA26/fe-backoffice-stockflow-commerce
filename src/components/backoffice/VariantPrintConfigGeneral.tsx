@@ -23,7 +23,7 @@ export function VariantPrintConfigGeneral({
     <div className="min-w-0 space-y-1">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="sr-only">{`${TEXT.sku}: `}</span>
-        <span className="text-accent font-[family-name:var(--font-mono)] text-[0.9375rem] font-semibold">
+        <span className="text-ink-primary font-[family-name:var(--font-mono)] text-[0.9375rem] font-semibold">
           {variant.sku}
         </span>
         <span className="sr-only">{`${TEXT.variantStatus}: `}</span>

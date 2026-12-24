@@ -19,7 +19,7 @@ const usage = usageDto.parse(usageFixture);
 describe("selectors-admin (contract §5)", () => {
   it("vai trò nối bằng + → tên tiếng Việt; OTHER và mã lạ đọc được", () => {
     expect(usageRoleLabel("SALES_STAFF+SALES_MANAGER")).toBe(
-      "Nhân viên bán hàng + Quản lý bán hàng",
+      "Nhân viên kinh doanh + Quản lý kinh doanh",
     );
     expect(usageRoleLabel("OTHER")).toBe("Vai trò khác");
     expect(usageRoleLabel("SHIFT_LEAD")).toBe("Shift lead");

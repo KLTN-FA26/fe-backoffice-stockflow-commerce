@@ -5,10 +5,11 @@ import { useState } from "react";
 import { PAYABLE_LABELS as P } from "@/constants/labels-payment-credit";
 import { CUSTOMER_MONEY_PERMISSIONS } from "@/constants/payment";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 
 import { allowedPayableActions } from "../../credit-lifecycle";
 import { useOrderPayables } from "../../credit-queries";
-import { MoneyCell } from "../primitives";
+import { MoneyFact } from "../primitives";
 
 import { CreditConversionDialog } from "./CreditConversionDialog";
 import { PayableChoiceDialog } from "./PayableChoiceDialog";
@@ -28,9 +29,9 @@ export function RefundFigures({ owed }: { owed: Omit<OrderPayables, "payables" |
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
       {figures.map(([label, amount]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-ink-tertiary text-xs">{label}</dt>
-          <dd className="text-ink-primary">
-            <MoneyCell amount={amount} currency={owed.currency} />
+          <dt className={FACT_LABEL_CLASS}>{label}</dt>
+          <dd className={FACT_VALUE_CLASS}>
+            <MoneyFact amount={amount} currency={owed.currency} />
           </dd>
         </div>
       ))}

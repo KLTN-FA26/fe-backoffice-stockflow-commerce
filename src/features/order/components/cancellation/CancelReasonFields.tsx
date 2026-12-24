@@ -8,6 +8,7 @@ import {
   ORDER_LIMITS,
 } from "@/constants";
 import { Label } from "@/components/ui/label";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -15,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { FormFieldError, RequiredMark } from "../FormFieldError";
@@ -24,7 +26,7 @@ import type { UseFormReturn } from "react-hook-form";
 import type { AdminCancelFormValues } from "../../form-schemas";
 import type { AdminCancelOrderInput } from "../../types";
 
-const LABEL = "text-ink-secondary text-xs font-medium";
+const LABEL = FIELD_LABEL_CLASS;
 
 /** Hai ô đầu của form huỷ đơn admin: mã lý do (bắt buộc) và ghi chú (bắt buộc khi lý do là OTHER). */
 export function CancelReasonFields({
@@ -41,7 +43,9 @@ export function CancelReasonFields({
     <>
       <div className="grid gap-1.5">
         <Label htmlFor="cancel-reason-code" className={LABEL}>
-          Lý do huỷ <RequiredMark />
+          <span>
+            Lý do huỷ <RequiredMark />
+          </span>
         </Label>
         <Controller
           control={form.control}
@@ -61,7 +65,7 @@ export function CancelReasonFields({
                 aria-required="true"
                 aria-invalid={errors.reasonCode ? true : undefined}
                 aria-describedby={errors.reasonCode ? "cancel-reason-code-error" : undefined}
-                className="w-full"
+                className={FORM_SELECT_CLASS}
               >
                 <SelectValue placeholder="Chọn lý do huỷ" />
               </SelectTrigger>
@@ -79,7 +83,7 @@ export function CancelReasonFields({
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="cancel-note" className={LABEL}>
-          Ghi chú {reasonCode === "OTHER" && <RequiredMark />}
+          <span>Ghi chú {reasonCode === "OTHER" && <RequiredMark />}</span>
         </Label>
         <Textarea
           id="cancel-note"
@@ -88,6 +92,7 @@ export function CancelReasonFields({
           aria-required={reasonCode === "OTHER" || undefined}
           aria-invalid={noteError ? true : undefined}
           aria-describedby={noteError ? "cancel-note-error" : undefined}
+          className={FORM_TEXTAREA_CLASS}
           {...form.register("note")}
         />
         <FormFieldError id="cancel-note-error" message={noteError} />

@@ -40,9 +40,12 @@
   --muted: #9a9c95;
   --special: #7c5cbf;
   /* Sắc đậm của tông cho CHỮ khi buộc phải tô màu chữ (warning 2.94:1, positive 3.49:1 không đủ cho chữ):
-     warning-ink 5.43:1, positive-ink 5.40:1 trên trắng. Ưu tiên chữ màu ink + chấm/icon mang tông. */
+     warning-ink 5.43:1, positive-ink 5.40:1 trên trắng. Ưu tiên chữ màu ink + chấm/icon mang tông.
+     danger-ink: nền sáng giữ nguyên --danger (4.74:1 trên trắng), nền tối sáng hơn (8.05:1; --danger chỉ 3.98:1);
+     `text-danger` / `text-destructive` tự lấy sắc này (--text-color-* dưới đây), nền và viền vẫn là --danger. */
   --warning-ink: #9a5b00;
   --positive-ink: #157a40;
+  --danger-ink: #d23b3b;
   /* Chấm trạng thái (StatusDot): cùng tông với status ở trên nhưng tươi hơn (thang step-9 kiểu
      Radix/Vercel). Chỉ dùng cho chấm — chữ/viền/nền badge vẫn theo status gốc cho đủ tương phản.
      Warning dùng cam thay vàng #FFC53D: chấm vàng trên nền trắng chỉ ~1.6:1, dưới mức 3:1 cho UI. */
@@ -143,6 +146,7 @@
   --accent-text: #4ea6f0;
   --warning-ink: #f5a524;
   --positive-ink: #3cc47a;
+  --danger-ink: #f58b8b;
   --scene-accent: #22d3ee;
 }
 
@@ -258,6 +262,7 @@ body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"]
     --accent-text: #1565c0;
     --warning-ink: #9a5b00;
     --positive-ink: #157a40;
+    --danger-ink: #d23b3b;
   }
   [data-sonner-toaster] {
     display: none;
@@ -317,6 +322,8 @@ body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"]
   --color-warning-ink: var(--warning-ink);
   --color-positive-ink: var(--positive-ink);
   --color-danger: var(--danger);
+  --text-color-danger: var(--danger-ink);
+  --text-color-destructive: var(--danger-ink);
   --color-neutral: var(--neutral);
   --color-muted-tone: var(--muted);
   --color-special: var(--special);
@@ -408,6 +415,12 @@ body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"]
     outline-offset: 2px;
     border-radius: 2px;
   }
+  /* Ô mã (SKU, vị trí, biển số…) viết hoa và dùng chữ mono cho GIÁ TRỊ; câu gợi ý vẫn là chữ thường như mọi ô khác */
+  ::placeholder {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+    text-transform: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -452,6 +465,14 @@ body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"]
 [data-slot="input-group"],
 button[role="combobox"] {
   border-radius: var(--field-radius);
+}
+
+/*
+  Ô tick chưa chọn: viền `--input` chỉ khoảng 1.3:1 (nền tối gần như không thấy ô), dưới mức 3:1 của WCAG 1.4.11. Dùng
+  `--ink-tertiary`; đang focus, đang báo lỗi hoặc đã chọn thì giữ màu của shadcn.
+*/
+[data-slot="checkbox"][data-state="unchecked"]:not([aria-invalid="true"], :focus-visible) {
+  border-color: var(--ink-tertiary);
 }
 
 /*

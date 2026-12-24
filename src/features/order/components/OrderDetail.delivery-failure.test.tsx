@@ -89,12 +89,12 @@ const failureSection = () => screen.findByRole("region", { name: "Ca giao thất
 openOrderDetailTabInFile("delivery");
 
 describe("OrderDetail — Ca giao thất bại P7: hiển thị + gating (§5.7)", () => {
-  it("Sale + ca chờ quyết → trạng thái, hạn trả lời, nút Ghi quyết định cùng hàng mã shipment", async () => {
+  it("Sale + ca chờ quyết → trạng thái, hạn trả lời, nút Ghi quyết định cùng hàng mã lô giao", async () => {
     await renderWith(ORDER_PERMISSION_SETS.salesStaff, [openCase]);
     const section = await failureSection();
     expect(await within(section).findByText("Chờ Sale quyết định")).toBeInTheDocument();
     expect(within(section).getByText("17/12/2026")).toBeInTheDocument();
-    const header = within(section).getByText("Shipment SH-20261210-0007")
+    const header = within(section).getByText("Lô giao SH-20261210-0007")
       .parentElement as HTMLElement;
     expect(within(header).getByRole("button", { name: "Ghi quyết định" })).toBeInTheDocument();
   });
@@ -102,7 +102,7 @@ describe("OrderDetail — Ca giao thất bại P7: hiển thị + gating (§5.7)
   it("Quản lý kho (không có quyền quyết) → thấy ca, không nút nào", async () => {
     await renderWith(ORDER_PERMISSION_SETS.warehouseManager, [openCase]);
     const section = await failureSection();
-    expect(await within(section).findByText("Shipment SH-20261210-0007")).toBeInTheDocument();
+    expect(await within(section).findByText("Lô giao SH-20261210-0007")).toBeInTheDocument();
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -172,8 +172,8 @@ describe("OrderDetail — Ca giao thất bại P7: hiển thị + gating (§5.7)
     const section = await failureSection();
     await userEvent.click(await within(section).findByRole("button", { name: "Rút quyết định" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Phí giao lại 500\.000.*sẽ bị huỷ/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/thành số tiền phải trả khách/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Phí giao lại 500\.000.*bị huỷ/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/thành tiền phải trả lại khách/)).toBeInTheDocument();
   });
 });
 
@@ -316,7 +316,7 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
     expect(within(section).getByText(/Bị từ chối — ướt/)).toBeInTheDocument();
     await userEvent.click(within(section).getByRole("button", { name: "Thực hiện" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/quyết định cuối cùng/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/không đổi hướng và không huỷ được/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Thực hiện" }));
     expect(post).toHaveBeenCalledWith(
       `${DETAIL_PATH}/shortfall-cards/card-1/execution`,
@@ -349,8 +349,8 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
     expect(within(section).queryByRole("button", { name: "Huỷ bớt" })).not.toBeInTheDocument();
     await userEvent.click(within(section).getByRole("button", { name: "Chọn hướng xử lý" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/không đổi được hướng và không huỷ được/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Thống nhất hướng này với khách trước/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/không đổi hướng và không huỷ được/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Thống nhất với khách trước khi bấm/)).toBeInTheDocument();
     const submit = within(dialog).getByRole("button", { name: "Thực hiện" });
     expect(submit).toBeDisabled();
     await userEvent.click(within(dialog).getByRole("radio", { name: /Giao bù kèm đợt 2/ }));
@@ -397,8 +397,8 @@ describe("OrderDetail — Đóng phần thất lạc (Q-12, F-5)", () => {
     const card = await renderLost(ORDER_PERMISSION_SETS.salesStaff);
     await userEvent.click(within(card).getByRole("button", { name: /Đóng phần thất lạc/ }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/tiền được tính ngay/)).toBeInTheDocument();
-    await userEvent.type(within(dialog).getByLabelText(/Ghi chú/), "GHN xác nhận mất kiện");
+    expect(within(dialog).getByText(/tiền được tính lại ngay/)).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/Ghi chú/), "GHN xác nhận mất thùng");
     expect(within(dialog).getByRole("button", { name: "Đóng phần thất lạc" })).toBeDisabled();
   });
 

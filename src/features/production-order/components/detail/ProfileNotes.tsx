@@ -2,6 +2,7 @@
 
 import { PRODUCTION_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 
 import { productionReasonText } from "@/features/production-order/history-reason";
 
@@ -42,12 +43,12 @@ export function ProfileNotes({ rows }: { rows: readonly NoteRow[] }) {
   return (
     <dl
       aria-label={L.notes}
-      className="grid gap-x-6 gap-y-2 text-[0.8125rem] sm:grid-cols-[12rem_1fr]"
+      className="grid items-baseline gap-x-6 gap-y-2 sm:grid-cols-[12rem_1fr]"
     >
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
-          <dt className="text-ink-tertiary">{label}</dt>
-          <dd className="text-ink-primary whitespace-pre-line">{value}</dd>
+          <dt className={FACT_LABEL_CLASS}>{label}</dt>
+          <dd className={`${FACT_VALUE_CLASS} whitespace-pre-line`}>{value}</dd>
         </div>
       ))}
     </dl>

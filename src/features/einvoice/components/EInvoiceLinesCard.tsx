@@ -3,8 +3,8 @@
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { formatNumber, formatRatePercent } from "@/lib/format";
 import { Card } from "@/components/shared/Card";
+import { CELL } from "@/components/shared/column-helpers";
 
-import { MONO } from "./copy";
 import { MoneyCell } from "./primitives";
 
 import type { EInvoice } from "../types";
@@ -37,7 +37,7 @@ export function EInvoiceLinesCard({ invoice }: { invoice: EInvoice }) {
       <h2 className="text-ink-primary text-sm font-semibold">{D.lines}</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-[0.8125rem]">
-          <thead className="text-ink-tertiary text-left">
+          <thead className="text-ink-primary text-left text-xs">
             <tr>
               <th className="py-1 pr-2">#</th>
               <th className="py-1 pr-2">Tên hàng</th>
@@ -51,9 +51,9 @@ export function EInvoiceLinesCard({ invoice }: { invoice: EInvoice }) {
           <tbody className="divide-y divide-[var(--table-line)]">
             {invoice.lines.map((line) => (
               <tr key={line.id}>
-                <td className={`py-1.5 pr-2 ${MONO}`}>{line.lineNo}</td>
+                <td className={`py-1.5 pr-2 ${CELL.ref}`}>{line.lineNo}</td>
                 <td className="py-1.5 pr-2">
-                  <div>{line.itemName}</div>
+                  <div className={CELL.name}>{line.itemName}</div>
                   {line.sku && (
                     <div className="text-ink-tertiary font-mono text-xs">{line.sku}</div>
                   )}
@@ -61,11 +61,11 @@ export function EInvoiceLinesCard({ invoice }: { invoice: EInvoice }) {
                     <div className="text-ink-tertiary text-xs">{cartonHint(line)}</div>
                   ) : null}
                 </td>
-                <td className={`py-1.5 pr-2 text-right ${MONO}`}>
+                <td className={`py-1.5 pr-2 text-right ${CELL.name} tabular-nums`}>
                   {formatNumber(line.quantity)} {line.unit}
                 </td>
                 <td className="py-1.5 pr-2 text-right">{money(line.unitPrice)}</td>
-                <td className={`py-1.5 pr-2 text-right ${MONO}`}>{rate(line.taxRate)}</td>
+                <td className={`py-1.5 pr-2 text-right ${CELL.number}`}>{rate(line.taxRate)}</td>
                 <td className="py-1.5 pr-2 text-right">{money(line.amount)}</td>
                 <td className="py-1.5 text-right">{money(line.taxAmount)}</td>
               </tr>

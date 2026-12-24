@@ -4,7 +4,8 @@ import { waitingSince } from "@/features/design-review/selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 
-import { DESIGN_DETAIL_LABELS as L, MONO } from "../copy";
+import { DESIGN_DETAIL_LABELS as L } from "../copy";
+import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 
 import type { Design } from "@/features/design-review/types";
@@ -46,10 +47,14 @@ export function DesignOverviewPanel({ design, now }: { design: Design; now: Date
         {product || DASH}
       </ProfileFact>
       <ProfileFact label={L.sku} title={design.sku ?? undefined}>
-        {design.sku ? <span className={MONO}>{design.sku}</span> : DASH}
+        {design.sku ? <span className={FACT_CODE_CLASS}>{design.sku}</span> : DASH}
       </ProfileFact>
       <ProfileFact label={L.templateCode} title={design.templateCode ?? undefined}>
-        {design.templateCode ? <span className={MONO}>{design.templateCode}</span> : DASH}
+        {design.templateCode ? (
+          <span className={FACT_CODE_CLASS}>{design.templateCode}</span>
+        ) : (
+          DASH
+        )}
       </ProfileFact>
       <ProfileFact label={L.requestedAt}>
         {design.reviewRequestedAt ? (

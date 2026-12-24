@@ -5,10 +5,12 @@ import { Pencil } from "lucide-react";
 import { CUSTOMER_STATUS_BY_API } from "@/constants";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDateTime } from "@/lib/format/date";
+import { EmailText } from "@/components/shared/EmailText";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 import { Button } from "@/components/ui/button";
 
 import type { Customer } from "@/features/customer/types";
+import { formatPhone } from "@/lib/format";
 
 const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 const DASH = <span className="text-ink-tertiary font-normal">—</span>;
@@ -26,7 +28,7 @@ function steps(status: Customer["status"]): { steps: string[]; current: number }
 }
 
 /**
- * Khung hồ sơ khách (backoffice-erp-ui B11): vòng đời nằm ngang + "Chỉnh sửa" ở đầu khung, dưới là 4 thông số liên hệ.
+ * Khung hồ sơ khách (backoffice-erp-ui B11): vòng đời nằm ngang + "Sửa" ở đầu khung, dưới là 4 thông số liên hệ.
  * Tên, mã, trạng thái ở header; pháp lý / công nợ / lời mời / lịch sử ở tab.
  */
 export function CustomerOverviewPanel({
@@ -51,16 +53,16 @@ export function CustomerOverviewPanel({
       actions={
         onEdit ? (
           <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={onEdit}>
-            <Pencil className="size-3.5" aria-hidden /> Chỉnh sửa
+            <Pencil className="size-3.5" aria-hidden /> Sửa
           </Button>
         ) : undefined
       }
     >
       <ProfileFact label="Email" title={customer.email}>
-        {customer.email}
+        <EmailText email={customer.email} />
       </ProfileFact>
       <ProfileFact label="Điện thoại">
-        {customer.phone ? <span className={MONO}>{customer.phone}</span> : DASH}
+        {customer.phone ? formatPhone(customer.phone) : DASH}
       </ProfileFact>
       <ProfileFact label="Mã số thuế">
         {customer.taxCode ? <span className={MONO}>{customer.taxCode}</span> : DASH}

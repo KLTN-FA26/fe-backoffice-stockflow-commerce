@@ -22,7 +22,8 @@ const owned = (salesOwnerId: string, extra: Record<string, unknown> = {}) =>
   });
 /** The note under a disabled action; a refusal (BE 409) keeps the full sentence. */
 const BLOCKED = "Do Trần Văn Sales phụ trách";
-const REFUSED = "Khách này do Trần Văn Sales phụ trách. Nhờ Trần Văn Sales hoặc Sales Manager.";
+const REFUSED =
+  "Khách này do Trần Văn Sales phụ trách. Nhờ Trần Văn Sales hoặc Quản lý kinh doanh.";
 
 describe("salesOwnerAccessOf — BR-S12 strict mode (mirror of BE SalesOwnership.mayActFor)", () => {
   it("BR-S12: another Sales' customer → may not act, with the reason naming the owner", () => {
@@ -118,13 +119,13 @@ describe("salesOwnerErrorMessage — BE error codes", () => {
       salesOwnerErrorMessage(error("CUSTOMER_OWNED_BY_OTHER_SALES", "Khách này do A phụ trách.")),
     ).toBe("Khách này do A phụ trách.");
     expect(salesOwnerErrorMessage(error("CUSTOMER_OWNED_BY_OTHER_SALES"))).toBe(
-      "Khách này do Sale khác phụ trách. Nhờ người đó hoặc Sales Manager.",
+      "Khách này do Sale khác phụ trách. Nhờ người đó hoặc Quản lý kinh doanh.",
     );
   });
 
   it("BR-S05 / case 18: CUSTOMER_UNASSIGNED_CLAIM_ONLY names the owner", () => {
     expect(salesOwnerErrorMessage(error("CUSTOMER_UNASSIGNED_CLAIM_ONLY"), "A")).toBe(
-      "Khách này do A phụ trách nên không nhận được hội thoại. Nhờ A hoặc Sales Manager.",
+      "Khách này do A phụ trách nên không nhận được hội thoại. Nhờ A hoặc Quản lý kinh doanh.",
     );
   });
 

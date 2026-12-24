@@ -19,12 +19,13 @@ import { ATTRIBUTE_ACTIVE_LABEL } from "./AttributeFilterPopover";
 
 import type { AttributeListState } from "./useAttributeListState";
 
-const HIDEABLE = ATTRIBUTE_COLUMNS.filter((column) => column !== "actions");
+/** Mã mở thuộc tính nên luôn hiện. */
+const LOCKED: readonly AttributeColumnKey[] = ["code"];
 
 /**
  * Hàng tìm kiếm + thanh cấu hình kiểu Vercel (`controlsIn="summary"`) của danh sách thuộc tính: nút
  * "Bộ lọc" (Loại, Trạng thái — chọn một vì BE nhận một giá trị, bấm lại để bỏ) và "Ẩn hiện cột"
- * (cột "Thao tác" luôn hiện), các viên lọc đang dùng và "Đặt lại".
+ * (cột Mã luôn hiện), các viên lọc đang dùng và "Đặt lại".
  */
 export function AttributeListToolbar({
   state,
@@ -35,8 +36,8 @@ export function AttributeListToolbar({
   columns: readonly AttributeColumnKey[];
   onColumnsChange: (columns: AttributeColumnKey[]) => void;
 }) {
-  const visibleCount = columns.filter((column) => column !== "actions").length;
-  const hasColumnConfig = visibleCount !== HIDEABLE.length;
+  const visibleCount = columns.length;
+  const hasColumnConfig = visibleCount !== ATTRIBUTE_COLUMNS.length;
   const summaryItems: ListSummaryItem[] = [
     {
       label: "Loại",
@@ -75,7 +76,7 @@ export function AttributeListToolbar({
     },
     {
       label: "Cột hiển thị",
-      value: `${visibleCount}/${HIDEABLE.length}`,
+      value: `${visibleCount}/${ATTRIBUTE_COLUMNS.length}`,
       active: hasColumnConfig,
       onClear: () => onColumnsChange([...ATTRIBUTE_COLUMNS]),
     },
@@ -86,17 +87,17 @@ export function AttributeListToolbar({
     <ListToolbar
       search={state.q}
       onSearchChange={(value) => void state.setQ(value || null)}
-      searchPlaceholder="Tìm theo mã hoặc tên…"
-      columnOptions={HIDEABLE.map((column) => ({
+      searchPlaceholder="Tìm theo mã hoặc tên"
+      columnOptions={ATTRIBUTE_COLUMNS.map((column) => ({
         label: ATTRIBUTE_COLUMN_LABELS[column],
         value: column,
       }))}
       selectedColumns={[...columns]}
       defaultColumns={[...ATTRIBUTE_COLUMNS]}
-      lockedColumns={["actions"]}
+      lockedColumns={[...LOCKED]}
       visibleColumnCount={visibleCount}
       onToggleColumn={(column) =>
-        column !== "actions" &&
+        !LOCKED.includes(column) &&
         onColumnsChange(
           columns.includes(column)
             ? columns.filter((item) => item !== column)

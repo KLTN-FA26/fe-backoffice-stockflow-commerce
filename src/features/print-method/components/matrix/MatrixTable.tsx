@@ -67,13 +67,13 @@ export function MatrixTable({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-[0.8125rem]">
-            <thead className="bg-bg-subtle text-ink-primary">
+            <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
               <tr>
-                <th scope="col" className="px-3 py-2 text-left font-semibold">
+                <th scope="col" className="px-3 py-2 font-semibold">
                   {M.colType}
                 </th>
                 {PRINT_LAYOUTS.map((layout) => (
-                  <th key={layout} scope="col" className="px-3 py-2 text-left font-semibold">
+                  <th key={layout} scope="col" className="px-3 py-2 font-semibold">
                     {PRINT_LAYOUT_LABELS[layout]}
                   </th>
                 ))}

@@ -33,6 +33,7 @@ export function progressHeaderFilters(
         <div className="px-1 pt-1">
           <CustomerPicker
             mode="filter"
+            labelHidden
             idPrefix="order-progress-customer"
             value={filters.customerId}
             onChange={filters.setCustomerId}

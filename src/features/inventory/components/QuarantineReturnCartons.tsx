@@ -95,7 +95,7 @@ export function QuarantineReturnCartons({
         data={entry.cartons}
         columns={returnCartonColumns(onOpen)}
         rowKey={(carton) => carton.lpn}
-        caption={S.caption}
+        label={S.caption}
         onRowClick={(carton) => onOpen(carton.lpn)}
       />
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { cn } from "cn";
@@ -31,24 +32,31 @@ export function HeaderActions({ children }: { children: ReactNode }) {
  * Nút "Tạo mới" trên thanh breadcrumb — kiểu Vercel "Create New": nút ghost, dấu + và chữ "Tạo mới",
  * không nền đậm. Nút ở chỗ này của mọi trang luôn là tạo mới nên chữ không cần nói tạo gì; `tooltip`
  * (Tooltip shadcn, như sidebar) nói rõ tạo gì hoặc vì sao bị khoá. Nhận mọi prop của `Button` (dùng
- * được với `DialogTrigger asChild`).
+ * được với `DialogTrigger asChild`); trang tạo riêng thì truyền `href` để nút là link thật.
  */
 export function HeaderCreateButton({
   className,
   children = "Tạo mới",
   tooltip,
+  href,
   ...props
-}: ComponentProps<typeof Button> & { tooltip?: ReactNode }) {
+}: ComponentProps<typeof Button> & { tooltip?: ReactNode; href?: string }) {
+  const content = (
+    <>
+      <Plus className="size-4" aria-hidden />
+      {children}
+    </>
+  );
   const button = (
     <Button
-      type="button"
+      type={href ? undefined : "button"}
       variant="ghost"
       size="sm"
       className={cn("text-ink-primary gap-2 font-medium", className)}
       {...props}
+      {...(href ? { asChild: true } : {})}
     >
-      <Plus className="size-4" aria-hidden />
-      {children}
+      {href ? <Link href={href}>{content}</Link> : content}
     </Button>
   );
   if (!tooltip) return button;

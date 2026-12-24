@@ -7,7 +7,7 @@ import { EINVOICE_LIMITS, EINVOICE_ROUTES, MANUAL_CORRECTION_BASES } from "@/con
 import { CORRECTION_BASIS_LABELS } from "@/constants/labels-einvoice";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
   SelectContent,
@@ -31,9 +31,9 @@ type Mode = "adjust" | "replace";
 
 const INTRO: Record<Mode, string> = {
   adjust:
-    "Lập nháp hoá đơn điều chỉnh tham chiếu hoá đơn gốc (TT 91/2026 Điều 10). Trả hàng và chiết khấu chỉ điều chỉnh giảm (số âm). Điều chỉnh vì sai sót cần văn bản thoả thuận với bên mua trước khi phát hành.",
+    "Trả hàng và chiết khấu chỉ nhận số âm. Sửa sai sót thì cần văn bản thoả thuận với bên mua trước khi phát hành.",
   replace:
-    "Lập nháp hoá đơn thay thế ghi lại toàn bộ nội dung; hoá đơn gốc hết hiệu lực khi hoá đơn thay thế được phát hành. Mỗi hoá đơn chỉ thay thế một lần và không thay thế được hoá đơn đã điều chỉnh.",
+    "Hoá đơn gốc hết hiệu lực khi hoá đơn thay thế được phát hành. Mỗi hoá đơn chỉ thay thế được một lần.",
 };
 
 function CorrectionForm({
@@ -98,7 +98,7 @@ function CorrectionForm({
       {mode === "adjust" && (
         <FormField id="correction-basis" label="Căn cứ điều chỉnh" required>
           <Select value={basis} onValueChange={(value) => setBasis(value as ManualCorrectionBasis)}>
-            <SelectTrigger id="correction-basis">
+            <SelectTrigger id="correction-basis" className={FORM_SELECT_CLASS}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

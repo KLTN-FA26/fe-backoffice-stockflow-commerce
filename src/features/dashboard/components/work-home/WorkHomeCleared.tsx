@@ -6,8 +6,8 @@ export interface WorkCleared {
 }
 
 /**
- * Mọi hàng đã có số và đều 0: một nhãn ngắn trong dòng đầu trang (trước phạm vi đếm) — KHÔNG thay lưới thẻ; các thẻ vẫn
- * hiện với số 0 để thấy là đã kiểm và không có việc.
+ * Mọi hàng đã có số và đều 0: một nhãn ngắn trong dòng đầu trang (trước phạm vi đếm); các hàng 0 nằm sau "N mục không có
+ * việc".
  */
 export function WorkHomeCleared({ title }: WorkCleared) {
   return (

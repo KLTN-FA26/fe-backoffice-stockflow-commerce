@@ -31,7 +31,7 @@ export function PolicyBandFields({ form, index }: PolicyBandFieldsProps) {
     );
   };
   return (
-    <div className="grid grid-cols-5 gap-(--space-sm)">
+    <div className="grid grid-cols-5 gap-3">
       {field("code", L.code)}
       {field("toKm", L.toKm)}
       {field("dropFee", L.dropFee)}

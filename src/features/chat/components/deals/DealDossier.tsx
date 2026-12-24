@@ -52,6 +52,17 @@ function invoiceNumber(invoice: ChatDeal["invoices"][number]): string {
   return `${invoice.symbol}-${String(invoice.invoiceNumber).padStart(7, "0")}`;
 }
 
+/** Short facts side by side; in the narrow panel one that does not fit takes its own line. */
+function Facts({ items }: { items: readonly (string | null | undefined)[] }) {
+  return (
+    <span className="flex flex-wrap gap-x-2">
+      {items.filter(Boolean).map((item) => (
+        <span key={item}>{item}</span>
+      ))}
+    </span>
+  );
+}
+
 function Row({
   label,
   children,
@@ -68,9 +79,10 @@ function Row({
     <li className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-2 py-1">
       <span className="text-ink-tertiary text-xs">{label}</span>
       <div className="min-w-0">
-        <div className="flex min-w-0 items-baseline justify-between gap-2">
+        {/* A number is read whole: when the state beside it is too long, the state takes its own line. */}
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2">
           <span className="min-w-0 truncate">{children}</span>
-          {meta && <span className="text-ink-tertiary shrink-0 text-xs tabular-nums">{meta}</span>}
+          {meta && <span className="text-ink-tertiary min-w-0 text-xs tabular-nums">{meta}</span>}
         </div>
         {sub && <div className="text-ink-secondary text-xs">{sub}</div>}
       </div>
@@ -202,12 +214,14 @@ function DealBlock({
         {deal.order ? (
           <Row
             label={L.rows.order}
-            meta={[
-              chatStatusWord(deal.order.status),
-              formatMoney(deal.order.total, deal.order.currency),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            meta={
+              <Facts
+                items={[
+                  chatStatusWord(deal.order.status),
+                  formatMoney(deal.order.total, deal.order.currency),
+                ]}
+              />
+            }
             sub={!deal.contract && <Amendments order={extras.order} />}
           >
             <PermittedLink
@@ -313,7 +327,7 @@ function Shipping({ shipping }: { shipping: NonNullable<ChatDeal["shipping"]> })
       ? L.batch(latest.deliveryBatchSeq, shipping.deliveryBatches)
       : null;
   return (
-    <Row label={L.rows.shipping} meta={[batch, status].filter(Boolean).join(" · ")}>
+    <Row label={L.rows.shipping} meta={<Facts items={[batch, status]} />}>
       <PermittedLink
         permission={SHIPMENT_PERMISSIONS.viewPage}
         href={ADMIN_ROUTES.shipments.detail(latest.id)}
