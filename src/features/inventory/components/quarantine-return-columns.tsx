@@ -129,6 +129,18 @@ export function returnCartonColumns(
       cell: (carton) => <span className={CELL.code}>{carton.lpn}</span>,
     },
     {
+      key: "state",
+      header: L.cartonColumns.state,
+      cell: (carton) => (
+        <StatusDot
+          domain="stock"
+          status={QUARANTINE_RETURN_STATE_TONE[carton.state]}
+          label={L.stateLabels[carton.state]}
+          size="sm"
+        />
+      ),
+    },
+    {
       key: "sku",
       header: L.cartonColumns.sku,
       cell: (carton) => <span className={CELL.ref}>{carton.sku}</span>,
@@ -149,18 +161,6 @@ export function returnCartonColumns(
       key: "location",
       header: L.cartonColumns.location,
       cell: (carton) => <span className={CELL.ref}>{carton.locationCode}</span>,
-    },
-    {
-      key: "state",
-      header: L.cartonColumns.state,
-      cell: (carton) => (
-        <StatusDot
-          domain="stock"
-          status={QUARANTINE_RETURN_STATE_TONE[carton.state]}
-          label={L.stateLabels[carton.state]}
-          size="sm"
-        />
-      ),
     },
     rowActionsColumn((carton) => ({
       label: `${L.cartonColumns.action} — ${carton.lpn}`,

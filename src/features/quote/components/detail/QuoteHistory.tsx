@@ -12,6 +12,7 @@ import {
   withHeaderFilters,
 } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { quoteStatusLabel } from "../copy";
 
@@ -39,9 +40,9 @@ const actorOf = (row: QuoteTransition) => row.changedByName ?? "—";
 const COLUMNS: ColumnDef<QuoteTransition>[] = [
   {
     key: "changedAt",
-    header: "Thời gian",
+    header: "Thời điểm",
     className: "min-w-40 whitespace-nowrap",
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.changedAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.changedAt)}</span>,
   },
   {
     key: "status",
@@ -60,7 +61,7 @@ const COLUMNS: ColumnDef<QuoteTransition>[] = [
     header: "Bản",
     align: "right",
     className: "w-20",
-    cell: (row) => <span className="tabular-nums">{row.revision}</span>,
+    cell: (row) => <span className={CELL.number}>{row.revision}</span>,
   },
   {
     // BO-UX-20: ai đổi (R5-8, khi BE trả) — Sale hay khách

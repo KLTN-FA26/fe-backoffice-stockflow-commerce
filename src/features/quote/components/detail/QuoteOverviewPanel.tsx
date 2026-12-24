@@ -1,6 +1,6 @@
 "use client";
 
-import { QUOTE_STATUS_LABELS as S } from "@/constants";
+import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS, QUOTE_STATUS_LABELS as S } from "@/constants";
 import { QUOTE_DEAL_LABELS } from "@/constants/labels-quote-deal";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_PROJECT_LABELS } from "@/constants/labels-quote-project";
@@ -9,6 +9,7 @@ import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { quoteProjectLabel } from "@/features/quote/project-selectors";
 import { isExpired } from "@/features/quote/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 
 import type { Quote } from "@/features/quote/types";
@@ -91,12 +92,21 @@ export function QuoteOverviewPanel({ quote }: { quote: Quote }) {
       </ProfileFact>
       {/* HOP-DONG-API 2026-12-18 §6.7: the pricing request the quote stands on (null on old quotes). */}
       <ProfileFact label={R.number}>
-        {quote.pricingRequest
-          ? QUOTE_DEAL_LABELS.requestOf(
+        {quote.pricingRequest ? (
+          <PermittedLink
+            permission={PRICING_REQUEST_PERMISSIONS.viewPage}
+            href={ADMIN_ROUTES.pricingRequests.detail(quote.pricingRequest.id)}
+            className="text-accent-text font-mono hover:underline"
+            plainClassName="font-mono"
+          >
+            {QUOTE_DEAL_LABELS.requestOf(
               quote.pricingRequest.requestNumber,
               quote.pricingRequest.revisionNo,
-            )
-          : DASH}
+            )}
+          </PermittedLink>
+        ) : (
+          DASH
+        )}
       </ProfileFact>
       {/* Two cells: with the six above the frame's last row is full (no grey gap). The address the customer sees and accepts — the snapshot, kept when the book entry is deleted. */}
       <ProfileFact label={R.address} span={2}>

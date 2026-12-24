@@ -24,7 +24,7 @@ export function draftNeedsPriceApproval(quote: Quote): boolean {
  */
 export function quoteNextStep(quote: Quote, canApprovePrice = false): string {
   const expired = quote.status === "SENT" && isExpired(quote.validUntil);
-  if (expired) return "Đã quá hạn hiệu lực — khách không chấp nhận được nữa. Lập báo giá mới.";
+  if (expired) return "Đã quá hạn hiệu lực — khách không chấp nhận được nữa. Xin giá mới.";
   if (quote.status === "DRAFT" && quote.priceReviewPending)
     return canApprovePrice
       ? QUOTE_PRICE_REVIEW_LABELS.nextStep.pendingApprover
@@ -45,8 +45,8 @@ export function quoteNextStep(quote: Quote, canApprovePrice = false): string {
     case "CONVERTED":
       return "Đã tạo đơn — lập hợp đồng ở trang đơn.";
     case "EXPIRED":
-      return "Báo giá hết hiệu lực. Lập báo giá mới nếu khách vẫn cần.";
+      return "Báo giá hết hiệu lực. Xin giá mới nếu khách vẫn cần.";
     case "CANCELLED":
-      return "Báo giá đã huỷ. Lập báo giá mới nếu khách vẫn cần.";
+      return "Báo giá đã huỷ. Xin giá mới nếu khách vẫn cần.";
   }
 }

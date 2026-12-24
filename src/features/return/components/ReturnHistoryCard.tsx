@@ -3,6 +3,7 @@
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_API_STATUSES } from "@/constants/returns";
 import { Card } from "@/components/shared/Card";
+import { CodeText } from "@/components/shared/CodeText";
 
 import { historyReasonText } from "../selectors";
 
@@ -32,7 +33,9 @@ export function ReturnHistoryCard({ history }: { history: readonly ReturnHistory
               <When iso={entry.occurredAt} />
               {isStatus(entry.to) ? <ReturnStatusDot status={entry.to} /> : <span>{entry.to}</span>}
               {entry.reason && (
-                <span className="text-ink-secondary">{historyReasonText(entry.reason)}</span>
+                <span className="text-ink-secondary">
+                  <CodeText>{historyReasonText(entry.reason)}</CodeText>
+                </span>
               )}
               {entry.actorName && (
                 <span className="text-ink-tertiary">{D.historyActor(entry.actorName)}</span>

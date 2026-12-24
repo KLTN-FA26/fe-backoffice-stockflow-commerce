@@ -8,10 +8,10 @@ import { PAYMENT_REFUND_PERMISSIONS, REPORTING_FINANCE_PERMISSIONS } from "@/con
 
 import { formatClock, formatDate } from "@/lib/format/date";
 
-import { FullMoney, MONO } from "@/features/reporting";
+import { FullMoney } from "@/features/reporting";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import { CELL, LabelledCode, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
-import { StatusTag } from "@/components/shared/StatusTag";
 
 import { matchPill } from "../selectors";
 
@@ -26,7 +26,9 @@ const WRAPPED_MONO =
 const L = BANK_LEDGER_LABELS.table;
 const C = L.columns;
 const DASH = "—";
-const LINK = "text-accent-text hover:underline";
+const LINK = "text-accent-text font-medium hover:underline";
+/** Chứng từ dưới tên khách: dòng phụ 12px để cả mã nằm trên một dòng. */
+const DOC_LINK = `${LINK} text-xs`;
 
 /** "Khách · chứng từ": khách (sang công nợ), phiếu thu (sang phiếu), phiếu hoàn (sang Hoàn tiền), số đơn. */
 function PartyCell({ row }: { row: BankLedgerRow }) {
@@ -37,7 +39,7 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
         key="customer"
         permission={REPORTING_FINANCE_PERMISSIONS.viewPage}
         href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
-        className={`${LINK} font-medium`}
+        className={LINK}
         plainClassName="font-medium"
         onClick={(event) => event.stopPropagation()}
       >
@@ -56,11 +58,11 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
         key="receipt"
         permission={PAYMENT_RECEIPT_PERMISSIONS.viewPage}
         href={PAYMENT_ROUTES.receipts.detail(row.receiptId)}
-        className={`${MONO} ${LINK}`}
-        plainClassName={MONO}
+        className={DOC_LINK}
+        plainClassName="text-xs"
         onClick={(event) => event.stopPropagation()}
       >
-        {L.receiptOf(row.receiptReference)}
+        <LabelledCode label={L.receipt} code={row.receiptReference} />
       </PermittedLink>,
     );
   if (row.refundReference)
@@ -69,28 +71,30 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
         key="refund"
         permission={PAYMENT_REFUND_PERMISSIONS.viewPage}
         href={PAYMENT_ROUTES.refunds.list}
-        className={`${MONO} ${LINK}`}
-        plainClassName={MONO}
+        className={DOC_LINK}
+        plainClassName="text-xs"
         onClick={(event) => event.stopPropagation()}
       >
-        {L.refundOf(row.refundReference)}
+        <LabelledCode label={L.refund} code={row.refundReference} />
       </PermittedLink>,
     );
   if (row.orderNumber)
     lines.push(
-      <span key="order" className={`${MONO} text-ink-secondary`}>
-        {L.orderOf(row.orderNumber)}
+      <span key="order" className="text-ink-secondary text-xs">
+        <LabelledCode label={L.order} code={row.orderNumber} />
       </span>,
     );
   if (lines.length === 0) return <span className="text-ink-tertiary">{DASH}</span>;
   return (
-    <span className="flex max-w-40 flex-col gap-0.5 break-words whitespace-normal">{lines}</span>
+    <span className="flex max-w-44 flex-col gap-0.5 text-[0.8125rem] break-words whitespace-normal">
+      {lines}
+    </span>
   );
 }
 
 /**
  * Cột của bảng từng giao dịch (mới nhất trước, đúng thứ tự BE). Vào / Ra là số đầy đủ canh phải; mỗi dòng mở được chi tiết
- * giao dịch ngân hàng (dữ liệu SePay + JSON gốc). Dòng tiền ra chưa khớp có thêm "Đánh dấu bỏ qua" trong menu "⋯".
+ * giao dịch ngân hàng (dữ liệu SePay + JSON gốc). Dòng tiền ra chưa khớp có thêm "Bỏ qua" trong menu "⋯".
  */
 export function buildLedgerColumns(options: {
   canIgnore: boolean;
@@ -104,7 +108,7 @@ export function buildLedgerColumns(options: {
         <Link
           href={BANK_TRANSACTION_ROUTES.detail(row.id)}
           onClick={(event) => event.stopPropagation()}
-          className={`${MONO} ${LINK} flex flex-col font-medium`}
+          className={`${LINK} flex flex-col whitespace-nowrap tabular-nums`}
         >
           {/* Date over time: one line made this the widest text column after the content */}
           <span>{formatDate(row.transactionAt)}</span>
@@ -115,11 +119,20 @@ export function buildLedgerColumns(options: {
     {
       key: "providerId",
       header: C.providerId,
-      cell: (row) => <span className={MONO}>{row.providerTransactionId ?? DASH}</span>,
+      cell: (row) => <span className={CELL.ref}>{row.providerTransactionId ?? DASH}</span>,
+    },
+    {
+      key: "match",
+      header: C.match,
+      cell: (row) => {
+        const pill = matchPill(row.match);
+        return <ToneDot tone={pill.tone} label={pill.label} />;
+      },
     },
     {
       key: "content",
       header: C.content,
+      wrapHeader: true,
       className: "min-w-36 max-w-44 whitespace-normal",
       cell: (row) => <span className={WRAPPED_MONO}>{row.content ?? DASH}</span>,
     },
@@ -129,10 +142,13 @@ export function buildLedgerColumns(options: {
       wrapHeader: true,
       className: "min-w-28 max-w-32 whitespace-normal",
       cell: (row) => {
-        const text = [row.gateway, row.bankReference].filter(Boolean).join(" · ");
+        if (!row.gateway && !row.bankReference) return <span className={CELL.empty}>{DASH}</span>;
         return (
-          <span className="text-ink-secondary block max-w-32 text-[0.8125rem] break-words">
-            {text || DASH}
+          <span className="flex flex-col gap-0.5">
+            {row.gateway && <span className={CELL.text}>{row.gateway}</span>}
+            {row.bankReference && (
+              <span className={`${CELL.sub} font-mono whitespace-nowrap`}>{row.bankReference}</span>
+            )}
           </span>
         );
       },
@@ -140,7 +156,7 @@ export function buildLedgerColumns(options: {
     {
       key: "party",
       header: C.party,
-      className: "min-w-36 max-w-40 whitespace-normal break-words",
+      className: "min-w-40 max-w-44 whitespace-normal break-words",
       cell: (row) => <PartyCell row={row} />,
     },
     {
@@ -169,14 +185,6 @@ export function buildLedgerColumns(options: {
         ) : (
           <FullMoney amount={row.balance} />
         ),
-    },
-    {
-      key: "match",
-      header: C.match,
-      cell: (row) => {
-        const pill = matchPill(row.match);
-        return <StatusTag tone={pill.tone}>{pill.label}</StatusTag>;
-      },
     },
     rowActionsColumn<BankLedgerRow>((row) => {
       const actions: RowAction[] = [

@@ -100,7 +100,7 @@ export function usePickWalkArea({
     <>
       {canConfirm && <WalkLpnScan scan={lpnScan} disabled={!!scan.active} />}
       {canConfirm && scan.lastDone && (
-        <p role="status" className="text-positive flex items-center gap-1.5 text-[0.8125rem]">
+        <p role="status" className="text-positive-ink flex items-center gap-1.5 text-[0.8125rem]">
           <CheckCircle2 className="size-4" /> {scan.lastDone}
         </p>
       )}

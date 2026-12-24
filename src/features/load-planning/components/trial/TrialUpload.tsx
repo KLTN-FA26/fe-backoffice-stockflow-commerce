@@ -63,7 +63,7 @@ export function TrialUpload({ onPick, reading, fileName, error }: TrialUploadPro
           aria-expanded={guideOpen}
           aria-controls={guideId}
           onClick={() => setGuideOpen((open) => !open)}
-          className="text-accent hover:text-ink-primary focus-visible:ring-brand/30 inline-flex items-center gap-1 rounded-[var(--r-sm)] px-1 text-[0.8125rem] font-medium outline-none focus-visible:ring-2"
+          className="text-accent-text hover:text-ink-primary focus-visible:ring-brand/30 inline-flex items-center gap-1 rounded-[var(--r-sm)] px-1 text-[0.8125rem] font-medium outline-none focus-visible:ring-2"
         >
           {TRIAL_LABELS.guide.title}
           <GuideIcon className="size-3.5" aria-hidden />

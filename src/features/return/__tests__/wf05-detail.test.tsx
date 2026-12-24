@@ -116,7 +116,7 @@ describe("TH-3 — goods back in parcels", () => {
     await user.type(within(dialog).getByRole("textbox"), "Khách đổi ý");
     await user.click(within(dialog).getByRole("button", { name: "Rút yêu cầu" }));
     expect(
-      await within(dialog).findByText(/Đã có kiện hàng của yêu cầu này về kho nên không rút được/),
+      await within(dialog).findByText(/Đã có thùng hàng của yêu cầu này về kho nên không rút được/),
     ).toBeInTheDocument();
   });
 });

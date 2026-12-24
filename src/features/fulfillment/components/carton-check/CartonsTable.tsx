@@ -13,7 +13,7 @@ import type { Carton, CartonCheckSession } from "@/features/fulfillment/carton-c
 
 const L = UI_LABELS.cartonCheck.cartons;
 // Tiêu đề không bẻ dòng ("Dài × rộng × cao" không còn bị xếp dọc từng chữ)
-const TH = "text-ink-secondary px-2 py-2 text-xs font-medium whitespace-nowrap";
+const TH = "px-2 py-2 font-semibold whitespace-nowrap";
 const TEXT_COLUMNS = [L.colLpn, L.colSku];
 
 /** Bảng thùng của phiên; thao tác mỗi dòng theo `cartonActions` (trạng thái thùng + bảng chuyển trạng thái + quyền). */
@@ -47,10 +47,10 @@ export function CartonsTable({
     L.colActions,
   ];
   return (
-    <ScrollShadowBox className="bg-bg-surface">
+    <ScrollShadowBox>
       <table className="w-full">
         <caption className="sr-only">{L.title}</caption>
-        <thead className="bg-bg-subtle border-border-default border-b">
+        <thead className="text-ink-primary bg-bg-subtle border-border-default border-b text-left text-xs">
           <tr>
             {TEXT_COLUMNS.map((header) => (
               <th key={header} scope="col" className={`${TH} text-left`}>

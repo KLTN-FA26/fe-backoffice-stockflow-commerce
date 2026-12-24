@@ -5,7 +5,8 @@ import { useWatch } from "react-hook-form";
 
 import { ADDRESS_CHANGE_LABELS as L } from "@/constants/labels-address-change";
 import { WINDOW_CHANGE_LABELS } from "@/constants";
-import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FIELD_LABEL_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { beginAddressEvidenceUpload } from "../../address-change-api";
@@ -64,10 +65,11 @@ export function AddressChangeConsentFields({
           rows={2}
           maxLength={1000}
           placeholder={L.note.placeholder}
+          className={FORM_TEXTAREA_CLASS}
         />
       </FormField>
       <fieldset className="border-border-default space-y-3 rounded-[var(--r-sm)] border p-3">
-        <legend className="text-ink-secondary px-1 text-xs font-medium">
+        <legend className={`${FIELD_LABEL_CLASS} px-1`}>
           {L.evidence.label} <RequiredMark />
         </legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -97,10 +99,7 @@ export function AddressChangeConsentFields({
           </>
         ) : (
           <div className="grid gap-1.5">
-            <label
-              htmlFor="address-evidence-message"
-              className="text-ink-secondary text-xs font-medium"
-            >
+            <label htmlFor="address-evidence-message" className={FIELD_LABEL_CLASS}>
               {L.evidence.messageLabel}
             </label>
             <ConsentMessagePicker

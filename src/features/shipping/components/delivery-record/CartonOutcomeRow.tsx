@@ -11,9 +11,9 @@ import {
   DELIVERY_RECORD_LIMITS as LIM,
 } from "@/constants";
 import { fieldA11y, FORM_INPUT_CLASS } from "@/components/shared/FormField";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Input } from "@/components/ui/input";
 
-import { ChoiceGroup } from "../ftl/ChoiceGroup";
 import { FieldError, MONO } from "../primitives";
 import { UploadIdsField } from "./UploadIdsField";
 
@@ -54,7 +54,7 @@ export function CartonOutcomeRow({
           </p>
         </div>
         {!refusedAll && (
-          <ChoiceGroup
+          <SegmentedControl
             label={`${carton.labelCode} — ${D.cartons}`}
             value={outcome}
             onChange={(next) =>
@@ -70,7 +70,7 @@ export function CartonOutcomeRow({
       {outcome === "REFUSED" && (
         <>
           <div>
-            <ChoiceGroup
+            <SegmentedControl
               label={`${carton.labelCode} — ${D.refusalReason}`}
               value={refusalReason}
               onChange={(next) =>

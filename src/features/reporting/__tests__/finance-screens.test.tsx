@@ -98,7 +98,8 @@ describe("Tổng quan tài chính", () => {
     expect(open).toHaveTextContent(/242\.700\.000\s?₫/);
     expect(open).not.toHaveTextContent(/\btr\b/);
     expect(open.getAttribute("href")).toBe("/admin/reports/finance/installments?set=OPEN");
-    expect(hrefOf(/Công nợ quá hạn \(không gồm khi ký\)/)).toBe(
+    expect(screen.getByText("Không gồm khi ký")).toBeInTheDocument();
+    expect(hrefOf(/^Công nợ quá hạn/)).toBe(
       "/admin/reports/finance/installments?set=OVERDUE_RECEIVABLE",
     );
     expect(query(hrefOf(/^Đã thu trong kỳ/))).toEqual({
@@ -130,7 +131,7 @@ describe("Tổng quan tài chính", () => {
     renderScreen(<FinanceOverviewView />);
     await screen.findByRole("link", { name: /Phải thu còn lại/ });
     expect(api.calls("/reports/finance/overview")[0]).toEqual({ from: MONTH_START, to: TODAY });
-    await userEvent.click(screen.getByRole("button", { name: "Tuần này" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Tuần này" }));
     await waitFor(() =>
       expect(api.calls("/reports/finance/overview").at(-1)).toEqual({
         from: startOfWeek(TODAY),
@@ -246,7 +247,8 @@ describe("Tổng quan tài chính", () => {
   it("thiếu reporting-finance:READ: trang bị chặn và KHÔNG gọi /reports/finance/overview", async () => {
     const api = mockFinanceApi(["reporting-finance:VIEW_PAGE"], overviewRoutes);
     renderScreen(<FinanceOverviewView />);
-    expect(await screen.findByText(/reporting-finance:READ/)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/reporting-finance:READ/)).not.toBeInTheDocument();
     expect(api.calls("/reports/finance/overview")).toHaveLength(0);
   });
 
@@ -340,7 +342,7 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     ).toMatchObject({ status: "RECORDED", receivedTo: TODAY });
   });
 
-  it("BE #646 gửi thêm: Dự kiến 30 ngày · Cần đòi 'x đến hạn (y quá hạn)' · DSO, mỗi ô xuống đúng tập đợt của nó", async () => {
+  it("BE #646 gửi thêm dueNext30 / dueOrOverdue / dso: trang chủ vẫn đúng bốn ô (chủ dự án duyệt 23/12)", async () => {
     const added = {
       ...OVERVIEW,
       dueNext30: { amount: 2_400_000_000, items: 9, customers: 5, days: 30 },
@@ -350,31 +352,8 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     mockFinanceApi(GRANTS, { ...homeRoutes, "/reports/finance/overview": () => added });
     renderScreen(<FinanceHomeBlocks />);
     const section = await screen.findByRole("region", { name: "Tiền cần theo dõi" });
-    expect(within(section).getAllByRole("link")).toHaveLength(7);
-    const expected = within(section).getByRole("link", { name: /^Dự kiến 30 ngày/ });
-    expect(expected).toHaveTextContent("2,4 tỷ");
-    expect(expected.getAttribute("href")).toBe("/admin/reports/finance/installments?set=DUE_30");
-    const due = within(section).getByRole("link", { name: /^Cần đòi/ });
-    // x = dueOrOverdue.items, y = overdue.items (mọi đợt quá hạn đều nằm trong x)
-    expect(due).toHaveTextContent(`14 đến hạn (${OVERVIEW.overdue.items} quá hạn)`);
-    expect(due.getAttribute("href")).toBe("/admin/reports/finance/installments?set=DUE_OR_OVERDUE");
-    const dso = within(section).getByRole("link", { name: /^DSO/ });
-    expect(dso).toHaveTextContent("42,5 ngày");
-    expect(dso.getAttribute("href")).toBe("/admin/reports/finance/installments?set=OPEN");
-  });
-
-  it("DSO không tính được (kỳ không tới hôm nay / kỳ không tạo nợ): '—', không bao giờ 0", async () => {
-    const added = {
-      ...OVERVIEW,
-      dueNext30: { amount: 0, items: 0, customers: 0, days: 30 },
-      dueOrOverdue: { amount: 0, items: 0, customers: 0 },
-      dso: { days: null, raised: { amount: 0, count: 0 }, periodDays: 5 },
-    };
-    mockFinanceApi(GRANTS, { ...homeRoutes, "/reports/finance/overview": () => added });
-    renderScreen(<FinanceHomeBlocks />);
-    const dso = await screen.findByRole("link", { name: /^DSO/ });
-    expect(dso).toHaveTextContent("—");
-    expect(dso).not.toHaveTextContent("0 ngày");
+    expect(within(section).getAllByRole("link")).toHaveLength(4);
+    expect(within(section).queryByText(/Dự kiến 30 ngày|Cần đòi|DSO/)).not.toBeInTheDocument();
   });
 
   it("Cần xử lý hôm nay: tiền về chưa gán · đợt quá hạn nhất (tối đa 3) · hoá đơn bị từ chối", async () => {
@@ -391,8 +370,10 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     });
     expect(api.calls("/bank-transactions")[0]).toMatchObject({ status: "RECEIVED,NEEDS_REVIEW" });
     expect(api.calls("/einvoices")[0]).toMatchObject({ status: "REJECTED" });
-    await userEvent.click(within(block).getByText("Tiền về chưa gán đợt"));
-    expect(nav.push).toHaveBeenCalledWith("/admin/payment/bank-transactions/b-1");
+    expect(within(block).getByRole("link", { name: /^Tiền về chưa gán đợt/ })).toHaveAttribute(
+      "href",
+      "/admin/payment/bank-transactions/b-1",
+    );
   });
 
   it("không có việc nào: 'Không có việc cần xử lý'", async () => {
@@ -506,7 +487,8 @@ describe("Thanh toán theo hợp đồng", () => {
   it("thiếu reporting-finance:READ: không gọi BE", async () => {
     const api = mockFinanceApi(["reporting-finance:VIEW_PAGE"], routes);
     renderScreen(<ContractPaymentsView />);
-    expect(await screen.findByText(/reporting-finance:READ/)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/reporting-finance:READ/)).not.toBeInTheDocument();
     expect(api.calls("/reports/finance/contracts")).toHaveLength(0);
   });
 });
@@ -557,7 +539,8 @@ describe("Danh sách đợt đứng sau một con số", () => {
   it("thiếu quyền: không gọi BE", async () => {
     const api = mockFinanceApi(["reporting-finance:VIEW_PAGE"], routes);
     renderScreen(<InstallmentDrillList />);
-    expect(await screen.findByText(/reporting-finance:READ/)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/reporting-finance:READ/)).not.toBeInTheDocument();
     expect(api.calls("/reports/finance/installments")).toHaveLength(0);
   });
 });

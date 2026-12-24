@@ -26,6 +26,7 @@ import {
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FORM_INPUT_CLASS, fieldA11y } from "@/components/shared/FormField";
 import { Notice } from "@/components/shared/Notice";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -155,7 +156,7 @@ function PaymentScheduleForm({
                   >
                     <SelectTrigger
                       aria-label={T.installmentMilestone(n)}
-                      className={FORM_INPUT_CLASS}
+                      className={FORM_SELECT_CLASS}
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -224,7 +225,7 @@ function PaymentScheduleForm({
         placeholder={T.note}
         maxLength={PAYMENT_SCHEDULE_NOTE_MAX}
         rows={2}
-        className={FORM_INPUT_CLASS}
+        className={FORM_TEXTAREA_CLASS}
       />
     </FormDialogBody>
   );

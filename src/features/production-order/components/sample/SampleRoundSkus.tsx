@@ -17,10 +17,12 @@ const L = SAMPLE_SKU_LABELS;
 
 /**
  * Một vòng mẫu theo từng SKU (D137): mỗi SKU — ảnh / video của nó, câu trả lời của khách (Đã duyệt / Yêu cầu in lại kèm
- * ghi chú / Chờ khách). Ảnh của vòng cũ chưa gắn SKU hiện một lần dưới "Ảnh chung".
+ * ghi chú / Chờ khách). Chưa SKU nào được trả lời thì đầu vòng đã ghi "Chờ khách duyệt", từng SKU không ghi lại. Ảnh của
+ * vòng cũ chưa gắn SKU hiện một lần dưới "Ảnh chung".
  */
 export function SampleRoundSkus({ orderId, round }: { orderId: string; round: SampleRound }) {
   const groups = roundMediaGroups(round);
+  const answered = round.skus.some((sku) => !!sku.answer);
   return (
     <div className="mt-2 space-y-3">
       {groups.skus.map(({ sku, media }) => {
@@ -36,7 +38,7 @@ export function SampleRoundSkus({ orderId, round }: { orderId: string; round: Sa
                 {sku.sku}
               </span>
               {sku.name && <span className="text-ink-secondary text-xs">{sku.name}</span>}
-              <ToneDot tone={answer.tone} label={answer.label} />
+              {answered && <ToneDot tone={answer.tone} label={answer.label} />}
               {sku.answeredAt && (
                 <span className="text-ink-tertiary text-xs tabular-nums">
                   {formatDateTime(sku.answeredAt)}

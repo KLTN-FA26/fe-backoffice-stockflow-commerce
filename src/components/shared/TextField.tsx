@@ -25,7 +25,9 @@ export function TextField({ label, error, hint, required, ...inputProps }: TextF
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
-        {label} {required && <span className="text-danger">*</span>}
+        <span>
+          {label} {required && <span className="text-danger">*</span>}
+        </span>
       </Label>
       <Input
         id={id}

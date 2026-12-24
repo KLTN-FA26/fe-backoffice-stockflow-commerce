@@ -8,6 +8,7 @@ import {
   PAYMENT_ROUTES,
 } from "@/constants/payment";
 import { formatDateTime } from "@/lib/format/date";
+import { shortInstallmentName } from "@/lib/format/installment-name";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
@@ -29,7 +30,10 @@ function InstallmentLink({ match }: { match: Match }) {
       href={PAYMENT_ROUTES.installments.detail(match.installmentId)}
       className={LINK}
     >
-      {L.installmentLabel(match.installmentSeq, match.installmentName)}
+      {L.installmentLabel(
+        match.installmentSeq,
+        match.installmentName && shortInstallmentName(match.installmentName),
+      )}
     </PermittedLink>
   );
 }

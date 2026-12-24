@@ -154,7 +154,7 @@ describe("ReceiptList — danh sách phiếu nhận (BE GET /goods-receipts)", (
     renderList(ROLES.warehouseManager);
     const create = await screen.findByRole("button", { name: RECEIVING_LABELS.createAria });
     expect(document.getElementById("header-actions")).toContainElement(create);
-    expect(screen.queryByRole("button", { name: "Lập phiếu nhập" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lập phiếu nhận" })).not.toBeInTheDocument();
   });
 
   it("lọc trạng thái trên header cột gửi đúng `status` BE", async () => {

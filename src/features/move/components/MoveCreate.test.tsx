@@ -209,7 +209,7 @@ describe("move form — scan cartons by LPN (docs 11 §4.1)", () => {
     await screen.findByText(LPN_1);
     const line = within(row(LPN_1));
     expect(line.getByText("SOFA-3S-GREY")).toBeInTheDocument();
-    expect(line.getByText(MOVE_LABELS.lotOf("LOT-7"))).toBeInTheDocument();
+    expect(line.getByText("LOT-7").parentElement).toHaveTextContent(MOVE_LABELS.lotOf("LOT-7"));
     expect(line.getByText("10")).toBeInTheDocument();
     expect(line.getByText("HCM-A01-1-A")).toBeInTheDocument();
     expect(destination(LPN_1)).toHaveValue("");

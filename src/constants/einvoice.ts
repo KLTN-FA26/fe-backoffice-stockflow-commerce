@@ -356,4 +356,5 @@ export const EINVOICE_TIMING = {
 
 export const EINVOICE_STORAGE_KEYS = {
   listConfig: "stockflow:admin:invoicing:einvoices:config",
+  listColumns: "stockflow:admin:invoicing:einvoices:columns",
 } as const;

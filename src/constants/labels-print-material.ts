@@ -11,9 +11,9 @@ export const PRINT_MATERIAL_PAGE_LABELS = {
   createDenied: "Bạn không có quyền tạo chất liệu in",
   emptyTitle: "Chưa có chất liệu in",
   emptyDescription: "Thêm chất liệu (giấy trắng, kraft nâu…) để file 3D và loại sản phẩm in dùng.",
-  noResults: "Không có chất liệu nào khớp bộ lọc.",
+  noResults: "Không có chất liệu nào khớp bộ lọc",
   clearFilters: "Bỏ bộ lọc",
-  search: "Tìm chất liệu theo mã, tên hoặc lưu ý…",
+  search: "Tìm theo mã, tên hoặc lưu ý",
   colCode: "Mã",
   colName: "Tên",
   colShape: "Dùng cho",
@@ -41,7 +41,7 @@ export const PRINT_MATERIAL_PAGE_LABELS = {
   toneChanged:
     "Đổi nền là đổi cách đếm màu và cảnh báo của mọi bản thiết kế trên chất liệu này: bắt buộc ghi lý do.",
   customerNote: "Lưu ý cho khách (tuỳ chọn)",
-  customerNoteHint: "Hiện trong studio dưới dòng lưu ý màu sắc, vd “Màu in trên kraft sẽ tối hơn”.",
+  customerNoteHint: "Khách thấy khi thiết kế. VD: “Màu in trên kraft sẽ tối hơn”.",
   sortOrder: "Thứ tự hiện",
   note: "Lý do (ghi vào lịch sử)",
   noteRequired: "Đổi nền cần ghi lý do",
@@ -55,7 +55,7 @@ export const PRINT_MATERIAL_PAGE_LABELS = {
   statusDescription: (activate: boolean) =>
     activate
       ? "File 3D mới và loại sản phẩm in lại dùng được chất liệu này."
-      : "File 3D mới và loại sản phẩm in mới không dùng được chất liệu này nữa. Cấu hình in và loại đang dùng vẫn chạy bình thường.",
+      : "File 3D và loại sản phẩm in mới không dùng được chất liệu này. Cấu hình và loại đang dùng vẫn chạy bình thường.",
   statusDone: (activate: boolean) =>
     activate ? "Đã dùng lại chất liệu" : "Đã ngừng dùng chất liệu",
   errorCopy: {

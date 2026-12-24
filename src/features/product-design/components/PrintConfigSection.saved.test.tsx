@@ -181,7 +181,7 @@ describe("PrintConfigSection: permissions of the template resource", () => {
 
   it("the first save of a variant needs CREATE: with UPDATE alone it is read-only", async () => {
     const view1 = renderSection({ ...EMPTY_VARIANT, can: canWith(...view, TEMPLATE.update) });
-    expect(await screen.findByText("Biến thể này chưa có cấu hình in.")).toBeInTheDocument();
+    expect(await screen.findByText("Quy cách này chưa có cấu hình in")).toBeInTheDocument();
     expect(screen.queryByLabelText(FILE_INPUT)).not.toBeInTheDocument();
     view1.unmount();
 
@@ -220,7 +220,7 @@ describe("PrintConfigSection: permissions", () => {
 
   it("a viewer of a variant with no configuration is only told there is none", async () => {
     renderSection({ ...EMPTY_VARIANT, can: readOnly });
-    expect(await screen.findByText("Biến thể này chưa có cấu hình in.")).toBeInTheDocument();
+    expect(await screen.findByText("Quy cách này chưa có cấu hình in")).toBeInTheDocument();
     expect(screen.queryByLabelText(FILE_INPUT)).not.toBeInTheDocument();
   });
 });

@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FilePlus2, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 
-import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES, EINVOICE_STORAGE_KEYS } from "@/constants/einvoice";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
-import { Button } from "@/components/ui/button";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { needsAttention } from "../selectors";
 
 import { EINVOICE_COPY } from "./copy";
 import { DrawUpDialog } from "./DrawUpDialog";
-import { EINVOICE_COLUMNS } from "./einvoice-columns";
+import {
+  EINVOICE_COLUMN_KEYS,
+  EINVOICE_COLUMNS,
+  EINVOICE_LOCKED_COLUMNS,
+} from "./einvoice-columns";
 import { EInvoiceFilters } from "./EInvoiceFilters";
 import { useEInvoiceListState } from "./useEInvoiceListState";
 
@@ -28,31 +32,31 @@ function EInvoiceListContent() {
   const canCreate = useCan(EINVOICE_PERMISSIONS.create);
   const s = useEInvoiceListState(canRead);
   const [drawing, setDrawing] = useState(false);
+  const columnState = useColumnVisibility(EINVOICE_STORAGE_KEYS.listColumns, EINVOICE_COLUMN_KEYS, {
+    locked: EINVOICE_LOCKED_COLUMNS,
+  });
+  const columns = EINVOICE_COLUMNS.filter((column) =>
+    columnState.visible.some((key) => key === column.key),
+  );
 
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      {canRead && (
-        <EInvoiceFilters
-          s={s}
-          actions={
-            canCreate ? (
-              <Button
-                type="button"
-                size="sm"
-                className={TOOLBAR_ACTION_CLASS}
-                onClick={() => setDrawing(true)}
-              >
-                <FilePlus2 className="size-3.5" /> {L.drawUp}
-              </Button>
-            ) : null
-          }
-        />
+      {canRead && canCreate && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={L.createAria}
+            tooltip={L.createTitle}
+            onClick={() => setDrawing(true)}
+          />
+        </HeaderActions>
       )}
+      {canRead && <EInvoiceFilters s={s} columns={columnState} />}
       <ServerTableBody
+        emptyInTable
         query={s.query}
         canRead={canRead}
-        columns={EINVOICE_COLUMNS}
+        columns={columns}
         rowKey={(row) => row.id}
         onRowClick={(row) => router.push(EINVOICE_ROUTES.detail(row.id))}
         flagRow={needsAttention}

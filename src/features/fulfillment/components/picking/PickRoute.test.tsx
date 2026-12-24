@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PICK_LINE_LABELS } from "@/constants";
 
-import { LPN_1, PICK_LINE_2, PICK_LINE_3, apiPickLines } from "../../__fixtures__/pick-lines";
+import {
+  LPN_1,
+  LPN_2,
+  PICK_LINE_2,
+  PICK_LINE_3,
+  apiPickLines,
+} from "../../__fixtures__/pick-lines";
 import {
   TASK_PATH,
   WALK_ALL,
@@ -49,6 +55,22 @@ describe("Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17)", () => {
     const second = within(section).getByRole("button", { name: `${R.stop(2)} — HN-A02-02-01-B` });
     expect(second).toHaveTextContent(R.cartons(1));
     expect(second).not.toHaveTextContent(R.next);
+    // Không có bản đồ thì danh sách đã đủ, không thêm dòng "Tới …"
+    expect(section).not.toHaveTextContent(R.goTo("HN-A01-01-01-A", 2));
+  });
+
+  it("có bản đồ → một dòng trên bản đồ: tới ô kệ nào, mấy thùng, mã các thùng cần lấy ở đó", async () => {
+    const lines = apiPickLines().map((l) =>
+      l.lineId === PICK_LINE_2 ? { ...l, locationCode: "HN-A01-01-01-A" } : l,
+    );
+    renderPickingDetail(IDENTITIES.warehouseStaff, picking(), {
+      lines,
+      searchParams: WALK_ALL,
+      routeMap: () => <div role="img" aria-label="Bản đồ" />,
+    });
+    const section = await routeList();
+    await within(section).findByRole("img", { name: "Bản đồ" });
+    expect(section).toHaveTextContent(`${R.goTo("HN-A01-01-01-A", 2)}${LPN_1}, ${LPN_2}`);
   });
 
   it("vị trí chưa có trên bản đồ nằm cuối, có nhãn 'Chưa có trên bản đồ'", async () => {

@@ -9,7 +9,7 @@ import { hasLoadAction } from "@/features/shipping/lifecycle";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { SplitActions } from "@/components/shared/SplitActions";
 
-import { formatPhone } from "../../format-phone";
+import { formatPhone } from "@/lib/format";
 import { InfoItem, Section } from "../primitives";
 
 import type { AllowedLoadAction } from "@/features/shipping/lifecycle";
@@ -77,8 +77,8 @@ export function AssignmentCard({
     <Section
       title={A.title}
       actions={
-        // Luật split-button: MỘT nút chính + "▾" cho việc phụ; bỏ phân xe (phá huỷ) đặt cuối
-        <SplitActions primary={main || history} menuLabel={A.moreActions} hasMenu={!!main}>
+        // Luật split-button: MỘT nút + "▾" cho việc phụ; bỏ phân xe (phá huỷ) đặt cuối. Nút viền: nút chính ở đầu trang
+        <SplitActions quiet primary={main || history} menuLabel={A.moreActions} hasMenu={!!main}>
           {main && history}
           {unassignItem}
         </SplitActions>
@@ -107,7 +107,7 @@ function AssignmentFacts({ load }: { load: Load }) {
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <InfoItem label={A.vehiclePlate} value={load.assignedVehicle?.plate ?? "—"} mono />
       <InfoItem label={A.driverName} value={name ?? "—"} />
-      <InfoItem label={A.driverPhone} value={phone ? formatPhone(phone) : "—"} mono={!!phone} />
+      <InfoItem label={A.driverPhone} value={phone ? formatPhone(phone) : "—"} />
       {load.assignedAt && <InfoItem label={A.assignedAt} value={formatDateTime(load.assignedAt)} />}
       {load.assignedByName && <InfoItem label={A.assignedBy} value={load.assignedByName} />}
       {load.assignmentNote && (

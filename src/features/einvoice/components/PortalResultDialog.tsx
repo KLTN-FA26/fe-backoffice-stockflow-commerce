@@ -7,7 +7,11 @@ import { PORTAL_RESULT_OUTCOME_LABELS } from "@/constants/labels-einvoice";
 import { FilePickerField } from "@/components/shared/FilePickerField";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import {
+  FORM_INPUT_CLASS,
+  FORM_SELECT_CLASS,
+  FORM_TEXTAREA_CLASS,
+} from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -97,7 +101,7 @@ function PortalResultForm({ invoice, onClose }: { invoice: EInvoice; onClose: ()
   return (
     <FormDialogBody
       title={`Ghi kết quả từ cổng nhà cung cấp cho ${invoice.code}`}
-      description="Dùng khi hoá đơn kẹt ở “đang gửi” không có lối ra: Kế toán đã kiểm trên cổng nhà cung cấp và ghi lại kết quả. Hệ thống tra lại nhà cung cấp để đối chiếu số, ký hiệu và ngày; không khớp thì từ chối."
+      description="Dùng khi hoá đơn kẹt ở “đang gửi” và bạn đã xem kết quả trên cổng. Hệ thống đối chiếu lại, không khớp thì không ghi."
       submitLabel="Ghi kết quả"
       canSubmit
       isPending={record.isPending}
@@ -107,7 +111,7 @@ function PortalResultForm({ invoice, onClose }: { invoice: EInvoice; onClose: ()
     >
       <FormField id="portal-outcome" label="Kết quả trên cổng" required>
         <Select value={outcome} onValueChange={(value) => setOutcome(value as PortalResultOutcome)}>
-          <SelectTrigger id="portal-outcome">
+          <SelectTrigger id="portal-outcome" className={FORM_SELECT_CLASS}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -132,6 +136,7 @@ function PortalResultForm({ invoice, onClose }: { invoice: EInvoice; onClose: ()
               inputMode="numeric"
               value={invoiceNumber}
               onChange={(event) => setInvoiceNumber(event.target.value)}
+              className={FORM_INPUT_CLASS}
             />
           </FormField>
           <FormField
@@ -145,6 +150,7 @@ function PortalResultForm({ invoice, onClose }: { invoice: EInvoice; onClose: ()
               maxLength={EINVOICE_LIMITS.providerCodeMax}
               value={taxAuthorityCode}
               onChange={(event) => setTaxAuthorityCode(event.target.value)}
+              className={FORM_INPUT_CLASS}
             />
           </FormField>
           <FormField id="portal-lookup" label="Mã tra cứu" required error={fieldErrors.lookupCode}>
@@ -153,6 +159,7 @@ function PortalResultForm({ invoice, onClose }: { invoice: EInvoice; onClose: ()
               maxLength={EINVOICE_LIMITS.providerCodeMax}
               value={lookupCode}
               onChange={(event) => setLookupCode(event.target.value)}
+              className={FORM_INPUT_CLASS}
             />
           </FormField>
         </div>

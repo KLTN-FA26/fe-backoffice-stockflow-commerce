@@ -101,7 +101,7 @@ describe("khung bản đồ: toàn màn hình + chú giải trong modal", () => 
     expect(screen.queryByText(/chỉ mang tính trực quan/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Chú giải/ }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("Bin dùng được");
+    expect(dialog).toHaveTextContent("Ô kệ dùng được");
     expect(dialog).toHaveTextContent(/chỉ mang tính trực quan/);
     expect(dialog).toHaveTextContent("Ctrl+Z");
   });

@@ -11,7 +11,7 @@ import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibi
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ListFilterSection, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { QUOTE_REQUEST_READY_LABELS, QUOTE_REQUEST_STATUS_OPTIONS } from "./copy";
 import { quoteRequestPageFilterActive } from "./quote-request-header-filters";
@@ -70,14 +70,15 @@ export function QuoteRequestToolbar<C extends string>({
         />
       }
       filterPanel={
-        <section aria-label={COPY.columns.customer} className="min-w-0 px-5 py-3">
+        <ListFilterSection title={COPY.columns.customer}>
           <CustomerPicker
             idPrefix={idPrefix}
             value={filters.customerId}
             onChange={filters.setCustomerId}
             mode="filter"
+            labelHidden
           />
-        </section>
+        </ListFilterSection>
       }
       hasPanelFilter={!!filters.customerId}
       onClearPanelFilters={() => filters.setCustomerId("")}

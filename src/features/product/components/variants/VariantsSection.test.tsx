@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-const PAGE = "Trang biến thể";
+const PAGE = "Trang quy cách";
 const PRODUCT = "11111111-1111-4111-8111-111111111111";
 const variant = (over: Record<string, unknown> = {}) => ({
   variantId: "v-1",
@@ -263,8 +263,8 @@ async function openPanel(user = userEvent.setup()) {
   return { user, panel: await screen.findByRole("region", { name: PAGE }) };
 }
 
-describe("VariantsSection — biến thể thật (BE PR #71), không còn bảng SKU mock", () => {
-  it("bấm một dòng mở trang chi tiết biến thể (không còn panel trượt)", async () => {
+describe("VariantsSection — quy cách thật (BE PR #71), không còn bảng SKU mock", () => {
+  it("bấm một dòng mở trang chi tiết quy cách (không còn panel trượt)", async () => {
     mockBe([PRODUCT_PERMISSIONS.read]);
     renderSection();
     await userEvent.setup().click(await screen.findByText("CUP-12OZ"));
@@ -272,11 +272,11 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("chỉ xem: hiện biến thể, không có nút Thêm / thao tác", async () => {
+  it("chỉ xem: hiện quy cách, không có nút Thêm / thao tác", async () => {
     mockBe([PRODUCT_PERMISSIONS.read]);
     renderSection();
     expect(await screen.findByText("CUP-12OZ")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Thêm biến thể/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thêm quy cách/ })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
     const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).queryByRole("button", { name: "Ngừng xuất bản" })).not.toBeInTheDocument();
@@ -285,7 +285,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     expect(within(panel).queryByRole("button", { name: C.edit })).not.toBeInTheDocument();
   });
 
-  it("hiện nhãn tuỳ chọn (options) của biến thể trong bảng và panel; biến thể không có trục hiện —", async () => {
+  it("hiện nhãn tuỳ chọn (options) của quy cách trong bảng và panel; quy cách không có trục hiện —", async () => {
     mockBe(
       [PRODUCT_PERMISSIONS.read],
       [
@@ -345,33 +345,33 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     );
   });
 
-  it("sinh tổ hợp: nút chỉ hiện khi có quyền tạo biến thể (product-variants:CREATE), sản phẩm nhận thay đổi và đã có trục", async () => {
+  it("sinh tổ hợp: nút chỉ hiện khi có quyền tạo quy cách (product-variants:CREATE), sản phẩm nhận thay đổi và đã có trục", async () => {
     mockBe([PRODUCT_PERMISSIONS.read, VARIANT_PERMISSIONS.create]);
     renderSection();
-    expect(await screen.findByRole("button", { name: /Sinh tổ hợp biến thể/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Thêm biến thể/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Sinh tổ hợp quy cách/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Thêm quy cách/ })).toBeInTheDocument();
   });
 
-  it("nút Sinh / Thêm biến thể nằm trên dòng tiêu đề mục Biến thể và mở đúng hộp thoại", async () => {
+  it("nút Sinh / Thêm quy cách nằm trên dòng tiêu đề mục Quy cách và mở đúng hộp thoại", async () => {
     const user = userEvent.setup();
     mockBe([PRODUCT_PERMISSIONS.read, VARIANT_PERMISSIONS.create]);
     renderSection();
-    const title = await screen.findByRole("heading", { name: /^Biến thể \(1\)/ });
+    const title = await screen.findByRole("heading", { name: /^Quy cách \(1\)/ });
     const titleRow = title.parentElement;
-    if (!titleRow) throw new Error("thiếu dòng tiêu đề mục Biến thể");
+    if (!titleRow) throw new Error("thiếu dòng tiêu đề mục Quy cách");
     expect(
-      await within(titleRow).findByRole("button", { name: /Sinh tổ hợp biến thể/ }),
+      await within(titleRow).findByRole("button", { name: /Sinh tổ hợp quy cách/ }),
     ).toBeInTheDocument();
-    await user.click(within(titleRow).getByRole("button", { name: /Thêm biến thể/ }));
-    expect(await screen.findByRole("dialog", { name: "Thêm biến thể" })).toBeInTheDocument();
+    await user.click(within(titleRow).getByRole("button", { name: /Thêm quy cách/ }));
+    expect(await screen.findByRole("dialog", { name: "Thêm quy cách" })).toBeInTheDocument();
   });
 
   it("sản phẩm không nhận thay đổi (chờ duyệt / ngừng kinh doanh): không có nút thêm / sinh", async () => {
     mockBe([PRODUCT_PERMISSIONS.read, VARIANT_PERMISSIONS.create]);
     renderSection({ acceptsChanges: false });
     await screen.findByText("CUP-12OZ");
-    expect(screen.queryByRole("button", { name: /Thêm biến thể/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Sinh tổ hợp biến thể/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thêm quy cách/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sinh tổ hợp quy cách/ })).not.toBeInTheDocument();
   });
 
   it("panel nêu ngắn lý do khoá khi sản phẩm không nhận thay đổi, không còn nút Sửa / chuyển trạng thái", async () => {
@@ -397,17 +397,17 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     ).not.toBeInTheDocument();
   });
 
-  it("chỉ có quyền sửa nội dung sản phẩm (product-products:UPDATE) thì không có nút thêm / sinh biến thể", async () => {
+  it("chỉ có quyền sửa nội dung sản phẩm (product-products:UPDATE) thì không có nút thêm / sinh quy cách", async () => {
     mockBe([PRODUCT_PERMISSIONS.read, PRODUCT_PERMISSIONS.update]);
     renderSection();
     await screen.findByText("CUP-12OZ");
-    expect(screen.queryByRole("button", { name: /Thêm biến thể/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Sinh tổ hợp biến thể/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thêm quy cách/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sinh tổ hợp quy cách/ })).not.toBeInTheDocument();
   });
 
   // BE `ProductVariantService.requireChangeable` / `SkuUnitService.editableSku`: mọi thao tác ghi biến thể
   // và đơn vị tính bị từ chối khi sản phẩm chờ duyệt / đã ngừng kinh doanh.
-  it("sản phẩm chờ duyệt: ẩn Sửa biến thể, Tạm chặn, Sửa quy cách thùng; vẫn xem được thùng", async () => {
+  it("sản phẩm chờ duyệt: ẩn Sửa quy cách, Tạm chặn, Sửa quy cách thùng; vẫn xem được thùng", async () => {
     mockBe([
       PRODUCT_PERMISSIONS.read,
       PRODUCT_PERMISSIONS.update,
@@ -422,7 +422,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
     for (const name of [/^Sửa$/, "Tạm chặn", "Ngừng dùng", C.edit]) {
       expect(within(panel).queryByRole("button", { name })).not.toBeInTheDocument();
     }
-    expect(screen.queryByRole("button", { name: /Thêm biến thể/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Thêm quy cách/ })).not.toBeInTheDocument();
   });
 
   it("panel không còn mục giá bán / thông tin mua hàng (BE đã bỏ hai route này)", async () => {
@@ -440,7 +440,7 @@ describe("VariantsSection — biến thể thật (BE PR #71), không còn bản
 });
 
 // Docs 01 §3 "Quy cách thùng" (BR-03): thùng = đơn vị quy đổi còn dùng, > 1 cái; BE `UomConversion.cartonOf`.
-describe("Trang biến thể — logistics & quy cách thùng (BE uom-conversions)", () => {
+describe("Trang quy cách — logistics & quy cách thùng (BE uom-conversions)", () => {
   it("hiện đơn vị cơ sở và thùng: số cái / thùng, kích thước, thể tích, khối lượng, giao mặc định", async () => {
     mockBe([PRODUCT_PERMISSIONS.read]);
     renderSection();
@@ -465,7 +465,7 @@ describe("Trang biến thể — logistics & quy cách thùng (BE uom-conversion
     }
   });
 
-  it("BE #490: cờ cho phép xoay đọc từ biến thể", async () => {
+  it("BE #490: cờ cho phép xoay đọc từ quy cách", async () => {
     mockBe([PRODUCT_PERMISSIONS.read], [variant({ rotatable: false })]);
     renderSection();
     const { panel } = await openPanel();
@@ -479,7 +479,7 @@ describe("Trang biến thể — logistics & quy cách thùng (BE uom-conversion
     const { user, panel } = await openPanel();
     await user.click(await within(panel).findByRole("button", { name: C.edit }));
     const dialog = await screen.findByRole("dialog", { name: C.dialog.editTitle("CARTON") });
-    const units = within(dialog).getByLabelText(C.dialog.unitsPerCarton);
+    const units = within(dialog).getByLabelText(new RegExp(C.dialog.unitsPerCarton));
     expect(units).toHaveValue("50");
     await user.clear(units);
     await user.type(units, "60");
@@ -511,10 +511,10 @@ describe("Trang biến thể — logistics & quy cách thùng (BE uom-conversion
     const dialog = await screen.findByRole("dialog", { name: C.dialog.createTitle });
     const submit = within(dialog).getByRole("button", { name: C.dialog.submitCreate });
     // 1 cái / thùng không phải quy cách thùng (BR-03, `cartonCandidate`: factor > 1)
-    await user.type(within(dialog).getByLabelText(C.dialog.unitsPerCarton), "1");
+    await user.type(within(dialog).getByLabelText(new RegExp(C.dialog.unitsPerCarton)), "1");
     expect(await within(dialog).findByText(C.validation.unitsPerCarton)).toBeInTheDocument();
     expect(submit).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(C.dialog.unitsPerCarton), "000");
+    await user.type(within(dialog).getByLabelText(new RegExp(C.dialog.unitsPerCarton)), "000");
     await user.type(within(dialog).getByLabelText(C.dialog.lengthCm), "40.5");
     await user.click(submit);
     await waitFor(() =>

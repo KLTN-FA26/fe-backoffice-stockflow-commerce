@@ -2,6 +2,7 @@
 
 import { Controller, useFormContext } from "react-hook-form";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { TextField } from "@/components/shared/TextField";
@@ -47,7 +48,7 @@ export function RoleFormFields({ currentScope }: { currentScope?: string }) {
         {...register("name")}
       />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="role-description" className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor="role-description" className={FIELD_LABEL_CLASS}>
           Mô tả
         </Label>
         <Textarea
@@ -61,7 +62,7 @@ export function RoleFormFields({ currentScope }: { currentScope?: string }) {
         )}
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="role-scope" className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor="role-scope" className={FIELD_LABEL_CLASS}>
           Phạm vi dữ liệu
         </Label>
         <Controller

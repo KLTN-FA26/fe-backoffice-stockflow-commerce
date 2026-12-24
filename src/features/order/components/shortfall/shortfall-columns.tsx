@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 
 import { ADMIN_ROUTES, SHORTFALL_LABELS, SHORTFALL_STATUS_TONE } from "@/constants";
 import { formatDate } from "@/lib/format/date";
 
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { chosenLabel } from "../../shortfall-card-lifecycle";
 
@@ -14,7 +13,6 @@ import type { ShortfallCard } from "../../shortfall-card-schemas";
 
 const C = SHORTFALL_LABELS.list.columns;
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
-const META = "text-ink-tertiary text-xs tabular-nums";
 
 /** Cột danh sách thẻ giao thiếu (việc của Sale) — thực hiện ở khối thẻ của chi tiết đơn, danh sách chỉ dẫn sang đơn. */
 export function buildShortfallColumns(canOpenOrder: boolean): ColumnDef<ShortfallCard>[] {
@@ -29,12 +27,23 @@ export function buildShortfallColumns(canOpenOrder: boolean): ColumnDef<Shortfal
       ),
     },
     {
+      key: "status",
+      header: C.status,
+      cell: (row) => (
+        <StatusDot
+          domain="order"
+          status={SHORTFALL_STATUS_TONE[row.status]}
+          label={SHORTFALL_LABELS.statuses[row.status]}
+        />
+      ),
+    },
+    {
       key: "order",
       header: C.order,
       cell: (row) =>
         canOpenOrder ? (
           <Link
-            href={ADMIN_ROUTES.orders.detail(row.orderId)}
+            href={ADMIN_ROUTES.orders.deliveryFailureCases(row.orderId)}
             className={`text-accent-text font-medium hover:underline ${MONO}`}
           >
             {row.orderNumber}
@@ -52,7 +61,7 @@ export function buildShortfallColumns(canOpenOrder: boolean): ColumnDef<Shortfal
       key: "missing",
       header: C.missing,
       align: "right",
-      cell: (row) => <span className="font-mono tabular-nums">{row.missingCartons}</span>,
+      cell: (row) => <span className={CELL.number}>{row.missingCartons}</span>,
     },
     {
       key: "choice",
@@ -63,31 +72,8 @@ export function buildShortfallColumns(canOpenOrder: boolean): ColumnDef<Shortfal
       key: "due",
       header: C.due,
       cell: (row) => (
-        <span className={META}>{row.chooseDueOn ? formatDate(row.chooseDueOn) : "—"}</span>
+        <span className={CELL.date}>{row.chooseDueOn ? formatDate(row.chooseDueOn) : "—"}</span>
       ),
     },
-    {
-      key: "status",
-      header: C.status,
-      cell: (row) => (
-        <StatusDot
-          domain="order"
-          status={SHORTFALL_STATUS_TONE[row.status]}
-          label={SHORTFALL_LABELS.statuses[row.status]}
-        />
-      ),
-    },
-    rowActionsColumn<ShortfallCard>((row) => ({
-      label: SHORTFALL_LABELS.list.rowActions(row.code ?? row.orderNumber),
-      actions: canOpenOrder
-        ? [
-            {
-              label: SHORTFALL_LABELS.list.openOrder,
-              icon: ExternalLink,
-              href: ADMIN_ROUTES.orders.deliveryFailureCases(row.orderId),
-            },
-          ]
-        : [],
-    })),
   ];
 }

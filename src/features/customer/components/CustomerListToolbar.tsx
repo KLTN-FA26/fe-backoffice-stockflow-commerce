@@ -79,6 +79,7 @@ export function CustomerListToolbar({
         <>
           {/* K-1: phạm vi theo khách người xem phụ trách / lo thay — BE lọc theo người gọi, UI-only */}
           <SegmentedControl
+            pill
             label={CUSTOMER_SCOPE_LABELS.group}
             value={SCOPE_VALUES.find((value) => value === owner) ?? undefined}
             onChange={(value) => filters.setOwner(value)}

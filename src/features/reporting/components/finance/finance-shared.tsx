@@ -10,7 +10,9 @@ export const MONO =
 
 /** Số tiền đầy đủ của bảng / danh sách: dấu chấm hàng nghìn + "₫", canh phải, tabular. */
 export function FullMoney({ amount, className }: { amount: number; className?: string }) {
-  return <span className={`${MONO} ${className ?? ""}`}>{formatMoney(amount, "VND")}</span>;
+  return (
+    <span className={`${MONO} font-medium ${className ?? ""}`}>{formatMoney(amount, "VND")}</span>
+  );
 }
 
 const I = FINANCE_REPORT_LABELS.installments;

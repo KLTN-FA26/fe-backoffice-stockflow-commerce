@@ -6,11 +6,17 @@ import {
   INCIDENT_TYPES,
   TRANSPORT_INCIDENT_LABELS as L,
 } from "@/constants";
-import { fieldA11y, FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
+import {
+  FIELD_LABEL_CLASS,
+  fieldA11y,
+  FORM_INPUT_CLASS,
+  FormField,
+} from "@/components/shared/FormField";
+import { CodeText } from "@/components/shared/CodeText";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 
-import { ChoiceGroup } from "../ftl/ChoiceGroup";
 import { FieldError, MONO } from "../primitives";
 
 import type { UseFormRegisterReturn } from "react-hook-form";
@@ -53,10 +59,10 @@ export function IncidentFields({
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-ink-secondary mb-1 text-xs font-medium">
+        <p className={`${FIELD_LABEL_CLASS} mb-1`}>
           {L.type} <span className="text-danger">*</span>
         </p>
-        <ChoiceGroup
+        <SegmentedControl
           id={`${id}-type`}
           label={L.type}
           value={type}
@@ -79,10 +85,10 @@ export function IncidentFields({
         />
       </FormField>
       <fieldset className="min-w-0">
-        <legend className="text-ink-secondary mb-1 text-xs font-medium">
+        <legend className={`${FIELD_LABEL_CLASS} mb-1`}>
           {L.cartons} <span className="text-danger">*</span>
         </legend>
-        <ul className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+        <ul className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto">
           {options.map((option) => (
             <li key={option.packageId}>
               <label className="text-ink-primary flex items-center gap-2 text-[0.8125rem]">
@@ -93,7 +99,9 @@ export function IncidentFields({
                 />
                 <span className={MONO}>{option.labelCode}</span>
                 {option.hint && (
-                  <span className="text-ink-tertiary truncate text-xs">{option.hint}</span>
+                  <span className="text-ink-tertiary truncate text-xs">
+                    <CodeText>{option.hint}</CodeText>
+                  </span>
                 )}
               </label>
             </li>

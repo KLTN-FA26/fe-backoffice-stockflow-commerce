@@ -8,7 +8,6 @@ export const PAGE_SIZE = {
 
 /** Cột danh sách phiếu nhận — chỉ field có trong BE `GoodsReceiptRowResponse` (PR #62). */
 export const RECEIPT_COLUMNS = {
-  ACTIONS: "actions",
   CARTONS: "cartons",
   CONFIRMED_AT: "confirmedAt",
   DELIVERY_NOTE: "deliveryNote",
@@ -241,7 +240,6 @@ export const PUTAWAY_TRIP_CART_COLUMNS = {
 
 /** Cột đợt giao còn thiếu (BE `ShortDeliveryBatch`, docs 17 §4.12 bước 47). */
 export const SHORT_BATCH_COLUMNS = {
-  ACTION: "action",
   ALERTS: "alerts",
   LINES: "lines",
   ORDER: "order",

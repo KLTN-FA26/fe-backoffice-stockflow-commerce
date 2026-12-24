@@ -2,7 +2,7 @@ import { DESIGN_REVIEW_LABELS, DESIGN_ROUND_LABELS } from "@/constants";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 
-/** BE V20261213000200: `design-designs:APPROVE` chuyển từ Quản lý bán hàng sang Điều phối sản xuất. */
+/** BE V20261213000200: `design-designs:APPROVE` chuyển từ Quản lý kinh doanh sang Điều phối sản xuất. */
 const REVIEWER_ONLY = "Chỉ Điều phối sản xuất được duyệt thiết kế của khách.";
 
 /** 404 khi mở chi tiết = thiết kế đã bị trả lại (về nháp, chỉ khách thấy) hoặc đã xoá (docs 12 BR-03). */
@@ -48,7 +48,6 @@ export const REVIEW_LIST_COPY = {
     `Lọc trong trang đang xem: ${shown} / ${onPage} ${noun} · tổng ${total}`,
   refetching: (noun: string) => `Đang tải lại danh sách ${noun}`,
   viewDesignAction: "Xem và duyệt",
-  viewRoundAction: "Xem vòng duyệt",
   viewDesign: (name: string) => `Xem và duyệt thiết kế ${name}`,
   viewRound: (project: string) => `Xem vòng duyệt dự án ${project}`,
   filterDesign: { label: "thiết kế", placeholder: "Tìm theo tên thiết kế…" },
@@ -68,7 +67,7 @@ export const REVIEW_TOOLBAR_COPY = {
   waitLt1d: "Dưới 1 ngày",
   wait1to3d: "1 – 3 ngày",
   waitGt3d: "Trên 3 ngày",
-  roundSearch: "Tìm trong trang đang xem: dự án, khách hàng…",
+  roundSearch: "Tìm trong trang theo dự án hoặc khách hàng",
 } as const;
 
 /** Chữ trang chi tiết thiết kế (object page ERP). */
@@ -83,7 +82,7 @@ export const DESIGN_DETAIL_LABELS = {
   },
   archived: "Đã lưu trữ",
   customer: "Khách hàng",
-  product: "Sản phẩm · biến thể",
+  product: "Sản phẩm · quy cách",
   sku: "SKU phôi",
   templateCode: "Mã cấu hình in",
   requestedAt: "Gửi duyệt lúc",
@@ -97,11 +96,10 @@ export const DESIGN_DETAIL_LABELS = {
   filesFromCustomer: "Khách gửi",
   filesGenerated: "Hệ thống tạo khi duyệt",
   preflight: "Kiểm tra file mô tả thiết kế",
-  preflightDescription:
-    "Font, độ phân giải, hệ màu và kích thước trang của file mô tả thiết kế. Có thể mất vài giây.",
+  preflightDescription: "Font, độ phân giải, hệ màu, khổ trang.",
   preflightRun: "Chạy kiểm tra",
   preflightRetry: "Thử lại",
-  preflightIdle: "Chưa chạy kiểm tra — bấm “Chạy kiểm tra” khi cần.",
+  preflightIdle: "Chưa chạy kiểm tra.",
   history: "Lịch sử",
 } as const;
 
@@ -118,23 +116,22 @@ export const ROUND_DETAIL_LABELS = {
   returned: "Đã trả lại",
   waitingCount: "Còn chờ",
   designs: "Thiết kế trong vòng",
-  designsDescription:
-    "Mở từng thiết kế để xem bộ file và quyết định, hoặc duyệt tất cả ở đầu trang.",
+  designsDescription: "Mở từng bản để xem file và quyết định.",
   colPreview: "Ảnh",
   colDesign: "Thiết kế",
-  colProduct: "Sản phẩm · biến thể",
+  colProduct: "Sản phẩm · quy cách",
   colSku: "SKU phôi",
   colOutcome: "Kết quả",
   colMessage: "Chi tiết",
   resultDescription: "Kết quả lần “Duyệt tất cả” vừa chạy, theo từng thiết kế.",
   /** `NOT_APPROVED` không kèm câu BE → nhãn chung, không hiện mã lỗi thô (backoffice-erp-ui B17). */
-  notApprovedFallback: "BE không duyệt được thiết kế này — mở thiết kế để xem lại.",
-  emptyDesigns: "Vòng duyệt chưa có thiết kế.",
+  notApprovedFallback: "Không duyệt được, mở thiết kế để xem lại.",
+  emptyDesigns: "Vòng duyệt chưa có thiết kế",
 } as const;
 
 /** Ô lọc của bảng thiết kế trong vòng duyệt. */
 export const ROUND_DESIGN_FILTER_COPY = {
   name: { label: "thiết kế", placeholder: "Tìm theo tên thiết kế…" },
   outcome: { label: "kết quả", search: "Tìm kết quả…", empty: "Không có kết quả" },
-  noResults: "Không có thiết kế nào khớp ô lọc ở cột.",
+  noResults: "Không có thiết kế nào khớp ô lọc ở cột",
 } as const;

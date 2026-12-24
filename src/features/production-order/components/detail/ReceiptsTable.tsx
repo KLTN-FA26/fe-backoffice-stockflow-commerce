@@ -24,7 +24,7 @@ const isApiStatus = (value: string): value is keyof typeof RECEIPT_STATUS_BY_API
   value in RECEIPT_STATUS_BY_API;
 
 const time = (iso: string | null | undefined) => (
-  <span className={CELL.number}>{iso ? formatDateTime(iso) : EMPTY_CELL}</span>
+  <span className={CELL.date}>{iso ? formatDateTime(iso) : EMPTY_CELL}</span>
 );
 
 const COLUMNS: ColumnDef<ProductionReceiptRow>[] = [
@@ -38,9 +38,21 @@ const COLUMNS: ColumnDef<ProductionReceiptRow>[] = [
     ),
   },
   {
+    key: "status",
+    header: C.status,
+    className: "whitespace-nowrap",
+    cell: (row) => (
+      <StatusDot
+        domain="receipt"
+        status={isApiStatus(row.status) ? RECEIPT_STATUS_BY_API[row.status] : row.status}
+        size="sm"
+      />
+    ),
+  },
+  {
     key: "warehouse",
     header: C.warehouse,
-    cell: (row) => <span className={CELL.text}>{row.warehouseCode ?? EMPTY_CELL}</span>,
+    cell: (row) => <span className={CELL.ref}>{row.warehouseCode ?? EMPTY_CELL}</span>,
   },
   {
     key: "cartons",
@@ -59,18 +71,6 @@ const COLUMNS: ColumnDef<ProductionReceiptRow>[] = [
     cell: (row) => <span className={CELL.text}>{row.receivedByName ?? EMPTY_CELL}</span>,
   },
   { key: "confirmedAt", header: C.confirmedAt, cell: (row) => time(row.confirmedAt) },
-  {
-    key: "status",
-    header: C.status,
-    className: "whitespace-nowrap",
-    cell: (row) => (
-      <StatusDot
-        domain="receipt"
-        status={isApiStatus(row.status) ? RECEIPT_STATUS_BY_API[row.status] : row.status}
-        size="sm"
-      />
-    ),
-  },
 ];
 
 /**

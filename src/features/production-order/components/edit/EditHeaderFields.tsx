@@ -38,13 +38,7 @@ export function EditHeaderFields({
         control={form.control}
         name="needByDate"
         render={({ field }) => (
-          <FormField
-            id="edit-need-by"
-            label={E.needBy}
-            required
-            hint={E.needByHint}
-            error={errors.needByDate?.message}
-          >
+          <FormField id="edit-need-by" label={E.needBy} required error={errors.needByDate?.message}>
             <DatePicker id="edit-need-by" value={field.value} onChange={field.onChange} />
           </FormField>
         )}

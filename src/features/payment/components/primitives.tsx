@@ -14,6 +14,11 @@ import {
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import {
+  FACT_CODE_CLASS,
+  FACT_LABEL_CLASS,
+  FACT_VALUE_CLASS,
+} from "@/components/shared/fact-classes";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { displaySeq, dueBasisLabel, splitChip, splitHint } from "../installment-split";
@@ -38,7 +43,7 @@ import type { Installment } from "../types";
 
 const EMPTY = PAYMENT_LABELS.empty;
 const GRANTED_CHIP =
-  "text-ink-primary ml-2 inline-flex items-center rounded-[var(--r-sm)] bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
+  "text-ink-primary inline-flex items-center rounded-[var(--r-sm)] bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
 
 /**
  * Cổng bàn giao của đợt (docs 15 BR-08, K5): "Đang chặn bàn giao" khi đợt trước giao còn nợ; đợt giao đã được Sale cho
@@ -50,7 +55,7 @@ export function HandoverGateBadge({ installment }: { installment: Installment })
   if (!blocksHandover(installment)) return null;
   // BO-UX-1: chữ màu ink, tông cảnh báo ở icon
   return (
-    <span className="text-ink-primary ml-2 inline-flex items-center gap-1 text-xs">
+    <span className="text-ink-primary inline-flex items-center gap-1 text-xs">
       <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
       {PAYMENT_LABELS.installments.handoverBlocked}
     </span>
@@ -83,7 +88,14 @@ export function AutomaticReceiptBadge() {
 
 export function MoneyCell({ amount, currency }: { amount: number; currency: string }) {
   // Số tiền không bao giờ xuống dòng giữa chừng ("3.628.800 ₫" không tách "₫" sang dòng sau)
-  return <span className={`${MONO} whitespace-nowrap`}>{formatMoney(amount, currency)}</span>;
+  return (
+    <span className={`${MONO} font-medium whitespace-nowrap`}>{formatMoney(amount, currency)}</span>
+  );
+}
+
+/** Số tiền trong ô thông tin (`InfoRow`, `ProfileFact`): theo chữ của ô, không phông mã như ô bảng. */
+export function MoneyFact({ amount, currency }: { amount: number; currency: string }) {
+  return <span className="whitespace-nowrap">{formatMoney(amount, currency)}</span>;
 }
 
 export function DateCell({ iso }: { iso: string | null | undefined }) {
@@ -129,7 +141,9 @@ export function RefundStateDot({ status }: { status: RefundReadStatus }) {
   );
 }
 
-const CODE_LINK_CLASS = `text-accent-text font-medium hover:underline ${MONO}`;
+const LINK_CLASS = "text-accent-text font-medium hover:underline";
+const CODE_LINK_CLASS = `${LINK_CLASS} ${MONO}`;
+const CODE_FACT_CLASS = `${LINK_CLASS} ${FACT_CODE_CLASS}`;
 
 /**
  * Mã chứng từ dẫn tới trang chi tiết. Có `permission` (VIEW_PAGE của trang đích, AUTH-8) mà người xem thiếu thì chỉ
@@ -138,10 +152,13 @@ const CODE_LINK_CLASS = `text-accent-text font-medium hover:underline ${MONO}`;
 export function CodeLink({
   href,
   permission,
+  fact = false,
   children,
 }: {
   href: string;
   permission?: PermissionCode;
+  /** Đứng trong ô thông tin: theo cỡ chữ của ô, không phải 13px của ô bảng. */
+  fact?: boolean;
   children: ReactNode;
 }) {
   if (permission)
@@ -157,7 +174,11 @@ export function CodeLink({
       </PermittedLink>
     );
   return (
-    <Link href={href} className={CODE_LINK_CLASS} onClick={(event) => event.stopPropagation()}>
+    <Link
+      href={href}
+      className={fact ? CODE_FACT_CLASS : CODE_LINK_CLASS}
+      onClick={(event) => event.stopPropagation()}
+    >
       {children}
     </Link>
   );
@@ -191,8 +212,8 @@ const SPLIT_CHIP =
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="contents">
-      <dt className="text-ink-tertiary">{label}</dt>
-      <dd className="text-ink-primary min-w-0 break-words">{children}</dd>
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
+      <dd className={`${FACT_VALUE_CLASS} min-w-0`}>{children}</dd>
     </div>
   );
 }

@@ -197,8 +197,3 @@ export function canCreateTask(actor: FulfillmentActor): boolean {
 export function isTaskCancelled(task: FulfillmentGateState): boolean {
   return task.pickStatus === PICK_STATUS.CANCELLED || task.packStatus === PACK_STATUS.CANCELLED;
 }
-
-/** Task không còn thao tác nào: đã đóng gói xong hoặc đã huỷ. */
-export function isTaskClosed(task: FulfillmentGateState): boolean {
-  return isTaskCancelled(task) || PACK_TRANSITIONS[task.packStatus].length === 0;
-}

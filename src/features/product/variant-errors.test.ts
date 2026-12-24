@@ -15,7 +15,7 @@ describe("variantErrorMessage — mã BE mới có câu tiếng Việt", () => {
   });
 });
 
-describe("isStaleVariantError — mã có câu 'Đã tải lại' phải làm mutation biến thể / ảnh tải lại thật", () => {
+describe("isStaleVariantError — mã có câu 'Đã tải lại' phải làm mutation quy cách / ảnh tải lại thật", () => {
   it.each([
     [409, "OPTIMISTIC_LOCK", "save"],
     [404, "VARIANT_NOT_FOUND", "save"],

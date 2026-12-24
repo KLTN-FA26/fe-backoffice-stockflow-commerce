@@ -1,6 +1,11 @@
 "use client";
 
-import { ADMIN_ROUTES, QUOTE_PERMISSIONS, QUOTE_STATUS_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  QUOTE_PERMISSIONS,
+  QUOTE_PRICE_REVIEW_LABELS,
+  QUOTE_STATUS_LABELS,
+} from "@/constants";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -45,6 +50,8 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
     );
   if (query.isPending) return <PageSkeleton variant="detail" />;
   const quote = query.data;
+  // Đang chờ duyệt giá thì "Chờ duyệt giá" là trạng thái duy nhất ở đầu trang (báo giá vẫn là Nháp ở BE)
+  const waitingPrice = quote.status === "DRAFT" && quote.priceReviewPending;
 
   return (
     // Object page ERP (backoffice-erp-ui B10, GIAO-DIEN §2.2): header (số báo giá, trạng thái, dữ kiện chính, một nút
@@ -57,14 +64,21 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
             ? `${quote.quoteNumber} · ${QUOTE_LIST_LABELS.revision(quote.revision)}`
             : quote.quoteNumber
         }
-        status={{
-          tone: QUOTE_STATUS_TONE_KEY[quote.status],
-          label: QUOTE_STATUS_LABELS[quote.status],
-        }}
+        status={
+          waitingPrice
+            ? {
+                tone: QUOTE_STATUS_TONE_KEY.CHANGES_REQUESTED,
+                label: QUOTE_PRICE_REVIEW_LABELS.badge,
+              }
+            : {
+                tone: QUOTE_STATUS_TONE_KEY[quote.status],
+                label: QUOTE_STATUS_LABELS[quote.status],
+              }
+        }
         meta={<QuoteHeaderFacts quote={quote} />}
         actions={<QuoteHeaderActions quote={quote} />}
       />
-      <div className="mb-5 space-y-2">
+      <div className="mb-5 space-y-2 empty:hidden">
         <QuoteStatusStrip quote={quote} />
         <QuoteRebaseNotice quote={quote} />
         {/* Flow audit 2026-12-03 §4.4: yêu cầu gộp của khách đang chờ — một dải cho mỗi yêu cầu. */}

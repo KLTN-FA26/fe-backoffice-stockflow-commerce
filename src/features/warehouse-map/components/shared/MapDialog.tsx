@@ -63,7 +63,7 @@ export function MapDialog({
                 {title}
               </DialogTitle>
               {description && (
-                <DialogDescription className="text-dot-warning text-xs font-medium">
+                <DialogDescription className="text-warning-ink text-xs font-medium">
                   {description}
                 </DialogDescription>
               )}

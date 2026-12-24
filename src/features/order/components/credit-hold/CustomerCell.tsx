@@ -1,6 +1,7 @@
 "use client";
 
 import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL } from "@/constants";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { CreditLimitLink } from "./CreditLimitLink";
 
@@ -11,7 +12,7 @@ export function CustomerCell({ row }: { row: CreditHold }) {
   return (
     <div className="flex flex-col items-start">
       {/* Không có tên → nhãn trung tính, không hiện mảnh UUID (BO-UX-6) */}
-      <span className="text-ink-primary text-[0.8125rem]">
+      <span className={`${CELL.name} line-clamp-2`}>
         {row.order.customerName || row.order.recipientName || CUSTOMER_FALLBACK_LABEL}
       </span>
       {row.order.customerCode && (

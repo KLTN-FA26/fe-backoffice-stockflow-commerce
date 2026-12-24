@@ -36,7 +36,7 @@ export const INVENTORY_ITEM_UI_LABELS = {
   title: "Tồn kho theo SKU",
   subtitle:
     "Logistics của từng SKU riêng của khách — mở khi báo giá đầu tiên của SKU được chuyển thành đơn.",
-  searchPlaceholder: "Tìm SKU hoặc mã vạch",
+  searchPlaceholder: "Tìm theo SKU hoặc mã vạch",
   field: {
     sku: "SKU",
     unitOfMeasure: "Đơn vị tính",
@@ -77,7 +77,7 @@ export const INVENTORY_ITEM_UI_LABELS = {
   /** Thuộc về đâu — sản phẩm và quy cách gốc của SKU riêng (BE `InventoryItemSummaryResponse`). */
   owner: {
     product: "Sản phẩm",
-    variant: "Biến thể",
+    variant: "Quy cách",
     customer: "Khách hàng",
   },
   tabsLabel: "Thông tin tồn của SKU",

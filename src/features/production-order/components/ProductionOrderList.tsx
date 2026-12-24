@@ -26,7 +26,6 @@ import {
   LOCKED_PRODUCTION_ORDER_COLUMNS,
   PRODUCTION_ORDER_COLUMN_KEYS,
   PRODUCTION_ORDER_LIST_COLUMNS,
-  productionOrderActionsColumn,
 } from "./list/columns";
 import { productionOrderHeaderFilters } from "./list/header-filters";
 import { ProductionOrderToolbar } from "./list/ProductionOrderToolbar";
@@ -64,7 +63,7 @@ export function ProductionOrderListContent({ embedded = false }: { embedded?: bo
   );
   const open = (row: { id: string }) => router.push(ADMIN_ROUTES.productionOrders.detail(row.id));
   const columns = withHeaderFilters(
-    [...PRODUCTION_ORDER_LIST_COLUMNS, productionOrderActionsColumn(open)].filter((column) =>
+    PRODUCTION_ORDER_LIST_COLUMNS.filter((column) =>
       columnState.visible.some((key) => key === column.key),
     ),
     productionOrderHeaderFilters(s, workshopOptions, warehouseOptions),

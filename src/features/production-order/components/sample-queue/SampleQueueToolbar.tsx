@@ -4,7 +4,7 @@ import { SAMPLE_QUEUE_LABELS } from "@/constants";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListFilterSection, ListToolbar } from "@/components/shared/ListToolbar";
 
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { SampleQueueListState } from "./useSampleQueueState";
@@ -29,14 +29,15 @@ export function SampleQueueToolbar({ state }: { state: SampleQueueListState }) {
     <ListToolbar<string, string, string>
       controlsIn="summary"
       filterPanel={
-        <section aria-label={Q.customerFilter} className="min-w-0 px-5 py-3">
+        <ListFilterSection title={Q.customerFilter}>
           <CustomerPicker
             idPrefix="sample-queue"
             value={state.customerId ?? ""}
             onChange={(id) => state.setCustomerId(id || null)}
             mode="filter"
+            labelHidden
           />
-        </section>
+        </ListFilterSection>
       }
       hasPanelFilter={state.hasFilters}
       onClearPanelFilters={state.reset}

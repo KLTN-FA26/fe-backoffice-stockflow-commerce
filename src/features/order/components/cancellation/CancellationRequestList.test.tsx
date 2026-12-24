@@ -170,8 +170,10 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
 describe("Hàng đợi yêu cầu huỷ — trạng thái rỗng / lỗi", () => {
   it("chưa có yêu cầu nào → EmptyState có hướng dẫn", async () => {
     await renderQueue(WF4_PERMISSION_SETS.sales, () => requestPage([]));
-    expect(await screen.findByText("Chưa có yêu cầu huỷ nào")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    // Thanh lọc và tên cột vẫn còn, câu báo trống nằm trong bảng — như mọi danh sách khác
+    expect(
+      await within(await screen.findByRole("table")).findByText("Chưa có yêu cầu huỷ nào"),
+    ).toBeInTheDocument();
   });
 
   it("API lỗi → thông báo lỗi tải + nút Thử lại (không phải trạng thái rỗng)", async () => {
@@ -253,7 +255,7 @@ describe("Toolbar + lọc header cột (data-table-mode-a §4.1, §4.3)", () => 
 
     await userEvent
       .setup()
-      .type(screen.getByRole("textbox", { name: /Tìm trong trang đang xem/ }), "sao mai");
+      .type(screen.getByRole("textbox", { name: /Tìm trong trang theo/ }), "sao mai");
 
     expect(screen.getByRole("link", { name: "SO-A-0001" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "SO-B-0002" })).not.toBeInTheDocument();
@@ -284,7 +286,7 @@ describe("Toolbar + lọc header cột (data-table-mode-a §4.1, §4.3)", () => 
     await screen.findByRole("link", { name: "SO-A-0001" });
     const user = userEvent.setup();
 
-    await user.type(screen.getByRole("textbox", { name: /Tìm trong trang đang xem/ }), "không có");
+    await user.type(screen.getByRole("textbox", { name: /Tìm trong trang theo/ }), "không có");
 
     expect(screen.getByText("Không tìm thấy kết quả")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: /Đơn hàng/ })).toBeInTheDocument();
@@ -336,14 +338,14 @@ describe("Hàng đợi yêu cầu huỷ — responsibleToMe, customerId (HOP-DON
     const params = sentParams(spy).at(-1);
     expect(params?.get("status")).toBe("PENDING");
     expect(params?.get("responsibleToMe")).toBe("true");
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toBeChecked();
   });
 
   it("hồ sơ khác Kinh doanh: mặc định không lọc theo khách phụ trách; tick → gọi lại với responsibleToMe=true", async () => {
     const spy = await renderQueue(WF4_PERMISSION_SETS.sales);
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     expect(sentParams(spy).some((params) => params.has("responsibleToMe"))).toBe(false);
-    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await userEvent.setup().click(screen.getByRole("switch", { name: "Khách của tôi" }));
     await waitFor(() => expect(sentParams(spy).at(-1)?.get("responsibleToMe")).toBe("true"));
   });
 
@@ -384,7 +386,7 @@ describe("Hàng đợi yêu cầu huỷ — mở ở Tất cả, cả với hồ
       expect(params.has("status")).toBe(false);
       expect(params.has("responsibleToMe")).toBe(false);
     }
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).not.toBeChecked();
     expectNoReset();
   });
 
@@ -393,10 +395,10 @@ describe("Hàng đợi yêu cầu huỷ — mở ở Tất cả, cả với hồ
     expect(await screen.findByText("Chưa có yêu cầu huỷ nào")).toBeInTheDocument();
   });
 
-  it("Sale tick 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true, lệch mặc định nên hiện Đặt lại", async () => {
+  it("Sale tick 'Khách của tôi' → gọi lại với responsibleToMe=true, lệch mặc định nên hiện Đặt lại", async () => {
     const spy = await renderQueue(SALES_PROFILE);
     await screen.findByRole("link", { name: apiOrder.orderNumber });
-    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" }));
+    await userEvent.setup().click(screen.getByRole("switch", { name: "Khách của tôi" }));
     await waitFor(() => expect(sentParams(spy).at(-1)?.get("responsibleToMe")).toBe("true"));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
@@ -414,7 +416,7 @@ describe("Hàng đợi yêu cầu huỷ — mở ở Tất cả, cả với hồ
       expect(sentParams(spy).at(-1)?.has("status")).toBe(false);
       expect(sentParams(spy).at(-1)?.has("responsibleToMe")).toBe(false);
     });
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).not.toBeChecked();
     expectNoReset();
   });
 });

@@ -11,7 +11,9 @@ import { mockProductionApi, renderProductionScreen } from "@/test/production-scr
 
 import { PRODUCTION_ACTORS, productionOrder } from "../__fixtures__/production-order";
 import { sampleRound, sampleRounds } from "../__fixtures__/sample-rounds";
+import { ActionsCard } from "../components/detail/ActionsCard";
 import { SampleRoundsCard } from "../components/sample/SampleRoundsCard";
+import { NO_PRODUCTION_ORDER_ACTIONS } from "../lifecycle";
 
 import type { SampleRounds } from "../sample-schemas";
 
@@ -27,16 +29,23 @@ const URL = `/production-orders/${order.id}/sample-rounds`;
 
 const ADD_URL = `${URL}/round-1/media`;
 
+/** Thẻ vòng mẫu cùng nút đầu trang: mở vòng mới nằm ở nút đầu trang, thêm ảnh / ghi mẫu vật ở thẻ. */
 function setup(
   view: SampleRounds,
   permissions = PRODUCTION_ACTORS.coordinator,
   addMedia: () => unknown = () => view,
 ) {
+  const current = { ...order, status: view.status };
   const spies = mockProductionApi(permissions, {
     get: { [URL]: () => view },
     post: { [URL]: () => view, [ADD_URL]: addMedia },
   });
-  renderProductionScreen(<SampleRoundsCard order={{ ...order, status: view.status }} />);
+  renderProductionScreen(
+    <>
+      <ActionsCard order={current} actions={NO_PRODUCTION_ORDER_ACTIONS} />
+      <SampleRoundsCard order={current} />
+    </>,
+  );
   return spies;
 }
 
@@ -60,7 +69,7 @@ describe("SampleRoundsCard (docs 17 §4.3 bước 9)", () => {
     });
     const { post } = setup(view);
     expect(await screen.findByText(/Logo lệch trái/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: S.openNext }));
+    await user.click(screen.getByRole("button", { name: S.openRound(2) }));
     const dialog = await screen.findByRole("dialog");
     await user.upload(
       within(dialog).getByLabelText(new RegExp(S.files)),
@@ -78,7 +87,7 @@ describe("SampleRoundsCard (docs 17 §4.3 bước 9)", () => {
     );
   });
 
-  it("nút Mở vòng khoá → một dòng nói còn thiếu gì: tệp, rồi lý do in lại (S11-9)", async () => {
+  it("nút Tải mẫu khoá → một dòng nói còn thiếu gì: tệp, rồi lý do in lại (S11-9)", async () => {
     const user = userEvent.setup();
     setup(
       sampleRounds({
@@ -86,7 +95,7 @@ describe("SampleRoundsCard (docs 17 §4.3 bước 9)", () => {
         rounds: [sampleRound({ result: "REPRINT_REQUESTED", customerNote: "Logo lệch" })],
       }),
     );
-    await user.click(await screen.findByRole("button", { name: S.openNext }));
+    await user.click(await screen.findByRole("button", { name: S.openRound(2) }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(S.missingFile)).toBeInTheDocument();
     await user.upload(

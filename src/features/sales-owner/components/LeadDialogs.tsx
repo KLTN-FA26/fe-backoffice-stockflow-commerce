@@ -20,6 +20,7 @@ import { leadAssignInputSchema } from "../inputs";
 import { useAssignLead, useContactLead, useDisqualifyLead } from "../mutations";
 
 import type { SalesOption, SalesWorkloadRow } from "@/lib/references/sales-workload";
+import { formatPhone } from "@/lib/format";
 import type { Lead } from "../types";
 
 /**
@@ -102,7 +103,7 @@ export function LeadContactDialog({ lead, onClose }: { lead: Lead; onClose: () =
     <FormDialog open onOpenChange={(open) => !open && !contact.isPending && onClose()}>
       <FormDialogBody
         title="Đã liên hệ khách tiềm năng"
-        description={`${lead.companyName}${lead.phone ? ` · ${lead.phone}` : ""}`}
+        description={`${lead.companyName}${lead.phone ? ` · ${formatPhone(lead.phone)}` : ""}`}
         submitLabel="Lưu"
         canSubmit={!tooLong}
         isPending={contact.isPending}

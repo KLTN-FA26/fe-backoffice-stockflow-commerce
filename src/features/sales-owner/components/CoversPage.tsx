@@ -51,7 +51,7 @@ function CoversContent() {
     return (
       <LoadErrorState error={query.error} copy={COVERS_COPY} onRetry={() => void query.refetch()} />
     );
-  const self = { userId: me?.userId ?? "", name: me?.fullName ?? me?.username ?? "Tôi" };
+  const self = { userId: me?.userId ?? "", name: me?.fullName ?? me?.username ?? "Bạn" };
 
   return (
     <div className="surface-soft">
@@ -62,8 +62,8 @@ function CoversContent() {
         description={
           // Hợp đồng (review S3): ngoài quản lý, BE chỉ trả lịch mà người xem là người vắng hoặc người thay
           isManager
-            ? "Sale vắng (nghỉ phép ≤ 60 ngày) thì người thay nhận mọi việc với khách của họ; hết lịch tự trả về."
-            : "Lịch bạn vắng hoặc bạn lo thay cho người khác. Người thay nhận mọi việc với khách của Sale vắng; hết lịch tự trả về."
+            ? "Người thay nhận mọi việc với khách của Sale vắng, tối đa 60 ngày."
+            : "Lịch bạn vắng hoặc bạn lo thay cho người khác."
         }
         actions={
           <>
@@ -100,8 +100,8 @@ function CoversContent() {
           rowKey={(cover) => cover.id}
           emptyState={
             isManager
-              ? "Chưa có lịch người thay nào."
-              : "Bạn chưa có lịch vắng hay lịch lo thay cho ai."
+              ? "Chưa có lịch người thay nào"
+              : "Bạn chưa có lịch vắng hay lịch lo thay cho ai"
           }
         />
       </DetailPanel>

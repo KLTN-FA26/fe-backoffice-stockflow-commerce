@@ -8,8 +8,7 @@ import type { ReturnCartonEligibility } from "./returns";
 export const RETURN_RECEIVING_LABELS = {
   progress: {
     title: "Hàng được duyệt trả",
-    description:
-      "Nhận theo số lượng đã duyệt của từng SKU — thùng nào của chuyến khách gửi về cũng được, miễn số lượng còn trong phạm vi duyệt.",
+    description: "Thùng nào của chuyến cũng nhận được, miễn không quá số đã duyệt.",
     sku: "SKU",
     approved: "Đã duyệt",
     confirmed: "Đã nhận (phiếu trước)",

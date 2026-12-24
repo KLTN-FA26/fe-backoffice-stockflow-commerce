@@ -13,6 +13,7 @@ import { DetailSection } from "@/components/shared/DetailSection";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { SettingsTable } from "@/components/shared/SettingsTable";
 import { StatusTag } from "@/components/shared/StatusTag";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { platePriceRowActions } from "../lifecycle";
 import {
@@ -81,7 +82,7 @@ export function PlatePriceTable({ list, canEdit }: { list: PlatePriceList; canEd
                 {row.unitPrice === null ? (
                   <span className="text-warning-ink">{L.noPrice}</span>
                 ) : (
-                  <span className="tabular-nums">{moneyOrDash(row.unitPrice)}</span>
+                  <span className={CELL.number}>{moneyOrDash(row.unitPrice)}</span>
                 )}
               </span>
             ),
@@ -91,7 +92,7 @@ export function PlatePriceTable({ list, canEdit }: { list: PlatePriceList; canEd
             key: C.updatedAt,
             header: L.updatedAt,
             cell: (row) => (
-              <span className="tabular-nums">
+              <span className={CELL.date}>
                 {row.updatedAt ? formatDateTime(row.updatedAt) : L.unknown}
               </span>
             ),

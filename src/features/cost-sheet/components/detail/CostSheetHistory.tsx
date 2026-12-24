@@ -5,6 +5,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CELL } from "@/components/shared/column-helpers";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 
 import { historyPairText } from "../../selectors";
@@ -30,7 +31,7 @@ const COLUMNS: ColumnDef<CostSheetHistoryEntry>[] = [
   {
     key: "at",
     header: C.at,
-    cell: (e) => <span className="tabular-nums">{formatDateTime(e.at)}</span>,
+    cell: (e) => <span className={CELL.date}>{formatDateTime(e.at)}</span>,
   },
   { key: "what", header: C.what, cell: (e) => <span>{L.historyAction[e.action] ?? DASH}</span> },
   {
@@ -52,7 +53,7 @@ export function CostSheetHistory({ history }: { history: readonly CostSheetHisto
       data={[...history]}
       columns={COLUMNS}
       rowKey={(e) => `${e.kind}|${e.action}|${e.at}|${e.minCartons ?? ""}`}
-      caption={L.historyTitle}
+      label={L.historyTitle}
       emptyState={<EmptyState className={IN_TABLE_EMPTY_CLASS} title={L.historyEmpty} />}
     />
   );

@@ -77,14 +77,9 @@ export function formatDecimalMoney(
   }
 }
 
-/** Compact format for stats tiles: "1,2 tỷ ₫", "345 tr ₫". */
+/** Short form of an amount in any currency: VND as `formatMoneyShort` ("1,2 tỷ", "345 triệu"), others in full. */
 export function formatCompact(amount: number, currency: string = "VND"): string {
-  if (currency !== "VND") return formatMoney(amount, currency);
-  if (amount >= 1_000_000_000)
-    return `${(amount / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tỷ ₫`;
-  if (amount >= 1_000_000)
-    return `${(amount / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr ₫`;
-  return formatMoney(amount, currency);
+  return currency === "VND" ? formatMoneyShort(amount) : formatMoney(amount, currency);
 }
 
 /**

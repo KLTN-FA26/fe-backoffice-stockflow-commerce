@@ -6,11 +6,11 @@ export type LocationColumn = (typeof C)[keyof typeof C];
 /** Thứ tự cột của bảng; cột thao tác không đếm trong `x/y` và không ẩn được. */
 export const LOCATION_COLUMNS: readonly LocationColumn[] = [
   C.CODE,
+  C.STATUS,
   C.KIND,
   C.ZONE,
   C.SHELF,
   C.LEVEL,
-  C.STATUS,
   C.SKUS,
   C.ON_HAND,
   C.RESERVED,
@@ -18,6 +18,8 @@ export const LOCATION_COLUMNS: readonly LocationColumn[] = [
   C.CAPACITY,
   C.MAX_WEIGHT,
 ];
+/** Ẩn sẵn cho bảng vừa màn 1440: kệ và tầng đã có trong mã vị trí — bật lại ở "Chọn cột hiển thị". */
+const HIDDEN_BY_DEFAULT: readonly LocationColumn[] = [C.SHELF, C.LEVEL, C.USES, C.MAX_WEIGHT];
 /** Cột cần tồn theo vị trí — bỏ khỏi bảng và khỏi ẩn hiện cột khi người xem không đọc được tồn. */
 export const STOCK_COLUMNS: readonly LocationColumn[] = [C.SKUS, C.ON_HAND, C.RESERVED];
 /** Mã vị trí mở chi tiết + sao chép — luôn hiện. */
@@ -30,7 +32,7 @@ interface LocationConfig {
 }
 
 const DEFAULT_CONFIG: LocationConfig = {
-  visibleColumns: [...LOCATION_COLUMNS],
+  visibleColumns: LOCATION_COLUMNS.filter((column) => !HIDDEN_BY_DEFAULT.includes(column)),
   pageSize: PAGE_SIZE.lg,
 };
 
@@ -66,11 +68,14 @@ export function useLocationColumns(stockAvailable: boolean) {
     ? LOCATION_COLUMNS
     : LOCATION_COLUMNS.filter((column) => !STOCK_COLUMNS.includes(column));
   const visible = available.filter((column) => config.visibleColumns.includes(column));
+  const defaults = available.filter((column) => DEFAULT_CONFIG.visibleColumns.includes(column));
   return {
     available,
     visible,
+    defaults,
     pageSize: config.pageSize,
-    hasColumnConfig: visible.length !== available.length,
+    hasColumnConfig:
+      visible.length !== defaults.length || visible.some((column) => !defaults.includes(column)),
     toggle: (column: LocationColumn) => {
       if (LOCKED_LOCATION_COLUMNS.includes(column)) return;
       updateConfig((current) => ({

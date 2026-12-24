@@ -16,6 +16,7 @@ import {
   contractOrderDto,
   contractSent,
 } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
@@ -63,7 +64,7 @@ describe("Hợp đồng nháp lệch số đợt của báo giá (E-BO5)", () =>
   it("trong editor: “Tạo 3 đợt” thay lịch bằng 3 dòng trống (không cửa sổ, 0 thùng — không chia thùng)", async () => {
     renderSection(planned3);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     const editor = screen.getByRole("group", { name: "Lịch giao" });
     expect(within(editor).getByText(MISMATCH)).toBeVisible();
     await user.click(within(editor).getByRole("button", { name: "Tạo 3 đợt" }));
@@ -120,7 +121,7 @@ describe("Chốt 21/12: lịch điền sẵn theo yêu cầu xin giá — đổi
   it("trong editor: cảnh báo, không có “Tạo 3 đợt”; xoá bớt đợt vẫn chỉ cảnh báo", async () => {
     renderSection(fromRequest);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     const editor = screen.getByRole("group", { name: "Lịch giao" });
     expect(within(editor).getByText("Khác yêu cầu: 3 đợt")).toBeVisible();
     expect(within(editor).queryByRole("button", { name: "Tạo 3 đợt" })).toBeNull();

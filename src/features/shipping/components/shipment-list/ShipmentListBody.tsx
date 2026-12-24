@@ -41,6 +41,36 @@ export function ShipmentListBody({
   );
 }
 
+/** Ba trạng thái rỗng, đặt trong thân bảng để hàng tiêu đề và nút lọc cột vẫn còn. */
+function emptyOf(s: ShipmentListState) {
+  if (s.emptyState === "no-shipments")
+    return (
+      <EmptyState
+        icon={<PackageCheck className="size-8" />}
+        title={L.empty.noDataTitle}
+        description={L.empty.noDataDescription}
+      />
+    );
+  const invalidPage = s.emptyState === "invalid-page";
+  return (
+    <EmptyState
+      icon={<PackageCheck className="size-8" />}
+      title={invalidPage ? E.invalidPageTitle : E.noResultsTitle}
+      description={invalidPage ? E.invalidPageDescription : L.empty.noResultsDescription}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => (invalidPage ? s.setPage(1) : s.clearFilters())}
+        >
+          {invalidPage ? E.firstPage : E.clearFilters}
+        </Button>
+      }
+    />
+  );
+}
+
 function Content({ s, columns }: { s: ShipmentListState; columns: ColumnDef<ShipmentRow>[] }) {
   const { query } = s;
   if (!s.canRead) return <ShippingLoadError inline error={null} kind="no-read" />;
@@ -60,35 +90,6 @@ function Content({ s, columns }: { s: ShipmentListState; columns: ColumnDef<Ship
     }
     return <PageSkeleton variant="list" />;
   }
-  if (s.emptyState === "no-shipments") {
-    return (
-      <EmptyState
-        icon={<PackageCheck className="size-8" />}
-        title={L.empty.noDataTitle}
-        description={L.empty.noDataDescription}
-      />
-    );
-  }
-  if (s.emptyState === "no-results" || s.emptyState === "invalid-page") {
-    const invalidPage = s.emptyState === "invalid-page";
-    return (
-      <EmptyState
-        icon={<PackageCheck className="size-8" />}
-        title={invalidPage ? E.invalidPageTitle : E.noResultsTitle}
-        description={invalidPage ? E.invalidPageDescription : L.empty.noResultsDescription}
-        action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => (invalidPage ? s.setPage(1) : s.clearFilters())}
-          >
-            {invalidPage ? E.firstPage : E.clearFilters}
-          </Button>
-        }
-      />
-    );
-  }
   const page = query.data;
   if (!page) return <PageSkeleton variant="list" />;
   return (
@@ -102,6 +103,7 @@ function Content({ s, columns }: { s: ShipmentListState; columns: ColumnDef<Ship
         rowHighlight={(row) => s.highlight.phaseOf(row.shipmentId)}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={s.navigateToShipment}
+        emptyState={emptyOf(s)}
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         serverPagination={{

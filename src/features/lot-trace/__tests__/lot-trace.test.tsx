@@ -155,8 +155,6 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
       "1.000 cái",
       "400 cái",
       "100 cái",
-      // Cột Thao tác: chỉ một nút "⋯" (không có chữ)
-      "",
     ]);
     expect(params(api.get, "/inventory/lots")[0]).toEqual({
       orderId: ORDER_ID,
@@ -174,7 +172,7 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
     expect(screen.queryByText(LOT_TRACE_LABELS.filters.orderValue)).not.toBeInTheDocument();
   });
 
-  it("chuẩn danh sách ERP: ô tìm = mã lô (BE lotNumber), SKU lọc trên header cột, có nút ⋯ và Ẩn hiện cột", async () => {
+  it("chuẩn danh sách ERP: ô tìm = mã lô (BE lotNumber), SKU lọc trên header cột, mã lô là link, có Ẩn hiện cột", async () => {
     const api = mockApi(
       "SALES_STAFF",
       { get: { "/inventory/lots": () => bePage([beLot]) } },
@@ -201,9 +199,8 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
     );
     expect(screen.getByRole("button", { name: "Chọn cột hiển thị" })).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: LOT_TRACE_LABELS.rowActions("PRD-20261101-0001") })
-        .length,
-    ).toBeGreaterThan(0);
+      screen.getByRole("link", { name: LOT_TRACE_LABELS.openLot("PRD-20261101-0001") }),
+    ).toHaveAttribute("href", `/admin/inventory/lots/${LOT_ID}`);
   });
 
   it("lọc theo kho không có trong danh mục → chip 'Kho đang lọc', không hiện id kho", async () => {
@@ -232,7 +229,6 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
       "0 cái",
       "24 cái",
       "0 cái",
-      "",
     ]);
   });
 
@@ -263,7 +259,10 @@ describe("Truy xuất lô — danh sách (§E10)", () => {
       { extra: LOTS },
     );
     renderScreen(<LotTraceList />, "WAREHOUSE_MANAGER", `?warehouseId=${WAREHOUSE_ID}`);
-    await userEvent.click(await screen.findByText("PRD-20261101-0001", { selector: "td *" }));
+    expect(
+      await screen.findByRole("link", { name: LOT_TRACE_LABELS.openLot("PRD-20261101-0001") }),
+    ).toHaveAttribute("href", `/admin/inventory/lots/${LOT_ID}?warehouseId=${WAREHOUSE_ID}`);
+    await userEvent.click(screen.getByText("LY-500", { selector: "td *" }));
     expect(nav.push).toHaveBeenCalledWith(
       `/admin/inventory/lots/${LOT_ID}?warehouseId=${WAREHOUSE_ID}`,
     );

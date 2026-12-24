@@ -142,7 +142,7 @@ describe("audit r2 M-10: recording a portal reduction follows the BE's options",
     expect(within(dialog).getByRole("combobox", { name: /Căn cứ giảm/ })).toHaveTextContent(
       "phí vận chuyển đã miễn",
     );
-    expect(dialog).toHaveTextContent("hệ thống tự tính số tiền");
+    expect(dialog).toHaveTextContent("đúng số hệ thống tính");
     await fillReduction(dialog);
     await userEvent.click(within(dialog).getByRole("button", { name: "Ghi hoá đơn giảm" }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());

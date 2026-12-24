@@ -2,9 +2,16 @@
 
 import Link from "next/link";
 
-import { ADMIN_ROUTES, CUSTOMER_FAULT_FEE_LABELS as L, FAILURE_CASE_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  CUSTOMER_FAULT_FEE_LABELS as L,
+  FAILURE_CASE_LABELS,
+  SHIPMENT_PERMISSIONS,
+} from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Button } from "@/components/ui/button";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { surchargeAddressLine } from "../../fee-entry-schemas";
 
@@ -14,7 +21,6 @@ import type { PendingRedeliveryFee, SurchargeView } from "../../fee-entry-schema
 /** Cột của hai danh sách phí chờ Kế toán nhập (HOP-DONG-API-L6 §D, §E); cột "Nhập phí" chỉ khi có `onEnter`. */
 
 const RC = L.redelivery.columns;
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 const META = "text-ink-tertiary text-xs tabular-nums";
 
 export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => void) | null) {
@@ -25,7 +31,7 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       cell: ({ failure }) => (
         <Link
           href={ADMIN_ROUTES.orders.detail(failure.orderId)}
-          className={`text-accent-text font-medium hover:underline ${MONO}`}
+          className={`${CELL.code} hover:underline`}
         >
           {failure.orderNumber}
         </Link>
@@ -36,17 +42,27 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       header: RC.customer,
       cell: ({ failure }) => (
         <div className="flex min-w-40 flex-col">
-          <span className="text-ink-primary text-[0.8125rem]">{failure.customerName ?? "—"}</span>
-          {failure.customerCode && (
-            <span className={`${META} ${MONO}`}>{failure.customerCode}</span>
-          )}
+          <span className={CELL.name}>{failure.customerName ?? "—"}</span>
+          {failure.customerCode && <span className={CELL.sub}>{failure.customerCode}</span>}
         </div>
       ),
     },
     {
       key: "shipment",
       header: RC.shipment,
-      cell: ({ failure }) => <span className={MONO}>{failure.shipmentCode ?? "—"}</span>,
+      cell: ({ failure }) =>
+        failure.shipmentCode ? (
+          <PermittedLink
+            permission={SHIPMENT_PERMISSIONS.viewPage}
+            href={ADMIN_ROUTES.shipments.detail(failure.shipmentId)}
+            className={`${CELL.code} hover:underline`}
+            plainClassName={CELL.ref}
+          >
+            {failure.shipmentCode}
+          </PermittedLink>
+        ) : (
+          <span className={CELL.empty}>—</span>
+        ),
     },
     {
       key: "decision",
@@ -60,7 +76,7 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       key: "decidedAt",
       header: RC.decidedAt,
       cell: ({ decision }) => (
-        <span className={META}>
+        <span className={CELL.date}>
           {formatDateTime(decision.decidedAt)}
           {decision.decidedByName && ` · ${decision.decidedByName}`}
         </span>
@@ -93,7 +109,7 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
       cell: (row) => (
         <Link
           href={ADMIN_ROUTES.orders.detail(row.orderId)}
-          className={`text-accent-text font-medium hover:underline ${MONO}`}
+          className={`${CELL.code} hover:underline`}
         >
           {row.orderNumber ?? "—"}
         </Link>
@@ -104,9 +120,7 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
       header: AC.change,
       cell: (row) => (
         <div className="flex min-w-48 flex-col">
-          <span className="text-ink-primary text-[0.8125rem]">
-            {surchargeAddressLine(row.next) ?? "—"}
-          </span>
+          <span className={CELL.name}>{surchargeAddressLine(row.next) ?? "—"}</span>
           {row.previous && (
             <span className={`${META} line-through`}>{surchargeAddressLine(row.previous)}</span>
           )}
@@ -116,13 +130,13 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
     {
       key: "note",
       header: AC.note,
-      cell: (row) => <span className="text-ink-secondary text-xs">{row.note ?? "—"}</span>,
+      cell: (row) => <span className={CELL.text}>{row.note ?? "—"}</span>,
     },
     {
       key: "changedAt",
       header: AC.changedAt,
       cell: (row) => (
-        <span className={META}>{row.changedAt ? formatDateTime(row.changedAt) : "—"}</span>
+        <span className={CELL.date}>{row.changedAt ? formatDateTime(row.changedAt) : "—"}</span>
       ),
     },
   ];

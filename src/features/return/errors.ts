@@ -54,7 +54,7 @@ export const RETURN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Yêu cầu trả hàng ở trạng thái không nhận phiếu nhập hàng hoàn (chưa duyệt, bị từ chối hoặc đã rút trước khi duyệt). Dữ liệu đã được tải lại.",
   // WF-05 Q-11 (BE-13): nhiều phiếu cho một yêu cầu / một chuyến hoàn về, nhưng chỉ một phiếu NHÁP mỗi lúc
   RETURN_RECEIPT_ALREADY_OPEN:
-    "Nguồn này đang có một phiếu nhập hàng hoàn nháp. Xác nhận hoặc huỷ phiếu nháp đó trước khi lập phiếu cho kiện tiếp theo.",
+    "Nguồn này đang có một phiếu nhập hàng hoàn nháp. Xác nhận hoặc huỷ phiếu nháp đó trước khi lập phiếu cho thùng tiếp theo.",
   // WF-05 BE-23: còn phiếu nháp đang đếm thì chưa chốt "Đã nhận đủ hàng", đề xuất / duyệt / kết thúc không hoàn
   RETURN_RECEIPT_DRAFT_OPEN:
     "Kho đang đếm một phiếu nhập hàng hoàn của yêu cầu này. Chờ kho xác nhận hoặc huỷ phiếu đó rồi mới chốt “Đã nhận đủ hàng”, đề xuất hoặc duyệt hoàn tiền. Dữ liệu đã được tải lại.",
@@ -90,7 +90,7 @@ export const RETURN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Lô đã chọn chưa giao tới khách nên chưa trả được hàng của lô này. Dữ liệu đã được tải lại.",
   // TH-3: đã có kiện hàng về thì không rút được nữa
   RETURN_GOODS_PARTLY_RECEIVED:
-    "Đã có kiện hàng của yêu cầu này về kho nên không rút được nữa. Sale bấm “Đã nhận đủ hàng” rồi đề xuất hoàn tiền (hoặc kết thúc không hoàn tiền) theo số đã về.",
+    "Đã có thùng hàng của yêu cầu này về kho nên không rút được nữa. Sale bấm “Đã nhận đủ hàng” rồi đề xuất hoàn tiền (hoặc kết thúc không hoàn tiền) theo số đã về.",
   // TH-4: thùng về bị mở chỉ được ghi giảm
   RETURN_CARTON_OPENED:
     "Thùng này về bị mở (ít hơn số trên nhãn) nên không gỡ cách ly để bán lại được — chỉ ghi giảm.",
@@ -111,7 +111,7 @@ export function returnErrorMessage(error: unknown): string {
  */
 export function cancelReturnErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.code === "RETURN_RECEIPT_DRAFT_OPEN")
-    return "Kho đang đếm một kiện của yêu cầu này trên phiếu nhập hàng hoàn nháp nên chưa rút được. Chờ kho xác nhận (hàng đã về — không rút nữa) hoặc huỷ phiếu đó rồi rút lại. Dữ liệu đã được tải lại.";
+    return "Kho đang đếm một thùng của yêu cầu này trên phiếu nhập hàng hoàn nháp nên chưa rút được. Chờ kho xác nhận (hàng đã về — không rút nữa) hoặc huỷ phiếu đó rồi rút lại. Dữ liệu đã được tải lại.";
   return returnErrorMessage(error);
 }
 

@@ -104,7 +104,7 @@ describe("Order detail — round 5", () => {
 
   it("BO-UX-25: an order converted from a quote links back to it (R5-7)", async () => {
     await renderDetail({ ...apiOrder, sourceQuoteId: QUOTE_ID, sourceQuoteNumber: "QT-0012" });
-    expect(screen.getByRole("link", { name: /Từ báo giá QT-0012/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "QT-0012" })).toHaveAttribute(
       "href",
       `/admin/quotes/${QUOTE_ID}`,
     );

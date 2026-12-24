@@ -49,7 +49,7 @@ export const CONTRACT_ESIGN_LABELS = {
   quantityTolerancePercent: "Dung sai số lượng (%)",
   /** P7 (✅ 11/12/2026 — GT-18, 14 BR-50): giữ tên ô, nghĩa mới — ngưỡng thiếu nhỏ khi giao thì bớt. */
   quantityToleranceHint:
-    "Ngưỡng thiếu nhỏ khi giao: số thùng thiếu do bên bán ≤ dung sai (theo % số thùng của shipment, làm tròn xuống) thì bắt buộc bớt, không giao bù. Không cho phép giao thiếu tuỳ ý. In trong điều khoản giao nhận.",
+    "Ngưỡng thiếu nhỏ khi giao: số thùng thiếu do bên bán ≤ dung sai (theo % số thùng của lô giao, làm tròn xuống) thì bắt buộc bớt, không giao bù. Không cho phép giao thiếu tuỳ ý. In trong điều khoản giao nhận.",
   shortfallChoiceDays: "Hạn chọn hướng giao thiếu (ngày)",
   shortfallChoiceDaysHint:
     "Số ngày khách được chọn giao bù / bớt trên thẻ “Giao thiếu N thùng”, tính từ ngày giao; quá hạn mặc định bớt. Mặc định 7.",
@@ -93,7 +93,7 @@ export const CONTRACT_ESIGN_LABELS = {
   statsLabel: "Thống kê hợp đồng",
   /** `GET /sales-contracts/summary` không nhận bộ lọc nào: thống kê luôn là của mọi khách (§E2, B4). */
   statsAllCustomers:
-    "Số liệu toàn công ty, mọi khách — không theo lọc “Khách tôi phụ trách” của danh sách.",
+    "Số liệu toàn công ty, mọi khách — không theo lọc “Khách của tôi” của danh sách.",
   statsUnfiltered: "Số liệu toàn công ty — không theo bộ lọc của danh sách.",
 } as const;
 export const CONTRACT_ESIGN_ERRORS: Readonly<Record<string, string>> = {

@@ -85,12 +85,19 @@ export function StockSummaryFilters({
         onChange={s.setWarehouseId}
       />
       {canPickCustomer ? (
-        <CustomerPicker
-          mode="filter"
-          idPrefix="stock-summary"
-          value={s.customerId ?? ""}
-          onChange={s.setCustomerId}
-        />
+        <div className="flex items-center gap-2">
+          {/* The picker keeps its own (hidden) label for screen readers */}
+          <span aria-hidden className={LABEL}>
+            {F.customerChip}
+          </span>
+          <CustomerPicker
+            mode="filter"
+            labelHidden
+            idPrefix="stock-summary"
+            value={s.customerId ?? ""}
+            onChange={s.setCustomerId}
+          />
+        </div>
       ) : (
         s.customerId && (
           <FilterChip label={F.customerChip} onClear={() => s.setCustomerId("")}>
@@ -107,7 +114,7 @@ export function StockSummaryFilters({
           value={s.skuDraft}
           placeholder={F.skuPlaceholder}
           onChange={(event) => s.setSku(event.target.value)}
-          className="h-8 w-40 font-mono"
+          className="border-border-default bg-bg-surface h-8 w-40 font-mono"
         />
       </div>
       <div className="flex items-center gap-2">

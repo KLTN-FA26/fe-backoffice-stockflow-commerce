@@ -21,8 +21,6 @@ const A = PRODUCTION_LABELS.actions;
 
 export type ConfirmActionKind = "send" | "cancel" | "close";
 
-const [SEND_FIRST_STEP, ...SEND_STEPS] = D.sendSteps;
-
 interface Copy {
   title: string;
   description: string;
@@ -35,13 +33,13 @@ const copyOf = (order: ProductionOrder): Record<ConfirmActionKind, Copy> => ({
   // Docs 17 §4.3 bước 7 (chốt lại 2026-11-20): Điều phối sản xuất gửi thẳng, kể cả đơn mình lập
   send: {
     title: D.sendTitle(order.workshopName ?? null),
-    description: SEND_FIRST_STEP,
+    description: D.sendDescription,
     confirm: A.send,
   },
   // BR-06 (docs 17 §6): huỷ / đóng bắt buộc lý do
   cancel: {
     title: D.cancelTitle,
-    description: D.cancelDescription,
+    description: order.sentAt ? D.cancelSentDescription : D.cancelDescription,
     confirm: A.cancel,
     reason: D.cancelReason,
     danger: true,
@@ -111,14 +109,6 @@ export function ConfirmActionDialog({
       closeOnConfirm={false}
       error={error}
       onConfirm={confirm}
-    >
-      {kind === "send" && (
-        <ul className="text-ink-secondary list-disc space-y-1 pl-5 text-[0.8125rem]">
-          {SEND_STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ul>
-      )}
-    </ConfirmDialog>
+    />
   );
 }

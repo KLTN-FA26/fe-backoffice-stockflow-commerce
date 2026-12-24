@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { PRODUCTION_LIMITS } from "@/constants";
 
 import { sampleFileProblems } from "../sample-files";
-import { latestRound, sampleRoundActions, willExceedFreeRounds } from "../sample-lifecycle";
+import {
+  latestRound,
+  nextSampleUpload,
+  sampleRoundActions,
+  willExceedFreeRounds,
+} from "../sample-lifecycle";
 import { openRoundInput, physicalSampleInput, sampleRoundsDto } from "../sample-schemas";
 import { actorOf, PRODUCTION_ACTORS } from "../__fixtures__/production-order";
 import { sampleRound, sampleRounds } from "../__fixtures__/sample-rounds";
@@ -73,6 +78,20 @@ describe("sampleRoundActions (docs 17 §4.3 bước 9, BR-24)", () => {
         ?.id,
     ).toBe("r3");
     expect(latestRound([])).toBeNull();
+  });
+});
+
+describe("nextSampleUpload — nút Tải mẫu vòng N ở đầu trang", () => {
+  it("chưa có vòng → vòng 1; khách yêu cầu in lại → vòng kế tiếp; đang chờ khách hoặc chỉ đọc → không có", () => {
+    const first = sampleRounds({ status: "ACCEPTED", rounds: [], waitingRoundId: null });
+    const reprint = sampleRounds({
+      waitingRoundId: null,
+      rounds: [sampleRound({ roundNo: 2, result: "REPRINT_REQUESTED" })],
+    });
+    expect(nextSampleUpload(first, coordinator)).toEqual({ mode: "first", roundNo: 1 });
+    expect(nextSampleUpload(reprint, coordinator)).toEqual({ mode: "reprint", roundNo: 3 });
+    expect(nextSampleUpload(sampleRounds(), coordinator)).toBeNull();
+    expect(nextSampleUpload(first, sales)).toBeNull();
   });
 });
 

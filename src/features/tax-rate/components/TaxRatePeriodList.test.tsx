@@ -76,7 +76,9 @@ describe("TaxRatePeriodList", () => {
       post: { [PATH]: (_p, body) => ({ ...(body as object), id: "p-new", state: "UPCOMING" }) },
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Thêm kỳ" }));
+    const create = await screen.findByRole("button", { name: "Tạo mới kỳ thuế suất" });
+    expect(document.getElementById("header-actions")).toContainElement(create);
+    await user.click(create);
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText(/Thuế suất/), "8");
     await user.type(
@@ -125,10 +127,10 @@ describe("TaxRatePeriodList", () => {
     expect(within(dialog).queryByText("Trùng ngày với kỳ khác")).toBeNull();
   });
 
-  it("chỉ có quyền đọc: không có nút Thêm / Sửa / Xoá", async () => {
+  it("chỉ có quyền đọc: không có nút Tạo mới / Sửa / Xoá", async () => {
     await render([TAX_RATE_PERIOD_PERMISSIONS.read]);
     expect(await screen.findByText("Sắp tới")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Thêm kỳ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tạo mới kỳ thuế suất" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
   });
 

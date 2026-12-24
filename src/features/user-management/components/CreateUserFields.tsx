@@ -80,7 +80,7 @@ export function CreateUserFields() {
         />
       )}
       {needsWarehouse && (
-        <p role="status" className="text-warning text-xs">
+        <p role="status" className="text-warning-ink text-xs">
           Vai trò đã chọn chỉ thấy dữ liệu theo kho được gán — chưa gán kho thì người dùng không
           truy cập được dữ liệu kho nào.
         </p>

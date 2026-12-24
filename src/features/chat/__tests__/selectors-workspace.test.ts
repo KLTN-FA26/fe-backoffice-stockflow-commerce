@@ -72,6 +72,9 @@ describe("names and initials", () => {
     expect(customerInitials("Công ty TNHH Căn Tin Văn Phòng Xanh")).toBe("CT");
     expect(personInitials("Nguyễn Thị Lan")).toBe("TL");
     expect(shortName("Nguyễn Thị Lan")).toBe("Lan");
+    // Phần chú trong ngoặc ở cuối không phải tên
+    expect(personInitials("Nguyễn Thị Lan (Sale)")).toBe("TL");
+    expect(shortName("Nguyễn Thị Lan (Sale)")).toBe("Lan");
     expect(customerInitials(null)).toBe("?");
   });
 });

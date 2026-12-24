@@ -82,6 +82,6 @@ export const LayoutSchema = z
     usedWeightKg: nonNegative,
   })
   .refine((layout) => new Set(layout.boxes.map((box) => box.ref)).size === layout.boxes.length, {
-    message: "Mã kiện (ref) phải duy nhất trong xe",
+    message: "Mã thùng (ref) phải duy nhất trong xe",
     path: ["boxes"],
   });

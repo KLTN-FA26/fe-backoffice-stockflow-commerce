@@ -29,16 +29,16 @@ export function QuoteFeesTotals({ quote }: { quote: Quote }) {
         <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-(--table-line) pt-3 text-[0.8125rem] lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
           {totals ? (
             <>
-              <dt className="text-ink-tertiary">Tiền hàng</dt>
-              <dd className={MONO}>{formatMoney(totals.subtotal, "VND")}</dd>
-              <dt className="text-ink-tertiary">Phí</dt>
-              <dd className={MONO}>{formatMoney(totals.fees, "VND")}</dd>
-              <dt className="text-ink-tertiary">Thuế</dt>
-              <dd className={MONO}>{formatMoney(totals.tax, "VND")}</dd>
+              <dt className="text-ink-secondary">Tiền hàng</dt>
+              <dd className={`text-right ${MONO}`}>{formatMoney(totals.subtotal, "VND")}</dd>
+              <dt className="text-ink-secondary">Phí</dt>
+              <dd className={`text-right ${MONO}`}>{formatMoney(totals.fees, "VND")}</dd>
+              <dt className="text-ink-secondary">Thuế</dt>
+              <dd className={`text-right ${MONO}`}>{formatMoney(totals.tax, "VND")}</dd>
               <dt className="text-ink-primary font-semibold">
                 {quote.accepted ? "Tổng đã chấp nhận (có thuế)" : "Tổng có thuế"}
               </dt>
-              <dd className={`text-ink-primary font-semibold ${MONO}`}>
+              <dd className={`text-ink-primary text-right font-semibold ${MONO}`}>
                 {formatMoney(totals.total, "VND")}
               </dd>
             </>

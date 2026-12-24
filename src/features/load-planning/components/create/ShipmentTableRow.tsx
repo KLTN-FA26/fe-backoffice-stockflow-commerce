@@ -8,6 +8,7 @@ import { formatM3 } from "@/features/load-planning/lib/dims";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { RidesWithBadge } from "./RidesWithBadge";
 
@@ -66,7 +67,7 @@ export function ShipmentTableRow({
         </div>
       </TableCell>
       <TableCell className="text-[0.8125rem]">
-        <span className="font-mono">{candidate.code}</span>
+        <span className={CELL.sku}>{candidate.code}</span>
         <RidesWithBadge candidate={candidate} allShipments={allShipments} />
         {blocked && (
           <span id={whyId} className="text-ink-tertiary block text-xs">
@@ -75,21 +76,19 @@ export function ShipmentTableRow({
         )}
       </TableCell>
       {shows.warehouse && (
-        <TableCell className="text-[0.8125rem] whitespace-nowrap">
-          {warehouseLabel ?? "—"}
-        </TableCell>
+        <TableCell className={`${CELL.text} whitespace-nowrap`}>{warehouseLabel ?? "—"}</TableCell>
       )}
       <TableCell className="text-[0.8125rem]">
-        <span className="font-mono">{candidate.orderNumber ?? "—"}</span>
+        <span className={CELL.ref}>{candidate.orderNumber ?? "—"}</span>
         <Badge variant="outline" className="ml-2">
           {candidate.allowPartialShipment ? L.partialAllowed : L.partialNotAllowed}
         </Badge>
       </TableCell>
       {shows.customer && (
-        <TableCell className="text-[0.8125rem]">{candidate.customerName ?? "—"}</TableCell>
+        <TableCell className={CELL.name}>{candidate.customerName ?? "—"}</TableCell>
       )}
       {shows.province && (
-        <TableCell className="text-[0.8125rem] whitespace-nowrap">
+        <TableCell className={`${CELL.text} whitespace-nowrap`}>
           {candidate.deliveryProvinceName ?? "—"}
         </TableCell>
       )}
@@ -99,19 +98,19 @@ export function ShipmentTableRow({
           {candidate.deliveryAddressLine ?? "—"}
         </TableCell>
       )}
-      <TableCell className="text-right tabular-nums">
+      <TableCell className={`text-right ${CELL.number}`}>
         {formatNumber(candidate.packageCount)}
         {candidate.packagesInOtherPlans > 0 && (
-          <span className="text-warning-ink block text-xs">
+          <span className="text-warning-ink block font-sans text-xs font-normal">
             {L.inOtherPlans(candidate.packagesInOtherPlans)}
           </span>
         )}
       </TableCell>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className={`text-right ${CELL.number}`}>
         {formatFixed(candidate.weightKg, 1)} kg
       </TableCell>
-      <TableCell className="text-right tabular-nums">{formatM3(candidate.volumeMm3)}</TableCell>
-      <TableCell className="text-ink-secondary text-[0.8125rem] whitespace-nowrap">
+      <TableCell className={`text-right ${CELL.number}`}>{formatM3(candidate.volumeMm3)}</TableCell>
+      <TableCell className={CELL.date}>
         {candidate.readyAt ? formatDateTime(candidate.readyAt) : "—"}
       </TableCell>
     </TableRow>

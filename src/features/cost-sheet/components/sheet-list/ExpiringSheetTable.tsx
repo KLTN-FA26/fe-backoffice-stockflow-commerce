@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { useCan } from "@/lib/auth/components/Can";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { CELL, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
@@ -33,27 +34,29 @@ const COLUMNS: ColumnDef<ExpiringSheet>[] = [
     key: "sku",
     header: C.sku,
     cell: (s) => (
-      <span className={MONO}>
-        {s.sku}
-        {s.pricingRequestNumber && (
-          <span className="text-ink-tertiary block text-xs">{s.pricingRequestNumber}</span>
-        )}
-      </span>
+      <StackText
+        main={<span className={CELL.code}>{s.sku}</span>}
+        sub={s.pricingRequestNumber && <span className={MONO}>{s.pricingRequestNumber}</span>}
+      />
     ),
   },
-  { key: "customer", header: C.customer, cell: (s) => <span>{s.customerName ?? DASH}</span> },
+  {
+    key: "customer",
+    header: C.customer,
+    cell: (s) => <span className={CELL.name}>{s.customerName ?? DASH}</span>,
+  },
   {
     key: "validUntil",
     header: C.validUntil,
     sortable: true,
     compare: (a, b) => (a.validUntil < b.validUntil ? -1 : a.validUntil > b.validUntil ? 1 : 0),
-    cell: (s) => <span className="tabular-nums">{formatDate(s.validUntil)}</span>,
+    cell: (s) => <span className={CELL.date}>{formatDate(s.validUntil)}</span>,
   },
   {
     key: "daysLeft",
     header: C.daysLeft,
     align: "right",
-    cell: (s) => <span className="tabular-nums">{L.days(formatNumber(s.daysLeft))}</span>,
+    cell: (s) => <span className={CELL.name}>{L.days(formatNumber(s.daysLeft))}</span>,
   },
   {
     key: "tags",
@@ -79,7 +82,7 @@ export function ExpiringSheetTable() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <Label htmlFor="cost-expiring-days" className="text-ink-secondary text-xs">
+        <Label htmlFor="cost-expiring-days" className="text-ink-secondary text-[0.8125rem]">
           {L.expiringWithin}
         </Label>
         <Input
@@ -105,7 +108,7 @@ export function ExpiringSheetTable() {
           data={query.data}
           columns={COLUMNS}
           rowKey={(s) => s.sheetId}
-          caption={L.tabs.expiring}
+          label={L.tabs.expiring}
           onRowClick={(s) => router.push(ADMIN_ROUTES.costSheets.detail(s.sheetId))}
           pageSize={20}
           stickyHeader

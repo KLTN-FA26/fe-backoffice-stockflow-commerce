@@ -76,15 +76,12 @@ function DetailContent({ prefix }: { prefix: string }) {
 }
 
 /**
- * Sức chứa của một kho (docs 06 §4.6 bước 3–4, BR-20): thông tin chung + hệ số sử dụng, bảy cột ở cấp kho, thanh
- * phân bổ, cảnh báo (BR-21, C40) và xem theo zone / kệ / khu. Trang chi tiết kiểu Vercel — không title hiển thị.
+ * Sức chứa của một kho (docs 06 §4.6 bước 3–4, BR-20): đầu trang (mã kho, trạng thái, tên), thông tin chung + hệ số sử
+ * dụng, bảy cột ở cấp kho, thanh phân bổ, cảnh báo (BR-21, C40) và xem theo zone / kệ / khu.
  */
 export function WarehouseCapacityDetail({ prefix }: { prefix: string }) {
   return (
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">
-        {L.detailTitle} {prefix}
-      </h1>
       <PermissionBoundary permissions={[WAREHOUSE_CAPACITY_PERMISSIONS.viewPage]} variant="detail">
         <DetailContent prefix={prefix} />
       </PermissionBoundary>

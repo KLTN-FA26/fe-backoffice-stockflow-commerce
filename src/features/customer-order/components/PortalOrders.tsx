@@ -46,7 +46,7 @@ export function PortalOrderList() {
         <EmptyState
           icon={<PackageOpen className="size-8" />}
           title="Chưa có đơn hàng"
-          description="Đơn được tạo khi bạn chấp nhận báo giá và Sales xác nhận."
+          description="Đơn được tạo khi bạn chấp nhận báo giá và Sale xác nhận."
         />
       ) : (
         <>

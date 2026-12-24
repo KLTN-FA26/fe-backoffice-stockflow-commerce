@@ -1,43 +1,31 @@
 "use client";
 
-import { ListToolbar } from "@/components/shared/ListToolbar";
-import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
-import {
-  Select,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/shared/combobox-select";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 import { UI_LABELS, USER_STATUSES } from "@/constants";
-import { roleLabel } from "@/lib/references/role-options";
+import { roleLabel, roleName } from "@/lib/references/role-options";
 import { statusLabelVi } from "@/lib/status-map";
 
 import { USER_UI } from "../../constants";
 
-import type { ReactNode } from "react";
 import type { RoleOption } from "@/lib/references/role-options";
 import type { UserStatus } from "../../types";
 import type { UserListState } from "./useUserListState";
 
-const ALL = "ALL";
 const STATUS_OPTIONS = USER_STATUSES.map((value) => ({
   value,
   label: statusLabelVi(value) ?? value,
 }));
 
 /**
- * Toolbar data-table Mode A: tìm kiếm, lọc trạng thái (BE nhận MỘT trạng thái nên là chọn một), lọc vai trò
- * (hàng facet; ẩn khi không đọc được danh mục vai trò) và thanh cấu hình. `actions` = nút tạo mới.
+ * Toolbar data-table Mode A: tìm kiếm, bảng "Bộ lọc" với vai trò (ẩn khi không đọc được danh mục vai trò) và trạng
+ * thái — BE nhận MỘT giá trị cho mỗi ô nên là chọn một — và thanh cấu hình.
  */
 export function UserListToolbar({
   s,
   roles,
-  actions,
 }: {
   s: UserListState;
   roles: readonly RoleOption[] | null;
-  actions?: ReactNode;
 }) {
   const { filters, status } = s;
   const statusText = status ? (statusLabelVi(status) ?? status) : USER_UI.allStatuses;
@@ -51,29 +39,20 @@ export function UserListToolbar({
       onToggleStatus={(value) => s.setStatus(status === value ? undefined : value)}
       onClearStatuses={() => s.setStatus(undefined)}
       hasStatusFilter={status !== undefined}
-      facets={
+      filterPanel={
         roles && (
-          <Select
-            value={s.role || ALL}
-            onValueChange={(value) => s.setRole(value === ALL ? "" : value)}
-          >
-            <SelectTrigger
-              aria-label={USER_UI.roleFilter}
-              className={`${FORM_SELECT_CLASS} sm:w-64`}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <TitledSelectContent title={USER_UI.rolesLabel}>
-              <SelectItem value={ALL}>{USER_UI.allRoles}</SelectItem>
-              {roles.map((role) => (
-                <SelectItem key={role.code} value={role.code}>
-                  {role.name}
-                </SelectItem>
-              ))}
-            </TitledSelectContent>
-          </Select>
+          <ListFilterColumn
+            title={USER_UI.rolesLabel}
+            searchPlaceholder={USER_UI.roleSearch}
+            emptyText={USER_UI.roleEmpty}
+            options={roles.map((role) => ({ value: role.code, label: roleName(role) }))}
+            isChecked={(value) => value === s.role}
+            onSelect={(value) => s.setRole(value === s.role ? "" : value)}
+          />
         )
       }
+      hasPanelFilter={s.role !== ""}
+      onClearPanelFilters={() => s.setRole("")}
       summaryItems={[
         {
           label: USER_UI.summarySearch,
@@ -94,7 +73,6 @@ export function UserListToolbar({
           onClear: () => s.setRole(""),
         },
       ]}
-      actions={actions}
       onResetAll={s.resetAll}
       resetDisabled={!s.hasFilters}
     />

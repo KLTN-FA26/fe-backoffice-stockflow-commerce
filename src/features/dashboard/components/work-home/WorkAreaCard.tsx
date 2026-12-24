@@ -6,9 +6,18 @@ import { WorkRow } from "./WorkRow";
 import type { WorkAreaModel } from "../../work-home";
 
 /** Thẻ một phân hệ: việc của người xem trước, việc đang chờ người khác mờ ở cuối dưới dòng chú thích riêng. */
-export function WorkAreaCard({ model, className }: { model: WorkAreaModel; className?: string }) {
+export function WorkAreaCard({
+  model,
+  className,
+  idPrefix = "work-area",
+}: {
+  model: WorkAreaModel;
+  className?: string;
+  /** Hai lưới cùng trang (có việc / không có việc) có thể có cùng một phân hệ → id tiêu đề khác nhau. */
+  idPrefix?: string;
+}) {
   const { area, own, waiting } = model;
-  const id = `work-area-${area.key}`;
+  const id = `${idPrefix}-${area.key}`;
   return (
     <WorkCard id={id} title={area.title} icon={area.icon} total={model.total} className={className}>
       {own.length > 0 && (

@@ -185,7 +185,9 @@ describe("Thùng hàng (LPN) — danh sách", () => {
     expect(row).not.toBeNull();
     const cells = within(row as HTMLElement);
     expect(cells.getByText("Túi đựng 2 ly")).toBeInTheDocument();
-    expect(cells.getByText("HCM")).toBeInTheDocument();
+    // Lô nằm dưới LPN; cột Kho ẩn sẵn vì mã vị trí đã bắt đầu bằng mã kho
+    expect(cells.getByText("LOT-2026-04")).toBeInTheDocument();
+    expect(header(L.column.warehouse)).not.toBeInTheDocument();
     expect(cells.getByRole("link", { name: "HCM-QC01" })).toHaveAttribute(
       "href",
       "/admin/warehouse-map/HCM/locations/HCM-QC01",
@@ -324,9 +326,7 @@ describe("Thùng hàng (LPN) — phân quyền (UI-only, BE re-check)", () => {
   it("người xem bị giới hạn kho → ô lọc kho chỉ có kho được gán", async () => {
     const { user } = setup(MANAGER, { warehouses: [{ id: HCM, prefix: "HCM" }] });
     await screen.findByRole("link", { name: ROW.lpn });
-    await user.click(
-      screen.getByRole("button", { name: new RegExp(`Lọc ${L.column.warehouse}`, "i") }),
-    );
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
     expect(await screen.findByText("HCM · Kho Hồ Chí Minh")).toBeInTheDocument();
     expect(screen.queryByText("BD · Kho Bình Dương")).not.toBeInTheDocument();
   });

@@ -580,7 +580,7 @@ describe("Credit hold — Idempotency-Key", { timeout: DIALOG_FLOW_TIMEOUT_MS },
     const post = vi.spyOn(api, "post").mockRejectedValue(new ApiError(409, "LOCK_TIMEOUT", "busy"));
     const rejectDialog = await rejectCancel(user, "Huỷ");
     await within(rejectDialog).findByText(/đang được xử lý ở nơi khác/);
-    await user.click(within(rejectDialog).getByRole("button", { name: "Huỷ" }));
+    await user.click(within(rejectDialog).getByRole("button", { name: "Quay lại" }));
 
     await clickCreditAction(user, "Duyệt công nợ");
     const approve = await screen.findByRole("dialog");

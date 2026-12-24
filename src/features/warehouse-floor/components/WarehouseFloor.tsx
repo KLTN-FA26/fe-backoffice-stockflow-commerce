@@ -1,10 +1,11 @@
 "use client";
 
 import { RotateCw } from "lucide-react";
+import { cn } from "cn";
 
 import { WAREHOUSE_FLOOR_LABELS as L } from "@/constants/warehouse-floor";
 
-import { formatDate, formatTime } from "@/lib/format/date";
+import { formatClock, formatDate } from "@/lib/format/date";
 import { ApiError } from "@/lib/api/error";
 
 import { Alert } from "@/components/shared/Alert";
@@ -15,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -54,7 +56,10 @@ export function WarehouseFloor() {
       <div className="flex flex-wrap items-center gap-3">
         {options.length > 1 && (
           <Select value={warehouseId ?? undefined} onValueChange={setWarehouseId}>
-            <SelectTrigger aria-label={L.chooseWarehouse} className="h-11 min-w-56">
+            <SelectTrigger
+              aria-label={L.chooseWarehouse}
+              className={cn(FORM_SELECT_CLASS, "w-auto min-w-56 data-[size=default]:h-11")}
+            >
               <SelectValue placeholder={L.chooseWarehouse} />
             </SelectTrigger>
             <TitledSelectContent title={L.warehouse}>
@@ -74,7 +79,7 @@ export function WarehouseFloor() {
           </span>
         )}
         <span className="text-ink-tertiary ml-auto flex items-center gap-2 text-xs">
-          {floor && L.updatedAt(formatTime(floor.generatedAt))}
+          {floor && L.updatedAt(formatClock(floor.generatedAt))}
           <Button
             type="button"
             variant="ghost"

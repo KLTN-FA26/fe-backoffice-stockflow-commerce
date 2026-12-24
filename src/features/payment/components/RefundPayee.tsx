@@ -4,6 +4,8 @@ import { CUSTOMER_LEGAL_PROFILE_PERMISSIONS, ORDER_PERMISSIONS } from "@/constan
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { useCan } from "@/lib/auth/components/Can";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import { useRefundPayee } from "../refund-payee";
 
 const L = PAYMENT_LABELS.recordRefundDialog;
@@ -26,9 +28,7 @@ export function RefundPayee({ orderId }: { orderId: string }) {
       <dt className="text-ink-secondary">{L.customer}</dt>
       <dd className="text-ink-primary">
         {customerName ?? "—"}
-        {taxCode && (
-          <span className="text-ink-secondary ml-1.5 font-mono text-xs">MST {taxCode}</span>
-        )}
+        {taxCode && <span className={`${CELL.sub} ml-1.5`}>MST {taxCode}</span>}
       </dd>
       <dt className="text-ink-secondary">{L.bankAccount}</dt>
       <dd className="text-ink-primary select-all">

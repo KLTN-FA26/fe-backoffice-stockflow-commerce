@@ -7,6 +7,8 @@ import {
 } from "@/constants/cycle-count";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 export type CycleCountActionKind = (typeof CYCLE_COUNT_ACTION)[keyof typeof CYCLE_COUNT_ACTION];
@@ -64,7 +66,7 @@ export function CycleCountActionDialog({
     >
       {action === CYCLE_COUNT_ACTION.RECOUNT && (
         <div className="space-y-1.5">
-          <label htmlFor="cycle-count-recount-note" className="text-sm font-medium">
+          <label htmlFor="cycle-count-recount-note" className={FIELD_LABEL_CLASS}>
             {L.recountNote}
           </label>
           <Textarea
@@ -72,6 +74,7 @@ export function CycleCountActionDialog({
             value={note}
             maxLength={CYCLE_COUNT_LIMITS.noteLength}
             onChange={(event) => onNote(event.target.value)}
+            className={FORM_TEXTAREA_CLASS}
           />
         </div>
       )}

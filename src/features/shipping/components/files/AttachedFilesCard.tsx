@@ -146,7 +146,7 @@ export function AttachedFilesCard({
               </p>
             )}
             {upload.state.status === "done" && (
-              <p role="status" className="text-positive text-[0.8125rem]">
+              <p role="status" className="text-positive-ink text-[0.8125rem]">
                 {C.uploaded(upload.state.fileName)}
               </p>
             )}

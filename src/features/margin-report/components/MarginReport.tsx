@@ -56,6 +56,7 @@ function ReportContent() {
         <>
           <div className="mb-3">
             <SegmentedControl
+              pill
               label={L.basis.label}
               value={filter.basis}
               options={BASIS_OPTIONS}

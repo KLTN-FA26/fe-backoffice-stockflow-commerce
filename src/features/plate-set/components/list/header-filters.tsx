@@ -83,6 +83,7 @@ export function plateSetHeaderFilters(
         <div className="px-1 pt-1">
           <CustomerPicker
             mode="filter"
+            labelHidden
             idPrefix="plate-set-customer"
             value={s.customerId}
             onChange={s.setCustomerId}

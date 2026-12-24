@@ -32,7 +32,7 @@ import type { PermissionCode } from "@/lib/auth";
 vi.mock("../viewer/VehicleViewer", () => ({
   VehicleViewer: ({ layout }: { layout: { seq: number; code: string; boxes: unknown[] } }) => (
     <div data-testid="viewer" data-seq={layout.seq} data-code={layout.code}>
-      {layout.boxes.length} kiện
+      {layout.boxes.length} thùng
     </div>
   ),
 }));
@@ -111,7 +111,7 @@ describe("LoadEstimateDrawer — nội dung", () => {
     });
   });
 
-  it("số liệu, bảng dòng (quy tắc, đơn vị, thùng lẻ, kích thước, kg), kiện chưa xếp kèm lý do và cảnh báo bằng tiếng Việt", async () => {
+  it("số liệu, bảng dòng (quy tắc, đơn vị, thùng lẻ, kích thước, kg), thùng chưa xếp kèm lý do và cảnh báo bằng tiếng Việt", async () => {
     await open(ESTIMATE_PERMISSION_SETS.full, {
       [CURRENT]: () => apiEstimate(),
       [TYPES]: () => apiVehicleTypePage,
@@ -126,9 +126,9 @@ describe("LoadEstimateDrawer — nội dung", () => {
     expect(within(cups).getByText("CTN (×4)")).toBeInTheDocument();
     expect(within(cups).getByText(/2 đơn vị · 4,75 kg/)).toBeInTheDocument();
     expect(within(cups).getByText("60×40×40")).toBeInTheDocument();
-    expect(within(lines).getByText("bộ 2 kiện")).toBeInTheDocument();
+    expect(within(lines).getByText("bộ 2 thùng")).toBeInTheDocument();
     // kiện chưa xếp
-    const unplaced = screen.getByRole("table", { name: "Kiện chưa xếp được" });
+    const unplaced = screen.getByRole("table", { name: "Thùng chưa xếp được" });
     expect(within(unplaced).getByText("Hết chỗ trong các xe")).toBeInTheDocument();
     expect(within(unplaced).getByText("Quá lớn so với lòng xe hoặc cửa xe")).toBeInTheDocument();
     // cảnh báo dịch theo mã, không lộ câu tiếng Anh của BE
@@ -174,7 +174,7 @@ describe("LoadEstimateDrawer — nội dung", () => {
     expect(within(banner).getByText("Không có quyền mở hồ sơ hàng tồn")).toBeInTheDocument();
   });
 
-  it("hết thời gian tính → 'Dừng do hết thời gian tính' + lý do kiện + cảnh báo bộ; chuyển xe bằng nút", async () => {
+  it("hết thời gian tính → 'Dừng do hết thời gian tính' + lý do thùng + cảnh báo bộ; chuyển xe bằng nút", async () => {
     const { user } = await open(ESTIMATE_PERMISSION_SETS.full, {
       [CURRENT]: () => apiTwoVehicleEstimate(),
       [TYPES]: () => apiVehicleTypePage,
@@ -185,7 +185,7 @@ describe("LoadEstimateDrawer — nội dung", () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText("Dừng do hết thời gian tính")).toHaveLength(1);
     expect(screen.queryByText(/phương án tốt nhất tìm được/)).not.toBeInTheDocument();
-    expect(screen.getByText(/kiện thừa/)).toBeInTheDocument();
+    expect(screen.getByText(/thùng thừa/)).toBeInTheDocument();
 
     expect(screen.getByTestId("viewer")).toHaveAttribute("data-seq", "1");
     await user.click(screen.getByRole("button", { name: "Xe #2 · PICKUP-1T" }));

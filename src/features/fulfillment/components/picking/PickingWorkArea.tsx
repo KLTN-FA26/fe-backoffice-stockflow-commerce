@@ -10,11 +10,9 @@ import {
   isConfirmableLine,
   pickLineAction,
 } from "@/features/fulfillment/pick-line-lifecycle";
-import { linesComplete, pickIncompleteReason } from "@/features/fulfillment/pick-line-selectors";
 import { usePickLines } from "@/features/fulfillment/queries";
 import { Button } from "@/components/ui/button";
 
-import { TaskActionCard } from "../detail/TaskActionCard";
 import { ConfirmAllPickButton } from "./ConfirmAllPickButton";
 import { PickLinesSection } from "./PickLinesSection";
 import { ReallocateButton } from "./ReallocateButton";
@@ -32,7 +30,7 @@ const L = PICK_LINE_LABELS;
 
 /**
  * Vùng làm việc của màn lấy hàng. Chọn lượt: bảng thùng có ô tick + ô số thùng → "Bắt đầu lấy". Đang đi lượt (URL
- * `walk` / `cartons`): lộ trình qua các thùng đã chọn + thẻ quét. Cột phải luôn có thẻ thao tác task.
+ * `walk` / `cartons`): lộ trình qua các thùng đã chọn + ô quét ở cột phải. Việc của nhiệm vụ (bắt đầu, hoàn tất…) ở đầu trang.
  */
 export function PickingWorkArea({
   task,
@@ -56,9 +54,6 @@ export function PickingWorkArea({
 
   const data = lines.data;
   const picking = task.pickStatus === PICK_STATUS.PICKING;
-  // Chưa tải xong dòng thì chưa cho hoàn tất (BE requireAllPicked)
-  const complete = !!data && linesComplete(data, task);
-  const incompleteReason = pickIncompleteReason(data, lines.isError, task);
   // Mỗi dòng tự xét (`pickLineAction`): phân bổ lại / bù thùng, hoặc báo thiếu thùng đã về khu chờ xuất
   // Đang lấy + là người được gán → xác nhận lấy ngay trên bảng (thay quét LPN), kèm thao tác sẵn có của dòng
   const canConfirmRows = picking && canConfirm;
@@ -66,6 +61,8 @@ export function PickingWorkArea({
     const confirmButton = canConfirmRows && isConfirmableLine(line) && !!line.lpn && (
       <Button
         type="button"
+        // Nút viền: nút nền đậm của trang là "Bắt đầu lấy" / "Hoàn tất lấy hàng"
+        variant="outline"
         size="sm"
         disabled={confirmRows.isBusy(line.lineId) || confirmRows.progress !== null}
         onClick={() => confirmRows.confirmLine(line)}
@@ -103,20 +100,13 @@ export function PickingWorkArea({
     routeMap,
     onChooseAgain: pickWalk.stop,
   });
-  // Đang chọn thùng giữa chừng → bảng chiếm hết chiều ngang, thẻ trạng thái task để sang màn lộ trình. Vẫn hiện khi
-  // task chưa / không còn lấy hàng (nút bắt đầu, hoàn tất…), đã lấy đủ, hoặc người xem không phải người được gán.
-  // Thẻ trạng thái task chỉ khi có việc ở đó: chưa / không còn lấy hàng (nút bắt đầu…), đã lấy đủ (Hoàn tất), hoặc
-  // người xem không phải người được gán. Đang lấy giữa chừng thì tiến độ đã ở khung hồ sơ — không lặp lại.
-  const showTaskCard = !picking || complete || !canConfirm;
-  // Đang đi lượt → ô quét LPN ở cột phải, cạnh lộ trình
-  const showSide = showTaskCard || walking;
 
   return (
-    // Thông tin task chiếm hết chiều ngang; cột phải (ô quét / thẻ task) bắt đầu ngang mép trên lộ trình / bảng dòng
+    // Bảng dòng chiếm hết chiều ngang; đang đi lượt thì ô quét LPN ở cột phải, ngang mép trên lộ trình
     <>
       {info(data)}
       <div
-        className={cn("grid grid-cols-1 gap-5", showSide && "xl:grid-cols-[minmax(0,1fr)_320px]")}
+        className={cn("grid grid-cols-1 gap-5", walking && "xl:grid-cols-[minmax(0,1fr)_320px]")}
       >
         <div className="min-w-0 space-y-5">
           {walking ? (
@@ -149,24 +139,9 @@ export function PickingWorkArea({
             />
           )}
         </div>
-        {showSide && (
+        {walking && (
           <div className="order-first space-y-5 xl:sticky xl:top-0 xl:order-none xl:self-start">
-            {walking && walkArea.side}
-            {canConfirm && data && data.length > 0 && complete && (
-              <p className="text-positive text-[0.8125rem]">{L.allPicked}</p>
-            )}
-            {picking && !canConfirm && (
-              <p className="text-ink-tertiary text-xs">{L.onlyAssignee}</p>
-            )}
-            {showTaskCard && (
-              <TaskActionCard
-                task={task}
-                scope="picking"
-                actor={actor}
-                linesComplete={complete}
-                incompleteReason={canConfirm ? incompleteReason : undefined}
-              />
-            )}
+            {walkArea.side}
           </div>
         )}
       </div>

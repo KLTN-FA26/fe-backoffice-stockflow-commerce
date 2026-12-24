@@ -26,7 +26,7 @@ describe("pill 'Khớp'", () => {
     ["MATCHED", "Đã khớp", "positive"],
     ["UNMATCHED", "Chưa khớp", "warning"],
     ["REFUND_MATCHED", "Khớp hoàn tiền", "positive"],
-    ["IGNORED", "Bỏ qua", "neutral"],
+    ["IGNORED", "Đã bỏ qua", "neutral"],
     ["UNKNOWN", "Không rõ", "neutral"],
   ] as const)("%s → %s (%s)", (match, label, tone) => {
     expect(matchPill(match)).toEqual({ label, tone });

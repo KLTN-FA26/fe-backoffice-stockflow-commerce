@@ -118,7 +118,7 @@ describe("Opening a return on an order delivered in several shipments (WF-05 TH-
     });
     renderReturnScreen(card({ returnWindowDays: 10 }));
     const dialog = await openDialog();
-    expect(within(dialog).getByText(/Trong 10 ngày sau khi lô hàng được giao/)).toBeVisible();
+    expect(within(dialog).getByText(/Quá 10 ngày sau khi giao thì phải ghi lý do/)).toBeVisible();
     await pickShipment(dialog, /Lô 1/);
     await userEvent.type(within(dialog).getByLabelText(/SL trả SKU-CUP-01/), "2");
     await userEvent.click(within(dialog).getByRole("button", { name: "Mở yêu cầu" }));

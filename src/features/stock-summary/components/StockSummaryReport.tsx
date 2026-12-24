@@ -9,7 +9,6 @@ import { serverErrorMessage } from "@/lib/api/error-message";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Notice } from "@/components/shared/Notice";
 import { Button } from "@/components/ui/button";
 
@@ -43,7 +42,6 @@ function ExportButton({ filter, disabled }: { filter: StockSummaryFilter; disabl
         type="button"
         variant="outline"
         size="sm"
-        className={TOOLBAR_ACTION_CLASS}
         disabled={disabled || exportFile.isPending}
         onClick={() => exportFile.mutate({ filter, fallbackName: L.export.fallbackName })}
       >
@@ -87,6 +85,7 @@ function ReportContent() {
         </Notice>
       ) : (
         <ServerTableBody
+          emptyInTable
           query={query}
           canRead={canRead}
           columns={STOCK_SUMMARY_COLUMNS}

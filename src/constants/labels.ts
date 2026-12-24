@@ -32,7 +32,7 @@ export const UI_LABELS = {
     back: "Quay lại",
     backToList: "Về danh sách",
     backToHome: "Về trang tổng quan",
-    traceId: "TraceId",
+    traceId: "Mã tra cứu",
     /** Caption bảng danh sách: "Hiển thị x / tổng …". */
     showing: "Hiển thị",
     /** Badge thanh Cấu hình khi ô search chưa có nội dung. */
@@ -71,8 +71,10 @@ export const UI_LABELS = {
   listToolbar: {
     configBar: "Cấu hình",
     resetAll: "Đặt lại",
+    filter: "Bộ lọc",
+    /** Name of the quick status buttons (2 to 4 choices), read by screen readers. */
     status: "Lọc trạng thái",
-    statusHint: "Chọn trạng thái cần hiển thị.",
+    statusColumn: "Trạng thái",
     statusSearch: "Tìm trạng thái...",
     statusNone: "Không có trạng thái phù hợp.",
     clearFilter: "Xoá lọc",
@@ -93,8 +95,7 @@ export const UI_LABELS = {
   // Trang "Không tìm thấy" (app/not-found, app/admin/not-found)
   notFound: {
     title: "Không tìm thấy trang",
-    description:
-      "Đường dẫn này không có trang nào, hoặc trang đã được chuyển đi. Anh/chị chọn nơi muốn đến tiếp theo.",
+    description: "Trang không tồn tại hoặc đường dẫn không hợp lệ.",
     home: "Về trang chủ",
     admin: "Về trang quản trị",
     myOrders: "Đơn hàng của tôi",
@@ -252,11 +253,9 @@ export const UI_LABELS = {
     legacyPurchase: {
       badge: "Mua hàng (cũ)",
       title: "Phiếu mua hàng cũ",
-      description:
-        "Mua hàng đã bỏ khỏi hệ thống: phiếu này chỉ còn để xem; phiếu còn nháp thì chỉ huỷ được. Hàng chỉ còn về theo đơn sản xuất.",
-      confirmNote: "Phiếu mua hàng cũ không xác nhận được — chỉ huỷ được khi còn nháp.",
+      description: "Chỉ còn để xem. Phiếu nháp huỷ được.",
+      confirmNote: "Chỉ huỷ được khi còn nháp.",
     },
-    rowActions: "Thao tác",
     // Cột bảng dòng nhận ở trang chi tiết
     lineColumn: {
       sku: "SKU",
@@ -266,7 +265,6 @@ export const UI_LABELS = {
       note: "Ghi chú",
       putaway: "Chờ cất",
     },
-    viewDetail: "Xem chi tiết",
     receiptType: {
       PRODUCTION: "Đơn sản xuất",
       PURCHASE: "Mua hàng (cũ)",
@@ -274,7 +272,7 @@ export const UI_LABELS = {
     },
     // Lý do nút bị khoá (allowedReceiptActions)
     disabledReason: {
-      noLines: "Chưa có dòng kiểm đếm — kiểm đếm trước khi xác nhận",
+      noLines: "Chưa kiểm đếm",
     },
     // Card thao tác khi không còn nút cấp phiếu
     noActions: {
@@ -284,9 +282,9 @@ export const UI_LABELS = {
     noCountLines: "Chưa có dòng kiểm đếm.",
     linesDraftTitle: "Dòng kiểm đếm",
     linesConfirmedTitle: "Dòng nhận",
-    linesDraftDescription: "Số đang kiểm đếm của phiếu nháp — chưa ghi nhận tồn.",
-    linesConfirmedDescription: "Phiếu đã xác nhận chỉ còn xem; sai sót xử lý bằng điều chỉnh tồn.",
-    linesCancelledDescription: "Phiếu đã huỷ trước khi xác nhận — không nhập kho, chỉ còn xem.",
+    linesDraftDescription: "Chưa nhập kho",
+    linesConfirmedDescription: "Sai số thì điều chỉnh tồn",
+    linesCancelledDescription: "Không nhập kho",
     // Nhãn trường dùng chung giữa thông tin phiếu và cột danh sách
     field: {
       receiptType: "Loại phiếu",
@@ -316,7 +314,7 @@ export const UI_LABELS = {
     },
     // Cột tiến độ thùng theo dòng Đơn sản xuất (4A-5)
     productionProgress: {
-      header: "Thùng theo Đơn SX",
+      header: "Thùng theo đơn sản xuất",
       // Có đơn vị "thùng" để số "10/10" không đứng trần
       cartonsOfOrdered: (received: number, ordered: number) => `${received}/${ordered} thùng`,
       thisReceipt: (cartons: number) => `phiếu này ${cartons} thùng`,
@@ -325,9 +323,9 @@ export const UI_LABELS = {
     confirmDialog: {
       cancelTitle: "Huỷ phiếu nhận",
       confirmDescription: (number: string) =>
-        `Chốt số của ${number}: các thùng thành tồn đang nhận ở khu nhận hàng, đơn sản xuất cập nhật SL đã nhận, phiếu chuyển sang cất hàng. Sau khi xác nhận phiếu chỉ còn xem, sai sót phải điều chỉnh tồn.`,
+        `Chốt số đếm của ${number}? Sau đó phiếu chỉ còn xem.`,
       cancelDescription: (number: string) =>
-        `Huỷ ${number}? Chỉ phiếu nháp mới huỷ được; thùng đã cấp mã bị huỷ theo. Không thể khôi phục.`,
+        `Huỷ ${number}? Các thùng đã cấp mã bị huỷ theo, không khôi phục được.`,
     },
     dateRangeInvalid: "Ngày bắt đầu sau ngày kết thúc — không có phiếu nào khớp.",
     /** Chip lọc Đơn sản xuất khi chưa tra được mã đơn — không hiện id (backoffice-erp-ui B17b). */
@@ -373,7 +371,7 @@ export const UI_LABELS = {
       // Docs 07 §4.3 bước 7: thêm thùng còn thiếu đã về kho vào cùng task (BE `POST …/top-up`)
       topUp: "Lấy bổ sung",
       openPacking: "Mở trạm kiểm thùng",
-      openPicking: "Xem lấy hàng",
+      openPicking: "Mở phiếu lấy hàng",
     },
     // Lọc danh sách task (BE `GET /fulfillment/tasks?status&warehouseId&assignedUserId`, SCRUM-466)
     filter: {
@@ -386,10 +384,10 @@ export const UI_LABELS = {
       pickWarehouseFirst: "Chọn kho trước",
       // Lọc người từ link (?assignee=) mà chưa có tên để hiện — không lộ id người dùng
       filteredAssignee: "Người đang lọc",
-      clear: "Bỏ lọc",
+      clear: "Bỏ bộ lọc",
       clearWarehouse: "Bỏ lọc kho",
       // Ô tìm kiếm chính (BE `search`: mã nhiệm vụ, số đơn, LPN thùng đã giữ cho dòng lấy)
-      searchPlaceholder: "Tìm mã nhiệm vụ, mã đơn hoặc LPN…",
+      searchPlaceholder: "Tìm theo mã nhiệm vụ, mã đơn hoặc LPN",
       summarySearch: "Tìm kiếm chính",
       searchNoMatchTitle: (term: string) => `Không tìm thấy nhiệm vụ nào khớp “${term}”`,
       searchNoMatchDescription: "Kiểm tra lại mã nhiệm vụ, mã đơn hoặc LPN, hoặc bỏ tìm kiếm.",
@@ -415,8 +413,7 @@ export const UI_LABELS = {
     },
     // Dialog tạo task: đơn chờ xuất kho đọc từ GET /fulfillment/task-candidates (cần fulfillment-task-assignment:CREATE)
     // Docs 07 §4.1 bước 1–2: đơn đã release, hoặc đơn chờ hàng lấy trước phần đã giữ
-    createDescription:
-      "Chọn đơn đã có lệnh xuất kho, hoặc đơn đang chờ hàng để lấy trước phần đã có, và gán nhân viên lấy hàng. Mỗi đơn chỉ có một nhiệm vụ.",
+    createDescription: "Mỗi đơn chỉ có một nhiệm vụ lấy hàng.",
     noCreateTitle: "Chưa đủ quyền tạo nhiệm vụ lấy hàng",
     noCreateDescription:
       "Tài khoản chưa được cấp quyền tạo nhiệm vụ lấy hàng — liên hệ quản trị để được cấp.",
@@ -428,8 +425,7 @@ export const UI_LABELS = {
       noMatch: "Không có đơn nào khớp.",
       empty: "Không có đơn nào chờ xuất kho",
       emptyTitle: "Chưa có đơn nào chờ xuất kho",
-      emptyDescription:
-        "Chỉ đơn đã có lệnh xuất kho và chưa có nhiệm vụ — kể cả đợt giao kế tiếp đã có lệnh xuất kho — hoặc đơn đang chờ hàng đã giữ được một phần thùng mới hiện ở đây. Đơn mới xác nhận cần ra lệnh xuất kho trước.",
+      emptyDescription: "Đơn cần có lệnh xuất kho trước.",
       // Docs 07 §4.1 bước 1: đơn Awaiting Stock có thùng đã giữ — lấy trước phần đã có
       awaitingStock: "Chờ hàng",
       loadFailed: "Không tải được danh sách đơn hàng chờ xuất kho.",
@@ -459,7 +455,6 @@ export const UI_LABELS = {
     noActions: {
       viewOnly: "Bạn chỉ có quyền xem nhiệm vụ này.",
       notAssignee: "Chỉ nhân viên được gán mới thao tác được trên nhiệm vụ này.",
-      waitingPick: "Chưa lấy hàng xong nên chưa đóng gói được.",
       // Task Staged: thùng giữ riêng ở khu chờ xuất, chỉ quản lý kho (task-assignment:UPDATE) chuyển được (docs 07 §4.3)
       waitingDispatch: "Thùng đang ở khu chờ xuất — chờ quản lý kho chuyển sang khu xuất hàng.",
     },
@@ -468,9 +463,8 @@ export const UI_LABELS = {
       fieldLabel: "Đích lấy hàng",
       DISPATCH: "Khu xuất hàng",
       STAGING: "Khu chờ xuất",
-      DISPATCH_HINT: "Đơn xuất ngay: tồn bị trừ khi quét xác nhận từng thùng.",
-      STAGING_HINT:
-        "Giữ riêng thùng cho đơn (chờ đủ hàng hoặc chờ khách thanh toán): chỉ chuyển vị trí, chưa trừ tồn.",
+      DISPATCH_HINT: "Xuất ngay, trừ tồn khi quét từng thùng",
+      STAGING_HINT: "Để riêng cho đơn, chưa trừ tồn",
       stagingArea: "Khu chờ xuất của kho",
       stagingAreaPlaceholder: "Chọn khu chờ xuất",
       // Kho có đúng một khu chờ xuất đang hoạt động: BE tự chọn, không cần gửi mã khu
@@ -482,12 +476,12 @@ export const UI_LABELS = {
       stagingAreaRequired: "Chọn khu chờ xuất của kho",
       // Docs 07 §4.1 bước 2, 17 §4.4 bước 15: đơn Awaiting Stock chỉ lấy sang khu xuất hàng khi Sale cho giao một phần
       awaitingStockStagingOnly:
-        "Đơn đang chờ hàng: lấy trước phần đã có về khu chờ xuất. Chỉ lấy sang khu xuất hàng khi Sale đã cho phép giao một phần.",
+        "Đơn đang chờ hàng nên chỉ lấy về khu chờ xuất, trừ khi Sale đã cho giao một phần.",
       // Dialog "Đổi đích" của task Pending (BE `PUT …/destination`, docs 07 §4.1 bước 3, BR-08)
       changeTitle: (taskCode: string) => `Đổi đích nhiệm vụ ${taskCode}`,
       changeDescription: "Chỉ đổi đích được khi nhiệm vụ chưa bắt đầu lấy hàng.",
     },
-    self: "Tôi",
+    self: "Bạn",
     // Chữ của màn nhiệm vụ lấy hàng (đặt ở đây, không viết thẳng trong component)
     taskTitle: (code: string) => `Nhiệm vụ ${code}`,
     taskInfoTitle: "Thông tin nhiệm vụ",
@@ -501,15 +495,14 @@ export const UI_LABELS = {
       `Hiển thị ${shown} / ${total} nhiệm vụ lấy hàng`,
     viewTask: (code: string) => `Xem nhiệm vụ ${code}`,
     assignTask: (code: string) => `Gán lại nhiệm vụ ${code}`,
-    assignDescription:
-      "Chỉ gán lại được khi nhiệm vụ chưa bắt đầu lấy hàng. Người được gán phải là nhân viên kho hoặc quản lý kho đang hoạt động.",
+    assignDescription: "Chỉ gán lại được khi nhiệm vụ chưa bắt đầu lấy hàng.",
     confirm: {
       completePicking: (code: string) =>
         `Xác nhận đã lấy đủ thùng của nhiệm vụ ${code}? Thao tác không hoàn lại được.`,
       moveToDispatch: (code: string) =>
-        `Chuyển cả nhiệm vụ ${code} từ khu chờ xuất sang khu xuất hàng? Tồn của mọi thùng trong nhiệm vụ sẽ bị trừ và thao tác không hoàn lại được.`,
+        `Mọi thùng của nhiệm vụ ${code} chuyển sang khu xuất hàng và bị trừ tồn. Không hoàn lại được.`,
       topUp: (code: string) =>
-        `Lấy bổ sung cho nhiệm vụ ${code}? Các thùng đơn đã giữ thêm được đưa vào cùng nhiệm vụ và nhiệm vụ quay lại Đang lấy hàng.`,
+        `Các thùng vừa giữ thêm được đưa vào nhiệm vụ ${code}. Nhiệm vụ quay lại Đang lấy hàng.`,
     },
     // Nhãn trường dùng chung giữa cột danh sách, thẻ thông tin và form
     field: {
@@ -517,9 +510,9 @@ export const UI_LABELS = {
       order: "Đơn hàng",
       assignee: "Người được gán",
       pick: "Lấy hàng",
-      pack: "Đóng gói",
+      pack: "Kiểm thùng",
       assignedAt: "Ngày gán",
-      packedAt: "Đóng gói xong",
+      packedAt: "Kiểm thùng xong",
       destination: "Đích lấy hàng",
       stagingLocation: "Khu chờ xuất",
       stagedAt: "Về khu chờ xuất lúc",
@@ -685,7 +678,7 @@ export const TOAST_MESSAGES = {
     creditRejected: "Đã từ chối duyệt công nợ",
   },
   receipt: {
-    created: "Đã lập phiếu nhập",
+    created: "Đã lập phiếu nhận",
     counted: "Đã lưu kiểm đếm",
     confirmed: "Đã xác nhận nhập kho",
     cancelled: "Đã huỷ phiếu nhận",

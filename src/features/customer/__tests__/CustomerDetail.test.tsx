@@ -53,13 +53,13 @@ describe("CustomerDetail — action gating by real role permissions", () => {
     mockApi("SALES_STAFF", routes({ ...pending, status: "ACTIVE" }));
     renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
     expect(await screen.findByRole("heading", { name: "Công ty Bao Bì Xanh" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Tạo báo giá/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Xin giá/ })).toHaveAttribute(
       "href",
       "/admin/sales/pricing-requests/new?customerId=c-1",
     );
-    // "Chỉnh sửa" ở đầu khung hồ sơ (backoffice-erp-ui B11); menu "⋯" chỉ có "Báo giá của khách" — không có quyền đổi
+    // "Sửa" ở đầu khung hồ sơ (backoffice-erp-ui B11); menu "⋯" chỉ có "Báo giá của khách" — không có quyền đổi
     // trạng thái thì không có "Tạm khoá"
-    expect(screen.getByRole("button", { name: /Chỉnh sửa/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sửa" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Thao tác khác với khách hàng" }));
     expect(await screen.findByRole("link", { name: /Báo giá của khách/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tạm khoá" })).not.toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("CustomerDetail — action gating by real role permissions", () => {
       "true",
     );
     expect(await screen.findByText("Gửi email thất bại")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Tạo báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Xin giá/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Gửi lại lời mời/ }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/customers/c-1/portal-invitation"));
   });
@@ -101,7 +101,7 @@ describe("CustomerDetail — action gating by real role permissions", () => {
     );
     expect(await screen.findByRole("button", { name: "Tạm khoá" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đóng tài khoản" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Tạo báo giá/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Xin giá/ })).not.toBeInTheDocument();
     expect(screen.getByText(/chưa có quyền xem hạn mức công nợ/)).toBeInTheDocument();
   });
 

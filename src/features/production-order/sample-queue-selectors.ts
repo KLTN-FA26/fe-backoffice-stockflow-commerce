@@ -18,7 +18,7 @@ export interface SampleQueueAction {
 }
 
 /**
- * Cần mở vòng → "Mở vòng 1"; cần in lại → "Mở vòng N+1" (hộp chọn lý do in lại). Chờ khách → không có nút (việc là
+ * Cần tải mẫu → "Tải mẫu vòng 1"; cần in lại → "Tải mẫu vòng N+1" (hộp chọn lý do in lại). Chờ khách → không có nút (việc là
  * nhắc khách qua Sale); dòng mở chi tiết để thêm ảnh hay ghi ngày gửi mẫu vật.
  */
 export function sampleQueueAction(item: SampleQueueItem): SampleQueueAction | null {

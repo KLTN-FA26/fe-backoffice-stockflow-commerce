@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { StatusTag } from "@/components/shared/StatusTag";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { breaksAscending } from "../../selectors";
 import { PriceWithMarkup } from "./CostFacts";
@@ -30,13 +31,13 @@ const COLUMNS: ColumnDef<CostBreakView>[] = [
     key: "minCartons",
     header: C.minCartons,
     align: "right",
-    cell: (b) => <span className="tabular-nums">{formatNumber(b.minCartons)}</span>,
+    cell: (b) => <span className={CELL.number}>{formatNumber(b.minCartons)}</span>,
   },
   {
     key: "unitCost",
     header: C.unitCost,
     align: "right",
-    cell: (b) => <span className="tabular-nums">{vnd(b.unitCost)}</span>,
+    cell: (b) => <span className={CELL.number}>{vnd(b.unitCost)}</span>,
   },
   {
     key: "floor",
@@ -83,7 +84,7 @@ export function BreakBandTable({ breaks }: { breaks: readonly CostBreakView[] })
       data={breaksAscending(breaks)}
       columns={COLUMNS}
       rowKey={(b) => String(b.minCartons)}
-      caption={L.breaksTitle}
+      label={L.breaksTitle}
     />
   );
 }

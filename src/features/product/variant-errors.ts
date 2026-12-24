@@ -15,18 +15,18 @@ const TRANSITION_MESSAGE: Partial<Record<VariantErrorContext, string>> = {
   "publish-variant": "Chỉ xuất bản được quy cách đang ở Nháp hoặc Ngừng xuất bản.",
   unpublish: "Chỉ ngừng xuất bản được quy cách đang xuất bản.",
   obsolete:
-    "Không ngừng dùng được biến thể này. Biến thể mặc định không ngừng riêng — hãy ngừng kinh doanh sản phẩm.",
-  save: "Mã SKU chỉ đổi được khi biến thể còn Nháp.",
-  upload: "Biến thể đã ngừng dùng không nhận ảnh mới.",
+    "Không ngừng dùng được quy cách này. Quy cách mặc định không ngừng riêng — hãy ngừng kinh doanh sản phẩm.",
+  save: "Mã SKU chỉ đổi được khi quy cách còn Nháp.",
+  upload: "Quy cách đã ngừng dùng không nhận ảnh mới.",
 };
 
 const CODE_MESSAGE: Record<string, string> = {
   VARIANT_SKU_ALREADY_EXISTS:
-    "Mã SKU hoặc tổ hợp thuộc tính này đã có ở một biến thể khác của sản phẩm.",
+    "Mã SKU hoặc tổ hợp thuộc tính này đã có ở một quy cách khác của sản phẩm.",
   VARIANT_OPTIONS_INVALID:
     "Tuỳ chọn không hợp lệ: cần chọn đúng một giá trị còn dùng cho mỗi thuộc tính của sản phẩm.",
-  VARIANT_MATRIX_TOO_LARGE: "Quá nhiều biến thể cho một lần tạo.",
-  VARIANT_NOT_FOUND: "Không tìm thấy biến thể — có thể đã bị đổi. Dữ liệu đã được tải lại.",
+  VARIANT_MATRIX_TOO_LARGE: "Quá nhiều quy cách cho một lần tạo.",
+  VARIANT_NOT_FOUND: "Không tìm thấy quy cách — có thể đã bị đổi. Dữ liệu đã được tải lại.",
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   MEDIA_NOT_FOUND: "Không tìm thấy ảnh — có thể đã bị xoá. Dữ liệu đã được tải lại.",
   OPTIMISTIC_LOCK: "Thông tin vừa được người khác sửa. Dữ liệu đã được tải lại, hãy nhập lại.",
@@ -55,7 +55,7 @@ const CONFLICT_MESSAGE: Partial<Record<VariantErrorContext, string>> = {
 export function variantErrorMessage(error: unknown, context: VariantErrorContext): string {
   if (!(error instanceof ApiError)) return "Không thực hiện được thao tác. Vui lòng thử lại.";
   if (error.code === "INVALID_VARIANT_TRANSITION") {
-    return TRANSITION_MESSAGE[context] ?? "Biến thể đã đổi trạng thái. Dữ liệu đã được tải lại.";
+    return TRANSITION_MESSAGE[context] ?? "Quy cách đã đổi trạng thái. Dữ liệu đã được tải lại.";
   }
   if (error.code === "CONFLICT" && CONFLICT_MESSAGE[context]) return CONFLICT_MESSAGE[context];
   const known = CODE_MESSAGE[error.code];

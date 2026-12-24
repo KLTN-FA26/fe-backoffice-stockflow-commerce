@@ -26,12 +26,12 @@ const unplaced = (reason: string, quantity = 1) => ({
 });
 
 describe("estimate-view", () => {
-  it("totalUnplaced cộng số kiện của mọi nhóm", () => {
+  it("totalUnplaced cộng số thùng của mọi nhóm", () => {
     expect(totalUnplaced([unplaced("NO_SPACE", 12), unplaced("TOO_LARGE", 3)])).toBe(15);
     expect(totalUnplaced([])).toBe(0);
   });
 
-  it("summarizeEstimate: số xe, kiện, kiện chưa xếp từ unplaced", () => {
+  it("summarizeEstimate: số xe, thùng, thùng chưa xếp từ unplaced", () => {
     const summary = summarizeEstimate({
       vehicles: [LayoutSchema.parse(LAYOUT_40HC)],
       unplaced: [unplaced("NO_SPACE", 12), unplaced("TOO_LARGE", 3)],
@@ -42,7 +42,7 @@ describe("estimate-view", () => {
     expect(summary.utilization).toBeGreaterThan(0);
   });
 
-  it("'Dừng do hết thời gian tính': cờ meta HOẶC có kiện SEARCH_CUT_OFF", () => {
+  it("'Dừng do hết thời gian tính': cờ meta HOẶC có thùng SEARCH_CUT_OFF", () => {
     expect(isBudgetExhausted({ meta: meta(true), unplaced: [] })).toBe(true);
     expect(isBudgetExhausted({ meta: meta(false), unplaced: [unplaced("SEARCH_CUT_OFF")] })).toBe(
       true,
@@ -58,7 +58,7 @@ describe("estimate-view", () => {
     expect(unplacedReasonText("TOO_LARGE")).toMatch(/Quá lớn/);
     expect(unplacedReasonText("FUTURE")).toBe("FUTURE");
     expect(warningText({ code: "UNIT_WEIGHT_UNKNOWN" })).toMatch(/khối lượng/);
-    expect(warningText({ type: "SURPLUS_PARTS" })).toMatch(/kiện thừa/);
+    expect(warningText({ type: "SURPLUS_PARTS" })).toMatch(/thùng thừa/);
     expect(warningText({ code: "NEW" })).toBe("NEW");
     expect(LOAD_ESTIMATE_LABELS.advisory).toBe("Ước tính — chỉ để tham khảo");
   });

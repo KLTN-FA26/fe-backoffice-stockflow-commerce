@@ -2,11 +2,12 @@
 
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { formatDate } from "@/lib/format/date";
-import { formatNumber } from "@/lib/format/number";
+import { formatDecimal, formatNumber } from "@/lib/format/number";
+import { formatPhone } from "@/lib/format/phone";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { ProfileFact, ProfileFrame, rowFillSpans } from "@/components/shared/ObjectPage";
-import { CELL, textCell } from "@/components/shared/column-helpers";
+import { CELL, nameCell } from "@/components/shared/column-helpers";
 
 import { DASH, volumeText, weightText } from "./facts-format";
 import { FactsLine } from "./FactsLine";
@@ -22,6 +23,8 @@ const SUB = "text-ink-tertiary block text-xs font-normal";
 type Batch = CostingFacts["batches"][number];
 type Warehouse = CostingFacts["warehouses"][number];
 
+const decimal = (value: number | null | undefined, digits: number) =>
+  value == null ? DASH : formatDecimal(value, digits);
 const right = (key: string, header: string, text: (b: Batch) => string): ColumnDef<Batch> => ({
   key,
   header,
@@ -29,13 +32,13 @@ const right = (key: string, header: string, text: (b: Batch) => string): ColumnD
   cell: (b) => <span className={CELL.number}>{text(b)}</span>,
 });
 const BATCH_COLUMNS: ColumnDef<Batch>[] = [
-  { key: "no", header: B.no, cell: (b) => <span>{B.label(b.batchNo)}</span> },
+  { key: "no", header: B.no, cell: (b) => <span className={CELL.name}>{B.label(b.batchNo)}</span> },
   right("cartons", B.cartons, (b) => formatNumber(b.cartons)),
-  right("volume", B.volume, (b) => volumeText(b.volumeM3)),
-  right("weight", B.weight, (b) => weightText(b.weightKg)),
+  right("volume", B.volume, (b) => decimal(b.volumeM3, 3)),
+  right("weight", B.weight, (b) => decimal(b.weightKg, 2)),
 ];
 const WAREHOUSE_COLUMNS: ColumnDef<Warehouse>[] = [
-  textCell<Warehouse>("name", F.warehouse, (w) => w.name),
+  nameCell<Warehouse>("name", F.warehouse, (w) => w.name),
   // A code that opens nothing: secondary mono, not the accent a link has.
   {
     key: "code",
@@ -128,7 +131,7 @@ export function CostingFactsPanel({ facts }: { facts: CostingFacts }) {
         <ProfileFact label={F.delivery} span={4}>
           {address.label}
           <span className={SUB}>
-            {address.recipientName} · {address.phone}
+            {address.recipientName} · {formatPhone(address.phone)}
           </span>
         </ProfileFact>
       </ProfileFrame>

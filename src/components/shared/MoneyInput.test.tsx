@@ -156,7 +156,7 @@ describe("MoneyInput", () => {
     render(<Harness initial="15000000" echo />);
     expect(screen.getByText("₫")).toBeInTheDocument();
     const input = screen.getByLabelText("Số tiền");
-    expect(screen.getByText("= 15 tr ₫")).toBeInTheDocument();
+    expect(screen.getByText("= 15 triệu")).toBeInTheDocument();
     expect(input.getAttribute("aria-describedby")).toBe("m-echo");
   });
 

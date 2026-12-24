@@ -29,6 +29,9 @@ export const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem] tabula
 
 /** Nhãn của danh sách báo giá. */
 export const QUOTE_LIST_LABELS = {
+  /** Báo giá mới bắt đầu từ yêu cầu xin giá → nút nói đúng nơi nó mở. */
+  create: "Xin giá",
+  createHint: "Báo giá mới bắt đầu từ yêu cầu xin giá",
   number: "Số báo giá",
   customer: "Khách hàng",
   status: "Trạng thái",

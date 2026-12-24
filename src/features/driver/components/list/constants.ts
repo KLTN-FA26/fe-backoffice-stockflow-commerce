@@ -27,10 +27,10 @@ export function mergeStoredConfig(
 /** Cột của bảng tài xế theo thứ tự hiện; thao tác luôn cuối, không nằm trong "Ẩn hiện cột". */
 export const DRIVER_COLUMN_KEYS = [
   C.NAME,
+  C.STATUS,
   C.WAREHOUSE,
   C.LICENSE_CLASS,
   C.PHONE,
-  C.STATUS,
   C.NOTE,
   C.UPDATED_AT,
   C.ACTIONS,

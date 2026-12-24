@@ -1,5 +1,5 @@
 /**
- * HOP-DONG-API-1 §E8 — hoá đơn cho Sale (QUYET-DINH B5, F1, F5): danh sách "Khách tôi phụ trách" (mặc định TẮT ở mọi hồ sơ từ WF05), tham số URL đúng tên BE, nhật ký gọi nhà cung cấp chỉ cho người giữ `einvoice-provider-calls:READ`, nháp
+ * HOP-DONG-API-1 §E8 — hoá đơn cho Sale (QUYET-DINH B5, F1, F5): danh sách "Khách của tôi" (mặc định TẮT ở mọi hồ sơ từ WF05), tham số URL đúng tên BE, nhật ký gọi nhà cung cấp chỉ cho người giữ `einvoice-provider-calls:READ`, nháp
  * bị chặn chỉ nói điều Sale phải bổ sung.
  */
 import { screen, waitFor } from "@testing-library/react";
@@ -40,7 +40,7 @@ const listCalls = (get: Mock) =>
     .filter(([url]) => url === "/einvoices")
     .map(([, config]) => Object.fromEntries((config as { params: URLSearchParams }).params));
 
-describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)", () => {
+describe("Danh sách hoá đơn — Khách của tôi (§C-I I-1, §E8)", () => {
   it("hồ sơ Kinh doanh: mặc định KHÔNG lọc (WF05: mở ở 'Tất cả'), ô không được tích; tích thì gửi responsibleToMe=true", async () => {
     const api = mockEInvoiceApi(SALES_PROFILE, {
       get: { "/einvoices": () => bePage([listItemJson()]) },
@@ -51,7 +51,7 @@ describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)",
     expect(calls.length).toBeGreaterThan(0);
     // Không có lần gọi nào gửi cờ, kể cả lúc quyền còn đang tải
     for (const call of calls) expect(call.responsibleToMe).toBeUndefined();
-    const box = screen.getByRole("checkbox", { name: "Khách tôi phụ trách" });
+    const box = screen.getByRole("switch", { name: "Khách của tôi" });
     expect(box).not.toBeChecked();
     await userEvent.click(box);
     await waitFor(() => expect(listCalls(api.get).at(-1)?.responsibleToMe).toBe("true"));
@@ -64,7 +64,7 @@ describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)",
     renderEInvoiceScreen(<EInvoiceList />, "?responsibleToMe=true");
     expect(await screen.findByText("HDDT-0001")).toBeInTheDocument();
     for (const call of listCalls(api.get)) expect(call.responsibleToMe).toBe("true");
-    const box = screen.getByRole("checkbox", { name: "Khách tôi phụ trách" });
+    const box = screen.getByRole("switch", { name: "Khách của tôi" });
     expect(box).toBeChecked();
     await userEvent.click(box);
     await waitFor(() => expect(listCalls(api.get).at(-1)?.responsibleToMe).toBeUndefined());
@@ -77,7 +77,7 @@ describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)",
     const { unmount } = renderEInvoiceScreen(<EInvoiceList />);
     expect(await screen.findByText("HDDT-0001")).toBeInTheDocument();
     expect(listCalls(api.get)[0]?.responsibleToMe).toBeUndefined();
-    expect(screen.queryByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
     unmount();
     api.get.mockClear();
     renderEInvoiceScreen(
@@ -92,7 +92,7 @@ describe("Danh sách hoá đơn — Khách tôi phụ trách (§C-I I-1, §E8)",
     });
     expect(screen.getByText(/Thiếu thông tin bên mua/)).toBeInTheDocument();
     // Ô hiện lại để tắt được bộ lọc mà liên kết đã bật
-    expect(screen.getByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toBeChecked();
   });
 
   it("Sales Manager (hồ sơ khác Kinh doanh): mặc định không lọc", async () => {

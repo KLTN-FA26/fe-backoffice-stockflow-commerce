@@ -1,4 +1,4 @@
-import { Eye } from "lucide-react";
+import Link from "next/link";
 
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { EINVOICE_ROUTES } from "@/constants/einvoice";
@@ -7,9 +7,8 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
-
-import { MONO } from "./finance-shared";
+import { CodeText } from "@/components/shared/CodeText";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { FinanceInstallmentRow, UrgentBankTransaction, UrgentEInvoice } from "../../types";
@@ -73,16 +72,25 @@ export const URGENT_COLUMNS: ColumnDef<UrgentRow>[] = [
     key: "kind",
     header: L.kind,
     className: "w-56 whitespace-normal",
-    cell: (row) => <span className="font-medium">{row.kind}</span>,
+    cell: (row) => (
+      <Link
+        href={row.href}
+        aria-label={`${row.kind}: ${row.detail}`}
+        className="text-accent-text font-medium hover:underline"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {row.kind}
+      </Link>
+    ),
   },
   {
     key: "detail",
     header: L.detail,
     className: "whitespace-normal",
-    cell: (row) => <span className={`${MONO} whitespace-normal`}>{row.detail}</span>,
+    cell: (row) => (
+      <span className={`${CELL.text} tabular-nums`}>
+        <CodeText>{row.detail}</CodeText>
+      </span>
+    ),
   },
-  rowActionsColumn<UrgentRow>((row) => ({
-    label: `${row.kind}: ${row.detail}`,
-    actions: [{ label: L.view, icon: Eye, href: row.href }],
-  })),
 ];

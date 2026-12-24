@@ -57,7 +57,7 @@ describe("Khách tiềm năng (§10.3, §10.4, §10.7)", () => {
     renderScreen(<LeadsPage />, "SALES_MANAGER");
     const user = userEvent.setup();
     await screen.findByText("Công ty L1");
-    await clickRowAction(user, "Giao cho Sale…", rowOf("Công ty L1"));
+    await clickRowAction(user, "Giao cho Sale", rowOf("Công ty L1"));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Gợi ý: Sale Bình/)).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: /Sale nhận/ })).toHaveTextContent(
@@ -81,7 +81,7 @@ describe("Khách tiềm năng (§10.3, §10.4, §10.7)", () => {
     renderScreen(<LeadsPage />, "SALES_MANAGER");
     const user = userEvent.setup();
     await screen.findByText("Công ty L1");
-    await clickRowAction(user, "Loại…", rowOf("Công ty L1"));
+    await clickRowAction(user, "Loại", rowOf("Công ty L1"));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Loại" })).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/Lý do loại/), "Không phải doanh nghiệp");
@@ -114,7 +114,7 @@ describe("Khách tiềm năng (§10.3, §10.4, §10.7)", () => {
     });
     expect(within(menu).queryByRole("button", { name: /Giao cho Sale/ })).toBeNull();
     await user.keyboard("{Escape}");
-    await clickRowAction(user, "Đã liên hệ…", rowOf("Công ty L1"));
+    await clickRowAction(user, "Đã liên hệ", rowOf("Công ty L1"));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("Ghi chú"), "Đã gọi, hẹn gửi mẫu");
     await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
@@ -300,7 +300,7 @@ describe("Yêu cầu đổi Sale (BR-S15, §10.5)", () => {
     renderScreen(<RequestsPage />, "SALES_MANAGER");
     const user = userEvent.setup();
     await screen.findByText("Khách R1");
-    await clickRowAction(user, "Đồng ý…", rowOf("Khách R1"));
+    await clickRowAction(user, "Đồng ý", rowOf("Khách R1"));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/kiểm tra có vận động khách/)).toBeInTheDocument();
     expect(within(dialog).getByRole("combobox", { name: /Sale phụ trách mới/ })).toHaveTextContent(
@@ -326,7 +326,7 @@ describe("Yêu cầu đổi Sale (BR-S15, §10.5)", () => {
     const menu = await openRowMenu(user, rowOf("Khách R2"));
     expect(within(menu).getByRole("button", { name: /Đồng ý/ })).toBeDisabled();
     await user.keyboard("{Escape}");
-    await clickRowAction(user, "Từ chối…", rowOf("Khách R1"));
+    await clickRowAction(user, "Từ chối", rowOf("Khách R1"));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("button", { name: "Từ chối" })).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/Lý do gửi khách/), "Sale An đang theo đơn lớn");

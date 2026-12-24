@@ -4,8 +4,8 @@ import {
   BANK_TRANSACTION_LABELS,
   BANK_TRANSACTION_STATUS_BY_API,
 } from "@/constants/bank-transaction";
+import { ToneDot } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
-import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 import type { BankTransactionDirection } from "@/constants/bank-transaction";
@@ -13,7 +13,7 @@ import type { BankTransactionStatus } from "../types";
 
 const L = BANK_TRANSACTION_LABELS;
 
-/** Tông của nhãn trạng thái tiền ra (cùng nghĩa với chấm của tiền vào). */
+/** Tông của chấm trạng thái tiền ra (cùng nghĩa với chấm của tiền vào). */
 const OUT_TONE = {
   RECEIVED: "neutral",
   APPLIED: "positive",
@@ -47,7 +47,7 @@ export function BankTransactionStatusDot({
     <StatusDot domain="payment" status={BANK_TRANSACTION_STATUS_BY_API[status]} size="sm" />
   );
   if (direction === "IN") return dot;
-  return <StatusTag tone={OUT_TONE[status]}>{L.direction.outStatus[status]}</StatusTag>;
+  return <ToneDot tone={OUT_TONE[status]} label={L.direction.outStatus[status]} />;
 }
 
 /** Nhãn "Khớp số tiền": đợt còn phải thu đúng bằng số tiền giao dịch. Chữ ink, tông ở chấm (BO-UX-1). */

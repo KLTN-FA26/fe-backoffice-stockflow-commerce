@@ -37,7 +37,7 @@ const OTHER = "aa40c7cb-70b4-2d3a-f730-e2b5a217c662";
 const OTHER_NAME = "Trần Văn Sales";
 const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
 /** The refusal (BE 409) keeps the full sentence; the note under a disabled action is the short one. */
-const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Quản lý kinh doanh.`;
 const MORE = "Thao tác khác với báo giá";
 
 const detailUrl = `/quotes/${QUOTE_ID}`;

@@ -58,7 +58,7 @@ export function QuoteStaffActions({
   menuExtra,
 }: {
   quote: Quote;
-  /** Secondary header actions that live in the "⋯" menu (e.g. "Mở chat dự án"), before the PDF. */
+  /** Secondary header actions that live in the "⋯" menu (e.g. "Mở chat"), before the PDF. */
   menuExtra?: ReactNode;
 }) {
   const can = usePermissionChecker();
@@ -109,7 +109,7 @@ export function QuoteStaffActions({
     quote.priceReviewPending && submittedByMe && can(QUOTE_PRICE_APPROVAL_PERMISSIONS.approve);
   const sendLabel = needsApproval ? QUOTE_PRICE_REVIEW_LABELS.action.sendForApproval : "Gửi khách";
 
-  // MỘT nút chính theo việc tiếp theo của trạng thái (duyệt giá → gửi → mở bản sửa → tạo đơn); còn lại vào "⋯"
+  // MỘT nút chính theo việc tiếp theo của trạng thái (duyệt giá → gửi → mở bản sửa → tạo đơn); còn lại vào "▾"
   const primary = (["approvePrice", "send", "revise", "convert"] as const).find((a) =>
     actions.includes(a),
   );
@@ -127,9 +127,10 @@ export function QuoteStaffActions({
     });
 
   return (
-    // Header đối tượng (backoffice-erp-ui B10): một nút chính nền đậm + menu "⋯" (việc huỷ / từ chối chữ đỏ, cuối menu)
+    // Header đối tượng (backoffice-erp-ui B10): một nút chính nền đậm + "▾" (việc huỷ / từ chối chữ đỏ, cuối danh sách)
     <div className="flex flex-col items-stretch gap-1.5 lg:items-end">
       <ObjectActions
+        split
         menuLabel="Thao tác khác với báo giá"
         hasMenu
         primary={primary ? trigger(primary) : undefined}

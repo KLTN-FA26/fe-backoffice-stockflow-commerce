@@ -11,6 +11,7 @@ import { ManifestShipmentRows } from "./ManifestShipmentRows";
 import { ManifestVehicleInfo, ManifestVehicleNote } from "./ManifestVehicleInfo";
 
 import type { Manifest } from "@/features/shipping/types";
+import { formatPhone } from "@/lib/format";
 
 const M = UI_LABELS.shipping.manifest;
 const F = UI_LABELS.shipping.field;
@@ -47,7 +48,11 @@ export function ManifestDocument({ manifest }: { manifest: Manifest }) {
         <InfoItem label={F.vehiclePlate} value={manifest.vehiclePlate ?? "—"} mono />
         <InfoItem
           label={F.driverName}
-          value={[manifest.driverName, manifest.driverPhone].filter(Boolean).join(" · ") || "—"}
+          value={
+            [manifest.driverName, manifest.driverPhone && formatPhone(manifest.driverPhone)]
+              .filter(Boolean)
+              .join(" · ") || "—"
+          }
         />
         <InfoItem
           label={M.handedOverAt}

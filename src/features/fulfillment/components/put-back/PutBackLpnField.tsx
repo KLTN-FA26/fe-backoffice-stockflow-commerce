@@ -3,6 +3,7 @@
 import { ScanLine } from "lucide-react";
 
 import { PUT_BACK_LABELS } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -22,7 +23,7 @@ export function PutBackLpnField({
 }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor="put-back-lpn" className="text-ink-primary text-[0.8125rem] font-medium">
+      <Label htmlFor="put-back-lpn" className={FIELD_LABEL_CLASS}>
         {P.lpn}
       </Label>
       {/* Cùng dáng với ô quét `ScanInput` (R10): cao 48px, biểu tượng quét, chữ mono cỡ thường */}

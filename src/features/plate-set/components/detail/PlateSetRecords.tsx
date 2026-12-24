@@ -8,7 +8,7 @@ import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { PLATE_SET_CHANGE_ACTION_LABELS } from "@/constants/labels-quote-costing";
 import { formatNumber } from "@/lib/format";
 
-import { CELL, dateCell, textCell } from "@/components/shared/column-helpers";
+import { CELL, dateCell, refCell, textCell } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
@@ -51,7 +51,7 @@ const useColumns: ColumnDef<PlateSetUse>[] = [
       </Link>
     ),
   },
-  textCell<PlateSetUse>("sku", U.sku, (row) => row.sku ?? DASH),
+  refCell<PlateSetUse>("sku", U.sku, (row) => row.sku),
   textCell<PlateSetUse>("status", U.status, (row) => statusLabel(row.status)),
   dateCell<PlateSetUse>("started", U.started, (row) => row.productionStartedAt),
   {

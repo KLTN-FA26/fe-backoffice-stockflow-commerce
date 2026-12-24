@@ -11,13 +11,12 @@ import { useTypeMembers } from "@/features/print-method/product-type-queries";
 import { DataTable } from "@/components/shared/DataTable";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { Notice } from "@/components/shared/Notice";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PrintProductType, TypeMember } from "@/features/print-method/types";
-
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 
 /**
  * Quy cách thuộc một loại (FE-02 §B2 `/variants`): nguồn Gán tay / Tự khớp, các mẫu của quy cách. Quy cách gán tay có nút
@@ -35,8 +34,16 @@ export function MembersDialog({
   const members = useTypeMembers(type?.id ?? null);
   const unassign = useUnassignVariantType();
   const columns: ColumnDef<TypeMember>[] = [
-    { key: "sku", header: T.colVariant, cell: (row) => <span className={MONO}>{row.sku}</span> },
-    { key: "name", header: T.colName, cell: (row) => row.variantName ?? "—" },
+    {
+      key: "sku",
+      header: T.colVariant,
+      cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
+    },
+    {
+      key: "name",
+      header: T.colName,
+      cell: (row) => <span className={CELL.name}>{row.variantName ?? "—"}</span>,
+    },
     {
       key: "source",
       header: T.colSource,

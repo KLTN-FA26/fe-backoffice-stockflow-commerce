@@ -149,7 +149,7 @@ export const CHAT_READ_SCOPE_LABELS = {
   noneReadableHint: "Hội thoại của khách bạn phụ trách, đang lo thay hoặc được giao sẽ hiện ở đây.",
   /** Cờ URL `unread=1` → BE `unread=true` (C-1). */
   unreadOnly: "Chưa đọc",
-  customerChip: "Khách",
+  customerChip: "Khách hàng",
   /**
    * Cờ URL `awaitingReply=1` → BE `awaitingReply=true` (ô "Khách đang chờ trả lời"): hội thoại còn mở mà mình phải trả
    * lời — được giao, hoặc của khách mình phụ trách / lo thay hôm nay — có tin của KHÁCH mình chưa đọc.
@@ -219,15 +219,15 @@ export const CHAT_REALTIME_LABELS = {
 export const CHAT_STATUS_MOVE_LABELS = {
   ACTIVE: "Tiếp tục trao đổi",
   WAITING_ON_CUSTOMER: "Chờ khách phản hồi",
-  WAITING_ON_INTERNAL: "Hỏi bộ phận khác…",
-  ESCALATED: "Chuyển quản lý…",
+  WAITING_ON_INTERNAL: "Hỏi bộ phận khác",
+  ESCALATED: "Chuyển quản lý",
   RESOLVED: "Đã giải quyết",
 } as const satisfies Partial<Record<ChatConversationStatus, string>>;
 export const CHAT_STATUS_MENU_LABELS = {
   trigger: "Đổi trạng thái",
   resolveTitle: "Đánh dấu hội thoại đã giải quyết?",
   resolveDescription:
-    "Hội thoại kết thúc, câu hỏi nội bộ còn mở được rút và khách được mời đánh giá. Khách vẫn mở lại được trong thời gian ngắn sau đó.",
+    "Câu hỏi nội bộ còn mở bị rút, khách được mời đánh giá. Khách vẫn mở lại được trong thời gian ngắn.",
   resolveConfirm: "Đã giải quyết",
 } as const;
 
@@ -298,7 +298,7 @@ export const CHAT_TRANSFER_LABELS = {
   account: "Số tài khoản",
   holder: "Chủ tài khoản",
   amount: "Số tiền",
-  content: "Nội dung CK",
+  content: "Nội dung chuyển khoản",
   dueDate: "Hạn trả",
   project: "Dự án",
   noBank: "Chưa cấu hình tài khoản ngân hàng của công ty.",
@@ -333,7 +333,7 @@ export const CHAT_CANNED_LABELS = {
   createTooltip: "Thêm câu trả lời mẫu",
   createDenied: "Bạn không có quyền thêm câu trả lời mẫu.",
   readDenied: "Bạn chưa có quyền xem câu trả lời mẫu.",
-  searchPlaceholder: "Tìm theo tiêu đề, nội dung, phím tắt…",
+  searchPlaceholder: "Tìm theo tiêu đề, nội dung hoặc phím tắt",
   searchSummary: "Tìm kiếm chính",
   searchFields: "Trường search",
   searchFieldsValue: "Tiêu đề · Nội dung · Phím tắt",

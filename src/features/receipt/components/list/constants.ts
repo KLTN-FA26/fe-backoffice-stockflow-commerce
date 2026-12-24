@@ -19,15 +19,16 @@ const C = RECEIPT_COLUMNS;
 
 export const DEFAULT_COLUMNS: string[] = [
   C.NUMBER,
+  C.STATUS,
   C.RECEIPT_TYPE,
   C.PRODUCTION_ORDER,
   C.CARTONS,
   C.DELIVERY_NOTE,
   C.RECEIVED_AT,
   C.CONFIRMED_AT,
-  C.STATUS,
-  C.ACTIONS,
 ];
+/** Số phiếu (link vào chi tiết) luôn hiện. */
+export const LOCKED_COLUMNS: string[] = [C.NUMBER];
 
 export const PAGE_SIZE_OPTIONS: number[] = [PAGE_SIZE.sm, PAGE_SIZE.md, PAGE_SIZE.lg, PAGE_SIZE.xl];
 
@@ -56,7 +57,6 @@ export const COLUMN_LABELS: Record<string, string> = {
   [C.RECEIVED_AT]: "Ngày lập",
   [C.CONFIRMED_AT]: "Ngày xác nhận",
   [C.STATUS]: "Trạng thái",
-  [C.ACTIONS]: "Thao tác",
 };
 
 /**
@@ -93,7 +93,9 @@ export function mergeStoredConfig(
     DEFAULT_COLUMNS.includes(c),
   );
   return {
-    visibleColumns: visibleColumns.length ? visibleColumns : fallback.visibleColumns,
+    visibleColumns: visibleColumns.length
+      ? [...new Set([...LOCKED_COLUMNS, ...visibleColumns])]
+      : fallback.visibleColumns,
     pageSize:
       stored.pageSize && PAGE_SIZE_OPTIONS.includes(stored.pageSize)
         ? stored.pageSize

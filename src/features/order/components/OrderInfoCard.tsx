@@ -1,8 +1,15 @@
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL, ORDER_DELIVERY_FAILURE_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  CUSTOMER_FALLBACK_LABEL,
+  ORDER_DELIVERY_FAILURE_LABELS,
+  UI_LABELS,
+} from "@/constants";
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import { EmailText } from "@/components/shared/EmailText";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 
 import { shippingWarehouseOf } from "../flow-selectors";
@@ -13,6 +20,7 @@ import { useOrderLifecycle } from "./useOrderLifecycle";
 import { OrderShippingAddressAction } from "./OrderShippingAddressAction";
 
 import type { PermissionCode } from "@/lib/auth";
+import { formatPhone } from "@/lib/format";
 import type { Order } from "../types";
 
 interface OrderInfoCardProps {
@@ -24,7 +32,7 @@ const EMPTY = "—";
 
 /** Mốc thời gian vòng đời đơn (BE PR #133) — chỉ hiện mốc đã có. */
 const MILESTONES = [
-  ["packedAt", "Đóng gói xong"],
+  ["packedAt", UI_LABELS.cartonCheck.checkedAt],
   ["shippedAt", "Bàn giao vận chuyển"],
   ["deliveredAt", "Đã giao"],
   ["completedAt", "Hoàn tất"],
@@ -39,25 +47,26 @@ const MILESTONES = [
 export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
   const flow = useOrderLifecycle(order, can);
   const warehouse = shippingWarehouseOf(order);
+  const recipientPhone = order.recipientPhone && formatPhone(order.recipientPhone);
   const milestones = MILESTONES.filter(([key]) => order[key]);
   const footer =
     milestones.length > 0 || order.deliveryFailureReason ? (
-      <dl className="flex flex-wrap gap-x-6 gap-y-1.5 text-[0.8125rem]">
+      <dl className="flex flex-wrap gap-x-6 gap-y-1.5">
         {milestones.map(([key, label]) => {
           const value = order[key];
           return value ? (
             <Fragment key={key}>
-              <div className="flex gap-1.5">
-                <dt className="text-ink-tertiary">{label}</dt>
-                <dd className="text-ink-primary tabular-nums">{formatDateTime(value)}</dd>
+              <div className="flex items-baseline gap-1.5">
+                <dt className={FACT_LABEL_CLASS}>{label}</dt>
+                <dd className={FACT_VALUE_CLASS}>{formatDateTime(value)}</dd>
               </div>
             </Fragment>
           ) : null;
         })}
         {order.deliveryFailureReason && (
-          <div className="flex gap-1.5">
-            <dt className="text-ink-tertiary">Giao thất bại</dt>
-            <dd className="text-ink-primary">
+          <div className="flex items-baseline gap-1.5">
+            <dt className={FACT_LABEL_CLASS}>Giao thất bại</dt>
+            <dd className={FACT_VALUE_CLASS}>
               {order.deliveryFailureReason === "UNKNOWN"
                 ? "Không rõ"
                 : ORDER_DELIVERY_FAILURE_LABELS[order.deliveryFailureReason]}
@@ -100,7 +109,6 @@ export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
             href={ADMIN_ROUTES.quotes.detail(order.sourceQuoteId)}
             className="text-accent-text hover:underline"
           >
-            Từ báo giá{" "}
             <span className="font-[family-name:var(--font-mono)]">
               {order.sourceQuoteNumber ?? ""}
             </span>
@@ -112,19 +120,24 @@ export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
       <ProfileFact label="Ngày đặt">
         <span className="tabular-nums">{formatDate(order.placedAt)}</span>
       </ProfileFact>
-      {/* bo-18: chữ dài cắt bằng "…" trong ô (ProfileFact), bản đầy đủ ở tooltip — email không tràn khỏi khung. */}
+      {/* bo-18: chữ dài tự xuống dòng trong ô (ProfileFact) — email và địa chỉ không tràn khỏi khung. */}
       <ProfileFact
         label="Người nhận"
-        title={[order.recipientName, order.recipientPhone].filter(Boolean).join(" · ") || undefined}
+        title={[order.recipientName, recipientPhone].filter(Boolean).join(" · ") || undefined}
       >
         {order.recipientName || EMPTY}
-        {order.recipientPhone && ` · ${order.recipientPhone}`}
+        {recipientPhone && (
+          <>
+            {" · "}
+            <span className="whitespace-nowrap tabular-nums">{recipientPhone}</span>
+          </>
+        )}
       </ProfileFact>
       <ProfileFact label="Email" title={order.contactEmail ?? undefined}>
-        {order.contactEmail ?? EMPTY}
+        {order.contactEmail ? <EmailText email={order.contactEmail} /> : EMPTY}
       </ProfileFact>
-      <ProfileFact label="Địa chỉ giao" title={order.shippingAddressText ?? undefined}>
-        <span className="block truncate">{order.shippingAddressText ?? EMPTY}</span>
+      <ProfileFact label="Địa chỉ giao">
+        <span className="block">{order.shippingAddressText ?? EMPTY}</span>
         {/* Ẩn từ thùng đầu tiên dán nhãn (08 BR-04). UI-only — Backend phải re-check (BR-16, ORDER_ADDRESS_LOCKED) */}
         {canChangeShippingAddress(order, can) && (
           <span className="mt-0.5 block font-normal">

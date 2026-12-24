@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 export function ProductFormField({
   children,
@@ -17,7 +18,7 @@ export function ProductFormField({
 }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="text-ink-secondary mb-1 block text-xs font-medium">
+      <label htmlFor={htmlFor} className={`${FIELD_LABEL_CLASS} mb-1 block`}>
         {label} {required && <span className="text-danger">*</span>}
       </label>
       {children}

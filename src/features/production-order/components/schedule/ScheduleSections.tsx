@@ -28,7 +28,7 @@ const ID_PREFIX = "production-schedule";
 const BATCH_ALERTS: ColumnDef<ShortDeliveryBatch> = {
   key: SHORT_BATCH_COLUMNS.ALERTS,
   header: D.alerts,
-  headerClassName: "w-[15%]",
+  headerClassName: "w-[16%]",
   cell: (row) => <DelayFlags flags={sortFlags(row.alerts)} />,
 };
 
@@ -103,25 +103,23 @@ export function ScheduleSections({
       ) : (
         <div className="space-y-3">
           {shortBatchGroups(batches).map(({ drawable, batches: group }) => {
+            const title = drawable ? D.drawable(group.length) : D.blocked(group.length);
             return (
               <section
                 key={String(drawable)}
-                aria-label={drawable ? D.drawable(group.length) : D.blocked(group.length)}
+                aria-label={group.length > 0 ? title : L.tabs.batches}
               >
-                <h2 className="text-ink-primary mb-2 text-sm font-semibold">
-                  {drawable ? D.drawable(group.length) : D.blocked(group.length)}
-                </h2>
-                {(drawable || group.length > 0) && (
-                  <ShortBatchTable
-                    batches={group}
-                    onOpen={drawable ? onOpenBatch : undefined}
-                    reserveActions
-                    extraColumns={[BATCH_ALERTS]}
-                    headerFilters={headerFilters.batches}
-                    empty={empty(L.batchesEmptyTitle, L.batchesEmptyDescription)}
-                    stickyHeader
-                  />
+                {group.length > 0 && (
+                  <h2 className="text-ink-primary mb-2 text-sm font-semibold">{title}</h2>
                 )}
+                <ShortBatchTable
+                  batches={group}
+                  onOpen={drawable ? onOpenBatch : undefined}
+                  extraColumns={[BATCH_ALERTS]}
+                  headerFilters={headerFilters.batches}
+                  empty={empty(L.batchesEmptyTitle, L.batchesEmptyDescription)}
+                  stickyHeader
+                />
               </section>
             );
           })}

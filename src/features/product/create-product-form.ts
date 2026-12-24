@@ -87,7 +87,7 @@ export function mapCreateProductError(
   }
   // BE `ProductServiceImpl` (SCRUM-87): chọn mới một thương hiệu đã ngưng dùng → 409 kèm fieldErrors
   if (error.code === "BRAND_INACTIVE") {
-    fieldErrors.brandId = "Thương hiệu này đã ngưng dùng — chọn thương hiệu khác.";
+    fieldErrors.brandId = "Thương hiệu này đã ngừng dùng — chọn thương hiệu khác.";
   }
   if (error.code === "BRAND_INACTIVE" && Object.keys(fieldErrors).length > 0) {
     return { fieldErrors, message: "Thương hiệu đã chọn không còn dùng được." };
@@ -100,7 +100,7 @@ export function mapCreateProductError(
   }
   // BE `ProductServiceImpl.create`: không trục → SKU mặc định = mã sản phẩm, trùng với SKU của sản phẩm khác.
   if (error.code === "VARIANT_SKU_ALREADY_EXISTS" && !hasAxes) {
-    fieldErrors.productCode = "Mã này đã là SKU của một biến thể thuộc sản phẩm khác.";
+    fieldErrors.productCode = "Mã này đã là SKU của một quy cách thuộc sản phẩm khác.";
     return { fieldErrors, message: "Mã sản phẩm trùng với một SKU đã có." };
   }
   if (
@@ -117,7 +117,7 @@ export function mapCreateProductError(
     return {
       fieldErrors,
       message:
-        "Không tạo được ma trận biến thể: SKU hoặc tên sinh ra quá dài (SKU tối đa 64 ký tự). Rút ngắn mã sản phẩm hoặc mã giá trị. Sản phẩm chưa được tạo.",
+        "Không tạo được ma trận quy cách: SKU hoặc tên sinh ra quá dài (SKU tối đa 64 ký tự). Rút ngắn mã sản phẩm hoặc mã giá trị. Sản phẩm chưa được tạo.",
     };
   }
   if (error.status === 403) {

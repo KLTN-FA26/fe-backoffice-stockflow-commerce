@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { useOrderReturnChoices } from "../queries";
 
@@ -50,7 +51,11 @@ export function ReturnRequestPicker({
   return (
     <FormField id={id} label="Yêu cầu trả hàng" required error={error} hint={hint}>
       <Select value={value} onValueChange={onChange} disabled={!canRead || items.length === 0}>
-        <SelectTrigger id={id} aria-invalid={error ? true : undefined}>
+        <SelectTrigger
+          id={id}
+          aria-invalid={error ? true : undefined}
+          className={FORM_SELECT_CLASS}
+        >
           <SelectValue placeholder={choices.isLoading ? "Đang tải…" : "Chọn yêu cầu trả hàng"} />
         </SelectTrigger>
         <SelectContent>

@@ -13,7 +13,8 @@ import { WorkshopMatrixRow } from "./WorkshopMatrixRow";
 import type { WorkshopDraft } from "@/features/production-order/workshop-choice";
 import type { WorkshopOption } from "@/features/production-order/workshop-choice-schemas";
 
-const TH = "text-ink-secondary px-3 py-2 text-left align-top text-xs font-medium";
+// Lề ô 14px như bảng "Dòng cần sản xuất" ngay trên
+const TH = "text-ink-primary px-3.5 py-2 text-left align-top text-xs font-semibold";
 
 /**
  * Bảng chọn xưởng khi kho có nhiều xưởng đang dùng (ADR-0023): mỗi xưởng một cột dữ kiện để so, Điều phối chọn một xưởng,
@@ -41,7 +42,7 @@ export function WorkshopMatrix({
     <div className="border-border-default overflow-x-auto rounded-(--section-radius) border">
       <table className="w-full text-[0.8125rem]">
         <caption className="sr-only">{L.options}</caption>
-        <thead className="bg-bg-subtle border-border-default border-b">
+        <thead className="bg-bg-subtle border-b border-(--table-line)">
           <tr>
             <th scope="col" className={TH}>
               {L.column.sku}
@@ -64,7 +65,7 @@ export function WorkshopMatrix({
                     <span className="text-ink-primary block text-[0.8125rem] font-semibold">
                       {option.workshopName}
                     </span>
-                    <span className="block font-normal">
+                    <span className="text-ink-secondary block font-normal">
                       {L.leadDays(option.standardLeadDays)} · {L.prints(printsOf(option))}
                     </span>
                   </span>
@@ -73,7 +74,7 @@ export function WorkshopMatrix({
             ))}
             <th scope="col" className={`${TH} w-44`}>
               <span className="block">{L.column.cartons}</span>
-              <label className="mt-1 flex items-center gap-2 font-normal">
+              <label className="text-ink-secondary mt-1 flex items-center gap-2 font-normal">
                 <Checkbox
                   checked={allTicked}
                   disabled={!chosen || Object.keys(all).length === 0}

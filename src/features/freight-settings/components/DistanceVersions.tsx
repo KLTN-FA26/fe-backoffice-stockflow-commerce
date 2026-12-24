@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/format/money";
 import { SettingsQueryState } from "@/components/backoffice/SettingsQueryState";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { SettingsTable } from "@/components/shared/SettingsTable";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { useDistanceVersions } from "../distance-queries";
@@ -47,9 +48,21 @@ export function DistanceVersions() {
                 </Button>
               ),
             },
-            { key: C.savedByName, header: L.who, cell: (r) => r.savedByName ?? L.unknown },
-            { key: C.savedAt, header: L.when, cell: (r) => formatDateTime(r.savedAt) },
-            { key: C.note, header: L.note, cell: (r) => r.note ?? L.unknown },
+            {
+              key: C.savedByName,
+              header: L.who,
+              cell: (r) => <span className={CELL.text}>{r.savedByName ?? L.unknown}</span>,
+            },
+            {
+              key: C.savedAt,
+              header: L.when,
+              cell: (r) => <span className={CELL.date}>{formatDateTime(r.savedAt)}</span>,
+            },
+            {
+              key: C.note,
+              header: L.note,
+              cell: (r) => <span className={CELL.text}>{r.note ?? L.unknown}</span>,
+            },
           ]}
         />
       )}

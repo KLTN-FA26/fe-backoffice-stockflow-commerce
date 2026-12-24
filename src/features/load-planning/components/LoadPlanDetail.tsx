@@ -160,7 +160,6 @@ export function LoadPlanDetail({ id }: { id: string }) {
   return (
     <PermissionBoundary permissions={[LOAD_PLAN_PERMISSIONS.viewPage]} variant="detail">
       <div className="surface-soft surface-compact space-y-4">
-        <h1 className="sr-only">{UI_LABELS.loadPlan.pageTitle}</h1>
         <DetailBody id={id} />
       </div>
     </PermissionBoundary>

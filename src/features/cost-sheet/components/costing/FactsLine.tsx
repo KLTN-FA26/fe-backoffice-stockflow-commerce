@@ -9,7 +9,6 @@ import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { rowFillSpans } from "@/components/shared/ObjectPage";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MONO } from "../shared";
 import { batchCartonsText, cartonSizeText, inksText, volumeText, weightText } from "./facts-format";
 
 import type { ReactNode } from "react";
@@ -62,7 +61,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
   add(I.cartons, formatNumber(line.cartons));
   add(I.units, formatNumber(line.totalUnits));
   if (line.carton) {
-    add(I.carton, <span className={MONO}>{cartonSizeText(line.carton)}</span>);
+    add(I.carton, cartonSizeText(line.carton));
     add(I.cartonVolume, volumeText(line.carton.volumeM3));
     if (line.carton.weightKg != null) add(I.cartonWeight, weightText(line.carton.weightKg));
   }

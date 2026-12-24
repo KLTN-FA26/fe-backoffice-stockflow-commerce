@@ -15,7 +15,7 @@ import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
 const F = QUOTE_FORM_LABELS.fees;
-const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
 
 /** One SKU of the fee table: its line (for the surcharge) and its plate fee, either of which may be missing. */
 interface FeeGroup {
@@ -88,7 +88,7 @@ export function QuoteFeesEditor({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[56rem] text-sm">
             <caption className="sr-only">{F.table}</caption>
-            <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
+            <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
               <tr>
                 <th scope="col" className={`${HEAD} w-48`}>
                   {F.columns.item}

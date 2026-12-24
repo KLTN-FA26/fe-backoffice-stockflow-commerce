@@ -43,7 +43,7 @@ export function putBackColumns({
             {row.orderNumber}
           </Link>
         ) : (
-          <span className={CELL.code}>{row.orderNumber}</span>
+          <span className={CELL.sku}>{row.orderNumber}</span>
         ),
     },
     {
@@ -51,7 +51,7 @@ export function putBackColumns({
       header: COL.lpn,
       cell: (row) => (
         <span className="flex flex-col items-start gap-0.5">
-          <span className={CELL.code}>{row.lpn ?? "—"}</span>
+          <span className={CELL.sku}>{row.lpn ?? "—"}</span>
           {row.quarantine && (
             <Badge variant="outline" className="text-[0.6875rem]">
               {P.quarantineBadge}

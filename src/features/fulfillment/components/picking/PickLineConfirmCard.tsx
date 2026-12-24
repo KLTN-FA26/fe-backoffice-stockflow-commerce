@@ -15,7 +15,7 @@ const L = PICK_LINE_LABELS;
 /**
  * Hộp xem một bin khi đi lượt (PICK-LPN-0303): đầu thẻ nói rõ vị trí và các thùng ở bin (thùng đã lấy có dấu tích) làm
  * hướng dẫn, và MỘT ô quét LPN lớn (`ScanInput`, 48px) — quét LPN thùng nào của nhiệm vụ cũng xác nhận thùng đó ngay,
- * không quét vị trí, không phải chọn dòng trước. Máy quét gửi Enter sau mã; gõ tay thì Enter hoặc nút "Xác nhận dòng".
+ * không quét vị trí, không phải chọn dòng trước. Máy quét gửi Enter sau mã; gõ tay thì Enter hoặc nút "Xác nhận thùng".
  * Không có số lượng vì mỗi dòng là một thùng (BR-04). Thao tác phụ (báo thiếu theo dòng, kèm vị trí) nằm ở `extraActions`.
  */
 export function PickLineConfirmCard({

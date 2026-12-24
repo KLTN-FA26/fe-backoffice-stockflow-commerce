@@ -30,6 +30,7 @@ export function OrderCustomerFilter({ extra }: { extra: OrderExtraFilters }) {
           <CustomerPicker
             idPrefix="order-filter"
             mode="filter"
+            labelHidden
             value={extra.customerId}
             onChange={extra.setCustomerId}
           />

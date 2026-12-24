@@ -6,12 +6,14 @@ import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
+import { shortInstallmentName } from "@/lib/format/installment-name";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { CELL } from "@/components/shared/column-helpers";
 import { Badge } from "@/components/ui/badge";
 
 import { customerDebtHref } from "../../finance-selectors";
 
-import { FullMoney, MONO } from "./finance-shared";
+import { FullMoney } from "./finance-shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
@@ -62,11 +64,12 @@ export const INSTALLMENT_DRILL_COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     className: "min-w-56 whitespace-normal",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className={MONO}>{row.orderNumber ?? row.contractNumber ?? "—"}</span>
-        <span className="text-ink-secondary text-xs">{row.name}</span>
+        <span className={CELL.sku}>{row.orderNumber ?? row.contractNumber ?? "—"}</span>
+        <span className={CELL.sub}>{shortInstallmentName(row.name)}</span>
       </span>
     ),
   },
+  { key: "status", header: C.status, cell: (row) => <StatusChips row={row} /> },
   {
     key: "outstanding",
     header: C.outstanding,
@@ -79,13 +82,8 @@ export const INSTALLMENT_DRILL_COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     header: C.dueDate,
     align: "right",
     sortable: true,
-    cell: (row) => (
-      <span className="text-ink-secondary tabular-nums">
-        {row.dueDate ? formatDate(row.dueDate) : "—"}
-      </span>
-    ),
+    cell: (row) => <span className={CELL.date}>{row.dueDate ? formatDate(row.dueDate) : "—"}</span>,
   },
-  { key: "status", header: C.status, cell: (row) => <StatusChips row={row} /> },
   rowActionsColumn<FinanceInstallmentRow>((row) => {
     const actions: RowAction[] = [
       { label: L.view, icon: Eye, href: PAYMENT_ROUTES.installments.detail(row.id) },

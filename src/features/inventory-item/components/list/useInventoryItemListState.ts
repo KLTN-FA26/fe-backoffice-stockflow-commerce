@@ -12,8 +12,8 @@ import { useInventoryItems } from "@/features/inventory-item/queries";
 
 import {
   COLUMN_FILTER_KEYS,
-  DEFAULT_COLUMNS,
   DEFAULT_CONFIG,
+  isDefaultColumns,
   LOCKED_COLUMNS,
   mergeStoredConfig,
   NO_FILTERS,
@@ -162,7 +162,7 @@ export function useInventoryItemListState(canRead = true) {
     changePageSize,
     resetAll,
     navigateToDetail,
-    hasColumnConfig: config.visibleColumns.length !== DEFAULT_COLUMNS.length,
+    hasColumnConfig: !isDefaultColumns(config.visibleColumns),
   };
 }
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, PackageOpen } from "lucide-react";
 import Link from "next/link";
+import { cn } from "cn";
+import { PackageOpen } from "lucide-react";
 
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
@@ -32,7 +33,12 @@ import { ReturnEvidenceCard } from "./ReturnEvidenceCard";
 import { ReturnGoodsActions } from "./ReturnGoodsActions";
 import { ReturnHistoryCard } from "./ReturnHistoryCard";
 import { ReturnLinesCard } from "./ReturnLinesCard";
-import { ReturnGeneralCard, ReturnProgressCard } from "./ReturnSummary";
+import {
+  hasReturnProgress,
+  ReturnHeader,
+  ReturnProfile,
+  ReturnProgressCard,
+} from "./ReturnSummary";
 
 const L = RETURN_LABELS;
 
@@ -60,34 +66,38 @@ function ReturnDetailContent({ id }: { id: string }) {
   // UI-only — Backend phải re-check (sales-rmas / sales-rma-resolutions / procurement-goods-receipts)
   const actions = allowedReturnActions(ret, can, userId);
 
+  const wait = returnApprovalWait(ret, userId);
+  const progress = hasReturnProgress(ret);
+
   return (
-    <div className="surface-soft surface-compact space-y-4">
-      <h1 className="sr-only">{`${L.pageTitle} ${ret.rmaNumber}`}</h1>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="outline" size="sm">
-          <Link href={RETURN_ROUTES.list}>
-            <ArrowLeft className="size-3.5" /> {L.pageTitle}
-          </Link>
-        </Button>
-        <div className="flex flex-wrap gap-2">
-          {actions.includes("createReceipt") && (
-            <Button asChild size="sm">
-              <Link href={RETURN_ROUTES.receipts.createFor(ret.id)}>
-                <PackageOpen className="size-3.5" /> {L.actions.createReceipt}
-              </Link>
-            </Button>
-          )}
-          <ReturnGoodsActions ret={ret} actions={actions} />
-          <RefundActions ret={ret} actions={actions} />
-          <ReturnActions ret={ret} actions={actions} />
-        </div>
-      </div>
-      {returnApprovalWait(ret, userId) && (
-        <p role="status" className="text-ink-secondary text-sm">
-          {returnApprovalWait(ret, userId)}
+    <div className="surface-soft surface-compact">
+      <ReturnHeader
+        ret={ret}
+        actions={
+          <div className="flex flex-wrap gap-2 lg:justify-end">
+            {/* Việc phụ (viền) trước, việc kế tiếp của yêu cầu (nền đậm) ở ngoài cùng bên phải */}
+            <ReturnActions ret={ret} actions={actions} />
+            <ReturnGoodsActions ret={ret} actions={actions} />
+            <RefundActions ret={ret} actions={actions} />
+            {actions.includes("createReceipt") && (
+              <Button asChild size="sm">
+                <Link href={RETURN_ROUTES.receipts.createFor(ret.id)}>
+                  <PackageOpen className="size-3.5" /> {L.actions.createReceipt}
+                </Link>
+              </Button>
+            )}
+          </div>
+        }
+      />
+      {wait && (
+        <p role="status" className="text-ink-secondary mb-5 text-sm">
+          {wait}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <ReturnProfile ret={ret} />
+      <div
+        className={cn("grid grid-cols-1 gap-4", progress && "xl:grid-cols-[minmax(0,1fr)_360px]")}
+      >
         <div className="min-w-0 space-y-4">
           <ReturnLinesCard ret={ret} />
           <ReturnEvidenceCard ret={ret} canUpload={canAddReturnEvidence(ret, can)} />
@@ -95,10 +105,7 @@ function ReturnDetailContent({ id }: { id: string }) {
           <ReturnCustodyCard ret={ret} canAdd={canAddCustody(ret, can)} />
           <ReturnHistoryCard history={ret.history ?? []} />
         </div>
-        <div className="space-y-4">
-          <ReturnGeneralCard ret={ret} />
-          <ReturnProgressCard ret={ret} />
-        </div>
+        {progress && <ReturnProgressCard ret={ret} />}
       </div>
     </div>
   );

@@ -13,6 +13,7 @@ import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { FormField } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { MONO } from "../shared";
@@ -22,7 +23,7 @@ import { useCostEntryForm } from "./useCostEntryForm";
 import type { CostingFacts } from "../../types";
 
 const E = COSTING_LABELS.entry;
-const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
 const TD = "px-3 py-2";
 
 /**
@@ -72,7 +73,7 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
                       {row.sku}
                     </td>
                     <td
-                      className={`${TD} ${MONO} text-right text-[0.8125rem] leading-9 tabular-nums`}
+                      className={`${TD} ${MONO} text-right text-[0.8125rem] leading-9 font-medium tabular-nums`}
                     >
                       {formatNumber(cartonsOf(row.lineId))}
                     </td>
@@ -134,6 +135,7 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
                 id="cost-note"
                 rows={2}
                 maxLength={COSTING_LIMITS.noteMax + 1}
+                className={FORM_TEXTAREA_CLASS}
                 {...form.register("note")}
               />
             </FormField>

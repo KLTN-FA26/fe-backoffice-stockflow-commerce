@@ -10,6 +10,7 @@ import { deliveryRecordErrorMessage } from "@/features/shipping/delivery-record-
 import { tripCartonLabels } from "@/features/shipping/delivery-record-selectors";
 import { incidentPackagesInputSchema } from "@/features/shipping/incident-input-schema";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { FieldError, MONO } from "../primitives";
@@ -71,10 +72,10 @@ export function IncidentPackagesDialog({
         onCancel={close}
       >
         <fieldset className="min-w-0">
-          <legend className="text-ink-secondary mb-1 text-xs font-medium">
+          <legend className={`${FIELD_LABEL_CLASS} mb-1`}>
             {L.cartons} <span className="text-danger">*</span>
           </legend>
-          <ul className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
+          <ul className="grid max-h-64 grid-cols-1 gap-1 overflow-y-auto">
             {load.shipments.flatMap((shipment) =>
               shipment.packages.map((pkg) => (
                 <li key={pkg.packageId}>
@@ -85,7 +86,9 @@ export function IncidentPackagesDialog({
                       aria-label={`${L.cartons} ${pkg.labelCode}`}
                     />
                     <span className={MONO}>{pkg.labelCode}</span>
-                    <span className="text-ink-tertiary truncate text-xs">{shipment.code}</span>
+                    <span className="text-ink-tertiary truncate font-mono text-xs">
+                      {shipment.code}
+                    </span>
                   </label>
                 </li>
               )),

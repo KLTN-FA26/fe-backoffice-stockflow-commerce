@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Eye } from "lucide-react";
 
 import { ADMIN_ROUTES, FEE_BEARER_LABELS } from "@/constants";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPhone } from "@/lib/format";
 import {
   CELL,
   dateCell,
@@ -12,7 +11,6 @@ import {
   stackCell,
   statusCell,
 } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { COLUMN_LABELS, PAYMENT_CELL_LABELS } from "./constants";
 import { CustomerCell } from "./CustomerCell";
@@ -26,6 +24,7 @@ type OrderColumn = ColumnDef<Order> & { key: string };
 /**
  * Cột bảng đơn hàng. Sort phía server đúng whitelist BE (mã đơn, ngày đặt, tổng tiền, trạng thái) — Khách hàng / Người
  * nhận BE không sort được nên không có nút sort. Lọc trên header gắn ở `order-header-filters`.
+ * Không có cột "Thao tác": việc duy nhất của dòng là xem chi tiết, bấm mã đơn hoặc dòng là tới.
  * `onFilterCustomer`: lọc nhanh theo khách của dòng (hiện tên khách BE kèm sẵn, BE-15).
  */
 export function buildOrderColumns(onFilterCustomer: (customerId: string) => void): OrderColumn[] {
@@ -53,6 +52,13 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       ),
     },
     {
+      ...statusCell<Order>("status", COLUMN_LABELS.status, (row) => row.status, "order", {
+        sortable: true,
+        withIcon: true,
+      }),
+      key: "status",
+    },
+    {
       key: "customer",
       header: COLUMN_LABELS.customer,
       // bo-17: tên công ty dài xuống tối đa hai dòng thay vì cắt ở 160px; bảng 1440px không phải cuộn ngang.
@@ -71,7 +77,7 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       "recipient",
       COLUMN_LABELS.recipient,
       (row) => row.recipientName,
-      (row) => row.recipientPhone,
+      (row) => row.recipientPhone && formatPhone(row.recipientPhone),
     ),
     dateCell<Order>("placedAt", COLUMN_LABELS.placedAt, (row) => row.placedAt, { sortable: true }),
     // "Phương thức TT" đã bỏ (WF-05 BO-08): BE không còn trả trên đơn (4B-10), tiền ở các đợt thanh toán.
@@ -95,13 +101,6 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       align: "right",
       cell: (row) => <PaymentCell order={row} />,
     },
-    {
-      ...statusCell<Order>("status", COLUMN_LABELS.status, (row) => row.status, "order", {
-        sortable: true,
-        withIcon: true,
-      }),
-      key: "status",
-    },
     // bo-17: việc tiếp theo suy ra từ trạng thái / lý do giữ / kho xuất của dòng.
     {
       key: "nextStep",
@@ -118,13 +117,6 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
         );
       },
     },
-    // Thao tác của dòng gom vào menu "⋯" (backoffice-erp-ui A6)
-    rowActionsColumn<Order>((row) => ({
-      label: `Thao tác — ${row.orderNumber}`,
-      actions: [
-        { label: "Xem chi tiết", icon: Eye, href: ADMIN_ROUTES.orders.detail(row.orderId) },
-      ],
-    })),
   ];
 }
 
@@ -141,9 +133,9 @@ function PaymentCell({ order }: { order: Order }) {
   const overdue = overdueAmount ?? 0;
   return (
     <div className="flex flex-col items-end gap-0.5 whitespace-nowrap">
-      <span className={CELL.number}>
+      <span>
         <span className={CELL.sub}>{PAYMENT_CELL_LABELS.paid} </span>
-        {formatMoney(paidAmount, currency)}
+        <span className={CELL.number}>{formatMoney(paidAmount, currency)}</span>
       </span>
       <span className={CELL.sub}>
         {PAYMENT_CELL_LABELS.outstanding} {formatMoney(outstandingAmount, currency)}

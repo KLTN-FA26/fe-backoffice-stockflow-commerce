@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   PICK_LINE_ERROR_MESSAGES as LE,
   PICK_LINE_LABELS as L,
+  PICK_SHEET_LABELS,
   SHORT_PICK_REASONS,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
@@ -212,7 +213,7 @@ describe("Phân bổ lại dòng thiếu — người phân việc (BE POST …/
     expect(buttons).toHaveLength(1);
     await user.click(buttons[0] as HTMLElement);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(L.reallocateConfirm("TEE-BLK-M", LPN_1))).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(L.reallocateConfirm("TEE-BLK-M", LPN_1));
     await user.click(within(dialog).getByRole("button", { name: L.reallocate }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(linePath(PICK_LINE_1, "reallocation"), undefined, {
@@ -316,9 +317,7 @@ describe("Bù thùng hư đã loại ở trạm kiểm thùng — task Picked, �
     expect(screen.queryByRole("button", { name: new RegExp(L.reallocate) })).toBeNull();
     await user.click(screen.getByRole("button", { name: L.replaceRemovedLine(1) }));
     const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText(L.replaceRemovedConfirm("TEE-BLK-M", LPN_1)),
-    ).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(L.replaceRemovedConfirm("TEE-BLK-M", LPN_1));
     await user.click(within(dialog).getByRole("button", { name: L.replaceRemoved }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(linePath(PICK_LINE_1, "reallocation"), undefined, {
@@ -359,7 +358,7 @@ describe("Bù thùng hư đã loại ở trạm kiểm thùng — task Picked, �
       lines: linesWithRemoved({ removalReason: undefined, replacementPending: undefined }),
       userId: "manager-id",
     });
-    await screen.findByText(L.progress(3, 3));
+    await screen.findByRole("button", { name: PICK_SHEET_LABELS.action });
     expect(screen.queryByRole("button", { name: L.replaceRemoved })).toBeNull();
     expect(screen.queryByText(L.removedDamaged)).toBeNull();
   });

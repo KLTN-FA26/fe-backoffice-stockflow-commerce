@@ -193,8 +193,7 @@ export const CYCLE_COUNT_CREATE_LABELS = {
   action: "Lập phiếu",
   title: "Lập phiếu kiểm kê",
   createAria: "Tạo mới phiếu kiểm kê",
-  description:
-    "Chọn kho và phạm vi cần đếm: khu, kệ, vị trí hoặc SKU. Phiếu tối đa 500 thùng; thùng đang nằm trên phiếu khác sẽ được bỏ qua.",
+  description: "Phiếu tối đa 500 thùng. Thùng đang nằm trên phiếu khác được bỏ qua.",
   warehouse: "Kho",
   warehousePlaceholder: "Chọn kho",
   scope: "Phạm vi kiểm kê",
@@ -202,11 +201,11 @@ export const CYCLE_COUNT_CREATE_LABELS = {
   zonesEmpty: "Kho chưa có khu nào.",
   shelves: "Kệ",
   shelvesHint: "Mã kệ, cách nhau bằng dấu phẩy hoặc xuống dòng. Ví dụ: A01, A02",
-  locations: "Vị trí (bin)",
+  locations: "Vị trí (ô kệ)",
   locationsHint: "Mã vị trí đầy đủ, cách nhau bằng dấu phẩy hoặc xuống dòng. Ví dụ: HCM-A01-1-B",
   skus: "SKU",
   skusHint:
-    "Mã SKU, cách nhau bằng dấu phẩy hoặc xuống dòng. Chỉ SKU thì đếm mọi bin đang chứa SKU đó.",
+    "Mã SKU, cách nhau bằng dấu phẩy hoặc xuống dòng. Chỉ SKU thì đếm mọi ô kệ đang chứa SKU đó.",
   blindHint: "Người đếm không thấy số sổ sách. Nên bật.",
   plannedDate: "Ngày kiểm",
   plannedDateHint: "Mặc định hôm nay.",

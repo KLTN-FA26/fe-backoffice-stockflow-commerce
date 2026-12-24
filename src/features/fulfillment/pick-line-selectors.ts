@@ -2,7 +2,7 @@
  * Dòng lấy hàng — selector thuần (không side effect), dùng cho bảng dòng, card xác nhận và chặn hoàn tất.
  */
 
-import { PICK_LINE_LABELS, PICK_LINE_STATUS, PICK_STATUS, PUT_BACK_LABELS } from "@/constants";
+import { PICK_LINE_STATUS, PICK_STATUS, PUT_BACK_LABELS } from "@/constants";
 
 import { textIncludes } from "@/lib/text-match";
 
@@ -83,31 +83,9 @@ export function linesComplete(
   );
 }
 
-export function openLineCount(lines: readonly PickLine[]): number {
-  return lines.filter((line) => line.status === PICK_LINE_STATUS.OPEN).length;
-}
-
 /** Dòng báo thiếu chưa được phân bổ lại — đơn đang tạm giữ vì các dòng này. */
 export function shortLineCount(lines: readonly PickLine[]): number {
   return lines.filter((line) => line.status === PICK_LINE_STATUS.SHORT).length;
-}
-
-/**
- * Vì sao chưa hoàn tất lấy hàng được (thay cho nút Hoàn tất): không tải được dòng → nhắc thử lại; còn dòng mở;
- * còn dòng thiếu chờ phân bổ lại. Đủ dòng / chưa có dữ liệu → không có lý do.
- */
-export function pickIncompleteReason(
-  lines: readonly PickLine[] | undefined,
-  loadFailed: boolean,
-  task?: Pick<FulfillmentTask, "pickStatus" | "lines">,
-): string | undefined {
-  if (loadFailed) return PICK_LINE_LABELS.linesUnavailable;
-  if (lines && task && needsLinePlanning(task, lines)) return PICK_LINE_LABELS.planLinesFirst;
-  if (!lines || linesComplete(lines)) return undefined;
-  const open = openLineCount(lines);
-  return open > 0
-    ? PICK_LINE_LABELS.openLeft(open)
-    : PICK_LINE_LABELS.shortLeft(shortLineCount(lines));
 }
 
 /** Đơn huỷ sau khi đã lấy: các dòng `Picked` / `Staged` đang chờ trả về kệ (docs 07 BR-05, §4.5 bước 13). */

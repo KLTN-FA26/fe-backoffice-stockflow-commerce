@@ -9,6 +9,7 @@ import { formatNumber } from "@/lib/format/number";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { STOCK_SUMMARY_LABELS } from "../labels";
 import { useStockSummaryLines } from "../queries";
@@ -26,9 +27,7 @@ const LINE_COLUMNS: ColumnDef<StockSummaryLine>[] = [
   {
     key: "occurredAt",
     header: L.occurredAt,
-    cell: (line) => (
-      <span className="whitespace-nowrap tabular-nums">{formatDateTime(line.occurredAt)}</span>
-    ),
+    cell: (line) => <span className={CELL.date}>{formatDateTime(line.occurredAt)}</span>,
   },
   {
     key: "column",
@@ -40,18 +39,18 @@ const LINE_COLUMNS: ColumnDef<StockSummaryLine>[] = [
     key: "units",
     header: L.units,
     align: "right",
-    cell: (line) => <span className="tabular-nums">{formatNumber(line.units)}</span>,
+    cell: (line) => <span className={CELL.number}>{formatNumber(line.units)}</span>,
   },
   {
     key: "lpn",
     header: L.lpn,
-    cell: (line) => <span className="font-mono text-xs">{line.lpn ?? "—"}</span>,
+    cell: (line) => <span className={CELL.ref}>{line.lpn ?? "—"}</span>,
   },
   {
     key: "route",
     header: L.route,
     cell: (line) => (
-      <span className="font-mono text-xs whitespace-nowrap">
+      <span className={`${CELL.ref} whitespace-nowrap`}>
         {line.fromLocation ?? "—"} → {line.toLocation ?? "—"}
       </span>
     ),
@@ -65,13 +64,13 @@ const LINE_COLUMNS: ColumnDef<StockSummaryLine>[] = [
         <PermittedLink
           permission={ORDER_PERMISSIONS.viewPage}
           href={ADMIN_ROUTES.orders.detail(line.orderId)}
-          className="text-accent-text font-mono text-xs hover:underline"
-          plainClassName="font-mono text-xs"
+          className={`${CELL.code} hover:underline`}
+          plainClassName={CELL.sku}
         >
           {line.orderNumber}
         </PermittedLink>
       ) : (
-        <span className="text-ink-tertiary text-xs">{movementTypeText(line.movementType)}</span>
+        <span className={CELL.text}>{movementTypeText(line.movementType)}</span>
       ),
   },
 ];
@@ -117,6 +116,7 @@ export function StockSummaryLinesDrawer({
       }
     >
       <ServerTableBody
+        emptyInTable
         query={query}
         canRead={open}
         columns={LINE_COLUMNS}

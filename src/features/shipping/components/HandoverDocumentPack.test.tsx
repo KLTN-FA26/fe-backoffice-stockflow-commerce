@@ -29,7 +29,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const PATH = `/fulfillment/loads/${FTL_ID}`;
 const P = UI_LABELS.shipping.pack;
 const L = UI_LABELS.shipping;
-const STRIP = P.nextStep.title;
 
 beforeEach(() => {
   vi.stubGlobal("URL", { createObjectURL: () => "blob:pack", revokeObjectURL: vi.fn() });
@@ -64,27 +63,31 @@ function renderLoad(actor: TestActor, load: Load, handlers: Handlers = {}) {
   return spies;
 }
 
-const strip = async () => within(await screen.findByRole("region", { name: STRIP }));
 const openMenu = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getAllByRole("button", { name: P.moreActions })[0] as HTMLElement);
 
 describe("chuyến đã phân xe — thiếu điều kiện để in bộ chứng từ (BR-23)", () => {
   const notEligible = () => ftlLoad({ missingForPack: ["DRIVER_NOT_ELIGIBLE"] });
 
-  it("tài xế không còn hợp lệ: In bộ chứng từ khoá; dòng dưới nút mở 'Đổi xe / tài xế'", async () => {
+  it("tài xế không còn hợp lệ: In bộ chứng từ khoá (trong ▾); dòng dưới nút mở 'Đổi xe / tài xế'", async () => {
     const user = userEvent.setup();
     renderLoad(ACTORS.warehouseStaff, notEligible());
-    expect(await screen.findByRole("button", { name: P.printPack })).toBeDisabled();
+    await screen.findByRole("heading", { level: 1, name: FTL_ID });
+    await openMenu(user);
+    expect(screen.getByRole("button", { name: P.printPack })).toBeDisabled();
+    await user.keyboard("{Escape}");
     const lines = screen.getAllByRole("button", { name: P.missing.driverNotEligible });
     await user.click(lines[0] as HTMLElement);
     expect(await screen.findByRole("dialog")).toHaveTextContent(L.assignment.dialog.reassignTitle);
   });
 
-  it("dải việc tiếp theo: câu thiếu + nút 'Đổi xe / tài xế'", async () => {
+  it("nút chính ở đầu trang là việc kế tiếp: 'Đổi xe / tài xế', kèm câu thiếu ngay dưới", async () => {
+    const user = userEvent.setup();
     renderLoad(ACTORS.warehouseStaff, notEligible());
-    const region = await strip();
-    expect(region.getByText(P.missing.driverNotEligible)).toBeInTheDocument();
-    expect(region.getByRole("button", { name: P.nextStep.reassign })).toBeInTheDocument();
+    const buttons = await screen.findAllByRole("button", { name: P.nextStep.reassign });
+    expect(screen.getAllByText(P.missing.driverNotEligible).length).toBeGreaterThan(0);
+    await user.click(buttons[0] as HTMLElement);
+    expect(await screen.findByRole("dialog")).toHaveTextContent(L.assignment.dialog.reassignTitle);
   });
 
   it("không còn dòng 'Thiếu mã vận đơn' / 'Thiếu biển số' — mã chuyến là mã duy nhất (BR-24)", async () => {
@@ -121,16 +124,17 @@ describe("chuyến đã phân xe — thiếu điều kiện để in bộ chứn
     expect(screen.getByRole("button", { name: P.printPack })).toBeDisabled();
   });
 
-  it("không có nút / dòng bấm được với người chỉ có quyền xem; dải việc tiếp theo nói đang chờ ai", async () => {
+  it("không có nút / dòng bấm được với người chỉ có quyền xem; cạnh trạng thái nói đang chờ ai", async () => {
     renderLoad(ACTORS.viewOnly, ftlLoad({ missingForPack: ["DRIVER_NOT_ELIGIBLE"] }));
-    await screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
+    await screen.findByRole("heading", { level: 1, name: FTL_ID });
     expect(screen.queryByRole("button", { name: P.printPack })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: P.missing.driverNotEligible }),
     ).not.toBeInTheDocument();
-    expect((await strip()).getByText(`${P.nextStep.actors.warehouse}:`)).toBeInTheDocument();
-    expect((await strip()).getByText(P.missing.driverNotEligible)).toBeInTheDocument();
-    expect((await strip()).queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(`${P.nextStep.actors.warehouse}: ${P.missing.driverNotEligible}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: P.nextStep.reassign })).not.toBeInTheDocument();
   });
 });
 
@@ -184,9 +188,9 @@ describe("in bộ chứng từ bàn giao", () => {
       return window;
     });
     const { post } = renderLoad(ACTORS.warehouseStaff, assignedLoad());
-    // Chưa in → chưa có nút "Xác nhận bàn giao" làm nút chính; dải việc tiếp theo mời in bộ
-    expect(await (await strip()).findByText(P.nextStep.printPack.text)).toBeInTheDocument();
+    // Chưa in → chưa có nút "Xác nhận bàn giao" làm nút chính, một nút in duy nhất trên trang
     const button = await screen.findByRole("button", { name: P.printPack });
+    expect(screen.queryByRole("button", { name: L.load.actions.handover })).not.toBeInTheDocument();
     expect(button).toBeEnabled();
     await user.click(button);
     await waitFor(() => expect(saved).toEqual(["blob:pack"]));
@@ -209,16 +213,6 @@ describe("in bộ chứng từ bàn giao", () => {
     await waitFor(() => expect(saved).toEqual([`bo-chung-tu-ban-giao-${FTL_ID}.pdf`]));
     expect(open).not.toHaveBeenCalled();
     expect(post.mock.calls.map(([url]) => url)).toEqual([`${PATH}/document-pack`]);
-  });
-
-  it("nút của dải việc tiếp theo cũng in bộ (một việc, hai chỗ bấm)", async () => {
-    const user = userEvent.setup();
-    vi.spyOn(window, "open").mockImplementation(() => window);
-    const { post } = renderLoad(ACTORS.warehouseStaff, assignedLoad());
-    await user.click(
-      await (await strip()).findByRole("button", { name: P.nextStep.printPack.button }),
-    );
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   });
 
   it("BE từ chối in (còn thùng cần in lại nhãn) → câu lỗi ngay dưới đầu trang, không toast", async () => {
@@ -250,9 +244,7 @@ describe("in bộ chứng từ bàn giao", () => {
       packPrintedLoad({ documentPack: documentPack({ current: false }) }),
     );
     expect(await screen.findAllByText(P.outdated)).not.toHaveLength(0);
-    expect(
-      (await strip()).getByRole("button", { name: P.nextStep.reprintPack.button }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: P.printPack })).toBeEnabled();
     expect(screen.queryByText(/^Đã in /)).not.toBeInTheDocument();
     await openMenu(user);
     expect(await screen.findByRole("button", { name: L.load.actions.handover })).toBeDisabled();
@@ -269,9 +261,8 @@ describe("in bộ chứng từ bàn giao", () => {
 
 describe("xác nhận bàn giao — hộp thoại tick chứng từ", () => {
   async function openDialog(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(
-      await (await strip()).findByRole("button", { name: P.nextStep.confirm.button }),
-    );
+    const [confirm] = await screen.findAllByRole("button", { name: L.load.actions.handover });
+    await user.click(confirm as HTMLElement);
     return screen.getByRole("dialog");
   }
 
@@ -379,11 +370,11 @@ describe("xác nhận bàn giao — hộp thoại tick chứng từ", () => {
 describe("không còn quét ghi / bắt đầu xếp xe / huỷ có kiểm soát trên chuyến", () => {
   it("chuyến đã đặt xe: không nút 'Bắt đầu xếp hàng', không ô quét ghi, không huỷ có kiểm soát; có Thử quét", async () => {
     renderLoad(ACTORS.warehouseManager, assignedLoad());
-    await screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
+    await screen.findByRole("heading", { level: 1, name: FTL_ID });
     expect(screen.queryByText("Bắt đầu xếp hàng")).not.toBeInTheDocument();
     expect(screen.queryByText(/Huỷ có kiểm soát/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Quét mã trên nhãn vận chuyển/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Kiện đã lên xe/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Thùng đã lên xe/)).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: P.scanPreview.title })).toBeInTheDocument();
     // Câu cũ đã bỏ khỏi khối đặt xe
     expect(screen.queryByText(/bấm bắt đầu xếp hàng/)).not.toBeInTheDocument();

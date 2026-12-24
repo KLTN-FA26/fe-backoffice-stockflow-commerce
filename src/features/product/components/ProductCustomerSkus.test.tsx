@@ -127,7 +127,7 @@ describe("ProductCustomerSkus — SKU riêng của khách trên sản phẩm", (
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
-  it("thiếu quyền đọc biến thể → không gọi BE", () => {
+  it("thiếu quyền đọc quy cách → không gọi BE", () => {
     const { get } = installApi({ permissions: [] });
     renderApp(<ProductCustomerSkus productId={PRODUCT} variants={VARIANTS} canRead={false} />);
     expect(get).not.toHaveBeenCalledWith(`/products/${PRODUCT}/customer-skus`, expect.anything());

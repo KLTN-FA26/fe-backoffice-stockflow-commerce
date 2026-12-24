@@ -3,6 +3,7 @@ import { isAutoCancelled, needsCarrierBookingCancel } from "@/features/shipping/
 import { Alert } from "@/components/shared/Alert";
 
 import type { Load } from "@/features/shipping/types";
+import { formatPhone } from "@/lib/format";
 
 const N = UI_LABELS.shipping.ftl.bookingToCancel;
 const F = UI_LABELS.shipping.field;
@@ -16,7 +17,7 @@ export function BookingToCancelNotice({ load }: { load: Load }) {
   const details = [
     load.vehiclePlate && `${F.vehiclePlate}: ${load.vehiclePlate}`,
     load.driverName && `${F.driverName}: ${load.driverName}`,
-    load.driverPhone && `${F.driverPhone}: ${load.driverPhone}`,
+    load.driverPhone && `${F.driverPhone}: ${formatPhone(load.driverPhone)}`,
   ].filter(Boolean);
   return (
     <Alert tone="warning" title={N.title}>

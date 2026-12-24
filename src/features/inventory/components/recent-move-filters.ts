@@ -10,23 +10,22 @@ import {
 } from "@/constants/inventory";
 import { MOVE_LABELS } from "@/constants/move";
 
-import { useInventoryColumns } from "../use-inventory-columns";
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
+
 import { useInventoryListFilters } from "../use-list-filters";
-import { buildMovementColumns } from "./inventory-columns";
+import { buildMovementColumns, movementColumnConfig } from "./inventory-columns";
 
 import type { ListOption, ListSummaryItem } from "@/components/shared/ListToolbar";
 
 const L = INVENTORY_LABELS;
 
-// Mọi dòng đều là MOVE — bỏ cột loại để bảng gọn, đỡ cuộn ngang
+// Mọi dòng đều là MOVE — bỏ cột loại cho bảng gọn
 export const RECENT_MOVE_COLUMNS = buildMovementColumns().filter((column) => column.key !== "type");
 export const RECENT_MOVE_COLUMN_OPTIONS: ListOption<string>[] = RECENT_MOVE_COLUMNS.map((c) => ({
   value: c.key,
   label: c.header,
 }));
-const COLUMN_KEYS = RECENT_MOVE_COLUMNS.map((c) => c.key);
-/** Thời điểm + SKU định danh dòng sổ (không có trang chi tiết) — luôn hiện, như Sổ kho. */
-const LOCKED = ["occurredAt", "sku"];
+const COLUMNS = movementColumnConfig(RECENT_MOVE_COLUMNS);
 
 export const STOCK_STATUS_OPTIONS: ListOption<string>[] = STOCK_STATUS_FILTER_VALUES.map(
   (value) => ({ value, label: enumLabel(L.stockStatusLabel, value) }),
@@ -38,10 +37,10 @@ export const STOCK_STATUS_OPTIONS: ListOption<string>[] = STOCK_STATUS_FILTER_VA
  */
 export function useRecentMoveFilters() {
   const list = useInventoryListFilters(INVENTORY_STORAGE_KEYS.recentMoves);
-  const columns = useInventoryColumns(
+  const columns = useColumnVisibility(
     INVENTORY_STORAGE_KEYS.recentMoveColumns,
-    COLUMN_KEYS,
-    LOCKED,
+    COLUMNS.keys,
+    COLUMNS.options,
   );
   const [lpn, setLpnParam] = useQueryState("lpn", parseAsString.withDefault(""));
   const [status, setStatusParam] = useQueryState(
@@ -102,7 +101,7 @@ export function recentMoveSummary(state: RecentMoveFilters): ListSummaryItem[] {
   if (state.columns.hasColumnConfig)
     items.push({
       label: L.summaryColumns,
-      value: `${state.columns.visible.length}/${RECENT_MOVE_COLUMN_OPTIONS.length}`,
+      value: `${state.columns.visibleCount}/${state.columns.total}`,
       active: true,
       onClear: state.columns.reset,
     });

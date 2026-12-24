@@ -1,12 +1,13 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { IDENTITY_PERMISSIONS } from "@/constants/permissions";
 import { DATA_SCOPE_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth/components/Can";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 
 import { ROLE_ADMIN } from "../role-admin-constants";
 
@@ -17,7 +18,8 @@ import { EditRoleDialog } from "./EditRoleDialog";
 import type { RoleResponse } from "../types";
 
 /**
- * Thanh quản lý vai trò trên màn Phân quyền: tạo vai trò mới, đổi tên / xoá vai trò tuỳ chỉnh đang chọn.
+ * Quản lý vai trò trên màn Phân quyền: "Tạo mới" trên thanh breadcrumb (backoffice-erp-ui A1), đổi tên / xoá vai trò tuỳ chỉnh
+ * đang chọn ở khung vai trò.
  * Mỗi nút gắn MÃ QUYỀN riêng (`identity-roles:CREATE/UPDATE/DELETE`); vai trò hệ thống không có nút sửa / xoá.
  * UI-only — BE re-check và trả SYSTEM_ROLE_IMMUTABLE / ROLE_IN_USE.
  */
@@ -49,36 +51,43 @@ export function RoleAdminBar({
           {selected.system ? ROLE_ADMIN.systemNote : ROLE_ADMIN.customNote}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {canCreate && (
-          <Button type="button" size="sm" disabled={disabled} onClick={() => setDialog("create")}>
-            <Plus className="size-3.5" /> {ROLE_ADMIN.create}
-          </Button>
-        )}
-        {canUpdate && custom && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
+      {canCreate && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={ROLE_ADMIN.createAria}
+            tooltip={ROLE_ADMIN.create}
             disabled={disabled}
-            onClick={() => setDialog("edit")}
-          >
-            <Pencil className="size-3.5" /> {ROLE_ADMIN.edit}
-          </Button>
-        )}
-        {canDelete && custom && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled || custom.holderCount > 0}
-            title={custom.holderCount > 0 ? ROLE_ADMIN.inUse : undefined}
-            onClick={() => setDialog("delete")}
-          >
-            <Trash2 className="size-3.5" /> {ROLE_ADMIN.remove}
-          </Button>
-        )}
-      </div>
+            onClick={() => setDialog("create")}
+          />
+        </HeaderActions>
+      )}
+      {custom && (canUpdate || canDelete) && (
+        <div className="flex flex-wrap gap-2">
+          {canUpdate && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+              onClick={() => setDialog("edit")}
+            >
+              <Pencil className="size-3.5" /> {ROLE_ADMIN.edit}
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled || custom.holderCount > 0}
+              title={custom.holderCount > 0 ? ROLE_ADMIN.inUse : undefined}
+              onClick={() => setDialog("delete")}
+            >
+              <Trash2 className="size-3.5" /> {ROLE_ADMIN.remove}
+            </Button>
+          )}
+        </div>
+      )}
       {canDelete && custom && custom.holderCount > 0 && (
         <p className="text-ink-tertiary text-xs">{ROLE_ADMIN.inUse}</p>
       )}

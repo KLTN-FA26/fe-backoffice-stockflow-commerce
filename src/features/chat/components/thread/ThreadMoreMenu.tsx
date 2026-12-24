@@ -26,17 +26,20 @@ import type { ThreadActionsState } from "./use-thread-actions";
 
 /**
  * The ⋯ menu (§4.2 `ThreadMoreMenu`): every item comes from `allowedActions` (lifecycle.ts), never an if/else of its
- * own; the move already offered as the header's primary button is not repeated. Icon + words (backoffice-erp-ui A6).
+ * own; a move already offered as a header button beside it is not repeated. Icon + words (backoffice-erp-ui A6).
  */
 export function ThreadMoreMenu({
   actions,
   state,
   primary,
+  beside,
   onQuickQuote,
 }: {
   actions: ConversationActions;
   state: ThreadActionsState;
   primary: string | null;
+  /** Wide pane: the quick quote and transfer buttons show beside the menu, so their items are left out. */
+  beside: boolean;
   /** Set when the quick quote is allowed (quote gate + permissions, `useCanQuickQuote`); null hides the item. */
   onQuickQuote: (() => void) | null;
 }) {
@@ -45,15 +48,13 @@ export function ThreadMoreMenu({
     { show: actions.claim, label: L.claim, icon: UserCheck, onSelect: state.claim },
     { show: actions.takeOver, label: L.takeOver, icon: HandHelping, onSelect: state.takeOver },
     {
-      // Also a header button on a wide pane; on a narrow one only here
-      show: actions.transfer || actions.assign,
+      show: !beside && (actions.transfer || actions.assign),
       label: actions.assign ? L.assign : L.transfer,
       icon: UserRoundPlus,
       onSelect: () => state.setDialog("transfer"),
     },
     {
-      // Also a header button on a wide pane; on a narrow one only here
-      show: !!onQuickQuote,
+      show: !beside && !!onQuickQuote,
       label: CHAT_PROJECT_LABELS.quick,
       icon: ReceiptText,
       onSelect: () => onQuickQuote?.(),

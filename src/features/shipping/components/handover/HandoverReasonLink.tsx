@@ -33,7 +33,7 @@ export function HandoverReasonLink({
           orderId,
           load && { loadId: load.loadId, loadCode: load.code },
         )}
-        className="ml-1 underline"
+        className="text-accent-text ml-1 font-medium hover:underline"
       >
         {B.linkCollectPayment}
       </Link>

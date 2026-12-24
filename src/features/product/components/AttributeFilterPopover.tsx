@@ -65,7 +65,8 @@ export function AttributeFilterPopover({
                 aria-label={TITLE}
                 className={cn(
                   "border-border-default bg-bg-surface text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary size-(--control-size) rounded-(--control-radius) shadow-(--control-shadow) focus-visible:ring-0",
-                  hasFilter && "border-info bg-info/10 text-info hover:bg-info/10 hover:text-info",
+                  hasFilter &&
+                    "border-info bg-info/10 text-accent-text hover:bg-info/10 hover:text-accent-text",
                 )}
               >
                 <Filter className={cn("text-dot-info size-3.5", hasFilter && "text-current")} />

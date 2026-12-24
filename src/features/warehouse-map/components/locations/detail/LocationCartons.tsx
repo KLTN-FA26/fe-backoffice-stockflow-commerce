@@ -33,25 +33,33 @@ const packageStatus = (status: string) => {
 
 const COLUMNS: ColumnDef<LocationCarton>[] = [
   {
+    // Lô nằm dưới LPN: đứng cột riêng thì "Đang giữ" bị cắt ở màn 1440
     key: "lpn",
-    header: D.lpn,
+    header: `${D.lpn} / ${D.lot}`,
     cell: (carton) => (
-      <span className="flex items-center gap-1">
-        <span className={CELL.ref}>{carton.lpn}</span>
-        <CopyButton value={carton.lpn} />
+      <span className="flex flex-col">
+        <span className="flex items-center gap-1">
+          <span className={CELL.ref}>{carton.lpn}</span>
+          <CopyButton value={carton.lpn} />
+        </span>
+        {carton.lotNumber && <span className={`${CELL.sub} font-mono`}>{carton.lotNumber}</span>}
       </span>
     ),
+  },
+  {
+    key: "status",
+    header: L.column.status,
+    cell: (carton) =>
+      carton.status ? (
+        <StatusDot domain="stock" status={packageStatus(carton.status)} />
+      ) : (
+        <EmptyCell />
+      ),
   },
   {
     key: "sku",
     header: L.column.skus,
     cell: (carton) => (carton.sku ? <span className={CELL.ref}>{carton.sku}</span> : <EmptyCell />),
-  },
-  {
-    key: "lot",
-    header: D.lot,
-    cell: (carton) =>
-      carton.lotNumber ? <span className={CELL.ref}>{carton.lotNumber}</span> : <EmptyCell />,
   },
   {
     key: "remaining",
@@ -68,16 +76,6 @@ const COLUMNS: ColumnDef<LocationCarton>[] = [
     header: L.column.reserved,
     align: "right",
     cell: (carton) => <span className={CELL.number}>{formatNumber(carton.reserved ?? 0)}</span>,
-  },
-  {
-    key: "status",
-    header: L.column.status,
-    cell: (carton) =>
-      carton.status ? (
-        <StatusDot domain="stock" status={packageStatus(carton.status)} />
-      ) : (
-        <EmptyCell />
-      ),
   },
 ];
 
@@ -116,7 +114,7 @@ export function LocationCartons({
               columns={COLUMNS}
               data={page?.items ?? []}
               rowKey={(carton) => carton.lpn}
-              caption={D.cartons}
+              label={D.cartons}
               pageSize={PAGE_SIZE.sm}
             />
           </>

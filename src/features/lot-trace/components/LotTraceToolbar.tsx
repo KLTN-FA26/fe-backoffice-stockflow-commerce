@@ -7,7 +7,7 @@ import { useCan } from "@/lib/auth/components/Can";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 
 import { DatePicker } from "@/components/shared/DatePicker";
-import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListFilterSection, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { LOT_TRACE_LABELS } from "../labels";
 import { LOT_COLUMN_KEYS, LOT_COLUMN_LABELS } from "./lot-columns";
@@ -81,31 +81,30 @@ export function LotTraceToolbar({
               onSelect={(value) => s.set("warehouseId", value === v.warehouseId ? null : value)}
             />
           )}
-          <section aria-label={F.movedTitle} className="min-w-0 px-3 py-2.5">
-            <p className="text-ink-primary px-2 pb-1 text-sm font-semibold">{F.movedTitle}</p>
-            <div className="grid gap-2 px-2 pt-1">
-              <label className="grid gap-1">
-                <span className="text-ink-tertiary text-xs">{F.from}</span>
-                <DatePicker
-                  quickKind="past"
-                  clearable
-                  value={v.from ?? ""}
-                  max={v.to || undefined}
-                  onChange={(value) => s.set("from", value)}
-                />
-              </label>
-              <label className="grid gap-1">
-                <span className="text-ink-tertiary text-xs">{F.to}</span>
-                <DatePicker
-                  quickKind="past"
-                  clearable
-                  value={v.to ?? ""}
-                  min={v.from || undefined}
-                  onChange={(value) => s.set("to", value)}
-                />
-              </label>
-            </div>
-          </section>
+          <ListFilterSection title={F.movedTitle}>
+            <label className="space-y-1.5">
+              <span className="block text-sm">{F.from}</span>
+              <DatePicker
+                quickKind="past"
+                clearable
+                value={v.from ?? ""}
+                max={v.to || undefined}
+                onChange={(value) => s.set("from", value)}
+                className="h-8 w-[10.5rem]"
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="block text-sm">{F.to}</span>
+              <DatePicker
+                quickKind="past"
+                clearable
+                value={v.to ?? ""}
+                min={v.from || undefined}
+                onChange={(value) => s.set("to", value)}
+                className="h-8 w-[10.5rem]"
+              />
+            </label>
+          </ListFilterSection>
         </>
       }
       hasPanelFilter={Boolean(v.warehouseId) || hasRange}

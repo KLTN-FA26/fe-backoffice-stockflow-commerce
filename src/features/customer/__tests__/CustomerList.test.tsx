@@ -44,34 +44,34 @@ const customerCalls = (api: ReturnType<typeof mockApi>) =>
     .map((c) => (c[1] as { params: URLSearchParams }).params);
 
 describe("Danh sách khách hàng — trang danh sách ERP (backoffice-erp-ui A)", () => {
-  it("SALES_STAFF: nút 'Tạo mới' trên thanh breadcrumb, menu ⋯ có tạo báo giá cho khách đang hoạt động", async () => {
+  it("SALES_STAFF: nút 'Tạo mới' trên thanh breadcrumb, menu ⋯ có xin giá cho khách đang hoạt động", async () => {
     mockApi("SALES_STAFF", { get: { "/customers": () => bePage(ROWS) } });
     renderScreen(<CustomerList />, "SALES_STAFF");
     expect(await screen.findByText("Công ty Trà Sữa An")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạo mới khách hàng" })).toBeEnabled();
     const menu = await openRowMenu(userEvent.setup(), screen.getAllByRole("row")[1]);
-    expect(within(menu).getByRole("link", { name: /Tạo báo giá/ })).toHaveAttribute(
+    expect(within(menu).getByRole("link", { name: /Xin giá/ })).toHaveAttribute(
       "href",
       "/admin/sales/pricing-requests/new?customerId=c-1",
     );
   });
 
-  it("SALES_STAFF: khách chưa kích hoạt — 'Tạo báo giá' bị khoá kèm lý do", async () => {
+  it("SALES_STAFF: khách chưa kích hoạt — 'Xin giá' bị khoá kèm lý do", async () => {
     mockApi("SALES_STAFF", { get: { "/customers": () => bePage(ROWS) } });
     renderScreen(<CustomerList />, "SALES_STAFF");
     await screen.findByText("Công ty Trà Chanh Bình");
     const menu = await openRowMenu(userEvent.setup(), screen.getAllByRole("row")[2]);
-    expect(within(menu).getByRole("button", { name: /Tạo báo giá/ })).toBeDisabled();
+    expect(within(menu).getByRole("button", { name: /Xin giá/ })).toBeDisabled();
     expect(within(menu).getByText(/Chỉ khách đang hoạt động/)).toBeInTheDocument();
   });
 
-  it("SALES_MANAGER: 'Tạo mới' bị khoá; 'Tạo báo giá' mở yêu cầu xin giá (HOP-DONG-API §11: QLKD giữ sales-pricing-requests:CREATE)", async () => {
+  it("SALES_MANAGER: 'Tạo mới' bị khoá; 'Xin giá' mở yêu cầu xin giá (HOP-DONG-API §11: QLKD giữ sales-pricing-requests:CREATE)", async () => {
     mockApi("SALES_MANAGER", { get: { "/customers": () => bePage(ROWS) } });
     renderScreen(<CustomerList />, "SALES_MANAGER");
     await screen.findByText("Công ty Trà Sữa An");
     expect(screen.getByRole("button", { name: "Tạo mới khách hàng" })).toBeDisabled();
     const menu = await openRowMenu(userEvent.setup(), screen.getAllByRole("row")[1]);
-    expect(within(menu).getByRole("link", { name: /Tạo báo giá/ })).toHaveAttribute(
+    expect(within(menu).getByRole("link", { name: /Xin giá/ })).toHaveAttribute(
       "href",
       "/admin/sales/pricing-requests/new?customerId=c-1",
     );

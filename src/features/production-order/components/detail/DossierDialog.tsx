@@ -13,11 +13,10 @@ import { formatDateTime } from "@/lib/format/date";
 
 import { useDossier } from "@/features/production-order/dossier";
 
-import { FormDialog } from "@/components/shared/FormDialog";
+import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import type { Dossier } from "@/features/production-order/dossier";
 
@@ -121,10 +120,16 @@ export function DossierDialog({
       className="sm:max-w-2xl"
     >
       {line && (
-        <div className="space-y-4 p-5">
-          <DialogHeader>
-            <DialogTitle>{D.title(line.sku)}</DialogTitle>
-          </DialogHeader>
+        <FormDialogBody
+          title={D.title(line.sku)}
+          submitLabel={D.close}
+          canSubmit
+          isPending={false}
+          error={null}
+          hideCancel
+          onSubmit={onClose}
+          onCancel={onClose}
+        >
           {query.isPending && <Skeleton className="h-40 w-full" />}
           {query.isError && <Notice tone="danger">{errorText}</Notice>}
           {dossier && (
@@ -187,7 +192,7 @@ export function DossierDialog({
               </section>
             </>
           )}
-        </div>
+        </FormDialogBody>
       )}
     </FormDialog>
   );

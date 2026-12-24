@@ -52,7 +52,7 @@ function renderList(actor: TestActor, search = "", rows: LoadRow[] = [ROW]) {
 }
 
 describe("LoadList — chuyến xe", () => {
-  it("hiện chuyến với xe + tài xế, mã vận đơn, số lô, kiện đã lên xe; lọc gửi đúng tham số BE (một trạng thái)", async () => {
+  it("hiện chuyến với xe + tài xế, mã vận đơn, số lô, thùng đã lên xe; lọc gửi đúng tham số BE (một trạng thái)", async () => {
     // `carrier` cũ trên URL bị bỏ qua
     const { get } = renderList(
       ACTORS.warehouseStaff,
@@ -82,9 +82,11 @@ describe("LoadList — chuyến xe", () => {
     const { get } = renderList(ACTORS.warehouseManager);
     await screen.findByRole("link", { name: LOAD_ID });
     // Còn các bộ lọc trạng thái, kho; không có bộ lọc hình thức, không có bộ lọc / cột hãng (NC-3)
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
     for (const name of [L.shipments.statusFilter, L.shipments.warehouseFilter]) {
-      expect(screen.getByRole("combobox", { name })).toBeInTheDocument();
+      expect(await screen.findByRole("region", { name })).toBeInTheDocument();
     }
+    expect(screen.queryByRole("region", { name: /Hãng|Hình thức/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Hãng/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Hãng/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Hình thức/ })).not.toBeInTheDocument();
@@ -95,12 +97,11 @@ describe("LoadList — chuyến xe", () => {
     expect(params).not.toHaveProperty("carrierId");
   });
 
-  it("mở chuyến bằng nút xem ở cuối dòng → sang chi tiết chuyến", async () => {
+  it("bấm dòng → sang chi tiết chuyến; không có cột Thao tác chỉ để xem", async () => {
     const user = userEvent.setup();
     renderList(ACTORS.warehouseStaff);
-    // Nút "⋯" cuối dòng mở menu, mục "Xem chi tiết" sang chi tiết chuyến
-    await user.click(await screen.findByRole("button", { name: `${L.loads.openRow} ${LOAD_ID}` }));
-    await user.click(await screen.findByRole("button", { name: "Xem chi tiết" }));
+    await user.click(await screen.findByText("51C-628.14"));
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).not.toBeInTheDocument();
     expect(push).toHaveBeenCalledWith(ADMIN_ROUTES.loads.detail(LOAD_ID));
   });
 
@@ -115,7 +116,7 @@ describe("LoadList — tìm kiếm", () => {
     const { get } = renderList(ACTORS.warehouseStaff, "?q=LP-2026");
     const box = await screen.findByPlaceholderText(/mã kế hoạch/);
     expect(box).toHaveAttribute("placeholder", L.loads.searchPlaceholder);
-    expect(L.loads.searchPlaceholder).toBe("Mã chuyến, biển số, mã kế hoạch hoặc mã đơn");
+    expect(L.loads.searchPlaceholder).toBe("Tìm theo mã chuyến, biển số, mã kế hoạch hoặc mã đơn");
     expect(L.loads.searchScope).not.toMatch(/mã vận đơn/);
     expect(L.loads.searchScope).toMatch(/mã kế hoạch/);
     expect(L.loads.searchScope).toMatch(/mã đơn/);
@@ -204,7 +205,7 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
     const user = userEvent.setup();
     const { get } = renderList(ACTORS.warehouseStaff, "", [FTL]);
     await screen.findByRole("link", { name: "LD-F001" });
-    await user.click(screen.getByRole("combobox", { name: L.shipments.statusFilter }));
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
     expect(await screen.findByRole("option", { name: "Đã lập kế hoạch" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Đã về kho" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Đã đặt xe" })).not.toBeInTheDocument();
@@ -217,8 +218,8 @@ describe("LoadList — chuyến của kế hoạch xếp xe (BE PR #162)", () =>
   });
 });
 
-describe("LoadList — cột Số kiện (KIEN-COT)", () => {
-  it("cột 'Số kiện' đọc expectedPackageCount (kiện theo kế hoạch), không phải kiện đã quét: chuyến chưa bàn giao vẫn hiện số thật", async () => {
+describe("LoadList — cột Số thùng (KIEN-COT)", () => {
+  it("cột 'Số thùng' đọc expectedPackageCount (thùng theo kế hoạch), không phải thùng đã quét: chuyến chưa bàn giao vẫn hiện số thật", async () => {
     renderList(ACTORS.warehouseStaff, "", [
       { ...ROW, packageCount: 0, expectedPackageCount: 6 },
       ftlRow({ loadId: "LD-F001", code: "LD-F001", packageCount: 0, expectedPackageCount: 3 }),
@@ -228,7 +229,7 @@ describe("LoadList — cột Số kiện (KIEN-COT)", () => {
     const headers = within(table).getAllByRole("columnheader");
     const index = headers.findIndex((h) => h.textContent === L.loads.packagesColumn);
     expect(index).toBeGreaterThanOrEqual(0);
-    expect(headers.some((h) => /Kiện đã lên xe/.test(h.textContent ?? ""))).toBe(false);
+    expect(headers.some((h) => /Thùng đã lên xe/.test(h.textContent ?? ""))).toBe(false);
     const rows = within(table).getAllByRole("row");
     const cell = (code: string) =>
       within(

@@ -7,8 +7,8 @@ import { PRODUCTION_RECEIPT_LIMITS } from "./numbers";
 
 export const RECEIPT_COUNT_LABELS = {
   create: {
-    button: "Lập phiếu nhập",
-    title: "Lập phiếu nhập theo đơn sản xuất",
+    button: "Lập phiếu nhận",
+    title: "Lập phiếu nhận theo đơn sản xuất",
     productionOrder: "Đơn sản xuất",
     productionOrderPlaceholder: "Chọn đơn sản xuất",
     productionOrderSearch: "Tìm theo mã đơn sản xuất",
@@ -47,7 +47,7 @@ export const RECEIPT_COUNT_LABELS = {
       needBy: "Cần hàng trước",
       remaining: "Còn nhận",
       remainingValue: (cartons: number, ordered: number, units: string) =>
-        `${cartons}/${ordered} thùng · ${units} sp`,
+        `${cartons}/${ordered} thùng · ${units} cái`,
       caption: "Dòng của đơn sản xuất: số thùng đặt, đã nhận, chờ đếm và còn nhận",
       sku: "SKU",
       ordered: "Thùng đặt",
@@ -106,7 +106,11 @@ export const RECEIPT_COUNT_LABELS = {
     lot: (code: string) => `Lô ${code}`,
     // Nhãn nằm bên phải ô số (cùng hàng với ô Khu nhận), không đặt trên ô làm lệch hàng
     newCartons: "thùng mới",
-    existingCartons: (count: number) => `Đã có ${count} thùng`,
+    /** Thùng đã dán nhãn của dòng; `dropped` = thùng vừa gạch, bị bỏ khi lưu. */
+    cartonCount: (kept: number, dropped: number) =>
+      dropped > 0 ? `${kept} thùng, bỏ ${dropped}` : `${kept} thùng`,
+    viewCartons: "Xem thùng",
+    viewCartonsAria: (sku: string) => `Xem thùng của ${sku}`,
     newCartonsAria: (sku: string) => `Số thùng mới của ${sku}`,
     locationAria: (sku: string) => `Khu nhận của ${sku}`,
     locationPlaceholder: "Chọn khu",

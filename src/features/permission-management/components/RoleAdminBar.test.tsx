@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IDENTITY_PERMISSIONS } from "@/constants/permissions";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { customRole, roleFixture } from "../__fixtures__/roles";
 
@@ -31,7 +32,9 @@ function setup(selected = custom, onSelect = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <RoleAdminBar roles={roles} selected={selected} onSelect={onSelect} />
+      <TooltipProvider>
+        <RoleAdminBar roles={roles} selected={selected} onSelect={onSelect} />
+      </TooltipProvider>
     </QueryClientProvider>,
   );
   return { onSelect, user: userEvent.setup() };
@@ -40,13 +43,13 @@ function setup(selected = custom, onSelect = vi.fn()) {
 describe("RoleAdminBar — gating by permission codes", () => {
   it("shows create / edit / delete for a custom role when every code is held", () => {
     setup();
-    expect(screen.getByRole("button", { name: /Tạo vai trò/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tạo mới vai trò/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Đổi tên/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xoá vai trò/ })).toBeEnabled();
   });
 
   it.each([
-    [P.rolesCreate, /Tạo vai trò/],
+    [P.rolesCreate, /Tạo mới vai trò/],
     [P.rolesUpdate, /Đổi tên/],
     [P.rolesDelete, /Xoá vai trò/],
   ])("hides the button that needs %s when it is missing", (code, name) => {
@@ -57,7 +60,7 @@ describe("RoleAdminBar — gating by permission codes", () => {
 
   it("offers neither rename nor delete for a system role, whatever the permissions", () => {
     setup(system);
-    expect(screen.getByRole("button", { name: /Tạo vai trò/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tạo mới vai trò/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Đổi tên/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Xoá vai trò/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Vai trò hệ thống/)).toBeInTheDocument();
@@ -83,7 +86,7 @@ describe("RoleAdminBar — create", () => {
       data: roleFixture({ code: "NIGHT_LEAD", name: "Tổ trưởng đêm", system: false }),
     });
     const { user, onSelect } = setup();
-    await user.click(screen.getByRole("button", { name: /Tạo vai trò/ }));
+    await user.click(screen.getByRole("button", { name: /Tạo mới vai trò/ }));
     const dialog = within(await screen.findByRole("dialog"));
     await user.type(dialog.getByLabelText(/Mã vai trò/), "1bad code");
     await user.type(dialog.getByLabelText(/Tên vai trò/), "Tổ trưởng đêm");
@@ -108,7 +111,7 @@ describe("RoleAdminBar — create", () => {
       .spyOn(api, "post")
       .mockResolvedValue({ data: roleFixture({ code: "COPY", name: "Copy", system: false }) });
     const { user } = setup();
-    await user.click(screen.getByRole("button", { name: /Tạo vai trò/ }));
+    await user.click(screen.getByRole("button", { name: /Tạo mới vai trò/ }));
     const dialog = within(await screen.findByRole("dialog"));
     await user.type(dialog.getByLabelText(/Mã vai trò/), "COPY");
     await user.type(dialog.getByLabelText(/Tên vai trò/), "Copy");
@@ -125,7 +128,7 @@ describe("RoleAdminBar — create", () => {
   ])("maps %s", async (code, status, message) => {
     vi.spyOn(api, "post").mockRejectedValue(new ApiError(status, code, "English"));
     const { user } = setup();
-    await user.click(screen.getByRole("button", { name: /Tạo vai trò/ }));
+    await user.click(screen.getByRole("button", { name: /Tạo mới vai trò/ }));
     const dialog = within(await screen.findByRole("dialog"));
     await user.type(dialog.getByLabelText(/Mã vai trò/), "DUP");
     await user.type(dialog.getByLabelText(/Tên vai trò/), "Dup");
@@ -183,10 +186,12 @@ describe("RoleAdminBar — edit and delete", () => {
     const client = new QueryClient();
     render(
       <QueryClientProvider client={client}>
-        <RoleAdminBar roles={roles} selected={custom} onSelect={vi.fn()} disabled />
+        <TooltipProvider>
+          <RoleAdminBar roles={roles} selected={custom} onSelect={vi.fn()} disabled />
+        </TooltipProvider>
       </QueryClientProvider>,
     );
-    expect(screen.getByRole("button", { name: /Tạo vai trò/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Tạo mới vai trò/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Đổi tên/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Xoá vai trò/ })).toBeDisabled();
   });

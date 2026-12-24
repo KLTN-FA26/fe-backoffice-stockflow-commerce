@@ -68,6 +68,16 @@ export function requestColumns(
         </Link>
       ),
     },
+    {
+      key: "status",
+      header: "Trạng thái",
+      cell: (r) => (
+        <ToneDot
+          tone={TONE[r.status as OwnerChangeRequestStatus] ?? "neutral"}
+          label={requestStatusLabel(r.status)}
+        />
+      ),
+    },
     { key: "current", header: "Sale hiện tại", cell: (r) => r.currentOwnerName ?? "—" },
     {
       key: "preferred",
@@ -88,16 +98,6 @@ export function requestColumns(
       cell: (r) => r.note || "—",
     },
     {
-      key: "status",
-      header: "Trạng thái",
-      cell: (r) => (
-        <ToneDot
-          tone={TONE[r.status as OwnerChangeRequestStatus] ?? "neutral"}
-          label={requestStatusLabel(r.status)}
-        />
-      ),
-    },
-    {
       key: "createdAt",
       header: "Ngày gửi",
       align: "right",
@@ -110,14 +110,14 @@ export function requestColumns(
         label: `Thao tác — yêu cầu của ${r.customerName ?? r.customerId}`,
         actions: [
           {
-            label: "Đồng ý…",
+            label: "Đồng ý",
             icon: Check,
             disabled: !allowed,
             hint,
             onSelect: () => open("approve", r),
           },
           {
-            label: "Từ chối…",
+            label: "Từ chối",
             icon: X,
             danger: true,
             disabled: !allowed,

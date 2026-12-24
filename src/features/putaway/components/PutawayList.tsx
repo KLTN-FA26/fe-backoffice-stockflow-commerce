@@ -119,7 +119,7 @@ function PutawayContent() {
               )}
               rowKey={(row) => row.id}
               rowHighlight={(row) => highlight.phaseOf(row.id)}
-              caption={L.title}
+              label={L.title}
               stickyHeader
               selectable={canPrint || canTrip}
               selectedKeys={selected}

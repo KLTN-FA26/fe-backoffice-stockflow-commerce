@@ -194,27 +194,27 @@ describe("RecentMoves", () => {
     await user.click(screen.getByRole("button", { name: `Xoá ${INVENTORY_LABELS.status}` }));
     expect(await screen.findByText("CUP-AVAIL")).toBeInTheDocument();
 
-    // Ẩn cột Lô: header mất, chip x/y, lưu localStorage; Thời điểm khoá
+    // Ẩn cột Người thực hiện: header mất, chip x/y, lưu localStorage; Thời điểm khoá
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     expect(
       await screen.findByRole("option", { name: INVENTORY_LABELS.occurredAt }),
     ).toHaveAttribute("aria-disabled", "true");
-    await user.click(screen.getByRole("option", { name: INVENTORY_LABELS.lot }));
+    await user.click(screen.getByRole("option", { name: INVENTORY_LABELS.actor }));
     await waitFor(() =>
       expect(
-        screen.queryByRole("columnheader", { name: INVENTORY_LABELS.lot }),
+        screen.queryByRole("columnheader", { name: INVENTORY_LABELS.actor }),
       ).not.toBeInTheDocument(),
     );
     expect(
       JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEYS.recentMoveColumns) ?? "{}")
         .visibleColumns,
-    ).not.toContain("lot");
+    ).not.toContain("actor");
     await user.keyboard("{Escape}");
     await user.click(
       screen.getByRole("button", { name: `Xoá ${INVENTORY_LABELS.summaryColumns}` }),
     );
     expect(
-      await screen.findByRole("columnheader", { name: INVENTORY_LABELS.lot }),
+      await screen.findByRole("columnheader", { name: INVENTORY_LABELS.actor }),
     ).toBeInTheDocument();
     expect(asked).toHaveBeenCalledTimes(1);
   });

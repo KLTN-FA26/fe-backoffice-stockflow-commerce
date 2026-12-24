@@ -14,7 +14,7 @@ type VehicleChangeKind = (typeof VEHICLE_CHANGE_KINDS)[number];
 export const VEHICLE_STATUS_LABELS: Record<VehicleStatus, string> = {
   AVAILABLE: "Sẵn sàng",
   MAINTENANCE: "Bảo dưỡng",
-  INACTIVE: "Ngưng",
+  INACTIVE: "Ngừng dùng",
 };
 
 /** BE `VehicleChangeResponse.kind` — nhật ký sửa của xe (BR-48). */
@@ -35,7 +35,7 @@ export const VEHICLE_UI_LABELS = {
   history: "Nhật ký",
   toAvailable: "Đưa vào sử dụng",
   toMaintenance: "Chuyển bảo dưỡng",
-  toInactive: "Ngưng sử dụng",
+  toInactive: "Ngừng dùng",
   searchPlaceholder: "Tìm theo biển số",
   summarySearch: "Tìm kiếm chính",
   statusFilter: "Trạng thái",
@@ -64,7 +64,7 @@ export const VEHICLE_UI_LABELS = {
     loadFailed: "Không tải được số xe theo kho.",
     available: "Sẵn sàng",
     maintenance: "Bảo dưỡng",
-    inactive: "Ngưng",
+    inactive: "Ngừng dùng",
   },
   filter: {
     warehouseSearch: "Tìm kho…",
@@ -119,7 +119,7 @@ export const VEHICLE_UI_LABELS = {
       description: "Xe không được tính khi lập kế hoạch xếp xe cho tới khi đưa vào sử dụng lại.",
     },
     INACTIVE: {
-      title: "Ngưng sử dụng xe?",
+      title: "Ngừng dùng xe?",
       description: "Xe không còn được dùng cho chuyến nào. Có thể đưa vào sử dụng lại sau.",
     },
   },

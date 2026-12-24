@@ -2,8 +2,10 @@
 
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
+import { formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { scanProgress } from "../selectors";
@@ -48,15 +50,24 @@ export function ReturnCartonTables({
     perCarton && destinationEditable,
   );
   const columns: ColumnDef<ReturnReceiptCarton>[] = [
-    { key: "lpn", header: D.lpn, className: `min-w-36 ${MONO}`, cell: (c) => c.lpn },
-    { key: "sku", header: D.sku, className: `min-w-28 ${MONO}`, cell: (c) => c.sku },
+    {
+      key: "lpn",
+      header: D.lpn,
+      className: "min-w-36",
+      cell: (c) => <span className={CELL.sku}>{c.lpn}</span>,
+    },
+    {
+      key: "sku",
+      header: D.sku,
+      className: "min-w-28",
+      cell: (c) => <span className={CELL.sku}>{c.sku}</span>,
+    },
     { key: "lot", header: D.lot, className: MONO, cell: (c) => c.lotNumber ?? EMPTY },
     {
       key: "quantity",
       header: D.quantity,
       align: "right",
-      className: MONO,
-      cell: (c) => c.quantity,
+      cell: (c) => <span className={CELL.number}>{formatNumber(c.quantity)}</span>,
     },
     {
       key: "count",

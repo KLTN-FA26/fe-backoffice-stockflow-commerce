@@ -2,7 +2,7 @@
 
 import { CYCLE_COUNT_CREATE_LABELS } from "@/constants/cycle-count";
 
-import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FIELD_LABEL_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
 import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,7 +39,7 @@ export function CycleCountScopeFields({
   );
   return (
     <fieldset className="min-w-0 space-y-3 border-0 p-0">
-      <legend className="text-ink-secondary text-xs font-medium">{C.scope}</legend>
+      <legend className={FIELD_LABEL_CLASS}>{C.scope}</legend>
       {zones.length > 0 && (
         <div role="group" aria-label={C.zones} className="flex flex-wrap gap-x-4 gap-y-1.5">
           {zones.map((zone) => (

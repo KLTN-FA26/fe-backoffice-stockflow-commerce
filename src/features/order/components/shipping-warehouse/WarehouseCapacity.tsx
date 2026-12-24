@@ -8,17 +8,27 @@ import type { ShippingWarehouseOption } from "../../shipping-warehouse-schemas";
 
 const L = ORDER_SHIPPING_WAREHOUSE_LABELS.dialog;
 
-// Always two decimals, so the figures of one warehouse line up ("82,96 m³" beside "-7,44 m³", not "82,963" / "-7,44")
-const volume = (m3: number | null | undefined) =>
-  m3 == null ? null : L.volume(formatFixed(m3, 2));
+// Always two decimals, so the figures of one warehouse line up ("82,96 m³" beside "7,44 m³", not "82,963" / "7,44");
+// a shortage is said in words, never as a negative volume
+const volume = (m3: number | null | undefined) => {
+  if (m3 == null) return null;
+  return m3 < 0 ? L.short(formatFixed(-m3, 2)) : L.volume(formatFixed(m3, 2));
+};
 
 /**
  * Hai số docs 17 §4.2 bước 2 đòi hiện cho Sale ở mỗi kho: tồn khả dụng (thùng, ở dòng "Có sẵn x/y thùng") và còn trống
  * dự kiến (m³) — đây là số thứ hai. Không có số (kho không đọc được bảng sức chứa) thì không hiện.
  */
 export function ProjectedFree({ option }: { option: ShippingWarehouseOption }) {
-  const projected = volume(option.projectedFreeM3);
-  if (projected === null) return null;
+  const free = option.projectedFreeM3;
+  const projected = volume(free);
+  if (free == null || projected === null) return null;
+  if (free < 0)
+    return (
+      <span className="text-ink-primary block text-xs tabular-nums">
+        {L.projectedShort(formatFixed(-free, 2))}
+      </span>
+    );
   return (
     <span className="text-ink-secondary block text-xs tabular-nums">
       {L.projectedFree}: <span className="text-ink-primary">{projected}</span>
@@ -27,8 +37,8 @@ export function ProjectedFree({ option }: { option: ShippingWarehouseOption }) {
 }
 
 /**
- * Các số còn lại của sức chứa (chờ duyệt, còn trống nếu duyệt hết, cần cho phần phải sản xuất) — để trong "Chi tiết", không
- * chen vào hai số chính (docs 06 §4.6). Số nào BE không tính được (thùng chưa có kích thước) thì không hiện.
+ * Các số còn lại của sức chứa (đơn nháp, còn trống nếu gửi hết đơn nháp, cần cho phần phải sản xuất) — để trong "Chi tiết",
+ * không chen vào hai số chính (docs 06 §4.6). Số nào BE không tính được (thùng chưa có kích thước) thì không hiện.
  */
 export function CapacityDetails({ option }: { option: ShippingWarehouseOption }) {
   const metrics = [

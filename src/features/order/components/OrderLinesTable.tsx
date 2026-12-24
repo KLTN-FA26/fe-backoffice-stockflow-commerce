@@ -3,11 +3,13 @@
 import { Palette } from "lucide-react";
 
 import { ORDER_LINE_TABLE_LABELS as L } from "@/constants";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
+
+import { linePriceColumns } from "./order-line-price-columns";
 
 import type { ReactNode } from "react";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -31,24 +33,6 @@ const number = (value: number | null | undefined) =>
   ) : (
     <span className={CELL.number}>{formatNumber(value)}</span>
   );
-
-/** Giá một thùng (BE `cartonPrice`, F3) khi có, không thì giá một cái — luôn kèm đơn vị. Ẩn giá (Kho, Điều phối) → "—". */
-function priceCell(line: OrderLine, currency: string) {
-  if (line.cartonPrice != null)
-    return (
-      <span className={CELL.number}>
-        {formatMoney(line.cartonPrice, currency)}
-        <span className={CELL.sub}>{L.perCarton}</span>
-      </span>
-    );
-  if (line.unitPrice === null) return <EmptyCell />;
-  return (
-    <span className={CELL.number}>
-      {formatMoney(line.unitPrice, currency)}
-      <span className={CELL.sub}>{L.perUnit}</span>
-    </span>
-  );
-}
 
 /** Đã giao (cái) + phần đã đóng không giao — số BE không gửi KHÔNG hiện thành 0. */
 function deliveredCell(line: OrderLine, hasShipments: boolean) {
@@ -107,18 +91,7 @@ export function OrderLinesTable({
     },
     { key: "cartons", header: L.cartons, align: "right", cell: (line) => number(line.cartons) },
     { key: "units", header: L.units, align: "right", cell: (line) => number(line.quantity) },
-    { key: "price", header: L.price, align: "right", cell: (line) => priceCell(line, currency) },
-    {
-      key: "total",
-      header: L.lineTotal,
-      align: "right",
-      cell: (line) =>
-        line.lineTotal === null ? (
-          <EmptyCell />
-        ) : (
-          <span className={CELL.number}>{formatMoney(line.lineTotal, currency)}</span>
-        ),
-    },
+    ...linePriceColumns(lines, currency),
     {
       key: "held",
       header: L.held,
@@ -153,7 +126,7 @@ export function OrderLinesTable({
         columns={columns}
         data={[...lines]}
         rowKey={(line) => line.lineId}
-        caption={L.caption}
+        label={L.caption}
       />
     </DetailSection>
   );

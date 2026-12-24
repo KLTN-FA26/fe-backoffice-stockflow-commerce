@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Eye } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { PRICING_REQUEST_LABELS } from "@/constants/labels-pricing-request";
@@ -11,7 +10,6 @@ import { PRICING_WAITS_LABELS as L } from "@/constants/labels-sales-work-home";
 import { formatDateTime, formatDuration } from "@/lib/format/date";
 
 import { CELL, StackText, ToneDot, dateCell } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { SalesPricingWait } from "../../types";
@@ -36,6 +34,16 @@ export function pricingWaitColumns(asOf: string): ColumnDef<SalesPricingWait>[] 
           {numberOf(row)}
         </Link>
       ),
+    },
+    {
+      key: "state",
+      header: L.col.state,
+      cell: (row) =>
+        row.overdue ? (
+          <ToneDot tone="danger" label={L.overdue} />
+        ) : (
+          <ToneDot tone="muted" label={L.onTime} />
+        ),
     },
     {
       key: "customer",
@@ -67,7 +75,9 @@ export function pricingWaitColumns(asOf: string): ColumnDef<SalesPricingWait>[] 
       header: L.col.since,
       cell: (row) => (
         <StackText
-          main={<span className="tabular-nums">{formatDateTime(row.waitingSince)}</span>}
+          main={
+            <span className={`${CELL.date} font-normal`}>{formatDateTime(row.waitingSince)}</span>
+          }
           sub={L.waitedFor(
             formatDuration(new Date(asOf).getTime() - new Date(row.waitingSince).getTime()),
           )}
@@ -75,19 +85,5 @@ export function pricingWaitColumns(asOf: string): ColumnDef<SalesPricingWait>[] 
       ),
     },
     dateCell<SalesPricingWait>("dueAt", L.col.dueAt, (row) => row.dueAt, { withTime: true }),
-    {
-      key: "state",
-      header: L.col.state,
-      cell: (row) =>
-        row.overdue ? (
-          <ToneDot tone="danger" label={L.overdue} />
-        ) : (
-          <ToneDot tone="muted" label={L.onTime} />
-        ),
-    },
-    rowActionsColumn<SalesPricingWait>((row) => ({
-      label: L.openRow(numberOf(row)),
-      actions: [{ label: L.view, icon: Eye, href: hrefOf(row) }],
-    })),
   ];
 }

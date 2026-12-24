@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { EstimateComparison } from "@/features/load-planning/plan-types";
 
@@ -49,10 +50,10 @@ export function Measures({ vs }: { vs: EstimateComparison }) {
       <TableBody>
         {rows.map(([label, estimated, actual, pct]) => (
           <TableRow key={label}>
-            <TableCell>{label}</TableCell>
-            <TableCell className="text-right tabular-nums">{estimated}</TableCell>
-            <TableCell className="text-right tabular-nums">{actual}</TableCell>
-            <TableCell className="text-right tabular-nums">{delta(pct)}</TableCell>
+            <TableCell className={CELL.text}>{label}</TableCell>
+            <TableCell className={`text-right ${CELL.number}`}>{estimated}</TableCell>
+            <TableCell className={`text-right ${CELL.number}`}>{actual}</TableCell>
+            <TableCell className={`text-right ${CELL.number}`}>{delta(pct)}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -80,9 +81,13 @@ export function Counts({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.key}>
-            <TableCell className="font-mono text-[0.8125rem]">{row.label}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatNumber(row.estimated)}</TableCell>
-            <TableCell className="text-right tabular-nums">{formatNumber(row.actual)}</TableCell>
+            <TableCell className={CELL.sku}>{row.label}</TableCell>
+            <TableCell className={`text-right ${CELL.number}`}>
+              {formatNumber(row.estimated)}
+            </TableCell>
+            <TableCell className={`text-right ${CELL.number}`}>
+              {formatNumber(row.actual)}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

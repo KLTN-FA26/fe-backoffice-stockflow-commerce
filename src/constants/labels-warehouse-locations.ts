@@ -33,12 +33,12 @@ const COLUMN: Record<LocationColumn, string> = {
 
 export const WAREHOUSE_LOCATION_LABELS = {
   pageTitle: "Danh sách vị trí",
-  searchPlaceholder: "Tìm mã vị trí hoặc SKU…",
+  searchPlaceholder: "Tìm theo mã vị trí hoặc SKU",
   column: COLUMN,
   columnSearch: (label: string) => `Tìm trong cột ${label.toLocaleLowerCase("vi")}`,
   optionSearch: "Tìm…",
   optionEmpty: "Không có lựa chọn",
-  kind: { bin: "Bin", area: "Khu vực" } satisfies Record<LocationKind, string>,
+  kind: { bin: "Ô kệ", area: "Khu vực" } satisfies Record<LocationKind, string>,
   stockFilter: { stocked: "Có hàng", empty: "Trống" } satisfies Record<LocationStockFilter, string>,
   noZone: "Không thuộc zone",
   pickable: "Lấy hàng",
@@ -62,7 +62,7 @@ export const WAREHOUSE_LOCATION_LABELS = {
   stockTruncated: (shown: number, total: number) =>
     `Kho có ${total} dòng tồn, mới đọc ${shown} dòng — cột hàng có thể thiếu và chưa lọc được "Có hàng / Trống".`,
   emptyTitle: "Kho chưa có vị trí nào",
-  emptyDescription: "Thêm kệ, sinh bin hoặc vẽ khu vực trên bản đồ kho để có vị trí.",
+  emptyDescription: "Thêm kệ, tạo ô kệ hoặc vẽ khu vực trên bản đồ kho.",
   openMap: "Mở bản đồ kho",
   filteredTitle: "Không tìm thấy vị trí",
   filteredDescription: "Không vị trí nào khớp bộ lọc hiện tại.",
@@ -82,7 +82,7 @@ export const WAREHOUSE_LOCATION_LABELS = {
     cartons: "Thùng (LPN)",
     size: "Kích thước (rộng × dài)",
     usableHeight: "Chiều cao lọt tầng",
-    type: "Loại bin / khu",
+    type: "Loại ô kệ / khu",
     lot: "Lô",
     stockStatus: "Trạng thái tồn",
     wholeCartons: "Số thùng",

@@ -1,8 +1,8 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import Link from "next/link";
 
-import { PRODUCTION_LABELS, PRODUCTION_ORDER_COLUMNS as C } from "@/constants";
+import { ADMIN_ROUTES, PRODUCTION_LABELS, PRODUCTION_ORDER_COLUMNS as C } from "@/constants";
 import { formatNumber } from "@/lib/format";
 
 import {
@@ -12,7 +12,6 @@ import {
 } from "@/features/production-order/selectors";
 
 import { CELL, dateCell, EMPTY_CELL, ToneDot } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { ProductionKindTag, ProductionStatusDot, shortId } from "../parts";
 
@@ -21,38 +20,24 @@ import type { ProductionOrder } from "@/features/production-order/types";
 
 const L = PRODUCTION_LABELS.order;
 
-/** Key cột theo thứ tự hiển thị + cột thao tác — nguồn cho ẩn hiện cột (data-table-mode-a §4.2). */
+/** Key cột theo thứ tự hiển thị — nguồn cho ẩn hiện cột (data-table-mode-a §4.2). */
 export const PRODUCTION_ORDER_COLUMN_KEYS = [
   C.CODE,
+  C.STATUS,
   C.WORKSHOP,
   C.WAREHOUSE,
   C.NEED_BY,
   C.EXPECTED,
   C.CARTONS,
   C.SAMPLE,
-  C.STATUS,
-  "actions",
 ] as const;
 export type ProductionOrderColumn = (typeof PRODUCTION_ORDER_COLUMN_KEYS)[number];
-/** Mã (link chi tiết) và thao tác luôn hiện. */
-export const LOCKED_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] = [
-  C.CODE,
-  "actions",
-];
+/** Mã (link chi tiết) luôn hiện. */
+export const LOCKED_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] = [C.CODE];
 /** "Duyệt mẫu" is off by default (the column menu turns it on; the order shows it): the list fits 1440 px. */
 export const DEFAULT_PRODUCTION_ORDER_COLUMNS: readonly ProductionOrderColumn[] =
   PRODUCTION_ORDER_COLUMN_KEYS.filter((key) => key !== C.SAMPLE);
-export const PRODUCTION_ORDER_COLUMN_LABELS: Record<ProductionOrderColumn, string> = {
-  ...L.column,
-  actions: L.actions,
-};
-
-/** Cột "Thao tác": mọi thao tác của dòng gom vào nút "⋯" (backoffice-erp-ui A6). */
-export const productionOrderActionsColumn = (onOpen: (row: ProductionOrder) => void) =>
-  rowActionsColumn<ProductionOrder>((row) => ({
-    label: L.rowActions(row.code),
-    actions: [{ label: L.viewDetail, icon: Eye, onSelect: () => onOpen(row) }],
-  }));
+export const PRODUCTION_ORDER_COLUMN_LABELS: Record<ProductionOrderColumn, string> = L.column;
 
 const col = L.column;
 
@@ -63,10 +48,23 @@ export const PRODUCTION_ORDER_LIST_COLUMNS: ColumnDef<ProductionOrder>[] = [
     header: col.code,
     cell: (row) => (
       <span className="flex items-center gap-2">
-        <span className={CELL.code}>{row.code}</span>
+        <Link
+          href={ADMIN_ROUTES.productionOrders.detail(row.id)}
+          className={`${CELL.code} hover:underline`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {row.code}
+        </Link>
         <ProductionKindTag kind={row.kind} />
       </span>
     ),
+  },
+  {
+    key: C.STATUS,
+    header: col.status,
+    cell: (row) => <ProductionStatusDot status={row.status} />,
+    // Không xuống dòng: nhãn trạng thái dài không bị cắt
+    className: "whitespace-nowrap",
   },
   {
     key: C.WORKSHOP,
@@ -117,12 +115,5 @@ export const PRODUCTION_ORDER_LIST_COLUMNS: ColumnDef<ProductionOrder>[] = [
       ) : (
         <span className={CELL.text}>{L.sampleNotRequired}</span>
       ),
-  },
-  {
-    key: C.STATUS,
-    header: col.status,
-    cell: (row) => <ProductionStatusDot status={row.status} />,
-    // Không xuống dòng: nhãn trạng thái dài không bị cắt; cột ghim phải là "Thao tác"
-    className: "whitespace-nowrap",
   },
 ];

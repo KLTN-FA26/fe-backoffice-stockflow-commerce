@@ -23,7 +23,7 @@ const COLUMNS: ColumnDef<Batch>[] = [
   {
     key: "batchNo",
     header: D.col.batchNo,
-    cell: (batch) => <span>{D.col.batch(batch.batchNo)}</span>,
+    cell: (batch) => <span className={CELL.name}>{D.col.batch(batch.batchNo)}</span>,
   },
   {
     key: "date",

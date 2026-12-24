@@ -330,11 +330,11 @@ describe("Release đơn — payload (BE ReleaseOrderRequest: warehouseId + deliv
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("hộp thoại không còn ô hình thức giao (không radio Giao lẻ / Nguyên xe) và mô tả nói phân bổ vào thùng LPN", async () => {
+  it("hộp thoại không còn ô hình thức giao (không radio Giao lẻ / Nguyên xe), mô tả chỉ nói đơn nào", async () => {
     const { dialog } = await renderConfirmed(ORDER_PERMISSION_SETS.warehouseManager);
     expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/Hình thức giao/)).not.toBeInTheDocument();
-    expect(dialog).toHaveTextContent(/thùng \(LPN\) cụ thể/);
+    expect(dialog).toHaveTextContent(ORDER_RELEASE_LABELS.description(apiOrder.orderNumber));
     expect(dialog).not.toHaveTextContent(/dòng in/);
   });
 

@@ -98,14 +98,14 @@ async function addAxis(
 
 // Luồng wizard nhiều bước (Radix Select + chuyển bước) chậm khi cả bộ test chạy song song → 15 s
 // như PurchaseOrderCreate.test.
-describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeout: 15_000 }, () => {
-  it("không chọn trục: POST không có `axes` (BE tạo một biến thể mặc định)", async () => {
+describe("ProductCreate — trục quy cách khi tạo sản phẩm", { timeout: 15_000 }, () => {
+  it("không chọn trục: POST không có `axes` (BE tạo một quy cách mặc định)", async () => {
     const { post } = setup([attribute("a-size", "SIZE", ["S", "M"])]);
     const user = userEvent.setup();
     renderApp(<ProductCreate />);
     await fillMaster(user);
     await goToLastStep(user);
-    expect(screen.getByText(/Không có trục — tạo một biến thể mặc định/)).toBeInTheDocument();
+    expect(screen.getByText(/Không có trục — tạo một quy cách mặc định/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tạo bản nháp" }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     const body = post.mock.calls[0]?.[1] as Record<string, unknown>;
@@ -118,7 +118,7 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
     );
   });
 
-  it("chọn hai trục: xem trước số biến thể + SKU theo quy tắc, rồi POST kèm `axes` theo thứ tự trục", async () => {
+  it("chọn hai trục: xem trước số quy cách + SKU theo quy tắc, rồi POST kèm `axes` theo thứ tự trục", async () => {
     const { post } = setup([
       attribute("a-size", "SIZE", ["S", "M"]),
       attribute("a-color", "COLOR", ["WHT", "BLK"]),
@@ -135,7 +135,7 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
     await user.click(screen.getByLabelText("Nhãn BLK"));
     await user.click(screen.getByLabelText("Nhãn WHT"));
 
-    expect(await screen.findByText(/Sẽ tạo/)).toHaveTextContent("Sẽ tạo 4 biến thể (Nháp)");
+    expect(await screen.findByText(/Sẽ tạo/)).toHaveTextContent("Sẽ tạo 4 quy cách (Nháp)");
     // Mã sản phẩm viết hoa, giá trị theo thứ tự từ điển (không phải thứ tự bấm), trục theo thứ tự đã chọn.
     expect(screen.getByText("CUP-S-WHT")).toBeInTheDocument();
     expect(screen.getByText("CUP-M-BLK")).toBeInTheDocument();
@@ -169,11 +169,11 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
     await addAxis(user, 2, "TEN");
     for (const code of codes("T", 10)) await user.click(screen.getByLabelText(`Nhãn ${code}`));
 
-    expect(await screen.findByText(/Ma trận có 110 biến thể — tối đa 100/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ma trận có 110 quy cách — tối đa 100/)).toBeInTheDocument();
     // Ma trận lỗi → "Tiếp tục" không qua được bước trục, không tới được nút tạo
     await user.click(screen.getByRole("button", { name: "Tiếp tục" }));
     expect(await screen.findByText("Cần xử lý trước khi tiếp tục")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Trục biến thể/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /Trục quy cách/ })).toHaveAttribute(
       "aria-current",
       "step",
     );
@@ -242,7 +242,7 @@ describe("ProductCreate — trục biến thể khi tạo sản phẩm", { timeo
     renderApp(<ProductCreate />);
     await fillMaster(user);
     await toAxesStep(user);
-    const section = (await screen.findByText("Trục biến thể (tuỳ chọn)")).closest(
+    const section = (await screen.findByText("Trục quy cách (tuỳ chọn)")).closest(
       "section",
     ) as HTMLElement;
     expect(await within(section).findByRole("alert")).toHaveTextContent(

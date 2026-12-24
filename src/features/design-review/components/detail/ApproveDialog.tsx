@@ -19,6 +19,8 @@ import {
 } from "@/features/design-review/schemas-plate";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -146,7 +148,7 @@ export function ApproveDialog({
         onAcknowledge={setAcknowledged}
       />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={skuId} className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor={skuId} className={FIELD_LABEL_CLASS}>
           {DESIGN_REVIEW_LABELS.customerSkuLabel}
         </Label>
         <CustomerSkuField
@@ -167,7 +169,7 @@ export function ApproveDialog({
         designPlates={printConfirm.plateCount}
       />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
           {DESIGN_REVIEW_LABELS.approveNotesLabel}
         </Label>
         <Textarea
@@ -177,7 +179,7 @@ export function ApproveDialog({
           rows={3}
           disabled={pending}
           aria-invalid={message ? true : undefined}
-          className="border-border-default bg-bg-surface text-ink-primary placeholder:text-ink-tertiary max-h-40 min-h-20 resize-none rounded-[var(--r-sm)]"
+          className={`${FORM_TEXTAREA_CLASS} max-h-40 min-h-20 resize-none`}
         />
         <span className="text-ink-tertiary self-end text-xs tabular-nums">
           {notes.length}/{DESIGN_REASON_MAX}

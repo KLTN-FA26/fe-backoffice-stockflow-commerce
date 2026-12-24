@@ -79,7 +79,7 @@ describe("create product form helpers", () => {
       new ApiError(409, "VARIANT_SKU_ALREADY_EXISTS", "SKU CUP already belongs to another product"),
     );
     expect(result.fieldErrors.productCode).toBe(
-      "Mã này đã là SKU của một biến thể thuộc sản phẩm khác.",
+      "Mã này đã là SKU của một quy cách thuộc sản phẩm khác.",
     );
   });
 

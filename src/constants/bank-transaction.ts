@@ -75,6 +75,7 @@ export const BANK_TRANSACTION_ROUTES = {
 
 export const BANK_TRANSACTION_STORAGE_KEYS = {
   listConfig: "stockflow:admin:payment:bank-transactions:config",
+  listColumns: "stockflow:admin:payment:bank-transactions:columns",
 } as const;
 
 export const BANK_TRANSACTION_LABELS = {
@@ -84,7 +85,7 @@ export const BANK_TRANSACTION_LABELS = {
   emptyReviewTitle: "Không có giao dịch chờ xử lý",
   emptyReviewDescription: "Chuyển khoản đúng nội dung được hệ thống tự lập phiếu thu.",
   emptyAllTitle: "Chưa có giao dịch ngân hàng",
-  emptyAllDescription: "Giao dịch SePay báo về sẽ hiện ở đây.",
+  emptyAllDescription: "Sẽ có khi ngân hàng báo tiền vào.",
   notFoundTitle: "Không tìm thấy giao dịch ngân hàng",
   notFoundDescription: "Giao dịch không tồn tại hoặc đường dẫn không hợp lệ.",
   forbiddenDescription: "Bạn không có quyền xem giao dịch ngân hàng.",
@@ -94,7 +95,7 @@ export const BANK_TRANSACTION_LABELS = {
   reviewReasonFallback: "Cần Kế toán xem lại giao dịch",
   rowActions: (amount: string) => `Thao tác — giao dịch ${amount}`,
   viewDetail: "Xem chi tiết",
-  assignAction: "Gắn vào đợt",
+  assignAction: "Gán vào đợt",
   columnTime: "Thời điểm",
   dateFilterLabel: "thời điểm ngân hàng ghi",
   dateChip: "Ngày giao dịch",
@@ -104,7 +105,7 @@ export const BANK_TRANSACTION_LABELS = {
   amountChip: "Số tiền",
   assign: {
     searchLabel: "Tìm đợt theo số hợp đồng hoặc số đơn",
-    searchPlaceholder: "Tìm theo số hợp đồng hoặc số đơn…",
+    searchPlaceholder: "Tìm theo số hợp đồng hoặc số đơn",
     searchEmpty: "Không có đợt nào khớp số hợp đồng / số đơn đã gõ.",
     amountMatch: "Khớp số tiền",
     /** bo-27: tìm đợt của mọi khách khi chưa chọn khách (`GET /installments?search=`). */
@@ -122,9 +123,9 @@ export const BANK_TRANSACTION_LABELS = {
     descriptionOfCustomer: (amount: string) =>
       `Đợt của khách gợi ý còn phải thu đúng bằng ${amount}`,
     moreMatches: (shown: number, total: number) =>
-      `Hiện ${shown} / ${total} đợt khớp số tiền, hạn sớm nhất trước — chưa thấy đợt cần gán thì mở "Gắn vào đợt" và tìm theo số hợp đồng.`,
+      `Hiện ${shown} / ${total} đợt khớp số tiền, hạn sớm nhất trước — chưa thấy đợt cần gán thì mở "Gán vào đợt" và tìm theo số hợp đồng.`,
     none: "Không có đợt nào còn phải thu đúng bằng số tiền này.",
-    noneOwing: "Không có đợt đã đến hạn nào còn phải thu đúng bằng số tiền này.",
+    noneOwing: "Không có đợt đến hạn nào khớp số tiền này.",
     loadError: "Không tải được các đợt để gợi ý.",
     retry: "Thử lại",
     assign: "Gắn",
@@ -132,7 +133,7 @@ export const BANK_TRANSACTION_LABELS = {
     installment: (seq: number, name: string) => `Đợt ${seq} — ${name}`,
     due: (date: string) => `hạn ${date}`,
   },
-  automaticTitle: "Hệ thống tự lập từ chuyển khoản (Bank feed SePay)",
+  automaticTitle: "Hệ thống tự lập từ chuyển khoản",
   /** K2: tổng các giao dịch khớp bộ lọc (`GET /bank-transactions/summary`, cùng bộ lọc với bảng). */
   summaryCount: (count: number) => `${count} giao dịch`,
   /** Theo chiều của bộ lọc (BE mặc định `IN`): tiền ra không bao giờ cộng vào "Tổng tiền về". */
@@ -146,7 +147,7 @@ export const BANK_TRANSACTION_LABELS = {
   customerHint: "gợi ý",
   sepayId: "Mã SePay",
   source: "Nguồn",
-  sources: { WEBHOOK: "Webhook", CATCH_UP: "Đối soát bù" } as Record<string, string>,
+  sources: { WEBHOOK: "Tự động", CATCH_UP: "Đối soát bù" } as Record<string, string>,
   /** K2: giao dịch đã ghi vào đâu — khách, đợt, hợp đồng, đơn, phiếu thu (số phiếu, không phải mã ngân hàng). */
   postedTo: {
     title: "Ghi vào",
@@ -161,13 +162,13 @@ export const BANK_TRANSACTION_LABELS = {
   },
   /** Dữ liệu SePay gửi về (duyệt 05/12): đủ các trường và JSON gốc, thu gọn mặc định. */
   sepay: {
-    title: "Dữ liệu SePay trả về",
-    providerId: "ID giao dịch SePay",
+    title: "Dữ liệu SePay",
+    providerId: "Mã SePay",
     gateway: "Ngân hàng",
-    rawToggle: "Xem JSON gốc SePay gửi về",
-    rawClose: "Ẩn JSON gốc",
-    rawLabel: "JSON gốc SePay gửi về",
-    noRaw: "Chưa có JSON gốc cho giao dịch này.",
+    rawToggle: "Xem dữ liệu gốc",
+    rawClose: "Ẩn dữ liệu gốc",
+    rawLabel: "Dữ liệu gốc SePay gửi",
+    noRaw: "Chưa có dữ liệu gốc.",
   },
   /** Chiều giao dịch (Sổ dòng tiền 05/12): lọc ở danh sách, hiện ở chi tiết. */
   direction: {
@@ -188,7 +189,7 @@ export const BANK_TRANSACTION_LABELS = {
       RECEIVED: "Đang xử lý",
       APPLIED: "Khớp hoàn tiền",
       NEEDS_REVIEW: "Chưa khớp hoàn tiền",
-      IGNORED: "Bỏ qua",
+      IGNORED: "Đã bỏ qua",
       UNKNOWN: "Không rõ",
     } satisfies Record<BankTransactionApiStatus | "UNKNOWN", string>,
   },

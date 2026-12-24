@@ -27,7 +27,7 @@ const LEAD_MESSAGES: Readonly<Record<string, string>> = {
 const REQUEST_MESSAGES: Readonly<Record<string, string>> = {
   ...OWNER_CHANGE_ERROR_MESSAGES,
   CONFLICT: "Yêu cầu vừa được quyết định, đã tải lại.",
-  FORBIDDEN: "Chỉ Sales Manager hoặc quản trị viên quyết yêu cầu đổi Sale.",
+  FORBIDDEN: "Chỉ Quản lý kinh doanh hoặc quản trị viên quyết yêu cầu đổi Sale.",
 };
 
 const TRANSFER_MESSAGES: Readonly<Record<string, string>> = {

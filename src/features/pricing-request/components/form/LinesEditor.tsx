@@ -11,7 +11,7 @@ import { LineRow } from "./LineRow";
 import type { PricingRequestFormValues } from "../../input-schemas";
 
 type Line = PricingRequestFormValues["lines"][number];
-const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
 const SKU_TEXT = {
   ariaLabel: F.addSku,
   placeholder: F.skuPick,

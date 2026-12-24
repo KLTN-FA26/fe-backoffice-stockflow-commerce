@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -48,7 +49,7 @@ describe("EInvoiceList — liên kết từ Tổng quan tài chính (duyệt 05/
     };
     expect(sent.params.get("status")).toBe("SUBMITTING");
     expect(sent.params.get("submittedBefore")).toBe("2026-12-05T02:30:00Z");
-    expect(screen.getByRole("button", { name: /Bỏ lọc đã gửi trước/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xoá Đã gửi trước" })).toBeInTheDocument();
   });
 
   it("?warning=SIGNATURE_INVALID gửi warning= (lỗi chữ ký)", async () => {
@@ -100,10 +101,7 @@ describe("EInvoiceList (docs 21 §4.1–4.2)", () => {
       page: "0",
     });
     expect(params.params.get("dueBefore")).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/);
-    expect(screen.getByRole("button", { name: "Chờ phát hành" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("switch", { name: "Chờ phát hành" })).toBeChecked();
   });
 
   it("Q-10: “Hoá đơn lập trễ” is the URL warning=ISSUED_LATE sent as is; a late row reads “Lập trễ N ngày”", async () => {
@@ -120,19 +118,20 @@ describe("EInvoiceList (docs 21 §4.1–4.2)", () => {
       params: URLSearchParams;
     };
     expect(params.params.get("warning")).toBe("ISSUED_LATE");
-    expect(screen.getByRole("checkbox", { name: "Hoá đơn lập trễ" })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    expect(await screen.findByRole("checkbox", { name: "Hoá đơn lập trễ" })).toBeChecked();
   });
 
   it("offers drawing a draft up, with or without an order filter, and only to who may create", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, routes());
     const { unmount } = renderEInvoiceScreen(<EInvoiceList />, "?orderId=ord-13");
-    expect(await screen.findByRole("button", { name: /Lập nháp/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Tạo mới hoá đơn" })).toBeInTheDocument();
     unmount();
     vi.restoreAllMocks();
     mockEInvoiceApi(MANAGER_GRANTS, routes());
     renderEInvoiceScreen(<EInvoiceList />, "?orderId=ord-13");
     await screen.findByText("HDDT-0002");
-    expect(screen.queryByRole("button", { name: /Lập nháp/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tạo mới hoá đơn" })).not.toBeInTheDocument();
   });
 
   it("a user who may open the page but not read is told so, and nothing is requested", async () => {

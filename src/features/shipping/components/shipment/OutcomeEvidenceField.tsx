@@ -79,7 +79,7 @@ function EvidenceRow({ item, onRemove }: { item: EvidenceItem; onRemove: () => v
   const status = item.error
     ? { icon: <TriangleAlert className="text-danger size-3.5" aria-hidden />, text: item.error }
     : item.uploadId
-      ? { icon: <CheckCircle2 className="text-success size-3.5" aria-hidden />, text: L.uploaded }
+      ? { icon: <CheckCircle2 className="text-positive size-3.5" aria-hidden />, text: L.uploaded }
       : {
           icon: <LoaderCircle className="text-ink-tertiary size-3.5 animate-spin" aria-hidden />,
           text: item.percent > 0 ? L.uploading(item.percent) : L.preparing,

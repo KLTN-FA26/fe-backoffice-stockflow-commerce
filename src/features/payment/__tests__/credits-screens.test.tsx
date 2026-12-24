@@ -222,7 +222,7 @@ describe("RecordReceiptDialog — phiếu thu đối trừ (docs 15 §4.2 bướ
   });
 });
 
-describe("ReceivablesList — cột 'Khoản trừ còn lại' (TT-12)", () => {
+describe("ReceivablesList — cột 'Khoản trừ còn lại' (TT-12, ẩn mặc định)", () => {
   it("shows the customer's credits left beside the debt, never subtracted from it", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: {
@@ -244,6 +244,8 @@ describe("ReceivablesList — cột 'Khoản trừ còn lại' (TT-12)", () => {
     });
     renderPaymentScreen(<ReceivablesList />);
     const row = (await screen.findByRole("link", { name: /An Phát/ })).closest("tr") as HTMLElement;
+    await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Khoản trừ còn lại" }));
     expect(screen.getByRole("columnheader", { name: /Khoản trừ còn lại/ })).toBeInTheDocument();
     expect(within(row).getByText(/^1\.500\.000/)).toBeInTheDocument();
     expect(within(row).getByText(/^50\.000\.000/)).toBeInTheDocument();

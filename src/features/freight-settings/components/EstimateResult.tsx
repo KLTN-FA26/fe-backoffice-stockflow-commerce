@@ -4,6 +4,7 @@ import { PRICING_COLUMNS as C, PRICING_PAGES as PAGES } from "@/constants/settin
 import { formatMoney } from "@/lib/format/money";
 
 import { SettingsTable } from "@/components/shared/SettingsTable";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { Estimate } from "../distance-types";
 
@@ -13,7 +14,7 @@ interface EstimateResultProps {
 
 export function EstimateResult({ estimate }: EstimateResultProps) {
   return (
-    <div className="space-y-(--space-sm)" aria-live="polite">
+    <div className="space-y-3" aria-live="polite">
       <p role="status">
         {estimate.bandChosenByHand
           ? L.manual
@@ -37,13 +38,22 @@ export function EstimateResult({ estimate }: EstimateResultProps) {
             rowKey={(r) => String(r.batchNo)}
             caption={L.batches}
             columns={[
-              { key: C.batchNo, header: L.batches, cell: (r) => L.batchLabel(r.batchNo) },
-              { key: C.volumeM3, header: L.volume, align: "right", cell: (r) => r.volumeM3 },
+              {
+                key: C.batchNo,
+                header: L.batches,
+                cell: (r) => <span className={CELL.name}>{L.batchLabel(r.batchNo)}</span>,
+              },
+              {
+                key: C.volumeM3,
+                header: L.volume,
+                align: "right",
+                cell: (r) => <span className={CELL.number}>{r.volumeM3}</span>,
+              },
               {
                 key: C.breakdown,
                 header: L.fee,
                 cell: (r) => (
-                  <div className="space-y-1 tabular-nums">
+                  <div className={`${CELL.text} space-y-1 tabular-nums`}>
                     <p>
                       {L.dropFee}: {formatMoney(r.dropFee, "VND")}
                     </p>
@@ -64,7 +74,7 @@ export function EstimateResult({ estimate }: EstimateResultProps) {
                 key: C.fee,
                 header: L.total,
                 align: "right",
-                cell: (r) => formatMoney(r.fee, "VND"),
+                cell: (r) => <span className={CELL.number}>{formatMoney(r.fee, "VND")}</span>,
               },
             ]}
           />

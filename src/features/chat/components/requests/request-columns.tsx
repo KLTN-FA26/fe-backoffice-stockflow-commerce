@@ -10,6 +10,7 @@ import {
 import { formatDateTime } from "@/lib/format/date";
 
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ChatInternalRequestSide } from "@/constants/labels-chat-actions";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -27,13 +28,25 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
       className: "min-w-36",
       cell: (row) => (
         <div className="min-w-0">
-          <div className="text-ink-primary truncate">{row.customerName ?? "—"}</div>
+          <div className={`${CELL.name} truncate`}>{row.customerName ?? "—"}</div>
           {row.customerCode && (
             <div className="text-ink-tertiary font-[family-name:var(--font-mono)] text-xs">
               {row.customerCode}
             </div>
           )}
         </div>
+      ),
+    },
+    {
+      key: "status",
+      header: L.columns.status,
+      className: "min-w-28",
+      cell: (row) => (
+        <StatusDot
+          domain="order"
+          status={CHAT_INTERNAL_REQUEST_TONE_KEY[row.status]}
+          label={CHAT_INTERNAL_REQUEST_STATUS_LABELS[row.status]}
+        />
       ),
     },
     {
@@ -44,7 +57,7 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
       cell: (row) => (
         <Link
           href={ADMIN_ROUTES.chat.requests.detail(row.id)}
-          className="text-accent-text line-clamp-2 hover:underline"
+          className="text-accent-text line-clamp-2 font-medium hover:underline"
         >
           {row.question}
         </Link>
@@ -74,20 +87,7 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
     {
       key: "askedAt",
       header: L.columns.askedAt,
-      className: "whitespace-nowrap tabular-nums",
-      cell: (row) => formatDateTime(row.askedAt),
-    },
-    {
-      key: "status",
-      header: L.columns.status,
-      className: "min-w-28",
-      cell: (row) => (
-        <StatusDot
-          domain="order"
-          status={CHAT_INTERNAL_REQUEST_TONE_KEY[row.status]}
-          label={CHAT_INTERNAL_REQUEST_STATUS_LABELS[row.status]}
-        />
-      ),
+      cell: (row) => <span className={CELL.date}>{formatDateTime(row.askedAt)}</span>,
     },
   ];
 }

@@ -15,6 +15,8 @@ import { usePermissionChecker } from "@/lib/auth";
 
 import { Alert } from "@/components/shared/Alert";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FormField } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -104,7 +106,11 @@ export function QuarantineActions({
           </Button>
         ))}
         {canWriteOffCarton(carton, can) && (
-          <Button asChild variant="outline" className="h-(--action-h) rounded-(--action-radius)">
+          <Button
+            asChild
+            variant="outline"
+            className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
+          >
             <Link
               href={`${INVENTORY_ROUTES.createAdjustment}?lpn=${encodeURIComponent(carton.lpn)}&direction=WRITE_OFF&reason=DAMAGED`}
             >
@@ -148,22 +154,17 @@ export function QuarantineActions({
           onConfirm={(reason) => void confirm(reason)}
         >
           {isQuarantine && (
-            <div className="space-y-1.5">
-              <label htmlFor="quarantine-location" className="text-sm font-medium">
-                {L.quarantineLocation} *
-              </label>
+            <FormField id="quarantine-location" label={L.quarantineLocation} required>
               <Input
                 id="quarantine-location"
                 value={location}
                 maxLength={QUARANTINE_LIMITS.locationLength}
                 autoComplete="off"
+                placeholder={L.quarantineLocationHint}
+                className={`${FORM_INPUT_CLASS} font-mono uppercase`}
                 onChange={(event) => setLocation(event.target.value)}
-                aria-describedby="quarantine-location-hint"
               />
-              <p id="quarantine-location-hint" className="text-ink-secondary text-sm">
-                {L.quarantineLocationHint}
-              </p>
-            </div>
+            </FormField>
           )}
         </ConfirmDialog>
       )}

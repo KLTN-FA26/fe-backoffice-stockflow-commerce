@@ -40,7 +40,7 @@ function dialogOverlay(): Element {
 function SampleForm({ onClose }: { onClose: () => void }) {
   return (
     <FormDialogBody
-      title="Sửa biến thể"
+      title="Sửa quy cách"
       description="Mô tả"
       submitLabel="Lưu"
       canSubmit
@@ -72,7 +72,7 @@ describe("dialog nằm trên panel trượt (thang z-index: drawer < dialog-on-d
         <SampleForm onClose={vi.fn()} />
       </FormDialog>,
     );
-    expect(screen.getByRole("dialog", { name: "Sửa biến thể" })).toHaveClass(DIALOG_ON_DRAWER);
+    expect(screen.getByRole("dialog", { name: "Sửa quy cách" })).toHaveClass(DIALOG_ON_DRAWER);
     expect(dialogOverlay()).toHaveClass(DIALOG_ON_DRAWER);
     expect(dialogOverlay()).not.toHaveClass("z-50");
   });
@@ -82,12 +82,12 @@ describe("dialog nằm trên panel trượt (thang z-index: drawer < dialog-on-d
       <ConfirmDialog
         open
         onOpenChange={vi.fn()}
-        title="Tạm chặn biến thể?"
+        title="Tạm chặn quy cách?"
         description="Mô tả"
         onConfirm={vi.fn()}
       />,
     );
-    expect(screen.getByRole("dialog", { name: "Tạm chặn biến thể?" })).toHaveClass(
+    expect(screen.getByRole("dialog", { name: "Tạm chặn quy cách?" })).toHaveClass(
       DIALOG_ON_DRAWER,
     );
     expect(dialogOverlay()).toHaveClass(DIALOG_ON_DRAWER);
@@ -96,7 +96,7 @@ describe("dialog nằm trên panel trượt (thang z-index: drawer < dialog-on-d
 
   function Panel({ children }: { children: React.ReactNode }) {
     return (
-      <SlideOverPanel open onClose={vi.fn()} title="Chi tiết biến thể">
+      <SlideOverPanel open onClose={vi.fn()} title="Chi tiết quy cách">
         {children}
       </SlideOverPanel>
     );
@@ -126,7 +126,7 @@ describe("dialog nằm trên panel trượt (thang z-index: drawer < dialog-on-d
         <ConfirmDialog
           open={open}
           onOpenChange={setOpen}
-          title="Tạm chặn biến thể?"
+          title="Tạm chặn quy cách?"
           description="Mô tả"
           onConfirm={vi.fn()}
         />
@@ -135,11 +135,11 @@ describe("dialog nằm trên panel trượt (thang z-index: drawer < dialog-on-d
   }
 
   it.each([
-    ["FormDialog", FormInsidePanel, "Mở form", "Sửa biến thể"],
-    ["ConfirmDialog", ConfirmInsidePanel, "Mở xác nhận", "Tạm chặn biến thể?"],
+    ["FormDialog", FormInsidePanel, "Mở form", "Sửa quy cách"],
+    ["ConfirmDialog", ConfirmInsidePanel, "Mở xác nhận", "Tạm chặn quy cách?"],
   ])("%s mở từ trong SlideOverPanel nằm trên panel", async (_name, Harness, trigger, title) => {
     render(<Harness />);
-    const panel = screen.getByRole("dialog", { name: "Chi tiết biến thể" });
+    const panel = screen.getByRole("dialog", { name: "Chi tiết quy cách" });
     const panelZ = zOf(panel);
     expect(panelZ).toBe(1100);
 

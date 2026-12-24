@@ -33,7 +33,11 @@ export function SubmittedMoney({
   submitted: number | null | undefined;
 }) {
   if (submitted == null || submitted === now) return null;
-  return <span className="text-ink-tertiary block text-xs">{M.submitted(money(submitted))}</span>;
+  return (
+    <span className="text-ink-tertiary block font-sans text-xs font-normal">
+      {M.submitted(money(submitted))}
+    </span>
+  );
 }
 
 /** The zone the break was submitted in, when it is not the zone shown. */
@@ -61,7 +65,16 @@ export function MarginCell({
   return (
     <span className={cn("block", amount < 0 && "text-danger")} data-negative={amount < 0}>
       {money(amount)}
-      {percent != null && <span className="block text-xs">{formatRatePercent(percent)}</span>}
+      {percent != null && (
+        <span
+          className={cn(
+            "block font-sans text-xs font-normal",
+            amount < 0 ? "text-danger" : "text-ink-tertiary",
+          )}
+        >
+          {formatRatePercent(percent)}
+        </span>
+      )}
     </span>
   );
 }

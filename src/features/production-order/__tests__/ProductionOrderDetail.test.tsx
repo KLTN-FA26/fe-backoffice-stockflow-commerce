@@ -109,7 +109,7 @@ describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt l
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${URL}/sending`, { version: 3 }));
   });
 
-  it("Sent → Ghi nhận nhận đơn gửi ngày dự kiến + ghi chú đã cắt khoảng trắng", async () => {
+  it("Sent → Ghi nhận xưởng nhận gửi ngày dự kiến + ghi chú đã cắt khoảng trắng", async () => {
     const user = userEvent.setup();
     const { post } = setup(
       productionOrder({ status: "SENT", sentAt: "2026-11-20T03:00:00Z", sentBy: COORDINATOR_ID }),
@@ -141,6 +141,30 @@ describe("ProductionOrderDetail — action-gating (docs 17 §5.3, BR-23 chốt l
 
   it("Sent + Sale (chỉ đọc) → không nút thao tác nào", async () => {
     setup(productionOrder({ status: "SENT" }), PRODUCTION_ACTORS.sales, "sale");
+    await screen.findByText(productionOrder().code);
+    expect(within(actionsCard()).queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("Accepted + cần duyệt mẫu → Tải mẫu vòng 1 là nút chính đầu trang, mở đúng hộp thoại", async () => {
+    const user = userEvent.setup();
+    setup(
+      productionOrder({ status: "ACCEPTED", expectedCompletionDate: "2026-12-05" }),
+      PRODUCTION_ACTORS.coordinator,
+      COORDINATOR_ID,
+    );
+    const upload = await screen.findByRole("button", {
+      name: PRODUCTION_LABELS.sample.openRound(1),
+    });
+    expect(actionsCard()).toContainElement(upload);
+    await user.click(upload);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("button", { name: PRODUCTION_LABELS.sample.submitOpen }),
+    ).toBeInTheDocument();
+  });
+
+  it("Accepted + cần duyệt mẫu + Sale (chỉ đọc) → không có nút tải mẫu", async () => {
+    setup(productionOrder({ status: "ACCEPTED" }), PRODUCTION_ACTORS.sales, "sale");
     await screen.findByText(productionOrder().code);
     expect(within(actionsCard()).queryAllByRole("button")).toHaveLength(0);
   });

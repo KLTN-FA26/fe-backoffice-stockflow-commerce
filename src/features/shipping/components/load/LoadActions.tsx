@@ -1,6 +1,17 @@
 "use client";
 
-import { Boxes, ClipboardList, Download, FileText, Printer, Truck } from "lucide-react";
+import { Fragment } from "react";
+import {
+  ArrowRight,
+  Boxes,
+  ClipboardList,
+  Download,
+  FileText,
+  Printer,
+  Route,
+  Truck,
+  UserRoundCog,
+} from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -22,21 +33,25 @@ import { HandoverMissing } from "./HandoverMissing";
 import { useShippingActor } from "../useShippingActor";
 
 import type { AllowedLoadAction } from "@/features/shipping/lifecycle";
+import type { LoadNextStepAction } from "@/features/shipping/load-next-step";
 import type { Load } from "@/features/shipping/types";
 import type { LoadDialogKind } from "./LoadDialogs";
 
 const A = UI_LABELS.shipping.load.actions;
 const P = UI_LABELS.shipping.pack;
+const STEP_ICON = { assign: Truck, reassign: UserRoundCog, journey: Route } as const;
 
 /**
  * Nút hành động của chuyến (góc phải-trên, mode-a §4.3, quy tắc split 04/12/2026): MỘT nút chính + "▾" mở các việc còn lại.
- * Chuyến đã phân xe: nút chính là việc kế tiếp của bộ chứng từ — "In bộ chứng từ bàn giao", hoặc "Xác nhận bàn giao" khi bộ đã in còn
- * khớp chuyến; việc kia, sơ đồ xếp xe, phiếu xếp (PDF) và biên bản nằm trong danh sách. Chuyến khác: nút chính là biên bản.
+ * Nút chính là việc kế tiếp người xem làm được (`step`, xem `loadNextStep`): phân xe, in bộ chứng từ, xác nhận bàn giao, nhập
+ * thay mốc, ghi kết quả giao; không có thì bộ chứng từ, rồi biên bản. Việc kia, sơ đồ xếp xe, phiếu xếp (PDF) và biên bản nằm
+ * trong danh sách.
  * Gate theo `allowedLoadActions` (quyền + trạng thái) — không rải if/else trong JSX. Backend phải re-check (BR-18, BR-37).
  */
 export function LoadActions({
   load,
   actions,
+  step,
   onHandover,
   onPrintPack,
   onDownloadPack,
@@ -45,6 +60,8 @@ export function LoadActions({
 }: {
   load: Load;
   actions: readonly AllowedLoadAction[];
+  /** Việc kế tiếp của chuyến mà người xem làm được. */
+  step: LoadNextStepAction | null;
   onHandover: () => void;
   onPrintPack: () => void;
   /** Cùng một lần in bộ chứng từ nhưng lưu file về máy thay vì mở tab mới. */
@@ -121,13 +138,27 @@ export function LoadActions({
       href={ADMIN_ROUTES.loads.manifest(load.loadId)}
     />
   );
+  // Việc kế tiếp không phải in / bàn giao (phân xe, đổi xe, nhập thay mốc, in lại nhãn, ghi kết quả giao)
+  const stepItem =
+    step?.kind === "link" ? (
+      <ActionTrigger icon={ArrowRight} label={step.label} href={step.href} />
+    ) : step?.kind === "dialog" && step.dialog !== "handover" ? (
+      <ActionTrigger
+        icon={STEP_ICON[step.dialog]}
+        label={step.label}
+        disabled={!!step.disabledReason}
+        title={step.disabledReason}
+        onClick={() => onOpen(step.dialog)}
+      />
+    ) : null;
   // Đã phân xe: bộ đã in còn khớp → nút chính là xác nhận; còn lại → in bộ chứng từ. Chuyến khác: biên bản.
   const handoverFirst = !!handoverItem && isPackCurrent(load);
-  const primary = handoverFirst ? handoverItem : printItem || viewPackItem || manifestItem;
+  const primary =
+    stepItem ?? (handoverFirst ? handoverItem : printItem || viewPackItem || manifestItem);
   const manifestInMenu = primary !== manifestItem;
-  const secondaryAction = handoverFirst ? printItem : handoverItem;
+  const inMenu = [handoverItem, printItem, viewPackItem].filter((item) => item && item !== primary);
   const hasMenu =
-    !!secondaryAction ||
+    inMenu.length > 0 ||
     !!downloadPackItem ||
     !!downloadCopyItem ||
     !!layoutHref ||
@@ -137,7 +168,9 @@ export function LoadActions({
   return (
     <div className="flex flex-col items-end gap-1.5">
       <SplitActions primary={primary} menuLabel={P.moreActions} hasMenu={hasMenu}>
-        {secondaryAction}
+        {inMenu.map((item, index) => (
+          <Fragment key={index}>{item}</Fragment>
+        ))}
         {downloadPackItem}
         {downloadCopyItem}
         {layoutHref && <ActionTrigger icon={Boxes} label={A.viewLayout} href={layoutHref} newTab />}
@@ -160,7 +193,9 @@ export function LoadActions({
         {manifestInMenu && manifestItem}
       </SplitActions>
       {/* R7: vì sao nút khoá, nói ngay dưới nút chứ không chỉ ở `title` (S18-1, FE#291 U45 / U82) */}
-      {(printPack || handover) && <HandoverMissing load={load} onOpen={fixLines} />}
+      {(printPack || handover) && (
+        <HandoverMissing load={load} onOpen={fixLines} printIsPrimary={primary === printItem} />
+      )}
     </div>
   );
 }

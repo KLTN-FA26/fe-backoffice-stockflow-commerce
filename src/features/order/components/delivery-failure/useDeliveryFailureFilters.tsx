@@ -8,7 +8,6 @@ import {
   ORDER_DELIVERY_FAILURE_LABELS,
   ORDER_DELIVERY_FAILURE_REASONS,
 } from "@/constants";
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useColumnTextFilters } from "@/hooks/use-column-text-filters";
 
 import { useResponsibleToMeFilter, useWorkProfile } from "@/components/backoffice/work-profiles";
@@ -107,8 +106,6 @@ export type DeliveryFailureFilters = ReturnType<typeof useDeliveryFailureFilters
 /** Nút lọc trên header cột Đơn hàng, Phiếu nhận hàng hoàn (gõ chữ) và Lý do (chọn một mã). */
 const OVERDUE = "overdue";
 export const OVERDUE_OPTIONS = [{ value: OVERDUE, label: L.list.overdueOnly }];
-const MINE = "mine";
-export const MINE_OPTIONS = [{ value: MINE, label: RESPONSIBLE_TO_ME_LABELS.label }];
 
 export function deliveryFailureHeaderFilters(
   filters: DeliveryFailureFilters,

@@ -6,6 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ORDER_RELEASE_LABELS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
@@ -224,10 +225,10 @@ describe("lỗi 400 theo ô, in-dòng, kho rỗng, ô kho", () => {
     expect(within(dialog).getByText("Không ra lệnh xuất kho được")).toBeInTheDocument();
   });
 
-  it("mô tả nói hàng giữ được phân bổ vào thùng LPN; không còn gợi ý dòng in / xưởng in", async () => {
+  it("mô tả chỉ nói đơn nào; không còn gợi ý dòng in / xưởng in", async () => {
     await renderConfirmedScreen();
     const { dialog } = await openReleaseDialog();
-    expect(dialog).toHaveTextContent(/thùng \(LPN\) cụ thể/);
+    expect(dialog).toHaveTextContent(ORDER_RELEASE_LABELS.description(apiOrder.orderNumber));
     expect(dialog).not.toHaveTextContent("xưởng in");
     expect(dialog).not.toHaveTextContent("dòng in");
   });

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 
 import { getSampleMediaLink } from "../api";
 import { useSampleMediaLink } from "../queries";
+import { productionStatusLabel } from "./columns";
 
 import type { LatestSampleRound, ProgressRow, ProgressSampleMedia } from "../types";
 
@@ -150,8 +151,28 @@ function SampleMedia({
   );
 }
 
+/** Đơn sản xuất của đợt: trạng thái, ngày cần, ngày dự kiến, số thùng đã nhận (bảng chỉ có mã và trạng thái). */
+function ProductionFacts({ po }: { po: NonNullable<ProgressRow["productionOrder"]> }) {
+  const D = L.detail;
+  return (
+    <section className="space-y-2" aria-label={L.columns.production}>
+      <h3 className="text-ink-primary text-sm font-semibold">
+        {L.columns.production} <span className="font-mono font-medium">{po.code}</span>
+      </h3>
+      <FactGrid columns={2}>
+        <Fact label={D.status}>{productionStatusLabel(po.status)}</Fact>
+        <Fact label={D.received}>{D.receivedOf(po.receivedCartons, po.cartons)}</Fact>
+        <Fact label={D.needBy}>{formatDate(po.needByDate)}</Fact>
+        <Fact label={D.expected}>
+          {po.expectedCompletionDate ? formatDate(po.expectedCompletionDate) : L.expectedUnknown}
+        </Fact>
+      </FactGrid>
+    </section>
+  );
+}
+
 /**
- * Ngăn "Xem mẫu in" của một đợt (KE-HOACH §2.4: Sale không mất ảnh mẫu, ghi chú của khách, số vòng miễn phí): vòng mẫu
+ * Ngăn chi tiết của một đợt: đơn sản xuất, rồi mẫu in (KE-HOACH §2.4: Sale không mất ảnh mẫu, ghi chú của khách, số vòng miễn phí): vòng mẫu
  * mới nhất do BE `GET /production-progress` gửi kèm dòng (`latestSampleRound`) — số vòng, kết quả, thời điểm, mẫu vật,
  * ghi chú của khách và ảnh / video. Không có gì của xưởng (QUYET-DINH B6).
  */
@@ -163,43 +184,44 @@ export function SampleRoundDrawer({ row, onClose }: { row: ProgressRow; onClose:
       open
       onClose={onClose}
       size="xl"
-      title={S.title(row.orderNumber, row.batchSeq)}
-      subtitle={round ? S.subtitle(round.roundNo) : undefined}
+      title={L.detail.title(row.orderNumber, row.batchSeq)}
     >
-      {!round || !productionOrderId ? (
-        <p className="text-ink-tertiary text-sm">{L.noSample}</p>
-      ) : (
-        <div className="flex flex-col gap-6">
-          <FactGrid columns={2}>
-            <Fact label={S.state}>{L.sampleStates[round.state]}</Fact>
-            <Fact label={S.openedAt}>{formatDateTime(round.openedAt)}</Fact>
-            <Fact label={S.answeredAt}>
-              {round.answeredAt ? formatDateTime(round.answeredAt) : S.notAnswered}
-            </Fact>
-            {round.physicalSampleSentOn && (
-              <Fact label={S.physicalSentOn}>{formatDate(round.physicalSampleSentOn)}</Fact>
-            )}
-            {row.sampleRound && (
-              <Fact label={L.columns.sample}>
-                {L.sampleCounted(row.sampleRound.countedRounds, row.sampleRound.freeRounds)}
-                {row.sampleRound.freeRoundsExceeded && ` · ${L.sampleExceeded}`}
+      <div className="flex flex-col gap-6">
+        {row.productionOrder && <ProductionFacts po={row.productionOrder} />}
+        {round && productionOrderId && (
+          <>
+            <h3 className="text-ink-primary text-sm font-semibold">{S.subtitle(round.roundNo)}</h3>
+            <FactGrid columns={2}>
+              <Fact label={S.state}>{L.sampleStates[round.state]}</Fact>
+              <Fact label={S.openedAt}>{formatDateTime(round.openedAt)}</Fact>
+              <Fact label={S.answeredAt}>
+                {round.answeredAt ? formatDateTime(round.answeredAt) : S.notAnswered}
               </Fact>
+              {round.physicalSampleSentOn && (
+                <Fact label={S.physicalSentOn}>{formatDate(round.physicalSampleSentOn)}</Fact>
+              )}
+              {row.sampleRound && (
+                <Fact label={L.columns.sample}>
+                  {L.sampleCounted(row.sampleRound.countedRounds, row.sampleRound.freeRounds)}
+                  {row.sampleRound.freeRoundsExceeded && ` · ${L.sampleExceeded}`}
+                </Fact>
+              )}
+            </FactGrid>
+            {round.answeredAt && (
+              <section className="space-y-1" aria-label={S.customerNote}>
+                <h3 className="text-ink-primary text-sm font-semibold">{S.customerNote}</h3>
+                <p className="text-ink-secondary text-[0.8125rem] whitespace-pre-line">
+                  {round.customerNote ?? S.noCustomerNote}
+                </p>
+              </section>
             )}
-          </FactGrid>
-          {round.answeredAt && (
-            <section className="space-y-1" aria-label={S.customerNote}>
-              <h3 className="text-ink-primary text-sm font-semibold">{S.customerNote}</h3>
-              <p className="text-ink-secondary text-[0.8125rem] whitespace-pre-line">
-                {round.customerNote ?? S.noCustomerNote}
-              </p>
+            <section className="space-y-2" aria-label={S.media}>
+              <h3 className="text-ink-primary text-sm font-semibold">{S.media}</h3>
+              <SampleMedia productionOrderId={productionOrderId} round={round} />
             </section>
-          )}
-          <section className="space-y-2" aria-label={S.media}>
-            <h3 className="text-ink-primary text-sm font-semibold">{S.media}</h3>
-            <SampleMedia productionOrderId={productionOrderId} round={round} />
-          </section>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </SlideOverPanel>
   );
 }

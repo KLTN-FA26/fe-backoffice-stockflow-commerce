@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { DialogScrollArea } from "@/components/shared/DialogScrollArea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { attributeErrorMessage } from "../attribute-errors";
@@ -90,8 +91,8 @@ function Body({
   if (result) {
     return (
       <FormDialogBody
-        title="Đã sinh biến thể"
-        description={`Tạo ${result.created.length} biến thể mới (Nháp); ${result.skipped} tổ hợp đã có nên được bỏ qua.`}
+        title="Đã sinh quy cách"
+        description={`Tạo ${result.created.length} quy cách mới (Nháp); ${result.skipped} tổ hợp đã có nên được bỏ qua.`}
         submitLabel="Đóng"
         hideCancel
         canSubmit
@@ -119,9 +120,9 @@ function Body({
   const blocked = preview.overCap || emptyAxis || preview.toCreate === 0;
   return (
     <FormDialogBody
-      title="Sinh tổ hợp biến thể"
-      description="Tạo biến thể cho mọi tổ hợp giá trị của các trục mà sản phẩm chưa có. Bỏ chọn giá trị để không sinh tổ hợp chứa nó."
-      submitLabel={`Sinh ${preview.toCreate} biến thể`}
+      title="Sinh tổ hợp quy cách"
+      description="Tạo quy cách cho mọi tổ hợp giá trị của các trục mà sản phẩm chưa có. Bỏ chọn giá trị để không sinh tổ hợp chứa nó."
+      submitLabel={`Sinh ${preview.toCreate} quy cách`}
       canSubmit={attributes.isSuccess && !blocked}
       isPending={generate.isPending}
       error={error}
@@ -155,7 +156,7 @@ function Body({
         )}
         {(axes ?? []).map((axis) => (
           <fieldset key={axis.attributeId} className="space-y-1.5">
-            <legend className="text-ink-secondary text-xs font-medium">{axis.name}</legend>
+            <legend className={FIELD_LABEL_CLASS}>{axis.name}</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5">
               {axis.options
                 .filter((o) => o.active)
@@ -190,15 +191,17 @@ function Body({
               sẽ tạo mới
             </p>
             {emptyAxis && (
-              <p className="text-warning text-xs">Mỗi trục cần ít nhất một giá trị được chọn.</p>
+              <p className="text-warning-ink text-xs">
+                Mỗi trục cần ít nhất một giá trị được chọn.
+              </p>
             )}
             {preview.overCap && (
               <p role="alert" className="text-danger text-xs">
-                Tối đa {MATRIX_MAX_PER_CALL} biến thể mỗi lần sinh — bỏ bớt giá trị của một trục.
+                Tối đa {MATRIX_MAX_PER_CALL} quy cách mỗi lần sinh — bỏ bớt giá trị của một trục.
               </p>
             )}
             {!emptyAxis && !preview.overCap && preview.toCreate === 0 && (
-              <p className="text-ink-tertiary text-xs">Mọi tổ hợp đã có biến thể.</p>
+              <p className="text-ink-tertiary text-xs">Mọi tổ hợp đã có quy cách.</p>
             )}
             {preview.samples.length > 0 && (
               <ul className="text-ink-secondary space-y-0.5 text-xs">
@@ -209,7 +212,7 @@ function Body({
                     </span>{" "}
                     — {s.label}
                     {s.keptDefault && (
-                      <span className="text-ink-tertiary"> (biến thể mặc định, giữ SKU)</span>
+                      <span className="text-ink-tertiary"> (quy cách mặc định, giữ SKU)</span>
                     )}
                   </li>
                 ))}
@@ -218,7 +221,7 @@ function Body({
             )}
             {preview.usesDefault && (
               <p className="text-ink-tertiary text-xs">
-                Biến thể mặc định hiện chưa có tuỳ chọn sẽ nhận tổ hợp đầu tiên (giữ nguyên SKU của
+                Quy cách mặc định hiện chưa có tuỳ chọn sẽ nhận tổ hợp đầu tiên (giữ nguyên SKU của
                 nó) — tổ hợp này vẫn tính vào giới hạn {MATRIX_MAX_PER_CALL}.
               </p>
             )}

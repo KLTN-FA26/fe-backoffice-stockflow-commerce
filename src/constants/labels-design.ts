@@ -184,8 +184,7 @@ export const DESIGN_ROUND_LABELS = {
   /** Kết quả "Duyệt tất cả" cho thiết kế BE không gửi tên (thay cho mảnh UUID). */
   unnamedDesign: "Thiết kế chưa đặt tên",
   emptyTitle: "Chưa có bản Sale chuyển",
-  emptyDescription:
-    "Bản khách gửi qua Sale xem trước; Sale chuyển duyệt thì vòng hiện ở đây, vòng mới thay đổi trước.",
+  emptyDescription: "Bản Sale đã chuyển duyệt hiện ở đây.",
   notFoundTitle: "Không tìm thấy vòng duyệt",
   notFoundDescription: "Vòng duyệt không tồn tại hoặc đường dẫn không hợp lệ.",
   statusOpen: "Đang chờ",
@@ -245,9 +244,9 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   navLabel: "Yêu cầu báo giá thiết kế",
   title: "Yêu cầu báo giá thiết kế",
   projectEmptyTitle: "Chưa có yêu cầu báo giá dự án nào",
-  projectEmptyDescription: "Yêu cầu báo giá theo dự án của khách sẽ hiện ở đây.",
+  projectEmptyDescription: "Sẽ có khi khách gửi yêu cầu báo giá.",
   /** BE `GET /design-project-quote-requests` không có tham số tìm → ô tìm chỉ lọc trang đang xem, nói rõ ngay trong ô. */
-  searchPlaceholder: "Tìm trong trang đang xem: dự án, khách, SKU riêng…",
+  searchPlaceholder: "Tìm trong trang theo dự án, khách hoặc SKU riêng",
   /** Lọc tên dự án trên header cột (chỉ trang đang xem). */
   projectFilter: "dự án",
   columnSearch: (label: string) => `Tìm theo tên ${label.toLocaleLowerCase("vi")}…`,

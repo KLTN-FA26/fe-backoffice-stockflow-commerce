@@ -103,7 +103,7 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
   it("đợt giao: cửa sổ hiệu lực, trạng thái hiển thị, đã release hay chưa, thùng theo SKU (đã giữ / cần)", async () => {
     await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly);
     const card = await panel();
-    expect(within(card).getByText("Hợp đồng HD-0001")).toBeInTheDocument();
+    expect(within(card).getByText(/^Hợp đồng/)).toHaveTextContent("Hợp đồng HD-0001");
     expect(within(card).getByText("Đợt 1")).toBeInTheDocument();
     expect(within(card).getByText("Đợt 2")).toBeInTheDocument();
     expect(within(card).getByText("Sẵn sàng")).toBeInTheDocument(); // Ready
@@ -306,12 +306,13 @@ describe("Thanh toán của đợt — HOP-DONG-API-2 §C6 BS1 (E-BO7)", () => {
     expect(within(column).queryByText("Đủ điều kiện bàn giao")).not.toBeInTheDocument();
   });
 
-  it("installments null (người xem không có payment-installments:READ, BE-2 review S2-4) → vẫn hiện số đang chặn, không liệt kê đợt thanh toán, không báo lỗi", async () => {
+  it("installments null (người xem không có payment-installments:READ, BE-2 review S2-4) → chỉ ghi 'chưa thu đủ', không có số tiền, không liệt kê đợt thanh toán, không báo lỗi", async () => {
     await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
       apiSchedule([apiBatch({ payment: { ...blockingPayment, installments: null } })]),
     );
     const column = paymentGroup(await panel()) as HTMLElement;
-    expect(within(column).getByText(/^Đang chặn bàn giao: còn 5\.000\.000/)).toBeInTheDocument();
+    expect(within(column).getByText("Đang chặn bàn giao: chưa thu đủ")).toBeInTheDocument();
+    expect(column).not.toHaveTextContent("5.000.000");
     expect(within(column).queryByRole("list")).toBeNull();
     expect(screen.queryByText(/Không tải được/)).toBeNull();
   });
@@ -332,7 +333,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     await renderSchedule();
     const card = await panel();
     expect(within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })).toHaveLength(2);
-    expect(within(card).queryByText(/Chỉ Sales dời được/)).not.toBeInTheDocument();
+    expect(within(card).queryByText(/Chỉ Sale dời được/)).not.toBeInTheDocument();
   });
 
   it("chỉ đọc hợp đồng (sales-contracts:READ — Kế toán / Sale chỉ xem) → thấy lịch nhưng KHÔNG có nút, có giải thích", async () => {
@@ -342,7 +343,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
       expect(
         within(card).queryByRole("button", { name: "Dời cửa sổ giao" }),
       ).not.toBeInTheDocument();
-      expect(within(card).getByText("Chỉ Sales dời được")).toBeInTheDocument();
+      expect(within(card).getByText("Chỉ Sale dời được")).toBeInTheDocument();
       vi.restoreAllMocks();
       document.body.innerHTML = "";
     }
@@ -352,7 +353,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     await renderSchedule(WF4_PERMISSION_SETS.warehouseManager);
     const card = await panel();
     expect(within(card).queryByRole("button", { name: "Dời cửa sổ giao" })).not.toBeInTheDocument();
-    expect(within(card).getByText("Chỉ Sales dời được")).toBeInTheDocument();
+    expect(within(card).getByText("Chỉ Sale dời được")).toBeInTheDocument();
   });
 
   it("không có sales-order-delivery-batches:READ (kể cả khi đọc được hợp đồng) → không hiện panel và KHÔNG gọi API lịch giao", async () => {

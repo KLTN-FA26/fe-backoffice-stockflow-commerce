@@ -97,7 +97,7 @@ function Form({
   return (
     <FormDialogBody
       title="Thuộc tính mô tả"
-      description="Sản phẩm có những thông số nào (chất liệu, định lượng giấy…). Giá trị nhập ở trang chi tiết từng quy cách. Một thuộc tính không thể vừa là trục vừa là thuộc tính mô tả; gỡ thuộc tính thì giá trị của nó ở mọi quy cách cũng mất."
+      description="Thuộc tính đã là trục thì không chọn được ở đây. Gỡ một thuộc tính thì giá trị đã nhập của nó cũng mất."
       submitLabel="Lưu danh sách"
       canSubmit
       isPending={save.isPending}

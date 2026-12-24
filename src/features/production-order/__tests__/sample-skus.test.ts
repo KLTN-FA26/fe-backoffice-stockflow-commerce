@@ -13,7 +13,13 @@ import {
 import { sampleRoundsDto } from "../sample-schemas";
 import { isLongWait, sampleQueueAction } from "../sample-queue-selectors";
 import { sampleQueueItemDto } from "../sample-queue-schemas";
-import { lineIdsForFiles, roundMediaGroups, sampleNextStep, uploadableSkus } from "../sample-skus";
+import {
+  lineIdsForFiles,
+  roundMediaGroups,
+  sampleNextStep,
+  uploadableSkus,
+  waitingRoundCoversAll,
+} from "../sample-skus";
 
 const K = SAMPLE_SKU_LABELS;
 const Q = SAMPLE_QUEUE_LABELS;
@@ -98,11 +104,27 @@ describe("roundMediaGroups + sampleNextStep", () => {
 
   it.each([
     [[skuLine(0, "NOT_SHOWN"), skuLine(1, "NOT_SHOWN")], K.nextFirst(2)],
-    [[skuLine(0, "APPROVED", 1), skuLine(1, "PENDING")], K.nextWaiting(1)],
     [[skuLine(0, "APPROVED", 1), skuLine(1, "REPRINT_REQUESTED")], K.nextReprint(2, 1)],
     [[skuLine(0, "APPROVED", 1), skuLine(1, "APPROVED", 2)], K.nextDone],
   ])("%j → câu việc tiếp theo", (lines, text) => {
     expect(sampleNextStep({ lines, rounds: [sampleRound()] })).toBe(text);
+  });
+
+  it("đang chờ khách → không có câu việc tiếp theo: vòng đang chờ đã ghi", () => {
+    const lines = [skuLine(0, "APPROVED", 1), skuLine(1, "PENDING")];
+    expect(sampleNextStep({ lines, rounds: [sampleRound()] })).toBeNull();
+  });
+
+  it("vòng đang chờ gồm mọi SKU → tóm tắt thừa; chỉ vài SKU hoặc đã trả lời → vẫn cần tóm tắt", () => {
+    const lines = [skuLine(0, "PENDING"), skuLine(1, "PENDING")];
+    const skus = SKU_LINES.map((line) => ({ ...line, media: [] }));
+    const covers = (round: Parameters<typeof sampleRound>[0]) =>
+      waitingRoundCoversAll({ lines, rounds: [sampleRound(round)] });
+    expect(covers({ skus })).toBe(true);
+    expect(covers({ skus: skus.slice(1) })).toBe(false);
+    expect(covers({ skus, result: "APPROVED" })).toBe(false);
+    expect(waitingRoundCoversAll({ lines, rounds: [] })).toBe(false);
+    expect(waitingRoundCoversAll(sampleRounds())).toBe(false);
   });
 
   it("BE cũ không có lines → không nói gì; trạng thái lạ của BE mới không làm hỏng parse", () => {

@@ -153,7 +153,7 @@ describe("FollowUpsList — cờ và quyền", () => {
   it("có quyền xem đơn sản xuất → menu dòng chỉ có 'Xem đơn', không còn soạn tin", async () => {
     setup();
     await openMenu(LATE_CODE);
-    expect(screen.getByRole("link", { name: "Xem đơn" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở đơn" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Soạn/ })).not.toBeInTheDocument();
   });
 
@@ -180,7 +180,7 @@ describe("FollowUpsList — lọc header và menu", () => {
   it("'Xem đơn' khoá khi href không phải trang back office", async () => {
     setup();
     await openMenu(SOON_CODE);
-    expect(screen.getByRole("button", { name: /Xem đơn/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Mở đơn/ })).toBeDisabled();
   });
 });
 

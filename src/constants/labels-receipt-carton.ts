@@ -64,7 +64,8 @@ export const RECEIPT_CARTON_LABELS = {
   vsNominal: (diff: number) => (diff === 0 ? "đủ" : diff > 0 ? `dư ${diff}` : `thiếu ${-diff}`),
   summary: (cartons: number, units: number, loose: number) =>
     `${cartons} thùng · ${units} đơn vị · hàng lẻ ${loose}`,
-  cellSummary: (cartons: number, loose: number) => `${cartons} thùng · lẻ ${loose}`,
+  cellSummary: (cartons: number, loose: number) =>
+    loose > 0 ? `${cartons} thùng · lẻ ${loose}` : `${cartons} thùng`,
   lockedHint:
     "Sau khi lưu, các thùng được cấp LPN và dòng này giữ nguyên dòng PO và số lô — muốn sửa lô phải huỷ phiếu và đếm lại. Kiểm tra lô trước khi in nhãn.",
   lotLocked: "Dòng đã có thùng — không đổi được số lô",
@@ -78,8 +79,6 @@ export const RECEIPT_CARTON_LABELS = {
   // Bảng dòng nhận + panel thùng của dòng
   column: "Thùng / Lẻ",
   openCartons: (sku: string) => `Xem thùng của ${sku}`,
-  panelSubtitle: (cartons: number, loose: number, unit: string | null) =>
-    `${cartons} thùng · lẻ ${loose}${unit ? ` · đơn vị ${unit}` : ""}`,
   headers: {
     lpn: "LPN",
     countedAt: "Đếm lúc",
@@ -98,13 +97,11 @@ export const RECEIPT_CARTON_LABELS = {
 /** Dialog in nhãn thùng (BE trả PDF — xem trước rồi in / tải xuống). */
 export const CARTON_PRINT_LABELS = {
   title: "In nhãn thùng",
-  lineDescription: (count: number) =>
-    `Nhãn cho ${count} thùng còn hiệu lực của dòng: LPN (chữ, QR, Code 128), SKU và SL đếm được / danh nghĩa.`,
+  lineDescription: (count: number) => `${count} thùng của dòng`,
   reprintDescription: (lpns: string) => `In lại nhãn: ${lpns}`,
   // Nút ở đầu trang phiếu nhận: in nhãn mọi thùng còn hiệu lực của cả phiếu
   receiptAction: "In nhãn LPN",
-  receiptDescription: (count: number) =>
-    `Nhãn cho ${count} thùng còn hiệu lực của phiếu: LPN (chữ, QR, Code 128), SKU và SL đếm được / danh nghĩa.`,
+  receiptDescription: (count: number) => `${count} thùng của phiếu`,
   format: "Khổ nhãn",
   generate: "Tạo file in",
   regenerate: "Tạo lại",

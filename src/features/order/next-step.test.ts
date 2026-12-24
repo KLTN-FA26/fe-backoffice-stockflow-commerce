@@ -207,7 +207,7 @@ describe("L2 — nút Xuất kho chỉ bật khi BE nói xuất được", () =>
     expect(
       stepFor("warehouse", "Confirmed", readiness({ reason: "SOMETHING_NEW" }))?.action,
     ).toMatchObject({
-      reason: "Máy chủ báo chưa xuất kho được lúc này.",
+      reason: "Lúc này chưa xuất kho được.",
     });
   });
 

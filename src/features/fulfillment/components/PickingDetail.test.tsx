@@ -98,7 +98,9 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
       }),
     );
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/picking-completion`, undefined));
-    expect(await screen.findByText(/không còn thao tác lấy hàng/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull(),
+    );
   });
 
   it("còn dòng chưa lấy → không có nút Hoàn tất; tiến độ ở bảng, không lặp thẻ trạng thái", async () => {
@@ -106,9 +108,7 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
       lines: linesWith(["PICKED", "OPEN", "OPEN"]),
     });
     expect(await screen.findByText(L.progress(1, 3))).toBeInTheDocument();
-    expect(screen.queryByText(L.openLeft(2))).toBeNull();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
-    expect(screen.queryByText(L.allPicked)).toBeNull();
   });
 
   it("không tải được dòng lấy hàng → báo lỗi tải ở bảng, không có Hoàn tất (không phải 'chỉ xem')", async () => {
@@ -164,7 +164,6 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     renderDetail(IDENTITIES.warehouseStaff, apiTask({ pickStatus: "PICKING" }), {
       lines: linesWith(["PUT_BACK", "PUT_BACK", "PICKED"]),
     });
-    expect(await screen.findByText(L.allPicked)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: action.completePicking })).toBeInTheDocument();
   });
 
@@ -174,13 +173,14 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     });
     expect(await screen.findByText(L.onHoldForShort(1))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: action.completePicking })).toBeNull();
-    expect(screen.queryByText(L.allPicked)).toBeNull();
   });
 
-  it("quản lý kho không được gán, task Pending: Gán lại + Bắt đầu lấy hàng làm thay (BE requireWorker)", async () => {
+  it("quản lý kho không được gán, task Pending: Bắt đầu lấy hàng làm thay (BE requireWorker), Gán lại trong ▾", async () => {
+    const user = userEvent.setup();
     renderDetail(IDENTITIES.warehouseManager, apiTask({ assignedUserId: OTHER_PICKER_ID }));
+    expect(await screen.findByRole("button", { name: action.startPicking })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: L.taskMenu }));
     expect(await screen.findByRole("button", { name: action.assign })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: action.startPicking })).toBeInTheDocument();
   });
 
   it("quản lý kho không được gán, task đang lấy hàng → chọn thùng được, hộp quét có Báo thiếu thùng, làm thay NV được gán", async () => {
@@ -193,7 +193,6 @@ describe("PickingDetail — action-gating theo trạng thái + quyền + vai tr�
     const dialog = await openStop(user, "HN-A01-01-01-A");
     expect(within(dialog).getByText(L.confirmTitle(1))).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: L.shortAction })).toBeInTheDocument();
-    expect(screen.queryByText(L.onlyAssignee)).toBeNull();
     expect(screen.queryByText(noActions.notAssignee)).toBeNull();
   });
 
@@ -657,7 +656,7 @@ describe("PickingDetail — xác nhận dòng lấy hàng chỉ bằng LPN của
     expect(await screen.findByText(L.progress(0, 3))).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: `Chọn ${PICK_LINE_1}` })).toBeNull();
     expect(screen.queryByRole("button", { name: L.startPick(0) })).toBeNull();
-    expect(screen.getByText(L.onlyAssignee)).toBeInTheDocument();
+    expect(screen.getByText(noActions.notAssignee)).toBeInTheDocument();
   });
 });
 

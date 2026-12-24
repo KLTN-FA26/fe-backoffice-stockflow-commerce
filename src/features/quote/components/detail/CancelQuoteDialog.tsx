@@ -23,8 +23,8 @@ export function CancelQuoteDialog({
   const cancel = useCancelQuote();
   const accepted = quote.status === "ACCEPTED";
   const acceptedDescription = quote.legacy
-    ? "Báo giá cũ (lập trước khi báo giá theo thùng SKU của khách) không tạo đơn được. Ghi lý do; lập báo giá mới theo SKU của khách nếu khách vẫn muốn mua."
-    : "Chỉ huỷ được khi có SKU trên báo giá không còn bán được (ngừng bán, bị khoá, hoặc quy cách gốc bị khoá) hoặc khách không còn hoạt động (hệ thống kiểm lại). Ghi lý do; lập báo giá mới nếu khách vẫn muốn mua.";
+    ? "Báo giá cũ này không tạo đơn được. Khách vẫn muốn mua thì lập báo giá mới theo SKU của khách."
+    : "Chỉ huỷ được khi có SKU không còn bán hoặc khách ngừng hoạt động. Khách vẫn muốn mua thì lập báo giá mới.";
   return (
     <ConfirmDialog
       open={open}
@@ -33,7 +33,7 @@ export function CancelQuoteDialog({
       description={
         accepted
           ? acceptedDescription
-          : "Báo giá bị huỷ không thể khôi phục. Nếu nháp này lập từ yêu cầu báo giá của khách, huỷ sẽ đóng yêu cầu đó. Chỉ sai giá hay số thùng thì sửa nháp thay vì huỷ."
+          : "Huỷ rồi không khôi phục được, yêu cầu báo giá của khách nếu có cũng bị đóng. Chỉ sai giá hay số thùng thì sửa nháp."
       }
       confirmLabel="Huỷ báo giá"
       requireReason

@@ -62,7 +62,8 @@ const kept = () =>
   });
 
 const card = async () =>
-  (await screen.findByRole("heading", { name: "Hàng giữ hộ khách" })).parentElement as HTMLElement;
+  (await screen.findByRole("heading", { name: "Hàng giữ hộ khách" })).parentElement
+    ?.parentElement as HTMLElement;
 
 describe("custody notes (WF-05 Q-11)", () => {
   it("lists what is kept apart from the claim photos, even on a resolved return", async () => {
@@ -72,7 +73,7 @@ describe("custody notes (WF-05 Q-11)", () => {
     expect(within(custody).getByText("SKU-OTHER")).toBeInTheDocument();
     expect(within(custody).getByText("Khách nhờ gửi trả")).toBeInTheDocument();
     // the accountant reads, does not record
-    expect(within(custody).queryByRole("button", { name: /Ghi biên nhận/ })).toBeNull();
+    expect(within(custody).queryByRole("button", { name: "Ghi hàng giữ hộ" })).toBeNull();
     // the claim card shows the claim photo only
     const claim = screen.getByRole("heading", { name: "Ảnh bằng chứng" })
       .parentElement as HTMLElement;
@@ -92,6 +93,8 @@ describe("custody notes (WF-05 Q-11)", () => {
     const user = userEvent.setup();
     renderReturnScreen(<ReturnDetail id="ret-1" />);
     const custody = await card();
+    // Việc hiếm gặp: mẫu nhập đóng sẵn
+    await user.click(within(custody).getByRole("button", { name: "Ghi hàng giữ hộ" }));
     await user.type(within(custody).getByLabelText(/Số lượng/), "2");
     await user.click(within(custody).getByRole("button", { name: /Ghi biên nhận/ }));
     expect(
@@ -130,6 +133,7 @@ describe("custody notes (WF-05 Q-11)", () => {
     const user = userEvent.setup();
     renderReturnScreen(<ReturnDetail id="ret-1" />);
     const custody = await card();
+    await user.click(within(custody).getByRole("button", { name: "Ghi hàng giữ hộ" }));
     await user.type(within(custody).getByLabelText(/^SKU/), "SKU-OTHER");
     await user.type(within(custody).getByLabelText(/Số lượng/), "1");
     await user.upload(within(custody).getByLabelText(/Ảnh hàng giữ hộ/), photo());

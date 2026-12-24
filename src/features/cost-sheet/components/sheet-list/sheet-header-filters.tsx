@@ -6,11 +6,7 @@ import { CUSTOMER_PERMISSIONS } from "@/constants";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { useCan } from "@/lib/auth/components/Can";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import {
-  ColumnFilterButton,
-  HeaderFilterPopover,
-  HeaderOptionFilter,
-} from "@/components/shared/ColumnHeaderFilter";
+import { HeaderFilterPopover, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +19,7 @@ import type { CostSheetFilters } from "./useCostSheetFilters";
 
 const L = COST_SHEET_LABELS;
 const F = L.filter;
-const STATE_OPTIONS = COST_SHEET_LIST_STATES.map((value) => ({
+export const STATE_OPTIONS = COST_SHEET_LIST_STATES.map((value) => ({
   value,
   label: COST_SHEET_STATE_LABELS[value],
 }));
@@ -44,6 +40,7 @@ function CustomerFilter({ filters }: { filters: CostSheetFilters }) {
           <CustomerPicker
             idPrefix="cost-sheet-filter"
             mode="filter"
+            labelHidden
             value={filters.customer}
             onChange={(id) => filters.set({ customer: id || null })}
           />
@@ -64,7 +61,7 @@ function ExpiringFilter({ filters }: { filters: CostSheetFilters }) {
       onClear={() => filters.set({ expiring: null })}
     >
       <div className="space-y-1 px-2 pt-1">
-        <Label htmlFor="cost-sheet-expiring" className="text-ink-secondary text-xs">
+        <Label htmlFor="cost-sheet-expiring" className="text-ink-secondary text-[0.8125rem]">
           {F.expiring}
         </Label>
         <Input
@@ -97,7 +94,7 @@ function LayerFilter({ filters }: { filters: CostSheetFilters }) {
             checked={filters.own}
             onCheckedChange={(checked) => filters.set({ own: checked === true ? true : null })}
           />
-          <Label htmlFor="cost-sheet-own" className="text-xs">
+          <Label htmlFor="cost-sheet-own" className="text-[0.8125rem]">
             {F.ownBand}
           </Label>
         </div>
@@ -110,7 +107,7 @@ function LayerFilter({ filters }: { filters: CostSheetFilters }) {
                 filters.set({ layer: checked === true ? option.value : null })
               }
             />
-            <Label htmlFor={`cost-sheet-layer-${option.value}`} className="text-xs">
+            <Label htmlFor={`cost-sheet-layer-${option.value}`} className="text-[0.8125rem]">
               {option.label}
             </Label>
           </div>
@@ -120,20 +117,12 @@ function LayerFilter({ filters }: { filters: CostSheetFilters }) {
   );
 }
 
-/** Header filters of every filterable column (backoffice-erp-ui §5), all sent to the BE. */
+/** Header filters of every filterable column but the SKU (the search box above), all sent to the BE. */
 export function costSheetHeaderFilters(
   filters: CostSheetFilters,
   typeOptions: readonly { value: string; label: string }[],
 ): Partial<Record<string, ReactNode>> {
   return {
-    sku: (
-      <ColumnFilterButton
-        label={L.col.sku}
-        value={filters.sku}
-        placeholder={F.sku}
-        onChange={(value) => filters.set({ sku: value || null })}
-      />
-    ),
     customer: <CustomerFilter filters={filters} />,
     productType: (
       <HeaderOptionFilter

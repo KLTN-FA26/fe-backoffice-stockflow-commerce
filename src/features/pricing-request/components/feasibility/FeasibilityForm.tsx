@@ -16,6 +16,7 @@ import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { FormField } from "@/components/shared/FormField";
 import { toast } from "@/components/shared/Toast";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { pricingErrorMessage } from "../../errors";
@@ -68,6 +69,7 @@ export function FeasibilityForm({ request }: { request: PricingRequest }) {
             placeholder={F.notePlaceholder}
             maxLength={PRICING_REQUEST_LIMITS.feasibilityNoteMax}
             onChange={(event) => setNote(event.target.value)}
+            className={FORM_TEXTAREA_CLASS}
           />
         </FormField>
       </DetailPanel>

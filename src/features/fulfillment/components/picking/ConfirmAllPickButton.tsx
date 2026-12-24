@@ -30,6 +30,7 @@ export function ConfirmAllPickButton({
     <div className="flex justify-end">
       <Button
         type="button"
+        variant="outline"
         className={TOOLBAR_ACTION_CLASS}
         disabled={running}
         onClick={() => setOpen(true)}

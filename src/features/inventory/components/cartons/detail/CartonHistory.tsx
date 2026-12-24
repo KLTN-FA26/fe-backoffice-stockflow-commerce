@@ -79,7 +79,7 @@ export function CartonHistory({ lpn }: { lpn: string }) {
             columns={COLUMNS}
             data={rows}
             rowKey={(m) => m.movementId}
-            caption={D.history}
+            label={D.history}
             pageSize={PAGE_SIZE.sm}
           />
         </div>

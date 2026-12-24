@@ -9,6 +9,7 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 import { todayIso } from "@/lib/date-range";
 import { formatDate, formatDayMonth } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { CELL } from "@/components/shared/column-helpers";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 
 import { remainderNoDueLabel } from "../installment-split";
@@ -44,13 +45,13 @@ export const INSTALLMENT_SORTABLE = new Set(["dueDate", "amount", "status"]);
  */
 export const INSTALLMENT_COLUMNS = [
   "contract",
+  "status",
   "customer",
   "installment",
   "dueDate",
   "amount",
   "reduced",
   "outstanding",
-  "status",
   "paid",
   "order",
   "milestone",
@@ -131,10 +132,21 @@ export function buildInstallmentColumns(
       ),
     },
     {
+      key: "status",
+      header: C.status,
+      sortable: true,
+      cell: (row) => <InstallmentStatusCell row={row} />,
+    },
+    {
       key: "customer",
       header: C.customer,
       cell: (row) => (
-        <CustomerName id={row.customerId} name={row.customerName} code={row.customerCode} />
+        <CustomerName
+          id={row.customerId}
+          name={row.customerName}
+          code={row.customerCode}
+          className={CELL.name}
+        />
       ),
     },
     {
@@ -152,7 +164,7 @@ export function buildInstallmentColumns(
             <InstallmentLabel installment={row} />
           </Link>
         ) : (
-          <span className="text-ink-primary">
+          <span className={CELL.name}>
             <InstallmentLabel installment={row} />
           </span>
         );
@@ -163,9 +175,8 @@ export function buildInstallmentColumns(
         return (
           <span className="flex flex-col gap-0.5">
             {name}
-            <span className="text-ink-secondary flex flex-wrap items-center gap-x-1 text-xs">
+            <span className="text-ink-secondary flex flex-col items-start gap-0.5 text-xs">
               {milestone && <span>{installmentMilestoneLabel(row)}</span>}
-              {milestone && batch && " · "}
               {batch && <span>{deliveryBatchLabel(row)}</span>}
               {gate && <HandoverGateBadge installment={row} />}
             </span>
@@ -219,12 +230,6 @@ export function buildInstallmentColumns(
       cell: (row) => <MoneyCell amount={row.outstanding} currency={row.currency} />,
     },
     {
-      key: "status",
-      header: C.status,
-      sortable: true,
-      cell: (row) => <InstallmentStatusCell row={row} />,
-    },
-    {
       key: "paid",
       header: C.paid,
       align: "right",
@@ -248,7 +253,7 @@ export function buildInstallmentColumns(
       key: "batch",
       header: C.batch,
       cell: (row) => (
-        <span className="text-ink-secondary">
+        <span className="text-ink-secondary inline-flex items-center gap-2">
           {deliveryBatchLabel(row)}
           <HandoverGateBadge installment={row} />
         </span>
@@ -264,8 +269,14 @@ export function buildInstallmentColumns(
       className: "w-20",
       cell: actions,
     });
-  return moneyTableColumns(
-    columns.filter((column) => !omit.some((key) => key === column.key)),
-    { contract: "code", dueDate: "date", order: "code", batch: "status" },
-  );
+  const shown = columns.filter((column) => !omit.some((key) => key === column.key));
+  // Trang chỉ một đơn không có cột hợp đồng: "Đợt" là cột định danh, trạng thái đứng ngay sau nó
+  const status = shown.findIndex((column) => column.key === "status");
+  if (status === 0) shown.splice(1, 0, ...shown.splice(0, 1));
+  return moneyTableColumns(shown, {
+    contract: "code",
+    dueDate: "date",
+    order: "code",
+    batch: "status",
+  });
 }

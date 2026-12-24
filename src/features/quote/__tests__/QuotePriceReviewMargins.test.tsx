@@ -195,8 +195,8 @@ describe("the review panel", () => {
     expect(screen.queryByRole("table", { name: "Giá vốn và biên theo bậc" })).toBeNull();
     expect(screen.queryByText("Biên")).toBeNull();
     expect(marginCalls(api)).toBe(0);
-    // The strip says by when the manager should answer, overdue
-    expect(screen.getByText(/^Hạn \d/)).toBeVisible();
+    // By when the manager should answer is a fact of the submission, not a second strip
+    expect(screen.getByText("Hạn duyệt")).toBeVisible();
   });
 
   it("a 403 on the margins reads as a reader without margins: the plain table, no error, no empty cost column", async () => {
@@ -228,14 +228,14 @@ describe("the review panel", () => {
 });
 
 describe("approving", () => {
-  it("below cost: the reason is required; 'Sales đọc được' needs a note; the body is the BE's", async () => {
+  it("below cost: the reason is required; 'Sale đọc được' needs a note; the body is the BE's", async () => {
     const api = renderDetail("SALES_MANAGER", PENDING, {
       post: { [`${detailUrl}/price-approval`]: () => ({ ...PENDING, status: "SENT", version: 3 }) },
     });
     await screen.findByRole("table", { name: "Giá vốn và biên theo bậc" });
     const dialog = await openApprove();
     const confirm = within(dialog).getByRole("button", { name: "Duyệt giá" });
-    const toSales = within(dialog).getByRole("checkbox", { name: "Sales đọc được" });
+    const toSales = within(dialog).getByRole("checkbox", { name: "Sale đọc được" });
     expect(within(dialog).getByText("Dưới giá vốn")).toBeVisible();
     expect(confirm).toBeDisabled();
     expect(toSales).toBeDisabled();

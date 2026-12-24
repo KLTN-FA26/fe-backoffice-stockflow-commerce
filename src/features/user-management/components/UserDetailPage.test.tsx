@@ -36,10 +36,11 @@ function setup(
 describe("UserDetailPage — gating by permission codes", () => {
   it("READ only → profile is read-only and no action buttons exist", async () => {
     setup({}, PERMISSION_SETS.readOnly);
-    expect(
-      await screen.findByRole("heading", { level: 2, name: "Nguyễn Thị Lan" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Nguyễn Thị Lan" })).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", { level: 1, name: "Nguyễn Thị Lan" });
+    // Tên lớn, trạng thái ngay dưới; trạng thái không lặp lại trong thẻ thông tin
+    expect(within(heading.parentElement!).getByText("Đang dùng")).toBeInTheDocument();
+    expect(screen.getAllByText("Đang dùng")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: "Thông tin chung" })).toBeInTheDocument();
     expect(screen.getByLabelText("Họ tên")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Khoá tài khoản" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Đặt lại mật khẩu" })).not.toBeInTheDocument();
@@ -234,7 +235,7 @@ describe("UserDetailPage — password reset", () => {
     );
     await waitFor(() => expect(api.of("post", `${url}/password-reset`)[0]?.body).toEqual({}));
     expect(await screen.findByText("Reset3dPass9")).toBeInTheDocument();
-    expect(screen.getByText(/đăng xuất 2 phiên đang mở/)).toBeInTheDocument();
+    expect(screen.getByText(/đăng xuất 2 phiên/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Đã lưu lại, đóng" }));
     await waitFor(() => expect(screen.queryByText("Reset3dPass9")).not.toBeInTheDocument());
   });
@@ -292,7 +293,7 @@ describe("UserDetailPage — password reset", () => {
         newPassword: "Abcdefghi1",
       }),
     );
-    expect(screen.queryByText(/hệ thống sẽ không hiển thị lại/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/hệ thống không hiện lại/)).not.toBeInTheDocument();
   });
 });
 
@@ -346,9 +347,9 @@ describe("UserDetailPage — roles and warehouses", () => {
     expect(await dialog.findByRole("alert")).toHaveTextContent(/ít nhất một quản trị viên/);
   });
 
-  it("without roles READ it lists role codes, can remove but cannot assign", async () => {
+  it("without roles READ it reads the names from the codes, can remove but cannot assign", async () => {
     setup({}, PERMISSION_SETS.noRolesRead);
-    expect(await screen.findByText("ROLE_A")).toBeInTheDocument();
+    expect(await screen.findByText("Role a")).toBeInTheDocument();
     expect(screen.getByText(/chỉ gỡ được vai trò, chưa gán thêm được/)).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Chọn vai trò để gán" })).not.toBeInTheDocument();
   });

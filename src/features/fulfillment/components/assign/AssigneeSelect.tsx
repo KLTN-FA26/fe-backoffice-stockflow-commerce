@@ -7,6 +7,7 @@ import { UI_LABELS } from "@/constants";
 import { useAssignees } from "@/features/fulfillment/queries";
 import { assigneeName } from "@/features/fulfillment/reference-api";
 import { Alert } from "@/components/shared/Alert";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export function AssigneeSelect({
   const options = users.data ?? [];
   return (
     <div>
-      <Label htmlFor="task-assignee" className="text-[0.8125rem]">
+      <Label htmlFor="task-assignee" className={FIELD_LABEL_CLASS}>
         {fulfillment.field.assignee}
       </Label>
       <Select value={value} onValueChange={onChange} disabled={!warehouseId || users.isPending}>

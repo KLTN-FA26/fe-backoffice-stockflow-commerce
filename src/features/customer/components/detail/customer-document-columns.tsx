@@ -7,6 +7,7 @@ import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { CUSTOMER_DOCUMENTS_COPY as L } from "./documents-copy";
 
@@ -15,7 +16,6 @@ import type { CustomerOrderRow, CustomerQuoteRow } from "@/features/customer/typ
 
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums";
 const LINK = `text-accent-text font-medium hover:underline ${MONO}`;
-const MUTED = "text-ink-secondary text-[0.8125rem] tabular-nums";
 const DASH = <span className="text-ink-tertiary">—</span>;
 
 const lookup = (table: Readonly<Record<string, string>>, key: string) => table[key];
@@ -62,13 +62,17 @@ export const QUOTE_COLUMNS: ColumnDef<CustomerQuoteRow>[] = [
     align: "right",
     className: "min-w-32",
     cell: (row) =>
-      row.total != null ? <span className={MONO}>{formatMoney(row.total, "VND")}</span> : DASH,
+      row.total != null ? (
+        <span className={CELL.number}>{formatMoney(row.total, "VND")}</span>
+      ) : (
+        DASH
+      ),
   },
   {
     key: "validUntil",
     header: L.quotes.validUntil,
     cell: (row) =>
-      row.validUntil ? <span className={MUTED}>{formatDate(row.validUntil)}</span> : DASH,
+      row.validUntil ? <span className={CELL.date}>{formatDate(row.validUntil)}</span> : DASH,
   },
   {
     key: "order",
@@ -86,7 +90,7 @@ export const QUOTE_COLUMNS: ColumnDef<CustomerQuoteRow>[] = [
     key: "createdAt",
     header: L.quotes.createdAt,
     align: "right",
-    cell: (row) => <span className={MUTED}>{formatDate(row.createdAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDate(row.createdAt)}</span>,
   },
 ];
 
@@ -118,7 +122,7 @@ export const ORDER_COLUMNS: ColumnDef<CustomerOrderRow>[] = [
     className: "min-w-32",
     cell: (row) =>
       row.totalAmount != null ? (
-        <span className={MONO}>{formatMoney(row.totalAmount, row.currency ?? "VND")}</span>
+        <span className={CELL.number}>{formatMoney(row.totalAmount, row.currency ?? "VND")}</span>
       ) : (
         DASH
       ),
@@ -128,6 +132,6 @@ export const ORDER_COLUMNS: ColumnDef<CustomerOrderRow>[] = [
     header: L.orders.placedAt,
     align: "right",
     cell: (row) =>
-      row.placedAt ? <span className={MUTED}>{formatDate(row.placedAt)}</span> : DASH,
+      row.placedAt ? <span className={CELL.date}>{formatDate(row.placedAt)}</span> : DASH,
   },
 ];

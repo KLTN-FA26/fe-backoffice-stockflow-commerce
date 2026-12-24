@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import Link from "next/link";
 
 import { formatDate } from "@/lib/format/date";
 
@@ -9,10 +9,11 @@ import {
   HeaderOptionFilter,
   withHeaderFilters,
 } from "@/components/shared/ColumnHeaderFilter";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { CodeText } from "@/components/shared/CodeText";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { LOT_TRACE_LABELS } from "../labels";
-import { originText, receivingWarehouseText, unitsText } from "../selectors";
+import { lotDetailHref, originText, receivingWarehouseText, unitsText } from "../selectors";
 
 import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -22,7 +23,6 @@ import type { LotTraceFilterState } from "./useLotTraceFilters";
 const L = LOT_TRACE_LABELS;
 const C = L.columns;
 const F = L.filters;
-const NUM = "tabular-nums whitespace-nowrap";
 
 export const LOT_COLUMN_KEYS = [
   "lotNumber",
@@ -33,33 +33,47 @@ export const LOT_COLUMN_KEYS = [
   "received",
   "onHand",
   "held",
-  "actions",
 ] as const;
 export type LotColumn = (typeof LOT_COLUMN_KEYS)[number];
-/** Mã lô (mở chi tiết) và Thao tác luôn hiện (data-table-mode-a §4.2). */
-export const LOT_LOCKED_COLUMNS: readonly LotColumn[] = ["lotNumber", "actions"];
+/** Mã lô (mở chi tiết) luôn hiện (data-table-mode-a §4.2). */
+export const LOT_LOCKED_COLUMNS: readonly LotColumn[] = ["lotNumber"];
 export const LOT_COLUMN_LABELS: Record<LotColumn, string> = C;
 
-/** Cột danh sách lô (§E10). Bấm dòng hoặc ⋯ → chi tiết lô. */
-function lotColumns(open: (lot: Lot) => void): (ColumnDef<Lot> & { key: LotColumn })[] {
+/** Cột danh sách lô (§E10). Bấm mã lô hoặc dòng → chi tiết lô. */
+function lotColumns(
+  warehouseId: string | null | undefined,
+): (ColumnDef<Lot> & { key: LotColumn })[] {
   return [
     {
       key: "lotNumber",
       header: C.lotNumber,
-      cell: (lot) => <span className="font-mono whitespace-nowrap">{lot.lotNumber ?? "—"}</span>,
+      cell: (lot) => (
+        <Link
+          href={lotDetailHref(lot.lotId, warehouseId)}
+          aria-label={L.openLot(lot.lotNumber ?? lot.sku)}
+          className={`${CELL.code} hover:underline`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {lot.lotNumber ?? "—"}
+        </Link>
+      ),
     },
     {
       key: "sku",
       header: C.sku,
       // A long SKU wraps after a hyphen only; origin and warehouse wrap too, so real values fit 1160px at 1440
       className: "min-w-28 whitespace-normal",
-      cell: (lot) => <span className="block max-w-44 font-mono break-words">{lot.sku}</span>,
+      cell: (lot) => <span className={`${CELL.sku} block max-w-44 break-words`}>{lot.sku}</span>,
     },
     {
       key: "origin",
       header: C.origin,
       className: "min-w-32 whitespace-normal",
-      cell: (lot) => originText(lot),
+      cell: (lot) => (
+        <span className={CELL.text}>
+          <CodeText>{originText(lot)}</CodeText>
+        </span>
+      ),
     },
     {
       key: "warehouse",
@@ -71,35 +85,29 @@ function lotColumns(open: (lot: Lot) => void): (ColumnDef<Lot> & { key: LotColum
       key: "receivedAt",
       header: C.receivedAt,
       cell: (lot) => (
-        <span className={NUM}>{lot.receivedAt ? formatDate(lot.receivedAt) : "—"}</span>
+        <span className={CELL.date}>{lot.receivedAt ? formatDate(lot.receivedAt) : "—"}</span>
       ),
     },
     {
       key: "received",
       header: C.received,
       align: "right",
-      cell: (lot) => <span className={NUM}>{unitsText(lot.receivedQuantity)}</span>,
+      cell: (lot) => (
+        <span className={`${CELL.name} tabular-nums`}>{unitsText(lot.receivedQuantity)}</span>
+      ),
     },
     {
       key: "onHand",
       header: C.onHand,
       align: "right",
       wrapHeader: true,
-      cell: (lot) => <span className={NUM}>{unitsText(lot.onHand)}</span>,
+      cell: (lot) => <span className={`${CELL.name} tabular-nums`}>{unitsText(lot.onHand)}</span>,
     },
     {
       key: "held",
       header: C.held,
       align: "right",
-      cell: (lot) => <span className={NUM}>{unitsText(lot.held)}</span>,
-    },
-    // Một nút "⋯" (backoffice-erp-ui A6) — chỉ xem chi tiết
-    {
-      ...rowActionsColumn<Lot>((lot) => ({
-        label: L.rowActions(lot.lotNumber ?? lot.sku),
-        actions: [{ label: L.viewDetail, icon: Eye, onSelect: () => open(lot) }],
-      })),
-      key: "actions",
+      cell: (lot) => <span className={`${CELL.name} tabular-nums`}>{unitsText(lot.held)}</span>,
     },
   ];
 }
@@ -112,15 +120,13 @@ export function buildLotColumns({
   visible,
   s,
   warehouses,
-  open,
 }: {
   visible: readonly LotColumn[];
   s: LotTraceFilterState;
   warehouses: HeaderFilterOption[];
-  open: (lot: Lot) => void;
 }): ColumnDef<Lot>[] {
   return withHeaderFilters(
-    lotColumns(open).filter((c) => visible.includes(c.key)),
+    lotColumns(s.params.warehouseId).filter((c) => visible.includes(c.key)),
     {
       sku: (
         <ColumnFilterButton

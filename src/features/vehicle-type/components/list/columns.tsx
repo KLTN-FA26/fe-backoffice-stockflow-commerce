@@ -74,6 +74,7 @@ export function buildVehicleTypeColumns(h: VehicleTypeColumnHandlers): ColumnDef
   const columns: ColumnDef<VehicleType>[] = [
     codeCell<VehicleType>(C.CODE, col.code, (row) => row.code),
     textCell<VehicleType>(C.NAME, col.name, (row) => row.name, { color: "primary" }),
+    { key: C.STATUS, header: col.status, cell: (row) => <StatusCell status={row.status} /> },
     textCell<VehicleType>(C.KIND, col.kind, (row) => VEHICLE_TYPE_KIND_LABELS[row.kind]),
     {
       key: C.INNER_SIZE,
@@ -104,7 +105,6 @@ export function buildVehicleTypeColumns(h: VehicleTypeColumnHandlers): ColumnDef
       align: "right",
       cell: (row) => <span className={CELL.number}>{formatNumber(row.gussetMm)}</span>,
     },
-    { key: C.STATUS, header: col.status, cell: (row) => <StatusCell status={row.status} /> },
     {
       key: C.ACTIONS,
       header: col.actions,

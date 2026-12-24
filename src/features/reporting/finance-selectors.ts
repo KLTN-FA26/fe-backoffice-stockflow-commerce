@@ -107,21 +107,30 @@ export function customerDebtHref(customerId: string): string {
 export const PERIOD_KEYS = Object.values(FINANCE_PERIOD_URL_KEYS);
 
 export interface AgingRow {
-  readonly key: FinanceAgingKey;
+  /** `signingOverdue`: đợt trả khi ký đã quá hạn, đứng ngoài năm nhóm tuổi nợ của BE. */
+  readonly key: FinanceAgingKey | "signingOverdue";
   readonly set: FinanceInstallmentSet;
   readonly amount: number;
   /** Bề rộng thanh so với nhóm lớn nhất (0–100). */
   readonly percent: number;
 }
 
-/** Năm nhóm tuổi nợ theo thứ tự trong màn; thanh dài theo nhóm lớn nhất. */
-export function agingRows(aging: FinanceOverview["aging"]): AgingRow[] {
-  const max = Math.max(0, ...FINANCE_AGING_BUCKETS.map(({ key }) => aging[key]));
-  return FINANCE_AGING_BUCKETS.map(({ key, set }) => ({
+/**
+ * Năm nhóm tuổi nợ theo thứ tự trong màn; thanh dài theo nhóm lớn nhất. `signingOverdue` (đợt trả khi ký đã quá hạn) thành
+ * một dòng cuối khi có, để tổng "Quá hạn" của khách khớp với tuổi nợ.
+ */
+export function agingRows(aging: FinanceOverview["aging"], signingOverdue = 0): AgingRow[] {
+  const rows: Omit<AgingRow, "percent">[] = FINANCE_AGING_BUCKETS.map(({ key, set }) => ({
     key,
     set,
     amount: aging[key],
-    percent: max > 0 ? Math.round((aging[key] / max) * 100) : 0,
+  }));
+  if (signingOverdue > 0)
+    rows.push({ key: "signingOverdue", set: "OVERDUE", amount: signingOverdue });
+  const max = Math.max(0, ...rows.map((row) => row.amount));
+  return rows.map((row) => ({
+    ...row,
+    percent: max > 0 ? Math.round((row.amount / max) * 100) : 0,
   }));
 }
 

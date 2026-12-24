@@ -1,6 +1,7 @@
 /** Hàm thuần của hồ sơ tài xế — nhãn hiển thị và dòng nhật ký (không bao giờ hiện id — backoffice-erp-ui B17b). */
 
 import { DRIVER_STATUS_LABELS, DRIVER_STATUSES, UI_LABELS } from "@/constants";
+import { formatPhone } from "@/lib/format";
 
 import type { WarehouseOption } from "@/lib/references/warehouse-options";
 import type { Driver, DriverCandidate, DriverChange } from "./types";
@@ -63,7 +64,7 @@ export function driverChangeDetail(c: DriverChange): string {
   }
   return join(
     `${H.license} ${c.licenseClass}`,
-    c.phone,
+    formatPhone(c.phone),
     c.warehouseCode,
     statusLabel(c.status),
     c.note,
