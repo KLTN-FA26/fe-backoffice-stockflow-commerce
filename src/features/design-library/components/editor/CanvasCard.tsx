@@ -64,9 +64,11 @@ export function CanvasCard({ editor, ready }: { editor: TextEditorState; ready: 
           <Skeleton className="size-full" />
         )}
         {parts.length === 0 && (
-          <p className="text-ink-secondary pointer-events-none absolute inset-0 flex items-center justify-center text-sm">
-            {T.canvasEmpty}
-          </p>
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <p className="bg-bg-surface text-ink-secondary rounded-(--r-md) px-3 py-2 text-sm">
+              {T.canvasEmpty}
+            </p>
+          </div>
         )}
       </div>
       <p className="border-border-default text-ink-secondary border-t px-3 py-2 text-xs">

@@ -11,7 +11,7 @@ export function PartList({ editor }: { editor: TextEditorState }) {
   const { doc, selected, kit } = editor;
   if (doc.parts.length === 0) return null;
   return (
-    <ul aria-label={T.parts} className="max-h-44 space-y-0.5 overflow-y-auto">
+    <ul aria-label={T.parts} className="max-h-44 space-y-0.5 overflow-x-hidden overflow-y-auto">
       {[...doc.parts].reverse().map((part) => (
         <li key={part.id}>
           <button

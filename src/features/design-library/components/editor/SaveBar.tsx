@@ -37,7 +37,8 @@ export function SaveBar({ editor, save, ready, canSave, canShow }: SaveBarProps)
           <span className="tabular-nums">
             {T.summary(doc.parts.length, coloursOf(doc).length, fonts)}
           </span>
-          {problem && (
+          {/* Mẫu trống thì khung soạn đã nói, không báo lỗi ngay lúc mở trang */}
+          {problem && doc.parts.length > 0 && (
             <span role="alert" className="text-danger ml-2 font-medium">
               {problem}
             </span>

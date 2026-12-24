@@ -73,7 +73,7 @@ export function PartPanel({
           <SelectContent>
             {Object.entries(kit.fonts).map(([code, font]) => (
               <SelectItem key={code} value={code}>
-                {font.label}
+                <span style={{ fontFamily: font.family }}>{font.label}</span>
               </SelectItem>
             ))}
           </SelectContent>
