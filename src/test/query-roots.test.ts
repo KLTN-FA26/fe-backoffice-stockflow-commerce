@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bankLedgerKeys } from "@/features/bank-ledger/queries";
 import { chatKeys } from "@/features/chat/queries";
 import { costSheetKeys } from "@/features/cost-sheet/queries";
+import { designKeys } from "@/features/design-review/queries";
 import { customerKeys } from "@/features/customer/queries";
 import { projectQuoteRequestKeys } from "@/features/design-quote-request/queries";
 import { myOrderKeys } from "@/features/customer-order/queries";
@@ -11,6 +12,7 @@ import { stockKeys, stockReservationKeys } from "@/features/inventory/queries";
 import { marginPolicyKeys } from "@/features/margin-policy/queries";
 import { orderKeys } from "@/features/order/queries";
 import { installmentKeys, refundKeys } from "@/features/payment/queries";
+import { plateSetKeys } from "@/features/plate-set/queries";
 import { linePriceCheckKeys } from "@/features/quote/components/form/useLinePriceCheck";
 import { quoteKeys } from "@/features/quote/queries";
 
@@ -32,6 +34,8 @@ describe("QUERY_ROOTS match the owning features' key factories (cross-feature in
     ["bankLedger", bankLedgerKeys.all],
     ["costSheets", costSheetKeys.all],
     ["marginPolicy", marginPolicyKeys.all],
+    ["plateSets", plateSetKeys.all],
+    ["designs", designKeys.all],
   ] as const)("%s", (root, keys) => {
     expect(QUERY_ROOTS[root]).toEqual(keys);
   });

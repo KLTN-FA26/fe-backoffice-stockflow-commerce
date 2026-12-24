@@ -50,6 +50,8 @@ export const NAV_ITEM_LABELS = {
   pricingRequests: "Yêu cầu xin giá",
   pricingRoutes: "Xác nhận đáp ứng",
   marginPolicy: "Chính sách biên",
+  /** Bảng giá khuôn (23/12): QLKD đặt tiền một bản khuôn theo cách in. */
+  platePrices: "Bảng giá khuôn",
   plateSets: "Bộ khuôn",
   marginReport: "Báo cáo biên",
   /** VC-13: công tắc ghép đơn trên xe. */

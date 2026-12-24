@@ -13,6 +13,7 @@ import { ProductionOrderEditDialog } from "../edit/ProductionOrderEditDialog";
 import { ACTIONS } from "./action-specs";
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { ExpectedDateDialog } from "./ExpectedDateDialog";
+import { HandoverDialog } from "./HandoverDialog";
 
 import type { ProductionOrderActions } from "@/features/production-order/lifecycle";
 import type { ProductionOrder } from "@/features/production-order/types";
@@ -21,9 +22,10 @@ import type { ActionSpec, Dialog } from "./action-specs";
 const A = PRODUCTION_LABELS.actions;
 
 /**
- * Thao tác trên header đối tượng (backoffice-erp-ui B10): MỘT nút chính (gửi / ghi nhận nhận đơn / bắt đầu sản xuất,
- * hoặc "Lập phiếu nhập" khi đơn đang chờ hàng về), mọi việc khác trong menu "⋯" — huỷ / đóng chữ đỏ ở cuối. Nút đến từ
- * `productionOrderActions` (lifecycle), không rải if/else theo trạng thái. Terminal → không có nút nào (docs 17 §5.3).
+ * Thao tác trên header đối tượng (backoffice-erp-ui B10): MỘT nút chính (gửi / ghi nhận nhận đơn / bắt đầu sản xuất /
+ * bàn giao thùng đã in; với kho là "Lập phiếu nhập" khi còn thùng chưa bàn giao), mọi việc khác trong menu "⋯" — huỷ /
+ * đóng chữ đỏ ở cuối. Nút đến từ `productionOrderActions` (lifecycle), không rải if/else theo trạng thái. Terminal →
+ * không có nút nào (docs 17 §5.3).
  */
 export function ActionsCard({
   order,
@@ -34,7 +36,7 @@ export function ActionsCard({
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const can = usePermissionChecker();
-  // Nhận được hàng và còn thùng chưa nhập → lập phiếu nhập ngay từ đây, hộp mở sẵn với đơn này (S12-1).
+  // Nhận được hàng và còn thùng chưa bàn giao, chưa nhập → kho tự lập phiếu nhập từ đây, hộp mở sẵn với đơn này (S12-1).
   // UI-only — Backend phải re-check (docs 03 BR-01, BR-15; goods-receipts:CREATE)
   const canReceive =
     can(GOODS_RECEIPT_PERMISSIONS.create) &&
@@ -79,6 +81,7 @@ export function ActionsCard({
       {dialog?.kind === "date" && (
         <ExpectedDateDialog mode={dialog.mode} order={order} onClose={close} />
       )}
+      {dialog?.kind === "handover" && <HandoverDialog order={order} onClose={close} />}
       {dialog?.kind === "edit" && <ProductionOrderEditDialog order={order} onClose={close} />}
     </section>
   );

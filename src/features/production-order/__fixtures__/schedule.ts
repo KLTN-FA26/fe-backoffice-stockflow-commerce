@@ -1,6 +1,6 @@
 /** Fixture theo hợp đồng BE `ProductionSchedule` (`ProductionScheduleController`, docs 17 §4.12). */
 
-import { PRODUCER_ID } from "./production-order";
+import { WORKSHOP_ID } from "./production-order";
 
 import type {
   ProductionSchedule,
@@ -15,9 +15,9 @@ export function scheduledOrder(
     id: "po-1",
     code: "PRD-20261120-0001",
     status: "ACCEPTED",
-    producerId: PRODUCER_ID,
-    producerCode: "IN-MINHPHAT",
-    producerName: "In Minh Phát",
+    workshopId: WORKSHOP_ID,
+    workshopCode: "XUONG-01",
+    workshopName: "Xưởng In Minh Phát",
     salesOrderId: "so-1",
     orderNumber: "SO-2026-0042",
     deliveryBatchId: "batch-1",

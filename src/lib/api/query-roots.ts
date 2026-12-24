@@ -7,6 +7,7 @@
 import { BANK_LEDGER_QUERY_ROOT } from "@/constants/bank-ledger";
 import { INVENTORY_QUERY_KEYS } from "@/constants/inventory";
 import { MARGIN_POLICY_KEYS } from "@/constants/margin-policy";
+import { PLATE_SET_QUERY_ROOT } from "@/constants/plate-set";
 
 export const QUERY_ROOTS = {
   customers: ["customers"],
@@ -39,4 +40,8 @@ export const QUERY_ROOTS = {
   pricingRequests: ["pricing-requests"],
   /** = `marginPolicyKeys.all` (features/margin-policy) — a sheet's margin override is written to the policy's history. */
   marginPolicy: [MARGIN_POLICY_KEYS.root],
+  /** = `plateSetKeys.all` (features/plate-set) — a saved plate price fills in the sets that waited for one. */
+  plateSets: [PLATE_SET_QUERY_ROOT],
+  /** = `designKeys.all` (features/design-review) — a design's approval shows the price of one plate. */
+  designs: ["designs"],
 } as const satisfies Record<string, readonly [string]>;

@@ -4,6 +4,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { X } from "lucide-react";
 
 import { RECEIPT_COUNT_LABELS } from "@/constants";
+import { formatNumber } from "@/lib/format/number";
 import { countRowTotal } from "@/features/receipt/count-schemas";
 import { countResult } from "@/features/receipt/count-selectors";
 import { FormSelect } from "@/components/shared/FormSelect";
@@ -23,6 +24,7 @@ import type { AreaOption } from "@/lib/references/warehouse-layout";
 import type { ReceiptCountFormValues } from "@/features/receipt/types";
 
 const C = RECEIPT_COUNT_LABELS.count;
+const H = RECEIPT_COUNT_LABELS.handover;
 const MONO = "font-[family-name:var(--font-mono)]";
 
 /**
@@ -59,9 +61,13 @@ export function CountLineRow({
       </th>
       <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
         <div className="text-ink-primary font-medium">
-          {C.receivedOfOrdered(row.receivedCartons, row.orderedCartons)}
+          {row.handedOver
+            ? H.total(formatNumber(row.expectedCartons))
+            : C.receivedOfOrdered(row.receivedCartons, row.expectedCartons)}
         </div>
-        <div className="text-ink-tertiary text-xs">{C.openCartons(row.maxCartons)}</div>
+        {!row.handedOver && (
+          <div className="text-ink-tertiary text-xs">{C.openCartons(row.maxCartons)}</div>
+        )}
       </td>
       <td className="w-44 px-3 py-2">
         <Controller

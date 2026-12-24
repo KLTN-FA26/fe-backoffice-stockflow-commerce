@@ -12,7 +12,7 @@ import { CELL, dateCell, textCell } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
-import { historyChangeOf } from "../../selectors";
+import { historyChangeOf, historyNoteOf } from "../../selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PlateSetHistoryEntry, PlateSetUse } from "../../types";
@@ -34,7 +34,7 @@ const historyColumns: ColumnDef<HistoryRow>[] = [
     color: "primary",
   }),
   textCell<HistoryRow>("change", H.change, (row) => historyChangeOf(row) || DASH),
-  textCell<HistoryRow>("note", H.note, (row) => row.note ?? DASH, { lineClamp: true }),
+  textCell<HistoryRow>("note", H.note, (row) => historyNoteOf(row) ?? DASH, { lineClamp: true }),
   textCell<HistoryRow>("by", H.by, (row) => row.byName ?? DASH),
 ];
 
@@ -70,7 +70,7 @@ const empty = (text: string) => (
   <p className="text-ink-tertiary px-3 py-6 text-center text-[0.8125rem]">{text}</p>
 );
 
-/** Lệnh sản xuất đã in bằng bộ và lịch sử thay đổi — phần phụ, đóng sẵn lịch sử. */
+/** Đơn sản xuất đã in bằng bộ và lịch sử thay đổi — phần phụ, đóng sẵn lịch sử. */
 export function PlateSetRecords({
   history,
   uses,

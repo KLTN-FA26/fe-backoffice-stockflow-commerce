@@ -8,7 +8,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PLATE_SET_PERMISSIONS, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
+import {
+  PLATE_PRICE_PERMISSIONS,
+  PLATE_SET_PERMISSIONS,
+  QUOTE_PRICE_REVIEW_LABELS,
+} from "@/constants";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
@@ -87,7 +91,7 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(within(dialog).getByText("Báo giá BG-1: 2 bậc giá chưa có giá.")).toBeVisible();
     expect(within(dialog).getByText(`Dòng 1 · ${SKU} · 20 thùng: Chưa có giá vốn`)).toBeVisible();
     expect(
-      within(dialog).getByText(`Dòng 1 · ${SKU} · phí khuôn: Bộ khuôn chưa có giá khuôn`),
+      within(dialog).getByText(`Dòng 1 · ${SKU} · phí khuôn: Chưa có giá khuôn`),
     ).toBeVisible();
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(push).not.toHaveBeenCalled();
@@ -143,9 +147,9 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
 
   const RETIRED_NO_REMAKE_COST = RETIRED_NO_REMAKE_COST_CHECK;
 
-  it("phí khuôn chưa quyết được (bộ ngừng dùng, chưa có giá làm lại): nói đúng phí khuôn, không 'dòng chưa có giá vốn', không 'Đạt'", async () => {
+  it("phí khuôn chưa quyết được (bộ ngừng dùng, chưa ai quyết làm lại): nói đúng phí khuôn, không 'dòng chưa có giá vốn', không 'Đạt'", async () => {
     renderDetail({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST });
-    const reason = `Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`;
+    const reason = `Phí khuôn ${SKU}: Chờ quyết làm lại`;
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
     expect(screen.queryByText("Còn dòng chưa có giá vốn")).toBeNull();
     // The header fact "Giá": not "Đạt" beside a quote that cannot be sent (the line's own tag may still say its tier is
@@ -184,7 +188,7 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
 
   it("Sale không có quyền bộ khuôn: không có lối mở bộ khuôn", async () => {
     renderDetail({ ...READY, priceCheck: RETIRED_NO_REMAKE_COST });
-    await screen.findAllByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
+    await screen.findAllByText(`Phí khuôn ${SKU}: Chờ quyết làm lại`);
     expect(screen.queryByRole("link", { name: "Mở bộ khuôn" })).toBeNull();
   });
 
@@ -201,8 +205,38 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
       { extra: [PLATE_SET_PERMISSIONS.viewPage] },
     );
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_MANAGER");
-    await screen.findAllByText(`Phí khuôn ${SKU}: Bộ khuôn chưa có giá làm lại`);
+    await screen.findAllByText(`Phí khuôn ${SKU}: Chờ quyết làm lại`);
     const link = await screen.findByRole("link", { name: "Mở bộ khuôn" });
     expect(link).toHaveAttribute("href", `/admin/plate-sets?sku=${encodeURIComponent(SKU)}`);
+  });
+
+  const NO_PRICE = {
+    ...RETIRED_NO_REMAKE_COST,
+    plateFees: RETIRED_NO_REMAKE_COST.plateFees.map((fee) => ({
+      ...fee,
+      reason: "PLATE_COST_MISSING",
+      cause: "NEW_DESIGN",
+      plateStatus: "NOT_MADE",
+      totalPlates: 3,
+      makings: [{ plateSetId: "ps-1", cause: "NEW_DESIGN", plateCount: 3 }],
+    })),
+  };
+
+  it("chưa có giá trong bảng giá khuôn: lối tới bảng giá khuôn, kể cả Sale chỉ xem", async () => {
+    mockApi(
+      "SALES_STAFF",
+      {
+        get: {
+          [detailUrl]: () => ({ ...READY, priceCheck: NO_PRICE }),
+          [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+        },
+      },
+      { extra: [PLATE_PRICE_PERMISSIONS.viewPage] },
+    );
+    renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
+    const link = await screen.findByRole("link", { name: "Mở bảng giá khuôn" });
+    expect(link).toHaveAttribute("href", "/admin/plate-prices");
+    expect(screen.queryByRole("link", { name: "Mở bộ khuôn" })).toBeNull();
+    expect(screen.getByText("Làm mới 3 bản · Chưa có giá")).toBeVisible();
   });
 });

@@ -48,12 +48,9 @@ export function isReceivableProductionOrder(
   return !(SAMPLE_GATED.includes(order.status) && order.sampleApprovalRequired);
 }
 
-/** Thùng còn mở của cả đơn = Σ (đặt − đã nhận) — BE chỉ tính phiếu đã xác nhận vào `receivedCartons`. */
+/** Thùng kho còn tự lập phiếu nhận được của cả đơn: chưa nhận và chưa nằm trên phiếu bàn giao nào. */
 export function openCartonsOf(order: Pick<ProductionOrderRef, "lines">): number {
-  return order.lines.reduce(
-    (sum, line) => sum + Math.max(0, line.cartons - line.receivedCartons),
-    0,
-  );
+  return order.lines.reduce((sum, line) => sum + line.remainingCartons, 0);
 }
 
 export function orderedCartonsOf(order: Pick<ProductionOrderRef, "lines">): number {

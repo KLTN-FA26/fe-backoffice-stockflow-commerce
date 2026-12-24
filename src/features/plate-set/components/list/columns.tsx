@@ -12,6 +12,7 @@ import {
   EmptyCell,
   codeCell,
   dateCell,
+  stackCell,
   textCell,
 } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -33,6 +34,7 @@ export const PLATE_SET_COLUMN_KEYS = [
   "fee",
   "keepUntil",
   "units",
+  "unitPrice",
   "cost",
   "actions",
 ] as const;
@@ -52,7 +54,12 @@ export function buildPlateSetColumns(
   return [
     codeCell<PlateSet>("skus", col.skus, plateSetName, { onClick: onOpen }),
     textCell<PlateSet>("method", col.method, (row) => methodName(row.methodCode)),
-    textCell<PlateSet>("holder", col.holder, (row) => row.holderName ?? EMPTY_CELL),
+    stackCell<PlateSet>(
+      "holder",
+      col.holder,
+      (row) => row.holderWorkshopName ?? EMPTY_CELL,
+      (row) => row.holderWarehouseName,
+    ),
     {
       key: "status",
       header: col.status,
@@ -75,12 +82,25 @@ export function buildPlateSetColumns(
       ),
     },
     {
+      key: "unitPrice",
+      header: col.unitPrice,
+      align: "right",
+      cell: (row) =>
+        row.unitPrice == null ? (
+          <EmptyCell />
+        ) : (
+          <span className={CELL.number}>{formatVND(row.unitPrice)}</span>
+        ),
+    },
+    {
       key: "cost",
       header: col.cost,
       align: "right",
       cell: (row) =>
         row.cost == null ? (
-          <EmptyCell />
+          <span className="text-warning-ink text-[0.8125rem] whitespace-nowrap">
+            {L.detail.noCost}
+          </span>
         ) : (
           <span className={CELL.number}>{formatVND(row.cost)}</span>
         ),

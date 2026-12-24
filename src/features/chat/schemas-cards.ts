@@ -79,7 +79,7 @@ export const deliveryFailureCardPayloadSchema = z.object({
   updatedAt: text,
 });
 
-/** D11.4 `PRODUCTION_PROGRESS` (no producer, no cost: 17 BR-36). */
+/** D11.4 `PRODUCTION_PROGRESS` (no workshop, no cost: 17 BR-36). */
 export const productionCardPayloadSchema = z.object({
   productionOrderId: z.string(),
   orderId: z.string(),

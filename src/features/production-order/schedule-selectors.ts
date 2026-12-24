@@ -69,7 +69,7 @@ export function sortFlags(flags: readonly DelayFlag[]): DelayFlag[] {
  * các dòng đã tải (tối đa `limit`; bị cắt thì màn đã báo `truncated`).
  */
 export interface ScheduleTextFilters {
-  /** Tìm kiếm chính: mã Đơn sản xuất, đơn bán, đơn vị, kho, SKU. */
+  /** Tìm kiếm chính: mã Đơn sản xuất, đơn bán, xưởng, kho, SKU. */
   q: string;
   /** Search trong cột "Đơn sản xuất". */
   code: string;
@@ -95,8 +95,8 @@ export function filterScheduledOrders(
         filters.q,
         row.code,
         row.orderNumber,
-        row.producerCode,
-        row.producerName,
+        row.workshopCode,
+        row.workshopName,
         row.receivingWarehouseCode,
       ) &&
       matches(filters.code, row.code) &&

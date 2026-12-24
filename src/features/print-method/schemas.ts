@@ -45,7 +45,8 @@ export const printUsageSchema = z.object({
   variants: z.number().int(),
   designs: omittedOrNull(z.number().int()),
   pendingReviews: omittedOrNull(z.number().int()),
-  producers: omittedOrNull(z.number().int()),
+  /** Số kho có xưởng khai cách in này. */
+  warehouses: omittedOrNull(z.number().int()),
 });
 
 export const printMethodDtoSchema = z.object({

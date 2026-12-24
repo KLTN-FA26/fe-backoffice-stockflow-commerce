@@ -1,8 +1,9 @@
 "use client";
 
-import { CUSTOMER_PERMISSIONS, PRODUCER_PERMISSIONS } from "@/constants";
+import { CUSTOMER_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_EXPIRING_PRESETS, PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { PLATE_SET_DISPLAY_STATUS_LABELS, PLATE_SET_FILTER_STATUSES } from "@/constants/plate-set";
+import { workshopWithWarehouse } from "@/lib/references/workshop-options";
 
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { HeaderFilterPopover, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
@@ -10,6 +11,7 @@ import { HeaderFilterPopover, HeaderOptionFilter } from "@/components/shared/Col
 import type { PlateSetDisplayStatus } from "@/constants/plate-set";
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
+import type { WorkshopRef } from "@/lib/references/workshop-options";
 import type { PlateSetListState } from "./usePlateSetListState";
 
 const F = PLATE_SET_LABELS.filter;
@@ -28,13 +30,13 @@ export const isPlateSetStatus = (value: string | null): value is PlateSetDisplay
   PLATE_SET_FILTER_STATUSES.some((status) => status === value);
 
 /**
- * Lọc trên header cột (backoffice-erp-ui A5): trạng thái, nơi giữ (cần `sales-producers:READ` để có danh sách nhà in),
+ * Lọc trên header cột (backoffice-erp-ui A5): trạng thái, nơi giữ (cần `workshops:READ` để có danh sách xưởng),
  * khách (cần `customer-customers:READ`), sắp hết hạn. Tham số đến từ link vẫn có chip để bỏ.
  */
 export function plateSetHeaderFilters(
   s: PlateSetListState,
   can: (code: PermissionCode) => boolean,
-  producers: readonly { id: string; name: string }[],
+  workshops: readonly WorkshopRef[],
 ): Partial<Record<string, ReactNode>> {
   const common = {
     searchPlaceholder: PLATE_SET_LABELS.optionSearch,
@@ -50,12 +52,15 @@ export function plateSetHeaderFilters(
         onChange={(next) => s.setStatus(isPlateSetStatus(next) ? next : null)}
       />
     ),
-    holder: can(PRODUCER_PERMISSIONS.read) && (
+    holder: can(WORKSHOP_PERMISSIONS.read) && (
       <HeaderOptionFilter
         {...common}
         label={F.holder}
         value={s.holderId || null}
-        options={producers.map((producer) => ({ value: producer.id, label: producer.name }))}
+        options={workshops.map((workshop) => ({
+          value: workshop.id,
+          label: workshopWithWarehouse(workshop),
+        }))}
         onChange={(next) => s.setHolderId(next ?? "")}
       />
     ),

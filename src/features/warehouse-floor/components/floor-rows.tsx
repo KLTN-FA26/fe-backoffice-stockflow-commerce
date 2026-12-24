@@ -166,12 +166,12 @@ export function loadRows(floor: WarehouseFloor): FloorRow[] {
   }));
 }
 
-/** Không có link: nhân viên kho không có quyền xem đơn sản xuất (BE không trả tên nhà sản xuất). */
+/** Không có link: thẻ này là dữ kiện để kho chuẩn bị chỗ nhận; việc cần làm nằm ở phiếu nhận. */
 export function productionRows(floor: WarehouseFloor): FloorRow[] {
   return (floor.incomingProduction?.items ?? []).map((item) => {
     const urgent = isProductionUrgent(item);
-    // Nhà sản xuất trễ: mốc trễ là ngày họ hẹn xong (đã qua), không phải ngày cần hàng (có thể còn ở tương lai)
-    const promised = item.reason === "PRODUCER_OVERDUE" ? item.expectedCompletionDate : undefined;
+    // Xưởng in trễ: mốc trễ là ngày hẹn in xong (đã qua), không phải ngày cần hàng (có thể còn ở tương lai)
+    const promised = item.reason === "PRINTING_OVERDUE" ? item.expectedCompletionDate : undefined;
     const day = dayOf(floor);
     return {
       key: item.productionOrderId,

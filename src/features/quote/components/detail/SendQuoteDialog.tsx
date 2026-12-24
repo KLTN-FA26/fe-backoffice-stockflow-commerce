@@ -27,7 +27,7 @@ import type { Quote } from "@/features/quote/types";
 
 /**
  * Xác nhận gửi báo giá cho khách (gửi kèm `version`); BE từ chối vì thiếu phí khuôn / giá → về form sửa để nhập; vì
- * bậc giá / phí khuôn chưa có giá vốn (409 QUOTE_PRICING_NOT_READY, ADR-0021) → hộp giữ nguyên và liệt kê các dòng.
+ * bậc giá / phí khuôn chưa có giá (409 QUOTE_PRICING_NOT_READY, ADR-0021) → hộp giữ nguyên và liệt kê các dòng.
  * 14 BR-10: kiểm tra giá của nháp (`priceCheck.needsApproval`) nói trước khi gửi rằng báo giá sẽ chuyển Quản lý kinh doanh
  * duyệt giá thay vì đến khách; BE quyết định lại lúc gửi và câu báo sau khi gửi đọc theo response (`useSendQuote`).
  * Hộp nêu địa chỉ giao khách sẽ thấy. Yêu cầu giá đã có bản mới (409 QUOTE_PRICING_REQUEST_SUPERSEDED, HOP-DONG-API

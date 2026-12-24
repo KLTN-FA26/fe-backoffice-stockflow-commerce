@@ -3,8 +3,10 @@
  * V20270305000100). Đơn mock thường (`mockProductionOrders`) không có cờ duyệt mẫu; store này dựng thêm vài Đơn sản xuất
  * (đợt giao thứ hai của đơn bán có sẵn) phủ đủ ba ngăn của "Việc mẫu in" và một đơn đã duyệt đủ. Chúng chỉ mở được theo id
  * (`findMockProductionOrder`) và qua hàng chờ — không thêm vào danh sách `GET /production-orders` (test đơn bán cũ giữ nguyên).
- * ASSUMPTION (mock-only): tên SKU = mã SKU; khách = người nhận của đơn bán; hai đơn vị sản xuất cố định.
+ * ASSUMPTION (mock-only): tên SKU = mã SKU; khách = người nhận của đơn bán; hai xưởng cố định (`mock-workshop-store`).
  */
+
+import { MOCK_WORKSHOPS } from "./mock-workshop-store";
 
 import type { MockProductionOrder } from "./mock-routes-orders-actions";
 
@@ -46,13 +48,10 @@ export interface MockSampleOrder extends MockProductionOrder {
   deliveryBatchId: string;
   customerId: string | null;
   customerName: string | null;
-  producerId: string;
-  producerName: string;
-  producerCode: string;
   sampleRequiredByDefault: boolean;
   drawnUpBy: string;
   sentAt: string;
-  /** Lúc đơn vị sản xuất nhận đơn — mốc "đang chờ" của ngăn Cần mở vòng. */
+  /** Lúc xưởng nhận đơn — mốc "đang chờ" của ngăn Cần mở vòng. */
   acceptedAt: string;
   freeSampleRounds: number;
 }
@@ -75,10 +74,6 @@ export interface MockSampleUpload {
 }
 
 export const MOCK_COORDINATOR_ID = "11111111-1111-4111-8111-111111111111";
-export const MOCK_PRODUCERS = [
-  { id: "33333333-3333-4333-8333-333333333301", code: "XBD", name: "Xưởng in Bình Dương" },
-  { id: "33333333-3333-4333-8333-333333333302", code: "BBLA", name: "In bao bì Long An" },
-] as const;
 
 const DAY = 86_400_000;
 const state = {
@@ -147,15 +142,18 @@ export function seedSampleOrders(seeds: readonly MockSampleSeed[], now = Date.no
     const seed = bases[n % bases.length];
     if (!seed) return;
     const id = `PRD-SAMPLE-${n + 1}`;
-    const producer = MOCK_PRODUCERS[n % MOCK_PRODUCERS.length] ?? MOCK_PRODUCERS[0];
+    const workshop = MOCK_WORKSHOPS[n % MOCK_WORKSHOPS.length] ?? MOCK_WORKSHOPS[0];
     const lines = seed.row.lines.map((l, i) => ({
       ...l,
       id: `${id}-L${i + 1}`,
       receivedCartons: 0,
+      awaitingReceiptCartons: 0,
+      remainingCartons: l.cartons,
     }));
     const order: MockSampleOrder = {
       ...seed.row,
       id,
+      openHandovers: [],
       code: seed.row.code.replace(/\d{4}$/, String(n + 2).padStart(4, "0")),
       status:
         status === "ACCEPTED"
@@ -169,9 +167,9 @@ export function seedSampleOrders(seeds: readonly MockSampleSeed[], now = Date.no
       deliveryBatchId: seed.deliveryBatchId,
       customerId: seed.customerId,
       customerName: seed.customerName,
-      producerId: producer.id,
-      producerName: producer.name,
-      producerCode: producer.code,
+      workshopId: workshop.id,
+      workshopName: workshop.name,
+      workshopCode: workshop.code,
       sampleRequiredByDefault: true,
       drawnUpBy: MOCK_COORDINATOR_ID,
       sentAt: iso(-9, now),

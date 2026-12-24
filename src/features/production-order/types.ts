@@ -1,8 +1,7 @@
 import type { z } from "zod";
 import type { expectedDateInput, productionOrderEditInput } from "./input-schemas";
 import type {
-  dispatchDto,
-  dispatchMessageDto,
+  openHandoverDto,
   productionOrderCapacityDto,
   productionOrderDto,
   productionOrderHistoryDto,
@@ -15,24 +14,16 @@ import type {
 export type ProductionOrder = z.infer<typeof productionOrderDto>;
 export type ProductionOrderLine = z.infer<typeof productionOrderLineDto>;
 export type ProductionOrderHistoryEntry = z.infer<typeof productionOrderHistoryDto>;
+export type OpenHandover = z.infer<typeof openHandoverDto>;
 export type ProductionOrderCapacity = z.infer<typeof productionOrderCapacityDto>;
 export type ProductionOrderStatusValue = ProductionOrder["status"];
-export type ProductionOrderDispatch = z.infer<typeof dispatchDto>;
-export type DispatchMessage = z.infer<typeof dispatchMessageDto>;
 export type SalesOrderBatches = z.infer<typeof salesOrderBatchesDto>;
 export type SalesOrderLines = z.infer<typeof salesOrderLinesDto>;
 export type ProductionReceiptRow = z.infer<typeof productionReceiptRowDto>;
 export type ProductionOrderEditValues = z.infer<typeof productionOrderEditInput>;
 export type ExpectedDateValues = z.infer<ReturnType<typeof expectedDateInput>>;
 
-/** Lập từ đợt giao còn thiếu (BR-05): BE tự điền dòng, kho nhận, ngày cần hàng, cờ duyệt mẫu. */
-export interface DrawUpInput {
-  salesOrderId: string;
-  deliveryBatchSeq: number;
-  producerId: string;
-}
-
-/** Thao tác chỉ cần `version` (gửi cho đơn vị sản xuất). */
+/** Thao tác chỉ cần `version` (gửi xưởng). */
 export interface VersionInput {
   id: string;
   version: number;
@@ -56,7 +47,8 @@ export interface AcceptInput extends ExpectedDateInput {
 /** Body `PUT /production-orders/{id}` (BE `EditProductionOrderRequest`) — `lines` chỉ dòng muốn đổi. */
 export interface EditInput extends VersionInput {
   body: {
-    producerId: string;
+    /** Chỉ gửi khi đổi xưởng — vắng = giữ xưởng đang có. */
+    workshopId?: string;
     needByDate: string;
     note?: string;
     sampleApprovalRequired: boolean;
@@ -65,9 +57,8 @@ export interface EditInput extends VersionInput {
       orderLineId: string;
       cartons: number;
       packingRequirements?: string;
-      /** Chỉ gửi khi làm khuôn mới tại đơn vị này; vắng = chuyển khuôn sang (mặc định của BE). */
+      /** Chỉ gửi khi làm khuôn mới tại xưởng này; vắng = chuyển khuôn sang (mặc định của BE). */
       plateAction?: "TRANSFER" | "NEW_AT_PRODUCER";
-      plateCost?: number;
     }[];
   };
 }

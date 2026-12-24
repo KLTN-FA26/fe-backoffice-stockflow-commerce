@@ -33,7 +33,7 @@ export type SurfacePoint = { u: number; v: number };
 /**
  * One print area unrolled into flat coordinates. The flat origin is the top-left of `flatBounds`,
  * the product's outline: the editor and the 3D texture show all of it. The design file is the
- * print area alone (`areaBounds`): no bleed, no safe line, no glue flap — the producer adds what
+ * print area alone (`areaBounds`): no bleed, no safe line, no glue flap — the workshop adds what
  * the press needs (docs 12 §3, BR-05).
  */
 export interface PrintSurface {

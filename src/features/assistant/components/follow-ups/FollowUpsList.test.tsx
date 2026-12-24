@@ -1,8 +1,8 @@
 /**
- * Trang "Cần đôn đốc" (kế hoạch v2 FE-3): tải, rỗng 2 loại, lỗi, 403, truncated, cờ tắt, ≥ 3 bộ quyền (mục soạn tin chỉ
- * khi có `production-orders:UPDATE`), hộp nháp, lọc header không gọi lại API.
+ * Trang "Cần đôn đốc" (kế hoạch v2 FE-3): tải, rỗng 2 loại, lỗi, 403, truncated, cờ tắt, quyền xem, lọc header không gọi
+ * lại API.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -14,14 +14,13 @@ import {
 import { FOLLOW_UPS_LABELS } from "@/constants/labels-assistant-lists";
 import { ApiError } from "@/lib/api/error";
 
-import { draftFixture, followUpsFixture } from "../../__fixtures__/contract";
+import { followUpsFixture } from "../../__fixtures__/contract";
 import { assistantCalls, mockAssistantApi, renderAssistant } from "../../__fixtures__/render";
 import {
   DEFAULT_FOLLOW_UP_COLUMNS,
   FOLLOW_UP_COLUMN_ORDER,
   REQUIRED_FOLLOW_UP_COLUMNS,
 } from "./follow-up-columns";
-import { NAME_WIDTH } from "../list-cells";
 import { FollowUpsList } from "./FollowUpsList";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
@@ -31,12 +30,12 @@ const P = ASSISTANT_PERMISSIONS;
 const BASE = followUpsFixture.items[0];
 const LATE_CODE = "PO-PRD-20261115-0003";
 const SOON_CODE = "PO-PRD-20261120-0009";
-/** Dòng thứ hai: ưu tiên thấp, nhà sản xuất có tên, không có đơn bị ảnh hưởng, href lạ (không phải /admin/). */
+/** Dòng thứ hai: ưu tiên thấp, kho khác, không có đơn bị ảnh hưởng, href lạ (không phải /admin/). */
 const SOON = {
   ...BASE,
   productionOrderId: "00000000-0000-4000-8000-000000000099",
   code: SOON_CODE,
-  producer: "Xưởng In Hoà Bình",
+  warehouseCode: "HAN",
   reason: "DUE_SOON",
   daysLate: null,
   affects: [],
@@ -44,24 +43,20 @@ const SOON = {
   href: "https://evil.example/x",
 };
 const TWO = { ...followUpsFixture, total: 2, items: [SOON, BASE] };
-const DRAFT_URL = ASSISTANT_API.producerMessageDraft(BASE?.productionOrderId ?? "");
 
 function setup({
-  perms = [P.productionFollowUps, P.producerMessageDraft],
+  perms = [P.productionFollowUps],
   list = () => TWO,
-  draft = () => ({ draft: draftFixture }),
   flag = true,
   searchParams = "",
 }: {
   perms?: readonly PermissionCode[];
   list?: RouteHandler;
-  draft?: RouteHandler;
   flag?: boolean;
   searchParams?: string;
 } = {}) {
   const spies = mockAssistantApi(perms, {
     get: { [ASSISTANT_API.productionFollowUps]: list },
-    post: { [DRAFT_URL]: draft },
   });
   renderAssistant(<FollowUpsList />, { flag, searchParams });
   return spies;
@@ -81,7 +76,7 @@ afterEach(() => {
 });
 
 describe("FollowUpsList — tải và hiển thị", () => {
-  it("gấp nhất lên đầu; nhà sản xuất null → —; lý do là chip; thùng đã nhận / tổng; đơn bị ảnh hưởng", async () => {
+  it("gấp nhất lên đầu; mã kho in; lý do là chip; thùng đã nhận / tổng; đơn bị ảnh hưởng", async () => {
     // Bật mọi cột ("Đợt bị ảnh hưởng" tắt mặc định từ vòng sửa 1) để kiểm đủ nội dung từng ô
     localStorage.setItem(
       ASSISTANT_STORAGE_KEYS.followUpsConfig,
@@ -96,11 +91,11 @@ describe("FollowUpsList — tải và hiển thị", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent(LATE_CODE);
     expect(rows[0]).toHaveTextContent("Quá ngày cần hàng");
-    expect(rows[0]).toHaveTextContent("—");
+    expect(rows[0]).toHaveTextContent("HCM");
     expect(rows[0]).toHaveTextContent("10 / 40");
     expect(rows[0]).toHaveTextContent("SO-20261117-0123 · Đợt 1");
     expect(rows[0]).toHaveTextContent("Công ty TNHH Minh Phát");
-    expect(rows[1]).toHaveTextContent("Xưởng In Hoà Bình");
+    expect(rows[1]).toHaveTextContent("HAN");
     // href không phải /admin/ → chữ thường, không link
     expect(screen.queryByRole("link", { name: SOON_CODE })).not.toBeInTheDocument();
   });
@@ -110,16 +105,16 @@ describe("FollowUpsList — tải và hiển thị", () => {
     expect(await screen.findByText(/Đang hiện 2\/75/)).toBeInTheDocument();
   });
 
-  it("BE trả rỗng → 'Chưa có lệnh cần đôn đốc'", async () => {
+  it("BE trả rỗng → 'Chưa có đơn cần đôn đốc'", async () => {
     setup({ list: () => ({ ...TWO, items: [], total: 0 }) });
-    expect(await screen.findByText("Chưa có lệnh cần đôn đốc")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có đơn cần đôn đốc")).toBeInTheDocument();
     expect(screen.queryByText("Không tìm thấy kết quả")).not.toBeInTheDocument();
   });
 
   it("lọc không ra → 'Không tìm thấy kết quả'", async () => {
     setup({ searchParams: "?reason=AT_RISK" });
     expect(await screen.findByText("Không tìm thấy kết quả")).toBeInTheDocument();
-    expect(screen.queryByText("Chưa có lệnh cần đôn đốc")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chưa có đơn cần đôn đốc")).not.toBeInTheDocument();
   });
 
   it("BE trả 403 → 'Bạn không có quyền'", async () => {
@@ -155,19 +150,11 @@ describe("FollowUpsList — cờ và quyền", () => {
     expect(assistantCalls(get)).toBe(0);
   });
 
-  it("Điều phối sản xuất (READ + UPDATE) → có 'Soạn tin gửi nhà sản xuất'", async () => {
+  it("có quyền xem đơn sản xuất → menu dòng chỉ có 'Xem đơn', không còn soạn tin", async () => {
     setup();
     await openMenu(LATE_CODE);
-    expect(screen.getByRole("button", { name: "Soạn tin gửi nhà sản xuất" })).toBeInTheDocument();
-  });
-
-  it("Quản lý kho / Sale chỉ đọc (READ) → thấy bảng, không có mục soạn tin", async () => {
-    setup({ perms: [P.productionFollowUps] });
-    await openMenu(LATE_CODE);
-    expect(screen.getByRole("link", { name: "Xem lệnh" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Soạn tin gửi nhà sản xuất" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xem đơn" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Soạn/ })).not.toBeInTheDocument();
   });
 
   it("Kế toán (không có production-orders:READ) → không có quyền, không lệnh mạng", async () => {
@@ -178,11 +165,11 @@ describe("FollowUpsList — cờ và quyền", () => {
 });
 
 describe("FollowUpsList — lọc header và menu", () => {
-  it("gõ lọc cột Nhà sản xuất: lọc dòng, không gọi lại API", async () => {
+  it("gõ lọc cột Kho in: lọc dòng, không gọi lại API", async () => {
     const { get } = setup();
     await screen.findByRole("table");
-    await userEvent.click(screen.getByRole("button", { name: "Lọc Nhà sản xuất" }));
-    await userEvent.type(screen.getByLabelText("Lọc theo nhà sản xuất…"), "hoa binh");
+    await userEvent.click(screen.getByRole("button", { name: "Lọc Kho in" }));
+    await userEvent.type(screen.getByLabelText("Lọc theo kho in…"), "han");
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: LATE_CODE })).not.toBeInTheDocument(),
     );
@@ -190,21 +177,10 @@ describe("FollowUpsList — lọc header và menu", () => {
     expect(listCalls(get)).toBe(1);
   });
 
-  it("'Xem lệnh' khoá khi href không phải trang back office", async () => {
+  it("'Xem đơn' khoá khi href không phải trang back office", async () => {
     setup();
     await openMenu(SOON_CODE);
-    expect(screen.getByRole("button", { name: /Xem lệnh/ })).toBeDisabled();
-  });
-
-  it("'Soạn tin gửi nhà sản xuất' → soạn nháp, không có nút gửi", async () => {
-    const { post } = setup();
-    await openMenu(LATE_CODE);
-    await userEvent.click(screen.getByRole("button", { name: "Soạn tin gửi nhà sản xuất" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: /Soạn nháp/ }));
-    expect(await within(dialog).findByLabelText("Nội dung nháp")).toHaveValue(draftFixture.text);
-    expect(post).toHaveBeenCalledWith(DRAFT_URL);
-    expect(within(dialog).queryByRole("button", { name: /gửi/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Xem đơn/ })).toBeDisabled();
   });
 });
 
@@ -217,7 +193,7 @@ describe("FollowUpsList — cột mặc định vừa 1366px (vòng sửa 1, m�
     expect(DEFAULT_FOLLOW_UP_COLUMNS).not.toContain("affects");
   });
 
-  it("mặc định: header đúng bộ cột mặc định + Thao tác; nhà sản xuất cắt '…' kèm title", async () => {
+  it("mặc định: header đúng bộ cột mặc định + Thao tác", async () => {
     setup();
     await screen.findByRole("link", { name: LATE_CODE });
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent?.trim());
@@ -225,26 +201,6 @@ describe("FollowUpsList — cột mặc định vừa 1366px (vòng sửa 1, m�
       expect.arrayContaining([col.expectedCompletion, col.daysLate, col.cartons]),
     );
     expect(headers.some((h) => h?.includes(col.affects))).toBe(false);
-    const producer = screen.getByText("Xưởng In Hoà Bình");
-    expect(producer).toHaveAttribute("title", "Xưởng In Hoà Bình");
-    expect(producer).toHaveClass("truncate");
-  });
-});
-
-describe("FollowUpsList — tên / mã dài cỡ dữ liệu thật (vòng sửa 2)", () => {
-  const LONG = "Công ty TNHH Hộp Giấy Việt Nam Xuất Khẩu Toàn Cầu";
-
-  it("nhà sản xuất dài: giới hạn rộng (NAME_WIDTH) + truncate + title đủ tên; mã dài vẫn là link", async () => {
-    setup({
-      list: () => ({
-        ...TWO,
-        items: [{ ...BASE, code: "PRD-20261105-7087", producer: LONG }],
-        total: 1,
-      }),
-    });
-    expect(await screen.findByRole("link", { name: "PRD-20261105-7087" })).toBeInTheDocument();
-    const producer = screen.getByTitle(LONG);
-    expect(producer).toHaveClass("truncate", NAME_WIDTH.producer);
-    expect(producer).toHaveTextContent(LONG);
+    expect(headers).toEqual(expect.arrayContaining([col.warehouse]));
   });
 });

@@ -17,6 +17,9 @@ import type { OrderErrorView, OrderStatusActionKey } from "../errors";
 export const ORDER_ACTION_BUTTON =
   "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted w-full rounded-[var(--r-sm)] border px-3 py-2 text-[0.8125rem] font-medium";
 
+/** Lỗi giữ dialog mà dữ liệu đang hiện đã cũ → tải lại đơn (kèm danh sách kho) dưới dialog. */
+const RELOAD_CODES: readonly string[] = ["OPTIMISTIC_LOCK", "WAREHOUSE_CANNOT_PRINT"];
+
 export function toReasonOptions<const K extends string>(
   keys: readonly K[],
   labels: Record<K, string>,
@@ -73,8 +76,8 @@ export function useOrderActionDialog(action: OrderStatusActionKey | CustomOrderA
         void queryClient.invalidateQueries({ queryKey: orderKeys.all });
         toast.error(view.title, detail);
       } else {
-        // Bản ghi đã bị người khác ghi trước → tải lại đơn, giữ dialog + dữ liệu đã nhập
-        if (apiError.code === "OPTIMISTIC_LOCK") {
+        // Bản ghi đã bị người khác ghi trước, hoặc kho vừa thôi in được đơn → tải lại, giữ dialog + dữ liệu đã nhập
+        if (RELOAD_CODES.includes(apiError.code)) {
           void queryClient.invalidateQueries({ queryKey: orderKeys.all });
         }
         setError(detail);

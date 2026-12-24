@@ -35,7 +35,7 @@ export const ORDER_PROGRESS_STUCK_LABELS: Readonly<Record<string, string>> = {
   DELIVERY_SHORTFALL: "Giao thiếu",
   AT_RISK: "Nguy cơ trễ",
   PRODUCTION_LATE: "Sản xuất trễ",
-  PO_NEEDED: "Cần lệnh SX",
+  PO_NEEDED: "Cần đơn SX",
   DELIVERY_LATE: "Đợt giao trễ",
 };
 

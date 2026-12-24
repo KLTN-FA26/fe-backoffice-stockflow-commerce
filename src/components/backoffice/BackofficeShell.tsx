@@ -24,7 +24,6 @@ import {
   FolderTree,
   Gauge,
   HandCoins,
-  Handshake,
   History as HistoryIcon,
   IdCard,
   Landmark,
@@ -53,6 +52,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Stamp,
   TableProperties,
   Tag,
   ScanSearch,
@@ -89,6 +89,7 @@ import {
   COST_SHEET_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
+  PLATE_PRICE_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
   PRICING_REQUEST_PERMISSIONS,
   PRICING_ROUTE_PERMISSIONS,
@@ -116,7 +117,6 @@ import {
   PRINT_MATERIAL_PAGE_LABELS,
   PRINT_RULES_LABELS,
   PRINT_TYPE_LABELS,
-  PRODUCER_PERMISSIONS,
   PRODUCT_PERMISSIONS,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_PERMISSIONS,
@@ -137,6 +137,8 @@ import {
   VEHICLE_TYPE_PERMISSIONS,
   WAREHOUSE_CAPACITY_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
+  WORKSHOP_LABELS,
+  WORKSHOP_PERMISSIONS,
 } from "@/constants";
 import { ASSISTANT_PERMISSIONS, ASSISTANT_ROUTES } from "@/constants/assistant";
 import {
@@ -561,6 +563,15 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: MARGIN_POLICY_PERMISSIONS.viewPage,
         allPermissions: [MARGIN_POLICY_PERMISSIONS.read],
       },
+      // Bảng giá khuôn (23/12): `sales-plate-prices:VIEW_PAGE` (QLKD sửa; Sale, Điều phối SX, Kế toán, Quản trị xem)
+      {
+        id: "plate-prices",
+        label: NAV_ITEM_LABELS.platePrices,
+        href: ADMIN_ROUTES.platePrices,
+        icon: Stamp,
+        permission: PLATE_PRICE_PERMISSIONS.viewPage,
+        allPermissions: [PLATE_PRICE_PERMISSIONS.read],
+      },
       // Báo cáo biên (C12) ở nhóm Bán hàng (F6): `reporting-margins:VIEW_PAGE` (QLKD, Kế toán, Quản trị)
       {
         id: "margin-report",
@@ -677,12 +688,12 @@ export const NAV_GROUPS: NavGroup[] = [
         allPermissions: [PRICING_ROUTE_PERMISSIONS.read],
       },
       {
-        id: "producers",
-        label: PRODUCTION_LABELS.producer.pageTitle,
-        href: ADMIN_ROUTES.producers,
-        icon: Handshake,
-        // BE ProducerController route `/production/producers`
-        permission: PRODUCER_PERMISSIONS.viewPage,
+        id: "workshops",
+        label: WORKSHOP_LABELS.pageTitle,
+        href: ADMIN_ROUTES.workshops,
+        icon: Factory,
+        // BE không có mã VIEW_PAGE cho xưởng: trang mở bằng READ
+        permission: WORKSHOP_PERMISSIONS.read,
       },
       {
         // Bộ khuôn (C10): `production-plate-sets:VIEW_PAGE` (Điều phối SX sửa; QLKD, Kế toán, Quản trị xem)
@@ -1088,7 +1099,7 @@ export const ASSISTANT_NAV_ENTRIES: readonly AssistantNavEntry[] = [
     groupTitle: PRODUCTION_LABELS.navGroup,
     afterId: "production-orders",
     item: {
-      // Trợ lý AI (kế hoạch v2 FE-3): lệnh sản xuất trễ / có nguy cơ trễ cần đôn đốc. Chỉ hiện khi bật cờ.
+      // Trợ lý AI (kế hoạch v2 FE-3): đơn sản xuất trễ / có nguy cơ trễ cần đôn đốc. Chỉ hiện khi bật cờ.
       // BE `GET /assistant/production-follow-ups` gate `production-orders:READ` — BE kiểm lại.
       id: "assistant-follow-ups",
       label: ASSISTANT_NAV_LABELS.followUps,

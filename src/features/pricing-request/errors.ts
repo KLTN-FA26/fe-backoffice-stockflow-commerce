@@ -9,25 +9,24 @@ import { ApiError } from "@/lib/api/error";
 import { localizedServerErrorMessage } from "@/lib/api/error-message";
 
 /**
- * 409 PRICING_REQUEST_NO_PRODUCER (§3.1) names the lines in `details.lines[{lineId, lineNo, sku, methodCode}]`: the
- * sentence names their print methods, once each. Without details the code's own sentence stands.
+ * 409 PRICING_REQUEST_NO_WAREHOUSE (ADR-0023: one active warehouse prints every line) names the lines in the way in
+ * `details.lines[{lineId, lineNo, sku, methodCode}]`: the sentence names their SKUs, once each (the method's code is the
+ * system's own). Without details the code's own sentence stands.
  */
-function noProducerRefusal(error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.code !== "PRICING_REQUEST_NO_PRODUCER") return null;
+function noWarehouseRefusal(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "PRICING_REQUEST_NO_WAREHOUSE") return null;
   const lines = error.details?.lines;
   if (!Array.isArray(lines)) return null;
-  const methods = [
+  const skus = [
     ...new Set(
       lines
         .map((line: unknown) =>
-          typeof line === "object" && line !== null
-            ? (line as { methodCode?: unknown }).methodCode
-            : null,
+          typeof line === "object" && line !== null ? (line as { sku?: unknown }).sku : null,
         )
-        .filter((code): code is string => typeof code === "string" && code !== ""),
+        .filter((sku): sku is string => typeof sku === "string" && sku !== ""),
     ),
   ];
-  return methods.length > 0 ? PRICING_FEASIBILITY_LABELS.noProducerFor(methods.join(", ")) : null;
+  return skus.length > 0 ? PRICING_FEASIBILITY_LABELS.noWarehouseFor(skus.join(", ")) : null;
 }
 
 const E = PRICING_REQUEST_FORM_LABELS.errors;
@@ -57,7 +56,7 @@ function batchRefusal(error: unknown): string | null {
 }
 
 export const pricingErrorMessage = (error: unknown): string =>
-  noProducerRefusal(error) ??
+  noWarehouseRefusal(error) ??
   batchRefusal(error) ??
   localizedServerErrorMessage(error, {}, undefined, PRICING_REQUEST_ERROR_MESSAGES);
 

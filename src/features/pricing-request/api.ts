@@ -147,7 +147,7 @@ export async function endPricingRequestStep(
 
 /**
  * §3.1 "Đáp ứng được": AWAITING_ROUTE → AWAITING_COST, or COSTED at once when an identical earlier request's costs are
- * reused. Nothing is chosen; 409 PRICING_REQUEST_NO_PRODUCER names the lines nobody can print.
+ * reused. Nothing is chosen; 409 PRICING_REQUEST_NO_WAREHOUSE: no active warehouse prints every line.
  */
 export async function confirmFeasibility(
   id: string,

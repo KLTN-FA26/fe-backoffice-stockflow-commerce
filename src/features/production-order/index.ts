@@ -21,3 +21,6 @@ export * from "./sample-api";
 export * from "./sample-hooks";
 export * from "./sample-lifecycle";
 export * from "./sample-files";
+export * from "./workshop-choice";
+export * from "./workshop-choice-api";
+export * from "./workshop-choice-schemas";

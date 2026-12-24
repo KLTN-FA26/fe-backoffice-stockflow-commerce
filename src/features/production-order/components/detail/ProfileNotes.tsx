@@ -3,6 +3,8 @@
 import { PRODUCTION_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 
+import { productionReasonText } from "@/features/production-order/history-reason";
+
 import { actorLabel } from "./actor-label";
 
 import type { ProductionOrder } from "@/features/production-order/types";
@@ -10,6 +12,7 @@ import type { ProductionOrder } from "@/features/production-order/types";
 const L = PRODUCTION_LABELS.detail;
 
 const when = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : null);
+const why = (reason: string | null | undefined) => (reason ? productionReasonText(reason) : null);
 
 export type NoteRow = [label: string, value: string];
 
@@ -23,8 +26,8 @@ export function profileNoteRows(order: ProductionOrder, me: string | null | unde
     [L.note, order.note],
     [L.waiverReason, order.sampleApprovalRequired ? null : order.sampleWaiverReason],
     [L.returnedReason, order.status === "DRAFT" ? order.returnedReason : null],
-    [L.cancellationReason, order.cancellationReason],
-    [L.closingReason, order.closingReason],
+    [L.cancellationReason, why(order.cancellationReason)],
+    [L.closingReason, why(order.closingReason)],
     [L.submittedAt, when(order.submittedAt)],
     [
       L.approvedBy,

@@ -211,6 +211,8 @@ export const ADMIN_ROUTES = {
   },
   /** Chính sách biên (C3, BE `MarginPolicyController` route `/admin/margin-policy`) — thay "Cài đặt giá". */
   marginPolicy: `${ADMIN_BASE}/margin-policy`,
+  /** Bảng giá khuôn (BE route resource `sales-plate-prices` → `/admin/plate-prices`). */
+  platePrices: `${ADMIN_BASE}/plate-prices`,
   /**
    * Bộ khuôn (C10, BE `PlateSetsResourceDeclaration` route `/admin/plate-sets`; link hộp thư `PLATE`:
    * `/admin/plate-sets` và `/admin/plate-sets/{plateSetId}`).
@@ -328,8 +330,8 @@ export const ADMIN_ROUTES = {
     list: `${ADMIN_BASE}/warehouse-capacity`,
     detail: (prefix: string) => `${ADMIN_BASE}/warehouse-capacity/${encodeURIComponent(prefix)}`,
   },
-  /** Danh mục đơn vị sản xuất (docs 17 §4.3) — BE `ProducerController` (`/producers`). */
-  producers: `${ADMIN_BASE}/producers`,
+  /** Xưởng in của từng kho (ADR-0023) — BE `WorkshopController` (`/workshops`). */
+  workshops: `${ADMIN_BASE}/workshops`,
   /**
    * Đơn sản xuất (docs 17 §4.3, §5.3) — BE `ProductionOrderController`. Lập chỉ từ đợt giao còn thiếu (BR-05) nên
    * không có form trắng: `create` chỉ còn là link cũ, chuyển sang tab "Cần lập" của lịch (`productionScheduleDrawUp`).
@@ -359,6 +361,12 @@ export const ADMIN_ROUTES = {
     `${ADMIN_BASE}/production-orders?tab=batches&drawOrder=${encodeURIComponent(salesOrderId)}${
       batchSeq === undefined ? "" : `&drawBatch=${batchSeq}`
     }`,
+  /**
+   * Trang Đơn sản xuất mở sẵn hộp lập đơn cho phần giao bù của một thẻ giao thiếu (docs 17 §4.16; BE `POST
+   * /production-orders/make-ups`). Đi từ thẻ trên chi tiết đơn bán, nơi thông báo "cần lập đơn giao bù" dẫn tới.
+   */
+  productionMakeUpFor: (cardId: string, salesOrderId: string) =>
+    `${ADMIN_BASE}/production-orders?makeUp=${encodeURIComponent(cardId)}&makeUpOrder=${encodeURIComponent(salesOrderId)}`,
   /** Danh mục loại xe (container, xe tải, bán tải) — BE `VehicleTypeController`, PR #153. */
   vehicleTypes: `${ADMIN_BASE}/vehicle-types`,
   /** Xe của công ty theo kho (docs 09 BR-48, XR-1) — BE `VehicleController`. */

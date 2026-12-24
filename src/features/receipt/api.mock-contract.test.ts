@@ -79,7 +79,7 @@ describe("goods receipt mock ↔ hợp đồng BE sau 4A-9", () => {
     const row = await firstWithStatus("Closed");
     const receipt = await getGoodsReceipt(row.id);
     expect(receipt).toMatchObject({ id: row.id, status: "Closed", receiptType: "PURCHASE" });
-    expect(receipt.warnings).toEqual([]);
+    expect(receipt.handover).toEqual([]);
   });
 
   it(

@@ -11,7 +11,7 @@ const F = COSTING_LABELS.facts;
 
 /**
  * "Sao chép thông số": the BE's plain-text block (`CostingFacts.copyText`: delivery, batches, the warehouses and each
- * line's producers with their addresses) onto the clipboard, for the freight / costing software outside the system. An
+ * line's able to print it, with their addresses) onto the clipboard, for the freight / costing software outside the system. An
  * action of the page header. `navigator.clipboard` is absent outside a secure context: say so.
  */
 export function CopyFactsButton({ text }: { text: string }) {

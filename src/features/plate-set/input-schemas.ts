@@ -52,13 +52,12 @@ export const extensionInput = (today: string) =>
 export const BORNE_KINDS = ["ORDER", "QUOTE"] as const;
 
 /**
- * Làm lại: công ty chịu chỉ khi làm lại vì hết hạn, khi đó chọn đúng một đơn hoặc báo giá và ghi lý do
+ * Làm lại (tiền lấy từ bảng giá khuôn, không gõ): công ty chịu chỉ khi làm lại vì hết hạn, khi đó chọn đúng một đơn hoặc báo giá và ghi lý do
  * (`PlateSet.requireExpiryBorne`, `PlateSetService.remake`).
  */
 export const remakeInput = z
   .object({
     cause: z.enum(["REMAKE_EXPIRED", "REMAKE_WORN", "REMAKE_WORKSHOP"], { error: V.pickCause }),
-    cost,
     companyBorne: z.boolean(),
     borneKind: z.enum(BORNE_KINDS),
     borneForId: z.string(),
@@ -77,7 +76,6 @@ export const remakeInput = z
     const borne = value.companyBorne && value.cause === "REMAKE_EXPIRED";
     return {
       cause: value.cause,
-      cost: Number(value.cost),
       companyBorne: borne,
       borneForQuoteId: borne && value.borneKind === "QUOTE" ? value.borneForId : undefined,
       borneForOrderId: borne && value.borneKind === "ORDER" ? value.borneForId : undefined,
@@ -89,12 +87,10 @@ export const remakeInput = z
 export const fullSetInput = z
   .object({
     cause: z.enum(["REMAKE_WORN", "REMAKE_WORKSHOP"], { error: V.pickCause }),
-    cost,
     note: optionalText,
   })
   .transform((value) => ({
     cause: value.cause,
-    cost: Number(value.cost),
     note: blankToUndefined(value.note),
   }));
 
@@ -104,18 +100,18 @@ export const retirementInput = z.object({
   reason: requiredText,
 });
 
-/** Chuyển nơi giữ: nhà in đang dùng, khác nơi giữ hiện tại (BE refuses an inactive one). */
-export const transferInput = (holderId: string | null | undefined) =>
+/** Chuyển nơi giữ: xưởng đang dùng của bất kỳ kho nào, khác xưởng đang giữ (BE refuses an inactive one). */
+export const transferInput = (holderWorkshopId: string | null | undefined) =>
   z
     .object({
-      producerId: z.string().min(1, V.pickProducer),
+      workshopId: z.string().min(1, V.pickWorkshop),
       note: optionalText,
     })
-    .refine((value) => value.producerId !== holderId, {
-      path: ["producerId"],
-      message: V.pickProducer,
+    .refine((value) => value.workshopId !== holderWorkshopId, {
+      path: ["workshopId"],
+      message: V.pickWorkshop,
     })
-    .transform((value) => ({ producerId: value.producerId, note: blankToUndefined(value.note) }));
+    .transform((value) => ({ workshopId: value.workshopId, note: blankToUndefined(value.note) }));
 
 /** Sửa chi phí: khác chi phí đang có (`cost.Changed`), lý do bắt buộc. */
 export const costInput = (current: number | null | undefined) =>

@@ -39,7 +39,8 @@ export const RECEIPT_ROLE_PERMISSIONS = {
   // Xem phiếu nhưng không sửa (vd kế toán / Sales tra cứu)
   reader: [GR.viewPage, GR.read],
   // Seed BE: WAREHOUSE_STAFF — goods-receipts + inventory-inventory-items:READ (V20260928006000)
-  // + seed V20261020000700: NV kho xem / in / in lại nhãn thùng (inventory-stock-packages VIEW_PAGE, READ, CREATE)
+  // + seed V20261020000700: NV kho xem / in / in lại nhãn thùng (inventory-stock-packages VIEW_PAGE, READ, CREATE).
+  // Seed nay có thêm `production-orders:READ`; bộ ở đây cố ý bỏ ra để kiểm màn khi thiếu quyền đó.
   warehouseStaff: [...GR_WORK, INVENTORY_ITEM_PERMISSIONS.read, SP.viewPage, SP.read, SP.create],
   // Seed BE: WAREHOUSE_MANAGER — goods-receipts + thùng (cả UPDATE) + production-orders:READ (baseline
   // V20261111000000) — chọn Đơn sản xuất khi lập phiếu, lấy dòng cần đếm (SCRUM-566)
@@ -75,7 +76,7 @@ export function mockReceiptApi(
       }
       const handler = getRoutes[url];
       if (!handler) throw new Error(`Không có mock cho GET ${url}`);
-      return { data: handler(config?.params) };
+      return { data: await handler(config?.params) };
     });
   const post = vi.spyOn(api, "post").mockImplementation(async (url: string, body?: unknown) => {
     const handler = postRoutes[url];

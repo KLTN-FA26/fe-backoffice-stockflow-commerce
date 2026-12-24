@@ -9,7 +9,7 @@ import { ProductionWorkspace } from "../components/ProductionWorkspace";
 import {
   bePage,
   PRODUCTION_ACTORS,
-  producerDto,
+  workshopDto,
   productionOrder,
 } from "../__fixtures__/production-order";
 import { schedule } from "../__fixtures__/schedule";
@@ -23,7 +23,7 @@ function setup(permissions: readonly PermissionCode[], searchParams = "") {
   const spies = mockProductionApi(permissions, {
     get: {
       "/production-schedule": () => schedule(),
-      "/producers": () => bePage([producerDto]),
+      "/workshops": () => [workshopDto()],
       "/production-orders": () => bePage([productionOrder({ code: "PRD-ALL-0001" })]),
     },
   });

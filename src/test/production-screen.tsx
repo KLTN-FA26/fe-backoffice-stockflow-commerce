@@ -1,6 +1,6 @@
 /**
- * Render màn sản xuất (đơn vị sản xuất, Đơn sản xuất, lịch) trong test với API giả lập theo URL và bộ mã quyền tuỳ ý
- * (mẫu `vehicle-type/__fixtures__/render.tsx`). Dùng chung cho `features/producer` và `features/production-order`.
+ * Render màn sản xuất (xưởng in, Đơn sản xuất, lịch) trong test với API giả lập theo URL và bộ mã quyền tuỳ ý
+ * (mẫu `vehicle-type/__fixtures__/render.tsx`). Dùng chung cho `features/workshop` và `features/production-order`.
  */
 
 import { Suspense } from "react";
@@ -26,8 +26,17 @@ Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
 
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  back: vi.fn(),
+  prefetch: vi.fn(),
+}));
+/** Kiểm màn chuyển trang sau khi lập đơn; `vi.restoreAllMocks` không đụng tới — tự `mockClear` ở test cần đếm. */
+export const routerPush = router.push;
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => router,
   usePathname: () => "/admin/production-orders",
 }));
 

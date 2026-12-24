@@ -453,6 +453,16 @@ export const MARGIN_POLICY_PERMISSIONS = {
   update: "sales-margin-policies:UPDATE",
 } as const;
 
+/**
+ * Bảng giá khuôn: `sales-plate-prices` VIEW_PAGE/READ: Sale, QLKD, Điều phối SX, Kế toán, Admin · UPDATE: QLKD, Admin (cả sửa
+ * tay tiền một bộ khuôn, `PUT /plate-sets/{id}/cost`).
+ */
+export const PLATE_PRICE_PERMISSIONS = {
+  viewPage: "sales-plate-prices:VIEW_PAGE",
+  read: "sales-plate-prices:READ",
+  update: "sales-plate-prices:UPDATE",
+} as const;
+
 /** `production-plate-sets` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE: Điều phối SX, Admin. */
 export const PLATE_SET_PERMISSIONS = {
   viewPage: "production-plate-sets:VIEW_PAGE",
@@ -670,8 +680,8 @@ export const QUOTE_PRICE_APPROVAL_PERMISSIONS = {
 
 /**
  * Đơn sản xuất — resource `production-orders` (BE `OrderResources.PRODUCTION_ORDERS`, PermissionMatrixTest; docs 17
- * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi cho đơn vị sản xuất, ghi nhận nhận đơn, ngày dự
- * kiến, bắt đầu sản xuất, huỷ, đóng, gửi lại mail, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
+ * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi xưởng, ghi nhận nhận đơn, ngày dự kiến, bắt đầu
+ * sản xuất, huỷ, đóng, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
  * Chốt lại 2026-11-20 (BE V20261213000200): bỏ bước duyệt — `production-orders:APPROVE` đã xoá; Sales Manager chỉ xem và
  * được báo khi một đơn được gửi (`production-order-sends:READ`, chỉ là đối tượng nhận thông báo, FE không gate theo nó).
  */
@@ -683,14 +693,21 @@ export const PRODUCTION_ORDER_PERMISSIONS = {
 } as const;
 
 /**
- * Danh mục đơn vị sản xuất — resource `sales-producers` (BE `OrderResources.PRODUCERS`, docs 17 §4.3, chốt 2026-11-07):
- * Điều phối sản xuất thêm / sửa; Sales Manager, Sale, Quản lý kho chỉ đọc.
+ * Bàn giao thùng đã in cho kho đếm — resource `production-handovers` (BE V20270422000510): bàn giao và rút bàn giao đều
+ * là CREATE. Điều phối sản xuất và Quản trị; không vai kho nào có (kho đếm, không tự bàn giao).
  */
-export const PRODUCER_PERMISSIONS = {
-  viewPage: "sales-producers:VIEW_PAGE",
-  read: "sales-producers:READ",
-  create: "sales-producers:CREATE",
-  update: "sales-producers:UPDATE",
+export const PRODUCTION_HANDOVER_PERMISSIONS = {
+  create: "production-handovers:CREATE",
+} as const;
+
+/**
+ * Xưởng in của kho — resource `workshops` (BE `OrderResources.WORKSHOPS`, V20270422000400): Điều phối sản xuất thêm / sửa /
+ * ngừng dùng; Quản lý kinh doanh chỉ đọc. BE không có mã VIEW_PAGE: trang mở bằng READ.
+ */
+export const WORKSHOP_PERMISSIONS = {
+  read: "workshops:READ",
+  create: "workshops:CREATE",
+  update: "workshops:UPDATE",
 } as const;
 
 /** Lịch sản xuất — resource `production-schedule` (docs 17 §4.12 bước 47): Điều phối SX, Sale, QLKD, Quản lý kho. */
@@ -1001,9 +1018,8 @@ export const EINVOICE_SCOPE_PERMISSIONS = {
 } as const;
 
 /**
- * Phiếu gửi đơn sản xuất, nhật ký gửi và thông tin đơn vị sản xuất (BE `OrderResources.PRODUCTION_DISPATCH`):
- * `GET /production-orders/{id}/slip`, `/dispatch`; không có mã này thì BE trả `producerId/producerName/acceptanceNote`
- * rỗng và từ chối lọc theo `producerId` (QUYET-DINH B6, F4). Seed: PC, SM, WM, SA.
+ * Phiếu đơn sản xuất và hồ sơ in của từng dòng (BE `OrderResources.PRODUCTION_DISPATCH`): `GET /production-orders/{id}/slip`,
+ * `…/lines/{lineId}/dossier`; không có mã này thì BE bỏ `acceptanceNote` khỏi đơn (QUYET-DINH B6, F4). Seed: PC, SM, WM, SA.
  */
 export const PRODUCTION_DISPATCH_PERMISSIONS = {
   read: "production-dispatch:READ",
@@ -1099,9 +1115,10 @@ export const PERMISSION_ACTION_LABELS = {
  */
 export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "production-orders": "Đơn sản xuất",
+  "production-handovers": "Bàn giao cho kho",
   "production-schedule": "Lịch và tiến độ sản xuất",
   "production-samples": "Mẫu in",
-  "sales-producers": "Xưởng in",
+  workshops: "Xưởng in",
   "sales-quotes": "Báo giá",
   "sales-quote-price-approvals": "Duyệt giá báo giá",
   "sales-contracts": "Hợp đồng bán",
@@ -1131,6 +1148,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "sales-pricing-requests": "Yêu cầu xin giá",
   "production-pricing-routes": "Xác nhận đáp ứng",
   "sales-margin-policies": "Chính sách biên",
+  "sales-plate-prices": "Bảng giá khuôn",
   "production-plate-sets": "Bộ khuôn",
   "reporting-margins": "Báo cáo biên",
   "sales-customer-history": "Lịch sử khách",

@@ -124,18 +124,16 @@ export async function getSampleMediaLink(
 export interface SampleQueueParams {
   /** Vắng = mọi trạng thái (ngăn "Tất cả") — BE `state` null. */
   state?: SampleQueueState;
-  producerId?: string;
   customerId?: string;
   page: number;
   size: number;
 }
 
-/** BE `GET /production-orders/sample-queue` — lọc đơn vị chỉ gửi khi người xem có `production-dispatch:READ` (else 403). */
+/** BE `GET /production-orders/sample-queue?state&customerId&page&size`. */
 export async function listSampleQueue(params: SampleQueueParams, signal?: AbortSignal) {
   const { data } = await api.get<unknown>(PRODUCTION_SAMPLE_API.queue, {
     params: {
       state: params.state || undefined,
-      producerId: params.producerId || undefined,
       customerId: params.customerId || undefined,
       page: params.page,
       size: params.size,

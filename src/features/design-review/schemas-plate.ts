@@ -3,9 +3,8 @@
  * `DesignReviewController.PlateChoiceRequest`, `PlateSets.Options`; KE-HOACH 3.11.3-3.11.4). Every approval names one,
  * else 400 `PLATE_CHOICE_REQUIRED`; a kind not offered now is 409 `PLATE_CHOICE_NOT_ALLOWED` (`details.reason`).
  *
- *  - NEW / PER_RUN: `cost` whole dong above 0;
- *  - REUSE_PARENT: no cost (the parent's set);
- *  - PARTIAL: `cost` above 0 and, optionally, `plateCount` the plates made again (1-14, empty = every plate).
+ * No kind carries money (plate price list, 23/12): the BE prices the plates by print method and product type, and an
+ * approval goes through without a price. PARTIAL may name `plateCount`, the plates made again (1-14, empty = every plate).
  */
 
 import { z } from "zod";
@@ -14,12 +13,13 @@ import { omittedOrNull } from "@/lib/validation/primitives";
 
 import {
   DESIGN_PLATE_CHOICES,
-  DESIGN_PLATE_COSTED,
   DESIGN_PLATE_HIDDEN_REASONS,
   DESIGN_PLATE_LABELS as L,
+  DESIGN_PLATE_MAKING,
   DESIGN_PLATE_PARTIAL_MAX,
 } from "./plate-labels";
 
+import type { PlatePriceFacts } from "@/lib/domain/plate-work";
 import type { DesignPlateChoiceKind } from "./plate-labels";
 
 const kindSchema = z.enum(DESIGN_PLATE_CHOICES);
@@ -51,24 +51,24 @@ export const designPlateOptionsSchema = z.object({
   allowed: z.array(kindSchema),
   /** Each kind not offered, with its reason code (`PlateOptions`). */
   refused: z.partialRecord(kindSchema, z.string()),
+  /** The price of one plate for the design's method and product type; null = not in the price list yet. */
+  unitPrice: omittedOrNull(z.number()),
 });
 export type DesignPlateOptions = z.infer<typeof designPlateOptionsSchema>;
 
 /** `PlateChoiceRequest` as sent. */
 export interface DesignPlateChoice {
   kind: DesignPlateChoiceKind;
-  cost?: number;
   plateCount?: number;
 }
 
 /** What the coordinator typed: digits as strings, as the inputs keep them. */
 export interface DesignPlateFields {
   kind: DesignPlateChoiceKind | null;
-  cost: string;
   plateCount: string;
 }
 
-export const EMPTY_PLATE_FIELDS: DesignPlateFields = { kind: null, cost: "", plateCount: "" };
+export const EMPTY_PLATE_FIELDS: DesignPlateFields = { kind: null, plateCount: "" };
 
 /** One kind on the screen: offered, or refused for a reason about the parent's set (shown disabled). */
 export interface PlateChoiceOption {
@@ -93,8 +93,23 @@ export function initialPlateFields(options: DesignPlateOptions | undefined): Des
   return { ...EMPTY_PLATE_FIELDS, kind: only && !second ? only : null };
 }
 
-const isCosted = (kind: DesignPlateChoiceKind | null) =>
-  kind != null && DESIGN_PLATE_COSTED.includes(kind);
+/**
+ * What the chosen kind will cost, to read before approving; null when nothing is made. `designPlates` = the plates confirmed
+ * for the design, null while the coordinator leaves them to the BE: then only the price of one plate is known.
+ */
+export function platePriceOf(
+  options: DesignPlateOptions,
+  fields: DesignPlateFields,
+  designPlates: number | null,
+): PlatePriceFacts | null {
+  const { kind } = fields;
+  if (kind == null || !options.allowed.includes(kind) || !DESIGN_PLATE_MAKING.includes(kind))
+    return null;
+  const again = fields.plateCount.trim();
+  const partial =
+    kind === "PARTIAL" && again !== "" && !plateChoiceIssues(options, fields).plateCount;
+  return { plateCount: partial ? Number(again) : designPlates, unitPrice: options.unitPrice };
+}
 
 /** Field problems by the BE's rules (empty = can be sent). Without the options nothing can be chosen yet. */
 export function plateChoiceIssues(
@@ -104,11 +119,6 @@ export function plateChoiceIssues(
   if (!options) return { kind: L.required };
   if (fields.kind == null || !options.allowed.includes(fields.kind)) return { kind: L.required };
   const issues: Partial<Record<keyof DesignPlateFields, string>> = {};
-  if (isCosted(fields.kind)) {
-    const cost = fields.cost.trim();
-    if (!cost) issues.cost = L.costRequired;
-    else if (!/^\d+$/.test(cost) || Number(cost) <= 0) issues.cost = L.costPositive;
-  }
   const count = fields.plateCount.trim();
   if (fields.kind === "PARTIAL" && count) {
     const value = Number(count);
@@ -129,7 +139,6 @@ export function toPlateChoice(
   const count = fields.plateCount.trim();
   return {
     kind,
-    ...(isCosted(kind) ? { cost: Number(fields.cost.trim()) } : {}),
     ...(kind === "PARTIAL" && count ? { plateCount: Number(count) } : {}),
   };
 }

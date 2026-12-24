@@ -1,14 +1,19 @@
 /**
  * Mock `PlateSetController` (`/plate-sets`, `/plate-settings`) theo hợp đồng BE: lọc danh sách, chi tiết, sáu thao tác
- * với kiểm version (409 OPTIMISTIC_LOCK) và trạng thái (409 PLATE_SET_STATE_INVALID), cài báo trước 1–365 ngày.
+ * với kiểm version (409 OPTIMISTIC_LOCK) và trạng thái (409 PLATE_SET_STATE_INVALID), cài báo trước 1–365 ngày. Tiền khuôn
+ * lấy từ bảng giá (`mock-plate-price-store`); sửa tay cần quyền `sales-plate-prices:UPDATE`.
  * Đăng ký ở chỗ P5 của `mock-routes-quote-round.ts`.
  */
 
+import { PLATE_PRICE_PERMISSIONS } from "@/constants";
+
 import { paginatePage, registerMockRoute } from "./mock-adapter";
+import { permissionGuard } from "./mock-permission-guard";
+import { mockPlatePrice } from "./mock-plate-price-store";
 import { mockPlateSets, mockPlateSetting, nextMockPlateSetId } from "./mock-plate-set-store";
 import { mockPrintMethods } from "./mock-print-methods";
-import { MOCK_PRODUCERS } from "./mock-production-sample-store";
 import { bodyOf, fail, ok, optimisticLock, pathParams, queryOf, text } from "./mock-route-utils";
+import { mockWorkshopOf, mockWorkshopView } from "./mock-workshop-store";
 
 import type { MockPlateSet } from "./mock-plate-set-store";
 import type { MockResponseShape } from "./mock-route-utils";
@@ -29,8 +34,37 @@ const stateInvalid = (details: Record<string, unknown> = {}) =>
 const invalid = (field: string, code: string) =>
   fail(400, "PLATE_SET_INVALID", "Invalid plate set", [{ field, message: field, code }]);
 
-const list = (set: MockPlateSet) => ({ ...set, history: null, productionOrders: null });
 const perRun = (set: MockPlateSet) => set.plateReuse === "PER_RUN";
+const fullSetCauses = (set: MockPlateSet) =>
+  Array.isArray(set.base?.fullSetCauses) ? set.base.fullSetCauses : [];
+/** A remake makes the same plates; a full set all the plates of the set it stood on. */
+const platesOfFullSet = (set: MockPlateSet) =>
+  mockPlateSets().find((item) => item.id === set.baseSetId)?.plateCount ?? set.plateCount;
+
+/** BE `PlateSetView.remakePrice`: what the remake or the full set would cost now; null when neither may be decided. */
+function remakePrice(set: MockPlateSet) {
+  const full = fullSetCauses(set).length > 0;
+  const remake =
+    !perRun(set) &&
+    ((set.status === "IN_USE" && set.expired) ||
+      (set.status === "RETIRED" && set.retired?.kind !== "REPLACED"));
+  if (!full && !remake) return null;
+  const plateCount = full ? platesOfFullSet(set) : set.plateCount;
+  const unitPrice = mockPlatePrice(set.methodCode);
+  return { plateCount, unitPrice, amount: unitPrice === null ? null : unitPrice * plateCount };
+}
+/** BE `PlateSetView`: kho của xưởng đang giữ đi kèm tên xưởng. */
+function view(set: MockPlateSet) {
+  const holder = set.holderWorkshopId ? mockWorkshopOf(set.holderWorkshopId) : undefined;
+  const warehouse = holder && mockWorkshopView(holder);
+  return {
+    ...set,
+    holderWarehouseId: warehouse?.warehouseId ?? null,
+    holderWarehouseName: warehouse?.warehouseName ?? null,
+    remakePrice: remakePrice(set),
+  };
+}
+const list = (set: MockPlateSet) => ({ ...view(set), history: null, productionOrders: null });
 
 function locked(config: AxiosRequestConfig): MockPlateSet | MockResponseShape {
   const set = mockPlateSets().find((item) => item.id === pathParams(config).id);
@@ -49,14 +83,18 @@ function record(set: MockPlateSet, action: string, entry: Record<string, unknown
 function born(
   from: MockPlateSet,
   cause: string,
-  cost: number,
+  plateCount: number,
   companyBorne: boolean,
 ): MockPlateSet {
+  const unitPrice = mockPlatePrice(from.methodCode);
+  const cost = unitPrice === null ? null : unitPrice * plateCount;
   const child: MockPlateSet = {
     ...from,
     id: nextMockPlateSetId(),
     cause,
+    plateCount,
     cost,
+    unitPrice,
     companyBorne,
     status: "NOT_MADE",
     expired: false,
@@ -71,7 +109,6 @@ function born(
     version: 0,
     history: [{ action: "CREATED", costAfter: cost, byName: "Bạn", at: new Date().toISOString() }],
     productionOrders: [],
-    remakeCostPrefill: null,
     base: null,
   };
   mockPlateSets().unshift(child);
@@ -86,12 +123,12 @@ function action(
     const set = locked(config);
     if (!isSet(set)) return set;
     const result = run(set, bodyOf(config));
-    return isSet(result) ? ok(result) : result;
+    return isSet(result) ? ok(view(result)) : result;
   });
 }
 
 export function registerPlateSetMockRoutes(): void {
-  // The one mock of `GET /print-methods` (`mock-print-methods.ts`): the print method screens, the producer's choice and
+  // The one mock of `GET /print-methods` (`mock-print-methods.ts`): the print method screens, the workshop's choice and
   // the plate sets' method names (`lib/references/print-method-names`) read the same list.
   registerMockRoute("GET", "/print-methods", (config) =>
     ok(mockPrintMethods(queryOf(config).get("status") ?? undefined)),
@@ -113,7 +150,7 @@ export function registerPlateSetMockRoutes(): void {
     const q = queryOf(config);
     const status = q.get("status");
     const sku = (q.get("sku") ?? "").toLowerCase();
-    const holderId = q.get("holderId");
+    const holderId = q.get("holderWorkshopId");
     const within = q.get("expiringWithinDays");
     const rows = mockPlateSets()
       .filter((set) =>
@@ -124,7 +161,7 @@ export function registerPlateSetMockRoutes(): void {
             : set.status === status,
       )
       .filter((set) => !sku || set.skus.some((item) => item.sku.toLowerCase().includes(sku)))
-      .filter((set) => !holderId || set.holderId === holderId)
+      .filter((set) => !holderId || set.holderWorkshopId === holderId)
       .filter((set) => within === null || expiringWithin(set, Number(within)));
     return ok(
       paginatePage(rows.map(list), Number(q.get("page")) || 0, Number(q.get("size")) || 20),
@@ -133,7 +170,7 @@ export function registerPlateSetMockRoutes(): void {
 
   registerMockRoute("GET", `${PATH}/:id`, (config) => {
     const set = mockPlateSets().find((item) => item.id === pathParams(config).id);
-    return set ? ok(set) : fail(404, "PLATE_SET_NOT_FOUND", "No plate set");
+    return set ? ok(view(set)) : fail(404, "PLATE_SET_NOT_FOUND", "No plate set");
   });
 
   action("extension", (set, body) => {
@@ -169,15 +206,15 @@ export function registerPlateSetMockRoutes(): void {
       };
       record(set, "RETIRED");
     }
-    return born(set, cause, Number(body.cost), body.companyBorne === true);
+    return born(set, cause, set.plateCount, body.companyBorne === true);
   });
 
   action("full-set", (set, body) => {
-    const causes = set.base?.fullSetCauses;
-    if (!Array.isArray(causes) || !causes.includes(text(body.cause)))
+    if (!fullSetCauses(set).includes(text(body.cause)))
       return stateInvalid({ reason: "CAUSE_NOT_FOR_BASE" });
+    const plates = platesOfFullSet(set);
     set.base = { ...set.base, fullSetCauses: [] };
-    return born(set, text(body.cause), Number(body.cost), text(body.cause) === "REMAKE_WORKSHOP");
+    return born(set, text(body.cause), plates, text(body.cause) === "REMAKE_WORKSHOP");
   });
 
   action("retirement", (set, body) => {
@@ -196,28 +233,37 @@ export function registerPlateSetMockRoutes(): void {
 
   action("transfer", (set, body) => {
     if (set.status !== "IN_USE" || perRun(set)) return stateInvalid();
-    const producer = MOCK_PRODUCERS.find((item) => item.id === text(body.producerId));
-    if (!producer) return fail(404, "PRODUCER_NOT_FOUND", "No producer");
+    const workshop = mockWorkshopOf(text(body.workshopId));
+    if (!workshop) return fail(404, "WORKSHOP_NOT_FOUND", "Không tìm thấy xưởng");
+    if (workshop.status !== "ACTIVE")
+      return fail(409, "WORKSHOP_INACTIVE", "Xưởng này đã ngừng hoạt động");
     record(set, "TRANSFERRED", {
-      holderBeforeName: set.holderName,
-      holderAfter: producer.id,
-      holderAfterName: producer.name,
+      holderBefore: set.holderWorkshopId,
+      holderBeforeName: set.holderWorkshopName,
+      holderAfter: workshop.id,
+      holderAfterName: workshop.name,
     });
-    set.holderId = producer.id;
-    set.holderName = producer.name;
+    set.holderWorkshopId = workshop.id;
+    set.holderWorkshopName = workshop.name;
     return set;
   });
 
-  registerMockRoute("PUT", `${PATH}/:id/cost`, (config) => {
-    const set = locked(config);
-    if (!isSet(set)) return set;
-    const correctable =
-      set.status === "NOT_MADE" || (set.status === "IN_USE" && (perRun(set) || set.cost == null));
-    if (!correctable) return stateInvalid();
-    const cost = Number(bodyOf(config).cost);
-    if (cost === set.cost) return invalid("cost", "Changed");
-    record(set, "COST_CORRECTED", { costBefore: set.cost, costAfter: cost });
-    set.cost = cost;
-    return ok(set);
-  });
+  registerMockRoute("PUT", `${PATH}/:id/cost`, (config) =>
+    permissionGuard(PLATE_PRICE_PERMISSIONS.update, () => correctCost(config)),
+  );
+}
+
+/** The Sales Manager's own figure: the set no longer follows the price list. */
+function correctCost(config: AxiosRequestConfig) {
+  const set = locked(config);
+  if (!isSet(set)) return set;
+  const correctable =
+    set.status === "NOT_MADE" || (set.status === "IN_USE" && (perRun(set) || set.cost == null));
+  if (!correctable) return stateInvalid();
+  const cost = Number(bodyOf(config).cost);
+  if (cost === set.cost) return invalid("cost", "Changed");
+  record(set, "COST_CORRECTED", { costBefore: set.cost, costAfter: cost });
+  set.cost = cost;
+  set.unitPrice = null;
+  return ok(view(set));
 }

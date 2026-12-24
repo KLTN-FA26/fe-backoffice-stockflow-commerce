@@ -235,7 +235,7 @@ export function mockWorkQueue(warehouse: string | null) {
   // ASSUMPTION (mock): minh hoạ một section không đọc được (contract §3.1 `failed: true`, `count` null)
   const failedSection = {
     key: "productionOrdersLate",
-    title: "Lệnh sản xuất trễ",
+    title: "Đơn sản xuất trễ",
     count: null,
     severity: "WARN",
     href: null,

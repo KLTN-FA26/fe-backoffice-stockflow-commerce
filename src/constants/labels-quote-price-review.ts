@@ -77,7 +77,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   sendDialog: {
     approvalTitle: "Gửi Quản lý kinh doanh duyệt giá?",
     approvalDescription:
-      "Có bậc giá dưới giá sàn. Báo giá chưa đến khách: Quản lý kinh doanh duyệt thì báo giá được gửi khách ngay; từ chối thì báo giá trở về nháp để sửa. Trong lúc chờ không sửa được báo giá.",
+      "Có giá hoặc phí khuôn dưới giá sàn. Báo giá chưa đến khách: Quản lý kinh doanh duyệt thì báo giá được gửi khách ngay; từ chối thì báo giá trở về nháp để sửa. Trong lúc chờ không sửa được báo giá.",
     approvalConfirm: "Gửi duyệt giá",
   },
   withdrawDialog: {
@@ -146,7 +146,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     plateFee: "Phí khuôn",
     plateCost: "Chi phí khuôn",
     makings: "Lần làm khuôn",
-    makingsChanged: "Khuôn đã đổi",
+    makingsChanged: "Đã đổi từ lúc gửi",
     noMakings: "Không còn lần làm",
   },
   noteTooLong: `Tối đa ${QUOTE_PRICE_REVIEW_LIMITS.noteMax} ký tự`,

@@ -42,19 +42,15 @@ function narrow(page: PaginatedResponse<ProductionOrder>, q: string) {
   };
 }
 
-/**
- * State danh sách Đơn sản xuất — trang, trạng thái, đơn vị, kho, tìm trong trang trên URL; số dòng ở localStorage.
- * `canFilterProducer` = có `production-dispatch:READ`: không có thì `producerId` trên URL bị bỏ qua (BE trả 403 — §C-G G-2).
- */
-export function useProductionOrderListState(canRead: boolean, canFilterProducer = true) {
+/** State danh sách Đơn sản xuất — trang, trạng thái, xưởng, kho, tìm trong trang trên URL; số dòng ở localStorage. */
+export function useProductionOrderListState(canRead: boolean) {
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [status, setStatus] = useQueryState(
     "status",
     parseAsStringLiteral(PRODUCTION_ORDER_STATUSES),
   );
-  const [urlProducerId, setProducerId] = useQueryState("producerId", parseAsString);
-  const producerId = canFilterProducer ? urlProducerId : null;
+  const [workshopId, setWorkshopId] = useQueryState("workshopId", parseAsString);
   const [warehouseId, setWarehouseId] = useQueryState("warehouseId", parseAsString);
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminProductionOrdersConfig,
@@ -65,7 +61,7 @@ export function useProductionOrderListState(canRead: boolean, canFilterProducer 
     page: Math.max(0, page - 1),
     size: config.pageSize,
     status: status ?? undefined,
-    producerId: producerId ?? undefined,
+    workshopId: workshopId ?? undefined,
     warehouseId: warehouseId ?? undefined,
   };
   const query = useProductionOrderPage(params, {
@@ -85,13 +81,13 @@ export function useProductionOrderListState(canRead: boolean, canFilterProducer 
     pageSize: config.pageSize,
     q,
     status,
-    producerId,
+    workshopId,
     warehouseId,
-    hasFilters: q.trim() !== "" || status !== null || producerId !== null || warehouseId !== null,
+    hasFilters: q.trim() !== "" || status !== null || workshopId !== null || warehouseId !== null,
     setPage: (zeroBased: number) => void setPage(zeroBased + 1),
     setQ: withPageReset((value: string) => setQ(value || null)),
     setStatus: withPageReset(setStatus),
-    setProducerId: withPageReset(setProducerId),
+    setWorkshopId: withPageReset(setWorkshopId),
     setWarehouseId: withPageReset(setWarehouseId),
     changePageSize: (pageSize: number) => {
       updateConfig((current) => ({ ...current, pageSize }));
@@ -100,7 +96,7 @@ export function useProductionOrderListState(canRead: boolean, canFilterProducer 
     clearFilters: () => {
       void setQ(null);
       void setStatus(null);
-      void setProducerId(null);
+      void setWorkshopId(null);
       void setWarehouseId(null);
       void setPage(1);
     },

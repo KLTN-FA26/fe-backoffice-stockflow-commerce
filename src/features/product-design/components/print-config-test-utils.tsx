@@ -27,7 +27,7 @@ export const CHANGE_FILE = "Đổi file .glb";
 export const FILE_INPUT =
   /^(Chọn hoặc kéo thả file \.glb|Chọn file \.glb khác để thay|Đổi file \.glb)$/;
 /** The defaults card (a region named by its title, always open). */
-export const DEFAULTS_SECTION = { name: "Số không lấy từ file 3D (cần xác nhận với nhà in)" };
+export const DEFAULTS_SECTION = { name: "Số không lấy từ file 3D (cần xác nhận với xưởng)" };
 /**
  * The file rules card (a region named by its title, always open): there with any model, so it is how a test knows the
  * edit form is open - a cup has no "Số không lấy từ file 3D" card since its material is read from the file (2026-12-02).

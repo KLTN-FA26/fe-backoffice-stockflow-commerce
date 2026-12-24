@@ -21,7 +21,7 @@ export const sampleQueueSkuDto = z.object({
   answer: lenientEnum(SAMPLE_ROUND_RESULTS).nullish(),
 });
 
-/** BE `SampleQueueItem`. Đơn vị sản xuất vắng với người không có `production-dispatch:READ`. */
+/** BE `SampleQueueItem`. */
 export const sampleQueueItemDto = z.object({
   productionOrderId: z.string(),
   code: z.string(),
@@ -31,8 +31,9 @@ export const sampleQueueItemDto = z.object({
   orderNumber: z.string().nullish(),
   customerId: z.string().nullish(),
   customerName: z.string().nullish(),
-  producerId: z.string().nullish(),
-  producerName: z.string().nullish(),
+  workshopId: z.string().nullish(),
+  workshopCode: z.string().nullish(),
+  workshopName: z.string().nullish(),
   receivingWarehouseId: z.string().nullish(),
   needByDate: z.string(),
   /** Vòng gần nhất; vắng khi chưa có vòng (NEEDS_ROUND). */

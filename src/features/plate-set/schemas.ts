@@ -15,6 +15,7 @@ import {
   PLATE_SET_STATUSES,
 } from "@/constants/quote-costing";
 import { bePageSchema } from "@/lib/api/page-schema";
+import { omittedOrNull } from "@/lib/validation/primitives";
 
 /** BE `BigDecimal` tiền: số hoặc chuỗi số → number. */
 const money = z.coerce.number();
@@ -75,14 +76,18 @@ export const plateSetDto = z.object({
   methodCode: z.string(),
   plateReuse: z.enum(PLATE_REUSES),
   plateCount: z.number().int(),
-  /** Null: nhập bù chưa có chi phí. */
+  /** Null: chưa có trong bảng giá khuôn (BE tự điền khi có giá), hoặc nhập bù chưa có chi phí. */
   cost: money.nullish(),
+  /** Giá một bản lấy từ bảng giá; null khi chưa có giá hoặc chi phí đã sửa tay. */
+  unitPrice: money.nullish(),
   cause: z.enum(PLATE_SET_CAUSES),
   companyBorne: z.boolean(),
   status: z.enum(PLATE_SET_STATUSES),
   expired: z.boolean(),
-  holderId: z.string().nullish(),
-  holderName: z.string().nullish(),
+  holderWorkshopId: z.string().nullish(),
+  holderWorkshopName: z.string().nullish(),
+  holderWarehouseId: z.string().nullish(),
+  holderWarehouseName: z.string().nullish(),
   madeOn: z.string().nullish(),
   lastUsedOn: z.string().nullish(),
   unitsPrinted: z.number().default(0),
@@ -104,7 +109,14 @@ export const plateSetDto = z.object({
   version: z.number().int(),
   history: z.array(historyDto).nullish(),
   productionOrders: z.array(productionOrderUseDto).nullish(),
-  remakeCostPrefill: money.nullish(),
+  /** Tiền sẽ tính nếu làm lại / làm đủ bộ bây giờ; `unitPrice` null = chưa có trong bảng giá. */
+  remakePrice: z
+    .object({
+      plateCount: z.number().int(),
+      unitPrice: omittedOrNull(money),
+      amount: omittedOrNull(money),
+    })
+    .nullish(),
   base: baseDto.nullish(),
   partialSetIds: z.array(z.string()).nullish(),
 });

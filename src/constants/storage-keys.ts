@@ -1,6 +1,7 @@
 export const STORAGE_KEYS = {
   adminProductsConfig: "stockflow:admin:products:config",
-  adminReceiptsConfig: "stockflow:admin:receipts:config",
+  // v2: có thêm cột "Số thùng" — cấu hình cũ sẽ giấu cột mới
+  adminReceiptsConfig: "stockflow:admin:receipts:config:v2",
   /** Màn Nhận hàng trong tab theo kho — chỉ số dòng / trang. */
   adminReceivingConfig: "stockflow:admin:warehouse-map:receiving:config",
   /** Màn Nhận hàng — cột đang hiện (khoá riêng: `usePagedList` ghi cả object vào khoá `…:config`). */
@@ -23,11 +24,12 @@ export const STORAGE_KEYS = {
   adminQuotesColumns: "stockflow:admin:quotes:columns",
   adminSampleRequestsConfig: "stockflow:admin:sample-requests:config",
   adminProductionOrdersConfig: "stockflow:admin:production-orders:config",
-  adminProductionOrdersColumns: "stockflow:admin:production-orders:columns",
-  adminProductionScheduleConfig: "stockflow:admin:production-schedule:config",
+  // v2 (hai khoá): cột "Xưởng" thay cột nhà in (ADR-0023) — cấu hình cũ sẽ giấu cột mới
+  adminProductionOrdersColumns: "stockflow:admin:production-orders:columns:v2",
+  adminProductionScheduleConfig: "stockflow:admin:production-schedule:config:v2",
   adminProductionSampleQueueConfig: "stockflow:admin:production-orders:sample-queue:config",
-  adminProducersConfig: "stockflow:admin:producers:config",
-  adminProducersColumns: "stockflow:admin:producers:columns",
+  adminWorkshopsConfig: "stockflow:admin:workshops:config",
+  adminWorkshopsColumns: "stockflow:admin:workshops:columns",
   adminPutawayConfig: "stockflow:admin:putaway:config",
   /** Tab "Danh mục hàng" trên chi tiết NCC — số dòng/trang (dùng chung mọi NCC). */
   adminTaxonomyBrandsConfig: "stockflow:admin:taxonomy:brands:config",

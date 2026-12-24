@@ -6,7 +6,7 @@ export type ScheduleColumn = (typeof C)[keyof typeof C];
 /** Thứ tự cột của bảng Đơn sản xuất đang mở — mặc định hiện hết. */
 export const SCHEDULE_COLUMNS: readonly ScheduleColumn[] = [
   C.CODE,
-  C.PRODUCER,
+  C.WORKSHOP,
   C.ORDER,
   C.WINDOW,
   C.WAREHOUSE,
@@ -41,23 +41,19 @@ function merge(stored: Partial<ScheduleConfig>, fallback: ScheduleConfig): Sched
 
 /**
  * Cột đang hiện của bảng Đơn sản xuất trên lịch — sở thích hiển thị cá nhân nên lưu localStorage qua
- * `usePageConfig` (state-persistence), không lên URL. `showProducer` = có `production-dispatch:READ` (§C-G G-2): không
- * có thì cột "Đơn vị sản xuất" không tồn tại (không hiện, không có trong ô chọn cột).
+ * `usePageConfig` (state-persistence), không lên URL.
  */
-export function useScheduleColumns(showProducer = true) {
+export function useScheduleColumns() {
   const { config, updateConfig } = usePageConfig(
     STORAGE_KEYS.adminProductionScheduleConfig,
     DEFAULT_CONFIG,
     merge,
   );
-  const available = showProducer
-    ? SCHEDULE_COLUMNS
-    : SCHEDULE_COLUMNS.filter((column) => column !== C.PRODUCER);
-  const visible = config.visibleColumns.filter((column) => available.includes(column));
+  const visible = config.visibleColumns;
   return {
-    available,
+    available: SCHEDULE_COLUMNS,
     visible,
-    hasColumnConfig: visible.length !== available.length,
+    hasColumnConfig: visible.length !== SCHEDULE_COLUMNS.length,
     toggle: (column: ScheduleColumn) => {
       if (LOCKED_SCHEDULE_COLUMNS.includes(column)) return;
       updateConfig((current) => ({

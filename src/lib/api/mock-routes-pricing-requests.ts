@@ -337,7 +337,7 @@ function walkSeed(seeded: Record<"awaitingCost" | "costed" | "quoted", MockPrici
   resetMockCosting();
   confirmMockPricingRequest(seeded.awaitingCost, null);
   for (const request of [seeded.costed, seeded.quoted]) {
-    confirmMockPricingRequest(request, "Xưởng An Phát in kịp cả hai đợt");
+    confirmMockPricingRequest(request, "Kho Hồ Chí Minh in kịp cả hai đợt");
     const validUntil = mockIso(30 * 86_400_000).slice(0, 10);
     const costs = Object.fromEntries(mockCostingLineIds(request.id).map((id) => [id, 950]));
     mockEnterCosts(request.id, { validUntil, note: null, costs });

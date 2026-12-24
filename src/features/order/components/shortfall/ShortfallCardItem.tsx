@@ -1,4 +1,12 @@
-import { SHORTFALL_LABELS, SHORTFALL_STATUS_TONE } from "@/constants";
+import Link from "next/link";
+
+import {
+  ADMIN_ROUTES,
+  PRODUCTION_ORDER_PERMISSIONS,
+  SHORTFALL_LABELS,
+  SHORTFALL_STATUS_TONE,
+} from "@/constants";
+import { MAKE_UP_DRAW_UP_LABELS } from "@/constants/labels-workshop";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -7,6 +15,7 @@ import {
   allowedShortfallActions,
   choiceSourceLabel,
   chosenLabel,
+  makeUpPending,
   makeUpProgressText,
 } from "../../shortfall-card-lifecycle";
 
@@ -38,19 +47,26 @@ function ShortfallMeta({ card }: { card: ShortfallCard }) {
  */
 export function ShortfallCardItem({
   card,
+  stillDelivers,
   can,
 }: {
   card: ShortfallCard;
+  /** Đơn còn hàng phải giao (`orderStillDelivers`); không thì giao bù đang chờ đã huỷ. */
+  stillDelivers: boolean;
   can: (code: PermissionCode) => boolean;
 }) {
   const actions = allowedShortfallActions(card, can);
   const choice = chosenLabel(card);
   const pending = card.status === "SENT" || card.status === "ANSWERED";
   // P7c: giao bù chờ kho xuất kho / đã xuất kho chờ bàn giao
-  const progress = makeUpProgressText(
-    card,
-    card.makeUpReleasedAt ? formatDateTime(card.makeUpReleasedAt) : null,
-  );
+  const awaitsMakeUp = stillDelivers && makeUpPending(card);
+  const progress = awaitsMakeUp
+    ? makeUpProgressText(card, card.makeUpReleasedAt ? formatDateTime(card.makeUpReleasedAt) : null)
+    : null;
+  // Kho nhiều xưởng: hệ thống không tự lập đơn cho phần giao bù, Điều phối lập (17 §4.16). Đã xuất kho thì thôi.
+  // UI-only — Backend phải re-check.
+  const canDrawUpMakeUp =
+    awaitsMakeUp && !card.makeUpReleasedAt && can(PRODUCTION_ORDER_PERMISSIONS.create);
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -93,6 +109,14 @@ export function ShortfallCardItem({
       )}
       {card.makeUpSwitchedToSeparate && <p className={META}>{L.makeUpSwitched}</p>}
       {progress && <p className="text-warning-ink text-xs">{progress}</p>}
+      {canDrawUpMakeUp && (
+        <Link
+          href={ADMIN_ROUTES.productionMakeUpFor(card.cardId, card.orderId)}
+          className="text-accent-text text-xs font-medium hover:underline"
+        >
+          {MAKE_UP_DRAW_UP_LABELS.open}
+        </Link>
+      )}
     </li>
   );
 }

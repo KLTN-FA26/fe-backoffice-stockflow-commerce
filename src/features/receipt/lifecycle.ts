@@ -16,8 +16,11 @@ import {
 } from "@/constants";
 import { RECEIPT_TRANSITIONS } from "@/lib/domain/lifecycle";
 
+import { isHandoverReceipt } from "./selectors";
+
 import type { ReceiptStatus, ReceiptTypeApi } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
+import type { GoodsReceipt } from "./types";
 
 const LABEL = UI_LABELS.receipt.action;
 
@@ -104,7 +107,7 @@ export type ReceiptGate = { disabledReason?: string } | null;
 
 /**
  * Lập phiếu theo Đơn sản xuất (docs 03 §4.1 bước 1): cần `goods-receipts:CREATE`, và `production-orders:READ` để
- * chọn Đơn sản xuất. Seed BE chưa cấp quyền đọc Đơn sản xuất cho NV kho → hiện nút khoá kèm lý do, không ẩn.
+ * chọn Đơn sản xuất (seed BE: cả NV kho). Thiếu quyền đọc → hiện nút khoá kèm lý do, không ẩn.
  * UI-only — Backend phải re-check (BR-01, BR-15).
  */
 export function productionReceiptCreateGate(can: (code: PermissionCode) => boolean): ReceiptGate {
@@ -115,17 +118,18 @@ export function productionReceiptCreateGate(can: (code: PermissionCode) => boole
 }
 
 /**
- * Kiểm đếm theo thùng (docs 03 §4.1 bước 2–5): chỉ phiếu theo Đơn sản xuất còn `Draft`, cần `goods-receipts:UPDATE`;
- * dòng cần đếm lấy từ Đơn sản xuất nên cần thêm `production-orders:READ`. UI-only — Backend phải re-check (BR-02).
+ * Kiểm đếm theo thùng (docs 03 §4.1 bước 2–5): chỉ phiếu theo Đơn sản xuất còn `Draft`, cần `goods-receipts:UPDATE`.
+ * Phiếu bàn giao mang sẵn dòng cần đếm; phiếu kho tự lập lấy dòng từ Đơn sản xuất nên cần thêm
+ * `production-orders:READ`. UI-only — Backend phải re-check (BR-02).
  */
 export function receiptCountGate(
-  receipt: Pick<ReceiptGateState, "status" | "receiptType">,
+  receipt: Pick<ReceiptGateState, "status" | "receiptType"> & Pick<GoodsReceipt, "handover">,
   can: (code: PermissionCode) => boolean,
 ): ReceiptGate {
   if (receipt.receiptType !== RECEIPT_TYPE.PRODUCTION) return null;
   if (receipt.status !== RECEIPT_STATUS.DRAFT) return null;
   if (!can(GOODS_RECEIPT_PERMISSIONS.update)) return null;
-  return can(PRODUCTION_ORDER_PERMISSIONS.read)
+  return isHandoverReceipt(receipt) || can(PRODUCTION_ORDER_PERMISSIONS.read)
     ? {}
     : { disabledReason: RECEIPT_COUNT_LABELS.noProductionRead };
 }

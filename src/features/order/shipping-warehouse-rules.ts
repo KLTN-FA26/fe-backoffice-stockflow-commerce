@@ -3,7 +3,8 @@
  *
  * UI-only — Backend phải re-check: `PUT /orders/{id}/shipping-warehouse` (`@RequiresPermission
  * sales-order-shipping-warehouses:UPDATE`, `Order#chooseShippingWarehouse`: chỉ đơn của hợp đồng ở CONFIRMED hoặc
- * AWAITING_STOCK; đổi sang kho khác bị 409 `ORDER_SHIPPING_WAREHOUSE_LOCKED` khi đã giữ hàng hoặc đã có Đơn sản xuất gửi đi).
+ * AWAITING_STOCK; đổi sang kho khác bị 409 `ORDER_SHIPPING_WAREHOUSE_LOCKED` khi đã giữ hàng hoặc đã có Đơn sản xuất gửi đi,
+ * 409 `WAREHOUSE_CANNOT_PRINT` khi kho đó không in được mọi dòng của đơn — ADR-0023).
  */
 
 import { ORDER_SHIPPING_WAREHOUSE_PERMISSIONS } from "@/constants";
@@ -12,12 +13,13 @@ import type { PermissionCode } from "@/lib/auth";
 import type {
   ShippingCoverage,
   ShippingLineCoverage,
+  ShippingUnprintableLine,
   ShippingWarehouseOption,
 } from "./shipping-warehouse-schemas";
 import type { Order, OrderReadStatus } from "./types";
 
 /**
- * BE `Order#chooseShippingWarehouse`: đơn Đã xác nhận (Sale chọn kho) hoặc Đang chờ hàng (Đơn sản xuất đã gửi — chọn lại
+ * BE `Order#chooseShippingWarehouse`: đơn Đã xác nhận (chọn kho) hoặc Đang chờ hàng (Đơn sản xuất đã gửi — chọn lại
  * để giữ phần hàng vừa về). Các trạng thái khác BE trả 409 ORDER_SHIPPING_WAREHOUSE_NOT_ALLOWED.
  */
 export const SHIPPING_WAREHOUSE_STATUSES: readonly OrderReadStatus[] = [
@@ -80,10 +82,42 @@ export function isWarehouseLocked(coverage: ShippingCoverage | undefined): boole
 }
 
 /**
+ * Kho chọn được: in được mọi dòng của đơn (ADR-0023), hoặc đang là kho xuất của đơn (BE không từ chối chọn lại chính nó —
+ * chọn lại để giữ phần hàng vừa về).
+ */
+export const isWarehouseSelectable = (
+  option: ShippingWarehouseOption,
+  chosenWarehouseId: string | null | undefined,
+): boolean => option.printsEveryLine || option.warehouseId === chosenWarehouseId;
+
+/** Kho gợi ý: kho đầu danh sách (BE xếp kho in được cả đơn lên trước); đầu danh sách mà không in được → không có. */
+export function recommendedWarehouse(
+  warehouses: readonly ShippingWarehouseOption[],
+): ShippingWarehouseOption | null {
+  const first = warehouses[0];
+  return first?.printsEveryLine ? first : null;
+}
+
+/**
+ * Dòng kho không in được, mỗi SKU kèm tên cách in: "CUP-12OZ (In offset), CUP-16OZ". Cách in chưa có tên (không đọc được
+ * danh mục, hoặc thiết kế không ghi) thì chỉ SKU — không hiện mã cách in.
+ */
+export function unprintableText(
+  lines: readonly ShippingUnprintableLine[],
+  nameOf: (code: string | null) => string,
+): string {
+  const texts = lines.map(({ sku, printMethod }) => {
+    const name = nameOf(printMethod);
+    return name && name !== printMethod ? `${sku} (${name})` : sku;
+  });
+  return [...new Set(texts)].join(", ");
+}
+
+/**
  * Kho chọn sẵn khi mở hộp thoại: kho của báo giá khi nó còn trong danh sách (còn hoạt động — quyết định chủ dự án
- * 2026-12-06: kho báo giá là kho xuất, phí đã tính theo nó), không thì kho đầu danh sách — BE đã xếp theo gợi ý (docs 17
- * §4.2 bước 2, KE-HOACH §5.1 "kho đứng đầu gắn nhãn Gợi ý"). Đơn đã có kho xuất (đang đổi kho) thì không chọn sẵn — đổi là
- * việc Sale chủ động. Sale vẫn phải bấm "Chọn kho và giữ hàng".
+ * 2026-12-06: kho báo giá là kho xuất, phí đã tính theo nó), không thì kho gợi ý (docs 17 §4.2 bước 2, KE-HOACH §5.1 "kho
+ * đứng đầu gắn nhãn Gợi ý"); kho không in được cả đơn thì không bao giờ chọn sẵn. Đơn đã có kho xuất (đang đổi kho) thì
+ * không chọn sẵn — đổi là việc Điều phối chủ động. Vẫn phải bấm "Chọn kho và giữ hàng".
  */
 export function defaultWarehouseId(
   warehouses: readonly ShippingWarehouseOption[],
@@ -91,12 +125,12 @@ export function defaultWarehouseId(
   quotedWarehouseId?: string | null,
 ): string {
   if (chosenWarehouseId) return "";
-  const quoted = warehouses.find((w) => w.warehouseId === quotedWarehouseId);
-  return quoted?.warehouseId ?? warehouses[0]?.warehouseId ?? "";
+  const quoted = warehouses.find((w) => w.warehouseId === quotedWarehouseId && w.printsEveryLine);
+  return (quoted ?? recommendedWarehouse(warehouses))?.warehouseId ?? "";
 }
 
 /**
- * Tên kho báo giá khi Sale đang chọn một kho khác nó — để nhắc "Phí đã tính theo kho X" (quyết định chủ dự án
+ * Tên kho báo giá khi đang chọn một kho khác nó — để nhắc "Phí đã tính theo kho X" (quyết định chủ dự án
  * 2026-12-06; không cần lý do, phí không đổi). `null` khi chưa chọn gì, đơn không có kho báo giá, hoặc chọn đúng kho đó.
  */
 export function quotedWarehouseMismatch(
@@ -112,7 +146,7 @@ export const hasCapacityWarning = (option: ShippingWarehouseOption): boolean =>
   option.exceedsProjected || option.exceedsIfAllApproved;
 
 /**
- * Chọn một kho khác kho gợi ý (đầu danh sách) trong khi kho gợi ý đang có sẵn hàng của đơn → hỏi xác nhận trước khi gửi,
+ * Chọn một kho khác kho gợi ý trong khi kho gợi ý đang có sẵn hàng của đơn → hỏi xác nhận trước khi gửi,
  * vì số thùng đó sẽ không dùng cho đơn này (KE-HOACH §5.1, HOP-DONG-API-1 §E5). Trả kho gợi ý khi cần hỏi, không thì `null`.
  * Chọn đúng kho của báo giá thì không hỏi: đó là kho đã thoả với khách và tính phí (quyết định chủ dự án 2026-12-06).
  */
@@ -121,8 +155,9 @@ export function recommendedStockSkipped(
   warehouseId: string,
   quotedWarehouseId?: string | null,
 ): ShippingWarehouseOption | null {
-  const first = warehouses[0];
-  if (!first || first.warehouseId === warehouseId || first.availableCartons <= 0) return null;
+  const recommended = recommendedWarehouse(warehouses);
+  if (!recommended || recommended.warehouseId === warehouseId) return null;
+  if (recommended.availableCartons <= 0) return null;
   if (quotedWarehouseId && warehouseId === quotedWarehouseId) return null;
-  return first;
+  return recommended;
 }

@@ -35,7 +35,7 @@ export const OVER_LIMIT_POLICIES = ["BLOCK", "REVIEW"] as const;
 export const TAPERED_CUP_ARTWORKS = ["FLAT_DEVELOPED", "RECT_MEDIAN"] as const;
 /**
  * Dạng file thân ly côn theo cách in (BE `PrintArtwork`): hình quạt khi in tờ phẳng rồi cuốn ly, chữ nhật theo đường
- * giữa thân khi in lên ly đã thành hình (nhà in tự bẻ cong). Nói theo cách in, không theo hình học.
+ * giữa thân khi in lên ly đã thành hình (xưởng tự bẻ cong). Nói theo cách in, không theo hình học.
  */
 export const TAPERED_CUP_ARTWORK_LABELS: Readonly<Record<string, string>> = {
   FLAT_DEVELOPED: "Hình quạt",
@@ -137,8 +137,8 @@ export const PRINT_METHOD_LABELS = {
   stepMatrix: "Ma trận & tạo",
   stepIssuesTitle: "Cần xử lý trước khi tiếp tục",
   usage: "Đang dùng ở",
-  usageText: (variants: number, designs: string, pending: string, producers: string) =>
-    `${variants} quy cách · ${designs} bản thiết kế · ${pending} bản chờ duyệt · ${producers} xưởng in`,
+  usageText: (variants: number, designs: string, pending: string, warehouses: string) =>
+    `${variants} quy cách · ${designs} bản thiết kế · ${pending} bản chờ duyệt · ${warehouses} kho in`,
   unknown: "không rõ",
   statusTitle: (activate: boolean) => (activate ? "Bật lại cách in?" : "Tắt cách in?"),
   statusDescription: (activate: boolean) =>

@@ -1,6 +1,5 @@
 /**
- * Shared shapes of the pricing request contract (HOP-DONG-API §1): people, warehouses, producers and the delivery address.
- * Producers appear only in the costing facts (§4.1), never to Sales.
+ * Shared shapes of the pricing request contract (HOP-DONG-API §1): people, warehouses and the delivery address.
  */
 
 import { z } from "zod";
@@ -14,7 +13,6 @@ export const warehouseRefSchema = z.object({
   name: z.string(),
   address: omittedOrNull(z.string()),
 });
-export const producerRefSchema = warehouseRefSchema;
 
 export const deliveryAddressSchema = z.object({
   addressId: z.string(),

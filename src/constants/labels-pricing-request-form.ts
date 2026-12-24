@@ -80,7 +80,7 @@ export const PRICING_REQUEST_FORM_LABELS = {
   },
 } as const;
 
-/** Màn "Xác nhận đáp ứng" của Điều phối (HOP-DONG-API §3, chốt 20/12): không chọn xưởng, không chọn kho. */
+/** Màn "Xác nhận đáp ứng" của Điều phối (HOP-DONG-API §3, chốt 20/12): không chọn kho, không chọn xưởng. */
 export const PRICING_FEASIBILITY_LABELS = {
   pageTitle: "Xác nhận đáp ứng",
   confirmTitle: "Xác nhận",
@@ -89,13 +89,16 @@ export const PRICING_FEASIBILITY_LABELS = {
   confirm: "Đáp ứng được",
   confirming: "Đang xác nhận…",
   back: "Quay lại",
-  producersTitle: "Xưởng in được",
-  col: { sku: "SKU", method: "Phương pháp in", producers: "Xưởng" },
-  noProducer: "Chưa có xưởng",
+  warehousesTitle: "Kho in được",
+  col: { sku: "SKU", method: "Phương pháp in", warehouses: "Kho" },
+  noWarehouse: "Chưa có kho",
+  /** Kho in được cả yêu cầu (một kho in và giao trọn đơn). */
+  printsAll: "In được cả yêu cầu",
+  nonePrintsAll: "Không kho nào in được cả yêu cầu",
   confirmed: "Đã xác nhận",
-  /** 409 PRICING_REQUEST_NO_PRODUCER: `details.lines[].methodCode`, one sentence. */
-  noProducerFor: (methods: string) =>
-    `Chưa có xưởng in được phương pháp ${methods}. Trả lại Sales.`,
+  /** 409 PRICING_REQUEST_NO_WAREHOUSE: `details.lines[].sku`, one sentence. */
+  noWarehouseFor: (skus: string) =>
+    `Không kho nào in được cả yêu cầu, vướng ở ${skus}. Trả lại Sales.`,
   errors: { noteMax: "Tối đa 1000 ký tự" },
 } as const;
 
@@ -110,7 +113,7 @@ export const PRICING_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = 
   PRICING_REQUEST_ADDRESS_INVALID: "Địa chỉ giao chưa đủ thông tin.",
   PRICING_REQUEST_REVISION_NOT_ALLOWED: "Báo giá đã gửi khách: rút báo giá trước khi sửa yêu cầu.",
   PRICING_REQUEST_NOT_COSTED: "Yêu cầu chưa có giá vốn.",
-  PRICING_REQUEST_NO_PRODUCER: "Chưa có xưởng in được phương pháp của một dòng. Trả lại Sales.",
+  PRICING_REQUEST_NO_WAREHOUSE: "Không kho nào in được cả yêu cầu. Trả lại Sales.",
   PRICING_COSTS_INCOMPLETE: "Nhập giá vốn cho mọi dòng.",
   CUSTOMER_OWNED_BY_OTHER_SALES: "Khách do Sales khác phụ trách.",
   CUSTOMER_NOT_ACTIVE: "Khách đang ngừng.",

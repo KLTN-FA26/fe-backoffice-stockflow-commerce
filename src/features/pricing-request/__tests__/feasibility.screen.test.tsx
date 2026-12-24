@@ -1,6 +1,6 @@
 /** The coordinator's "Xác nhận đáp ứng" (HOP-DONG-API 20/12 §3.1): facts only, a note, confirm or give back. */
 
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +27,8 @@ const COORDINATOR = [
   PRICING_ROUTE_PERMISSIONS.update,
 ];
 const request = pricingRequest({ actions: ["CONFIRM_FEASIBILITY", "RETURN_ROUTING"] });
+const HCM = { id: "w-1", code: "HCM", name: "Kho HCM", address: "Thủ Đức" };
+const HAN = { id: "w-2", code: "HAN", name: "Kho Hà Nội", address: "Long Biên" };
 const facts = {
   pricingRequestId: request.id,
   requestNumber: request.requestNumber,
@@ -39,7 +41,7 @@ const facts = {
   batches: [],
   feasibilityNote: null,
   belowMoqNote: null,
-  warehouses: [{ id: "w-1", code: "HCM", name: "Kho HCM", address: "Thủ Đức" }],
+  warehouses: [HCM, HAN],
   lines: [
     {
       lineId: "l-1",
@@ -48,7 +50,7 @@ const facts = {
       productName: "Ly 12oz",
       printMethodCode: "FLEXO",
       printMethodName: "In flexo",
-      producers: [{ id: "p-1", code: "AP", name: "Xưởng An Phát", address: "Bình Dương" }],
+      warehouses: [HCM],
       unitsPerCarton: 1000,
       cartons: 40,
       totalUnits: 40000,
@@ -60,13 +62,18 @@ const facts = {
   copyText: "",
 };
 
-function show(post: Record<string, (params: unknown, body?: unknown) => unknown>) {
+type Facts = Omit<typeof facts, "lines"> & { lines: Record<string, unknown>[] };
+
+function show(
+  post: Record<string, (params: unknown, body?: unknown) => unknown>,
+  shown: Facts = facts,
+) {
   const spies = mockApi(
     "PRODUCTION_COORDINATOR",
     {
       get: {
         [`/pricing-requests/${request.id}`]: () => request,
-        [`/pricing-requests/${request.id}/costing-facts`]: () => facts,
+        [`/pricing-requests/${request.id}/costing-facts`]: () => shown,
       },
       post,
     },
@@ -77,12 +84,53 @@ function show(post: Record<string, (params: unknown, body?: unknown) => unknown>
 }
 
 describe("Xác nhận đáp ứng", () => {
-  it("shows the request's facts and who can print, with no producer or warehouse to choose", async () => {
+  it("shows the request's facts and which warehouse prints each line, with nothing to choose", async () => {
     show({});
     expect(await screen.findByRole("button", { name: L.confirm })).toBeInTheDocument();
-    expect(await screen.findByText("Xưởng An Phát")).toBeInTheDocument();
+    const table = await screen.findByRole("region", { name: `${L.warehousesTitle} (1)` });
+    expect(within(table).getByRole("listitem")).toHaveTextContent("Kho HCM");
+    expect(within(table).queryByText(L.noWarehouse)).not.toBeInTheDocument();
+    expect(within(table).queryByText(L.nonePrintsAll)).not.toBeInTheDocument();
+    expect(within(table).queryByText("Kho Hà Nội")).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByText(/Chọn xưởng|Chọn kho/)).not.toBeInTheDocument();
+  });
+
+  it("two lines printed at two different warehouses: no warehouse prints the whole request", async () => {
+    const [line] = facts.lines;
+    show(
+      {},
+      {
+        ...facts,
+        lines: [
+          { ...line },
+          // A design approved with no print method: the BE leaves both fields out
+          {
+            ...line,
+            lineId: "l-2",
+            lineNo: 2,
+            sku: "LY-16OZ",
+            printMethodCode: undefined,
+            printMethodName: undefined,
+            warehouses: [HAN],
+          },
+        ],
+      },
+    );
+    const table = await screen.findByRole("region", { name: `${L.warehousesTitle} (2)` });
+    expect(
+      within(table)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Kho HCM", "Kho Hà Nội"]);
+    expect(within(table).getByText(L.nonePrintsAll)).toBeInTheDocument();
+  });
+
+  it("a line no warehouse prints says 'Chưa có kho'", async () => {
+    const [line] = facts.lines;
+    show({}, { ...facts, lines: [{ ...line, warehouses: [] }] });
+    expect(await screen.findByText(L.noWarehouse)).toBeInTheDocument();
+    expect(screen.getByText(L.nonePrintsAll)).toBeInTheDocument();
   });
 
   it("'Đáp ứng được' sends the version and the note, then goes back to the queue", async () => {
@@ -106,10 +154,10 @@ describe("Xác nhận đáp ứng", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/production/pricing-routes"));
   });
 
-  it("409 PRICING_REQUEST_NO_PRODUCER names the print method and points to 'Trả lại Sale'", async () => {
+  it("409 PRICING_REQUEST_NO_WAREHOUSE names the SKUs in the way and points to 'Trả lại Sale'", async () => {
     show({
       [`/pricing-requests/${request.id}/feasibility-confirmation`]: () => {
-        throw apiError(409, "PRICING_REQUEST_NO_PRODUCER", undefined, "x", {
+        throw apiError(409, "PRICING_REQUEST_NO_WAREHOUSE", undefined, "x", {
           lines: [
             { lineId: "l-1", lineNo: 1, sku: "LY-12OZ", methodCode: "FLEXO" },
             { lineId: "l-2", lineNo: 2, sku: "LY-16OZ", methodCode: "FLEXO" },
@@ -118,7 +166,7 @@ describe("Xác nhận đáp ứng", () => {
       },
     });
     await userEvent.click(await screen.findByRole("button", { name: L.confirm }));
-    expect(await screen.findByText(L.noProducerFor("FLEXO"))).toBeInTheDocument();
+    expect(await screen.findByText(L.noWarehouseFor("LY-12OZ, LY-16OZ"))).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Yêu cầu xin giá — DTO từ BE (HOP-DONG-API §1, §2). Một schema cho mỗi bản ghi BE; parse một lần ở `api.ts`.
- * Không có giá vốn và không có xưởng ở đây (§2.2): Sale đọc cùng bản ghi.
+ * Không có giá vốn và không có xưởng ở đây (§2.2): Sale đọc cùng bản ghi; phần việc khuôn (`plates`) thì có.
  */
 
 import {
@@ -11,6 +11,7 @@ import {
 import { z } from "zod";
 
 import { bePageSchema } from "@/lib/api/page-schema";
+import { plateWorkSchema } from "@/lib/domain/plate-work";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 import { deliveryAddressSchema, userRefSchema } from "./ref-schemas";
@@ -65,6 +66,8 @@ export const pricingRequestLineSchema = z.object({
   totalUnits: z.number().int(),
   batchCartons: z.array(z.number().int()),
   amendsOrderLineId: omittedOrNull(z.string()),
+  /** The plates of the SKU (plate price list §3.4): what is to be made, how many, at what price; null = nothing known. */
+  plates: omittedOrNull(plateWorkSchema),
 });
 
 const stepEndSchema = z.object({ at: z.string(), by: userRefSchema, reason: z.string() });

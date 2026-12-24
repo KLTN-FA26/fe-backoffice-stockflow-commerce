@@ -1,7 +1,6 @@
 /**
- * Kho xuất của đơn — chọn kho và giữ hàng (từ 18/12 chỉ đơn không có yêu cầu xin giá, do Điều phối chọn; đơn từ yêu cầu
- * xin giá lấy kho của phương án đã khoá — HOP-DONG-API 18/12 §8.2) (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3, BR-21, BR-22,
- * BR-25): mỗi đơn có đúng một kho xuất; chọn xong hệ thống giữ ở kho đó nguyên thùng, phần có sẵn, không hạn; phần thiếu
+ * Kho xuất của đơn — chọn kho và giữ hàng, do Điều phối chọn (BE `ShippingWarehouseController`, docs 17 §4.2 bước 2-3,
+ * BR-21, BR-22, BR-25). Mỗi đơn có đúng một kho, vừa in vừa giao (ADR-0023): kho phải in được mọi dòng. Chọn xong hệ thống giữ ở kho đó nguyên thùng, phần có sẵn, không hạn; phần thiếu
  * được giữ tiếp khi hàng nhập kho. Chọn kho thiếu chỗ cho phần phải sản xuất chỉ bị cảnh báo, không bị chặn.
  */
 
@@ -9,7 +8,7 @@
 export const ORDER_SHIPPING_WAREHOUSE_OUTCOMES = ["full", "partial", "none"] as const;
 
 /**
- * BE `Options.changeLock` (HOP-DONG-API-1 §C-W W-1): vì sao Sale không chọn / đổi kho được lúc này — điều kiện đầu tiên
+ * BE `Options.changeLock` (HOP-DONG-API-1 §C-W W-1): vì sao không chọn / đổi kho được lúc này — điều kiện đầu tiên
  * đúng theo thứ tự: đơn không còn ở bước chọn kho (không phải Đã xác nhận / Đang chờ hàng, hoặc chưa trả theo hợp đồng) →
  * `ORDER_STATUS`; đã giữ hàng ở kho đang chọn → `STOCK_HELD`; đã gửi đơn sản xuất về kho đó → `PRODUCTION_ORDER_SENT`
  * (docs 17 §4.2 bước 2, BR-22). `NONE` = chọn được.
@@ -26,7 +25,6 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   card: {
     title: "Kho xuất",
     none: "Chưa chọn kho xuất",
-    /** Đơn không có yêu cầu xin giá: Điều phối chọn kho (HOP-DONG-API 18/12 §8.2). */
     noneHint: "Chờ chọn kho",
     /** Có tên (BE#488) thì "Kho xuất: Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
     chosen: (code: string, name?: string | null) =>
@@ -85,6 +83,12 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
      * — chỉ cảnh báo, vẫn chọn được (BR-25, KE-HOACH §5.1).
      */
     capacityWarning: "Kho có thể thiếu chỗ",
+    /** Kho không in được cả đơn → không chọn được, nói vì sao (BE `unprintableLines`, `workshops`). */
+    noWorkshop: "Chưa có xưởng đang dùng",
+    cannotPrint: (lines: string) => `Không in được ${lines}`,
+    nonePrints: "Không kho nào in được cả đơn.",
+    workshops: "Xưởng",
+    plates: "Đang giữ khuôn",
     singleHint: "Kho này được giữ hàng cho đơn ngay khi chọn.",
     /** Kho chọn khác kho của báo giá (quyết định chủ dự án 2026-12-06): chỉ nhắc, phí không đổi, không cần lý do. */
     quotedFee: (warehouseName: string) => `Phí đã tính theo kho ${warehouseName}`,
@@ -109,5 +113,7 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
     partial: (held: number, total: number) =>
       `Đã chọn kho xuất và giữ ${held}/${total} thùng — phần thiếu sẽ được giữ tiếp khi hàng nhập kho`,
     none: "Đã chọn kho xuất — chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
+    /** Đổi kho làm huỷ đơn sản xuất nháp (BE `cancelledProductionOrders`). */
+    cancelledDrafts: (codes: string) => `Đã huỷ đơn sản xuất nháp ${codes}. Lập lại ở kho mới.`,
   },
 } as const;

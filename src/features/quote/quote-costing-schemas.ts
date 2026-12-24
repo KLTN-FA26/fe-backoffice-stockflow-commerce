@@ -12,8 +12,6 @@ import { z } from "zod";
 import { QUOTE_PRICE_REVIEW_OUTCOMES } from "@/constants";
 import {
   BAND_LAYERS,
-  PLATE_FEE_DECISIONS,
-  PLATE_FEE_REASONS,
   PLATE_SET_CAUSES,
   PLATE_SET_STATUSES,
   PRICE_CHECK_VERDICTS,
@@ -22,9 +20,8 @@ import {
   QUOTE_PRICE_CHECK,
 } from "@/constants/quote-costing";
 
-import { omittedOrNull } from "@/lib/validation/primitives";
-
-import { tolerantEnum } from "./quote-delivery-schemas";
+import { plateMakingSchema, plateWorkSchema } from "@/lib/domain/plate-work";
+import { omittedOrNull, tolerantEnum } from "@/lib/validation/primitives";
 
 export const priceCheckVerdictSchema = tolerantEnum(PRICE_CHECK_VERDICTS);
 export const priceZoneSchema = tolerantEnum(PRICE_ZONES);
@@ -58,12 +55,11 @@ export const priceCheckLineDtoSchema = z.object({
 /**
  * The plate fee of one SKU against its rule (BE `QuoteResponse.PlateFeeCheck`): REQUIRED (the floor is the set's
  * making, `prefillAmount` the line's suggestion), REFUSED (no fee may be charged: `reason` says why), NOT_READY (no
- * cost or no set yet — the send answers 409). `reason` is null once the quote was sent.
+ * price, no remake decided or no set yet — the send answers 409). `reason` is null once the quote was sent. The plates to
+ * make (`makings`, `totalPlates`) are the shared `PlateWork`.
  */
-export const plateFeeCheckDtoSchema = z.object({
+export const plateFeeCheckDtoSchema = plateWorkSchema.extend({
   sku: z.string(),
-  decision: tolerantEnum(PLATE_FEE_DECISIONS),
-  reason: omittedOrNull(tolerantEnum(PLATE_FEE_REASONS)),
   floorAmount: omittedOrNull(z.number()),
   prefillAmount: omittedOrNull(z.number()),
   amount: omittedOrNull(z.number()),
@@ -72,7 +68,6 @@ export const plateFeeCheckDtoSchema = z.object({
   needsApproval: z.boolean(),
   cause: omittedOrNull(tolerantEnum(PLATE_SET_CAUSES)),
   plateStatus: omittedOrNull(tolerantEnum(PLATE_SET_STATUSES)),
-  keepUntil: omittedOrNull(z.string()),
 });
 
 /**
@@ -139,10 +134,8 @@ export const priceReviewMarginLineDtoSchema = z.object({
   submittedZone: omittedOrNull(priceZoneSchema),
 });
 
-/** One plate set made for the quote (BE `…Margins.Making`). */
-export const priceReviewMakingDtoSchema = z.object({
-  plateSetId: z.string(),
-  cause: omittedOrNull(tolerantEnum(PLATE_SET_CAUSES)),
+/** One plate set made for the quote (BE `…Margins.Making`): a `PlateWork` making whose amount is called `cost`. */
+export const priceReviewMakingDtoSchema = plateMakingSchema.omit({ amount: true }).extend({
   cost: omittedOrNull(z.number()),
 });
 

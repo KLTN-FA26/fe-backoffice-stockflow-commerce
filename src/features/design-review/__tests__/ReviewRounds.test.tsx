@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -84,7 +84,7 @@ function open(
   return api;
 }
 
-const NEW_PLATES = { kind: "NEW", cost: 1200000 };
+const NEW_PLATES = { kind: "NEW" };
 
 const approveAllButton = () => screen.findByRole("button", { name: /Duyệt tất cả/ });
 /** Bảng "Thiết kế trong vòng" (dữ liệu chính của trang, hiện thẳng). */
@@ -106,15 +106,12 @@ function mockTaken(api: ReturnType<typeof mockApi>, taken: string) {
 }
 
 /**
- * Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`) và giá khuôn của từng thiết kế (NEW là
- * lựa chọn duy nhất, đã chọn sẵn) rồi chờ BE kiểm xong (nút bật).
+ * Gõ đuôi `T<i>` vào ô SKU riêng của từng thiết kế (đã điền sẵn `CUP-12OZ-WHT-`; khuôn: NEW là lựa chọn duy nhất, đã chọn
+ * sẵn) rồi chờ BE kiểm xong (nút bật).
  */
 async function fillAllSkus(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
   const inputs = within(dialog).getAllByRole("textbox", { name: /^SKU riêng của khách — / });
   for (const [i, input] of inputs.entries()) await user.type(input, `T${i}`);
-  const costs = await within(dialog).findAllByRole("textbox", { name: /Giá khuôn/ });
-  // A change event per field: typing 20 amounts key by key outlasts the test's time limit.
-  for (const cost of costs) fireEvent.change(cost, { target: { value: "1200000" } });
   await waitFor(
     () => expect(within(dialog).getByRole("button", { name: "Duyệt tất cả" })).toBeEnabled(),
     { timeout: 3000 },
@@ -500,9 +497,11 @@ describe("Chi tiết vòng duyệt", () => {
     const groupB = await within(dialog).findByRole("radiogroup", { name: "Khuôn — Ly B" });
     expect(within(groupB).getByRole("radio", { name: "Dùng lại khuôn cũ" })).not.toBeChecked();
     expect(
-      within(dialog).getByText(/Mã cũ CUP-12OZ-WHT-OLD · Đang dùng · Nhà in Minh Phát/),
+      within(dialog).getByText(/Mã cũ CUP-12OZ-WHT-OLD · Đang dùng · Xưởng Bình Dương/),
     ).toBeInTheDocument();
-    await user.type(within(dialog).getByRole("textbox", { name: /Giá khuôn/ }), "900000");
+    // Ly A: the price of one plate to read, no money to type.
+    expect(within(dialog).getByText("400.000 ₫ / bản")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox", { name: /Giá khuôn|Tiền khuôn/ })).toBeNull();
     const confirm = within(dialog).getByRole("button", { name: "Duyệt tất cả" });
     await waitFor(() => expect(within(dialog).queryByText("Đang kiểm tra SKU…")).toBeNull(), {
       timeout: 2000,
@@ -518,7 +517,7 @@ describe("Chi tiết vòng duyệt", () => {
             id: D1,
             version: 7,
             customerSku: "CUP-12OZ-WHT-T0",
-            plateChoice: { kind: "NEW", cost: 900000 },
+            plateChoice: { kind: "NEW" },
           },
           {
             id: D2,

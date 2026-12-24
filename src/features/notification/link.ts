@@ -21,6 +21,9 @@ const ADMIN_RELATIVE_SECTIONS = ["invoicing", "payment", "production", "sales"] 
  */
 const PRICING_REQUEST_LINK = /^\/(?:admin\/)?pricing-requests\/([A-Za-z0-9-]+)$/;
 
+/** "N thùng của Đơn sản xuất … đang chờ kho đếm" (BE `ProductionHandoverNotificationListener`): kho mở phiếu nhập để đếm. */
+const GOODS_RECEIPT_LINK = /^\/procurement\/goods-receipts\/([A-Za-z0-9-]+)$/;
+
 /**
  * BE route names with a different back-office page: the production schedule is now the tabs of the production orders
  * page (`productionScheduleDrawUpFor`) — flow audit L5/L18, "Đợt … thiếu … thùng" opens the draw-up of that batch, its
@@ -54,14 +57,17 @@ export function toSafeNotificationPath(raw: string): string | null {
   const section = url.pathname.split("/")[1] ?? "";
   const productionOrder = /^\/production\/orders\/([^/]+)$/.exec(url.pathname);
   const pricingRequest = PRICING_REQUEST_LINK.exec(url.pathname);
+  const goodsReceipt = GOODS_RECEIPT_LINK.exec(url.pathname);
   const path = productionOrder?.[1]
     ? ADMIN_ROUTES.productionOrders.detail(productionOrder[1])
     : pricingRequest?.[1]
       ? ADMIN_ROUTES.pricingRequests.detail(pricingRequest[1])
-      : (BE_ROUTE_ALIASES[url.pathname] ??
-        ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
-          ? `${admin}${url.pathname}`
-          : url.pathname));
+      : goodsReceipt?.[1]
+        ? ADMIN_ROUTES.receipts.detail(goodsReceipt[1])
+        : (BE_ROUTE_ALIASES[url.pathname] ??
+          ((ADMIN_RELATIVE_SECTIONS as readonly string[]).includes(section)
+            ? `${admin}${url.pathname}`
+            : url.pathname));
   if (path !== admin && !path.startsWith(`${admin}/`)) return null;
   return `${path}${url.search}${url.hash}`;
 }

@@ -9,17 +9,17 @@ export const RECEIVING_LABELS = {
   tabsAria: "Lọc phiếu theo trạng thái",
   summaryStatus: "Trạng thái",
   // BE `search` so khớp số phiếu (GoodsReceiptSearch.Criteria.number)
-  searchPlaceholder: "Tìm theo số phiếu nhận (GR-…)",
+  searchPlaceholder: "Tìm số phiếu nhận",
   summarySearch: "Tìm kiếm chính",
   summaryType: "Loại phiếu",
   summaryAll: "Tất cả",
-  summaryReceivedAt: "Ngày nhận",
+  // Phiếu mở lúc Điều phối bàn giao nên mốc này là lúc lập phiếu, chưa phải lúc kho nhận hàng
+  summaryReceivedAt: "Ngày lập",
   typeSearch: "Tìm loại phiếu",
   typeEmpty: "Không có loại phiếu",
   createAria: "Tạo mới phiếu nhập theo đơn sản xuất",
   noun: "phiếu nhận",
   emptyDraftTitle: "Kho chưa có phiếu đang nhận",
   emptyAllTitle: "Kho chưa có phiếu nhận",
-  emptyDescription:
-    "Hàng về từ xưởng in thì lập phiếu nhập theo đơn sản xuất; phiếu hàng hoàn được lập ở nhóm Nhập kho.",
+  emptyDescription: "Chưa có hàng chờ đếm",
 } as const;

@@ -124,10 +124,10 @@ describe("dòng đơn & lệnh sản xuất", () => {
 });
 
 describe("cancelConsequence — hệ quả huỷ theo trạng thái (19 trạng thái, BE PR #133)", () => {
-  it("In Production → hệ quả với lệnh sản xuất theo BE, không hứa phí: phí là việc của ô 'Phí giữ lại' (FB-STAFF)", () => {
+  it("In Production → hệ quả với đơn sản xuất theo BE, không hứa phí: phí là việc của ô 'Phí giữ lại' (FB-STAFF)", () => {
     const text = cancelConsequence("In Production") ?? "";
-    expect(text).toMatch(/lệnh sản xuất chưa in sẽ được huỷ/);
-    expect(text).toMatch(/đang in hoặc gia công ngoài sẽ được treo/);
+    expect(text).toMatch(/đơn sản xuất chưa in sẽ được huỷ/);
+    expect(text).toMatch(/đơn đang in sẽ được đóng và xưởng dừng in/);
     expect(text).toMatch(/Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/);
     expect(text).not.toMatch(/không áp dụng phí|tính phí|BR-10|hoàn đủ|đã hoàn/);
   });

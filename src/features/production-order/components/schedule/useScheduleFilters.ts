@@ -6,7 +6,7 @@ import type { ProductionScheduleParams } from "@/features/production-order/sched
 import type { ScheduleTextFilters } from "@/features/production-order/schedule-selectors";
 
 const PARSERS = {
-  producerId: parseAsString,
+  workshopId: parseAsString,
   warehouseId: parseAsString,
   from: parseAsString,
   to: parseAsString,
@@ -18,7 +18,7 @@ const PARSERS = {
 };
 
 const CLEARED = {
-  producerId: null,
+  workshopId: null,
   warehouseId: null,
   from: null,
   to: null,
@@ -33,20 +33,18 @@ const validDay = (value: string | null): string | undefined =>
   value !== null && isValidIsoDay(value) ? value : undefined;
 
 /**
- * Bộ lọc lịch sản xuất trên URL (state-persistence: người khác mở link thấy cùng thứ): đơn vị sản xuất, kho, khoảng
+ * Bộ lọc lịch sản xuất trên URL (state-persistence: người khác mở link thấy cùng thứ): xưởng, kho, khoảng
  * ngày, chỉ dòng có cảnh báo (docs 17 §4.12 bước 47) gửi BE; search chính + search trong cột lọc phía FE. Khoảng
- * ngày ngược → không gửi lên BE, báo lỗi tại chỗ. `canFilterProducer` = có `production-dispatch:READ`: không có thì
- * `producerId` trên URL bị bỏ qua (BE trả 403 OUT_OF_DATA_SCOPE — §C-G G-2).
+ * ngày ngược → không gửi lên BE, báo lỗi tại chỗ.
  */
-export function useScheduleFilters(canFilterProducer = true) {
-  const [urlFilters, setFilters] = useQueryStates(PARSERS);
-  const filters = canFilterProducer ? urlFilters : { ...urlFilters, producerId: null };
+export function useScheduleFilters() {
+  const [filters, setFilters] = useQueryStates(PARSERS);
   const from = validDay(filters.from);
   const to = validDay(filters.to);
   // BE ProductionScheduleService: from sau to → 400 VALIDATION_FAILED
   const rangeInvalid = Boolean(from && to && from > to);
   const params: ProductionScheduleParams = {
-    producerId: filters.producerId ?? undefined,
+    workshopId: filters.workshopId ?? undefined,
     warehouseId: filters.warehouseId ?? undefined,
     from: rangeInvalid ? undefined : from,
     to: rangeInvalid ? undefined : to,
@@ -55,7 +53,7 @@ export function useScheduleFilters(canFilterProducer = true) {
   const text: ScheduleTextFilters = { q: filters.q, code: filters.code, order: filters.order };
   const hasColumnSearch = filters.code.trim() !== "" || filters.order.trim() !== "";
   const hasFilters =
-    filters.producerId !== null ||
+    filters.workshopId !== null ||
     filters.warehouseId !== null ||
     filters.from !== null ||
     filters.to !== null ||

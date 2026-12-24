@@ -4,9 +4,9 @@
  * còn lại trang `{items, page, size, totalElements, totalPages, hasNext, hasPrevious}`. Jackson `non_null` → field
  * null bị BỎ khỏi JSON nên field tuỳ chọn là `nullish`.
  *
- * Mỗi Đơn sản xuất thuộc đúng MỘT đợt giao của đơn bán và gửi một đơn vị sản xuất; các dòng của nó trỏ về dòng đơn
- * bán (`orderLineId`) với số thùng cần làm và số thùng đã nhập kho. Đơn nhiều đợt có nhiều Đơn sản xuất cho cùng
- * một dòng.
+ * Mỗi Đơn sản xuất thuộc đúng MỘT đợt giao của đơn bán và gửi một xưởng của kho in (ADR-0023); các dòng của nó trỏ về
+ * dòng đơn bán (`orderLineId`) với số thùng cần làm và số thùng đã nhập kho. Đơn nhiều đợt, hoặc đợt chia cho nhiều
+ * xưởng, có nhiều Đơn sản xuất cho cùng một dòng.
  */
 
 import { z } from "zod";
@@ -33,7 +33,7 @@ export const productionOrderDtoSchema = z.object({
   status: z.enum(PRODUCTION_ORDER_STATUSES),
   /** Ngày cần hàng — mặc định ngày bắt đầu cửa sổ giao của đợt (BR-26). */
   needByDate: z.string().nullish(),
-  /** Ngày hoàn thành dự kiến đơn vị sản xuất báo, từ Accepted trở đi. */
+  /** Ngày hoàn thành dự kiến xưởng báo, từ Accepted trở đi. */
   expectedCompletionDate: z.string().nullish(),
   lines: z.array(productionOrderLineDtoSchema),
 });

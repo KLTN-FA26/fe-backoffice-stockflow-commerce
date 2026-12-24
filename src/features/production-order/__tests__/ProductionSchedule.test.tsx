@@ -17,10 +17,12 @@ import { clickRowAction, openRowMenu } from "@/test/ui-actions";
 import { ProductionSchedule } from "../components/schedule/ProductionSchedule";
 import {
   bePage,
-  PRODUCER_ID,
+  OTHER_WORKSHOP_ID,
+  otherWorkshopDto,
   PRODUCTION_ACTORS,
-  producerDto,
   productionOrder,
+  workshopDto,
+  workshopOption,
 } from "../__fixtures__/production-order";
 import { schedule, scheduledOrder, shortBatch } from "../__fixtures__/schedule";
 
@@ -33,6 +35,7 @@ import type {
 
 const L = PRODUCTION_LABELS.schedule;
 const D = PRODUCTION_LABELS.drawUp;
+const WORKSHOP_OPTIONS = "/production-orders/workshop-options";
 /** Tiêu đề mục kèm số dòng: "Dòng cần sản xuất (n)". */
 const LINES_REGION = new RegExp(`^${D.linesTitle}`);
 
@@ -51,7 +54,8 @@ function setup(permissions = PRODUCTION_ACTORS.coordinator, searchParams = "") {
   const spies = mockProductionApi(permissions, {
     get: {
       "/production-schedule": () => schedule(),
-      "/producers": () => bePage([producerDto]),
+      "/workshops": () => [workshopDto(), otherWorkshopDto()],
+      [WORKSHOP_OPTIONS]: () => [workshopOption()],
     },
   });
   renderProductionScreen(<ProductionSchedule />, "u-test", withTab(searchParams));
@@ -66,7 +70,8 @@ function setupData(
   const spies = mockProductionApi(permissions, {
     get: {
       "/production-schedule": () => schedule(data),
-      "/producers": () => bePage([producerDto]),
+      "/workshops": () => [workshopDto(), otherWorkshopDto()],
+      [WORKSHOP_OPTIONS]: () => [workshopOption()],
     },
   });
   renderProductionScreen(<ProductionSchedule />, "u-test", withTab(searchParams));
@@ -252,17 +257,19 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     expect(tab(L.tabs.batches)).toHaveAttribute("aria-selected", "true");
   });
 
-  it("chọn xưởng in ở header → gửi producerId cho BE", async () => {
+  it("chọn xưởng ở header → gửi workshopId cho BE", async () => {
     const user = userEvent.setup();
     const { get } = setup(PRODUCTION_ACTORS.coordinator, ORDERS_TAB);
     await screen.findByText("PRD-20261120-0001");
     await user.click(
-      within(await panel()).getByRole("button", { name: `Lọc ${L.column.producer}` }),
+      within(await panel()).getByRole("button", { name: `Lọc ${L.column.workshop}` }),
     );
-    // Ít đơn vị (≤ 10) → danh sách không có ô tìm, chọn thẳng
+    // Ít xưởng (≤ 10) → danh sách không có ô tìm, chọn thẳng
     expect(screen.queryByPlaceholderText(L.optionSearch)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("option", { name: /IN-MINHPHAT · In Minh Phát/ }));
-    await waitFor(() => expect(lastScheduleParams(get)).toMatchObject({ producerId: PRODUCER_ID }));
+    await user.click(screen.getByRole("option", { name: /Xưởng Offset Tân Phú/ }));
+    await waitFor(() =>
+      expect(lastScheduleParams(get)).toMatchObject({ workshopId: OTHER_WORKSHOP_ID }),
+    );
   });
 
   it("lọc trên header cột Cảnh báo → gửi alertsOnly, cùng state với Bộ lọc", async () => {
@@ -354,7 +361,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
   it("Điều phối sản xuất có mục Xem và lập ở đợt còn thiếu", async () => {
     setup(PRODUCTION_ACTORS.coordinator);
     await screen.findByText("SO-2026-0050");
-    // Menu "⋯" của đợt còn thiếu có mục lập lệnh sản xuất
+    // Menu "⋯" của đợt còn thiếu có mục lập đơn sản xuất
     const trigger = within(await panel()).getByRole("button", {
       name: /^Thao tác — SO-2026-0050/,
     });
@@ -362,15 +369,16 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     expect(within(menu).getByRole("button", { name: D.openDetail })).toBeEnabled();
   });
 
-  it("Sales Manager mở được chi tiết đợt nhưng không có ô chọn đơn vị / nút Lập", async () => {
+  it("Sales Manager mở được chi tiết đợt nhưng không có phần chọn xưởng / nút Lập", async () => {
     const user = userEvent.setup();
-    setup(PRODUCTION_ACTORS.salesManager, "?tab=batches");
+    const { get } = setup(PRODUCTION_ACTORS.salesManager, "?tab=batches");
     await screen.findByText("SO-2026-0050");
     await clickRowAction(user, D.openDetail, await panel());
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("region", { name: LINES_REGION })).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: D.submit })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("combobox", { name: new RegExp(D.producer) })).toBeNull();
+    // `workshop-options` cần production-orders:CREATE: không gọi để nhận 403
+    expect(get.mock.calls.some(([url]) => url === WORKSHOP_OPTIONS)).toBe(false);
   });
 
   it('chưa có dữ liệu, không lọc → empty "chưa có" ở cả hai tab, không có nút Bỏ bộ lọc', async () => {
@@ -437,59 +445,6 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     });
   });
 
-  describe("hộp Lập Đơn sản xuất — xưởng in (S11-4)", () => {
-    const producer = (index: number) => ({
-      ...producerDto,
-      id: `00000000-0000-4000-8000-0000000000${String(index).padStart(2, "0")}`,
-      code: `XUONG-${index}`,
-      name: `Xưởng In Số ${index}`,
-    });
-
-    async function openDrawUp(producers: unknown[]) {
-      const user = userEvent.setup();
-      mockProductionApi(PRODUCTION_ACTORS.coordinator, {
-        get: {
-          "/production-schedule": () => schedule(),
-          "/producers": () => bePage(producers),
-        },
-      });
-      renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
-      await screen.findByText("SO-2026-0050");
-      // Thao tác của dòng nằm trong menu "⋯" (backoffice-erp-ui A6)
-      await clickRowAction(user, D.openDetail, await panel());
-      return { user, dialog: await screen.findByRole("dialog") };
-    }
-
-    it("chỉ một đơn vị đang dùng → chọn sẵn, nút Lập mở ngay", async () => {
-      const { dialog } = await openDrawUp([producerDto]);
-      await waitFor(() =>
-        expect(
-          within(dialog).getByRole("combobox", { name: new RegExp(D.producer) }),
-        ).toHaveTextContent("In Minh Phát"),
-      );
-      expect(within(dialog).getByRole("button", { name: D.submit })).toBeEnabled();
-    });
-
-    it("nhiều đơn vị (≤ 10) → Select không chọn sẵn", async () => {
-      const { dialog } = await openDrawUp([producer(1), producer(2)]);
-      expect(
-        within(dialog).getByRole("combobox", { name: new RegExp(D.producer) }),
-      ).toHaveTextContent(PRODUCTION_LABELS.edit.producerPlaceholder);
-      expect(within(dialog).getByRole("button", { name: D.submit })).toBeDisabled();
-    });
-
-    it("hơn 10 đơn vị → ô gõ để tìm theo mã hoặc tên", async () => {
-      const { user, dialog } = await openDrawUp(
-        Array.from({ length: 12 }, (_, i) => producer(i + 1)),
-      );
-      const box = within(dialog).getByRole("combobox", { name: new RegExp(D.producer) });
-      await user.click(box);
-      await user.type(box, "số 11");
-      expect(await screen.findByRole("option", { name: /Xưởng In Số 11/ })).toBeInTheDocument();
-      expect(screen.queryByRole("option", { name: /Xưởng In Số 3\b/ })).toBeNull();
-    });
-  });
-
   describe("panel đợt kiểu ERP — thanh đáy, khoá có lý do, hàng đợi", () => {
     const BATCH_A = shortBatch();
     const BATCH_B = shortBatch({
@@ -510,7 +465,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       const spies = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
         get: {
           "/production-schedule": () => schedule({ shortBatches: batches }),
-          "/producers": () => bePage([producerDto]),
+          [WORKSHOP_OPTIONS]: () => [workshopOption()],
           ...extra,
         },
         post: { "/production-orders": create },
@@ -525,11 +480,13 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       return screen.findByRole("dialog");
     }
 
-    it("thanh đáy: xem trước đơn nháp (dòng, thùng, kho nhận, ngày cần hàng) + nút Lập", async () => {
+    it("thanh đáy: xem trước đơn nháp (xưởng, dòng, thùng, kho nhận, ngày cần hàng) + nút Lập", async () => {
       const { user } = setupQueue([BATCH_A]);
       const dialog = await openFirst(user);
       expect(
-        within(dialog).getByText(/1 dòng · 6 thùng · Kho nhận HCM · Cần hàng 01\/12\/2026/),
+        await within(dialog).findByText(
+          /Xưởng: Xưởng In Minh Phát · 1 dòng · 6 thùng · Kho nhận HCM$/,
+        ),
       ).toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: D.submit })).toBeEnabled();
     });
@@ -542,36 +499,6 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       expect(screen.queryByRole("button", { name: /Thao tác — SO/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(post).not.toHaveBeenCalled();
-    });
-
-    it("đơn vị không in được cách in của dòng (409 PRODUCER_PRINT_METHOD_NOT_DECLARED) → liệt kê từng dòng + cách in", async () => {
-      const { user } = setupQueue([BATCH_A], {}, () => {
-        throw new ApiError(
-          409,
-          "PRODUCER_PRINT_METHOD_NOT_DECLARED",
-          "x",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          {
-            sku: "LY-GIAY-DEMO-12OZ-XANH",
-            printMethod: "SCREEN",
-            producer: "Nhà in Minh Phát",
-            lines: [
-              { sku: "LY-GIAY-DEMO-12OZ-XANH", printMethod: "SCREEN" },
-              { sku: "TUI-KRAFT-01", printMethod: "FLEXO" },
-            ],
-          },
-        );
-      });
-      const dialog = await openFirst(user);
-      await user.click(within(dialog).getByRole("button", { name: D.submit }));
-      expect(
-        await within(dialog).findByText(
-          /Nhà in Minh Phát chưa khai cách in của: LY-GIAY-DEMO-12OZ-XANH \(SCREEN\), TUI-KRAFT-01 \(FLEXO\)/,
-        ),
-      ).toBeInTheDocument();
     });
 
     it("chuyển đợt trong panel: 1/2 → Đợt sau → đợt kế tiếp; đầu hàng đợi không có Đợt trước", async () => {
@@ -589,7 +516,9 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     it("lập xong → tự sang đợt kế tiếp, báo đơn nháp vừa lập kèm link mở", async () => {
       const { user, post } = setupQueue();
       const dialog = await openFirst(user);
-      await user.click(within(dialog).getByRole("button", { name: D.submit }));
+      const submit = within(dialog).getByRole("button", { name: D.submit });
+      await waitFor(() => expect(submit).toBeEnabled());
+      await user.click(submit);
       await waitFor(() => expect(post).toHaveBeenCalled());
       expect(
         await screen.findByRole("heading", { name: D.panelTitle("SO-2026-0060", 1) }),
@@ -608,7 +537,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       mockProductionApi([...PRODUCTION_ACTORS.coordinator, ORDER_PERMISSIONS.read], {
         get: {
           "/production-schedule": () => schedule({ shortBatches: [BATCH_A] }),
-          "/producers": () => bePage([producerDto]),
+          [WORKSHOP_OPTIONS]: () => [workshopOption()],
           "/orders/so-2": () => ({ customerName: "Công ty TNHH Tào Phớ Mát", lines: [] }),
         },
       });
@@ -629,7 +558,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
       const spies = mockProductionApi(permissions, {
         get: {
           "/production-schedule": () => schedule(),
-          "/producers": () => bePage([producerDto]),
+          [WORKSHOP_OPTIONS]: () => [workshopOption()],
           ...routes,
         },
         post: { "/production-orders": () => productionOrder({ id: "po-new" }) },
@@ -730,74 +659,32 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
         expect(post).toHaveBeenCalledWith("/production-orders", {
           salesOrderId: "so-2",
           deliveryBatchSeq: 2,
-          producerId: PRODUCER_ID,
         }),
       );
     });
   });
 });
 
-describe("ProductionSchedule — xưởng in chỉ cho người có production-dispatch:READ (HOP-DONG-API-1 §E7, §C-G G-2)", () => {
-  it("Sale: không có cột / nút lọc xưởng in; producerId trên URL không được gửi lên BE (BE trả 403)", async () => {
-    // BE G-2 bỏ producerId / producerCode / producerName khỏi dòng với người gọi này
-    const { get } = mockProductionApi(PRODUCTION_ACTORS.sales, {
-      get: {
-        "/production-schedule": () =>
-          schedule({
-            productionOrders: [
-              scheduledOrder({ producerId: null, producerCode: null, producerName: null }),
-            ],
-          }),
-      },
-    });
-    renderProductionScreen(
-      <ProductionSchedule />,
-      "u-test",
-      `${ORDERS_TAB}&producerId=${PRODUCER_ID}`,
-    );
+describe("ProductionSchedule — xưởng (ADR-0023)", () => {
+  it("Sale: có cột xưởng, không có nút lọc, không gọi danh sách xưởng (thiếu workshops:READ)", async () => {
+    const { get } = setup(PRODUCTION_ACTORS.sales, ORDERS_TAB);
     const table = await panel();
-    expect(await within(table).findByText("PRD-20261120-0001")).toBeInTheDocument();
+    expect(await within(table).findByText(/Xưởng In Minh Phát/)).toBeInTheDocument();
     expect(
-      within(table).queryByRole("columnheader", { name: new RegExp(L.column.producer) }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(table).queryByRole("button", { name: `Lọc ${L.column.producer}` }),
-    ).not.toBeInTheDocument();
-    expect(lastScheduleParams(get)).not.toHaveProperty("producerId", PRODUCER_ID);
-    // Không tra danh mục đơn vị (Sale mất sales-producers:READ)
-    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
-  });
-
-  it.each([
-    ["Sales Manager", PRODUCTION_ACTORS.salesManager],
-    ["Điều phối sản xuất", PRODUCTION_ACTORS.coordinator],
-  ])("%s: có cột xưởng in", async (_role, actor) => {
-    setup(actor, ORDERS_TAB);
-    const table = await panel();
-    expect(
-      await within(table).findByRole("columnheader", { name: new RegExp(L.column.producer) }),
+      within(table).getByRole("columnheader", { name: new RegExp(L.column.workshop) }),
     ).toBeInTheDocument();
-    expect(within(table).getByText("In Minh Phát")).toBeInTheDocument();
+    expect(
+      within(table).queryByRole("button", { name: `Lọc ${L.column.workshop}` }),
+    ).not.toBeInTheDocument();
+    expect(get.mock.calls.some(([url]) => url === "/workshops")).toBe(false);
   });
-});
 
-describe("Panel chi tiết đợt (develop #348) — xưởng in theo §E7 / §C-G G-2", () => {
-  async function openBatchPanel(permissions: readonly PermissionCode[]) {
+  it("panel đợt: bảng Đơn sản xuất đã lập có cột xưởng; Sale không lập được", async () => {
     const user = userEvent.setup();
-    const spies = mockProductionApi(permissions, {
+    mockProductionApi(PRODUCTION_ACTORS.sales, {
       get: {
         "/production-schedule": () => schedule(),
-        "/producers": () => bePage([producerDto]),
-        // BE G-2: không có production-dispatch:READ → không có tên đơn vị trên dòng
-        "/production-orders": () =>
-          bePage([
-            productionOrder({
-              code: "PRD-EXIST-01",
-              producerId: null,
-              producerCode: null,
-              producerName: null,
-            }),
-          ]),
+        "/production-orders": () => bePage([productionOrder({ code: "PRD-EXIST-01" })]),
       },
     });
     renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
@@ -805,36 +692,12 @@ describe("Panel chi tiết đợt (develop #348) — xưởng in theo §E7 / §C
     await clickRowAction(user, D.openDetail, await panel());
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("PRD-EXIST-01");
-    return { dialog, ...spies };
-  }
-
-  it("Sale: bảng Đơn sản xuất đã lập không có cột đơn vị, không lập được và không gọi danh bạ đơn vị", async () => {
-    const { dialog, get } = await openBatchPanel(PRODUCTION_ACTORS.sales);
     const existing = within(dialog).getByRole("region", { name: D.existingTitle });
     expect(
-      within(existing).queryByRole("columnheader", {
-        name: PRODUCTION_LABELS.order.column.producer,
-      }),
-    ).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: D.submit })).not.toBeInTheDocument();
-    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
-  });
-
-  it("người lập được nhưng không đọc được danh bạ đơn vị: không gọi /producers (BE trả 403)", async () => {
-    const actor = PRODUCTION_ACTORS.coordinator.filter(
-      (code) => !code.startsWith("sales-producers:"),
-    );
-    const { dialog, get } = await openBatchPanel(actor);
-    expect(within(dialog).getByRole("button", { name: D.submit })).toBeDisabled();
-    expect(get.mock.calls.some(([url]) => url === "/producers")).toBe(false);
-  });
-
-  it("Điều phối sản xuất: có cột đơn vị trong bảng Đơn sản xuất đã lập", async () => {
-    const { dialog } = await openBatchPanel(PRODUCTION_ACTORS.coordinator);
-    const existing = within(dialog).getByRole("region", { name: D.existingTitle });
-    expect(
-      within(existing).getByRole("columnheader", { name: PRODUCTION_LABELS.order.column.producer }),
+      within(existing).getByRole("columnheader", { name: PRODUCTION_LABELS.order.column.workshop }),
     ).toBeInTheDocument();
+    expect(within(existing).getByText("Xưởng In Minh Phát")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: D.submit })).not.toBeInTheDocument();
   });
 });
 

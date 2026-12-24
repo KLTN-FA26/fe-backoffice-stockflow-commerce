@@ -23,6 +23,25 @@ export function isLegacyPurchaseReceipt(receipt: Pick<GoodsReceipt, "receiptType
   return receipt.receiptType === RECEIPT_TYPE.PURCHASE;
 }
 
+/** Phiếu mở bằng bàn giao của Điều phối sản xuất (không phải kho tự lập). */
+export function isHandoverReceipt(receipt: Pick<GoodsReceipt, "handover">): boolean {
+  return receipt.handover.length > 0;
+}
+
+/** Tổng thùng bàn giao và đã đếm của phiếu; phiếu kho tự lập → 0 / 0. */
+export function handoverTotals(receipt: Pick<GoodsReceipt, "handover">): {
+  handedOver: number;
+  counted: number;
+} {
+  return receipt.handover.reduce(
+    (sum, line) => ({
+      handedOver: sum.handedOver + line.handedOverCartons,
+      counted: sum.counted + line.countedCartons,
+    }),
+    { handedOver: 0, counted: 0 },
+  );
+}
+
 /**
  * Mã Đơn sản xuất cho bộ lọc `?productionOrder=<id>`: URL chỉ mang id (BE lọc theo `productionOrderId`), mã lấy từ
  * dòng danh sách khớp id đó. Chưa có dòng nào (đang tải, không phiếu nào khớp) → null, màn hình hiện id.

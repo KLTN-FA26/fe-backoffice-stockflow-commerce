@@ -97,7 +97,7 @@ export function ReviewActions({
             return;
           }
           setError(message);
-          // PLATE_SET_INVALID names `cost` / `plateCount` of the plate choice, not the print fields of the same names.
+          // PLATE_SET_INVALID names the plate choice's `plateCount`, not the print field of the same name.
           if (failure instanceof ApiError && failure.code !== "PLATE_SET_INVALID")
             setFieldErrors(failure.fieldErrors);
         },

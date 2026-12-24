@@ -6,6 +6,7 @@
  */
 
 import { mockBandAt, mockNeedsApproval, mockVerdict } from "./mock-cost-store";
+import { plateFeesOf } from "./mock-plate-work";
 import { measureNow } from "./mock-quote-price-margins";
 import { refuse, refuseInvalid } from "./mock-quote-refusal";
 import { requotedFromOf } from "./mock-requote-store";
@@ -73,8 +74,8 @@ export interface MockActor {
 }
 
 /**
- * BE `QuoteFloorCheck` over the quote's lines (each break at its own first carton). `ready` false while a break has no
- * band; `plateFees` empty — the mock has no plate sets (package P5 adds them).
+ * BE `QuoteFloorCheck` over the quote's lines (each break at its own first carton) and its plate fees. `ready` false while a
+ * break has no band or a plate fee cannot be decided.
  */
 export function priceCheckOf(quote: MockQuote) {
   const lines: MockPriceCheckLine[] = quote.lines.map((line) => {
@@ -98,24 +99,36 @@ export function priceCheckOf(quote: MockQuote) {
       tiers,
     };
   });
+  const plateFees = plateFeesOf(quote);
   return {
-    needsApproval: lines.some((l) => l.needsApproval),
-    ready: lines.every((l) => l.tiers.every((t) => t.floorUnitPrice !== null)),
+    needsApproval: [...lines, ...plateFees].some((checked) => checked.needsApproval),
+    ready:
+      lines.every((l) => l.tiers.every((t) => t.floorUnitPrice !== null)) &&
+      plateFees.every((fee) => fee.decision !== "NOT_READY"),
     snapshot: false,
     lines,
-    plateFees: [],
+    plateFees,
   };
 }
+
+/** A sent quote's check, as frozen at the send: the mock keeps the plates only, the breaks are the quote's own. */
+const snapshotOf = (quote: MockQuote) => ({
+  needsApproval: false,
+  ready: true,
+  snapshot: true,
+  lines: [],
+  plateFees: plateFeesOf(quote),
+});
 
 export const latest = (quote: MockQuote): MockPriceReview | null =>
   quote.priceReviews?.at(-1) ?? null;
 
-/** BE `QuoteResponse`: cờ chờ duyệt, lần gửi duyệt gần nhất, kiểm tra giá của bản nháp (chỉ DRAFT). */
+/** BE `QuoteResponse`: cờ chờ duyệt, lần gửi duyệt gần nhất, kiểm tra giá (bản nháp: lúc này; đã gửi: bản chụp). */
 export function priceReviewView(quote: MockQuote) {
   return {
     priceReviewPending: quote.priceReviewPending ?? false,
     priceReview: asSalesRead(latest(quote)),
-    priceCheck: quote.status === "DRAFT" ? priceCheckOf(quote) : null,
+    priceCheck: quote.status === "DRAFT" ? priceCheckOf(quote) : snapshotOf(quote),
     requotedFrom: requotedFromOf(quote.id),
   };
 }

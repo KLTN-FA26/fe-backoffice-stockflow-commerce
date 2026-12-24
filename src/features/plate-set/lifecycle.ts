@@ -1,8 +1,8 @@
 /**
  * Thao tác nào một bộ khuôn cho phép — đọc đúng điều kiện BE (`PlateSet`, `PlateSetService`), để màn hình chỉ hiện
- * nút BE sẽ nhận. Thuần, không React; quyền `production-plate-sets:UPDATE` do màn hình kiểm.
+ * nút BE sẽ nhận. Thuần, không React; quyền do màn hình kiểm (`PlateSetRights`).
  *
- * Điều BE biết mà màn hình không thấy (đã làm lại rồi, không còn mã hàng đang bán, nhà in đã giữ bộ khác của mã đó) vẫn
+ * Điều BE biết mà màn hình không thấy (đã làm lại rồi, không còn mã hàng đang bán, xưởng đã giữ bộ khác của mã đó) vẫn
  * có thể bị từ chối: hộp thoại hiện câu theo `details.reason`.
  */
 
@@ -27,7 +27,7 @@ export const isPerRun = (set: Pick<PlateSet, "plateReuse">): boolean =>
 export const canExtend = (set: PlateSet): boolean => set.status === "IN_USE" && !isPerRun(set);
 
 /**
- * Lý do làm lại BE nhận (`PlateSetService.remake`): hết hạn → REMAKE_EXPIRED; ngưng vì mòn → REMAKE_WORN; nhà in làm
+ * Lý do làm lại BE nhận (`PlateSetService.remake`): hết hạn → REMAKE_EXPIRED; ngưng vì mòn → REMAKE_WORN; xưởng làm
  * hỏng / mất → REMAKE_WORKSHOP; lý do khác → điều phối chọn ai trả.
  */
 export function remakeCausesOf(set: PlateSet): RemakeCause[] {
@@ -65,15 +65,22 @@ export const canRetire = (set: PlateSet): boolean => set.status !== "RETIRED";
 export const canCorrectCost = (set: PlateSet): boolean =>
   set.status === "NOT_MADE" || (set.status === "IN_USE" && (isPerRun(set) || set.cost == null));
 
+/** Hai việc của hai người: khuôn là của điều phối, tiền là của Sale Manager. */
+export interface PlateSetRights {
+  /** `production-plate-sets:UPDATE`. */
+  update: boolean;
+  /** `sales-plate-prices:UPDATE`: sửa chi phí của một bộ. */
+  price: boolean;
+}
+
 /** Thao tác hiện ở trang chi tiết, theo thứ tự trong menu; rỗng khi không có quyền sửa. */
-export function plateSetActionsOf(set: PlateSet, canUpdate: boolean): PlateSetAction[] {
-  if (!canUpdate) return [];
+export function plateSetActionsOf(set: PlateSet, can: PlateSetRights): PlateSetAction[] {
   const actions: PlateSetAction[] = [];
-  if (canExtend(set)) actions.push("extend");
-  if (remakeCausesOf(set).length > 0) actions.push("remake");
-  if (fullSetCausesOf(set).length > 0) actions.push("fullSet");
-  if (canTransfer(set)) actions.push("transfer");
-  if (canCorrectCost(set)) actions.push("cost");
-  if (canRetire(set)) actions.push("retire");
+  if (can.update && canExtend(set)) actions.push("extend");
+  if (can.update && remakeCausesOf(set).length > 0) actions.push("remake");
+  if (can.update && fullSetCausesOf(set).length > 0) actions.push("fullSet");
+  if (can.update && canTransfer(set)) actions.push("transfer");
+  if (can.price && canCorrectCost(set)) actions.push("cost");
+  if (can.update && canRetire(set)) actions.push("retire");
   return actions;
 }

@@ -61,6 +61,7 @@ export function pricingRequest(patch: Partial<PricingRequest> = {}): PricingRequ
         totalUnits: 40000,
         batchCartons: [20, 20],
         amendsOrderLineId: null,
+        plates: null,
       },
     ],
     batches: [

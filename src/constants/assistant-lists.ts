@@ -20,7 +20,7 @@ export const COLLECTION_COLUMNS = {
 /** "Cần đôn đốc" (contract §3.3): thứ tự cột như kế hoạch FE-3. */
 export const FOLLOW_UP_COLUMNS = {
   CODE: "code",
-  PRODUCER: "producer",
+  WAREHOUSE: "warehouse",
   REASON: "reason",
   EXPECTED: "expectedCompletion",
   NEEDED_BY: "neededBy",

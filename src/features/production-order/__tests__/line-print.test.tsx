@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
+import { PRODUCTION_PLATE_LABELS } from "@/constants/labels-plate-set";
 import { linePrintField } from "@/lib/domain/line-print";
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
@@ -84,5 +85,30 @@ describe("Dòng đơn sản xuất — thông tin in dưới SKU", () => {
     const row = (await screen.findByText("CUS-TEE-001")).closest("tr") as HTMLElement;
     expect(within(row).getByText("In lụa · Một mặt · 2 màu (3 bản)")).toBeInTheDocument();
     expect(within(row).getByText("Dưới tối thiểu")).toBeInTheDocument();
+  });
+
+  it("khuôn ở xưởng khác: chỉ nhắc khi đơn còn in, đơn đã nhập đủ thì thôi", async () => {
+    mockProductionApi([PRODUCTION_ORDER_PERMISSIONS.read]);
+    const line = productionOrderLineDto.parse({
+      ...productionOrder().lines[0],
+      plate: {
+        setId: "77777777-0000-4000-8000-000000000001",
+        status: "IN_USE",
+        expired: false,
+        holderName: "Xưởng số 2",
+        keepUntil: "2028-06-24",
+      },
+      plateHolderDiffers: true,
+    });
+    const { unmount } = renderProductionScreen(
+      <LinesCard order={productionOrder({ status: "SENT", lines: [line] })} />,
+    );
+    expect(await screen.findByText(PRODUCTION_PLATE_LABELS.holderDiffers)).toBeInTheDocument();
+    unmount();
+    renderProductionScreen(
+      <LinesCard order={productionOrder({ status: "RECEIVED", lines: [line] })} />,
+    );
+    expect(await screen.findByText(/Xưởng số 2/)).toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_PLATE_LABELS.holderDiffers)).not.toBeInTheDocument();
   });
 });

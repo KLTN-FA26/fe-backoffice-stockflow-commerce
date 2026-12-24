@@ -35,7 +35,6 @@ export interface MockReceiptLine {
   locationCode: string;
   note: string | null;
   quantityForPutaway: number;
-  warnings?: string[];
   /** SCRUM-473: đơn vị đóng gói của các thùng (null = dòng lẻ). */
   unitOfMeasure?: string | null;
   /** SCRUM-473: thùng của dòng, kể cả VOID (view lọc bỏ — `cartonLineView`). */
@@ -45,6 +44,13 @@ export interface MockReceiptLine {
   /** SCRUM-566: số thùng đặt / số cái chuẩn mỗi thùng của dòng Đơn sản xuất — dựng `production` của view. */
   orderedCartons?: number;
   unitsPerCarton?: number;
+}
+
+/** Dòng Điều phối sản xuất bàn giao kèm phiếu (BE `ordering.production_order_receipt_line`). */
+export interface MockHandoverLine {
+  productionOrderLineId: string;
+  sku: string;
+  handedOverCartons: number;
 }
 
 export interface MockReceipt {
@@ -70,10 +76,14 @@ export interface MockReceipt {
   confirmedBy: string | null;
   closedAt: string | null;
   lines: MockReceiptLine[];
-  warnings?: string[];
   /** SCRUM-566: phiếu theo Đơn sản xuất (`receiptType = PRODUCTION`); thiếu = phiếu mua hàng cũ. */
   productionOrderId?: string | null;
   productionOrderCode?: string | null;
+  /** Có dòng = phiếu mở bằng bàn giao; thiếu = kho tự lập. */
+  handover?: MockHandoverLine[];
+  workshopId?: string;
+  workshopCode?: string;
+  workshopName?: string;
 }
 
 /* ── Kho & khu (chép seed demo BE: db/demo V20260928009000 + V20260929000270) ─ */
@@ -291,6 +301,17 @@ export function resetReceiptMockStore(): void {
 /** Phiếu đã xác nhận (đã ghi tồn) — tính vào số thùng Đơn sản xuất đã nhận. */
 const CONFIRMED_RECEIPT: readonly MockReceiptStatus[] = ["CONFIRMED", "IN_PUTAWAY", "CLOSED"];
 
+const isOpenHandover = (receipt: MockReceipt) =>
+  receipt.status === "DRAFT" && (receipt.handover ?? []).length > 0;
+
+const handedOverOf = (receipt: MockReceipt, lineId: string): number =>
+  (receipt.handover ?? []).find((l) => l.productionOrderLineId === lineId)?.handedOverCartons ?? 0;
+
+const countedOf = (receipt: MockReceipt, lineId: string): number =>
+  receipt.lines
+    .filter((line) => line.productionOrderLineId === lineId)
+    .reduce((sum, line) => sum + liveCartonCount(line), 0);
+
 function liveCartonCount(line: MockReceiptLine): number {
   return (line.packages ?? []).filter((p) => p.status !== "VOID").length;
 }
@@ -304,33 +325,78 @@ export function productionCartonsOf(
   include: (status: MockReceiptStatus) => boolean = (status) => CONFIRMED_RECEIPT.includes(status),
   exceptReceiptId?: string,
 ): number {
-  let total = 0;
-  for (const receipt of store?.values() ?? []) {
-    if (receipt.id === exceptReceiptId || !include(receipt.status)) continue;
-    for (const line of receipt.lines) {
-      if (line.productionOrderLineId === productionOrderLineId) total += liveCartonCount(line);
-    }
-  }
-  return total;
+  return loadedReceipts()
+    .filter((receipt) => receipt.id !== exceptReceiptId && include(receipt.status))
+    .reduce((sum, receipt) => sum + countedOf(receipt, productionOrderLineId), 0);
 }
 
-/** BE `GoodsReceiptResponse.ProductionLineProgress`: `remaining` = đặt − đã nhận (phiếu khác) − phiếu này. */
+const loadedReceipts = (): MockReceipt[] => [...(store?.values() ?? [])];
+
+/**
+ * Thùng của dòng mà các phiếu khác đã giữ (BE `production_line_committed_cartons`): bàn giao chờ đếm giữ đúng số đã bàn
+ * giao dù kho đếm tới đâu, phiếu khác chưa huỷ giữ số đã đếm.
+ */
+export function committedCartonsOf(lineId: string, exceptReceiptId?: string): number {
+  return loadedReceipts()
+    .filter((receipt) => receipt.id !== exceptReceiptId && receipt.status !== "CANCELLED")
+    .reduce(
+      (sum, receipt) =>
+        sum +
+        (isOpenHandover(receipt) ? handedOverOf(receipt, lineId) : countedOf(receipt, lineId)),
+      0,
+    );
+}
+
+/** BE `ProductionOrderResponse.Line.awaitingReceiptCartons`: đã bàn giao, kho chưa xác nhận. */
+export function awaitingCartonsOf(lineId: string): number {
+  return loadedReceipts()
+    .filter(isOpenHandover)
+    .reduce((sum, receipt) => sum + handedOverOf(receipt, lineId), 0);
+}
+
+/** BE `ProductionOrderResponse.openHandovers` của một Đơn sản xuất. */
+export function openHandoversOf(productionOrderId: string) {
+  return loadedReceipts()
+    .filter((receipt) => receipt.productionOrderId === productionOrderId && isOpenHandover(receipt))
+    .map((receipt) => ({
+      receiptId: receipt.id,
+      receiptNumber: receipt.number,
+      openedAt: receipt.receivedAt,
+      lines: (receipt.handover ?? []).map((line) => ({
+        productionOrderLineId: line.productionOrderLineId,
+        cartons: line.handedOverCartons,
+      })),
+    }));
+}
+
+/**
+ * BE `GoodsReceiptResponse.ProductionLineProgress`: phiếu nháp còn = đặt − phiếu khác giữ − phiếu này, và không quá số
+ * bàn giao; phiếu đã xác nhận còn = đặt − đã nhận.
+ */
 function productionProgress(receipt: MockReceipt, line: MockReceiptLine) {
-  if (!receipt.productionOrderId || !line.productionOrderLineId) return null;
+  const lineId = line.productionOrderLineId;
+  if (!receipt.productionOrderId || !lineId) return null;
   const perCarton = line.unitsPerCarton ?? 1;
   const ordered = line.orderedCartons ?? 0;
-  const received = productionCartonsOf(line.productionOrderLineId, undefined, receipt.id);
+  const received = productionCartonsOf(lineId);
   const mine = liveCartonCount(line);
+  const most = isOpenHandover(receipt) ? handedOverOf(receipt, lineId) : ordered;
+  const remaining = Math.max(
+    0,
+    receipt.status === "DRAFT"
+      ? Math.min(ordered - committedCartonsOf(lineId, receipt.id), most) - mine
+      : ordered - received,
+  );
   return {
     unitsPerCarton: perCarton,
     orderedCartons: ordered,
     receivedCartons: received,
     thisReceiptCartons: mine,
-    remainingCartons: ordered - received - mine,
+    remainingCartons: remaining,
     orderedUnits: ordered * perCarton,
     receivedUnits: received * perCarton,
     thisReceiptUnits: mine * perCarton,
-    remainingUnits: (ordered - received - mine) * perCarton,
+    remainingUnits: remaining * perCarton,
   };
 }
 
@@ -342,11 +408,13 @@ export function toReceiptView(receipt: MockReceipt) {
   return {
     ...receipt,
     receiptType: receipt.productionOrderId ? ("PRODUCTION" as const) : ("PURCHASE" as const),
-    warnings: [],
+    handover: (receipt.handover ?? []).map((line) => ({
+      ...line,
+      countedCartons: countedOf(receipt, line.productionOrderLineId),
+    })),
     lines: receipt.lines.map((line) => ({
       ...line,
       ...cartonLineView(line),
-      warnings: [],
       production: productionProgress(receipt, line),
     })),
   };

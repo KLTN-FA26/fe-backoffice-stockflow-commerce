@@ -80,9 +80,10 @@ export const PLATE_FEE_REASON_LABELS = {
   FEE_CARRIED: "Đơn khác đã thu",
   COMPANY_BORNE: "Công ty chịu",
   SHARED_ON_QUOTE: "Dòng khác đã tính",
-  // NOT_READY: what is missing, so the Production Coordinator knows what to enter on the plate set.
-  PLATE_REMAKE_COST_MISSING: "Bộ khuôn chưa có giá làm lại",
-  PLATE_COST_MISSING: "Bộ khuôn chưa có giá khuôn",
+  // NOT_READY: what the fee waits for. The BE keeps the first code's name, but since the plate price list (23/12) it means
+  // the coordinator has not decided the remake; the price itself is the Sales Manager's (`/admin/plate-prices`).
+  PLATE_REMAKE_COST_MISSING: "Chờ quyết làm lại",
+  PLATE_COST_MISSING: "Chưa có giá khuôn",
   PLATE_SET_MISSING: "SKU chưa có bộ khuôn",
 } as const satisfies Record<PlateFeeReason, string>;
 
@@ -98,8 +99,8 @@ export const PLATE_SET_CAUSE_LABELS = {
   PER_RUN: "Mỗi lần in",
   REMAKE_EXPIRED: "Hết hạn lưu",
   REMAKE_WORN: "Khuôn mòn",
-  REMAKE_WORKSHOP: "Lỗi nhà in",
-  REMAKE_PRODUCER: "Đổi nhà in",
+  REMAKE_WORKSHOP: "Lỗi xưởng",
+  REMAKE_PRODUCER: "Đổi xưởng",
   BACKFILL: "Bổ sung dữ liệu",
 } as const satisfies Record<PlateSetCause, string>;
 
@@ -112,7 +113,7 @@ export const PLATE_FEE_STATE_LABELS = {
 
 export const PLATE_RETIRED_KIND_LABELS = {
   WORN: "Khuôn mòn",
-  DAMAGED_OR_LOST_BY_WORKSHOP: "Nhà in làm hỏng / mất",
+  DAMAGED_OR_LOST_BY_WORKSHOP: "Xưởng làm hỏng / mất",
   OTHER: "Lý do khác",
   REPLACED: "Đã thay bộ mới",
   SKU_RETIRED: "SKU ngừng",
@@ -123,7 +124,7 @@ export const PLATE_SET_CHANGE_ACTION_LABELS = {
   COST_CORRECTED: "Sửa giá khuôn",
   MADE: "Đã làm",
   EXTENDED: "Gia hạn",
-  TRANSFERRED: "Chuyển nhà in",
+  TRANSFERRED: "Chuyển xưởng",
   RETIRED: "Ngừng dùng",
   SKU_ADDED: "Thêm SKU",
   FEE_RECORDED: "Ghi phí khuôn",
@@ -203,7 +204,6 @@ export const ORDER_PROGRESS_PARTY_LABELS = {
   ACCOUNTANT: "Kế toán",
   CUSTOMER: "Khách hàng",
   PRODUCTION_COORDINATOR: "Điều phối sản xuất",
-  PRODUCER: "Nhà in",
   WAREHOUSE: "Kho",
   DRIVER: "Tài xế",
 } as const satisfies Record<OrderProgressParty, string>;

@@ -19,6 +19,7 @@ import {
 
 import type { PermissionCode } from "@/lib/auth";
 import type { ShortfallCard, ShortfallCardStatus, ShortfallChoice } from "./shortfall-card-schemas";
+import type { Order } from "./types";
 
 export const SHORTFALL_TRANSITIONS: Readonly<
   Record<ShortfallCardStatus, readonly ShortfallCardStatus[]>
@@ -141,6 +142,24 @@ export function makeUpProgressText(
     ? P.waitingWithBatch(card.makeUpTravelsWithBatchSeq)
     : P.waitingAlone;
 }
+
+const NOTHING_LEFT_TO_DELIVER: readonly Order["status"][] = [
+  "Delivered",
+  "Return Requested",
+  "Returned",
+  "Refunded",
+  "Partially Refunded",
+  "Completed",
+  "Cancelled",
+  "Closed",
+];
+
+/**
+ * Đơn còn hàng phải giao. Đơn không còn thì giao bù chưa bàn giao đã huỷ cùng phần còn lại (docs 17 §5.8; BE
+ * `cancelMakeUpsForClosure`), mà thẻ vẫn ghi đã thực hiện: không còn gì để chờ hay để lập đơn sản xuất.
+ */
+export const orderStillDelivers = (order: Pick<Order, "status">): boolean =>
+  !NOTHING_LEFT_TO_DELIVER.includes(order.status);
 
 /** Giao bù đã thực hiện nhưng chưa có shipment giao bù (`makeUpShipmentId` null). */
 export function makeUpPending(

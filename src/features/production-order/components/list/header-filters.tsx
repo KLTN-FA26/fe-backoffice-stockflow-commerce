@@ -28,13 +28,13 @@ const isStatus = (value: string | null): value is ProductionOrderStatus =>
   PRODUCTION_ORDER_STATUSES.some((status) => status === value);
 
 /**
- * Lọc trên header (backoffice-erp-ui A5): trạng thái, đơn vị, kho nhận — BE nhận MỘT giá trị mỗi tham số nên chọn một.
- * Chung state URL với bảng "Bộ lọc" của thanh cấu hình. Đơn vị / kho chỉ có nút khi có lựa chọn (đọc được danh mục hoặc
+ * Lọc trên header (backoffice-erp-ui A5): trạng thái, xưởng, kho nhận — BE nhận MỘT giá trị mỗi tham số nên chọn một.
+ * Chung state URL với bảng "Bộ lọc" của thanh cấu hình. Xưởng / kho chỉ có nút khi có lựa chọn (đọc được danh mục hoặc
  * URL đang lọc).
  */
 export function productionOrderHeaderFilters(
   s: ProductionOrderListState,
-  producers: HeaderFilterOption[],
+  workshops: HeaderFilterOption[],
   warehouses: HeaderFilterOption[],
 ): Partial<Record<string, ReactNode>> {
   const option = (
@@ -57,11 +57,11 @@ export function productionOrderHeaderFilters(
     [C.STATUS]: option(L.column.status, PRODUCTION_ORDER_STATUS_OPTIONS, s.status, (next) =>
       s.setStatus(isStatus(next) ? next : null),
     ),
-    [C.PRODUCER]: option(
-      L.column.producer,
-      withCurrent(producers, s.producerId),
-      s.producerId,
-      s.setProducerId,
+    [C.WORKSHOP]: option(
+      L.column.workshop,
+      withCurrent(workshops, s.workshopId),
+      s.workshopId,
+      s.setWorkshopId,
     ),
     [C.WAREHOUSE]: option(
       L.column.warehouse,

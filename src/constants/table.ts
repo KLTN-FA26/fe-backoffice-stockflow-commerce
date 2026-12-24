@@ -9,6 +9,7 @@ export const PAGE_SIZE = {
 /** Cột danh sách phiếu nhận — chỉ field có trong BE `GoodsReceiptRowResponse` (PR #62). */
 export const RECEIPT_COLUMNS = {
   ACTIONS: "actions",
+  CARTONS: "cartons",
   CONFIRMED_AT: "confirmedAt",
   DELIVERY_NOTE: "deliveryNote",
   NUMBER: "number",
@@ -179,15 +180,16 @@ export const DRIVER_COLUMNS = {
   WAREHOUSE: "warehouse",
 } as const;
 
-/** Cột danh mục đơn vị sản xuất (BE `ProducerResponse`, docs 17 §4.3). */
-export const PRODUCER_COLUMNS = {
+/** Cột xưởng in của kho (BE `WorkshopResponse`, ADR-0023). */
+export const WORKSHOP_COLUMNS = {
   ACTIONS: "actions",
-  CHANNEL: "channel",
   CODE: "code",
-  CONTACT: "contact",
   LEAD_DAYS: "leadDays",
+  MANAGER: "manager",
+  METHODS: "methods",
   NAME: "name",
   STATUS: "status",
+  WAREHOUSE: "warehouse",
 } as const;
 
 /** Cột danh sách Đơn sản xuất (BE `ProductionOrderResponse`, docs 17 §4.3). */
@@ -196,10 +198,10 @@ export const PRODUCTION_ORDER_COLUMNS = {
   CODE: "code",
   EXPECTED: "expected",
   NEED_BY: "needBy",
-  PRODUCER: "producer",
   SAMPLE: "sample",
   STATUS: "status",
   WAREHOUSE: "warehouse",
+  WORKSHOP: "workshop",
 } as const;
 
 /** Cột lịch sản xuất (BE `ScheduledProductionOrder`, docs 17 §4.12 bước 47). */
@@ -210,10 +212,10 @@ export const PRODUCTION_SCHEDULE_COLUMNS = {
   EXPECTED: "expected",
   NEED_BY: "needBy",
   ORDER: "order",
-  PRODUCER: "producer",
   STATUS: "status",
   WAREHOUSE: "warehouse",
   WINDOW: "window",
+  WORKSHOP: "workshop",
 } as const;
 
 /** Cột danh sách cất hàng (BE `PutawayTaskResponse`, docs 05 §4.2). */

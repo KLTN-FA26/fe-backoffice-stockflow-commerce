@@ -96,7 +96,7 @@ export function SubmittedFiles({
       ) : generated.length === 0 ? (
         <ul className="divide-y divide-(--table-line)">{current.map(row)}</ul>
       ) : (
-        // Bản đã duyệt: tách file khách gửi với phiếu hệ thống sinh lúc duyệt (hướng dẫn sản xuất cho nhà sản xuất).
+        // Bản đã duyệt: tách file khách gửi với phiếu hệ thống sinh lúc duyệt (hướng dẫn sản xuất cho xưởng).
         <div className="space-y-3">
           <FileGroup title={L.filesFromCustomer}>{current.map(row)}</FileGroup>
           <FileGroup title={L.filesGenerated}>{generated.map(row)}</FileGroup>

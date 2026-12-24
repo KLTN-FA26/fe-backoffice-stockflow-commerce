@@ -6,17 +6,16 @@ import { PRODUCTION_LABELS, PRODUCTION_ORDER_COLUMNS as C } from "@/constants";
 import { formatNumber } from "@/lib/format";
 
 import {
-  producerLabelOf,
   productionOrderTotals,
   receivingWarehouseCode,
+  workshopLabelOf,
 } from "@/features/production-order/selectors";
 
-import { CELL, codeCell, dateCell, EMPTY_CELL, ToneDot } from "@/components/shared/column-helpers";
+import { CELL, dateCell, EMPTY_CELL, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
-import { producerLabel, ProductionStatusDot, shortId } from "../parts";
+import { ProductionKindTag, ProductionStatusDot, shortId } from "../parts";
 
-import type { ProducerRef } from "@/lib/references/producer-options";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductionOrder } from "@/features/production-order/types";
 
@@ -25,7 +24,7 @@ const L = PRODUCTION_LABELS.order;
 /** Key cột theo thứ tự hiển thị + cột thao tác — nguồn cho ẩn hiện cột (data-table-mode-a §4.2). */
 export const PRODUCTION_ORDER_COLUMN_KEYS = [
   C.CODE,
-  C.PRODUCER,
+  C.WORKSHOP,
   C.WAREHOUSE,
   C.NEED_BY,
   C.EXPECTED,
@@ -55,76 +54,75 @@ export const productionOrderActionsColumn = (onOpen: (row: ProductionOrder) => v
     actions: [{ label: L.viewDetail, icon: Eye, onSelect: () => onOpen(row) }],
   }));
 
-/**
- * Cột danh sách Đơn sản xuất: mã, đơn vị, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. Cột
- * đơn vị chỉ có khi người xem được biết đơn vị sản xuất (`production-dispatch:READ`, §C-G G-2).
- */
-export function buildProductionOrderColumns(
-  producerOf: (id: string) => ProducerRef | undefined,
-  showProducer = true,
-): ColumnDef<ProductionOrder>[] {
-  const col = L.column;
-  // #286: "Mã · Tên" BE kèm trên dòng; BE cũ → tra danh mục đơn vị (nếu đọc được). Cut with its tooltip: a long name
-  // never widens the list.
-  const producerText = (row: ProductionOrder) =>
-    producerLabelOf(row) ??
-    (row.producerId ? producerLabel(producerOf(row.producerId), row.producerId) : EMPTY_CELL);
-  const producer: ColumnDef<ProductionOrder> = {
-    key: C.PRODUCER,
-    header: col.producer,
+const col = L.column;
+
+/** Cột danh sách Đơn sản xuất: mã, xưởng, kho nhận, ngày cần hàng, ngày dự kiến, thùng đã nhập, cờ mẫu, trạng thái. */
+export const PRODUCTION_ORDER_LIST_COLUMNS: ColumnDef<ProductionOrder>[] = [
+  {
+    key: C.CODE,
+    header: col.code,
+    cell: (row) => (
+      <span className="flex items-center gap-2">
+        <span className={CELL.code}>{row.code}</span>
+        <ProductionKindTag kind={row.kind} />
+      </span>
+    ),
+  },
+  {
+    key: C.WORKSHOP,
+    header: col.workshop,
+    // Cut with its tooltip: a long name never widens the list
+    cell: (row) =>
+      row.workshopName ? (
+        <span
+          title={workshopLabelOf(row) ?? undefined}
+          className={`${CELL.name} block max-w-48 truncate`}
+        >
+          {row.workshopName}
+        </span>
+      ) : (
+        <span className={CELL.empty}>{EMPTY_CELL}</span>
+      ),
+  },
+  {
+    key: C.WAREHOUSE,
+    header: col.warehouse,
+    cell: (row) => (
+      <span className={CELL.ref} title={row.receivingWarehouseName ?? undefined}>
+        {receivingWarehouseCode(row) ?? shortId(row.receivingWarehouseId)}
+      </span>
+    ),
+  },
+  dateCell<ProductionOrder>(C.NEED_BY, col.needBy, (row) => row.needByDate),
+  dateCell<ProductionOrder>(C.EXPECTED, col.expected, (row) => row.expectedCompletionDate),
+  {
+    key: C.CARTONS,
+    header: col.cartons,
+    align: "right",
     cell: (row) => {
-      const text = producerText(row);
-      if (text === EMPTY_CELL) return <span className={CELL.empty}>{EMPTY_CELL}</span>;
+      const totals = productionOrderTotals(row);
       return (
-        <span title={text} className={`${CELL.name} block max-w-48 truncate`}>
-          {text}
+        <span className={CELL.number}>
+          {formatNumber(totals.receivedCartons)} / {formatNumber(totals.cartons)}
         </span>
       );
     },
-  };
-  return [
-    codeCell<ProductionOrder>(C.CODE, col.code, (row) => row.code),
-    ...(showProducer ? [producer] : []),
-    {
-      key: C.WAREHOUSE,
-      header: col.warehouse,
-      cell: (row) => (
-        <span className={CELL.ref} title={row.receivingWarehouseName ?? undefined}>
-          {receivingWarehouseCode(row) ?? shortId(row.receivingWarehouseId)}
-        </span>
+  },
+  {
+    key: C.SAMPLE,
+    header: col.sample,
+    cell: (row) =>
+      row.sampleApprovalRequired ? (
+        <ToneDot tone="info" label={L.sampleRequired} />
+      ) : (
+        <span className={CELL.text}>{L.sampleNotRequired}</span>
       ),
-    },
-    dateCell<ProductionOrder>(C.NEED_BY, col.needBy, (row) => row.needByDate),
-    dateCell<ProductionOrder>(C.EXPECTED, col.expected, (row) => row.expectedCompletionDate),
-    {
-      key: C.CARTONS,
-      header: col.cartons,
-      align: "right",
-      cell: (row) => {
-        const totals = productionOrderTotals(row);
-        return (
-          <span className={CELL.number}>
-            {formatNumber(totals.receivedCartons)} / {formatNumber(totals.cartons)}
-          </span>
-        );
-      },
-    },
-    {
-      key: C.SAMPLE,
-      header: col.sample,
-      cell: (row) =>
-        row.sampleApprovalRequired ? (
-          <ToneDot tone="info" label={L.sampleRequired} />
-        ) : (
-          <span className={CELL.text}>{L.sampleNotRequired}</span>
-        ),
-    },
-    {
-      key: C.STATUS,
-      header: col.status,
-      cell: (row) => <ProductionStatusDot status={row.status} />,
-      // Không xuống dòng: nhãn trạng thái dài ("Đã gửi đơn vị sản xuất") không bị cắt; cột ghim phải là "Thao tác"
-      className: "whitespace-nowrap",
-    },
-  ];
-}
+  },
+  {
+    key: C.STATUS,
+    header: col.status,
+    cell: (row) => <ProductionStatusDot status={row.status} />,
+    // Không xuống dòng: nhãn trạng thái dài không bị cắt; cột ghim phải là "Thao tác"
+    className: "whitespace-nowrap",
+  },
+];
