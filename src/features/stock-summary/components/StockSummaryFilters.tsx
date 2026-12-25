@@ -97,7 +97,7 @@ export function StockSummaryFilters({
             value={s.skuDraft}
             placeholder={F.skuPlaceholder}
             onChange={(event) => s.setSku(event.target.value)}
-            className="border-border-default bg-bg-surface h-8 w-40 font-mono"
+            className="border-border-default bg-bg-surface h-9 w-40 font-mono"
           />
         </div>
         <div className="flex items-center gap-2">

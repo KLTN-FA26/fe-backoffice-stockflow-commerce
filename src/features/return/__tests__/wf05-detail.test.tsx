@@ -6,6 +6,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { GOODS_RECEIPT_PERMISSIONS } from "@/constants/permissions";
 import { storageClient } from "@/lib/api/direct-upload";
 import { formatDateTime } from "@/lib/format/date";
 import { apiError } from "@/test/api-screen";
@@ -66,7 +67,9 @@ const partlyBack = (over: Record<string, unknown> = {}) =>
 
 describe("TH-3 — goods back in parcels", () => {
   it("lists each parcel with its receipt link, date and receiver", async () => {
-    mockReturnApi(SALES_GRANTS, { get: { "/returns/ret-1": () => partlyBack() } });
+    mockReturnApi([...SALES_GRANTS, GOODS_RECEIPT_PERMISSIONS.viewPage], {
+      get: { "/returns/ret-1": () => partlyBack() },
+    });
     renderReturnScreen(<ReturnDetail id="ret-1" />);
     const parcels = await screen.findByRole("list", { name: "Các lần hàng về" });
     expect(within(parcels).getByText("Lần 1")).toBeInTheDocument();
@@ -78,6 +81,14 @@ describe("TH-3 — goods back in parcels", () => {
     // #286: người nhận hiện bằng tên BE kèm, không mảnh UUID
     expect(within(parcels).getByText("Phạm Thu Hà")).toBeInTheDocument();
     expect(within(parcels).queryByText(/4f1c2d3e/)).not.toBeInTheDocument();
+  });
+
+  it("names the receipt without a link for who may not open the warehouse's receipts", async () => {
+    mockReturnApi(SALES_GRANTS, { get: { "/returns/ret-1": () => partlyBack() } });
+    renderReturnScreen(<ReturnDetail id="ret-1" />);
+    const parcels = await screen.findByRole("list", { name: "Các lần hàng về" });
+    expect(await within(parcels).findByText("GR-RET-0001")).toBeInTheDocument();
+    expect(within(parcels).queryByRole("link", { name: "GR-RET-0001" })).not.toBeInTheDocument();
   });
 
   it("a parcel back hides Cancel; Sales mark the goods complete with an optional note", async () => {

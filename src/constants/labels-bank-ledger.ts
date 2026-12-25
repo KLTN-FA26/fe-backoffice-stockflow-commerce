@@ -64,8 +64,8 @@ export const BANK_LEDGER_LABELS = {
     columns: {
       time: "Thời điểm",
       providerId: "Mã SePay",
+      codes: "Mã SePay · ngân hàng",
       content: "Nội dung chuyển khoản",
-      bank: "Ngân hàng · mã tham chiếu",
       party: "Khách · chứng từ",
       in: "Vào",
       out: "Ra",

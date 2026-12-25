@@ -17,6 +17,16 @@ import { formatMoney } from "@/lib/format";
 import type { ReturnReadStatus } from "@/constants/returns";
 import type { ExpectedCarton, ReturnLine, ReturnReceipt, ReturnRequest } from "./types";
 
+const REFUND_STATUSES: ReadonlySet<ReturnReadStatus> = new Set(["SETTLEMENT_PENDING", "RESOLVED"]);
+
+/**
+ * A refund has been proposed or settled. Until then the BE sends 0 for every refund figure of the return, which reads as
+ * "nothing to give back" while nobody has decided yet.
+ */
+export const refundKnown = (
+  ret: Pick<ReturnRequest, "status"> & Partial<Pick<ReturnRequest, "resolution">>,
+): boolean => REFUND_STATUSES.has(ret.status) || !!ret.resolution?.proposedAt;
+
 /**
  * Số một dòng của yêu cầu đang "giữ" trên dòng đơn — chép BE G4 `ReturnLine.claimedUnits`. WF-05 BE-21: hàng đã về kho luôn tính
  * là đã khiếu nại — kể cả khi hoàn 0 đồng (Q-4) hay yêu cầu đã hết hạn / bị rút sau khi hàng về — để không trả hai lần

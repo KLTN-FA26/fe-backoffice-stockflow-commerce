@@ -37,7 +37,7 @@ export function PriceReviewMarginsBlock({
   const query = usePriceReviewMargins(quoteId, true);
   if (query.isPending)
     return (
-      <div aria-busy="true" aria-label={M.loading} className="space-y-2">
+      <div aria-busy="true" aria-label={M.loading} className="space-y-2 px-4 pb-4">
         <Skeleton className="h-6 w-1/3" />
         <Skeleton className="h-28 w-full" />
       </div>
@@ -47,36 +47,33 @@ export function PriceReviewMarginsBlock({
     return <PriceCheckTable lines={fallbackLines} approved={approved} />;
   if (query.isError)
     return (
-      <div className="space-y-3">
-        <Notice tone="danger">
-          <span className="flex flex-wrap items-center justify-between gap-2">
-            <span>{localizedServerErrorMessage(query.error, {}, M.loadError)}</span>
-            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-              {M.retry}
-            </Button>
-          </span>
-        </Notice>
+      <>
+        <div className="px-4 pb-4">
+          <Notice tone="danger">
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span>{localizedServerErrorMessage(query.error, {}, M.loadError)}</span>
+              <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+                {M.retry}
+              </Button>
+            </span>
+          </Notice>
+        </div>
         <PriceCheckTable lines={fallbackLines} approved={approved} />
-      </div>
+      </>
     );
   const margins = query.data;
   const figuresAt = margins.figuresAt === "UNKNOWN" ? null : margins.figuresAt;
   return (
-    <div className="space-y-3">
-      <p className="text-ink-secondary flex flex-wrap items-center gap-2 text-xs">
-        {figuresAt && (
-          <span>
-            {M.figuresAt}:{" "}
-            <span className="text-ink-primary font-medium">
-              {PRICE_REVIEW_FIGURES_AT_LABELS[figuresAt]}
-            </span>
-          </span>
-        )}
-        {margins.belowCost && <StatusTag tone="danger">{M.belowCost}</StatusTag>}
-        {!margins.ready && <StatusTag tone="warning">{M.notReady}</StatusTag>}
-      </p>
+    <>
+      {(figuresAt || margins.belowCost || !margins.ready) && (
+        <p className="text-ink-secondary flex flex-wrap items-center gap-2 px-4 pb-3 text-xs">
+          {figuresAt && PRICE_REVIEW_FIGURES_AT_LABELS[figuresAt]}
+          {margins.belowCost && <StatusTag tone="danger">{M.belowCost}</StatusTag>}
+          {!margins.ready && <StatusTag tone="warning">{M.notReady}</StatusTag>}
+        </p>
+      )}
       <MarginTable lines={margins.lines} />
       <PlateFeeMarginTable fees={margins.plateFees} />
-    </div>
+    </>
   );
 }

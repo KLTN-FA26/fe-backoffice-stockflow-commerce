@@ -23,8 +23,8 @@ import { useCostEntryForm } from "./useCostEntryForm";
 import type { CostingFacts } from "../../types";
 
 const E = COSTING_LABELS.entry;
-const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
-const TD = "px-3 py-2";
+const HEAD = "text-ink-primary px-4 py-2 text-xs font-semibold whitespace-nowrap";
+const TD = "px-4 py-2";
 
 /**
  * The Accountant's entry for one pricing request (HOP-DONG-API §4.2): ONE unit cost per line, VND per piece, freight
@@ -48,10 +48,11 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
       }}
     >
       <FormErrorNotice message={error} />
-      <DetailPanel title={E.title} description={E.unitCostHint}>
-        <div className="space-y-4">
-          {/* One row per line, the quote form's table rhythm: header bar, numbers right-aligned, the input right. */}
-          <div className="border-border-default overflow-hidden rounded-(--section-radius) border">
+      <DetailPanel title={E.title} description={E.unitCostHint} flush>
+        <div className="divide-y divide-(--table-line)">
+          {/* One row per line, the quote form's table rhythm: header bar, numbers right-aligned, the input right. The panel
+              is the table's frame. */}
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-bg-subtle border-b border-(--table-line) text-left">
                 <tr>
@@ -108,7 +109,7 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
               </tbody>
             </table>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 p-4">
             <FormField
               id="cost-valid-until"
               label={E.validUntil}

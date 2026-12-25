@@ -50,13 +50,16 @@ export function MarginFilters({
           <span aria-hidden className={LABEL}>
             {F.customerChip}
           </span>
-          <CustomerPicker
-            mode="filter"
-            labelHidden
-            idPrefix="margin-report"
-            value={s.filter.customerId ?? ""}
-            onChange={s.setCustomerId}
-          />
+          {/* Narrower than the picker's own width: the five filters then share one row at 1440 px */}
+          <div className="w-60">
+            <CustomerPicker
+              mode="filter"
+              labelHidden
+              idPrefix="margin-report"
+              value={s.filter.customerId ?? ""}
+              onChange={s.setCustomerId}
+            />
+          </div>
         </div>
       ) : (
         s.filter.customerId && (

@@ -76,6 +76,8 @@ function RequestsContent() {
     <div className="surface-soft">
       <h1 className="sr-only">{L.listTitle}</h1>
       <PageTabs
+        inline
+        className="mb-4"
         idPrefix="internal-requests"
         ariaLabel={L.listTitle}
         value={url.side}

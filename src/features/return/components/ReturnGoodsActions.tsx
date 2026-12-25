@@ -5,6 +5,7 @@ import { CircleSlash, PackageCheck } from "lucide-react";
 
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_LIMITS } from "@/constants/returns";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import { returnErrorMessage } from "../errors";
@@ -46,6 +47,7 @@ export function ReturnGoodsActions({
         {actions.includes("goodsComplete") && (
           <Button
             size="sm"
+            className={OBJECT_ACTION_CLASS}
             // Còn lập được phiếu nhập thì đó là việc kế tiếp — chốt nhận đủ là nút viền
             variant={actions.includes("createReceipt") ? "outline" : "default"}
             onClick={() => setOpen("goodsComplete")}
@@ -54,7 +56,12 @@ export function ReturnGoodsActions({
           </Button>
         )}
         {actions.includes("closeWithoutRefund") && (
-          <Button size="sm" variant="outline" onClick={() => setOpen("closeWithoutRefund")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className={OBJECT_ACTION_CLASS}
+            onClick={() => setOpen("closeWithoutRefund")}
+          >
             <CircleSlash className="size-3.5" /> {A.closeWithoutRefund}
           </Button>
         )}

@@ -77,8 +77,10 @@ export function AutomaticReceiptBadge() {
 
 export function MoneyCell({ amount, currency }: { amount: number; currency: string }) {
   // Số tiền không bao giờ xuống dòng giữa chừng ("3.628.800 ₫" không tách "₫" sang dòng sau)
+  // An amount of 0 is dimmed: down a column the eye stops at the amounts that are there
+  const tone = amount === 0 ? "text-ink-tertiary" : "font-medium";
   return (
-    <span className={`${MONO} font-medium whitespace-nowrap`}>{formatMoney(amount, currency)}</span>
+    <span className={`${MONO} ${tone} whitespace-nowrap`}>{formatMoney(amount, currency)}</span>
   );
 }
 

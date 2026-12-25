@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import type { DealFilter } from "../../selectors-deal";
 
 const CHIP =
-  "focus-visible:ring-border-strong inline-flex h-7 max-w-64 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "focus-visible:ring-border-strong inline-flex h-7 max-w-80 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none";
 const ON = "border-brand bg-brand text-ink-inverse";
 const OFF = "border-border-default text-ink-secondary hover:bg-bg-muted hover:text-ink-primary";
 

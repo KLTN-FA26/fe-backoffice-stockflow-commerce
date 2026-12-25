@@ -44,8 +44,7 @@ export const MARGIN_REPORT_LABELS = {
     byZone: "Theo vùng giá",
     bySales: "Theo Sale",
     byType: "Theo loại in",
-    breaks: (n: string) => `${n} giá`,
-    group: "Nhóm",
+    breaks: (n: string) => `${n} mức giá`,
     /** A row of the three groups is also the way to filter by it, and to let go of that filter. */
     filterBy: (name: string) => `Lọc theo ${name}`,
     unfilter: (name: string) => `Bỏ lọc theo ${name}`,

@@ -16,7 +16,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
@@ -65,13 +65,13 @@ function DetailBody({ request }: { request: ProjectQuoteRequest }) {
       />
 
       {/* Dữ liệu chính hiện thẳng (B12): từng thiết kế con kèm ảnh xem trước. */}
-      <DetailPanel title={L.designs} count={request.lines.length}>
+      <DetailSection title={`${L.designs} (${request.lines.length})`} bare>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {request.lines.map((line) => (
             <ProjectLineCard key={line.designId} line={line} canOpenDesign={canOpenDesign} />
           ))}
         </div>
-      </DetailPanel>
+      </DetailSection>
     </div>
   );
 }

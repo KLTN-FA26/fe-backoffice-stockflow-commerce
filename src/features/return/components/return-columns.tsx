@@ -17,6 +17,7 @@ import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
+import { refundKnown } from "../selectors";
 import { CodeLink, Money, ReturnStatusDot, TextLink, When } from "./primitives";
 import { ReturnDraftReceiptMarker } from "./ReturnDraftReceiptMarker";
 
@@ -55,9 +56,6 @@ export const RETURN_LIST_COLUMN_LABELS: Record<ReturnListColumn, string> = {
   settlement: C.settlement,
   status: C.status,
 };
-
-/** Statuses in which a refund has been worked out. Before that the server sends 0, which would read as "no refund". */
-const REFUND_KNOWN: ReadonlySet<ReturnRow["status"]> = new Set(["SETTLEMENT_PENDING", "RESOLVED"]);
 
 /** Hàng đợi yêu cầu trả hàng (docs 17 §4.10): số RMA, đơn, khách, lý do, nguồn, hạn gửi hàng, giá trị hoàn, trạng thái. */
 export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
@@ -131,7 +129,11 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
     header: C.deadline,
     wrapHeader: true,
     cell: (row) =>
-      row.status === "AWAITING_RETURN" ? <When iso={row.returnDeadline} withTime={false} /> : null,
+      row.status === "AWAITING_RETURN" ? (
+        <When iso={row.returnDeadline} withTime={false} />
+      ) : (
+        <EmptyCell />
+      ),
   },
   {
     key: "settlement",
@@ -139,7 +141,7 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
     align: "right",
     wrapHeader: true,
     cell: (row) =>
-      REFUND_KNOWN.has(row.status) ? (
+      refundKnown(row) ? (
         <Money amount={row.settlementAmount} currency={row.currency} />
       ) : (
         <EmptyCell />

@@ -30,6 +30,9 @@ type Slot =
   | { kind: "menu"; close: () => void };
 const SlotContext = createContext<Slot>({ kind: "primary" });
 
+/** Height and corners of a button in an object's header; for a header whose buttons stand side by side without a menu. */
+export const OBJECT_ACTION_CLASS = "h-(--action-h) rounded-(--action-radius)";
+
 export function ObjectActions({
   primary,
   menuLabel,
@@ -173,11 +176,7 @@ export function ActionTrigger({
   );
   const className = inMenu
     ? cn(MENU_ITEM, hint && "h-auto items-start py-1.5", danger && MENU_DANGER)
-    : cn(
-        "gap-1.5",
-        inHeader && "h-(--action-h) rounded-(--action-radius)",
-        joined && "min-w-0 flex-1 rounded-r-none",
-      );
+    : cn("gap-1.5", inHeader && OBJECT_ACTION_CLASS, joined && "min-w-0 flex-1 rounded-r-none");
   const quiet = slot.kind === "primary" && slot.quiet === true;
   const variant = inMenu ? ("ghost" as const) : quiet ? ("outline" as const) : ("default" as const);
   const text =

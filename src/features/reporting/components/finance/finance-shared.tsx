@@ -8,11 +8,10 @@ import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 export const MONO =
   "font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums whitespace-nowrap";
 
-/** Số tiền đầy đủ của bảng / danh sách: dấu chấm hàng nghìn + "₫", canh phải, tabular. */
+/** Số tiền đầy đủ của bảng / danh sách: dấu chấm hàng nghìn + "₫", canh phải, tabular; 0 hiện mờ. */
 export function FullMoney({ amount, className }: { amount: number; className?: string }) {
-  return (
-    <span className={`${MONO} font-medium ${className ?? ""}`}>{formatMoney(amount, "VND")}</span>
-  );
+  const tone = amount === 0 ? "text-ink-tertiary" : "font-medium";
+  return <span className={`${MONO} ${tone} ${className ?? ""}`}>{formatMoney(amount, "VND")}</span>;
 }
 
 const I = FINANCE_REPORT_LABELS.installments;

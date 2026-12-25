@@ -180,7 +180,7 @@ export function buildOrderProgressColumns(
       key: C.BATCH_STATE,
       header: H.batchState,
       wrapHeader: true,
-      className: "whitespace-normal",
+      className: "min-w-24 whitespace-normal",
       cell: (row) => (
         <span className={`${CELL.text} flex flex-wrap items-center gap-1.5`}>
           {batchStateLabel(row.batchState)}
@@ -224,7 +224,7 @@ export function buildOrderProgressColumns(
     {
       key: C.SAMPLE,
       header: H.sample,
-      className: "min-w-32 whitespace-normal",
+      className: "min-w-24 whitespace-normal",
       cell: (row) => <SampleCell row={row} onOpen={onOpenDetail} />,
     },
     {

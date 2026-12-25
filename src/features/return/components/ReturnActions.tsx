@@ -6,6 +6,7 @@ import { Ban, Check, X } from "lucide-react";
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_LIMITS } from "@/constants/returns";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import { cancelReturnErrorMessage, returnErrorMessage } from "../errors";
@@ -44,17 +45,27 @@ export function ReturnActions({
     <>
       <div className="flex flex-wrap gap-2">
         {actions.includes("approve") && (
-          <Button size="sm" onClick={() => setOpen("approve")}>
+          <Button size="sm" className={OBJECT_ACTION_CLASS} onClick={() => setOpen("approve")}>
             <Check className="size-3.5" /> {A.approve}
           </Button>
         )}
         {actions.includes("reject") && (
-          <Button size="sm" variant="outline" onClick={() => setOpen("reject")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className={OBJECT_ACTION_CLASS}
+            onClick={() => setOpen("reject")}
+          >
             <X className="size-3.5" /> {A.reject}
           </Button>
         )}
         {actions.includes("cancel") && (
-          <Button size="sm" variant="outline" onClick={() => setOpen("cancel")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className={OBJECT_ACTION_CLASS}
+            onClick={() => setOpen("cancel")}
+          >
             <Ban className="size-3.5" /> {A.cancel}
           </Button>
         )}

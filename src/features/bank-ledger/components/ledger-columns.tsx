@@ -121,9 +121,19 @@ export function buildLedgerColumns(options: {
       ),
     },
     {
-      key: "providerId",
-      header: C.providerId,
-      cell: (row) => <span className={CELL.ref}>{row.providerTransactionId ?? DASH}</span>,
+      // The three codes a transfer is looked up by, in one column: apart they pushed the balance out of a 1440 px window
+      key: "codes",
+      header: C.codes,
+      wrapHeader: true,
+      cell: (row) => (
+        <span className="flex flex-col gap-0.5">
+          <span className={CELL.ref}>{row.providerTransactionId ?? DASH}</span>
+          {row.gateway && <span className={CELL.sub}>{row.gateway}</span>}
+          {row.bankReference && (
+            <span className={`${CELL.sub} font-mono whitespace-nowrap`}>{row.bankReference}</span>
+          )}
+        </span>
+      ),
     },
     {
       key: "match",
@@ -139,23 +149,6 @@ export function buildLedgerColumns(options: {
       wrapHeader: true,
       className: "min-w-36 max-w-44 whitespace-normal",
       cell: (row) => <span className={WRAPPED_MONO}>{row.content ?? DASH}</span>,
-    },
-    {
-      key: "bank",
-      header: C.bank,
-      wrapHeader: true,
-      className: "min-w-28 max-w-32 whitespace-normal",
-      cell: (row) => {
-        if (!row.gateway && !row.bankReference) return <span className={CELL.empty}>{DASH}</span>;
-        return (
-          <span className="flex flex-col gap-0.5">
-            {row.gateway && <span className={CELL.text}>{row.gateway}</span>}
-            {row.bankReference && (
-              <span className={`${CELL.sub} font-mono whitespace-nowrap`}>{row.bankReference}</span>
-            )}
-          </span>
-        );
-      },
     },
     {
       key: "party",

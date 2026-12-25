@@ -39,43 +39,44 @@ export function QuotePriceReviewSection({
   const view = priceReviewView(quote);
   if (!view) return null;
   const flagged = view.lines.filter((line) => line.needsApproval).length;
+  const verdict = view.approved ? (
+    <p className="text-positive-ink text-sm font-medium">{L.outcome.APPROVED}</p>
+  ) : (
+    flagged > 0 && (
+      <p className="text-warning-ink text-sm font-medium">
+        {L.section.someNeedApproval(flagged, view.lines.length)}{" "}
+        <span className="text-ink-secondary text-xs font-normal">· {L.section.belowFloor}</span>
+      </p>
+    )
+  );
   const title = view.approved
     ? L.section.approvedTitle
     : view.mode === "review"
       ? L.section.reviewTitle
       : L.section.checkTitle;
   const section = (
-    <DetailPanel title={title}>
-      <div className="space-y-3">
-        {view.review && (
-          <PriceReviewFacts
-            review={view.review}
-            total={decides ? displayTotals(quote)?.total : null}
-          />
-        )}
-        {view.willNeedApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
-        {view.approved ? (
-          <p className="text-positive-ink text-sm font-medium">{L.outcome.APPROVED}</p>
-        ) : (
-          flagged > 0 && (
-            <p className="text-warning-ink text-sm font-medium">
-              {L.section.someNeedApproval(flagged, view.lines.length)}{" "}
-              <span className="text-ink-secondary text-xs font-normal">
-                · {L.section.belowFloor}
-              </span>
-            </p>
-          )
-        )}
-        {view.mode === "review" && canReadMargins ? (
-          <PriceReviewMarginsBlock
-            quoteId={quote.id}
-            fallbackLines={view.lines}
-            approved={view.approved}
-          />
-        ) : (
-          <PriceCheckTable lines={view.lines} approved={view.approved} />
-        )}
-      </div>
+    <DetailPanel title={title} flush>
+      {(view.review || view.willNeedApproval || verdict) && (
+        <div className="space-y-3 p-4">
+          {view.review && (
+            <PriceReviewFacts
+              review={view.review}
+              total={decides ? displayTotals(quote)?.total : null}
+            />
+          )}
+          {view.willNeedApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
+          {verdict}
+        </div>
+      )}
+      {view.mode === "review" && canReadMargins ? (
+        <PriceReviewMarginsBlock
+          quoteId={quote.id}
+          fallbackLines={view.lines}
+          approved={view.approved}
+        />
+      ) : (
+        <PriceCheckTable lines={view.lines} approved={view.approved} />
+      )}
     </DetailPanel>
   );
   // Only where there is a price to decide: the card follows the review, with the quote's customer and SKUs.

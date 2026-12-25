@@ -60,9 +60,9 @@ export const BAND_LAYER_LABELS = {
 } as const satisfies Record<BandLayer, string>;
 
 export const PRICE_REVIEW_FIGURES_AT_LABELS = {
-  NOW: "Hiện hành",
-  APPROVAL: "Lúc duyệt",
-  SUBMISSION: "Lúc gửi duyệt",
+  NOW: "Theo giá vốn hiện tại",
+  APPROVAL: "Theo giá vốn lúc duyệt",
+  SUBMISSION: "Theo giá vốn lúc gửi duyệt",
 } as const satisfies Record<PriceReviewFiguresAt, string>;
 
 export const PLATE_FEE_DECISION_LABELS = {

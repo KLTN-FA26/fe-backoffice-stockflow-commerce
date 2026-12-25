@@ -44,9 +44,12 @@ export function TransactionFacts({ transaction: t }: { transaction: BankTransact
           {t.bankReference ?? DASH}
         </Fact>
         <Fact label={L.sepay.gateway}>{t.gateway ?? DASH}</Fact>
-        <Fact label={F.paymentCode} mono>
-          {t.paymentCode ?? DASH}
-        </Fact>
+        {/* Only a transfer that carried one of our codes has it */}
+        {t.paymentCode && (
+          <Fact label={F.paymentCode} mono>
+            {t.paymentCode}
+          </Fact>
+        )}
         <Fact label={F.receivedAt}>{formatDateTime(t.receivedAt)}</Fact>
         {!waiting && !recorded && (
           <Fact label={L.clue.customer}>

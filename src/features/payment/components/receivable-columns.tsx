@@ -83,6 +83,9 @@ export function Amount({ value, currency = "VND" }: { value: number; currency?: 
   );
 }
 
+/** The note under a figure takes two lines ("Hàng chưa giao:" over its amount): on one it set the column's width. */
+const NOTE_CLASS = "max-w-28 whitespace-normal";
+
 /** A figure with, under it, an amount it leaves out. */
 function AmountWith({ row, value, sub }: { row: Receivable; value: number; sub: ReactNode }) {
   return (
@@ -102,7 +105,7 @@ function OwedCell({ row }: { row: Receivable }) {
       value={row.owed}
       sub={
         undelivered > 0 && (
-          <span className={`${CELL.sub} whitespace-nowrap`}>
+          <span className={`${CELL.sub} ${NOTE_CLASS}`}>
             {L.undelivered(formatMoney(undelivered, row.currency))}
           </span>
         )
@@ -119,7 +122,7 @@ function OverdueCell({ row }: { row: Receivable }) {
       value={row.overdue}
       sub={
         row.signingOverdue > 0 && (
-          <span className="text-warning-ink text-xs whitespace-nowrap tabular-nums">
+          <span className={`text-warning-ink text-xs tabular-nums ${NOTE_CLASS}`}>
             {L.onSigning(formatMoney(row.signingOverdue, row.currency))}
           </span>
         )
@@ -215,7 +218,7 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
     {
       key: "customer",
       header: L.customer,
-      className: "min-w-52 whitespace-normal",
+      className: "min-w-46 whitespace-normal",
       cell: (row) => (
         <Link
           href={PAYMENT_ROUTES.receivablesOf(row.customerId)}

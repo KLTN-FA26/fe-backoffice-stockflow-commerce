@@ -16,6 +16,7 @@ import type { MarginFigures, MarginSummary } from "../types";
 import type { MarginFilterState } from "./useMarginFilters";
 
 const S = MARGIN_REPORT_LABELS.summary;
+const F = MARGIN_REPORT_LABELS.filters;
 /** Cả khối là một lưới, mỗi dòng dùng chung cột của lưới đó: tiêu đề luôn đứng trên số của nó. */
 const GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto_4.5rem] gap-x-3";
 const ROW = "col-span-full grid grid-cols-subgrid items-center px-1.5";
@@ -64,10 +65,13 @@ function Cells({ group }: { group: Group }) {
 /** Một khối nhóm. Bấm một dòng → lọc cả báo cáo theo dòng đó (cùng bộ lọc ở trên, trên URL); bấm lại → bỏ. */
 function GroupBlock({
   title,
+  by,
   groups,
   className,
 }: {
   title: string;
+  /** What the rows are, over the first column. */
+  by: string;
   groups: readonly Group[];
   className?: string | undefined;
 }) {
@@ -78,7 +82,7 @@ function GroupBlock({
       ) : (
         <ul className={`${GRID} divide-y divide-(--table-line) text-[0.8125rem]`}>
           <li className={`${ROW} text-ink-tertiary pb-1.5 text-xs`} aria-hidden>
-            <span>{S.group}</span>
+            <span>{by}</span>
             <span className="text-right">{S.revenue}</span>
             <span className="text-right">{S.margin}</span>
             <span className="text-right">{S.marginOnCost}</span>
@@ -183,9 +187,14 @@ export function SummaryGroups({ summary, s }: { summary: MarginSummary; s: Margi
   return (
     // Three side by side only where each block holds its four columns (2xl). Two at xl, the third across under them.
     <div className="mb-3 grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-      <GroupBlock title={S.byZone} groups={zoneGroups(summary, s)} />
-      <GroupBlock title={S.bySales} groups={sales} />
-      <GroupBlock title={S.byType} groups={types} className="xl:col-span-2 2xl:col-span-1" />
+      <GroupBlock title={S.byZone} by={F.zone} groups={zoneGroups(summary, s)} />
+      <GroupBlock title={S.bySales} by={F.sales} groups={sales} />
+      <GroupBlock
+        title={S.byType}
+        by={F.type}
+        groups={types}
+        className="xl:col-span-2 2xl:col-span-1"
+      />
     </div>
   );
 }

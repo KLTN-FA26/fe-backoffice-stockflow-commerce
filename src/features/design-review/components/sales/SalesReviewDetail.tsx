@@ -27,6 +27,7 @@ import { waitingSince } from "@/features/design-review/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
@@ -111,7 +112,12 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
           }
           actions={
             open && canForward ? (
-              <Button size="sm" disabled={batch.length === 0} onClick={() => send(batch)}>
+              <Button
+                size="sm"
+                className={OBJECT_ACTION_CLASS}
+                disabled={batch.length === 0}
+                onClick={() => send(batch)}
+              >
                 {forward.isPending ? S.forwarding : `${S.forwardAll} (${batch.length})`}
               </Button>
             ) : undefined

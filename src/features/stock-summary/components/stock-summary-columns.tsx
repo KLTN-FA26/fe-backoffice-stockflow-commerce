@@ -14,9 +14,11 @@ import type { StockMeasure, StockSummaryRow } from "../types";
 
 const C = STOCK_SUMMARY_LABELS.columns;
 
-/** Cái (dòng trên) và thùng (dòng dưới, trống khi không chia chẵn thùng). */
+/** Cái (dòng trên) và thùng (dòng dưới, trống khi không chia chẵn thùng); không có gì thì một số 0 mờ. */
 function MeasureCell({ measure }: { measure: StockMeasure }) {
   const text = measureText(measure);
+  if (measure.units === 0)
+    return <span className={`${CELL.empty} tabular-nums`}>{text.units}</span>;
   return (
     <span className={`flex flex-col items-end whitespace-nowrap ${CELL.number}`}>
       <span>{text.units}</span>

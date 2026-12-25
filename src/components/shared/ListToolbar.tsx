@@ -242,7 +242,7 @@ export function ToolbarSwitch({
       aria-checked={checked}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-brand/30 inline-flex h-(--control-size) items-center gap-2 rounded-(--control-radius) border px-3 text-[0.8125rem] shadow-(--control-shadow) outline-none focus-visible:ring-2",
+        "border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-brand/30 inline-flex h-(--control-size) items-center gap-2 rounded-(--control-radius) border px-3 text-[0.8125rem] whitespace-nowrap shadow-(--control-shadow) outline-none focus-visible:ring-2",
         // Trên thanh cấu hình kiểu Vercel (`controlsIn="summary"`): cùng cỡ / bo tròn / chữ với nút "Bộ lọc", "Ẩn hiện cột"
         "group-data-[pill]/tools:h-8 group-data-[pill]/tools:rounded-full group-data-[pill]/tools:font-medium",
         !checked && "group-data-[pill]/tools:text-ink-primary",

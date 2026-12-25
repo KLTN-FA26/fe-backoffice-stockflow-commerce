@@ -14,6 +14,7 @@ import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -80,7 +81,7 @@ function ReturnDetailContent({ id }: { id: string }) {
             <ReturnGoodsActions ret={ret} actions={actions} />
             <RefundActions ret={ret} actions={actions} />
             {actions.includes("createReceipt") && (
-              <Button asChild size="sm">
+              <Button asChild size="sm" className={OBJECT_ACTION_CLASS}>
                 <Link href={RETURN_ROUTES.receipts.createFor(ret.id)}>
                   <PackageOpen className="size-3.5" /> {L.actions.createReceipt}
                 </Link>

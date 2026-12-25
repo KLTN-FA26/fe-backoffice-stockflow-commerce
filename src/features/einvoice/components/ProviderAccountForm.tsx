@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { PROVIDER_ENVIRONMENTS } from "@/constants/einvoice";
+import { EINVOICE_ENVIRONMENT_LABELS } from "@/constants/labels-einvoice";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +26,6 @@ import type { z } from "zod";
 import type { EInvoiceProvider, ProviderAccountInput } from "../types";
 
 type Values = z.input<typeof providerAccountInputSchema>;
-const ENV_LABEL = { SANDBOX: "Thử nghiệm (sandbox)", PRODUCTION: "Thật (production)" } as const;
 const ACCOUNT_FIELDS = ["environment", "username", "secret"] as const;
 
 /**
@@ -76,7 +76,7 @@ export function ProviderAccountForm({ provider }: { provider: EInvoiceProvider }
               <SelectContent>
                 {PROVIDER_ENVIRONMENTS.map((env) => (
                   <SelectItem key={env} value={env}>
-                    {ENV_LABEL[env]}
+                    {EINVOICE_ENVIRONMENT_LABELS[env]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -110,7 +110,7 @@ export function ProviderAccountForm({ provider }: { provider: EInvoiceProvider }
           Lưu tài khoản
         </Button>
         <span className="text-ink-tertiary text-xs">
-          {provider.secretSet ? "Đã lưu mật khẩu — không hiển thị lại." : "Chưa lưu mật khẩu."}
+          {provider.secretSet ? "Đã lưu mật khẩu, không hiển thị lại." : "Chưa lưu mật khẩu."}
         </span>
         {error && (
           <span role="alert" className="text-danger text-[0.8125rem]">

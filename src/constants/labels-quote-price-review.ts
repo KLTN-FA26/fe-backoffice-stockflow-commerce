@@ -136,7 +136,6 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   margins: {
     caption: "Giá vốn và biên theo bậc",
     plateCaption: "Phí khuôn so với chi phí khuôn",
-    figuresAt: "Số liệu",
     belowCost: "Dưới giá vốn",
     notReady: "Thiếu giá vốn",
     loading: "Đang tải biên",

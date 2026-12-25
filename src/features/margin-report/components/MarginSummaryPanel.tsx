@@ -87,7 +87,8 @@ export function MarginSummaryPanel({
         <MoneyStat
           label={S.rows}
           value={formatNumber(total.rows)}
-          extra={S.lines(formatNumber(total.lines))}
+          // Only when it says something else than the count above it (rows of plate sets, prices taken back)
+          extra={total.lines === total.rows ? undefined : S.lines(formatNumber(total.lines))}
         />
       </section>
       <SummaryGroups summary={summary} s={s} />

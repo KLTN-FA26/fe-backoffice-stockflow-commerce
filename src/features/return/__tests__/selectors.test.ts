@@ -10,6 +10,7 @@ import {
   proposedValue,
   proposesNoRefund,
   refundableUnits,
+  refundKnown,
   returnOutcome,
   scanProgress,
 } from "../selectors";
@@ -45,6 +46,22 @@ describe("claimedUnits (BE ReturnLine.claimedUnits)", () => {
     expect(claimedUnits(line({ requestedQuantity: 2, receivedQuantity: 3 }), "REQUESTED")).toBe(3);
     // a status the FE does not know: the largest known count (stricter cap, BE re-checks)
     expect(claimedUnits(back, "UNKNOWN")).toBe(10);
+  });
+});
+
+describe("refundKnown (the BE sends 0 for every refund figure before one is proposed)", () => {
+  it("no refund to read while the goods are still being looked at", () => {
+    const nothingProposed = { settlementAmount: 0, offsetAmount: 0, refundedAmount: 0 };
+    expect(refundKnown({ status: "REQUESTED" })).toBe(false);
+    expect(refundKnown({ status: "RECEIVED", resolution: nothingProposed })).toBe(false);
+  });
+
+  it("proposed or settled: the figures are real, a refund of 0 included", () => {
+    expect(refundKnown({ status: "SETTLEMENT_PENDING" })).toBe(true);
+    expect(refundKnown({ status: "RESOLVED" })).toBe(true);
+    expect(
+      refundKnown({ status: "RECEIVED", resolution: { proposedAt: "2026-12-20T02:00:00Z" } }),
+    ).toBe(true);
   });
 });
 

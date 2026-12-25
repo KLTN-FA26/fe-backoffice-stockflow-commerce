@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { CELL } from "@/components/shared/column-helpers";
 
 import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
+import { REVIEW_TABLE_AREA } from "./table-area";
 
 import type { PriceCheckLine, PriceCheckTier } from "@/features/quote/types";
 
@@ -41,12 +42,7 @@ export function PriceCheckTable({
   approved?: boolean;
 }) {
   return (
-    <div
-      role="region"
-      aria-label={S.caption}
-      tabIndex={0}
-      className="border-border-default bg-bg-surface focus-visible:ring-brand overflow-x-auto rounded-(--section-radius) border focus-visible:ring-2 focus-visible:outline-none"
-    >
+    <div role="region" aria-label={S.caption} tabIndex={0} className={REVIEW_TABLE_AREA}>
       <table className="w-full min-w-[720px] text-[0.8125rem]">
         <caption className="sr-only">{S.caption}</caption>
         <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">

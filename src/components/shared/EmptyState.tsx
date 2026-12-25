@@ -30,7 +30,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         {title}
       </h4>
       {description && (
-        <p className="text-ink-secondary mx-auto mt-1 max-w-[42ch] text-[0.8125rem]">
+        <p className="text-ink-secondary mx-auto mt-1 max-w-[42ch] text-[0.8125rem] text-balance">
           {description}
         </p>
       )}

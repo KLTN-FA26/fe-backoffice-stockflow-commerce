@@ -13,6 +13,7 @@ import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
 
 import { MarginCell, SubmittedMoney, SubmittedZone, ZoneTag, money } from "./margin-cells";
+import { REVIEW_TABLE_AREA } from "./table-area";
 
 import type { PriceReviewMarginLine } from "@/features/quote/types";
 
@@ -21,8 +22,6 @@ const M = QUOTE_PRICE_REVIEW_LABELS.margins;
 const TH = "px-3 py-2 font-semibold";
 const TD = "px-3 py-1.5 align-top";
 const NUM = `${TD} text-right ${CELL.number}`;
-export const MARGIN_TABLE_FRAME =
-  "border-border-default bg-bg-surface focus-visible:ring-brand overflow-x-auto rounded-(--section-radius) border focus-visible:ring-2 focus-visible:outline-none";
 const LINK = "text-accent-text hover:underline";
 
 /** The cost, opening the SKU's cost sheets: why it is what it is. */
@@ -78,7 +77,7 @@ function LayerCell({ line }: { line: PriceReviewMarginLine }) {
 export function MarginTable({ lines }: { lines: readonly PriceReviewMarginLine[] }) {
   const sorted = [...lines].sort((a, b) => a.lineNo - b.lineNo || a.minCartons - b.minCartons);
   return (
-    <div role="region" aria-label={M.caption} tabIndex={0} className={MARGIN_TABLE_FRAME}>
+    <div role="region" aria-label={M.caption} tabIndex={0} className={REVIEW_TABLE_AREA}>
       <table className="w-full min-w-[880px] text-[0.8125rem]">
         <caption className="sr-only">{M.caption}</caption>
         <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">

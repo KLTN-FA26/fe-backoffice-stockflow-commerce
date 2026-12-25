@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -70,7 +70,7 @@ describe("EInvoiceSettingsView (docs 21 BR-10)", () => {
   it("BO-10: a real provider needs its own template code before the series is sent", async () => {
     const api = mockEInvoiceApi(ADMIN, routes);
     renderEInvoiceScreen(<EInvoiceSettingsView />);
-    await userEvent.type(await screen.findByLabelText(/^Ký hiệu/), "C26TAA");
+    await userEvent.type(await screen.findByRole("textbox", { name: /^Ký hiệu/ }), "C26TAA");
     await userEvent.click(screen.getByRole("button", { name: "Dùng ký hiệu" }));
     expect(await screen.findByText("Nhập mã mẫu của nhà cung cấp")).toBeInTheDocument();
     expect(api.put).not.toHaveBeenCalledWith(
@@ -122,12 +122,41 @@ describe("EInvoiceSettingsView (docs 21 BR-10)", () => {
   it("refuses a malformed series symbol before sending it (BR-07)", async () => {
     const api = mockEInvoiceApi(ADMIN, routes);
     renderEInvoiceScreen(<EInvoiceSettingsView />);
-    await userEvent.type(await screen.findByLabelText(/Ký hiệu/), "ABC");
+    await userEvent.type(await screen.findByRole("textbox", { name: /^Ký hiệu/ }), "ABC");
     await userEvent.click(screen.getByRole("button", { name: "Dùng ký hiệu" }));
     expect(await screen.findByText(/Ký hiệu dạng C26TAA/)).toBeInTheDocument();
     expect(api.put).not.toHaveBeenCalledWith(
       "/einvoice-settings/providers/VIETTEL_SINVOICE/series",
       expect.anything(),
+    );
+  });
+
+  it("a provider not in use: where its account stands, and the switch to it for the admin only", async () => {
+    const sepay = {
+      ...provider,
+      provider: "SEPAY_EINVOICE",
+      active: false,
+      username: null,
+      secretSet: false,
+      accountInDeployment: true,
+      deploymentAccountReady: false,
+      version: 4,
+    };
+    const api = mockEInvoiceApi(ADMIN, {
+      get: { ...routes.get, "/einvoice-settings/providers": () => [provider, sepay] },
+      put: { "/einvoice-settings/providers/SEPAY_EINVOICE/activation": () => null },
+      post: { "/einvoice-settings/providers/SEPAY_EINVOICE/activation": () => null },
+    });
+    renderEInvoiceScreen(<EInvoiceSettingsView />);
+    const others = await screen.findByRole("region", { name: "Nhà cung cấp khác" });
+    expect(within(others).getByText("SePay eInvoice")).toBeInTheDocument();
+    expect(within(others).getByText(/còn thiếu thông tin/)).toBeInTheDocument();
+    expect(within(others).queryByText("Viettel SInvoice")).not.toBeInTheDocument();
+    await userEvent.click(within(others).getByRole("button", { name: "Dùng nhà cung cấp này" }));
+    await waitFor(() =>
+      expect([...api.put.mock.calls, ...api.post.mock.calls]).toContainEqual(
+        expect.arrayContaining([expect.stringContaining("SEPAY_EINVOICE")]),
+      ),
     );
   });
 
@@ -175,10 +204,9 @@ describe("EInvoiceSettingsView — accounts the BE does not store here (BO-04)",
       },
     });
     renderEInvoiceScreen(<EInvoiceSettingsView />);
-    expect(await screen.findAllByText("SePay eInvoice — đang dùng")).toHaveLength(1);
-    expect(
-      screen.getAllByText(/Tài khoản cấu hình trên máy chủ — đã sẵn sàng/).length,
-    ).toBeGreaterThan(0);
+    // The provider in use is named once, with where its account stands
+    expect(await screen.findAllByText("SePay eInvoice")).toHaveLength(1);
+    expect(screen.getByText("Cấu hình trên máy chủ, đã sẵn sàng")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu tài khoản" })).not.toBeInTheDocument();
     expect(screen.queryByText("Chưa lưu")).not.toBeInTheDocument();
   });
@@ -191,9 +219,7 @@ describe("EInvoiceSettingsView — accounts the BE does not store here (BO-04)",
       },
     });
     renderEInvoiceScreen(<EInvoiceSettingsView />);
-    expect((await screen.findAllByText(/Tài khoản cấu hình trên máy chủ/)).length).toBeGreaterThan(
-      0,
-    );
+    expect(await screen.findByText("Cấu hình trên máy chủ")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu tài khoản" })).not.toBeInTheDocument();
   });
 
@@ -205,7 +231,7 @@ describe("EInvoiceSettingsView — accounts the BE does not store here (BO-04)",
       },
     });
     renderEInvoiceScreen(<EInvoiceSettingsView />);
-    expect((await screen.findAllByText(/Sandbox không cần tài khoản/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText("Không cần tài khoản")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu tài khoản" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Mã mẫu của nhà cung cấp/)).not.toBeInTheDocument();
   });

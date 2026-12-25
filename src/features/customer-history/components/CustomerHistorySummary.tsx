@@ -12,15 +12,17 @@ const NONE = <span className="text-ink-tertiary font-normal">—</span>;
 
 /** The card's figures as the BE works them out when opened (BE `Summary`): nothing derived on the FE. */
 export function CustomerHistorySummary({
+  title,
   history,
   showOverdue,
 }: {
+  title: string;
   history: CustomerHistory;
   /** Off where the page around it already says what is overdue. */
   showOverdue: boolean;
 }) {
   return (
-    <DetailPanel title={L.title}>
+    <DetailPanel title={title}>
       <FactGrid columns={showOverdue ? 4 : 3}>
         <Fact label={L.completedOrders}>
           <span className={NUM}>{formatNumber(history.completedOrders)}</span>

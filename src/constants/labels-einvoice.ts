@@ -14,6 +14,7 @@ import type {
   EInvoiceUnknown,
   EInvoiceWarning,
   PortalResultOutcome,
+  ProviderEnvironment,
   SignatureStatus,
   WithdrawalBlock,
   WithdrawalProviderState,
@@ -25,6 +26,41 @@ export const EINVOICE_PROVIDER_LABELS: Readonly<Record<string, string>> = {
   SEPAY_EINVOICE: "SePay eInvoice",
   VIETTEL_SINVOICE: "Viettel SInvoice",
 };
+
+/** Môi trường của nhà cung cấp (BE `environment`): SANDBOX / PRODUCTION đọc bằng chữ thường dùng. */
+export const EINVOICE_ENVIRONMENT_LABELS = {
+  SANDBOX: "Thử nghiệm",
+  PRODUCTION: "Thật",
+} as const satisfies Record<ProviderEnvironment, string>;
+
+/** Chữ của trang "Cấu hình hoá đơn" (docs 21 §2). */
+export const EINVOICE_SETTINGS_LABELS = {
+  pageTitle: "Cấu hình hoá đơn điện tử",
+  inUse: "Nhà cung cấp đang dùng",
+  provider: "Nhà cung cấp",
+  environment: "Môi trường",
+  endpoint: "Địa chỉ API",
+  account: "Tài khoản",
+  password: "Mật khẩu",
+  passwordSet: "Đã lưu (không hiển thị)",
+  notStored: "Chưa lưu",
+  noAccountNeeded: "Không cần tài khoản",
+  series: "Ký hiệu",
+  noSeries: "Chưa có ký hiệu, chưa phát hành được",
+  seriesTitle: "Ký hiệu hoá đơn theo năm",
+  autoIssue: "Tự phát hành ngay khi giao thành công",
+  autoIssueHint: "Nháp có cảnh báo về thuế vẫn chờ Kế toán. Chỉ tắt khi có sự cố.",
+  adminOnly: "Chỉ Quản trị hệ thống sửa được",
+  accountOf: (provider: string) => `Tài khoản ${provider}`,
+  others: "Nhà cung cấp khác",
+  use: "Dùng nhà cung cấp này",
+  /** The account stands in the server's own configuration (BE `accountInDeployment`): nothing to type here. */
+  deployment: {
+    ready: "Cấu hình trên máy chủ, đã sẵn sàng",
+    notReady: "Cấu hình trên máy chủ, còn thiếu thông tin. Nhờ quản trị máy chủ kiểm tra.",
+    unknown: "Cấu hình trên máy chủ",
+  },
+} as const;
 
 /** Chữ ký số trên XML (BE `EInvoiceSignatureResponse.status`, WF-05 F-18). */
 export const SIGNATURE_STATUS_LABELS = {
@@ -163,7 +199,7 @@ export const EINVOICE_LABELS = {
     createAria: "Tạo mới hoá đơn",
     createTitle: "Lập hoá đơn nháp",
     emptyTitle: "Chưa có hoá đơn điện tử",
-    emptyDescription: "Sẽ có khi lô hàng giao xong",
+    emptyDescription: "Sẽ có khi lô hàng giao xong.",
     noReadDescription: "Bạn chưa có quyền xem hoá đơn.",
   },
   columns: {
@@ -308,7 +344,7 @@ export const EINVOICE_LABELS = {
     fileName: (from: string, to: string) => `bang-ke-hoa-don_${from}_${to}.csv`,
     table: "Hoá đơn đã phát hành trong kỳ",
     ofOriginal: (reference: string) => `Của hoá đơn ${reference}`,
-    empty: "Không có hoá đơn nào được lập trong kỳ này.",
+    empty: "Không có hoá đơn nào được lập trong kỳ này",
   },
   warnings: {
     BUYER_PROFILE_INCOMPLETE: "Thiếu tên / MST / địa chỉ bên mua",

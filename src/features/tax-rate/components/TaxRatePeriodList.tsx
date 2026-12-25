@@ -14,6 +14,7 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
 
+import { allowedActions } from "../lifecycle";
 import { useDeleteTaxRatePeriod } from "../mutations";
 import { useTaxRatePeriods } from "../queries";
 import { formatRate } from "../selectors";
@@ -48,6 +49,10 @@ export function TaxRatePeriodList() {
   const baseRates = classes
     .map((c) => `${taxClassLabel(c.taxClass)} ${formatRate(c.rate)}`)
     .join(" · ");
+  // Only an upcoming period can be changed: with none in the list the "Thao tác" column would stand empty
+  const changeable = periods.some(
+    (p) => allowedActions(p.state, { update: canUpdate, delete: canDelete }).length > 0,
+  );
   const confirmDelete = () => {
     if (!deleting) return;
     remove.mutate(deleting.id, {
@@ -79,8 +84,8 @@ export function TaxRatePeriodList() {
       <DataTable
         dense
         columns={taxRateColumns({
-          canUpdate,
-          canDelete,
+          canUpdate: canUpdate && changeable,
+          canDelete: canDelete && changeable,
           onEdit: setEditing,
           onDelete: setDeleting,
         })}

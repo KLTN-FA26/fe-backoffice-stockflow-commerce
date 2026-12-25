@@ -50,6 +50,8 @@ export const AGENT_COLUMNS: ColumnDef<AgentFigures>[] = [
   ...FIGURE_KEYS.map((key): ColumnDef<AgentFigures> => ({
     key,
     header: L.columns[key],
+    // Long headers over short figures: on one line the nine columns ask for more than a 1440 px window holds
+    wrapHeader: true,
     align: "right",
     sortable: true,
     compare: (a, b) => (FIGURES[key].of(a) ?? -1) - (FIGURES[key].of(b) ?? -1),

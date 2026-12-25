@@ -316,6 +316,7 @@ export const PROVIDER_CALL_OUTCOMES = [
 
 /** Môi trường tài khoản nhà cung cấp (BE `StoreEInvoiceProviderAccountRequest`, docs 21 BR-10). */
 export const PROVIDER_ENVIRONMENTS = ["SANDBOX", "PRODUCTION"] as const;
+export type ProviderEnvironment = (typeof PROVIDER_ENVIRONMENTS)[number];
 
 /* ── Giới hạn (BE request DTO) ────────────────────────────────────────────────────────── */
 
