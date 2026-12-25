@@ -6,7 +6,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 
 import { ADMIN_ROUTES, CANCELLATION_REQUEST_LABELS, ORDER_STATUS_UNKNOWN } from "@/constants";
 import { formatMoney } from "@/lib/format";
-import { formatDateTime } from "@/lib/format/date";
+import { formatClock, formatDate } from "@/lib/format/date";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
@@ -33,8 +33,6 @@ export const CANCELLATION_QUEUE_COLUMNS = [
   "orderStatus",
   "customer",
   "orderTotal",
-  "paid",
-  "printing",
   "reason",
   "requestedAt",
   "actions",
@@ -45,9 +43,7 @@ export const CANCELLATION_QUEUE_LABELS: Record<CancellationQueueColumn, string> 
   order: L.order,
   customer: L.customer,
   orderTotal: L.orderTotal,
-  paid: L.paid,
   orderStatus: L.orderStatus,
-  printing: L.printing,
   reason: L.reason,
   requestedAt: L.requestedAt,
   actions: L.actions,
@@ -101,12 +97,27 @@ export function OrderNumberLink({
   );
 }
 
+/** How far the order is, and whether its run is already printed (nothing when the BE does not say). */
+function OrderStateCell({ row }: { row: CancellationRequest }) {
+  const { status } = requestOrderFacts(row);
+  const printed = row.printingStarted;
+  if (!status && printed == null) return DASH;
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      {status && <StatusDot domain="order" status={status} />}
+      {printed != null && (
+        <span className={CELL.sub}>{printed ? Q.printingStarted : Q.printingNotStarted}</span>
+      )}
+    </div>
+  );
+}
+
 /** Ghi chú của khách: 2 dòng, bấm "Xem thêm" để đọc hết (BO-UX-34 — không còn bị cắt một dòng không cách nào mở). */
 function ReasonCell({ row }: { row: CancellationRequest }) {
   const [open, setOpen] = useState(false);
   const noteId = `cancellation-note-${row.requestId}`;
   return (
-    <div className="flex max-w-80 flex-col gap-0.5">
+    <div className="flex max-w-80 min-w-36 flex-col gap-0.5 whitespace-normal">
       <span className="text-ink-primary text-[0.8125rem]">
         {cancellationReasonLabel(row.reasonCode)}
       </span>
@@ -194,11 +205,13 @@ export function buildCancellationRequestColumns(
     {
       key: "orderStatus",
       header: L.orderStatus,
-      cell: fact((f) => (f.status ? <StatusDot domain="order" status={f.status} /> : DASH)),
+      // Whether the run is already printed belongs to how far the order is: it decides what a cancellation costs
+      cell: (row) => <OrderStateCell row={row} />,
     },
     {
       key: "customer",
       header: L.customer,
+      className: "min-w-36 whitespace-normal",
       cell: fact((f) =>
         f.customerName ? <span className={CELL.name}>{f.customerName}</span> : DASH,
       ),
@@ -208,42 +221,32 @@ export function buildCancellationRequestColumns(
       header: L.orderTotal,
       align: "right",
       cell: fact((f) =>
-        f.total != null ? (
-          <span className={CELL.number}>{formatMoney(f.total, f.currency)}</span>
-        ) : (
-          DASH
-        ),
-      ),
-    },
-    {
-      key: "paid",
-      header: L.paid,
-      align: "right",
-      cell: fact((f) =>
-        f.paid != null ? (
-          <span className={CELL.number}>{formatMoney(f.paid, f.currency)}</span>
-        ) : (
-          DASH
-        ),
-      ),
-    },
-    {
-      key: "printing",
-      header: L.printing,
-      cell: (row) =>
-        row.printingStarted == null ? (
+        f.total == null && f.paid == null ? (
           DASH
         ) : (
-          <span className={CELL.text}>
-            {row.printingStarted ? Q.printingStarted : Q.printingNotStarted}
+          <span className="flex flex-col items-end">
+            {f.total != null && (
+              <span className={CELL.number}>{formatMoney(f.total, f.currency)}</span>
+            )}
+            {f.paid != null && (
+              <span className={`${CELL.sub} tabular-nums`}>
+                {Q.paid(formatMoney(f.paid, f.currency))}
+              </span>
+            )}
           </span>
         ),
+      ),
     },
     { key: "reason", header: L.reason, cell: (row) => <ReasonCell row={row} /> },
     {
       key: "requestedAt",
       header: L.requestedAt,
-      cell: (row) => <span className={CELL.date}>{formatDateTime(row.requestedAt)}</span>,
+      cell: (row) => (
+        <span className="flex flex-col">
+          <span className={CELL.date}>{formatDate(row.requestedAt)}</span>
+          <span className={`${CELL.sub} tabular-nums`}>{formatClock(row.requestedAt)}</span>
+        </span>
+      ),
     },
     {
       key: "actions",

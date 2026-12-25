@@ -32,7 +32,7 @@ const DOT: Record<FloorTone, string> = {
 // Thẻ lớn, dòng cao ≥ 44px — bấm được bằng găng tay trên máy tính bảng
 const ROW =
   "flex min-h-11 items-center gap-3 rounded-[var(--r-sm)] px-2 py-1.5 text-[0.8125rem] transition-colors";
-const FOCUS = "focus-visible:ring-border-strong outline-none focus-visible:ring-2";
+const FOCUS = "focus-visible:ring-ring outline-none focus-visible:ring-2";
 /** Link "Xem tất cả": vùng bấm 44px, có viền focus — dùng chung cho thẻ và bảng hàng đợi. */
 export const FLOOR_LINK_CLASS = `text-accent-text -mr-2 inline-flex min-h-11 items-center rounded-[var(--r-sm)] px-2 text-[0.8125rem] font-medium hover:underline ${FOCUS}`;
 

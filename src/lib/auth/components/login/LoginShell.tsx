@@ -19,7 +19,7 @@ interface LoginShellProps {
 }
 
 const PILL_CLASS =
-  "border-bg-surface/60 bg-bg-surface/70 text-ink-secondary hover:text-ink-primary focus-visible:ring-border-strong flex items-center rounded-full border backdrop-blur-sm transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "border-bg-surface/60 bg-bg-surface/70 text-ink-secondary hover:text-ink-primary focus-visible:ring-ring flex items-center rounded-full border backdrop-blur-sm transition-colors focus-visible:ring-2 focus-visible:outline-none";
 
 /** Nút đổi sáng/tối — cùng `useTheme` với footer sidebar, lưu vào `useAppStore.theme`. */
 function ThemeToggle() {
@@ -74,7 +74,7 @@ export function LoginShell({ isMock, children }: LoginShellProps) {
           <Link
             href={APP_ROUTES.home}
             aria-label={LOGIN_UI.homeAria}
-            className="focus-visible:ring-border-strong mb-6 flex w-fit items-center gap-2.5 rounded-[var(--r-sm)] focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring mb-6 flex w-fit items-center gap-2.5 rounded-[var(--r-sm)] focus-visible:ring-2 focus-visible:outline-none"
           >
             <Logo variant="mark" height={30} decorative />
             <span className="text-ink-primary text-base font-semibold whitespace-nowrap">

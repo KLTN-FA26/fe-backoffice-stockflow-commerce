@@ -97,6 +97,9 @@ describe("Credit hold — danh sách (SCRUM-427)", () => {
     // 800.000 + 350.000 − 1.000.000 = 150.000
     const reason = within(row as HTMLElement).getByText(/^Vượt hạn mức/);
     expect(reason).toHaveTextContent(/^Vượt hạn mức\s*150\.000\s*₫$/);
+    // The limit stands under the debt it is compared with, in one column
+    expect(within(row as HTMLElement).getByText(/^hạn mức 1\.000\.000/)).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Hạn mức" })).not.toBeInTheDocument();
     expect(within(row as HTMLElement).queryByText(/công nợ quá hạn/)).not.toBeInTheDocument();
   });
 

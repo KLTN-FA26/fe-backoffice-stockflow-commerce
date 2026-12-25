@@ -33,7 +33,7 @@ export function WorkUrgentStrip({ rows }: { rows: readonly WorkRowState[] }) {
                 href={view.href}
                 aria-label={view.name}
                 title={view.item}
-                className="border-danger/30 bg-danger/5 hover:bg-danger/10 focus-visible:ring-border-strong text-ink-primary inline-flex items-center gap-2 rounded-[var(--r-sm)] border px-2.5 py-1 text-[0.8125rem] transition-colors outline-none focus-visible:ring-2 motion-reduce:transition-none"
+                className="border-danger/30 bg-danger/5 hover:bg-danger/10 focus-visible:ring-ring text-ink-primary inline-flex items-center gap-2 rounded-[var(--r-sm)] border px-2.5 py-1 text-[0.8125rem] transition-colors outline-none focus-visible:ring-2 motion-reduce:transition-none"
               >
                 {state.row.label}
                 <span className="text-danger font-mono text-sm font-semibold tabular-nums">

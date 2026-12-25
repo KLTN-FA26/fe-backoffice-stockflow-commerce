@@ -25,7 +25,7 @@ import type { CustomerGroup } from "../../selectors-workspace";
 
 const FLAG = "text-ink-tertiary size-3.5 shrink-0";
 const ROW =
-  "focus-visible:ring-border-strong rounded-[var(--r-md)] transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "focus-visible:ring-ring rounded-[var(--r-md)] transition-colors focus-visible:ring-2 focus-visible:outline-none";
 
 interface RowContext {
   meId: string | null;

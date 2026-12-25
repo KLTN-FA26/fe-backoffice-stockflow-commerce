@@ -126,8 +126,8 @@ function cellContent<T>(col: ColumnDef<T>, row: T, first: boolean): ReactNode {
   return <span className={first ? CELL.name : CELL.text}>{content}</span>;
 }
 
-/** Below 1440 px every table takes the side padding of `dense`: at 1366 px most lists then fit without a sideways scroll. */
-const NARROW_PAD = "max-[1439px]:px-2.5";
+/** Below 1536 px every table takes the side padding of `dense`: most lists then fit from 1366 px up, with real names in them. */
+const NARROW_PAD = "max-2xl:px-2.5";
 
 /** Cột ghim phải: nền đặc (không lộ chữ cột cuộn dưới nó) + vạch đổ bóng trái báo còn nội dung phía sau. */
 const STICKY_RIGHT =

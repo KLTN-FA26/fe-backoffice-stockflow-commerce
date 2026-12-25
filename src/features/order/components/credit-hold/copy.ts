@@ -15,6 +15,7 @@ export const CREDIT_HOLD_COPY = {
   /** Name of the row's "⋯": what is decided on it, an order or a contract. */
   rowActions: (code: string) => `Thao tác với ${code}`,
   overLimit: "Vượt hạn mức",
+  ofLimit: (limit: string) => `hạn mức ${limit}`,
   overdue: "Khách có công nợ quá hạn",
   overdueDays: (days: number) => `quá hạn ${days} ngày`,
   overdueCleared: "Hiện không còn quá hạn",

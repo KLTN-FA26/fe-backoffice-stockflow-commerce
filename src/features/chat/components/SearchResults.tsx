@@ -72,7 +72,7 @@ export function SearchResults({
           <li key={hit.message.id}>
             <Link
               href={ADMIN_ROUTES.chat.detail(hit.conversationId)}
-              className="hover:bg-bg-subtle focus-visible:ring-border-strong grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 rounded-[var(--r-md)] px-2.5 py-3 focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:bg-bg-subtle focus-visible:ring-ring grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 rounded-[var(--r-md)] px-2.5 py-3 focus-visible:ring-2 focus-visible:outline-none"
             >
               <ChatAvatar initials={customerInitials(hit.customerName)} />
               <div className="min-w-0 text-[0.8125rem]">

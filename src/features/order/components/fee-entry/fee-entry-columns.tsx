@@ -44,8 +44,9 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
     {
       key: "customer",
       header: RC.customer,
+      className: "min-w-40 whitespace-normal",
       cell: ({ failure }) => (
-        <div className="flex min-w-40 flex-col">
+        <div className="flex flex-col">
           <CustomerName
             id={failure.customerId}
             name={failure.customerName}
@@ -87,10 +88,10 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       key: "decidedAt",
       header: RC.decidedAt,
       cell: ({ decision }) => (
-        <span className={CELL.date}>
-          {formatDateTime(decision.decidedAt)}
-          {decision.decidedByName && ` · ${decision.decidedByName}`}
-        </span>
+        <div className="flex flex-col">
+          <span className={CELL.date}>{formatDateTime(decision.decidedAt)}</span>
+          {decision.decidedByName && <span className={CELL.sub}>{decision.decidedByName}</span>}
+        </div>
       ),
     },
   ];
@@ -129,8 +130,9 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
     {
       key: "change",
       header: AC.change,
+      className: "min-w-56 whitespace-normal",
       cell: (row) => (
-        <div className="flex min-w-48 flex-col">
+        <div className="flex flex-col">
           <span className={CELL.name}>{surchargeAddressLine(row.next) ?? "—"}</span>
           {row.previous && (
             <span className={`${META} line-through`}>{surchargeAddressLine(row.previous)}</span>
@@ -141,6 +143,8 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
     {
       key: "note",
       header: AC.note,
+      // The accountant prices the change by this note, so all of it shows
+      className: "min-w-48 whitespace-normal",
       cell: (row) => <span className={CELL.text}>{row.note ?? "—"}</span>,
     },
     {

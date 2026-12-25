@@ -101,7 +101,7 @@ export function NotificationItems({
           <button
             type="button"
             onClick={() => onSelect(item)}
-            className={`hover:bg-bg-muted focus-visible:ring-border-strong flex w-full flex-col gap-1 px-3 py-3 text-left text-sm focus-visible:ring-2 focus-visible:outline-none ${item.read ? "" : "bg-info/5"}`}
+            className={`hover:bg-bg-muted focus-visible:ring-ring flex w-full flex-col gap-1 px-3 py-3 text-left text-sm focus-visible:ring-2 focus-visible:outline-none ${item.read ? "" : "bg-info/5"}`}
           >
             <span className="flex w-full items-center justify-between gap-2">
               <span className="flex items-center gap-1.5">

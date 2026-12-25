@@ -22,7 +22,7 @@ import type { ChatMessage, ChatReplyTo } from "../../schemas";
 const CHAT_MESSAGE_ALREADY_TAGGED = "CHAT_MESSAGE_ALREADY_TAGGED";
 
 const ACTION =
-  "text-accent-text focus-visible:ring-border-strong inline-flex items-center gap-1 rounded-(--r-sm) px-1 text-[0.6875rem] leading-4 font-medium opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none hover:underline data-[state=open]:opacity-100";
+  "text-accent-text focus-visible:ring-ring inline-flex items-center gap-1 rounded-(--r-sm) px-1 text-[0.6875rem] leading-4 font-medium opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none hover:underline data-[state=open]:opacity-100";
 
 /**
  * The quoted message inside a reply (contract §2 `replyTo`): who and what, one line. A click scrolls to it (older pages

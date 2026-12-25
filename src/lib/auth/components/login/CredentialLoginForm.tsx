@@ -80,7 +80,7 @@ export function CredentialLoginForm({ pending, onSubmit }: CredentialLoginFormPr
           <button
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
-            className="text-ink-tertiary hover:text-ink-primary hover:bg-bg-muted focus-visible:ring-border-strong absolute inset-y-0 right-0.5 my-auto flex size-9 items-center justify-center rounded-[var(--r-sm)] transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="text-ink-tertiary hover:text-ink-primary hover:bg-bg-muted focus-visible:ring-ring absolute inset-y-0 right-0.5 my-auto flex size-9 items-center justify-center rounded-[var(--r-sm)] transition-colors focus-visible:ring-2 focus-visible:outline-none"
             aria-label={showPassword ? LOGIN_UI.hidePassword : LOGIN_UI.showPassword}
           >
             {showPassword ? (

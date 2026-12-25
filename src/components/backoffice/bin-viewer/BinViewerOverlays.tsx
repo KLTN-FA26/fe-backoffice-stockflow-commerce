@@ -34,7 +34,7 @@ export function CartonInfoCard({
           type="button"
           aria-label={V.closeCarton}
           onClick={onClose}
-          className="text-ink-tertiary hover:text-ink-primary focus-visible:ring-border-strong -m-1 rounded p-1 outline-none focus-visible:ring-2"
+          className="text-ink-tertiary hover:text-ink-primary focus-visible:ring-ring -m-1 rounded p-1 outline-none focus-visible:ring-2"
         >
           <X className="size-3.5" aria-hidden />
         </button>

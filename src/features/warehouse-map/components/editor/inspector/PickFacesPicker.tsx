@@ -57,7 +57,7 @@ export function PickFacesPicker({
           onClick={() => onChange({ ...faces, [face]: !faces[face] })}
           className={cn(
             SLOT[face],
-            "border-border-default text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-border-strong h-7 min-w-12 rounded-full border px-2.5 text-xs outline-none focus-visible:ring-2 disabled:opacity-50",
+            "border-border-default text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-ring h-7 min-w-12 rounded-full border px-2.5 text-xs outline-none focus-visible:ring-2 disabled:opacity-50",
             "aria-pressed:border-dot-info aria-pressed:bg-dot-info/10 aria-pressed:text-accent-text aria-pressed:font-semibold",
           )}
         >

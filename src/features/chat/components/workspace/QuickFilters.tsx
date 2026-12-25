@@ -8,7 +8,7 @@ import { CHAT_LIST_LABELS } from "@/constants/labels-chat-workspace";
 import type { WorkspaceFilters } from "./useWorkspaceFilters";
 
 const CHIP =
-  "focus-visible:ring-border-strong rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "focus-visible:ring-ring rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none";
 
 /**
  * Three quick filters in one row (owner feedback 2026-12-04, replacing the "Bộ lọc" popover of waiting-on checkboxes and

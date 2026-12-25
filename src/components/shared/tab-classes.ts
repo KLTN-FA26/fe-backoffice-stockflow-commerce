@@ -9,7 +9,7 @@ export const TAB_STRIP =
 
 /** One tab: text on the line, the open one underlined over it. */
 export const TAB =
-  "focus-visible:ring-border-strong relative -mb-px inline-flex h-10 items-center justify-center gap-1.5 rounded-t-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full";
+  "focus-visible:ring-ring relative -mb-px inline-flex h-10 items-center justify-center gap-1.5 rounded-t-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full";
 export const TAB_ON = "text-ink-primary after:bg-ink-primary font-medium";
 export const TAB_OFF = "hover:text-ink-primary after:bg-transparent";
 
@@ -20,6 +20,6 @@ export const TAB_OFF = "hover:text-ink-primary after:bg-transparent";
 export const PILL_STRIP =
   "border-border-default bg-bg-surface text-ink-secondary flex h-8 w-fit max-w-full items-center gap-0.5 rounded-full border p-0.5 shadow-(--control-shadow)";
 export const PILL =
-  "focus-visible:ring-border-strong inline-flex h-full items-center justify-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none";
+  "focus-visible:ring-ring inline-flex h-full items-center justify-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none";
 export const PILL_ON = "bg-bg-muted text-ink-primary";
 export const PILL_OFF = "hover:text-ink-primary";

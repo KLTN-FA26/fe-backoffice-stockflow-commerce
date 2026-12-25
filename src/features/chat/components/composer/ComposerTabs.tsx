@@ -47,7 +47,7 @@ export function ComposerTabs({
         tabIndex={active ? 0 : -1}
         onClick={() => onChange(value)}
         className={cn(
-          "focus-visible:ring-border-strong inline-flex h-7 items-center gap-1.5 rounded-[var(--r-md)] px-2 text-[0.8125rem] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+          "focus-visible:ring-ring inline-flex h-7 items-center gap-1.5 rounded-[var(--r-md)] px-2 text-[0.8125rem] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
           !active && "text-ink-secondary hover:text-ink-primary",
           active && value === "reply" && "bg-bg-muted text-ink-primary",
           active && value === "note" && "bg-warning/15 text-warning-ink",

@@ -17,7 +17,7 @@ export function HomeHero() {
         <Link
           href={APP_ROUTES.home}
           aria-label={`${BRAND.name} — trang chủ`}
-          className="focus-visible:ring-border-strong flex w-fit items-center gap-4 rounded-[var(--r-sm)] focus-visible:ring-2"
+          className="focus-visible:ring-ring flex w-fit items-center gap-4 rounded-[var(--r-sm)] focus-visible:ring-2"
         >
           <Logo variant="mark" height={112} decorative />
           {/* "Commerce" xuống dòng riêng — lấy từ BRAND.wordmark, không gõ tay chuỗi. */}

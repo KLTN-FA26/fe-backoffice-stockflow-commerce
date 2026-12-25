@@ -84,8 +84,9 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     ) as HTMLElement;
     expect(within(row).getByText("Công ty In Ấn Sao Mai")).toBeInTheDocument();
     expect(within(row).getByText(/28\.620\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/8\.586\.000/)).toBeInTheDocument();
-    expect(within(row).getByText("Đã in")).toBeInTheDocument();
+    // What was paid stands under the total, the printing under the order's status
+    expect(within(row).getByText(/^Đã thu 8\.586\.000/)).toBeInTheDocument();
+    expect(within(row).getByText("Đã in hàng loạt")).toBeInTheDocument();
     // Đủ R5-6 → không gọi chi tiết đơn
     expect(callsTo(spy, DETAIL_PATH)).toBe(0);
     // Ghi chú dài: nút "Xem thêm" mở hết (aria-expanded)

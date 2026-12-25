@@ -59,7 +59,7 @@ export function SlottingCartonList({
                   aria-current={active || undefined}
                   onClick={() => onSelect(task.id)}
                   className={cn(
-                    "hover:bg-bg-muted focus-visible:ring-border-strong flex w-full items-start justify-between gap-3 rounded-[var(--r-sm)] px-2.5 py-2 text-left outline-none focus-visible:ring-2",
+                    "hover:bg-bg-muted focus-visible:ring-ring flex w-full items-start justify-between gap-3 rounded-[var(--r-sm)] px-2.5 py-2 text-left outline-none focus-visible:ring-2",
                     active && "bg-bg-muted",
                   )}
                 >

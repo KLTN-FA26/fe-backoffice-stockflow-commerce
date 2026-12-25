@@ -17,7 +17,7 @@ import type { ComposerMode } from "./ComposerTabs";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const TOOL =
-  "text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary focus-within:ring-border-strong grid size-8 cursor-pointer place-items-center rounded-[var(--r-md)] focus-within:ring-2";
+  "text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary focus-within:ring-ring grid size-8 cursor-pointer place-items-center rounded-[var(--r-md)] focus-within:ring-2";
 
 /**
  * The composer's foot (the mockup's `.cfoot`): attach (reply), canned responses (reply), @ (note), the send hint and

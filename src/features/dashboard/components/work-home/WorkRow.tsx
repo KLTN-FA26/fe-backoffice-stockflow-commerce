@@ -54,7 +54,7 @@ export function WorkRow({ state }: { state: WorkRowState }) {
         title={row.hint}
         className={cn(
           WORK_ROW_CLASS,
-          "group hover:bg-bg-muted focus-visible:ring-border-strong rounded-[var(--r-sm)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none",
+          "group hover:bg-bg-muted focus-visible:ring-ring rounded-[var(--r-sm)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none",
           detail && "py-1",
         )}
       >

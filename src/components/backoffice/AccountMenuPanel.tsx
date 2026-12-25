@@ -98,7 +98,7 @@ export function AccountMenuPanel({
           onClick={onClose}
           aria-label={L.settings}
           title={L.settings}
-          className="text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-border-strong flex size-7 shrink-0 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
+          className="text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
         >
           <Settings aria-hidden="true" className="size-3.5" />
         </button>

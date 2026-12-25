@@ -110,15 +110,20 @@ function UserMenu() {
 interface SidebarFooterBarProps {
   /** Nằm cạnh tài khoản (chuông thông báo). */
   extra?: ReactNode;
+  /** The menu is folded away: nothing in it takes the keyboard's focus. */
+  inert?: boolean;
 }
 
 /**
  * Đáy sidebar cố định: tài khoản (avatar + tên + nút 3 chấm) và `extra` (chuông thông
  * báo) cạnh nó. Ngoài vùng cuộn của menu.
  */
-export function SidebarFooterBar({ extra }: SidebarFooterBarProps = {}) {
+export function SidebarFooterBar({ extra, inert }: SidebarFooterBarProps = {}) {
   return (
-    <SidebarFooter className="border-border-default shrink-0 gap-1 border-t px-2 py-1.5">
+    <SidebarFooter
+      inert={inert}
+      className="border-border-default shrink-0 gap-1 border-t px-2 py-1.5"
+    >
       <div className="flex min-w-0 items-center gap-1">
         <UserMenu />
         {extra}

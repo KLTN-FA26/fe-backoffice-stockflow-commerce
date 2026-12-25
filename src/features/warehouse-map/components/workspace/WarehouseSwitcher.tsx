@@ -51,7 +51,7 @@ export function WarehouseSwitcher() {
         aria-label={`${W.change}: ${prefix}`}
         className={cn(
           ITEM_IDLE,
-          "focus-visible:ring-border-strong flex size-7 shrink-0 items-center justify-center rounded-[var(--r-md)] transition-colors duration-150 outline-none focus-visible:ring-2",
+          "focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-[var(--r-md)] transition-colors duration-150 outline-none focus-visible:ring-2",
         )}
       >
         <ChevronsUpDown className="text-ink-tertiary size-3.5" />

@@ -41,8 +41,9 @@ const COLUMNS: ColumnDef<DeliveryFailureCase>[] = [
   {
     key: "customer",
     header: C.customer,
+    className: "min-w-40 whitespace-normal",
     cell: (row) => (
-      <div className="flex min-w-40 flex-col">
+      <div className="flex flex-col">
         <CustomerName
           id={row.customerId}
           name={row.customerName}

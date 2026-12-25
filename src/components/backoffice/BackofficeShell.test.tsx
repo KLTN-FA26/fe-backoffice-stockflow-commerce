@@ -318,8 +318,15 @@ describe("Chế độ mở rộng (focusMode) và nút thu / mở sidebar", () =
     expect(sidebar).toHaveAttribute("data-collapsible", "offcanvas");
     // Không render bản cột icon (nút kính lúp "Tìm nhanh") — nội dung giữ nguyên bản mở rộng
     expect(screen.queryByRole("button", { name: "Tìm nhanh" })).not.toBeInTheDocument();
+    // Out of the window, so out of the Tab order too; the rail that opens it again stays live
+    const parts = ["header", "content", "footer"].map((part) =>
+      document.querySelector(`[data-sidebar="${part}"]`),
+    );
+    parts.forEach((part) => expect(part).toHaveAttribute("inert"));
+    expect(document.querySelector('[data-sidebar="rail"]')?.closest("[inert]")).toBeNull();
     await userEvent.click(toggle("Mở rộng thanh bên"));
     expect(sidebar).toHaveAttribute("data-state", "expanded");
+    parts.forEach((part) => expect(part).not.toHaveAttribute("inert"));
   });
 });
 

@@ -34,9 +34,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     order: "Đơn hàng",
     customer: "Khách hàng",
     orderTotal: "Tổng đơn",
-    paid: "Đã thu",
     orderStatus: "Trạng thái đơn",
-    printing: "In hàng loạt",
     reason: "Lý do khách nêu",
     requestedAt: "Gửi lúc",
     status: "Trạng thái",
@@ -45,8 +43,9 @@ export const CANCELLATION_REQUEST_LABELS = {
   /** Hàng đợi yêu cầu huỷ (BO-UX-34/36). */
   queue: {
     unknownOrder: "Đơn hàng",
-    printingStarted: "Đã in",
-    printingNotStarted: "Chưa in",
+    printingStarted: "Đã in hàng loạt",
+    printingNotStarted: "Chưa in hàng loạt",
+    paid: (amount: string) => `Đã thu ${amount}`,
     noteMore: "Xem thêm",
     noteLess: "Thu gọn",
     /** Ghi chú dài hơn chừng này ký tự mới có nút "Xem thêm" (2 dòng ~ 120 ký tự ở cột 20rem). */

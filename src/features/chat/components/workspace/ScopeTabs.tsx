@@ -14,7 +14,7 @@ const COUNT_OF: Partial<Record<ChatInboxScope, keyof InboxCounts>> = {
 };
 
 const TAB =
-  "focus-visible:ring-border-strong relative -mb-px inline-flex h-9 items-center gap-1.5 text-[0.8125rem] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full";
+  "focus-visible:ring-ring relative -mb-px inline-flex h-9 items-center gap-1.5 text-[0.8125rem] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full";
 
 function Count({ value, active }: { value: number | undefined; active: boolean }) {
   if (!value) return null;

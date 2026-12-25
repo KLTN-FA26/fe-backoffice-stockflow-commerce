@@ -15,7 +15,7 @@ export function LineNoteCell({ note }: { note: string | null | undefined }) {
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="focus-visible:ring-border-strong block max-w-[12rem] truncate rounded-[var(--r-sm)] text-left focus-visible:ring-2 focus-visible:outline-none"
+                className="focus-visible:ring-ring block max-w-[12rem] truncate rounded-[var(--r-sm)] text-left focus-visible:ring-2 focus-visible:outline-none"
               >
                 {note}
               </button>

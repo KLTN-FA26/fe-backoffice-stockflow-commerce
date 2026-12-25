@@ -11,7 +11,7 @@ import {
 
 import { formatDate } from "@/lib/format/date";
 
-import { CELL, ToneDot } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { canDecideRequest } from "../lifecycle";
@@ -49,6 +49,22 @@ function PreferredCell({ request }: { request: OwnerChangeRequest }) {
   );
 }
 
+/** The reason the customer picked and, under it, what they wrote. A code the FE does not know reads "Khác". */
+function ReasonCell({ request }: { request: OwnerChangeRequest }) {
+  const { reason, note } = request;
+  if (!reason && !note) return <EmptyCell />;
+  return (
+    <div className="flex flex-col gap-0.5">
+      {reason && (
+        <span className="text-ink-primary text-[0.8125rem]">
+          {OWNER_CHANGE_REQUEST_REASON_LABELS[reason] ?? "Khác"}
+        </span>
+      )}
+      {note && <span className="text-ink-secondary text-xs">{note}</span>}
+    </div>
+  );
+}
+
 export function requestColumns(
   canApprove: boolean,
   open: (action: "approve" | "reject", request: OwnerChangeRequest) => void,
@@ -57,7 +73,7 @@ export function requestColumns(
     {
       key: "customer",
       header: "Khách hàng",
-      className: "min-w-48",
+      className: "min-w-40 whitespace-normal",
       cell: (r) => (
         <Link
           href={ADMIN_ROUTES.customers.detail(r.customerId)}
@@ -87,15 +103,9 @@ export function requestColumns(
     },
     {
       key: "reason",
-      header: "Lý do",
-      // Mã lý do lạ (BE thêm sau) → "Khác", không hiện mã tiếng Anh
-      cell: (r) => (r.reason ? (OWNER_CHANGE_REQUEST_REASON_LABELS[r.reason] ?? "Khác") : "—"),
-    },
-    {
-      key: "note",
-      header: "Ghi chú của khách",
-      className: "min-w-56 whitespace-normal text-ink-secondary",
-      cell: (r) => r.note || "—",
+      header: "Lý do khách nêu",
+      className: "min-w-48 whitespace-normal",
+      cell: (r) => <ReasonCell request={r} />,
     },
     {
       key: "createdAt",

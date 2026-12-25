@@ -1459,6 +1459,10 @@ interface BackofficeSidebarProps {
 
 function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
   const pathname = usePathname();
+  const { state, isMobile } = useSidebar();
+  // Folded away, the menu stands outside the window and the Tab key must not walk through it. The rail stays live: it
+  // opens the menu again.
+  const folded = !isMobile && state === "collapsed";
 
   const chatBadge = useStaffChatBadge();
   // Chỉ chat có số đếm thật của BE (S22) — không bịa số "cần chú ý" cho module khác.
@@ -1477,7 +1481,7 @@ function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
       collapsible="offcanvas"
       className="border-border-default [&_[data-slot=sidebar-inner]]:bg-sidebar border-r"
     >
-      <SidebarHeader className="shrink-0 gap-2 px-2 py-2">
+      <SidebarHeader inert={folded} className="shrink-0 gap-2 px-2 py-2">
         {/* Logo + tên app ở đầu sidebar */}
         <div className="text-ink-primary flex h-9 items-center gap-2 px-1 text-base font-bold tracking-tight">
           <Logo variant="mark" height={28} decorative />
@@ -1494,7 +1498,10 @@ function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
 
       {/* Nav: item cha mở/đóng kiểu Vercel. Scrollbar mảnh, không có nút mũi tên — chỉ dùng
           ::-webkit-scrollbar (đặt `scrollbar-width` thì Chrome bỏ qua style webkit và hiện mũi tên) */}
-      <SidebarContent className="[&::-webkit-scrollbar-thumb]:bg-border-strong min-h-0 flex-1 gap-0 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+      <SidebarContent
+        inert={folded}
+        className="[&::-webkit-scrollbar-thumb]:bg-border-strong min-h-0 flex-1 gap-0 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent"
+      >
         <SidebarNav
           groups={groups}
           activeHref={activeHref}
@@ -1504,6 +1511,7 @@ function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
       </SidebarContent>
 
       <SidebarFooterBar
+        inert={folded}
         extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
       />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
