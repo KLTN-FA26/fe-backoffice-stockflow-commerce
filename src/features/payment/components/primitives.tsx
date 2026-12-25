@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 
 import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, REFUND_STATUS_LABELS } from "@/constants/labels-payment";
 import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
-import {
-  INSTALLMENT_DISPLAY_STATUS_BY_API,
-  ORDER_PAYMENT_STATUS_BY_API,
-  RECEIPT_STATUS_BY_API,
-} from "@/constants/payment";
+import { ORDER_PAYMENT_STATUS_BY_API, RECEIPT_STATUS_BY_API } from "@/constants/payment";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
+import { HandoverBlockedMark } from "@/components/backoffice/InstallmentStatus";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import {
   FACT_CODE_CLASS,
@@ -34,7 +30,6 @@ import { MONO } from "./copy";
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
 import type {
-  InstallmentDisplayStatus,
   OrderPaymentReadStatus,
   ReceiptReadStatus,
   RefundReadStatus,
@@ -53,13 +48,7 @@ export function HandoverGateBadge({ installment }: { installment: Installment })
   if (handoverGrantedUnpaid(installment))
     return <span className={GRANTED_CHIP}>{PAYMENT_LABELS.installments.handoverGranted}</span>;
   if (!blocksHandover(installment)) return null;
-  // BO-UX-1: chữ màu ink, tông cảnh báo ở icon
-  return (
-    <span className="text-ink-primary inline-flex items-center gap-1 text-xs">
-      <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
-      {PAYMENT_LABELS.installments.handoverBlocked}
-    </span>
-  );
+  return <HandoverBlockedMark />;
 }
 
 /** P8: phiếu thu đối trừ khoản trừ (`kind = OFFSET`) — không có mã sao kê, không qua ngân hàng (docs 15 §4.2 bước 6c). */
@@ -100,19 +89,6 @@ export function MoneyFact({ amount, currency }: { amount: number; currency: stri
 
 export function DateCell({ iso }: { iso: string | null | undefined }) {
   return <span className="text-ink-secondary tabular-nums">{iso ? formatDate(iso) : EMPTY}</span>;
-}
-
-/** `label`: a sharper reading of the same status (e.g. "Chờ thu · hạn 18/01" for a DUE installment due later). */
-export function InstallmentStatusDot({
-  status,
-  label,
-}: {
-  status: InstallmentDisplayStatus;
-  label?: string;
-}) {
-  return (
-    <StatusDot domain="payment" status={INSTALLMENT_DISPLAY_STATUS_BY_API[status]} label={label} />
-  );
 }
 
 export function ReceiptStatusDot({ status }: { status: ReceiptReadStatus }) {

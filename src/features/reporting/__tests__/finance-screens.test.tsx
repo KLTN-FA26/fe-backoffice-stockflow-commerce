@@ -692,6 +692,12 @@ describe("Danh sách đợt đứng sau một con số", () => {
     }),
   };
 
+  /** Who works with installments as well: the accountant. */
+  const WITH_INSTALLMENTS: PermissionCode[] = [
+    ...FINANCE_READ,
+    PAYMENT_INSTALLMENT_PERMISSIONS.viewPage,
+  ];
+
   it("mở không lọc = Phải thu còn lại (Tất cả), không sort ép (mới cập nhật trước); tổng khớp ô", async () => {
     const api = mockFinanceApi(FINANCE_READ, routes);
     renderScreen(<InstallmentDrillList />);
@@ -699,12 +705,43 @@ describe("Danh sách đợt đứng sau một con số", () => {
     expect(api.calls("/reports/finance/installments")[0]).toMatchObject({ set: "OPEN" });
     expect(api.calls("/reports/finance/installments")[0]).not.toHaveProperty("sort");
     expect(screen.getByText(/61\.666\.000\s?₫/)).toBeInTheDocument();
-    expect(screen.getByText("Trễ 63 ngày")).toBeInTheDocument();
-    expect(screen.getByText("Chặn bàn giao")).toBeInTheDocument();
+    // The words of the main list of installments, so the same row is not called two things
+    expect(screen.getByText("Quá hạn 63 ngày")).toBeInTheDocument();
+    expect(screen.getByText("Đang chặn bàn giao")).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
+      "Hợp đồng · đơn",
+      "Trạng thái",
+      "Khách hàng",
+      "Đợt",
+      "Hạn trả",
+      "Còn phải thu",
+      "Thao tác",
+    ]);
+  });
+
+  it("nhóm Quá hạn có đường sang Đợt thanh toán cùng bộ lọc; nhóm khác và một hợp đồng thì không", async () => {
+    mockFinanceApi(WITH_INSTALLMENTS, routes);
+    const { unmount } = renderScreen(<InstallmentDrillList />, "?set=OVERDUE&customerId=c-1");
+    expect(await screen.findByRole("link", { name: "Mở trong Đợt thanh toán" })).toHaveAttribute(
+      "href",
+      "/admin/payment/installments?owing=true&overdue=true&customerId=c-1",
+    );
+    unmount();
+    renderScreen(<InstallmentDrillList />, "?set=OVERDUE&contractId=k-1");
+    await screen.findAllByText("SO-20261102-000014");
+    expect(screen.queryByRole("link", { name: "Mở trong Đợt thanh toán" })).not.toBeInTheDocument();
+  });
+
+  it("không được mở Đợt thanh toán: tên đợt chỉ để đọc, bấm dòng không đi đâu", async () => {
+    mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<InstallmentDrillList />, "?set=OVERDUE");
+    await userEvent.click((await screen.findAllByText("SO-20261102-000014"))[0] as HTMLElement);
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(screen.queryByRole("link", { name: /Đợt/ })).not.toBeInTheDocument();
   });
 
   it("?set=OVERDUE_31_60&customerId=…&contractId=… gửi đúng tham số; bấm dòng → chi tiết đợt", async () => {
-    const api = mockFinanceApi(FINANCE_READ, routes);
+    const api = mockFinanceApi(WITH_INSTALLMENTS, routes);
     renderScreen(<InstallmentDrillList />, "?set=OVERDUE_31_60&customerId=c-1&contractId=k-1");
     await screen.findAllByText("SO-20261102-000014");
     expect(api.calls("/reports/finance/installments")[0]).toMatchObject({
@@ -712,7 +749,8 @@ describe("Danh sách đợt đứng sau một con số", () => {
       customerId: "c-1",
       contractId: "k-1",
     });
-    expect(screen.getByText("HD-2026-0377", { exact: false })).toBeInTheDocument();
+    // Each of the two rows names its contract
+    expect(screen.getAllByText("HD-2026-0377")).toHaveLength(2);
     await userEvent.click(screen.getAllByText("SO-20261102-000014")[0] as HTMLElement);
     expect(nav.push).toHaveBeenCalledWith("/admin/payment/installments/i-1");
   });

@@ -7,9 +7,9 @@ import { CalendarX2 } from "lucide-react";
 import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
-import { todayIso } from "@/lib/date-range";
-import { formatDate, formatDayMonth } from "@/lib/format/date";
+import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { InstallmentStatus } from "@/components/backoffice/InstallmentStatus";
 import { CELL } from "@/components/shared/column-helpers";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 
@@ -22,14 +22,7 @@ import {
   installmentMilestoneLabel,
 } from "../selectors";
 
-import {
-  CodeLink,
-  DateCell,
-  HandoverGateBadge,
-  InstallmentLabel,
-  InstallmentStatusDot,
-  MoneyCell,
-} from "./primitives";
+import { CodeLink, DateCell, HandoverGateBadge, InstallmentLabel, MoneyCell } from "./primitives";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { Installment } from "../types";
@@ -85,27 +78,14 @@ export const INSTALLMENT_LOCKED_COLUMNS: readonly InstallmentColumn[] = [
 ];
 export const INSTALLMENT_COLUMN_LABELS: Record<InstallmentColumn, string> = C;
 
-/**
- * Trạng thái THẬT của đợt (Đến hạn / Thanh toán một phần…) + nhãn "Quá hạn N ngày" khi có cờ `overdue` (BO-UX-37):
- * quá hạn không thay mất "thanh toán một phần". Chữ màu ink, tông nằm ở icon. Đợt đã tới mốc (DUE) mà hạn trả còn ở phía
- * trước đọc "Chờ thu · hạn dd/MM" — "Đến hạn" chỉ khi hạn là hôm nay (accounting plan 1.2). Mỗi nhãn một dòng, không
- * cắt chữ; "Quá hạn N ngày" nằm dòng dưới để cột không đẩy bảng tràn ngang ở 1440px.
- */
+/** Trạng thái của một đợt, "Quá hạn N ngày" ở dòng dưới khi có cờ `overdue` (dùng chung với báo cáo tài chính). */
 export function InstallmentStatusCell({ row }: { row: Installment }) {
-  const waiting = row.status === "DUE" && !!row.dueDate && row.dueDate > todayIso();
   return (
-    <span className="inline-flex flex-col items-start gap-0.5 whitespace-nowrap">
-      <InstallmentStatusDot
-        status={row.status}
-        label={waiting && row.dueDate ? L.waitingDue(formatDayMonth(row.dueDate)) : undefined}
-      />
-      {row.overdue && (
-        <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
-          <CalendarX2 className="text-dot-danger size-3.5" aria-hidden="true" />
-          {PAYMENT_LIST_LABELS.overdueDays(daysOverdue(row))}
-        </span>
-      )}
-    </span>
+    <InstallmentStatus
+      status={row.status}
+      dueDate={row.dueDate}
+      overdueDays={row.overdue ? daysOverdue(row) : null}
+    />
   );
 }
 

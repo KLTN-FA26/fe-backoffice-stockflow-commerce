@@ -56,6 +56,23 @@ export function installmentsHref(
   });
 }
 
+/**
+ * The same rows in "Đợt thanh toán", where they can be searched and a receipt recorded. Only the overdue set has an equal
+ * filter there (both servers' reads use `payment.installment_is_overdue`); that list knows no contract filter.
+ */
+export function installmentListHref(filter: {
+  set: FinanceInstallmentSet;
+  customerId?: string;
+  contractId?: string;
+}): string | null {
+  if (filter.set !== "OVERDUE" || filter.contractId) return null;
+  return withQuery(PAYMENT_ROUTES.installments.list, {
+    owing: "true",
+    overdue: "true",
+    customerId: filter.customerId,
+  });
+}
+
 /** Phiếu thu còn hiệu lực có ngày nhận trong `range` — danh sách phiếu thu có sẵn (`status`, `receivedFrom`, `receivedTo`). */
 export function receiptsHref(range: DateRange): string {
   return withQuery(PAYMENT_ROUTES.receipts.list, {
