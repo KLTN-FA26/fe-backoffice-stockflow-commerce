@@ -30,7 +30,6 @@ export const BANK_LEDGER_LABELS = {
     notConfigured: "Chưa cấu hình tài khoản ngân hàng của công ty.",
     numberPrefix: "Số tài khoản",
   },
-  period: { label: "Kỳ", invalid: "Chọn lại kỳ để xem sổ dòng tiền." },
   actions: {
     export: "Xuất Excel",
     exporting: "Đang xuất…",

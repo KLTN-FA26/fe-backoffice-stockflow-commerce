@@ -13,15 +13,15 @@ import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
-import type { RangeError, DateRange } from "@/lib/date-range";
-import type { FinancePeriodState } from "./useFinancePeriod";
+import type { FinancePeriodState } from "@/hooks/use-finance-period";
+import type { DateRange, RangeError } from "@/lib/date-range";
 
 const L = FINANCE_REPORT_LABELS.period;
 const DATE_CLASS = "h-8 w-[9.5rem]";
 const PRESET_OPTIONS = FINANCE_PERIOD_PRESETS.map((value) => ({ value, label: L.presets[value] }));
 
 /** Câu báo lỗi của kỳ tuỳ chọn; dùng cả cho ô nhập chưa áp dụng và kỳ lấy từ URL. */
-export function periodErrorText(error: RangeError | null): string | null {
+function periodErrorText(error: RangeError | null): string | null {
   if (error === "invalid") return L.invalid;
   if (error === "reversed") return L.reversed;
   if (error === "tooLong") return L.tooLong(REPORTING_LIMITS.maxRangeDays);
@@ -29,10 +29,17 @@ export function periodErrorText(error: RangeError | null): string | null {
 }
 
 /**
- * Bộ lọc kỳ dùng chung (Hôm nay · Tuần này · Tháng này · Quý này · Tuỳ chọn). Tuỳ chọn mở hai ô ngày + "Áp dụng", kiểm
- * 366 ngày trước khi ghi lên URL. Kỳ sai từ URL (link cũ) hiện lỗi ngay, không gọi BE.
+ * The one period picker of the finance pages and the reports (Hôm nay · Tuần này · Tháng này · Quý này · Tuỳ chọn). Tuỳ chọn
+ * opens two date fields with "Áp dụng" and checks the 366 days before anything is written to the URL; a wrong period in an
+ * old link is said here and nothing is asked of the server. `onChange`: a list under it goes back to its first page.
  */
-export function PeriodFilter({ state }: { state: FinancePeriodState }) {
+export function PeriodFilter({
+  state,
+  onChange,
+}: {
+  state: FinancePeriodState;
+  onChange?: () => void;
+}) {
   const { period, setPreset, setCustom } = state;
   const [draft, setDraft] = useState<DateRange>(period.range);
   const [seed, setSeed] = useState(period.range);
@@ -51,7 +58,10 @@ export function PeriodFilter({ state }: { state: FinancePeriodState }) {
           pill
           label={L.groupLabel}
           value={period.preset}
-          onChange={setPreset}
+          onChange={(preset) => {
+            setPreset(preset);
+            onChange?.();
+          }}
           options={PRESET_OPTIONS}
         />
         {custom && (
@@ -87,7 +97,10 @@ export function PeriodFilter({ state }: { state: FinancePeriodState }) {
               variant="outline"
               className="h-8"
               disabled={draftError !== null || unchanged}
-              onClick={() => setCustom(draft)}
+              onClick={() => {
+                setCustom(draft);
+                onChange?.();
+              }}
             >
               {L.apply}
             </Button>

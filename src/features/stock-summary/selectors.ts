@@ -1,15 +1,12 @@
 /**
- * Xuất–nhập–tồn — hàm thuần: kỳ báo cáo từ URL, tham số gửi BE, chữ số lượng của một ô.
+ * Xuất–nhập–tồn — hàm thuần: tham số gửi BE, chữ số lượng của một ô.
  */
 
 import { STOCK_MOVEMENT_LABELS, STOCK_MOVEMENT_TYPES } from "@/constants/inventory";
-import { REPORTING_LIMITS } from "@/constants/reporting";
-import { presetRange, validateRange } from "@/lib/date-range";
 import { formatNumber } from "@/lib/format/number";
 
 import { STOCK_SUMMARY_LABELS as L } from "./labels";
 
-import type { DateRange, RangeError } from "@/lib/date-range";
 import type { StockMeasure } from "./types";
 
 /** Loại biến động sổ kho (BE `movementType`) bằng tiếng Việt; mã BE mới chưa có trong constants thì hiện nguyên mã. */
@@ -27,25 +24,6 @@ export interface StockSummaryFilter {
   customerId?: string;
   sku?: string;
   includeZero?: boolean;
-}
-
-/**
- * Kỳ đang xem: ngày trên URL, thiếu thì 30 ngày gần nhất theo giờ Việt Nam (mặc định của BE `ReportPeriod`). Khoảng
- * sai / quá 366 ngày không âm thầm đổi về mặc định mà trả lỗi để màn báo và không gọi BE (BE trả 400).
- */
-export function resolvePeriod(
-  from: string | null,
-  to: string | null,
-  today?: string,
-): { range: DateRange; error: RangeError | null } {
-  const fallback = presetRange(REPORTING_LIMITS.defaultRangeDays, today);
-  const range = { from: from || fallback.from, to: to || fallback.to };
-  return { range, error: validateRange(range) };
-}
-
-/** Câu cảnh báo của một kỳ không gửi được. */
-export function periodErrorText(error: RangeError): string {
-  return L.range[error];
 }
 
 /** Tham số query (bỏ ô trống); `page`/`size` chỉ cho bảng, `/export` lấy cả bộ lọc. */

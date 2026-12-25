@@ -59,6 +59,19 @@ describe("kỳ của màn tài chính (Hôm nay · Tuần này · Tháng này ·
     expect(period.error).toBeNull();
   });
 
+  it("link cũ của báo cáo chỉ mang một đầu ngày → giữ ngày đó, đầu kia là của Tháng này", () => {
+    expect(resolveFinancePeriod(null, "2026-11-20", null, SATURDAY)).toEqual({
+      preset: "custom",
+      range: { from: "2026-11-20", to: SATURDAY },
+      error: null,
+    });
+    expect(resolveFinancePeriod(null, null, "2026-12-03", SATURDAY).range).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-03",
+    });
+    expect(resolveFinancePeriod(null, null, "2026-11-20", SATURDAY).error).toBe("reversed");
+  });
+
   it("Tuỳ chọn dài đúng 366 ngày hợp lệ, 367 ngày bị chặn (BE 400)", () => {
     // 2027-12-31 − 365 ngày = 2027-01-01 (365 ngày) … dùng năm nhuận 2028: 366 ngày
     const ok = resolveFinancePeriod("custom", "2028-01-01", "2028-12-31", SATURDAY);

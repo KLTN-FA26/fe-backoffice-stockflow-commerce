@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { presetPeriodRange } from "@/lib/finance-period";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { MarginReport } from "..";
@@ -51,6 +52,45 @@ function routes(overrides: Record<string, () => unknown> = {}) {
     },
   };
 }
+
+describe("Báo cáo biên — kỳ (chủ dự án chốt 25/12: mọi báo cáo mở ra là Tháng này)", () => {
+  it("không có gì trên URL → Tháng này; chọn Quý này → về trang 1 và gửi khoảng của quý", async () => {
+    const api = mockApi("SALES_MANAGER", routes(), { extra: GRANT });
+    renderScreen(<MarginReport />, "SALES_MANAGER", "?page=3");
+    await screen.findByText("QT-20261210-0001");
+    expect(screen.getByRole("radio", { name: "Tháng này" })).toBeChecked();
+    expect(params(api.get, "/reports/margins/quotes")[0]).toMatchObject({
+      ...presetPeriodRange("month"),
+      page: "2",
+    });
+    await userEvent.click(screen.getByRole("radio", { name: "Quý này" }));
+    await waitFor(() =>
+      expect(params(api.get, "/reports/margins/quotes").at(-1)).toMatchObject({
+        ...presetPeriodRange("quarter"),
+        page: "0",
+      }),
+    );
+    expect(params(api.get, "/reports/margins/summary").at(-1)).toMatchObject(
+      presetPeriodRange("quarter"),
+    );
+  });
+
+  it("link cũ có ngày → giữ đúng ngày đó; Bỏ bộ lọc không đụng tới kỳ", async () => {
+    const api = mockApi("SALES_MANAGER", routes(), { extra: GRANT });
+    renderScreen(<MarginReport />, "SALES_MANAGER", `${PERIOD}&zone=BELOW_COST`);
+    await screen.findByText("QT-20261210-0001");
+    expect(screen.getByRole("radio", { name: "Tuỳ chọn" })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: L.filters.clear }));
+    await waitFor(() =>
+      expect(params(api.get, "/reports/margins/quotes").at(-1)).toEqual({
+        from: "2026-12-01",
+        to: "2026-12-18",
+        page: "0",
+        size: "15",
+      }),
+    );
+  });
+});
 
 describe("Báo cáo biên — màn", () => {
   it("Quản lý kinh doanh: bảng báo giá theo bộ lọc trên URL, số tổng, biên âm hiện đỏ như số âm", async () => {
@@ -166,7 +206,7 @@ describe("Báo cáo biên — màn", () => {
   it("kỳ quá 366 ngày → cảnh báo, không gọi BE, không cho xuất", async () => {
     const api = mockApi("SALES_MANAGER", routes(), { extra: GRANT });
     renderScreen(<MarginReport />, "SALES_MANAGER", "?from=2025-01-01&to=2026-12-18");
-    expect(await screen.findByText("Kỳ tối đa 366 ngày.")).toBeInTheDocument();
+    expect(await screen.findByText("Khoảng tối đa 366 ngày.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xuất Excel/ })).toBeDisabled();
     expect(params(api.get, "/reports/margins/quotes")).toHaveLength(0);
   });
@@ -226,6 +266,29 @@ describe("Báo cáo biên — màn", () => {
     expect(
       within(panel).getByText(L.drawer.outcomes.APPROVED, { exact: false }),
     ).toBeInTheDocument();
+  });
+
+  it("bấm một dòng của khối nhóm → lọc cả báo cáo theo nó, bấm lại → bỏ; nhóm chưa gán chỉ để xem", async () => {
+    const api = mockApi("SALES_MANAGER", routes(), { extra: GRANT });
+    renderScreen(<MarginReport />, "SALES_MANAGER", PERIOD);
+    const bySales = await screen.findByRole("region", { name: L.summary.bySales });
+    const row = within(bySales).getByRole("button", { name: /Nguyễn Sale/ });
+    expect(row).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(row);
+    await waitFor(() =>
+      expect(params(api.get, "/reports/margins/quotes").at(-1)).toMatchObject({
+        salesUserId: "u-sale",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Nguyễn Sale/, pressed: true }),
+    );
+    // The rows without the filter are still fresh in the cache, so nothing is asked again: the row says it is off
+    expect(
+      await screen.findByRole("button", { name: /Nguyễn Sale/, pressed: false }),
+    ).toBeInTheDocument();
+    const byType = screen.getByRole("region", { name: L.summary.byType });
+    expect(within(byType).getByText(L.summary.noType).closest("button")).toBeNull();
   });
 
   it("lọc theo Sale / loại in lấy lựa chọn từ số tổng của kỳ", async () => {

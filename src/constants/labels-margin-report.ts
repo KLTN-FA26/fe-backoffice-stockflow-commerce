@@ -20,8 +20,6 @@ export const MARGIN_REPORT_LABELS = {
   emptyDescription: "Kỳ này trống",
   basis: { label: "Theo", ...MARGIN_REPORT_BASIS_LABELS },
   filters: {
-    from: "Từ",
-    to: "Đến",
     sales: "Sale",
     salesAll: "Tất cả Sale",
     type: "Loại in",
@@ -32,12 +30,8 @@ export const MARGIN_REPORT_LABELS = {
     customerChip: "Khách hàng",
     clear: "Bỏ bộ lọc",
   },
-  range: {
-    invalid: "Ngày không hợp lệ.",
-    reversed: "Ngày bắt đầu sau ngày kết thúc.",
-    tooLong: (days: number) => `Kỳ tối đa ${days} ngày.`,
-  },
   summary: {
+    title: "Số tổng của kỳ",
     revenue: "Doanh thu",
     cost: "Giá vốn",
     margin: "Biên",
@@ -52,6 +46,9 @@ export const MARGIN_REPORT_LABELS = {
     byType: "Theo loại in",
     breaks: (n: string) => `${n} giá`,
     group: "Nhóm",
+    /** A row of the three groups is also the way to filter by it, and to let go of that filter. */
+    filterBy: (name: string) => `Lọc theo ${name}`,
+    unfilter: (name: string) => `Bỏ lọc theo ${name}`,
     noSales: "Chưa gán Sale",
     noType: "Chưa có loại",
     empty: "Không có số liệu",

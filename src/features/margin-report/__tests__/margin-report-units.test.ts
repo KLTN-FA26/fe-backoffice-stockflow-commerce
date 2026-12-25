@@ -4,7 +4,6 @@ import { marginRowsReportSchema, marginSummarySchema } from "../schemas";
 import {
   marginQuery,
   percentText,
-  resolvePeriod,
   rowTarget,
   salesOptions,
   signedClass,
@@ -21,16 +20,7 @@ function parsed(basis: "QUOTES" | "ORDERS", raw: unknown) {
   return row;
 }
 
-describe("Báo cáo biên — kỳ và tham số (thuần)", () => {
-  it("thiếu ngày → 30 ngày gần nhất giờ Việt Nam (mặc định BE); quá 366 ngày / đảo ngược → lỗi, không đổi ngầm", () => {
-    expect(resolvePeriod(null, null, "2026-12-18")).toEqual({
-      range: { from: "2026-11-19", to: "2026-12-18" },
-      error: null,
-    });
-    expect(resolvePeriod("2025-01-01", "2026-12-18").error).toBe("tooLong");
-    expect(resolvePeriod("2026-12-10", "2026-12-01").error).toBe("reversed");
-  });
-
+describe("Báo cáo biên — tham số (thuần)", () => {
   it("chỉ gửi lọc đang bật; basis chỉ cho số tổng; page / size chỉ cho bảng", () => {
     const filter = {
       basis: "ORDERS" as const,

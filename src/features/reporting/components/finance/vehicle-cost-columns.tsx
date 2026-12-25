@@ -1,11 +1,11 @@
-import Link from "next/link";
-
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { SHIPMENT_PERMISSIONS } from "@/constants/permissions";
 
 import { formatDateTime } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
 
 import { FullMoney, MONO } from "./finance-shared";
@@ -19,19 +19,21 @@ const C = L.columns;
 const resultLabel = (result: string): string =>
   Object.hasOwn(L.results, result) ? L.results[result as keyof typeof L.results] : L.unknownResult;
 
-/** Cột chi trả thuê xe: chuyến (→ chuyến xe), bàn giao, xe · tài xế, đơn trên chuyến (→ đơn, khách), giá thuê, kết quả. */
+/** Cột chi thuê xe: chuyến (→ chuyến xe), bàn giao, xe · tài xế, đơn trên chuyến (→ đơn, khách), giá thuê, kết quả. */
 export const VEHICLE_COST_COLUMNS: ColumnDef<VehicleCostRow>[] = [
   {
     key: "trip",
     header: C.trip,
     cell: (row) => (
-      <Link
+      <PermittedLink
+        permission={SHIPMENT_PERMISSIONS.viewPage}
         href={ADMIN_ROUTES.loads.detail(row.loadId)}
         onClick={(event) => event.stopPropagation()}
-        className={`${MONO} text-accent-text hover:underline`}
+        className={`${CELL.code} hover:underline`}
+        plainClassName={CELL.ref}
       >
         {row.code}
-      </Link>
+      </PermittedLink>
     ),
   },
   {
@@ -58,13 +60,15 @@ export const VEHICLE_COST_COLUMNS: ColumnDef<VehicleCostRow>[] = [
       <span className="flex flex-col gap-0.5">
         {row.orders.map((order) => (
           <span key={order.orderId} className="flex flex-wrap items-center gap-x-2">
-            <Link
+            <PermittedLink
+              permission={ORDER_PERMISSIONS.viewPage}
               href={ADMIN_ROUTES.orders.detail(order.orderId)}
               onClick={(event) => event.stopPropagation()}
-              className={`${MONO} text-accent-text hover:underline`}
+              className={`${CELL.code} hover:underline`}
+              plainClassName={CELL.ref}
             >
               {order.orderNumber ?? "—"}
-            </Link>
+            </PermittedLink>
             {order.customerId && (
               <CustomerName id={order.customerId} name={order.customerName} className="text-xs" />
             )}
@@ -77,7 +81,12 @@ export const VEHICLE_COST_COLUMNS: ColumnDef<VehicleCostRow>[] = [
     key: "price",
     header: C.price,
     align: "right",
-    cell: (row) => <FullMoney amount={row.price} />,
+    cell: (row) =>
+      row.price == null ? (
+        <span className="text-ink-tertiary">{L.noPrice}</span>
+      ) : (
+        <FullMoney amount={row.price} />
+      ),
   },
   { key: "result", header: C.result, cell: (row) => resultLabel(row.result) },
 ];

@@ -58,10 +58,10 @@ export const FINANCE_REPORT_LABELS = {
   tiles: {
     open: "Phải thu còn lại",
     overdueReceivable: "Công nợ quá hạn",
-    overdueReceivableExtra: "Không gồm khi ký",
+    overdueReceivableExtra: "Không gồm đợt ký",
     received: "Đã thu trong kỳ",
     revenue: "Doanh thu theo HĐ điện tử",
-    vehicleCost: "Chi trả",
+    vehicleCost: "Chi thuê xe",
     groupLabel: "Các con số chính",
   },
   /** Bốn ô tiền của "Việc của bạn" (Kế toán). */
@@ -118,12 +118,12 @@ export const FINANCE_REPORT_LABELS = {
     empty: "Chưa có khách nào còn dư nợ",
   },
   einvoices: {
-    title: "Hoá đơn điện tử trong kỳ",
-    issued: "Đã phát hành",
-    stuck: "Đang gửi (quá 30 phút)",
+    /** Two rows are of the period and say so; the other three are how things stand now. */
+    title: "Hoá đơn điện tử",
+    issued: "Phát hành trong kỳ",
+    late: "Phát hành trễ trong kỳ",
+    stuck: "Đang gửi quá 30 phút",
     rejected: "Bị từ chối",
-    lateAndSignature: "Phát hành trễ · lỗi chữ ký",
-    late: "Phát hành trễ",
     signatureInvalid: "Lỗi chữ ký",
   },
   /** Khối Doanh số trên Tổng quan tài chính dùng chung kỳ. */
@@ -160,8 +160,7 @@ export const FINANCE_REPORT_LABELS = {
       "Bạn được mở trang nhưng chưa có quyền xem báo cáo tài chính. Liên hệ quản trị để được cấp.",
   },
   vehicleCosts: {
-    pageTitle: "Chi trả — thuê xe",
-    period: "Chuyến bàn giao",
+    pageTitle: "Chi thuê xe",
     columns: {
       trip: "Chuyến",
       dispatchedAt: "Bàn giao",
@@ -181,9 +180,8 @@ export const FINANCE_REPORT_LABELS = {
     totalCounts: (trips: string) => `${trips} chuyến`,
     emptyTitle: "Không có chuyến nào",
     emptyDescription: "Không có chuyến nào đã bàn giao trong kỳ này.",
-    note: "Chỉ tính chuyến đã bàn giao hàng cho xe (kể cả giao thất bại). Giá thuê đã thoả thuận, chưa VAT.",
-    view: "Mở chuyến xe",
-    rowActions: (code: string) => `Thao tác — ${code}`,
+    noPrice: "Không có giá thuê",
+    note: "Giá thuê chưa VAT. Tổng không gồm chuyến không có giá thuê.",
     notFoundTitle: "Không tải được danh sách chuyến",
     notFoundDescription: "Danh sách không tồn tại hoặc đường dẫn không hợp lệ.",
   },
@@ -194,14 +192,15 @@ export const FINANCE_REPORT_LABELS = {
       value: "Giá trị HĐ đã ký",
       paid: "Đã thanh toán",
       owed: "Còn nợ",
-      notYetDue: "Chưa đến hạn",
+      /** Owed and not overdue; "Chưa đến hạn" is the status of an installment (`status-map`), a different set. */
+      notYetDue: "Chưa quá hạn",
       overdueBelow: (amount: string) => `Quá hạn ${amount}`,
     },
     barLabel: "Cơ cấu giá trị hợp đồng",
     segments: {
       paid: "Đã thanh toán",
       overdue: "Quá hạn",
-      notYetDue: "Chưa đến hạn",
+      notYetDue: "Chưa quá hạn",
       reduced: "Đã giảm trừ (đóng, trả hàng, huỷ)",
     },
     tableTitle: "Theo từng hợp đồng",

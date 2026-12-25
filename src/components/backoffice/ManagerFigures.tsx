@@ -9,17 +9,14 @@ import {
 } from "@/constants";
 import { MANAGER_HOME_LABELS as L } from "@/constants/labels-manager-home";
 import { REPORTING_READ_PERMISSION, REPORTING_URL_KEYS } from "@/constants/reporting";
+import { useFinancePeriod } from "@/hooks/use-finance-period";
 
 import { useCan } from "@/lib/auth/components/Can";
 
-import {
-  PeriodFilter,
-  RebuildAction,
-  SalesDailyWidget,
-  useFinancePeriod,
-} from "@/features/reporting";
+import { RebuildAction, SalesDailyWidget } from "@/features/reporting";
 
 import { ContractsTile, MarginTile, OverdueTile, RevenueTile } from "./ManagerFigureTiles";
+import { PeriodFilter } from "./PeriodFilter";
 
 const TITLE_ID = "manager-figures";
 /** One row for as many tiles as the viewer may see, so nothing is left empty at its end. */

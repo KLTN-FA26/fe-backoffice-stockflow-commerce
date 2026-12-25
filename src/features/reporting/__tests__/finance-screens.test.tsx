@@ -6,7 +6,8 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CUSTOMER_PERMISSIONS } from "@/constants";
-import { REPORTING_PERMISSIONS } from "@/constants/permissions";
+import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
+import { REPORTING_PERMISSIONS, SHIPMENT_PERMISSIONS } from "@/constants/permissions";
 import { todayIso } from "@/lib/date-range";
 import { startOfWeek } from "@/lib/finance-period";
 import { ApiError } from "@/lib/api/error";
@@ -74,6 +75,12 @@ const hrefOf = (name: RegExp) => screen.getByRole("link", { name }).getAttribute
 const query = (href: string) => Object.fromEntries(new URL(href, "http://x").searchParams);
 const TODAY = todayIso();
 const MONTH_START = `${TODAY.slice(0, 7)}-01`;
+/** The accountant also opens the pages the figures lead to. */
+const WITH_PAGES: PermissionCode[] = [
+  ...ACCOUNTANT_FINANCE,
+  PAYMENT_RECEIPT_PERMISSIONS.viewPage,
+  EINVOICE_PERMISSIONS.viewPage,
+];
 
 const overviewRoutes = {
   "/reports/finance/overview": () => OVERVIEW,
@@ -96,14 +103,14 @@ const overviewRoutes = {
 
 describe("Tổng quan tài chính", () => {
   it("năm ô số: rút gọn ở trên, đầy đủ nhỏ bên dưới, mỗi ô mở danh sách các dòng của nó", async () => {
-    mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    mockFinanceApi(WITH_PAGES, overviewRoutes);
     renderScreen(<FinanceOverviewView />);
     const open = await screen.findByRole("link", { name: /Phải thu còn lại/ });
     expect(open).toHaveTextContent("242,7 triệu");
     expect(open).toHaveTextContent(/242\.700\.000\s?₫/);
     expect(open).not.toHaveTextContent(/\btr\b/);
     expect(open.getAttribute("href")).toBe("/admin/reports/finance/installments?set=OPEN");
-    expect(screen.getByText("Không gồm khi ký")).toBeInTheDocument();
+    expect(screen.getByText("Không gồm đợt ký")).toBeInTheDocument();
     expect(hrefOf(/^Công nợ quá hạn/)).toBe(
       "/admin/reports/finance/installments?set=OVERDUE_RECEIVABLE",
     );
@@ -117,7 +124,7 @@ describe("Tổng quan tài chính", () => {
       issuedFrom: MONTH_START,
       issuedTo: TODAY,
     });
-    expect(hrefOf(/^Chi trả/)).toContain("/admin/reports/finance/vehicle-costs?from=");
+    expect(hrefOf(/^Chi thuê xe/)).toContain("/admin/reports/finance/vehicle-costs?from=");
     expect(screen.getByRole("link", { name: /Doanh thu theo HĐ điện tử/ })).toHaveTextContent(
       "38,1 triệu",
     );
@@ -204,29 +211,50 @@ describe("Tổng quan tài chính", () => {
   });
 
   it("hoá đơn điện tử: mỗi số mở danh sách hoá đơn với bộ lọc trên URL", async () => {
-    mockFinanceApi(ACCOUNTANT_FINANCE, overviewRoutes);
+    mockFinanceApi(WITH_PAGES, overviewRoutes);
     renderScreen(<FinanceOverviewView />);
-    const section = await screen.findByRole("region", { name: "Hoá đơn điện tử trong kỳ" });
-    const stuck = within(section).getByRole("link", { name: "Đang gửi (quá 30 phút): 1" });
+    const section = await screen.findByRole("region", { name: "Hoá đơn điện tử" });
+    const stuck = within(section).getByRole("link", { name: /^Đang gửi quá 30 phút\s*1$/ });
     expect(query(stuck.getAttribute("href") ?? "")).toEqual({
       status: "SUBMITTING",
       submittedBefore: "2026-12-05T02:30:00Z",
     });
     expect(
       query(
-        within(section).getByRole("link", { name: "Bị từ chối: 2" }).getAttribute("href") ?? "",
+        within(section)
+          .getByRole("link", { name: /^Bị từ chối\s*2$/ })
+          .getAttribute("href") ?? "",
       ),
     ).toEqual({ status: "REJECTED" });
     expect(
       query(
-        within(section).getByRole("link", { name: "Phát hành trễ: 3" }).getAttribute("href") ?? "",
+        within(section)
+          .getByRole("link", { name: /^Phát hành trễ trong kỳ\s*3$/ })
+          .getAttribute("href") ?? "",
       ),
     ).toMatchObject({ warning: "ISSUED_LATE" });
     expect(
       query(
-        within(section).getByRole("link", { name: "Lỗi chữ ký: 1" }).getAttribute("href") ?? "",
+        within(section)
+          .getByRole("link", { name: /^Lỗi chữ ký\s*1$/ })
+          .getAttribute("href") ?? "",
       ),
     ).toEqual({ warning: "SIGNATURE_INVALID" });
+  });
+
+  it("who may not open receipts or invoices reads the figures without a link to a refusal", async () => {
+    mockFinanceApi(FINANCE_READ, overviewRoutes);
+    renderScreen(<FinanceOverviewView />);
+    expect(await screen.findByRole("link", { name: /^Phải thu còn lại/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Chi thuê xe/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Đã thu trong kỳ/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Doanh thu theo HĐ điện tử/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Đã thu trong kỳ")).toBeInTheDocument();
+    const invoices = screen.getByRole("region", { name: "Hoá đơn điện tử" });
+    expect(within(invoices).getByText("Bị từ chối")).toBeInTheDocument();
+    expect(within(invoices).queryAllByRole("link")).toHaveLength(0);
   });
 
   it("khối Doanh số chỉ có khi có reporting-reports:READ; thiếu thì không gọi BE", async () => {
@@ -603,15 +631,16 @@ describe("Thanh toán theo hợp đồng", () => {
     }),
   };
 
-  it("bốn ô: giá trị · đã thanh toán · còn nợ (kèm quá hạn đầy đủ) · chưa đến hạn; gọi BE theo kỳ", async () => {
+  it("bốn ô: giá trị · đã thanh toán · còn nợ (kèm quá hạn đầy đủ) · chưa quá hạn, chỉ là con số; gọi BE theo kỳ", async () => {
     const api = mockFinanceApi(FINANCE_READ, routes);
     renderScreen(<ContractPaymentsView />);
-    const owed = await screen.findByRole("link", { name: /^Còn nợ/ });
-    expect(owed).toHaveTextContent("46 triệu");
-    expect(owed).toHaveTextContent(/Quá hạn 7\.570\.800\s?₫/);
-    expect(screen.getByRole("link", { name: /^Giá trị HĐ đã ký/ })).toHaveTextContent("69 triệu");
-    expect(screen.getByRole("link", { name: /^Đã thanh toán/ })).toHaveTextContent("23 triệu");
-    expect(screen.getByRole("link", { name: /^Chưa đến hạn/ })).toHaveTextContent("38,4 triệu");
+    const tiles = await screen.findByRole("region", { name: "Thanh toán theo hợp đồng" });
+    expect(tiles).toHaveTextContent(/Giá trị HĐ đã ký\s*69 triệu/);
+    expect(tiles).toHaveTextContent(/Đã thanh toán\s*23 triệu/);
+    expect(tiles).toHaveTextContent(/Còn nợ\s*46 triệu/);
+    expect(tiles).toHaveTextContent(/Quá hạn 7\.570\.800\s?₫/);
+    expect(tiles).toHaveTextContent(/Chưa quá hạn\s*38,4 triệu/);
+    expect(within(tiles).queryAllByRole("link")).toHaveLength(0);
     expect(api.calls("/reports/finance/contracts")[0]).toMatchObject({
       from: MONTH_START,
       to: TODAY,
@@ -628,6 +657,17 @@ describe("Thanh toán theo hợp đồng", () => {
     await userEvent.click(within(row).getByText(/46\.000\.000/));
     expect(nav.push).toHaveBeenCalledWith(
       "/admin/reports/finance/installments?set=OPEN&contractId=k-1",
+    );
+  });
+
+  it("đổi kỳ → về trang 1: kỳ mới có thể không có trang đang xem", async () => {
+    const api = mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<ContractPaymentsView />, "?page=3");
+    await screen.findByText("HD-2026-0412");
+    expect(api.calls("/reports/finance/contracts")[0]).toMatchObject({ page: "2" });
+    await userEvent.click(screen.getByRole("radio", { name: "Quý này" }));
+    await waitFor(() =>
+      expect(api.calls("/reports/finance/contracts").at(-1)).toMatchObject({ page: "0" }),
     );
   });
 
@@ -698,28 +738,32 @@ describe("Danh sách đợt đứng sau một con số", () => {
   });
 });
 
-describe("Chi trả — thuê xe", () => {
+describe("Chi thuê xe", () => {
+  const TRIP = {
+    loadId: "l-1",
+    code: "LD-20261201-0001",
+    dispatchedAt: "2026-12-01T03:10:00Z",
+    vehiclePlate: "51C-482.17",
+    driverName: "Nguyễn Văn Hậu",
+    price: 1_850_000,
+    result: "DELIVERY_FAILED",
+    orders: [{ orderId: "o-1", orderNumber: "SO-1", customerId: "c-1", customerName: "Khách A" }],
+  };
+  const routes = {
+    "/reports/finance/vehicle-costs": () => ({
+      rows: bePageOf([
+        TRIP,
+        // One of our own vehicles: the BE leaves the price out
+        { ...TRIP, loadId: "l-2", code: "LD-20261202-0001", price: undefined, orders: [] },
+      ]),
+      totals: { amount: 1_850_000, trips: 2 },
+    }),
+  };
+  const PERIOD = "?from=2026-12-01&to=2026-12-05";
+
   it("danh sách chuyến theo kỳ trên URL, giá thuê đầy đủ, bấm dòng → chuyến xe", async () => {
-    const api = mockFinanceApi(FINANCE_READ, {
-      "/reports/finance/vehicle-costs": () => ({
-        rows: bePageOf([
-          {
-            loadId: "l-1",
-            code: "LD-20261201-0001",
-            dispatchedAt: "2026-12-01T03:10:00Z",
-            vehiclePlate: "51C-482.17",
-            driverName: "Nguyễn Văn Hậu",
-            price: 1_850_000,
-            result: "DELIVERY_FAILED",
-            orders: [
-              { orderId: "o-1", orderNumber: "SO-1", customerId: "c-1", customerName: "Khách A" },
-            ],
-          },
-        ]),
-        totals: { amount: 1_850_000, trips: 1 },
-      }),
-    });
-    renderScreen(<VehicleCostDrillList />, "?from=2026-12-01&to=2026-12-05");
+    const api = mockFinanceApi([...FINANCE_READ, SHIPMENT_PERMISSIONS.viewPage], routes);
+    renderScreen(<VehicleCostDrillList />, PERIOD);
     const row = (await screen.findByText("LD-20261201-0001")).closest("tr") as HTMLElement;
     expect(api.calls("/reports/finance/vehicle-costs")[0]).toMatchObject({
       from: "2026-12-01",
@@ -727,8 +771,41 @@ describe("Chi trả — thuê xe", () => {
     });
     expect(within(row).getByText(/1\.850\.000\s?₫/)).toBeInTheDocument();
     expect(within(row).getByText("Giao thất bại")).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "LD-20261201-0001" })).toHaveAttribute(
+      "href",
+      "/admin/loads/l-1",
+    );
     await userEvent.click(within(row).getByText("51C-482.17"));
     expect(nav.push).toHaveBeenCalledWith("/admin/loads/l-1");
+  });
+
+  it("chuyến không có giá thuê: nói rõ, không giả 0 ₫, và cả danh sách vẫn mở được", async () => {
+    mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<VehicleCostDrillList />, PERIOD);
+    const row = (await screen.findByText("LD-20261202-0001")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Không có giá thuê")).toBeInTheDocument();
+    expect(within(row).queryByText(/₫/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Tổng không gồm chuyến không có giá thuê/)).toBeInTheDocument();
+  });
+
+  it("Kế toán không mở được chuyến xe: mã là chữ thường, bấm dòng không dẫn đi đâu", async () => {
+    mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<VehicleCostDrillList />, PERIOD);
+    const row = (await screen.findByText("LD-20261201-0001")).closest("tr") as HTMLElement;
+    expect(within(row).queryByRole("link", { name: "LD-20261201-0001" })).not.toBeInTheDocument();
+    await userEvent.click(within(row).getByText("51C-482.17"));
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("kỳ chọn được ngay trên trang: không có gì trên URL → Tháng này", async () => {
+    const api = mockFinanceApi(FINANCE_READ, routes);
+    renderScreen(<VehicleCostDrillList />);
+    await screen.findByText("LD-20261201-0001");
+    expect(screen.getByRole("radio", { name: "Tháng này" })).toBeChecked();
+    expect(api.calls("/reports/finance/vehicle-costs")[0]).toMatchObject({
+      from: MONTH_START,
+      to: TODAY,
+    });
   });
 });
 

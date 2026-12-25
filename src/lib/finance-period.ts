@@ -63,7 +63,7 @@ const isPreset = (value: string | null): value is FinancePeriodPreset =>
 
 /**
  * Giá trị trên URL (`period`, `from`, `to`) → kỳ đang dùng. Không có gì → Tháng này (mặc định đã duyệt). Có `from` / `to`
- * mà không có `period` → Tuỳ chọn (link chia sẻ từ danh sách drill-down chỉ mang ngày). `period=custom` thiếu ngày →
+ * mà không có `period` → Tuỳ chọn (link từ danh sách drill-down, link cũ của báo cáo chỉ mang ngày). `period=custom` thiếu ngày →
  * lỗi "ngày không hợp lệ" thay vì lặng lẽ đổi sang kỳ khác.
  */
 export function resolveFinancePeriod(
@@ -74,7 +74,9 @@ export function resolveFinancePeriod(
 ): FinancePeriod {
   const preset: FinancePeriodPreset = isPreset(period) ? period : from || to ? "custom" : "month";
   if (preset !== "custom") return { preset, range: presetPeriodRange(preset, today), error: null };
-  const range = { from: from ?? "", to: to ?? "" };
+  // Before 25/12 two reports wrote each end alone: such a link keeps its day, the other end is the default period's
+  const other = period === null ? presetPeriodRange("month", today) : { from: "", to: "" };
+  const range = { from: from || other.from, to: to || other.to };
   return { preset, range, error: validateRange(range) };
 }
 

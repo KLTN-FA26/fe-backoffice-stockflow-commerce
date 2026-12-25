@@ -2,10 +2,12 @@
 
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
+import { useFinancePeriod } from "@/hooks/use-finance-period";
 
 import { useCan } from "@/lib/auth/components/Can";
 import { formatMoney } from "@/lib/format/money";
 
+import { PeriodFilter } from "@/components/backoffice/PeriodFilter";
 import { MoneyStat } from "@/components/shared/MoneyStat";
 import { Skeleton } from "@/components/shared/Skeleton";
 
@@ -18,9 +20,7 @@ import {
 } from "../../finance-selectors";
 
 import { LoadFailed } from "./FinanceCard";
-import { PeriodFilter } from "./PeriodFilter";
 import { UrgentToday } from "./UrgentToday";
-import { useFinancePeriod } from "./useFinancePeriod";
 
 import type { DateRange } from "@/lib/date-range";
 import type { FinanceOverview } from "../../types";

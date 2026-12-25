@@ -104,7 +104,8 @@ export const vehicleCostRowDto = z.object({
   vehiclePlate: z.string().nullish(),
   driverName: z.string().nullish(),
   driverPhone: z.string().nullish(),
-  price: money,
+  /** The BE leaves it out for a trip without a recorded price (`VehicleCosts.Trip.price`): one of our own vehicles. */
+  price: money.nullish(),
   result: z.string(),
   orders: z.array(
     z.object({

@@ -4,13 +4,15 @@ import { useRef, useState } from "react";
 
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
 import { BANK_LEDGER_PERMISSIONS } from "@/constants/permissions";
+import { useFinancePeriod } from "@/hooks/use-finance-period";
 
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { PeriodFilter } from "@/components/backoffice/PeriodFilter";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { LoadFailed, PeriodFilter, periodErrorText, useFinancePeriod } from "@/features/reporting";
+import { LoadFailed } from "@/features/reporting";
 
 import { useBankLedger } from "../queries";
 
@@ -53,7 +55,6 @@ function BankLedgerContent() {
     showRows();
   };
   const ledger = query.data;
-  const periodError = periodErrorText(period.period.error);
 
   if (!canRead) return <LoadErrorState error={null} kind="no-read" copy={COPY} />;
   return (
@@ -62,7 +63,6 @@ function BankLedgerContent() {
       <PeriodFilter state={period} />
       {range && query.isPending && <Skeleton className="h-[160px] w-full" aria-busy="true" />}
       {range && query.isError && <LoadFailed onRetry={() => void query.refetch()} />}
-      {!range && periodError && <p className="text-ink-secondary text-sm">{L.period.invalid}</p>}
       {range && ledger && (
         <>
           <LedgerHeader

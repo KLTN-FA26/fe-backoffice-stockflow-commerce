@@ -1,16 +1,13 @@
 /**
- * Báo cáo biên — hàm thuần: kỳ từ URL, tham số gửi BE, vùng giá thấp nhất của một dòng, lựa chọn của bộ lọc.
+ * Báo cáo biên — hàm thuần: tham số gửi BE, vùng giá thấp nhất của một dòng, lựa chọn của bộ lọc.
  */
 
 import { ADMIN_ROUTES } from "@/constants";
-import { REPORTING_LIMITS } from "@/constants/reporting";
-import { presetRange, validateRange } from "@/lib/date-range";
 import { formatRatePercent } from "@/lib/format/number";
 
 import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
 import { PRICE_ZONES } from "@/constants/quote-costing";
 
-import type { DateRange, RangeError } from "@/lib/date-range";
 import type { MarginReportBasis, PriceZone } from "@/constants/quote-costing";
 import type { MarginRow, MarginSummary } from "./types";
 
@@ -24,24 +21,6 @@ export interface MarginFilter {
   printProductTypeId?: string | undefined;
   zone?: PriceZone | undefined;
   belowCostOnly?: boolean | undefined;
-}
-
-/**
- * Kỳ đang xem: ngày trên URL, thiếu thì 30 ngày gần nhất giờ Việt Nam (mặc định của BE `ReportPeriod`). Khoảng sai / quá
- * 366 ngày trả lỗi để màn báo và không gọi BE (BE trả 400 VALIDATION_FAILED).
- */
-export function resolvePeriod(
-  from: string | null,
-  to: string | null,
-  today?: string,
-): { range: DateRange; error: RangeError | null } {
-  const fallback = presetRange(REPORTING_LIMITS.defaultRangeDays, today);
-  const range = { from: from || fallback.from, to: to || fallback.to };
-  return { range, error: validateRange(range) };
-}
-
-export function periodErrorText(error: RangeError): string {
-  return error === "tooLong" ? L.range.tooLong(REPORTING_LIMITS.maxRangeDays) : L.range[error];
 }
 
 /** Tham số query, bỏ ô trống. `basis` chỉ gửi cho `/summary` (danh sách và xuất file có basis trong đường dẫn). */

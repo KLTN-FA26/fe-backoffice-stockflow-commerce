@@ -10,11 +10,8 @@ export { FinanceHomeBlocks } from "./components/finance/FinanceHomeBlocks";
 export { FinanceOverviewView } from "./components/finance/FinanceOverviewView";
 export { InstallmentDrillList } from "./components/finance/InstallmentDrillList";
 export { VehicleCostDrillList } from "./components/finance/VehicleCostDrillList";
-/** Phần dùng chung của các màn tài chính (kỳ trên URL, ô số tiền bấm được, số tiền đầy đủ, báo lỗi tải) — Sổ dòng tiền dùng lại. */
+/** Phần dùng chung của các màn tài chính (số tiền đầy đủ, báo lỗi tải) — Sổ dòng tiền dùng lại. */
 export { LoadFailed } from "./components/finance/FinanceCard";
 export { FullMoney, MONO } from "./components/finance/finance-shared";
-export { PeriodFilter, periodErrorText } from "./components/finance/PeriodFilter";
-export { useFinancePeriod } from "./components/finance/useFinancePeriod";
 export { useFinanceOverview } from "./finance-queries";
 export { installmentsHref, salesReportHref } from "./finance-selectors";
-export type { FinancePeriodState } from "./components/finance/useFinancePeriod";

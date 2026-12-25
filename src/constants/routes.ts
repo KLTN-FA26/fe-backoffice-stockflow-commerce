@@ -441,7 +441,7 @@ export const ADMIN_ROUTES = {
     finance: `${ADMIN_BASE}/reports/finance`,
     /** Danh sách đợt đứng sau một con số của màn tài chính (`?set=&customerId=&contractId=`). */
     financeInstallments: `${ADMIN_BASE}/reports/finance/installments`,
-    /** Chi trả (thuê xe): các chuyến đã bàn giao trong kỳ (`?from=&to=`). */
+    /** Chi thuê xe: các chuyến đã bàn giao trong kỳ (`?from=&to=`). */
     financeVehicleCosts: `${ADMIN_BASE}/reports/finance/vehicle-costs`,
     /** Thanh toán theo hợp đồng: hợp đồng ký trong kỳ, đã thanh toán / còn nợ. */
     contractPayments: `${ADMIN_BASE}/reports/contract-payments`,
