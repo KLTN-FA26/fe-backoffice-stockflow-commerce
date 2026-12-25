@@ -106,7 +106,7 @@ export const PAYMENT_ROUTES = {
   /** Công nợ MỘT khách: hạn mức, tuổi nợ 5 nhóm, đợt chưa thu, tiền đã thu kèm dữ liệu SePay. */
   receivablesOf: (customerId: string) =>
     `${PAYMENT_BASE}/receivables/${encodeURIComponent(customerId)}`,
-  /** D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay (chỉ đọc). */
+  /** D58 §2.L: redelivery fees cancelled after the customer paid them: Accounting give them back and record it. */
   redeliveryRefunds: `${PAYMENT_BASE}/redelivery-refunds`,
   /** HOP-DONG-API-L6 §D: quyết định giao lại do lỗi khách chờ Kế toán nhập phí. */
   redeliveryFees: `${PAYMENT_BASE}/redelivery-fees`,

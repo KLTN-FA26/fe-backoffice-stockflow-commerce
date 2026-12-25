@@ -12,11 +12,13 @@ import type { PermissionCode } from "@/lib/auth/me-permissions";
  */
 export function CustomerMoneyTab({
   customerId,
+  customerName,
   can,
   parts,
   slots,
 }: {
   customerId: string;
+  customerName: string;
   can: (permission: PermissionCode) => boolean;
   parts: CustomerParts;
   slots: CustomerSlots;
@@ -30,7 +32,9 @@ export function CustomerMoneyTab({
         canApprove={can(CREDIT_PROFILE_PERMISSIONS.approve)}
       />
       {parts.credits && slots.credits?.(customerId)}
-      {parts.paymentSchedule && <PaymentScheduleCard customerId={customerId} />}
+      {parts.paymentSchedule && (
+        <PaymentScheduleCard customerId={customerId} customerName={customerName} />
+      )}
     </div>
   );
 }

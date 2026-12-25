@@ -144,11 +144,11 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
   it("records an amount, date and outgoing statement reference — amount prefilled with what is left", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByLabelText(/Số tiền đã hoàn/)).toHaveValue("12.000.000");
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313987654");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const [url, body] = api.post.mock.calls[0]!;
     expect(url).toBe("/refunds/orders/ord-15/records");
@@ -158,13 +158,13 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
   it("BR-14: more than what is left to refund is refused inline", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     const amount = dialog.getByLabelText(/Số tiền đã hoàn/);
     await userEvent.clear(amount);
     await userEvent.type(amount, "12000001");
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT1");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     expect(await dialog.findByText("Không vượt số còn phải hoàn")).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -177,10 +177,10 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
       }),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313987654");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     expect(
       await dialog.findByText("Mã tham chiếu sao kê này đã được ghi cho một lần hoàn khác."),
     ).toBeInTheDocument();
@@ -199,10 +199,10 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
       }),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313987654");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     expect(await dialog.findByText("Đơn SO-15 còn 5.000.000 chưa hoàn.")).toBeInTheDocument();
   });
 
@@ -235,7 +235,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     mockPaymentApi(SALES_GRANTS, routes(undefined, detail({ records: [record] })));
     const view = renderPaymentScreen(<RefundDetail orderId="ord-15" />);
     await screen.findByText("FT26313987654");
-    expect(screen.queryByRole("button", { name: "Ghi nhận đã hoàn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ghi đã hoàn" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Huỷ ghi nhận" })).not.toBeInTheDocument();
     view.unmount();
     mockPaymentApi(
@@ -244,7 +244,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
     await screen.findByText("Huỷ đơn");
-    expect(screen.queryByRole("button", { name: "Ghi nhận đã hoàn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ghi đã hoàn" })).not.toBeInTheDocument();
   });
 });
 

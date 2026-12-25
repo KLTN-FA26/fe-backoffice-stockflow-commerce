@@ -7,6 +7,7 @@ import {
   DELIVERY_FAILURE_ERROR_MESSAGES,
   FAILURE_CASE_LABELS,
   LOST_SHIPMENT_CLOSURE_LABELS,
+  REDELIVERY_REFUND_LABELS,
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
@@ -48,24 +49,40 @@ export const LOST_CLOSURE_STALE_CODES: readonly string[] = [
   "ORDER_SHIPMENT_NOT_LOST_CLOSABLE",
 ];
 
-export type DeliveryFailureCommand = "decide" | "withdraw" | "lost-closure";
+/** The BE takes the whole amount owed or nothing: a refused amount means someone else has just recorded it. */
+const amountRefused = (error: ApiError) =>
+  error.code === "VALIDATION_FAILED" && error.fieldErrors?.amount !== undefined;
+
+export const isStaleFeeRefund = (error: ApiError): boolean =>
+  amountRefused(error) || DELIVERY_FAILURE_STALE_CODES.includes(error.code);
+
+export type DeliveryFailureCommand = "decide" | "withdraw" | "lost-closure" | "fee-refund";
 
 const TITLES: Readonly<Record<DeliveryFailureCommand, string>> = {
   decide: FAILURE_CASE_LABELS.dialog.failedTitle,
   withdraw: FAILURE_CASE_LABELS.withdraw.failedTitle,
   "lost-closure": LOST_SHIPMENT_CLOSURE_LABELS.failedTitle,
+  "fee-refund": REDELIVERY_REFUND_LABELS.failedTitle,
 };
 
 const VERBS: Readonly<Record<DeliveryFailureCommand, string>> = {
   decide: "ghi quyết định",
   withdraw: "rút quyết định",
   "lost-closure": "đóng phần thất lạc",
+  "fee-refund": "ghi hoàn tiền",
 };
 
 const VALIDATION_DETAIL: Readonly<Record<DeliveryFailureCommand, string>> = {
   decide: "Kiểm tra lại các ô đã nhập.",
   withdraw: FAILURE_CASE_LABELS.validation.reasonRequired,
   "lost-closure": "Kiểm tra lại ghi chú và tệp xác nhận đã đính kèm.",
+  "fee-refund": REDELIVERY_REFUND_LABELS.validation.checkFields,
+};
+
+/** 403 of the commands with a right of their own: say which. The others share the sentence of a decision. */
+const FORBIDDEN_DETAIL: Readonly<Partial<Record<DeliveryFailureCommand, string>>> = {
+  "lost-closure": LOST_SHIPMENT_CLOSURE_LABELS.forbidden,
+  "fee-refund": REDELIVERY_REFUND_LABELS.forbidden,
 };
 
 export function deliveryFailureErrorView(
@@ -77,15 +94,15 @@ export function deliveryFailureErrorView(
   if (isDeliveryFailureErrorCode(error.code)) {
     return { title, detail: DELIVERY_FAILURE_ERROR_MESSAGES[error.code], traceId };
   }
+  if (command === "fee-refund" && amountRefused(error)) {
+    return { title, detail: REDELIVERY_REFUND_LABELS.amountChanged, traceId };
+  }
   if (error.code === "VALIDATION_FAILED") {
     return { title, detail: VALIDATION_DETAIL[command], traceId };
   }
   if (error.code === "FORBIDDEN") {
-    // Q-12: lệnh cần APPROVE riêng — nói rõ quyền nào thay vì câu 403 chung
-    if (command === "lost-closure") {
-      return { title, detail: LOST_SHIPMENT_CLOSURE_LABELS.forbidden, traceId };
-    }
-    return { title, detail: FAILURE_CASE_LABELS.dialog.forbidden, traceId };
+    const detail = FORBIDDEN_DETAIL[command] ?? FAILURE_CASE_LABELS.dialog.forbidden;
+    return { title, detail, traceId };
   }
   return commonErrorView(error, title, VERBS[command]) ?? fallback(error, title, VERBS[command]);
 }
@@ -116,6 +133,13 @@ export const LOST_CLOSURE_FIELD_ERRORS = {
     message: LOST_SHIPMENT_CLOSURE_LABELS.evidenceRequired,
   },
 } as const satisfies ServerFieldMap<"note" | "evidenceUploadId">;
+
+/** BE `FeeRefund` → ô form. */
+export const FEE_REFUND_FIELD_ERRORS = {
+  refundedOn: { field: "refundedOn", message: REDELIVERY_REFUND_LABELS.validation.dayInvalid },
+  reference: { field: "reference", message: REDELIVERY_REFUND_LABELS.validation.referenceRequired },
+  note: { field: "note", message: REDELIVERY_REFUND_LABELS.validation.noteTooLong },
+} as const satisfies ServerFieldMap<"refundedOn" | "reference" | "note">;
 
 /**
  * Lỗi xin đường tải tệp xác nhận thất lạc → câu Việt. Quyền và "lô không còn đóng được" nói theo lệnh này; còn lại (loại

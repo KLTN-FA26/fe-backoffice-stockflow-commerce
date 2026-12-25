@@ -120,7 +120,7 @@ const PAYMENT_SCHEDULE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   // 18 BR-03: đợt trả sau giao cần khách có hạn mức công nợ
   PAYMENT_SCHEDULE_NEEDS_CREDIT:
     "Khách chưa có hạn mức công nợ nên chưa đặt được đợt trả sau giao hàng. Đề nghị cấp hạn mức trước, hoặc bỏ đợt sau giao.",
-  OPTIMISTIC_LOCK: "Lịch thanh toán vừa được người khác sửa, đã tải lại. Xem bản mới rồi lưu lại.",
+  OPTIMISTIC_LOCK: "Lịch thanh toán vừa được người khác sửa, đã tải lại. Xem bản mới rồi làm lại.",
   VALIDATION_FAILED: "Lịch thanh toán chưa hợp lệ, kiểm tra lại các đợt.",
 };
 

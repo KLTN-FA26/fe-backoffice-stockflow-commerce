@@ -324,7 +324,7 @@ export const PAYMENT_LABELS = {
     settlements: "Các lần tính",
     records: "Các lần ghi nhận đã hoàn",
     noRecords: "Chưa ghi nhận lần hoàn nào.",
-    recordAction: "Ghi nhận đã hoàn",
+    recordAction: "Ghi đã hoàn",
     moreActions: "Thao tác khác với hoàn tiền",
     voidAction: "Huỷ ghi nhận",
     outsideNote: "Chuyển khoản hoàn làm ngoài hệ thống; ở đây chỉ ghi nhận sau khi đã chuyển.",
@@ -354,7 +354,7 @@ export const PAYMENT_LABELS = {
     voidInfo: "Lý do huỷ",
   },
   recordRefundDialog: {
-    title: "Ghi nhận đã hoàn tiền",
+    title: (order: string) => `Ghi đã hoàn · ${order}`,
     description:
       "Nhập sau khi đã chuyển khoản hoàn cho khách. Số tiền không vượt số còn phải hoàn.",
     amount: "Số tiền đã hoàn",
@@ -362,12 +362,12 @@ export const PAYMENT_LABELS = {
     reference: "Mã tham chiếu sao kê (chiều chi)",
     referencePlaceholder: "Ví dụ: FT26313123456",
     note: "Ghi chú (không bắt buộc)",
-    submit: "Ghi nhận đã hoàn",
+    submit: "Ghi đã hoàn",
     /** BO-UX-41: người nhận tiền hoàn. */
-    payee: "Người nhận tiền hoàn",
     customer: "Khách hàng",
     bankAccount: "Tài khoản nhận",
     noBankAccount: "Chưa có tài khoản ngân hàng trong thông tin pháp lý của khách.",
+    payeeFailed: "Không tải được tài khoản của khách.",
   },
   voidRefundDialog: {
     title: "Huỷ ghi nhận hoàn tiền?",

@@ -151,6 +151,7 @@ describe("đăng ký route — mỗi METHOD + PATH đúng một chủ", () => {
     "GET /orders/delivery-failures/fees-pending",
     "GET /orders/address-changes/surcharges-pending",
     "POST /orders/:id/delivery-failures/:caseId/decisions/:decisionId/fee",
+    "POST /orders/:id/delivery-failures/:caseId/redelivery-fee-refunds",
     "POST /orders/:id/address-changes/:changeId/surcharge",
     "GET /orders/shortfall-cards",
     "GET /orders/:id/shortfall-cards",

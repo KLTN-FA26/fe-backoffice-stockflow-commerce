@@ -119,8 +119,8 @@ function RefundDetailContent({ orderId }: { orderId: string }) {
   const debtOf = can(RECEIVABLES_REPORT_PERMISSIONS.viewPage) && refund.records?.[0]?.customerId;
 
   return (
-    // Cùng kiểu đầu trang với phiếu thu (backoffice-erp-ui mục 10–11): số đơn lớn, tình trạng hoàn ngay dưới, "Ghi nhận đã
-    // hoàn" bên phải, khung hồ sơ, rồi các lần tính và ghi nhận. Không nút quay lại — breadcrumb.
+    // Cùng kiểu đầu trang với phiếu thu (backoffice-erp-ui mục 10–11): số đơn lớn, tình trạng hoàn ngay dưới, "Ghi đã hoàn"
+    // bên phải, khung hồ sơ, rồi các lần tính và ghi nhận. Không nút quay lại — breadcrumb.
     <div className="surface-soft surface-compact">
       <ObjectHeader
         name={refund.orderNumber}

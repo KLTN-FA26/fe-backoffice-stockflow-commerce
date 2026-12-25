@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 
-import { OrderListPageSkeleton, RedeliveryRefundList } from "@/features/order";
+import { OrderListPageSkeleton } from "@/features/order";
+import { RedeliveryRefundPage } from "@/components/backoffice/RedeliveryRefundPage";
 
-/** Phí giao lại phải hoàn tay (D58 §2.L) — quyền `sales-orders:READ` do `RedeliveryRefundList` kiểm. */
+/** Phí giao lại phải hoàn (D58 §2.L): `RedeliveryRefundList` kiểm quyền xem và quyền ghi. */
 export default function RedeliveryRefundsPage() {
   return (
     <Suspense fallback={<OrderListPageSkeleton />}>
-      <RedeliveryRefundList />
+      <RedeliveryRefundPage />
     </Suspense>
   );
 }

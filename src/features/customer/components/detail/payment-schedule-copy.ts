@@ -24,6 +24,13 @@ export const PAYMENT_SCHEDULE_COPY = {
   edit: "Sửa lịch",
   create: "Đặt lịch riêng",
   approve: "Duyệt",
+  /** Asked once more before the approval: there is no command to take it back. */
+  approval: {
+    title: "Duyệt lịch thanh toán",
+    description: "Hợp đồng mới của khách sẽ theo lịch này.",
+    customer: "Khách hàng",
+    terms: "Điều khoản",
+  },
   /** Nhãn nút lưu theo quyền: không có quyền duyệt → bản lưu là đề xuất chờ Kế toán (KE-HOACH §0 Q4). */
   saveProposal: "Lưu đề xuất",
   saveAndApprove: "Lưu và duyệt",

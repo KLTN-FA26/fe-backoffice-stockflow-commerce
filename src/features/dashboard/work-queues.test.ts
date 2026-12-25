@@ -40,6 +40,7 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "plate-sets-expiring": { expiring: "30" },
   // HOP-DONG-API-L6 D, E: danh sách chờ Kế toán nhập phí không phân trang, tự tải `limit` của nó — link không mang tham số
   "redelivery-fees-pending": {},
+  "redelivery-refunds-owed": {},
   "address-surcharges-pending": {},
 };
 

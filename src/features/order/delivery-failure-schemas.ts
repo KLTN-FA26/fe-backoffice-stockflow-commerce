@@ -108,7 +108,7 @@ export const deliveryFailureCaseSchema = z
     redeliveryFeeTotal: money,
     redeliveryFeeState,
     redeliveryFeeCancelledAt: z.string().nullish(),
-    redeliveryFeeRefundOwed: money, // 0 nếu không; không giảm sau khi Kế toán hoàn (§6.13)
+    redeliveryFeeRefundOwed: money, // 0 nếu không, hoặc Kế toán đã ghi hoàn
     failedTripFee: money,
     feeInstallmentId: z.string().nullish(),
     terminationBasis,

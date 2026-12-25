@@ -72,7 +72,7 @@ export function useOrderDeliveryFailures(orderId: string, options: { enabled?: b
   });
 }
 
-/** Ca có phí giao lại phải hoàn tay (§2.L) — màn Kế toán, chỉ đọc. */
+/** Ca có phí giao lại phải hoàn (§2.L) — màn của Kế toán. */
 export function useRedeliveryRefundsOwed(limit: number) {
   return useQuery<DeliveryFailureCase[], ApiError>({
     queryKey: deliveryFailureKeys.refundsOwed(limit),

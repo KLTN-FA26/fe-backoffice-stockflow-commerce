@@ -78,7 +78,7 @@ function renderCard(
   extra: PermissionCode[] = GRANTS[role] ?? [],
 ) {
   const api = mockApi(role, routes, { extra });
-  renderScreen(<PaymentScheduleCard customerId={CUSTOMER} />, role);
+  renderScreen(<PaymentScheduleCard customerId={CUSTOMER} customerName="Công ty An" />, role);
   return api;
 }
 
@@ -149,6 +149,11 @@ describe("Thẻ lịch thanh toán — xem (S-1)", () => {
 async function openDialog() {
   await userEvent.click(await screen.findByRole("button", { name: "Sửa lịch" }));
   return screen.findByRole("dialog");
+}
+
+async function askApproval() {
+  await userEvent.click(await screen.findByRole("button", { name: "Duyệt" }));
+  return screen.findByRole("dialog", { name: "Duyệt lịch thanh toán" });
 }
 
 describe("Thẻ lịch thanh toán — đề xuất / duyệt (S-2, S-2b)", () => {
@@ -233,19 +238,74 @@ describe("Thẻ lịch thanh toán — đề xuất / duyệt (S-2, S-2b)", () =
       );
   });
 
-  it("Kế toán: 'Lưu và duyệt' trong hộp thoại; 'Duyệt' gửi expectedVersion khi lịch đang chờ", async () => {
-    const api = renderCard("ACCOUNTANT", {
-      get: { [PATH]: () => configured },
-      post: {
-        [`${PATH}/approval`]: () => ({ ...configured, awaitingApproval: false, version: 5 }),
-      },
-    });
-    await userEvent.click(await screen.findByRole("button", { name: "Duyệt" }));
-    await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(`${PATH}/approval`, { expectedVersion: 4 }),
-    );
+  it("Kế toán: 'Lưu và duyệt' trong hộp thoại sửa", async () => {
+    renderCard("ACCOUNTANT");
     const dialog = await openDialog();
     expect(within(dialog).getByRole("button", { name: "Lưu và duyệt" })).toBeInTheDocument();
+  });
+
+  it("Kế toán bấm 'Duyệt' → hộp nhắc lại khách nào, được trả sau bao nhiêu; xác nhận mới gửi", async () => {
+    let schedule: Record<string, unknown> = configured;
+    const api = renderCard("ACCOUNTANT", {
+      get: { [PATH]: () => schedule },
+      post: {
+        [`${PATH}/approval`]: () => {
+          schedule = { ...configured, awaitingApproval: false, version: 5 };
+          return schedule;
+        },
+      },
+    });
+    const dialog = await askApproval();
+    expect(within(dialog).getByText("Công ty An")).toBeInTheDocument();
+    expect(within(dialog).getByText("Trả sau giao 30%, hạn 30 ngày")).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duyệt" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith(`${PATH}/approval`, { expectedVersion: 4 });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull());
+  });
+
+  it("'Quay lại' ở hộp duyệt → không gửi gì, lịch vẫn chờ", async () => {
+    const api = renderCard("ACCOUNTANT", { get: { [PATH]: () => configured }, post: {} });
+    const dialog = await askApproval();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Quay lại" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Duyệt" })).toBeInTheDocument();
+  });
+
+  it("BE từ chối vì khách chưa có hạn mức → lý do nằm trong hộp, bấm lại được", async () => {
+    renderCard("ACCOUNTANT", {
+      get: { [PATH]: () => configured },
+      post: {
+        [`${PATH}/approval`]: () => {
+          throw apiError(409, "PAYMENT_SCHEDULE_NEEDS_CREDIT");
+        },
+      },
+    });
+    const dialog = await askApproval();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duyệt" }));
+    expect(await within(dialog).findByText(/chưa có hạn mức công nợ/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeEnabled();
+  });
+
+  it("người khác vừa duyệt trước → hộp đóng, lý do đọc được trên thẻ", async () => {
+    let schedule: Record<string, unknown> = configured;
+    renderCard("ACCOUNTANT", {
+      get: { [PATH]: () => schedule },
+      post: {
+        [`${PATH}/approval`]: () => {
+          schedule = { ...configured, awaitingApproval: false, version: 5 };
+          throw apiError(409, "OPTIMISTIC_LOCK");
+        },
+      },
+    });
+    const dialog = await askApproval();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duyệt" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText(/vừa được người khác sửa, đã tải lại/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull();
   });
 
   it("Kế toán: lịch không chờ duyệt → không có nút 'Duyệt'", async () => {

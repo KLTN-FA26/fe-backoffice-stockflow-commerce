@@ -23,14 +23,14 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
   filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
   redelivery: {
     title: "Phí giao lại chờ nhập",
-    dialogTitle: (order: string) => `Phí giao lại — ${order}`,
+    dialogTitle: (order: string) => `Phí giao lại · ${order}`,
     columns: {
       order: "Đơn hàng",
       customer: "Khách hàng",
       shipment: "Lô giao",
       decision: "Quyết định",
       decidedAt: "Ghi lúc",
-      action: "",
+      action: "Thao tác",
     },
     empty: {
       title: "Không có phí giao lại chờ nhập",
@@ -39,13 +39,13 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
   },
   address: {
     title: "Phụ phí đổi địa chỉ chờ nhập",
-    dialogTitle: (order: string) => `Phụ phí đổi địa chỉ — ${order}`,
+    dialogTitle: (order: string) => `Phụ phí đổi địa chỉ · ${order}`,
     columns: {
       order: "Đơn hàng",
       change: "Địa chỉ mới",
       note: "Ghi chú",
       changedAt: "Đổi lúc",
-      action: "",
+      action: "Thao tác",
     },
     empty: {
       title: "Không có phụ phí chờ nhập",

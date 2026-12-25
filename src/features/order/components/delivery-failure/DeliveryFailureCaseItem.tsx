@@ -21,7 +21,7 @@ const L = DELIVERY_FAILURE_CASE_LABELS;
 
 /**
  * Một ca CŨ (D58, `legacy`) trong khối "Ca giao thất bại" — chỉ đọc (P7: lệnh D58 đã bỏ): phiếu (hoặc "Hàng đang về kho"),
- * trạng thái + huy hiệu, thông số, phí (kể cả phí giao lại phải hoàn tay — Kế toán xử lý ở màn hoàn phí), câu giải thích.
+ * trạng thái + huy hiệu, thông số, phí (kể cả phí giao lại phải hoàn, Kế toán ghi ở màn hoàn phí), câu giải thích.
  */
 export function DeliveryFailureCaseItem({
   failure,

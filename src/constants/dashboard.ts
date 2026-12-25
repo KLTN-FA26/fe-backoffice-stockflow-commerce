@@ -139,6 +139,7 @@ export const WORK_QUEUE_API = {
   plateSets: "/plate-sets",
   /** HOP-DONG-API-L6 §D, §E: phí do Kế toán nhập — danh sách không phân trang (`limit` ≤ 200), đếm số phần tử. */
   redeliveryFeesPending: "/orders/delivery-failures/fees-pending",
+  redeliveryRefundsOwed: "/orders/delivery-failures/refunds-owed",
   addressSurchargesPending: "/orders/address-changes/surcharges-pending",
 } as const;
 

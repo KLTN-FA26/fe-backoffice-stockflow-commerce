@@ -68,9 +68,10 @@ function countEverything(count: (path: string, params: URLSearchParams) => numbe
       const value = count(url.pathname, url.searchParams);
       if (url.pathname.endsWith("/delivery-failures/count")) return ok({ count: value });
       // P7: thẻ giao thiếu chờ thực hiện — danh sách không phân trang (đếm số phần tử)
-      // HOP-DONG-API-L6 D, E: phí chờ Kế toán nhập — danh sách không phân trang
+      // HOP-DONG-API-L6 D, E: phí chờ Kế toán nhập, phí giao lại phải hoàn — danh sách không phân trang
       if (
         url.pathname.endsWith("/fees-pending") ||
+        url.pathname.endsWith("/refunds-owed") ||
         url.pathname.endsWith("/surcharges-pending") ||
         url.pathname.endsWith("/shortfall-cards")
       )

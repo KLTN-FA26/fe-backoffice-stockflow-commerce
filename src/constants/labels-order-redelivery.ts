@@ -180,7 +180,7 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
   },
   feeInstallment: "Xem khoản thu",
   refundOwed: (amount: string) =>
-    `Khách đã trả ${amount} cho phí giao lại nay đã huỷ: Kế toán hoàn tay`,
+    `Khách đã trả ${amount} cho phí giao lại nay đã huỷ: chờ Kế toán hoàn`,
   termination: "Chấm dứt",
   terminationFee: (fee: string, bearer: string) => `Phí huỷ ${fee} · ${bearer} chịu`,
   redelivered: (when: string) => `Đã giao lại lúc ${when}`,
@@ -220,14 +220,14 @@ export const REDELIVERY_ERROR_MESSAGES = {
 } as const;
 
 /**
- * Kế toán: phí giao lại phải hoàn tay (D58 §2.L, BE `GET /orders/delivery-failures/refunds-owed`). Khoản `FAILED_TRIP_FEE`
- * bị huỷ sau khi khách đã trả → số đã trả vào `redeliveryFeeRefundOwed`; KHÔNG nằm trong khoản hoàn của đơn. BE chưa có
- * lệnh ghi "đã hoàn" (§6.13) — màn chỉ đọc.
+ * Accounting: redelivery fees to give back (D58 §2.L, BE `GET /orders/delivery-failures/refunds-owed`). A `FAILED_TRIP_FEE`
+ * item cancelled after the customer paid it leaves the amount in `redeliveryFeeRefundOwed`; it is NOT part of the order's
+ * refund. Recording it (`POST …/redelivery-fee-refunds`) takes the whole amount at once, and the case leaves the list.
  */
 export const REDELIVERY_REFUND_LABELS = {
   navLabel: "Phí giao lại phải hoàn",
-  title: "Phí giao lại phải hoàn tay",
-  note: "Chuyển hoàn ngoài hệ thống. Chuyển xong, ca vẫn nằm trong danh sách.",
+  title: "Phí giao lại phải hoàn",
+  note: "Chuyển khoản làm ngoài hệ thống, chuyển xong thì ghi vào đây.",
   search: "Tìm theo mã đơn, khách hoặc phiếu nhập hàng hoàn",
   columns: {
     order: "Đơn hàng",
@@ -237,13 +237,34 @@ export const REDELIVERY_REFUND_LABELS = {
     feeState: "Trạng thái phí",
     refundOwed: "Số phải hoàn",
     cancelledAt: "Huỷ phí lúc",
+    actions: "Thao tác",
   },
+  /** The field names are those of the refund of an order (`PAYMENT_LABELS.recordRefundDialog`): one act, one wording. */
+  dialog: {
+    description: "Nhập sau khi đã chuyển khoản cho khách. Ghi xong, khoản này rời danh sách.",
+    amount: "Số tiền hoàn",
+  },
+  success: (amount: string) => `Đã ghi hoàn ${amount}.`,
+  failedTitle: "Chưa ghi được khoản hoàn",
+  validation: {
+    dayRequired: "Chọn ngày chuyển",
+    dayNotFuture: "Ngày chuyển không được ở tương lai",
+    dayBeforeTrip: (day: string) => `Ngày chuyển không được trước ngày giao lại ${day}`,
+    dayInvalid: "Ngày chuyển phải từ ngày giao lại đến hôm nay",
+    referenceRequired: "Nhập mã tham chiếu sao kê",
+    referenceTooLong: "Mã tham chiếu tối đa 100 ký tự",
+    noteTooLong: "Ghi chú tối đa 1000 ký tự",
+    checkFields: "Kiểm tra lại các ô đã nhập.",
+  },
+  /** The BE takes the whole amount owed or nothing: another figure means someone has just recorded it. */
+  amountChanged: "Khoản này vừa được ghi hoàn hoặc đã đổi số tiền. Danh sách đã tải lại.",
+  forbidden: "Bạn không có quyền ghi hoàn tiền.",
   feeStates: { PENDING: "Chờ kết quả", CHARGED: "Đã thu", DROPPED: "Đã bỏ" },
   empty: {
     title: "Không có phí giao lại phải hoàn",
     description: "Sẽ có khi khoản phí giao lại khách đã trả bị huỷ.",
   },
-  noMatch: "Không có ca nào khớp từ khoá.",
+  noMatch: "Không có khoản nào khớp từ khoá.",
   caption: (count: number) => `Hiển thị ${count} / ${count}`,
   filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
   searchChip: "Tìm kiếm chính",

@@ -117,7 +117,7 @@ describe("Refund dialog — round 5 (BO-UX-41)", () => {
       })),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(await dialog.findByText("Công ty TNHH An Phát")).toBeInTheDocument();
     expect(dialog.getByText("MST 0312345678")).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe("Refund dialog — round 5 (BO-UX-41)", () => {
       routes(() => ({ companyName: "Công ty TNHH An Phát" })),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(
       await dialog.findByText(/Chưa có tài khoản ngân hàng trong thông tin pháp lý/),

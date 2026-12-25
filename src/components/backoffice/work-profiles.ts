@@ -226,7 +226,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     ],
     // Sale theo dõi sản xuất ở "Tiến độ đơn của khách"; trang "Đơn sản xuất" (tab Cần lập / Tiến độ / Tất cả) là của
     // Điều phối sản xuất — không vào menu Sale (lịch sản xuất cũ đã gộp vào đó, develop #348)
-    // Phí giao lại phải hoàn (D58 §2.L) là việc Kế toán hoàn tay — Sale theo dõi ở "Hoàn tiền"
+    // Phí giao lại phải hoàn (D58 §2.L) là việc của Kế toán — Sale theo dõi ở "Hoàn tiền"
     hidden: ["attributes", "production-orders", "production-sample-queue", "redelivery-refunds"],
   },
   "sales-lead": {

@@ -1,5 +1,5 @@
 /** Thẻ việc của hồ sơ Kế toán (HOP-DONG-API-1 §E2, KE-HOACH §4.3). */
-import { ADMIN_ROUTES, CREDIT_HOLD_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CREDIT_HOLD_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
 import {
   BANK_TRANSACTION_PERMISSIONS,
   BANK_TRANSACTION_ROUTES,
@@ -202,6 +202,20 @@ export function financeCards(): WorkQueueCardDef[] {
           API.refunds,
           { outstanding: "true" },
           PAYMENT_ROUTES.refunds.list,
+        ),
+        // The page asks for the order right, the list for READ and its button for CREATE
+        row(
+          "redelivery-refunds-owed",
+          R.redeliveryRefundsOwed,
+          [
+            ORDER_PERMISSIONS.read,
+            PAYMENT_REFUND_PERMISSIONS.read,
+            PAYMENT_REFUND_PERMISSIONS.create,
+          ],
+          API.redeliveryRefundsOwed,
+          { limit: String(WORK_QUEUE_LIMITS.unpagedListLimit) },
+          PAYMENT_ROUTES.redeliveryRefunds,
+          { field: "items", linkParams: {} },
         ),
         row(
           "returns-settlement-pending",

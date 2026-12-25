@@ -9,6 +9,7 @@ import {
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Button } from "@/components/ui/button";
 import { CELL } from "@/components/shared/column-helpers";
@@ -42,8 +43,15 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       header: RC.customer,
       cell: ({ failure }) => (
         <div className="flex min-w-40 flex-col">
-          <span className={CELL.name}>{failure.customerName ?? "—"}</span>
-          {failure.customerCode && <span className={CELL.sub}>{failure.customerCode}</span>}
+          <CustomerName
+            id={failure.customerId}
+            name={failure.customerName}
+            code={failure.customerCode}
+            className={CELL.name}
+          />
+          {failure.customerName && failure.customerCode && (
+            <span className={CELL.sub}>{failure.customerCode}</span>
+          )}
         </div>
       ),
     },

@@ -989,8 +989,8 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
       },
       {
-        // D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay. Việc của người làm hoàn tiền (VIEW_PAGE
-        // hoàn tiền) và đọc được ca (`sales-orders:READ` của endpoint `refunds-owed`); BE kiểm lại.
+        // D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán chuyển trả rồi ghi vào đây. Việc của người làm hoàn
+        // tiền (VIEW_PAGE hoàn tiền) và đọc được đơn (`sales-orders:READ`, cổng của trang); BE kiểm lại.
         id: "redelivery-refunds",
         label: REDELIVERY_REFUND_LABELS.navLabel,
         href: PAYMENT_ROUTES.redeliveryRefunds,

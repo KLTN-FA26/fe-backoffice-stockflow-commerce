@@ -180,6 +180,7 @@ export const WORK_QUEUE_LABELS = {
     costSheetsExpiring: "Giá vốn sắp hết hạn (≤ 7 ngày)",
     plateSetsExpiring: "Khuôn sắp hết hạn (≤ 30 ngày)",
     redeliveryFeesPending: "Phí giao lại chờ nhập",
+    redeliveryRefundsOwed: "Phí giao lại phải hoàn",
     addressSurchargesPending: "Phụ phí đổi địa chỉ chờ nhập",
   },
 } as const;

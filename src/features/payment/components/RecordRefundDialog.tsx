@@ -48,7 +48,7 @@ function RecordRefundForm({ refund, onClose }: { refund: OrderRefund; onClose: (
 
   return (
     <FormDialogBody
-      title={`${L.title} — ${refund.orderNumber}`}
+      title={L.title(refund.orderNumber)}
       description={L.description}
       submitLabel={L.submit}
       canSubmit

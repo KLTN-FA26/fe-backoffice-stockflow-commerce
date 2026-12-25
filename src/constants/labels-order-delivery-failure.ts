@@ -50,6 +50,8 @@ export const DELIVERY_FAILURE_LIMITS = {
   noteMax: 1000,
   feeReasonMax: 500,
   feeDetailMax: 2000,
+  /** BE `DeliveryFailureCaseRequests.FeeRefund.reference`. */
+  refundReferenceMax: 100,
   /** BE `GET /orders/delivery-failures?limit` — mặc định 50, tối đa 200. */
   listLimit: 200,
 } as const;

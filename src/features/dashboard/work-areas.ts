@@ -139,6 +139,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "invoices-submitting": at("invoices", "waiting"),
     "invoices-buyer-incomplete": at("invoices", "waiting"),
     "refunds-outstanding": at("afterSales"),
+    "redelivery-refunds-owed": at("afterSales"),
     "returns-settlement-pending": at("afterSales"),
     "returns-vat-adjustment": at("afterSales"),
     "redelivery-fees-pending": at("afterSales"),

@@ -74,7 +74,13 @@ export function CustomerDetailTabs({
           <CustomerRequestsTab customerId={customerId} parts={parts} slots={slots} />
         )}
         {current === "money" && (
-          <CustomerMoneyTab customerId={customerId} can={can} parts={parts} slots={slots} />
+          <CustomerMoneyTab
+            customerId={customerId}
+            customerName={customer.fullName}
+            can={can}
+            parts={parts}
+            slots={slots}
+          />
         )}
         {current === "sales-history" && slots.salesHistory?.(customerId)}
         {current === "profile" && (
