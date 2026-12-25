@@ -19,7 +19,10 @@ import { surchargeAddressLine } from "../../fee-entry-schemas";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PendingRedeliveryFee, SurchargeView } from "../../fee-entry-schemas";
 
-/** Cột của hai danh sách phí chờ Kế toán nhập (HOP-DONG-API-L6 §D, §E); cột "Nhập phí" chỉ khi có `onEnter`. */
+/**
+ * Cột của hai danh sách phí chờ Kế toán nhập (HOP-DONG-API-L6 §D, §E); cột "Nhập phí" chỉ khi có `onEnter`. Số đơn mở phần
+ * tiền của đơn như ở mọi màn tiền: khoản phí ghi xong nằm ở đó.
+ */
 
 const RC = L.redelivery.columns;
 const META = "text-ink-tertiary text-xs tabular-nums";
@@ -31,7 +34,7 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       header: RC.order,
       cell: ({ failure }) => (
         <Link
-          href={ADMIN_ROUTES.orders.detail(failure.orderId)}
+          href={ADMIN_ROUTES.orders.payment(failure.orderId)}
           className={`${CELL.code} hover:underline`}
         >
           {failure.orderNumber}
@@ -116,7 +119,7 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
       header: AC.order,
       cell: (row) => (
         <Link
-          href={ADMIN_ROUTES.orders.detail(row.orderId)}
+          href={ADMIN_ROUTES.orders.payment(row.orderId)}
           className={`${CELL.code} hover:underline`}
         >
           {row.orderNumber ?? "—"}

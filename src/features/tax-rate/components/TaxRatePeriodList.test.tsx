@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TAX_RATE_PERIOD_PERMISSIONS } from "@/constants/permissions";
 import { addDays, todayIso } from "@/lib/date-range";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
+import { clickRowAction } from "@/test/ui-actions";
 
 import { TaxRatePeriodList } from "./TaxRatePeriodList";
 
@@ -67,8 +68,10 @@ describe("TaxRatePeriodList", () => {
     expect(await screen.findByText("Đang áp dụng")).toBeInTheDocument();
     expect(screen.getByText("Sắp tới")).toBeInTheDocument();
     expect(screen.getByText(/Tiêu chuẩn 10%/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Sửa" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Xoá" })).toHaveLength(1);
+    // Only the coming period has a menu at all
+    await userEvent.click(screen.getByRole("button", { name: /^Thao tác với kỳ Tiêu chuẩn từ/ }));
+    expect(screen.getByRole("button", { name: "Sửa" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Xoá" })).toBeInTheDocument();
   });
 
   it("thêm kỳ: gửi nhóm, thuế suất, từ / đến ngày", async () => {
@@ -110,7 +113,8 @@ describe("TaxRatePeriodList", () => {
       },
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Sửa" }));
+    await screen.findByText("Sắp tới");
+    await clickRowAction(user, "Sửa");
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Lưu" }));
     expect(await within(dialog).findByText("Trùng ngày với kỳ khác")).toBeInTheDocument();
@@ -131,7 +135,7 @@ describe("TaxRatePeriodList", () => {
     await render([TAX_RATE_PERIOD_PERMISSIONS.read]);
     expect(await screen.findByText("Sắp tới")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tạo mới kỳ thuế suất" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sửa" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với kỳ/ })).not.toBeInTheDocument();
   });
 
   it("không có quyền đọc: không gọi API", async () => {

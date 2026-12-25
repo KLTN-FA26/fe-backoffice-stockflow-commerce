@@ -1,9 +1,11 @@
 "use client";
 
+import { PencilLine, Trash2 } from "lucide-react";
+
 import { formatDate } from "@/lib/format/date";
+import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
-import { Button } from "@/components/ui/button";
 
 import { allowedActions } from "../lifecycle";
 import { formatRate } from "../selectors";
@@ -11,6 +13,7 @@ import { formatRate } from "../selectors";
 import { TAX_RATE_COPY as C, taxClassLabel } from "./copy";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
+import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { TaxRatePeriod, TaxRatePeriodState } from "../types";
 
 /** Tone của StatusDot theo trạng thái kỳ (nhãn riêng của màn). */
@@ -27,7 +30,7 @@ export interface TaxRateRowActions {
   onDelete: (period: TaxRatePeriod) => void;
 }
 
-/** Cột bảng kỳ thuế suất; nút Sửa / Xoá chỉ ở kỳ sắp tới (`lifecycle.ts`) và theo quyền — BE kiểm lại. */
+/** Cột bảng kỳ thuế suất; Sửa / Xoá trong menu "⋯" chỉ ở kỳ sắp tới (`lifecycle.ts`) và theo quyền — BE kiểm lại. */
 export function taxRateColumns(actions: TaxRateRowActions): ColumnDef<TaxRatePeriod>[] {
   const list: ColumnDef<TaxRatePeriod>[] = [
     {
@@ -73,37 +76,27 @@ export function taxRateColumns(actions: TaxRateRowActions): ColumnDef<TaxRatePer
     },
   ];
   if (!actions.canUpdate && !actions.canDelete) return list;
-  list.push({
-    key: "actions",
-    header: C.col.actions,
-    align: "right",
-    cell: (p) => {
+  list.push(
+    rowActionsColumn<TaxRatePeriod>((p) => {
       const allowed = allowedActions(p.state, {
         update: actions.canUpdate,
         delete: actions.canDelete,
       });
-      if (allowed.length === 0) return null;
-      return (
-        <div className="flex justify-end gap-1">
-          {allowed.includes("edit") && (
-            <Button type="button" size="sm" variant="outline" onClick={() => actions.onEdit(p)}>
-              {C.edit}
-            </Button>
-          )}
-          {allowed.includes("delete") && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-danger"
-              onClick={() => actions.onDelete(p)}
-            >
-              {C.delete}
-            </Button>
-          )}
-        </div>
-      );
-    },
-  });
+      const menu: RowAction[] = [];
+      if (allowed.includes("edit"))
+        menu.push({ label: C.edit, icon: PencilLine, onSelect: () => actions.onEdit(p) });
+      if (allowed.includes("delete"))
+        menu.push({
+          label: C.delete,
+          icon: Trash2,
+          onSelect: () => actions.onDelete(p),
+          danger: true,
+        });
+      return {
+        label: C.rowActions(taxClassLabel(p.taxClass), formatDate(p.validFrom)),
+        actions: menu,
+      };
+    }),
+  );
   return list;
 }
