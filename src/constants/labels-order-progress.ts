@@ -98,7 +98,7 @@ export const ORDER_PROGRESS_LABELS = {
   },
   noOwner: "Chưa có Sale phụ trách",
   actions: {
-    menu: (orderNumber: string, seq: number) => `Thao tác — ${orderNumber} đợt ${seq}`,
+    menu: (orderNumber: string, seq: number) => `Thao tác với ${orderNumber} đợt ${seq}`,
     openChat: "Mở chat",
     openOrder: "Mở đơn",
     viewDetail: "Xem chi tiết",

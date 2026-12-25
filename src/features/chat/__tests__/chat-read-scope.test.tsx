@@ -204,6 +204,32 @@ describe("Hộp thư — tham số URL theo tên BE (C-1, liên kết từ 'Vi�
     await screen.findByText("Báo giá ly logo xanh");
     expect(inboxCalls(api)[0]).toMatchObject({ status: "ESCALATED", customerId: "cus-1" });
   });
+
+  it("Quản lý: viên giữa là 'Chờ quản lý xử lý', bật thì gửi status=ESCALATED và không lặp thành thẻ lọc", async () => {
+    const api = renderInbox("SALES_MANAGER", "", true);
+    await screen.findByText("Báo giá ly logo xanh");
+    const quick = screen.getByRole("group", { name: "Lọc nhanh" });
+    expect(
+      within(quick)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Chưa đọc", "Chờ quản lý xử lý", "Quá hạn"]);
+    const handedUp = within(quick).getByRole("button", { name: "Chờ quản lý xử lý" });
+    await userEvent.click(handedUp);
+    await waitFor(() => expect(inboxCalls(api).at(-1)).toMatchObject({ status: "ESCALATED" }));
+    expect(handedUp).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: /Xoá|Bỏ lọc/ })).toBeNull();
+    await userEvent.click(handedUp);
+    await waitFor(() => expect(inboxCalls(api).at(-1)?.status).toBeUndefined());
+  });
+
+  it("Sale mở link ?status=ESCALATED: viên giữa vẫn là 'Chờ tôi trả lời', trạng thái hiện thành thẻ lọc", async () => {
+    renderInbox("SALES_STAFF", "?status=ESCALATED");
+    await screen.findByText("Báo giá ly logo xanh");
+    const quick = screen.getByRole("group", { name: "Lọc nhanh" });
+    expect(within(quick).getByRole("button", { name: "Chờ tôi trả lời" })).toBeInTheDocument();
+    expect(screen.getByText("Chờ quản lý xử lý")).toBeInTheDocument();
+  });
 });
 
 const BASE = `/chat/conversations/${CONVERSATION_ID}`;

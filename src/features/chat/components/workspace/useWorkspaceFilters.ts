@@ -12,6 +12,7 @@ import { CHAT_CONVERSATION_STATUSES, CHAT_INBOX_SCOPES, CHAT_PERMISSIONS } from 
 import { CHAT_WORKSPACE_LIMITS } from "@/constants/numbers";
 import { useCan } from "@/lib/auth";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
+import { useWorkProfile } from "@/components/backoffice/work-profiles";
 
 import type { ChatInboxScope } from "@/constants";
 import type { InboxParams } from "../../api";
@@ -55,6 +56,7 @@ export function useWorkspaceFilters() {
   const supervises = useCan(CHAT_PERMISSIONS.superviseRead);
   const claims = useCan(CHAT_PERMISSIONS.update);
   const assigns = useCan(CHAT_PERMISSIONS.supervise);
+  const { profile } = useWorkProfile();
   const [url, setUrl] = useQueryStates(FILTERS);
   const tabs: readonly ChatInboxScope[] = [
     "mine",
@@ -76,6 +78,10 @@ export function useWorkspaceFilters() {
   const awaitingReply = url.awaitingReply !== null && FLAG_ON.has(url.awaitingReply);
   const unread = url.unread !== null && FLAG_ON.has(url.unread);
   const overdue = url.overdue === true || url.scope === "overdue";
+  // Hardly any customer waits for the lead's own answer; what waits for the lead is what Sales hands up. A link that asks
+  // for unanswered conversations keeps its own pill, so what narrows the list is always on show
+  const leads = profile === "sales-lead" && !awaitingReply;
+  const escalated = url.status === "ESCALATED";
   const scope: ChatInboxScope = requested ?? defaultScope;
   const sentScope: ChatInboxScope =
     requested ?? (customerId || awaitingReply ? "all" : defaultScope);
@@ -100,7 +106,10 @@ export function useWorkspaceFilters() {
     scope,
     /** A scope a link asked for that has no tab here (Được nhắc, Đã hẹn, …), shown as a chip; else `null`. */
     linkScope: requested && !tabs.includes(requested) ? requested : null,
-    status: url.status,
+    /** The status a link asked for, as a chip; `null` when the lead's own quick filter already says it. */
+    status: leads && escalated ? null : url.status,
+    /** "Chờ quản lý xử lý" for the lead, in the place of "Chờ tôi trả lời"; `null` for everyone else. */
+    escalated: leads ? escalated : null,
     unread,
     awaitingReply,
     overdue,
@@ -119,6 +128,7 @@ export function useWorkspaceFilters() {
       }),
     setUnread: (on: boolean) => void setUrl({ unread: on ? "1" : null, page: 1 }),
     setAwaitingReply: (on: boolean) => void setUrl({ awaitingReply: on ? "1" : null, page: 1 }),
+    setEscalated: (on: boolean) => void setUrl({ status: on ? "ESCALATED" : null, page: 1 }),
     setOverdue: (on: boolean) =>
       void setUrl({
         overdue: on ? true : null,

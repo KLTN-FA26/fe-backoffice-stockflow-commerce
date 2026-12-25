@@ -11,6 +11,7 @@ import {
   ADMIN_ROUTES,
   PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
+  UI_LABELS,
 } from "@/constants";
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
@@ -117,7 +118,7 @@ describe("Tiến độ đơn của khách — hồ sơ công việc và tham s�
 });
 
 describe("Tiến độ đơn của khách — cột, link và thao tác", () => {
-  it("một dòng: khách, đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, thùng, đơn sản xuất, vòng mẫu, cảnh báo; Sale off by default; số đơn", async () => {
+  it("một dòng: khách và Sale phụ trách, đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, thùng, đơn sản xuất, vòng mẫu, cảnh báo; số đơn", async () => {
     setup("SALES_STAFF");
     const row = (await screen.findByText("SO-2026-0042")).closest("tr") as HTMLElement;
     expect(row).toHaveTextContent("Công ty Bao Bì An Phát");
@@ -132,10 +133,24 @@ describe("Tiến độ đơn của khách — cột, link và thao tác", () => 
     expect(row).not.toHaveTextContent("40/100 thùng");
     expect(row).toHaveTextContent("Vòng 3 chờ khách duyệt");
     expect(within(row).getByText("Vượt số vòng miễn phí")).toBeInTheDocument();
-    // "Sale phụ trách" is off by default (the column menu turns it on) so the table fits 1440 px
-    expect(row).not.toHaveTextContent("Nguyễn Văn Sale");
+    // Whom to ask stands under the customer; its own column is off by default so the table fits 1440 px
+    expect(within(row).getByText("Nguyễn Văn Sale")).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("KH-001");
     expect(screen.queryByRole("columnheader", { name: /Sale phụ trách/ })).not.toBeInTheDocument();
     expect(screen.getByText("1 đợt giao · 1 đơn")).toBeInTheDocument();
+  });
+
+  it("bật cột 'Sale phụ trách' → tên Sale chuyển sang cột đó, dưới tên khách là mã khách", async () => {
+    setup("SALES_MANAGER");
+    const user = userEvent.setup();
+    await screen.findByText("SO-2026-0042");
+    await user.click(screen.getByRole("button", { name: UI_LABELS.listToolbar.columns }));
+    await user.click(screen.getByRole("option", { name: "Sale phụ trách" }));
+    await user.keyboard("{Escape}");
+    expect(await screen.findByRole("columnheader", { name: /Sale phụ trách/ })).toBeInTheDocument();
+    const row = screen.getByText("SO-2026-0042").closest("tr") as HTMLElement;
+    expect(within(row).getAllByText("Nguyễn Văn Sale")).toHaveLength(1);
+    expect(within(row).getByText("KH-001")).toBeInTheDocument();
   });
 
   it("Sale: mã đơn sản xuất là link (có production-orders:VIEW_PAGE); thao tác Mở chat → /admin/chat?customerId=, Mở đơn", async () => {
@@ -147,7 +162,7 @@ describe("Tiến độ đơn của khách — cột, link và thao tác", () => 
     );
     await userEvent
       .setup()
-      .click(within(row).getByRole("button", { name: "Thao tác — SO-2026-0042 đợt 2" }));
+      .click(within(row).getByRole("button", { name: "Thao tác với SO-2026-0042 đợt 2" }));
     expect(await screen.findByRole("link", { name: /Mở chat/ })).toHaveAttribute(
       "href",
       `${ADMIN_ROUTES.chat.list}?customerId=cus-1`,

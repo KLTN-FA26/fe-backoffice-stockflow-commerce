@@ -36,8 +36,9 @@ describe("chính sách biên", () => {
   it("Kế toán chỉ xem: thấy khung công ty, loại sản phẩm, lịch sử; không nút sửa", async () => {
     mockApi("ACCOUNTANT", { get }, { extra: [P.viewPage, P.read] });
     renderScreen(<MarginPolicyPage />, "ACCOUNTANT");
+    expect(await screen.findByText("Ly nhựa PET")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: L.history }));
     expect(await screen.findByText("Năm mới")).toBeInTheDocument();
-    expect(screen.getByText("Ly nhựa PET")).toBeInTheDocument();
     expect(screen.getAllByText(L.followsCompany).length).toBeGreaterThan(0);
     expect(screen.getByText(L.readOnly)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: L.edit })).not.toBeInTheDocument();
@@ -63,9 +64,18 @@ describe("chính sách biên", () => {
     expect(await screen.findByRole("button", { name: "Thử lại" })).toBeInTheDocument();
   });
 
-  it("lịch sử trống: hiện chưa có dữ liệu", async () => {
-    mockApi("SALES_MANAGER", { get: { ...get, [A.changes]: () => bePage([]) } }, editor);
+  it("lịch sử đóng sẵn, mở mới tải; trống thì nói chưa có dữ liệu", async () => {
+    const { get: request } = mockApi(
+      "SALES_MANAGER",
+      { get: { ...get, [A.changes]: () => bePage([]) } },
+      editor,
+    );
     renderScreen(<MarginPolicyPage />, "SALES_MANAGER");
+    const row = await screen.findByRole("button", { name: L.history });
+    await screen.findByText("Ly nhựa PET");
+    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(request.mock.calls.some(([url]) => url === A.changes)).toBe(false);
+    await userEvent.click(row);
     expect(await screen.findByText(L.empty)).toBeInTheDocument();
   });
 

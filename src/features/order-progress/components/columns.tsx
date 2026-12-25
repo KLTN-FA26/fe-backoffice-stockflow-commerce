@@ -100,11 +100,13 @@ function SampleCell({ row, onOpen }: { row: ProgressRow; onOpen?: (row: Progress
 /**
  * Cột của bảng tiến độ (HOP-DONG-API-1 §E6): khách, đơn bán (link), đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, SKU
  * thùng đã giữ / cần, đơn sản xuất, vòng mẫu, cảnh báo, Sale phụ trách, thao tác "Xem chi tiết" / "Mở chat" / "Mở đơn". Link và thao tác
- * chỉ có khi người xem mở được trang đích (UI-only — trang đích và BE kiểm lại).
+ * chỉ có khi người xem mở được trang đích (UI-only — trang đích và BE kiểm lại). Under the customer stands whom to ask
+ * about a late batch, the Sale; with the "Sale phụ trách" column on, the customer's code stands there instead.
  */
 export function buildOrderProgressColumns(
   can: (code: PermissionCode) => boolean,
   onOpenDetail?: (row: ProgressRow) => void,
+  { ownerColumn = false }: { ownerColumn?: boolean } = {},
 ): ColumnDef<ProgressRow>[] {
   const actionsOf = (row: ProgressRow): RowAction[] => [
     ...((row.productionOrder || row.latestSampleRound) && onOpenDetail
@@ -115,7 +117,7 @@ export function buildOrderProgressColumns(
           {
             label: L.actions.openChat,
             icon: MessageSquare,
-            href: `${ADMIN_ROUTES.chat.list}?${new URLSearchParams({ customerId: row.customerId })}`,
+            href: ADMIN_ROUTES.chat.ofCustomer(row.customerId),
           },
         ]
       : []),
@@ -145,7 +147,7 @@ export function buildOrderProgressColumns(
               className={CELL.name}
             />
           }
-          sub={row.customerCode}
+          sub={ownerColumn ? row.customerCode : (row.salesOwnerName ?? L.noOwner)}
         />
       ),
     },

@@ -12,8 +12,8 @@ import { formatDateTime } from "@/lib/format/date";
 
 import { CodeText } from "@/components/shared/CodeText";
 import { Button } from "@/components/ui/button";
-import { DetailSection } from "@/components/shared/DetailSection";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CollapsibleRow } from "@/components/shared/MoreToggle";
 import { SettingsTable } from "@/components/shared/SettingsTable";
 import { CELL } from "@/components/shared/column-helpers";
 
@@ -27,13 +27,13 @@ import { useHistoryFilter } from "./useHistoryFilter";
  * The history, newest first (`GET .../margins/changes`), paged on the server and filtered by layer and days. A filter
  * matching nothing says so and offers to clear it; no history at all keeps the table's own empty state.
  */
-export function MarginHistory() {
+function MarginHistoryTable() {
   const paging = useSettingsPaging(PAGES.history);
   const filters = useHistoryFilter(() => paging.goTo(0));
   const query = useMarginChanges(paging.page, paging.size, filters.filter);
   const noMatch = query.data?.items.length === 0 && changeFilterActive(filters.filter);
   return (
-    <DetailSection title={L.history} bare>
+    <div className="space-y-3">
       <MarginHistoryFilters state={filters} />
       <MarginQueryState
         pending={query.isPending}
@@ -105,6 +105,17 @@ export function MarginHistory() {
           ]}
         />
       )}
-    </DetailSection>
+    </div>
+  );
+}
+
+/** Closed until asked for (backoffice-erp-ui 15), and only then read; a link that filters or pages the history opens it. */
+export function MarginHistory() {
+  const paging = useSettingsPaging(PAGES.history);
+  const { filter } = useHistoryFilter(() => undefined);
+  return (
+    <CollapsibleRow title={L.history} defaultOpen={paging.page > 0 || changeFilterActive(filter)}>
+      <MarginHistoryTable />
+    </CollapsibleRow>
   );
 }

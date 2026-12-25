@@ -26,6 +26,7 @@ export const COST_SHEET_LABELS = {
     productType: "Loại sản phẩm",
     pricingRequest: "Yêu cầu xin giá",
     unitCost: "Giá vốn / cái",
+    band: "Giá sàn · Đề xuất",
     validUntil: "Hiệu lực đến",
     state: "Trạng thái",
     layer: "Khung",
@@ -59,6 +60,8 @@ export const COST_SHEET_LABELS = {
     request: "Yêu cầu xin giá",
   },
   /** Một mức của bảng cũ theo SKU (chỉ đọc). */
+  /** Dòng dưới giá sàn ở danh sách. */
+  suggestedLine: (price: string) => `Đề xuất ${price}`,
   breakLine: (cartons: string) => `Từ ${cartons} thùng`,
   days: (n: string) => `${n} ngày`,
   inUse: "Đang dùng",

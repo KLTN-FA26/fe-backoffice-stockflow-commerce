@@ -39,6 +39,35 @@ function UnitCostCell({ sheet }: { sheet: CostSheet }) {
   );
 }
 
+/**
+ * The floor and the suggested price the server works out from that cost, so "how low can this one go" is answered from
+ * the list. An old per-SKU sheet has a pair per break, line for line with its costs.
+ */
+function BandCell({ sheet }: { sheet: CostSheet }) {
+  const single = singleBreakOf(sheet.breaks);
+  if (single)
+    return (
+      <>
+        <span className={`${CELL.number} block`}>
+          {formatMoney(single.band.floorUnitPrice, "VND")}
+        </span>
+        <span className={`${CELL.sub} block tabular-nums`}>
+          {L.suggestedLine(formatMoney(single.band.suggestedUnitPrice, "VND"))}
+        </span>
+      </>
+    );
+  return (
+    <ul className="space-y-0.5 text-xs tabular-nums">
+      {breaksAscending(sheet.breaks).map((b) => (
+        <li key={b.minCartons}>
+          {formatMoney(b.band.floorUnitPrice, "VND")} ·{" "}
+          {formatMoney(b.band.suggestedUnitPrice, "VND")}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
   {
     key: "sku",
@@ -91,6 +120,7 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
       ),
   },
   { key: "unitCost", header: C.unitCost, align: "right", cell: (s) => <UnitCostCell sheet={s} /> },
+  { key: "band", header: C.band, align: "right", cell: (s) => <BandCell sheet={s} /> },
   {
     key: "validUntil",
     header: C.validUntil,
@@ -132,7 +162,7 @@ export function customerFilterColumn(onFilter: (sheet: CostSheet) => void): Colu
     className: "w-20",
     cell: (s) => (
       <RowActionsMenu
-        label={`Thao tác — ${s.sku}`}
+        label={`Thao tác với ${s.sku}`}
         actions={[{ label: L.filter.filterByCustomer, icon: Filter, onSelect: () => onFilter(s) }]}
       />
     ),

@@ -6,7 +6,7 @@ import { PLATE_PRICE_COLUMNS as C, PLATE_PRICE_PAGES as PAGES } from "@/constant
 import { useSettingsPaging } from "@/hooks/use-settings-paging";
 import { formatDateTime } from "@/lib/format/date";
 
-import { DetailSection } from "@/components/shared/DetailSection";
+import { CollapsibleRow } from "@/components/shared/MoreToggle";
 import { SettingsTable } from "@/components/shared/SettingsTable";
 import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 
@@ -18,11 +18,11 @@ const money = (value: number | null) =>
   value === null ? <EmptyCell /> : <span className={CELL.number}>{moneyOrDash(value)}</span>;
 
 /** Every price set, changed or removed, newest first, paged on the server. */
-export function PlatePriceHistory() {
+function PlatePriceHistoryTable() {
   const paging = useSettingsPaging(PAGES.history);
   const query = usePlatePriceChanges(paging.page, paging.size);
   return (
-    <DetailSection title={L.history} bare>
+    <>
       <PlatePriceQueryState
         pending={query.isPending}
         error={query.error}
@@ -82,6 +82,16 @@ export function PlatePriceHistory() {
           ]}
         />
       )}
-    </DetailSection>
+    </>
+  );
+}
+
+/** Closed until asked for (backoffice-erp-ui 15), and only then read; a link to one of its pages opens it. */
+export function PlatePriceHistory() {
+  const paging = useSettingsPaging(PAGES.history);
+  return (
+    <CollapsibleRow title={L.history} defaultOpen={paging.page > 0}>
+      <PlatePriceHistoryTable />
+    </CollapsibleRow>
   );
 }
