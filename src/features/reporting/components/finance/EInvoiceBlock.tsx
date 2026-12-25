@@ -72,7 +72,7 @@ export function EInvoiceBlock({
               {canOpen ? (
                 <Link
                   href={href}
-                  className={`${ROW} hover:bg-bg-subtle focus-visible:bg-bg-subtle outline-none`}
+                  className={`${ROW} hover:bg-bg-subtle focus-visible:bg-bg-subtle focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset`}
                 >
                   {cells}
                 </Link>

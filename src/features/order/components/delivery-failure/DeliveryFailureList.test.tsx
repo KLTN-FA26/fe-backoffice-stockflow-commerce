@@ -6,7 +6,8 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_ROUTES, QUOTE_PERMISSIONS, UI_LABELS } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS, QUOTE_PERMISSIONS, UI_LABELS } from "@/constants";
+import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 
 import { DeliveryFailureList } from "./DeliveryFailureList";
 
@@ -231,12 +232,7 @@ describe("Ca giao thất bại — dòng ca P7 (docs 17 §4.15)", () => {
     expect(within(table).getByText("Giao kèm đợt sau (đợt 3)")).toBeInTheDocument();
     expect(within(table).getByText(/chưa VAT/)).toBeInTheDocument();
     expect(within(table).getByText("Đang giao lại")).toBeInTheDocument();
-    // Nhóm lỗi nằm trong quyết định đã lấy: cột tắt sẵn, bật được ở "Ẩn hiện cột"
-    expect(within(table).queryByText("Do khách")).toBeNull();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: UI_LABELS.listToolbar.columns }));
-    await user.click(await screen.findByRole("option", { name: "Nhóm lỗi" }));
-    expect(await within(table).findByText("Do khách")).toBeInTheDocument();
+    expect(within(table).getByText("Do khách")).toBeInTheDocument();
   });
 });
 
@@ -267,8 +263,31 @@ describe("Ca giao thất bại — của khách nào, mở ra đâu", () => {
     });
   }
 
+  const accountant = [...WF4_PERMISSION_SETS.accountant, PAYMENT_RECEIPT_PERMISSIONS.create];
+  const headers = () => screen.getAllByRole("columnheader").map((cell) => cell.textContent);
+
+  it("ba vai văn phòng có cột khách; mã lô giao và nhóm lỗi tắt sẵn, bật được", async () => {
+    await renderAs(accountant);
+    await screen.findByText("SO-20261101-000001");
+    expect(headers()).toContain("Khách hàng");
+    expect(headers()).not.toContain("Lô giao");
+    expect(headers()).not.toContain("Nhóm lỗi");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: UI_LABELS.listToolbar.columns }));
+    await user.click(await screen.findByRole("option", { name: "Nhóm lỗi" }));
+    expect(headers()).toContain("Nhóm lỗi");
+  });
+
+  it("vai khác (kho, điều phối) giữ các cột cũ, khách bật được", async () => {
+    await renderAs([ORDER_PERMISSIONS.read, ORDER_PERMISSIONS.viewPage]);
+    await screen.findByText("SO-20261101-000001");
+    expect(headers()).toContain("Lô giao");
+    expect(headers()).toContain("Nhóm lỗi");
+    expect(headers()).not.toContain("Khách hàng");
+  });
+
   it("mã đơn và cả dòng mở thẳng khối ca của đơn; tên khách mở trang khách", async () => {
-    await renderAs(WF4_PERMISSION_SETS.accountant);
+    await renderAs(accountant);
     expect(await screen.findByRole("link", { name: "SO-20261101-000001" })).toHaveAttribute(
       "href",
       ADMIN_ROUTES.orders.deliveryFailureCases("o-1"),
@@ -282,7 +301,7 @@ describe("Ca giao thất bại — của khách nào, mở ra đâu", () => {
   });
 
   it("lọc theo khách trên header cột thu hẹp dòng", async () => {
-    await renderAs(WF4_PERMISSION_SETS.sales);
+    await renderAs([...WF4_PERMISSION_SETS.sales, QUOTE_PERMISSIONS.create]);
     await screen.findByText("SO-20261101-000002");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Lọc khách hàng" }));

@@ -36,7 +36,7 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       key: "contract",
       header: "Hợp đồng",
       cell: (row) => (
-        <div className="flex flex-col items-start">
+        <div className="flex flex-col items-start gap-1.5">
           {/* Không mở được trang đơn (`sales-orders:VIEW_PAGE`) → hai mã là chữ thường */}
           {canOpenOrders ? (
             <>

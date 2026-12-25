@@ -119,7 +119,7 @@ export function StatCell({
       title={title ?? label}
       className={cn(
         cell,
-        "group hover:bg-bg-subtle focus-visible:bg-bg-subtle transition-colors outline-none",
+        "group hover:bg-bg-subtle focus-visible:bg-bg-subtle focus-visible:ring-ring transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
       )}
     >
       {body}

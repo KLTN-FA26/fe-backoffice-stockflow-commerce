@@ -39,12 +39,15 @@ export const DELIVERY_FAILURE_COLUMNS = [
 export type DeliveryFailureColumn = (typeof DELIVERY_FAILURE_COLUMNS)[number];
 /** Cột mã đơn (link sang chi tiết) luôn hiện. */
 export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order"];
-/** "Nhóm lỗi" (`decidedCause`, P7 GT-1) is part of a decision already taken: off until switched on, so 1440 px fits. */
+/** The warehouse and the dispatcher follow a case by its parcel; the customer can be switched on. */
 export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
-  DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "decidedCause");
-/** Sales, the sales manager and the accountant follow a case by its order and customer: the parcel's code is off too. */
+  DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "customer");
+/**
+ * Sales, the sales manager and the accountant follow a case by its order and customer. The parcel's code is off for them,
+ * and so is "Nhóm lỗi" (`decidedCause`, P7 GT-1), which belongs to a decision already taken: 1440 px then fits.
+ */
 export const DELIVERY_FAILURE_OFFICE_COLUMNS: readonly DeliveryFailureColumn[] =
-  DELIVERY_FAILURE_DEFAULT_COLUMNS.filter((column) => column !== "receipt");
+  DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "receipt" && column !== "decidedCause");
 export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, string> = {
   order: C.order,
   customer: C.customer,

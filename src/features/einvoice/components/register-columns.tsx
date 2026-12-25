@@ -22,8 +22,17 @@ export const REGISTER_COLUMNS: ColumnDef<RegisterEntry>[] = moneyTableColumns(
   [
     {
       key: "reference",
-      header: C.reference,
-      cell: (row) => <span className={CELL.sku}>{issuedReference(row)}</span>,
+      header: R.referenceAndOrder,
+      cell: (row) => (
+        <div className="flex flex-col gap-0.5">
+          <span className={CELL.sku}>{issuedReference(row)}</span>
+          {row.orderNumber && (
+            <span className="text-ink-secondary font-[family-name:var(--font-mono)] text-xs">
+              {row.orderNumber}
+            </span>
+          )}
+        </div>
+      ),
     },
     { key: "status", header: C.status, cell: (row) => <EInvoiceStatusDot status={row.status} /> },
     {
@@ -35,11 +44,6 @@ export const REGISTER_COLUMNS: ColumnDef<RegisterEntry>[] = moneyTableColumns(
           sub={row.originalReference && R.ofOriginal(row.originalReference)}
         />
       ),
-    },
-    {
-      key: "order",
-      header: C.order,
-      cell: (row) => <span className={CELL.ref}>{row.orderNumber ?? "—"}</span>,
     },
     {
       key: "buyer",
@@ -71,5 +75,5 @@ export const REGISTER_COLUMNS: ColumnDef<RegisterEntry>[] = moneyTableColumns(
       cell: (row) => <MoneyCell amount={row.grandTotal} />,
     },
   ],
-  { reference: "code", order: "code", issueDate: "date" },
+  { reference: "code", issueDate: "date" },
 );

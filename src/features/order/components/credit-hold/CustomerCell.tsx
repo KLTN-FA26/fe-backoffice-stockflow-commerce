@@ -12,7 +12,8 @@ import type { CreditHold } from "../../types";
 export function CustomerCell({ row }: { row: CreditHold }) {
   const { customerId, customerName, customerCode, recipientName } = row.order;
   return (
-    <div className="flex flex-col items-start">
+    // Two links under each other need 24 px between them to be hit apart
+    <div className="flex flex-col items-start gap-1.5">
       <CustomerName
         id={customerId}
         name={customerName || recipientName}

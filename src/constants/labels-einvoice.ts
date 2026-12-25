@@ -343,6 +343,7 @@ export const EINVOICE_LABELS = {
     exportCsv: "Xuất CSV",
     fileName: (from: string, to: string) => `bang-ke-hoa-don_${from}_${to}.csv`,
     table: "Hoá đơn đã phát hành trong kỳ",
+    referenceAndOrder: "Số hoá đơn / Đơn hàng",
     ofOriginal: (reference: string) => `Của hoá đơn ${reference}`,
     empty: "Không có hoá đơn nào được lập trong kỳ này",
   },
