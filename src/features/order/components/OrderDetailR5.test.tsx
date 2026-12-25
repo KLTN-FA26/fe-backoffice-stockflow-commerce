@@ -219,6 +219,22 @@ describe("Order detail — round 5", () => {
       expect(profile().queryByText(/^Còn/)).not.toBeInTheDocument();
     });
 
+    it("a cancelled order closes its installments, which is not the customer having paid in full", async () => {
+      await renderDetail(
+        { ...apiOrder, status: "CANCELLED" },
+        {
+          [PLAN_PATH]: () =>
+            plan(
+              { paymentStatus: "PAID", paid: 100_000, outstanding: 0 },
+              { status: "CANCELLED", overdue: false, daysOverdue: 0 },
+            ),
+        },
+        READS,
+      );
+      expect(await profile().findByText(/^100\.000/)).toBeInTheDocument();
+      expect(profile().queryByText("Đã thu đủ")).not.toBeInTheDocument();
+    });
+
     it("a failed load says so instead of looking like an order without money", async () => {
       await renderDetail(
         apiOrder,

@@ -21,12 +21,15 @@ export function ContractCreditPosition({
   customerId,
   deferred,
   currency,
+  warned = false,
 }: {
   customerId: string | null;
   /** Tổng các đợt trả sau giao của lịch đang sửa (`planDeferredAmount`). */
   deferred: number;
   /** Tiền tệ của hợp đồng. */
   currency: string;
+  /** The contract's notice already says that sending waits for accounting: here only by how much. */
+  warned?: boolean;
 }) {
   const state = useCustomerCreditPosition(customerId);
   if (!state.available) return null;
@@ -82,12 +85,12 @@ export function ContractCreditPosition({
       </dl>
       {over && remaining !== null && (
         <p className="text-danger text-xs" aria-live="polite">
-          {L.over(money(-remaining))}
+          {(warned ? L.overShort : L.over)(money(-remaining))}
         </p>
       )}
       {overdue && (
         <p className="text-danger text-xs" aria-live="polite">
-          {L.overdue(money(p.overdueAmount))}
+          {(warned ? L.overdueShort : L.overdue)(money(p.overdueAmount))}
         </p>
       )}
     </section>

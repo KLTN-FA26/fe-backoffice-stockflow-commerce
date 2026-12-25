@@ -18,6 +18,8 @@ interface OrderReasonDialogProps<T> {
   title: string;
   description: string;
   submitLabel: string;
+  /** The closing button's word where the default "Huỷ" could be read as the action itself. */
+  cancelLabel?: string;
   /** Không truyền = dialog chỉ có ghi chú (gỡ giữ). */
   reasonLabel?: string;
   reasons?: readonly OrderReasonOption[];
@@ -47,6 +49,7 @@ export function OrderReasonDialog<T>({
   title,
   description,
   submitLabel,
+  cancelLabel,
   reasonLabel,
   reasons,
   reasonWarnings,
@@ -76,6 +79,7 @@ export function OrderReasonDialog<T>({
         title={title}
         description={description}
         submitLabel={submitLabel}
+        cancelLabel={cancelLabel}
         canSubmit={extra?.canSubmit ?? true}
         isPending={isPending}
         error={error}

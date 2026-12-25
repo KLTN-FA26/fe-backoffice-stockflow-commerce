@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { InternalRequestScreen, InternalRequestsScreen } from "..";
+import { InternalRequestsBar } from "../components/thread/InternalRequestsBar";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({}),
@@ -32,6 +33,20 @@ const request = {
   canWithdraw: false,
   canOpenConversation: false,
 };
+
+describe("câu hỏi nội bộ — dải trên khung chat của người hỏi (§4.2)", () => {
+  it.each([
+    ["vừa gửi xong thì nói 'vừa hỏi', không nói 'chờ vừa xong'", 10_000, /· vừa hỏi$/],
+    ["chờ từ một phút trở lên thì nói đã chờ bao lâu", 5 * 60_000 + 5_000, /· chờ 5 phút$/],
+  ])("%s", async (_name, ago, text) => {
+    const asked = { ...request, askedAt: new Date(Date.now() - ago).toISOString() };
+    mockApi("SALES_STAFF", {
+      get: { "/chat/conversations/c-1/internal-requests": () => [asked] },
+    });
+    renderScreen(<InternalRequestsBar conversationId="c-1" enabled />, "SALES_STAFF");
+    expect(await screen.findByTitle(request.question)).toHaveTextContent(text);
+  });
+});
 
 describe("câu hỏi nội bộ — người được hỏi (D4, 16 BR-16)", () => {
   it("an accountant (no chat read) lists the questions asked of them and by them, the 'Tất cả' tab first and selected", async () => {

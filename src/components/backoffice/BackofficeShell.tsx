@@ -1640,8 +1640,9 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
           {/* Sibling pages of the open one, when the work profile puts them in one section */}
           {sectionTabs && <SectionTabs {...sectionTabs} />}
 
-          {/* Content */}
-          <main className="flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
+          {/* Content. `relative`: the page's visually hidden texts are positioned from this scroll area, not from the shell
+              around it, or bringing a field into view also scrolls the shell and pushes the top bar out of sight. */}
+          <main className="relative flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
             <NestedTabsProvider value={!!sectionTabs}>{children}</NestedTabsProvider>
           </main>
         </SidebarInset>

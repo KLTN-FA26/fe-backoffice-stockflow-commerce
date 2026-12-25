@@ -149,6 +149,8 @@ export const CHAT_INTERNAL_REQUEST_LABELS = {
   barTitle: "Câu hỏi nội bộ đang chờ",
   asking: (name: string, role: string | null) =>
     role ? `Đang hỏi ${name} (${role})` : `Đang hỏi ${name}`,
+  /** Under a minute there is no waiting time to tell yet. */
+  justAsked: "vừa hỏi",
   withdraw: "Rút",
   withdrawTitle: "Rút câu hỏi nội bộ?",
   withdrawDescription: (name: string) => `${name} sẽ được báo câu hỏi đã rút.`,

@@ -82,7 +82,6 @@ export function OrderPayablesSection({
           ))}
         </ul>
       )}
-      <p className="text-ink-tertiary text-xs">{P.defaultHint}</p>
       <PayableChoiceDialog
         payable={choosing}
         currency={owed.currency}

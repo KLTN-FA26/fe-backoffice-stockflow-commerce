@@ -42,7 +42,7 @@ function hasCreditReviewNotice(contract: SalesContract): boolean {
  * MỘT dải thông báo của khối Hợp đồng (GIAO-DIEN §3.2; Fiori message strip): điều quan trọng nhất theo thứ tự — chưa lập
  * được (thiếu hồ sơ pháp lý) > kết quả vừa ký > điều khoản vừa được quyết trên trang này > báo giá bổ sung đang mở / hợp
  * đồng lệch đơn đã sửa (flow audit 2026-12-03 §6.4) > điều khoản bị từ chối > chưa gửi được > duyệt tín dụng > cảnh báo
- * công nợ > lệch số đợt > vừa lập. Các thông báo khác không xếp chồng bên dưới. Vừa ký hoặc vừa duyệt xong thì dải kết quả
+ * công nợ > lệch số đợt. Các thông báo khác không xếp chồng bên dưới. Vừa ký hoặc vừa duyệt xong thì dải kết quả
  * kèm hợp đồng chờ kế tiếp. `key` theo hợp đồng.
  */
 export function ContractNotice({
@@ -53,7 +53,6 @@ export function ContractNotice({
   signed,
   sendBlocked,
   batchPlan,
-  created,
   canWithdrawReview,
   onEdit,
   onSend,
@@ -71,8 +70,6 @@ export function ContractNotice({
    */
   sendBlocked: string | null;
   batchPlan: BatchPlanMismatch | null;
-  /** Vừa lập trong phiên này (kế hoạch 2: form soạn đã mở sẵn). */
-  created: boolean;
   canWithdrawReview: boolean;
   onEdit?: () => void;
   onSend?: () => void;
@@ -146,11 +143,5 @@ export function ContractNotice({
   if (contract.status === "DRAFT" && contract.creditWarning && contract.termsReview !== "PENDING")
     return <ContractCreditWarning contract={contract} onEdit={onEdit} onSend={onSend} />;
   if (batchPlan) return <BatchPlanNotice mismatch={batchPlan} />;
-  if (created && contract.status === "DRAFT")
-    return (
-      <Notice tone="positive" live>
-        {ORDER_CONTRACT_LABELS.create.created(contract.contractNumber)}
-      </Notice>
-    );
   return null;
 }

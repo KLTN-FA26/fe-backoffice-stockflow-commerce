@@ -55,7 +55,7 @@ export const useVoidReceipt = paymentMutation(
 );
 const useRecordRefundBase = paymentMutation(recordRefund, undefined, [refundKeys.all, ORDER_ROOT]);
 
-/** Ghi nhận đã hoàn. Toast có nút "Hoàn tiền →" nổi đơn vừa ghi (`recordedRefundAction`). */
+/** Ghi nhận đã hoàn. Toast có nút "Danh sách hoàn tiền →" nổi đơn vừa ghi (`recordedRefundAction`). */
 export function useRecordRefund(options?: Parameters<typeof useRecordRefundBase>[0]) {
   const can = usePermissionChecker();
   return useRecordRefundBase({

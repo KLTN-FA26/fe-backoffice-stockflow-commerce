@@ -660,6 +660,8 @@ export const TOAST_MESSAGES = {
      * WF05 (docs 17 §4.15 bước 63-65, §4.10 bước 39-40; docs 15 §4.5; docs 21 BR-11): nhãn là tên mục menu của trang đích.
      */
     openRefunds: "Hoàn tiền →",
+    /** After recording a refund on the order's own refund page "Hoàn tiền →" would read as refunding once more. */
+    openRefundList: "Danh sách hoàn tiền →",
     openReleasableBatches: "Đợt chờ xuất kho →",
     openReturns: "Trả hàng →",
     openDeliveryFailures: "Ca giao thất bại →",

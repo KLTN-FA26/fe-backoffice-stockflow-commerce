@@ -27,12 +27,15 @@ export function PaymentPlanEditor({
   totalWithTax,
   currency,
   customerId,
+  creditWarned = false,
 }: {
   form: UseFormReturn<ContractFormValues>;
   totalWithTax: number;
   currency: string;
   /** Khách của đơn — đọc công nợ hiện tại; null thì không hiện khối công nợ. */
   customerId: string | null;
+  /** The contract already carries a credit warning (`ContractCreditPosition.warned`). */
+  creditWarned?: boolean;
 }) {
   const { control, formState } = form;
   const plan = useFieldArray({ control, name: "paymentPlan" });
@@ -105,6 +108,7 @@ export function PaymentPlanEditor({
         customerId={customerId}
         deferred={planDeferredAmount(entries ?? [], totalWithTax)}
         currency={currency}
+        warned={creditWarned}
       />
     </fieldset>
   );

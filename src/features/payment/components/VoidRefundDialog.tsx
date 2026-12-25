@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { UI_LABELS } from "@/constants";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_LIMITS } from "@/constants/payment";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
@@ -39,6 +40,7 @@ function VoidRefundForm({ record, onClose }: { record: RefundRecord; onClose: ()
       title={`${L.title} ${record.reference}`}
       description={L.description}
       submitLabel={L.submit}
+      cancelLabel={UI_LABELS.common.back}
       danger
       canSubmit
       isPending={voidRecord.isPending}

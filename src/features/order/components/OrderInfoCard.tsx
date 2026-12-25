@@ -97,7 +97,7 @@ export function OrderInfoCard({ order, can, schedule, contractNumber }: OrderInf
   });
   const cells = [
     totalCell(order),
-    collectedCell(payment),
+    collectedCell(payment, order.status === "Cancelled"),
     nextDeliveryCell(schedule),
     warehouseCell(order),
     recipientCell(order),
@@ -107,13 +107,17 @@ export function OrderInfoCard({ order, can, schedule, contractNumber }: OrderInf
   return (
     <ProfileFrame
       label={L.frame}
+      // An order cancelled before anything happened has the one step the page header already names
       head={
-        <LifecycleSteps
-          label={L.lifecycle}
-          steps={flow.steps}
-          current={flow.current}
-          alerts={flow.alerts}
-        />
+        flow.steps.length > 1 && (
+          <LifecycleSteps
+            label={L.lifecycle}
+            steps={flow.steps}
+            current={flow.current}
+            alerts={flow.alerts}
+            endTone={flow.endTone}
+          />
+        )
       }
       footer={orderMilestones(order)}
     >

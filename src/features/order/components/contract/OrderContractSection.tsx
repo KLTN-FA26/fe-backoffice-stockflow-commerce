@@ -198,7 +198,6 @@ export function OrderContractSection({
             sendBlocked={sendHint}
             batchPlan={drafting.editing ? null : batchPlan}
             amendment={amendment}
-            created={drafting.draftDefaults}
             canWithdrawReview={actions.includes("withdraw-review")}
             // The editor already open: "Sửa" in the notice would do nothing
             onEdit={

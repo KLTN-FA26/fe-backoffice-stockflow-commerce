@@ -139,7 +139,6 @@ describe("Hợp đồng — đọc (B1)", () => {
       return { data: contractDraft };
     });
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    expect(await screen.findByText(/Đã lập HĐ nháp/)).toBeInTheDocument();
     const form = await screen.findByRole("button", { name: "Lưu hợp đồng" });
     const headings = within(form.closest("form") as HTMLElement)
       .getAllByRole("heading", { level: 3 })
@@ -776,10 +775,10 @@ describe("Payment plan editor — bo-20", () => {
     overdueAmount: 0,
     ...overrides,
   });
-  const withCredit = (position: unknown) => {
+  const withCredit = (position: unknown, contract: unknown = contractDraft) => {
     const permissions = [...SALES, CUSTOMER_CREDIT_PROFILE_PERMISSIONS.read];
     mockOrderApiGet(permissions, {
-      [PATH]: () => contractDraft,
+      [PATH]: () => contract,
       [`/orders/credit-position/${draftOrder.customerId}`]: () => position,
     });
     const can = (code: PermissionCode) => permissions.includes(code);
@@ -813,6 +812,16 @@ describe("Payment plan editor — bo-20", () => {
       within(panel).getByText(/Khách có 1\.000\.000.* quá hạn, gửi sẽ chờ Kế toán duyệt/),
     ).toBeInTheDocument();
     expect(within(panel).queryByText(/Vượt hạn mức/)).toBeNull();
+  });
+
+  it("a draft whose notice already says that sending waits for accounting: the block gives the amounts only", async () => {
+    const position = credit({ hasOverdue: true, overdueAmount: 1_000_000 });
+    withCredit(position, contractDraftOverdue);
+    await userEvent.click(await contractAction("Sửa"));
+    const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
+    expect(await within(panel).findByText(/^Vượt hạn mức 7\.142\.500/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Quá hạn 1\.000\.000/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/gửi sẽ chờ/)).toBeNull();
   });
 
   it("without customer-credit-profiles:READ the editor shows no credit block", async () => {

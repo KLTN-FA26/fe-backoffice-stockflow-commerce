@@ -25,5 +25,5 @@ export const MONEY_COLUMN_PRESETS = {
 
 export type MoneyColumnKind = keyof typeof MONEY_COLUMN_PRESETS;
 
-/** Widest a name cell grows before it wraps to its second line. */
-export const MONEY_NAME_MAX_WIDTH = "max-w-40";
+/** Widest a name cell grows before it wraps to its second line; a wide window has the room for a company name on one. */
+export const MONEY_NAME_MAX_WIDTH = "max-w-40 2xl:max-w-64";

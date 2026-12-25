@@ -143,6 +143,7 @@ export function ContractEditor({
           totalWithTax={contract.totals.totalAmount}
           currency={contract.totals.currency}
           customerId={order.customerId}
+          creditWarned={!!contract.creditWarning}
         />
       </DraftSection>
       <DraftSection

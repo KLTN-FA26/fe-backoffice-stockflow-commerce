@@ -81,6 +81,16 @@ export const CONTRACT_ESIGN_LABELS = {
     "Chứng thư số dùng thử của hệ thống, không do tổ chức cung cấp dịch vụ chứng thực chữ ký số cấp.",
   certificateMissing:
     "Chưa có thông tin chứng thư trước khi ký. Chữ ký hệ thống có thể dùng chứng thư thử; hãy kiểm tra kết quả sau khi ký.",
+  /** The certificate the company signs with, in the signing dialog. */
+  certificate: {
+    subject: "Chứng thư của",
+    issuer: "Nơi cấp",
+    serial: "Số chứng thư",
+    validity: "Hiệu lực",
+    from: (date: string) => `từ ${date}`,
+    until: (date: string) => `đến ${date}`,
+    between: (from: string, until: string) => `${from} đến ${until}`,
+  },
   fourEyes:
     "Người lập hoặc gửi hợp đồng không được ký phía công ty. Vui lòng chuyển cho người được uỷ quyền khác.",
   unavailable: "Chức năng này chưa khả dụng.",

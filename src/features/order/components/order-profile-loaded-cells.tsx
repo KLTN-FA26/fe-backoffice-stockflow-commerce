@@ -37,9 +37,13 @@ function loadedCell<T>(
   return { label, value: <span className="text-ink-secondary font-normal">{L.failed}</span> };
 }
 
-/** What the customer has paid, what is left and how late it is: the BE's figures (`GET /installments/orders/{id}`). */
+/**
+ * What the customer has paid, what is left and how late it is: the BE's figures (`GET /installments/orders/{id}`). Cancelling
+ * an order closes its open installments and the BE then calls it PAID, which says nothing about the money: no "Đã thu đủ".
+ */
 export function collectedCell(
   query: UseQueryResult<OrderInstallmentsSummary, unknown>,
+  cancelled = false,
 ): ProfileCell | null {
   return loadedCell(L.collected, query, (summary) => {
     if (summary.installments.length === 0) return null;
@@ -54,7 +58,9 @@ export function collectedCell(
         {formatMoney(summary.paid, summary.currency)}
         {left !== null && left > 0 && <span className={NOTE}>{L.remaining(amount)}</span>}
         {days > 0 && <span className="text-danger block text-xs">{L.overdue(days)}</span>}
-        {summary.paymentStatus === "PAID" && <span className={NOTE}>{L.collectedInFull}</span>}
+        {summary.paymentStatus === "PAID" && !cancelled && (
+          <span className={NOTE}>{L.collectedInFull}</span>
+        )}
       </>
     );
   });

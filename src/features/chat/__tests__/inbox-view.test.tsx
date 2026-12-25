@@ -136,7 +136,7 @@ describe("bo-33 — panel khách: báo giá / đơn đang mở, số tiền đ�
     const row = screen.getByText(/HD-20261120-900001-1/).closest("li") as HTMLElement;
     const amount = within(row).getByText(/23\.265\.000/);
     expect(amount.className).toMatch(/whitespace-nowrap/);
-    expect(within(row).getByText("hạn 21/11/2026")).toBeInTheDocument();
+    expect(within(row).getByText("đợt 1 · hạn 21/11/2026")).toBeInTheDocument();
   });
 
   it("không có đơn đang mở → nói rõ", async () => {

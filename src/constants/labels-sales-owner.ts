@@ -39,6 +39,16 @@ export const ASSIGNMENT_LABELS = {
     none: "Không có lô nào đang chuyển tạm.",
     loadFailed: "Không tải được các lô chuyển tạm.",
     rowActions: (name: string) => `Thao tác với lô của ${name}`,
+    columns: {
+      from: "Của Sale",
+      to: "Người nhận",
+      reason: "Lý do",
+      held: "Khách còn giữ",
+      createdAt: "Ngày chuyển",
+    },
+    returnedOn: (date: string) => `Đã trả ${date}`,
+    returnTo: (name: string) => `Trả lại cho ${name}`,
+    close: "Đóng",
   },
 } as const;
 

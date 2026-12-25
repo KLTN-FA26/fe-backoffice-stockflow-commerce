@@ -11,7 +11,7 @@ const L = ORDER_CANCELLATION_FACT_LABELS;
 /**
  * Why the order was cancelled and what was agreed about its money (docs 17 §4.8, D46/D50). "Giữ lại từ tiền đã thu" and
  * "Phí thoả thuận" are two different amounts (decision Q2: collected money pays the agreed fee first, the rest is owed),
- * so they are never added up. A fact the BE leaves out is not shown.
+ * so they are never added up. A fact the BE leaves out is not shown, and nothing kept back is not a fact to list either.
  */
 export function OrderCancellationPanel({
   order,
@@ -30,7 +30,7 @@ export function OrderCancellationPanel({
           <Fact label={L.reason}>{cancellationReasonLabel(cancellation.reasonCode)}</Fact>
         )}
         {note && <Fact label={L.note}>{note}</Fact>}
-        {cancellation.retainedAmount !== null && (
+        {cancellation.retainedAmount !== null && cancellation.retainedAmount > 0 && (
           <Fact label={L.retained}>{formatMoney(cancellation.retainedAmount, currency)}</Fact>
         )}
         {cancellation.feeAmount !== null && (

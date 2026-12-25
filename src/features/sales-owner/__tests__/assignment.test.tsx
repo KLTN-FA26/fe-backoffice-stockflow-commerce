@@ -153,6 +153,23 @@ describe("Chuyển khách… (BR-S09, §10.1, ca #9)", () => {
     expect(within(dialog).queryByRole("checkbox", { name: /Sale Chi/ })).toBeNull();
   });
 
+  it("lô tạm với lý do khác: BE từ chối bằng câu tiếng Anh, hộp thoại nói tiếng Việt phải sửa gì", async () => {
+    const { dialog } = await open({
+      "/customers/sales-owner-transfers": () => {
+        throw apiError(400, "VALIDATION_FAILED");
+      },
+    });
+    const user = userEvent.setup();
+    await pickOption(user, /Từ Sale/, /^Sale An/);
+    await user.click(within(dialog).getByRole("checkbox", { name: /Sale Bình/ }));
+    await pickOption(user, /Lý do/, "Chia lại tải");
+    await user.click(within(dialog).getByRole("checkbox", { name: /Lô tạm/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Chuyển" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Lô tạm chỉ đi với lý do “Tạm thời, chờ Sale quay lại”. Đổi lý do hoặc bỏ đánh dấu lô tạm.",
+    );
+  });
+
   it("BR-S09: gửi requestId MỘT lần mỗi lần mở — bấm lại sau lỗi dùng đúng khoá; mở lại là khoá mới", async () => {
     let fail = true;
     const { api, dialog } = await open({
@@ -396,9 +413,30 @@ describe("Cài đặt phân công, lô tạm, khách cần giao", () => {
     const user = userEvent.setup();
     await clickRowAction(user, "Trả lại cho Sale Chi", panel);
     await user.click(await screen.findByRole("button", { name: "Trả lại" }));
-    expect(await screen.findByText("Đã chuyển 2 khách. Bỏ qua 1 khách.")).toBeInTheDocument();
+    expect(await screen.findByText("Đã trả 2 khách. Bỏ qua 1 khách.")).toBeInTheDocument();
+    // Done: the dialog can only be closed, there is nothing to go back to
+    expect(screen.getByRole("button", { name: "Đóng" })).toBeInTheDocument();
     expect(screen.getByText(/chuyển tiếp cho người khác/)).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith("/customers/sales-owner-transfers/b-1/return");
+  });
+
+  it("lô đã trả (BE vẫn liệt kê) đứng sau lô đang chuyển, ghi ngày trả và không tính vào số", async () => {
+    const batch = { reason: "TEMPORARY_LEAVE", temporary: true, toNames: ["Sale An"] };
+    mockSalesOwnerApi("SALES_MANAGER", {
+      get: get({
+        "/customers/sales-owner-transfers": () => [
+          { ...batch, batchId: "b-1", fromName: "Sale Chi", returnedAt: "2026-12-20T03:00:00Z" },
+          { ...batch, batchId: "b-2", fromName: "Sale Bình", stillHeld: 3 },
+        ],
+      }),
+    });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const panel = await screen.findByRole("region", { name: "Lô chuyển tạm" });
+    await within(panel).findByText("Sale Bình");
+    const [, first, second] = within(panel).getAllByRole("row");
+    expect(first).toHaveTextContent("Sale Bình");
+    expect(second).toHaveTextContent("Đã trả 20/12/2026");
+    expect(within(panel).getByRole("heading", { name: "Lô chuyển tạm (1)" })).toBeInTheDocument();
   });
 
   it("không có lô tạm nào → khối chỉ còn một dòng, không có bảng rỗng", async () => {

@@ -121,7 +121,8 @@ export function contractListColumns(
       key: "contractNumber",
       header: L.columns.contract,
       cell: (row) => (
-        <div className="space-y-2">
+        // A flex column: margins between siblings do nothing after an inline link
+        <div className="flex flex-col items-start gap-2">
           {row.orderId ? (
             <PermittedLink
               permission={ORDER_PERMISSIONS.viewPage}

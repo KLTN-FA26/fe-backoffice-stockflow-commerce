@@ -10,14 +10,17 @@ import type { TransferResult } from "../types";
 export function TransferResultView({
   result,
   names,
+  returned = false,
 }: {
   result: TransferResult;
   names?: ReadonlyMap<string, string>;
+  /** The batch went back to its former Sale. */
+  returned?: boolean;
 }) {
   return (
     <div className="space-y-2">
       <Notice tone={result.moved > 0 ? "positive" : "info"} live>
-        Đã chuyển {result.moved} khách.
+        {returned ? "Đã trả" : "Đã chuyển"} {result.moved} khách.
         {result.skipped.length > 0 && ` Bỏ qua ${result.skipped.length} khách.`}
       </Notice>
       {result.skipped.length > 0 && (

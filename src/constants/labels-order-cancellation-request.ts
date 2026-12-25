@@ -77,14 +77,16 @@ export const CANCELLATION_REQUEST_LABELS = {
     loading: "Đang tải yêu cầu huỷ…",
     failed: "Không tải được yêu cầu huỷ của đơn.",
     none: "Khách chưa gửi yêu cầu huỷ cho đơn này.",
-    requestedAt: (when: string) => `Gửi lúc ${when}`,
-    decidedAt: (when: string) => `Quyết định lúc ${when}`,
+    requestedAt: "Gửi lúc",
+    decidedAt: "Quyết định lúc",
+    reason: "Lý do",
     customerNote: "Ghi chú của khách",
     decisionNote: "Ghi chú quyết định",
     /** Tên người gửi / người quyết BE kèm (`requestedByName` / `decidedByName`, issue #286). */
     requestedBy: "Người gửi",
     decidedBy: "Người quyết",
-    retained: (percent: string) => `Giữ ${percent}% số tiền đã thu`,
+    retained: "Phí giữ lại",
+    retainedPercent: (percent: string) => `${percent}% số tiền đã thu`,
     history: "Các yêu cầu trước",
   },
   approve: {
@@ -142,8 +144,8 @@ export const CANCELLATION_REQUEST_LABELS = {
     feeOwed: "Khoản phí huỷ còn phải thu",
     feeReason: "Lý do giữ phí",
     feeDetail: "Chi tiết thoả thuận",
-    accountantNote:
-      "Kế toán chuyển hoàn ngoài hệ thống rồi ghi nhận đã hoàn; khoản phí còn thiếu thành khoản phí huỷ.",
+    refundNote: "Kế toán chuyển hoàn ngoài hệ thống rồi ghi nhận đã hoàn.",
+    feeOwedNote: "Phần phí còn thiếu thành khoản phí huỷ khách phải trả.",
   },
 } as const;
 

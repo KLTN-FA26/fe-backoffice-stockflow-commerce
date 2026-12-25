@@ -48,8 +48,6 @@ export const ORDER_CONTRACT_LABELS = {
   create: {
     start: "Lập hợp đồng",
     again: "Lập hợp đồng mới",
-    /** Ngay sau khi lập (kế hoạch 2: form soạn mở sẵn): kiểm lại các giá trị gợi ý, lưu rồi gửi. */
-    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber}.`,
   },
   /** Một mục "Lịch sử" gộp phiên bản đã gửi và các bản hợp đồng (giao diện 05/12). */
   history: {
@@ -166,6 +164,9 @@ export const ORDER_CONTRACT_LABELS = {
     remaining: "Còn lại sau hợp đồng",
     over: (amount: string) => `Vượt hạn mức ${amount}, gửi sẽ chờ Kế toán duyệt`,
     overdue: (amount: string) => `Khách có ${amount} quá hạn, gửi sẽ chờ Kế toán duyệt`,
+    /** The same two where the contract's own notice already says what sending leads to. */
+    overShort: (amount: string) => `Vượt hạn mức ${amount}`,
+    overdueShort: (amount: string) => `Quá hạn ${amount}`,
     loading: "Đang tải công nợ của khách…",
     error: "Không tải được công nợ của khách.",
     retry: "Thử lại",

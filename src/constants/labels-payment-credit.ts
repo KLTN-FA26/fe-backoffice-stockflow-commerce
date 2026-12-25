@@ -73,7 +73,6 @@ export const PAYABLE_LABELS = {
   recordChoice: "Ghi lựa chọn của khách",
   changeMind: "Khách đổi ý, chuyển thành hoàn",
   rowActions: (source: string) => `Thao tác với ${source}`,
-  defaultHint: "Khách chưa chọn thì Kế toán hoàn như thường.",
   dialog: {
     title: "Ghi lựa chọn của khách",
     description: (amount: string) =>
