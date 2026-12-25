@@ -664,7 +664,7 @@ export const TOAST_MESSAGES = {
     openReturns: "Trả hàng →",
     openDeliveryFailures: "Ca giao thất bại →",
     openInstallments: "Đợt thanh toán →",
-    openPaymentReceipts: "Phiếu thu →",
+    openPaymentReceipt: "Mở phiếu thu →",
   },
   putaway: {
     confirmed: (lpn: string, locationCode: string) => `Đã cất thùng ${lpn} vào ${locationCode}`,

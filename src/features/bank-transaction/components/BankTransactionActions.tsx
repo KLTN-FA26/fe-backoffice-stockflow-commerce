@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Ban, Link2 } from "lucide-react";
 
-import { BANK_TRANSACTION_LIMITS } from "@/constants/bank-transaction";
+import { BANK_TRANSACTION_LABELS, BANK_TRANSACTION_LIMITS } from "@/constants/bank-transaction";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 
@@ -35,7 +35,7 @@ export function BankTransactionActions({
     <div className="flex flex-wrap items-center gap-2">
       {actions.includes("assign") && (
         <Button size="sm" onClick={() => setOpen("assign")}>
-          <Link2 className="size-3.5" /> Gán vào đợt
+          <Link2 className="size-3.5" /> {BANK_TRANSACTION_LABELS.assignAction}
         </Button>
       )}
       {actions.includes("ignore") && (

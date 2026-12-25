@@ -271,10 +271,11 @@ function BankTransactionListContent() {
             onClear: clearDates,
           },
           {
+            // Always said: the list opens on incoming money only, and the filter in the header is lit
             label: L.direction.chip,
             value: L.direction.labels[direction],
-            active: directionFiltered,
-            onClear: clearDirection,
+            active: true,
+            onClear: directionFiltered ? clearDirection : undefined,
           },
           {
             label: L.amountChip,

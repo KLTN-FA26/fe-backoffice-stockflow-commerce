@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
+import { formatMoney } from "@/lib/format/money";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
@@ -16,6 +18,8 @@ import {
   type ListBankTransactionParams,
 } from "./api";
 
+import type { QueueItem } from "@/components/backoffice/NextInQueue";
+import type { BankTransactionDirection } from "@/constants/bank-transaction";
 import type { BankTransaction } from "./types";
 
 export const bankTransactionKeys = {
@@ -38,6 +42,37 @@ export const useBankTransaction = createDetailQuery<BankTransaction>(
   bankTransactionKeys,
   getBankTransaction,
 );
+
+/**
+ * The next transaction waiting in the same direction once this one was dealt with: `undefined` while it is read or when it
+ * cannot be, `null` when none is left. Incoming money is asked for exactly as the tab "Chờ xử lý" counts it, so both share
+ * one answer.
+ */
+export function useNextBankTransaction(
+  id: string,
+  direction: BankTransactionDirection,
+  enabled: boolean,
+): QueueItem | null | undefined {
+  const { data } = useBankTransactions(
+    {
+      page: 0,
+      size: 1,
+      status: "NEEDS_REVIEW",
+      ...(direction === "OUT" ? { direction } : {}),
+    },
+    { enabled },
+  );
+  if (!enabled || !data) return undefined;
+  const row = data.items[0];
+  if (!row) return null;
+  // The answer read before this decision, still being read again
+  if (row.id === id) return undefined;
+  return {
+    code: formatMoney(row.amount, row.currency),
+    href: BANK_TRANSACTION_ROUTES.detail(row.id),
+    waiting: data.totalElements,
+  };
+}
 
 /** Số giao dịch + tổng tiền về theo đúng bộ lọc của bảng (K2). */
 export function useBankSummary(filters: BankFilterParams, enabled: boolean) {

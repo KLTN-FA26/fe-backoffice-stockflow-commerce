@@ -93,7 +93,7 @@ export const BANK_TRANSACTION_LABELS = {
   automatic: "Tự động",
   /** `reviewReason` lạ (BE thêm mã mới chưa dịch). */
   reviewReasonFallback: "Cần Kế toán xem lại giao dịch",
-  rowActions: (amount: string) => `Thao tác — giao dịch ${amount}`,
+  rowActions: (amount: string) => `Thao tác với giao dịch ${amount}`,
   viewDetail: "Xem chi tiết",
   assignAction: "Gán vào đợt",
   columnTime: "Thời điểm",
@@ -103,7 +103,23 @@ export const BANK_TRANSACTION_LABELS = {
   amountFilterLabel: "số tiền",
   amountFilterField: "Đúng số tiền",
   amountChip: "Số tiền",
+  /** What tells whose money it is: on top of a waiting transaction and of the assign dialog. */
+  clue: {
+    title: "Nội dung chuyển khoản",
+    content: "Nội dung",
+    time: "Thời điểm",
+    reference: "Mã tham chiếu",
+    customer: "Khách gợi ý",
+    none: "Chuyển khoản không có nội dung.",
+  },
+  /** The strip after a decision taken on this page. */
+  decided: { assigned: "Đã gán vào đợt và lập phiếu thu.", ignored: "Đã bỏ qua giao dịch." },
   assign: {
+    title: "Gán vào đợt thanh toán",
+    description: "Hệ thống lập phiếu thu theo mã tham chiếu và ngày của giao dịch.",
+    submit: "Gán và lập phiếu thu",
+    assigned: (assigned: string, amount: string) => `Đã gán ${assigned} / ${amount}`,
+    over: "vượt số tiền của giao dịch",
     searchLabel: "Tìm đợt theo số hợp đồng hoặc số đơn",
     searchPlaceholder: "Tìm theo số hợp đồng hoặc số đơn",
     searchEmpty: "Không có đợt nào khớp số hợp đồng / số đơn đã gõ.",
@@ -123,14 +139,14 @@ export const BANK_TRANSACTION_LABELS = {
     descriptionOfCustomer: (amount: string) =>
       `Đợt của khách gợi ý còn phải thu đúng bằng ${amount}`,
     moreMatches: (shown: number, total: number) =>
-      `Hiện ${shown} / ${total} đợt khớp số tiền, hạn sớm nhất trước — chưa thấy đợt cần gán thì mở "Gán vào đợt" và tìm theo số hợp đồng.`,
+      `Hiện ${shown} / ${total} đợt khớp số tiền, hạn sớm nhất trước. Chưa thấy đợt cần gán thì mở "Gán vào đợt" và tìm theo số hợp đồng.`,
     none: "Không có đợt nào còn phải thu đúng bằng số tiền này.",
-    noneOwing: "Không có đợt đến hạn nào khớp số tiền này.",
+    noneOwing: "Không có đợt nào đã đến mốc thu khớp số tiền này.",
     loadError: "Không tải được các đợt để gợi ý.",
     retry: "Thử lại",
     assign: "Gắn",
     assignLabel: (contract: string, seq: number) => `Gắn vào ${contract} đợt ${seq}`,
-    installment: (seq: number, name: string) => `Đợt ${seq} — ${name}`,
+    installment: (seq: number, name: string) => `Đợt ${seq} · ${name}`,
     due: (date: string) => `hạn ${date}`,
   },
   automaticTitle: "Hệ thống tự lập từ chuyển khoản",
@@ -158,7 +174,21 @@ export const BANK_TRANSACTION_LABELS = {
     receipt: "Phiếu thu",
     recordedBy: "Người ghi",
     installmentLabel: (seq: number, name: string | null | undefined) =>
-      name ? `Đợt ${seq} — ${name}` : `Đợt ${seq}`,
+      name ? `Đợt ${seq} · ${name}` : `Đợt ${seq}`,
+  },
+  /** Every fact the bank sent about the transfer, and what became of it. */
+  facts: {
+    title: "Giao dịch",
+    amount: "Số tiền",
+    time: "Thời điểm ngân hàng ghi",
+    account: "Tài khoản nhận",
+    reference: "Mã tham chiếu ngân hàng",
+    paymentCode: "Mã thanh toán",
+    receivedAt: "Nhận lúc",
+    result: "Kết quả",
+    handledBy: "Người xử lý",
+    handledAt: "Lúc",
+    ignoreReason: "Lý do bỏ qua",
   },
   /** Dữ liệu SePay gửi về (duyệt 05/12): đủ các trường và JSON gốc, thu gọn mặc định. */
   sepay: {

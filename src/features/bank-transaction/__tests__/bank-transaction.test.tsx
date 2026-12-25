@@ -291,7 +291,7 @@ describe("bo-25: hàng chờ giao dịch ngân hàng", () => {
     });
     renderScreen(<BankTransactionList />, "ACCOUNTANT", "?tab=all");
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Thao tác — giao dịch 5\.000/ }),
+      await screen.findByRole("button", { name: /^Thao tác với giao dịch 5\.000/ }),
     );
     let menu = await screen.findByRole("dialog");
     expect(within(menu).queryByRole("button", { name: "Gán vào đợt" })).not.toBeInTheDocument();
@@ -300,7 +300,7 @@ describe("bo-25: hàng chờ giao dịch ngân hàng", () => {
       "/admin/payment/bank-transactions/applied-1",
     );
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: /^Thao tác — giao dịch 660/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Thao tác với giao dịch 660/ }));
     menu = await screen.findByRole("dialog");
     await userEvent.click(within(menu).getByRole("button", { name: "Gán vào đợt" }));
     expect(
@@ -361,8 +361,8 @@ describe("bo-25: lọc đúng số tiền", () => {
       },
     });
     renderScreen(<BankTransactionList />, "ACCOUNTANT", "?tab=all&amount=660000");
-    await screen.findByRole("button", { name: /^Thao tác — giao dịch 660/ });
-    expect(screen.queryByRole("button", { name: /^Thao tác — giao dịch 5\.000/ })).toBeNull();
+    await screen.findByRole("button", { name: /^Thao tác với giao dịch 660/ });
+    expect(screen.queryByRole("button", { name: /^Thao tác với giao dịch 5\.000/ })).toBeNull();
   });
 });
 
@@ -643,6 +643,9 @@ describe("Sổ dòng tiền: chiều giao dịch (tiền vào / tiền ra / tấ
     await screen.findByText("Số tiền lớn hơn số còn phải thu của đợt");
     expect(tableCalls(get)[0]?.get("direction")).toBeNull();
     expect(screen.queryByRole("button", { name: "Xoá Chiều" })).toBeNull();
+    // Yet the list leaves outgoing money out: it says so
+    const values = screen.getAllByText("Tiền vào").map((node) => node.parentElement?.textContent);
+    expect(values).toContain("ChiềuTiền vào");
   });
 
   it("?direction=OUT gửi OUT + chip 'Chiều'; chọn 'Tất cả' ở header cột gửi ALL; bỏ chip về tiền vào (không gửi tham số)", async () => {
@@ -697,6 +700,111 @@ describe("Sổ dòng tiền: chiều giao dịch (tiền vào / tiền ra / tấ
       "ignore",
     ]);
     expect(allowedBankTransactionActions("NEEDS_REVIEW", update)).toEqual(["assign", "ignore"]);
+  });
+});
+
+describe("a waiting transaction reads in the order of the work", () => {
+  const customer = {
+    [`/customers/${CUSTOMER_ID}`]: () => ({
+      customerId: CUSTOMER_ID,
+      name: "Công ty Ly Giấy Xanh",
+    }),
+  };
+
+  it("what the transfer says and whose it may be, then the installments that fit, then the bank's own codes", async () => {
+    mockApi("ACCOUNTANT", {
+      get: {
+        [DETAIL]: () => needsReview,
+        "/installments": () => bePage([installment]),
+        ...customer,
+      },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    const clue = await screen.findByRole("region", { name: "Nội dung chuyển khoản" });
+    expect(clue).toHaveTextContent("HD-20261126-0001-1 DOT2");
+    expect(clue).toHaveTextContent("Khách gợi ý:Công ty Ly Giấy Xanh · KH-0001");
+    const names = screen.getAllByRole("region").map((panel) => panel.getAttribute("aria-label"));
+    const order = ["Nội dung chuyển khoản", "Đợt có thể khớp", "Giao dịch"].map((name) =>
+      screen.getAllByRole("region").indexOf(screen.getByRole("region", { name })),
+    );
+    expect(order, String(names)).toEqual([...order].sort((a, b) => a - b));
+    // Said once: the frame of codes repeats neither the content nor the customer
+    const codes = screen.getByRole("region", { name: "Giao dịch" });
+    expect(codes).not.toHaveTextContent("HD-20261126-0001-1 DOT2");
+    expect(codes).not.toHaveTextContent("Công ty Ly Giấy Xanh");
+  });
+
+  it("the assign dialog repeats the content, the time and the reference that the page behind it dims", async () => {
+    mockApi("ACCOUNTANT", {
+      get: {
+        [DETAIL]: () => needsReview,
+        "/installments": () => bePage([installment]),
+        ...customer,
+      },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    await userEvent.click(await screen.findByRole("button", { name: /^Gán vào đợt$/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("HD-20261126-0001-1 DOT2")).toBeInTheDocument();
+    expect(within(dialog).getByText("FT26330123456")).toBeInTheDocument();
+    expect(within(dialog).getByText("26/11/2026 10:00")).toBeInTheDocument();
+  });
+
+  /** The transaction as the server has it: waiting until the accountant's answer is sent. */
+  function serve(rest: unknown[]) {
+    let now: Record<string, unknown> = needsReview;
+    return mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          [DETAIL]: () => now,
+          "/installments": () => bePage([installment]),
+          "/bank-transactions": () => (now === needsReview ? bePage([needsReview]) : bePage(rest)),
+          ...customer,
+        },
+        post: {
+          [`${DETAIL}/assignment`]: () =>
+            (now = { ...needsReview, status: "APPLIED", reviewReason: null, receiptId: "r-1" }),
+          [`${DETAIL}/ignore`]: () =>
+            (now = { ...needsReview, status: "IGNORED", reviewReason: null }),
+        },
+      },
+      { extra: LINK_PAGES },
+    );
+  }
+
+  it("once assigned: says so and opens the next one waiting, named by its amount", async () => {
+    serve([{ ...needsReview, id: "next-1", amount: 5_000_000 }]);
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    await userEvent.click(await screen.findByRole("button", { name: /^Gán vào đợt$/ }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByLabelText(/Số tiền gán/);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Gán và lập phiếu thu" }));
+    expect(await screen.findByRole("link", { name: /^Kế tiếp: 5\.000\.000/ })).toHaveAttribute(
+      "href",
+      "/admin/payment/bank-transactions/next-1",
+    );
+    expect(screen.queryByRole("region", { name: "Nội dung chuyển khoản" })).toBeNull();
+  });
+
+  it("once left out with none waiting: says the queue is empty", async () => {
+    serve([]);
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    await userEvent.click(await screen.findByRole("button", { name: /Bỏ qua/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox"), "Tiền chuyển nhầm");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Bỏ qua" }));
+    expect(await screen.findByText("Hết giao dịch chờ xử lý.")).toBeInTheDocument();
+  });
+
+  it("one dealt with long ago leads nowhere further and asks for no queue", async () => {
+    const { get } = mockApi("ACCOUNTANT", {
+      get: { [DETAIL]: () => ({ ...needsReview, status: "IGNORED", ignoreReason: "Chuyển nhầm" }) },
+    });
+    renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
+    expect(await screen.findByText("Chuyển nhầm")).toBeInTheDocument();
+    expect(screen.queryByText(/^Kế tiếp/)).toBeNull();
+    expect(get.mock.calls.some(([url]) => url === "/bank-transactions")).toBe(false);
   });
 });
 
