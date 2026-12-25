@@ -91,7 +91,7 @@ function Form({
       description={
         isColor
           ? "Giá trị màu cần mã màu dạng #RRGGBB. Mã giá trị viết hoa, dùng để sinh SKU."
-          : "Mã giá trị viết hoa (chữ, số, '_' và '-'), dùng để sinh SKU của biến thể."
+          : "Mã giá trị viết hoa (chữ, số, '_' và '-'), dùng để sinh SKU của quy cách."
       }
       submitLabel={value ? "Lưu" : "Thêm giá trị"}
       canSubmit={parsed.success}
@@ -100,7 +100,7 @@ function Form({
       onSubmit={submit}
       onCancel={onDone}
     >
-      <Field label="Mã *" id="value-code" error={values.code ? issueOf("code") : undefined}>
+      <Field label="Mã" id="value-code" required error={values.code ? issueOf("code") : undefined}>
         <ProductInput
           id="value-code"
           value={values.code}
@@ -110,11 +110,16 @@ function Form({
           autoFocus={!value}
         />
       </Field>
-      <Field label="Nhãn *" id="value-label" error={values.label ? issueOf("label") : undefined}>
+      <Field
+        label="Nhãn"
+        id="value-label"
+        required
+        error={values.label ? issueOf("label") : undefined}
+      >
         <ProductInput id="value-label" value={values.label} onChange={set("label")} />
       </Field>
       {isColor && (
-        <Field label="Màu *" id="value-hex" error={issueOf("hexColor")}>
+        <Field label="Màu" id="value-hex" required error={issueOf("hexColor")}>
           <div className="flex items-center gap-2">
             <input
               type="color"

@@ -93,7 +93,7 @@ export function WindowEvidenceFile({
         </div>
       )}
       {state.status === "done" && (
-        <p role="status" className="text-success text-xs break-all">
+        <p role="status" className="text-positive-ink text-xs break-all">
           {F.done(state.fileName)}
         </p>
       )}

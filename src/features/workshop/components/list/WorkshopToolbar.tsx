@@ -20,7 +20,6 @@ export function WorkshopToolbar({
   s: WorkshopListState;
   columns: ColumnVisibility<WorkshopColumn>;
 }) {
-  const toggleStatus = (value: WorkshopStatus) => s.setStatus(s.status === value ? null : value);
   return (
     <ListToolbar<WorkshopStatus, never, WorkshopColumn>
       {...columnToolbarProps(columns, WORKSHOP_COLUMN_LABELS, WORKSHOP_COLUMN_KEYS)}
@@ -31,29 +30,21 @@ export function WorkshopToolbar({
       searchPlaceholder={L.searchPlaceholder}
       statusOptions={WORKSHOP_STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
-      onToggleStatus={toggleStatus}
+      onToggleStatus={(value) => s.setStatus(s.status === value ? null : value)}
       onClearStatuses={() => s.setStatus(null)}
-      hasStatusFilter={s.status !== null || s.warehouseId !== null}
+      hasStatusFilter={s.status !== null}
       filterPanel={
-        <>
-          <ListFilterColumn
-            title={L.warehouseFilter}
-            searchPlaceholder={L.optionSearch}
-            emptyText={L.optionEmpty}
-            options={s.warehouses}
-            isChecked={(value) => value === s.warehouseId}
-            onSelect={(value) => s.setWarehouseId(value === s.warehouseId ? null : value)}
-          />
-          <ListFilterColumn
-            title={L.statusFilter}
-            searchPlaceholder={L.optionSearch}
-            emptyText={L.optionEmpty}
-            options={WORKSHOP_STATUS_OPTIONS}
-            isChecked={(value) => value === s.status}
-            onSelect={toggleStatus}
-          />
-        </>
+        <ListFilterColumn
+          title={L.warehouseFilter}
+          searchPlaceholder={L.optionSearch}
+          emptyText={L.optionEmpty}
+          options={s.warehouses}
+          isChecked={(value) => value === s.warehouseId}
+          onSelect={(value) => s.setWarehouseId(value === s.warehouseId ? null : value)}
+        />
       }
+      hasPanelFilter={s.warehouseId !== null}
+      onClearPanelFilters={() => s.setWarehouseId(null)}
       summaryItems={[
         {
           label: L.summarySearch,

@@ -67,7 +67,6 @@ export function ShipmentInfoCard({
     <>
       <ObjectHeader
         name={shipment.code}
-        statusInline
         status={
           <StatusDot
             domain="shipment"

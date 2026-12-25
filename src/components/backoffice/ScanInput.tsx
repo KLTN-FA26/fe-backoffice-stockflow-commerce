@@ -35,6 +35,8 @@ interface ScanInputProps {
    * Vắng = chỉ Enter (máy quét gửi Enter sau mã).
    */
   submitLabel?: string;
+  /** Nút xác nhận viền mảnh — ô thử quét không phải việc chính của màn (§1: một nút nhấn mạnh mỗi màn). */
+  quietSubmit?: boolean;
   /** Chừa dòng trống dưới ô cho kết quả quét (mặc định). `false` khi màn tự đặt nội dung ngay dưới ô. */
   reserveMessageLine?: boolean;
   /** Ô + nút cao 40px (như ô nhập thường) thay 48px — cho cột hẹp cạnh bản đồ. */
@@ -57,6 +59,7 @@ export function ScanInput({
   maxLength,
   feedback,
   submitLabel,
+  quietSubmit = false,
   reserveMessageLine = true,
   compact = false,
 }: ScanInputProps) {
@@ -108,12 +111,15 @@ export function ScanInput({
         {submitLabel && (
           <Button
             type="button"
+            variant={quietSubmit ? "outline" : "default"}
             disabled={disabled}
             // Giữ focus ở ô quét: bấm nút không được cướp focus của máy quét
             onMouseDown={(event) => event.preventDefault()}
             onClick={scan.submit}
             className={cn(
-              "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse w-full rounded-[var(--r-sm)] px-4 text-sm",
+              "w-full rounded-(--action-radius) px-4 text-sm",
+              !quietSubmit &&
+                "bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse",
               compact ? "h-10" : "h-12",
             )}
           >

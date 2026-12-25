@@ -13,7 +13,7 @@ export const FINAL_ROUND_LABELS = {
   creditSupplement: (number: string) =>
     `Đơn đang có báo giá bổ sung ${number} — chờ khách quyết định`,
   /** `number` absent: BE hides a quote number the customer was never sent (chat card `merge.quoteNumber`). */
-  openQuote: (number?: string | null) => (number ? `Xem ${number}` : "Xem báo giá"),
+  openQuote: (number?: string | null) => (number ? `Mở ${number}` : "Mở báo giá"),
   signingUnpaid: "Khách chưa trả đủ các đợt đến hạn lúc ký",
   otherSales: "Cần một Sale khác duyệt",
   accountant: "Chờ Kế toán duyệt",
@@ -21,7 +21,7 @@ export const FINAL_ROUND_LABELS = {
   addMedia: "Thêm ảnh",
   noMedia: "Chưa có ảnh",
   sampleNeedsMedia: "Vòng mẫu cần thêm ảnh",
-  mediaHint: "Vòng mẫu còn SKU chưa có ảnh — thêm ảnh để khách trả lời.",
+  mediaHint: "Thêm ảnh cho SKU chưa có ảnh",
   mediaEmpty: "Không có vòng mẫu cần thêm ảnh",
   awaitingReceipt: "Hàng đang trên đường về kho",
   dueAt: (date: string) => `Cần quyết định trước ${date}`,

@@ -6,6 +6,7 @@ import { CONTRACT_ESIGN_LABELS as L } from "@/constants/contract-esign";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 import { formatDateTime } from "@/lib/format/date";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { EmailText } from "@/components/shared/EmailText";
 import { MoreToggle } from "@/components/shared/MoreToggle";
 import { Notice } from "@/components/shared/Notice";
 import { StatusTag } from "@/components/shared/StatusTag";
@@ -88,7 +89,11 @@ function SignatureCard({ title, party }: { title: string; party: Signature | nul
 function SignatureEvidence({ party }: { party: Signature }) {
   return (
     <FactGrid columns={2}>
-      {party.email && <Fact label={G.email}>{party.email}</Fact>}
+      {party.email && (
+        <Fact label={G.email}>
+          <EmailText email={party.email} />
+        </Fact>
+      )}
       {party.ip && (
         <Fact label={G.ip} mono>
           {party.ip}

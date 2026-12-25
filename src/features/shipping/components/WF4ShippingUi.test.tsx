@@ -46,7 +46,7 @@ function renderLoad(load: Load, extra: Routes = {}) {
   return spies;
 }
 
-const ready = () => screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
+const ready = () => screen.findByRole("heading", { level: 1, name: FTL_ID });
 
 describe("S18-1: nút Xác nhận bàn giao nói vì sao đang khoá (R7)", () => {
   it("còn đơn chưa thu tiền: nút khoá, dưới nút có số tiền, ai xử lý và liên kết tới đơn", async () => {
@@ -134,7 +134,7 @@ describe("Hộp thoại phân xe (BR-42)", () => {
 });
 
 describe("S18-4: hộp 'Xe đã bàn giao'", () => {
-  it("một câu 'Đã bàn giao N kiện lên xe <biển số>', nút Xem biên bản và Đóng", async () => {
+  it("một câu 'Đã bàn giao N thùng lên xe <biển số>', nút Xem biên bản và Đóng", async () => {
     const user = userEvent.setup();
     const full = packPrintedLoad({
       shipments: [

@@ -34,7 +34,7 @@ const COLUMNS: ColumnDef<LocationSummaryLine>[] = [
   {
     key: "sku",
     header: L.column.skus,
-    cell: (line) => <span className={CELL.ref}>{line.sku}</span>,
+    cell: (line) => <span className={CELL.sku}>{line.sku}</span>,
   },
   {
     key: "lot",
@@ -81,7 +81,7 @@ export function LocationContents({
             columns={COLUMNS}
             data={query.data ?? []}
             rowKey={(line) => `${line.sku}|${line.lotNumber ?? ""}|${line.status}`}
-            caption={D.contents}
+            label={D.contents}
             pageSize={SUMMARY_PAGE_SIZE}
           />
         )}

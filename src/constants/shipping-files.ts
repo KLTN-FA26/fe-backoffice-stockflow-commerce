@@ -68,7 +68,7 @@ const COMMON = {
   chooseHint: "hoặc kéo thả file vào đây",
   retry: "Thử lại",
   loadFailed: "Không tải được danh sách file.",
-  viewOnly: "Bạn chỉ có quyền xem và tải xuống file, không có quyền tải file lên.",
+  viewOnly: "Chỉ xem và tải xuống.",
   stage: {
     hashing: "Đang kiểm tra file…",
     declaring: "Đang chuẩn bị tải lên…",
@@ -104,8 +104,7 @@ export const SHIPPING_FILE_LABELS = {
   /** File vận đơn trên chuyến (BE `LoadWaybillController`). */
   waybill: {
     title: "File vận đơn (cũ)",
-    description:
-      "File của bên vận chuyển đã đính kèm khi chuyến còn đặt xe thuê ngoài — chỉ còn để xem và tải về (không tải thêm được).",
+    description: "",
     empty: "Chưa có file vận đơn nào.",
     upload: "Tải file vận đơn lên",
     typeHint: "PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",

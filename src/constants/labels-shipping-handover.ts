@@ -67,7 +67,7 @@ export const SHIPPING_HANDOVER_LABELS = {
     oldLabel: (scanned: number | null, current: number | null) =>
       scanned != null && current != null ? `Nhãn cũ v${scanned} · mới nhất v${current}` : "Nhãn cũ",
     otherVehicle: (loadCode: string | null) =>
-      loadCode ? `Kiện xe khác (${loadCode})` : "Kiện xe khác",
+      loadCode ? `Thùng của xe khác (${loadCode})` : "Thùng của xe khác",
     lpn: "Đây là LPN",
     unknown: "Không nhận ra mã",
   },
@@ -124,7 +124,7 @@ export const SHIPPING_HANDOVER_LABELS = {
   /* ── Xe của kế hoạch: ảnh nhỏ sơ đồ ──────────────────────────── */
   thumbnail: {
     open: "Xem phiếu xếp hàng",
-    pieces: "Số kiện",
+    pieces: "Số thùng",
     utilization: "% lấp đầy",
     weight: "Khối lượng",
     alt: "Sơ đồ xếp xe",
@@ -143,8 +143,8 @@ export const SHIPPING_HANDOVER_ERROR_MESSAGES = {
   LOAD_DOCUMENTS_OUTDATED: "Chuyến đã đổi sau lần in. In lại bộ chứng từ.",
   LOAD_DOCUMENTS_NOT_CONFIRMED: "Chưa tick đủ chứng từ.",
   LABEL_REPRINT_NEEDED: "Còn thùng cần in lại nhãn.",
-  LOAD_REMOVAL_SPLITS_SHIPMENT: "Lô này có kiện trên xe khác của kế hoạch — không gỡ riêng được.",
-  LOAD_PLAN_RELAYOUT_INCOMPLETE: "Sơ đồ tính lại không xếp đủ kiện còn lại — chưa gỡ được.",
+  LOAD_REMOVAL_SPLITS_SHIPMENT: "Lô này có thùng trên xe khác của kế hoạch — không gỡ riêng được.",
+  LOAD_PLAN_RELAYOUT_INCOMPLETE: "Sơ đồ tính lại không xếp đủ thùng còn lại — chưa gỡ được.",
   /** Gỡ hết lô của xe: BE 400 VALIDATION_FAILED, câu riêng ở hộp thoại. */
   removeAll: "Dùng Bỏ phân xe hoặc Bỏ xe khỏi kế hoạch.",
 } as const;

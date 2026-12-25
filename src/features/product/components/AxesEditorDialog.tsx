@@ -66,7 +66,7 @@ function AxesForm({
   }
   return (
     <FormDialogBody
-      title="Trục biến thể"
+      title="Trục quy cách"
       description={
         attributesQuery.isError || dictionary.isError
           ? "Không tải được thuộc tính của sản phẩm hoặc từ điển thuộc tính (cần quyền xem thuộc tính)."
@@ -114,7 +114,7 @@ function AxesFormBody({
 
   return (
     <FormDialogBody
-      title="Trục biến thể"
+      title="Trục quy cách"
       // Lý do khoá (rời Nháp / đã có biến thể dùng giá trị) do `AxesPicker` nói ngay trên danh sách trục
       description={UI_LABELS.product.axes.description}
       submitLabel="Lưu trục"

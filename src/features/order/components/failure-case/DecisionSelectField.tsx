@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { FormField, FORM_INPUT_CLASS, fieldA11y } from "@/components/shared/FormField";
+import { FormField, fieldA11y } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import type { ReactNode } from "react";
 
@@ -43,10 +44,7 @@ export function DecisionSelectField({
   return (
     <FormField id={id} label={label} required={required} error={error} hint={hint}>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger
-          {...fieldA11y(id, error, hint !== undefined)}
-          className={`${FORM_INPUT_CLASS} w-full`}
-        >
+        <SelectTrigger {...fieldA11y(id, error, hint !== undefined)} className={FORM_SELECT_CLASS}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

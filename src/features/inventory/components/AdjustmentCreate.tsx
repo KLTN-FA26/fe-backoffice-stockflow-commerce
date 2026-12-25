@@ -18,6 +18,7 @@ import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 
 import { ApiError } from "@/lib/api/error";
 
+import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { Button } from "@/components/ui/button";
 
 import { inventoryErrorView } from "../errors";
@@ -111,38 +112,37 @@ function AdjustmentCreateContent() {
           event.preventDefault();
           submit();
         }}
-        className="border-border-default bg-bg-surface space-y-[var(--card-pad)] rounded-(--section-radius) border p-[var(--card-pad)] shadow-(--card-shadow)"
+        className="pb-24"
       >
-        <fieldset disabled={mutation.isPending}>
-          <AdjustmentFields form={form} />
-        </fieldset>
-        {form.formState.errors.root && (
-          <p role="alert" className="text-danger">
-            {form.formState.errors.root.message}
-          </p>
-        )}
-        {mutation.error instanceof ApiError && mutation.error.traceId && (
-          <p>
-            {INVENTORY_LABELS.trace}: {mutation.error.traceId}
-          </p>
-        )}
-        <div className="flex justify-end gap-[var(--el-gap)]">
-          <Button
-            className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
-            asChild
-            variant="outline"
-          >
-            <Link href={INVENTORY_ROUTES.adjustments}>{INVENTORY_LABELS.back}</Link>
+        <div className="border-border-default bg-bg-surface space-y-[var(--card-pad)] rounded-(--section-radius) border p-[var(--card-pad)] shadow-(--card-shadow)">
+          <fieldset disabled={mutation.isPending}>
+            <AdjustmentFields form={form} />
+          </fieldset>
+          {form.formState.errors.root && (
+            <p role="alert" className="text-danger">
+              {form.formState.errors.root.message}
+            </p>
+          )}
+          {mutation.error instanceof ApiError && mutation.error.traceId && (
+            <p>
+              {INVENTORY_LABELS.trace}: {mutation.error.traceId}
+            </p>
+          )}
+        </div>
+        <FormBottomBar>
+          <Button asChild size="sm" variant="outline" className={FORM_BAR_ACTION_CLASS.outline}>
+            <Link href={INVENTORY_ROUTES.adjustments}>{INVENTORY_LABELS.cancelCreate}</Link>
           </Button>
           <Button
-            className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
             type="submit"
+            size="sm"
+            className={FORM_BAR_ACTION_CLASS.primary}
             disabled={!form.formState.isValid || mutation.isPending}
             aria-busy={mutation.isPending}
           >
             {mutation.isPending ? INVENTORY_LABELS.submitting : INVENTORY_LABELS.submitAdjustment}
           </Button>
-        </div>
+        </FormBottomBar>
       </form>
     </div>
   );

@@ -52,7 +52,7 @@ export function HeaderFilterPopover({
           aria-label={`Lọc ${label}`}
           className={cn(
             "text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary size-6 shrink-0 rounded-[var(--r-sm)] focus-visible:ring-0",
-            active && "bg-info/10 text-info hover:bg-info/10 hover:text-info",
+            active && "bg-info/10 text-accent-text hover:bg-info/10 hover:text-accent-text",
           )}
         >
           <Filter className="size-3.5" />
@@ -165,7 +165,7 @@ export function HeaderOptionFilter({
                     aria-hidden
                     className="pointer-events-none"
                   />
-                  <span className="truncate">{option.label}</span>
+                  <span className="min-w-0">{option.label}</span>
                 </CommandItem>
               );
             })}
@@ -225,7 +225,7 @@ export function HeaderMultiOptionFilter({
                     aria-hidden
                     className="pointer-events-none"
                   />
-                  <span className="truncate">{option.label}</span>
+                  <span className="min-w-0">{option.label}</span>
                 </CommandItem>
               );
             })}

@@ -87,7 +87,7 @@ describe("mediaCapabilities — tải / xuất bản / gỡ ảnh như BE", () =
 
   // BE `ProductMediaService`: chỉ `upload` gọi `requireAcceptsImages` (chặn OBSOLETE); `delete` /
   // `describe` (đặt ảnh bìa) chỉ `requireChangeable`.
-  it("biến thể ngừng dùng không nhận ảnh mới, vẫn xoá / đặt ảnh bìa / xuất bản / gỡ ảnh cũ", () => {
+  it("quy cách ngừng dùng không nhận ảnh mới, vẫn xoá / đặt ảnh bìa / xuất bản / gỡ ảnh cũ", () => {
     expect(media(PRODUCT_STATUS.PUBLISHED, ECOMMERCE_ADMIN, true)).toEqual({
       upload: false,
       manage: true,

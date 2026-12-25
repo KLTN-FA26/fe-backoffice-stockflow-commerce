@@ -6,7 +6,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_ROUTES, ORDER_FLOW_LABELS, ORDER_PERMISSIONS, UI_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  ORDER_FLOW_LABELS,
+  ORDER_PERMISSIONS,
+  PICK_SHEET_LABELS,
+  UI_LABELS,
+} from "@/constants";
 
 import { apiPickLines } from "../__fixtures__/pick-lines";
 import { renderPickingDetail } from "../__fixtures__/picking-detail";
@@ -75,7 +81,8 @@ describe("PickingDetail — nút Về đơn sau khi lấy hàng xong", () => {
     renderPickingDetail(IDENTITIES.warehouseStaff, pickedTask({ orderNumber: NUMBER }), {
       lines: allPicked(),
     });
-    expect(await screen.findByText(/không còn thao tác lấy hàng/)).toBeInTheDocument();
+    // Đầu trang đã vẽ xong (nút phiếu in là nút viền ai cũng thấy)
+    await screen.findByRole("button", { name: PICK_SHEET_LABELS.action });
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 
@@ -85,7 +92,8 @@ describe("PickingDetail — nút Về đơn sau khi lấy hàng xong", () => {
       pickedTask({ orderNumber: NUMBER }),
       { lines: allPicked() },
     );
-    expect(await screen.findByText(/không còn thao tác lấy hàng/)).toBeInTheDocument();
+    // Đầu trang đã vẽ xong (nút phiếu in là nút viền ai cũng thấy)
+    await screen.findByRole("button", { name: PICK_SHEET_LABELS.action });
     expect(screen.queryByRole("link", { name: /^Về đơn/ })).toBeNull();
   });
 

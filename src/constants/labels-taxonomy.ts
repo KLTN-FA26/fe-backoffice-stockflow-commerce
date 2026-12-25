@@ -9,7 +9,7 @@ import { PAGE_SIZE } from "./table";
 export const TAXONOMY_UI_LABELS = {
   pageTitle: "Thương hiệu",
   pageSubtitle:
-    "Dữ liệu tham chiếu để phân loại sản phẩm. Không xoá được — ngưng dùng để ẩn khỏi form sản phẩm.",
+    "Dữ liệu tham chiếu để phân loại sản phẩm. Không xoá được — ngừng dùng để ẩn khỏi form sản phẩm.",
   createBrand: "Tạo thương hiệu",
   brandTitle: "Thương hiệu",
   codeHint: "Chữ, số, '_' hoặc '-'; tự in hoa. Không đổi được sau khi tạo.",
@@ -17,8 +17,7 @@ export const TAXONOMY_UI_LABELS = {
   readOnlyHint: "Bạn chỉ có quyền xem thông tin này.",
   staleTitle: "Dữ liệu đã thay đổi",
   brandNoun: "thương hiệu",
-  viewRow: "Xem",
-  activeHint: "Bỏ chọn để ngưng dùng — sản phẩm mới không chọn được nữa, sản phẩm cũ giữ nguyên.",
+  activeHint: "Bỏ chọn để ngừng dùng — sản phẩm mới không chọn được nữa, sản phẩm cũ giữ nguyên.",
   brandSearchPlaceholder: "Tìm theo mã hoặc tên thương hiệu",
   listTruncated: `Danh sách quá dài — chỉ hiện ${PAGE_SIZE.masterData * TAXONOMY_LIMITS.maxLookupPages} bản ghi đầu, hãy tìm hoặc lọc để thu hẹp.`,
   allStatuses: "Tất cả",

@@ -331,7 +331,7 @@ export const NAV_GROUPS: NavGroup[] = [
       {
         // Quy cách của mọi sản phẩm (plan 2026-12-02 §5.2.1); BE `GET /variants` cần product-variants:READ.
         id: "variants",
-        label: "Biến thể",
+        label: "Quy cách",
         href: ADMIN_ROUTES.variants,
         icon: Boxes,
         permission: VARIANT_PERMISSIONS.read,
@@ -1474,7 +1474,7 @@ function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
         extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
       />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
-      <SidebarRail />
+      <SidebarRail aria-label={SHELL_TOGGLE_LABELS.rail} title={SHELL_TOGGLE_LABELS.rail} />
     </Sidebar>
   );
 }
@@ -1567,6 +1567,8 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
                       >
                         {item.label}
                       </Link>
+                    ) : index < breadcrumbItems.length - 1 ? (
+                      <span className="text-ink-secondary truncate">{item.label}</span>
                     ) : (
                       <span className="text-ink-primary truncate font-medium">{item.label}</span>
                     )}

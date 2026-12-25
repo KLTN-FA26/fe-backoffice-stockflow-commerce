@@ -1,9 +1,6 @@
 "use client";
 
-import { Eye } from "lucide-react";
-
 import { CELL, codeCell, EmptyCell, nameCell, textCell } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 
 import { ActiveDot } from "../active-status";
@@ -17,15 +14,7 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { Attribute } from "../attribute-schemas";
 import type { AttributeListState } from "./useAttributeListState";
 
-export const ATTRIBUTE_COLUMNS = [
-  "code",
-  "name",
-  "dataType",
-  "unit",
-  "values",
-  "active",
-  "actions",
-] as const;
+export const ATTRIBUTE_COLUMNS = ["code", "name", "active", "dataType", "unit", "values"] as const;
 export type AttributeColumnKey = (typeof ATTRIBUTE_COLUMNS)[number];
 
 export const ATTRIBUTE_COLUMN_LABELS: Record<AttributeColumnKey, string> = {
@@ -35,7 +24,6 @@ export const ATTRIBUTE_COLUMN_LABELS: Record<AttributeColumnKey, string> = {
   unit: "Đơn vị",
   values: "Giá trị",
   active: "Trạng thái",
-  actions: "Thao tác",
 };
 
 export const DATA_TYPE_OPTIONS = ATTRIBUTE_DATA_TYPES.map((value) => ({
@@ -63,6 +51,7 @@ export function attributeColumns(
       ...codeCell<Attribute>("code", "Mã", (row) => row.code, {
         sortable: true,
         compare: (a, b) => a.code.localeCompare(b.code),
+        onClick: onOpen,
       }),
       key: "code",
       className: "min-w-32",
@@ -74,6 +63,12 @@ export function attributeColumns(
       }),
       key: "name",
       className: "min-w-40",
+    },
+    {
+      key: "active",
+      header: "Trạng thái",
+      className: "min-w-32",
+      cell: (row) => <ActiveDot active={row.active} />,
     },
     {
       ...textCell<Attribute>("dataType", "Loại", (row) => DATA_TYPE_LABEL[row.dataType]),
@@ -91,19 +86,6 @@ export function attributeColumns(
         ) : (
           <EmptyCell />
         ),
-    },
-    {
-      key: "active",
-      header: "Trạng thái",
-      className: "min-w-32",
-      cell: (row) => <ActiveDot active={row.active} />,
-    },
-    {
-      ...rowActionsColumn<Attribute>((row) => ({
-        label: `Thao tác — ${row.code}`,
-        actions: [{ label: "Xem chi tiết", icon: Eye, onSelect: () => onOpen(row) }],
-      })),
-      key: "actions",
     },
   ];
 }

@@ -22,7 +22,7 @@ export const LOAD_ESTIMATE_LABELS = {
   /** LP2-1 — luôn hiện cạnh kết quả. */
   advisory: "Ước tính — chỉ để tham khảo",
   advisoryHint:
-    "Tính từ kích thước và khối lượng trong hồ sơ hàng tồn, chưa phải kích thước kiện thật; không dùng để chốt kế hoạch hay đặt xe.",
+    "Tính từ kích thước và khối lượng trong hồ sơ hàng tồn, chưa phải kích thước thùng thật; không dùng để chốt kế hoạch hay đặt xe.",
   open: "Ước tính xếp xe",
   title: "Ước tính xếp xe",
   subtitle: (orderNumber: string) => `Đơn ${orderNumber}`,
@@ -104,15 +104,15 @@ export const LOAD_ESTIMATE_LABELS = {
     partial: "Thùng lẻ",
     dims: "Kích thước (cm)",
     weight: "Khối lượng (kg)",
-    kitParts: (n: number) => `bộ ${n} kiện`,
+    kitParts: (n: number) => `bộ ${n} thùng`,
     partialCell: (units: number, kg: string) => `${units} đơn vị · ${kg} kg`,
     none: "—",
     uomCell: (uom: string, factor: number) => `${uom} (×${factor})`,
   },
   unplaced: {
-    title: "Kiện chưa xếp được",
-    item: "Kiện",
-    quantity: "Số kiện",
+    title: "Thùng chưa xếp được",
+    item: "Thùng",
+    quantity: "Số thùng",
     reason: "Lý do",
     dims: "Kích thước (cm)",
   },
@@ -170,12 +170,12 @@ export const LOAD_ESTIMATE_WARNING_LABELS: Readonly<Record<string, string>> = {
   CARTON_WEIGHT_BELOW_CONTENTS:
     "Khối lượng thùng nhẹ hơn hàng bên trong — thùng lẻ bị chặn ở khối lượng thùng.",
   PACKAGE_COUNT_IGNORED: "Dùng kích thước đơn vị dù hàng đi nhiều hộp — đã tính là một hộp.",
-  FEWER_THAN_TWO_PARTS: "Bộ có ít hơn hai kiện — các kiện xếp rời.",
-  NO_COMPLETE_SET: "Không đủ kiện cho một bộ trọn vẹn — các kiện xếp rời.",
-  SURPLUS_PARTS: "Còn kiện thừa sau bộ cuối cùng — các kiện đó xếp rời.",
+  FEWER_THAN_TWO_PARTS: "Bộ có ít hơn hai thùng — các thùng xếp rời.",
+  NO_COMPLETE_SET: "Không đủ thùng cho một bộ trọn vẹn — các thùng xếp rời.",
+  SURPLUS_PARTS: "Còn thùng thừa sau bộ cuối cùng — các thùng đó xếp rời.",
   PARTS_OF_DIFFERENT_SIZES:
-    "Các kiện của bộ khác kích thước — bộ không được giữ nguyên, các kiện xếp rời.",
-  FILL_IN_SET: "Kiện lấp chỗ trống không thuộc bộ nào.",
+    "Các thùng của bộ khác kích thước — bộ không được giữ nguyên, các thùng xếp rời.",
+  FILL_IN_SET: "Thùng lấp chỗ trống không thuộc bộ nào.",
 };
 
 /** Mã lỗi BE của ước tính xếp xe (`ErrorCode.java`, BE PR #160) → câu tiếng Việt. */

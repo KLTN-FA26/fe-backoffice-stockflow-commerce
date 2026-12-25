@@ -39,56 +39,55 @@ export function HandoverLineFields({ form }: { form: UseFormReturn<HandoverValue
     );
   return (
     <div>
-      <table className="w-full text-[0.8125rem]">
-        <caption className="sr-only">{PRODUCTION_LABELS.detail.lines}</caption>
-        <thead>
-          <tr className="text-ink-secondary border-border-default border-b text-left text-xs">
-            <th scope="col" className="py-2 pr-3 font-medium">
-              {C.sku}
-            </th>
-            <th scope="col" className="w-28 py-2 pr-3 text-right font-medium">
-              {C.remaining}
-            </th>
-            <th scope="col" className="w-36 py-2 text-right font-medium">
-              {L.cartons}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {fields.map((field, index) => {
-            const error = errors?.[index]?.cartons?.message;
-            const id = `handover-line-${index}`;
-            return (
-              <tr
-                key={field.id}
-                className="border-border-default border-b align-top last:border-b-0"
-              >
-                <th scope="row" className="py-3 pr-3 text-left">
-                  <span className={CELL.sku}>{field.sku}</span>
-                </th>
-                <td className="py-3 pr-3 text-right">
-                  <span className={CELL.number}>
-                    {formatNumber(lines[index]?.remainingCartons ?? 0)}
-                  </span>
-                </td>
-                <td className="py-1.5 text-right">
-                  <NumberInput
-                    {...fieldA11y(id, error)}
-                    aria-label={L.cartonsOf(field.sku)}
-                    className={`${FORM_INPUT_CLASS} text-right tabular-nums`}
-                    {...form.register(`lines.${index}.cartons`)}
-                  />
-                  {error && (
-                    <p id={`${id}-error`} role="alert" className="text-danger mt-1 text-xs">
-                      {error}
-                    </p>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="border-border-default overflow-hidden rounded-(--section-radius) border">
+        <table className="w-full text-[0.8125rem]">
+          <caption className="sr-only">{PRODUCTION_LABELS.detail.lines}</caption>
+          <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-semibold">
+                {C.sku}
+              </th>
+              <th scope="col" className="w-28 px-3 py-2 text-right font-semibold">
+                {C.remaining}
+              </th>
+              <th scope="col" className="w-36 px-3 py-2 text-right font-semibold">
+                {L.cartons}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-(--table-line)">
+            {fields.map((field, index) => {
+              const error = errors?.[index]?.cartons?.message;
+              const id = `handover-line-${index}`;
+              return (
+                <tr key={field.id} className="align-top">
+                  <th scope="row" className="px-3 py-3 text-left">
+                    <span className={CELL.sku}>{field.sku}</span>
+                  </th>
+                  <td className="px-3 py-3 text-right">
+                    <span className={CELL.number}>
+                      {formatNumber(lines[index]?.remainingCartons ?? 0)}
+                    </span>
+                  </td>
+                  <td className="px-3 py-1.5 text-right">
+                    <NumberInput
+                      {...fieldA11y(id, error)}
+                      aria-label={L.cartonsOf(field.sku)}
+                      className={`${FORM_INPUT_CLASS} text-right tabular-nums`}
+                      {...form.register(`lines.${index}.cartons`)}
+                    />
+                    {error && (
+                      <p id={`${id}-error`} role="alert" className="text-danger mt-1 text-xs">
+                        {error}
+                      </p>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <div className="mt-2 flex items-center justify-between gap-3">
         <p aria-live="polite" className="text-ink-primary text-[0.8125rem] tabular-nums">
           {total > 0 ? L.total(formatNumber(total)) : L.validation.empty}

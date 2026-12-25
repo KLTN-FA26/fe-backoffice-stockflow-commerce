@@ -98,7 +98,7 @@ export const PRICING_FEASIBILITY_LABELS = {
   confirmed: "Đã xác nhận",
   /** 409 PRICING_REQUEST_NO_WAREHOUSE: `details.lines[].sku`, one sentence. */
   noWarehouseFor: (skus: string) =>
-    `Không kho nào in được cả yêu cầu, vướng ở ${skus}. Trả lại Sales.`,
+    `Không kho nào in được cả yêu cầu, vướng ở ${skus}. Trả lại Sale.`,
   errors: { noteMax: "Tối đa 1000 ký tự" },
 } as const;
 
@@ -113,9 +113,9 @@ export const PRICING_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = 
   PRICING_REQUEST_ADDRESS_INVALID: "Địa chỉ giao chưa đủ thông tin.",
   PRICING_REQUEST_REVISION_NOT_ALLOWED: "Báo giá đã gửi khách: rút báo giá trước khi sửa yêu cầu.",
   PRICING_REQUEST_NOT_COSTED: "Yêu cầu chưa có giá vốn.",
-  PRICING_REQUEST_NO_WAREHOUSE: "Không kho nào in được cả yêu cầu. Trả lại Sales.",
+  PRICING_REQUEST_NO_WAREHOUSE: "Không kho nào in được cả yêu cầu. Trả lại Sale.",
   PRICING_COSTS_INCOMPLETE: "Nhập giá vốn cho mọi dòng.",
-  CUSTOMER_OWNED_BY_OTHER_SALES: "Khách do Sales khác phụ trách.",
+  CUSTOMER_OWNED_BY_OTHER_SALES: "Khách do Sale khác phụ trách.",
   CUSTOMER_NOT_ACTIVE: "Khách đang ngừng.",
   SKU_NOT_ACTIVE: "Có SKU đã ngừng.",
   OPTIMISTIC_LOCK: "Dữ liệu vừa đổi, đã tải lại.",

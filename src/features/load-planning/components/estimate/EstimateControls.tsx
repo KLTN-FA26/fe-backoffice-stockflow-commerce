@@ -13,6 +13,7 @@ import {
 import { formatNumber } from "@/lib/format";
 import { vehicleTypeName } from "@/lib/domain/vehicle-type-name";
 import { sortVehicleTypes } from "@/features/load-planning/lib/vehicle-type-fit";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { MoreToggle } from "@/components/shared/MoreToggle";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -94,7 +95,7 @@ export function EstimateControls<M extends string>(props: EstimateControlsProps<
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="m-0 min-w-0 space-y-1 border-0 p-0">
-        <legend className="text-[0.8125rem] font-medium">{L.vehicleTypes}</legend>
+        <legend className={FIELD_LABEL_CLASS}>{L.vehicleTypes}</legend>
         <p className="text-ink-tertiary text-xs">{L.vehicleTypesHint}</p>
         {props.vehicleTypesState === "loading" && (
           <p className="text-ink-tertiary mt-2 text-xs">{L.vehicleTypesLoading}</p>
@@ -157,7 +158,7 @@ export function EstimateControls<M extends string>(props: EstimateControlsProps<
             controls={listId}
           />
         )}
-        {atMax && <p className="text-warning mt-1 text-xs">{L.tooManyTypes}</p>}
+        {atMax && <p className="text-warning-ink mt-1 text-xs">{L.tooManyTypes}</p>}
       </fieldset>
 
       <SelectionModeField<M>

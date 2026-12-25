@@ -6,12 +6,16 @@ import { RECEIPT_COUNT_LABELS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { openCartonsOf, orderedCartonsOf } from "@/lib/references/production-orders";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 
 import type { ProductionOrderRef } from "@/lib/references/production-order-ref-schemas";
 
 const L = RECEIPT_COUNT_LABELS.create.summary;
 const NUM = "text-right tabular-nums";
-const TH = "text-ink-secondary px-2 py-1.5 font-medium";
+/** A finished line is dimmed as a whole, so the figure takes the row's colour. */
+const NUM_TD =
+  "px-2 py-1.5 text-right font-[family-name:var(--font-mono)] font-medium tabular-nums";
+const TH = "text-ink-primary px-2 py-1.5 text-xs font-semibold";
 
 /**
  * Tóm tắt Đơn sản xuất vừa chọn trong hộp Lập phiếu nhập — xưởng, ngày xong, từng SKU còn bao nhiêu thùng để NV kho
@@ -48,8 +52,8 @@ export function ProductionOrderSummary({ order }: { order: ProductionOrderRef })
       <dl className="mt-2 grid grid-cols-3 gap-3 text-[0.8125rem]">
         {facts.map((fact) => (
           <div key={fact.label} className="min-w-0">
-            <dt className="text-ink-tertiary text-xs">{fact.label}</dt>
-            <dd className="text-ink-primary break-words tabular-nums">{fact.value}</dd>
+            <dt className={FACT_LABEL_CLASS}>{fact.label}</dt>
+            <dd className={FACT_VALUE_CLASS}>{fact.value}</dd>
           </div>
         ))}
       </dl>
@@ -87,15 +91,15 @@ export function ProductionOrderSummary({ order }: { order: ProductionOrderRef })
               const full = line.receivedCartons >= line.cartons;
               return (
                 <tr key={line.id} className={cn(open === 0 && "text-ink-tertiary")}>
-                  <td className="px-2 py-1.5 font-[family-name:var(--font-mono)]">{line.sku}</td>
-                  <td className={cn("px-2 py-1.5", NUM)}>{line.cartons}</td>
-                  <td className={cn("px-2 py-1.5", NUM)}>{line.receivedCartons}</td>
-                  <td className={cn("px-2 py-1.5", NUM)}>{line.awaitingReceiptCartons}</td>
-                  <td className={cn("px-2 py-1.5 font-semibold", NUM)}>{full ? L.done : open}</td>
-                  <td className={cn("px-2 py-1.5", NUM)}>{formatNumber(line.unitsPerCarton)}</td>
-                  <td className={cn("px-2 py-1.5", NUM)}>
-                    {formatNumber(open * line.unitsPerCarton)}
+                  <td className="px-2 py-1.5 font-mono font-medium">{line.sku}</td>
+                  <td className={NUM_TD}>{line.cartons}</td>
+                  <td className={NUM_TD}>{line.receivedCartons}</td>
+                  <td className={NUM_TD}>{line.awaitingReceiptCartons}</td>
+                  <td className={cn(NUM_TD, "font-semibold")}>
+                    {full ? <span className="font-sans">{L.done}</span> : open}
                   </td>
+                  <td className={NUM_TD}>{formatNumber(line.unitsPerCarton)}</td>
+                  <td className={NUM_TD}>{formatNumber(open * line.unitsPerCarton)}</td>
                 </tr>
               );
             })}

@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { permissionGroupName } from "@/lib/auth/permission-text";
 import { EmptyState } from "@/components/shared/EmptyState";
 
 import { PermissionResourceCard } from "./PermissionResourceCard";
@@ -20,7 +21,7 @@ export function PermissionGroup({
     <section aria-labelledby={headingId}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="text-ink-primary text-base font-bold">
-          {group.name}
+          {permissionGroupName(group.name)}
         </h2>
         <span className="text-ink-secondary text-xs tabular-nums">
           {group.grantedCount}/{group.totalCount} quyền được cấp
@@ -33,10 +34,7 @@ export function PermissionGroup({
           ))}
         </div>
       ) : (
-        <EmptyState
-          title="Chưa có resource"
-          description="Nhóm này chưa có resource phân quyền nào."
-        />
+        <EmptyState title="Chưa có quyền nào" />
       )}
     </section>
   );

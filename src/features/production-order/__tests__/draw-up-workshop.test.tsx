@@ -10,7 +10,6 @@ import { PRODUCTION_LABELS } from "@/constants";
 import { MAKE_UP_DRAW_UP_LABELS, WORKSHOP_CHOICE_LABELS as W } from "@/constants/labels-workshop";
 import { apiError } from "@/test/api-screen";
 import { mockProductionApi, renderProductionScreen, routerPush } from "@/test/production-screen";
-import { clickRowAction } from "@/test/ui-actions";
 
 import {
   bePage,
@@ -79,8 +78,7 @@ function setup(
 }
 
 async function openPanel(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByText("SO-2026-0050");
-  await clickRowAction(user, D.openDetail, await screen.findByRole("tabpanel"));
+  await user.click(await screen.findByRole("button", { name: "SO-2026-0050" }));
   return screen.findByRole("dialog");
 }
 
@@ -184,7 +182,7 @@ describe("kho có nhiều xưởng đang dùng", () => {
     for (const radio of screen.getAllByRole("radio")) expect(radio).not.toBeChecked();
   });
 
-  it("'Giao hết' tick mọi dòng xưởng in được; đổi xưởng thì chọn lại từ đầu", async () => {
+  it("'Chọn tất cả' tick mọi dòng xưởng in được; đổi xưởng thì chọn lại từ đầu", async () => {
     const { user, post } = setup(() => TWO);
     const dialog = await openPanel(user);
     await user.click(await within(dialog).findByRole("radio", { name: "Xưởng In Minh Phát" }));

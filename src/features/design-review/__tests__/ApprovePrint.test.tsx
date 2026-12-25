@@ -73,7 +73,7 @@ describe("approvePrintIssues — gương DesignSnapshotPrint.confirmed", () => {
 
   it("vượt giới hạn dưới chính sách Chặn → không duyệt được", () => {
     expect(approvePrintIssues(PRINT, fields({ colourCount: "4" })).colourCount).toMatch(
-      /4 màu, cách in cho tối đa 3/,
+      /4 màu, cách in chỉ cho tối đa 3/,
     );
   });
 
@@ -131,7 +131,7 @@ describe("số màu mặc định theo số máy đo khi lớn hơn số khách 
 
   it("ước tính 5 > giới hạn 3 dưới chính sách Chặn → báo không duyệt được ngay khi ô trống", () => {
     expect(approvePrintIssues(flagged(5), fields({})).colourCount).toMatch(
-      /5 màu, cách in cho tối đa 3/,
+      /5 màu, cách in chỉ cho tối đa 3/,
     );
   });
 
@@ -293,7 +293,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
     await platesShown(dialog);
-    expect(within(dialog).getByText(/4 màu, cách in cho tối đa 3/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/4 màu, cách in chỉ cho tối đa 3/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeDisabled();
   });
 

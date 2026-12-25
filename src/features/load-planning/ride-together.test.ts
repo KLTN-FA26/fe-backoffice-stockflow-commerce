@@ -91,7 +91,7 @@ describe("planRideWarnings — chi tiết kế hoạch (§2.H)", () => {
     ]);
   });
 
-  it("chưa tính xếp xe (không kiện nào có xe) → chỉ xét có trong kế hoạch, chưa xét chung xe", () => {
+  it("chưa tính xếp xe (không thùng nào có xe) → chỉ xét có trong kế hoạch, chưa xét chung xe", () => {
     expect(
       planRideWarnings(
         plan(

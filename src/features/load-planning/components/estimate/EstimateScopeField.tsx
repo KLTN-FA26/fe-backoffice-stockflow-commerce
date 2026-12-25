@@ -3,6 +3,7 @@
 import { useId } from "react";
 
 import { LOAD_ESTIMATE_SCOPE_LABELS as L } from "@/constants/labels-order";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 import type { EstimateBatch } from "../../estimate-types";
 
@@ -36,7 +37,7 @@ export function EstimateScopeField({
   const name = `${baseId}-scope`;
   return (
     <fieldset className="space-y-1.5">
-      <legend className="text-ink-primary text-[0.8125rem] font-medium">{L.legend}</legend>
+      <legend className={FIELD_LABEL_CLASS}>{L.legend}</legend>
       <label className="flex cursor-pointer items-center gap-2">
         <input
           type="radio"

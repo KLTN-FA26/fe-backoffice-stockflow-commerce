@@ -5,6 +5,8 @@ import { ArrowRight } from "lucide-react";
 import { UI_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import {
   CHANGE_TYPE_LABEL,
   changedFieldLabel,
@@ -62,19 +64,19 @@ export const historyColumns = (
 ): ColumnDef<ProductVersion>[] => [
   {
     key: "occurredAt",
-    header: "Thời gian",
+    header: "Thời điểm",
     className: "min-w-40 whitespace-nowrap",
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.occurredAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.occurredAt)}</span>,
   },
   {
     key: "changeType",
     header: "Loại thay đổi",
-    className: "min-w-40 text-ink-primary font-medium",
-    cell: (row) => CHANGE_TYPE_LABEL[row.changeType],
+    className: "min-w-40",
+    cell: (row) => <span className={CELL.name}>{CHANGE_TYPE_LABEL[row.changeType]}</span>,
   },
   {
     key: "sku",
-    header: "Biến thể",
+    header: "Quy cách",
     className: `min-w-32 ${MONO}`,
     cell: (row) => {
       const sku = historySku(row, skuById);

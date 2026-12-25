@@ -26,11 +26,12 @@ import { buildSummaryItems } from "./order-list/summary";
 import { useOrderListState } from "./order-list/useOrderListState";
 import { OrderPermissionGate } from "./OrderPermissionGate";
 
-const COLUMN_OPTIONS = ALL_COLUMNS.filter((c) => c !== "actions").map((c) => ({
+const COLUMN_OPTIONS = ALL_COLUMNS.map((c) => ({
   label: COLUMN_LABELS[c] ?? c,
   value: c,
 }));
 const PAYMENT_COLUMN = "payment";
+const TOTAL_COLUMN = "totalAmount";
 
 /**
  * Danh sách đơn — phân trang/lọc/sắp xếp phía server, cùng pattern với danh sách NCC.
@@ -53,13 +54,14 @@ function OrderListContent() {
   const canReadInstallments = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
   const s = useOrderListState(canRead);
   const paymentReported = s.query.data?.items.some((o) => o.paidAmount !== undefined) ?? false;
-  const hasPaymentColumn = canReadInstallments && paymentReported;
-  const columnOptions = hasPaymentColumn
-    ? COLUMN_OPTIONS
-    : COLUMN_OPTIONS.filter((c) => c.value !== PAYMENT_COLUMN);
-  const columns = buildOrderColumns(s.extra.setCustomerId).filter(
-    (c) => hasPaymentColumn || c.key !== PAYMENT_COLUMN,
-  );
+  // BE sends no amount to a role that may not see money: no column of dashes for it either.
+  const totalReported = s.query.data?.items.some((o) => o.totalAmount !== null) ?? false;
+  const shown = (key: string) =>
+    key === PAYMENT_COLUMN
+      ? canReadInstallments && paymentReported
+      : key !== TOTAL_COLUMN || canReadInstallments || totalReported;
+  const columnOptions = COLUMN_OPTIONS.filter((c) => shown(c.value));
+  const columns = buildOrderColumns(s.extra.setCustomerId).filter((c) => shown(c.key));
   const visibleColumns = withHeaderFilters(
     columns.filter((c) => s.config.visibleColumns.includes(c.key)),
     orderHeaderFilters(s),
@@ -85,7 +87,7 @@ function OrderListContent() {
         <ListToolbar
           search={filters.q}
           onSearchChange={(v) => void filters.setQ(v)}
-          searchPlaceholder="Tìm theo mã đơn, người liên hệ / nhận, SĐT..."
+          searchPlaceholder="Tìm theo mã đơn, người liên hệ, người nhận hoặc SĐT"
           statusOptions={STATUS_OPTIONS}
           selectedStatuses={filters.status}
           onToggleStatus={s.toggleStatus}
@@ -94,7 +96,6 @@ function OrderListContent() {
           columnOptions={columnOptions}
           selectedColumns={s.config.visibleColumns}
           defaultColumns={DEFAULT_COLUMNS}
-          lockedColumns={["actions"]}
           visibleColumnCount={s.visibleColumnCount}
           onToggleColumn={s.toggleColumn}
           onResetColumns={() => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS }))}

@@ -5,6 +5,7 @@ import { DESIGN_REVIEW_LABELS } from "@/constants";
 import { SKU_MAX_LENGTH } from "@/lib/validation/sku";
 
 import { Input } from "@/components/ui/input";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 
 import type { CustomerSkuState } from "@/features/design-review/queries";
 
@@ -52,7 +53,7 @@ export function CustomerSkuField({
         aria-label={label}
         aria-invalid={problem ? true : undefined}
         aria-describedby={describedBy}
-        className="font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums"
+        className={`${FORM_INPUT_CLASS} font-[family-name:var(--font-mono)] tabular-nums`}
       />
       <div id={describedBy} className="text-xs">
         {problem ? (

@@ -28,7 +28,7 @@ vi.mock("./EditorViewer", () => ({
           key={box.ref}
           type="button"
           onClick={() => props.onBoxPick(box.ref, false)}
-        >{`kiện ${box.label}`}</button>
+        >{`thùng ${box.label}`}</button>
       ))}
     </div>
   ),
@@ -298,7 +298,7 @@ describe("vi phạm do máy chủ báo hết hiệu lực khi bố cục đổi"
       },
     });
     await openEditor(user);
-    await user.click(screen.getAllByRole("button", { name: /kiện KHAY-B/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /thùng KHAY-B/ })[0]);
     await user.click(screen.getByRole("button", { name: E.selection.toTray }));
     await user.click(screen.getByRole("button", { name: E.save.save }));
     await user.click(

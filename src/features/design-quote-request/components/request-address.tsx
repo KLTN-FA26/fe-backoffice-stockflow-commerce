@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { QUOTE_REQUEST_ADDRESS_LABELS as L } from "@/constants/labels-quote-project";
+import { CodeText } from "@/components/shared/CodeText";
 
 import type { ProjectQuoteRequest, ProjectQuoteRequestLine } from "../types";
 
@@ -56,10 +57,10 @@ export function AlreadyOnList({ line }: { line: ProjectQuoteRequestLine }) {
                 href={ADMIN_ROUTES.quotes.detail(item.quoteId)}
                 className="text-accent-text hover:underline"
               >
-                {L.number(item.number)}
+                <CodeText>{L.number(item.number)}</CodeText>
               </Link>
             ) : (
-              L.number(item.number)
+              <CodeText>{L.number(item.number)}</CodeText>
             )}{" "}
             · <span className="tabular-nums">{L.cartons(item.cartons)}</span>
           </li>

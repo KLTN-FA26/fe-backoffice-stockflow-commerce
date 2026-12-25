@@ -10,6 +10,7 @@ export const SETTINGS_LABELS = {
   removeBandDescription:
     "Bỏ mốc này khỏi bản đang chỉnh? Biểu phí đang áp dụng chỉ đổi khi bạn lưu phiên bản mới.",
   search: "Tìm kiếm chính",
+  searchInTable: "Tìm trong bảng",
   visibleColumns: "Cột hiển thị",
   sort: "Sắp xếp",
   noResults: "Không tìm thấy kết quả",
@@ -22,7 +23,7 @@ export const SETTINGS_LABELS = {
   history: "Lịch sử thay đổi",
   note: "Lý do thay đổi",
   save: "Lưu thay đổi",
-  edit: "Chỉnh sửa",
+  edit: "Sửa",
   who: "Người thay đổi",
   when: "Thời điểm",
   before: "Trước",

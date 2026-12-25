@@ -7,8 +7,8 @@ export type VariantListColumn = (typeof C)[keyof typeof C];
 export const VARIANT_LIST_COLUMN_ORDER: readonly VariantListColumn[] = [
   C.SKU,
   C.NAME,
-  C.PRODUCT,
   C.STATUS,
+  C.PRODUCT,
   C.ACTIONS,
 ];
 /** Mã SKU là link sang chi tiết, "Thao tác" không ẩn được — luôn hiện. */

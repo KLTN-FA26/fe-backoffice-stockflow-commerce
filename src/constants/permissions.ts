@@ -308,8 +308,8 @@ export const VARIANT_PERMISSIONS = {
  * Cấu hình in của biến thể (mẫu tuỳ biến) — resource `product-customization-templates` (BE
  * `CustomizationTemplateController`, `ProductResources.CUSTOMIZATION_TEMPLATES`; seed baseline
  * V20261111000000). READ: xem danh sách, chi tiết và link tải file model; CREATE: tạo mẫu (`POST`);
- * UPDATE: sửa mẫu, gửi file model / file tham chiếu, kích hoạt và ngừng dùng. Quản lý bán hàng và System
- * Admin giữ resource này; nhân viên bán hàng không (chủ dự án xác nhận) dù có quyền đọc sản phẩm.
+ * UPDATE: sửa mẫu, gửi file model / file tham chiếu, kích hoạt và ngừng dùng. Quản lý kinh doanh và System
+ * Admin giữ resource này; nhân viên kinh doanh không (chủ dự án xác nhận) dù có quyền đọc sản phẩm.
  */
 export const CUSTOMIZATION_TEMPLATE_PERMISSIONS = {
   viewPage: "product-customization-templates:VIEW_PAGE",
@@ -1097,61 +1097,3 @@ export const CONSOLIDATION_SETTING_PERMISSIONS = {
 export const ADDRESS_SUGGESTION_PERMISSIONS = {
   read: "address-suggestions:READ",
 } as const;
-
-/** Tên tiếng Việt của hành động trong mã quyền `resource:ACTION` — dùng ở trang 403. */
-export const PERMISSION_ACTION_LABELS = {
-  VIEW_PAGE: "mở trang",
-  READ: "xem",
-  CREATE: "tạo",
-  UPDATE: "sửa",
-  DELETE: "xoá",
-  APPROVE: "duyệt",
-  EXPORT: "xuất file",
-} as const;
-
-/**
- * Tên nghiệp vụ của resource hay gặp ở trang 403 (vòng kiểm 3, P1). Resource không có ở đây hiện bằng mã gốc — vẫn đúng
- * để quản trị hệ thống tra ở trang Phân quyền.
- */
-export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
-  "production-orders": "Đơn sản xuất",
-  "production-handovers": "Bàn giao cho kho",
-  "production-schedule": "Lịch và tiến độ sản xuất",
-  "production-samples": "Mẫu in",
-  workshops: "Xưởng in",
-  "sales-quotes": "Báo giá",
-  "sales-quote-price-approvals": "Duyệt giá báo giá",
-  "sales-contracts": "Hợp đồng bán",
-  "sales-orders": "Đơn bán",
-  "customer-customers": "Khách hàng",
-  "customer-addresses": "Địa chỉ khách hàng",
-  "chat-conversations": "Trao đổi với khách",
-  "design-quote-requests": "Yêu cầu báo giá theo dự án",
-  "design-library": "Kho mẫu",
-  "payment-installments": "Đợt thanh toán",
-  "payment-receipts": "Phiếu thu",
-  "payment-refunds": "Hoàn tiền",
-  "sales-redelivery-fees": "Phí giao lại",
-  "sales-address-change-fees": "Phụ phí đổi địa chỉ",
-  "sales-tax-rate-periods": "Thuế suất GTGT",
-  "payment-bank-transactions": "Giao dịch ngân hàng",
-  einvoices: "Hoá đơn điện tử",
-  "reporting-reports": "Báo cáo bán hàng",
-  "reporting-finance": "Báo cáo tài chính",
-  "payment-bank-ledger": "Sổ dòng tiền",
-  "procurement-goods-receipts": "Phiếu nhập kho",
-  "fulfillment-shipments": "Lô giao và chuyến xe",
-  "fulfillment-load-plans": "Kế hoạch xếp xe",
-  "warehouse-warehouses": "Danh mục kho",
-  "warehouse-capacity": "Sức chứa kho",
-  "sales-cost-sheets": "Giá vốn & khung giá",
-  "sales-pricing-requests": "Yêu cầu xin giá",
-  "production-pricing-routes": "Xác nhận đáp ứng",
-  "sales-margin-policies": "Chính sách biên",
-  "sales-plate-prices": "Bảng giá khuôn",
-  "production-plate-sets": "Bộ khuôn",
-  "reporting-margins": "Báo cáo biên",
-  "sales-customer-history": "Lịch sử khách",
-  "sales-customer-history-margins": "Biên theo khách",
-  "catalog-standard-prices": "Giá chuẩn",
-};

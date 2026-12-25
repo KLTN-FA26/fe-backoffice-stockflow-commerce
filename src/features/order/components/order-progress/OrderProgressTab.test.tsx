@@ -3,6 +3,7 @@
  * khung, mười bước chỉ đọc; mọi trạng thái tải / rỗng / lỗi; tab ẩn khi không có quyền đọc đơn.
  */
 import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ORDER_PROGRESS_STEPS } from "@/constants/quote-costing";
@@ -74,9 +75,15 @@ async function renderTab(handler: () => unknown) {
 
 describe("OrderProgressTab", () => {
   it("one panel per batch, ten read-only steps, every CURRENT step shown as current", async () => {
+    const user = userEvent.setup();
     await renderTab(() => progress);
     expect(await screen.findByRole("tab", { name: "Tiến độ", selected: true })).toBeInTheDocument();
     const first = await screen.findByRole("region", { name: "Đợt 1" });
+    // Mười bước gập lại một hàng, bước đang làm luôn hiện; bấm "+N bước" để xem hết
+    const folded = within(first).getAllByRole("listitem");
+    expect(folded.length).toBeLessThan(10);
+    expect(folded.filter((s) => s.getAttribute("aria-current") === "step")).toHaveLength(2);
+    await user.click(within(first).getByRole("button", { name: `+${10 - folded.length} bước` }));
     const steps = within(first).getAllByRole("listitem");
     expect(steps).toHaveLength(10);
     expect(steps.filter((s) => s.getAttribute("aria-current") === "step")).toHaveLength(2);
@@ -84,7 +91,8 @@ describe("OrderProgressTab", () => {
     expect(steps[9]).toHaveTextContent("Dự kiến 23/12/2026");
     expect(within(first).getByText("Cửa sổ giao 20/12/2026 – 23/12/2026")).toBeInTheDocument();
     expect(within(first).getAllByText("Đang giao")).toHaveLength(2); // batch state tag + IN_TRANSIT step
-    expect(within(first).queryByRole("button")).toBeNull();
+    // Chỉ đọc: ngoài nút gập các bước thì không có nút nào
+    expect(within(first).getAllByRole("button")).toHaveLength(1);
 
     const second = screen.getByRole("region", { name: "Đợt 2" });
     expect(within(second).getByText("Trễ")).toBeInTheDocument();

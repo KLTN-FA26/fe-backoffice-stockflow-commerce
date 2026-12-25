@@ -119,7 +119,7 @@ describe("Danh mục kho — chuẩn ERP (backoffice-erp-ui A1–A5)", () => {
     await screen.findByText("Kho Bình Dương");
     await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
     const column = await screen.findByRole("region", { name: "Trạng thái" });
-    await user.click(within(column).getByRole("option", { name: "Ngưng hoạt động" }));
+    await user.click(within(column).getByRole("option", { name: "Ngừng hoạt động" }));
     await waitFor(() =>
       expect(listParams.at(-1)).toEqual(expect.objectContaining({ status: "INACTIVE" })),
     );

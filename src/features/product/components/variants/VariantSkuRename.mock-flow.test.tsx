@@ -74,7 +74,7 @@ const rename = (productId: string, variant: Variant, sku: string) =>
     optionValueIds: [],
   });
 
-describe("mock = BE khi đổi SKU của biến thể nháp", () => {
+describe("mock = BE khi đổi SKU của quy cách nháp", () => {
   // BE #491: quy cách gốc không có hồ sơ hàng tồn — đổi SKU chỉ còn kéo theo đơn vị tính
   it("đổi được: cùng variantId; đơn vị tính đi theo", async () => {
     const { productId, variant } = await draftVariant();
@@ -161,7 +161,7 @@ describe("cache FE sau khi đổi SKU", () => {
     await waitFor(() => expect(client.getQueryData<{ sku: string }[]>(key)?.[0]?.sku).toBe(next));
 
     await user.click(await screen.findByRole("button", { name: L.declare }));
-    await user.type(screen.getByLabelText(L.dialog.unitsPerCarton), "50");
+    await user.type(screen.getByLabelText(new RegExp(L.dialog.unitsPerCarton)), "50");
     await user.click(screen.getByRole("button", { name: L.dialog.submitCreate }));
     const unitPosts = () =>
       post.mock.calls.filter(([url]) => String(url).endsWith("/uom-conversions"));

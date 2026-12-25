@@ -27,12 +27,13 @@ const SET_LABELS: Record<FinanceInstallmentSet, string> = {
 };
 
 /** Năm nhóm tuổi nợ (khoá của `overview.aging`). */
-const AGING_LABELS: Record<FinanceAgingKey, string> = {
+const AGING_LABELS: Record<FinanceAgingKey | "signingOverdue", string> = {
   notYetDue: "Trong hạn",
   overdue1To30: "1–30 ngày",
   overdue31To60: "31–60 ngày",
   overdue61To90: "61–90 ngày",
   overdueOver90: "Trên 90 ngày",
+  signingOverdue: "Đợt ký quá hạn",
 };
 
 export const FINANCE_REPORT_LABELS = {
@@ -56,7 +57,8 @@ export const FINANCE_REPORT_LABELS = {
   viewRows: (label: string) => `Xem các dòng của ${label}`,
   tiles: {
     open: "Phải thu còn lại",
-    overdueReceivable: "Công nợ quá hạn (không gồm khi ký)",
+    overdueReceivable: "Công nợ quá hạn",
+    overdueReceivableExtra: "Không gồm khi ký",
     received: "Đã thu trong kỳ",
     revenue: "Doanh thu theo HĐ điện tử",
     vehicleCost: "Chi trả",
@@ -69,13 +71,6 @@ export const FINANCE_REPORT_LABELS = {
     dueSoon: "Đến hạn 7 ngày tới",
     unmatched: "Đã nhận, chưa khớp đợt",
     received: "Đã thu trong kỳ",
-    /** Ba ô thêm (BE #646): dự kiến thu 30 ngày, phải đòi (x đến hạn, y quá hạn), số ngày thu tiền bình quân. */
-    dueNext30: "Dự kiến 30 ngày",
-    dueOrOverdue: "Cần đòi",
-    dueCount: (due: number, overdue: number) => `${due} đến hạn (${overdue} quá hạn)`,
-    dso: "DSO",
-    dsoDays: (days: number) => `${days.toLocaleString("vi-VN")} ngày`,
-    noDso: "—",
     urgentTitle: "Cần xử lý hôm nay",
     unmatchedKind: "Tiền về chưa gán đợt",
     overdueKind: "Đợt quá hạn",
@@ -114,9 +109,9 @@ export const FINANCE_REPORT_LABELS = {
     pageTitle: "Đợt thanh toán theo con số tài chính",
     setFilter: "Tập đợt",
     sets: SET_LABELS,
-    customerChip: "Khách",
+    customerChip: "Khách hàng",
     contractChip: "Hợp đồng",
-    clearFilter: "Bỏ lọc",
+    clearFilter: "Bỏ bộ lọc",
     columns: {
       customer: "Khách hàng",
       installment: "Đơn · đợt",
@@ -163,7 +158,7 @@ export const FINANCE_REPORT_LABELS = {
     emptyTitle: "Không có chuyến nào",
     emptyDescription: "Không có chuyến nào đã bàn giao trong kỳ này.",
     note: "Chỉ tính chuyến đã bàn giao hàng cho xe (kể cả giao thất bại). Giá thuê đã thoả thuận, chưa VAT.",
-    view: "Xem chuyến xe",
+    view: "Mở chuyến xe",
     rowActions: (code: string) => `Thao tác — ${code}`,
     notFoundTitle: "Không tải được danh sách chuyến",
     notFoundDescription: "Danh sách không tồn tại hoặc đường dẫn không hợp lệ.",
@@ -229,12 +224,12 @@ export const FINANCE_REPORT_LABELS = {
       outstanding: "Còn lại",
       dueDate: "Hạn",
     },
-    receiptsTitle: "Tiền đã thu (kèm dữ liệu SePay)",
+    receiptsTitle: "Tiền đã thu",
     receiptsColumns: {
       receipt: "Phiếu thu",
       receivedOn: "Ngày nhận",
       amount: "Số tiền",
-      sepay: "ID SePay · mã tham chiếu",
+      sepay: "Mã SePay · mã tham chiếu",
       bank: "Ngân hàng",
     },
     manualReceipt: "— (lập tay)",

@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 /**
  * Hàng thao tác của header đối tượng (backoffice-erp-ui B10), kiểu "Gỡ xuất bản [⋯]": MỘT nút chính nền đậm có icon đúng
  * nội dung, mọi việc khác trong menu "⋯" — việc huỷ / xoá chữ đỏ, việc thường (sửa, xuất…) chữ thường. Không chứa nghiệp vụ.
+ * Mọi nút của hàng cao `--action-h` như nút thường ở đầu trang, dù đứng một mình hay dính nút "▾".
  *
  * Thao tác nào cũng có thể tự giữ dialog của nó (đặt cạnh nút trong cùng component). Menu vì vậy luôn được dựng (chỉ ẩn khi
  * đóng — `forceMount`), nên bấm một mục rồi menu đóng thì dialog của mục đó vẫn còn. `ActionTrigger` tự đổi dáng theo chỗ
@@ -24,7 +25,9 @@ import type { ReactNode } from "react";
  * `danger` trên `ActionTrigger`). Không có nút chính thì vẫn là nút "⋯" như thường.
  */
 
-type Slot = { kind: "primary"; split?: boolean } | { kind: "menu"; close: () => void };
+type Slot =
+  | { kind: "primary"; split?: boolean; quiet?: boolean; header?: boolean }
+  | { kind: "menu"; close: () => void };
 const SlotContext = createContext<Slot>({ kind: "primary" });
 
 export function ObjectActions({
@@ -33,6 +36,7 @@ export function ObjectActions({
   hasMenu,
   split = false,
   fullWidth = false,
+  quiet = false,
   children,
 }: {
   /** Nút chính (thường là một `ActionTrigger`, hoặc component thao tác dùng nó). */
@@ -50,6 +54,8 @@ export function ObjectActions({
   split?: boolean;
   /** Dàn hết bề rộng khung chứa (cột thao tác hẹp): nút chính giãn, nút ▾ giữ cỡ. */
   fullWidth?: boolean;
+  /** Nút viền thay nút nền đậm — nhóm thao tác phụ của trang đã có nút chính ở chỗ khác (mỗi trang một nút nền đậm). */
+  quiet?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const joined = split && !!primary && hasMenu;
@@ -62,7 +68,7 @@ export function ObjectActions({
       )}
     >
       {primary && (
-        <SlotContext.Provider value={{ kind: "primary", split: joined }}>
+        <SlotContext.Provider value={{ kind: "primary", split: joined, quiet, header: true }}>
           {primary}
         </SlotContext.Provider>
       )}
@@ -72,6 +78,7 @@ export function ObjectActions({
             {joined ? (
               <Button
                 type="button"
+                variant={quiet ? "outline" : "default"}
                 size="icon-sm"
                 aria-label={menuLabel}
                 className="h-(--action-h) w-8 shrink-0 rounded-l-none rounded-r-(--action-radius)"
@@ -79,7 +86,13 @@ export function ObjectActions({
                 <ChevronDown className="size-4" aria-hidden />
               </Button>
             ) : (
-              <Button type="button" variant="outline" size="icon-sm" aria-label={menuLabel}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label={menuLabel}
+                className="size-(--action-h) rounded-(--action-radius)"
+              >
                 <MoreHorizontal className="size-4" aria-hidden />
               </Button>
             )}
@@ -92,7 +105,7 @@ export function ObjectActions({
               aria-label={menuLabel}
               // Đóng thì ẩn hẳn (thuộc tính `hidden`, không chỉ CSS) — không ai thấy / chạm được mục ẩn, kể cả screen reader
               hidden={!open}
-              className="bg-popover text-popover-foreground ring-foreground/10 z-50 flex w-60 flex-col gap-0.5 rounded-lg p-1 text-sm shadow-md ring-1 outline-hidden"
+              className="bg-popover text-popover-foreground ring-foreground/10 z-50 flex w-max max-w-80 min-w-60 flex-col gap-0.5 rounded-lg p-1 text-sm shadow-md ring-1 outline-hidden"
             >
               <SlotContext.Provider value={{ kind: "menu", close: () => setOpen(false) }}>
                 {children}
@@ -123,6 +136,8 @@ export function ActionTrigger({
   danger = false,
   loading = false,
   title,
+  hint,
+  describedBy,
 }: {
   icon: LucideIcon;
   label: ReactNode;
@@ -135,19 +150,38 @@ export function ActionTrigger({
   danger?: boolean;
   loading?: boolean;
   title?: string;
+  /** Dòng phụ dưới nhãn của mục trong menu — lý do thao tác đang tắt (nút tắt không hiện được `title`). */
+  hint?: string;
+  /** Id của dòng nói lý do trên trang (nút tắt không hiện được `title` với trình đọc màn hình). */
+  describedBy?: string;
 }) {
   const slot = useContext(SlotContext);
   const inMenu = slot.kind === "menu";
   const joined = slot.kind === "primary" && slot.split === true;
+  const inHeader = slot.kind === "primary" && slot.header === true;
   const icon = loading ? (
     <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
   ) : (
     <Icon className={cn("size-3.5", inMenu && !danger && "text-ink-tertiary")} aria-hidden />
   );
   const className = inMenu
-    ? cn(MENU_ITEM, danger && MENU_DANGER)
-    : cn("gap-1.5", joined && "h-(--action-h) min-w-0 flex-1 rounded-r-none");
-  const variant = inMenu ? ("ghost" as const) : ("default" as const);
+    ? cn(MENU_ITEM, hint && "h-auto items-start py-1.5", danger && MENU_DANGER)
+    : cn(
+        "gap-1.5",
+        inHeader && "h-(--action-h) rounded-(--action-radius)",
+        joined && "min-w-0 flex-1 rounded-r-none",
+      );
+  const quiet = slot.kind === "primary" && slot.quiet === true;
+  const variant = inMenu ? ("ghost" as const) : quiet ? ("outline" as const) : ("default" as const);
+  const text =
+    inMenu && hint ? (
+      <span className="flex min-w-0 flex-col items-start">
+        {label}
+        <span className="text-ink-tertiary text-left text-xs whitespace-normal">{hint}</span>
+      </span>
+    ) : (
+      label
+    );
   if (href && !disabled)
     return (
       <Button asChild size="sm" variant={variant} className={className} title={title}>
@@ -157,7 +191,7 @@ export function ActionTrigger({
           {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         >
           {icon}
-          {label}
+          {text}
         </Link>
       </Button>
     );
@@ -169,13 +203,14 @@ export function ActionTrigger({
       className={className}
       disabled={disabled || loading}
       title={title}
+      aria-describedby={describedBy}
       onClick={() => {
         if (inMenu) slot.close();
         onClick?.();
       }}
     >
       {icon}
-      {label}
+      {text}
     </Button>
   );
 }

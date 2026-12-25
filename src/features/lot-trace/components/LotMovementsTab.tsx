@@ -6,6 +6,7 @@ import { ScrollText } from "lucide-react";
 import { PAGE_SIZE } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { LOT_TRACE_LABELS } from "../labels";
 import { useLotMovements } from "../queries";
@@ -24,22 +25,20 @@ const COLUMNS: ColumnDef<LotMovement>[] = [
   {
     key: "occurredAt",
     header: M.occurredAt,
-    cell: (m) => (
-      <span className="whitespace-nowrap tabular-nums">{formatDateTime(m.occurredAt)}</span>
-    ),
+    cell: (m) => <span className={CELL.date}>{formatDateTime(m.occurredAt)}</span>,
   },
   { key: "type", header: M.type, cell: (m) => movementTypeText(m.type) },
   {
     key: "units",
     header: M.units,
     align: "right",
-    cell: (m) => <span className="tabular-nums">{unitsText(m.quantity)}</span>,
+    cell: (m) => <span className={`${CELL.name} tabular-nums`}>{unitsText(m.quantity)}</span>,
   },
   {
     key: "route",
     header: M.route,
     cell: (m) => (
-      <span className="font-mono text-xs whitespace-nowrap">
+      <span className={`${CELL.ref} whitespace-nowrap`}>
         {m.fromLocation ?? "—"} → {m.toLocation ?? "—"}
       </span>
     ),
@@ -69,6 +68,7 @@ export function LotMovementsTab({
   const query = useLotMovements(lotId, warehouseId, page, size, true);
   return (
     <ServerTableBody
+      emptyInTable
       query={query}
       canRead
       columns={COLUMNS}

@@ -7,7 +7,7 @@ import { RETURN_CUSTODY_CHOICES, RETURN_LIMITS } from "@/constants/returns";
 import { Card } from "@/components/shared/Card";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -67,7 +67,7 @@ function ChoiceForm({ ret, onClose }: { ret: ReturnRequest; onClose: () => void 
             setChoice(RETURN_CUSTODY_CHOICES.find((entry) => entry === value) ?? choice)
           }
         >
-          <SelectTrigger id="custody-choice">
+          <SelectTrigger id="custody-choice" className={FORM_SELECT_CLASS}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

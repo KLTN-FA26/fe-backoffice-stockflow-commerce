@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { parseAsString, useQueryState } from "nuqs";
 import { CalendarClock, ReceiptText, Wallet } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
@@ -14,6 +14,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DataTable } from "@/components/shared/DataTable";
 import {
   DETAIL_CARD_CLASS,
@@ -31,7 +32,7 @@ import { installmentRef } from "../selectors";
 
 import { ORDER_INSTALLMENTS_COPY } from "./copy";
 import { buildInstallmentColumns } from "./installment-columns";
-import { InfoRow, MoneyCell, OrderPaymentStatusDot } from "./primitives";
+import { InfoRow, MoneyFact, OrderPaymentStatusDot } from "./primitives";
 import { useRecordedReceipt } from "./ReceiptRecordedNotice";
 import { RecordReceiptDialog } from "./RecordReceiptDialog";
 
@@ -157,7 +158,14 @@ function OrderInstallmentsContent({ orderId }: { orderId: string }) {
                 </Link>
               </InfoRow>
               <InfoRow label={PAYMENT_LABELS.columns.contract}>
-                <span className="font-mono whitespace-nowrap">{order.contractNumber}</span>
+                <PermittedLink
+                  permission={ORDER_PERMISSIONS.viewPage}
+                  href={ADMIN_ROUTES.orders.contract(order.orderId)}
+                  className="text-accent-text font-mono whitespace-nowrap hover:underline"
+                  plainClassName="font-mono whitespace-nowrap"
+                >
+                  {order.contractNumber}
+                </PermittedLink>
               </InfoRow>
               {customer && (
                 <InfoRow label={PAYMENT_LABELS.columns.customer}>
@@ -170,35 +178,35 @@ function OrderInstallmentsContent({ orderId }: { orderId: string }) {
               )}
               {allCancelled ? (
                 <InfoRow label={O.paidWhenCancelled}>
-                  <MoneyCell amount={order.paid} currency={order.currency} />
+                  <MoneyFact amount={order.paid} currency={order.currency} />
                 </InfoRow>
               ) : (
                 <>
                   <InfoRow label={O.total}>
-                    <MoneyCell amount={order.total} currency={order.currency} />
+                    <MoneyFact amount={order.total} currency={order.currency} />
                   </InfoRow>
                   <InfoRow label={O.paid}>
-                    <MoneyCell amount={order.paid} currency={order.currency} />
+                    <MoneyFact amount={order.paid} currency={order.currency} />
                   </InfoRow>
                   {reduced && (
                     <InfoRow label={O.reduced}>
-                      <MoneyCell
+                      <MoneyFact
                         amount={reducedTotal(order.installments)}
                         currency={order.currency}
                       />
                     </InfoRow>
                   )}
                   <InfoRow label={O.outstanding}>
-                    <MoneyCell amount={order.outstanding} currency={order.currency} />
+                    <MoneyFact amount={order.outstanding} currency={order.currency} />
                   </InfoRow>
                   <InfoRow label={O.onSigning}>
                     {order.onSigningPaid ? O.onSigningPaid : O.onSigningUnpaid}
                   </InfoRow>
                   <InfoRow label={O.beforeDeliveryUnpaid}>
-                    <MoneyCell amount={order.beforeDeliveryUnpaid} currency={order.currency} />
+                    <MoneyFact amount={order.beforeDeliveryUnpaid} currency={order.currency} />
                   </InfoRow>
                   <InfoRow label={O.dueBeforeHandover}>
-                    <MoneyCell amount={order.dueBeforeHandover} currency={order.currency} />
+                    <MoneyFact amount={order.dueBeforeHandover} currency={order.currency} />
                   </InfoRow>
                 </>
               )}

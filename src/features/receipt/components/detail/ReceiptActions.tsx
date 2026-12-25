@@ -26,6 +26,7 @@ import type { GoodsReceipt } from "@/features/receipt/types";
 
 const LABEL = UI_LABELS.receipt;
 const ACTION_CLASS = "h-(--action-h) rounded-(--action-radius) px-(--action-px) text-[0.8125rem]";
+const PRIMARY_CLASS = `bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${ACTION_CLASS}`;
 
 /** Câu thay cho nút khi phiếu không còn thao tác cấp phiếu nào với người dùng này. */
 function noActionText(receipt: GoodsReceipt): string | null {
@@ -46,9 +47,10 @@ function confirmDescription(receipt: GoodsReceipt): string {
 }
 
 /**
- * Việc của phiếu ở bên phải đầu trang (backoffice-erp-ui B10): "Xác nhận nhập kho" là nút chính, "Huỷ phiếu" (nguy hiểm)
- * là nút viền đỏ cạnh bên — đều theo `allowedReceiptActions` (không rải if/else). Mọi thao tác qua ConfirmDialog; đang chạy →
- * khoá nút, chặn bấm hai lần. Nút bị khoá vẫn hiện kèm lý do.
+ * Việc của phiếu ở bên phải đầu trang (backoffice-erp-ui B10), một nút chính là việc cần làm tiếp: đếm xong thì "Xác nhận
+ * nhập kho" (chưa đếm / chưa lưu thì nút chính là "Lưu kiểm đếm" ở form), chờ cất thì "Đi cất hàng của phiếu". "Huỷ phiếu"
+ * (nguy hiểm) là nút viền đỏ cạnh bên. Theo `allowedReceiptActions` (không rải if/else). Mọi thao tác qua ConfirmDialog; đang
+ * chạy → khoá nút, chặn bấm hai lần. Nút bị khoá vẫn hiện kèm lý do.
  */
 export function ReceiptActions({
   receipt,
@@ -86,11 +88,11 @@ export function ReceiptActions({
         {/* Docs 05 §4.2: xem nhiệm vụ cất hàng theo phiếu — chỉ khi phiếu đang chờ cất và người dùng vào được màn */}
         <ReceiptLabelsButton receipt={receipt} className={ACTION_CLASS} />
         {showPutaway && (
-          <Button asChild variant="outline" className={ACTION_CLASS}>
+          <Button asChild className={PRIMARY_CLASS}>
             <Link href={putawayHrefOfReceipt(receipt)}>
-              <PackageCheck className="text-dot-positive size-3.5" /> {LABEL.noActions.openPutaway}
+              <PackageCheck className="size-3.5" /> {LABEL.noActions.openPutaway}
               {/* Sang màn cất hàng đã lọc theo phiếu (?receipt=) — chỉ thùng của phiếu này */}
-              <ArrowRight className="text-ink-secondary size-3.5" />
+              <ArrowRight className="size-3.5" />
             </Link>
           </Button>
         )}
@@ -98,9 +100,10 @@ export function ReceiptActions({
           <Button
             key={action.code}
             type="button"
+            variant={disabledReason ? "outline" : "default"}
             disabled={pending || !!disabledReason}
             onClick={() => setDialog(action.code)}
-            className={`bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${ACTION_CLASS}`}
+            className={disabledReason ? ACTION_CLASS : PRIMARY_CLASS}
           >
             <CheckCircle2 className="size-3.5" /> {action.label}
           </Button>

@@ -45,7 +45,7 @@ const itemGets = (get: ReturnType<typeof mockApiGet>) =>
   get.mock.calls.filter(([url]) => url === ITEM_URL);
 
 describe("InventoryItemDetail", () => {
-  it("header: tên biến thể làm tiêu đề, SKU ở dòng dưới; không khung Logistics, không tab Chính sách tồn, không nút sửa", async () => {
+  it("header: tên quy cách làm tiêu đề, SKU ở dòng dưới; không khung Logistics, không tab Chính sách tồn, không nút sửa", async () => {
     mockGet();
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);
 
@@ -101,7 +101,7 @@ describe("InventoryItemDetail", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(1);
   });
 
-  it("chỉ xem: kể cả người có UPDATE cũng không có nút sửa logistics (sửa ở biến thể)", async () => {
+  it("chỉ xem: kể cả người có UPDATE cũng không có nút sửa logistics (sửa ở quy cách)", async () => {
     mockGet(ITEM_PERMISSION_SETS.editor);
     renderInventoryScreen(<InventoryItemDetail id="item-1" />);
 

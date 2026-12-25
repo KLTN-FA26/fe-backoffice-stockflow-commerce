@@ -13,8 +13,8 @@ export interface MetricItem {
 
 const TONE_CLASS: Record<MetricTone, string> = {
   default: "text-ink-primary",
-  good: "text-positive",
-  warn: "text-warning",
+  good: "text-positive-ink",
+  warn: "text-warning-ink",
   bad: "text-danger",
 };
 

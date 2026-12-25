@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FolderKanban, ListChecks } from "lucide-react";
+import { FolderKanban } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { CUSTOMER_RELATED_LABELS } from "@/constants/labels-customer-related";
@@ -9,7 +9,6 @@ import { useCustomerDesignProjects } from "@/lib/references/customer-projects";
 import { CELL, StackText, ToneDot } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -39,7 +38,7 @@ function columns(customerId: string): ColumnDef<CustomerDesignProject>[] {
             <Link
               href={requestsOf(customerId, row)}
               title={row.name}
-              className={`${CELL.name} text-accent-text block max-w-80 truncate hover:underline`}
+              className="text-accent-text block max-w-80 truncate text-[0.8125rem] font-medium hover:underline"
             >
               {row.name}
             </Link>
@@ -47,12 +46,6 @@ function columns(customerId: string): ColumnDef<CustomerDesignProject>[] {
           sub={row.defaultProject ? L.defaultProject : undefined}
         />
       ),
-    },
-    {
-      key: "designs",
-      header: L.col.designs,
-      align: "right",
-      cell: (row) => <span className={CELL.number}>{row.approvedDesigns.length}</span>,
     },
     {
       key: "status",
@@ -64,10 +57,12 @@ function columns(customerId: string): ColumnDef<CustomerDesignProject>[] {
         />
       ),
     },
-    rowActionsColumn<CustomerDesignProject>((row) => ({
-      label: L.actionsOf(row.name),
-      actions: [{ label: L.openRequests, icon: ListChecks, href: requestsOf(customerId, row) }],
-    })),
+    {
+      key: "designs",
+      header: L.col.designs,
+      align: "right",
+      cell: (row) => <span className={CELL.number}>{row.approvedDesigns.length}</span>,
+    },
   ];
 }
 

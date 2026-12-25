@@ -231,7 +231,7 @@ describe("UNLOAD-DROP: Bỏ xe khỏi kế hoạch", () => {
   });
 });
 
-describe("Kiện còn phải dỡ khỏi xe của kế hoạch đã huỷ", () => {
+describe("Thùng còn phải dỡ khỏi xe của kế hoạch đã huỷ", () => {
   const cancelled = planFixture({
     status: "CANCELLED",
     cancelReasonCode: "XE_HONG",
@@ -252,7 +252,7 @@ describe("Kiện còn phải dỡ khỏi xe của kế hoạch đã huỷ", () =
     ],
   });
 
-  it("liệt kê kiện bị khoá, mã lý do, và dẫn tới chuyến cần quét dỡ", async () => {
+  it("liệt kê thùng bị khoá, mã lý do, và dẫn tới chuyến cần quét dỡ", async () => {
     renderPlan(ACTORS.viewOnly, cancelled);
     const heading = await screen.findByText(`${C.plan.pendingTitle} (1)`);
     const card = heading.closest("section") as HTMLElement;
@@ -267,7 +267,7 @@ describe("Kiện còn phải dỡ khỏi xe của kế hoạch đã huỷ", () =
     expect(await planActionOf(C.cancelButton)).toBeNull();
   });
 
-  it("hết kiện cần dỡ thì không hiện thẻ", async () => {
+  it("hết thùng cần dỡ thì không hiện thẻ", async () => {
     renderPlan(ACTORS.viewOnly, { ...cancelled, pendingUnloads: [] });
     await screen.findByText(/LP-/);
     expect(screen.queryByText(new RegExp(C.plan.pendingTitle))).not.toBeInTheDocument();

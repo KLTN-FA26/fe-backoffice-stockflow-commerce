@@ -51,7 +51,7 @@ export function ShipmentDetails({ data }: { data: Shipment }) {
           columns={PARCEL_COLUMNS}
           data={data.packages}
           rowKey={(parcel) => parcel.packageId}
-          caption={L.packages}
+          label={L.packages}
         />
       </DetailSection>
       <CollapsibleRow title={L.historyRow(data.timeline.length)}>

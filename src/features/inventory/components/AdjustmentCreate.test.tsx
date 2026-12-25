@@ -266,6 +266,10 @@ describe("adjustment create form (one whole carton, docs 20 §4.3)", () => {
     expect(
       await screen.findByRole("button", { name: INVENTORY_LABELS.submitAdjustment }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Huỷ" })).toHaveAttribute(
+      "href",
+      INVENTORY_ROUTES.adjustments,
+    );
   });
 
   it("two submits in the same frame send exactly one POST", async () => {

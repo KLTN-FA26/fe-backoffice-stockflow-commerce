@@ -4,6 +4,7 @@ import { useId } from "react";
 
 import { ORDER_ACTION_LABELS } from "@/constants";
 import { Label } from "@/components/ui/label";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -11,15 +12,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 export interface OrderReasonOption {
   value: string;
   label: string;
 }
-
-const FIELD =
-  "border-border-default bg-bg-surface text-ink-primary placeholder:text-ink-tertiary focus:border-accent rounded-[var(--r-sm)] text-[0.8125rem]";
 
 function FieldError({ message }: { message: string | undefined }) {
   if (!message) return null;
@@ -47,15 +46,17 @@ export function ReasonSelectField({
   const id = useId();
   return (
     <div>
-      <Label htmlFor={id} className="text-[0.8125rem]">
-        {label} <span className="text-danger">*</span>
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <span>
+          {label} <span className="text-danger">*</span>
+        </span>
       </Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger
           id={id}
           autoFocus
           aria-invalid={error ? true : undefined}
-          className={`${FIELD} mt-1 w-full`}
+          className={`${FORM_SELECT_CLASS} mt-1`}
         >
           <SelectValue placeholder={ORDER_ACTION_LABELS.reasonPlaceholder} />
         </SelectTrigger>
@@ -97,8 +98,10 @@ export function NoteField({
   const id = useId();
   return (
     <div>
-      <Label htmlFor={id} className="text-[0.8125rem]">
-        {label} {required && <span className="text-danger">*</span>}
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
+        <span>
+          {label} {required && <span className="text-danger">*</span>}
+        </span>
       </Label>
       <Textarea
         id={id}
@@ -115,7 +118,7 @@ export function NoteField({
         rows={3}
         autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
-        className={`${FIELD} mt-1 max-h-40 min-h-20 resize-none`}
+        className={`${FORM_TEXTAREA_CLASS} mt-1 max-h-40 min-h-20 resize-none`}
       />
       <div className="text-ink-tertiary mt-1 flex items-center justify-between text-xs tabular-nums">
         <span>{hint ?? " "}</span>

@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 export const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 export const NUM = `${MONO} text-right`;
 /** Mã dẫn sang trang khác (SKU, LPN, lô) — chữ link xanh `accent.text` (design-tokens). */
-export const LINK = "text-accent-text font-semibold hover:underline";
+export const LINK = "text-accent-text font-medium hover:underline";
 
 /** Hai màn dùng chung một resource BE — `scope` chỉ quyết tiêu đề, cột và nhóm thao tác. */
 export type FulfillmentScope = "picking" | "packing";
@@ -112,7 +112,7 @@ export function orderLabel(orderId: string, orderNumber?: string | null): string
   return orderNumber || shortId(orderId);
 }
 
-/** Tên người được gán: chính mình → "Tôi"; BE trả `assignedUserName` → tên; không thì id rút gọn. */
+/** Tên người được gán: chính mình → "Bạn"; BE trả `assignedUserName` → tên; không thì id rút gọn. */
 export function assigneeLabel(
   userId: string | null | undefined,
   userName: string | null | undefined,

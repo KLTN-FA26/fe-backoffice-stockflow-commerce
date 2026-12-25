@@ -59,7 +59,7 @@ describe("Trang Chất liệu in", () => {
     expect(screen.getAllByText("Nền sẫm").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Tạo mới chất liệu in" })).toBeDisabled();
 
-    await user.type(screen.getByPlaceholderText("Tìm chất liệu theo mã, tên hoặc lưu ý…"), "nhua");
+    await user.type(screen.getByPlaceholderText("Tìm theo mã, tên hoặc lưu ý"), "nhua");
     await waitFor(() => expect(screen.queryByText("kraft-brown")).not.toBeInTheDocument());
     expect(screen.getByText("pet-clear")).toBeInTheDocument();
     expect(api.get.mock.calls.filter(([url]) => url === "/print-materials")).toHaveLength(1);

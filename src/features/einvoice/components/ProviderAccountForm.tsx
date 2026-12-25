@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { applyEInvoiceFieldErrors, einvoiceErrorMessage } from "../errors";
 import { providerAccountInputSchema } from "../input-schemas";
@@ -69,7 +70,7 @@ export function ProviderAccountForm({ provider }: { provider: EInvoiceProvider }
           name="environment"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id={id("env")}>
+              <SelectTrigger id={id("env")} className={FORM_SELECT_CLASS}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -86,6 +87,7 @@ export function ProviderAccountForm({ provider }: { provider: EInvoiceProvider }
       <FormField id={id("user")} label="Tài khoản" required error={errors.username?.message}>
         <Input
           autoComplete="off"
+          className={FORM_INPUT_CLASS}
           {...fieldA11y(id("user"), errors.username?.message)}
           {...form.register("username")}
         />
@@ -98,6 +100,7 @@ export function ProviderAccountForm({ provider }: { provider: EInvoiceProvider }
         <Input
           type="password"
           autoComplete="new-password"
+          className={FORM_INPUT_CLASS}
           {...fieldA11y(id("secret"), errors.secret?.message)}
           {...form.register("secret")}
         />

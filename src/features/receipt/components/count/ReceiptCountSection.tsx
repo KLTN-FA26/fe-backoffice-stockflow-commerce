@@ -10,10 +10,10 @@ import { buildCountRows, countSignature } from "@/features/receipt/count-selecto
 import { receiptCountGate } from "@/features/receipt/lifecycle";
 import { isHandoverReceipt } from "@/features/receipt/selectors";
 import { Alert } from "@/components/shared/Alert";
+import { DetailSection } from "@/components/shared/DetailSection";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
-import { Section } from "../primitives";
 import { ReceiptCountForm } from "./ReceiptCountForm";
 
 import type { GoodsReceipt } from "@/features/receipt/types";
@@ -97,7 +97,7 @@ export function ReceiptCountSection({
   const gate = receiptCountGate(receipt, usePermissionChecker());
   if (!gate) return null;
   return (
-    <Section title={C.title}>
+    <DetailSection bare title={C.title}>
       {gate.disabledReason ? (
         <Alert tone="info">{gate.disabledReason}</Alert>
       ) : (
@@ -107,6 +107,6 @@ export function ReceiptCountSection({
           onFailedChange={onFailedChange}
         />
       )}
-    </Section>
+    </DetailSection>
   );
 }

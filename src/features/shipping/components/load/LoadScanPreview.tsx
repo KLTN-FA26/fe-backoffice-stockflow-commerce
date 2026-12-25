@@ -16,8 +16,8 @@ import type { ScanPreviewLine } from "@/features/shipping/scan-preview";
 
 const S = UI_LABELS.shipping.pack.scanPreview;
 const TONE: Record<ScanPreviewLine["tone"], string> = {
-  ok: "text-positive",
-  warn: "text-warning",
+  ok: "text-positive-ink",
+  warn: "text-warning-ink",
   neutral: "text-ink-secondary",
 };
 

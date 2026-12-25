@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPhone } from "./format-phone";
+import { formatPhone } from "./phone";
 
 describe("formatPhone", () => {
   it("turns the carrier's 84… form into the national 0… form, grouped 4-3-3", () => {

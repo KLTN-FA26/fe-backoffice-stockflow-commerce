@@ -10,6 +10,7 @@ import { CartonsTable } from "./CartonsTable";
 import { RemoveCartonDialog } from "./RemoveCartonDialog";
 import { ReprintLabelDialog } from "./ReprintLabelDialog";
 
+import type { ReactNode } from "react";
 import type { CartonCheckAccess } from "@/features/fulfillment/carton-check-lifecycle";
 import type { CartonLpnLabelSlot } from "@/features/fulfillment/lpn-label-slot";
 import type { Carton, CartonCheckSession } from "@/features/fulfillment/carton-check-types";
@@ -33,17 +34,20 @@ export function CartonsSection({
   access,
   labelPrint,
   lpnLabelSlot,
+  actions,
 }: {
   session: CartonCheckSession;
   access: CartonCheckAccess;
   labelPrint: LabelPrint;
   /** Hộp thoại in lại nhãn LPN (xem `lpn-label-slot.ts`); vắng thì không có nút. */
   lpnLabelSlot?: CartonLpnLabelSlot;
+  /** Nút bên phải tiêu đề mục (mở / thu ô "Thử quét" khi phiên đã kiểm xong). */
+  actions?: ReactNode;
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const cartons = sortedCartons(session);
   return (
-    <Section bare title={L.cartons.title}>
+    <Section bare title={L.cartons.title} actions={actions}>
       {cartons.length === 0 ? (
         <p className="text-ink-secondary text-[0.8125rem]">{L.cartons.empty}</p>
       ) : (

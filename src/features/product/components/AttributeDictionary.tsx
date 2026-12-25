@@ -118,7 +118,7 @@ export function AttributeDictionary() {
                   description={
                     list.filtered
                       ? "Có thể có thuộc tính, nhưng bộ lọc hiện tại không khớp."
-                      : "Thêm thuộc tính đầu tiên (vd Màu sắc, Kích cỡ) để dùng làm trục biến thể."
+                      : "Thêm thuộc tính đầu tiên (vd Màu sắc, Kích cỡ) để dùng làm trục quy cách."
                   }
                   action={
                     list.filtered ? (

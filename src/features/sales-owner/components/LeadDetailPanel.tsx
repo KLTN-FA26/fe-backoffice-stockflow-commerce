@@ -3,7 +3,10 @@
 import { formatDate, formatDateTime } from "@/lib/format/date";
 
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { EmailText } from "@/components/shared/EmailText";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
+import { formatPhone } from "@/lib/format";
 
 import { useLeadHistory } from "../queries";
 import { leadHistoryLine, leadInterestsLabel, leadStatusLabel } from "../selectors";
@@ -16,7 +19,7 @@ function ResubmittedFields({ form }: { form: LeadResubmission }) {
   const fields = [
     ["Công ty", form.company],
     ["Người liên hệ", form.contact],
-    ["Điện thoại", form.phone],
+    ["Điện thoại", form.phone && formatPhone(form.phone)],
     ["Email", form.email],
   ] as const;
   return (
@@ -94,8 +97,8 @@ export function LeadDetailPanel({ lead, onClose }: { lead: Lead | null; onClose:
                 {lead.contactName ?? "—"}
                 {lead.contactTitle ? ` · ${lead.contactTitle}` : ""}
               </Fact>
-              <Fact label="Điện thoại">{lead.phone ?? "—"}</Fact>
-              <Fact label="Email">{lead.email ?? "—"}</Fact>
+              <Fact label="Điện thoại">{lead.phone ? formatPhone(lead.phone) : "—"}</Fact>
+              <Fact label="Email">{lead.email ? <EmailText email={lead.email} /> : "—"}</Fact>
               <Fact label="Tỉnh / thành">{lead.province ?? "—"}</Fact>
               <Fact label="Quan tâm">{leadInterestsLabel(lead.interests)}</Fact>
               <Fact label="Sản lượng / tháng">
@@ -112,10 +115,8 @@ export function LeadDetailPanel({ lead, onClose }: { lead: Lead | null; onClose:
             ).map(([label, value]) =>
               value ? (
                 <div key={label} className="mt-4 space-y-1">
-                  <p className="text-ink-tertiary text-xs">{label}</p>
-                  <p className="text-ink-primary text-[0.8125rem] break-words whitespace-pre-line">
-                    {value}
-                  </p>
+                  <p className={FACT_LABEL_CLASS}>{label}</p>
+                  <p className={`${FACT_VALUE_CLASS} whitespace-pre-line`}>{value}</p>
                 </div>
               ) : null,
             )}

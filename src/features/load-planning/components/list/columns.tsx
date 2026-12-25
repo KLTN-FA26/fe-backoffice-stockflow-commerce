@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Eye, Truck } from "lucide-react";
 
@@ -90,7 +91,15 @@ export function buildLoadPlanColumns(): ColumnDef<PlanRow>[] {
     {
       key: C.CODE,
       header: col.code,
-      cell: (row) => <span className={CELL.code}>{row.code}</span>,
+      cell: (row) => (
+        <Link
+          href={ADMIN_ROUTES.loadPlans.detail(row.loadPlanId)}
+          className={`${CELL.code} hover:underline`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {row.code}
+        </Link>
+      ),
     },
     {
       key: C.STATUS,

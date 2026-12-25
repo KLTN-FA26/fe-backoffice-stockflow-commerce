@@ -8,7 +8,7 @@ import {
   PRICING_REQUEST_LABELS as L,
   PRICING_REQUEST_SOURCE_LABELS,
 } from "@/constants/labels-pricing-request";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 
 import { CELL } from "@/components/shared/column-helpers";
 import { ProfileFact, ProfileFrame, rowFillSpans } from "@/components/shared/ObjectPage";
@@ -121,7 +121,7 @@ export function PricingRequestFacts({ request }: { request: PricingRequest }) {
       <ProfileFact label={D.addressTitle} span={4}>
         {address.label}
         <span className={SUB}>
-          {address.recipientName} · {address.phone}
+          {address.recipientName} · {formatPhone(address.phone)}
         </span>
       </ProfileFact>
     </ProfileFrame>

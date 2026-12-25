@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -37,7 +37,7 @@ const OWNER_URL = `/customers/${CUSTOMER_ID}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
 /** The note under a disabled action; a refusal (BE 409) keeps the full sentence. */
 const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
-const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Quản lý kinh doanh.`;
 const owned = (salesOwnerId: string) => ({
   customerId: CUSTOMER_ID,
   salesOwnerId,
@@ -134,6 +134,18 @@ describe("Chat — Sale phụ trách khách (KE-HOACH BR-S05, BR-S12)", () => {
     expect(await screen.findByText(`Sale phụ trách: ${OTHER_NAME}`)).toBeInTheDocument();
   });
 
+  it("the thread names one person once: the owner is left out when they are its agent", async () => {
+    const api = renderThread(
+      { ...conversation, assignedAgentId: "s-1", assignedAgentName: OTHER_NAME },
+      () => owned("s-1"),
+    );
+    expect(await screen.findByText(`Phụ trách: ${OTHER_NAME}`)).toBeInTheDocument();
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(OWNER_URL, expect.anything()));
+    // Let the owner's answer reach the screen before looking for the second mention
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByText(`Sale phụ trách: ${OTHER_NAME}`)).not.toBeInTheDocument();
+  });
+
   it("BR-S05: 'Nhận hội thoại' of an unowned customer says it makes you the owner", async () => {
     renderThread(queued, () => unowned);
     const claim = await screen.findByRole("button", { name: "Nhận hội thoại" });
@@ -141,13 +153,15 @@ describe("Chat — Sale phụ trách khách (KE-HOACH BR-S05, BR-S12)", () => {
       await screen.findByText("Nhận hội thoại thì bạn thành Sale phụ trách của khách này."),
     ).toBeInTheDocument();
     expect(claim).toBeEnabled();
+    // Neither the thread nor the customer has anyone: said once
+    expect(screen.getAllByText("Chưa có Sale phụ trách")).toHaveLength(1);
   });
 
   it("BR-S05 / case 18: a queued conversation of a customer owned by someone else cannot be claimed", async () => {
     renderThread(queued, () => owned("someone"));
     const claim = await screen.findByRole("button", { name: "Nhận hội thoại" });
     await waitFor(() => expect(claim).toBeDisabled());
-    const reason = `Khách này do ${OTHER_NAME} phụ trách nên không nhận được hội thoại. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+    const reason = `Khách này do ${OTHER_NAME} phụ trách nên không nhận được hội thoại. Nhờ ${OTHER_NAME} hoặc Quản lý kinh doanh.`;
     expect(claim).toHaveAttribute("title", reason);
     expect(screen.getByText(reason)).toBeInTheDocument();
   });
@@ -170,7 +184,7 @@ describe("Chat — Sale phụ trách khách (KE-HOACH BR-S05, BR-S12)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Nhận hội thoại" }));
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        `Khách này do ${OTHER_NAME} phụ trách nên không nhận được hội thoại. Nhờ ${OTHER_NAME} hoặc Sales Manager.`,
+        `Khách này do ${OTHER_NAME} phụ trách nên không nhận được hội thoại. Nhờ ${OTHER_NAME} hoặc Quản lý kinh doanh.`,
       ),
     );
   });

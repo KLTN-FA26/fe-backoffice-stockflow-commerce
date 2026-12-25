@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 
-import { Eye } from "lucide-react";
-
+import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
 import {
   PRICING_REQUEST_LABELS,
   PRICING_REQUEST_SOURCE_LABELS,
 } from "@/constants/labels-pricing-request";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import {
   CELL,
   EMPTY_CELL,
@@ -15,7 +15,6 @@ import {
   dateCell,
   textCell,
 } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { holderOf, requestLabel } from "../../selectors";
 import { OverdueTag, PricingRequestStatusTag } from "../PricingRequestTags";
@@ -47,6 +46,12 @@ export function buildPricingRequestColumns(
           {requestLabel(row)}
         </Link>
       ),
+    },
+    {
+      key: "status",
+      header: C.status,
+      className: "whitespace-nowrap",
+      cell: (row) => <PricingRequestStatusTag status={row.status} />,
     },
     {
       // The customer with where the goods go under it, and where the request came from: the list fits 1440 px with the
@@ -91,21 +96,21 @@ export function buildPricingRequestColumns(
     {
       key: "quote",
       header: C.quote,
-      cell: (row) =>
-        row.quoteNumber ? <span className={CELL.ref}>{row.quoteNumber}</span> : EMPTY_CELL,
+      cell: (row) => {
+        if (!row.quoteNumber) return EMPTY_CELL;
+        if (!row.quoteId) return <span className={CELL.ref}>{row.quoteNumber}</span>;
+        return (
+          <PermittedLink
+            permission={QUOTE_PERMISSIONS.viewPage}
+            href={ADMIN_ROUTES.quotes.detail(row.quoteId)}
+            className={`${CELL.code} hover:underline`}
+            plainClassName={CELL.ref}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.quoteNumber}
+          </PermittedLink>
+        );
+      },
     },
-    {
-      key: "status",
-      header: C.status,
-      className: "whitespace-nowrap",
-      cell: (row) => <PricingRequestStatusTag status={row.status} />,
-    },
-    rowActionsColumn<PricingRequestRow>(
-      (row) => ({
-        label: `${L.actions.more} ${requestLabel(row)}`,
-        actions: [{ label: L.actions.view, icon: Eye, href: hrefOf(row) }],
-      }),
-      "actions",
-    ),
   ];
 }

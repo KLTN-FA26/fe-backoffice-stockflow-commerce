@@ -13,11 +13,11 @@ import { materialText, type MaterialNames } from "@/features/print-method/list-f
 
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PrintProductType } from "@/features/print-method/types";
 
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 const byText =
   (get: (row: PrintProductType) => string) => (a: PrintProductType, b: PrintProductType) =>
     get(a).localeCompare(get(b), "vi");
@@ -26,10 +26,10 @@ const byText =
 export const TYPE_COLUMNS = [
   "code",
   "name",
+  "status",
   "shape",
   "materials",
   "variants",
-  "status",
   "actions",
 ] as const;
 export type TypeColumn = (typeof TYPE_COLUMNS)[number];
@@ -61,14 +61,27 @@ export function typeColumns(
       header: T.colCode,
       sortable: true,
       compare: byText((r) => r.code),
-      cell: (r) => <span className={MONO}>{r.code}</span>,
+      cell: (r) => <span className={CELL.sku}>{r.code}</span>,
     },
     {
       key: "name",
       header: T.colName,
       sortable: true,
       compare: byText((r) => r.name),
-      cell: (r) => <span className="font-medium">{r.name}</span>,
+      cell: (r) => <span className={CELL.name}>{r.name}</span>,
+    },
+    {
+      key: "status",
+      header: T.colStatus,
+      sortable: true,
+      compare: byText((r) => r.status),
+      cell: (r) => (
+        <StatusDot
+          domain="order"
+          status={PRINT_METHOD_STATUS_TONE_KEY[r.status]}
+          label={PRINT_METHOD_STATUS_LABELS[r.status]}
+        />
+      ),
     },
     {
       key: "shape",
@@ -90,20 +103,7 @@ export function typeColumns(
       align: "right",
       sortable: true,
       compare: (a, b) => (a.variantCount ?? 0) - (b.variantCount ?? 0),
-      cell: (r) => <span className="tabular-nums">{r.variantCount ?? "—"}</span>,
-    },
-    {
-      key: "status",
-      header: T.colStatus,
-      sortable: true,
-      compare: byText((r) => r.status),
-      cell: (r) => (
-        <StatusDot
-          domain="order"
-          status={PRINT_METHOD_STATUS_TONE_KEY[r.status]}
-          label={PRINT_METHOD_STATUS_LABELS[r.status]}
-        />
-      ),
+      cell: (r) => <span className={CELL.number}>{r.variantCount ?? "—"}</span>,
     },
     {
       key: "actions",

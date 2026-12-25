@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 
 import { reasonLength } from "@/lib/format/reason";
 
+import { CodeText } from "./CodeText";
 import { ConfirmReasonField } from "./ConfirmReasonField";
 import { LayeredDialogContent } from "./LayeredDialogContent";
 
@@ -121,7 +122,7 @@ export function ConfirmDialog({
         >
           <div className="space-y-3 px-[18px] py-[18px]">
             <DialogDescription className="text-ink-secondary text-[0.875rem] leading-relaxed">
-              {description}
+              <CodeText>{description}</CodeText>
             </DialogDescription>
 
             {children}

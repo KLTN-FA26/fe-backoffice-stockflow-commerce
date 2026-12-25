@@ -35,7 +35,7 @@ export function HandoverBlockedNotice({
           <li key={order.orderId}>
             <Link
               href={ADMIN_ROUTES.orders.detail(order.orderId)}
-              className="font-medium underline"
+              className="text-accent-text font-medium hover:underline"
             >
               {order.orderNumber}
             </Link>

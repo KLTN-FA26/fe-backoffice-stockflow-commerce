@@ -79,7 +79,7 @@ describe("VehicleViewer3D", () => {
       boxes,
     });
     render(<VehicleViewer3D layout={layout} />);
-    expect(screen.getByText(`Khung 3D chỉ dựng ${max}/${max + 40} kiện.`)).toBeInTheDocument();
+    expect(screen.getByText(`Khung 3D chỉ dựng ${max}/${max + 40} thùng.`)).toBeInTheDocument();
   });
 
   it("applies the requested height", () => {

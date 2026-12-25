@@ -5,6 +5,8 @@ import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatDecimal } from "@/lib/format/number";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import { labelOf } from "../../selectors";
 import { AssistantChip } from "../AssistantChip";
 
@@ -38,7 +40,7 @@ export function priceReviewColumns(): ColumnDef<PriceReviewLine>[] {
       header: C.line,
       align: "right",
       className: "w-14",
-      cell: (row) => <span className={MONO}>{row.lineNo}</span>,
+      cell: (row) => <span className={CELL.number}>{row.lineNo}</span>,
     },
     {
       key: "sku",

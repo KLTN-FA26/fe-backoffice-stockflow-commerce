@@ -7,6 +7,7 @@ import { reasonLength } from "@/lib/format/reason";
 import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FORM_TEXTAREA_CLASS } from "./form-control-classes";
 
 interface ConfirmReasonFieldProps {
   label: string;
@@ -36,7 +37,9 @@ export function ConfirmReasonField({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
-        {label} <span className="text-danger">*</span>
+        <span>
+          {label} <span className="text-danger">*</span>
+        </span>
       </Label>
       <Textarea
         id={inputId}
@@ -53,7 +56,7 @@ export function ConfirmReasonField({
         rows={3}
         aria-describedby={hintId}
         autoFocus
-        className="border-border-default bg-bg-surface text-ink-primary placeholder:text-ink-tertiary focus:border-accent max-h-40 min-h-20 resize-none rounded-[var(--r-sm)]"
+        className={`${FORM_TEXTAREA_CLASS} max-h-40 min-h-20 resize-none`}
       />
       <div
         id={hintId}

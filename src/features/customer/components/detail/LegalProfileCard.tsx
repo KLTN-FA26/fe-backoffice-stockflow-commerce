@@ -6,6 +6,7 @@ import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { useLegalProfile } from "@/features/customer/queries";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { EmailText } from "@/components/shared/EmailText";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ function rowsOf(profile: LegalProfile, customer?: Pick<Customer, "fullName" | "t
     {
       label: "Email nhận hoá đơn",
       value: profile.invoiceEmail ? (
-        <span className="break-all">{profile.invoiceEmail}</span>
+        <EmailText email={profile.invoiceEmail} />
       ) : (
         "Dùng email liên hệ"
       ),

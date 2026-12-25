@@ -8,7 +8,9 @@ import { ORDER_LIMITS, UI_LABELS } from "@/constants";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { statusLabelVi } from "@/lib/status-map";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { toast } from "@/components/shared/Toast";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -139,8 +141,10 @@ function ApproveForm({
       onCancel={onClose}
     >
       <div className="grid gap-1.5">
-        <Label htmlFor="credit-approve-note" className="text-ink-secondary text-xs font-medium">
-          Ghi chú duyệt <RequiredMark />
+        <Label htmlFor="credit-approve-note" className={FIELD_LABEL_CLASS}>
+          <span>
+            Ghi chú duyệt <RequiredMark />
+          </span>
         </Label>
         <Textarea
           id="credit-approve-note"
@@ -150,6 +154,7 @@ function ApproveForm({
           aria-required="true"
           aria-invalid={noteError ? true : undefined}
           aria-describedby={noteError ? "credit-approve-note-error" : undefined}
+          className={FORM_TEXTAREA_CLASS}
           {...form.register("note")}
         />
         <FormFieldError id="credit-approve-note-error" message={noteError} />

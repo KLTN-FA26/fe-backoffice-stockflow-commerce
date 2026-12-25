@@ -23,7 +23,7 @@ async function openDialog(permissions = PERMISSION_SETS.full, routes = {}) {
   });
   currentClient = renderIdentityScreen(<UserListPage />).client;
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: /Thêm người dùng/ }));
+  await user.click(await screen.findByRole("button", { name: "Tạo mới người dùng" }));
   const dialog = await screen.findByRole("dialog");
   // chờ danh mục vai trò tải xong
   await within(dialog).findByRole("checkbox", { name: "Role A" });
@@ -63,7 +63,7 @@ describe("CreateUserDialog", () => {
       warehouseIds: ["WH-HN"],
     });
     expect(await screen.findByText("Gen3rated9Pw")).toBeInTheDocument();
-    expect(screen.getByText(/hệ thống sẽ không hiển thị lại/)).toBeInTheDocument();
+    expect(screen.getByText(/hệ thống không hiện lại/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Đã lưu lại, đóng" }));
     await waitFor(() => expect(screen.queryByText("Gen3rated9Pw")).not.toBeInTheDocument());
@@ -108,7 +108,7 @@ describe("CreateUserDialog", () => {
     await waitFor(() => expect(api.of("post", "/identity/users")).toHaveLength(1));
     expect(api.of("post", "/identity/users")[0]?.body).toMatchObject({ password: "Abcdefghi1" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.queryByText(/hệ thống sẽ không hiển thị lại/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/hệ thống không hiện lại/)).not.toBeInTheDocument();
   });
 
   it("puts a duplicate username on the username field", async () => {
@@ -189,7 +189,7 @@ describe("CreateUserDialog", () => {
     });
     renderIdentityScreen(<UserListPage />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Thêm người dùng/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới người dùng" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByText(/không có quyền xem danh sách vai trò/)).toBeInTheDocument();
     expect(dialog.getByRole("button", { name: "Tạo tài khoản" })).toBeDisabled();
@@ -200,7 +200,9 @@ describe("CreateUserDialog", () => {
       "GET /identity/users": () => userPage([userFixture()]),
     });
     renderIdentityScreen(<UserListPage />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: /Thêm người dùng/ }));
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Tạo mới người dùng" }));
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByRole("checkbox", { name: "Role A" });
     expect(dialog.queryByText("Kho làm việc")).not.toBeInTheDocument();

@@ -31,13 +31,14 @@ export const PUTAWAY_EXECUTE_LABELS = {
   binSearch: "Tìm ô kệ",
   binEmpty: "Không có ô kệ phù hợp",
   noBin: "Không có ô kệ hợp lệ còn đủ chỗ cho thùng này.",
-  overflow: "khu OVERFLOW (không ô kệ nào nhận)",
+  overflow: "khu tràn (không ô kệ nào nhận)",
   // Đơn vị thể tích theo BE (m³, docs 06 BR-01)
   volume: (value: string) => `${value} m³`,
   optionLabel: (code: string, free: string) => `${code} · còn ${free} m³`,
-  remainingOf: (free: string, carton: string) => `còn ${free} m³ · thùng ${carton} m³`,
+  /** Thể tích thùng; chỗ trống của ô kệ đã ghi trong ô chọn bên cạnh. */
+  cartonVolume: (carton: string) => `Thùng ${carton} m³`,
   // Kích thước thùng lấy từ kết quả xếp thử ô kệ đang chọn (BE chưa trả trong chuyến)
-  cartonSize: (l: number, w: number, h: number) => `thùng ${l} × ${w} × ${h} mm`,
+  cartonSize: (l: number, w: number, h: number) => `${l} × ${w} × ${h} mm`,
   cartonSizeTitle: "Dài × rộng × cao của thùng",
   unknown: "—",
   putAway: "Cất hàng",

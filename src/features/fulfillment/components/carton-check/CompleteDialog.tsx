@@ -10,6 +10,8 @@ import { completionRequestId } from "@/features/fulfillment/carton-check-request
 import { completionReadiness } from "@/features/fulfillment/carton-check-selectors";
 import { Alert } from "@/components/shared/Alert";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -76,7 +78,8 @@ export function CompleteDialog({
     <FormDialog open onOpenChange={(open) => !open && onClose()}>
       <FormDialogBody
         title={C.title}
-        description={C.description}
+        // Xong rồi thì khung kết quả đã nói lô giao nào
+        description={result ? undefined : C.description}
         submitLabel={result ? C.close : mode === "partial" ? C.submitPartial : C.submitFull}
         canSubmit={!!result || !blocked}
         isPending={complete.isPending}
@@ -134,7 +137,7 @@ export function CompleteDialog({
             </div>
             {mode === "partial" && (
               <div>
-                <Label htmlFor="complete-note" className="text-[0.8125rem]">
+                <Label htmlFor="complete-note" className={FIELD_LABEL_CLASS}>
                   {C.note}
                 </Label>
                 <Textarea
@@ -149,7 +152,7 @@ export function CompleteDialog({
                     setNoteError(undefined);
                     setServerError(null);
                   }}
-                  className="border-border-default bg-bg-surface mt-1 rounded-[var(--r-sm)] text-[0.8125rem]"
+                  className={`${FORM_TEXTAREA_CLASS} mt-1`}
                 />
                 <FieldError>{noteError}</FieldError>
               </div>

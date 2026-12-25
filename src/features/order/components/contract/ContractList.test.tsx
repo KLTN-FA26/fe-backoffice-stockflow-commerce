@@ -89,7 +89,7 @@ describe("contracts list", () => {
     await screen.findByRole("link", { name: contractDraft.contractNumber });
     expect(get.mock.calls.some(([path]) => path === P.summary)).toBe(false);
     await userEvent.type(
-      screen.getByPlaceholderText("Tìm mã hợp đồng, đơn hàng, khách hàng…"),
+      screen.getByPlaceholderText("Tìm theo mã hợp đồng, đơn hàng hoặc khách hàng"),
       "HD",
     );
     await waitFor(() => expect(params.at(-1)?.get("q")).toBe("HD"));

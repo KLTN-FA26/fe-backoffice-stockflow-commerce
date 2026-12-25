@@ -4,6 +4,7 @@ import { Filter } from "lucide-react";
 
 import { CUSTOMER_FALLBACK_LABEL } from "@/constants";
 import { Button } from "@/components/ui/button";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { isValidOrderCustomerId } from "../../schemas";
 
@@ -37,7 +38,7 @@ export function CustomerCell({
   return (
     // Phễu nổi ở mép phải ô (không chiếm chỗ của tên khi đang ẩn), nền theo nền dòng đang rê chuột
     <span className="relative block">
-      <span className="text-ink-secondary line-clamp-2 text-[0.8125rem] break-words" title={title}>
+      <span className={`${CELL.name} line-clamp-2 break-words`} title={title}>
         {label}
       </span>
       {isValidOrderCustomerId(customerId) && (

@@ -18,12 +18,12 @@ const HEADER = {
   create: {
     title: "Tạo sản phẩm",
     subtitle:
-      "Khai báo thông tin, mô tả và trục biến thể — lưu Product master ở trạng thái Draft cùng một biến thể mặc định, hoặc đủ ma trận nếu chọn trục.",
+      "Khai báo thông tin, mô tả và trục quy cách — lưu Product master ở trạng thái Draft cùng một quy cách mặc định, hoặc đủ ma trận nếu chọn trục.",
   },
   edit: {
     title: "Chỉnh sửa sản phẩm",
     subtitle:
-      "Sửa thông tin chung và mô tả của sản phẩm Draft; trục biến thể sửa ở trang chi tiết.",
+      "Sửa thông tin chung và mô tả của sản phẩm Draft; trục quy cách sửa ở trang chi tiết.",
   },
 } as const;
 
@@ -68,7 +68,7 @@ export function ProductWizardView({
     ? "Trục và SKU sửa ở trang chi tiết"
     : matrix
       ? `${matrix.total} SKU sẽ được tạo`
-      : "1 biến thể mặc định";
+      : "1 quy cách mặc định";
 
   return (
     // Giao diện kiểu Vercel như trang danh sách / chi tiết (globals.css `.surface-soft`). Không hiện
@@ -121,7 +121,8 @@ export function ProductWizardView({
       </div>
       <ProductWizardBottomBar
         wizard={wizard}
-        isEditing={isEditing}
+        productId={productId}
+        dirty={form.formState.isDirty || axes.length > 0}
         isPending={isPending}
         onSubmit={onSubmit}
       />

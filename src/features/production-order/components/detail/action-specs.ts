@@ -15,6 +15,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ProductionOrderActions } from "@/features/production-order/lifecycle";
 import type { ConfirmActionKind } from "./ConfirmActionDialog";
 import type { ExpectedDateMode } from "./ExpectedDateDialog";
+import type { SampleMediaMode } from "../sample/SampleMediaDialog";
 
 const A = PRODUCTION_LABELS.actions;
 
@@ -22,7 +23,8 @@ export type Dialog =
   | { kind: "confirm"; action: ConfirmActionKind }
   | { kind: "date"; mode: ExpectedDateMode }
   | { kind: "edit" }
-  | { kind: "handover" };
+  | { kind: "handover" }
+  | { kind: "sample"; mode: SampleMediaMode };
 
 export interface ActionSpec {
   key: keyof ProductionOrderActions;

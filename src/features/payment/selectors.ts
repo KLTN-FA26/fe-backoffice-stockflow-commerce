@@ -17,6 +17,7 @@ import {
 import { INSTALLMENT_SPLIT_LABELS } from "@/constants/labels-payment-credit";
 import { daysBetween, todayIso } from "@/lib/date-range";
 import { formatDate } from "@/lib/format/date";
+import { shortInstallmentName } from "@/lib/format/installment-name";
 import { statusLabelVi } from "@/lib/status-map";
 
 import { displaySeq, isRemainder } from "./installment-split";
@@ -72,9 +73,9 @@ export function milestoneLabel(milestone: Installment["milestone"]): string {
   return INSTALLMENT_MILESTONE_LABELS[milestone];
 }
 
-/** Tên đợt / khoản phí như người dùng đọc: tên khoản phí BE (tiếng Anh) dịch sang tiếng Việt, tên đợt khác giữ nguyên. */
+/** Tên đợt / khoản phí như người dùng đọc: khoản phí BE (tiếng Anh) dịch sang tiếng Việt, tên đợt bỏ chữ "Thanh toán" đầu. */
 export function installmentName(name: string): string {
-  return FEE_ITEM_NAME_LABELS[name.trim()] ?? name;
+  return FEE_ITEM_NAME_LABELS[name.trim()] ?? shortInstallmentName(name);
 }
 
 /**
@@ -167,7 +168,7 @@ type TitleSource = {
 };
 
 /**
- * Tên đợt hiển thị: "Đợt 2 — Thanh toán trước khi giao". Khoản phí (seq 21–40) không gọi "Đợt 21": chỉ tên khoản phí
+ * Tên đợt hiển thị: "Đợt 2 — Trước khi giao". Khoản phí (seq 21–40) không gọi "Đợt 21": chỉ tên khoản phí
  * ("Phí huỷ đơn"), không có tên thì nhãn mốc (FE-7).
  */
 export function installmentTitle(installment: TitleSource): string {

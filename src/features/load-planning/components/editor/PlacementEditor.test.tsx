@@ -36,7 +36,7 @@ vi.mock("./EditorViewer", () => ({
             type="button"
             data-tone={props.tones.get(box.ref) ?? "idle"}
             onClick={(event) => props.onBoxPick(box.ref, event.shiftKey)}
-          >{`kiện ${box.label}`}</button>
+          >{`thùng ${box.label}`}</button>
         ))
       )}
       {props.ghosts.map((ghost, index) => (
@@ -119,7 +119,7 @@ describe("trình soạn xếp tay — thao tác", () => {
     // blocked nudge: position unchanged and no notice is shown (silent)
     expect(within(panel).getByText("(1000, 0, 1300) mm")).toBeInTheDocument();
     expect(
-      screen.queryByText("Kiện đã sát vật cản, không nhích thêm được."),
+      screen.queryByText("Thùng đã sát vật cản, không nhích thêm được."),
     ).not.toBeInTheDocument();
   });
 
@@ -223,11 +223,11 @@ describe("trình soạn xếp tay — thao tác", () => {
     await openEditor(user);
     await user.click(screen.getByRole("button", { name: E.toolbar.emptyOff }));
     expect(await screen.findByText(/xem chỗ trống: [1-9]/)).toBeInTheDocument();
-    expect(screen.queryAllByRole("button", { name: /kiện OH-01/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /thùng OH-01/ })).toHaveLength(0);
   });
 });
 
-describe("trình soạn xếp tay — đặt kiện từ khay bằng bàn phím", () => {
+describe("trình soạn xếp tay — đặt thùng từ khay bằng bàn phím", () => {
   const spotName = /^Xe #1 · vị trí \((\d+), (\d+), (\d+)\) mm · .+ · đỡ \d+%$/;
 
   async function trayStool(user: ReturnType<typeof userEvent.setup>) {
@@ -303,11 +303,11 @@ describe("trình soạn xếp tay — kiểm tra trước khi lưu", () => {
     const user = userEvent.setup();
     const { put } = renderEditor(ACTORS.dispatcher);
     await openEditor(user);
-    await user.click(screen.getAllByRole("button", { name: /kiện KHAY-B/ })[0]);
+    await user.click(screen.getAllByRole("button", { name: /thùng KHAY-B/ })[0]);
     await user.click(screen.getByRole("button", { name: E.selection.toTray }));
     const issues = screen.getByRole("region", { name: E.issues.title });
     expect(within(issues).getAllByText(PLACEMENT_RULE_LABELS.KIT_SPLIT).length).toBeGreaterThan(1);
-    expect(screen.getAllByRole("button", { name: /kiện KHAY-A/ })[0]).toHaveAttribute(
+    expect(screen.getAllByRole("button", { name: /thùng KHAY-A/ })[0]).toHaveAttribute(
       "data-tone",
       "violation",
     );
@@ -322,7 +322,7 @@ describe("trình soạn xếp tay — kiểm tra trước khi lưu", () => {
     const user = userEvent.setup();
     renderEditor(ACTORS.dispatcher, onePlan(), { door: { doorWidthMm: 700 } });
     await openEditor(user);
-    const top = screen.getAllByRole("button", { name: /kiện KHAY-A/ })[0];
+    const top = screen.getAllByRole("button", { name: /thùng KHAY-A/ })[0];
     expect(top).toHaveAttribute("data-tone", "violation");
     expect(
       within(screen.getByRole("region", { name: E.issues.title })).getAllByText(

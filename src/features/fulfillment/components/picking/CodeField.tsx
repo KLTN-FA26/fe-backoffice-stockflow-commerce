@@ -1,5 +1,6 @@
 "use client";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Label } from "@/components/ui/label";
 
 import { FieldError } from "../primitives";
@@ -17,7 +18,7 @@ export function CodeField({
   const errorId = `${id}-error`;
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {label}
       </Label>
       <CodeCombobox

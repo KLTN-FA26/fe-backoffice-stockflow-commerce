@@ -16,10 +16,12 @@ import { useCustomerContacts } from "@/features/customer/queries";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
+import { EmailText } from "@/components/shared/EmailText";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { toast } from "@/components/shared/Toast";
+import { CELL } from "@/components/shared/column-helpers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -27,6 +29,7 @@ import { ContactDialog } from "./ContactDialog";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CustomerContact } from "@/features/customer/types";
+import { formatPhone } from "@/lib/format";
 
 const IN_TABLE_EMPTY = "rounded-none border-0 bg-transparent py-8 whitespace-normal";
 const DASH = <span className="text-ink-tertiary">—</span>;
@@ -70,19 +73,23 @@ function columns(
       key: "phone",
       header: L.col.phone,
       cell: (row) =>
-        row.phone ? <span className="whitespace-nowrap tabular-nums">{row.phone}</span> : DASH,
+        row.phone ? (
+          <span className={`${CELL.ref} tabular-nums`}>{formatPhone(row.phone)}</span>
+        ) : (
+          DASH
+        ),
     },
     {
       key: "email",
       header: L.col.email,
-      cell: (row) => (row.email ? <span className="break-all">{row.email}</span> : DASH),
+      cell: (row) => (row.email ? <EmailText email={row.email} className={CELL.text} /> : DASH),
     },
     {
       key: "note",
       header: L.col.note,
       cell: (row) =>
         row.note ? (
-          <span className="block max-w-64 truncate" title={row.note}>
+          <span className={`${CELL.text} block max-w-64 truncate`} title={row.note}>
             {row.note}
           </span>
         ) : (

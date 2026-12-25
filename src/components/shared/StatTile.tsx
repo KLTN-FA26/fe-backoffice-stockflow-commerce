@@ -16,7 +16,7 @@ interface StatTileProps {
 }
 
 const DELTA_STYLES: Record<DeltaDirection, { color: string; Icon: typeof TrendingUp }> = {
-  up: { color: "text-positive", Icon: TrendingUp },
+  up: { color: "text-positive-ink", Icon: TrendingUp },
   down: { color: "text-danger", Icon: TrendingDown },
   flat: { color: "text-ink-tertiary", Icon: Minus },
 };

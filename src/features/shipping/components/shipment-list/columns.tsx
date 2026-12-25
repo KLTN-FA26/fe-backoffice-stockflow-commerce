@@ -2,29 +2,17 @@
 
 import Link from "next/link";
 
-import {
-  ADMIN_ROUTES,
-  PACK_SHIPMENT_STATUS_DISPLAY,
-  SHIPMENT_COLUMNS,
-  UI_LABELS,
-} from "@/constants";
-import {
-  CELL,
-  EmptyCell,
-  dateCell,
-  numberCell,
-  viewColumn,
-} from "@/components/shared/column-helpers";
+import { ADMIN_ROUTES, PACK_SHIPMENT_STATUS_DISPLAY, SHIPMENT_COLUMNS } from "@/constants";
+import { CELL, EmptyCell, dateCell, numberCell } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ShipmentRow } from "@/features/shipping/types";
 
 const C = SHIPMENT_COLUMNS;
-const L = UI_LABELS.shipping.shipments;
 
 /** Cột bảng lô giao — bên vận chuyển là bên vận chuyển của xe chở lô (có sau khi đặt xe); mã vận đơn nằm ở chuyến. */
-export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDef<ShipmentRow>[] {
+export function buildShipmentColumns(): ColumnDef<ShipmentRow>[] {
   return [
     {
       key: C.CODE,
@@ -37,6 +25,13 @@ export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDe
         >
           {row.code}
         </Link>
+      ),
+    },
+    {
+      key: C.STATUS,
+      header: "Trạng thái",
+      cell: (row) => (
+        <StatusDot domain="shipment" status={PACK_SHIPMENT_STATUS_DISPLAY[row.status]} />
       ),
     },
     {
@@ -56,7 +51,7 @@ export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDe
           <EmptyCell />
         ),
     },
-    numberCell<ShipmentRow>(C.PACKAGES, "Số kiện", (row) => row.packageCount),
+    numberCell<ShipmentRow>(C.PACKAGES, "Số thùng", (row) => row.packageCount),
     {
       key: C.LOAD,
       header: "Chuyến",
@@ -73,20 +68,6 @@ export function buildShipmentColumns(open: (row: ShipmentRow) => void): ColumnDe
           <EmptyCell />
         ),
     },
-    {
-      key: C.STATUS,
-      header: "Trạng thái",
-      cell: (row) => (
-        <StatusDot domain="shipment" status={PACK_SHIPMENT_STATUS_DISPLAY[row.status]} />
-      ),
-    },
     dateCell<ShipmentRow>(C.READY_AT, "Sẵn sàng xuất", (row) => row.readyAt, { withTime: true }),
-    {
-      ...viewColumn<ShipmentRow>((row) => ({
-        label: `${L.title} ${row.code}`,
-        onOpen: () => open(row),
-      })),
-      key: C.ACTIONS,
-    },
   ];
 }

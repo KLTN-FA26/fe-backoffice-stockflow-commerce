@@ -14,7 +14,7 @@ type LicenseClass = (typeof DRIVER_LICENSE_CLASSES)[number];
 /** BE `DriverResponse.status`. */
 export const DRIVER_STATUS_LABELS: Record<DriverStatus, string> = {
   ACTIVE: "Đang làm",
-  INACTIVE: "Ngưng",
+  INACTIVE: "Ngừng làm",
 };
 
 /** BE `DriverChangeResponse.kind`. */
@@ -50,7 +50,7 @@ export const DRIVER_UI_LABELS = {
   transfer: "Chuyển kho",
   history: "Nhật ký",
   toActive: "Cho làm lại",
-  toInactive: "Ngưng",
+  toInactive: "Ngừng làm",
   searchPlaceholder: "Tìm theo tên, tài khoản hoặc điện thoại",
   summarySearch: "Tìm kiếm chính",
   statusFilter: "Trạng thái",
@@ -67,8 +67,8 @@ export const DRIVER_UI_LABELS = {
   mismatch: "Lệch kho",
   mismatchHint:
     "Kho của hồ sơ không còn nằm trong các kho System Admin gán cho tài khoản này — không phân vào chuyến được. Chuyển hồ sơ sang kho được gán.",
-  userInactive: "Tài khoản bị khoá/ngưng",
-  userInactiveHint: "Tài khoản đăng nhập của tài xế đang bị khoá hoặc ngưng ở màn Người dùng.",
+  userInactive: "Tài khoản bị khoá / ngừng",
+  userInactiveHint: "Tài khoản đăng nhập của tài xế đang bị khoá hoặc ngừng ở màn Người dùng.",
   empty: {
     noDataTitle: "Chưa có tài xế",
     noDataDescription: "Gắn hồ sơ cho tài khoản Tài xế của kho để dùng khi phân xe cho chuyến.",
@@ -99,7 +99,7 @@ export const DRIVER_UI_LABELS = {
     note: "Ghi chú",
     toWarehouseId: "Chuyển tới kho",
     reason: "Lý do chuyển",
-    statusReason: "Lý do ngưng",
+    statusReason: "Lý do ngừng",
   },
   form: {
     createTitle: "Gắn hồ sơ tài xế",
@@ -121,7 +121,7 @@ export const DRIVER_UI_LABELS = {
   transferForm: {
     title: "Chuyển tài xế sang kho khác",
     description:
-      "Chỉ chuyển được tới kho mà System Admin đã gán cho tài khoản của tài xế. Hồ sơ thuộc kho mới ngay sau khi lưu; Quản lý kho mới được báo.",
+      "Chỉ chọn được kho đã gán cho tài khoản của tài xế. Lưu xong, hồ sơ thuộc kho mới và Quản lý kho mới được báo.",
     submit: "Chuyển kho",
     from: "Đang thuộc kho",
     noTargetsTitle: "Tài khoản chưa được gán kho nào khác",
@@ -134,7 +134,7 @@ export const DRIVER_UI_LABELS = {
       description: "Tài xế sẽ được phân vào chuyến của kho trở lại.",
     },
     INACTIVE: {
-      title: "Ngưng tài xế?",
+      title: "Cho tài xế ngừng làm?",
       description: "Tài xế không được phân vào chuyến nào cho tới khi cho làm lại. Nhập lý do.",
     },
   },

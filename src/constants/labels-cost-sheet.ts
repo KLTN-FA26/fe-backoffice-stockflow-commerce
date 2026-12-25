@@ -35,7 +35,7 @@ export const COST_SHEET_LABELS = {
     actions: "Thao tác",
   },
   filter: {
-    sku: "Tìm SKU…",
+    search: "Tìm theo SKU",
     customerNoPicker: "Chọn ở dòng: Lọc theo khách",
     typeSearch: "Tìm loại…",
     typeEmpty: "Không có loại",

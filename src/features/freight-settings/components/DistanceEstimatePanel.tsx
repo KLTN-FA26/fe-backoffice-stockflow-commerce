@@ -56,7 +56,7 @@ export function DistanceEstimatePanel() {
   return (
     <DetailPanel title={L.estimate}>
       <form
-        className="space-y-(--space-lg)"
+        className="space-y-5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -108,7 +108,7 @@ export function DistanceEstimatePanel() {
             </Button>
           </div>
         ))}
-        <div className="flex gap-(--space-sm)">
+        <div className="flex gap-2">
           <Button
             type="button"
             size="sm"

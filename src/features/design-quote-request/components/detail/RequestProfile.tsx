@@ -57,7 +57,7 @@ export function RequestProfile({
         <SalesOwnerLine customerId={request.customerId} />
       </ProfileFact>
       <ProfileFact label={C.designs}>
-        <span className={approved === total ? "text-dot-positive" : undefined}>
+        <span className={approved === total ? "text-positive-ink" : undefined}>
           {COPY.approvedOf(approved, total)}
         </span>
       </ProfileFact>

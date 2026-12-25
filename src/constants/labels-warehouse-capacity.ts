@@ -9,18 +9,21 @@ import type { CAPACITY_GROUP_KINDS } from "./statuses";
 
 type CapacityGroupKind = (typeof CAPACITY_GROUP_KINDS)[number];
 
-/** Tên cột theo docs 06 §4.6 bước 3 — giữ nguyên thuật ngữ nghiệp vụ. */
+/**
+ * Tên cột theo docs 06 §4.6 bước 3. Chủ dự án chốt lại 24/12/2026: đơn sản xuất không còn bước duyệt nên "Chờ duyệt" gọi là
+ * "Đơn nháp", "Còn trống nếu duyệt hết" gọi là "Còn trống nếu gửi hết đơn nháp" (như trang đơn sản xuất).
+ */
 const METRIC = {
   capacity: "Sức chứa",
   occupied: "Đang chiếm",
   incoming: "Sắp về",
   projectedFree: "Còn trống dự kiến",
-  pending: "Chờ duyệt",
-  freeIfAllApproved: "Còn trống nếu duyệt hết",
+  pending: "Đơn nháp",
+  freeIfAllApproved: "Còn trống nếu gửi hết đơn nháp",
   outgoing: "Sắp xuất",
   free: "Còn trống",
   occupiedKg: "Tải trọng đang chiếm",
-  binVolume: "Thể tích bin",
+  binVolume: "Thể tích ô kệ",
 } as const;
 
 /** Tab xem theo cấp (docs 06 §4.6 bước 4) — zone gồm cả nhóm "Không thuộc zone". */
@@ -36,7 +39,6 @@ export const CAPACITY_GROUP_KIND_LABELS: Record<CapacityGroupKind, string> = {
 
 export const WAREHOUSE_CAPACITY_UI_LABELS = {
   pageTitle: "Sức chứa kho",
-  detailTitle: "Sức chứa của kho",
   metric: METRIC,
   unitM3: "m³",
   unitKg: "kg",
@@ -59,31 +61,29 @@ export const WAREHOUSE_CAPACITY_UI_LABELS = {
     name: "Tên",
     free: METRIC.free,
     usage: "% đang chiếm",
-    binsWithoutVolume: "Bin thiếu thể tích",
+    binsWithoutVolume: "Ô kệ thiếu thể tích",
   },
   hint: {
-    capacity: "Tổng thể tích bin đang dùng được × hệ số sử dụng",
-    occupied: "Thùng ở bin và ở khu nhận hàng, khu tạm, khu cách ly",
+    capacity: "Tổng thể tích ô kệ dùng được × hệ số sử dụng",
+    occupied: "Thùng ở ô kệ, khu nhận hàng, khu tràn, khu cách ly",
     incoming: "Phần chưa nhận của Đơn sản xuất đã gửi về kho",
     projectedFree: "Sức chứa − Đang chiếm − Sắp về (có thể âm)",
-    // Docs 06 §4.6 (chốt lại 2026-11-20): tên cột giữ nguyên, nay là Đơn sản xuất nháp chưa gửi
     pending: "Đơn sản xuất nháp, chưa gửi đi — không trừ vào còn trống dự kiến",
-    freeIfAllApproved:
-      "Còn trống dự kiến − Chờ duyệt, tức còn trống nếu gửi hết đơn nháp (có thể âm)",
+    freeIfAllApproved: "Còn trống dự kiến − Đơn nháp (có thể âm)",
     outgoing: "Thùng đã giữ cho đơn chưa giao — chỉ tham khảo, không cộng vào chỗ trống",
   },
   general: "Thông tin chung",
   warehouseCode: "Mã kho",
-  warehouseName: "Tên kho",
   warehouseStatus: "Trạng thái",
   active: "Đang hoạt động",
-  inactive: "Ngưng hoạt động",
+  inactive: "Ngừng hoạt động",
   factor: "Hệ số sử dụng",
-  factorHint: "Chỉ dùng cho bảng này — kiểm còn chỗ khi cất hàng vẫn dùng đủ thể tích bin.",
+  factorHint: "Chỉ dùng cho bảng này; lúc cất hàng vẫn tính đủ thể tích ô kệ.",
   editFactor: "Sửa hệ số",
   openMap: "Mở bản đồ kho",
   barLegend: "Phân bổ sức chứa",
   overCapacity: (m3: string) => `Vượt sức chứa ${m3} m³`,
+  short: (m3: string) => `Thiếu khoảng ${m3} m³`,
   usageOf: (percent: string) => `${percent} sức chứa`,
   noCapacity: "Chưa có sức chứa",
   areaNoCapacity: "Khu vực không có sức chứa — chỉ tính đang chiếm.",
@@ -94,30 +94,30 @@ export const WAREHOUSE_CAPACITY_UI_LABELS = {
     string
   >,
   groupsNote:
-    "Sắp về, Chờ duyệt và Sắp xuất chỉ có ở cấp kho vì Đơn sản xuất và khoản giữ chỉ xác định tới kho.",
+    "Sắp về, Đơn nháp và Sắp xuất chỉ có ở cấp kho vì Đơn sản xuất và khoản giữ chỉ xác định tới kho.",
   groupEmpty: {
     zones: "Kho chưa có kệ nào để gom theo zone.",
     shelves: "Kho chưa có kệ nào.",
     areas: "Kho chưa có khu vực nào.",
   } satisfies Record<CapacityGroupTab, string>,
   warning: {
-    negativeTitle: "Còn trống dự kiến đang âm",
+    negativeTitle: "Kho sẽ thiếu chỗ",
     negative: (m3: string) =>
-      `Hàng sắp về vượt chỗ trống ${m3} m³. Hàng về vẫn được nhận và cất vào khu tạm OVERFLOW.`,
-    negativeIfApprovedTitle: "Không đủ chỗ nếu duyệt hết",
+      `Hàng sắp về vượt chỗ trống ${m3} m³. Hàng về vẫn được nhận và cất vào khu tràn.`,
+    negativeIfApprovedTitle: "Không đủ chỗ nếu gửi hết đơn nháp",
     negativeIfApproved: (m3: string) =>
-      `Nếu gửi hết các Đơn sản xuất nháp về kho này, kho thiếu ${m3} m³.`,
+      `Nếu gửi hết các Đơn sản xuất nháp về kho này, kho thiếu khoảng ${m3} m³.`,
     binsWithoutVolume: (n: number) =>
-      `${n} bin chưa tính được thể tích (tầng thiếu chiều cao lọt) — chưa cộng vào Sức chứa. Bổ sung chiều cao lọt của tầng trên bản đồ kho.`,
+      `${n} ô kệ chưa có thể tích nên chưa cộng vào Sức chứa. Nhập chiều cao lọt của tầng trên bản đồ kho.`,
     cartonsWithoutSize: (n: number) =>
       `${n} thùng đang ở kho có quy cách chưa khai báo kích thước — chưa cộng vào Đang chiếm.`,
     productionCartonsWithoutSize: (n: number) =>
-      `${n} thùng của Đơn sản xuất có SKU chưa khai báo kích thước thùng — chưa cộng vào Sắp về / Chờ duyệt.`,
+      `${n} thùng của Đơn sản xuất có SKU chưa khai báo kích thước thùng — chưa cộng vào Sắp về / Đơn nháp.`,
   },
   factorDialog: {
     title: "Sửa hệ số sử dụng",
     description:
-      "Tỷ lệ thể tích bin thực sự xếp được (trừ lối thao tác, khe hở giữa các thùng). Bảng sức chứa tính lại ngay sau khi lưu.",
+      "Phần thể tích ô kệ xếp được thật, trừ lối thao tác và khe hở. Lưu xong bảng tính lại ngay.",
     field: "Hệ số sử dụng (%)",
     hint: `Lớn hơn 0 và tối đa ${LIMITS.factorPercentMax}%, mặc định ${LIMITS.factorPercentMax}%.`,
     submit: "Lưu hệ số",
@@ -135,7 +135,7 @@ export const WAREHOUSE_CAPACITY_UI_LABELS = {
     noResultsDescription: "Không có kho nào khớp từ khoá tìm kiếm.",
   },
   notFoundTitle: "Không tìm thấy kho",
-  notFoundDescription: "Kho không tồn tại, đã ngưng hoạt động hoặc bạn không được xem kho này.",
+  notFoundDescription: "Kho không tồn tại, đã ngừng hoạt động hoặc bạn không được xem kho này.",
   backToList: "Về bảng sức chứa",
   loadFailedTitle: "Không tải được bảng sức chứa",
   forbiddenDescription: "Bạn không có quyền xem bảng sức chứa của kho này.",

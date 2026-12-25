@@ -5,6 +5,7 @@ import { Controller, useWatch } from "react-hook-form";
 import { CUSTOMER_CREATE_OWNER_LABELS as L } from "@/constants";
 import { TAX_CODE_EXEMPTION_REASON_MAX } from "@/features/customer/schemas";
 import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -77,6 +78,7 @@ export function TaxCodeFields({
                 {...fieldA11y("customer-exemptionReason", errors.exemptionReason?.message, true)}
                 rows={2}
                 maxLength={TAX_CODE_EXEMPTION_REASON_MAX}
+                className={FORM_TEXTAREA_CLASS}
               />
             </FormField>
           )}

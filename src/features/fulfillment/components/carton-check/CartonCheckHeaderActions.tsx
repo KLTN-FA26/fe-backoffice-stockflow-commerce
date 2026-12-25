@@ -253,6 +253,10 @@ export function CartonCheckHeaderActions({
   const created = step === "print" || step === "done" ? createdLine(session) : null;
   const done = session.status === PACK_STATUS.COMPLETED && session.completedAt;
   const hasButtons = model.primary !== null || model.menu.length > 0;
+  // Mỗi trang một nút nền đậm = việc kế tiếp: lập kế hoạch xếp xe, rồi "Đã kiểm thùng" khi bấm được, còn lại là in nhãn
+  const planLoad = model.planLoad && !!shipment && !!session.warehouseId;
+  const canComplete = access.canWork && blockedReason === null;
+  const printQuiet = planLoad || canComplete;
 
   return (
     <div className="flex flex-col items-end gap-1.5 print:hidden">
@@ -297,6 +301,7 @@ export function CartonCheckHeaderActions({
         )}
         {hasButtons && (
           <SplitActions
+            quiet={printQuiet}
             primary={model.primary ? render(model.primary) : undefined}
             menuLabel={A.printMore}
             hasMenu={model.menu.length > 0}
@@ -309,7 +314,7 @@ export function CartonCheckHeaderActions({
         {access.canWork && (
           <Button
             type="button"
-            variant="outline"
+            variant={canComplete && !planLoad ? "default" : "outline"}
             size="sm"
             disabled={blockedReason !== null}
             onClick={() => setDialog("complete")}

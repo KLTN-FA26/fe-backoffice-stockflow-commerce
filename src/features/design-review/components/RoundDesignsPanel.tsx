@@ -18,10 +18,10 @@ import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import {
-  MONO,
   PREVIEW_CONTENT_TYPE,
   REVIEW_LIST_COPY,
   ROUND_DESIGN_FILTER_COPY as F,
@@ -103,7 +103,7 @@ function columns(
       key: "name",
       header: L.colDesign,
       cell: ({ design }) => (
-        <span className="text-ink-primary block min-w-40 font-medium">
+        <span className={`${CELL.name} block min-w-40`}>
           {design?.name ?? DESIGN_ROUND_LABELS.unnamedDesign}
         </span>
       ),
@@ -112,7 +112,7 @@ function columns(
       key: "product",
       header: L.colProduct,
       cell: ({ design }) => (
-        <span className="text-ink-secondary block min-w-40">
+        <span className={`${CELL.text} block min-w-40`}>
           {[design?.productName, design?.variantName].filter(Boolean).join(" · ") || "—"}
         </span>
       ),
@@ -120,7 +120,7 @@ function columns(
     {
       key: "sku",
       header: L.colSku,
-      cell: ({ design }) => (design?.sku ? <span className={MONO}>{design.sku}</span> : DASH),
+      cell: ({ design }) => (design?.sku ? <span className={CELL.sku}>{design.sku}</span> : DASH),
     },
     {
       key: "outcome",
@@ -138,10 +138,7 @@ function columns(
       cell: (entry) => {
         const { designId, design, outcome } = entry;
         const href = `${ADMIN_ROUTES.designs.detail(designId)}?round=${encodeURIComponent(roundId)}`;
-        const pending =
-          canApprove &&
-          outcome == null &&
-          roundStateOf(entry) === "PENDING_REVIEW";
+        const pending = canApprove && outcome == null && roundStateOf(entry) === "PENDING_REVIEW";
         const approved = canApprove && outcome === "APPROVED" && design != null;
         if (!design || (!pending && !approved)) return DASH;
         return (

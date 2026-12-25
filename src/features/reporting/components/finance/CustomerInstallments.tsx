@@ -2,15 +2,19 @@
 
 import { useRouter } from "next/navigation";
 
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
+import { shortInstallmentName } from "@/lib/format/installment-name";
 
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DataTable } from "@/components/shared/DataTable";
+import { CELL } from "@/components/shared/column-helpers";
 
-import { FullMoney, MONO } from "./finance-shared";
+import { FullMoney } from "./finance-shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { FinanceInstallmentRow } from "../../types";
@@ -18,12 +22,40 @@ import type { FinanceInstallmentRow } from "../../types";
 const L = FINANCE_REPORT_LABELS.customer;
 const C = L.installmentsColumns;
 
+/** Mã đơn / hợp đồng của đợt: mở đơn khi có quyền xem đơn, không thì là chữ. */
+function OrderCode({
+  code,
+  href,
+  className,
+  plainClassName,
+}: {
+  code: string | null | undefined;
+  href: string | null | undefined;
+  className: string;
+  plainClassName: string;
+}) {
+  if (!code || !href) return <span className={plainClassName}>{code ?? "—"}</span>;
+  return (
+    <PermittedLink
+      permission={ORDER_PERMISSIONS.viewPage}
+      href={href}
+      className={`${className} hover:underline`}
+      plainClassName={plainClassName}
+      onClick={(event) => event.stopPropagation()}
+    >
+      {code}
+    </PermittedLink>
+  );
+}
+
 const COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
   {
     key: "installment",
     header: C.installment,
     className: "min-w-44 whitespace-normal",
-    cell: (row) => row.name,
+    cell: (row) => (
+      <span className="text-accent-text font-medium">{shortInstallmentName(row.name)}</span>
+    ),
   },
   {
     key: "order",
@@ -31,8 +63,20 @@ const COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     className: "min-w-44 whitespace-normal",
     cell: (row) => (
       <span className="flex flex-col">
-        <span className={MONO}>{row.orderNumber ?? "—"}</span>
-        <span className="text-ink-tertiary text-xs">{row.contractNumber}</span>
+        <OrderCode
+          code={row.orderNumber}
+          href={row.orderId && ADMIN_ROUTES.orders.detail(row.orderId)}
+          className={CELL.code}
+          plainClassName={CELL.sku}
+        />
+        {row.contractNumber && (
+          <OrderCode
+            code={row.contractNumber}
+            href={row.orderId && ADMIN_ROUTES.orders.contract(row.orderId)}
+            className="text-accent-text font-mono text-xs"
+            plainClassName={`${CELL.sub} font-mono`}
+          />
+        )}
       </span>
     ),
   },
@@ -47,7 +91,7 @@ const COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     header: C.dueDate,
     align: "right",
     cell: (row) => (
-      <span className="text-ink-secondary tabular-nums">
+      <span className={CELL.date}>
         {row.dueDate ? formatDate(row.dueDate) : "—"}
         {(row.daysOverdue ?? 0) > 0 && (
           <span className="text-danger ml-2 text-xs">
@@ -68,7 +112,7 @@ export function CustomerInstallments({ rows }: { rows: readonly FinanceInstallme
       columns={COLUMNS}
       data={[...rows]}
       rowKey={(row) => row.id}
-      caption={L.installmentsTitle}
+      label={L.installmentsTitle}
       onRowClick={(row) => router.push(PAYMENT_ROUTES.installments.detail(row.id))}
       pageSize={FINANCE_LIMITS.customerInstallments}
     />

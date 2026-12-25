@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { applyEInvoiceFieldErrors, einvoiceErrorMessage } from "../errors";
 import { seriesInputSchema, seriesInputSchemaFor } from "../input-schemas";
@@ -67,7 +68,7 @@ export function SeriesForm({ provider }: { provider: string }) {
       <FormField id="series-symbol" label="Ký hiệu" required error={errors.symbol?.message}>
         <Input
           placeholder="C26TAA"
-          className="font-mono uppercase"
+          className={`${FORM_INPUT_CLASS} font-mono uppercase`}
           {...fieldA11y("series-symbol", errors.symbol?.message)}
           {...form.register("symbol")}
         />
@@ -82,7 +83,10 @@ export function SeriesForm({ provider }: { provider: string }) {
               value={String(field.value)}
               onValueChange={(value) => field.onChange(Number(value))}
             >
-              <SelectTrigger {...fieldA11y("series-year", errors.year?.message)}>
+              <SelectTrigger
+                {...fieldA11y("series-year", errors.year?.message)}
+                className={FORM_SELECT_CLASS}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -105,6 +109,7 @@ export function SeriesForm({ provider }: { provider: string }) {
         >
           <Input
             placeholder="1/001"
+            className={FORM_INPUT_CLASS}
             {...fieldA11y("series-provider-template", errors.providerTemplateCode?.message)}
             {...form.register("providerTemplateCode")}
           />

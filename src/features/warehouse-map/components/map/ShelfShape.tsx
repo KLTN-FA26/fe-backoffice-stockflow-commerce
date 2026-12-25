@@ -6,7 +6,8 @@ import { LOCATION_STATUS } from "@/constants";
 
 import { boxOf, planLevel, shelfTransform } from "@/features/warehouse-map/selectors";
 
-import { fitLabel, LINE, P, selectProps, statusText } from "./shape-utils";
+import { LINE, P, selectProps, statusText } from "./shape-utils";
+import { ShelfCode } from "./ShelfCode";
 import { StatusMarker } from "./StatusMarker";
 
 import type { LayoutShelf } from "@/features/warehouse-map/types";
@@ -28,7 +29,6 @@ export function ShelfShape({
   const { width: w, length: l } = shelf.footprint;
   const box = boxOf(shelf.footprint);
   const inactive = shelf.status === LOCATION_STATUS.INACTIVE;
-  const label = fitLabel(shelf.code, box.w, box.h);
   const faces = shelf.pickFaces;
   const face = (x1: number, y1: number, x2: number, y2: number) => (
     <line
@@ -41,8 +41,6 @@ export function ShelfShape({
       strokeLinecap="round"
     />
   );
-  const cx = box.x + box.w / 2;
-  const cy = box.y + box.h / 2;
   return (
     <g
       {...selectProps(
@@ -105,19 +103,7 @@ export function ShelfShape({
         className="focus-ring fill-none stroke-transparent"
         strokeWidth={LINE.base}
       />
-      {label && (
-        <text
-          x={cx}
-          y={cy}
-          fontSize={label.size}
-          textAnchor="middle"
-          dominantBaseline="central"
-          transform={label.vertical ? `rotate(-90 ${cx} ${cy})` : undefined}
-          className="fill-ink-primary pointer-events-none font-[family-name:var(--font-mono)] font-semibold"
-        >
-          {shelf.code}
-        </text>
-      )}
+      <ShelfCode shelf={shelf} />
       <StatusMarker status={shelf.effectiveStatus} x={box.x + box.w} y={box.y} />
     </g>
   );

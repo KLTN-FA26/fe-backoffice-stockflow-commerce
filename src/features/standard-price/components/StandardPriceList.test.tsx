@@ -171,12 +171,12 @@ describe("Giá chuẩn — lọc trên header cột (backoffice-erp-ui A5)", () 
     const before = calls();
     await user.click(screen.getByRole("button", { name: /Lọc sku quy cách/ }));
     await user.type(screen.getByPlaceholderText("Tìm theo SKU quy cách…"), "khong-co");
-    expect(await within(table).findByText("Không có giá chuẩn nào khớp bộ lọc.")).toBeVisible();
+    expect(await within(table).findByText("Không có giá chuẩn nào khớp bộ lọc")).toBeVisible();
     expect(within(table).getByRole("columnheader", { name: /SKU quy cách/ })).toBeInTheDocument();
     expect(screen.getByText(/SKU “khong-co”/)).toBeInTheDocument();
     expect(calls()).toBe(before);
     await user.keyboard("{Escape}");
-    await user.click(within(table).getByRole("button", { name: "Bỏ lọc" }));
+    await user.click(within(table).getByRole("button", { name: "Bỏ bộ lọc" }));
     expect(await within(table).findByText(CUP)).toBeInTheDocument();
   });
 });

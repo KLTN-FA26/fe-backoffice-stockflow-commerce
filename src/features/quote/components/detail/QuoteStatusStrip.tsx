@@ -97,7 +97,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const chatLink = conversation.data && (
     <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
       <Link href={ADMIN_ROUTES.chat.detail(conversation.data)}>
-        <MessageSquare className="size-3.5" aria-hidden="true" /> Mở hội thoại
+        <MessageSquare className="size-3.5" aria-hidden="true" /> Mở chat
       </Link>
     </Button>
   );
@@ -105,7 +105,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     // Báo giá mới bắt đầu từ một yêu cầu xin giá cho đúng khách này (HOP-DONG-API 18/12 §2.4).
     <Button asChild size="sm" className={`${DETAIL_ACTION_CLASS.primary} w-auto shrink-0 gap-1.5`}>
       <Link href={ADMIN_ROUTES.pricingRequests.create({ customerId: quote.customerId })}>
-        <FilePlus2 className="size-3.5" aria-hidden="true" /> Lập báo giá mới
+        <FilePlus2 className="size-3.5" aria-hidden="true" /> Xin giá mới
       </Link>
     </Button>
   );

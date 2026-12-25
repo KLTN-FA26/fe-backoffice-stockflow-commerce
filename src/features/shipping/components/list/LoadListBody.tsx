@@ -35,6 +35,36 @@ export function LoadListBody({ s, columns }: { s: LoadListState; columns: Column
   );
 }
 
+/** Ba trạng thái rỗng, đặt trong thân bảng để hàng tiêu đề và nút lọc cột vẫn còn. */
+function emptyOf(s: LoadListState) {
+  if (s.emptyState === "no-loads")
+    return (
+      <EmptyState
+        icon={<Truck className="size-8" />}
+        title={L.empty.noDataTitle}
+        description={L.empty.noDataDescription}
+      />
+    );
+  const invalidPage = s.emptyState === "invalid-page";
+  return (
+    <EmptyState
+      icon={<Truck className="size-8" />}
+      title={invalidPage ? E.invalidPageTitle : E.noResultsTitle}
+      description={invalidPage ? E.invalidPageDescription : L.empty.noResultsDescription}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => (invalidPage ? s.setPage(1) : s.clearFilters())}
+        >
+          {invalidPage ? E.firstPage : E.clearFilters}
+        </Button>
+      }
+    />
+  );
+}
+
 function Content({ s, columns }: { s: LoadListState; columns: ColumnDef<LoadRow>[] }) {
   const { query } = s;
   if (!s.canRead)
@@ -57,35 +87,6 @@ function Content({ s, columns }: { s: LoadListState; columns: ColumnDef<LoadRow>
     }
     return <PageSkeleton variant="list" />;
   }
-  if (s.emptyState === "no-loads") {
-    return (
-      <EmptyState
-        icon={<Truck className="size-8" />}
-        title={L.empty.noDataTitle}
-        description={L.empty.noDataDescription}
-      />
-    );
-  }
-  if (s.emptyState === "no-results" || s.emptyState === "invalid-page") {
-    const invalidPage = s.emptyState === "invalid-page";
-    return (
-      <EmptyState
-        icon={<Truck className="size-8" />}
-        title={invalidPage ? E.invalidPageTitle : E.noResultsTitle}
-        description={invalidPage ? E.invalidPageDescription : L.empty.noResultsDescription}
-        action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => (invalidPage ? s.setPage(1) : s.clearFilters())}
-          >
-            {invalidPage ? E.firstPage : E.clearFilters}
-          </Button>
-        }
-      />
-    );
-  }
   const page = query.data;
   if (!page) return <PageSkeleton variant="list" />;
   return (
@@ -99,6 +100,7 @@ function Content({ s, columns }: { s: LoadListState; columns: ColumnDef<LoadRow>
         rowHighlight={(row) => s.highlight.phaseOf(row.loadId)}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={s.navigateToLoad}
+        emptyState={emptyOf(s)}
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         serverPagination={{

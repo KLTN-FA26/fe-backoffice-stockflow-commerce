@@ -13,6 +13,11 @@ import { formatMoney } from "@/lib/format/money";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import {
+  FACT_CODE_CLASS,
+  FACT_LABEL_CLASS,
+  FACT_VALUE_CLASS,
+} from "@/components/shared/fact-classes";
 
 import {
   useCustomerReceipts,
@@ -53,23 +58,23 @@ function Header({ customerId, row }: { customerId: string; row: CustomerReceivab
       <h2 className="text-ink-primary font-[family-name:var(--font-display)] text-xl font-semibold">
         <CustomerName id={customerId} name={row?.customerName} code={row?.customerCode} />
       </h2>
-      <dl className="text-ink-secondary flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1">
         {tax && (
-          <div className="flex gap-1.5">
-            <dt>{L.taxCode}</dt>
-            <dd className="text-ink-primary font-mono">{tax}</dd>
+          <div className="flex items-baseline gap-1.5">
+            <dt className={FACT_LABEL_CLASS}>{L.taxCode}</dt>
+            <dd className={`${FACT_VALUE_CLASS} ${FACT_CODE_CLASS}`}>{tax}</dd>
           </div>
         )}
-        <div className="flex gap-1.5">
-          <dt>{L.creditLimit}</dt>
-          <dd className="text-ink-primary font-mono tabular-nums">
+        <div className="flex items-baseline gap-1.5">
+          <dt className={FACT_LABEL_CLASS}>{L.creditLimit}</dt>
+          <dd className={FACT_VALUE_CLASS}>
             {row?.creditLimit != null ? formatMoney(row.creditLimit, "VND") : L.noCreditLimit}
           </dd>
         </div>
         {row && (
-          <div className="flex gap-1.5">
-            <dt>{L.exposure}</dt>
-            <dd className="text-ink-primary font-mono tabular-nums">
+          <div className="flex items-baseline gap-1.5">
+            <dt className={FACT_LABEL_CLASS}>{L.exposure}</dt>
+            <dd className={FACT_VALUE_CLASS}>
               {formatMoney(row.exposure ?? row.receivable, "VND")}
               {percent !== null && (
                 <span className="text-ink-tertiary"> ({L.exposureOfLimit(percent)})</span>
@@ -143,6 +148,19 @@ function Content({ customerId }: { customerId: string }) {
   const receipts = useCustomerReceipts(customerId, FINANCE_LIMITS.customerReceipts, canReceipts);
   const row = receivable.data?.items[0];
   useBreadcrumbLabel(customerId, row?.customerName ?? undefined);
+  // Chỉ nhóm có tiền (chủ dự án duyệt 23/12/2026); đợt trả khi ký quá hạn là một dòng riêng để khớp với "Quá hạn" ở trên
+  const aging = row
+    ? agingRows(
+        {
+          notYetDue: row.notYetDue ?? 0,
+          overdue1To30: row.overdue1To30 ?? 0,
+          overdue31To60: row.overdue31To60 ?? 0,
+          overdue61To90: row.overdue61To90 ?? 0,
+          overdueOver90: row.overdueOver90 ?? 0,
+        },
+        row.signingOverdue ?? 0,
+      ).filter((bucket) => bucket.amount > 0)
+    : [];
   const openTotals: FinanceInstallmentsPage["totals"] | undefined = open.data?.totals;
   const overdueTotal = totals.overdue.data?.totals.amount;
   const dueSoonTotal = totals.dueSoon.data?.totals.amount;
@@ -173,15 +191,9 @@ function Content({ customerId }: { customerId: string }) {
           onRetry={() => void receivable.refetch()}
           skeletonClass="h-[140px]"
         >
-          {row ? (
+          {aging.length > 0 ? (
             <AgingRows
-              rows={agingRows({
-                notYetDue: row.notYetDue ?? 0,
-                overdue1To30: row.overdue1To30 ?? 0,
-                overdue31To60: row.overdue31To60 ?? 0,
-                overdue61To90: row.overdue61To90 ?? 0,
-                overdueOver90: row.overdueOver90 ?? 0,
-              })}
+              rows={aging}
               hrefFor={(bucket) => installmentsHref(bucket.set, { customerId })}
             />
           ) : (

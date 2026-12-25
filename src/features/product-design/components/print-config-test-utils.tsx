@@ -34,7 +34,7 @@ export const DEFAULTS_SECTION = { name: "Số không lấy từ file 3D (cần x
  */
 export const RULES_SECTION = { name: "Ràng buộc file" };
 /** The page band: who the page is about, the configuration's status, activate / stop and the save. */
-export const STATUS_CARD = { name: "Biến thể và trạng thái cấu hình in" };
+export const STATUS_CARD = { name: "Quy cách và trạng thái cấu hình in" };
 export const CHOSEN_FILE = { name: "File đã chọn" };
 
 /**

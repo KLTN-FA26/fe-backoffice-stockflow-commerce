@@ -29,7 +29,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 let matrix: RoleMatrix;
 let permissions: string[];
-const label = "Permission matrix: View (VIEW_PAGE)";
+const label = "Phân quyền: Mở trang (VIEW_PAGE)";
 function setup(guarded = false) {
   const client = makeQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
@@ -110,7 +110,7 @@ describe("RBAC editor interactions", () => {
     expect(await screen.findByRole("checkbox", { name: label })).toBeDisabled();
     expect(screen.getByRole("button", { name: RBAC_EDITOR.save })).toBeDisabled();
     expect(
-      screen.queryByRole("button", { name: `Permission matrix: ${RBAC_EDITOR.select}` }),
+      screen.queryByRole("button", { name: `Phân quyền: ${RBAC_EDITOR.select}` }),
     ).not.toBeInTheDocument();
   });
   it("APPROVE cannot override editable=false", async () => {
@@ -127,18 +127,10 @@ describe("RBAC editor interactions", () => {
     await user.keyboard(" ");
     expect(view).toBeChecked();
     expect(screen.getAllByText("3/4 quyền được cấp")).toHaveLength(3);
-    await user.click(
-      screen.getByRole("button", { name: `Permission matrix: ${RBAC_EDITOR.clear}` }),
-    );
-    expect(
-      screen.getByRole("checkbox", { name: "Permission matrix: Approve (APPROVE)" }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole("checkbox", { name: "Permission matrix: Delete (DELETE)" }),
-    ).not.toBeChecked();
-    await user.click(
-      screen.getByRole("button", { name: `Permission matrix: ${RBAC_EDITOR.select}` }),
-    );
+    await user.click(screen.getByRole("button", { name: `Phân quyền: ${RBAC_EDITOR.clear}` }));
+    expect(screen.getByRole("checkbox", { name: "Phân quyền: Duyệt (APPROVE)" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Phân quyền: Xoá (DELETE)" })).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: `Phân quyền: ${RBAC_EDITOR.select}` }));
     expect(screen.getAllByText("3/4 quyền được cấp")).toHaveLength(3);
   });
   it("pending save disables saving, role switching and every permission control", async () => {

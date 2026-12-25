@@ -10,6 +10,7 @@ import {
   INVENTORY_API,
   INVENTORY_ERROR_MESSAGES,
   INVENTORY_LABELS,
+  INVENTORY_STORAGE_KEYS,
   STOCK_MOVEMENT_LABELS,
   STOCK_MOVEMENT_TYPES,
 } from "@/constants/inventory";
@@ -68,7 +69,7 @@ afterAll(() => {
   server.close();
 });
 
-const SKU_SEARCH = { name: `${INVENTORY_LABELS.sku}…` };
+const SKU_SEARCH = { name: INVENTORY_LABELS.skuSearch };
 const NEXT_PAGE = { name: "Sau" };
 
 // Radix Select dùng pointer capture — jsdom không có
@@ -284,6 +285,11 @@ describe("movement ledger screen", () => {
   });
 
   it("renders current and unknown movement types without losing the page", async () => {
+    // "Chứng từ" ẩn sẵn — người này đã bật cột đó
+    localStorage.setItem(
+      INVENTORY_STORAGE_KEYS.movementColumns,
+      JSON.stringify({ visibleColumns: ["occurredAt", "type", "sku", "reference"] }),
+    );
     const row = {
       sku: "CUP-PP-500",
       quantity: 4,

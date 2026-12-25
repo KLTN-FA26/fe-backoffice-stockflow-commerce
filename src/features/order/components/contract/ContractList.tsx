@@ -52,8 +52,8 @@ function ContractListContent() {
     return (
       <EmptyState
         icon={<FileSignature />}
-        title={L.unavailable}
-        description="Danh sách hợp đồng chưa được cung cấp."
+        title="Chưa xem được danh sách hợp đồng"
+        description={L.unavailable}
       />
     );
   const page = query.data;

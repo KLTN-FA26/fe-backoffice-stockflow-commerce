@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Eye } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
 import { formatDateTime } from "@/lib/format/date";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+
+import { CELL } from "@/components/shared/column-helpers";
 
 import { customerDebtHref } from "../../finance-selectors";
 
@@ -38,9 +38,7 @@ export const VEHICLE_COST_COLUMNS: ColumnDef<VehicleCostRow>[] = [
   {
     key: "dispatchedAt",
     header: C.dispatchedAt,
-    cell: (row) => (
-      <span className="text-ink-secondary tabular-nums">{formatDateTime(row.dispatchedAt)}</span>
-    ),
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.dispatchedAt)}</span>,
   },
   {
     key: "vehicle",
@@ -89,8 +87,4 @@ export const VEHICLE_COST_COLUMNS: ColumnDef<VehicleCostRow>[] = [
     cell: (row) => <FullMoney amount={row.price} />,
   },
   { key: "result", header: C.result, cell: (row) => resultLabel(row.result) },
-  rowActionsColumn<VehicleCostRow>((row) => ({
-    label: L.rowActions(row.code),
-    actions: [{ label: L.view, icon: Eye, href: ADMIN_ROUTES.loads.detail(row.loadId) }],
-  })),
 ];

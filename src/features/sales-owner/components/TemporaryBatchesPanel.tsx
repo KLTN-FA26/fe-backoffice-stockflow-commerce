@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { transferErrorMessage } from "../errors";
 import { useReturnTransferBatch } from "../mutations";
@@ -36,12 +37,12 @@ function columns(onReturn: (batch: TransferBatch) => void, canUpdate: boolean) {
       key: "held",
       header: "Khách còn giữ",
       align: "right",
-      cell: (b) => <span className="tabular-nums">{b.stillHeld ?? b.moved ?? "—"}</span>,
+      cell: (b) => <span className={CELL.number}>{b.stillHeld ?? b.moved ?? "—"}</span>,
     },
     {
       key: "createdAt",
       header: "Ngày chuyển",
-      cell: (b) => (b.createdAt ? formatDate(b.createdAt) : "—"),
+      cell: (b) => <span className={CELL.date}>{b.createdAt ? formatDate(b.createdAt) : "—"}</span>,
     },
   ];
   return [
@@ -50,7 +51,7 @@ function columns(onReturn: (batch: TransferBatch) => void, canUpdate: boolean) {
       label: `Thao tác — lô của ${batch.fromName ?? batch.batchId}`,
       actions: [
         {
-          label: `${returnLabel(batch)}…`,
+          label: returnLabel(batch),
           icon: Undo2,
           onSelect: () => onReturn(batch),
           disabled: !canUpdate || !!batch.returnedAt,
@@ -84,7 +85,7 @@ export function TemporaryBatchesPanel({ canUpdate }: { canUpdate: boolean }) {
           setTarget(batch);
         }, canUpdate)}
         rowKey={(b) => b.batchId}
-        emptyState="Chưa có lô chuyển tạm nào."
+        emptyState="Chưa có lô chuyển tạm nào"
       />
       <ConfirmDialog
         open={!!target}

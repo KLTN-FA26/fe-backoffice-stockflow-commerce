@@ -45,7 +45,7 @@ export const ORDER_RELEASE_READINESS_LABELS = {
     held === null || needed === null
       ? `${scope(seq)} chưa giữ đủ thùng.`
       : `${scope(seq)} mới giữ ${held}/${needed} thùng.`,
-  fallback: "Máy chủ báo chưa xuất kho được lúc này.",
+  fallback: "Lúc này chưa xuất kho được.",
   button: (seq: number | null) => (seq === null ? "Xuất kho" : `Xuất kho đợt ${seq}`),
   /** Ô đợt giao của hộp thoại: đợt khác đợt được xuất lúc này bị khoá. */
   batchLocked: "chưa tới lượt",
@@ -55,7 +55,7 @@ export const ORDER_RELEASE_READINESS_LABELS = {
 export const ORDER_NEXT_STEP_ACTORS = {
   sales: "Sale",
   customer: "Khách hàng",
-  salesManager: "Quản lý bán hàng",
+  salesManager: "Quản lý kinh doanh",
   accountant: "Kế toán",
   coordinator: "Điều phối",
   warehouse: "Kho",
@@ -184,10 +184,10 @@ export const RELEASABLE_BATCH_LABELS = {
   wholeOrder: "Cả đơn",
   /** Tên các đợt trong bộ lọc nhanh và cột Trạng thái (BE `state`). */
   stateLabels: { RELEASABLE: "Chờ xuất", RELEASED: "Đã xuất kho" },
-  /** Lọc nhanh: mặc định là Tất cả; chọn "Chờ xuất" để chỉ thấy đợt xuất kho được ngay. */
+  /** Lọc nhanh: mặc định là "Chờ xuất"; bỏ lọc để thấy cả đợt đã xuất kho. */
   filter: { status: "Trạng thái", all: "Tất cả" },
-  empty: "Chưa có đợt giao nào đủ hàng.",
-  emptyReleasable: "Chưa có đợt giao nào đủ hàng chờ xuất kho.",
+  empty: "Chưa có đợt giao nào đủ hàng",
+  emptyReleasable: "Chưa có đợt giao nào đủ hàng chờ xuất kho",
   truncated: (shown: number, total: number) =>
     `Đang hiện ${shown}/${total} đợt, đơn vừa thao tác trước.`,
   failed: "Không tải được danh sách đợt chờ xuất kho.",

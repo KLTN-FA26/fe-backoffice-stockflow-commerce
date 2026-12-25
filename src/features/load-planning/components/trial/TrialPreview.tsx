@@ -1,6 +1,7 @@
 import { TRIAL_LABELS, TRIAL_MAX_BOXES } from "@/constants";
 import { formatNumber } from "@/lib/format";
 import { Alert } from "@/components/shared/Alert";
+import { CELL } from "@/components/shared/column-helpers";
 import {
   Table,
   TableBody,
@@ -73,25 +74,25 @@ export function TrialPreview({ parsed, overCap }: { parsed: TrialParseResult; ov
           <TableBody>
             {lines.map((line) => (
               <TableRow key={line.sourceRow}>
-                <TableCell className="font-medium">{line.name}</TableCell>
-                <TableCell className="text-ink-secondary">{line.group || L.noGroup}</TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={CELL.name}>{line.name}</TableCell>
+                <TableCell className={CELL.text}>{line.group || L.noGroup}</TableCell>
+                <TableCell className={`text-right ${CELL.number}`}>
                   {formatNumber(line.quantity)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={`text-right ${CELL.number}`}>
                   {formatNumber(line.lengthMm)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={`text-right ${CELL.number}`}>
                   {formatNumber(line.widthMm)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={`text-right ${CELL.number}`}>
                   {formatNumber(line.heightMm)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className={`text-right ${CELL.number}`}>
                   {line.totalWeightKg === null ? L.noGroup : formatNumber(line.totalWeightKg)}
                 </TableCell>
-                <TableCell>{line.rotatable ? L.yes : L.no}</TableCell>
-                <TableCell>{line.fill ? L.yes : L.noGroup}</TableCell>
+                <TableCell className={CELL.text}>{line.rotatable ? L.yes : L.no}</TableCell>
+                <TableCell className={CELL.text}>{line.fill ? L.yes : L.noGroup}</TableCell>
               </TableRow>
             ))}
           </TableBody>

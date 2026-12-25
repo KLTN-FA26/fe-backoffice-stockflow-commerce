@@ -2,6 +2,11 @@ import { cn } from "cn";
 
 import { UI_LABELS } from "@/constants";
 import { Alert } from "@/components/shared/Alert";
+import {
+  FACT_CODE_CLASS,
+  FACT_LABEL_CLASS,
+  FACT_VALUE_CLASS,
+} from "@/components/shared/fact-classes";
 import { Button } from "@/components/ui/button";
 
 import type { ReactNode } from "react";
@@ -79,16 +84,8 @@ export function InfoItem({
 }) {
   return (
     <div className="min-w-0">
-      <div className="text-ink-tertiary text-xs">{label}</div>
-      <div
-        className={cn(
-          // In biên bản: không cắt chữ "…" trên tài liệu ký
-          "text-ink-primary mt-0.5 truncate text-[0.8125rem] font-medium print:whitespace-normal",
-          mono && MONO,
-        )}
-      >
-        {value}
-      </div>
+      <div className={FACT_LABEL_CLASS}>{label}</div>
+      <div className={cn(FACT_VALUE_CLASS, "mt-0.5", mono && FACT_CODE_CLASS)}>{value}</div>
     </div>
   );
 }

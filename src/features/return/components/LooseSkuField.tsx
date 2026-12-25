@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 import { fieldA11y } from "@/components/shared/FormField";
-import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -40,7 +40,7 @@ export function LooseSkuField({
       render={({ field }) => (
         <Select value={field.value} onValueChange={field.onChange}>
           <SelectTrigger
-            className={`${FORM_INPUT_CLASS} w-full font-[family-name:var(--font-mono)]`}
+            className={`${FORM_SELECT_CLASS} font-[family-name:var(--font-mono)]`}
             {...fieldA11y("rr-loose-sku", error)}
           >
             <SelectValue placeholder={RL.skuPlaceholder} />

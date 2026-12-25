@@ -96,6 +96,9 @@ const allCodesOf = (profile: WorkHomeProfile): PermissionCode[] => [
   ]),
 ];
 const area = (title: string) => screen.queryByRole("region", { name: title });
+/** Các hàng 0 gập dưới một nút "N mục không có việc" ở cuối lưới. */
+const openIdleRows = async () =>
+  userEvent.click(await screen.findByRole("button", { name: /mục không có việc/ }));
 
 describe.each(["sales", "sales-lead", "finance", "operations"] as const)("bộ %s", (profile) => {
   it("mỗi hàng đúng một lệnh BE, gửi đúng tham số của danh sách nó mở", async () => {
@@ -155,16 +158,18 @@ describe("Kế toán — một ngày bận", () => {
     expect(within(strip).getAllByRole("link")).toHaveLength(1);
   });
 
-  it("thẻ phân hệ: quá hạn lên đầu; hàng 0 vẫn hiện số 0 nhạt; chờ người khác ở cuối thẻ dưới chú thích", async () => {
+  it("thẻ phân hệ: quá hạn lên đầu; hàng 0 gập dưới 'N mục không có việc'; chờ người khác ở cuối thẻ dưới chú thích", async () => {
     busyFinance();
     renderDashboard(<WorkHome profile="finance" />);
     await screen.findByText("24 việc");
     const collections = screen.getByRole("region", { name: L.areas.collections });
     expect(within(collections).getByText(L.rows.bankReceived)).toBeInTheDocument();
-    // Hàng 0: vẫn hiện, ghi "0" màu nhạt, vẫn là link mở danh sách
-    const zeroRow = within(collections).getByRole("link", {
-      name: L.openList(L.rows.bankNeedsReview, "0"),
-    });
+    // Hàng 0 không nằm trong thẻ; mở "N mục không có việc" mới thấy, ghi "0" màu nhạt, vẫn là link mở danh sách
+    const zeroName = L.openList(L.rows.bankNeedsReview, "0");
+    expect(screen.queryByRole("link", { name: zeroName })).not.toBeInTheDocument();
+    expect(area(L.areas.credit)).toBeNull();
+    await openIdleRows();
+    const zeroRow = screen.getByRole("link", { name: zeroName });
     expect(zeroRow.getAttribute("href")).toMatch(/^\/admin\//);
     expect(within(zeroRow).getByText("0")).toHaveClass("text-ink-tertiary");
     expect(within(zeroRow).getByText("0")).not.toHaveClass("font-semibold");
@@ -173,14 +178,17 @@ describe("Kế toán — một ngày bận", () => {
       within(collections).getByRole("link", { name: L.openList(L.rows.installmentsOverdue, "7") }),
     ).toBeInTheDocument();
     expect(within(collections).queryByText(L.overdueTag)).not.toBeInTheDocument();
-    // Tín dụng toàn 0 → thẻ vẫn hiện, mọi hàng ghi "0", không có tổng
+    // Tín dụng toàn 0 → cả thẻ nằm trong phần gập, mọi hàng ghi "0", không có tổng
     const credit = area(L.areas.credit) as HTMLElement;
     expect(credit).toBeInTheDocument();
     const creditLinks = within(credit).getAllByRole("link");
     expect(creditLinks.length).toBeGreaterThan(0);
     for (const link of creditLinks) expect(within(link).getByText("0")).toBeInTheDocument();
     expect(within(credit).queryByText(L.areaTotal("0"))).not.toBeInTheDocument();
-    const invoices = area(L.areas.invoices) as HTMLElement;
+    // Thẻ có việc đứng trước; thẻ cùng tên trong phần gập chỉ còn các hàng 0
+    const [invoices] = screen.getAllByRole("region", {
+      name: L.areas.invoices,
+    }) as [HTMLElement];
     expect(within(invoices).getByText(L.waitingCaption)).toBeInTheDocument();
     expect(
       within(invoices).getByRole("link", {
@@ -227,7 +235,7 @@ describe("trạng thái", () => {
     expect(await screen.findByText("12 việc")).toBeInTheDocument();
   });
 
-  it('ngày trống: nhãn ngắn "hết việc" phía trên, các thẻ vẫn hiện với số 0, vẫn có link mở nhanh', async () => {
+  it('ngày trống: nhãn ngắn "hết việc" phía trên, các hàng 0 gập lại (mở ra vẫn thấy), vẫn có link mở nhanh', async () => {
     server.use(dashboardPermissions(allCodesOf("sales")));
     countEverything(() => 0);
     renderDashboard(<WorkHome profile="sales" />);
@@ -236,6 +244,8 @@ describe("trạng thái", () => {
       "href",
       "/admin/quotes",
     );
+    expect(area(L.areas.quotes)).toBeNull();
+    await openIdleRows();
     const quotes = area(L.areas.quotes) as HTMLElement;
     expect(quotes).toBeInTheDocument();
     expect(
@@ -244,7 +254,7 @@ describe("trạng thái", () => {
     expect(screen.queryByRole("region", { name: L.urgent.title })).not.toBeInTheDocument();
   });
 
-  it("bố cục cố định: số thẻ và số hàng lúc đang tải bằng lúc đã có số (kể cả toàn 0)", async () => {
+  it("đang tải thì hiện đủ thẻ; toàn 0 thì còn một nút gập, mở ra đủ số hàng như lúc đang tải", async () => {
     server.use(dashboardPermissions(allCodesOf("sales")));
     server.use(
       http.get(/\/api\/backend\/(?!identity\/).*/, async ({ request }) => {
@@ -265,13 +275,13 @@ describe("trạng thái", () => {
     );
     renderDashboard(<WorkHome profile="sales" />);
     await screen.findByRole("region", { name: L.areas.quotes });
-    const shape = () => ({
-      areas: screen.getAllByRole("region").length,
-      rows: screen.getAllByRole("listitem").length,
-    });
-    const whileLoading = shape();
+    const rows = () => screen.queryAllByRole("listitem").length;
+    const whileLoading = rows();
+    expect(whileLoading).toBeGreaterThan(0);
     await screen.findByText(L.cleared.title);
-    expect(shape()).toEqual(whileLoading);
+    expect(rows()).toBe(0);
+    await openIdleRows();
+    expect(rows()).toBe(whileLoading);
   });
 
   it("một hàng lỗi: chỉ hàng đó báo lỗi + Thử lại, các hàng khác vẫn có số; thử lại được", async () => {

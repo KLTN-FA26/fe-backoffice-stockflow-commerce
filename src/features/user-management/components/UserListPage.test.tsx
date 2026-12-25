@@ -50,13 +50,15 @@ describe("UserListPage — gating by permission codes", () => {
     stubIdentityApi(PERMISSION_SETS.readOnly, { "GET /identity/users": () => userPage(rows) });
     renderIdentityScreen(<UserListPage />);
     expect(await screen.findByText("lan.nguyen")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Thêm người dùng/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tạo mới người dùng" })).not.toBeInTheDocument();
   });
 
-  it("READ + CREATE → create button", async () => {
+  it("READ + CREATE → create button on the breadcrumb bar, like the other lists", async () => {
     stubIdentityApi(PERMISSION_SETS.full, { "GET /identity/users": () => userPage(rows) });
     renderIdentityScreen(<UserListPage />);
-    expect(await screen.findByRole("button", { name: /Thêm người dùng/ })).toBeInTheDocument();
+    const create = await screen.findByRole("button", { name: "Tạo mới người dùng" });
+    expect(document.getElementById("header-actions")).toContainElement(create);
+    expect(screen.queryByRole("button", { name: "Thêm người dùng" })).not.toBeInTheDocument();
   });
 });
 
@@ -76,7 +78,7 @@ describe("UserListPage — table", () => {
     expect(screen.getAllByText("Đang dùng").length).toBeGreaterThan(0);
   });
 
-  it("shows the latest status-change reason of each account, and a dash when there is none (SCRUM-474)", async () => {
+  it("shows the latest status-change reason under the status, and nothing when there is none (SCRUM-474)", async () => {
     const withReason = userFixture({
       userId: "33333333-3333-4333-8333-333333333333",
       username: "chi.le",
@@ -99,14 +101,12 @@ describe("UserListPage — table", () => {
     });
     renderIdentityScreen(<UserListPage />);
 
-    expect(await screen.findByRole("columnheader", { name: "Lý do gần nhất" })).toBeInTheDocument();
     const reasoned = (await screen.findByText("chi.le")).closest("tr") as HTMLElement;
-    expect(within(reasoned).getByText("Nghỉ việc ngày 29/10")).toHaveAttribute(
-      "title",
-      "Nghỉ việc ngày 29/10",
-    );
+    const status = within(reasoned).getByText("Nghỉ việc ngày 29/10");
+    expect(status).toHaveAttribute("title", "Lý do gần nhất: Nghỉ việc ngày 29/10");
+    expect(status.closest("td")).toHaveTextContent(/^Ngừng hoạt động|^Vô hiệu|^Đã/);
     const plain = screen.getByText("lan.nguyen").closest("tr") as HTMLElement;
-    expect(within(plain).getByText("—")).toBeInTheDocument();
+    expect(within(plain).queryByTitle(/Lý do gần nhất/)).not.toBeInTheDocument();
   });
 
   it("reads warehouse names from the row itself — never loads the warehouse directory (#286)", async () => {
@@ -156,17 +156,14 @@ describe("UserListPage — filters and paging go to the server", () => {
     await screen.findByText("lan.nguyen");
     expect(api.of("get", "/identity/users")[0]?.params?.get("page")).toBe("2");
 
-    // Ít trạng thái → nút chọn nhanh hiện sẵn trên thanh
-    await user.click(
-      within(screen.getByRole("group", { name: "Lọc trạng thái" })).getByRole("button", {
-        name: "Đã khoá",
-      }),
-    );
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    await user.click(await screen.findByRole("option", { name: "Đã khoá" }));
     await waitFor(() => {
       const last = api.of("get", "/identity/users").at(-1)?.params;
       expect(last?.get("status")).toBe("LOCKED");
       expect(last?.get("page")).toBe("0");
     });
+    await user.keyboard("{Escape}");
 
     await user.type(screen.getByLabelText("Tìm theo tên đăng nhập, họ tên, email…"), "binh");
     await waitFor(() =>
@@ -179,14 +176,14 @@ describe("UserListPage — filters and paging go to the server", () => {
     );
   });
 
-  it("filters by role through the role select", async () => {
+  it("filters by role through the filter panel", async () => {
     const api = stubIdentityApi(PERMISSION_SETS.readOnly, {
       "GET /identity/users": () => userPage(rows),
     });
     renderIdentityScreen(<UserListPage />);
     const user = userEvent.setup();
     await screen.findByText("lan.nguyen");
-    await user.click(screen.getByRole("combobox", { name: "Lọc theo vai trò" }));
+    await user.click(screen.getByRole("button", { name: "Bộ lọc" }));
     await user.click(await screen.findByRole("option", { name: "Tổ trưởng ca" }));
     await waitFor(() =>
       expect(api.of("get", "/identity/users").at(-1)?.params?.get("role")).toBe("SHIFT_LEAD"),
@@ -199,7 +196,9 @@ describe("UserListPage — filters and paging go to the server", () => {
     });
     renderIdentityScreen(<UserListPage />);
     await screen.findByText("lan.nguyen");
-    expect(screen.queryByRole("combobox", { name: "Lọc theo vai trò" })).not.toBeInTheDocument();
+    // Không có cột vai trò → chỉ còn nút chọn nhanh trạng thái
+    expect(screen.queryByRole("button", { name: "Bộ lọc" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Lọc trạng thái" })).toBeInTheDocument();
   });
 
   it("sorts on the server by clicking a sortable header", async () => {
@@ -220,7 +219,7 @@ describe("UserListPage — every state has UI", () => {
     stubIdentityApi(PERMISSION_SETS.full, { "GET /identity/users": () => userPage([]) });
     renderIdentityScreen(<UserListPage />);
     expect(await screen.findByText("Chưa có người dùng")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Thêm người dùng/ }).length).toBeGreaterThan(1);
+    expect(screen.getByRole("button", { name: "Thêm người dùng" })).toBeInTheDocument();
   });
 
   it("shows 'no results' with a clear-filter action when filtered", async () => {

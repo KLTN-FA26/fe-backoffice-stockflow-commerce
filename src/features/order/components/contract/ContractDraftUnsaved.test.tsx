@@ -12,6 +12,7 @@ import { ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
 
 import { CONTRACT_ORDER_ID, contractDraft, contractOrderDto } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
@@ -38,7 +39,7 @@ async function openEditor() {
   );
   const user = userEvent.setup();
   expect(await screen.findByText("Đủ điều kiện gửi")).toBeInTheDocument();
-  await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+  await user.click(await contractAction("Sửa"));
   return { user, put };
 }
 

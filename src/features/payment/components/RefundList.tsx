@@ -15,11 +15,8 @@ import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { CustomerName } from "@/components/backoffice/CustomerName";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
-import { ToolbarFilterPopover } from "@/components/shared/ToolbarFilterPopover";
 
 import { useRefunds } from "../queries";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -79,31 +76,14 @@ function RefundListContent() {
                 checked={mine.value === true}
                 onCheckedChange={setMine}
               />
-              <ToolbarFilterPopover
-                label={LL.filters}
-                active={outstanding !== null}
-                onClear={() => {
-                  void setOutstanding(null);
+              <ToolbarSwitch
+                label={L.outstandingOnly}
+                checked={outstanding === true}
+                onCheckedChange={(checked) => {
+                  void setOutstanding(checked ? true : null);
                   paged.resetPage();
                 }}
-              >
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="refund-outstanding"
-                    checked={outstanding === true}
-                    onCheckedChange={(checked) => {
-                      void setOutstanding(checked === true ? true : null);
-                      paged.resetPage();
-                    }}
-                  />
-                  <Label
-                    htmlFor="refund-outstanding"
-                    className="text-ink-secondary text-[0.8125rem]"
-                  >
-                    {L.outstandingOnly}
-                  </Label>
-                </div>
-              </ToolbarFilterPopover>
+              />
             </>
           }
           summaryItems={[
@@ -146,6 +126,7 @@ function RefundListContent() {
         />
       )}
       <ServerTableBody
+        emptyInTable
         query={query}
         canRead={canRead}
         columns={REFUND_COLUMNS}

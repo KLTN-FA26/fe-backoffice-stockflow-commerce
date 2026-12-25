@@ -8,6 +8,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { cartonLocationHref, openTaskHref } from "@/features/inventory/carton-selectors";
 import { returnOwnershipBadge } from "@/features/inventory/quarantine-lifecycle";
 
+import { CodeText } from "@/components/shared/CodeText";
 import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 
 import { openTaskText, sourceText } from "../carton-cells";
@@ -97,8 +98,11 @@ export function CartonProfile({ carton }: { carton: CartonDetail }) {
       <ProfileFact label={L.column.source}>
         {carton.goodsReceiptId && carton.goodsReceiptNumber ? (
           <Link href={ADMIN_ROUTES.receipts.detail(carton.goodsReceiptId)} className={LINK}>
-            {carton.source ? `${sourceText(carton.source)} · ` : ""}
-            {carton.goodsReceiptNumber}
+            <CodeText>
+              {[carton.source && sourceText(carton.source), carton.goodsReceiptNumber]
+                .filter(Boolean)
+                .join(" · ")}
+            </CodeText>
           </Link>
         ) : carton.source ? (
           sourceText(carton.source)
@@ -111,10 +115,10 @@ export function CartonProfile({ carton }: { carton: CartonDetail }) {
           <span className="text-ink-tertiary font-normal">{NONE}</span>
         ) : taskHref ? (
           <Link href={taskHref} className={LINK}>
-            {openTaskText(task)}
+            <CodeText>{openTaskText(task)}</CodeText>
           </Link>
         ) : (
-          openTaskText(task)
+          <CodeText>{openTaskText(task)}</CodeText>
         )}
       </ProfileFact>
     </ProfileFrame>

@@ -33,7 +33,7 @@ function ShipmentHandoverStatus({ status }: { status: LoadShipment["status"] }) 
   return (
     <span
       className={
-        status === "HANDED_OVER" ? "text-positive font-medium" : "text-warning font-medium"
+        status === "HANDED_OVER" ? "text-positive-ink font-medium" : "text-warning-ink font-medium"
       }
     >
       {label}
@@ -78,7 +78,7 @@ export function HandoverDone({ load, onClose }: { load: Load; onClose: () => voi
               </Link>
               <ShipmentHandoverStatus status={shipment.status} />
               <span className="text-ink-secondary ml-auto tabular-nums">
-                {shipment.packageCount} kiện
+                {shipment.packageCount} thùng
               </span>
             </li>
           ))}

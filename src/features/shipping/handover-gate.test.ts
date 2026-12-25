@@ -45,7 +45,7 @@ describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-
     );
   });
 
-  it("còn thùng cần in lại nhãn: số thùng đếm từ kiện trên xe", () => {
+  it("còn thùng cần in lại nhãn: số thùng đếm từ hàng trên xe", () => {
     const shipments = [
       loadShipment("SO-1-S1", [
         parcel("PKG-SO-1-1", false, { needsReprint: true }),
@@ -58,7 +58,7 @@ describe("handoverBlockers — vì sao nút xác nhận bàn giao khoá (R7, BR-
     expect(handoverBlockers(load)).toEqual([{ kind: "reprint", count: 2 }]);
   });
 
-  it("BE báo REPRINT mà kiện chưa mang cờ → vẫn một dòng 'cần in lại nhãn', không đếm bậy", () => {
+  it("BE báo REPRINT mà thùng chưa mang cờ → vẫn một dòng 'cần in lại nhãn', không đếm bậy", () => {
     expect(handoverBlockers(packPrintedLoad({ missingForPack: ["REPRINT"] }))).toEqual([
       { kind: "reprint", count: 0 },
     ]);

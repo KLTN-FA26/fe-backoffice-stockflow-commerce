@@ -18,7 +18,7 @@ import type {
   WorkshopOptionLine,
 } from "@/features/production-order/workshop-choice-schemas";
 
-const TD = "px-3 py-2 align-top";
+const TD = "px-3.5 py-2 align-top";
 
 /** Dữ kiện một xưởng với một dòng: in được không, có giữ khuôn không, in lần cuối khi nào. */
 function Facts({ line }: { line: WorkshopOptionLine | undefined }) {

@@ -7,6 +7,7 @@ import { DESIGN_RETURN_LABELS as R, PRINT_LAYOUT_LABELS } from "@/constants";
 import { usePrintChoices } from "@/features/design-review/print-choices";
 import { SUGGESTION_SEPARATOR } from "@/features/design-review/schemas-return";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import {
@@ -38,14 +39,13 @@ export function ReturnSuggestionField({
 }) {
   const choices = usePrintChoices(sku, templateCode, true);
   if (!sku || !templateCode) return null;
-  if (choices.isPending)
-    return <p className="text-ink-tertiary text-xs">{R.suggestionLoading}</p>;
+  if (choices.isPending) return <p className="text-ink-tertiary text-xs">{R.suggestionLoading}</p>;
   if (choices.isError || choices.data.length === 0)
     return <p className="text-ink-tertiary text-xs">{R.suggestionUnavailable}</p>;
 
   return (
     <div className="space-y-1">
-      <Label htmlFor={FIELD_ID} className="text-ink-primary text-[0.8125rem] font-medium">
+      <Label htmlFor={FIELD_ID} className={FIELD_LABEL_CLASS}>
         {R.suggestion}
       </Label>
       <Controller
@@ -65,7 +65,8 @@ export function ReturnSuggestionField({
                 const value = `${option.methodCode}${SUGGESTION_SEPARATOR}${option.printLayout}`;
                 return (
                   <SelectItem key={value} value={value}>
-                    {option.methodName} · {PRINT_LAYOUT_LABELS[option.printLayout] ?? option.printLayout}
+                    {option.methodName} ·{" "}
+                    {PRINT_LAYOUT_LABELS[option.printLayout] ?? option.printLayout}
                   </SelectItem>
                 );
               })}

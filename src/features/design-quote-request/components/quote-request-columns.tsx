@@ -14,6 +14,7 @@ import { formatDate, formatDateTime } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { SalesOwnerLine } from "@/components/backoffice/SalesOwnerNotes";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { waitingOf } from "../selectors";
@@ -23,7 +24,7 @@ import { RequestStatus } from "./RequestStatus";
 
 import type { DesignStatus } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
-import type { CloseRequestMutation } from "./QuoteRequestActions";
+import type { CloseRequestMutation } from "./CloseRequestDialog";
 import type { WaitLevel } from "../selectors";
 import type { ProjectQuoteRequest } from "../types";
 
@@ -32,12 +33,12 @@ const C = COPY.columns;
 
 export const PROJECT_REQUEST_COLUMNS = [
   "project",
+  "status",
   "customer",
   "designs",
   "cartons",
   "delivery",
   "requestedAt",
-  "status",
   "actions",
 ] as const;
 export type ProjectRequestColumn = (typeof PROJECT_REQUEST_COLUMNS)[number];
@@ -95,7 +96,7 @@ export function ReturnReasonIcon({ reason, name }: { reason: string; name: strin
 // Tên khách dài cắt bằng "…" (đủ tên ở tooltip của ô) để bảng vừa màn 1440px (bo-01).
 const customerCell = (row: ProjectQuoteRequest) => (
   <span className="block max-w-[11rem] truncate" title={row.customerName ?? undefined}>
-    <CustomerName id={row.customerId} name={row.customerName} />
+    <CustomerName id={row.customerId} name={row.customerName} className={CELL.name} />
     {/* KE-HOACH sales-owner §10.2: hộp yêu cầu báo giá hiện ai phụ trách khách. */}
     <SalesOwnerLine customerId={row.customerId} />
   </span>
@@ -103,7 +104,7 @@ const customerCell = (row: ProjectQuoteRequest) => (
 
 const deliveryCell = (row: ProjectQuoteRequest) =>
   row.desiredDeliveryDate ? (
-    <span className="tabular-nums">{formatDate(row.desiredDeliveryDate)}</span>
+    <span className={CELL.date}>{formatDate(row.desiredDeliveryDate)}</span>
   ) : (
     DASH
   );
@@ -119,7 +120,7 @@ const requestedAtCell = (row: ProjectQuoteRequest, now: Date) => {
   const waiting = waitingOf(row, now);
   return (
     <span className="inline-flex flex-col items-end gap-0.5">
-      <span className="text-ink-secondary tabular-nums">{formatDateTime(row.requestedAt)}</span>
+      <span className={CELL.date}>{formatDateTime(row.requestedAt)}</span>
       {waiting && (
         <span className={`inline-flex items-center gap-1 text-xs ${WAIT_CLASS[waiting.level]}`}>
           <Clock className="size-3" aria-hidden="true" />
@@ -195,6 +196,15 @@ export function projectQuoteRequestColumns(
       ),
     },
     {
+      key: "status",
+      header: C.status,
+      sortable: true,
+      compare: SORT_STATUS,
+      // Wraps (the merge line names a quote number): the column never grows past its status.
+      className: "whitespace-normal",
+      cell: (row) => <RequestStatus row={row} />,
+    },
+    {
       key: "customer",
       header: C.customer,
       sortable: true,
@@ -211,9 +221,9 @@ export function projectQuoteRequestColumns(
         const { approved, total } = approvedProgress(row);
         return (
           <span className="inline-flex flex-col items-end">
-            <span className="tabular-nums">{total}</span>
+            <span className={CELL.number}>{total}</span>
             <span
-              className={`text-xs tabular-nums ${approved === total ? "text-dot-positive" : "text-ink-tertiary"}`}
+              className={`text-xs tabular-nums ${approved === total ? "text-positive-ink" : "text-ink-tertiary"}`}
             >
               {COPY.approvedOf(approved, total)}
             </span>
@@ -227,7 +237,7 @@ export function projectQuoteRequestColumns(
       align: "right",
       sortable: true,
       compare: byNumber(totalCartons),
-      cell: (row) => <span className="tabular-nums">{totalCartons(row)}</span>,
+      cell: (row) => <span className={CELL.number}>{totalCartons(row)}</span>,
     },
     {
       key: "delivery",
@@ -244,15 +254,6 @@ export function projectQuoteRequestColumns(
       sortable: true,
       compare: SORT_REQUESTED,
       cell: (row) => requestedAtCell(row, now),
-    },
-    {
-      key: "status",
-      header: C.status,
-      sortable: true,
-      compare: SORT_STATUS,
-      // Wraps (the merge line names a quote number): the column never grows past its status.
-      className: "whitespace-normal",
-      cell: (row) => <RequestStatus row={row} />,
     },
     actionsColumn(close, viewHref),
   ];

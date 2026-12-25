@@ -75,7 +75,7 @@ export const SHORTFALL_LABELS = {
   },
   meta: {
     batch: (seq: number) => `Đợt ${seq}`,
-    shipment: (code: string) => `Shipment ${code}`,
+    shipment: (code: string) => `Lô giao ${code}`,
     trip: (code: string) => `Chuyến ${code}`,
     deliveredOn: (day: string) => `Giao ngày ${day}`,
     dueOn: (day: string) => `Hạn Sale chốt hướng: hết ngày ${day}`,
@@ -104,11 +104,11 @@ export const SHORTFALL_LABELS = {
   },
   choiceHints: {
     MAKE_UP_WITH_NEXT_BATCH:
-      "Shipment giao bù của đợt cũ, release cùng đợt sau. Không phí; phần tiền còn lại đến hạn khi giao bù xong.",
+      "Đi cùng đợt sau, không phí. Phần tiền còn lại đến hạn khi giao bù xong.",
     MAKE_UP_SEPARATE:
-      "Shipment giao bù riêng, release ngay khi đủ hàng. Bên bán chịu chi phí; phần tiền còn lại đến hạn khi giao bù xong.",
+      "Đi riêng ngay khi đủ hàng, bên bán chịu phí. Phần tiền còn lại đến hạn khi giao bù xong.",
     REDUCE:
-      "Giảm số thùng của dòng đơn và đợt giao đúng số thiếu; giảm tiền phải thu, dư thì thành số tiền phải trả khách (hoàn hoặc giữ làm khoản trừ).",
+      "Giảm số thùng và tiền phải thu đúng phần thiếu. Khách trả dư thì trả lại hoặc giữ làm khoản trừ.",
   },
   unavailable: "Không còn làm được",
   sources: {
@@ -121,7 +121,7 @@ export const SHORTFALL_LABELS = {
     [choice, source, who, when].filter(Boolean).join(" · "),
   executed: (who: string | null, when: string) =>
     who ? `Đã thực hiện bởi ${who} lúc ${when}` : `Đã thực hiện lúc ${when}`,
-  makeUpShipment: (code: string) => `Shipment giao bù ${code}`,
+  makeUpShipment: (code: string) => `Lô giao bù ${code}`,
   /** P7c chưa có: giao bù đã thực hiện nhưng BE chưa tạo shipment giao bù (`makeUpShipmentId` null). */
   makeUpPending: "Đã thực hiện — chờ tạo lô giao bù",
   /** P7c: tiến độ giao bù sau khi Sale thực hiện (`makeUpTravelsWithBatchSeq`, `makeUpReleasedAt`). */
@@ -144,45 +144,39 @@ export const SHORTFALL_LABELS = {
     chooseButton: "Chọn hướng xử lý",
     title: (choice: string) => `Thực hiện: ${choice}`,
     chooseTitle: (missing: number) => `Chọn hướng xử lý — giao thiếu ${missing} thùng`,
-    chooseDescription:
-      "Chọn một hướng trong các hướng thẻ đưa ra. Bấm “Thực hiện” là ghi hướng và thực hiện ngay trong một lần.",
+    chooseDescription: "Chọn một hướng. Bấm “Thực hiện” là hệ thống làm ngay.",
     choiceLegend: "Hướng xử lý",
     choiceRequired: "Chọn một hướng xử lý.",
     choiceUnavailable: "Hướng này không còn làm được — chọn hướng khác.",
     description: {
       REDUCE:
-        "Giảm số thùng của dòng đơn và đợt giao đúng số thiếu; giảm tiền phải thu của đơn (dư thì thành số tiền phải trả khách).",
+        "Số thùng và tiền phải thu của đơn giảm đúng phần thiếu. Khách đã trả dư thì thành tiền phải trả lại.",
       MAKE_UP:
-        "Tạo shipment giao bù của đợt cũ; Quản lý kho kho xuất được báo để release. Thiếu tồn thì Điều phối sản xuất được báo.",
+        "Tạo lô giao bù và báo Quản lý kho xuất hàng. Thiếu hàng thì báo cả Điều phối sản xuất.",
     },
     /** GT-43: đã thực hiện là cuối cùng. */
-    final:
-      "Đây là quyết định cuối cùng: sau khi thực hiện không đổi được hướng và không huỷ được (kể cả bớt).",
-    agreeFirst:
-      "Thống nhất hướng này với khách trước (gọi điện, email, chat…) rồi mới bấm — khách không chọn trên hệ thống.",
+    final: "Thực hiện rồi không đổi hướng và không huỷ được.",
+    agreeFirst: "Thống nhất với khách trước khi bấm, khách không chọn trên hệ thống.",
     confirm: "Thực hiện",
     success: "Đã thực hiện thẻ giao thiếu",
     failedTitle: "Không thực hiện được",
   },
   list: {
     title: "Thẻ giao thiếu chờ Sale",
-    caption: (count: number) => `${count} thẻ`,
+    caption: (count: number) => `Hiển thị ${count} / ${count}`,
     truncated: (limit: number) =>
       `Đang hiện ${limit} thẻ đầu tiên máy chủ trả về. Mở chi tiết đơn để xem thẻ của một đơn.`,
     emptyTitle: "Không có thẻ giao thiếu chờ Sale",
-    emptyDescription:
-      "Thẻ chờ Sale chọn hướng, và thẻ đã chọn sẵn bớt (trong ngưỡng / quá hạn) chờ Sale thực hiện, hiện ở đây.",
+    emptyDescription: "Sẽ có khi một lần giao thiếu thùng.",
     columns: {
       card: "Thẻ",
       order: "Đơn hàng",
-      shipment: "Shipment",
+      shipment: "Lô giao",
       missing: "Thiếu",
       choice: "Hướng",
       due: "Hạn chốt hướng",
       status: "Trạng thái",
     },
-    rowActions: (card: string) => `Thao tác — ${card}`,
-    openOrder: "Mở đơn hàng",
   },
 } as const;
 
@@ -204,12 +198,12 @@ export const SHORTFALL_MAKE_UP_ERROR_MESSAGES = {
  */
 export const SHORTFALL_ERROR_MESSAGES = {
   SHORTFALL_CARD_NOT_ACTIONABLE:
-    "Thẻ không còn chờ Sale, hoặc hướng đã chọn không còn làm được (đợt sau vừa release, đơn đã đổi). Dữ liệu đã được tải lại.",
+    "Thẻ không còn chờ Sale, hoặc hướng đã chọn không còn làm được (đợt sau vừa xuất kho, đơn đã đổi). Dữ liệu đã được tải lại.",
   SHORTFALL_REDUCTION_IN_PLACE:
     "Phần thiếu này đã được bớt hoặc giao bù — việc đó là cuối cùng, không sửa kết quả giao theo cách này.",
   SHORTFALL_CARD_NOT_FOUND: "Không tìm thấy thẻ giao thiếu. Dữ liệu đã được tải lại.",
   // P8 §L1: targetBatchId không còn là đợt sau chưa release (màn hình cũ) — đọc lại thẻ rồi chọn lại
   DELIVERY_BATCH_NOT_NEXT:
-    "Đợt sau của hướng “giao bù kèm đợt sau” đã đổi (vừa release). Thẻ đã được tải lại — chọn lại hướng.",
+    "Đợt sau của hướng “giao bù kèm đợt sau” đã đổi (vừa xuất kho). Thẻ đã được tải lại — chọn lại hướng.",
   ...SHORTFALL_MAKE_UP_ERROR_MESSAGES,
 } as const;

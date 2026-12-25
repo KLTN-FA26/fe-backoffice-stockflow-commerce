@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { EINVOICE_LIMITS } from "@/constants/einvoice";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 
 import { applyEInvoiceFieldErrors, einvoiceErrorMessage } from "../errors";
@@ -57,7 +58,7 @@ function ReviseForm({ invoice, onClose }: { invoice: EInvoice; onClose: () => vo
   return (
     <FormDialogBody
       title={`Sửa nháp ${invoice.code}`}
-      description="Sửa thông tin bên mua in trên hoá đơn. Số lượng và đơn giá là của hợp đồng, không sửa ở đây. Muốn lấy lại theo hồ sơ khách, dùng “Làm mới bên mua”."
+      description="Chỉ sửa thông tin bên mua, số lượng và đơn giá theo hợp đồng. Muốn lấy theo hồ sơ khách thì bấm “Làm mới bên mua”."
       submitLabel="Lưu nháp"
       canSubmit
       isPending={revise.isPending}
@@ -75,6 +76,7 @@ function ReviseForm({ invoice, onClose }: { invoice: EInvoice; onClose: () => vo
           <Input
             autoFocus={index === 0}
             maxLength={field.max}
+            className={FORM_INPUT_CLASS}
             {...fieldA11y(`revise-${field.name}`, errors[field.name]?.message)}
             {...form.register(field.name)}
           />

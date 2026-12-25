@@ -8,35 +8,22 @@ import { formatDecimal } from "@/lib/format";
 
 import { factorPercentText } from "@/features/warehouse-capacity/selectors";
 
-import { Card } from "@/components/shared/Card";
 import { ToneDot } from "@/components/shared/column-helpers";
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
+import { ObjectHeader, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 import { Button } from "@/components/ui/button";
 
 import { formatM3Unit } from "../parts";
 
-import type { ReactNode } from "react";
 import type { CapacityActions } from "@/features/warehouse-capacity/lifecycle";
 import type { CapacityBoard } from "@/features/warehouse-capacity/types";
 
 const L = UI_LABELS.warehouseCapacity;
-const ACTION = `${TOOLBAR_ACTION_CLASS} border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted border`;
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd className="text-ink-primary mt-0.5 text-[0.8125rem] break-words tabular-nums">
-        {children}
-      </dd>
-      {hint && <p className="text-ink-tertiary mt-0.5 text-xs">{hint}</p>}
-    </div>
-  );
-}
+const ACTION = "h-(--action-h) px-(--action-px)";
 
 /**
- * "Thông tin chung" của kho: mã, tên, trạng thái, hệ số sử dụng (docs 06 §4.6 bước 2, C43), thể tích bin trước hệ
- * số và tải trọng đang chiếm (bước 3 — kg chỉ để tham khảo). Nút sửa hệ số / mở bản đồ theo `capacityActions`.
+ * Đầu trang và khung hồ sơ của kho (backoffice-erp-ui mục 10–11): mã kho, trạng thái, tên kho; hệ số sử dụng (docs 06 §4.6
+ * bước 2, C43), thể tích bin trước hệ số và tải trọng đang chiếm (bước 3 — kg chỉ để tham khảo). Nút sửa hệ số / mở bản
+ * đồ theo `capacityActions`.
  */
 export function CapacityHeaderCard({
   board,
@@ -48,47 +35,45 @@ export function CapacityHeaderCard({
   onEditFactor: () => void;
 }) {
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-ink-primary text-sm font-medium">{L.general}</h2>
-          <p className="mt-1 flex items-center gap-3">
-            <span className="text-accent font-mono text-base font-medium">
-              {board.warehouseCode}
-            </span>
-            <ToneDot
-              tone={board.active ? "positive" : "muted"}
-              label={board.active ? L.active : L.inactive}
-            />
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {actions.editFactor && (
-            <Button type="button" size="sm" className={ACTION} onClick={onEditFactor}>
-              <Percent className="text-dot-info size-3.5" />
-              {L.editFactor}
-            </Button>
-          )}
-          {actions.openMap && (
-            <Button asChild size="sm" className={ACTION}>
-              <Link href={ADMIN_ROUTES.warehouseMap.of(board.warehouseCode)}>
-                <MapIcon className="text-dot-special size-3.5" />
-                {L.openMap}
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Field label={L.warehouseName}>{board.warehouseName}</Field>
-        <Field label={L.factor} hint={L.factorHint}>
+    <>
+      <ObjectHeader
+        name={board.warehouseCode}
+        status={
+          <ToneDot
+            tone={board.active ? "positive" : "muted"}
+            label={board.active ? L.active : L.inactive}
+          />
+        }
+        meta={<span>{board.warehouseName}</span>}
+        actions={
+          (actions.editFactor || actions.openMap) && (
+            <div className="flex flex-wrap gap-2">
+              {actions.editFactor && (
+                <Button type="button" variant="outline" className={ACTION} onClick={onEditFactor}>
+                  <Percent className="size-3.5" aria-hidden /> {L.editFactor}
+                </Button>
+              )}
+              {actions.openMap && (
+                <Button asChild variant="outline" className={ACTION}>
+                  <Link href={ADMIN_ROUTES.warehouseMap.of(board.warehouseCode)}>
+                    <MapIcon className="size-3.5" aria-hidden /> {L.openMap}
+                  </Link>
+                </Button>
+              )}
+            </div>
+          )
+        }
+      />
+      <ProfileFrame label={L.general}>
+        <ProfileFact label={L.factor} span={2}>
           {factorPercentText(board.utilizationFactor)}%
-        </Field>
-        <Field label={L.metric.binVolume}>{formatM3Unit(board.binVolumeM3)}</Field>
-        <Field label={L.metric.occupiedKg}>
+          <span className="text-ink-tertiary block text-xs font-normal">{L.factorHint}</span>
+        </ProfileFact>
+        <ProfileFact label={L.metric.binVolume}>{formatM3Unit(board.binVolumeM3)}</ProfileFact>
+        <ProfileFact label={L.metric.occupiedKg}>
           {formatDecimal(board.occupiedKg, LIMITS.volumeDecimals)} {L.unitKg}
-        </Field>
-      </dl>
-    </Card>
+        </ProfileFact>
+      </ProfileFrame>
+    </>
   );
 }

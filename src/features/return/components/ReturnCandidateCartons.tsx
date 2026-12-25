@@ -1,7 +1,9 @@
 "use client";
 
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
+import { formatNumber } from "@/lib/format/number";
 import { Card } from "@/components/shared/Card";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { splitCandidates } from "../receiving";
@@ -11,7 +13,7 @@ import { EMPTY, MONO } from "./primitives";
 import type { CandidateCarton } from "../types";
 
 const C = RETURN_RECEIVING_LABELS.candidates;
-const TH = "py-1 pr-3 font-medium";
+const TH = "py-1 pr-3 font-semibold";
 
 function restriction(carton: CandidateCarton): string {
   return carton.eligibility === "COUNT_REQUIRED"
@@ -46,7 +48,7 @@ export function ReturnCandidateCartons({
       ) : (
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{C.title}</caption>
-          <thead className="text-ink-tertiary text-left">
+          <thead className="text-ink-primary text-left text-xs">
             <tr>
               <th scope="col" className={TH}>
                 {C.lpn}
@@ -71,10 +73,12 @@ export function ReturnCandidateCartons({
               const selected = carton.lpn === selectedLpn;
               return (
                 <tr key={carton.lpn} className={selected ? "bg-bg-muted" : ""}>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{carton.lpn}</td>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{carton.sku}</td>
-                  <td className={`py-1.5 pr-3 ${MONO}`}>{carton.lotNumber ?? EMPTY}</td>
-                  <td className={`py-1.5 pr-3 text-right ${MONO}`}>{carton.quantity}</td>
+                  <td className={`py-1.5 pr-3 ${CELL.sku}`}>{carton.lpn}</td>
+                  <td className={`py-1.5 pr-3 ${CELL.sku}`}>{carton.sku}</td>
+                  <td className={`py-1.5 pr-3 ${CELL.ref}`}>{carton.lotNumber ?? EMPTY}</td>
+                  <td className={`py-1.5 pr-3 text-right ${CELL.number}`}>
+                    {formatNumber(carton.quantity)}
+                  </td>
                   <td
                     className={`py-1.5 pr-3 ${carton.eligibility === "COUNT_REQUIRED" ? "text-warning-ink" : "text-ink-secondary"}`}
                   >
@@ -112,7 +116,7 @@ export function ReturnCandidateCartons({
               >
                 <span className={MONO}>{carton.lpn}</span>
                 <span className={MONO}>
-                  {carton.sku} × {carton.quantity}
+                  {carton.sku} × {formatNumber(carton.quantity)}
                 </span>
                 <span className="text-ink-tertiary">{restriction(carton)}</span>
               </li>

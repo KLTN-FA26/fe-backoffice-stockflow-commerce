@@ -109,7 +109,7 @@ describe("Chuyển cả task sang khu xuất hàng — action-gating (docs 07 §
     await user.click(await screen.findByRole("button", { name: action.moveToDispatch }));
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(/trừ/);
-    expect(dialog).toHaveTextContent(/không hoàn lại được/);
+    expect(dialog).toHaveTextContent(/Không hoàn lại được/);
     await user.click(within(dialog).getByRole("button", { name: action.moveToDispatch }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(`${PATH}/dispatch-transfer`, undefined));
     // Task → Picked: không còn nút chuyển
@@ -248,13 +248,19 @@ describe("Thùng ở khu chờ xuất bị thiếu — task Staged (docs 20 §4.
   });
 });
 
+/** "Đổi đích" là việc phụ nên nằm trong "▾" cạnh nút chính ở đầu trang. */
+async function openChangeDestination(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: L.taskMenu }));
+  await user.click(await screen.findByRole("button", { name: action.changeDestination }));
+  return screen.findByRole("dialog");
+}
+
 describe("Đổi đích lấy hàng khi task còn Pending (BE PUT /tasks/{id}/destination, docs 07 §4.1 bước 3)", () => {
   it("quản lý kho: Đổi đích → chọn khu chờ xuất → PUT {destination, stagingLocationCode}; nút khoá khi chưa đổi gì", async () => {
     const user = userEvent.setup();
     vi.spyOn(toast, "success").mockImplementation(() => "");
     const { put } = renderPickingDetail(IDENTITIES.warehouseManager, apiTask());
-    await user.click(await screen.findByRole("button", { name: action.changeDestination }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openChangeDestination(user);
     const submit = within(dialog).getByRole("button", { name: action.changeDestination });
     expect(submit).toBeDisabled();
     await user.click(within(dialog).getByRole("radio", { name: new RegExp(D.STAGING) }));
@@ -272,6 +278,7 @@ describe("Đổi đích lấy hàng khi task còn Pending (BE PUT /tasks/{id}/de
     renderPickingDetail(IDENTITIES.warehouseManager, stagingPicking());
     await screen.findByRole("button", { name: L.startPick(0) });
     expect(screen.queryByRole("button", { name: action.changeDestination })).toBeNull();
+    expect(screen.queryByRole("button", { name: L.taskMenu })).toBeNull();
   });
 
   it("409 PICK_TASK_STATE_CONFLICT → câu báo trong dialog, dialog vẫn mở", async () => {
@@ -280,8 +287,7 @@ describe("Đổi đích lấy hàng khi task còn Pending (BE PUT /tasks/{id}/de
     view.put.mockImplementation(() => {
       throw new ApiError(409, "PICK_TASK_STATE_CONFLICT", "x");
     });
-    await user.click(await screen.findByRole("button", { name: action.changeDestination }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await openChangeDestination(user);
     await user.click(within(dialog).getByRole("radio", { name: new RegExp(D.STAGING) }));
     await user.click(within(dialog).getByRole("button", { name: action.changeDestination }));
     expect(

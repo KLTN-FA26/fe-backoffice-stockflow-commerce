@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ListFilterSection, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { QUOTE_VALID_UNTIL_LABEL, quoteStatusLabel } from "./copy";
 import { QUOTE_COLUMN_LABELS, QUOTE_COLUMNS, STATUS_OPTIONS } from "./list-columns";
@@ -75,14 +75,15 @@ export function QuoteListToolbar({
       }
       filterPanel={
         <>
-          <section aria-label="Khách hàng" className="min-w-0 px-5 py-3">
+          <ListFilterSection title="Khách hàng">
             <CustomerPicker
               idPrefix="quote-list"
               value={customerId}
               onChange={state.setCustomerId}
               mode="filter"
+              labelHidden
             />
-          </section>
+          </ListFilterSection>
           {priceReview.column}
           {project.column}
         </>

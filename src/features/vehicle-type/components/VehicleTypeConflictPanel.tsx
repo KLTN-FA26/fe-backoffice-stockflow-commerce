@@ -40,17 +40,17 @@ export function VehicleTypeConflictPanel({
       <h3 className="text-ink-primary font-semibold">{F.conflictTitle}</h3>
       <p className="text-ink-secondary">{F.conflictDescription}</p>
       <table className="w-full text-left">
-        <thead className="text-ink-tertiary text-xs">
+        <thead className="text-ink-primary text-left text-xs">
           <tr>
-            <th className="py-1 pr-2 font-medium">&nbsp;</th>
-            <th className="py-1 pr-2 font-medium">{F.conflictMine}</th>
-            <th className="py-1 font-medium">{F.conflictTheirs}</th>
+            <th className="py-1 pr-2 font-semibold">&nbsp;</th>
+            <th className="py-1 pr-2 font-semibold">{F.conflictMine}</th>
+            <th className="py-1 font-semibold">{F.conflictTheirs}</th>
           </tr>
         </thead>
         <tbody>
           {conflicts.map(({ field, mine, theirs }) => (
             <tr key={field} className="border-border-default border-t">
-              <th scope="row" className="text-ink-secondary py-1 pr-2 font-medium">
+              <th scope="row" className="text-ink-secondary py-1 pr-2 font-semibold">
                 {L.field[field]}
               </th>
               <td className="py-1 pr-2 tabular-nums">{display(field, mine)}</td>

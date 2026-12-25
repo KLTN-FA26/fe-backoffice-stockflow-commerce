@@ -11,7 +11,8 @@ import type { KitBalance } from "../../lib/kit-balance";
 export function KitBalanceBadge({ balance }: { balance: KitBalance }) {
   if (balance.vehicles.length === 0) return null;
   const labels = LOAD_PLANNING_LABELS.kitBalance;
-  if (balance.ok) return <Badge className="bg-positive text-ink-inverse">{labels.balanced}</Badge>;
+  if (balance.ok)
+    return <Badge className="bg-positive/10 text-positive-ink">{labels.balanced}</Badge>;
   const detail = balance.vehicles
     .filter((v) => v.sets === null)
     .map((v) =>

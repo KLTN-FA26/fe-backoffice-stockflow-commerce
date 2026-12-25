@@ -30,6 +30,12 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => vi.restoreAllMocks());
 
+/** "Huỷ phiếu thu" là việc hiếm và không quay lại được: nằm trong menu "⋯" của đầu trang. */
+async function openVoid() {
+  await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác với phiếu thu" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+}
+
 const detail = (over: Record<string, unknown> = {}) =>
   receiptJson({
     note: "Chuyển khoản đợt giao 1",
@@ -113,7 +119,7 @@ describe("ReceiptDetail — WF-05 Q-20 voidable from the BE, payment confirmatio
     });
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
     expect(await screen.findByText("Không huỷ được phiếu thu này")).toBeInTheDocument();
-    expect(screen.getByText(/đã bàn giao cho bên vận chuyển/)).toBeInTheDocument();
+    expect(screen.getByText(/Hàng của khoản này đã bàn giao/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Huỷ phiếu thu" })).not.toBeInTheDocument();
   });
 
@@ -177,7 +183,7 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
   it("accountant voids with a reason; holdOrders defaults to false", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+    await openVoid();
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Lý do huỷ phiếu thu/), "Nhầm khách");
     await userEvent.click(dialog.getByRole("button", { name: "Huỷ phiếu thu" }));
@@ -192,7 +198,7 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
   it("a reason is required — nothing is sent without it", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+    await openVoid();
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Huỷ phiếu thu" }));
     expect(await dialog.findByText("Nhập lý do")).toBeInTheDocument();
@@ -220,7 +226,7 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
       }),
     );
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+    await openVoid();
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Lý do huỷ phiếu thu/), "Nhầm khách");
     await userEvent.click(dialog.getByRole("button", { name: "Huỷ phiếu thu" }));
@@ -236,7 +242,7 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
       }),
     );
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+    await openVoid();
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Lý do huỷ phiếu thu/), "Nhầm khách");
     await userEvent.click(dialog.getByRole("button", { name: "Huỷ phiếu thu" }));
@@ -252,7 +258,7 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
       .mockImplementation(() => detail({ status: "VOIDED" }));
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes(post));
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+    await openVoid();
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Lý do huỷ phiếu thu/), "Ghi sai số tiền");
     await userEvent.click(dialog.getByRole("button", { name: "Huỷ phiếu thu" }));
@@ -284,7 +290,8 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
     });
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
     expect(await screen.findByText("Lê Kế Toán")).toBeInTheDocument();
-    expect(screen.getByText(/Người huỷ: Trần Trưởng Phòng/)).toBeInTheDocument();
+    expect(screen.getByText("Người huỷ")).toBeInTheDocument();
+    expect(screen.getByText("Trần Trưởng Phòng")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Phiếu thu$/ })).not.toBeInTheDocument();
   });
 
@@ -364,7 +371,9 @@ describe("WF-02 mục 36 — ngày nhận, tổng, xuất Excel", () => {
     expect(first.get("receivedFrom")).toBe("2026-11-10");
     expect(first.get("receivedTo")).toBe("2026-11-30");
     expect(first.get("page")).toBe("2");
-    await openDatePicker(userEvent.setup(), screen.getByLabelText(/^Nhận từ ngày/));
+    // Hai ô ngày nằm trong bảng "Bộ lọc"
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    await openDatePicker(userEvent.setup(), await screen.findByLabelText(/^Nhận từ ngày/));
     const day = await screen.findByRole("gridcell", { name: /15/ });
     await userEvent.click(within(day).getByRole("button"));
     await waitFor(() => expect(listCalls().at(-1)?.get("receivedFrom")).toBe("2026-11-15"));
@@ -458,8 +467,9 @@ describe("WF-02 mục 36 — ngày nhận, tổng, xuất Excel", () => {
     const spy = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<ReceiptList />, "?receivedFrom=2026-11-30&receivedTo=2026-11-10");
     expect(await screen.findByText("Từ ngày phải trước hoặc bằng Đến ngày")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Nhận từ ngày/)).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: "Xuất Excel" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
+    expect(await screen.findByLabelText(/^Nhận từ ngày/)).toHaveAttribute("aria-invalid", "true");
     const sent = spy.get.mock.calls.filter(([url]) => String(url).startsWith("/payment-receipts"));
     expect(sent).toHaveLength(0);
   });
@@ -510,13 +520,14 @@ describe("bo-24: tìm phiếu thu theo khách / hợp đồng / đơn; cột H�
     expect(
       screen.queryByRole("columnheader", { name: /Các dòng của phiếu thu/ }),
     ).not.toBeInTheDocument();
-    const cell = screen.getByText("HD-20261108-000013-1 · Đợt 2");
-    expect(within(cell).getByText("+1 đợt")).toBeInTheDocument();
-    expect(cell.closest("[title]")).toHaveAttribute(
+    const contract = screen.getByText("HD-20261108-000013-1");
+    expect(contract.closest("[title]")).toHaveAttribute(
       "title",
       expect.stringContaining("HD-20261108-000013-1 · Đợt 3 — Còn lại"),
     );
-    expect(screen.getByText("SO-20261108-000013")).toBeInTheDocument();
+    expect(screen.getByText("SO-20261108-000013").parentElement).toHaveTextContent(
+      "Đợt 2 +1 đợt · SO-20261108-000013",
+    );
     localStorage.clear();
   });
 
@@ -619,7 +630,7 @@ describe("ReceiptDetail — giao dịch SePay của phiếu thu (duyệt 05/12)"
       },
     });
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    expect(await screen.findByText("Giao dịch ngân hàng (SePay)")).toBeInTheDocument();
+    expect(await screen.findByText("Giao dịch ngân hàng")).toBeInTheDocument();
     expect(screen.getByText("92704537")).toBeInTheDocument();
     expect(screen.getByText("MBBank")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "FT2633870021" });
@@ -630,6 +641,6 @@ describe("ReceiptDetail — giao dịch SePay của phiếu thu (duyệt 05/12)"
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/payment-receipts/rcp-1": () => detail() } });
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
     await screen.findByText("Các dòng của phiếu thu");
-    expect(screen.queryByText("Giao dịch ngân hàng (SePay)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Giao dịch ngân hàng")).not.toBeInTheDocument();
   });
 });

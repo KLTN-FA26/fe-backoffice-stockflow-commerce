@@ -6,6 +6,11 @@ import { RETURN_LABELS, RETURN_RECEIPT_LABELS } from "@/constants/labels-return"
 import { RETURN_RECEIPT_STATUS_BY_API, RETURN_STATUS_BY_API } from "@/constants/returns";
 import { formatMoney } from "@/lib/format";
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import {
+  FACT_CODE_CLASS,
+  FACT_LABEL_CLASS,
+  FACT_VALUE_CLASS,
+} from "@/components/shared/fact-classes";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import type { ReactNode } from "react";
@@ -48,28 +53,72 @@ export function Money({
   amount: number | null | undefined;
   currency: string;
 }) {
-  return <span className={MONO}>{amount == null ? EMPTY : formatMoney(amount, currency)}</span>;
+  return (
+    <span className={`${MONO} font-medium`}>
+      {amount == null ? EMPTY : formatMoney(amount, currency)}
+    </span>
+  );
+}
+
+/** Số tiền trong ô thông tin (`InfoRow`): theo chữ của ô, không phông mã như ô bảng. */
+export function MoneyFact({
+  amount,
+  currency,
+}: {
+  amount: number | null | undefined;
+  currency: string;
+}) {
+  return (
+    <span className="whitespace-nowrap">
+      {amount == null ? EMPTY : formatMoney(amount, currency)}
+    </span>
+  );
 }
 
 export function When({
   iso,
   withTime = true,
+  fact = false,
 }: {
   iso: string | null | undefined;
   withTime?: boolean;
+  /** Đứng trong khung thông tin: theo màu, độ đậm của giá trị ở khung đó thay vì xám như ô bảng. */
+  fact?: boolean;
 }) {
   return (
-    <span className="text-ink-secondary tabular-nums">
+    <span className={fact ? "tabular-nums" : "text-ink-secondary tabular-nums"}>
       {iso ? (withTime ? formatDateTime(iso) : formatDate(iso)) : EMPTY}
     </span>
   );
 }
 
-export function CodeLink({ href, children }: { href: string; children: ReactNode }) {
+export function CodeLink({
+  href,
+  fact = false,
+  children,
+}: {
+  href: string;
+  /** Đứng trong ô thông tin: theo cỡ chữ của ô, không phải 13px của ô bảng. */
+  fact?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Link
       href={href}
-      className={`text-accent-text font-medium hover:underline ${MONO}`}
+      className={`text-accent-text font-medium hover:underline ${fact ? FACT_CODE_CLASS : MONO}`}
+      onClick={(event) => event.stopPropagation()}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Link bằng chữ ("Mở đơn"), không phải mã: phông nội dung. */
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="text-accent-text font-medium hover:underline"
       onClick={(event) => event.stopPropagation()}
     >
       {children}
@@ -80,8 +129,8 @@ export function CodeLink({ href, children }: { href: string; children: ReactNode
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="contents">
-      <dt className="text-ink-tertiary">{label}</dt>
-      <dd className="text-ink-primary min-w-0 break-words">{children}</dd>
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
+      <dd className={`${FACT_VALUE_CLASS} min-w-0`}>{children}</dd>
     </div>
   );
 }

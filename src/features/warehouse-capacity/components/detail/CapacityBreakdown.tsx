@@ -16,7 +16,7 @@ import type { CapacityBoard } from "@/features/warehouse-capacity/types";
 const L = UI_LABELS.warehouseCapacity;
 
 /**
- * Màu từng phần: Đang chiếm `info`, Sắp về `special` (đỏ dành cho phần vượt sức chứa), Chờ duyệt `warning` vẽ nhạt —
+ * Màu từng phần: Đang chiếm `info`, Sắp về `special` (đỏ dành cho phần vượt sức chứa), Đơn nháp `warning` vẽ nhạt —
  * đơn chưa chắc được gửi nên không trừ vào còn trống dự kiến (docs 06 §4.6 bước 3).
  */
 const SEGMENT: Record<CapacitySegment["key"], { fill: string; label: string }> = {
@@ -26,7 +26,7 @@ const SEGMENT: Record<CapacitySegment["key"], { fill: string; label: string }> =
 };
 
 /**
- * Thanh phân bổ Sức chứa: Đang chiếm → Sắp về → Chờ duyệt nối nhau; vạch đứng là mốc Sức chứa. Tổng vượt sức chứa
+ * Thanh phân bổ Sức chứa: Đang chiếm → Sắp về → Đơn nháp nối nhau; vạch đứng là mốc Sức chứa. Tổng vượt sức chứa
  * thì thang giãn theo tổng và hiện phần vượt (BR-21 — chỉ cảnh báo, hàng về vẫn được nhận vào OVERFLOW).
  */
 export function CapacityBreakdown({ board }: { board: CapacityBoard }) {

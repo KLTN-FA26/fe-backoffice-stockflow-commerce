@@ -10,10 +10,8 @@ import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { FilterSelect } from "@/components/backoffice/FilterSelect";
 import { DatePicker } from "@/components/shared/DatePicker";
-import { ListToolbar } from "@/components/shared/ListToolbar";
-import { ToolbarFilterPopover } from "@/components/shared/ToolbarFilterPopover";
+import { ListFilterSection, ListToolbar } from "@/components/shared/ListToolbar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -42,9 +40,9 @@ function dayLabel(iso: string): string {
 
 /**
  * Toolbar phiếu thu (BE `GET /payment-receipts`, BO-UX-2/7): search chính là BE `search` (bo-24, PR #497: tên / MST
- * khách, số hợp đồng, số đơn); nút Lọc — mã tham chiếu sao kê (khớp chính xác), trạng thái (BE nhận một giá trị) và
- * khách (ô chọn khách, gửi `customerId`; chỉ khi xem được danh bạ khách); hàng facet — khoảng ngày nhận (lỗi khoảng ngược
- * báo tại ô); Ẩn hiện cột; chip Cấu hình cho từng bộ lọc, kể cả khách đến từ link.
+ * khách, số hợp đồng, số đơn); "Bộ lọc" — khách (ô chọn khách, gửi `customerId`; chỉ khi xem được danh bạ khách), ngày
+ * nhận (lỗi khoảng ngược báo tại ô), mã tham chiếu sao kê (khớp chính xác), trạng thái (BE nhận một giá trị); Ẩn hiện
+ * cột; chip Cấu hình cho từng bộ lọc, kể cả khách đến từ link.
  */
 export function ReceiptFilters({
   search,
@@ -145,82 +143,85 @@ export function ReceiptFilters({
           ? RECEIPT_COLUMN_KEYS
           : RECEIPT_COLUMN_KEYS.filter((column) => column !== "installments"),
       )}
-      tools={
-        <ToolbarFilterPopover
-          label={LL.filters}
-          active={!!status || !!customerId || reference.trim() !== ""}
-          onClear={() => {
-            onReferenceChange("");
-            onStatusChange(null);
-            onClearCustomer();
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <Label htmlFor="receipt-reference" className="text-ink-secondary text-[0.8125rem]">
-              {L.referenceLabel}
-            </Label>
-            <Input
-              id="receipt-reference"
-              value={reference}
-              placeholder={L.referencePlaceholder}
-              onChange={(event) => onReferenceChange(event.target.value)}
-              className="border-border-default bg-bg-surface h-8 w-[11rem] rounded-[var(--r-sm)] text-[0.8125rem]"
-            />
-          </div>
-          <FilterSelect
-            id="receipt-status"
-            label={LL.status}
-            allLabel={L.statusAll}
-            value={status}
-            options={STATUS_OPTIONS}
-            onChange={onStatusChange}
-          />
-          {canPickCustomer && (
-            <CustomerPicker
-              idPrefix="receipt-filter"
-              mode="filter"
-              value={customerId}
-              onChange={onCustomerChange}
-            />
-          )}
-        </ToolbarFilterPopover>
-      }
-      facets={
+      statusOptions={STATUS_OPTIONS}
+      selectedStatuses={status ? [status] : []}
+      onToggleStatus={(value) => onStatusChange(status === value ? null : value)}
+      onClearStatuses={() => onStatusChange(null)}
+      hasStatusFilter={!!status}
+      filterPanel={
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="receipt-received-from" className="text-ink-secondary text-[0.8125rem]">
-              {L.receivedFrom}
-            </Label>
-            <DatePicker
-              quickKind="past"
-              id="receipt-received-from"
-              value={receivedFrom}
-              onChange={onReceivedFromChange}
-              clearable
-              aria-invalid={rangeInverted}
-              aria-describedby={rangeInverted ? "receipt-range-error" : undefined}
-              className="h-8 w-[10.5rem]"
-            />
-            <Label htmlFor="receipt-received-to" className="text-ink-secondary text-[0.8125rem]">
-              {L.receivedTo}
-            </Label>
-            <DatePicker
-              quickKind="past"
-              id="receipt-received-to"
-              value={receivedTo}
-              onChange={onReceivedToChange}
-              clearable
-              aria-invalid={rangeInverted}
-              aria-describedby={rangeInverted ? "receipt-range-error" : undefined}
-              className="h-8 w-[10.5rem]"
-            />
-            {rangeInverted && (
-              <p id="receipt-range-error" role="alert" className="text-danger text-xs">
-                {L.rangeInverted}
-              </p>
-            )}
-          </div>
-          <p className="text-ink-secondary ml-auto text-xs">
+          {canPickCustomer && (
+            <ListFilterSection title={L.customerChip}>
+              <CustomerPicker
+                idPrefix="receipt-filter"
+                mode="filter"
+                labelHidden
+                value={customerId}
+                onChange={onCustomerChange}
+              />
+            </ListFilterSection>
+          )}
+          <ListFilterSection title={LL.receivedRange}>
+            <div className="space-y-1.5">
+              <Label htmlFor="receipt-received-from" className="text-sm font-normal">
+                {L.receivedFrom}
+              </Label>
+              <DatePicker
+                quickKind="past"
+                id="receipt-received-from"
+                value={receivedFrom}
+                onChange={onReceivedFromChange}
+                clearable
+                aria-invalid={rangeInverted}
+                aria-describedby={rangeInverted ? "receipt-range-error" : undefined}
+                className="h-8 w-[10.5rem]"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="receipt-received-to" className="text-sm font-normal">
+                {L.receivedTo}
+              </Label>
+              <DatePicker
+                quickKind="past"
+                id="receipt-received-to"
+                value={receivedTo}
+                onChange={onReceivedToChange}
+                clearable
+                aria-invalid={rangeInverted}
+                aria-describedby={rangeInverted ? "receipt-range-error" : undefined}
+                className="h-8 w-[10.5rem]"
+              />
+            </div>
+            <div className="w-full space-y-1.5">
+              <Label htmlFor="receipt-reference" className="text-sm font-normal">
+                {L.referenceLabel}
+              </Label>
+              <Input
+                id="receipt-reference"
+                value={reference}
+                placeholder={L.referencePlaceholder}
+                onChange={(event) => onReferenceChange(event.target.value)}
+                className="border-border-default bg-bg-surface h-8 max-w-[11rem] rounded-[var(--r-sm)] text-[0.8125rem]"
+              />
+            </div>
+          </ListFilterSection>
+        </>
+      }
+      hasPanelFilter={!!customerId || !!receivedFrom || !!receivedTo || reference.trim() !== ""}
+      onClearPanelFilters={() => {
+        onReferenceChange("");
+        onReceivedFromChange("");
+        onReceivedToChange("");
+        onClearCustomer();
+      }}
+      note={
+        // Khoảng ngày ngược: báo ngoài bảng "Bộ lọc" để đóng bảng vẫn thấy vì sao danh sách không đổi
+        rangeInverted ? (
+          <span id="receipt-range-error" role="alert" className="text-danger">
+            {L.rangeInverted}
+          </span>
+        ) : (
+          <>
             {L.createHint}{" "}
             <Link
               href={PAYMENT_ROUTES.installments.list}
@@ -228,8 +229,8 @@ export function ReceiptFilters({
             >
               {PAYMENT_LABELS.installments.pageTitle}
             </Link>
-          </p>
-        </>
+          </>
+        )
       }
       summaryItems={summary}
       onResetAll={() => {

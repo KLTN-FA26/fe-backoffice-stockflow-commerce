@@ -250,7 +250,7 @@ describe("Chi tiết giao dịch — gán / bỏ qua", () => {
       { extra: LINK_PAGES },
     );
     renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
-    expect(await screen.findByText("Tự động")).toBeInTheDocument();
+    expect((await screen.findAllByText("Tự động")).length).toBeGreaterThan(0);
     // K2: link mang SỐ phiếu thu, không phải mã tham chiếu ngân hàng
     expect(screen.getByRole("link", { name: "PT-20261126-0001" })).toHaveAttribute(
       "href",
@@ -274,7 +274,7 @@ describe("bo-25: hàng chờ giao dịch ngân hàng", () => {
     expect(await screen.findByRole("tab", { name: /Chờ xử lý\s*4/ })).toBeInTheDocument();
   });
 
-  it("dòng chờ xử lý có menu ⋯ với 'Gắn vào đợt' mở hộp thoại gán; dòng đã xử lý chỉ có 'Xem chi tiết'", async () => {
+  it("dòng chờ xử lý có menu ⋯ với 'Gán vào đợt' mở hộp thoại gán; dòng đã xử lý chỉ có 'Xem chi tiết'", async () => {
     mockApi("ACCOUNTANT", {
       get: {
         "/bank-transactions": () =>
@@ -294,7 +294,7 @@ describe("bo-25: hàng chờ giao dịch ngân hàng", () => {
       await screen.findByRole("button", { name: /^Thao tác — giao dịch 5\.000/ }),
     );
     let menu = await screen.findByRole("dialog");
-    expect(within(menu).queryByRole("button", { name: "Gắn vào đợt" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("button", { name: "Gán vào đợt" })).not.toBeInTheDocument();
     expect(within(menu).getByRole("link", { name: "Xem chi tiết" })).toHaveAttribute(
       "href",
       "/admin/payment/bank-transactions/applied-1",
@@ -302,7 +302,7 @@ describe("bo-25: hàng chờ giao dịch ngân hàng", () => {
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: /^Thao tác — giao dịch 660/ }));
     menu = await screen.findByRole("dialog");
-    await userEvent.click(within(menu).getByRole("button", { name: "Gắn vào đợt" }));
+    await userEvent.click(within(menu).getByRole("button", { name: "Gán vào đợt" }));
     expect(
       await screen.findByRole("dialog", { name: "Gán vào đợt thanh toán" }),
     ).toBeInTheDocument();
@@ -598,7 +598,7 @@ describe("Màn tài chính: nhiều trạng thái trên URL và dữ liệu SePa
     await waitFor(() => expect(tableCalls(get).at(-1)?.get("status")).toBeNull());
   });
 
-  it("chi tiết: ID SePay, ngân hàng và khối 'Xem JSON gốc SePay gửi về' thu gọn mặc định", async () => {
+  it("chi tiết: mã SePay, ngân hàng và khối 'Xem dữ liệu gốc' thu gọn mặc định", async () => {
     const raw = '{"id":92704,"gateway":"MBBank","transferAmount":660000}';
     mockApi("ACCOUNTANT", {
       get: {
@@ -607,13 +607,13 @@ describe("Màn tài chính: nhiều trạng thái trên URL và dữ liệu SePa
       },
     });
     renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
-    expect(await screen.findByText("ID giao dịch SePay")).toBeInTheDocument();
+    expect(await screen.findByText("Mã SePay")).toBeInTheDocument();
     expect(screen.getAllByText("MBBank").length).toBeGreaterThan(0);
     // Thu gọn mặc định: chưa thấy JSON
     expect(screen.queryByText(/transferAmount/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Xem JSON gốc SePay gửi về/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Xem dữ liệu gốc/ }));
     expect(await screen.findByText(/"transferAmount": 660000/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Ẩn JSON gốc/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Ẩn dữ liệu gốc/ }));
     expect(screen.queryByText(/transferAmount/)).not.toBeInTheDocument();
   });
 
@@ -622,8 +622,8 @@ describe("Màn tài chính: nhiều trạng thái trên URL và dữ liệu SePa
       get: { [DETAIL]: () => needsReview, "/installments": () => bePage([installment]) },
     });
     renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
-    await screen.findByText("ID giao dịch SePay");
-    expect(screen.queryByRole("button", { name: /Xem JSON gốc/ })).not.toBeInTheDocument();
+    await screen.findByText("Mã SePay");
+    expect(screen.queryByRole("button", { name: /Xem dữ liệu gốc/ })).not.toBeInTheDocument();
   });
 });
 
@@ -665,7 +665,7 @@ describe("Sổ dòng tiền: chiều giao dịch (tiền vào / tiền ra / tấ
     });
     renderScreen(<BankTransactionDetail id={ID} />, "ACCOUNTANT");
     expect(await screen.findByText("Số dư sau giao dịch")).toBeInTheDocument();
-    expect(screen.getAllByText("Tiền ra").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Tiền ra/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /Gán vào đợt/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Bỏ qua/ })).toBeInTheDocument();
     expect(screen.queryByText("Đợt có thể khớp")).toBeNull();

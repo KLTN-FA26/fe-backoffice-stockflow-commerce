@@ -32,6 +32,8 @@ interface FormFieldProps {
   error?: string;
   hint?: ReactNode;
   className?: string;
+  /** The place around the field already shows its name (a filter group, a column filter): keep it for screen readers. */
+  labelHidden?: boolean;
   /** Input đã gắn `fieldA11y(id, error, !!hint)`. */
   children: ReactNode;
 }
@@ -44,6 +46,7 @@ export function FormField({
   error,
   hint,
   className,
+  labelHidden,
   children,
 }: FormFieldProps) {
   return (
@@ -55,7 +58,7 @@ export function FormField({
         className,
       )}
     >
-      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
+      <label htmlFor={id} className={labelHidden ? "sr-only" : FIELD_LABEL_CLASS}>
         {label}{" "}
         {required && (
           <span className="text-danger" aria-hidden="true">

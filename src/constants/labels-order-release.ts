@@ -6,8 +6,7 @@
 export const ORDER_RELEASE_LABELS = {
   button: "Xuất kho",
   title: "Xuất kho cho đơn",
-  description: (orderNumber: string) =>
-    `Chọn kho xuất hàng của đơn ${orderNumber}. Hàng đã giữ được phân bổ vào các thùng (LPN) cụ thể ở kho này và đơn chuyển sang Sẵn sàng thực hiện.`,
+  description: (orderNumber: string) => `Đơn ${orderNumber}`,
   warehousesEmpty: "Chưa có kho nào đang hoạt động.",
   warehouseLabel: "Kho xuất hàng",
   warehousePlaceholder: "Chọn kho",
@@ -18,7 +17,7 @@ export const ORDER_RELEASE_LABELS = {
   warehouseRequired: "Chọn kho xuất hàng",
   // Kho xuất đã chọn cho đơn (Điều phối chọn từ 18/12, hoặc hệ thống theo báo giá): hiện chữ, không bắt chọn lại
   chosenWarehouseUnknown: "Kho xuất đã chọn cho đơn",
-  chosenWarehouseHint: "Kho này đã được chọn làm kho xuất của đơn.",
+  chosenWarehouseHint: "Đã chọn cho đơn",
   submit: "Xuất kho",
   success: "Đã ra lệnh xuất kho cho đơn",
   failedTitle: "Không ra lệnh xuất kho được",
@@ -30,9 +29,9 @@ export const ORDER_RELEASE_LABELS = {
   /** Đợt giao của lịch giao (docs 17 §4.5, BR-29): release theo từng đợt, chỉ đợt kế tiếp. */
   batch: {
     label: "Đợt giao",
-    hint: "Chỉ xuất kho được đợt giao kế tiếp — máy chủ kiểm khi xuất kho.",
+    hint: "Chỉ xuất được đợt kế tiếp",
     loading: "Đang tải lịch giao…",
-    failed: "Không tải được lịch giao — để trống, máy chủ sẽ xuất kho đợt giao kế tiếp.",
+    failed: "Không tải được lịch giao — sẽ xuất đợt kế tiếp.",
     /** `window` là khoảng ngày đã định dạng dd/MM/yyyy (không dán ngày ISO của BE vào chữ); thiếu thì chỉ "Đợt N". */
     option: (seq: number, window: string | null) => `Đợt ${seq}${window ? ` · ${window}` : ""}`,
     released: "đã có lệnh xuất kho",
@@ -81,7 +80,7 @@ export const ORDER_RELEASE_PLAN_LABELS = {
   blockedTitle: "Chưa xuất kho được",
   blockedBy: {
     DELIVERY_FAILURE_DECISION_PENDING:
-      "Có lô hàng hoàn đang chờ nhập kho và Sales quyết định - chưa xuất được đợt sau.",
+      "Có lô hàng hoàn đang chờ nhập kho và Sale quyết định - chưa xuất được đợt sau.",
     DELIVERY_FAILURE_REDELIVERY_IN_FLIGHT:
       "Hàng giao lại đang trên đường - xuất đợt sau sau khi bàn giao.",
     DELIVERY_FAILURE_BATCH_IN_FLIGHT:
@@ -91,13 +90,12 @@ export const ORDER_RELEASE_PLAN_LABELS = {
     SHORTFALL_MAKE_UP_IN_FLIGHT:
       "Giao bù của đơn đã xuất kho nhưng chưa bàn giao — xuất đợt sau sau khi giao bù được bàn giao.",
   } as Readonly<Record<string, string>>,
-  blockedFallback: "Máy chủ báo chưa xuất kho được lúc này. Tải lại hộp thoại sau.",
+  blockedFallback: "Lúc này chưa xuất kho được. Thử lại sau.",
   /** 409 ORDER_STOCK_NOT_HELD khi xuất hàng giao lại (§2.F): không giao lại một phần. */
   redeliveryStockNotHeld:
-    "Chưa đủ hàng để release: hàng hoàn còn cách ly / thiếu, hoặc đợt đi kèm chưa giữ đủ hàng (hàng hoàn chờ ở khu xuất hàng được lấy thẳng khi release, không cần cất). Không giao lại một phần.",
+    "Chưa đủ hàng để xuất kho: hàng hoàn còn cách ly / thiếu, hoặc đợt đi kèm chưa giữ đủ hàng (hàng hoàn chờ ở khu xuất hàng được lấy thẳng khi xuất kho, không cần cất). Không giao lại một phần.",
   /** 409 CONFLICT khi xuất hàng giao lại từ kho khác. */
-  redeliveryWrongWarehouse: (warehouse: string) =>
-    `Hàng hoàn về kho ${warehouse}: release từ kho đó.`,
+  redeliveryWrongWarehouse: (warehouse: string) => `Hàng hoàn về kho ${warehouse}: xuất từ kho đó.`,
   /** 409 ORDER_INVALID_TRANSITION khi đơn đang giữ vì hàng hoàn. */
   heldForDecision: "Đơn đang bị giữ: Sale cần quyết định hết các ca hàng hoàn trước.",
 } as const;
@@ -121,7 +119,7 @@ export const ORDER_RELEASE_REFUSAL_LABELS = {
    * hàng giao lại (hàng hoàn còn cách ly / thiếu; hàng chờ ở khu xuất hàng lấy thẳng khi release) — không giao lại một phần.
    */
   stockNotHeld:
-    "Hàng của đơn chưa được giữ đủ thùng ở kho xuất (kể cả hàng hoàn giao lại còn cách ly / thiếu — hàng chờ ở khu xuất hàng được lấy thẳng khi release). Điều phối chọn kho xuất và giữ hàng trước, rồi mới ra lệnh xuất kho; hàng giao lại không giao một phần.",
+    "Hàng của đơn chưa được giữ đủ thùng ở kho xuất (kể cả hàng hoàn giao lại còn cách ly / thiếu — hàng chờ ở khu xuất hàng được lấy thẳng khi xuất kho). Điều phối chọn kho xuất và giữ hàng trước, rồi mới ra lệnh xuất kho; hàng giao lại không giao một phần.",
   stockNotHeldRule: "BR-21",
   /** 409 DELIVERY_BATCH_NOT_NEXT (docs 17 BR-29): chỉ release đợt giao kế tiếp. */
   batchNotNext: "Đây không phải đợt giao kế tiếp của đơn — chỉ xuất kho được đợt kế tiếp.",
@@ -147,7 +145,7 @@ export const ORDER_RELEASE_REFUSAL_LABELS = {
   optimisticLock:
     "Đơn vừa được người khác cập nhật. Dữ liệu đơn đã được tải lại — kiểm tra lại rồi bấm thử lại nếu vẫn cần.",
   lockTimeout: "Đơn đang được xử lý ở nơi khác. Đợi vài giây rồi bấm thử lại.",
-  inProgress: "Yêu cầu vừa gửi vẫn đang được máy chủ xử lý. Đợi vài giây rồi bấm thử lại.",
+  inProgress: "Yêu cầu trước đang được xử lý. Đợi vài giây rồi thử lại.",
   /** 422 từ `IdempotencyFilter`: key đã gắn với một yêu cầu khác — yêu cầu này CHƯA được thực hiện. */
   keyReused:
     "Yêu cầu chưa được gửi đi do trùng mã với yêu cầu trước. Kiểm tra lại rồi bấm gửi lần nữa.",

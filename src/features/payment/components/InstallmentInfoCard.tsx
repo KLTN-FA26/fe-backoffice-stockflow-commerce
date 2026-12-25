@@ -1,86 +1,95 @@
 "use client";
 
-import { FileText } from "lucide-react";
-
 import { ADMIN_ROUTES } from "@/constants";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { INSTALLMENT_SPLIT_LABELS } from "@/constants/labels-payment-credit";
-import { formatDateTime } from "@/lib/format/date";
+import { formatDate, formatDateTime } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
+import { ProfileFact, ProfileFrame, rowFillSpans } from "@/components/shared/ObjectPage";
 
 import { dueBasisLabel, remainderNoDueLabel, splitChip, splitHint } from "../installment-split";
-import { deliveryBatchLabel, installmentMilestoneLabel, installmentTitle } from "../selectors";
+import { deliveryBatchLabel, installmentMilestoneLabel } from "../selectors";
 
-import { CodeLink, DateCell, HandoverGateBadge, InfoRow, MoneyCell } from "./primitives";
+import { CodeLink, HandoverGateBadge, MoneyFact } from "./primitives";
 
+import type { ReactNode } from "react";
 import type { Installment } from "../types";
 
 const L = PAYMENT_LABELS.detail;
 const C = PAYMENT_LABELS.columns;
-const EMPTY = PAYMENT_LABELS.empty;
 
 /**
- * "Thông tin chung" của một đợt thanh toán (cột trái của trang chi tiết hai cột — BO-UX-2): tên đợt, mốc, đợt giao gắn
- * kèm, tiền, hạn trả, nội dung chuyển khoản (docs 15 §4.1, §5.1). Trạng thái và thao tác nằm ở thẻ bên phải.
+ * Khung hồ sơ của một đợt thanh toán: đơn, khách, mốc, đợt giao gắn kèm, tiền, hạn trả, nội dung chuyển khoản (docs 15
+ * §4.1, §5.1). Số hợp đồng, tên đợt và trạng thái ở đầu trang. Ô không có giá trị thì bỏ.
  */
 export function InstallmentInfoCard({ installment: i }: { installment: Installment }) {
+  const split = splitChip(i);
+  const basis = dueBasisLabel(i);
+  const facts: [string, ReactNode][] = [
+    [
+      C.order,
+      <CodeLink key="order" fact href={ADMIN_ROUTES.orders.detail(i.orderId)}>
+        {i.orderNumber}
+      </CodeLink>,
+    ],
+    [
+      C.customer,
+      <CustomerName key="customer" id={i.customerId} name={i.customerName} code={i.customerCode} />,
+    ],
+    [C.milestone, installmentMilestoneLabel(i)],
+    [
+      INSTALLMENT_SPLIT_LABELS.splitLabel,
+      split && (
+        <>
+          {split}
+          <span className="text-ink-tertiary block text-xs font-normal">{splitHint(i)}</span>
+        </>
+      ),
+    ],
+    [
+      C.deliveryBatch,
+      <span key="batch" className="flex flex-wrap items-center gap-x-2">
+        {deliveryBatchLabel(i)}
+        <HandoverGateBadge installment={i} />
+      </span>,
+    ],
+    [C.amount, <MoneyFact key="amount" amount={i.amount} currency={i.currency} />],
+    [
+      C.reduced,
+      i.reducedAmount > 0 && <MoneyFact amount={i.reducedAmount} currency={i.currency} />,
+    ],
+    [C.paid, <MoneyFact key="paid" amount={i.paidAmount} currency={i.currency} />],
+    [C.outstanding, <MoneyFact key="outstanding" amount={i.outstanding} currency={i.currency} />],
+    [
+      C.dueDate,
+      <span key="due">
+        {i.dueDate
+          ? formatDate(i.dueDate)
+          : (remainderNoDueLabel(i) ?? PAYMENT_LABELS.installments.noDueDate)}
+        {basis && <span className="text-ink-tertiary block text-xs font-normal">{basis}</span>}
+      </span>,
+    ],
+    [L.dueDays, i.dueDays != null && String(i.dueDays)],
+    [
+      L.transferReference,
+      <span key="reference" className={FACT_CODE_CLASS}>
+        {i.transferReference}
+      </span>,
+    ],
+    [L.reachedAt, i.reachedAt && formatDateTime(i.reachedAt)],
+    [L.paidAt, i.paidAt && formatDateTime(i.paidAt)],
+    [L.cancelledAt, i.cancelledAt && formatDateTime(i.cancelledAt)],
+  ];
+  const shown = facts.filter(([, value]) => value);
+  const spans = rowFillSpans(shown.length);
   return (
-    <DetailSection title={PAYMENT_LIST_LABELS.generalTitle} icon={FileText}>
-      <dl className="grid grid-cols-[minmax(140px,auto)_1fr] gap-x-4 gap-y-2 text-[0.8125rem]">
-        <InfoRow label={C.installment}>
-          <span className="text-ink-primary font-medium">{installmentTitle(i)}</span>
-        </InfoRow>
-        <InfoRow label={C.contract}>{i.contractNumber}</InfoRow>
-        <InfoRow label={C.order}>
-          <CodeLink href={ADMIN_ROUTES.orders.detail(i.orderId)}>{i.orderNumber}</CodeLink>
-        </InfoRow>
-        <InfoRow label={C.customer}>
-          <CustomerName id={i.customerId} name={i.customerName} code={i.customerCode} />
-        </InfoRow>
-        <InfoRow label={C.milestone}>{installmentMilestoneLabel(i)}</InfoRow>
-        {splitChip(i) && (
-          <InfoRow label={INSTALLMENT_SPLIT_LABELS.splitLabel}>
-            <span className="text-ink-primary">{splitChip(i)}</span>
-            <span className="text-ink-tertiary block text-xs">{splitHint(i)}</span>
-          </InfoRow>
-        )}
-        <InfoRow label={C.deliveryBatch}>
-          {deliveryBatchLabel(i)}
-          <HandoverGateBadge installment={i} />
-        </InfoRow>
-        <InfoRow label={C.amount}>
-          <MoneyCell amount={i.amount} currency={i.currency} />
-        </InfoRow>
-        {i.reducedAmount > 0 && (
-          <InfoRow label={C.reduced}>
-            <MoneyCell amount={i.reducedAmount} currency={i.currency} />
-          </InfoRow>
-        )}
-        <InfoRow label={C.paid}>
-          <MoneyCell amount={i.paidAmount} currency={i.currency} />
-        </InfoRow>
-        <InfoRow label={C.outstanding}>
-          <MoneyCell amount={i.outstanding} currency={i.currency} />
-        </InfoRow>
-        <InfoRow label={C.dueDate}>
-          {i.dueDate ? (
-            <DateCell iso={i.dueDate} />
-          ) : (
-            (remainderNoDueLabel(i) ?? PAYMENT_LABELS.installments.noDueDate)
-          )}
-          {dueBasisLabel(i) && (
-            <span className="text-ink-tertiary block text-xs">{dueBasisLabel(i)}</span>
-          )}
-        </InfoRow>
-        {i.dueDays != null && <InfoRow label={L.dueDays}>{i.dueDays}</InfoRow>}
-        <InfoRow label={L.transferReference}>
-          <span className="font-mono">{i.transferReference}</span>
-        </InfoRow>
-        <InfoRow label={L.reachedAt}>{i.reachedAt ? formatDateTime(i.reachedAt) : EMPTY}</InfoRow>
-        {i.paidAt && <InfoRow label={L.paidAt}>{formatDateTime(i.paidAt)}</InfoRow>}
-        {i.cancelledAt && <InfoRow label={L.cancelledAt}>{formatDateTime(i.cancelledAt)}</InfoRow>}
-      </dl>
-    </DetailSection>
+    <ProfileFrame label={PAYMENT_LIST_LABELS.generalTitle}>
+      {shown.map(([label, value], index) => (
+        <ProfileFact key={label} label={label} span={spans[index]}>
+          {value}
+        </ProfileFact>
+      ))}
+    </ProfileFrame>
   );
 }

@@ -12,7 +12,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { CodeText } from "./CodeText";
 import { LayeredDialogContent } from "./LayeredDialogContent";
+
+/** Nút viền ở chân hộp thoại: "Huỷ", và "Đóng" khi hộp chỉ để xem / báo kết quả. */
+const QUIET_BUTTON = "border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted";
 
 /**
  * Khung dialog có form — cùng kiểu với `ConfirmDialog` (header viền dưới, body có padding, footer
@@ -50,6 +54,7 @@ export function FormDialogBody({
   title,
   description,
   submitLabel,
+  cancelLabel = "Huỷ",
   canSubmit,
   isPending,
   error,
@@ -65,12 +70,14 @@ export function FormDialogBody({
   /** Vắng → không hiện câu mô tả (tên hộp thoại + nút đã đủ rõ); trình đọc màn hình vẫn nghe tiêu đề. */
   description?: string;
   submitLabel: string;
+  /** "Quay lại" khi chính nút gửi là một việc huỷ ("Huỷ đơn"), để không đứng cạnh một nút "Huỷ" khác nghĩa. */
+  cancelLabel?: string;
   canSubmit: boolean;
   isPending: boolean;
   /** Lỗi từ server (đã map tiếng Việt) — hiện ngay trong dialog, form giữ nguyên. */
   error: string | null;
   danger?: boolean;
-  /** Hộp thoại chỉ báo kết quả (một nút "Đóng"): không cần thêm nút Huỷ. */
+  /** Hộp thoại chỉ báo kết quả / lịch sử: còn một nút "Đóng" kiểu viền, không có nút Huỷ. */
   hideCancel?: boolean;
   /** Chỉ xem (thiếu quyền sửa): khoá mọi ô qua `fieldset disabled`, footer chỉ còn nút Đóng. */
   readOnly?: boolean;
@@ -103,7 +110,7 @@ export function FormDialogBody({
         <DialogDescription
           className={description ? "text-ink-secondary text-[0.875rem] leading-relaxed" : "sr-only"}
         >
-          {description ?? title}
+          <CodeText>{description ?? title}</CodeText>
         </DialogDescription>
         {readOnly ? (
           <fieldset disabled className="m-0 min-w-0 space-y-3 border-0 p-0">
@@ -131,17 +138,24 @@ export function FormDialogBody({
             onClick={onCancel}
             // Đang gửi thì không huỷ được (giống ConfirmDialog) — khoá luôn để không trông như bấm được
             disabled={isPending}
-            className="border-border-strong bg-bg-surface text-ink-primary hover:bg-bg-muted h-(--action-h) rounded-(--action-radius) px-(--action-px)"
+            className={cn(
+              "h-(--action-h) rounded-(--action-radius) px-(--action-px)",
+              QUIET_BUTTON,
+            )}
           >
-            {readOnly ? "Đóng" : "Huỷ"}
+            {readOnly ? "Đóng" : cancelLabel}
           </Button>
         )}
         {!readOnly && (
           <Button
             type="submit"
-            variant={danger ? "destructive" : "default"}
+            // Nút nền đậm dành cho việc cần làm; "Đóng" của hộp kết quả là nút viền như khi chỉ xem
+            variant={danger ? "destructive" : hideCancel ? "outline" : "default"}
             disabled={!canSubmit || isPending}
-            className="h-(--action-h) rounded-(--action-radius) px-(--action-px) disabled:opacity-50"
+            className={cn(
+              "h-(--action-h) rounded-(--action-radius) px-(--action-px) disabled:opacity-50",
+              hideCancel && !danger && QUIET_BUTTON,
+            )}
           >
             {isPending && <Loader2 className="size-3.5 animate-spin" />}
             {submitLabel}

@@ -206,7 +206,7 @@ describe("previewGeneration (sinh tổ hợp cho sản phẩm đã có trục)",
     });
   });
 
-  it("biến thể mặc định chưa gán nhận tổ hợp đầu tiên và giữ SKU của nó (= mã sản phẩm), không sinh SKU theo quy tắc", () => {
+  it("quy cách mặc định chưa gán nhận tổ hợp đầu tiên và giữ SKU của nó (= mã sản phẩm), không sinh SKU theo quy tắc", () => {
     const preview = previewGeneration(axes, all, new Set(), "CUP", "CUP");
     expect(preview.usesDefault).toBe(true);
     expect(preview.samples[0]).toEqual({ sku: "CUP", label: "Trắng / S", keptDefault: true });
@@ -215,14 +215,14 @@ describe("previewGeneration (sinh tổ hợp cho sản phẩm đã có trục)",
     expect(preview.toCreate).toBe(6);
   });
 
-  it("tổ hợp đầu tiên là của ma trận đầy đủ: bỏ chọn giá trị đầu thì biến thể mặc định không nhận gì", () => {
+  it("tổ hợp đầu tiên là của ma trận đầy đủ: bỏ chọn giá trị đầu thì quy cách mặc định không nhận gì", () => {
     const withoutFirst = new Map([...all, ["a-color", new Set(["v-BLK"])]]);
     const preview = previewGeneration(axes, withoutFirst, new Set(), "CUP", "CUP");
     expect(preview.usesDefault).toBe(false);
     expect(preview.samples.every((s) => !s.keptDefault)).toBe(true);
   });
 
-  it("không có biến thể mặc định chưa gán thì không đổi SKU nào", () => {
+  it("không có quy cách mặc định chưa gán thì không đổi SKU nào", () => {
     expect(previewGeneration(axes, all, new Set(), "CUP").usesDefault).toBe(false);
   });
 

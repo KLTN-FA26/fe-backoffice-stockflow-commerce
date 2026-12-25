@@ -112,7 +112,7 @@ describe("mô tả rich text (ADR-0013)", () => {
     expect(image.renditions.length).toBeGreaterThan(0);
   });
 
-  it("mô tả riêng của biến thể: lưu, rồi để trống thì gỡ (null)", async () => {
+  it("mô tả riêng của quy cách: lưu, rồi để trống thì gỡ (null)", async () => {
     const product = await draft();
     const [variant] = await listVariants(product.productId);
     if (!variant) throw new Error("product has no default variant");

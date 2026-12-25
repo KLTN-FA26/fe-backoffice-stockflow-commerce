@@ -13,7 +13,8 @@ export interface SegmentedOption<T extends string> {
 /**
  * Chọn một trong 2–4 giá trị cố định, hiện sẵn tất cả (một lần bấm) thay cho danh sách thả (UX audit R2). Là nhóm nút
  * chọn tròn (`role="radiogroup"`): một điểm dừng Tab, ←/→/↑/↓ đổi lựa chọn. Không chứa nghiệp vụ — nhãn và giá trị do
- * nơi dùng đưa vào. Quá 4 giá trị hoặc nhãn dài thì dùng `Select`.
+ * nơi dùng đưa vào. Quá 4 giá trị hoặc nhãn dài thì dùng `Select`. `pill`: đứng ở thanh lọc của danh sách (`ListToolbar.tools`)
+ * nên cao, bo tròn và tô màu như nút chọn nhanh trạng thái, nút "Bộ lọc" bên cạnh.
  */
 export function SegmentedControl<T extends string>({
   value,
@@ -23,6 +24,7 @@ export function SegmentedControl<T extends string>({
   labelledBy,
   disabled,
   columns,
+  pill = false,
   className,
   ...aria
 }: {
@@ -35,6 +37,8 @@ export function SegmentedControl<T extends string>({
   disabled?: boolean;
   /** Xếp lưới đều `columns` cột, giãn hết chiều ngang (cột hẹp không đủ một hàng). Vắng → một hàng, tự xuống dòng. */
   columns?: number;
+  /** Dáng nút của thanh lọc danh sách. */
+  pill?: boolean;
   className?: string;
   id?: string;
   "aria-invalid"?: boolean;
@@ -64,8 +68,9 @@ export function SegmentedControl<T extends string>({
       aria-disabled={disabled || undefined}
       style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
       className={cn(
-        "border-border-default bg-bg-surface gap-0.5 rounded-[var(--r-md)] border p-0.5",
-        columns ? "grid w-full" : "inline-flex max-w-full flex-wrap",
+        "border-border-default bg-bg-surface gap-0.5 border p-0.5",
+        pill ? "h-8 items-center rounded-full shadow-(--control-shadow)" : "rounded-[var(--r-md)]",
+        columns ? "grid w-full" : cn("inline-flex max-w-full", !pill && "flex-wrap"),
         className,
       )}
       {...aria}
@@ -93,11 +98,21 @@ export function SegmentedControl<T extends string>({
               }
             }}
             className={cn(
-              "min-h-8 rounded-[var(--r-sm)] px-3 text-[0.8125rem] font-medium transition-colors outline-none",
+              "px-3 text-[0.8125rem] font-medium transition-colors outline-none",
               "focus-visible:ring-brand/30 focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
-              checked
-                ? "border-accent text-ink-primary border bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
-                : "text-ink-secondary hover:bg-bg-muted border border-transparent",
+              pill
+                ? cn(
+                    "h-full rounded-full whitespace-nowrap",
+                    checked
+                      ? "bg-info/10 text-accent-text"
+                      : "text-ink-secondary hover:bg-bg-muted hover:text-ink-primary",
+                  )
+                : cn(
+                    "min-h-8 rounded-[var(--r-sm)] border",
+                    checked
+                      ? "border-accent text-ink-primary bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
+                      : "text-ink-secondary hover:bg-bg-muted border-transparent",
+                  ),
             )}
           >
             {option.label}

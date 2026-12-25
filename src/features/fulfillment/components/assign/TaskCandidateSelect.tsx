@@ -5,6 +5,7 @@ import { useState } from "react";
 import { UI_LABELS } from "@/constants";
 import { COMBOBOX_ITEM_CLASS, InputCombobox } from "@/components/shared/InputCombobox";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Label } from "@/components/ui/label";
 import { CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 
@@ -57,7 +58,7 @@ export function TaskCandidateSelect({ query, value, onChange, error }: TaskCandi
   }
   return (
     <div>
-      <Label htmlFor="task-order" className="text-[0.8125rem]">
+      <Label htmlFor="task-order" className={FIELD_LABEL_CLASS}>
         {candidateCopy.fieldLabel}
       </Label>
       <div className="mt-1">

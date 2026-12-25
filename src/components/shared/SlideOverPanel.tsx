@@ -95,7 +95,10 @@ export function SlideOverPanel({
           </div>
           <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && (
-            <div className="border-border-default bg-bg-subtle shrink-0 border-t px-5 py-3">
+            <div
+              data-form-bottom-bar
+              className="border-border-default bg-bg-subtle shrink-0 border-t px-5 py-3"
+            >
               {footer}
             </div>
           )}

@@ -44,9 +44,9 @@ describe("UnplacedTable — grouping", () => {
     const row = screen.getAllByRole("row")[1];
     expect(within(row).getByText("LYG12-NEX")).toBeInTheDocument();
     expect(within(row).getByText("Ly giấy 2 lớp in logo - 12 oz")).toBeInTheDocument();
-    expect(within(row).getByText(/13 kiện/)).toBeInTheDocument();
+    expect(within(row).getByText(/13 thùng/)).toBeInTheDocument();
     expect(within(row).getByText("60×40×50")).toBeInTheDocument();
-    expect(within(row).getByText(/8,6 kg\/kiện/)).toBeInTheDocument();
+    expect(within(row).getByText(/8,6 kg\/thùng/)).toBeInTheDocument();
     expect(within(row).getByText(/tổng 111,8 kg/)).toBeInTheDocument();
     expect(within(row).getByText(LOAD_PLAN_UNPLACED_REASON_LABELS.NO_SPACE)).toBeInTheDocument();
   });
@@ -54,7 +54,7 @@ describe("UnplacedTable — grouping", () => {
   it("a single parcel keeps the old row: its code, no count, no code list", () => {
     renderTable(cartons(1));
     expect(screen.getByText("PKG-U1")).toBeInTheDocument();
-    expect(screen.queryByText(/kiện$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/thùng$/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Xem/ })).not.toBeInTheDocument();
   });
 

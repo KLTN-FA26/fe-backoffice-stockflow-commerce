@@ -4,16 +4,19 @@ import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
 import { formatMoney } from "@/lib/format/money";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import type { AgingRow } from "../../finance-selectors";
 
 const L = FINANCE_REPORT_LABELS.aging;
-const BAR_TONE = [
-  "bg-dot-info",
-  "bg-dot-warning",
-  "bg-dot-warning",
-  "bg-dot-danger",
-  "bg-dot-danger",
-] as const;
+const BAR_TONE: Record<AgingRow["key"], string> = {
+  notYetDue: "bg-dot-info",
+  overdue1To30: "bg-dot-warning",
+  overdue31To60: "bg-dot-warning",
+  overdue61To90: "bg-dot-danger",
+  overdueOver90: "bg-dot-danger",
+  signingOverdue: "bg-dot-danger",
+};
 
 /**
  * Năm nhóm tuổi nợ, mỗi dòng bấm được sang các đợt của nhóm đó (`hrefFor`): Trong hạn · 1–30 · 31–60 · 61–90 · trên 90 ngày.
@@ -28,7 +31,7 @@ export function AgingRows({
 }) {
   return (
     <ul className="grid gap-1 text-[0.8125rem]">
-      {rows.map((row, index) => (
+      {rows.map((row) => (
         <li key={row.key}>
           <Link
             href={hrefFor(row)}
@@ -37,13 +40,11 @@ export function AgingRows({
             <span className="text-ink-primary">{L.buckets[row.key]}</span>
             <span className="bg-bg-muted block h-2.5 overflow-hidden rounded-full" aria-hidden>
               <span
-                className={`${BAR_TONE[index] ?? BAR_TONE[0]} block h-full`}
+                className={`${BAR_TONE[row.key]} block h-full`}
                 style={{ width: `${row.percent}%` }}
               />
             </span>
-            <span className="text-ink-primary text-right font-[family-name:var(--font-mono)] tabular-nums">
-              {formatMoney(row.amount, "VND")}
-            </span>
+            <span className={`text-right ${CELL.number}`}>{formatMoney(row.amount, "VND")}</span>
           </Link>
         </li>
       ))}

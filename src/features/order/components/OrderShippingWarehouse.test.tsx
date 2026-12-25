@@ -189,6 +189,19 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
     expect(within(region).getByText(/Chưa giữ thùng nào/)).toBeInTheDocument();
   });
 
+  it("đã gửi đơn sản xuất cho kho đang chọn → ẩn nút đổi kho, nói lý do ngay trên thẻ", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
+      coverage: apiCoverage([
+        [0, 8],
+        [0, 4],
+      ]),
+      warehouses: apiOptions(WH_HCM, undefined, "PRODUCTION_ORDER_SENT"),
+    });
+    const region = await card();
+    expect(await within(region).findByText("Đã gửi đơn sản xuất cho kho này")).toBeInTheDocument();
+    expect(within(region).queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Điều phối vẫn chọn kho được", async () => {
     mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
@@ -231,7 +244,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(within(details).getByText("Chi tiết")).toBeInTheDocument();
     expect(details).toHaveTextContent("Mã kho: HCM01");
     expect(details).toHaveTextContent("CUP-12OZ-ACME: 8/8 thùng");
-    expect(details).toHaveTextContent("Chờ duyệt10,00 m³");
+    expect(details).toHaveTextContent("Đơn nháp10,00 m³");
     expect(hcm).not.toHaveTextContent("không đủ chỗ");
 
     expect(within(hn).getByText("Kho Hà Nội")).toBeInTheDocument();
@@ -503,7 +516,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
     );
     const confirm = await screen.findByRole("dialog", { name: CONFIRM_TITLE });
     expect(confirm).toHaveTextContent(
-      "Kho gợi ý Kho TP.HCM đang có sẵn 12 thùng cho đơn này. Chọn Kho Hà Nội thì số thùng đó sẽ không được dùng cho đơn.",
+      "Kho gợi ý Kho TP.HCM có sẵn 12 thùng cho đơn này. Chọn Kho Hà Nội thì không dùng số thùng đó.",
     );
     expect(put).not.toHaveBeenCalled();
     await userEvent

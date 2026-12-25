@@ -1,4 +1,11 @@
-import { ArrowRightLeft, CheckCircle2, PackageCheck, PackagePlus, UserCog } from "lucide-react";
+import {
+  ArrowRightLeft,
+  CheckCircle2,
+  PackageCheck,
+  PackagePlus,
+  Play,
+  UserCog,
+} from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { allowedTaskActions } from "@/features/fulfillment/pick-line-lifecycle";
@@ -65,6 +72,7 @@ export const CONFIRM_COPY: Record<ConfirmCode, (code: string) => string> = {
 export const ACTION_ICON: Partial<Record<FulfillmentActionCode, typeof CheckCircle2>> = {
   assign: UserCog,
   changeDestination: ArrowRightLeft,
+  startPicking: Play,
   moveToDispatch: PackageCheck,
   topUp: PackagePlus,
 };

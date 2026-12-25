@@ -51,6 +51,8 @@ export function ReceiptCountForm({
   const save = useReplaceReceiptLines();
   const [error, setError] = useState<string | null>(null);
   const { isDirty } = form.formState;
+  // Nút chính của trang nằm ở đây khi còn phải đếm / phải lưu; lưu xong thì nhường cho "Xác nhận nhập kho" ở đầu trang
+  const saveIsNext = isDirty || rows.every((row) => row.existing.length === 0);
   const watched = useWatch({ control: form.control, name: "rows" });
   const hasRemoved = watched.some((row) => row.existing.some((carton) => !carton.keep));
   const rootError =
@@ -109,8 +111,13 @@ export function ReceiptCountForm({
           </Button>
           <Button
             type="submit"
+            variant={saveIsNext ? "default" : "outline"}
             disabled={save.isPending}
-            className={`bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${ACTION}`}
+            className={
+              saveIsNext
+                ? `bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse ${ACTION}`
+                : `border-border-default bg-bg-surface text-ink-primary ${ACTION}`
+            }
           >
             <Save className="size-3.5" />
             {C.save}

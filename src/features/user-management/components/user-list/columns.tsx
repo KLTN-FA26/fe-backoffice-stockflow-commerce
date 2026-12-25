@@ -4,6 +4,8 @@ import { ADMIN_ROUTES } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { roleLabel } from "@/lib/references/role-options";
 
+import { CELL, StackText } from "@/components/shared/column-helpers";
+
 import { USER_UI } from "../../constants";
 import { userDisplayName, userWarehouseLabels } from "../../selectors";
 import { UserStatusBadge } from "../UserStatusBadge";
@@ -44,7 +46,7 @@ export function buildUserColumns({ roles }: ColumnContext): ColumnDef<UserDto>[]
         <Link
           href={ADMIN_ROUTES.users.detail(user.userId)}
           onClick={(event) => event.stopPropagation()}
-          className="text-ink-primary font-medium hover:underline"
+          className="text-accent-text text-[0.8125rem] font-medium hover:underline"
         >
           {user.username}
         </Link>
@@ -54,9 +56,29 @@ export function buildUserColumns({ roles }: ColumnContext): ColumnDef<UserDto>[]
       key: "fullName",
       header: USER_UI.fullNameLabel,
       sortable: true,
-      cell: (user) => userDisplayName(user),
+      cell: (user) => <StackText main={userDisplayName(user)} sub={user.email} />,
     },
-    { key: "email", header: USER_UI.emailLabel, cell: (user) => user.email },
+    {
+      key: "status",
+      header: USER_UI.statusLabel,
+      sortable: true,
+      // SCRUM-474 LOCK-REASON: why the account was last locked / unlocked / disabled / enabled
+      cell: (user) => (
+        <StackText
+          main={<UserStatusBadge status={user.status} />}
+          sub={
+            user.latestStatusChange && (
+              <span
+                title={`${USER_UI.reasonColumn}: ${user.latestStatusChange.reason}`}
+                className="block max-w-48 truncate"
+              >
+                {user.latestStatusChange.reason}
+              </span>
+            )
+          }
+        />
+      ),
+    },
     {
       key: "roles",
       header: USER_UI.rolesLabel,
@@ -73,31 +95,12 @@ export function buildUserColumns({ roles }: ColumnContext): ColumnDef<UserDto>[]
       cell: (user) => warehouseCell(user),
     },
     {
-      key: "status",
-      header: USER_UI.statusLabel,
-      sortable: true,
-      cell: (user) => <UserStatusBadge status={user.status} />,
-    },
-    {
-      // SCRUM-474 LOCK-REASON: why the account was last locked / unlocked / disabled / enabled
-      key: "latestStatusReason",
-      header: USER_UI.reasonColumn,
-      cell: (user) =>
-        user.latestStatusChange ? (
-          <span title={user.latestStatusChange.reason} className="block max-w-[16rem] truncate">
-            {user.latestStatusChange.reason}
-          </span>
-        ) : (
-          <span className="text-ink-tertiary">{USER_UI.noReason}</span>
-        ),
-    },
-    {
       key: "lastLoginAt",
       header: USER_UI.lastLoginLabel,
       sortable: true,
       cell: (user) =>
         user.lastLoginAt ? (
-          formatDateTime(user.lastLoginAt)
+          <span className={CELL.date}>{formatDateTime(user.lastLoginAt)}</span>
         ) : (
           <span className="text-ink-tertiary">{USER_UI.neverSignedIn}</span>
         ),

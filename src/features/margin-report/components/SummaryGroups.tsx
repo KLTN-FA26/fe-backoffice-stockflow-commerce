@@ -11,7 +11,9 @@ import type { ReactNode } from "react";
 import type { MarginFigures, MarginSummary } from "../types";
 
 const S = MARGIN_REPORT_LABELS.summary;
-const GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto_4.5rem] items-center gap-3";
+/** Cả khối là một lưới, mỗi dòng dùng chung cột của lưới đó: tiêu đề luôn đứng trên số của nó. */
+const GRID = "grid grid-cols-[minmax(0,1fr)_auto_auto_4.5rem] gap-x-3";
+const ROW = "col-span-full grid grid-cols-subgrid items-center px-1.5";
 
 interface Group {
   key: string;
@@ -26,8 +28,8 @@ function GroupBlock({ title, groups }: { title: string; groups: readonly Group[]
       {groups.length === 0 ? (
         <p className="text-ink-secondary text-sm">{S.empty}</p>
       ) : (
-        <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
-          <li className={`${GRID} text-ink-tertiary px-1.5 pb-1.5 text-xs`} aria-hidden>
+        <ul className={`${GRID} divide-y divide-(--table-line) text-[0.8125rem]`}>
+          <li className={`${ROW} text-ink-tertiary pb-1.5 text-xs`} aria-hidden>
             <span>{S.group}</span>
             <span className="text-right">{S.revenue}</span>
             <span className="text-right">{S.margin}</span>
@@ -35,7 +37,7 @@ function GroupBlock({ title, groups }: { title: string; groups: readonly Group[]
           </li>
           {groups.map((group) => (
             // Money cells never wrap or shrink: the label column gives way (truncates) first.
-            <li key={group.key} className={`${GRID} px-1.5 py-2`}>
+            <li key={group.key} className={`${ROW} py-2`}>
               <span className="text-ink-primary min-w-0 truncate">{group.label}</span>
               <span className="text-right whitespace-nowrap">
                 <Money amount={group.figures.revenue} />

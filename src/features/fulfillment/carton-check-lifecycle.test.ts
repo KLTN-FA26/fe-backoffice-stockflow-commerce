@@ -348,6 +348,10 @@ describe("cartonsWithoutLabel / printableCartons / cartonPhase (mục 6, SPEC 02
     // Checked của luồng quét cũ chỉ còn trong lịch sử: chưa qua "Đã kiểm thùng" → vẫn "Chưa kiểm"
     expect(phase(checkedCarton())).toBe("toCheck");
     expect(phase(labeledCarton())).toBe("checked");
+    // Vừa tạo nhãn, chưa in lần nào → "Cần in nhãn", chưa phải in LẠI
+    expect(phase(printedCarton({ needsReprint: true, labelPrintedAt: undefined }))).toBe(
+      "needsPrint",
+    );
     expect(phase(printedCarton({ labelVersion: 2, needsReprint: true }))).toBe("needsReprint");
     expect(phase(labeledCarton({ needsReprint: true }))).toBe("needsReprint");
     expect(phase(apiCarton({ status: "REMOVED", removalReason: "DAMAGED" }))).toBeNull();

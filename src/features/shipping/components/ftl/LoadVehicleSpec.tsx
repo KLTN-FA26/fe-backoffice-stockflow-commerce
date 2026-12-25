@@ -26,13 +26,15 @@ export function LoadVehicleSpec({ load }: { load: Pick<Load, "vehicle"> }) {
     ? vehicleTypeName({ code: vehicle.typeCode ?? "", name: vehicle.typeName })
     : (vehicle.typeCode ?? "—");
   return (
-    <div data-testid="load-vehicle-spec" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <div
+      data-testid="load-vehicle-spec"
+      className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]"
+    >
       <InfoItem label={V.type} value={typeName} />
-      <InfoItem label={V.box} value={formatBoxSize(vehicle)} mono />
+      <InfoItem label={V.box} value={formatBoxSize(vehicle)} />
       <InfoItem
         label={V.payload}
         value={vehicle.maxPayloadKg != null ? `${formatNumber(vehicle.maxPayloadKg)} ${V.kg}` : "—"}
-        mono={vehicle.maxPayloadKg != null}
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { PLATE_SET_DISPLAY_STATUS_LABELS } from "@/constants/plate-set";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import { PLATE_SET_COLUMN_KEYS, PLATE_SET_COLUMN_LABELS } from "./columns";
 import { PLATE_SET_STATUS_OPTIONS } from "./header-filters";
@@ -30,8 +30,6 @@ export function PlateSetToolbar({
   columns: ColumnVisibility<PlateSetColumn>;
   holderName: (id: string) => string | undefined;
 }) {
-  const toggleStatus = (value: PlateSetDisplayStatus) =>
-    s.setStatus(s.status === value ? null : value);
   return (
     <ListToolbar<PlateSetDisplayStatus, never, PlateSetColumn>
       {...columnToolbarProps(columns, PLATE_SET_COLUMN_LABELS, PLATE_SET_COLUMN_KEYS)}
@@ -42,19 +40,9 @@ export function PlateSetToolbar({
       searchPlaceholder={F.skuPlaceholder}
       statusOptions={PLATE_SET_STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
-      onToggleStatus={toggleStatus}
+      onToggleStatus={(value) => s.setStatus(s.status === value ? null : value)}
       onClearStatuses={() => s.setStatus(null)}
       hasStatusFilter={s.status !== null}
-      filterPanel={
-        <ListFilterColumn
-          title={F.summaryStatus}
-          searchPlaceholder={L.optionSearch}
-          emptyText={L.optionEmpty}
-          options={PLATE_SET_STATUS_OPTIONS}
-          isChecked={(value) => value === s.status}
-          onSelect={toggleStatus}
-        />
-      }
       summaryItems={[
         {
           label: F.summarySku,

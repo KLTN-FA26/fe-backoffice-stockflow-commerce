@@ -149,12 +149,12 @@ describe("a read-only section says why", () => {
 
   it("when the page says the variant is no longer in use", async () => {
     renderSection({ can: allowAll, writable: false, readOnlyReason: "variant" });
-    expect(await screen.findByText(/Biến thể này đã ngừng dùng/)).toBeInTheDocument();
+    expect(await screen.findByText(/Quy cách này đã ngừng dùng/)).toBeInTheDocument();
   });
 
   it("a reason the page names wins over the permission", async () => {
     renderSection({ can: readOnly, readOnlyReason: "variant" });
-    expect(await screen.findByText(/Biến thể này đã ngừng dùng/)).toBeInTheDocument();
+    expect(await screen.findByText(/Quy cách này đã ngừng dùng/)).toBeInTheDocument();
     expect(screen.queryByText(/Bạn không có quyền/)).not.toBeInTheDocument();
   });
 

@@ -16,15 +16,15 @@ const CODE_MESSAGE: Record<string, string> = {
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác sửa. Đã tải lại, hãy kiểm tra rồi thử lại.",
   PRODUCT_AXES_LOCKED:
-    "Chỉ thêm hoặc gỡ trục khi sản phẩm còn Nháp và chưa có biến thể nào mang tuỳ chọn. Vẫn thêm được giá trị cho trục đã có.",
+    "Chỉ thêm hoặc gỡ trục khi sản phẩm còn Nháp và chưa có quy cách nào mang tuỳ chọn. Vẫn thêm được giá trị cho trục đã có.",
   INVALID_PRODUCT_STATUS_TRANSITION:
     "Sản phẩm đang chờ duyệt hoặc đã ngừng kinh doanh nên không sửa được.",
   VARIANT_OPTIONS_INVALID:
     "Tuỳ chọn không hợp lệ: sản phẩm chưa có trục, hoặc có trục không còn giá trị nào đang dùng.",
   VARIANT_MATRIX_TOO_LARGE:
-    "Quá nhiều biến thể cho một lần sinh (tối đa 100). Bỏ bớt giá trị của một trục rồi sinh lại.",
+    "Quá nhiều quy cách cho một lần sinh (tối đa 100). Bỏ bớt giá trị của một trục rồi sinh lại.",
   VARIANT_SKU_ALREADY_EXISTS:
-    "Có mã SKU bị trùng (với biến thể khác hoặc giữa hai tổ hợp). Đổi mã giá trị rồi thử lại.",
+    "Có mã SKU bị trùng (với quy cách khác hoặc giữa hai tổ hợp). Đổi mã giá trị rồi thử lại.",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
 };
 

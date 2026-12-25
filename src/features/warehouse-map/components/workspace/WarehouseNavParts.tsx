@@ -5,7 +5,7 @@ import { cn } from "cn";
 
 import { UI_LABELS } from "@/constants";
 
-import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW } from "@/components/backoffice/SidebarNavParts";
+import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW, NavLabel } from "@/components/backoffice/SidebarNavParts";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 
 import type { LucideIcon } from "lucide-react";
@@ -34,7 +34,7 @@ export function NavRow({
       >
         <Link href={href} aria-current={active ? "page" : undefined}>
           <Icon className="size-3.5 shrink-0" />
-          <span className="flex-1 truncate">{children}</span>
+          <NavLabel>{children}</NavLabel>
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>

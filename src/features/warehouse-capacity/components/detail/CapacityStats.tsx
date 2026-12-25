@@ -16,7 +16,7 @@ import { freeTone, usageTone } from "@/features/warehouse-capacity/selectors";
 
 import { StatCell, StatStrip } from "@/components/shared/StatStrip";
 
-import { formatM3Unit, formatShare } from "../parts";
+import { formatFreeM3, formatM3Unit, formatShare } from "../parts";
 
 import type { CapacityBoard } from "@/features/warehouse-capacity/types";
 
@@ -66,7 +66,11 @@ export function CapacityStats({ board }: { board: CapacityBoard }) {
         icon={PackageOpen}
         tone={freeTone(board.projectedFreeM3) === "danger" ? "danger" : "positive"}
         mono
-        value={withShare(board.projectedFreeM3, board.projectedFreePercent)}
+        value={
+          board.projectedFreeM3 < 0
+            ? formatFreeM3(board.projectedFreeM3)
+            : withShare(board.projectedFreeM3, board.projectedFreePercent)
+        }
       />
       <StatCell
         label={M.pending}
@@ -82,7 +86,7 @@ export function CapacityStats({ board }: { board: CapacityBoard }) {
         icon={CircleDashed}
         tone={freeTone(board.freeIfAllApprovedM3)}
         mono
-        value={formatM3Unit(board.freeIfAllApprovedM3)}
+        value={formatFreeM3(board.freeIfAllApprovedM3)}
       />
       <StatCell
         label={UI_LABELS.warehouseCapacity.column.outgoing}

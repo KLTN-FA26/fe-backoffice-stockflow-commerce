@@ -166,9 +166,9 @@ export const PROGRESS_STEP_STATE_LABELS = {
 } as const satisfies Record<ProgressStepState, string>;
 
 export const QUOTE_REQUEST_PROGRESS_STEP_LABELS = {
-  SALES_REVIEW: "Sales xem",
+  SALES_REVIEW: "Sale xem",
   TECHNICAL_REVIEW: "Duyệt kỹ thuật",
-  SALES_CONFIRM: "Sales chốt",
+  SALES_CONFIRM: "Sale chốt",
   ROUTING: "Xác nhận đáp ứng",
   COSTING: "Giá vốn",
   DRAFTING: "Lập báo giá",
@@ -178,7 +178,7 @@ export const QUOTE_REQUEST_PROGRESS_STEP_LABELS = {
 } as const satisfies Record<QuoteRequestProgressStep, string>;
 
 export const QUOTE_REQUEST_HOLDER_ROLE_LABELS = {
-  SALES: "Sales",
+  SALES: "Sale",
   PRODUCTION_COORDINATOR: "Điều phối sản xuất",
   ACCOUNTANT: "Kế toán",
   SALES_MANAGER: "Quản lý kinh doanh",
@@ -199,7 +199,7 @@ export const ORDER_PROGRESS_STEP_LABELS = {
 } as const satisfies Record<OrderProgressStep, string>;
 
 export const ORDER_PROGRESS_PARTY_LABELS = {
-  SALES: "Sales",
+  SALES: "Sale",
   SALES_MANAGER: "Quản lý kinh doanh",
   ACCOUNTANT: "Kế toán",
   CUSTOMER: "Khách hàng",

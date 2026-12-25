@@ -23,10 +23,8 @@ export const COMPLETION_HOLD_LABELS = {
     title: "Giữ hoàn tất",
     failed: "Không tải được tình trạng giữ hoàn tất của đơn.",
     held: "Đang giữ hoàn tất",
-    heldHint:
-      "Hệ thống sẽ không tự hoàn tất đơn cho tới khi gỡ giữ. Trạng thái đơn và các lô giao khác không bị ảnh hưởng.",
-    notHeld:
-      "Đơn không bị giữ hoàn tất. Giữ khi cần xác minh một lần giao với bên vận chuyển trước khi đơn tự hoàn tất.",
+    heldHint: "Đơn chưa tự hoàn tất cho tới khi gỡ giữ.",
+    notHeld: "Chưa giữ. Dùng khi cần xác minh một lần giao.",
     reason: "Lý do",
     note: "Ghi chú",
     heldAt: "Giữ lúc",

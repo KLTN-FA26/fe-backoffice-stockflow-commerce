@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { Controller } from "react-hook-form";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import type { Control } from "react-hook-form";
@@ -39,7 +40,7 @@ export function Choices({
           );
         return (
           <fieldset disabled={disabled} className="flex flex-col gap-1.5">
-            <legend className="text-ink-secondary mb-1.5 text-xs font-medium">{legend}</legend>
+            <legend className={`${FIELD_LABEL_CLASS} mb-1.5`}>{legend}</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {choices.map(({ value, label }) => (
                 <label key={value} htmlFor={`${ids}-${value}`} className={OPTION_CLASS}>

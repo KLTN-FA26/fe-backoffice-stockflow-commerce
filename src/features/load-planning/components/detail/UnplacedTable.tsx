@@ -7,6 +7,7 @@ import { formatFixed } from "@/lib/format";
 import { formatNominalCm } from "@/features/load-planning/lib/dims";
 import { groupUnplacedParcels } from "@/features/load-planning/lib/unplaced-groups";
 import { parcelDisplayCode } from "@/components/shared/ParcelCode";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -113,19 +114,19 @@ export function UnplacedTable({
                     </>
                   )}
                 </TableCell>
-                <TableCell className="text-warning text-[0.8125rem]">
+                <TableCell className="text-warning-ink text-[0.8125rem]">
                   {group.reason ? LOAD_PLAN_UNPLACED_REASON_LABELS[group.reason] : U.notCalculated}
                 </TableCell>
-                <TableCell className="text-right text-xs tabular-nums">
+                <TableCell className={`text-right whitespace-nowrap ${CELL.number}`}>
                   {formatNominalCm({ l: group.lengthMm, w: group.widthMm, h: group.heightMm })}
                 </TableCell>
-                <TableCell className="text-right text-xs tabular-nums">
+                <TableCell className={`text-right ${CELL.name} tabular-nums`}>
                   {count === 1 ? (
                     formatFixed(group.weightKg, 1)
                   ) : (
                     <>
                       {U.weightEach(formatFixed(group.weightKg, 1))}
-                      <span className="text-ink-tertiary block">
+                      <span className={`${CELL.sub} block font-normal`}>
                         ({U.weightTotal(formatFixed(group.totalWeightKg, 1))})
                       </span>
                     </>

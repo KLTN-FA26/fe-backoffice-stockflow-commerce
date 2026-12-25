@@ -294,6 +294,9 @@ describe("CollectionsList — tên / mã dài cỡ dữ liệu thật (vòng s�
     });
     expect(await screen.findByRole("link", { name: "HD-20261117-000123-1" })).toBeInTheDocument();
     expect(screen.getByTitle(LONG)).toHaveClass("truncate", NAME_WIDTH.customer);
-    expect(screen.getByTitle(LONG_LABEL)).toHaveClass("truncate", NAME_WIDTH.installment);
+    expect(screen.getByTitle("Sau giao hàng 30 ngày")).toHaveClass(
+      "truncate",
+      NAME_WIDTH.installment,
+    );
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, FolderKanban } from "lucide-react";
+import { FolderKanban } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { CUSTOMER_RELATED_LABELS as L } from "@/constants/labels-customer-related";
@@ -9,7 +9,6 @@ import {
   RelatedDocumentsTable,
   useRelatedPaging,
 } from "@/components/backoffice/RelatedDocumentsTable";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { useCloseProjectQuoteRequest } from "../mutations";
 import { useProjectQuoteRequests } from "../queries";
@@ -18,7 +17,7 @@ import { projectQuoteRequestColumns } from "./quote-request-columns";
 import type { ProjectQuoteRequest } from "../types";
 
 const COPY = L.quoteRequests;
-/** Chỉ đọc trên trang khách: bỏ cột khách (trùng) và cột thao tác đóng yêu cầu — thay bằng "Xem chi tiết". */
+/** Chỉ đọc trên trang khách: bỏ cột khách (trùng) và cột thao tác đóng yêu cầu; tên dự án mở chi tiết. */
 const HIDDEN = new Set(["customer", "actions"]);
 
 /**
@@ -34,15 +33,9 @@ export function QuoteRequestsOfCustomer({ customerId }: { customerId: string }) 
   const close = useCloseProjectQuoteRequest();
   const detailHref = (row: ProjectQuoteRequest) =>
     ADMIN_ROUTES.designProjectQuoteRequests.detail(row.id, row.customerId);
-  const columns = [
-    ...projectQuoteRequestColumns(close, detailHref, now).filter(
-      (column) => !HIDDEN.has(column.key),
-    ),
-    rowActionsColumn<ProjectQuoteRequest>((row) => ({
-      label: COPY.actionsOf(row.projectName),
-      actions: [{ label: COPY.view, icon: Eye, href: detailHref(row) }],
-    })),
-  ];
+  const columns = projectQuoteRequestColumns(close, detailHref, now).filter(
+    (column) => !HIDDEN.has(column.key),
+  );
   return (
     <RelatedDocumentsTable
       query={query}

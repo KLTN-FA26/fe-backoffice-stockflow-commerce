@@ -110,8 +110,8 @@ function LeadsContent() {
           icon: <Inbox className="size-8" />,
           title: "Chưa có khách tiềm năng",
           description: isManager
-            ? "Doanh nghiệp gửi form “Mở tài khoản” trên website sẽ vào đây để giao cho Sale."
-            : "Lead được giao cho bạn sẽ hiện ở đây.",
+            ? "Sẽ có khi doanh nghiệp gửi form “Mở tài khoản” trên website."
+            : "Sẽ có khi quản lý giao khách cho bạn.",
         }}
         pageSize={paged.pageSize}
         onPageChange={paged.goToPage}

@@ -5,7 +5,7 @@ export const CHAT_PROJECT_API = {
   conversations: "/chat/conversations",
 } as const;
 export const CHAT_PROJECT_LABELS = {
-  openProject: "Mở chat dự án",
+  openProject: "Mở chat",
   general: "Trao đổi chung",
   unknown: "Dự án thiết kế",
   dossier: "Hồ sơ dự án",
@@ -41,9 +41,9 @@ export const CHAT_PROJECT_LABELS = {
     converted: (number: string) => `Đã lên đơn ${number}`,
     validUntil: (date: string) => `hiệu lực đến ${date}`,
   },
-  quick: "Lập báo giá nhanh",
-  /** Visible text of the thread-header button; its accessible name stays `quick` (cards also say "Lập báo giá"). */
-  quickShort: "Lập báo giá",
+  quick: "Xin giá nhanh",
+  /** Visible text of the thread-header button; its accessible name stays `quick`. */
+  quickShort: "Xin giá",
   /** Dialog description — kept to a few words. */
   quickHint: "Nhập số thùng",
   cartons: "Số thùng",
@@ -51,8 +51,8 @@ export const CHAT_PROJECT_LABELS = {
   noDesigns: "Dự án chưa có thiết kế đã duyệt kèm SKU.",
   pickFirst: "Chọn một dự án của khách để thấy các thiết kế đã duyệt.",
   noProjects:
-    "Khách chưa có dự án thiết kế nào, nên chưa lập báo giá được. Nhờ khách tạo dự án và gửi thiết kế trên cửa hàng; khi thiết kế được duyệt, quay lại đây để lập báo giá.",
-  continue: "Mở form báo giá",
+    "Khách chưa có dự án thiết kế nên chưa xin giá được. Nhờ khách gửi thiết kế trên cửa hàng.",
+  continue: "Mở form xin giá",
   cancel: "Huỷ",
   pick: "Chọn dự án",
   supplement: (number: string) => `Bổ sung của ${number}`,

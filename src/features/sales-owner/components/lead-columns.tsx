@@ -15,6 +15,7 @@ import { leadInterestsLabel, leadStatusLabel } from "../selectors";
 import type { LeadStatus } from "@/constants/sales-owner";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
+import { formatPhone } from "@/lib/format";
 import type { LeadAction } from "../lifecycle";
 import type { Lead } from "../types";
 
@@ -39,6 +40,13 @@ const DATA: ColumnDef<Lead>[] = [
     ),
   },
   {
+    key: "status",
+    header: "Trạng thái",
+    cell: (l) => (
+      <ToneDot tone={TONE[l.status as LeadStatus] ?? "neutral"} label={leadStatusLabel(l.status)} />
+    ),
+  },
+  {
     key: "contact",
     header: "Người liên hệ",
     className: "min-w-44",
@@ -48,7 +56,9 @@ const DATA: ColumnDef<Lead>[] = [
           {l.contactName ?? "—"}
           {l.contactTitle ? ` · ${l.contactTitle}` : ""}
         </span>
-        <span className={CELL.sub}>{[l.phone, l.email].filter(Boolean).join(" · ")}</span>
+        <span className={CELL.sub}>
+          {[l.phone && formatPhone(l.phone), l.email].filter(Boolean).join(" · ")}
+        </span>
       </div>
     ),
   },
@@ -64,13 +74,6 @@ const DATA: ColumnDef<Lead>[] = [
     header: "Sản lượng / tháng",
     cell: (l) => (l.monthlyVolume == null ? "—" : String(l.monthlyVolume)),
   },
-  {
-    key: "status",
-    header: "Trạng thái",
-    cell: (l) => (
-      <ToneDot tone={TONE[l.status as LeadStatus] ?? "neutral"} label={leadStatusLabel(l.status)} />
-    ),
-  },
   { key: "assignedTo", header: "Sale được giao", cell: (l) => l.assignedToName ?? "—" },
   {
     key: "createdAt",
@@ -85,12 +88,12 @@ function menu(lead: Lead, allowed: LeadAction[], open: (action: LeadAction, lead
   const items: RowAction[] = [];
   if (allowed.includes("assign"))
     items.push({
-      label: lead.assignedTo ? "Giao lại cho Sale khác…" : "Giao cho Sale…",
+      label: lead.assignedTo ? "Giao lại cho Sale khác" : "Giao cho Sale",
       icon: UserRoundPlus,
       onSelect: () => open("assign", lead),
     });
   if (allowed.includes("contact"))
-    items.push({ label: "Đã liên hệ…", icon: PhoneCall, onSelect: () => open("contact", lead) });
+    items.push({ label: "Đã liên hệ", icon: PhoneCall, onSelect: () => open("contact", lead) });
   if (allowed.includes("convert"))
     items.push({
       label: "Chuyển thành khách",
@@ -106,7 +109,7 @@ function menu(lead: Lead, allowed: LeadAction[], open: (action: LeadAction, lead
     });
   if (allowed.includes("disqualify"))
     items.push({
-      label: "Loại…",
+      label: "Loại",
       icon: Ban,
       danger: true,
       onSelect: () => open("disqualify", lead),
@@ -134,7 +137,7 @@ export function leadColumns(
                 {
                   label: "Không có thao tác",
                   disabled: true,
-                  hint: "Lead đã xử lý xong hoặc không phải của bạn.",
+                  hint: "Đã xử lý xong hoặc không phải của bạn.",
                 },
               ]),
         ],

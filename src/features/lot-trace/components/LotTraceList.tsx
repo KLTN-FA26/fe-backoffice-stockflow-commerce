@@ -50,7 +50,7 @@ function LotListContent() {
       <ServerTableBody
         query={query}
         canRead={canRead}
-        columns={buildLotColumns({ visible: columnState.visible, s, warehouses, open })}
+        columns={buildLotColumns({ visible: columnState.visible, s, warehouses })}
         rowKey={(lot) => lot.lotId}
         dense
         onRowClick={open}

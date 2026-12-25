@@ -18,9 +18,13 @@ const ITEM = cn(
   "text-ink-secondary hover:bg-bg-muted hover:text-ink-primary focus-visible:bg-bg-muted focus-visible:text-ink-primary transition-colors outline-none",
 );
 
+/** Chữ tắt của tên; phần chú ở cuối ("Lan (Sale)", "Lái - DNI") không tính. */
 export function initials(name: string) {
   return name
-    .split(" ")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/\s+[-–—]\s.*$/, "")
+    .trim()
+    .split(/\s+/)
     .slice(-2)
     .map((word) => word[0])
     .join("")
@@ -33,7 +37,7 @@ export function UserAvatar({ name, className }: { name: string; className?: stri
     <span
       aria-hidden="true"
       className={cn(
-        "bg-accent flex size-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-semibold text-white",
+        "bg-accent text-ink-inverse flex size-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-semibold",
         className,
       )}
     >

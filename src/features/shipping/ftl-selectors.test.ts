@@ -10,7 +10,7 @@ import {
 } from "./ftl-selectors";
 
 describe("ftl-selectors", () => {
-  it("kiện cần dỡ: vắng = không có; có = chặn bàn giao", () => {
+  it("thùng cần dỡ: vắng = không có; có = chặn bàn giao", () => {
     expect(pendingUnloadsOf(apiLoad())).toEqual([]);
     expect(hasPendingUnloads(ftlLoad())).toBe(false);
     expect(hasPendingUnloads(ftlLoad({ pendingUnloads: [pendingUnload()] }))).toBe(true);

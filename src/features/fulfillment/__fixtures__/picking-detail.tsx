@@ -12,6 +12,7 @@ import { apiPickLines } from "./pick-lines";
 import { mockFulfillmentApi, renderFulfillmentScreen, scanCode } from "./render";
 import { PICKER_ID, TASK_ID, WAREHOUSE_ID, bePage } from "./task";
 
+import type { PickRouteMapSlot } from "../components/picking/PickRouteSection";
 import type { FulfillmentTaskApiDto, PickLineApiDto } from "../types";
 import type { RouteHandler, TestIdentity } from "./render";
 
@@ -36,6 +37,8 @@ export interface PickingDetailOptions {
   pickLines?: RouteHandler;
   /** Thay GET …/route (lộ trình lấy hàng). Mặc định: một điểm dừng mỗi vị trí còn dòng OPEN, theo mã vị trí. */
   route?: RouteHandler;
+  /** Bản đồ lộ trình do trang ghép vào; vắng thì chỉ có danh sách điểm dừng. */
+  routeMap?: PickRouteMapSlot;
   /** URL ban đầu (nuqs) — vd `WALK_ALL` để vào thẳng màn đi lượt. */
   searchParams?: string;
 }
@@ -171,7 +174,7 @@ export function renderPickingDetail(
     },
   );
   renderFulfillmentScreen(
-    <PickingDetail id={TASK_ID} />,
+    <PickingDetail id={TASK_ID} routeMap={opts.routeMap} />,
     opts.userId ?? PICKER_ID,
     opts.searchParams ?? "",
   );

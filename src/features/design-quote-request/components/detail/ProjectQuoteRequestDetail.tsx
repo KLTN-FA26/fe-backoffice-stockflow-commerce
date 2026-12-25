@@ -16,18 +16,16 @@ import { formatDate } from "@/lib/format/date";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { ProjectConversationAction } from "@/components/backoffice/ProjectConversationAction";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
-import { useCloseProjectQuoteRequest } from "../../mutations";
 import { useProjectQuoteRequest } from "../../queries";
 import { QUOTE_REQUEST_COPY } from "../copy";
-import { QuoteRequestActions } from "../QuoteRequestActions";
 import { RequestStatus } from "../RequestStatus";
 import { ProjectLineCard } from "./ProjectLineCard";
 import { QuoteRequestProgressSteps } from "./QuoteRequestProgressSteps";
+import { RequestHeaderActions } from "./RequestHeaderActions";
 import { RequestProfile } from "./RequestProfile";
 
 import type { ProjectQuoteRequest } from "../../types";
@@ -38,7 +36,6 @@ const BACK = { href: ADMIN_ROUTES.designProjectQuoteRequests.list, label: "Về 
  * qua hết. Đóng không báo giá dừng ở bước hiện tại.
  */
 function DetailBody({ request }: { request: ProjectQuoteRequest }) {
-  const close = useCloseProjectQuoteRequest();
   const canOpenDesign = useCan(DESIGN_PERMISSIONS.viewPage);
   // Tiến độ bảy bước cần `sales-quotes:READ` (BE QuoteRequestProgressController) — Backend phải re-check.
   const canReadProgress = useCan(QUOTE_PERMISSIONS.read);
@@ -46,22 +43,17 @@ function DetailBody({ request }: { request: ProjectQuoteRequest }) {
   return (
     // Object page ERP (backoffice-erp-ui B10–B12), cùng mẫu trang sản phẩm: header → khung hồ sơ → dữ liệu chính.
     <div className="surface-soft surface-compact">
-      {/* BE không có mã yêu cầu người đọc được: thay UUID bằng ngày khách gửi (bo-05). "Lập báo giá" là nút chính của
-          header khi lập được (bước hiện tại), các việc khác trong "⋯". */}
+      {/* BE không có mã yêu cầu người đọc được: thay UUID bằng ngày khách gửi (bo-05). */}
       <ObjectHeader
         name={request.projectName}
-        code={formatDate(request.requestedAt)}
-        codeLabel={L.requestedDate}
         status={<RequestStatus row={request} />}
-        actions={
-          <>
-            <ProjectConversationAction
-              customerId={request.customerId}
-              projectId={request.projectId}
-            />
-            <QuoteRequestActions row={request} close={close} placement="header" />
-          </>
+        meta={
+          <span>
+            {L.requestedDate}{" "}
+            <span className="tabular-nums">{formatDate(request.requestedAt)}</span>
+          </span>
         }
+        actions={<RequestHeaderActions request={request} />}
       />
       <RequestProfile
         request={request}
@@ -71,11 +63,7 @@ function DetailBody({ request }: { request: ProjectQuoteRequest }) {
       />
 
       {/* Dữ liệu chính hiện thẳng (B12): từng thiết kế con kèm ảnh xem trước. */}
-      <DetailPanel
-        title={L.designs}
-        count={request.lines.length}
-        description="Ảnh xem trước, trạng thái duyệt, SKU riêng và số thùng của từng thiết kế."
-      >
+      <DetailPanel title={L.designs} count={request.lines.length}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {request.lines.map((line) => (
             <ProjectLineCard key={line.designId} line={line} canOpenDesign={canOpenDesign} />

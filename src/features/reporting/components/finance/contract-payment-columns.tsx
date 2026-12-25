@@ -6,10 +6,11 @@ import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
 import { formatDate } from "@/lib/format/date";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { contractInstallmentsHref, customerDebtHref, paidPercent } from "../../finance-selectors";
 
-import { FullMoney, MONO } from "./finance-shared";
+import { FullMoney } from "./finance-shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
@@ -22,7 +23,7 @@ const C = L.columns;
 function Progress({ row }: { row: ContractPaymentRow }) {
   const percent = paidPercent(row.paid, row.value);
   return (
-    <span className="flex min-w-28 items-center gap-2" title={L.progress(percent)}>
+    <span className="flex min-w-20 items-center gap-2" title={L.progress(percent)}>
       <span className="bg-bg-muted block h-2 flex-1 overflow-hidden rounded-full" aria-hidden>
         <span className="bg-dot-positive block h-full" style={{ width: `${percent}%` }} />
       </span>
@@ -37,7 +38,7 @@ export const CONTRACT_PAYMENT_COLUMNS: ColumnDef<ContractPaymentRow>[] = [
   {
     key: "contract",
     header: C.contract,
-    cell: (row) => <span className={`${MONO} text-accent-text`}>{row.contractNumber}</span>,
+    cell: (row) => <span className={CELL.code}>{row.contractNumber}</span>,
   },
   {
     key: "customer",
@@ -47,7 +48,7 @@ export const CONTRACT_PAYMENT_COLUMNS: ColumnDef<ContractPaymentRow>[] = [
       <Link
         href={customerDebtHref(row.customerId)}
         onClick={(event) => event.stopPropagation()}
-        className="text-accent-text hover:underline"
+        className="text-accent-text font-medium hover:underline"
       >
         {row.customerName ?? C.customer}
       </Link>
@@ -58,9 +59,7 @@ export const CONTRACT_PAYMENT_COLUMNS: ColumnDef<ContractPaymentRow>[] = [
     header: C.signedOn,
     align: "right",
     sortable: true,
-    cell: (row) => (
-      <span className="text-ink-secondary tabular-nums">{formatDate(row.signedOn)}</span>
-    ),
+    cell: (row) => <span className={CELL.date}>{formatDate(row.signedOn)}</span>,
   },
   {
     key: "value",

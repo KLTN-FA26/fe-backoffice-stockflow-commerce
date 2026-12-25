@@ -179,15 +179,15 @@ describe("Danh sách vòng duyệt", () => {
       }
     ).params;
 
-  it("mặc định 'Tất cả': không gửi status; viên 'Trạng thái Tất cả' hiện sẵn", async () => {
+  it("mặc định: không gửi status, không hiện viên lọc nào, nút Đặt lại tắt", async () => {
     const api = mockApi("PRODUCTION_COORDINATOR", {
       get: { "/design-review-rounds": () => bePage([round()]) },
     });
     renderScreen(<ReviewRoundList />, "PRODUCTION_COORDINATOR");
     await screen.findByRole("link", { name: "Bộ ly Tết" });
     expect(roundParams(api)).toEqual({ page: 0, size: expect.any(Number) });
-    expect(screen.getAllByText("Tất cả").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Trạng thái").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Tất cả")).toBeNull();
+    expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
   });
 
   it("?status=WAITING / DECIDED gửi đúng status cho BE", async () => {

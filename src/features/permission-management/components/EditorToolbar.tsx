@@ -30,7 +30,7 @@ export function EditorToolbar({
         </p>
       )}
       {(editor.changed || editor.message || refetchError) && (
-        <div role="alert" className="text-warning text-sm">
+        <div role="alert" className="text-warning-ink text-sm">
           {editor.message || (editor.changed ? RBAC_EDITOR.changed : RBAC_EDITOR.refetchFailed)}
         </div>
       )}

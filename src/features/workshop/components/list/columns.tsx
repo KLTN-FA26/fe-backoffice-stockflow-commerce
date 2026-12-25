@@ -8,6 +8,7 @@ import {
   WORKSHOP_STATUS_LABELS,
   WORKSHOP_STATUSES,
 } from "@/constants";
+import { formatPhone } from "@/lib/format";
 
 import { statusChangeOf } from "@/features/workshop/lifecycle";
 import { methodNamesOf } from "@/features/workshop/selectors";
@@ -32,11 +33,11 @@ const Cut = ({ text }: { text: string }) => (
 export const WORKSHOP_COLUMN_KEYS = [
   C.CODE,
   C.NAME,
+  C.STATUS,
   C.WAREHOUSE,
   C.METHODS,
   C.MANAGER,
   C.LEAD_DAYS,
-  C.STATUS,
   C.ACTIONS,
 ] as const;
 export type WorkshopColumn = (typeof WORKSHOP_COLUMN_KEYS)[number];
@@ -88,29 +89,14 @@ export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): Colu
   const col = L.column;
   const columns: ColumnDef<Workshop>[] = [
     codeCell<Workshop>(C.CODE, col.code, (row) => row.code),
-    { key: C.NAME, header: col.name, cell: (row) => <Cut text={row.name} /> },
-    stackCell<Workshop>(
-      C.WAREHOUSE,
-      col.warehouse,
-      (row) => row.warehouseCode ?? "—",
-      (row) => row.warehouseName && <Cut text={row.warehouseName} />,
-    ),
-    { key: C.METHODS, header: col.methods, cell: (row) => <Cut text={methodNamesOf(row)} /> },
     {
-      key: C.MANAGER,
-      header: col.manager,
+      key: C.NAME,
+      header: col.name,
       cell: (row) => (
-        <StackText
-          main={<Cut text={row.managerName || row.managerPhone || "—"} />}
-          sub={row.managerName && row.managerPhone}
-        />
+        <span className={CELL.name}>
+          <Cut text={row.name} />
+        </span>
       ),
-    },
-    {
-      key: C.LEAD_DAYS,
-      header: col.leadDays,
-      align: "right",
-      cell: (row) => <span className={CELL.number}>{L.days(row.standardLeadDays)}</span>,
     },
     {
       key: C.STATUS,
@@ -122,6 +108,40 @@ export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): Colu
           label={WORKSHOP_STATUS_LABELS[row.status]}
         />
       ),
+    },
+    stackCell<Workshop>(
+      C.WAREHOUSE,
+      col.warehouse,
+      (row) => row.warehouseCode ?? "—",
+      (row) => row.warehouseName && <Cut text={row.warehouseName} />,
+    ),
+    {
+      key: C.METHODS,
+      header: col.methods,
+      cell: (row) => (
+        <span
+          className={`${CELL.text} line-clamp-2 block max-w-72 whitespace-normal`}
+          title={methodNamesOf(row)}
+        >
+          {methodNamesOf(row)}
+        </span>
+      ),
+    },
+    {
+      key: C.MANAGER,
+      header: col.manager,
+      cell: (row) => (
+        <StackText
+          main={row.managerName && <Cut text={row.managerName} />}
+          sub={row.managerPhone && formatPhone(row.managerPhone)}
+        />
+      ),
+    },
+    {
+      key: C.LEAD_DAYS,
+      header: col.leadDays,
+      align: "right",
+      cell: (row) => <span className={CELL.name}>{L.days(row.standardLeadDays)}</span>,
     },
   ];
   if (!handlers) return columns;

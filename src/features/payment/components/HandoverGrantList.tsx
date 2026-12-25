@@ -13,6 +13,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { CodeLink } from "./primitives";
 
@@ -59,9 +60,6 @@ const COLUMNS: ColumnDef<HandoverGrant>[] = [
       ),
   },
   { key: "batch", header: L.batch, cell: batchText },
-  { key: "reason", header: L.reason, cell: (grant) => grant.reason },
-  { key: "by", header: L.by, cell: (grant) => <GrantByCell grant={grant} /> },
-  { key: "at", header: L.at, cell: (grant) => formatDateTime(grant.grantedAt) },
   {
     key: "state",
     header: L.state,
@@ -74,6 +72,13 @@ const COLUMNS: ColumnDef<HandoverGrant>[] = [
           {grant.revokedByName && <span className={MUTED}>{L.revokedBy(grant.revokedByName)}</span>}
         </span>
       ),
+  },
+  { key: "reason", header: L.reason, cell: (grant) => grant.reason },
+  { key: "by", header: L.by, cell: (grant) => <GrantByCell grant={grant} /> },
+  {
+    key: "at",
+    header: L.at,
+    cell: (grant) => <span className={CELL.date}>{formatDateTime(grant.grantedAt)}</span>,
   },
 ];
 
@@ -117,14 +122,13 @@ export function HandoverGrantList() {
     );
   if (query.isPending) return <Skeleton className="h-40 w-full" />;
   const data = query.data;
-  if (data.totalElements === 0)
-    return <EmptyState icon={<PackageCheck className="size-8" />} title={L.emptyTitle} />;
   return (
     <DataTable
       columns={TABLE_COLUMNS}
       data={data.items}
       rowKey={(grant) => grant.id}
       stickyHeader
+      emptyState={<EmptyState icon={<PackageCheck className="size-8" />} title={L.emptyTitle} />}
       caption={L.caption(data.items.length, data.totalElements)}
       pageSize={size}
       pageSizeOptions={PAGE_SIZES}

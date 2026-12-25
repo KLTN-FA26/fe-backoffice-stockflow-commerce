@@ -16,11 +16,11 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
   pending: "Chờ Kế toán nhập phí",
   success: "Đã ghi phí",
   failedTitle: "Không ghi được phí",
-  search: "Tìm mã đơn, khách…",
+  search: "Tìm theo mã đơn hoặc khách",
   searchChip: "Tìm kiếm chính",
   noMatch: "Không có dòng nào khớp từ khoá.",
-  caption: (count: number) => `${count} dòng chờ nhập, cũ nhất trước`,
-  filteredCaption: (shown: number, total: number) => `${shown} / ${total} dòng khớp từ khoá`,
+  caption: (count: number) => `Hiển thị ${count} / ${count}`,
+  filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
   redelivery: {
     title: "Phí giao lại chờ nhập",
     dialogTitle: (order: string) => `Phí giao lại — ${order}`,
@@ -34,7 +34,7 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
     },
     empty: {
       title: "Không có phí giao lại chờ nhập",
-      description: "Quyết định giao lại do lỗi khách sẽ hiện ở đây.",
+      description: "Sẽ có khi quyết định giao lại do lỗi khách.",
     },
   },
   address: {
@@ -49,7 +49,7 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
     },
     empty: {
       title: "Không có phụ phí chờ nhập",
-      description: "Lần đổi địa chỉ sau khi ký sẽ hiện ở đây.",
+      description: "Sẽ có khi khách đổi địa chỉ sau khi ký.",
     },
   },
   errors: {

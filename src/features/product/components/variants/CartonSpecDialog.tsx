@@ -104,6 +104,7 @@ function CartonSpecForm({
       <div className="grid grid-cols-2 gap-3">
         <Field
           label={L.unitOfMeasure}
+          required
           id="carton-unit"
           hint={L.unitOfMeasureHint}
           error={errors.unitOfMeasure?.message}
@@ -117,7 +118,12 @@ function CartonSpecForm({
             className="font-[family-name:var(--font-mono)] uppercase"
           />
         </Field>
-        <Field label={L.unitsPerCarton} id="carton-units" error={errors.unitsPerCarton?.message}>
+        <Field
+          label={L.unitsPerCarton}
+          id="carton-units"
+          required
+          error={errors.unitsPerCarton?.message}
+        >
           <ProductInput
             id="carton-units"
             inputMode="numeric"

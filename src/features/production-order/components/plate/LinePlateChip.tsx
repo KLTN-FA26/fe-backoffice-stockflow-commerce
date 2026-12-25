@@ -11,7 +11,7 @@ import {
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format";
 
-import { CELL, EmptyCell } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { ProductionOrderLine } from "@/features/production-order/types";
@@ -33,9 +33,10 @@ export function LinePlateChip({
   if (!plate) return <EmptyCell />;
   const status = plate.status === "IN_USE" && plate.expired ? "EXPIRED" : plate.status;
   const tag = (
-    <StatusTag tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}>
-      {PLATE_SET_DISPLAY_STATUS_LABELS[status]}
-    </StatusTag>
+    <ToneDot
+      tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}
+      label={PLATE_SET_DISPLAY_STATUS_LABELS[status]}
+    />
   );
   return (
     <span className="flex flex-col items-start gap-0.5">

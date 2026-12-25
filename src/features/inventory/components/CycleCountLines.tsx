@@ -137,7 +137,7 @@ export function CycleCountLines({
         columns={withHeaderFilters(columns, filters)}
         data={rows}
         rowKey={(line) => line.id}
-        caption={L.lines}
+        label={L.lines}
         emptyState={filtering ? L.linesNoMatch : undefined}
         pageSize={CYCLE_COUNT_LIMITS.maxLines}
         pageSizeOptions={[CYCLE_COUNT_LIMITS.maxLines]}

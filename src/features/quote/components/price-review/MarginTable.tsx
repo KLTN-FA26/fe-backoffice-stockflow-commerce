@@ -4,17 +4,17 @@ import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { BAND_LAYER_LABELS } from "@/constants/labels-quote-costing";
 import { formatDecimal } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
+import { CELL } from "@/components/shared/column-helpers";
 
-import { MONO } from "../copy";
 import { MarginCell, SubmittedMoney, SubmittedZone, ZoneTag, money } from "./margin-cells";
 
 import type { PriceReviewMarginLine } from "@/features/quote/types";
 
 const S = QUOTE_PRICE_REVIEW_LABELS.section;
 const M = QUOTE_PRICE_REVIEW_LABELS.margins;
-const TH = "px-3 py-2 font-medium";
+const TH = "px-3 py-2 font-semibold";
 const TD = "px-3 py-1.5 align-top";
-const NUM = `${TD} text-right ${MONO}`;
+const NUM = `${TD} text-right ${CELL.number}`;
 export const MARGIN_TABLE_FRAME =
   "border-border-default bg-bg-surface focus-visible:ring-brand overflow-x-auto rounded-(--section-radius) border focus-visible:ring-2 focus-visible:outline-none";
 
@@ -23,9 +23,9 @@ function LayerCell({ line }: { line: PriceReviewMarginLine }) {
   const layer = line.layer && line.layer !== "UNKNOWN" ? BAND_LAYER_LABELS[line.layer] : "—";
   return (
     <>
-      <span className="block">{layer}</span>
+      <span className={`${CELL.text} block`}>{layer}</span>
       {line.minMarkupPercent != null && line.targetMarkupPercent != null && (
-        <span className={`text-ink-tertiary block text-xs ${MONO}`}>
+        <span className={`${CELL.sub} block tabular-nums`}>
           {M.markup(
             formatDecimal(line.minMarkupPercent, 2),
             formatDecimal(line.targetMarkupPercent, 2),
@@ -47,7 +47,7 @@ export function MarginTable({ lines }: { lines: readonly PriceReviewMarginLine[]
     <div role="region" aria-label={M.caption} tabIndex={0} className={MARGIN_TABLE_FRAME}>
       <table className="w-full min-w-[880px] text-[0.8125rem]">
         <caption className="sr-only">{M.caption}</caption>
-        <thead className="bg-bg-subtle text-ink-secondary border-b border-(--table-line) text-left">
+        <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
           <tr>
             <th scope="col" className={TH}>
               {S.lineHeader}
@@ -86,7 +86,7 @@ export function MarginTable({ lines }: { lines: readonly PriceReviewMarginLine[]
             >
               <td className={TD}>
                 {sorted[index - 1]?.lineNo !== line.lineNo && (
-                  <span className={`text-ink-primary block ${MONO}`}>
+                  <span className={`block ${CELL.sku}`}>
                     {line.lineNo}. {line.sku}
                   </span>
                 )}

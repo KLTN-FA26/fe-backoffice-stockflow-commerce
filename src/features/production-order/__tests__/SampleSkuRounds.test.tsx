@@ -15,7 +15,9 @@ import {
   skuLine,
   skuMedia,
 } from "../__fixtures__/sample-rounds";
+import { ActionsCard } from "../components/detail/ActionsCard";
 import { SampleRoundsCard } from "../components/sample/SampleRoundsCard";
+import { NO_PRODUCTION_ORDER_ACTIONS } from "../lifecycle";
 
 import type { SampleRounds } from "../sample-schemas";
 
@@ -34,11 +36,17 @@ const CUP = `${SKU_LINES[1].sku} · ${SKU_LINES[1].name}`;
 const jpg = (name: string) => new File(["x"], name, { type: "image/jpeg" });
 
 function setup(view: SampleRounds) {
+  const current = { ...order, status: view.status };
   const spies = mockProductionApi(PRODUCTION_ACTORS.coordinator, {
     get: { [URL]: () => view },
     post: { [URL]: () => view, [ADD_URL]: () => view },
   });
-  renderProductionScreen(<SampleRoundsCard order={{ ...order, status: view.status }} />);
+  renderProductionScreen(
+    <>
+      <ActionsCard order={current} actions={NO_PRODUCTION_ORDER_ACTIONS} />
+      <SampleRoundsCard order={current} />
+    </>,
+  );
   return spies;
 }
 
@@ -71,7 +79,7 @@ describe("mẫu in theo SKU (D137)", () => {
       }),
     );
     expect(await screen.findByText(K.nextFirst(2))).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: S.openFirst }));
+    await user.click(screen.getByRole("button", { name: S.openRound(1) }));
     const dialog = await screen.findByRole("dialog");
     await user.upload(within(dialog).getByLabelText(new RegExp(S.files)), [
       jpg("a.jpg"),
@@ -110,7 +118,7 @@ describe("mẫu in theo SKU (D137)", () => {
   it("vòng in lại chỉ gồm SKU khách gửi trả: SKU gắn sẵn, gửi đúng dòng đó", async () => {
     const user = userEvent.setup();
     const { post } = setup(reprintRequestedRounds());
-    await user.click(await screen.findByRole("button", { name: S.openNext }));
+    await user.click(await screen.findByRole("button", { name: S.openRound(2) }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(K.reprintOnly(CUP))).toBeInTheDocument();
     await user.upload(within(dialog).getByLabelText(new RegExp(S.files)), jpg("v2.jpg"));
@@ -125,6 +133,28 @@ describe("mẫu in theo SKU (D137)", () => {
         reprintReason: "PRINT_DEFECT",
       }),
     );
+  });
+
+  it("đang chờ khách: chỉ ghi ở đầu vòng, không lặp lại ở tóm tắt và dưới từng SKU", async () => {
+    const tee = skuMedia("m-tee", "line-1");
+    const cup = skuMedia("m-cup", "line-2");
+    setup(
+      sampleRounds({
+        rounds: [
+          sampleRound({
+            media: [tee, cup],
+            skus: [
+              { ...SKU_LINES[0], media: [tee] },
+              { ...SKU_LINES[1], media: [cup] },
+            ],
+          }),
+        ],
+        lines: [skuLine(0, "PENDING"), skuLine(1, "PENDING")],
+      }),
+    );
+    expect(await screen.findByText(S.waiting)).toBeInTheDocument();
+    expect(screen.getAllByText(/chờ khách/i)).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: K.summaryTitle })).toBeNull();
   });
 
   it("thêm tệp cho vòng đang chờ: chỉ SKU khách chưa trả lời", async () => {
@@ -145,8 +175,7 @@ describe("mẫu in theo SKU (D137)", () => {
         lines: [skuLine(0, "APPROVED", 1), skuLine(1, "PENDING")],
       }),
     );
-    expect(await screen.findByText(K.nextWaiting(1))).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: S.addMedia }));
+    await user.click(await screen.findByRole("button", { name: S.addMedia }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(K.addOnly(CUP))).toBeInTheDocument();
     await user.upload(within(dialog).getByLabelText(new RegExp(S.files)), jpg("them.jpg"));

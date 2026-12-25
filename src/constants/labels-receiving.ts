@@ -9,7 +9,7 @@ export const RECEIVING_LABELS = {
   tabsAria: "Lọc phiếu theo trạng thái",
   summaryStatus: "Trạng thái",
   // BE `search` so khớp số phiếu (GoodsReceiptSearch.Criteria.number)
-  searchPlaceholder: "Tìm số phiếu nhận",
+  searchPlaceholder: "Tìm theo số phiếu nhận",
   summarySearch: "Tìm kiếm chính",
   summaryType: "Loại phiếu",
   summaryAll: "Tất cả",
@@ -17,7 +17,7 @@ export const RECEIVING_LABELS = {
   summaryReceivedAt: "Ngày lập",
   typeSearch: "Tìm loại phiếu",
   typeEmpty: "Không có loại phiếu",
-  createAria: "Tạo mới phiếu nhập theo đơn sản xuất",
+  createAria: "Tạo mới phiếu nhận theo đơn sản xuất",
   noun: "phiếu nhận",
   emptyDraftTitle: "Kho chưa có phiếu đang nhận",
   emptyAllTitle: "Kho chưa có phiếu nhận",

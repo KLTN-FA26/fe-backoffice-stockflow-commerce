@@ -47,15 +47,20 @@ function FixLine({ text, onClick }: { text: string; onClick?: () => void }) {
 export function HandoverMissing({
   load,
   onOpen,
+  printIsPrimary = false,
 }: {
   load: Load;
+  /** Nút chính ngay trên đã là "In bộ chứng từ" — khỏi nhắc lại "Chưa in bộ chứng từ". */
+  printIsPrimary?: boolean;
   /** `undefined` khi người xem không sửa được (dòng chỉ là chữ). */
   onOpen?: (dialog: LoadDialogKind) => void;
 }) {
   // Chuyến đã phân xe: dòng thiếu xe / tài xế mở "Đổi xe / tài xế"; chuyến LOADING cũ không đổi được trên màn này
   const reassign =
     onOpen && load.status === LOAD_STATUS.ASSIGNED ? () => onOpen("reassign") : undefined;
-  const blockers = handoverBlockers(load);
+  const blockers = handoverBlockers(load).filter(
+    (blocker) => !(printIsPrimary && blocker.kind === "documents"),
+  );
   const pack = load.documentPack;
   const reprintTask = load.shipments.find(
     (shipment) => shipment.taskId && shipment.packages.some((parcel) => parcel.needsReprint),
@@ -96,7 +101,10 @@ export function HandoverMissing({
                   return (
                     <li key="reprint">
                       {reprintTask ? (
-                        <Link href={reprintHref(reprintTask)} className="underline">
+                        <Link
+                          href={reprintHref(reprintTask)}
+                          className="text-accent-text font-medium hover:underline"
+                        >
                           {text}
                         </Link>
                       ) : (
@@ -114,7 +122,7 @@ export function HandoverMissing({
                     <li key={blocker.order.orderId}>
                       <Link
                         href={ADMIN_ROUTES.orders.detail(blocker.order.orderId)}
-                        className="font-medium underline"
+                        className="text-accent-text font-medium hover:underline"
                       >
                         {blocker.order.orderNumber}
                       </Link>

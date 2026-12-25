@@ -1,19 +1,19 @@
 "use client";
 
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
+import { formatNumber } from "@/lib/format/number";
 import { Card } from "@/components/shared/Card";
 import { Notice } from "@/components/shared/Notice";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { progressPercent } from "../receiving";
-
-import { MONO } from "./primitives";
 
 import type { RmaReceiving } from "../receiving";
 import type { ReturnProgress } from "../types";
 
 const P = RETURN_RECEIVING_LABELS.progress;
-const TH = "py-1 pr-3 font-medium";
-const NUM = `py-1.5 pr-3 text-right ${MONO}`;
+const TH = "py-1 pr-3 font-semibold";
+const NUM = `py-1.5 pr-3 text-right ${CELL.number}`;
 
 function Bar({ row }: { row: ReturnProgress }) {
   const percent = progressPercent(row);
@@ -58,7 +58,7 @@ export function ReturnProgressCard({
       ) : (
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{P.title}</caption>
-          <thead className="text-ink-tertiary text-left">
+          <thead className="text-ink-primary text-left text-xs">
             <tr>
               <th scope="col" className={TH}>
                 {P.sku}
@@ -83,11 +83,11 @@ export function ReturnProgressCard({
           <tbody className="divide-y divide-[var(--table-line)]">
             {progress.rows.map((row) => (
               <tr key={row.sku}>
-                <td className={`py-1.5 pr-3 ${MONO}`}>{row.sku}</td>
-                <td className={NUM}>{row.approvedQuantity}</td>
-                <td className={NUM}>{row.confirmedReceivedQuantity}</td>
-                <td className={NUM}>{row.currentReceiptQuantity}</td>
-                <td className={`${NUM} font-semibold`}>{row.remainingQuantity}</td>
+                <td className={`py-1.5 pr-3 ${CELL.sku}`}>{row.sku}</td>
+                <td className={NUM}>{formatNumber(row.approvedQuantity)}</td>
+                <td className={NUM}>{formatNumber(row.confirmedReceivedQuantity)}</td>
+                <td className={NUM}>{formatNumber(row.currentReceiptQuantity)}</td>
+                <td className={NUM}>{formatNumber(row.remainingQuantity)}</td>
                 <td className="py-1.5">
                   <Bar row={row} />
                 </td>

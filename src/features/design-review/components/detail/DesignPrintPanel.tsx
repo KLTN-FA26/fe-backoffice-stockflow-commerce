@@ -40,7 +40,7 @@ export function DesignPrintPanel({ design }: { design: Design }) {
   const confirmed = print.confirmed;
   const estimate = colourEstimate(print);
   return (
-    <DetailPanel title={P.title} description={P.description}>
+    <DetailPanel title={P.title}>
       <FactGrid columns={3}>
         <Fact label={P.method}>
           {print.methodName} · {layoutText(print.layout)}

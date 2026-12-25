@@ -7,6 +7,7 @@ import { PRODUCTION_LABELS, SAMPLE_MEDIA_ACCEPT, SAMPLE_SKU_LABELS } from "@/con
 
 import { sampleFileProblems } from "@/features/production-order/sample-files";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/button";
 
 import { FileSkuSelect } from "./FileSkuSelect";
@@ -51,7 +52,7 @@ export function MediaPicker({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <label htmlFor={inputId} className="text-ink-secondary text-xs font-medium">
+        <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
           {S.files}{" "}
           <span className="text-danger" aria-hidden="true">
             *

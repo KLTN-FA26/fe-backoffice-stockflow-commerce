@@ -9,6 +9,7 @@ import {
   QUOTE_PERMISSIONS,
 } from "@/constants";
 import { allowedCustomerActions, canChangeCustomerStatus } from "@/features/customer/lifecycle";
+import { EmailText } from "@/components/shared/EmailText";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -20,7 +21,7 @@ import type { Customer } from "@/features/customer/types";
 
 /**
  * Đầu trang chi tiết khách (backoffice-erp-ui B10): tên công ty lớn, mã khách mono, trạng thái, email; bên phải MỘT nút
- * chính — "Tạo báo giá" (khách đang hoạt động), không thì bước mở khoá / mở lại, không nữa thì "Báo giá của khách" — mọi
+ * chính — "Xin giá" (khách đang hoạt động), không thì bước mở khoá / mở lại, không nữa thì "Báo giá của khách" — mọi
  * việc khác trong menu "⋯" (tạm khoá /
  * đóng chữ đỏ). "Chỉnh sửa" ở đầu khung hồ sơ. UI-only — Backend phải re-check.
  */
@@ -31,7 +32,7 @@ export function CustomerObjectHeader({
   customer: Customer;
   can: (permission: PermissionCode) => boolean;
 }) {
-  // "Tạo báo giá" starts a pricing request for this customer (HOP-DONG-API 18/12 §2.4, §6.8).
+  // "Xin giá" starts a pricing request for this customer (HOP-DONG-API 18/12 §2.4, §6.8).
   const canQuote = customer.status === "ACTIVE" && can(PRICING_REQUEST_PERMISSIONS.create);
   const statusActions = allowedCustomerActions(customer.status, canChangeCustomerStatus(can));
   // Nút chính: tạo báo giá; khách bị khoá / đã đóng thì bước đưa khách về hoạt động
@@ -56,16 +57,17 @@ export function CustomerObjectHeader({
       status={
         <StatusDot domain="customer" status={CUSTOMER_STATUS_BY_API[customer.status]} size="sm" />
       }
-      meta={<span className="break-all">{customer.email}</span>}
+      meta={<EmailText email={customer.email} />}
       actions={
         <ObjectActions
+          split
           menuLabel="Thao tác khác với khách hàng"
           hasMenu={quotesLink || menuStatus.length > 0}
           primary={
             canQuote ? (
               <ActionTrigger
                 icon={FilePlus2}
-                label="Tạo báo giá"
+                label="Xin giá"
                 href={ADMIN_ROUTES.pricingRequests.create({ customerId: customer.customerId })}
               />
             ) : primaryStatus ? (

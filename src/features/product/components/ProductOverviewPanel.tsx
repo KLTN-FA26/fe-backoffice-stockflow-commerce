@@ -2,6 +2,8 @@
 
 import { formatDate } from "@/lib/format/date";
 import { countVariantsByStatus, taxClassLabel } from "@/features/product";
+import { FACT_CODE_CLASS, FACT_LABEL_CLASS } from "@/components/shared/fact-classes";
+import { ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 import { RichTextView } from "@/components/shared/RichTextView";
 
 import { ProductLifecycleStepper } from "./ProductLifecycleSteps";
@@ -14,19 +16,10 @@ const TYPE_LABEL: Record<Product["type"], string> = {
   Customizable: "In theo thiết kế khách",
 };
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="bg-bg-surface min-w-0 space-y-1 px-4 py-3">
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd className="text-ink-primary truncate text-[0.8125rem] font-medium">{children}</dd>
-    </div>
-  );
-}
-
 /** Id người dùng (UUID) — rút gọn, đủ dòng nằm gọn trong ô; bản đầy đủ ở tooltip gốc `title`. */
 function UserId({ id }: { id: string }) {
   return (
-    <span title={id} className="font-[family-name:var(--font-mono)] font-normal">
+    <span title={id} className={FACT_CODE_CLASS}>
       {id.length > 13 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id}
     </span>
   );
@@ -49,41 +42,32 @@ export function ProductOverviewPanel({
 }) {
   const counts = countVariantsByStatus(variants);
   return (
-    <section
-      aria-label="Hồ sơ sản phẩm"
-      className="border-border-default bg-bg-surface mb-6 overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)"
+    <ProfileFrame
+      label="Hồ sơ sản phẩm"
+      head={<ProductLifecycleStepper product={product} />}
+      actions={actions}
+      footer={
+        <>
+          <p className={`${FACT_LABEL_CLASS} mb-1`}>Mô tả</p>
+          {/* Mô tả là HTML của Tiptap (ADR-0013) — RichTextView lọc lại trước khi hiện */}
+          <RichTextView html={product.description} />
+        </>
+      }
     >
-      <div className="border-border-default flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <ProductLifecycleStepper product={product} />
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-      </div>
-      {/* `gap-px` trên nền màu vạch kẻ → đường ngăn 1px giữa các ô; 8 ô lấp đủ hàng ở 2 lẫn 4 cột */}
-      <dl className="grid grid-cols-2 gap-px bg-(--table-line) md:grid-cols-4">
-        <Fact label="Thương hiệu">{product.brand || "—"}</Fact>
-        <Fact label="Thuế">{taxClassLabel(product.taxClass)}</Fact>
-        <Fact label="Loại sản phẩm">{TYPE_LABEL[product.type]}</Fact>
-        <Fact label="Biến thể">
-          <span className="tabular-nums">
-            {counts.PUBLISHED} đã xuất bản / {variants.length}
-          </span>
-        </Fact>
-        <Fact label="Ngày tạo">
-          <span className="tabular-nums">{formatDate(product.createdAt)}</span>
-        </Fact>
-        <Fact label="Người tạo">
-          <UserId id={product.createdBy} />
-        </Fact>
-        <Fact label="Ngày xuất bản">
-          <span className="tabular-nums">
-            {product.publishedAt ? formatDate(product.publishedAt) : "Chưa xuất bản"}
-          </span>
-        </Fact>
-      </dl>
-      <div className="border-t border-(--table-line) px-4 py-3">
-        <p className="text-ink-tertiary mb-1 text-xs">Mô tả</p>
-        {/* Mô tả là HTML của Tiptap (ADR-0013) — RichTextView lọc lại trước khi hiện */}
-        <RichTextView html={product.description} />
-      </div>
-    </section>
+      <ProfileFact label="Thương hiệu">{product.brand || "—"}</ProfileFact>
+      <ProfileFact label="Thuế">{taxClassLabel(product.taxClass)}</ProfileFact>
+      <ProfileFact label="Loại sản phẩm">{TYPE_LABEL[product.type]}</ProfileFact>
+      <ProfileFact label="Quy cách">
+        {counts.PUBLISHED} đã xuất bản / {variants.length}
+      </ProfileFact>
+      <ProfileFact label="Ngày tạo">{formatDate(product.createdAt)}</ProfileFact>
+      <ProfileFact label="Người tạo">
+        <UserId id={product.createdBy} />
+      </ProfileFact>
+      {/* Ô cuối trải hai cột: hàng nào cũng đủ ở 2 lẫn 4 cột */}
+      <ProfileFact label="Ngày xuất bản" span={2}>
+        {product.publishedAt ? formatDate(product.publishedAt) : "Chưa xuất bản"}
+      </ProfileFact>
+    </ProfileFrame>
   );
 }

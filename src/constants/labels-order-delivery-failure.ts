@@ -75,7 +75,7 @@ export const DELIVERY_FAILURE_LABELS = {
   },
   columns: {
     order: "Đơn hàng",
-    receipt: "Shipment",
+    receipt: "Lô giao",
     reason: "Lý do giao thất bại",
     openedAt: "Giao thất bại lần đầu",
     due: "Hạn trả lời",
@@ -87,7 +87,7 @@ export const DELIVERY_FAILURE_LABELS = {
   },
   emptyAll: {
     title: "Chưa có ca giao thất bại",
-    description: "Ca mở ngay khi tài xế ghi shipment giao thất bại.",
+    description: "Ca mở ngay khi tài xế ghi lô giao thất bại.",
   },
   /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
   emptyAwaiting: {
@@ -96,26 +96,23 @@ export const DELIVERY_FAILURE_LABELS = {
       "Hồ sơ giao thất bại chờ bạn quyết sẽ hiện ở đây. Chọn trạng thái “Tất cả” để xem lịch sử.",
   },
   loadFailed: "Không tải được danh sách ca giao thất bại.",
-  caption: (shown: number) => `${shown} ca`,
+  caption: (shown: number) => `Hiển thị ${shown} / ${shown}`,
   /** Toolbar + lọc trên header cột (data-table-mode-a §2, §4.1). Danh sách tải một lần (≤ `listLimit`). */
   list: {
-    search: "Tìm mã đơn, shipment, lý do, ghi chú…",
+    search: "Tìm theo mã đơn, lô giao, lý do hoặc ghi chú",
     columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
     statusFilter: "Trạng thái",
     statusAll: "Tất cả",
     reasonSearch: "Tìm lý do…",
     reasonEmpty: "Không có lý do",
     noMatch: "Không có hồ sơ nào khớp từ khoá hoặc bộ lọc hiện tại.",
-    filteredCaption: (shown: number, total: number) => `${shown} / ${total} ca khớp bộ lọc`,
+    filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
     /** D58: lọc ca quá hạn khách trả lời (`overdue=true`, giữ trên URL cho link từ ô đếm). */
     overdue: "Quá hạn trả lời",
     overdueChip: "Quá hạn",
     overdueOnly: "Chỉ ca quá hạn",
     overdueSearch: "Tìm…",
-    scopeTitle: "Phạm vi",
     optionEmpty: "Không có lựa chọn",
-    rowActions: (order: string) => `Thao tác — ${order}`,
-    openOrder: "Mở đơn hàng",
     feeExcludingVat: (net: string) => `${net} chưa VAT`,
     feeDropped: "Đã bỏ phí",
   },
@@ -211,18 +208,17 @@ export const LOST_SHIPMENT_CLOSURE_LABELS = {
   button: "Đóng phần thất lạc",
   title: "Đóng phần thất lạc",
   description: (shipmentLabel: string) =>
-    `${shipmentLabel} bị bên vận chuyển báo thất lạc, hoặc bên vận chuyển báo đã hoàn về nhưng hàng không về tới kho. Phần hàng của lô bị đóng khỏi đơn và tiền được tính ngay: trừ đợt của lô này trước, rồi nợ cũ, phần thừa thành số phải hoàn; phần phí vận chuyển tương ứng lô này được miễn. Muốn gửi hàng mới thì tạo đơn mới. Không hoàn tác được.`,
+    `${shipmentLabel} bị đóng khỏi đơn và tiền được tính lại ngay. Không hoàn tác được, muốn gửi hàng mới thì tạo đơn mới.`,
   note: "Ghi chú",
-  notePlaceholder: "VD: GHN xác nhận mất kiện ngày 20/11, mã khiếu nại 12345",
+  notePlaceholder: "VD: GHN xác nhận mất thùng ngày 20/11, mã khiếu nại 12345",
   evidence: "Xác nhận thất lạc của bên vận chuyển",
   evidenceHint:
-    "Văn bản bên vận chuyển xác nhận kiện thất lạc: PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",
+    "Văn bản bên vận chuyển xác nhận thùng thất lạc: PDF, Word, Excel hoặc ảnh JPEG / PNG, tối đa 25 MB.",
   evidenceRequired: "Đính kèm xác nhận thất lạc của bên vận chuyển.",
   noteRequired: "Nhập ghi chú.",
   noteTooLong: "Ghi chú tối đa 1000 ký tự.",
   submit: "Đóng phần thất lạc",
   success: "Đã đóng phần thất lạc của lô",
   failedTitle: "Không đóng được phần thất lạc",
-  forbidden:
-    "Bạn không có quyền đóng phần thất lạc (sales-lost-shipment-closures:APPROVE). Nhờ người có quyền duyệt.",
+  forbidden: "Bạn không có quyền đóng phần thất lạc. Nhờ người có quyền duyệt.",
 } as const;

@@ -64,7 +64,7 @@ export function DriverHistoryDialog({
     <FormDialog open onOpenChange={(next) => !next && onClose()} className="sm:max-w-[760px]">
       <FormDialogBody
         title={driver.data ? `${H.title} — ${driverDisplayName(driver.data)}` : H.title}
-        submitLabel={UI_LABELS.common.back}
+        submitLabel="Đóng"
         canSubmit
         isPending={false}
         hideCancel
@@ -79,7 +79,7 @@ export function DriverHistoryDialog({
             columns={COLUMNS}
             data={changes.data}
             rowKey={(c) => c.changeId}
-            caption={H.title}
+            label={H.title}
             emptyState={
               <p className="text-ink-tertiary py-6 text-center text-[0.8125rem]">{H.empty}</p>
             }

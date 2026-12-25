@@ -7,8 +7,8 @@ export type CycleCountColumn = (typeof C)[keyof typeof C];
 /** Cột dữ liệu theo thứ tự hiện — mặc định hiện hết. Cột "Mở phiếu" không nằm trong danh sách bật / tắt. */
 export const CYCLE_COUNT_DATA_COLUMNS: readonly CycleCountColumn[] = [
   C.NUMBER,
-  C.TRIGGER,
   C.STATUS,
+  C.TRIGGER,
   C.ASSIGNEE,
   C.BLIND,
   C.PROGRESS,

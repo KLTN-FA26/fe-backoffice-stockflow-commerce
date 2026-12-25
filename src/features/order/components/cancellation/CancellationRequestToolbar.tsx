@@ -6,8 +6,7 @@ import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibi
 import { useCan } from "@/lib/auth";
 
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListToolbar } from "@/components/shared/ListToolbar";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ListFilterSection, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { CANCELLATION_QUEUE_COLUMNS, CANCELLATION_QUEUE_LABELS } from "./columns";
 import { FILTER_LABELS, reasonLabel, STATUS_OPTIONS, statusLabel } from "./queue-columns";
@@ -45,27 +44,28 @@ export function CancellationRequestToolbar({
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? "ALL" : value)}
       onClearStatuses={() => filters.setStatus(DEFAULT_REQUEST_STATUS)}
       hasStatusFilter={filters.statusChanged}
-      facets={
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex items-center gap-2 text-xs" title={RESPONSIBLE_TO_ME_LABELS.hint}>
-            <Checkbox
-              checked={filters.responsibleToMe}
-              onCheckedChange={(checked) => filters.setResponsibleToMe(checked === true)}
-            />
-            {RESPONSIBLE_TO_ME_LABELS.label}
-          </label>
-          {canPickCustomer && (
-            <div className="w-full sm:w-72">
-              <CustomerPicker
-                mode="filter"
-                idPrefix="cancellation-customer"
-                value={filters.customerId}
-                onChange={filters.setCustomerId}
-              />
-            </div>
-          )}
-        </div>
+      tools={
+        <ToolbarSwitch
+          label={RESPONSIBLE_TO_ME_LABELS.label}
+          checked={filters.responsibleToMe}
+          onCheckedChange={filters.setResponsibleToMe}
+        />
       }
+      filterPanel={
+        canPickCustomer ? (
+          <ListFilterSection title={L.list.customerFilter}>
+            <CustomerPicker
+              mode="filter"
+              labelHidden
+              idPrefix="cancellation-customer"
+              value={filters.customerId}
+              onChange={filters.setCustomerId}
+            />
+          </ListFilterSection>
+        ) : undefined
+      }
+      hasPanelFilter={filters.customerId !== ""}
+      onClearPanelFilters={() => filters.setCustomerId("")}
       summaryItems={[
         {
           label: L.list.statusFilter,

@@ -89,7 +89,7 @@ export function VariantOverview({
           "—"
         )}
       </Row>
-      <Row label="Biến thể mặc định">{variant.defaultVariant ? "Có" : "Không"}</Row>
+      <Row label="Quy cách mặc định">{variant.defaultVariant ? "Có" : "Không"}</Row>
       <Row label={UI_LABELS.product.variants.rotatable}>{variant.rotatable ? "Có" : "Không"}</Row>
       {/* Docs 01 §4.9: ngừng theo sản phẩm (tự về khi sản phẩm xuất bản lại) hay ngừng riêng */}
       {variant.status === VARIANT_STATUS.UNPUBLISHED && variant.unpublishedCause && (

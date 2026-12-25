@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 
 import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL, CUSTOMER_PERMISSIONS } from "@/constants";
@@ -18,11 +19,14 @@ export function CustomerName({
   name,
   code,
   link = true,
+  className = "text-ink-primary",
 }: {
   id: string;
   name?: string | null;
   code?: string | null;
   link?: boolean;
+  /** Màu chữ; dòng phụ dưới tiêu đề trang dùng màu của dòng đó. */
+  className?: string;
 }) {
   const canRead = useCan(CUSTOMER_PERMISSIONS.read);
   const ref = useCustomerRef(id, canRead && !name);
@@ -30,14 +34,14 @@ export function CustomerName({
   const title = code && code !== label ? code : undefined;
   if (!link || !canRead)
     return (
-      <span className="text-ink-secondary" title={title}>
+      <span className={className} title={title}>
         {label}
       </span>
     );
   return (
     <Link
       href={ADMIN_ROUTES.customers.detail(id)}
-      className="text-ink-primary hover:underline"
+      className={cn(className, "hover:underline")}
       title={ref.data?.email ?? title}
       onClick={(event) => event.stopPropagation()}
     >

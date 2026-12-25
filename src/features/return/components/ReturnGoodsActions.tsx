@@ -44,7 +44,12 @@ export function ReturnGoodsActions({
     <>
       <div className="flex flex-wrap gap-2">
         {actions.includes("goodsComplete") && (
-          <Button size="sm" onClick={() => setOpen("goodsComplete")}>
+          <Button
+            size="sm"
+            // Còn lập được phiếu nhập thì đó là việc kế tiếp — chốt nhận đủ là nút viền
+            variant={actions.includes("createReceipt") ? "outline" : "default"}
+            onClick={() => setOpen("goodsComplete")}
+          >
             <PackageCheck className="size-3.5" /> {A.goodsComplete}
           </Button>
         )}

@@ -12,6 +12,7 @@ import {
   WORKSPACE_PATHS,
 } from "@/constants";
 import { useWorkspaceHref } from "@/lib/workspace";
+import { isConfirmableLine } from "@/features/fulfillment/pick-line-lifecycle";
 import {
   awaitingPutBackCount,
   needsLinePlanning,
@@ -99,6 +100,7 @@ export function PickLinesSection({
         ? shortLineCount(lines)
         : 0;
     const { picked, total } = pickProgress(lines);
+    const skuCount = new Set(lines.map((line) => line.sku)).size;
     return (
       <div className="space-y-3">
         {awaiting > 0 && (
@@ -116,17 +118,12 @@ export function PickLinesSection({
             {null}
           </Alert>
         )}
-        <div className="flex items-center gap-3">
-          <span className="text-ink-primary text-[0.8125rem] font-medium tabular-nums">
+        {/* Đầu trang đã có tiến độ của từng SKU: tổng số thùng chỉ thêm khi phiếu có nhiều SKU và chưa lấy đủ */}
+        {picked < total && skuCount > 1 && (
+          <p className="text-ink-primary text-[0.8125rem] font-medium tabular-nums">
             {L.progress(picked, total)}
-          </span>
-          <progress
-            value={picked}
-            max={total}
-            aria-label={L.progress(picked, total)}
-            className="accent-positive h-1.5 flex-1"
-          />
-        </div>
+          </p>
+        )}
         <PickLinesTable lines={lines} {...table} />
         {footer}
       </div>
@@ -137,7 +134,8 @@ export function PickLinesSection({
   const cartons = Number.parseInt(cartonsText, 10);
   const validCartons = Number.isInteger(cartons) && cartons >= 1 ? cartons : null;
   const count = table.selectedIds.size;
-  const start = table.canSelect && lines && lines.length > 0 && (
+  // Không còn thùng chờ lấy thì không còn gì để bắt đầu — việc kế tiếp là "Hoàn tất lấy hàng"
+  const start = table.canSelect && !!lines?.some(isConfirmableLine) && (
     <>
       <label className="text-ink-secondary flex items-center gap-2 text-[0.8125rem]">
         {L.cartonsInput}
@@ -169,7 +167,7 @@ export function PickLinesSection({
       bare
       actionsBottom
       title={L.sectionTitle}
-      description={L.sectionDescription}
+      description={start ? L.sectionDescription : undefined}
       actions={start}
     >
       {body()}

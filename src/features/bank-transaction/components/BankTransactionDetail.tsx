@@ -64,14 +64,14 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
         name={`${BANK_TRANSACTION_LABELS.pageTitle} ${formatMoney(t.amount, t.currency)}`}
-        code={t.providerTransactionId ?? undefined}
-        codeLabel="Mã giao dịch SePay"
         status={<BankTransactionStatusDot status={t.status} direction={t.direction} />}
         meta={
-          <>
-            <span>{BANK_TRANSACTION_LABELS.direction.labels[t.direction]}</span>
-            <span>{t.source === "CATCH_UP" ? "Đối soát bù" : "Webhook"}</span>
-          </>
+          <span>
+            {[
+              BANK_TRANSACTION_LABELS.direction.labels[t.direction],
+              BANK_TRANSACTION_LABELS.sources[t.source] ?? t.source,
+            ].join(" · ")}
+          </span>
         }
         actions={<BankTransactionActions transaction={t} actions={actions} />}
       />

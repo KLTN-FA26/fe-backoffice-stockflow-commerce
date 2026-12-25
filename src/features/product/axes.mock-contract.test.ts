@@ -118,7 +118,7 @@ async function discontinue(productId: string) {
 }
 
 describe("tạo sản phẩm (BE PR #116 CreateProductRequest.axes)", () => {
-  it("không trục: một biến thể mặc định Nháp, SKU = mã sản phẩm, tên = tên sản phẩm; chưa có trục", async () => {
+  it("không trục: một quy cách mặc định Nháp, SKU = mã sản phẩm, tên = tên sản phẩm; chưa có trục", async () => {
     const product = await createProduct(await baseInput());
     const variants = await listVariants(product.productId);
     expect(variants).toHaveLength(1);
@@ -136,7 +136,7 @@ describe("tạo sản phẩm (BE PR #116 CreateProductRequest.axes)", () => {
     });
   });
 
-  it("có trục: tạo đủ ma trận, SKU MÃ-GIÁ_TRỊ-… theo thứ tự trục, tổ hợp đầu là biến thể mặc định", async () => {
+  it("có trục: tạo đủ ma trận, SKU MÃ-GIÁ_TRỊ-… theo thứ tự trục, tổ hợp đầu là quy cách mặc định", async () => {
     const a = await dictionary("SELECT", ["X1", "X2"]);
     const b = await dictionary("COLOR", ["R", "G"]);
     const code = `MX-${uid()}`;
@@ -278,7 +278,7 @@ describe("sinh ma trận (BE PR #115)", () => {
     expect(await listVariants(product.productId)).toHaveLength(3);
   });
 
-  it("biến thể mặc định chưa gán nhận tổ hợp đầu tiên và giữ SKU = mã sản phẩm", async () => {
+  it("quy cách mặc định chưa gán nhận tổ hợp đầu tiên và giữ SKU = mã sản phẩm", async () => {
     const a = await dictionary("SELECT", ["X1", "X2"]);
     const product = await createProduct(await baseInput());
     await replaceProductAxes({ productId: product.productId, axes: [axis(a, "X1", "X2")] });
@@ -350,7 +350,7 @@ describe("sinh ma trận (BE PR #115)", () => {
 });
 
 describe("trục của sản phẩm (BE PR #114 PUT /axes)", () => {
-  it("Nháp: thêm / gỡ trục được cho tới khi có biến thể mang tuỳ chọn; sau đó thêm trục → 409 PRODUCT_AXES_LOCKED", async () => {
+  it("Nháp: thêm / gỡ trục được cho tới khi có quy cách mang tuỳ chọn; sau đó thêm trục → 409 PRODUCT_AXES_LOCKED", async () => {
     const a = await dictionary("SELECT", ["X1", "X2"]);
     const b = await dictionary("SELECT", ["R"]);
     const product = await createProduct(await baseInput());
@@ -375,7 +375,7 @@ describe("trục của sản phẩm (BE PR #114 PUT /axes)", () => {
     expect(more.values).toEqual([]);
   });
 
-  it("đã xuất bản: không thêm / gỡ trục (PRODUCT_AXES_LOCKED), thêm giá trị được, gỡ giá trị đang được biến thể dùng → ATTRIBUTE_IN_USE", async () => {
+  it("đã xuất bản: không thêm / gỡ trục (PRODUCT_AXES_LOCKED), thêm giá trị được, gỡ giá trị đang được quy cách dùng → ATTRIBUTE_IN_USE", async () => {
     const a = await dictionary("SELECT", ["X1", "X2", "X3"]);
     const b = await dictionary("SELECT", ["R"]);
     const product = await createProduct(await baseInput([axis(a, "X1", "X2")]));
@@ -613,7 +613,7 @@ describe("thuộc tính mô tả: khai báo ở sản phẩm, giá trị ở quy
     });
   });
 
-  it("thêm biến thể tay vào sản phẩm có trục vẫn dùng tuỳ chọn trong trục (không phải giá trị tuỳ ý)", async () => {
+  it("thêm quy cách tay vào sản phẩm có trục vẫn dùng tuỳ chọn trong trục (không phải giá trị tuỳ ý)", async () => {
     const a = await dictionary("SELECT", ["X1", "X2"]);
     const product = await createProduct(await baseInput([axis(a, "X1")]));
     await replaceProductAxes({ productId: product.productId, axes: [axis(a, "X1", "X2")] });

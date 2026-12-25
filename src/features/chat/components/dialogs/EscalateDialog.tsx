@@ -111,7 +111,7 @@ function EscalateForm({
   );
 }
 
-/** D6: "Chuyển quản lý…" — names the supervisor who will take it (`GET /chat/supervisors`) and says why. */
+/** D6: "Chuyển quản lý" — names the supervisor who will take it (`GET /chat/supervisors`) and says why. */
 export function EscalateDialog({
   conversationId,
   open,

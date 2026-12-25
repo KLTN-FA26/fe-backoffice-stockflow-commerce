@@ -7,6 +7,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { COST_SHEET_LIMITS, MARGIN_OVERRIDE_LABELS as M } from "@/constants/labels-cost-sheet";
 import { ApiError } from "@/lib/api/error";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -110,13 +112,14 @@ export function MarginOverrideDialog({
         )}
         {!keep && <OverrideFields form={form} />}
         <div className="space-y-1">
-          <Label htmlFor="ovr-reason" className="text-ink-secondary text-xs font-medium">
+          <Label htmlFor="ovr-reason" className={FIELD_LABEL_CLASS}>
             {M.reason}
           </Label>
           <Textarea
             id="ovr-reason"
             rows={2}
             maxLength={COST_SHEET_LIMITS.textMax + 1}
+            className={FORM_TEXTAREA_CLASS}
             {...form.register("reason")}
           />
           {form.formState.errors.reason && (

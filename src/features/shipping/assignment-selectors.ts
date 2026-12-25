@@ -5,6 +5,7 @@
  */
 
 import { UI_LABELS } from "@/constants";
+import { formatPhone } from "@/lib/format";
 
 import type { AssignmentValues, DriverCandidate, Load, VehicleCandidate } from "./types";
 
@@ -59,7 +60,7 @@ export function driverOptionsOf(
     drivers.map((driver) => {
       const busy = isBusyElsewhere(driver, loadId);
       const detail = [
-        driver.phone,
+        driver.phone && formatPhone(driver.phone),
         driver.licenseClass ? D.licenseClass(driver.licenseClass) : null,
       ]
         .filter(Boolean)

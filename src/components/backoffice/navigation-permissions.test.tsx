@@ -427,7 +427,7 @@ describe("declared navigation permissions", () => {
     mount();
     const link = await screen.findByRole("link", { name: "Từ điển thuộc tính" });
     expect(link).toHaveAttribute("href", "/admin/attributes");
-    expect(screen.queryByRole("link", { name: "Thuộc tính biến thể" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Thuộc tính quy cách" })).not.toBeInTheDocument();
   });
   it("không có quyền xem trang product-attributes thì ẩn Từ điển thuộc tính", async () => {
     vi.spyOn(api, "get").mockResolvedValue({

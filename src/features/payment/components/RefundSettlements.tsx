@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ADMIN_ROUTES, FEE_BEARER_LABELS } from "@/constants";
 import { PAYMENT_LABELS, SETTLEMENT_KIND_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
@@ -7,11 +9,12 @@ import { SHIPMENT_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
 
-import { CodeLink, InfoRow, MoneyCell } from "./primitives";
+import { InfoRow, MoneyFact } from "./primitives";
 
 import type { OrderRefund } from "../types";
 
 const L = PAYMENT_LABELS.refunds;
+const LINK = "text-accent-text font-medium hover:underline";
 
 type Settlement = NonNullable<OrderRefund["settlements"]>[number];
 
@@ -46,29 +49,29 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
           <dl className="grid grid-cols-[minmax(180px,auto)_1fr] gap-x-4 gap-y-1.5 text-[0.8125rem]">
             {s.shipmentId && canOpenShipment && (
               <InfoRow label={L.shipment}>
-                <CodeLink href={ADMIN_ROUTES.shipments.detail(s.shipmentId)}>
+                <Link href={ADMIN_ROUTES.shipments.detail(s.shipmentId)} className={LINK}>
                   {L.openShipment}
-                </CodeLink>
+                </Link>
               </InfoRow>
             )}
             <InfoRow label={L.collected}>
-              <MoneyCell amount={s.collected} currency={refund.currency} />
+              <MoneyFact amount={s.collected} currency={refund.currency} />
             </InfoRow>
             {s.closed > 0 && (
               <InfoRow label={L.closed}>
-                <MoneyCell amount={s.closed} currency={refund.currency} />
+                <MoneyFact amount={s.closed} currency={refund.currency} />
               </InfoRow>
             )}
             {s.reduced > 0 && (
               <InfoRow label={L.reduced}>
-                <MoneyCell amount={s.reduced} currency={refund.currency} />
+                <MoneyFact amount={s.reduced} currency={refund.currency} />
               </InfoRow>
             )}
             <InfoRow label={L.surplus}>
-              <MoneyCell amount={s.surplus} currency={refund.currency} />
+              <MoneyFact amount={s.surplus} currency={refund.currency} />
             </InfoRow>
             <InfoRow label={L.fee}>
-              <MoneyCell amount={s.fee} currency={refund.currency} />
+              <MoneyFact amount={s.fee} currency={refund.currency} />
               {s.feePercent != null && !companyBears(s) && (
                 <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
               )}
@@ -77,7 +80,7 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
                 Phần đó bằng 0 (giữ % mà chưa thu gì, FB-4) thì không có dòng. */}
             {(s.feeBorneByCompany ?? 0) > 0 && (
               <InfoRow label={FEE_BEARER_LABELS.borneByCompany}>
-                <MoneyCell amount={s.feeBorneByCompany ?? 0} currency={refund.currency} />
+                <MoneyFact amount={s.feeBorneByCompany ?? 0} currency={refund.currency} />
                 {s.feePercent != null && (
                   <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
                 )}
@@ -91,19 +94,19 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
               </InfoRow>
             )}
             <InfoRow label={L.feeCovered}>
-              <MoneyCell amount={s.feeCovered} currency={refund.currency} />
+              <MoneyFact amount={s.feeCovered} currency={refund.currency} />
             </InfoRow>
             <InfoRow label={L.refundable}>
-              <MoneyCell amount={s.refundable} currency={refund.currency} />
+              <MoneyFact amount={s.refundable} currency={refund.currency} />
             </InfoRow>
             {s.feeOwed > 0 && (
               <InfoRow label={L.feeOwed}>
-                <MoneyCell amount={s.feeOwed} currency={refund.currency} />
+                <MoneyFact amount={s.feeOwed} currency={refund.currency} />
                 {s.feeItemId && (
                   <span className="ml-3">
-                    <CodeLink href={PAYMENT_ROUTES.installments.detail(s.feeItemId)}>
+                    <Link href={PAYMENT_ROUTES.installments.detail(s.feeItemId)} className={LINK}>
                       {L.feeItem}
-                    </CodeLink>
+                    </Link>
                   </span>
                 )}
               </InfoRow>
@@ -111,12 +114,12 @@ export function RefundSettlements({ refund }: { refund: OrderRefund }) {
             {/* Audit r3 LM-3: phần phí của các đợt giao đóng cả lô chuyển sang khoản phí của lần đóng (nằm trong "Đã giảm") */}
             {(s.carriedToFee ?? 0) > 0 && (
               <InfoRow label={L.carriedToFee}>
-                <MoneyCell amount={s.carriedToFee ?? 0} currency={refund.currency} />
+                <MoneyFact amount={s.carriedToFee ?? 0} currency={refund.currency} />
                 {s.feeItemId && s.feeOwed <= 0 && (
                   <span className="ml-3">
-                    <CodeLink href={PAYMENT_ROUTES.installments.detail(s.feeItemId)}>
+                    <Link href={PAYMENT_ROUTES.installments.detail(s.feeItemId)} className={LINK}>
                       {L.feeItem}
-                    </CodeLink>
+                    </Link>
                   </span>
                 )}
                 <p className="text-ink-tertiary text-xs">{L.carriedToFeeHint}</p>

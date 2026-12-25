@@ -51,7 +51,7 @@ export function ItemDetailError({
           </div>
         }
       />
-      {error instanceof ApiError && error.traceId && (
+      {!notFound && error instanceof ApiError && error.traceId && (
         <p className="text-ink-tertiary mt-2 text-center text-xs">
           {common.traceId}:{" "}
           <span className="font-[family-name:var(--font-mono)]">{error.traceId}</span>

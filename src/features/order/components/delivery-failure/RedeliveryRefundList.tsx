@@ -68,12 +68,6 @@ function RedeliveryRefundListContent() {
         <OrderLoadError inline error={query.error} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <OrderTableSkeleton />
-      ) : all.length === 0 ? (
-        <EmptyState
-          icon={<Undo2 className="size-8" />}
-          title={L.empty.title}
-          description={L.empty.description}
-        />
       ) : (
         <>
           <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
@@ -82,7 +76,17 @@ function RedeliveryRefundListContent() {
             columns={REDELIVERY_REFUND_COLUMNS}
             data={rows}
             rowKey={(row) => row.caseId}
-            emptyState={<FilteredEmpty description={L.noMatch} onClear={() => void setQ(null)} />}
+            emptyState={
+              all.length > 0 ? (
+                <FilteredEmpty description={L.noMatch} onClear={() => void setQ(null)} />
+              ) : (
+                <EmptyState
+                  icon={<Undo2 className="size-8" />}
+                  title={L.empty.title}
+                  description={L.empty.description}
+                />
+              )
+            }
             caption={q.trim() ? L.filteredCaption(rows.length, all.length) : L.caption(all.length)}
             pageSize={PAGE_SIZE.md}
           />

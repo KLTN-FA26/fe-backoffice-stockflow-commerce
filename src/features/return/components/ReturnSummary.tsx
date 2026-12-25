@@ -14,51 +14,110 @@ import {
 import { RETURN_ROUTES } from "@/constants/returns";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { Card } from "@/components/shared/Card";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
+import {
+  LifecycleSteps,
+  ObjectHeader,
+  ProfileFact,
+  ProfileFrame,
+  rowFillSpans,
+} from "@/components/shared/ObjectPage";
 
+import { returnLifecycle } from "../return-lifecycle-steps";
 import { returnOutcome } from "../selectors";
 
-import { CodeLink, InfoList, InfoRow, Money, ReturnStatusDot, When } from "./primitives";
+import { CodeLink, InfoList, InfoRow, MoneyFact, ReturnStatusDot, When } from "./primitives";
 import { ReturnParcelList } from "./ReturnParcelList";
 
+import type { ReactNode } from "react";
 import type { ReturnRequest } from "../types";
 
 const D = RETURN_LABELS.detail;
 
-/** Thông tin chung của yêu cầu: đơn, khách, lý do, nguồn, mô tả của khách. */
-export function ReturnGeneralCard({ ret }: { ret: ReturnRequest }) {
-  const outcome = returnOutcome(ret);
+/** Đầu trang của yêu cầu (backoffice-erp-ui mục 10): số yêu cầu, trạng thái ngay dưới, thao tác bên phải. */
+export function ReturnHeader({ ret, actions }: { ret: ReturnRequest; actions: ReactNode }) {
   return (
-    <Card className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-ink-primary font-[family-name:var(--font-mono)] text-sm font-semibold">
-          {ret.rmaNumber}
-        </h2>
-        <ReturnStatusDot status={ret.status} />
-      </div>
-      <InfoList>
-        <InfoRow label={D.order}>
-          <CodeLink href={ADMIN_ROUTES.orders.detail(ret.orderId)}>{ret.orderNumber}</CodeLink>
-        </InfoRow>
-        <InfoRow label={D.customer}>
-          {/* #286: tên + mã khách BE kèm sẵn — không cần quyền xem khách để thấy tên */}
-          <CustomerName id={ret.customerId} name={ret.customerName} code={ret.customerCode} />
-        </InfoRow>
-        {/* WF-05 F-20: yêu cầu xử lý xong 0 đồng không bao giờ đọc là "Đã hoàn tiền" */}
-        {outcome && <InfoRow label={D.outcome}>{RETURN_OUTCOME_LABELS[outcome]}</InfoRow>}
-        <InfoRow label={D.reason}>{RETURN_REASON_LABELS[ret.reasonCode]}</InfoRow>
-        <InfoRow label={D.channel}>{RETURN_CHANNEL_LABELS[ret.channel]}</InfoRow>
-        <InfoRow label={D.requestedAt}>
-          <When iso={ret.requestedAt} />
-        </InfoRow>
-        {ret.requestedByName && <InfoRow label={D.requestedBy}>{ret.requestedByName}</InfoRow>}
-        {ret.description && <InfoRow label={D.description}>{ret.description}</InfoRow>}
-        {ret.lateClaimReason && <InfoRow label={D.lateClaim}>{ret.lateClaimReason}</InfoRow>}
-        {ret.cancellationReason && (
-          <InfoRow label={D.cancellationReason}>{ret.cancellationReason}</InfoRow>
-        )}
-      </InfoList>
-    </Card>
+    <ObjectHeader
+      name={ret.rmaNumber}
+      status={<ReturnStatusDot status={ret.status} />}
+      actions={actions}
+    />
   );
+}
+
+/** Khung hồ sơ của yêu cầu: vòng đời, đơn, khách, lý do, nguồn, người gửi; mô tả của khách ở cuối khung. */
+export function ReturnProfile({ ret }: { ret: ReturnRequest }) {
+  const outcome = returnOutcome(ret);
+  const flow = returnLifecycle(ret.status);
+  const facts: [string, ReactNode][] = [
+    [
+      D.order,
+      <CodeLink fact key="order" href={ADMIN_ROUTES.orders.detail(ret.orderId)}>
+        {ret.orderNumber}
+      </CodeLink>,
+    ],
+    // #286: tên + mã khách BE kèm sẵn — không cần quyền xem khách để thấy tên
+    [
+      D.customer,
+      <CustomerName
+        key="customer"
+        id={ret.customerId}
+        name={ret.customerName}
+        code={ret.customerCode}
+      />,
+    ],
+    [D.reason, RETURN_REASON_LABELS[ret.reasonCode]],
+    [D.channel, RETURN_CHANNEL_LABELS[ret.channel]],
+    [D.requestedAt, <When fact key="requested" iso={ret.requestedAt} />],
+    [D.requestedBy, ret.requestedByName],
+    // WF-05 F-20: yêu cầu xử lý xong 0 đồng không bao giờ đọc là "Đã hoàn tiền"
+    [D.outcome, outcome && RETURN_OUTCOME_LABELS[outcome]],
+  ];
+  const shown = facts.filter(([, value]) => value);
+  const spans = rowFillSpans(shown.length);
+  const notes = [
+    [D.description, ret.description],
+    [D.lateClaim, ret.lateClaimReason],
+    [D.cancellationReason, ret.cancellationReason],
+  ].filter(([, value]) => value);
+  return (
+    <ProfileFrame
+      label={D.general}
+      head={
+        flow && (
+          <LifecycleSteps
+            label={D.lifecycle}
+            steps={flow.steps}
+            current={flow.current}
+            endTone={flow.endTone}
+          />
+        )
+      }
+      footer={
+        notes.length > 0 ? (
+          <dl className="space-y-1.5">
+            {notes.map(([label, value]) => (
+              <div key={label} className="flex flex-wrap items-baseline gap-x-2">
+                <dt className={FACT_LABEL_CLASS}>{label}</dt>
+                <dd className={`${FACT_VALUE_CLASS} min-w-0`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : undefined
+      }
+    >
+      {shown.map(([label, value], index) => (
+        <ProfileFact key={label} label={label} span={spans[index]}>
+          {value}
+        </ProfileFact>
+      ))}
+    </ProfileFrame>
+  );
+}
+
+/** Có bước nào đã xảy ra để hiện ở cột phải không (`ReturnProgressCard`). */
+export function hasReturnProgress(ret: ReturnRequest): boolean {
+  return !!ret.review || !!ret.receipt || !!ret.resolution || ret.receiptDraftOpen === true;
 }
 
 /** Các bước đã xảy ra: quyết định của Sale, hàng về kho, hoàn tiền — mỗi phần chỉ hiện khi đã có. */
@@ -66,7 +125,7 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
   const { review, receipt, resolution } = ret;
   // BE-23: phiếu nháp đang đếm — giải thích vì sao chưa chốt nhận đủ / đề xuất / duyệt hoàn tiền được
   const draftOpen = ret.receiptDraftOpen === true;
-  if (!review && !receipt && !resolution && !draftOpen) return null;
+  if (!hasReturnProgress(ret)) return null;
   const outcome = returnOutcome(ret);
   return (
     <Card className="space-y-4 text-[0.8125rem]">
@@ -75,12 +134,12 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
           <h3 className="text-ink-primary font-semibold">{D.review}</h3>
           <InfoList>
             <InfoRow label={D.decidedAt}>
-              <When iso={review.decidedAt} />
+              <When fact iso={review.decidedAt} />
             </InfoRow>
             {review.decidedByName && <InfoRow label={D.decidedBy}>{review.decidedByName}</InfoRow>}
             {review.returnDeadline && ret.status === "AWAITING_RETURN" && (
               <InfoRow label={D.returnDeadline}>
-                <When iso={review.returnDeadline} withTime={false} />
+                <When fact iso={review.returnDeadline} withTime={false} />
               </InfoRow>
             )}
             {review.note && <InfoRow label={D.reviewNote}>{review.note}</InfoRow>}
@@ -95,7 +154,7 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
           <h3 className="text-ink-primary font-semibold">{D.receipt}</h3>
           <InfoList>
             <InfoRow label={D.receivedAt}>
-              <When iso={receipt.receivedAt} />
+              <When fact iso={receipt.receivedAt} />
             </InfoRow>
             {receipt.receivedByName && (
               <InfoRow label={D.receivedBy}>{receipt.receivedByName}</InfoRow>
@@ -107,9 +166,12 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
             </InfoRow>
             {receipt.goodsReceiptId && (
               <InfoRow label={D.receiptLink}>
-                <CodeLink href={RETURN_ROUTES.receipts.detail(receipt.goodsReceiptId)}>
-                  {D.receiptLink}
-                </CodeLink>
+                <Link
+                  href={RETURN_ROUTES.receipts.detail(receipt.goodsReceiptId)}
+                  className="text-accent-text hover:underline"
+                >
+                  {D.openReceipt}
+                </Link>
               </InfoRow>
             )}
           </InfoList>
@@ -122,10 +184,10 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
           <h3 className="text-ink-primary font-semibold">{D.resolution}</h3>
           <InfoList>
             <InfoRow label={D.settlementAmount}>
-              <Money amount={resolution.settlementAmount} currency={ret.currency} />
+              <MoneyFact amount={resolution.settlementAmount} currency={ret.currency} />
             </InfoRow>
             <InfoRow label={D.proposedAt}>
-              <When iso={resolution.proposedAt} />
+              <When fact iso={resolution.proposedAt} />
             </InfoRow>
             {resolution.proposedByName && (
               <InfoRow label={D.proposedBy}>{resolution.proposedByName}</InfoRow>
@@ -142,16 +204,16 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
             {resolution.settledAt && (
               <>
                 <InfoRow label={D.settledAt}>
-                  <When iso={resolution.settledAt} />
+                  <When fact iso={resolution.settledAt} />
                 </InfoRow>
                 {resolution.settledByName && (
                   <InfoRow label={D.settledBy}>{resolution.settledByName}</InfoRow>
                 )}
                 <InfoRow label={D.offsetAmount}>
-                  <Money amount={resolution.offsetAmount} currency={ret.currency} />
+                  <MoneyFact amount={resolution.offsetAmount} currency={ret.currency} />
                 </InfoRow>
                 <InfoRow label={D.refundedAmount}>
-                  <Money amount={resolution.refundedAmount} currency={ret.currency} />
+                  <MoneyFact amount={resolution.refundedAmount} currency={ret.currency} />
                 </InfoRow>
               </>
             )}

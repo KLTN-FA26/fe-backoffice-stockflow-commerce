@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api/error";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
   SelectItem,
@@ -157,6 +157,7 @@ export function TaxRatePeriodDialog({
               inputMode="decimal"
               value={rate}
               onChange={(event) => setRate(event.target.value)}
+              className={FORM_INPUT_CLASS}
             />
           </FormField>
           <FormField id={id("validFrom")} label={C.col.from} required error={errorOf("validFrom")}>
@@ -196,6 +197,7 @@ export function TaxRatePeriodDialog({
               maxLength={500}
               value={note}
               onChange={(event) => setNote(event.target.value)}
+              className={FORM_INPUT_CLASS}
             />
           </FormField>
         </div>

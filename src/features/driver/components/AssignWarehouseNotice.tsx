@@ -23,7 +23,10 @@ export function AssignWarehouseNotice({
     <Alert tone="info" title={title}>
       {text}{" "}
       {canSeeUsers && (
-        <Link href={ADMIN_ROUTES.users.list} className="text-accent-text font-medium underline">
+        <Link
+          href={ADMIN_ROUTES.users.list}
+          className="text-accent-text font-medium hover:underline"
+        >
           {UI_LABELS.driver.form.openUsers}
         </Link>
       )}

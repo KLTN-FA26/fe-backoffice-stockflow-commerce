@@ -6,7 +6,6 @@ import { SETTINGS_TABLE } from "@/constants/settings-table";
 import { ListToolbar } from "./ListToolbar";
 
 interface SettingsTableToolsProps {
-  caption: string;
   options: { value: string; label: string }[];
   selected: string[];
   search?: string;
@@ -18,7 +17,6 @@ interface SettingsTableToolsProps {
 }
 
 export function SettingsTableTools({
-  caption,
   options,
   selected,
   search,
@@ -35,7 +33,7 @@ export function SettingsTableTools({
       controlsIn="summary"
       search={search}
       onSearchChange={onSearch}
-      searchPlaceholder={caption}
+      searchPlaceholder={L.searchInTable}
       columnOptions={options.length >= SETTINGS_TABLE.columnControlsMin ? options : undefined}
       selectedColumns={selected}
       defaultColumns={defaults}

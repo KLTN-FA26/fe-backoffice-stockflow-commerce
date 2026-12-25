@@ -11,6 +11,7 @@ import { formatDate, toLocalIsoDate } from "@/lib/format/date";
 import { formatDeliveryWindow } from "@/lib/format/delivery-window";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { figuresByContractSeq } from "../../installment-split";
 import { dueRuleText } from "../../sales-contract-rules";
@@ -27,7 +28,6 @@ export type ContractInstallmentFigures = OrderInstallmentsSummary["installments"
 type Batch = SalesContract["deliverySchedule"][number];
 type PlanEntry = SalesContract["paymentPlan"][number];
 
-const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
 const T = ORDER_CONTRACT_LABELS.schedule;
 
 function milestoneLabel(value: string): string {
@@ -38,7 +38,7 @@ function milestoneLabel(value: string): string {
 
 function deliveryColumns(money: (amount: number) => string): ColumnDef<Batch>[] {
   return [
-    { key: "seq", header: T.batch, className: `w-16 ${MONO}`, cell: (batch) => batch.seq },
+    { key: "seq", header: T.batch, className: `w-16 ${CELL.number}`, cell: (batch) => batch.seq },
     {
       key: "window",
       header: T.window,
@@ -55,16 +55,15 @@ function deliveryColumns(money: (amount: number) => string): ColumnDef<Batch>[] 
       cell: (batch) =>
         batch.lines.map((line) => (
           <div key={line.orderLineId}>
-            <span className={MONO}>
+            <span className={`${CELL.text} tabular-nums`}>
+              <span className={CELL.sku}>{line.sku ?? "—"}</span>
+              {" · "}
               {CONTRACT_SCHEDULE_LABELS.lineQuantity(
-                line.sku ?? "—",
                 line.cartons,
                 line.units.toLocaleString("vi-VN"),
               )}
             </span>
-            {line.designName && (
-              <span className="text-ink-secondary block text-xs">{line.designName}</span>
-            )}
+            {line.designName && <span className={`${CELL.sub} block`}>{line.designName}</span>}
           </div>
         )),
     },
@@ -72,7 +71,7 @@ function deliveryColumns(money: (amount: number) => string): ColumnDef<Batch>[] 
       key: "value",
       header: T.value,
       align: "right",
-      className: `min-w-36 ${MONO}`,
+      className: `min-w-36 ${CELL.number}`,
       // S06-7: giá trị đợt chỉ gồm hàng nên khác tổng đơn — giải thích bằng (i) ở tiêu đề cột, không thêm chữ trên màn.
       headerFilter: <BatchValueNote />,
       cell: (batch) => money(batch.value),
@@ -92,8 +91,13 @@ function paymentColumns({
   today: string;
 }): ColumnDef<PlanEntry>[] {
   const columns: (ColumnDef<PlanEntry> | false)[] = [
-    { key: "seq", header: T.batch, className: `w-16 ${MONO}`, cell: (entry) => entry.seq },
-    { key: "name", header: T.name, className: "min-w-40", cell: (entry) => entry.name },
+    { key: "seq", header: T.batch, className: `w-16 ${CELL.number}`, cell: (entry) => entry.seq },
+    {
+      key: "name",
+      header: T.name,
+      className: "min-w-40",
+      cell: (entry) => <span className={CELL.name}>{entry.name}</span>,
+    },
     {
       key: "milestone",
       header: T.milestone,
@@ -104,14 +108,14 @@ function paymentColumns({
       key: "percent",
       header: T.percent,
       align: "right",
-      className: MONO,
+      className: CELL.number,
       cell: (entry) => (entry.percent != null ? `${entry.percent}%` : "—"),
     },
     {
       key: "amount",
       header: T.amount,
       align: "right",
-      className: `min-w-36 ${MONO}`,
+      className: `min-w-36 ${CELL.number}`,
       cell: (entry) => money(entry.amount),
     },
     {
@@ -133,9 +137,9 @@ function paymentColumns({
         return (
           <>
             {due.dueDate ? (
-              <span className={MONO}>{formatDate(due.dueDate)}</span>
+              <span className={CELL.date}>{formatDate(due.dueDate)}</span>
             ) : (
-              <span className="text-ink-secondary">{dueRuleText(entry)}</span>
+              <span className={CELL.text}>{dueRuleText(entry)}</span>
             )}
             {due.daysOverdue > 0 && (
               <span className="text-danger block text-xs font-medium">
@@ -150,14 +154,14 @@ function paymentColumns({
       key: "paid",
       header: T.paid,
       align: "right",
-      className: `min-w-36 ${MONO}`,
+      className: `min-w-36 ${CELL.number}`,
       cell: (entry) => {
         const installment = bySeq.get(entry.seq);
         if (!installment) return "—";
         return (
           <>
             {money(installment.paidAmount)}
-            <span className="text-ink-secondary block text-xs">
+            <span className="text-ink-secondary block text-xs font-normal">
               {T.remaining}{" "}
               {money(
                 installment.outstanding ?? Math.max(0, installment.amount - installment.paidAmount),
@@ -171,7 +175,7 @@ function paymentColumns({
       key: "deliveryBatch",
       header: T.deliveryBatch,
       align: "right",
-      className: MONO,
+      className: CELL.number,
       cell: (entry) => entry.deliveryBatchSeq ?? "—",
     },
   ];

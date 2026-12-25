@@ -4,12 +4,11 @@ import { DELIVERY_FAILURE_LABELS } from "@/constants";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+import { ListFilterColumn, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { DELIVERY_FAILURE_COLUMN_LABELS, DELIVERY_FAILURE_COLUMNS } from "./columns";
 import {
   FILTER_LABELS,
-  MINE_OPTIONS,
   OVERDUE_OPTIONS,
   STATUS_OPTIONS,
   reasonLabel,
@@ -22,9 +21,8 @@ import type { CaseStatus, DeliveryFailureFilters } from "./useDeliveryFailureFil
 const L = DELIVERY_FAILURE_LABELS;
 
 /**
- * Toolbar kiểu Vercel (backoffice-erp-ui A2–A4): ô tìm; trạng thái (≤ 4 giá trị) chọn nhanh trên thanh; "Bộ lọc" gồm
- * "Quá hạn trả lời" và "Phạm vi" (Khách tôi phụ trách) — lọc hai trạng thái không đặt công tắc / ô tick rời trên thanh
- * (data-table-mode-a §2); "Quá hạn" cũng lọc được trên header cột Hạn trả lời. Chỉ chip của nhóm đang bật.
+ * Toolbar kiểu Vercel (backoffice-erp-ui A2–A4): ô tìm; "Bộ lọc" gồm "Quá hạn" và trạng thái; "Khách của tôi" là công
+ * tắc trên thanh như danh sách báo giá; "Quá hạn" cũng lọc được trên header cột Hạn trả lời. Chỉ chip của nhóm đang bật.
  */
 export function DeliveryFailureToolbar({
   filters,
@@ -33,21 +31,6 @@ export function DeliveryFailureToolbar({
   filters: DeliveryFailureFilters;
   columns: ColumnVisibility<DeliveryFailureColumn>;
 }) {
-  const toggleColumn = (
-    title: string,
-    options: { value: string; label: string }[],
-    checked: boolean,
-    onChange: (next: boolean) => void,
-  ) => (
-    <ListFilterColumn
-      title={title}
-      searchPlaceholder={L.list.overdueSearch}
-      emptyText={L.list.optionEmpty}
-      options={options}
-      isChecked={() => checked}
-      onSelect={() => onChange(!checked)}
-    />
-  );
   return (
     <ListToolbar<CaseStatus, never, DeliveryFailureColumn>
       {...columnToolbarProps(columns, DELIVERY_FAILURE_COLUMN_LABELS, DELIVERY_FAILURE_COLUMNS)}
@@ -61,22 +44,25 @@ export function DeliveryFailureToolbar({
       onToggleStatus={(value) => filters.setStatus(filters.status === value ? null : value)}
       onClearStatuses={() => filters.setStatus(null)}
       hasStatusFilter={filters.status !== null}
-      filterPanel={
-        <>
-          {toggleColumn(L.list.overdueChip, OVERDUE_OPTIONS, filters.overdue, filters.setOverdue)}
-          {toggleColumn(
-            L.list.scopeTitle,
-            MINE_OPTIONS,
-            filters.responsibleToMe,
-            filters.setResponsibleToMe,
-          )}
-        </>
+      tools={
+        <ToolbarSwitch
+          label={RESPONSIBLE_TO_ME_LABELS.label}
+          checked={filters.responsibleToMe}
+          onCheckedChange={filters.setResponsibleToMe}
+        />
       }
-      hasPanelFilter={filters.overdue || filters.responsibleToMeChanged}
-      onClearPanelFilters={() => {
-        filters.setOverdue(false);
-        filters.resetResponsibleToMe();
-      }}
+      filterPanel={
+        <ListFilterColumn
+          title={L.list.overdueChip}
+          searchPlaceholder={L.list.overdueSearch}
+          emptyText={L.list.optionEmpty}
+          options={OVERDUE_OPTIONS}
+          isChecked={() => filters.overdue}
+          onSelect={() => filters.setOverdue(!filters.overdue)}
+        />
+      }
+      hasPanelFilter={filters.overdue}
+      onClearPanelFilters={() => filters.setOverdue(false)}
       // Chỉ chip của nhóm đang bật (data-table-mode-a §3) — thanh kiểu Vercel vẽ mọi item truyền vào
       summaryItems={[
         {

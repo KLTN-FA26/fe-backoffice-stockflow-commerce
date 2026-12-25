@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 
+import { EmailText } from "@/components/shared/EmailText";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 import { ADMIN_ROUTES, IDENTITY_PERMISSIONS } from "@/constants";
@@ -21,6 +23,7 @@ import { ProfileCard } from "./detail/ProfileCard";
 import { RolesCard } from "./detail/RolesCard";
 import { StatusHistoryCard } from "./detail/StatusHistoryCard";
 import { WarehousesCard } from "./detail/WarehousesCard";
+import { UserStatusBadge } from "./UserStatusBadge";
 
 /** Chi tiết + chỉnh sửa một tài khoản. Cổng route (`usersRead`) nằm ở `app/admin/users/[id]/page.tsx`. */
 export function UserDetailPage({ id }: { id: string }) {
@@ -62,7 +65,16 @@ export function UserDetailPage({ id }: { id: string }) {
 
   return (
     <div className="surface-soft surface-compact">
-      <h1 className="sr-only">{label}</h1>
+      <ObjectHeader
+        name={label}
+        status={<UserStatusBadge status={user.status} />}
+        meta={
+          <>
+            {label !== user.username && <span>{user.username}</span>}
+            <EmailText email={user.email} />
+          </>
+        }
+      />
       {isSelf && (
         <p role="status" className="text-ink-secondary mb-4 text-[0.8125rem]">
           {USER_UI.selfNotice}
@@ -70,7 +82,7 @@ export function UserDetailPage({ id }: { id: string }) {
       )}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="space-y-4 xl:col-span-2">
-          <ProfileCard user={user} canEdit={canEdit} title={label} />
+          <ProfileCard user={user} canEdit={canEdit} />
         </div>
         <RolesCard user={user} canEdit={canEdit} roles={refs.canReadRoles ? refs.roles : null} />
         <WarehousesCard

@@ -261,7 +261,7 @@ export function VariantMediaGallery({
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
         title="Xoá ảnh?"
-        description={`Ảnh ${deleting?.originalName ?? ""} sẽ bị xoá khỏi biến thể và không khôi phục được.`}
+        description={`Ảnh ${deleting?.originalName ?? ""} sẽ bị xoá khỏi quy cách và không khôi phục được.`}
         confirmLabel="Xoá ảnh"
         loading={remove.isPending}
         onConfirm={() => {
@@ -287,7 +287,7 @@ function Thumb({
   media: VariantMedia;
 }) {
   const url = useMediaViewUrl(productId, variantId, media, THUMB_EDGE);
-  const alt = media.altText || media.originalName || "Ảnh biến thể";
+  const alt = media.altText || media.originalName || "Ảnh quy cách";
   return (
     <span className="border-border-default bg-bg-subtle flex aspect-square items-center justify-center overflow-hidden rounded-[var(--r-sm)] border">
       {url.data ? (
@@ -312,7 +312,7 @@ function Badge({
 }) {
   const cls = {
     accent: "bg-accent text-ink-inverse",
-    positive: "bg-positive text-white",
+    positive: "bg-positive-ink text-ink-inverse",
     muted: "bg-bg-surface/90 text-ink-secondary border-border-default border",
   }[tone];
   return (
@@ -383,10 +383,9 @@ function MediaPeople({ media }: { media: VariantMedia }) {
   const publisher = media.publishedByName;
   if (!uploader && !(media.published && publisher)) return null;
   return (
-    <p className="text-ink-tertiary truncate text-[0.6875rem]">
-      {uploader && N.mediaUploadedBy(uploader)}
-      {uploader && media.published && publisher && " · "}
-      {media.published && publisher && N.mediaPublishedBy(publisher)}
-    </p>
+    <div className="text-ink-tertiary text-[0.6875rem] break-words">
+      {uploader && <p>{N.mediaUploadedBy(uploader)}</p>}
+      {media.published && publisher && <p>{N.mediaPublishedBy(publisher)}</p>}
+    </div>
   );
 }

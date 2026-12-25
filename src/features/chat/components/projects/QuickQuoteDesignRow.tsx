@@ -7,6 +7,8 @@ import { CHAT_PROJECT_LABELS as L } from "@/constants/chat-projects";
 
 import { safeHttpUrl } from "@/lib/api/signed-url";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 
 import type { UseFormRegisterReturn } from "react-hook-form";
@@ -40,7 +42,7 @@ export function QuickQuoteDesignRow({
         <span className="text-ink-tertiary truncate font-mono text-xs">{design.customerSku}</span>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <label htmlFor={inputId} className="text-ink-secondary text-xs">
+        <label htmlFor={inputId} className={FIELD_LABEL_CLASS}>
           {L.cartons}
         </label>
         <Input
@@ -51,7 +53,7 @@ export function QuickQuoteDesignRow({
           inputMode="numeric"
           placeholder="0"
           aria-label={`${L.cartons} · ${design.name}`}
-          className="w-28 text-right tabular-nums"
+          className={`${FORM_INPUT_CLASS} w-28 text-right tabular-nums`}
           {...field}
         />
       </div>

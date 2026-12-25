@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { TextField } from "@/components/shared/TextField";
@@ -15,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 import { identityErrorMessage, identityFieldErrors } from "@/lib/api/identity-errors";
+import { roleName } from "@/lib/references/role-options";
 
 import { ROLE_ADMIN } from "../role-admin-constants";
 import { useCreateRole } from "../role-mutations";
@@ -80,7 +82,7 @@ function CreateForm({
         />
         <RoleFormFields />
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="role-copy" className="text-ink-secondary text-xs font-medium">
+          <Label htmlFor="role-copy" className={FIELD_LABEL_CLASS}>
             Sao chép quyền từ
           </Label>
           <Controller
@@ -98,7 +100,7 @@ function CreateForm({
                   <SelectItem value={NONE}>{ROLE_ADMIN.copyNone}</SelectItem>
                   {roles.map((role) => (
                     <SelectItem key={role.code} value={role.code}>
-                      {role.name}
+                      {roleName(role)}
                     </SelectItem>
                   ))}
                 </TitledSelectContent>

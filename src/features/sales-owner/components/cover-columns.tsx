@@ -45,22 +45,22 @@ export function coverColumns({
       cell: (c) => c.coverUserName ?? "—",
     },
     {
-      key: "period",
-      header: "Thời gian",
-      className: "whitespace-nowrap",
-      cell: (c) => (
-        <span className={CELL.date}>
-          {formatDate(c.from)} – {formatDate(c.to)}
-        </span>
-      ),
-    },
-    {
       key: "state",
       header: "Trạng thái",
       cell: (c) => {
         const state = coverState(c, today);
         return <ToneDot tone={TONE[state]} label={COVER_STATE_LABELS[state]} />;
       },
+    },
+    {
+      key: "period",
+      header: "Từ ngày – đến ngày",
+      className: "whitespace-nowrap",
+      cell: (c) => (
+        <span className={CELL.date}>
+          {formatDate(c.from)} – {formatDate(c.to)}
+        </span>
+      ),
     },
     {
       key: "reason",
@@ -74,7 +74,7 @@ export function coverColumns({
         label: `Thao tác — lịch của ${c.userName ?? c.userId}`,
         actions: [
           {
-            label: "Huỷ lịch…",
+            label: "Huỷ lịch",
             icon: CalendarX2,
             danger: true,
             disabled: !allowed,

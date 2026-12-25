@@ -43,7 +43,7 @@ function renderShipment(
 }
 
 describe("ShipmentScreen — chi tiết lô giao", () => {
-  it("hiện đơn (liên kết), kho, kiện, lịch sử với người ghi nhận; không mã vận đơn", async () => {
+  it("hiện đơn (liên kết), kho, thùng, lịch sử với người ghi nhận; không mã vận đơn", async () => {
     renderShipment(
       ACTORS.warehouseStaff,
       shipment({
@@ -86,7 +86,7 @@ describe("ShipmentScreen — chi tiết lô giao", () => {
     expect(screen.queryByRole("link", { name: /LOAD-/ })).not.toBeInTheDocument();
   });
 
-  it("kiện chỉ hiện mã + trạng thái + cân nặng: không còn nhãn 'Cần in lại nhãn' hay chữ thu hộ", async () => {
+  it("thùng chỉ hiện mã + trạng thái + cân nặng: không còn nhãn 'Cần in lại nhãn' hay chữ thu hộ", async () => {
     renderShipment(ACTORS.warehouseStaff, shipment());
     await screen.findByText("PKG-SO-1-1");
     expect(screen.queryByText(/in lại nhãn/i)).not.toBeInTheDocument();
@@ -228,12 +228,12 @@ describe("ShipmentScreen — object page (UI audit WF04, C2)", () => {
     expect(await screen.findByText("HCM · Kho TP.HCM")).toBeInTheDocument();
   });
 
-  it("mục 33–35: bảng kiện đặt thẳng (không viền ngoài), không cột 'Trạng thái kiện', lịch sử là dòng 'Lịch sử (n)' đóng mặc định", async () => {
+  it("mục 33–35: bảng thùng đặt thẳng (không viền ngoài), không cột 'Trạng thái thùng', lịch sử là dòng 'Lịch sử (n)' đóng mặc định", async () => {
     const user = userEvent.setup();
     renderShipment(ACTORS.warehouseStaff, delivered());
     await screen.findByText("PKG-SO-1-1");
     const table = screen.getByRole("table");
-    expect(within(table).queryByRole("columnheader", { name: "Trạng thái kiện" })).toBeNull();
+    expect(within(table).queryByRole("columnheader", { name: "Trạng thái thùng" })).toBeNull();
     expect(within(table).getByRole("columnheader", { name: L.parcelCode })).toBeInTheDocument();
     // Mục của bảng không phải thẻ có khung (DetailSection bare)
     const section = screen.getByRole("region", { name: `${L.packages} (2)` });

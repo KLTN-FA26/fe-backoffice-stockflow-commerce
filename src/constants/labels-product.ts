@@ -28,7 +28,7 @@ export const PRODUCT_LIFECYCLE_LABELS = {
   unpublishDialog: {
     title: "Ngừng xuất bản sản phẩm?",
     description: (name: string) =>
-      `${name} sẽ ẩn khỏi sàn; mọi quy cách đang xuất bản ngừng theo (do sản phẩm). Không nhận thiết kế, báo giá hay đơn mới qua SKU riêng của sản phẩm; đơn đang chạy vẫn đi tiếp. Xuất bản lại thì các quy cách đó tự về.`,
+      `${name} ẩn khỏi sàn, không nhận thiết kế, báo giá hay đơn mới. Đơn đang chạy vẫn đi tiếp, có thể xuất bản lại sau.`,
     reasonLabel: "Lý do ngừng xuất bản",
     confirm: "Ngừng xuất bản",
   },
@@ -47,7 +47,7 @@ export const PRODUCT_LIFECYCLE_LABELS = {
     cause: { PRODUCT: "Do sản phẩm", OWN: "Tự thân" },
     unpublishTitle: "Ngừng xuất bản quy cách?",
     unpublishDescription: (sku: string) =>
-      `${sku} ẩn khỏi sàn: không thiết kế mới, không sinh SKU riêng; SKU riêng vẽ trên quy cách này không báo giá / đặt đơn mới cho tới khi xuất bản lại. Đơn đang chạy vẫn đi tiếp.`,
+      `${sku} ẩn khỏi sàn, không nhận thiết kế, báo giá hay đơn mới. Đơn đang chạy vẫn đi tiếp, có thể xuất bản lại sau.`,
     obsoleteTitle: "Ngừng dùng quy cách?",
     obsoleteDescription: (sku: string) =>
       `${sku} sẽ không bán và không nhận ảnh mới nữa. Không hoàn tác được.`,
@@ -58,7 +58,7 @@ export const PRODUCT_LIFECYCLE_LABELS = {
 export const PRODUCT_UI_LABELS = {
   pageTitle: "Sản phẩm",
   // Ô chọn thương hiệu: giá trị hiện tại đã ngưng dùng (vẫn giữ, không mời chọn cái khác)
-  inactiveOption: " (đã ngưng)",
+  inactiveOption: " (đã ngừng)",
   // Trang chi tiết tải lỗi — chỉ 404 mới là "không tìm thấy" (api-conventions §8)
   notFound: {
     title: "Không tìm thấy sản phẩm",
@@ -142,7 +142,7 @@ export const PRODUCT_UI_LABELS = {
   create: {
     confirmTitle: (count: number) => `Tạo sản phẩm và ${count} SKU?`,
     confirmDescription: (count: number) =>
-      `Hệ thống tạo sản phẩm, trục và ${count} biến thể Nháp trong cùng một lần; biến thể đầu tiên là biến thể mặc định. Bị từ chối thì không có gì được tạo.`,
+      `Tạo sản phẩm cùng ${count} SKU ở trạng thái Nháp. SKU đầu tiên là mặc định.`,
     confirm: "Tạo sản phẩm",
   },
   // Wizard tạo / sửa sản phẩm — cùng bố cục wizard PO / NCC (stepper, thanh dưới, bước rà soát)
@@ -152,6 +152,11 @@ export const PRODUCT_UI_LABELS = {
     create: "Tạo bản nháp",
     save: "Lưu thay đổi",
     saving: "Đang lưu...",
+    cancel: "Huỷ",
+    leaveTitle: "Bỏ thông tin đang nhập?",
+    leaveDescription: "Các thay đổi chưa lưu sẽ bị mất.",
+    leave: "Bỏ thay đổi",
+    stay: "Ở lại",
     stepIssuesTitle: "Cần xử lý trước khi tiếp tục",
     // Ô của bước rà soát chưa có trong `edit.fields` (mã bất biến khi sửa nên không ở đó)
     fields: {
@@ -163,18 +168,18 @@ export const PRODUCT_UI_LABELS = {
   // `title` trên nút bị vô hiệu (trình duyệt không hiện). Luật: BE `ProductAttributeSet.replaceAxes`.
   axes: {
     description:
-      "Mỗi trục là một thuộc tính (màu, cỡ…) và các giá trị sản phẩm có. Thứ tự trục là thứ tự trong tên và SKU của biến thể.",
+      "Mỗi trục là một thuộc tính như màu, cỡ cùng các giá trị sản phẩm có. Thứ tự trục là thứ tự trong tên và SKU.",
     // `requireDraft` → 409 PRODUCT_AXES_LOCKED
     lockNotDraft:
       "Bộ trục đã khoá vì sản phẩm không còn ở trạng thái Nháp: không thêm, gỡ trục được — chỉ thêm được giá trị mới cho trục hiện có.",
     // `valueIdsUsedByVariants` không rỗng → 409 PRODUCT_AXES_LOCKED khi thêm trục
     lockOptionUsed:
-      "Không thêm trục mới được vì đã có biến thể dùng giá trị của trục — trục mới sẽ làm các biến thể đó thiếu giá trị. Vẫn gỡ được trục chưa có biến thể dùng và thêm giá trị mới cho trục hiện có.",
+      "Không thêm trục mới được vì đã có quy cách dùng giá trị của trục — trục mới sẽ làm các quy cách đó thiếu giá trị. Vẫn gỡ được trục chưa có quy cách dùng và thêm giá trị mới cho trục hiện có.",
     // Gỡ trục / bỏ giá trị đang có biến thể mang → 409 ATTRIBUTE_IN_USE
     axisInUse:
-      "Có biến thể đang dùng giá trị của trục này — không gỡ được trục và không bỏ chọn được các giá trị đó.",
+      "Có quy cách đang dùng giá trị của trục này — không gỡ được trục và không bỏ chọn được các giá trị đó.",
     noCandidates:
-      "Không còn thuộc tính kiểu Chọn một / Màu sắc nào để thêm làm trục — đã dùng hết, đã ngưng dùng, hoặc đang là thuộc tính mô tả của sản phẩm.",
+      "Không còn thuộc tính kiểu Chọn một / Màu sắc nào để thêm làm trục — đã dùng hết, đã ngừng dùng, hoặc đang là thuộc tính mô tả của sản phẩm.",
     manageAttributes: "Tạo hoặc bật lại thuộc tính ở trang Thuộc tính (mở tab mới)",
   },
   // Mục Biến thể — nút trên dòng tiêu đề mục
@@ -182,18 +187,18 @@ export const PRODUCT_UI_LABELS = {
     /** Trang chi tiết một biến thể (`/products/<id>/variants/<variantId>`). */
     detail: {
       general: "Thông tin chung",
-      description: "Mô tả biến thể",
+      description: "Mô tả quy cách",
       descriptiveValues: "Thông số mô tả",
       media: "Hình ảnh",
       productLink: (code: string) => `Sản phẩm ${code}`,
-      notFoundTitle: "Không tìm thấy biến thể",
-      notFoundDescription: "Biến thể này không còn thuộc sản phẩm hoặc đã bị xoá.",
+      notFoundTitle: "Không tìm thấy quy cách",
+      notFoundDescription: "Quy cách này không còn thuộc sản phẩm hoặc đã bị xoá.",
       backToProduct: "Về trang sản phẩm",
     },
-    generate: "Sinh tổ hợp biến thể",
-    add: "Thêm biến thể",
+    generate: "Sinh tổ hợp quy cách",
+    add: "Thêm quy cách",
     // Panel biến thể khi sản phẩm không nhận thay đổi (BE `Product.acceptsChanges` / requireChangeable)
-    lockedHint: "Sản phẩm đã ngừng kinh doanh nên không sửa được biến thể và ảnh.",
+    lockedHint: "Sản phẩm đã ngừng kinh doanh nên không sửa được quy cách và ảnh.",
     // Link ở panel biến thể tới trang cấu hình in (chỉ sản phẩm tuỳ chỉnh)
     printConfigLink: "Cấu hình in",
     // SKU riêng của khách (docs 01 §1, §4.8): sinh khi thiết kế được duyệt, không phải quy cách

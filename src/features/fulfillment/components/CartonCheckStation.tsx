@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   FULFILLMENT_PACKAGE_PERMISSIONS,
   FULFILLMENT_PICK_PERMISSIONS,
@@ -7,7 +9,7 @@ import {
   UI_LABELS,
   WORKSPACE_PATHS,
 } from "@/constants";
-import { PACK_SHIPMENT_STATUS } from "@/constants/statuses";
+import { PACK_SHIPMENT_STATUS, PACK_STATUS } from "@/constants/statuses";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { cartonCheckAccess } from "@/features/fulfillment/carton-check-lifecycle";
@@ -24,6 +26,7 @@ import { CartonLinesSection } from "./carton-check/CartonLinesSection";
 import { CartonTryScanCard } from "./carton-check/CartonTryScanCard";
 import { CartonsSection } from "./carton-check/CartonsSection";
 import { ShipmentsSection } from "./carton-check/ShipmentsSection";
+import { TryScanToggle } from "./carton-check/TryScanToggle";
 import { useLabelPrint } from "./carton-check/useLabelPrint";
 import { FulfillmentLoadError } from "./FulfillmentLoadError";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
@@ -111,6 +114,10 @@ function CartonCheckStationReady({
 }) {
   const labelPrint = useLabelPrint(session);
   const access = cartonCheckAccess(session, actor);
+  // Kiểm xong thì ô "Thử quét" thu thành một nút cạnh bảng thùng, để bảng rộng hết trang
+  const checked = session.status === PACK_STATUS.COMPLETED;
+  const [scanOpen, setScanOpen] = useState(false);
+  const showTryScan = access.canTryScan && (!checked || scanOpen);
   // Chưa lấy hàng xong thì chưa bắt đầu được (BE `PACKING_NOT_READY`) — chỉ biết khi đọc được task
   const waitingPick = access.canStart && !!task && task.pickStatus !== PICK_STATUS.PICKED;
 
@@ -146,7 +153,7 @@ function CartonCheckStationReady({
         )}
         <div
           className={
-            access.canTryScan
+            showTryScan
               ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]"
               : "grid grid-cols-1 gap-5"
           }
@@ -159,6 +166,12 @@ function CartonCheckStationReady({
               access={access}
               labelPrint={labelPrint}
               lpnLabelSlot={lpnLabelSlot}
+              actions={
+                access.canTryScan &&
+                checked && (
+                  <TryScanToggle open={scanOpen} onToggle={() => setScanOpen((open) => !open)} />
+                )
+              }
             />
             <ShipmentsSection session={session} />
             {/* WF-04 #8: còn lô chờ xuất chưa vào kế hoạch → nút lập kế hoạch xếp xe luôn có ở đây (chỗ ghép lọc lô chưa vào kế hoạch) */}
@@ -171,8 +184,8 @@ function CartonCheckStationReady({
               })}
           </div>
           {/* Cột phải chỉ còn ô Thử quét (dính khi cuộn); nút in và "Đã kiểm thùng" đã lên góc phải trên, cùng hàng số đơn
-              (anh chốt 05/12/2026). Màn hẹp (một cột) lên đầu (S01-12) */}
-          {access.canTryScan && (
+              (anh chốt 05/12/2026). Kiểm xong thì chỉ hiện khi bấm nút "Thử quét". Màn hẹp (một cột) lên đầu (S01-12) */}
+          {showTryScan && (
             <div className="order-first xl:sticky xl:top-0 xl:order-none xl:self-start">
               <CartonTryScanCard session={session} />
             </div>

@@ -101,10 +101,10 @@ describe("ScanInput", () => {
         id="scan"
         label="Quét mã"
         onScan={vi.fn()}
-        feedback={{ tone: "danger", message: "Kiện không thuộc chuyến" }}
+        feedback={{ tone: "danger", message: "Thùng không thuộc chuyến" }}
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("Kiện không thuộc chuyến");
+    expect(screen.getByRole("alert")).toHaveTextContent("Thùng không thuộc chuyến");
   });
 
   it("có submitLabel: gõ tay mã rồi bấm nút = như Enter; ô và nút đều cao 48px (R10)", async () => {

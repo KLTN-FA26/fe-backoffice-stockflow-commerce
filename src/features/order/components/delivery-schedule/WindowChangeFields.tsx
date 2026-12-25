@@ -9,6 +9,7 @@ import {
   WINDOW_CHANGE_REASON_LABELS,
 } from "@/constants";
 import { DatePicker } from "@/components/shared/DatePicker";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -17,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { FormFieldError, RequiredMark } from "../FormFieldError";
@@ -24,7 +26,7 @@ import { FormFieldError, RequiredMark } from "../FormFieldError";
 import type { Control, FieldErrors, UseFormRegister } from "react-hook-form";
 import type { WindowChangeFormInput, WindowChangeValues } from "../../delivery-window-schemas";
 
-const LABEL = "text-ink-secondary text-xs font-medium";
+const LABEL = FIELD_LABEL_CLASS;
 
 interface WindowChangeFieldsProps {
   control: Control<WindowChangeFormInput, unknown, WindowChangeValues>;
@@ -53,7 +55,9 @@ export function WindowChangeFields({
     <>
       <div className="grid gap-1.5 sm:max-w-[13rem]">
         <Label htmlFor={id("start")} className={LABEL}>
-          {L.deadlineLabel} <RequiredMark />
+          <span>
+            {L.deadlineLabel} <RequiredMark />
+          </span>
         </Label>
         <Controller
           control={control}
@@ -76,7 +80,9 @@ export function WindowChangeFields({
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor={id("reason")} className={LABEL}>
-          {L.reasonLabel} <RequiredMark />
+          <span>
+            {L.reasonLabel} <RequiredMark />
+          </span>
         </Label>
         <Controller
           control={control}
@@ -87,7 +93,7 @@ export function WindowChangeFields({
                 id={id("reason")}
                 aria-required="true"
                 aria-invalid={errors.reasonCode ? true : undefined}
-                className="w-full"
+                className={FORM_SELECT_CLASS}
               >
                 <SelectValue placeholder={L.reasonPlaceholder} />
               </SelectTrigger>
@@ -105,7 +111,9 @@ export function WindowChangeFields({
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor={id("note")} className={LABEL}>
-          {L.noteLabel} <RequiredMark />
+          <span>
+            {L.noteLabel} <RequiredMark />
+          </span>
         </Label>
         <Textarea
           id={id("note")}
@@ -115,6 +123,7 @@ export function WindowChangeFields({
           aria-required="true"
           aria-invalid={errors.note ? true : undefined}
           aria-describedby={errors.note ? id("note-error") : undefined}
+          className={FORM_TEXTAREA_CLASS}
           {...register("note")}
         />
         <FormFieldError id={id("note-error")} message={errors.note?.message} />

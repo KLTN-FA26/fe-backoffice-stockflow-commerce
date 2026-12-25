@@ -5,6 +5,7 @@ import { Link2 } from "lucide-react";
 
 import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { formatDate } from "@/lib/format/date";
+import { shortInstallmentName } from "@/lib/format/installment-name";
 import { formatMoney } from "@/lib/format/money";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -72,7 +73,7 @@ export function MatchingInstallments({ transaction }: { transaction: BankTransac
               <div className="min-w-0 flex-1">
                 <p className="text-ink-primary">
                   <span className={MONO}>{row.contractNumber}</span> ·{" "}
-                  {L.installment(row.seq, row.name)}
+                  {L.installment(row.seq, shortInstallmentName(row.name))}
                 </p>
                 <p className="text-ink-tertiary text-xs">
                   {[

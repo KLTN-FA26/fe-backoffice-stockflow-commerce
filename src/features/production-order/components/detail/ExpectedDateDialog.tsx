@@ -30,11 +30,11 @@ import type { ExpectedDateValues, ProductionOrder } from "@/features/production-
 const D = PRODUCTION_LABELS.dialogs;
 export type ExpectedDateMode = "accept" | "expected" | "start";
 
-const COPY = {
-  accept: { title: D.acceptTitle, description: D.acceptDescription },
-  expected: { title: D.expectedTitle, description: D.expectedDescription },
-  start: { title: D.startTitle, description: D.startDescription },
-} as const;
+const TITLE = {
+  accept: D.acceptTitle,
+  expected: D.expectedTitle,
+  start: D.startTitle,
+} as const satisfies Record<ExpectedDateMode, string>;
 
 /** Ngày đã ghi đã qua thì không điền sẵn — ngày quá khứ làm form hỏng mà chưa hiện lỗi (nút Xác nhận tắt không rõ lý do). */
 const prefill = (date: string | null | undefined) => (date && date >= todayIso() ? date : "");
@@ -88,8 +88,7 @@ export function ExpectedDateDialog({
   return (
     <FormDialog open onOpenChange={(next) => !next && !mutation.isPending && onClose()}>
       <FormDialogBody
-        title={COPY[mode].title}
-        description={COPY[mode].description}
+        title={TITLE[mode]}
         submitLabel={D.confirm}
         canSubmit={form.formState.isValid}
         isPending={mutation.isPending}
@@ -101,6 +100,7 @@ export function ExpectedDateDialog({
           id="expected-date"
           label={D.expectedDate}
           required={mode !== "start"}
+          hint={mode === "start" ? D.startDateHint : undefined}
           error={fieldError}
         >
           <Controller

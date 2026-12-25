@@ -213,7 +213,9 @@ describe("nháp chờ duyệt giá — action gating", () => {
       [`${detailUrl}/price-review-withdrawal`]: () => ({ ...DRAFT, version: 3 }),
     });
     expect(await screen.findByText("Chờ duyệt giá")).toBeVisible();
-    expect(screen.getByText(/Trần Văn Sales gửi \d/)).toBeVisible();
+    // Người gửi, lúc nào và hạn đọc ở khung "Giá gửi duyệt"
+    expect(screen.getByText("Người gửi")).toBeVisible();
+    expect(screen.getAllByText(/Trần Văn Sales/).length).toBeGreaterThan(0);
     // Mở menu "⋯" để kiểm cả việc nằm trong menu (nút chính ở ngoài cũng vẫn thấy)
     await openMoreActions();
     expect(screen.queryByRole("link", { name: /Sửa/ })).toBeNull();

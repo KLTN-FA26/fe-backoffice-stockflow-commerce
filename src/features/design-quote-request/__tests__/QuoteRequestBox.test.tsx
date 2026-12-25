@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@/components/shared/Toast";
 import { bePage, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
+import { clickRowAction } from "@/test/ui-actions";
 import "@/test/jsdom-popover";
 
 import { ProjectQuoteRequestList } from "..";
@@ -301,9 +302,9 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
       },
     });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: `Yêu cầu xin giá — ${NAME}` }));
+    // Việc đã làm rồi thì không còn nút nổi trên dòng — mở từ menu "⋯"
+    await screen.findByText(NAME);
+    await clickRowAction(userEvent.setup(), /Yêu cầu xin giá/);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/sales/pricing-requests/PR-1"));
   });
 

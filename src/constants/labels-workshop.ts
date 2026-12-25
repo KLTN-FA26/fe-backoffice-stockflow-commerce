@@ -53,7 +53,8 @@ export const WORKSHOP_LABELS = {
   activate: "Dùng lại",
   form: {
     createTitle: "Thêm xưởng",
-    editTitle: (name: string) => `Sửa xưởng ${name}`,
+    // Tên xưởng đã có chữ "Xưởng" ở đầu
+    editTitle: (name: string) => `Sửa ${name}`,
     submitCreate: "Thêm",
     submitEdit: "Lưu",
     notSaved: (name: string) => `Chưa lưu ${name}`,
@@ -84,8 +85,8 @@ export const WORKSHOP_LABELS = {
     unavailable: "Không đọc được danh sách cách in.",
   },
   status: {
-    deactivateTitle: (name: string) => `Ngừng dùng xưởng ${name}?`,
-    activateTitle: (name: string) => `Dùng lại xưởng ${name}?`,
+    deactivateTitle: (name: string) => `Ngừng dùng ${name}?`,
+    activateTitle: (name: string) => `Dùng lại ${name}?`,
     deactivateDescription: "Không nhận đơn mới. Việc đang làm vẫn tiếp tục.",
     activateDescription: "Xưởng nhận được đơn mới.",
     usage: "Đang có",
@@ -146,7 +147,7 @@ export const WORKSHOP_CHOICE_LABELS = {
   lastPrinted: (day: string) => `in ${day}`,
   neverPrinted: "chưa in",
   giveLine: (sku: string) => `Giao ${sku}`,
-  giveAll: "Giao hết",
+  giveAll: "Chọn tất cả",
   cartonsOf: (sku: string) => `Số thùng giao xưởng ${sku}`,
   cartonsRange: (max: number) => `Từ 1 đến ${max}`,
   prints: (count: { prints: number; total: number }) =>

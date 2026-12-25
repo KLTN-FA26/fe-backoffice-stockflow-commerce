@@ -27,7 +27,7 @@ export const SHIPPING_WAYBILL_LABELS = {
     /** Lý do của cả xe (hợp đồng P2): chưa phân xe / tài xế không còn hợp lệ — BR-23. */
     notAssigned: "Chuyến chưa phân xe & tài xế — phân xe rồi in lại bộ chứng từ.",
     driverNotEligible:
-      "Tài xế không còn hợp lệ (đã ngưng, lệch kho hoặc tài khoản bị khoá) — đổi tài xế rồi in lại bộ chứng từ.",
+      "Tài xế không còn hợp lệ (đã ngừng làm, lệch kho hoặc tài khoản bị khoá) — đổi tài xế rồi in lại bộ chứng từ.",
     batch: "đợt giao",
     /** Đường dẫn tới màn xử lý lý do (chỉ hiện khi người dùng có quyền vào màn đó). */
     linkCollectPayment: "Mở đợt thanh toán của đơn",

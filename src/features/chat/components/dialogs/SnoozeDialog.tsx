@@ -20,7 +20,7 @@ import { snoozePresetTime } from "../../snooze";
 
 import type { ChatSnoozePreset } from "@/constants/labels-chat-actions";
 
-/** Four quick choices on the segmented control (2–4 values, UX audit R2); "Chọn giờ…" opens the field. */
+/** Four quick choices on the segmented control (2–4 values, UX audit R2); "Chọn giờ" opens the field. */
 const QUICK = CHAT_SNOOZE_PRESETS.filter((preset) => preset !== "CUSTOM");
 
 function SnoozeForm({ conversationId, onClose }: { conversationId: string; onClose: () => void }) {
@@ -88,7 +88,7 @@ function SnoozeForm({ conversationId, onClose }: { conversationId: string; onClo
   );
 }
 
-/** D8 "Nhắc tôi sau…": the assigned agent's own reminder; the customer sees nothing and the SLA clocks keep running. */
+/** D8 "Nhắc tôi sau": the assigned agent's own reminder; the customer sees nothing and the SLA clocks keep running. */
 export function SnoozeDialog({
   conversationId,
   open,

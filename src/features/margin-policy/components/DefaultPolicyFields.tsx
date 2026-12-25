@@ -15,6 +15,7 @@ import {
 } from "@/components/shared/combobox-select";
 import { fieldA11y, FormField } from "@/components/shared/FormField";
 import { FormSelect } from "@/components/shared/FormSelect";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { PolicyField } from "./PolicyField";
 
@@ -58,7 +59,10 @@ export function DefaultPolicyFields({
           name="suggestedPriceStep"
           render={({ field: step }) => (
             <FormSelect value={step.value} onValueChange={step.onChange}>
-              <SelectTrigger {...fieldA11y("margin-step", e.suggestedPriceStep?.message)}>
+              <SelectTrigger
+                {...fieldA11y("margin-step", e.suggestedPriceStep?.message)}
+                className={FORM_SELECT_CLASS}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

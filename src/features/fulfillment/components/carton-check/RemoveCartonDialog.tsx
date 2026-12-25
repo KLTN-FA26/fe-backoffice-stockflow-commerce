@@ -7,6 +7,8 @@ import { removalInputSchema } from "@/features/fulfillment/carton-check-input-sc
 import { cartonCheckErrorMessage } from "@/features/fulfillment/carton-check-errors";
 import { useRemoveCarton } from "@/features/fulfillment/carton-check-mutations";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -65,7 +67,7 @@ export function RemoveCartonDialog({
         onCancel={onClose}
       >
         <div>
-          <Label htmlFor="remove-note" className="text-[0.8125rem]">
+          <Label htmlFor="remove-note" className={FIELD_LABEL_CLASS}>
             {R.note}
           </Label>
           <Textarea
@@ -80,7 +82,7 @@ export function RemoveCartonDialog({
               setNoteError(undefined);
               setServerError(null);
             }}
-            className="border-border-default bg-bg-surface mt-1 rounded-[var(--r-sm)] text-[0.8125rem]"
+            className={`${FORM_TEXTAREA_CLASS} mt-1`}
           />
           <p className="text-ink-tertiary mt-1 text-xs">{R.noteHint}</p>
           <FieldError>{noteError}</FieldError>
