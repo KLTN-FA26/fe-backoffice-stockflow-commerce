@@ -77,7 +77,7 @@ export const REPORTING_LABELS = {
   rebuild: "Tính lại số liệu",
   rebuildTitle: "Tính lại số liệu báo cáo?",
   rebuildDescription: (from: string, to: string) =>
-    `Hệ thống sẽ tính lại doanh số từ đơn hàng trong khoảng ${from} → ${to}. Thao tác an toàn, có thể chạy lại.`,
+    `Hệ thống sẽ tính lại doanh số từ đơn hàng từ ${from} đến ${to}. Thao tác an toàn, có thể chạy lại.`,
   rebuildConfirm: "Tính lại",
   rebuildCancel: "Quay lại",
   rebuildDone: (days: number, counted: number, seen: number) =>

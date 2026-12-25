@@ -74,6 +74,7 @@ export function useResendEmail({
         title={L.title}
         description={L.description(invoiceLabel)}
         confirmLabel={EINVOICE_LABELS.actions.resendEmail}
+        variant="default"
         closeOnConfirm={false}
         loading={resend.isPending}
         error={error}

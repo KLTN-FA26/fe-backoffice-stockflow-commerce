@@ -83,7 +83,7 @@ export function TransferFields({
           />
         )}
       />
-      <fieldset className="m-0 border-0 p-0">
+      <fieldset className="border-0 p-0">
         <legend className={`${FIELD_LABEL_CLASS} mb-1`}>Khách cần chuyển</legend>
         <div className="flex flex-wrap gap-4">
           {SCOPES.map((option) => (

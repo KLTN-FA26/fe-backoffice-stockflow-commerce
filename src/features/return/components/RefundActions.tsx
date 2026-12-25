@@ -86,6 +86,7 @@ export function RefundActions({
         title={approveTitle}
         description={approveDescription}
         confirmLabel={AS.submit}
+        variant="default"
         closeOnConfirm={false}
         loading={approve.isPending}
         error={error}

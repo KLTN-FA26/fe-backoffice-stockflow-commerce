@@ -35,7 +35,7 @@ export function PriceTierEditor({
   const revalidate = () => void form.trigger("tiers");
 
   return (
-    <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
+    <fieldset className="min-w-0 space-y-2 border-0 p-0">
       <legend className={`${FIELD_LABEL_CLASS} mb-1`}>{F.tiers}</legend>
       <p className={NOTE}>{F.moqHint}</p>
       <p className={NOTE}>{F.tierOrderHint}</p>

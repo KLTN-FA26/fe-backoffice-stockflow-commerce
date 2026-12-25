@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { REPORTING_LABELS, REPORTING_REBUILD_PERMISSION } from "@/constants/reporting";
 
 import { useCan } from "@/lib/auth";
+import { formatDate } from "@/lib/format/date";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { toast } from "@/components/shared/Toast";
@@ -39,7 +40,7 @@ export function RebuildAction({ range }: { range: DateRange }) {
         open={open}
         onOpenChange={setOpen}
         title={L.rebuildTitle}
-        description={L.rebuildDescription(range.from, range.to)}
+        description={L.rebuildDescription(formatDate(range.from), formatDate(range.to))}
         confirmLabel={L.rebuildConfirm}
         cancelLabel={L.rebuildCancel}
         variant="default"

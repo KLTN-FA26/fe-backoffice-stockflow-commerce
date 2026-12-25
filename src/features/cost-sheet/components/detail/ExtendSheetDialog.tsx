@@ -34,6 +34,7 @@ export function ExtendSheetDialog({
       title={D.extendTitle}
       description={D.extendDescription}
       confirmLabel={D.actions.extend}
+      variant="default"
       closeOnConfirm={false}
       loading={extend.isPending}
       error={
