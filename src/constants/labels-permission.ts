@@ -133,7 +133,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "sales-customer-history": "Lịch sử khách",
   "sales-freight-budget-settings": "Giá vận chuyển theo khoảng cách",
   "sales-orders": "Đơn bán",
-  "sales-order-credit-holds": "Đơn chờ duyệt công nợ",
+  "sales-order-credit-holds": "Đơn & hợp đồng chờ duyệt công nợ",
   "sales-order-releases": "Xuất kho cho đơn",
   // Trợ lý AI
   "assistant-feedback": "Câu trả lời bị chấm",

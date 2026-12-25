@@ -45,7 +45,7 @@ const useDecideFailureCaseBase = createMutation<DecideFailureCaseInput, Delivery
 
 /**
  * Ghi quyết định. Toast thành công có nút việc kế tiếp: giao lại → "Đợt chờ xuất kho →" cho người release được (bước 67:
- * Quản lý kho release shipment giao lại); chấm dứt → "Tiến độ hoàn tiền →" (phí huỷ trừ vào tiền đã trả, bước 64).
+ * Quản lý kho release shipment giao lại); chấm dứt → "Hoàn tiền →" (phí huỷ trừ vào tiền đã trả, bước 64).
  */
 export function useDecideFailureCase(options?: Parameters<typeof useDecideFailureCaseBase>[0]) {
   const can = usePermissionChecker();

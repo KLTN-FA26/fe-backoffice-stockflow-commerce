@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { NestedTabsProvider } from "./nested-tabs";
 import { PageTabPanel, PageTabs } from "./PageTabs";
 
 const TABS = [
@@ -60,5 +61,42 @@ describe("PageTabs — tab ít dùng trong nút Thêm", () => {
     screen.getByRole("tab", { name: "Bốn" }).focus();
     await userEvent.keyboard("{ArrowLeft}");
     expect(screen.getByText("nội dung b")).toBeInTheDocument();
+  });
+});
+
+describe("PageTabs — dưới hàng tab của khung trang", () => {
+  it("is drawn as pills there and underlined elsewhere, with the same roles and keys", async () => {
+    const { unmount } = render(<Harness />);
+    expect(screen.getByRole("tablist", { name: "Thử" })).toHaveClass("border-b");
+    unmount();
+
+    render(
+      <NestedTabsProvider value>
+        <Harness />
+      </NestedTabsProvider>,
+    );
+    const strip = screen.getByRole("tablist", { name: "Thử" });
+    expect(strip).not.toHaveClass("border-b");
+    expect(strip).toHaveClass("rounded-full");
+    screen.getByRole("tab", { name: "Một" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Hai" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Hai" })).toBeInTheDocument();
+  });
+
+  it("stands as pills in a list's own bar on every page, not only under that strip", () => {
+    render(
+      <PageTabs
+        inline
+        tabs={TABS}
+        value="a"
+        onChange={() => undefined}
+        idPrefix="t"
+        ariaLabel="Thử"
+      />,
+    );
+    const strip = screen.getByRole("tablist", { name: "Thử" });
+    expect(strip).toHaveClass("rounded-full");
+    expect(strip).not.toHaveClass("mb-4");
   });
 });

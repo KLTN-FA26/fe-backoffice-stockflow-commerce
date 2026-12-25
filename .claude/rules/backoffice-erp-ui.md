@@ -110,7 +110,8 @@ bg-transparent whitespace-normal`). Không thay cả bảng bằng khối trốn
 
 ## D. Chung
 
-21. **Tab** — `PageTabs` kiểu gạch chân, không icon, tab đang chọn trên URL.
+21. **Tab** — `PageTabs` kiểu gạch chân, không icon, tab đang chọn trên URL. Tab chỉ lọc chính bảng của trang danh sách →
+    `PageTabs inline` trong `ListToolbar.tools` (dáng viên, không chiếm hàng riêng); "Tất cả" luôn đứng đầu.
 22. **Bóng đổ** — giữ mức nhẹ của token (`--sh-*`, `--shadow-*` đã giảm 30%); không thêm bóng đậm lẻ.
 23. **Topbar / sidebar** — thanh breadcrumb chỉ chứa nút hành động chính của trang (`HeaderActions`);
     chuông thông báo ở đáy sidebar cạnh tài khoản.

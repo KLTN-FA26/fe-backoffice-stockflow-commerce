@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "cn";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 
@@ -15,9 +14,13 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-import { ITEM_ACTIVE, ITEM_IDLE, NAV_ROW as ROW, NavLabel, WarnBadge } from "./SidebarNavParts";
+import { navRows } from "./nav-sections";
+import { NavLinkItem, NavParentItem, warnOf } from "./SidebarNavItems";
+import { NAV_ROW as ROW, NAV_ROW_FLAT, NavHeading } from "./SidebarNavParts";
 
-import type { NavGroup, NavItem } from "./BackofficeShell";
+import type { NavGroup } from "./BackofficeShell";
+import type { NavRowProps } from "./SidebarNavItems";
+import type { ReactNode } from "react";
 
 interface SidebarNavProps {
   /**
@@ -28,6 +31,11 @@ interface SidebarNavProps {
   /** href của menu đang mở (khớp dài nhất với pathname). */
   activeHref: string | undefined;
   warningCounts: Record<string, number>;
+  /**
+   * Menu of a work profile: every row is on screen, under the heading of its group, so a page is one press away and nothing
+   * is hidden behind a parent entry. Only a group with a panel of its own (the warehouse tab) still opens as a drawer.
+   */
+  flat?: boolean;
 }
 
 // Đổi màn cha ↔ con: trượt + mờ nhẹ 150ms (Mode A), tắt khi giảm chuyển động
@@ -38,12 +46,13 @@ const PANEL_IN =
  * Menu sidebar kiểu Vercel (drill-down): màn gốc là các item cha; bấm một item cha thì danh sách
  * được thay bằng các item con của nó, đầu có nút quay lại màn gốc. Đang ở trang thuộc nhóm nào thì
  * mở sẵn màn con của nhóm đó. Nhóm chỉ có một item thấy được → item đó là link thẳng ở màn gốc.
- * Sidebar thu nhỏ thì ẩn hẳn (offcanvas) — không có bản cột icon.
+ * Sidebar thu nhỏ thì ẩn hẳn (offcanvas) — không có bản cột icon. Hồ sơ công việc dùng bản `flat`.
  */
-export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProps) {
+export function SidebarNav({ groups, activeHref, warningCounts, flat = false }: SidebarNavProps) {
   const visible = groups.filter((group) => group.items.length > 0);
+  const opensPanel = (group: NavGroup) => group.items.length > 1 && (!flat || !!group.panel);
   const activeGroup = visible.find(
-    (g) => g.items.length > 1 && g.items.some((i) => i.href === activeHref),
+    (group) => opensPanel(group) && group.items.some((item) => item.href === activeHref),
   )?.title;
 
   // Chuyển sang trang thuộc nhóm khác → mở màn con của nhóm đó; còn lại do người dùng bấm
@@ -54,9 +63,17 @@ export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProp
     setPanel(activeGroup);
   }
 
-  const current = visible.find((g) => g.title === panel && g.items.length > 1);
-  const warnOf = (items: readonly NavItem[]) =>
-    items.reduce((n, i) => n + (warningCounts[i.href] ?? 0), 0);
+  const current = visible.find((group) => group.title === panel && opensPanel(group));
+  const rowProps = { activeHref, warningCounts };
+  const parentRow = (group: NavGroup) => (
+    <NavParentItem
+      key={group.title}
+      group={group}
+      active={group.title === activeGroup}
+      warnCount={warnOf(group.items, warningCounts)}
+      onOpen={() => setPanel(group.title)}
+    />
+  );
 
   return (
     <SidebarGroup className="p-0">
@@ -83,61 +100,22 @@ export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProp
             {current.panel ? (
               <current.panel />
             ) : (
-              current.items.map((item) => (
-                <NavLinkItem
-                  key={item.id}
-                  item={item}
-                  active={item.href === activeHref}
-                  warnCount={warningCounts[item.href] ?? 0}
-                />
+              navRows(current.items).map((row) => (
+                <NavLinkItem key={row.key} row={row} className={ROW} {...rowProps} />
               ))
             )}
           </SidebarMenu>
+        ) : flat ? (
+          <FlatNavGroups groups={visible} renderPanelGroup={parentRow} {...rowProps} />
         ) : (
           <SidebarMenu key="root" className={cn("gap-0.5", panel === undefined && PANEL_IN)}>
-            {visible.map((group) => {
-              const [single] = group.items;
-              if (group.items.length === 1 && single) {
-                return (
-                  <NavLinkItem
-                    key={group.title}
-                    item={single}
-                    active={single.href === activeHref}
-                    warnCount={warningCounts[single.href] ?? 0}
-                  />
-                );
-              }
-              const row = (
-                <>
-                  <group.icon className="size-3.5 shrink-0" />
-                  <NavLabel>{group.title}</NavLabel>
-                  <WarnBadge count={warnOf(group.items)} />
-                  <ChevronRight className="text-ink-tertiary size-3.5 shrink-0" />
-                </>
-              );
-              const rowClass = cn(ROW, group.title === activeGroup ? ITEM_ACTIVE : ITEM_IDLE);
-              return (
-                <SidebarMenuItem key={group.title}>
-                  {group.href && group.title !== activeGroup ? (
-                    // Nhóm có trang vào thẳng (vd "Kho" → Danh mục kho): đi tới trang đó, màn con của nhóm
-                    // tự mở theo trang đang đứng. Đang ở trong nhóm rồi thì chỉ mở màn con — không tải lại trang
-                    <SidebarMenuButton asChild className={rowClass}>
-                      <Link href={group.href} onClick={() => setPanel(group.title)}>
-                        {row}
-                      </Link>
-                    </SidebarMenuButton>
-                  ) : (
-                    <SidebarMenuButton
-                      type="button"
-                      onClick={() => setPanel(group.title)}
-                      className={rowClass}
-                    >
-                      {row}
-                    </SidebarMenuButton>
-                  )}
-                </SidebarMenuItem>
-              );
-            })}
+            {visible.map((group) =>
+              opensPanel(group)
+                ? parentRow(group)
+                : navRows(group.items).map((row) => (
+                    <NavLinkItem key={row.key} row={row} className={ROW} {...rowProps} />
+                  )),
+            )}
           </SidebarMenu>
         )}
       </SidebarGroupContent>
@@ -145,28 +123,35 @@ export function SidebarNav({ groups, activeHref, warningCounts }: SidebarNavProp
   );
 }
 
-function NavLinkItem({
-  item,
-  active,
-  warnCount,
-}: {
-  item: NavItem;
-  active: boolean;
-  warnCount: number;
+/** All groups at once: a heading, then its rows. The first group (start of the day) needs no heading. */
+function FlatNavGroups({
+  groups,
+  renderPanelGroup,
+  ...rowProps
+}: NavRowProps & {
+  groups: readonly NavGroup[];
+  renderPanelGroup: (group: NavGroup) => ReactNode;
 }) {
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={active}
-        className={cn(ROW, active ? ITEM_ACTIVE : ITEM_IDLE)}
-      >
-        <Link href={item.href}>
-          <item.icon className="size-3.5 shrink-0" />
-          <NavLabel>{item.label}</NavLabel>
-          <WarnBadge count={warnCount} />
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  );
+  const baseId = useId();
+  return groups.map((group, index) => {
+    const headingId = `${baseId}-${index}`;
+    // The panel's own entry already carries the group's name
+    const titled = index > 0 && !group.panel;
+    return (
+      <div key={group.title}>
+        {titled && <NavHeading id={headingId}>{group.title}</NavHeading>}
+        <SidebarMenu
+          aria-label={titled ? undefined : group.title}
+          aria-labelledby={titled ? headingId : undefined}
+          className={cn("gap-px", group.panel && "pt-4")}
+        >
+          {group.panel && group.items.length > 1
+            ? renderPanelGroup(group)
+            : navRows(group.items).map((row) => (
+                <NavLinkItem key={row.key} row={row} className={NAV_ROW_FLAT} {...rowProps} />
+              ))}
+        </SidebarMenu>
+      </div>
+    );
+  });
 }

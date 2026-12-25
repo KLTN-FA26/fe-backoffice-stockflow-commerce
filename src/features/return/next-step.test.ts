@@ -17,7 +17,7 @@ describe("confirmedReturnReceiptAction — phiếu nhập hàng hoàn xác nhậ
       href: `${RETURN_ROUTES.list}?highlight=ret-1`,
     });
   });
-  it("phiếu của lô hãng hoàn về → 'Giao hàng cần xử lý →' (bước 63-64: Sale quyết định trên ca), không nổi dòng", () => {
+  it("phiếu của lô hãng hoàn về → 'Ca giao thất bại →' (bước 63-64: Sale quyết định trên ca), không nổi dòng", () => {
     expect(
       confirmedReturnReceiptAction({ returnRequestId: null, shipmentId: "s-1" }, canOrders),
     ).toEqual({

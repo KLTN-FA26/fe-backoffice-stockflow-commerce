@@ -28,6 +28,7 @@ import { SampleRoundDrawer } from "./SampleRoundDrawer";
 import type { ProgressRow } from "../types";
 
 const TABS = ORDER_PROGRESS_VIEWS.map((value) => ({ value, label: L.views[value] }));
+const TAB_IDS = "order-progress";
 const COLUMN_KEYS = [...Object.values(ORDER_PROGRESS_COLUMNS), "actions"] as const;
 type ProgressColumn = (typeof COLUMN_KEYS)[number];
 /**
@@ -62,49 +63,50 @@ function OrderProgressContent() {
     progressHeaderFilters(filters, can),
   );
   return (
-    <>
-      <PageTabs
-        tabs={TABS}
-        value={filters.view}
-        onChange={filters.setView}
-        idPrefix="order-progress"
-        ariaLabel={L.tabsLabel}
+    <div className="space-y-3">
+      <OrderProgressToolbar
+        filters={filters}
+        columns={columnState}
+        labels={L.columns}
+        all={COLUMN_KEYS}
+        note={query.data && L.caption(query.data.totalElements, query.data.orderCount)}
+        tabs={
+          <PageTabs
+            inline
+            tabs={TABS}
+            value={filters.view}
+            onChange={filters.setView}
+            idPrefix={TAB_IDS}
+            ariaLabel={L.tabsLabel}
+          />
+        }
       />
-      <PageTabPanel idPrefix="order-progress" value={filters.view}>
-        <div className="space-y-3">
-          <OrderProgressToolbar
-            filters={filters}
-            columns={columnState}
-            labels={L.columns}
-            all={COLUMN_KEYS}
-            note={query.data && L.caption(query.data.totalElements, query.data.orderCount)}
-          />
-          <ServerTableBody
-            query={query}
-            canRead={canRead}
-            columns={columns}
-            rowKey={(row) => row.batchId}
-            dense
-            flagRow={(row) => row.late || row.alerts.length > 0}
-            noun={L.noun}
-            errorCopy={L.errorCopy}
-            hasFilters={filters.hasFilters}
-            onClearFilters={filters.reset}
-            empty={{
-              icon: <Hourglass className="size-8" />,
-              title: L.empty.title,
-              description: L.empty.description,
-            }}
-            pageSize={filters.paged.pageSize}
-            onPageChange={filters.paged.goToPage}
-            onPageSizeChange={filters.paged.changePageSize}
-            stickyHeader
-            emptyInTable
-          />
-        </div>
+      <PageTabPanel idPrefix={TAB_IDS} value={filters.view}>
+        <ServerTableBody
+          query={query}
+          canRead={canRead}
+          columns={columns}
+          rowKey={(row) => row.batchId}
+          dense
+          flagRow={(row) => row.late || row.alerts.length > 0}
+          noun={L.noun}
+          errorCopy={L.errorCopy}
+          hasFilters={filters.hasFilters}
+          onClearFilters={filters.reset}
+          empty={{
+            icon: <Hourglass className="size-8" />,
+            title: L.empty.title,
+            description: L.empty.description,
+          }}
+          pageSize={filters.paged.pageSize}
+          onPageChange={filters.paged.goToPage}
+          onPageSizeChange={filters.paged.changePageSize}
+          stickyHeader
+          emptyInTable
+        />
       </PageTabPanel>
       {sampleRow && <SampleRoundDrawer row={sampleRow} onClose={() => setSampleBatchId(null)} />}
-    </>
+    </div>
   );
 }
 

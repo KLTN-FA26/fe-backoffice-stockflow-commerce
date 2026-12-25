@@ -5,7 +5,7 @@
  */
 
 /** BE `view` (thứ tự tab trên màn). `ALL` là mặc định của BE — URL không có `view` = Tất cả. */
-export const ORDER_PROGRESS_VIEWS = ["WAITING_STOCK", "AWAITING_SAMPLE", "AT_RISK", "ALL"] as const;
+export const ORDER_PROGRESS_VIEWS = ["ALL", "WAITING_STOCK", "AWAITING_SAMPLE", "AT_RISK"] as const;
 export type OrderProgressView = (typeof ORDER_PROGRESS_VIEWS)[number];
 export const ORDER_PROGRESS_DEFAULT_VIEW: OrderProgressView = "ALL";
 
@@ -31,10 +31,10 @@ export const ORDER_PROGRESS_LABELS = {
   pageTitle: "Tiến độ đơn của khách",
   tabsLabel: "Nhóm đợt giao",
   views: {
+    ALL: "Tất cả",
     WAITING_STOCK: "Đang chờ hàng",
     AWAITING_SAMPLE: "Chờ khách duyệt mẫu",
     AT_RISK: "Có nguy cơ trễ",
-    ALL: "Tất cả",
   } satisfies Record<OrderProgressView, string>,
   columns: {
     customer: "Khách hàng",

@@ -59,6 +59,7 @@ import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { BankTransaction } from "../types";
 
 const L = BANK_TRANSACTION_LABELS;
+const TAB_IDS = "bank-transactions";
 const NO_SORT = new Set<string>();
 
 /** Ngày trên URL sai định dạng → chip hiện nguyên chữ (`formatDate` ném lỗi). */
@@ -233,60 +234,63 @@ function BankTransactionListContent() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      <PageTabs<BankTransactionTab>
-        tabs={tabs}
-        value={tab}
-        onChange={(next) => {
-          void setTab(next);
-          void setStatuses(null);
-          paged.resetPage();
+      {/* BE không có tham số tìm chữ: thanh chỉ có nhóm giao dịch, ẩn hiện cột và chip; lọc nằm ở header cột */}
+      <ListToolbar
+        {...columnToolbarProps(
+          columnState,
+          BANK_TRANSACTION_COLUMN_LABELS,
+          BANK_TRANSACTION_COLUMN_KEYS,
+        )}
+        tools={
+          <PageTabs<BankTransactionTab>
+            inline
+            tabs={tabs}
+            value={tab}
+            onChange={(next) => {
+              void setTab(next);
+              void setStatuses(null);
+              paged.resetPage();
+            }}
+            idPrefix={TAB_IDS}
+            ariaLabel={L.pageTitle}
+          />
+        }
+        summaryItems={[
+          {
+            label: BANK_TRANSACTION_STATUS_LABEL,
+            value: statusFilter
+              ? statusFilter.map(statusLabel).join(L.statusChipSeparator)
+              : "Tất cả",
+            active: !!statusFilter,
+            onClear: clearStatus,
+          },
+          {
+            label: L.dateChip,
+            value: `${from ? dayLabel(from) : "…"} – ${to ? dayLabel(to) : "…"}`,
+            active: hasDates,
+            onClear: clearDates,
+          },
+          {
+            label: L.direction.chip,
+            value: L.direction.labels[direction],
+            active: directionFiltered,
+            onClear: clearDirection,
+          },
+          {
+            label: L.amountChip,
+            value: amount ? formatMoney(Number(amount), "VND") : "Tất cả",
+            active: !!amount,
+            onClear: clearAmount,
+          },
+          columnSummaryItem(columnState),
+        ]}
+        onResetAll={() => {
+          clearAll();
+          columnState.reset();
         }}
-        idPrefix="bank-transactions"
-        ariaLabel={L.pageTitle}
+        resetDisabled={!hasFilters && !columnState.hasColumnConfig}
       />
-      <PageTabPanel idPrefix="bank-transactions" value={tab}>
-        {/* BE không có tham số tìm chữ: thanh chỉ có ẩn hiện cột và chip; lọc nằm ở header cột */}
-        <ListToolbar
-          {...columnToolbarProps(
-            columnState,
-            BANK_TRANSACTION_COLUMN_LABELS,
-            BANK_TRANSACTION_COLUMN_KEYS,
-          )}
-          summaryItems={[
-            {
-              label: BANK_TRANSACTION_STATUS_LABEL,
-              value: statusFilter
-                ? statusFilter.map(statusLabel).join(L.statusChipSeparator)
-                : "Tất cả",
-              active: !!statusFilter,
-              onClear: clearStatus,
-            },
-            {
-              label: L.dateChip,
-              value: `${from ? dayLabel(from) : "…"} – ${to ? dayLabel(to) : "…"}`,
-              active: hasDates,
-              onClear: clearDates,
-            },
-            {
-              label: L.direction.chip,
-              value: L.direction.labels[direction],
-              active: directionFiltered,
-              onClear: clearDirection,
-            },
-            {
-              label: L.amountChip,
-              value: amount ? formatMoney(Number(amount), "VND") : "Tất cả",
-              active: !!amount,
-              onClear: clearAmount,
-            },
-            columnSummaryItem(columnState),
-          ]}
-          onResetAll={() => {
-            clearAll();
-            columnState.reset();
-          }}
-          resetDisabled={!hasFilters && !columnState.hasColumnConfig}
-        />
+      <PageTabPanel idPrefix={TAB_IDS} value={tab}>
         <BankSummary enabled={canRead} filters={filters} />
         <ServerTableBody
           query={query}

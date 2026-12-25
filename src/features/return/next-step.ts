@@ -3,7 +3,7 @@
  * - Phiếu của **yêu cầu trả hàng** (§4.10 bước 39-40): hàng đã về → Sale / Kế toán xử lý hoàn tiền trên yêu cầu → danh
  *   sách "Trả hàng", nổi yêu cầu đó.
  * - Phiếu của **lô hãng hoàn về** (§4.15 bước 63-64): kho xác nhận phiếu → đơn treo `DELIVERY_FAILED`, Sale ghi quyết định
- *   trên ca → "Giao hàng cần xử lý" (ca vừa được BE chạm tới nên đứng đầu danh sách; FE chưa biết id ca nên không nổi dòng).
+ *   trên ca → "Ca giao thất bại" (ca vừa được BE chạm tới nên đứng đầu danh sách; FE chưa biết id ca nên không nổi dòng).
  * Chỉ khi người dùng vào được trang đích (UI-only — BE kiểm lại); không thì toast thường.
  */
 

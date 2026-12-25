@@ -192,9 +192,9 @@ describe("Credit hold — danh sách (SCRUM-427)", () => {
     expect(screen.queryByRole("button", { name: /Duyệt công nợ/ })).not.toBeInTheDocument();
     // F. trang danh sách kiểu Vercel: không tiêu đề / nút "← Đơn hàng" — breadcrumb và sidebar dẫn về đơn (BO-UX-2)
     expect(screen.queryByRole("link", { name: /Đơn hàng/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Đơn chờ duyệt công nợ" })).toHaveClass(
-      "sr-only",
-    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Đơn & hợp đồng chờ duyệt công nợ" }),
+    ).toHaveClass("sr-only");
   });
 
   it("BO-UX-32 / bo-21: dòng giữ vì nợ quá hạn hiện số quá hạn hiện tại + số ngày ngay trong ô tình trạng; cột Chờ duyệt; thao tác ghim phải", async () => {

@@ -36,6 +36,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   Package,
+  PackageMinus,
   PackageOpen,
   PackagePlus,
   PackageX,
@@ -125,6 +126,7 @@ import {
   ADDRESS_CHANGE_FEE_PERMISSIONS,
   SAMPLE_QUEUE_LABELS,
   SHIPMENT_PERMISSIONS,
+  SHORTFALL_LABELS,
   STANDARD_PRICE_PERMISSIONS,
   STANDARD_PRICE_UI_LABELS,
   STOCK_PACKAGE_PERMISSIONS,
@@ -211,6 +213,7 @@ import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";
 import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 import { Logo } from "@/components/shared/Logo";
+import { NestedTabsProvider } from "@/components/shared/nested-tabs";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -223,13 +226,16 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { sectionTabsFor } from "./nav-sections";
 import { PageReloadButton } from "./PageReloadButton";
 import { QuickPageSearch } from "./QuickPageSearch";
+import { SectionTabs } from "./SectionTabs";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
-import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
+import { hasOwnMenu, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
 import { useAssistantUi } from "@/providers/assistant-ui";
 
+import type { NavSection } from "./nav-sections";
 import type { WorkProfileChoice, WorkProfileKey } from "./work-profiles";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { LucideIcon } from "lucide-react";
@@ -271,6 +277,11 @@ export interface NavItem {
   matchPrefixes?: readonly string[];
   /** Mục của trợ lý AI: chỉ hiện khi bật cờ `ASSISTANT_UI` (kế hoạch v2 §3 "Cờ tính năng"). Không khai báo = như cũ. */
   assistantOnly?: boolean;
+  /**
+   * Set by the work profile, never in the catalogue: pages of one section share a sidebar row and a tab strip
+   * (`nav-sections.ts`).
+   */
+  section?: NavSection;
 }
 
 export interface NavGroup {
@@ -612,6 +623,16 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.orders.deliveryFailures,
         icon: PackageX,
         permission: ORDER_PERMISSIONS.read,
+      },
+      // Thẻ "Giao thiếu N thùng" chờ Sale chọn hướng rồi thực hiện (P7, docs 17 §4.16). Trang mở bằng `sales-orders:READ`,
+      // nhưng chỉ người lập báo giá (Sale, quản trị) có việc ở đây — vai khác mở thẻ từ chi tiết đơn, menu của họ không dài thêm
+      {
+        id: "shortfall-cards",
+        label: SHORTFALL_LABELS.section.title,
+        href: ADMIN_ROUTES.orders.shortfallCards,
+        icon: PackageMinus,
+        permission: ORDER_PERMISSIONS.read,
+        anyPermission: [QUOTE_PERMISSIONS.create],
       },
       // Yêu cầu trả hàng (docs 17 §4.10) — `sales-rmas:VIEW_PAGE`: Sale, Kế toán, Kho, Quản trị (WF-05 BO-16). Menu chỉ
       // cho người xử lý yêu cầu (Sale mở / duyệt / đề xuất, Kế toán duyệt hoàn tiền): Kho chỉ VIEW_PAGE + READ — làm việc
@@ -1301,14 +1322,12 @@ export function buildBreadcrumbItems(
   canSeeItem: (item: NavItem) => boolean = () => true,
   /** Nhãn thay cho id trong URL (vd UUID → mã NCC). Không có → hiện đoạn URL, trừ UUID (→ "Chi tiết", B17b). */
   labelFor: (id: string) => string | undefined = () => undefined,
-  /** Nhãn mục menu theo hồ sơ công việc đang dùng (`navItemLabel`) — breadcrumb đổi tên theo menu. */
-  itemLabel: (item: NavItem) => string = (item) => item.label,
   /** Cờ `ASSISTANT_UI`: bật → trang trợ lý có mục menu cho breadcrumb. */
   assistantUi = false,
+  /** Name of the home page. A work profile calls it what its menu calls it, so the page has one name. */
+  rootLabel: string = UI_LABELS.shell.breadcrumbRoot,
 ): BreadcrumbItem[] {
-  const items: BreadcrumbItem[] = [
-    { label: UI_LABELS.shell.breadcrumbRoot, href: ADMIN_ROUTES.home },
-  ];
+  const items: BreadcrumbItem[] = [{ label: rootLabel, href: ADMIN_ROUTES.home }];
   if (pathname === ADMIN_ROUTES.home) return items;
 
   const navItem = findNavItem(pathname, canSeeItem, assistantUi);
@@ -1320,7 +1339,7 @@ export function buildBreadcrumbItems(
   // Thiếu quyền vào menu này → chỉ hiện chữ, không dẫn tới trang sẽ bị chặn
   const linkable = canSeeItem(navItem);
   items.push({
-    label: itemLabel(navItem),
+    label: navItem.label,
     href: isListPage || !linkable ? undefined : navItem.href,
   });
 
@@ -1415,9 +1434,11 @@ function SidebarCollapseButton() {
 interface BackofficeSidebarProps {
   /** Menu đã tính theo hồ sơ công việc (`resolveNav`) — cùng danh sách với breadcrumb. */
   groups: readonly NavGroup[];
+  /** Menu of a work profile: all rows at once instead of the drill-down (`SidebarNav`). */
+  flat: boolean;
 }
 
-function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
+function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
   const pathname = usePathname();
 
   const chatBadge = useStaffChatBadge();
@@ -1455,7 +1476,12 @@ function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
       {/* Nav: item cha mở/đóng kiểu Vercel. Scrollbar mảnh, không có nút mũi tên — chỉ dùng
           ::-webkit-scrollbar (đặt `scrollbar-width` thì Chrome bỏ qua style webkit và hiện mũi tên) */}
       <SidebarContent className="[&::-webkit-scrollbar-thumb]:bg-border-strong min-h-0 flex-1 gap-0 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
-        <SidebarNav groups={groups} activeHref={activeHref} warningCounts={warningCounts} />
+        <SidebarNav
+          groups={groups}
+          activeHref={activeHref}
+          warningCounts={warningCounts}
+          flat={flat}
+        />
       </SidebarContent>
 
       <SidebarFooterBar
@@ -1477,6 +1503,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const canSeeItem = useCanSeeNavItem();
   const assistantUi = useAssistantUi();
   const { profile, matching } = useWorkProfile();
+  const ownMenu = hasOwnMenu(profile);
   const workspaceEntry = useWorkspaceEntry().target;
   // Link "Kho" trỏ thẳng trang đích (kho được gán / Danh mục kho) thay vì qua trang gốc chuyển hướng
   const groups = resolveNav(profile, canSeeItem, matching, assistantUi).map((group) =>
@@ -1495,16 +1522,16 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
     if (focusMode) setFocusMode(false);
     setSidebarOpen(open);
   };
-  // Nhãn mục theo menu đã tính; trang hồ sơ đang ẩn vẫn tìm qua danh mục nhưng mang nhãn của hồ sơ (§E1)
-  const resolvedLabels = new Map(
-    groups.flatMap((group) => group.items).map((item) => [item.id, item.label]),
-  );
   const breadcrumbItems = buildBreadcrumbItems(
     pathname,
     canSeeItem,
     (id) => breadcrumbLabels[id],
-    (item) => resolvedLabels.get(item.id) ?? navItemLabel(profile, item),
     assistantUi,
+    ownMenu ? NAV_ITEM_LABELS.home : undefined,
+  );
+  const sectionTabs = sectionTabsFor(
+    groups.flatMap((group) => group.items),
+    pathname,
   );
 
   return (
@@ -1523,7 +1550,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
           } as React.CSSProperties
         }
       >
-        <BackofficeSidebar groups={groups} />
+        <BackofficeSidebar groups={groups} flat={ownMenu} />
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}
@@ -1570,9 +1597,12 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
             <PageReloadButton />
           </header>
 
+          {/* Sibling pages of the open one, when the work profile puts them in one section */}
+          {sectionTabs && <SectionTabs {...sectionTabs} />}
+
           {/* Content */}
           <main className="flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
-            {children}
+            <NestedTabsProvider value={!!sectionTabs}>{children}</NestedTabsProvider>
           </main>
         </SidebarInset>
       </SidebarProvider>

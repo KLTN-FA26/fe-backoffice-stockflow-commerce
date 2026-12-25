@@ -20,7 +20,7 @@ import {
 import type { ReturnReceiptFilterStatus } from "./receipt-columns";
 
 const NO_SORT = new Set<string>();
-export const RETURN_RECEIPT_TABS = ["draft", "all"] as const;
+export const RETURN_RECEIPT_TABS = ["all", "draft"] as const;
 const COLUMN_OPTIONS = { locked: RETURN_RECEIPT_LOCKED };
 const statusParser = parseAsArrayOf(parseAsStringLiteral(RETURN_RECEIPT_FILTER_STATUSES));
 

@@ -224,7 +224,7 @@ export const UI_LABELS = {
     cancelFailedTitle: "Không huỷ được đơn",
     releaseRefusedTitle: "Không ra lệnh xuất kho được",
     creditFailedTitle: "Không xử lý được đơn chờ duyệt công nợ",
-    creditHoldsTitle: "Đơn chờ duyệt công nợ",
+    creditHoldsTitle: "Đơn & hợp đồng chờ duyệt công nợ",
     // Nhãn nút thao tác — dùng chung lifecycle (ORDER_ACTIONS) và component
     actions: {
       release: "Xuất kho",
@@ -657,11 +657,11 @@ export const TOAST_MESSAGES = {
     /**
      * WF05 (docs 17 §4.15 bước 63-65, §4.10 bước 39-40; docs 15 §4.5; docs 21 BR-11): nhãn là tên mục menu của trang đích.
      */
-    openRefunds: "Tiến độ hoàn tiền →",
+    openRefunds: "Hoàn tiền →",
     openReleasableBatches: "Đợt chờ xuất kho →",
     openReturns: "Trả hàng →",
-    openDeliveryFailures: "Giao hàng cần xử lý →",
-    openInstallments: "Lịch thu của khách →",
+    openDeliveryFailures: "Ca giao thất bại →",
+    openInstallments: "Đợt thanh toán →",
     openPaymentReceipts: "Phiếu thu →",
   },
   putaway: {

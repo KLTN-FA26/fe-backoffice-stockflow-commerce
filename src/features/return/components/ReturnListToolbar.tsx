@@ -9,6 +9,7 @@ import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { RETURN_LIST_COLUMN_LABELS, RETURN_LIST_COLUMNS } from "./return-columns";
 import { CHANNEL_OPTIONS, FILTER_LABELS, labelOf, REASON_OPTIONS } from "./return-table-config";
 
+import type { ReactNode } from "react";
 import type { ColumnTextFilters } from "@/hooks/use-column-text-filters";
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 import type { ReturnFilterKey } from "../list-filters";
@@ -22,6 +23,7 @@ const L = RETURN_LABELS;
  * "Bộ lọc" chứa trạng thái; "Khách của tôi" là công tắc trên thanh như danh sách báo giá. Chỉ chip của nhóm đang bật.
  */
 export function ReturnListToolbar({
+  tabs,
   search,
   onSearchChange,
   filters,
@@ -34,6 +36,8 @@ export function ReturnListToolbar({
   onResponsibleToMeChange,
   onResponsibleToMeReset,
 }: {
+  /** Nhóm yêu cầu (`PageTabs inline`) — chỉ lọc chính bảng này nên đứng trên thanh của nó. */
+  tabs: ReactNode;
   search: string;
   onSearchChange: (value: string) => void;
   filters: ColumnTextFilters<ReturnFilterKey>;
@@ -69,11 +73,14 @@ export function ReturnListToolbar({
       }}
       hasStatusFilter={status.active}
       tools={
-        <ToolbarSwitch
-          label={RESPONSIBLE_TO_ME_LABELS.toggle}
-          checked={responsibleToMe}
-          onCheckedChange={onResponsibleToMeChange}
-        />
+        <>
+          {tabs}
+          <ToolbarSwitch
+            label={RESPONSIBLE_TO_ME_LABELS.toggle}
+            checked={responsibleToMe}
+            onCheckedChange={onResponsibleToMeChange}
+          />
+        </>
       }
       summaryItems={[
         {

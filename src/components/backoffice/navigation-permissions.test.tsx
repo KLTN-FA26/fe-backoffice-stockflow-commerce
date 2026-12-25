@@ -677,11 +677,9 @@ describe("Duyệt thiết kế theo design-designs:APPROVE, không theo VIEW_PAG
     );
   });
 
-  it("SALES_MANAGER không còn 'Duyệt thiết kế' nhưng vẫn có 'Yêu cầu báo giá thiết kế'", async () => {
+  it("SALES_MANAGER không còn 'Duyệt thiết kế' nhưng vẫn có 'Khách xin báo giá'", async () => {
     mountRole("SALES_MANAGER");
-    expect(
-      await screen.findByRole("link", { name: "Yêu cầu báo giá thiết kế" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Khách xin báo giá" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Duyệt thiết kế" })).not.toBeInTheDocument();
   });
 

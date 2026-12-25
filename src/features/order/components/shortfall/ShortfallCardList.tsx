@@ -39,7 +39,7 @@ const STATUS_OPTIONS = SHORTFALL_WORK_STATUSES.map((value) => ({
 }));
 
 /**
- * "Thẻ giao thiếu chờ Sale" (P7, docs 17 §4.16 bước 72–73; GT-43, hợp đồng API P8 §L1; BE `GET /orders/shortfall-cards
+ * "Thẻ giao thiếu" chờ Sale (P7, docs 17 §4.16 bước 72–73; GT-43, hợp đồng API P8 §L1; BE `GET /orders/shortfall-cards
  * ?status&responsibleToMe`): hai tab `SENT` (chờ Sale chọn hướng) / `ANSWERED` (bớt chọn sẵn, chờ thực hiện); mặc định
  * `ANSWERED`. Danh sách chỉ dẫn sang khối thẻ của chi tiết đơn — chọn / thực hiện ở đó.
  */

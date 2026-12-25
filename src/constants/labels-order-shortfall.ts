@@ -15,7 +15,7 @@ export const SHORTFALL_CARD_STATUSES = [
 
 /**
  * Việc của Sale (hợp đồng API P8 §L1, GT-43): SENT = chờ Sale chọn hướng; ANSWERED = bớt chọn sẵn (trong ngưỡng / quá
- * hạn) chờ Sale thực hiện. Hai tab của danh sách "Thẻ giao thiếu chờ Sale".
+ * hạn) chờ Sale thực hiện. Hai tab của danh sách "Thẻ giao thiếu".
  */
 export const SHORTFALL_WORK_STATUSES = ["SENT", "ANSWERED"] as const;
 
@@ -162,7 +162,7 @@ export const SHORTFALL_LABELS = {
     failedTitle: "Không thực hiện được",
   },
   list: {
-    title: "Thẻ giao thiếu chờ Sale",
+    title: "Thẻ giao thiếu",
     caption: (count: number) => `Hiển thị ${count} / ${count}`,
     truncated: (limit: number) =>
       `Đang hiện ${limit} thẻ đầu tiên máy chủ trả về. Mở chi tiết đơn để xem thẻ của một đơn.`,

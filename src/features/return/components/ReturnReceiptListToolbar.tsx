@@ -11,6 +11,7 @@ import {
   RETURN_RECEIPT_STATUS_OPTIONS,
 } from "./receipt-columns";
 
+import type { ReactNode } from "react";
 import type { ReturnReceiptApiStatus } from "@/constants/returns";
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 import type { ReturnReceiptListColumn } from "./receipt-columns";
@@ -22,6 +23,7 @@ const L = RETURN_RECEIPT_LABELS;
  * với "Ẩn hiện cột" và chip lọc đang bật. Trạng thái lọc trên header cột (chỉ tab "Tất cả").
  */
 export function ReturnReceiptListToolbar({
+  tabs,
   search,
   onSearchChange,
   statuses,
@@ -29,6 +31,8 @@ export function ReturnReceiptListToolbar({
   columns,
   onResetAll,
 }: {
+  /** Nhóm phiếu (`PageTabs inline`) — chỉ lọc chính bảng này nên đứng trên thanh của nó. */
+  tabs: ReactNode;
   search: string;
   onSearchChange: (value: string) => void;
   statuses: readonly ReturnReceiptApiStatus[];
@@ -43,6 +47,7 @@ export function ReturnReceiptListToolbar({
       search={search}
       onSearchChange={onSearchChange}
       searchPlaceholder={L.searchPlaceholder}
+      tools={tabs}
       summaryItems={[
         {
           label: "Tìm kiếm chính",

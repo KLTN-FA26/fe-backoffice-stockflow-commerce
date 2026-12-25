@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NAV_GROUPS, navItemVisibility, resolveNav } from "./BackofficeShell";
+import { navRows } from "./nav-sections";
 import { matchingWorkProfiles, WORK_PROFILES } from "./work-profiles";
 
 import type { NavGroup } from "./BackofficeShell";
@@ -333,9 +334,14 @@ function menuOf(grants: readonly PermissionCode[], choice: WorkProfileChoice) {
   return { groups: resolveNav(choice, canSeeItem, matchingWorkProfiles(can)), canSeeItem, can };
 }
 
-/** Menu thành bảng chữ: [tên nhóm, ["id:nhãn", …]] — đúng như người dùng đọc trên sidebar. */
+/** Menu thành bảng chữ: [tên nhóm, ["hàng", "khu: tab · tab", …]] — đúng như người dùng đọc trên sidebar và đầu trang. */
 const layout = (groups: readonly NavGroup[]) =>
-  groups.map((group) => [group.title, group.items.map((item) => `${item.id}:${item.label}`)]);
+  groups.map((group) => [
+    group.title,
+    navRows(group.items).map(({ label, pages }) =>
+      pages.length > 1 ? `${label}: ${pages.map((page) => page.label).join(" · ")}` : label,
+    ),
+  ]);
 
 /**
  * `catalog-customer-prices` (V20270420002200) và `sales-pricing-settings` (V20270420002110) đã bỏ khỏi seed.
@@ -345,8 +351,13 @@ const layout = (groups: readonly NavGroup[]) =>
 const GRANTS: typeof GRANTS_20261129 = {
   sale: [
     ...GRANTS_20261129.sale,
+    // V20270210000300, V20270411000400, V20270410000300: câu hỏi nội bộ, xem thiết kế trước Điều phối, tra cấu hình in
+    "chat-internal-requests:VIEW_PAGE",
+    "design-sales-reviews:VIEW_PAGE",
+    "product-print-methods:VIEW_PAGE",
     "sales-freight-budget-settings:READ",
     // Đợt xin giá 18/12 (HOP-DONG-API §11): Sale lập yêu cầu xin giá, xem lịch sử khách — không giá vốn
+    "sales-pricing-requests:VIEW_PAGE",
     "sales-pricing-requests:READ",
     "sales-pricing-requests:CREATE",
     "sales-pricing-requests:UPDATE",
@@ -357,6 +368,9 @@ const GRANTS: typeof GRANTS_20261129 = {
   ],
   salesManager: [
     ...GRANTS_20261129.salesManager,
+    "chat-internal-requests:VIEW_PAGE",
+    "design-sales-reviews:VIEW_PAGE",
+    "product-print-methods:VIEW_PAGE",
     "fulfillment-consolidation-settings:READ",
     "sales-freight-budget-settings:READ",
     "sales-freight-budget-settings:UPDATE",
@@ -371,6 +385,7 @@ const GRANTS: typeof GRANTS_20261129 = {
     "sales-plate-prices:UPDATE",
     "production-plate-sets:VIEW_PAGE",
     "production-plate-sets:READ",
+    "sales-pricing-requests:VIEW_PAGE",
     "sales-pricing-requests:READ",
     "sales-pricing-requests:CREATE",
     "sales-pricing-requests:UPDATE",
@@ -384,6 +399,16 @@ const GRANTS: typeof GRANTS_20261129 = {
   ],
   accountant: [
     ...GRANTS_20261129.accountant,
+    // V20270210000300, V20270421000700, V20270421006100, V20270421006200, V20270421009800
+    "chat-internal-requests:VIEW_PAGE",
+    "production-pricing-routes:VIEW_PAGE",
+    "production-pricing-routes:READ",
+    "sales-pricing-requests:VIEW_PAGE",
+    "sales-redelivery-fees:READ",
+    "sales-redelivery-fees:CREATE",
+    "sales-address-change-fees:READ",
+    "sales-address-change-fees:CREATE",
+    "sales-tax-rate-periods:VIEW_PAGE",
     // Màn tài chính duyệt 05/12/2026: Kế toán, Admin và (V20270325000400) QLKD; Sale không có
     "reporting-finance:VIEW_PAGE",
     "reporting-finance:READ",
@@ -419,180 +444,138 @@ describe("hồ sơ công việc chọn theo quyền đặc trưng (§E1)", () =>
   });
 });
 
-describe("menu tính cho từng hồ sơ trên quyền 29/11 (bảng §E1)", () => {
-  it("Kinh doanh: bắt đầu ngày → chăm sóc khách → bán → theo dõi → sau bán → tiền của khách → tra cứu", () => {
+describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
+  it("Kinh doanh: bán hàng theo đường đi của một đơn → tiền của khách → tra cứu", () => {
     expect(layout(menuOf(GRANTS.sale, "sales").groups)).toEqual([
-      ["Bắt đầu ngày", ["home:Việc của bạn"]],
-      ["Chăm sóc khách", ["chat:Chat với khách", "customers:Khách hàng", "leads:Khách tiềm năng"]],
+      ["Bắt đầu ngày", ["Việc của bạn", "Chat với khách", "Câu hỏi nội bộ"]],
       [
         "Bán hàng",
         [
-          "design-quote-requests:Yêu cầu báo giá thiết kế",
-          "quotes:Báo giá",
-          "contracts:Hợp đồng",
-          "orders-sales:Đơn hàng",
-        ],
-      ],
-      ["Theo dõi thực hiện", ["order-progress:Tiến độ đơn của khách"]],
-      [
-        "Sau bán",
-        [
-          "cancellations:Yêu cầu huỷ đơn",
-          "delivery-failures:Giao hàng cần xử lý",
-          "returns:Trả hàng",
+          "Khách hàng: Khách hàng · Khách tiềm năng · Lịch người thay",
+          "Thiết kế & xin giá: Khách xin báo giá · Thiết kế chờ Sale xem · Yêu cầu xin giá",
+          "Báo giá",
+          "Hợp đồng",
+          "Đơn hàng: Đơn hàng · Tiến độ đơn của khách · Ca giao thất bại · Thẻ giao thiếu",
+          "Huỷ, trả hàng, hoàn tiền: Yêu cầu huỷ đơn · Trả hàng · Hoàn tiền",
         ],
       ],
       [
         "Tiền của khách",
         [
-          "installments:Lịch thu của khách",
-          "receivables:Công nợ phải thu",
-          "credit-requests:Đề nghị cấp hạn mức",
-          "credit-holds:Chờ Kế toán",
-          "refunds:Tiến độ hoàn tiền",
-          "einvoices:Hoá đơn của khách",
+          "Công nợ & hoá đơn: Đợt thanh toán · Công nợ phải thu · Hoá đơn điện tử",
+          "Hạn mức công nợ: Đề nghị cấp hạn mức · Đơn & hợp đồng chờ duyệt công nợ",
         ],
       ],
       [
-        "Tra cứu & công cụ",
+        "Tra cứu",
         [
-          "products:Sản phẩm & SKU",
-          "variants:Quy cách",
-          "standard-prices:Giá chuẩn",
-          "plate-prices:Bảng giá khuôn",
-          "lot-trace:Truy xuất lô",
-          "canned-responses:Câu trả lời mẫu",
-          "covers:Lịch người thay",
+          "Sản phẩm & giá: Sản phẩm & SKU · Quy cách · Giá chuẩn · Bảng giá khuôn",
+          "Cấu hình in: Cách in · Loại sản phẩm in · Chất liệu in · Tra quy cách in · Lịch sử quy tắc in",
+          "Truy xuất lô",
+          "Câu trả lời mẫu",
         ],
       ],
     ]);
   });
 
-  it("Quản lý kinh doanh: duyệt & điều phối lên đầu; lịch SX, đơn SX, đơn vị SX, sức chứa không lên menu", () => {
+  it("Quản lý kinh doanh: cùng thứ tự với Sale, thêm phân công khách, giá và báo cáo; đơn SX, xưởng, sức chứa không lên menu", () => {
     expect(layout(menuOf(GRANTS.salesManager, "sales-lead").groups)).toEqual([
-      ["Bắt đầu ngày", ["home:Việc của bạn"]],
+      ["Bắt đầu ngày", ["Việc của bạn", "Chat với khách", "Câu hỏi nội bộ"]],
       [
-        "Duyệt & điều phối",
+        "Bán hàng",
         [
-          "quotes:Duyệt giá & báo giá",
-          "contracts:Duyệt điều khoản & ký",
-          "assignment:Phân công khách",
-          "leads:Khách tiềm năng",
-          "owner-change-requests:Yêu cầu đổi Sale",
-          "covers:Lịch người thay",
-        ],
-      ],
-      [
-        "Khách hàng & chất lượng",
-        [
-          "customers:Khách hàng",
-          "chat:Giám sát chat",
-          "chat-reports:Báo cáo chat",
-          "canned-responses:Câu trả lời mẫu",
-        ],
-      ],
-      [
-        "Kinh doanh",
-        [
-          "orders-sales:Đơn hàng",
-          "design-quote-requests:Yêu cầu báo giá thiết kế",
-          "order-progress:Tiến độ & rủi ro giao",
-          "delivery-failures:Ngoại lệ giao hàng",
+          "Khách hàng",
+          "Phân công khách: Phân công khách · Khách tiềm năng · Yêu cầu đổi Sale · Lịch người thay",
+          "Thiết kế & xin giá: Khách xin báo giá · Thiết kế chờ Sale xem · Yêu cầu xin giá",
+          "Báo giá",
+          "Hợp đồng",
+          "Đơn hàng: Đơn hàng · Tiến độ đơn của khách · Ca giao thất bại · Ghép đơn trên xe",
         ],
       ],
       [
         "Sản phẩm & giá",
         [
-          "products:Sản phẩm & SKU",
-          "variants:Quy cách",
-          "taxonomy:Thương hiệu",
-          "attributes:Từ điển thuộc tính",
-          "standard-prices:Giá chuẩn",
-          "margin-policy:Chính sách biên",
-          "plate-prices:Bảng giá khuôn",
-          "cost-sheets:Giá vốn & khung giá",
-          "plate-sets:Bộ khuôn",
-          "freight-settings:Ghép đơn trên xe",
+          "Giá & giá vốn: Giá vốn & khung giá · Chính sách biên · Giá chuẩn · Bảng giá khuôn · Bộ khuôn",
+          "Sản phẩm: Sản phẩm & SKU · Quy cách · Thương hiệu · Từ điển thuộc tính",
+          "Cấu hình in: Cách in · Loại sản phẩm in · Chất liệu in · Tra quy cách in · Lịch sử quy tắc in",
         ],
       ],
       [
-        "Báo cáo & đối chiếu",
+        "Báo cáo & tra cứu",
         [
-          "margin-report:Báo cáo biên",
-          "receivables:Công nợ phải thu",
-          "finance-overview:Tổng quan tài chính",
-          "contract-payments:Thanh toán theo hợp đồng",
-          "stock-summary:Xuất nhập tồn",
-        ],
-      ],
-      [
-        "Tra cứu ít dùng",
-        [
-          "installments:Đợt thanh toán",
-          "credit-requests:Đề nghị cấp hạn mức",
-          "refunds:Hoàn tiền",
-          "einvoices:Hoá đơn điện tử",
+          "Báo cáo: Báo cáo biên · Tổng quan tài chính · Thanh toán theo hợp đồng · Xuất nhập tồn · Báo cáo chat",
+          "Tiền của khách: Công nợ phải thu · Đợt thanh toán · Đề nghị cấp hạn mức · Hoàn tiền · Hoá đơn điện tử",
+          "Câu trả lời mẫu",
         ],
       ],
     ]);
   });
 
-  it("Kế toán: thu tiền → duyệt tín dụng → hoá đơn → đối chiếu → chứng từ kho → báo cáo; không còn tab Kho", () => {
+  it("Kế toán: thu tiền → hoá đơn và hoàn tiền → giá → đối chiếu; không còn tab Kho", () => {
     expect(layout(menuOf(GRANTS.accountant, "finance").groups)).toEqual([
-      ["Bắt đầu ngày", ["home:Việc của bạn"]],
+      ["Bắt đầu ngày", ["Việc của bạn", "Câu hỏi nội bộ"]],
       [
         "Thu tiền & công nợ",
         [
-          "bank-transactions:Giao dịch ngân hàng",
-          "installments:Đợt thanh toán",
-          "payment-receipts:Phiếu thu",
-          "receivables:Công nợ phải thu",
-          "bank-ledger:Sổ dòng tiền",
+          "Giao dịch & phiếu thu: Giao dịch ngân hàng · Phiếu thu · Sổ dòng tiền",
+          "Đợt thanh toán",
+          "Công nợ phải thu",
+          "Duyệt công nợ: Đơn & hợp đồng chờ duyệt công nợ · Đề nghị cấp hạn mức · Lịch thanh toán chờ duyệt",
         ],
       ],
       [
-        "Duyệt tín dụng",
+        "Hoá đơn & hoàn tiền",
         [
-          "credit-holds:Duyệt công nợ hợp đồng & đơn",
-          "credit-requests:Đề nghị cấp hạn mức",
-          "payment-schedule-queue:Lịch thanh toán chờ duyệt",
+          "Hoá đơn: Hoá đơn điện tử · Bảng kê hoá đơn · Thuế suất GTGT · Cấu hình hoá đơn",
+          "Trả hàng & hoàn tiền: Trả hàng · Hoàn tiền · Phí giao lại phải hoàn",
+          "Phí chờ nhập: Phí giao lại chờ nhập · Phụ phí đổi địa chỉ chờ nhập",
         ],
       ],
       [
-        "Hoá đơn & hoàn",
+        "Giá",
         [
-          "einvoices:Hoá đơn điện tử",
-          "einvoice-register:Bảng kê hoá đơn",
-          "einvoice-settings:Thông tin phát hành",
-          "refunds:Hoàn tiền",
-          "redelivery-refunds:Phí giao lại phải hoàn",
-          "returns:Trả hàng cần xử lý tài chính",
-        ],
-      ],
-      ["Đối chiếu", ["customers:Khách hàng", "contracts:Hợp đồng", "orders:Đơn hàng"]],
-      [
-        "Chứng từ kho",
-        ["receipts:Phiếu nhận", "return-receipts:Nhập hàng hoàn", "adjustments:Điều chỉnh tồn"],
-      ],
-      [
-        "Giá vốn",
-        [
-          "cost-sheets:Giá vốn & khung giá",
-          "margin-policy:Chính sách biên",
-          "plate-prices:Bảng giá khuôn",
-          "plate-sets:Bộ khuôn",
+          "Yêu cầu xin giá: Yêu cầu xin giá · Xác nhận đáp ứng",
+          "Giá vốn & khung giá: Giá vốn & khung giá · Bộ khuôn · Bảng giá khuôn · Chính sách biên",
         ],
       ],
       [
-        "Báo cáo",
+        "Đối chiếu",
         [
-          "finance-overview:Tổng quan tài chính",
-          "contract-payments:Thanh toán theo hợp đồng",
-          "stock-summary:Xuất nhập tồn",
-          "margin-report:Báo cáo biên",
+          "Khách, hợp đồng, đơn: Khách hàng · Hợp đồng · Đơn hàng",
+          "Chứng từ kho: Phiếu nhận · Nhập hàng hoàn · Điều chỉnh tồn",
+          "Báo cáo: Tổng quan tài chính · Thanh toán theo hợp đồng · Xuất nhập tồn · Báo cáo biên",
         ],
       ],
     ]);
+  });
+
+  // The whole menu stands on a screen 768 px high: nothing to scroll for, nothing hidden (measured in the browser)
+  it.each([
+    ["sale", "sales"],
+    ["salesManager", "sales-lead"],
+    ["accountant", "finance"],
+  ] as const)(
+    "%s: tối đa 15 hàng, mỗi khu tối đa 5 tab, không có gì rơi vào 'Khác'",
+    (who, key) => {
+      const { groups } = menuOf(GRANTS[who], key);
+      const rows = groups.flatMap((group) => navRows(group.items));
+      expect(rows.length).toBeLessThanOrEqual(15);
+      expect(Math.max(...rows.map((row) => row.pages.length))).toBeLessThanOrEqual(5);
+      expect(groups.map((group) => group.title)).not.toContain("Khác");
+    },
+  );
+
+  it("một trang một tên: hồ sơ không đổi tên trang của danh mục", () => {
+    const names = new Map(
+      NAV_GROUPS.flatMap((group) => group.items).map((item) => [item.id, item.label]),
+    );
+    for (const [who, key] of [
+      ["sale", "sales"],
+      ["salesManager", "sales-lead"],
+      ["accountant", "finance"],
+    ] as const)
+      for (const item of menuOf(GRANTS[who], key).groups.flatMap((group) => group.items))
+        expect(item.label).toBe(names.get(item.id));
   });
 });
 
@@ -700,6 +683,45 @@ describe("mỗi mục thấy được nằm đúng một chỗ", () => {
   });
 });
 
+describe("hàng của menu: mỗi hàng một hình, một khu ở đúng một nhóm", () => {
+  const cases = (["sales", "sales-lead", "finance"] as const).flatMap(
+    (key) =>
+      [
+        [key, false],
+        [key, true],
+      ] as const,
+  );
+  /** Rows of the groups the profile lays out itself, for someone who may open everything it lists. */
+  const ownGroups = (key: WorkProfileKey, assistantUi: boolean) => {
+    const titles = new Set(WORK_PROFILES[key].groups.map((group) => group.title));
+    const visible = navItemVisibility(() => true, assistantUi);
+    return resolveNav(key, visible, [key], assistantUi)
+      .filter((group) => titles.has(group.title))
+      .map((group) => navRows(group.items));
+  };
+
+  it.each(cases)("%s, trợ lý %s: không hai hàng nào chung một hình", (key, assistantUi) => {
+    const byIcon = new Map<unknown, string[]>();
+    for (const row of ownGroups(key, assistantUi).flat())
+      byIcon.set(row.icon, [...(byIcon.get(row.icon) ?? []), row.label]);
+    expect([...byIcon.values()].filter((labels) => labels.length > 1)).toEqual([]);
+  });
+
+  it.each(cases)("%s, trợ lý %s: không hai hàng nào chung một tên", (key, assistantUi) => {
+    const labels = ownGroups(key, assistantUi)
+      .flat()
+      .map((row) => row.label);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it.each(cases)("%s, trợ lý %s: các trang của một khu đứng trong một nhóm", (key, assistantUi) => {
+    const keys = ownGroups(key, assistantUi)
+      .flat()
+      .map((row) => row.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
 describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", () => {
   const collectionsGroup = (flag: boolean) => {
     const held = new Set<string>(GRANTS.accountant);
@@ -716,11 +738,14 @@ describe("mục trợ lý AI trong hồ sơ Kế toán (kế hoạch v2 FE-2)", 
   it("cờ bật: 'Cần thu' đứng ngay sau 'Đợt thanh toán'", () => {
     expect(collectionsGroup(true)).toEqual([
       "bank-transactions",
+      "payment-receipts",
+      "bank-ledger",
       "installments",
       "assistant-collections",
-      "payment-receipts",
       "receivables",
-      "bank-ledger",
+      "credit-holds",
+      "credit-requests",
+      "payment-schedule-queue",
     ]);
   });
 

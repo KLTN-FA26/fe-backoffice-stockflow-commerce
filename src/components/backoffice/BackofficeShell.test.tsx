@@ -16,6 +16,7 @@ import {
   WAREHOUSE_PERMISSIONS,
   WORKSPACE_PATHS,
 } from "@/constants";
+import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 
 import { api } from "@/lib/api/client";
@@ -619,22 +620,70 @@ describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
   const breadcrumb = () => screen.getByRole("navigation", { name: "Breadcrumb" });
   afterEach(() => window.localStorage.clear());
 
-  it("Kinh doanh: nhóm theo việc của Sale, nhãn riêng; lịch và đơn sản xuất không lên menu", async () => {
+  it("Kinh doanh: mọi dòng hiện sẵn dưới tiêu đề nhóm; lịch và đơn sản xuất không lên menu", async () => {
     await renderShell(SALE, "Sales Staff");
-    expect(parent("Tiền của khách")).toBeInTheDocument();
+    // Nothing to open first: the rows stand under their heading, no parent entry
+    const money = await within(sidebar()).findByRole("list", { name: "Tiền của khách" });
+    expect(parent("Tiền của khách")).not.toBeInTheDocument();
+    // A section with one page the user may open goes by the name of that page
+    expect(within(money).getByRole("link", { name: "Đợt thanh toán" })).toHaveAttribute(
+      "href",
+      "/admin/payment/installments",
+    );
+    expect(
+      within(money).getByRole("link", { name: "Đơn & hợp đồng chờ duyệt công nợ" }),
+    ).toHaveAttribute("href", "/admin/orders/credit-holds");
     expect(parent("Sản xuất")).not.toBeInTheDocument();
-    await userEvent.click(parent("Tiền của khách") as HTMLElement);
-    expect(navLink("Lịch thu của khách")).toHaveAttribute("href", "/admin/payment/installments");
-    expect(navLink("Chờ Kế toán")).toHaveAttribute("href", "/admin/orders/credit-holds");
     expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
     // Một hồ sơ khớp → bố cục cố định, không có ô chọn bố cục
     expect(screen.queryByRole("combobox", { name: "Bố cục menu" })).not.toBeInTheDocument();
   });
 
-  it("breadcrumb mang nhãn của hồ sơ; trang hồ sơ ẩn vẫn tìm qua danh mục", async () => {
+  const CREDIT: readonly PermissionCode[] = [
+    ...FINANCE,
+    "sales-order-credit-holds:VIEW_PAGE",
+    "customer-credit-requests:VIEW_PAGE",
+    "customer-credit-requests:READ",
+  ];
+  const strip = (name: string) => screen.queryByRole("navigation", { name });
+
+  it("các màn cùng một việc: một dòng trên menu, thành hàng tab ở đầu mỗi màn", async () => {
+    navigation.pathname = CREDIT_REQUEST_ROUTES.list;
+    await renderShell(CREDIT, "Accountant");
+    await waitFor(() => expect(strip("Duyệt công nợ")).toBeInTheDocument());
+    const row = navLink("Duyệt công nợ");
+    expect(row).toHaveAttribute("href", "/admin/orders/credit-holds");
+    expect(row).toHaveAttribute("data-active", "true");
+    const tabs = within(strip("Duyệt công nợ") as HTMLElement).getAllByRole("link");
+    expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-current")])).toEqual([
+      ["Đơn & hợp đồng chờ duyệt công nợ", null],
+      ["Đề nghị cấp hạn mức", "page"],
+    ]);
+  });
+
+  it("mở một chứng từ của việc đó: hàng tab nhường chỗ cho đầu trang của chứng từ, dòng menu vẫn sáng", async () => {
+    navigation.pathname = CREDIT_REQUEST_ROUTES.detail("4f0c");
+    await renderShell(CREDIT, "Accountant");
+    await waitFor(() => expect(navLink("Duyệt công nợ")).toHaveAttribute("data-active", "true"));
+    expect(strip("Duyệt công nợ")).not.toBeInTheDocument();
+  });
+
+  it("trang chủ mang một tên ở menu và breadcrumb", async () => {
     navigation.pathname = ADMIN_ROUTES.orders.creditHolds;
     await renderShell(SALE, "Sales Staff");
-    await waitFor(() => expect(within(breadcrumb()).getByText("Chờ Kế toán")).toBeInTheDocument());
+    const root = await within(breadcrumb()).findByRole("link", { name: "Việc của bạn" });
+    expect(root).toHaveAttribute("href", "/admin");
+    expect(within(breadcrumb()).queryByText("Trang quản trị")).not.toBeInTheDocument();
+  });
+
+  it("breadcrumb mang tên của trang; trang hồ sơ ẩn vẫn tìm qua danh mục", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.creditHolds;
+    await renderShell(SALE, "Sales Staff");
+    await waitFor(() =>
+      expect(
+        within(breadcrumb()).getByText("Đơn & hợp đồng chờ duyệt công nợ"),
+      ).toBeInTheDocument(),
+    );
     cleanup();
     navigation.pathname = ADMIN_ROUTES.productionOrders.list;
     await renderShell(SALE, "Sales Staff");
@@ -642,14 +691,19 @@ describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
     expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
   });
 
-  it("tìm nhanh trang dùng cùng menu đã tính (nhãn của hồ sơ, tên nhóm của hồ sơ)", async () => {
+  it("tìm nhanh trang: đúng tên và nhóm trên menu, tên cũ vẫn ra trang", async () => {
     await renderShell(SALE, "Sales Staff");
     await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "lich thu");
-    expect(
-      within(dialog).getByRole("option", { name: /Lịch thu của khách.*Tiền của khách/ }),
-    ).toBeInTheDocument();
+    const page = () =>
+      within(dialog).getByRole("option", { name: /Đợt thanh toán.*Tiền của khách/ });
+    const input = within(dialog).getByPlaceholderText("Tìm trang…");
+    await userEvent.type(input, "dot thanh");
+    expect(page()).toBeInTheDocument();
+    // What Sales called it before every page got one name
+    await userEvent.clear(input);
+    await userEvent.type(input, "lich thu");
+    expect(page()).toBeInTheDocument();
   });
 
   it("khớp nhiều hồ sơ (vd quản trị) → menu đầy đủ, không có ô chọn bố cục ở đáy sidebar", async () => {

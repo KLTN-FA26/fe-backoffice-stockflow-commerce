@@ -82,64 +82,75 @@ export const WORK_PROFILE_LABELS = {
  */
 export const WORK_PROFILE_GROUP_LABELS = {
   startDay: "Bắt đầu ngày",
-  // sales
-  customerCare: "Chăm sóc khách",
   selling: "Bán hàng",
-  followUp: "Theo dõi thực hiện",
-  afterSales: "Sau bán",
+  // sales
   customerMoney: "Tiền của khách",
-  lookupTools: "Tra cứu & công cụ",
+  lookup: "Tra cứu",
   // sales-lead
-  approveCoordinate: "Duyệt & điều phối",
-  customersQuality: "Khách hàng & chất lượng",
-  business: "Kinh doanh",
   productsPricing: "Sản phẩm & giá",
-  reportsReconcile: "Báo cáo & đối chiếu",
-  rareLookup: "Tra cứu ít dùng",
+  reportsLookup: "Báo cáo & tra cứu",
   // finance
   collections: "Thu tiền & công nợ",
-  creditApproval: "Duyệt tín dụng",
-  /** Kế toán: giá vốn chờ nhập, bảng giá vốn, bộ khuôn (đợt báo giá theo giá vốn). */
-  costing: "Giá vốn",
-  invoicesRefunds: "Hoá đơn & hoàn",
+  invoicesRefunds: "Hoá đơn & hoàn tiền",
+  /** Kế toán: yêu cầu xin giá chờ nhập giá vốn, bảng giá vốn, bộ khuôn (đợt báo giá theo giá vốn). */
+  pricing: "Giá",
   reconcile: "Đối chiếu",
-  warehouseDocuments: "Chứng từ kho",
-  reports: "Báo cáo",
   other: "Khác",
 } as const;
 
 /**
- * Nhãn riêng của một mục menu trong từng hồ sơ (§E1), theo id ổn định của mục trong danh mục. Breadcrumb và tìm trang
- * nhanh dùng cùng nhãn này.
+ * Rows of a work profile's menu that hold more than one page (`NavSection`): the row says the work, the tabs at the top of
+ * its pages say the pages.
  */
-export const WORK_PROFILE_ITEM_LABELS = {
-  sales: {
-    "orders-sales": "Đơn hàng",
-    "order-progress": "Tiến độ đơn của khách",
-    "delivery-failures": "Giao hàng cần xử lý",
-    installments: "Lịch thu của khách",
-    "credit-holds": "Chờ Kế toán",
-    refunds: "Tiến độ hoàn tiền",
-    einvoices: "Hoá đơn của khách",
-    "lot-trace": "Truy xuất lô",
-  },
-  "sales-lead": {
-    quotes: "Duyệt giá & báo giá",
-    contracts: "Duyệt điều khoản & ký",
-    chat: "Giám sát chat",
-    "order-progress": "Tiến độ & rủi ro giao",
-    "delivery-failures": "Ngoại lệ giao hàng",
-    "stock-summary": "Xuất nhập tồn",
-  },
-  finance: {
-    "credit-holds": "Duyệt công nợ hợp đồng & đơn",
-    "payment-schedule-queue": "Lịch thanh toán chờ duyệt",
-    "einvoice-settings": "Thông tin phát hành",
-    returns: "Trả hàng cần xử lý tài chính",
-  },
-  // Hồ sơ Kho giữ bố cục danh mục `NAV_GROUPS` — không đổi tên mục nào
-  warehouse: {},
+export const WORK_PROFILE_SECTION_LABELS = {
+  /** Việc trước báo giá: khách xin báo giá, bản thiết kế khách gửi, yêu cầu xin giá. */
+  preQuote: "Thiết kế & xin giá",
+  orders: "Đơn hàng",
+  printConfig: "Cấu hình in",
+  // sales
+  customers: "Khách hàng",
+  afterSale: "Huỷ, trả hàng, hoàn tiền",
+  debtInvoices: "Công nợ & hoá đơn",
+  creditLimit: "Hạn mức công nợ",
+  productsPrices: "Sản phẩm & giá",
+  // sales-lead
+  assignment: "Phân công khách",
+  priceSetup: "Giá & giá vốn",
+  products: "Sản phẩm",
+  customerMoney: "Tiền của khách",
+  // finance
+  bankReceipts: "Giao dịch & phiếu thu",
+  installments: "Đợt thanh toán",
+  creditApproval: "Duyệt công nợ",
+  invoices: "Hoá đơn",
+  returnsRefunds: "Trả hàng & hoàn tiền",
+  feesToEnter: "Phí chờ nhập",
+  pricingRequests: "Yêu cầu xin giá",
+  costs: "Giá vốn & khung giá",
+  records: "Khách, hợp đồng, đơn",
+  warehouseDocuments: "Chứng từ kho",
+  // sales-lead, finance
+  reports: "Báo cáo",
 } as const;
+
+/**
+ * Other words people know a page by, on top of its name: what one role used to call it, before every page got one name for
+ * everybody. The quick search ("Tìm nhanh") still finds the page by them; they are never shown.
+ */
+export const NAV_ITEM_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+  chat: ["Giám sát chat"],
+  contracts: ["Duyệt điều khoản & ký"],
+  "credit-holds": ["Chờ Kế toán", "Duyệt công nợ hợp đồng & đơn", "Đơn bị treo tín dụng"],
+  "delivery-failures": ["Giao hàng cần xử lý", "Ngoại lệ giao hàng"],
+  "design-quote-requests": ["Yêu cầu báo giá thiết kế"],
+  "einvoice-settings": ["Thông tin phát hành"],
+  einvoices: ["Hoá đơn của khách", "Hoá đơn VAT"],
+  installments: ["Lịch thu của khách"],
+  "order-progress": ["Tiến độ & rủi ro giao"],
+  quotes: ["Duyệt giá & báo giá"],
+  refunds: ["Tiến độ hoàn tiền"],
+  returns: ["Trả hàng cần xử lý tài chính", "RMA"],
+};
 
 /**
  * Gốc tab "Kho" khi người dùng không mở được Danh mục kho (`warehouse-warehouses:VIEW_PAGE`) — báo thay vì chuyển sang

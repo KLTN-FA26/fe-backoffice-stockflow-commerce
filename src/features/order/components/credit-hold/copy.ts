@@ -1,4 +1,4 @@
-/** Nhãn riêng của trang "Đơn chờ duyệt công nợ" (bo-21) — nhãn chung của đơn vẫn ở `UI_LABELS.order`. */
+/** Nhãn riêng của trang "Đơn & hợp đồng chờ duyệt công nợ" (bo-21) — nhãn chung của đơn vẫn ở `UI_LABELS.order`. */
 
 /** Hai hàng chờ của trang, tab trên URL (`?tab=`). */
 export const CREDIT_REVIEW_TABS = ["orders", "contracts"] as const;

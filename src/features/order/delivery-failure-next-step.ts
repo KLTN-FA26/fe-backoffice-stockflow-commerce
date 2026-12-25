@@ -1,7 +1,7 @@
 /**
  * Việc kế tiếp của ca giao thất bại (WF05) — nút trên toast sau quyết định của Sale, theo docs 17 §4.15:
  * - **Chấm dứt** (bước 64): phần chưa giao bị đóng, phí huỷ trừ vào tiền đã trả, thừa thì hoàn (§4.15 bước 64, docs 15
- *   §4.6 bước 19a) → "Tiến độ hoàn tiền" của đơn đó.
+ *   §4.6 bước 19a) → "Hoàn tiền" của đơn đó.
  * - **Giao lại** (bước 65): "Quản lý kho release chuyến chở hàng hoàn (BR-03, BR-29)" → danh sách đợt chờ xuất kho, nổi đợt
  *   của đơn.
  * Chỉ khi người dùng vào được trang đích (UI-only — BE kiểm lại từng lệnh); không thì toast thường.
@@ -24,7 +24,7 @@ const highlighted = (path: string, id: string) =>
   `${path}?${ROW_HIGHLIGHT_PARAM}=${encodeURIComponent(id)}`;
 
 /**
- * Nút "Tiến độ hoàn tiền →" sau khi Sale **chấm dứt** phần chưa giao (có căn cứ — `hasBasis`; "Đóng bản ghi" của bản ghi
+ * Nút "Hoàn tiền →" sau khi Sale **chấm dứt** phần chưa giao (có căn cứ — `hasBasis`; "Đóng bản ghi" của bản ghi
  * lạc không căn cứ, không phí, không tiền → toast thường). Dòng nổi là đơn (khoá dòng của danh sách hoàn tiền).
  */
 export function terminationAction(

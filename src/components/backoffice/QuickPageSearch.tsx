@@ -7,10 +7,11 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { useEffect, useState } from "react";
 
 import { UI_LABELS } from "@/constants";
+import { NAV_ITEM_KEYWORDS } from "@/constants/labels-nav";
 
 import { textIncludes } from "@/lib/text-match";
 
-import type { NavGroup } from "./BackofficeShell";
+import type { NavGroup, NavItem } from "./BackofficeShell";
 
 const LABELS = UI_LABELS.shell;
 
@@ -20,6 +21,12 @@ const KBD_CLASS =
 /** cmdk lọc theo nhãn trang + tên nhóm, bỏ dấu ("ton kho" khớp "Tồn kho"). */
 function matchPage(_value: string, search: string, keywords?: string[]): number {
   return textIncludes(keywords?.join(" "), search) ? 1 : 0;
+}
+
+/** Where the page sits in the menu: its group, and the row that holds it when the page shares one. */
+function placeOf(item: NavItem, group: NavGroup): string {
+  const row = item.section?.label;
+  return row && row !== item.label ? `${group.title} · ${row}` : group.title;
 }
 
 /** Đang gõ trong ô nhập → phím "F" là chữ, không phải phím tắt. */
@@ -33,7 +40,7 @@ function isTyping(target: EventTarget | null): boolean {
 /**
  * Ô "Tìm nhanh" ở sidebar kiểu Vercel: bấm, phím F hoặc Ctrl/⌘+K mở khung tìm ngay tại chỗ
  * (đè lên ô, xổ xuống), liệt kê các trang trong menu người dùng thấy được — `groups` là menu đã tính theo hồ sơ công
- * việc (`resolveNav`), nên tên trang và tên nhóm giống hệt sidebar.
+ * việc (`resolveNav`), nên tên trang và tên nhóm giống hệt sidebar. Tên cũ của trang vẫn tìm ra trang (`NAV_ITEM_KEYWORDS`).
  */
 export function QuickPageSearch({ groups }: { groups: readonly NavGroup[] }) {
   const router = useRouter();
@@ -104,7 +111,12 @@ export function QuickPageSearch({ groups }: { groups: readonly NavGroup[] }) {
                   <CommandPrimitive.Item
                     key={item.id}
                     value={item.href}
-                    keywords={[item.label, group.title]}
+                    keywords={[
+                      item.label,
+                      item.section?.label ?? "",
+                      group.title,
+                      ...(NAV_ITEM_KEYWORDS[item.id] ?? []),
+                    ]}
                     onSelect={() => go(item.href)}
                     className="data-[selected=true]:bg-bg-muted flex cursor-pointer items-center gap-3 rounded-[var(--r-md)] px-2.5 py-2 transition-colors duration-100 select-none"
                   >
@@ -114,7 +126,7 @@ export function QuickPageSearch({ groups }: { groups: readonly NavGroup[] }) {
                         {item.label}
                       </span>
                       <span className="text-ink-tertiary truncate text-[0.8125rem]">
-                        {group.title}
+                        {placeOf(item, group)}
                       </span>
                     </span>
                   </CommandPrimitive.Item>

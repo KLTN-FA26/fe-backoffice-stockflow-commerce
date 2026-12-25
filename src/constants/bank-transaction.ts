@@ -40,7 +40,7 @@ export type BankTransactionListDirection = (typeof BANK_TRANSACTION_LIST_DIRECTI
 export const BANK_TRANSACTION_DEFAULT_DIRECTION: BankTransactionListDirection = "IN";
 
 /** Tab: "Tất cả" mặc định (không gửi `status`; WF05), "Chờ xử lý" chọn thêm. */
-export const BANK_TRANSACTION_TABS = ["review", "all"] as const;
+export const BANK_TRANSACTION_TABS = ["all", "review"] as const;
 export type BankTransactionTab = (typeof BANK_TRANSACTION_TABS)[number];
 
 /** Bản dịch `reviewReason` (handoff C). Mã lạ → câu chung; không bao giờ hiện chữ BE (`reviewNote` tiếng Anh). */

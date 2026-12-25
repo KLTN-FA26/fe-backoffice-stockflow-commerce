@@ -13,7 +13,7 @@ import { redeliveryAction, terminationAction } from "./delivery-failure-next-ste
 const canRefunds = (code: string) => code === PAYMENT_REFUND_PERMISSIONS.viewPage;
 const canRelease = (code: string) => code === ORDER_PERMISSIONS.release;
 
-describe("terminationAction — chấm dứt → 'Tiến độ hoàn tiền →' (docs 17 §4.15 bước 64)", () => {
+describe("terminationAction — chấm dứt → 'Hoàn tiền →' (docs 17 §4.15 bước 64)", () => {
   it("có căn cứ + xem được hoàn tiền → nút tới danh sách hoàn tiền, nổi đơn đó", () => {
     expect(terminationAction([{ orderId: "o-1" }], true, canRefunds)).toEqual({
       label: TOAST_MESSAGES.nextStep.openRefunds,

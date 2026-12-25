@@ -21,12 +21,15 @@ export function OrderProgressToolbar<C extends string>({
   labels,
   all,
   note,
+  tabs,
 }: {
   filters: OrderProgressFilters;
   columns: ColumnVisibility<C>;
   labels: Record<C, string>;
   all: readonly C[];
   note?: ReactNode;
+  /** Nhóm đợt giao (`PageTabs inline`) — chỉ lọc chính bảng này nên đứng trên thanh của nó. */
+  tabs: ReactNode;
 }) {
   return (
     <ListToolbar<never, never, C>
@@ -34,11 +37,14 @@ export function OrderProgressToolbar<C extends string>({
       controlsIn="summary"
       note={note}
       tools={
-        <ToolbarSwitch
-          label={RESPONSIBLE_TO_ME_LABELS.label}
-          checked={filters.responsibleToMe}
-          onCheckedChange={filters.setResponsibleToMe}
-        />
+        <>
+          {tabs}
+          <ToolbarSwitch
+            label={RESPONSIBLE_TO_ME_LABELS.label}
+            checked={filters.responsibleToMe}
+            onCheckedChange={filters.setResponsibleToMe}
+          />
+        </>
       }
       summaryItems={[
         {

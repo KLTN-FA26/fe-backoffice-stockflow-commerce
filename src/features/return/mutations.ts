@@ -166,7 +166,7 @@ const useConfirmReturnReceiptBase = returnMutation(
 
 /**
  * Xác nhận phiếu nhập hàng hoàn. Toast có nút sang bước sau theo docs 17 (`confirmedReturnReceiptAction`): "Trả hàng →"
- * cho phiếu của yêu cầu trả hàng, "Giao hàng cần xử lý →" cho phiếu của lô hãng hoàn về.
+ * cho phiếu của yêu cầu trả hàng, "Ca giao thất bại →" cho phiếu của lô hãng hoàn về.
  */
 export function useConfirmReturnReceipt(
   options?: Parameters<typeof useConfirmReturnReceiptBase>[0],

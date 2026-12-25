@@ -4,6 +4,19 @@ import type { ReactNode } from "react";
 export const NAV_ROW =
   "h-auto min-h-9 gap-2.5 rounded-[var(--r-md)] px-3 py-1.5 text-sm transition-colors duration-150 [&>svg]:size-3.5";
 
+/** Row of the flat menu of a work profile: every row is on screen at once, so it is a little lower than the drill-down one. */
+export const NAV_ROW_FLAT =
+  "h-auto min-h-8 gap-2.5 rounded-[var(--r-md)] px-3 py-1 text-sm transition-colors duration-150 [&>svg]:size-3.5";
+
+/** Heading over a group of rows in the flat menu. */
+export function NavHeading({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} className="text-ink-tertiary px-3 pt-3 pb-1 text-xs font-medium">
+      {children}
+    </p>
+  );
+}
+
 /** Tên mục menu: dài quá một dòng thì xuống dòng thứ hai, không cắt chữ. */
 export function NavLabel({ children }: { children: ReactNode }) {
   return (

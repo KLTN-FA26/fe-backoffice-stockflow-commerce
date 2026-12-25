@@ -67,7 +67,7 @@ const ISSUED = "Đã phát hành hoá đơn.";
 const RECONCILED = "Đã kiểm tra lại kết quả.";
 
 /**
- * Phát hành. Hoá đơn đã `ISSUED` → toast có nút "Lịch thu của khách →" (`issuedEInvoiceAction`); còn đang chờ nhà cung cấp
+ * Phát hành. Hoá đơn đã `ISSUED` → toast có nút "Đợt thanh toán →" (`issuedEInvoiceAction`); còn đang chờ nhà cung cấp
  * thì toast thường như trước (chưa phải lúc sang thu tiền).
  */
 export function useIssueEInvoice(options?: Parameters<typeof useIssueEInvoiceBase>[0]) {
@@ -84,7 +84,7 @@ export function useIssueEInvoice(options?: Parameters<typeof useIssueEInvoiceBas
   });
 }
 
-/** Tra lại kết quả: nhà cung cấp trả `ISSUED` thì cùng nút "Lịch thu của khách →" như lúc phát hành. */
+/** Tra lại kết quả: nhà cung cấp trả `ISSUED` thì cùng nút "Đợt thanh toán →" như lúc phát hành. */
 export function useReconcileEInvoice(options?: Parameters<typeof useReconcileEInvoiceBase>[0]) {
   const can = usePermissionChecker();
   return useReconcileEInvoiceBase({
