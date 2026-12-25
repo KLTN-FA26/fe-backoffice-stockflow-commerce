@@ -71,7 +71,7 @@ export function coverColumns({
     rowActionsColumn<StaffCover>((c) => {
       const allowed = canCancelCover(c, coverState(c, today), ctx);
       return {
-        label: `Thao tác — lịch của ${c.userName ?? c.userId}`,
+        label: `Thao tác với lịch của ${c.userName ?? c.userId}`,
         actions: [
           {
             label: "Huỷ lịch",

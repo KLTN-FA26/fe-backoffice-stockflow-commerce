@@ -1,28 +1,16 @@
-/** Chat — pure helpers of the per-agent report (`ChatReports`): date range and CSAT shares. */
+/** Chat — pure helpers of the per-agent report (`ChatReports`): its longest period, the unassigned part and CSAT shares. */
 
-/** BE `ChatReports.MAX_DAYS`: `to` không quá `from` + 366 ngày. */
-export const REPORT_MAX_DAYS = 366;
-const REPORT_DEFAULT_DAYS = 30;
-const DAY_MS = 86_400_000;
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+import type { ChatAgentsReport } from "./schemas";
 
-const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
-const dayIso = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+/** BE `ChatReports.MAX_DAYS`: `to` không quá `from` + 366 ngày, tức 367 ngày tính cả hai đầu. */
+export const REPORT_MAX_DAYS = 367;
 
-/** Khoảng mặc định của báo cáo: 30 ngày gần nhất tính tới hôm nay (giờ Việt Nam), cả hai đầu. */
-export function defaultReportRange(now: Date = new Date()): { from: string; to: string } {
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
-  return { from: dayIso(dayNumber(today) - (REPORT_DEFAULT_DAYS - 1)), to: today };
-}
+/** Từ chừng này lượt đánh giá mới vẽ biểu đồ; ít hơn thì một câu nói đủ. */
+export const CSAT_CHART_MIN = 5;
 
-/** Câu lỗi cho khoảng ngày không hợp lệ (BE trả 400 `refusal.chat.reportPeriod`); `null` = gọi được. */
-export function reportRangeError(from: string, to: string): string | null {
-  if (!ISO_DAY.test(from) || !ISO_DAY.test(to)) return "Chọn đủ ngày bắt đầu và ngày kết thúc.";
-  if (dayNumber(to) < dayNumber(from)) return "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.";
-  if (dayNumber(to) - dayNumber(from) > REPORT_MAX_DAYS) {
-    return `Khoảng ngày tối đa ${REPORT_MAX_DAYS} ngày.`;
-  }
-  return null;
+/** Conversations in the total that no Sale holds: the server counts them in the total and in nobody's row. */
+export function unassignedConversations({ total, agents }: ChatAgentsReport): number {
+  return Math.max(0, total.conversations - agents.reduce((sum, row) => sum + row.conversations, 0));
 }
 
 /** Tỉ lệ (0–1) từng mức sao 1–5 trong phân bố CSAT; không có đánh giá → toàn 0. */

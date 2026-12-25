@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRightLeft, SlidersHorizontal } from "lucide-react";
 
-import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
+import { ADMIN_ROUTES } from "@/constants";
+import { SALES_OWNER_LABELS, WORKLOAD_LABELS } from "@/constants/labels-sales-owner";
 
 import { formatDate } from "@/lib/format/date";
 import { formatMoneyShort } from "@/lib/format/money";
@@ -16,6 +18,7 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { BoardRow } from "../selectors";
 
 const P = SALES_OWNER_LABELS.picker;
+const C = WORKLOAD_LABELS.columns;
 
 function count(value: number | null | undefined) {
   return value == null ? <EmptyCell /> : <span className={CELL.number}>{value}</span>;
@@ -58,31 +61,52 @@ function SalesCell({ row }: { row: BoardRow }) {
 
 /**
  * Cột bảng tải (§10.4): số khách, khách có đơn đang chạy, báo giá mở, hợp đồng chờ ký, hội thoại mở / trễ hạn, doanh số
- * 30 ngày, khách mới tháng này / sức chứa. Sắp xếp được mọi cột số (sắp trên FE — bảng tải trả cả danh sách).
+ * 30 ngày, khách mới tháng này / sức chứa. Sắp xếp được mọi cột số (sắp trên FE — bảng tải trả cả danh sách). Only the
+ * customers open a list: for the other figures no list of the back office asks the server for that same set (the contracts
+ * list, for one, goes by the Sale named on the contract, the board by who looks after the customer today).
  */
 export function boardColumns(actions: {
   onTransfer: (row: BoardRow) => void;
   onSettings: (row: BoardRow) => void;
   canUpdate: boolean;
+  canOpenCustomers: boolean;
 }): ColumnDef<BoardRow>[] {
   return [
     {
       key: "name",
-      header: "Sale",
+      header: C.name,
       sortable: true,
       compare: (a, b) => a.name.localeCompare(b.name, "vi"),
       className: "min-w-40 whitespace-normal",
       cell: (row) => <SalesCell row={row} />,
     },
-    numeric("customers", "Khách phụ trách", (r) => r.customers),
-    numeric("customersWithOpenOrders", "Có đơn đang chạy", (r) => r.customersWithOpenOrders),
-    numeric("openQuotes", "Báo giá mở", (r) => r.openQuotes),
-    numeric("contractsAwaitingSignature", "HĐ chờ ký", (r) => r.contractsAwaitingSignature),
-    numeric("openConversations", "Hội thoại mở", (r) => r.openConversations),
-    numeric("overdueConversations", "Trễ hạn", (r) => r.overdueConversations),
+    {
+      ...numeric("customers", C.customers, (r) => r.customers),
+      cell: (row) =>
+        actions.canOpenCustomers && row.customers ? (
+          <Link
+            href={ADMIN_ROUTES.customers.ofSales(row.userId)}
+            aria-label={WORKLOAD_LABELS.openCustomers(row.name, row.customers)}
+            className="text-accent-text font-medium tabular-nums hover:underline"
+          >
+            {row.customers}
+          </Link>
+        ) : (
+          count(row.customers)
+        ),
+    },
+    numeric("customersWithOpenOrders", C.customersWithOpenOrders, (r) => r.customersWithOpenOrders),
+    numeric("openQuotes", C.openQuotes, (r) => r.openQuotes),
+    numeric(
+      "contractsAwaitingSignature",
+      C.contractsAwaitingSignature,
+      (r) => r.contractsAwaitingSignature,
+    ),
+    numeric("openConversations", C.openConversations, (r) => r.openConversations),
+    numeric("overdueConversations", C.overdueConversations, (r) => r.overdueConversations),
     {
       key: "revenue30d",
-      header: "Doanh số 30 ngày",
+      header: C.revenue30d,
       align: "right",
       sortable: true,
       compare: (a, b) => compareNullable(a.revenue30d, b.revenue30d),
@@ -97,7 +121,7 @@ export function boardColumns(actions: {
     },
     {
       key: "newCustomersThisMonth",
-      header: "Khách mới / sức chứa",
+      header: C.newCustomersThisMonth,
       align: "right",
       sortable: true,
       compare: (a, b) => compareNullable(a.newCustomersThisMonth, b.newCustomersThisMonth),
@@ -111,7 +135,7 @@ export function boardColumns(actions: {
       ),
     },
     rowActionsColumn<BoardRow>((row) => ({
-      label: `Thao tác — ${row.name}`,
+      label: `Thao tác với ${row.name}`,
       actions: [
         {
           label: "Chuyển khách",

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 
-import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
+import { CUSTOMER_PERMISSIONS } from "@/constants";
+import { SALES_OWNER_LABELS, WORKLOAD_LABELS } from "@/constants/labels-sales-owner";
 import { SALES_OWNER_PERMISSIONS, SALES_WORKLOAD_PERMISSIONS } from "@/constants/sales-owner";
 
 import { useCan } from "@/lib/auth";
@@ -35,6 +36,7 @@ type Transfer = { from: string; extra?: SalesOption };
 function AssignmentContent() {
   // Thao tác ghi cần customer-sales-owners:UPDATE (BR-S01) — UI-only, Backend phải re-check
   const canUpdate = useCan(SALES_OWNER_PERMISSIONS.update);
+  const canOpenCustomers = useCan(CUSTOMER_PERMISSIONS.viewPage);
   const sales = useSalesWorkload();
   const targets = useAssignableSales(canUpdate);
   const chat = useChatWorkload();
@@ -70,7 +72,7 @@ function AssignmentContent() {
         }
       />
       <DetailPanel
-        title="Bảng tải Sale"
+        title={WORKLOAD_LABELS.title}
         count={rows.length}
         actions={
           canUpdate ? (
@@ -91,12 +93,17 @@ function AssignmentContent() {
           data={rows}
           columns={boardColumns({
             canUpdate,
+            canOpenCustomers,
             onTransfer: (row) => setTransfer({ from: row.userId }),
             onSettings: setSettings,
           })}
           rowKey={(row) => row.userId}
-          caption={chat.data === null ? "Chưa có số hội thoại từ chat." : undefined}
-          emptyState="Chưa có Sale nào đang làm"
+          caption={
+            chat.data === null
+              ? `${WORKLOAD_LABELS.caption}. ${WORKLOAD_LABELS.captionNoChat}`
+              : WORKLOAD_LABELS.caption
+          }
+          emptyState={WORKLOAD_LABELS.empty}
         />
       </DetailPanel>
       <TemporaryBatchesPanel canUpdate={canUpdate} />

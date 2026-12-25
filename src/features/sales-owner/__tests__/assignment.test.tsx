@@ -68,6 +68,27 @@ describe("Phân công khách — bảng tải (§10.4)", () => {
     expect(names(region).map(who)).toEqual(["Sale Bình", "Sale Chi", "Sale An"]);
   });
 
+  it("số khách mở đúng danh sách khách của Sale đó; các con số khác để trơn; không mở được trang khách → số thường", async () => {
+    mockSalesOwnerApi("SALES_MANAGER", { get: get() });
+    const view = renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const region = await board();
+    const rowOfAn = within(region).getByText("Sale An").closest("tr") as HTMLElement;
+    const links = within(rowOfAn).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName("12 khách do Sale An phụ trách");
+    expect(links[0]).toHaveAttribute("href", "/admin/customers?salesOwnerId=s-a");
+    expect(within(region).getByText(/HĐ chờ ký gồm chờ khách ký và chờ công ty ký/)).toBeVisible();
+    view.unmount();
+    vi.restoreAllMocks();
+    mockSalesOwnerApi("QC_STAFF", { get: get() }, [SALES_WORKLOAD_PERMISSIONS.read]);
+    renderScreen(<AssignmentPage />, "QC_STAFF");
+    const plain = within(await board())
+      .getByText("Sale An")
+      .closest("tr") as HTMLElement;
+    expect(within(plain).queryByRole("link")).toBeNull();
+    expect(within(plain).getByText("12")).toBeInTheDocument();
+  });
+
   it("SALES_STAFF (không có sales-workload:READ) → không vào được trang", async () => {
     mockSalesOwnerApi("SALES_STAFF", { get: get() });
     renderScreen(<AssignmentPage />, "SALES_STAFF");
@@ -91,7 +112,7 @@ describe("Phân công khách — bảng tải (§10.4)", () => {
     });
     renderScreen(<AssignmentPage />, "SALES_MANAGER");
     expect(
-      await within(await board()).findByText("Chưa có số hội thoại từ chat."),
+      await within(await board()).findByText(/Chưa có số hội thoại từ chat\./),
     ).toBeInTheDocument();
   });
 });

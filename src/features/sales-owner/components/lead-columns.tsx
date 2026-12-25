@@ -13,6 +13,7 @@ import { leadActions } from "../lifecycle";
 import { leadInterestsLabel, leadStatusLabel } from "../selectors";
 
 import type { LeadStatus } from "@/constants/sales-owner";
+import type { LucideIcon } from "lucide-react";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import { formatPhone } from "@/lib/format";
@@ -83,9 +84,21 @@ const DATA: ColumnDef<Lead>[] = [
   },
 ];
 
-/** Mục menu của mỗi thao tác cho phép (`leadActions`, §10.7). "Chuyển thành khách" mở form tạo khách điền sẵn. */
-function menu(lead: Lead, allowed: LeadAction[], open: (action: LeadAction, lead: Lead) => void) {
-  const items: RowAction[] = [];
+type LeadContext = Parameters<typeof leadActions>[1];
+type OpenLeadDialog = (action: LeadAction, lead: Lead) => void;
+export type LeadRowAction = RowAction & { icon: LucideIcon };
+
+/**
+ * Mục menu của mỗi thao tác cho phép (`leadActions`, §10.7). "Chuyển thành khách" mở form tạo khách điền sẵn. The row
+ * menu and the detail panel both read this one list, so neither offers what the other refuses.
+ */
+export function leadRowActions(
+  lead: Lead,
+  ctx: LeadContext,
+  open: OpenLeadDialog,
+): LeadRowAction[] {
+  const allowed = leadActions(lead, ctx);
+  const items: LeadRowAction[] = [];
   if (allowed.includes("assign"))
     items.push({
       label: lead.assignedTo ? "Giao lại cho Sale khác" : "Giao cho Sale",
@@ -119,16 +132,16 @@ function menu(lead: Lead, allowed: LeadAction[], open: (action: LeadAction, lead
 
 /** `onDetail`: "Xem chi tiết và lịch sử" — luôn có, kể cả lead đã xử lý xong (bấm dòng cũng mở). */
 export function leadColumns(
-  ctx: Parameters<typeof leadActions>[1],
-  open: (action: LeadAction, lead: Lead) => void,
+  ctx: LeadContext,
+  open: OpenLeadDialog,
   onDetail: (lead: Lead) => void,
 ): ColumnDef<Lead>[] {
   return [
     ...DATA,
     rowActionsColumn<Lead>((lead) => {
-      const items = menu(lead, leadActions(lead, ctx), open);
+      const items = leadRowActions(lead, ctx, open);
       return {
-        label: `Thao tác — ${lead.companyName}`,
+        label: `Thao tác với ${lead.companyName}`,
         actions: [
           { label: "Xem chi tiết và lịch sử", icon: History, onSelect: () => onDetail(lead) },
           ...(items.length

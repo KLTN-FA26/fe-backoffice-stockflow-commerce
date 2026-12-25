@@ -27,7 +27,7 @@ import { useLeads } from "../queries";
 import { leadStatusLabel } from "../selectors";
 
 import { LEADS_COPY } from "./copy";
-import { leadColumns } from "./lead-columns";
+import { leadColumns, leadRowActions } from "./lead-columns";
 import { LeadDetailPanel } from "./LeadDetailPanel";
 import { LeadAssignDialog, LeadContactDialog, LeadDisqualifyDialog } from "./LeadDialogs";
 
@@ -57,8 +57,14 @@ function LeadsContent() {
     status: status ?? undefined,
   });
   const [open, setOpen] = useState<{ action: LeadAction; lead: Lead } | null>(null);
-  const [detail, setDetail] = useState<Lead | null>(null);
+  const openDialog = (action: LeadAction, lead: Lead) => setOpen({ action, lead });
   const close = () => setOpen(null);
+  // The panel follows the row it was opened from: after a decision it shows the new state, and goes with the row when the
+  // status filter no longer holds it
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const detail = query.data?.items.find((lead) => lead.id === detailId) ?? null;
+  const showDetail = (lead: Lead) => setDetailId(lead.id);
+  const ctx = { userId, canUpdate, isManager, canCreateCustomer };
   const clear = () => {
     void setStatus(null);
     paged.resetPage();
@@ -95,13 +101,9 @@ function LeadsContent() {
       <ServerTableBody
         query={query}
         canRead
-        columns={leadColumns(
-          { userId, canUpdate, isManager, canCreateCustomer },
-          (action, lead) => setOpen({ action, lead }),
-          setDetail,
-        )}
+        columns={leadColumns(ctx, openDialog, showDetail)}
         rowKey={(lead) => lead.id}
-        onRowClick={setDetail}
+        onRowClick={showDetail}
         noun="khách tiềm năng"
         errorCopy={LEADS_COPY}
         hasFilters={!!status}
@@ -129,7 +131,11 @@ function LeadsContent() {
       )}
       {open?.action === "contact" && <LeadContactDialog lead={open.lead} onClose={close} />}
       {open?.action === "disqualify" && <LeadDisqualifyDialog lead={open.lead} onClose={close} />}
-      <LeadDetailPanel lead={detail} onClose={() => setDetail(null)} />
+      <LeadDetailPanel
+        lead={detail}
+        actions={detail ? leadRowActions(detail, ctx, openDialog) : []}
+        onClose={() => setDetailId(null)}
+      />
     </div>
   );
 }

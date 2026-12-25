@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_ROUTES, CHAT_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
+import { presetPeriodRange } from "@/lib/finance-period";
 import { NAV_GROUPS } from "@/components/backoffice/BackofficeShell";
 import { ROLE_PERMISSIONS, apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 import { clickRowAction, openRowMenu, pickOption } from "@/test/ui-actions";
@@ -20,7 +21,9 @@ import {
   overview,
 } from "../__fixtures__/chat";
 import { chatMessageSchema } from "../schemas";
-import { csatShares, defaultReportRange, reportRangeError } from "../selectors-report";
+import { csatShares, unassignedConversations } from "../selectors-report";
+
+import type { AgentFigures, ChatAgentsReport } from "../schemas";
 
 /** Dòng bảng chứa chữ `text` (để mở đúng menu "⋯" của dòng đó). */
 const rowOf = (text: string) => {
@@ -477,21 +480,52 @@ describe("Báo cáo chat theo Sale", () => {
   };
   const REPORT_URL = "/chat/reports/agents";
 
-  it("có chat-supervision:READ → GET đúng khoảng ngày, bảng theo Sale + dòng tổng + phân bố CSAT", async () => {
+  it("có chat-supervision:READ → GET đúng khoảng ngày, bảng theo Sale + dòng tổng + câu đánh giá", async () => {
     grant(CHAT_PERMISSIONS.superviseRead);
     const spy = mockApi("SALES_STAFF", { get: { [REPORT_URL]: () => report } });
     renderScreen(<AgentsReportScreen />, "SALES_STAFF", "?from=2026-11-01&to=2026-11-20");
     expect(await screen.findByText("Sale An")).toBeInTheDocument();
     expect(screen.getByText("Sale Bình")).toBeInTheDocument();
-    expect(screen.getByText("Tất cả")).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: /^Tất cả/ })).toBeInTheDocument();
     expect(screen.getAllByText("4,5").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12,3").length).toBeGreaterThan(0);
-    expect(screen.getByRole("list", { name: "Phân bố đánh giá" })).toBeInTheDocument();
+    // Bốn lượt chấm chưa thành hình gì để vẽ: một câu, từ nhiều sao xuống
+    expect(screen.getByText("Khách đã chấm 4 lượt: 5 sao (2), 4 sao (2).")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Phân bố đánh giá" })).toBeNull();
     const call = spy.get.mock.calls.find(([url]) => url === REPORT_URL);
     expect((call?.[1] as { params: unknown }).params).toEqual({
       from: "2026-11-01",
       to: "2026-11-20",
     });
+  });
+
+  it("đủ lượt chấm → biểu đồ theo số sao; dòng tổng nói rõ khi gồm cả hội thoại chưa có Sale", async () => {
+    grant(CHAT_PERMISSIONS.superviseRead);
+    const many = {
+      ...report,
+      total: {
+        ...report.total,
+        conversations: 15,
+        csatCount: 6,
+        csatDistribution: { "1": 1, "2": 0, "3": 0, "4": 2, "5": 3 },
+      },
+    };
+    mockApi("SALES_STAFF", { get: { [REPORT_URL]: () => many } });
+    renderScreen(<AgentsReportScreen />, "SALES_STAFF", "?from=2026-11-01&to=2026-11-20");
+    const ratings = await screen.findByRole("list", { name: "Phân bố đánh giá" });
+    expect(within(ratings).getAllByRole("listitem")).toHaveLength(5);
+    // 15 hội thoại, hai Sale giữ 10 + 2
+    expect(screen.getByText("Gồm 3 hội thoại chưa có Sale")).toBeInTheDocument();
+  });
+
+  it("mở ra là Tháng này như mọi báo cáo; link cũ có kèm ngày vẫn mở đúng khoảng đó", async () => {
+    grant(CHAT_PERMISSIONS.superviseRead);
+    const spy = mockApi("SALES_STAFF", { get: { [REPORT_URL]: () => report } });
+    renderScreen(<AgentsReportScreen />, "SALES_STAFF");
+    expect(await screen.findByText("Sale An")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Tháng này" })).toBeChecked();
+    const call = spy.get.mock.calls.find(([url]) => url === REPORT_URL);
+    expect((call?.[1] as { params: unknown }).params).toEqual(presetPeriodRange("month"));
   });
 
   it("thiếu chat-supervision:READ → bị chặn, không gọi BE", async () => {
@@ -501,11 +535,11 @@ describe("Báo cáo chat theo Sale", () => {
     expect(spy.get.mock.calls.some(([url]) => url === REPORT_URL)).toBe(false);
   });
 
-  it("khoảng quá 366 ngày → báo lỗi tại chỗ, không gọi BE", async () => {
+  it("khoảng dài hơn BE nhận → báo tại chỗ, không gọi BE", async () => {
     grant(CHAT_PERMISSIONS.superviseRead);
     const spy = mockApi("SALES_STAFF", { get: { [REPORT_URL]: () => report } });
     renderScreen(<AgentsReportScreen />, "SALES_STAFF", "?from=2025-01-01&to=2026-11-20");
-    expect(await screen.findByText("Khoảng ngày tối đa 366 ngày.")).toBeInTheDocument();
+    expect(await screen.findByText(/tối đa 367 ngày/i)).toBeInTheDocument();
     expect(spy.get.mock.calls.some(([url]) => url === REPORT_URL)).toBe(false);
   });
 
@@ -528,21 +562,14 @@ describe("Báo cáo chat theo Sale", () => {
   });
 });
 
-describe("khoảng ngày và CSAT (thuần)", () => {
-  it("mặc định 30 ngày tính tới hôm nay theo giờ Việt Nam", () => {
-    // 2026-11-20 18:00 UTC is already 21 Nov in Ho Chi Minh
-    expect(defaultReportRange(new Date("2026-11-20T18:00:00Z"))).toEqual({
-      from: "2026-10-23",
-      to: "2026-11-21",
-    });
-  });
-
-  it("hợp lệ: 1 ngày và đúng 366 ngày chênh; sai: đảo ngược, 367 ngày, thiếu ngày", () => {
-    expect(reportRangeError("2026-11-20", "2026-11-20")).toBeNull();
-    expect(reportRangeError("2025-11-20", "2026-11-21")).toBeNull();
-    expect(reportRangeError("2026-11-21", "2026-11-20")).toMatch(/sau hoặc bằng/);
-    expect(reportRangeError("2025-11-20", "2026-11-22")).toMatch(/tối đa 366/);
-    expect(reportRangeError("", "2026-11-20")).toMatch(/Chọn đủ/);
+describe("số liệu báo cáo chat (thuần)", () => {
+  it("hội thoại chưa có Sale = tổng trừ các dòng; BE cắt bớt dòng cũng không ra số âm", () => {
+    const row = (conversations: number) => ({ conversations }) as AgentFigures;
+    const report = (total: number, ...agents: number[]) =>
+      ({ total: row(total), agents: agents.map(row) }) as ChatAgentsReport;
+    expect(unassignedConversations(report(12, 10, 2))).toBe(0);
+    expect(unassignedConversations(report(15, 10, 2))).toBe(3);
+    expect(unassignedConversations(report(5, 10))).toBe(0);
   });
 
   it("phân bố CSAT: tỉ lệ theo tổng; không có đánh giá → 0", () => {
