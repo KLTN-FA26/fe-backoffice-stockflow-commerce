@@ -54,7 +54,7 @@ const deal: Column = {
   key: "contract",
   header: FINANCE_REPORT_LABELS.installments.deal,
   cell: (row) => (
-    <span className="flex flex-col whitespace-nowrap">
+    <span className="flex flex-col gap-2 whitespace-nowrap">
       <DealCode
         code={row.contractNumber}
         href={row.orderId && ADMIN_ROUTES.orders.contract(row.orderId)}

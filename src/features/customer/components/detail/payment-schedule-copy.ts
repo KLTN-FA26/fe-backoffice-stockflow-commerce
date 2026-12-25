@@ -43,8 +43,9 @@ export const PAYMENT_SCHEDULE_COPY = {
   saveAndApprove: "Lưu và duyệt",
   dialogTitle: "Lịch thanh toán mặc định",
   dialogDescription:
-    "Áp dụng cho hợp đồng soạn sau khi lưu. Đợt trả sau giao hàng cần khách có hạn mức công nợ và Kế toán duyệt.",
-  proposalHint: "Lịch có đợt trả sau giao sẽ chờ Kế toán duyệt trước khi dùng.",
+    "Áp dụng cho hợp đồng soạn sau khi lưu. Đợt trả sau giao cần khách có hạn mức công nợ và Kế toán duyệt.",
+  /** Tiêu đề cột trên các dòng của hộp sửa lịch. */
+  fields: { name: "Tên đợt", percent: "Tỷ lệ (%)", milestone: "Mốc", dueDays: "Hạn (ngày)" },
   addInstallment: "Thêm đợt",
   removeInstallment: (n: number) => `Bỏ đợt ${n}`,
   installmentName: (n: number) => `Tên đợt ${n}`,

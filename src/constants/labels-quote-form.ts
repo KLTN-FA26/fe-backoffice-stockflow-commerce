@@ -100,7 +100,7 @@ export const QUOTE_FORM_LABELS = {
   },
   /** Section titles of the form, in entry order (GIAO-DIEN §1.2). */
   sections: {
-    customer: "Khách & giao hàng",
+    delivery: "Giao hàng & hiệu lực",
     fees: "Phí",
     terms: "Điều khoản khác",
   },

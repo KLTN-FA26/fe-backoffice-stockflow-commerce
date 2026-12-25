@@ -15,6 +15,7 @@ import {
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useCan } from "@/lib/auth";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { hasOwnMenu, useWorkProfile } from "@/components/backoffice/work-profiles";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -33,6 +34,7 @@ import {
   DELIVERY_FAILURE_COLUMNS,
   DELIVERY_FAILURE_DEFAULT_COLUMNS,
   DELIVERY_FAILURE_LOCKED,
+  DELIVERY_FAILURE_OFFICE_COLUMNS,
 } from "./columns";
 import { failureReasonLabel } from "./DeliveryFailureStatus";
 import { DeliveryFailureToolbar } from "./DeliveryFailureToolbar";
@@ -63,13 +65,16 @@ function DeliveryFailureListContent() {
   const router = useRouter();
   const canOpenOrder = useCan(ORDER_PERMISSIONS.viewPage);
   const filters = useDeliveryFailureFilters();
+  const { profile } = useWorkProfile();
   const query = useDeliveryFailures(filters.params, { enabled: filters.ready });
   const columnState = useColumnVisibility(
     STORAGE_KEYS.adminDeliveryFailuresColumns,
     DELIVERY_FAILURE_COLUMNS,
     {
       locked: DELIVERY_FAILURE_LOCKED,
-      defaults: DELIVERY_FAILURE_DEFAULT_COLUMNS,
+      defaults: hasOwnMenu(profile)
+        ? DELIVERY_FAILURE_OFFICE_COLUMNS
+        : DELIVERY_FAILURE_DEFAULT_COLUMNS,
       added: ["customer"],
     },
   );

@@ -36,6 +36,9 @@ import { PAYMENT_SCHEDULE_COPY as T } from "./payment-schedule-copy";
 import type { ContractMilestone } from "@/constants/orders";
 import type { PaymentSchedule, PaymentScheduleValues } from "@/features/customer/types";
 
+/** One grid for the headings and the rows; the milestone column holds its longest name. */
+const ROW = "grid grid-cols-[minmax(0,1fr)_4.5rem_11.5rem_5rem_2rem] items-start gap-2";
+
 const isMilestone = (value: string): value is ContractMilestone =>
   CONTRACT_MILESTONES.some((milestone) => milestone === value);
 
@@ -117,7 +120,13 @@ function PaymentScheduleForm({
           </span>
         </Notice>
       )}
-      {!canApprove && <p className="text-ink-secondary text-xs">{T.proposalHint}</p>}
+      {/* Each field already carries its own name ("Tên đợt 1"): the headings are for the eye */}
+      <div aria-hidden="true" className={`${ROW} text-ink-secondary -mb-2 text-xs font-medium`}>
+        <span>{T.fields.name}</span>
+        <span className="text-right">{T.fields.percent}</span>
+        <span>{T.fields.milestone}</span>
+        <span className="text-right">{T.fields.dueDays}</span>
+      </div>
       <ol className="space-y-2">
         {lines.fields.map((field, index) => {
           const n = index + 1;
@@ -129,10 +138,7 @@ function PaymentScheduleForm({
             [`ps-due-${n}`, lineErrors?.dueDays?.message],
           ].filter((entry): entry is [string, string] => !!entry[1]);
           return (
-            <li
-              key={field.id}
-              className="grid grid-cols-[1fr_5rem_9rem_5rem_auto] items-start gap-2"
-            >
+            <li key={field.id} className={ROW}>
               <Input
                 {...form.register(`installments.${index}.name`)}
                 {...fieldA11y(`ps-name-${n}`, lineErrors?.name?.message)}
@@ -174,6 +180,7 @@ function PaymentScheduleForm({
                 {...form.register(`installments.${index}.dueDays`)}
                 {...fieldA11y(`ps-due-${n}`, lineErrors?.dueDays?.message)}
                 aria-label={T.installmentDueDays(n)}
+                placeholder="—"
                 inputMode="numeric"
                 className={`${FORM_INPUT_CLASS} text-right tabular-nums`}
               />

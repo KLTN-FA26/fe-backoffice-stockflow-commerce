@@ -16,14 +16,16 @@ import type { ChatMergedFrom } from "../../schemas";
 /** The mockup's `.day`: a hairline with the day in the middle. */
 export function DaySeparator({ label }: { label: string }) {
   return (
-    <li
-      role="separator"
-      aria-label={label}
-      className="text-ink-tertiary flex items-center gap-3 self-stretch text-xs"
-    >
-      <span aria-hidden className="border-border-default flex-1 border-t" />
-      <span aria-hidden>{label}</span>
-      <span aria-hidden className="border-border-default flex-1 border-t" />
+    <li className="self-stretch">
+      <div
+        role="separator"
+        aria-label={label}
+        className="text-ink-tertiary flex items-center gap-3 text-xs"
+      >
+        <span aria-hidden className="border-border-default flex-1 border-t" />
+        <span aria-hidden>{label}</span>
+        <span aria-hidden className="border-border-default flex-1 border-t" />
+      </div>
     </li>
   );
 }

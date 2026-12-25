@@ -164,7 +164,7 @@ function ReceiptInstallmentsCell({ receipt }: { receipt: PaymentReceipt }) {
     .filter(Boolean)
     .join(" ");
   return (
-    <div className="flex flex-col whitespace-nowrap" title={title}>
+    <div className="flex flex-col gap-2 whitespace-nowrap" title={title}>
       {first.orderId ? (
         <PermittedLink
           permission={ORDER_PERMISSIONS.viewPage}

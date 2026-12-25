@@ -63,34 +63,37 @@ export function QuoteForm({ quote }: { quote: Quote }) {
         <MergeAskNotices quote={quote} />
         {q.stale && <QuoteStaleNotice onReload={q.reload} />}
         <FormErrorNotice message={q.formError} />
-        {/* Two columns from 2xl only: at 1366-1440 px the line table needs the full width. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-6">
-            <QuoteGeneralFields
-              form={form}
-              quote={quote}
-              progress={<SectionProgress missing={progress.general} />}
-            />
-            <QuoteLinesEditor
-              form={form}
-              lines={q.lines}
-              quote={quote}
-              supplement={supplementEditorProps(supplement)}
-              progress={<SectionProgress missing={progress.lines} />}
-              priceCheck={priceCheck}
-            />
-            <QuoteFeesEditor form={form} quote={quote} step={3} />
-            <QuoteBatchAmounts quote={quote} step={4} />
-            {/* Steps stay 1, 2, 3, 4…: without the batch section the terms are step 4, not 5. */}
-            <QuoteTermsField form={form} step={hasBatchPlan ? 5 : 4} />
+        {/* A second column only where the line table keeps its width beside it: measured on the form, so a folded menu
+            counts too. */}
+        <div className="@container/quote">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[88rem]/quote:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="min-w-0 space-y-6">
+              <QuoteGeneralFields
+                form={form}
+                quote={quote}
+                progress={<SectionProgress missing={progress.general} />}
+              />
+              <QuoteLinesEditor
+                form={form}
+                lines={q.lines}
+                quote={quote}
+                supplement={supplementEditorProps(supplement)}
+                progress={<SectionProgress missing={progress.lines} />}
+                priceCheck={priceCheck}
+              />
+              <QuoteFeesEditor form={form} quote={quote} step={3} />
+              <QuoteBatchAmounts quote={quote} step={4} />
+              {/* Steps stay 1, 2, 3, 4…: without the batch section the terms are step 4, not 5. */}
+              <QuoteTermsField form={form} step={hasBatchPlan ? 5 : 4} />
+            </div>
+            {/* In one column the summary leads the form as two titled panels (no orphan cards after the last step). */}
+            <aside
+              aria-label={QUOTE_FORM_LABELS.summary.region}
+              className="order-first @min-[88rem]/quote:sticky @min-[88rem]/quote:top-0 @min-[88rem]/quote:order-none"
+            >
+              <QuoteSummaryPanel quote={quote} rows={rows} />
+            </aside>
           </div>
-          {/* Below 2xl the summary leads the form as two titled panels (no orphan cards after the last step). */}
-          <aside
-            aria-label={QUOTE_FORM_LABELS.summary.region}
-            className="order-first 2xl:sticky 2xl:top-4 2xl:order-none"
-          >
-            <QuoteSummaryPanel quote={quote} rows={rows} />
-          </aside>
         </div>
         <QuoteFormBar
           editing

@@ -126,6 +126,9 @@ function cellContent<T>(col: ColumnDef<T>, row: T, first: boolean): ReactNode {
   return <span className={first ? CELL.name : CELL.text}>{content}</span>;
 }
 
+/** Below 1440 px every table takes the side padding of `dense`: at 1366 px most lists then fit without a sideways scroll. */
+const NARROW_PAD = "max-[1439px]:px-2.5";
+
 /** Cột ghim phải: nền đặc (không lộ chữ cột cuộn dưới nó) + vạch đổ bóng trái báo còn nội dung phía sau. */
 const STICKY_RIGHT =
   "sticky right-0 shadow-[inset_1px_0_0_var(--table-line),-6px_0_8px_-6px_rgb(0_0_0/0.12)]";
@@ -382,7 +385,7 @@ export function DataTable<T>({
                   className={cn(
                     "text-ink-primary text-xs font-semibold",
                     col.align === "right" && "text-right",
-                    dense && "px-2.5",
+                    dense ? "px-2.5" : NARROW_PAD,
                     isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle text-center`,
                     col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
                     col.headerClassName,
@@ -478,7 +481,7 @@ export function DataTable<T>({
                         key={col.key}
                         className={cn(
                           "text-[0.8125rem]",
-                          dense && "px-2.5",
+                          dense ? "px-2.5" : NARROW_PAD,
                           col.align === "right" && "text-right tabular-nums",
                           isStickyRight(col) &&
                             `${STICKY_RIGHT} ${STICKY_RIGHT_BODY_BG} text-center`,
@@ -507,7 +510,7 @@ export function DataTable<T>({
                       scope="row"
                       className={cn(
                         "text-ink-primary px-3.5 py-2.5 text-left text-[0.8125rem] font-semibold whitespace-nowrap",
-                        dense && "px-2.5",
+                        dense ? "px-2.5" : NARROW_PAD,
                         col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
                       )}
                     >
@@ -518,7 +521,7 @@ export function DataTable<T>({
                       key={col.key}
                       className={cn(
                         "text-ink-primary py-2.5 text-[0.8125rem] font-semibold",
-                        dense && "px-2.5",
+                        dense ? "px-2.5" : NARROW_PAD,
                         col.align === "right" && "text-right tabular-nums",
                         isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle`,
                         col.className,

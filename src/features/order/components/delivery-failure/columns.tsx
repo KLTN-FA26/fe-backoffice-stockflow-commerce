@@ -42,6 +42,9 @@ export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order
 /** "Nhóm lỗi" (`decidedCause`, P7 GT-1) is part of a decision already taken: off until switched on, so 1440 px fits. */
 export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
   DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "decidedCause");
+/** Sales, the sales manager and the accountant follow a case by its order and customer: the parcel's code is off too. */
+export const DELIVERY_FAILURE_OFFICE_COLUMNS: readonly DeliveryFailureColumn[] =
+  DELIVERY_FAILURE_DEFAULT_COLUMNS.filter((column) => column !== "receipt");
 export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, string> = {
   order: C.order,
   customer: C.customer,
@@ -89,7 +92,7 @@ export function buildDeliveryFailureColumns(
           <DeliveryFailureFlags failure={row} />
         </div>
       ),
-      className: "min-w-44",
+      className: "min-w-36",
     },
     {
       key: "customer",
@@ -102,7 +105,7 @@ export function buildDeliveryFailureColumns(
           className={CELL.name}
         />
       ),
-      className: "min-w-40 whitespace-normal",
+      className: "min-w-36 whitespace-normal",
     },
     {
       key: "receipt",
@@ -113,12 +116,14 @@ export function buildDeliveryFailureColumns(
       key: "reason",
       header: C.reason,
       cell: (row) => (
-        <div className="flex max-w-72 flex-col">
+        <div className="flex max-w-56 min-w-36 flex-col whitespace-normal">
           <span className="text-ink-primary text-[0.8125rem]">
             {failureReasonLabel(row.failureReason)}
           </span>
           {row.failureNote && (
-            <span className="text-ink-tertiary truncate text-xs">{row.failureNote}</span>
+            <span className="text-ink-tertiary line-clamp-2 text-xs" title={row.failureNote}>
+              {row.failureNote}
+            </span>
           )}
         </div>
       ),
@@ -126,20 +131,28 @@ export function buildDeliveryFailureColumns(
     {
       key: "openedAt",
       header: C.openedAt,
+      wrapHeader: true,
       cell: (row) => <FirstFailedCell row={row} />,
+      className: "min-w-28 whitespace-normal",
     },
-    { key: "due", header: C.due, cell: (row) => <DueCell row={row} />, className: "min-w-36" },
+    {
+      key: "due",
+      header: C.due,
+      cell: (row) => <DueCell row={row} />,
+      className: "min-w-28 whitespace-normal",
+    },
     {
       key: "mode",
       header: C.mode,
       cell: (row) => <DecisionCell row={row} />,
+      className: "min-w-32 whitespace-normal",
     },
     {
       key: "fee",
       header: C.fee,
       align: "right",
       cell: (row) => <FeeCell row={row} />,
-      className: "min-w-32",
+      className: "min-w-28 whitespace-normal",
     },
     {
       key: "decidedCause",

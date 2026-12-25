@@ -92,13 +92,15 @@ function CreditRequestDetailContent({ id }: { id: string }) {
       {(request.salesNote || request.salesRecommendedLimit != null) && (
         <DetailPanel title="Ý kiến của Sale" description="Chỉ nội bộ thấy.">
           <FactGrid columns={3}>
-            <Fact label="Hạn mức đề xuất">{money(request.salesRecommendedLimit)}</Fact>
+            {request.salesRecommendedLimit != null && (
+              <Fact label="Hạn mức đề xuất">{money(request.salesRecommendedLimit)}</Fact>
+            )}
             <Fact label="Người ghi">
               {request.recommendedByName ?? request.submittedByName ?? DASH}
             </Fact>
-            <Fact label="Lúc">
-              {request.recommendedAt ? formatDateTime(request.recommendedAt) : DASH}
-            </Fact>
+            {request.recommendedAt && (
+              <Fact label="Lúc">{formatDateTime(request.recommendedAt)}</Fact>
+            )}
           </FactGrid>
           {request.salesNote && (
             <p className="text-ink-primary mt-4 text-[0.8125rem] whitespace-pre-line">
@@ -110,10 +112,12 @@ function CreditRequestDetailContent({ id }: { id: string }) {
       {request.decidedAt && (
         <DetailPanel title="Kết quả">
           <FactGrid>
-            <Fact label="Hạn mức duyệt">{money(request.approvedLimit)}</Fact>
-            <Fact label="Kỳ hạn duyệt">
-              {request.approvedTermDays == null ? DASH : `${request.approvedTermDays} ngày`}
-            </Fact>
+            {request.approvedLimit != null && (
+              <Fact label="Hạn mức duyệt">{money(request.approvedLimit)}</Fact>
+            )}
+            {request.approvedTermDays != null && (
+              <Fact label="Kỳ hạn duyệt">{request.approvedTermDays} ngày</Fact>
+            )}
             <Fact label="Người quyết">{request.decidedByName ?? DASH}</Fact>
             <Fact label="Lúc">{formatDateTime(request.decidedAt)}</Fact>
           </FactGrid>

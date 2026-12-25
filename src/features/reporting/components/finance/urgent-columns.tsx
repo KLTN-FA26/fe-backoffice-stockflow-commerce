@@ -23,7 +23,7 @@ export const URGENT_COLUMNS: ColumnDef<UrgentRow>[] = [
   {
     key: "kind",
     header: C.kind,
-    className: "w-56",
+    className: "w-48",
     cell: (row) => (
       <Link
         href={row.href}
@@ -38,7 +38,7 @@ export const URGENT_COLUMNS: ColumnDef<UrgentRow>[] = [
   {
     key: "customer",
     header: C.customer,
-    className: "min-w-44 whitespace-normal",
+    className: "min-w-52 whitespace-normal",
     cell: (row) => (
       <CustomerName id={row.customerId} name={row.customerName} className={CELL.name} />
     ),

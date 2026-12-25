@@ -264,7 +264,9 @@ describe("OrderDetail — tab Thanh toán trước hợp đồng ký (bo-18)", (
     });
     await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
     clickOrderDetailTab("Hợp đồng & thanh toán");
-    expect(await screen.findByText("Có sau khi khách ký hợp đồng.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Đợt thanh toán và hoá đơn có sau khi khách ký hợp đồng."),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Khối thanh toán hoá đơn")).not.toBeInTheDocument();
   });
 

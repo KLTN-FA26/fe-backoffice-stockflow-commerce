@@ -121,7 +121,7 @@ export function contractListColumns(
       key: "contractNumber",
       header: L.columns.contract,
       cell: (row) => (
-        <div>
+        <div className="space-y-2">
           {row.orderId ? (
             <PermittedLink
               permission={ORDER_PERMISSIONS.viewPage}

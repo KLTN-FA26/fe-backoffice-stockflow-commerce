@@ -34,8 +34,10 @@ interface QuoteLineRowProps {
   check: LinePriceCheck;
   /** The quote this draft was drawn up again from (C13: its price of the same SKU). */
   previousQuoteId?: string | null;
-  /** Ô đầu dòng thay số thứ tự (báo giá bổ sung: vai trò của dòng, flow audit 2026-12-03 §6.3). */
+  /** Dưới tên hàng (báo giá bổ sung: vai trò của dòng và dòng đơn trước khi đổi, flow audit 2026-12-03 §6.3). */
   lead?: ReactNode;
+  /** The table has the column of the remove button (supplement). */
+  removable?: boolean;
   /** Supplement: removes a KEEP line (absent: no remove button). */
   onRemove?: () => void;
 }
@@ -47,6 +49,7 @@ export function QuoteLineRow({
   check,
   previousQuoteId,
   lead,
+  removable = false,
   onRemove,
 }: QuoteLineRowProps) {
   const unitsPerCarton = saved?.unitsPerCarton ?? null;
@@ -58,43 +61,44 @@ export function QuoteLineRow({
   return (
     <tr>
       <td className={`${LINE_CELL} ${CELL.ref}`}>
-        {lead ?? <span className={LINE_BOX}>{index + 1}</span>}
+        <span className={LINE_BOX}>{index + 1}</span>
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
-        {/* The product name wraps on two lines and the SKU after a hyphen only (never with "-" opening a line, as
-            `break-all` did): the column flexes to fit 1440 px. */}
+        {/* The product name wraps and the SKU breaks after a hyphen only (never with "-" opening a line, as `break-all`
+            did): the column takes what the others leave. */}
         <span className="flex min-h-9 min-w-0 items-center">
           <span
-            className="text-ink-primary line-clamp-2 font-medium break-words"
+            className="text-ink-primary line-clamp-3 font-medium break-words"
             title={name ?? sku}
           >
             {name ?? sku}
           </span>
         </span>
         {name && <span className={LINE_SUB_TEXT}>{sku}</span>}
+        {lead}
         {sku && <LinePrintComparison sku={sku} previousQuoteId={previousQuoteId} />}
       </td>
-      <td className={`${LINE_CELL} text-ink-primary w-24 text-right ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} text-ink-primary text-right ${LINE_NUM}`}>
         <span className={`${LINE_BOX} justify-end`}>
           {cartons > 0 ? formatNumber(cartons) : "—"}
         </span>
       </td>
-      <td className={`${LINE_CELL} text-ink-primary w-24 text-right ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} text-ink-primary text-right ${LINE_NUM}`}>
         <QuoteLineUnits units={units} unitsPerCarton={unitsPerCarton} />
       </td>
-      <td className={`${LINE_CELL} w-52`}>
+      <td className={LINE_CELL}>
         <CartonPriceCell form={form} index={index} unitsPerCarton={unitsPerCarton} check={check} />
       </td>
-      <td className={`${LINE_CELL} w-28 text-right ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} text-right ${LINE_NUM}`}>
         <FloorCell check={check} />
       </td>
-      <td className={`${LINE_CELL} w-28 text-right ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} text-right ${LINE_NUM}`}>
         <SuggestedCell check={check} />
       </td>
-      <td className={`${LINE_CELL} w-36`}>
+      <td className={LINE_CELL}>
         <VerdictCell check={check} />
       </td>
-      <td className={`${LINE_CELL} text-ink-primary w-32 text-right whitespace-nowrap ${LINE_NUM}`}>
+      <td className={`${LINE_CELL} text-ink-primary text-right whitespace-nowrap ${LINE_NUM}`}>
         <span className={`${LINE_BOX} justify-end`}>
           {amount !== null ? (
             formatMoney(amount, "VND")
@@ -103,22 +107,24 @@ export function QuoteLineRow({
           )}
         </span>
       </td>
-      <td className={`${LINE_CELL} w-10`}>
-        <div className={LINE_BOX}>
-          {onRemove && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={L.remove(index + 1)}
-              title={L.remove(index + 1)}
-              onClick={onRemove}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          )}
-        </div>
-      </td>
+      {removable && (
+        <td className="py-2 align-top">
+          <div className={LINE_BOX}>
+            {onRemove && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={L.remove(index + 1)}
+                title={L.remove(index + 1)}
+                onClick={onRemove}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            )}
+          </div>
+        </td>
+      )}
     </tr>
   );
 }

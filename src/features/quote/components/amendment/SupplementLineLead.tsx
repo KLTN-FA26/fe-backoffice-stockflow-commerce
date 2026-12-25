@@ -13,24 +13,21 @@ const TONE: Record<SupplementLineRole, string> = {
   ADD: "text-positive-ink border-positive/40",
 };
 
-/** Ô đầu dòng của form báo giá bổ sung: số dòng, vai trò, và dòng đơn như trước khi đổi. */
+/** Dưới tên hàng của form báo giá bổ sung: vai trò của dòng, và dòng đơn như trước khi đổi. */
 export function SupplementLineLead({
-  index,
   role,
   before,
 }: {
-  index: number;
   role: SupplementLineRole;
   before: OrderLineBefore | undefined;
 }) {
   return (
-    <span className="flex flex-col items-start gap-1">
-      <span>{index + 1}</span>
+    <span className="mt-1.5 flex flex-col items-start gap-1">
       <Badge variant="outline" className={TONE[role]}>
         {L.roles[role]}
       </Badge>
       {role === "CHANGE" && before && (
-        <span className="text-ink-tertiary text-xs whitespace-nowrap">
+        <span className="text-ink-tertiary text-xs">
           {L.lineBefore(
             before.cartons?.toLocaleString("vi-VN") ?? "—",
             before.unitPrice != null ? formatMoney(before.unitPrice, "VND") : "—",

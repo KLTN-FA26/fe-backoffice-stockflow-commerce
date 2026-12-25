@@ -73,7 +73,6 @@ export function CreditPositionPanel({ state }: { state: CreditPositionState }) {
         <dd className={`text-right ${p.hasOverdue ? "text-danger font-medium" : ""}`}>
           {p.hasOverdue ? (
             <>
-              Có quá hạn:{" "}
               <span className="font-mono tabular-nums">
                 {formatMoney(p.overdueAmount, p.currency)}
               </span>

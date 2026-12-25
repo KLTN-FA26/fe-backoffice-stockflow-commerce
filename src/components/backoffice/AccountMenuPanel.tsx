@@ -37,7 +37,7 @@ export function UserAvatar({ name, className }: { name: string; className?: stri
     <span
       aria-hidden="true"
       className={cn(
-        "bg-accent text-ink-inverse flex size-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-semibold",
+        "bg-accent-text text-ink-inverse flex size-6 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-semibold",
         className,
       )}
     >

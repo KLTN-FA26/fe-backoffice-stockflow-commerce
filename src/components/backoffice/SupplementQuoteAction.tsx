@@ -26,6 +26,7 @@ export function SupplementQuoteAction({
   noProject = false,
   refusal,
   errorMessage,
+  quiet = false,
 }: {
   baseQuoteId: string;
   baseQuoteNumber: string;
@@ -33,6 +34,8 @@ export function SupplementQuoteAction({
   noProject?: boolean;
   refusal: SupplementRefusalReason | null;
   errorMessage: (error: unknown) => string;
+  /** Nút viền: trang đã có nút chính ở chỗ khác. */
+  quiet?: boolean;
 }) {
   const router = useRouter();
   const canCreate = useCan(QUOTE_PERMISSIONS.create);
@@ -43,6 +46,7 @@ export function SupplementQuoteAction({
     return (
       <ActionTrigger
         icon={FileText}
+        quiet={quiet}
         label={L.openExisting(open.quoteNumber)}
         href={
           open.status === "DRAFT"
@@ -56,6 +60,7 @@ export function SupplementQuoteAction({
     <div className="flex flex-col items-end gap-1">
       <ActionTrigger
         icon={FilePlus2}
+        quiet={quiet}
         label={L.action}
         disabled={!!reason}
         loading={action.isPending}

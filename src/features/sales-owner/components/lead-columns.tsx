@@ -32,7 +32,7 @@ const DATA: ColumnDef<Lead>[] = [
   {
     key: "company",
     header: "Công ty",
-    className: "min-w-52",
+    className: "min-w-44 whitespace-normal",
     cell: (l) => (
       <div className="flex flex-col">
         <span className={CELL.name}>{l.companyName}</span>
@@ -50,7 +50,7 @@ const DATA: ColumnDef<Lead>[] = [
   {
     key: "contact",
     header: "Người liên hệ",
-    className: "min-w-44",
+    className: "max-w-64 min-w-44 whitespace-normal",
     cell: (l) => (
       <div className="flex flex-col">
         <span className={CELL.text}>
@@ -63,7 +63,12 @@ const DATA: ColumnDef<Lead>[] = [
       </div>
     ),
   },
-  { key: "province", header: "Tỉnh / thành", cell: (l) => l.province ?? "—" },
+  {
+    key: "province",
+    header: "Tỉnh / thành",
+    className: "min-w-24 whitespace-normal",
+    cell: (l) => l.province ?? "—",
+  },
   {
     key: "interests",
     header: "Quan tâm",
@@ -73,9 +78,16 @@ const DATA: ColumnDef<Lead>[] = [
   {
     key: "volume",
     header: "Sản lượng / tháng",
+    wrapHeader: true,
+    className: "whitespace-normal",
     cell: (l) => (l.monthlyVolume == null ? "—" : String(l.monthlyVolume)),
   },
-  { key: "assignedTo", header: "Sale được giao", cell: (l) => l.assignedToName ?? "—" },
+  {
+    key: "assignedTo",
+    header: "Sale được giao",
+    className: "min-w-28 whitespace-normal",
+    cell: (l) => l.assignedToName ?? "—",
+  },
   {
     key: "createdAt",
     header: "Ngày gửi",

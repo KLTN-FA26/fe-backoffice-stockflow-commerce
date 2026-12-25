@@ -148,6 +148,7 @@ export function ActionTrigger({
   title,
   hint,
   describedBy,
+  quiet: outlined = false,
 }: {
   icon: LucideIcon;
   label: ReactNode;
@@ -164,6 +165,8 @@ export function ActionTrigger({
   hint?: string;
   /** Id của dòng nói lý do trên trang (nút tắt không hiện được `title` với trình đọc màn hình). */
   describedBy?: string;
+  /** Nút viền khi đứng một mình trong một khối phụ của trang (trong `ObjectActions` thì `quiet` của hàng quyết định). */
+  quiet?: boolean;
 }) {
   const slot = useContext(SlotContext);
   const inMenu = slot.kind === "menu";
@@ -177,7 +180,7 @@ export function ActionTrigger({
   const className = inMenu
     ? cn(MENU_ITEM, hint && "h-auto items-start py-1.5", danger && MENU_DANGER)
     : cn("gap-1.5", inHeader && OBJECT_ACTION_CLASS, joined && "min-w-0 flex-1 rounded-r-none");
-  const quiet = slot.kind === "primary" && slot.quiet === true;
+  const quiet = slot.kind === "primary" && (outlined || slot.quiet === true);
   const variant = inMenu ? ("ghost" as const) : quiet ? ("outline" as const) : ("default" as const);
   const text =
     inMenu && hint ? (

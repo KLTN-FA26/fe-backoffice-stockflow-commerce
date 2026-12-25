@@ -76,7 +76,7 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
     cell: (s) => (
       <Link
         href={ADMIN_ROUTES.costSheets.detail(s.id)}
-        className={`${CELL.code} block max-w-56 truncate hover:underline`}
+        className={`${CELL.code} block max-w-52 truncate hover:underline`}
         title={s.sku}
         onClick={(event) => event.stopPropagation()}
       >

@@ -537,7 +537,7 @@ export const ORDER_FINANCE_LABELS = {
   total: "Tổng có thuế",
   effectiveTotal: "Giá trị sau khi đóng phần còn lại",
   /** bo-18: đơn chưa có hợp đồng ký thì chưa có đợt thanh toán / hoá đơn — không hiện khối trống. */
-  settlementBeforeContract: "Có sau khi khách ký hợp đồng.",
+  settlementBeforeContract: "Đợt thanh toán và hoá đơn có sau khi khách ký hợp đồng.",
   feeKinds: {
     PLATE_FEE: "Phí khuôn / bản in",
     SHIPPING_FEE: "Phí vận chuyển",

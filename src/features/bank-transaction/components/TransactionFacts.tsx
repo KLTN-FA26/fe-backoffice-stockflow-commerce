@@ -51,7 +51,7 @@ export function TransactionFacts({ transaction: t }: { transaction: BankTransact
           </Fact>
         )}
         <Fact label={F.receivedAt}>{formatDateTime(t.receivedAt)}</Fact>
-        {!waiting && !recorded && (
+        {!waiting && !recorded && (t.customerName || t.customerCode) && (
           <Fact label={L.clue.customer}>
             <TransactionCustomer transaction={t} />
           </Fact>

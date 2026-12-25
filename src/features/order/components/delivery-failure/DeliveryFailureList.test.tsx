@@ -349,6 +349,17 @@ describe("Lô hàng hoàn về — mọi hồ sơ mở ở 'Tất cả' (WF05: k
     if (reset) expect(reset).toBeDisabled();
   });
 
+  it("Sale: cột Lô giao tắt sẵn, bật lại được; hồ sơ khác vẫn thấy", async () => {
+    const rows = [apiCase({ status: "OPEN", closure: null })];
+    await renderAs(SALES_PROFILE, "", rows);
+    await screen.findByText("SO-20261101-000001");
+    expect(screen.queryByRole("columnheader", { name: /^Lô giao/ })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await user.click(await screen.findByRole("option", { name: /Lô giao/ }));
+    expect(screen.getByRole("columnheader", { name: /^Lô giao/ })).toBeInTheDocument();
+  });
+
   it("Sale bật 'Khách của tôi' → gọi lại với responsibleToMe=true; 'Đặt lại' về mặc định (tắt)", async () => {
     const spy = await renderAs(SALES_PROFILE, "", [apiCase({ status: "OPEN", closure: null })]);
     await screen.findByText("SO-20261101-000001");

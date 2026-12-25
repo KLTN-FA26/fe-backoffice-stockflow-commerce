@@ -17,7 +17,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Notice } from "@/components/shared/Notice";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { PageTabs } from "@/components/shared/PageTabs";
+import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 import { Button } from "@/components/ui/button";
 
 import { chatErrorMessage } from "../../mutations";
@@ -27,6 +27,7 @@ import { requestColumns } from "./request-columns";
 
 import type { ChatInternalRequestSide } from "@/constants/labels-chat-actions";
 
+const TAB_IDS = "internal-requests";
 const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 const PAGE_SIZE = 20;
 
@@ -78,7 +79,7 @@ function RequestsContent() {
       <PageTabs
         inline
         className="mb-4"
-        idPrefix="internal-requests"
+        idPrefix={TAB_IDS}
         ariaLabel={L.listTitle}
         value={url.side}
         onChange={(side) => void setUrl({ side, page: 1 })}
@@ -89,57 +90,59 @@ function RequestsContent() {
             side === "ASSIGNED" ? counts.data?.internalRequestsAssigned || undefined : undefined,
         }))}
       />
-      {query.isPending ? (
-        <PageSkeleton variant="list" />
-      ) : query.isError ? (
-        <Notice tone="danger">
-          {chatErrorMessage(query.error)}{" "}
-          <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
-            {L.retry}
-          </Button>
-        </Notice>
-      ) : (
-        <DataTable
-          data={data?.items ?? []}
-          columns={columns}
-          rowKey={(row) => row.id}
-          caption={L.caption}
-          stickyHeader
-          serverPagination={
-            data && {
-              page: data.page,
-              size: data.size,
-              totalElements: data.totalElements,
-              totalPages: data.totalPages,
-              hasNext: data.hasNext,
-              hasPrevious: data.hasPrevious,
-              onPageChange: (page) => void setUrl({ page: page + 1 }),
-              onPageSizeChange: () => void setUrl({ page: 1 }),
+      <PageTabPanel idPrefix={TAB_IDS} value={url.side}>
+        {query.isPending ? (
+          <PageSkeleton variant="list" />
+        ) : query.isError ? (
+          <Notice tone="danger">
+            {chatErrorMessage(query.error)}{" "}
+            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+              {L.retry}
+            </Button>
+          </Notice>
+        ) : (
+          <DataTable
+            data={data?.items ?? []}
+            columns={columns}
+            rowKey={(row) => row.id}
+            caption={L.caption}
+            stickyHeader
+            serverPagination={
+              data && {
+                page: data.page,
+                size: data.size,
+                totalElements: data.totalElements,
+                totalPages: data.totalPages,
+                hasNext: data.hasNext,
+                hasPrevious: data.hasPrevious,
+                onPageChange: (page) => void setUrl({ page: page + 1 }),
+                onPageSizeChange: () => void setUrl({ page: 1 }),
+              }
             }
-          }
-          emptyState={
-            data && data.items.length > 0 ? undefined : (
-              <EmptyState
-                className={IN_TABLE}
-                icon={<MessageCircleQuestion className="size-8" />}
-                title={filtered ? L.noMatch : EMPTY_TITLE[url.side]}
-                description={filtered ? undefined : L.emptyDescription}
-                action={
-                  filtered ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void setUrl({ status: null, page: 1 })}
-                    >
-                      {L.clearFilters}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            )
-          }
-        />
-      )}
+            emptyState={
+              data && data.items.length > 0 ? undefined : (
+                <EmptyState
+                  className={IN_TABLE}
+                  icon={<MessageCircleQuestion className="size-8" />}
+                  title={filtered ? L.noMatch : EMPTY_TITLE[url.side]}
+                  description={filtered ? undefined : L.emptyDescription}
+                  action={
+                    filtered ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void setUrl({ status: null, page: 1 })}
+                      >
+                        {L.clearFilters}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )
+            }
+          />
+        )}
+      </PageTabPanel>
     </div>
   );
 }
