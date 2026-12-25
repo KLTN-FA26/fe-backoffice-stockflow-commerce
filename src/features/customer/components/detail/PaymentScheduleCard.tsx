@@ -5,23 +5,19 @@ import { useState } from "react";
 import { CUSTOMER_SECTIONS } from "@/constants";
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth";
-import { formatDateTime } from "@/lib/format/date";
 import { paymentScheduleErrorMessage } from "@/features/customer/errors";
 import { useApprovePaymentSchedule } from "@/features/customer/mutations";
 import { usePaymentSchedule } from "@/features/customer/queries";
-import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { ApproveScheduleDialog } from "./ApproveScheduleDialog";
 import { PAYMENT_SCHEDULE_COPY as T } from "./payment-schedule-copy";
 import { PaymentScheduleDialog } from "./PaymentScheduleDialog";
-import { PaymentScheduleTable } from "./PaymentScheduleTable";
-
-const byWhom = (name: string | null | undefined, at: string | null | undefined) =>
-  [name, at && formatDateTime(at)].filter(Boolean).join(", ");
+import { PaymentScheduleFacts, PaymentScheduleTable } from "./PaymentScheduleTable";
+import { ScheduleApprovalNotice } from "./ScheduleApprovalNotice";
 
 /**
  * Lịch thanh toán mặc định trong tab "Tiền" của trang khách (HOP-DONG-API-1 §E4, S-1/S-2/S-2b): bảng đợt, tổng 100%, ghi chú, người đặt /
@@ -100,21 +96,12 @@ export function PaymentScheduleCard({
       ) : (
         <div className="space-y-3">
           {schedule && !schedule.configured && <Notice tone="info">{T.defaultNotice}</Notice>}
-          {schedule?.awaitingApproval && <Badge variant="outline">{T.awaiting}</Badge>}
+          {schedule && (
+            <ScheduleApprovalNotice key={customerId} schedule={schedule} canApprove={canApprove} />
+          )}
           {error && !approving && <Notice tone="danger">{error}</Notice>}
           {schedule && <PaymentScheduleTable schedule={schedule} />}
-          {schedule?.configured && (
-            <FactGrid>
-              {schedule.note && <Fact label={T.note}>{schedule.note}</Fact>}
-              {(schedule.setByName || schedule.setAt) && (
-                <Fact label={T.setBy}>{byWhom(schedule.setByName, schedule.setAt)}</Fact>
-              )}
-              <Fact label={T.approvedBy}>
-                {byWhom(schedule.approvedByName, schedule.approvedAt) || T.notApproved}
-              </Fact>
-              <Fact label={T.version}>{schedule.version}</Fact>
-            </FactGrid>
-          )}
+          {schedule?.configured && <PaymentScheduleFacts schedule={schedule} />}
         </div>
       )}
       {schedule && (

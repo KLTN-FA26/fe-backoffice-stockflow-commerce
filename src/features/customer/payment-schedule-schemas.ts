@@ -49,6 +49,16 @@ export const paymentScheduleDtoSchema = z.object({
   awaitingApproval: z.boolean(),
 });
 
+/**
+ * First row of the queue `GET /customers/payment-schedules?awaitingApproval=true`, as far as "Kế tiếp" needs it; the queue
+ * itself is `features/payment-schedule`.
+ */
+export const awaitingScheduleSchema = z.object({
+  customerId: z.string(),
+  customerCode: z.string().nullish(),
+  customerName: z.string().nullish(),
+});
+
 /** `SavePaymentScheduleRequest`: tối đa 12 đợt, ghi chú ≤ 1000 ký tự. */
 export const PAYMENT_SCHEDULE_MAX_INSTALLMENTS = 12;
 export const PAYMENT_SCHEDULE_NOTE_MAX = 1000;

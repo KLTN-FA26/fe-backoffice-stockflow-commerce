@@ -11,4 +11,5 @@ export const NEXT_IN_QUEUE_LABELS = {
   signingEmpty: "Hết hợp đồng chờ công ty ký.",
   costingEmpty: "Hết yêu cầu chờ giá vốn.",
   bankEmpty: "Hết giao dịch chờ xử lý.",
+  scheduleEmpty: "Hết lịch thanh toán chờ duyệt.",
 } as const;

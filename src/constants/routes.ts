@@ -462,6 +462,8 @@ export const ADMIN_ROUTES = {
   },
   /** Hàng chờ duyệt lịch thanh toán mặc định của khách (BE `GET /customers/payment-schedules`, §E4). */
   paymentSchedules: `${ADMIN_BASE}/payment/payment-schedules`,
+  /** The queue on its tab "Chờ duyệt": what waits for accounting. */
+  paymentSchedulesAwaiting: `${ADMIN_BASE}/payment/payment-schedules?awaitingApproval=true`,
 } as const;
 
 /** Portal khách hàng B2B (Mode B) — tách khỏi back-office, cùng phiên đăng nhập BFF. */

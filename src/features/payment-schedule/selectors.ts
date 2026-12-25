@@ -1,8 +1,13 @@
-import { afterDeliveryTerms } from "@/lib/domain/payment-schedule";
-
 import type { PaymentScheduleQueueRow } from "./types";
 
-/** Phần trả sau giao của lịch, theo phần trăm: điều Kế toán cân nhắc khi duyệt (18 BR-03: đợt sau giao là công nợ). */
-export function afterDeliveryShare(schedule: PaymentScheduleQueueRow["schedule"]): number {
-  return afterDeliveryTerms(schedule.installments)?.share ?? 0;
+export type ScheduleApproval = "awaiting" | "approved" | "notNeeded";
+
+/**
+ * Where a schedule stands with accounting. Only installments after delivery are credit (18 BR-03), so a schedule without
+ * them never needed an approval: that is said apart from "approved" (BE `PaymentScheduleResponse.paysAfterDelivery`,
+ * `awaitingApproval`).
+ */
+export function scheduleApproval(schedule: PaymentScheduleQueueRow["schedule"]): ScheduleApproval {
+  if (schedule.awaitingApproval) return "awaiting";
+  return schedule.paysAfterDelivery ? "approved" : "notNeeded";
 }

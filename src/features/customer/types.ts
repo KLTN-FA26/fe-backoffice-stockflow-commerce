@@ -1,7 +1,7 @@
 import type { z } from "zod";
 
 import type { customerContactDtoSchema, customerContactFormSchema } from "./contacts-schemas";
-import type { creditPositionDtoSchema, creditProfileInputSchema } from "./credit-profile-schemas";
+import type { creditProfileInputSchema } from "./credit-profile-schemas";
 import type { customerQuoteRowSchema } from "./documents-schemas";
 import type {
   paymentInstallmentDtoSchema,
@@ -27,7 +27,7 @@ export type CustomerStatusEntry = z.infer<typeof customerStatusEntryDtoSchema>;
 export type InvitedCustomer = z.infer<typeof invitedCustomerDtoSchema>;
 export type PortalInvitation = z.infer<typeof portalInvitationDtoSchema>;
 export type CreditProfile = z.infer<typeof creditProfileDtoSchema>;
-export type CreditPosition = z.infer<typeof creditPositionDtoSchema>;
+export type { CreditPosition } from "@/lib/references/credit-positions";
 export type CreditProfileValues = z.infer<typeof creditProfileInputSchema>;
 export type CustomerCreateValues = z.infer<typeof customerCreateInputSchema>;
 /** Giá trị của form tạo khách trước khi parse (các ô mới có mặc định). */

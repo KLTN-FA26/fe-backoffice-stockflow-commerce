@@ -1,7 +1,9 @@
 import { INSTALLMENT_MILESTONE_LABELS } from "@/constants/labels-payment";
+import { formatDateTime } from "@/lib/format/date";
 import { formatRatePercent } from "@/lib/format/number";
 import { percentTotal } from "@/features/customer/payment-schedule-schemas";
 import { CELL as LOOK } from "@/components/shared/column-helpers";
+import { Fact, FactGrid } from "@/components/shared/DetailPanel";
 
 import { PAYMENT_SCHEDULE_COPY as T } from "./payment-schedule-copy";
 
@@ -61,5 +63,25 @@ export function PaymentScheduleTable({ schedule }: { schedule: PaymentSchedule }
         </tfoot>
       </table>
     </div>
+  );
+}
+
+const byWhom = (name: string | null | undefined, at: string | null | undefined) =>
+  [name, at && formatDateTime(at)].filter(Boolean).join(", ");
+
+/** Who set the customer's own schedule and who approved it. */
+export function PaymentScheduleFacts({ schedule }: { schedule: PaymentSchedule }) {
+  return (
+    <FactGrid>
+      {schedule.note && <Fact label={T.note}>{schedule.note}</Fact>}
+      {(schedule.setByName || schedule.setAt) && (
+        <Fact label={T.setBy}>{byWhom(schedule.setByName, schedule.setAt)}</Fact>
+      )}
+      <Fact label={T.approvedBy}>
+        {byWhom(schedule.approvedByName, schedule.approvedAt) ||
+          (schedule.paysAfterDelivery ? T.notApproved : T.noApprovalNeeded)}
+      </Fact>
+      <Fact label={T.version}>{schedule.version}</Fact>
+    </FactGrid>
   );
 }

@@ -2,12 +2,12 @@
  * HOP-DONG-API-1 §E4, §C-S — lịch thanh toán mặc định trên hồ sơ khách: xem (READ), đề xuất (UPDATE, "Lưu đề xuất"), lưu
  * và duyệt / duyệt (APPROVE), lịch mặc định khi chưa đặt, ba lỗi của BE; gate các thẻ cũ (KE-HOACH §3.5, QUYET-DINH F1).
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
-import { apiError, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
+import { apiError, bePage, mockApi, renderScreen, ROLE_PERMISSIONS } from "@/test/api-screen";
 
 import { CreditProfileCard } from "../components/detail/CreditProfileCard";
 import { CustomerDetailTabs } from "../components/detail/CustomerDetailTabs";
@@ -36,6 +36,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const CUSTOMER = "c-1";
 const PATH = `/customers/${CUSTOMER}/payment-schedule`;
+const QUEUE = "/customers/payment-schedules";
 const P = PAYMENT_SCHEDULE_PERMISSIONS;
 /** Bộ quyền lịch thanh toán sau V20270130000100 (B2): Sale đọc + đề xuất, Kế toán đủ ba, Sales Manager chỉ đọc. */
 const GRANTS: Partial<Record<TestRole, PermissionCode[]>> = {
@@ -264,6 +265,71 @@ describe("Thẻ lịch thanh toán — đề xuất / duyệt (S-2, S-2b)", () =
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledWith(`${PATH}/approval`, { expectedVersion: 4 });
     await waitFor(() => expect(screen.queryByRole("button", { name: "Duyệt" })).toBeNull());
+  });
+
+  it("đang chờ: Kế toán có lối về hàng chờ, Sale chỉ đọc 'Chờ Kế toán duyệt'", async () => {
+    const api = renderCard("ACCOUNTANT");
+    expect(await screen.findByRole("link", { name: "Mở hàng chờ" })).toHaveAttribute(
+      "href",
+      "/admin/payment/payment-schedules?awaitingApproval=true",
+    );
+    // The next one is only asked for once this one has been dealt with
+    expect(api.get.mock.calls.some(([url]) => url === QUEUE)).toBe(false);
+    cleanup();
+    renderCard("SALES_STAFF");
+    expect(await screen.findByText("Chờ Kế toán duyệt")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mở hàng chờ" })).toBeNull();
+  });
+
+  it.each([
+    [
+      "còn lịch khác",
+      [{ customerId: "c-7", customerCode: "KH-0007", customerName: "Bún Bò Cô Ba" }],
+      3,
+    ],
+    ["hết hàng chờ", [], 0],
+  ] as const)("duyệt xong, %s", async (_case, items, waiting) => {
+    let schedule: Record<string, unknown> = configured;
+    const api = renderCard("ACCOUNTANT", {
+      get: {
+        [PATH]: () => schedule,
+        [QUEUE]: () => ({ ...bePage([...items], 0, 1), totalElements: waiting }),
+      },
+      post: {
+        [`${PATH}/approval`]: () => {
+          schedule = { ...configured, awaitingApproval: false, version: 5 };
+          return schedule;
+        },
+      },
+    });
+    const dialog = await askApproval();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Duyệt" }));
+    expect(await screen.findByText("Đã duyệt lịch thanh toán.")).toBeInTheDocument();
+    if (items.length > 0)
+      expect(await screen.findByRole("link", { name: /Kế tiếp: Bún Bò Cô Ba/ })).toHaveAttribute(
+        "href",
+        "/admin/customers/c-7#payment-schedule",
+      );
+    else expect(await screen.findByText("Hết lịch thanh toán chờ duyệt.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mở hàng chờ" })).toBeNull();
+    const asked = api.get.mock.calls.find(([url]) => url === QUEUE)?.[1] as {
+      params: URLSearchParams;
+    };
+    expect(Object.fromEntries(asked.params)).toEqual({
+      awaitingApproval: "true",
+      page: "0",
+      size: "1",
+    });
+  });
+
+  it("lịch đã duyệt từ trước, hoặc không cần duyệt → không có dải nào, không gọi hàng chờ", async () => {
+    const api = renderCard("ACCOUNTANT", {
+      get: { [PATH]: () => ({ ...configured, awaitingApproval: false, paysAfterDelivery: false }) },
+    });
+    expect(await screen.findByText("Không cần duyệt")).toBeInTheDocument();
+    expect(screen.queryByText("Đã duyệt lịch thanh toán.")).toBeNull();
+    expect(screen.queryByText("Chờ Kế toán duyệt")).toBeNull();
+    expect(api.get.mock.calls.some(([url]) => url === QUEUE)).toBe(false);
   });
 
   it("'Quay lại' ở hộp duyệt → không gửi gì, lịch vẫn chờ", async () => {

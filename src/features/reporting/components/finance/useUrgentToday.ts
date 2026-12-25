@@ -105,7 +105,7 @@ export function useUrgentToday(): UrgentSource[] {
         LIMITS.urgentApprovals,
       ).map((item) => scheduleRow(item, schedules.dataUpdatedAt)),
       total: schedules.data?.totalElements ?? 0,
-      listHref: withQuery(ADMIN_ROUTES.paymentSchedules, { awaitingApproval: "true" }),
+      listHref: ADMIN_ROUTES.paymentSchedulesAwaiting,
     },
     {
       kind: "creditRequest",

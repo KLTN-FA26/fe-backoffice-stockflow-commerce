@@ -5,6 +5,11 @@ export const PAYMENT_SCHEDULE_COPY = {
   /** `configured=false`: BE trả lịch mặc định của hệ thống, không phải lỗi. */
   defaultNotice: "Khách chưa có lịch riêng. Hợp đồng mới đang dùng lịch mặc định dưới đây.",
   awaiting: "Chờ Kế toán duyệt",
+  /** Back to the others, for who approves them. */
+  queue: "Mở hàng chờ",
+  approved: "Đã duyệt lịch thanh toán.",
+  /** Saved again without a part paid after delivery: there is nothing left to approve. */
+  approvalNotNeeded: "Lịch mới không có phần trả sau giao, không cần duyệt.",
   loadError: "Không tải được lịch thanh toán của khách.",
   retry: "Thử lại",
   columns: {
@@ -20,6 +25,8 @@ export const PAYMENT_SCHEDULE_COPY = {
   approvedBy: "Người duyệt",
   version: "Phiên bản",
   notApproved: "Chưa duyệt",
+  /** Everything is paid before the goods go out: accounting has nothing to approve. */
+  noApprovalNeeded: "Không cần duyệt",
   unknownMilestone: "Mốc khác",
   edit: "Sửa lịch",
   create: "Đặt lịch riêng",
