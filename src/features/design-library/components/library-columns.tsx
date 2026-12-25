@@ -21,9 +21,9 @@ import type { RowAction } from "@/components/shared/RowActionsMenu";
 export const LIBRARY_COLUMNS = [
   "drawing",
   "name",
+  "status",
   "group",
   "colourCount",
-  "status",
   "sortOrder",
   "lastModifiedAt",
   "actions",
@@ -54,18 +54,6 @@ export function libraryColumns(
       className: "min-w-40 whitespace-normal",
       cell: (row) => <span className="text-ink-primary font-medium">{row.name}</span>,
     },
-    { key: "group", header: L.col.group, sortable: true, cell: (row) => row.groupName },
-    {
-      key: "colourCount",
-      header: L.col.colourCount,
-      sortable: true,
-      cell: (row) => (
-        <span className="flex items-center gap-2">
-          <span className="tabular-nums">{row.colourCount}</span>
-          <LibraryColours colours={row.colours} />
-        </span>
-      ),
-    },
     {
       key: "status",
       header: L.col.status,
@@ -76,6 +64,18 @@ export function libraryColumns(
           status={PRINT_METHOD_STATUS_TONE_KEY[row.status]}
           label={DESIGN_LIBRARY_STATUS_LABELS[row.status]}
         />
+      ),
+    },
+    { key: "group", header: L.col.group, sortable: true, cell: (row) => row.groupName },
+    {
+      key: "colourCount",
+      header: L.col.colourCount,
+      sortable: true,
+      cell: (row) => (
+        <span className="flex items-center gap-2">
+          <span className="tabular-nums">{row.colourCount}</span>
+          <LibraryColours colours={row.colours} />
+        </span>
       ),
     },
     {
