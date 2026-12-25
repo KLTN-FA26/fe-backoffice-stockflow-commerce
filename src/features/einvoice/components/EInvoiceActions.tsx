@@ -160,19 +160,20 @@ export function EInvoiceActions({ invoice }: { invoice: EInvoice }) {
   const failures = [error, files.error, agreement.error, email.error].filter(
     (text) => text !== null,
   );
-  if (!main && others.length === 0) return null;
   return (
     <>
-      <ObjectActions
-        split
-        quiet={main?.quiet}
-        busy={files.busy === "XML" || agreement.busy || email.busy || refresh.isPending}
-        menuLabel={A.more}
-        hasMenu={others.length > 0}
-        primary={main && trigger(main.action)}
-      >
-        {others.map(trigger)}
-      </ObjectActions>
+      {(main || others.length > 0) && (
+        <ObjectActions
+          split
+          quiet={main?.quiet}
+          busy={files.busy === "XML" || agreement.busy || email.busy || refresh.isPending}
+          menuLabel={A.more}
+          hasMenu={others.length > 0}
+          primary={main && trigger(main.action)}
+        >
+          {others.map(trigger)}
+        </ObjectActions>
+      )}
       {failures.map((text) => (
         <p
           key={text}

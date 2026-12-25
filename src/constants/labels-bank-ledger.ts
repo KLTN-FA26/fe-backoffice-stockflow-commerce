@@ -75,7 +75,6 @@ export const BANK_LEDGER_LABELS = {
     matchFilterLabel: "trạng thái",
     matchFilterSearch: "Tìm trạng thái…",
     matchFilterEmpty: "Không có lựa chọn nào",
-    chipDirection: "Chiều",
     chipMatch: "Trạng thái",
     empty: "Không có giao dịch trong kỳ này",
     emptyFiltered: "Không có giao dịch nào khớp bộ lọc",

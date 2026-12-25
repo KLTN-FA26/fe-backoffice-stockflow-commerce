@@ -26,11 +26,13 @@ export function CustomerMoneyTab({
   return (
     <div className="space-y-5">
       {parts.installments && slots.installments?.(customerId)}
-      <CreditProfileCard
-        customerId={customerId}
-        canRead={parts.creditProfile}
-        canApprove={can(CREDIT_PROFILE_PERMISSIONS.approve)}
-      />
+      {parts.creditProfile && (
+        <CreditProfileCard
+          customerId={customerId}
+          canRead={can(CREDIT_PROFILE_PERMISSIONS.read)}
+          canApprove={can(CREDIT_PROFILE_PERMISSIONS.approve)}
+        />
+      )}
       {parts.credits && slots.credits?.(customerId)}
       {parts.paymentSchedule && (
         <PaymentScheduleCard customerId={customerId} customerName={customerName} />

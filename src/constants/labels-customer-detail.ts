@@ -36,6 +36,7 @@ export const CUSTOMER_DETAIL_LABELS = {
   credit: {
     requests: "Đề nghị đã gửi",
     notConfigured: "Chưa cấu hình hạn mức công nợ",
+    noRead: "Bạn chưa có quyền xem hạn mức công nợ.",
     loadError: "Không tải được hạn mức công nợ.",
   },
   skus: {

@@ -41,8 +41,8 @@ function hasCreditReviewNotice(contract: SalesContract): boolean {
 /**
  * MỘT dải thông báo của khối Hợp đồng (GIAO-DIEN §3.2; Fiori message strip): điều quan trọng nhất theo thứ tự — chưa lập
  * được (thiếu hồ sơ pháp lý) > kết quả vừa ký > điều khoản vừa được quyết trên trang này > báo giá bổ sung đang mở / hợp
- * đồng lệch đơn đã sửa (flow audit 2026-12-03 §6.4) > điều khoản bị từ chối > chưa gửi được > duyệt tín dụng > cảnh báo
- * công nợ > lệch số đợt. Các thông báo khác không xếp chồng bên dưới. Vừa ký hoặc vừa duyệt xong thì dải kết quả
+ * đồng lệch đơn đã sửa (flow audit 2026-12-03 §6.4) > điều khoản bị từ chối (kèm lý do của Kế toán khi tín dụng cũng bị
+ * từ chối) > chưa gửi được > duyệt tín dụng > cảnh báo công nợ > lệch số đợt. Các thông báo khác không xếp chồng bên dưới. Vừa ký hoặc vừa duyệt xong thì dải kết quả
  * kèm hợp đồng chờ kế tiếp. `key` theo hợp đồng.
  */
 export function ContractNotice({
@@ -131,7 +131,16 @@ export function ContractNotice({
       </>
     );
   if (contract.supplementInPreparation) return <Notice tone="info">{F.supplementPreparing}</Notice>;
-  if (contract.status === "DRAFT" && contract.termsReview === "REJECTED") return termsNotice;
+  if (contract.status === "DRAFT" && contract.termsReview === "REJECTED")
+    return (
+      <>
+        {termsNotice}
+        {/* Accounting may have sent the same draft back before the manager did: the Sale has both reasons to answer */}
+        {hasCreditReviewNotice(contract) && (
+          <ContractCreditReviewNotice contract={contract} canWithdraw={canWithdrawReview} />
+        )}
+      </>
+    );
   if (sendBlocked)
     return (
       <div id="contract-send-blocked">

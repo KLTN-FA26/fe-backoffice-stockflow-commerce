@@ -13,6 +13,7 @@ import {
   PRICING_REQUEST_PERMISSIONS,
   QUOTE_PERMISSIONS,
 } from "@/constants";
+import { CREDIT_REQUEST_PERMISSIONS } from "@/constants/credit-request";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { PAYMENT_SCHEDULE_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants/permissions";
 
@@ -79,7 +80,8 @@ export function customerParts({
     pricingRequests: mayAct && !!slots.pricingRequests && can(PRICING_REQUEST_PERMISSIONS.read),
     projects: mayAct && can(DESIGN_QUOTE_REQUEST_PERMISSIONS.read),
     installments: !!slots.installments && can(PAYMENT_INSTALLMENT_PERMISSIONS.read),
-    creditProfile: can(CREDIT_PROFILE_PERMISSIONS.read),
+    // Whoever may only ask for a limit still has the button on this card
+    creditProfile: can(CREDIT_PROFILE_PERMISSIONS.read) || can(CREDIT_REQUEST_PERMISSIONS.create),
     credits: !!slots.credits && can(PAYMENT_REFUND_PERMISSIONS.read),
     paymentSchedule: can(PAYMENT_SCHEDULE_PERMISSIONS.read),
     salesHistory: !!slots.salesHistory && can(CUSTOMER_HISTORY_PERMISSIONS.read),

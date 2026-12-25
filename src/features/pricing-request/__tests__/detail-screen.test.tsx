@@ -127,6 +127,17 @@ describe("trang yêu cầu xin giá — số liệu giao hàng", () => {
     expect(screen.queryByText(D.batchesCount(1))).not.toBeInTheDocument();
   });
 
+  it("giao một lần mà ngày chỉ có ở đợt giao: khung vẫn ghi ngày", async () => {
+    await show({
+      batchCount: 1,
+      requestedDeliveryDate: null,
+      deliveryDates: ["2027-01-20"],
+      batches: [{ batchNo: 1, cartons: 40, volumeM3: 4.8, weightKg: 344 }],
+    });
+    const frame = screen.getByRole("region", { name: L.pageTitle });
+    expect(within(frame).getByText("20/01/2027")).toBeInTheDocument();
+  });
+
   it("giao nhiều đợt: ngày từng đợt nằm trong bảng, khung không ghi lại", async () => {
     await show({
       requestedDeliveryDate: "2027-01-20",

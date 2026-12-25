@@ -101,6 +101,17 @@ describe("CreditProfileCard — cấp / sửa hạn mức (AUTH-6)", () => {
     expect(screen.queryByRole("link", { name: "Đề nghị cấp hạn mức" })).not.toBeInTheDocument();
   });
 
+  it("người chỉ được gửi đề nghị: vẫn có nút, hạn mức thì nói rõ là chưa được xem", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [PATH]: () => configured } });
+    renderScreen(
+      <CreditProfileCard customerId={CUSTOMER} canRead={false} canApprove={false} />,
+      "SALES_STAFF",
+    );
+    expect(await screen.findByRole("link", { name: "Đề nghị cấp hạn mức" })).toBeInTheDocument();
+    expect(screen.getByText("Bạn chưa có quyền xem hạn mức công nợ.")).toBeInTheDocument();
+    expect(api.get.mock.calls.some(([url]) => url === PATH)).toBe(false);
+  });
+
   it("?creditProfile=edit không mở hộp thoại khi thiếu quyền duyệt", async () => {
     mockApi("SALES_STAFF", { get: { [PATH]: () => configured } });
     renderCard("SALES_STAFF", false, "?creditProfile=edit");

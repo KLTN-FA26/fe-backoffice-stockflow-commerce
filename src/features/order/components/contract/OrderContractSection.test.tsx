@@ -253,6 +253,18 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Gửi hợp đồng/ })).toBeInTheDocument();
   });
+
+  it("Kế toán từ chối tín dụng rồi Quản lý từ chối điều khoản → còn đủ hai lý do", async () => {
+    renderSection(() => ({
+      ...contractDraftReviewRejected,
+      termsReview: "REJECTED",
+      termsReviewDetail: { note: "Phạt chậm giao vượt mức cho phép." },
+    }));
+    expect(await screen.findByText("Phạt chậm giao vượt mức cho phép.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Lý do: Giảm phần trả sau giao xuống dưới 10 triệu."),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {

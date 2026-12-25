@@ -55,13 +55,6 @@ const CASES: Case[] = [
   ],
   // Việc của đơn nháp là hợp đồng, nên mở đúng phần đó của đơn
   ["sales", "orders-draft", order, "SO-0001 · Công ty Ly C", ADMIN_ROUTES.orders.contract("o-1")],
-  [
-    "operations",
-    "orders-awaiting-warehouse",
-    order,
-    "SO-0001 · Công ty Ly C",
-    ADMIN_ROUTES.orders.detail("o-1"),
-  ],
   // Cùng một yêu cầu xin giá, mở ở trang của người đang giữ bước đó
   [
     "sales",
@@ -76,13 +69,6 @@ const CASES: Case[] = [
     pricing,
     "YCG-0004/2 · Công ty Ly C",
     ADMIN_ROUTES.pricingRequests.costs("pr-1"),
-  ],
-  [
-    "operations",
-    "pricing-awaiting-route",
-    pricing,
-    "YCG-0004/2 · Công ty Ly C",
-    ADMIN_ROUTES.pricingRoutes.detail("pr-1"),
   ],
   // Cùng một hàng ở cả ba trang chủ: câu hỏi đồng nghiệp gửi mình, mở đúng câu đó
   ...(["sales", "sales-lead", "finance"] as const).map((profile): Case => [

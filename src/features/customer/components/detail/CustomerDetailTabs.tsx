@@ -45,9 +45,15 @@ export function CustomerDetailTabs({
   const parts = customerParts({ can, mayAct, slots });
   const tabs = customerTabs(parts);
   const [param, setParam] = useQueryState("tab", parseAsString);
-  const [legalEdit] = useQueryState("legalProfile", parseAsString);
-  const [creditEdit] = useQueryState("creditProfile", parseAsString);
+  const [legalEdit, setLegalEdit] = useQueryState("legalProfile", parseAsString);
+  const [creditEdit, setCreditEdit] = useQueryState("creditProfile", parseAsString);
   const openTab = (tab: CustomerTab) => void setParam(tab);
+  // The dialog never opens for someone who may only read, so nothing else would take its request out of the address
+  const pressTab = (tab: CustomerTab) => {
+    if (legalEdit) void setLegalEdit(null);
+    if (creditEdit) void setCreditEdit(null);
+    openTab(tab);
+  };
   useSectionLink(CUSTOMER_SECTION_TABS, openTab);
 
   const asked: CustomerTab | null = creditEdit
@@ -62,7 +68,7 @@ export function CustomerDetailTabs({
       <PageTabs
         tabs={tabs.map((value) => ({ value, label: CUSTOMER_DETAIL_LABELS.tabs[value] }))}
         value={current}
-        onChange={openTab}
+        onChange={pressTab}
         idPrefix={ID_PREFIX}
         ariaLabel={CUSTOMER_DETAIL_LABELS.tabsLabel}
       />

@@ -74,7 +74,6 @@ export function CreditProfileCard({
   // không còn `customer-credit-requests:CREATE` (V20270130000100, KE-HOACH §3.5) nên không thấy lối này.
   const canRequest = useCan(CREDIT_REQUEST_PERMISSIONS.create);
   const canOpenRequests = useCan(CREDIT_REQUEST_PERMISSIONS.viewPage);
-  if (!canRead) return null;
   const data = profile.data;
   const request = canRequest ? (
     <Button asChild variant="outline" size="sm">
@@ -116,7 +115,9 @@ export function CreditProfileCard({
             </Link>
           </Notice>
         )}
-        {data ? (
+        {!canRead ? (
+          <p className="text-ink-tertiary text-[0.8125rem]">{L.noRead}</p>
+        ) : data ? (
           <div className="space-y-4">
             {data.configured && <ProfileFacts data={data} />}
             {(data.note || !data.configured) && (

@@ -12,14 +12,14 @@
  * (`query-client.ts`: `mutations.retry = false`) nên không bao giờ phát thao tác nghiệp vụ thứ hai.
  *
  * Invalidation map (api-conventions §2.3) — theo tác dụng phụ thật của BE:
- * - mọi thao tác đổi trạng thái đơn → `orderKeys.all` (list + detail + history + lệnh sản xuất +
- *   credit holds đều nằm dưới key này).
+ * - mọi thao tác đổi trạng thái đơn → `ORDER_CHANGE_INVALIDATIONS`: `orderKeys.all` (list + detail + history + lệnh sản
+ *   xuất + credit holds đều nằm dưới key này) và các đợt thanh toán của đơn (huỷ, đóng phần còn lại đổi số phải thu).
  * - thao tác đổi giữ chỗ tồn còn invalidate tồn + phiếu giữ hàng qua `RESERVATION_CHANGE_INVALIDATIONS`
  *   (`lib/api/shared-query-keys.ts`, không import chéo feature):
  *   - huỷ admin → nhả giữ chỗ (BE OrderServiceImpl.cancelLoaded → releaseHolds)
  *   - từ chối công nợ → huỷ (nhả) hoặc chuyển trả trước / đặt cọc (rearmReservations)
  *   - đóng phần còn lại → nhả giữ chỗ phần không giao (BE OrderServiceImpl.closeRemainder → releaseHolds)
- * - duyệt công nợ, giữ, gỡ giữ, giao thất bại: BE không gọi inventory → chỉ `orderKeys.all`.
+ * - duyệt công nợ, giữ, gỡ giữ, giao thất bại: BE không gọi inventory → chỉ `ORDER_CHANGE_INVALIDATIONS`.
  * Không invalidate sổ cái (movements) — giữ chỗ không ghi bút toán tồn.
  *
  * `showErrorToast: false` — call site tự map lỗi theo `error.code` (`errors.ts`) và hiện lý do
@@ -39,7 +39,7 @@ import {
   resolveOrderHold,
 } from "./api";
 import { decidePartialShipment, type PartialShipmentInput } from "./partial-shipment-api";
-import { orderKeys } from "./queries";
+import { ORDER_CHANGE_INVALIDATIONS, orderKeys } from "./queries";
 import { releaseOrder, type ReleaseOrderInput } from "./release-api";
 import { changeShippingAddress, type ChangeShippingAddressInput } from "./shipping-address-api";
 
@@ -57,8 +57,11 @@ import type {
   Order,
 } from "./types";
 
-const ORDER_ONLY = [orderKeys.all] as const;
-const ORDER_AND_RESERVATIONS = [orderKeys.all, ...RESERVATION_CHANGE_INVALIDATIONS] as const;
+const ORDER_ONLY = ORDER_CHANGE_INVALIDATIONS;
+const ORDER_AND_RESERVATIONS = [
+  ...ORDER_CHANGE_INVALIDATIONS,
+  ...RESERVATION_CHANGE_INVALIDATIONS,
+] as const;
 
 export const useAdminCancelOrder = createMutation<OrderMutationVars<AdminCancelOrderInput>, Order>(
   adminCancelOrder,

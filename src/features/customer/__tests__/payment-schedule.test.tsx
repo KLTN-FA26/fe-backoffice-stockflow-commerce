@@ -458,6 +458,18 @@ describe("Trang khách — thẻ chứa lịch thanh toán, pháp lý và gate c
     ).toBeInTheDocument();
   });
 
+  it("chỉ được xem mà mở từ link sửa: không có hộp, vẫn sang được tab khác", async () => {
+    renderTabs("ACCOUNTANT", "?legalProfile=edit", [
+      ...(GRANTS.ACCOUNTANT ?? []),
+      "customer-legal-profiles:READ",
+    ]);
+    const profile = await screen.findByRole("tab", { name: "Hồ sơ" });
+    expect(profile).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Tiền" }));
+    expect(screen.getByRole("tab", { name: "Tiền" })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("link sửa pháp lý mở đúng tab dù không kèm ?tab, hộp sửa bật sẵn", async () => {
     renderTabs("SALES_STAFF", "?legalProfile=edit");
     expect(await screen.findByRole("dialog")).toBeInTheDocument();

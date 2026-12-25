@@ -151,6 +151,19 @@ describe("Kế toán — một ngày bận", () => {
     expect(screen.queryByRole("button", { name: /Làm mới|Tải lại/ })).not.toBeInTheDocument();
   });
 
+  it("trang của kho và sản xuất giữ nút 'Làm mới' trên dòng đầu: bấm thì đọc lại số", async () => {
+    server.use(
+      dashboardPermissions(["sales-orders:READ", "sales-order-shipping-warehouses:UPDATE"]),
+    );
+    let count = 3;
+    countEverything(() => count);
+    renderDashboard(<WorkHome profile="operations" />);
+    expect(await screen.findByText("3 việc")).toBeInTheDocument();
+    count = 5;
+    await userEvent.click(screen.getByRole("button", { name: L.refresh }));
+    expect(await screen.findByText("5 việc")).toBeInTheDocument();
+  });
+
   it("không có gì quá hạn, không ai phải đợi: dòng đầu chỉ nói số việc và phạm vi", async () => {
     server.use(dashboardPermissions(COLLECT));
     countEverything((_path, params) => (params.get("overdue") === "true" ? 0 : 3));
@@ -374,6 +387,22 @@ describe("hàng chờ chỉ có một chứng từ", () => {
       "href",
       "/admin/quotes?priceReview=PENDING",
     );
+  });
+
+  it("hàng của kho và sản xuất vẫn mở danh sách, dù chỉ còn một chứng từ", async () => {
+    server.use(
+      dashboardPermissions([
+        "sales-orders:READ",
+        "sales-orders:VIEW_PAGE",
+        "sales-order-shipping-warehouses:UPDATE",
+      ]),
+    );
+    only({ orderId: "o-1", orderNumber: "SO-9803", customerName: "Công ty Ly C" });
+    renderDashboard(<WorkHome profile="operations" />);
+    const row = L.rows.ordersAwaitingWarehouse;
+    const link = await screen.findByRole("link", { name: L.openList(row, "1") });
+    expect(link).toHaveAttribute("href", "/admin/orders?awaitingShippingWarehouse=true");
+    expect(link).not.toHaveTextContent("SO-9803");
   });
 
   it("dải Làm ngay mở đúng chỗ hàng mở", async () => {

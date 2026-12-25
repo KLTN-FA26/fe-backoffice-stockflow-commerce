@@ -53,18 +53,12 @@ const CONTRACT = itemKind(
   ],
 );
 
-const orderShape = z.object({ orderId: id, orderNumber: z.string(), customerName: name });
-const ORDER = itemKind([ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read], orderShape, (row) => [
-  ADMIN_ROUTES.orders.detail(row.orderId),
-  row.orderNumber,
-  row.customerName,
-]);
 /** A draft order waits for its contract to be sent, so it opens on that part of the order. */
-const DRAFT_ORDER = itemKind(ORDER.permissions, orderShape, (row) => [
-  ADMIN_ROUTES.orders.contract(row.orderId),
-  row.orderNumber,
-  row.customerName,
-]);
+const DRAFT_ORDER = itemKind(
+  [ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read],
+  z.object({ orderId: id, orderNumber: z.string(), customerName: name }),
+  (row) => [ADMIN_ROUTES.orders.contract(row.orderId), row.orderNumber, row.customerName],
+);
 
 const pricingShape = z.object({
   id,
@@ -84,16 +78,11 @@ const PRICING_REQUEST = pricing(
   ADMIN_ROUTES.pricingRequests.detail,
 );
 const PRICING_COSTS = pricing([PRICING_ROUTE_PERMISSIONS.read], ADMIN_ROUTES.pricingRequests.costs);
-const PRICING_ROUTE = pricing(
-  [PRICING_ROUTE_PERMISSIONS.viewPage],
-  ADMIN_ROUTES.pricingRoutes.detail,
-);
 
 /** One kind per counted endpoint. */
 const KINDS: Readonly<Record<string, WorkItemKind>> = {
   [API.quotes]: QUOTE,
   [API.salesContracts]: CONTRACT,
-  [API.orders]: ORDER,
   [API.pricingRequests]: PRICING_REQUEST,
   [API.internalQuestions]: itemKind(
     [CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage],
@@ -156,7 +145,6 @@ const KINDS: Readonly<Record<string, WorkItemKind>> = {
 };
 
 function kindOf(row: WorkQueueRow): WorkItemKind | undefined {
-  if (row.route === ADMIN_ROUTES.pricingRoutes.list) return PRICING_ROUTE;
   if (row.path === API.pricingRequests && row.params.step === "COSTING") return PRICING_COSTS;
   if (row.path === API.orders && row.params.status === "DRAFT") return DRAFT_ORDER;
   return KINDS[row.path];

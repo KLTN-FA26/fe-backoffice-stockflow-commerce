@@ -30,7 +30,7 @@ import {
 import { decideFailureCase, withdrawFailureDecision } from "./failure-case-api";
 import { isRedeliveryDecision } from "./failure-case-lifecycle";
 import { closeLostShipment } from "./lost-closure-api";
-import { orderKeys } from "./queries";
+import { ORDER_CHANGE_INVALIDATIONS, orderKeys } from "./queries";
 
 import type { RecordFeeRefundInput } from "./delivery-failure-api";
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
@@ -38,9 +38,9 @@ import type { DecideFailureCaseInput, WithdrawFailureDecisionInput } from "./fai
 import type { LostClosureInput } from "./lost-closure-api";
 import type { Order } from "./types";
 
-/** Quyết định trên ca: đơn + ca + lịch giao + ô đếm + tồn / giữ chỗ + task lấy hàng. */
+/** Quyết định trên ca: đơn + ca + lịch giao + đợt thanh toán (phí giao lại, chấm dứt) + ô đếm + tồn / giữ chỗ + task lấy hàng. */
 const CASE_DECISION_INVALIDATIONS = [
-  orderKeys.all,
+  ...ORDER_CHANGE_INVALIDATIONS,
   [DASHBOARD_QUERY_KEYS.count],
   ...RESERVATION_CHANGE_INVALIDATIONS,
   [SHARED_QUERY_ROOTS.fulfillmentTasks],
@@ -99,7 +99,7 @@ export const useRecordFeeRefund = createMutation<RecordFeeRefundInput, DeliveryF
 );
 
 export const useCloseLostShipment = createMutation<LostClosureInput, Order>(closeLostShipment, {
-  invalidate: [orderKeys.all],
+  invalidate: ORDER_CHANGE_INVALIDATIONS,
   successMessage: LOST_SHIPMENT_CLOSURE_LABELS.success,
   showErrorToast: false,
 });

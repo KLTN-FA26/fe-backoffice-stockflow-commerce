@@ -105,12 +105,6 @@ export function LedgerTable({
       <ListConfigSummary
         items={[
           {
-            label: L.chipDirection,
-            value: filter.direction ? L.directions[filter.direction] : "",
-            active: filter.direction !== null,
-            onClear: () => filters.setDirection(null),
-          },
-          {
             label: L.chipMatch,
             value: filter.match ? L.matches[filter.match] : "",
             active: filter.match !== null,
@@ -118,7 +112,8 @@ export function LedgerTable({
           },
         ]}
         onResetAll={filters.reset}
-        resetDisabled={!hasRowFilter(filter)}
+        // The lit direction above says itself, and "Tất cả" beside it clears it
+        resetDisabled={filter.match === null}
       />
       <DataTable
         data={visible}

@@ -13,6 +13,7 @@ import { SHARED_QUERY_ROOTS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 
 import {
   getCreditPosition,
@@ -80,6 +81,12 @@ export const orderKeys = {
   releasableBatches: (status?: string) =>
     [...baseOrderKeys.all, "releasable-batches", status] as const,
 };
+
+/**
+ * What a change of an order moves on its own page: the order, and its installments, which the payment feature keeps under
+ * a root of its own.
+ */
+export const ORDER_CHANGE_INVALIDATIONS = [orderKeys.all, QUERY_ROOTS.paymentInstallments] as const;
 
 /**
  * Chỉ retry lỗi tạm thời (mạng / 5xx), tối đa 2 lần. KHÔNG retry lỗi sai hợp đồng (ZodError

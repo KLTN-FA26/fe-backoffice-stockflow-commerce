@@ -4,7 +4,7 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import {
-  findQuoteConversationId,
+  findQuoteConversation,
   getCustomerCreditPosition,
   getQuote,
   getQuoteStatusCounts,
@@ -50,13 +50,10 @@ export function useCustomerSkus(customerId: string | undefined) {
 }
 
 /** BO-UX-19: the conversation to open from the quote's status card (only for staff who may read chats). */
-export function useQuoteConversationId(
-  quote: { id: string; customerId: string },
-  enabled: boolean,
-) {
+export function useQuoteConversation(quote: { id: string; customerId: string }, enabled: boolean) {
   return useQuery({
     queryKey: [...quoteKeys.all, "conversation", quote.id] as const,
-    queryFn: ({ signal }) => findQuoteConversationId(quote, signal),
+    queryFn: ({ signal }) => findQuoteConversation(quote, signal),
     enabled,
     ...QUERY_TIMES.master,
   });

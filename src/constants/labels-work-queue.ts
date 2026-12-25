@@ -7,6 +7,8 @@
 export const WORK_QUEUE_LABELS = {
   title: "Việc của bạn",
   updatedAt: (time: string) => `Cập nhật lúc ${time}`,
+  refresh: "Làm mới",
+  refreshing: "Đang làm mới số liệu",
   error: "Không tải được",
   retry: "Thử lại",
   retryRow: (label: string) => `Thử lại: ${label}`,

@@ -24,12 +24,13 @@ export interface WorkCounts {
   states: WorkRowState[];
   /** Lần tải thành công CŨ nhất (giờ cập nhật trung thực của cả trang); 0 khi chưa hàng nào có số. */
   updatedAt: number;
+  /** Đọc lại số của mọi hàng. */
+  refresh: { busy: boolean; run: () => void };
 }
 
 /**
  * Số của từng hàng — mỗi hàng một lệnh BE riêng, hiện dần khi về. Không thử lại tự động: hàng lỗi dừng ngay ở trạng
- * thái lỗi (nút "Thử lại" của riêng hàng đó), một lệnh chậm hay hỏng không bao giờ giữ cả trang ở trạng thái chờ. Làm mới
- * cả trang là nút tải lại ở đầu màn (`PageReloadButton`), như mọi trang khác.
+ * thái lỗi (nút "Thử lại" của riêng hàng đó), một lệnh chậm hay hỏng không bao giờ giữ cả trang ở trạng thái chờ.
  */
 export function useWorkCounts(rows: readonly PlacedRow[]): WorkCounts {
   const results = useQueries({
@@ -51,5 +52,11 @@ export function useWorkCounts(rows: readonly PlacedRow[]): WorkCounts {
   return {
     states,
     updatedAt: loaded.length > 0 ? Math.min(...loaded) : 0,
+    refresh: {
+      busy: results.some((result) => result.isFetching && !result.isPending),
+      run: () => {
+        for (const result of results) void result.refetch();
+      },
+    },
   };
 }

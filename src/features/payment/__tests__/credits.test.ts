@@ -313,6 +313,7 @@ describe("phiếu thu đối trừ — nguồn chọn và trần số tiền (BR
 describe("nhãn và lỗi", () => {
   it("names the choice: not chosen reads as a refund; a credit shows its code and amount", () => {
     expect(payableChoiceLabel({ choice: null }, "VND")).toBe("Chưa chọn, coi như hoàn");
+    expect(payableChoiceLabel({ choice: null }, "VND", true)).toBe("Đã hoàn");
     expect(
       payableChoiceLabel(
         { choice: "CREDIT", creditCode: "KT-000123", creditedAmount: 1_000_000 },

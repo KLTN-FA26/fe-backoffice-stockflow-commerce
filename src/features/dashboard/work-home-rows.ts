@@ -12,7 +12,10 @@ import type { PlacedRow } from "./use-work-counts";
 
 type Can = (code: PermissionCode) => boolean;
 
-/** Hàng có đủ quyền, theo thứ tự khai báo; mỗi hàng có phân hệ khai trong `WORK_PLACEMENTS` (test bắt buộc đủ). */
+/**
+ * Hàng có đủ quyền, theo thứ tự khai báo; mỗi hàng có phân hệ khai trong `WORK_PLACEMENTS` (test bắt buộc đủ). Ba hồ sơ
+ * văn phòng: hàng còn một chứng từ mở thẳng chứng từ đó; hàng của kho và sản xuất luôn mở danh sách.
+ */
 export function placedWorkRows(profile: WorkHomeProfile, today: string, can: Can): PlacedRow[] {
   const placements = WORK_PLACEMENTS[profile];
   return workQueueCards(profile, today)
@@ -21,7 +24,13 @@ export function placedWorkRows(profile: WorkHomeProfile, today: string, can: Can
     .flatMap((row) => {
       const placement = placements[row.key];
       return placement
-        ? [{ row: openableRow(row, can), placement, readItem: itemReaderOf(row, can) }]
+        ? [
+            {
+              row: openableRow(row, can),
+              placement,
+              readItem: profile === "operations" ? undefined : itemReaderOf(row, can),
+            },
+          ]
         : [];
     });
 }

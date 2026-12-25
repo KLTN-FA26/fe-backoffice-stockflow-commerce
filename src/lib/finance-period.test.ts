@@ -59,7 +59,7 @@ describe("kỳ của màn tài chính (Hôm nay · Tuần này · Tháng này ·
     expect(period.error).toBeNull();
   });
 
-  it("link cũ của báo cáo chỉ mang một đầu ngày → giữ ngày đó, đầu kia là của Tháng này", () => {
+  it("link cũ của báo cáo chỉ mang một đầu ngày → giữ ngày đó; thiếu ngày đầu thì từ mùng 1 của tháng ấy", () => {
     expect(resolveFinancePeriod(null, "2026-11-20", null, SATURDAY)).toEqual({
       preset: "custom",
       range: { from: "2026-11-20", to: SATURDAY },
@@ -69,7 +69,12 @@ describe("kỳ của màn tài chính (Hôm nay · Tuần này · Tháng này ·
       from: "2026-12-01",
       to: "2026-12-03",
     });
-    expect(resolveFinancePeriod(null, null, "2026-11-20", SATURDAY).error).toBe("reversed");
+    // The old reports opened such a link without an error: a past month runs from its own 1st
+    expect(resolveFinancePeriod(null, null, "2026-11-20", SATURDAY)).toEqual({
+      preset: "custom",
+      range: { from: "2026-11-01", to: "2026-11-20" },
+      error: null,
+    });
   });
 
   it("Tuỳ chọn dài đúng 366 ngày hợp lệ, 367 ngày bị chặn (BE 400)", () => {

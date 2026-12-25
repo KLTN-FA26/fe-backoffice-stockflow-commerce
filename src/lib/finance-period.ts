@@ -75,8 +75,9 @@ export function resolveFinancePeriod(
 ): FinancePeriod {
   const preset: FinancePeriodPreset = isPreset(period) ? period : from || to ? "custom" : "month";
   if (preset !== "custom") return { preset, range: presetPeriodRange(preset, today), error: null };
-  // Before 25/12 two reports wrote each end alone: such a link keeps its day, the other end is the default period's
-  const other = period === null ? presetPeriodRange("month", today) : { from: "", to: "" };
+  // Before 25/12 two reports wrote each end alone: such a link keeps its day and runs from the 1st of that month, or to today
+  const other =
+    period === null ? { from: startOfMonth(to || today), to: today } : { from: "", to: "" };
   const range = { from: from || other.from, to: to || other.to };
   return { preset, range, error: validateRange(range, maxDays) };
 }

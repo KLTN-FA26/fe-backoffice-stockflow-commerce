@@ -1,6 +1,6 @@
 /**
  * Phí của khách do Kế toán nhập — query + mutation (HOP-DONG-API-L6 §D, §E). Key dưới `orderKeys.all`: lệnh của đơn làm
- * mới danh sách; nhập phí làm mới đơn, ca và ô đếm trang việc.
+ * mới danh sách; nhập phí làm mới đơn, ca, các đợt thanh toán (phí thành một đợt) và ô đếm trang việc.
  */
 
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import {
   listAddressSurchargesPending,
   listRedeliveryFeesPending,
 } from "./fee-entry-api";
-import { orderKeys } from "./queries";
+import { ORDER_CHANGE_INVALIDATIONS, orderKeys } from "./queries";
 
 import type { ApiError } from "@/lib/api/error";
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
@@ -44,7 +44,7 @@ export function useAddressSurchargesPending(limit: number) {
   });
 }
 
-const INVALIDATE = [orderKeys.all, [DASHBOARD_QUERY_KEYS.count]] as const;
+const INVALIDATE = [...ORDER_CHANGE_INVALIDATIONS, [DASHBOARD_QUERY_KEYS.count]] as const;
 
 export const useEnterRedeliveryFee = createMutation<EnterRedeliveryFeeInput, DeliveryFailureCase>(
   enterRedeliveryFee,

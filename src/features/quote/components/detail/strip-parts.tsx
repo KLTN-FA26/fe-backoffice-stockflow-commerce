@@ -13,11 +13,12 @@ import {
 
 import { useCan } from "@/lib/auth/components/Can";
 
-import { useQuoteConversationId } from "@/features/quote/queries";
+import { useQuoteConversation } from "@/features/quote/queries";
 
 import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
 import { Button } from "@/components/ui/button";
 
+import type { QuoteConversation } from "@/features/quote/api";
 import type { Quote } from "@/features/quote/types";
 
 export const LINK_BUTTON = `${DETAIL_ACTION_CLASS.outline} w-auto shrink-0 gap-1.5`;
@@ -38,16 +39,17 @@ export function EditQuoteLink({ quoteId }: { quoteId: string }) {
 
 /**
  * The conversation a quote is answered in while it waits on its customer, for a reader of chats. The strip offers it as
- * the way on; the header's menu then leaves its own "Mở chat" out (NV-16: one button per conversation on the page).
+ * the way on; when it is the quote's own, the header's menu leaves its "Mở chat" out (NV-16: one button per conversation
+ * on the page).
  */
-export function useWaitingConversation(quote: Quote): string | null {
+export function useWaitingConversation(quote: Quote): QuoteConversation | null {
   const canChat = useCan(CHAT_PERMISSIONS.read);
   const waitsOnCustomer = quote.status === "SENT" || quote.status === "CHANGES_REQUESTED";
-  const conversation = useQuoteConversationId(quote, canChat && waitsOnCustomer);
+  const conversation = useQuoteConversation(quote, canChat && waitsOnCustomer);
   return (waitsOnCustomer && conversation.data) || null;
 }
 
-export function ChatLink({ conversationId }: { conversationId: string | null }) {
+export function ChatLink({ conversationId }: { conversationId: string | undefined }) {
   if (!conversationId) return null;
   return (
     <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>

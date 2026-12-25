@@ -137,6 +137,7 @@ function WorkHomeBody({
         }
         updatedAt={counts.updatedAt}
         extra={headerExtra}
+        refresh={profile === "operations" ? counts.refresh : undefined}
       />
       {aboveCards}
       {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}

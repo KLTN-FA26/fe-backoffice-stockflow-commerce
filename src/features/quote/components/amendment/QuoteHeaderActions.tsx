@@ -21,8 +21,9 @@ import type { Quote } from "@/features/quote/types";
  */
 export function QuoteHeaderActions({ quote }: { quote: Quote }) {
   const order = quote.convertedOrder;
-  // The strip below the header opens the same conversation while the quote waits on its customer: not offered twice.
-  const stripHasChat = useWaitingConversation(quote) !== null && !quote.legacy;
+  // The strip below the header opens the same conversation while the quote waits on its customer: not offered twice. A
+  // strip that fell back on the customer's latest chat may be about another project, so the project's own stays here.
+  const stripHasChat = useWaitingConversation(quote)?.aboutQuote === true && !quote.legacy;
   const amendable =
     quote.status === "CONVERTED" && !!order && !quote.legacy && !isSupplementQuote(quote);
   // "Báo giá lại" (BR-Q23, BE `RequoteService.fromQuote`): ACCEPTED or CONVERTED, never a legacy quote, a supplement

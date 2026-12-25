@@ -51,7 +51,7 @@ function hasPriceReviewNotice(quote: Quote): boolean {
  */
 export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const plateFeeFixLink = usePlateFeeFixLink(quote);
-  const conversationId = useWaitingConversation(quote);
+  const conversation = useWaitingConversation(quote);
   const decidedHere = useDecidedHere(quote.priceReviewPending);
   const draft = quote.status === "DRAFT";
   const ended =
@@ -75,7 +75,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
         <span id="quote-merge-blocked">{merge.reason}</span>
       </NoticeStrip>
     );
-  const chatLink = <ChatLink conversationId={conversationId} />;
+  const chatLink = <ChatLink conversationId={conversation?.id} />;
   if (decidedHere && hasPriceReviewNotice(quote))
     return <PriceReviewNotice quote={quote} action={chatLink} decidedHere />;
   const blocked = draft && !quote.priceReviewPending ? sendBlockReason(quote) : null;

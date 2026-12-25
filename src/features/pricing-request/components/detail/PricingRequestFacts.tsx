@@ -35,8 +35,10 @@ function factsOf(request: PricingRequest): [string, ReactNode][] {
     </>,
   ]);
   if (request.feasibility) facts.push([D.facts.feasibility, request.feasibility.confirmedBy.name]);
-  if (request.requestedDeliveryDate && (others.length === 0 || request.deliveryDates.length === 0))
-    facts.push([D.facts.requestedDate, formatDate(request.requestedDeliveryDate)]);
+  // Several deliveries have their days in the table below, one delivery has its day here
+  const [firstDay] = request.deliveryDates;
+  const day = others.length > 0 && firstDay ? null : (request.requestedDeliveryDate ?? firstDay);
+  if (day) facts.push([D.facts.requestedDate, formatDate(day)]);
   if (batch && others.length === 0)
     facts.push([D.facts.load, <LoadFact key="load" batch={batch} />]);
   if (request.costed)

@@ -126,12 +126,13 @@ describe("Sổ dòng tiền — số liệu", () => {
 });
 
 describe("ô số bấm được", () => {
-  it("Tiền vào → bảng chỉ còn dòng tiền vào (số dòng = số giao dịch của ô) + chip; bỏ chip trả lại mọi dòng", async () => {
+  it("Tiền vào → bảng chỉ còn dòng tiền vào (số dòng = số giao dịch của ô); 'Tất cả' trả lại mọi dòng", async () => {
     await open();
     await userEvent.click(screen.getByRole("button", { name: `Tiền vào: ${money(73_100_000)}` }));
     await waitFor(() => expect(bodyRows()).toHaveLength(LEDGER.in.count));
     expect(bodyRows().every((row) => !within(row).queryByText(plain(1_000_000)))).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Xoá Chiều" }));
+    expect(screen.queryByRole("button", { name: /^Xoá/ })).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "Tất cả" }));
     await waitFor(() => expect(bodyRows()).toHaveLength(5));
   });
 
