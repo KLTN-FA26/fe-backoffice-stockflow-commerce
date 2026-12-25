@@ -92,7 +92,7 @@ describe("Danh sách báo giá — menu ⋯ của dòng (backoffice-erp-ui A6)",
     mockApi("SALES_STAFF", { get: { "/quotes": () => bePage(rows), ...customer } });
     renderScreen(<QuoteList />, "SALES_STAFF");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: `Thao tác — ${quoteNumber}` }));
+    await user.click(await screen.findByRole("button", { name: `Thao tác với ${quoteNumber}` }));
     return screen.findByRole("dialog");
   };
 

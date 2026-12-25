@@ -1,8 +1,9 @@
-import { ORDER_STATUSES, PAGE_SIZE } from "@/constants";
+import { ORDER_NEXT_STEP_ACTORS, ORDER_STATUSES, PAGE_SIZE } from "@/constants";
 import { ORDER_STATUS_P9_LABELS } from "@/constants/labels-payment-credit";
 import { ORDER_LEGACY_STATUSES } from "@/constants/statuses";
 import { statusLabelVi } from "@/lib/status-map";
 
+import type { OrderNextStepActor } from "@/constants";
 import type { OrderStatus } from "../../types";
 
 /** Sở thích hiển thị của page (localStorage qua usePageConfig) — filter/search/sort/page nằm trên URL. */
@@ -68,15 +69,22 @@ export const COLUMN_LABELS: Record<string, string> = {
   nextStep: "Việc tiếp theo",
 };
 
-/** "Việc tiếp theo" của một dòng — chỉ suy ra từ field `GET /orders` đã trả (trạng thái, lý do giữ, kho xuất). */
+const by = (actor: OrderNextStepActor, task: string) => `${ORDER_NEXT_STEP_ACTORS[actor]}: ${task}`;
+
+/**
+ * "Việc tiếp theo" của một dòng, chỉ suy ra từ field `GET /orders` đã trả (trạng thái, lý do giữ, kho xuất). Opens with who
+ * does it, named as in the strip on the order: "Chọn kho xuất" alone read as the reader's own job.
+ */
 export const NEXT_STEP_LABELS = {
-  pendingContract: "Chờ khách ký hợp đồng",
-  pendingPayment: "Chờ khách trả đợt khi ký",
-  chooseWarehouse: "Chọn kho xuất",
-  creditHold: "Chờ Kế toán duyệt công nợ",
-  deliveryFailedHold: "Quyết định hồ sơ giao thất bại",
+  draft: by("sales", "lập, gửi hợp đồng"),
+  // The row does not say whether the customer has signed yet: both signatures belong to this status
+  pendingContract: "Khách hàng và công ty: ký hợp đồng",
+  pendingPayment: by("customer", "trả đợt khi ký"),
+  chooseWarehouse: by("coordinator", "chọn kho xuất"),
+  creditHold: by("accountant", "duyệt công nợ"),
+  deliveryFailedHold: by("sales", "quyết định ca giao thất bại"),
   otherHold: "Xử lý lý do giữ đơn",
-  deliveryFailed: "Xử lý giao thất bại",
+  deliveryFailed: by("sales", "xử lý giao thất bại"),
 } as const;
 
 /** Ô "Thanh toán" (audit bo-17): đã thu / còn phải thu của các đợt, phần quá hạn tô đỏ. */

@@ -22,6 +22,7 @@ import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
 import { TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
+import { PageTabPanel } from "@/components/shared/PageTabs";
 import { Button } from "@/components/ui/button";
 
 import { QUOTE_COPY, QUOTE_LIST_LABELS, QUOTE_PRICE_REVIEW_QUEUE_EMPTY } from "./copy";
@@ -35,7 +36,7 @@ import {
 import { quoteHeaderFilters } from "./quote-header-filters";
 import { quoteActionsColumn } from "./quote-row-actions";
 import { QuoteListToolbar } from "./QuoteListToolbar";
-import { QuoteStatusTabs } from "./QuoteStatusTabs";
+import { QUOTE_TAB_IDS, quoteTabOf } from "./QuoteStatusTabs";
 import { useQuoteListFilters } from "./useQuoteListFilters";
 
 function QuoteListContent() {
@@ -97,54 +98,60 @@ function QuoteListContent() {
           {QUOTE_LIST_LABELS.create}
         </HeaderCreateButton>
       </HeaderActions>
-      {canRead && <QuoteStatusTabs state={state} counts={counts.data} />}
-      {canRead && <QuoteListToolbar state={state} columns={columnState} />}
-      <ServerTableBody
-        query={query}
-        canRead={canRead}
-        columns={columns}
-        rowKey={(row) => row.id}
-        onRowClick={(row) => router.push(ADMIN_ROUTES.quotes.detail(row.id))}
-        flagRow={(row) =>
-          row.status === "CHANGES_REQUESTED" || row.status === "ACCEPTED" || row.priceReviewPending
-        }
-        noun="báo giá"
-        errorCopy={QUOTE_COPY}
-        // Hàng chờ "Chờ duyệt giá" rỗng là "không có gì chờ", không phải "không khớp từ khoá" (bo-14).
-        hasFilters={state.hasFilters && !state.queueOnly}
-        onClearFilters={state.clear}
-        rowFilter={state.rowFilter}
-        empty={
-          state.queueOnly
-            ? { icon: <Hourglass className="size-8" />, ...QUOTE_PRICE_REVIEW_QUEUE_EMPTY }
-            : {
-                icon: <FileSignature className="size-8" />,
-                title: "Chưa có báo giá",
-                description: "Từ yêu cầu xin giá",
-                action: canCreate ? (
-                  <Button asChild size="sm" className={TOOLBAR_PRIMARY_CLASS}>
-                    <Link href={createHref}>
-                      <Plus className="size-3.5" /> {QUOTE_LIST_LABELS.create}
-                    </Link>
-                  </Button>
-                ) : undefined,
-              }
-        }
-        pageSize={list.pageSize}
-        onPageChange={list.goToPage}
-        onPageSizeChange={list.changePageSize}
-        stickyHeader
-        emptyInTable
-        sorting={{
-          key: sortActive ? (sortKey ?? null) : null,
-          direction,
-          onChange: (key, dir) => {
-            if (!SORTABLE.has(key)) return;
-            void filters.setSort(`${key},${dir}`);
-            void filters.setPage(1);
-          },
-        }}
-      />
+      {canRead && <QuoteListToolbar state={state} columns={columnState} counts={counts.data} />}
+      <PageTabPanel
+        idPrefix={QUOTE_TAB_IDS}
+        value={quoteTabOf(filters.status, !!state.priceReview.value) ?? "custom"}
+      >
+        <ServerTableBody
+          query={query}
+          canRead={canRead}
+          columns={columns}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => router.push(ADMIN_ROUTES.quotes.detail(row.id))}
+          flagRow={(row) =>
+            row.status === "CHANGES_REQUESTED" ||
+            row.status === "ACCEPTED" ||
+            row.priceReviewPending
+          }
+          noun="báo giá"
+          errorCopy={QUOTE_COPY}
+          // Hàng chờ "Chờ duyệt giá" rỗng là "không có gì chờ", không phải "không khớp từ khoá" (bo-14).
+          hasFilters={state.hasFilters && !state.queueOnly}
+          onClearFilters={state.clear}
+          rowFilter={state.rowFilter}
+          empty={
+            state.queueOnly
+              ? { icon: <Hourglass className="size-8" />, ...QUOTE_PRICE_REVIEW_QUEUE_EMPTY }
+              : {
+                  icon: <FileSignature className="size-8" />,
+                  title: "Chưa có báo giá",
+                  description: "Từ yêu cầu xin giá",
+                  action: canCreate ? (
+                    <Button asChild size="sm" className={TOOLBAR_PRIMARY_CLASS}>
+                      <Link href={createHref}>
+                        <Plus className="size-3.5" /> {QUOTE_LIST_LABELS.create}
+                      </Link>
+                    </Button>
+                  ) : undefined,
+                }
+          }
+          pageSize={list.pageSize}
+          onPageChange={list.goToPage}
+          onPageSizeChange={list.changePageSize}
+          stickyHeader
+          emptyInTable
+          sorting={{
+            key: sortActive ? (sortKey ?? null) : null,
+            direction,
+            onChange: (key, dir) => {
+              if (!SORTABLE.has(key)) return;
+              void filters.setSort(`${key},${dir}`);
+              void filters.setPage(1);
+            },
+          }}
+        />
+      </PageTabPanel>
     </div>
   );
 }

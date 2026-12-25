@@ -23,8 +23,13 @@ const TABS: readonly PageTabItem<QuoteTab>[] = [
   { value: "CONVERTED", label: T.CONVERTED },
 ];
 
+export const QUOTE_TAB_IDS = "quote-status";
+
 /** Tab đang khớp với bộ lọc trên URL; lọc kết hợp khác (vd hai trạng thái) thì không tab nào sáng. */
-function activeTab(status: readonly QuoteApiStatus[], priceReview: boolean): QuoteTab | null {
+export function quoteTabOf(
+  status: readonly QuoteApiStatus[],
+  priceReview: boolean,
+): QuoteTab | null {
   if (priceReview) return status.length === 0 ? "priceReview" : null;
   if (status.length === 0) return "all";
   const only = status.length === 1 ? status[0] : undefined;
@@ -51,13 +56,14 @@ export function QuoteStatusTabs({
   counts?: QuoteStatusCounts | null;
 }) {
   const { filters, priceReview } = state;
-  const value = activeTab(filters.status, !!priceReview.value);
+  const value = quoteTabOf(filters.status, !!priceReview.value);
   const tabs = counts ? TABS.map((tab) => ({ ...tab, count: tabCount(tab.value, counts) })) : TABS;
   return (
     <PageTabs<QuoteTab | "custom">
+      inline
       tabs={tabs}
       value={value ?? "custom"}
-      idPrefix="quote-status"
+      idPrefix={QUOTE_TAB_IDS}
       ariaLabel={T.ariaLabel}
       onChange={(next) => {
         if (next === "custom") return;

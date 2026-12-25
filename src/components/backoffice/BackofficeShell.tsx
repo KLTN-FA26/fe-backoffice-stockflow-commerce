@@ -73,8 +73,8 @@ import {
   Route,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import {
   ADMIN_ROUTES,
@@ -202,6 +202,7 @@ import {
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useAppStore } from "@/lib/store/use-app-store";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
+import { hrefOfLastList, useLastListStore } from "@/lib/store/use-last-list";
 
 import { useStaffChatBadge } from "@/features/chat";
 import { NotificationBell } from "@/features/notification";
@@ -1515,6 +1516,14 @@ function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
 /*  Shell                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/** Notes how the open list is narrowed, for the breadcrumb of the records opened from it (`use-last-list`). */
+function LastListTracker({ href }: { href: string }) {
+  const search = useSearchParams().toString();
+  const visit = useLastListStore((s) => s.visit);
+  useEffect(() => visit(href, search), [href, search, visit]);
+  return null;
+}
+
 export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
@@ -1540,12 +1549,20 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
     if (focusMode) setFocusMode(false);
     setSidebarOpen(open);
   };
+  // Nothing to follow while that list is open itself: the shell need not draw again at every filter
+  const lastList = useLastListStore((s) => (s.last?.href === pathname ? null : s.last));
+  const forgetLastList = useLastListStore((s) => s.forget);
+  // Signing out takes the shell away: the next person starts without the filters of the one before
+  useEffect(() => forgetLastList, [forgetLastList]);
   const breadcrumbItems = buildBreadcrumbItems(
     pathname,
     canSeeItem,
     (id) => breadcrumbLabels[id],
     assistantUi,
     ownMenu ? NAV_ITEM_LABELS.home : undefined,
+  );
+  const isMenuPage = navGroupsFor(assistantUi).some((group) =>
+    group.items.some((item) => item.href === pathname),
   );
   const sectionTabs = sectionTabsFor(
     groups.flatMap((group) => group.items),
@@ -1569,6 +1586,11 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
         }
       >
         <BackofficeSidebar groups={groups} flat={ownMenu} />
+        {isMenuPage && (
+          <Suspense fallback={null}>
+            <LastListTracker href={pathname} />
+          </Suspense>
+        )}
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}
@@ -1595,7 +1617,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
                       <item.render />
                     ) : item.href ? (
                       <Link
-                        href={item.href}
+                        href={hrefOfLastList(item.href, lastList)}
                         className="text-ink-secondary hover:text-ink-primary truncate transition-colors"
                       >
                         {item.label}

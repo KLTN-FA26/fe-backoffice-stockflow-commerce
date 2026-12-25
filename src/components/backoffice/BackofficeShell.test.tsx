@@ -30,9 +30,10 @@ import { BackofficeShell, buildBreadcrumbItems } from "./BackofficeShell";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { RoleName } from "@/lib/auth/roles";
 
-const navigation = vi.hoisted(() => ({ pathname: "/admin", push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ pathname: "/admin", search: "", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
+  useSearchParams: () => new URLSearchParams(navigation.search),
   useRouter: () => ({ push: navigation.push, replace: vi.fn() }),
 }));
 
@@ -43,6 +44,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   navigation.pathname = "/admin";
+  navigation.search = "";
   navigation.push.mockReset();
   useAppStore.setState({ focusMode: false, workspacePrefix: null });
 });
@@ -104,7 +106,7 @@ async function renderShell(
     impersonatedRole: null,
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const ui = () => (
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter>
         <ThemeProvider>
@@ -113,8 +115,9 @@ async function renderShell(
           </BackofficeShell>
         </ThemeProvider>
       </NuqsTestingAdapter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender, unmount } = render(ui());
   await waitFor(() =>
     expect(
       client
@@ -127,6 +130,15 @@ async function renderShell(
   const sidebar = document.querySelector<HTMLElement>('[data-sidebar="content"]');
   const inventoryGroup = sidebar && within(sidebar).queryByRole("button", { name: /^Tồn kho/ });
   if (inventoryGroup) await userEvent.click(inventoryGroup);
+  return {
+    /** Another page in the same shell, as the router does it. */
+    goTo: (pathname: string, search = "") => {
+      navigation.pathname = pathname;
+      navigation.search = search;
+      rerender(ui());
+    },
+    unmount,
+  };
 }
 
 // Sidebar only — sub-pages also show the parent menu as a breadcrumb link.
@@ -552,6 +564,40 @@ describe('tab "Kho" tách riêng', () => {
     ]);
     expect(navLink(MOVEMENTS)).toBeInTheDocument();
     expect(navLink("Danh mục kho")).not.toBeInTheDocument();
+  });
+});
+
+describe("Breadcrumb về đúng danh sách vừa rời đi", () => {
+  const PERMS: readonly PermissionCode[] = [
+    "sales-orders:VIEW_PAGE",
+    "customer-customers:VIEW_PAGE",
+  ];
+  const back = (name: string) =>
+    within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name });
+
+  it("đơn mở từ danh sách đang lọc: link giữ bộ lọc và trang; menu vẫn mở danh sách trơn", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.list;
+    navigation.search = "status=Draft&page=2&create=true";
+    const shell = await renderShell(PERMS);
+    shell.goTo(ADMIN_ROUTES.orders.detail("so-1"));
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders?status=Draft&page=2");
+    // Another record of the same list, then another list in between: the plain list again
+    shell.goTo(ADMIN_ROUTES.orders.detail("so-2"));
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders?status=Draft&page=2");
+    shell.goTo(ADMIN_ROUTES.customers.list);
+    shell.goTo(ADMIN_ROUTES.orders.detail("so-2"));
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders");
+  });
+
+  it("đăng xuất: người sau không mang bộ lọc của người trước", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.list;
+    navigation.search = "status=Draft";
+    const shell = await renderShell(PERMS);
+    shell.unmount();
+    navigation.pathname = ADMIN_ROUTES.orders.detail("so-1");
+    navigation.search = "";
+    await renderShell(PERMS);
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders");
   });
 });
 
