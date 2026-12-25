@@ -59,6 +59,11 @@ export function openSection(id: string) {
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
+/** The same for a page without tabs: the section is on the page itself, or comes with its data. */
+export function useSectionAnchor(section: string) {
+  useSectionLink(new Map([[section, section]]), () => undefined);
+}
+
 /**
  * Links that name a section kept inside a tab (`/admin/orders/{id}#contract`): opens the tab the section is in and brings
  * the section to the top. The hash is taken off the address once that is done, so the same link works again after the

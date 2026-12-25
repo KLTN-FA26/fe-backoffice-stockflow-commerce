@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { cn } from "cn";
-import { ArrowUpRight, Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, type LucideIcon } from "lucide-react";
+
+import { StatDelta } from "./StatDelta";
 
 import type { ReactNode } from "react";
+import type { StatChange } from "./StatDelta";
 
 export type StatTone = "positive" | "info" | "warning" | "danger" | "special" | "neutral";
-type DeltaDirection = "up" | "down" | "flat";
 
 /** Thang `--dot-*` (tươi) chỉ cho icon — chữ / số vẫn màu ink (design-tokens: Chấm trạng thái). */
 const TONE_ICON: Record<StatTone, string> = {
@@ -15,12 +17,6 @@ const TONE_ICON: Record<StatTone, string> = {
   danger: "text-dot-danger bg-dot-danger/10",
   special: "text-dot-special bg-dot-special/10",
   neutral: "text-ink-tertiary bg-bg-muted",
-};
-
-const DELTA: Record<DeltaDirection, { color: string; Icon: typeof TrendingUp }> = {
-  up: { color: "text-positive-ink", Icon: TrendingUp },
-  down: { color: "text-danger", Icon: TrendingDown },
-  flat: { color: "text-ink-tertiary", Icon: Minus },
 };
 
 /**
@@ -60,7 +56,7 @@ interface StatCellProps {
   /** Có → cả ô là link, hover hiện mũi tên ↗. */
   href?: string;
   /** `text` ngắn (vd "+35,8%") ở góc phải hàng nhãn; `hint` (vd "so với kỳ trước") là tooltip. */
-  delta?: { text: string; direction: DeltaDirection; hint?: string };
+  delta?: StatChange;
   /** Số tiền → font mono; số đếm dùng font display. */
   mono?: boolean;
   /** Chú thích khi rê chuột (vd lý do không tải được). */
@@ -78,24 +74,11 @@ export function StatCell({
   mono = false,
   title,
 }: StatCellProps) {
-  const DeltaIcon = delta ? DELTA[delta.direction].Icon : null;
   const body = (
     <>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <p className="text-ink-secondary truncate text-xs font-medium">{label}</p>
-        {delta && (
-          <span
-            title={delta.hint}
-            className={cn(
-              "flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-medium tabular-nums",
-              DELTA[delta.direction].color,
-            )}
-          >
-            {DeltaIcon && <DeltaIcon className="size-3" aria-hidden />}
-            {delta.text}
-            {delta.hint && <span className="sr-only"> {delta.hint}</span>}
-          </span>
-        )}
+        {delta && <StatDelta {...delta} />}
       </div>
       <div className="mt-2 flex min-w-0 items-center gap-2">
         {Icon && (

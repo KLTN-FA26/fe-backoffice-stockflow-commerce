@@ -25,6 +25,8 @@ const OWN_URL_KEYS: Record<string, Record<string, string>> = {
   "awaiting-reply": { awaitingReply: "1" },
   "contract-credit-reviews": { tab: "contracts" },
   "credit-holds": { tab: "orders" },
+  // Đơn hàng: `status` trên URL là tên FE ("Draft") → BE `status=DRAFT`
+  "orders-draft": { status: "Draft", responsibleToMe: "true" },
   // Phiếu nhận: `status` trên URL là nhãn FE ("Draft") → BE `status=DRAFT`
   "receipts-draft": { status: "Draft" },
   // Phiếu nhập hàng hoàn: tab "Đang nhận" (mặc định) gửi `status=DRAFT`
@@ -61,11 +63,12 @@ describe.each(PROFILES)(
 );
 
 describe("hàng việc theo bảng §E2", () => {
-  it("Kinh doanh: mọi hàng chỉ đếm khách mình phụ trách / đang lo thay (trừ lead và chat có lọc riêng)", () => {
+  it("Kinh doanh: mọi hàng chỉ đếm khách mình phụ trách / đang lo thay (lead, chat, lượt thiết kế: BE tự lọc)", () => {
     const rows = rowsOf("sales");
     expect(rows.map((row) => row.key)).toEqual([
       "awaiting-reply",
       "assigned-leads",
+      "designs-to-review",
       "project-ready",
       "project-waiting-design",
       "pricing-costed",
@@ -74,6 +77,7 @@ describe("hàng việc theo bảng §E2", () => {
       "quote-accepted",
       "quote-unanswered",
       "quote-expiring",
+      "orders-draft",
       "contract-draft-rejected",
       "contract-awaiting-customer",
       "contract-awaiting-company",
@@ -90,12 +94,35 @@ describe("hàng việc theo bảng §E2", () => {
       "invoices-buyer-incomplete",
       "invoices-email-missing",
     ]);
-    for (const row of rows.filter((r) => !["awaiting-reply", "assigned-leads"].includes(r.key)))
+    const scopedByServer = ["awaiting-reply", "assigned-leads", "designs-to-review"];
+    for (const row of rows.filter((r) => !scopedByServer.includes(r.key)))
       expect(row.params.responsibleToMe, row.key).toBe("true");
     // BE `awaitingReply`: phạm vi riêng (được giao hoặc khách mình lo hôm nay), không đi kèm `mine` / `unread`
     expect(rows.find((row) => row.key === "awaiting-reply")?.params).toEqual({
       awaitingReply: "true",
     });
+  });
+
+  it("việc Sale từng phải tự nhớ: lượt thiết kế chờ xem mở trang của nó, đơn nháp mở danh sách đơn", () => {
+    const sales = rowsOf("sales");
+    const href = (key: string) =>
+      workQueueHref(sales.find((row) => row.key === key) as WorkQueueRow);
+    expect(href("designs-to-review")).toBe("/admin/design-sales-reviews?status=WAITING");
+    expect(href("orders-draft")).toBe("/admin/orders?status=Draft&responsibleToMe=true");
+    // Chỉ người đọc được hợp đồng: việc còn lại của đơn nháp là gửi hợp đồng cho khách
+    expect(sales.find((row) => row.key === "orders-draft")?.permissions).toContain(
+      "sales-contracts:READ",
+    );
+  });
+
+  it("khách cần giao mở trang Phân công khách, đúng nhóm đã đếm", () => {
+    const lead = rowsOf("sales-lead");
+    const href = (key: string) =>
+      workQueueHref(lead.find((row) => row.key === key) as WorkQueueRow);
+    expect(href("customers-need-assignment")).toBe(
+      "/admin/sales/assignment?salesOwnerState=NEEDS_ASSIGNMENT",
+    );
+    expect(href("customers-unassigned")).toBe("/admin/sales/assignment?salesOwnerState=UNASSIGNED");
   });
 
   it("báo giá sắp hết hạn: `validUntilTo` = ngày làm việc Việt Nam + 3 (thay cách quét 100 báo giá ở FE)", () => {

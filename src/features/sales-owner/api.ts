@@ -89,6 +89,7 @@ const ownedCustomerSchema = z.object({
   salesOwnerName: z.string().nullish(),
   salesOwnerState: z.enum(SALES_OWNER_STATES).nullish().catch(null),
   salesOwnerSince: z.string().nullish(),
+  createdAt: z.string().nullish(),
 });
 const ownedCustomerPageSchema = pageOf(ownedCustomerSchema);
 export type OwnedCustomer = z.infer<typeof ownedCustomerSchema>;

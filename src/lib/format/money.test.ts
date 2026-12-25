@@ -10,6 +10,7 @@ import {
   formatMoney,
   formatMoneyShort,
   hasShortForm,
+  moneyDisplay,
 } from "./money";
 
 describe("formatMoney", () => {
@@ -132,5 +133,18 @@ describe("formatMillions (trục biểu đồ, đơn vị nói một lần ở t
     expect(formatMillions(1_500_000)).toBe("1,5");
     expect(formatMillions(0)).toBe("0");
     expect(formatMillions(67_600_000)).toBe("68");
+  });
+});
+
+describe("moneyDisplay", () => {
+  it("short form on top, the full figure beneath; one line only under a million", () => {
+    expect(moneyDisplay(263_145_000)).toEqual({
+      short: "263,1 triệu",
+      fullBelow: formatMoney(263_145_000, "VND"),
+    });
+    expect(moneyDisplay(850_000)).toEqual({
+      short: formatMoney(850_000, "VND"),
+      fullBelow: null,
+    });
   });
 });

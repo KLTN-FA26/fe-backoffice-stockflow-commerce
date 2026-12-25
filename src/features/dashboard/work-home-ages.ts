@@ -14,10 +14,10 @@ export interface WorkRowAge {
   /** "3 ngày", "5 giờ" — tính theo `asOf` của BE, không theo đồng hồ trình duyệt. */
   text: string;
   /**
-   * Đã quá hạn của hàng: chỉ hàng có hạn do BE nói (báo giá chưa trả lời quá mốc nhắc `followUpAfterDays`). Các hàng
-   * trong `queues` không có hạn trong hợp đồng nên không bao giờ tô quá hạn.
+   * Số chứng từ của hàng đã quá hạn: chỉ hàng có hạn do BE nói (báo giá chưa trả lời quá mốc nhắc `followUpAfterDays`).
+   * Các hàng trong `queues` không có hạn trong hợp đồng nên luôn là 0.
    */
-  overdue: boolean;
+  late: number;
   /** Mốc nhắc (ngày) khi hàng có hạn — cho tooltip. */
   deadlineDays?: number;
 }
@@ -30,13 +30,13 @@ export function workRowAges(home: SalesWorkHome): Record<string, WorkRowAge> {
   const ages: Record<string, WorkRowAge> = {};
   for (const queue of home.queues) {
     if (queue.oldestSince)
-      ages[queue.key] = { text: ageText(home.asOf, queue.oldestSince), overdue: false };
+      ages[queue.key] = { text: ageText(home.asOf, queue.oldestSince), late: 0 };
   }
   const unanswered = home.unansweredQuotes;
   if (unanswered.oldestSentAt) {
     ages[UNANSWERED_QUOTES_ROW] = {
       text: ageText(home.asOf, unanswered.oldestSentAt),
-      overdue: unanswered.pastFollowUp > 0,
+      late: unanswered.pastFollowUp,
       deadlineDays: unanswered.followUpAfterDays,
     };
   }

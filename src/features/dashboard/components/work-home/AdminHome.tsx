@@ -107,8 +107,6 @@ export function AdminHome({ choices, onView }: AdminHomeProps) {
       <WorkHomeHeader
         summary={`${attention ? `${L.attentionCount(attentionCount)} · ` : ""}${L.scope}`}
         updatedAt={counts.updatedAt}
-        isRefreshing={counts.isRefreshing}
-        onRefresh={counts.refresh}
       />
       <WorkGrid cells={cells} />
     </section>

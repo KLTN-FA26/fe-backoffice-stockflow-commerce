@@ -10,7 +10,7 @@ import { StatTile } from "@/components/shared/StatTile";
 import { Button } from "@/components/ui/button";
 
 import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
-import { percentText } from "../selectors";
+import { onCostText } from "../selectors";
 
 import { SummaryGroups } from "./SummaryGroups";
 
@@ -34,11 +34,9 @@ function moneyTile(amount: number) {
 
 /** Ô "Biên": số tiền, dòng dưới là % trên vốn — âm thì đỏ, mũi tên xuống (cách `StatTile` hiện số giảm). */
 function marginDelta(percent: number | null | undefined) {
-  if (percent == null) return {};
-  return {
-    delta: S.onCost(percentText(Math.abs(percent)), percent < 0),
-    deltaDirection: percent < 0 ? ("down" as const) : ("up" as const),
-  };
+  const delta = onCostText(percent);
+  if (percent == null || delta === undefined) return {};
+  return { delta, deltaDirection: percent < 0 ? ("down" as const) : ("up" as const) };
 }
 
 /**

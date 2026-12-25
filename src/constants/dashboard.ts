@@ -96,6 +96,8 @@ export const WORK_QUEUE_API = {
   chatConversations: "/chat/conversations",
   leads: "/leads",
   projectQuoteRequests: "/design-project-quote-requests",
+  /** Lượt thiết kế khách gửi chờ Sale xem — BE tự lọc theo khách người gọi phụ trách / lo thay. */
+  designSalesReviews: "/design-sales-reviews",
   quotes: "/quotes",
   /** HOP-DONG-API-A §3: thời gian chờ của các hàng, báo giá chưa trả lời, yêu cầu xin giá đang chờ bên trong. */
   salesWorkHome: "/sales/work-home",

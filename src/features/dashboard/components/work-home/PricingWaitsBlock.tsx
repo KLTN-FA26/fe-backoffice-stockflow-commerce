@@ -34,7 +34,7 @@ export function PricingWaitsBlock({ query }: { query: UseQueryResult<SalesWorkHo
           {L.title}
         </h3>
         {data && data.pricingRequestCount > 0 && (
-          <span className="bg-dot-info/10 text-accent-text rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
+          <span className="bg-bg-muted text-ink-primary rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
             <span aria-hidden>{data.pricingRequestCount}</span>
             <span className="sr-only">{L.count(data.pricingRequestCount)}</span>
           </span>

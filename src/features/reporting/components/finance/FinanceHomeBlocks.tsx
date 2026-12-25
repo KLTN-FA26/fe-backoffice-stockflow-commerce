@@ -1,150 +1,88 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
-import { BANK_TRANSACTION_PERMISSIONS } from "@/constants/bank-transaction";
-import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
-import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
 
 import { useCan } from "@/lib/auth/components/Can";
+import { formatMoney } from "@/lib/format/money";
 
-import { DataTable } from "@/components/shared/DataTable";
+import { MoneyStat } from "@/components/shared/MoneyStat";
 import { Skeleton } from "@/components/shared/Skeleton";
 
+import { useFinanceOverview } from "../../finance-queries";
 import {
-  useFinanceInstallments,
-  useFinanceOverview,
-  useRejectedEInvoices,
-  useUnmatchedBankTransactions,
-} from "../../finance-queries";
-import { installmentsHref, receiptsHref, unmatchedBankHref } from "../../finance-selectors";
+  installmentsHref,
+  overdueOnSigning,
+  receiptsHref,
+  unmatchedBankHref,
+} from "../../finance-selectors";
 
-import { FinanceCard, LoadFailed } from "./FinanceCard";
-import { MoneyStat } from "./MoneyStat";
+import { LoadFailed } from "./FinanceCard";
 import { PeriodFilter } from "./PeriodFilter";
-import { bankRow, installmentRow, invoiceRow, URGENT_COLUMNS } from "./urgent-rows";
+import { UrgentToday } from "./UrgentToday";
 import { useFinancePeriod } from "./useFinancePeriod";
 
-import type { UseQueryResult } from "@tanstack/react-query";
-import type { UrgentRow } from "./urgent-rows";
+import type { DateRange } from "@/lib/date-range";
+import type { FinanceOverview } from "../../types";
 
 const L = FINANCE_REPORT_LABELS.home;
 
-/** Một nguồn của danh sách việc: không quyền → bỏ qua (không gọi BE); còn lại đợi đủ trước khi kết luận "không có việc". */
-interface Source {
-  readonly enabled: boolean;
-  readonly query: Pick<UseQueryResult, "isPending" | "isError" | "refetch">;
-}
-
-function UrgentToday() {
-  const router = useRouter();
-  const canBank = useCan(BANK_TRANSACTION_PERMISSIONS.read);
-  const canInvoice = useCan(EINVOICE_PERMISSIONS.read);
-  const bank = useUnmatchedBankTransactions(FINANCE_LIMITS.urgentBankTransactions, canBank);
-  const overdue = useFinanceInstallments({
-    set: "OVERDUE",
-    sort: "daysOverdue,desc",
-    page: 0,
-    size: FINANCE_LIMITS.urgentInstallments,
-  });
-  const invoices = useRejectedEInvoices(FINANCE_LIMITS.urgentEInvoices, canInvoice);
-  const sources: Source[] = [
-    { enabled: canBank, query: bank },
-    { enabled: true, query: overdue },
-    { enabled: canInvoice, query: invoices },
-  ];
-  const active = sources.filter((source) => source.enabled);
-  const failed = active.find((source) => source.query.isError);
-  const rows: UrgentRow[] = [
-    ...(bank.data?.items ?? []).map(bankRow),
-    ...(overdue.data?.items ?? []).slice(0, FINANCE_LIMITS.urgentInstallments).map(installmentRow),
-    ...(invoices.data?.items ?? []).map(invoiceRow),
-  ];
+/** The four cells the owner fixed (23/12). "Quá hạn" names the part the debt page leaves out, so the two figures agree. */
+function MoneyCells({ overview, range }: { overview: FinanceOverview; range: DateRange }) {
+  const onSigning = overdueOnSigning(overview);
   return (
-    <FinanceCard
-      title={L.urgentTitle}
-      isPending={!failed && active.some((source) => source.query.isPending)}
-      isError={failed !== undefined}
-      onRetry={() => active.forEach((source) => void source.query.refetch())}
-      skeletonClass="h-[96px]"
+    <section
+      aria-label={L.cellsLabel}
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
     >
-      {rows.length === 0 ? (
-        <p className="text-ink-secondary text-sm">{FINANCE_REPORT_LABELS.noWork}</p>
-      ) : (
-        <DataTable
-          columns={URGENT_COLUMNS}
-          data={rows}
-          rowKey={(row) => row.key}
-          label={L.urgentTitle}
-          onRowClick={(row) => router.push(row.href)}
-          // Every row on one page, no page choice: the size was the first render's row count, which the later
-          // sources outgrew (pagination) and which no choice matched (a blank "Dòng/trang").
-          pageSize={URGENT_MAX_ROWS}
-          pageSizeOptions={[URGENT_MAX_ROWS]}
-        />
-      )}
-    </FinanceCard>
+      <MoneyStat
+        label={L.overdue}
+        amount={overview.overdue.amount}
+        extra={onSigning === null ? undefined : L.overdueOnSigning(formatMoney(onSigning, "VND"))}
+        href={installmentsHref("OVERDUE")}
+        tone="danger"
+      />
+      <MoneyStat
+        label={L.dueSoon}
+        amount={overview.dueSoon.amount}
+        href={installmentsHref("DUE_SOON")}
+        tone="warning"
+      />
+      <MoneyStat
+        label={L.unmatched}
+        amount={overview.unmatched.amount}
+        href={unmatchedBankHref()}
+        tone="info"
+      />
+      <MoneyStat
+        label={L.received}
+        amount={overview.received.amount}
+        href={receiptsHref(range)}
+        tone="positive"
+      />
+    </section>
   );
 }
-
-/** The most rows "Cần xử lý hôm nay" can hold: each source is capped. */
-const URGENT_MAX_ROWS =
-  FINANCE_LIMITS.urgentBankTransactions +
-  FINANCE_LIMITS.urgentInstallments +
-  FINANCE_LIMITS.urgentEInvoices;
 
 function Cells() {
   const period = useFinancePeriod();
   const { range } = period;
   const canRead = useCan(REPORTING_FINANCE_PERMISSIONS.read);
   const query = useFinanceOverview(range, canRead);
-  const overview = query.data;
   return (
     <>
       <PeriodFilter state={period} />
       {range && query.isPending && <Skeleton className="h-[72px] w-full" aria-busy="true" />}
       {range && query.isError && <LoadFailed onRetry={() => void query.refetch()} />}
-      {range && overview && (
-        <section
-          aria-label={L.cellsLabel}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          <MoneyStat
-            label={L.overdue}
-            amount={overview.overdue.amount}
-            href={installmentsHref("OVERDUE")}
-            tone="danger"
-          />
-          <MoneyStat
-            label={L.dueSoon}
-            amount={overview.dueSoon.amount}
-            href={installmentsHref("DUE_SOON")}
-            tone="warning"
-          />
-          <MoneyStat
-            label={L.unmatched}
-            amount={overview.unmatched.amount}
-            href={unmatchedBankHref()}
-            tone="info"
-          />
-          <MoneyStat
-            label={L.received}
-            amount={overview.received.amount}
-            href={receiptsHref(range)}
-            tone="positive"
-          />
-        </section>
-      )}
+      {range && query.data && <MoneyCells overview={query.data} range={range} />}
     </>
   );
 }
 
 /**
- * Phần tài chính của "Việc của bạn" (hồ sơ Kế toán, duyệt 05/12 và 23/12): "Cần xử lý hôm nay" trước (tiền về chưa gán đợt, ba
- * đợt quá hạn nhất, hoá đơn bị từ chối), rồi bộ lọc kỳ và đúng bốn ô tiền (Quá hạn · Đến hạn 7 ngày tới · Đã nhận chưa khớp
- * đợt · Đã thu trong kỳ). Đặt TRÊN các thẻ việc. Thiếu `reporting-finance:READ` → ẩn hết, không gọi BE (UI-only, BE kiểm lại).
+ * Phần tài chính của "Việc của bạn" (hồ sơ Kế toán, duyệt 05/12, 23/12 và 25/12): "Cần xử lý hôm nay" trước, rồi bộ lọc kỳ và
+ * đúng bốn ô tiền (Quá hạn · Đến hạn 7 ngày tới · Đã nhận chưa khớp đợt · Đã thu trong kỳ). Đặt TRÊN các thẻ việc. Thiếu
+ * `reporting-finance:READ` → ẩn hết, không gọi BE (UI-only, BE kiểm lại).
  */
 export function FinanceHomeBlocks() {
   const canRead = useCan(REPORTING_FINANCE_PERMISSIONS.read);

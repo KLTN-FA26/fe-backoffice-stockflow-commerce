@@ -2,13 +2,16 @@
 
 import dynamic from "next/dynamic";
 
+import { FINANCE_SECTIONS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
 import { REPORTING_READ_PERMISSION } from "@/constants/reporting";
+import { useSectionAnchor } from "@/hooks/use-section-link";
 
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
+import { MoneyStat } from "@/components/shared/MoneyStat";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import { useFinanceOverview } from "../../finance-queries";
@@ -24,7 +27,6 @@ import { OrderStatusWidget, SalesDailyWidget, TopProductsWidget } from "../Sales
 import { AgingRows } from "./AgingRows";
 import { EInvoiceBlock } from "./EInvoiceBlock";
 import { FinanceCard, LoadFailed } from "./FinanceCard";
-import { MoneyStat } from "./MoneyStat";
 import { PeriodFilter } from "./PeriodFilter";
 import { TopCustomersBlock } from "./TopCustomersBlock";
 import { useFinancePeriod } from "./useFinancePeriod";
@@ -84,7 +86,7 @@ function SalesBlocks({ range }: { range: DateRange }) {
   const canRead = useCan(REPORTING_READ_PERMISSION);
   if (!canRead) return null;
   return (
-    <section aria-label={L.sales.title} className="space-y-3">
+    <section id={FINANCE_SECTIONS.sales} aria-label={L.sales.title} className="space-y-3">
       <h2 className="text-ink-primary text-base font-semibold">{L.sales.title}</h2>
       <SalesDailyWidget range={range} />
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -135,6 +137,7 @@ function OverviewContent() {
   const period = useFinancePeriod();
   const query = useFinanceOverview(period.range, canRead);
   const range = period.range;
+  useSectionAnchor(FINANCE_SECTIONS.sales);
   return (
     <div className="surface-soft space-y-3">
       <h1 className="sr-only">{L.overviewTitle}</h1>

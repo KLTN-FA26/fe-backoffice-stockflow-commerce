@@ -34,7 +34,7 @@ interface WorkHomeProps {
   profile: WorkHomeProfile;
   /** Hiện thay khi người xem không có hàng việc nào của bộ (vd bố cục cũ của "Tất cả chức năng"). */
   fallback?: ReactNode;
-  /** Nút phụ cạnh "Làm mới". */
+  /** Nút phụ ở cuối dòng đầu trang. */
   headerExtra?: ReactNode;
   /** Nhãn "hết việc" riêng của bộ (vd kho và sản xuất: việc theo kho vẫn ở "Tổng quan sàn kho"). */
   cleared?: WorkCleared;
@@ -44,7 +44,7 @@ interface WorkHomeProps {
 
 /**
  * "Việc của bạn" kiểu C: một dòng đầu trang, dải "Làm ngay" (chỉ khi có quá hạn), lưới thẻ phân hệ cân đối chỉ gồm hàng có
- * việc, "N mục không có việc ▾" cho các hàng 0, "Mở nhanh".
+ * việc, "N mục không có việc ▾" cho các hàng 0; bộ kho và sản xuất có thêm "Mở nhanh".
  * Quyền đang tải → khung chờ; tải quyền lỗi → báo và cho thử lại (không bao giờ hiện số 0 giả).
  */
 export function WorkHome({
@@ -130,17 +130,12 @@ function WorkHomeBody({
           <>
             {clear && <WorkHomeCleared {...cleared} />}
             <WorkSummaryLine
-              summary={clear ? undefined : summarize(states)}
+              summary={clear ? undefined : summarize(states, salesHome && home.isPending)}
               scope={L.scope[profile]}
             />
           </>
         }
         updatedAt={counts.updatedAt}
-        isRefreshing={counts.isRefreshing || (home.isFetching && !home.isPending)}
-        onRefresh={() => {
-          counts.refresh();
-          if (salesHome) void home.refetch();
-        }}
         extra={headerExtra}
       />
       {aboveCards}

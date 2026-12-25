@@ -21,13 +21,16 @@ export const REPORTING_LIMITS = {
   // BE: a range longer than 366 days is 400 VALIDATION_FAILED.
   maxRangeDays: 366,
   defaultRangeDays: 30,
-  rangePresets: [7, 30, 90],
   // DASH-KPI: top 10 SKUs.
   topProductsLimit: 10,
 } as const;
 
-// Dashboard URL keys — `from`/`to` are generic enough to collide with list filters elsewhere.
-export const REPORTING_URL_KEYS = { from: "salesFrom", to: "salesTo" } as const;
+// The period of the manager's figures on the home page: `/admin` also carries the accountant's `period` / `from` / `to`.
+export const REPORTING_URL_KEYS = {
+  period: "salesPeriod",
+  from: "salesFrom",
+  to: "salesTo",
+} as const;
 
 // BE `OrderStatus.java` code -> FE (Title Case) status, which `lib/status-map` resolves to the shared
 // Vietnamese label and tone. Mirrors `features/order/status-map.ts` (features may not import each other).
@@ -59,17 +62,8 @@ export const REPORTING_LABELS = {
   title: "Doanh số",
   revenue: "Doanh thu",
   orders: "Số đơn",
-  averageOrderValue: "Giá trị đơn trung bình",
-  changeVsPrevious: "so với kỳ trước",
-  rangeLabel: "Khoảng thời gian",
-  presetDays: (days: number) => `${days} ngày`,
-  customRange: "Tuỳ chọn",
-  from: "Từ ngày",
-  to: "Đến ngày",
-  apply: "Áp dụng",
-  rangeInvalid: "Ngày không hợp lệ.",
-  rangeReversed: "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
-  rangeTooLong: (max: number) => `Khoảng tối đa ${max} ngày.`,
+  /** The dates of the period compared with: as many days, right before the period on screen. */
+  versusPrevious: (from: string, to: string) => `so với kỳ trước, ${from} đến ${to}`,
   dailyTitle: "Doanh thu và số đơn theo ngày",
   topTitle: "Top 10 SKU theo doanh thu",
   statusTitle: "Đơn hàng theo trạng thái",

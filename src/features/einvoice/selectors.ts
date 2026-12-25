@@ -6,13 +6,13 @@ import {
   EINVOICE_LATE_WARNING,
   EINVOICE_PROVIDER_CODES,
   EINVOICE_STATUS_BY_API,
-  EINVOICE_SYSTEM_REJECTION_CODES,
 } from "@/constants/einvoice";
 import {
   EINVOICE_ISSUE_CHECK_LABELS,
   EINVOICE_LABELS,
   WITHDRAWAL_BLOCK_LABELS,
   lateIssueLabel,
+  rejectionLabel,
 } from "@/constants/labels-einvoice";
 import { formatDate, formatDateTime, toLocalIsoDate } from "@/lib/format/date";
 import { statusLabelVi } from "@/lib/status-map";
@@ -184,12 +184,7 @@ export function warningMessages(
 export function rejectionText(
   invoice: Pick<EInvoice, "rejectionCode" | "rejectionMessage">,
 ): string {
-  const code = invoice.rejectionCode;
-  const system = EINVOICE_SYSTEM_REJECTION_CODES.find((value) => value === code);
-  const head = system
-    ? EINVOICE_LABELS.rejections[system]
-    : `Nhà cung cấp từ chối${code ? ` (${code})` : ""}`;
-  return `${head}: ${invoice.rejectionMessage ?? "không nêu lý do"}.`;
+  return `${rejectionLabel(invoice.rejectionCode)}: ${invoice.rejectionMessage ?? "không nêu lý do"}.`;
 }
 
 /** Chờ Kế toán xử lý: nháp, bị từ chối, hoặc đang gửi mà NCC báo không biết giao dịch (docs 21 §4.1–4.2). */

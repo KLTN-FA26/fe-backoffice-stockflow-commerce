@@ -285,6 +285,7 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     transactionAt: "2026-12-04T02:12:00Z",
     receivedAt: "2026-12-04T02:12:05Z",
   };
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
   const homeRoutes = {
     "/reports/finance/overview": () => OVERVIEW,
     "/bank-transactions": () => bePageOf([BANK]),
@@ -301,6 +302,34 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
           buyerName: "Trà Sữa Mây",
           grandTotal: 20_000_000,
           rejectionCode: "MST_SAI",
+          issueDueAt: "2026-12-05T16:59:59Z",
+          overdue: true,
+        },
+      ]),
+    "/customers/payment-schedules": () =>
+      bePageOf(
+        [2, 9, 5, 1].map((days) => ({
+          customerId: `s-${days}`,
+          customerName: `Khách chờ ${days} ngày`,
+          schedule: {
+            setAt: daysAgo(days),
+            installments: [
+              { milestone: "ON_SIGNING", percent: 30, dueDays: 3 },
+              { milestone: "AFTER_DELIVERY", percent: 70, dueDays: 30 },
+            ],
+          },
+        })),
+      ),
+    "/credit-requests": () =>
+      bePageOf([
+        {
+          id: "r-1",
+          customerId: "c-9",
+          customerName: "Bún Bò Cô Ba",
+          requestedLimit: 200_000_000,
+          requestedTermDays: 45,
+          submittedAt: daysAgo(6),
+          recommendedAt: daysAgo(4),
         },
       ]),
   };
@@ -308,6 +337,13 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     ...FINANCE_READ,
     "payment-bank-transactions:READ",
     "einvoices:READ",
+  ];
+  const APPROVER: PermissionCode[] = [
+    ...GRANTS,
+    "customer-payment-schedules:READ",
+    "customer-payment-schedules:APPROVE",
+    "customer-credit-requests:READ",
+    "customer-credit-requests:APPROVE",
   ];
 
   it("bốn ô: Quá hạn · Đến hạn 7 ngày · Đã nhận chưa khớp đợt · Đã thu trong kỳ, mỗi ô là link", async () => {
@@ -323,6 +359,12 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
         .getByRole("link", { name: /^Quá hạn/ })
         .getAttribute("href"),
     ).toBe("/admin/reports/finance/installments?set=OVERDUE");
+    // Trang Công nợ phải thu ghi 85.700.000: ô này nói luôn phần chênh là các đợt ký (chủ dự án duyệt 25/12)
+    expect(
+      within(section).getByRole("link", {
+        name: /^Quá hạn: 263\.145\.000\s₫, Trong đó đợt ký 177\.445\.000\s₫$/,
+      }),
+    ).toHaveTextContent(/Trong đó đợt ký 177\.445\.000\s₫/);
     expect(within(section).getByRole("link", { name: /^Đến hạn 7 ngày tới/ })).toHaveTextContent(
       "1,25 tỷ",
     );
@@ -395,17 +437,117 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     expect(await screen.findByText("Không có việc cần xử lý")).toBeInTheDocument();
   });
 
-  it("một nguồn lỗi: báo + Thử lại, không kết luận 'Không có việc'", async () => {
+  it("mỗi việc một dòng: khách, nội dung, số tiền, thời gian đứng ở cột riêng", async () => {
+    mockFinanceApi(GRANTS, homeRoutes);
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    const table = await within(block).findByRole("table", { name: "Cần xử lý hôm nay" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((head) => head.textContent),
+    ).toEqual(["Việc", "Khách hàng", "Nội dung", "Số tiền", "Thời gian"]);
+    const row = (kind: string) => within(table).getByText(kind).closest("tr") as HTMLElement;
+    // Giao dịch chưa nhận ra khách thì để trống, không đoán
+    expect(within(row("Tiền về chưa gán đợt")).getByText("—")).toBeInTheDocument();
+    expect(row("Tiền về chưa gán đợt")).toHaveTextContent("“TT HD 0412 HUONGVIET” · Vietcombank");
+    expect(row("Đợt quá hạn")).toHaveTextContent("Công ty TNHH Lẩu Thái Phố");
+    expect(row("Đợt quá hạn")).toHaveTextContent("SO-20261102-000014 · Đợt 2 · sau giao");
+    expect(row("Đợt quá hạn")).toHaveTextContent("30.833.000 ₫");
+    expect(within(row("Đợt quá hạn")).getByText("Trễ 63 ngày")).toHaveClass("text-danger");
+    expect(row("HĐ điện tử bị từ chối")).toHaveTextContent(
+      "Số 0001289 · Nhà cung cấp từ chối (MST_SAI)",
+    );
+    expect(row("HĐ điện tử bị từ chối")).toHaveTextContent("Quá hạn phát hành");
+  });
+
+  it("lịch thanh toán chờ duyệt và đề nghị cấp hạn mức: việc chờ lâu nhất trước, còn lại dẫn sang danh sách", async () => {
+    const api = mockFinanceApi(APPROVER, homeRoutes);
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    await within(block).findAllByText("Lịch thanh toán chờ duyệt");
+    const kinds = within(block)
+      .getAllByRole("link", { name: /^(Tiền về|Đợt quá|HĐ|Lịch thanh toán|Đề nghị)/ })
+      .map((link) => [link.textContent, link.getAttribute("href")]);
+    expect(kinds).toEqual([
+      ["Tiền về chưa gán đợt", "/admin/payment/bank-transactions/b-1"],
+      ["Đợt quá hạn", "/admin/payment/installments/i-1"],
+      ["HĐ điện tử bị từ chối", "/admin/invoicing/einvoices/e-1"],
+      ["Lịch thanh toán chờ duyệt", "/admin/customers/s-9#payment-schedule"],
+      ["Lịch thanh toán chờ duyệt", "/admin/customers/s-5#payment-schedule"],
+      ["Lịch thanh toán chờ duyệt", "/admin/customers/s-2#payment-schedule"],
+      ["Đề nghị cấp hạn mức", "/admin/payment/credit-requests/r-1"],
+    ]);
+    expect(within(block).getByText("Khách chờ 9 ngày").closest("tr")).toHaveTextContent(
+      "Trả sau giao 70%, hạn 30 ngày",
+    );
+    expect(within(block).getByText("Chờ 9 ngày")).toBeInTheDocument();
+    // Đếm từ lúc Sale cho ý kiến (đề nghị tới tay Kế toán), không phải lúc khách gửi
+    expect(within(block).getByText("Bún Bò Cô Ba").closest("tr")).toHaveTextContent(
+      "Kỳ hạn 45 ngày200.000.000 ₫Chờ 4 ngày",
+    );
+    expect(within(block).getByText("Lịch thanh toán chờ duyệt: hiện 3 trên 4")).toBeInTheDocument();
+    expect(
+      within(block).getByRole("link", { name: "Xem tất cả: Lịch thanh toán chờ duyệt" }),
+    ).toHaveAttribute("href", "/admin/payment/payment-schedules?awaitingApproval=true");
+    expect(within(block).queryByRole("link", { name: /^Xem tất cả: Đề nghị/ })).toBeNull();
+    expect(api.calls("/customers/payment-schedules")).toEqual([
+      { awaitingApproval: "true", page: "0", size: "50" },
+    ]);
+    expect(api.calls("/credit-requests")).toEqual([
+      { status: "PENDING_APPROVAL", page: "0", size: "50" },
+    ]);
+  });
+
+  it("chỉ đọc được mà không duyệt được thì không phải việc của người xem: không hiện, không gọi BE", async () => {
+    const api = mockFinanceApi(
+      [...GRANTS, "customer-payment-schedules:READ", "customer-credit-requests:READ"],
+      homeRoutes,
+    );
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    await within(block).findByText("Đợt quá hạn");
+    expect(within(block).queryByText("Lịch thanh toán chờ duyệt")).not.toBeInTheDocument();
+    expect(api.calls("/customers/payment-schedules")).toHaveLength(0);
+    expect(api.calls("/credit-requests")).toHaveLength(0);
+  });
+
+  it("một nguồn lỗi: nêu tên + Thử lại, các việc khác vẫn còn, không kết luận 'Không có việc'", async () => {
+    let failing = true;
     mockFinanceApi(GRANTS, {
       ...homeRoutes,
       "/bank-transactions": () => {
-        throw new ApiError(500, "INTERNAL", "boom");
+        if (failing) throw new ApiError(500, "INTERNAL", "boom");
+        return bePageOf([BANK]);
       },
     });
     renderScreen(<FinanceHomeBlocks />);
     const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
-    expect(await within(block).findByText(/Không tải được số liệu/)).toBeInTheDocument();
+    expect(await within(block).findByRole("alert")).toHaveTextContent(
+      "Tiền về chưa gán đợt: không tải được.",
+    );
+    expect(within(block).getByText("Đợt quá hạn")).toBeInTheDocument();
     expect(screen.queryByText("Không có việc cần xử lý")).not.toBeInTheDocument();
+    failing = false;
+    await userEvent.click(
+      within(block).getByRole("button", { name: "Thử lại: Tiền về chưa gán đợt" }),
+    );
+    expect(
+      await within(block).findByRole("link", { name: /^Tiền về chưa gán đợt/ }),
+    ).toBeInTheDocument();
+    expect(within(block).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("mọi nguồn đều lỗi: không có bảng trống, chỉ còn các câu báo lỗi", async () => {
+    const boom = () => {
+      throw new ApiError(500, "INTERNAL", "boom");
+    };
+    mockFinanceApi(FINANCE_READ, { ...homeRoutes, "/reports/finance/installments": boom });
+    renderScreen(<FinanceHomeBlocks />);
+    const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
+    expect(await within(block).findByRole("alert")).toHaveTextContent("Đợt quá hạn");
+    expect(within(block).queryByRole("table")).not.toBeInTheDocument();
+    expect(within(block).queryByText("Không có việc cần xử lý")).not.toBeInTheDocument();
   });
 
   it("thiếu reporting-finance:READ: ẩn hết và không gọi BE", async () => {

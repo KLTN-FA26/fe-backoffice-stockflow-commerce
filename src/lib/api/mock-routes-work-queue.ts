@@ -30,7 +30,8 @@ export function registerWorkQueueMockRoutes(): void {
   registerContractCreditMockRoutes();
   // Cùng nguồn với danh sách ca giao thất bại của mock (luôn rỗng — `mock-routes-order-delivery-failures`)
   registerMockRoute("GET", API.deliveryFailureCount, () => ok({ count: 0 }));
-  // Mock chưa có lượt duyệt thiết kế theo dự án (docs 12 §4.10) — hàng chờ của Điều phối sản xuất
+  // Mock chưa có lượt duyệt thiết kế theo dự án (docs 12 §4.10) — hàng chờ của Sale và của Điều phối sản xuất
+  registerMockRoute("GET", API.designSalesReviews, emptyPage);
   registerMockRoute("GET", API.designReviewRounds, emptyPage);
   // Soát luồng L5/L7: đợt thiếu hàng (Điều phối) và đợt chờ xuất kho (Quản lý kho) — dữ liệu thật của mock đơn
   registerOrderFlowMockRoutes();

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/lib/api/client";
 
-import { fetchWorkQueueCount } from "./work-queue-api";
+import { fetchWorkQueue } from "./work-queue-api";
 import { workQueueCards } from "./work-queues";
 
 afterEach(() => vi.restoreAllMocks());
@@ -33,13 +33,13 @@ describe("hàng việc đọc bản tóm tắt", () => {
         ],
       },
     });
-    await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(1);
+    await expect(fetchWorkQueue(rowOf("po-needed"))).resolves.toEqual({ count: 1 });
   });
   it("Cần lập đơn sản xuất: bỏ các đợt của đơn chưa có kho xuất", async () => {
     const get = vi.spyOn(api, "get").mockResolvedValue({
       data: { total: 5, awaitingShippingWarehouse: 2, truncated: false, items: [] },
     });
-    await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(3);
+    await expect(fetchWorkQueue(rowOf("po-needed"))).resolves.toEqual({ count: 3 });
     expect(get).toHaveBeenCalledWith(
       "/production-schedule/short-batches",
       expect.objectContaining({ params: {} }),
@@ -48,12 +48,12 @@ describe("hàng việc đọc bản tóm tắt", () => {
 
   it("Đợt giao đủ hàng, chờ xuất kho: đúng `total`", async () => {
     vi.spyOn(api, "get").mockResolvedValue({ data: { total: 2, truncated: false, items: [] } });
-    await expect(fetchWorkQueueCount(rowOf("batches-releasable"))).resolves.toBe(2);
+    await expect(fetchWorkQueue(rowOf("batches-releasable"))).resolves.toEqual({ count: 2 });
   });
 
   it("thiếu `total` → lỗi hợp đồng, không đoán số", async () => {
     vi.spyOn(api, "get").mockResolvedValue({ data: { items: [] } });
-    await expect(fetchWorkQueueCount(rowOf("batches-releasable"))).rejects.toMatchObject({
+    await expect(fetchWorkQueue(rowOf("batches-releasable"))).rejects.toMatchObject({
       code: "INVALID_DASHBOARD_CONTRACT",
     });
   });
@@ -62,9 +62,9 @@ describe("hàng việc đọc bản tóm tắt", () => {
 it("drawableTotal subtracts held rows, tolerates older BE, and avoids double subtraction with full items", async () => {
   const get = vi.spyOn(api, "get");
   get.mockResolvedValue({ data: { total: 16, awaitingShippingWarehouse: 6, onHold: 2 } });
-  await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(8);
+  await expect(fetchWorkQueue(rowOf("po-needed"))).resolves.toEqual({ count: 8 });
   get.mockResolvedValue({ data: { total: 16, awaitingShippingWarehouse: 6 } });
-  await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(10);
+  await expect(fetchWorkQueue(rowOf("po-needed"))).resolves.toEqual({ count: 10 });
   get.mockResolvedValue({
     data: {
       total: 3,
@@ -77,5 +77,26 @@ it("drawableTotal subtracts held rows, tolerates older BE, and avoids double sub
       ],
     },
   });
-  await expect(fetchWorkQueueCount(rowOf("po-needed"))).resolves.toBe(2);
+  await expect(fetchWorkQueue(rowOf("po-needed"))).resolves.toEqual({ count: 2 });
+});
+
+describe("hàng đếm bằng trang cỡ 1", () => {
+  const quotes = () => {
+    const found = workQueueCards("sales", "2026-12-21")
+      .flatMap((card) => card.rows)
+      .find((row) => row.key === "quote-accepted");
+    if (!found) throw new Error("quote-accepted");
+    return found;
+  };
+
+  it("giữ dòng đầu mà lệnh đếm đã trả về", async () => {
+    const first = { id: "q-1", quoteNumber: "QT-1" };
+    vi.spyOn(api, "get").mockResolvedValue({ data: { items: [first], totalElements: 4 } });
+    await expect(fetchWorkQueue(quotes())).resolves.toEqual({ count: 4, first });
+  });
+
+  it("máy chủ không kèm dòng nào thì vẫn có số", async () => {
+    vi.spyOn(api, "get").mockResolvedValue({ data: { totalElements: 4 } });
+    await expect(fetchWorkQueue(quotes())).resolves.toEqual({ count: 4, first: undefined });
+  });
 });

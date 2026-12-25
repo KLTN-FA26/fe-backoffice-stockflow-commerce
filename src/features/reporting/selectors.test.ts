@@ -6,7 +6,7 @@ import { ORDER_STATUSES } from "@/constants/statuses";
 import {
   formatChange,
   hasSales,
-  summaryCards,
+  revenueChange,
   toStatusBars,
   topProductLabel,
   visibleStatusBars,
@@ -57,18 +57,23 @@ describe("reporting selectors", () => {
     expect(formatChange(0)).toBe("0,0%");
   });
 
-  it("summary cards carry an undefined change when the BE omits it", () => {
-    const period = { ordersCount: 2, revenue: 10, averageOrderValue: 5 };
-    const cards = summaryCards({
+  it("tells the revenue change against the dates it is measured from, or nothing without a base", () => {
+    const totals = { ordersCount: 2, revenue: 10, averageOrderValue: 5 };
+    const summary = {
       from: "2026-10-01",
       to: "2026-10-02",
       previousFrom: "2026-09-29",
       previousTo: "2026-09-30",
       currency: "VND",
-      current: period,
-      previous: period,
-      revenueChangePercent: 4,
+      current: totals,
+      previous: totals,
+    };
+    expect(revenueChange({ ...summary, revenueChangePercent: -4 })).toEqual({
+      text: "-4,0%",
+      direction: "down",
+      hint: "so với kỳ trước, 29/09/2026 đến 30/09/2026",
     });
-    expect(cards.map((c) => c.change)).toEqual([4, undefined, undefined]);
+    expect(revenueChange({ ...summary, revenueChangePercent: 0 })?.direction).toBe("flat");
+    expect(revenueChange(summary)).toBeUndefined();
   });
 });

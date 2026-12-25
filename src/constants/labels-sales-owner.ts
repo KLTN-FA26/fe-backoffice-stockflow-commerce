@@ -16,6 +16,32 @@ export const SALES_OWNER_STATE_LABELS: Record<SalesOwnerState, string> = {
   UNASSIGNED: "Chưa có người phụ trách",
 };
 
+/** Trang "Phân công khách": hai nhóm khách chờ giao và các khối trống. */
+export const ASSIGNMENT_LABELS = {
+  groupBy: "Nhóm khách chờ giao",
+  /** Tên nhóm ngắn hơn trạng thái: đứng cạnh tiêu đề đã nói "cần giao người phụ trách". */
+  groups: { NEEDS_ASSIGNMENT: "Cần giao lại", UNASSIGNED: "Chưa có Sale" },
+  groupCount: (label: string, count: number) => `${label} (${count})`,
+  none: {
+    NEEDS_ASSIGNMENT: "Không có khách nào cần giao lại.",
+    UNASSIGNED: "Mọi khách đã có Sale phụ trách.",
+  },
+  loadFailed: "Không tải được danh sách khách.",
+  customer: "Khách hàng",
+  formerOwner: "Người cũ",
+  formerSince: "Từ ngày",
+  customerSince: "Khách từ ngày",
+  rowActions: (name: string) => `Thao tác với ${name}`,
+  assign: "Giao người phụ trách",
+  transferAllOf: (name: string) => `Chuyển mọi khách của ${name}`,
+  batches: {
+    title: "Lô chuyển tạm",
+    none: "Không có lô nào đang chuyển tạm.",
+    loadFailed: "Không tải được các lô chuyển tạm.",
+    rowActions: (name: string) => `Thao tác với lô của ${name}`,
+  },
+} as const;
+
 export const SALES_OWNER_CHANGE_REASON_LABELS: Record<SalesOwnerChangeReason, string> = {
   CREATED_BY_SALES: "Sale tạo hồ sơ",
   LEAD_CONVERTED: "Từ khách tiềm năng",

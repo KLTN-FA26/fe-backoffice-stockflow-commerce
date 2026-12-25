@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
+import { MoneyStat } from "@/components/shared/MoneyStat";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import { useContractPayments } from "../../finance-queries";
@@ -22,7 +23,6 @@ import { contractBarSegments, contractInstallmentsHref } from "../../finance-sel
 import { CONTRACT_PAYMENT_COLUMNS } from "./contract-payment-columns";
 import { LoadFailed } from "./FinanceCard";
 import { CONTRACT_PAYMENTS_COPY } from "./finance-shared";
-import { MoneyStat } from "./MoneyStat";
 import { PeriodFilter } from "./PeriodFilter";
 import { useFinancePeriod } from "./useFinancePeriod";
 

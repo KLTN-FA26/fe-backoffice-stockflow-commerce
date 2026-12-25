@@ -4,8 +4,12 @@ import { QUOTE_REQUEST_HOLDER_ROLES } from "@/constants/quote-costing";
 
 const [, COORDINATOR, ACCOUNTANT] = QUOTE_REQUEST_HOLDER_ROLES;
 
-// Only the paging total is read: counters never look at the rows.
-export const countPageDto = z.object({ totalElements: z.number().int().nonnegative() });
+// Counters read the paging total. The rows stay unread here: a queue of one names its document from the first of them
+// (`work-queue-item-kinds.ts`), and a row of another shape must not break the number.
+export const countPageDto = z.object({
+  totalElements: z.number().int().nonnegative(),
+  items: z.array(z.unknown()).optional(),
+});
 
 /** G-1 `GET /production-progress`: số dòng (đợt) của trang và số đơn khác nhau của mọi dòng khớp. */
 export const progressCountDto = z.object({

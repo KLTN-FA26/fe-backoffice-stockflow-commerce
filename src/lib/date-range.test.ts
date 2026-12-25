@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  activePreset,
-  addDays,
-  inclusiveDays,
-  isValidIsoDay,
-  presetRange,
-  resolveRange,
-  validateRange,
-} from "./date-range";
+import { addDays, inclusiveDays, isValidIsoDay, presetRange, validateRange } from "./date-range";
 
 describe("date range helpers (BE: ≤ 366 days, from ≤ to)", () => {
   it("counts days inclusively and adds days across month/year ends", () => {
@@ -36,17 +28,5 @@ describe("date range helpers (BE: ≤ 366 days, from ≤ to)", () => {
     const range = presetRange(7, "2026-10-23");
     expect(range).toEqual({ from: "2026-10-17", to: "2026-10-23" });
     expect(inclusiveDays(range)).toBe(7);
-    expect(activePreset(range, "2026-10-23")).toBe(7);
-    expect(activePreset({ from: "2026-10-01", to: "2026-10-23" }, "2026-10-23")).toBeNull();
-  });
-
-  it("resolves a missing or invalid URL range to the 30-day default", () => {
-    const fallback = presetRange(30, "2026-10-23");
-    expect(resolveRange(null, null, "2026-10-23")).toEqual(fallback);
-    expect(resolveRange("2026-10-30", "2026-10-01", "2026-10-23")).toEqual(fallback);
-    expect(resolveRange("2026-10-01", "2026-10-05", "2026-10-23")).toEqual({
-      from: "2026-10-01",
-      to: "2026-10-05",
-    });
   });
 });

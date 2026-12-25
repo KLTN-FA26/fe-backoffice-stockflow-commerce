@@ -9,6 +9,7 @@ import { PRICING_WAITS_LABELS as L } from "@/constants/labels-sales-work-home";
 
 import { formatDateTime, formatDuration } from "@/lib/format/date";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL, StackText, ToneDot, dateCell } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -52,7 +53,7 @@ export function pricingWaitColumns(asOf: string): ColumnDef<SalesPricingWait>[] 
         <StackText
           main={
             <span title={row.customerName} className="block max-w-64 truncate">
-              {row.customerName}
+              <CustomerName id={row.customerId} name={row.customerName} />
             </span>
           }
           sub={row.customerCode ?? undefined}

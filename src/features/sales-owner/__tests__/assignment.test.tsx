@@ -380,6 +380,32 @@ describe("Cài đặt phân công, lô tạm, khách cần giao", () => {
     expect(api.post).toHaveBeenCalledWith("/customers/sales-owner-transfers/b-1/return");
   });
 
+  it("không có lô tạm nào → khối chỉ còn một dòng, không có bảng rỗng", async () => {
+    mockSalesOwnerApi("SALES_MANAGER", { get: get() });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const panel = await screen.findByRole("region", { name: "Lô chuyển tạm" });
+    expect(within(panel).getByText("Không có lô nào đang chuyển tạm.")).toBeInTheDocument();
+    expect(within(panel).queryByRole("table")).toBeNull();
+  });
+
+  it("đọc lô tạm hỏng → nói rõ và thử lại được, không âm thầm ẩn", async () => {
+    let fail = true;
+    mockSalesOwnerApi("SALES_MANAGER", {
+      get: get({
+        "/customers/sales-owner-transfers": () => {
+          if (fail) throw apiError(500, "INTERNAL");
+          return [];
+        },
+      }),
+    });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const panel = await screen.findByRole("region", { name: "Lô chuyển tạm" });
+    expect(within(panel).getByRole("alert")).toHaveTextContent("Không tải được các lô chuyển tạm.");
+    fail = false;
+    await userEvent.click(within(panel).getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("Không có lô nào đang chuyển tạm.")).toBeInTheDocument();
+  });
+
   it("chưa liệt kê được lô tạm (404) → phần lô tạm ẩn", async () => {
     mockSalesOwnerApi("SALES_MANAGER", {
       get: get({
@@ -427,5 +453,69 @@ describe("Cài đặt phân công, lô tạm, khách cần giao", () => {
         expect.objectContaining({ salesOwnerId: "s-a", reason: "STAFF_LEFT", version: 2 }),
       ),
     );
+  });
+});
+
+describe("Khách chờ giao đứng đầu trang", () => {
+  const queue = () => screen.findByRole("region", { name: "Cần giao người phụ trách" });
+  const stateOf = (params: unknown) => (params as URLSearchParams).get("salesOwnerState");
+
+  it("đứng trên bảng tải; hai nhóm nằm cạnh nhau kèm số", async () => {
+    mockSalesOwnerApi("SALES_MANAGER", {
+      get: get({
+        "/customers": (params) =>
+          stateOf(params) === "UNASSIGNED"
+            ? { ...bePage(unowned("UNASSIGNED")), totalElements: 4 }
+            : bePage(unowned("NEEDS_ASSIGNMENT")),
+      }),
+    });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const region = await queue();
+    expect(await within(region).findByRole("radio", { name: "Cần giao lại (1)" })).toBeChecked();
+    expect(within(region).getByRole("radio", { name: "Chưa có Sale (4)" })).not.toBeChecked();
+    const order = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(order.indexOf("Cần giao người phụ trách")).toBeLessThan(order.indexOf("Bảng tải Sale"));
+  });
+
+  it("trang chủ mở đúng nhóm trên địa chỉ; nhóm chưa từng có Sale không có cột 'Người cũ' toàn dấu gạch", async () => {
+    mockSalesOwnerApi("SALES_MANAGER", { get: get() });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER", "?salesOwnerState=UNASSIGNED");
+    const region = await queue();
+    expect(await within(region).findByText("Công ty Mới")).toBeInTheDocument();
+    expect(within(region).queryByText("Công ty Cần Giao")).toBeNull();
+    expect(within(region).queryByRole("columnheader", { name: "Người cũ" })).toBeNull();
+    expect(within(region).getByRole("columnheader", { name: "Khách từ ngày" })).toBeInTheDocument();
+  });
+
+  it("đổi nhóm: không để khách của nhóm trước đứng dưới tên nhóm mới", async () => {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    mockSalesOwnerApi("SALES_MANAGER", {
+      get: get({
+        "/customers": async (params) => {
+          const state = stateOf(params) ?? "NEEDS_ASSIGNMENT";
+          if (state === "UNASSIGNED" && (params as URLSearchParams).get("size") !== "1") await held;
+          return bePage(unowned(state));
+        },
+      }),
+    });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const region = await queue();
+    await within(region).findByText("Công ty Cần Giao");
+    await userEvent.click(within(region).getByRole("radio", { name: /^Chưa có Sale/ }));
+    expect(within(region).queryByText("Công ty Cần Giao")).toBeNull();
+    answer();
+    expect(await within(region).findByText("Công ty Mới")).toBeInTheDocument();
+  });
+
+  it("không còn ai chờ giao → khối vẫn ở đầu trang, chỉ còn một dòng", async () => {
+    mockSalesOwnerApi("SALES_MANAGER", { get: get({ "/customers": () => bePage([]) }) });
+    renderScreen(<AssignmentPage />, "SALES_MANAGER");
+    const region = await queue();
+    expect(await within(region).findByText("Không có khách nào cần giao lại.")).toBeInTheDocument();
+    expect(within(region).queryByRole("table")).toBeNull();
+    expect(screen.getAllByRole("region")[0]).toBe(region);
   });
 });

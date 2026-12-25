@@ -9,7 +9,8 @@ import type { ReactNode } from "react";
  * Khung panel của trang chi tiết back-office (backoffice-erp-ui B12, kiểu ERP / AWS Console): thanh tiêu
  * đề — tên, số đếm, mô tả ngắn bên trái, nút thao tác bên phải — rồi thân. Mọi khối dữ liệu của trang
  * dùng chung khung này để đọc như một hệ thống, không phải các thẻ rời nhau. `flush`: thân không padding
- * (bảng, lưới ô kẻ). Không chứa nghiệp vụ.
+ * (bảng, lưới ô kẻ). Không có nội dung thì khối chỉ còn thanh tiêu đề (`description` nói vì sao trống). Không chứa
+ * nghiệp vụ.
  */
 export function DetailPanel({
   id,
@@ -35,8 +36,9 @@ export function DetailPanel({
   actions?: ReactNode;
   flush?: boolean;
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
+  const hasBody = children !== undefined && children !== null && children !== false;
   return (
     <section
       id={id}
@@ -47,7 +49,12 @@ export function DetailPanel({
         className,
       )}
     >
-      <header className="border-border-default flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-4 py-2.5">
+      <header
+        className={cn(
+          "flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5",
+          hasBody && "border-border-default border-b",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2">
           {step !== undefined && <SectionStep step={step} />}
           <div className="min-w-0">
@@ -70,15 +77,17 @@ export function DetailPanel({
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </header>
       {/* flush: khung panel đã bao bảng, nên `DataTable` bên trong bỏ khung riêng (không khung lồng khung, B14) */}
-      <div
-        className={
-          flush
-            ? "*:data-[slot=data-table]:rounded-none *:data-[slot=data-table]:border-0 *:data-[slot=data-table]:shadow-none"
-            : "p-4"
-        }
-      >
-        {children}
-      </div>
+      {hasBody && (
+        <div
+          className={
+            flush
+              ? "*:data-[slot=data-table]:rounded-none *:data-[slot=data-table]:border-0 *:data-[slot=data-table]:shadow-none"
+              : "p-4"
+          }
+        >
+          {children}
+        </div>
+      )}
     </section>
   );
 }

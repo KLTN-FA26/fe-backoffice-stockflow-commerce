@@ -1,7 +1,9 @@
 /** Hàng việc của một bộ mà người xem thấy được: lọc theo quyền (UI-only — BE kiểm lại từng lệnh), gắn phân hệ + mức. */
 import { WORK_PLACEMENTS } from "./work-areas";
-import { WORK_QUICK_LINKS } from "./work-quick-links";
+import { itemReaderOf } from "./work-queue-item-kinds";
+import { openableRow } from "./work-queue-row";
 import { workQueueCards } from "./work-queues";
+import { WORK_QUICK_LINKS } from "./work-quick-links";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { WorkQuickLink } from "./work-quick-links";
@@ -18,7 +20,9 @@ export function placedWorkRows(profile: WorkHomeProfile, today: string, can: Can
     .filter((row) => row.permissions.every(can))
     .flatMap((row) => {
       const placement = placements[row.key];
-      return placement ? [{ row, placement }] : [];
+      return placement
+        ? [{ row: openableRow(row, can), placement, readItem: itemReaderOf(row, can) }]
+        : [];
     });
 }
 

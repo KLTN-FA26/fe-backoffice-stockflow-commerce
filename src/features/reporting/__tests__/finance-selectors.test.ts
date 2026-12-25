@@ -11,11 +11,12 @@ import {
   issuedInvoicesHref,
   lateInvoicesHref,
   limitPercent,
-  moneyDisplay,
+  overdueOnSigning,
   paidPercent,
   receiptsHref,
   receiptsOfDayHref,
   rejectedInvoicesHref,
+  salesReportHref,
   signatureInvoicesHref,
   stuckInvoicesHref,
   taxCodeOf,
@@ -40,6 +41,17 @@ describe("địa chỉ drill-down: mỗi con số mở đúng danh sách các d�
     );
     expect(contractInstallmentsHref("k-9")).toBe(
       "/admin/reports/finance/installments?set=OPEN&contractId=k-9",
+    );
+  });
+
+  it("sales figures: the same period on Tổng quan tài chính, straight to its Doanh số block", () => {
+    const range = { from: "2026-11-01", to: "2026-11-30" };
+    expect(salesReportHref({ preset: "month", range: RANGE })).toBe("/admin/reports/finance#sales");
+    expect(salesReportHref({ preset: "quarter", range: RANGE })).toBe(
+      "/admin/reports/finance?period=quarter#sales",
+    );
+    expect(salesReportHref({ preset: "custom", range })).toBe(
+      "/admin/reports/finance?period=custom&from=2026-11-01&to=2026-11-30#sales",
     );
   });
 
@@ -173,7 +185,7 @@ describe("% hạn mức = dư nợ tính hạn mức / hạn mức", () => {
   });
 });
 
-describe("MST và ô số", () => {
+describe("MST và số quá hạn", () => {
   const TAX = /^(\d{10}(-\d{3})?|\d{12})$/;
   it("mã khách là MST chỉ khi đúng dạng MST", () => {
     expect(taxCodeOf("0318800259", TAX)).toBe("0318800259");
@@ -182,12 +194,14 @@ describe("MST và ô số", () => {
     expect(taxCodeOf(null, TAX)).toBeNull();
   });
 
-  it("ô tiền: rút gọn trên, đầy đủ dưới (dưới 1 triệu chỉ một dòng)", () => {
-    expect(moneyDisplay(263_145_000, "263.145.000 ₫")).toEqual({
-      short: "263,1 triệu",
-      fullBelow: "263.145.000 ₫",
-    });
-    expect(moneyDisplay(850_000, "850.000 ₫").fullBelow).toBeNull();
+  it("hai số quá hạn khác nhau đúng phần đợt trả khi ký; bằng nhau thì không nói gì", () => {
+    const figure = (amount: number) => ({ amount, items: 1, customers: 1 });
+    expect(
+      overdueOnSigning({ overdue: figure(159_568_750), overdueReceivable: figure(146_203_750) }),
+    ).toBe(13_365_000);
+    expect(
+      overdueOnSigning({ overdue: figure(85_700_000), overdueReceivable: figure(85_700_000) }),
+    ).toBeNull();
   });
 });
 

@@ -30,7 +30,7 @@ function dayLabel(iso: string): string {
 export default function SalesDailyChart({ rows }: { rows: readonly SalesDaily[] }) {
   const data = rows.map((r) => ({ ...r, label: dayLabel(r.day) }));
   return (
-    <div className="h-[300px] w-full">
+    <div className="h-full w-full">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
           <CartesianGrid

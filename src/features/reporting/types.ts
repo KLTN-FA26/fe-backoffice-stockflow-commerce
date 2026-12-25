@@ -8,8 +8,6 @@ import type {
   financeInstallmentRowDto,
   financeInstallmentsDto,
   financeOverviewDto,
-  urgentBankTransactionDto,
-  urgentEInvoiceDto,
   vehicleCostRowDto,
   vehicleCostsDto,
 } from "./finance-schemas";
@@ -20,6 +18,12 @@ import type {
   salesSummaryDto,
   topProductDto,
 } from "./schemas";
+import type {
+  urgentBankTransactionDto,
+  urgentCreditRequestDto,
+  urgentEInvoiceDto,
+  urgentScheduleDto,
+} from "./urgent-schemas";
 
 export type SalesDaily = z.infer<typeof salesDailyDto>;
 export type TopProduct = z.infer<typeof topProductDto>;
@@ -39,4 +43,6 @@ export type ContractPaymentsPage = z.infer<typeof contractPaymentsDto>;
 export type CustomerReceivable = z.infer<typeof customerReceivableDto>;
 export type UrgentBankTransaction = z.infer<typeof urgentBankTransactionDto>;
 export type UrgentEInvoice = z.infer<typeof urgentEInvoiceDto>;
+export type UrgentSchedule = z.infer<typeof urgentScheduleDto>;
+export type UrgentCreditRequest = z.infer<typeof urgentCreditRequestDto>;
 export type CustomerReceipt = z.infer<typeof customerReceiptDto>;

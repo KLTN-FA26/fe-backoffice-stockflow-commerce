@@ -81,6 +81,7 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
   sales: {
     "awaiting-reply": at("chat"),
     "assigned-leads": at("chat"),
+    "designs-to-review": at("quotes"),
     "project-ready": at("quotes"),
     "project-waiting-design": at("quotes", "waiting"),
     "pricing-costed": at("quotes"),
@@ -89,7 +90,9 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "quote-accepted": at("quotes"),
     "quote-unanswered": at("quotes", "waiting"),
     "quote-expiring": at("quotes"),
-    "contract-draft-rejected": at("contracts"),
+    "orders-draft": at("contracts"),
+    // Hợp đồng nháp bị từ chối điều khoản thì đơn cũng còn nháp: đã nằm trong số trên
+    "contract-draft-rejected": { ...at("contracts"), partOf: "orders-draft" },
     "contract-awaiting-customer": at("contracts", "waiting"),
     "contract-awaiting-company": at("contracts", "waiting"),
     "samples-awaiting-customer": at("contracts", "waiting"),

@@ -7,6 +7,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_HOME_LABELS, DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
+import { MANAGER_HOME_LABELS } from "@/constants/labels-manager-home";
 import { REPORTING_LABELS, REPORTING_READ_PERMISSION } from "@/constants/reporting";
 import { WAREHOUSE_FLOOR_LABELS } from "@/constants/warehouse-floor";
 
@@ -280,8 +281,40 @@ describe("Việc của bạn theo hồ sơ công việc (HOP-DONG-API-1 §E2)", 
       await screen.findByRole("region", { name: WORK_QUEUE_LABELS.areas.dispatch }),
     ).toBeInTheDocument();
     // Soát luồng L11: doanh số không phải việc của kho / sản xuất
-    expect(screen.queryByRole("region", { name: REPORTING_LABELS.title })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: MANAGER_HOME_LABELS.title }),
+    ).not.toBeInTheDocument();
   });
+
+  it("hồ sơ Quản lý kinh doanh: dưới phần việc là tình hình kinh doanh, không có Top 10 SKU và đơn theo trạng thái", async () => {
+    grant(["sales-quote-price-approvals:APPROVE", REPORTING_READ_PERMISSION]);
+    const totals = { ordersCount: 0, revenue: 0, averageOrderValue: 0 };
+    server.use(
+      http.get(url("/quotes/price-reviews"), () => page(0)),
+      http.get(url("/reports/sales-daily"), () => ok([])),
+      http.get(url("/reports/summary"), () =>
+        ok({
+          from: "2026-12-01",
+          to: "2026-12-25",
+          previousFrom: "2026-11-06",
+          previousTo: "2026-11-30",
+          currency: "VND",
+          current: totals,
+          previous: totals,
+        }),
+      ),
+    );
+    renderPage();
+    // Nạp riêng (`next/dynamic`): lần đầu trong test phải dịch cả ba báo cáo
+    const figures = await screen.findByRole(
+      "region",
+      { name: MANAGER_HOME_LABELS.title },
+      { timeout: 15_000 },
+    );
+    expect(await within(figures).findByText(MANAGER_HOME_LABELS.revenue)).toBeVisible();
+    expect(screen.queryByText(REPORTING_LABELS.topTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(REPORTING_LABELS.statusTitle)).not.toBeInTheDocument();
+  }, 20_000);
 
   it("hồ sơ Kho (chỉ khớp quyền xem sàn kho) → trang chủ có tổng quan sàn kho", async () => {
     grant(["reporting-warehouse-floor:VIEW_PAGE"]);

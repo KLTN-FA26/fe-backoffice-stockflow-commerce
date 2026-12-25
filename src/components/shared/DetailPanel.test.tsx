@@ -12,4 +12,15 @@ describe("DetailPanel", () => {
     );
     expect(screen.getByRole("heading", { name: "Dòng hàng (1)" })).toBeInTheDocument();
   });
+
+  it("with nothing to hold it is its title line, which says why", () => {
+    render(
+      <DetailPanel title="Lô chuyển tạm" description="Không có lô nào.">
+        {null}
+      </DetailPanel>,
+    );
+    const region = screen.getByRole("region", { name: "Lô chuyển tạm" });
+    expect(region).toHaveTextContent("Không có lô nào.");
+    expect(region.children).toHaveLength(1);
+  });
 });

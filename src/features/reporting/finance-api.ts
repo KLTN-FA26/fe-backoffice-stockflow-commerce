@@ -11,8 +11,6 @@ import {
   customerReceivablesDto,
   financeInstallmentsDto,
   financeOverviewDto,
-  urgentBankTransactionsDto,
-  urgentEInvoicesDto,
   vehicleCostsDto,
 } from "./finance-schemas";
 
@@ -25,8 +23,6 @@ import type {
   DateRange,
   FinanceInstallmentsPage,
   FinanceOverview,
-  UrgentBankTransaction,
-  UrgentEInvoice,
   VehicleCostsPage,
 } from "./types";
 
@@ -47,7 +43,7 @@ export interface CustomerReceivableParams extends ListQueryParams {
 }
 
 /** Bỏ khoá không có giá trị; số trang đánh từ 0. */
-function query(params: Record<string, unknown>): URLSearchParams {
+export function query(params: Record<string, unknown>): URLSearchParams {
   const result = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null || value === "") continue;
@@ -99,26 +95,6 @@ export async function listCustomerReceivables(
 ): Promise<PaginatedResponse<CustomerReceivable>> {
   const { data } = await api.get<unknown>(API.receivables, { params: query(params), signal });
   return parseContract(customerReceivablesDto, data);
-}
-
-/** `GET /bank-transactions?status=RECEIVED,NEEDS_REVIEW` — tiền về chưa khớp đợt. */
-export async function listUnmatchedBankTransactions(
-  size: number,
-  signal?: AbortSignal,
-): Promise<PaginatedResponse<UrgentBankTransaction>> {
-  const params = query({ status: "RECEIVED,NEEDS_REVIEW", page: 0, size });
-  const { data } = await api.get<unknown>(API.bankTransactions, { params, signal });
-  return parseContract(urgentBankTransactionsDto, data);
-}
-
-/** `GET /einvoices?status=REJECTED` — hoá đơn bị từ chối. */
-export async function listRejectedEInvoices(
-  size: number,
-  signal?: AbortSignal,
-): Promise<PaginatedResponse<UrgentEInvoice>> {
-  const params = query({ status: "REJECTED", page: 0, size });
-  const { data } = await api.get<unknown>(API.einvoices, { params, signal });
-  return parseContract(urgentEInvoicesDto, data);
 }
 
 /** `GET /payment-receipts?customerId=` — phiếu thu còn hiệu lực của một khách kèm giao dịch SePay. */

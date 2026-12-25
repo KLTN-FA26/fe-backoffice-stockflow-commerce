@@ -9,6 +9,7 @@ import {
   balancedSpans,
   buildWorkAreas,
   isClearDay,
+  lateCount,
   overdueNote,
   summarize,
   sumCounts,
@@ -146,6 +147,16 @@ describe("buildWorkAreas", () => {
     expect(model?.waiting.map((s) => s.row.key)).toEqual(["theirs"]);
     expect(model?.total).toBe(2);
   });
+
+  it("phần quá hạn của việc chờ người khác là việc của người xem: vào tổng của thẻ như ở dòng đầu trang", () => {
+    const unanswered = {
+      ...state("unanswered", quotes("waiting"), 5),
+      age: { text: "6 ngày", late: 3, deadlineDays: 3 },
+    };
+    const states = [state("mine", quotes(), 2), unanswered];
+    expect(buildWorkAreas(states)[0]?.total).toBe(5);
+    expect(summarize(states).items).toBe(5);
+  });
 });
 
 describe("tổng và tóm tắt", () => {
@@ -154,13 +165,43 @@ describe("tổng và tóm tắt", () => {
   const waiting = state("sign", { area: "contracts", kind: "waiting" }, 3);
 
   it("hàng tập con không cộng vào số việc nhưng là số quá hạn", () => {
-    expect(summarize([owing, late, waiting])).toEqual({
-      items: 18,
-      overdue: 7,
-      waiting: 3,
-      hasOverdueRows: true,
-      hasWaitingRows: true,
+    expect(summarize([owing, late, waiting])).toEqual({ items: 18, overdue: 7, waiting: 3 });
+  });
+
+  const unanswered = (late: number, count = 4): WorkRowState => ({
+    ...state("unanswered", { area: "quotes", kind: "waiting" }, count),
+    age: { text: "6 ngày", late, deadlineDays: 3 },
+  });
+
+  it("báo giá quá mốc nhắc: tính vào việc và vào quá hạn, không tính lại ở số đang chờ", () => {
+    expect(summarize([owing, late, waiting, unanswered(2)])).toEqual({
+      items: 20,
+      overdue: 9,
+      waiting: 5,
     });
+  });
+
+  it("chưa đọc được tuổi của báo giá thì chưa nói tổng nào (số không nhảy khi tuổi về)", () => {
+    expect(summarize([owing, late, waiting], true)).toEqual({
+      items: undefined,
+      overdue: undefined,
+      waiting: undefined,
+    });
+  });
+
+  it("phần quá hạn của một hàng: cả hàng quá hạn, hoặc số BE nói; không vượt số của hàng, không đoán", () => {
+    expect(lateCount(late)).toBe(7);
+    expect(lateCount(owing)).toBe(0);
+    expect(lateCount(unanswered(2))).toBe(2);
+    expect(lateCount(unanswered(9, 4))).toBe(4);
+    expect(
+      lateCount(state("l", { area: "collections", kind: "overdue" }, undefined, "error")),
+    ).toBe(0);
+  });
+
+  it("một hàng quá hạn chưa có số → số quá hạn chưa biết", () => {
+    const failed = state("l", { area: "collections", kind: "overdue" }, undefined, "error");
+    expect(summarize([owing, late, failed]).overdue).toBeUndefined();
   });
 
   it("còn hàng đang tải hoặc lỗi → tổng chưa biết (không bao giờ đoán 0)", () => {

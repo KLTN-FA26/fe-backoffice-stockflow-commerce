@@ -56,25 +56,3 @@ export function validateRange(range: DateRange): RangeError | null {
   if (inclusiveDays(range) > REPORTING_LIMITS.maxRangeDays) return "tooLong";
   return null;
 }
-
-/** URL values -> the range the widgets use; anything missing or invalid falls back to the default. */
-export function resolveRange(
-  from: string | null,
-  to: string | null,
-  today: string = todayIso(),
-): DateRange {
-  const candidate = { from: from ?? "", to: to ?? "" };
-  return validateRange(candidate) === null
-    ? candidate
-    : presetRange(REPORTING_LIMITS.defaultRangeDays, today);
-}
-
-/** The preset (in days) a range equals, or null for a custom range. */
-export function activePreset(range: DateRange, today: string = todayIso()): number | null {
-  return (
-    REPORTING_LIMITS.rangePresets.find((days) => {
-      const preset = presetRange(days, today);
-      return preset.from === range.from && preset.to === range.to;
-    }) ?? null
-  );
-}

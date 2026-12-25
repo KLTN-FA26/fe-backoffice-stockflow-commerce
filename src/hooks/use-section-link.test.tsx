@@ -2,7 +2,7 @@ import { StrictMode, useState } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openSection, useSectionLink } from "./use-section-link";
+import { openSection, useSectionAnchor, useSectionLink } from "./use-section-link";
 
 const TABS = new Map([
   ["contract", "money"],
@@ -99,6 +99,21 @@ describe("useSectionLink — a link to a section kept inside a tab", () => {
     settle();
     expect(scrolled).toHaveLength(before);
     expect(window.location.hash).toBe("");
+  });
+
+  it("on a page without tabs: waits for a section that comes with its data, then goes there", () => {
+    function Report({ loaded }: { loaded: boolean }) {
+      useSectionAnchor("sales");
+      return loaded ? <section id="sales">Doanh số</section> : <p>Đang tải</p>;
+    }
+    window.history.replaceState(null, "", "/admin/reports/finance#sales");
+    const { rerender } = render(<Report loaded={false} />);
+    act(() => vi.advanceTimersByTime(300));
+    expect(scrolled).toEqual([]);
+    rerender(<Report loaded />);
+    act(() => vi.advanceTimersByTime(300));
+    expect(scrolled).toContain("sales");
+    expect(screen.getByText("Doanh số")).toHaveFocus();
   });
 
   it("leaves a hash it does not know alone", () => {

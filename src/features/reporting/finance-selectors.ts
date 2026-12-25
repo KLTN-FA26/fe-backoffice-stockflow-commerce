@@ -7,15 +7,18 @@
 
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { EINVOICE_LATE_WARNING, EINVOICE_ROUTES } from "@/constants/einvoice";
-import { FINANCE_AGING_BUCKETS, FINANCE_PERIOD_URL_KEYS } from "@/constants/finance-report";
+import {
+  FINANCE_AGING_BUCKETS,
+  FINANCE_PERIOD_URL_KEYS,
+  FINANCE_SECTIONS,
+} from "@/constants/finance-report";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 import { ADMIN_ROUTES } from "@/constants/routes";
-
-import { formatMoneyShort, hasShortForm } from "@/lib/format/money";
 
 import type { FinanceAgingKey, FinanceInstallmentSet } from "@/constants/finance-report";
 import type { FinanceOverview } from "./types";
 import type { DateRange } from "@/lib/date-range";
+import type { FinancePeriod } from "@/lib/finance-period";
 
 /** `path?key=value&…` bỏ khoá trống. */
 export function withQuery(path: string, params: Record<string, string | undefined>): string {
@@ -25,6 +28,20 @@ export function withQuery(path: string, params: Record<string, string | undefine
   }
   const text = query.toString();
   return text ? `${path}?${text}` : path;
+}
+
+/** "Doanh số" of Tổng quan tài chính for the same period: revenue by day, by SKU, and the orders by status. */
+export function salesReportHref({
+  preset,
+  range,
+}: Pick<FinancePeriod, "preset" | "range">): string {
+  const custom = preset === "custom";
+  const page = withQuery(ADMIN_ROUTES.reports.finance, {
+    [FINANCE_PERIOD_URL_KEYS.period]: preset === "month" ? undefined : preset,
+    [FINANCE_PERIOD_URL_KEYS.from]: custom ? range.from : undefined,
+    [FINANCE_PERIOD_URL_KEYS.to]: custom ? range.to : undefined,
+  });
+  return `${page}#${FINANCE_SECTIONS.sales}`;
 }
 
 /** Danh sách đợt đứng sau một con số (`?set=`, và `customerId` / `contractId` khi chỉ một khách / hợp đồng). */
@@ -166,16 +183,16 @@ export function taxCodeOf(customerCode: string | null | undefined, pattern: RegE
   return customerCode && pattern.test(customerCode) ? customerCode : null;
 }
 
-export interface MoneyDisplay {
-  /** Dạng rút gọn ("263,1 triệu"). */
-  readonly short: string;
-  /** Dạng đầy đủ nhỏ bên dưới; null khi trùng dạng rút gọn (dưới 1 triệu). */
-  readonly fullBelow: string | null;
-}
-
-/** Ô số liệu: rút gọn ở trên, đầy đủ nhỏ bên dưới (chỉ khi rút gọn thật sự ngắn hơn). */
-export function moneyDisplay(amount: number, full: string): MoneyDisplay {
-  return { short: formatMoneyShort(amount), fullBelow: hasShortForm(amount) ? full : null };
+/**
+ * How much of "Quá hạn" is due on signing. The overview counts those installments, the receivables report does not (15
+ * §4.3), which is why the two screens show two figures; `null` when both agree. Nothing else sets them apart: an
+ * installment due before delivery has no due day, so it is never overdue (BE `Installment`).
+ */
+export function overdueOnSigning(
+  overview: Pick<FinanceOverview, "overdue" | "overdueReceivable">,
+): number | null {
+  const amount = overview.overdue.amount - overview.overdueReceivable.amount;
+  return amount > 0 ? amount : null;
 }
 
 export interface DebtSegment {

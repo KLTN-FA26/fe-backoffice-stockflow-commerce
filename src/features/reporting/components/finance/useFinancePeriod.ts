@@ -27,10 +27,12 @@ export interface FinancePeriodState {
 /**
  * Kỳ của một trang tài chính trên URL (nuqs, `period` / `from` / `to`) — dùng chung mọi khối của trang, F5 và link gửi đồng
  * nghiệp giữ nguyên. Không có gì trên URL = Tháng này (mặc định đã duyệt 05/12), URL chỉ ghi khi người dùng chọn.
- * Chọn "Tuỳ chọn" giữ lại khoảng đang xem để sửa tiếp.
+ * Chọn "Tuỳ chọn" giữ lại khoảng đang xem để sửa tiếp. `urlKeys`: tên khoá khác, khi địa chỉ đó đã dùng ba tên trên cho việc khác.
  */
-export function useFinancePeriod(): FinancePeriodState {
-  const [q, setQ] = useQueryStates(PARSERS, { urlKeys: FINANCE_PERIOD_URL_KEYS });
+export function useFinancePeriod(
+  urlKeys: Record<keyof typeof PARSERS, string> = FINANCE_PERIOD_URL_KEYS,
+): FinancePeriodState {
+  const [q, setQ] = useQueryStates(PARSERS, { urlKeys });
   const period = resolveFinancePeriod(q.period, q.from, q.to);
   return {
     period,

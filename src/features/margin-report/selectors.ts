@@ -77,6 +77,17 @@ export function percentText(percent: number | null | undefined): string {
   return percent == null ? L.none : formatRatePercent(percent);
 }
 
+/** "Cộng 24,5% trên vốn" / "Lỗ 3% trên vốn"; undefined when the BE has no cost to measure against. */
+export function onCostText(percent: number | null | undefined): string | undefined {
+  return percent == null
+    ? undefined
+    : L.summary.onCost(percentText(Math.abs(percent)), percent < 0);
+}
+
+/** The report opened on these figures. */
+export const marginReportHref = (filter: MarginFilter): string =>
+  `${ADMIN_ROUTES.reports.margins}?${marginQuery(filter, { withBasis: true }).toString()}`;
+
 /** Số âm (biên dưới giá vốn, dòng thu lại) hiện màu `danger` như các số âm khác của back-office — không phải lỗi. */
 export function signedClass(value: number | null | undefined): string | undefined {
   return value != null && value < 0 ? "text-danger" : undefined;

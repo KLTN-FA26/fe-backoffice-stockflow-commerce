@@ -3,6 +3,8 @@
  * TT 91/2026/TT-BTC: "hoá đơn nháp", "phát hành", "điều chỉnh", "thay thế", "thông báo sai sót".
  */
 
+import { EINVOICE_SYSTEM_REJECTION_CODES } from "./einvoice";
+
 import type {
   AdjustmentDirection,
   CorrectionBasisRead,
@@ -282,6 +284,13 @@ export const EINVOICE_LABELS = {
     REFUSED_BY_TAX_AUTHORITY: "Cơ quan thuế từ chối",
   } satisfies Record<EInvoiceSystemRejectionCode, string>,
 } as const;
+
+/** Vì sao hoá đơn bị từ chối: mã hệ thống tự ghi có câu riêng; mã của nhà cung cấp hiện nguyên văn sau tên bên từ chối. */
+export function rejectionLabel(code: string | null | undefined): string {
+  const system = EINVOICE_SYSTEM_REJECTION_CODES.find((value) => value === code);
+  if (system) return EINVOICE_LABELS.rejections[system];
+  return `Nhà cung cấp từ chối${code ? ` (${code})` : ""}`;
+}
 
 /** Nhãn "Lập trễ N ngày" (WF-05 Q-1 / Q-10); không biết ngày giao → "Lập trễ". */
 export function lateIssueLabel(days: number | null): string {

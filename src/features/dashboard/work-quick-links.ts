@@ -1,26 +1,10 @@
-/**
- * Dòng "Mở nhanh" dưới lưới việc (và trong trạng thái "đã xử lý hết"): 3–5 danh sách thường dùng của mỗi bộ; link ẩn
- * khi người xem thiếu quyền trang đích, nên mỗi vai trò thường thấy 3–4.
- */
-import { ADMIN_ROUTES, CHAT_PERMISSIONS, ORDER_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
-import {
-  BANK_TRANSACTION_PERMISSIONS,
-  BANK_TRANSACTION_ROUTES,
-} from "@/constants/bank-transaction";
-import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
+/** Dòng "Mở nhanh" dưới lưới việc: vài danh sách thường dùng; link ẩn khi người xem thiếu quyền trang đích. */
+import { ADMIN_ROUTES } from "@/constants";
 import { WORK_QUEUE_LABELS } from "@/constants/dashboard";
-import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
-import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import {
-  PRICING_REQUEST_PERMISSIONS,
-  CUSTOMER_PERMISSIONS,
   GOODS_RECEIPT_PERMISSIONS,
-  MARGIN_REPORT_PERMISSIONS,
-  PAYMENT_REFUND_PERMISSIONS,
   PLATE_SET_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
-  PRODUCTION_SCHEDULE_PERMISSIONS,
-  SALES_CONTRACT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
 } from "@/constants/permissions";
 
@@ -41,49 +25,21 @@ export interface WorkQuickLink {
 
 const L = WORK_QUEUE_LABELS.quickLinks;
 
-const link = (
-  key: keyof typeof L,
-  href: string,
-  ...permissions: readonly PermissionCode[]
-): WorkQuickLink => ({ key, label: L[key], href, permissions });
-
 /** Danh sách có cổng VIEW_PAGE: link cần cả mở trang lẫn đọc. */
 const page = (
   key: keyof typeof L,
   href: string,
   codes: { viewPage: PermissionCode; read: PermissionCode },
-) => link(key, href, codes.viewPage, codes.read);
+): WorkQuickLink => ({ key, label: L[key], href, permissions: [codes.viewPage, codes.read] });
 
-const QUOTES = page("quotes", ADMIN_ROUTES.quotes.list, QUOTE_PERMISSIONS);
-const CHAT = page("chat", ADMIN_ROUTES.chat.list, CHAT_PERMISSIONS);
-const INSTALLMENTS = page(
-  "installments",
-  PAYMENT_ROUTES.installments.list,
-  PAYMENT_INSTALLMENT_PERMISSIONS,
-);
-
+/**
+ * Three to five lists for warehouse and production, whose menu is a drill-down. Sales, the sales manager and accounting
+ * have a flat menu beside the page with every one of their lists, so a second row of links would only repeat it.
+ */
 export const WORK_QUICK_LINKS: Record<WorkHomeProfile, readonly WorkQuickLink[]> = {
-  sales: [
-    QUOTES,
-    // Hợp đồng không có VIEW_PAGE ở BE — trang mở bằng READ
-    link("contracts", CONTRACT_ESIGN_PATHS.route, SALES_CONTRACT_PERMISSIONS.read),
-    page("orders", ADMIN_ROUTES.orders.list, ORDER_PERMISSIONS),
-    CHAT,
-  ],
-  "sales-lead": [
-    QUOTES,
-    page("customers", ADMIN_ROUTES.customers.list, CUSTOMER_PERMISSIONS),
-    CHAT,
-    page("orderProgress", ADMIN_ROUTES.orderProgress, PRODUCTION_SCHEDULE_PERMISSIONS),
-    page("marginReport", ADMIN_ROUTES.reports.margins, MARGIN_REPORT_PERMISSIONS),
-  ],
-  finance: [
-    INSTALLMENTS,
-    page("bankTransactions", BANK_TRANSACTION_ROUTES.list, BANK_TRANSACTION_PERMISSIONS),
-    page("einvoices", EINVOICE_ROUTES.list, EINVOICE_PERMISSIONS),
-    page("refunds", PAYMENT_ROUTES.refunds.list, PAYMENT_REFUND_PERMISSIONS),
-    page("pricingRequests", ADMIN_ROUTES.pricingRequests.list, PRICING_REQUEST_PERMISSIONS),
-  ],
+  sales: [],
+  "sales-lead": [],
+  finance: [],
   operations: [
     page("receipts", ADMIN_ROUTES.receipts.list, GOODS_RECEIPT_PERMISSIONS),
     page("shipments", ADMIN_ROUTES.shipments.list, SHIPMENT_PERMISSIONS),

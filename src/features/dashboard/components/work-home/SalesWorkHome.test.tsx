@@ -1,6 +1,6 @@
 /**
  * Trang việc của Sale đọc thêm `GET /sales/work-home` (HOP-DONG-API-A §3): tuổi của mục chờ lâu nhất trên hàng, hàng
- * "Báo giá chưa trả lời" (quá mốc nhắc → kiểu quá hạn), khối "Yêu cầu xin giá đang chờ" (dòng, rỗng, lỗi + thử lại).
+ * "Báo giá chưa trả lời" (số quá mốc nhắc là việc của Sale), khối "Yêu cầu xin giá đang chờ" (dòng, rỗng, lỗi + thử lại).
  */
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
 import { PRICING_WAITS_LABELS } from "@/constants/labels-sales-work-home";
 
 import { dashboardPermissions, renderDashboard, signInDashboardActor } from "../../test-support";
@@ -128,10 +129,10 @@ const rowLink = (label: string) => screen.findByRole("link", { name: new RegExp(
 describe("thời gian chờ trên hàng việc (selector)", () => {
   it("tuổi theo `asOf` của BE; hàng trống không có tuổi; chỉ hàng báo giá chưa trả lời có hạn", () => {
     const ages = workRowAges(HOME);
-    expect(ages["quote-changes-requested"]).toEqual({ text: "3 ngày", overdue: false });
-    expect(ages["contract-awaiting-customer"]).toEqual({ text: "5 giờ", overdue: false });
+    expect(ages["quote-changes-requested"]).toEqual({ text: "3 ngày", late: 0 });
+    expect(ages["contract-awaiting-customer"]).toEqual({ text: "5 giờ", late: 0 });
     expect(ages["quote-accepted"]).toBeUndefined();
-    expect(ages["quote-unanswered"]).toEqual({ text: "6 ngày", overdue: true, deadlineDays: 3 });
+    expect(ages["quote-unanswered"]).toEqual({ text: "6 ngày", late: 2, deadlineDays: 3 });
   });
 
   it("chưa quá mốc nhắc → không tô quá hạn", () => {
@@ -143,7 +144,7 @@ describe("thời gian chờ trên hàng việc (selector)", () => {
         pastFollowUp: 0,
       },
     });
-    expect(ages["quote-unanswered"]).toMatchObject({ text: "1 ngày", overdue: false });
+    expect(ages["quote-unanswered"]).toMatchObject({ text: "1 ngày", late: 0 });
   });
 });
 
@@ -162,15 +163,49 @@ describe("trang việc của Sale", () => {
     expect(chat).not.toHaveAccessibleName(/chờ lâu nhất/);
   });
 
-  it("'Báo giá chưa trả lời': link danh sách SENT của khách mình; quá mốc nhắc → quá hạn + tuổi", async () => {
+  it("'Báo giá chưa trả lời': link danh sách SENT của khách mình; nói mấy báo giá đã quá mốc nhắc + tuổi", async () => {
     server.use(dashboardPermissions(codesOf("sales")));
-    serve(HOME);
+    serve(HOME, 4);
     renderDashboard(<WorkHome profile="sales" />);
     const unanswered = await rowLink("Báo giá chưa trả lời");
     expect(unanswered).toHaveAttribute("href", "/admin/quotes?status=SENT&responsibleToMe=true");
     await waitFor(() => expect(within(unanswered).getByText("6 ngày")).toBeInTheDocument());
-    expect(within(unanswered).getByText("quá hạn")).toBeInTheDocument();
-    expect(unanswered).toHaveAccessibleName(/quá hạn, chờ lâu nhất 6 ngày/);
+    expect(within(unanswered).getByText("2 quá hạn")).toBeInTheDocument();
+    expect(unanswered).toHaveAccessibleName(/, 4, 2 quá hạn, chờ lâu nhất 6 ngày/);
+  });
+
+  it("dòng đầu trang và thẻ cộng cùng một số: báo giá quá mốc nhắc là việc của Sale, không còn là 'chờ người khác'", async () => {
+    server.use(dashboardPermissions(["sales-quotes:READ"]));
+    serve(HOME, 4);
+    renderDashboard(<WorkHome profile="sales" />);
+    // Ba hàng của Sale × 4, cộng 2 trong 4 báo giá chưa trả lời đã quá mốc nhắc
+    expect(await screen.findByText("14 việc")).toBeInTheDocument();
+    expect(screen.getByText("2 quá hạn", { selector: "span:not([aria-hidden])" })).toHaveClass(
+      "text-danger",
+    );
+    expect(screen.getByText("2 đang chờ người khác")).toBeInTheDocument();
+    const quotes = screen.getByRole("region", { name: L.areas.quotes });
+    expect(within(quotes).getByText(L.areaTotal("14"))).toBeInTheDocument();
+  });
+
+  it("chưa biết bao nhiêu báo giá quá mốc nhắc thì nói đang đếm, không đưa một tổng rồi đổi", async () => {
+    server.use(dashboardPermissions(["sales-quotes:READ"]));
+    serve(HOME, 4);
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.get(/\/api\/backend\/sales\/work-home/, async () => {
+        await held;
+        return ok(HOME);
+      }),
+    );
+    renderDashboard(<WorkHome profile="sales" />);
+    await screen.findByRole("link", { name: /^Báo giá khách đã chấp nhận.*, 4/ });
+    expect(screen.getByText(L.summary.counting)).toBeInTheDocument();
+    answer();
+    expect(await screen.findByText("14 việc")).toBeInTheDocument();
   });
 
   it("work-home lỗi: hàng vẫn đủ số, không tuổi; khối yêu cầu báo lỗi và thử lại được", async () => {
