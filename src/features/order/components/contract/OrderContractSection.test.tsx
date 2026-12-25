@@ -694,9 +694,11 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     renderOrderScreen(
       <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Tải phụ lục hợp đồng" }));
+    await userEvent.click(await contractAction("Tải phụ lục hợp đồng"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Chưa có phụ lục/);
-    expect(screen.queryByRole("button", { name: "Tải biên bản thanh lý" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tải biên bản thanh lý", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("appendixAvailable=false (chưa dời lịch giao) → không có nút phụ lục", async () => {
@@ -710,7 +712,9 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     );
     const parties = await screen.findByRole("region", { name: "Các bên" });
     expect(within(parties).getByText("Bên mua")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tải phụ lục hợp đồng" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tải phụ lục hợp đồng", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("đơn đã kết thúc: có biên bản thanh lý; BE từ chối NOT_SETTLED → câu tiếng Việt có số tiền", async () => {
@@ -735,7 +739,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     renderOrderScreen(
       <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Tải biên bản thanh lý" }));
+    await userEvent.click(await contractAction("Tải biên bản thanh lý"));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/khách còn phải thanh toán 75\.600\.000/);
     expect(alert).toHaveTextContent(/“Còn lại” bằng 0/);
@@ -749,7 +753,9 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
       <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
     await waitFor(() => expect(screen.queryByText(/loading/)).not.toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Tải phụ lục hợp đồng" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tải phụ lục hợp đồng", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 });
 

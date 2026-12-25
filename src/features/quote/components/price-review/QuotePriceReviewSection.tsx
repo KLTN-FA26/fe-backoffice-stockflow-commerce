@@ -2,6 +2,7 @@
 
 import { QUOTE_PRICE_APPROVAL_PERMISSIONS, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { useCan } from "@/lib/auth/components/Can";
+import { displayTotals } from "@/features/quote/selectors";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
 
@@ -9,6 +10,7 @@ import { PriceCheckTable } from "./PriceCheckTable";
 import { PriceReviewFacts } from "./PriceReviewFacts";
 import { PriceReviewMarginsBlock } from "./PriceReviewMarginsBlock";
 import { priceReviewView } from "./price-review-view";
+import { useDecidesPrice } from "./usePriceDecision";
 
 import type { QuoteCustomerHistorySlot } from "@/features/quote/assistant-slot";
 import type { Quote } from "@/features/quote/types";
@@ -33,6 +35,7 @@ export function QuotePriceReviewSection({
   customerHistorySlot?: QuoteCustomerHistorySlot;
 }) {
   const canReadMargins = useCan(QUOTE_PRICE_APPROVAL_PERMISSIONS.approve);
+  const decides = useDecidesPrice(quote);
   const view = priceReviewView(quote);
   if (!view) return null;
   const flagged = view.lines.filter((line) => line.needsApproval).length;
@@ -44,7 +47,12 @@ export function QuotePriceReviewSection({
   const section = (
     <DetailPanel title={title}>
       <div className="space-y-3">
-        {view.review && <PriceReviewFacts review={view.review} />}
+        {view.review && (
+          <PriceReviewFacts
+            review={view.review}
+            total={decides ? displayTotals(quote)?.total : null}
+          />
+        )}
         {view.willNeedApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
         {view.approved ? (
           <p className="text-positive-ink text-sm font-medium">{L.outcome.APPROVED}</p>

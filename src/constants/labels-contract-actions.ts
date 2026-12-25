@@ -14,7 +14,9 @@ export const CONTRACT_ACTION_LABELS = {
   cancelReason: "Lý do huỷ",
   sign: "Ghi nhận đã ký",
   edit: "Sửa",
-  /** Tên của nút mũi tên cạnh nút chính (hợp đồng nháp). */
+  downloadSent: "Tải hợp đồng đã gửi",
+  downloadSigned: "Tải bản đã ký",
+  /** Tên của nút mũi tên cạnh nút chính. */
   more: "Thao tác khác với hợp đồng",
 } as const;
 export const CONTRACT_CANCEL_REASON_MAX = 500;

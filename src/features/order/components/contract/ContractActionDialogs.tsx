@@ -22,6 +22,7 @@ import {
 } from "../../sales-contract-mutations";
 import { creditWarningText } from "../../sales-contract-rules";
 import { BatchPlanSendNotice } from "./BatchPlanNotice";
+import { ContractDecisionFacts } from "./ContractDecisionFacts";
 import { ContractSendError } from "./ContractSendError";
 import { SignContractDialog } from "./SignContractDialog";
 
@@ -111,6 +112,7 @@ export function ContractActionDialogs({
           )
         }
       >
+        <ContractDecisionFacts contract={contract} />
         {/* E-BO5: the quote planned another number of batches — said here, never blocking the send. */}
         {batchPlan && <BatchPlanSendNotice mismatch={batchPlan} />}
       </ConfirmDialog>

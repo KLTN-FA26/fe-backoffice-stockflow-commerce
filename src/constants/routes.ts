@@ -190,6 +190,8 @@ export const ADMIN_ROUTES = {
    */
   costSheets: {
     list: `${ADMIN_BASE}/cost-sheets`,
+    /** The list filtered by a SKU (`useCostSheetFilters` reads `?sku=`). */
+    ofSku: (sku: string) => `${ADMIN_BASE}/cost-sheets?sku=${encodeURIComponent(sku)}`,
     detail: (id: string) => `${ADMIN_BASE}/cost-sheets/${encodeURIComponent(id)}`,
   },
   /**

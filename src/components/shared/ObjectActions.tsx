@@ -37,6 +37,7 @@ export function ObjectActions({
   split = false,
   fullWidth = false,
   quiet = false,
+  busy = false,
   children,
 }: {
   /** Nút chính (thường là một `ActionTrigger`, hoặc component thao tác dùng nó). */
@@ -56,9 +57,13 @@ export function ObjectActions({
   fullWidth?: boolean;
   /** Nút viền thay nút nền đậm — nhóm thao tác phụ của trang đã có nút chính ở chỗ khác (mỗi trang một nút nền đậm). */
   quiet?: boolean;
+  /** Một mục của menu đang chạy (tải PDF…): menu đã đóng, nên nút mở nó quay vòng thay cho mục đó. */
+  busy?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const joined = split && !!primary && hasMenu;
+  const MenuIcon = busy ? LoaderCircle : joined ? ChevronDown : MoreHorizontal;
+  const menuIconClass = cn("size-4", busy && "animate-spin");
   return (
     <div
       className={cn(
@@ -81,9 +86,10 @@ export function ObjectActions({
                 variant={quiet ? "outline" : "default"}
                 size="icon-sm"
                 aria-label={menuLabel}
+                aria-busy={busy || undefined}
                 className="h-(--action-h) w-8 shrink-0 rounded-l-none rounded-r-(--action-radius)"
               >
-                <ChevronDown className="size-4" aria-hidden />
+                <MenuIcon className={menuIconClass} aria-hidden />
               </Button>
             ) : (
               <Button
@@ -91,9 +97,10 @@ export function ObjectActions({
                 variant="outline"
                 size="icon-sm"
                 aria-label={menuLabel}
+                aria-busy={busy || undefined}
                 className="size-(--action-h) rounded-(--action-radius)"
               >
-                <MoreHorizontal className="size-4" aria-hidden />
+                <MenuIcon className={menuIconClass} aria-hidden />
               </Button>
             )}
           </PopoverPrimitive.Trigger>

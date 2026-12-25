@@ -1,41 +1,44 @@
 "use client";
 
-import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
+import { NEXT_IN_QUEUE_LABELS } from "@/constants/labels-next-in-queue";
 
-import { ADMIN_ROUTES, QUOTE_PERMISSIONS, QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
-import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
-import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
-import { Notice } from "@/components/shared/Notice";
-import { Button } from "@/components/ui/button";
+
+import { NextInQueue } from "@/components/backoffice/NextInQueue";
+import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
+
+import { EditQuoteLink } from "../detail/strip-parts";
+import { useNextPriceReview } from "./usePriceDecision";
 
 import type { ReactNode } from "react";
 import type { Quote } from "@/features/quote/types";
 
 const N = QUOTE_PRICE_REVIEW_LABELS.notice;
 
-function Line({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return (
-    <span className="flex w-full flex-wrap items-center justify-between gap-2">
-      <span className="min-w-0">{children}</span>
-      {action}
-    </span>
-  );
-}
-
 /**
  * The latest price review of this revision (14 BR-10, B2.3), as Sales read it on the quote's strip:
- * - waiting: nothing here — the header says so and "Giá gửi duyệt" (`PriceReviewFacts`) has who, when and the deadline;
+ * - waiting: nothing here — the header and the lifecycle say so, and "Giá gửi duyệt" (`PriceReviewFacts`) has who, when
+ *   and the deadline;
  * - approved: who, when, and the manager's note only when they chose to show it to Sales (the BE leaves `note` null
- *   otherwise) — the approval sent the quote to the customer, nothing is left for Sales to do here;
+ *   otherwise) — the approval sent the quote to the customer, so the way on is the chat (`action`);
  * - rejected: who, when, why — the draft is Sales' again: edit and send again (a new review), "Sửa báo giá";
  * - withdrawn: when — the same way back.
+ * `decidedHere`: the manager has just answered on this page, so the strip also opens the next quote waiting for them.
  * A review of an earlier revision is not shown (the new revision is measured afresh).
  */
-export function PriceReviewNotice({ quote }: { quote: Quote }) {
-  const canEdit = useCan(QUOTE_PERMISSIONS.update);
+export function PriceReviewNotice({
+  quote,
+  action,
+  decidedHere = false,
+}: {
+  quote: Quote;
+  action?: ReactNode;
+  decidedHere?: boolean;
+}) {
   const review = quote.priceReview;
+  const answered = review?.outcome === "APPROVED" || review?.outcome === "REJECTED";
+  const next = useNextPriceReview(quote.id, decidedHere && answered);
   if (!review || review.revision !== quote.revision) return null;
   const decidedBy = review.decidedByName ?? N.someone;
   const decidedAt = review.decidedAt ? formatDateTime(review.decidedAt) : "—";
@@ -45,47 +48,40 @@ export function PriceReviewNotice({ quote }: { quote: Quote }) {
       <span className="whitespace-pre-line">{review.note}</span>
     </span>
   ) : null;
-  // UI-only, Backend phải re-check: the draft is editable again once its review closed (BE QUOTE_PRICE_REVIEW_PENDING).
-  const editLink = quote.status === "DRAFT" && !quote.priceReviewPending && canEdit && (
-    <Button
-      asChild
-      size="sm"
-      variant="outline"
-      className={`${DETAIL_ACTION_CLASS.outline} w-auto shrink-0 gap-1.5`}
-    >
-      <Link href={ADMIN_ROUTES.quotes.edit(quote.id)}>
-        <Pencil className="size-3.5" aria-hidden="true" /> {N.editQuote}
-      </Link>
-    </Button>
+  const actions = (
+    <NoticeStripActions>
+      {/* UI-only, Backend phải re-check: the draft is editable again once its review closed (BE
+          QUOTE_PRICE_REVIEW_PENDING). */}
+      {quote.status === "DRAFT" && !quote.priceReviewPending && (
+        <EditQuoteLink quoteId={quote.id} />
+      )}
+      {action}
+      <NextInQueue next={next} emptyLabel={NEXT_IN_QUEUE_LABELS.priceReviewEmpty} />
+    </NoticeStripActions>
   );
   switch (review.outcome) {
     case "PENDING":
-      // The header's status says "Chờ duyệt giá"; who sent it, when and the deadline are in "Giá gửi duyệt" below.
       return null;
     case "APPROVED":
       return (
-        <Notice tone="positive">
+        <NoticeStrip tone="positive" action={actions}>
           {N.approved(decidedBy, decidedAt)}
           {note}
-        </Notice>
+        </NoticeStrip>
       );
     case "REJECTED":
       return (
-        <Notice tone="danger">
-          <Line action={editLink}>
-            {N.rejected(decidedBy, decidedAt)}
-            {note}
-          </Line>
-        </Notice>
+        <NoticeStrip tone="danger" action={actions}>
+          {N.rejected(decidedBy, decidedAt)}
+          {note}
+        </NoticeStrip>
       );
     case "WITHDRAWN":
       return (
-        <Notice tone="info">
-          <Line action={editLink}>
-            {N.withdrawn(decidedAt)}
-            {note}
-          </Line>
-        </Notice>
+        <NoticeStrip tone="info" action={actions}>
+          {N.withdrawn(decidedAt)}
+          {note}
+        </NoticeStrip>
       );
   }
 }

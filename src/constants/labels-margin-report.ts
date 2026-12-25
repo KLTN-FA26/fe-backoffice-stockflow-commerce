@@ -44,7 +44,8 @@ export const MARGIN_REPORT_LABELS = {
     marginOnCost: "% trên vốn",
     rows: "Số dòng",
     lines: (n: string) => `${n} dòng hàng`,
-    onCost: "trên vốn",
+    /** "Cộng" is on the cost, "Biên" on the price: the words of the cost sheet and the price review (QL-12). */
+    onCost: (percent: string, loss: boolean) => `${loss ? "Lỗ" : "Cộng"} ${percent} trên vốn`,
     plateCost: "Khuôn công ty chịu",
     byZone: "Theo vùng giá",
     bySales: "Theo Sale",

@@ -36,7 +36,7 @@ function moneyTile(amount: number) {
 function marginDelta(percent: number | null | undefined) {
   if (percent == null) return {};
   return {
-    delta: `${percentText(percent)} ${S.onCost}`,
+    delta: S.onCost(percentText(Math.abs(percent)), percent < 0),
     deltaDirection: percent < 0 ? ("down" as const) : ("up" as const),
   };
 }

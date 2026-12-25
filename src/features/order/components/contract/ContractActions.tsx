@@ -1,33 +1,50 @@
 "use client";
 
-import { Signature, XCircle } from "lucide-react";
+import { useState } from "react";
 
+import { CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
 import { CONTRACT_ACTION_LABELS as L } from "@/constants/labels-contract-actions";
 import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 
 import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 
+import { ObjectActions } from "@/components/shared/ObjectActions";
 import { toast } from "@/components/shared/Toast";
-import { Button } from "@/components/ui/button";
 
+import { contractEsignActions } from "../../sales-contract-esign-rules";
 import { contractErrorMessage } from "../../sales-contract-mutations";
-import { ContractActionDialogs } from "./ContractActionDialogs";
-import { ContractDownloads } from "./ContractDownloads";
-import { ContractDraftActions } from "./ContractDraftActions";
 
+import { contractActionTrigger } from "./contract-action-triggers";
+import { mainContractAction } from "./contract-main-action";
+import { ContractActionDialogs } from "./ContractActionDialogs";
+import { ContractEsignDialog } from "./ContractEsignDialog";
+import { useContractFiles } from "./useContractFiles";
+
+import type { PermissionCode } from "@/lib/auth/me-permissions";
+import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
+import type { ContractEsignAction } from "../../sales-contract-esign-api";
 import type { ContractAction } from "../../sales-contract-rules";
 import type { SalesContract } from "../../sales-contract-schemas";
-import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
+import type { ContractHeaderAction } from "./contract-main-action";
 import type { ContractFieldError } from "./useContractEditor";
 
 export type ContractDialog = "send" | "sign" | "cancel" | null;
 
+/** The arrow's list, in this order: the work, the papers, then taking something back (red, last). */
+const MENU_ORDER: readonly ContractHeaderAction[] = [
+  ...(["approve", "companySign", "review", "send", "sign", "edit", "extend", "upload"] as const),
+  ...(["preview", "signingCopy", "document", "signed", "original"] as const),
+  ...(["appendix", "liquidation", "withdraw", "reject", "cancel"] as const),
+];
+
 /**
- * Nút hợp đồng theo trạng thái (`allowedContractActions`) + tải PDF / bản đã gửi / bản đã ký. Hợp đồng nháp đang soạn (có
- * "send", và chỉ khi đó mới có "edit"): một nút chính kèm mũi tên — `ContractDraftActions`.
+ * Every action of a contract in one button and its arrow (backoffice-erp-ui mục 24), whatever its state: by the lifecycle
+ * (`allowedContractActions`), the terms review and the e-signing (`contractEsignActions`), and its papers. Which one
+ * stands in front: `mainContractAction`. Why it cannot be sent yet is the section's strip to say, not a line under here.
  */
 export function ContractActions({
   contract,
+  can,
   actions,
   onEdit,
   onSigned,
@@ -40,6 +57,7 @@ export function ContractActions({
   onSendFieldErrors,
 }: {
   contract: SalesContract;
+  can: (code: PermissionCode) => boolean;
   actions: readonly ContractAction[];
   onEdit: () => void;
   onSigned: () => void;
@@ -57,60 +75,59 @@ export function ContractActions({
   /** Gửi bị từ chối kèm lỗi gắn ô → mở form soạn và chỉ vào ô. */
   onSendFieldErrors?: (errors: readonly ContractFieldError[]) => void;
 }) {
-  amendmentBlocked = amendmentBlocked ?? (contract.mergeAskPending ? F.mergePending() : null);
-  const ownerBlocked = owner?.blockedReason ?? null;
-  const onError = (error: unknown) => {
-    toast.error(contractErrorMessage(error, owner?.ownerName));
-    if (isSalesOwnerError(error)) owner?.refresh();
+  const [esignDialog, setEsignDialog] = useState<ContractEsignAction | null>(null);
+  // The BE has no such endpoint for this contract or this viewer: the action goes, the contract stays as it is
+  const [unavailable, setUnavailable] = useState<readonly ContractEsignAction[]>([]);
+  const esign = contractEsignActions(contract, can).filter(
+    (action) => !unavailable.includes(action),
+  );
+  const papersOf = useContractFiles({
+    contract,
+    canPreview: actions.includes("preview"),
+    forSigning: esign.includes("companySign"),
+    papers,
+    onError: (error) => {
+      toast.error(contractErrorMessage(error, owner?.ownerName));
+      if (isSalesOwnerError(error)) owner?.refresh();
+    },
+  });
+  const offered = MENU_ORDER.filter(
+    (action) =>
+      (actions as readonly string[]).includes(action) ||
+      (esign as readonly string[]).includes(action) ||
+      papersOf.files.some((file) => file.key === action),
+  );
+  const main = mainContractAction(offered, contract);
+  const context = {
+    files: papersOf.files,
+    filesBusy: papersOf.busy,
+    ownerBlocked: owner?.blockedReason ?? null,
+    amendmentBlocked,
+    signBlocked: amendmentBlocked ?? (contract.mergeAskPending ? F.mergePending() : null),
+    sendBlockedCount,
+    onEdit,
+    openDialog: setDialog,
+    openEsign: setEsignDialog,
   };
+  const others = offered.filter((action) => action !== main?.action);
 
   return (
-    // Lý do chưa gửi được nằm ở dải thông báo của khối (`ContractNotice`, GIAO-DIEN §3.2), không dưới nút.
-    <div className="min-w-0">
-      {actions.includes("send") ? (
-        <ContractDraftActions
-          contract={contract}
-          actions={actions}
-          ownerBlocked={ownerBlocked}
-          sendBlockedCount={sendBlockedCount}
-          onEdit={onEdit}
-          onSend={() => setDialog("send")}
-          onCancel={() => setDialog("cancel")}
-          onError={onError}
-        />
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          {actions.includes("sign") && (
-            <Button
-              size="sm"
-              disabled={!!amendmentBlocked}
-              title={amendmentBlocked ?? undefined}
-              aria-describedby={amendmentBlocked ? "contract-send-blocked" : undefined}
-              onClick={() => setDialog("sign")}
-            >
-              <Signature className="size-3.5" /> {L.sign}
-            </Button>
-          )}
-          <ContractDownloads
-            contract={contract}
-            canPreview={actions.includes("preview")}
-            onError={onError}
-            papers={papers}
-          />
-          {actions.includes("cancel") && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-danger hover:text-danger border-border-default ml-auto border-l pl-3"
-              disabled={!!ownerBlocked}
-              title={ownerBlocked ?? undefined}
-              onClick={() => setDialog("cancel")}
-            >
-              <XCircle className="size-3.5" /> {L.cancel}
-            </Button>
-          )}
-        </div>
-      )}
+    <div className="flex min-w-0 flex-col items-end gap-1">
+      <ObjectActions
+        split
+        quiet={main?.quiet}
+        busy={papersOf.busy}
+        menuLabel={L.more}
+        hasMenu={others.length > 0}
+        primary={main && contractActionTrigger(main.action, context)}
+      >
+        {others.map((action) => contractActionTrigger(action, context))}
+      </ObjectActions>
+      {papersOf.errors.map((error) => (
+        <p key={error} role="alert" className="text-danger max-w-[28rem] text-right text-xs">
+          {error}
+        </p>
+      ))}
       <ContractActionDialogs
         contract={contract}
         dialog={dialog}
@@ -119,6 +136,19 @@ export function ContractActions({
         owner={owner}
         onSendFieldErrors={onSendFieldErrors}
       />
+      {esignDialog && (
+        <ContractEsignDialog
+          key={esignDialog}
+          action={esignDialog}
+          contract={contract}
+          onClose={() => setEsignDialog(null)}
+          onUnavailable={() => {
+            setUnavailable((gone) => [...gone, esignDialog]);
+            setEsignDialog(null);
+            toast.warning(CONTRACT_ESIGN_LABELS.unavailable);
+          }}
+        />
+      )}
     </div>
   );
 }

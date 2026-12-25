@@ -75,7 +75,7 @@ describe("Báo cáo biên — màn", () => {
     const negative = within(zones).getByText(/-20\.000/);
     expect(negative).toHaveClass("text-danger");
     expect(within(zones).getByText("-10%")).toHaveClass("text-danger");
-    expect(screen.getByText("5,56% trên vốn")).toBeInTheDocument();
+    expect(screen.getByText("Cộng 5,56% trên vốn")).toBeInTheDocument();
     const byType = screen.getByRole("region", { name: L.summary.byType });
     expect(within(byType).getByText(L.summary.noType)).toBeInTheDocument();
     expect(params(api.get, "/reports/margins/summary")[0]).toMatchObject({

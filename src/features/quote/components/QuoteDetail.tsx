@@ -28,6 +28,7 @@ import { QuoteOverviewPanel } from "./detail/QuoteOverviewPanel";
 import { QuoteRebaseNotice } from "./detail/QuoteRebaseNotice";
 import { QuoteStatusStrip } from "./detail/QuoteStatusStrip";
 import { QuotePriceReviewSection } from "./price-review/QuotePriceReviewSection";
+import { useDecidesPrice } from "./price-review/usePriceDecision";
 
 import type { QuoteDetailProps } from "../assistant-slot";
 
@@ -36,6 +37,7 @@ const QUOTE_HISTORY_TITLE = "Lịch sử";
 function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDetailProps) {
   const canRead = useCan(QUOTE_PERMISSIONS.read);
   const query = useQuote(id, { enabled: canRead });
+  const decidesPrice = useDecidesPrice(query.data);
   useBreadcrumbLabel(id, query.data?.quoteNumber);
   const back = { href: ADMIN_ROUTES.quotes.list };
   if (!canRead) return <LoadErrorState error={null} kind="no-read" copy={QUOTE_COPY} back={back} />;
@@ -52,11 +54,15 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
   const quote = query.data;
   // Đang chờ duyệt giá thì "Chờ duyệt giá" là trạng thái duy nhất ở đầu trang (báo giá vẫn là Nháp ở BE)
   const waitingPrice = quote.status === "DRAFT" && quote.priceReviewPending;
+  const priceReview = (
+    <QuotePriceReviewSection quote={quote} customerHistorySlot={customerHistorySlot} />
+  );
 
   return (
     // Object page ERP (backoffice-erp-ui B10, GIAO-DIEN §2.2): header (số báo giá, trạng thái, dữ kiện chính, một nút
     // chính) → MỘT dải thông báo có lối đi tiếp → khung hồ sơ → dòng báo giá, kiểm giá (khi có dòng cần duyệt), phí & tổng,
-    // giá trị dự kiến theo đợt hiện thẳng → lịch sử. Không còn phần vận chuyển (chủ dự án 18/12/2026).
+    // giá trị dự kiến theo đợt hiện thẳng → lịch sử. Không còn phần vận chuyển (chủ dự án 18/12/2026). Người đang phải
+    // duyệt giá thì đọc giá gửi duyệt trước tiên, ngay dưới nút Duyệt; ai khác và lúc khác giữ thứ tự trên.
     <div className="surface-soft surface-compact content-max">
       <ObjectHeader
         name={
@@ -79,16 +85,17 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
         actions={<QuoteHeaderActions quote={quote} />}
       />
       <div className="mb-5 space-y-2 empty:hidden">
-        <QuoteStatusStrip quote={quote} />
+        <QuoteStatusStrip key={quote.id} quote={quote} />
         <QuoteRebaseNotice quote={quote} />
         {/* Flow audit 2026-12-03 §4.4: yêu cầu gộp của khách đang chờ — một dải cho mỗi yêu cầu. */}
         <MergeAskNotices quote={quote} />
       </div>
+      {decidesPrice && <div className="mb-5 space-y-5">{priceReview}</div>}
       <QuoteOverviewPanel quote={quote} />
       <div className="mb-6 space-y-5">
         <SupplementPanel quote={quote} />
         <QuoteLinesTable quote={quote} />
-        <QuotePriceReviewSection quote={quote} customerHistorySlot={customerHistorySlot} />
+        {!decidesPrice && priceReview}
         {/* Kế hoạch v2 FE-4a: "Soát giá (trợ lý)" dưới phần kiểm giá cũ; không truyền khe → không vẽ gì */}
         {assistantSlot?.({
           quoteId: quote.id,

@@ -55,14 +55,11 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   },
   notice: {
     willNeedApproval: "Gửi sẽ chờ Quản lý kinh doanh duyệt giá trước khi tới khách.",
-    pending: (by: string, at: string) => `Chờ duyệt giá · ${by} gửi ${at}`,
     approved: (by: string, at: string) => `Giá đã được ${by} duyệt lúc ${at}.`,
     rejected: (by: string, at: string) => `Giá bị ${by} từ chối lúc ${at}.`,
     withdrawn: (at: string) => `Yêu cầu duyệt giá đã được rút lại lúc ${at}.`,
     reason: "Lý do:",
     note: "Ghi chú:",
-    /** Hạn trả lời của lượt đang chờ (BE `PriceReview.dueAt`, policy `priceReviewDueHours`). */
-    due: (at: string) => `Hạn ${at}`,
     overdue: "Quá hạn",
     editQuote: "Sửa báo giá",
     self: "Bạn là người gửi duyệt báo giá này — người khác duyệt hoặc từ chối giá.",
@@ -86,8 +83,15 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     confirm: "Rút lại",
   },
   approveDialog: {
-    title: "Duyệt giá báo giá?",
+    title: (quoteNumber: string) => `Duyệt giá ${quoteNumber}?`,
     description: "Báo giá được gửi cho khách ngay sau khi duyệt.",
+    /** The prices being let through, each with what it is measured against. */
+    flagged: "Giá dưới sàn",
+    fromCartons: (cartons: number) => `Từ ${cartons} thùng`,
+    perPiece: (price: string) => `${price}/cái`,
+    floor: (price: string) => `Sàn ${price}`,
+    margin: (percent: string) => `biên ${percent}`,
+    plateCost: (cost: string) => `Chi phí khuôn ${cost}`,
     noteLabel: "Ghi chú",
     /** BR-Q15: dưới giá vốn thì ghi chú là lý do, bắt buộc (BE 400 QUOTE_BELOW_COST_REASON_REQUIRED). */
     belowCostNoteLabel: "Lý do duyệt dưới giá vốn",
@@ -98,7 +102,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     confirm: "Duyệt giá",
   },
   rejectDialog: {
-    title: "Từ chối giá báo giá?",
+    title: (quoteNumber: string) => `Từ chối giá ${quoteNumber}?`,
     description: "Báo giá trở về nháp để Sale sửa giá rồi gửi lại.",
     reasonLabel: "Lý do từ chối",
     reasonRequired: "Nhập lý do từ chối giá",
@@ -115,8 +119,6 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     /** A priced draft whose send waits for the Sales Manager (`priceCheck.needsApproval`): the button is "Gửi duyệt giá". */
     needsApproval: "Cần duyệt giá",
     pending: "Chờ Quản lý kinh doanh duyệt giá. Cần sửa thì Rút lại.",
-    pendingApprover:
-      "Báo giá chờ bạn duyệt giá — xem bảng kiểm tra giá rồi Duyệt giá hoặc Từ chối.",
   },
   /** Ai gửi duyệt, lúc nào, hạn (BE `PriceReview`). */
   facts: {
@@ -124,6 +126,9 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     submittedBy: "Người gửi",
     submittedAt: "Gửi lúc",
     dueAt: "Hạn duyệt",
+    /** What approving sends to the customer (the quote's own total, with tax). */
+    total: "Tổng có thuế",
+    customer: "Khách",
     decidedBy: "Người quyết",
     decidedAt: "Quyết lúc",
   },
@@ -138,9 +143,12 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     loadError: "Không tải được giá vốn và biên.",
     retry: "Thử lại",
     unitCost: "Giá vốn (₫/cái)",
-    margin: "Biên",
+    /** Ahead of a cost that opens the SKU's cost sheets, for a screen reader. */
+    openCost: (sku: string) => `Mở giá vốn của ${sku}:`,
+    /** Two bases side by side: the margin is on the price, the band's percentages are added to the cost. */
+    margin: "Biên (trên giá)",
     zone: "Vùng",
-    layer: "Khung",
+    layer: "Khung (cộng trên vốn)",
     markup: (min: string, target: string) => `+${min}% / +${target}%`,
     submitted: (value: string) => `Lúc gửi ${value}`,
     plateFee: "Phí khuôn",

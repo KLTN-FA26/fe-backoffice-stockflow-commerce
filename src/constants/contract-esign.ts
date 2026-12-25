@@ -63,9 +63,9 @@ export const CONTRACT_ESIGN_LABELS = {
   buyerSignerName: "Họ tên người ký bên mua",
   buyerSignerTitle: "Chức danh bên mua",
   review: "Gửi duyệt điều khoản",
-  approve: "Duyệt",
-  reject: "Từ chối",
-  withdraw: "Rút lại",
+  approve: "Duyệt điều khoản",
+  reject: "Từ chối điều khoản",
+  withdraw: "Rút lại yêu cầu duyệt",
   extend: "Gia hạn ký",
   companySign: "Ký phía công ty",
   external: "Tải bản để ký ngoài",
@@ -87,6 +87,22 @@ export const CONTRACT_ESIGN_LABELS = {
   success: "Đã cập nhật hợp đồng.",
   failure: "Không thể cập nhật hợp đồng. Vui lòng thử lại.",
   pendingTerms: "Chờ duyệt điều khoản",
+  /** Under a term that departs from the standard: what the standard is. */
+  standard: (value: string) => `Chuẩn: ${value}`,
+  noSpecialTerms: "không có",
+  signed: "Đã ký.",
+  /** One contract's terms review: who asked and when, and what came of it. */
+  termsReview: {
+    requestedAt: "Gửi duyệt lúc",
+    requestedBy: "Người gửi duyệt",
+    approved: (at: string | null) =>
+      at ? `Đã duyệt điều khoản lúc ${at}.` : "Đã duyệt điều khoản.",
+    rejected: (at: string | null) =>
+      at ? `Điều khoản bị từ chối lúc ${at}.` : "Điều khoản bị từ chối.",
+    reason: "Lý do:",
+    note: "Ghi chú:",
+    edit: "Sửa hợp đồng",
+  },
   signBy: "Hạn ký",
   awaitingCompany: "Chờ công ty ký",
   salesOwner: "Sale phụ trách",
@@ -96,17 +112,47 @@ export const CONTRACT_ESIGN_LABELS = {
     "Số liệu toàn công ty, mọi khách — không theo lọc “Khách của tôi” của danh sách.",
   statsUnfiltered: "Số liệu toàn công ty — không theo bộ lọc của danh sách.",
 } as const;
+/** The confirm dialogs name the contract they act on: the page behind is dimmed. */
+export const CONTRACT_ESIGN_DIALOGS = {
+  review: {
+    title: (contractNumber: string) => `Gửi duyệt điều khoản ${contractNumber}?`,
+    description:
+      "Hợp đồng khoá sửa tới khi Quản lý kinh doanh trả lời. Được duyệt rồi mới gửi khách.",
+  },
+  approve: {
+    title: (contractNumber: string) => `Duyệt điều khoản ${contractNumber}?`,
+    description: "Duyệt rồi Sale gửi được hợp đồng cho khách.",
+  },
+  reject: {
+    title: (contractNumber: string) => `Từ chối điều khoản ${contractNumber}?`,
+    description: "Hợp đồng về lại Sale để sửa. Sale đọc được lý do này.",
+  },
+  withdraw: {
+    title: (contractNumber: string) => `Rút lại yêu cầu duyệt ${contractNumber}?`,
+    description: "Hợp đồng mở lại để sửa. Muốn gửi thì phải xin duyệt lại.",
+  },
+  companySign: {
+    title: (contractNumber: string) => `Ký ${contractNumber} phía công ty?`,
+    description:
+      "Hợp đồng có hiệu lực sau khi công ty ký. Kiểm tra người ký và chứng thư trước khi ký.",
+  },
+  customer: "Khách",
+  total: "Tổng có thuế",
+  deviations: "Điều khoản khác chuẩn",
+} as const;
 export const CONTRACT_ESIGN_ERRORS: Readonly<Record<string, string>> = {
   SALES_CONTRACT_STATUS_INVALID: "Trạng thái hiện tại của hợp đồng không cho phép thao tác này",
   CONTRACT_OTP_INVALID: "Mã xác nhận không đúng",
   CONTRACT_OTP_EXPIRED: "Mã xác nhận đã hết hạn hoặc không còn dùng được; vui lòng yêu cầu mã mới",
   CONTRACT_OTP_TOO_MANY: "Bạn đã yêu cầu mã xác nhận quá nhiều lần; vui lòng thử lại sau",
   CONTRACT_TERMS_REVIEW_PENDING:
-    "Hợp đồng đang chờ duyệt điều khoản. Rút lại đề nghị trước khi sửa.",
+    "Hợp đồng đang chờ duyệt điều khoản. Rút lại yêu cầu duyệt trước khi sửa.",
   CONTRACT_TERMS_REVIEW_NOT_PENDING:
     "Hợp đồng không còn chờ duyệt điều khoản. Vui lòng kiểm tra dữ liệu mới.",
   CONTRACT_TERMS_REVIEW_NOT_NEEDED: "Hợp đồng dùng điều khoản chuẩn, không cần gửi duyệt.",
   CONTRACT_TERMS_REVIEW_REQUIRED: "Cần duyệt điều khoản khác chuẩn trước khi gửi hợp đồng.",
+  CONTRACT_TERMS_REVIEW_SELF:
+    "Người lập hoặc gửi duyệt hợp đồng không tự duyệt được điều khoản. Cần Quản lý kinh doanh khác.",
   CONTRACT_SIGNER_IS_AUTHOR: CONTRACT_ESIGN_LABELS.fourEyes,
   CONTRACT_SIGNED_FILE_REJECTED:
     "Bản ký số bị từ chối: chữ ký không hợp lệ hoặc nội dung không khớp bản đã gửi.",

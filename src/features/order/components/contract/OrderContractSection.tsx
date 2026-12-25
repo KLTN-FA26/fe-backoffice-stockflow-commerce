@@ -31,12 +31,10 @@ import {
   isOwnerGatedContractAction,
   sendBlockers,
   sendBlockersText,
-  signOutcomeText,
 } from "../../sales-contract-rules";
 
 import { scrollToSection } from "../scroll-to-section";
 
-import { ContractEsignActions } from "./ContractEsignActions";
 import { ContractEsignBadges } from "./ContractEsignBadges";
 import { ContractSignaturePanel } from "./ContractSignaturePanel";
 
@@ -102,7 +100,6 @@ export function OrderContractSection({
 
   const blockedCount = readinessBlocks(readiness.data);
   const batchPlan = contract ? contractBatchPlanMismatch(contract) : null;
-  const outcome = signed ? signOutcomeText(order) : null;
   const editable =
     !!contract &&
     contract.status === "DRAFT" &&
@@ -157,16 +154,10 @@ export function OrderContractSection({
               </Button>
             )}
             {live && (
-              <ContractEsignActions
+              <ContractActions
+                key={live.id}
                 contract={live}
                 can={can}
-                ownerBlocked={ownerBlocked}
-                amendmentBlocked={amendment.blocked}
-              />
-            )}
-            {live && (
-              <ContractActions
-                contract={live}
                 actions={actions}
                 onEdit={drafting.open}
                 onSigned={() => setSigned(true)}
@@ -191,11 +182,12 @@ export function OrderContractSection({
             }}
           />
           <ContractNotice
-            orderId={order.orderId}
-            customerId={order.customerId}
+            key={contract?.id ?? "none"}
+            order={order}
             contract={contract}
+            can={can}
             legalMissing={drafting.legalMissing}
-            signedOutcome={outcome}
+            signed={signed}
             sendBlocked={sendHint}
             batchPlan={drafting.editing ? null : batchPlan}
             amendment={amendment}

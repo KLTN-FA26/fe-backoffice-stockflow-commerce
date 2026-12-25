@@ -18,6 +18,7 @@ import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { useSendQuote } from "@/features/quote/mutations";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { ConfirmFacts } from "@/components/shared/ConfirmDetails";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import { QuoteMergeError } from "../amendment/QuoteMergeError";
@@ -103,20 +104,19 @@ export function SendQuoteDialog({
       }
     >
       {/* S03-1: gửi cho ai và hiệu lực đến ngày nào — Sale kiểm lại ngay trong hộp xác nhận. */}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
-        <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.send.to}</dt>
-        <dd className="text-ink-primary">
-          <CustomerName id={quote.customerId} link={false} />
-        </dd>
-        <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.send.validUntil}</dt>
-        <dd className="text-ink-primary tabular-nums">{formatDate(quote.validUntil)}</dd>
-        {quote.deliveryAddress && (
-          <>
-            <dt className="text-ink-secondary">{QUOTE_FORM_LABELS.request.address}</dt>
-            <dd className="text-ink-primary">{formatDeliveryAddress(quote.deliveryAddress)}</dd>
-          </>
-        )}
-      </dl>
+      <ConfirmFacts
+        facts={[
+          [
+            QUOTE_FORM_LABELS.send.to,
+            <CustomerName key="customer" id={quote.customerId} link={false} />,
+          ],
+          [QUOTE_FORM_LABELS.send.validUntil, formatDate(quote.validUntil)],
+          [
+            QUOTE_FORM_LABELS.request.address,
+            quote.deliveryAddress && formatDeliveryAddress(quote.deliveryAddress),
+          ],
+        ]}
+      />
     </ConfirmDialog>
   );
 }
