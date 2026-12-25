@@ -138,6 +138,7 @@ export const RETURN_LABELS = {
   columns: {
     rma: "Số RMA",
     order: "Đơn hàng",
+    customer: "Khách hàng",
     reason: "Lý do",
     channel: "Nguồn",
     requestedAt: "Gửi lúc",
@@ -445,7 +446,7 @@ export const RETURN_RECEIPT_LABELS = {
   statusSearch: "Tìm trạng thái…",
   statusEmpty: "Không có trạng thái",
   rowActions: {
-    menu: (number: string) => `Thao tác — ${number}`,
+    menu: (number: string) => `Thao tác với ${number}`,
     detail: "Xem chi tiết",
     rma: "Xem yêu cầu trả hàng",
     order: "Mở đơn",

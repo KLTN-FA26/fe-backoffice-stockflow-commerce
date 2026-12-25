@@ -1,12 +1,13 @@
 "use client";
 
 import { CANCELLATION_REQUEST_LABELS, CUSTOMER_PERMISSIONS } from "@/constants";
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 import { useCan } from "@/lib/auth";
 
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListFilterSection, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListFilterSection, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { CANCELLATION_QUEUE_COLUMNS, CANCELLATION_QUEUE_LABELS } from "./columns";
 import { FILTER_LABELS, reasonLabel, STATUS_OPTIONS, statusLabel } from "./queue-columns";
@@ -45,8 +46,7 @@ export function CancellationRequestToolbar({
       onClearStatuses={() => filters.setStatus(DEFAULT_REQUEST_STATUS)}
       hasStatusFilter={filters.statusChanged}
       tools={
-        <ToolbarSwitch
-          label={RESPONSIBLE_TO_ME_LABELS.label}
+        <ResponsibleToMeSwitch
           checked={filters.responsibleToMe}
           onCheckedChange={filters.setResponsibleToMe}
         />

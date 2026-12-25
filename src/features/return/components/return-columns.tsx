@@ -13,6 +13,8 @@ import { RETURN_ROUTES } from "@/constants/returns";
 
 import { formatClock } from "@/lib/format/date";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { CodeLink, Money, ReturnStatusDot, TextLink, When } from "./primitives";
@@ -28,6 +30,7 @@ export const RETURN_LIST_COLUMNS = [
   "rma",
   "status",
   "order",
+  "customer",
   "reason",
   "channel",
   "requestedAt",
@@ -37,9 +40,14 @@ export const RETURN_LIST_COLUMNS = [
 export type ReturnListColumn = (typeof RETURN_LIST_COLUMNS)[number];
 /** Số RMA là link sang chi tiết — luôn hiện. */
 export const RETURN_LIST_LOCKED: readonly ReturnListColumn[] = ["rma"];
+/** Where a request came from is told on its page and rarely asked of the queue: off until switched on, so 1440 px fits. */
+export const RETURN_LIST_DEFAULTS: readonly ReturnListColumn[] = RETURN_LIST_COLUMNS.filter(
+  (column) => column !== "channel",
+);
 export const RETURN_LIST_COLUMN_LABELS: Record<ReturnListColumn, string> = {
   rma: C.rma,
   order: C.order,
+  customer: C.customer,
   reason: C.reason,
   channel: C.channel,
   requestedAt: C.requestedAt,
@@ -48,7 +56,10 @@ export const RETURN_LIST_COLUMN_LABELS: Record<ReturnListColumn, string> = {
   status: C.status,
 };
 
-/** Hàng đợi yêu cầu trả hàng (docs 17 §4.10): số RMA, đơn, lý do, nguồn, hạn gửi hàng, giá trị hoàn, trạng thái. */
+/** Statuses in which a refund has been worked out. Before that the server sends 0, which would read as "no refund". */
+const REFUND_KNOWN: ReadonlySet<ReturnRow["status"]> = new Set(["SETTLEMENT_PENDING", "RESOLVED"]);
+
+/** Hàng đợi yêu cầu trả hàng (docs 17 §4.10): số RMA, đơn, khách, lý do, nguồn, hạn gửi hàng, giá trị hoàn, trạng thái. */
 export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
   {
     key: "rma",
@@ -76,8 +87,21 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
       <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{row.orderNumber}</CodeLink>
     ),
   },
-  // Reason and source wrap (the cell default is one line) and the time sits under the date: with real values the queue
-  // fits 1160px at 1440 (dense)
+  {
+    key: "customer",
+    header: C.customer,
+    className: "min-w-40 whitespace-normal",
+    cell: (row) => (
+      <CustomerName
+        id={row.customerId}
+        name={row.customerName}
+        code={row.customerCode}
+        className={CELL.name}
+      />
+    ),
+  },
+  // Customer, reason and source wrap (the cell default is one line) and the time sits under the date: with real values the
+  // queue fits 1160px at 1440 (dense)
   {
     key: "reason",
     header: C.reason,
@@ -114,7 +138,12 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
     header: C.settlement,
     align: "right",
     wrapHeader: true,
-    cell: (row) => <Money amount={row.settlementAmount} currency={row.currency} />,
+    cell: (row) =>
+      REFUND_KNOWN.has(row.status) ? (
+        <Money amount={row.settlementAmount} currency={row.currency} />
+      ) : (
+        <EmptyCell />
+      ),
   },
 ];
 

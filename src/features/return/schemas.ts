@@ -252,6 +252,9 @@ export const returnRowDtoSchema = z.object({
   orderId: z.string(),
   orderNumber: z.string(),
   customerId: z.string(),
+  /** Tên + mã khách kèm sẵn ở dòng (một lần tra cho cả trang), như ở chi tiết; null khi hồ sơ khách không còn. */
+  customerName: z.string().nullish(),
+  customerCode: z.string().nullish(),
   shipmentId: z.string().nullish(),
   /** Kho hàng trả về (kho xuất của đơn) — như ở chi tiết; null ở danh sách của khách / đơn chưa rời kho / BE cũ. */
   warehouseId: z.string().nullish(),

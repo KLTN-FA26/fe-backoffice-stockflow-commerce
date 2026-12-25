@@ -26,6 +26,7 @@ const STATUS_FILTERS = [...DELIVERY_FAILURE_CASE_STATUSES, "ALL"] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 export const FILTER_LABELS: Record<DeliveryFailureFilterKey, string> = {
   dfOrder: L.columns.order,
+  dfCustomer: L.columns.customer,
   dfReceipt: L.columns.receipt,
   dfReason: L.columns.reason,
 };
@@ -103,7 +104,7 @@ export function useDeliveryFailureFilters() {
 }
 export type DeliveryFailureFilters = ReturnType<typeof useDeliveryFailureFilters>;
 
-/** Nút lọc trên header cột Đơn hàng, Phiếu nhận hàng hoàn (gõ chữ) và Lý do (chọn một mã). */
+/** Nút lọc trên header cột Đơn hàng, Khách hàng, Lô giao (gõ chữ) và Lý do (chọn một mã). */
 const OVERDUE = "overdue";
 export const OVERDUE_OPTIONS = [{ value: OVERDUE, label: L.list.overdueOnly }];
 
@@ -111,7 +112,7 @@ export function deliveryFailureHeaderFilters(
   filters: DeliveryFailureFilters,
 ): Partial<Record<DeliveryFailureColumn, ReactNode>> {
   const { values, set } = filters.columns;
-  const text = (key: "dfOrder" | "dfReceipt") => (
+  const text = (key: "dfOrder" | "dfCustomer" | "dfReceipt") => (
     <ColumnFilterButton
       label={FILTER_LABELS[key].toLocaleLowerCase("vi")}
       value={values[key]}
@@ -132,6 +133,7 @@ export function deliveryFailureHeaderFilters(
       />
     ),
     order: text("dfOrder"),
+    customer: text("dfCustomer"),
     receipt: text("dfReceipt"),
     reason: (
       <HeaderOptionFilter

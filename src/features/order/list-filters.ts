@@ -17,7 +17,12 @@ export const CANCELLATION_FILTER_KEYS = ["crOrder", "crCustomer", "crReason"] as
 export type CancellationFilterKey = (typeof CANCELLATION_FILTER_KEYS)[number];
 
 /** Khoá URL của lọc header cột lô hàng hoàn về. */
-export const DELIVERY_FAILURE_FILTER_KEYS = ["dfOrder", "dfReceipt", "dfReason"] as const;
+export const DELIVERY_FAILURE_FILTER_KEYS = [
+  "dfOrder",
+  "dfCustomer",
+  "dfReceipt",
+  "dfReason",
+] as const;
 export type DeliveryFailureFilterKey = (typeof DELIVERY_FAILURE_FILTER_KEYS)[number];
 
 const anyIncludes = (texts: readonly (string | null | undefined)[], needle: string) =>
@@ -41,7 +46,7 @@ export function matchesCancellationRequest(
   );
 }
 
-/** Ca giao thất bại khớp ô tìm (mã đơn, shipment / phiếu hàng hoàn, lý do, ghi chú) + lọc cột; lý do so theo mã. */
+/** Ca giao thất bại khớp ô tìm (mã đơn, khách, lô giao / phiếu hàng hoàn, lý do, ghi chú) + lọc cột; lý do so theo mã. */
 export function matchesDeliveryFailure(
   row: DeliveryFailureCase,
   q: string,
@@ -50,10 +55,18 @@ export function matchesDeliveryFailure(
 ): boolean {
   return (
     anyIncludes(
-      [row.orderNumber, row.shipmentCode, row.receiptNumber, reasonLabel, row.failureNote],
+      [
+        row.orderNumber,
+        row.customerName,
+        row.shipmentCode,
+        row.receiptNumber,
+        reasonLabel,
+        row.failureNote,
+      ],
       q,
     ) &&
     anyIncludes([row.orderNumber], filters.dfOrder) &&
+    anyIncludes([row.customerName], filters.dfCustomer) &&
     anyIncludes([row.shipmentCode, row.receiptNumber], filters.dfReceipt) &&
     (!filters.dfReason || row.failureReason === filters.dfReason)
   );

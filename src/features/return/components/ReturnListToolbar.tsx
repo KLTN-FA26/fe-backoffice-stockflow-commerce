@@ -4,7 +4,8 @@ import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import { RETURN_LIST_COLUMN_LABELS, RETURN_LIST_COLUMNS } from "./return-columns";
 import { CHANNEL_OPTIONS, FILTER_LABELS, labelOf, REASON_OPTIONS } from "./return-table-config";
@@ -75,8 +76,7 @@ export function ReturnListToolbar({
       tools={
         <>
           {tabs}
-          <ToolbarSwitch
-            label={RESPONSIBLE_TO_ME_LABELS.toggle}
+          <ResponsibleToMeSwitch
             checked={responsibleToMe}
             onCheckedChange={onResponsibleToMeChange}
           />

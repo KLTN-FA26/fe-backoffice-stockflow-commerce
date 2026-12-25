@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-
 import { ADMIN_ROUTES } from "@/constants";
-import { PAYMENT_ROUTES } from "@/constants/payment";
+import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import { PAYMENT_REFUND_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import { GOODS_RECEIPT_PERMISSIONS } from "@/constants/permissions";
 import {
   RETURN_CHANNEL_LABELS,
   RETURN_LABELS,
@@ -13,6 +13,7 @@ import {
 } from "@/constants/labels-return";
 import { RETURN_ROUTES } from "@/constants/returns";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Card } from "@/components/shared/Card";
 import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import {
@@ -166,12 +167,13 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
             </InfoRow>
             {receipt.goodsReceiptId && (
               <InfoRow label={D.receiptLink}>
-                <Link
+                <PermittedLink
+                  permission={GOODS_RECEIPT_PERMISSIONS.viewPage}
                   href={RETURN_ROUTES.receipts.detail(receipt.goodsReceiptId)}
                   className="text-accent-text hover:underline"
                 >
                   {D.openReceipt}
-                </Link>
+                </PermittedLink>
               </InfoRow>
             )}
           </InfoList>
@@ -225,14 +227,23 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
           )}
           {resolution.settledAt && outcome === "REFUNDED" && (
             <div className="flex flex-wrap gap-3">
-              <Link
+              <PermittedLink
+                permission={PAYMENT_REFUND_PERMISSIONS.viewPage}
                 href={PAYMENT_ROUTES.refunds.ofOrder(ret.orderId)}
                 className="text-accent-text hover:underline"
+                fallback={null}
               >
                 {D.openRefunds}
-              </Link>
+              </PermittedLink>
               {resolution.vatAdjustmentRequired && (
-                <span className="text-ink-secondary">{D.vatAdjustment}</span>
+                <PermittedLink
+                  permission={EINVOICE_PERMISSIONS.viewPage}
+                  href={EINVOICE_ROUTES.ofOrder(ret.orderId)}
+                  className="text-accent-text hover:underline"
+                  plainClassName="text-ink-secondary"
+                >
+                  {D.vatAdjustment}
+                </PermittedLink>
               )}
             </div>
           )}

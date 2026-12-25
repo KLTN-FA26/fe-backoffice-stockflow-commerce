@@ -72,10 +72,9 @@ describe("Danh sách khách — cột và lọc 'Sale phụ trách' (BR-S11)", (
   });
 
   it("'Khách của tôi' → responsibleToMe=true (K-1); 'Cần giao người phụ trách' → salesOwnerState, loại trừ nhau", async () => {
-    const api = mockSalesOwnerApi("SALES_MANAGER", routes);
-    renderScreen(<CustomerList />, "SALES_MANAGER");
+    const api = mockSalesOwnerApi("SALES_STAFF", routes);
+    renderScreen(<CustomerList />, "SALES_STAFF", "?responsibleToMe=false");
     await screen.findByText("Công ty An");
-    // Hồ sơ khác Kinh doanh: mặc định "Tất cả"
     expect(lastParams(api).get("responsibleToMe")).toBeNull();
     const user = userEvent.setup();
     await user.click(screen.getByRole("radio", { name: "Khách của tôi" }));

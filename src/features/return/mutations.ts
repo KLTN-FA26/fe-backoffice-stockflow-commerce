@@ -27,7 +27,11 @@ import {
 } from "./api";
 import { chooseForCustodyNote, endCustodyNote, endCustomerCustody } from "./custody-api";
 import { RETURN_STALE_CODES } from "./errors";
-import { confirmedReturnReceiptAction, returnReceiptConfirmedToastId } from "./next-step";
+import {
+  approvedSettlementAction,
+  confirmedReturnReceiptAction,
+  returnReceiptConfirmedToastId,
+} from "./next-step";
 import { custodyNoteKeys, customerCustodyKeys, returnKeys, returnReceiptKeys } from "./queries";
 import {
   cancelReturnReceipt,
@@ -79,11 +83,24 @@ export const useOpenReturnForCustomer = returnMutation(
   RETURN_INVALIDATION,
 );
 export const useProposeRefund = returnMutation(proposeRefund, S.proposed, RETURN_INVALIDATION);
-export const useApproveSettlement = returnMutation(
+const useApproveSettlementBase = returnMutation(
   approveSettlement,
-  S.settlementApproved,
+  undefined,
   SETTLEMENT_INVALIDATION,
 );
+/** Duyệt hoàn tiền; còn tiền phải chuyển trả thì toast mở thẳng màn hoàn tiền của đơn (`approvedSettlementAction`). */
+export function useApproveSettlement(options?: Parameters<typeof useApproveSettlementBase>[0]) {
+  const can = usePermissionChecker();
+  return useApproveSettlementBase({
+    ...options,
+    onSuccess: (ret, ...rest) => {
+      toast.success(S.settlementApproved, undefined, {
+        action: approvedSettlementAction(ret, can),
+      });
+      options?.onSuccess?.(ret, ...rest);
+    },
+  });
+}
 export const useRejectSettlement = returnMutation(
   rejectSettlement,
   S.settlementRejected,

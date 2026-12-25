@@ -164,7 +164,7 @@ export const WORKSPACE_ENTRY_LABELS = {
 
 /**
  * Lọc "của tôi" trên danh sách (HOP-DONG-API-1 §C-Q, QUYET-DINH B4): khách mình đang phụ trách hoặc đang lo thay hôm
- * nay — BE `responsibleToMe=true`. Mặc định bật ở hồ sơ Kinh doanh.
+ * nay — BE `responsibleToMe=true`, không phải người phụ trách lúc lập chứng từ.
  */
 export const RESPONSIBLE_TO_ME_LABELS = {
   toggle: "Khách của tôi",

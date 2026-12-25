@@ -1,5 +1,5 @@
 import { FEE_BEARER_LABELS, ORDER_LIST_FLOW_FILTER_LABELS } from "@/constants";
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { formatDate } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 
@@ -70,7 +70,7 @@ export function buildSummaryItems(s: OrderListState): ListSummaryItem[] {
         ? RESPONSIBLE_TO_ME_LABELS.chipValue
         : RESPONSIBLE_TO_ME_LABELS.allValue,
       active: extra.responsibleToMe,
-      onClear: extra.clearResponsibleToMe,
+      onClear: () => extra.setResponsibleToMe(false),
     },
     {
       label: ORDER_LIST_FLOW_FILTER_LABELS.warehouseChip,

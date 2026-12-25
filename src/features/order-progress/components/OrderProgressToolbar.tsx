@@ -1,10 +1,11 @@
 "use client";
 
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { ORDER_PROGRESS_LABELS as L } from "@/constants/labels-order-progress";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import type { ReactNode } from "react";
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
@@ -39,8 +40,7 @@ export function OrderProgressToolbar<C extends string>({
       tools={
         <>
           {tabs}
-          <ToolbarSwitch
-            label={RESPONSIBLE_TO_ME_LABELS.label}
+          <ResponsibleToMeSwitch
             checked={filters.responsibleToMe}
             onCheckedChange={filters.setResponsibleToMe}
           />

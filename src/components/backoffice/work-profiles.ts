@@ -461,6 +461,14 @@ export function resolveProfileNav(
 
 /* ── Lọc "Khách của tôi" mặc định theo hồ sơ (§E4, §E5, §E11) ─────────────────────────────────────────────────── */
 
+/**
+ * Whether customers can be assigned to the viewer. Only Sales staff look after them, so "Khách của tôi" is always empty for
+ * the sales manager, the accountant and the warehouse. Someone with several profiles, or none, may be one of them.
+ */
+export function looksAfterCustomers(profile: WorkProfileChoice | undefined): boolean {
+  return profile === "sales" || profile === "all";
+}
+
 export interface ResponsibleToMeFilter {
   /** Giá trị đang áp; `undefined` khi quyền chưa tải và URL chưa nói gì — danh sách chờ, không tải "tất cả" rồi nháy. */
   value: boolean | undefined;

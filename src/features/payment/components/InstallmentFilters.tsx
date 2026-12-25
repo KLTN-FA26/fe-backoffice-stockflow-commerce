@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
 import { DatePicker } from "@/components/shared/DatePicker";
 import {
   ListFilterColumn,
@@ -175,9 +176,8 @@ export function InstallmentFilters({
         {...columnToolbarProps(columns, INSTALLMENT_COLUMN_LABELS, INSTALLMENT_COLUMNS)}
         tools={
           <>
-            {/* Q-9: đợt của khách mình phụ trách / đang lo thay (mặc định bật ở hồ sơ Kinh doanh) */}
-            <ToolbarSwitch
-              label={RESPONSIBLE_TO_ME_LABELS.toggle}
+            {/* Q-9: đợt của khách mình phụ trách / đang lo thay */}
+            <ResponsibleToMeSwitch
               checked={s.responsibleToMe}
               onCheckedChange={s.setResponsibleToMe}
             />

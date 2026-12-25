@@ -6,7 +6,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QUOTE_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, QUOTE_PERMISSIONS, UI_LABELS } from "@/constants";
 
 import { DeliveryFailureList } from "./DeliveryFailureList";
 
@@ -15,9 +15,14 @@ import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 
 import type { PermissionCode } from "@/lib/auth";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  push.mockReset();
+  localStorage.clear();
+});
 
 const LIST_PATH = "/orders/delivery-failures";
 
@@ -139,7 +144,7 @@ describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API
     await act(async () => {
       renderOrderScreen(<DeliveryFailureList />, "?responsibleToMe=true");
     });
-    expect(await screen.findByText(/Đang hiện 200 \/ 250 hồ sơ/)).toBeInTheDocument();
+    expect(await screen.findByText(/Đang hiện 200 \/ 250 ca đổi gần nhất/)).toBeInTheDocument();
     const countCall = spy.mock.calls.find(([url]) => url === COUNT_PATH);
     expect((countCall?.[1] as { params: unknown }).params).toEqual({
       status: undefined,
@@ -225,8 +230,65 @@ describe("Ca giao thất bại — dòng ca P7 (docs 17 §4.15)", () => {
     expect(within(table).getByText("17/12/2026")).toBeInTheDocument();
     expect(within(table).getByText("Giao kèm đợt sau (đợt 3)")).toBeInTheDocument();
     expect(within(table).getByText(/chưa VAT/)).toBeInTheDocument();
-    expect(within(table).getByText("Do khách")).toBeInTheDocument();
     expect(within(table).getByText("Đang giao lại")).toBeInTheDocument();
+    // Nhóm lỗi nằm trong quyết định đã lấy: cột tắt sẵn, bật được ở "Ẩn hiện cột"
+    expect(within(table).queryByText("Do khách")).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: UI_LABELS.listToolbar.columns }));
+    await user.click(await screen.findByRole("option", { name: "Nhóm lỗi" }));
+    expect(await within(table).findByText("Do khách")).toBeInTheDocument();
+  });
+});
+
+describe("Ca giao thất bại — của khách nào, mở ra đâu", () => {
+  const CUSTOMER_ID = "0b2c3d4e-5f60-4a1b-8c2d-3e4f5a6b7c8d";
+  const named = (patch: Record<string, unknown> = {}) =>
+    apiCase({
+      customerId: CUSTOMER_ID,
+      customerName: "Công ty Sao Mai",
+      customerCode: "0312345678",
+      ...patch,
+    });
+
+  async function renderAs(permissions: PermissionCode[]) {
+    mockOrderApiGet(permissions, {
+      [LIST_PATH]: () => [
+        named(),
+        named({
+          caseId: "c-2",
+          orderId: "o-2",
+          orderNumber: "SO-20261101-000002",
+          customerName: "Công ty Hoà Bình",
+        }),
+      ],
+    });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />);
+    });
+  }
+
+  it("mã đơn và cả dòng mở thẳng khối ca của đơn; tên khách mở trang khách", async () => {
+    await renderAs(WF4_PERMISSION_SETS.accountant);
+    expect(await screen.findByRole("link", { name: "SO-20261101-000001" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.orders.deliveryFailureCases("o-1"),
+    );
+    expect(screen.getByRole("link", { name: "Công ty Sao Mai" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.customers.detail(CUSTOMER_ID),
+    );
+    await userEvent.setup().click(screen.getAllByText("Khách không nhận")[0] as HTMLElement);
+    expect(push).toHaveBeenCalledWith(ADMIN_ROUTES.orders.deliveryFailureCases("o-1"));
+  });
+
+  it("lọc theo khách trên header cột thu hẹp dòng", async () => {
+    await renderAs(WF4_PERMISSION_SETS.sales);
+    await screen.findByText("SO-20261101-000002");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Lọc khách hàng" }));
+    await user.type(screen.getByPlaceholderText("Tìm theo khách hàng…"), "hoa binh");
+    expect(screen.queryByText("SO-20261101-000001")).toBeNull();
+    expect(screen.getByText("Khách hàng “hoa binh”")).toBeInTheDocument();
   });
 });
 

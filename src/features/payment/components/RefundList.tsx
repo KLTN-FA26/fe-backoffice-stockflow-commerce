@@ -15,6 +15,7 @@ import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
 import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
@@ -71,11 +72,7 @@ function RefundListContent() {
         <ListToolbar
           tools={
             <>
-              <ToolbarSwitch
-                label={RESPONSIBLE_TO_ME_LABELS.toggle}
-                checked={mine.value === true}
-                onCheckedChange={setMine}
-              />
+              <ResponsibleToMeSwitch checked={mine.value === true} onCheckedChange={setMine} />
               <ToolbarSwitch
                 label={L.outstandingOnly}
                 checked={outstanding === true}

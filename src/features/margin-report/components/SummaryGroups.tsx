@@ -40,10 +40,10 @@ function Cells({ group }: { group: Group }) {
           <ListFilter
             aria-hidden
             className={cn(
-              "size-3.5 shrink-0 transition-opacity",
+              "shrink-0 transition-opacity",
               group.filter.active
-                ? "text-dot-info"
-                : "text-ink-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                ? "text-dot-info size-3.5"
+                : "text-ink-tertiary size-3.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
             )}
           />
         )}

@@ -345,7 +345,7 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: { ...sent, status: "EXECUTED" } });
     await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [sent]);
     const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
-    expect(await within(section).findByText("Chờ Sale xử lý")).toBeInTheDocument();
+    expect(await within(section).findByText("Chờ Sale chọn hướng")).toBeInTheDocument();
     expect(within(section).queryByRole("button", { name: "Huỷ bớt" })).not.toBeInTheDocument();
     await userEvent.click(within(section).getByRole("button", { name: "Chọn hướng xử lý" }));
     const dialog = await screen.findByRole("dialog");

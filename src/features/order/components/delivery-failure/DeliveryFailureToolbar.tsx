@@ -1,10 +1,11 @@
 "use client";
 
 import { DELIVERY_FAILURE_LABELS } from "@/constants";
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListFilterColumn, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { DELIVERY_FAILURE_COLUMN_LABELS, DELIVERY_FAILURE_COLUMNS } from "./columns";
 import {
@@ -45,8 +46,7 @@ export function DeliveryFailureToolbar({
       onClearStatuses={() => filters.setStatus(null)}
       hasStatusFilter={filters.status !== null}
       tools={
-        <ToolbarSwitch
-          label={RESPONSIBLE_TO_ME_LABELS.label}
+        <ResponsibleToMeSwitch
           checked={filters.responsibleToMe}
           onCheckedChange={filters.setResponsibleToMe}
         />

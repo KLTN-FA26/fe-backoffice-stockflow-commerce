@@ -6,6 +6,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { CustomerList } from "../components/CustomerList";
@@ -31,13 +32,18 @@ const ROW = {
 };
 
 function render(role: TestRole, search = "") {
-  const api = mockApi(role, {
-    get: {
-      "/customers": () => bePage([ROW]),
-      "/orders/sales-contacts": () => [],
-      "/orders/credit-positions": () => [],
+  const api = mockApi(
+    role,
+    {
+      get: {
+        "/customers": () => bePage([ROW]),
+        "/orders/sales-contacts": () => [],
+        "/orders/credit-positions": () => [],
+      },
     },
-  });
+    // The right that makes a viewer an accountant; the shared role table leaves it out
+    { extra: role === "ACCOUNTANT" ? [PAYMENT_RECEIPT_PERMISSIONS.create] : [] },
+  );
   renderScreen(<CustomerList />, role, search);
   return api;
 }
@@ -77,10 +83,22 @@ describe("Danh sách khách — phạm vi (K-1, §E4)", () => {
     expect(screen.getByRole("radio", { name: "Tất cả" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("Kế toán: mặc định 'Tất cả'", async () => {
-    const api = render("ACCOUNTANT");
+  it.each(["ACCOUNTANT", "SALES_MANAGER"] as const)(
+    "%s không phụ trách khách nào: thấy tất cả, không có nút chọn phạm vi",
+    async (role) => {
+      const api = render(role);
+      await screen.findByText("Công ty An");
+      expect(calls(api)[0]?.responsibleToMe).toBeUndefined();
+      expect(screen.queryByRole("radio", { name: "Khách của tôi" })).toBeNull();
+    },
+  );
+
+  it("link có sẵn phạm vi vẫn hiện nút chọn phạm vi để bỏ được", async () => {
+    const api = render("SALES_MANAGER", "?responsibleToMe=true");
     await screen.findByText("Công ty An");
-    expect(calls(api)[0]?.responsibleToMe).toBeUndefined();
+    expect(calls(api)[0]?.responsibleToMe).toBe("true");
+    await userEvent.setup().click(screen.getByRole("radio", { name: "Tất cả" }));
+    await waitFor(() => expect(calls(api).at(-1)?.responsibleToMe).toBeUndefined());
   });
 
   it.each(["NEEDS_ASSIGNMENT", "UNASSIGNED"])(

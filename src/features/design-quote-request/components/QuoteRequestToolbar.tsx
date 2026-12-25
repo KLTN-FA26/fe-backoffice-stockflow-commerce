@@ -11,7 +11,8 @@ import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibi
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
-import { ListFilterSection, ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListFilterSection, ListToolbar } from "@/components/shared/ListToolbar";
 
 import { QUOTE_REQUEST_READY_LABELS, QUOTE_REQUEST_STATUS_OPTIONS } from "./copy";
 import { quoteRequestPageFilterActive } from "./quote-request-header-filters";
@@ -63,8 +64,7 @@ export function QuoteRequestToolbar<C extends string>({
       onClearStatuses={() => filters.setStatus(null)}
       hasStatusFilter={statusChanged}
       tools={
-        <ToolbarSwitch
-          label={RESPONSIBLE_TO_ME_LABELS.toggle}
+        <ResponsibleToMeSwitch
           checked={filters.responsibleToMe.value === true}
           onCheckedChange={filters.setResponsibleToMe}
         />

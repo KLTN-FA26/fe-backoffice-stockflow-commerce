@@ -58,7 +58,7 @@ describe("InstallmentList — Khách của tôi (Q-9)", () => {
     );
   });
 
-  it("Kế toán: không gửi cờ; bật công tắc thì gửi", async () => {
+  it("Kế toán: không gửi cờ, không có công tắc (không phụ trách khách nào)", async () => {
     const api = mockPaymentApi(FINANCE_PROFILE, {
       get: { "/installments": () => bePage([installmentJson()]) },
     });
@@ -67,12 +67,7 @@ describe("InstallmentList — Khách của tôi (Q-9)", () => {
     expect(
       paramsOf(tableCalls(api.get.mock.calls, "/installments")[0])?.get("responsibleToMe"),
     ).toBeNull();
-    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() =>
-      expect(
-        paramsOf(tableCalls(api.get.mock.calls, "/installments").at(-1))?.get("responsibleToMe"),
-      ).toBe("true"),
-    );
+    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
   });
 });
 

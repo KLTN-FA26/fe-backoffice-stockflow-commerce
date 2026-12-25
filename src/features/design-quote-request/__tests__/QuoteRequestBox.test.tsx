@@ -357,17 +357,13 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     },
   );
 
-  it("Quản lý kinh doanh: mặc định xem mọi khách và mọi trạng thái; bật công tắc thì gửi responsibleToMe", async () => {
+  it("Quản lý kinh doanh: xem mọi khách và mọi trạng thái, không có công tắc 'Khách của tôi'", async () => {
     const api = mockApi("SALES_MANAGER", { get: { [LIST]: () => bePage([request()]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_MANAGER");
     await screen.findByText(NAME);
     const first = callsTo(api.get, LIST)[0]?.[1] as { params: Params };
     expect(first.params).toEqual({ page: 0, size: expect.any(Number) });
-    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() => {
-      const last = callsTo(api.get, LIST).at(-1)?.[1] as { params: Params };
-      expect(last.params).toMatchObject({ responsibleToMe: true });
-    });
+    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
   });
 });
 

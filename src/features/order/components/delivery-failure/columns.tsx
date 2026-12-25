@@ -2,6 +2,9 @@ import Link from "next/link";
 
 import { ADMIN_ROUTES, DELIVERY_FAILURE_LABELS } from "@/constants";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
+import { CELL } from "@/components/shared/column-helpers";
+
 import {
   DecisionCell,
   DueCell,
@@ -20,11 +23,11 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { DeliveryFailureCase } from "../../delivery-failure-schemas";
 
 const C = DELIVERY_FAILURE_LABELS.columns;
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 
 export const DELIVERY_FAILURE_COLUMNS = [
   "order",
   "status",
+  "customer",
   "receipt",
   "reason",
   "openedAt",
@@ -36,11 +39,12 @@ export const DELIVERY_FAILURE_COLUMNS = [
 export type DeliveryFailureColumn = (typeof DELIVERY_FAILURE_COLUMNS)[number];
 /** Cột mã đơn (link sang chi tiết) luôn hiện. */
 export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order"];
-/** Mọi cột hiện mặc định (P7: cột `decidedCause` là "Nhóm lỗi" Sale ghi — GT-1). */
+/** "Nhóm lỗi" (`decidedCause`, P7 GT-1) is part of a decision already taken: off until switched on, so 1440 px fits. */
 export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
-  DELIVERY_FAILURE_COLUMNS;
+  DELIVERY_FAILURE_COLUMNS.filter((column) => column !== "decidedCause");
 export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, string> = {
   order: C.order,
+  customer: C.customer,
   receipt: C.receipt,
   reason: C.reason,
   openedAt: C.openedAt,
@@ -53,8 +57,8 @@ export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, strin
 
 /**
  * Cột danh sách ca (P7, docs 17 §4.15; giữ khoá cột cũ cho cấu hình đã lưu): shipment (ca cũ: phiếu hàng hoàn), lý do tài xế
- * ghi, giao thất bại lần đầu, hạn trả lời, quyết định đang hiệu lực, phí, nhóm lỗi Sale ghi, trạng thái. Danh sách chỉ dẫn
- * sang trang đơn — quyết định ở khối ca của chi tiết đơn.
+ * ghi, giao thất bại lần đầu, hạn trả lời, quyết định đang hiệu lực, phí, nhóm lỗi Sale ghi, trạng thái. Mã đơn mở thẳng
+ * khối ca của đơn (như cả dòng) — quyết định ở đó.
  */
 export function buildDeliveryFailureColumns(
   canOpenOrder: boolean,
@@ -66,13 +70,14 @@ export function buildDeliveryFailureColumns(
       cell: (row) =>
         canOpenOrder ? (
           <Link
-            href={ADMIN_ROUTES.orders.detail(row.orderId)}
-            className={`text-accent-text font-medium hover:underline ${MONO}`}
+            href={ADMIN_ROUTES.orders.deliveryFailureCases(row.orderId)}
+            className={`${CELL.code} hover:underline`}
+            onClick={(event) => event.stopPropagation()}
           >
             {row.orderNumber}
           </Link>
         ) : (
-          <span className={`text-ink-primary ${MONO}`}>{row.orderNumber}</span>
+          <span className={CELL.sku}>{row.orderNumber}</span>
         ),
     },
     {
@@ -85,6 +90,19 @@ export function buildDeliveryFailureColumns(
         </div>
       ),
       className: "min-w-44",
+    },
+    {
+      key: "customer",
+      header: C.customer,
+      cell: (row) => (
+        <CustomerName
+          id={row.customerId}
+          name={row.customerName}
+          code={row.customerCode}
+          className={CELL.name}
+        />
+      ),
+      className: "min-w-40 whitespace-normal",
     },
     {
       key: "receipt",

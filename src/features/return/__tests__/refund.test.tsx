@@ -2,12 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { apiError } from "@/test/api-screen";
 
 import { ReturnDetail } from "..";
 import {
   ACCOUNTANT_GRANTS,
   SALES_GRANTS,
+  WAREHOUSE_GRANTS,
   mockReturnApi,
   renderReturnScreen,
   returnJson,
@@ -168,7 +170,31 @@ describe("settlement (accountant, SETTLEMENT_PENDING)", () => {
       "href",
       "/admin/payment/refunds/ord-1",
     );
-    expect(screen.getByText("Cần hoá đơn điều chỉnh giảm")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cần hoá đơn điều chỉnh giảm" })).toHaveAttribute(
+      "href",
+      EINVOICE_ROUTES.ofOrder("ord-1"),
+    );
+  });
+
+  it("the warehouse reads that an adjustment is due, with no link to screens it cannot open", async () => {
+    mockReturnApi(WAREHOUSE_GRANTS, {
+      get: {
+        "/returns/ret-1": () =>
+          received({
+            status: "RESOLVED",
+            resolution: {
+              settlementAmount: 1_944_000,
+              settledAt: "2026-11-14T03:00:00Z",
+              refundedAmount: 1_944_000,
+              vatAdjustmentRequired: true,
+            },
+          }),
+      },
+    });
+    renderReturnScreen(<ReturnDetail id="ret-1" />);
+    expect(await screen.findByText("Cần hoá đơn điều chỉnh giảm")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Cần hoá đơn điều chỉnh giảm" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mở màn hoàn tiền" })).toBeNull();
   });
 });
 

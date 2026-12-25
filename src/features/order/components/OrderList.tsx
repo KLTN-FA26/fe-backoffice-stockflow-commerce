@@ -7,6 +7,8 @@ import { ADMIN_ROUTES, CREDIT_HOLD_PERMISSIONS, ORDER_PERMISSIONS, UI_LABELS } f
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { useCan } from "@/lib/auth";
 
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { hasOwnMenu, useWorkProfile } from "@/components/backoffice/work-profiles";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions } from "@/components/shared/HeaderActions";
 import { ListToolbar } from "@/components/shared/ListToolbar";
@@ -49,6 +51,7 @@ function OrderListContent() {
   const canRead = useCan(ORDER_PERMISSIONS.read);
   // UI-only — Backend phải re-check (@RequiresPermission trên OrderController / CreditHoldController)
   const canSeeCreditHolds = useCan(CREDIT_HOLD_PERMISSIONS.viewPage);
+  const { profile } = useWorkProfile();
   const canReadInstallments = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
   const s = useOrderListState(canRead);
   const shown = orderColumnShown(s.query.data?.items, canReadInstallments);
@@ -59,15 +62,17 @@ function OrderListContent() {
     orderHeaderFilters(s),
   );
   const { filters } = s;
-  // Lối sang hàng đợi giữ tín dụng nằm trên thanh breadcrumb (backoffice-erp-ui A1/A2: hàng tìm chỉ còn ô tìm)
-  const creditHoldsLink = canSeeCreditHolds ? (
-    <Button asChild variant="ghost" size="sm" className="text-ink-primary gap-2 font-medium">
-      <Link href={ADMIN_ROUTES.orders.creditHolds}>
-        <ShieldAlert className="text-dot-warning size-3.5" aria-hidden="true" />
-        {UI_LABELS.order.creditHoldsTitle}
-      </Link>
-    </Button>
-  ) : undefined;
+  // Lối sang hàng đợi giữ tín dụng nằm trên thanh breadcrumb (backoffice-erp-ui A1/A2: hàng tìm chỉ còn ô tìm); vai có
+  // menu riêng đã thấy hàng đợi đó ngay trên menu
+  const creditHoldsLink =
+    canSeeCreditHolds && !hasOwnMenu(profile) ? (
+      <Button asChild variant="ghost" size="sm" className="text-ink-primary gap-2 font-medium">
+        <Link href={ADMIN_ROUTES.orders.creditHolds}>
+          <ShieldAlert className="text-dot-warning size-3.5" aria-hidden="true" />
+          {UI_LABELS.order.creditHoldsTitle}
+        </Link>
+      </Button>
+    ) : undefined;
 
   return (
     <div className="surface-soft">
@@ -96,6 +101,12 @@ function OrderListContent() {
           onResetAll={s.resetAll}
           resetDisabled={!s.hasFilters && !s.hasColumnConfig && s.sort.key === null}
           controlsIn="summary"
+          tools={
+            <ResponsibleToMeSwitch
+              checked={s.extra.responsibleToMe}
+              onCheckedChange={s.extra.setResponsibleToMe}
+            />
+          }
         />
       )}
       {/* Khoảng ngày sai trên URL (link cũ / gõ tay) không gửi BE — nói rõ, vì ô lọc nằm trong popover của header cột.

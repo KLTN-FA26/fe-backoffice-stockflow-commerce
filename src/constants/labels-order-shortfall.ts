@@ -66,7 +66,7 @@ export const SHORTFALL_LABELS = {
   },
   statuses: {
     // GT-43 (hợp đồng API P8 §L1): SENT = chờ Sale chọn hướng và thực hiện
-    SENT: "Chờ Sale xử lý",
+    SENT: "Chờ Sale chọn hướng",
     ANSWERED: "Chờ Sale thực hiện",
     EXECUTED: "Đã thực hiện",
     SUPERSEDED: "Đã thay bằng thẻ mới",
@@ -163,19 +163,24 @@ export const SHORTFALL_LABELS = {
   },
   list: {
     title: "Thẻ giao thiếu",
+    tabsLabel: "Việc trên thẻ giao thiếu",
+    tabs: { SENT: "Chờ chọn hướng", ANSWERED: "Chờ thực hiện" },
+    search: "Tìm theo mã đơn, mã thẻ hoặc lô giao",
     caption: (count: number) => `Hiển thị ${count} / ${count}`,
     truncated: (limit: number) =>
       `Đang hiện ${limit} thẻ đầu tiên máy chủ trả về. Mở chi tiết đơn để xem thẻ của một đơn.`,
-    emptyTitle: "Không có thẻ giao thiếu chờ Sale",
-    emptyDescription: "Sẽ có khi một lần giao thiếu thùng.",
+    empty: {
+      SENT: "Không có thẻ nào chờ chọn hướng",
+      ANSWERED: "Không có thẻ nào chờ thực hiện",
+    },
+    emptyDescription: "Thẻ mở khi khách nhận thiếu thùng.",
+    noMatch: "Không có thẻ nào khớp ô tìm hoặc bộ lọc.",
     columns: {
       card: "Thẻ",
       order: "Đơn hàng",
       shipment: "Lô giao",
-      missing: "Thiếu",
-      choice: "Hướng",
+      choice: "Hướng đã chọn",
       due: "Hạn chốt hướng",
-      status: "Trạng thái",
     },
   },
 } as const;

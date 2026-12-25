@@ -1,6 +1,7 @@
 "use client";
 
 import { PackageX } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
 import {
@@ -59,13 +60,18 @@ export function DeliveryFailureList() {
 }
 
 function DeliveryFailureListContent() {
-  const canOpenOrder = useCan(ORDER_PERMISSIONS.read);
+  const router = useRouter();
+  const canOpenOrder = useCan(ORDER_PERMISSIONS.viewPage);
   const filters = useDeliveryFailureFilters();
   const query = useDeliveryFailures(filters.params, { enabled: filters.ready });
   const columnState = useColumnVisibility(
     STORAGE_KEYS.adminDeliveryFailuresColumns,
     DELIVERY_FAILURE_COLUMNS,
-    { locked: DELIVERY_FAILURE_LOCKED, defaults: DELIVERY_FAILURE_DEFAULT_COLUMNS },
+    {
+      locked: DELIVERY_FAILURE_LOCKED,
+      defaults: DELIVERY_FAILURE_DEFAULT_COLUMNS,
+      added: ["customer"],
+    },
   );
   // UI-only — Backend phải re-check (DeliveryFailureController @RequiresPermission sales-orders:READ)
   const columns = withHeaderFilters(
@@ -116,6 +122,11 @@ function DeliveryFailureListContent() {
             data={rows}
             rowKey={(row) => row.caseId}
             flagRow={isUndecidedCase}
+            onRowClick={
+              canOpenOrder
+                ? (row) => router.push(ADMIN_ROUTES.orders.deliveryFailureCases(row.orderId))
+                : undefined
+            }
             // Rỗng nằm TRONG thân bảng, giữ header để còn lọc ở cột (backoffice-erp-ui A7); hai loại rỗng tách riêng
             emptyState={
               all.length === 0 && !filters.active ? (
