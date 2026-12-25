@@ -1,8 +1,5 @@
 "use client";
 
-import { Landmark, PackageCheck } from "lucide-react";
-import { cn } from "cn";
-
 import {
   INSTALLMENT_MILESTONE_LABELS,
   PAYMENT_LABELS,
@@ -16,10 +13,13 @@ import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
-import { FilterSelect } from "@/components/backoffice/FilterSelect";
 import { DatePicker } from "@/components/shared/DatePicker";
-import { ListToolbar, TOOLBAR_ACTION_CLASS, ToolbarSwitch } from "@/components/shared/ListToolbar";
-import { ToolbarFilterPopover } from "@/components/shared/ToolbarFilterPopover";
+import {
+  ListFilterColumn,
+  ListFilterSection,
+  ListToolbar,
+  ToolbarSwitch,
+} from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -56,8 +56,8 @@ function dayLabel(iso: string): string {
 /**
  * Toolbar của danh sách đợt thanh toán (BO-UX-38, data-table-mode-a): search chính là ô tìm khách — `search=` của chính
  * `GET /installments` (BE-16: tên hoặc mã số thuế; không gọi danh bạ khách vì kế toán không có quyền, WF-02 mục 35);
- * nút Lọc mở popover (trạng thái, mốc — BE nhận MỘT giá trị —, đã đến mốc, quá hạn, hạn trả trước ngày); "Công nợ phải
- * thu" (`owing=true`, BE-5) là nút bật / tắt; Ẩn hiện cột; mọi bộ lọc đang bật có chip trong thanh Cấu hình.
+ * "Bộ lọc" (trạng thái, mốc — BE nhận MỘT giá trị —, đã đến mốc, quá hạn, hạn trả trước ngày); "Công nợ phải thu"
+ * (`owing=true`, BE-5) là công tắc; Ẩn hiện cột; mọi bộ lọc đang bật có chip trong thanh Cấu hình.
  * Chỉ MỘT ô tìm (R2/TU-3, WF4 UX audit) — không còn ô chọn đơn thứ hai. Tìm theo số đơn / số hợp đồng cần BE#469 (U81):
  * khi BE xong, đổi `L.customerSearch` thành "số đơn, số hợp đồng, tên khách hoặc MST". Bộ lọc `orderId` trên URL (link cũ)
  * vẫn áp, hiện chip kèm nút "Lọc theo khách của đơn".
@@ -79,10 +79,8 @@ export function InstallmentFilters({
     s.query.error instanceof ApiError &&
     s.query.error.code === "VALIDATION_FAILED" &&
     !!s.query.error.fieldErrors?.search;
-  const popoverActive =
-    !!s.status || !!s.milestone || s.reached !== null || s.overdue !== null || !!s.dueBefore;
-  const clearPopover = () => {
-    void s.setStatus(null);
+  const panelActive = !!s.milestone || s.reached !== null || s.overdue !== null || !!s.dueBefore;
+  const clearPanel = () => {
     void s.setMilestone(null);
     void s.setReached(null);
     void s.setOverdue(null);
@@ -185,33 +183,42 @@ export function InstallmentFilters({
               checked={s.responsibleToMe}
               onCheckedChange={s.setResponsibleToMe}
             />
-            <ToolbarFilterPopover label={LL.filters} active={popoverActive} onClear={clearPopover}>
-              <FilterSelect
-                id="installment-status"
-                label={LL.status}
-                allLabel={L.statusAll}
-                value={s.status}
-                options={STATUS_OPTIONS}
-                onChange={(value) => void s.setStatus(value)}
-              />
-              <FilterSelect
-                id="installment-milestone"
-                label={LL.milestone}
-                allLabel={L.milestoneAll}
-                value={s.milestone}
-                options={MILESTONE_OPTIONS}
-                onChange={(value) => void s.setMilestone(value)}
-              />
+            <ToolbarSwitch
+              label={L.receivablesPreset}
+              checked={s.receivablesOn}
+              onCheckedChange={s.toggleReceivables}
+            />
+            {/* E-BO8: lọc sẵn đợt trả sau khi giao còn nợ (`milestone=AFTER_DELIVERY&owing=true`) */}
+            <ToolbarSwitch
+              label={L.deliveredNotCollectedPreset}
+              checked={s.deliveredNotCollected}
+              onCheckedChange={s.toggleDeliveredNotCollected}
+            />
+          </>
+        }
+        statusOptions={STATUS_OPTIONS}
+        selectedStatuses={s.status ? [s.status] : []}
+        onToggleStatus={(value) => void s.setStatus(s.status === value ? null : value)}
+        onClearStatuses={() => void s.setStatus(null)}
+        hasStatusFilter={!!s.status}
+        filterPanel={
+          <>
+            <ListFilterColumn
+              title={LL.milestone}
+              searchPlaceholder={LL.milestone}
+              emptyText={LL.noOption}
+              options={MILESTONE_OPTIONS}
+              isChecked={(value) => value === s.milestone}
+              onSelect={(value) => void s.setMilestone(s.milestone === value ? null : value)}
+            />
+            <ListFilterSection title={LL.dueDate}>
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="installment-reached"
                   checked={s.reached === true}
                   onCheckedChange={(checked) => void s.setReached(checked === true ? true : null)}
                 />
-                <Label
-                  htmlFor="installment-reached"
-                  className="text-ink-secondary text-[0.8125rem]"
-                >
+                <Label htmlFor="installment-reached" className="text-sm font-normal">
                   {L.reachedOnly}
                 </Label>
               </div>
@@ -221,18 +228,12 @@ export function InstallmentFilters({
                   checked={s.overdue === true}
                   onCheckedChange={(checked) => void s.setOverdue(checked === true ? true : null)}
                 />
-                <Label
-                  htmlFor="installment-overdue"
-                  className="text-ink-secondary text-[0.8125rem]"
-                >
+                <Label htmlFor="installment-overdue" className="text-sm font-normal">
                   {L.overdueOnly}
                 </Label>
               </div>
-              <div className="flex items-center gap-2">
-                <Label
-                  htmlFor="installment-due-before"
-                  className="text-ink-secondary text-[0.8125rem]"
-                >
+              <div className="space-y-1.5">
+                <Label htmlFor="installment-due-before" className="text-sm font-normal">
                   {L.dueBefore}
                 </Label>
                 <DatePicker
@@ -243,43 +244,11 @@ export function InstallmentFilters({
                   className="h-8 w-[10.5rem]"
                 />
               </div>
-            </ToolbarFilterPopover>
+            </ListFilterSection>
           </>
         }
-        actions={
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant={s.receivablesOn ? "default" : "outline"}
-              aria-pressed={s.receivablesOn}
-              title={L.receivablesHint}
-              className={cn(
-                TOOLBAR_ACTION_CLASS,
-                !s.receivablesOn && "border-border-default bg-bg-surface text-ink-primary",
-              )}
-              onClick={s.toggleReceivables}
-            >
-              <Landmark className="size-3.5" aria-hidden="true" /> {L.receivablesPreset}
-            </Button>
-            {/* E-BO8: lọc sẵn đợt trả sau khi giao còn nợ (`milestone=AFTER_DELIVERY&owing=true`) */}
-            <Button
-              type="button"
-              size="sm"
-              variant={s.deliveredNotCollected ? "default" : "outline"}
-              aria-pressed={s.deliveredNotCollected}
-              title={L.deliveredNotCollectedHint}
-              className={cn(
-                TOOLBAR_ACTION_CLASS,
-                !s.deliveredNotCollected && "border-border-default bg-bg-surface text-ink-primary",
-              )}
-              onClick={s.toggleDeliveredNotCollected}
-            >
-              <PackageCheck className="size-3.5" aria-hidden="true" />{" "}
-              {L.deliveredNotCollectedPreset}
-            </Button>
-          </>
-        }
+        hasPanelFilter={panelActive}
+        onClearPanelFilters={clearPanel}
         facets={
           ofOrder && !s.customerId ? (
             <Button

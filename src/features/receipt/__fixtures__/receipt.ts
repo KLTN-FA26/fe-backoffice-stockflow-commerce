@@ -1,7 +1,7 @@
 /**
- * Fixture đúng hình dạng `GoodsReceiptResponse` / `GoodsReceiptRowResponse` của BE sau 4A-5 / 4A-9: phiếu theo Đơn
- * sản xuất (`PRODUCTION`) có Đơn sản xuất + đơn vị sản xuất + tiến độ thùng theo dòng; phiếu mua hàng cũ
- * (`PURCHASE`) không có Đơn sản xuất. Khu nhận HCM-RCV01 của kho HCM (seed demo BE).
+ * Fixture đúng hình dạng `GoodsReceiptResponse` / `GoodsReceiptRowResponse` của BE: phiếu theo Đơn sản xuất
+ * (`PRODUCTION`) có Đơn sản xuất + xưởng + tiến độ thùng theo dòng — kho tự lập (`apiReceipt`) hoặc mở bằng bàn giao
+ * (`apiHandoverReceipt`); phiếu mua hàng cũ (`PURCHASE`) không có Đơn sản xuất. Khu nhận HCM-RCV01 của kho HCM.
  */
 
 import type {
@@ -16,7 +16,8 @@ export const HCM_ID = "d99123fd-2997-4751-6bb9-e10a2e6d9949";
 export const RECEIPT_ID = "0f3a7c1e-9b2d-4e8a-8c51-6d2f9e4b7a10";
 export const PRODUCTION_ORDER_ID = "5b1e2f3a-7c4d-4e8a-9b0c-1d2e3f4a5b6c";
 export const PRODUCTION_ORDER_LINE_ID = "6c2f3a4b-8d5e-4f9a-8c1d-2e3f4a5b6c7d";
-export const PRODUCER_ID = "7d3a4b5c-9e6f-4a0b-9d2e-3f4a5b6c7d8e";
+export const OTHER_PRODUCTION_LINE_ID = "6c2f3a4b-8d5e-4f9a-8c1d-000000000002";
+export const WORKSHOP_ID = "7d3a4b5c-9e6f-4a0b-9d2e-3f4a5b6c7d8e";
 const CLERK = "7e1d0c2b-3a4f-4b5c-9d6e-8f7a6b5c4d3e";
 
 /** 10 thùng × 50 ly đặt; đã nhận 4 thùng ở phiếu trước, phiếu này 2 thùng, còn 4. */
@@ -53,7 +54,6 @@ export function apiLine(overrides: Partial<ReceiptLineDto> = {}): ReceiptLineDto
     locationCode: "HCM-RCV01",
     note: null,
     quantityForPutaway: 0,
-    warnings: [],
     productionOrderLineId: PRODUCTION_ORDER_LINE_ID,
     production: productionProgress(),
     ...overrides,
@@ -121,15 +121,41 @@ export function apiReceipt(overrides: Partial<GoodsReceiptApiDto> = {}): GoodsRe
     confirmedByName: null,
     closedAt: null,
     lines: [],
-    warnings: [],
+    handover: [],
     receiptType: "PRODUCTION",
     productionOrderId: PRODUCTION_ORDER_ID,
     productionOrderCode: "PO-HCM-0007",
     productionOrderStatus: "IN_PRODUCTION",
-    producerId: PRODUCER_ID,
-    producerName: "Xưởng in Ánh Dương",
+    workshopId: WORKSHOP_ID,
+    workshopCode: "XUONG-01",
+    workshopName: "Xưởng Ánh Dương",
     ...overrides,
   };
+}
+
+/** Phiếu mở bằng bàn giao: ly 6 thùng, nắp 3 thùng, kho chưa đếm; người mở là Điều phối sản xuất. */
+export function apiHandoverReceipt(
+  overrides: Partial<GoodsReceiptApiDto> = {},
+): GoodsReceiptApiDto {
+  return apiReceipt({
+    deliveryNote: null,
+    receivedByName: "Trần Điều Phối",
+    handover: [
+      {
+        productionOrderLineId: PRODUCTION_ORDER_LINE_ID,
+        sku: "CUP-PRINT-ACME-12OZ",
+        handedOverCartons: 6,
+        countedCartons: 0,
+      },
+      {
+        productionOrderLineId: OTHER_PRODUCTION_LINE_ID,
+        sku: "LID-PRINT-ACME-90",
+        handedOverCartons: 3,
+        countedCartons: 0,
+      },
+    ],
+    ...overrides,
+  });
 }
 
 /** Phiếu mua hàng cũ (BE 4A-8): không có Đơn sản xuất, chỉ còn đọc và huỷ khi còn nháp. */
@@ -141,8 +167,9 @@ export function apiPurchaseReceipt(
     productionOrderId: null,
     productionOrderCode: null,
     productionOrderStatus: null,
-    producerId: null,
-    producerName: null,
+    workshopId: null,
+    workshopCode: null,
+    workshopName: null,
     lines: [apiLine({ productionOrderLineId: null, production: null })],
     ...overrides,
   });
@@ -150,15 +177,12 @@ export function apiPurchaseReceipt(
 
 /** `GoodsReceiptRowResponse`: dòng danh sách, không kèm dòng nhận. */
 export function apiReceiptRow(receipt: GoodsReceiptApiDto = apiReceipt()) {
-  const {
-    lines: _lines,
-    note: _note,
-    warnings: _warnings,
-    productionOrderStatus: _poStatus,
-    producerId: _producerId,
-    ...row
-  } = receipt;
-  return row;
+  const { lines, note: _note, handover, productionOrderStatus: _poStatus, ...row } = receipt;
+  return {
+    ...row,
+    cartons: lines.reduce((sum, line) => sum + line.packages.length, 0),
+    handedOverCartons: handover.reduce((sum, line) => sum + line.handedOverCartons, 0),
+  };
 }
 
 export function apiReceiptPage(items = [apiReceipt()]) {

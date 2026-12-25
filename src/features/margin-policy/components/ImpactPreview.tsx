@@ -12,6 +12,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { Fact, FactGroup } from "@/components/shared/DetailPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusTag } from "@/components/shared/StatusTag";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { impactRows, impactTruncated, labelOf } from "../selectors";
 
@@ -32,26 +33,30 @@ const COLUMNS: ColumnDef<ImpactRow>[] = [
   {
     key: C.quote,
     header: L.quote,
-    cell: (r) => <span className="font-[family-name:var(--font-mono)]">{r.quoteNumber}</span>,
+    cell: (r) => <span className={CELL.sku}>{r.quoteNumber}</span>,
   },
-  { key: C.customer, header: L.customer, cell: (r) => r.customerName ?? L.unknown },
+  {
+    key: C.customer,
+    header: L.customer,
+    cell: (r) => <span className={CELL.name}>{r.customerName ?? L.unknown}</span>,
+  },
   { key: C.sales, header: L.sales, cell: (r) => r.salesName ?? L.unknown },
   {
     key: C.sku,
     header: L.sku,
-    cell: (r) => <span className="font-[family-name:var(--font-mono)]">{r.sku}</span>,
+    cell: (r) => <span className={CELL.sku}>{r.sku}</span>,
   },
   {
     key: C.cartons,
     header: L.cartons,
     align: "right",
-    cell: (r) => <span className="tabular-nums">{formatNumber(r.cartons)}</span>,
+    cell: (r) => <span className={CELL.number}>{formatNumber(r.cartons)}</span>,
   },
   {
     key: C.unitPrice,
     header: L.unitPrice,
     align: "right",
-    cell: (r) => <span className="tabular-nums">{money(r.unitPrice)}</span>,
+    cell: (r) => <span className={CELL.number}>{money(r.unitPrice)}</span>,
   },
   {
     key: C.zone,
@@ -66,13 +71,13 @@ const COLUMNS: ColumnDef<ImpactRow>[] = [
     key: C.floor,
     header: L.floor,
     align: "right",
-    cell: (r) => <span className="tabular-nums">{moved(r.floorBefore, r.floorAfter)}</span>,
+    cell: (r) => <span className={CELL.number}>{moved(r.floorBefore, r.floorAfter)}</span>,
   },
   {
     key: C.suggested,
     header: L.suggested,
     align: "right",
-    cell: (r) => <span className="tabular-nums">{moved(r.suggestedBefore, r.suggestedAfter)}</span>,
+    cell: (r) => <span className={CELL.number}>{moved(r.suggestedBefore, r.suggestedAfter)}</span>,
   },
 ];
 
@@ -82,18 +87,10 @@ export function ImpactPreview({ impact }: { impact: MarginImpact }) {
   return (
     <section aria-label={L.impact} className="space-y-3">
       <FactGroup title={L.impact} columns={4}>
-        <Fact label={L.draftQuotes} mono>
-          {formatNumber(impact.draftQuotes)}
-        </Fact>
-        <Fact label={L.newlyBelowFloor} mono>
-          {formatNumber(impact.tiersNewlyBelowFloor)}
-        </Fact>
-        <Fact label={L.noLongerBelowFloor} mono>
-          {formatNumber(impact.tiersNoLongerBelowFloor)}
-        </Fact>
-        <Fact label={L.newlyBelowSuggested} mono>
-          {formatNumber(impact.tiersNewlyBelowSuggested)}
-        </Fact>
+        <Fact label={L.draftQuotes}>{formatNumber(impact.draftQuotes)}</Fact>
+        <Fact label={L.newlyBelowFloor}>{formatNumber(impact.tiersNewlyBelowFloor)}</Fact>
+        <Fact label={L.noLongerBelowFloor}>{formatNumber(impact.tiersNoLongerBelowFloor)}</Fact>
+        <Fact label={L.newlyBelowSuggested}>{formatNumber(impact.tiersNewlyBelowSuggested)}</Fact>
       </FactGroup>
       {impactTruncated(impact, N.impactQuotesShown) && (
         <StatusTag>{L.firstQuotes(N.impactQuotesShown)}</StatusTag>
@@ -102,7 +99,7 @@ export function ImpactPreview({ impact }: { impact: MarginImpact }) {
         data={rows}
         columns={COLUMNS}
         rowKey={(r) => r.key}
-        caption={L.impact}
+        label={L.impact}
         dense
         emptyState={
           <EmptyState

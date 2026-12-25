@@ -55,7 +55,6 @@ export function AllLocationSelect({ areas }: { areas: readonly AreaOption[] }) {
           ))}
         </SelectContent>
       </FormSelect>
-      <p className="text-ink-tertiary text-xs">{C.allLocationHint}</p>
     </div>
   );
 }

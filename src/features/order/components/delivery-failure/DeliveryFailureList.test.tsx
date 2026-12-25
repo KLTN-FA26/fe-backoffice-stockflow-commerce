@@ -66,7 +66,7 @@ describe("Lô hàng hoàn về — toolbar + lọc", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Ca giao thất bại" })).toHaveClass(
       "sr-only",
     );
-    expect(screen.getByRole("textbox", { name: /Tìm mã đơn/ })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Tìm theo mã đơn/ })).toBeInTheDocument();
     expect(lastParams(spy).status).toBeUndefined();
   });
 
@@ -83,23 +83,22 @@ describe("Lô hàng hoàn về — toolbar + lọc", () => {
     const before = callsTo(spy, LIST_PATH);
     const user = userEvent.setup();
 
-    await user.type(screen.getByRole("textbox", { name: /Tìm mã đơn/ }), "khong nhan");
+    await user.type(screen.getByRole("textbox", { name: /Tìm theo mã đơn/ }), "khong nhan");
     expect(screen.getByRole("link", { name: "SO-20261101-000001" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "SO-20261101-000002" })).not.toBeInTheDocument();
 
-    await user.clear(screen.getByRole("textbox", { name: /Tìm mã đơn/ }));
-    await user.click(screen.getByRole("button", { name: "Lọc shipment" }));
-    await user.type(screen.getByPlaceholderText("Tìm theo shipment…"), "0002");
+    await user.clear(screen.getByRole("textbox", { name: /Tìm theo mã đơn/ }));
+    await user.click(screen.getByRole("button", { name: "Lọc lô giao" }));
+    await user.type(screen.getByPlaceholderText("Tìm theo lô giao…"), "0002");
     expect(screen.queryByRole("link", { name: "SO-20261101-000001" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "SO-20261101-000002" })).toBeInTheDocument();
-    expect(screen.getByText("Shipment “0002”")).toBeInTheDocument();
+    expect(screen.getByText("Lô giao “0002”")).toBeInTheDocument();
     expect(callsTo(spy, LIST_PATH)).toBe(before);
   });
 });
 
 /**
- * "Quá hạn trả lời" và "Khách tôi phụ trách" nằm trong bảng "Bộ lọc" (data-table-mode-a §2 — không còn công tắc / ô tick
- * rời trên thanh): mở "Bộ lọc" nếu chưa mở rồi trả về dòng lựa chọn.
+ * "Quá hạn trả lời" nằm trong bảng "Bộ lọc" (data-table-mode-a §2): mở "Bộ lọc" nếu chưa mở rồi trả về dòng lựa chọn.
  */
 async function filterOption(name: string) {
   if (!screen.queryByRole("option", { name }))
@@ -107,6 +106,8 @@ async function filterOption(name: string) {
   return screen.findByRole("option", { name });
 }
 const ticked = async (name: string) => within(await filterOption(name)).getByRole("checkbox");
+/** "Khách của tôi" là công tắc trên thanh, như danh sách báo giá. */
+const mineSwitch = () => screen.findByRole("switch", { name: "Khách của tôi" });
 
 describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API-1 §C-Q Q-6, Q-7)", () => {
   const COUNT_PATH = "/orders/delivery-failures/count";
@@ -115,15 +116,15 @@ describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API
     const spy = await renderList("?status=OPEN&responsibleToMe=true");
     await screen.findByText("SO-20261101-000001");
     expect(lastParams(spy)).toMatchObject({ status: "OPEN", responsibleToMe: true });
-    expect(await ticked("Khách tôi phụ trách")).toBeChecked();
+    expect(await mineSwitch()).toBeChecked();
     expect(callsTo(spy, COUNT_PATH)).toBe(0);
   });
 
-  it("tick 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true; mặc định không gửi", async () => {
+  it("tick 'Khách của tôi' → gọi lại với responsibleToMe=true; mặc định không gửi", async () => {
     const spy = await renderList();
     await screen.findByText("SO-20261101-000001");
     expect(lastParams(spy).responsibleToMe).toBeUndefined();
-    await userEvent.setup().click(await filterOption("Khách tôi phụ trách"));
+    await userEvent.setup().click(await mineSwitch());
     await vi.waitFor(() => expect(lastParams(spy).responsibleToMe).toBe(true));
   });
 
@@ -230,17 +231,16 @@ describe("Ca giao thất bại — dòng ca P7 (docs 17 §4.15)", () => {
 });
 
 describe("Lô hàng hoàn về — chuẩn danh sách ERP", () => {
-  it("lọc Quá hạn trên header cột Hạn trả lời; không còn công tắc rời; có cột Thao tác ⋯ mở đơn", async () => {
+  it("lọc Quá hạn trên header cột Hạn trả lời; không còn công tắc rời; mã đơn là link mở đơn", async () => {
     const spy = await renderList();
     await screen.findByText("SO-20261101-000001");
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("switch", { name: /quá hạn/i })).toBeNull();
     const due = screen.getByRole("columnheader", { name: /^Hạn trả lời/ });
     await userEvent.setup().click(within(due).getByRole("button", { name: "Lọc hạn trả lời" }));
     await userEvent.setup().click(await screen.findByRole("option", { name: "Chỉ ca quá hạn" }));
     await vi.waitFor(() => expect(lastParams(spy).overdue).toBe(true));
-    expect(
-      screen.getByRole("button", { name: "Thao tác — SO-20261101-000001" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SO-20261101-000001" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).toBeNull();
   });
 
   it("thanh cấu hình chỉ có chip đang bật (không còn 'Tất cả / Chưa nhập')", async () => {
@@ -275,28 +275,28 @@ describe("Lô hàng hoàn về — mọi hồ sơ mở ở 'Tất cả' (WF05: k
         return { status, responsibleToMe };
       });
 
-  it("Sale: lần gọi đầu không có tham số nào (mọi trạng thái, mọi khách); 'Khách tôi phụ trách' tắt; không thanh 'Đặt lại'", async () => {
+  it("Sale: lần gọi đầu không có tham số nào (mọi trạng thái, mọi khách); 'Khách của tôi' tắt; không thanh 'Đặt lại'", async () => {
     const spy = await renderAs(SALES_PROFILE);
     expect(await screen.findByText("Chưa có ca giao thất bại")).toBeInTheDocument();
     const calls = allParams(spy);
     expect(calls.length).toBeGreaterThan(0);
     for (const params of calls)
       expect(params).toEqual({ status: undefined, responsibleToMe: undefined });
-    expect(await ticked("Khách tôi phụ trách")).not.toBeChecked();
+    expect(await mineSwitch()).not.toBeChecked();
     const reset = screen.queryByRole("button", { name: "Đặt lại" });
     if (reset) expect(reset).toBeDisabled();
   });
 
-  it("Sale bật 'Khách tôi phụ trách' → gọi lại với responsibleToMe=true; 'Đặt lại' về mặc định (tắt)", async () => {
+  it("Sale bật 'Khách của tôi' → gọi lại với responsibleToMe=true; 'Đặt lại' về mặc định (tắt)", async () => {
     const spy = await renderAs(SALES_PROFILE, "", [apiCase({ status: "OPEN", closure: null })]);
     await screen.findByText("SO-20261101-000001");
     const user = userEvent.setup();
-    await user.click(await filterOption("Khách tôi phụ trách"));
+    await user.click(await mineSwitch());
     await vi.waitFor(() =>
       expect(allParams(spy).at(-1)).toEqual({ status: undefined, responsibleToMe: true }),
     );
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
-    await vi.waitFor(async () => expect(await ticked("Khách tôi phụ trách")).not.toBeChecked());
+    await vi.waitFor(async () => expect(await mineSwitch()).not.toBeChecked());
     expect(await screen.findByText("SO-20261101-000001")).toBeInTheDocument();
   });
 

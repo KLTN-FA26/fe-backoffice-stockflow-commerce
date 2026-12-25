@@ -4,7 +4,8 @@ import { PRICE_TIER_LIMITS, STANDARD_PRICE_UI_LABELS } from "@/constants";
 import { normalizeSku } from "@/lib/pricing/price-tier-form";
 import { PriceTierEditor } from "@/components/backoffice/PriceTierEditor";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
-import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,7 +92,7 @@ export function StandardPriceFormDialog({
               />
             )}
             <div className="space-y-1">
-              <Label htmlFor="sp-sku" className="text-ink-secondary text-xs font-medium">
+              <Label htmlFor="sp-sku" className={FIELD_LABEL_CLASS}>
                 {canBrowseVariants ? L.picker.manualSku : L.field.sku}
               </Label>
               <Input
@@ -106,19 +107,20 @@ export function StandardPriceFormDialog({
           </>
         )}
         {hasInexact && (
-          <p role="note" className="text-warning text-xs">
+          <p role="note" className="text-warning-ink text-xs">
             {F.inexactWarning}
           </p>
         )}
         <PriceTierEditor form={form} idPrefix="sp" />
         <div className="space-y-1">
-          <Label htmlFor="sp-note" className="text-ink-secondary text-xs font-medium">
+          <Label htmlFor="sp-note" className={FIELD_LABEL_CLASS}>
             {L.field.note}
           </Label>
           <Textarea
             id="sp-note"
             rows={2}
             maxLength={PRICE_TIER_LIMITS.noteMax + 1}
+            className={FORM_TEXTAREA_CLASS}
             {...form.register("note")}
           />
           {errors.note && <p className="text-danger text-xs">{errors.note.message}</p>}

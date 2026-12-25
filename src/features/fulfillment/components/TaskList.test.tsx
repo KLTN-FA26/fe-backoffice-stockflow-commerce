@@ -232,7 +232,7 @@ describe("PickingList — danh sách task theo BE (phân trang + lọc)", () => 
     });
     await screen.findByRole("link", { name: "3F4A5B6C" });
     expect(screen.getByText(/Đang xem: nhiệm vụ được gán cho bạn/)).toBeInTheDocument();
-    expect(screen.queryByText(/kiện đang bị giữ do lệch thiết kế/)).toBeNull();
+    expect(screen.queryByText(/thùng đang bị giữ do lệch thiết kế/)).toBeNull();
   });
 
   it("quản lý kho: hiện số đơn, tên người được gán (assignedUserName), gán lại lấy danh sách theo kho rồi gửi PUT", async () => {
@@ -541,8 +541,8 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     expect(screen.queryByText(OTHER_PICKER_ID, { exact: false })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.assignee}` }));
     await waitFor(() => expect(lastListParams(get)).not.toHaveProperty("assignedUserId"));
-    // Hết lọc → viên về "Tất cả người", không còn nút X
-    expect(pill(FILTER.assignee, FILTER.allAssignees)).toBeInTheDocument();
+    // Hết lọc → không còn viên lọc nào
+    await waitFor(() => expect(pill(FILTER.assignee, FILTER.allAssignees)).toBeNull());
     expect(pillClear(FILTER.assignee)).not.toBeInTheDocument();
   });
 
@@ -606,7 +606,7 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     await user.click(screen.getByRole("button", { name: "Đặt lại" }));
     // Bỏ lọc → về khoá query ban đầu (đã có trong cache), không cần gọi lại — kiểm URL + chip
     await waitFor(() => expect(urls.at(-1)).not.toContain("status="));
-    expect(pill(FILTER.status, FILTER.allStatuses)).toBeInTheDocument();
+    expect(pill(FILTER.status, FILTER.allStatuses)).toBeNull();
     expect(pillClear(FILTER.status)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đặt lại" })).toBeDisabled();
   });
@@ -628,7 +628,7 @@ describe("PickingList — lọc trạng thái / kho / người được gán (UR
     });
     await screen.findByRole("link", { name: "3F4A5B6C" });
     expect(lastListParams(get)).not.toHaveProperty("status");
-    expect(pill(FILTER.status, FILTER.allStatuses)).toBeInTheDocument();
+    expect(pill(FILTER.status, FILTER.allStatuses)).toBeNull();
     expect(pillClear(FILTER.status)).not.toBeInTheDocument();
   });
 
@@ -655,8 +655,8 @@ describe("PickingList — ẩn hiện cột (data-table-mode-a §4.2)", () => {
     const user = userEvent.setup();
     renderList(<PickingList />, IDENTITIES.warehouseManager);
     await screen.findByRole("link", { name: "3F4A5B6C" });
-    // Cột chưa đổi → viên Cột hiển thị 6/9, chưa có nút X
-    expect(pill(FILTER.columns, "6/9")).toBeInTheDocument();
+    // Cột chưa đổi → chưa có viên Cột hiển thị
+    expect(pill(FILTER.columns, "6/9")).toBeNull();
     expect(pillClear(FILTER.columns)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: COLUMNS_TOOL }));
@@ -672,7 +672,7 @@ describe("PickingList — ẩn hiện cột (data-table-mode-a §4.2)", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Xoá ${FILTER.columns}` }));
     expect(header(FIELD.assignee)).toBeInTheDocument();
-    expect(pill(FILTER.columns, "6/9")).toBeInTheDocument();
+    expect(pill(FILTER.columns, "6/9")).toBeNull();
     expect(pillClear(FILTER.columns)).not.toBeInTheDocument();
   });
 

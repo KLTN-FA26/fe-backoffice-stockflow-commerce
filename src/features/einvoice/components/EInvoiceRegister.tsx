@@ -12,6 +12,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { Card } from "@/components/shared/Card";
 import { DatePicker } from "@/components/shared/DatePicker";
+import { CELL as LOOK } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
@@ -20,7 +21,7 @@ import { einvoiceErrorMessage } from "../errors";
 import { registerRangeInputSchema } from "../input-schemas";
 import { useRegister } from "../queries";
 
-import { EINVOICE_COPY, MONO } from "./copy";
+import { EINVOICE_COPY } from "./copy";
 import { DateCell, MoneyCell } from "./primitives";
 
 const COPY = { ...EINVOICE_COPY, pageTitle: "Bảng kê hoá đơn" };
@@ -138,7 +139,7 @@ function RegisterContent() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-[0.8125rem]">
-              <thead className="text-ink-tertiary text-left">
+              <thead className="text-ink-primary text-left text-xs">
                 <tr>
                   <th className={CELL}>Ký hiệu - Số</th>
                   <th className={CELL}>Ngày lập</th>
@@ -153,7 +154,7 @@ function RegisterContent() {
               <tbody className="divide-y divide-[var(--table-line)]">
                 {rows.map((row) => (
                   <tr key={`${row.symbol}-${row.invoiceNumber}`}>
-                    <td className={`${CELL} ${MONO}`}>
+                    <td className={`${CELL} ${LOOK.sku}`}>
                       {row.templateCode}
                       {row.symbol}-{String(row.invoiceNumber).padStart(7, "0")}
                     </td>
@@ -165,12 +166,10 @@ function RegisterContent() {
                       {row.originalReference ? ` (gốc ${row.originalReference})` : ""}
                     </td>
                     <td className={CELL}>
-                      <div>{row.buyerName ?? "—"}</div>
-                      <div className="text-ink-tertiary font-mono text-xs">
-                        {row.buyerTaxCode ?? ""}
-                      </div>
+                      <div className={LOOK.name}>{row.buyerName ?? "—"}</div>
+                      <div className={LOOK.sub}>{row.buyerTaxCode ?? ""}</div>
                     </td>
-                    <td className={`${CELL} font-mono`}>{row.orderNumber ?? "—"}</td>
+                    <td className={`${CELL} ${LOOK.ref}`}>{row.orderNumber ?? "—"}</td>
                     <td className={`${CELL} text-right`}>
                       <MoneyCell amount={row.subtotal} />
                     </td>

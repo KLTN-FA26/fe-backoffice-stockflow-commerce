@@ -54,6 +54,7 @@ function Tiles({ overview, range }: { overview: FinanceOverview; range: DateRang
       />
       <MoneyStat
         label={L.tiles.overdueReceivable}
+        extra={L.tiles.overdueReceivableExtra}
         amount={overview.overdueReceivable.amount}
         href={installmentsHref("OVERDUE_RECEIVABLE")}
         tone="danger"

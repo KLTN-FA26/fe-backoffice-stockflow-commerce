@@ -3,6 +3,7 @@ import { formatNumber } from "@/lib/format/number";
 import { MONO, NUM } from "../primitives";
 
 import type { ManifestShipment } from "@/features/shipping/types";
+import { formatPhone } from "@/lib/format";
 
 /**
  * Mỗi lô: một dòng tổng (mã lô, đơn, người nhận, số kiện, cân nặng) rồi các kiện của lô: mã trên nhãn (LPN nhỏ), SKU + kích
@@ -26,7 +27,7 @@ export function ManifestShipmentRows({ shipments }: { shipments: readonly Manife
             <td className="px-3 py-2 align-top">
               <div className="text-ink-primary font-medium">{shipment.recipientName ?? "—"}</div>
               <div className={`text-ink-secondary text-xs ${MONO}`}>
-                {shipment.recipientPhone ?? ""}
+                {shipment.recipientPhone ? formatPhone(shipment.recipientPhone) : ""}
               </div>
               <div className="text-ink-secondary text-xs print:whitespace-normal">
                 {shipment.deliveryAddress ?? ""}

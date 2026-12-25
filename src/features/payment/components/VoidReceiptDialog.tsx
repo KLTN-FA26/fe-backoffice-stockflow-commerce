@@ -57,11 +57,7 @@ function VoidReceiptForm({ receipt, onClose }: { receipt: PaymentReceipt; onClos
   return (
     <FormDialogBody
       title={`${L.title} ${receiptReferenceLabel(receipt)}`}
-      description={
-        receipt.kind === "OFFSET"
-          ? `${L.description} ${OFFSET_RECEIPT_LABELS.voidHint}`
-          : L.description
-      }
+      description={receipt.kind === "OFFSET" ? OFFSET_RECEIPT_LABELS.voidHint : L.description}
       submitLabel={L.submit}
       danger
       canSubmit

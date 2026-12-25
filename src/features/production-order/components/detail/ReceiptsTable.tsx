@@ -24,7 +24,7 @@ const isApiStatus = (value: string): value is keyof typeof RECEIPT_STATUS_BY_API
   value in RECEIPT_STATUS_BY_API;
 
 const time = (iso: string | null | undefined) => (
-  <span className={CELL.number}>{iso ? formatDateTime(iso) : EMPTY_CELL}</span>
+  <span className={CELL.date}>{iso ? formatDateTime(iso) : EMPTY_CELL}</span>
 );
 
 const COLUMNS: ColumnDef<ProductionReceiptRow>[] = [
@@ -38,18 +38,6 @@ const COLUMNS: ColumnDef<ProductionReceiptRow>[] = [
     ),
   },
   {
-    key: "warehouse",
-    header: C.warehouse,
-    cell: (row) => <span className={CELL.text}>{row.warehouseCode ?? EMPTY_CELL}</span>,
-  },
-  { key: "receivedAt", header: C.receivedAt, cell: (row) => time(row.receivedAt) },
-  {
-    key: "receivedBy",
-    header: C.receivedBy,
-    cell: (row) => <span className={CELL.text}>{row.receivedByName ?? EMPTY_CELL}</span>,
-  },
-  { key: "confirmedAt", header: C.confirmedAt, cell: (row) => time(row.confirmedAt) },
-  {
     key: "status",
     header: C.status,
     className: "whitespace-nowrap",
@@ -61,11 +49,33 @@ const COLUMNS: ColumnDef<ProductionReceiptRow>[] = [
       />
     ),
   },
+  {
+    key: "warehouse",
+    header: C.warehouse,
+    cell: (row) => <span className={CELL.ref}>{row.warehouseCode ?? EMPTY_CELL}</span>,
+  },
+  {
+    key: "cartons",
+    header: C.cartons,
+    align: "right",
+    cell: (row) => (
+      <span className={CELL.number}>
+        {row.handedOverCartons > 0 ? C.countedOf(row.cartons, row.handedOverCartons) : row.cartons}
+      </span>
+    ),
+  },
+  { key: "receivedAt", header: C.receivedAt, cell: (row) => time(row.receivedAt) },
+  {
+    key: "receivedBy",
+    header: C.receivedBy,
+    cell: (row) => <span className={CELL.text}>{row.receivedByName ?? EMPTY_CELL}</span>,
+  },
+  { key: "confirmedAt", header: C.confirmedAt, cell: (row) => time(row.confirmedAt) },
 ];
 
 /**
- * Phiếu nhập của Đơn sản xuất (docs 17 §4.3 bước 11, docs 03): số phiếu (link chi tiết), kho, nhận / xác nhận lúc,
- * trạng thái. Số thùng từng phiếu chưa có trong danh sách BE (#526) — xem ở chi tiết phiếu.
+ * Phiếu nhập của Đơn sản xuất (docs 17 §4.3 bước 11, docs 03): số phiếu (link chi tiết), kho, số thùng (phiếu bàn giao:
+ * đã đếm / đã bàn giao), mở / xác nhận lúc, trạng thái.
  */
 export function ReceiptsTable({ orderId }: { orderId: string }) {
   const receipts = useProductionOrderReceipts(orderId, true);

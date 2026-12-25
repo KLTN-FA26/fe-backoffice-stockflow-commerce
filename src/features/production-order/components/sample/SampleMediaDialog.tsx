@@ -29,7 +29,7 @@ export type SampleMediaMode = SampleUploadMode;
 const COPY = {
   first: { title: S.openTitle, description: S.openFirstDescription, submit: S.submitOpen },
   reprint: { title: S.openTitle, description: S.openNextDescription, submit: S.submitOpen },
-  add: { title: S.addTitle, description: S.filesHint, submit: S.submitAdd },
+  add: { title: S.addTitle, description: undefined, submit: S.submitAdd },
 } as const;
 
 /**

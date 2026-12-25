@@ -9,7 +9,7 @@ import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Button } from "@/components/ui/button";
 
 import { payableChoiceLabel, payableSourceLabel } from "../../credit-selectors";
-import { MoneyCell } from "../primitives";
+import { MoneyFact } from "../primitives";
 
 import type { PayableAction } from "../../credit-lifecycle";
 import type { CustomerPayable } from "../../types";
@@ -45,7 +45,7 @@ export function PayableItem({
         <p className="text-ink-primary flex flex-wrap items-baseline gap-x-3">
           <span className="font-medium">{payableSourceLabel(payable)}</span>
           <span className={payable.cancelled ? "line-through" : undefined}>
-            <MoneyCell amount={payable.amount} currency={currency} />
+            <MoneyFact amount={payable.amount} currency={currency} />
           </span>
           {payable.failureCaseId && (
             <PermittedLink

@@ -35,7 +35,7 @@ export const ORDER_PROGRESS_STUCK_LABELS: Readonly<Record<string, string>> = {
   DELIVERY_SHORTFALL: "Giao thiếu",
   AT_RISK: "Nguy cơ trễ",
   PRODUCTION_LATE: "Sản xuất trễ",
-  PO_NEEDED: "Cần lệnh SX",
+  PO_NEEDED: "Cần đơn sản xuất",
   DELIVERY_LATE: "Đợt giao trễ",
 };
 
@@ -54,6 +54,8 @@ export const ORDER_PROGRESS_LABELS = {
 
 /** Chữ chung của ô một bước. */
 export const PROGRESS_STEP_LABELS = {
+  moreSteps: (count: number) => `+${count} bước`,
+  foldSteps: "Thu gọn",
   since: "Từ",
   overdue: "Quá hạn",
   loading: "Đang tải tiến độ…",

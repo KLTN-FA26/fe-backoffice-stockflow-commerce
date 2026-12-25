@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-import { PRODUCTION_ORDER_STATUSES } from "@/constants";
+import { PRODUCTION_ORDER_KINDS, PRODUCTION_ORDER_STATUSES } from "@/constants";
 import { PLATE_SET_STATUSES } from "@/constants/quote-costing";
 import { bePageSchema } from "@/lib/api/page-schema";
 import { linePrintSchema } from "@/lib/domain/line-print";
@@ -16,10 +16,7 @@ const beDecimal = z.union([z.number(), z.string()]).transform(Number).pipe(z.num
 
 export const productionOrderStatusSchema = z.enum(PRODUCTION_ORDER_STATUSES);
 
-/**
- * BE `PlateResponse`: bộ khuôn dòng in bằng; `holderName` chỉ có khi người đọc thấy được nhà in. Null khi mã hàng chưa
- * có bộ khuôn.
- */
+/** BE `PlateResponse`: bộ khuôn dòng in bằng, `holderName` là xưởng đang giữ. Null khi mã hàng chưa có bộ khuôn. */
 export const productionOrderLinePlateDto = z.object({
   setId: z.string(),
   status: z.enum(PLATE_SET_STATUSES),
@@ -40,10 +37,14 @@ export const productionOrderLineDto = z.object({
   printFileChecksum: z.string().nullish(),
   packingRequirements: z.string().nullish(),
   receivedCartons: z.number().int(),
+  /** Đã bàn giao, kho chưa đếm xong (phiếu nháp mở từ bàn giao). */
+  awaitingReceiptCartons: z.number().int(),
+  /** Còn phải làm = đặt − chờ kho đếm − đã nhập; 0 khi đơn đã xong, huỷ hoặc đóng. */
+  remainingCartons: z.number().int(),
   plate: productionOrderLinePlateDto.nullish(),
-  /** Khuôn đang ở nhà in khác đơn vị sản xuất của đơn. */
+  /** Khuôn đang ở xưởng khác xưởng của đơn. */
   plateHolderDiffers: z.boolean().optional(),
-  /** FE-02 §B9: thông tin in kèm số tối thiểu + ngày làm của đơn vị (không có thì của cách in); null khi không có. */
+  /** FE-02 §B9: thông tin in kèm số tối thiểu + ngày làm của xưởng (không có thì của cách in); null khi không có. */
   print: linePrintSchema.nullish(),
 });
 
@@ -83,6 +84,21 @@ export const productionOrderCapacityDto = z.object({
   shortfallM3: beDecimal.nullish(),
 });
 
+/** BE `OpenHandover`: một lần bàn giao kho chưa đếm xong — phiếu nhập nháp của nó và số thùng từng dòng. */
+export const openHandoverDto = z.object({
+  receiptId: z.string(),
+  receiptNumber: z.string(),
+  openedAt: z.string(),
+  lines: z.array(z.object({ productionOrderLineId: z.string(), cartons: z.number().int() })),
+});
+
+/** BE `RelatedOrder`: đơn sản xuất liên quan, đủ để mở và đọc trạng thái. */
+export const productionOrderRefDto = z.object({
+  id: z.string(),
+  code: z.string(),
+  status: productionOrderStatusSchema,
+});
+
 /** BE `ProductionOrder` — danh sách không có `history`. */
 export const productionOrderDto = z.object({
   id: z.string(),
@@ -94,13 +110,18 @@ export const productionOrderDto = z.object({
   customerId: z.string().nullish(),
   customerName: z.string().nullish(),
   customerCode: z.string().nullish(),
-  /**
-   * Đơn vị sản xuất và ghi chú nhận đơn — BE bỏ khỏi JSON với người không có `production-dispatch:READ` (§C-G G-2,
-   * QUYET-DINH B6); `capacity` vắng (và `capacityComputed` false) với người không có `warehouse-capacity:READ`.
-   */
-  producerId: z.string().nullish(),
-  producerName: z.string().nullish(),
-  producerCode: z.string().nullish(),
+  /** Số đợt giao (BE `Integer`, vắng khi không đọc được đợt). */
+  deliveryBatchSeq: z.number().int().nullish(),
+  /** Đơn thường, bù thùng hỏng (`replaces…` = đơn gốc) hay phần giao bù của thẻ giao thiếu. */
+  kind: z.enum(PRODUCTION_ORDER_KINDS),
+  replacesProductionOrderId: z.string().nullish(),
+  replacesProductionOrderCode: z.string().nullish(),
+  /** Đơn bù đã lập cho đơn này. */
+  replacements: z.array(productionOrderRefDto).nullish(),
+  /** Xưởng in, của chính kho nhận (ADR-0023). */
+  workshopId: z.string(),
+  workshopCode: z.string().nullish(),
+  workshopName: z.string().nullish(),
   receivingWarehouseId: z.string(),
   receivingWarehouseCode: z.string().nullish(),
   receivingWarehouseName: z.string().nullish(),
@@ -119,88 +140,28 @@ export const productionOrderDto = z.object({
   approvedAt: z.string().nullish(),
   returnedReason: z.string().nullish(),
   sentAt: z.string().nullish(),
-  /** Người gửi cho đơn vị sản xuất (đơn trước 2026-11-20: người duyệt). */
+  /** Người gửi cho xưởng (đơn trước 2026-11-20: người duyệt). */
   sentBy: z.string().nullish(),
   sentByName: z.string().nullish(),
   productionStartedAt: z.string().nullish(),
   expectedCompletionDate: z.string().nullish(),
-  /** Ghi chú khi ghi nhận nhận đơn (docs 17 §4.3 bước 8) — ghi một lần. */
+  /** Ghi chú khi ghi nhận nhận đơn (docs 17 §4.3 bước 8) — ghi một lần; vắng khi thiếu `production-dispatch:READ`. */
   acceptanceNote: z.string().nullish(),
   cancelledAt: z.string().nullish(),
   cancellationReason: z.string().nullish(),
   closedAt: z.string().nullish(),
   closingReason: z.string().nullish(),
+  /** Vắng với người không có `warehouse-capacity:READ`. */
   capacity: productionOrderCapacityDto.nullish(),
   lines: z.array(productionOrderLineDto),
+  openHandovers: z.array(openHandoverDto),
   history: z.array(productionOrderHistoryDto).nullish(),
   version: z.number().int(),
 });
 
 export const productionOrderPageDto = bePageSchema(productionOrderDto);
 
-export { dispatchDto, dispatchMessageDto, downloadLinkDto } from "./dispatch-schemas";
+/** BE `DownloadLink` — link vài phút, không log. */
+export const downloadLinkDto = z.object({ url: z.string(), expiresAt: z.string().nullish() });
 
-/**
- * Dòng đơn bán (`GET /orders/{id}`, BE `OrderResponse.Line`) — chỉ phần panel lập Đơn sản xuất cần để biết hàng in là
- * hàng nào: tên thiết kế và snapshot khách đã xác nhận (xem ảnh). Feature không import chéo `order`.
- */
-export const salesOrderLinesDto = z.object({
-  /** Tên + mã khách BE kèm sẵn trên đơn (BE-15) — panel không cần quyền đọc danh mục khách. */
-  customerName: z.string().nullish(),
-  customerCode: z.string().nullish(),
-  lines: z
-    .array(
-      z.object({
-        lineId: z.string(),
-        designSnapshotId: z.string().nullish(),
-        designName: z.string().nullish(),
-        /** Ảnh xem trước BE ký sẵn (link ngắn hạn) — đa số dòng có cái này thay cho snapshot. */
-        previewUrl: z.string().nullish(),
-        unitsPerCarton: z.number().int().nullish(),
-      }),
-    )
-    .default([]),
-});
-
-/** Phần lịch giao của đơn bán FE cần để hiện số đơn + cửa sổ giao (`GET /orders/{id}/delivery-batches`). */
-export const salesOrderBatchesDto = z.object({
-  orderId: z.string(),
-  orderNumber: z.string().nullish(),
-  batches: z
-    .array(
-      z.object({
-        batchId: z.string(),
-        seq: z.number().int(),
-        windowStart: z.string().nullish(),
-        windowEnd: z.string().nullish(),
-        /** Thùng cần / đã giữ ở kho xuất theo dòng — panel lập Đơn sản xuất hiện số đã có sẵn. */
-        lines: z
-          .array(
-            z.object({
-              orderLineId: z.string(),
-              sku: z.string().nullish(),
-              cartons: z.number().int(),
-              heldCartons: z.number().int(),
-            }),
-          )
-          .default([]),
-      }),
-    )
-    .default([]),
-});
-
-/**
- * Phiếu nhập của một Đơn sản xuất (`GET /goods-receipts?productionOrderId=`, BE `GoodsReceiptRowResponse`) — phần chi
- * tiết Đơn sản xuất cần. Feature không import chéo `receipt`; trạng thái để chuỗi, nhãn tra ở `RECEIPT_STATUS_BY_API`.
- */
-export const productionReceiptRowDto = z.object({
-  id: z.string(),
-  number: z.string(),
-  warehouseCode: z.string().nullish(),
-  status: z.string(),
-  receivedAt: z.string(),
-  receivedByName: z.string().nullish(),
-  confirmedAt: z.string().nullish(),
-});
-
-export const productionReceiptPageDto = bePageSchema(productionReceiptRowDto);
+export * from "./related-schemas";

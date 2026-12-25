@@ -7,6 +7,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
@@ -19,6 +20,7 @@ import { mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
 import {
   apiCoverage,
   apiOption,
+  apiOptionCannotPrint,
   apiOptionForSales,
   apiOptions,
   CHOOSE_PATH,
@@ -187,6 +189,19 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
     expect(within(region).getByText(/Chưa giữ thùng nào/)).toBeInTheDocument();
   });
 
+  it("đã gửi đơn sản xuất cho kho đang chọn → ẩn nút đổi kho, nói lý do ngay trên thẻ", async () => {
+    await renderOrder(SHIPPING_PERMISSION_SETS.coordinator, {
+      coverage: apiCoverage([
+        [0, 8],
+        [0, 4],
+      ]),
+      warehouses: apiOptions(WH_HCM, undefined, "PRODUCTION_ORDER_SENT"),
+    });
+    const region = await card();
+    expect(await within(region).findByText("Đã gửi đơn sản xuất cho kho này")).toBeInTheDocument();
+    expect(within(region).queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("không tải được tình trạng giữ hàng → báo bằng tiếng Việt, Điều phối vẫn chọn kho được", async () => {
     mockOrderApiGet(SHIPPING_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
@@ -229,7 +244,7 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
     expect(within(details).getByText("Chi tiết")).toBeInTheDocument();
     expect(details).toHaveTextContent("Mã kho: HCM01");
     expect(details).toHaveTextContent("CUP-12OZ-ACME: 8/8 thùng");
-    expect(details).toHaveTextContent("Chờ duyệt10,00 m³");
+    expect(details).toHaveTextContent("Đơn nháp10,00 m³");
     expect(hcm).not.toHaveTextContent("không đủ chỗ");
 
     expect(within(hn).getByText("Kho Hà Nội")).toBeInTheDocument();
@@ -332,6 +347,74 @@ describe("hộp thoại chọn kho — tồn và sức chứa từng kho (17 §4
   });
 });
 
+describe("ADR-0023: kho xuất cũng là kho in — chỉ chọn được kho in được mọi dòng", () => {
+  const PRINT_METHODS = [
+    { code: "OFFSET", name: "In offset" },
+    { code: "FLEXO", name: "In flexo" },
+  ];
+
+  async function openWith(warehouses: readonly Record<string, unknown>[], chosen?: string) {
+    mockOrderApiGet(
+      [
+        ...SHIPPING_PERMISSION_SETS.coordinator,
+        PRINT_METHOD_PERMISSIONS.read,
+        WORKSHOP_PERMISSIONS.read,
+      ],
+      {
+        [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
+        [HISTORY_PATH]: () => [],
+        [COVERAGE_PATH]: () => NOT_HELD,
+        [OPTIONS_PATH]: () => apiOptions(chosen ?? null, warehouses),
+        "/print-methods": () => PRINT_METHODS,
+      },
+    );
+    await act(async () => {
+      renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
+    });
+    return openDialog();
+  }
+
+  it("kho không in được: khoá, nói SKU và tên cách in; kho in được vẫn gợi ý và chọn sẵn", async () => {
+    const { dialog } = await openWith([apiOption(), apiOptionCannotPrint()]);
+    const hn = within(dialog).getByRole("radio", { name: /Kho Hà Nội/ });
+    expect(hn).toBeDisabled();
+    expect(
+      await within(dialog).findByText("Không in được CUP-16OZ-ACME (In offset)"),
+    ).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent("OFFSET");
+    const hcm = within(dialog).getByRole("radio", { name: /Kho TP\.HCM/ });
+    expect(hcm).toBeEnabled();
+    await waitFor(() => expect(hcm).toBeChecked());
+    expect(within(dialog).queryByText(/Không kho nào in được/)).not.toBeInTheDocument();
+  });
+
+  it("chi tiết kho có tên xưởng đang dùng và SKU đang giữ khuôn", async () => {
+    const { dialog } = await openWith([apiOption({ plateSkus: ["CUP-12OZ-ACME"] })]);
+    const details = dialog.querySelector("details");
+    expect(details).toHaveTextContent("Xưởng: Xưởng Bình Dương");
+    expect(details).toHaveTextContent("Đang giữ khuôn: CUP-12OZ-ACME");
+  });
+
+  it("không kho nào in được: không chọn sẵn, không gợi ý, nút khoá, có lối sang Xưởng in", async () => {
+    const { dialog } = await openWith([
+      apiOptionCannotPrint(),
+      apiOptionCannotPrint({ warehouseId: WH_HCM, warehouseName: "Kho TP.HCM", workshops: [] }),
+    ]);
+    expect(within(dialog).getByText(/Không kho nào in được cả đơn/)).toBeInTheDocument();
+    expect(within(dialog).getByText("Chưa có xưởng đang dùng")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Mở Xưởng in" })).toHaveAttribute(
+      "href",
+      "/admin/workshops",
+    );
+    for (const radio of within(dialog).getAllByRole("radio")) {
+      expect(radio).toBeDisabled();
+      expect(radio).not.toBeChecked();
+    }
+    expect(within(dialog).queryByText("Gợi ý")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Chọn kho và giữ hàng" })).toBeDisabled();
+  });
+});
+
 describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả giữ hàng", () => {
   async function choose(response: unknown, label: RegExp = /Kho TP\.HCM/) {
     await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
@@ -383,6 +466,36 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
     },
   );
 
+  it("đổi kho làm huỷ đơn sản xuất nháp → toast cảnh báo kèm mã phải lập lại", async () => {
+    const toastWarning = vi.spyOn(toast, "warning");
+    const toastSuccess = vi.spyOn(toast, "success");
+    await choose({
+      ...apiCoverage([
+        [8, 8],
+        [4, 4],
+      ]),
+      cancelledProductionOrders: ["PRD-20261223-0001", "PRD-20261223-0002"],
+    });
+    await waitFor(() =>
+      expect(toastWarning).toHaveBeenCalledWith(
+        "Đã chọn kho xuất và giữ đủ hàng cho đơn",
+        "Đã huỷ đơn sản xuất nháp PRD-20261223-0001, PRD-20261223-0002. Lập lại ở kho mới.",
+      ),
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("409 WAREHOUSE_CANNOT_PRINT (xưởng vừa thôi in) → giữ hộp thoại, câu tiếng Việt, tải lại danh sách kho", async () => {
+    const optionCalls = () =>
+      vi.mocked(api.get).mock.calls.filter(([url]) => url === OPTIONS_PATH).length;
+    const { dialog } = await choose(new ApiError(409, "WAREHOUSE_CANNOT_PRINT", "English"));
+    expect(
+      await within(dialog).findByText("Kho này không in được mọi dòng của đơn. Chọn kho khác."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(optionCalls()).toBeGreaterThan(1));
+    expect(dialog).not.toHaveTextContent("English");
+  });
+
   it("sau khi chọn, đơn và tình trạng giữ hàng được tải lại (invalidate orderKeys.all)", async () => {
     const { coverageBefore } = await choose(
       apiCoverage([
@@ -403,7 +516,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
     );
     const confirm = await screen.findByRole("dialog", { name: CONFIRM_TITLE });
     expect(confirm).toHaveTextContent(
-      "Kho gợi ý Kho TP.HCM đang có sẵn 12 thùng cho đơn này. Chọn Kho Hà Nội thì số thùng đó sẽ không được dùng cho đơn.",
+      "Kho gợi ý Kho TP.HCM có sẵn 12 thùng cho đơn này. Chọn Kho Hà Nội thì không dùng số thùng đó.",
     );
     expect(put).not.toHaveBeenCalled();
     await userEvent

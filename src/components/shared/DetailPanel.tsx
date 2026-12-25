@@ -1,5 +1,6 @@
 import { cn } from "cn";
 
+import { FACT_CODE_CLASS, FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "./fact-classes";
 import { SectionStep } from "./SectionProgress";
 
 import type { ReactNode } from "react";
@@ -63,7 +64,16 @@ export function DetailPanel({
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </header>
-      <div className={flush ? undefined : "p-4"}>{children}</div>
+      {/* flush: khung panel đã bao bảng, nên `DataTable` bên trong bỏ khung riêng (không khung lồng khung, B14) */}
+      <div
+        className={
+          flush
+            ? "*:data-[slot=data-table]:rounded-none *:data-[slot=data-table]:border-0 *:data-[slot=data-table]:shadow-none"
+            : "p-4"
+        }
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -116,6 +126,7 @@ export function Fact({
   label: string;
   /** Columns taken on the 4-column grid (`rowFillSpans`), so the last row is full and holds no lone cell. */
   span?: 1 | 2 | 3 | 4;
+  /** Giá trị là một mã (đơn, SKU, biển số): phông mã. Số tiền, số lượng, ngày thì không. */
   mono?: boolean;
   /** Giá trị nổi bật (tổng tiền): chữ lớn hơn một bậc, đậm. */
   strong?: boolean;
@@ -133,11 +144,11 @@ export function Fact({
         span === 4 && "col-span-full",
       )}
     >
-      <dt className="text-ink-secondary text-[0.8125rem]">{label}</dt>
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
       <dd
         className={cn(
-          "text-ink-primary text-sm font-medium break-words",
-          mono && "font-[family-name:var(--font-mono)] font-normal tabular-nums",
+          FACT_VALUE_CLASS,
+          mono && FACT_CODE_CLASS,
           strong && "text-base font-semibold",
         )}
       >

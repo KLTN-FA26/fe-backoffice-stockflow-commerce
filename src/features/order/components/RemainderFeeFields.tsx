@@ -4,7 +4,9 @@ import { useId } from "react";
 
 import { ORDER_LIMITS, ORDER_REMAINDER_FEE_LABELS } from "@/constants";
 import { formatMoney } from "@/lib/format";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,9 +15,6 @@ import { FeeBearerField } from "./FeeBearerField";
 import { parseFeeAmount, type AgreedFeeFields } from "./useAgreedFeeFields";
 
 import type { ReasonDialogErrors } from "./useReasonDialogValidation";
-
-const FIELD =
-  "border-border-default bg-bg-surface text-ink-primary placeholder:text-ink-tertiary focus:border-accent rounded-[var(--r-sm)] text-[0.8125rem]";
 
 function FieldError({ message }: { message: string | undefined }) {
   if (!message) return null;
@@ -61,8 +60,10 @@ export function RemainderFeeFields({
       {fee.enabled && (
         <div className="space-y-3">
           <div>
-            <Label htmlFor={amountId} className="text-[0.8125rem]">
-              {L.amount} <span className="text-danger">*</span>
+            <Label htmlFor={amountId} className={FIELD_LABEL_CLASS}>
+              <span>
+                {L.amount} <span className="text-danger">*</span>
+              </span>
             </Label>
             {/* R5: số tiền dùng MoneyInput — chấm nghìn khi gõ, hậu tố ₫, không nhập số lẻ. */}
             <MoneyInput
@@ -80,8 +81,10 @@ export function RemainderFeeFields({
             <FieldError message={errors["agreedFee.amount"]} />
           </div>
           <div>
-            <Label htmlFor={reasonId} className="text-[0.8125rem]">
-              {L.reason} <span className="text-danger">*</span>
+            <Label htmlFor={reasonId} className={FIELD_LABEL_CLASS}>
+              <span>
+                {L.reason} <span className="text-danger">*</span>
+              </span>
             </Label>
             <Input
               id={reasonId}
@@ -90,13 +93,15 @@ export function RemainderFeeFields({
               maxLength={ORDER_LIMITS.feeReasonMax}
               onChange={(event) => fee.setReason(event.target.value)}
               aria-invalid={errors["agreedFee.reason"] ? true : undefined}
-              className={`${FIELD} mt-1`}
+              className={`${FORM_INPUT_CLASS} mt-1`}
             />
             <FieldError message={errors["agreedFee.reason"]} />
           </div>
           <div>
-            <Label htmlFor={detailId} className="text-[0.8125rem]">
-              {L.detail} <span className="text-danger">*</span>
+            <Label htmlFor={detailId} className={FIELD_LABEL_CLASS}>
+              <span>
+                {L.detail} <span className="text-danger">*</span>
+              </span>
             </Label>
             <Textarea
               id={detailId}
@@ -105,7 +110,7 @@ export function RemainderFeeFields({
               maxLength={ORDER_LIMITS.feeDetailMax}
               onChange={(event) => fee.setDetail(event.target.value)}
               aria-invalid={errors["agreedFee.detail"] ? true : undefined}
-              className={`${FIELD} mt-1 max-h-40 min-h-20 resize-none`}
+              className={`${FORM_TEXTAREA_CLASS} mt-1 max-h-40 min-h-20 resize-none`}
             />
             <FieldError message={errors["agreedFee.detail"]} />
           </div>

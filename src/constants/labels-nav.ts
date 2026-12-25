@@ -50,6 +50,8 @@ export const NAV_ITEM_LABELS = {
   pricingRequests: "Yêu cầu xin giá",
   pricingRoutes: "Xác nhận đáp ứng",
   marginPolicy: "Chính sách biên",
+  /** Bảng giá khuôn (23/12): QLKD đặt tiền một bản khuôn theo cách in. */
+  platePrices: "Bảng giá khuôn",
   plateSets: "Bộ khuôn",
   marginReport: "Báo cáo biên",
   /** VC-13: công tắc ghép đơn trên xe. */
@@ -165,6 +167,8 @@ export const RESPONSIBLE_TO_ME_LABELS = {
 export const SHELL_TOGGLE_LABELS = {
   collapse: "Thu gọn thanh bên",
   expand: "Mở rộng thanh bên",
+  /** Vạch mảnh ở mép phải thanh bên (`SidebarRail`). */
+  rail: "Thu gọn hoặc mở rộng",
   reload: "Tải lại dữ liệu trang",
   reloading: "Đang tải lại…",
 } as const;

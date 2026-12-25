@@ -18,7 +18,6 @@ import { PermittedLink } from "@/components/backoffice/PermittedLink";
 
 import { MONO } from "../copy";
 import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
-import { PriceReviewBadge } from "../price-review/PriceReviewBadge";
 
 import type { ReactNode } from "react";
 import type { Quote } from "@/features/quote/types";
@@ -36,7 +35,7 @@ function Fact({ label, children }: { label?: string; children: ReactNode }) {
  * Kiểm giá của bản đang xem (`displayedPriceCheck`): chưa đủ giá vốn, đã duyệt, cần duyệt, đạt, hoặc không có gì để báo.
  * A draft whose live check is not ready (a line with no cost, or a plate fee that cannot be decided) cannot be sent, so it
  * never reads "Đạt" nor "Đã duyệt", whatever its lines' tiers say. Nor does a quote with a plate fee it needs and has
- * not entered (owner 21/12): "Chưa đủ dữ liệu". Display only — what may be sent is `sendBlockReason`'s, unchanged.
+ * not entered (owner 21/12): "Chưa đủ dữ liệu"; a plate fee below its plates' cost needs approval as a line does. Display only — what may be sent is `sendBlockReason`'s, unchanged.
  */
 function priceVerdict(
   quote: Quote,
@@ -45,8 +44,9 @@ function priceVerdict(
   if (unpricedPlateFees(quote) > 0) return "plateFeeMissing";
   const { approved, lines } = displayedPriceCheck(quote);
   if (approved) return "approved";
-  if (!lines.length) return null;
-  return lines.some((line) => line.needsApproval) ? "needsApproval" : "ok";
+  const plateFees = quote.status === "DRAFT" ? (quote.priceCheck?.plateFees ?? []) : [];
+  if ([...lines, ...plateFees].some((priced) => priced.needsApproval)) return "needsApproval";
+  return lines.length ? "ok" : null;
 }
 
 const LINK = "text-accent-text hover:underline";
@@ -85,50 +85,50 @@ function RequotedFromFact({ from }: { from: NonNullable<Quote["requotedFrom"]> }
 
 /**
  * The header's meta line, as the order detail's (status · customer · date): customer, the day it was drawn up, the price
- * verdict (with "Chờ duyệt giá" beside it) and where it was requoted from. Validity, delivery and the request stay in the
+ * verdict (none while the header's status reads "Chờ duyệt giá") and where it was requoted from. Validity, delivery and the request stay in the
  * profile frame below; the totals in "Phí & tổng" - the header does not repeat them.
  */
 export function QuoteHeaderFacts({ quote }: { quote: Quote }) {
-  const verdict = priceVerdict(quote);
+  // While the prices wait for approval the header's status already says so: no second "Cần duyệt" beside it
+  const verdict = quote.status === "DRAFT" && quote.priceReviewPending ? null : priceVerdict(quote);
   return (
-    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span aria-hidden="true">·</span>
-      <span className="text-ink-primary">
+    <>
+      <span>
         {/* #286: tên / mã khách BE kèm sẵn → không tra `GET /customers/{id}` khi đã có tên */}
-        <CustomerName id={quote.customerId} name={quote.customerName} />
+        <CustomerName
+          id={quote.customerId}
+          name={quote.customerName}
+          className="text-ink-secondary"
+        />
+        {" · "}
+        <span className="tabular-nums">{formatDate(quote.createdAt)}</span>
       </span>
-      <span aria-hidden="true">·</span>
-      <span className="tabular-nums">{formatDate(quote.createdAt)}</span>
       {verdict && (
-        <>
-          <span aria-hidden="true">·</span>
-          <Fact label="Giá">
-            {verdict === "notReady" ? (
-              <span title={pricingNotReadyReason(quote.priceCheck) ?? undefined}>
-                <LinePriceVerdictChip
-                  verdict="noPrice"
-                  label={QUOTE_FORM_PRICING_LABELS.headerNotReady}
-                />
-              </span>
-            ) : verdict === "plateFeeMissing" ? (
-              <span title={QUOTE_FORM_PRICING_LABELS.headerPlateFeeMissingTitle}>
-                <LinePriceVerdictChip
-                  verdict="noPrice"
-                  label={QUOTE_FORM_PRICING_LABELS.headerPlateFeeMissing}
-                />
-              </span>
-            ) : verdict === "approved" ? (
-              <span className="text-positive-ink text-xs font-medium">
-                {QUOTE_PRICE_REVIEW_LABELS.section.approved}
-              </span>
-            ) : (
-              <LinePriceVerdictChip verdict={verdict} />
-            )}
-          </Fact>
-        </>
+        <Fact label="Giá">
+          {verdict === "notReady" ? (
+            <span title={pricingNotReadyReason(quote.priceCheck) ?? undefined}>
+              <LinePriceVerdictChip
+                verdict="noPrice"
+                label={QUOTE_FORM_PRICING_LABELS.headerNotReady}
+              />
+            </span>
+          ) : verdict === "plateFeeMissing" ? (
+            <span title={QUOTE_FORM_PRICING_LABELS.headerPlateFeeMissingTitle}>
+              <LinePriceVerdictChip
+                verdict="noPrice"
+                label={QUOTE_FORM_PRICING_LABELS.headerPlateFeeMissing}
+              />
+            </span>
+          ) : verdict === "approved" ? (
+            <span className="text-positive-ink text-xs font-medium">
+              {QUOTE_PRICE_REVIEW_LABELS.section.approved}
+            </span>
+          ) : (
+            <LinePriceVerdictChip verdict={verdict} />
+          )}
+        </Fact>
       )}
-      {quote.status === "DRAFT" && quote.priceReviewPending && <PriceReviewBadge />}
       {quote.requotedFrom && <RequotedFromFact from={quote.requotedFrom} />}
-    </span>
+    </>
   );
 }

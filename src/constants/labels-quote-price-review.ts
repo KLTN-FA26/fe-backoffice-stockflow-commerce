@@ -77,7 +77,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   sendDialog: {
     approvalTitle: "Gửi Quản lý kinh doanh duyệt giá?",
     approvalDescription:
-      "Có bậc giá dưới giá sàn. Báo giá chưa đến khách: Quản lý kinh doanh duyệt thì báo giá được gửi khách ngay; từ chối thì báo giá trở về nháp để sửa. Trong lúc chờ không sửa được báo giá.",
+      "Có giá hoặc phí khuôn dưới giá sàn nên phải chờ duyệt. Duyệt xong khách nhận ngay, trong lúc chờ không sửa được.",
     approvalConfirm: "Gửi duyệt giá",
   },
   withdrawDialog: {
@@ -92,14 +92,14 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     /** BR-Q15: dưới giá vốn thì ghi chú là lý do, bắt buộc (BE 400 QUOTE_BELOW_COST_REASON_REQUIRED). */
     belowCostNoteLabel: "Lý do duyệt dưới giá vốn",
     belowCostRequired: "Duyệt giá dưới giá vốn phải ghi lý do.",
-    noteToSales: "Sales đọc được",
+    noteToSales: "Sale đọc được",
     notReady: "Có bậc chưa có giá vốn",
     loadingMargins: "Đang tải biên",
     confirm: "Duyệt giá",
   },
   rejectDialog: {
     title: "Từ chối giá báo giá?",
-    description: "Báo giá trở về nháp để Sales sửa giá rồi gửi lại.",
+    description: "Báo giá trở về nháp để Sale sửa giá rồi gửi lại.",
     reasonLabel: "Lý do từ chối",
     reasonRequired: "Nhập lý do từ chối giá",
     confirm: "Từ chối giá",
@@ -146,7 +146,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     plateFee: "Phí khuôn",
     plateCost: "Chi phí khuôn",
     makings: "Lần làm khuôn",
-    makingsChanged: "Khuôn đã đổi",
+    makingsChanged: "Đã đổi từ lúc gửi",
     noMakings: "Không còn lần làm",
   },
   noteTooLong: `Tối đa ${QUOTE_PRICE_REVIEW_LIMITS.noteMax} ký tự`,

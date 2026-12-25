@@ -28,7 +28,9 @@ export function PickSheetButton({ taskId }: { taskId: string }) {
 
   return (
     <div className="flex flex-col items-end gap-1">
+      {/* Giấy cầm theo: việc phụ của trang, nút chính là việc lấy hàng / trạm kiểm thùng */}
       <SplitActions
+        quiet
         primary={
           <ActionTrigger
             icon={FileText}

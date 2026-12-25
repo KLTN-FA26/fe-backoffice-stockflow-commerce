@@ -1,13 +1,12 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import Link from "next/link";
 
 import { ADMIN_ROUTES, UI_LABELS, WAREHOUSE_CAPACITY_COLUMNS as C } from "@/constants";
 
 import { factorPercentText } from "@/features/warehouse-capacity/selectors";
 
 import { CELL } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { formatShare, UsageBar, VolumeText } from "../parts";
 
@@ -34,7 +33,7 @@ function volumeColumn(
     align: "right",
     sortable: true,
     compare: byNumber(get),
-    // Short figures under long headers ("Còn trống nếu duyệt hết"): the header takes two lines rather than set the
+    // Short figures under long headers ("Còn trống nếu gửi hết đơn nháp"): the header takes two lines rather than set the
     // width, so the board fits 1440 px
     wrapHeader: true,
     cell: (row) => (
@@ -48,7 +47,7 @@ function volumeColumn(
 
 /**
  * Cột Bảng sức chứa — một dòng mỗi kho (docs 06 §4.6 bước 3). Số căn phải, mono; còn trống âm tô đỏ (BR-21);
- * Sắp xuất chỉ tham khảo nên chữ nhạt. Bấm dòng / nút xem → chi tiết theo zone / kệ / khu.
+ * Sắp xuất chỉ tham khảo nên chữ nhạt. Bấm mã kho hoặc dòng → chi tiết theo zone / kệ / khu.
  */
 export function buildCapacityColumns(): ColumnDef<CapacityBoard>[] {
   return [
@@ -59,7 +58,13 @@ export function buildCapacityColumns(): ColumnDef<CapacityBoard>[] {
       compare: (a, b) => a.warehouseCode.localeCompare(b.warehouseCode),
       cell: (row) => (
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className={CELL.code}>{row.warehouseCode}</span>
+          <Link
+            href={ADMIN_ROUTES.warehouseCapacity.detail(row.warehouseCode)}
+            className={`${CELL.code} hover:underline`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.warehouseCode}
+          </Link>
           <span className={CELL.sub}>{row.warehouseName}</span>
         </div>
       ),
@@ -96,19 +101,5 @@ export function buildCapacityColumns(): ColumnDef<CapacityBoard>[] {
       title: L.hint.outgoing,
       muted: true,
     }),
-    // Một nút "⋯" (backoffice-erp-ui A6) thay nút xem rời trong ô
-    rowActionsColumn<CapacityBoard>(
-      (row) => ({
-        label: `Thao tác — ${row.warehouseCode}`,
-        actions: [
-          {
-            label: "Xem chi tiết",
-            icon: Eye,
-            href: ADMIN_ROUTES.warehouseCapacity.detail(row.warehouseCode),
-          },
-        ],
-      }),
-      C.ACTIONS,
-    ),
   ];
 }

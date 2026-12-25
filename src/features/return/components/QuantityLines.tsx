@@ -1,9 +1,8 @@
 "use client";
 
+import { CELL } from "@/components/shared/column-helpers";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { NumberInput } from "@/components/shared/NumberInput";
-
-import { MONO } from "./primitives";
 
 import type { UseFormRegisterReturn } from "react-hook-form";
 
@@ -45,7 +44,7 @@ export function QuantityLines({
           return (
             <tr key={row.key}>
               <td className="py-1.5 pr-3">
-                <span className={MONO}>{row.sku}</span>
+                <span className={CELL.sku}>{row.sku}</span>
                 {row.hint && <span className="text-ink-tertiary ml-2 text-xs">{row.hint}</span>}
               </td>
               <td className="w-40 py-1.5">

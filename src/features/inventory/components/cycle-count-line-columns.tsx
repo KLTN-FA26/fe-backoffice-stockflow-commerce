@@ -72,7 +72,7 @@ export function buildLineColumns(options: LineColumnOptions): ColumnDef<CycleCou
             {line.locationCode}
           </Link>
         ) : (
-          <span className={CELL.code}>{line.locationCode ?? L.missing}</span>
+          <span className={CELL.ref}>{line.locationCode ?? L.missing}</span>
         );
       },
     },
@@ -95,7 +95,7 @@ export function buildLineColumns(options: LineColumnOptions): ColumnDef<CycleCou
             {line.lpn}
           </Link>
         ) : (
-          <span className={CELL.code}>{L.missing}</span>
+          <span className={CELL.empty}>{L.missing}</span>
         ),
     },
     refCell<CycleCountLine>("sku", L.sku, (line) => line.sku),
@@ -107,16 +107,20 @@ export function buildLineColumns(options: LineColumnOptions): ColumnDef<CycleCou
         const state = lineState(line);
         const { icon: Icon, tone } = STATE_VIEW[state];
         return (
-          <span className={`inline-flex items-center gap-1.5 text-[0.8125rem] font-medium ${tone}`}>
-            <Icon className="size-4" aria-hidden />
-            {L.lineState[state]}
-            {line.recountRequired && (
-              <span className="text-ink-tertiary">({L.recountRequired})</span>
-            )}
+          <span className="flex flex-col gap-0.5">
+            <span
+              className={`inline-flex items-center gap-1.5 text-[0.8125rem] font-medium ${tone}`}
+            >
+              <Icon className="size-4" aria-hidden />
+              {L.lineState[state]}
+              {line.recountRequired && (
+                <span className="text-ink-tertiary">({L.recountRequired})</span>
+              )}
+            </span>
             {/* Issue #286: tên người đếm BE kèm dòng (`countedByName`) */}
             {line.countedByName && (
-              <span className="text-ink-tertiary font-normal">
-                · {L.countedBy(line.countedByName)}
+              <span className={`${CELL.sub} max-w-36 whitespace-normal`}>
+                {L.countedBy(line.countedByName)}
               </span>
             )}
           </span>
@@ -142,7 +146,7 @@ export function buildLineColumns(options: LineColumnOptions): ColumnDef<CycleCou
       cell: (line) => (
         <div className="flex flex-col gap-1">
           {(line.adjustments ?? []).map((adjustment) => (
-            <span key={adjustment.id} className="flex items-center gap-2">
+            <span key={adjustment.id} className="flex flex-col items-start gap-0.5">
               <Link
                 href={INVENTORY_ROUTES.adjustment(adjustment.id)}
                 className={`${CELL.code} hover:underline`}

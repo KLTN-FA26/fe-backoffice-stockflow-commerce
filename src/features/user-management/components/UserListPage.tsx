@@ -3,7 +3,8 @@
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
+import { TOOLBAR_PRIMARY_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 import { IDENTITY_PERMISSIONS } from "@/constants";
 import { useCan } from "@/lib/auth";
@@ -38,23 +39,32 @@ export function UserListPage() {
   const [created, setCreated] = useState<CreatedUser | null>(null);
 
   const columns = useMemo(() => buildUserColumns({ roles }), [roles]);
-  const createButton = canCreate ? (
-    <Button
-      size="sm"
-      className={`${TOOLBAR_ACTION_CLASS} bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse`}
-      onClick={() => setCreating(true)}
-    >
-      <Plus className="size-3.5" /> {USER_UI.createButton}
-    </Button>
-  ) : undefined;
+  const openCreate = () => setCreating(true);
 
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{USER_UI.title}</h1>
-      {canRead && (
-        <UserListToolbar s={s} roles={canReadRoles ? roles : null} actions={createButton} />
+      {canRead && canCreate && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={USER_UI.createAria}
+            tooltip={USER_UI.createButton}
+            onClick={openCreate}
+          />
+        </HeaderActions>
       )}
-      <UserListBody s={s} columns={columns} createAction={createButton} />
+      {canRead && <UserListToolbar s={s} roles={canReadRoles ? roles : null} />}
+      <UserListBody
+        s={s}
+        columns={columns}
+        createAction={
+          canCreate ? (
+            <Button type="button" size="sm" className={TOOLBAR_PRIMARY_CLASS} onClick={openCreate}>
+              <Plus className="size-3.5" /> {USER_UI.createButton}
+            </Button>
+          ) : undefined
+        }
+      />
       {canCreate && (
         <CreateUserDialog
           open={creating}

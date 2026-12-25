@@ -8,7 +8,7 @@ import {
   DESIGN_QUOTE_REQUEST_STATUS_LABELS,
 } from "@/constants";
 import { QUOTE_MERGE_STATE_LABELS as M } from "@/constants/labels-quote-amendment";
-import { CELL } from "@/components/shared/column-helpers";
+import { CELL, LabelledCode } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import type { ProjectQuoteRequest } from "../types";
@@ -61,9 +61,9 @@ export function RequestStatus({ row }: { row: ProjectQuoteRequest }) {
       {quoted && row.quoteId && (
         <Link
           href={ADMIN_ROUTES.quotes.detail(row.quoteId)}
-          className={`${CELL.code} max-w-40 break-words hover:underline`}
+          className="text-accent-text max-w-40 text-[0.8125rem] break-words hover:underline"
         >
-          {COPY.quotedAs} {row.quoteNumber ?? ""}
+          <LabelledCode label={COPY.quotedAs} code={row.quoteNumber ?? ""} />
         </Link>
       )}
       <MergeStateLine merge={row.merge} />

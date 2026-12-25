@@ -47,8 +47,6 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Received",
     "Active",
     "ACTIVE",
-    // Quy cách đang trên sàn (BE VariantStatus.PUBLISHED, docs 01 §5.2 chốt lại 2026-12-04)
-    "PUBLISHED",
     "Paid",
     // Phiếu thu đã ghi nhận theo sao kê (docs 15 §5.3)
     "Recorded",
@@ -66,7 +64,6 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Refund Issued",
     "Exchange Shipped",
     "Item Received",
-    "Partially Received",
     "Handed to Shipping",
     "Ready to Dispatch",
     "Staged",
@@ -112,6 +109,8 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "Assigned",
     "Released",
     "Published",
+    // Quy cách đang trên sàn (BE VariantStatus.PUBLISHED, docs 01 §5.2 chốt lại 2026-12-04): cùng màu với sản phẩm
+    "PUBLISHED",
     "In Putaway",
     "Partially Completed",
     "IN_PRODUCTION",
@@ -161,6 +160,7 @@ const TONE: Record<SemanticTone, readonly string[]> = {
     "RETRYING",
     "PENDING",
     "PARTIALLY_RECEIVED",
+    "Partially Received",
     "PENDING_APPROVAL",
     "Pending Approval",
     // Yêu cầu đang chờ xử lý (BE ReturnStatus.REQUESTED…)

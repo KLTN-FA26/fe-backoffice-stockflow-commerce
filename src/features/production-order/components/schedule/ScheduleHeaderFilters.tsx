@@ -5,6 +5,7 @@ import {
   PRODUCTION_SCHEDULE_COLUMNS as C,
   SHORT_BATCH_COLUMNS as B,
 } from "@/constants";
+import { workshopWithWarehouse } from "@/lib/references/workshop-options";
 
 import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 
@@ -12,8 +13,8 @@ import { shortId } from "../parts";
 import { DateRangeFilter } from "./ScheduleFilterControls";
 
 import type { ReactNode } from "react";
-import type { ProducerRef } from "@/lib/references/producer-options";
 import type { WarehouseOption } from "@/lib/references/warehouse-options";
+import type { WorkshopRef } from "@/lib/references/workshop-options";
 import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { ScheduleFiltersState } from "./useScheduleFilters";
 
@@ -35,28 +36,21 @@ export function withCurrent(
 }
 
 export interface ScheduleFilterOptions {
-  /** `null` = không có `production-dispatch:READ` — không có nút lọc đơn vị (§C-G G-2). */
-  producers: HeaderFilterOption[] | null;
+  workshops: HeaderFilterOption[];
   warehouses: HeaderFilterOption[];
 }
 
-/**
- * Lựa chọn đơn vị / kho cho nút lọc, giữ giá trị đang lọc trên URL dù danh mục không có (`withCurrent`). `canSeeProducer`
- * = có `production-dispatch:READ`; không có thì không có lọc đơn vị (`null`), kể cả khi URL mang `producerId` (§C-G G-2).
- */
+/** Lựa chọn xưởng / kho cho nút lọc, giữ giá trị đang lọc trên URL dù danh mục không có (`withCurrent`). */
 export function scheduleFilterOptions(
-  producers: readonly ProducerRef[] | undefined,
+  workshops: readonly WorkshopRef[],
   warehouses: readonly WarehouseOption[] | undefined,
-  current: { producerId: string | null; warehouseId: string | null },
-  canSeeProducer: boolean,
+  current: { workshopId: string | null; warehouseId: string | null },
 ): ScheduleFilterOptions {
   return {
-    producers: canSeeProducer
-      ? withCurrent(
-          (producers ?? []).map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` })),
-          current.producerId,
-        )
-      : null,
+    workshops: withCurrent(
+      workshops.map((w) => ({ value: w.id, label: workshopWithWarehouse(w) })),
+      current.workshopId,
+    ),
     warehouses: withCurrent(
       (warehouses ?? []).map((w) => ({ value: w.warehouseId, label: `${w.code} · ${w.name}` })),
       current.warehouseId,
@@ -68,7 +62,7 @@ type HeaderFilters = Partial<Record<string, ReactNode>>;
 
 /**
  * Nút lọc trên header hai bảng của lịch. Lọc dùng chung (đơn bán, kho, khoảng ngày, cảnh báo) hiện ở cột tương ứng
- * của CẢ hai bảng và cùng một state trên URL. Đơn vị / kho chỉ có nút khi có lựa chọn (đọc được danh mục hoặc URL
+ * của CẢ hai bảng và cùng một state trên URL. Xưởng / kho chỉ có nút khi có lựa chọn (đọc được danh mục hoặc URL
  * đang lọc).
  */
 export function scheduleHeaderFilters(
@@ -112,11 +106,9 @@ export function scheduleHeaderFilters(
   return {
     orders: {
       [C.CODE]: text(col.code, filters.code, (code) => set({ code })),
-      [C.PRODUCER]:
-        options.producers &&
-        option(col.producer, options.producers, filters.producerId, (producerId) =>
-          set({ producerId }),
-        ),
+      [C.WORKSHOP]: option(col.workshop, options.workshops, filters.workshopId, (workshopId) =>
+        set({ workshopId }),
+      ),
       [C.ORDER]: order(col.order),
       [C.WAREHOUSE]: warehouse(col.warehouse),
       [C.NEED_BY]: <DateRangeFilter state={state} label={col.needBy} />,

@@ -76,6 +76,7 @@ function InstallmentTable({ canRead }: { canRead: boolean }) {
       <InstallmentKpis canRead={canRead} scope={s.kpiScope} />
       {canRead && <InstallmentFilters s={s} columns={columnState} />}
       <ServerTableBody
+        emptyInTable
         query={s.query}
         canRead={canRead}
         columns={columns}

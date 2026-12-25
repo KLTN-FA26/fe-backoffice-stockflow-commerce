@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { plateSetDto, plateSetPageDto, plateSettingDto } from "@/features/plate-set/schemas";
 import { printMethodListSchema } from "@/features/print-method/schemas";
-import { printMethodChoiceListDto } from "@/features/producer/schemas";
+import { printMethodChoiceListDto } from "@/features/workshop/schemas";
 
 import { resolveMockRoute } from "./mock-adapter";
 import { resetMockPlateSets } from "./mock-plate-set-store";
@@ -32,7 +32,7 @@ beforeAll(() => registerPlateSetMockRoutes());
 afterEach(() => resetMockPlateSets());
 
 describe("mock bộ khuôn (hợp đồng BE PlateSetController)", () => {
-  it("GET /print-methods: one list that every reader parses (print method screens, producer choice)", async () => {
+  it("GET /print-methods: one list that every reader parses (print method screens, workshop choice)", async () => {
     const all = printMethodListSchema.parse((await call("GET", "/print-methods")).data);
     expect(all.map((method) => method.code)).toEqual(["SCREEN", "DRY_OFFSET", "OFFSET", "FLEXO"]);
     const active = printMethodChoiceListDto.parse(
@@ -81,16 +81,16 @@ describe("mock bộ khuôn (hợp đồng BE PlateSetController)", () => {
     const remade = await call("POST", `/plate-sets/${ID(2)}/remake`, {
       version: 0,
       cause: "REMAKE_EXPIRED",
-      cost: 3_200_000,
       companyBorne: false,
     });
     const born = plateSetDto.parse(remade.data);
     expect(born.status).toBe("NOT_MADE");
     expect(born.basedOnSetId).toBe(ID(2));
+    // In flexo, 4 bản, 500.000 ₫ một bản: BE tự tính, không ai gửi tiền
+    expect(born).toMatchObject({ plateCount: 4, unitPrice: 500_000, cost: 2_000_000 });
     const refused = await call("POST", `/plate-sets/${ID(1)}/remake`, {
       version: 0,
       cause: "REMAKE_EXPIRED",
-      cost: 1,
     });
     expect(refused.error).toBe("PLATE_SET_STATE_INVALID");
   });

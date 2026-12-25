@@ -60,7 +60,7 @@ function renderConversation(
   return api;
 }
 
-describe("Lập báo giá nhanh — vị trí nút", () => {
+describe("Xin giá nhanh — vị trí nút", () => {
   it("nằm trong nhóm nút của đầu hội thoại, không còn hàng riêng trên ô soạn tin", async () => {
     renderConversation([customerText]);
     const button = await screen.findByRole("button", { name: CHAT_PROJECT_LABELS.quick });

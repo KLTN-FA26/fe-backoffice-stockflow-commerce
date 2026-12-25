@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { X } from "lucide-react";
 import { useState } from "react";
 
@@ -15,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 import { identityErrorMessage } from "@/lib/api/identity-errors";
-import { roleLabel } from "@/lib/references/role-options";
+import { roleLabel, roleName } from "@/lib/references/role-options";
 
 import { USER_UI } from "../../constants";
 import { useAssignRole, useRevokeRole } from "../../mutations";
@@ -52,7 +53,10 @@ export function RolesCard({ user, canEdit, roles }: RolesCardProps) {
           {user.roles.map((code) => (
             <li
               key={code}
-              className="border-border-default bg-bg-subtle text-ink-primary inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-[0.8125rem]"
+              className={cn(
+                "border-border-default bg-bg-subtle text-ink-primary inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 text-[0.8125rem]",
+                canEdit ? "pr-1" : "pr-3",
+              )}
             >
               {roleLabel(roles ?? undefined, code)}
               {canEdit && (
@@ -84,7 +88,7 @@ export function RolesCard({ user, canEdit, roles }: RolesCardProps) {
             <TitledSelectContent title="Vai trò chưa gán">
               {available.map((role) => (
                 <SelectItem key={role.code} value={role.code}>
-                  {role.name}
+                  {roleName(role)}
                 </SelectItem>
               ))}
             </TitledSelectContent>
@@ -118,7 +122,7 @@ export function RolesCard({ user, canEdit, roles }: RolesCardProps) {
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}
         title="Gỡ vai trò?"
-        description={`Người dùng sẽ mất toàn bộ quyền của vai trò "${removing ? roleLabel(roles ?? undefined, removing) : ""}" ở request kế tiếp.`}
+        description={`Người dùng mất ngay mọi quyền của vai trò “${removing ? roleLabel(roles ?? undefined, removing) : ""}”.`}
         confirmLabel="Gỡ vai trò"
         closeOnConfirm={false}
         loading={revoke.isPending}

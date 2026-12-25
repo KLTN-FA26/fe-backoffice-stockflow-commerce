@@ -99,7 +99,7 @@ export function UsageBody({ s }: { s: UsageState }) {
         columns={USAGE_COLUMNS}
         data={s.rows}
         rowKey={usageRowKey}
-        caption={L.tableCaption}
+        label={L.tableCaption}
         pageSize={PAGE_SIZE.md}
         emptyState={empty}
       />

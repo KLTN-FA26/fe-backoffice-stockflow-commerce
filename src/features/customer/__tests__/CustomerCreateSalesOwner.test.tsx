@@ -187,7 +187,7 @@ describe("Tạo khách — cảnh báo khách trùng (BR-S14, tình huống 16)"
     await userEvent.click(screen.getByRole("button", { name: SUBMIT }));
     expect(
       await screen.findByText(
-        "Công ty này (cùng MST gốc) do Lê Thị Bán phụ trách. Nhờ Lê Thị Bán hoặc Sales Manager tạo đơn vị này.",
+        "Công ty này (cùng MST gốc) do Lê Thị Bán phụ trách. Nhờ Lê Thị Bán hoặc Quản lý kinh doanh tạo đơn vị này.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Mã số thuế/)).toHaveAttribute("aria-invalid", "true");

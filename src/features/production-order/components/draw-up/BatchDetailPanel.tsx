@@ -13,11 +13,7 @@ import {
 import { usePermissionChecker } from "@/lib/auth";
 
 import { useSalesOrderBatches, useSalesOrderLines } from "@/features/production-order/queries";
-import {
-  batchLineBreakdown,
-  lackingTotals,
-  sortFlags,
-} from "@/features/production-order/schedule-selectors";
+import { batchLineBreakdown, sortFlags } from "@/features/production-order/schedule-selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DelayFlags } from "@/components/backoffice/DelayFlags";
@@ -30,6 +26,8 @@ import { BatchLinesTable } from "./BatchLinesTable";
 import { DrawUpForm } from "./DrawUpForm";
 import { DrawnNotice, QueueNav, Section } from "./panel-parts";
 import { SalesOrderProductionOrders } from "./SalesOrderProductionOrders";
+import { useWorkshopChoice } from "./useWorkshopChoice";
+import { WorkshopSection } from "./WorkshopSection";
 
 import type { ShortDeliveryBatch } from "@/features/production-order/schedule-schemas";
 import type { BatchQueue, DrawnOrder } from "./panel-parts";
@@ -40,8 +38,8 @@ const L = PRODUCTION_LABELS.drawUp;
 /**
  * Chi tiết MỘT đợt giao còn thiếu và lập Đơn sản xuất cho đợt đó (docs 17 §4.3 bước 6, §4.12 bước 47) — dạng object
  * page ERP trong panel: đầu panel (đơn · đợt, cờ trễ, chuyển đợt trước / sau), thông số, dòng cần sản xuất (ảnh + thiết kế
- * + số), đơn sản xuất đã lập, thanh đáy cố định để lập. Không đọc được lịch giao / đơn bán → vẫn lập được, chỉ thiếu phần
- * tham khảo.
+ * + số), chọn xưởng khi kho có nhiều xưởng, đơn sản xuất đã lập, thanh đáy cố định để lập. Không đọc được lịch giao /
+ * đơn bán → vẫn lập được, chỉ thiếu phần tham khảo.
  */
 export function BatchDetailPanel({
   batch,
@@ -52,28 +50,30 @@ export function BatchDetailPanel({
 }: {
   batch: ShortDeliveryBatch;
   queue?: BatchQueue;
-  /** Đơn nháp vừa lập cho đợt trước (panel đã tự sang đợt này) — báo ở đầu thân panel, kèm link mở. */
+  /** Đơn nháp vừa lập — báo ở đầu thân panel, kèm link mở. */
   lastDrawn?: DrawnOrder | null;
   onClose: () => void;
-  onDrawn: (created: ProductionOrder) => void;
+  onDrawn: (created: ProductionOrder, stillShort: boolean) => void;
 }) {
   const can = usePermissionChecker();
   const canDrawUp = can(PRODUCTION_ORDER_PERMISSIONS.create);
+  const choice = useWorkshopChoice(
+    canDrawUp && batch.shippingWarehouseId
+      ? { salesOrderId: batch.salesOrderId, batchSeq: batch.seq }
+      : null,
+  );
   const schedule = useSalesOrderBatches(
     batch.salesOrderId,
     can(ORDER_DELIVERY_BATCH_PERMISSIONS.read),
   );
-  const batches = schedule.data?.batches ?? [];
-  const current = batches.find((item) => item.seq === batch.seq);
+  const current = schedule.data?.batches.find((item) => item.seq === batch.seq);
   const rows = batchLineBreakdown(batch, current?.lines);
-  const seqOf = (batchId: string) => batches.find((item) => item.batchId === batchId)?.seq;
   // Hàng in là hàng nào + tên khách: dòng của đơn bán (cần đọc được đơn bán; ảnh snapshot cần design-snapshots:READ)
   const order = useSalesOrderLines(batch.salesOrderId, can(ORDER_PERMISSIONS.read));
   const lines = new Map((order.data?.lines ?? []).map((line) => [line.lineId, line]));
   const lineOf = order.data ? (id: string) => lines.get(id) : undefined;
   const windowStart = current?.windowStart ?? batch.windowStart;
   const window = formatWindow(windowStart, current?.windowEnd ?? batch.windowEnd);
-  const totals = lackingTotals(rows, (id) => lines.get(id)?.unitsPerCarton);
 
   return (
     <SlideOverPanel
@@ -93,8 +93,8 @@ export function BatchDetailPanel({
         canDrawUp && (
           <DrawUpForm
             batch={batch}
-            needBy={windowStart}
-            totals={totals}
+            choice={choice}
+            unitsPerCartonOf={(id) => lines.get(id)?.unitsPerCarton}
             onClose={onClose}
             onDrawn={onDrawn}
           />
@@ -137,11 +137,12 @@ export function BatchDetailPanel({
           />
         </Section>
 
+        {canDrawUp && batch.shippingWarehouseId && <WorkshopSection choice={choice} />}
+
         <Section id="batch-production-orders" title={L.existingTitle}>
           <SalesOrderProductionOrders
             salesOrderId={batch.salesOrderId}
             enabled={can(PRODUCTION_ORDER_PERMISSIONS.read)}
-            seqOf={seqOf}
           />
         </Section>
       </div>

@@ -4,10 +4,12 @@ import { useState } from "react";
 
 import { SHIPPING_LIMITS, UI_LABELS, UNLOAD_REASON_CODES } from "@/constants";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Label } from "@/components/ui/label";
 import { SelectItem, SelectTrigger, SelectValue } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import type { ReactNode } from "react";
 import type { UnloadReasonCode } from "@/constants";
@@ -65,7 +67,7 @@ export function ControlledCancelDialog({
       onConfirm={(note) => onSubmit({ reasonCode, note: note ?? "" })}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="controlled-cancel-reason-code" className="text-[0.8125rem] font-medium">
+        <Label htmlFor="controlled-cancel-reason-code" className={FIELD_LABEL_CLASS}>
           {C.reasonCodeLabel}
         </Label>
         <FormSelect
@@ -73,10 +75,7 @@ export function ControlledCancelDialog({
           onValueChange={(next) => setReasonCode(UNLOAD_REASON_CODES.find((code) => code === next))}
           disabled={loading}
         >
-          <SelectTrigger
-            id="controlled-cancel-reason-code"
-            className="border-border-default bg-bg-surface h-8 w-full rounded-[var(--r-sm)] text-[0.8125rem]"
-          >
+          <SelectTrigger id="controlled-cancel-reason-code" className={FORM_SELECT_CLASS}>
             <SelectValue placeholder={C.reasonCodePlaceholder} />
           </SelectTrigger>
           <TitledSelectContent title={C.reasonCodeLabel}>

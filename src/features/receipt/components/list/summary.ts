@@ -35,7 +35,7 @@ export function buildReceiptSummary(s: ReceiptListState): ListSummaryItem[] {
       onClear: () => void filters.setStatus([]),
     },
     {
-      label: "Ngày nhận",
+      label: "Ngày lập",
       value: range,
       active: !!(s.receivedFrom || s.receivedTo),
       onClear: () => {
@@ -54,13 +54,13 @@ export function buildReceiptSummary(s: ReceiptListState): ListSummaryItem[] {
       label: "Sắp xếp",
       value: s.sort.key
         ? `${COLUMN_LABELS[s.sort.key]} (${s.sort.direction === "asc" ? "tăng" : "giảm"})`
-        : "Mặc định (ngày nhận mới nhất)",
+        : "Mặc định (mới cập nhật trước)",
       active: s.sort.key !== null,
       onClear: () => void filters.setSort(""),
     },
     {
       label: "Cột hiển thị",
-      value: `${s.visibleColumnCount}/${DEFAULT_COLUMNS.length - 1}`,
+      value: `${s.visibleColumnCount}/${DEFAULT_COLUMNS.length}`,
       active: s.hasColumnConfig,
       onClear: () => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS })),
     },

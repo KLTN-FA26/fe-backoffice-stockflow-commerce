@@ -53,9 +53,9 @@ function Denied({ missing }: { missing: readonly PermissionCode[] }) {
         <p>{PERMISSION_UI.deniedNeeds}</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
           {missing.map((code) => (
-            <li key={code}>
-              {describePermission(code)}{" "}
-              <span className="text-ink-tertiary font-mono text-xs">({code})</span>
+            // Mã quyền chỉ ở chú thích khi rê chuột — để người quản trị tra, không phải chữ cho người dùng
+            <li key={code} title={code}>
+              {describePermission(code)}
             </li>
           ))}
         </ul>

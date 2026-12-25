@@ -40,13 +40,13 @@ export const WAITING_ON_LABELS: LabelsOf<typeof WAITING_ON_VALUES> = {
   WAREHOUSE: "Chờ kho",
   PRODUCTION: "Chờ sản xuất",
   CARRIER: "Chờ bên vận chuyển",
-  SALES_MANAGER: "Chờ Quản lý bán hàng",
+  SALES_MANAGER: "Chờ Quản lý kinh doanh",
 };
 
 /** Phần chưa kiểm được vì thiếu quyền hoặc lỗi (contract §1.1 `notChecked`). */
 export const NOT_CHECKED_LABELS: LabelsOf<typeof NOT_CHECKED_VALUES> = {
   HANDOVER: "Bàn giao đợt giao",
-  PRODUCTION_ORDERS: "Lệnh sản xuất",
+  PRODUCTION_ORDERS: "Đơn sản xuất",
   STOCK_HELD: "Hàng đã giữ",
   INSTALLMENTS: "Số tiền đợt thanh toán",
 };
@@ -71,10 +71,10 @@ export const ASSISTANT_PRIORITY_LABELS: LabelsOf<typeof ASSISTANT_PRIORITIES> = 
   LOW: "Thấp",
 };
 
-/** Vì sao lệnh sản xuất cần đôn đốc (contract §3.3 `reason`). */
+/** Vì sao đơn sản xuất cần đôn đốc (contract §3.3 `reason`). */
 export const FOLLOW_UP_REASON_LABELS: LabelsOf<typeof FOLLOW_UP_REASONS> = {
   LATE: "Quá ngày cần hàng",
-  PRODUCER_OVERDUE: "Quá ngày nhà sản xuất hẹn",
+  PRINTING_OVERDUE: "Quá ngày hẹn in xong",
   AT_RISK: "Hẹn sau ngày cần hàng",
   DUE_SOON: "Sắp tới hạn",
 };
@@ -146,7 +146,7 @@ export const DRAFT_SOURCE_LABELS: LabelsOf<typeof DRAFT_SOURCE_KINDS> = {
   BANK_TRANSACTION: "Giao dịch ngân hàng",
   QUOTE: "Báo giá",
   CARTON: "Thùng",
-  PRODUCTION_ORDER: "Lệnh sản xuất",
+  PRODUCTION_ORDER: "Đơn sản xuất",
   CHAT: "Hội thoại",
   RULE: "Quy tắc nghiệp vụ",
 };

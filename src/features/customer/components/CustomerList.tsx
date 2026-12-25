@@ -128,7 +128,7 @@ function CustomerListContent() {
         empty={{
           icon: <Users className="size-8" />,
           title: "Chưa có khách hàng",
-          description: "Sales tạo khách doanh nghiệp và gửi lời mời kích hoạt portal.",
+          description: "Sale tạo khách doanh nghiệp và gửi lời mời kích hoạt portal.",
           action: canCreate ? (
             <Button asChild size="sm" className={TOOLBAR_PRIMARY_CLASS}>
               <Link href={ADMIN_ROUTES.customers.create}>

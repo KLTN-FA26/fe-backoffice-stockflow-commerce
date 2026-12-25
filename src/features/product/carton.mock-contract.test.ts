@@ -72,7 +72,7 @@ async function discontinue(productId: string) {
 }
 
 describe("đơn vị tính của SKU (BE /uom-conversions)", () => {
-  it("đơn vị cơ sở đứng đầu, factor 1, mang SKU của biến thể", async () => {
+  it("đơn vị cơ sở đứng đầu, factor 1, mang SKU của quy cách", async () => {
     const { productId, variantId, sku } = await draftVariant();
     const units = await listSkuUnits(productId, variantId);
     expect(units[0]).toMatchObject({ sku, base: true, factor: 1, active: true });
@@ -118,7 +118,7 @@ describe("đơn vị tính của SKU (BE /uom-conversions)", () => {
     expect(duplicate).toMatchObject({ status: 409, code: "UOM_CONVERSION_DUPLICATE" });
   });
 
-  it("sản phẩm đã ngừng kinh doanh → 409 CONFLICT khi ghi, vẫn đọc được; biến thể lạ → 404", async () => {
+  it("sản phẩm đã ngừng kinh doanh → 409 CONFLICT khi ghi, vẫn đọc được; quy cách lạ → 404", async () => {
     const { productId, variantId } = await draftVariant();
     await discontinue(productId);
     const locked = await apiError(

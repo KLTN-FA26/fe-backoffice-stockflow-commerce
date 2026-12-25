@@ -176,7 +176,7 @@ describe("Quote detail", () => {
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(
-        /Nếu nháp này lập từ yêu cầu báo giá của khách, huỷ sẽ đóng yêu cầu đó\. Chỉ sai giá hay số thùng thì sửa nháp thay vì huỷ\./,
+        /yêu cầu báo giá của khách nếu có cũng bị đóng\. Chỉ sai giá hay số thùng thì sửa nháp\./,
       ),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Huỷ báo giá" })).toBeDisabled();
@@ -348,7 +348,7 @@ describe("Quote detail", () => {
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
     await openCancel("Huỷ báo giá đã chấp nhận");
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/khách không còn hoạt động/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/khách ngừng hoạt động/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Huỷ báo giá" })).toBeDisabled();
   });
 

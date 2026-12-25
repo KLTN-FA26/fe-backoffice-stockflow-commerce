@@ -28,7 +28,7 @@ export const PUTAWAY_LABELS = {
       generic: "Không tạo được phiếu cất hàng — thử lại.",
     },
   },
-  searchPlaceholder: "Tìm LPN, SKU, lô, vị trí, đơn, phiếu hoàn…",
+  searchPlaceholder: "Tìm theo LPN, SKU, lô, vị trí, đơn hoặc phiếu hoàn",
   summarySearch: "Tìm kiếm chính",
   summaryColumns: "Cột hiển thị",
   // Lọc trên header cột (data-table-mode-a §4.1) — BE không có tham số lọc, chỉ lọc dòng đã tải
@@ -40,8 +40,8 @@ export const PUTAWAY_LABELS = {
     optionSearch: "Tìm…",
     optionEmpty: "Không có lựa chọn",
   },
-  receipt: "Phiếu nhập",
-  receiptFilter: "Theo phiếu nhập",
+  receipt: "Phiếu nhận",
+  receiptFilter: "Theo phiếu nhận",
   column: {
     [C.LPN]: "LPN",
     [C.SKU]: "SKU",
@@ -54,7 +54,7 @@ export const PUTAWAY_LABELS = {
     [C.ACTION]: "Thao tác",
   } satisfies Record<Column, string>,
   source: {
-    RECEIPT: "Phiếu nhập",
+    RECEIPT: "Phiếu nhận",
     QUARANTINE_RELEASE: "Giải phóng cách ly",
     CARRIER_RETURN: "Hàng hoàn chờ giao lại",
   } satisfies Record<Source, string>,
@@ -65,12 +65,11 @@ export const PUTAWAY_LABELS = {
   view: (lpn: string) => `Xem thùng ${lpn}`,
   // Lọc theo phiếu: BE trả mọi nhiệm vụ của phiếu, kể cả đã cất (docs 05 §4.2)
   truncated: (shown: number, total: number) =>
-    `Đang hiện ${shown} / ${total} nhiệm vụ — lọc theo phiếu nhập để thu hẹp.`,
+    `Đang hiện ${shown} / ${total} nhiệm vụ — lọc theo phiếu nhận để thu hẹp.`,
   empty: {
     none: {
       title: "Không còn thùng chờ cất",
-      description:
-        "Thùng của phiếu nhập đã xác nhận và thùng được giải phóng khỏi khu cách ly sẽ hiện ở đây.",
+      description: "Sẽ có khi phiếu nhận được xác nhận.",
     },
     noMatch: {
       title: "Không tìm thấy kết quả",
@@ -103,14 +102,13 @@ export const PUTAWAY_DETAIL_LABELS = {
   units: (quantity: string) => `${quantity} cái`,
   sourceLocation: "Đang ở",
   source: "Nguồn",
-  receipt: "Phiếu nhập",
-  openReceipt: "Mở phiếu nhập",
+  receipt: "Phiếu nhận",
+  openReceipt: "Mở phiếu nhận",
   // WF-05 (docs 05 §4.4, 17 §4.15): nguồn gốc thùng gỡ cách ly — đọc từ sổ kho của chính thùng, không suy theo SKU
   origin: "Nguồn gốc hàng hoàn",
-  originHint:
-    "Thùng hoàn về theo phiếu nhập hàng hoàn dưới đây; cất xong được giữ lại cho đơn nếu ca giao thất bại còn chờ.",
+  originHint: "Cất xong vẫn giữ cho đơn nếu ca giao thất bại còn chờ.",
   order: "Đơn hàng",
-  shipment: "Shipment hoàn về",
+  shipment: "Lô giao hoàn về",
   returnReceipt: "Phiếu nhập hàng hoàn",
   returnRequest: "Yêu cầu trả hàng",
   failureCase: "Ca giao thất bại",
@@ -119,8 +117,7 @@ export const PUTAWAY_DETAIL_LABELS = {
   target: "Đã cất vào",
   suggestions: "Ô kệ gợi ý",
   // Docs 05 §4.3 / 06 §4.4: quy tắc cố định, không cấu hình, không có điểm số
-  suggestionsHint:
-    "Xếp theo quy tắc cố định: cùng lô → ô kệ trống → cùng SKU khác lô → SKU khác; trong mỗi nhóm ưu tiên ô kệ vừa khít.",
+  suggestionsHint: "Ưu tiên cùng lô, rồi ô kệ trống.",
   reason: {
     SAME_LOT: "Cùng lô",
     EMPTY: "Ô kệ trống",
@@ -142,22 +139,21 @@ export const PUTAWAY_DETAIL_LABELS = {
   choose: "Chọn",
   chooseBin: (code: string) => `Chọn ô kệ ${code}`,
   chosen: "Đang chọn",
-  best: "Gợi ý số 1",
   noSuggestion: "Không ô kệ nào nhận được thùng này",
-  overflowHint: "Cất tạm vào khu OVERFLOW của kho:",
-  noOverflow: "Kho chưa có khu OVERFLOW — báo Quản lý kho mở thêm ô kệ hoặc khu tạm.",
+  overflowHint: "Cất tạm vào khu tràn:",
+  noOverflow: "Kho chưa có khu tràn — báo quản lý kho.",
   suggestionsDone: "Thùng đã được cất — không còn gợi ý.",
   confirmTitle: "Xác nhận cất hàng",
   lpnField: "Quét LPN",
   lpnPlaceholder: "Quét hoặc nhập LPN",
-  lpnHint: "Quét mã trên nhãn thùng để xác nhận đúng thùng.",
+  lpnHint: "Mã trên nhãn thùng",
   locationField: "Quét ô kệ",
   locationPlaceholder: "Quét hoặc nhập mã ô kệ",
   // BR-07 (docs 05 §6): cất vào bin khác gợi ý được, không cần lý do
-  locationHint: "Cất vào ô kệ khác gợi ý cũng được, miễn ô kệ đó nhận được thùng.",
+  locationHint: "Ô kệ khác gợi ý cũng được",
   submit: "Xác nhận cất hàng",
   doneTitle: "Đã cất xong",
-  doneNote: "Nhiệm vụ đã xong không sửa được. Cất nhầm ô kệ thì làm phiếu chuyển vị trí.",
+  doneNote: "Cất nhầm ô kệ thì làm phiếu chuyển vị trí.",
   cancelledNote: "Nhiệm vụ đã huỷ — không còn thao tác.",
   readOnly: "Bạn chỉ có quyền xem nhiệm vụ cất hàng.",
   takeAlternative: (code: string) => `Dùng ${code}`,
@@ -186,11 +182,11 @@ export const PUTAWAY_ERROR_MESSAGES = {
   notActionable: "Nhiệm vụ không còn cất được (đã huỷ hoặc là nhiệm vụ lẻ cũ).",
   PUTAWAY_LPN_MISMATCH: (lpn: string) => `Sai thùng — quét đúng thùng ${lpn}.`,
   LOCATION_NOT_FOUND: "Không có vị trí này trong kho.",
-  PUTAWAY_TARGET_NOT_BIN: "Đây là khu vực, không phải ô kệ — chỉ khu OVERFLOW nhận thùng cất tạm.",
+  PUTAWAY_TARGET_NOT_BIN: "Đây là khu vực, không phải ô kệ — chỉ khu tràn nhận thùng cất tạm.",
   MOVE_ACROSS_WAREHOUSES: "Ô kệ thuộc kho khác — chỉ cất trong kho của thùng.",
   LOCATION_NOT_USABLE: "Ô kệ đang khoá, bảo trì hoặc không cho phép cất hàng.",
   PUTAWAY_OVERFLOW_NOT_ALLOWED:
-    "Còn ô kệ nhận được thùng — chỉ cất vào OVERFLOW khi không ô kệ nào vừa.",
+    "Còn ô kệ nhận được thùng — chỉ cất vào khu tràn khi không ô kệ nào vừa.",
   PUTAWAY_OVERFLOW_ALTERNATIVE: (code: string) => `Ô kệ ${code} nhận được thùng này.`,
   CARTON_DOES_NOT_FIT_BIN: "Thùng không lọt ô kệ này (kích thước).",
   LOCATION_CAPACITY_EXCEEDED: "Ô kệ không còn đủ chỗ hoặc vượt tải — chọn ô kệ khác.",
@@ -211,8 +207,7 @@ export const SLOTTING_LABELS = {
   putAway: "Cất thùng này",
   noCartons: {
     title: "Kho không còn thùng chờ cất",
-    description:
-      "Gợi ý vị trí tính cho thùng đang chờ cất. Khi có phiếu nhập được xác nhận, thùng sẽ hiện ở đây.",
+    description: "Sẽ có khi phiếu nhận được xác nhận.",
   },
   noMatch: "Không thùng nào khớp ô lọc.",
   pickCarton: "Chọn một thùng ở danh sách bên trái để xem ô kệ gợi ý.",
@@ -238,8 +233,7 @@ export const SLOTTING_LABELS = {
       "Ưu tiên ô kệ vừa khít (còn ít chỗ nhất). Ô kệ trống: ô kệ nhỏ nhất chứa được phần còn lại của lô.",
       "Hoà thì theo mã vị trí; ô kệ chưa có thể tích xếp cuối. Tối đa 10 ô kệ.",
     ],
-    overflow:
-      "Không ô kệ nào nhận → khu OVERFLOW của kho. Cất vào ô kệ khác gợi ý không cần lý do.",
+    overflow: "Không ô kệ nào nhận → khu tràn của kho. Cất vào ô kệ khác gợi ý không cần lý do.",
   },
 } as const;
 
@@ -282,8 +276,7 @@ export const PUTAWAY_TRIP_LABELS = {
   notStarted: "Chưa đi",
   start: {
     title: "Mở chuyến cất hàng",
-    description:
-      "Gom nhiều thùng chờ cất lên một xe, hệ thống gán ô kệ cho từng thùng và xếp lộ trình khi bắt đầu đi.",
+    description: "Gom nhiều thùng lên một xe rồi đi cất một lượt.",
     submit: "Mở chuyến",
     noPermission: "Bạn chỉ có quyền xem chuyến cất hàng.",
   },
@@ -301,6 +294,7 @@ export const PUTAWAY_TRIP_LABELS = {
     empty: "Xe chưa có thùng nào — quét LPN để xếp lên.",
     lpn: "LPN",
     item: "SKU · lô",
+    lot: (lot: string) => `Lô ${lot}`,
     bin: "Ô kệ gán",
     status: "Trạng thái",
     unload: (lpn: string) => `Bỏ thùng ${lpn} khỏi xe`,
@@ -308,7 +302,7 @@ export const PUTAWAY_TRIP_LABELS = {
     holdExpired: "Hết giữ chỗ — quét lại ô kệ hoặc đổi ô kệ",
   },
   /** Dòng phụ dưới tiêu đề khi đang xếp xe. */
-  activityAt: (time: string) => `Hoạt động lúc ${time}`,
+  activityAt: "Cập nhật lúc",
   route: {
     title: "Lộ trình",
     note: "Lộ trình chỉ để tham khảo — đi thứ tự khác vẫn được.",

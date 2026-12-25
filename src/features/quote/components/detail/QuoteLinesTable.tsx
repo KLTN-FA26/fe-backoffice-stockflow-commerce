@@ -6,11 +6,11 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { displayedPriceCheck } from "@/features/quote/selectors";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
+import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 
 import { purchasabilityReason } from "../../purchasability";
-import { MONO } from "../copy";
 import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -48,7 +48,7 @@ function SkuCell({ line }: { line: QuoteLine }) {
   const unsellable = purchasabilityReason(line.purchasability);
   return (
     <>
-      <span className={`text-ink-primary block ${MONO}`}>{line.sku}</span>
+      <span className={`block ${CELL.sku}`}>{line.sku}</span>
       {/* BO-UX-18: tên thiết kế khi BE trả (R5-3), để nhận ra dòng không cần nhớ mã. */}
       {line.designName && (
         <span className="text-ink-secondary block text-xs">{line.designName}</span>
@@ -68,26 +68,30 @@ function PriceCell({ line }: { line: QuoteLine }) {
   const figures = lineFigures(line);
   // Dòng lập trước F3 có nhiều bậc: giá thùng là giá ở số thùng của dòng, kèm các bậc để đối chiếu.
   return (
-    <span className={MONO}>
-      {figures.cartonPrice != null ? money(figures.cartonPrice) : DASH}
+    <>
+      <span className={CELL.number}>
+        {figures.cartonPrice != null ? money(figures.cartonPrice) : DASH}
+      </span>
       {figures.unitPrice != null && (
-        <span className="text-ink-secondary block text-xs">
-          {P.perUnit(money(figures.unitPrice))}
-        </span>
+        <span className={`${CELL.sub} block`}>{P.perUnit(money(figures.unitPrice))}</span>
       )}
       {line.tiers.length > 1 && (
-        <span className="text-ink-secondary block text-xs">
+        <span className={`${CELL.sub} block`}>
           {P.legacy}: {line.tiers.map((tier) => `≥${tier.minQuantity}`).join(" · ")} thùng
         </span>
       )}
-    </span>
+    </>
   );
 }
 
 function columns(quote: Quote): ColumnDef<QuoteLine>[] {
   const checks = checkedLines(quote);
   return [
-    { key: "lineNo", header: L.no, cell: (line) => <span className={MONO}>{line.lineNo}</span> },
+    {
+      key: "lineNo",
+      header: L.no,
+      cell: (line) => <span className={CELL.ref}>{line.lineNo}</span>,
+    },
     {
       key: "sku",
       header: "SKU · thiết kế",
@@ -98,21 +102,21 @@ function columns(quote: Quote): ColumnDef<QuoteLine>[] {
       key: "cartons",
       header: L.cartons,
       align: "right",
-      cell: (line) => <span className={MONO}>{lineFigures(line).cartons ?? "—"}</span>,
+      cell: (line) => <span className={CELL.number}>{lineFigures(line).cartons ?? "—"}</span>,
     },
     {
       key: "units",
       header: L.units,
       align: "right",
       cell: (line) => (
-        <span className={MONO}>
-          {lineFigures(line).units.toLocaleString("vi-VN")}
+        <>
+          <span className={CELL.number}>{lineFigures(line).units.toLocaleString("vi-VN")}</span>
           {line.unitsPerCarton != null && (
-            <span className="text-ink-secondary block text-xs">
+            <span className={`${CELL.sub} block`}>
               {line.unitsPerCarton.toLocaleString("vi-VN")}/thùng
             </span>
           )}
-        </span>
+        </>
       ),
     },
     {
@@ -128,11 +132,7 @@ function columns(quote: Quote): ColumnDef<QuoteLine>[] {
       align: "right",
       cell: (line) => {
         const total = lineFigures(line).total;
-        return (
-          <span className={`text-ink-primary font-semibold ${MONO}`}>
-            {total != null ? money(total) : "—"}
-          </span>
-        );
+        return <span className={CELL.number}>{total != null ? money(total) : "—"}</span>;
       },
     },
     {
@@ -142,12 +142,10 @@ function columns(quote: Quote): ColumnDef<QuoteLine>[] {
       cell: (line) => {
         const tax = lineFigures(line).tax;
         return (
-          <span className={MONO}>
-            {tax != null ? money(tax) : "—"}
-            {line.taxRate != null && (
-              <span className="text-ink-secondary block text-xs">{line.taxRate}%</span>
-            )}
-          </span>
+          <>
+            <span className={CELL.number}>{tax != null ? money(tax) : "—"}</span>
+            {line.taxRate != null && <span className={`${CELL.sub} block`}>{line.taxRate}%</span>}
+          </>
         );
       },
     },

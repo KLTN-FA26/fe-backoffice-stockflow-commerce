@@ -68,6 +68,7 @@ export function quoteHeaderFilters(state: QuoteListFilters): Partial<Record<stri
             value={state.customerId}
             onChange={state.setCustomerId}
             mode="filter"
+            labelHidden
           />
         </div>
       </HeaderFilterPopover>

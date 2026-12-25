@@ -51,7 +51,7 @@ describe("releaseErrorView — mã quy tắc + chi tiết (BE OrderReleaseServic
   it.each([
     ["OPTIMISTIC_LOCK", /người khác cập nhật/],
     ["LOCK_TIMEOUT", /xử lý ở nơi khác/],
-    ["IDEMPOTENT_REQUEST_IN_PROGRESS", /vẫn đang được máy chủ xử lý/],
+    ["IDEMPOTENT_REQUEST_IN_PROGRESS", /đang được xử lý/],
   ])("tranh chấp %s → câu riêng và được coi là tranh chấp đồng thời", (code, pattern) => {
     const error = apiError(409, code);
     expect(releaseErrorView(error).detail).toMatch(pattern);

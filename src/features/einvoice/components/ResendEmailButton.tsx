@@ -92,7 +92,7 @@ export function ResendEmailButton({
           open
           onOpenChange={(open) => !open && close()}
           title="Gửi lại hoá đơn qua e-mail?"
-          description={`Hệ thống gửi ${invoiceLabel ? `hoá đơn ${invoiceLabel}` : "hoá đơn này"} (kèm PDF và XML) tới e-mail nhận hoá đơn hiện tại trong hồ sơ pháp lý của khách. Mỗi lần bấm là một thư mới.`}
+          description={`Gửi ${invoiceLabel ? `hoá đơn ${invoiceLabel}` : "hoá đơn này"} kèm PDF và XML tới e-mail nhận hoá đơn của khách. Mỗi lần bấm, khách nhận thêm một thư.`}
           confirmLabel={EINVOICE_LABELS.actions.resendEmail}
           closeOnConfirm={false}
           loading={resend.isPending}

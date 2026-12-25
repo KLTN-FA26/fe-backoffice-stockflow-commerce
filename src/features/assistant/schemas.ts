@@ -39,7 +39,7 @@ export const draftDto = z.object({
   model: z.string().nullish(),
   generatedAt: instant.nullish(),
 });
-/** Nháp nhắc nợ / tin gửi nhà sản xuất: `{ draft }`. */
+/** Nháp nhắc nợ: `{ draft }`. */
 export const draftEnvelopeDto = z.object({ draft: draftDto });
 
 /* §3.1 Work queue */

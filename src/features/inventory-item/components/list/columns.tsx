@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 
-import { Eye } from "lucide-react";
-
 import { ADMIN_ROUTES, INVENTORY_ITEM_COLUMNS as C, UI_LABELS } from "@/constants";
 import { stockStatusDisplay } from "@/constants/inventory";
 import { formatDate, formatNumber } from "@/lib/format";
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { CELL, EmptyCell, refCell, stackCell } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 
-import { ACTIONS_COLUMN, COLUMN_LABELS } from "./constants";
+import { COLUMN_LABELS } from "./constants";
 import { sortableColumns } from "./sort";
 
 import type { ReactNode } from "react";
@@ -50,7 +47,7 @@ export function buildInventoryItemColumns(
     {
       key: C.SKU,
       header: COLUMN_LABELS[C.SKU],
-      className: "min-w-64 max-w-80",
+      className: "min-w-60 max-w-80 whitespace-normal",
       cell: (row) => (
         <span className="flex min-w-0 flex-col gap-0.5">
           <Link
@@ -61,12 +58,7 @@ export function buildInventoryItemColumns(
             {row.sku}
           </Link>
           {(row.variantName ?? row.productName) && (
-            <span
-              className={`${CELL.sub} truncate`}
-              title={row.variantName ?? row.productName ?? ""}
-            >
-              {row.variantName ?? row.productName}
-            </span>
+            <span className={CELL.sub}>{row.variantName ?? row.productName}</span>
           )}
         </span>
       ),
@@ -79,7 +71,7 @@ export function buildInventoryItemColumns(
         (row) => row.ownerCustomerName,
         (row) => row.ownerCustomerCode,
       ),
-      className: "min-w-40 max-w-64",
+      className: "min-w-40 max-w-64 whitespace-normal",
     },
     {
       key: C.ON_HAND,
@@ -204,18 +196,3 @@ export function buildInventoryItemColumns(
     sortable.includes(column.key) ? { ...column, sortable: true } : column,
   );
 }
-
-/** Cột "Thao tác" cuối dòng (nút xem) — luôn hiện, không nằm trong ẩn/hiện cột. */
-export const inventoryItemViewColumn = (
-  detailHref: (id: string) => string = ADMIN_ROUTES.inventoryItems.detail,
-): ColumnDef<InventoryItemSummary> => ({
-  key: ACTIONS_COLUMN.key,
-  header: ACTIONS_COLUMN.header,
-  className: "w-20",
-  cell: (row) => (
-    <RowActionsMenu
-      label={`Thao tác — ${row.sku}`}
-      actions={[{ label: "Xem chi tiết", icon: Eye, href: detailHref(row.id) }]}
-    />
-  ),
-});

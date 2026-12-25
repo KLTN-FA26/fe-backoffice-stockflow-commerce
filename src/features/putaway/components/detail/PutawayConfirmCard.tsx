@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, Check, Loader2, PackageCheck } from "lucide-react";
+import { Check, Loader2, PackageCheck } from "lucide-react";
 
 import { PUTAWAY_DETAIL_LABELS } from "@/constants";
 import { Alert } from "@/components/shared/Alert";
@@ -22,23 +22,12 @@ export const PUTAWAY_FIELD_IDS = { lpn: "putaway-lpn", locationCode: "putaway-lo
 
 const focusField = (id: string) => document.getElementById(id)?.focus();
 
-/** Dải "thùng → ô kệ gợi ý" hai dòng (khung 320px không đủ một hàng cho LPN): biết ngay cất thùng nào vào đâu. */
-function RouteStrip({ lpn, bin }: { lpn: string; bin: string }) {
-  const row = "flex items-baseline justify-between gap-3";
-  const value = `text-ink-primary text-[0.8125rem] font-semibold ${MONO}`;
+/** Thùng đang cất. Ô kệ gợi ý không ghi lại ở đây: bảng gợi ý và nút "Dùng …" dưới ô quét đã có. */
+function CartonStrip({ lpn }: { lpn: string }) {
   return (
-    <dl className="border-border-default bg-bg-subtle mb-4 space-y-1 rounded-(--field-radius) border px-3 py-2.5">
-      <div className={row}>
-        <dt className="text-ink-tertiary text-xs">{L.lpn}</dt>
-        <dd className={value}>{lpn}</dd>
-      </div>
-      <div className={row}>
-        <dt className="text-ink-tertiary flex items-center gap-1 text-xs">
-          <ArrowDown className="size-3" aria-hidden />
-          {L.best}
-        </dt>
-        <dd className={value}>{bin}</dd>
-      </div>
+    <dl className="border-border-default bg-bg-subtle mb-4 flex items-baseline justify-between gap-3 rounded-(--field-radius) border px-3 py-2.5">
+      <dt className="text-ink-tertiary text-xs">{L.lpn}</dt>
+      <dd className={`text-ink-primary text-[0.8125rem] font-semibold ${MONO}`}>{lpn}</dd>
     </dl>
   );
 }
@@ -77,7 +66,7 @@ export function PutawayConfirmCard({
       <DetailCardTitle icon={PackageCheck}>
         <span id="putaway-confirm-title">{L.confirmTitle}</span>
       </DetailCardTitle>
-      <RouteStrip lpn={task.lpn ?? "—"} bin={task.suggestions[0]?.locationCode ?? "—"} />
+      <CartonStrip lpn={task.lpn ?? "—"} />
       {banner && (
         <Alert tone="danger" className="mb-3">
           {banner}
@@ -127,7 +116,7 @@ export function PutawayConfirmCard({
                         : PUTAWAY_FIELD_IDS.lpn,
                     );
                   }}
-                  className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted h-11 gap-1.5 rounded-full px-4 text-[0.8125rem] ${MONO} ${
+                  className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted h-(--action-h) gap-1.5 rounded-(--action-radius) px-(--action-px) text-[0.8125rem] tabular-nums ${
                     chosenBin === code ? "border-brand bg-bg-muted font-semibold" : ""
                   }`}
                 >

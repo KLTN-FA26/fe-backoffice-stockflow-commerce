@@ -8,6 +8,7 @@ import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
 import { RETURN_LIMITS } from "@/constants/returns";
 import { useScanInput } from "@/hooks/use-scan-input";
 import { Card } from "@/components/shared/Card";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Notice } from "@/components/shared/Notice";
 import { Input } from "@/components/ui/input";
@@ -110,7 +111,7 @@ export function ReturnCartonScan({
       )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="space-y-1">
-          <label htmlFor="rr-scan" className="text-ink-secondary text-xs font-medium">
+          <label htmlFor="rr-scan" className={FIELD_LABEL_CLASS}>
             {D.lpn}
           </label>
           <Input
@@ -128,7 +129,7 @@ export function ReturnCartonScan({
           />
         </div>
         <div className="space-y-1">
-          <label htmlFor="rr-condition" className="text-ink-secondary text-xs font-medium">
+          <label htmlFor="rr-condition" className={FIELD_LABEL_CLASS}>
             {D.condition}
           </label>
           <Input

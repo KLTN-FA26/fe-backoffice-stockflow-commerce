@@ -2,6 +2,7 @@
 
 import { ScanLine } from "lucide-react";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -43,7 +44,7 @@ export function PutawayScanField({
             {step}
           </span>
         )}
-        <Label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
+        <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
           {label}
         </Label>
       </div>
@@ -55,7 +56,7 @@ export function PutawayScanField({
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={messageId}
-          className={`border-border-default bg-bg-surface dark:bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 h-12 rounded-[var(--r-sm)] pl-11 text-base tracking-wide md:text-base ${MONO}`}
+          className={`border-border-default bg-bg-surface dark:bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 h-12 rounded-[var(--r-sm)] pl-11 text-base tracking-wide placeholder:text-sm md:text-base ${MONO}`}
           onFocus={(event) => event.currentTarget.select()}
           {...input}
         />

@@ -308,8 +308,8 @@ export const VARIANT_PERMISSIONS = {
  * Cấu hình in của biến thể (mẫu tuỳ biến) — resource `product-customization-templates` (BE
  * `CustomizationTemplateController`, `ProductResources.CUSTOMIZATION_TEMPLATES`; seed baseline
  * V20261111000000). READ: xem danh sách, chi tiết và link tải file model; CREATE: tạo mẫu (`POST`);
- * UPDATE: sửa mẫu, gửi file model / file tham chiếu, kích hoạt và ngừng dùng. Quản lý bán hàng và System
- * Admin giữ resource này; nhân viên bán hàng không (chủ dự án xác nhận) dù có quyền đọc sản phẩm.
+ * UPDATE: sửa mẫu, gửi file model / file tham chiếu, kích hoạt và ngừng dùng. Quản lý kinh doanh và System
+ * Admin giữ resource này; nhân viên kinh doanh không (chủ dự án xác nhận) dù có quyền đọc sản phẩm.
  */
 export const CUSTOMIZATION_TEMPLATE_PERMISSIONS = {
   viewPage: "product-customization-templates:VIEW_PAGE",
@@ -451,6 +451,16 @@ export const MARGIN_POLICY_PERMISSIONS = {
   viewPage: "sales-margin-policies:VIEW_PAGE",
   read: "sales-margin-policies:READ",
   update: "sales-margin-policies:UPDATE",
+} as const;
+
+/**
+ * Bảng giá khuôn: `sales-plate-prices` VIEW_PAGE/READ: Sale, QLKD, Điều phối SX, Kế toán, Admin · UPDATE: QLKD, Admin (cả sửa
+ * tay tiền một bộ khuôn, `PUT /plate-sets/{id}/cost`).
+ */
+export const PLATE_PRICE_PERMISSIONS = {
+  viewPage: "sales-plate-prices:VIEW_PAGE",
+  read: "sales-plate-prices:READ",
+  update: "sales-plate-prices:UPDATE",
 } as const;
 
 /** `production-plate-sets` VIEW_PAGE/READ: QLKD, Kế toán, Điều phối SX, Admin · UPDATE: Điều phối SX, Admin. */
@@ -670,8 +680,8 @@ export const QUOTE_PRICE_APPROVAL_PERMISSIONS = {
 
 /**
  * Đơn sản xuất — resource `production-orders` (BE `OrderResources.PRODUCTION_ORDERS`, PermissionMatrixTest; docs 17
- * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi cho đơn vị sản xuất, ghi nhận nhận đơn, ngày dự
- * kiến, bắt đầu sản xuất, huỷ, đóng, gửi lại mail, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
+ * §4.3, BR-23). CREATE / UPDATE: Điều phối sản xuất (lập, sửa nháp, gửi xưởng, ghi nhận nhận đơn, ngày dự kiến, bắt đầu
+ * sản xuất, huỷ, đóng, vòng mẫu in). READ: Sales Manager, Sale, Quản lý kho (BE lọc theo kho).
  * Chốt lại 2026-11-20 (BE V20261213000200): bỏ bước duyệt — `production-orders:APPROVE` đã xoá; Sales Manager chỉ xem và
  * được báo khi một đơn được gửi (`production-order-sends:READ`, chỉ là đối tượng nhận thông báo, FE không gate theo nó).
  */
@@ -683,14 +693,21 @@ export const PRODUCTION_ORDER_PERMISSIONS = {
 } as const;
 
 /**
- * Danh mục đơn vị sản xuất — resource `sales-producers` (BE `OrderResources.PRODUCERS`, docs 17 §4.3, chốt 2026-11-07):
- * Điều phối sản xuất thêm / sửa; Sales Manager, Sale, Quản lý kho chỉ đọc.
+ * Bàn giao thùng đã in cho kho đếm — resource `production-handovers` (BE V20270422000510): bàn giao và rút bàn giao đều
+ * là CREATE. Điều phối sản xuất và Quản trị; không vai kho nào có (kho đếm, không tự bàn giao).
  */
-export const PRODUCER_PERMISSIONS = {
-  viewPage: "sales-producers:VIEW_PAGE",
-  read: "sales-producers:READ",
-  create: "sales-producers:CREATE",
-  update: "sales-producers:UPDATE",
+export const PRODUCTION_HANDOVER_PERMISSIONS = {
+  create: "production-handovers:CREATE",
+} as const;
+
+/**
+ * Xưởng in của kho — resource `workshops` (BE `OrderResources.WORKSHOPS`, V20270422000400): Điều phối sản xuất thêm / sửa /
+ * ngừng dùng; Quản lý kinh doanh chỉ đọc. BE không có mã VIEW_PAGE: trang mở bằng READ.
+ */
+export const WORKSHOP_PERMISSIONS = {
+  read: "workshops:READ",
+  create: "workshops:CREATE",
+  update: "workshops:UPDATE",
 } as const;
 
 /** Lịch sản xuất — resource `production-schedule` (docs 17 §4.12 bước 47): Điều phối SX, Sale, QLKD, Quản lý kho. */
@@ -1001,9 +1018,8 @@ export const EINVOICE_SCOPE_PERMISSIONS = {
 } as const;
 
 /**
- * Phiếu gửi đơn sản xuất, nhật ký gửi và thông tin đơn vị sản xuất (BE `OrderResources.PRODUCTION_DISPATCH`):
- * `GET /production-orders/{id}/slip`, `/dispatch`; không có mã này thì BE trả `producerId/producerName/acceptanceNote`
- * rỗng và từ chối lọc theo `producerId` (QUYET-DINH B6, F4). Seed: PC, SM, WM, SA.
+ * Phiếu đơn sản xuất và hồ sơ in của từng dòng (BE `OrderResources.PRODUCTION_DISPATCH`): `GET /production-orders/{id}/slip`,
+ * `…/lines/{lineId}/dossier`; không có mã này thì BE bỏ `acceptanceNote` khỏi đơn (QUYET-DINH B6, F4). Seed: PC, SM, WM, SA.
  */
 export const PRODUCTION_DISPATCH_PERMISSIONS = {
   read: "production-dispatch:READ",
@@ -1081,59 +1097,3 @@ export const CONSOLIDATION_SETTING_PERMISSIONS = {
 export const ADDRESS_SUGGESTION_PERMISSIONS = {
   read: "address-suggestions:READ",
 } as const;
-
-/** Tên tiếng Việt của hành động trong mã quyền `resource:ACTION` — dùng ở trang 403. */
-export const PERMISSION_ACTION_LABELS = {
-  VIEW_PAGE: "mở trang",
-  READ: "xem",
-  CREATE: "tạo",
-  UPDATE: "sửa",
-  DELETE: "xoá",
-  APPROVE: "duyệt",
-  EXPORT: "xuất file",
-} as const;
-
-/**
- * Tên nghiệp vụ của resource hay gặp ở trang 403 (vòng kiểm 3, P1). Resource không có ở đây hiện bằng mã gốc — vẫn đúng
- * để quản trị hệ thống tra ở trang Phân quyền.
- */
-export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
-  "production-orders": "Đơn sản xuất",
-  "production-schedule": "Lịch và tiến độ sản xuất",
-  "production-samples": "Mẫu in",
-  "sales-producers": "Xưởng in",
-  "sales-quotes": "Báo giá",
-  "sales-quote-price-approvals": "Duyệt giá báo giá",
-  "sales-contracts": "Hợp đồng bán",
-  "sales-orders": "Đơn bán",
-  "customer-customers": "Khách hàng",
-  "customer-addresses": "Địa chỉ khách hàng",
-  "chat-conversations": "Trao đổi với khách",
-  "design-quote-requests": "Yêu cầu báo giá theo dự án",
-  "design-library": "Kho mẫu",
-  "payment-installments": "Đợt thanh toán",
-  "payment-receipts": "Phiếu thu",
-  "payment-refunds": "Hoàn tiền",
-  "sales-redelivery-fees": "Phí giao lại",
-  "sales-address-change-fees": "Phụ phí đổi địa chỉ",
-  "sales-tax-rate-periods": "Thuế suất GTGT",
-  "payment-bank-transactions": "Giao dịch ngân hàng",
-  einvoices: "Hoá đơn điện tử",
-  "reporting-reports": "Báo cáo bán hàng",
-  "reporting-finance": "Báo cáo tài chính",
-  "payment-bank-ledger": "Sổ dòng tiền",
-  "procurement-goods-receipts": "Phiếu nhập kho",
-  "fulfillment-shipments": "Lô giao và chuyến xe",
-  "fulfillment-load-plans": "Kế hoạch xếp xe",
-  "warehouse-warehouses": "Danh mục kho",
-  "warehouse-capacity": "Sức chứa kho",
-  "sales-cost-sheets": "Giá vốn & khung giá",
-  "sales-pricing-requests": "Yêu cầu xin giá",
-  "production-pricing-routes": "Xác nhận đáp ứng",
-  "sales-margin-policies": "Chính sách biên",
-  "production-plate-sets": "Bộ khuôn",
-  "reporting-margins": "Báo cáo biên",
-  "sales-customer-history": "Lịch sử khách",
-  "sales-customer-history-margins": "Biên theo khách",
-  "catalog-standard-prices": "Giá chuẩn",
-};

@@ -19,26 +19,17 @@ const REMARK_ID = "gr-note";
 /** Số phiếu giao và ghi chú của phiếu nhập mới — hai ô tuỳ chọn dưới ô chọn Đơn sản xuất. */
 export function CreateReceiptNoteFields({
   form,
-  producer,
 }: {
   form: UseFormReturn<ProductionReceiptCreateValues, unknown, ProductionReceiptCreateInput>;
-  /** Đơn vị sản xuất của đơn đã chọn — gợi ý nói rõ phiếu giao của ai. */
-  producer?: string | null;
 }) {
   const { errors } = form.formState;
   return (
     <>
-      <FormField
-        id={NOTE_ID}
-        label={L.deliveryNote}
-        hint={L.deliveryNoteHint(producer)}
-        error={errors.deliveryNote?.message}
-      >
+      <FormField id={NOTE_ID} label={L.deliveryNote} error={errors.deliveryNote?.message}>
         <Input
-          placeholder={L.deliveryNotePlaceholder}
           maxLength={PRODUCTION_RECEIPT_LIMITS.deliveryNoteMax}
           className={FORM_INPUT_CLASS}
-          {...fieldA11y(NOTE_ID, errors.deliveryNote?.message, true)}
+          {...fieldA11y(NOTE_ID, errors.deliveryNote?.message)}
           {...form.register("deliveryNote")}
         />
       </FormField>

@@ -5,6 +5,7 @@ import { GitCompare } from "lucide-react";
 
 import { QUOTE_PERMISSIONS } from "@/constants";
 import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
+import { PLATE_WORK_LABELS } from "@/constants/labels-plate-work";
 import { PRINT_DIFFERENCE_LABELS as D } from "@/constants/labels-quote-costing";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import {
@@ -14,6 +15,7 @@ import {
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth";
+import { ToneDot } from "@/components/shared/column-helpers";
 import { StatusTag } from "@/components/shared/StatusTag";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -52,13 +54,14 @@ const ROWS: { key: PrintDifference; label: string; read: (side: Side) => string 
 const num = (value: number | null | undefined) => (value == null ? null : String(value));
 
 /** The old SKU's plate set, read as everywhere else (`LinePlateChip`): an expired set in use reads "Hết hạn". */
-function PlateStatusTag({ set }: { set: SalesComparison["parentPlateSets"][number] }) {
+function PlateStatus({ set }: { set: SalesComparison["parentPlateSets"][number] }) {
   if (set.status === "UNKNOWN") return null;
   const status = set.status === "IN_USE" && set.expired ? "EXPIRED" : set.status;
   return (
-    <StatusTag tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}>
-      {PLATE_SET_DISPLAY_STATUS_LABELS[status]}
-    </StatusTag>
+    <ToneDot
+      tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}
+      label={PLATE_SET_DISPLAY_STATUS_LABELS[status]}
+    />
   );
 }
 
@@ -106,11 +109,14 @@ export function LinePrintComparison({
         {parent && data && (
           <table className="mt-2 w-full">
             <caption className="text-ink-secondary pb-1 text-left font-medium">{C.print}</caption>
-            <thead className="text-ink-secondary text-left">
+            <thead className="text-ink-primary text-left">
               <tr>
-                <th scope="col" className="py-1 font-medium" />
-                <th scope="col" className="py-1 font-medium">{`${C.previous} · ${parent.sku}`}</th>
-                <th scope="col" className="py-1 font-medium">
+                <th scope="col" className="py-1 font-semibold" />
+                <th
+                  scope="col"
+                  className="py-1 font-semibold"
+                >{`${C.previous} · ${parent.sku}`}</th>
+                <th scope="col" className="py-1 font-semibold">
                   {C.current}
                 </th>
               </tr>
@@ -140,12 +146,12 @@ export function LinePrintComparison({
             <ul className="space-y-0.5">
               {data.parentPlateSets.map((set) => (
                 <li key={set.id} className="flex flex-wrap items-center gap-1">
-                  <PlateStatusTag set={set} />
+                  <PlateStatus set={set} />
                   <span>{C.plateCount(set.plateCount)}</span>
                   {set.holderName && <span className="text-ink-secondary">{set.holderName}</span>}
                   {set.keepUntil && (
                     <span className="text-ink-secondary">
-                      {PL.plate.keepUntil(formatDate(set.keepUntil))}
+                      {PLATE_WORK_LABELS.keepUntil(formatDate(set.keepUntil))}
                     </span>
                   )}
                 </li>

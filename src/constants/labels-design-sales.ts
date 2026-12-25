@@ -62,14 +62,12 @@ export const DESIGN_SALES_REVIEW_LABELS = {
   navLabel: "Thiết kế chờ Sale xem",
   listTitle: "Thiết kế chờ Sale xem",
   emptyTitle: "Không có lượt chờ",
-  emptyDescription:
-    "Lượt khách gửi duyệt hiện ở đây để Sale xem trước, rồi chuyển Điều phối sản xuất duyệt kỹ thuật.",
-  search: "Tìm trong trang đang xem: dự án, khách hàng…",
+  emptyDescription: "Bản khách gửi duyệt hiện ở đây.",
+  search: "Tìm trong trang theo dự án hoặc khách hàng",
   notFoundTitle: "Không tìm thấy lượt",
   notFoundDescription: "Lượt không tồn tại hoặc không thuộc khách bạn phụ trách.",
   backToList: "Về hàng đợi Sale",
-  designsDescription:
-    "Xem cách in, số màu và các cờ cần soát của từng bản rồi chuyển duyệt kỹ thuật.",
+  designsDescription: "Soát từng bản rồi chuyển duyệt.",
   forward: "Chuyển duyệt",
   forwardAll: "Chuyển tất cả",
   viewDesign: "Xem chi tiết",
@@ -192,7 +190,6 @@ export const MEASURED_TONE_LABELS: Readonly<Record<string, string>> = {
 
 export const DESIGN_PRINT_INFO_LABELS = {
   title: "Thông tin in",
-  description: "Cách in khách chọn, số màu khách chọn trong studio và số màu hệ thống đo từ ảnh.",
   method: "Cách in",
   colours: "Số màu khách chọn",
   /** Số màu theo bảng mực khách chọn trong studio (`countedColours`) và giới hạn của cách in. */
@@ -201,16 +198,16 @@ export const DESIGN_PRINT_INFO_LABELS = {
   measuredFact: "Hệ thống đo từ ảnh",
   measuredValue: (estimate: number) => `khoảng ${estimate} màu`,
   policy: "Khi vượt số màu",
-  flags: "Cờ cần soát",
-  flagsNone: "Tự đạt — không có cờ cần soát",
+  flags: "Cần soát",
+  flagsNone: "Không có",
   confirmed: "Đã xác nhận khi duyệt",
   confirmedText: (method: string, layout: string, colours: number, plates: number) =>
     `${method} · ${layout} · ${colours} màu (${plates} bản)`,
   overLimitReason: "Lý do duyệt vượt màu",
-  /** Dạng file in của thân ly loe (BE `artworkForm`) — nhà in cần biết để chế bản đúng. */
+  /** Dạng file in của thân ly loe (BE `artworkForm`) — xưởng cần biết để chế bản đúng. */
   artworkForm: "Dạng file in thân ly",
   artworkFormValue: {
-    RECT_MEDIAN: "Chữ nhật theo đường giữa thân ly — nhà in tự bẻ cong theo thân ly khi chế bản",
+    RECT_MEDIAN: "Chữ nhật theo đường giữa thân ly — xưởng tự bẻ cong theo thân ly khi chế bản",
     FLAT_DEVELOPED: "Hình quạt trải phẳng — in trên tờ phẳng rồi cuốn thành ly",
   } as Readonly<Record<string, string>>,
   noPrint: "Bản này chưa chọn cách in.",
@@ -240,8 +237,8 @@ export const DESIGN_PRINT_INFO_LABELS = {
   reasonRequired: "Nhập lý do duyệt khi số màu vượt giới hạn của cách in",
   reasonTooLong: (max: number) => `Tối đa ${max} ký tự`,
   blocked: (colours: number, max: number) =>
-    `${colours} màu, cách in cho tối đa ${max} và không cho duyệt vượt — trả lại để khách giảm màu.`,
-  colourExceeded: "Vượt số màu cách in cho phép (chính sách Chặn) — trả lại để khách giảm màu.",
+    `${colours} màu, cách in chỉ cho tối đa ${max}: trả lại để khách giảm màu.`,
+  colourExceeded: "Vượt số màu cách in cho phép: trả lại để khách giảm màu.",
 } as const;
 
 /** Giới hạn xác nhận khi duyệt (BE `DecisionRequest`, `DesignSnapshotPrint.confirmed`). */
@@ -266,7 +263,7 @@ export const PRINT_SUMMARY_LABELS = {
   colDesigns: "Số bản",
   colWaiting: "Chờ duyệt",
   colApproved: "Đã duyệt",
-  colFlags: "Cờ cần soát",
+  colFlags: "Cần soát",
   colSources: "Tệp nguồn",
   colDesign: "Thiết kế",
   colStage: "Giai đoạn",

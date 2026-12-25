@@ -6,7 +6,7 @@ import { STORAGE_KEYS, TAXONOMY_BRAND_COLUMNS, UI_LABELS } from "@/constants";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 
 import { useBrandPage } from "../../taxonomy-queries";
-import { BRAND_COLUMN_LABELS, actionsColumn, buildBrandColumns } from "./taxonomy-columns";
+import { BRAND_COLUMN_LABELS, buildBrandColumns } from "./taxonomy-columns";
 import { matchesColumnFilters, taxonomyHeaderFilters } from "./taxonomy-header-filters";
 import { BrandFormDialog } from "./BrandFormDialog";
 import { TaxonomyListBody } from "./TaxonomyListBody";
@@ -25,16 +25,11 @@ export function BrandList() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = query.data?.items.find((b) => b.brandId === selectedId);
   const rows = (query.data?.items ?? []).filter((b) => matchesColumnFilters(b, s.columnFilters));
-  const columns = [
-    ...withHeaderFilters(
-      buildBrandColumns().filter((c) => s.config.visibleColumns.includes(c.key)),
-      taxonomyHeaderFilters(s, L.brandNoun),
-    ),
-    actionsColumn<Brand>((row) => ({
-      label: `${L.viewRow} ${row.name}`,
-      onOpen: () => setSelectedId(row.brandId),
-    })),
-  ];
+  const open = (row: Brand) => setSelectedId(row.brandId);
+  const columns = withHeaderFilters(
+    buildBrandColumns(open).filter((c) => s.config.visibleColumns.includes(c.key)),
+    taxonomyHeaderFilters(s, L.brandNoun),
+  );
 
   return (
     <>
@@ -50,7 +45,7 @@ export function BrandList() {
         rows={rows}
         columns={columns}
         rowKey={(row) => row.brandId}
-        onRowClick={(row) => setSelectedId(row.brandId)}
+        onRowClick={open}
         noun={L.brandNoun}
         emptyTitle={L.brandEmptyTitle}
         emptyDescription={L.brandEmptyDescription}

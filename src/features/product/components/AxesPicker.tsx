@@ -76,7 +76,7 @@ export function AxesPicker({
       )}
       {value.length === 0 && (
         <p className="text-ink-tertiary text-xs">
-          Chưa có trục nào — sản phẩm chỉ có một biến thể.
+          Chưa có trục nào — sản phẩm chỉ có một quy cách.
         </p>
       )}
       {value.map((axis, index) => (
@@ -111,7 +111,7 @@ export function AxesPicker({
             href={ADMIN_ROUTES.attributes}
             target="_blank"
             rel="noreferrer"
-            className="text-info font-medium hover:underline"
+            className="text-accent-text font-medium hover:underline"
           >
             {L.manageAttributes}
           </Link>

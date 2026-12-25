@@ -38,7 +38,7 @@ describe("credit and release queues final round", () => {
       />,
     );
     expect(screen.getByText(F.creditSupplement("QT-BS1"))).toBeVisible();
-    expect(screen.getByRole("link", { name: "Xem QT-BS1" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Mở QT-BS1" })).toHaveAttribute(
       "href",
       "/admin/quotes/q",
     );
@@ -82,7 +82,7 @@ describe("credit and release queues final round", () => {
     expect(screen.getByText(`${F.redeliveryWithBatch} · Đợt 2`)).toBeVisible();
   });
 
-  it("warehouse list opens on Tất cả: asks for status=ALL, shows released batches with their state", async () => {
+  it("warehouse list: ?status=ALL asks for every batch, shows released batches with their state", async () => {
     const spy = mockOrderApiGet([ORDER_PERMISSIONS.release], {
       "/orders/releasable-batches": () => ({
         total: 2,
@@ -93,7 +93,7 @@ describe("credit and release queues final round", () => {
         ],
       }),
     });
-    renderOrderScreen(<ReleasableBatchList />);
+    renderOrderScreen(<ReleasableBatchList />, "?status=ALL");
     expect(await screen.findByText("SO-1")).toBeVisible();
     const params = (
       spy.mock.calls.find((c) => c[0] === "/orders/releasable-batches")?.[1] as {
@@ -105,12 +105,12 @@ describe("credit and release queues final round", () => {
     expect(screen.getAllByText("Chờ xuất").length).toBeGreaterThan(0);
   });
 
-  it("warehouse list: ?status=RELEASABLE asks for the releasable batches only", async () => {
+  it("warehouse list opens on the batches waiting to be released: status=RELEASABLE", async () => {
     const spy = mockOrderApiGet([ORDER_PERMISSIONS.release], {
       "/orders/releasable-batches": () => ({ total: 0, truncated: false, items: [] }),
     });
-    renderOrderScreen(<ReleasableBatchList />, "?status=RELEASABLE");
-    expect(await screen.findByText("Chưa có đợt giao nào đủ hàng chờ xuất kho.")).toBeVisible();
+    renderOrderScreen(<ReleasableBatchList />);
+    expect(await screen.findByText("Chưa có đợt giao nào đủ hàng chờ xuất kho")).toBeVisible();
     const params = (
       spy.mock.calls.find((c) => c[0] === "/orders/releasable-batches")?.[1] as {
         params: Record<string, unknown>;

@@ -16,6 +16,7 @@ import {
 import { DatePicker } from "@/components/shared/DatePicker";
 import { FormField } from "@/components/shared/FormField";
 import { FormSelect } from "@/components/shared/FormSelect";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { changeFilterActive } from "../selectors";
 
@@ -28,13 +29,13 @@ export function MarginHistoryFilters({ state }: { state: ReturnType<typeof useHi
   const { filter } = state;
   const today = todayIso();
   return (
-    <div className="flex flex-wrap items-end gap-(--space-sm)">
+    <div className="mb-3 flex flex-wrap items-end gap-3">
       <FormField id="margin-history-layer" label={L.layer}>
         <FormSelect
           value={filter.layer ?? ALL}
           onValueChange={(v) => state.setLayer(MARGIN_LAYERS.find((layer) => layer === v) ?? null)}
         >
-          <SelectTrigger id="margin-history-layer" className="w-44">
+          <SelectTrigger id="margin-history-layer" className={`${FORM_SELECT_CLASS} sm:w-44`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

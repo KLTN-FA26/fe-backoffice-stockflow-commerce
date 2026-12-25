@@ -164,13 +164,13 @@ describe("Lịch người thay (BR-S07, D7)", () => {
     mockSalesOwnerApi("SALES_STAFF", { get: get({ "/staff-covers": () => [] }) });
     const view = renderScreen(<CoversPage />, "SALES_STAFF");
     expect(
-      await screen.findByText("Bạn chưa có lịch vắng hay lịch lo thay cho ai."),
+      await screen.findByText("Bạn chưa có lịch vắng hay lịch lo thay cho ai"),
     ).toBeInTheDocument();
     view.unmount();
     vi.restoreAllMocks();
     mockSalesOwnerApi("SALES_MANAGER", { get: get({ "/staff-covers": () => [] }) });
     renderScreen(<CoversPage />, "SALES_MANAGER");
-    expect(await screen.findByText("Chưa có lịch người thay nào.")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có lịch người thay nào")).toBeInTheDocument();
   });
 
   it("không có staff-covers:READ (Kế toán) → không vào được; không CREATE → không có nút lập", async () => {

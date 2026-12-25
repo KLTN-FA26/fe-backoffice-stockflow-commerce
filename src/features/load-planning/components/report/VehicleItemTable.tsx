@@ -91,7 +91,7 @@ export function VehicleItemTable({
                 ))}
                 <TableCell className="text-right font-medium tabular-nums">{row.loaded}</TableCell>
                 <TableCell
-                  className={`text-right tabular-nums ${row.loaded < row.total ? "text-warning" : "text-ink-secondary"}`}
+                  className={`text-right tabular-nums ${row.loaded < row.total ? "text-warning-ink" : "text-ink-secondary"}`}
                 >
                   {row.total}
                 </TableCell>

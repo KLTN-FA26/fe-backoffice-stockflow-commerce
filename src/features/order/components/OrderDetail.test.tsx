@@ -302,22 +302,18 @@ describe(
 
       await user.click(await orderAction("Huỷ đơn"));
       const dialog = screen.getByRole("dialog");
-      // BE PrintRunService#onOrderCancelled: LSX chưa in huỷ, đang in / gia công ngoài bị treo. Form không gửi
+      // BE SalesOrderCancellationListener: đơn sản xuất chưa in huỷ, đang in thì đóng. Form không gửi
       // phí → không được nói "tính phí sản xuất" mâu thuẫn với ghi chú hoàn toàn bộ tiền đã thu bên dưới
-      const consequence = within(dialog).getByText(/Đơn đang sản xuất/);
-      expect(consequence).toHaveTextContent(/lệnh sản xuất chưa in sẽ được huỷ/);
-      expect(consequence).toHaveTextContent(
-        /Phí huỷ \(nếu có\) chỉ giữ được khi hàng đã in hàng loạt/,
-      );
+      const consequence = within(dialog).getByText(/Đơn sản xuất chưa in bị huỷ/);
+      expect(consequence).toHaveTextContent(/đang in thì xưởng dừng in/);
       expect(within(dialog).queryByText(/tính phí/)).not.toBeInTheDocument();
       // FB-STAFF: có ô phí, mặc định không giữ phí; OrderResponse không có mốc bắt đầu in → FE không khoá, BE quyết
       expect(within(dialog).getByRole("radio", { name: /Không giữ phí/ })).toBeChecked();
       expect(within(dialog).queryByRole("radio", { name: "Công ty" })).not.toBeInTheDocument();
       // BE chỉ tạo refund PENDING; kế toán chi trả → không được hứa tiền đã/sẽ hoàn đủ
-      const refundNote = await within(dialog).findByText(/tạo yêu cầu hoàn tiền/);
+      const refundNote = await within(dialog).findByText(/thành yêu cầu hoàn tiền/);
       expect(refundNote).toHaveTextContent(/200\.000/);
-      expect(refundNote).toHaveTextContent(/cần kế toán xử lý/);
-      expect(refundNote).toHaveTextContent(/không đồng nghĩa tiền đã được hoàn/);
+      expect(refundNote).toHaveTextContent(/chờ Kế toán xử lý/);
       expect(within(dialog).queryByText(/hoàn đủ/)).not.toBeInTheDocument();
       await pickOrderSelectOption(user, /Lý do huỷ/, "Khách yêu cầu");
       await user.click(within(dialog).getByRole("button", { name: "Huỷ đơn" }));
@@ -404,7 +400,7 @@ describe(
 
       await user.click(await orderAction("Huỷ đơn"));
       const dialog = screen.getByRole("dialog");
-      expect(within(dialog).queryByText(/tạo yêu cầu hoàn tiền/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/thành yêu cầu hoàn tiền/)).not.toBeInTheDocument();
     });
 
     it("đơn ON_HOLD giữ từ PICKING → cảnh báo theo bước đã bị giữ (dừng lấy hàng + put-back)", async () => {
@@ -414,7 +410,9 @@ describe(
       );
 
       await user.click(await orderAction("Huỷ đơn"));
-      expect(within(screen.getByRole("dialog")).getByText(/put-back/)).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("dialog")).getByText(/trả hàng đã lấy về kệ/),
+      ).toBeInTheDocument();
     });
 
     it("lỗi tạm thời rồi bấm lại cùng nội dung → cùng Idempotency-Key; thành công thì đóng dialog", async () => {
@@ -452,7 +450,7 @@ describe(
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    it("lỗi có traceId → tiêu đề 'Không huỷ được đơn' + nhãn chung 'TraceId' trong dialog", async () => {
+    it("lỗi có traceId → tiêu đề 'Không huỷ được đơn' + nhãn chung 'Mã tra cứu' trong dialog", async () => {
       const user = userEvent.setup();
       await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => apiOrder);
       vi.spyOn(api, "post").mockRejectedValue(
@@ -647,7 +645,7 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
     clickOrderDetailTab("Hợp đồng & thanh toán");
 
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
-    expect(screen.getByText("Đóng gói xong")).toBeInTheDocument();
+    expect(screen.getByText("Kiểm thùng xong")).toBeInTheDocument();
     expect(screen.getByText("Bàn giao vận chuyển")).toBeInTheDocument();
     expect(screen.getByText("Khách vắng mặt")).toBeInTheDocument();
     expect(screen.getByText("Giá trị sau khi đóng phần còn lại")).toBeInTheDocument();
@@ -678,7 +676,7 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
     await screen.findByRole("tab", { name: "Giao hàng" });
     clickOrderDetailTab("Giao hàng");
 
-    const link = await screen.findByRole("link", { name: "Xem lô giao 1" });
+    const link = await screen.findByRole("link", { name: "Mở lô giao 1" });
     expect(link).toHaveTextContent("Lô 1");
     expect(link).toHaveAttribute(
       "href",
@@ -692,7 +690,7 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
     clickOrderDetailTab("Giao hàng");
 
     await screen.findByText("Lô 1");
-    expect(screen.queryByRole("link", { name: /Xem lô giao/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Mở lô giao/ })).not.toBeInTheDocument();
   });
 });
 

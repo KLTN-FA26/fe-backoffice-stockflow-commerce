@@ -10,17 +10,16 @@ import { canPrintCartonLabels } from "@/features/receipt/carton-actions";
 import { liveCartons, liveSelection } from "@/features/receipt/carton-selectors";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import { NUM } from "../primitives";
 import { PrintLabelsDialog } from "./PrintLabelsDialog";
 
 import type { ReceiptLineDto } from "@/features/receipt/types";
 import type { PrintTarget } from "./PrintLabelsDialog";
 
 const H = L.headers;
-const MONO = "font-[family-name:var(--font-mono)]";
 
 /**
  * Thùng của một dòng nhận (issue #104): LPN, lúc đếm, SL hiện còn, danh nghĩa, trạng thái, vị trí. Ai có quyền in
@@ -56,11 +55,7 @@ export function LineCartonsPanel({
       size="xl"
       monoTitle
       title={`${line.sku ?? "—"}${line.lotNumber ? ` · lô ${line.lotNumber}` : ""}`}
-      subtitle={L.panelSubtitle(
-        line.packages.length,
-        line.looseQuantity,
-        line.unitOfMeasure ?? null,
-      )}
+      subtitle={L.cellSummary(line.packages.length, line.looseQuantity)}
     >
       {printable && (
         <div className="mb-3 flex flex-wrap gap-2">
@@ -85,25 +80,25 @@ export function LineCartonsPanel({
       <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{L.cartons}</caption>
-          <thead className="bg-bg-subtle text-ink-secondary">
+          <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
             <tr>
               {printable && <th scope="col" className="w-8 px-2 py-2" />}
-              <th scope="col" className="px-2 py-2 text-left font-medium">
+              <th scope="col" className="px-2 py-2 font-semibold">
                 {H.lpn}
               </th>
-              <th scope="col" className="px-2 py-2 text-left font-medium">
+              <th scope="col" className="px-2 py-2 font-semibold">
                 {H.countedAt}
               </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
                 {H.now}
               </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
                 {H.nominal}
               </th>
-              <th scope="col" className="px-2 py-2 text-left font-medium">
+              <th scope="col" className="px-2 py-2 font-semibold">
                 {H.status}
               </th>
-              <th scope="col" className="px-2 py-2 text-left font-medium">
+              <th scope="col" className="px-2 py-2 font-semibold">
                 {H.location}
               </th>
             </tr>
@@ -122,16 +117,16 @@ export function LineCartonsPanel({
                     )}
                   </td>
                 )}
-                <td className={`px-2 py-2 ${MONO}`}>{carton.lpn}</td>
-                <td className="px-2 py-2 tabular-nums">
+                <td className={`px-2 py-2 ${CELL.sku}`}>{carton.lpn}</td>
+                <td className={`px-2 py-2 ${CELL.date}`}>
                   {carton.countedAt ? formatDateTime(carton.countedAt) : L.notCounted}
                 </td>
-                <td className={`px-2 py-2 ${NUM}`}>{carton.quantity}</td>
-                <td className={`text-ink-secondary px-2 py-2 ${NUM}`}>{carton.nominalQty}</td>
+                <td className={`px-2 py-2 text-right ${CELL.number}`}>{carton.quantity}</td>
+                <td className={`px-2 py-2 text-right ${CELL.number}`}>{carton.nominalQty}</td>
                 <td className="px-2 py-2">
                   <StatusDot domain="stock" status={STOCK_PACKAGE_STATUS_BY_API[carton.status]} />
                 </td>
-                <td className={`px-2 py-2 ${MONO}`}>{carton.locationCode ?? "—"}</td>
+                <td className={`px-2 py-2 ${CELL.ref}`}>{carton.locationCode ?? "—"}</td>
               </tr>
             ))}
           </tbody>

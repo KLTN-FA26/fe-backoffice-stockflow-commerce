@@ -13,6 +13,7 @@ import { EINVOICE_PERMISSIONS, EINVOICE_RESEND_EMAIL_PERMISSION } from "@/consta
 import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -95,7 +96,9 @@ export function renderEInvoiceScreen(ui: React.ReactElement, searchParams = "") 
   return render(
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-        <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+        <TooltipProvider>
+          <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+        </TooltipProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
   );

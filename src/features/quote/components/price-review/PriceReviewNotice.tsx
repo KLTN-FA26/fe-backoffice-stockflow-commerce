@@ -8,10 +8,7 @@ import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
 import { DETAIL_ACTION_CLASS } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
-import { StatusTag } from "@/components/shared/StatusTag";
 import { Button } from "@/components/ui/button";
-
-import { isReviewOverdue } from "./price-review-view";
 
 import type { ReactNode } from "react";
 import type { Quote } from "@/features/quote/types";
@@ -29,7 +26,7 @@ function Line({ children, action }: { children: ReactNode; action?: ReactNode })
 
 /**
  * The latest price review of this revision (14 BR-10, B2.3), as Sales read it on the quote's strip:
- * - waiting: who sent it, when, the deadline (`dueAt`, "Quá hạn" once past);
+ * - waiting: nothing here — the header says so and "Giá gửi duyệt" (`PriceReviewFacts`) has who, when and the deadline;
  * - approved: who, when, and the manager's note only when they chose to show it to Sales (the BE leaves `note` null
  *   otherwise) — the approval sent the quote to the customer, nothing is left for Sales to do here;
  * - rejected: who, when, why — the draft is Sales' again: edit and send again (a new review), "Sửa báo giá";
@@ -40,7 +37,6 @@ export function PriceReviewNotice({ quote }: { quote: Quote }) {
   const canEdit = useCan(QUOTE_PERMISSIONS.update);
   const review = quote.priceReview;
   if (!review || review.revision !== quote.revision) return null;
-  const submittedBy = review.submittedByName ?? N.someone;
   const decidedBy = review.decidedByName ?? N.someone;
   const decidedAt = review.decidedAt ? formatDateTime(review.decidedAt) : "—";
   const note = review.note ? (
@@ -64,22 +60,8 @@ export function PriceReviewNotice({ quote }: { quote: Quote }) {
   );
   switch (review.outcome) {
     case "PENDING":
-      // Only while the quote itself says it waits (the BE keeps the flag on the quote); trust the quote's flag
-      return quote.priceReviewPending ? (
-        // One line: who sent it and when, the deadline beside it.
-        <Notice tone="info">
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-            {N.pending(submittedBy, formatDateTime(review.submittedAt))}
-            {review.dueAt && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{N.due(formatDateTime(review.dueAt))}</span>
-                {isReviewOverdue(review) && <StatusTag tone="danger">{N.overdue}</StatusTag>}
-              </>
-            )}
-          </span>
-        </Notice>
-      ) : null;
+      // The header's status says "Chờ duyệt giá"; who sent it, when and the deadline are in "Giá gửi duyệt" below.
+      return null;
     case "APPROVED":
       return (
         <Notice tone="positive">

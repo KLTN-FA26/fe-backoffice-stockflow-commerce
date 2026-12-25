@@ -9,6 +9,7 @@ import {
 } from "@/constants/inventory";
 import { INVENTORY_PERMISSIONS } from "@/constants/permissions";
 
+import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePermissionChecker } from "@/lib/auth";
 
@@ -20,7 +21,6 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Button } from "@/components/ui/button";
 
 import { useAdjustments } from "../queries";
-import { useInventoryColumns } from "../use-inventory-columns";
 import { useInventoryListFilters } from "../use-list-filters";
 import { AdjustmentCreateDialog } from "./AdjustmentCreateDialog";
 import { useAdjustmentRowDialogs } from "./AdjustmentRowDialogs";
@@ -38,9 +38,10 @@ import { inventoryHeaderFilters, InventoryToolbar } from "./InventoryToolbar";
 const ADJUSTMENT_COLUMNS = buildAdjustmentColumns();
 const ACTIONS = "actions";
 const DATA_COLUMNS = ADJUSTMENT_COLUMNS.filter((c) => c.key !== ACTIONS);
+const COLUMN_KEYS = DATA_COLUMNS.map((c) => c.key);
 const COLUMN_OPTIONS = DATA_COLUMNS.map((c) => ({ value: c.key, label: c.header }));
 /** Số phiếu (link sang chi tiết) — luôn hiện. */
-const LOCKED = ["number"];
+const VISIBILITY = { locked: ["number"] };
 
 export function AdjustmentList() {
   return (
@@ -58,10 +59,10 @@ function AdjustmentListContent() {
   const can = usePermissionChecker();
   const canCreate = can(INVENTORY_PERMISSIONS.stockUpdate);
   const state = useInventoryListFilters(INVENTORY_STORAGE_KEYS.adjustments);
-  const columns = useInventoryColumns(
+  const columns = useColumnVisibility(
     INVENTORY_STORAGE_KEYS.adjustmentColumns,
-    DATA_COLUMNS.map((c) => c.key),
-    LOCKED,
+    COLUMN_KEYS,
+    VISIBILITY,
   );
   // Ô gõ ghi URL ngay; request dùng giá trị debounce 300ms như các trang danh sách khác
   const sku = useDebouncedValue(state.filters.sku.trim(), 300);

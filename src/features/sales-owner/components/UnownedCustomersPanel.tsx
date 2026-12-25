@@ -15,6 +15,7 @@ import { DetailPanel } from "@/components/shared/DetailPanel";
 import { ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { useUnownedCustomers } from "../queries";
 
@@ -41,7 +42,11 @@ const COLUMNS: ColumnDef<OwnedCustomer>[] = [
   {
     key: "since",
     header: "Từ ngày",
-    cell: (row) => (row.salesOwnerSince ? formatDate(row.salesOwnerSince) : "—"),
+    cell: (row) => (
+      <span className={CELL.date}>
+        {row.salesOwnerSince ? formatDate(row.salesOwnerSince) : "—"}
+      </span>
+    ),
   },
 ];
 
@@ -99,7 +104,7 @@ export function UnownedCustomersPanel({
               label: `Thao tác — ${row.fullName}`,
               actions: [
                 {
-                  label: "Giao người phụ trách…",
+                  label: "Giao người phụ trách",
                   icon: UserRoundPlus,
                   onSelect: () => setAssigning(row),
                   disabled: !canUpdate,
@@ -107,7 +112,7 @@ export function UnownedCustomersPanel({
                 ...(row.salesOwnerId && row.salesOwnerName
                   ? [
                       {
-                        label: `Chuyển mọi khách của ${row.salesOwnerName}…`,
+                        label: `Chuyển mọi khách của ${row.salesOwnerName}`,
                         icon: ArrowRightLeft,
                         onSelect: () =>
                           onTransferAllOf({
@@ -131,7 +136,7 @@ export function UnownedCustomersPanel({
               setPage(0);
             },
           }}
-          emptyState="Không có khách nào chờ giao."
+          emptyState="Không có khách nào chờ giao"
         />
       )}
       {assigning && (

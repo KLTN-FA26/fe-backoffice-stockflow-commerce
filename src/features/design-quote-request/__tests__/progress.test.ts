@@ -115,11 +115,11 @@ describe("quoteRequestStepView", () => {
     expect(quoteRequestStepView({ ...base, outcome: "CHANGES_REQUESTED" }).lines).toContain(
       "Khách xin sửa",
     );
-    expect(quoteRequestStepView({ ...base, outcome: "SOMETHING" }).lines).toEqual(["Sales"]);
+    expect(quoteRequestStepView({ ...base, outcome: "SOMETHING" }).lines).toEqual(["Sale"]);
   });
 
   it("holder: role with the salesperson's name; an unknown role leaves only the name", () => {
-    expect(holderText({ role: "SALES", userName: "Phan Thị Ngọc" })).toBe("Sales · Phan Thị Ngọc");
+    expect(holderText({ role: "SALES", userName: "Phan Thị Ngọc" })).toBe("Sale · Phan Thị Ngọc");
     expect(holderText({ role: "ROBOT", userName: "X" })).toBe("X");
     expect(holderText({ role: "ROBOT" })).toBeNull();
   });

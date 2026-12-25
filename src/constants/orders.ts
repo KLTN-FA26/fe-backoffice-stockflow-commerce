@@ -118,8 +118,8 @@ export const PRODUCTION_ORDER_STATUS_DISPLAY = {
 export const PRODUCTION_ORDER_STATUS_LABELS = {
   DRAFT: "Nháp",
   PENDING_APPROVAL: "Chờ duyệt",
-  SENT: "Đã gửi xưởng in",
-  ACCEPTED: "Xưởng in đã nhận",
+  SENT: "Đã gửi xưởng",
+  ACCEPTED: "Xưởng đã nhận",
   SAMPLE_PENDING: "Chờ duyệt mẫu in",
   IN_PRODUCTION: "Đang sản xuất",
   PARTIALLY_RECEIVED: "Đã nhập kho một phần",

@@ -69,7 +69,7 @@ describe("chuyến xe", () => {
     expect(() => beLoadSchema.parse(noLoaded)).toThrow();
   });
 
-  it("trường cũ của chuyến gửi kiện (mode, COD) bị bỏ khi parse — không lọt vào dữ liệu FE", () => {
+  it("trường cũ của chuyến gửi thùng (mode, COD) bị bỏ khi parse — không lọt vào dữ liệu FE", () => {
     const legacy = { ...apiLoad(), mode: "PARCEL", codTotal: 100 };
     const parsed: Record<string, unknown> = beLoadSchema.parse(legacy);
     expect(parsed).not.toHaveProperty("mode");
@@ -96,7 +96,7 @@ describe("lô giao", () => {
     expect(parsed.items[0]?.loadId).toBeUndefined();
   });
 
-  it("chi tiết lô kèm kiện và lịch sử; thiếu mảng kiện → thất bại", () => {
+  it("chi tiết lô kèm thùng và lịch sử; thiếu mảng thùng → thất bại", () => {
     const detail = beShipmentSchema.parse(apiShipment());
     expect(detail.packages).toHaveLength(2);
     expect(detail.timeline[0]?.status).toBe("READY_TO_DISPATCH");
@@ -121,7 +121,7 @@ describe("lô giao", () => {
 });
 
 describe("chuyến là một xe của kế hoạch xếp xe", () => {
-  it("parse kế hoạch, số xe, loại xe, phân xe (hợp đồng P2), đặt xe cũ, kiện cần dỡ, mã vận đơn cũ", () => {
+  it("parse kế hoạch, số xe, loại xe, phân xe (hợp đồng P2), đặt xe cũ, thùng cần dỡ, mã vận đơn cũ", () => {
     const load = beLoadSchema.parse(
       ftlLoad({
         pendingUnloads: [pendingUnload()],
@@ -236,7 +236,7 @@ describe("chuyến là một xe của kế hoạch xếp xe", () => {
     });
   });
 
-  it("kiện cần dỡ: mã lý do huỷ có kiểm soát là tập đóng", () => {
+  it("thùng cần dỡ: mã lý do huỷ có kiểm soát là tập đóng", () => {
     expect(
       pendingUnloadSchema.parse({ packageId: "p", labelCode: "PKG-1", reasonCode: "XE_HONG" })
         .reasonCode,

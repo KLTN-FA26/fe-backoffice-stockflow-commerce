@@ -76,8 +76,8 @@ describe("selectors", () => {
   });
 
   it("usageText: số chưa đếm được hiện 'không rõ', không hiện 0", () => {
-    expect(usageText({ variants: 1, designs: 8, pendingReviews: 0, producers: null })).toBe(
-      "1 quy cách · 8 bản thiết kế · 0 bản chờ duyệt · không rõ xưởng in",
+    expect(usageText({ variants: 1, designs: 8, pendingReviews: 0, warehouses: null })).toBe(
+      "1 quy cách · 8 bản thiết kế · 0 bản chờ duyệt · không rõ kho in",
     );
   });
 
@@ -188,12 +188,12 @@ describe("Danh sách cách in", () => {
     await user.click(await screen.findByRole("button", { name: "Thao tác — SCREEN" }));
     await user.click(await screen.findByRole("button", { name: "Tắt cách in" }));
     const dialog = await screen.findByRole("dialog", { name: "Tắt cách in?" });
-    await user.type(within(dialog).getByLabelText(/Lý do/), "Nhà in ngừng nhận");
+    await user.type(within(dialog).getByLabelText(/Lý do/), "Xưởng ngừng nhận");
     await user.click(within(dialog).getByRole("button", { name: "Tắt cách in" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`/print-methods/${SCREEN_ID}/deactivation`, {
         version: 3,
-        note: "Nhà in ngừng nhận",
+        note: "Xưởng ngừng nhận",
       }),
     );
   });

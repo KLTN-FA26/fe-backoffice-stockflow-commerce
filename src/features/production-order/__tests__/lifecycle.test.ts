@@ -69,11 +69,11 @@ describe("productionOrderActions — action-gating theo vai trò", () => {
   });
 
   it("Draft + Sales Manager → chỉ xem, không gửi / sửa / huỷ (không còn duyệt)", () => {
-    expect(hasMutatingAction(productionOrderActions(at("DRAFT"), manager, "EMAIL"))).toBe(false);
+    expect(hasMutatingAction(productionOrderActions(at("DRAFT"), manager))).toBe(false);
   });
 
   it("Pending Approval (đơn cũ) → không còn nút gửi / huỷ nào, kể cả Điều phối sản xuất", () => {
-    const a = productionOrderActions(at("PENDING_APPROVAL"), coordinator, "EMAIL");
+    const a = productionOrderActions(at("PENDING_APPROVAL"), coordinator);
     expect(hasMutatingAction(a)).toBe(false);
   });
 
@@ -84,13 +84,10 @@ describe("productionOrderActions — action-gating theo vai trò", () => {
     expect(sendable).toEqual(["DRAFT"]);
   });
 
-  it("Sent → ghi nhận nhận đơn + huỷ; gửi lại mail chỉ khi kênh Email", () => {
-    expect(productionOrderActions(at("SENT"), coordinator, "EMAIL")).toMatchObject({
-      accept: true,
-      cancel: true,
-      resend: true,
-    });
-    expect(productionOrderActions(at("SENT"), coordinator, "PDF").resend).toBe(false);
+  it("Sent → ghi nhận nhận đơn + huỷ; không có gửi lại (gửi chỉ ghi trong hệ thống)", () => {
+    const a = productionOrderActions(at("SENT"), coordinator);
+    expect(a).toMatchObject({ accept: true, cancel: true, send: false });
+    expect(a).not.toHaveProperty("resend");
   });
 
   it("BR-24: Accepted cần duyệt mẫu → không có Bắt đầu sản xuất, có lời giải thích", () => {
@@ -121,7 +118,7 @@ describe("productionOrderActions — action-gating theo vai trò", () => {
     "%s + Sales Manager / Sale / Quản lý kho (chỉ đọc) → không nút ghi nào",
     (status) => {
       for (const reader of [manager, sales, warehouse]) {
-        expect(hasMutatingAction(productionOrderActions(at(status), reader, "EMAIL"))).toBe(false);
+        expect(hasMutatingAction(productionOrderActions(at(status), reader))).toBe(false);
       }
     },
   );
@@ -130,7 +127,7 @@ describe("productionOrderActions — action-gating theo vai trò", () => {
     "%s → không render nút mutating nào kể cả admin",
     (status) => {
       const admin = { can: () => true };
-      expect(hasMutatingAction(productionOrderActions(at(status), admin, "EMAIL"))).toBe(false);
+      expect(hasMutatingAction(productionOrderActions(at(status), admin))).toBe(false);
     },
   );
 });

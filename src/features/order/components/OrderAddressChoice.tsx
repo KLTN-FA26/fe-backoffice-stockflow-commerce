@@ -33,6 +33,7 @@ import { isOrderAddress } from "../address-change-rules";
 
 import type { Control } from "react-hook-form";
 import type { CustomerAddressRef } from "@/lib/references/customer-lookup";
+import { formatPhone } from "@/lib/format";
 import type { AddressChangeFormValues } from "../address-change-schemas";
 import type { OrderAddressFields } from "../address-change-rules";
 
@@ -126,7 +127,7 @@ export function OrderAddressChoice({
                       value={address.addressId}
                       disabled={isCurrent}
                     >
-                      {`${formatAddress(address)} · ${address.phone} (${marks.join(", ")})`}
+                      {`${formatAddress(address)} · ${formatPhone(address.phone)} (${marks.join(", ")})`}
                     </SelectItem>
                   );
                 })}

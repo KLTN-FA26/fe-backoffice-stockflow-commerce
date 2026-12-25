@@ -15,6 +15,7 @@ import { customerContactFormSchema } from "@/features/customer/contacts-schemas"
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
 import { Notice } from "@/components/shared/Notice";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -157,7 +158,7 @@ function ContactForm({
         </FormField>
       </div>
       <FormField id="contact-note" label={F.note} error={errors.note?.message}>
-        <Textarea {...field("note")} rows={2} maxLength={1000} className={FORM_INPUT_CLASS} />
+        <Textarea {...field("note")} rows={2} maxLength={1000} className={FORM_TEXTAREA_CLASS} />
       </FormField>
       <label
         className="text-ink-primary flex w-fit items-center gap-2 text-[0.8125rem] font-medium"

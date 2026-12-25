@@ -208,8 +208,7 @@ function Form({
         })}
         <label className="text-ink-primary flex items-center gap-2 text-[0.8125rem]">
           <Checkbox checked={toAll} onCheckedChange={(checked) => setToAll(checked === true)} />
-          Áp dụng cho mọi quy cách của sản phẩm (trừ quy cách đã ngừng dùng) — ghi đè toàn bộ thông
-          số của các quy cách khác, ô để trống sẽ xoá giá trị ở đó
+          Áp dụng cho mọi quy cách đang dùng, ghi đè thông số cũ. Ô để trống sẽ xoá giá trị cũ.
         </label>
       </DialogScrollArea>
     </FormDialogBody>

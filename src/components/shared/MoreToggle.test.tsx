@@ -39,11 +39,11 @@ describe("CollapsibleRow", () => {
   it("renders the title as a closed row; the content is only built when it is opened", async () => {
     const user = userEvent.setup();
     render(
-      <CollapsibleRow title="Số kiện theo xe">
+      <CollapsibleRow title="Số thùng theo xe">
         <p>Bảng chi tiết</p>
       </CollapsibleRow>,
     );
-    const row = screen.getByRole("button", { name: "Số kiện theo xe" });
+    const row = screen.getByRole("button", { name: "Số thùng theo xe" });
     expect(row).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Bảng chi tiết")).not.toBeInTheDocument();
     await user.click(row);

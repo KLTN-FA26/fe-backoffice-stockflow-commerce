@@ -16,7 +16,7 @@ function IssueLevel({ level }: { level: ModelIssue["level"] }) {
   return (
     <Badge
       variant="outline"
-      className={isError ? "border-danger text-danger" : "border-warning text-warning"}
+      className={isError ? "border-danger text-danger" : "border-warning text-warning-ink"}
     >
       <Icon aria-hidden />
       {MODEL3D_ISSUE_LEVEL_LABELS[level]}

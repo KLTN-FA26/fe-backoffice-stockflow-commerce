@@ -95,7 +95,7 @@ export function ShippingLoadError({
           </div>
         }
       />
-      {apiErr?.traceId && (
+      {kind !== "not-found" && apiErr?.traceId && (
         <p className="text-ink-tertiary mt-2 text-center text-xs">
           {common.traceId}:{" "}
           <span className="font-[family-name:var(--font-mono)]">{apiErr.traceId}</span>

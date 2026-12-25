@@ -4,6 +4,7 @@ import { Controller } from "react-hook-form";
 
 import { PICK_LINE_LABELS, SHORT_PICK_REASONS } from "@/constants";
 import { Label } from "@/components/ui/label";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -11,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { FieldError } from "../primitives";
 
@@ -31,7 +33,7 @@ export function ShortPickReasonField({
 }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor="short-reason" className="text-ink-primary text-[0.8125rem] font-medium">
+      <Label htmlFor="short-reason" className={FIELD_LABEL_CLASS}>
         {L.shortReason}
       </Label>
       <Controller
@@ -49,7 +51,7 @@ export function ShortPickReasonField({
               id="short-reason"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? "short-reason-error" : "short-reason-hint"}
-              className="border-border-default bg-bg-surface text-ink-primary w-full rounded-[var(--r-sm)] text-[0.8125rem]"
+              className={FORM_SELECT_CLASS}
             >
               <SelectValue placeholder={L.shortReasonPlaceholder} />
             </SelectTrigger>

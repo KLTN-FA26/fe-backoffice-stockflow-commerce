@@ -98,8 +98,8 @@ export function RecentMoves({
         columnOptions={canRead ? RECENT_MOVE_COLUMN_OPTIONS : undefined}
         selectedColumns={state.columns.visible}
         defaultColumns={state.columns.defaults}
-        lockedColumns={state.columns.locked}
-        visibleColumnCount={state.columns.visible.length}
+        lockedColumns={[...state.columns.locked]}
+        visibleColumnCount={state.columns.visibleCount}
         onToggleColumn={state.columns.toggle}
         onResetColumns={state.columns.reset}
         hasColumnConfig={state.columns.hasColumnConfig}
@@ -156,15 +156,6 @@ function RecentMovesList({
   if (query.isError)
     return <InventoryError error={query.error} retry={() => void query.refetch()} />;
   if (!query.data) return null;
-  // BE `location` khớp vị trí đi HOẶC đến → một bộ lọc, hiện ở cả hai cột (data-table-mode-a §4.1)
-  const locationFilter = (
-    <ColumnFilterButton
-      label={INVENTORY_LABELS.location}
-      value={state.filters.location}
-      placeholder={MOVE_LABELS.recentColumnSearch(INVENTORY_LABELS.location)}
-      onChange={(value) => void state.setFilters({ location: value })}
-    />
-  );
   const visible = RECENT_MOVE_COLUMNS.filter((c) => state.columns.visible.includes(c.key));
   const columns = withHeaderFilters(visible, {
     sku: (
@@ -175,8 +166,15 @@ function RecentMovesList({
         onChange={(value) => void state.setFilters({ sku: value })}
       />
     ),
-    fromLocation: locationFilter,
-    toLocation: locationFilter,
+    // BE `location` khớp nơi đi hoặc nơi đến
+    location: (
+      <ColumnFilterButton
+        label={INVENTORY_LABELS.location}
+        value={state.filters.location}
+        placeholder={MOVE_LABELS.recentColumnSearch(INVENTORY_LABELS.location)}
+        onChange={(value) => void state.setFilters({ location: value })}
+      />
+    ),
     // Cùng khoá URL với bảng "Bộ lọc"; lọc trên trang đang xem (BE không có tham số trạng thái)
     status: (
       <HeaderOptionFilter
@@ -202,7 +200,7 @@ function RecentMovesList({
   );
   return (
     <section aria-label={MOVE_LABELS.recentTitle} aria-busy={query.isFetching}>
-      <RefetchBar active={query.isFetching} label={MOVE_LABELS.recentFetching} className="mb-2" />
+      <RefetchBar active={query.isFetching} label={MOVE_LABELS.recentFetching} />
       <DataTable
         stickyHeader
         columns={columns}

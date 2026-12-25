@@ -41,7 +41,7 @@ export function DiscontinueResultDialog({
           <DialogDescription className="text-ink-secondary text-[0.875rem] leading-relaxed">
             {result?.product.name} đã ngừng kinh doanh. Lưu ý:
           </DialogDescription>
-          <ul className="text-warning list-disc space-y-1 pl-5 text-[0.8125rem]">
+          <ul className="text-warning-ink list-disc space-y-1 pl-5 text-[0.8125rem]">
             {result?.warnings.map((code) => (
               <li key={code}>{discontinueWarningLabel(code)}</li>
             ))}

@@ -88,7 +88,7 @@ export function VariantListToolbar({
     <ListToolbar
       search={state.q}
       onSearchChange={(value) => set({ q: value })}
-      searchPlaceholder="Tìm theo SKU, tên quy cách, tên / mã sản phẩm…"
+      searchPlaceholder="Tìm theo SKU, tên quy cách, mã hoặc tên sản phẩm"
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={state.status}
       onToggleStatus={(status) =>

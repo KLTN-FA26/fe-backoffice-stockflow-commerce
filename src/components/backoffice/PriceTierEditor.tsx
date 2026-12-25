@@ -5,6 +5,7 @@ import { useFieldArray } from "react-hook-form";
 
 import { PRICE_TIER_FORM_LABELS as F, PRICE_TIER_LIMITS } from "@/constants";
 import { emptyTier } from "@/lib/pricing/price-tier-form";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,7 @@ export function PriceTierEditor({
 
   return (
     <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
-      <legend className="text-ink-secondary mb-1 text-xs font-medium">{F.tiers}</legend>
+      <legend className={`${FIELD_LABEL_CLASS} mb-1`}>{F.tiers}</legend>
       <p className={NOTE}>{F.moqHint}</p>
       <p className={NOTE}>{F.tierOrderHint}</p>
       {typeof errors?.message === "string" && (
@@ -52,7 +53,7 @@ export function PriceTierEditor({
               className="grid grid-cols-[1fr_1fr_auto] items-start gap-2"
             >
               <div className="space-y-1">
-                <Label htmlFor={`${idPrefix}-tier-${i}-qty`} className="text-ink-secondary text-xs">
+                <Label htmlFor={`${idPrefix}-tier-${i}-qty`} className={FIELD_LABEL_CLASS}>
                   {`${label} — ${F.minQuantity}`}
                 </Label>
                 <Input
@@ -66,10 +67,7 @@ export function PriceTierEditor({
                 )}
               </div>
               <div className="space-y-1">
-                <Label
-                  htmlFor={`${idPrefix}-tier-${i}-price`}
-                  className="text-ink-secondary text-xs"
-                >
+                <Label htmlFor={`${idPrefix}-tier-${i}-price`} className={FIELD_LABEL_CLASS}>
                   {`${label} — ${F.unitPrice}`}
                 </Label>
                 <Input

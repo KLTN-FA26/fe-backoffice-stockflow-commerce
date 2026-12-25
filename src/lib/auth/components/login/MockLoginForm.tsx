@@ -27,7 +27,9 @@ interface MockLoginFormProps {
 
 function initials(fullName: string) {
   return fullName
-    .split(" ")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim()
+    .split(/\s+/)
     .slice(-2)
     .map((word) => word[0])
     .join("");

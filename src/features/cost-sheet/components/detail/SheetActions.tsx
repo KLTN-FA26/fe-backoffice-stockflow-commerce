@@ -21,7 +21,7 @@ const A = COST_SHEET_DETAIL_LABELS.actions;
 type Open = CostSheetAction | null;
 
 /**
- * The sheet's actions the lifecycle allows the user; the first is the main button, the rest under "⋯". No "new sheet"
+ * The sheet's actions the lifecycle allows the user; the first is the main button, the rest under "▾". No "new sheet"
  * here: a new cost is entered on a pricing request (HOP-DONG-API §4.4).
  */
 export function SheetActions({ sheet, actions }: { sheet: CostSheet; actions: CostSheetAction[] }) {
@@ -45,6 +45,7 @@ export function SheetActions({ sheet, actions }: { sheet: CostSheet; actions: Co
   return (
     <>
       <ObjectActions
+        split
         primary={trigger(first)}
         menuLabel="Thao tác khác với giá vốn"
         hasMenu={rest.length > 0}

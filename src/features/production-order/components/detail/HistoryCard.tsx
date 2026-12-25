@@ -8,6 +8,8 @@ import { CELL, EMPTY_CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 
+import { productionReasonText } from "@/features/production-order/history-reason";
+
 import { actorLabel } from "./actor-label";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -33,7 +35,7 @@ export function HistoryCard({
       key: "at",
       header: C.at,
       className: "whitespace-nowrap",
-      cell: (row) => <span className={CELL.number}>{formatDateTime(row.at)}</span>,
+      cell: (row) => <span className={CELL.date}>{formatDateTime(row.at)}</span>,
     },
     {
       key: "change",
@@ -49,7 +51,9 @@ export function HistoryCard({
       key: "reason",
       header: C.reason,
       cell: (row) => (
-        <span className={`${CELL.text} whitespace-pre-line`}>{row.reason || EMPTY_CELL}</span>
+        <span className={`${CELL.text} whitespace-pre-line`}>
+          {row.reason ? productionReasonText(row.reason) : EMPTY_CELL}
+        </span>
       ),
     },
     {

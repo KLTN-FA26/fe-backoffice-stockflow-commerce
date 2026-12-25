@@ -124,7 +124,7 @@ describe("trục / mô tả / sinh ma trận — lỗi dữ liệu cũ tải l�
   });
 });
 
-describe("biến thể / ảnh — mã variantErrorMessage nói 'Đã tải lại' thì tải lại biến thể + ảnh của SP", () => {
+describe("quy cách / ảnh — mã variantErrorMessage nói 'Đã tải lại' thì tải lại quy cách + ảnh của SP", () => {
   const reloaded = (keys: string[]) => expect(keys).toContain(key(variantKeys.product(PRODUCT)));
   const target = { productId: PRODUCT, variantId: "v-1" };
 
@@ -137,7 +137,7 @@ describe("biến thể / ảnh — mã variantErrorMessage nói 'Đã tải lạ
     );
   });
 
-  it("sửa biến thể 409 OPTIMISTIC_LOCK", async () => {
+  it("sửa quy cách 409 OPTIMISTIC_LOCK", async () => {
     reloaded(
       await failWith("OPTIMISTIC_LOCK", () => useUpdateVariant(), {
         ...target,

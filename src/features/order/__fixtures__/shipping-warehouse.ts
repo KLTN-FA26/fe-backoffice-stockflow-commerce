@@ -34,6 +34,12 @@ export const SHIPPING_PERMISSION_SETS = {
   noShippingCodes: [ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read],
 } satisfies Record<string, PermissionCode[]>;
 
+export const WORKSHOP_BD = {
+  workshopId: "33333333-3333-4333-8333-333333333301",
+  workshopCode: "HCM-X1",
+  workshopName: "Xưởng Bình Dương",
+};
+
 export const apiOption = (patch: Record<string, unknown> = {}) => ({
   warehouseId: WH_HCM,
   warehouseCode: "HCM01",
@@ -50,7 +56,10 @@ export const apiOption = (patch: Record<string, unknown> = {}) => ({
   neededM3: 0,
   exceedsProjected: false,
   exceedsIfAllApproved: false,
-  capacityComputed: true,
+  printsEveryLine: true,
+  unprintableLines: [],
+  plateSkus: [],
+  workshops: [WORKSHOP_BD],
   ...patch,
 });
 
@@ -61,6 +70,7 @@ export const apiOptions = (
 ) => ({
   orderId: apiOrder.orderId,
   ...(chosenWarehouseId ? { chosenWarehouseId } : {}),
+  capacityComputed: true,
   warehouses,
   // HOP-DONG-API-1 §C-W W-1: lý do chưa chọn / đổi kho được (NONE = chọn được)
   changeLock,
@@ -77,6 +87,17 @@ export function apiOptionForSales(patch: Record<string, unknown> = {}) {
   } = apiOption(patch);
   return rest;
 }
+
+/** Kho Hà Nội không in được dòng B (ADR-0023): BE xếp sau các kho in được cả đơn. */
+export const apiOptionCannotPrint = (patch: Record<string, unknown> = {}) =>
+  apiOption({
+    warehouseId: WH_HN,
+    warehouseCode: "HN01",
+    warehouseName: "Kho Hà Nội",
+    printsEveryLine: false,
+    unprintableLines: [{ sku: "CUP-16OZ-ACME", printMethod: "OFFSET" }],
+    ...patch,
+  });
 
 export function defaultWarehouses() {
   return [
@@ -120,5 +141,6 @@ export function apiCoverage(
     fullyHeld: lines.every((line) => line.shortCartons === 0),
     lines,
     batches: [],
+    cancelledProductionOrders: [],
   };
 }

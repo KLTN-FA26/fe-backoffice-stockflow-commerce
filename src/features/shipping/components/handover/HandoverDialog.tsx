@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 
 import { HandoverBlockedNotice } from "./HandoverBlockedNotice";
 
@@ -135,7 +137,7 @@ export function HandoverDialog({ load, onClose, onDone, onRefused }: HandoverDia
           />
         )}
         {pack && !pack.current && (
-          <p role="alert" className="text-warning text-[0.8125rem]">
+          <p role="alert" className="text-warning-ink text-[0.8125rem]">
             {P.outdated}
           </p>
         )}
@@ -154,10 +156,7 @@ export function HandoverDialog({ load, onClose, onDone, onRefused }: HandoverDia
           ))}
         </ul>
         <div>
-          <Label
-            htmlFor="handover-note"
-            className="text-ink-secondary mb-1 block text-xs font-medium"
-          >
+          <Label htmlFor="handover-note" className={`${FIELD_LABEL_CLASS} mb-1 block`}>
             {P.note}
           </Label>
           <Textarea
@@ -166,7 +165,7 @@ export function HandoverDialog({ load, onClose, onDone, onRefused }: HandoverDia
             maxLength={SHIPPING_LIMITS.noteMax}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            className="border-border-default bg-bg-surface rounded-[var(--r-sm)] text-[0.8125rem]"
+            className={FORM_TEXTAREA_CLASS}
           />
         </div>
       </FormDialogBody>

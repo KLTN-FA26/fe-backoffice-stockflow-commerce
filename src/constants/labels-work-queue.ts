@@ -51,7 +51,9 @@ export const WORK_QUEUE_LABELS = {
     title: "Làm ngay",
     region: "Việc quá hạn cần làm ngay",
   },
-  /** Nhãn ngắn trên lưới khi mọi hàng đều 0 — lưới thẻ vẫn hiện với số 0 (chủ dự án chốt 2026-12-04). */
+  /** Nút mở các hàng bằng 0, dưới lưới việc (chủ dự án duyệt 23/12/2026). */
+  idle: (count: number) => `${count} mục không có việc`,
+  /** Nhãn ngắn ở dòng đầu khi mọi hàng đều 0. */
   cleared: {
     title: "Hết việc",
     /**
@@ -170,7 +172,7 @@ export const WORK_QUEUE_LABELS = {
     designReviewRounds: "Lượt duyệt thiết kế đang chờ",
     // Việc mẫu in (D137) — ba ngăn của màn "Việc mẫu in"
     // Vòng kiểm 3 (P2): nói rõ việc phải làm — chụp và tải ảnh mẫu lên để mở vòng mẫu
-    sampleNeedsRound: "Mẫu in chờ tải ảnh (mở vòng mẫu 1)",
+    sampleNeedsRound: "Đơn sản xuất cần tải mẫu in",
     sampleReprint: "SKU khách yêu cầu in lại — chờ tải ảnh mẫu mới",
     sampleAwaitingCustomer: "Vòng mẫu đang chờ khách duyệt",
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở

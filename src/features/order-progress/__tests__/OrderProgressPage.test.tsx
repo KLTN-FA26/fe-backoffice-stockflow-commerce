@@ -28,12 +28,8 @@ vi.mock("next/navigation", () => ({
 const PATH = "/production-progress";
 const SCHEDULE = [PRODUCTION_SCHEDULE_PERMISSIONS.viewPage, PRODUCTION_SCHEDULE_PERMISSIONS.read];
 
-/** "Khách tôi phụ trách" nằm trong "Bộ lọc" (cột Phạm vi) — không còn ô tick rời trên thanh (data-table-mode-a §2). */
-async function mineOption() {
-  if (!screen.queryByRole("option", { name: "Khách tôi phụ trách" }))
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Bộ lọc" }));
-  return screen.findByRole("option", { name: "Khách tôi phụ trách" });
-}
+/** "Khách của tôi" là công tắc trên thanh, như danh sách báo giá. */
+const mineSwitch = () => screen.findByRole("switch", { name: "Khách của tôi" });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -74,7 +70,7 @@ describe("Tiến độ đơn của khách — hồ sơ công việc và tham s�
       expect(params.view).toBeUndefined();
     }
     expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
-    expect(within(await mineOption()).getByRole("checkbox")).not.toBeChecked();
+    expect(await mineSwitch()).not.toBeChecked();
     expectNoReset();
   });
 
@@ -132,7 +128,8 @@ describe("Tiến độ đơn của khách — cột, link và thao tác", () => 
     expect(row).toHaveTextContent("Kho Hà Nội");
     expect(row).toHaveTextContent("CUP-12OZ: 3/8 thùng");
     expect(row).toHaveTextContent("PRD-20261120-0001");
-    expect(row).toHaveTextContent("Đã nhận 40/100 thùng");
+    // Ngày và số thùng đã nhận của đơn sản xuất nằm ở ngăn chi tiết (SampleRoundDrawer), không ở bảng
+    expect(row).not.toHaveTextContent("40/100 thùng");
     expect(row).toHaveTextContent("Vòng 3 chờ khách duyệt");
     expect(within(row).getByText("Vượt số vòng miễn phí")).toBeInTheDocument();
     // "Sale phụ trách" is off by default (the column menu turns it on) so the table fits 1440 px
@@ -197,15 +194,15 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
   it("chuẩn danh sách ERP: không còn ô tick / ô chọn rời; Khách, Đơn bán lọc trên header cột; có ẩn hiện cột", async () => {
     setup("SALES_STAFF");
     await screen.findAllByRole("row");
-    expect(screen.queryByRole("checkbox", { name: "Khách tôi phụ trách" })).toBeNull();
+    expect(await mineSwitch()).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Chọn cột hiển thị" })).toBeInTheDocument();
     const order = await screen.findByRole("columnheader", { name: /^Đơn bán/ });
     expect(within(order).getByRole("button", { name: "Lọc đơn bán" })).toBeInTheDocument();
   });
 
-  it("Sale tick 'Khách tôi phụ trách' → lệch mặc định nên gọi BE lọc khách và hiện 'Đặt lại' (BO1-4)", async () => {
+  it("Sale tick 'Khách của tôi' → lệch mặc định nên gọi BE lọc khách và hiện 'Đặt lại' (BO1-4)", async () => {
     const { calls } = setup("SALES_STAFF");
-    await userEvent.setup().click(await mineOption());
+    await userEvent.setup().click(await mineSwitch());
     await waitFor(() => expect(calls().at(-1)?.responsibleToMe).toBe(true));
     expect(await screen.findByRole("button", { name: "Đặt lại" })).toBeEnabled();
   });
@@ -238,12 +235,12 @@ describe("Tiến độ đơn của khách — trạng thái danh sách", () => {
     expect(await screen.findByRole("button", { name: /Thử lại/ })).toBeInTheDocument();
   });
 
-  it("không bao giờ hiện thông tin xưởng: dòng có trường lạ producerName vẫn không hiện", async () => {
+  it("không bao giờ hiện thông tin xưởng: dòng có trường lạ workshopName vẫn không hiện", async () => {
     setup("SALES_STAFF", "", {
       handler: () =>
-        progressResponse([progressRow({ producerName: "In Minh Phát", producerId: "p-1" })]),
+        progressResponse([progressRow({ workshopName: "Xưởng Bình Dương", workshopId: "w-1" })]),
     });
     await screen.findByText("SO-2026-0042");
-    expect(screen.queryByText("In Minh Phát")).not.toBeInTheDocument();
+    expect(screen.queryByText("Xưởng Bình Dương")).not.toBeInTheDocument();
   });
 });

@@ -52,9 +52,15 @@ export function scheduledOrderColumns(today: string): ColumnDef<ScheduledProduct
       ),
     },
     {
-      key: C.PRODUCER,
-      header: col.producer,
-      cell: (row) => <StackText main={row.producerName} sub={row.producerCode} />,
+      key: C.STATUS,
+      header: col.status,
+      cell: (row) => <ProductionStatusDot status={row.status} />,
+    },
+    {
+      key: C.WORKSHOP,
+      header: col.workshop,
+      className: "min-w-32 whitespace-normal",
+      cell: (row) => <StackText main={row.workshopName} sub={row.workshopCode} />,
     },
     {
       key: C.ORDER,
@@ -64,7 +70,7 @@ export function scheduledOrderColumns(today: string): ColumnDef<ScheduledProduct
           main={
             <Link
               href={ADMIN_ROUTES.orders.detail(row.salesOrderId)}
-              className={`${CELL.ref} hover:underline`}
+              className={`${CELL.code} hover:underline`}
             >
               {row.orderNumber}
             </Link>
@@ -97,7 +103,7 @@ export function scheduledOrderColumns(today: string): ColumnDef<ScheduledProduct
         row.expectedCompletionDate ? (
           // AT_RISK: ngày dự kiến muộn hơn ngày cần hàng (docs 17 §4.12 bước 48)
           <span
-            className={`${CELL.date} ${expectedAfterNeedBy(row) ? "text-warning font-medium" : ""}`}
+            className={`${CELL.date} ${expectedAfterNeedBy(row) ? "text-warning-ink font-medium" : ""}`}
           >
             {formatDate(row.expectedCompletionDate)}
           </span>
@@ -114,11 +120,6 @@ export function scheduledOrderColumns(today: string): ColumnDef<ScheduledProduct
           {formatNumber(row.receivedCartons)} / {formatNumber(row.cartons)}
         </span>
       ),
-    },
-    {
-      key: C.STATUS,
-      header: col.status,
-      cell: (row) => <ProductionStatusDot status={row.status} />,
     },
     {
       key: C.ALERTS,

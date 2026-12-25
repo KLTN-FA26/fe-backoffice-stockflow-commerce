@@ -15,6 +15,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatRatePercent } from "@/lib/format/number";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { PAYMENT_SCHEDULE_QUEUE_LABELS as L } from "../labels";
 import { usePaymentScheduleQueue } from "../queries";
@@ -46,10 +47,8 @@ const COLUMNS: ColumnDef<PaymentScheduleQueueRow>[] = [
     header: C.customer,
     cell: (row) => (
       <span className="flex min-w-0 flex-col">
-        <span className="text-ink-primary font-medium">{row.customerName ?? "—"}</span>
-        {row.customerCode && (
-          <span className="text-ink-tertiary font-mono text-xs">{row.customerCode}</span>
-        )}
+        <span className={CELL.name}>{row.customerName ?? "—"}</span>
+        {row.customerCode && <span className={CELL.sub}>{row.customerCode}</span>}
       </span>
     ),
   },
@@ -63,7 +62,7 @@ const COLUMNS: ColumnDef<PaymentScheduleQueueRow>[] = [
     key: "setAt",
     header: C.setAt,
     cell: (row) => (
-      <span className="tabular-nums">
+      <span className={CELL.date}>
         {row.schedule.setAt ? formatDateTime(row.schedule.setAt) : "—"}
       </span>
     ),
@@ -73,7 +72,7 @@ const COLUMNS: ColumnDef<PaymentScheduleQueueRow>[] = [
     header: C.afterDelivery,
     align: "right",
     cell: (row) => (
-      <span className="tabular-nums">{formatRatePercent(afterDeliveryShare(row.schedule))}</span>
+      <span className={CELL.number}>{formatRatePercent(afterDeliveryShare(row.schedule))}</span>
     ),
   },
   {
@@ -117,6 +116,7 @@ function QueueContent() {
     <div className="surface-soft space-y-3">
       <h1 className="sr-only">{L.pageTitle}</h1>
       <SegmentedControl
+        pill
         label={L.viewGroup}
         value={view}
         options={VIEW_OPTIONS}

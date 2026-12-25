@@ -42,7 +42,7 @@ export function FilterSelect<T extends string>({
       >
         <SelectTrigger
           id={id}
-          className="border-border-default bg-bg-surface h-8 w-[11rem] rounded-[var(--r-sm)] text-[0.8125rem]"
+          className="border-border-default bg-bg-surface h-8 w-[11rem] rounded-[var(--r-sm)] text-sm"
         >
           <SelectValue />
         </SelectTrigger>

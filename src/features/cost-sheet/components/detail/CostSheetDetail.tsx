@@ -117,7 +117,7 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
         actions={<SheetActions sheet={sheet} actions={costSheetActions(sheet, can)} />}
       />
       {sheet.status === "SUPERSEDED" && (
-        <p className="text-warning text-xs">{D.supersededNotice}</p>
+        <p className="text-warning-ink text-xs">{D.supersededNotice}</p>
       )}
       {sheet.status === COST_SHEET_CLOSED_STATUS && <p className={NOTE}>{D.closedNotice}</p>}
       <DetailPanel title={D.costTitle}>

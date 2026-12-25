@@ -30,14 +30,30 @@ describe("isReceivableProductionOrder — BR-01 / BR-15 (docs 03 §6)", () => {
 });
 
 describe("openCartonsOf / orderedCartonsOf", () => {
-  it("cộng thùng còn mở của mọi dòng, không âm khi dòng đã nhận đủ", () => {
+  it("cộng thùng còn phải nhận của mọi dòng, không tính thùng bàn giao đang chờ đếm", () => {
     const order = {
       lines: [
-        { id: "a", sku: "A", cartons: 10, unitsPerCarton: 50, receivedCartons: 4 },
-        { id: "b", sku: "B", cartons: 2, unitsPerCarton: 24, receivedCartons: 2 },
+        {
+          id: "a",
+          sku: "A",
+          cartons: 10,
+          unitsPerCarton: 50,
+          receivedCartons: 4,
+          awaitingReceiptCartons: 1,
+          remainingCartons: 5,
+        },
+        {
+          id: "b",
+          sku: "B",
+          cartons: 2,
+          unitsPerCarton: 24,
+          receivedCartons: 2,
+          awaitingReceiptCartons: 0,
+          remainingCartons: 0,
+        },
       ],
     };
-    expect(openCartonsOf(order)).toBe(6);
+    expect(openCartonsOf(order)).toBe(5);
     expect(orderedCartonsOf(order)).toBe(12);
   });
 });

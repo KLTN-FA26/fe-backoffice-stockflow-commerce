@@ -6,6 +6,7 @@ import { ADMIN_ROUTES, UI_LABELS, VARIANT_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { productChangeGate, useProduct, useVariants } from "@/features/product";
+import { CodeText } from "@/components/shared/CodeText";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -75,7 +76,7 @@ export function VariantDetail({ productId, variantId }: { productId: string; var
               {variant.sku}
             </span>
             <Link href={productHref} className="text-accent-text hover:underline">
-              {TEXT.productLink(product.code ?? product.name)}
+              <CodeText>{TEXT.productLink(product.code ?? product.name)}</CodeText>
             </Link>
           </>
         }

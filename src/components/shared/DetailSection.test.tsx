@@ -27,12 +27,12 @@ describe("DetailSection", () => {
 
   it("puts the actions on the title row, inside the region", () => {
     render(
-      <DetailSection title="Biến thể" actions={<button type="button">Thêm biến thể</button>}>
+      <DetailSection title="Quy cách" actions={<button type="button">Thêm quy cách</button>}>
         <p>x</p>
       </DetailSection>,
     );
-    const region = screen.getByRole("region", { name: "Biến thể" });
-    expect(region).toContainElement(screen.getByRole("button", { name: "Thêm biến thể" }));
+    const region = screen.getByRole("region", { name: "Quy cách" });
+    expect(region).toContainElement(screen.getByRole("button", { name: "Thêm quy cách" }));
   });
 
   it("a bare section has no card frame; a normal one does", () => {

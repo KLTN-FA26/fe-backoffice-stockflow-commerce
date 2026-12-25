@@ -63,7 +63,6 @@ function AssignmentContent() {
       <DetailPanel
         title="Bảng tải Sale"
         count={rows.length}
-        description="Số liệu của từng Sale đang làm — bấm tiêu đề cột để sắp xếp."
         actions={
           canUpdate ? (
             <Button
@@ -73,7 +72,7 @@ function AssignmentContent() {
               className="gap-1.5"
               onClick={() => setTransfer({ from: "" })}
             >
-              <ArrowRightLeft className="size-3.5" aria-hidden /> Chuyển khách…
+              <ArrowRightLeft className="size-3.5" aria-hidden /> Chuyển khách
             </Button>
           ) : undefined
         }
@@ -88,7 +87,7 @@ function AssignmentContent() {
           })}
           rowKey={(row) => row.userId}
           caption={chat.data === null ? "Chưa có số hội thoại từ chat." : undefined}
-          emptyState="Chưa có Sale nào đang làm."
+          emptyState="Chưa có Sale nào đang làm"
         />
       </DetailPanel>
       <TemporaryBatchesPanel canUpdate={canUpdate} />

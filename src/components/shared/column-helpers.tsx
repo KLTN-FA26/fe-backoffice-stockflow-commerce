@@ -1,11 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import { Eye } from "lucide-react";
 
 import { formatDate, formatDateTime } from "@/lib/format/date";
 
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
@@ -50,6 +48,18 @@ export const CELL = {
 export const EMPTY_CELL = "—";
 
 type SortOpts<T> = { sortable?: boolean; compare?: (a: T, b: T) => number };
+
+/**
+ * "Phiếu thu FT2026…": chữ theo phông thường, chỉ mã là mono. Hết chỗ thì cả mã xuống dòng; mã dài hơn cả ô mới gãy, để
+ * không tràn đè sang cột bên.
+ */
+export function LabelledCode({ label, code }: { label: string; code: string }) {
+  return (
+    <>
+      {label} <span className={`${MONO} inline-block max-w-full break-all`}>{code}</span>
+    </>
+  );
+}
 
 /** Ô trống thống nhất. */
 export function EmptyCell() {
@@ -307,41 +317,4 @@ export function ToneDot({
       {label}
     </span>
   );
-}
-
-const VIEW_DETAIL_LABEL = "Xem chi tiết";
-
-/**
- * Thao tác "Xem chi tiết" cuối dòng — nút "⋯" mở menu chữ (backoffice-erp-ui A6). `label` là tên truy cập của nút "⋯"
- * (nên kèm mã / tên dòng). `href` → mục menu là link sang trang chi tiết; không thì gọi `onOpen`.
- */
-export function ViewAction({
-  label,
-  href,
-  onOpen,
-}: {
-  label: string;
-  href?: string;
-  onOpen?: () => void;
-}) {
-  return (
-    <RowActionsMenu
-      label={label}
-      actions={[{ label: VIEW_DETAIL_LABEL, icon: Eye, href, onSelect: href ? undefined : onOpen }]}
-    />
-  );
-}
-
-/** Cột hành động chuẩn: cuối bảng, tiêu đề "Thao tác", menu "⋯"; không nằm trong ẩn / hiện cột. */
-export function viewColumn<T>(
-  getAction: (row: T) => { label: string; href?: string; onOpen?: () => void },
-  key = "actions",
-): ColumnDef<T> {
-  return {
-    key,
-    header: "Thao tác",
-    align: "right",
-    className: "w-20",
-    cell: (row) => <ViewAction {...getAction(row)} />,
-  };
 }

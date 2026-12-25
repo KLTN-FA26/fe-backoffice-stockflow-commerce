@@ -28,7 +28,7 @@ export const CANCELLATION_REQUEST_LABELS = {
   backToOrders: "Đơn hàng",
   empty: {
     title: "Chưa có yêu cầu huỷ nào",
-    description: "Khi khách gửi yêu cầu huỷ đơn, yêu cầu sẽ hiện ở đây để Sale quyết định.",
+    description: "Sẽ có khi khách xin huỷ đơn.",
   },
   columns: {
     order: "Đơn hàng",
@@ -56,7 +56,7 @@ export const CANCELLATION_REQUEST_LABELS = {
   /** Toolbar + lọc trên header cột của hàng đợi (data-table-mode-a §2, §4.1). */
   list: {
     /** BE chỉ nhận status / orderId → ô tìm chỉ xét trang đang xem, nói rõ ngay trong ô. */
-    search: "Tìm trong trang đang xem: mã đơn, khách hàng, lý do, ghi chú…",
+    search: "Tìm trong trang theo mã đơn, khách hàng, lý do hoặc ghi chú",
     columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
     reasonSearch: "Tìm lý do…",
     reasonEmpty: "Không có lý do",
@@ -91,7 +91,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     button: "Duyệt huỷ",
     title: "Duyệt yêu cầu huỷ",
     description: (orderNumber: string) =>
-      `Duyệt thì đơn ${orderNumber} bị huỷ ngay: nhả hàng giữ, dừng lấy hàng, huỷ Đơn sản xuất chưa in hàng loạt. Không hoàn tác được.`,
+      `Đơn ${orderNumber} bị huỷ ngay, kho nhả hàng đang giữ, đơn sản xuất chưa in hàng loạt bị huỷ theo. Không hoàn tác được.`,
     submit: "Duyệt và huỷ đơn",
     noteLabel: "Ghi chú quyết định (khách đọc được)",
     success: "Đã duyệt yêu cầu huỷ — đơn đã huỷ",
@@ -103,7 +103,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     none: "Không giữ phí — hoàn toàn bộ",
     percent: "Giữ theo % số tiền đã thu",
     agreed: "Giữ theo số tiền thoả thuận với khách",
-    hint: "Chỉ giữ được phí khi Đơn sản xuất của đơn đã in hàng loạt (từ In Production). Chưa in thì hoàn toàn bộ và máy chủ từ chối nếu có phí. Tiền đã thu trả phí trước, phần thừa thành tiền phải hoàn, phần phí thiếu thành khoản phí huỷ.",
+    hint: "Chỉ giữ được phí khi đơn đã in hàng loạt. Tiền đã thu trừ phí trước: thừa thì hoàn khách, thiếu thì thành phí huỷ.",
     percentLabel: "Giữ lại (%)",
     percentInvalid: "Nhập tỷ lệ lớn hơn 0 và tối đa 100 (tối đa 2 chữ số thập phân)",
     bothChosen: "Chỉ chọn một: tỷ lệ HOẶC số tiền thoả thuận",

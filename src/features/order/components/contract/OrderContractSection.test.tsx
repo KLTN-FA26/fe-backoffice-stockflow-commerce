@@ -23,6 +23,7 @@ import {
   contractOrderDto,
   contractSent,
 } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import {
   mockOrderApiGet,
   pickOrderSelectOption,
@@ -108,7 +109,7 @@ describe("Hợp đồng — đọc (B1)", () => {
 
   it("keeps one save/discard pair in the draft's fixed action bar", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const save = screen.getByRole("button", { name: "Lưu hợp đồng" });
     const bar = save.closest("[data-form-bottom-bar]");
     expect(bar).toHaveClass("fixed", "bottom-0");
@@ -174,7 +175,10 @@ describe("Hợp đồng — đọc (B1)", () => {
     renderSection(() => contractSent);
     expect(await screen.findByText("HD-20261120-900001-1")).toBeInTheDocument();
     expect(screen.getByText("Đã gửi")).toBeInTheDocument();
-    expect(screen.getAllByText(/LY-GIAY-DEMO-12OZ-XANH · 30 thùng · 30\.000 cái/)).toHaveLength(2);
+    const lines = screen.getAllByText(/30 thùng · 30\.000 cái/);
+    expect(lines).toHaveLength(2);
+    for (const line of lines)
+      expect(line).toHaveTextContent("LY-GIAY-DEMO-12OZ-XANH · 30 thùng · 30.000 cái");
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
@@ -253,7 +257,7 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
 describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
   it("lệch Σ thùng → 'còn thiếu 5 thùng'; fieldErrors BE gắn đúng ô và banner", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const cartons = screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)");
     await userEvent.clear(cartons);
     await userEvent.type(cartons, "25");
@@ -301,7 +305,7 @@ describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
       Element.prototype.scrollIntoView = original;
     });
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     vi.spyOn(api, "put").mockResolvedValue({ data: contractDraft });
     await userEvent.click(screen.getByRole("button", { name: "Lưu hợp đồng" }));
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
@@ -314,7 +318,7 @@ describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
 
   it("đợt % → body percent; BEFORE_DELIVERY không gửi số ngày", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const put = vi.spyOn(api, "put").mockResolvedValue({ data: contractDraft });
     await userEvent.click(screen.getByRole("button", { name: "Lưu hợp đồng" }));
     await waitFor(() => expect(put).toHaveBeenCalled());
@@ -337,7 +341,7 @@ describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
 describe("WF-02 N10 — đổi mốc khỏi ON_SIGNING", () => {
   it("số ngày mặc định 3 bị xoá; số ngày do người dùng nhập khác 3 được giữ", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const days = screen.getByRole("textbox", { name: "Đợt 1 — số ngày" });
     expect(days).toHaveValue("3");
     await pickOrderSelectOption(userEvent, "Đợt 1 — mốc", "Sau giao");
@@ -360,7 +364,7 @@ describe("WF-02 mục 7 — form cũ không ghi đè bản mới", () => {
   async function openWhileNewerArrives() {
     let current: unknown = contractDraft;
     renderSection(() => current);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const samples = await screen.findByLabelText(/Số lần in mẫu miễn phí/);
     await userEvent.clear(samples);
     await userEvent.type(samples, "3");
@@ -390,7 +394,7 @@ describe("WF-02 mục 7 — form cũ không ghi đè bản mới", () => {
   it("PUT 409 OPTIMISTIC_LOCK → không tự gửi lại, cảnh báo hiện", async () => {
     let current: unknown = contractDraft;
     renderSection(() => current);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const put = vi.spyOn(api, "put").mockImplementation(async () => {
       current = newer; // BE đã có bản mới: lần tải lại sau 409 mang version mới
       throw new ApiError(409, "OPTIMISTIC_LOCK", "OPTIMISTIC_LOCK");
@@ -436,7 +440,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
 
   it("mục 7: lịch thanh toán đã sửa → hỏi trước khi gợi ý thay, chưa gọi BE", async () => {
     const { get } = renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const value = screen.getByLabelText("Đợt 1 — giá trị");
     await userEvent.clear(value);
     await userEvent.type(value, "40");
@@ -462,7 +466,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
     });
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     // Lần 1: chưa sửa gì → gợi ý điền ngay, không hỏi.
     await userEvent.click(screen.getByRole("button", { name: /Gợi ý số tiền theo đợt giao/ }));
     await waitFor(() => expect(screen.getByLabelText("Đợt 1 — giá trị")).toHaveValue("23.265.000"));
@@ -483,7 +487,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
 
   it("mục 7: lịch giao đang sửa chưa lưu → nhắc lưu trước, không gợi ý", async () => {
     const { get } = renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const cartons = screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)");
     await userEvent.clear(cartons);
     await userEvent.type(cartons, "25");
@@ -656,7 +660,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
 
   it("N10: đổi mốc sang ON_SIGNING khi ô ngày trống → điền sẵn 3 và gửi dueDays 3", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     await userEvent.click(screen.getByRole("button", { name: "Thêm đợt thanh toán" }));
     await pickOrderSelectOption(userEvent, "Đợt 4 — mốc", "Khi ký");
     expect(screen.getByLabelText("Đợt 4 — số ngày")).toHaveValue("3");
@@ -773,14 +777,14 @@ describe("Payment plan editor — bo-20", () => {
 
   it("a % installment shows its amount under the field", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     // 30 % of 77.550.000 (the total with tax)
     expect(await screen.findByText(/≈ 23\.265\.000/)).toBeInTheDocument();
   });
 
   it("the customer's credit sits under the plan: limit, balance, what this contract defers, what is left", async () => {
     withCredit(credit());
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
     expect(within(panel).getByText(/50\.000\.000/)).toBeInTheDocument();
     expect(within(panel).getByText(/30\.000\.000/)).toBeInTheDocument();
@@ -792,7 +796,7 @@ describe("Payment plan editor — bo-20", () => {
 
   it("overdue debt warns even within the limit; no credit permission → no panel", async () => {
     withCredit(credit({ creditLimit: 500_000_000, hasOverdue: true, overdueAmount: 1_000_000 }));
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
     expect(
       within(panel).getByText(/Khách có 1\.000\.000.* quá hạn — gửi sẽ chờ Kế toán duyệt/),
@@ -802,7 +806,7 @@ describe("Payment plan editor — bo-20", () => {
 
   it("without customer-credit-profiles:READ the editor shows no credit block", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     await screen.findByText(/Tổng các đợt/);
     expect(screen.queryByRole("region", { name: "Công nợ của khách" })).toBeNull();
   });

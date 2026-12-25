@@ -18,7 +18,6 @@ import {
   canWorkOnTask,
   isBlockedAsNonAssignee,
   isTaskCancelled,
-  isTaskClosed,
 } from "./lifecycle";
 
 import type { PackStatus, PickStatus } from "@/constants";
@@ -223,12 +222,9 @@ describe("các cổng phụ", () => {
     expect(canCreateTask(actorOf(IDENTITIES.qcStaff))).toBe(false);
   });
 
-  it("isTaskCancelled / isTaskClosed", () => {
+  it("isTaskCancelled: huỷ ở lấy hàng hoặc ở kiểm thùng", () => {
     expect(isTaskCancelled(task("Cancelled", "Cancelled"))).toBe(true);
     expect(isTaskCancelled(task("Picked", "In Progress"))).toBe(false);
-    expect(isTaskClosed(task("Picked", "Completed"))).toBe(true);
-    expect(isTaskClosed(task("Cancelled", "Pending"))).toBe(true);
-    expect(isTaskClosed(task("Picked", "In Progress"))).toBe(false);
   });
 
   it("chưa đăng nhập (userId null) không bao giờ là người được gán", () => {

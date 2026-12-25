@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-
 import {
   GOODS_RECEIPT_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
-  RECEIPT_COLUMNS,
+  RECEIVING_LABELS,
   UI_LABELS,
 } from "@/constants";
 import { useCan } from "@/lib/auth";
@@ -14,26 +12,23 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import { CreateReceiptAction } from "./create/CreateReceiptAction";
 import { buildReceiptColumns } from "./list/columns";
-import { COLUMN_LABELS, DEFAULT_COLUMNS, STATUS_OPTIONS } from "./list/constants";
+import { COLUMN_LABELS, DEFAULT_COLUMNS, LOCKED_COLUMNS, STATUS_OPTIONS } from "./list/constants";
 import { receiptHeaderFilters, receiptRangeWarning } from "./list/receipt-header-filters";
 import { ReceiptListBody } from "./list/ReceiptListBody";
 import { buildReceiptSummary } from "./list/summary";
 import { useReceiptListState } from "./list/useReceiptListState";
 import { ReceiptPermissionGate } from "./ReceiptPermissionGate";
 
-const COLUMN_OPTIONS = DEFAULT_COLUMNS.filter((c) => c !== RECEIPT_COLUMNS.ACTIONS).map((c) => ({
-  label: COLUMN_LABELS[c] ?? c,
-  value: c,
-}));
+const COLUMNS = buildReceiptColumns();
+const COLUMN_OPTIONS = DEFAULT_COLUMNS.map((c) => ({ label: COLUMN_LABELS[c] ?? c, value: c }));
 
 function ReceiptListContent() {
   // READ = đọc dữ liệu (tách khỏi VIEW_PAGE mở trang — BE ADR-0004): thiếu thì không gọi API
   const canRead = useCan(GOODS_RECEIPT_PERMISSIONS.read);
   const canPickOrder = useCan(PRODUCTION_ORDER_PERMISSIONS.read);
   const s = useReceiptListState(canRead);
-  const columns = useMemo(() => buildReceiptColumns(s.navigateToDetail), [s.navigateToDetail]);
   const visibleColumns = withHeaderFilters(
-    columns.filter((c) => s.config.visibleColumns.includes(c.key)),
+    COLUMNS.filter((c) => s.config.visibleColumns.includes(c.key)),
     receiptHeaderFilters(s, canPickOrder),
   );
   const rangeWarning = receiptRangeWarning(s);
@@ -49,7 +44,7 @@ function ReceiptListContent() {
         <ListToolbar
           search={filters.q}
           onSearchChange={(v) => void filters.setQ(v)}
-          searchPlaceholder="Tìm theo số phiếu nhận (GR-…)"
+          searchPlaceholder={RECEIVING_LABELS.searchPlaceholder}
           statusOptions={STATUS_OPTIONS}
           selectedStatuses={filters.status}
           onToggleStatus={s.toggleStatus}
@@ -59,7 +54,7 @@ function ReceiptListContent() {
           columnOptions={COLUMN_OPTIONS}
           selectedColumns={s.config.visibleColumns}
           defaultColumns={DEFAULT_COLUMNS}
-          lockedColumns={[RECEIPT_COLUMNS.ACTIONS]}
+          lockedColumns={LOCKED_COLUMNS}
           visibleColumnCount={s.visibleColumnCount}
           onToggleColumn={s.toggleColumn}
           onResetColumns={() => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS }))}

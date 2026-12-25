@@ -10,12 +10,18 @@ export const isDrawableBatch = (
   batch: Pick<ShortDeliveryBatch, "shippingWarehouseId" | "holdReason">,
 ) => !!batch.shippingWarehouseId && batch.holdReason == null;
 
-/** The actionable group and waiting group share the tab's eligibility predicate. */
+/**
+ * The actionable group and waiting group share the tab's eligibility predicate. A group with nothing in it is left out;
+ * with no batch at all the first one stays, so the table keeps its column filters and says it is empty.
+ */
 export function shortBatchGroups(batches: readonly ShortDeliveryBatch[]) {
-  return [true, false].map((drawable) => ({
+  const groups = [true, false].map((drawable) => ({
     drawable,
     batches: batches.filter((batch) => isDrawableBatch(batch) === drawable),
   }));
+  return batches.length > 0
+    ? groups.filter((group) => group.batches.length > 0)
+    : groups.slice(0, 1);
 }
 
 export function batchDrawBlockReason(batch: ShortDeliveryBatch): string | null {
@@ -69,7 +75,7 @@ export function sortFlags(flags: readonly DelayFlag[]): DelayFlag[] {
  * các dòng đã tải (tối đa `limit`; bị cắt thì màn đã báo `truncated`).
  */
 export interface ScheduleTextFilters {
-  /** Tìm kiếm chính: mã Đơn sản xuất, đơn bán, đơn vị, kho, SKU. */
+  /** Tìm kiếm chính: mã Đơn sản xuất, đơn bán, xưởng, kho, SKU. */
   q: string;
   /** Search trong cột "Đơn sản xuất". */
   code: string;
@@ -95,8 +101,8 @@ export function filterScheduledOrders(
         filters.q,
         row.code,
         row.orderNumber,
-        row.producerCode,
-        row.producerName,
+        row.workshopCode,
+        row.workshopName,
         row.receivingWarehouseCode,
       ) &&
       matches(filters.code, row.code) &&

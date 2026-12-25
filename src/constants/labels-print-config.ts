@@ -46,15 +46,15 @@ export const PRINT_CONFIG_ERROR_MESSAGES = {
   PRODUCT_NOT_CUSTOMIZABLE:
     "Sản phẩm này không phải sản phẩm in theo thiết kế nên không có cấu hình in.",
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
-  VARIANT_NOT_FOUND: "Không tìm thấy biến thể.",
+  VARIANT_NOT_FOUND: "Không tìm thấy quy cách.",
   PRINT_CONFIG_NOT_FOUND: "Không tìm thấy cấu hình in — có thể đã bị đổi. Dữ liệu đã được tải lại.",
   PRINT_CONFIG_INVALID: "Cấu hình in chưa hợp lệ (kích thước, vùng in hoặc lề không đúng).",
-  PRINT_CONFIG_CODE_TAKEN: "Mã cấu hình in đã có ở biến thể này.",
+  PRINT_CONFIG_CODE_TAKEN: "Mã cấu hình in đã có ở quy cách này.",
   PRINT_CONFIG_MODEL_FILE_REQUIRED:
     "Số đo này lấy từ file 3D, hãy tải file mới cùng số đo. Dữ liệu đang lưu đã được tải lại.",
   OPTIMISTIC_LOCK:
     "Cấu hình in vừa được người khác sửa. Dữ liệu đã được tải lại, hãy kiểm tra rồi lưu lại.",
-  CONFLICT: "Biến thể hoặc sản phẩm đã ngừng bán nên cấu hình in được giữ nguyên.",
+  CONFLICT: "Quy cách hoặc sản phẩm đã ngừng bán nên cấu hình in được giữ nguyên.",
   PRINT_CONFIG_SURFACES_INVALID:
     "Bảng ghép vùng in với mesh trong file không khớp với các vùng in của mẫu.",
   VALIDATION_FAILED:
@@ -123,7 +123,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     title: "Chưa có cấu hình in",
     description:
       "Tải lên file model 3D (.glb) dựng từ Blender. Hệ thống đọc file ngay trên máy bạn, tự đo kích thước và sinh khuôn in 2D từ đó; số đo không gõ bằng tay.",
-    readOnly: "Biến thể này chưa có cấu hình in.",
+    readOnly: "Quy cách này chưa có cấu hình in",
     checklistTitle: "File .glb cần dựng như sau",
   },
   kinds: { cup: "Ly", bag: "Túi" },
@@ -137,7 +137,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     saved: "Cấu hình đang lưu",
     file: "File 3D (.glb)",
     statusCard: "Trạng thái cấu hình in",
-    header: "Biến thể và trạng thái cấu hình in",
+    header: "Quy cách và trạng thái cấu hình in",
     view: "Model 3D và khuôn in",
     viewEmpty:
       "Chọn file .glb ở cột bên trái: model 3D và khuôn in của file hiện ở đây để bạn kiểm trước khi lưu.",
@@ -246,13 +246,13 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   readOnly: {
     permission: "Bạn không có quyền sửa cấu hình in, nên chỉ xem được.",
     product: "Sản phẩm đã ngừng kinh doanh nên chưa sửa được cấu hình in.",
-    variant: "Biến thể này đã ngừng dùng nên không sửa được cấu hình in.",
+    variant: "Quy cách này đã ngừng dùng nên không sửa được cấu hình in.",
   },
   status: {
-    activateNote: "Kích hoạt: khách hàng của biến thể này bắt đầu thiết kế trên cấu hình in này.",
+    activateNote: "Kích hoạt: khách hàng của quy cách này bắt đầu thiết kế trên cấu hình in này.",
     activateTitle: "Kích hoạt cấu hình in?",
     activateDescription:
-      "Khách hàng của biến thể này sẽ bắt đầu thiết kế trên cấu hình in này. Cấu hình đang dùng trước đó (nếu có) sẽ tự ngừng dùng.",
+      "Khách bắt đầu thiết kế trên cấu hình in này. Cấu hình trước đó tự ngừng dùng.",
     deactivateTitle: "Ngừng dùng cấu hình in?",
     deactivateDescription:
       "Khách hàng sẽ không bắt đầu thiết kế mới trên cấu hình in này. Bản thiết kế đang làm dở vẫn giữ cấu hình này.",
@@ -346,19 +346,19 @@ export const PRINT_CONFIG_PAGE_LABELS = {
   /** Dòng của thẻ "Thông tin chung": tên biến thể ở đây vì trang không có tiêu đề; tên sản phẩm là link về sản phẩm. */
   general: {
     sku: "SKU",
-    variantName: "Tên biến thể",
+    variantName: "Tên quy cách",
     product: "Sản phẩm",
-    variantStatus: "Trạng thái biến thể",
+    variantStatus: "Trạng thái quy cách",
   },
   /**
    * Biến thể chưa có đơn vị đóng gói (thùng): khách vẫn mở studio nhưng preflight `CARTON_SPEC_MISSING` chặn gửi
    * duyệt, và khách không tự sửa được. Báo ở đây, nơi nhân viên kích hoạt cấu hình in.
    */
   cartonMissing: {
-    title: "Biến thể chưa có quy cách thùng.",
+    title: "Quy cách này chưa khai báo thùng.",
     description:
-      "Khách vẫn thiết kế được nhưng không gửi duyệt được cho tới khi biến thể có đơn vị thùng. Khai báo ở trang biến thể:",
-    link: "mở biến thể",
+      "Khách vẫn thiết kế được nhưng không gửi duyệt được cho tới khi quy cách có đơn vị thùng. Khai báo ở trang quy cách:",
+    link: "mở quy cách",
   },
   notCustomizable: {
     title: "Sản phẩm này không có cấu hình in",
@@ -376,8 +376,8 @@ export const PRINT_CONFIG_PAGE_LABELS = {
       "Chưa kiểm tra được bạn có quyền xem cấu hình in hay không. Kiểm tra kết nối rồi thử lại.",
   },
   variantNotFound: {
-    title: "Không tìm thấy biến thể",
-    description: "Biến thể không thuộc sản phẩm này hoặc đã bị xoá.",
+    title: "Không tìm thấy quy cách",
+    description: "Quy cách không thuộc sản phẩm này hoặc đã bị xoá.",
   },
   loadFailed: {
     title: "Không tải được trang cấu hình in",

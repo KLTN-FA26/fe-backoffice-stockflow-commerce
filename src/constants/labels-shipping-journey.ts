@@ -6,8 +6,7 @@
 
 export const SHIPPING_JOURNEY_LABELS = {
   title: "Hành trình",
-  description:
-    "Tài xế bấm mốc trên app: rời kho, đã tới nơi từng lô giao, về kho. Mốc chỉ ghi thêm, không sửa hay xoá được; khách thấy mốc rời kho và đã tới nơi trên trang đơn.",
+  description: "Tài xế bấm trên app.",
   empty: "Tài xế chưa bấm mốc nào.",
   list: "Mốc hành trình của chuyến",
   name: {

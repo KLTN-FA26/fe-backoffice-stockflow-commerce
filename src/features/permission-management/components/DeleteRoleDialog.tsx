@@ -28,7 +28,7 @@ export function DeleteRoleDialog({
         onOpenChange(next);
       }}
       title={ROLE_ADMIN.deleteTitle}
-      description={`Vai trò "${role.name}" (${role.code}) sẽ bị xoá vĩnh viễn cùng toàn bộ quyền đã tick. Chỉ xoá được khi không còn ai giữ vai trò này.`}
+      description={`Vai trò “${role.name}” và mọi quyền của nó bị xoá vĩnh viễn. Chỉ xoá được khi không còn ai giữ vai trò này.`}
       confirmLabel={ROLE_ADMIN.remove}
       closeOnConfirm={false}
       loading={mutation.isPending}

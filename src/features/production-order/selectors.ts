@@ -9,21 +9,31 @@ import type {
 
 export interface ProductionOrderTotals {
   cartons: number;
+  awaitingReceiptCartons: number;
   receivedCartons: number;
+  remainingCartons: number;
   totalUnits: number;
 }
 
-/** Σ số thùng / đã nhập / tổng cái của các dòng (docs 17 §4.3 bước 11: nhập theo số thùng). */
+/** Σ đặt / chờ kho đếm / đã nhập / còn phải làm / tổng cái của các dòng (docs 17 §4.3 bước 11: theo số thùng). */
 export function productionOrderTotals(
   order: Pick<ProductionOrder, "lines">,
 ): ProductionOrderTotals {
   return order.lines.reduce(
     (sum, line) => ({
       cartons: sum.cartons + line.cartons,
+      awaitingReceiptCartons: sum.awaitingReceiptCartons + line.awaitingReceiptCartons,
       receivedCartons: sum.receivedCartons + line.receivedCartons,
+      remainingCartons: sum.remainingCartons + line.remainingCartons,
       totalUnits: sum.totalUnits + line.totalUnits,
     }),
-    { cartons: 0, receivedCartons: 0, totalUnits: 0 },
+    {
+      cartons: 0,
+      awaitingReceiptCartons: 0,
+      receivedCartons: 0,
+      remainingCartons: 0,
+      totalUnits: 0,
+    },
   );
 }
 
@@ -48,7 +58,7 @@ export const receivingWarehouseName = (
     Partial<Pick<ProductionOrder, "receivingWarehouseName">>,
 ): string | null => order.receivingWarehouseName ?? order.capacity?.board.warehouseName ?? null;
 
-/** "Mã · Tên" của một đơn vị / kho; thiếu một trong hai thì phần còn lại; không có gì → `null`. */
+/** "Mã · Tên" của một xưởng / kho; thiếu một trong hai thì phần còn lại; không có gì → `null`. */
 export function codeNameLabel(
   code: string | null | undefined,
   name: string | null | undefined,
@@ -57,34 +67,34 @@ export function codeNameLabel(
   return name || code || null;
 }
 
-/** Nhãn đơn vị sản xuất từ chính dòng (#286 `producerCode` / `producerName`). */
-export const producerLabelOf = (
-  order: Partial<Pick<ProductionOrder, "producerCode" | "producerName">>,
-) => codeNameLabel(order.producerCode, order.producerName);
+/** Tên xưởng ghi trên chính đơn (BE chép lại lúc gửi); mã chỉ khi thiếu tên. */
+export const workshopLabelOf = (
+  order: Partial<Pick<ProductionOrder, "workshopCode" | "workshopName">>,
+): string | null => order.workshopName || order.workshopCode || null;
 
 /**
- * Nhãn chip lọc đơn vị / kho nhận đọc từ các dòng đã tải (#286) — khi danh mục không đọc được, thay cho mảnh UUID.
+ * Nhãn chip lọc xưởng / kho nhận đọc từ các dòng đã tải (#286) — khi danh mục không đọc được, thay cho mảnh UUID.
  * `null` khi chưa có dòng nào của id đó.
  */
 export function filterLabelOnRows(
   rows: readonly ProductionOrder[] | undefined,
-  filter: { producerId?: string | null; warehouseId?: string | null },
+  filter: { workshopId?: string | null; warehouseId?: string | null },
 ): string | null {
   const row = rows?.find((order) =>
-    filter.producerId
-      ? order.producerId === filter.producerId
+    filter.workshopId
+      ? order.workshopId === filter.workshopId
       : order.receivingWarehouseId === filter.warehouseId,
   );
   if (!row) return null;
-  return filter.producerId
-    ? producerLabelOf(row)
+  return filter.workshopId
+    ? workshopLabelOf(row)
     : codeNameLabel(receivingWarehouseCode(row), receivingWarehouseName(row));
 }
 
 /** Bản ghi → giá trị form sửa nháp. */
 export function editValuesOf(order: ProductionOrder): ProductionOrderEditValues {
   return {
-    producerId: order.producerId ?? "",
+    workshopId: order.workshopId,
     needByDate: order.needByDate,
     note: order.note ?? "",
     sampleApprovalRequired: order.sampleApprovalRequired,
@@ -97,14 +107,13 @@ export function editValuesOf(order: ProductionOrder): ProductionOrderEditValues 
       packingRequirements: line.packingRequirements ?? "",
       plateOffered: plateChoiceOffered(line),
       plateAction: "TRANSFER" as const,
-      plateCost: "",
     })),
   };
 }
 
 /**
- * Khuôn của dòng đang dùng ở nhà in khác đơn vị sản xuất của đơn: điều phối chọn chuyển khuôn sang (mặc định) hay làm
- * khuôn mới tại đây (BE `PlateSetService.newAtProducer`: `holderDiffers` và bộ IN_USE, khác thì 409).
+ * Khuôn của dòng đang dùng ở xưởng khác xưởng của đơn: điều phối chọn chuyển khuôn sang (mặc định) hay làm khuôn mới tại
+ * đây (BE `PlateSetService`: `holderDiffers` và bộ IN_USE, khác thì 409).
  */
 export function plateChoiceOffered(
   line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers">,
@@ -112,15 +121,15 @@ export function plateChoiceOffered(
   return line.plateHolderDiffers === true && line.plate?.status === "IN_USE";
 }
 
-/** Làm khuôn mới chỉ khi còn đúng đơn vị sản xuất đã đọc (đổi đơn vị thì BE chọn lại khuôn ở đơn vị mới). */
+/** Làm khuôn mới chỉ khi còn đúng xưởng đã đọc (đổi xưởng thì BE chọn lại khuôn ở xưởng mới). */
 const newPlatesAsked = (
-  order: Pick<ProductionOrder, "producerId">,
-  values: Pick<ProductionOrderEditValues, "producerId">,
+  order: Pick<ProductionOrder, "workshopId">,
+  values: Pick<ProductionOrderEditValues, "workshopId">,
   line: ProductionOrderEditValues["lines"][number],
 ) =>
   line.plateOffered &&
   line.plateAction === "NEW_AT_PRODUCER" &&
-  values.producerId === (order.producerId ?? "");
+  values.workshopId === order.workshopId;
 
 /**
  * Giá trị form đã kiểm → body `PUT` (BE `EditProductionOrderRequest`). `lines` chỉ gồm dòng đổi số thùng hoặc yêu cầu
@@ -141,18 +150,14 @@ export function editBodyOf(
         newPlatesAsked(order, values, line)
       );
     })
-    .map((line) => {
-      const newPlates = newPlatesAsked(order, values, line);
-      return {
-        orderLineId: line.orderLineId,
-        cartons: Number(line.cartons),
-        packingRequirements: line.packingRequirements || undefined,
-        plateAction: newPlates ? ("NEW_AT_PRODUCER" as const) : undefined,
-        plateCost: newPlates ? Number(line.plateCost) : undefined,
-      };
-    });
+    .map((line) => ({
+      orderLineId: line.orderLineId,
+      cartons: Number(line.cartons),
+      packingRequirements: line.packingRequirements || undefined,
+      plateAction: newPlatesAsked(order, values, line) ? ("NEW_AT_PRODUCER" as const) : undefined,
+    }));
   return {
-    producerId: values.producerId,
+    workshopId: values.workshopId === order.workshopId ? undefined : values.workshopId,
     needByDate: values.needByDate,
     note: values.note || undefined,
     sampleApprovalRequired: values.sampleApprovalRequired,

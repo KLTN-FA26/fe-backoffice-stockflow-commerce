@@ -170,12 +170,6 @@ function CreditHoldListContent() {
             <OrderLoadError inline error={query.error} onRetry={() => void query.refetch()} />
           ) : query.isPending ? (
             <OrderTableSkeleton />
-          ) : query.data.totalElements === 0 ? (
-            <EmptyState
-              icon={<ShieldAlert className="size-8" />}
-              title="Không có đơn chờ duyệt công nợ"
-              description="Chưa có đơn nào bị giữ vì công nợ."
-            />
           ) : (
             <>
               <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
@@ -186,6 +180,12 @@ function CreditHoldListContent() {
                   waiting: "status",
                 })}
                 data={query.data.items}
+                emptyState={
+                  <EmptyState
+                    icon={<ShieldAlert className="size-8" />}
+                    title="Không có đơn chờ duyệt công nợ"
+                  />
+                }
                 stickyHeader
                 rowKey={(row) => row.order.orderId}
                 // Mọi đơn trong hàng đợi đều On Hold — viền cảnh báo như danh sách đơn (data-table-mode-a)

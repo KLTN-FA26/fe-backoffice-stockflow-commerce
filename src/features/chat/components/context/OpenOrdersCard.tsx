@@ -52,7 +52,7 @@ export function OpenOrdersCard({
                 <PermittedLink
                   permission={ORDER_PERMISSIONS.viewPage}
                   href={ADMIN_ROUTES.orders.detail(order.id)}
-                  className="text-ink-primary font-[family-name:var(--font-mono)] text-[0.8125rem] font-semibold hover:underline"
+                  className="text-accent-text font-[family-name:var(--font-mono)] text-[0.8125rem] font-semibold hover:underline"
                   plainClassName="text-ink-primary font-[family-name:var(--font-mono)] text-[0.8125rem] font-semibold"
                 >
                   {order.number ?? L.openOrders}

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CHAT_COMPOSER_LABELS } from "@/constants";
+import { CHAT_PROJECT_LABELS } from "@/constants/chat-projects";
 
 import { formatDate } from "@/lib/format/date";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -39,6 +40,7 @@ beforeAll(() => {
 // Composer drafts live in localStorage (D12.4): never carry one into the next test
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -141,12 +143,44 @@ describe("BO-UX-44 / §4.2 — moves are verbs in the ⋯ menu; resolving is the
     });
     await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác" }));
     const menu = await screen.findByRole("dialog");
-    for (const verb of ["Chờ khách phản hồi", "Hỏi bộ phận khác…", "Chuyển quản lý…"])
+    // jsdom lays nothing out, so this is the narrow pane: the moves with a header button are listed here too
+    for (const verb of [
+      "Chuyển Sale",
+      CHAT_PROJECT_LABELS.quick,
+      "Chờ khách phản hồi",
+      "Hỏi bộ phận khác",
+      "Chuyển quản lý",
+    ])
       expect(within(menu).getByRole("button", { name: verb })).toBeInTheDocument();
     await userEvent.click(within(menu).getByRole("button", { name: "Chờ khách phản hồi" }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`${BASE}/status`, { status: "WAITING_ON_CUSTOMER" }),
     );
+  });
+
+  it("wide pane: a move with its own button beside the ⋯ menu is not listed in it again", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(320);
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        report: (entries: unknown[]) => void;
+        constructor(report: (entries: unknown[]) => void) {
+          this.report = report;
+        }
+        observe() {
+          this.report([]);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    renderConversation([customerText]);
+    expect(await screen.findByRole("button", { name: "Chuyển Sale" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
+    const menu = await screen.findByRole("dialog");
+    expect(within(menu).getByRole("button", { name: "Chờ khách phản hồi" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("button", { name: "Chuyển Sale" })).toBeNull();
+    expect(within(menu).queryByRole("button", { name: CHAT_PROJECT_LABELS.quick })).toBeNull();
   });
 
   it("'Đã giải quyết' asks first; going back sends nothing, confirming sends RESOLVED", async () => {

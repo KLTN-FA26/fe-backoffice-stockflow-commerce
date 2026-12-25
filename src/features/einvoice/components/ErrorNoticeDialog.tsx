@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { EINVOICE_LIMITS } from "@/constants/einvoice";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -47,7 +47,7 @@ function ErrorNoticeForm({ invoice, onClose }: { invoice: EInvoice; onClose: () 
   return (
     <FormDialogBody
       title={`Thông báo sai sót — ${invoice.code}`}
-      description="Mẫu 04/SS-HDDT gửi cơ quan thuế khi hoá đơn sai TÊN hoặc ĐỊA CHỈ bên mua mà mã số thuế đúng (TT 91/2026 Điều 10 khoản 1 điểm a). Không lập hoá đơn mới, hoá đơn giữ nguyên. Sai mã số thuế, số lượng hay số tiền thì lập điều chỉnh / thay thế."
+      description="Báo cơ quan thuế sai tên hoặc địa chỉ bên mua, hoá đơn giữ nguyên. Sai số tiền, mã số thuế thì điều chỉnh hoặc thay thế."
       submitLabel="Gửi thông báo"
       canSubmit
       isPending={record.isPending}
@@ -73,6 +73,7 @@ function ErrorNoticeForm({ invoice, onClose }: { invoice: EInvoice; onClose: () 
         <Input
           maxLength={L.buyerNameMax}
           placeholder={invoice.buyer?.name ?? ""}
+          className={FORM_INPUT_CLASS}
           {...fieldA11y("notice-name", errors.correctBuyerName?.message)}
           {...form.register("correctBuyerName")}
         />
@@ -85,6 +86,7 @@ function ErrorNoticeForm({ invoice, onClose }: { invoice: EInvoice; onClose: () 
         <Input
           maxLength={L.buyerAddressMax}
           placeholder={invoice.buyer?.address ?? ""}
+          className={FORM_INPUT_CLASS}
           {...fieldA11y("notice-address", errors.correctBuyerAddress?.message)}
           {...form.register("correctBuyerAddress")}
         />

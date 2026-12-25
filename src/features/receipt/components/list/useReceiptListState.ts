@@ -5,7 +5,6 @@ import { parseAsString, useQueryState } from "nuqs";
 import {
   ADMIN_ROUTES,
   PRODUCTION_ORDER_PERMISSIONS,
-  RECEIPT_COLUMNS,
   RECEIPT_STATUSES,
   STORAGE_KEYS,
   UI_LABELS,
@@ -20,6 +19,7 @@ import { productionOrderCodeOf } from "@/features/receipt/selectors";
 import {
   DEFAULT_COLUMNS,
   DEFAULT_CONFIG,
+  LOCKED_COLUMNS,
   SERVER_SORT_FIELDS,
   mergeStoredConfig,
 } from "./constants";
@@ -126,18 +126,13 @@ export function useReceiptListState(canRead = true) {
     );
 
   const toggleColumn = (column: string) => {
-    if (column === RECEIPT_COLUMNS.ACTIONS) return;
-    updateConfig((c) => {
-      const next = c.visibleColumns.includes(column)
+    if (LOCKED_COLUMNS.includes(column)) return;
+    updateConfig((c) => ({
+      ...c,
+      visibleColumns: c.visibleColumns.includes(column)
         ? c.visibleColumns.filter((x) => x !== column)
-        : [...c.visibleColumns, column];
-      return {
-        ...c,
-        visibleColumns: next.includes(RECEIPT_COLUMNS.ACTIONS)
-          ? next
-          : [...next, RECEIPT_COLUMNS.ACTIONS],
-      };
-    });
+        : [...c.visibleColumns, column],
+    }));
   };
 
   const changeSort = (key: string, direction: SortDir) => {
@@ -163,9 +158,7 @@ export function useReceiptListState(canRead = true) {
     clearFilters();
   };
 
-  const visibleColumnCount = config.visibleColumns.filter(
-    (c) => c !== RECEIPT_COLUMNS.ACTIONS,
-  ).length;
+  const visibleColumnCount = config.visibleColumns.length;
 
   return {
     canRead,
@@ -183,7 +176,7 @@ export function useReceiptListState(canRead = true) {
     hasFilters,
     emptyState,
     visibleColumnCount,
-    hasColumnConfig: visibleColumnCount !== DEFAULT_COLUMNS.length - 1,
+    hasColumnConfig: visibleColumnCount !== DEFAULT_COLUMNS.length,
     updateConfig,
     navigateToDetail,
     toggleStatus,

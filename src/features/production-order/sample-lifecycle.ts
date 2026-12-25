@@ -40,6 +40,17 @@ export function sampleRoundActions(
   };
 }
 
+/** Vòng mẫu đang phải tải lên: vòng 1, hoặc vòng in lại khi khách yêu cầu. `null` khi không có vòng nào mở được. */
+export function nextSampleUpload(
+  view: Parameters<typeof sampleRoundActions>[0],
+  can: (code: PermissionCode) => boolean,
+): { mode: "first" | "reprint"; roundNo: number } | null {
+  const { openFirst, openReprint } = sampleRoundActions(view, can);
+  if (openFirst) return { mode: "first", roundNo: 1 };
+  if (!openReprint) return null;
+  return { mode: "reprint", roundNo: (latestRound(view.rounds)?.roundNo ?? 0) + 1 };
+}
+
 /**
  * Mở vòng này có làm số vòng tính phí vượt số lần miễn phí không (14 BR-18; docs 17 §4.3 bước 9) — chỉ để cảnh báo
  * trước, không chặn. Vòng 1 và vòng "khách đổi ý" có tính; "lỗi in" không.

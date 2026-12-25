@@ -87,12 +87,6 @@ function CancellationRequestListContent() {
         <OrderLoadError inline error={query.error} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <OrderTableSkeleton />
-      ) : query.data.totalElements === 0 && !filters.active ? (
-        <EmptyState
-          icon={<Ban className="size-8" />}
-          title={L.empty.title}
-          description={L.empty.description}
-        />
       ) : (
         <>
           <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
@@ -100,10 +94,18 @@ function CancellationRequestListContent() {
             columns={visibleColumns}
             data={rows}
             emptyState={
-              <FilteredEmpty
-                description={filters.rowFilterActive ? L.list.noMatch : L.list.noMatchStatus}
-                onClear={filters.clear}
-              />
+              filters.active ? (
+                <FilteredEmpty
+                  description={filters.rowFilterActive ? L.list.noMatch : L.list.noMatchStatus}
+                  onClear={filters.clear}
+                />
+              ) : (
+                <EmptyState
+                  icon={<Ban className="size-8" />}
+                  title={L.empty.title}
+                  description={L.empty.description}
+                />
+              )
             }
             rowKey={(row) => row.requestId}
             stickyHeader

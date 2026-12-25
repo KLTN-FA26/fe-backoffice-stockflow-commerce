@@ -93,6 +93,7 @@ export function LedgerTable({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-ink-primary text-[0.9375rem] font-semibold">{L.title}</h2>
         <SegmentedControl<DirectionChoice>
+          pill
           label={L.directionGroup}
           value={filter.direction ?? ALL}
           options={DIRECTION_OPTIONS}

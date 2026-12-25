@@ -1,19 +1,20 @@
 /**
  * Mock routes — vòng mẫu in theo SKU (D137; BE `ProductionSampleRoundController`, `SampleRounds#open` / `#addMedia`), hàng
- * chờ "Việc mẫu in" (`GET /production-orders/sample-queue`) và nhật ký gửi mail của Đơn sản xuất (`…/dispatch`, có
- * `mailType` + `latest[]`). Đăng ký TRƯỚC module đơn: `/production-orders/sample-queue` phải khớp trước
- * `/production-orders/:id`.
+ * chờ "Việc mẫu in" (`GET /production-orders/sample-queue`). Đăng ký TRƯỚC module đơn: `/production-orders/sample-queue`
+ * phải khớp trước `/production-orders/:id`.
  */
 
-import {
-  GOODS_RECEIPT_PERMISSIONS,
-  PRODUCTION_DISPATCH_PERMISSIONS,
-} from "@/constants/permissions";
 import { PRODUCTION_LIMITS } from "@/constants/production";
 import { SAMPLE_QUEUE_STATES } from "@/constants/production-samples";
 
 import { paginatePage, registerMockRoute } from "./mock-adapter";
-import { roundsOf, sampleOrders, sampleUploads, saveRounds } from "./mock-production-sample-store";
+import {
+  roundsOf,
+  sampleOrderOf,
+  sampleOrders,
+  sampleUploads,
+  saveRounds,
+} from "./mock-production-sample-store";
 import {
   isWaiting,
   latestOf,
@@ -23,7 +24,6 @@ import {
 } from "./mock-production-sample-view";
 import { bodyOf, fail, ok, pathParams, queryOf, text } from "./mock-route-utils";
 import { ensureMockSampleOrders, findMockProductionOrder } from "./mock-routes-orders-actions";
-import { hasMockPermission } from "./mock-routes-order-schedule";
 
 import type {
   MockSampleMedia,
@@ -44,14 +44,15 @@ const strings = (value: unknown): (string | null)[] | null =>
 
 async function sampleOrder(config: AxiosRequestConfig) {
   const id = pathParams(config).id ?? "";
-  const order = await findMockProductionOrder(id);
-  if (!order)
+  if (!(await findMockProductionOrder(id)))
     return { refused: fail(404, "PRODUCTION_ORDER_NOT_FOUND", `No production order ${id}`) };
-  if (!("acceptedAt" in order))
-    return {
-      refused: fail(409, "PRODUCTION_ORDER_SAMPLE_NOT_REQUIRED", "No print sample to approve"),
-    };
-  return { order: order as MockSampleOrder };
+  // Bản gốc trong store: mở vòng 1 đổi trạng thái của chính đơn này
+  const order = sampleOrderOf(id);
+  return order
+    ? { order }
+    : {
+        refused: fail(409, "PRODUCTION_ORDER_SAMPLE_NOT_REQUIRED", "No print sample to approve"),
+      };
 }
 
 /**
@@ -223,24 +224,8 @@ function registerRoundRoutes(): void {
 const placeholder = (name: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="100%" height="100%" fill="#e8eef5"/><text x="50%" y="50%" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4a5a6a">${name}</text></svg>`;
 
-/**
- * BE `ProductionOrderController.Shown`: mã đơn vị in chỉ cho người giữ production-dispatch:READ; tên đơn vị thêm cho
- * người lập phiếu nhận hàng (procurement-goods-receipts:CREATE) — Sale không biết xưởng nào in hàng của khách (B6).
- * BE bỏ trường null nên mock xoá hẳn khoá.
- */
-function shownProducer<T extends { producerId?: unknown; producerName?: unknown }>(
-  item: T,
-  seesDispatch: boolean,
-  seesName: boolean,
-): T {
-  const shown = { ...item };
-  if (!seesDispatch) delete shown.producerId;
-  if (!seesName) delete shown.producerName;
-  return shown;
-}
-
 function registerQueueRoute(): void {
-  // BE ProductionSampleQueueController: production-orders:READ; lọc đơn vị cần production-dispatch:READ (else 403)
+  // BE ProductionSampleQueueController: production-orders:READ; lọc theo ngăn và khách
   registerMockRoute("GET", "/production-orders/sample-queue", async (config) => {
     await ensureMockSampleOrders();
     const params = queryOf(config);
@@ -251,12 +236,7 @@ function registerQueueRoute(): void {
         "state is NEEDS_ROUND, NEEDS_MEDIA, AWAITING_CUSTOMER or REPRINT_REQUESTED",
         "state",
       );
-    const producerId = params.get("producerId");
     const customerId = params.get("customerId");
-    const seesDispatch = await hasMockPermission(PRODUCTION_DISPATCH_PERMISSIONS.read);
-    const seesName = seesDispatch || (await hasMockPermission(GOODS_RECEIPT_PERMISSIONS.create));
-    if (producerId && !seesDispatch)
-      return fail(403, "OUT_OF_DATA_SCOPE", "The producer filter needs production-dispatch:READ");
     const now = Date.now();
     const items = sampleOrders()
       .flatMap((order) => {
@@ -265,66 +245,16 @@ function registerQueueRoute(): void {
           ? [{ order, orderState }]
           : [];
       })
-      .filter(({ order }) => !producerId || order.producerId === producerId)
       .filter(({ order }) => !customerId || order.customerId === customerId)
       .sort((a, b) => a.order.needByDate.localeCompare(b.order.needByDate))
-      .map(({ order, orderState }) => queueItem(order, orderState, now))
-      .map((item) => shownProducer(item, seesDispatch, seesName));
+      .map(({ order, orderState }) => queueItem(order, orderState, now));
     const page = Math.max(0, Number(params.get("page")) || 0);
     const size = Math.max(1, Number(params.get("size")) || 20);
     return ok(paginatePage(items, page, size));
   });
 }
 
-/**
- * BE ProductionOrderDispatchController#dispatch: mail đơn đã gửi; đơn đã duyệt đủ mẫu (`PRD-SAMPLE-5`) có mail báo duyệt
- * mẫu thất bại, hệ thống còn tự gửi lại — banner đọc từ `latest[]`.
- */
-function registerDispatchRoute(): void {
-  registerMockRoute("GET", "/production-orders/:id/dispatch", async (config) => {
-    if (!(await hasMockPermission(PRODUCTION_DISPATCH_PERMISSIONS.read)))
-      return fail(403, "FORBIDDEN", "Access denied");
-    const id = pathParams(config).id ?? "";
-    const order = await findMockProductionOrder(id);
-    if (!order) return fail(404, "PRODUCTION_ORDER_NOT_FOUND", `No production order ${id}`);
-    const sentAt = "sentAt" in order ? String(order.sentAt) : new Date().toISOString();
-    const attempt = (mailType: string, message: string, status: string, extra = {}) => ({
-      message,
-      mailType,
-      status,
-      attemptedAt: sentAt,
-      ...(status === "SENT" ? { sentAt } : {}),
-      attemptNumber: 1,
-      recipient: "sanxuat@xuongin.vn",
-      generation: 0,
-      gaveUp: false,
-      ...extra,
-    });
-    const items =
-      order.status === "DRAFT" ? [] : [attempt("SENT", "production_order_sent", "SENT")];
-    if (id === "PRD-SAMPLE-5")
-      items.unshift(
-        attempt("SAMPLE_APPROVED", "production_order_sample_approved", "FAILED", {
-          attemptNumber: 2,
-          failure: "Mailbox unavailable",
-          gaveUp: false,
-          nextAttemptAt: new Date(Date.now() + 10 * 60_000).toISOString(),
-        }),
-      );
-    const query = queryOf(config);
-    const page = Math.max(0, Number(query.get("page")) || 0);
-    const size = Math.max(1, Number(query.get("size")) || 20);
-    // BE bỏ trường null (`slip` khi chưa có phiếu); `channel` EMAIL: hệ thống gửi mail cho đơn vị in
-    return ok({
-      channel: "EMAIL",
-      messages: paginatePage(items, page, size),
-      latest: items,
-    });
-  });
-}
-
 export function registerProductionSampleMockRoutes(): void {
   registerQueueRoute();
   registerRoundRoutes();
-  registerDispatchRoute();
 }

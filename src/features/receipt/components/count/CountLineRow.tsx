@@ -1,11 +1,13 @@
 "use client";
 
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { X } from "lucide-react";
 
 import { RECEIPT_COUNT_LABELS } from "@/constants";
+import { formatNumber } from "@/lib/format/number";
 import { countRowTotal } from "@/features/receipt/count-schemas";
 import { countResult } from "@/features/receipt/count-selectors";
+import { CodeText } from "@/components/shared/CodeText";
+import { CELL } from "@/components/shared/column-helpers";
 import { FormSelect } from "@/components/shared/FormSelect";
 import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
@@ -17,17 +19,18 @@ import {
 } from "@/components/shared/combobox-select";
 
 import { FieldError, NUM } from "../primitives";
+import { CountedCartonsCell } from "./CountedCartonsCell";
 import { CountResultCell } from "./CountResultCell";
 
 import type { AreaOption } from "@/lib/references/warehouse-layout";
 import type { ReceiptCountFormValues } from "@/features/receipt/types";
 
 const C = RECEIPT_COUNT_LABELS.count;
-const MONO = "font-[family-name:var(--font-mono)]";
+const H = RECEIPT_COUNT_LABELS.handover;
 
 /**
- * Một dòng Đơn sản xuất trong form kiểm đếm: khu nhận, thùng đã dán nhãn (bấm để bỏ → Void khi lưu), số thùng mới, và
- * đối chiếu đủ / thiếu / thừa theo số thùng luỹ kế (docs 03 §4.1 bước 2–3).
+ * Một dòng Đơn sản xuất trong form kiểm đếm: khu nhận, số thùng đã dán nhãn (mã thùng ở panel "Xem thùng"), số thùng
+ * mới, và đối chiếu đủ / thiếu / thừa theo số thùng luỹ kế (docs 03 §4.1 bước 2–3).
  */
 export function CountLineRow({
   index,
@@ -54,14 +57,20 @@ export function CountLineRow({
     <tr className="border-t border-(--table-line) align-middle">
       {/* SKU / lô không bẻ dòng: cột SKU đủ rộng, bảng cuộn ngang (có bóng mép) thay vì ép mã xuống 3 dòng */}
       <th scope="row" className="px-3 py-2 text-left font-normal whitespace-nowrap">
-        <div className={`text-ink-primary ${MONO}`}>{row.sku}</div>
-        <div className="text-ink-tertiary text-xs">{C.lot(lot)}</div>
+        <div className={CELL.sku}>{row.sku}</div>
+        <div className="text-ink-tertiary text-xs">
+          <CodeText>{C.lot(lot)}</CodeText>
+        </div>
       </th>
       <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
         <div className="text-ink-primary font-medium">
-          {C.receivedOfOrdered(row.receivedCartons, row.orderedCartons)}
+          {row.handedOver
+            ? H.total(formatNumber(row.expectedCartons))
+            : C.receivedOfOrdered(row.receivedCartons, row.expectedCartons)}
         </div>
-        <div className="text-ink-tertiary text-xs">{C.openCartons(row.maxCartons)}</div>
+        {!row.handedOver && (
+          <div className="text-ink-tertiary text-xs">{C.openCartons(row.maxCartons)}</div>
+        )}
       </td>
       <td className="w-44 px-3 py-2">
         <Controller
@@ -91,37 +100,9 @@ export function CountLineRow({
         <FieldError id={`${ids.location}-error`}>{locationError}</FieldError>
       </td>
       <td className="px-3 py-2">
-        {row.existing.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1">
-            {row.existing.map((carton, j) => (
-              <Controller
-                key={carton.lpn}
-                control={control}
-                name={`rows.${index}.existing.${j}.keep`}
-                render={({ field }) => (
-                  <button
-                    type="button"
-                    aria-pressed={field.value}
-                    aria-label={
-                      field.value ? C.removeCarton(carton.lpn) : C.restoreCarton(carton.lpn)
-                    }
-                    onClick={() => field.onChange(!field.value)}
-                    className={`border-border-default inline-flex items-center gap-1 rounded-[var(--r-sm)] border px-1.5 py-0.5 text-xs ${MONO} focus-visible:ring-brand/30 focus-visible:ring-2 focus-visible:outline-none ${
-                      field.value
-                        ? "bg-bg-surface text-ink-primary"
-                        : "bg-bg-muted text-ink-tertiary line-through"
-                    }`}
-                  >
-                    {carton.lpn}
-                    <X aria-hidden className="size-3" />
-                  </button>
-                )}
-              />
-            ))}
-          </div>
-        )}
-        {showNewCartons && (
-          <>
+        <div className="space-y-2">
+          {row.existing.length > 0 && <CountedCartonsCell index={index} row={row} />}
+          {showNewCartons && (
             <div className="flex items-center gap-2">
               <Input
                 type="number"
@@ -138,13 +119,8 @@ export function CountLineRow({
                 {C.newCartons}
               </label>
             </div>
-            {row.existing.length > 0 && (
-              <p className="text-ink-tertiary mt-1 text-xs">
-                {C.existingCartons(row.existing.length)}
-              </p>
-            )}
-          </>
-        )}
+          )}
+        </div>
         <FieldError id={`${ids.cartons}-error`}>{cartonsError}</FieldError>
       </td>
       <CountResultCell row={row} total={total} result={result} />

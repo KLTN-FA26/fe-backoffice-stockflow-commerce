@@ -60,7 +60,8 @@ export const cartonInvestigationDto = z.object({
 export const followUpItemDto = z.object({
   productionOrderId: z.string(),
   code: z.string(),
-  producer: z.string().nullish(),
+  /** Kho in lệnh này. */
+  warehouseCode: z.string().nullish(),
   status: z.string(),
   reason: tolerantEnum(FOLLOW_UP_REASONS),
   expectedCompletion: localDate.nullish(),

@@ -2,13 +2,13 @@
 
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
+import { PLATE_WORK_LABELS } from "@/constants/labels-plate-work";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { rowFillSpans } from "@/components/shared/ObjectPage";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MONO } from "../shared";
 import { batchCartonsText, cartonSizeText, inksText, volumeText, weightText } from "./facts-format";
 
 import type { ReactNode } from "react";
@@ -21,7 +21,11 @@ const LINK = "text-accent-text block font-medium hover:underline";
 function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateSet"]> }) {
   return (
     <>
-      {plateSet.plateCost == null ? null : formatMoney(plateSet.plateCost, "VND")}
+      {plateSet.plateCost == null ? (
+        <span className="text-warning-ink">{PLATE_WORK_LABELS.noPrice}</span>
+      ) : (
+        formatMoney(plateSet.plateCost, "VND")
+      )}
       <span className={SUB}>
         {I.plateReuse[plateSet.plateReuse] ?? plateSet.plateReuse}
         {plateSet.holder ? ` · ${plateSet.holder.name}` : ""}
@@ -33,7 +37,7 @@ function PlateFee({ plateSet }: { plateSet: NonNullable<CostingFactsLine["plateS
 
 /**
  * The facts of a line that have a value, in reading order (no empty fact). Short values flow in the grid's four columns -
- * none takes a row alone; only the producers' list (names and addresses) spans the row, last.
+ * none takes a row alone; only the warehouses' list (names and addresses) spans the row, last.
  */
 function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wide?: boolean }[] {
   const product = [line.productName, line.variantName].filter(Boolean).join(" · ");
@@ -47,7 +51,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
         {line.material && <span className={SUB}>{line.material}</span>}
       </>,
     );
-  add(I.method, line.printMethodName);
+  if (line.printMethodName) add(I.method, line.printMethodName);
   if (line.layout) add(I.layout, PRINT_LAYOUT_LABELS[line.layout] ?? line.layout);
   if (line.colourCount != null) add(I.colours, formatNumber(line.colourCount));
   if (line.plateCount != null) add(I.plates, formatNumber(line.plateCount));
@@ -57,7 +61,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
   add(I.cartons, formatNumber(line.cartons));
   add(I.units, formatNumber(line.totalUnits));
   if (line.carton) {
-    add(I.carton, <span className={MONO}>{cartonSizeText(line.carton)}</span>);
+    add(I.carton, cartonSizeText(line.carton));
     add(I.cartonVolume, volumeText(line.carton.volumeM3));
     if (line.carton.weightKg != null) add(I.cartonWeight, weightText(line.carton.weightKg));
   }
@@ -87,7 +91,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
 
 /**
  * One line of the request as the Accountant prices it: product, print (from the approved design), cartons, files, and
- * every active producer able to print its method with its address (HOP-DONG-API §4.1, owner 20/12: facts, none chosen).
+ * every active warehouse able to print it with its address (HOP-DONG-API §4.1, owner 20/12: facts, none chosen).
  */
 export function FactsLine({ line }: { line: CostingFactsLine }) {
   const facts = factsOf(line);
@@ -101,14 +105,14 @@ export function FactsLine({ line }: { line: CostingFactsLine }) {
             {fact.value}
           </Fact>
         ))}
-        <Fact label={I.producers(line.producers.length)} wide>
-          {line.producers.length === 0 ? (
-            <span className="text-danger">{I.noProducer}</span>
+        <Fact label={I.warehouses(line.warehouses.length)} wide>
+          {line.warehouses.length === 0 ? (
+            <span className="text-danger">{I.noWarehouse}</span>
           ) : (
-            line.producers.map((producer) => (
-              <span key={producer.id} className="block">
-                {producer.name}
-                {producer.address && <span className={SUB}>{producer.address}</span>}
+            line.warehouses.map((warehouse) => (
+              <span key={warehouse.id} className="block">
+                {warehouse.name}
+                {warehouse.address && <span className={SUB}>{warehouse.address}</span>}
               </span>
             ))
           )}

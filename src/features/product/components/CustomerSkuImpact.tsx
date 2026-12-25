@@ -43,9 +43,9 @@ export function CustomerSkuImpact({
     variantId ? `&csVariant=${encodeURIComponent(variantId)}` : ""
   }`;
   return (
-    <p className="text-warning text-xs font-medium">
+    <p className="text-warning-ink text-xs font-medium">
       {formatNumber(total)} SKU riêng của khách {consequence}{" "}
-      <Link href={href} className="text-accent-text font-normal underline">
+      <Link href={href} className="text-accent-text font-medium hover:underline">
         Xem danh sách
       </Link>
     </p>

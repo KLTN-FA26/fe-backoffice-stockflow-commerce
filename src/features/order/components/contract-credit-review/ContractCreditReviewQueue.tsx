@@ -13,6 +13,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { RefetchBar } from "@/components/shared/RefetchBar";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { useContractCreditReviews } from "../../queries";
 import { creditReviewReasonText } from "../../sales-contract-rules";
@@ -35,7 +36,7 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       header: "Hợp đồng",
       cell: (row) => (
         <div className="flex flex-col items-start">
-          <span className={`${MONO} text-ink-primary text-[0.8125rem]`}>{row.contractNumber}</span>
+          <span className={CELL.sku}>{row.contractNumber}</span>
           {/* Kế toán không có sales-orders:VIEW_PAGE → không dẫn tới trang đơn bị chặn */}
           {canOpenOrders ? (
             <Link
@@ -55,7 +56,7 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       header: "Khách hàng",
       cell: (row) => (
         <div className="flex flex-col items-start">
-          <span className="text-ink-primary text-[0.8125rem]">
+          <span className={`${CELL.name} line-clamp-2`}>
             {row.customer?.name ?? CUSTOMER_FALLBACK_LABEL}
           </span>
           {row.customer?.code && (
@@ -85,7 +86,7 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       header: "Phần trả sau giao",
       align: "right",
       cell: (row) => (
-        <span className={`${MONO} text-ink-primary tabular-nums`}>
+        <span className={CELL.number}>
           {row.afterDelivery == null ? "—" : money(row.afterDelivery)}
         </span>
       ),
@@ -93,7 +94,7 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
     {
       key: "submittedAt",
       header: "Gửi duyệt lúc",
-      cell: (row) => <span className="tabular-nums">{formatDateTime(row.submittedAt)}</span>,
+      cell: (row) => <span className={CELL.date}>{formatDateTime(row.submittedAt)}</span>,
     },
     {
       key: "actions",

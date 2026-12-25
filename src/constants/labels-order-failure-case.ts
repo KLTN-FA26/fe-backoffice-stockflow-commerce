@@ -44,7 +44,7 @@ export const FAILURE_CASE_LABELS = {
     loading: "Đang tải ca giao thất bại…",
     failed: "Không tải được ca giao thất bại của đơn.",
     none: "Đơn chưa có ca giao thất bại.",
-    shipment: (code: string) => `Shipment ${code}`,
+    shipment: (code: string) => `Lô giao ${code}`,
     batch: (seq: number) => `Đợt ${seq}`,
     legacy: "Ca theo luật cũ — chỉ xem",
   },
@@ -79,7 +79,7 @@ export const FAILURE_CASE_LABELS = {
   },
   faultGroupHints: {
     CUSTOMER:
-      "Khách vắng / từ chối dù đã hẹn, địa chỉ sai do khách, không có người nhận, từ chối cả shipment vì lý do ngoài tiêu chí.",
+      "Khách vắng / từ chối dù đã hẹn, địa chỉ sai do khách, không có người nhận, từ chối cả lô giao vì lý do ngoài tiêu chí.",
     SELLER:
       "Xe hỏng, tới trễ giờ đã hẹn, sai hàng, mất / hư trên đường — kể cả xe và tài xế của công ty.",
   },
@@ -91,15 +91,13 @@ export const FAILURE_CASE_LABELS = {
     TERMINATE: "Chấm dứt",
   },
   decisionHints: {
-    REDELIVER_SEPARATE:
-      "Shipment mới cùng đợt cho số thùng giao thất bại; đi lại release → lấy hàng → kiểm thùng → xếp xe → bàn giao.",
+    REDELIVER_SEPARATE: "Lập lô giao mới cho số thùng giao thất bại, đi lại từ bước xuất kho.",
     REDELIVER_WITH_NEXT_BATCH:
-      "Hàng giao lại vẫn là shipment của đợt cũ, release cùng lần release của đợt sau (cùng kho xuất, cùng địa chỉ).",
+      "Hàng giao lại đi cùng lần xuất kho của đợt sau, cùng kho xuất và cùng địa chỉ.",
     REDELIVER_NEW_ADDRESS: "Giao lại theo phụ lục đổi địa chỉ đã có hiệu lực.",
-    HOLD_FOR_CUSTOMER:
-      "Hàng giữ ở kho xuất cho đơn; đợt thanh toán gắn đợt giao đến hạn từ hôm nay. Khách hẹn lại thì ghi quyết định giao lại.",
+    HOLD_FOR_CUSTOMER: "Kho giữ hàng cho đơn, đợt thanh toán của đợt giao này đến hạn từ hôm nay.",
     TERMINATE:
-      "Đóng toàn bộ phần chưa giao của đơn như đóng phần còn lại; hàng hoàn thành tồn tự do của SKU riêng của khách.",
+      "Đóng toàn bộ phần chưa giao của đơn. Hàng hoàn về thành tồn tự do theo SKU của khách.",
   },
   decisionWith: (label: string, seq: number | null) =>
     seq === null ? label : `${label} (đợt ${seq})`,
@@ -111,14 +109,14 @@ export const FAILURE_CASE_LABELS = {
     open: "Ghi quyết định",
     title: (shipment: string) => `Ghi quyết định — ${shipment}`,
     description:
-      "Liên hệ khách trước, rồi ghi nhóm lỗi, căn cứ và một quyết định. Khách chỉ thấy cách giao lại và phí trên thẻ chat, không thấy ghi chú căn cứ.",
+      "Liên hệ khách trước khi ghi. Khách chỉ thấy cách giao lại và phí, không thấy ghi chú căn cứ.",
     faultGroup: "Nhóm lỗi",
     basisNote: "Ghi chú căn cứ",
     basisPlaceholder: "VD: Gọi khách 9h ngày 12/12, khách xác nhận vắng nhà dù đã hẹn",
     decision: "Quyết định",
     decisionPlaceholder: "Chọn quyết định",
     nextBatch: "Đợt giao kèm",
-    nextBatchPlaceholder: "Chọn đợt sau chưa release",
+    nextBatchPlaceholder: "Chọn đợt sau chưa xuất kho",
     nextBatchOption: (seq: number) => `Đợt ${seq}`,
     amendment: "Phụ lục đổi địa chỉ",
     amendmentPlaceholder: "Chọn phụ lục đã có hiệu lực",
@@ -149,20 +147,17 @@ export const FAILURE_CASE_LABELS = {
     /** HOP-DONG-API-L6 §D: quyết định có phí, Kế toán chưa nhập (`feePending`). */
     feePending: "Chờ Kế toán nhập phí",
     feeInstallment: "Xem khoản thu",
-    redeliveryShipment: (code: string) => `Shipment giao lại ${code}`,
+    redeliveryShipment: (code: string) => `Lô giao lại ${code}`,
     withdrawn: (when: string) => `Đã rút lúc ${when}`,
     withdrawnReason: "Lý do rút",
   },
   withdraw: {
     button: "Rút quyết định",
     title: "Rút quyết định",
-    description:
-      "Chỉ rút được trước khi kho release shipment giao lại. Ca về “Chờ Sale quyết định”.",
+    description: "Chỉ rút được trước khi kho xuất lô giao lại. Ca về “Chờ Sale quyết định”.",
     /** GT-44 (hợp đồng API P8 §L2): rút quyết định có phí → huỷ khoản phí giao lại của quyết định đó. */
-    feeCancelled: (fee: string) =>
-      `Phí giao lại ${fee} của quyết định này sẽ bị huỷ — khách không còn nợ khoản này.`,
-    feePaidBecomesPayable:
-      "Phần khách đã trả của khoản phí (nếu có) thành số tiền phải trả khách: Sale ghi khách chọn hoàn hoặc giữ làm khoản trừ, Kế toán hoàn như thường.",
+    feeCancelled: (fee: string) => `Phí giao lại ${fee} bị huỷ, khách không còn nợ khoản này.`,
+    feePaidBecomesPayable: "Khách đã trả phần nào thì phần đó thành tiền phải trả lại khách.",
     reason: "Lý do rút",
     reasonPlaceholder: "VD: Khách đổi ý, hẹn lại tuần sau",
     submit: "Rút quyết định",
@@ -195,5 +190,5 @@ export const FAILURE_CASE_ERROR_MESSAGES = {
   DELIVERY_FAILURE_NOTICE_TOO_EARLY:
     "Chưa quá hạn khách trả lời — chỉ chấm dứt theo thoả thuận với khách.",
   DELIVERY_FAILURE_ALREADY_RELEASED:
-    "Kho đã release shipment giao lại — không rút được quyết định nữa. Dữ liệu đã được tải lại.",
+    "Kho đã xuất lô giao lại — không rút được quyết định nữa. Dữ liệu đã được tải lại.",
 } as const;

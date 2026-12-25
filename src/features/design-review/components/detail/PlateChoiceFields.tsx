@@ -11,11 +11,15 @@ import {
   DESIGN_PLATE_REFUSAL_LABELS,
   DESIGN_PLATE_SET_STATUS_LABELS,
 } from "@/features/design-review/plate-labels";
-import { plateChoiceIssues, plateChoiceOptions } from "@/features/design-review/schemas-plate";
+import {
+  plateChoiceIssues,
+  plateChoiceOptions,
+  platePriceOf,
+} from "@/features/design-review/schemas-plate";
 
-import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { PlatePriceLine } from "@/components/backoffice/PlatePriceLine";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
-import { MoneyInput } from "@/components/shared/MoneyInput";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { TextField } from "@/components/shared/TextField";
 import { Button } from "@/components/ui/button";
@@ -32,7 +36,7 @@ export interface PlateOptionsState {
   refetch: () => unknown;
 }
 
-/** "Mã cũ X · Đang dùng · Nhà in Y · 1.200.000 ₫": the parent SKU's set the choices build on. */
+/** "Mã cũ X · Đang dùng · Xưởng Y · 1.200.000 ₫": the parent SKU's set the choices build on. */
 function parentLine(options: DesignPlateOptions): string | null {
   const parent = options.parent;
   if (!parent) return null;
@@ -51,8 +55,8 @@ function parentLine(options: DesignPlateOptions): string | null {
 
 /**
  * The plate choice of one design in an approval (KE-HOACH 3.11.4): the kinds the BE offers now (a kind refused for a
- * reason about the parent's set is shown disabled with that reason; one that does not apply is hidden), the cost when
- * the kind makes plates, and for PARTIAL how many are made again. Controlled; the rules are in `schemas-plate.ts`.
+ * reason about the parent's set is shown disabled with that reason; one that does not apply is hidden), what the plates
+ * made will cost by the price list, and for PARTIAL how many are made again. Controlled; the rules are in `schemas-plate.ts`.
  */
 export function PlateChoiceFields({
   query,
@@ -60,6 +64,7 @@ export function PlateChoiceFields({
   onChange,
   disabled,
   designName,
+  designPlates = null,
 }: {
   query: PlateOptionsState;
   fields: DesignPlateFields;
@@ -67,17 +72,18 @@ export function PlateChoiceFields({
   disabled?: boolean;
   /** In a round: the design the choice is for, read by screen readers with the group's name. */
   designName?: string;
+  /** The plates confirmed for the design (NEW, PER_RUN make them all); null = left to the BE. */
+  designPlates?: number | null;
 }) {
   const label = L.title;
   const id = useId();
   const labelId = `${id}-label`;
-  const costId = `${id}-cost`;
   const options = query.data;
 
   if (query.isError)
     return (
       <div className="flex flex-col gap-1.5">
-        <span className="text-ink-secondary text-xs font-medium">{label}</span>
+        <span className={FIELD_LABEL_CLASS}>{label}</span>
         <div className="flex items-center gap-2">
           <p role="alert" className="text-danger text-xs">
             {L.loadFailed} {designReviewErrorMessage(query.error)}
@@ -105,16 +111,13 @@ export function PlateChoiceFields({
   const refused = shown.filter((option) => !option.allowed);
   const issues = plateChoiceIssues(options, fields);
   const parent = parentLine(options);
-  const costed =
-    fields.kind != null && options.allowed.includes(fields.kind) && fields.kind !== "REUSE_PARENT";
-  // An empty cost is conveyed by the disabled approve button; a wrong one is said under the field.
-  const costError = fields.cost.trim() ? issues.cost : undefined;
+  const price = platePriceOf(options, fields, designPlates);
   const set = (patch: Partial<DesignPlateFields>) => onChange({ ...fields, ...patch });
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <Label id={labelId} className="text-ink-secondary text-xs font-medium">
+        <Label id={labelId} className={FIELD_LABEL_CLASS}>
           {label}
         </Label>
         <SegmentedControl<DesignPlateChoiceKind>
@@ -136,16 +139,8 @@ export function PlateChoiceFields({
         ))}
         {parent && <p className="text-ink-tertiary text-xs">{parent}</p>}
       </div>
-      {costed && (
+      {price && (
         <div className="grid grid-cols-2 gap-3">
-          <FormField id={costId} label={L.cost} required error={costError}>
-            <MoneyInput
-              {...fieldA11y(costId, costError)}
-              value={fields.cost}
-              onChange={(cost) => set({ cost })}
-              disabled={disabled}
-            />
-          </FormField>
           {fields.kind === "PARTIAL" && (
             <TextField
               label={L.partialCount}
@@ -158,6 +153,7 @@ export function PlateChoiceFields({
               onChange={(event) => set({ plateCount: event.target.value })}
             />
           )}
+          <PlatePriceLine price={price} />
         </div>
       )}
     </div>

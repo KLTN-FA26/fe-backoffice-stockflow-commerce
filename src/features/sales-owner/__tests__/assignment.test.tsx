@@ -328,7 +328,7 @@ describe("Cài đặt phân công, lô tạm, khách cần giao", () => {
     const user = userEvent.setup();
     await clickRowAction(
       user,
-      "Cài đặt phân công…",
+      "Cài đặt phân công",
       (await within(await board()).findByText("Sale An")).closest("tr") as HTMLElement,
     );
     const dialog = await screen.findByRole("dialog");
@@ -373,7 +373,7 @@ describe("Cài đặt phân công, lô tạm, khách cần giao", () => {
     const panel = await screen.findByRole("region", { name: "Lô chuyển tạm" });
     await within(panel).findByText("Sale Chi");
     const user = userEvent.setup();
-    await clickRowAction(user, "Trả lại cho Sale Chi…", panel);
+    await clickRowAction(user, "Trả lại cho Sale Chi", panel);
     await user.click(await screen.findByRole("button", { name: "Trả lại" }));
     expect(await screen.findByText("Đã chuyển 2 khách. Bỏ qua 1 khách.")).toBeInTheDocument();
     expect(screen.getByText(/chuyển tiếp cho người khác/)).toBeInTheDocument();
@@ -412,7 +412,7 @@ describe("Cài đặt phân công, lô tạm, khách cần giao", () => {
     const user = userEvent.setup();
     await clickRowAction(
       user,
-      "Giao người phụ trách…",
+      "Giao người phụ trách",
       (await within(panel).findByText("Công ty Cần Giao")).closest("tr") as HTMLElement,
     );
     const dialog = await screen.findByRole("dialog", { name: "Giao người phụ trách" });

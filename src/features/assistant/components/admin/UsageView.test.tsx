@@ -53,7 +53,9 @@ describe("UsageView (contract §5.2)", () => {
     });
     const table = screen.getByRole("table");
     expect(within(table).getByText("Hỏi trợ lý")).toBeInTheDocument();
-    expect(within(table).getByText("Nhân viên bán hàng + Quản lý bán hàng")).toBeInTheDocument();
+    expect(
+      within(table).getByText("Nhân viên kinh doanh + Quản lý kinh doanh"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Tổng 15 lượt trong khoảng đã chọn")).toBeInTheDocument();
   });
 

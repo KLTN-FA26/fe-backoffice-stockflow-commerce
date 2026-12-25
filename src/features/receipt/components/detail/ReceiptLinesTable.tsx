@@ -4,6 +4,7 @@ import { RECEIPT_CARTON_LABELS, UI_LABELS } from "@/constants";
 import { useRowHighlight } from "@/hooks/use-row-highlight";
 import { formatNumber } from "@/lib/format/number";
 import { putawayCartons } from "@/features/receipt/carton-selectors";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 
 import { LineCartonsCell } from "../cartons/LineCartonsCell";
@@ -15,21 +16,21 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 const PROGRESS = UI_LABELS.receipt.productionProgress;
 const COL = UI_LABELS.receipt.lineColumn;
 const FIELD = UI_LABELS.receipt.field;
-const MONO = "font-[family-name:var(--font-mono)] whitespace-nowrap";
-const NUM = "font-[family-name:var(--font-mono)] tabular-nums whitespace-nowrap";
+/** Số kèm chữ ("4/10 thùng"): phông chữ thường; mono chỉ cho mã và số đứng một mình. */
+const COUNT = "tabular-nums whitespace-nowrap";
 
 /** Chờ cất: số thùng trước (kho cất theo thùng), số cái nhạt bên dưới; dòng không có cỡ thùng chỉ hiện số cái. */
 function PutawayCell({ line }: { line: ReceiptLineDto }) {
   const pieces = FIELD.pieceCount(formatNumber(line.quantityForPutaway));
   const split = putawayCartons(line);
-  if (!split) return <span className={NUM}>{pieces}</span>;
+  if (!split) return <span className={COUNT}>{pieces}</span>;
   return (
     <span className="flex flex-col items-end">
-      <span className={`text-ink-primary font-medium ${NUM}`}>
+      <span className={`text-ink-primary font-medium ${COUNT}`}>
         {FIELD.cartonCount(formatNumber(split.cartons))}
         {split.loose > 0 && ` + ${FIELD.pieceCount(formatNumber(split.loose))}`}
       </span>
-      <span className={`text-ink-tertiary text-xs ${NUM}`}>{pieces}</span>
+      <span className={`text-ink-tertiary text-xs ${COUNT}`}>{pieces}</span>
     </span>
   );
 }
@@ -40,9 +41,9 @@ function PutawayCell({ line }: { line: ReceiptLineDto }) {
  */
 function ProductionProgress({ line }: { line: ReceiptLineDto }) {
   const p = line.production;
-  if (!p) return <span className="text-ink-tertiary">—</span>;
+  if (!p) return <EmptyCell />;
   return (
-    <div className={NUM}>
+    <div className={COUNT}>
       <div className="text-ink-primary">
         {PROGRESS.cartonsOfOrdered(p.receivedCartons, p.orderedCartons)}
       </div>
@@ -52,7 +53,8 @@ function ProductionProgress({ line }: { line: ReceiptLineDto }) {
   );
 }
 
-const dash = (value: string | null | undefined) => value ?? "—";
+const code = (value: string | null | undefined, className: string = CELL.ref) =>
+  value ? <span className={`${className} whitespace-nowrap`}>{value}</span> : <EmptyCell />;
 
 /**
  * Dòng nhận theo dữ liệu BE (`GoodsReceiptResponse.lines`): SKU, SL, thùng LPN, lô, khu nhận; phiếu theo Đơn sản
@@ -71,7 +73,7 @@ export function ReceiptLinesTable({
   // Cột Ghi chú chỉ hiện khi có dòng nào có ghi chú — cột trống toàn "—" chỉ làm bảng rộng thêm
   const hasNotes = receipt.lines.some((line) => !!line.note);
   const columns: ColumnDef<ReceiptLineDto>[] = [
-    { key: "sku", header: COL.sku, cell: (l) => <span className={MONO}>{dash(l.sku)}</span> },
+    { key: "sku", header: COL.sku, cell: (l) => code(l.sku, CELL.sku) },
     // Thùng là đơn vị kho làm việc → đứng trước; số cái chỉ để đối chiếu, chữ nhạt
     {
       key: "cartons",
@@ -82,13 +84,13 @@ export function ReceiptLinesTable({
       key: "quantity",
       header: COL.quantity,
       align: "right",
-      cell: (l) => <span className={`text-ink-tertiary ${NUM}`}>{formatNumber(l.quantity)}</span>,
+      cell: (l) => <span className={CELL.number}>{formatNumber(l.quantity)}</span>,
     },
-    { key: "lot", header: COL.lot, cell: (l) => <span className={MONO}>{dash(l.lotNumber)}</span> },
+    { key: "lot", header: COL.lot, cell: (l) => code(l.lotNumber) },
     {
       key: "location",
       header: COL.location,
-      cell: (l) => <span className={MONO}>{dash(l.locationCode)}</span>,
+      cell: (l) => code(l.locationCode),
     },
     {
       key: "production",

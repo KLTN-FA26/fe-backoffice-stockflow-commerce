@@ -1,5 +1,6 @@
 "use client";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,12 +35,10 @@ export function FormField({
 }) {
   return (
     <div>
-      <Label
-        id={`${id}-label`}
-        htmlFor={id}
-        className="text-ink-secondary mb-1 block text-xs font-medium"
-      >
-        {label} {required && <span className="text-danger">*</span>}
+      <Label id={`${id}-label`} htmlFor={id} className={`${FIELD_LABEL_CLASS} mb-1 block`}>
+        <span>
+          {label} {required && <span className="text-danger">*</span>}
+        </span>
       </Label>
       {children}
       {hint && !error && (

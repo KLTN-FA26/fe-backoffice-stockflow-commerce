@@ -5,8 +5,10 @@
  */
 
 import { PRODUCTION_ORDER_PERMISSIONS } from "@/constants";
+import { PRODUCTION_HANDOVER_PERMISSIONS } from "@/constants/permissions";
+import { isReceivableProductionOrder } from "@/lib/references/production-orders";
 
-import type { ProducerChannel, ProductionOrderStatus } from "@/constants";
+import type { ProductionOrderStatus } from "@/constants";
 import type { PermissionCode } from "@/lib/auth";
 import type { ProductionOrder } from "./types";
 
@@ -35,16 +37,13 @@ export const canTransition = (from: ProductionOrderStatus, to: ProductionOrderSt
 export const isTerminal = (status: ProductionOrderStatus): boolean =>
   PRODUCTION_ORDER_TRANSITIONS[status].length === 0;
 
-/** Từ khi đơn vị sản xuất nhận đơn tới khi nhập đủ: ngày dự kiến còn có nghĩa (docs 17 §4.3 bước 8–11). */
+/** Từ khi xưởng nhận đơn tới khi nhập đủ: ngày dự kiến còn có nghĩa (docs 17 §4.3 bước 8–11). */
 const EXPECTED_DATE_STATUSES: readonly ProductionOrderStatus[] = [
   "ACCEPTED",
   "SAMPLE_PENDING",
   "IN_PRODUCTION",
   "PARTIALLY_RECEIVED",
 ];
-
-/** Đã gửi và còn mở: gửi lại mail cho đơn vị sản xuất được (BE `ProductionOrderDispatch#resend`). */
-const RESENDABLE_STATUSES: readonly ProductionOrderStatus[] = ["SENT", ...EXPECTED_DATE_STATUSES];
 
 export interface ProductionOrderActor {
   can: (code: PermissionCode) => boolean;
@@ -56,9 +55,10 @@ export interface ProductionOrderActions {
   accept: boolean;
   changeExpected: boolean;
   startProduction: boolean;
+  /** Còn thùng phải làm và đơn nhận hàng được → bàn giao thùng đã in cho kho đếm. */
+  handOver: boolean;
   cancel: boolean;
   close: boolean;
-  resend: boolean;
   /** ACCEPTED nhưng cần duyệt mẫu → không có "Bắt đầu sản xuất"; khách duyệt mẫu mới chuyển (BR-24). */
   startBlockedBySample: boolean;
 }
@@ -69,22 +69,20 @@ export const NO_PRODUCTION_ORDER_ACTIONS: ProductionOrderActions = {
   accept: false,
   changeExpected: false,
   startProduction: false,
+  handOver: false,
   cancel: false,
   close: false,
-  resend: false,
   startBlockedBySample: false,
 };
 
-type Subject = Pick<ProductionOrder, "status" | "sampleApprovalRequired">;
+type Subject = Pick<ProductionOrder, "status" | "sampleApprovalRequired"> & {
+  lines: readonly Pick<ProductionOrder["lines"][number], "remainingCartons">[];
+};
 
-/**
- * Nút thao tác theo docs 17 §5.3. `channel` (từ `/dispatch`) chỉ cần cho "Gửi lại mail": kênh PDF thì Điều phối sản
- * xuất tự giao phiếu, không có mail để gửi lại.
- */
+/** Nút thao tác theo docs 17 §5.3. */
 export function productionOrderActions(
   order: Subject,
   actor: ProductionOrderActor,
-  channel?: ProducerChannel | null,
 ): ProductionOrderActions {
   const { status } = order;
   const update = actor.can(PRODUCTION_ORDER_PERMISSIONS.update);
@@ -99,10 +97,14 @@ export function productionOrderActions(
     changeExpected: update && EXPECTED_DATE_STATUSES.includes(status),
     // BR-24 (docs 17 §6): có cờ duyệt mẫu thì chỉ khách duyệt mẫu mới sang In Production
     startProduction: update && startable && !order.sampleApprovalRequired,
+    // Docs 17 §4.3 bước 11: cùng điều kiện nhận hàng với phiếu nhập (BE `lockReceivable`), không quá số còn phải làm
+    handOver:
+      actor.can(PRODUCTION_HANDOVER_PERMISSIONS.create) &&
+      isReceivableProductionOrder(order) &&
+      order.lines.some((line) => line.remainingCartons > 0),
     // BR-06 (docs 17 §6): huỷ chỉ trước khi in hàng loạt; đóng chỉ từ In Production / Partially Received
     cancel: update && canTransition(status, "CANCELLED"),
     close: update && canTransition(status, "CLOSED"),
-    resend: update && channel === "EMAIL" && RESENDABLE_STATUSES.includes(status),
     startBlockedBySample: update && startable && order.sampleApprovalRequired,
   };
 }

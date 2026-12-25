@@ -3,6 +3,7 @@ import { ExternalLink, FileSignature } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
+  ORDER_PERMISSIONS,
   SALES_CONTRACT_STATUS_LABELS,
   SALES_CONTRACT_STATUS_TONE_KEY,
 } from "@/constants";
@@ -10,6 +11,8 @@ import {
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import { CELL } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -32,40 +35,29 @@ export const CONTRACT_LIST_COLUMNS: ColumnDef<ContractListRow>[] = [
         {row.orderId ? (
           <Link
             href={ADMIN_ROUTES.orders.contract(row.orderId)}
-            className="text-accent-text font-mono hover:underline"
+            className={`${CELL.code} hover:underline`}
           >
-            {row.contractNumber ?? row.orderNumber ?? "Xem hợp đồng"}
+            {row.contractNumber ?? row.orderNumber ?? "Mở hợp đồng"}
           </Link>
         ) : (
           "—"
         )}
         <p className="text-ink-tertiary text-xs">
-          {row.orderNumber} {row.revision != null && `· Phiên bản ${row.revision}`}
+          {row.orderId && row.orderNumber && (
+            <PermittedLink
+              permission={ORDER_PERMISSIONS.viewPage}
+              href={ADMIN_ROUTES.orders.detail(row.orderId)}
+              className="text-accent-text font-mono hover:underline"
+              plainClassName="font-mono"
+            >
+              {row.orderNumber}
+            </PermittedLink>
+          )}
+          {row.revision != null && ` · Phiên bản ${row.revision}`}
         </p>
       </div>
     ),
   },
-  {
-    key: "customerName",
-    header: "Khách hàng / Sale phụ trách",
-    cell: (row) => (
-      <div>
-        {row.customerName ?? "—"}
-        <p className="text-ink-tertiary text-xs">{row.salesOwnerName}</p>
-      </div>
-    ),
-  },
-  {
-    key: "totalAmount",
-    header: "Giá trị",
-    align: "right",
-    cell: (row) => (
-      <span className="font-mono tabular-nums">
-        {row.totalAmount != null ? formatMoney(row.totalAmount, "VND") : "—"}
-      </span>
-    ),
-  },
-  { key: "signBy", header: "Hạn ký", cell: (row) => (row.signBy ? formatDate(row.signBy) : "—") },
   {
     key: "status",
     header: "Trạng thái",
@@ -84,18 +76,43 @@ export const CONTRACT_LIST_COLUMNS: ColumnDef<ContractListRow>[] = [
       </div>
     ),
   },
+  {
+    key: "customerName",
+    header: "Khách hàng / Sale phụ trách",
+    cell: (row) => (
+      <div>
+        <span className={CELL.name}>{row.customerName ?? "—"}</span>
+        <p className="text-ink-tertiary text-xs">{row.salesOwnerName}</p>
+      </div>
+    ),
+  },
+  {
+    key: "totalAmount",
+    header: "Giá trị",
+    align: "right",
+    cell: (row) => (
+      <span className={CELL.number}>
+        {row.totalAmount != null ? formatMoney(row.totalAmount, "VND") : "—"}
+      </span>
+    ),
+  },
+  {
+    key: "signBy",
+    header: "Hạn ký",
+    cell: (row) => <span className={CELL.date}>{row.signBy ? formatDate(row.signBy) : "—"}</span>,
+  },
   // Một nút "⋯" (backoffice-erp-ui A6) — ký / duyệt điều khoản làm ở tab Hợp đồng của đơn
   rowActionsColumn<ContractListRow>((row) => ({
     label: `Thao tác — ${row.contractNumber ?? row.orderNumber ?? "hợp đồng"}`,
     actions: row.orderId
       ? [
           {
-            label: "Xem hợp đồng",
+            label: "Mở hợp đồng",
             icon: FileSignature,
             href: ADMIN_ROUTES.orders.contract(row.orderId),
           },
           {
-            label: "Mở đơn hàng",
+            label: "Mở đơn",
             icon: ExternalLink,
             href: ADMIN_ROUTES.orders.detail(row.orderId),
           },

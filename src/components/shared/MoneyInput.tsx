@@ -96,7 +96,7 @@ interface MoneyInputProps {
   placeholder?: string;
   /** Visible unit after the number; screen readers get it through the field's label. */
   suffix?: string;
-  /** Show the amount in words-ish ("= 1,5 tr ₫") under the field, to catch a zero too many or too few. */
+  /** Show the amount in words-ish ("= 1,5 triệu") under the field, to catch a zero too many or too few. */
   echo?: boolean;
   className?: string;
   "aria-label"?: string;

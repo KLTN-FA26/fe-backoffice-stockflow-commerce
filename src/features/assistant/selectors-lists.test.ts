@@ -26,7 +26,7 @@ const NO_COLLECTION_FILTER: CollectionFilters = {
 const NO_FOLLOW_UP_FILTER: FollowUpFilters = {
   q: "",
   code: "",
-  producer: "",
+  warehouse: "",
   affects: "",
   reason: [],
 };
@@ -95,7 +95,7 @@ describe("filterFollowUps — lọc phía FE (contract §3.3)", () => {
     ...first(followUps),
     productionOrderId: "po-2",
     code: "PO-PRD-20261120-0009",
-    producer: "Xưởng In Hoà Bình",
+    warehouseCode: "HAN",
     reason: "DUE_SOON" as const,
     affects: [],
   };
@@ -108,14 +108,14 @@ describe("filterFollowUps — lọc phía FE (contract §3.3)", () => {
     expect(hasFollowUpFilters(NO_FOLLOW_UP_FILTER)).toBe(false);
   });
 
-  it("tìm chính quét mã lệnh, nhà sản xuất, đơn và khách bị ảnh hưởng", () => {
-    expect(codes({ q: "hoa binh" })).toEqual(["PO-PRD-20261120-0009"]);
+  it("tìm chính quét mã lệnh, kho in, đơn và khách bị ảnh hưởng", () => {
+    expect(codes({ q: "han" })).toEqual(["PO-PRD-20261120-0009"]);
     expect(codes({ q: "SO-20261117" })).toEqual(["PO-PRD-20261115-0003"]);
     expect(codes({ q: "minh phát" })).toEqual(["PO-PRD-20261115-0003"]);
   });
 
-  it("lọc cột: nhà sản xuất null không khớp; đơn bị ảnh hưởng rỗng không khớp", () => {
-    expect(codes({ producer: "xưởng" })).toEqual(["PO-PRD-20261120-0009"]);
+  it("lọc cột: kho in; đơn bị ảnh hưởng rỗng không khớp", () => {
+    expect(codes({ warehouse: "han" })).toEqual(["PO-PRD-20261120-0009"]);
     expect(codes({ affects: "0123" })).toEqual(["PO-PRD-20261115-0003"]);
     expect(codes({ code: "0009" })).toEqual(["PO-PRD-20261120-0009"]);
   });

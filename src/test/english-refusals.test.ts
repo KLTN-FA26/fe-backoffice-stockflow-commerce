@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { costEntryFieldErrors, costErrorMessage } from "@/features/cost-sheet/errors";
 import { customerHistoryErrorMessage } from "@/features/customer-history/errors";
 import { marginErrorMessage } from "@/features/margin-policy/errors";
+import { platePriceErrorMessage } from "@/features/plate-price/errors";
 import { plateSetFieldErrors } from "@/features/plate-set/errors";
 import { productionOrderErrorMessage } from "@/features/production-order/errors";
 import { quoteErrorMessage } from "@/features/quote/errors";
@@ -50,6 +51,19 @@ describe("English refusals of the quote round never reach the screen", () => {
       expect(english(marginErrorMessage(new ApiError(409, code, `Type ${UUID} is unknown`)))).toBe(
         false,
       );
+  });
+
+  it("the plate price list's own refusals", () => {
+    for (const code of [
+      "PLATE_PRICE_INVALID",
+      "PLATE_PRICE_NOT_FOUND",
+      "PRINT_METHOD_NOT_FOUND",
+      "PRINT_PRODUCT_TYPE_NOT_FOUND",
+      "OPTIMISTIC_LOCK",
+    ])
+      expect(
+        english(platePriceErrorMessage(new ApiError(409, code, `Price ${UUID} is unknown`))),
+      ).toBe(false);
   });
 
   it("plate set field messages without a sentence of their own fall back to Vietnamese", () => {

@@ -34,6 +34,9 @@ import { registerProgressMockRoutes } from "./mock-routes-progress";
 // slot P9 import
 import { registerPricingRequestMockRoutes } from "./mock-routes-pricing-requests";
 
+// slot P10 import
+import { registerPlatePriceMockRoutes } from "./mock-routes-plate-prices";
+
 export function registerQuoteRoundMockRoutes(): void {
   // slot P1 call
   registerQuoteFormMockRoutes();
@@ -53,4 +56,6 @@ export function registerQuoteRoundMockRoutes(): void {
   registerProgressMockRoutes();
   // slot P9 call
   registerPricingRequestMockRoutes();
+  // slot P10 call
+  registerPlatePriceMockRoutes();
 }

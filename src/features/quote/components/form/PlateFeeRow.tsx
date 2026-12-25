@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/format/money";
 import { fieldA11y } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { CELL } from "@/components/shared/column-helpers";
 import { Input } from "@/components/ui/input";
 
 import { FEE_BOX, FEE_HINT, FEE_NUM, FEE_TD } from "./fee-cell-classes";
@@ -119,7 +120,7 @@ export function PlateFeeRow({
         )}
         {check && <PlateFeeFacts check={check} />}
       </td>
-      <td className={`${FEE_TD} text-ink-primary text-right whitespace-nowrap ${FEE_NUM}`}>
+      <td className={`${FEE_TD} text-right whitespace-nowrap ${CELL.number}`}>
         <span className={`${FEE_BOX} justify-end`}>
           {typed !== null ? formatMoney(typed, "VND") : "—"}
         </span>

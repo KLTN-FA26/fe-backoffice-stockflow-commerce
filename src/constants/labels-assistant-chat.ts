@@ -79,7 +79,7 @@ export const ASSISTANT_TOOL_LABELS: Readonly<Record<string, string>> = {
   findOrder: "đơn hàng",
   findOrders: "danh sách đơn hàng",
   findPendingAdjustments: "phiếu điều chỉnh chờ duyệt",
-  findProductionOrders: "lệnh sản xuất",
+  findProductionOrders: "đơn sản xuất",
   findShipments: "vận đơn",
   // BE `GetCustomerPriceTool` (B2.4): no customer price any more — the standard price behind the SKU, a reference only
   getCustomerPrice: "giá tham khảo của SKU",
@@ -107,7 +107,7 @@ export const ASSISTANT_SECTION_LABELS: Readonly<Record<string, string>> = {
   overdueInstallments: "Đợt thanh toán quá hạn",
   creditReviewsPending: "Hồ sơ tín dụng chờ duyệt",
   quotesAwaitingPriceApproval: "Báo giá chờ duyệt giá",
-  productionOrdersLate: "Lệnh sản xuất trễ",
+  productionOrdersLate: "Đơn sản xuất trễ",
   einvoicesToIssue: "Hoá đơn điện tử cần phát hành",
 };
 
@@ -125,8 +125,7 @@ export const ASSISTANT_COLUMN_LABELS: Readonly<Record<string, string>> = {
   "hold.note": "Ghi chú giữ",
   "hold.statusBeforeHold": "Trạng thái trước khi giữ",
   receiptNumber: "Số phiếu nhận",
-  productionOrderCode: "Mã lệnh sản xuất",
-  producerName: "Nhà sản xuất",
+  productionOrderCode: "Mã đơn sản xuất",
   warehouseCode: "Kho",
   receivedAt: "Ngày nhận",
   confirmedAt: "Ngày xác nhận",
@@ -139,8 +138,8 @@ export const ASSISTANT_COLUMN_LABELS: Readonly<Record<string, string>> = {
   locationCode: "Vị trí",
   quantity: "Số lượng",
   unit: "Đơn vị",
-  packingUnit: "Quy cách",
-  unitsPerPacking: "Số đơn vị / quy cách",
+  packingUnit: "Đơn vị đóng gói",
+  unitsPerPacking: "Số cái / đơn vị đóng gói",
   customerName: "Khách hàng",
   lpn: "Mã thùng",
   expiresAt: "Hạn dùng",

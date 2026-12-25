@@ -8,6 +8,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { HiddenDuringCountBadge } from "@/components/shared/HiddenDuringCountBadge";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { LOT_TRACE_LABELS } from "../labels";
 import { holdStatusText, unitsText } from "../selectors";
@@ -16,8 +17,7 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { LotBalance, LotHold, LotOrderLeg } from "../types";
 
 const D = LOT_TRACE_LABELS.detail;
-const NUM = "tabular-nums whitespace-nowrap";
-const LINK = "text-accent-text font-mono hover:underline";
+const LINK = `${CELL.code} hover:underline`;
 
 /** Số đơn: link khi người xem mở được trang đơn (UI-only — trang đơn và BE kiểm lại). */
 export function OrderLink({
@@ -28,13 +28,13 @@ export function OrderLink({
   orderNumber?: string | null;
 }) {
   const label = orderNumber ?? orderId?.slice(0, 8) ?? "—";
-  if (!orderId) return <span className="font-mono">{label}</span>;
+  if (!orderId) return <span className={CELL.sku}>{label}</span>;
   return (
     <PermittedLink
       permission={ORDER_PERMISSIONS.viewPage}
       href={ADMIN_ROUTES.orders.detail(orderId)}
       className={LINK}
-      plainClassName="font-mono"
+      plainClassName={CELL.sku}
     >
       {label}
     </PermittedLink>
@@ -46,7 +46,7 @@ function balanceQuantity(b: LotBalance, value: number | null | undefined) {
   return b.hiddenDuringCount ? (
     <HiddenDuringCountBadge />
   ) : (
-    <span className={NUM}>{unitsText(value)}</span>
+    <span className={`${CELL.name} tabular-nums`}>{unitsText(value)}</span>
   );
 }
 
@@ -55,7 +55,7 @@ const BALANCE_COLUMNS: ColumnDef<LotBalance>[] = [
   {
     key: "location",
     header: D.location,
-    cell: (b) => <span className="font-mono">{b.locationCode}</span>,
+    cell: (b) => <span className={CELL.sku}>{b.locationCode}</span>,
   },
   {
     key: "status",
@@ -79,22 +79,22 @@ const BALANCE_COLUMNS: ColumnDef<LotBalance>[] = [
 /** BE `Hold` — mọi lần giữ trên thùng của lô; trạng thái nói rõ còn giữ hay đã xong (không lẫn với "đang giữ"). */
 const HOLD_COLUMNS: ColumnDef<LotHold>[] = [
   { key: "order", header: D.order, cell: (h) => <OrderLink {...h} /> },
+  { key: "status", header: D.holdStatus, cell: (h) => holdStatusText(h.status) },
   {
     key: "location",
     header: D.location,
-    cell: (h) => <span className="font-mono">{h.locationCode}</span>,
+    cell: (h) => <span className={CELL.ref}>{h.locationCode}</span>,
   },
   {
     key: "quantity",
     header: D.quantity,
     align: "right",
-    cell: (h) => <span className={NUM}>{unitsText(h.quantity)}</span>,
+    cell: (h) => <span className={`${CELL.name} tabular-nums`}>{unitsText(h.quantity)}</span>,
   },
-  { key: "status", header: D.holdStatus, cell: (h) => holdStatusText(h.status) },
   {
     key: "reservedAt",
     header: D.reservedAt,
-    cell: (h) => <span className={NUM}>{formatDateTime(h.reservedAt)}</span>,
+    cell: (h) => <span className={CELL.date}>{formatDateTime(h.reservedAt)}</span>,
   },
 ];
 
@@ -105,18 +105,18 @@ const ORDER_COLUMNS: ColumnDef<LotOrderLeg>[] = [
     key: "picked",
     header: D.picked,
     align: "right",
-    cell: (o) => <span className={NUM}>{unitsText(o.picked)}</span>,
+    cell: (o) => <span className={`${CELL.name} tabular-nums`}>{unitsText(o.picked)}</span>,
   },
   {
     key: "putBack",
     header: D.putBack,
     align: "right",
-    cell: (o) => <span className={NUM}>{unitsText(o.putBack)}</span>,
+    cell: (o) => <span className={`${CELL.name} tabular-nums`}>{unitsText(o.putBack)}</span>,
   },
   {
     key: "lastAt",
     header: D.lastAt,
-    cell: (o) => <span className={NUM}>{formatDateTime(o.lastAt)}</span>,
+    cell: (o) => <span className={CELL.date}>{formatDateTime(o.lastAt)}</span>,
   },
 ];
 

@@ -6,9 +6,8 @@ import { PRODUCTION_PLATE_LABELS as P } from "@/constants/labels-plate-set";
 import { PLATE_ACTION_LABELS } from "@/constants/labels-quote-costing";
 import { PLATE_ACTIONS, PLATE_FEE_STATE_TONES } from "@/constants/quote-costing";
 
-import { FORM_INPUT_CLASS, FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import { fieldA11y } from "@/components/shared/FormField";
-import { MoneyInput } from "@/components/shared/MoneyInput";
 import { StatusTag } from "@/components/shared/StatusTag";
 import {
   Select,
@@ -29,28 +28,26 @@ import type {
 const isPlateAction = (value: string) => PLATE_ACTIONS.find((action) => action === value);
 
 /**
- * Ô "Khuôn" của dòng trong form sửa nháp: chip khuôn, và khi khuôn đang dùng ở nhà in khác (cùng đơn vị đã đọc) thì
- * chọn chuyển khuôn sang hay làm khuôn mới tại đây kèm chi phí (công ty chịu — BE REMAKE_PRODUCER).
+ * Ô "Khuôn" của dòng trong form sửa nháp: chip khuôn, và khi khuôn đang dùng ở xưởng khác (cùng xưởng đã đọc) thì
+ * chọn chuyển khuôn sang hay làm khuôn mới tại đây (công ty chịu — BE REMAKE_PRODUCER; tiền BE lấy từ bảng giá khuôn).
  */
 export function EditPlateCell({
   form,
   index,
   line,
-  originalProducerId,
+  originalWorkshopId,
 }: {
   form: UseFormReturn<ProductionOrderEditValues>;
   index: number;
   line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers" | "sku"> | undefined;
-  originalProducerId: string;
+  originalWorkshopId: string;
 }) {
-  const producerId = useWatch({ control: form.control, name: "producerId" });
+  const workshopId = useWatch({ control: form.control, name: "workshopId" });
   const offered = useWatch({ control: form.control, name: `lines.${index}.plateOffered` });
   const action = useWatch({ control: form.control, name: `lines.${index}.plateAction` });
-  const costError = form.formState.errors.lines?.[index]?.plateCost?.message;
   const actionId = `edit-line-${index}-plate-action`;
-  const costId = `edit-line-${index}-plate-cost`;
   if (!line) return null;
-  const choosing = offered && producerId === originalProducerId;
+  const choosing = offered && workshopId === originalWorkshopId;
   return (
     <div className="flex flex-col gap-1.5">
       <LinePlateChip line={line} />
@@ -63,10 +60,7 @@ export function EditPlateCell({
               value={field.value}
               onValueChange={(next) => {
                 const picked = isPlateAction(next);
-                if (!picked) return;
-                field.onChange(picked);
-                if (picked === "TRANSFER")
-                  form.setValue(`lines.${index}.plateCost`, "", { shouldValidate: true });
+                if (picked) field.onChange(picked);
               }}
             >
               <SelectTrigger
@@ -88,33 +82,9 @@ export function EditPlateCell({
         />
       )}
       {choosing && action === "NEW_AT_PRODUCER" && (
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor={costId} className="text-muted-foreground text-xs">
-            {P.costCaption}
-          </label>
-          <StatusTag tone={PLATE_FEE_STATE_TONES.BORNE}>{P.companyBorne}</StatusTag>
-        </div>
-      )}
-      {choosing && action === "NEW_AT_PRODUCER" && (
-        <Controller
-          control={form.control}
-          name={`lines.${index}.plateCost`}
-          render={({ field }) => (
-            <MoneyInput
-              {...fieldA11y(costId, costError)}
-              aria-label={`${P.newCost} ${line.sku}`}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              className={FORM_INPUT_CLASS}
-            />
-          )}
-        />
-      )}
-      {choosing && action === "NEW_AT_PRODUCER" && costError && (
-        <p id={`${costId}-error`} role="alert" className="text-danger text-xs">
-          {costError}
-        </p>
+        <StatusTag tone={PLATE_FEE_STATE_TONES.BORNE} className="self-start">
+          {P.companyBorne}
+        </StatusTag>
       )}
     </div>
   );

@@ -21,7 +21,7 @@ import { PricingRequestFacts } from "../detail/PricingRequestFacts";
 import { PricingRequestLines } from "../detail/PricingRequestLines";
 import { PricingRequestStatusTag } from "../PricingRequestTags";
 import { FeasibilityForm } from "./FeasibilityForm";
-import { FeasibilityProducers } from "./FeasibilityProducers";
+import { FeasibilityWarehouses } from "./FeasibilityWarehouses";
 
 function FeasibilityContent({ id }: { id: string }) {
   const can = usePermissionChecker();
@@ -59,15 +59,15 @@ function FeasibilityContent({ id }: { id: string }) {
       <PricingRequestFacts request={request} />
       <PricingRequestLines request={request} />
       <PricingRequestBatches request={request} />
-      {facts.data && <FeasibilityProducers lines={facts.data.lines} />}
+      {facts.data && <FeasibilityWarehouses lines={facts.data.lines} />}
       {confirming && <FeasibilityForm request={request} />}
     </div>
   );
 }
 
 /**
- * "Xác nhận đáp ứng" của Điều phối SX (HOP-DONG-API §3, chốt 20/12): đọc dòng hàng, đợt và ngày giao, xem xưởng nào in
- * được, rồi "Đáp ứng được" (ghi chú tùy chọn) hoặc "Trả lại Sale". Không chọn xưởng, không chọn kho.
+ * "Xác nhận đáp ứng" của Điều phối SX (HOP-DONG-API §3, chốt 20/12): đọc dòng hàng, đợt và ngày giao, xem kho nào in
+ * được, rồi "Đáp ứng được" (ghi chú tùy chọn) hoặc "Trả lại Sale". Không chọn kho, không chọn xưởng.
  */
 export function FeasibilityPage({ id }: { id: string }) {
   return (

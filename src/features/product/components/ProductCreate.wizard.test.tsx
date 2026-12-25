@@ -2,11 +2,11 @@
  * Wizard tạo / sửa sản phẩm: chặn qua bước khi còn lỗi, bản sửa không có bước trục, lỗi BE theo ô
  * đưa về đúng bước, bước rà soát tóm tắt đúng. Form + hook thật, chỉ giả `api`.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PRODUCT_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, PRODUCT_PERMISSIONS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { goToLastStep, installApi, pickOption, renderApp } from "../product-test-utils";
@@ -83,12 +83,12 @@ describe("ProductCreate — wizard nhiều bước", { timeout: 15_000 }, () => 
     expect(stepButton(/Thông tin chung/)).toHaveAttribute("aria-current", "step");
     // Không nhảy cóc: bước sau bị khoá tới khi bước trước hợp lệ
     expect(stepButton(/Mô tả/)).toBeDisabled();
-    expect(stepButton(/Trục biến thể/)).toBeDisabled();
+    expect(stepButton(/Trục quy cách/)).toBeDisabled();
     expect(stepButton(/Rà soát & tạo/)).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Tạo bản nháp" })).toBeNull();
   });
 
-  it("tạo: bước rà soát tóm tắt thông tin đã nhập và báo một biến thể mặc định", async () => {
+  it("tạo: bước rà soát tóm tắt thông tin đã nhập và báo một quy cách mặc định", async () => {
     setup(PRODUCT_PERMISSIONS.create);
     const user = userEvent.setup();
     renderApp(<ProductCreate />);
@@ -100,7 +100,7 @@ describe("ProductCreate — wizard nhiều bước", { timeout: 15_000 }, () => 
     expect(screen.getByText("TOTE", { selector: "dd" })).toBeInTheDocument();
     expect(screen.getByText("Thương hiệu A", { selector: "dd" })).toBeInTheDocument();
     expect(screen.queryByText("Danh mục", { selector: "dt" })).toBeNull();
-    expect(screen.getByText(/1 biến thể mặc định/)).toBeInTheDocument();
+    expect(screen.getByText(/1 quy cách mặc định/)).toBeInTheDocument();
   });
 
   it("tạo: BE báo mã đã tồn tại → quay về bước Thông tin chung, lỗi nằm ở ô mã", async () => {
@@ -120,13 +120,30 @@ describe("ProductCreate — wizard nhiều bước", { timeout: 15_000 }, () => 
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  it("Huỷ: chưa nhập gì thì về danh sách ngay, đã nhập thì hỏi trước khi bỏ", async () => {
+    setup(PRODUCT_PERMISSIONS.create);
+    const user = userEvent.setup();
+    renderApp(<ProductCreate />);
+
+    await user.click(await screen.findByRole("button", { name: "Huỷ" }));
+    expect(pushMock).toHaveBeenLastCalledWith(ADMIN_ROUTES.products.list);
+
+    pushMock.mockClear();
+    await user.type(await screen.findByLabelText(/Mã sản phẩm/), "tote");
+    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    const confirm = within(await screen.findByRole("dialog"));
+    expect(pushMock).not.toHaveBeenCalled();
+    await user.click(confirm.getByRole("button", { name: "Bỏ thay đổi" }));
+    expect(pushMock).toHaveBeenLastCalledWith(ADMIN_ROUTES.products.list);
+  });
+
   it("sửa: ba bước, không có bước trục, đi thẳng tới Rà soát & lưu", async () => {
     setup(PRODUCT_PERMISSIONS.update);
     const user = userEvent.setup();
     renderApp(<ProductCreate productId={PRODUCT} />);
     await screen.findByDisplayValue("Túi tote");
 
-    expect(screen.queryByRole("button", { name: /Trục biến thể/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Trục quy cách/ })).toBeNull();
     await user.click(stepButton(/Rà soát & lưu/));
 
     expect(screen.getByRole("heading", { name: "Rà soát trước khi lưu" })).toBeInTheDocument();

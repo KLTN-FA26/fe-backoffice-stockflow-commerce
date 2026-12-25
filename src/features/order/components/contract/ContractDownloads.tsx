@@ -6,11 +6,13 @@ import { FileDown, LoaderCircle } from "lucide-react";
 import { SALES_CONTRACT_SIGNED_STATUSES } from "@/constants";
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
-import { openBlob, openLink } from "@/lib/files/open-blob";
+import { openLink } from "@/lib/files/open-blob";
 import { DocumentDownloadButton } from "@/components/backoffice/DocumentDownloadButton";
 import { Button } from "@/components/ui/button";
 
-import { getContractLink, getContractPreview } from "../../sales-contract-api";
+import { getContractLink } from "../../sales-contract-api";
+
+import { openContractPreview } from "./contract-preview";
 
 import type { SalesContract } from "../../sales-contract-schemas";
 
@@ -62,14 +64,7 @@ export function ContractDownloads({
           variant="outline"
           disabled={busy !== null}
           aria-busy={busy === "preview" || undefined}
-          onClick={() =>
-            void run("preview", async () =>
-              openBlob(
-                await getContractPreview(contract.orderId),
-                `${contract.contractNumber}.pdf`,
-              ),
-            )
-          }
+          onClick={() => void run("preview", () => openContractPreview(contract))}
         >
           {icon("preview")} {CONTRACT_DRAFTING_LABELS.preview}
         </Button>

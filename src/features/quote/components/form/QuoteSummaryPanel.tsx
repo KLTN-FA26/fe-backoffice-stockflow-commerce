@@ -180,7 +180,7 @@ function PriceCheckCard({
 
 /**
  * The saved draft's plate fees that cannot be decided (the live check of the form measures breaks only), for the SKUs the
- * form still has: a retired set with no remake cost is said as such, never as a line without a cost.
+ * form still has: a retired set nobody decided to make again is said as such, never as a line without a cost.
  */
 function formPlates(quote: Quote | undefined, rows: readonly LineVerdictRow[]) {
   const skus = new Set(rows.map((row) => row.sku.trim().toUpperCase()));

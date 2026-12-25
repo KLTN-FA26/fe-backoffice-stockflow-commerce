@@ -3,6 +3,7 @@
 import { useId } from "react";
 
 import { SHORTFALL_LABELS } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 import { shortfallChoiceLabel } from "../../shortfall-card-lifecycle";
 
@@ -36,7 +37,7 @@ export function ShortfallChoiceField({
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? errorId : undefined}
     >
-      <legend className="text-ink-secondary mb-1 text-xs font-medium">
+      <legend className={`${FIELD_LABEL_CLASS} mb-1`}>
         {L.execute.choiceLegend} <span className="text-danger">*</span>
       </legend>
       {options.map((option) => (

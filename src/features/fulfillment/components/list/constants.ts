@@ -16,21 +16,21 @@ export const COLUMN_LABELS: Record<string, string> = {
   [C.ORDER]: FIELD.order,
   [C.ASSIGNEE]: FIELD.assignee,
   [C.PICK_STATUS]: FIELD.pick,
-  [C.PACK_STATUS]: FIELD.pack,
+  [C.PACK_STATUS]: UI_LABELS.cartonCheck.navTitle,
   [C.ASSIGNED_AT]: FIELD.assignedAt,
   [C.STARTED_AT]: "Bắt đầu lấy",
   [C.PICKED_AT]: "Lấy xong",
-  [C.PACKED_AT]: FIELD.packedAt,
+  [C.PACKED_AT]: UI_LABELS.cartonCheck.checkedAt,
   [C.ACTIONS]: UI_LABELS.fulfillment.filter.actions,
 };
 
 /** Mọi cột có thể bật ở cả hai màn; mặc định mỗi màn bật nhóm cột của công đoạn mình. */
 export const ALL_COLUMNS: string[] = [
   C.TASK,
-  C.ORDER,
-  C.ASSIGNEE,
   C.PICK_STATUS,
   C.PACK_STATUS,
+  C.ORDER,
+  C.ASSIGNEE,
   C.ASSIGNED_AT,
   C.STARTED_AT,
   C.PICKED_AT,
@@ -46,13 +46,13 @@ export const DATA_COLUMNS: string[] = ALL_COLUMNS.filter((c) => c !== C.ACTIONS)
 
 const DEFAULT_COLUMNS: Record<FulfillmentScope, string[]> = {
   // Ba cột ngày giờ cùng một giờ gán lặp nhau trên mọi dòng — mặc định chỉ "Ngày gán", hai cột kia bật khi cần
-  picking: [C.TASK, C.ORDER, C.ASSIGNEE, C.PICK_STATUS, C.PACK_STATUS, C.ASSIGNED_AT, C.ACTIONS],
+  picking: [C.TASK, C.PICK_STATUS, C.PACK_STATUS, C.ORDER, C.ASSIGNEE, C.ASSIGNED_AT, C.ACTIONS],
   packing: [
     C.TASK,
-    C.ORDER,
-    C.ASSIGNEE,
     C.PICK_STATUS,
     C.PACK_STATUS,
+    C.ORDER,
+    C.ASSIGNEE,
     C.PICKED_AT,
     C.PACKED_AT,
     C.ACTIONS,

@@ -19,9 +19,9 @@ import {
   CUSTOMER_ID,
   DESIGN_ID,
   fillCustomerSku,
-  fillPlateCost,
   PENDING_DESIGN,
   plateOptionsRoute,
+  platesShown,
   skuCheckRoute,
 } from "./fixtures";
 
@@ -73,7 +73,7 @@ describe("approvePrintIssues — gương DesignSnapshotPrint.confirmed", () => {
 
   it("vượt giới hạn dưới chính sách Chặn → không duyệt được", () => {
     expect(approvePrintIssues(PRINT, fields({ colourCount: "4" })).colourCount).toMatch(
-      /4 màu, cách in cho tối đa 3/,
+      /4 màu, cách in chỉ cho tối đa 3/,
     );
   });
 
@@ -131,7 +131,7 @@ describe("số màu mặc định theo số máy đo khi lớn hơn số khách 
 
   it("ước tính 5 > giới hạn 3 dưới chính sách Chặn → báo không duyệt được ngay khi ô trống", () => {
     expect(approvePrintIssues(flagged(5), fields({})).colourCount).toMatch(
-      /5 màu, cách in cho tối đa 3/,
+      /5 màu, cách in chỉ cho tối đa 3/,
     );
   });
 
@@ -224,7 +224,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     expect(within(panel).getByText("Dạng file in thân ly")).toBeInTheDocument();
     expect(
       within(panel).getByText(
-        "Chữ nhật theo đường giữa thân ly — nhà in tự bẻ cong theo thân ly khi chế bản",
+        "Chữ nhật theo đường giữa thân ly — xưởng tự bẻ cong theo thân ly khi chế bản",
       ),
     ).toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
-    await fillPlateCost(user, dialog);
+    await platesShown(dialog);
     const approve = within(dialog).getByRole("button", { name: "Duyệt" });
     expect(approve).toBeDisabled();
     await user.type(
@@ -270,7 +270,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
-    await fillPlateCost(user, dialog);
+    await platesShown(dialog);
     expect(within(dialog).getByLabelText("Số màu")).toHaveAttribute("placeholder", "3");
     expect(
       within(dialog).getByText(
@@ -292,8 +292,8 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     await user.click(await screen.findByRole("button", { name: "Duyệt" }));
     const dialog = await screen.findByRole("dialog");
     await fillCustomerSku(user, dialog);
-    await fillPlateCost(user, dialog);
-    expect(within(dialog).getByText(/4 màu, cách in cho tối đa 3/)).toBeInTheDocument();
+    await platesShown(dialog);
+    expect(within(dialog).getByText(/4 màu, cách in chỉ cho tối đa 3/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Duyệt" })).toBeDisabled();
   });
 

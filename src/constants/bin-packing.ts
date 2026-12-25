@@ -53,7 +53,7 @@ export const BIN_PACKING_LABELS = {
   openFor: (code: string) => `Xem 3D ô kệ ${code}`,
   title: (code: string) => `Xếp thử ô kệ ${code}`,
   description:
-    "Hệ thống xếp thử từng thùng vào ô: thùng đứng thẳng, cách nhau và cách vách 10 mm, kê trọn trên thùng bên dưới. Đây là một cách xếp có thật — chỉ mang tính minh hoạ, người cất có thể xếp khác.",
+    "Thùng đứng thẳng, cách nhau và cách vách 10 mm. Đây là cách xếp gợi ý, người cất có thể xếp khác.",
   close: "Đóng",
   loading: "Đang xếp thử…",
   loadError: "Không tải được bản xếp thử",

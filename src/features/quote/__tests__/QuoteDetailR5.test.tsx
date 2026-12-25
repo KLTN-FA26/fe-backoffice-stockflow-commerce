@@ -98,7 +98,7 @@ describe("Quote detail — round 5", () => {
     expect(
       await screen.findByText("Chờ khách phản hồi trong chat, đến hết 26/11/2099."),
     ).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "Mở hội thoại" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Mở chat" })).toHaveAttribute(
       "href",
       `/admin/chat/${CONVERSATION_ID}`,
     );
@@ -119,16 +119,16 @@ describe("Quote detail — round 5", () => {
             : page([]),
       },
     );
-    expect(await screen.findByRole("link", { name: "Mở hội thoại" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Mở chat" })).toHaveAttribute(
       "href",
       `/admin/chat/${CONVERSATION_ID}`,
     );
   });
 
-  it("BO-UX-19: an expired quote offers 'Lập báo giá mới' for the same customer", async () => {
+  it("BO-UX-19: an expired quote offers 'Xin giá mới' for the same customer", async () => {
     renderDetail({ ...QUOTE_ACCEPTED, status: "EXPIRED" });
     expect(await screen.findByText(/Báo giá hết hiệu lực/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Lập báo giá mới" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Xin giá mới" })).toHaveAttribute(
       "href",
       `/admin/sales/pricing-requests/new?customerId=${CUSTOMER_ID}`,
     );

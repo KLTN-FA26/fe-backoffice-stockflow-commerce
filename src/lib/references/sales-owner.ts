@@ -180,7 +180,7 @@ export const OWNER_CHANGE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Người khác vừa đổi người phụ trách của khách này, đã tải lại. Kiểm tra rồi làm lại.",
   SALES_OWNER_CHANGE_REASON_REQUIRED: "Chọn lý do đổi người phụ trách.",
   CUSTOMER_NOT_FOUND: "Không tìm thấy khách hàng.",
-  FORBIDDEN: "Chỉ Sales Manager hoặc quản trị viên được đổi người phụ trách.",
+  FORBIDDEN: "Chỉ Quản lý kinh doanh hoặc quản trị viên được đổi người phụ trách.",
 };
 
 /**

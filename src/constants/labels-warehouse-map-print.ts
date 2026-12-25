@@ -16,7 +16,7 @@ export const LOCATION_LABEL_PRINT_LABELS = {
   openShelf: "In nhãn kệ",
   title: "In nhãn vị trí",
   description:
-    "Nhãn mang mã vị trí (chữ, QR, Code 128), in theo thứ tự đi: bin theo kệ → tầng → bin, rồi các khu chứa hàng. Vị trí ngừng dùng được bỏ qua.",
+    "In theo thứ tự đi: kệ, tầng, ô kệ, rồi các khu chứa hàng. Bỏ qua vị trí ngừng dùng.",
   scope: "In cho",
   scopes: {
     WAREHOUSE: "Cả kho",
@@ -31,7 +31,7 @@ export const LOCATION_LABEL_PRINT_LABELS = {
   level: (index: number) => `Tầng ${index}`,
   zone: "Zone",
   zonePlaceholder: "Chọn zone",
-  zoneHint: "Chỉ bin của các kệ trong zone — khu vực không thuộc zone nào.",
+  zoneHint: "Chỉ in ô kệ của các kệ trong zone.",
   codes: "Mã vị trí",
   codesPlaceholder: "Mỗi dòng một mã, hoặc cách nhau bằng dấu phẩy — vd HCM-A01-1-A",
   /** Danh sách mã dạng từng dòng: Enter thêm dòng, dán nhiều mã tự tách dòng. */
@@ -76,10 +76,10 @@ export const LOCATION_LABEL_ERROR_MESSAGES = {
 
 /** BR-04 (docs 06 §4.1 bước 9) — ngưng (`Inactive`) kệ / bin / khu vực / kho còn thùng bị chặn, kèm thùng còn lại. */
 export const WAREHOUSE_HOLDS_CARTONS_LABELS = {
-  fallback: "Vị trí vẫn còn thùng — dời hết thùng đi rồi mới ngưng dùng.",
+  fallback: "Vị trí vẫn còn thùng — dời hết thùng đi rồi mới ngừng dùng.",
   carton: (lpn: string, locationCode: string) => `${lpn} (${locationCode})`,
   message: (total: number, listed: readonly string[]) =>
-    `Vị trí còn ${total} thùng nên không ngưng dùng được: ${listed.join(", ")}${
+    `Vị trí còn ${total} thùng nên không ngừng dùng được: ${listed.join(", ")}${
       total > listed.length ? ` và ${total - listed.length} thùng khác` : ""
-    }. Dời thùng đi (chuyển vị trí nội bộ) rồi ngưng lại.`,
+    }. Dời thùng đi (chuyển vị trí nội bộ) rồi thử lại.`,
 } as const;

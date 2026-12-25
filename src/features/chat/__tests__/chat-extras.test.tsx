@@ -486,7 +486,7 @@ describe("Báo cáo chat theo Sale", () => {
     expect(screen.getByText("Tất cả")).toBeInTheDocument();
     expect(screen.getAllByText("4,5").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12,3").length).toBeGreaterThan(0);
-    expect(screen.getByRole("list", { name: "Phân bố CSAT" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Phân bố đánh giá" })).toBeInTheDocument();
     const call = spy.get.mock.calls.find(([url]) => url === REPORT_URL);
     expect((call?.[1] as { params: unknown }).params).toEqual({
       from: "2026-11-01",

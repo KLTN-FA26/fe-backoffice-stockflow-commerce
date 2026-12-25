@@ -98,7 +98,7 @@ export function ListConfigSummary({
 
 /**
  * Kiểu Vercel (trang đặt nút lọc / ẩn hiện cột ở đây): không khung, không chữ "Cấu hình" — nút lọc
- * / ẩn hiện cột (viên bo tròn có chữ) đứng đầu, mỗi cấu hình là một viên viền nét đứt "Nhãn **Giá trị**", `Đặt lại` bên phải.
+ * / ẩn hiện cột (viên bo tròn có chữ) đứng đầu, mỗi cấu hình ĐANG BẬT là một viên viền nét đứt "Nhãn **Giá trị**" (nhóm chưa bật thì không hiện), `Đặt lại` bên phải.
  * `relative` để bảng "Bộ lọc" canh theo hàng này.
  */
 function SummaryWithControls({
@@ -107,17 +107,18 @@ function SummaryWithControls({
   resetDisabled,
   controls,
 }: ListConfigSummaryProps) {
+  const active = items.filter((item) => item.active);
   return (
     <div className="relative mb-3 flex flex-wrap items-center gap-2 text-[0.8125rem]">
-      <div className="flex items-center gap-2">{controls}</div>
-      {items.map((item) => (
+      <div className="flex items-center gap-2 empty:hidden">{controls}</div>
+      {active.map((item) => (
         <span
           key={item.label}
           className="border-border-strong text-ink-tertiary inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed px-3"
         >
           {item.label}
           <span className="text-ink-primary font-medium">{item.value}</span>
-          {item.active && item.onClear && (
+          {item.onClear && (
             <Button
               type="button"
               variant="ghost"

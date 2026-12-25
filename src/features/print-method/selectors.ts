@@ -7,7 +7,9 @@ import { formatNumber } from "@/lib/format/number";
 import type { PrintMethod, PrintMethodForm, PrintMethodFormOutput, PrintUsage } from "./types";
 
 /** "Từ 1.000 cái · 5 ngày" — bỏ phần chưa khai; cả hai chưa khai → "Chưa khai". */
-export function orderSummary(method: Pick<PrintMethod, "minOrderQuantity" | "leadTimeDays">): string {
+export function orderSummary(
+  method: Pick<PrintMethod, "minOrderQuantity" | "leadTimeDays">,
+): string {
   const parts = [
     method.minOrderQuantity != null ? L.orderMin(formatNumber(method.minOrderQuantity)) : null,
     method.leadTimeDays != null ? L.orderLead(method.leadTimeDays) : null,
@@ -18,7 +20,12 @@ export function orderSummary(method: Pick<PrintMethod, "minOrderQuantity" | "lea
 /** Mức đang dùng; số chưa đếm được → "không rõ", không hiện 0 (FE-02 §B1). */
 export function usageText(usage: PrintUsage): string {
   const count = (value: number | null | undefined) => (value == null ? L.unknown : String(value));
-  return L.usageText(usage.variants, count(usage.designs), count(usage.pendingReviews), count(usage.producers));
+  return L.usageText(
+    usage.variants,
+    count(usage.designs),
+    count(usage.pendingReviews),
+    count(usage.warehouses),
+  );
 }
 
 const text = (value: number | null | undefined) => (value == null ? "" : String(value));

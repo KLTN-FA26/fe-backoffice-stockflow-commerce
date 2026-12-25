@@ -92,7 +92,7 @@ export type PlateSetStatus = (typeof PLATE_SET_STATUSES)[number];
 export const PLATE_SET_STATUS_TONES = {
   NOT_MADE: "neutral",
   IN_USE: "positive",
-  RETIRED: "danger",
+  RETIRED: "neutral",
 } as const satisfies Record<PlateSetStatus, QuoteCostingTone>;
 
 /** BE `PlateSetCause`. */
@@ -306,7 +306,6 @@ export const ORDER_PROGRESS_PARTIES = [
   "ACCOUNTANT",
   "CUSTOMER",
   "PRODUCTION_COORDINATOR",
-  "PRODUCER",
   "WAREHOUSE",
   "DRIVER",
 ] as const;

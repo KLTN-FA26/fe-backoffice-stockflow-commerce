@@ -97,11 +97,6 @@ export async function getProductionFollowUps(signal?: AbortSignal): Promise<Foll
   return followUpsDto.parse(data);
 }
 
-export async function draftProducerMessage(productionOrderId: string): Promise<AssistantDraft> {
-  const { data } = await api.post<unknown>(ASSISTANT_API.producerMessageDraft(productionOrderId));
-  return draftEnvelopeDto.parse(data).draft;
-}
-
 export async function draftReply(
   conversationId: string,
   input: ReplyDraftInput,

@@ -36,13 +36,13 @@ export const STANDARD_PRICE_UI_LABELS = {
   },
   table: {
     caption: "Giá chuẩn theo quy cách",
-    filter: "Lọc theo SKU, sản phẩm hoặc quy cách…",
+    filter: "Tìm theo SKU, sản phẩm hoặc quy cách",
     loading: "Đang tải giá chuẩn…",
-    empty: "Chưa có quy cách nào có giá chuẩn.",
+    empty: "Chưa có quy cách nào có giá chuẩn",
     emptyHint:
       "Quy cách chưa có giá chuẩn: báo giá của SKU làm từ quy cách đó (khi khách chưa có giá riêng) luôn chờ duyệt giá.",
-    noMatch: "Không có giá chuẩn nào khớp bộ lọc.",
-    clearFilter: "Bỏ lọc",
+    noMatch: "Không có giá chuẩn nào khớp bộ lọc",
+    clearFilter: "Bỏ bộ lọc",
     readDenied: "Bạn không có quyền xem giá chuẩn.",
     loadFailed: "Không tải được giá chuẩn. Vui lòng thử lại.",
     retry: "Thử lại",
@@ -106,7 +106,7 @@ export const STANDARD_PRICE_UI_LABELS = {
     action: (sku: string) => `Xoá giá chuẩn ${sku}`,
     title: (sku: string) => `Xoá giá chuẩn của ${sku}?`,
     description:
-      "Báo giá sau đó của SKU làm từ quy cách này (khi khách chưa có giá riêng) sẽ không còn giá tham chiếu và luôn chờ duyệt giá. Không hoàn tác được.",
+      "Khách chưa có giá riêng thì báo giá sau đó luôn phải chờ duyệt giá. Không hoàn tác được.",
     confirm: "Xoá giá chuẩn",
     deleted: "Đã xoá giá chuẩn",
   },

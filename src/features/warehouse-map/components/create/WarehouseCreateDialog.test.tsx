@@ -56,7 +56,7 @@ async function pickAddress() {
 }
 
 async function fillWarehouse() {
-  await userEvent.type(screen.getByLabelText(/^Prefix mã vị trí/), "hn");
+  await userEvent.type(screen.getByLabelText(/^Mã kho/), "hn");
   await userEvent.type(screen.getByLabelText(/Tên kho/), "Kho Hà Nội");
   await userEvent.type(screen.getByLabelText(/Chiều rộng/), "60");
   await userEvent.type(screen.getByLabelText(/Chiều dài/), "40");
@@ -186,7 +186,7 @@ describe("modal khai báo kho mới", () => {
   it('lưu ý prefix không hiện sẵn — bấm "?" cạnh nhãn mới hiện', async () => {
     renderWithProviders(<WarehouseCreateDialog onClose={() => {}} />);
     expect(screen.queryByText(/A–Z, 0–9/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Lưu ý: Prefix mã vị trí" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lưu ý: Mã kho" }));
     expect(await screen.findByText(/A–Z, 0–9/)).toBeInTheDocument();
   });
 
@@ -201,7 +201,7 @@ describe("modal khai báo kho mới", () => {
       mutate.mock.calls[0]?.[1].onError(
         new ApiError(409, "WAREHOUSE_PREFIX_ALREADY_EXISTS", "This prefix is already in use"),
       );
-      expect(await screen.findByText(/Prefix này đã được kho khác dùng/)).toBeInTheDocument();
+      expect(await screen.findByText(/Mã này đã được kho khác dùng/)).toBeInTheDocument();
       expect(onClose).not.toHaveBeenCalled();
     },
     FILL_TIMEOUT,

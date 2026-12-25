@@ -17,8 +17,10 @@ const LABEL_SET_NOUN = "nhãn thùng";
 const LABEL_SET_NOUN_CAP = LABEL_SET_NOUN.charAt(0).toUpperCase() + LABEL_SET_NOUN.slice(1);
 
 export const CARTON_CHECK_UI_LABELS = {
-  /** Mục menu bên trái. */
+  /** Mục menu bên trái; cũng là tên bước trên phiếu lấy hàng. */
   navTitle: "Kiểm thùng",
+  /** Cột "kiểm xong lúc" của danh sách phiếu lấy hàng. */
+  checkedAt: "Kiểm thùng xong",
   queueTitle: "Hàng chờ kiểm thùng",
   queueSubtitle:
     "Đơn đã lấy hàng xong, thùng đã ở khu xuất hàng; đơn vừa thao tác ở trên cùng. Mở một đơn để in bộ mẫu in rồi bấm Đã kiểm thùng.",
@@ -27,8 +29,7 @@ export const CARTON_CHECK_UI_LABELS = {
   refetching: "Đang tải lại hàng chờ kiểm thùng",
   openStation: "Mở trạm",
   emptyTitle: "Không có đơn nào chờ kiểm thùng",
-  emptyDescription:
-    "Chưa có đơn nào đã lấy hàng xong ở khu xuất hàng trong phạm vi kho bạn được xem, hoặc bộ lọc hiện tại không khớp. Đơn có thùng còn ở khu chờ xuất chỉ vào hàng chờ sau khi quản lý kho chuyển cả tác vụ sang khu xuất hàng. Đơn đang treo vẫn hiện trong hàng chờ (làm mờ, kèm lý do treo) — không bị ẩn.",
+  emptyDescription: "Sẽ có khi một đơn đã lấy xong và hàng ở khu xuất.",
   clearFilters: "Bỏ bộ lọc",
   filters: {
     warehouse: "Kho",
@@ -37,7 +38,7 @@ export const CARTON_CHECK_UI_LABELS = {
     statusSearch: "Tìm trạng thái…",
     statusEmpty: "Không có trạng thái phù hợp.",
     // Ô tìm kiếm chính (BE `search`: mã nhiệm vụ, số đơn, LPN hoặc mã nhãn của thùng)
-    searchPlaceholder: "Tìm mã nhiệm vụ, mã đơn hoặc LPN thùng…",
+    searchPlaceholder: "Tìm theo mã nhiệm vụ, mã đơn hoặc LPN",
     summarySearch: "Tìm kiếm chính",
     searchNoMatchTitle: (term: string) => `Không tìm thấy đơn nào khớp “${term}”`,
     searchNoMatchDescription: "Kiểm tra lại mã nhiệm vụ, mã đơn hoặc LPN thùng, hoặc bỏ tìm kiếm.",
@@ -133,7 +134,7 @@ export const CARTON_CHECK_UI_LABELS = {
   startConfirm: {
     title: "Bắt đầu kiểm thùng thay người khác?",
     description: (assignee: string) =>
-      `Nhiệm vụ này được giao cho ${assignee}. Bắt đầu kiểm thùng thì bạn là người làm phiên này; người khác chỉ làm tiếp được khi Quản lý kho giao lại.`,
+      `Nhiệm vụ đang giao cho ${assignee}. Bắt đầu thì bạn là người làm, muốn đổi người phải nhờ Quản lý kho giao lại.`,
     confirm: "Vẫn bắt đầu",
     cancel: "Quay lại",
   },
@@ -154,8 +155,7 @@ export const CARTON_CHECK_UI_LABELS = {
     viewOnly: "Bạn chỉ có quyền xem phiên kiểm thùng này.",
     readOnlyDone: "Đã kiểm đủ thùng — phiên đã hoàn tất.",
     cancelled: "Đơn đã huỷ — phiên kiểm thùng đã đóng.",
-    pendingStart:
-      "Bấm Bắt đầu kiểm thùng để nhận đơn này; từ đó chỉ bạn hoặc quản lý kho thao tác tiếp.",
+    pendingStart: "Bắt đầu thì chỉ bạn hoặc quản lý kho làm tiếp được đơn này.",
     takenTitle: (name: string) => `${name} đang kiểm thùng đơn này.`,
     takenAnonymous: "Một nhân viên khác đang kiểm thùng đơn này.",
     takenDescription:
@@ -172,7 +172,7 @@ export const CARTON_CHECK_UI_LABELS = {
       `${skus} chưa khai báo kích thước hoặc khối lượng thùng nên thùng của SKU này chưa kiểm xong và chưa hoàn tất được. Quản lý kho bổ sung quy cách thùng ở màn sản phẩm rồi kiểm lại.`,
     removedTitle: "Có thùng đã bị loại",
     removedDescription: (lpns: string) =>
-      `${lpns} nằm trong hàng chờ cất lại để vào khu cách ly (QUARANTINE). Phần thiếu xử lý như thiếu hàng ở bước lấy hàng, hoặc giao một phần nếu đơn cho phép.`,
+      `${lpns} chờ cất vào khu cách ly. Phần thiếu xử lý như thiếu hàng, hoặc giao một phần nếu đơn cho phép.`,
     refetchFailed: "Không tải lại được dữ liệu mới nhất — đang hiện bản đã tải trước đó.",
   },
   lines: {
@@ -197,6 +197,8 @@ export const CARTON_CHECK_UI_LABELS = {
     placeholder: "LPN hoặc mã nhãn",
     hint: "Chỉ xem mã là gì, không ghi gì.",
     confirm: "Thử",
+    /** Phiên đã kiểm xong: ô thử quét thu thành nút, mở ra thì nút này thu lại. */
+    fold: "Thu gọn",
     /** Mạng chưa thông: quét lại là đủ (không ghi gì nên không sợ trùng). */
     notSent: "Chưa gửi được. Quét lại.",
     unknown: "Không nhận ra mã",
@@ -217,7 +219,7 @@ export const CARTON_CHECK_UI_LABELS = {
     empty: "Phần lấy hàng của nhiệm vụ chưa có thùng nào.",
     colLpn: "LPN",
     colSku: "SKU / lô",
-    lotLine: (lot: string) => `Lô ${lot}`,
+    lotLine: "Lô",
     colQty: "Số cái",
     colStatus: "Trạng thái",
     colLabel: "Nhãn",
@@ -230,7 +232,8 @@ export const CARTON_CHECK_UI_LABELS = {
     noLabel: "—",
     sizeCell: (length: string, width: string, height: string) =>
       `${length} × ${width} × ${height} cm`,
-    weightCell: (weight: string, dim: string) => `${weight} kg · quy đổi ${dim} kg`,
+    weightCell: (weight: string) => `${weight} kg`,
+    dimWeightCell: (dim: string) => `quy đổi ${dim} kg`,
     notRotatable: "Không xoay",
     removedDamaged: "Hư hỏng",
     removedOrderCancelled: "Đơn huỷ",
@@ -240,6 +243,8 @@ export const CARTON_CHECK_UI_LABELS = {
     phase: {
       toCheck: "Chưa kiểm",
       checked: "Đã kiểm",
+      /** Nhãn đầu tiên đã tạo nhưng chưa in lần nào. */
+      needsPrint: "Cần in nhãn",
       needsReprint: "Cần in lại nhãn",
     },
   },
@@ -277,16 +282,16 @@ export const CARTON_CHECK_UI_LABELS = {
   remove: {
     title: (lpn: string) => `Loại thùng ${lpn}`,
     description:
-      "Thùng hư hỏng bên ngoài (móp, rách, ướt) bị loại khỏi đơn; thùng vào hàng chờ cất lại và được cất nguyên thùng vào khu cách ly (QUARANTINE). Phần thiếu xử lý như thiếu hàng. Nhãn giao (nếu có) bị huỷ.",
+      "Thùng bị loại khỏi đơn và cất vào khu cách ly; nhãn giao bị huỷ. Phần thiếu xử lý như thiếu hàng.",
     note: "Ghi chú tình trạng thùng",
     notePlaceholder: "Vd: móp góc, rách băng keo, thấm nước",
-    noteHint: "Không bắt buộc; người cất thùng vào khu cách ly sẽ đọc ghi chú này.",
+    noteHint: "Không bắt buộc",
     submit: "Loại thùng",
   },
   reprint: {
     title: (lpn: string) => `In lại nhãn thùng ${lpn}`,
     description: (version: number) =>
-      `Nhãn đang dán (v${version}) sẽ vô hiệu; hệ thống tạo nhãn phiên bản ${version + 1} theo quy cách thùng hiện tại. Nhãn LPN giữ nguyên.`,
+      `Nhãn đang dán (bản ${version}) hết hiệu lực, thay bằng bản ${version + 1}. Nhãn LPN giữ nguyên.`,
     submit: "In lại nhãn",
     /** Lý do in lại — không bắt buộc (SPEC §1.3, `reason`). */
     reasonLabel: "Lý do (không bắt buộc)",
@@ -302,10 +307,8 @@ export const CARTON_CHECK_UI_LABELS = {
   },
   labels: {
     title: "Nhãn giao hàng",
-    descriptionAll:
-      "Nhãn giao hàng của mọi thùng đã có nhãn chưa vào lô giao — một trang 100 × 150 mm mỗi thùng.",
-    descriptionLpns: (lpns: string) =>
-      `Nhãn giao hàng của thùng ${lpns} — một trang 100 × 150 mm mỗi thùng.`,
+    descriptionAll: "Mỗi thùng một trang 100 × 150 mm.",
+    descriptionLpns: (lpns: string) => `Thùng ${lpns} — mỗi thùng một trang 100 × 150 mm.`,
     preview: "Xem trước nhãn giao hàng",
     generate: "Tạo file nhãn",
     regenerate: "Tạo lại",
@@ -317,13 +320,11 @@ export const CARTON_CHECK_UI_LABELS = {
   },
   complete: {
     title: "Đã kiểm thùng",
-    description:
-      "Các thùng chưa vào lô giao sẽ gom thành một lô giao Sẵn sàng giao để bàn giao; mã lô giao hiện ngay sau khi xong.",
+    description: "Các thùng gom thành một lô giao.",
     modeFull: "Đủ thùng cả đơn",
     modeFullHint: "Đủ số cái của đợt giao.",
     modePartial: "Giao một phần",
-    modePartialHint:
-      "Giao trước các thùng đang có; phần còn lại kiểm tiếp khi thùng được lấy bổ sung. Cần Sale cho phép giao một phần.",
+    modePartialHint: "Giao trước các thùng đang có. Cần Sale cho phép giao một phần.",
     fullBlocked: (count: number) => `Còn ${count} dòng chưa đủ thùng — chỉ giao được một phần.`,
     partialUnavailable: "Đủ thùng rồi nên không cần giao một phần.",
     note: "Lý do giao một phần",
@@ -343,9 +344,8 @@ export const CARTON_CHECK_UI_LABELS = {
     submitPartial: "Giao một phần",
     resultTitle: "Đã tạo lô giao",
     resultCartons: (count: number) => `${count} thùng`,
-    resultFull: "Đã kiểm đủ thùng — đơn đã đóng gói.",
-    resultPartial:
-      "Đã giao một phần — phiên kiểm vẫn đang mở; phần còn lại kiểm tiếp khi thùng được lấy bổ sung.",
+    resultFull: "Đã kiểm đủ thùng.",
+    resultPartial: "Phần còn lại kiểm tiếp khi lấy bổ sung.",
     resultLoading: "Đang tải lô giao vừa tạo…",
     // Bước tiếp theo ngay trong hộp kết quả (S15-2): lập kế hoạch xếp xe cho lô vừa tạo
     planLoad: "Lập kế hoạch xếp xe",
@@ -353,8 +353,7 @@ export const CARTON_CHECK_UI_LABELS = {
   },
   shipments: {
     title: "Lô giao đã tạo",
-    description:
-      "Mỗi lần hoàn tất tạo một lô giao; lập kế hoạch xe và bàn giao ở màn Xếp xe & bàn giao.",
+    description: "Mỗi lần hoàn tất tạo một lô giao.",
     code: "Mã lô giao",
     status: "Trạng thái",
     cartons: "Số thùng",
@@ -373,8 +372,8 @@ export const CARTON_CHECK_TOAST_MESSAGES = {
   reprinted: "Đã in lại nhãn — nhãn cũ vô hiệu",
   removed: "Đã loại thùng — thùng chờ cất vào khu cách ly",
   shipped: "Đã tạo lô giao",
-  shippedPartial: "Đã giao một phần — phần còn lại kiểm tiếp khi thùng được lấy bổ sung",
-  packed: "Đã kiểm đủ thùng — đơn đã đóng gói",
+  shippedPartial: "Đã giao một phần — phần còn lại kiểm tiếp khi lấy bổ sung",
+  packed: "Đã kiểm đủ thùng",
 } as const;
 
 /** Lỗi nhập ở form quét / loại thùng / hoàn tất — hiện inline dưới ô. */

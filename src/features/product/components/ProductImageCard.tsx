@@ -1,11 +1,13 @@
 "use client";
 
 import { ImageOff, Trash2, Upload } from "lucide-react";
+import { cn } from "cn";
 import { useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { toast } from "@/components/shared/Toast";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -101,7 +103,7 @@ export function ProductImageCard({ productId, canEdit }: { productId: string; ca
   return (
     <DetailPanel
       title="Ảnh sản phẩm"
-      description="Ảnh của thẻ sản phẩm trên danh sách storefront. Chưa có thì dùng ảnh của biến thể."
+      description="Ảnh của thẻ sản phẩm trên danh sách storefront. Chưa có thì dùng ảnh của quy cách."
       actions={actions || undefined}
     >
       {query.isLoading ? (
@@ -141,7 +143,7 @@ export function ProductImageCard({ productId, canEdit }: { productId: string; ca
                   value={alt}
                   maxLength={ALT_MAX}
                   onChange={(e) => setAlt(e.target.value)}
-                  className="h-8 max-w-sm text-xs"
+                  className={cn(FORM_INPUT_CLASS, "h-8 max-w-sm")}
                 />
                 <Button
                   type="submit"
@@ -162,7 +164,7 @@ export function ProductImageCard({ productId, canEdit }: { productId: string; ca
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
         title="Gỡ ảnh sản phẩm?"
-        description="Thẻ sản phẩm trên storefront sẽ dùng lại ảnh của biến thể."
+        description="Thẻ sản phẩm trên storefront sẽ dùng lại ảnh của quy cách."
         confirmLabel="Gỡ ảnh"
         loading={remove.isPending}
         onConfirm={() => remove.mutate({ productId }, { onError: fail("Không gỡ được ảnh") })}

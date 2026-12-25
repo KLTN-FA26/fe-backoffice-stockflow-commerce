@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "cn";
 
 import { REPORTING_LABELS, REPORTING_LIMITS } from "@/constants/reporting";
 
 import { validateRange } from "@/lib/date-range";
 
 import { DatePicker } from "@/components/shared/DatePicker";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
@@ -15,6 +15,10 @@ import type { DateRange } from "@/lib/date-range";
 
 const L = REPORTING_LABELS;
 const DATE_CLASS = "h-8 w-[9.5rem]";
+const PRESET_OPTIONS = REPORTING_LIMITS.rangePresets.map((days) => ({
+  value: String(days),
+  label: L.presetDays(days),
+}));
 
 function errorMessage(range: DateRange): string | null {
   const error = validateRange(range);
@@ -25,7 +29,7 @@ function errorMessage(range: DateRange): string | null {
 }
 
 /**
- * Presets 7 / 30 / 90 days (segmented, kiểu Tabs của shadcn) plus a custom from/to, validated
+ * Presets 7 / 30 / 90 days (`SegmentedControl`) plus a custom from/to, validated
  * against the BE limit before applying. Một hàng cao 32px — nhãn ngày chỉ cho screen reader.
  */
 export function SalesRangeFilter({
@@ -53,24 +57,14 @@ export function SalesRangeFilter({
   };
   return (
     <div className="flex flex-col items-end gap-1">
-      <div role="group" aria-label={L.rangeLabel} className="flex flex-wrap items-center gap-2">
-        <div className="bg-bg-muted inline-flex h-8 items-center gap-0.5 rounded-[var(--r-md)] p-0.5">
-          {REPORTING_LIMITS.rangePresets.map((days) => (
-            <Button
-              key={days}
-              type="button"
-              variant="ghost"
-              aria-pressed={preset === days}
-              onClick={() => onPreset(days)}
-              className={cn(
-                "text-ink-secondary hover:text-ink-primary h-7 rounded-[var(--r-sm)] px-2.5 text-[0.8125rem] font-medium hover:bg-transparent",
-                preset === days && "bg-bg-surface text-ink-primary shadow-[var(--sh-sm)]",
-              )}
-            >
-              {L.presetDays(days)}
-            </Button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <SegmentedControl
+          pill
+          label={L.rangeLabel}
+          value={preset === null ? undefined : String(preset)}
+          onChange={(days) => onPreset(Number(days))}
+          options={PRESET_OPTIONS}
+        />
         <Label htmlFor="sales-range-from" className="sr-only">
           {L.from}
         </Label>

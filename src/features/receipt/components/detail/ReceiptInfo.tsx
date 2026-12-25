@@ -1,10 +1,21 @@
 "use client";
 
-import { RECEIPT_STATUS, UI_LABELS } from "@/constants";
+import {
+  ADMIN_ROUTES,
+  PRODUCTION_ORDER_PERMISSIONS,
+  RECEIPT_COUNT_LABELS,
+  RECEIPT_STATUS,
+  UI_LABELS,
+} from "@/constants";
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDateTime } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
-import { totalReceivedQuantity } from "@/features/receipt/selectors";
+import {
+  handoverTotals,
+  isHandoverReceipt,
+  totalReceivedQuantity,
+} from "@/features/receipt/selectors";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { InlineFacts, LifecycleSteps } from "@/components/shared/ObjectPage";
 
 import type { ReactNode } from "react";
@@ -13,8 +24,10 @@ import type { GoodsReceipt } from "@/features/receipt/types";
 
 const FIELD = UI_LABELS.receipt.field;
 const O = UI_LABELS.receipt.object;
+const H = RECEIPT_COUNT_LABELS.handover;
 const MONO = "font-[family-name:var(--font-mono)]";
-const NUM = `${MONO} tabular-nums`;
+/** Số kèm chữ ("45 thùng"): phông chữ thường, chỉ mã mới là mono. */
+const NUM = "tabular-nums";
 
 const dt = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : null);
 
@@ -64,14 +77,30 @@ const mono = (value: string | null | undefined) =>
 export function ReceiptProfile({ receipt }: { receipt: GoodsReceipt }) {
   const { steps, current } = lifecycleOf(receipt.status);
   const cartons = receipt.lines.reduce((sum, line) => sum + line.packages.length, 0);
+  const handedOver = isHandoverReceipt(receipt);
   const facts = [
     [FIELD.receiptType, UI_LABELS.receipt.receiptType[receipt.receiptType]],
-    [FIELD.productionOrder, mono(receipt.productionOrderCode)],
-    [FIELD.producer, receipt.producerName],
+    [
+      FIELD.productionOrder,
+      receipt.productionOrderCode && receipt.productionOrderId ? (
+        <PermittedLink
+          permission={PRODUCTION_ORDER_PERMISSIONS.viewPage}
+          href={ADMIN_ROUTES.productionOrders.detail(receipt.productionOrderId)}
+          className={`text-accent-text hover:underline ${MONO}`}
+          plainClassName={MONO}
+        >
+          {receipt.productionOrderCode}
+        </PermittedLink>
+      ) : (
+        mono(receipt.productionOrderCode)
+      ),
+    ],
+    [RECEIPT_COUNT_LABELS.workshop, receipt.workshopName],
     [FIELD.warehouse, receipt.warehouseName ?? receipt.warehouseCode],
     [FIELD.deliveryNote, mono(receipt.deliveryNote)],
     [
-      FIELD.received,
+      // Phiếu bàn giao do Điều phối sản xuất mở: người và lúc này là của việc bàn giao, chưa phải kho nhận
+      handedOver ? H.by : FIELD.received,
       stacked(person(receipt.receivedBy, receipt.receivedByName), dt(receipt.receivedAt)),
     ],
     [
@@ -79,6 +108,12 @@ export function ReceiptProfile({ receipt }: { receipt: GoodsReceipt }) {
       stacked(person(receipt.confirmedBy, receipt.confirmedByName), dt(receipt.confirmedAt)),
     ],
     [FIELD.closed, dt(receipt.closedAt)],
+    [
+      H.cartons,
+      handedOver ? (
+        <span className={NUM}>{H.total(formatNumber(handoverTotals(receipt).handedOver))}</span>
+      ) : null,
+    ],
     [
       FIELD.totalQuantity,
       // Thùng trước, số cái nhạt bên dưới — kho đếm theo thùng

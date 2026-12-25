@@ -14,7 +14,7 @@ import {
   sendBlockReason,
   unpricedPlateFees,
 } from "../selectors";
-import type { QuoteTransition } from "../types";
+import type { Quote, QuoteTransition } from "../types";
 
 const all = () => true;
 const readOnly = (code: string) => code === QUOTE_PERMISSIONS.read;
@@ -178,6 +178,31 @@ describe("lastChangeRequest — ý khách ở dòng lịch sử cuối có toSta
   it("chưa từng bị yêu cầu sửa → null", () => {
     expect(lastChangeRequest([row(1, "DRAFT", 1)])).toBeNull();
     expect(lastChangeRequest([])).toBeNull();
+  });
+});
+
+describe("sendBlockReason — plates to charge with no fee line (BE QUOTE_PLATE_FEE_MISSING)", () => {
+  const plate = (decision: "REQUIRED" | "REFUSED", snapshot = false) =>
+    ({
+      snapshot,
+      ready: true,
+      lines: [],
+      plateFees: [{ sku: "SKU-A", decision, reason: null, makings: [] }],
+    }) as unknown as NonNullable<Quote["priceCheck"]>;
+  const base = {
+    fees: [],
+    priced: true,
+    validUntil: "2099-01-01T00:00:00Z",
+    lines: [{ lineNo: 1, sku: "SKU-A", taxRate: 8 }],
+  };
+  it("must be charged, no line → blocked, never ready to send", () => {
+    const quote = { ...base, priceCheck: plate("REQUIRED") };
+    expect(unpricedPlateFees(quote)).toBe(1);
+    expect(sendBlockReason(quote)).toContain("Chưa nhập phí khuôn");
+  });
+  it("reused plates, or a check frozen at the send → not blocked by it", () => {
+    expect(sendBlockReason({ ...base, priceCheck: plate("REFUSED") })).toBeNull();
+    expect(unpricedPlateFees({ ...base, priceCheck: plate("REQUIRED", true) })).toBe(0);
   });
 });
 

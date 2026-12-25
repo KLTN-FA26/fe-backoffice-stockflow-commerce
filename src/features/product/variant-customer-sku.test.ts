@@ -21,7 +21,7 @@ const row = (i: number, over: Record<string, unknown> = {}) => ({
 });
 
 describe("isCustomerOwnedSku (BE CustomerSkuService: attributeSignature = OWNED-SKU:<sku>)", () => {
-  it("chỉ biến thể mang chữ ký OWNED-SKU: là SKU riêng của khách", () => {
+  it("chỉ quy cách mang chữ ký OWNED-SKU: là SKU riêng của khách", () => {
     expect(
       isCustomerOwnedSku(
         beVariantSchema.parse(row(1, { attributeSignature: "OWNED-SKU:CUP-0001" })),

@@ -31,7 +31,7 @@ function ReceiptEmpty({ s }: { s: ReceiptListState }) {
         className={IN_TABLE}
         icon={<FileText className="size-8" />}
         title="Chưa có phiếu nhận"
-        description="Chưa có lần nhận hàng nào. Phiếu nhập được lập theo Đơn sản xuất khi hàng về."
+        description="Phiếu được lập theo đơn sản xuất khi hàng về."
       />
     );
   }

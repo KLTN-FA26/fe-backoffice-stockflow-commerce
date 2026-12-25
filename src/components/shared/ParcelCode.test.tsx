@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { ParcelCode, parcelDisplayCode } from "./ParcelCode";
 
-describe("ParcelCode (docs 08 §4.3 bước 6: mã kiện = LPN)", () => {
+describe("ParcelCode (docs 08 §4.3 bước 6: mã thùng = LPN)", () => {
   it("có LPN → LPN là mã chính, mã nhãn nhỏ bên dưới", () => {
     render(<ParcelCode lpn="LPN-20261128-000013" labelCode="SO-20261128-000004-C1" />);
     expect(screen.getByText("LPN-20261128-000013")).toBeInTheDocument();

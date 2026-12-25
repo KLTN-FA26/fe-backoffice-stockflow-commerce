@@ -75,7 +75,7 @@ export function LocationToolbar({
       searchPlaceholder={L.searchPlaceholder}
       columnOptions={columnOptions}
       selectedColumns={columns.visible}
-      defaultColumns={[...columns.available]}
+      defaultColumns={columns.defaults}
       lockedColumns={LOCKED_LOCATION_COLUMNS}
       visibleColumnCount={columns.visible.length}
       onToggleColumn={columns.toggle}

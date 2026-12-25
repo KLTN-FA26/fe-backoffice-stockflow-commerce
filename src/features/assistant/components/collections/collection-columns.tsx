@@ -4,7 +4,7 @@ import { ASSISTANT_PRIORITIES } from "@/constants/assistant";
 import { COLLECTION_COLUMNS as C } from "@/constants/assistant-lists";
 import { ASSISTANT_PRIORITY_LABELS } from "@/constants/labels-assistant";
 import { COLLECTIONS_LABELS } from "@/constants/labels-assistant-lists";
-import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber, shortInstallmentName } from "@/lib/format";
 
 import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 
@@ -90,7 +90,11 @@ export function collectionColumns(
       key: C.INSTALLMENT,
       header: col.installment,
       cell: (row) => (
-        <TruncatedText value={row.label} className={CELL.text} width={NAME_WIDTH.installment} />
+        <TruncatedText
+          value={shortInstallmentName(row.label)}
+          className={CELL.text}
+          width={NAME_WIDTH.installment}
+        />
       ),
     },
     {

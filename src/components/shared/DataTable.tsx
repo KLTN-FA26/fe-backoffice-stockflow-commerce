@@ -6,6 +6,7 @@ import { ROW_HIGHLIGHT_CLASS } from "@/constants";
 import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CELL, EMPTY_CELL, EmptyCell } from "@/components/shared/column-helpers";
 import {
   Select,
   SelectContent,
@@ -71,7 +72,10 @@ function useFitScrollArea(enabled: boolean) {
 export interface ColumnDef<T> {
   key: string;
   header: string;
-  /** Render cell content. Return ReactNode. */
+  /**
+   * Render cell content. Return ReactNode. Bare text in a left-aligned column takes the shared look (`CELL`): the first
+   * column names the row (500, primary), the others are secondary text. Numbers are the column's to style (`CELL.number`).
+   */
   cell: (row: T) => ReactNode;
   /** Enable sorting by this column. */
   sortable?: boolean;
@@ -108,6 +112,13 @@ function isStickyRight<T>(col: ColumnDef<T>): boolean {
   return col.sticky === "right" || col.key === "actions" || col.header === "Thao tác";
 }
 
+function cellContent<T>(col: ColumnDef<T>, row: T, first: boolean): ReactNode {
+  const content = col.cell(row);
+  if (typeof content !== "string" || col.align === "right") return content;
+  if (content === EMPTY_CELL) return <EmptyCell />;
+  return <span className={first ? CELL.name : CELL.text}>{content}</span>;
+}
+
 /** Cột ghim phải: nền đặc (không lộ chữ cột cuộn dưới nó) + vạch đổ bóng trái báo còn nội dung phía sau. */
 const STICKY_RIGHT =
   "sticky right-0 shadow-[inset_1px_0_0_var(--table-line),-6px_0_8px_-6px_rgb(0_0_0/0.12)]";
@@ -132,7 +143,10 @@ interface DataTableProps<T> {
   columns: ColumnDef<T>[];
   /** Unique row key extractor. */
   rowKey: (row: T) => string;
+  /** Câu đếm ở chân bảng ("12 thay đổi"). Tên bảng thì dùng `label` — tiêu đề phía trên đã ghi, chân bảng không lặp lại. */
   caption?: string;
+  /** Tên truy cập của bảng khi không có `caption`; không hiện lên màn hình. */
+  label?: string;
   /** Row "cần chú ý": gắn `data-flagged` (không đổi giao diện — viền trái đã bỏ, xem data-table-mode-a). */
   flagRow?: (row: T) => boolean;
   /**
@@ -194,6 +208,7 @@ export function DataTable<T>({
   columns,
   rowKey,
   caption,
+  label,
   flagRow,
   rowHighlight,
   onRowClick,
@@ -306,6 +321,7 @@ export function DataTable<T>({
 
   return (
     <div
+      data-slot="data-table"
       className={cn(
         "border-border-default bg-bg-surface overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)",
         className,
@@ -327,7 +343,7 @@ export function DataTable<T>({
       >
         <table
           data-slot="table"
-          aria-label={caption}
+          aria-label={label ?? caption}
           className={cn("w-full caption-top text-sm", fixedLayout && "table-fixed")}
         >
           <TableHeader
@@ -364,7 +380,8 @@ export function DataTable<T>({
                     className={cn(
                       "flex items-center gap-1.5",
                       col.align === "right" && "justify-end",
-                      col.align === "center" && "justify-center",
+                      (col.align === "center" || (isStickyRight(col) && !col.align)) &&
+                        "justify-center",
                     )}
                   >
                     <Button
@@ -444,7 +461,7 @@ export function DataTable<T>({
                         />
                       </TableCell>
                     )}
-                    {columns.map((col) => (
+                    {columns.map((col, index) => (
                       <TableCell
                         key={col.key}
                         className={cn(
@@ -459,7 +476,7 @@ export function DataTable<T>({
                           col.className,
                         )}
                       >
-                        {col.cell(row)}
+                        {cellContent(col, row, index === 0)}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -528,7 +545,8 @@ export function DataTable<T>({
                   <Button
                     key={item}
                     type="button"
-                    variant="outline"
+                    // Biến thể outline phủ nền riêng ở dark mode, che mất nền trang đang xem → trang đó dùng default
+                    variant={item === safePage ? "default" : "outline"}
                     size="icon-sm"
                     aria-current={item === safePage ? "true" : undefined}
                     aria-label={`Trang ${item + 1}`}

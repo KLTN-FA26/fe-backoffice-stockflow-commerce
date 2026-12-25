@@ -2,13 +2,14 @@
  * Kho xuất của đơn — schema (BE `ShippingWarehouseService`, docs 17 §4.2 bước 2-3, BR-21, BR-22, BR-25).
  *
  * Hai lớp, KHÔNG trộn (api-conventions §3.1): DTO = hình dạng BE trả (`Options`, `Coverage` — record trong
- * `ShippingWarehouseService`), parse MỘT lần ở `shipping-warehouse-api.ts`; Input = form Sale gửi đi.
- * BE bật `default-property-inclusion: non_null` nên field null bị bỏ khỏi JSON → `.nullish()`.
+ * `ShippingWarehouseService`), parse MỘT lần ở `shipping-warehouse-api.ts`; Input = form Điều phối gửi đi.
+ * BE bật `default-property-inclusion: non_null` nên field null bị bỏ khỏi JSON → `.nullish()` / `omittedOrNull`.
  */
 
 import { z } from "zod";
 
 import { SHIPPING_WAREHOUSE_CHANGE_LOCKS } from "@/constants/labels-order-shipping-warehouse";
+import { omittedOrNull } from "@/lib/validation/primitives";
 
 const cartonCount = z.number().int().nonnegative();
 const volumeM3 = z.number().nullish();
@@ -21,11 +22,17 @@ export const shippingLineAvailabilitySchema = z.object({
   availableCartons: cartonCount,
 });
 
+/** BE `UnprintableLine`: dòng kho không in được và mã cách in của thiết kế (null = duyệt mà không ghi cách in). */
+export const shippingUnprintableLineSchema = z.object({
+  sku: z.string(),
+  printMethod: omittedOrNull(z.string()),
+});
+
 /**
- * BE `Option`: một kho đơn có thể xuất từ đó + sức chứa (m³, docs 06 §4.6). `neededM3` null khi thùng của một SKU chưa có
+ * BE `Option`: một kho đơn có thể in và xuất từ đó (ADR-0023: kho in cả đơn ở xưởng của mình rồi giao) + sức chứa (m³, docs 06 §4.6). `neededM3` null khi thùng của một SKU chưa có
  * kích thước; `exceedsProjected` / `exceedsIfAllApproved` là CẢNH BÁO (BR-25), không bao giờ là từ chối. Người gọi không có
  * `warehouse-capacity:READ` (Sale — HOP-DONG-API-1 §C-W W-1, QUYET-DINH B3) nhận cả bốn số m³ rỗng (vắng khỏi JSON); hai
- * cờ cảnh báo và `capacityComputed` vẫn có.
+ * cờ cảnh báo vẫn có.
  */
 export const shippingWarehouseOptionSchema = z.object({
   warehouseId: z.string(),
@@ -34,14 +41,21 @@ export const shippingWarehouseOptionSchema = z.object({
   holdsEveryLine: z.boolean(),
   availableCartons: cartonCount,
   lines: z.array(shippingLineAvailabilitySchema).default([]),
+  /** In được mọi dòng của đơn → mới chọn được (BE từ chối kho khác bằng 409 WAREHOUSE_CANNOT_PRINT). */
+  printsEveryLine: z.boolean(),
+  unprintableLines: z.array(shippingUnprintableLineSchema),
+  /** SKU của đơn mà một xưởng của kho đang giữ khuôn. */
+  plateSkus: z.array(z.string()),
+  /** Xưởng đang dùng của kho; rỗng → kho không in được gì. */
+  workshops: z.array(
+    z.object({ workshopId: z.string(), workshopCode: z.string(), workshopName: z.string() }),
+  ),
   projectedFreeM3: volumeM3,
   pendingM3: volumeM3,
   freeIfAllApprovedM3: volumeM3,
   neededM3: volumeM3,
   exceedsProjected: z.boolean().default(false),
   exceedsIfAllApproved: z.boolean().default(false),
-  /** BE tính được thể tích phần phải sản xuất (mọi thùng có kích thước). */
-  capacityComputed: z.boolean().default(false),
 });
 
 /**
@@ -94,14 +108,17 @@ export const shippingCoverageSchema = z.object({
   fullyHeld: z.boolean(),
   lines: z.array(shippingLineCoverageSchema).default([]),
   batches: z.array(shippingBatchCoverageSchema).default([]),
+  /** Mã Đơn sản xuất nháp bị huỷ vì đổi kho (kho mới không có đúng một xưởng nhận được) → lập lại; rỗng khi chỉ đọc. */
+  cancelledProductionOrders: z.array(z.string()),
 });
 
-/** Input form: kho Sale chọn (BE `ChooseShippingWarehouseRequest.warehouseId`, bắt buộc). */
+/** Input form: kho Điều phối chọn (BE `ChooseShippingWarehouseRequest.warehouseId`, bắt buộc). */
 export const chooseShippingWarehouseSchema = z.object({
   warehouseId: z.string().min(1, "Chọn một kho xuất"),
 });
 
 export type ShippingLineAvailability = z.infer<typeof shippingLineAvailabilitySchema>;
+export type ShippingUnprintableLine = z.infer<typeof shippingUnprintableLineSchema>;
 export type ShippingWarehouseOption = z.infer<typeof shippingWarehouseOptionSchema>;
 export type ShippingWarehouseOptions = z.infer<typeof shippingWarehouseOptionsSchema>;
 export type ShippingLineCoverage = z.infer<typeof shippingLineCoverageSchema>;

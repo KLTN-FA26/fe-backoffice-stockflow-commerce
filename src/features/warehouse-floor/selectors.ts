@@ -23,9 +23,9 @@ export function isCountUrgent(plannedDate: string | undefined, businessDate: str
   return dueState(plannedDate, businessDate) !== null;
 }
 
-/** Đơn sản xuất trễ (`LATE` / `PRODUCER_OVERDUE`) là dòng urgent; `AT_RISK` / `DUE_SOON` chỉ để biết. */
+/** Đơn sản xuất trễ (`LATE` / `PRINTING_OVERDUE`) là dòng urgent; `AT_RISK` / `DUE_SOON` chỉ để biết. */
 export function isProductionUrgent(item: IncomingProduction): boolean {
-  return item.reason === "LATE" || item.reason === "PRODUCER_OVERDUE";
+  return item.reason === "LATE" || item.reason === "PRINTING_OVERDUE";
 }
 
 export function severityTone(severity: string): FloorTone {

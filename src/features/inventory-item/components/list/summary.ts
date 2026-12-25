@@ -1,6 +1,6 @@
 import { INVENTORY_ITEM_COLUMNS as C, UI_LABELS } from "@/constants";
 
-import { COLUMN_LABELS, DEFAULT_COLUMNS, SEARCH_SCOPE_LABEL } from "./constants";
+import { ALL_COLUMNS, COLUMN_LABELS, DEFAULT_COLUMNS, SEARCH_SCOPE_LABEL } from "./constants";
 
 import type { ListSummaryItem } from "@/components/shared/ListToolbar";
 import type { InventoryItemListState } from "./useInventoryItemListState";
@@ -32,7 +32,7 @@ export function buildSummaryItems(s: InventoryItemListState): ListSummaryItem[] 
       : []),
     {
       label: S.columns,
-      value: `${s.config.visibleColumns.length}/${DEFAULT_COLUMNS.length}`,
+      value: `${s.config.visibleColumns.length}/${ALL_COLUMNS.length}`,
       active: s.hasColumnConfig,
       onClear: () => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS })),
     },

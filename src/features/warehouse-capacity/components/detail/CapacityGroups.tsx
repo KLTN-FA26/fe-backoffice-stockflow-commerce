@@ -49,7 +49,7 @@ function columns(tab: CapacityGroupTab): ColumnDef<CapacityGroup>[] {
         const { main, sub } = nameOf(row);
         return (
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className={row.code ? CELL.code : CELL.name}>{main}</span>
+            <span className={row.code ? CELL.sku : CELL.name}>{main}</span>
             {sub && <span className={CELL.sub}>{sub}</span>}
           </div>
         );
@@ -82,7 +82,7 @@ function columns(tab: CapacityGroupTab): ColumnDef<CapacityGroup>[] {
       align: "right",
       cell: (r) =>
         r.binsWithoutVolume > 0 ? (
-          <span className={`${CELL.number} text-warning`}>{r.binsWithoutVolume}</span>
+          <span className={`${CELL.number} text-warning-ink`}>{r.binsWithoutVolume}</span>
         ) : (
           <EmptyCell />
         ),
@@ -94,7 +94,7 @@ function columns(tab: CapacityGroupTab): ColumnDef<CapacityGroup>[] {
 
 /**
  * Xem theo cấp (docs 06 §4.6 bước 4): zone (kèm "Không thuộc zone") / kệ / khu vực. Ở cấp này chỉ có Sức chứa,
- * Đang chiếm, Còn trống hiện tại và % — Sắp về, Chờ duyệt, Sắp xuất chỉ có ở cấp kho. Tab đang chọn trên URL.
+ * Đang chiếm, Còn trống hiện tại và % — Sắp về, Đơn nháp, Sắp xuất chỉ có ở cấp kho. Tab đang chọn trên URL.
  */
 export function CapacityGroups({ board }: { board: CapacityBoard }) {
   const [tab, setTab] = useUrlTab<CapacityGroupTab>("tab", CAPACITY_GROUP_TABS, "zones");

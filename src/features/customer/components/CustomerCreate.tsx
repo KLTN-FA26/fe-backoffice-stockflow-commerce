@@ -184,7 +184,7 @@ function CustomerCreateForm() {
           ownerKnown={can(SALES_OWNER_PERMISSIONS.read)}
         />
 
-        <FormBottomBar note="Khách nhận email mời kích hoạt portal; chưa đăng nhập được tới khi tự đặt mật khẩu.">
+        <FormBottomBar note="Khách nhận email mời để tự đặt mật khẩu.">
           <Button
             type="button"
             variant="outline"

@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { UI_LABELS } from "@/constants";
 import { formatNumber, formatPercent } from "@/lib/format";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import { colorMapForLayouts, colorOf } from "@/features/load-planning/lib/palette";
 import { useLoadPlanLayouts } from "@/features/load-planning/queries";
 import { summarizeLayouts } from "@/features/load-planning/selectors";
@@ -57,10 +58,8 @@ export const renderLoadLayout: LoadLayoutSlot = (props) => <LoadLayoutThumbnail 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-ink-tertiary text-xs">{label}</div>
-      <div className="text-ink-primary mt-0.5 font-[family-name:var(--font-mono)] text-[0.8125rem] font-medium tabular-nums">
-        {value}
-      </div>
+      <div className={FACT_LABEL_CLASS}>{label}</div>
+      <div className={`${FACT_VALUE_CLASS} mt-0.5`}>{value}</div>
     </div>
   );
 }

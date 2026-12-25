@@ -39,7 +39,7 @@ function CartonBox({ carton }: { carton: LocationCarton }) {
         <span className="font-[family-name:var(--font-mono)] text-[0.625rem] font-semibold tracking-tight whitespace-nowrap">
           {carton.lpn}
         </span>
-        <span className="text-ink-secondary truncate">{carton.sku}</span>
+        <span className="text-ink-secondary truncate font-mono text-[0.625rem]">{carton.sku}</span>
         {carton.onHand !== null && carton.onHand !== undefined && (
           <span className="text-ink-tertiary tabular-nums">
             {carton.nominalQty === null || carton.nominalQty === undefined

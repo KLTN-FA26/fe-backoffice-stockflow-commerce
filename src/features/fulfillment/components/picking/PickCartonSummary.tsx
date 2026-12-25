@@ -26,7 +26,7 @@ export function PickCartonSummary({
   return (
     <div className="space-y-2">
       <h3 className="text-ink-tertiary text-xs">{L.cartonSummary}</h3>
-      <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
         {skus.map((sku) => {
           const { picked, total } = pickProgress(lines?.filter((line) => line.sku === sku) ?? []);
           const print = printSkus.has(sku);

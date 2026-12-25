@@ -138,10 +138,10 @@ const variantMutation = <TInput extends { productId: string }, TResult>(
     isStaleVariantError,
   );
 
-export const useAddVariant = variantMutation(addVariant, "Đã thêm biến thể", withSkuRename);
+export const useAddVariant = variantMutation(addVariant, "Đã thêm quy cách", withSkuRename);
 export const useUpdateVariant = variantMutation(
   updateVariant,
-  "Đã cập nhật biến thể",
+  "Đã cập nhật quy cách",
   withSkuRename,
 );
 /** Xuất bản / ngừng xuất bản / ngừng dùng: làm mới cả trang quy cách trên cửa hàng và sản phẩm (đếm quy cách). */
@@ -176,7 +176,7 @@ export const useReplaceProductAxes = withStaleRefetch(
   createMutation<{ productId: string; axes: AxisInput[] }, ProductAttributes>(replaceProductAxes, {
     invalidate: all,
     showErrorToast: false,
-    successMessage: "Đã lưu trục biến thể",
+    successMessage: "Đã lưu trục quy cách",
   }),
   staleAxes,
   isStaleAttributeError,

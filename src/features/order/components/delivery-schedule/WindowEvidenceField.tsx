@@ -1,6 +1,7 @@
 "use client";
 
 import { WINDOW_CHANGE_LABELS as L } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 import { FormFieldError, RequiredMark } from "../FormFieldError";
 
@@ -53,7 +54,7 @@ export function WindowEvidenceField({
   const id = (name: string) => `${idPrefix}-${name}`;
   return (
     <fieldset className="border-border-default space-y-3 rounded-[var(--r-sm)] border p-3">
-      <legend className="text-ink-secondary px-1 text-xs font-medium">
+      <legend className={`${FIELD_LABEL_CLASS} px-1`}>
         {L.evidenceLabel} <RequiredMark />
       </legend>
       <div className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -84,7 +85,7 @@ export function WindowEvidenceField({
         </>
       ) : (
         <div className="grid gap-1.5">
-          <label htmlFor={id("message")} className="text-ink-secondary text-xs font-medium">
+          <label htmlFor={id("message")} className={FIELD_LABEL_CLASS}>
             {L.message.label}
           </label>
           <WindowEvidenceMessage

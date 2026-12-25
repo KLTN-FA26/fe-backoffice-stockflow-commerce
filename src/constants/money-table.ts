@@ -3,7 +3,7 @@
  * credit reviews, bank transactions, refunds and settlements. One width rule per kind of column, so the same kind of
  * column is equally wide on every screen at 1440px:
  * - code / money / date / status never wrap, so a status or an amount is never cut ("Đã ghi nhậ…");
- * - a name is the one column that gives way: one line, truncated, the full text in a tooltip;
+ * - a name is the one column that gives way: two lines at most, the full text in a tooltip when that is not enough;
  * - a note (free text) fills what is left, two lines at most;
  * - money is right-aligned with tabular numerals.
  */
@@ -23,5 +23,5 @@ export const MONEY_COLUMN_PRESETS = {
 
 export type MoneyColumnKind = keyof typeof MONEY_COLUMN_PRESETS;
 
-/** Widest a name cell grows before it truncates. */
+/** Widest a name cell grows before it wraps to its second line. */
 export const MONEY_NAME_MAX_WIDTH = "max-w-40";

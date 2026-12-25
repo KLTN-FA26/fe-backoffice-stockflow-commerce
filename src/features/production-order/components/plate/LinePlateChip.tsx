@@ -11,28 +11,32 @@ import {
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format";
 
-import { CELL, EmptyCell } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { StatusTag } from "@/components/shared/StatusTag";
 
 import type { ProductionOrderLine } from "@/features/production-order/types";
 
 /**
- * Khuôn của một dòng Đơn sản xuất (BE `lines[].plate`, `plateHolderDiffers`): trạng thái, nơi giữ, hạn giữ; "Khác nơi
- * giữ" khi khuôn ở nhà in khác đơn vị của đơn. Người đọc được bộ khuôn thì trạng thái là link sang bộ.
+ * Khuôn của một dòng Đơn sản xuất (BE `lines[].plate`, `plateHolderDiffers`): trạng thái, xưởng giữ, hạn giữ; "Khác nơi
+ * giữ" khi khuôn ở xưởng khác xưởng của đơn, và đơn còn in (`printed` false: đơn đã xong thì khuôn đi đâu không còn là
+ * việc của nó). Người đọc được bộ khuôn thì trạng thái là link sang bộ.
  */
 export function LinePlateChip({
   line,
+  printed = false,
 }: {
   line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers">;
+  printed?: boolean;
 }) {
   const canOpen = useCan(PLATE_SET_PERMISSIONS.read);
   const plate = line.plate;
   if (!plate) return <EmptyCell />;
   const status = plate.status === "IN_USE" && plate.expired ? "EXPIRED" : plate.status;
   const tag = (
-    <StatusTag tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}>
-      {PLATE_SET_DISPLAY_STATUS_LABELS[status]}
-    </StatusTag>
+    <ToneDot
+      tone={PLATE_SET_DISPLAY_STATUS_TONES[status]}
+      label={PLATE_SET_DISPLAY_STATUS_LABELS[status]}
+    />
   );
   return (
     <span className="flex flex-col items-start gap-0.5">
@@ -44,7 +48,9 @@ export function LinePlateChip({
         ) : (
           tag
         )}
-        {line.plateHolderDiffers && <StatusTag tone="warning">{P.holderDiffers}</StatusTag>}
+        {line.plateHolderDiffers && !printed && (
+          <StatusTag tone="warning">{P.holderDiffers}</StatusTag>
+        )}
       </span>
       {(plate.holderName || plate.keepUntil) && (
         <span className={CELL.sub}>

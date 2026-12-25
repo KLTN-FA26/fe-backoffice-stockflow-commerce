@@ -16,7 +16,7 @@ import type { ShippingFileKind } from "@/constants/shipping-files";
 import type { AttachedFilesTarget } from "../../attached-files";
 import type { AttachedFile } from "../../attached-files-schemas";
 
-const TH = "px-3 py-2 text-left font-medium whitespace-nowrap";
+const TH = "px-3 py-2 text-left font-semibold whitespace-nowrap";
 
 /** Dòng đã hiện trên màn chưa (cuộn tới mới xin link ảnh). Không có IntersectionObserver (test) → coi là đã hiện. */
 function useVisible<T extends Element>() {
@@ -143,7 +143,7 @@ export function AttachedFilesTable({
     <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
       <table className="w-full text-[0.8125rem]">
         <caption className="sr-only">{SHIPPING_FILE_LABELS[kind].title}</caption>
-        <thead className="bg-bg-subtle text-ink-secondary">
+        <thead className="text-ink-primary bg-bg-subtle text-left text-xs">
           <tr>
             <th scope="col" className={TH}>
               {C.columns.name}

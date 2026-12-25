@@ -51,7 +51,7 @@ export const DELIVERY_SCHEDULE_LABELS = {
   changedAt: (when: string) => `lúc ${when}`,
   changedBy: (name: string) => `bởi ${name}`,
   /** Ghi chú cuối panel — vì sao người không có quyền sửa hợp đồng không thấy nút "Dời cửa sổ giao". */
-  readOnly: "Chỉ Sales dời được",
+  readOnly: "Chỉ Sale dời được",
 } as const;
 
 export const WINDOW_CHANGE_LABELS = {

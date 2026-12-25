@@ -13,6 +13,7 @@ import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { FormField } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { MONO } from "../shared";
@@ -22,13 +23,13 @@ import { useCostEntryForm } from "./useCostEntryForm";
 import type { CostingFacts } from "../../types";
 
 const E = COSTING_LABELS.entry;
-const HEAD = "text-ink-primary px-3 py-2 text-[0.8125rem] font-semibold whitespace-nowrap";
+const HEAD = "text-ink-primary px-3 py-2 text-xs font-semibold whitespace-nowrap";
 const TD = "px-3 py-2";
 
 /**
  * The Accountant's entry for one pricing request (HOP-DONG-API §4.2): ONE unit cost per line, VND per piece, freight
- * included (decision 18/12/2026: freight is priced outside the system and folded in), tied to no producer and no warehouse
- * (owner 20/12); then the validity (blank = the policy's days) and a note. The error on top, Cancel / Save in the bottom
+ * included (decision 18/12/2026: freight is priced outside the system and folded in), tied to no warehouse (owner
+ * 20/12); then the validity (blank = the policy's days) and a note. The error on top, Cancel / Save in the bottom
  * bar, as every form.
  */
 export function CostEntryForm({ facts }: { facts: CostingFacts }) {
@@ -72,7 +73,7 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
                       {row.sku}
                     </td>
                     <td
-                      className={`${TD} ${MONO} text-right text-[0.8125rem] leading-9 tabular-nums`}
+                      className={`${TD} ${MONO} text-right text-[0.8125rem] leading-9 font-medium tabular-nums`}
                     >
                       {formatNumber(cartonsOf(row.lineId))}
                     </td>
@@ -134,6 +135,7 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
                 id="cost-note"
                 rows={2}
                 maxLength={COSTING_LIMITS.noteMax + 1}
+                className={FORM_TEXTAREA_CLASS}
                 {...form.register("note")}
               />
             </FormField>

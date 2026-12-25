@@ -9,6 +9,7 @@ import { toast } from "@/components/shared/Toast";
 import { SALES_OWNER_MANAGE as MANAGE, SALES_OWNER_READ as READ } from "@/test/sales-owner-screen";
 
 import { CONTRACT_ORDER_ID, contractDraft, contractOrderDto } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
@@ -32,7 +33,7 @@ const OWNER_URL = `/customers/${order.customerId}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
 /** The note under a disabled action; a refusal (BE 409) keeps the full sentence. */
 const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
-const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Sales Manager.`;
+const REFUSED = `Khách này do ${OTHER_NAME} phụ trách. Nhờ ${OTHER_NAME} hoặc Quản lý kinh doanh.`;
 
 const owner = (salesOwnerId: string, extra: Record<string, unknown> = {}) => ({
   customerId: order.customerId,
@@ -76,9 +77,9 @@ describe("Hợp đồng — Sale phụ trách khách, chế độ chặt (KE-HOA
     const send = await screen.findByRole("button", { name: /Gửi hợp đồng/ });
     await waitFor(() => expect(send).toBeDisabled());
     expect(send).toHaveAttribute("title", BLOCKED);
-    expect(screen.getByRole("button", { name: /^Sửa$/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Huỷ hợp đồng/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Xem bản hợp đồng/ })).toBeEnabled();
+    expect(await contractAction("Sửa")).toBeDisabled();
+    expect(await contractAction("Huỷ hợp đồng")).toBeDisabled();
+    expect(await contractAction("Xem bản hợp đồng")).toBeEnabled();
   });
 
   it("BR-S12: người phụ trách làm như cũ", async () => {

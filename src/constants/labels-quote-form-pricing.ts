@@ -15,12 +15,11 @@ export const QUOTE_FORM_PRICING_LABELS = {
   summary: {
     notReady: (count: number) => `${count} dòng chưa có giá vốn`,
     /** A plate fee the BE cannot decide (`plateFees[].decision` NOT_READY) at the last save. */
-    plateNotReady: (count: number) => `${count} phí khuôn chưa đủ giá`,
+    plateNotReady: (count: number) => `${count} phí khuôn còn chờ`,
   },
   plate: {
     floor: (amount: string) => `Sàn ${amount}`,
     blankTakesFloor: "Trống = giá sàn",
-    keepUntil: (day: string) => `Lưu khuôn đến ${day}`,
     notCharged: "Không thu phí khuôn",
   },
   send: {
@@ -37,6 +36,8 @@ export const QUOTE_FORM_PRICING_LABELS = {
     plateNotReadyLine: (lineNo: number, sku: string, reason: string) =>
       `Dòng ${lineNo} · ${sku} · phí khuôn: ${reason}`,
     openPlateSet: "Mở bộ khuôn",
+    /** A making not in the plate price list yet: the price is set there, not on the plate set. */
+    openPlatePrices: "Mở bảng giá khuôn",
   },
   /** The header's price fact of a draft that cannot be sent for want of a cost. */
   headerNotReady: "Chưa đủ giá vốn",
@@ -46,7 +47,7 @@ export const QUOTE_FORM_PRICING_LABELS = {
   headerPlateFeeMissingTitle: "Chưa nhập phí khuôn",
   /** Fallbacks by code when the BE sends no Vietnamese sentence (it normally does: messages_vi). */
   errors: {
-    QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá vốn — chưa gửi được.",
+    QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá — chưa gửi được.",
     QUOTE_PLATE_FEE_MISSING: "Chưa nhập phí khuôn — sửa báo giá để nhập.",
     QUOTE_PLATE_FEE_REORDER: "Có SKU không được tính phí khuôn — sửa báo giá để bỏ.",
     QUOTE_NOT_PRICED: "Còn dòng chưa có giá.",

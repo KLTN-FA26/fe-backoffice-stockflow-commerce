@@ -59,8 +59,7 @@ function CartonContent() {
   if (!canRead) return <LoadErrorState inline error={null} kind="no-read" copy={L.errorCopy} />;
   const visible = cartonColumns().filter(
     (col) =>
-      !(workspace && col.key === C.WAREHOUSE) &&
-      (col.key === C.ACTIONS || columns.visible.some((key) => key === col.key)),
+      !(workspace && col.key === C.WAREHOUSE) && columns.visible.some((key) => key === col.key),
   );
   const searchTooShort = state.q.trim().length > 0 && state.q.trim().length < CARTON_SEARCH_MIN;
   const data = query.data;

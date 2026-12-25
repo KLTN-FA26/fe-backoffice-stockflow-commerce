@@ -63,7 +63,7 @@ describe("activating and stopping a saved configuration", () => {
     expect(post.mock.calls[0]?.[0]).toMatch(/\/tpl-seed-cup12-body\/deactivation$/);
     expect(post.mock.calls[0]?.[1]).toEqual({ version: 3 });
     expect(screen.queryByRole("button", { name: "Ngừng dùng" })).not.toBeInTheDocument();
-    expect(screen.getByText(/khách hàng của biến thể này bắt đầu thiết kế/)).toBeInTheDocument();
+    expect(screen.getByText(/khách hàng của quy cách này bắt đầu thiết kế/)).toBeInTheDocument();
 
     await user.click(await screen.findByRole("button", { name: "Kích hoạt" }));
     const start = within(await screen.findByRole("dialog"));

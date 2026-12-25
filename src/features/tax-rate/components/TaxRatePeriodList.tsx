@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
 
 import { TAX_RATE_PERIOD_PERMISSIONS as P } from "@/constants/permissions";
 import { ApiError } from "@/lib/api/error";
@@ -10,14 +9,10 @@ import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
-import {
-  ListToolbar,
-  TOOLBAR_ACTION_CLASS,
-  TOOLBAR_PRIMARY_CLASS,
-} from "@/components/shared/ListToolbar";
+import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
-import { Button } from "@/components/ui/button";
 
 import { useDeleteTaxRatePeriod } from "../mutations";
 import { useTaxRatePeriods } from "../queries";
@@ -66,23 +61,20 @@ export function TaxRatePeriodList() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{C.pageTitle}</h1>
+      {canCreate && (
+        <HeaderActions>
+          <HeaderCreateButton
+            aria-label={C.createAria}
+            tooltip={C.addTitle}
+            onClick={() => setEditing("new")}
+          />
+        </HeaderActions>
+      )}
       <ListToolbar
         summaryItems={[]}
         onResetAll={() => undefined}
         resetDisabled
         note={`${C.col.baseRate}: ${baseRates}`}
-        actions={
-          canCreate ? (
-            <Button
-              type="button"
-              className={`${TOOLBAR_ACTION_CLASS} ${TOOLBAR_PRIMARY_CLASS}`}
-              onClick={() => setEditing("new")}
-            >
-              <Plus className="size-4" aria-hidden />
-              {C.add}
-            </Button>
-          ) : undefined
-        }
       />
       <DataTable
         dense

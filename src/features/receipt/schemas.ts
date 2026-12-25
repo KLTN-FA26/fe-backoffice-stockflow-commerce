@@ -1,6 +1,7 @@
 /**
- * Goods receipt — zod schemas, khớp `GoodsReceiptResponse` / `GoodsReceiptRowResponse` của BE sau 4A-5 / 4A-9:
- * phiếu nhập theo Đơn sản xuất (`receiptType = PRODUCTION`), phiếu mua hàng cũ (`PURCHASE`) chỉ còn để đọc.
+ * Goods receipt — zod schemas, khớp `GoodsReceiptResponse` / `GoodsReceiptRowResponse` của BE:
+ * phiếu nhập theo Đơn sản xuất (`receiptType = PRODUCTION`) — Điều phối sản xuất mở bằng bàn giao, hoặc kho tự lập —
+ * và phiếu mua hàng cũ (`PURCHASE`) chỉ còn để đọc.
  * BE đã bỏ QC ở kho (docs 03 BR-07), duyệt vượt dung sai (BR-02) và phiếu không chứng từ (03 §1) — các field đó
  * không còn trên wire.
  *
@@ -11,6 +12,7 @@ import { z } from "zod";
 
 import { RECEIPT_API_STATUSES, RECEIPT_TYPE_API } from "@/constants";
 import { bePageSchema } from "@/lib/api/page-schema";
+import { omittedOrNull } from "@/lib/validation/primitives";
 
 import { beReceiptPackageSchema, beReceiptUnitSchema } from "./carton-schemas";
 
@@ -48,7 +50,6 @@ export const beReceiptLineSchema = z.object({
   locationCode: z.string().nullish(),
   note: z.string().nullish(),
   quantityForPutaway: z.number().int().min(0),
-  warnings: z.array(z.string()).default([]),
   // SCRUM-473: đơn vị đóng gói của các thùng (null = dòng lẻ cũ); phần không vào thùng nào
   unitOfMeasure: z.string().nullish(),
   looseQuantity: z.number().int().min(0),
@@ -57,6 +58,14 @@ export const beReceiptLineSchema = z.object({
   // 4A-5: null trên phiếu mua hàng cũ
   productionOrderLineId: z.string().nullish(),
   production: beProductionLineProgressSchema.nullish(),
+});
+
+/** BE `GoodsReceiptResponse.HandoverLine` — dòng Điều phối sản xuất bàn giao: kho đếm nhiều nhất bằng số này. */
+export const beReceiptHandoverLineSchema = z.object({
+  productionOrderLineId: z.string(),
+  sku: z.string(),
+  handedOverCartons: z.number().int().min(1),
+  countedCartons: z.number().int().min(0),
 });
 
 /** BE `GoodsReceiptResponse` — một phiếu kèm dòng. */
@@ -77,14 +86,17 @@ export const beGoodsReceiptSchema = z.object({
   confirmedByName: z.string().nullish(),
   closedAt: z.string().nullish(),
   lines: z.array(beReceiptLineSchema).default([]),
-  warnings: z.array(z.string()).default([]),
   receiptType: receiptTypeSchema,
   // 4A-5: null trên phiếu mua hàng cũ
   productionOrderId: z.string().nullish(),
   productionOrderCode: z.string().nullish(),
   productionOrderStatus: z.string().nullish(),
-  producerId: z.string().nullish(),
-  producerName: z.string().nullish(),
+  /** Rỗng = phiếu kho tự lập. */
+  handover: z.array(beReceiptHandoverLineSchema),
+  // Xưởng in của Đơn sản xuất; vắng trên phiếu mua hàng cũ
+  workshopId: omittedOrNull(z.string()),
+  workshopCode: omittedOrNull(z.string()),
+  workshopName: omittedOrNull(z.string()),
 });
 
 /** BE `GoodsReceiptRowResponse` — một dòng danh sách, không kèm dòng nhận. */
@@ -106,7 +118,13 @@ export const beGoodsReceiptRowSchema = z.object({
   receiptType: receiptTypeSchema,
   productionOrderId: z.string().nullish(),
   productionOrderCode: z.string().nullish(),
-  producerName: z.string().nullish(),
+  /** Thùng đã dán nhãn trên phiếu, không tính thùng đã huỷ. */
+  cartons: z.number().int().min(0),
+  /** Thùng bàn giao kèm phiếu; 0 = phiếu kho tự lập. */
+  handedOverCartons: z.number().int().min(0),
+  workshopId: omittedOrNull(z.string()),
+  workshopCode: omittedOrNull(z.string()),
+  workshopName: omittedOrNull(z.string()),
 });
 
 export const beGoodsReceiptPageSchema = bePageSchema(beGoodsReceiptRowSchema);

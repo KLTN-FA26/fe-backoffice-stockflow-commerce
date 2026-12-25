@@ -27,7 +27,7 @@ const COLUMNS: ColumnDef<TaskLine & { index: number }>[] = [
     key: "sku",
     header: T.sku,
     className: "min-w-40",
-    cell: (row) => <span className={CELL.ref}>{row.sku}</span>,
+    cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
   },
   {
     key: "quantity",
@@ -65,7 +65,7 @@ export function OrderLinesSection({ lines }: { lines: readonly TaskLine[] | unde
         columns={COLUMNS}
         data={rows}
         rowKey={(row) => row.lineId}
-        caption={fulfillment.taskLinesCaption}
+        label={fulfillment.taskLinesCaption}
         emptyState={<EmptyState className={IN_TABLE_EMPTY_CLASS} title={fulfillment.noTaskLines} />}
       />
     </DetailSection>

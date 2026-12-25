@@ -4,7 +4,7 @@ import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { RETURN_LABELS } from "@/constants/labels-return";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 
 import { RETURN_LIST_COLUMN_LABELS, RETURN_LIST_COLUMNS } from "./return-columns";
 import { CHANNEL_OPTIONS, FILTER_LABELS, labelOf, REASON_OPTIONS } from "./return-table-config";
@@ -16,12 +16,10 @@ import type { ReturnListColumn } from "./return-columns";
 import type { ReturnFilterStatus, ReturnStatusFilter } from "./useReturnStatusFilter";
 
 const L = RETURN_LABELS;
-const MINE_OPTIONS = [{ value: "mine", label: RESPONSIBLE_TO_ME_LABELS.toggle }];
 
 /**
  * Toolbar kiểu Vercel của hàng đợi trả hàng (backoffice-erp-ui A2–A4): ô tìm (BE `search`: số RMA / mã đơn) kéo dài;
- * trạng thái chọn nhanh trên thanh; "Bộ lọc" có cột "Phạm vi" (Khách của tôi) — lọc hai trạng thái không đặt công tắc
- * rời trên thanh (data-table-mode-a §2). Chỉ chip của nhóm đang bật.
+ * "Bộ lọc" chứa trạng thái; "Khách của tôi" là công tắc trên thanh như danh sách báo giá. Chỉ chip của nhóm đang bật.
  */
 export function ReturnListToolbar({
   search,
@@ -70,18 +68,13 @@ export function ReturnListToolbar({
         onStatusChange();
       }}
       hasStatusFilter={status.active}
-      filterPanel={
-        <ListFilterColumn
-          title={L.scopeTitle}
-          searchPlaceholder={L.headerFilter.optionSearch}
-          emptyText={L.headerFilter.empty}
-          options={MINE_OPTIONS}
-          isChecked={() => responsibleToMe}
-          onSelect={() => onResponsibleToMeChange(!responsibleToMe)}
+      tools={
+        <ToolbarSwitch
+          label={RESPONSIBLE_TO_ME_LABELS.toggle}
+          checked={responsibleToMe}
+          onCheckedChange={onResponsibleToMeChange}
         />
       }
-      hasPanelFilter={responsibleToMeChanged}
-      onClearPanelFilters={onResponsibleToMeReset}
       summaryItems={[
         {
           label: L.statusFilter,

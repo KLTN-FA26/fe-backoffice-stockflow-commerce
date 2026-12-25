@@ -10,7 +10,7 @@ import type { OpenReference, ProductChangeType } from "./lifecycle-schemas";
  */
 const WARNING_LABEL: Record<string, string> = {
   OPEN_PRODUCTION_ORDER_LINES:
-    "Còn dòng Đơn sản xuất đang mở tham chiếu SKU của sản phẩm — hàng nhà sản xuất giao vẫn được nhận.",
+    "Còn dòng Đơn sản xuất đang mở tham chiếu SKU của sản phẩm — hàng in xong vẫn được nhận.",
   UNSHIPPED_ORDER_LINES:
     "Còn dòng đơn bán đã đặt chưa giao tham chiếu SKU của sản phẩm — các đơn này vẫn được xử lý tiếp.",
 };
@@ -37,9 +37,9 @@ export const CHANGE_TYPE_LABEL: Record<ProductChangeType, string> = {
   SUSPENDED: "Tạm ngưng",
   RESUMED: "Tiếp tục kinh doanh",
   DISCONTINUED: "Ngừng kinh doanh",
-  VARIANT_ADDED: "Thêm biến thể",
-  VARIANT_UPDATED: "Sửa biến thể",
-  VARIANT_STATUS: "Đổi trạng thái biến thể",
+  VARIANT_ADDED: "Thêm quy cách",
+  VARIANT_UPDATED: "Sửa quy cách",
+  VARIANT_STATUS: "Đổi trạng thái quy cách",
   MEDIA: "Ảnh",
   // BE PR #119 không ghi thêm hai loại dưới (đã chuyển sang hồ sơ hàng tồn) — dòng cũ vẫn đọc được.
   LOGISTICS: "Logistics của SKU",
@@ -79,7 +79,7 @@ const FIELD_LABEL: Record<string, string> = {
   descriptionEn: "Mô tả tiếng Anh",
   taxClass: "Loại thuế",
   kind: "Loại sản phẩm",
-  axes: "Trục biến thể",
+  axes: "Trục quy cách",
   descriptiveAttributes: "Thuộc tính mô tả",
   // BE VARIANT_UPDATED khi đổi giá trị thông số của quy cách (kltn-docs 13 chốt lại 2026-12-04)
   descriptiveValues: "Thông số mô tả",
@@ -92,11 +92,11 @@ const FIELD_LABEL: Record<string, string> = {
   lengthCm: "Chiều dài",
   widthCm: "Chiều rộng",
   heightCm: "Chiều cao",
-  packageWeightKg: "Kiện: khối lượng",
-  packageLengthCm: "Kiện: chiều dài",
-  packageWidthCm: "Kiện: chiều rộng",
-  packageHeightCm: "Kiện: chiều cao",
-  packageCount: "Số kiện",
+  packageWeightKg: "Thùng: khối lượng",
+  packageLengthCm: "Thùng: chiều dài",
+  packageWidthCm: "Thùng: chiều rộng",
+  packageHeightCm: "Thùng: chiều cao",
+  packageCount: "Số thùng",
   packSize: "Quy cách gói",
   requiresAdultSignature: "Giao cần người lớn ký nhận",
   shippingRestrictionNote: "Hạn chế vận chuyển",

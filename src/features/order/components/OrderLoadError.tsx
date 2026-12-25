@@ -6,7 +6,6 @@ import { ADMIN_ROUTES, ORDER_PERMISSIONS, UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { useCan } from "@/lib/auth";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 
 import { classifyOrderLoadError } from "../load-error";
@@ -41,7 +40,7 @@ interface OrderLoadErrorProps {
   /** Ép loại lỗi (vd `forbidden` khi thiếu quyền, `network` khi query bị pause vì offline). */
   kind?: OrderLoadErrorKind;
   onRetry?: () => void;
-  /** Hiện trong vùng bảng (trang danh sách): không vẽ PageHeader, không có nút quay lại. */
+  /** Hiện trong vùng bảng (trang danh sách): không khung trang, không có nút quay lại. */
   inline?: boolean;
 }
 
@@ -66,9 +65,8 @@ export function OrderLoadError({
       ? { href: ADMIN_ROUTES.home, label: common.backToHome }
       : { href: ADMIN_ROUTES.orders.list, label: common.backToList };
 
-  return (
+  const body = (
     <>
-      {!inline && <PageHeader title={order.pageTitle} />}
       <EmptyState
         title={copy.title}
         description={copy.description}
@@ -87,12 +85,20 @@ export function OrderLoadError({
           </div>
         }
       />
-      {apiErr?.traceId ? (
+      {kind !== "not-found" && apiErr?.traceId ? (
         <p className="text-ink-tertiary mt-2 text-center text-xs">
           {common.traceId}:{" "}
           <span className="font-[family-name:var(--font-mono)]">{apiErr.traceId}</span>
         </p>
       ) : null}
     </>
+  );
+  if (inline) return body;
+  return (
+    // Cùng khung kiểu Vercel với trang chi tiết — không tiêu đề hiển thị, breadcrumb đã có.
+    <div className="surface-soft surface-compact">
+      <h1 className="sr-only">{order.pageTitle}</h1>
+      {body}
+    </div>
   );
 }

@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
 import { MONO, Section } from "../primitives";
+import { NextStopLine } from "./NextStopLine";
 
 import type { PickWalk } from "@/features/fulfillment/pick-line-api";
 import type { PickRoutePath } from "@/features/fulfillment/pick-route-selectors";
@@ -38,7 +39,8 @@ export type PickRouteMapSlot = (
 /**
  * Lộ trình lấy hàng (docs 07 §1, BR-03.3, C17): điểm dừng theo thứ tự BE sắp, mỗi điểm một vị trí còn dòng Open.
  * Điểm đầu tiên nổi bật ("Đi tới tiếp theo"); bấm một điểm → `onShowLines` làm nổi các dòng của nó trong bảng. Vị trí
- * chưa có trên bản đồ vẫn liệt kê, không vẽ. `map` vắng / không điểm nào vẽ được → chỉ danh sách.
+ * chưa có trên bản đồ vẫn liệt kê, không vẽ. Có bản đồ thì một dòng trên bản đồ ghi điểm kế tiếp và mã thùng cần lấy ở đó.
+ * `map` vắng / không điểm nào vẽ được → chỉ danh sách.
  */
 export function PickRouteSection({
   taskId,
@@ -63,7 +65,13 @@ export function PickRouteSection({
   const route = usePickRoute(taskId, enabled, walk);
   const chooseAgain = (label: string) =>
     onChooseAgain && (
-      <Button type="button" variant="outline" size="sm" onClick={onChooseAgain}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onChooseAgain}
+        className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
+      >
         {label}
       </Button>
     );
@@ -89,7 +97,7 @@ export function PickRouteSection({
     if (stops.length === 0) {
       return (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-positive text-[0.8125rem]">{walk ? L.walkDone : L.empty}</p>
+          <p className="text-positive-ink text-[0.8125rem]">{walk ? L.walkDone : L.empty}</p>
           {chooseAgain(L.nextWalk)}
         </div>
       );
@@ -99,9 +107,15 @@ export function PickRouteSection({
     // Có bản đồ → bấm kệ để xem bin cần tới; danh sách chỉ còn điểm bản đồ không vẽ được (BE: liệt kê, không vẽ).
     // Không có bản đồ (thiếu quyền / chưa có toạ độ) → danh sách đủ là cách duy nhất để thấy lộ trình.
     const listed = mapNode ? stops.filter((stop) => stop.x == null || stop.y == null) : stops;
+    const [next] = stops;
     return (
       <div className="grid gap-4">
-        {mapNode && <div className="min-w-0">{mapNode}</div>}
+        {mapNode && (
+          <div className="min-w-0 space-y-2">
+            {next && <NextStopLine stop={next} lpnOf={lpnOf} />}
+            {mapNode}
+          </div>
+        )}
         {listed.length > 0 && (
           <ol className="border-border-default max-h-105 divide-y divide-(--table-line) self-start overflow-y-auto rounded-(--section-radius) border">
             {listed.map((stop) => (

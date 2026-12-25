@@ -64,10 +64,10 @@ export function ProductObjectHeader({
           {product.name}
         </h1>
         <div className="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
-          <span className="text-accent-text font-[family-name:var(--font-mono)] font-medium">
+          <StatusDot domain="product" status={product.status} size="sm" withIcon />
+          <span className="font-[family-name:var(--font-mono)]">
             {product.code ?? product.productId}
           </span>
-          <StatusDot domain="product" status={product.status} size="sm" withIcon />
         </div>
         <ProductStatusReason product={product} />
       </div>

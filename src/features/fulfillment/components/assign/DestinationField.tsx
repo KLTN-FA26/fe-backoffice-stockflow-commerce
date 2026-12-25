@@ -4,6 +4,7 @@ import { PICK_DESTINATION, PICK_DESTINATIONS, UI_LABELS } from "@/constants";
 import { stagingAreaOptions } from "@/features/fulfillment/pick-line-selectors";
 import { useWarehouseLocations } from "@/lib/references/warehouse-locations";
 import { Label } from "@/components/ui/label";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectItem,
@@ -76,7 +77,7 @@ export function DestinationField({
 }: DestinationFieldProps) {
   return (
     <fieldset className="min-w-0 border-0 p-0">
-      <legend className="text-[0.8125rem]">{D.fieldLabel}</legend>
+      <legend className={FIELD_LABEL_CLASS}>{D.fieldLabel}</legend>
       <div className="mt-1 space-y-1.5">
         {PICK_DESTINATIONS.map((destination) => (
           <label
@@ -121,7 +122,7 @@ export function DestinationField({
           )}
           {stagingArea.options.length > 1 && (
             <>
-              <Label htmlFor="task-staging-area" className="text-[0.8125rem]">
+              <Label htmlFor="task-staging-area" className={FIELD_LABEL_CLASS}>
                 {D.stagingArea}
               </Label>
               <Select value={chosenStaging} onValueChange={onStagingChange}>

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ExternalLink, Package } from "lucide-react";
+import { Package } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
 
 import { ADMIN_ROUTES, PRODUCT_STATUS, UI_LABELS, VARIANT_STATUS } from "@/constants";
@@ -11,23 +11,21 @@ import { useProductCustomerSkus } from "@/lib/references/customer-skus";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { HeaderOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ProductCustomerSku } from "@/lib/references/customer-skus";
 import type { ProductStatus, Variant } from "@/features/product";
 
-const NOTE = "text-ink-tertiary block text-xs";
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 const DEFAULT_SIZE = 20;
 const ERROR_COPY: LoadErrorCopy = {
   pageTitle: "SKU khách",
   notFoundTitle: "Không tìm thấy sản phẩm hoặc quy cách",
   notFoundDescription: "Sản phẩm hoặc quy cách gốc đang lọc không còn — bỏ lọc rồi thử lại.",
   forbiddenDescription: "Bạn không có quyền xem SKU riêng của khách.",
-  noReadDescription: "Cần quyền xem biến thể sản phẩm để xem SKU riêng của khách.",
+  noReadDescription: "Cần quyền xem quy cách sản phẩm để xem SKU riêng của khách.",
 };
 
 type SourceVariant = Pick<Variant, "variantId" | "sku" | "status">;
@@ -121,50 +119,11 @@ function customerSkuColumns(
       className: "min-w-56",
       cell: (row) => (
         <>
-          <span className={`text-ink-primary block ${MONO}`}>{row.sku}</span>
+          <span className={`${CELL.sku} block`}>{row.sku}</span>
           <span className="text-ink-secondary block text-xs">{row.name}</span>
           <LinePrintFacts print={row.print} />
         </>
       ),
-    },
-    {
-      key: "owner",
-      header: "Khách hàng",
-      className: "min-w-48",
-      cell: (row) => (
-        <>
-          <Link
-            href={ADMIN_ROUTES.customers.detail(row.ownerCustomerId)}
-            className="text-accent-text hover:underline"
-          >
-            {row.ownerCustomerName ?? "Khách hàng"}
-          </Link>
-          {row.ownerCustomerCode && (
-            <span className={`${NOTE} ${MONO}`}>{row.ownerCustomerCode}</span>
-          )}
-        </>
-      ),
-    },
-    {
-      key: "source",
-      header: "Quy cách gốc",
-      className: "min-w-44",
-      cell: (row) => {
-        const source = row.sourceVariantId ? sourceById.get(row.sourceVariantId) : undefined;
-        return <span className={MONO}>{row.sourceSku ?? source?.sku ?? "—"}</span>;
-      },
-    },
-    {
-      key: "carton",
-      header: "Cái / thùng",
-      align: "right",
-      className: "min-w-28",
-      cell: (row) =>
-        row.unitsPerCarton == null ? (
-          <span className="text-ink-tertiary">Chưa khai thùng</span>
-        ) : (
-          <span className="tabular-nums">{formatNumber(row.unitsPerCarton)}</span>
-        ),
     },
     {
       key: "status",
@@ -189,15 +148,44 @@ function customerSkuColumns(
         );
       },
     },
-    rowActionsColumn((row) => ({
-      label: `Thao tác — ${row.sku}`,
-      actions: [
-        {
-          label: "Xem khách hàng",
-          icon: ExternalLink,
-          href: ADMIN_ROUTES.customers.detail(row.ownerCustomerId),
-        },
-      ],
-    })),
+    {
+      key: "owner",
+      header: "Khách hàng",
+      className: "min-w-48",
+      cell: (row) => (
+        <>
+          <Link
+            href={ADMIN_ROUTES.customers.detail(row.ownerCustomerId)}
+            className="text-accent-text font-medium hover:underline"
+          >
+            {row.ownerCustomerName ?? "Khách hàng"}
+          </Link>
+          {row.ownerCustomerCode && (
+            <span className={`${CELL.sub} block`}>{row.ownerCustomerCode}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: "source",
+      header: "Quy cách gốc",
+      className: "min-w-44",
+      cell: (row) => {
+        const source = row.sourceVariantId ? sourceById.get(row.sourceVariantId) : undefined;
+        return <span className={CELL.ref}>{row.sourceSku ?? source?.sku ?? "—"}</span>;
+      },
+    },
+    {
+      key: "carton",
+      header: "Cái / thùng",
+      align: "right",
+      className: "min-w-28",
+      cell: (row) =>
+        row.unitsPerCarton == null ? (
+          <span className="text-ink-tertiary">Chưa khai thùng</span>
+        ) : (
+          <span className={CELL.number}>{formatNumber(row.unitsPerCarton)}</span>
+        ),
+    },
   ];
 }

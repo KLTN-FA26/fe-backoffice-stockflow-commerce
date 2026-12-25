@@ -5,8 +5,8 @@
  *
  * A request of the pricing request mock (`mock-pricing-request-store.ts`) is costed as it is: its number, customer,
  * address, batches, lines and the coordinator's note, and entering its costs (or returning it) moves that request, so
- * the mock walks request → confirmation → cost → quote. The warehouses and each line's producers are fixed facts (every
- * active one, owner 20/12), the same for every request. Any other id reads as AWAITING_COST with the demo customer's two SKUs;
+ * the mock walks request → confirmation → cost → quote. The warehouses, and those able to print each line, are fixed facts
+ * (every active one, owner 20/12), the same for every request. Any other id reads as AWAITING_COST with the demo customer's two SKUs;
  * `MOCK_COSTING_REQUEST_ID` is the seeded one. A cost entered saves a sheet of ONE break (minCartons 1) per line in
  * `mock-cost-store.ts`, named after its request.
  */
@@ -15,7 +15,6 @@ import { bandOfBreak } from "./mock-cost-sheet-views";
 import { findMockCostSheetById, saveMockCostSheet } from "./mock-cost-store";
 import {
   costMockPricingRequest,
-  MOCK_PRICING_PRODUCERS,
   MOCK_PRICING_WAREHOUSES,
   mockIso,
   mockPricingRequests,
@@ -44,8 +43,8 @@ export interface MockCostingState {
   returnReason: string | null;
 }
 
-/** Plates are held by the first producer able to print (a fact of the plate set, not a choice). */
-const PRODUCER = MOCK_PRICING_PRODUCERS[0]!;
+/** The warehouse whose workshop keeps the plates (a fact of the plate set, not a choice). */
+const PLATE_HOLDER = MOCK_PRICING_WAREHOUSES[0]!;
 const CARTON = { lengthMm: 520, widthMm: 420, heightMm: 600, weightKg: 9.5, volumeM3: 0.131 };
 
 const LINES = [
@@ -141,9 +140,9 @@ function factsLine(requestId: string, line: CostingLine) {
       plateReuse: "REUSABLE",
       plateCost: 1_500_000,
       feeState: "CHARGEABLE",
-      holder: PRODUCER,
+      holder: PLATE_HOLDER,
     },
-    producers: MOCK_PRICING_PRODUCERS,
+    warehouses: MOCK_PRICING_WAREHOUSES,
     unitsPerCarton: 1000,
     cartons: line.cartons,
     totalUnits: units,
@@ -187,8 +186,8 @@ export function mockCostingFacts(id: string) {
     ...MOCK_PRICING_WAREHOUSES.map((w) => `- ${w.name} - ${w.address}`),
     ...lines.flatMap((l) => [
       `${l.lineNo}. ${l.sku}: ${l.cartons} thùng x ${l.unitsPerCarton} cái, ${l.printMethodName}`,
-      "   Xưởng in được:",
-      ...l.producers.map((p) => `   - ${p.name} - ${p.address}`),
+      "   Kho in được:",
+      ...l.warehouses.map((w) => `   - ${w.name} - ${w.address}`),
     ]),
   ].join("\n");
   return {

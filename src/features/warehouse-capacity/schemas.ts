@@ -36,7 +36,7 @@ export const capacityGroupDto = z.object({
 
 /**
  * Bảng của một kho (docs 06 §4.6 bước 3, BR-20) — tính khi đọc, không lưu. m³ 3 số lẻ, % là 0–100 hai số lẻ,
- * vắng khi kho chưa có sức chứa. Còn trống dự kiến / nếu duyệt hết có thể âm.
+ * vắng khi kho chưa có sức chứa. Còn trống dự kiến / nếu gửi hết đơn nháp có thể âm.
  */
 export const capacityBoardDto = z.object({
   warehouseId: z.string(),

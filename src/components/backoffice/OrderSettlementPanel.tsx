@@ -31,6 +31,7 @@ import {
 } from "@/features/payment";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import type { ReactNode } from "react";
@@ -177,18 +178,18 @@ export function OrderSettlementPanel(props: OrderSettlementSlotProps) {
             ) : (
               <table className="w-full text-left">
                 <caption className="sr-only">Hoá đơn điện tử</caption>
-                <thead className="bg-bg-subtle text-ink-secondary border-b border-(--table-line)">
+                <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-xs">
                   <tr>
-                    <th scope="col" className="px-3 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       {EINVOICE_LABELS.columns.reference}
                     </th>
-                    <th scope="col" className="px-3 py-2 font-medium">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       {EINVOICE_LABELS.columns.shipment}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 py-2 text-right font-semibold">
                       {EINVOICE_LABELS.columns.grandTotal}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                    <th scope="col" className="px-3 py-2 font-semibold">
                       {EINVOICE_LABELS.columns.status}
                     </th>
                   </tr>
@@ -198,22 +199,24 @@ export function OrderSettlementPanel(props: OrderSettlementSlotProps) {
                     <tr key={row.id}>
                       <td className="px-3 py-2">
                         <Link
-                          className={`text-accent-text hover:underline ${MONO}`}
+                          className={`${CELL.code} hover:underline`}
                           href={EINVOICE_ROUTES.detail(row.id)}
                         >
                           {invoiceReference(row)}
                         </Link>
                       </td>
-                      <td className="text-ink-secondary px-3 py-2 font-mono">
-                        {row.shipmentCode ?? "Phí vận chuyển"}
+                      <td className="text-ink-secondary px-3 py-2">
+                        {row.shipmentCode ? (
+                          <span className={CELL.ref}>{row.shipmentCode}</span>
+                        ) : (
+                          "Phí vận chuyển"
+                        )}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className={`px-3 py-2 text-right ${CELL.number}`}>
                         {formatMoney(row.grandTotal, "VND")}
                       </td>
                       <td className="px-3 py-2">
-                        <div className="flex justify-end">
-                          <StatusDot domain="invoice" status={EINVOICE_STATUS_BY_API[row.status]} />
-                        </div>
+                        <StatusDot domain="invoice" status={EINVOICE_STATUS_BY_API[row.status]} />
                       </td>
                     </tr>
                   ))}

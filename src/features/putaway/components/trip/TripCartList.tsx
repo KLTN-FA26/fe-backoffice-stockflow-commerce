@@ -5,6 +5,7 @@ import { Package, X } from "lucide-react";
 import { PUTAWAY_TRIP_LABELS } from "@/constants";
 import { holdExpired } from "@/features/putaway/trip-selectors";
 
+import { CodeText } from "@/components/shared/CodeText";
 import { CELL } from "@/components/shared/column-helpers";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
@@ -48,14 +49,21 @@ export function TripCartList({
               >
                 <Package className="size-3.5" />
               </span>
-              <span className={`${CELL.code} w-48 shrink-0 truncate`}>{c.lpn}</span>
-              <span className={`${CELL.ref} min-w-0 flex-1 truncate`}>
-                {c.lotNumber ? `${c.sku} · ${c.lotNumber}` : c.sku}
+              <span className={`${CELL.sku} w-48 shrink-0 truncate`}>{c.lpn}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className={`${CELL.ref} [overflow-wrap:anywhere]`}>{c.sku}</span>
+                {c.lotNumber && (
+                  <span className="text-ink-tertiary text-xs">
+                    <CodeText>{L.lot(c.lotNumber)}</CodeText>
+                  </span>
+                )}
               </span>
               {hasBin && (
                 <span className="flex w-36 shrink-0 flex-col">
                   <span className={CELL.ref}>{c.assignedLocationCode ?? "—"}</span>
-                  {holdExpired(c) && <span className="text-warning text-xs">{L.holdExpired}</span>}
+                  {holdExpired(c) && (
+                    <span className="text-warning-ink text-xs">{L.holdExpired}</span>
+                  )}
                 </span>
               )}
               <span className="w-28 shrink-0">

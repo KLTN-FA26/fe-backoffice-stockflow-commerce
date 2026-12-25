@@ -2,6 +2,8 @@
 
 import { useId } from "react";
 
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "./fact-classes";
+
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -94,8 +96,8 @@ export function DetailSection({
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3 py-2">
-      <span className="text-ink-secondary w-[140px] shrink-0 text-[0.8125rem]">{label}</span>
-      <span className="text-ink-primary text-sm">{children}</span>
+      <span className={`${FACT_LABEL_CLASS} w-[140px] shrink-0`}>{label}</span>
+      <span className={`${FACT_VALUE_CLASS} min-w-0`}>{children}</span>
     </div>
   );
 }

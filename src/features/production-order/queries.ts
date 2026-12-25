@@ -7,7 +7,6 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createQueryKeys } from "@/lib/api/query-factory";
 
 import {
-  getDispatch,
   getProductionOrder,
   getSalesOrderBatches,
   getSalesOrderLines,
@@ -15,18 +14,22 @@ import {
   listProductionOrders,
 } from "./api";
 import { getProductionSchedule } from "./schedule-api";
+import { getWorkshopOptions, listWriteOffs } from "./workshop-choice-api";
 
 import type { ListProductionOrderParams } from "./api";
 import type { ProductionScheduleParams } from "./schedule-schemas";
 import type { ProductionOrder } from "./types";
+import type { WorkshopOptionsOf } from "./workshop-choice-schemas";
 import type { PaginatedResponse } from "@/lib/api/query-factory";
 
-/** Khoá gốc `production-orders` (= mã resource BE). Gửi đi / mẫu / nhập kho đổi chi tiết lẫn danh sách qua `all`. */
+/** Khoá gốc `production-orders` (= mã resource BE). Gửi xưởng / mẫu / nhập kho đổi chi tiết lẫn danh sách qua `all`. */
 const base = createQueryKeys<ListProductionOrderParams>("production-orders");
 
 export const productionOrderKeys = {
   ...base,
-  dispatch: (id: string, page: number) => [...base.detail(id), "dispatch", page] as const,
+  writeOffs: (id: string) => [...base.detail(id), "write-offs"] as const,
+  /** Xưởng của kho và phần còn thiếu — dưới root này: lập / sửa / huỷ đơn làm mới luôn. */
+  workshopOptions: (of: WorkshopOptionsOf) => [...base.all, "workshop-options", of] as const,
   receipts: (id: string) => [...base.detail(id), "receipts"] as const,
   /** Số đơn bán + cửa sổ giao — dưới root đơn bán: dời cửa sổ giao (feature order) làm mới luôn. */
   salesOrderBatches: (salesOrderId: string) =>
@@ -65,11 +68,22 @@ export function useProductionOrderPage(
 
 export const useProductionOrder = createDetailQuery<ProductionOrder>(base, getProductionOrder);
 
-/** Một trang lịch sử gửi mail; banner đọc `latest[]` của BE (mọi loại mail, không phân trang) — không tải mọi trang. */
-export function useProductionOrderDispatch(id: string, page: number, enabled: boolean) {
+/** Xưởng đang dùng của kho và dữ kiện từng dòng (production-orders:CREATE). `null` = chưa cần đọc. */
+export function useWorkshopOptions(of: WorkshopOptionsOf | null) {
   return useQuery({
-    queryKey: productionOrderKeys.dispatch(id, page),
-    queryFn: ({ signal }) => getDispatch(id, page, signal),
+    queryKey: productionOrderKeys.workshopOptions(of ?? { cardId: "" }),
+    queryFn: ({ signal }) => getWorkshopOptions(of ?? { cardId: "" }, signal),
+    enabled: of !== null,
+    retry: noRetryOn4xx,
+    ...QUERY_TIMES.list,
+  });
+}
+
+/** Thùng đã ghi hỏng của đơn (17 §4.13) — nguồn lập đơn bù. */
+export function useWriteOffs(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: productionOrderKeys.writeOffs(id),
+    queryFn: ({ signal }) => listWriteOffs(id, signal),
     enabled,
     retry: noRetryOn4xx,
     ...QUERY_TIMES.list,

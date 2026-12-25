@@ -13,11 +13,10 @@ import { formatDateTime } from "@/lib/format/date";
 
 import { useDossier } from "@/features/production-order/dossier";
 
-import { FormDialog } from "@/components/shared/FormDialog";
+import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { Notice } from "@/components/shared/Notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import type { Dossier } from "@/features/production-order/dossier";
 
@@ -27,7 +26,11 @@ function ImageRights({ rights }: { rights: Dossier["imageRights"] }) {
   if (!rights) return <p className="text-ink-tertiary text-[0.8125rem]">{D.imageRightsNone}</p>;
   return (
     <p className="text-ink-primary text-[0.8125rem]">
-      {D.imageRightsText(rights.confirmedByName ?? D.imageRightsUnknownUser, formatDateTime(rights.confirmedAt), rights.terms)}
+      {D.imageRightsText(
+        rights.confirmedByName ?? D.imageRightsUnknownUser,
+        formatDateTime(rights.confirmedAt),
+        rights.terms,
+      )}
     </p>
   );
 }
@@ -37,7 +40,12 @@ function PrintInfo({ print }: { print: Dossier["print"] }) {
   return (
     <div className="space-y-2 text-[0.8125rem]">
       <p className="text-ink-primary">
-        {D.printText(print.methodName, PRINT_LAYOUT_LABELS[print.layout] ?? print.layout, print.colourCount, print.plateCount)}
+        {D.printText(
+          print.methodName,
+          PRINT_LAYOUT_LABELS[print.layout] ?? print.layout,
+          print.colourCount,
+          print.plateCount,
+        )}
       </p>
       {print.overLimitReason && (
         <p className="text-ink-secondary">
@@ -47,15 +55,28 @@ function PrintInfo({ print }: { print: Dossier["print"] }) {
       {print.inks.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label={D.inks}>
           {print.inks.map((ink) => {
-            const flags = [ink.white && D.inkFlags.white, ink.spot && D.inkFlags.spot, ink.special && D.inkFlags.special].filter(Boolean);
+            const flags = [
+              ink.white && D.inkFlags.white,
+              ink.spot && D.inkFlags.spot,
+              ink.special && D.inkFlags.special,
+            ].filter(Boolean);
             return (
-              <li key={ink.hex} className="border-border-default flex items-center gap-1.5 rounded-(--r-sm) border px-2 py-1">
+              <li
+                key={ink.hex}
+                className="border-border-default flex items-center gap-1.5 rounded-(--r-sm) border px-2 py-1"
+              >
                 {/* Ô màu: màu mực lấy đúng hex khách khai — dữ liệu, không phải màu giao diện */}
-                <span aria-hidden className="border-border-default size-3 rounded-full border" style={{ backgroundColor: ink.hex }} />
+                <span
+                  aria-hidden
+                  className="border-border-default size-3 rounded-full border"
+                  style={{ backgroundColor: ink.hex }}
+                />
                 <span className="font-[family-name:var(--font-mono)] text-xs">{ink.hex}</span>
                 {ink.name && <span>{ink.name}</span>}
                 {ink.ref && <span className="text-ink-tertiary text-xs">{ink.ref}</span>}
-                {flags.length > 0 && <span className="text-ink-tertiary text-xs">({flags.join(", ")})</span>}
+                {flags.length > 0 && (
+                  <span className="text-ink-tertiary text-xs">({flags.join(", ")})</span>
+                )}
               </li>
             );
           })}
@@ -66,7 +87,7 @@ function PrintInfo({ print }: { print: Dossier["print"] }) {
 }
 
 /**
- * Hồ sơ gửi nhà in của một dòng (FE-02 §B11): thông tin in + mực, file với nút tải, cam kết quyền hình ảnh ("Chưa ghi
+ * Hồ sơ in của một dòng (FE-02 §B11): thông tin in + mực, file với nút tải, cam kết quyền hình ảnh ("Chưa ghi
  * nhận" khi trống), cảnh báo "Thiếu file: …" (không báo lỗi cả hồ sơ). Link sống vài phút → bấm Tải thì đọc lại hồ sơ để
  * lấy link mới rồi mở.
  */
@@ -82,27 +103,48 @@ export function DossierDialog({
   const query = useDossier(orderId, line?.id ?? null);
   const download = async (kind: string, name: string) => {
     const fresh = await query.refetch();
-    const file = fresh.data?.files.find((candidate) => candidate.kind === kind && candidate.name === name);
+    const file = fresh.data?.files.find(
+      (candidate) => candidate.kind === kind && candidate.name === name,
+    );
     if (file) window.open(file.url, "_blank", "noopener,noreferrer");
   };
   const error = query.error;
-  const errorText = error instanceof ApiError && error.code === "STORAGE_ERROR" ? D.storageError : D.loadError;
+  const errorText =
+    error instanceof ApiError && error.code === "STORAGE_ERROR" ? D.storageError : D.loadError;
   const dossier = query.data;
 
   return (
-    <FormDialog open={line != null} onOpenChange={(next) => !next && onClose()} className="sm:max-w-2xl">
+    <FormDialog
+      open={line != null}
+      onOpenChange={(next) => !next && onClose()}
+      className="sm:max-w-2xl"
+    >
       {line && (
-        <div className="space-y-4 p-5">
-          <DialogHeader>
-            <DialogTitle>{D.title(line.sku)}</DialogTitle>
-          </DialogHeader>
+        <FormDialogBody
+          title={D.title(line.sku)}
+          submitLabel={D.close}
+          canSubmit
+          isPending={false}
+          error={null}
+          hideCancel
+          onSubmit={onClose}
+          onCancel={onClose}
+        >
           {query.isPending && <Skeleton className="h-40 w-full" />}
           {query.isError && <Notice tone="danger">{errorText}</Notice>}
           {dossier && (
             <>
               {dossier.missing.length > 0 && (
                 <Notice tone="warning">
-                  {D.missing(dossier.missing.map((m) => m.name ?? `${DOSSIER_FILE_KIND_LABELS[m.kind] ?? m.kind} (${D.missingUnnamed})`).join(", "))}
+                  {D.missing(
+                    dossier.missing
+                      .map(
+                        (m) =>
+                          m.name ??
+                          `${DOSSIER_FILE_KIND_LABELS[m.kind] ?? m.kind} (${D.missingUnnamed})`,
+                      )
+                      .join(", "),
+                  )}
                 </Notice>
               )}
               <section className="space-y-1.5">
@@ -116,9 +158,14 @@ export function DossierDialog({
                 ) : (
                   <ul className="divide-y divide-(--table-line)">
                     {dossier.files.map((file) => (
-                      <li key={`${file.kind}-${file.name}`} className="flex items-center justify-between gap-3 py-1.5 text-[0.8125rem]">
+                      <li
+                        key={`${file.kind}-${file.name}`}
+                        className="flex items-center justify-between gap-3 py-1.5 text-[0.8125rem]"
+                      >
                         <span className="min-w-0 truncate">
-                          <span className="text-ink-secondary">{DOSSIER_FILE_KIND_LABELS[file.kind] ?? file.kind}</span>
+                          <span className="text-ink-secondary">
+                            {DOSSIER_FILE_KIND_LABELS[file.kind] ?? file.kind}
+                          </span>
                           {" · "}
                           <span className="text-ink-primary">{file.name}</span>
                         </span>
@@ -145,7 +192,7 @@ export function DossierDialog({
               </section>
             </>
           )}
-        </div>
+        </FormDialogBody>
       )}
     </FormDialog>
   );

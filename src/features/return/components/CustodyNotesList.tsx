@@ -6,6 +6,8 @@ import { RETURN_LABELS } from "@/constants/labels-return";
 import { RETURN_ROUTES, RMA_CUSTODY_PERMISSIONS, RMA_PERMISSIONS } from "@/constants/returns";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import { useCustodyNotes } from "../queries";
 
 import { CustodyNoteActions, CustodyOutcomeText } from "./CustodyNoteActions";
@@ -15,7 +17,7 @@ import { MONO, When } from "./primitives";
 import type { CustodyNote } from "../types";
 
 const L = RETURN_LABELS.detail.custodyNotes;
-const TH = "py-1 pr-3 font-medium";
+const TH = "py-1 pr-3 font-semibold";
 
 /** Kết cục của một dòng danh sách, cùng dạng `outcome` trên chi tiết yêu cầu; null khi Sale chưa ghi lựa chọn. */
 function outcomeOf(note: CustodyNote) {
@@ -50,7 +52,7 @@ export function CustodyNotesList() {
   const items = query.data?.items ?? [];
   return (
     <section aria-label={L.title} className="space-y-2">
-      <h3 className="text-ink-primary text-[0.8125rem] font-semibold">{L.title}</h3>
+      <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
       {query.isError ? (
         <p role="alert" className="text-danger text-xs">
           {L.error}
@@ -60,7 +62,7 @@ export function CustodyNotesList() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-[0.8125rem]">
-            <thead className="text-ink-tertiary text-left">
+            <thead className="text-ink-primary text-left text-xs">
               <tr>
                 <th scope="col" className={TH}>
                   {L.returnRequest}
@@ -80,7 +82,7 @@ export function CustodyNotesList() {
             <tbody>
               {items.map((note) => (
                 <tr key={note.evidenceId} className="border-border-default border-t">
-                  <td className={`py-1.5 pr-3 ${MONO}`}>
+                  <td className={`py-1.5 pr-3 ${CELL.sku}`}>
                     {canOpenReturn ? (
                       <Link
                         className="text-accent-text hover:underline"

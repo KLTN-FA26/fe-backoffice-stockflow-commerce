@@ -4,6 +4,7 @@ import { useEffect, useId } from "react";
 
 import { ORDER_RELEASE_LABELS, ORDER_RELEASE_READINESS_LABELS } from "@/constants";
 import { Label } from "@/components/ui/label";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectContent,
@@ -11,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/shared/combobox-select";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 
 import { nextBatchToRelease } from "../delivery-batch-api";
 import { formatWindowRange } from "../delivery-window-rules";
@@ -46,14 +48,11 @@ export function ReleaseBatchField({ orderId, value, onChange }: ReleaseBatchFiel
   if (!batches || batches.length === 0) return null;
   return (
     <div>
-      <Label htmlFor={id} className="text-[0.8125rem]">
+      <Label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {L.label}
       </Label>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger
-          id={id}
-          className="border-border-default bg-bg-surface text-ink-primary mt-1 w-full rounded-[var(--r-sm)] text-[0.8125rem]"
-        >
+        <SelectTrigger id={id} className={`${FORM_SELECT_CLASS} mt-1`}>
           <SelectValue placeholder={L.label} />
         </SelectTrigger>
         <SelectContent>

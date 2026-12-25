@@ -29,7 +29,7 @@ describe("closeLostShipment — gửi version của đơn", () => {
   const input = {
     orderId: "o-1",
     shipmentId: "s-1",
-    note: "GHN xác nhận mất kiện",
+    note: "GHN xác nhận mất thùng",
     evidenceUploadId: "u-1",
   };
 

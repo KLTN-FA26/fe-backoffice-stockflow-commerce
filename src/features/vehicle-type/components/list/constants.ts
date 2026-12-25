@@ -33,13 +33,13 @@ export function mergeStoredConfig(
 export const VEHICLE_TYPE_COLUMN_KEYS = [
   C.CODE,
   C.NAME,
+  C.STATUS,
   C.KIND,
   C.INNER_SIZE,
   C.PAYLOAD,
   C.AVAILABLE_COUNT,
   C.DOOR,
   C.GUSSET,
-  C.STATUS,
   C.ACTIONS,
 ] as const;
 export type VehicleTypeColumn = (typeof VEHICLE_TYPE_COLUMN_KEYS)[number];

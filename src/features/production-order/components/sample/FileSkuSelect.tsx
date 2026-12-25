@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { skuOptionLabel } from "@/features/production-order/sample-skus";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import {
   Select,
   SelectItem,
@@ -50,7 +51,7 @@ export function FileSkuSelect({
   if (only) return <p className="text-ink-secondary text-xs">{L.fixedSku(skuOptionLabel(only))}</p>;
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-ink-secondary shrink-0 text-xs font-medium">
+      <label htmlFor={id} className={`${FIELD_LABEL_CLASS} shrink-0`}>
         {label}
       </label>
       <Select value={value ?? ""} onValueChange={onChange} disabled={disabled}>

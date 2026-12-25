@@ -25,7 +25,7 @@ export function roleCodeLabel(code: string): string {
   return code === OTHER_ROLE ? USAGE_LABELS.otherRole : roleDisplayName(code);
 }
 
-/** `SALES_STAFF+SALES_MANAGER` → "Nhân viên bán hàng + Quản lý bán hàng". */
+/** `SALES_STAFF+SALES_MANAGER` → "Nhân viên kinh doanh + Quản lý kinh doanh". */
 export function usageRoleLabel(role: string): string {
   return role.split(ROLE_SEPARATOR).filter(Boolean).map(roleCodeLabel).join(USAGE_LABELS.roleJoin);
 }

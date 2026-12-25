@@ -56,7 +56,7 @@ export const REDELIVERY_LABELS = {
     title: (mode: keyof typeof MODE_NAMES, orderNumber: string) =>
       `${MODE_NAMES[mode]} · ${orderNumber}`,
     description:
-      "Giao lại hàng hoàn trên cùng đơn. Kho chỉ release sau khi đủ hàng; không giao lại một phần.",
+      "Giao lại hàng hoàn trên cùng đơn. Kho chỉ xuất sau khi đủ hàng; không giao lại một phần.",
     mode: "Cách giao lại",
     batch: "Đợt đi kèm",
     batchValue: (seq: number, window: string) => `Đợt ${seq}, cửa sổ ${window}`,
@@ -75,11 +75,11 @@ export const REDELIVERY_LABELS = {
     submit: "Lưu quyết định",
     success: "Đã ghi quyết định giao lại",
     failedTitle: "Không ghi được quyết định giao lại",
-    hintOwnTrip: "Đợt giao sau của đơn chỉ release được sau khi chuyến giao lại bàn giao xong.",
+    hintOwnTrip: "Đợt giao sau của đơn chỉ xuất kho được sau khi chuyến giao lại bàn giao xong.",
     hintWithNextBatch: (seq: number) =>
-      `Hàng hoàn và đợt ${seq} release cùng lúc; hàng hoàn đi cùng kế hoạch xếp xe với đợt ${seq}, trên một xe đang chở đợt đó; hàng hoàn vẫn tính cho đợt của nó.`,
+      `Hàng hoàn và đợt ${seq} xuất kho cùng lúc; hàng hoàn đi cùng kế hoạch xếp xe với đợt ${seq}, trên một xe đang chở đợt đó; hàng hoàn vẫn tính cho đợt của nó.`,
     hintFee:
-      "Phí chỉ thu khi chuyến giao lại có kết quả. Rút quyết định trước khi kho release thì không thu gì.",
+      "Phí chỉ thu khi chuyến giao lại có kết quả. Rút quyết định trước khi kho xuất thì không thu gì.",
     /** Ca mới mở trên hàng của một chuyến giao lại trước (§4 "Chuyến giao lại lại hoàn về"). */
     hintPreviousFee: (fee: string) =>
       `Nguyên nhân bạn ghi sẽ quyết định có thu phí giao lại của chuyến trước (${fee}) hay không, khi ca này kết thúc.`,
@@ -122,7 +122,7 @@ export const REDELIVERY_LABELS = {
     otherCase: (receipt: string) => `Ca ${receipt}`,
     otherCaseInTransit: "Ca hàng đang về",
     scope:
-      "Lệnh này đóng TOÀN BỘ phần chưa giao của đơn: hàng đang về, đợt sau chưa release, thùng đã dán nhãn cho đợt sau, chuyến giao lại đã release mà chưa bàn giao (hàng đã lấy vào hàng đợi trả về kệ). Đợt đã giao giữ nguyên.",
+      "Lệnh này đóng TOÀN BỘ phần chưa giao của đơn: hàng đang về, đợt sau chưa xuất kho, thùng đã dán nhãn cho đợt sau, chuyến giao lại đã xuất kho mà chưa bàn giao (hàng đã lấy vào hàng đợi trả về kệ). Đợt đã giao giữ nguyên.",
     feeSettlement:
       "Phí huỷ trừ vào tiền đã trả: thừa thì hoàn, thiếu thì thu. Số cuối xem ở quyết toán / khoản hoàn sau khi lưu.",
     causeRequired: "Chọn nguyên nhân thực tế của ca này.",
@@ -145,7 +145,7 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
     awaitingReceipt: "Hàng đang về kho",
     awaitingDecision: "Chờ Sale quyết định",
     strayRecord: "Bản ghi hàng hoàn (đơn không còn nợ hàng)",
-    redeliveryPending: "Đã quyết giao lại, chờ kho release",
+    redeliveryPending: "Đã quyết giao lại, chờ kho xuất",
     redelivering: "Đang giao lại",
     redelivered: "Đã giao lại",
     terminated: "Đã chấm dứt",
@@ -162,7 +162,7 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
   warehouse: "Hàng về kho",
   goodsBackAt: (when: string) => `kho xác nhận lúc ${when}`,
   stock: "Hàng để giao lại",
-  stockReady: "Đủ hàng, chờ Quản lý kho release",
+  stockReady: "Đủ hàng, chờ Quản lý kho xuất kho",
   stockShort: (held: number, units: number) => `Chờ đủ hàng (đã giữ ${held}/${units})`,
   notStocked: (count: number) => `${count} thùng đã mở, không nhập lại tồn`,
   quarantined: (count: number) => `${count} thùng hư đã vào khu cách ly`,
@@ -204,13 +204,13 @@ export const REDELIVERY_ERROR_MESSAGES = {
   DELIVERY_FAILURE_GOODS_NOT_RECEIVED:
     "Hàng hoàn của ca này đang trên đường về kho - chỉ giao lại sau khi kho xác nhận phiếu nhập hàng hoàn.",
   DELIVERY_FAILURE_NO_NEXT_BATCH:
-    "Đơn không còn đợt giao sau đi kèm được (đã release hết, đợt trước còn đang đi, hoặc đợt sau xuất từ kho khác). Chọn giao lại bằng chuyến riêng.",
+    "Đơn không còn đợt giao sau đi kèm được (đã xuất kho hết, đợt trước còn đang đi, hoặc đợt sau xuất từ kho khác). Chọn giao lại bằng chuyến riêng.",
   DELIVERY_BATCH_NOT_NEXT:
-    "Lịch giao vừa thay đổi: đợt bạn chọn không còn là đợt kế tiếp chưa release. Mở lại hộp thoại để chọn lại.",
+    "Lịch giao vừa thay đổi: đợt bạn chọn không còn là đợt kế tiếp chưa xuất kho. Mở lại hộp thoại để chọn lại.",
   DELIVERY_FAILURE_FEE_NOT_IN_CONTRACT:
     "Hợp đồng của đơn không có điều khoản giao thất bại - phí giao lại phải bằng 0.",
   DELIVERY_FAILURE_DECISION_PENDING:
-    "Có lô hàng hoàn đang chờ nhập kho và Sales quyết định - chưa xuất được đợt sau.",
+    "Có lô hàng hoàn đang chờ nhập kho và Sale quyết định - chưa xuất được đợt sau.",
   DELIVERY_FAILURE_REDELIVERY_IN_FLIGHT:
     "Hàng giao lại đang trên đường - xuất đợt sau sau khi bàn giao.",
   DELIVERY_FAILURE_BATCH_IN_FLIGHT:
@@ -227,11 +227,11 @@ export const REDELIVERY_ERROR_MESSAGES = {
 export const REDELIVERY_REFUND_LABELS = {
   navLabel: "Phí giao lại phải hoàn",
   title: "Phí giao lại phải hoàn tay",
-  note: "Khoản phí giao lại đã bị huỷ sau khi khách trả. Chuyển hoàn ngoài hệ thống. Khoản đã huỷ xem ở Khoản thu (số đã trả). Chưa có bước ghi nhận “đã hoàn”: ca vẫn nằm trong danh sách sau khi chuyển tiền.",
-  search: "Tìm mã đơn, khách, phiếu nhập hàng hoàn…",
+  note: "Chuyển hoàn ngoài hệ thống. Chuyển xong, ca vẫn nằm trong danh sách.",
+  search: "Tìm theo mã đơn, khách hoặc phiếu nhập hàng hoàn",
   columns: {
     order: "Đơn hàng",
-    customer: "Khách",
+    customer: "Khách hàng",
     receipt: "Phiếu nhập hàng hoàn",
     feeTotal: "Phí đã nhập",
     feeState: "Trạng thái phí",
@@ -241,11 +241,11 @@ export const REDELIVERY_REFUND_LABELS = {
   feeStates: { PENDING: "Chờ kết quả", CHARGED: "Đã thu", DROPPED: "Đã bỏ" },
   empty: {
     title: "Không có phí giao lại phải hoàn",
-    description: "Khi khoản phí giao lại đã trả bị huỷ, ca sẽ hiện ở đây để Kế toán hoàn tay.",
+    description: "Sẽ có khi khoản phí giao lại khách đã trả bị huỷ.",
   },
   noMatch: "Không có ca nào khớp từ khoá.",
-  caption: (count: number) => `${count} ca phải hoàn, mới nhất trước`,
-  filteredCaption: (shown: number, total: number) => `${shown} / ${total} ca khớp từ khoá`,
+  caption: (count: number) => `Hiển thị ${count} / ${count}`,
+  filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
   searchChip: "Tìm kiếm chính",
   loadFailed: "Không tải được danh sách phí giao lại phải hoàn.",
   /** BE `limit` mặc định 50, tối đa 200. */

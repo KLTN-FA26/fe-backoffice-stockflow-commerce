@@ -3,10 +3,11 @@
  * coordinator's confirmation, returned to Sales, and - walked by `mock-routes-pricing-requests.ts` through the same
  * routes a user takes (`onMockPricingSeed`) - waiting for a cost, costed and quoted. The routes walk any request through
  * every state: confirmed (AWAITING_COST), costed (`costMockPricingRequest`, the accountant's step belongs to the
- * cost-sheet lane), quoted, returned, cancelled, superseded by a revision. No producer or warehouse is ever chosen.
+ * cost-sheet lane), quoted, returned, cancelled, superseded by a revision. No warehouse is ever chosen.
  */
 
 import { findMockCustomer } from "./mock-customer-store";
+import { mockPlateWork } from "./mock-plate-work";
 import { customerAddresses } from "./mock-quote-address-book";
 import { WF02_DEMO_CUSTOMER_ID, XANH_SKU } from "./mock-quote-seed";
 
@@ -14,15 +15,10 @@ const DAY = 86_400_000;
 const iso = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
 const user = (id: string, name: string) => ({ id, name });
 
-/** Every ACTIVE warehouse, as the costing facts list them (§4.1): facts, none chosen. */
+/** Every ACTIVE warehouse, as the costing facts list them (§4.1): facts, none chosen. Both print every demo line. */
 export const MOCK_PRICING_WAREHOUSES = [
   { id: "wh-mock-hcm", code: "HCM", name: "Kho Hồ Chí Minh", address: "Thủ Đức, TP.HCM" },
   { id: "wh-mock-han", code: "HAN", name: "Kho Hà Nội", address: "Long Biên, Hà Nội" },
-];
-/** Every ACTIVE producer able to print the demo lines (§4.1); same ids as the producer directory mock. */
-export const MOCK_PRICING_PRODUCERS = [
-  { id: "producer-mock-a", code: "INA", name: "Xưởng in An Phát", address: "Bình Dương" },
-  { id: "producer-mock-b", code: "INB", name: "Xưởng in Bảo Minh", address: "Long An" },
 ];
 
 export type MockPricingRequest = Record<string, unknown> & {
@@ -207,7 +203,7 @@ seedMockPricingRequests();
 
 export const mockPricingRequests = () => requests;
 
-/** The view a caller reads: `actions` from the status, `revisions` from the chain. */
+/** The view a caller reads: `actions` from the status, `revisions` from the chain, each line's plate work as of now. */
 export function viewOf(request: MockPricingRequest) {
   const revisions = requests
     .filter((item) => item.rootId === request.rootId)
@@ -218,7 +214,12 @@ export function viewOf(request: MockPricingRequest) {
       confirmedAt: item.confirmedAt,
     }))
     .sort((a, b) => a.revisionNo - b.revisionNo);
-  return { ...request, revisions, actions: ACTIONS_BY_STATUS[request.status] ?? [] };
+  return {
+    ...request,
+    lines: request.lines.map((line) => ({ ...line, plates: mockPlateWork(line.sku) })),
+    revisions,
+    actions: ACTIONS_BY_STATUS[request.status] ?? [],
+  };
 }
 
 export function rowOf(request: MockPricingRequest) {

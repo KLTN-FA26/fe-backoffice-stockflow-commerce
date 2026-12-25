@@ -1,82 +1,90 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
-import { SearchBar } from "@/components/shared/SearchBar";
-import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/shared/combobox-select";
+import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
+import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
+import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import { WarehouseSelect } from "../WarehouseSelect";
-import { STATUS_FILTER_OPTIONS } from "./constants";
+import { LOAD_COLUMN_KEYS, LOAD_COLUMN_LABELS, STATUS_FILTER_OPTIONS } from "./constants";
 
+import type { ColumnVisibility } from "@/hooks/use-column-visibility";
+import type { LoadColumn } from "./constants";
 import type { LoadListState } from "./useLoadListState";
 
 const L = UI_LABELS.shipping;
-const TRIGGER =
-  "border-border-default bg-bg-surface h-8 w-[12rem] rounded-[var(--r-sm)] text-[0.8125rem]";
+const F = L.shipments;
+type Status = (typeof STATUS_FILTER_OPTIONS)[number]["value"];
 
-/** Lọc chuyến theo mã / biển số, trạng thái, kho (BE `search`, `status`, `warehouseId`). */
+/**
+ * Thanh lọc chuyến xe, cùng kiểu với danh sách lô giao: ô tìm theo mã / biển số, "Bộ lọc" (kho, trạng thái — BE nhận MỘT
+ * giá trị mỗi nhóm nên chọn một) và "Ẩn hiện cột".
+ */
 export function LoadFilters({
   s,
-  actions,
+  columns,
 }: {
   s: LoadListState;
-  /** Nút của trang (nếu có) — cuối hàng. */
-  actions?: React.ReactNode;
+  columns: ColumnVisibility<LoadColumn>;
 }) {
-  const F = L.shipments;
+  const status: Status | null =
+    STATUS_FILTER_OPTIONS.find((option) => option.value === s.status)?.value ?? null;
+  const { data: warehouses = [] } = useWarehouseDirectory();
+  const warehouseOptions = warehouses
+    .filter((warehouse) => warehouse.active || warehouse.warehouseId === s.warehouseId)
+    .map((warehouse) => ({
+      value: warehouse.warehouseId,
+      label: warehouse.code ? `${warehouse.code} · ${warehouse.name}` : warehouse.name,
+    }));
+  const warehouseLabel = warehouseOptions.find((o) => o.value === s.warehouseId)?.label;
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-3">
-      <SearchBar
-        value={s.q}
-        onChange={s.setQ}
-        placeholder={L.loads.searchPlaceholder}
-        aria-label={L.loads.searchPlaceholder}
-        className="max-w-xs"
-      />
-      <div className="flex items-center gap-2">
-        <Label htmlFor="load-status" className="text-ink-secondary text-[0.8125rem]">
-          {F.statusFilter}
-        </Label>
-        <Select value={s.status} onValueChange={s.setStatus}>
-          <SelectTrigger id="load-status" className={TRIGGER}>
-            <SelectValue />
-          </SelectTrigger>
-          <TitledSelectContent title={F.statusFilter}>
-            <SelectItem value="ALL">{F.all}</SelectItem>
-            {STATUS_FILTER_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </TitledSelectContent>
-        </Select>
-      </div>
-      <div className="flex items-center gap-2">
-        <Label htmlFor="load-warehouse" className="text-ink-secondary text-[0.8125rem]">
-          {F.warehouseFilter}
-        </Label>
-        <div className="w-[14rem]">
-          <WarehouseSelect
-            id="load-warehouse"
-            value={s.warehouseId}
-            onChange={s.setWarehouseId}
-            allLabel={F.all}
-          />
-        </div>
-      </div>
-      {s.hasFilters && (
-        <Button type="button" variant="ghost" size="xs" onClick={s.clearFilters}>
-          {F.clearFilters}
-        </Button>
-      )}
-      {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
-    </div>
+    <ListToolbar<Status, string, LoadColumn>
+      {...columnToolbarProps(columns, LOAD_COLUMN_LABELS, LOAD_COLUMN_KEYS)}
+      search={s.q}
+      onSearchChange={s.setQ}
+      searchPlaceholder={L.loads.searchPlaceholder}
+      statusOptions={STATUS_FILTER_OPTIONS}
+      selectedStatuses={status ? [status] : []}
+      onToggleStatus={(value) => s.setStatus(status === value ? "ALL" : value)}
+      onClearStatuses={() => s.setStatus("ALL")}
+      hasStatusFilter={s.status !== "ALL"}
+      filterPanel={
+        <ListFilterColumn
+          title={F.warehouseFilter}
+          searchPlaceholder={F.warehouseSearch}
+          emptyText={F.warehouseEmpty}
+          options={warehouseOptions}
+          isChecked={(value) => value === s.warehouseId}
+          onSelect={(value) => s.setWarehouseId(value === s.warehouseId ? "" : value)}
+        />
+      }
+      hasPanelFilter={s.warehouseId !== ""}
+      onClearPanelFilters={() => s.setWarehouseId("")}
+      summaryItems={[
+        {
+          label: F.summarySearch,
+          value: `“${s.q}”`,
+          active: s.q.trim() !== "",
+          onClear: () => s.setQ(""),
+        },
+        {
+          label: F.statusFilter,
+          value: STATUS_FILTER_OPTIONS.find((o) => o.value === s.status)?.label ?? s.status,
+          active: s.status !== "ALL",
+          onClear: () => s.setStatus("ALL"),
+        },
+        {
+          label: F.warehouseFilter,
+          value: warehouseLabel ?? F.selected,
+          active: s.warehouseId !== "",
+          onClear: () => s.setWarehouseId(""),
+        },
+        columnSummaryItem(columns),
+      ]}
+      onResetAll={() => {
+        s.clearFilters();
+        columns.reset();
+      }}
+      resetDisabled={!s.hasFilters && !columns.hasColumnConfig}
+    />
   );
 }

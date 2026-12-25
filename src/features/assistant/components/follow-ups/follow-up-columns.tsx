@@ -10,13 +10,7 @@ import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 
 import { labelOf, priorityTone } from "../../selectors";
 import { AssistantChip } from "../AssistantChip";
-import {
-  CodeCell,
-  multiHeaderFilter,
-  NAME_WIDTH,
-  textHeaderFilter,
-  TruncatedText,
-} from "../list-cells";
+import { CodeCell, multiHeaderFilter, OptionalText, textHeaderFilter } from "../list-cells";
 
 import type { ReactNode } from "react";
 import type { FollowUpColumn } from "@/constants/assistant-lists";
@@ -28,7 +22,7 @@ const L = FOLLOW_UPS_LABELS;
 const col = L.column;
 
 export const FOLLOW_UP_COLUMN_ORDER: readonly FollowUpColumn[] = Object.values(C);
-/** Mã lệnh là mã của dòng (link sang lệnh) — luôn hiện. */
+/** Đơn sản xuất là mã của dòng (link sang lệnh) — luôn hiện. */
 export const LOCKED_FOLLOW_UP_COLUMNS: readonly FollowUpColumn[] = [C.CODE];
 /** Cột phải thấy ngay, không cuộn (vòng sửa 1, mục 1): hạn hoàn thành, số ngày trễ, đã nhận / tổng. */
 export const REQUIRED_FOLLOW_UP_COLUMNS: readonly FollowUpColumn[] = [
@@ -38,11 +32,11 @@ export const REQUIRED_FOLLOW_UP_COLUMNS: readonly FollowUpColumn[] = [
 ];
 /**
  * Cột mặc định vừa khung 1366px (data-table-mode-a: không cuộn ngang). "Đợt bị ảnh hưởng" (danh sách dài) tắt mặc
- * định — bật lại qua "Chọn cột hiển thị"; tên nhà sản xuất cắt "…" kèm `title`.
+ * định — bật lại qua "Chọn cột hiển thị".
  */
 export const DEFAULT_FOLLOW_UP_COLUMNS: readonly FollowUpColumn[] = [
   C.CODE,
-  C.PRODUCER,
+  C.WAREHOUSE,
   C.REASON,
   C.EXPECTED,
   C.NEEDED_BY,
@@ -85,9 +79,9 @@ export function followUpColumns(): ColumnDef<FollowUpItem>[] {
   return [
     { key: C.CODE, header: col.code, cell: (row) => <CodeCell code={row.code} href={row.href} /> },
     {
-      key: C.PRODUCER,
-      header: col.producer,
-      cell: (row) => <TruncatedText value={row.producer} width={NAME_WIDTH.producer} />,
+      key: C.WAREHOUSE,
+      header: col.warehouse,
+      cell: (row) => <OptionalText value={row.warehouseCode} mono />,
     },
     {
       key: C.REASON,
@@ -148,7 +142,9 @@ export function followUpHeaderFilters({
 }: FollowUpFiltersState): Partial<Record<string, ReactNode>> {
   return {
     [C.CODE]: textHeaderFilter(col.code, filters.code, (code) => set({ code })),
-    [C.PRODUCER]: textHeaderFilter(col.producer, filters.producer, (producer) => set({ producer })),
+    [C.WAREHOUSE]: textHeaderFilter(col.warehouse, filters.warehouse, (warehouse) =>
+      set({ warehouse }),
+    ),
     [C.REASON]: multiHeaderFilter(col.reason, REASON_OPTIONS, filters.reason, toggleReason, () =>
       set({ reason: [] }),
     ),

@@ -99,7 +99,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     const { put } = setup(false);
     const user = userEvent.setup();
     renderDialog(true);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     await within(dialog).findByRole("combobox", { name: "Thuộc tính của trục 1" });
 
     await user.click(within(dialog).getByRole("button", { name: /Thêm trục/ }));
@@ -125,7 +125,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     const { put } = setup(false);
     const user = userEvent.setup();
     renderDialog(false);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     await within(dialog).findByRole("combobox", { name: "Thuộc tính của trục 1" });
     expect(within(dialog).getByRole("button", { name: /Thêm trục/ })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "Gỡ trục" })).toBeDisabled();
@@ -138,10 +138,10 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     );
   });
 
-  it("giá trị đang được biến thể dùng không bỏ chọn được; có biến thể mang tuỳ chọn thì không thêm trục mới", async () => {
+  it("giá trị đang được quy cách dùng không bỏ chọn được; có quy cách mang tuỳ chọn thì không thêm trục mới", async () => {
     setup(true);
     renderDialog(true);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     const used = await within(dialog).findByLabelText("WHT");
     expect(used).toBeChecked();
     expect(used).toBeDisabled();
@@ -153,7 +153,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     setup(false);
     const user = userEvent.setup();
     renderDialog(true);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     await user.click(await within(dialog).findByLabelText("WHT"));
     expect(within(dialog).getByRole("button", { name: "Lưu trục" })).toBeDisabled();
     expect(within(dialog).getByRole("alert")).toHaveTextContent(/ít nhất một giá trị/);
@@ -166,7 +166,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     vi.spyOn(api, "put").mockRejectedValue(new ApiError(409, "PRODUCT_AXES_LOCKED", "Locked"));
     const user = userEvent.setup();
     renderDialog(true);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     await user.click(await within(dialog).findByLabelText("BLK"));
     await user.click(within(dialog).getByRole("button", { name: "Lưu trục" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
@@ -178,18 +178,18 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     it("đã rời Nháp: nói rõ bộ trục khoá vì không còn Nháp", async () => {
       setup(false);
       renderDialog(false);
-      const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+      const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
       expect(
         await within(dialog).findByText(/Bộ trục đã khoá vì sản phẩm không còn ở trạng thái Nháp/),
       ).toBeVisible();
     });
 
-    it("Nháp nhưng đã có biến thể dùng giá trị: nói rõ vì sao không thêm trục, trục nào không gỡ được", async () => {
+    it("Nháp nhưng đã có quy cách dùng giá trị: nói rõ vì sao không thêm trục, trục nào không gỡ được", async () => {
       setup(true);
       renderDialog(true);
-      const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+      const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
       expect(
-        await within(dialog).findByText(/Không thêm trục mới được vì đã có biến thể dùng giá trị/),
+        await within(dialog).findByText(/Không thêm trục mới được vì đã có quy cách dùng giá trị/),
       ).toBeVisible();
       expect(within(dialog).getByText(/không gỡ được trục và không bỏ chọn/)).toBeVisible();
     });
@@ -197,7 +197,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     it("Nháp, chưa khoá: không hiện lý do khoá", async () => {
       setup(false);
       renderDialog(true);
-      const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+      const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
       await within(dialog).findByRole("combobox", { name: "Thuộc tính của trục 1" });
       expect(within(dialog).queryByText(/Bộ trục đã khoá|Không thêm trục mới được/)).toBeNull();
     });
@@ -207,7 +207,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
     // Từ điển chỉ còn COLOR (đã là trục) và NOTE (TEXT — không làm trục được)
     setup(false, [dictionary[0], dictionary[2]]);
     renderDialog(true);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     expect(await within(dialog).findByText(/Không còn thuộc tính kiểu Chọn một/)).toBeVisible();
     const link = within(dialog).getByRole("link", { name: /trang Thuộc tính/ });
     expect(link).toHaveAttribute("href", "/admin/attributes");
@@ -218,7 +218,7 @@ describe("AxesEditorDialog — PUT /products/{id}/axes", () => {
   it("còn thuộc tính để thêm: không hiện gợi ý trang Thuộc tính", async () => {
     setup(false);
     renderDialog(true);
-    const dialog = await screen.findByRole("dialog", { name: "Trục biến thể" });
+    const dialog = await screen.findByRole("dialog", { name: "Trục quy cách" });
     await within(dialog).findByRole("combobox", { name: "Thuộc tính của trục 1" });
     expect(within(dialog).queryByRole("link", { name: /trang Thuộc tính/ })).toBeNull();
   });

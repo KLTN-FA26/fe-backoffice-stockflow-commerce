@@ -89,7 +89,7 @@ export function ContractCreditDecision({
       }
       description={
         decision === "approve"
-          ? "Hợp đồng được gửi cho khách ngay, người gửi là Sale đã gửi duyệt. Khi khách ký sẽ không bị treo tín dụng lại, trừ khi tình hình của khách xấu đi."
+          ? "Hợp đồng được gửi cho khách ngay. Khi khách ký, đơn không bị treo tín dụng lại, trừ khi tình hình của khách xấu đi."
           : "Hợp đồng về Nháp để Sale sửa lịch thanh toán rồi gửi lại. Sale thấy lý do bạn ghi."
       }
       confirmLabel={decision === "approve" ? "Duyệt và gửi" : "Từ chối"}

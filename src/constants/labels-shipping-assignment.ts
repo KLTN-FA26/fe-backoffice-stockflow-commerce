@@ -77,7 +77,7 @@ export const SHIPPING_ASSIGNMENT_LABELS = {
   /** Chuyến trước XR-2 (đặt xe thuê ngoài): thông tin cũ chỉ đọc (09 §5.2 ⚠️). */
   legacy: {
     title: "Thông tin đặt xe (cũ)",
-    hint: "Chuyến này từng đặt xe thuê ngoài trước khi chuyển sang phân xe của công ty — chỉ để xem.",
+    hint: "Chỉ để xem.",
     vehiclePlate: "Biển số",
     driver: "Tài xế",
     waybillNo: "Mã vận đơn",
@@ -99,7 +99,7 @@ export const SHIPPING_ASSIGNMENT_ERROR_MESSAGES = {
   LOAD_VEHICLE_NOT_ELIGIBLE:
     "Xe này không phân được — xe phải cùng kho, đúng loại xe của kế hoạch và đang sẵn sàng.",
   LOAD_DRIVER_NOT_ELIGIBLE:
-    "Tài xế không còn hợp lệ (đã ngưng, lệch kho hoặc tài khoản bị khoá) — đổi tài xế khác.",
+    "Tài xế không còn hợp lệ (đã ngừng làm, lệch kho hoặc tài khoản bị khoá) — đổi tài xế khác.",
   LOAD_VEHICLE_BUSY: "Xe đang ở một chuyến khác chưa về kho — chọn xe khác.",
   LOAD_DRIVER_BUSY: "Tài xế đang ở một chuyến khác chưa về kho — chọn tài xế khác.",
   LOAD_NOT_ASSIGNED: "Chuyến chưa phân xe & tài xế — phân xe trước.",

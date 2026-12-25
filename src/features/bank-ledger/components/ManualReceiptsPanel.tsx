@@ -13,6 +13,7 @@ import { formatNumber } from "@/lib/format/number";
 import { FullMoney, LoadFailed, MONO } from "@/features/reporting";
 import { DataTable } from "@/components/shared/DataTable";
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { useManualReceipts } from "../queries";
 
@@ -39,9 +40,13 @@ const COLUMNS: ColumnDef<ManualReceipt>[] = [
   {
     key: "receivedOn",
     header: C.receivedOn,
-    cell: (row) => <span className="tabular-nums">{formatDate(row.receivedOn)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDate(row.receivedOn)}</span>,
   },
-  { key: "customer", header: C.customer, cell: (row) => row.customerName ?? "—" },
+  {
+    key: "customer",
+    header: C.customer,
+    cell: (row) => <span className={CELL.name}>{row.customerName ?? "—"}</span>,
+  },
   {
     key: "amount",
     header: C.amount,

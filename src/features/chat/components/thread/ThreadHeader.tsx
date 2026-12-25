@@ -6,16 +6,15 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { ADMIN_ROUTES } from "@/constants";
-import { CHAT_THREAD_LABELS, CHAT_WAITING_FOR_LABELS } from "@/constants/labels-chat-workspace";
+import { CHAT_THREAD_LABELS } from "@/constants/labels-chat-workspace";
 
-import { SalesOwnerLine } from "@/components/backoffice/SalesOwnerNotes";
 import { Button } from "@/components/ui/button";
 
 import { conversationProjectName } from "../../project-selectors";
-import { shortCustomerName, shortName, statusChip } from "../../selectors-workspace";
-import { ChatStatusPill } from "../ChatStatusPill";
 import { QuickQuotePicker, useCanQuickQuote } from "../projects/QuickQuotePicker";
+import { ThreadMeta } from "./ThreadMeta";
 import { ThreadMoreMenu } from "./ThreadMoreMenu";
+import { useShown } from "./use-shown";
 
 import type { ConversationActions } from "../../actions";
 import type { ChatConversation } from "../../schemas";
@@ -31,8 +30,8 @@ interface Primary {
 const ACTION = "h-8 rounded-[var(--r-md)] px-3 text-[0.8125rem]";
 
 /**
- * The thread header (§4.2, the mockup's `.th`): customer (h2), subject, owner, status pill naming who is waited on;
- * "Chuyển Sale", the primary move of the moment (Nhận / Tiếp quản / Đã giải quyết / Mở lại) and the ⋯ menu.
+ * The thread header (§4.2, the mockup's `.th`): customer (h2) with `ThreadMeta` under it; "Chuyển Sale", the primary move
+ * of the moment (Nhận / Tiếp quản / Đã giải quyết / Mở lại) and the ⋯ menu.
  */
 export function ThreadHeader({
   conversation,
@@ -53,12 +52,12 @@ export function ThreadHeader({
   quoteAllowed: boolean;
   onShowContext: () => void;
 }) {
-  const chip = statusChip(conversation, meId);
   const canQuote = useCanQuickQuote(quoteAllowed);
+  const canTransfer = actions.transfer || actions.assign;
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [setBeside, besideShown] = useShown<HTMLDivElement>();
   // Back to the list as it was filtered (its filters live on the URL)
   const search = useSearchParams().toString();
-  const waitingName = conversation.waitingFor?.name;
   const primary: Primary | null = actions.claim
     ? { label: CHAT_THREAD_LABELS.claim, run: state.claim, blocked: claimBlocked }
     : actions.takeOver
@@ -89,22 +88,26 @@ export function ThreadHeader({
         >
           {conversationProjectName(conversation)}
         </h2>
-        {/* Wide pane: a header button like "Chuyển Sale"; narrow pane: an item of the ⋯ menu (same dialog) */}
-        <QuickQuotePicker
-          conversation={conversation}
-          allowed={quoteAllowed}
-          open={quoteOpen}
-          onOpenChange={setQuoteOpen}
-          className={`${ACTION} hidden @3xl/pane:inline-flex`}
-        />
-        {(actions.transfer || actions.assign) && (
-          <Button
-            variant="outline"
-            className={`${ACTION} hidden @3xl/pane:inline-flex`}
-            onClick={() => state.setDialog("transfer")}
-          >
-            {actions.assign ? CHAT_THREAD_LABELS.assign : CHAT_THREAD_LABELS.transfer}
-          </Button>
+        {/* Wide pane: header buttons; narrow pane: items of the ⋯ menu (same dialogs) — never both */}
+        {(canQuote || canTransfer) && (
+          <div ref={setBeside} className="hidden items-center gap-2 @3xl/pane:flex">
+            <QuickQuotePicker
+              conversation={conversation}
+              allowed={quoteAllowed}
+              open={quoteOpen}
+              onOpenChange={setQuoteOpen}
+              className={ACTION}
+            />
+            {canTransfer && (
+              <Button
+                variant="outline"
+                className={ACTION}
+                onClick={() => state.setDialog("transfer")}
+              >
+                {actions.assign ? CHAT_THREAD_LABELS.assign : CHAT_THREAD_LABELS.transfer}
+              </Button>
+            )}
+          </div>
         )}
         {primary && (
           <Button
@@ -121,6 +124,7 @@ export function ThreadHeader({
           actions={actions}
           state={state}
           primary={primary?.label ?? null}
+          beside={besideShown}
           onQuickQuote={canQuote ? () => setQuoteOpen(true) : null}
         />
         <Button
@@ -133,34 +137,7 @@ export function ThreadHeader({
           <PanelRight aria-hidden className="size-4" />
         </Button>
       </div>
-      <div className="text-ink-tertiary mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap">
-        <ChatStatusPill toneKey={chip.toneKey} label={chip.label} className="shrink-0 py-0" />
-        {conversation.customerName && (
-          <span className="text-ink-secondary truncate">
-            {shortCustomerName(conversation.customerName)}
-          </span>
-        )}
-        {conversation.subject && (
-          <span className="text-ink-secondary truncate">{conversation.subject}</span>
-        )}
-        <span className="truncate">
-          ·{" "}
-          {conversation.assignedAgentName
-            ? CHAT_THREAD_LABELS.owner(conversation.assignedAgentName)
-            : CHAT_THREAD_LABELS.unassigned}
-        </span>
-        {conversation.status === "ESCALATED" && conversation.escalatedToName && (
-          <span className="truncate">
-            · {CHAT_THREAD_LABELS.escalatedTo(conversation.escalatedToName)}
-          </span>
-        )}
-        {conversation.waitingOn === "INTERNAL" && waitingName && (
-          <span className="truncate">
-            · {CHAT_WAITING_FOR_LABELS.INTERNAL(shortName(waitingName) ?? waitingName)}
-          </span>
-        )}
-        <SalesOwnerLine customerId={conversation.customerId} className="min-w-0" />
-      </div>
+      <ThreadMeta conversation={conversation} meId={meId} />
     </header>
   );
 }

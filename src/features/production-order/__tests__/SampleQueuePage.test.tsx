@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,12 +11,7 @@ import {
 
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
 
-import {
-  PRODUCER_ID,
-  PRODUCTION_ACTORS,
-  bePage,
-  producerDto,
-} from "../__fixtures__/production-order";
+import { PRODUCTION_ACTORS, WORKSHOP_ID, bePage } from "../__fixtures__/production-order";
 import { sampleRounds, skuLine } from "../__fixtures__/sample-rounds";
 import { SampleQueuePage } from "../components/sample-queue/SampleQueuePage";
 
@@ -33,8 +28,8 @@ const item = (id: string, state: string, extra: Record<string, unknown> = {}) =>
   salesOrderId: `so-${id}`,
   orderNumber: `SO-${id}`,
   customerName: "Công ty Lan Anh",
-  producerId: PRODUCER_ID,
-  producerName: producerDto.name,
+  workshopId: WORKSHOP_ID,
+  workshopName: "Xưởng In Minh Phát",
   needByDate: "2026-12-20",
   skuCount: 2,
   daysWaiting: 0,
@@ -57,23 +52,15 @@ const QUEUE = {
   REPRINT_REQUESTED: [item("4", "REPRINT_REQUESTED", { roundNo: 2 })],
 } as Record<string, unknown[]>;
 
-/** BE leaves the producer out (Jackson `non_null`) for a reader it does not show it to. */
-const withoutProducer = (rows: unknown[]) =>
-  rows.map((row) => {
-    const { producerId: _id, producerName: _name, ...rest } = row as Record<string, unknown>;
-    return rest;
-  });
-
-function setup(permissions: readonly PermissionCode[], searchParams = "", producer = true) {
+function setup(permissions: readonly PermissionCode[], searchParams = "") {
   const spies = mockProductionApi(permissions, {
     get: {
       [PRODUCTION_SAMPLE_API.queue]: (params) => {
         // BE: `state` vắng = mọi trạng thái
         const state = (params as { state?: string }).state;
         const rows = state ? (QUEUE[state] ?? []) : Object.values(QUEUE).flat();
-        return bePage(producer ? rows : withoutProducer(rows));
+        return bePage(rows);
       },
-      "/producers": () => bePage([producerDto]),
       "/production-orders/1/sample-rounds": () =>
         sampleRounds({
           productionOrderId: "1",
@@ -112,7 +99,6 @@ describe("Việc mẫu in (D137)", () => {
         .map((r) => r.textContent?.match(/PRD-\d/)?.[0]),
     ).toEqual(["PRD-1", "PRD-2", "PRD-3", "PRD-4"]);
     expect(screen.getByRole("columnheader", { name: Q.columns.state })).toBeInTheDocument();
-    expect(screen.getByText(Q.tabHints.ALL)).toBeInTheDocument();
     expect(queueCalls(get).some((p) => p.state === undefined && p.size !== 1)).toBe(true);
     expect(
       queueCalls(get)
@@ -128,7 +114,7 @@ describe("Việc mẫu in (D137)", () => {
     );
   });
 
-  it("ngăn Tất cả: số đếm của từng ngăn; nút Mở vòng 1 trên dòng mở thẳng hộp tải mẫu vòng 1 của đơn", async () => {
+  it("ngăn Tất cả: số đếm của từng ngăn; nút Tải mẫu vòng 1 trên dòng mở thẳng hộp tải mẫu vòng 1 của đơn", async () => {
     const user = userEvent.setup();
     setup(PRODUCTION_ACTORS.coordinator);
     const tabs = await screen.findByRole("tablist", { name: Q.tabsLabel });
@@ -139,7 +125,7 @@ describe("Việc mẫu in (D137)", () => {
     );
     expect(await screen.findByText("PRD-1")).toBeInTheDocument();
     expect(screen.getAllByText(Q.skuCount(2)).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(producerDto.name).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Xưởng In Minh Phát/).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: Q.rowAction(Q.openFirst, "PRD-1") }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("button", { name: S.submitOpen })).toBeDisabled();
@@ -154,37 +140,24 @@ describe("Việc mẫu in (D137)", () => {
     expect(screen.queryByRole("button", { name: new RegExp(Q.openFirst) })).toBeNull();
   });
 
-  it("Cần in lại: nút Mở vòng N+1", async () => {
+  it("Cần in lại: nút Tải mẫu vòng N+1", async () => {
     setup(PRODUCTION_ACTORS.coordinator, "?state=REPRINT_REQUESTED");
     expect(
       await screen.findByRole("button", { name: Q.rowAction(Q.openNext(3), "PRD-4") }),
     ).toBeInTheDocument();
   });
 
-  it("lọc đơn vị trên URL gửi BE khi có production-dispatch:READ; Sale thì bỏ qua và không thấy cột / nút", async () => {
-    const coordinator = setup(PRODUCTION_ACTORS.coordinator, `?producerId=${PRODUCER_ID}`);
+  it("mọi người đọc được đơn đều thấy tên xưởng; Sale không có nút việc", async () => {
+    setup(PRODUCTION_ACTORS.sales);
     await screen.findByText("PRD-1");
-    expect(queueCalls(coordinator.get)).toContainEqual(
-      expect.objectContaining({ state: undefined, producerId: PRODUCER_ID, page: 0 }),
-    );
-    vi.restoreAllMocks();
-    cleanup();
-    const sales = setup(PRODUCTION_ACTORS.sales, `?producerId=${PRODUCER_ID}`, false);
-    await screen.findByText("PRD-1");
-    for (const params of queueCalls(sales.get)) expect(params.producerId).toBeUndefined();
-    expect(screen.queryByText(producerDto.name)).toBeNull();
+    expect(screen.getByRole("columnheader", { name: Q.columns.workshop })).toBeInTheDocument();
+    expect(screen.getAllByText(/Xưởng In Minh Phát/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: new RegExp(Q.openFirst) })).toBeNull();
   });
 
   it("chỉ production-orders:READ (như BE) → mở được trang, không nút việc", async () => {
-    setup(["production-orders:READ"], "", false);
+    setup(["production-orders:READ"]);
     expect(await screen.findByText("PRD-1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: new RegExp(Q.openFirst) })).toBeNull();
-  });
-
-  it("BE trả tên đơn vị (người nhận hàng, không có production-dispatch:READ) → hiện cột, không có lọc", async () => {
-    const reader = setup(["production-orders:READ", "procurement-goods-receipts:CREATE"]);
-    expect((await screen.findAllByText(producerDto.name)).length).toBeGreaterThan(0);
-    for (const params of queueCalls(reader.get)) expect(params.producerId).toBeUndefined();
   });
 });

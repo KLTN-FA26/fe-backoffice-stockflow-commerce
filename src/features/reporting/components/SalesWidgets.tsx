@@ -7,6 +7,7 @@ import { REPORTING_LABELS } from "@/constants/reporting";
 import { formatMoney, formatNumber } from "@/lib/format";
 
 import { Skeleton } from "@/components/shared/Skeleton";
+import { CELL } from "@/components/shared/column-helpers";
 import {
   Table,
   TableBody,
@@ -82,14 +83,16 @@ export function TopProductsWidget({ range }: { range: DateRange }) {
             <TableRow key={row.sku}>
               {/* The SKU wraps after a hyphen only and the name wraps too (the cell default is one line): the card is
                   half the dashboard wide, and figures stay on one line */}
-              <TableCell className="min-w-28 font-mono break-words whitespace-normal">
+              <TableCell className={`min-w-28 break-words whitespace-normal ${CELL.sku}`}>
                 {row.sku}
               </TableCell>
-              <TableCell className="min-w-32 whitespace-normal">{topProductLabel(row)}</TableCell>
-              <TableCell className="text-right font-mono tabular-nums">
+              <TableCell className={`min-w-32 whitespace-normal ${CELL.text}`}>
+                {topProductLabel(row)}
+              </TableCell>
+              <TableCell className={`text-right ${CELL.number}`}>
                 {formatNumber(row.quantitySold)}
               </TableCell>
-              <TableCell className="text-right font-mono tabular-nums">
+              <TableCell className={`text-right ${CELL.number}`}>
                 {formatMoney(row.revenue)}
               </TableCell>
             </TableRow>

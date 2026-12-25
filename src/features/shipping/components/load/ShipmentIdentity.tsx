@@ -21,7 +21,7 @@ export function ShipmentIdentity({ shipment }: { shipment: LoadShipment }) {
       </Link>
       <Link
         href={ADMIN_ROUTES.orders.detail(shipment.orderId)}
-        className={`text-ink-secondary text-xs hover:underline ${MONO}`}
+        className={`text-accent-text text-xs hover:underline ${MONO}`}
       >
         {shipment.orderNumber ?? shipment.orderId}
       </Link>

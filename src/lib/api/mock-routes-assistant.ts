@@ -29,7 +29,6 @@ import {
   mockFollowUps,
   mockMarkedAnswers,
   mockPriceReview,
-  mockProducerDraft,
   mockTodayCard,
   mockTranscript,
   mockUsage,
@@ -130,13 +129,6 @@ export function registerAssistantMockRoutes(): void {
     "GET",
     A.productionFollowUps,
     guard([P.productionFollowUps], () => ok(mockFollowUps())),
-  );
-  registerMockRoute(
-    "POST",
-    "/assistant/production-follow-ups/:id/message-draft",
-    guard([P.producerMessageDraft], (c) =>
-      modelOff ? draftOff() : ok({ draft: mockProducerDraft(id(c, "id")) }),
-    ),
   );
   registerMockRoute(
     "POST",

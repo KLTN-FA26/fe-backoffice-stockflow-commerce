@@ -80,11 +80,15 @@ export function PlanNotices({
             </span>
             <span className="ml-auto flex flex-wrap items-center gap-2">
               {loads.length === 1 && loads[0] && (
-                <Button variant="outline" size="sm" asChild>
+                <Button
+                  size="sm"
+                  asChild
+                  className="order-last h-(--action-h) rounded-(--action-radius) px-(--action-px)"
+                >
                   <Link href={ADMIN_ROUTES.loads.detail(loads[0].loadId)}>{L.confirmed.open}</Link>
                 </Button>
               )}
-              <BackToOrderList orders={plan.shipments} className="contents" />
+              <BackToOrderList orders={plan.shipments} className="contents" quiet />
             </span>
           </div>
         </Alert>

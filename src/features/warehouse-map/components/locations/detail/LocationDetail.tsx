@@ -105,16 +105,18 @@ function LocationDetailContent({ code }: { code: string }) {
 
   return (
     <>
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 space-y-1">
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-ink-primary font-[family-name:var(--font-mono)] text-[1.75rem] leading-tight font-semibold tracking-tight">
+            <h1 className="text-ink-primary font-[family-name:var(--font-display)] text-2xl leading-tight font-semibold tracking-tight">
               {row.locationCode}
             </h1>
             <CopyButton value={row.locationCode} />
-            <StatusDot domain="location" status={row.status} />
           </div>
-          <p className="text-ink-secondary text-sm">{kindLine(row)}</p>
+          <p className="text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
+            <StatusDot domain="location" status={row.status} size="sm" />
+            {kindLine(row)}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">

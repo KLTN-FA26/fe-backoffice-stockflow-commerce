@@ -417,6 +417,6 @@ it("the confirmation says a partial parcel keeps the return awaiting its goods",
   renderReturnScreen(<ReturnReceiptDetail id="gr-1" />);
   await user.click(await screen.findByRole("button", { name: /Xác nhận nhập/ }));
   const dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent(/nếu mới về một phần, yêu cầu vẫn "Chờ hàng về"/);
-  expect(dialog).toHaveTextContent(/"Đã nhận đủ hàng"/);
+  expect(dialog).toHaveTextContent(/Hàng về chưa đủ thì yêu cầu trả hàng vẫn chờ tiếp/);
+  expect(dialog).toHaveTextContent(/xác nhận rồi không sửa được/);
 });

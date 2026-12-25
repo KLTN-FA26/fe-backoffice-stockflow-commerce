@@ -1,5 +1,5 @@
 /**
- * Hồ sơ gửi nhà in của một dòng đơn sản xuất (FE-02 §B11 `GET /production-orders/{id}/lines/{lineId}/dossier`, quyền
+ * Hồ sơ in của một dòng đơn sản xuất (FE-02 §B11 `GET /production-orders/{id}/lines/{lineId}/dossier`, quyền
  * `production-dispatch:READ`): thông tin in + mực, file kèm link tải sống vài phút, cam kết quyền hình ảnh, file đáng lẽ
  * có mà kho không còn. File thiếu không làm hỏng cả hồ sơ. Parse tại biên.
  */
@@ -11,7 +11,8 @@ import { api } from "@/lib/api/client";
 
 import { productionOrderKeys } from "./queries";
 
-const nullable = <T extends z.ZodType>(schema: T) => schema.nullish().transform((value) => value ?? null);
+const nullable = <T extends z.ZodType>(schema: T) =>
+  schema.nullish().transform((value) => value ?? null);
 
 export const dossierSchema = z.object({
   productionOrderId: z.string(),
@@ -69,7 +70,11 @@ export const dossierSchema = z.object({
 });
 export type Dossier = z.infer<typeof dossierSchema>;
 
-export async function getDossier(orderId: string, lineId: string, signal?: AbortSignal): Promise<Dossier> {
+export async function getDossier(
+  orderId: string,
+  lineId: string,
+  signal?: AbortSignal,
+): Promise<Dossier> {
   const { data } = await api.get<unknown>(
     `/production-orders/${encodeURIComponent(orderId)}/lines/${encodeURIComponent(lineId)}/dossier`,
     { signal },

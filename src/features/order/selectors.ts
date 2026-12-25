@@ -173,15 +173,15 @@ export function cancelConsequence(
 ): string | null {
   const effective = status === "On Hold" && statusBeforeHold ? statusBeforeHold : status;
   switch (effective) {
-    // BE PrintRunService#onOrderCancelled: LSX chưa in → huỷ; đang in / gia công ngoài → treo để xưởng
-    // dừng việc, quản lý xử lý phôi + hàng đã in (BR-PRD-10). Phí (FB-STAFF, D50) là việc của ô "Phí giữ lại" trong
-    // form (OrderCancelForm), không mặc định → câu này không hứa phí và không nói là không có phí.
+    // BE SalesOrderCancellationListener: chưa in hàng loạt → huỷ; đang in → đóng, kho được báo dừng; còn phiếu nhập nháp thì
+    // chờ xong phiếu mới dừng (17 BR-07, BR-09). Phí (FB-STAFF, D50) là việc của ô "Phí giữ lại" trong form
+    // (OrderCancelForm), không mặc định → câu này không hứa phí và không nói là không có phí.
     case "In Production":
-      return 'Đơn đang sản xuất: lệnh sản xuất chưa in sẽ được huỷ; lệnh đang in hoặc gia công ngoài sẽ được treo để xưởng xử lý phôi và hàng đã in. Phí huỷ (nếu có) chỉ giữ được khi hàng đã in hàng loạt — chọn ở mục "Phí giữ lại" bên dưới.';
+      return "Đơn sản xuất chưa in bị huỷ, đang in thì xưởng dừng in.";
     case "Ready to Fulfill":
-      return "Đơn đã có lệnh xuất kho nhưng chưa lấy hàng: huỷ sẽ nhả giữ chỗ tồn.";
+      return "Hàng kho đang giữ cho đơn được nhả ra.";
     case "Picking":
-      return "Kho đang lấy hàng: huỷ sẽ dừng lấy hàng và put-back hàng đã lấy về vị trí.";
+      return "Kho dừng lấy hàng và trả hàng đã lấy về kệ.";
     default:
       return null;
   }

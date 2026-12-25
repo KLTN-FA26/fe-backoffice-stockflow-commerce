@@ -10,6 +10,7 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 import { formatCompactPair } from "@/lib/format/money";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
+import { CELL } from "@/components/shared/column-helpers";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { creditUsedPercent } from "../selectors";
@@ -40,15 +41,19 @@ export const RECEIVABLE_COLUMNS = [
   "actions",
 ] as const;
 export type ReceivableColumn = (typeof RECEIVABLE_COLUMNS)[number];
-/** "Hạn cũ nhất" và "Số đợt" ẩn mặc định (bật lại qua Ẩn hiện cột); năm nhóm tuổi nợ hiện đủ, không gộp nhóm nào. */
+/** Ẩn mặc định, bật lại qua Ẩn hiện cột; năm nhóm tuổi nợ hiện đủ, không gộp nhóm nào. */
+const HIDDEN_BY_DEFAULT: readonly ReceivableColumn[] = [
+  "signingOverdue",
+  "creditRemaining",
+  "creditLimit",
+  "oldestDueOn",
+  "installmentCount",
+];
 export const RECEIVABLE_DEFAULT_COLUMNS: readonly ReceivableColumn[] = RECEIVABLE_COLUMNS.filter(
-  (column) => column !== "oldestDueOn" && column !== "installmentCount",
+  (column) => !HIDDEN_BY_DEFAULT.includes(column),
 );
 /** K3: "Tổng nợ" thêm sau khi người dùng có thể đã lưu cột — bản lưu cũ vẫn hiện nó (`useColumnVisibility.added`). */
-export const RECEIVABLE_ADDED_COLUMNS: readonly ReceivableColumn[] = [
-  "totalOwed",
-  "creditRemaining",
-];
+export const RECEIVABLE_ADDED_COLUMNS: readonly ReceivableColumn[] = ["totalOwed"];
 export const RECEIVABLE_LOCKED_COLUMNS: readonly ReceivableColumn[] = ["customer", "actions"];
 export const RECEIVABLE_COLUMN_LABELS: Record<ReceivableColumn, string> = {
   customer: L.customer,
@@ -77,7 +82,7 @@ export function Amount({ value, currency = "VND" }: { value: number; currency?: 
   );
 }
 
-/** Dấu "i" cạnh tiêu đề cột, rê / focus để đọc chú thích (bo-23: "Quá hạn" và "Quá hạn đợt ký" khác nhau). */
+/** Dấu "i" cạnh tiêu đề cột, rê / focus để đọc chú thích (bo-23: "Quá hạn" và "Đợt ký quá hạn" khác nhau). */
 function HeaderHint({ column, text }: { column: string; text: string }) {
   return (
     <TooltipProvider>
@@ -110,7 +115,7 @@ function CreditLimitCell({ row }: { row: Receivable }) {
       {used == null ? (
         <MoneyCell amount={row.creditLimit} currency={row.currency} />
       ) : (
-        <span className={`${MONO} whitespace-nowrap`}>
+        <span className={`${CELL.number} whitespace-nowrap`}>
           {formatCompactPair(used, row.creditLimit, row.currency)}
         </span>
       )}
@@ -279,7 +284,7 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
       key: "installmentCount",
       header: L.installmentCount,
       align: "right",
-      cell: (row) => <span className={MONO}>{row.installmentCount ?? "—"}</span>,
+      cell: (row) => <span className={CELL.number}>{row.installmentCount ?? "—"}</span>,
     },
     { key: "actions", header: L.actions, cell: (row) => <ReceivableRowActions row={row} /> },
   ],

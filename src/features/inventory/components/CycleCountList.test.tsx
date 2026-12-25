@@ -329,10 +329,6 @@ describe("cycle count list (docs 20 §4.2, §5.2)", () => {
     expect(
       screen.getByRole("columnheader", { name: CYCLE_COUNT_LABELS.number }),
     ).toBeInTheDocument();
-    // Cột "Thao tác" (menu "⋯" mở phiếu) không nằm trong ẩn / hiện cột — vẫn còn
-    expect(
-      screen.getByRole("button", { name: `${CYCLE_COUNT_LABELS.open} CC-COL-1` }),
-    ).toBeInTheDocument();
     expect(chip(CYCLE_COUNT_LABELS.summaryColumns)).toHaveTextContent("7/8");
     // Sở thích cá nhân → localStorage, không lên URL, không gọi lại API
     expect(

@@ -8,6 +8,7 @@ import {
 } from "@/constants";
 import { HANDOVER_GRANT_MAX_PAGE_SIZE, PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { liveGrantOf, useHandoverGrants } from "@/lib/references/handover-grants";
+import { CodeText } from "@/components/shared/CodeText";
 
 import { ridersOfBatch } from "../../delivery-failure-display";
 import { mayHaveDeliveryFailures } from "../../delivery-failure-lifecycle";
@@ -73,7 +74,9 @@ export function DeliverySchedulePanel({ order, can, batchFlowSlot }: DeliverySch
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
         {contractNumber && (
-          <span className="text-ink-tertiary text-xs">{L.contract(contractNumber)}</span>
+          <span className="text-ink-tertiary text-xs">
+            <CodeText>{L.contract(contractNumber)}</CodeText>
+          </span>
         )}
       </div>
       <ul className="divide-border-default divide-y">

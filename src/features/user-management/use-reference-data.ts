@@ -2,7 +2,7 @@
 
 import { IDENTITY_PERMISSIONS, WAREHOUSE_PERMISSIONS } from "@/constants";
 import { useCan } from "@/lib/auth";
-import { useRoleOptions } from "@/lib/references/role-options";
+import { roleName, useRoleOptions } from "@/lib/references/role-options";
 import { useWarehouseDirectory } from "@/lib/references/warehouse-options";
 
 import { isAssignableRole } from "./selectors";
@@ -27,7 +27,7 @@ export function useReferenceData(selectedWarehouseIds: readonly string[] = []) {
     .filter((role) => isAssignableRole(role.code))
     .map((role) => ({
       value: role.code,
-      label: role.name,
+      label: roleName(role),
       hint: role.code === role.name ? undefined : role.code,
     }));
   // Kho đã ngừng hoạt động chỉ hiện khi đang được gán, để người quản trị gỡ được.

@@ -24,7 +24,7 @@ export function StockLevelsTable({ levels }: { levels: readonly StockLevel[] }) 
     {
       key: "warehouse",
       header: INVENTORY_LABELS.warehouse,
-      cell: (level) => <span className={CELL.code}>{level.warehouseCode}</span>,
+      cell: (level) => <span className={CELL.sku}>{level.warehouseCode}</span>,
     },
     ...QUANTITIES.map(([key, cartonKey, label]): ColumnDef<StockLevel> => ({
       key,

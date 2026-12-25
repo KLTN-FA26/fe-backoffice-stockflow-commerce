@@ -13,7 +13,7 @@ import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { toast } from "@/components/shared/Toast";
 import { FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
   SelectItem,
@@ -202,6 +202,7 @@ function OpenConversationForm({ onClose: close }: { onClose: () => void }) {
           maxLength={TEXT_MAX}
           value={text}
           onChange={(event) => setText(event.target.value)}
+          className={FORM_TEXTAREA_CLASS}
         />
       </FormField>
     </FormDialogBody>

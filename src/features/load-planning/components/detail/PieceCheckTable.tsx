@@ -1,6 +1,6 @@
 import { UI_LABELS } from "@/constants";
 import { formatNumber } from "@/lib/format";
-import { ToneDot } from "@/components/shared/column-helpers";
+import { CELL, ToneDot } from "@/components/shared/column-helpers";
 import {
   Table,
   TableBody,
@@ -48,11 +48,11 @@ export function PieceCheckTable({ data }: { data: Reconciliation }) {
               <TableRow key={`${scope}-${row.key}`}>
                 <TableCell className="text-[0.8125rem]">
                   <span className="text-ink-tertiary mr-2 text-xs">{scope}</span>
-                  <span className="font-mono">{row.code ?? "—"}</span>
+                  <span className={CELL.sku}>{row.code ?? "—"}</span>
                 </TableCell>
                 {[row.packagesIn, row.placed, row.unplaced, row.leftBehind, row.notInPlan].map(
                   (value, index) => (
-                    <TableCell key={index} className="text-right tabular-nums">
+                    <TableCell key={index} className={`text-right ${CELL.number}`}>
                       {formatNumber(value)}
                     </TableCell>
                   ),

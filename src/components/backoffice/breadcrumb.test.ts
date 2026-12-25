@@ -187,7 +187,7 @@ describe("buildBreadcrumbItems", () => {
     ]);
   });
 
-  it("trang biến thể: mã sản phẩm là link về sản phẩm, rồi SKU của biến thể", () => {
+  it("trang quy cách: mã sản phẩm là link về sản phẩm, rồi SKU của quy cách", () => {
     const labels: Record<string, string> = { "p-1": "LYG12-UI2", "v-1": "LYG12-UI2-12OZ" };
     expect(
       buildBreadcrumbItems(
@@ -203,7 +203,7 @@ describe("buildBreadcrumbItems", () => {
     ]);
   });
 
-  it("cấu hình in của một biến thể: mã sản phẩm và SKU là link về trang của chúng, rồi tên trang", () => {
+  it("cấu hình in của một quy cách: mã sản phẩm và SKU là link về trang của chúng, rồi tên trang", () => {
     const labels: Record<string, string> = { "p-1": "LYG12-UI2", "v-1": "LYG12-UI2-12OZ" };
     expect(
       buildBreadcrumbItems(

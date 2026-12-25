@@ -26,16 +26,14 @@ const TYPE_OPTIONS = TYPES.map((value) => ({ value, label: UI_LABELS.receipt.rec
 export function receivingColumns({
   visible,
   filters,
-  open,
   hrefOf,
 }: {
   visible: readonly string[];
   filters: ReceivingFilters;
-  open: (row: GoodsReceiptRow) => void;
   hrefOf: (row: GoodsReceiptRow) => string;
 }): ColumnDef<GoodsReceiptRow>[] {
   return withHeaderFilters(
-    buildReceiptColumns(open, hrefOf)
+    buildReceiptColumns(hrefOf)
       .filter((column) => visible.includes(column.key))
       .map((column) => ({ ...column, sortable: false })),
     {

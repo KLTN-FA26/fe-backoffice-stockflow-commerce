@@ -1,10 +1,11 @@
 "use client";
 
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
-import { PLATE_SET_CAUSE_LABELS } from "@/constants/labels-quote-costing";
+import { PlateWork } from "@/components/backoffice/PlateWork";
+import { CELL } from "@/components/shared/column-helpers";
 import { StatusTag } from "@/components/shared/StatusTag";
 
-import { MONO } from "../copy";
+import { marginPlateWork } from "../../plate-work-selectors";
 import { MARGIN_TABLE_FRAME } from "./MarginTable";
 import { SubmittedMoney, SubmittedZone, ZoneTag, money } from "./margin-cells";
 
@@ -12,29 +13,19 @@ import type { PriceReviewMarginPlateFee } from "@/features/quote/types";
 
 const S = QUOTE_PRICE_REVIEW_LABELS.section;
 const M = QUOTE_PRICE_REVIEW_LABELS.margins;
-const TH = "px-3 py-2 font-medium";
+const TH = "px-3 py-2 font-semibold";
 const TD = "px-3 py-1.5 align-top";
-const NUM = `${TD} text-right ${MONO}`;
+const NUM = `${TD} text-right ${CELL.number}`;
 
-/** The makings the fee charges (BE `Making`: set, cause, cost), one per line. */
+/** The makings the fee charges (BE `Making`: cause, plates, price of one, cost), one per line. */
 function Makings({ fee }: { fee: PriceReviewMarginPlateFee }) {
   if (fee.makings.length === 0) return <span className="text-ink-tertiary">{M.noMakings}</span>;
-  return (
-    <ul className="space-y-0.5">
-      {fee.makings.map((making) => (
-        <li key={making.plateSetId}>
-          {making.cause && making.cause !== "UNKNOWN" ? PLATE_SET_CAUSE_LABELS[making.cause] : "—"}
-          {" · "}
-          <span className={MONO}>{money(making.cost)}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  return <PlateWork work={marginPlateWork(fee)} />;
 }
 
 /**
  * Each plate fee against what its plates cost (BE `QuotePriceReviewMarginsResponse.plateFees`, KE-HOACH 3.11.5): the fee,
- * the plate cost (its floor), the zone, the makings charged — of now while the review waits, flagged "Khuôn đã đổi"
+ * the plate cost (its floor), the zone, the makings charged — of now while the review waits, flagged "Đã đổi từ lúc gửi"
  * when they changed since the submission (`makingsChanged`).
  */
 export function PlateFeeMarginTable({ fees }: { fees: readonly PriceReviewMarginPlateFee[] }) {
@@ -43,7 +34,7 @@ export function PlateFeeMarginTable({ fees }: { fees: readonly PriceReviewMargin
     <div role="region" aria-label={M.plateCaption} tabIndex={0} className={MARGIN_TABLE_FRAME}>
       <table className="w-full min-w-[720px] text-[0.8125rem]">
         <caption className="sr-only">{M.plateCaption}</caption>
-        <thead className="bg-bg-subtle text-ink-secondary border-b border-(--table-line) text-left">
+        <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
           <tr>
             <th scope="col" className={TH}>
               {S.lineHeader}
@@ -65,7 +56,7 @@ export function PlateFeeMarginTable({ fees }: { fees: readonly PriceReviewMargin
         <tbody className="divide-y divide-[var(--table-line)]">
           {fees.map((fee) => (
             <tr key={`${fee.lineNo}-${fee.sku}`}>
-              <td className={`${TD} ${MONO}`}>
+              <td className={`${TD} ${CELL.sku}`}>
                 {fee.lineNo}. {fee.sku}
               </td>
               <td className={NUM}>{money(fee.price)}</td>

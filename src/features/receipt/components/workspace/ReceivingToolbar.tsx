@@ -24,15 +24,15 @@ export type ReceivingColumn = Exclude<(typeof C)[keyof typeof C], typeof C.CONFI
 /** Cột của màn kho. "Xác nhận lúc" chỉ ở trang Phiếu nhận — màn kho gọn cho người đứng ở khu nhận hàng. */
 export const RECEIVING_COLUMNS: readonly ReceivingColumn[] = [
   C.NUMBER,
+  C.STATUS,
   C.RECEIPT_TYPE,
   C.PRODUCTION_ORDER,
+  C.CARTONS,
   C.DELIVERY_NOTE,
   C.RECEIVED_AT,
-  C.STATUS,
-  C.ACTIONS,
 ];
-/** Số phiếu (link sang màn nhận) và cột thao tác luôn hiện (data-table-mode-a §4.2). */
-export const LOCKED_RECEIVING_COLUMNS: readonly ReceivingColumn[] = [C.NUMBER, C.ACTIONS];
+/** Số phiếu (link sang màn nhận) luôn hiện (data-table-mode-a §4.2). */
+export const LOCKED_RECEIVING_COLUMNS: readonly ReceivingColumn[] = [C.NUMBER];
 
 const COLUMN_NAMES = Object.fromEntries(
   RECEIVING_COLUMNS.map((column) => [column, COLUMN_LABELS[column] ?? column]),

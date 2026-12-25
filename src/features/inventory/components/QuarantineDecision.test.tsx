@@ -189,9 +189,7 @@ describe("quarantine decisions on one carton (docs 20 §4.8)", () => {
     renderInventory(<QuarantineDecision />, `?lpn=${LPN}`);
     await userEvent.click(await screen.findByRole("button", { name: L.release }));
     const dialog = screen.getByRole("dialog");
-    expect(
-      within(dialog).getByText(/vẫn ở trạng thái cách ly tới khi cất xong/),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/cất xong mới hết cách ly/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: L.release }));
     expect(await screen.findByText(L.released)).toBeInTheDocument();
     expect(releases).toBe(1);
@@ -519,7 +517,7 @@ describe("WF-05: returns waiting in quarantine, worked one return receipt at a t
     // Mã đơn là link sang đơn (không chọn dòng) — bấm ô đếm thùng để mở LPN của phiếu
     expect(await screen.findByText("SO-20261120-0007")).toBeInTheDocument();
     await userEvent.click(screen.getByText(RL.cartonsCount(1, 2)));
-    expect(await screen.findByText(RL.selected.caption)).toBeInTheDocument();
+    expect(await screen.findByLabelText(RL.selected.caption)).toBeInTheDocument();
     expect(screen.getByText(LPN)).toBeInTheDocument();
     expect(screen.getByText(RL.stateLabels.PUTAWAY_PENDING)).toBeInTheDocument();
   });
@@ -542,7 +540,7 @@ describe("WF-05: returns waiting in quarantine, worked one return receipt at a t
     const released = RL.scan.notActionable("LPN-20261110-000002", RL.stateLabels.PUTAWAY_PENDING);
     await waitFor(() => expect(alerted(released)).toBe(true));
     // Từ chối thì không mở thùng
-    expect(screen.getByText(RL.selected.caption)).toBeInTheDocument();
+    expect(screen.getByLabelText(RL.selected.caption)).toBeInTheDocument();
   });
 
   it("releases a matched carton naming the return receipt, so the backend checks it is that return's", async () => {

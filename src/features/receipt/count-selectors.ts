@@ -7,6 +7,7 @@ import { RECEIPT_ERROR_MESSAGES } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 
 import { countRowTotal, isCountedRow } from "./count-schemas";
+import { isHandoverReceipt } from "./selectors";
 
 import type { ProductionLineRef } from "@/lib/references/production-orders";
 import type { CountRow, GoodsReceipt, ReceiptLinesInput } from "./types";
@@ -16,45 +17,68 @@ function receivingCartons(line: GoodsReceipt["lines"][number]) {
   return line.packages.filter((carton) => carton.status === "RECEIVING");
 }
 
+/** Dòng cần đếm trước khi ghép với dòng đã có trên phiếu. */
+interface CountTarget {
+  id: string;
+  sku: string;
+  handedOver: boolean;
+  expectedCartons: number;
+  receivedCartons: number;
+  /** Giới hạn khi dòng chưa đếm lần nào. */
+  openCartons: number;
+}
+
 /**
- * Một dòng form cho mỗi dòng Đơn sản xuất. Dòng đã có trên phiếu: giữ thùng `RECEIVING` của nó, giới hạn =
- * còn lại + phiếu này (BE `remaining` của phiếu nháp đã trừ phần phiếu này). Dòng chưa đếm: giới hạn = đặt − đã nhận.
+ * Phiếu bàn giao: đúng các dòng đã bàn giao, đủ dữ liệu ngay trên phiếu. Phiếu kho tự lập: mọi dòng của Đơn sản xuất,
+ * dòng chưa đếm còn nhận = đặt − đã nhận − đang chờ đếm trên phiếu bàn giao khác.
+ */
+function countTargets(
+  receipt: Pick<GoodsReceipt, "handover">,
+  orderLines: readonly ProductionLineRef[],
+): CountTarget[] {
+  if (isHandoverReceipt(receipt))
+    return receipt.handover.map((line) => ({
+      id: line.productionOrderLineId,
+      sku: line.sku,
+      handedOver: true,
+      expectedCartons: line.handedOverCartons,
+      receivedCartons: 0,
+      openCartons: line.handedOverCartons,
+    }));
+  return orderLines.map((line) => ({
+    id: line.id,
+    sku: line.sku,
+    handedOver: false,
+    expectedCartons: line.cartons,
+    receivedCartons: line.receivedCartons,
+    openCartons: line.remainingCartons,
+  }));
+}
+
+/**
+ * Một dòng form cho mỗi dòng cần đếm. Dòng đã có trên phiếu: giữ thùng `RECEIVING` của nó, giới hạn = còn lại + phiếu
+ * này (BE `remaining` của phiếu nháp đã trừ phần phiếu này, và không quá số bàn giao).
  */
 export function buildCountRows(
-  receipt: Pick<GoodsReceipt, "lines">,
+  receipt: Pick<GoodsReceipt, "lines" | "handover">,
   orderLines: readonly ProductionLineRef[],
   defaultLocation: string,
 ): CountRow[] {
-  return orderLines.map((orderLine) => {
-    const line = receipt.lines.find((l) => l.productionOrderLineId === orderLine.id);
+  return countTargets(receipt, orderLines).map(({ id, openCartons, ...target }) => {
+    const line = receipt.lines.find((l) => l.productionOrderLineId === id);
     const progress = line?.production;
-    const base = {
-      productionOrderLineId: orderLine.id,
-      sku: orderLine.sku,
-      unitsPerCarton: progress?.unitsPerCarton ?? orderLine.unitsPerCarton,
-      orderedCartons: progress?.orderedCartons ?? orderLine.cartons,
-      newCartons: 0,
-    };
-    if (!line) {
-      return {
-        ...base,
-        receivedCartons: orderLine.receivedCartons,
-        maxCartons: Math.max(0, orderLine.cartons - orderLine.receivedCartons),
-        onReceipt: false,
-        locationCode: defaultLocation,
-        existing: [],
-      };
-    }
-    const existing = receivingCartons(line).map((carton) => ({ lpn: carton.lpn, keep: true }));
     return {
-      ...base,
-      receivedCartons: progress?.receivedCartons ?? orderLine.receivedCartons,
+      ...target,
+      productionOrderLineId: id,
       maxCartons: progress
         ? Math.max(0, progress.remainingCartons + progress.thisReceiptCartons)
-        : Math.max(0, orderLine.cartons - orderLine.receivedCartons),
-      onReceipt: true,
-      locationCode: line.locationCode ?? defaultLocation,
-      existing,
+        : openCartons,
+      onReceipt: !!line,
+      locationCode: line?.locationCode ?? defaultLocation,
+      existing: line
+        ? receivingCartons(line).map((carton) => ({ lpn: carton.lpn, keep: true }))
+        : [],
+      newCartons: 0,
     };
   });
 }
@@ -62,17 +86,17 @@ export function buildCountRows(
 export type CountResult = "full" | "short" | "over" | "none" | "done";
 
 /**
- * Docs 03 §4.1 bước 3: đủ / thiếu / thừa theo số thùng nhận luỹ kế so với số thùng đặt. Phiếu này chưa có thùng mà
- * dòng đã nhận đủ ở phiếu khác → `done` (không còn gì để đếm), khác với `none` (còn phải đếm).
+ * Docs 03 §4.1 bước 3: đủ / thiếu / thừa theo số thùng nhận luỹ kế so với số thùng đặt (phiếu bàn giao: so với số bàn
+ * giao). Phiếu này chưa có thùng mà dòng đã nhận đủ ở phiếu khác → `done` (không còn gì để đếm), khác với `none`.
  */
 export function countResult(
-  row: Pick<CountRow, "existing" | "newCartons" | "receivedCartons" | "orderedCartons">,
+  row: Pick<CountRow, "existing" | "newCartons" | "receivedCartons" | "expectedCartons">,
 ): CountResult {
   const total = countRowTotal(row);
-  if (total === 0) return row.receivedCartons >= row.orderedCartons ? "done" : "none";
+  if (total === 0) return row.receivedCartons >= row.expectedCartons ? "done" : "none";
   const cumulative = row.receivedCartons + total;
-  if (cumulative > row.orderedCartons) return "over";
-  return cumulative === row.orderedCartons ? "full" : "short";
+  if (cumulative > row.expectedCartons) return "over";
+  return cumulative === row.expectedCartons ? "full" : "short";
 }
 
 /**

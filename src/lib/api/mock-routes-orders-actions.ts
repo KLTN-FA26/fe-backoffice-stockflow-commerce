@@ -15,7 +15,12 @@ import {
   sampleOrderOf,
   seedSampleOrders,
 } from "./mock-production-sample-store";
-import { MOCK_WAREHOUSE_ID, productionCartonsOf } from "./mock-routes-goods-receipts-store";
+import {
+  awaitingCartonsOf,
+  MOCK_WAREHOUSE_ID,
+  openHandoversOf,
+  productionCartonsOf,
+} from "./mock-routes-goods-receipts-store";
 import {
   MOCK_CREDIT_LIMIT,
   applyTransition,
@@ -34,6 +39,7 @@ import {
   readParams,
   toOrderResponse,
 } from "./mock-routes-orders-store";
+import { MOCK_WORKSHOPS } from "./mock-workshop-store";
 
 import type { ProductionOrderStatus } from "@/constants/orders";
 import type { Order } from "@/lib/mock-data";
@@ -230,6 +236,31 @@ function withoutNulls(fields: Record<string, string | null>): Record<string, str
   );
 }
 
+const PRODUCTION_OVER: readonly ProductionOrderStatus[] = ["RECEIVED", "CLOSED", "CANCELLED"];
+
+/**
+ * Bàn giao của Đơn sản xuất suy từ phiếu nhập, như BE `ProductionOrderLabels`: mỗi dòng chờ kho đếm bao nhiêu, còn phải
+ * làm = đặt − chờ đếm − đã nhận (0 khi đơn đã xong), và các phiếu bàn giao còn mở.
+ */
+function withHandovers<
+  L extends { id: string; cartons: number; receivedCartons: number },
+  T extends { id: string; status: ProductionOrderStatus; lines: L[] },
+>(order: T) {
+  const over = PRODUCTION_OVER.includes(order.status);
+  return {
+    ...order,
+    openHandovers: openHandoversOf(order.id),
+    lines: order.lines.map((line) => {
+      const awaiting = awaitingCartonsOf(line.id);
+      return {
+        ...line,
+        awaitingReceiptCartons: awaiting,
+        remainingCartons: over ? 0 : Math.max(0, line.cartons - awaiting - line.receivedCartons),
+      };
+    }),
+  };
+}
+
 /**
  * Đơn sản xuất mock của một đơn bán (BE `ProductionOrderResponse`). ASSUMPTION (mock-only): đơn mock có một đợt giao →
  * một Đơn sản xuất gồm mọi dòng tuỳ chỉnh; dòng mock không đặt theo thùng nên coi như 1 cái / thùng. Số thùng đã nhận
@@ -264,9 +295,15 @@ async function productionOrderOf(order: Order) {
         : "PARTIALLY_RECEIVED";
   const receivingId = warehouseId === LEGACY_HCM ? MOCK_WAREHOUSE_ID : warehouseId;
   const receiving = mockWarehouseNames(receivingId);
-  return {
+  const [workshop] = MOCK_WORKSHOPS;
+  return withHandovers({
     id: `PRD-${order.orderId}`,
     code: productionCode(order, 1),
+    kind: "STANDARD",
+    // Kho đơn in và giao là một (ADR-0023): xưởng thuộc kho nhận
+    workshopId: workshop.id as string,
+    workshopCode: workshop.code as string,
+    workshopName: workshop.name as string,
     salesOrderId: order.orderId,
     // ASSUMPTION (mock-only): kho `WH-HCM-01` của mock-data không có khu RECEIVING — Đơn sản xuất nhận về kho HCM của
     // store module 06 (`MOCK_WAREHOUSE_ID`, có khu RCV01) để lập phiếu nhập được (docs 03 §3: khu nhận bắt buộc).
@@ -287,7 +324,7 @@ async function productionOrderOf(order: Order) {
     drawnUpBy: MOCK_COORDINATOR_ID,
     lines: productionLines,
     version: 0,
-  };
+  });
 }
 
 export type MockProductionOrder = NonNullable<Awaited<ReturnType<typeof productionOrderOf>>>;
@@ -322,7 +359,16 @@ export async function ensureMockSampleOrders(): Promise<void> {
 
 export async function findMockProductionOrder(id: string): Promise<MockProductionOrder | null> {
   await ensureMockSampleOrders();
-  return sampleOrderOf(id) ?? (await mockProductionOrders()).find((row) => row.id === id) ?? null;
+  const sample = sampleOrderOf(id);
+  if (sample)
+    return withHandovers({
+      ...sample,
+      lines: sample.lines.map((line) => ({
+        ...line,
+        receivedCartons: Math.min(productionCartonsOf(line.id), line.cartons),
+      })),
+    });
+  return (await mockProductionOrders()).find((row) => row.id === id) ?? null;
 }
 
 function registerProductionRoute(): void {
@@ -347,6 +393,14 @@ function registerProductionRoute(): void {
     const id = idParam(config);
     const row = await findMockProductionOrder(id);
     return row ? ok(row) : error(404, "PRODUCTION_ORDER_NOT_FOUND", `No production order ${id}`);
+  });
+
+  // GET /production-orders/{id}/write-offs — dữ liệu mẫu không có thùng nào ghi hỏng
+  registerMockRoute("GET", "/production-orders/:id/write-offs", async (config) => {
+    const id = idParam(config);
+    return (await findMockProductionOrder(id))
+      ? ok([])
+      : error(404, "PRODUCTION_ORDER_NOT_FOUND", `No production order ${id}`);
   });
 }
 

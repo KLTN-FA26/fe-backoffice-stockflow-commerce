@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { formatDate } from "@/lib/format/date";
+import { shortInstallmentName } from "@/lib/format/installment-name";
 import { formatMoney } from "@/lib/format/money";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Skeleton } from "@/components/shared/Skeleton";
@@ -112,7 +113,8 @@ export function InstallmentLines({
                   </p>
                   <p className="text-ink-tertiary text-xs">
                     <span className="font-[family-name:var(--font-mono)]">{row.orderNumber}</span> ·{" "}
-                    {row.name} · còn {formatMoney(row.outstanding, row.currency)}
+                    {shortInstallmentName(row.name)} · còn{" "}
+                    {formatMoney(row.outstanding, row.currency)}
                     {row.dueDate && ` · hạn ${formatDate(row.dueDate)}`}
                   </p>
                 </div>

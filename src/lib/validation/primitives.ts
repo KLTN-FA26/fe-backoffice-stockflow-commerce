@@ -108,3 +108,9 @@ export const uuid = (msg = "Mã định danh phải là UUID hợp lệ") => z.g
  */
 export const omittedOrNull = <T extends z.ZodType>(schema: T) =>
   schema.nullish().transform((value) => value ?? null);
+
+/**
+ * Enum của BE đọc lỏng: giá trị FE chưa biết thành "UNKNOWN" thay vì làm hỏng cả trang.
+ */
+export const tolerantEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.union([z.enum(values), z.string().transform((): "UNKNOWN" => "UNKNOWN")]);

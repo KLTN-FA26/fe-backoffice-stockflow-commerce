@@ -26,7 +26,7 @@ afterEach(() => {
 const PATH = `/fulfillment/loads/${FTL_ID}`;
 const L = UI_LABELS.shipping;
 const F = L.ftl;
-/** Việc chính của xe chưa phân: dải "Việc tiếp theo" và thẻ "Xe & tài xế" (XR-2). */
+/** Việc chính của xe chưa phân: nút chính ở đầu trang và thẻ "Xe & tài xế" (XR-2). */
 const ASSIGN = L.pack.nextStep.planned.button;
 
 type Handler = (body: Record<string, unknown>) => unknown;
@@ -47,7 +47,7 @@ function renderFtl(actor: TestActor, load: Load, handlers: Handlers = {}) {
   return spies;
 }
 
-const ready = () => screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
+const ready = () => screen.findByRole("heading", { level: 1, name: FTL_ID });
 
 describe("Chuyến nguyên xe — xe của kế hoạch (phân xe & tài xế ở AssignmentFlow.test)", () => {
   it("xe chưa phân: hiện mã kế hoạch, số xe, loại xe, nút Phân xe & tài xế; không có đặt xe / bắt đầu xếp / huỷ có kiểm soát", async () => {

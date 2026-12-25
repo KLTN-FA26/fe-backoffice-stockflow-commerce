@@ -1,16 +1,19 @@
 "use client";
 
-import { SAMPLE_QUEUE_LABELS } from "@/constants";
+import Link from "next/link";
+
+import { ADMIN_ROUTES, ORDER_PERMISSIONS, SAMPLE_QUEUE_LABELS } from "@/constants";
 import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 
 import { isLongWait, sampleQueueAction } from "@/features/production-order/sample-queue-selectors";
 import { skuAnswer } from "@/features/production-order/sample-skus";
 
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import {
   CELL,
   dateCell,
   EmptyCell,
-  refCell,
+  nameCell,
   stackCell,
   ToneDot,
 } from "@/components/shared/column-helpers";
@@ -26,16 +29,18 @@ const C = Q.columns;
 function SkusCell({ row }: { row: SampleQueueItem }) {
   if (row.skus.length === 0) return <span className={CELL.text}>{Q.skuCount(row.skuCount)}</span>;
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-1.5">
       {row.skus.map((sku) => {
         const answer = skuAnswer(sku.answer);
         return (
-          <li key={sku.productionOrderLineId} className="flex items-center gap-2">
+          <li key={sku.productionOrderLineId}>
             <span className={CELL.ref}>{sku.sku}</span>
-            <ToneDot tone={answer.tone} label={answer.label} />
-            {sku.hasMedia === false && (
-              <span className="text-ink-secondary text-xs">{F.noMedia}</span>
-            )}
+            <span className="flex items-center gap-2">
+              <ToneDot tone={answer.tone} label={answer.label} />
+              {sku.hasMedia === false && (
+                <span className="text-ink-secondary text-xs">{F.noMedia}</span>
+              )}
+            </span>
           </li>
         );
       })}
@@ -43,10 +48,18 @@ function SkusCell({ row }: { row: SampleQueueItem }) {
   );
 }
 
-/** Ngăn việc của đơn (chỉ cột của ngăn "Tất cả"); trạng thái lạ (BE thêm sau) → ô trống, không đoán nhãn. */
+/** Ngăn việc của đơn và đã chờ bao lâu (chỉ ở ngăn "Tất cả"); trạng thái lạ (BE thêm sau) → không đoán nhãn. */
 function StateCell({ row }: { row: SampleQueueItem }) {
-  if (row.state === "UNKNOWN") return <EmptyCell />;
-  return <span className={CELL.text}>{Q.tabs[row.state]}</span>;
+  return (
+    <span className="flex flex-col gap-0.5">
+      {row.state === "UNKNOWN" ? (
+        <EmptyCell />
+      ) : (
+        <span className={CELL.name}>{Q.tabs[row.state]}</span>
+      )}
+      <WaitingCell row={row} />
+    </span>
+  );
 }
 
 function WaitingCell({ row }: { row: SampleQueueItem }) {
@@ -55,19 +68,15 @@ function WaitingCell({ row }: { row: SampleQueueItem }) {
 }
 
 /**
- * Cột của "Việc mẫu in". Đơn vị sản xuất khi BE trả tên (`showProducer`): BE gửi `producerName` cho người có
- * `production-dispatch:READ` hoặc `procurement-goods-receipts:CREATE` (`ProductionOrderController.Shown`), bỏ trường
- * với người khác — cột theo dữ liệu, không đoán lại quyền.
- * Thao tác trực tiếp (Mở vòng 1 / Mở vòng N) chỉ khi có `production-orders:UPDATE` — UI-only, BE kiểm lại.
+ * Cột của "Việc mẫu in".
+ * Thao tác trực tiếp (Tải mẫu vòng N) chỉ khi có `production-orders:UPDATE` — UI-only, BE kiểm lại.
  */
 export function sampleQueueColumns({
-  showProducer,
   showState = false,
   canUpdate,
   onAction,
 }: {
-  showProducer: boolean;
-  /** Thêm cột "Việc cần làm" (ngăn "Tất cả" trộn nhiều trạng thái). */
+  /** Cột "Việc cần làm" thay cột "Đang chờ" (ngăn "Tất cả" trộn nhiều trạng thái). */
   showState?: boolean;
   canUpdate: boolean;
   onAction: (row: SampleQueueItem) => void;
@@ -76,19 +85,42 @@ export function sampleQueueColumns({
     stackCell(
       "code",
       C.code,
-      (row) => row.code,
-      (row) => row.orderNumber ?? null,
-      { mono: true },
+      (row) => (
+        <Link
+          href={ADMIN_ROUTES.productionOrders.samples(row.productionOrderId)}
+          className={`${CELL.code} hover:underline`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {row.code}
+        </Link>
+      ),
+      (row) =>
+        row.orderNumber && (
+          <PermittedLink
+            permission={ORDER_PERMISSIONS.viewPage}
+            href={ADMIN_ROUTES.orders.detail(row.salesOrderId)}
+            className="text-accent-text font-mono hover:underline"
+            plainClassName="font-mono"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.orderNumber}
+          </PermittedLink>
+        ),
     ),
+    ...(showState
+      ? [{ key: "state", header: C.state, cell: (row: SampleQueueItem) => <StateCell row={row} /> }]
+      : []),
     {
       key: "customer",
       header: C.customer,
+      className: "min-w-36 whitespace-normal",
       cell: (row) =>
         row.customerName ? <span className={CELL.name}>{row.customerName}</span> : <EmptyCell />,
     },
-    ...(showProducer
-      ? [refCell<SampleQueueItem>("producer", C.producer, (r) => r.producerName)]
-      : []),
+    {
+      ...nameCell<SampleQueueItem>("workshop", C.workshop, (row) => row.workshopName),
+      className: "min-w-32 whitespace-normal",
+    },
     dateCell("needBy", C.needBy, (row) => row.needByDate),
     {
       key: "round",
@@ -99,9 +131,14 @@ export function sampleQueueColumns({
     },
     { key: "skus", header: C.skus, cell: (row) => <SkusCell row={row} /> },
     ...(showState
-      ? [{ key: "state", header: C.state, cell: (row: SampleQueueItem) => <StateCell row={row} /> }]
-      : []),
-    { key: "waiting", header: C.waiting, cell: (row) => <WaitingCell row={row} /> },
+      ? []
+      : [
+          {
+            key: "waiting",
+            header: C.waiting,
+            cell: (row: SampleQueueItem) => <WaitingCell row={row} />,
+          },
+        ]),
   ];
   if (!canUpdate) return columns;
   return [
@@ -112,7 +149,7 @@ export function sampleQueueColumns({
       align: "right",
       cell: (row) => {
         const action = sampleQueueAction(row);
-        if (!action) return null;
+        if (!action) return <EmptyCell />;
         return (
           <Button
             type="button"

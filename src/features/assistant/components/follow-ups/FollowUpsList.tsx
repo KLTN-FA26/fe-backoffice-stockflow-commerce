@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { ASSISTANT_PERMISSIONS, ASSISTANT_STORAGE_KEYS } from "@/constants/assistant";
 import { ASSISTANT_LIST_LABELS, FOLLOW_UPS_LABELS as L } from "@/constants/labels-assistant-lists";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -25,16 +23,11 @@ import {
   REASON_OPTIONS,
 } from "./follow-up-columns";
 import { FollowUpsTable } from "./FollowUpsTable";
-import { ProducerMessageDialog } from "./ProducerMessageDialog";
 import { useFollowUpFilters } from "./useFollowUpFilters";
-
-import type { FollowUpItem } from "../../types";
 
 function FollowUpsContent() {
   // Gate TRƯỚC khi gọi API — chỉ là UX. Backend phải re-check (`production-orders:READ`, contract §3.3).
   const allowed = useAssistantGate(ASSISTANT_PERMISSIONS.productionFollowUps);
-  // Soạn tin cần `production-orders:UPDATE` (contract §3.3); thiếu thì BE trả 403 — ẩn mục. Backend phải re-check.
-  const canDraft = useAssistantGate(ASSISTANT_PERMISSIONS.producerMessageDraft);
   const query = useProductionFollowUps(allowed);
   const state = useFollowUpFilters();
   const columns = useListColumns(
@@ -43,7 +36,6 @@ function FollowUpsContent() {
     LOCKED_FOLLOW_UP_COLUMNS,
     DEFAULT_FOLLOW_UP_COLUMNS,
   );
-  const [drafting, setDrafting] = useState<FollowUpItem | null>(null);
   const { filters } = state;
   const data = query.data;
   // Lọc phía FE trên dòng đã tải: đổi lọc không gọi lại API
@@ -57,7 +49,7 @@ function FollowUpsContent() {
         searchPlaceholder={L.searchPlaceholder}
         columnSearch={columnSearchParts([
           [col.code, filters.code],
-          [col.producer, filters.producer],
+          [col.warehouse, filters.warehouse],
           [col.affects, filters.affects],
         ])}
         onClearColumnSearch={state.clearColumnSearch}
@@ -97,24 +89,15 @@ function FollowUpsContent() {
                 <AssistantListNoData title={L.emptyTitle} description={L.emptyDescription} />
               )
             }
-            onDraft={canDraft ? setDrafting : undefined}
           />
         </div>
-      )}
-      {drafting && canDraft && (
-        // key: đổi lệnh → hộp mới, nháp / lỗi của lệnh trước không mang sang
-        <ProducerMessageDialog
-          key={drafting.productionOrderId}
-          item={drafting}
-          onClose={() => setDrafting(null)}
-        />
       )}
     </>
   );
 }
 
 /**
- * Trang "Cần đôn đốc" (kế hoạch v2 FE-3, contract §3.3): lệnh sản xuất trễ / có nguy cơ trễ / sắp tới hạn, gấp nhất
+ * Trang "Cần đôn đốc" (kế hoạch v2 FE-3, contract §3.3): đơn sản xuất trễ / có nguy cơ trễ / sắp tới hạn, gấp nhất
  * lên đầu, kèm đợt giao bị giữ lại. Cờ `ASSISTANT_UI` tắt → không render, không lệnh mạng (route còn trả `notFound()`
  * ở server). Thiếu quyền → "Không có quyền truy cập"; BE trả 403 → "Bạn không có quyền".
  */

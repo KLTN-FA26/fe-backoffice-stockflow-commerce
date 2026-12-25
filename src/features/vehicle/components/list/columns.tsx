@@ -91,17 +91,17 @@ export function buildVehicleColumns(
   const col = L.column;
   const columns: ColumnDef<Vehicle>[] = [
     codeCell<Vehicle>(C.PLATE, col.plate, (row) => row.plate, { onClick: h.onHistory }),
+    {
+      key: C.STATUS,
+      header: col.status,
+      cell: (row) => <ToneDot tone={TONE[row.status]} label={VEHICLE_STATUS_LABELS[row.status]} />,
+    },
     textCell<Vehicle>(C.VEHICLE_TYPE, col.vehicleType, (row) =>
       joinName(row.vehicleTypeCode, row.vehicleTypeName),
     ),
     textCell<Vehicle>(C.WAREHOUSE, col.warehouse, (row) =>
       joinName(row.warehouseCode, row.warehouseName),
     ),
-    {
-      key: C.STATUS,
-      header: col.status,
-      cell: (row) => <ToneDot tone={TONE[row.status]} label={VEHICLE_STATUS_LABELS[row.status]} />,
-    },
     {
       key: C.NOTE,
       header: col.note,

@@ -16,8 +16,8 @@ export const PRINT_LIST_LABELS = {
   /** Giá trị viên khi chưa lọc — như trang Sản phẩm. */
   all: "Tất cả",
   unused: "Chưa dùng",
-  methodSearch: "Tìm cách in theo mã hoặc tên…",
-  typeSearch: "Tìm loại theo mã, tên hoặc chất liệu…",
+  methodSearch: "Tìm theo mã hoặc tên",
+  typeSearch: "Tìm theo mã, tên hoặc chất liệu",
   filterSearch: "Tìm…",
   filterEmpty: "Không có lựa chọn",
   /** Chân bảng khi chỉ một trang: dòng đang hiện (sau lọc FE) / tổng đã tải. */

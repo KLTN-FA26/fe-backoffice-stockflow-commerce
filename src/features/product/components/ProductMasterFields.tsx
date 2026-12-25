@@ -33,9 +33,6 @@ export function ProductMasterFields({
   return (
     <section className="border-border-default bg-bg-surface rounded-(--section-radius) border p-4 shadow-(--card-shadow)">
       <h2 className="text-ink-primary text-sm font-semibold">Thông tin định danh</h2>
-      <p className="text-ink-secondary mt-1 text-xs">
-        Các trường bắt buộc để lưu Product master ở trạng thái Draft.
-      </p>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ProductFormField
           htmlFor="product-code"

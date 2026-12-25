@@ -15,7 +15,7 @@ import type { ChatCard } from "../../schemas";
 
 /**
  * D11.4: printing progress of one delivery batch — a stage stepper whose current stage is also named in words (never
- * colour alone), cartons arrived, expected date. No producer, no cost (17 BR-36).
+ * colour alone), cartons arrived, expected date. No workshop, no cost (17 BR-36).
  */
 export function ProductionProgressCardBody({
   card,

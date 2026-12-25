@@ -39,9 +39,10 @@ function EditContent({ id }: { id: string }) {
         kind="forbidden"
         copy={{
           ...QUOTE_COPY,
+          forbiddenTitle: "Chưa sửa được",
           forbiddenDescription: query.data.priceReviewPending
-            ? "Báo giá đang chờ duyệt giá — rút lại ở trang báo giá rồi mới sửa được."
-            : "Chỉ báo giá nháp mới sửa được nội dung.",
+            ? "Đang chờ duyệt giá. Rút lại rồi sửa."
+            : "Chỉ sửa được báo giá nháp.",
         }}
         back={back}
       />

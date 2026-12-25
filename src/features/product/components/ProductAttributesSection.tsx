@@ -63,9 +63,9 @@ export function ProductAttributesSection({
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <DetailPanel
-        title="Trục biến thể"
+        title="Trục quy cách"
         count={axes.length}
-        description="Biến thể sinh ra từ tổ hợp giá trị của các trục."
+        description="Quy cách sinh ra từ tổ hợp giá trị của các trục."
         flush
         actions={
           canEditAxes && (
@@ -77,7 +77,7 @@ export function ProductAttributesSection({
       >
         {axes.length === 0 ? (
           <p className="text-ink-tertiary p-4 text-[0.8125rem]">
-            Chưa có trục — sản phẩm có biến thể nhập SKU tay. Thêm trục để sinh biến thể theo tổ
+            Chưa có trục — sản phẩm có quy cách nhập SKU tay. Thêm trục để sinh quy cách theo tổ
             hợp.
           </p>
         ) : (

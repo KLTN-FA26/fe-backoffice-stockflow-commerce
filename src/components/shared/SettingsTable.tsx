@@ -76,10 +76,9 @@ export function SettingsTable<T>({
     paging.setColumns([]);
   };
   return (
-    <div className="space-y-(--space-sm)">
+    <div className="space-y-3">
       {(!serverPage || options.length >= SETTINGS_TABLE.columnControlsMin) && (
         <SettingsTableTools
-          caption={caption}
           options={options}
           selected={selected}
           search={serverPage ? undefined : search}

@@ -32,7 +32,7 @@ export const STATUS_ACTION_COPY: Record<UserStatusAction, StatusActionCopy> = {
     button: "Vô hiệu hoá",
     title: "Vô hiệu hoá tài khoản?",
     description:
-      "Tài khoản được giữ lại để lịch sử còn tên người thao tác, nhưng bị đăng xuất mọi nơi và không đăng nhập được nữa.",
+      "Tài khoản bị đăng xuất mọi nơi và không đăng nhập được cho tới khi bạn kích hoạt lại.",
     confirm: "Vô hiệu hoá",
     danger: true,
   },

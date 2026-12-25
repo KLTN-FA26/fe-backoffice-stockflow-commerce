@@ -63,7 +63,7 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
     const { get } = setup([sku()]);
     const link = await screen.findByRole("link", { name: "LY12OZ-C1-01" });
     expect(link).toHaveAttribute("href", "/admin/products/p-1");
-    expect(screen.getByText("Từ quy cách LY12OZ-TRANG")).toBeInTheDocument();
+    expect(screen.getByText(/Từ quy cách/)).toHaveTextContent("Từ quy cách LY12OZ-TRANG");
     // BE #490: SKU riêng đóng theo thùng của quy cách gốc — không có quy cách thùng riêng
     expect(
       screen.getByText("Đóng theo thùng của quy cách gốc: 1.000 cái/thùng"),

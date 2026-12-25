@@ -12,6 +12,7 @@ import { vi } from "vitest";
 import { IDENTITY_PERMISSIONS, WAREHOUSE_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { rawRoles, rawWarehouses } from "./users";
 
@@ -125,7 +126,10 @@ export function renderIdentityScreen(
   const view = render(
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter searchParams={searchParams} hasMemory>
-        <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+        {/* Nút "Tạo mới" trên topbar có tooltip — app bọc TooltipProvider ở layout */}
+        <TooltipProvider>
+          <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
+        </TooltipProvider>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
   );

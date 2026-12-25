@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  RECEIPT_COUNT_FIELD_MESSAGES,
   RECEIPT_COUNT_LABELS,
   RECEIPT_ERROR_MESSAGES,
   UI_LABELS,
@@ -15,6 +16,7 @@ import {
   PRODUCTION_ORDER_ID,
   PRODUCTION_ORDER_LINE_ID,
   RECEIPT_ID,
+  apiHandoverReceipt,
   apiLine,
   apiReceipt,
   cartonPackage,
@@ -56,6 +58,8 @@ const PRODUCTION_ORDER = {
       cartons: 10,
       unitsPerCarton: 50,
       receivedCartons: 4,
+      awaitingReceiptCartons: 0,
+      remainingCartons: 6,
     },
     {
       id: LID_LINE_ID,
@@ -63,6 +67,8 @@ const PRODUCTION_ORDER = {
       cartons: 6,
       unitsPerCarton: 24,
       receivedCartons: 0,
+      awaitingReceiptCartons: 0,
+      remainingCartons: 6,
     },
   ],
 };
@@ -116,6 +122,8 @@ function renderCount(
   return spies;
 }
 
+const CUPS = "CUP-PRINT-ACME-12OZ";
+const viewCartons = () => screen.findByRole("button", { name: C.viewCartonsAria(CUPS) });
 const newCartons = (sku: string) =>
   screen.findByRole("spinbutton", { name: C.newCartonsAria(sku) });
 
@@ -145,9 +153,7 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     });
 
     // Form nhận lại thùng có LPN; thêm 1 thùng rồi lưu tiếp
-    expect(
-      await screen.findByRole("button", { name: C.removeCarton("LPN-20261120-000002") }),
-    ).toBeInTheDocument();
+    expect(await viewCartons()).toBeInTheDocument();
     const again = await newCartons("CUP-PRINT-ACME-12OZ");
     expect(again).toHaveValue(0);
     await user.clear(again);
@@ -170,11 +176,15 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     const user = userEvent.setup();
     const { put } = renderCount(MANAGER, () => savedWith(["LPN-A"]), savedWith(["LPN-A", "LPN-B"]));
 
-    const remove = await screen.findByRole("button", { name: C.removeCarton("LPN-B") });
+    await user.click(await viewCartons());
+    const cartons = await screen.findByRole("dialog", { name: CUPS });
     // Dòng nhắc chỉ hiện khi có thùng bị gạch
-    expect(screen.queryByText(C.voidHint)).toBeNull();
-    await user.click(remove);
-    expect(screen.getByText(C.voidHint)).toBeInTheDocument();
+    expect(within(cartons).queryByText(C.voidHint)).toBeNull();
+    await user.click(within(cartons).getByRole("button", { name: C.removeCarton("LPN-B") }));
+    expect(within(cartons).getByText(C.voidHint)).toBeInTheDocument();
+    await user.click(within(cartons).getByRole("button", { name: "Đóng" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(C.cartonCount(1, 1))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: UI_LABELS.receipt.action.confirm })).toBeDisabled();
     expect(screen.getByText(C.dirtyBlocksConfirm)).toBeInTheDocument();
 
@@ -201,7 +211,9 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
     await user.clear(lids);
     await user.type(lids, "7");
     await user.click(screen.getByRole("button", { name: C.save }));
-    expect(await screen.findByText(/Vượt số thùng còn nhận được \(6\)/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(RECEIPT_COUNT_FIELD_MESSAGES.exceedsOpen(6)),
+    ).toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
   });
 
@@ -229,6 +241,77 @@ describe("Kiểm đếm theo thùng — phiếu nháp theo Đơn sản xuất (d
         RECEIPT_ERROR_MESSAGES.RECEIPT_EXCEEDS_PRODUCTION_ORDER,
       ),
     ).toBeInTheDocument();
+  });
+
+  describe("phiếu mở bằng bàn giao của Điều phối sản xuất", () => {
+    /** Ly bàn giao 6 thùng (Đơn sản xuất cũng còn 6), nắp bàn giao 3 trong 6 thùng còn lại. */
+    const HANDED_OVER = apiHandoverReceipt();
+
+    it("đếm theo số bàn giao, không đọc Đơn sản xuất, lưu đúng dòng đã đếm", async () => {
+      const user = userEvent.setup();
+      const { get, put } = renderCount(MANAGER, () => HANDED_OVER, HANDED_OVER);
+      const lids = await newCartons("LID-PRINT-ACME-90");
+      expect(screen.getByRole("columnheader", { name: C.headers.handover })).toBeInTheDocument();
+      expect(screen.queryByRole("columnheader", { name: C.headers.production })).toBeNull();
+      await user.clear(lids);
+      await user.type(lids, "3");
+      await user.click(screen.getByRole("button", { name: C.save }));
+      await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+      expect(put.mock.calls[0]?.[1]).toEqual({
+        lines: [
+          {
+            productionOrderLineId: LID_LINE_ID,
+            locationCode: "HCM-RCV01",
+            packages: [{}, {}, {}],
+          },
+        ],
+      });
+      expect(get.mock.calls.some(([url]) => url.startsWith("/production-orders"))).toBe(false);
+    });
+
+    it("đếm nhiều hơn số bàn giao → báo ngay ở ô, không gọi BE dù Đơn sản xuất còn chỗ", async () => {
+      const user = userEvent.setup();
+      const { put } = renderCount(MANAGER, () => HANDED_OVER, HANDED_OVER);
+      const lids = await newCartons("LID-PRINT-ACME-90");
+      await user.clear(lids);
+      await user.type(lids, "4");
+      await user.click(screen.getByRole("button", { name: C.save }));
+      expect(
+        await screen.findByText(RECEIPT_COUNT_FIELD_MESSAGES.exceedsHandover(3)),
+      ).toBeInTheDocument();
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it("BE trả RECEIPT_EXCEEDS_HANDOVER → câu tiếng Việt ở đúng dòng", async () => {
+      const user = userEvent.setup();
+      renderCount(
+        MANAGER,
+        () => {
+          const message = "3 carton(s) were handed over on this receipt, not 4";
+          throw new ApiError(
+            409,
+            "RECEIPT_EXCEEDS_HANDOVER",
+            message,
+            { "lines[0].packages": message },
+            undefined,
+            { "lines[0].packages": "RECEIPT_EXCEEDS_HANDOVER" },
+          );
+        },
+        HANDED_OVER,
+      );
+      const lids = await newCartons("LID-PRINT-ACME-90");
+      await user.clear(lids);
+      await user.type(lids, "2");
+      await user.click(screen.getByRole("button", { name: C.save }));
+      const row = (await screen.findByRole("rowheader", { name: /LID-PRINT-ACME-90/ })).closest(
+        "tr",
+      );
+      expect(
+        await within(row as HTMLElement).findByText(
+          RECEIPT_ERROR_MESSAGES.RECEIPT_EXCEEDS_HANDOVER,
+        ),
+      ).toBeInTheDocument();
+    });
   });
 
   it("lỗi dữ liệu cũ (thùng đã đổi ở nơi khác) → báo toast, tải lại phiếu", async () => {
@@ -323,10 +406,18 @@ describe("Kiểm đếm — một khu nhận cho cả phiếu, cột rõ nghĩa 
     expect(screen.getByText("CUP-PRINT-ACME-12OZ").closest("th")).toHaveClass("whitespace-nowrap");
   });
 
-  it("phiếu đã có thùng: nhãn nói 'Đã có N thùng' và kết quả 'Đã đếm N/M thùng'", async () => {
+  it("phiếu đã có thùng: trong bảng chỉ ghi số thùng, bấm 'Xem thùng' mới thấy mã; kết quả 'Đã đếm N/M thùng'", async () => {
+    const user = userEvent.setup();
     renderCount(MANAGER, () => savedWith(["LPN-A"]), savedWith(["LPN-A", "LPN-B"]));
-    expect(await screen.findByText(C.existingCartons(2))).toBeInTheDocument();
+    const view = await viewCartons();
+    // Đúng ô của dòng: phần tóm tắt phiếu cũng ghi "2 thùng"
+    expect(view.closest("td")).toHaveTextContent(C.cartonCount(2, 0));
     expect(screen.getByText(C.countedOfOpen(2, 6))).toBeInTheDocument();
+    expect(screen.queryByText("LPN-B")).toBeNull();
+    await user.click(view);
+    const cartons = await screen.findByRole("dialog", { name: CUPS });
+    expect(within(cartons).getByText("LPN-A")).toBeInTheDocument();
+    expect(within(cartons).getByText("LPN-B")).toBeInTheDocument();
   });
 
   it("phiếu nháp đang kiểm đếm → ẩn bảng 'Dòng kiểm đếm' (chỉ lặp lại bảng nhập)", async () => {

@@ -175,6 +175,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "products",
         "variants",
         "standard-prices",
+        "plate-prices",
         "lot-trace",
         "canned-responses",
         "covers",
@@ -222,8 +223,9 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         // Nền và hình của studio (docs 12 §4.13)
         "design-library",
         "standard-prices",
-        // Đợt báo giá theo giá vốn: QLKD đặt chính sách biên, xem giá vốn và bộ khuôn
+        // Đợt báo giá theo giá vốn: QLKD đặt chính sách biên và giá khuôn, xem giá vốn và bộ khuôn
         "margin-policy",
+        "plate-prices",
         "cost-sheets",
         "plate-sets",
         // Công tắc ghép đơn (bảng giá vận chuyển theo khoảng cách đã bỏ, 18/12)
@@ -248,7 +250,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     hidden: [
       "production-orders",
       "production-sample-queue",
-      "producers",
+      "workshops",
       "warehouse-capacity",
       "redelivery-refunds",
     ],
@@ -295,6 +297,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "pricing-routes",
         "cost-sheets",
         "margin-policy",
+        "plate-prices",
         "plate-sets",
       ]),
       group("finance", G.reports, ChartColumn, [
