@@ -32,7 +32,7 @@ export function ManagerFigures() {
   const margins = useCan(MARGIN_REPORT_PERMISSIONS.read);
   const debt = useCan(REPORTING_FINANCE_PERMISSIONS.read);
   const contracts = useCan(SALES_CONTRACT_PERMISSIONS.read);
-  const state = useFinancePeriod(REPORTING_URL_KEYS);
+  const state = useFinancePeriod({ urlKeys: REPORTING_URL_KEYS });
   const { period, range } = state;
   const tiles = [
     sales && range && <RevenueTile key="revenue" period={period} />,

@@ -81,7 +81,7 @@ function invoiceFacts(invoice: EInvoice): [string, ReactNode][] {
     [
       D.basis,
       invoice.correctionBasis &&
-        `${CORRECTION_BASIS_LABELS[invoice.correctionBasis]}${invoice.correctionReason ? ` — ${invoice.correctionReason}` : ""}`,
+        `${CORRECTION_BASIS_LABELS[invoice.correctionBasis]}${invoice.correctionReason ? `: ${invoice.correctionReason}` : ""}`,
     ],
     [
       C.order,
@@ -106,14 +106,14 @@ function invoiceFacts(invoice: EInvoice): [string, ReactNode][] {
       !invoice.issuedAt && invoice.issueDueAt && (
         <span className={invoice.overdue ? "text-danger" : undefined}>
           {formatDateTime(invoice.issueDueAt)}
-          {invoice.overdue ? " — quá hạn" : ""}
+          {invoice.overdue ? `, ${D.pastDue}` : ""}
         </span>
       ),
     ],
     [
       D.issuedAt,
       invoice.issuedAt &&
-        `${formatDateTime(invoice.issuedAt)}${invoice.issuedVia === EINVOICE_ISSUED_VIA_PORTAL ? ` — ${D.issuedViaPortal}` : ""}`,
+        `${formatDateTime(invoice.issuedAt)}${invoice.issuedVia === EINVOICE_ISSUED_VIA_PORTAL ? `. ${D.issuedViaPortal}` : ""}`,
     ],
     [D.deliveredOn, invoice.deliveredOn && formatDate(invoice.deliveredOn)],
     [D.reversedAt, invoice.reversedAt && problem(invoice.reversedAt)],
@@ -122,7 +122,7 @@ function invoiceFacts(invoice: EInvoice): [string, ReactNode][] {
     [D.lookupCode, invoice.lookupCode && code(invoice.lookupCode)],
     [
       D.agreement,
-      agreement && `${agreement.number} — ${agreement.date ? formatDate(agreement.date) : "—"}`,
+      agreement && `${agreement.number}${agreement.date ? `, ${formatDate(agreement.date)}` : ""}`,
     ],
   ];
   return facts.filter(([, value]) => value);

@@ -28,12 +28,12 @@ export const EINVOICE_PROVIDER_LABELS: Readonly<Record<string, string>> = {
 
 /** Chữ ký số trên XML (BE `EInvoiceSignatureResponse.status`, WF-05 F-18). */
 export const SIGNATURE_STATUS_LABELS = {
-  VALID: "Hợp lệ — nội dung đúng như lúc ký",
+  VALID: "Hợp lệ, nội dung đúng như lúc ký",
   CONTENT_CHANGED: "Nội dung đã bị sửa sau khi ký",
   SIGNATURE_INVALID: "Chữ ký không hợp lệ",
   NOT_SIGNED: "Không có chữ ký của bên bán",
   UNREADABLE: "Tệp không đọc được (không phải XML hoá đơn)",
-  SHA1_UNCHECKED: "Ký bằng SHA-1 — hệ thống chưa kiểm được (không phải chữ ký sai)",
+  SHA1_UNCHECKED: "Ký bằng SHA-1, hệ thống chưa kiểm được (không phải chữ ký sai)",
   UNKNOWN: "Kết quả kiểm chưa hỗ trợ hiển thị",
 } as const satisfies Record<SignatureStatus | EInvoiceUnknown, string>;
 
@@ -81,7 +81,7 @@ export const CORRECTION_BASIS_LABELS = {
   ERROR: "Sai sót (mã số thuế, số lượng, giá, thuế suất, tiền)",
   RETURN: "Trả hàng",
   TRADE_DISCOUNT: "Chiết khấu thương mại",
-  DELIVERY_FAILED: "Giao hàng thất bại — hệ thống điều chỉnh giảm toàn bộ",
+  DELIVERY_FAILED: "Giao hàng thất bại, hệ thống điều chỉnh giảm toàn bộ",
   // P6 (docs 21 §4.4, BR-19): hệ thống lập điều chỉnh tăng / giảm phần chênh số thùng nhận
   DELIVERY_CORRECTED: "Sửa kết quả giao",
   UNKNOWN: "Căn cứ chưa hỗ trợ hiển thị",
@@ -205,10 +205,20 @@ export const EINVOICE_LABELS = {
     buyer: "Bên mua",
     seller: "Bên bán",
     lines: "Dòng hàng",
-    totals: "Tổng theo thuế suất",
+    /** Một thuế suất cho cả hoá đơn: chỉ cần nói mức; nhiều mức thì mỗi mức một dòng tiền. */
+    rateOnly: (rate: string) => `Thuế suất ${rate}`,
+    rateSplit: (rate: string, tax: string, amount: string) => `${rate}: ${tax} trên ${amount}`,
+    /** Ghi tắt như trên hoá đơn: hàng không chịu thuế, khác với thuế suất 0%. */
+    notTaxable: "KCT",
+    inWords: (words: string) => `Bằng chữ: ${words}`,
+    waiting: "Đang chờ nhà cung cấp trả kết quả. Trang tự cập nhật.",
     providerCalls: "Nhật ký gọi nhà cung cấp",
+    providerCallsFailed: "Không tải được nhật ký gọi nhà cung cấp.",
+    providerCallsEmpty: "Chưa gọi nhà cung cấp lần nào.",
     corrections: "Điều chỉnh / thay thế",
+    correctionsFailed: "Không tải được hoá đơn điều chỉnh, thay thế.",
     errorNotices: "Thông báo sai sót",
+    errorNoticesFailed: "Không tải được thông báo sai sót.",
     /** #286: hoá đơn gốc của hoá đơn điều chỉnh / thay thế — ký hiệu + số do BE kèm. */
     original: "Hoá đơn gốc",
     viewOriginal: "Xem hoá đơn gốc",
@@ -216,6 +226,7 @@ export const EINVOICE_LABELS = {
     signature: "Chữ ký số",
     /** WF-05 F-13: hoá đơn ghi lại từ cổng NCC, không phát hành qua API. */
     issuedViaPortal: "Ghi lại từ cổng nhà cung cấp",
+    pastDue: "quá hạn",
     notFoundTitle: "Không tìm thấy hoá đơn điện tử",
     notFoundDescription: "Hoá đơn không tồn tại hoặc đường dẫn không hợp lệ.",
   },
@@ -245,6 +256,59 @@ export const EINVOICE_LABELS = {
     resendEmailNotFound: "Không tìm thấy hoá đơn hoặc bạn không còn phụ trách khách này",
     downloadXml: "Tải XML",
     downloadPdf: "Tải PDF",
+    /** Nút mũi tên cạnh nút chính. */
+    more: "Thao tác khác với hoá đơn",
+    /** Vì sao "Lập điều chỉnh", "Lập thay thế" tắt: chưa biết hoá đơn đã có bản nào thì chưa lập được. */
+    correctionsUnread: "Chưa tải được hoá đơn điều chỉnh, thay thế. Tải lại ở khối bên dưới.",
+  },
+  /** Hộp xác nhận phát hành / rút hoá đơn (câu hỏi và mô tả: `confirm-copy.ts`). */
+  confirm: {
+    warningsSeen: "Phát hành nghĩa là đã xem các cảnh báo sau:",
+    late: "Ngày giao đã qua: hoá đơn mang ngày hôm nay và nhãn “Lập trễ”. Nhập lý do phát hành trễ.",
+    supportHint: "Bắt buộc khi nhà cung cấp không xác nhận được kết quả.",
+  },
+  resend: {
+    title: "Gửi lại hoá đơn qua e-mail?",
+    description: (reference?: string) =>
+      `Gửi ${reference ? `hoá đơn ${reference}` : "hoá đơn này"} kèm PDF và XML tới e-mail nhận hoá đơn của khách. Mỗi lần bấm, khách nhận thêm một thư.`,
+    requested: (recipient: string) =>
+      recipient ? `Đã yêu cầu gửi tới ${recipient}.` : "Đã yêu cầu gửi lại.",
+  },
+  lineColumns: {
+    no: "#",
+    name: "Tên hàng",
+    quantity: "Số lượng",
+    unitPrice: "Đơn giá",
+    taxRate: "Thuế suất",
+    amount: "Thành tiền",
+    tax: "Tiền thuế",
+  },
+  signatureCheck: {
+    check: "Kiểm tra chữ ký số",
+    checking: "Đang kiểm…",
+    otherFile: "Kiểm một tệp XML khác",
+    otherFileHint: "Bản khách gửi lại hoặc bản nghi bị sửa. Hệ thống không lưu tệp.",
+    fileLabel: "Tệp XML cần kiểm",
+    checkFile: "Kiểm tệp",
+  },
+  callColumns: {
+    at: "Lúc",
+    operation: "Việc",
+    outcome: "Kết quả",
+    reference: "Mã theo dõi của nhà cung cấp",
+    transaction: "Mã giao dịch",
+  },
+  register: {
+    pageTitle: "Bảng kê hoá đơn",
+    summary: "Tổng của kỳ",
+    count: "Hoá đơn đã phát hành",
+    /** Bảng kê trả cả hoá đơn cũ lẫn hoá đơn thay thế nó, nên tổng của kỳ có cả hai. */
+    includesReplaced: (count: string) => `Gồm ${count} hoá đơn đã bị thay thế.`,
+    exportCsv: "Xuất CSV",
+    fileName: (from: string, to: string) => `bang-ke-hoa-don_${from}_${to}.csv`,
+    table: "Hoá đơn đã phát hành trong kỳ",
+    ofOriginal: (reference: string) => `Của hoá đơn ${reference}`,
+    empty: "Không có hoá đơn nào được lập trong kỳ này.",
   },
   warnings: {
     BUYER_PROFILE_INCOMPLETE: "Thiếu tên / MST / địa chỉ bên mua",

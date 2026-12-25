@@ -16,7 +16,8 @@ import {
 import { getEInvoiceSettings, listProviders } from "./settings-api";
 
 import type { ListEInvoiceParams } from "./api";
-import type { EInvoice, EInvoiceListItem, RegisterRange } from "./types";
+import type { DateRange } from "@/lib/date-range";
+import type { EInvoice, EInvoiceListItem } from "./types";
 
 /** Root `einvoices` — trùng `QUERY_ROOTS.einvoices` để màn đơn hàng làm mới được hoá đơn. */
 export const einvoiceKeys = createQueryKeys<ListEInvoiceParams>("einvoices");
@@ -73,7 +74,7 @@ export const useSignature = (id: string | null | undefined, enabled: boolean) =>
     ...QUERY_TIMES.detail,
   });
 
-export const useRegister = (range: RegisterRange | null) =>
+export const useRegister = (range: DateRange | null) =>
   useQuery({
     queryKey: [...einvoiceKeys.all, "register", range?.from ?? "", range?.to ?? ""],
     queryFn: ({ signal }) => getRegister(range ?? { from: "", to: "" }, signal),

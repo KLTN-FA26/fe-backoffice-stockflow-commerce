@@ -214,10 +214,6 @@ export function seriesInputSchemaFor(sandbox: boolean) {
     });
 }
 
-export const registerRangeInputSchema = z
-  .object({ from: isoDate, to: isoDate })
-  .refine((v) => v.from <= v.to, { path: ["to"], message: "Đến ngày phải sau từ ngày" });
-
 /* ── Ghi lại từ cổng NCC (WF-05 Q-8: F-13) ─────────────────────────────────────────────── */
 
 const isXml = (file: File) => /\.xml$/i.test(file.name) || /xml/.test(file.type);

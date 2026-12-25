@@ -26,6 +26,7 @@ import type {
   PortalResultOutcome,
 } from "@/constants/einvoice";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
+import type { DateRange } from "@/lib/date-range";
 import type {
   AdjustInput,
   AgreementInput,
@@ -40,7 +41,6 @@ import type {
   OrderReturnChoice,
   ProviderCall,
   RegisterEntry,
-  RegisterRange,
   ReplaceInput,
   ReviseDraftInput,
 } from "./types";
@@ -415,20 +415,20 @@ export async function listOrderReturnChoices(
 /* ── Bảng kê ─────────────────────────────────────────────────────────────────────── */
 
 export async function getRegister(
-  range: RegisterRange,
+  { from, to }: DateRange,
   signal?: AbortSignal,
 ): Promise<RegisterEntry[]> {
   const { data } = await api.get<unknown>(`${BASE}/register`, {
-    params: new URLSearchParams(range),
+    params: new URLSearchParams({ from, to }),
     signal,
   });
   return z.array(registerEntryDtoSchema).parse(data);
 }
 
 /** CSV UTF-8 có BOM — trả về Blob để tải xuống. */
-export async function exportRegister(range: RegisterRange): Promise<Blob> {
+export async function exportRegister({ from, to }: DateRange): Promise<Blob> {
   const { data } = await api.get<Blob>(`${BASE}/register/export`, {
-    params: new URLSearchParams(range),
+    params: new URLSearchParams({ from, to }),
     responseType: "blob",
   });
   return data;

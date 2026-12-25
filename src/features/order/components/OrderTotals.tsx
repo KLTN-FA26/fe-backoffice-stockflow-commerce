@@ -1,11 +1,8 @@
-import { cn } from "cn";
-
 import { ORDER_FINANCE_LABELS } from "@/constants";
 import { CARTON_SURCHARGE_LABELS } from "@/constants/labels-quote-pricing";
 import { formatMoney, formatNumber } from "@/lib/format";
-import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
+import { TotalsFigure, TotalsNote, TotalsStrip } from "@/components/shared/TotalsStrip";
 
-import type { ReactNode } from "react";
 import type { Order } from "../types";
 
 const L = ORDER_FINANCE_LABELS;
@@ -17,26 +14,6 @@ function surchargeDetail(fee: Order["fees"][number], currency: string): string |
     formatMoney(fee.cartonSurchargePerCarton, currency),
     fee.cartons != null ? formatNumber(fee.cartons) : "?",
     fee.cartonSurchargeReason ?? null,
-  );
-}
-
-function Figure({
-  label,
-  strong = false,
-  notes,
-  children,
-}: {
-  label: string;
-  strong?: boolean;
-  notes?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="min-w-0 space-y-0.5">
-      <dt className={FACT_LABEL_CLASS}>{label}</dt>
-      <dd className={cn(FACT_VALUE_CLASS, strong && "text-base font-semibold")}>{children}</dd>
-      {notes}
-    </div>
   );
 }
 
@@ -57,41 +34,38 @@ export function OrderTotals({
   if (order.totalAmount === null) return null;
   const closedOut = order.effectiveTotal !== null && order.effectiveTotal !== order.totalAmount;
   return (
-    <dl className="flex flex-wrap items-start justify-end gap-x-10 gap-y-3 border-t border-(--table-line) px-4 py-3 text-right">
+    <TotalsStrip>
       {order.netAmount !== null && (
-        <Figure
+        <TotalsFigure
           label={fees.length > 0 ? L.netWithFees : L.net}
           notes={fees.map((fee, index) => {
             const label = L.feeKinds[fee.kind];
             const detail = surchargeDetail(fee, currency);
             return (
-              <dd
-                key={`${fee.kind}-${fee.sku ?? index}`}
-                className="text-ink-secondary text-xs tabular-nums"
-              >
+              <TotalsNote key={`${fee.kind}-${fee.sku ?? index}`}>
                 {L.including(
                   fee.sku ? L.feeOfSku(label, fee.sku) : label,
                   formatMoney(fee.amount, currency),
                 )}
                 {detail && <span className="text-ink-tertiary block">{detail}</span>}
-              </dd>
+              </TotalsNote>
             );
           })}
         >
           {formatMoney(order.netAmount, currency)}
-        </Figure>
+        </TotalsFigure>
       )}
       {order.taxAmount !== null && (
-        <Figure label={L.tax}>{formatMoney(order.taxAmount, currency)}</Figure>
+        <TotalsFigure label={L.tax}>{formatMoney(order.taxAmount, currency)}</TotalsFigure>
       )}
-      <Figure label={L.total} strong>
+      <TotalsFigure label={L.total} strong>
         {formatMoney(order.totalAmount, currency)}
-      </Figure>
+      </TotalsFigure>
       {closedOut && order.effectiveTotal !== null && (
-        <Figure label={L.effectiveTotal} strong>
+        <TotalsFigure label={L.effectiveTotal} strong>
           {formatMoney(order.effectiveTotal, currency)}
-        </Figure>
+        </TotalsFigure>
       )}
-    </dl>
+    </TotalsStrip>
   );
 }

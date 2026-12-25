@@ -79,6 +79,10 @@ describe("kỳ của màn tài chính (Hôm nay · Tuần này · Tháng này ·
     const tooLong = resolveFinancePeriod("custom", "2027-12-31", "2028-12-31", SATURDAY);
     expect(tooLong.error).toBe("tooLong");
     expect(periodRangeOrNull(tooLong)).toBeNull();
+    // An endpoint with a longer limit of its own (the invoice register: 401 days)
+    expect(
+      resolveFinancePeriod("custom", "2027-12-31", "2028-12-31", SATURDAY, 401).error,
+    ).toBeNull();
   });
 
   it("Tuỳ chọn sai: ngược, không có thật, thiếu ngày → lỗi, không gửi BE", () => {

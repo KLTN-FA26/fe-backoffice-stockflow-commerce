@@ -6,6 +6,7 @@ import { EINVOICE_STATUS_BY_API } from "@/constants/einvoice";
 import { ADJUSTMENT_DIRECTION_LABELS, EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
+import { CELL } from "@/components/shared/column-helpers";
 import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import { StatusDot } from "@/components/shared/StatusDot";
 
@@ -59,6 +60,16 @@ export function TypeText({
         </span>
       )}
     </span>
+  );
+}
+
+/** Bên mua: tên trên hai dòng là cùng, mã số thuế ngay dưới. */
+export function BuyerCell({ name, taxCode }: { name?: string | null; taxCode?: string | null }) {
+  return (
+    <div className="min-w-0" title={name ?? undefined}>
+      <div className={`${CELL.name} line-clamp-2`}>{name ?? EMPTY}</div>
+      {taxCode && <div className={CELL.sub}>{taxCode}</div>}
+    </div>
   );
 }
 

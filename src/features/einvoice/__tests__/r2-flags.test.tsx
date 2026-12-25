@@ -12,8 +12,10 @@ import { openDatePicker } from "@/test/date-picker";
 
 import {
   ACCOUNTANT_GRANTS,
+  clickInvoiceAction,
   detailJson,
   mockEInvoiceApi,
+  openInvoiceActions,
   renderEInvoiceScreen,
 } from "../__fixtures__/screen";
 import { EInvoiceDetail } from "../components/EInvoiceDetail";
@@ -73,6 +75,7 @@ describe("audit r2 M-10: recording a portal reduction follows the BE's options",
       get: get(issuedReplacement({ externalReductionAllowed: false })),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập thay thế" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
@@ -94,9 +97,7 @@ describe("audit r2 M-10: recording a portal reduction follows the BE's options",
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
-    );
+    await clickInvoiceAction("Ghi hoá đơn giảm làm trên cổng NCC");
     const dialog = screen.getByRole("dialog");
     // Căn cứ duy nhất BE nhận lúc này: trả hàng; căn cứ lạ bị bỏ
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Căn cứ giảm/ }));
@@ -135,9 +136,7 @@ describe("audit r2 M-10: recording a portal reduction follows the BE's options",
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
-    );
+    await clickInvoiceAction("Ghi hoá đơn giảm làm trên cổng NCC");
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("combobox", { name: /Căn cứ giảm/ })).toHaveTextContent(
       "phí vận chuyển đã miễn",
@@ -170,9 +169,7 @@ describe("audit r2 M-10: recording a portal reduction follows the BE's options",
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
-    );
+    await clickInvoiceAction("Ghi hoá đơn giảm làm trên cổng NCC");
     const dialog = screen.getByRole("dialog");
     await fillReduction(dialog);
     await userEvent.click(within(dialog).getByRole("button", { name: "Ghi hoá đơn giảm" }));
@@ -196,7 +193,7 @@ describe("audit r2 M-2: portal result — the BE's missing fields are marked", (
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi kết quả từ cổng NCC" }));
+    await clickInvoiceAction("Ghi kết quả từ cổng NCC");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Số hoá đơn/), "77");
     await userEvent.type(within(dialog).getByLabelText(/Mã cơ quan thuế/), "M1-26-ABCDE");
@@ -233,9 +230,7 @@ describe("audit r2 einvoice M-1 + QUYET-DINH F1: e-mail an issued invoice again 
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
-    );
+    await clickInvoiceAction(/Gửi lại hoá đơn qua e-mail/);
     const dialog = screen.getByRole("dialog");
     await userEvent.click(
       within(dialog).getByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
@@ -263,9 +258,7 @@ describe("audit r2 einvoice M-1 + QUYET-DINH F1: e-mail an issued invoice again 
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
-    );
+    await clickInvoiceAction(/Gửi lại hoá đơn qua e-mail/);
     const dialog = screen.getByRole("dialog");
     await userEvent.click(
       within(dialog).getByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
@@ -285,9 +278,7 @@ describe("audit r2 einvoice M-1 + QUYET-DINH F1: e-mail an issued invoice again 
       },
     });
     const view = renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
-    );
+    await clickInvoiceAction(/Gửi lại hoá đơn qua e-mail/);
     const dialog = screen.getByRole("dialog");
     await userEvent.click(
       within(dialog).getByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ }),
@@ -311,12 +302,14 @@ describe("audit r2 einvoice M-1 + QUYET-DINH F1: e-mail an issued invoice again 
   it("is not offered without einvoice-mails:UPDATE (QUYET-DINH F1), nor on an invoice whose signature fails", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issuedReplacement()) });
     const view = renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập thay thế" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ })).toBeNull();
     view.unmount();
     vi.restoreAllMocks();
     mockEInvoiceApi(LEGAL, { get: get(issuedReplacement({ warnings: ["SIGNATURE_INVALID"] })) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập thay thế" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi lại hoá đơn qua e-mail/ })).toBeNull();
   });

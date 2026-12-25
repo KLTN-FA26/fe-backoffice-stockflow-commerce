@@ -341,6 +341,8 @@ export const EINVOICE_LIMITS = {
   noteMax: 500,
   /** Mã cơ quan thuế / mã tra cứu ghi từ cổng NCC. */
   providerCodeMax: 64,
+  /** Kỳ của bảng kê (BE `EInvoiceQueryService.MAX_REGISTER_DAYS`: `to` ≤ `from` + 400), tính cả hai đầu. */
+  registerMaxDays: 401,
 } as const;
 
 /**

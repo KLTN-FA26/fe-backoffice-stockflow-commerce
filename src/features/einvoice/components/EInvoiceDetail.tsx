@@ -23,19 +23,7 @@ import { EInvoiceStatusDot, LateBadge } from "./primitives";
 import { ProviderCallsCard } from "./ProviderCallsCard";
 import { SignatureCard } from "./SignatureCard";
 
-import type { ReactNode } from "react";
-import type { EInvoiceAction } from "../lifecycle";
-import type { EInvoice } from "../types";
-
-function EInvoiceDetailContent({
-  id,
-  extra,
-  sections,
-}: {
-  id: string;
-  extra?: (invoice: EInvoice) => (action: EInvoiceAction) => ReactNode;
-  sections?: (invoice: EInvoice) => ReactNode;
-}) {
+function EInvoiceDetailContent({ id }: { id: string }) {
   const canRead = useCan(EINVOICE_PERMISSIONS.read);
   // Nhật ký gọi nhà cung cấp là việc của Kế toán (HOP-DONG-API-1 P-5): không có mã → không hiện, không gọi BE. UI-only,
   // BE kiểm lại (403).
@@ -66,16 +54,9 @@ function EInvoiceDetailContent({
         name={invoiceReference(invoice)}
         status={<EInvoiceStatusDot status={invoice.status} />}
         meta={late && <LateBadge label={late} />}
-        actions={<EInvoiceActions invoice={invoice} extra={extra?.(invoice)} />}
+        actions={<EInvoiceActions invoice={invoice} />}
       />
-      <div className="mb-5 space-y-3 empty:hidden">
-        {invoice.status === "SUBMITTING" && !invoice.warnings.includes("UNKNOWN_TO_PROVIDER") && (
-          <p role="status" className="text-ink-secondary text-[0.8125rem]">
-            Đang chờ nhà cung cấp trả kết quả — trang tự cập nhật.
-          </p>
-        )}
-        <EInvoiceNotices invoice={invoice} />
-      </div>
+      <EInvoiceNotices invoice={invoice} />
       <EInvoiceInfoCard invoice={invoice} />
       <div className="space-y-4">
         <EInvoiceLinesCard invoice={invoice} />
@@ -92,7 +73,6 @@ function EInvoiceDetailContent({
         {invoice.hasFiles && (invoice.status === "ISSUED" || invoice.status === "REPLACED") && (
           <SignatureCard id={invoice.id} />
         )}
-        {sections?.(invoice)}
         {canReadProviderCalls && <ProviderCallsCard id={invoice.id} />}
       </div>
     </div>
@@ -100,18 +80,13 @@ function EInvoiceDetailContent({
 }
 
 /**
- * Chi tiết hoá đơn điện tử và phát hành (docs 21 §4.1–4.3, §4.5): sửa / làm mới bên mua, phát hành,
- * kiểm tra lại, gửi lại, mở lại, huỷ nháp, tải XML / PDF; nhật ký gọi nhà cung cấp. `extra` / `sections`
- * gắn điều chỉnh, thay thế, thoả thuận, thông báo sai sót (docs 21 §4.4).
+ * Chi tiết hoá đơn điện tử và phát hành (docs 21 §4.1–4.5): thông báo cần đọc trước, hồ sơ, dòng hàng và tổng, rồi các bản
+ * điều chỉnh / thay thế, thông báo sai sót, chữ ký số, nhật ký gọi nhà cung cấp.
  */
-export function EInvoiceDetail(props: {
-  id: string;
-  extra?: (invoice: EInvoice) => (action: EInvoiceAction) => ReactNode;
-  sections?: (invoice: EInvoice) => ReactNode;
-}) {
+export function EInvoiceDetail({ id }: { id: string }) {
   return (
     <PermissionBoundary permissions={[EINVOICE_PERMISSIONS.viewPage]}>
-      <EInvoiceDetailContent {...props} />
+      <EInvoiceDetailContent id={id} />
     </PermissionBoundary>
   );
 }

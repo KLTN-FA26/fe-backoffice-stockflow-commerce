@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { FINANCE_PERIOD_PRESETS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
-import { REPORTING_LIMITS } from "@/constants/reporting";
 
 import { validateRange } from "@/lib/date-range";
 
@@ -21,17 +20,17 @@ const DATE_CLASS = "h-8 w-[9.5rem]";
 const PRESET_OPTIONS = FINANCE_PERIOD_PRESETS.map((value) => ({ value, label: L.presets[value] }));
 
 /** Câu báo lỗi của kỳ tuỳ chọn; dùng cả cho ô nhập chưa áp dụng và kỳ lấy từ URL. */
-function periodErrorText(error: RangeError | null): string | null {
+function periodErrorText(error: RangeError | null, maxDays: number): string | null {
   if (error === "invalid") return L.invalid;
   if (error === "reversed") return L.reversed;
-  if (error === "tooLong") return L.tooLong(REPORTING_LIMITS.maxRangeDays);
+  if (error === "tooLong") return L.tooLong(maxDays);
   return null;
 }
 
 /**
  * The one period picker of the finance pages and the reports (Hôm nay · Tuần này · Tháng này · Quý này · Tuỳ chọn). Tuỳ chọn
- * opens two date fields with "Áp dụng" and checks the 366 days before anything is written to the URL; a wrong period in an
- * old link is said here and nothing is asked of the server. `onChange`: a list under it goes back to its first page.
+ * opens two date fields with "Áp dụng" and checks the longest period before anything is written to the URL; a wrong period in
+ * an old link is said here and nothing is asked of the server. `onChange`: a list under it goes back to its first page.
  */
 export function PeriodFilter({
   state,
@@ -40,7 +39,7 @@ export function PeriodFilter({
   state: FinancePeriodState;
   onChange?: () => void;
 }) {
-  const { period, setPreset, setCustom } = state;
+  const { period, maxDays, setPreset, setCustom } = state;
   const [draft, setDraft] = useState<DateRange>(period.range);
   const [seed, setSeed] = useState(period.range);
   if (seed.from !== period.range.from || seed.to !== period.range.to) {
@@ -48,9 +47,9 @@ export function PeriodFilter({
     setDraft(period.range);
   }
   const custom = period.preset === "custom";
-  const draftError = custom ? validateRange(draft) : null;
+  const draftError = custom ? validateRange(draft, maxDays) : null;
   const unchanged = draft.from === period.range.from && draft.to === period.range.to;
-  const message = periodErrorText(custom ? draftError : null);
+  const message = periodErrorText(draftError, maxDays);
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">

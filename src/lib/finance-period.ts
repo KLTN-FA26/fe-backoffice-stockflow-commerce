@@ -71,13 +71,14 @@ export function resolveFinancePeriod(
   from: string | null,
   to: string | null,
   today: string = todayIso(),
+  maxDays?: number,
 ): FinancePeriod {
   const preset: FinancePeriodPreset = isPreset(period) ? period : from || to ? "custom" : "month";
   if (preset !== "custom") return { preset, range: presetPeriodRange(preset, today), error: null };
   // Before 25/12 two reports wrote each end alone: such a link keeps its day, the other end is the default period's
   const other = period === null ? presetPeriodRange("month", today) : { from: "", to: "" };
   const range = { from: from || other.from, to: to || other.to };
-  return { preset, range, error: validateRange(range) };
+  return { preset, range, error: validateRange(range, maxDays) };
 }
 
 /** Kỳ gửi BE; `null` khi kỳ tuỳ chọn không hợp lệ (không gọi BE). */

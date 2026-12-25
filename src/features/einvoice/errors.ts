@@ -54,11 +54,11 @@ export const EINVOICE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Tệp XML / PDF không đọc được, hoặc XML là của hoá đơn khác (số, ký hiệu, mã số thuế bên bán). Tải đúng tệp của hoá đơn này từ cổng nhà cung cấp.",
   // WF-05 Q-8 (F-14)
   EINVOICE_REVERSAL_STILL_SENDABLE:
-    "Bản giảm này vẫn gửi được qua nhà cung cấp — hãy phát hành nó. Chỉ huỷ khi nhà cung cấp không còn dùng được, không điều chỉnh được, hoặc đã từ chối nhiều lần.",
+    "Bản giảm này vẫn gửi được qua nhà cung cấp, hãy phát hành nó. Chỉ huỷ khi nhà cung cấp không còn dùng được, không điều chỉnh được, hoặc đã từ chối nhiều lần.",
   // Audit r2 M-10: nút chỉ hiện khi BE nói nhận (`externalReductionAllowed`) — 409 nghĩa là đã đổi từ lúc tải, hoặc căn
   // cứ / yêu cầu trả hàng đã chọn không còn chờ giảm
   EINVOICE_EXTERNAL_REDUCTION_NOT_APPLICABLE:
-    "Hoá đơn này không còn nhận hoá đơn giảm với căn cứ đã chọn (đã có bản giảm, lần giao đã giao lại, hoặc yêu cầu trả hàng đã được ghi). Dữ liệu đã được tải lại — kiểm tra rồi chọn lại.",
+    "Hoá đơn này không còn nhận hoá đơn giảm với căn cứ đã chọn (đã có bản giảm, lần giao đã giao lại, hoặc yêu cầu trả hàng đã được ghi). Dữ liệu đã được tải lại, kiểm tra rồi chọn lại.",
   // WF-05 BE-11 (F-15)
   EINVOICE_REVERSAL_NOT_APPLICABLE:
     "Không lập bản giảm do giao thất bại được: hoá đơn không còn hiệu lực, lần giao hiện đang là “đã giao”, hoặc hoá đơn đã được giảm.",
@@ -81,20 +81,20 @@ export const EINVOICE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   RETURN_REQUEST_NOT_FOUND: "Không tìm thấy yêu cầu trả hàng với mã đã nhập.",
   // BE HĐ-5: điều chỉnh / thay thế chỉ đi qua NCC đã phát hành hoá đơn gốc
   EINVOICE_ORIGINAL_PROVIDER_UNAVAILABLE:
-    "Nhà cung cấp đã phát hành hoá đơn gốc không còn dùng được (chưa có tài khoản hoặc ký hiệu cho năm). Không gửi điều chỉnh / thay thế qua nhà cung cấp khác — nhờ Quản trị hệ thống cấu hình lại.",
+    "Nhà cung cấp đã phát hành hoá đơn gốc không còn dùng được (chưa có tài khoản hoặc ký hiệu cho năm). Không gửi điều chỉnh / thay thế qua nhà cung cấp khác. Nhờ Quản trị hệ thống cấu hình lại.",
   // BE HĐ-1: NCC không có mẫu số + ký hiệu này trên tài khoản
   EINVOICE_SERIES_NOT_AT_PROVIDER:
     "Nhà cung cấp không có mẫu số và ký hiệu này trên tài khoản. Nhờ Quản trị hệ thống chọn ký hiệu đã đăng ký với nhà cung cấp.",
   // BE HĐ-7: dòng thuế suất 0% (không chịu thuế) chưa phát hành được
   EINVOICE_TAX_EXEMPT_NOT_SUPPORTED:
-    "Hoá đơn có dòng hàng không chịu thuế (0%) — chưa phát hành được. Sửa nhóm thuế của sản phẩm rồi huỷ và lập lại hoá đơn nháp.",
+    "Hoá đơn có dòng hàng không chịu thuế (0%) nên chưa phát hành được. Sửa nhóm thuế của sản phẩm rồi huỷ và lập lại hoá đơn nháp.",
   EINVOICE_PROVIDER_CANNOT_CORRECT:
     "Nhà cung cấp đang dùng chưa hỗ trợ điều chỉnh / thay thế. Chứng từ được giữ ở dạng nháp.",
   EINVOICE_NOT_IN_FORCE: "Chỉ điều chỉnh / thay thế được hoá đơn đã phát hành còn hiệu lực.",
   // docs 21 BR-08: đã điều chỉnh thì không thay thế và ngược lại
   // WF-05 Q-9: sai sót trên hoá đơn thay thế → lập thay thế tiếp
   EINVOICE_CORRECTION_FORM_FIXED:
-    "Hoá đơn đang được chỉnh theo hình thức kia (điều chỉnh / thay thế) — giữ hình thức đã dùng trước. Sai sót trên hoá đơn thay thế thì lập hoá đơn thay thế mới.",
+    "Hoá đơn đang được chỉnh theo hình thức kia (điều chỉnh / thay thế). Giữ hình thức đã dùng trước. Sai sót trên hoá đơn thay thế thì lập hoá đơn thay thế mới.",
   EINVOICE_CORRECTION_NOT_APPLICABLE: "Cách chỉnh này không áp dụng cho hoá đơn này.",
   EINVOICE_AGREEMENT_REQUIRED:
     "Cần gắn văn bản thoả thuận với bên mua (tệp, số, ngày) trước khi phát hành điều chỉnh vì sai sót.",
@@ -188,7 +188,7 @@ export function portalResultErrorMessage(error: unknown, outcome: string): strin
   if (error.code === "EINVOICE_PORTAL_RECORD_MISMATCH") {
     return outcome === "ISSUED"
       ? "Nhà cung cấp, vừa được hỏi lại, không ghi hoá đơn này với số / ký hiệu đã nhập (chưa có, bị từ chối, hoặc mang số khác). Kiểm tra lại trên cổng nhà cung cấp rồi nhập đúng."
-      : "Nhà cung cấp, vừa được hỏi lại, cho thấy hoá đơn đã phát hành hoặc đang xử lý — không ghi “cơ quan thuế từ chối” được. Bấm “Kiểm tra lại” để hệ thống nhận kết quả của nhà cung cấp.";
+      : "Nhà cung cấp, vừa được hỏi lại, cho thấy hoá đơn đã phát hành hoặc đang xử lý nên không ghi “cơ quan thuế từ chối” được. Bấm “Kiểm tra lại” để hệ thống nhận kết quả của nhà cung cấp.";
   }
   return einvoiceErrorMessage(error);
 }
@@ -286,7 +286,7 @@ export function beFieldErrors<TField extends string>(
 export function externalReductionErrorMessage(error: unknown, basis: string): string {
   if (error instanceof ApiError) {
     if (error.code === "EINVOICE_EXTERNAL_REDUCTION_NOT_APPLICABLE" && basis === "ERROR")
-      return "Không ghi được bản điều chỉnh sai sót đã chọn: bản này đã được ghi rồi, hoá đơn gốc không còn nhận (đã bị giảm toàn bộ, hoặc nhà cung cấp của nó gửi được lại — khi đó lập và phát hành điều chỉnh qua hệ thống), hoặc hoá đơn gốc không còn đủ số hàng mà bản điều chỉnh giảm. Dữ liệu đã được tải lại — kiểm tra rồi chọn lại.";
+      return "Không ghi được bản điều chỉnh sai sót đã chọn: bản này đã được ghi rồi, hoá đơn gốc không còn nhận (đã bị giảm toàn bộ, hoặc nhà cung cấp của nó gửi được lại, khi đó lập và phát hành điều chỉnh qua hệ thống), hoặc hoá đơn gốc không còn đủ số hàng mà bản điều chỉnh giảm. Dữ liệu đã được tải lại, kiểm tra rồi chọn lại.";
     if (error.code === "VALIDATION_FAILED" && Object.keys(apiFieldErrors(error)).length === 0)
       return "Dữ liệu chưa hợp lệ: ngày hoá đơn giảm không được trước ngày của hoá đơn bị giảm, và căn cứ phải đi kèm đúng yêu cầu trả hàng / bản điều chỉnh sai sót đã chọn. Kiểm tra lại rồi ghi.";
   }

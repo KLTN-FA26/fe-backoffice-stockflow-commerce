@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ACCOUNTANT_GRANTS,
   MANAGER_GRANTS,
+  clickInvoiceAction,
   detailJson,
   mockEInvoiceApi,
+  openInvoiceActions,
   renderEInvoiceScreen,
 } from "../__fixtures__/screen";
 import { EInvoiceDetail } from "../components/EInvoiceDetail";
@@ -48,7 +50,7 @@ describe("error notices 04/SS-HDDT (TT 91/2026 Điều 10 khoản 1 điểm a)",
   it("needs the right name or address of the buyer before sending", async () => {
     const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get([]) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Thông báo sai sót" }));
+    await clickInvoiceAction("Thông báo sai sót");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Sai sót/), "Sai địa chỉ");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gửi thông báo" }));
@@ -64,7 +66,7 @@ describe("error notices 04/SS-HDDT (TT 91/2026 Điều 10 khoản 1 điểm a)",
       post: { "/einvoices/einv-1/error-notices": () => notice() },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Thông báo sai sót" }));
+    await clickInvoiceAction("Thông báo sai sót");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Sai sót/), "Sai địa chỉ");
     await userEvent.type(within(dialog).getByLabelText(/Địa chỉ đúng/), "46 Lê Lợi");
@@ -106,6 +108,7 @@ describe("error notices 04/SS-HDDT (TT 91/2026 Điều 10 khoản 1 điểm a)",
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText("Sai địa chỉ bên mua")).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.getByRole("button", { name: "Lập điều chỉnh" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thông báo sai sót" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Gửi lại" })).not.toBeInTheDocument();
@@ -115,6 +118,7 @@ describe("error notices 04/SS-HDDT (TT 91/2026 Điều 10 khoản 1 điểm a)",
     mockEInvoiceApi(MANAGER_GRANTS, { get: get([notice()]) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText("Sai địa chỉ bên mua")).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.queryByRole("button", { name: "Thông báo sai sót" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hỏi kết quả" })).not.toBeInTheDocument();
   });
