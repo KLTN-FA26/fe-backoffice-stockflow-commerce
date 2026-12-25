@@ -109,6 +109,9 @@ export const ADMIN_ROUTES = {
     legalProfile: (id: string, returnTo?: string) =>
       `${ADMIN_BASE}/customers/${id}?legalProfile=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#${CUSTOMER_SECTIONS.legalProfile}`,
     list: `${ADMIN_BASE}/customers`,
+    /** The customers one Sale looks after (`salesOwnerId` of the list, BR-S11). */
+    ofSales: (userId: string) =>
+      `${ADMIN_BASE}/customers?salesOwnerId=${encodeURIComponent(userId)}`,
     /** The customer's page opened on one of its tabs (`CUSTOMER_TABS` in `features/customer/detail-tabs.ts`). */
     tab: (id: string, tab: string) => `${ADMIN_BASE}/customers/${id}?tab=${tab}`,
     /** The payment schedule new contracts of this customer start from: where the Accountant approves it. */
@@ -125,6 +128,9 @@ export const ADMIN_ROUTES = {
   chat: {
     list: `${ADMIN_BASE}/chat`,
     detail: (id: string) => `${ADMIN_BASE}/chat/${id}`,
+    /** The inbox opened on one customer's conversation. */
+    ofCustomer: (customerId: string) =>
+      `${ADMIN_BASE}/chat?customerId=${encodeURIComponent(customerId)}`,
     /** Câu trả lời mẫu của Sale (CRUD). */
     canned: `${ADMIN_BASE}/chat/canned-responses`,
     /** Báo cáo theo Sale: phản hồi đầu, giải quyết, CSAT (người giám sát). */

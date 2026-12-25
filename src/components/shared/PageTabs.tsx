@@ -71,6 +71,8 @@ export function PageTabs<T extends string>({
   const shown = tabs.filter((t) => !hidden.includes(t));
   const activeHidden = hidden.find((t) => t.value === value);
   const index = shown.findIndex((t) => t.value === value);
+  // No tab is on (a combination of filters none stands for): the first one takes the strip's one stop for the Tab key
+  const noneOn = index < 0 && !activeHidden;
   return (
     <div
       role="tablist"
@@ -88,7 +90,7 @@ export function PageTabs<T extends string>({
         document.getElementById(`${idPrefix}-tab-${next.value}`)?.focus();
       }}
     >
-      {shown.map((tab) => {
+      {shown.map((tab, position) => {
         const active = tab.value === value;
         return (
           <button
@@ -99,7 +101,7 @@ export function PageTabs<T extends string>({
             aria-selected={active}
             aria-controls={`${idPrefix}-panel-${tab.value}`}
             data-state={active ? "active" : "inactive"}
-            tabIndex={active ? 0 : -1}
+            tabIndex={active || (noneOn && position === 0) ? 0 : -1}
             onClick={() => onChange(tab.value)}
             className={tabClass(active)}
           >
