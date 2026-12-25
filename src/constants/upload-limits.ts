@@ -10,7 +10,8 @@ export const MULTIPART_ENVELOPE_BYTES = 64 * 1024;
  * - `signedContract` — DOCUMENT (bản scan hợp đồng đã ký, `POST /orders/{id}/contract/signature`);
  * - `chatAttachment` — CHAT_ATTACHMENT (file gửi trong chat);
  * - `einvoiceAgreement` — EINVOICE (biên bản thoả thuận khi điều chỉnh hoá đơn);
- * - `waybillImport` — WAYBILL_IMPORT (file CSV số vận đơn).
+ * - `waybillImport` — WAYBILL_IMPORT (file CSV số vận đơn);
+ * - `designLibrary` — DESIGN_LIBRARY (file SVG của kho mẫu).
  */
 export const UPLOAD_FILE_MAX_MB = {
   productImage: 10,
@@ -19,6 +20,7 @@ export const UPLOAD_FILE_MAX_MB = {
   chatAttachment: 20,
   einvoiceAgreement: 10,
   waybillImport: 2,
+  designLibrary: 1,
 } as const;
 
 export type UploadKind = keyof typeof UPLOAD_FILE_MAX_MB;

@@ -152,6 +152,7 @@ export const PERMISSION_RESOURCE_LABELS: Readonly<Record<string, string>> = {
   "design-quote-requests": "Yêu cầu báo giá theo dự án",
   "design-snapshots": "Thiết kế khách đã xác nhận",
   "design-designs": "Thiết kế",
+  "design-library": "Kho mẫu",
   // Nhập kho
   "procurement-goods-receipts": "Phiếu nhận",
   "procurement-return-receipt-approvals": "Duyệt phiếu nhập hàng hoàn",

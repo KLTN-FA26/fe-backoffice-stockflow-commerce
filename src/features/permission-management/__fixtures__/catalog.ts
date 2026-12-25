@@ -127,6 +127,7 @@ export const PERMISSION_CATALOG: Readonly<
     "design-quote-requests": ["VIEW_PAGE", "READ", "CREATE", "UPDATE"],
     "design-snapshots": ["VIEW_PAGE", "READ"],
     "design-designs": ["VIEW_PAGE", "READ", "CREATE", "UPDATE", "APPROVE"],
+    "design-library": ["VIEW_PAGE", "READ", "CREATE", "UPDATE", "DELETE"],
   },
   Procurement: {
     "procurement-goods-receipts": ["VIEW_PAGE", "READ", "CREATE", "UPDATE"],

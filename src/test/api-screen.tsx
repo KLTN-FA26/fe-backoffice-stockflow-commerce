@@ -96,6 +96,12 @@ export const ROLE_PERMISSIONS = {
   // design-designs:APPROVE đã chuyển sang PRODUCTION_COORDINATOR. V20261227000400 (AUTH-4): mở trang báo giá và trang
   // đơn (link trong chat) — chỉ xem, không lập / sửa.
   SALES_MANAGER: [
+    // BE V20270422000610: kho mẫu của studio (docs 12 §4.13)
+    "design-library:VIEW_PAGE",
+    "design-library:READ",
+    "design-library:CREATE",
+    "design-library:UPDATE",
+    "design-library:DELETE",
     // HOP-DONG-API §11 (đợt xin giá 18/12)
     "sales-pricing-requests:VIEW_PAGE",
     "sales-pricing-requests:READ",

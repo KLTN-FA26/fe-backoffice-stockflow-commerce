@@ -124,6 +124,8 @@ export const ADMIN_ROUTES = {
   printProductTypes: `${ADMIN_BASE}/print-product-types`,
   /** Cấu hình in: chất liệu in — dữ liệu, không viết cứng (chốt 2026-12-20). */
   printMaterials: `${ADMIN_BASE}/print-materials`,
+  /** Kho mẫu nền và hình của studio (docs 12 §4.13); `?kind=` chọn tab. */
+  designLibrary: { list: `${ADMIN_BASE}/design-library` },
   /** Lịch sử cấu hình in (FE-02 §B4). */
   printHistory: `${ADMIN_BASE}/print-history`,
   /** Cấu hình in: cách in (FE-02 §B1, route BE khai `/admin/print-methods`). */

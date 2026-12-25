@@ -94,6 +94,8 @@ import {
   PRICING_REQUEST_PERMISSIONS,
   PRICING_ROUTE_PERMISSIONS,
   DELIVERY_FAILURE_LABELS,
+  DESIGN_LIBRARY_LABELS,
+  DESIGN_LIBRARY_PERMISSIONS,
   DESIGN_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_LABELS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
@@ -483,6 +485,14 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: FileInput,
         // Chỉ còn yêu cầu theo dự án (BE PR #560); mã quyền giữ nguyên: VIEW_PAGE (SALES_STAFF, SALES_MANAGER)
         permission: DESIGN_QUOTE_REQUEST_PERMISSIONS.viewPage,
+      },
+      {
+        // Nền và hình khách dùng trong studio (docs 12 §4.13): SALES_MANAGER, SYSTEM_ADMIN
+        id: "design-library",
+        label: DESIGN_LIBRARY_LABELS.navLabel,
+        href: ADMIN_ROUTES.designLibrary.list,
+        icon: Shapes,
+        permission: DESIGN_LIBRARY_PERMISSIONS.viewPage,
       },
     ],
   },

@@ -220,6 +220,8 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         "variants",
         "taxonomy",
         "attributes",
+        // Nền và hình của studio (docs 12 §4.13)
+        "design-library",
         "standard-prices",
         // Đợt báo giá theo giá vốn: QLKD đặt chính sách biên và giá khuôn, xem giá vốn và bộ khuôn
         "margin-policy",

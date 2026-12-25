@@ -128,7 +128,7 @@ const SALES_STAFF: readonly PermissionCode[] = [
   "warehouse-warehouses:READ",
 ];
 
-/** `SALES_MANAGER` — 151 mã (chốt 20/12: thu `production-pricing-routes`, bỏ `production-route-changes`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ; V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn thay bảng giá khách và cài đặt giá). */
+/** `SALES_MANAGER` — 155 mã (V20270422000610 cấp `design-library`; chốt 20/12: thu `production-pricing-routes`, bỏ `production-route-changes`; mã `reporting-freight-pnl` bỏ cùng báo cáo lãi / lỗ vận chuyển 05/12; V20270325000400 cấp `reporting-finance` VIEW_PAGE + READ; V20270420000400 / 002110 / 002200 / 002410: mã giá vốn, biên, bộ khuôn thay bảng giá khách và cài đặt giá). */
 const SALES_MANAGER: readonly PermissionCode[] = [
   "address-suggestions:READ",
   "assistant-conversations:CREATE",
@@ -182,6 +182,11 @@ const SALES_MANAGER: readonly PermissionCode[] = [
   "delivery-delay-alerts:READ",
   "design-designs:READ",
   "design-designs:VIEW_PAGE",
+  "design-library:CREATE",
+  "design-library:DELETE",
+  "design-library:READ",
+  "design-library:UPDATE",
+  "design-library:VIEW_PAGE",
   "design-quote-requests:READ",
   "design-quote-requests:VIEW_PAGE",
   "einvoice-mails:UPDATE",
