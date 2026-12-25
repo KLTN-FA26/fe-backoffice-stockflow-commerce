@@ -527,7 +527,7 @@ describe("Release đơn — danh sách kho lỗi", () => {
       new ApiError(403, "FORBIDDEN", "Forbidden"),
     );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Tài khoản chưa được xem danh sách kho — nhờ quản trị cấp quyền",
+      "Tài khoản chưa được xem danh sách kho, nhờ quản trị cấp quyền",
     );
     expect(within(dialog).queryByText("Không tải được danh sách kho.")).not.toBeInTheDocument();
     // vẫn dùng được: khe ước tính; chưa có kho nên chưa release được; huỷ đóng được

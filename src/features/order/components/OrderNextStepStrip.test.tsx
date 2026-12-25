@@ -58,7 +58,7 @@ describe("OrderNextStepStrip", () => {
       <OrderNextStepStrip order={order} can={as([ORDER_PERMISSIONS.release])} canRelease />,
     );
     expect(screen.getByRole("region", { name: "Việc tiếp theo" })).toHaveTextContent(
-      "Chưa tới bước của kho — Đợt 1 mới giữ 0/20 thùng.",
+      "Chưa tới bước của kho: Đợt 1 mới giữ 0/20 thùng.",
     );
     const button = screen.getByRole("button", { name: "Xuất kho đợt 1" });
     expect(button).toBeDisabled();
@@ -71,7 +71,7 @@ describe("OrderNextStepStrip", () => {
       <OrderNextStepStrip order={order} can={as([ORDER_PERMISSIONS.release])} canRelease />,
     );
     expect(screen.getByRole("button", { name: "Xuất kho đợt 1" })).toBeEnabled();
-    expect(screen.getByText(/Đợt 1 đủ hàng \(20 thùng\) — xuất kho\./)).toBeInTheDocument();
+    expect(screen.getByText(/Đợt 1 đủ hàng \(20 thùng\), xuất kho được\./)).toBeInTheDocument();
   });
 
   it("Sale, đơn chưa có kho xuất → nút 'Chọn kho xuất' ngay trên đầu trang", () => {

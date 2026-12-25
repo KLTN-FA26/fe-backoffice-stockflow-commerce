@@ -50,7 +50,7 @@ export function QuoteRequestActions({
         <Button
           type="button"
           size="xs"
-          aria-label={`${primary.label} — ${name}`}
+          aria-label={`${primary.label}: ${name}`}
           disabled={busy(primary)}
           onClick={() => run(primary.id)}
           className={PRIMARY_CLASS}
@@ -60,7 +60,7 @@ export function QuoteRequestActions({
         </Button>
       )}
       <RowActionsMenu
-        label={`${COPY.moreActions} — ${name}`}
+        label={`${COPY.moreActions} với ${name}`}
         actions={[
           ...(viewHref ? [{ label: COPY.viewDetail, icon: Eye, href: viewHref }] : []),
           ...menuActions.map((action) => ({

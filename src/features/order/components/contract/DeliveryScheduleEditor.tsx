@@ -186,8 +186,8 @@ export function DeliveryScheduleEditor({
             <span className="w-24 text-right tabular-nums">{gap.scheduled}</span>
             <span className="col-span-2 tabular-nums">
               / {gap.ordered} thùng
-              {gap.diff < 0 && ` — còn thiếu ${-gap.diff} thùng`}
-              {gap.diff > 0 && ` — dư ${gap.diff} thùng`}
+              {gap.diff < 0 && `, còn thiếu ${-gap.diff} thùng`}
+              {gap.diff > 0 && `, dư ${gap.diff} thùng`}
             </span>
           </li>
         ))}

@@ -99,7 +99,7 @@ describe("CustomerPicker — InputCombobox chọn khách (BE lọc theo q)", () 
     expect(screen.getByRole("combobox", { name: "Khách hàng" })).toHaveValue("");
   });
 
-  it("còn nhiều khách hơn số dòng hiện → 'Còn N khách — gõ thêm để thu hẹp'", async () => {
+  it("còn nhiều khách hơn số dòng hiện → 'Còn N khách, gõ thêm để thu hẹp'", async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 10 }, (_, i) => ({
       ...MOC_AN,
@@ -113,7 +113,7 @@ describe("CustomerPicker — InputCombobox chọn khách (BE lọc theo q)", () 
 
     await openComboboxList(user, "Khách hàng");
     expect(await screen.findAllByRole("option")).toHaveLength(10);
-    expect(screen.getByText("Còn 27 khách — gõ thêm để thu hẹp")).toBeInTheDocument();
+    expect(screen.getByText("Còn 27 khách, gõ thêm để thu hẹp")).toBeInTheDocument();
   });
 
   it("BE#488: có tỉnh giao mặc định → dòng phụ 'MST · tỉnh'; không có tỉnh (BE cũ / thiếu quyền địa chỉ) → chỉ MST", async () => {

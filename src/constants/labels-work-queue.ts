@@ -116,7 +116,7 @@ export const WORK_QUEUE_LABELS = {
     // P7 (docs 17 §4.16 bước 73): thẻ bớt chọn sẵn (trong ngưỡng / quá hạn), chờ Sale bấm Thực hiện
     shortfallsToExecute: "Thẻ giao thiếu chờ thực hiện",
     returnsOpen: "Yêu cầu trả hàng đang xử lý",
-    installmentsOwing: "Đợt thanh toán đến hạn chưa thu đủ",
+    installmentsOwing: "Đợt thanh toán đã đến mốc, còn nợ",
     installmentsOverdue: "Đợt thanh toán quá hạn",
     invoicesBuyerIncomplete: "Hoá đơn thiếu thông tin bên mua",
     invoicesEmailMissing: "Hoá đơn thiếu e-mail nhận hoá đơn",
@@ -132,8 +132,8 @@ export const WORK_QUEUE_LABELS = {
     chatsUnassigned: "Hội thoại chưa có Sale nhận",
     chatsEscalated: "Hội thoại được chuyển cấp",
     // Kế toán
-    bankReceived: "Tiền về chưa gán vào đợt",
-    bankNeedsReview: "Giao dịch tiền về cần gán tay",
+    bankReceived: "Tiền đã nhận, hệ thống đang khớp",
+    bankNeedsReview: "Tiền đã nhận, cần gán tay",
     contractCreditReviews: "Hợp đồng chờ duyệt tín dụng",
     creditHolds: "Đơn bị treo tín dụng",
     creditRequestsPending: "Đề nghị cấp hạn mức chờ duyệt",

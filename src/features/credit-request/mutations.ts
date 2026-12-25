@@ -45,11 +45,11 @@ export const useCreateCreditRequest = requestMutation(
 );
 export const useRecommendCreditRequest = requestMutation(
   recommendCreditRequest,
-  "Đã ghi ý kiến — đề nghị chuyển Kế toán duyệt.",
+  "Đã ghi ý kiến, đề nghị chuyển Kế toán duyệt.",
 );
 export const useApproveCreditRequest = requestMutation(
   approveCreditRequest,
-  "Đã duyệt — hạn mức của khách đã được cập nhật.",
+  "Đã duyệt, hạn mức của khách đã được cập nhật.",
   [QUERY_ROOTS.customers, QUERY_ROOTS.orders],
 );
 export const useRejectCreditRequest = requestMutation(rejectCreditRequest, "Đã từ chối đề nghị.");
@@ -63,13 +63,13 @@ export const useAttachCreditRequestFile = requestMutation(
 export function creditRequestErrorMessage(error: unknown): string {
   return serverErrorMessage(error, {
     CREDIT_REQUEST_NOT_FOUND: "Không tìm thấy đề nghị.",
-    CREDIT_REQUEST_ALREADY_OPEN: "Khách đã có một đề nghị đang mở — xử lý đề nghị đó trước.",
+    CREDIT_REQUEST_ALREADY_OPEN: "Khách đã có một đề nghị đang mở, xử lý đề nghị đó trước.",
     CREDIT_REQUEST_INVALID_TRANSITION: "Đề nghị vừa đổi trạng thái, đã tải lại.",
     CREDIT_REQUEST_SELF_DECISION:
       "Bạn đã gửi hoặc ghi ý kiến cho đề nghị này nên không thể tự duyệt / từ chối.",
     CREDIT_REQUEST_ABOVE_REQUESTED: "Hạn mức duyệt không được cao hơn hạn mức khách xin.",
     CREDIT_REQUEST_NOT_FILER: "Chỉ người đã gửi đề nghị mới rút được.",
     OPTIMISTIC_LOCK:
-      "Đề nghị hoặc hạn mức của khách vừa thay đổi, đã tải lại — kiểm tra rồi làm lại.",
+      "Đề nghị hoặc hạn mức của khách vừa thay đổi, đã tải lại. Kiểm tra rồi làm lại.",
   });
 }

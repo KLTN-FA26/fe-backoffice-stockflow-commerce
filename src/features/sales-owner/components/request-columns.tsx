@@ -33,7 +33,7 @@ const TONE: Record<OwnerChangeRequestStatus, "warning" | "positive" | "muted" | 
 
 /** §10.5 bước 3: cờ "vận động" — Sale khách nêu tên đã nhắn / liên hệ khách gần đây. */
 export const RECENTLY_CONTACTED_WARNING =
-  "Sale này đã liên hệ khách gần đây — kiểm tra có vận động khách không";
+  "Sale này đã liên hệ khách gần đây, kiểm tra có vận động khách không";
 
 function PreferredCell({ request }: { request: OwnerChangeRequest }) {
   if (!request.preferredSalesName) return <span className={CELL.sub}>Không nêu tên</span>;

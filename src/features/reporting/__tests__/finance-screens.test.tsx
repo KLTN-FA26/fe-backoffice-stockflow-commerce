@@ -436,7 +436,7 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     const api = mockFinanceApi(GRANTS, homeRoutes);
     renderScreen(<FinanceHomeBlocks />);
     const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
-    await within(block).findByText("Tiền về chưa gán đợt");
+    await within(block).findByText("Đã nhận, chưa khớp đợt");
     expect(within(block).getByText("Đợt quá hạn")).toBeInTheDocument();
     expect(within(block).getByText("HĐ điện tử bị từ chối")).toBeInTheDocument();
     expect(api.calls("/reports/finance/installments")[0]).toMatchObject({
@@ -446,7 +446,7 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     });
     expect(api.calls("/bank-transactions")[0]).toMatchObject({ status: "RECEIVED,NEEDS_REVIEW" });
     expect(api.calls("/einvoices")[0]).toMatchObject({ status: "REJECTED" });
-    expect(within(block).getByRole("link", { name: /^Tiền về chưa gán đợt/ })).toHaveAttribute(
+    expect(within(block).getByRole("link", { name: /^Đã nhận, chưa khớp đợt/ })).toHaveAttribute(
       "href",
       "/admin/payment/bank-transactions/b-1",
     );
@@ -478,12 +478,12 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     ).toEqual(["Việc", "Khách hàng", "Nội dung", "Số tiền", "Thời gian"]);
     const row = (kind: string) => within(table).getByText(kind).closest("tr") as HTMLElement;
     // Giao dịch chưa nhận ra khách thì để trống, không đoán
-    expect(within(row("Tiền về chưa gán đợt")).getByText("—")).toBeInTheDocument();
-    expect(row("Tiền về chưa gán đợt")).toHaveTextContent("“TT HD 0412 HUONGVIET” · Vietcombank");
+    expect(within(row("Đã nhận, chưa khớp đợt")).getByText("—")).toBeInTheDocument();
+    expect(row("Đã nhận, chưa khớp đợt")).toHaveTextContent("“TT HD 0412 HUONGVIET” · Vietcombank");
     expect(row("Đợt quá hạn")).toHaveTextContent("Công ty TNHH Lẩu Thái Phố");
     expect(row("Đợt quá hạn")).toHaveTextContent("SO-20261102-000014 · Đợt 2 · sau giao");
     expect(row("Đợt quá hạn")).toHaveTextContent("30.833.000 ₫");
-    expect(within(row("Đợt quá hạn")).getByText("Trễ 63 ngày")).toHaveClass("text-danger");
+    expect(within(row("Đợt quá hạn")).getByText("Quá hạn 63 ngày")).toHaveClass("text-danger");
     expect(row("HĐ điện tử bị từ chối")).toHaveTextContent(
       "Số 0001289 · Nhà cung cấp từ chối (MST_SAI)",
     );
@@ -496,10 +496,10 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
     await within(block).findAllByText("Lịch thanh toán chờ duyệt");
     const kinds = within(block)
-      .getAllByRole("link", { name: /^(Tiền về|Đợt quá|HĐ|Lịch thanh toán|Đề nghị)/ })
+      .getAllByRole("link", { name: /^(Đã nhận|Đợt quá|HĐ|Lịch thanh toán|Đề nghị)/ })
       .map((link) => [link.textContent, link.getAttribute("href")]);
     expect(kinds).toEqual([
-      ["Tiền về chưa gán đợt", "/admin/payment/bank-transactions/b-1"],
+      ["Đã nhận, chưa khớp đợt", "/admin/payment/bank-transactions/b-1"],
       ["Đợt quá hạn", "/admin/payment/installments/i-1"],
       ["HĐ điện tử bị từ chối", "/admin/invoicing/einvoices/e-1"],
       ["Lịch thanh toán chờ duyệt", "/admin/customers/s-9#payment-schedule"],
@@ -553,16 +553,16 @@ describe("'Việc của bạn' của Kế toán: bốn ô tiền + Cần xử l�
     renderScreen(<FinanceHomeBlocks />);
     const block = await screen.findByRole("region", { name: "Cần xử lý hôm nay" });
     expect(await within(block).findByRole("alert")).toHaveTextContent(
-      "Tiền về chưa gán đợt: không tải được.",
+      "Đã nhận, chưa khớp đợt: không tải được.",
     );
     expect(within(block).getByText("Đợt quá hạn")).toBeInTheDocument();
     expect(screen.queryByText("Không có việc cần xử lý")).not.toBeInTheDocument();
     failing = false;
     await userEvent.click(
-      within(block).getByRole("button", { name: "Thử lại: Tiền về chưa gán đợt" }),
+      within(block).getByRole("button", { name: "Thử lại: Đã nhận, chưa khớp đợt" }),
     );
     expect(
-      await within(block).findByRole("link", { name: /^Tiền về chưa gán đợt/ }),
+      await within(block).findByRole("link", { name: /^Đã nhận, chưa khớp đợt/ }),
     ).toBeInTheDocument();
     expect(within(block).queryByRole("alert")).not.toBeInTheDocument();
   });

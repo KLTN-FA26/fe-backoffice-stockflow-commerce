@@ -16,13 +16,13 @@ export const INSTALLMENT_SPLIT_LABELS = {
     "Đã tách theo số thùng khách nhận ở lần giao có ngoại lệ; phần của thùng chưa giao nằm ở đợt “phần còn lại”.",
   remainderChip: (seq: number) => `Phần còn lại của đợt ${seq}`,
   /** "Đợt 2 — phần còn lại" khi BE không gửi tên. */
-  remainderTitle: (seq: number) => `Đợt ${seq} — phần còn lại`,
+  remainderTitle: (seq: number) => `Đợt ${seq} · Phần còn lại`,
   remainderRef: (seq: number) => `phần còn lại của đợt ${seq}`,
   /** Đợt con chưa có hạn: chờ đợt giao thành đã giao (giao bù / bớt). */
   remainderNoDue: (batchSeq: number | null) =>
     batchSeq === null
-      ? "Chưa có hạn — chờ giao bù"
-      : `Chưa có hạn — chờ giao bù đợt giao ${batchSeq}`,
+      ? "Chưa có hạn, chờ giao bù"
+      : `Chưa có hạn, chờ giao bù đợt giao ${batchSeq}`,
   remainderHint:
     "Đợt “phần còn lại” chưa có hạn trả cho tới khi đợt giao được giao đủ (giao bù, hoặc bớt phần thiếu). Khi đó hạn trả = ngày giao đủ + cùng số ngày của đợt gốc.",
   holdForCustomer: "Đến hạn từ ngày Sale quyết giữ hàng chờ khách",
@@ -54,7 +54,7 @@ export const PAYABLE_LABELS = {
   } as const satisfies Record<PayableSourceLabel | "UNKNOWN", string>,
   settlementSource: "Huỷ đơn / đóng phần còn lại / trả hàng",
   choice: {
-    none: "Chưa chọn — coi như hoàn",
+    none: "Chưa chọn, coi như hoàn",
     REFUND: "Hoàn tiền",
     CREDIT: (code: string | null, amount: string | null) =>
       ["Giữ làm khoản trừ", code, amount ? `(${amount})` : null].filter(Boolean).join(" "),
@@ -64,16 +64,16 @@ export const PAYABLE_LABELS = {
     CUSTOMER: "Khách tự chọn trên cổng",
   } as Readonly<Record<string, string>>,
   /** Chỉ còn ở số phải trả của lần bớt đã huỷ trước 14/12/2026 (GT-43: bớt là cuối cùng). */
-  cancelled: "Không còn phải trả — lần bớt đã được huỷ (trước 14/12/2026)",
+  cancelled: "Không còn phải trả, lần bớt đã được huỷ (trước 14/12/2026)",
   /** FAILURE_TERMINATION, FEE_CANCELLED: mở ca giao thất bại của số này (`failureCaseId`). */
   openFailureCase: "Xem ca giao thất bại",
   empty: "Đơn không có số tiền phải trả khách.",
   loading: "Đang tải số tiền phải trả khách…",
   failed: "Không tải được số tiền phải trả khách.",
   recordChoice: "Ghi lựa chọn của khách",
-  changeMind: "Khách đổi ý — chuyển thành hoàn",
+  changeMind: "Khách đổi ý, chuyển thành hoàn",
   rowActions: (source: string) => `Thao tác với ${source}`,
-  defaultHint: "Khách chưa chọn thì Kế toán hoàn như thường (TT-11).",
+  defaultHint: "Khách chưa chọn thì Kế toán hoàn như thường.",
   dialog: {
     title: "Ghi lựa chọn của khách",
     description: (amount: string) =>
@@ -139,7 +139,7 @@ export const CUSTOMER_CREDIT_LABELS = {
     recordedAt: "Lập lúc",
     status: "Phiếu đối trừ",
     recorded: "Còn hiệu lực",
-    voided: (date: string) => `Đã huỷ ${date} — đã khôi phục vào khoản trừ`,
+    voided: (date: string) => `Đã huỷ ${date}, đã khôi phục vào khoản trừ`,
     empty: "Chưa dùng lần nào.",
     loading: "Đang tải…",
     failed: "Không tải được các lần dùng.",
@@ -151,7 +151,7 @@ export const CUSTOMER_CREDIT_LABELS = {
     close: "Đóng",
   },
   conversion: {
-    title: "Khách đổi ý — chuyển thành hoàn",
+    title: "Khách đổi ý, chuyển thành hoàn",
     description: (remaining: string, order: string) =>
       `${remaining} còn lại thành tiền phải hoàn của đơn ${order}. Khoản trừ này không dùng đối trừ được nữa.`,
     reason: "Lý do",
@@ -187,7 +187,7 @@ export const OFFSET_RECEIPT_LABELS = {
   noInstallments: "Khách không còn đợt / khoản phí nào của đơn khác nhận được tiền đối trừ.",
   installmentOption: (contract: string, outstanding: string) =>
     `Hợp đồng ${contract} · còn phải thu ${outstanding}`,
-  sameOrder: "Đợt thuộc đơn sinh ra khoản trừ — chọn đợt của đơn khác.",
+  sameOrder: "Đợt thuộc đơn sinh ra khoản trừ, chọn đợt của đơn khác.",
   amount: "Số tiền đối trừ",
   amountMax: (max: string) =>
     `Tối đa ${max} (phần còn lại của khoản trừ và số đợt / khoản phí còn phải thu).`,
@@ -198,7 +198,7 @@ export const OFFSET_RECEIPT_LABELS = {
   chip: "Đối trừ",
   referenceFallback: "Phiếu đối trừ",
   creditRow: "Khoản trừ đã dùng",
-  noBankTransaction: "Phiếu đối trừ — không có giao dịch ngân hàng",
+  noBankTransaction: "Phiếu đối trừ, không có giao dịch ngân hàng",
   voidHint:
     "Các đợt trong phiếu được tính lại, số tiền về lại khoản trừ của khách. Phiếu đã huỷ không khôi phục được.",
 } as const;
@@ -206,7 +206,7 @@ export const OFFSET_RECEIPT_LABELS = {
 /** Cột "Khoản trừ còn lại" của công nợ phải thu (docs 15 §4.7, TT-12). */
 export const RECEIVABLES_CREDIT_LABELS = {
   column: "Khoản trừ còn lại",
-  hint: "Tổng còn lại của các khoản trừ còn dùng được của khách. Không trừ vào còn phải thu, tổng nợ, dư nợ hay hạn mức (TT-12).",
+  hint: "Tổng còn lại của các khoản trừ còn dùng được của khách. Không trừ vào công nợ phải thu, dư nợ hay hạn mức.",
   short: "Không trừ nợ",
 } as const;
 
@@ -218,7 +218,7 @@ export const P8_PAYMENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CUSTOMER_CREDIT_NOT_FOUND: "Không tìm thấy khoản trừ này.",
   CUSTOMER_CREDIT_NOT_OPEN: "Khoản trừ này không còn mở (đã dùng hết hoặc đã chuyển thành hoàn).",
   OFFSET_RECEIPT_SELF:
-    "Không đối trừ khoản trừ vào đợt của chính đơn sinh ra nó — chọn đợt của đơn khác.",
+    "Không đối trừ khoản trừ vào đợt của chính đơn sinh ra nó. Chọn đợt của đơn khác.",
   OFFSET_RECEIPT_EXCEEDS_CREDIT:
     "Số tiền vượt phần còn lại của khoản trừ. Dữ liệu đã được tải lại.",
 };

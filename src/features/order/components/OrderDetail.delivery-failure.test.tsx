@@ -124,7 +124,7 @@ describe("OrderDetail — Ca giao thất bại P7: hiển thị + gating (§5.7)
       },
     ]);
     const section = await failureSection();
-    expect(await within(section).findByText("Ca theo luật cũ — chỉ xem")).toBeInTheDocument();
+    expect(await within(section).findByText("Ca theo luật cũ, chỉ xem")).toBeInTheDocument();
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
   });
 
@@ -313,7 +313,7 @@ describe("OrderDetail — Thẻ giao thiếu (§4.16)", () => {
     await renderWith(ORDER_PERMISSION_SETS.salesStaff, [], exceptionOrder, [card]);
     const section = await screen.findByRole("region", { name: "Thẻ giao thiếu" });
     expect(await within(section).findByText("Giao thiếu 3 thùng")).toBeInTheDocument();
-    expect(within(section).getByText(/Bị từ chối — ướt/)).toBeInTheDocument();
+    expect(within(section).getByText(/Bị từ chối: ướt/)).toBeInTheDocument();
     await userEvent.click(within(section).getByRole("button", { name: "Thực hiện" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/không đổi hướng và không huỷ được/)).toBeInTheDocument();

@@ -85,7 +85,7 @@ describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11
     );
     const actionsHeader = screen.getByRole("columnheader", { name: "Thao tác" });
     expect(actionsHeader.className).toContain("sticky");
-    const cell = screen.getByRole("button", { name: "Thao tác khác — Bộ ly Tết" }).closest("td");
+    const cell = screen.getByRole("button", { name: "Thao tác khác với Bộ ly Tết" }).closest("td");
     expect(cell?.className).toContain("right-0");
   });
 

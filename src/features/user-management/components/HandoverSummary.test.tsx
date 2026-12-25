@@ -48,7 +48,7 @@ describe("Khoá / vô hiệu hoá tài khoản Sale — việc đang phụ trác
         "Sale này đang phụ trách 12 khách, 3 hội thoại mở, 2 khách tiềm năng; sau khi khoá sẽ chuyển sang chờ giao.",
       ),
     ).toBeInTheDocument();
-    expect(dialog.getByRole("link", { name: "Mở màn Phân công khách" })).toHaveAttribute(
+    expect(dialog.getByRole("link", { name: "Mở trang Phân công khách" })).toHaveAttribute(
       "href",
       "/admin/sales/assignment",
     );

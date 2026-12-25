@@ -51,7 +51,7 @@ describe("final contract and order backend facts", () => {
 
   it("a merge refusal without a quote number names the base quote, never a placeholder twice", () => {
     expect(F.mergePending()).toBe(
-      "Khách đang xin gộp thêm hàng vào báo giá gốc — trả lời yêu cầu gộp trước",
+      "Khách đang xin gộp thêm hàng vào báo giá gốc. Trả lời yêu cầu gộp trước",
     );
     const error = new ApiError(409, "CONTRACT_MERGE_ASK_PENDING", "English");
     expect(contractErrorMessage(error)).toBe(F.mergePending());

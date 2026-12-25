@@ -116,7 +116,7 @@ describe("project chat", () => {
       "https://files.example.com/ly-xanh.png?sig=1",
     );
     // No preview → a placeholder that still says which design it is
-    expect(within(dialog).getByRole("img", { name: `Mẫu đỏ — ${L.noPreview}` })).toBeVisible();
+    expect(within(dialog).getByRole("img", { name: `Mẫu đỏ: ${L.noPreview}` })).toBeVisible();
     expect(within(dialog).getByText("LY-XANH")).toBeVisible();
     expect(within(dialog).getAllByText(L.cartons)).toHaveLength(2);
     expect(

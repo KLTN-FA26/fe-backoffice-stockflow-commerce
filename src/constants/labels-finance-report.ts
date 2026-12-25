@@ -79,7 +79,7 @@ export const FINANCE_REPORT_LABELS = {
   urgent: {
     title: "Cần xử lý hôm nay",
     kinds: {
-      bank: "Tiền về chưa gán đợt",
+      bank: "Đã nhận, chưa khớp đợt",
       installment: "Đợt quá hạn",
       invoice: "HĐ điện tử bị từ chối",
       schedule: "Lịch thanh toán chờ duyệt",
@@ -94,7 +94,7 @@ export const FINANCE_REPORT_LABELS = {
     },
     invoiceNo: (code: string) => `Số ${code}`,
     creditTerm: (days: number) => `Kỳ hạn ${days} ngày`,
-    late: (days: number) => `Trễ ${days} ngày`,
+    late: (days: number) => `Quá hạn ${days} ngày`,
     receivedAt: (at: string) => `Nhận ${at}`,
     issueLate: "Quá hạn phát hành",
     issueBy: (day: string) => `Hạn phát hành ${day}`,
@@ -131,7 +131,7 @@ export const FINANCE_REPORT_LABELS = {
   sales: { title: "Doanh số" },
   /** Danh sách đợt đứng sau một con số. */
   installments: {
-    pageTitle: "Đợt thanh toán theo con số tài chính",
+    pageTitle: "Đợt thanh toán theo nhóm",
     setFilter: "Nhóm đợt",
     sets: SET_LABELS,
     customerChip: "Khách hàng",
@@ -141,9 +141,8 @@ export const FINANCE_REPORT_LABELS = {
     openInList: "Mở trong Đợt thanh toán",
     totalPrefix: "Tổng:",
     totalCounts: (items: string, customers: string) => `${items} đợt · ${customers} khách`,
-    daysOverdue: (days: number) => `Trễ ${days} ngày`,
     emptyTitle: "Không có đợt nào",
-    emptyDescription: "Không có đợt nào thuộc tập này.",
+    emptyDescription: "Không có đợt nào thuộc nhóm này.",
     view: "Xem chi tiết đợt",
     rowActions: (name: string) => `Thao tác với ${name}`,
     notFoundTitle: "Không tải được danh sách đợt",

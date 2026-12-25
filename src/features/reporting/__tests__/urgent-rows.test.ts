@@ -76,7 +76,7 @@ describe("one line of 'Cần xử lý hôm nay'", () => {
     } as FinanceInstallmentRow;
     expect(installmentRow(row)).toMatchObject({
       detail: "HD-2026-0377 · Khi ký hợp đồng",
-      time: { text: "Trễ 2 ngày", late: true },
+      time: { text: "Quá hạn 2 ngày", late: true },
     });
   });
 

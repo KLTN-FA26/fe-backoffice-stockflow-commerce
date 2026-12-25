@@ -70,7 +70,7 @@ export const COMPLETION_HOLD_ERROR_MESSAGES = {
   ORDER_COMPLETION_ALREADY_HELD:
     "Đơn đang được giữ hoàn tất rồi (có thể người khác vừa giữ). Dữ liệu đã được tải lại.",
   ORDER_COMPLETION_HOLD_NOT_APPLICABLE:
-    "Đơn đã hoàn tất, đã đóng, đã huỷ, đã trả hoặc đã hoàn tiền — không còn gì để giữ. Dữ liệu đã được tải lại.",
+    "Đơn đã hoàn tất, đã đóng, đã huỷ, đã trả hoặc đã hoàn tiền nên không còn gì để giữ. Dữ liệu đã được tải lại.",
   ORDER_COMPLETION_NOT_HELD:
     "Đơn không còn bị giữ hoàn tất (có thể người khác vừa gỡ). Dữ liệu đã được tải lại.",
 } as const;

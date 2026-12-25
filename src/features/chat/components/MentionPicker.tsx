@@ -81,7 +81,7 @@ export function MentionPicker({
                 >
                   <span className="text-ink-primary font-medium">{person.name}</span>
                   {person.roleName && (
-                    <span className="text-ink-tertiary"> — {person.roleName}</span>
+                    <span className="text-ink-tertiary"> · {person.roleName}</span>
                   )}
                 </CommandItem>
               ))}

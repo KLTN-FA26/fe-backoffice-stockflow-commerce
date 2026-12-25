@@ -32,7 +32,7 @@ function shortAddress(address: CustomerAddressRef): string {
     [address.wardName, address.provinceName].filter(Boolean).join(", "),
   ]
     .filter(Boolean)
-    .join(" — ");
+    .join(", ");
 }
 
 /** The billing address the order will get: the picked one, else the default (or the only one) the BE takes. */
@@ -91,7 +91,7 @@ function AddressField({
         <TitledSelectContent title={label}>
           <SelectItem value={DEFAULT_ADDRESS}>
             {fallback
-              ? `Mặc định — ${shortAddress(fallback)}`
+              ? `Mặc định: ${shortAddress(fallback)}`
               : QUOTE_FORM_LABELS.convert.defaultAddress}
           </SelectItem>
           {addresses

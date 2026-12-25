@@ -64,7 +64,7 @@ export function DesignSnapshotField({
   else if (list.isSuccess && items.length === 0)
     status = narrowBy
       ? `Khách chưa có thiết kế đã xác nhận cho phôi ${narrowBy}.`
-      : "Khách chưa có thiết kế nào được xác nhận — cần khách xác nhận thiết kế trước khi báo giá / làm mẫu.";
+      : "Khách chưa có thiết kế nào được xác nhận. Cần khách xác nhận thiết kế trước khi báo giá hoặc làm mẫu.";
   else if (value && list.isSuccess && !selected)
     status =
       "Thiết kế đang lưu không nằm trong danh sách hiện tại (khác phôi hoặc không còn hợp lệ).";
@@ -91,7 +91,7 @@ export function DesignSnapshotField({
               <SelectValue />
             </SelectTrigger>
             <TitledSelectContent title="Thiết kế khách đã xác nhận">
-              <SelectItem value={EMPTY_SNAPSHOT}>— Chọn thiết kế —</SelectItem>
+              <SelectItem value={EMPTY_SNAPSHOT}>Chọn thiết kế</SelectItem>
               {items.map((item) => (
                 <SelectItem key={item.snapshotId} value={item.snapshotId}>
                   {item.designName} · xác nhận {formatDate(item.confirmedAt)} ·{" "}

@@ -65,7 +65,7 @@ const BUTTON = (compact: boolean | undefined, danger = false) =>
     : ORDER_ACTION_BUTTON;
 /** Tên truy cập kèm số đơn khi biết: mười dòng không còn là mười nút "Duyệt huỷ" giống hệt nhau. */
 const rowLabel = (label: string, orderNumber: string | null, compact: boolean | undefined) =>
-  compact && orderNumber ? `${label} — ${orderNumber}` : undefined;
+  compact && orderNumber ? `${label}: ${orderNumber}` : undefined;
 
 /**
  * Duyệt yêu cầu huỷ (`POST …/cancellation-requests/{id}/approval`, docs 17 §4.8 bước 28, 30): huỷ đơn ngay, kèm phí nếu

@@ -92,7 +92,7 @@ export const COSTING_LABELS = {
     unitCost: "Giá vốn / cái",
     unitCostHint: "Gồm vận chuyển",
     suffix: "₫/cái",
-    lineLabel: (sku: string) => `Giá vốn / cái — ${sku}`,
+    lineLabel: (sku: string) => `Giá vốn / cái của ${sku}`,
     last: "Lần trước",
     applyLast: (sku: string) => `Dùng giá lần trước cho ${sku}`,
     validUntil: "Hiệu lực đến",

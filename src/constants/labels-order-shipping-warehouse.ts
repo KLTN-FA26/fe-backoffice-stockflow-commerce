@@ -113,8 +113,8 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   success: {
     full: "Đã chọn kho xuất và giữ đủ hàng cho đơn",
     partial: (held: number, total: number) =>
-      `Đã chọn kho xuất và giữ ${held}/${total} thùng — phần thiếu sẽ được giữ tiếp khi hàng nhập kho`,
-    none: "Đã chọn kho xuất — chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
+      `Đã chọn kho xuất và giữ ${held}/${total} thùng. Phần thiếu sẽ được giữ tiếp khi hàng nhập kho`,
+    none: "Đã chọn kho xuất. Chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
     /** Đổi kho làm huỷ đơn sản xuất nháp (BE `cancelledProductionOrders`). */
     cancelledDrafts: (codes: string) => `Đã huỷ đơn sản xuất nháp ${codes}. Lập lại ở kho mới.`,
   },

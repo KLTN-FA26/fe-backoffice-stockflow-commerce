@@ -72,7 +72,7 @@ export function actionColumn(
     className: "w-20",
     cell: (p) => (
       <RowActionsMenu
-        label={`Thao tác — ${p.sku}`}
+        label={`Thao tác với ${p.sku}`}
         actions={[
           ...(onEdit ? [{ label: "Sửa giá chuẩn", icon: Pencil, onSelect: () => onEdit(p) }] : []),
           ...(onDelete

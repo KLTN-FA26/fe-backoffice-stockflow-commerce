@@ -59,7 +59,7 @@ export const SETTLEMENT_READINESS_LABELS = {
   headingCarrierEnded:
     "Đơn có hàng không giao được: đủ các điều kiện này thì hệ thống tự đóng lúc 00:30 mỗi đêm.",
   /** Fallback khi BE chưa trả khối điều kiện (BE cũ): tính tạm ở FE, ghi rõ là ước tính. */
-  estimateNote: "Ước tính trên màn hình — máy chủ chưa trả khối điều kiện của đơn.",
+  estimateNote: "Đây là ước tính, máy chủ chưa trả điều kiện của đơn.",
   blockers: {
     NOT_DELIVERED: "Còn lô giao chưa xong (đang giao, giao thất bại hoặc chưa giao)",
     RETURN_WINDOW_OPEN: "Chưa hết hạn đổi / trả",
@@ -87,13 +87,13 @@ export const SETTLEMENT_READINESS_LABELS = {
   closesAt: (when: string) => `Đơn tự đóng trong lần chạy đêm ngày ${when}.`,
   /** Q-16: điều chỉnh trả hàng chưa phát hành KHÔNG chặn đóng, chỉ là dòng thông tin. */
   returnAdjustmentUnissued:
-    "Còn hoá đơn điều chỉnh trả hàng chưa phát hành — không chặn đóng đơn; Kế toán vẫn phát hành được sau khi đóng.",
+    "Còn hoá đơn điều chỉnh trả hàng chưa phát hành, không chặn đóng đơn; Kế toán vẫn phát hành được sau khi đóng.",
   /**
    * Audit r3 EINV-7 (QĐ HĐ-3, Q-16): bản giảm do giao không thành công (hoá đơn của lô giảm về 0, phí vận chuyển được miễn
    * giảm trên hoá đơn phần phí còn lại) chưa phát hành — thông tin, không chặn đóng.
    */
   deliveryReductionUnissued:
-    "Còn bản giảm (giao không thành công) chưa phát hành — không chặn đóng đơn; Kế toán phát hành ở màn hoá đơn.",
+    "Còn bản giảm (giao không thành công) chưa phát hành, không chặn đóng đơn; Kế toán phát hành ở trang hoá đơn.",
   /** Blocker SHIPPING_FEE_UNINVOICED: lập hoá đơn phần phí còn lại (BE `POST /einvoices {orderId}`, không lô giao). */
   drawUpFeeRest: "Lập hoá đơn phần phí còn lại",
   /** Blocker SHIPMENT_UNINVOICED: lô giao đã giao mà chưa có hoá đơn phát hành — mở hộp chọn lô (nháp tự động có thể đã bị từ chối). */

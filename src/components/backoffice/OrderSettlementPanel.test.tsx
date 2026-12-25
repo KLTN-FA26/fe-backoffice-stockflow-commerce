@@ -326,7 +326,7 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
     expect(within(checks).getByText(/14 ngày theo hợp đồng/)).toBeInTheDocument();
     expect(within(checks).queryByText(/Mọi đợt thanh toán/)).not.toBeInTheDocument();
     expect(within(checks).queryByText(/lô giao chưa có hoá đơn/)).not.toBeInTheDocument();
-    expect(within(checks).queryByText(/Ước tính/)).not.toBeInTheDocument();
+    expect(within(checks).queryByText(/Đây là ước tính/)).not.toBeInTheDocument();
   });
 
   it("BO-02: refund branch shows its closing conditions (refund outstanding, invoices) and the Q-16 info row", async () => {
@@ -417,7 +417,7 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
       .getByText(/Hết hạn đổi \/ trả 30 ngày/)
       .closest("li");
     expect(row).toHaveAttribute("data-met", "false");
-    expect(within(checks).getByText(/Ước tính/)).toBeInTheDocument();
+    expect(within(checks).getByText(/Đây là ước tính/)).toBeInTheDocument();
   });
 
   it("BO-02 fallback: an order without an installment plan (404) is not owing", async () => {

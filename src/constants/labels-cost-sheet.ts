@@ -173,7 +173,7 @@ export const COMPARISON_LABELS = {
 
 /** Stale answers: the screen reloaded, and says so whatever the BE wrote. */
 export const COST_STALE_MESSAGES: Readonly<Record<string, string>> = {
-  OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác đổi, đã tải lại — kiểm tra rồi làm lại.",
+  OPTIMISTIC_LOCK: "Dữ liệu vừa được người khác đổi, đã tải lại. Kiểm tra rồi làm lại.",
   PRICING_REQUEST_STATE_INVALID: "Yêu cầu không còn chờ giá vốn, đã tải lại.",
   COST_SHEET_NOT_FOUND: "Bảng không còn như trên màn, đã tải lại.",
 };

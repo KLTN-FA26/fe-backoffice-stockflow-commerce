@@ -2,19 +2,20 @@
  * Giá chuẩn theo quy cách (BE `StandardPriceController`, `StandardPrice`; kltn-docs 13 BR-04 sửa ngày 2026-11-26).
  * Quản lý kinh doanh giữ, cho mỗi quy cách của danh mục (ly trơn, không phải SKU riêng của khách), 1–20 bậc giá theo
  * thùng. Sales chỉ xem. Khách không bao giờ thấy. Một dòng báo giá chưa có bậc giá lấy giá riêng của khách, không có thì
- * lấy giá chuẩn của quy cách SKU được làm từ đó; báo giá thấp hơn giá tham chiếu quá ngưỡng phải chờ duyệt (14 BR-10).
+ * lấy giá chuẩn của quy cách SKU được làm từ đó. Báo giá được kiểm theo giá vốn và chính sách biên (ADR-0021), không
+ * theo giá chuẩn; mức đầu của giá chuẩn là số thùng tối thiểu khi xin giá.
  */
 
 /** Theo `errorCode` của BE (BE trả message tiếng Việt; câu ở đây là dự phòng và để chọn ô báo lỗi). */
 export const STANDARD_PRICE_ERROR_MESSAGES = {
-  VALIDATION_FAILED: "Dữ liệu giá chuẩn không hợp lệ — kiểm tra lại các bậc giá.",
+  VALIDATION_FAILED: "Dữ liệu giá chuẩn không hợp lệ, kiểm tra lại các bậc giá.",
   STANDARD_PRICE_NOT_FOUND: "Quy cách này chưa có giá chuẩn (có thể vừa bị xoá).",
   VARIANT_NOT_FOUND: "Không tìm thấy quy cách (SKU) này trong danh mục sản phẩm.",
   // BE `StandardPriceService`: SKU riêng của khách được định giá bằng giá riêng của khách
   STANDARD_PRICE_VARIANT_REQUIRED:
     "Giá chuẩn đặt cho quy cách của danh mục, không đặt cho SKU riêng của khách.",
   // POST khi quy cách đã có giá chuẩn
-  CONFLICT: "Quy cách này đã có giá chuẩn — mở để sửa thay vì tạo mới.",
+  CONFLICT: "Quy cách này đã có giá chuẩn, mở để sửa thay vì tạo mới.",
   OPTIMISTIC_LOCK:
     "Giá chuẩn vừa được người khác thay đổi. Tải lại dữ liệu mới nhất trước khi lưu (thay đổi chưa lưu sẽ mất).",
   FORBIDDEN: "Bạn không có quyền thực hiện thao tác này với giá chuẩn.",
@@ -25,7 +26,7 @@ export const STANDARD_PRICE_UI_LABELS = {
   title: "Giá chuẩn",
   navLabel: "Giá chuẩn",
   intro:
-    "Giá chuẩn của từng quy cách cho mẫu in thông thường. Báo giá dùng giá riêng của khách, không có thì dùng giá chuẩn; giá thấp hơn giá tham chiếu quá ngưỡng phải chờ Quản lý kinh doanh duyệt. Khách hàng không thấy giá chuẩn.",
+    "Giá tham khảo của từng quy cách cho mẫu in thông thường. Mức đầu là số thùng tối thiểu khi xin giá. Báo giá được kiểm theo giá vốn và chính sách biên.",
   field: {
     sku: "SKU quy cách",
     product: "Sản phẩm",
@@ -39,14 +40,13 @@ export const STANDARD_PRICE_UI_LABELS = {
     filter: "Tìm theo SKU, sản phẩm hoặc quy cách",
     loading: "Đang tải giá chuẩn…",
     empty: "Chưa có quy cách nào có giá chuẩn",
-    emptyHint:
-      "Quy cách chưa có giá chuẩn: báo giá của SKU làm từ quy cách đó (khi khách chưa có giá riêng) luôn chờ duyệt giá.",
+    emptyHint: "Quy cách chưa có giá chuẩn thì không có số thùng tối thiểu khi xin giá.",
     noMatch: "Không có giá chuẩn nào khớp bộ lọc",
     clearFilter: "Bỏ bộ lọc",
     readDenied: "Bạn không có quyền xem giá chuẩn.",
     loadFailed: "Không tải được giá chuẩn. Vui lòng thử lại.",
     retry: "Thử lại",
-    refreshFailed: "Không làm mới được giá chuẩn — đang hiện dữ liệu đã tải trước đó.",
+    refreshFailed: "Không làm mới được giá chuẩn, đang hiện dữ liệu đã tải trước đó.",
     tierLine: (minQuantity: string, price: string) => `Từ ${minQuantity} thùng: ${price}/cái`,
     unnamed: "—",
   },
@@ -76,13 +76,13 @@ export const STANDARD_PRICE_UI_LABELS = {
     saved: "Đã lưu giá chuẩn",
     loading: "Đang tải giá chuẩn…",
     loadFailed: "Không tải được giá chuẩn để sửa.",
-    skuLocked: "SKU là định danh của giá chuẩn — không đổi được khi sửa.",
+    skuLocked: "SKU là định danh của giá chuẩn, không đổi được khi sửa.",
     reload: "Tải dữ liệu mới nhất",
     reloading: "Đang tải dữ liệu mới nhất…",
     reloadWarning: "Tải lại sẽ bỏ mọi thay đổi chưa lưu.",
-    reloadFailed: "Không tải được dữ liệu mới nhất — bản nháp vẫn giữ nguyên.",
+    reloadFailed: "Không tải được dữ liệu mới nhất, bản nháp vẫn giữ nguyên.",
     inexactWarning:
-      "Có bậc giá vượt độ chính xác của trình duyệt nên không đọc lại đúng được. Ô giá của bậc đó để trống — nhập giá mới trước khi lưu.",
+      "Có bậc giá vượt độ chính xác của trình duyệt nên không đọc lại đúng được. Ô giá của bậc đó để trống, nhập giá mới trước khi lưu.",
   },
   picker: {
     product: "Sản phẩm",
@@ -100,13 +100,13 @@ export const STANDARD_PRICE_UI_LABELS = {
     variantPriced: "đã có giá chuẩn",
     manualSku: "Hoặc nhập SKU quy cách",
     manualHint:
-      "Chỉ quy cách của danh mục (ly trơn), không phải SKU riêng của khách — không phân biệt hoa thường.",
+      "Chỉ quy cách của danh mục (ly trơn), không phải SKU riêng của khách. Không phân biệt hoa thường.",
   },
   remove: {
     action: (sku: string) => `Xoá giá chuẩn ${sku}`,
     title: (sku: string) => `Xoá giá chuẩn của ${sku}?`,
     description:
-      "Khách chưa có giá riêng thì báo giá sau đó luôn phải chờ duyệt giá. Không hoàn tác được.",
+      "Quy cách này sẽ không còn giá tham khảo và số thùng tối thiểu khi xin giá. Không hoàn tác được.",
     confirm: "Xoá giá chuẩn",
     deleted: "Đã xoá giá chuẩn",
   },

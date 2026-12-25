@@ -64,9 +64,9 @@ export const STOCK_SUMMARY_LABELS = {
   cartons: (n: string) => `${n} thùng`,
   /** Chú thích khi số thùng để trống (mã `cartonNote` của BE; `NONE` không có chú thích). */
   cartonNote: {
-    NO_CARTON_UNIT: "SKU chưa khai số cái mỗi thùng — báo cáo chỉ tính theo cái.",
-    NOT_WHOLE_CARTONS: "Có số không chia hết thành thùng chẵn — số thùng để trống, xem số cái.",
-    UNKNOWN: "Số thùng để trống — xem số cái.",
+    NO_CARTON_UNIT: "SKU chưa khai số cái mỗi thùng, báo cáo chỉ tính theo cái.",
+    NOT_WHOLE_CARTONS: "Có số không chia hết thành thùng chẵn: số thùng để trống, xem số cái.",
+    UNKNOWN: "Số thùng để trống, xem số cái.",
   },
   noOwner: "—",
   lines: {

@@ -193,7 +193,7 @@ export function commonErrorView(
       return {
         title,
         detail:
-          "Đơn vừa được người khác cập nhật. Dữ liệu đơn đã được tải lại — kiểm tra lại rồi bấm thử lại nếu vẫn cần.",
+          "Đơn vừa được người khác cập nhật. Dữ liệu đơn đã được tải lại. Kiểm tra lại rồi bấm thử lại nếu vẫn cần.",
         traceId,
       };
     case "LOCK_TIMEOUT":

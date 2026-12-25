@@ -153,17 +153,17 @@ describe("OrderDetail — Lịch sử đơn có quyết định giao một phầ
     );
     const history = await screen.findByRole("region", { name: "Lịch sử đơn" });
     expect(
-      await within(history).findByText("Sai địa chỉ / bên vận chuyển không giao tới — Sai phường"),
+      await within(history).findByText("Sai địa chỉ / bên vận chuyển không giao tới: Sai phường"),
     ).toBeInTheDocument();
     expect(
       within(history).getByText(
-        "Gỡ giữ đơn (Sai địa chỉ / bên vận chuyển không giao tới) — Khách đã sửa",
+        "Gỡ giữ đơn (Sai địa chỉ / bên vận chuyển không giao tới): Khách đã sửa",
       ),
     ).toBeInTheDocument();
     expect(
-      within(history).getByText("Khách yêu cầu trả hàng — RMA-20261113-0001"),
+      within(history).getByText("Khách yêu cầu trả hàng: RMA-20261113-0001"),
     ).toBeInTheDocument();
-    expect(within(history).getByText("Huỷ phiếu hoàn tiền — Chuyển nhầm")).toBeInTheDocument();
+    expect(within(history).getByText("Huỷ phiếu hoàn tiền: Chuyển nhầm")).toBeInTheDocument();
     expect(within(history).queryByText(/HOLD_RESOLVED|REFUND_VOIDED/)).not.toBeInTheDocument();
   });
 
@@ -228,7 +228,7 @@ describe("OrderDetail — Lịch sử đơn có quyết định giao một phầ
 
     // bước đổi trạng thái do chính lần đóng đó: lý do là nhãn tiếng Việt, không phải mã BE
     const moved = items[3] as HTMLElement;
-    expect(within(moved).getByText("Hết hàng, không cung cấp được — hết nắp")).toBeInTheDocument();
+    expect(within(moved).getByText("Hết hàng, không cung cấp được: hết nắp")).toBeInTheDocument();
     expect(history).not.toHaveTextContent("REMAINDER_CLOSED");
     expect(history).not.toHaveTextContent("OUT_OF_STOCK");
   });

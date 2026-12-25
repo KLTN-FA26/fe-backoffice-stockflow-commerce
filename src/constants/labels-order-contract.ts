@@ -18,9 +18,9 @@ export const ORDER_CONTRACT_LABELS = {
    * (docs 15 BR-12, 18 BR-03; BE `SalesContractService.send`).
    */
   sendRefused: {
-    CUSTOMER_NOT_ACTIVE: "Khách chưa Hoạt động — kích hoạt / gỡ chặn rồi gửi lại.",
+    CUSTOMER_NOT_ACTIVE: "Khách chưa ở trạng thái Hoạt động. Kích hoạt hoặc gỡ chặn rồi gửi lại.",
     PAYMENT_SCHEDULE_NEEDS_CREDIT:
-      "Khách chưa có hạn mức — nhờ Kế toán cấp, hoặc đổi đợt sang Trước giao.",
+      "Khách chưa có hạn mức. Nhờ Kế toán cấp, hoặc đổi đợt sang Trước giao.",
   },
   sendRefusedFields: "Huỷ hộp thoại, bấm Sửa để chỉnh rồi gửi lại.",
   /** Hai điều khoản số cuối hợp đồng (S06-8): bắt buộc (dấu *), đơn vị là hậu tố trong ô. */
@@ -149,8 +149,8 @@ export const ORDER_CONTRACT_LABELS = {
   /** F7 / L14: người ký điền sẵn từ người đại diện; cảnh báo mềm, không chặn. */
   signers: {
     bothRequired: "Nhập cả họ tên và chức vụ (để trống cả hai = người đại diện)",
-    titleLooksLikeName: "Chức vụ trông giống tên người — kiểm lại",
-    sellerWithoutAuthorization: "Người ký không phải người đại diện — ghi số giấy uỷ quyền",
+    titleLooksLikeName: "Chức vụ trông giống tên người, kiểm lại",
+    sellerWithoutAuthorization: "Người ký không phải người đại diện, ghi số giấy uỷ quyền",
     representative: (name: string) => `Người đại diện: ${name}`,
   },
   /**
@@ -164,8 +164,8 @@ export const ORDER_CONTRACT_LABELS = {
     exposure: "Dư nợ hiện tại",
     deferred: "Hợp đồng này trả sau giao",
     remaining: "Còn lại sau hợp đồng",
-    over: (amount: string) => `Vượt hạn mức ${amount} — gửi sẽ chờ Kế toán duyệt`,
-    overdue: (amount: string) => `Khách có ${amount} quá hạn — gửi sẽ chờ Kế toán duyệt`,
+    over: (amount: string) => `Vượt hạn mức ${amount}, gửi sẽ chờ Kế toán duyệt`,
+    overdue: (amount: string) => `Khách có ${amount} quá hạn, gửi sẽ chờ Kế toán duyệt`,
     loading: "Đang tải công nợ của khách…",
     error: "Không tải được công nợ của khách.",
     retry: "Thử lại",

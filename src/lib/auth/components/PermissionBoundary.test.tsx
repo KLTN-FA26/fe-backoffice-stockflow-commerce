@@ -20,7 +20,7 @@ describe("PermissionBoundary — trang không có quyền", () => {
       "SALES_STAFF",
     );
     expect(await screen.findByText(PERMISSION_UI.deniedTitle)).toBeInTheDocument();
-    expect(screen.getByText(/Đơn sản xuất — sửa/)).toBeInTheDocument();
+    expect(screen.getByText(/Đơn sản xuất: sửa/)).toBeInTheDocument();
     expect(screen.getByText(PERMISSION_UI.deniedWhoToAsk)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: PERMISSION_UI.backHome })).toHaveAttribute(
       "href",

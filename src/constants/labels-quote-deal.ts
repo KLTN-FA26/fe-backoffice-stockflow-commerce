@@ -14,7 +14,7 @@ export const QUOTE_DEAL_LABELS = {
   },
   /** The quote's own request was superseded (send refused, 409 QUOTE_PRICING_REQUEST_SUPERSEDED). */
   superseded: "Yêu cầu đã có bản mới",
-  supersededSend: "Yêu cầu giá đã có bản mới — cập nhật báo giá theo bản mới",
+  supersededSend: "Yêu cầu giá đã có bản mới, cập nhật báo giá theo bản mới",
   requestOf: (number: string, revisionNo: number) =>
     revisionNo > 1 ? `${number}/${revisionNo}` : number,
 } as const;
@@ -32,12 +32,12 @@ export const QUOTE_DEAL_ERROR_MESSAGES = {
   QUOTE_CONVERSION_ADDRESS_REQUIRED:
     "Báo giá này chưa có địa chỉ giao: chọn địa chỉ giao của khách cho đơn.",
   QUOTE_LINE_FROM_PRICING_REQUEST:
-    "Dòng, số thùng và đợt giao là của yêu cầu giá — không sửa ở đây.",
+    "Dòng, số thùng và đợt giao là của yêu cầu giá, không sửa ở đây.",
   QUOTE_PRICING_REQUEST_SUPERSEDED:
-    "Yêu cầu giá đã có bản mới — cập nhật báo giá theo bản mới rồi gửi.",
+    "Yêu cầu giá đã có bản mới, cập nhật báo giá theo bản mới rồi gửi.",
   QUOTE_PRICING_REQUEST_NOT_A_REVISION:
     "Yêu cầu này không phải bản mới của yêu cầu giá của báo giá.",
   PRICING_REQUEST_NOT_COSTED: "Yêu cầu giá chưa có giá vốn.",
-  PRICING_REQUEST_STATE_INVALID: "Yêu cầu giá vừa đổi trạng thái — tải lại trang.",
+  PRICING_REQUEST_STATE_INVALID: "Yêu cầu giá vừa đổi trạng thái, tải lại trang.",
   PRICING_REQUEST_NOT_FOUND: "Không tìm thấy yêu cầu giá.",
 } as const;

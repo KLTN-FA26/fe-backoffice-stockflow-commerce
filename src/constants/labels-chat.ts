@@ -157,7 +157,7 @@ export const CHAT_READ_SCOPE_LABELS = {
   awaitingReplyChip: "Việc",
   awaitingReply: "Khách đang chờ trả lời",
   mentionNotReader: (names: string) =>
-    `${names} không xem được hội thoại này nên không nhắc tên được — hãy chuyển hội thoại cho người đó.`,
+    `${names} không xem được hội thoại này nên không nhắc tên được. Hãy chuyển hội thoại cho người đó.`,
   someone: "Một người được nhắc",
 } as const;
 
@@ -237,11 +237,11 @@ export const CHAT_COMPOSER_LABELS = {
   replyMode: "Trả lời khách",
   noteMode: "Ghi chú nội bộ",
   replyBanner: "Khách sẽ đọc được tin này.",
-  noteBanner: "Ghi chú nội bộ — khách không thấy.",
+  noteBanner: "Ghi chú nội bộ, khách không thấy.",
   replyField: "Tin nhắn cho khách",
   noteField: "Ghi chú nội bộ",
-  replyPlaceholder: "Trả lời khách — khách sẽ đọc được tin này…",
-  notePlaceholder: "Ghi chú nội bộ — khách không thấy, gõ @ để nhắc đồng nghiệp…",
+  replyPlaceholder: "Trả lời khách, khách sẽ đọc được tin này…",
+  notePlaceholder: "Ghi chú nội bộ, khách không thấy. Gõ @ để nhắc đồng nghiệp…",
   sendReply: "Gửi cho khách",
   sendNote: "Lưu ghi chú",
   mentionInReply:
@@ -318,7 +318,7 @@ export const CHAT_A11Y_LABELS = {
   messageList: "Tin nhắn",
   newMessagesLog: "Tin mới",
   jumpToNew: "Có tin mới",
-  jumpToNewAria: "Có tin mới — cuộn xuống tin mới nhất",
+  jumpToNewAria: "Có tin mới, cuộn xuống tin mới nhất",
   customer: "Khách",
   system: "Hệ thống",
   attachment: "tệp đính kèm",
@@ -353,7 +353,7 @@ export const CHAT_CANNED_LABELS = {
   own: "Của tôi",
   edit: "Sửa câu mẫu",
   remove: "Xoá câu mẫu",
-  sharedLocked: "Mẫu dùng chung — chỉ người giám sát sửa / xoá được.",
+  sharedLocked: "Mẫu dùng chung, chỉ người giám sát sửa hoặc xoá được.",
   caption: "Câu trả lời mẫu của bạn và mẫu dùng chung",
   emptyTitle: "Chưa có câu trả lời mẫu",
   emptyDescription: "Câu mẫu giúp trả lời nhanh những câu hỏi lặp lại.",

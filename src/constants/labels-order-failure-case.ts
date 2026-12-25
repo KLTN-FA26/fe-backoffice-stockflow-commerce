@@ -46,7 +46,7 @@ export const FAILURE_CASE_LABELS = {
     none: "Đơn chưa có ca giao thất bại.",
     shipment: (code: string) => `Lô giao ${code}`,
     batch: (seq: number) => `Đợt ${seq}`,
-    legacy: "Ca theo luật cũ — chỉ xem",
+    legacy: "Ca theo luật cũ, chỉ xem",
   },
   statuses: {
     OPEN: "Chờ Sale quyết định",
@@ -68,7 +68,7 @@ export const FAILURE_CASE_LABELS = {
     closedReason: "Kết thúc",
   },
   overdue: "Quá hạn trả lời",
-  overdueHint: "Đã quá hạn khách trả lời — hệ thống chỉ nhắc, không tự chấm dứt.",
+  overdueHint: "Đã quá hạn khách trả lời. Hệ thống chỉ nhắc, không tự chấm dứt.",
   closedReasons: {
     REDELIVERED: "Đã giao lại",
     TERMINATED: "Đã chấm dứt",
@@ -81,7 +81,7 @@ export const FAILURE_CASE_LABELS = {
     CUSTOMER:
       "Khách vắng / từ chối dù đã hẹn, địa chỉ sai do khách, không có người nhận, từ chối cả lô giao vì lý do ngoài tiêu chí.",
     SELLER:
-      "Xe hỏng, tới trễ giờ đã hẹn, sai hàng, mất / hư trên đường — kể cả xe và tài xế của công ty.",
+      "Xe hỏng, tới trễ giờ đã hẹn, sai hàng, mất / hư trên đường, kể cả xe và tài xế của công ty.",
   },
   decisions: {
     REDELIVER_SEPARATE: "Giao lại riêng",
@@ -107,7 +107,7 @@ export const FAILURE_CASE_LABELS = {
   },
   dialog: {
     open: "Ghi quyết định",
-    title: (shipment: string) => `Ghi quyết định — ${shipment}`,
+    title: (shipment: string) => `Ghi quyết định: ${shipment}`,
     description:
       "Liên hệ khách trước khi ghi. Khách chỉ thấy cách giao lại và phí, không thấy ghi chú căn cứ.",
     faultGroup: "Nhóm lỗi",
@@ -130,7 +130,7 @@ export const FAILURE_CASE_LABELS = {
     cancellationFeeHint:
       "Theo điều khoản huỷ của hợp đồng; 0 được. Trừ vào tiền khách đã trả, thừa thì khách chọn hoàn hoặc khoản trừ.",
     feeBearer: "Bên chịu phí",
-    goodsNotBack: "Hàng hoàn chưa nhập kho — lúc này chỉ chấm dứt được (khi lỗi do khách).",
+    goodsNotBack: "Hàng hoàn chưa nhập kho nên lúc này chỉ chấm dứt được (khi lỗi do khách).",
     noDecision: "Không có quyết định nào ghi được với nhóm lỗi này lúc này.",
     submit: "Ghi quyết định",
     success: "Đã ghi quyết định cho ca giao thất bại",
@@ -173,7 +173,7 @@ export const FAILURE_CASE_LABELS = {
     nextBatchRequired: "Chọn đợt giao kèm.",
     amendmentRequired: "Chọn phụ lục đổi địa chỉ đã có hiệu lực.",
     basisChoiceRequired: "Chọn căn cứ chấm dứt.",
-    noticeTooEarly: "Chưa quá hạn khách trả lời — chỉ chấm dứt theo thoả thuận.",
+    noticeTooEarly: "Chưa quá hạn khách trả lời, chỉ chấm dứt theo thoả thuận.",
     feeInvalid: "Nhập số nguyên VND ≥ 0.",
     feeBearerRequired: "Chọn bên chịu phí huỷ.",
     reasonRequired: "Nhập lý do rút.",
@@ -188,7 +188,7 @@ export const FAILURE_CASE_ERROR_MESSAGES = {
   DELIVERY_FAILURE_DECISION_NOT_ALLOWED:
     "Quyết định này không ghi được lúc này (nhóm lỗi, tình trạng hàng hoàn hoặc đợt sau đã đổi). Dữ liệu đã được tải lại.",
   DELIVERY_FAILURE_NOTICE_TOO_EARLY:
-    "Chưa quá hạn khách trả lời — chỉ chấm dứt theo thoả thuận với khách.",
+    "Chưa quá hạn khách trả lời, chỉ chấm dứt theo thoả thuận với khách.",
   DELIVERY_FAILURE_ALREADY_RELEASED:
-    "Kho đã xuất lô giao lại — không rút được quyết định nữa. Dữ liệu đã được tải lại.",
+    "Kho đã xuất lô giao lại nên không rút được quyết định nữa. Dữ liệu đã được tải lại.",
 } as const;

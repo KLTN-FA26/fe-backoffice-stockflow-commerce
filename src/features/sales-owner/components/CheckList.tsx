@@ -55,7 +55,7 @@ export function CheckList({
       {counted && (
         <p id={`${id}-count`} className="text-ink-tertiary mt-1 text-xs tabular-nums">
           Đã chọn {selected.length}/{max}
-          {full ? " — đã đủ số tối đa" : ""}
+          {full ? ", đã đủ số tối đa" : ""}
         </p>
       )}
       {error && (

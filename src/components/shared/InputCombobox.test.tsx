@@ -203,11 +203,11 @@ describe("InputCombobox", () => {
 
   it("ComboboxMoreHint: báo còn N kết quả; N ≤ 0 thì ẩn", () => {
     const { rerender } = render(<ComboboxMoreHint remaining={7} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Còn 7 kết quả — gõ thêm để thu hẹp");
+    expect(screen.getByRole("status")).toHaveTextContent("Còn 7 kết quả, gõ thêm để thu hẹp");
     rerender(<ComboboxMoreHint remaining={0} />);
     expect(screen.queryByText(/Còn/)).not.toBeInTheDocument();
     rerender(<ComboboxMoreHint />);
-    expect(screen.getByText("Còn kết quả khác — gõ thêm để thu hẹp")).toBeInTheDocument();
+    expect(screen.getByText("Còn kết quả khác, gõ thêm để thu hẹp")).toBeInTheDocument();
   });
 
   it("ô đang đóng, focus bằng bàn phím rồi gõ + Enter (máy quét) → chọn mục đầu khớp", async () => {

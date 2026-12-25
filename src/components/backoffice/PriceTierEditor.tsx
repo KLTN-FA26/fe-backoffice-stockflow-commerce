@@ -54,7 +54,7 @@ export function PriceTierEditor({
             >
               <div className="space-y-1">
                 <Label htmlFor={`${idPrefix}-tier-${i}-qty`} className={FIELD_LABEL_CLASS}>
-                  {`${label} — ${F.minQuantity}`}
+                  {`${label}: ${F.minQuantity}`}
                 </Label>
                 <Input
                   id={`${idPrefix}-tier-${i}-qty`}
@@ -68,7 +68,7 @@ export function PriceTierEditor({
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`${idPrefix}-tier-${i}-price`} className={FIELD_LABEL_CLASS}>
-                  {`${label} — ${F.unitPrice}`}
+                  {`${label}: ${F.unitPrice}`}
                 </Label>
                 <Input
                   id={`${idPrefix}-tier-${i}-price`}

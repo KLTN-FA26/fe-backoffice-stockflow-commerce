@@ -388,7 +388,7 @@ describe("WF-02 mục 36 — ngày nhận, tổng, xuất Excel", () => {
     renderPaymentScreen(<ReceiptList />, "?receivedFrom=2026-11-10");
     expect(await screen.findByText("3 phiếu thu")).toBeInTheDocument();
     expect(screen.getByText(/75\.000\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/Không tính phiếu đã huỷ/)).toBeInTheDocument();
+    expect(screen.getByText(/Gồm cả phiếu đối trừ, không tính phiếu đã huỷ/)).toBeInTheDocument();
     const call = api.get.mock.calls.find(([url]) => url === "/payment-receipts/summary");
     expect((call?.[1] as { params: URLSearchParams }).params.get("receivedFrom")).toBe(
       "2026-11-10",
@@ -526,7 +526,7 @@ describe("bo-24: tìm phiếu thu theo khách / hợp đồng / đơn; cột H�
     const contract = screen.getByText("HD-20261108-000013-1");
     expect(contract.closest("[title]")).toHaveAttribute(
       "title",
-      expect.stringContaining("HD-20261108-000013-1 · Đợt 3 — Còn lại"),
+      expect.stringContaining("HD-20261108-000013-1 · Đợt 3 · Còn lại"),
     );
     expect(screen.getByText("SO-20261108-000013").parentElement).toHaveTextContent(
       "Đợt 2 +1 đợt · SO-20261108-000013",

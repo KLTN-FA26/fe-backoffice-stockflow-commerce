@@ -497,8 +497,11 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
   });
 
   it.each([
-    ["CUSTOMER_NOT_ACTIVE", /Khách chưa Hoạt động — kích hoạt \/ gỡ chặn rồi gửi lại/],
-    ["PAYMENT_SCHEDULE_NEEDS_CREDIT", /Khách chưa có hạn mức — nhờ Kế toán cấp.*Trước giao/],
+    [
+      "CUSTOMER_NOT_ACTIVE",
+      /Khách chưa ở trạng thái Hoạt động\. Kích hoạt hoặc gỡ chặn rồi gửi lại/,
+    ],
+    ["PAYMENT_SCHEDULE_NEEDS_CREDIT", /Khách chưa có hạn mức\. Nhờ Kế toán cấp.*Trước giao/],
   ])(
     "R7: gửi bị BE từ chối vì %s → câu nói vì sao và ai gỡ ngay trong hộp thoại, không phải câu BE trơ",
     async (code, expected) => {
@@ -588,7 +591,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
     await userEvent.click(await screen.findByRole("button", { name: /Ghi nhận đã ký/ }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/Đợt giao 1 đã qua — sau khi ký dùng 'Dời cửa sổ giao'/),
+      within(dialog).getByText(/Đợt giao 1 đã qua. Sau khi ký dùng 'Dời cửa sổ giao'/),
     ).toBeInTheDocument();
     const file = new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText(/File đã ký/), file);
@@ -805,7 +808,7 @@ describe("Payment plan editor — bo-20", () => {
     await userEvent.click(await contractAction("Sửa"));
     const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
     expect(
-      within(panel).getByText(/Khách có 1\.000\.000.* quá hạn — gửi sẽ chờ Kế toán duyệt/),
+      within(panel).getByText(/Khách có 1\.000\.000.* quá hạn, gửi sẽ chờ Kế toán duyệt/),
     ).toBeInTheDocument();
     expect(within(panel).queryByText(/Vượt hạn mức/)).toBeNull();
   });

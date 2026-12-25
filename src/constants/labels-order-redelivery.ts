@@ -202,19 +202,19 @@ export const DELIVERY_FAILURE_CASE_LABELS = {
  */
 export const REDELIVERY_ERROR_MESSAGES = {
   DELIVERY_FAILURE_GOODS_NOT_RECEIVED:
-    "Hàng hoàn của ca này đang trên đường về kho - chỉ giao lại sau khi kho xác nhận phiếu nhập hàng hoàn.",
+    "Hàng hoàn của ca này đang trên đường về kho. Chỉ giao lại sau khi kho xác nhận phiếu nhập hàng hoàn.",
   DELIVERY_FAILURE_NO_NEXT_BATCH:
     "Đơn không còn đợt giao sau đi kèm được (đã xuất kho hết, đợt trước còn đang đi, hoặc đợt sau xuất từ kho khác). Chọn giao lại bằng chuyến riêng.",
   DELIVERY_BATCH_NOT_NEXT:
     "Lịch giao vừa thay đổi: đợt bạn chọn không còn là đợt kế tiếp chưa xuất kho. Mở lại hộp thoại để chọn lại.",
   DELIVERY_FAILURE_FEE_NOT_IN_CONTRACT:
-    "Hợp đồng của đơn không có điều khoản giao thất bại - phí giao lại phải bằng 0.",
+    "Hợp đồng của đơn không có điều khoản giao thất bại nên phí giao lại phải bằng 0.",
   DELIVERY_FAILURE_DECISION_PENDING:
-    "Có lô hàng hoàn đang chờ nhập kho và Sale quyết định - chưa xuất được đợt sau.",
+    "Có lô hàng hoàn đang chờ nhập kho và Sale quyết định, chưa xuất được đợt sau.",
   DELIVERY_FAILURE_REDELIVERY_IN_FLIGHT:
-    "Hàng giao lại đang trên đường - xuất đợt sau sau khi bàn giao.",
+    "Hàng giao lại đang trên đường, bàn giao xong mới xuất đợt sau.",
   DELIVERY_FAILURE_BATCH_IN_FLIGHT:
-    "Một đợt giao của đơn đang trên đường đi - hàng giao lại bằng chuyến riêng chỉ được xuất kho sau khi đợt đó bàn giao đủ.",
+    "Một đợt giao của đơn đang trên đường đi, hàng giao lại bằng chuyến riêng chỉ được xuất kho sau khi đợt đó bàn giao đủ.",
   DELIVERY_FAILURE_REDELIVERY_NOT_TOGETHER:
     "Hàng giao lại cùng đợt sau phải lên một xe đang chở đợt đó.",
 } as const;

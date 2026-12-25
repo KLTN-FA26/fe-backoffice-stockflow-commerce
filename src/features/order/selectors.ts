@@ -110,23 +110,23 @@ const REMAINDER_CLOSED_STATUS_REASON = /^REMAINDER_CLOSED_([A-Z_]+)(?:[:\s]\s*([
 
 /**
  * Lý do của bước đổi trạng thái do đóng phần còn lại: BE ghi `REMAINDER_CLOSED_<MÃ>[: ghi chú]` → "Hết hàng, không
- * cung cấp được — ghi chú". Không phải dạng đó thì trả null (giữ nguyên chuỗi); mã lạ chỉ còn ghi chú.
+ * cung cấp được: ghi chú". Không phải dạng đó thì trả null (giữ nguyên chuỗi); mã lạ chỉ còn ghi chú.
  */
 export function formatRemainderClosedStatusReason(reason: string | null): string | null {
   const match = reason ? REMAINDER_CLOSED_STATUS_REASON.exec(reason.trim()) : null;
   if (!match) return null;
   const label = remainderClosureReasonLabel(match[1] ?? null);
   const note = match[2]?.trim() || null;
-  if (label && note) return `${label} — ${note}`;
+  if (label && note) return `${label}: ${note}`;
   return label ?? note ?? ORDER_HISTORY_LABELS.remainderClosed;
 }
 
-/** Một dòng đọc được: "Khách yêu cầu — khách đổi ý" thay vì "CUSTOMER_REQUEST: khách đổi ý". */
+/** Một dòng đọc được: "Khách yêu cầu: khách đổi ý" thay vì "CUSTOMER_REQUEST: khách đổi ý". */
 export function formatCancellationReason(reason: string | null): string | null {
   const { code, note } = parseCancellationReason(reason);
   if (!code) return note;
   const label = cancellationReasonLabel(code);
-  return note ? `${label} — ${note}` : label;
+  return note ? `${label}: ${note}` : label;
 }
 
 /**

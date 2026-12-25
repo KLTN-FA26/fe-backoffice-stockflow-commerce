@@ -131,7 +131,7 @@ describe("Chuyển khách… (BR-S09, §10.1, ca #9)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Chuyển" }));
     expect(await within(dialog).findByText("Chọn Sale đang phụ trách")).toBeInTheDocument();
     expect(within(dialog).getByText("Chọn ít nhất một Sale nhận")).toBeInTheDocument();
-    await pickOption(user, /Lý do/, "Tạm thời — chờ Sale quay lại");
+    await pickOption(user, /Lý do/, "Tạm thời, chờ Sale quay lại");
     expect(within(dialog).getByRole("checkbox", { name: /Lô tạm/ })).toBeChecked();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -299,7 +299,7 @@ describe("Chuyển khách — tối đa 500 khách một lô, khoá đã dùng (
     const user = userEvent.setup();
     await fill(dialog, user, /^Sale Lớn/);
     expect(
-      within(dialog).getByText(/Sale này đang phụ trách 620 khách — mỗi lần chỉ chuyển tối đa 500/),
+      within(dialog).getByText(/Sale này đang phụ trách 620 khách, mỗi lần chỉ chuyển tối đa 500/),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Chuyển" })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
@@ -331,7 +331,7 @@ describe("Chuyển khách — tối đa 500 khách một lô, khoá đã dùng (
     );
     expect(screen.getByRole("checkbox", { name: "Khách c" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Khách a" })).toBeEnabled();
-    expect(screen.getByText("Đã chọn 2/2 — đã đủ số tối đa")).toBeInTheDocument();
+    expect(screen.getByText("Đã chọn 2/2, đã đủ số tối đa")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: "Khách a" }));
     expect(onChange).toHaveBeenCalledWith(["b"]);
   });

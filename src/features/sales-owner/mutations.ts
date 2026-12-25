@@ -85,7 +85,7 @@ const requestMutation = <T>(fn: (input: T) => Promise<unknown>, successMessage: 
 
 export const useApproveOwnerChangeRequest = requestMutation(
   approveOwnerChangeRequest,
-  "Đã đồng ý — khách đã đổi người phụ trách.",
+  "Đã đồng ý, khách đã đổi người phụ trách.",
 );
 export const useRejectOwnerChangeRequest = requestMutation(
   rejectOwnerChangeRequest,

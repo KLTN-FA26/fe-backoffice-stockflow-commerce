@@ -250,18 +250,18 @@ export const PAYMENT_LABELS = {
     exportFallbackName: "phieu-thu.xlsx",
     summaryTitle: "Tổng phiếu thu",
     summaryCount: (count: number) => `${count} phiếu thu`,
-    summaryNote: "Không tính phiếu đã huỷ.",
+    summaryNote: "Gồm cả phiếu đối trừ, không tính phiếu đã huỷ.",
     summaryError: "Không tải được tổng phiếu thu.",
   },
   recordDialog: {
     title: "Lập phiếu thu",
     /** BO-UX-39: khách đang trả — để khớp dòng sao kê với đúng khách. */
     titleFor: (customer: string, code: string | null) =>
-      `Lập phiếu thu — ${customer}${code ? ` (MST ${code})` : ""}`,
+      `Lập phiếu thu: ${customer}${code ? ` (MST ${code})` : ""}`,
     optionDue: (date: string) => `hạn ${date}`,
     optionOutstanding: (amount: string) => `còn ${amount}`,
     description:
-      "Chỉ ghi phần tiền đã xác định được đợt thanh toán. Phiếu đã lập không sửa được — ghi sai thì huỷ phiếu và lập lại.",
+      "Chỉ ghi phần tiền đã xác định được đợt thanh toán. Phiếu đã lập không sửa được, ghi sai thì huỷ phiếu và lập lại.",
     reference: "Mã tham chiếu sao kê",
     referenceHint: "Mỗi dòng sao kê chỉ ghi một phiếu còn hiệu lực.",
     /** Chữ gợi ý trong ô (S07-4): chỉ ví dụ, không đặt mặt nạ — docs 15 không quy định định dạng mã sao kê. */
@@ -274,7 +274,7 @@ export const PAYMENT_LABELS = {
     searchInstallment: "Gõ số đơn, số hợp đồng hoặc tên đợt…",
     noInstallmentMatch: "Không có đợt nào khớp.",
     orderGroup: "Đơn",
-    moreInstallments: (count: number) => `Còn ${count} đợt — gõ thêm để thu hẹp`,
+    moreInstallments: (count: number) => `Còn ${count} đợt, gõ thêm để thu hẹp`,
     installmentLabel: "Đợt thanh toán",
     amountLabel: "Số tiền",
     outstandingOf: (amount: string) => `Còn phải thu ${amount}`,
@@ -286,7 +286,7 @@ export const PAYMENT_LABELS = {
     /** Sau khi lập phiếu thu (S07-5): số tiền, liên kết phiếu, và đường quay lại chuyến đang chờ bàn giao. */
     recorded: {
       toastTitle: "Đã lập phiếu thu",
-      toastBody: (amount: string, reference: string) => `${amount} — mã sao kê ${reference}`,
+      toastBody: (amount: string, reference: string) => `${amount}, mã sao kê ${reference}`,
       summary: (amount: string, reference: string) =>
         `Đã lập phiếu thu ${amount} (mã sao kê ${reference}).`,
       view: "Mở phiếu thu",

@@ -150,7 +150,7 @@ export function VariantPicker({
               const taken = priced.has(variant.sku.toUpperCase());
               return (
                 <SelectItem key={variant.variantId} value={variant.sku} disabled={taken}>
-                  {`${variant.sku} — ${variant.name}${taken ? ` (${P.variantPriced})` : ""}`}
+                  {`${variant.sku} · ${variant.name}${taken ? ` (${P.variantPriced})` : ""}`}
                 </SelectItem>
               );
             })}

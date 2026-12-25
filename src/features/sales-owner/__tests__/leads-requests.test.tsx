@@ -214,7 +214,7 @@ describe("Khách tiềm năng (§10.3, §10.4, §10.7)", () => {
     ]);
     expect(
       within(items[3] as HTMLElement).getByText(
-        "Tài khoản của Sale được giao đã bị khoá hoặc vô hiệu hoá — khách tiềm năng về lại hàng chờ của quản lý.",
+        "Tài khoản của Sale được giao đã bị khoá hoặc vô hiệu hoá, khách tiềm năng về lại hàng chờ của quản lý.",
       ),
     ).toBeInTheDocument();
     // Không câu tiếng Anh nào của BE lọt ra màn hình

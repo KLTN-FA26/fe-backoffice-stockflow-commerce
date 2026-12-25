@@ -279,7 +279,7 @@ describe("BO-UX-45 — transfer details, previewed and shown to the staff", () =
     expect(body).toHaveTextContent("CONG TY DEMO");
     expect(body).toHaveTextContent("15.000.000");
     expect(body).toHaveTextContent("HD-DEMO-0001-1 DOT1");
-    expect(body).toHaveTextContent("HD-DEMO-0001-1 — đợt 1 Đợt 1 - đặt cọc");
+    expect(body).toHaveTextContent("HD-DEMO-0001-1 · đợt 1 Đợt 1 - đặt cọc");
   });
 
   it("reads the same fields from a card without a bank (not configured) and without a QR", () => {
@@ -353,7 +353,7 @@ describe("BO-UX-45 — transfer details, previewed and shown to the staff", () =
         payload: { ...transferPayload, seq: 21, name: "Cancellation fee" },
       }),
     );
-    expect(view.title).toBe("HD-DEMO-0001-1 — Phí huỷ đơn");
+    expect(view.title).toBe("HD-DEMO-0001-1 · Phí huỷ đơn");
     const unnamed = transferViewFromCard(
       chatCardSchema.parse({
         kind: "PAYMENT_REMINDER",
@@ -361,7 +361,7 @@ describe("BO-UX-45 — transfer details, previewed and shown to the staff", () =
         payload: { ...transferPayload, seq: 22, name: null },
       }),
     );
-    expect(unnamed.title).toBe("HD-DEMO-0001-1 — Phí huỷ đơn / đóng phần còn lại");
+    expect(unnamed.title).toBe("HD-DEMO-0001-1 · Phí huỷ đơn / đóng phần còn lại");
   });
 });
 

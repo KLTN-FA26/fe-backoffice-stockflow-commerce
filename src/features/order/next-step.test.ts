@@ -111,32 +111,32 @@ describe("orderNextStep — đã xác nhận, theo vai trò người xem", () =>
       "warehouse",
       NO_WAREHOUSE,
       "coordinator",
-      "Chưa tới bước của kho — Chưa chọn kho xuất.",
+      "Chưa tới bước của kho: Chưa chọn kho xuất.",
       "release",
     ],
     [
       "coordinator",
       SHORT,
       "coordinator",
-      "Lập đơn sản xuất cho đợt 1 — đã giữ 0/20 thùng.",
+      "Lập đơn sản xuất cho đợt 1, đã giữ 0/20 thùng.",
       "draw-up",
     ],
     [
       "sales",
       SHORT,
       "coordinator",
-      "Chờ Điều phối lập đơn sản xuất — Đợt 1 mới giữ 0/20 thùng.",
+      "Chờ Điều phối lập đơn sản xuất. Đợt 1 mới giữ 0/20 thùng.",
       null,
     ],
     [
       "warehouse",
       SHORT,
       "coordinator",
-      "Chưa tới bước của kho — Đợt 1 mới giữ 0/20 thùng.",
+      "Chưa tới bước của kho: Đợt 1 mới giữ 0/20 thùng.",
       "release",
     ],
-    ["warehouse", FULL, "warehouse", "Đợt 1 đủ hàng (20 thùng) — xuất kho.", "release"],
-    ["sales", FULL, "warehouse", "Đợt 1 đủ hàng — chờ Kho xuất kho.", null],
+    ["warehouse", FULL, "warehouse", "Đợt 1 đủ hàng (20 thùng), xuất kho được.", "release"],
+    ["sales", FULL, "warehouse", "Đợt 1 đủ hàng, chờ Kho xuất kho.", null],
   ] as const)("%s · %o → %s", (role, ready, actor, text, action) => {
     const step = stepFor(role, "Confirmed", ready);
     expect(step?.actor).toBe(actor);
@@ -158,7 +158,7 @@ describe("orderNextStep — đã xác nhận, theo vai trò người xem", () =>
 
   it("đơn sản xuất đã gửi (Đang chờ hàng): Sale / Điều phối thấy chờ hàng về, không có nút lập", () => {
     expect(stepFor("coordinator", "Awaiting Stock", SHORT)).toMatchObject({
-      text: "Chờ hàng sản xuất về — Đợt 1 mới giữ 0/20 thùng.",
+      text: "Chờ hàng sản xuất về. Đợt 1 mới giữ 0/20 thùng.",
       action: null,
     });
   });
@@ -170,7 +170,7 @@ describe("orderNextStep — đã xác nhận, theo vai trò người xem", () =>
       readiness({ releasable: true, kind: "ORDER", batchSeq: null, heldCartons: 20 }),
     );
     expect(step).toMatchObject({
-      text: "Đơn đủ hàng (20 thùng) — xuất kho.",
+      text: "Đơn đủ hàng (20 thùng), xuất kho được.",
       action: { seq: null },
     });
   });
@@ -198,7 +198,7 @@ describe("L2 — nút Xuất kho chỉ bật khi BE nói xuất được", () =>
   it("lý do khác (đợt trước chưa bàn giao): chỉ Quản lý kho thấy, kèm nút khoá", () => {
     const blocked = readiness({ reason: "DELIVERY_BATCH_NOT_NEXT", batchSeq: 2 });
     expect(stepFor("warehouse", "Partially Fulfilled", blocked)).toMatchObject({
-      text: "Chưa tới bước của kho — Đợt trước còn hàng chưa bàn giao.",
+      text: "Chưa tới bước của kho: Đợt trước còn hàng chưa bàn giao.",
       action: { kind: "release", enabled: false },
     });
     expect(stepFor("sales", "Partially Fulfilled", blocked)).toBeNull();

@@ -180,7 +180,7 @@ describe("Bằng chứng — tiến độ và huỷ", () => {
     });
     await fillRest(user, dialog);
     await user.upload(fileInput(dialog), pdf());
-    expect(await within(dialog).findByText(/xac-nhan\.pdf — Đang tải lên 40%/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/xac-nhan\.pdf: Đang tải lên 40%/)).toBeInTheDocument();
     expect(within(dialog).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
     expect(submitButton(dialog)).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: /Chọn tệp khác/ })).toBeDisabled();
@@ -256,16 +256,16 @@ describe("Bằng chứng — lỗi bằng tiếng Việt, không toast", () => {
     const { user, post, dialog } = await openDialog({}, { applyAccept: false });
     await user.upload(fileInput(dialog), new File(["x"], "anh.webp", { type: "image/webp" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      /anh\.webp — Loại tệp không được nhận/,
+      /anh\.webp: Loại tệp không được nhận/,
     );
     const big = new File(["x"], "lon.pdf", { type: "application/pdf" });
     Object.defineProperty(big, "size", { value: 26 * 1024 * 1024 });
     await user.upload(fileInput(dialog), big);
     expect(
-      await within(dialog).findByText(/lon\.pdf — Tệp quá lớn — tối đa 25 MB/),
+      await within(dialog).findByText(/lon\.pdf: Tệp quá lớn, tối đa 25 MB/),
     ).toBeInTheDocument();
     await user.upload(fileInput(dialog), new File([], "rong.pdf", { type: "application/pdf" }));
-    expect(await within(dialog).findByText(/rong\.pdf — Tệp trống/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/rong\.pdf: Tệp trống/)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
     expect(submitButton(dialog)).toBeDisabled();
   });
@@ -275,7 +275,7 @@ describe("Bằng chứng — lỗi bằng tiếng Việt, không toast", () => {
     [413, "PAYLOAD_TOO_LARGE", /Máy chủ từ chối vì tệp quá lớn/],
     [429, "RATE_LIMITED", /quá nhiều tệp trong giờ này/],
     [404, "DELIVERY_BATCH_NOT_FOUND", /Đợt giao không còn nhận được bằng chứng/],
-    [403, "FORBIDDEN", /chỉ nhân viên Sale/],
+    [403, "FORBIDDEN", /Chỉ nhân viên Sale/],
     [503, "STORAGE_ERROR", /Kho lưu trữ tệp tạm thời không dùng được/],
   ])(
     "xin đường tải bị BE từ chối %s %s → câu Việt trong hộp thoại, giữ hộp thoại",
@@ -309,14 +309,14 @@ describe("Bằng chứng — lỗi bằng tiếng Việt, không toast", () => {
     expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("mất mạng khi PUT → 'Không kết nối được — kiểm tra mạng'", async () => {
+  it("mất mạng khi PUT → 'Không kết nối được. Kiểm tra mạng'", async () => {
     const { user, dialog } = await openDialog({
       put: async () => {
         throw new Error("Network Error");
       },
     });
     await user.upload(fileInput(dialog), pdf());
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/kiểm tra mạng/);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Kiểm tra mạng/);
   });
 });
 

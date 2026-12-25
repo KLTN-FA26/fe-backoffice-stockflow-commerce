@@ -81,7 +81,7 @@ export function QuoteRequestCardBody({
           <ul className="text-ink-secondary">
             {view.lines.map((line, i) => (
               <li key={i}>
-                {line.designName} — {L.requestCard.cartons(line.cartons)} (
+                {line.designName}: {L.requestCard.cartons(line.cartons)} (
                 {designStatusLabel(line.designStatus) ?? CHAT_UNKNOWN_LABELS.designStatus})
                 {line.returnReason && (
                   <span className="text-warning-ink block">

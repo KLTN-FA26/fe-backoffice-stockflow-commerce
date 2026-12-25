@@ -122,7 +122,7 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     await renderQueue(WF4_PERMISSION_SETS.salesReadOnly);
     const row = (await screen.findByRole("link", { name: apiOrder.orderNumber })).closest("tr")!;
     // Trong HÀNG: nút chọn nhanh trạng thái "Từ chối" của thanh công cụ không phải nút quyết định
-    expect(within(row).queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /^Duyệt huỷ/ })).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /^Từ chối/ })).not.toBeInTheDocument();
   });
@@ -162,7 +162,7 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
       ]),
     );
     await screen.findAllByRole("link", { name: apiOrder.orderNumber });
-    expect(screen.queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Duyệt huỷ/ })).not.toBeInTheDocument();
   });
 });
@@ -311,7 +311,7 @@ describe("Lọc trạng thái yêu cầu (BE `status`)", () => {
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     expect(statusParam(spy).get("status")).toBe("APPROVED");
     expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Xoá Trạng thái" })).toBeInTheDocument();
   });
 

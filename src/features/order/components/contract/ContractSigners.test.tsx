@@ -94,7 +94,7 @@ describe("người ký hợp đồng (F7 / L14)", () => {
     expect(screen.getByLabelText("Họ tên người ký bên mua")).toHaveValue("Lê Văn Minh");
     await user.clear(title);
     await user.type(title, "Hoàng Minh");
-    expect(title).toHaveAccessibleDescription("Chức vụ trông giống tên người — kiểm lại");
+    expect(title).toHaveAccessibleDescription("Chức vụ trông giống tên người, kiểm lại");
   });
 
   it("bản đã lưu: cảnh báo của BE hiện dưới người ký, không chặn", async () => {
@@ -105,7 +105,7 @@ describe("người ký hợp đồng (F7 / L14)", () => {
       signerWarnings: [{ field: "buyerSigner.title", code: "TITLE_LOOKS_LIKE_NAME" }],
     }));
     expect(
-      await screen.findByText("Bên mua: Chức vụ trông giống tên người — kiểm lại"),
+      await screen.findByText("Bên mua: Chức vụ trông giống tên người, kiểm lại"),
     ).toBeInTheDocument();
   });
 });

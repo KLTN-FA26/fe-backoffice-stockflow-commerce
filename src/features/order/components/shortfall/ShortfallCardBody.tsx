@@ -48,7 +48,7 @@ function ShortfallOptions({ card }: { card: ShortfallCard }) {
               {shortfallChoiceLabel(option.choice, option.targetBatchSeq)}
             </span>
             <span className="text-ink-secondary">
-              {" — "}
+              {": "}
               {option.available ? (option.note ?? L.choiceHints[option.choice]) : L.unavailable}
             </span>
           </li>

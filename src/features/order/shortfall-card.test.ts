@@ -162,8 +162,8 @@ describe("nhãn thuần", () => {
     expect(chosenLabel(card)).toBe("Giao bù kèm đợt 2");
   });
   it("ngưỡng: trên / dưới / hợp đồng cũ (GT-27) / không có dung sai", () => {
-    expect(thresholdText(card)).toMatch(/trên ngưỡng: Sale chọn hướng/);
-    expect(thresholdText({ ...card, aboveThreshold: false })).toMatch(/trong ngưỡng/);
+    expect(thresholdText(card)).toMatch(/Trên ngưỡng: Sale chọn hướng/);
+    expect(thresholdText({ ...card, aboveThreshold: false })).toMatch(/Trong ngưỡng/);
     expect(thresholdText({ ...card, legacyContract: true })).toMatch(/trước 10\/12\/2026/);
     expect(thresholdText({ ...card, thresholdPercent: null })).toMatch(/không có dung sai/);
   });

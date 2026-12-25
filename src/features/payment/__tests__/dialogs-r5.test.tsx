@@ -47,7 +47,7 @@ describe("Receipt dialog — round 5 (BO-UX-39, BO-UX-4)", () => {
     const dialog = within(await screen.findByRole("dialog"));
     expect(
       dialog.getByRole("heading", {
-        name: "Lập phiếu thu — Công ty Bao Bì An Phát (MST 0312345678)",
+        name: "Lập phiếu thu: Công ty Bao Bì An Phát (MST 0312345678)",
       }),
     ).toBeInTheDocument();
     expect(dialog.getByLabelText(/Số tiền/)).toHaveValue("25.000.000");

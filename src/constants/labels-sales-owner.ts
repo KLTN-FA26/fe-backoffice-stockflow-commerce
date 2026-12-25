@@ -91,7 +91,7 @@ export const SALES_OWNER_CHANGE_REASON_LABELS: Record<SalesOwnerChangeReason, st
   WORKLOAD: "Chia lại tải",
   CUSTOMER_REQUEST: "Khách yêu cầu",
   REGION: "Đổi khu vực",
-  TEMPORARY_LEAVE: "Tạm thời — chờ Sale quay lại",
+  TEMPORARY_LEAVE: "Tạm thời, chờ Sale quay lại",
   RETURN_FROM_LEAVE: "Trả lại sau khi nghỉ",
   BACKFILL: "Điền từ dữ liệu cũ",
   OTHER: "Khác",

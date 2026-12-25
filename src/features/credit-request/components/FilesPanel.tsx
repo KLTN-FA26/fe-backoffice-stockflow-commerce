@@ -50,7 +50,7 @@ export function FilesPanel({ request, canAttach }: { request: CreditRequest; can
     <DetailPanel
       title="Giấy tờ"
       count={files.length}
-      description="PDF, Word, Excel, JPEG, PNG — mỗi tệp ≤ 25 MB, tối đa 10 tệp."
+      description="PDF, Word, Excel, JPEG, PNG. Mỗi tệp ≤ 25 MB, tối đa 10 tệp."
       actions={
         canAttach && (
           <>

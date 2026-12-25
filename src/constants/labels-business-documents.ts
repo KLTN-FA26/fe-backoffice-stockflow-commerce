@@ -50,7 +50,7 @@ export const BUSINESS_DOCUMENTS: Readonly<Record<BusinessDocumentKind, BusinessD
     fallbackName: "Biên bản thanh lý hợp đồng.pdf",
     errors: {
       SALES_CONTRACT_STATUS_INVALID:
-        "Chưa thanh lý được hợp đồng: hợp đồng chưa ký, đơn còn đang thực hiện (chưa hoàn tất, huỷ, hoàn tiền hoặc đóng), hoặc số “Còn lại” chưa về 0 — còn tiền khách phải trả hay tiền phải hoàn cho khách.",
+        "Chưa thanh lý được hợp đồng: hợp đồng chưa ký, đơn còn đang thực hiện (chưa hoàn tất, huỷ, hoàn tiền hoặc đóng), hoặc số “Còn lại” chưa về 0 (còn tiền khách phải trả hay tiền phải hoàn cho khách).",
       SALES_CONTRACT_NOT_FOUND: "Đơn hàng này chưa có hợp đồng.",
     },
   },

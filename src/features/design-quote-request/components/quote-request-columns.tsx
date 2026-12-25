@@ -81,7 +81,7 @@ export function ReturnReasonIcon({ reason, name }: { reason: string; name: strin
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label={`${COPY.returnReason} — ${name}: ${reason}`}
+            aria-label={`${COPY.returnReason}, ${name}: ${reason}`}
             className="hover:text-ink-primary rounded-[var(--r-sm)] p-0.5"
           >
             <MessageSquareWarning className="text-dot-warning size-3.5" aria-hidden="true" />

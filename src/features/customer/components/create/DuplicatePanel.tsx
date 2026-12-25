@@ -48,7 +48,7 @@ export function DuplicatePanel({ matches }: { matches: readonly CustomerDuplicat
                 >
                   {match.fullName ?? L.open}
                 </Link>
-                <span className="text-ink-secondary"> — {facts.join(" · ")}</span>
+                <span className="text-ink-secondary"> · {facts.join(" · ")}</span>
               </li>
             );
           })}

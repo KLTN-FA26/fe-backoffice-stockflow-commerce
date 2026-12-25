@@ -120,11 +120,11 @@ export const CHAT_THREAD_LABELS = {
   claim: "Nhận hội thoại",
   takeOver: "Tiếp quản",
   takeOverHint: "Bạn đang xem với vai trò giám sát. Tiếp quản để trả lời khách.",
-  claimHint: "Hội thoại chưa có Sale phụ trách — nhận hội thoại để trả lời khách.",
+  claimHint: "Hội thoại chưa có Sale phụ trách. Nhận hội thoại để trả lời khách.",
   notYours: (name: string | null) =>
     name
-      ? `Hội thoại do ${name} phụ trách — bạn chỉ ghi chú nội bộ được.`
-      : "Hội thoại do người khác phụ trách — bạn chỉ ghi chú nội bộ được.",
+      ? `Hội thoại do ${name} phụ trách, bạn chỉ ghi chú nội bộ được.`
+      : "Hội thoại do người khác phụ trách, bạn chỉ ghi chú nội bộ được.",
   waitCustomer: "Chờ khách phản hồi",
   askInternal: "Hỏi bộ phận khác",
   escalate: "Chuyển quản lý",

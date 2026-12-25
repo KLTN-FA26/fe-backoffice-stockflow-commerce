@@ -199,16 +199,16 @@ export const PLATE_SET_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PLATE_SET_STATE_INVALID: "Trạng thái bộ khuôn không cho phép việc này. Dữ liệu đã được tải lại.",
   PLATE_SET_INVALID: "Thông tin bộ khuôn chưa hợp lệ.",
   WORKSHOP_NOT_FOUND: "Không tìm thấy xưởng.",
-  WORKSHOP_INACTIVE: "Xưởng đã ngừng dùng — chọn xưởng khác.",
-  OPTIMISTIC_LOCK: "Bộ khuôn vừa được người khác thay đổi, đã tải lại — kiểm tra rồi làm lại.",
+  WORKSHOP_INACTIVE: "Xưởng đã ngừng dùng, chọn xưởng khác.",
+  OPTIMISTIC_LOCK: "Bộ khuôn vừa được người khác thay đổi, đã tải lại. Kiểm tra rồi làm lại.",
 };
 
 /** `PLATE_SET_STATE_INVALID` → `details.reason` (`PlateSetService`, `PlateSet.requireExpiryBorne`). */
 export const PLATE_SET_REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
   NO_QUOTE_BEFORE_EXPIRY:
-    "Báo giá / đơn đã chọn không gửi trước ngày hết hạn khuôn, hoặc không còn đợt in — khách trả tiền làm lại.",
+    "Báo giá / đơn đã chọn không gửi trước ngày hết hạn khuôn, hoặc không còn đợt in: khách trả tiền làm lại.",
   NOT_PARTIAL: "Bộ này không phải bộ làm một phần chờ thay.",
-  BASE_LIVE: "Bộ gốc vẫn dùng được — không cần làm đủ bộ.",
+  BASE_LIVE: "Bộ gốc vẫn dùng được, không cần làm đủ bộ.",
   BASE_REMADE: "Bộ đã được làm lại rồi.",
   CAUSE_NOT_FOR_BASE: "Người trả không hợp với lý do bộ gốc ngừng dùng.",
   NO_SKU_SOLD: "Không còn mã hàng nào đang bán in bằng bộ này.",

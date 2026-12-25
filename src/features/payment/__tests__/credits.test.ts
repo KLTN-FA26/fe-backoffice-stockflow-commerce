@@ -171,9 +171,9 @@ describe("đợt tách đợt gốc / phần còn lại (docs 15 BR-38, TT-10, T
 
   it("the remainder carries the original's number and has no due day until the make-up is delivered", () => {
     expect(displaySeq(remainder)).toBe(2);
-    expect(installmentTitle(remainder)).toBe("Đợt 2 — Sau giao - phần còn lại");
+    expect(installmentTitle(remainder)).toBe("Đợt 2 · Sau giao - phần còn lại");
     expect(installmentRef(remainder)).toBe("phần còn lại của đợt 2");
-    expect(remainderNoDueLabel(remainder)).toBe("Chưa có hạn — chờ giao bù đợt giao 1");
+    expect(remainderNoDueLabel(remainder)).toBe("Chưa có hạn, chờ giao bù đợt giao 1");
     expect(remainderNoDueLabel(original)).toBeNull();
     expect(remainderNoDueLabel({ ...remainder, dueDate: "2027-01-10" })).toBeNull();
   });
@@ -312,7 +312,7 @@ describe("phiếu thu đối trừ — nguồn chọn và trần số tiền (BR
 
 describe("nhãn và lỗi", () => {
   it("names the choice: not chosen reads as a refund; a credit shows its code and amount", () => {
-    expect(payableChoiceLabel({ choice: null }, "VND")).toBe("Chưa chọn — coi như hoàn");
+    expect(payableChoiceLabel({ choice: null }, "VND")).toBe("Chưa chọn, coi như hoàn");
     expect(
       payableChoiceLabel(
         { choice: "CREDIT", creditCode: "KT-000123", creditedAmount: 1_000_000 },

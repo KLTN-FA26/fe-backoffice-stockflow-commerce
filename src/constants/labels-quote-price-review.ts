@@ -62,7 +62,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     note: "Ghi chú:",
     overdue: "Quá hạn",
     editQuote: "Sửa báo giá",
-    self: "Bạn là người gửi duyệt báo giá này — người khác duyệt hoặc từ chối giá.",
+    self: "Bạn là người gửi duyệt báo giá này, người khác duyệt hoặc từ chối giá.",
     someone: "một người",
   },
   action: {
@@ -111,8 +111,8 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   toast: {
     sentForApproval: "Đã gửi Quản lý kinh doanh duyệt giá.",
     sentToCustomer: "Đã gửi báo giá cho khách.",
-    approved: "Đã duyệt giá — báo giá đã gửi cho khách.",
-    rejected: "Đã từ chối giá — báo giá trở về nháp.",
+    approved: "Đã duyệt giá, báo giá đã gửi cho khách.",
+    rejected: "Đã từ chối giá, báo giá trở về nháp.",
     withdrawn: "Đã rút lại yêu cầu duyệt giá.",
   },
   nextStep: {

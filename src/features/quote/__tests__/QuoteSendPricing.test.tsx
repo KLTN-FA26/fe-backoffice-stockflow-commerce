@@ -172,7 +172,7 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     expect(fact).not.toHaveTextContent("Đạt");
     // The gate is sendBlockReason's, as before this change: the plate fee is missing, the send stays shut.
     expect(
-      (await screen.findAllByText("Chưa nhập phí khuôn — sửa báo giá để nhập")).length,
+      (await screen.findAllByText("Chưa nhập phí khuôn, sửa báo giá để nhập")).length,
     ).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
   });

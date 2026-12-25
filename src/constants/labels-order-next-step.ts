@@ -106,19 +106,19 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
   },
   drawUp: {
     doing: (seq: number | null, held: number | null, needed: number | null) =>
-      `Lập đơn sản xuất cho ${scope(seq).toLocaleLowerCase("vi")} — đã giữ ${held ?? 0}/${needed ?? "?"} thùng.`,
+      `Lập đơn sản xuất cho ${scope(seq).toLocaleLowerCase("vi")}, đã giữ ${held ?? 0}/${needed ?? "?"} thùng.`,
     waiting: (seq: number | null, held: number | null, needed: number | null) =>
-      `Chờ Điều phối lập đơn sản xuất — ${ORDER_RELEASE_READINESS_LABELS.stockNotHeld(seq, held, needed)}`,
+      `Chờ Điều phối lập đơn sản xuất. ${ORDER_RELEASE_READINESS_LABELS.stockNotHeld(seq, held, needed)}`,
     button: "Lập đơn sản xuất",
   },
   awaitingStock: (seq: number | null, held: number | null, needed: number | null) =>
-    `Chờ hàng sản xuất về — ${ORDER_RELEASE_READINESS_LABELS.stockNotHeld(seq, held, needed)}`,
+    `Chờ hàng sản xuất về. ${ORDER_RELEASE_READINESS_LABELS.stockNotHeld(seq, held, needed)}`,
   /** Quản lý kho xem đơn chưa tới bước của mình. */
-  notWarehouseYet: (reason: string) => `Chưa tới bước của kho — ${reason}`,
+  notWarehouseYet: (reason: string) => `Chưa tới bước của kho: ${reason}`,
   release: {
     doing: (seq: number | null, cartons: number | null) =>
-      `${scope(seq)} đủ hàng${cartons === null ? "" : ` (${cartons} thùng)`} — xuất kho.`,
-    waiting: (seq: number | null) => `${scope(seq)} đủ hàng — chờ Kho xuất kho.`,
+      `${scope(seq)} đủ hàng${cartons === null ? "" : ` (${cartons} thùng)`}, xuất kho được.`,
+    waiting: (seq: number | null) => `${scope(seq)} đủ hàng, chờ Kho xuất kho.`,
   },
 } as const;
 

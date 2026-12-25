@@ -94,7 +94,7 @@ export const ORDER_PROGRESS_LABELS = {
     openVideo: (fileName: string) => `Mở video ${fileName}`,
     openPhoto: (fileName: string) => `Mở ảnh lớn ${fileName}`,
     mediaNoPermission:
-      "Cần quyền xem Đơn sản xuất để mở ảnh mẫu — tên tệp vẫn hiện để trao đổi với khách.",
+      "Cần quyền xem Đơn sản xuất để mở ảnh mẫu. Tên tệp vẫn hiện để trao đổi với khách.",
   },
   noOwner: "Chưa có Sale phụ trách",
   actions: {

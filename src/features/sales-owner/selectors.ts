@@ -104,7 +104,7 @@ export function leadInterestsLabel(codes: readonly string[] | null | undefined):
  */
 const LEAD_SYSTEM_NOTES: Readonly<Record<string, string>> = {
   "The salesperson's account was locked or disabled: back to the managers' queue":
-    "Tài khoản của Sale được giao đã bị khoá hoặc vô hiệu hoá — khách tiềm năng về lại hàng chờ của quản lý.",
+    "Tài khoản của Sale được giao đã bị khoá hoặc vô hiệu hoá, khách tiềm năng về lại hàng chờ của quản lý.",
 };
 
 /** Người gửi lại form nói gì (chỉ các ô cần để liên hệ; ô trống bỏ qua). */

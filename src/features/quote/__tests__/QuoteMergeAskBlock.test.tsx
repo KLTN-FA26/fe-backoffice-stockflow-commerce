@@ -28,7 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const detailUrl = `/quotes/${QUOTE_ID}`;
 const BASE_ID = "6f3b5c1e-2d4a-4b8f-9c0d-1e2f3a4b5c6d";
-const REASON = "Khách đang xin gộp thêm hàng vào báo giá này — trả lời yêu cầu gộp trước";
+const REASON = "Khách đang xin gộp thêm hàng vào báo giá này. Trả lời yêu cầu gộp trước";
 const ASK = {
   requestId: "f2000000-0000-4000-8000-000000000009",
   requestedAt: "2099-11-12T05:00:00Z",

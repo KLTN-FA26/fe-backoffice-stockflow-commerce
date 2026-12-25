@@ -224,7 +224,7 @@ describe("OrderDetail — lịch sử trạng thái", () => {
     expect(within(items[1] as HTMLElement).getByText("Đã nhận đủ cọc")).toBeInTheDocument();
   });
 
-  it('bước huỷ: lý do BE "CODE: ghi chú" → "Khách yêu cầu — khách đổi ý"; lý do cũ tự do giữ nguyên', async () => {
+  it('bước huỷ: lý do BE "CODE: ghi chú" → "Khách yêu cầu: khách đổi ý"; lý do cũ tự do giữ nguyên', async () => {
     await renderDetail(
       { ...apiOrder, status: "CANCELLED" },
       {
@@ -243,7 +243,7 @@ describe("OrderDetail — lịch sử trạng thái", () => {
     clickOrderDetailTab("Lịch sử");
 
     const history = await screen.findByRole("region", { name: "Lịch sử đơn" });
-    expect(await within(history).findByText("Khách yêu cầu — khách đổi ý")).toBeInTheDocument();
+    expect(await within(history).findByText("Khách yêu cầu: khách đổi ý")).toBeInTheDocument();
     expect(within(history).queryByText(/CUSTOMER_REQUEST/)).not.toBeInTheDocument();
   });
 });

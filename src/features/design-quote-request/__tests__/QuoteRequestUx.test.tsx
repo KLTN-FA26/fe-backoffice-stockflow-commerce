@@ -78,7 +78,7 @@ describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     const waited = await screen.findByText("Đã chờ 3 ngày");
     expect(waited.className).toContain("text-danger");
-    expect(screen.getByRole("button", { name: `Chốt yêu cầu — ${name}` })).toBeEnabled();
+    expect(screen.getByRole("button", { name: `Chốt yêu cầu: ${name}` })).toBeEnabled();
   });
 
   it("the project name links to the request page", async () => {

@@ -177,7 +177,7 @@ export function sendBlockReason(
   // HOP-DONG-API 2026-12-18 §6.4 (409 QUOTE_PRICING_REQUEST_SUPERSEDED): the request was revised — rebase first.
   if (quote.pricingRequest?.status === QUOTE_DEAL_REQUEST_STATUS.SUPERSEDED)
     return QUOTE_DEAL_LABELS.supersededSend;
-  if (unpricedPlateFees(quote) > 0) return "Chưa nhập phí khuôn — sửa báo giá để nhập";
+  if (unpricedPlateFees(quote) > 0) return "Chưa nhập phí khuôn, sửa báo giá để nhập";
   // ADR-0021 (BE `requirePricingReady`, 409 QUOTE_PRICING_NOT_READY): a break or a plate fee with no cost to price it.
   // Lines with no cost and plate fees that cannot be decided are told apart (a retired set not made again is not
   // "a line without a cost").
@@ -187,12 +187,12 @@ export function sendBlockReason(
   // BE `Quote.send`: dòng / phí chưa có thuế suất → 409 QUOTE_TAX_CLASS_MISSING.
   const noTaxLine = quote.lines.find((line) => line.taxRate == null);
   if (noTaxLine)
-    return `Dòng ${noTaxLine.lineNo} (${noTaxLine.sku}): sản phẩm chưa có nhóm thuế — nhờ quản lý sản phẩm khai báo trước khi gửi`;
+    return `Dòng ${noTaxLine.lineNo} (${noTaxLine.sku}): sản phẩm chưa có nhóm thuế, nhờ quản lý sản phẩm khai báo trước khi gửi`;
   // Chỉ phí khuôn (gắn SKU) lấy thuế từ sản phẩm.
   const noTaxFee = quote.fees.find((fee) => fee.kind === "PLATE_FEE" && fee.taxRate == null);
   if (noTaxFee)
     return `Phí khuôn ${noTaxFee.sku ?? ""}: sản phẩm chưa có nhóm thuế`.replace("  ", " ");
-  if (isExpired(quote.validUntil)) return "Hạn hiệu lực đã qua — sửa ngày hết hiệu lực";
+  if (isExpired(quote.validUntil)) return "Hạn hiệu lực đã qua, sửa ngày hết hiệu lực";
   return null;
 }
 

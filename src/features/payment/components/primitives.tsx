@@ -161,7 +161,7 @@ export function CodeLink({
 }
 
 /**
- * Đợt trong bảng: "4 — Đặt cọc"; khoản phí (seq 21–40) không mang số đợt — chỉ tên khoản phí (FE-7). P8: đợt tách mang chip
+ * Đợt trong bảng: "4 · Đặt cọc"; khoản phí (seq 21–40) không mang số đợt — chỉ tên khoản phí (FE-7). P8: đợt tách mang chip
  * "Đợt gốc" / "Phần còn lại của đợt 2" (BR-38) — đợt con hiện số của đợt gốc; đợt đến hạn vì giữ hàng chờ khách có chip
  * riêng (BR-34).
  */
@@ -171,7 +171,7 @@ export function InstallmentLabel({ installment: i }: { installment: Installment 
   const basis = dueBasisLabel(i);
   return (
     <>
-      <span className={MONO}>{displaySeq(i)}</span> — {installmentName(i.name)}
+      <span className={MONO}>{displaySeq(i)}</span> · {installmentName(i.name)}
       {chip && (
         <span title={splitHint(i) ?? undefined} className={SPLIT_CHIP}>
           {chip}

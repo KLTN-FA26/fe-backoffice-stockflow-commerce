@@ -48,7 +48,7 @@ export function AssignmentSettingsDialog({ row, onClose }: { row: BoardRow; onCl
     <FormDialog open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <FormDialogBody
         title="Cài đặt phân công"
-        description={`${row.name}: tạm dừng nhận khách mới và sức chứa khách mới mỗi tháng — dùng để gợi ý người được giao.`}
+        description={`${row.name}: tạm dừng nhận khách mới và sức chứa khách mới mỗi tháng, dùng để gợi ý người được giao.`}
         submitLabel="Lưu"
         canSubmit
         isPending={save.isPending}

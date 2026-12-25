@@ -168,7 +168,7 @@ describe("TH-4 — closure without refund", () => {
     renderReturnScreen(<ReturnDetail id="ret-1" />);
     expect(await screen.findByText(/Đã kết thúc không hoàn tiền/)).toBeInTheDocument();
     expect(screen.getAllByText("Đã xử lý xong").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: "Mở màn hoàn tiền" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mở trang Hoàn tiền" })).toBeNull();
   });
 });
 

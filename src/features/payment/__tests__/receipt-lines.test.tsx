@@ -55,7 +55,7 @@ async function openDialog(items: unknown[], post: () => unknown = () => receiptJ
 describe("Receipt dialog — the installment it was opened from (S07-3)", () => {
   it("shows that installment as plain text with what it owes, not a box to choose from; no trash on a single line", async () => {
     const { dialog } = await openDialog([due]);
-    expect(dialog.getByText("Đợt 2 — Trả trước khi nhận đợt giao 1")).toBeInTheDocument();
+    expect(dialog.getByText("Đợt 2 · Trả trước khi nhận đợt giao 1")).toBeInTheDocument();
     // Order, contract and what is still owed sit under the name (the due day too when there is one).
     expect(
       dialog.getByText(/SO-20261108-000013 · HD-20261108-000013-1 · còn 25\.000\.000/),
@@ -81,7 +81,7 @@ describe("Receipt dialog — the installment it was opened from (S07-3)", () => 
     await user.type(box, "000014");
     // The order is the group heading; the row has the installment and its contract / due day / what is owed.
     expect(await screen.findByText("Đơn SO-20261109-000014")).toBeInTheDocument();
-    const option = screen.getByRole("option", { name: /Đợt 3 — Sau giao/ });
+    const option = screen.getByRole("option", { name: /Đợt 3 · Sau giao/ });
     expect(option).toHaveTextContent("HD-20261109-000014-1");
     expect(option).toHaveTextContent("còn 10.000.000");
     await user.click(option);
@@ -150,7 +150,7 @@ describe("After 'Lập phiếu thu' (S07-5)", () => {
     // formatMoney writes "25.000.000 ₫" with a no-break space.
     await waitFor(() => expect(success).toHaveBeenCalled());
     expect(success.mock.calls[0]?.[0]).toBe("Đã lập phiếu thu");
-    expect(success.mock.calls[0]?.[1]).toMatch(/^25\.000\.000\s₫ — mã sao kê FT26313123456$/);
+    expect(success.mock.calls[0]?.[1]).toMatch(/^25\.000\.000\s₫, mã sao kê FT26313123456$/);
     const link = await screen.findByRole("link", { name: "Mở phiếu thu" });
     expect(link).toHaveAttribute("href", "/admin/payment/receipts/rcp-1");
     expect(screen.getByText(/Đã lập phiếu thu 25\.000\.000\s₫/)).toBeInTheDocument();

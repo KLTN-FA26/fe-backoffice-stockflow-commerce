@@ -83,7 +83,7 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
       { extra: GRANTS.ACCOUNTANT },
     );
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    const input = await screen.findByLabelText(`Giá vốn / cái — ${facts.lines[0]?.sku}`);
+    const input = await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`);
     await userEvent.type(input, "1250");
     const save = screen.getByRole("button", { name: "Lưu giá vốn" });
     await waitFor(() => expect(save).toBeEnabled());
@@ -159,7 +159,7 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
   it("the entry comes right after the frame; batches, warehouses and print facts follow", async () => {
     mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    const input = await screen.findByLabelText(`Giá vốn / cái — ${facts.lines[0]?.sku}`);
+    const input = await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`);
     const batches = screen.getByRole("region", { name: "Theo đợt (2)" });
     for (const later of [batches, screen.getByText("Kho (3)"), screen.getByText("Kho in được (2)")])
       expect(input.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -220,7 +220,7 @@ async function saveCost(queue: () => unknown) {
   );
   renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
   await userEvent.type(
-    await screen.findByLabelText(`Giá vốn / cái — ${facts.lines[0]?.sku}`),
+    await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`),
     "1250",
   );
   expect(screen.queryByText(DONE.costed)).not.toBeInTheDocument();

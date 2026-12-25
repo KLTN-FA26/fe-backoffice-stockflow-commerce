@@ -140,7 +140,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
           </NoticeStripActions>
         }
       >
-        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span> —{" "}
+        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span>,{" "}
         <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>. Bước tiếp
         theo: lập và ký hợp đồng trên đơn.
       </NoticeStrip>
@@ -153,7 +153,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
       </NoticeStrip>
     );
   if (quote.legacy)
-    return <NoticeStrip tone="info">Báo giá cũ — chỉ xem. Cần bán: lập báo giá mới.</NoticeStrip>;
+    return <NoticeStrip tone="info">Báo giá cũ, chỉ xem. Cần bán: lập báo giá mới.</NoticeStrip>;
   return (
     <NoticeStrip
       tone={draftNeedsPriceApproval(quote) ? "warning" : "info"}

@@ -9,12 +9,12 @@ function nameOf(labels: Readonly<Record<string, string>>, key: string): string |
   return Object.hasOwn(labels, key) ? labels[key] : undefined;
 }
 
-/** "production-orders:VIEW_PAGE" → "Đơn sản xuất — mở trang"; resource lạ giữ mã gốc để quản trị tra được. */
+/** "production-orders:VIEW_PAGE" → "Đơn sản xuất: mở trang"; resource lạ giữ mã gốc để quản trị tra được. */
 export function describePermission(code: string): string {
   const [resource = code, action = ""] = code.split(":");
   const subject = nameOf(PERMISSION_RESOURCE_LABELS, resource) ?? resource;
   const verb = nameOf(PERMISSION_ACTION_LABELS, action);
-  return verb ? `${subject} — ${verb}` : subject;
+  return verb ? `${subject}: ${verb}` : subject;
 }
 
 /** Tên nhóm quyền; nhóm BE mới thêm giữ tên BE gửi. */

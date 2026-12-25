@@ -27,7 +27,7 @@ export function TransferResultView({
               <span className="text-ink-primary font-medium">
                 {names?.get(item.customerId) ?? item.customerId}
               </span>
-              {" — "}
+              {": "}
               {skipReasonLabel(item.reason)}
             </li>
           ))}

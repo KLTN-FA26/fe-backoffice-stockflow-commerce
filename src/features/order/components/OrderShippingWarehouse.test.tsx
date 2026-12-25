@@ -443,7 +443,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
         [8, 8],
         [3, 4],
       ]),
-      "Đã chọn kho xuất và giữ 11/12 thùng — phần thiếu sẽ được giữ tiếp khi hàng nhập kho",
+      "Đã chọn kho xuất và giữ 11/12 thùng. Phần thiếu sẽ được giữ tiếp khi hàng nhập kho",
     ],
     [
       "chưa có thùng nào để giữ",
@@ -451,7 +451,7 @@ describe("chọn kho → PUT /orders/{id}/shipping-warehouse, báo kết quả g
         [0, 8],
         [0, 4],
       ]),
-      "Đã chọn kho xuất — chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
+      "Đã chọn kho xuất. Chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
     ],
   ])(
     "%s → body chỉ có warehouseId + Idempotency-Key, toast đúng, đóng hộp thoại",

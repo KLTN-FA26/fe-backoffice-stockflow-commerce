@@ -140,6 +140,6 @@ describe("Opening a return on an order delivered in several shipments (WF-05 TH-
     await pickShipment(dialog, /Lô 2/);
     await userEvent.type(within(dialog).getByLabelText(/SL trả SKU-BAG-02/), "1");
     await userEvent.click(within(dialog).getByRole("button", { name: "Mở yêu cầu" }));
-    expect(await within(dialog).findByText(/chọn lô giao chứa hàng khách trả/)).toBeVisible();
+    expect(await within(dialog).findByText(/Chọn lô giao chứa hàng khách trả/)).toBeVisible();
   });
 });

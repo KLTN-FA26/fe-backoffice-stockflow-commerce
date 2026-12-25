@@ -74,7 +74,7 @@ export const CONTRACT_ESIGN_LABELS = {
   signatures: "Chữ ký",
   valid: "Chữ ký số hợp lệ",
   matches: "Khớp bản đã gửi",
-  scan: "Bản scan — không có chữ ký số",
+  scan: "Bản scan, không có chữ ký số",
   test: "Chứng thư dùng thử",
   chain: "Chưa kiểm chuỗi chứng thư",
   testWarning:
@@ -108,9 +108,8 @@ export const CONTRACT_ESIGN_LABELS = {
   salesOwner: "Sale phụ trách",
   statsLabel: "Thống kê hợp đồng",
   /** `GET /sales-contracts/summary` không nhận bộ lọc nào: thống kê luôn là của mọi khách (§E2, B4). */
-  statsAllCustomers:
-    "Số liệu toàn công ty, mọi khách — không theo lọc “Khách của tôi” của danh sách.",
-  statsUnfiltered: "Số liệu toàn công ty — không theo bộ lọc của danh sách.",
+  statsAllCustomers: "Số của toàn công ty, không theo lọc “Khách của tôi” của danh sách.",
+  statsUnfiltered: "Số của toàn công ty, không theo bộ lọc của danh sách.",
 } as const;
 /** The confirm dialogs name the contract they act on: the page behind is dimmed. */
 export const CONTRACT_ESIGN_DIALOGS = {

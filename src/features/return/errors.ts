@@ -25,7 +25,7 @@ export const RETURN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Số lượng không hợp lệ (số đếm thực tế của thùng đã mở không được vượt số trên nhãn; số hoàn không vượt số đã duyệt và đã về).",
   // WF-05 Q-4 (BE-12): đề xuất 0 đồng phải có lý do cố định
   RETURN_REFUSAL_REASON_REQUIRED:
-    "Mọi dòng đều 0 trong khi vẫn còn hàng hoàn được — chọn lý do không hoàn (khách đọc được lý do này).",
+    "Mọi dòng đều 0 trong khi vẫn còn hàng hoàn được. Chọn lý do không hoàn (khách đọc được lý do này).",
   RETURN_LINE_ALREADY_OPEN: "Có dòng đang nằm trong một yêu cầu trả hàng khác chưa xử lý xong.",
   // BR-RMA-002 (docs 17 BR-08)
   RETURN_CUSTOM_ITEM_NOT_DEFECTIVE:
@@ -85,7 +85,7 @@ export const RETURN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   // ── WF-05 (BE PR #362, #364, #369) ──
   // TH-1: mỗi yêu cầu trả hàng thuộc một lô đã giao
   RETURN_SHIPMENT_REQUIRED:
-    "Đơn được giao thành nhiều lô — chọn lô giao chứa hàng khách trả rồi mở lại yêu cầu.",
+    "Đơn được giao thành nhiều lô. Chọn lô giao chứa hàng khách trả rồi mở lại yêu cầu.",
   RETURN_SHIPMENT_NOT_DELIVERED:
     "Lô đã chọn chưa giao tới khách nên chưa trả được hàng của lô này. Dữ liệu đã được tải lại.",
   // TH-3: đã có kiện hàng về thì không rút được nữa
@@ -93,12 +93,12 @@ export const RETURN_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Đã có thùng hàng của yêu cầu này về kho nên không rút được nữa. Sale bấm “Đã nhận đủ hàng” rồi đề xuất hoàn tiền (hoặc kết thúc không hoàn tiền) theo số đã về.",
   // TH-4: thùng về bị mở chỉ được ghi giảm
   RETURN_CARTON_OPENED:
-    "Thùng này về bị mở (ít hơn số trên nhãn) nên không gỡ cách ly để bán lại được — chỉ ghi giảm.",
+    "Thùng này về bị mở (ít hơn số trên nhãn) nên không gỡ cách ly để bán lại được, chỉ ghi giảm.",
   ORDER_DELIVERY_HAS_RETURN:
     "Lô giao này đã có yêu cầu trả hàng nên không sửa thành giao thất bại được.",
   // Audit r3 RAD-3 (BE r3c, 409): Quản lý kho ghi hàng giữ hộ đã rời kho khi Sale chưa ghi lựa chọn của khách
   RETURN_CUSTODY_CHOICE_REQUIRED:
-    "Sale chưa ghi lựa chọn của khách cho hàng giữ hộ này — kho giữ nguyên hàng, chưa ghi rời kho được.",
+    "Sale chưa ghi lựa chọn của khách cho hàng giữ hộ này nên kho giữ nguyên hàng, chưa ghi rời kho được.",
 };
 
 export function returnErrorMessage(error: unknown): string {
@@ -111,7 +111,7 @@ export function returnErrorMessage(error: unknown): string {
  */
 export function cancelReturnErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.code === "RETURN_RECEIPT_DRAFT_OPEN")
-    return "Kho đang đếm một thùng của yêu cầu này trên phiếu nhập hàng hoàn nháp nên chưa rút được. Chờ kho xác nhận (hàng đã về — không rút nữa) hoặc huỷ phiếu đó rồi rút lại. Dữ liệu đã được tải lại.";
+    return "Kho đang đếm một thùng của yêu cầu này trên phiếu nhập hàng hoàn nháp nên chưa rút được. Chờ kho xác nhận (hàng đã về thì không rút nữa) hoặc huỷ phiếu đó rồi rút lại. Dữ liệu đã được tải lại.";
   return returnErrorMessage(error);
 }
 
@@ -121,9 +121,9 @@ export function custodyChoiceErrorMessage(error: unknown): string {
     if (error.code === "RETURN_INVALID_TRANSITION")
       return "Yêu cầu này không có thùng nào đang giữ hộ để ghi lựa chọn (chưa kết thúc, hoặc khoản hoàn tiền đã lấy lại mọi thùng). Dữ liệu đã được tải lại.";
     if (error.code === "INVALID_STOCK_PACKAGE_TRANSITION")
-      return "Kho đã thực hiện lựa chọn trước của khách cho thùng này — không đổi được nữa. Dữ liệu đã được tải lại.";
+      return "Kho đã thực hiện lựa chọn trước của khách cho thùng này nên không đổi được nữa. Dữ liệu đã được tải lại.";
     if (error.code === "STOCK_PACKAGE_DECISION_PENDING")
-      return "Sale chưa ghi lựa chọn của khách cho thùng này — kho giữ nguyên, chưa thực hiện được.";
+      return "Sale chưa ghi lựa chọn của khách cho thùng này nên kho giữ nguyên, chưa thực hiện được.";
     if (error.code === "STOCK_PACKAGE_NOT_FOUND")
       return "Thùng này không còn trong danh sách giữ hộ khách. Dữ liệu đã được tải lại.";
     if (error.code === "VALIDATION_FAILED")
@@ -145,7 +145,7 @@ export function custodyNoteErrorMessage(
     if (error.code === "RETURN_INVALID_TRANSITION" && action === "end")
       return "Chưa kết thúc được: hàng này chưa về kho trên yêu cầu bổ sung đã chọn (kho chưa xác nhận nhận hàng trên phiếu nhập hàng hoàn của yêu cầu đó). Chờ kho nhận hàng rồi ghi lại, hoặc để Sale chọn lại cách xử lý. Nếu hàng đã được ghi rời kho rồi thì không ghi lại được. Dữ liệu đã được tải lại.";
     if (error.code === "RETURN_INVALID_TRANSITION")
-      return "Hàng này đã được ghi rời kho, hoặc yêu cầu trả hàng bổ sung không còn nhận hàng (đã bị từ chối / rút / hết hạn, hoặc đã xong) — Sale ghi lại lựa chọn của khách. Dữ liệu đã được tải lại.";
+      return "Hàng này đã được ghi rời kho, hoặc yêu cầu trả hàng bổ sung không còn nhận hàng (đã bị từ chối / rút / hết hạn, hoặc đã xong). Sale ghi lại lựa chọn của khách. Dữ liệu đã được tải lại.";
     if (error.code === "NOT_FOUND")
       return "Không tìm thấy biên nhận giữ hộ này trên yêu cầu. Dữ liệu đã được tải lại.";
     if (error.code === "VALIDATION_FAILED")

@@ -54,7 +54,7 @@ export const FILTER_LABELS = {
   placedAt: "Ngày đặt",
   from: "Từ ngày",
   to: "Đến ngày",
-  invalidRange: "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu — chưa áp dụng lọc ngày.",
+  invalidRange: "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu, chưa áp dụng lọc ngày.",
 } as const;
 
 /** Tiêu đề cột — dùng chung cho bảng, popover ẩn/hiện cột và thanh Cấu hình. */

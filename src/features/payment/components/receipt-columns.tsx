@@ -153,7 +153,7 @@ function ReceiptInstallmentsCell({ receipt }: { receipt: PaymentReceipt }) {
   if (!first) return <span className={CELL.empty}>—</span>;
   const title = named
     .map((line) =>
-      [lineLabel(line), line.name && installmentName(line.name)].filter(Boolean).join(" — "),
+      [lineLabel(line), line.name && installmentName(line.name)].filter(Boolean).join(" · "),
     )
     .join("\n");
   const orders = [...new Map(named.map((line) => [line.orderNumber, line.orderId] as const))];

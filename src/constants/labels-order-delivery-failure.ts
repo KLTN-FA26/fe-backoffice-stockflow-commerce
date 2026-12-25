@@ -143,8 +143,8 @@ export const DELIVERY_FAILURE_LABELS = {
     decisionNote: "Ghi chú quyết định",
     failureNote: "Ghi chú của bên vận chuyển / kho",
     failedTripFee: "Phí giao lại đã thu",
-    carrierClaim: "Không thu khách — đòi bên vận chuyển",
-    readyForRelease: "Đã giữ đủ hàng — chờ Quản lý kho ra lệnh xuất kho để giao lại",
+    carrierClaim: "Không thu khách, đòi bên vận chuyển",
+    readyForRelease: "Đã giữ đủ hàng, chờ Quản lý kho ra lệnh xuất kho để giao lại",
     units: (units: number, held: number) => `${units} sp về kho · đã giữ lại ${held}`,
     cartons: (count: number) => `${count} thùng`,
   },
@@ -194,7 +194,7 @@ export const DELIVERY_FAILURE_ERROR_MESSAGES = {
   ORDER_DELIVERY_NOT_CORRECTABLE:
     "Không sửa được kết quả giao này nữa: đơn đã hoàn tất, hoặc lần giao đã ghi công nợ cho khách.",
   ORDER_DELIVERY_HAS_RETURN:
-    "Lô này đang có yêu cầu trả hàng (đang mở hoặc đã xử lý) — không sửa thành giao thất bại được.",
+    "Lô này đang có yêu cầu trả hàng (đang mở hoặc đã xử lý) nên không sửa thành giao thất bại được.",
   SHIPMENT_STATE_CONFLICT:
     "Lô giao không ở trạng thái cho phép thao tác này (chỉ sửa lô đã giao / giao thất bại). Dữ liệu đã được tải lại.",
   // WF-05 Q-12 (BE-17): đóng phần thất lạc

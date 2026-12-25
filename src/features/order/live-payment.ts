@@ -61,7 +61,7 @@ export function useLiveOrderPayment(routeId: string, order: Order | undefined) {
     if (status === "Confirmed") {
       toast.success(
         `Đơn ${order?.orderNumber ?? ""} đã được xác nhận`,
-        "Đã nhận đủ tiền đợt khi ký — có thể chọn kho xuất.",
+        "Đã nhận đủ tiền đợt khi ký, có thể chọn kho xuất.",
       );
     }
   }, [order?.status, order?.orderNumber, queryClient]);

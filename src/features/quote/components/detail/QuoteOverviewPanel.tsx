@@ -63,7 +63,7 @@ function overviewFacts(quote: Quote): [string, ReactNode][] {
       "Hiệu lực đến",
       <span key="valid" className={expired ? "text-danger" : undefined}>
         {formatDate(quote.validUntil)}
-        {expired ? " — Hết hiệu lực" : ""}
+        {expired ? " · Hết hiệu lực" : ""}
       </span>,
     ],
     [

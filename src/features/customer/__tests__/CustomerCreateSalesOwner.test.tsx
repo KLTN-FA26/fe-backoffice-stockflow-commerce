@@ -158,7 +158,7 @@ describe("Tạo khách — cảnh báo khách trùng (BR-S14, tình huống 16)"
     expect(panel.getByText(/Trùng email, tên · do Trần Văn Sales phụ trách/)).toBeInTheDocument();
     // Review P4: cùng MST gốc không phải "trùng" — một đơn vị khác của cùng công ty
     expect(
-      panel.getByText(/— Cùng công ty \(MST gốc\) · do Lê Thị Bán phụ trách/),
+      panel.getByText(/· Cùng công ty \(MST gốc\) · do Lê Thị Bán phụ trách/),
     ).toBeInTheDocument();
     // Debounce: sau khi gõ xong, một lần hỏi mang đủ các ô đã nhập.
     await waitFor(() => {
@@ -229,7 +229,7 @@ describe("Tạo khách — người phụ trách và khách tiềm năng (BR-S02
     expect(screen.getByLabelText(/Mã số thuế/)).toHaveValue("0312345678");
     expect(
       screen.getByText(
-        "Tạo từ khách tiềm năng — người phụ trách là Sale được giao khách tiềm năng đó.",
+        "Tạo từ khách tiềm năng, người phụ trách là Sale được giao khách tiềm năng đó.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /Người phụ trách/ })).toBeNull();

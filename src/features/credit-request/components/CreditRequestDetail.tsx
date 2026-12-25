@@ -55,7 +55,11 @@ function CreditRequestDetailContent({ id }: { id: string }) {
   return (
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
-        name={`${CREDIT_REQUEST_LABELS.pageTitle} — ${request.customerName ?? DASH}`}
+        name={
+          request.customerName
+            ? `${CREDIT_REQUEST_LABELS.pageTitle}: ${request.customerName}`
+            : CREDIT_REQUEST_LABELS.pageTitle
+        }
         status={<CreditRequestStatusDot status={request.status} />}
         meta={<span>{CREDIT_REQUEST_LABELS.source[request.source] ?? request.source}</span>}
         actions={<CreditRequestActions request={request} actions={actions} />}

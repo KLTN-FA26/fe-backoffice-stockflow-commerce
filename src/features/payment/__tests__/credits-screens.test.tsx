@@ -84,7 +84,7 @@ describe("OrderPayablesSection — phần hoàn của đơn (BR-39, TT-11)", () 
     for (const label of ["Phải hoàn", "Đã hoàn", "Đã chuyển thành khoản trừ", "Còn phải hoàn"])
       expect(within(section).getByText(label)).toBeInTheDocument();
     expect(within(section).getByText("Bớt phần giao thiếu")).toBeInTheDocument();
-    expect(within(section).getByText(/Chưa chọn — coi như hoàn/)).toBeInTheDocument();
+    expect(within(section).getByText(/Chưa chọn, coi như hoàn/)).toBeInTheDocument();
 
     await userEvent.click(within(section).getByRole("button", { name: /Ghi lựa chọn của khách/ }));
     await userEvent.click(await screen.findByRole("radio", { name: "Giữ làm khoản trừ" }));
