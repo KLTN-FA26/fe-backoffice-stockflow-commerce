@@ -30,7 +30,6 @@ describe("credit and release queues final round", () => {
     mockOrderApiGet([], {});
     renderOrderScreen(
       <ContractCreditDecision
-        canDecide
         row={{
           ...row,
           openSupplement: { quoteId: "q", quoteNumber: "QT-BS1", visibleToCustomer: false },
@@ -42,8 +41,8 @@ describe("credit and release queues final round", () => {
       "href",
       "/admin/quotes/q",
     );
-    await userEvent.click(screen.getByRole("button", { name: /Thao tác/ }));
     expect(screen.getByRole("button", { name: /^Duyệt/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: /Thao tác/ }));
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeEnabled();
   });
 
@@ -56,13 +55,12 @@ describe("credit and release queues final round", () => {
         sourceQuoteNumber: "QT-1",
       }),
     });
-    renderOrderScreen(<ContractCreditDecision canDecide row={row} />);
+    renderOrderScreen(<ContractCreditDecision row={row} />);
     expect(await screen.findByText(F.mergePending("QT-1"))).toBeVisible();
     expect(screen.getByRole("link", { name: F.mergeAsks })).toHaveAttribute(
       "href",
       "/admin/quotes/base#merge-asks",
     );
-    await userEvent.click(screen.getByRole("button", { name: /Thao tác/ }));
     await waitFor(() => expect(screen.getByRole("button", { name: /^Duyệt/ })).toBeDisabled());
   });
 

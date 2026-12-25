@@ -54,11 +54,19 @@ function renderQueue(permissions: readonly PermissionCode[], items: unknown[] = 
   renderOrderScreen(<CreditHoldList />, "?tab=contracts");
 }
 
+const APPROVE = `Duyệt hợp đồng ${review.contractNumber}`;
+const MENU = `Thao tác với ${review.contractNumber}`;
+
+/** "Duyệt" is on the row, as in the queue of orders (bo-21); "Từ chối" stays behind "⋯". */
 async function openDecision(action: "Duyệt" | "Từ chối") {
-  await userEvent.click(
-    await screen.findByRole("button", { name: `Thao tác — ${review.contractNumber}` }),
-  );
-  await userEvent.click(await screen.findByRole("button", { name: action }));
+  if (action === "Duyệt") {
+    const button = await screen.findByRole("button", { name: APPROVE });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+  } else {
+    await userEvent.click(await screen.findByRole("button", { name: MENU }));
+    await userEvent.click(await screen.findByRole("button", { name: action }));
+  }
   return screen.findByRole("dialog");
 }
 
@@ -107,7 +115,9 @@ describe("Hợp đồng chờ duyệt tín dụng trước khi gửi (15 BR-11, 
       const dialog = await openDecision("Duyệt");
       await userEvent.type(within(dialog).getByRole("textbox"), "ok");
       await userEvent.click(within(dialog).getByRole("button", { name: "Duyệt và gửi" }));
-      expect(await within(dialog).findByText(/vẫn chờ duyệt — hãy Từ chối/)).toBeInTheDocument();
+      expect(
+        await within(dialog).findByText(/vẫn chờ duyệt. Từ chối kèm lý do/),
+      ).toBeInTheDocument();
     },
     TIMEOUT,
   );
@@ -130,13 +140,28 @@ describe("Hợp đồng chờ duyệt tín dụng trước khi gửi (15 BR-11, 
     TIMEOUT,
   );
 
-  it("Sale (chỉ READ) thấy hàng chờ nhưng không có menu thao tác; mã đơn là link", async () => {
+  it("Sale (chỉ READ) thấy hàng chờ nhưng không có cột thao tác; mã đơn là link", async () => {
     renderQueue(ORDER_PERMISSION_SETS.salesStaff);
     expect(await screen.findByText(review.contractNumber)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: `Thao tác — ${review.contractNumber}` }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: MENU })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: APPROVE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: review.orderNumber })).toBeInTheDocument();
+  });
+
+  it("đơn còn báo giá bổ sung chờ khách: 'Duyệt' khoá, lý do đọc được ngay trên dòng, vẫn từ chối được", async () => {
+    renderQueue(ORDER_PERMISSION_SETS.accountant, [
+      {
+        ...review,
+        openSupplement: { quoteId: "q-9", quoteNumber: "QT-2026-0009", visibleToCustomer: true },
+      },
+    ]);
+    const row = (await screen.findByText(review.contractNumber)).closest("tr") as HTMLElement;
+    expect(within(row).getByText(/báo giá bổ sung QT-2026-0009/)).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Mở QT-2026-0009" })).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: APPROVE })).toBeDisabled();
+    await userEvent.click(within(row).getByRole("button", { name: MENU }));
+    expect(await screen.findByRole("button", { name: "Từ chối" })).toBeEnabled();
   });
 
   it("Hàng chờ rỗng → thông báo trong bảng", async () => {

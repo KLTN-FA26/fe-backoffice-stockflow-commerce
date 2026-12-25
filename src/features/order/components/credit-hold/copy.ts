@@ -10,7 +10,10 @@ export const CREDIT_HOLD_COPY = {
     contracts: "Hợp đồng chờ duyệt trước khi gửi",
   } satisfies Record<CreditReviewTab, string>,
   approve: "Duyệt",
-  approveLabel: (orderNumber: string) => `Duyệt công nợ — ${orderNumber}`,
+  approveLabel: (orderNumber: string) => `Duyệt công nợ của đơn ${orderNumber}`,
+  approveContractLabel: (contractNumber: string) => `Duyệt hợp đồng ${contractNumber}`,
+  /** Name of the row's "⋯": what is decided on it, an order or a contract. */
+  rowActions: (code: string) => `Thao tác với ${code}`,
   overLimit: "Vượt hạn mức",
   overdue: "Khách có công nợ quá hạn",
   overdueDays: (days: number) => `quá hạn ${days} ngày`,

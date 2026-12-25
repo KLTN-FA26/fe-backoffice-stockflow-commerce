@@ -48,10 +48,12 @@ async function clickCreditAction(
   orderNumber: string = apiOrder.orderNumber,
 ) {
   if (action === "Duyệt công nợ") {
-    await user.click(await screen.findByRole("button", { name: `Duyệt công nợ — ${orderNumber}` }));
+    await user.click(
+      await screen.findByRole("button", { name: `Duyệt công nợ của đơn ${orderNumber}` }),
+    );
     return;
   }
-  await user.click(await screen.findByRole("button", { name: `Thao tác — ${orderNumber}` }));
+  await user.click(await screen.findByRole("button", { name: `Thao tác với ${orderNumber}` }));
   await user.click(await screen.findByRole("button", { name: action }));
 }
 
@@ -133,10 +135,10 @@ describe("Credit hold — danh sách (SCRUM-427)", () => {
     const row = (await screen.findByText(apiOrder.orderNumber)).closest("tr") as HTMLElement;
     // bo-21: việc chính của hàng chờ là một nút trên dòng, không phải bấm "⋯" rồi mới thấy
     expect(
-      within(row).getByRole("button", { name: `Duyệt công nợ — ${apiOrder.orderNumber}` }),
+      within(row).getByRole("button", { name: `Duyệt công nợ của đơn ${apiOrder.orderNumber}` }),
     ).toBeEnabled();
     await user.click(
-      await screen.findByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }),
+      await screen.findByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }),
     );
     const menu = await screen.findByRole("dialog");
     expect(within(menu).queryByRole("button", { name: "Duyệt công nợ" })).not.toBeInTheDocument();
@@ -188,8 +190,10 @@ describe("Credit hold — danh sách (SCRUM-427)", () => {
       ADMIN_ROUTES.orders.detail(apiOrder.orderId),
     );
     // không quyền duyệt / từ chối → dòng không có menu "⋯" nào
-    expect(screen.queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Duyệt công nợ/ })).not.toBeInTheDocument();
+    // Cột trống cũng không: chỉ người duyệt được mới có cột "Thao tác"
+    expect(screen.queryByRole("columnheader", { name: "Thao tác" })).not.toBeInTheDocument();
     // F. trang danh sách kiểu Vercel: không tiêu đề / nút "← Đơn hàng" — breadcrumb và sidebar dẫn về đơn (BO-UX-2)
     expect(screen.queryByRole("link", { name: /Đơn hàng/ })).not.toBeInTheDocument();
     expect(

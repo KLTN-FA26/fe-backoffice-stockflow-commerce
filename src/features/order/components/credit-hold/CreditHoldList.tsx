@@ -90,6 +90,7 @@ function CreditHoldListContent() {
   const canRead = can(CREDIT_HOLD_PERMISSIONS.read);
   // ACCOUNTANT xem hàng đợi nhưng không có sales-orders:VIEW_PAGE → không dẫn tới trang đơn bị chặn
   const canOpenOrders = can(ORDER_PERMISSIONS.viewPage);
+  const canDecide = can(CREDIT_HOLD_PERMISSIONS.approve);
   // Trang trên URL (nuqs); số dòng/trang là sở thích cá nhân → localStorage (state-persistence)
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [tab, setTab] = useQueryState(
@@ -129,8 +130,11 @@ function CreditHoldListContent() {
     CREDIT_HOLD_COLUMNS,
     { defaults: CREDIT_HOLD_DEFAULT_COLUMNS, locked: CREDIT_HOLD_LOCKED_COLUMNS },
   );
-  const visibleColumns = columns.filter((column) =>
-    columnState.visible.some((key) => key === column.key),
+  // Nothing to press for who only follows the queue: no empty "Thao tác" column
+  const visibleColumns = columns.filter(
+    (column) =>
+      columnState.visible.some((key) => key === column.key) &&
+      (canDecide || column.key !== "actions"),
   );
 
   return (
@@ -213,11 +217,7 @@ function CreditHoldListContent() {
       ) : (
         // 15 BR-11 (BE PR #486): cùng quyền READ / APPROVE với đơn treo — không có quyền mới
         <PageTabPanel idPrefix="credit-reviews" value="contracts">
-          <ContractCreditReviewQueue
-            bare
-            canOpenOrders={canOpenOrders}
-            canDecide={can(CREDIT_HOLD_PERMISSIONS.approve)}
-          />
+          <ContractCreditReviewQueue bare canOpenOrders={canOpenOrders} canDecide={canDecide} />
         </PageTabPanel>
       )}
     </div>

@@ -110,11 +110,17 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       header: "Gửi duyệt lúc",
       cell: (row) => <span className={CELL.date}>{formatDateTime(row.submittedAt)}</span>,
     },
-    {
-      key: "actions",
-      header: "Thao tác",
-      cell: (row) => <ContractCreditDecision row={row} canDecide={canDecide} />,
-    },
+    // Nothing to press for who only follows the queue: no column of dashes
+    ...(canDecide
+      ? [
+          {
+            key: "actions",
+            header: "Thao tác",
+            align: "right" as const,
+            cell: (row: ContractCreditReview) => <ContractCreditDecision row={row} />,
+          },
+        ]
+      : []),
   ];
 }
 
