@@ -274,7 +274,7 @@ describe("Màn duyệt kỹ thuật — thông tin in", () => {
     expect(within(dialog).getByLabelText("Số màu")).toHaveAttribute("placeholder", "3");
     expect(
       within(dialog).getByText(
-        "Trống = 3 (hệ thống đo từ ảnh). Không nhỏ hơn 1 (số màu khách chọn).",
+        "Trống = 3 (hệ thống đo từ ảnh). Không nhỏ hơn 1 (số màu của thiết kế).",
       ),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Duyệt" }));
