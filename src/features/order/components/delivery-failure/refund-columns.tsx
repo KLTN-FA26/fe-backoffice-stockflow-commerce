@@ -20,7 +20,7 @@ export const REDELIVERY_REFUND_COLUMNS: ColumnDef<DeliveryFailureCase>[] = [
     header: C.order,
     cell: (row) => (
       <Link
-        href={ADMIN_ROUTES.orders.detail(row.orderId)}
+        href={ADMIN_ROUTES.orders.payment(row.orderId)}
         className={`${CELL.code} hover:underline`}
       >
         {row.orderNumber}

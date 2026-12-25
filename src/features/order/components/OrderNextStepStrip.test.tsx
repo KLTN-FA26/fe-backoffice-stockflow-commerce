@@ -2,7 +2,7 @@
  * L2 + L3: dải "Việc tiếp theo" trên đầu trang đơn — Quản lý kho thấy "Xuất kho đợt 1" khoá khi đợt mới giữ 0/20 thùng,
  * bật khi giữ đủ 20/20; Sale thấy nút "Chọn kho xuất"; Điều phối có lối "Lập đơn sản xuất".
  */
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -108,6 +108,48 @@ describe("OrderNextStepStrip", () => {
     expect(screen.getByRole("link", { name: "Lập đơn sản xuất" })).toHaveAttribute(
       "href",
       `/admin/production-orders?tab=batches&drawOrder=${apiOrder.orderId}&drawBatch=1`,
+    );
+  });
+
+  it("việc chờ quyết ở các tab dưới: mỗi việc một dòng dẫn xuống đúng khối, yêu cầu huỷ đứng trước bước chính", () => {
+    const order = confirmed({ ...batch, releasable: true, reason: null, heldCartons: 20 });
+    renderWithProviders(
+      <OrderNextStepStrip
+        order={order}
+        can={as([])}
+        canRelease={false}
+        waiting={{ cancellationRequests: 1, deliveryFailures: 2, shortfalls: 1, retry: null }}
+      />,
+    );
+    const strip = screen.getByRole("region", { name: "Việc tiếp theo" });
+    const rows = within(strip)
+      .getAllByText(/^(Sale|Kho):$/)
+      .map((actor) => actor.closest("p")?.textContent);
+    expect(rows).toEqual([
+      expect.stringContaining("Sale: Trả lời yêu cầu huỷ của khách"),
+      expect.stringContaining("Kho: Đợt 1 đủ hàng"),
+      expect.stringContaining("Sale: Quyết định 2 ca giao thất bại"),
+      expect.stringContaining("Sale: Xử lý thẻ giao thiếu"),
+    ]);
+    expect(
+      within(strip)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["#cancellation-request", "#delivery-failures", "#shortfall-cards"]);
+  });
+
+  it("đơn đã xuất kho mà còn ca chờ quyết → dải chỉ có việc đó", () => {
+    const order = toOrder({ ...apiOrder, status: "DELIVERY_FAILED" } as OrderDto);
+    renderWithProviders(
+      <OrderNextStepStrip
+        order={order}
+        can={as([])}
+        canRelease={false}
+        waiting={{ cancellationRequests: 0, deliveryFailures: 1, shortfalls: 0, retry: null }}
+      />,
+    );
+    expect(screen.getByRole("region", { name: "Việc tiếp theo" })).toHaveTextContent(
+      "Quyết định ca giao thất bại",
     );
   });
 

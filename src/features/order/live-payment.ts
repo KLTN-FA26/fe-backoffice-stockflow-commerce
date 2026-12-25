@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import { toast } from "@/components/shared/Toast";
 
 import { orderKeys } from "./queries";
@@ -34,6 +35,10 @@ export function useLiveOrderPayment(routeId: string, order: Order | undefined) {
       if (document.visibilityState !== "visible") return;
       void queryClient.invalidateQueries({ queryKey: orderKeys.detail(routeId) });
       void queryClient.invalidateQueries({ queryKey: orderKeys.installmentsSummary(orderId) });
+      // Bảng "Đợt thanh toán" của trang đơn thuộc feature thanh toán, có query riêng của nó.
+      void queryClient.invalidateQueries({
+        queryKey: [...QUERY_ROOTS.paymentInstallments, "order", orderId],
+      });
     };
     const timer = window.setInterval(refresh, LIVE_PAYMENT_POLL_MS);
     document.addEventListener("visibilitychange", refresh);

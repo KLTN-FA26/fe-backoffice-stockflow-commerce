@@ -211,13 +211,12 @@ describe("After 'Lập phiếu thu' from a load's handover block (S07-5)", () =>
     expect(screen.queryByRole("link", { name: /Quay lại chuyến/ })).toBeNull();
   });
 
-  it("the order page keeps only what the accountant needs per row (Còn phải thu), so no column is hidden under the actions", async () => {
+  it("an order of one installment has no sum row: it would repeat the row above it", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: { "/installments/orders/ord-13": () => orderView },
     });
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
-    await screen.findByText("Tình hình thanh toán của đơn");
-    const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
-    expect(headers).toEqual(["Đợt", "Trạng thái", "Hạn trả", "Còn phải thu", "Thao tác"]);
+    await screen.findByRole("table", { name: "Đợt thanh toán" });
+    expect(screen.queryByRole("row", { name: /^Cộng/ })).toBeNull();
   });
 });

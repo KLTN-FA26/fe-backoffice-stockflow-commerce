@@ -47,7 +47,7 @@ function RefundProfile({ refund }: { refund: OrderRefund }) {
   const facts: [string, ReactNode][] = [
     [
       PAYMENT_LABELS.columns.order,
-      <CodeLink key="order" fact href={ADMIN_ROUTES.orders.detail(refund.orderId)}>
+      <CodeLink key="order" fact href={ADMIN_ROUTES.orders.payment(refund.orderId)}>
         {refund.orderNumber}
       </CodeLink>,
     ],

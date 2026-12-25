@@ -102,6 +102,28 @@ describe("notification bell", () => {
     expect(push).toHaveBeenCalledWith(NOTICE_LINK);
   });
 
+  it("on the page the notice is about, goes to its section instead of asking the router for the same page", async () => {
+    const orderPage = "/admin/orders/5b1f0f0e-6f1c-4d7e-9a53-0d3c2a1b4e5f";
+    window.history.replaceState(null, "", orderPage);
+    const heard = vi.fn();
+    window.addEventListener("hashchange", heard);
+    vi.spyOn(api, "get").mockResolvedValue({
+      data: {
+        ...page,
+        items: [{ ...notice, link: orderPage, sourceType: "INSTALLMENT", category: "INSTALLMENT" }],
+      },
+    });
+    vi.spyOn(api, "post").mockResolvedValue({ status: 204 });
+    mount();
+    const user = await openBell();
+    await user.click(await screen.findByRole("button", { name: /Hoá đơn HD-0001/ }));
+    expect(push).not.toHaveBeenCalled();
+    expect(heard).toHaveBeenCalledOnce();
+    expect(window.location.hash).toBe("#payment");
+    window.removeEventListener("hashchange", heard);
+    window.history.replaceState(null, "", "/");
+  });
+
   it("marks an item whose link is unsafe as read but never navigates", async () => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: { ...page, items: [{ ...notice, link: "/\t/evil.test" }] },

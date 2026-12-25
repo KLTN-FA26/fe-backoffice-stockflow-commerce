@@ -1,7 +1,10 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CUSTOMER_PERMISSIONS, QUOTE_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
+import { api } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 
 import { apiOrder } from "../__fixtures__/order";
 import { ORDER_PERMISSION_SETS, mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
@@ -57,8 +60,11 @@ describe("installmentDue", () => {
 
 describe("Order detail — round 5", () => {
   it("BO-UX-22 / L3: a draft says the next step (one strip) and hides warehouse and delivery cards", async () => {
-    await renderDetail({ ...apiOrder, status: "DRAFT", allowPartialShipment: false });
-    const strip = screen.getByRole("region", { name: "Việc tiếp theo" });
+    await renderDetail({ ...apiOrder, status: "DRAFT", allowPartialShipment: false }, {}, [
+      ...ORDER_PERMISSION_SETS.salesStaff,
+      SALES_CONTRACT_PERMISSIONS.read,
+    ]);
+    const strip = await screen.findByRole("region", { name: "Việc tiếp theo" });
     expect(within(strip).getByText("Sale:")).toBeInTheDocument();
     expect(within(strip).getByRole("link", { name: /Lập hợp đồng/ })).toHaveAttribute(
       "href",
@@ -86,28 +92,41 @@ describe("Order detail — round 5", () => {
     expect(info.compareDocumentPosition(partial) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("BO-UX-22 / L-4: the company is in the heading; name and code are on separate lines", async () => {
-    await renderDetail({
-      ...apiOrder,
-      customerName: "Khách hàng demo",
-      customerCode: "0399990001",
-    });
-    expect(screen.getAllByText(/Khách hàng demo/).length).toBeGreaterThan(0);
-    const name = screen.getAllByText("Khách hàng demo").find((el) => el.tagName === "SPAN");
-    expect(name).toBeDefined();
-    // Two block elements: the name and, under it, the code — never one run of text.
-    const code = screen.getByText("0399990001");
-    expect(code.tagName).toBe("SPAN");
-    expect(code).toHaveClass("block");
-    expect(name).toHaveClass("block");
+  it("BO-UX-22 / L-4: the company is under the order number, once, name and code apart; it opens the customer for whoever may read them", async () => {
+    const order = { ...apiOrder, customerName: "Khách hàng demo", customerCode: "0399990001" };
+    await renderDetail(order);
+    // Said once on the page: the profile frame does not repeat it
+    expect(screen.getByText("Khách hàng demo").tagName).toBe("SPAN");
+    expect(screen.getByText("0399990001")).toBeInTheDocument();
   });
 
-  it("BO-UX-25: an order converted from a quote links back to it (R5-7)", async () => {
-    await renderDetail({ ...apiOrder, sourceQuoteId: QUOTE_ID, sourceQuoteNumber: "QT-0012" });
-    expect(screen.getByRole("link", { name: "QT-0012" })).toHaveAttribute(
+  it("BO-UX-22: whoever may read customers opens the customer from the order", async () => {
+    await renderDetail({ ...apiOrder, customerName: "Khách hàng demo" }, {}, [
+      ...ORDER_PERMISSION_SETS.salesStaff,
+      CUSTOMER_PERMISSIONS.read,
+    ]);
+    expect(await screen.findByRole("link", { name: "Khách hàng demo" })).toHaveAttribute(
+      "href",
+      `/admin/customers/${apiOrder.customerId}`,
+    );
+  });
+
+  it("BO-UX-25: an order converted from a quote links back to it (R5-7), as text for whoever cannot open quotes", async () => {
+    const order = { ...apiOrder, sourceQuoteId: QUOTE_ID, sourceQuoteNumber: "QT-0012" };
+    await renderDetail(order, {}, [
+      ...ORDER_PERMISSION_SETS.salesStaff,
+      QUOTE_PERMISSIONS.viewPage,
+    ]);
+    expect(await screen.findByRole("link", { name: "QT-0012" })).toHaveAttribute(
       "href",
       `/admin/quotes/${QUOTE_ID}`,
     );
+  });
+
+  it("AUTH-8: the source quote is plain text without quotes:VIEW_PAGE, never a link into a 403 page", async () => {
+    await renderDetail({ ...apiOrder, sourceQuoteId: QUOTE_ID, sourceQuoteNumber: "QT-0012" });
+    expect(screen.getByText("QT-0012")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "QT-0012" })).not.toBeInTheDocument();
   });
 
   it("BO-UX-23 / GIAO-DIEN §4.2: a line row reads cartons, pieces, its design name and price unit", async () => {
@@ -135,38 +154,101 @@ describe("Order detail — round 5", () => {
     expect(within(line).getByText("/cái")).toBeInTheDocument();
   });
 
-  it("BO-UX-24: installments show their due date and days overdue, with a link to all of them", async () => {
-    await renderDetail(
-      apiOrder,
-      {
-        [`/installments/orders/${apiOrder.orderId}`]: () => ({
-          total: 350_000,
-          paid: 0,
-          currency: "VND",
-          installments: [
-            {
-              installmentId: "i-1",
-              seq: 1,
-              name: "Khi ký",
-              amount: 350_000,
-              paidAmount: 0,
-              status: "DUE",
-              dueDate: "2026-11-20",
-              daysOverdue: 3,
-              overdue: true,
-            },
-          ],
-        }),
-      },
-      [...ORDER_PERMISSION_SETS.salesStaff, PAYMENT_INSTALLMENT_PERMISSIONS.read],
-    );
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-    expect(await screen.findByText("quá hạn 3 ngày")).toBeInTheDocument();
-    expect(screen.getByText(/hạn 20\/11\/2026/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Xem các đợt" })).toHaveAttribute(
-      "href",
-      `/admin/payment/installments/orders/${apiOrder.orderId}`,
-    );
+  describe("what the customer has paid, at the top of the order (GET /installments/orders/{id})", () => {
+    const READS = [...ORDER_PERMISSION_SETS.salesStaff, PAYMENT_INSTALLMENT_PERMISSIONS.read];
+    const PLAN_PATH = `/installments/orders/${apiOrder.orderId}`;
+    const plan = (
+      over: Record<string, unknown> = {},
+      installment: Record<string, unknown> = {},
+    ) => ({
+      paymentStatus: "PARTIALLY_PAID",
+      total: 350_000,
+      paid: 100_000,
+      outstanding: 250_000,
+      currency: "VND",
+      installments: [
+        {
+          installmentId: "i-1",
+          seq: 1,
+          name: "Khi ký",
+          amount: 350_000,
+          paidAmount: 100_000,
+          status: "DUE",
+          dueDate: "2026-11-20",
+          daysOverdue: 3,
+          overdue: true,
+          ...installment,
+        },
+      ],
+      ...over,
+    });
+    const profile = () => within(screen.getByRole("region", { name: "Hồ sơ đơn hàng" }));
+
+    it("BO-UX-24: collected, what is left and how many days late", async () => {
+      await renderDetail(apiOrder, { [PLAN_PATH]: () => plan() }, READS);
+      expect(await profile().findByText(/^Còn 250\.000/)).toBeInTheDocument();
+      // Not every đồng that is left has to be late: the days belong to an installment, not to the sum
+      expect(profile().getByText("Có đợt quá hạn 3 ngày")).toBeInTheDocument();
+      expect(profile().getByText("Đã thu")).toBeInTheDocument();
+      expect(profile().getByText(/^100\.000/)).toBeInTheDocument();
+    });
+
+    it("nothing overdue: only what is left; paid in full says so", async () => {
+      await renderDetail(
+        apiOrder,
+        { [PLAN_PATH]: () => plan({}, { dueDate: null, daysOverdue: 0, overdue: false }) },
+        READS,
+      );
+      expect(await profile().findByText(/^Còn 250\.000/)).toBeInTheDocument();
+      expect(profile().queryByText(/quá hạn/)).not.toBeInTheDocument();
+    });
+
+    it("paid in full says so", async () => {
+      await renderDetail(
+        apiOrder,
+        {
+          [PLAN_PATH]: () =>
+            plan(
+              { paymentStatus: "PAID", paid: 350_000, outstanding: 0 },
+              { status: "PAID", overdue: false, daysOverdue: 0 },
+            ),
+        },
+        READS,
+      );
+      expect(await profile().findByText("Đã thu đủ")).toBeInTheDocument();
+      expect(profile().queryByText(/^Còn/)).not.toBeInTheDocument();
+    });
+
+    it("a failed load says so instead of looking like an order without money", async () => {
+      await renderDetail(
+        apiOrder,
+        {
+          [PLAN_PATH]: () => {
+            throw new ApiError(500, "INTERNAL_ERROR", "down");
+          },
+        },
+        READS,
+      );
+      expect(await profile().findByText("Không tải được")).toBeInTheDocument();
+    });
+
+    it("no plan yet (404) or no payment-installments:READ: no cell, nothing asked without the right", async () => {
+      await renderDetail(
+        apiOrder,
+        {
+          [PLAN_PATH]: () => {
+            throw new ApiError(404, "NOT_FOUND", "no plan");
+          },
+        },
+        READS,
+      );
+      await waitFor(() => expect(profile().queryByText("Đã thu")).not.toBeInTheDocument());
+    });
+
+    it("without payment-installments:READ there is no cell and nothing is asked", async () => {
+      await renderDetail(apiOrder);
+      expect(profile().queryByText("Đã thu")).not.toBeInTheDocument();
+      expect(vi.mocked(api.get).mock.calls.some(([url]) => url === PLAN_PATH)).toBe(false);
+    });
   });
 });

@@ -133,7 +133,7 @@ function ReceiptOrderLink({ number, id }: { number: string; id: string | null | 
   return (
     <PermittedLink
       permission={ORDER_PERMISSIONS.viewPage}
-      href={ADMIN_ROUTES.orders.detail(id)}
+      href={ADMIN_ROUTES.orders.payment(id)}
       className="text-accent-text font-mono hover:underline"
       plainClassName="font-mono"
       onClick={(event) => event.stopPropagation()}

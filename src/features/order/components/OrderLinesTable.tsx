@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/format";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { linePriceColumns } from "./order-line-price-columns";
 
@@ -25,6 +25,8 @@ interface OrderLinesTableProps {
   hasShipments: boolean;
   /** Ô "Đơn SX" của dòng in (đơn sản xuất của dòng hoặc lối lập). */
   renderProduction?: (line: OrderLine) => ReactNode;
+  /** Các dòng cộng thành bao nhiêu (`OrderTotals`), ngay dưới bảng. */
+  totals?: ReactNode;
 }
 
 const number = (value: number | null | undefined) =>
@@ -48,7 +50,7 @@ function deliveredCell(line: OrderLine, hasShipments: boolean) {
 }
 
 /**
- * Dòng hàng của đơn dạng bảng có giá (GIAO-DIEN §4.2, backoffice-erp-ui B14: bảng không lồng trong card). "Đã giữ" là số
+ * Dòng hàng của đơn dạng bảng có giá, tổng của đơn ngay dưới (GIAO-DIEN §4.2). "Đã giữ" là số
  * thùng giữ ở kho xuất qua các đợt (L9 — thay nhãn "Hàng sẵn" gây hiểu nhầm "có hàng sẵn trong kho"); "Loại" chỉ đánh dấu
  * dòng in theo thiết kế đã duyệt (docs 14 BR-02, `designSnapshotId`).
  */
@@ -58,6 +60,7 @@ export function OrderLinesTable({
   held,
   hasShipments,
   renderProduction,
+  totals,
 }: OrderLinesTableProps) {
   const columns: ColumnDef<OrderLine>[] = [
     {
@@ -121,13 +124,14 @@ export function OrderLinesTable({
       cell: (line) => (line.isCustom ? renderProduction(line) : <EmptyCell />),
     });
   return (
-    <DetailSection title={`${L.title} (${lines.length})`} bare>
+    <DetailPanel title={L.title} count={lines.length} flush>
       <DataTable
         columns={columns}
         data={[...lines]}
         rowKey={(line) => line.lineId}
         label={L.caption}
       />
-    </DetailSection>
+      {totals}
+    </DetailPanel>
   );
 }

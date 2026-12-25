@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
  * (bảng, lưới ô kẻ). Không chứa nghiệp vụ.
  */
 export function DetailPanel({
+  id,
   title,
   count,
   description,
@@ -22,6 +23,8 @@ export function DetailPanel({
   progress,
   children,
 }: {
+  /** Neo để nơi khác dẫn thẳng tới khối này (`#id`). */
+  id?: string;
   title: string;
   /** Số thứ tự của phần trong một form nhiều phần (form báo giá) — vòng tròn trước tiêu đề. */
   step?: number;
@@ -36,8 +39,10 @@ export function DetailPanel({
 }) {
   return (
     <section
+      id={id}
       aria-label={title}
       className={cn(
+        id && "scroll-mt-4",
         "border-border-default bg-bg-surface min-w-0 overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)",
         className,
       )}

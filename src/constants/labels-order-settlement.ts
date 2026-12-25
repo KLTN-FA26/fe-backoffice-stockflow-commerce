@@ -20,17 +20,44 @@ export const SETTLEMENT_BLOCKERS = [
   "COMPLETION_HELD",
 ] as const;
 
+/**
+ * Tiền, hoá đơn và hoàn tất của đơn ở tab "Hợp đồng & thanh toán": mỗi phần một khối riêng, tên khối là tên việc; đợt
+ * thanh toán ở `PAYMENT_LABELS.order`.
+ */
+export const ORDER_SETTLEMENT_LABELS = {
+  invoices: {
+    title: "Hoá đơn điện tử",
+    open: "Mở danh sách hoá đơn",
+    /** Người lập được hoá đơn: danh sách đã lọc theo đơn có nút lập. */
+    openOrDrawUp: "Xem / lập hoá đơn",
+    loadError: "Không tải được hoá đơn của đơn.",
+    none: "Chưa có hoá đơn. Hoá đơn nháp được tạo khi giao xong một lô.",
+  },
+  refund: {
+    title: "Hoàn tiền",
+    open: "Mở trang hoàn tiền",
+    loadError: "Không tải được phần hoàn tiền của đơn.",
+    feeOwed: (amount: string) => `phí khách còn thiếu ${amount}`,
+  },
+  completion: {
+    title: "Điều kiện hoàn tất",
+    closing: "Đóng đơn",
+    closesOn: (day: string) => `Đơn đã hoàn tất; tự đóng ngày ${day} nếu không còn nợ.`,
+  },
+} as const;
+
 export const SETTLEMENT_READINESS_LABELS = {
-  section: "Điều kiện hoàn tất / đóng đơn",
+  /** Câu dưới tên khối "Điều kiện hoàn tất": hệ thống sẽ làm gì khi đủ các điều kiện bên dưới. */
   heading: {
-    COMPLETION: "Điều kiện tự hoàn tất (00:30 mỗi đêm)",
-    REFUND_CLOSE: "Điều kiện tự đóng đơn sau hoàn tiền (00:30 mỗi đêm)",
+    COMPLETION: "Đủ các điều kiện này thì hệ thống tự hoàn tất đơn lúc 00:30 mỗi đêm.",
+    REFUND_CLOSE: "Đủ các điều kiện này thì hệ thống tự đóng đơn sau hoàn tiền, lúc 00:30 mỗi đêm.",
   },
   /**
    * Nhánh REFUND_CLOSE của đơn RETURNED / PARTIALLY_FULFILLED mà bên vận chuyển chở hàng về hoặc làm thất lạc (WF-05 BE-45, settlement
    * 9e98660b): đơn đóng không qua hoàn tiền khi không còn gì phải hoàn — không gọi là "sau hoàn tiền".
    */
-  headingCarrierEnded: "Điều kiện tự đóng đơn — hàng không giao được (00:30 mỗi đêm)",
+  headingCarrierEnded:
+    "Đơn có hàng không giao được: đủ các điều kiện này thì hệ thống tự đóng lúc 00:30 mỗi đêm.",
   /** Fallback khi BE chưa trả khối điều kiện (BE cũ): tính tạm ở FE, ghi rõ là ước tính. */
   estimateNote: "Ước tính trên màn hình — máy chủ chưa trả khối điều kiện của đơn.",
   blockers: {

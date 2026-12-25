@@ -2,6 +2,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ORDER_PERMISSIONS } from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { apiError } from "@/test/api-screen";
 
 import { InstallmentDetail, OrderInstallmentsView } from "..";
@@ -64,22 +66,122 @@ describe("OrderInstallmentsView — an order's installments and handover blockin
     mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     expect(await screen.findByText("Thanh toán một phần")).toBeInTheDocument();
-    expect(screen.getByText("Đã thu đủ")).toBeInTheDocument();
-    expect(screen.getByText("Phải thu trước khi bàn giao")).toBeInTheDocument();
+    expect(screen.getByText(/^Phải thu trước khi bàn giao/)).toHaveTextContent(/50\.000\.000/);
   });
 
-  it("P8 (docs 15 BR-37): an installment a reduction took money off shows Số tiền and Đã giảm, the card the total", async () => {
+  it("nothing to collect first while goods still have to leave: said, so nobody holds the truck", async () => {
+    const after = installmentJson({
+      installmentId: "inst-4",
+      seq: 2,
+      name: "Trả sau giao",
+      milestone: "AFTER_DELIVERY",
+      status: "NOT_DUE",
+      reachedAt: undefined,
+    });
+    mockPaymentApi(
+      ACCOUNTANT_GRANTS,
+      routes(orderView({ dueBeforeHandover: 0, installments: [signing, after] })),
+    );
+    const view = renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    expect(await screen.findByText("Không phải thu thêm trước khi bàn giao")).toBeInTheDocument();
+    view.unmount();
+    // Everything delivered: there is no handover left to speak of
+    mockPaymentApi(
+      ACCOUNTANT_GRANTS,
+      routes(
+        orderView({ dueBeforeHandover: 0, installments: [signing, { ...after, status: "DUE" }] }),
+      ),
+    );
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    await screen.findByRole("table");
+    expect(screen.queryByText(/trước khi bàn giao/)).not.toBeInTheDocument();
+  });
+
+  it("leads to the receipts of the order and to what its customer owes, for whoever may open them", async () => {
+    mockPaymentApi(ACCOUNTANT_GRANTS, routes());
+    const view = renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    expect(await screen.findByRole("link", { name: "Phiếu thu của đơn" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("SO-20261108-000013"),
+    );
+    expect(screen.getByRole("link", { name: "Công nợ của khách" })).toHaveAttribute(
+      "href",
+      "/admin/payment/receivables/cust-9",
+    );
+    view.unmount();
+    mockPaymentApi(Object.values(PAYMENT_INSTALLMENT_PERMISSIONS), routes());
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    await screen.findByRole("table");
+    expect(screen.queryByText("Phiếu thu của đơn")).not.toBeInTheDocument();
+    expect(screen.queryByText("Công nợ của khách")).not.toBeInTheDocument();
+  });
+
+  it("the money columns read as one sum, with the order's total under each of them", async () => {
+    mockPaymentApi(ACCOUNTANT_GRANTS, routes());
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    const table = await screen.findByRole("table", { name: "Đợt thanh toán" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Đợt", "Trạng thái", "Hạn trả", "Số tiền", "Đã thu", "Còn phải thu", "Thao tác"]);
+    const totals = within(within(table).getByRole("row", { name: /^Cộng/ }));
+    expect(totals.getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+      "",
+      "",
+      expect.stringMatching(/^70\.000\.000/),
+      expect.stringMatching(/^20\.000\.000/),
+      expect.stringMatching(/^50\.000\.000/),
+      "",
+    ]);
+  });
+
+  it("P8 (docs 15 BR-37): an installment a reduction took money off shows Số tiền and Đã giảm, the last row the total", async () => {
     const reduced = installmentJson({ reducedAmount: 3_000_000, outstanding: 22_000_000 });
     mockPaymentApi(
       ACCOUNTANT_GRANTS,
-      routes(orderView({ installments: [signing, reduced, batch2] })),
+      routes(
+        orderView({
+          total: 67_000_000,
+          outstanding: 47_000_000,
+          installments: [signing, reduced, batch2],
+        }),
+      ),
     );
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     const table = await screen.findByRole("table");
     expect(within(table).getByRole("columnheader", { name: "Đã giảm" })).toBeInTheDocument();
-    expect(within(table).getByRole("columnheader", { name: "Số tiền" })).toBeInTheDocument();
-    // Một lần trong bảng, một lần ở thẻ tình hình thanh toán (tổng các đợt)
+    // Once on its row, once in the sum: 70 less 3 reduced less 20 paid leaves the 47 the BE says is owed.
     expect(screen.getAllByText(/^3\.000\.000/)).toHaveLength(2);
+    const totals = within(table).getByRole("row", { name: /^Cộng/ });
+    expect(totals).toHaveTextContent(/70\.000\.000.*3\.000\.000.*20\.000\.000.*47\.000\.000/);
+  });
+
+  it("a cancelled installment among live ones is left out of the sum, and the row says so", async () => {
+    mockPaymentApi(
+      ACCOUNTANT_GRANTS,
+      routes(
+        orderView({
+          total: 45_000_000,
+          outstanding: 25_000_000,
+          installments: [signing, batch1, { ...batch2, status: "CANCELLED", outstanding: 0 }],
+        }),
+      ),
+    );
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    const totals = await screen.findByRole("row", { name: /^Cộng, trừ đợt đã huỷ/ });
+    expect(totals).toHaveTextContent(/45\.000\.000/);
+  });
+
+  it("the fee the company bears is told only when there is one (D50)", async () => {
+    mockPaymentApi(ACCOUNTANT_GRANTS, routes(orderView({ feeBorneByCompany: 1_200_000 })));
+    const view = renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    expect(await screen.findByText(/^Phí do công ty chịu/)).toHaveTextContent(/1\.200\.000/);
+    view.unmount();
+    mockPaymentApi(ACCOUNTANT_GRANTS, routes(orderView({ feeBorneByCompany: 0 })));
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    await screen.findByRole("table");
+    expect(screen.queryByText(/Phí do công ty chịu/)).toBeNull();
   });
 
   it("no installment reduced → the table keeps its short columns, no Đã giảm", async () => {
@@ -136,28 +238,26 @@ describe("OrderInstallmentsView — an order's installments and handover blockin
     );
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     expect(await screen.findByText("Mọi đợt đã huỷ")).toBeInTheDocument();
-    expect(screen.getByText("Đã thanh toán")).toBeInTheDocument();
-    expect(screen.queryByText("Tổng các đợt")).not.toBeInTheDocument();
-    expect(screen.queryByText("Còn phải thu", { selector: "dt" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Phải thu trước khi bàn giao")).not.toBeInTheDocument();
+    expect(screen.getByText(/^Khách đã trả/)).toHaveTextContent(/20\.000\.000/);
+    expect(screen.queryByRole("row", { name: /^Cộng/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Phải thu trước khi bàn giao/)).not.toBeInTheDocument();
   });
 
   it("a cancellation fee still owed keeps the total and outstanding", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, routes(orderView({ paymentStatus: "UNPAID" })));
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
-    expect(await screen.findByText("Tổng các đợt")).toBeInTheDocument();
-    expect(screen.getByText("Còn phải thu", { selector: "dt" })).toBeInTheDocument();
+    expect(await screen.findByRole("row", { name: /^Cộng/ })).toHaveTextContent(/50\.000\.000/);
   });
 
-  it("BO-UX-42: one order — contract, order and customer are not repeated on every row; they sit in the side card", async () => {
-    mockPaymentApi(ACCOUNTANT_GRANTS, routes());
-    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+  it("BO-UX-42: one order — contract, order and customer are not repeated on every row; they stand once above it", async () => {
+    mockPaymentApi([...ACCOUNTANT_GRANTS, ORDER_PERMISSIONS.viewPage], routes());
+    const view = renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     await screen.findByText("Đợt giao 2");
     const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(headers).not.toContain("Hợp đồng");
     expect(headers).not.toContain("Đơn hàng");
     expect(headers).not.toContain("Khách hàng");
-    // Đơn và hợp đồng chỉ còn một lần, ở thẻ tình hình thanh toán
+    // Đơn và hợp đồng chỉ còn một lần, ở dải thông tin trên bảng
     expect(screen.getAllByText("HD-20261108-000013-1")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "SO-20261108-000013" })).toBeInTheDocument();
     // Tên đợt dẫn tới chi tiết đợt (thay link ở cột hợp đồng đã bỏ)
@@ -165,6 +265,12 @@ describe("OrderInstallmentsView — an order's installments and handover blockin
       "href",
       "/admin/payment/installments/inst-1",
     );
+    view.unmount();
+    // AUTH-8: người không mở được trang đơn thì số đơn, số hợp đồng chỉ là chữ
+    mockPaymentApi(ACCOUNTANT_GRANTS, routes());
+    renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
+    expect(await screen.findByText("SO-20261108-000013")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "SO-20261108-000013" })).not.toBeInTheDocument();
   });
 
   it("a missing order explains that no installments exist for it", async () => {

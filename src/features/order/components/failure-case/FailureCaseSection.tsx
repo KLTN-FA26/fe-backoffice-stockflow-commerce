@@ -33,8 +33,10 @@ export function FailureCaseSection({
   const cases = query.data ?? [];
   return (
     <section
+      // Đích của dải "Việc tiếp theo" (`#delivery-failures`)
+      id="delivery-failures"
       aria-label={S.title}
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
+      className="border-border-default bg-bg-surface scroll-mt-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
     >
       <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-sm font-semibold">
         <PackageX className="text-warning size-3.5" aria-hidden="true" /> {S.title}

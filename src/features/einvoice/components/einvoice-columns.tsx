@@ -78,7 +78,7 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
       cell: (row) => (
         <div className="min-w-0">
           {row.orderNumber ? (
-            <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{row.orderNumber}</CodeLink>
+            <CodeLink href={ADMIN_ROUTES.orders.payment(row.orderId)}>{row.orderNumber}</CodeLink>
           ) : null}
           {row.shipmentCode && (
             <div className="text-ink-tertiary font-mono text-xs" title={C.shipment}>

@@ -231,7 +231,24 @@ describe("OrderReturnsCard", () => {
     mockReturnApi(SALES_GRANTS, { get: { "/returns": list } });
     const view = renderReturnScreen(card("Picking"));
     await waitFor(() => expect(list).toHaveBeenCalled());
-    expect(view.container).toBeEmptyDOMElement();
+    await waitFor(() => expect(view.container).toBeEmptyDOMElement());
+  });
+
+  it("returns that could not be loaded are said, not taken for none, and can be tried again", async () => {
+    let broken = true;
+    mockReturnApi(SALES_GRANTS, {
+      get: {
+        "/returns": () => {
+          if (broken) throw apiError(500, "INTERNAL_ERROR");
+          return bePage([]);
+        },
+      },
+    });
+    const view = renderReturnScreen(card("Picking"));
+    expect(await screen.findByText("Không tải được yêu cầu trả hàng của đơn.")).toBeInTheDocument();
+    broken = false;
+    await userEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    await waitFor(() => expect(view.container).toBeEmptyDOMElement());
   });
 
   it("Sales open a claim for the customer with the lines chosen", async () => {

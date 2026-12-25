@@ -166,8 +166,8 @@ export function CodeLink({
       <PermittedLink
         permission={permission}
         href={href}
-        className={CODE_LINK_CLASS}
-        plainClassName={MONO}
+        className={fact ? CODE_FACT_CLASS : CODE_LINK_CLASS}
+        plainClassName={fact ? FACT_CODE_CLASS : MONO}
         onClick={(event) => event.stopPropagation()}
       >
         {children}

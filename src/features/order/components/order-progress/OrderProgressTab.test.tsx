@@ -142,6 +142,7 @@ describe("OrderProgressTab", () => {
           fulfilmentStage={false}
           settlement={null}
           returns={null}
+          waiting={{ cancellationRequests: 0, deliveryFailures: 0, shortfalls: 0, retry: null }}
         />,
         "?tab=progress",
       );

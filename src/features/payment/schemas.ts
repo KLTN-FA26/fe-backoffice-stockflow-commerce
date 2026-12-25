@@ -125,6 +125,8 @@ export const orderInstallmentsDtoSchema = z.object({
   dueBeforeHandover: z.number(),
   currency: z.string(),
   installments: z.array(installmentDtoSchema),
+  /** D50: the part of the fees the company bears, in no installment; 0 = none, absent on an older BE. */
+  feeBorneByCompany: z.number().nullish(),
 });
 
 /* ── DTO: phiếu thu ──────────────────────────────────────────────────── */

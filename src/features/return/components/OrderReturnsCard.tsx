@@ -15,8 +15,10 @@ import {
   RMA_PERMISSIONS,
 } from "@/constants/returns";
 import { useCan } from "@/lib/auth/components/Can";
-import { Card } from "@/components/shared/Card";
+import { DetailPanel } from "@/components/shared/DetailPanel";
+import { PanelState } from "@/components/shared/PanelState";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { getReturn } from "../api";
 import { returnKeys, useOrderReturns } from "../queries";
@@ -70,20 +72,22 @@ export function OrderReturnsCard(props: OrderReturnsCardProps) {
   });
   const shipments = props.shipments ?? [];
   const canOpen = openable(props.status, shipments.length);
-  if (!canRead || (!canOpen && rows.length === 0)) return null;
+  if (!canRead || (query.isSuccess && !canOpen && rows.length === 0)) return null;
+  // Most orders not delivered yet have none: no frame that shows up and goes away again
+  if (query.isPending && !canOpen) return <Skeleton className="h-24 w-full" />;
 
   const loaded = details.flatMap((detail) => (detail.data ? [detail.data] : []));
   const ready = details.every((detail) => !detail.isPending);
 
   return (
-    <Card className="space-y-3 text-[0.8125rem]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
-        <div className="flex items-center gap-3">
+    <DetailPanel
+      title={L.title}
+      actions={
+        <>
           {rows.length > 0 && (
             <Link
               href={`${RETURN_ROUTES.list}?tab=all&q=${encodeURIComponent(props.orderNumber)}`}
-              className="text-accent-text hover:underline"
+              className="text-accent-text text-[0.8125rem] hover:underline"
             >
               {L.viewAll}
             </Link>
@@ -93,16 +97,18 @@ export function OrderReturnsCard(props: OrderReturnsCardProps) {
               <Plus className="size-3.5" /> {RETURN_LABELS.actions.openForCustomer}
             </Button>
           )}
-        </div>
-      </div>
-      {query.isPending ? (
-        <p className="text-ink-tertiary">{L.loading}</p>
-      ) : query.isError ? (
-        <p className="text-danger">{L.failed}</p>
-      ) : rows.length === 0 ? (
-        <p className="text-ink-tertiary">{L.none}</p>
+        </>
+      }
+    >
+      {rows.length === 0 ? (
+        <PanelState
+          pending={query.isPending}
+          failed={query.isError && L.failed}
+          empty={L.none}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
-        <ul className="divide-y divide-[var(--table-line)]">
+        <ul className="-my-1.5 divide-y divide-(--table-line) text-[0.8125rem]">
           {rows.map((row) => (
             <li
               key={row.id}
@@ -128,6 +134,6 @@ export function OrderReturnsCard(props: OrderReturnsCardProps) {
         lateByStatus={(RETURN_LATE_ORDER_STATUSES as readonly string[]).includes(props.status)}
         onClose={() => setOpening(false)}
       />
-    </Card>
+    </DetailPanel>
   );
 }

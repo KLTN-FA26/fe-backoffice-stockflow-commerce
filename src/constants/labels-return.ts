@@ -410,7 +410,6 @@ export const RETURN_LABELS = {
   },
   orderCard: {
     title: "Trả hàng",
-    loading: "Đang tải yêu cầu trả hàng…",
     failed: "Không tải được yêu cầu trả hàng của đơn.",
     none: "Đơn chưa có yêu cầu trả hàng.",
     viewAll: "Xem tất cả",

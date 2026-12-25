@@ -100,6 +100,8 @@ export const ORDER_CONTRACT_LABELS = {
   schedule: {
     delivery: "Lịch giao",
     payment: "Lịch thanh toán",
+    /** Sau ký, các đợt thật đã khác lịch này (tách vì giao thiếu, phụ lục): lịch đã ký vẫn mở lại xem được. */
+    signedPayment: "Lịch thanh toán đã ký",
     batch: "Đợt",
     window: "Hạn giao",
     value: "Giá trị đợt",
@@ -109,9 +111,8 @@ export const ORDER_CONTRACT_LABELS = {
     percent: "%",
     amount: "Số tiền",
     due: "Hạn trả",
-    paid: "Đã thu / Còn",
-    remaining: "còn",
     deliveryBatch: "Đợt giao",
+    overdueDays: (days: number) => `quá hạn ${days} ngày`,
   },
   /** Khối điều khoản + người ký. */
   termsPanel: {
@@ -132,10 +133,8 @@ export const ORDER_CONTRACT_LABELS = {
     taxCode: "Mã số thuế",
     address: "Địa chỉ",
     representative: "Đại diện",
-    /** L17: `totals.netAmount` = tiền hàng + phí, trước thuế. */
-    net: "Tiền hàng và phí",
-    tax: "Thuế",
-    total: "Tổng có thuế",
+    /** Chỉ hiện khi khác tổng của đơn (đơn đã sửa sau khi hợp đồng ký). */
+    total: "Tổng có thuế lúc ký",
     rounds: "In mẫu miễn phí",
     returnWindow: "Hạn khiếu nại",
     sentAt: "Ngày gửi",

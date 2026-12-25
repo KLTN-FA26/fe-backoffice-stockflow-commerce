@@ -61,7 +61,12 @@ describe("final contract and order backend facts", () => {
     const order = { ...toOrder(contractOrderDto), status: "Pending Contract" as const };
     expect(
       orderNextStep(order, () => true, false, { status: "SENT", creditReview: "NONE" }),
-    ).toEqual({ actor: "customer", text: "Chờ khách ký", action: null });
+    ).toEqual({
+      actor: "customer",
+      text: "Ký hợp đồng đã gửi",
+      // Chỉ là đường xuống khối Hợp đồng, không phải thao tác của Sale
+      action: { kind: "anchor", href: "#contract" },
+    });
     expect(
       orderNextStep(order, () => true, false, { status: "CUSTOMER_SIGNED", creditReview: "NONE" }),
     ).toMatchObject({ actor: "salesManager", text: "Ký thay công ty" });

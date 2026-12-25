@@ -3,7 +3,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { ROW_HIGHLIGHT_CLASS } from "@/constants";
-import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import {
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CELL, EMPTY_CELL, EmptyCell } from "@/components/shared/column-helpers";
@@ -195,6 +202,11 @@ interface DataTableProps<T> {
   /** Nội dung khi không có dòng (vd EmptyState "lọc không ra") — giữ header để còn chỉnh lọc trong cột. */
   emptyState?: ReactNode;
   /**
+   * One summary row under the rows, each figure under its own column (by column key); the first column names the row.
+   * Only for a table that shows every row it has: under a paged table the sum of the whole list reads as the page's.
+   */
+  totals?: Partial<Record<string, ReactNode>>;
+  /**
    * Column widths come from the header cells' `headerClassName` alone (`table-layout: fixed`), whatever the rows hold:
    * two tables stacked on one page then line their columns up exactly.
    */
@@ -225,6 +237,7 @@ export function DataTable<T>({
   dense = false,
   fixedLayout = false,
   emptyState,
+  totals,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -484,6 +497,41 @@ export function DataTable<T>({
               })
             )}
           </TableBody>
+          {totals && pageData.length > 0 && (
+            <TableFooter className="bg-bg-subtle border-(--table-line)">
+              <TableRow className="hover:bg-bg-subtle border-(--table-line)">
+                {selectable && <TableCell />}
+                {columns.map((col, index) =>
+                  index === 0 ? (
+                    <th
+                      key={col.key}
+                      scope="row"
+                      className={cn(
+                        "text-ink-primary px-3.5 py-2.5 text-left text-[0.8125rem] font-semibold whitespace-nowrap",
+                        dense && "px-2.5",
+                        col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
+                      )}
+                    >
+                      {totals[col.key]}
+                    </th>
+                  ) : (
+                    <TableCell
+                      key={col.key}
+                      className={cn(
+                        "text-ink-primary py-2.5 text-[0.8125rem] font-semibold",
+                        dense && "px-2.5",
+                        col.align === "right" && "text-right tabular-nums",
+                        isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle`,
+                        col.className,
+                      )}
+                    >
+                      {totals[col.key]}
+                    </TableCell>
+                  ),
+                )}
+              </TableRow>
+            </TableFooter>
+          )}
         </table>
       </div>
 

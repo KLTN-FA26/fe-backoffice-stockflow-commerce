@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { CalendarClock, Eye, ShoppingCart } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
 import { formatDate } from "@/lib/format/date";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { CELL } from "@/components/shared/column-helpers";
 
@@ -38,7 +39,20 @@ export const CONTRACT_PAYMENT_COLUMNS: ColumnDef<ContractPaymentRow>[] = [
   {
     key: "contract",
     header: C.contract,
-    cell: (row) => <span className={CELL.code}>{row.contractNumber}</span>,
+    cell: (row) =>
+      row.orderId ? (
+        <PermittedLink
+          permission={ORDER_PERMISSIONS.viewPage}
+          href={ADMIN_ROUTES.orders.contract(row.orderId)}
+          className={`${CELL.code} hover:underline`}
+          plainClassName={CELL.ref}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {row.contractNumber}
+        </PermittedLink>
+      ) : (
+        <span className={CELL.ref}>{row.contractNumber}</span>
+      ),
   },
   {
     key: "customer",

@@ -9,53 +9,53 @@ import { Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { signingPending } from "../../sales-contract-signers";
 
 import type { SalesContract } from "../../sales-contract-schemas";
+import type { Order } from "../../types";
 
 const S = ORDER_CONTRACT_LABELS.section;
 
 /**
- * Tóm tắt hợp đồng trong thân khối đầu tab (GIAO-DIEN §3.2, đọc nguyên từ BE): hàng tiền — tiền hàng và phí (L17:
- * `netAmount` đã gồm phí, trước thuế), thuế, tổng có thuế nổi bật — rồi hàng mốc (gửi, hạn ký, ký, file đã ký, lý do huỷ).
- * Cùng lưới 4 cột `FactGrid` với các khối dưới nên nhãn – giá trị thẳng cột. "Hạn ký" chỉ khi còn chờ ký (L16).
+ * Tóm tắt hợp đồng trong thân khối đầu tab (GIAO-DIEN §3.2, đọc nguyên từ BE): các mốc (gửi, hạn ký, ký, file đã ký, lý do
+ * huỷ). Tổng của hợp đồng chỉ hiện khi KHÁC tổng của đơn (đơn đã sửa sau khi ký): bằng nhau thì con số đó đã ở đầu trang
+ * và dưới bảng dòng hàng. "Hạn ký" chỉ khi còn chờ ký (L16). Không có gì để nói → không vẽ.
  */
-export function ContractSummary({ contract }: { contract: SalesContract }) {
-  const money = (amount: number) => formatMoney(amount, contract.totals.currency);
-  const showSignBy = !!contract.signBy && signingPending(contract);
-  const hasDates =
-    !!contract.sentAt ||
-    showSignBy ||
-    !!contract.signedOn ||
-    !!contract.customerSignedAt ||
-    !!contract.signedFileName ||
-    !!contract.cancellationReason;
+export function ContractSummary({
+  contract,
+  order,
+}: {
+  contract: SalesContract;
+  order: Pick<Order, "totalAmount">;
+}) {
+  const signBy = signingPending(contract) ? contract.signBy : null;
+  const differs = contract.totals.totalAmount !== order.totalAmount;
+  const facts = [
+    differs,
+    contract.sentAt,
+    signBy,
+    contract.customerSignedAt,
+    contract.signedOn,
+    contract.signedFileName,
+    contract.cancellationReason,
+  ];
+  if (!facts.some(Boolean)) return null;
   return (
-    <div className="space-y-4">
-      <FactGrid columns={4}>
-        <Fact label={S.net}>{money(contract.totals.netAmount)}</Fact>
-        <Fact label={S.tax}>{money(contract.totals.taxAmount)}</Fact>
+    <FactGrid columns={4}>
+      {differs && (
         <Fact label={S.total} strong>
-          {money(contract.totals.totalAmount)}
+          {formatMoney(contract.totals.totalAmount, contract.totals.currency)}
         </Fact>
-      </FactGrid>
-      {hasDates && (
-        <div className="border-t border-(--table-line) pt-4">
-          <FactGrid columns={4}>
-            {contract.sentAt && <Fact label={S.sentAt}>{formatDateTime(contract.sentAt)}</Fact>}
-            {showSignBy && contract.signBy && (
-              <Fact label={CONTRACT_ESIGN_LABELS.signBy}>{formatDate(contract.signBy)}</Fact>
-            )}
-            {contract.customerSignedAt && (
-              <Fact label={S.customerSignedAt}>{formatDateTime(contract.customerSignedAt)}</Fact>
-            )}
-            {contract.signedOn && <Fact label={S.signedOn}>{formatDate(contract.signedOn)}</Fact>}
-            {contract.signedFileName && <Fact label={S.signedFile}>{contract.signedFileName}</Fact>}
-            {contract.cancellationReason && (
-              <Fact label={S.cancellationReason} wide>
-                {contract.cancellationReason}
-              </Fact>
-            )}
-          </FactGrid>
-        </div>
       )}
-    </div>
+      {contract.sentAt && <Fact label={S.sentAt}>{formatDateTime(contract.sentAt)}</Fact>}
+      {signBy && <Fact label={CONTRACT_ESIGN_LABELS.signBy}>{formatDate(signBy)}</Fact>}
+      {contract.customerSignedAt && (
+        <Fact label={S.customerSignedAt}>{formatDateTime(contract.customerSignedAt)}</Fact>
+      )}
+      {contract.signedOn && <Fact label={S.signedOn}>{formatDate(contract.signedOn)}</Fact>}
+      {contract.signedFileName && <Fact label={S.signedFile}>{contract.signedFileName}</Fact>}
+      {contract.cancellationReason && (
+        <Fact label={S.cancellationReason} wide>
+          {contract.cancellationReason}
+        </Fact>
+      )}
+    </FactGrid>
   );
 }

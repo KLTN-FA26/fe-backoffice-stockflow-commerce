@@ -90,6 +90,9 @@ export const PAYMENT_ROUTES = {
   receipts: {
     list: `${PAYMENT_BASE}/receipts`,
     detail: (id: string) => `${PAYMENT_BASE}/receipts/${encodeURIComponent(id)}`,
+    /** The receipts of one order: the BE's search box matches the order number (PR #497). */
+    ofOrder: (orderNumber: string) =>
+      `${PAYMENT_BASE}/receipts?q=${encodeURIComponent(orderNumber)}`,
   },
   /** Sổ dòng tiền (duyệt 05/12): tài khoản ngân hàng công ty, số dư đầu / cuối kỳ, từng giao dịch SePay. */
   bankLedger: `${PAYMENT_BASE}/bank-ledger`,

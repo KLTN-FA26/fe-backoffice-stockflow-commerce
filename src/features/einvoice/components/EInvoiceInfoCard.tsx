@@ -86,7 +86,7 @@ function invoiceFacts(invoice: EInvoice): [string, ReactNode][] {
     [
       C.order,
       invoice.orderNumber && (
-        <CodeLink href={ADMIN_ROUTES.orders.detail(invoice.orderId)}>
+        <CodeLink href={ADMIN_ROUTES.orders.payment(invoice.orderId)}>
           {invoice.orderNumber}
         </CodeLink>
       ),

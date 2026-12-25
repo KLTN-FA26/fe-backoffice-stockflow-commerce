@@ -158,25 +158,20 @@ export const PAYMENT_LABELS = {
     customer: "Khách hàng",
     actions: "Thao tác",
   },
+  /** Khối "Đợt thanh toán" của một đơn — một bảng duy nhất, dùng ở trang đơn và trang các đợt của đơn. */
   order: {
     summary: "Tình hình thanh toán của đơn",
-    paymentStatus: "Trạng thái thanh toán",
-    total: "Tổng các đợt",
-    paid: "Đã thu",
-    outstanding: "Còn phải thu",
-    // P8 (docs 15 BR-37): tổng đã trừ khỏi các đợt (bớt phần giao thiếu, đóng phần còn lại)
-    reduced: "Đã giảm",
-    onSigning: "Đợt khi ký",
-    onSigningPaid: "Đã thu đủ",
-    onSigningUnpaid: "Chưa thu đủ",
-    beforeDeliveryUnpaid: "Đợt trước khi giao còn thiếu",
+    /** Dòng cộng của bảng; có đợt đã huỷ thì nói rõ là không tính đợt đó (BE `total` / `paid` bỏ đợt huỷ). */
+    totals: "Cộng",
+    totalsLive: "Cộng, trừ đợt đã huỷ",
     dueBeforeHandover: "Phải thu trước khi bàn giao",
-    handoverHint: "Chưa thu đủ thì chưa bàn giao được.",
-    installmentsTitle: "Các đợt thanh toán",
+    nothingBeforeHandover: "Không phải thu thêm trước khi bàn giao",
     noPaymentStatus: "Mọi đợt đã huỷ",
-    paidWhenCancelled: "Đã thanh toán",
-    allCancelledHint:
-      "Mọi đợt của đơn đã huỷ nên không còn số phải thu. Tiền khách đã trả xử lý ở màn Hoàn tiền.",
+    paidWhenCancelled: "Khách đã trả",
+    none: "Đơn chưa có đợt thanh toán.",
+    loadError: "Không tải được các đợt thanh toán.",
+    receipts: "Phiếu thu của đơn",
+    customerDebt: "Công nợ của khách",
   },
   detail: {
     transferReference: "Nội dung chuyển khoản",
@@ -219,6 +214,8 @@ export const PAYMENT_LABELS = {
     notFoundTitle: "Không tìm thấy phiếu thu",
     notFoundDescription: "Phiếu thu không tồn tại hoặc đường dẫn không hợp lệ.",
     lines: "Các dòng của phiếu thu",
+    /** Dòng phiếu thu mà BE không gửi số đợt: vẫn mở được đợt nó trả. */
+    openInstallment: "Mở đợt thanh toán",
     moreActions: "Thao tác khác với phiếu thu",
     voidAction: "Huỷ phiếu thu",
     // WF-05 Q-20 (G2 `voidable` / `voidBlockedBy` trên chi tiết phiếu): khoá nút huỷ và nói lý do

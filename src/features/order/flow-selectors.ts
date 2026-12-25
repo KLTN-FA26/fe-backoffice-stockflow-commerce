@@ -2,7 +2,7 @@
  * Soát luồng 03/12 — hàm thuần đọc kho xuất và hàng đã giữ của đơn cho đầu trang và bảng dòng hàng.
  */
 
-import type { DeliverySchedule } from "./delivery-batch-api";
+import type { DeliveryBatch, DeliverySchedule } from "./delivery-batch-api";
 import type { Order } from "./types";
 
 export interface ShippingWarehouseRef {
@@ -55,4 +55,13 @@ export function heldByLine(schedule: Pick<DeliverySchedule, "batches"> | undefin
       });
     }
   return result;
+}
+
+/** Đợt giao tới: đợt sớm nhất chưa giao xong và chưa đóng (docs 17 §5.5); null khi mọi đợt đã xong. */
+export function nextDeliveryBatch(batches: readonly DeliveryBatch[]): DeliveryBatch | null {
+  const open = batches.filter(({ state }) => state !== "DELIVERED" && state !== "CLOSED");
+  return open.reduce<DeliveryBatch | null>(
+    (first, batch) => (first === null || batch.seq < first.seq ? batch : first),
+    null,
+  );
 }

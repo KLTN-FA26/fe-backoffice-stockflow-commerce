@@ -641,9 +641,6 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
         amountDueBeforeHandover: 0,
       }),
     );
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
     expect(screen.getByText("Kiểm thùng xong")).toBeInTheDocument();
     expect(screen.getByText("Bàn giao vận chuyển")).toBeInTheDocument();

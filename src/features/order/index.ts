@@ -82,6 +82,9 @@ export {
   shouldFlagOrderRow,
 } from "./selectors";
 
+/** Due rule of an installment in words: the settlement slot shows it beside the real installments. */
+export { dueRuleText } from "./sales-contract-rules";
+
 // Query hooks
 export {
   orderKeys,

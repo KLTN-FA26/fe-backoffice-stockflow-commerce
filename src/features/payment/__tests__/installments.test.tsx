@@ -423,7 +423,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
     expect(screen.queryByRole("link", { name: "SO-20261108-000013" })).not.toBeInTheDocument();
   });
 
-  it("with the order page it links to the order", async () => {
+  it("with the order page it links to the payment part of the order", async () => {
     mockPaymentApi([...ACCOUNTANT_GRANTS, ORDER_PERMISSIONS.viewPage], {
       get: listRoutes([due]),
     });
@@ -431,7 +431,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
     await showOrderColumn();
     expect(await screen.findByRole("link", { name: "SO-20261108-000013" })).toHaveAttribute(
       "href",
-      `/admin/orders/${due.orderId}`,
+      `/admin/orders/${due.orderId}#payment`,
     );
   });
 });

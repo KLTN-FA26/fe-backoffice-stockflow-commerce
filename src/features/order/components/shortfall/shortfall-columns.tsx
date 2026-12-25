@@ -43,7 +43,7 @@ export function buildShortfallColumns(canOpenOrder: boolean): ColumnDef<Shortfal
       cell: (row) =>
         canOpenOrder ? (
           <Link
-            href={ADMIN_ROUTES.orders.deliveryFailureCases(row.orderId)}
+            href={ADMIN_ROUTES.orders.shortfallCardsOf(row.orderId)}
             className={`text-accent-text font-medium hover:underline ${MONO}`}
           >
             {row.orderNumber}

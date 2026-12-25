@@ -57,7 +57,7 @@ function OrderLink({ match }: { match: Match }) {
   return (
     <PermittedLink
       permission={ORDER_PERMISSIONS.viewPage}
-      href={ADMIN_ROUTES.orders.detail(match.orderId)}
+      href={ADMIN_ROUTES.orders.payment(match.orderId)}
       className={`${MONO} ${LINK}`}
       plainClassName={MONO}
     >

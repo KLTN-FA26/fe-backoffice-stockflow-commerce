@@ -1,175 +1,134 @@
-import { Fragment } from "react";
-import Link from "next/link";
-
-import {
-  ADMIN_ROUTES,
-  CUSTOMER_FALLBACK_LABEL,
-  ORDER_DELIVERY_FAILURE_LABELS,
-  UI_LABELS,
-} from "@/constants";
-import { formatDate, formatDateTime } from "@/lib/format/date";
-import { EmailText } from "@/components/shared/EmailText";
+import { ORDER_DELIVERY_FAILURE_LABELS } from "@/constants";
+import { ORDER_PROFILE_LABELS as L } from "@/constants/labels-order-profile";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
+import { formatDateTime } from "@/lib/format/date";
 import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
-import { LifecycleSteps, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
+import {
+  fillRowSpan,
+  LifecycleSteps,
+  ProfileFact,
+  ProfileFrame,
+} from "@/components/shared/ObjectPage";
 
-import { shippingWarehouseOf } from "../flow-selectors";
+import { useOrderInstallmentsSummary } from "../queries";
+import { isPastContract } from "../selectors";
 import { canChangeShippingAddress } from "../shipping-address";
 
+import {
+  contractCell,
+  quoteCell,
+  recipientCell,
+  totalCell,
+  warehouseCell,
+} from "./order-profile-cells";
+import { collectedCell, nextDeliveryCell } from "./order-profile-loaded-cells";
+import { OrderShippingAddressAction } from "./OrderShippingAddressAction";
 import { useOrderLifecycle } from "./useOrderLifecycle";
 
-import { OrderShippingAddressAction } from "./OrderShippingAddressAction";
-
+import type { ReactNode } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { PermissionCode } from "@/lib/auth";
-import { formatPhone } from "@/lib/format";
+import type { DeliverySchedule } from "../delivery-batch-api";
 import type { Order } from "../types";
+import type { ProfileCell } from "./order-profile-cells";
 
 interface OrderInfoCardProps {
   order: Order;
   can: (code: PermissionCode) => boolean;
+  /** Lịch giao của đơn (cùng query với bảng dòng hàng và tab Giao hàng). */
+  schedule: UseQueryResult<DeliverySchedule, unknown>;
+  /** Số hợp đồng đang hiệu lực; null = chưa có, đã huỷ, hoặc người xem không đọc được hợp đồng. */
+  contractNumber: string | null;
 }
-
-const EMPTY = "—";
 
 /** Mốc thời gian vòng đời đơn (BE PR #133) — chỉ hiện mốc đã có. */
 const MILESTONES = [
-  ["packedAt", UI_LABELS.cartonCheck.checkedAt],
-  ["shippedAt", "Bàn giao vận chuyển"],
-  ["deliveredAt", "Đã giao"],
-  ["completedAt", "Hoàn tất"],
-  ["closedAt", "Đã đóng sổ"],
+  ["releasedAt", L.released],
+  ["packedAt", L.checked],
+  ["shippedAt", L.handedOver],
+  ["deliveredAt", L.delivered],
+  ["completedAt", L.completed],
+  ["closedAt", L.closed],
 ] as const satisfies readonly (readonly [keyof Order, string])[];
 
-/**
- * Khung hồ sơ đơn (backoffice-erp-ui B11): vòng đời nằm ngang ở đầu khung, 8 thông số (khách, báo giá nguồn, ngày đặt,
- * người nhận, email, địa chỉ giao kèm nút đổi, kho xuất, release), cuối khung là các mốc thời gian đã có và lý do giao
- * thất bại. Mã đơn, trạng thái và thao tác nằm ở header.
- */
-export function OrderInfoCard({ order, can }: OrderInfoCardProps) {
-  const flow = useOrderLifecycle(order, can);
-  const warehouse = shippingWarehouseOf(order);
-  const recipientPhone = order.recipientPhone && formatPhone(order.recipientPhone);
-  const milestones = MILESTONES.filter(([key]) => order[key]);
-  const footer =
-    milestones.length > 0 || order.deliveryFailureReason ? (
-      <dl className="flex flex-wrap gap-x-6 gap-y-1.5">
-        {milestones.map(([key, label]) => {
-          const value = order[key];
-          return value ? (
-            <Fragment key={key}>
-              <div className="flex items-baseline gap-1.5">
-                <dt className={FACT_LABEL_CLASS}>{label}</dt>
-                <dd className={FACT_VALUE_CLASS}>{formatDateTime(value)}</dd>
-              </div>
-            </Fragment>
-          ) : null;
-        })}
-        {order.deliveryFailureReason && (
-          <div className="flex items-baseline gap-1.5">
-            <dt className={FACT_LABEL_CLASS}>Giao thất bại</dt>
-            <dd className={FACT_VALUE_CLASS}>
-              {order.deliveryFailureReason === "UNKNOWN"
-                ? "Không rõ"
-                : ORDER_DELIVERY_FAILURE_LABELS[order.deliveryFailureReason]}
-            </dd>
-          </div>
-        )}
-      </dl>
-    ) : undefined;
+function Milestone({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
+      <dd className={FACT_VALUE_CLASS}>{children}</dd>
+    </div>
+  );
+}
 
+/** Các mốc đã qua và lý do giao thất bại; chưa có mốc nào thì không vẽ chân khung. */
+function orderMilestones(order: Order): ReactNode {
+  const reached = MILESTONES.flatMap(([key, label]) => {
+    const at = order[key];
+    return at ? [{ key, label, at }] : [];
+  });
+  const failure = order.deliveryFailureReason;
+  if (reached.length === 0 && !failure) return undefined;
+  return (
+    <dl className="flex flex-wrap gap-x-6 gap-y-1.5">
+      {reached.map(({ key, label, at }) => (
+        <Milestone key={key} label={label}>
+          {formatDateTime(at)}
+        </Milestone>
+      ))}
+      {failure && (
+        <Milestone label={L.deliveryFailed}>
+          {failure === "UNKNOWN" ? L.unknownReason : ORDER_DELIVERY_FAILURE_LABELS[failure]}
+        </Milestone>
+      )}
+    </dl>
+  );
+}
+
+/**
+ * Khung hồ sơ đơn (backoffice-erp-ui B11): vòng đời ở đầu khung, rồi điều hay hỏi nhất về một đơn theo thứ tự: tiền (tổng,
+ * đã thu), giao (đợt tới, kho xuất, người nhận), chứng từ (báo giá, hợp đồng), địa chỉ. Ô không có gì để nói thì bỏ, địa
+ * chỉ lấp phần còn lại của hàng. Khách và ngày đặt ở đầu trang; cuối khung là các mốc đã qua.
+ */
+export function OrderInfoCard({ order, can, schedule, contractNumber }: OrderInfoCardProps) {
+  const flow = useOrderLifecycle(order, can);
+  // UI-only — Backend phải re-check (GET /installments/orders/{id}, payment-installments:READ)
+  const payment = useOrderInstallmentsSummary(order.orderId, {
+    enabled: isPastContract(order.status) && can(PAYMENT_INSTALLMENT_PERMISSIONS.read),
+  });
+  const cells = [
+    totalCell(order),
+    collectedCell(payment),
+    nextDeliveryCell(schedule),
+    warehouseCell(order),
+    recipientCell(order),
+    quoteCell(order),
+    contractCell(contractNumber),
+  ].filter((cell): cell is ProfileCell => cell !== null);
   return (
     <ProfileFrame
-      label="Hồ sơ đơn hàng"
+      label={L.frame}
       head={
         <LifecycleSteps
-          label="Vòng đời đơn hàng"
+          label={L.lifecycle}
           steps={flow.steps}
           current={flow.current}
           alerts={flow.alerts}
         />
       }
-      footer={footer}
+      footer={orderMilestones(order)}
     >
-      <ProfileFact label="Khách hàng">
-        {/* L-4: tên và mã khách trên hai dòng — không còn "Khách hàng demo0399990001". */}
-        <span className="block truncate">
-          {order.customerId
-            ? order.customerName || order.customerCode || CUSTOMER_FALLBACK_LABEL
-            : EMPTY}
-        </span>
-        {order.customerName && order.customerCode && (
-          <span className="text-ink-secondary block font-[family-name:var(--font-mono)] text-xs font-normal">
-            {order.customerCode}
-          </span>
-        )}
-      </ProfileFact>
-      <ProfileFact label="Báo giá">
-        {order.sourceQuoteId ? (
-          // BO-UX-25: quay về báo giá nguồn để so giá đã chốt (R5-7).
-          <Link
-            href={ADMIN_ROUTES.quotes.detail(order.sourceQuoteId)}
-            className="text-accent-text hover:underline"
-          >
-            <span className="font-[family-name:var(--font-mono)]">
-              {order.sourceQuoteNumber ?? ""}
-            </span>
-          </Link>
-        ) : (
-          EMPTY
-        )}
-      </ProfileFact>
-      <ProfileFact label="Ngày đặt">
-        <span className="tabular-nums">{formatDate(order.placedAt)}</span>
-      </ProfileFact>
-      {/* bo-18: chữ dài tự xuống dòng trong ô (ProfileFact) — email và địa chỉ không tràn khỏi khung. */}
-      <ProfileFact
-        label="Người nhận"
-        title={[order.recipientName, recipientPhone].filter(Boolean).join(" · ") || undefined}
-      >
-        {order.recipientName || EMPTY}
-        {recipientPhone && (
-          <>
-            {" · "}
-            <span className="whitespace-nowrap tabular-nums">{recipientPhone}</span>
-          </>
-        )}
-      </ProfileFact>
-      <ProfileFact label="Email" title={order.contactEmail ?? undefined}>
-        {order.contactEmail ? <EmailText email={order.contactEmail} /> : EMPTY}
-      </ProfileFact>
-      <ProfileFact label="Địa chỉ giao">
-        <span className="block">{order.shippingAddressText ?? EMPTY}</span>
+      {cells.map(({ label, value }) => (
+        <ProfileFact key={label} label={label}>
+          {value}
+        </ProfileFact>
+      ))}
+      <ProfileFact label={L.address} span={fillRowSpan(cells.length)}>
+        <span className="block">{order.shippingAddressText ?? L.empty}</span>
         {/* Ẩn từ thùng đầu tiên dán nhãn (08 BR-04). UI-only — Backend phải re-check (BR-16, ORDER_ADDRESS_LOCKED) */}
         {canChangeShippingAddress(order, can) && (
           <span className="mt-0.5 block font-normal">
             <OrderShippingAddressAction order={order} />
           </span>
-        )}
-      </ProfileFact>
-      <ProfileFact label="Kho xuất">
-        {/* L1: kho Sale đã chọn (BE `shippingWarehouse*`); BE cũ chưa trả thì kho đã release (issue #286). Tên + mã BE kèm
-            trên đơn — không tải cả danh mục kho, người thiếu quyền đọc kho vẫn thấy tên. */}
-        {warehouse.id ? (
-          <>
-            <span className="block truncate">
-              {warehouse.name ?? warehouse.code ?? (
-                <span className="text-ink-secondary">Đã chọn kho xuất</span>
-              )}
-            </span>
-            {warehouse.name && warehouse.code && (
-              <span className="text-ink-secondary block font-[family-name:var(--font-mono)] text-xs font-normal">
-                {warehouse.code}
-              </span>
-            )}
-          </>
-        ) : (
-          "Chưa chọn kho xuất"
-        )}
-      </ProfileFact>
-      <ProfileFact label="Xuất kho lúc">
-        {order.releasedAt ? (
-          <span className="tabular-nums">{formatDateTime(order.releasedAt)}</span>
-        ) : (
-          EMPTY
         )}
       </ProfileFact>
     </ProfileFrame>

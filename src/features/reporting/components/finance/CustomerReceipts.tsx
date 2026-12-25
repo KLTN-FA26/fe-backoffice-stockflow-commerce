@@ -7,10 +7,11 @@ import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
-import { PAYMENT_ROUTES } from "@/constants/payment";
+import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
 
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 
@@ -44,14 +45,17 @@ const COLUMNS: ColumnDef<CustomerReceipt>[] = [
   {
     key: "receipt",
     header: C.receipt,
-    cell: (row) =>
-      row.reference ? (
-        <span className={CELL.code}>{row.reference}</span>
-      ) : (
-        <span className="text-accent-text font-medium">
-          {OFFSET_RECEIPT_LABELS.referenceFallback}
-        </span>
-      ),
+    cell: (row) => (
+      <PermittedLink
+        permission={PAYMENT_RECEIPT_PERMISSIONS.viewPage}
+        href={PAYMENT_ROUTES.receipts.detail(row.receiptId)}
+        className={`${row.reference ? CELL.code : "text-accent-text font-medium"} hover:underline`}
+        plainClassName={row.reference ? CELL.ref : CELL.name}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {row.reference ?? OFFSET_RECEIPT_LABELS.referenceFallback}
+      </PermittedLink>
+    ),
   },
   {
     key: "receivedOn",

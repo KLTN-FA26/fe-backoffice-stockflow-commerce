@@ -20,6 +20,7 @@ import { installmentJson } from "@/features/payment/__fixtures__/screen";
 
 import { OrderSettlementPanel } from "./OrderSettlementPanel";
 
+import type { OrderSettlementSlotProps } from "@/features/order";
 import type { SettlementReadiness } from "@/features/order/types";
 
 vi.mock("next/navigation", () => ({
@@ -63,6 +64,7 @@ const props = {
   completionHeld: false as boolean | null,
   settlementReadiness: null as SettlementReadiness | null,
   returnWindowDays: null as number | null,
+  contractPlan: [] as OrderSettlementSlotProps["contractPlan"],
 };
 /** Khối điều kiện của BE (F-1) đã qua mapper — mọi field có giá trị mặc định "không chặn". */
 const readiness = (over: Partial<SettlementReadiness> = {}): SettlementReadiness => ({
@@ -127,14 +129,107 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
       },
     });
     renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
-    const table = await screen.findByRole("table", { name: /2 đợt thanh toán/i });
+    const table = await screen.findByRole("table", { name: "Đợt thanh toán" });
     expect(within(table).getByRole("columnheader", { name: "Đã giảm" })).toBeInTheDocument();
     const row = within(table)
       .getByRole("link", { name: /sau giao hàng/i })
       .closest("tr")!;
     expect(within(row).getByText(/^2\.500\.000/)).toBeInTheDocument();
-    const section = screen.getByRole("region", { name: "Đợt thanh toán" });
-    expect(within(section).getByText(/đã giảm/)).toBeInTheDocument();
+    const total = within(table).getByRole("rowheader", { name: "Cộng" }).closest("tr")!;
+    expect(within(total).getByText(/^2\.500\.000/)).toBeInTheDocument();
+  });
+
+  it("no due date yet → its rule; the contract's percentage only on an installment still as it was signed", async () => {
+    mockEInvoiceApi(ALL, {
+      get: {
+        ...routes(0, []).get,
+        "/installments/orders/ord-13": () => ({
+          ...plan(50_000_000),
+          installments: [
+            installmentJson({
+              installmentId: "inst-1",
+              seq: 1,
+              name: "Sau giao",
+              milestone: "AFTER_DELIVERY",
+              deliveryBatchSeq: null,
+              dueDays: 30,
+              amount: 30_000_000,
+              dueDate: null,
+            }),
+            installmentJson({
+              installmentId: "inst-2",
+              seq: 2,
+              name: "Cuối",
+              milestone: "AFTER_DELIVERY",
+              deliveryBatchSeq: null,
+              amount: 20_000_000,
+              dueDate: null,
+            }),
+          ],
+        }),
+      },
+    });
+    renderEInvoiceScreen(
+      <OrderSettlementPanel
+        {...props}
+        contractPlan={[
+          { seq: 1, amount: 30_000_000, percent: 60 },
+          { seq: 2, amount: 25_000_000, percent: 40 },
+        ]}
+      />,
+    );
+    const table = await screen.findByRole("table", { name: "Đợt thanh toán" });
+    const rowOf = (name: RegExp) =>
+      within(table).getByRole("link", { name }).closest("tr") as HTMLElement;
+    expect(within(rowOf(/Sau giao/)).getByText("60%")).toBeInTheDocument();
+    expect(within(rowOf(/Sau giao/)).getByText("Sau giao · 30 ngày")).toBeInTheDocument();
+    expect(within(rowOf(/Cuối/)).queryByText("40%")).not.toBeInTheDocument();
+    expect(within(rowOf(/Cuối/)).getByText("Sau giao · Hạn tín dụng")).toBeInTheDocument();
+  });
+
+  it("invoices or the refund that could not be loaded say so and can be tried again, never 'chưa có'", async () => {
+    let broken = true;
+    mockEInvoiceApi(ALL, {
+      get: {
+        "/installments/orders/ord-13": () => plan(0),
+        "/einvoices": () => {
+          if (broken) throw new ApiError(500, "INTERNAL_ERROR", "down");
+          return bePage([]);
+        },
+        "/refunds/orders/ord-13": () => {
+          throw new ApiError(500, "INTERNAL_ERROR", "down");
+        },
+      },
+    });
+    renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
+    expect(await screen.findByText("Không tải được hoá đơn của đơn.")).toBeInTheDocument();
+    expect(await screen.findByText("Không tải được phần hoàn tiền của đơn.")).toBeInTheDocument();
+    expect(screen.queryByText(/Chưa có hoá đơn/)).not.toBeInTheDocument();
+    broken = false;
+    await userEvent.click(
+      within(screen.getByRole("region", { name: "Hoá đơn điện tử" })).getByRole("button", {
+        name: "Thử lại",
+      }),
+    );
+    expect(await screen.findByText(/Chưa có hoá đơn/)).toBeInTheDocument();
+  });
+
+  it("the invoices block leads to the order's invoices, and says so when they can be drawn up there", async () => {
+    mockEInvoiceApi(ALL, routes(0, []));
+    const { unmount } = renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
+    expect(await screen.findByRole("link", { name: "Xem / lập hoá đơn" })).toHaveAttribute(
+      "href",
+      "/admin/invoicing/einvoices?orderId=ord-13",
+    );
+    unmount();
+    mockEInvoiceApi([EINVOICE_PERMISSIONS.viewPage, EINVOICE_PERMISSIONS.read], routes(0, []));
+    const reader = renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
+    expect(await screen.findByRole("link", { name: "Mở danh sách hoá đơn" })).toBeInTheDocument();
+    reader.unmount();
+    mockEInvoiceApi([EINVOICE_PERMISSIONS.read], routes(0, []));
+    renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
+    expect(await screen.findByRole("region", { name: "Hoá đơn điện tử" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /hoá đơn/ })).not.toBeInTheDocument();
   });
 
   it("no installment reduced → no Đã giảm column, nothing said about it", async () => {
@@ -151,11 +246,8 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
       },
     });
     renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
-    const table = await screen.findByRole("table", { name: /1 đợt thanh toán/i });
+    const table = await screen.findByRole("table", { name: "Đợt thanh toán" });
     expect(within(table).queryByRole("columnheader", { name: "Đã giảm" })).toBeNull();
-    expect(
-      within(screen.getByRole("region", { name: "Đợt thanh toán" })).queryByText(/đã giảm/),
-    ).toBeNull();
   });
 
   it("shows the contract's money, the order's invoices and why a delivered order is not completed yet", async () => {
@@ -175,7 +267,7 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
       ]),
     );
     renderEInvoiceScreen(<OrderSettlementPanel {...props} />);
-    expect(await screen.findByText("HD-20261108-000013-1")).toBeInTheDocument();
+    expect(await screen.findByText("Đơn chưa có đợt thanh toán.")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "1C26TAA-0000042" })).toBeInTheDocument();
     const checks = screen.getByRole("region", { name: "Điều kiện hoàn tất" });
     const row = (text: RegExp) => within(checks).getByText(text).closest("li")!;

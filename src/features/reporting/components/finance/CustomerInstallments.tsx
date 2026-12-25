@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
-import { PAYMENT_ROUTES } from "@/constants/payment";
+import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
 import { shortInstallmentName } from "@/lib/format/installment-name";
@@ -54,7 +54,15 @@ const COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     header: C.installment,
     className: "min-w-44 whitespace-normal",
     cell: (row) => (
-      <span className="text-accent-text font-medium">{shortInstallmentName(row.name)}</span>
+      <PermittedLink
+        permission={PAYMENT_INSTALLMENT_PERMISSIONS.viewPage}
+        href={PAYMENT_ROUTES.installments.detail(row.id)}
+        className="text-accent-text font-medium hover:underline"
+        plainClassName={CELL.name}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {shortInstallmentName(row.name)}
+      </PermittedLink>
     ),
   },
   {
@@ -65,7 +73,7 @@ const COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
       <span className="flex flex-col">
         <OrderCode
           code={row.orderNumber}
-          href={row.orderId && ADMIN_ROUTES.orders.detail(row.orderId)}
+          href={row.orderId && ADMIN_ROUTES.orders.payment(row.orderId)}
           className={CELL.code}
           plainClassName={CELL.sku}
         />

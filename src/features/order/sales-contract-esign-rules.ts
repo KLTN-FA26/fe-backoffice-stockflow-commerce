@@ -15,7 +15,7 @@ export function formatContractVerificationCode(code: string) {
 
 /** HOP-DONG-API.md QĐ-4: known nonstandard content needs approval before sending. Numeric defaults remain server-owned. */
 export function contractTermsNeedApproval(
-  contract: Pick<SalesContract, "specialTerms" | "termsReview" | "nonStandardTerms">,
+  contract: Partial<Pick<SalesContract, "specialTerms" | "termsReview" | "nonStandardTerms">>,
 ) {
   return (
     contract.termsReview !== "APPROVED" &&

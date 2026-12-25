@@ -81,7 +81,7 @@ describe("Opening a return on an order delivered in several shipments (WF-05 TH-
     mockReturnApi(SALES_GRANTS, { get: { "/returns": list } });
     const view = renderReturnScreen(card({ shipments: [] }));
     await waitFor(() => expect(list).toHaveBeenCalled());
-    expect(view.container).toBeEmptyDOMElement();
+    await waitFor(() => expect(view.container).toBeEmptyDOMElement());
   });
 
   it("asks for the shipment, limits lines to it and sends its shipmentId", async () => {

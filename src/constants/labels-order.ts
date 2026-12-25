@@ -524,35 +524,17 @@ export const ORDER_ERROR_MESSAGES = {
 export type OrderErrorCode = keyof typeof ORDER_ERROR_MESSAGES;
 
 /**
- * Khối "Thanh toán" ở chi tiết đơn, phần các đợt thanh toán (docs 15 §5.2; BE `GET /installments/orders/{id}` —
- * `paymentStatus`, `paid`, `outstanding`, `dueBeforeHandover`).
- */
-export const ORDER_INSTALLMENTS_LABELS = {
-  paymentStatus: "Tình trạng thanh toán",
-  unknownStatus: "Không rõ",
-  count: "Số đợt thanh toán",
-  collected: "Đã thu / tổng",
-  /** Đơn huỷ mà mọi đợt đã huỷ: không còn "tổng / còn phải thu", chỉ số tiền khách đã trả. */
-  paidWhenCancelled: "Đã thanh toán",
-  outstanding: "Còn phải thu",
-  dueBeforeHandover: "Phải thu trước khi xuất",
-  list: "Các đợt",
-  countValue: (n: number) => `${n} đợt`,
-  /** BO-UX-24: hạn trả của đợt và số ngày quá hạn. */
-  dueOn: (date: string) => `hạn ${date}`,
-  overdueDays: (days: number) => `quá hạn ${days} ngày`,
-  viewAll: "Xem các đợt",
-} as const;
-
-/**
- * Khối "Thanh toán" ở chi tiết đơn — số tiền BE `OrderResponse` có (4B-3): tổng, tạm tính trước thuế, dòng phí, VAT, giá
- * trị sau khi đóng phần còn lại. Tiến độ thu tiền đọc từ các đợt (`ORDER_INSTALLMENTS_LABELS`).
+ * Giá trị của đơn dưới bảng dòng hàng — số tiền BE `OrderResponse` có (4B-3), cùng tên với báo giá, hợp đồng, hoá đơn.
+ * Tiến độ thu tiền đọc từ các đợt (`PAYMENT_LABELS.order`).
  */
 export const ORDER_FINANCE_LABELS = {
-  title: "Thanh toán",
-  total: "Tổng thanh toán",
-  net: "Tạm tính (trước thuế)",
-  tax: "Thuế GTGT",
+  net: "Tiền hàng",
+  /** `netAmount` = tiền hàng + phí, trước thuế; có phí thì tên nói rõ, từng khoản ghi ngay dưới. */
+  netWithFees: "Tiền hàng và phí",
+  including: (fee: string, amount: string) =>
+    `trong đó ${fee.charAt(0).toLocaleLowerCase("vi")}${fee.slice(1)} ${amount}`,
+  tax: "Thuế",
+  total: "Tổng có thuế",
   effectiveTotal: "Giá trị sau khi đóng phần còn lại",
   /** bo-18: đơn chưa có hợp đồng ký thì chưa có đợt thanh toán / hoá đơn — không hiện khối trống. */
   settlementBeforeContract: "Có sau khi khách ký hợp đồng.",
@@ -562,7 +544,20 @@ export const ORDER_FINANCE_LABELS = {
     CARTON_SURCHARGE: "Phụ phí",
     UNKNOWN: "Phí khác",
   },
-  feeOfSku: (label: string, sku: string) => `${label} · ${sku}`,
+  feeOfSku: (label: string, sku: string) => `${label} ${sku}`,
+} as const;
+
+/** Khối "Đơn đã huỷ" ở tab "Trả hàng & huỷ": lý do và tiền đã thoả thuận của lần huỷ (docs 17 §4.8, D46/D50). */
+export const ORDER_CANCELLATION_FACT_LABELS = {
+  title: "Đơn đã huỷ",
+  reason: "Lý do huỷ",
+  note: "Ghi chú huỷ",
+  retained: "Giữ lại từ tiền đã thu",
+  fee: "Phí thoả thuận",
+  feeReason: "Lý do giữ phí",
+  feeDetail: "Nội dung thoả thuận",
+  /** Từ tab tiền sang khối này. */
+  open: "Xem lý do huỷ",
 } as const;
 
 /**

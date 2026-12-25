@@ -5,22 +5,18 @@ import { FileSignature } from "lucide-react";
 
 import {
   SALES_CONTRACT_PERMISSIONS,
-  SALES_CONTRACT_SIGNED_STATUSES,
   SALES_CONTRACT_STATUS_LABELS,
   SALES_CONTRACT_STATUS_TONE_KEY,
 } from "@/constants";
 import { CONTRACT_ESIGN_ERRORS } from "@/constants/contract-esign";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
-import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { toLocalIsoDate } from "@/lib/format/date";
-import { formatMoney } from "@/lib/format/money";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { Button } from "@/components/ui/button";
 
 import { useContractAmendment } from "../../contract-amendment";
-import { useOrderInstallmentsSummary } from "../../queries";
 import { useSalesContract } from "../../sales-contract-queries";
 import {
   readinessBlocks,
@@ -53,8 +49,8 @@ import { ContractDetails } from "./ContractDetails";
 import { ContractHistorySection } from "./ContractHistory";
 import { ContractLoadState } from "./ContractLoadState";
 import { ContractNotice } from "./ContractNotice";
+import { ContractPaymentPlan } from "./ContractPaymentPlan";
 import { ContractSummary } from "./ContractSummary";
-import { ContractScheduleTables } from "./ContractScheduleTables";
 import { useContractDrafting } from "./useContractDrafting";
 
 import type { ReactNode } from "react";
@@ -99,12 +95,6 @@ export function OrderContractSection({
     onOwnerError: owner.refresh,
   });
   const today = toLocalIsoDate(new Date().toISOString());
-  // BO-UX-28: hợp đồng đã ký → đợt thật (hạn, đã thu / còn), khi người xem đọc được các đợt.
-  const signedContract =
-    !!contract && (SALES_CONTRACT_SIGNED_STATUSES as readonly string[]).includes(contract.status);
-  const installments = useOrderInstallmentsSummary(order.orderId, {
-    enabled: canRead && signedContract && can(PAYMENT_INSTALLMENT_PERMISSIONS.read),
-  });
   const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
   const canSend = !!contract && actions.includes("send") && !ownerBlocked;
   const readiness = useContractSendReadiness(order.orderId, contract, canRead && canSend);
@@ -132,7 +122,7 @@ export function OrderContractSection({
     // Owner 2026-12-05: contract → signatures → payment/finance/invoices slot → amendments → history.
     <section id="contract" aria-labelledby="contract-title" className="scroll-mt-20 space-y-5">
       <div className="border-border-default bg-bg-surface overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)">
-        <header className="border-border-default flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5">
+        <header className="border-border-default flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 has-[+div:empty]:border-b-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h2
               id="contract-title"
@@ -191,7 +181,7 @@ export function OrderContractSection({
             )}
           </div>
         </header>
-        <div className="space-y-4 p-4">
+        <div className="space-y-4 p-4 empty:hidden">
           {/* BR-S12: lý do khi có nút hợp đồng bị tắt vì người phụ trách; người lo thay thấy dòng của mình. */}
           <SalesOwnerAccessNote
             id="contract-owner-blocked"
@@ -252,21 +242,14 @@ export function OrderContractSection({
                 }}
               />
             ) : (
-              <ContractSummary contract={live} />
+              <ContractSummary contract={live} order={order} />
             ))
           )}
         </div>
       </div>
       {reading && live && <ContractDetails contract={live} />}
       {live && <ContractSignaturePanel orderId={order.orderId} />}
-      {reading && live && (
-        <ContractScheduleTables
-          contract={live}
-          section="payment"
-          money={(amount) => formatMoney(amount, live.totals.currency)}
-          installments={installments.data?.installments}
-        />
-      )}
+      {reading && live && <ContractPaymentPlan contract={live} order={order} can={can} />}
       {children}
       <OrderAmendments order={order} contractStatus={live?.status ?? null} amendment={amendment} />
       {query.isSuccess && <ContractHistorySection orderId={order.orderId} withRevisions={!!live} />}

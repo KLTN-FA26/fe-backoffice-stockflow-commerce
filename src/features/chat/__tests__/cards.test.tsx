@@ -85,7 +85,7 @@ describe("after-sales cards (D11) — read-only, words not codes", () => {
     expect(screen.getByText("Phí chuyến hỏng")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Mở giao hàng của đơn" })).toHaveAttribute(
       "href",
-      "/admin/orders/o-1?tab=delivery",
+      "/admin/orders/o-1#delivery-failures",
     );
   });
 

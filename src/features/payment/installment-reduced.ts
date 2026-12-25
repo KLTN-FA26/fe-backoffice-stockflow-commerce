@@ -9,3 +9,32 @@ export function reducedTotal(installments: readonly { reducedAmount: number }[])
 export function anyReduced(installments: readonly { reducedAmount: number }[]): boolean {
   return installments.some((row) => row.reducedAmount > 0);
 }
+
+/**
+ * The summary row of an order's installments. The BE's total / paid / outstanding leave cancelled installments out, so the
+ * reductions here do too: amount − reduced − paid is what is outstanding, column by column. `null` when every installment is
+ * cancelled: a total of 0 would say nothing, the reader is told what the customer paid instead.
+ */
+export function installmentTotals(plan: {
+  total: number;
+  paid: number;
+  outstanding: number;
+  installments: readonly { status: string; reducedAmount: number }[];
+}): {
+  amount: number;
+  reduced: number;
+  paid: number;
+  outstanding: number;
+  partial: boolean;
+} | null {
+  const live = plan.installments.filter((row) => row.status !== "CANCELLED");
+  if (live.length === 0) return null;
+  const reduced = reducedTotal(live);
+  return {
+    amount: plan.total + reduced,
+    reduced,
+    paid: plan.paid,
+    outstanding: plan.outstanding,
+    partial: live.length < plan.installments.length,
+  };
+}

@@ -54,12 +54,13 @@ function stepFor(role: Role, status: Order["status"], ready: ReleaseReadiness | 
 
 describe("orderNextStep — trước khi xác nhận: việc của hợp đồng (mọi vai trò thấy, neo khối Hợp đồng)", () => {
   it.each([
-    ["Draft", "sales", "Lập hợp đồng"],
-    ["Pending Contract", "sales", "Ghi nhận hợp đồng khách đã ký"],
-    ["Pending Payment", "accountant", "Chờ khách trả đợt khi ký"],
-  ] as const)("%s → %s: %s", (status, actor, text) => {
+    ["Draft", "sales", "Lập hợp đồng", "#contract"],
+    ["Pending Contract", "sales", "Ghi nhận hợp đồng khách đã ký", "#contract"],
+    // Người còn nợ bước này là khách (BE `OrderNextSteps`), không phải Kế toán; việc nằm ở các đợt thanh toán
+    ["Pending Payment", "customer", "Trả đợt khi ký, Kế toán ghi nhận khi tiền về", "#payment"],
+  ] as const)("%s → %s: %s", (status, actor, text, href) => {
     const step = stepFor("warehouse", status, null);
-    expect(step).toMatchObject({ actor, text, action: { kind: "anchor", href: "#contract" } });
+    expect(step).toMatchObject({ actor, text, action: { kind: "anchor", href } });
   });
 });
 

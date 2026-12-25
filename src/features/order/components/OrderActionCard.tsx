@@ -143,6 +143,8 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
     return (
       <ObjectActions
         split
+        // Giữ đơn là việc chỉ làm khi có chuyện, không phải bước tiếp theo của đơn: đứng một mình thì vẫn là nút viền.
+        quiet={primary === "hold" && !createTaskHref}
         menuLabel="Thao tác khác với đơn hàng"
         hasMenu={menuCodes.length > 0 || flowMenu.length > 0 || requote}
         primary={

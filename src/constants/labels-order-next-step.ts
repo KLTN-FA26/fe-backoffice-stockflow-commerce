@@ -69,7 +69,7 @@ export type OrderNextStepActor = keyof typeof ORDER_NEXT_STEP_ACTORS;
 export const ORDER_NEXT_STEP_STRIP_LABELS = {
   title: "Việc tiếp theo",
   contract: {
-    waitingSignature: "Chờ khách ký",
+    waitingSignature: "Ký hợp đồng đã gửi",
     companySignature: "Ký thay công ty",
     draftList: "Lập / gửi hợp đồng",
     Draft: "Lập hợp đồng",
@@ -77,9 +77,29 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
     drafted: "Hoàn thiện và gửi hợp đồng cho khách",
     /** 15 BR-11: hợp đồng nháp đang chờ Kế toán duyệt tín dụng — Sale chưa gửi được. */
     creditReview: "Duyệt tín dụng hợp đồng trước khi gửi khách",
+    /** Điều khoản khác chuẩn chưa gửi duyệt: BE chưa cho gửi khách, nên việc của Sale là gửi duyệt. */
+    submitTerms: "Gửi duyệt điều khoản khác chuẩn, rồi gửi hợp đồng cho khách",
+    /** Điều khoản khác chuẩn: Quản lý kinh doanh duyệt rồi Sale mới gửi được. */
+    termsReview: "Duyệt điều khoản hợp đồng trước khi gửi khách",
     "Pending Contract": "Ghi nhận hợp đồng khách đã ký",
-    "Pending Payment": "Chờ khách trả đợt khi ký",
+    /** Khách chuyển tiền, Kế toán lập phiếu thu thì đơn mới xác nhận. */
+    "Pending Payment": "Trả đợt khi ký, Kế toán ghi nhận khi tiền về",
     anchor: "#contract",
+  },
+  /** Khối đợt thanh toán của tab "Hợp đồng & thanh toán". */
+  payment: { anchor: "#payment" },
+  /** Việc chờ quyết ở các tab dưới, có thể cùng lúc với bước chính: mỗi việc một dòng dẫn xuống đúng khối. */
+  waiting: {
+    cancellation: "Trả lời yêu cầu huỷ của khách",
+    cancellationAnchor: "#cancellation-request",
+    failures: (count: number) =>
+      count > 1 ? `Quyết định ${count} ca giao thất bại` : "Quyết định ca giao thất bại",
+    failuresAnchor: "#delivery-failures",
+    shortfalls: (count: number) =>
+      count > 1 ? `Xử lý ${count} thẻ giao thiếu` : "Xử lý thẻ giao thiếu",
+    shortfallsAnchor: "#shortfall-cards",
+    /** Không đọc được một trong ba việc trên: nói ra, vì "không có dòng nào" sẽ bị hiểu là không còn việc. */
+    unread: "Không tải được yêu cầu huỷ, ca giao thất bại hoặc thẻ giao thiếu của đơn.",
   },
   chooseWarehouse: {
     doing: "Chọn kho xuất để giữ hàng cho đơn.",
@@ -136,8 +156,12 @@ export const ORDER_DETAIL_TAB_LABELS = {
   history: "Lịch sử",
 } as const;
 
-/** Tab "Trả hàng & huỷ" khi đơn chưa có yêu cầu huỷ hay trả hàng nào hiện ra. */
-export const ORDER_RETURNS_TAB_EMPTY = "Chưa có yêu cầu";
+/** Tab "Trả hàng & huỷ" trống: chỉ nói về loại yêu cầu mà người xem đọc được, không khẳng định thay loại kia. */
+export const ORDER_RETURNS_TAB_EMPTY = {
+  both: "Chưa có yêu cầu huỷ đơn hay trả hàng",
+  cancellations: "Chưa có yêu cầu huỷ đơn",
+  returns: "Chưa có yêu cầu trả hàng",
+} as const;
 
 /** Bảng dòng hàng của trang đơn (GIAO-DIEN §4.2). */
 export const ORDER_LINE_TABLE_LABELS = {

@@ -185,3 +185,38 @@ describe("DataTable page size choice", () => {
     expect(screen.getByRole("combobox", { name: "Dòng mỗi trang" })).toHaveTextContent("12");
   });
 });
+
+describe("DataTable totals", () => {
+  type Money = { id: string; amount: number };
+  const moneyColumns: ColumnDef<Money>[] = [
+    { key: "id", header: "Đợt", cell: (row) => row.id },
+    { key: "amount", header: "Số tiền", align: "right", cell: (row) => row.amount },
+  ];
+  const renderMoney = (data: Money[]) =>
+    render(
+      <DataTable
+        data={data}
+        columns={moneyColumns}
+        rowKey={(row) => row.id}
+        label="Tiền"
+        totals={{ id: "Cộng", amount: 30 }}
+        emptyState={<p>Chưa có gì</p>}
+      />,
+    );
+
+  it("closes the table with one row under the matching columns, named by its first cell", () => {
+    renderMoney([
+      { id: "a", amount: 10 },
+      { id: "b", amount: 20 },
+    ]);
+    const name = screen.getByRole("rowheader", { name: "Cộng" });
+    expect(name.closest("tfoot")).not.toBeNull();
+    expect(name.closest("tr")).toHaveTextContent(/^Cộng30$/);
+  });
+
+  it("an empty table has nothing to add up", () => {
+    renderMoney([]);
+    expect(screen.getByText("Chưa có gì")).toBeInTheDocument();
+    expect(screen.queryByText("Cộng")).not.toBeInTheDocument();
+  });
+});

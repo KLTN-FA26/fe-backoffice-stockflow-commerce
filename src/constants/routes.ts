@@ -68,6 +68,21 @@ export const WORKSPACE_PATHS = {
   cycleCount: (countId: string) => `cycle-counts/${id(countId)}`,
 } as const;
 
+/**
+ * The parts of an order's page other places link to (`/admin/orders/{id}#payment`), by the id of the section itself. Which
+ * tab each one is in: `features/order/detail-tabs.ts`.
+ */
+export const ORDER_SECTIONS = {
+  contract: "contract",
+  payment: "payment",
+  deliveryFailures: "delivery-failures",
+  shortfalls: "shortfall-cards",
+  /** Why the order was cancelled and what was agreed about its money. */
+  cancellation: "cancellation",
+  /** The customer's request to cancel, before anyone has answered it. */
+  cancellationRequest: "cancellation-request",
+} as const;
+
 export const ADMIN_ROUTES = {
   home: ADMIN_BASE,
   customers: {
@@ -251,13 +266,20 @@ export const ADMIN_ROUTES = {
     releasableBatches: `${ADMIN_BASE}/orders/releasable-batches`,
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,
     /** Khối "Hợp đồng" trong chi tiết đơn (WF-02 pha B). */
-    contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,
+    contract: (id: string) => `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.contract}`,
+    /** The order's installments (docs 15 §5.2): where every money screen's order number leads. `query` without the "?". */
+    payment: (id: string, query = "") =>
+      `${ADMIN_BASE}/orders/${id}${query ? `?${query}` : ""}#${ORDER_SECTIONS.payment}`,
     /** Thẻ "Yêu cầu huỷ của khách" trên chi tiết đơn (hàng đợi yêu cầu huỷ mở thẳng tới đây — BO-UX-34). */
-    cancellationRequest: (id: string) => `${ADMIN_BASE}/orders/${id}#cancellation-request`,
-    /** Tab "Giao hàng" của chi tiết đơn — khối "Lô hàng hoàn về" (D58 §2.G: link từ task giao lại). */
+    cancellationRequest: (id: string) =>
+      `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.cancellationRequest}`,
     /** Tab "Giao hàng" của chi tiết đơn — khối lịch giao, nơi Sale dời cửa sổ giao (link từ lý do chặn bàn giao). */
     deliverySchedule: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
-    deliveryFailureCases: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
+    /** Khối "Lô hàng hoàn về" của chi tiết đơn (D58 §2.G: link từ task giao lại). */
+    deliveryFailureCases: (id: string) =>
+      `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.deliveryFailures}`,
+    /** Khối thẻ "Giao thiếu" của chi tiết đơn (docs 17 §4.16). */
+    shortfallCardsOf: (id: string) => `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.shortfalls}`,
     list: `${ADMIN_BASE}/orders`,
   },
   receipts: {

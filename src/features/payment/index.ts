@@ -1,6 +1,6 @@
 export { InstallmentDetail } from "./components/InstallmentDetail";
 export { InstallmentList } from "./components/InstallmentList";
-export { OrderInstallmentsTable } from "./components/OrderInstallmentsTable";
+export { OrderInstallmentsPanel } from "./components/OrderInstallmentsPanel";
 export { OrderInstallmentsView } from "./components/OrderInstallmentsView";
 export { reducedTotal } from "./installment-reduced";
 export { ReceiptDetail } from "./components/ReceiptDetail";

@@ -154,7 +154,11 @@ export function clickOrderDetailTab(name: string) {
   fireEvent.click(screen.getByRole("tab", { name }));
 }
 
-export function renderOrderScreen(ui: React.ReactElement, searchParams = defaultSearch) {
+export function renderOrderScreen(
+  ui: React.ReactElement,
+  searchParams = defaultSearch,
+  onUrlUpdate?: (event: { queryString: string }) => void,
+) {
   useAuthStore.setState({
     user: {
       userId: "u-test",
@@ -176,7 +180,7 @@ export function renderOrderScreen(ui: React.ReactElement, searchParams = default
   });
   return render(
     <QueryClientProvider client={client}>
-      <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+      <NuqsTestingAdapter searchParams={searchParams} hasMemory onUrlUpdate={onUrlUpdate}>
         <Suspense fallback={<div>loading</div>}>{ui}</Suspense>
       </NuqsTestingAdapter>
     </QueryClientProvider>,
