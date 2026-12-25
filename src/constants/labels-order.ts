@@ -570,19 +570,6 @@ export const ORDER_LOT_TRACE_LABELS = {
 } as const;
 
 /**
- * Bộ lọc "Khách tôi phụ trách" của các danh sách bán hàng (BE `responsibleToMe`, HOP-DONG-API-1 §C-Q Q-2/Q-5/Q-6,
- * QUYET-DINH B4): khách người xem đang phụ trách hoặc đang lo thay hôm nay — không phải người phụ trách lúc lập chứng từ.
- */
-export const RESPONSIBLE_TO_ME_LABELS = {
-  label: "Khách của tôi",
-  hint: "Khách bạn đang phụ trách hoặc đang lo thay hôm nay",
-  chip: "Khách của tôi",
-  chipValue: "Đang phụ trách / lo thay",
-  /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
-  allValue: "Tất cả khách",
-} as const;
-
-/**
  * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt
  * thanh toán trước khi giao chưa trả (docs 15 BR-08), kèm các đợt đó; đợt đã giao nêu ngày giao.
  */

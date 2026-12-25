@@ -218,7 +218,7 @@ export function buildCustomerColumns(
   return [
     ...dataColumns.filter((column) => !hidden.some((key) => key === column.key)),
     rowActionsColumn<Customer>((row) => ({
-      label: `Thao tác — ${row.fullName}`,
+      label: `Thao tác với ${row.fullName}`,
       actions: customerActions(row, can),
     })),
   ];

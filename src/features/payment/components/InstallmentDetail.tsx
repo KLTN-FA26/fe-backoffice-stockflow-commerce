@@ -16,6 +16,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { DocumentDownloadButton } from "@/components/backoffice/DocumentDownloadButton";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { RelatedConversationLink } from "@/components/backoffice/RelatedConversationLink";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
@@ -61,6 +62,8 @@ function InstallmentDetailContent({ id }: { id: string }) {
     // Cùng kiểu đầu trang với phiếu thu (backoffice-erp-ui mục 10–11): số hợp đồng lớn, trạng thái và tên đợt ngay dưới, việc
     // chính bên phải, khung hồ sơ, rồi các phiếu thu. Không nút quay lại — breadcrumb dẫn về danh sách.
     <div className="surface-soft surface-compact">
+      {/* Reminding the customer is a message in the chat: one press from the installment that is late */}
+      <RelatedConversationLink target={{ kind: "CUSTOMER", id: i.customerId }} />
       <ObjectHeader
         name={i.contractNumber}
         // Ở bảng, "Quá hạn N ngày" nằm dưới trạng thái; ở đầu trang cả hai trên một dòng

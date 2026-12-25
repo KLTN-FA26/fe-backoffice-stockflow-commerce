@@ -57,7 +57,7 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toBeInTheDocument();
     // BO-UX-36: menu "⋯" của dòng mang số đơn; "Duyệt huỷ" tông nguy hiểm
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }));
+    await user.click(screen.getByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }));
     const menu = await screen.findByRole("dialog");
     const approve = within(menu).getByRole("button", { name: "Duyệt huỷ" });
     expect(within(approve).getByText("Duyệt huỷ")).toHaveClass("text-danger");
@@ -193,7 +193,7 @@ describe("Hàng đợi yêu cầu huỷ — duyệt / từ chối từ hàng", (
     await renderQueue(WF4_PERMISSION_SETS.sales);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }),
+      await screen.findByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }),
     );
     await user.click(await screen.findByRole("button", { name: "Duyệt huỷ" }));
     const dialog = await screen.findByRole("dialog");
@@ -220,7 +220,7 @@ describe("Hàng đợi yêu cầu huỷ — duyệt / từ chối từ hàng", (
     );
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }),
+      await screen.findByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }),
     );
     await user.click(await screen.findByRole("button", { name: "Duyệt huỷ" }));
     const dialog = await screen.findByRole("dialog");

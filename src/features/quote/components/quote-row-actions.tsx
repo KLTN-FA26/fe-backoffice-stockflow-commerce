@@ -32,7 +32,7 @@ function quoteRowActions(row: QuoteRow): RowAction[] {
 
 export function quoteActionsColumn(): ColumnDef<QuoteRow> {
   return rowActionsColumn<QuoteRow>((row) => ({
-    label: `Thao tác — ${row.quoteNumber}`,
+    label: `Thao tác với ${row.quoteNumber}`,
     actions: quoteRowActions(row),
   }));
 }

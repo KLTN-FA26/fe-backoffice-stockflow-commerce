@@ -151,7 +151,7 @@ describe("CustomerCreditList — khoản trừ trên hồ sơ khách (docs 15 §
     expect(await screen.findByText(/1 khoản còn dùng được · còn 1\.500\.000/)).toBeInTheDocument();
     const open = (await screen.findByText("KT-000123")).closest("tr") as HTMLElement;
     expect(within(open).getByText("Còn dùng được")).toBeInTheDocument();
-    await userEvent.click(within(open).getByRole("button", { name: "Thao tác — KT-000123" }));
+    await userEvent.click(within(open).getByRole("button", { name: "Thao tác với KT-000123" }));
     expect(await screen.findByRole("button", { name: /Khách đổi ý/ })).toBeInTheDocument();
   });
 });

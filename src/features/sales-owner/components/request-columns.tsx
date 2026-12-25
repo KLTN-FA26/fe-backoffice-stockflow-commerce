@@ -107,7 +107,7 @@ export function requestColumns(
       const allowed = canDecideRequest(r, canApprove);
       const hint = allowed ? undefined : "Chỉ yêu cầu đang chờ mới quyết được.";
       return {
-        label: `Thao tác — yêu cầu của ${r.customerName ?? r.customerId}`,
+        label: `Thao tác với yêu cầu của ${r.customerName ?? r.customerId}`,
         actions: [
           {
             label: "Đồng ý",

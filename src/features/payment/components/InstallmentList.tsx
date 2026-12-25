@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { CalendarClock, Landmark, ReceiptText } from "lucide-react";
+import { CalendarClock, Landmark, MessageSquare, ReceiptText } from "lucide-react";
 
+import { ADMIN_ROUTES, CHAT_PERMISSIONS } from "@/constants";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
+  PAYMENT_RECEIPT_PERMISSIONS,
   PAYMENT_ROUTES,
   PAYMENT_STORAGE_KEYS,
   RECEIVABLES_REPORT_PERMISSIONS,
@@ -57,6 +59,7 @@ function InstallmentTable({ canRead }: { canRead: boolean }) {
     { defaults: INSTALLMENT_DEFAULT_COLUMNS, locked: INSTALLMENT_LOCKED_COLUMNS },
   );
   const canOpenDebt = can(RECEIVABLES_REPORT_PERMISSIONS.viewPage);
+  const canOpenChat = can(CHAT_PERMISSIONS.viewPage);
   const actionsOf = (row: Installment): RowAction[] => [
     ...(allowedInstallmentActions(row, can).includes("recordReceipt")
       ? [
@@ -64,6 +67,15 @@ function InstallmentTable({ canRead }: { canRead: boolean }) {
             label: PAYMENT_LABELS.receipts.createAction,
             icon: ReceiptText,
             onSelect: () => setRecording(row),
+          },
+        ]
+      : []),
+    ...(canOpenChat
+      ? [
+          {
+            label: L.openChat,
+            icon: MessageSquare,
+            href: ADMIN_ROUTES.chat.ofCustomer(row.customerId),
           },
         ]
       : []),
@@ -77,13 +89,19 @@ function InstallmentTable({ canRead }: { canRead: boolean }) {
         ]
       : []),
   ];
-  const columns = buildInstallmentColumns((row) => (
-    // Tên truy cập mang hợp đồng + đợt: mỗi dòng một menu phân biệt được (BO-UX-11)
-    <RowActionsMenu
-      label={`Thao tác — ${row.contractNumber} ${installmentRef(row)}`}
-      actions={actionsOf(row)}
-    />
-  )).filter((column) => columnState.visible.some((key) => key === column.key));
+  // A reader with none of these rights has no menu on any row: the column would only be empty
+  const hasActions = can(PAYMENT_RECEIPT_PERMISSIONS.create) || canOpenChat || canOpenDebt;
+  const columns = buildInstallmentColumns(
+    hasActions
+      ? (row) => (
+          // Tên truy cập mang hợp đồng + đợt: mỗi dòng một menu phân biệt được (BO-UX-11)
+          <RowActionsMenu
+            label={`Thao tác với ${row.contractNumber} ${installmentRef(row)}`}
+            actions={actionsOf(row)}
+          />
+        )
+      : undefined,
+  ).filter((column) => columnState.visible.some((key) => key === column.key));
 
   return (
     <>

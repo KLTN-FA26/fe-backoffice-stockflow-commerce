@@ -72,7 +72,7 @@ export const PAYABLE_LABELS = {
   failed: "Không tải được số tiền phải trả khách.",
   recordChoice: "Ghi lựa chọn của khách",
   changeMind: "Khách đổi ý — chuyển thành hoàn",
-  rowActions: (source: string) => `Thao tác — ${source}`,
+  rowActions: (source: string) => `Thao tác với ${source}`,
   defaultHint: "Khách chưa chọn thì Kế toán hoàn như thường (TT-11).",
   dialog: {
     title: "Ghi lựa chọn của khách",
@@ -123,7 +123,7 @@ export const CUSTOMER_CREDIT_LABELS = {
     UNKNOWN: UNKNOWN_LABEL,
   } as const satisfies Record<CustomerCreditStatus | "UNKNOWN", string>,
   viewUses: "Xem các lần dùng",
-  rowActions: (code: string) => `Thao tác — ${code}`,
+  rowActions: (code: string) => `Thao tác với ${code}`,
   caption: (shown: number, total: number) =>
     shown === total ? `${total} khoản trừ` : `Hiển thị ${shown} / ${total} khoản trừ mới nhất`,
   empty: "Khách chưa có khoản trừ nào",

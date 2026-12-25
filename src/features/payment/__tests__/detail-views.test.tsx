@@ -2,9 +2,9 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ORDER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CHAT_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
-import { apiError } from "@/test/api-screen";
+import { apiError, bePage } from "@/test/api-screen";
 
 import { InstallmentDetail, OrderInstallmentsView } from "..";
 import {
@@ -218,15 +218,15 @@ describe("OrderInstallmentsView — an order's installments and handover blockin
     const view = renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     await screen.findByText("Đợt giao 2");
     // Due (batch 1) and Not Due (batch 2, paid early allowed) take money; the paid deposit does not
-    expect(screen.getAllByRole("button", { name: /^Thao tác — đợt / })).toHaveLength(2);
-    await userEvent.click(screen.getAllByRole("button", { name: /^Thao tác — đợt / })[0]!);
+    expect(screen.getAllByRole("button", { name: /^Thao tác với đợt / })).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole("button", { name: /^Thao tác với đợt / })[0]!);
     await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     view.unmount();
     mockPaymentApi(SALES_GRANTS, routes());
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
     await screen.findByText("Đợt giao 2");
-    expect(screen.queryByRole("button", { name: /^Thao tác — / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với / })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Lập phiếu thu/ })).not.toBeInTheDocument();
   });
 
@@ -350,6 +350,19 @@ describe("InstallmentDetail — the receipts that paid an installment, voided on
     expect(await screen.findByText("FT26313123456")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "FT26313123456" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "FT26311999333" })).not.toBeInTheDocument();
+  });
+
+  it("who may read chats reaches the customer's conversation from the installment", async () => {
+    const api = mockPaymentApi([...SALES_GRANTS, CHAT_PERMISSIONS.read], {
+      get: { ...routes.get, "/chat/conversations": () => bePage([{ id: "cv-1" }]) },
+    });
+    renderPaymentScreen(<InstallmentDetail id="inst-2" />);
+    expect(await screen.findByRole("link", { name: "Mở chat" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.chat.detail("cv-1"),
+    );
+    const lookup = api.get.mock.calls.find(([url]) => url === "/chat/conversations");
+    expect((lookup?.[1] as { params: URLSearchParams }).params.get("customerId")).toBe("cust-9");
   });
 
   it("a Paid installment offers no receipt button; a payable one does for the accountant only", async () => {

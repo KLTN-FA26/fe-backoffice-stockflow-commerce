@@ -75,7 +75,7 @@ export function OrderInstallmentsPanel({ orderId, contractLineOf }: OrderInstall
       ? (row) =>
           allowedInstallmentActions(row, can).includes("recordReceipt") ? (
             <RowActionsMenu
-              label={`Thao tác — ${installmentRef(row)}`}
+              label={`Thao tác với ${installmentRef(row)}`}
               actions={[
                 {
                   label: PAYMENT_LABELS.receipts.createAction,

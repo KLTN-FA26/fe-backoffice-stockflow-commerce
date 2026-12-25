@@ -152,7 +152,7 @@ export function RequestRowActions({ row }: { row: CancellationRequest }) {
   });
   return (
     <RowActionsMenu
-      label={`Thao tác — ${orderNumber ?? Q.unknownOrder}`}
+      label={`Thao tác với ${orderNumber ?? Q.unknownOrder}`}
       actions={[
         {
           label: CANCELLATION_REQUEST_LABELS.reject.button,

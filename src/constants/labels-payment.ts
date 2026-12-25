@@ -75,7 +75,8 @@ export const PAYMENT_LABELS = {
     receivablesPreset: "Đã đến mốc, còn nợ",
     /** BE `search`: tên / MST khách, số hợp đồng, số đơn (audit bo-27), như ô tìm của Phiếu thu. */
     customerSearch: "Tìm theo khách, MST, số hợp đồng hoặc số đơn",
-    customerSearchTooMany: "Có quá nhiều khách khớp — gõ cụ thể hơn",
+    customerSearchTooMany: "Có quá nhiều khách khớp, hãy gõ cụ thể hơn",
+    openChat: "Mở chat",
     reachedOnly: "Chỉ đợt đã đến mốc",
     overdueOnly: "Chỉ đợt quá hạn",
     dueBefore: "Hạn trả trước ngày",

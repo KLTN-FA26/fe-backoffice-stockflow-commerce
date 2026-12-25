@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ORDER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CHAT_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { addDays } from "@/lib/date-range";
 import { apiError, bePage } from "@/test/api-screen";
@@ -153,7 +153,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     await screen.findAllByText("Đến hạn");
     // Due + Overdue take money; the Paid one does not. Each row menu "⋯" names its contract and installment (BO-UX-11)
     // and leads to the customer's debt; only the first two hold "Lập phiếu thu"
-    const menus = screen.getAllByRole("button", { name: /^Thao tác — / });
+    const menus = screen.getAllByRole("button", { name: /^Thao tác với / });
     expect(menus).toHaveLength(3);
     const offered: boolean[] = [];
     for (const button of menus) {
@@ -174,12 +174,29 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     mockPaymentApi(SALES_GRANTS, { get: listRoutes() });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("Đến hạn");
-    const [first] = screen.getAllByRole("button", { name: /^Thao tác — / });
+    const [first] = screen.getAllByRole("button", { name: /^Thao tác với / });
     await userEvent.click(first as HTMLElement);
     const menu = await screen.findByRole("dialog");
     expect(within(menu).getByRole("link", { name: "Công nợ của khách" })).toBeInTheDocument();
     expect(within(menu).queryByRole("button")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Lập phiếu thu/ })).not.toBeInTheDocument();
+  });
+
+  it("who may open the chat reaches the customer's conversation from the row; the accountant has no such entry", async () => {
+    const menuOf = async (grants: typeof SALES_GRANTS) => {
+      mockPaymentApi(grants, { get: listRoutes([overdue]) });
+      const view = renderPaymentScreen(<InstallmentList />);
+      await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
+      return { view, menu: await screen.findByRole("dialog") };
+    };
+    const sales = await menuOf([...SALES_GRANTS, CHAT_PERMISSIONS.viewPage]);
+    expect(within(sales.menu).getByRole("link", { name: "Mở chat" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.chat.ofCustomer("cust-9"),
+    );
+    sales.view.unmount();
+    const accountant = await menuOf(ACCOUNTANT_GRANTS);
+    expect(within(accountant.menu).queryByRole("link", { name: "Mở chat" })).toBeNull();
   });
 
   it("without the right to open the debts nor to record money there is no empty row menu", async () => {
@@ -191,7 +208,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     );
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("Đến hạn");
-    expect(screen.queryByRole("button", { name: /^Thao tác — / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với / })).not.toBeInTheDocument();
   });
 
   it("a user who may open the page but not read data is told so, and no list is requested", async () => {
@@ -263,7 +280,9 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
       },
     });
     renderPaymentScreen(<InstallmentList />, "?search=a");
-    expect(await screen.findByText("Có quá nhiều khách khớp — gõ cụ thể hơn")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Có quá nhiều khách khớp, hãy gõ cụ thể hơn"),
+    ).toBeInTheDocument();
   });
 
   it("TU-3: one plain search box only (no second order combobox); the typed text goes to the one existing search=", async () => {
@@ -326,7 +345,7 @@ describe("Record a receipt from a due installment (WF4 X03: pay BEFORE_DELIVERY 
 
   async function openDialog() {
     renderPaymentScreen(<InstallmentList />);
-    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác — / }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
     await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
     return within(await screen.findByRole("dialog"));
   }
