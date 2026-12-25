@@ -5,7 +5,7 @@ import { useId } from "react";
 import { CANCELLATION_REQUEST_LABELS, ORDER_LIMITS } from "@/constants";
 import { formatMoney } from "@/lib/format";
 import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
-import { fieldA11y } from "@/components/shared/FormField";
+import { FIELD_LABEL_CLASS, fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { NumberInput } from "@/components/shared/NumberInput";
 import { Input } from "@/components/ui/input";
@@ -108,8 +108,10 @@ export function CancellationFeeFields({
       <p className="text-ink-secondary text-xs">{notPrinted ? L.notPrintedHint : L.hint}</p>
       {fee.mode === "percent" && (
         <div>
-          <Label htmlFor={percentId} className="text-[0.8125rem]">
-            {L.percentLabel} <span className="text-danger">*</span>
+          <Label htmlFor={percentId} className={FIELD_LABEL_CLASS}>
+            <span>
+              {L.percentLabel} <span className="text-danger">*</span>
+            </span>
           </Label>
           <NumberInput
             suffix="%"
@@ -125,8 +127,10 @@ export function CancellationFeeFields({
       {fee.mode === "agreed" && (
         <div className="space-y-3">
           <div>
-            <Label htmlFor={amountId} className="text-[0.8125rem]">
-              {L.amountLabel} <span className="text-danger">*</span>
+            <Label htmlFor={amountId} className={FIELD_LABEL_CLASS}>
+              <span>
+                {L.amountLabel} <span className="text-danger">*</span>
+              </span>
             </Label>
             <MoneyInput
               value={fee.amount}
@@ -138,8 +142,10 @@ export function CancellationFeeFields({
             <FieldError id={amountId} message={errors["agreedFee.amount"]} />
           </div>
           <div>
-            <Label htmlFor={reasonId} className="text-[0.8125rem]">
-              {L.reasonLabel} <span className="text-danger">*</span>
+            <Label htmlFor={reasonId} className={FIELD_LABEL_CLASS}>
+              <span>
+                {L.reasonLabel} <span className="text-danger">*</span>
+              </span>
             </Label>
             <Input
               type="text"
@@ -152,8 +158,10 @@ export function CancellationFeeFields({
             <FieldError id={reasonId} message={errors["agreedFee.reason"]} />
           </div>
           <div>
-            <Label htmlFor={detailId} className="text-[0.8125rem]">
-              {L.detailLabel} <span className="text-danger">*</span>
+            <Label htmlFor={detailId} className={FIELD_LABEL_CLASS}>
+              <span>
+                {L.detailLabel} <span className="text-danger">*</span>
+              </span>
             </Label>
             <Textarea
               rows={3}

@@ -5,8 +5,10 @@ import { Package, Plus, X } from "lucide-react";
 
 import { MOVE_LABELS, MOVE_LIMITS } from "@/constants/move";
 
+import { CodeText } from "@/components/shared/CodeText";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { destinationProblem, normalizeLocation } from "../selectors";
@@ -45,8 +47,6 @@ export interface MoveLinesTableProps {
   onRemoveDraft: (id: string) => void;
   /** Nút "+" trên đầu bảng: thêm một dòng trống. */
   onAdd: () => void;
-  /** Nút của form (Huỷ / Chuyển thùng) trên đầu bảng, trước nút "+" (nút "+" ngoài cùng bên phải). */
-  actions?: ReactNode;
 }
 
 /**
@@ -130,7 +130,9 @@ export function MoveLinesTable(props: MoveLinesTableProps) {
           <span className="flex flex-col">
             <span className={MONO}>{c.sku}</span>
             {c.lotNumber && (
-              <span className="text-ink-tertiary text-xs">{MOVE_LABELS.lotOf(c.lotNumber)}</span>
+              <span className="text-ink-tertiary text-xs">
+                <CodeText>{MOVE_LABELS.lotOf(c.lotNumber)}</CodeText>
+              </span>
             )}
           </span>
         );
@@ -142,9 +144,7 @@ export function MoveLinesTable(props: MoveLinesTableProps) {
       align: "right",
       cell: (line) => {
         const c = carton(line);
-        return (
-          c && <span className={cn(MONO, "tabular-nums")}>{c.onHand ?? MOVE_LABELS.missing}</span>
-        );
+        return c && <span className={CELL.number}>{c.onHand ?? MOVE_LABELS.missing}</span>;
       },
     },
     {
@@ -228,7 +228,6 @@ export function MoveLinesTable(props: MoveLinesTableProps) {
             </span>
           )}
         </h2>
-        {props.actions}
         {/* Nút "+" nhỏ chỉ có icon — nhãn đầy đủ ở aria-label / tooltip */}
         <Button
           type="button"

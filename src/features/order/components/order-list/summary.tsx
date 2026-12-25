@@ -104,7 +104,7 @@ export function buildSummaryItems(s: OrderListState): ListSummaryItem[] {
     },
     {
       label: "Cột hiển thị",
-      value: `${s.visibleColumnCount}/${DEFAULT_COLUMNS.length - 1}`,
+      value: `${s.visibleColumnCount}/${DEFAULT_COLUMNS.length}`,
       active: s.hasColumnConfig,
       onClear: () => s.updateConfig((c) => ({ ...c, visibleColumns: DEFAULT_COLUMNS })),
     },

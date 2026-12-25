@@ -8,7 +8,7 @@ export function MatrixPreviewBox({ preview }: { preview: MatrixPreview }) {
     <div className="border-border-default bg-bg-subtle space-y-1 rounded-[var(--r-sm)] border p-3 text-[0.8125rem]">
       <p>
         Sẽ tạo <span className="text-ink-primary font-medium tabular-nums">{preview.total}</span>{" "}
-        biến thể (Nháp)
+        quy cách (Nháp)
       </p>
       {preview.samples.length > 0 && (
         <ul className="text-ink-secondary space-y-0.5 text-xs">

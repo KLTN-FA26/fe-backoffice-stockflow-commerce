@@ -36,7 +36,7 @@ export function DoorMarker({
         zIndexRange={[10, 0]}
         style={{ pointerEvents: "none" }}
       >
-        <div className="pointer-events-none rounded bg-amber-600/90 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white shadow">
+        <div className="bg-warning-ink text-ink-inverse pointer-events-none rounded px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap shadow">
           {UI_LABELS.loadPlan.editor.viewport.door}
         </div>
       </Html>

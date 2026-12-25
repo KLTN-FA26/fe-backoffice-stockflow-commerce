@@ -35,7 +35,7 @@ const withPlanAccess = (actor: TestActor): TestActor => ({
 async function renderLoad(actor: TestActor, load: Load, id: string) {
   mockShippingApi(actor, { get: { [`/fulfillment/loads/${id}`]: () => load } });
   renderShippingScreen(<LoadScreen id={id} />);
-  await screen.findByRole("heading", { name: `${L.load.title} · ${load.code}` });
+  await screen.findByRole("heading", { level: 1, name: load.code });
 }
 
 describe("Chi tiết chuyến — Xem phiếu xếp hàng", () => {

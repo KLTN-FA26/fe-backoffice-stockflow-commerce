@@ -111,8 +111,8 @@ export interface ListToolbarProps<
   onResetAll: () => void;
   resetDisabled?: boolean;
   /**
-   * Chỗ đặt nút lọc / ẩn hiện cột: trên hàng tìm kiếm (mặc định) hoặc dưới thanh "Cấu hình" (kiểu
-   * Vercel — hàng tìm kiếm chỉ còn ô tìm và nút xuất).
+   * Chỗ đặt nút lọc / ẩn hiện cột: dưới thanh "Cấu hình" (mặc định, kiểu Vercel — hàng tìm kiếm chỉ còn ô tìm và
+   * nút xuất) hoặc trên hàng tìm kiếm.
    */
   controlsIn?: "toolbar" | "summary";
 }
@@ -179,10 +179,11 @@ export function ListFilterColumn<T extends string>({
   return (
     <section aria-label={title} className="min-w-0 px-3 py-2.5">
       <p className="text-ink-primary px-2 pb-1 text-sm font-semibold">{title}</p>
-      <Command className="h-auto rounded-none! bg-transparent">
+      <Command className="group/list h-auto rounded-none! bg-transparent">
         {/* Ít lựa chọn nhìn một lượt là thấy hết — chỉ có ô tìm khi > 10 mục (data-table-mode-a §2) */}
         {needsSearch(options.length) && <CommandInput placeholder={searchPlaceholder} />}
-        <CommandList className="max-h-64">
+        {/* Eight and a half rows: the half row tells there is more below */}
+        <CommandList className="max-h-68">
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup>
             {options.map((option) => (
@@ -193,17 +194,26 @@ export function ListFilterColumn<T extends string>({
                 className={cn(
                   commandItemClassName(),
                   "gap-2.5 text-sm",
-                  isChecked(option.value) &&
-                    "text-ink-primary data-selected:text-ink-primary font-medium",
+                  isChecked(option.value) && "text-ink-primary font-medium",
                 )}
               >
                 <Checkbox checked={isChecked(option.value)} />
-                <span className="truncate">{option.label}</span>
+                <span className="min-w-0">{option.label}</span>
               </CommandItem>
             ))}
           </CommandGroup>
         </CommandList>
       </Command>
+    </section>
+  );
+}
+
+/** Một cột của bảng "Bộ lọc" chứa ô nhập hoặc công tắc (ngày, mã, "chỉ quá hạn"…), cùng dáng `ListFilterColumn`. */
+export function ListFilterSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="min-w-0 px-5 py-2.5">
+      <p className="text-ink-primary pb-2 text-sm font-semibold">{title}</p>
+      <div className="flex flex-col items-start gap-3">{children}</div>
     </section>
   );
 }
@@ -236,7 +246,8 @@ export function ToolbarSwitch({
         // Trên thanh cấu hình kiểu Vercel (`controlsIn="summary"`): cùng cỡ / bo tròn / chữ với nút "Bộ lọc", "Ẩn hiện cột"
         "group-data-[pill]/tools:h-8 group-data-[pill]/tools:rounded-full group-data-[pill]/tools:font-medium",
         !checked && "group-data-[pill]/tools:text-ink-primary",
-        checked && "border-info bg-info/10 text-info hover:bg-info/10 hover:text-info",
+        checked &&
+          "border-info bg-info/10 text-accent-text hover:bg-info/10 hover:text-accent-text",
       )}
     >
       <span
@@ -260,22 +271,28 @@ export function ToolbarSwitch({
 
 /**
  * Hai đến bốn trạng thái → nút chọn nhanh hiện sẵn trên thanh (một lần bấm), thay cho biểu tượng phễu + khung có ô tìm.
- * Bấm nút đang chọn gọi `onToggle` như hộp tích — trang tự quyết "chọn một" hay "chọn nhiều".
+ * Bấm nút đang chọn gọi `onToggle` như hộp tích — trang tự quyết "chọn một" hay "chọn nhiều". `pill`: nằm ở thanh "Cấu
+ * hình" nên cao và bo tròn như nút "Ẩn hiện cột" bên cạnh.
  */
 function StatusQuickPicks<Status extends string>({
   options,
   selected,
   onToggle,
+  pill,
 }: {
   options: ListOption<Status>[];
   selected: Status[];
   onToggle: (status: Status) => void;
+  pill: boolean;
 }) {
   return (
     <div
       role="group"
       aria-label={L.status}
-      className="border-border-default bg-bg-surface inline-flex h-(--control-size) items-center gap-0.5 rounded-(--control-radius) border p-0.5 shadow-(--control-shadow)"
+      className={cn(
+        "border-border-default bg-bg-surface inline-flex items-center gap-0.5 border p-0.5 shadow-(--control-shadow)",
+        pill ? "h-8 rounded-full" : "h-(--control-size) rounded-(--control-radius)",
+      )}
     >
       {options.map((option) => {
         const on = selected.includes(option.value);
@@ -286,9 +303,11 @@ function StatusQuickPicks<Status extends string>({
             aria-pressed={on}
             onClick={() => onToggle(option.value)}
             className={cn(
-              "focus-visible:ring-brand/30 h-full rounded-[calc(var(--control-radius)-2px)] px-3 text-[0.8125rem] whitespace-nowrap outline-none focus-visible:ring-2",
+              "focus-visible:ring-brand/30 h-full px-3 text-[0.8125rem] whitespace-nowrap outline-none focus-visible:ring-2",
+              pill ? "rounded-full" : "rounded-[calc(var(--control-radius)-2px)]",
+              (pill || on) && "font-medium",
               on
-                ? "bg-info/10 text-info font-medium"
+                ? "bg-info/10 text-accent-text"
                 : "text-ink-secondary hover:bg-bg-muted hover:text-ink-primary",
             )}
           >
@@ -300,8 +319,9 @@ function StatusQuickPicks<Status extends string>({
   );
 }
 
+/** The option the arrow keys stand on shows only while the search field above is in use; the checkbox alone means "chosen". */
 function commandItemClassName() {
-  return "data-selected:bg-transparent data-selected:text-ink-secondary hover:bg-bg-muted/60 hover:text-ink-primary";
+  return "data-selected:bg-transparent data-selected:text-ink-primary group-has-[input:focus]/list:data-selected:bg-bg-muted/60 hover:bg-bg-muted/60 hover:text-ink-primary";
 }
 
 export function ListToolbar<Status extends string, Field extends string, Column extends string>({
@@ -344,7 +364,7 @@ export function ListToolbar<Status extends string, Field extends string, Column 
   actions,
   onResetAll,
   resetDisabled = false,
-  controlsIn = "toolbar",
+  controlsIn = "summary",
 }: ListToolbarProps<Status, Field, Column>) {
   const canUseStatus = Boolean(statusOptions?.length && onToggleStatus);
   const canUseFields = Boolean(fieldOptions?.length && onToggleField);
@@ -358,7 +378,13 @@ export function ListToolbar<Status extends string, Field extends string, Column 
     !statusInHeader &&
     statusOptions!.length >= 2 &&
     statusOptions!.length <= LIST_TOOLBAR_LIMITS.statusInlineMax;
-  const filterLabel = hasPanel ? "Bộ lọc" : L.status;
+  const hasSearch = Boolean(onSearchChange && searchPlaceholder);
+  const canBulkDelete = selectedCount > 0 && Boolean(onBulkDelete);
+  // Hàng trên (ô tìm, nút xuất, hành động) chỉ vẽ khi có gì trong đó, để danh sách không có ô tìm vẫn bắt đầu ngay đầu trang
+  const hasTopRow =
+    hasSearch || controlsIn === "toolbar" || canBulkDelete || Boolean(onExport) || Boolean(actions);
+  // Thanh "Cấu hình" không có nút nào thì chỉ hiện khi có thứ để đặt lại
+  const hasControls = canUseStatus || hasPanel || canUseFields || canUseColumns || Boolean(tools);
   const filtering = hasStatusFilter || hasPanelFilter;
 
   // Nút lọc / chọn trường tìm / ẩn hiện cột / công cụ riêng của trang — nằm trên hàng tìm kiếm, hoặc
@@ -372,6 +398,7 @@ export function ListToolbar<Status extends string, Field extends string, Column 
           options={statusOptions!}
           selected={selectedStatuses}
           onToggle={onToggleStatus!}
+          pill={pill}
         />
       )}
       {((canUseStatus && !statusInline) || hasPanel) && (
@@ -383,20 +410,20 @@ export function ListToolbar<Status extends string, Field extends string, Column 
                   type="button"
                   variant="outline"
                   size="icon"
-                  aria-label={filterLabel}
+                  aria-label={L.filter}
                   className={cn(
                     "border-border-default bg-bg-surface text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary size-(--control-size) rounded-(--control-radius) shadow-(--control-shadow) focus-visible:ring-0",
                     pill && PILL_CLASS,
                     filtering &&
-                      "border-info bg-info/10 text-info hover:bg-info/10 hover:text-info",
+                      "border-info bg-info/10 text-accent-text hover:bg-info/10 hover:text-accent-text",
                   )}
                 >
                   <Filter className={cn("text-dot-info size-3.5", filtering && "text-current")} />
-                  {pill && filterLabel}
+                  {pill && L.filter}
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>
-            <TooltipContent>{filterLabel}</TooltipContent>
+            <TooltipContent>{L.filter}</TooltipContent>
           </Tooltip>
           {/*
             Bảng "Bộ lọc" rộng trên hàng tìm kiếm: canh giữa thanh công cụ, không bám vào nút lọc. Đặt SAU nút:
@@ -410,74 +437,36 @@ export function ListToolbar<Status extends string, Field extends string, Column 
           <PopoverContent
             align={controlsIn === "summary" ? "start" : hasPanel ? "center" : "end"}
             sideOffset={hasPanel ? 8 : undefined}
-            className={cn("p-0", hasPanel ? "w-[56rem] max-w-[calc(100vw-2rem)] gap-0" : "w-80")}
+            className="w-fit max-w-[min(56rem,calc(100vw-2rem))] min-w-80 gap-0 p-0"
           >
-            {hasPanel ? (
-              <div className="border-border-default flex items-center justify-between gap-3 border-b px-5 py-2.5">
-                <PopoverTitle className="text-base font-semibold">{filterLabel}</PopoverTitle>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!filtering}
-                  onClick={() => {
-                    onClearStatuses?.();
-                    onClearPanelFilters?.();
-                  }}
-                >
-                  {L.clearFilter}
-                </Button>
-              </div>
-            ) : (
-              <PopoverHeader className="border-border-default border-b p-3">
-                <PopoverTitle>{filterLabel}</PopoverTitle>
-                <PopoverDescription>{L.statusHint}</PopoverDescription>
-              </PopoverHeader>
-            )}
-            {hasPanel ? (
-              <div className="divide-border-default grid auto-cols-fr grid-flow-col divide-x">
-                {filterPanel}
-                {canUseStatus && (
-                  <ListFilterColumn
-                    title="Trạng thái"
-                    searchPlaceholder="Tìm trạng thái..."
-                    emptyText="Không có trạng thái phù hợp."
-                    options={statusOptions!}
-                    isChecked={(value) => selectedStatuses.includes(value)}
-                    onSelect={onToggleStatus!}
-                  />
-                )}
-              </div>
-            ) : (
-              <Command>
-                {needsSearch(statusOptions!.length) && (
-                  <CommandInput placeholder={L.statusSearch} />
-                )}
-                <CommandList>
-                  <CommandEmpty>{L.statusNone}</CommandEmpty>
-                  <CommandGroup>
-                    {statusOptions!.map((option) => (
-                      <CommandItem
-                        key={option.value}
-                        value={option.label}
-                        onSelect={() => onToggleStatus!(option.value)}
-                        className={commandItemClassName()}
-                      >
-                        <Checkbox checked={selectedStatuses.includes(option.value)} />
-                        <span>{option.label}</span>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            )}
-            {!hasPanel && (
-              <div className="border-border-default flex justify-between gap-2 border-t p-2">
-                <Button type="button" variant="outline" size="sm" onClick={onClearStatuses}>
-                  {L.clearFilter}
-                </Button>
-              </div>
-            )}
+            <div className="border-border-default flex items-center justify-between gap-3 border-b px-5 py-2.5">
+              <PopoverTitle className="text-base font-semibold">{L.filter}</PopoverTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!filtering}
+                onClick={() => {
+                  onClearStatuses?.();
+                  onClearPanelFilters?.();
+                }}
+              >
+                {L.clearFilter}
+              </Button>
+            </div>
+            <div className="divide-border-default grid auto-cols-fr grid-flow-col divide-x">
+              {filterPanel}
+              {canUseStatus && (
+                <ListFilterColumn
+                  title={L.statusColumn}
+                  searchPlaceholder={L.statusSearch}
+                  emptyText={L.statusNone}
+                  options={statusOptions!}
+                  isChecked={(value) => selectedStatuses.includes(value)}
+                  onSelect={onToggleStatus!}
+                />
+              )}
+            </div>
           </PopoverContent>
         </Popover>
       )}
@@ -562,7 +551,7 @@ export function ListToolbar<Status extends string, Field extends string, Column 
                     "border-border-default bg-bg-surface text-ink-tertiary hover:bg-bg-muted hover:text-ink-primary size-(--control-size) rounded-(--control-radius) shadow-(--control-shadow) focus-visible:ring-0",
                     pill && PILL_CLASS,
                     hasColumnConfig &&
-                      "border-warning bg-warning/10 text-warning hover:bg-warning/10 hover:text-warning",
+                      "border-warning bg-warning/10 text-warning-ink hover:bg-warning/10 hover:text-warning-ink",
                   )}
                 >
                   <Columns3
@@ -631,60 +620,62 @@ export function ListToolbar<Status extends string, Field extends string, Column 
 
   return (
     <TooltipProvider>
-      <div className="relative mb-3 rounded-(--section-radius) border border-(--toolbar-frame-border) bg-(--toolbar-bg) px-(--toolbar-pad-x) py-(--toolbar-pad-y) shadow-(--toolbar-frame-shadow)">
-        <div className="flex flex-wrap items-center gap-2">
-          {onSearchChange && searchPlaceholder && (
-            <div className="relative min-w-[280px] flex-1 lg:max-w-(--toolbar-search-max)">
-              <Search className="text-accent pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-              <Input
-                value={search ?? ""}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                className="border-border-default bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 h-(--control-h) rounded-(--control-radius) pl-9 text-(length:--control-text) shadow-(--control-shadow)"
-              />
+      {hasTopRow && (
+        <div className="relative mb-3 rounded-(--section-radius) border border-(--toolbar-frame-border) bg-(--toolbar-bg) px-(--toolbar-pad-x) py-(--toolbar-pad-y) shadow-(--toolbar-frame-shadow)">
+          <div className="flex flex-wrap items-center gap-2">
+            {onSearchChange && searchPlaceholder && (
+              <div className="relative min-w-[280px] flex-1 lg:max-w-(--toolbar-search-max)">
+                <Search className="text-accent pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+                <Input
+                  value={search ?? ""}
+                  onChange={(event) => onSearchChange(event.target.value)}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  className="border-border-default bg-bg-surface focus-visible:border-brand focus-visible:ring-brand/20 h-(--control-h) rounded-(--control-radius) pl-9 text-(length:--control-text) shadow-(--control-shadow)"
+                />
+              </div>
+            )}
+
+            {controlsIn === "toolbar" && <div className="flex items-center gap-2">{controls}</div>}
+
+            {/* Rỗng (trang không có nút xuất / hành động) → ẩn, để `gap` của hàng không chừa 8px thừa ở mép phải */}
+            <div className="ml-auto flex items-center gap-2 empty:hidden">
+              {canBulkDelete && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onBulkDelete}
+                  // Cùng cỡ nút "Xuất Excel" (TOOLBAR_ACTION_CLASS) bên cạnh
+                  className={cn(
+                    "border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 hover:text-danger",
+                    TOOLBAR_ACTION_CLASS,
+                  )}
+                >
+                  <X className="size-3.5" />
+                  {bulkDeleteLabel}
+                </Button>
+              )}
+              {onExport && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onExport}
+                  className={cn(
+                    "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted hover:text-ink-primary",
+                    TOOLBAR_ACTION_CLASS,
+                  )}
+                >
+                  <FileDown className="text-dot-positive size-3.5" />
+                  {exportLabel}
+                </Button>
+              )}
+              {actions}
             </div>
-          )}
-
-          {controlsIn === "toolbar" && <div className="flex items-center gap-2">{controls}</div>}
-
-          {/* Rỗng (trang không có nút xuất / hành động) → ẩn, để `gap` của hàng không chừa 8px thừa ở mép phải */}
-          <div className="ml-auto flex items-center gap-2 empty:hidden">
-            {selectedCount > 0 && onBulkDelete && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onBulkDelete}
-                // Cùng cỡ nút "Xuất Excel" (TOOLBAR_ACTION_CLASS) bên cạnh
-                className={cn(
-                  "border-danger/20 bg-danger/5 text-danger hover:bg-danger/10 hover:text-danger",
-                  TOOLBAR_ACTION_CLASS,
-                )}
-              >
-                <X className="size-3.5" />
-                {bulkDeleteLabel}
-              </Button>
-            )}
-            {onExport && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onExport}
-                className={cn(
-                  "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted hover:text-ink-primary",
-                  TOOLBAR_ACTION_CLASS,
-                )}
-              >
-                <FileDown className="text-dot-positive size-3.5" />
-                {exportLabel}
-              </Button>
-            )}
-            {actions}
           </div>
         </div>
-      </div>
+      )}
 
       {facets && (
         <div className="border-border-default bg-bg-subtle mb-3 flex flex-wrap items-center gap-3 rounded-(--section-radius) border px-3 py-2">
@@ -692,12 +683,14 @@ export function ListToolbar<Status extends string, Field extends string, Column 
         </div>
       )}
       {note && <p className="text-ink-tertiary mb-3 text-xs">{note}</p>}
-      <ListConfigSummary
-        items={summaryItems}
-        onResetAll={onResetAll}
-        resetDisabled={resetDisabled}
-        controls={controlsIn === "summary" ? controls : undefined}
-      />
+      {(hasControls || !resetDisabled) && (
+        <ListConfigSummary
+          items={summaryItems}
+          onResetAll={onResetAll}
+          resetDisabled={resetDisabled}
+          controls={controlsIn === "summary" ? controls : undefined}
+        />
+      )}
     </TooltipProvider>
   );
 }

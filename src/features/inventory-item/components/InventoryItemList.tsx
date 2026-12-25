@@ -6,7 +6,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
-import { buildInventoryItemColumns, inventoryItemViewColumn } from "./list/columns";
+import { buildInventoryItemColumns } from "./list/columns";
 import { ALL_COLUMNS, COLUMN_LABELS, DEFAULT_COLUMNS, LOCKED_COLUMNS } from "./list/constants";
 import { IN_STOCK_OPTIONS, itemHeaderFilters } from "./list/header-filters";
 import { InventoryItemListBody } from "./list/InventoryItemListBody";
@@ -35,17 +35,13 @@ function InventoryItemListContent() {
     onBarcodeChange: s.setBarcodeFilter,
     inStock: s.canReadStock ? { value: s.inStock, onChange: s.setInStock } : undefined,
   });
-  const visibleColumns = [
-    ...withHeaderFilters(
-      buildInventoryItemColumns(hrefs.detail, {
-        canReadStock: s.canReadStock,
-        withWarehouses: !s.inWorkspace,
-      }).filter((c) => s.config.visibleColumns.includes(c.key)),
-      headerFilters,
-    ),
-    // "Thao tác" luôn hiện — không nằm trong COLUMN_OPTIONS của "Ẩn hiện cột"
-    inventoryItemViewColumn(hrefs.detail),
-  ];
+  const visibleColumns = withHeaderFilters(
+    buildInventoryItemColumns(hrefs.detail, {
+      canReadStock: s.canReadStock,
+      withWarehouses: !s.inWorkspace,
+    }).filter((c) => s.config.visibleColumns.includes(c.key)),
+    headerFilters,
+  );
 
   return (
     <div className="surface-soft">

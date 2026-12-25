@@ -1,18 +1,17 @@
 "use client";
 
-import { FULFILLMENT_PICK_PERMISSIONS, PICK_STATUS, WORKSPACE_PATHS } from "@/constants";
+import { FULFILLMENT_PICK_PERMISSIONS, WORKSPACE_PATHS } from "@/constants";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { InWorkspaceWarehouse, useWorkspaceHref } from "@/lib/workspace";
 import { useFulfillmentTask } from "@/features/fulfillment/queries";
-import { BackToOrderButton } from "@/components/backoffice/BackToOrder";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
+import { PickHeaderActions } from "./detail/PickHeaderActions";
 import { TaskHeader, TaskProfile } from "./detail/TaskInfo";
 import { FulfillmentLoadError } from "./FulfillmentLoadError";
 import { FulfillmentPermissionGate } from "./FulfillmentPermissionGate";
 import { PickCartonSummary } from "./picking/PickCartonSummary";
 import { PickingWorkArea } from "./picking/PickingWorkArea";
-import { PickSheetButton } from "./picking/PickSheetButton";
 import { taskCode } from "./primitives";
 import { useFulfillmentActor } from "./useFulfillmentActor";
 
@@ -22,7 +21,8 @@ function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteM
   const actor = useFulfillmentActor();
   const canRead = actor.can(FULFILLMENT_PICK_PERMISSIONS.read);
   const query = useFulfillmentTask(id, { enabled: canRead });
-  const listHref = useWorkspaceHref()(WORKSPACE_PATHS.picking);
+  const href = useWorkspaceHref();
+  const listHref = href(WORKSPACE_PATHS.picking);
   // Breadcrumb hiện mã rút gọn thay vì UUID đầy đủ
   useBreadcrumbLabel(
     id,
@@ -50,21 +50,13 @@ function PickingDetailBody({ id, routeMap }: { id: string; routeMap?: PickRouteM
     // Task của kho khác kho trên URL → chuyển sang đúng kho, không hiện dưới kho sai (spec 2026-11-22 §2)
     <InWorkspaceWarehouse warehouseId={task.warehouseId} path={WORKSPACE_PATHS.pickingTask(id)}>
       <div className="surface-soft surface-compact">
-        {/* Màn làm việc của người lấy hàng: đầu trang (In phiếu; tiến độ nằm ở bảng dòng) → khung hồ sơ (gộp số thùng theo SKU) →
-            bảng chọn thùng, hoặc lộ trình + thẻ quét khi đang đi một lượt */}
-        {/* Lấy hàng xong → "Về đơn SO-…" luôn ở đầu trang (WEB-BACK-0303): người dùng tự quay lại đơn, không tự chuyển trang */}
+        {/* Màn làm việc của người lấy hàng: đầu trang (phiếu in, việc kế tiếp) → khung hồ sơ (gộp số thùng theo SKU) → bảng chọn
+            thùng, hoặc lộ trình + ô quét khi đang đi một lượt */}
         <TaskHeader
           task={task}
           actor={actor}
           orderNumber={orderNumber}
-          actions={
-            <>
-              {task.pickStatus === PICK_STATUS.PICKED && (
-                <BackToOrderButton orderId={task.orderId} orderNumber={orderNumber} />
-              )}
-              <PickSheetButton taskId={task.taskId} />
-            </>
-          }
+          actions={<PickHeaderActions task={task} actor={actor} orderNumber={orderNumber} />}
         />
         <PickingWorkArea
           task={task}

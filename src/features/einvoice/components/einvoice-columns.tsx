@@ -6,6 +6,7 @@ import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { ADMIN_ROUTES } from "@/constants";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { invoiceReference, lateIssueBadge } from "../selectors";
 
@@ -23,6 +24,30 @@ import type { EInvoiceListItem } from "../types";
 
 const C = EINVOICE_LABELS.columns;
 
+/** Cột của bảng theo thứ tự hiện — cũng là danh sách "Ẩn hiện cột". */
+export const EINVOICE_COLUMN_KEYS = [
+  "reference",
+  "status",
+  "type",
+  "order",
+  "buyer",
+  "issueDate",
+  "dueAt",
+  "grandTotal",
+] as const;
+export type EInvoiceColumn = (typeof EINVOICE_COLUMN_KEYS)[number];
+export const EINVOICE_LOCKED_COLUMNS: readonly EInvoiceColumn[] = ["reference"];
+export const EINVOICE_COLUMN_LABELS = {
+  reference: C.reference,
+  type: C.type,
+  order: C.order,
+  buyer: C.buyer,
+  issueDate: C.issueDate,
+  dueAt: C.dueAt,
+  grandTotal: C.grandTotal,
+  status: C.status,
+} satisfies Record<EInvoiceColumn, string>;
+
 /**
  * Cột danh sách hoá đơn (docs 21 §3 Output). Hạn phát hành chỉ có nghĩa khi chưa phát hành: quá hạn
  * → biểu tượng cảnh báo (ngày lập = ngày giao, docs 21 §4.1 bước 3, open-questions G8).
@@ -36,6 +61,7 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
         <CodeLink href={EINVOICE_ROUTES.detail(row.id)}>{invoiceReference(row)}</CodeLink>
       ),
     },
+    { key: "status", header: C.status, cell: (row) => <EInvoiceStatusDot status={row.status} /> },
     {
       key: "type",
       header: C.type,
@@ -66,12 +92,9 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
       key: "buyer",
       header: C.buyer,
       cell: (row) => (
-        // Tên dài cắt gọn (đủ tên ở `title`): ở 1280–1440 px cột tiền và trạng thái vẫn trong khung, không phải cuộn ngang.
-        <div className="max-w-48 min-w-0" title={row.buyerName ?? undefined}>
-          <div className="truncate">{row.buyerName ?? "—"}</div>
-          <div className="text-ink-tertiary font-mono text-xs">
-            {row.buyerTaxCode ?? C.noTaxCode}
-          </div>
+        <div className="min-w-0" title={row.buyerName ?? undefined}>
+          <div className={`${CELL.name} line-clamp-2`}>{row.buyerName ?? "—"}</div>
+          <div className={CELL.sub}>{row.buyerTaxCode ?? C.noTaxCode}</div>
         </div>
       ),
     },
@@ -111,7 +134,6 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
       align: "right",
       cell: (row) => <MoneyCell amount={row.grandTotal} />,
     },
-    { key: "status", header: C.status, cell: (row) => <EInvoiceStatusDot status={row.status} /> },
   ],
   { reference: "code", order: "code", issueDate: "date", dueAt: "date" },
 );

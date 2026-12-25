@@ -28,11 +28,9 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => vi.restoreAllMocks());
 
-/** "Khách của tôi" nằm trong bảng "Bộ lọc" (cột Phạm vi — backoffice-erp-ui A4), không còn công tắc rời. */
+/** "Khách của tôi" là công tắc trên thanh, như danh sách báo giá. */
 async function toggleMine() {
-  await userEvent.click(screen.getByRole("button", { name: /^Bộ lọc/ }));
-  await userEvent.click(await screen.findByRole("option", { name: "Khách của tôi" }));
-  await userEvent.keyboard("{Escape}");
+  await userEvent.click(await screen.findByRole("switch", { name: "Khách của tôi" }));
 }
 
 /** Quyền đặc trưng của hồ sơ Kinh doanh (lập báo giá). */
@@ -49,7 +47,7 @@ function setup(grants: PermissionCode[], search = "", rows: unknown[] = [returnR
 }
 
 describe("ReturnList — Khách của tôi", () => {
-  it("hồ sơ Kinh doanh: mặc định không gửi cờ; tick ở Bộ lọc thì gửi responsibleToMe=true", async () => {
+  it("hồ sơ Kinh doanh: mặc định không gửi cờ; bật công tắc thì gửi responsibleToMe=true", async () => {
     const { sent } = setup(SALES_PROFILE);
     await screen.findByRole("link", { name: "RMA-20261110-0001" });
     expect(sent().every((params) => params.get("responsibleToMe") === null)).toBe(true);

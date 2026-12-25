@@ -156,17 +156,17 @@ export const TRIAL_LABELS = {
     required: "Bắt buộc",
     optional: "Tuỳ chọn",
     columns: [
-      { name: "Pieces", required: true, note: "Số kiện của dòng" },
+      { name: "Pieces", required: true, note: "Số thùng của dòng" },
       { name: "Length", required: true, note: "Dài, theo chiều dọc xe" },
       { name: "Width", required: true, note: "Rộng" },
       { name: "Height", required: true, note: "Cao" },
       {
         name: "Total weight",
         required: true,
-        note: "Tổng khối lượng cả dòng, chia đều cho các kiện",
+        note: "Tổng khối lượng cả dòng, chia đều cho các thùng",
       },
       { name: "Group", required: false, note: "Nhóm, chỉ để xem" },
-      { name: "Description", required: false, note: "Tên kiện" },
+      { name: "Description", required: false, note: "Tên thùng" },
       { name: "Rotable", required: false, note: "Ô trống = xoay được" },
       {
         name: "Hàng chèn",
@@ -177,7 +177,7 @@ export const TRIAL_LABELS = {
     units:
       "Kích thước đọc theo dòng đơn vị trong file (mm, cm, mét, inch), không có thì mặc định xentimét. Khối lượng theo đơn vị dưới cột Total weight (kg, g, tấn, lb), không có thì mặc định kg.",
     lines:
-      "Mỗi dòng trong file là một dòng hàng: chế độ Giữ nguyên dòng xếp mọi kiện của dòng lên cùng một xe.",
+      "Mỗi dòng trong file là một dòng hàng: chế độ Giữ nguyên dòng xếp mọi thùng của dòng lên cùng một xe.",
   },
   modes: {
     SINGLE_TYPE: "Một loại xe",
@@ -188,12 +188,11 @@ export const TRIAL_LABELS = {
   },
   /** Câu giải thích theo bảng "Chế độ chọn xe" của docs 09 §4.2. */
   modeHints: {
-    SINGLE_TYPE: "Chọn loại xe xếp tốt nhất, rồi dùng nhiều chiếc cùng loại đó.",
+    SINGLE_TYPE: "Chọn loại xếp vừa nhất, số chiếc tuỳ cần.",
     FEWEST_VEHICLES: "Trộn nhiều loại xe để tổng số xe ít nhất.",
-    KEEP_LINES: "Các kiện cùng một dòng trong file đi chung một xe.",
-    PRIORITY_FILL:
-      "Hàng chính quyết định cần bao nhiêu xe; dòng đánh dấu Hàng chèn chỉ chèn vào chỗ trống còn lại.",
-    OVER_CAPACITY: "Xếp tối đa những kiện vừa với số xe sẵn có và báo phần phải bỏ lại.",
+    KEEP_LINES: "Các thùng cùng một dòng trong file đi chung một xe.",
+    PRIORITY_FILL: "Đủ xe cho hàng chính, hàng chèn chỉ lấp chỗ trống.",
+    OVER_CAPACITY: "Xếp tối đa vào số xe sẵn có, báo phần còn lại.",
   },
   warnings: {
     title: (count: number) => `Đã bỏ qua ${count} dòng`,
@@ -201,13 +200,13 @@ export const TRIAL_LABELS = {
     nonPositive: (row: number) => `Dòng ${row}: bỏ qua — có kích thước bằng 0 hoặc âm.`,
   },
   preview: {
-    title: "2. Kiểm tra danh sách kiện",
+    title: "2. Kiểm tra danh sách thùng",
     summary: (rows: number, pieces: number, groups: number, unit: string, weight: string) =>
-      `${rows} dòng · ${pieces} kiện · ${groups} nhóm · ${weight} kg · đơn vị trong file: ${unit}`,
-    caption: "Danh sách kiện đọc từ file",
+      `${rows} dòng · ${pieces} thùng · ${groups} nhóm · ${weight} kg · đơn vị trong file: ${unit}`,
+    caption: "Danh sách thùng đọc từ file",
     name: "Tên",
     group: "Nhóm",
-    quantity: "Số kiện",
+    quantity: "Số thùng",
     length: "Dài (mm)",
     width: "Rộng (mm)",
     height: "Cao (mm)",
@@ -219,7 +218,7 @@ export const TRIAL_LABELS = {
     no: "Không",
     noGroup: "—",
     overCap: (pieces: number, max: number) =>
-      `File có ${pieces} kiện, vượt giới hạn ${max} kiện một lần ước tính. Hãy chia file.`,
+      `File có ${pieces} thùng, vượt giới hạn ${max} thùng một lần ước tính. Hãy chia file.`,
     /** Docs 09 §6 edge case "kiện thiếu kích thước / khối lượng": chặn tính phương án. */
     missingWeightTitle: "Thiếu khối lượng",
     missingWeight: (rows: string) =>
@@ -232,7 +231,7 @@ export const TRIAL_LABELS = {
     run: "Chạy thử",
     rerun: "Chạy thử lại",
     running: "Đang tính…",
-    blockedOverCap: "Số kiện vượt giới hạn — chia file rồi chọn lại.",
+    blockedOverCap: "Số thùng vượt giới hạn — chia file rồi chọn lại.",
     blockedMissingWeight: "Có dòng thiếu khối lượng — điền cột Total weight rồi chọn lại file.",
   },
   result: {
@@ -240,13 +239,13 @@ export const TRIAL_LABELS = {
   },
   /** Mã lỗi BE của `POST /fulfillment/load-estimates/trial` → câu tiếng Việt. */
   errorMessages: {
-    LOAD_ESTIMATE_TOO_MANY_CARTONS: `Quá nhiều kiện cho một lần ước tính (tối đa ${TRIAL_MAX_BOXES}). Hãy chia file.`,
+    LOAD_ESTIMATE_TOO_MANY_CARTONS: `Quá nhiều thùng cho một lần ước tính (tối đa ${TRIAL_MAX_BOXES}). Hãy chia file.`,
     VEHICLE_TYPE_INACTIVE: "Có loại xe đã ngừng dùng — bỏ chọn loại đó rồi thử lại.",
     VEHICLE_TYPE_NOT_FOUND: "Có loại xe không còn tồn tại — chọn lại loại xe.",
     FORBIDDEN: "Bạn không có quyền ước tính xếp xe.",
     VALIDATION_FAILED: "Dữ liệu không hợp lệ. Kiểm tra lại file và loại xe.",
     lineInvalid: (line: number) =>
-      `Dòng thứ ${line} trong danh sách không hợp lệ (kích thước, số kiện hoặc khối lượng không đúng giới hạn).`,
+      `Dòng thứ ${line} trong danh sách không hợp lệ (kích thước, số thùng hoặc khối lượng không đúng giới hạn).`,
     NETWORK_ERROR: "Không kết nối được máy chủ. Vui lòng kiểm tra mạng.",
     generic: "Không chạy thử được. Vui lòng thử lại.",
   },

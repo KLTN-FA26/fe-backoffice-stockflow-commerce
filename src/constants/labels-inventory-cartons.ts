@@ -32,7 +32,7 @@ export type CartonSort = (typeof CARTON_SORTS)[number];
 export const CARTON_SEARCH_MIN = 3;
 
 const COLUMN: Record<CartonColumn, string> = {
-  lpn: "LPN",
+  lpn: "LPN / Lô",
   product: "Sản phẩm",
   warehouse: "Kho",
   location: "Vị trí",
@@ -49,7 +49,7 @@ const COLUMN: Record<CartonColumn, string> = {
 
 export const CARTON_LIST_LABELS = {
   title: "Thùng hàng (LPN)",
-  searchPlaceholder: "Tìm theo một phần mã LPN (ít nhất 3 ký tự)…",
+  searchPlaceholder: "Tìm theo LPN, ít nhất 3 ký tự",
   searchTooShort: (min: number) => `Nhập ít nhất ${min} ký tự của mã LPN để tìm.`,
   column: COLUMN,
   /** Lọc khớp ĐÚNG mã (BE so bằng nhau, không phải "chứa") — nói rõ để người dùng không tưởng lọc hỏng. */
@@ -84,7 +84,7 @@ export const CARTON_LIST_LABELS = {
   summaryColumns: "Cột hiển thị",
   // Empty / lỗi
   emptyTitle: "Chưa có thùng nào",
-  emptyDescription: "Thùng có LPN xuất hiện ở đây khi phiếu nhận ghi nhận hàng vào kho.",
+  emptyDescription: "Sẽ có khi phiếu nhận được xác nhận.",
   filteredTitle: "Không tìm thấy thùng",
   filteredDescription: "Không thùng nào khớp bộ lọc hiện tại.",
   clearFilters: "Bỏ bộ lọc",
@@ -112,7 +112,7 @@ export const CARTON_LIST_LABELS = {
     openTask: "Việc đang làm",
     history: "Lịch sử di chuyển",
     product: "Sản phẩm",
-    variant: "Biến thể",
+    variant: "Quy cách",
     sku: "SKU",
     unit: "Đơn vị đóng gói",
     nominal: "Danh nghĩa",
@@ -132,8 +132,8 @@ export const CARTON_LIST_LABELS = {
     movementType: "Loại",
     fromTo: "Từ → Đến",
     actor: "Người làm",
-    noContents: "Thùng không còn hàng.",
-    noHolds: "Không đơn nào đang giữ thùng này.",
+    noContents: "Thùng không còn hàng",
+    noHolds: "Không đơn nào đang giữ thùng này",
     noOpenTask: "Thùng không có việc nào đang làm.",
     noHistory: "Chưa có biến động nào.",
     openTaskLink: "Mở việc",

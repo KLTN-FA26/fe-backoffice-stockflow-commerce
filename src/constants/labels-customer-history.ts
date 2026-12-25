@@ -52,7 +52,7 @@ export const CUSTOMER_HISTORY_LABELS = {
     sku: "sku",
     search: "Tìm SKU…",
     none: "Không có SKU",
-    clear: "Bỏ lọc",
+    clear: "Bỏ bộ lọc",
   },
   empty: "Chưa bán cho khách này.",
   loadError: "Không tải được lịch sử bán.",

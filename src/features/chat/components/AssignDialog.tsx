@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField } from "@/components/shared/FormField";
-import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
   SelectItem,
@@ -89,6 +89,7 @@ export function AssignDialog({
               maxLength={1000}
               value={note}
               onChange={(event) => setNote(event.target.value)}
+              className={FORM_TEXTAREA_CLASS}
             />
           </FormField>
         </FormDialogBody>

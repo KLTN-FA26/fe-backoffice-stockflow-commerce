@@ -4,6 +4,7 @@ import Link from "next/link";
 import { WAREHOUSE_FLOOR_LABELS as L } from "@/constants/warehouse-floor";
 
 import { Card } from "@/components/shared/Card";
+import { CodeText } from "@/components/shared/CodeText";
 
 import { severityTone } from "../selectors";
 
@@ -40,7 +41,11 @@ function RowBody({ row }: { row: FloorRow }) {
     <>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-ink-primary truncate font-medium">{row.title}</span>
-        {row.meta && <span className="text-ink-secondary truncate text-xs">{row.meta}</span>}
+        {row.meta && (
+          <span className="text-ink-secondary truncate text-xs">
+            {typeof row.meta === "string" ? <CodeText>{row.meta}</CodeText> : row.meta}
+          </span>
+        )}
         {row.extra && <span className="mt-1.5 block">{row.extra}</span>}
       </span>
       {row.aside && <span className="shrink-0">{row.aside}</span>}
@@ -115,12 +120,12 @@ export function FloorSectionCard({
           )}
         </div>
         {failed ? (
-          <p className="text-ink-secondary flex items-center gap-2 px-2 py-1.5 text-sm">
+          <p className="text-ink-secondary flex items-center gap-2 py-1.5 text-sm">
             <TriangleAlert className="text-dot-warning size-3.5" aria-hidden />
             {L.sectionFailed}
           </p>
         ) : rows.length === 0 ? (
-          <p className="text-ink-secondary px-2 py-1.5 text-sm">{L.empty}</p>
+          <p className="text-ink-secondary py-1.5 text-sm">{L.empty}</p>
         ) : (
           <FloorRowList rows={rows} />
         )}

@@ -2,6 +2,7 @@
 
 import { formatDate } from "@/lib/format/date";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { allowedActions } from "../lifecycle";
@@ -11,8 +12,6 @@ import { TAX_RATE_COPY as C, taxClassLabel } from "./copy";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { TaxRatePeriod, TaxRatePeriodState } from "../types";
-
-const NUM = "tabular-nums text-[0.8125rem]";
 
 /** Tone của StatusDot theo trạng thái kỳ (nhãn riêng của màn). */
 const STATUS_TONE: Record<TaxRatePeriodState, string> = {
@@ -34,23 +33,30 @@ export function taxRateColumns(actions: TaxRateRowActions): ColumnDef<TaxRatePer
     {
       key: "taxClass",
       header: C.col.taxClass,
-      cell: (p) => <span className="text-[0.8125rem]">{taxClassLabel(p.taxClass)}</span>,
+      cell: (p) => <span className={CELL.name}>{taxClassLabel(p.taxClass)}</span>,
+    },
+    {
+      key: "state",
+      header: C.col.state,
+      cell: (p) => (
+        <StatusDot domain="invoice" status={STATUS_TONE[p.state]} label={C.state[p.state]} />
+      ),
     },
     {
       key: "rate",
       header: C.col.rate,
       align: "right",
-      cell: (p) => <span className={`${NUM} font-medium`}>{formatRate(p.rate)}</span>,
+      cell: (p) => <span className={CELL.number}>{formatRate(p.rate)}</span>,
     },
     {
       key: "validFrom",
       header: C.col.from,
-      cell: (p) => <span className={NUM}>{formatDate(p.validFrom)}</span>,
+      cell: (p) => <span className={CELL.date}>{formatDate(p.validFrom)}</span>,
     },
     {
       key: "validTo",
       header: C.col.to,
-      cell: (p) => <span className={NUM}>{formatDate(p.validTo)}</span>,
+      cell: (p) => <span className={CELL.date}>{formatDate(p.validTo)}</span>,
     },
     {
       key: "note",
@@ -58,18 +64,11 @@ export function taxRateColumns(actions: TaxRateRowActions): ColumnDef<TaxRatePer
       cell: (p) => (
         <span
           // Two lines, then the tooltip: a long legal note is never just an ellipsis
-          className="text-ink-secondary line-clamp-2 block max-w-md text-[0.8125rem] whitespace-normal"
+          className={`${CELL.text} line-clamp-2 block max-w-md whitespace-normal`}
           title={p.note ?? ""}
         >
           {p.note ?? "—"}
         </span>
-      ),
-    },
-    {
-      key: "state",
-      header: C.col.state,
-      cell: (p) => (
-        <StatusDot domain="invoice" status={STATUS_TONE[p.state]} label={C.state[p.state]} />
       ),
     },
   ];

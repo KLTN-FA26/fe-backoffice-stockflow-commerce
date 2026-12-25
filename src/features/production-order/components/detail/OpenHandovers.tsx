@@ -70,6 +70,7 @@ export function OpenHandovers({ order }: { order: ProductionOrder }) {
           {
             key: "actions",
             header: C.actions,
+            className: "w-20",
             cell: (row: OpenHandover) => (
               <RowActionsMenu
                 label={`${C.actions} — ${row.receiptNumber}`}

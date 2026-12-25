@@ -4,6 +4,7 @@ import { ASSISTANT_LIMITS } from "@/constants/assistant";
 import { ASSISTANT_VALIDATION_MESSAGES } from "@/constants/labels-assistant";
 import { ASSISTANT_CHAT_LABELS as L } from "@/constants/labels-assistant-slots";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -26,7 +27,7 @@ export function ReplyInstruction({
   const tooLong = instructionTooLong(value);
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-ink-primary text-[0.8125rem] font-medium">
+      <label htmlFor={id} className={FIELD_LABEL_CLASS}>
         {L.instruction}
       </label>
       <Textarea

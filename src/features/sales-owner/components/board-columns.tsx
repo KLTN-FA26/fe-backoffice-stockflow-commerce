@@ -5,7 +5,7 @@ import { ArrowRightLeft, SlidersHorizontal } from "lucide-react";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 
 import { formatDate } from "@/lib/format/date";
-import { formatCompact } from "@/lib/format/money";
+import { formatMoneyShort } from "@/lib/format/money";
 
 import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -92,7 +92,7 @@ export function boardColumns(actions: {
         row.revenue30d == null ? (
           <EmptyCell />
         ) : (
-          <span className={CELL.number}>{formatCompact(row.revenue30d)}</span>
+          <span className={CELL.number}>{formatMoneyShort(row.revenue30d)}</span>
         ),
     },
     {
@@ -114,13 +114,13 @@ export function boardColumns(actions: {
       label: `Thao tác — ${row.name}`,
       actions: [
         {
-          label: "Chuyển khách…",
+          label: "Chuyển khách",
           icon: ArrowRightLeft,
           onSelect: () => actions.onTransfer(row),
           disabled: !actions.canUpdate,
         },
         {
-          label: "Cài đặt phân công…",
+          label: "Cài đặt phân công",
           icon: SlidersHorizontal,
           onSelect: () => actions.onSettings(row),
           disabled: !actions.canUpdate,

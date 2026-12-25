@@ -34,7 +34,7 @@ export function ProductVariantsSection({
   const [dialog, setDialog] = useState<VariantDialog>(null);
   return (
     <Section
-      title={`Biến thể (${query.data?.length ?? 0})`}
+      title={`Quy cách (${query.data?.length ?? 0})`}
       icon={Tag}
       // Bảng tự có khung — không bọc thêm thẻ quanh tiêu đề + bảng
       bare
@@ -44,7 +44,7 @@ export function ProductVariantsSection({
     >
       {!canRead ? (
         <p className="text-ink-tertiary text-[0.8125rem]">
-          Bạn không có quyền xem biến thể của sản phẩm.
+          Bạn không có quyền xem quy cách của sản phẩm.
         </p>
       ) : (
         <VariantsSection

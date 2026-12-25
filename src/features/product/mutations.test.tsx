@@ -164,7 +164,7 @@ describe("xuất bản / ngừng xuất bản / ngừng kinh doanh đổi trạn
 describe("xoá nháp bỏ cache của sản phẩm đã xoá thay vì làm mới (làm mới = 404)", () => {
   const ID = "11111111-1111-4111-8111-111111111111";
 
-  it("bỏ chi tiết, lịch sử, biến thể của bản đã xoá; chỉ làm mới danh sách", async () => {
+  it("bỏ chi tiết, lịch sử, quy cách của bản đã xoá; chỉ làm mới danh sách", async () => {
     vi.spyOn(api, "delete").mockResolvedValueOnce({ data: null });
     const { invalidate, remove, wrapper } = setup();
     const { result } = renderHook(() => useDeleteProduct(), { wrapper });

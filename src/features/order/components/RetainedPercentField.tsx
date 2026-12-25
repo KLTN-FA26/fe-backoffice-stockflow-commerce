@@ -1,5 +1,7 @@
 import { formatMoney } from "@/lib/format";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { NumberInput } from "@/components/shared/NumberInput";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 
 import { retainedAmountPreview } from "../selectors";
@@ -33,7 +35,7 @@ export function RetainedPercentField({
   const preview = value.trim() !== "" && !error && Number.isFinite(percent);
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor="cancel-retained" className="text-ink-secondary text-xs font-medium">
+      <Label htmlFor="cancel-retained" className={FIELD_LABEL_CLASS}>
         Giữ lại (%) từ {formatMoney(paidAmount, currency)} đã thu
       </Label>
       <div className="flex items-center gap-3">
@@ -44,7 +46,7 @@ export function RetainedPercentField({
           placeholder="0"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "cancel-retained-error" : undefined}
-          className="w-28 tabular-nums"
+          className={`${FORM_INPUT_CLASS} w-28 tabular-nums`}
           {...registration}
         />
         {preview && (

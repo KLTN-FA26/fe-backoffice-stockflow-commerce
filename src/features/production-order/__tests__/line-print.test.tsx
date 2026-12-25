@@ -42,7 +42,7 @@ describe("LinePrintFacts", () => {
   it("dòng in + ngày làm + 'Dưới tối thiểu' có tooltip 'Tối thiểu 1.000 cái'", async () => {
     show(PRINT);
     expect(screen.getByText("In lụa · Một mặt · 2 màu (3 bản)")).toBeInTheDocument();
-    expect(screen.getByText("· khoảng 5 ngày làm việc")).toBeInTheDocument();
+    expect(screen.getByText("khoảng 5 ngày làm việc")).toBeInTheDocument();
     await userEvent.setup().hover(screen.getByText("Dưới tối thiểu"));
     expect((await screen.findAllByText("Tối thiểu 1.000 cái")).length).toBeGreaterThan(0);
   });

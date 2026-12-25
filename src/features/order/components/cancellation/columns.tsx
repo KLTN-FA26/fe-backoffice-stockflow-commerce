@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/format";
 import { formatDateTime } from "@/lib/format/date";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { cancellationReasonLabel } from "../../selectors";
 import { BACKEND_TO_FE_ORDER_STATUS } from "../../status-map";
@@ -25,15 +26,14 @@ import type { CancellationRequest } from "../../cancellation-request-schemas";
 const L = CANCELLATION_REQUEST_LABELS.columns;
 const Q = CANCELLATION_REQUEST_LABELS.queue;
 type RequestColumn = ColumnDef<CancellationRequest> & { key: string };
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem] tabular-nums";
 const DASH = <span className="text-ink-tertiary">—</span>;
 
 export const CANCELLATION_QUEUE_COLUMNS = [
   "order",
+  "orderStatus",
   "customer",
   "orderTotal",
   "paid",
-  "orderStatus",
   "printing",
   "reason",
   "requestedAt",
@@ -91,15 +91,13 @@ export function OrderNumberLink({
   return canOpenOrder ? (
     <Link
       href={ADMIN_ROUTES.orders.cancellationRequest(row.orderId)}
-      className="text-accent-text font-[family-name:var(--font-mono)] text-[0.8125rem] font-medium hover:underline"
+      className={`${CELL.code} hover:underline`}
       onClick={(event) => event.stopPropagation()}
     >
       {label}
     </Link>
   ) : (
-    <span className="text-ink-primary font-[family-name:var(--font-mono)] text-[0.8125rem]">
-      {label}
-    </span>
+    <span className={CELL.sku}>{label}</span>
   );
 }
 
@@ -194,14 +192,15 @@ export function buildCancellationRequestColumns(
       cell: (row) => <OrderNumberLink row={row} canOpenOrder={canOpenOrder} />,
     },
     {
+      key: "orderStatus",
+      header: L.orderStatus,
+      cell: fact((f) => (f.status ? <StatusDot domain="order" status={f.status} /> : DASH)),
+    },
+    {
       key: "customer",
       header: L.customer,
       cell: fact((f) =>
-        f.customerName ? (
-          <span className="text-ink-primary text-[0.8125rem]">{f.customerName}</span>
-        ) : (
-          DASH
-        ),
+        f.customerName ? <span className={CELL.name}>{f.customerName}</span> : DASH,
       ),
     },
     {
@@ -209,7 +208,11 @@ export function buildCancellationRequestColumns(
       header: L.orderTotal,
       align: "right",
       cell: fact((f) =>
-        f.total != null ? <span className={MONO}>{formatMoney(f.total, f.currency)}</span> : DASH,
+        f.total != null ? (
+          <span className={CELL.number}>{formatMoney(f.total, f.currency)}</span>
+        ) : (
+          DASH
+        ),
       ),
     },
     {
@@ -217,13 +220,12 @@ export function buildCancellationRequestColumns(
       header: L.paid,
       align: "right",
       cell: fact((f) =>
-        f.paid != null ? <span className={MONO}>{formatMoney(f.paid, f.currency)}</span> : DASH,
+        f.paid != null ? (
+          <span className={CELL.number}>{formatMoney(f.paid, f.currency)}</span>
+        ) : (
+          DASH
+        ),
       ),
-    },
-    {
-      key: "orderStatus",
-      header: L.orderStatus,
-      cell: fact((f) => (f.status ? <StatusDot domain="order" status={f.status} /> : DASH)),
     },
     {
       key: "printing",
@@ -232,7 +234,7 @@ export function buildCancellationRequestColumns(
         row.printingStarted == null ? (
           DASH
         ) : (
-          <span className="text-ink-primary text-[0.8125rem]">
+          <span className={CELL.text}>
             {row.printingStarted ? Q.printingStarted : Q.printingNotStarted}
           </span>
         ),
@@ -241,11 +243,7 @@ export function buildCancellationRequestColumns(
     {
       key: "requestedAt",
       header: L.requestedAt,
-      cell: (row) => (
-        <span className="text-ink-secondary text-xs tabular-nums">
-          {formatDateTime(row.requestedAt)}
-        </span>
-      ),
+      cell: (row) => <span className={CELL.date}>{formatDateTime(row.requestedAt)}</span>,
     },
     {
       key: "actions",

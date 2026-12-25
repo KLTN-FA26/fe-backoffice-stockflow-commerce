@@ -9,16 +9,16 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
     label: "Gỡ lô giao khỏi xe (loại khỏi kế hoạch)",
     hint: "Chọn lô cần dỡ hẳn (ví dụ đơn chưa thu đợt trước giao, thùng hư). Lô được chọn bị loại khỏi kế hoạch và chờ ở khu xuất hàng; chuyến mới của xe chỉ chở các lô còn lại với sơ đồ xếp tính lại. Không chọn lô nào thì chuyến mới giữ nguyên sơ đồ.",
     order: "Đơn",
-    packages: "kiện",
+    packages: "thùng",
     allRemoved: "Đã chọn mọi lô — xe không còn gì để chở nên không có chuyến mới.",
   },
   /** RTM-LOADCANCEL2 (docs 09 §4.5): bên vận chuyển huỷ đơn khi xe đang xếp — chuyến về Chưa đặt xe, kiện đã quét phải dỡ. */
   unloadBeforeBooking:
-    "Bên vận chuyển đã huỷ đơn khi xe đang xếp — quét dỡ các kiện còn trên xe về khu xuất hàng rồi mới đặt xe lại.",
+    "Bên vận chuyển đã huỷ đơn khi xe đang xếp — quét dỡ các thùng còn trên xe về khu xuất hàng rồi mới đặt xe lại.",
   carrierCancelledUnload: {
-    title: "Kiện còn trên xe bên vận chuyển đã huỷ đơn",
+    title: "Thùng còn trên xe bên vận chuyển đã huỷ đơn",
     description:
-      "Bên vận chuyển huỷ đơn khi xe đang xếp: chuyến về Chưa đặt xe với cùng sơ đồ. Quét dỡ từng kiện về khu xuất hàng; dỡ hết mới đặt xe lại.",
+      "Bên vận chuyển huỷ đơn khi xe đang xếp: chuyến về Chưa đặt xe với cùng sơ đồ. Quét dỡ từng thùng về khu xuất hàng; dỡ hết mới đặt xe lại.",
   },
   /** In lại phiếu xếp hàng của xe sau khi tính lại (docs 09 §4.2 bước 9). */
   reprintLayout: "In lại phiếu xếp hàng của xe",
@@ -27,9 +27,9 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
     button: "Sửa lý do thất bại",
     title: "Sửa lý do giao thất bại",
     description:
-      "Khi đã biết lý do thật (ví dụ bên vận chuyển báo hoàn hàng nên hệ thống ghi tạm “Khác”). Trạng thái lô không đổi. Không sửa được sau khi hàng hoàn đã nhập kho.",
+      "Chỉ sửa lý do, trạng thái lô không đổi. Hàng hoàn đã nhập kho thì không sửa được nữa.",
     reasonLabel: "Lý do sửa",
-    reasonHint: "Ghi rõ vì sao sửa, biết lý do thật từ đâu (bắt buộc).",
+    reasonHint: "Ghi rõ vì sao sửa, biết lý do thật từ đâu.",
     confirm: "Lưu lý do",
     historyTitle: "Lý do thất bại đã sửa",
     from: "Trước",
@@ -44,15 +44,15 @@ export const SHIPPING_AFTER_HANDOVER_LABELS = {
   shipmentCancel: {
     button: "Huỷ lô giao",
     title: "Huỷ lô giao",
-    description: "Kiện không đánh dấu hư sẽ được cất lại.",
+    description: "Thùng không đánh dấu hư sẽ được cất lại.",
     reasonLabel: "Lý do huỷ",
-    damagedLabel: "Kiện hư hỏng (vào cách ly)",
+    damagedLabel: "Thùng hư hỏng (vào cách ly)",
     confirm: "Huỷ lô",
   },
   /** File vận đơn và POD của đơn — Sale gửi khách khi khách xin qua chat (docs 09 §2, §7). */
   documents: {
     title: "File vận đơn & biên bản giao nhận",
-    hint: "Gửi khách qua chat khi khách xin. Khách không tự xem được các file này.",
+    hint: "Gửi qua chat khi khách xin.",
     empty: "Chưa có file vận đơn hay biên bản giao nhận nào.",
     shipment: "Lô",
     vehicle: "Chuyến",
@@ -75,9 +75,9 @@ export const SHIPPING_AFTER_HANDOVER_TOAST_MESSAGES = {
 /** errorCode BE → câu tiếng Việt cho các thao tác trên. */
 export const SHIPPING_AFTER_HANDOVER_ERROR_MESSAGES = {
   LOAD_REMOVAL_SPLITS_SHIPMENT:
-    "Lô giao này còn kiện trên xe khác của kế hoạch — không gỡ riêng khỏi xe này được.",
+    "Lô giao này còn thùng trên xe khác của kế hoạch — không gỡ riêng khỏi xe này được.",
   LOAD_PLAN_RELAYOUT_INCOMPLETE:
-    "Không xếp lại được mọi kiện còn lại lên xe — gỡ thêm lô hoặc huỷ không gỡ lô nào.",
+    "Không xếp lại được mọi thùng còn lại lên xe — gỡ thêm lô hoặc huỷ không gỡ lô nào.",
   SHIPMENT_FAILURE_REASON_LOCKED:
     "Hàng hoàn đã nhập kho và đã mở hồ sơ giao thất bại — không sửa lý do được nữa.",
 } as const;

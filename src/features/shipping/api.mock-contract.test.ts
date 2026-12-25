@@ -267,7 +267,7 @@ describe("mock chuyến xe — phân xe & tài xế → in bộ chứng từ →
     expect((await post(PLANNED_CLEAN, "handover", handoverBody(0))).status).toBe(200);
   });
 
-  it("gỡ kiện đã quét (DELETE scans/{id}) chỉ còn cho chuyến cũ đang LOADING; xe mới → INVALID_LOAD_TRANSITION", async () => {
+  it("gỡ thùng đã quét (DELETE scans/{id}) chỉ còn cho chuyến cũ đang LOADING; xe mới → INVALID_LOAD_TRANSITION", async () => {
     expect(errorCode(await call("DELETE", `${LOADS}/${PLANNED_CLEAN}/scans/x`))).toBe(
       "INVALID_LOAD_TRANSITION",
     );
@@ -475,8 +475,8 @@ describe("mock bàn giao — mã lỗi theo thứ tự BE", () => {
   });
 });
 
-describe("mock dỡ kiện của đơn đã huỷ", () => {
-  it("dỡ sai kiện → PACKAGE_NOT_IN_LOAD, không có nhãn → 404; dỡ đúng bằng nhãn viết thường; dỡ lại → PACKAGE_NOT_IN_LOAD", async () => {
+describe("mock dỡ thùng của đơn đã huỷ", () => {
+  it("dỡ sai thùng → PACKAGE_NOT_IN_LOAD, không có nhãn → 404; dỡ đúng bằng nhãn viết thường; dỡ lại → PACKAGE_NOT_IN_LOAD", async () => {
     const [pending] = (await readLoad(LOADING)).pendingUnloads ?? [];
     expect(pending?.labelCode).toBeDefined();
     const other = (await readLoad(LOADING)).shipments[0]?.packages[0];
@@ -502,7 +502,7 @@ describe("mock huỷ có kiểm soát một xe (SCRUM-474 UNLOAD-DESIGN)", () =>
   const scannedLabels = async (id: string) =>
     (await readLoad(id)).shipments.flatMap((s) => s.packages).filter((p) => p.loaded);
 
-  it("xe đang xếp huỷ ngay kèm mã + ghi chú; kiện đã quét bị khoá (pendingUnloads); chuyến thay thế PLANNED cùng kế hoạch / xe / kiện", async () => {
+  it("xe đang xếp huỷ ngay kèm mã + ghi chú; thùng đã quét bị khoá (pendingUnloads); chuyến thay thế PLANNED cùng kế hoạch / xe / thùng", async () => {
     const before = await readLoad(LOADING);
     const onBoard = (await scannedLabels(LOADING)).map((p) => p.labelCode);
     const result = beControlledCancelSchema.parse(
@@ -546,7 +546,7 @@ describe("mock huỷ có kiểm soát một xe (SCRUM-474 UNLOAD-DESIGN)", () =>
     expect(again.replacement?.loadId).toBe(result.replacement?.loadId);
   });
 
-  it("quét dỡ trên xe đã huỷ: từng kiện; xác nhận không quét theo packageId; sau kiện cuối chuyến giữ nguyên lý do huỷ", async () => {
+  it("quét dỡ trên xe đã huỷ: từng thùng; xác nhận không quét theo packageId; sau thùng cuối chuyến giữ nguyên lý do huỷ", async () => {
     const result = beControlledCancelSchema.parse(
       (await post(LOADING, "controlled-cancellation", cancelBody)).data,
     );
@@ -637,7 +637,7 @@ describe("mock bỏ xe chưa xếp khỏi kế hoạch (SCRUM-474 UNLOAD-DROP)",
     expect((await readLoad(PLANNED_CLEAN)).status).toBe("PLANNED");
   });
 
-  it("mọi xe khác đã đi: xe PLANNED huỷ ngay kèm mã + ghi chú, bỏ khỏi biên bản, không kiện nào bị khoá; làm lại → trả như cũ", async () => {
+  it("mọi xe khác đã đi: xe PLANNED huỷ ngay kèm mã + ghi chú, bỏ khỏi biên bản, không thùng nào bị khoá; làm lại → trả như cũ", async () => {
     await otherVehiclesLeft();
     const dropped = beLoadSchema.parse((await post(PLANNED_CLEAN, "plan-removal", dropBody)).data);
     expect(dropped).toMatchObject({

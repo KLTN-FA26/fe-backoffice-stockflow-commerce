@@ -14,6 +14,7 @@ import { WEAK_PASSWORD_MESSAGE, customerErrorMessage } from "@/features/customer
 import { useActivatePortalAccount } from "@/features/customer/mutations";
 import { invitationTokenSchema, portalActivationInputSchema } from "@/features/customer/schemas";
 
+import { EmailText } from "@/components/shared/EmailText";
 import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
 import { useStorefrontMode } from "@/components/storefront/use-storefront-mode";
 import { Button } from "@/components/ui/button";
@@ -76,8 +77,10 @@ export function PortalActivation() {
           </h1>
           <p className="text-ink-secondary text-sm">
             Đăng nhập bằng email{" "}
-            <strong className="text-ink-primary break-all">{activate.data.email}</strong> và mật
-            khẩu vừa đặt.
+            <strong className="text-ink-primary">
+              <EmailText email={activate.data.email} />
+            </strong>{" "}
+            và mật khẩu vừa đặt.
           </p>
           <Button asChild className="min-h-11 w-full">
             <Link href={APP_ROUTES.login}>Đăng nhập</Link>

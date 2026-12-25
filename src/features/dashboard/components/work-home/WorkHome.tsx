@@ -1,6 +1,6 @@
 "use client";
 
-import { QUOTE_PERMISSIONS } from "@/constants";
+import { QUOTE_PERMISSIONS, REPORTING_FINANCE_PERMISSIONS } from "@/constants";
 import { WORK_QUEUE_LABELS as L } from "@/constants/dashboard";
 
 import { todayIso } from "@/lib/date-range";
@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useSalesWorkHome } from "../../queries";
 import { useWorkCounts } from "../../use-work-counts";
-import { buildWorkAreas, isClearDay, summarize, urgentRows } from "../../work-home";
+import { buildWorkAreas, isClearDay, splitIdle, summarize, urgentRows } from "../../work-home";
 import { withAges, workRowAges } from "../../work-home-ages";
 import { placedWorkRows, quickLinksFor } from "../../work-home-rows";
 import { PermissionsError } from "./PermissionsError";
@@ -19,6 +19,7 @@ import { WorkAreaCard } from "./WorkAreaCard";
 import { WorkGrid } from "./WorkGrid";
 import { WorkHomeCleared } from "./WorkHomeCleared";
 import { WorkHomeHeader } from "./WorkHomeHeader";
+import { WorkIdleRows } from "./WorkIdleRows";
 import { WorkQuickLinks } from "./WorkQuickLinks";
 import { WorkSummaryLine } from "./WorkSummaryLine";
 import { WorkUrgentStrip } from "./WorkUrgentStrip";
@@ -42,8 +43,8 @@ interface WorkHomeProps {
 }
 
 /**
- * "Việc của bạn" kiểu C: một dòng đầu trang, dải "Làm ngay" (chỉ khi có quá hạn), lưới thẻ phân hệ cân đối (mọi hàng có
- * quyền, kể cả hàng 0 — bố cục cố định từ lúc tải), "Mở nhanh".
+ * "Việc của bạn" kiểu C: một dòng đầu trang, dải "Làm ngay" (chỉ khi có quá hạn), lưới thẻ phân hệ cân đối chỉ gồm hàng có
+ * việc, "N mục không có việc ▾" cho các hàng 0, "Mở nhanh".
  * Quyền đang tải → khung chờ; tải quyền lỗi → báo và cho thử lại (không bao giờ hiện số 0 giả).
  */
 export function WorkHome({
@@ -79,6 +80,8 @@ export function WorkHome({
       aboveCards={aboveCards}
       // HOP-DONG-API-A §3: `GET /sales/work-home` cần `sales-quotes:READ` — chỉ hồ sơ Kinh doanh (UI-only, BE kiểm lại)
       salesHome={profile === "sales" && can(QUOTE_PERMISSIONS.read)}
+      // Trang chủ Kế toán đã có "Cần xử lý hôm nay" ở đầu trang (`aboveCards`) → không thêm dải "Làm ngay"
+      showUrgent={!(profile === "finance" && aboveCards && can(REPORTING_FINANCE_PERMISSIONS.read))}
     />
   );
 }
@@ -94,6 +97,7 @@ interface WorkHomeBodyProps {
   aboveCards: ReactNode;
   /** Đọc thêm thời gian chờ của hàng + khối yêu cầu xin giá đang chờ (trang việc của Sale). */
   salesHome: boolean;
+  showUrgent: boolean;
 }
 
 function WorkHomeBody({
@@ -104,14 +108,16 @@ function WorkHomeBody({
   cleared,
   aboveCards,
   salesHome,
+  showUrgent,
 }: WorkHomeBodyProps) {
   const counts = useWorkCounts(rows);
   const home = useSalesWorkHome(salesHome);
   // Tuổi của hàng chỉ là thông tin thêm: work-home lỗi / đang tải thì hàng vẫn đủ số, không có tuổi
   const states = withAges(counts.states, home.data ? workRowAges(home.data) : undefined);
   const clear = isClearDay(states);
-  const urgent = urgentRows(states);
-  const cells = buildWorkAreas(states).map(
+  const urgent = showUrgent ? urgentRows(states) : [];
+  const { active, idle } = splitIdle(states);
+  const cells = buildWorkAreas(active).map(
     (model) =>
       function AreaCell(className: string) {
         return <WorkAreaCard key={model.area.key} model={model} className={className} />;
@@ -122,7 +128,6 @@ function WorkHomeBody({
       <WorkHomeHeader
         summary={
           <>
-            {/* Mọi hàng 0: chỉ thêm nhãn ngắn ở dòng đầu — lưới thẻ (số 0) vẫn hiện, không bị đẩy xuống */}
             {clear && <WorkHomeCleared {...cleared} />}
             <WorkSummaryLine
               summary={clear ? undefined : summarize(states)}
@@ -141,6 +146,7 @@ function WorkHomeBody({
       {aboveCards}
       {urgent.length > 0 && <WorkUrgentStrip rows={urgent} />}
       <WorkGrid cells={cells} />
+      <WorkIdleRows rows={idle} />
       {salesHome && <PricingWaitsBlock query={home} />}
       <WorkQuickLinks links={links} className="mt-2" />
     </section>

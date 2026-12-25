@@ -71,12 +71,19 @@ export function MarginFilters({
         onChange={s.setSalesUserId}
       />
       {canPickCustomer ? (
-        <CustomerPicker
-          mode="filter"
-          idPrefix="margin-report"
-          value={s.filter.customerId ?? ""}
-          onChange={s.setCustomerId}
-        />
+        <div className="flex items-center gap-2">
+          {/* The picker keeps its own (hidden) label for screen readers */}
+          <span aria-hidden className={LABEL}>
+            {F.customerChip}
+          </span>
+          <CustomerPicker
+            mode="filter"
+            labelHidden
+            idPrefix="margin-report"
+            value={s.filter.customerId ?? ""}
+            onChange={s.setCustomerId}
+          />
+        </div>
       ) : (
         s.filter.customerId && (
           <FilterChip label={F.customerChip} onClear={() => s.setCustomerId("")}>

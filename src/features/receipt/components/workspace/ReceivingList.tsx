@@ -85,7 +85,6 @@ function ReceivingListContent() {
   const columns = receivingColumns({
     visible: columnState.visible,
     filters,
-    open,
     hrefOf: (row) => href(receivingPathOf(row)),
   });
 

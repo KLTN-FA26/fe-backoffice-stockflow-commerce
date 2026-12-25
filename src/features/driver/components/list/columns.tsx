@@ -13,6 +13,7 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { HeaderFilterOption } from "@/components/shared/ColumnHeaderFilter";
 import type { DriverActions } from "@/features/driver/lifecycle";
 import type { Driver } from "@/features/driver/types";
+import { formatPhone } from "@/lib/format";
 
 const L = UI_LABELS.driver;
 
@@ -61,6 +62,11 @@ export function buildDriverColumns(
       ),
     },
     {
+      key: C.STATUS,
+      header: col.status,
+      cell: (row) => <ToneDot tone={TONE[row.status]} label={DRIVER_STATUS_LABELS[row.status]} />,
+    },
+    {
       key: C.WAREHOUSE,
       header: col.warehouse,
       className: "min-w-40",
@@ -79,12 +85,7 @@ export function buildDriverColumns(
     {
       key: C.PHONE,
       header: col.phone,
-      cell: (row) => <span className={`${CELL.ref} tabular-nums`}>{row.phone}</span>,
-    },
-    {
-      key: C.STATUS,
-      header: col.status,
-      cell: (row) => <ToneDot tone={TONE[row.status]} label={DRIVER_STATUS_LABELS[row.status]} />,
+      cell: (row) => <span className={`${CELL.ref} tabular-nums`}>{formatPhone(row.phone)}</span>,
     },
     {
       key: C.NOTE,

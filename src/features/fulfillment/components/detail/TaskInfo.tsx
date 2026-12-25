@@ -55,7 +55,7 @@ function lifecycleOf(task: FulfillmentTask) {
 /**
  * Đầu trang + khung hồ sơ của nhiệm vụ lấy hàng (object page ERP — backoffice-erp-ui B10–B11): tên là số nhiệm vụ BE cấp
  * ("PK-yyyyMMdd-nnnn", bản BE cũ chưa có thì id rút gọn), trạng thái lấy hàng; vòng đời ở đầu khung; thông số chỉ là field
- * BE trả — số đơn tra thêm nếu đủ quyền, không lộ UUID. Thao tác lấy hàng nằm ở thẻ thao tác của vùng làm việc.
+ * BE trả — số đơn tra thêm nếu đủ quyền, không lộ UUID. Việc của nhiệm vụ nằm ở hàng nút đầu trang (`PickHeaderActions`).
  */
 export function TaskInfo(props: TaskProfileProps) {
   return (
@@ -87,7 +87,6 @@ export function TaskHeader({
   return (
     <ObjectHeader
       name={taskCode(task.taskId, task.taskNumber)}
-      statusInline
       status={<StatusDot domain="pick" status={task.pickStatus} size="sm" />}
       meta={
         <>
@@ -120,7 +119,7 @@ function TaskFacts({
         {actor.can(ORDER_PERMISSIONS.viewPage) ? (
           <Link
             href={ADMIN_ROUTES.orders.detail(task.orderId)}
-            className={`text-accent-text font-semibold hover:underline ${MONO}`}
+            className={`text-accent-text font-medium hover:underline ${MONO}`}
           >
             {orderText}
           </Link>
@@ -140,7 +139,8 @@ function TaskFacts({
         </span>
       )}
       <span className="inline-flex items-center gap-1.5">
-        {FIELD.pack}: <StatusDot domain="pack" status={task.packStatus} size="sm" />
+        {UI_LABELS.cartonCheck.navTitle}:{" "}
+        <StatusDot domain="pack" status={task.packStatus} size="sm" />
         {task.packedAt && <span className="tabular-nums">{formatDateTime(task.packedAt)}</span>}
       </span>
       {staging && task.movedToDispatchAt && (

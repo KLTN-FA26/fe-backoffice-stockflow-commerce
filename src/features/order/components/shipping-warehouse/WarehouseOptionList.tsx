@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { useId } from "react";
 
 import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
+import { CodeText } from "@/components/shared/CodeText";
 import { Badge } from "@/components/ui/badge";
 
 import { isWarehouseSelectable, recommendedWarehouse } from "../../shipping-warehouse-rules";
@@ -106,7 +107,9 @@ export function WarehouseOptionList({
                   <ul className="text-ink-secondary space-y-0.5 tabular-nums">
                     {option.lines.map((line) => (
                       <li key={line.lineId}>
-                        {L.lineAvailable(line.sku, line.availableCartons, line.cartons)}
+                        <CodeText>
+                          {L.lineAvailable(line.sku, line.availableCartons, line.cartons)}
+                        </CodeText>
                       </li>
                     ))}
                   </ul>

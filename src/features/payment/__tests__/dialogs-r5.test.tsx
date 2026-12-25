@@ -26,6 +26,12 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => vi.restoreAllMocks());
 
+/** "Huỷ phiếu thu" là việc hiếm và không quay lại được: nằm trong menu "⋯" của đầu trang. */
+async function openVoid() {
+  await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác với phiếu thu" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+}
+
 describe("Receipt dialog — round 5 (BO-UX-39, BO-UX-4)", () => {
   it("names the customer and tax code; the amount is grouped with ₫", async () => {
     const due = installmentJson({
@@ -71,9 +77,9 @@ describe("Void receipt dialog — round 5 (BO-UX-40)", () => {
   it("speaks Vietnamese and names the orders the void may hold", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/payment-receipts/rcp-1": () => receipt } });
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ phiếu thu" }));
+    await openVoid();
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText(/chuyển sang Đã huỷ/)).toBeInTheDocument();
+    expect(dialog.getByText(/Phiếu đã huỷ không khôi phục được/)).toBeInTheDocument();
     expect(dialog.queryByText(/Voided|Confirmed/)).not.toBeInTheDocument();
     expect(dialog.getByText("Đơn có tiền trong phiếu này")).toBeInTheDocument();
     expect(dialog.getByText("SO-2")).toBeInTheDocument();

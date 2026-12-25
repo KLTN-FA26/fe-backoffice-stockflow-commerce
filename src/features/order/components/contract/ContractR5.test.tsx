@@ -12,6 +12,7 @@ import {
   contractOrderDto,
   contractSent,
 } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import {
   mockOrderApiGet,
   pickOrderSelectOption,
@@ -71,7 +72,7 @@ describe("dueRuleText", () => {
 describe("Contract editor — round 5", () => {
   it("B3 / BO-UX-26 / S06-2: each installment is a card with visible field labels and a due rule", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     // One card per installment, no table to scroll sideways.
     const plan = screen.getByRole("group", { name: "Lịch thanh toán" });
     expect(within(plan).queryByRole("table")).toBeNull();
@@ -91,7 +92,7 @@ describe("Contract editor — round 5", () => {
 
   it("BO-UX-26: an error is tied to its field (aria-invalid + aria-describedby)", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     await userEvent.clear(screen.getByLabelText("Đợt 2 — tên"));
     await userEvent.click(screen.getByRole("button", { name: /Lưu hợp đồng/ }));
     const name = screen.getByLabelText("Đợt 2 — tên");
@@ -103,7 +104,7 @@ describe("Contract editor — round 5", () => {
   it("S06-2: 'tính theo' is a ₫ | % button group beside the value, not a small select", async () => {
     renderSection(() => contractDraft);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     const group = screen.getByRole("radiogroup", { name: "Đợt 2 — tính theo" });
     expect(within(group).getByRole("radio", { name: "Số tiền (₫)" })).toBeChecked();
     expect(within(group).getByRole("radio", { name: "% tổng đơn" })).not.toBeChecked();
@@ -115,7 +116,7 @@ describe("Contract editor — round 5", () => {
   it("S06-2: switching ₫ | % clears the value (30 is not 30 ₫) and asks again once the form was submitted", async () => {
     renderSection(() => contractDraft);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     expect(screen.getByLabelText("Đợt 1 — giá trị")).toHaveValue("30");
     const group = screen.getByRole("radiogroup", { name: "Đợt 1 — tính theo" });
     await user.click(within(group).getByRole("radio", { name: "Số tiền (₫)" }));
@@ -133,7 +134,7 @@ describe("Contract editor — round 5", () => {
   it("S06-2: the ₫ | % group is one Tab stop and the arrows move the choice", async () => {
     renderSection(() => contractDraft);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     const group = screen.getByRole("radiogroup", { name: "Đợt 1 — tính theo" });
     const [amount, percent] = within(group).getAllByRole("radio");
     expect(percent).toHaveAttribute("tabindex", "0");
@@ -147,7 +148,7 @@ describe("Contract editor — round 5", () => {
   it("S01-18: milestone and delivery batch are the one Select (Radix); the batch box is off for ON_SIGNING", async () => {
     renderSection(() => contractDraft);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     // (Radix keeps an aria-hidden native <select> for form posts; a visible native one would not be hidden.)
     expect(document.querySelector("form select:not([aria-hidden])")).toBeNull();
     // Row 1 is ON_SIGNING: nothing to tie to a delivery batch.
@@ -164,7 +165,7 @@ describe("Contract editor — round 5", () => {
   it("S06-8: the two terms at the end are required (red star) with their unit inside the box; the view says 'lần' too", async () => {
     renderSection(() => contractDraft);
     expect(await screen.findByText("2 lần")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     for (const [label, unit] of [
       [/Số lần in mẫu miễn phí/, "lần"],
       [/Thời hạn khiếu nại/, "ngày"],
@@ -179,14 +180,14 @@ describe("Contract editor — round 5", () => {
 
   it("BO-UX-4: an amount is grouped as it is typed; a % row keeps a plain percent field", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     expect(screen.getByLabelText("Đợt 2 — giá trị")).toHaveValue("27.142.500");
     expect(screen.getByLabelText("Đợt 1 — giá trị")).toHaveValue("30");
   });
 
   it("B1 / BO-UX-29: delivery windows are date pickers; each line shows the ordered cartons", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     const start = screen.getByLabelText("Đợt 1 giao chậm nhất");
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
@@ -202,7 +203,7 @@ describe("Contract editor — round 5", () => {
 
   it("BO-UX-5: 'Bỏ thay đổi' asks before throwing away edits", async () => {
     renderSection(() => contractDraft);
-    await userEvent.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await userEvent.click(await contractAction("Sửa"));
     expect(screen.queryByRole("button", { name: "Đóng" })).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Đợt 1 — tên"), " mới");
     await userEvent.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
@@ -325,7 +326,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
       deliverySchedule: [contractDraft.deliverySchedule[0]],
     }));
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     // The date field is the typable picker of #303 (input + calendar button in their own box): climb to the field
     // that carries the visible "Giao chậm nhất" label (kế hoạch 2 §B: one date per batch).
     let batch = screen.getByLabelText("Đợt 1 giao chậm nhất").parentElement as HTMLElement;
@@ -341,16 +342,19 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
 });
 
 describe("Contract summary and actions — round 5", () => {
-  it("kế hoạch 2: Sửa, then 'Xem bản hợp đồng', then the primary Gửi; 'Huỷ hợp đồng' last", async () => {
+  it("one main button 'Gửi hợp đồng'; Sửa, 'Xem bản hợp đồng' and 'Huỷ hợp đồng' (last) open from its arrow", async () => {
     renderSection(() => contractDraft);
     await screen.findByRole("button", { name: /Gửi hợp đồng/ });
-    const names = screen
-      .getAllByRole("button")
-      .map((button) => button.textContent?.trim())
-      .filter((name) =>
-        ["Gửi hợp đồng", "Sửa", "Xem bản hợp đồng", "Huỷ hợp đồng"].includes(name ?? ""),
-      );
-    expect(names).toEqual(["Sửa", "Xem bản hợp đồng", "Gửi hợp đồng", "Huỷ hợp đồng"]);
+    const names = () =>
+      screen
+        .getAllByRole("button")
+        .map((button) => button.textContent?.trim())
+        .filter((name) =>
+          ["Gửi hợp đồng", "Sửa", "Xem bản hợp đồng", "Huỷ hợp đồng"].includes(name ?? ""),
+        );
+    expect(names()).toEqual(["Gửi hợp đồng"]);
+    await contractAction("Sửa");
+    expect(names()).toEqual(["Gửi hợp đồng", "Sửa", "Xem bản hợp đồng", "Huỷ hợp đồng"]);
   });
 
   it("BO-UX-28: before signing the plan states the rule; the default complaint days are named", async () => {

@@ -7,6 +7,7 @@ import {
 } from "@/constants";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { DETAIL_CARD_CLASS } from "@/components/shared/DetailSection";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 
 import { InfoItem } from "../primitives";
 import { DeliveryCartonTable } from "./DeliveryCartonTable";
@@ -19,9 +20,9 @@ const reasonLabel = (code: string) => DELIVERY_FAILURE_REASON_LABELS[code] ?? co
 
 function TextBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 text-[0.8125rem]">
-      <p className="text-ink-tertiary text-xs">{label}</p>
-      <div className="text-ink-primary mt-0.5 break-words whitespace-pre-line">{children}</div>
+    <div className="min-w-0">
+      <p className={FACT_LABEL_CLASS}>{label}</p>
+      <div className={`${FACT_VALUE_CLASS} mt-0.5 whitespace-pre-line`}>{children}</div>
     </div>
   );
 }
@@ -73,9 +74,9 @@ export function DeliveryRecordCard({ data, record }: { data: Shipment; record: D
             <InfoItem label={L.result} value={DELIVERY_RESULT_LABELS[record.result]} />
           )}
           <InfoItem label={L.recordedBy} value={record.recordedByName ?? "—"} />
-          <InfoItem label={L.recordedAt} value={formatDateTime(record.recordedAt)} mono />
+          <InfoItem label={L.recordedAt} value={formatDateTime(record.recordedAt)} />
           {record.deliveredOn && (
-            <InfoItem label={L.deliveredOn} value={formatDate(record.deliveredOn)} mono />
+            <InfoItem label={L.deliveredOn} value={formatDate(record.deliveredOn)} />
           )}
         </div>
         <div className="mt-3 space-y-3">

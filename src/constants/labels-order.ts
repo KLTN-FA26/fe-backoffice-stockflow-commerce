@@ -197,7 +197,7 @@ export const ORDER_PARTIAL_SHIPMENT_LABELS = {
   allowDescription:
     "Kho được đóng và bàn giao từng phần của đơn. Quyết định được ghi vào lịch sử đơn.",
   stopDescription:
-    "Đơn sẽ giao nguyên cả đơn; phần chưa giao của đơn đã giao dở sẽ đi trong một lần bàn giao. Quyết định được ghi vào lịch sử đơn.",
+    "Phần chưa giao của đơn sẽ đi trong một lần bàn giao. Quyết định được ghi vào lịch sử đơn.",
   noteLabel: "Ghi chú (không bắt buộc)",
   notePlaceholder: "Vd: Khách đồng ý nhận hàng sẵn trước, hàng in giao sau",
   allowSubmit: "Cho phép",
@@ -221,7 +221,7 @@ export const ORDER_SHIPPING_ADDRESS_LABELS = {
   button: "Đổi địa chỉ giao",
   title: "Đổi địa chỉ giao",
   description:
-    "Chọn địa chỉ giao khác trong sổ địa chỉ của khách. Đổi được tới khi thùng đầu tiên của đơn được dán nhãn giao hàng; lần đổi được ghi vào lịch sử đơn.",
+    "Đổi được tới khi thùng đầu tiên được dán nhãn giao hàng. Lần đổi được ghi vào lịch sử đơn.",
   addressLabel: "Địa chỉ giao mới",
   addressPlaceholder: "Chọn địa chỉ giao",
   addressRequired: "Chọn một địa chỉ giao trong sổ địa chỉ của khách",
@@ -348,7 +348,7 @@ export const ORDER_HISTORY_LABELS = {
     unknown: "Khác",
   },
   columns: {
-    occurredAt: "Thời gian",
+    occurredAt: "Thời điểm",
     kind: "Loại",
     detail: "Nội dung",
     actor: "Người thực hiện",
@@ -361,7 +361,7 @@ export const ORDER_HISTORY_LABELS = {
 export const ORDER_REMAINDER_FEE_LABELS = {
   toggle: "Giữ một khoản phí đã thoả thuận với khách",
   toggleHint:
-    "Chỉ khi hàng in đã bắt đầu in. Tiền khách đã trả vượt giá trị đơn mới trả phí này trước (kể cả tiền cọc), phần dư được hoàn; thiếu thì ghi thành khoản phải thu. Tối đa bằng giá trị phần hàng in bị đóng.",
+    "Chỉ khi đã bắt đầu in, tối đa bằng giá trị phần in bị đóng. Phí trừ vào tiền khách trả dư, thiếu thì khách còn nợ.",
   amount: "Số tiền phí (VND)",
   reason: "Lý do giữ phí",
   detail: "Chi tiết đã thoả thuận với khách",
@@ -419,7 +419,7 @@ export const ORDER_ACTION_LABELS = {
     button: "Giữ đơn",
     title: "Giữ đơn hàng",
     description:
-      "Tạm dừng xử lý đơn này. Đơn quay lại đúng bước đang làm khi gỡ giữ. Hàng đã giữ chỗ vẫn được giữ.",
+      "Đơn tạm dừng, hàng đã giữ chỗ vẫn giữ. Gỡ giữ thì đơn quay lại đúng bước đang làm.",
     reasonLabel: "Lý do giữ",
     noteLabel: "Ghi chú",
     submit: "Giữ đơn",
@@ -449,7 +449,7 @@ export const ORDER_ACTION_LABELS = {
     button: "Đóng phần còn lại",
     title: "Đóng phần còn lại của đơn",
     description:
-      "Số lượng chưa giao sẽ không được giao nữa. Đơn chuyển theo kết quả các lô giao, và tiền đã nhận vượt giá trị hàng đã giao sẽ được tạo yêu cầu hoàn.",
+      "Phần chưa giao sẽ không giao nữa, không hoàn tác được. Tiền khách trả dư thành yêu cầu hoàn.",
     reasonLabel: "Lý do đóng",
     noteLabel: "Ghi chú",
     submit: "Đóng phần còn lại",
@@ -555,8 +555,7 @@ export const ORDER_FINANCE_LABELS = {
   tax: "Thuế GTGT",
   effectiveTotal: "Giá trị sau khi đóng phần còn lại",
   /** bo-18: đơn chưa có hợp đồng ký thì chưa có đợt thanh toán / hoá đơn — không hiện khối trống. */
-  settlementBeforeContract:
-    "Đợt thanh toán, hoá đơn điện tử và điều kiện hoàn tất hiện ở đây sau khi khách ký hợp đồng.",
+  settlementBeforeContract: "Có sau khi khách ký hợp đồng.",
   feeKinds: {
     PLATE_FEE: "Phí khuôn / bản in",
     SHIPPING_FEE: "Phí vận chuyển",
@@ -580,10 +579,10 @@ export const ORDER_LOT_TRACE_LABELS = {
  * QUYET-DINH B4): khách người xem đang phụ trách hoặc đang lo thay hôm nay — không phải người phụ trách lúc lập chứng từ.
  */
 export const RESPONSIBLE_TO_ME_LABELS = {
-  label: "Khách tôi phụ trách",
+  label: "Khách của tôi",
   hint: "Khách bạn đang phụ trách hoặc đang lo thay hôm nay",
-  chip: "Phạm vi",
-  chipValue: "Khách tôi phụ trách",
+  chip: "Khách của tôi",
+  chipValue: "Đang phụ trách / lo thay",
   /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
   allValue: "Tất cả khách",
 } as const;
@@ -595,6 +594,8 @@ export const RESPONSIBLE_TO_ME_LABELS = {
 export const DELIVERY_BATCH_PAYMENT_LABELS = {
   title: "Thanh toán của đợt",
   blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  /** Người không được xem tiền. */
+  blockingUnpaid: "Đang chặn bàn giao: chưa thu đủ",
   eligible: "Đủ điều kiện bàn giao",
   delivered: (date: string) => `Đã giao ngày ${date}`,
   installments: "Các đợt thanh toán đang chặn",

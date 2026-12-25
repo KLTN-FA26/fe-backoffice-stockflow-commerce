@@ -6,8 +6,9 @@ import { CREDIT_REQUEST_LABELS, CREDIT_REQUEST_ROUTES } from "@/constants/credit
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import { CreditRequestStatusDot } from "./CreditRequestStatusDot";
-import { MONO } from "./copy";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CreditRequest } from "../types";
@@ -24,10 +25,8 @@ const REQUESTED_COLUMN: ColumnDef<CreditRequest> = {
   align: "right",
   cell: (row) => (
     <div className="flex flex-col items-end">
-      <span className={`${MONO} text-ink-primary`}>
-        {formatMoney(row.requestedLimit, row.currency)}
-      </span>
-      <span className="text-ink-tertiary text-xs">{row.requestedTermDays} ngày</span>
+      <span className={CELL.number}>{formatMoney(row.requestedLimit, row.currency)}</span>
+      <span className={CELL.sub}>{row.requestedTermDays} ngày</span>
     </div>
   ),
 };
@@ -43,20 +42,18 @@ const CURRENT_TO_REQUESTED_COLUMN: ColumnDef<CreditRequest> = {
   cell: (row) => (
     <div className="flex flex-col items-end">
       <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className={`${MONO} text-ink-secondary`}>
-          {row.currentCreditLimit != null
-            ? formatMoney(row.currentCreditLimit, row.currency)
-            : CREDIT_REQUEST_LABELS.noCurrentLimit}
-        </span>
+        {row.currentCreditLimit != null ? (
+          <span className={CELL.ref}>{formatMoney(row.currentCreditLimit, row.currency)}</span>
+        ) : (
+          <span className={CELL.text}>{CREDIT_REQUEST_LABELS.noCurrentLimit}</span>
+        )}
         <span aria-hidden="true" className="text-ink-tertiary">
           →
         </span>
         <span className="sr-only">xin</span>
-        <span className={`${MONO} text-ink-primary`}>
-          {formatMoney(row.requestedLimit, row.currency)}
-        </span>
+        <span className={CELL.number}>{formatMoney(row.requestedLimit, row.currency)}</span>
       </span>
-      <span className="text-ink-tertiary text-xs">{row.requestedTermDays} ngày</span>
+      <span className={CELL.sub}>{row.requestedTermDays} ngày</span>
     </div>
   ),
 };
@@ -81,23 +78,23 @@ export const CREDIT_REQUEST_COLUMNS: ColumnDef<CreditRequest>[] = [
           {row.customerName ?? row.customerCode ?? "Khách hàng"}
         </Link>
         <span className="text-ink-tertiary text-xs">
-          {row.customerCode && <span className={MONO}>{row.customerCode} · </span>}
+          {row.customerCode && `${row.customerCode} · `}
           {CREDIT_REQUEST_LABELS.source[row.source] ?? row.source}
         </span>
       </div>
     ),
   },
-  REQUESTED_COLUMN,
   {
     key: "status",
     header: "Trạng thái",
     cell: (row) => <CreditRequestStatusDot status={row.status} />,
   },
+  REQUESTED_COLUMN,
   {
     key: "submittedAt",
     header: "Gửi lúc",
     align: "right",
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.submittedAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.submittedAt)}</span>,
   },
   {
     key: "submittedBy",

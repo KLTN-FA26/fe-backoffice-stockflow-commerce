@@ -47,7 +47,9 @@ describe("redelivery selectors (WF-05 giao lại, 2026-12-02)", () => {
   it("binOptionLabel: mã + sức chứa còn lại (m³); khu OVERFLOW nói rõ", () => {
     expect(binOptionLabel(opt("A-01", false, 0.85))).toBe("A-01 · còn 0,85 m³");
     expect(binOptionLabel(opt("A-01", false, null))).toBe("A-01");
-    expect(binOptionLabel({ ...opt("OVF"), reason: "OVERFLOW" })).toContain("OVERFLOW");
+    expect(binOptionLabel({ ...opt("OVF"), reason: "OVERFLOW" })).toBe(
+      "OVF · khu tràn (không ô kệ nào nhận)",
+    );
   });
 
   it("putawayRowState: chỉ PLACED khi BE xác nhận; đang gửi → PROCESSING; lỗi → FAILED", () => {

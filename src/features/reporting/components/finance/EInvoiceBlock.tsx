@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "cn";
 
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
@@ -38,7 +39,7 @@ function CountLink({
     <Link
       href={href}
       aria-label={`${label}: ${formatNumber(value)}`}
-      className={`${COUNT} hover:underline ${alert && value > 0 ? "text-danger font-semibold" : ""}`}
+      className={cn(COUNT, "hover:underline", alert && value > 0 && "text-danger font-semibold")}
     >
       {formatNumber(value)}
     </Link>

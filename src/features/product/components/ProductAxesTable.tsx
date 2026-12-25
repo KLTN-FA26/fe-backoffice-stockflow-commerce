@@ -46,8 +46,8 @@ export function AxesTable({ axes }: { axes: readonly Axis[] }) {
                       !option.active
                         ? "Đã vô hiệu"
                         : option.usedByVariant
-                          ? "Đang có biến thể dùng"
-                          : "Chưa có biến thể dùng"
+                          ? "Đang có quy cách dùng"
+                          : "Chưa có quy cách dùng"
                     }`}
                     className={cn(
                       "inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-(--control-radius) border px-2.5 text-xs font-medium",
@@ -85,7 +85,7 @@ export function AxesTable({ axes }: { axes: readonly Axis[] }) {
         </span>
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1">
-            <span aria-hidden className="bg-positive size-1.5 rounded-full" /> Có biến thể dùng
+            <span aria-hidden className="bg-positive size-1.5 rounded-full" /> Có quy cách dùng
           </span>
           <span className="flex items-center gap-1">
             <span

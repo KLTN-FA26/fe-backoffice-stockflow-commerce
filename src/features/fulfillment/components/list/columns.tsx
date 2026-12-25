@@ -56,6 +56,18 @@ export function buildTaskColumns({
         </Link>
       ),
     },
+    statusCell<FulfillmentTask>(
+      C.PICK_STATUS,
+      COLUMN_LABELS[C.PICK_STATUS] ?? C.PICK_STATUS,
+      (row) => row.pickStatus,
+      "pick",
+    ),
+    statusCell<FulfillmentTask>(
+      C.PACK_STATUS,
+      COLUMN_LABELS[C.PACK_STATUS] ?? C.PACK_STATUS,
+      (row) => row.packStatus,
+      "pack",
+    ),
     {
       key: C.ORDER,
       header: COLUMN_LABELS[C.ORDER] ?? C.ORDER,
@@ -66,7 +78,7 @@ export function buildTaskColumns({
             <Link
               href={ADMIN_ROUTES.orders.detail(row.orderId)}
               title={row.orderId}
-              className={`${CELL.ref} hover:underline`}
+              className={`${CELL.code} hover:underline`}
               onClick={(event) => event.stopPropagation()}
             >
               {orderLabel(row.orderId, row.orderNumber)}
@@ -90,18 +102,6 @@ export function buildTaskColumns({
         </span>
       ),
     },
-    statusCell<FulfillmentTask>(
-      C.PICK_STATUS,
-      COLUMN_LABELS[C.PICK_STATUS] ?? C.PICK_STATUS,
-      (row) => row.pickStatus,
-      "pick",
-    ),
-    statusCell<FulfillmentTask>(
-      C.PACK_STATUS,
-      COLUMN_LABELS[C.PACK_STATUS] ?? C.PACK_STATUS,
-      (row) => row.packStatus,
-      "pack",
-    ),
     dateTimeCell(C.ASSIGNED_AT, (row) => row.assignedAt),
     dateTimeCell(C.STARTED_AT, (row) => row.startedAt),
     dateTimeCell(C.PICKED_AT, (row) => row.pickedAt),

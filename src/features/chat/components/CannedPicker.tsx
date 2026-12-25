@@ -8,6 +8,7 @@ import { CHAT_COMPOSER_TOOL_LABELS } from "@/constants/labels-chat-workspace";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 
 import { chatErrorMessage, usePreviewCanned } from "../mutations";
 import { useCannedResponses } from "../queries";
@@ -62,6 +63,7 @@ export function CannedPicker({
           placeholder="Tìm theo tiêu đề, phím tắt…"
           value={q}
           onChange={(event) => setQ(event.target.value)}
+          className={FORM_INPUT_CLASS}
         />
         {error && (
           <p className="text-danger text-xs" role="alert">

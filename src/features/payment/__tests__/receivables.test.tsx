@@ -30,6 +30,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   nav.push.mockReset();
   nav.replace.mockReset();
+  localStorage.clear();
 });
 
 /** A row as `GET /reports/receivables` sends it (the code is the tax code; null fields left out). */
@@ -49,6 +50,14 @@ const anPhat = {
   openItems: 3,
 };
 const report = (rows: unknown[]) => ({ asOf: "2026-11-23", rows: bePage(rows), totals: [] });
+
+/** Cột "Hạn mức" ẩn sẵn cho bảng vừa màn 1440 — người xem tự bật. */
+async function showCreditLimit() {
+  await screen.findByRole("link", { name: /An Phát/ });
+  await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+  await userEvent.click(screen.getByRole("option", { name: "Hạn mức" }));
+  await userEvent.keyboard("{Escape}");
+}
 
 describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
   it("một dòng mỗi khách: còn nợ, quá hạn, hạn cũ nhất, tuổi nợ 5 nhóm; bấm khách → công nợ của khách", async () => {
@@ -71,7 +80,7 @@ describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
     expect(nav.push).toHaveBeenCalledWith("/admin/payment/receivables/cust-9");
   });
 
-  it("đợt thu khi ký quá hạn (signingOverdue) có cột riêng và tự nó cũng đánh dấu dòng", async () => {
+  it("đợt thu khi ký quá hạn (signingOverdue) có cột riêng (ẩn mặc định) và tự nó cũng đánh dấu dòng", async () => {
     // Không còn gì "quá hạn" theo nghĩa phải thu, chỉ còn đợt ký trễ: BE vẫn xếp khách này lên đầu.
     const binhMinh = {
       customerId: "cust-7",
@@ -86,7 +95,11 @@ describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
       get: { "/reports/receivables": () => report([binhMinh, anPhat]) },
     });
     renderPaymentScreen(<ReceivablesList />);
-    expect(await screen.findByRole("columnheader", { name: /Quá hạn đợt ký/ })).toBeInTheDocument();
+    await screen.findByRole("link", { name: /Công ty Bình Minh/ });
+    expect(screen.queryByRole("columnheader", { name: /Đợt ký quá hạn/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Đợt ký quá hạn" }));
+    expect(await screen.findByRole("columnheader", { name: /Đợt ký quá hạn/ })).toBeInTheDocument();
     const row = (await screen.findByRole("link", { name: /Công ty Bình Minh/ })).closest(
       "tr",
     ) as HTMLElement;
@@ -134,7 +147,10 @@ describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
       get: { "/reports/receivables": () => report([anPhat]) },
     });
     renderPaymentScreen(<ReceivablesList />);
-    await userEvent.type(await screen.findByRole("textbox", { name: /Tìm khách/ }), "an phat");
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: /Tìm theo tên khách/ }),
+      "an phat",
+    );
     await waitFor(() => {
       const calls = api.get.mock.calls.filter(([url]) => url === "/reports/receivables");
       expect((calls.at(-1)?.[1] as { params: URLSearchParams }).params.get("search")).toBe(
@@ -256,20 +272,18 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
     renderPaymentScreen(<ReceivablesList />);
     const totals = await screen.findByRole("region", { name: /Tổng các cột/ });
     expect(within(totals).getByText(/Tổng 26 khách/)).toBeInTheDocument();
-    // K3: "Tổng nợ" (gồm đợt ký chưa trả) cạnh "Còn phải thu"
-    expect(within(totals).getByText("Tổng nợ")).toBeInTheDocument();
-    expect(within(totals).getByText(/^940\.000\.000/)).toBeInTheDocument();
+    // Đúng bốn số: còn phải thu, quá hạn, chưa đến hạn, trên 90 ngày; phần còn lại đọc ở cột của bảng
+    expect(within(totals).queryByText("Tổng nợ")).not.toBeInTheDocument();
     expect(within(totals).getByText(/^900\.000\.000/)).toBeInTheDocument();
     expect(within(totals).getByText(/^315\.000\.000/)).toBeInTheDocument();
-    expect(within(totals).getByText(/^7\.000\.000/)).toBeInTheDocument();
-    // 61–90 (10 triệu) và > 90 ngày (5 triệu) tách riêng trong dải tổng, không cộng thành 15 triệu
-    expect(within(totals).getByText(/^10\.000\.000/)).toBeInTheDocument();
+    // "> 90 ngày" (5 triệu) không gộp 61–90 (10 triệu) thành 15 triệu
+    expect(within(totals).getByText("> 90 ngày")).toBeInTheDocument();
     expect(within(totals).getByText(/^5\.000\.000/)).toBeInTheDocument();
     expect(within(totals).queryByText(/^15\.000\.000/)).not.toBeInTheDocument();
     expect(within(totals).getByText("Chưa đến hạn")).toBeInTheDocument();
   });
 
-  it("cột Hạn mức: đã dùng / hạn mức bằng số gọn + % đã dùng; khách chưa có hạn mức → 'Chưa cấp'", async () => {
+  it("cột Hạn mức (ẩn sẵn, bật ở Chọn cột hiển thị): đã dùng / hạn mức bằng số gọn + % đã dùng; khách chưa có hạn mức → 'Chưa cấp'", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: {
         "/reports/receivables": () =>
@@ -280,6 +294,7 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
       },
     });
     renderPaymentScreen(<ReceivablesList />);
+    await showCreditLimit();
     const row = (await screen.findByRole("link", { name: /An Phát/ })).closest("tr") as HTMLElement;
     // K3 (accounting plan 2.2): số tuyệt đối "đã dùng / hạn mức", % nhỏ giữ bên dưới
     expect(within(row).getByText("50 tr / 40 tr")).toBeInTheDocument();
@@ -296,6 +311,7 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
       },
     });
     renderPaymentScreen(<ReceivablesList />);
+    await showCreditLimit();
     const row = (await screen.findByRole("link", { name: /An Phát/ })).closest("tr") as HTMLElement;
     expect(within(row).getByText(/^62\.345\.000/)).toBeInTheDocument();
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent ?? "");
@@ -306,7 +322,7 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
   });
 
   it("K3: người đã lưu cột trước khi có 'Tổng nợ' vẫn thấy cột mới; cột họ đã ẩn vẫn ẩn", async () => {
-    // Bản lưu cũ (chưa có knownColumns): đã ẩn "Quá hạn đợt ký"
+    // Bản lưu cũ (chưa có knownColumns): đã ẩn "Đợt ký quá hạn"
     localStorage.setItem(
       "stockflow:admin:payment:receivables:columns:v2",
       JSON.stringify({
@@ -331,18 +347,16 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
     await screen.findByRole("link", { name: /An Phát/ });
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent ?? "");
     expect(headers.some((text) => text.startsWith("Tổng nợ"))).toBe(true);
-    expect(headers.some((text) => text.startsWith("Quá hạn đợt ký"))).toBe(false);
+    expect(headers.some((text) => text.startsWith("Đợt ký quá hạn"))).toBe(false);
     localStorage.clear();
   });
 
-  it("'Quá hạn' và 'Quá hạn đợt ký' có chú thích ở header; 'Hạn cũ nhất' / 'Số đợt' ẩn mặc định, thao tác ghim phải", async () => {
+  it("'Quá hạn' có chú thích ở header; 'Đợt ký quá hạn' / 'Hạn cũ nhất' / 'Số đợt' ẩn mặc định, thao tác ghim phải", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/reports/receivables": () => report([anPhat]) } });
     renderPaymentScreen(<ReceivablesList />);
     await screen.findByRole("link", { name: /An Phát/ });
     expect(screen.getByRole("button", { name: "Giải thích cột Quá hạn" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Giải thích cột Quá hạn đợt ký" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Đợt ký quá hạn/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Hạn cũ nhất/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Số đợt/ })).not.toBeInTheDocument();
     for (const name of [/Chưa đến hạn/, /1–30 ngày/, /31–60 ngày/, /61–90 ngày/, /> 90 ngày/])

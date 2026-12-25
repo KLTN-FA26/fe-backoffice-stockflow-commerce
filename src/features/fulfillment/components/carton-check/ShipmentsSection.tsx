@@ -11,13 +11,14 @@ import {
 import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { LINK, MONO, Section } from "../primitives";
 
 import type { CartonCheckSession } from "@/features/fulfillment/carton-check-types";
 
 const L = UI_LABELS.cartonCheck.shipments;
-const TH = "text-ink-secondary px-3 py-2 text-xs font-medium";
+const TH = "px-3 py-2 font-semibold";
 const TD = "px-3 py-2 text-[0.8125rem]";
 
 /**
@@ -34,7 +35,7 @@ export function ShipmentsSection({ session }: { session: CartonCheckSession }) {
       <div className="border-border-default bg-bg-surface overflow-x-auto rounded-[var(--r-sm)] border">
         <table className="w-full">
           <caption className="sr-only">{L.title}</caption>
-          <thead className="bg-bg-subtle border-border-default border-b">
+          <thead className="text-ink-primary bg-bg-subtle border-border-default border-b text-left text-xs">
             <tr>
               <th scope="col" className={`${TH} text-left`}>
                 {L.code}
@@ -69,7 +70,7 @@ export function ShipmentsSection({ session }: { session: CartonCheckSession }) {
                   )}
                   {shipment.partial && (
                     <span
-                      className="text-warning ml-2 text-xs font-normal"
+                      className="text-warning-ink ml-2 text-xs font-normal"
                       title={shipment.partialNote ?? undefined}
                     >
                       {L.partial}
@@ -82,7 +83,7 @@ export function ShipmentsSection({ session }: { session: CartonCheckSession }) {
                     status={PACK_SHIPMENT_STATUS_DISPLAY[shipment.status]}
                   />
                 </td>
-                <td className={`${TD} text-right ${MONO}`}>{shipment.packageCount}</td>
+                <td className={`${TD} text-right ${CELL.number}`}>{shipment.packageCount}</td>
                 <td className={`${TD} text-ink-secondary tabular-nums`}>
                   {shipment.readyAt ? formatDateTime(shipment.readyAt) : "—"}
                 </td>

@@ -107,17 +107,17 @@ export function ProductHistory({
     ),
     sku: (
       <HeaderOptionFilter
-        label="biến thể"
+        label="quy cách"
         value={sku}
         options={uniqueOptions(
           items.map((r) => {
             const value = historySku(r, skuById);
-            return value ? [value, value] : [PRODUCT_ROW, "Sản phẩm (không gắn biến thể)"];
+            return value ? [value, value] : [PRODUCT_ROW, "Sản phẩm (không gắn quy cách)"];
           }),
         )}
         onChange={(v) => void setSku(v)}
         searchPlaceholder="Tìm SKU…"
-        emptyLabel="Không có biến thể"
+        emptyLabel="Không có quy cách"
       />
     ),
     actor: (

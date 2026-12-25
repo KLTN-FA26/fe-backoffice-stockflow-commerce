@@ -107,7 +107,7 @@ function Form({
       description={
         attribute
           ? "Mã và loại không đổi được sau khi tạo. Vô hiệu hoá để ngừng dùng thuộc tính mà không xoá."
-          : "Thuộc tính dùng làm trục biến thể (màu, cỡ…) hoặc mô tả sản phẩm. Mã viết hoa, chỉ gồm chữ, số và '_'."
+          : "Thuộc tính dùng làm trục quy cách (màu, cỡ…) hoặc mô tả sản phẩm. Mã viết hoa, chỉ gồm chữ, số và '_'."
       }
       submitLabel={attribute ? "Lưu" : "Thêm thuộc tính"}
       canSubmit={parsed.success}
@@ -116,7 +116,7 @@ function Form({
       onSubmit={submit}
       onCancel={onDone}
     >
-      <Field label="Mã *" id="attr-code" error={values.code ? issueOf("code") : undefined}>
+      <Field label="Mã" id="attr-code" required error={values.code ? issueOf("code") : undefined}>
         <ProductInput
           id="attr-code"
           value={values.code}
@@ -126,7 +126,7 @@ function Form({
           autoFocus={!attribute}
         />
       </Field>
-      <Field label="Loại *" id="attr-type">
+      <Field label="Loại" id="attr-type" required>
         <Select
           value={values.dataType}
           onValueChange={(v) => setValues((s) => ({ ...s, dataType: v as AttributeDataType }))}
@@ -144,7 +144,7 @@ function Form({
           </TitledSelectContent>
         </Select>
       </Field>
-      <Field label="Tên *" id="attr-name" error={values.name ? issueOf("name") : undefined}>
+      <Field label="Tên" id="attr-name" required error={values.name ? issueOf("name") : undefined}>
         <ProductInput id="attr-name" value={values.name} onChange={text("name")} />
       </Field>
       <div className="grid grid-cols-2 gap-3">

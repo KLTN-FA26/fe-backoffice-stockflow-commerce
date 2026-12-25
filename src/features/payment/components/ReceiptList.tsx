@@ -141,6 +141,7 @@ function ReceiptListContent() {
       {canRead && <ReceiptSummaryBar filter={filter} disabled={rangeInverted} />}
       {!rangeInverted && (
         <ServerTableBody
+          emptyInTable
           query={query}
           canRead={canRead}
           columns={columns}

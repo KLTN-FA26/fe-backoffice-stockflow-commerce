@@ -50,7 +50,7 @@ export function VariantDescription({
     <div className="space-y-2">
       <RichTextEditor
         id={`variant-description-${variant.variantId}`}
-        aria-label="Mô tả biến thể"
+        aria-label="Mô tả quy cách"
         value={draft}
         onChange={setDraft}
         disabled={save.isPending}
@@ -59,7 +59,7 @@ export function VariantDescription({
       <div className="flex items-center justify-between gap-2">
         <p className="text-ink-tertiary text-xs">
           {saved
-            ? "Storefront hiện mô tả này khi chọn biến thể."
+            ? "Storefront hiện mô tả này khi chọn quy cách."
             : "Để trống thì storefront dùng mô tả của sản phẩm."}
         </p>
         <div className="flex shrink-0 gap-2">

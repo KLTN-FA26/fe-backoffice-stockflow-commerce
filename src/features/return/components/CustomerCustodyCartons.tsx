@@ -126,13 +126,13 @@ export function CustomerCustodyCartons({ title = C.cartons }: { title?: string }
   if (!canRead) return null;
   return (
     <section aria-label={title} className="space-y-2">
-      <h3 className="text-ink-primary text-[0.8125rem] font-semibold">{title}</h3>
+      <h2 className="text-ink-primary text-sm font-semibold">{title}</h2>
       {query.isError ? (
         <p role="alert" className="text-danger text-xs">
           {C.cartonsError}
         </p>
       ) : query.isPending ? null : (
-        <HeldCartonList cartons={query.data.items} />
+        <HeldCartonList cartons={query.data.items} empty={C.noCartonsInWarehouse} />
       )}
     </section>
   );

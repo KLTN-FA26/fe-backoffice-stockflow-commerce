@@ -31,7 +31,7 @@ export function WaitingBadge({
     <span
       title={CHAT_LIST_LABELS.waitingAria(duration, danger)}
       className={cn(
-        "inline-flex items-center gap-1 rounded-[var(--r-sm)] px-1.5 py-px font-[family-name:var(--font-mono)] text-[0.6875rem] font-medium whitespace-nowrap tabular-nums",
+        "inline-flex items-center gap-1 rounded-[var(--r-sm)] px-1.5 py-px text-[0.6875rem] font-medium whitespace-nowrap tabular-nums",
         danger ? "bg-danger/10 text-danger" : "bg-warning/10 text-warning-ink",
       )}
     >

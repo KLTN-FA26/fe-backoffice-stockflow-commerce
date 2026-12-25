@@ -44,9 +44,11 @@ function DiffSummary({ diff }: { diff: StateDiff }) {
         ))}
         {diff.moved.length > shown.length && <li>{C.more(diff.moved.length - shown.length)}</li>}
       </ul>
-      {diff.added.length > 0 && <p className="text-warning">{C.added(diff.added.length)}</p>}
-      {diff.removed.length > 0 && <p className="text-warning">{C.removed(diff.removed.length)}</p>}
-      {!diff.sameVehicles && <p className="text-warning">{C.vehiclesChanged}</p>}
+      {diff.added.length > 0 && <p className="text-warning-ink">{C.added(diff.added.length)}</p>}
+      {diff.removed.length > 0 && (
+        <p className="text-warning-ink">{C.removed(diff.removed.length)}</p>
+      )}
+      {!diff.sameVehicles && <p className="text-warning-ink">{C.vehiclesChanged}</p>}
       {!diff.canOverwrite && <p className="text-danger">{C.cannotOverwrite}</p>}
     </div>
   );

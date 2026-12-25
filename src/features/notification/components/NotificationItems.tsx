@@ -32,8 +32,8 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 const SEVERITY_STYLE: Record<Notification["severity"], string> = {
-  INFO: "border-info/30 bg-info/10 text-info",
-  WARN: "border-warning/30 bg-warning/10 text-warning",
+  INFO: "border-info/30 bg-info/10 text-accent-text",
+  WARN: "border-warning/30 bg-warning/10 text-warning-ink",
   CRITICAL: "border-danger/30 bg-danger/10 text-danger",
 };
 

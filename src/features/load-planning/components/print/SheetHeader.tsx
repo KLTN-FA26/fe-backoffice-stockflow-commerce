@@ -1,5 +1,5 @@
 import { LOAD_PLAN_PRINT_LABELS } from "@/constants";
-import { formatDate, formatNumber, formatPercent } from "@/lib/format";
+import { formatDate, formatNumber, formatPercent, formatPhone } from "@/lib/format";
 
 import { warehouseLabelOf } from "../../lib/booking-view";
 import { formatNominalCm } from "../../lib/dims";
@@ -13,7 +13,9 @@ import type { LoadBooking } from "../../print-booking";
 const H = LOAD_PLAN_PRINT_LABELS.header;
 
 const driverOf = (booking: LoadBooking): string =>
-  [booking.driverName, booking.driverPhone].filter(Boolean).join(" · ") || EMPTY;
+  [booking.driverName, booking.driverPhone && formatPhone(booking.driverPhone)]
+    .filter(Boolean)
+    .join(" · ") || EMPTY;
 
 const BOOKING_TEXT: Record<Exclude<BookingView["kind"], "booked">, string> = {
   "no-load": H.noLoad,

@@ -71,13 +71,13 @@ export function warehouseStockColumns(
     {
       key: "location",
       header: L.location,
-      cell: (row) => <span className={CELL.code}>{row.locationCode}</span>,
+      cell: (row) => <span className={CELL.sku}>{row.locationCode}</span>,
     },
     {
       key: "lot",
       header: L.lot,
       cell: (row) =>
-        row.lotNumber ? <span className={CELL.code}>{row.lotNumber}</span> : <EmptyCell />,
+        row.lotNumber ? <span className={CELL.ref}>{row.lotNumber}</span> : <EmptyCell />,
     },
     {
       key: "status",

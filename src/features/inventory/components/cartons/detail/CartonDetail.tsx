@@ -51,8 +51,7 @@ function CartonDetailContent({ lpn, extraSlot }: Props) {
       {/* Tên hàng là tiêu đề (người đọc nhận ra ngay); LPN — mã để quét / dán — đứng đầu dòng dưới, đủ ký tự */}
       <ObjectHeader
         name={carton.variantName ?? carton.productName ?? carton.sku}
-        statusInline
-        status={<StatusDot domain="stock" status={packageStatusDisplay(carton.status)} />}
+        status={<StatusDot domain="stock" status={packageStatusDisplay(carton.status)} size="sm" />}
         meta={
           <>
             <span className="text-ink-primary inline-flex items-center gap-1 font-[family-name:var(--font-mono)] font-medium">

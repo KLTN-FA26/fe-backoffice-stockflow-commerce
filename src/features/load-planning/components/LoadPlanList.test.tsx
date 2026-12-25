@@ -193,14 +193,14 @@ describe("LoadPlanList — thanh công cụ và cột Thao tác", () => {
 describe("LoadPlanList — cổng quyền theo mã", () => {
   it("a dispatcher (:CREATE) sees the create link to /admin/load-plans/create", async () => {
     renderList(ACTORS.dispatcher);
-    const link = await screen.findByRole("link", { name: new RegExp(L.create) });
+    const link = await screen.findByRole("link", { name: L.createAria });
     expect(link).toHaveAttribute("href", ADMIN_ROUTES.loadPlans.create);
   });
 
   it("view-only users get the list but no create link", async () => {
     renderList(ACTORS.viewOnly);
     await screen.findByText("LP-20261022-0001");
-    expect(screen.queryByRole("link", { name: new RegExp(L.create) })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: L.createAria })).not.toBeInTheDocument();
   });
 
   it("without VIEW_PAGE the page is denied and the plans are never requested", async () => {

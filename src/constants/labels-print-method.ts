@@ -66,7 +66,7 @@ export const PRINT_METHOD_LABELS = {
   noun: "cách in",
   emptyTitle: "Chưa có cách in",
   emptyDescription: "Thêm cách in để khách chọn khi thiết kế (in lụa, offset, flexo…).",
-  noResults: "Không có cách in nào khớp bộ lọc.",
+  noResults: "Không có cách in nào khớp bộ lọc",
   clearFilters: "Bỏ bộ lọc",
   createTooltip: "Tạo cách in mới",
   createDenied: "Bạn không có quyền tạo cách in",
@@ -97,7 +97,7 @@ export const PRINT_METHOD_LABELS = {
   name: "Tên cách in",
   sortOrder: "Thứ tự hiện",
   customerNote: "Ghi chú cho khách",
-  customerNoteHint: "Hiện dưới tên cách in ở studio. Để trống = không có.",
+  customerNoteHint: "Khách thấy dưới tên cách in. Để trống = không có.",
   inkMode: "Kiểu mực",
   maxColours: "Tối đa màu",
   whiteInk: "Có mực trắng",
@@ -262,7 +262,7 @@ export const PRINT_MATERIAL_TONE_LABELS: Readonly<Record<string, string>> = {
 /** Dòng giải thích dưới từng nền trong ô chọn. */
 export const PRINT_MATERIAL_TONE_DETAILS: Readonly<Record<string, string>> = {
   WHITE: "Màu trắng là màu giấy: không tính là một màu mực",
-  DARK: "Màu trắng / rất nhạt khó lên: studio cảnh báo khách",
+  DARK: "Màu trắng / rất nhạt khó lên: khách được nhắc khi thiết kế",
   OTHER: "Màu trắng in bằng mực trắng, tính là một màu (vd nhựa trong)",
 };
 
@@ -291,7 +291,7 @@ export const PRINT_TYPE_LABELS = {
   createTooltip: "Tạo loại sản phẩm in mới",
   createDenied: "Bạn không có quyền tạo loại sản phẩm in",
   emptyTitle: "Chưa có loại sản phẩm in",
-  noResults: "Không có loại nào khớp bộ lọc.",
+  noResults: "Không có loại nào khớp bộ lọc",
   clearFilters: "Bỏ bộ lọc",
   emptyDescription: "Thêm loại (ly giấy trắng, túi kraft…) để ma trận cách in biết in được gì.",
   unmatchedEmpty: "Mọi mẫu đã có loại",
@@ -421,7 +421,7 @@ export const PRINT_RULES_LABELS = {
   exceptions: "Ngoại lệ theo quy cách",
   exceptionsDescription:
     "Sửa một ô ma trận cho riêng quy cách này, có lý do. Thay cho “Chỉ in đen” cũ: tối đa 1 màu.",
-  exceptionsEmpty: "Quy cách chưa có ngoại lệ — các ô theo ma trận.",
+  exceptionsEmpty: "Chưa có ngoại lệ",
   addException: "Thêm ngoại lệ",
   editException: "Sửa",
   deleteException: "Xoá",

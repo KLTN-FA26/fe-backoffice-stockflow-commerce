@@ -21,16 +21,15 @@ import { SampleRoundItem } from "./SampleRoundItem";
 import { SampleSkuSummary } from "./SampleSkuSummary";
 
 import type { ProductionOrder } from "@/features/production-order/types";
-import type { SampleMediaMode } from "./SampleMediaDialog";
 
 const S = PRODUCTION_LABELS.sample;
 
-type Dialog = { kind: "media"; mode: SampleMediaMode } | { kind: "physical" };
+type Dialog = "media" | "physical";
 
 /**
  * "Vòng mẫu in" trên chi tiết Đơn sản xuất (docs 17 §4.3 bước 9, BR-24): các vòng, số lần in mẫu miễn phí đã dùng (cảnh
- * báo khi vượt — không chặn), mẫu theo từng SKU và việc tiếp theo (D137), và thao tác của Điều phối sản xuất. Đơn không có
- * cờ duyệt mẫu thì chỉ ghi chú.
+ * báo khi vượt — không chặn), mẫu theo từng SKU và việc tiếp theo (D137), và thao tác trên vòng đang chờ khách (thêm ảnh,
+ * ghi ngày gửi mẫu vật). Mở vòng mới là nút chính ở đầu trang (`ActionsCard`). Đơn không có cờ duyệt mẫu thì chỉ ghi chú.
  */
 export function SampleRoundsCard({ order }: { order: ProductionOrder }) {
   const can = usePermissionChecker();
@@ -52,10 +51,8 @@ export function SampleRoundsCard({ order }: { order: ProductionOrder }) {
       actions={
         actions && (
           <>
-            {actions.openFirst && button(S.openFirst, { kind: "media", mode: "first" })}
-            {actions.openReprint && button(S.openNext, { kind: "media", mode: "reprint" })}
-            {actions.waitingRound && button(S.addMedia, { kind: "media", mode: "add" })}
-            {actions.waitingRound && button(S.recordPhysical, { kind: "physical" })}
+            {actions.waitingRound && button(S.addMedia, "media")}
+            {actions.waitingRound && button(S.recordPhysical, "physical")}
           </>
         )
       }
@@ -91,15 +88,15 @@ export function SampleRoundsCard({ order }: { order: ProductionOrder }) {
           )}
         </div>
       )}
-      {view && dialog?.kind === "media" && (
+      {view && dialog === "media" && (
         <SampleMediaDialog
-          mode={dialog.mode}
+          mode="add"
           view={view}
           roundId={actions?.waitingRound?.id}
           onClose={close}
         />
       )}
-      {dialog?.kind === "physical" && actions?.waitingRound && (
+      {dialog === "physical" && actions?.waitingRound && (
         <PhysicalSampleDialog
           orderId={order.id}
           roundId={actions.waitingRound.id}

@@ -13,7 +13,7 @@ export const FEEDBACK_CLASSES: Record<ScanFeedback["tone"], { field: string; tex
     // Ô quét luôn focus → phải đè cả viền focus-visible, nếu không màu phản hồi không hiện
     field:
       "border-positive focus-visible:border-positive bg-[color-mix(in_srgb,var(--positive)_8%,transparent)] dark:bg-[color-mix(in_srgb,var(--positive)_14%,transparent)]",
-    text: "text-positive",
+    text: "text-positive-ink",
   },
   danger: {
     field:

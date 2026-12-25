@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { STANDARD_PRICE_UI_LABELS } from "@/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useCatalogVariants, useProductOptions } from "@/lib/references/catalog-variants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
 import {
   Select,
@@ -58,7 +59,7 @@ export function VariantPicker({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1">
-        <Label htmlFor="sp-product" className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor="sp-product" className={FIELD_LABEL_CLASS}>
           {P.product}
         </Label>
         <InputCombobox
@@ -121,7 +122,7 @@ export function VariantPicker({
         </InputCombobox>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="sp-variant" className="text-ink-secondary text-xs font-medium">
+        <Label htmlFor="sp-variant" className={FIELD_LABEL_CLASS}>
           {P.variant}
         </Label>
         <Select

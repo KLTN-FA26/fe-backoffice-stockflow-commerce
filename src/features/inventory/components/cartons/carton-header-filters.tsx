@@ -8,7 +8,12 @@ import {
 import { STOCK_STATUSES, stockStatusDisplay } from "@/constants/inventory";
 import { statusLabelVi } from "@/lib/status-map";
 
-import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
+import {
+  ColumnFilterButton,
+  HeaderFilterPopover,
+  HeaderOptionFilter,
+} from "@/components/shared/ColumnHeaderFilter";
+import { Input } from "@/components/ui/input";
 
 import { packageStatusDisplay } from "./carton-cells";
 
@@ -38,8 +43,36 @@ export function withCurrent(
 }
 
 /**
- * Nút lọc trên header bảng thùng — mọi lọc là tham số BE. LPN = một phần mã (chung ô tìm chính); SKU / vị trí / lô khớp ĐÚNG mã (BE so bằng nhau), placeholder
- * nói rõ để người dùng không tưởng lọc hỏng khi gõ một phần.
+ * Lọc cột "LPN / Lô". BE chỉ có một tham số tìm LPN (`q`, một phần mã, ≥ 3 ký tự) nên ô LPN dùng chung `q` với ô tìm
+ * chính; ô lô khớp đúng mã.
+ */
+function LpnLotFilter({ filters: { state, set } }: { filters: CartonFiltersState }) {
+  const field = (value: string, placeholder: string, onChange: (next: string) => void) => (
+    <Input
+      value={value}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      onChange={(event) => onChange(event.target.value)}
+      className="bg-bg-surface h-8 text-[0.8125rem]"
+    />
+  );
+  return (
+    <HeaderFilterPopover
+      label={H.lpn}
+      active={Boolean(state.q.trim() || state.lot.trim())}
+      onClear={() => set({ q: "", lot: "" })}
+    >
+      <div className="grid gap-2 px-1 pt-1">
+        {field(state.q, L.searchPlaceholder, (q) => set({ q }))}
+        {field(state.lot, L.exactFilter(H.lot), (lot) => set({ lot }))}
+      </div>
+    </HeaderFilterPopover>
+  );
+}
+
+/**
+ * Nút lọc trên header bảng thùng — mọi lọc là tham số BE. LPN = một phần mã (chung ô tìm chính); SKU / vị trí / lô khớp
+ * ĐÚNG mã (BE so bằng nhau), placeholder nói rõ để người dùng không tưởng lọc hỏng khi gõ một phần.
  */
 export function cartonHeaderFilters(
   filters: CartonFiltersState,
@@ -71,16 +104,7 @@ export function cartonHeaderFilters(
       />
     );
   return {
-    // BE chỉ có một tham số tìm LPN (`q`, một phần mã, ≥ 3 ký tự) → lọc trên header cột LPN dùng chung `q` với ô tìm
-    // chính (gõ ở chỗ nào cũng là một bộ lọc), không phải khớp đúng mã như các cột khác
-    [C.LPN]: (
-      <ColumnFilterButton
-        label={H.lpn}
-        value={state.q}
-        placeholder={L.searchPlaceholder}
-        onChange={(q) => set({ q })}
-      />
-    ),
+    [C.LPN]: <LpnLotFilter filters={filters} />,
     [C.PRODUCT]: text(H.product, state.sku, (sku) => set({ sku })),
     [C.WAREHOUSE]: option(
       H.warehouse,
@@ -89,7 +113,6 @@ export function cartonHeaderFilters(
       (warehouse) => set({ warehouse }),
     ),
     [C.LOCATION]: text(H.location, state.location, (location) => set({ location })),
-    [C.LOT]: text(H.lot, state.lot, (lot) => set({ lot })),
     [C.STATUS]: option(H.status, PACKAGE_STATUS_OPTIONS, state.status, (value) =>
       set({ status: CARTON_FILTER_STATUSES.find((status) => status === value) ?? null }),
     ),

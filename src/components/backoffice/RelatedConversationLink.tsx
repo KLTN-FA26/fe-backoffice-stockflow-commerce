@@ -21,7 +21,7 @@ export type RelatedConversationTarget =
   | { kind: "CUSTOMER"; id: string };
 
 /**
- * Link "Hội thoại liên quan" trên trang đơn / báo giá / khách (WF-02 BO-11a, mục 38). Chỉ hiện khi đã có hội thoại
+ * Link "Mở chat" trên trang đơn / báo giá / khách (WF-02 BO-11a, mục 38). Chỉ hiện khi đã có hội thoại
  * (BE `GET /chat/conversations?contextKind&contextId` hoặc `?customerId`); không có, đang tải hay lỗi thì không hiện
  * gì — không tự mở hội thoại mới ở đây. Chat dùng chung `chat-conversations:READ`. Là nút trên thanh breadcrumb (kiểu
  * Vercel, như nút "Tạo mới" / "Đơn chờ duyệt công nợ" — backoffice-erp-ui A1 / D23), không chiếm dòng riêng trên trang.
@@ -43,7 +43,7 @@ export function RelatedConversationLink({ target }: { target: RelatedConversatio
       <Button asChild variant="ghost" size="sm" className="text-ink-primary gap-2 font-medium">
         <Link href={ADMIN_ROUTES.chat.detail(query.data)}>
           <MessagesSquare className="size-4" aria-hidden="true" />
-          Hội thoại liên quan
+          Mở chat
         </Link>
       </Button>
     </HeaderActions>

@@ -74,7 +74,6 @@ export function AdjustmentProfile({
     <>
       <ObjectHeader
         name={item.number}
-        statusInline
         status={<StatusDot domain="stock" status={item.status} size="sm" />}
         meta={
           <>

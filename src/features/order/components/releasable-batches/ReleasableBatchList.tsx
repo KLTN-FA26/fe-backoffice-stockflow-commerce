@@ -25,13 +25,10 @@ import { OrderTableSkeleton } from "../OrderSkeletons";
 import type { ReleasableBatch } from "../../releasable-batch-api";
 import type { ColumnDef } from "@/components/shared/DataTable";
 
-/** Trên URL chỉ có lọc "Chờ xuất"; bỏ trống = Tất cả (gửi BE `status=ALL`, thêm các đợt đã xuất kho). */
-const STATUS_FILTERS = ["RELEASABLE"] as const;
-type StatusFilter = (typeof STATUS_FILTERS)[number];
-const STATUS_OPTIONS = STATUS_FILTERS.map((value) => ({
-  value,
-  label: L.stateLabels[value],
-}));
+/** BE `status` trên URL: bỏ trống = "Chờ xuất" (đúng tên trang, chủ dự án duyệt 23/12/2026); `ALL` thêm các đợt đã xuất kho. */
+const STATUS_PARAMS = ["RELEASABLE", "ALL"] as const;
+type StatusFilter = "RELEASABLE";
+const STATUS_OPTIONS = [{ value: "RELEASABLE" as const, label: L.stateLabels.RELEASABLE }];
 
 /**
  * BE `ReleasableBatchResponse.kind` (audit D1): REDELIVERY names the batch that failed, REDELIVERY_WITH_NEXT_BATCH the
@@ -71,6 +68,16 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
     cell: (row) => <span className={CELL.text}>{batchText(row)}</span>,
   },
   {
+    key: "state",
+    header: L.state,
+    cell: (row) =>
+      row.state === "RELEASED" ? (
+        <StatusDot domain="order" status="Completed" label={L.stateLabels.RELEASED} size="sm" />
+      ) : (
+        <StatusDot domain="order" status="Ready" label={L.stateLabels.RELEASABLE} size="sm" />
+      ),
+  },
+  {
     key: "window",
     header: L.window,
     cell: (row) =>
@@ -91,16 +98,6 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
     ),
   },
   {
-    key: "state",
-    header: L.state,
-    cell: (row) =>
-      row.state === "RELEASED" ? (
-        <StatusDot domain="order" status="Completed" label={L.stateLabels.RELEASED} size="sm" />
-      ) : (
-        <StatusDot domain="order" status="Ready" label={L.stateLabels.RELEASABLE} size="sm" />
-      ),
-  },
-  {
     key: "cartons",
     header: L.cartons,
     align: "right",
@@ -115,9 +112,8 @@ const COLUMNS: ColumnDef<ReleasableBatch>[] = [
 
 /**
  * "Đợt giao đủ hàng, chờ xuất kho" (soát luồng L7): đích của hàng việc cùng tên trên trang chủ Quản lý kho — đọc đúng lệnh
- * mà hàng việc đếm (`GET /orders/releasable-batches`), mỗi dòng mở trang đơn để bấm "Xuất kho đợt N". Mở ở Tất cả (cả đợt
- * đã xuất kho, đơn vừa thao tác ở trên cùng — owner WF04); lọc nhanh "Chờ xuất" = đúng tập mà hàng việc đếm. UI-only — Backend
- * phải re-check (`sales-order-releases:UPDATE`, phạm vi kho).
+ * mà hàng việc đếm (`GET /orders/releasable-batches`), mỗi dòng mở trang đơn để bấm "Xuất kho đợt N". Mở ra đã lọc "Chờ xuất" =
+ * đúng tập mà hàng việc đếm; bỏ lọc thì thêm cả đợt đã xuất kho, đơn vừa thao tác ở trên cùng. UI-only — Backend phải re-check (`sales-order-releases:UPDATE`, phạm vi kho).
  */
 export function ReleasableBatchList() {
   useBreadcrumbLabel(ROUTE_SEGMENT, L.title);
@@ -129,30 +125,33 @@ export function ReleasableBatchList() {
 }
 
 function ReleasableBatchListContent() {
-  const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS));
-  const query = useReleasableBatches(status ?? "ALL");
+  const [status, setStatus] = useQueryState(
+    "status",
+    parseAsStringLiteral(STATUS_PARAMS).withDefault("RELEASABLE"),
+  );
+  const waitingOnly = status === "RELEASABLE";
+  const query = useReleasableBatches(status);
   // Vào bằng nút của toast sau "Giao lại" (`?highlight=đơn:đợt`): đợt của ca nổi lên rồi mờ
   const highlight = useRowHighlight(!!query.data);
   const toolbar = (
     <ListToolbar<StatusFilter, never, never>
-      controlsIn="summary"
       filterPanel={<></>}
       statusOptions={STATUS_OPTIONS}
-      selectedStatuses={status ? [status] : []}
-      // Một lọc duy nhất: tick là "Chờ xuất", tick lại là Tất cả
-      onToggleStatus={(value) => void setStatus(status === value ? null : value)}
-      onClearStatuses={() => void setStatus(null)}
-      hasStatusFilter={status !== null}
+      selectedStatuses={waitingOnly ? ["RELEASABLE"] : []}
+      // Một lọc duy nhất: tick là "Chờ xuất" (mặc định), bỏ tick là Tất cả
+      onToggleStatus={() => void setStatus(waitingOnly ? "ALL" : null)}
+      onClearStatuses={() => void setStatus("ALL")}
+      hasStatusFilter={waitingOnly}
       summaryItems={[
         {
           label: L.filter.status,
-          value: status ? L.stateLabels[status] : L.filter.all,
-          active: status !== null,
-          onClear: () => void setStatus(null),
+          value: waitingOnly ? L.stateLabels.RELEASABLE : L.filter.all,
+          active: waitingOnly,
+          onClear: () => void setStatus("ALL"),
         },
       ]}
       onResetAll={() => void setStatus(null)}
-      resetDisabled={status === null}
+      resetDisabled={waitingOnly}
     />
   );
   return (
@@ -174,14 +173,14 @@ function ReleasableBatchListContent() {
             columns={COLUMNS}
             data={query.data.items}
             rowKey={(row) => `${row.orderId}:${row.deliveryBatchId ?? "order"}`}
-            caption={L.caption}
+            label={L.caption}
             rowHighlight={(row) =>
               highlight.phaseOf(`${row.orderId}:${row.deliveryBatchId ?? "order"}`)
             }
             stickyHeader
             emptyState={
               <EmptyState
-                title={status ? L.emptyReleasable : L.empty}
+                title={waitingOnly ? L.emptyReleasable : L.empty}
                 className="rounded-none border-0 bg-transparent whitespace-normal"
               />
             }

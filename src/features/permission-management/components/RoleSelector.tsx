@@ -6,6 +6,8 @@ import {
   SelectValue,
 } from "@/components/shared/combobox-select";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
+import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
+import { roleName } from "@/lib/references/role-options";
 
 import type { RoleResponse } from "../types";
 
@@ -27,14 +29,14 @@ export function RoleSelector({ roles, value, onChange, disabled }: RoleSelectorP
         <SelectTrigger
           id="permission-role"
           aria-label="Chọn vai trò để xem ma trận quyền"
-          className="mt-3 w-full sm:max-w-md"
+          className={`${FORM_SELECT_CLASS} mt-3 sm:max-w-md`}
         >
           <SelectValue placeholder="Chọn vai trò" />
         </SelectTrigger>
         <TitledSelectContent title={"Vai trò"}>
           {roles.map((role) => (
             <SelectItem key={role.code} value={role.code}>
-              {role.name}
+              {roleName(role)}
             </SelectItem>
           ))}
         </TitledSelectContent>

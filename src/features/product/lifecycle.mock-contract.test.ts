@@ -201,7 +201,7 @@ describe("chứng từ còn mở + cảnh báo khi ngừng kinh doanh", () => {
     expect((found?.open.references.length ?? 0) <= 20).toBe(true);
   });
 
-  it("ngừng kinh doanh trả cảnh báo + chứng từ (không từ chối) và mọi biến thể thành OBSOLETE", async () => {
+  it("ngừng kinh doanh trả cảnh báo + chứng từ (không từ chối) và mọi quy cách thành OBSOLETE", async () => {
     const found = await productWithOpenReferences();
     expect(found).not.toBeNull();
     if (!found) return;

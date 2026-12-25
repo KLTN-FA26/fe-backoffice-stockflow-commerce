@@ -118,7 +118,8 @@ describe("Phiếu nhập hàng hoàn — danh sách (backoffice-erp-ui A)", () =
       "/admin/receipts/returns/gr-1",
     );
     expect(screen.getByRole("link", { name: L.rowActions.rma })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: L.rowActions.order })).toBeInTheDocument();
+    // The order column's own link says the same thing: one in the row, one in the menu
+    expect(screen.getAllByRole("link", { name: L.rowActions.order })).toHaveLength(2);
   });
 
   it("tắt một cột → header biến mất, chip 'Cột hiển thị', X trả lại", async () => {

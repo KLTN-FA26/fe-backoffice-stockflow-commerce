@@ -1,11 +1,16 @@
 "use client";
 
 import { SHIPPING_LIMITS, UI_LABELS } from "@/constants";
-import { fieldA11y, FORM_INPUT_CLASS, FormField } from "@/components/shared/FormField";
+import {
+  FIELD_LABEL_CLASS,
+  fieldA11y,
+  FORM_INPUT_CLASS,
+  FormField,
+} from "@/components/shared/FormField";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Textarea } from "@/components/ui/textarea";
 
-import { ChoiceGroup } from "../ftl/ChoiceGroup";
 import { useJourneyOnBehalfForm } from "./useJourneyOnBehalfForm";
 
 import type { JourneyChoice } from "@/features/shipping/journey";
@@ -47,10 +52,10 @@ export function JourneyOnBehalfDialog({ load, onClose }: { load: Load; onClose: 
           <p className="text-ink-secondary text-[0.8125rem]">{D.none}</p>
         ) : (
           <div>
-            <p className="text-ink-secondary mb-1 block text-xs font-medium">
+            <p className={`${FIELD_LABEL_CLASS} mb-1`}>
               {D.milestone} <span className="text-danger">*</span>
             </p>
-            <ChoiceGroup
+            <SegmentedControl
               id="journey-milestone"
               label={D.milestone}
               value={state.selected}

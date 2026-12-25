@@ -17,7 +17,7 @@ export function createAxesIssue(
   const issue = axesDraftIssue(drafts);
   if (issue) return issue;
   if (preview.overCap) {
-    return `Ma trận có ${preview.total} biến thể — tối đa ${MATRIX_MAX_PER_CALL} khi tạo sản phẩm. Bỏ bớt giá trị của một trục.`;
+    return `Ma trận có ${preview.total} quy cách — tối đa ${MATRIX_MAX_PER_CALL} khi tạo sản phẩm. Bỏ bớt giá trị của một trục.`;
   }
   if (preview.anyTooLong) {
     return "Có SKU sinh ra dài quá 64 ký tự — rút ngắn mã sản phẩm hoặc bỏ bớt giá trị có mã dài.";
@@ -47,16 +47,16 @@ export function ProductAxesFields({
 
   return (
     <section className="border-border-default bg-bg-surface rounded-(--section-radius) border p-4 shadow-(--card-shadow)">
-      <h2 className="text-ink-primary text-sm font-semibold">Trục biến thể (tuỳ chọn)</h2>
+      <h2 className="text-ink-primary text-sm font-semibold">Trục quy cách (tuỳ chọn)</h2>
       <p className="text-ink-secondary mt-1 text-xs">
-        Chọn thuộc tính (màu, cỡ…) và các giá trị để tạo sẵn mọi biến thể cùng lúc. Bỏ trống thì sản
-        phẩm chỉ có một biến thể mặc định, thêm trục sau khi tạo.
+        Chọn thuộc tính (màu, cỡ…) và các giá trị để tạo sẵn mọi quy cách cùng lúc. Bỏ trống thì sản
+        phẩm chỉ có một quy cách mặc định, thêm trục sau khi tạo.
       </p>
       <div className="mt-4 space-y-3">
         {dictionary.isLoading ? (
           <p className="text-ink-tertiary text-xs">Đang tải từ điển thuộc tính…</p>
         ) : dictionary.isError ? (
-          <p role="alert" className="text-warning text-xs">
+          <p role="alert" className="text-warning-ink text-xs">
             Không tải được từ điển thuộc tính (cần quyền xem thuộc tính) — vẫn tạo được sản phẩm
             không kèm trục.
           </p>

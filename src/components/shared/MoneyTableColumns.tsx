@@ -11,15 +11,15 @@ import type { ReactNode } from "react";
 import type { MoneyColumnKind } from "@/constants/money-table";
 import type { ColumnDef } from "./DataTable";
 
-/** The cell itself or any element in it is wider than its box: its text is cut by the ellipsis. */
+/** The cell itself or any element in it holds more than its box shows: its text is cut by the ellipsis. */
 function isTruncated(element: HTMLElement): boolean {
   return [element, ...element.querySelectorAll<HTMLElement>("*")].some(
-    (node) => node.scrollWidth > node.clientWidth,
+    (node) => node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight + 1,
   );
 }
 
-/** A name on one line; cut with an ellipsis, the full text shows on hover only when it was cut. */
-export function TruncatedCell({ children }: { children: ReactNode }) {
+/** A name on two lines at most; when that is not enough it ends in an ellipsis and the full text shows on hover. */
+export function NameCell({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [text, setText] = useState<string | null>(null);
   return (
@@ -34,10 +34,7 @@ export function TruncatedCell({ children }: { children: ReactNode }) {
         <TooltipTrigger asChild>
           <div
             ref={ref}
-            className={cn(
-              MONEY_NAME_MAX_WIDTH,
-              "truncate [&_*]:max-w-full [&_*]:truncate [&_*]:whitespace-nowrap",
-            )}
+            className={cn(MONEY_NAME_MAX_WIDTH, "line-clamp-2 break-words whitespace-normal")}
           >
             {children}
           </div>
@@ -72,7 +69,7 @@ function kindOf<T>(column: ColumnDef<T>, kinds: Partial<Record<string, MoneyColu
 /**
  * Applies the shared money-table presets (K1) to a column list: width and wrapping per kind, money right-aligned, the
  * first column pinned left and the actions column pinned right (`DataTable`) when the table scrolls sideways, names
- * truncated to one line with a tooltip. Only layout changes: header, cell content, sorting and filters are kept.
+ * on two lines at most with a tooltip. Only layout changes: header, cell content, sorting and filters are kept.
  */
 export function moneyTableColumns<T>(
   columns: ColumnDef<T>[],
@@ -89,7 +86,7 @@ export function moneyTableColumns<T>(
       sticky: kind === "actions" ? "right" : index === 0 ? "left" : column.sticky,
       cell:
         kind === "name"
-          ? (row: T) => <TruncatedCell>{column.cell(row)}</TruncatedCell>
+          ? (row: T) => <NameCell>{column.cell(row)}</NameCell>
           : kind === "note"
             ? (row: T) => <NoteCell>{column.cell(row)}</NoteCell>
             : column.cell,

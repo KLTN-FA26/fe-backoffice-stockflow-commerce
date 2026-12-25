@@ -20,7 +20,7 @@ describe("RelatedConversationLink", () => {
       "SALES_STAFF",
     );
 
-    const link = await screen.findByRole("link", { name: "Hội thoại liên quan" });
+    const link = await screen.findByRole("link", { name: "Mở chat" });
     expect(link).toHaveAttribute("href", "/admin/chat/cv-1");
     const params = paramsOf(api.get.mock.calls.find(([url]) => url === "/chat/conversations")!);
     expect(params.get("contextKind")).toBe("ORDER");
@@ -34,7 +34,7 @@ describe("RelatedConversationLink", () => {
     });
     renderScreen(<RelatedConversationLink target={{ kind: "QUOTE", id: "q-1" }} />, "SALES_STAFF");
 
-    await screen.findByRole("link", { name: "Hội thoại liên quan" });
+    await screen.findByRole("link", { name: "Mở chat" });
     const params = paramsOf(api.get.mock.calls.find(([url]) => url === "/chat/conversations")!);
     expect(params.get("contextKind")).toBe("QUOTE");
     expect(params.get("contextId")).toBe("q-1");
@@ -49,7 +49,7 @@ describe("RelatedConversationLink", () => {
       "SALES_STAFF",
     );
 
-    await screen.findByRole("link", { name: "Hội thoại liên quan" });
+    await screen.findByRole("link", { name: "Mở chat" });
     const params = paramsOf(api.get.mock.calls.find(([url]) => url === "/chat/conversations")!);
     expect(params.get("customerId")).toBe("c-1");
     expect(params.has("contextKind")).toBe(false);
@@ -65,7 +65,7 @@ describe("RelatedConversationLink", () => {
     await waitFor(() =>
       expect(api.get.mock.calls.some(([url]) => url === "/chat/conversations")).toBe(true),
     );
-    expect(screen.queryByRole("link", { name: "Hội thoại liên quan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mở chat" })).not.toBeInTheDocument();
   });
 
   it("không có chat-conversations:READ → không gọi BE, không hiện link", async () => {
@@ -80,7 +80,7 @@ describe("RelatedConversationLink", () => {
     await waitFor(() =>
       expect(api.get.mock.calls.some(([url]) => url === "/identity/me/permissions")).toBe(true),
     );
-    expect(screen.queryByRole("link", { name: "Hội thoại liên quan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Mở chat" })).not.toBeInTheDocument();
     expect(api.get.mock.calls.some(([url]) => url === "/chat/conversations")).toBe(false);
   });
 });

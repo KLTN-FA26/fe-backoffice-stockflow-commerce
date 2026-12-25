@@ -55,7 +55,7 @@ const PRODUCT_VIEW = [PRODUCT_PERMISSIONS.viewPage, PRODUCT_PERMISSIONS.read];
 const FULL = [...PRODUCT_VIEW, TEMPLATE.viewPage, TEMPLATE.read, TEMPLATE.create, TEMPLATE.update];
 /** An active variant of a customizable product that accepts changes: one that can still be made obsolete. */
 const ACTIVE_VARIANT = { productId: "PRD-001", variantId: "SKU-001-BLK-M" };
-const NO_CONFIG = "Biến thể này chưa có cấu hình in.";
+const NO_CONFIG = "Quy cách này chưa có cấu hình in";
 const READ = [...PRODUCT_VIEW, TEMPLATE.viewPage, TEMPLATE.read];
 const passThrough = api.get.bind(api);
 /** The file input, a first file or one to replace the saved one: present means the person may choose a file. */

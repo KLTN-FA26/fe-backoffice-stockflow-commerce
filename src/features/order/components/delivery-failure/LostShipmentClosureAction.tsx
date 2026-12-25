@@ -7,6 +7,8 @@ import { useForm } from "react-hook-form";
 
 import { DELIVERY_FAILURE_LIMITS, LOST_SHIPMENT_CLOSURE_LABELS } from "@/constants";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -152,8 +154,10 @@ function LostClosureForm({
       onCancel={onClose}
     >
       <div className="grid gap-1.5">
-        <Label htmlFor={`${ids}-note`} className="text-ink-secondary text-xs font-medium">
-          {L.note} <RequiredMark />
+        <Label htmlFor={`${ids}-note`} className={FIELD_LABEL_CLASS}>
+          <span>
+            {L.note} <RequiredMark />
+          </span>
         </Label>
         <Textarea
           id={`${ids}-note`}
@@ -164,13 +168,16 @@ function LostClosureForm({
           aria-required="true"
           aria-invalid={noteError ? true : undefined}
           aria-describedby={noteError ? `${ids}-note-error` : undefined}
+          className={FORM_TEXTAREA_CLASS}
           {...form.register("note")}
         />
         <FormFieldError id={`${ids}-note-error`} message={noteError} />
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor={`${ids}-file`} className="text-ink-secondary text-xs font-medium">
-          {L.evidence} <RequiredMark />
+        <Label htmlFor={`${ids}-file`} className={FIELD_LABEL_CLASS}>
+          <span>
+            {L.evidence} <RequiredMark />
+          </span>
         </Label>
         <p id={`${ids}-hint`} className="text-ink-tertiary text-xs">
           {L.evidenceHint}

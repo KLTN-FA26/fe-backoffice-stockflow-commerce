@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -169,8 +169,12 @@ describe("MyTripPage (docs 05 §4.5)", () => {
     expect(screen.queryByLabelText(L.place.bin)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(L.place.lpn)).not.toBeInTheDocument();
     expect(screen.queryByText(L.route.note)).not.toBeInTheDocument();
-    expect(await screen.findByText(E.remainingOf("0,85", "0,036"))).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: E.binLabel("LPN-1") })).toHaveTextContent("BIN-1");
+    // Hai thùng cùng cỡ trong chuyến → đọc trong dòng của LPN-1
+    const row = within(putAway.closest("li") as HTMLElement);
+    expect(await row.findByText(E.cartonVolume("0,036"))).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: E.binLabel("LPN-1") })).toHaveTextContent(
+      E.optionLabel("BIN-1", "0,85"),
+    );
     await user.click(putAway);
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0]?.[1]).toEqual({ locationCode: "BIN-1", lpn: "LPN-1" });

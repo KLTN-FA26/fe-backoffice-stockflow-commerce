@@ -4,6 +4,9 @@ import { EmptyState } from "@/components/shared/EmptyState";
 
 import { Badge } from "@/components/ui/badge";
 
+import { DATA_SCOPE_LABELS } from "@/constants";
+import { roleName } from "@/lib/references/role-options";
+
 import { PermissionGroup } from "./PermissionGroup";
 
 import type { PermissionEditor } from "../use-permission-editor";
@@ -25,7 +28,13 @@ export function PermissionMatrix({
               Ma trận quyền
             </p>
             {/* h1 của trang là tên trang (sr-only) — tên vai trò là tiêu đề cấp 2 */}
-            <h2 className="text-ink-primary mt-1 text-xl font-bold">{matrix.roleLabel}</h2>
+            <h2 className="text-ink-primary mt-1 text-xl font-bold">
+              {roleName({
+                code: matrix.roleCode,
+                name: matrix.roleLabel,
+                system: matrix.systemRole,
+              })}
+            </h2>
             <p className="text-ink-secondary mt-1 font-[family-name:var(--font-mono)] text-xs">
               {matrix.roleCode}
             </p>
@@ -33,12 +42,12 @@ export function PermissionMatrix({
           {matrix.systemRole && (
             <Badge variant="outline" className="border-brand/40 text-brand">
               <LockKeyhole aria-hidden="true" />
-              <span>System role</span>
+              <span>Vai trò hệ thống</span>
             </Badge>
           )}
         </div>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          <Badge variant="secondary">Phạm vi dữ liệu: {matrix.dataScope}</Badge>
+          <Badge variant="secondary">Phạm vi dữ liệu: {DATA_SCOPE_LABELS[matrix.dataScope]}</Badge>
           <Badge variant="secondary">
             {matrix.grantedCount}/{matrix.totalCount} quyền được cấp
           </Badge>

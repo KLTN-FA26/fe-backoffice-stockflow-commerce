@@ -33,12 +33,11 @@ export const LOAD_PLAN_MODE_LABELS: Record<LoadPlanSelectionMode, string> = {
 };
 
 export const LOAD_PLAN_MODE_HINTS: Record<LoadPlanSelectionMode, string> = {
-  SINGLE_TYPE: "Chọn loại xe xếp tốt nhất rồi dùng bao nhiêu xe loại đó tuỳ cần.",
+  SINGLE_TYPE: "Chọn loại xếp vừa nhất, số chiếc tuỳ cần.",
   FEWEST_VEHICLES: "Trộn các loại xe đã chọn sao cho tổng số xe ít nhất.",
-  KEEP_LINES: "Các kiện cùng một dòng hàng của đơn đi chung một xe.",
-  PRIORITY_FILL:
-    "Hàng chính quyết định cần bao nhiêu xe; dòng tick là hàng chèn chỉ chèn vào chỗ trống còn lại.",
-  OVER_CAPACITY: "Xếp tối đa những kiện vừa với số xe sẵn có và báo phần phải bỏ lại.",
+  KEEP_LINES: "Các thùng cùng một dòng hàng của đơn đi chung một xe.",
+  PRIORITY_FILL: "Đủ xe cho hàng chính, hàng chèn chỉ lấp chỗ trống.",
+  OVER_CAPACITY: "Xếp tối đa vào số xe sẵn có, báo phần còn lại.",
 };
 
 /** Lý do một kiện chưa xếp được (BE `LoadPlanUnplacedReason`). */
@@ -58,8 +57,8 @@ export const LOAD_PLAN_ESTIMATE_FLAG_LABELS: Record<LoadPlanEstimateFlag, string
   ESTIMATE_UNPLACED: "Chính ước lượng cũng không xếp hết thùng",
   MORE_VEHICLES: "Dùng nhiều xe hơn ước lượng",
   FEWER_VEHICLES: "Dùng ít xe hơn ước lượng",
-  MORE_PARCELS: `Nhiều kiện hơn ước lượng (trên ${LOAD_PLAN_LIMITS.estimateTolerancePct}%)`,
-  FEWER_PARCELS: `Ít kiện hơn ước lượng (quá ${LOAD_PLAN_LIMITS.estimateTolerancePct}%)`,
+  MORE_PARCELS: `Nhiều thùng hơn ước lượng (trên ${LOAD_PLAN_LIMITS.estimateTolerancePct}%)`,
+  FEWER_PARCELS: `Ít thùng hơn ước lượng (quá ${LOAD_PLAN_LIMITS.estimateTolerancePct}%)`,
   VOLUME_ABOVE: `Thể tích vượt ước lượng trên ${LOAD_PLAN_LIMITS.estimateTolerancePct}%`,
   WEIGHT_ABOVE: `Khối lượng vượt ước lượng trên ${LOAD_PLAN_LIMITS.estimateTolerancePct}%`,
 };
@@ -70,6 +69,7 @@ export const LOAD_PLAN_UI_LABELS = {
   /** Kế hoạch cho lệnh chuyển kho (PR F9, LP-9). */
   pageTitle: "Kế hoạch xếp xe",
   create: "Lập kế hoạch xếp xe",
+  createAria: "Tạo mới kế hoạch xếp xe",
   searchPlaceholder: "Tìm theo mã kế hoạch",
   statusFilter: "Trạng thái",
   warehouseFilter: "Kho",
@@ -100,7 +100,7 @@ export const LOAD_PLAN_UI_LABELS = {
     mode: "Chế độ",
     shipments: "Lô giao",
     vehicles: "Số xe",
-    packages: "Số kiện",
+    packages: "Số thùng",
     unplaced: "Chưa xếp",
     createdAt: "Tạo lúc",
     actions: "Thao tác",
@@ -111,7 +111,7 @@ export const LOAD_PLAN_UI_LABELS = {
   },
   createForm: {
     title: "Lập kế hoạch xếp xe",
-    back: "Về danh sách",
+    cancel: "Huỷ",
     warehouse: "Kho",
     warehousePlaceholder: "Chọn kho",
     shipmentsTitle: "Lô giao chờ xuất",
@@ -134,15 +134,15 @@ export const LOAD_PLAN_UI_LABELS = {
     order: "Đơn hàng",
     customer: "Khách hàng",
     province: "Tỉnh giao",
-    packageCount: "Số kiện",
+    packageCount: "Số thùng",
     weight: "Khối lượng",
     volume: "Thể tích",
     readyAt: "Sẵn sàng lúc",
     partialAllowed: "Cho giao một phần",
     partialNotAllowed: "Phải đi đủ cả đơn",
-    inOtherPlans: (count: number) => `${count} kiện đang ở kế hoạch khác`,
+    inOtherPlans: (count: number) => `${count} thùng đang ở kế hoạch khác`,
     selectedSummary: (shipments: number, packages: number) =>
-      `Đã chọn ${shipments} lô · ${packages} kiện`,
+      `Đã chọn ${shipments} lô · ${packages} thùng`,
     /** Nối sau `selectedSummary`: tổng tải đang chọn để so với tải trọng xe. */
     selectedLoad: (weight: string, volume: string) => ` · ${weight} kg · ${volume} m³`,
     searchPlaceholder: "Tìm theo mã lô giao, số đơn, khách hàng hoặc tỉnh giao",
@@ -164,10 +164,10 @@ export const LOAD_PLAN_UI_LABELS = {
     /** Khối "Hàng đã chọn" dưới tiêu đề Loại xe. */
     cargoTitle: "Hàng đã chọn",
     cargoShipments: (count: number) => `${count} lô`,
-    cargoPackages: (count: number) => `${count} kiện`,
+    cargoPackages: (count: number) => `${count} thùng`,
     cargoVolume: (volume: string) => `${volume} m³`,
     cargoWeight: (weight: string) => `${weight} kg`,
-    cargoLargestParcel: (size: string) => `Kiện lớn nhất ${size} m`,
+    cargoLargestParcel: (size: string) => `Thùng lớn nhất ${size} m`,
     /** BR-12: số xe thật do BE tính. */
     cargoEstimateHint:
       "Ước tính theo thể tích và tải trọng; số xe thật do hệ thống tính khi tạo kế hoạch.",
@@ -184,7 +184,7 @@ export const LOAD_PLAN_UI_LABELS = {
       "Tick dòng đơn là hàng chèn; dòng không tick là hàng chính. Hàng chèn không mở thêm xe, phần không vừa chờ kế hoạch sau.",
     fillEmpty: "Chọn lô giao để thấy các dòng đơn.",
     fillLine: (shipmentCode: string, sku: string, packages: number, productName?: string) =>
-      [shipmentCode, sku, productName, `${packages} kiện`].filter(Boolean).join(" · "),
+      [shipmentCode, sku, productName, `${packages} thùng`].filter(Boolean).join(" · "),
     fillAria: (shipmentCode: string, sku: string) => `Hàng chèn: ${shipmentCode} · ${sku}`,
     note: "Ghi chú",
     notePlaceholder: "Ghi chú cho kế hoạch (không bắt buộc)",
@@ -198,20 +198,21 @@ export const LOAD_PLAN_UI_LABELS = {
   boxLegend: {
     order: "Đơn hàng",
     carton: "Thùng",
-    packages: "Số kiện",
+    packages: "Số thùng",
     product: "Mặt hàng",
     noOrder: "—",
     /** Tên thùng khi dữ liệu chưa có tên đơn vị đóng gói: lấy theo kích thước (cm). */
     cartonBySize: (size: string) => `Thùng ${size} cm`,
     /** Nút con mắt ở cuối dòng: mở danh sách mã kiện (LPN) của dòng. */
-    viewCodes: (carton: string) => `Xem mã kiện của ${carton}`,
-    codesTitle: (count: number) => `${count} kiện (LPN)`,
+    viewCodes: (carton: string) => `Xem mã thùng của ${carton}`,
+    codesTitle: (count: number) => `${count} thùng (LPN)`,
     copyAll: "Sao chép tất cả",
     /** Một mặt hàng chung cho mọi dòng: ghi một lần dưới bảng. */
     singleProduct: (name: string) => `Mặt hàng: ${name}`,
   },
   detail: {
     general: "Thông tin chung",
+    lifecycle: "Vòng đời kế hoạch",
     code: "Mã kế hoạch",
     status: "Trạng thái",
     warehouse: "Kho",
@@ -231,7 +232,7 @@ export const LOAD_PLAN_UI_LABELS = {
     moreInfo: "Thêm thông tin",
     /** Ô trống của bản nháp chưa tính xếp xe: số lô · số kiện của kế hoạch. */
     notCalculatedTitle: (shipments: number, packages: number) =>
-      `Chưa tính xếp xe · ${shipments} lô · ${packages} kiện`,
+      `Chưa tính xếp xe · ${shipments} lô · ${packages} thùng`,
     dispatchLoad: "Chuyến xe",
     refetchFailed: "Không tải lại được kế hoạch — đang hiện bản đã tải trước đó.",
     viewOnly: "Bạn chỉ có quyền xem kế hoạch này.",
@@ -251,7 +252,7 @@ export const LOAD_PLAN_UI_LABELS = {
       confirm: "Chốt kế hoạch",
       reopen: "Mở lại",
       cancel: "Huỷ kế hoạch",
-      acknowledge: "Để lại các kiện chưa xếp",
+      acknowledge: "Để lại các thùng chưa xếp",
       removeShipment: "Gỡ lô giao",
       more: "Thao tác khác",
     },
@@ -264,52 +265,53 @@ export const LOAD_PLAN_UI_LABELS = {
     confirmBlocked: {
       noVehicles: "Chưa chốt được: chưa có xe nào — tính xếp xe trước.",
       needsRecalculation: "Chưa chốt được: còn xe cần tính lại — mở xe đó rồi bấm Tính lại xe.",
-      unplacedPending: "Chưa chốt được: còn kiện chưa xếp — xác nhận để lại, hoặc đưa vào xe.",
+      unplacedPending: "Chưa chốt được: còn thùng chưa xếp — xác nhận để lại, hoặc đưa vào xe.",
     },
     needsRecalculation: "Cần tính lại",
     needsRecalculationAlert:
-      "Có xe vừa bị bỏ kiện (gỡ lô giao hoặc đơn bị huỷ): tính lại xe đó trước khi chốt.",
+      "Có xe vừa bị bỏ thùng (gỡ lô giao hoặc đơn bị huỷ): tính lại xe đó trước khi chốt.",
     vehicleSwitcher: "Chọn xe",
     /** Tên truy cập của nút "▾" trong thanh thao tác của xe (nút split). */
     vehicleMoreActions: "Thao tác khác với xe",
     vehicleTitle: (seq: number, code: string) => `Xe #${seq} · ${code}`,
     vehicleWeightFill: "Tải trọng",
     unplaced: {
-      title: "Kiện chưa xếp",
-      acknowledged: "Đã xác nhận để lại các kiện này ở khu chờ xuất.",
-      pending: "Cần xác nhận để lại các kiện này trước khi chốt.",
-      parcel: "Kiện",
+      title: "Thùng chưa xếp",
+      acknowledged: "Đã xác nhận để lại các thùng này ở khu chờ xuất.",
+      pending: "Cần xác nhận để lại các thùng này trước khi chốt.",
+      parcel: "Thùng",
       dimensions: "D×R×C (cm)",
       weight: "Khối lượng (kg)",
       reasonColumn: "Lý do",
       selectToReturn: "Chọn để đưa lại vào xe",
       /** Chưa có lần tính nào: BE chỉ ghi lý do khi tính xong, nên kế hoạch nháp không có lý do. */
       notCalculated: "Chưa tính xếp xe",
-      parcelCount: (count: number) => `${count} kiện`,
-      weightEach: (weight: string) => `${weight} kg/kiện`,
+      parcelCount: (count: number) => `${count} thùng`,
+      weightEach: (weight: string) => `${weight} kg/thùng`,
       weightTotal: (weight: string) => `tổng ${weight} kg`,
       viewCodes: (count: number) => `Xem ${count} mã`,
       selectedOfGroup: (selected: number, total: number) => `đã chọn ${selected}/${total}`,
       selectGroupToReturn: (name: string, count: number) =>
-        `Chọn cả ${count} kiện ${name} để đưa lại vào xe`,
-      codesTitle: (name: string, count: number) => `${count} mã kiện: ${name}`,
-      codesDescription: "Mã kiện của các kiện giống nhau này; bấm biểu tượng để sao chép từng mã.",
+        `Chọn cả ${count} thùng ${name} để đưa lại vào xe`,
+      codesTitle: (name: string, count: number) => `${count} mã thùng: ${name}`,
+      codesDescription:
+        "Mã thùng của các thùng giống nhau này; bấm biểu tượng để sao chép từng mã.",
       copyAll: (count: number) => `Sao chép cả ${count} mã`,
       close: "Đóng",
       returnToVehicle: (seq: number) => `Đưa lại vào xe #${seq}`,
-      returnHint: "Tính lại riêng xe đang xem, thêm các kiện đã chọn ở khay.",
-      kitNote: "Một kiện của bộ kéo theo cả bộ.",
+      returnHint: "Tính lại riêng xe đang xem, thêm các thùng đã chọn ở khay.",
+      kitNote: "Một thùng của bộ kéo theo cả bộ.",
     },
     reconciliation: {
       /** Tên truy cập của bảng (không hiện thành tiêu đề: trùng tên tab); `scope` là tiêu đề cột đầu. */
-      pieceCheck: "Đối chiếu số kiện",
+      pieceCheck: "Đối chiếu số thùng",
       scope: "Phạm vi",
       balanced: "Khớp",
       unbalanced: "Lệch",
       scopePlan: "Toàn kế hoạch",
       scopeShipment: "Theo lô giao",
       scopeOrder: "Theo đơn hàng",
-      packagesIn: "Kiện trong kế hoạch",
+      packagesIn: "Thùng trong kế hoạch",
       placed: "Đã xếp",
       unplaced: "Chưa xếp",
       leftBehind: "Để lại khi chốt",
@@ -342,12 +344,12 @@ export const LOAD_PLAN_UI_LABELS = {
     colSaved: "Đang lưu",
     colPreview: "Kết quả mới",
     vehicles: "Số xe",
-    placed: "Kiện đã xếp",
-    unplaced: "Kiện chưa xếp",
+    placed: "Thùng đã xếp",
+    unplaced: "Thùng chưa xếp",
     volumeFill: "Lấp đầy thể tích",
     weightFill: "Tải trọng",
     vehicleRow: (seq: number, what: string) => `Xe #${seq} — ${what}`,
-    vehiclePieces: "số kiện",
+    vehiclePieces: "số thùng",
     vehicleVolumeFill: "lấp đầy thể tích",
     vehicleWeightFill: "tải trọng",
     none: "—",
@@ -365,29 +367,29 @@ export const LOAD_PLAN_UI_LABELS = {
   },
   dialog: {
     acknowledge: {
-      title: "Để lại các kiện chưa xếp",
+      title: "Để lại các thùng chưa xếp",
       description:
-        "Các kiện chưa xếp sẽ ở lại khu chờ xuất và trở về danh sách lô giao khi chốt kế hoạch. Đơn không cho giao một phần sẽ bị từ chối.",
+        "Thùng chưa xếp về lại khu chờ xuất khi chốt kế hoạch. Đơn không cho giao một phần thì không để lại được.",
       confirm: "Xác nhận để lại",
     },
     confirm: {
       title: "Chốt kế hoạch",
       /** Câu mô tả: số chuyến xe tạo ra; câu thứ hai chỉ khi còn kiện chưa xếp. */
       description: (vehicles: number) => `Tạo ${vehicles} chuyến xe chờ phân xe & tài xế.`,
-      unplacedNote: (unplaced: number) => `${unplaced} kiện chưa xếp sẽ về khu chờ xuất.`,
+      unplacedNote: (unplaced: number) => `${unplaced} thùng chưa xếp sẽ về khu chờ xuất.`,
       confirm: "Chốt kế hoạch",
     },
     reopen: {
       title: "Mở lại kế hoạch",
       description:
-        "Đưa kế hoạch về trạng thái đã tính xếp và huỷ các chuyến xe đã tạo cho nó (kể cả chuyến đã phân xe). Chỉ làm được khi chưa xe nào bắt đầu xếp hàng.",
+        "Các chuyến xe đã tạo bị huỷ, kể cả chuyến đã phân xe. Chỉ làm được khi chưa xe nào bắt đầu xếp hàng.",
       confirm: "Mở lại",
       reason: "Lý do mở lại",
     },
     cancel: {
       title: "Huỷ kế hoạch",
       description:
-        "Các kiện trở về khu chờ xuất và các chuyến xe đã tạo bị huỷ. Chỉ làm được khi chưa xe nào bắt đầu xếp hàng.",
+        "Các thùng trở về khu chờ xuất và các chuyến xe đã tạo bị huỷ. Chỉ làm được khi chưa xe nào bắt đầu xếp hàng.",
       confirm: "Huỷ kế hoạch",
       reason: "Lý do huỷ",
     },
@@ -407,11 +409,11 @@ export const LOAD_PLAN_UI_LABELS = {
     removeShipment: {
       title: "Gỡ lô giao khỏi kế hoạch",
       description:
-        "Kiện của lô giao về lại khu chờ xuất. Chỉ xe đang chở lô đó thay đổi: xe không còn kiện bị bỏ khỏi kế hoạch, xe còn kiện khác phải tính lại trước khi chốt.",
+        "Thùng của lô về lại khu chờ xuất. Xe hết thùng bị bỏ khỏi kế hoạch, xe còn thùng phải tính lại trước khi chốt.",
       confirm: "Gỡ lô giao",
       pick: "Lô giao cần gỡ",
       option: (code: string, order: string, packages: number) =>
-        `${code} · đơn ${order} · ${packages} kiện`,
+        `${code} · đơn ${order} · ${packages} thùng`,
       required: "Chọn lô giao cần gỡ.",
     },
     keepOpen: "Quay lại",
@@ -423,12 +425,12 @@ export const LOAD_PLAN_TOAST_MESSAGES = {
   calculated: "Đã tính xếp xe",
   previewSaved: "Đã lưu kết quả tính xếp xe",
   vehiclePreviewSaved: "Đã lưu kết quả tính lại xe",
-  acknowledged: "Đã xác nhận để lại các kiện chưa xếp",
+  acknowledged: "Đã xác nhận để lại các thùng chưa xếp",
   confirmed: "Đã chốt kế hoạch",
   reopened: "Đã mở lại kế hoạch",
   cancelled: "Đã huỷ kế hoạch",
-  controlledCancelled: "Đã huỷ có kiểm soát kế hoạch — kiện còn trên xe cần quét dỡ xuống",
-  vehicleDropped: "Đã bỏ xe khỏi kế hoạch — kiện của xe chờ kế hoạch mới",
+  controlledCancelled: "Đã huỷ có kiểm soát kế hoạch — thùng còn trên xe cần quét dỡ xuống",
+  vehicleDropped: "Đã bỏ xe khỏi kế hoạch — thùng của xe chờ kế hoạch mới",
   shipmentRemoved: "Đã gỡ lô giao khỏi kế hoạch — tính lại xe bị ảnh hưởng trước khi chốt",
   placementsSaved: "Đã lưu bố cục xếp tay",
 } as const;
@@ -446,21 +448,21 @@ export const LOAD_PLAN_ERROR_MESSAGES = {
   LOAD_PLAN_PREVIEW_NOT_FOUND: "Kết quả đã hết hạn, đã bỏ hoặc đã lưu. Hãy tính lại.",
   INVALID_LOAD_PLAN_TRANSITION:
     "Kế hoạch không làm được thao tác này ở trạng thái hiện tại. Đã tải lại dữ liệu mới nhất.",
-  LOAD_PLAN_PACKAGE_TAKEN: "Một kiện của lô đã chọn đang nằm trong kế hoạch xếp xe khác.",
+  LOAD_PLAN_PACKAGE_TAKEN: "Một thùng của lô đã chọn đang nằm trong kế hoạch xếp xe khác.",
   LOAD_PLAN_PACKAGE_UNMEASURED:
-    "Có kiện chưa có kích thước hoặc khối lượng: cân đo lại ở khâu đóng gói.",
+    "Có thùng chưa có kích thước hoặc khối lượng: cân đo lại ở khâu kiểm thùng.",
   LOAD_PLAN_EMPTY: "Kế hoạch chưa có gì để tính hoặc chốt: chọn lô giao và loại xe trước.",
   LOAD_PLAN_UNPLACED_NOT_ACKNOWLEDGED:
-    "Hãy xác nhận để lại các kiện chưa xếp trước khi chốt kế hoạch.",
+    "Hãy xác nhận để lại các thùng chưa xếp trước khi chốt kế hoạch.",
   LOAD_PLAN_NEEDS_RECALCULATION:
-    "Có xe vừa bị bỏ kiện (đơn bị huỷ): tính lại xe đó trước khi chốt.",
+    "Có xe vừa bị bỏ thùng (đơn bị huỷ): tính lại xe đó trước khi chốt.",
   LOAD_PLAN_LOADING_STARTED:
     "Một xe của kế hoạch đã bắt đầu xếp hàng nên không mở lại hay huỷ thường được nữa — quản lý kho dùng “Huỷ có kiểm soát”.",
   // SCRUM-474 UNLOAD-DESIGN
   LOAD_PLAN_VEHICLE_DISPATCHED:
     "Đã có xe của kế hoạch rời kho nên không huỷ cả kế hoạch được — huỷ có kiểm soát từng xe còn lại ở màn chuyến.",
   PACKAGE_UNLOAD_PENDING:
-    "Có kiện còn nằm trên xe đã huỷ có kiểm soát — quét dỡ kiện xuống trước khi đưa vào kế hoạch mới.",
+    "Có thùng còn nằm trên xe đã huỷ có kiểm soát — quét dỡ thùng xuống trước khi đưa vào kế hoạch mới.",
   // SCRUM-474 UNLOAD-REOPEN: đã huỷ có kiểm soát một xe thì kế hoạch coi như đã bắt đầu xếp hàng mãi mãi
   LOAD_PLAN_CONTROLLED_CANCELLED:
     "Kế hoạch đã có xe huỷ có kiểm soát nên không mở lại hay huỷ thường được nữa — quản lý kho dùng “Huỷ có kiểm soát”.",
@@ -468,18 +470,18 @@ export const LOAD_PLAN_ERROR_MESSAGES = {
   LOAD_PLAN_OTHER_VEHICLES_NOT_LEFT:
     "Còn xe khác của kế hoạch chưa rời kho — chỉ bỏ được xe khỏi kế hoạch khi mọi xe còn lại đã đi.",
   LOAD_PLAN_VEHICLE_SHARES_ORDER:
-    "Xe này chở kiện của một đơn hoặc lệnh chuyển kho có kiện đã đi trên xe khác nên không bỏ khỏi kế hoạch được.",
+    "Xe này chở thùng của một đơn hoặc lệnh chuyển kho có thùng đã đi trên xe khác nên không bỏ khỏi kế hoạch được.",
   INVALID_LOAD_TRANSITION:
     "Chuyến của xe này đã đổi trạng thái (đã phân xe hoặc đã bàn giao) — tải lại rồi thử lại; xe đã phân thì bỏ phân xe trước.",
   PLACEMENT_RULE_VIOLATION:
     "Bố cục hiện có vi phạm quy tắc xếp hàng, nên chưa chốt được. Tính lại xe vi phạm.",
-  PACKAGE_IN_LOAD_PLAN: "Kiện đang nằm trong kế hoạch xếp xe; bỏ kiện khỏi kế hoạch trước.",
+  PACKAGE_IN_LOAD_PLAN: "Thùng đang nằm trong kế hoạch xếp xe; bỏ thùng khỏi kế hoạch trước.",
   LOAD_MANAGED_BY_PLAN: "Chuyến xe này thuộc một kế hoạch xếp xe; thay đổi qua kế hoạch.",
   VEHICLE_TYPE_INACTIVE: "Có loại xe đã ngừng dùng: bỏ chọn loại đó rồi thử lại.",
   SHIPMENT_STATE_CONFLICT: "Có lô giao không còn chờ xuất. Tải lại danh sách lô rồi chọn lại.",
   SHIPMENT_NOT_FOR_LOAD: "Có lô giao không phải lô giao nguyên xe, hoặc thuộc kho khác.",
   ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED:
-    "Đơn không cho giao một phần mà kế hoạch để lại một phần kiện của đơn: xếp đủ hoặc nhờ Sales cho phép giao một phần.",
+    "Đơn không cho giao một phần mà kế hoạch để lại một phần thùng của đơn: xếp đủ hoặc nhờ Sale cho phép giao một phần.",
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho đã chọn. Chọn lại kho.",
   VEHICLE_TYPE_NOT_FOUND: "Có loại xe không còn trong danh mục: bỏ chọn loại đó rồi thử lại.",
   SHIPMENT_NOT_FOUND: "Có lô giao không còn tồn tại: tải lại danh sách lô rồi chọn lại.",
@@ -488,7 +490,7 @@ export const LOAD_PLAN_ERROR_MESSAGES = {
   OUT_OF_DATA_SCOPE: "Kho này nằm ngoài phạm vi kho bạn phụ trách.",
   /** `VALIDATION_FAILED` kèm mã trường `LOAD_PLAN_PACKAGE_NOT_ON_TRAY`: kiện đã rời khay chưa xếp. */
   LOAD_PLAN_PACKAGE_NOT_ON_TRAY:
-    "Có kiện không còn ở khay chưa xếp (vừa được xếp hoặc bị gỡ khỏi kế hoạch). Đã tải lại kế hoạch — chọn lại các kiện rồi thử lại.",
+    "Có thùng không còn ở khay chưa xếp (vừa được xếp hoặc bị gỡ khỏi kế hoạch). Đã tải lại kế hoạch — chọn lại các thùng rồi thử lại.",
   VALIDATION_FAILED: "Dữ liệu gửi lên chưa hợp lệ.",
   NETWORK_ERROR: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
   // D58 §2.H: hàng giao lại kèm đợt sau phải lên một xe đang chở đợt đó (khi xác nhận kế hoạch); câu có mã lô ở
@@ -520,7 +522,7 @@ export const LOAD_PLAN_RIDE_LABELS = {
 
 /** Câu LP-4 nêu MỌI đơn vi phạm BE báo ở `fieldErrors[].orderNumber`. */
 export const LOAD_PLAN_PARTIAL_SHIPMENT_ORDER = (orders: readonly string[]) =>
-  `${orders.length > 1 ? "Các đơn" : "Đơn"} ${orders.join(", ")} không cho giao một phần mà kế hoạch để lại một phần kiện của ${orders.length > 1 ? "từng đơn" : "đơn"}: xếp đủ hoặc nhờ Sales cho phép giao một phần.`;
+  `${orders.length > 1 ? "Các đơn" : "Đơn"} ${orders.join(", ")} không cho giao một phần mà kế hoạch để lại một phần thùng của ${orders.length > 1 ? "từng đơn" : "đơn"}: xếp đủ hoặc nhờ Sale cho phép giao một phần.`;
 
 /** Lỗi nhập ở form lập kế hoạch / lý do (zod). */
 export const LOAD_PLAN_FIELD_MESSAGES = {
@@ -534,5 +536,5 @@ export const LOAD_PLAN_FIELD_MESSAGES = {
   controlledNoteRequired: "Nhập ghi chú cho lý do huỷ.",
   reasonTooLong: `Lý do tối đa ${LOAD_PLAN_LIMITS.reasonMax} ký tự.`,
   noteTooLong: `Ghi chú tối đa ${LOAD_PLAN_LIMITS.noteMax} ký tự.`,
-  packagesTooMany: `Tối đa ${LOAD_PLAN_LIMITS.addPackagesMax} kiện mỗi lần.`,
+  packagesTooMany: `Tối đa ${LOAD_PLAN_LIMITS.addPackagesMax} thùng mỗi lần.`,
 } as const;

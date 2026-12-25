@@ -1,3 +1,5 @@
+import { cn } from "cn";
+
 import { LOAD_ESTIMATE_LABELS, LOAD_PLANNING_LABELS } from "@/constants";
 import { formatNumber } from "@/lib/format";
 import {
@@ -9,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { formatNominalCm } from "../../lib/dims";
 import { unplacedReasonText } from "../../lib/estimate-view";
@@ -40,18 +43,16 @@ export function EstimateUnplacedTable({ unplaced }: { unplaced: readonly Estimat
               key={`${line.sourceRef ?? line.label}-${line.partName}-${line.reason}-${index}`}
             >
               <TableCell>
-                <span className="font-medium">{line.partName || LOAD_PLANNING_LABELS.unnamed}</span>
+                <span className={CELL.name}>{line.partName || LOAD_PLANNING_LABELS.unnamed}</span>
                 {line.label && <span className="text-ink-tertiary ml-2 text-xs">{line.label}</span>}
               </TableCell>
-              <TableCell className="text-right whitespace-nowrap tabular-nums">
+              <TableCell className={`text-right whitespace-nowrap ${CELL.number}`}>
                 {formatNominalCm(line.origMm)}
               </TableCell>
-              <TableCell className="text-danger text-right font-medium tabular-nums">
+              <TableCell className={cn("text-right", CELL.number, "text-danger")}>
                 {formatNumber(line.quantity)}
               </TableCell>
-              <TableCell className="text-ink-secondary text-xs">
-                {unplacedReasonText(line.reason)}
-              </TableCell>
+              <TableCell className={CELL.text}>{unplacedReasonText(line.reason)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

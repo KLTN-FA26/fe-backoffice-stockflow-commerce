@@ -12,7 +12,6 @@ import { useProductionOrder } from "@/features/production-order/queries";
 
 import { DelayAlertsPanel } from "@/components/backoffice/DelayAlertsPanel";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { Alert } from "@/components/shared/Alert";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { RefetchBar } from "@/components/shared/RefetchBar";
@@ -77,15 +76,11 @@ function DetailContent({ id }: { id: string }) {
             <ProductionKindTag kind={order.kind} />
           </>
         }
-        statusInline
         actions={<ActionsCard order={order} actions={actions} />}
       />
       <div className="mb-5 space-y-3 empty:hidden">
         <DelayAlertsPanel salesOrderId={order.salesOrderId} productionOrderId={order.id} />
         <CapacityWarning order={order} />
-        {actions.startBlockedBySample && (
-          <Alert tone="info">{PRODUCTION_LABELS.actions.sampleBlocksStart}</Alert>
-        )}
       </div>
       <GeneralCard order={order} me={me} />
       <div className="mb-6">

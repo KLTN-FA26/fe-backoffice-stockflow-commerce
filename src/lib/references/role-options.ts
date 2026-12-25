@@ -43,9 +43,15 @@ export function useRoleOptions(enabled = true) {
   });
 }
 
-/** Tên hiển thị của vai trò theo mã; không có trong danh mục thì giữ nguyên mã. */
+/** Tên của một vai trò: vai trò hệ thống → tên tiếng Việt theo mã (BE trả tên tiếng Anh); vai trò tự tạo → tên đã đặt. */
+export function roleName(role: { code: string; name: string; system: boolean }): string {
+  return role.system ? (ROLE_CODE_LABELS[role.code] ?? role.name) : role.name;
+}
+
+/** Tên hiển thị của vai trò theo mã; không có trong danh mục (hoặc không đọc được danh mục) thì đọc từ chính mã. */
 export function roleLabel(roles: readonly RoleOption[] | undefined, code: string): string {
-  return roles?.find((role) => role.code === code)?.name ?? code;
+  const role = roles?.find((item) => item.code === code);
+  return role ? roleName(role) : roleDisplayName(code);
 }
 
 /**

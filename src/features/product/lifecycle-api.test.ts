@@ -129,7 +129,7 @@ describe("history (GET /products/{id}/versions)", () => {
     for (const type of PRODUCT_CHANGE_TYPES) expect(CHANGE_TYPE_LABEL[type]).toBeTruthy();
     expect(historyStatusLabel("INACTIVE")).toBe("Tạm ngưng");
     expect(historyStatusLabel("OBSOLETE")).toBe("Ngừng dùng");
-    expect(changedFieldLabel("axes")).toBe("Trục biến thể");
+    expect(changedFieldLabel("axes")).toBe("Trục quy cách");
     expect(changedFieldLabel("reorderPoint")).toBe("Điểm đặt hàng lại");
   });
 });

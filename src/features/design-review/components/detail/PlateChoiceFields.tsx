@@ -18,6 +18,7 @@ import {
 } from "@/features/design-review/schemas-plate";
 
 import { PlatePriceLine } from "@/components/backoffice/PlatePriceLine";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { TextField } from "@/components/shared/TextField";
@@ -82,7 +83,7 @@ export function PlateChoiceFields({
   if (query.isError)
     return (
       <div className="flex flex-col gap-1.5">
-        <span className="text-ink-secondary text-xs font-medium">{label}</span>
+        <span className={FIELD_LABEL_CLASS}>{label}</span>
         <div className="flex items-center gap-2">
           <p role="alert" className="text-danger text-xs">
             {L.loadFailed} {designReviewErrorMessage(query.error)}
@@ -116,7 +117,7 @@ export function PlateChoiceFields({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <Label id={labelId} className="text-ink-secondary text-xs font-medium">
+        <Label id={labelId} className={FIELD_LABEL_CLASS}>
           {label}
         </Label>
         <SegmentedControl<DesignPlateChoiceKind>

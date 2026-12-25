@@ -2,6 +2,7 @@
 
 import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
 import { usePrintMethodNames } from "@/lib/references/print-method-names";
+import { CodeText } from "@/components/shared/CodeText";
 
 import { unprintableText } from "../../shipping-warehouse-rules";
 
@@ -30,7 +31,10 @@ export function PrintingDetails({ option }: { option: ShippingWarehouseOption })
   ].filter((row): row is [string, string] => !!row[1]);
   return rows.map(([label, value]) => (
     <p key={label} className="text-ink-secondary">
-      {label}: <span className="text-ink-primary">{value}</span>
+      {label}:{" "}
+      <span className="text-ink-primary">
+        <CodeText>{value}</CodeText>
+      </span>
     </p>
   ));
 }

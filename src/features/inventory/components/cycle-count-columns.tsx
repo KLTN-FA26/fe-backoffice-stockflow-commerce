@@ -12,10 +12,9 @@ import {
 import {
   CELL,
   dateCell,
-  refCell,
+  EmptyCell,
   statusCell,
   textCell,
-  viewColumn,
 } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -85,20 +84,22 @@ export function buildCycleCountColumns(
       ),
     },
     // `varianceCount` vắng với người đếm trên phiếu kiểm mù (docs 20 BR-07) → "—", không suy ra.
-    [C.VARIANCES]: refCell<CycleCountSummary>(C.VARIANCES, L.variances, (row) =>
-      row.varianceCount == null ? null : String(row.varianceCount),
-    ),
+    [C.VARIANCES]: {
+      key: C.VARIANCES,
+      header: L.variances,
+      align: "right",
+      cell: (row) =>
+        row.varianceCount == null ? (
+          <EmptyCell />
+        ) : (
+          <span className={CELL.number}>{row.varianceCount}</span>
+        ),
+    },
     [C.PLANNED_DATE]: dateCell<CycleCountSummary>(
       C.PLANNED_DATE,
       L.plannedDate,
       (row) => row.plannedDate ?? null,
     ),
   };
-  return [
-    ...visible.map((key) => all[key]),
-    viewColumn<CycleCountSummary>((row) => ({
-      label: `${L.open} ${row.countNumber}`,
-      href: detailHref(row.id),
-    })),
-  ];
+  return visible.map((key) => all[key]);
 }

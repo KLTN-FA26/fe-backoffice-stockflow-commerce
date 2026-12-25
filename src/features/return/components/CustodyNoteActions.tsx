@@ -13,7 +13,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
-import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
+import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -110,7 +110,7 @@ function ChoiceForm({ target, onClose }: { target: CustodyNoteTarget; onClose: (
             setChoice(RETURN_CUSTODY_NOTE_CHOICES.find((entry) => entry === value) ?? choice)
           }
         >
-          <SelectTrigger id="custody-note-choice">
+          <SelectTrigger id="custody-note-choice" className={FORM_SELECT_CLASS}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -134,7 +134,10 @@ function ChoiceForm({ target, onClose }: { target: CustodyNoteTarget; onClose: (
             <p className="text-ink-tertiary text-[0.8125rem]">{C.noOtherReturn}</p>
           ) : (
             <Select value={takenBy} onValueChange={setTakenBy}>
-              <SelectTrigger {...fieldA11y(TAKEN_ID, takenError ?? undefined, true)}>
+              <SelectTrigger
+                {...fieldA11y(TAKEN_ID, takenError ?? undefined, true)}
+                className={FORM_SELECT_CLASS}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

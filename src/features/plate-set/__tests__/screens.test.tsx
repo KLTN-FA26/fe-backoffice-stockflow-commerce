@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
 import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { WORKSHOP_CHOICE_LABELS } from "@/constants/labels-workshop";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
@@ -46,7 +46,10 @@ describe("Danh sách bộ khuôn", () => {
       { extra: READ_ONLY },
     );
     renderScreen(<PlateSetList />, "SALES_MANAGER", "?status=EXPIRED&sku=12OZ&expiring=30");
-    expect(await screen.findByRole("button", { name: "LY-GIAY-12OZ-NEX" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "LY-GIAY-12OZ-NEX" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.plateSets.detail(SET_ID),
+    );
     expect(screen.getAllByText("Hết hạn").length).toBeGreaterThan(0);
     expect(screen.getByText("Chưa thu")).toBeInTheDocument();
     await waitFor(() => {
@@ -143,6 +146,9 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
     const view = renderScreen(<PlateSetDetail id={SET_ID} />, "SALES_MANAGER");
     expect((await screen.findAllByText("Chưa có giá")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: A.retire })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: PLATE_SET_LABELS.detail.actionsMenu }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: A.cost }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: /Chi phí/ }), "900000");
@@ -157,7 +163,11 @@ describe("Chi tiết bộ khuôn — thao tác theo vai trò và trạng thái",
     );
     view.unmount();
 
+    // Ngừng dùng không bao giờ là nút chính, kể cả khi là việc duy nhất: mở "⋯" mới thấy
     detail("PRODUCTION_COORDINATOR", READ_WRITE, plateSet({ status: "NOT_MADE" }));
+    const menu = await screen.findByRole("button", { name: PLATE_SET_LABELS.detail.actionsMenu });
+    expect(screen.queryByRole("button", { name: A.retire })).not.toBeInTheDocument();
+    await user.click(menu);
     expect(await screen.findByRole("button", { name: A.retire })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: A.cost })).not.toBeInTheDocument();
   });

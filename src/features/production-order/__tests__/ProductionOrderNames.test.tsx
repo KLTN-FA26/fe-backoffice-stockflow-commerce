@@ -123,7 +123,7 @@ describe("Chi tiết Đơn sản xuất — tên thay mã / UUID (S11-1, FE#286)
 });
 
 describe("Danh sách Đơn sản xuất — tên kho, trạng thái không bị cắt (S11-7)", () => {
-  it("cột Kho nhận hiện tên kho; cột Trạng thái không xuống dòng, cột Thao tác ghim phải", async () => {
+  it("cột Kho nhận hiện tên kho; cột Trạng thái không xuống dòng", async () => {
     mockProductionApi(PRODUCTION_ACTORS.coordinator, {
       get: {
         "/production-orders": () =>
@@ -138,18 +138,17 @@ describe("Danh sách Đơn sản xuất — tên kho, trạng thái không bị 
     expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toHaveClass(
       "whitespace-nowrap",
     );
-    expect(screen.getByRole("columnheader", { name: "Thao tác" })).toHaveClass("sticky");
   });
 });
 
 describe("Gửi Đơn sản xuất — câu có bước tiếp (S11-2)", () => {
-  it("hộp xác nhận nêu tên xưởng và ba ý ngắn, không nhắc email", async () => {
+  it("hộp xác nhận nêu tên xưởng và một câu: gửi rồi không sửa được; không nhắc email", async () => {
     const user = userEvent.setup();
     setup(productionOrder());
     await user.click(await screen.findByRole("button", { name: A.send }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading")).toHaveTextContent("Xưởng In Minh Phát");
-    for (const step of D.sendSteps) expect(within(dialog).getByText(step)).toBeInTheDocument();
+    expect(within(dialog).getByText(D.sendDescription)).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent(/mail|thư/i);
   });
 
@@ -174,7 +173,7 @@ describe("Gửi Đơn sản xuất — câu có bước tiếp (S11-2)", () => {
   });
 });
 
-describe("Ghi nhận nhận đơn — ngày nhanh (S11-3)", () => {
+describe("Ghi nhận xưởng nhận — ngày nhanh (S11-3)", () => {
   it("chưa có ngày: dòng nói vì sao chưa Xác nhận được; bấm 'Sau 7 ngày' → có ngày, nút Xác nhận mở", async () => {
     const user = userEvent.setup();
     setup(

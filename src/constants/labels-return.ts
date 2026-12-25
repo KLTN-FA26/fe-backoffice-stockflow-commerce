@@ -111,7 +111,7 @@ export const RETURN_LABELS = {
   tabs: { all: "Tất cả", open: "Đang xử lý", vatAdjustment: "Cần hoá đơn điều chỉnh" },
   vatAdjustmentHint:
     "Trả hàng đã hoàn tiền trên đơn có hoá đơn đã phát hành: Kế toán phát hành hoá đơn điều chỉnh giảm (nháp do hệ thống lập).",
-  searchPlaceholder: "Tìm số RMA hoặc mã đơn",
+  searchPlaceholder: "Tìm theo số RMA hoặc mã đơn",
   /** Lọc trên header cột (data-table-mode-a §4.1) — BE không có tham số lý do / nguồn: chỉ xét trang đang xem. */
   headerFilter: {
     reasonSearch: "Tìm lý do…",
@@ -120,19 +120,16 @@ export const RETURN_LABELS = {
     optionSearch: "Tìm…",
     empty: "Không có lựa chọn",
   },
-  /** Cột "Phạm vi" trong bảng "Bộ lọc" (backoffice-erp-ui A4) — thay công tắc "Khách của tôi" trên thanh. */
-  scopeTitle: "Phạm vi",
   rowActions: {
     menu: (rma: string) => `Thao tác ${rma}`,
     viewDetail: "Xem chi tiết",
-    viewOrder: "Xem đơn hàng",
+    viewOrder: "Mở đơn",
   },
   statusAll: "Mọi trạng thái",
   statusFilter: "Trạng thái",
   clearFilters: "Bỏ bộ lọc",
   emptyTitle: "Chưa có yêu cầu trả hàng",
-  emptyDescription:
-    "Khi khách gửi yêu cầu trả hàng trên cổng (hoặc Sale mở thay khách), yêu cầu sẽ hiện ở đây.",
+  emptyDescription: "Sẽ có khi khách xin trả hàng.",
   noReadDescription:
     "Bạn được mở trang nhưng chưa có quyền xem yêu cầu trả hàng. Liên hệ quản trị để được cấp.",
   forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem yêu cầu trả hàng.",
@@ -157,6 +154,8 @@ export const RETURN_LABELS = {
   },
   detail: {
     general: "Thông tin chung",
+    lifecycle: "Vòng đời yêu cầu",
+    openReceipt: "Mở phiếu",
     order: "Đơn hàng",
     customer: "Khách hàng",
     reason: "Lý do",
@@ -193,7 +192,6 @@ export const RETURN_LABELS = {
     // WF-05 Q-11: biên nhận giữ hộ — hàng về mà phiếu nhập không nhận, ghi trên yêu cầu (không nhập tồn, không hoàn)
     custody: {
       title: "Hàng giữ hộ khách",
-      hint: "Hàng về mà phiếu nhập hàng hoàn không nhận (SKU không được duyệt, vượt số duyệt, kiện về sau khi đã chốt tiền) vẫn là của khách: không nhập tồn, không hoàn tiền, không điều chỉnh hoá đơn. Ghi SKU hoặc LPN, số lượng, ảnh và lựa chọn của khách (gửi trả, mở yêu cầu bổ sung, hoặc huỷ hộ có biên bản).",
       none: "Chưa ghi hàng giữ hộ nào.",
       sku: "SKU",
       lpn: "LPN",
@@ -201,6 +199,8 @@ export const RETURN_LABELS = {
       note: "Ghi chú (lựa chọn của khách)",
       photo: "Ảnh hàng giữ hộ",
       photoRequired: "Chụp hoặc chọn ảnh hàng giữ hộ (JPEG, PNG hoặc WebP, tối đa 15 MB).",
+      open: "Ghi hàng giữ hộ",
+      close: "Đóng",
       add: "Ghi biên nhận",
       uploading: "Đang tải ảnh…",
       full: (max: number) => `Đã đủ ${max} biên nhận giữ hộ.`,
@@ -216,7 +216,7 @@ export const RETURN_LABELS = {
       end: "Đã rời kho",
       choiceTitle: "Lựa chọn của khách cho hàng giữ hộ",
       choiceHint:
-        "Hàng trên biên nhận này là của khách, không nhập kho. Ghi đúng điều khách chọn; Quản lý kho làm theo rồi ghi hàng đã rời kho.",
+        "Hàng này của khách, không nhập kho. Ghi đúng điều khách chọn, Quản lý kho sẽ làm theo.",
       choice: "Khách chọn",
       choiceNote: "Biên bản / ghi chú",
       choiceNoteRequired: "Huỷ hộ phải nêu biên bản khách đồng ý.",
@@ -228,12 +228,12 @@ export const RETURN_LABELS = {
         "Khách chưa có yêu cầu trả hàng nào khác còn nhận hàng — mở yêu cầu bổ sung trước.",
       endTitle: "Ghi hàng giữ hộ đã rời kho",
       endDescription: (what: string, choice: string) =>
-        `${what}: ${choice}. Không có bút toán kho — hàng giữ hộ chưa bao giờ nhập kho. Ghi số biên bản giao trả / biên bản huỷ / phiếu nhập của yêu cầu bổ sung. Ghi xong không sửa được.`,
+        `${what}: ${choice}. Nhập số biên bản hoặc phiếu nhập, ghi xong không sửa được.`,
       endNote: "Biên bản",
     },
     // Audit r3 RAD-3 (TH-6): danh sách hàng giữ hộ trên biên nhận, cạnh thùng giữ hộ sau hoàn tiền
     custodyNotes: {
-      title: "Hàng giữ hộ trên biên nhận (khác SKU, vượt số duyệt, về sau khi chốt tiền)",
+      title: "Hàng giữ hộ trên biên nhận",
       none: "Không có hàng giữ hộ nào đang chờ.",
       error: "Không tải được danh sách hàng giữ hộ.",
       what: "Hàng",
@@ -280,7 +280,7 @@ export const RETURN_LABELS = {
     custodyChoice: {
       title: "Hàng của khách giữ hộ",
       // Audit r3 RAD-1: tính theo từng SKU — thùng mà khoản hoàn không lấy lại (SKU không hoàn, thùng nguyên vượt số hoàn)
-      hint: "Thùng nguyên mà khoản hoàn tiền không lấy lại (SKU không được hoàn, hoặc thùng nguyên vượt số đơn vị được hoàn) vẫn là của khách: không nhập kho, giữ ở khu cách ly. Sale hỏi khách rồi ghi một trong hai lựa chọn; Quản lý kho thực hiện đúng lựa chọn đó.",
+      hint: "Các thùng không được hoàn tiền vẫn là của khách, đang giữ ở khu cách ly. Sale ghi điều khách chọn, kho làm theo.",
       choice: "Khách chọn",
       none: "Chưa ghi lựa chọn của khách — kho giữ nguyên hàng chờ.",
       note: "Biên bản / ghi chú",
@@ -291,11 +291,12 @@ export const RETURN_LABELS = {
       submit: "Ghi lựa chọn",
       cartons: "Thùng giữ hộ",
       noCartons: "Không có thùng nào đang giữ hộ cho yêu cầu này.",
+      noCartonsInWarehouse: "Không có thùng nào đang giữ hộ.",
       cartonsError: "Không tải được danh sách thùng giữ hộ.",
       end: "Đã thực hiện",
       endTitle: "Ghi đã thực hiện lựa chọn của khách",
       endDescription: (lpn: string, choice: string) =>
-        `Thùng ${lpn}: ${choice}. Không có bút toán kho — thùng đã ngoài sổ. Ghi số biên bản giao trả / biên bản huỷ.`,
+        `Thùng ${lpn}: ${choice}. Nhập số biên bản, ghi xong không sửa được.`,
       endNote: "Biên bản",
       waitChoice: "Chờ Sale ghi lựa chọn của khách",
       ended: (when: string) => `Xong lúc ${when}`,
@@ -320,7 +321,7 @@ export const RETURN_LABELS = {
   approveDialog: {
     title: "Duyệt yêu cầu trả hàng",
     description:
-      "Khách gửi hàng đã duyệt về kho xuất của đơn trong 14 ngày, ghi số RMA trên kiện. Để 0 nếu không duyệt dòng đó.",
+      "Khách gửi hàng đã duyệt về kho xuất của đơn trong 14 ngày, ghi số RMA trên thùng. Để 0 nếu không duyệt dòng đó.",
     quantity: "SL duyệt",
     note: "Ghi chú (nội bộ)",
     submit: "Duyệt",
@@ -341,7 +342,7 @@ export const RETURN_LABELS = {
   proposeDialog: {
     title: "Đề xuất hoàn tiền",
     description:
-      "Hoàn theo đơn giá của dòng đơn (gồm VAT), tối đa số đã duyệt và đã về. Để 0 mọi dòng nếu không hoàn theo chính sách — khi đó chọn lý do (khách đọc được). Một người khác (Kế toán) duyệt đề xuất.",
+      "Hoàn theo đơn giá trên đơn, gồm VAT; dòng không hoàn để 0. Kế toán duyệt rồi mới hoàn tiền.",
     quantity: "SL hoàn",
     max: (n: number) => `tối đa ${n}`,
     note: "Ghi chú (nội bộ)",
@@ -349,10 +350,8 @@ export const RETURN_LABELS = {
     // WF-05 Q-4: hoàn 0 đồng — lý do cố định bắt buộc; giữ lại một phần — lý do tuỳ chọn. "Khác" phải ghi rõ cho khách
     refusalReason: "Lý do không hoàn",
     refusalReasonPlaceholder: "Chọn lý do",
-    refusalHint:
-      "Đề xuất không hoàn tiền: Kế toán duyệt như đề xuất hoàn tiền. Không lập hoá đơn điều chỉnh; hàng đã về vẫn là của khách.",
-    withholdHint:
-      "Hoàn ít hơn số đã duyệt và đã về: có thể nêu lý do không hoàn phần còn lại (khách đọc được).",
+    refusalHint: "Không hoàn tiền và không điều chỉnh hoá đơn. Hàng đã về vẫn là của khách.",
+    withholdHint: "Hoàn ít hơn số đã về. Nêu lý do thì khách đọc được.",
     refusalNote: "Ghi chú gửi khách (không bắt buộc)",
     refusalNoteRequired: "Ghi chú gửi khách",
     estimate: "Ước tính trước thuế:",
@@ -361,24 +360,24 @@ export const RETURN_LABELS = {
   approveSettlementDialog: {
     title: "Duyệt hoàn tiền",
     description:
-      "Giá trị hoàn được cấn trừ vào các đợt còn nợ của đơn; phần khách đã trả sẽ chờ Kế toán ghi nhận chuyển khoản ở màn Hoàn tiền.",
+      "Giá trị hoàn trừ vào các đợt còn nợ của đơn. Phần khách đã trả chờ Kế toán chuyển khoản ở trang Hoàn tiền.",
     submit: "Duyệt hoàn tiền",
     // WF-05 Q-4: cùng nút, đề xuất 0 đồng — duyệt là kết thúc yêu cầu không hoàn tiền
     refusalTitle: "Duyệt kết quả: không hoàn tiền",
     refusalDescription: (reason: string) =>
-      `Sale đề xuất không hoàn tiền, lý do “${reason}”. Duyệt thì yêu cầu kết thúc: không hoàn tiền, không lập hoá đơn điều chỉnh; khách đọc được lý do.`,
+      `Lý do Sale ghi: “${reason}”, khách đọc được. Duyệt thì yêu cầu kết thúc, không hoàn tiền, không điều chỉnh hoá đơn.`,
   },
   goodsCompleteDialog: {
     title: "Xác nhận đã nhận đủ hàng",
     description:
-      "Khách không gửi thêm hàng của yêu cầu này. Yêu cầu chuyển sang Hàng đã về và chốt theo số đã về; phần thiếu so với số đã duyệt được ghi chênh lệch. Sau đó đề xuất hoàn tiền (hoặc kết thúc không hoàn tiền) theo số đã về.",
+      "Yêu cầu chốt theo số đã về, không quay lại chờ hàng được. Phần thiếu ghi là chênh lệch, hoàn tiền tính theo số đã về.",
     note: "Ghi chú (không bắt buộc)",
     submit: "Đã nhận đủ hàng",
   },
   closeWithoutRefundDialog: {
     title: "Kết thúc không hoàn tiền",
     description:
-      "Không có đơn vị nào vừa được duyệt vừa về kho dùng được (thùng đếm rỗng, hoặc chỉ về hàng không thuộc yêu cầu). Yêu cầu chuyển sang Đã xử lý xong: không hoàn tiền, không lập hoá đơn điều chỉnh. Hàng đã về do kho ghi giảm.",
+      "Yêu cầu kết thúc, không hoàn tiền, không điều chỉnh hoá đơn và không mở lại được. Hàng đã về do kho ghi giảm.",
     note: "Ghi chú (không bắt buộc)",
     submit: "Kết thúc",
   },
@@ -391,7 +390,7 @@ export const RETURN_LABELS = {
   openDialog: {
     title: "Mở yêu cầu trả hàng thay khách",
     description: (days: number) =>
-      `Trong ${days} ngày sau khi lô hàng được giao. Ngoài hạn phải ghi lý do nhận và cần một người khác duyệt. Hàng in theo thiết kế chỉ nhận lỗi có tên.`,
+      `Quá ${days} ngày sau khi giao thì phải ghi lý do. Yêu cầu cần người khác duyệt, hàng in chỉ nhận trả vì lỗi cụ thể.`,
     reason: "Lý do",
     descriptionField: "Mô tả vấn đề",
     descriptionRequired: "Mô tả vấn đề khi chọn lý do Khác",
@@ -450,12 +449,11 @@ export const RETURN_RECEIPT_LABELS = {
     menu: (number: string) => `Thao tác — ${number}`,
     detail: "Xem chi tiết",
     rma: "Xem yêu cầu trả hàng",
-    order: "Xem đơn hàng",
+    order: "Mở đơn",
   },
   tabs: { draft: "Đang nhận", all: "Tất cả" },
   emptyTitle: "Chưa có phiếu nhập hàng hoàn",
-  emptyDescription:
-    "Lập phiếu khi hàng của một yêu cầu trả hàng đã duyệt, hoặc một lô giao bên vận chuyển hoàn về, tới kho.",
+  emptyDescription: "Lập khi hàng hoàn về tới kho.",
   noReadDescription:
     "Bạn được mở trang nhưng chưa có quyền xem phiếu nhận. Liên hệ quản trị để được cấp.",
   forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem phiếu nhận.",
@@ -471,18 +469,16 @@ export const RETURN_RECEIPT_LABELS = {
     status: "Trạng thái",
     actions: "Thao tác",
   },
-  viewOrder: "Xem đơn",
+  viewOrder: "Mở đơn",
   source: {
     rmaShort: "RMA",
-    rma: (rma: string) => `RMA ${rma}`,
     shipment: (code: string) => `Lô giao hoàn về ${code}`,
     /** BE chưa kèm `shipmentCode` — không hiện UUID của lô giao. */
     shipmentUnknown: "Lô giao hoàn về",
   },
   createDialog: {
     title: "Lập phiếu nhập hàng hoàn",
-    description:
-      "Hàng về nhận theo LPN vào khu cách ly (QUARANTINE) của kho xuất đơn. Quản lý kho gỡ cách ly hoặc ghi giảm sau.",
+    description: "Hàng về vào khu cách ly của kho xuất đơn, quản lý kho xử lý sau.",
     sourceType: "Nguồn hàng về",
     sourceRma: "Yêu cầu trả hàng đã duyệt",
     sourceShipment: "Lô giao bên vận chuyển hoàn về (RTO)",
@@ -502,7 +498,7 @@ export const RETURN_RECEIPT_LABELS = {
     rmaWarehousePending: "Chọn yêu cầu trả hàng để biết kho đã xuất đơn",
     rmaWarehouseUnnamed: "Kho đã xuất đơn",
     area: "Khu cách ly",
-    areaPlaceholder: "Chọn khu QUARANTINE",
+    areaPlaceholder: "Chọn khu cách ly",
     noArea: "Kho chưa có khu cách ly dùng được.",
     note: "Ghi chú",
     submit: "Lập phiếu",
@@ -568,7 +564,7 @@ export const RETURN_RECEIPT_LABELS = {
     confirm: "Xác nhận nhập",
     confirmTitle: "Xác nhận phiếu nhập hàng hoàn",
     confirmDescription:
-      'Thùng nguyên vào lại tồn ở khu cách ly (không bán được); thùng đã mở và hàng lẻ không nhập tồn, ghi kết quả "huỷ" theo số đếm thật. Yêu cầu trả hàng chuyển sang "Hàng đã về" khi đã về đủ số đã duyệt; nếu mới về một phần, yêu cầu vẫn "Chờ hàng về" và Sale có thể bấm "Đã nhận đủ hàng".',
+      "Thùng đã mở và hàng lẻ ghi là huỷ, xác nhận rồi không sửa được. Hàng về chưa đủ thì yêu cầu trả hàng vẫn chờ tiếp.",
     // WF-05 Q-18: phiếu có thùng mở / hàng lẻ — Quản lý kho xác nhận, khác người đếm
     managerRequired:
       "Phiếu có thùng đã mở hoặc hàng lẻ: chỉ Quản lý kho xác nhận được (cần quyền duyệt phiếu nhập hàng hoàn).",

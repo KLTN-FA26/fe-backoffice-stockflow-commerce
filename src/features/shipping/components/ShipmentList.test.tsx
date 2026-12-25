@@ -93,7 +93,7 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     ["điều phối đơn", ACTORS.orderCoordinator],
     ["chỉ xem", ACTORS.viewOnly],
   ])(
-    "%s (có quyền đọc) thấy cùng một bảng chỉ đọc; bấm nút xem dòng → sang chi tiết lô",
+    "%s (có quyền đọc) thấy cùng một bảng chỉ đọc; bấm dòng → sang chi tiết lô",
     async (_n, actor) => {
       const user = userEvent.setup();
       renderList(actor);
@@ -101,9 +101,14 @@ describe("ShipmentList — lô giao chờ xuất", () => {
         "href",
         "/admin/shipments/s1",
       );
-      // Nút "⋯" cuối dòng mở menu, mục "Xem chi tiết" sang chi tiết lô
-      await user.click(screen.getByRole("button", { name: `${L.shipments.title} SO-1-S1` }));
-      await user.click(await screen.findByRole("button", { name: "Xem chi tiết" }));
+      // Cả dòng bấm được, không có menu "⋯" chỉ để xem
+      expect(screen.queryByRole("columnheader", { name: "Thao tác" })).not.toBeInTheDocument();
+      const [, row] = within(screen.getByRole("table")).getAllByRole("row");
+      await user.click(
+        within(row as HTMLElement)
+          .getAllByRole("cell")
+          .at(-1) as HTMLElement,
+      );
       expect(push).toHaveBeenCalledWith("/admin/shipments/s1");
     },
   );
@@ -151,21 +156,18 @@ describe("ShipmentList — lô giao chờ xuất", () => {
     renderList(ACTORS.warehouseStaff);
     await screen.findByText("SO-1-S1");
     const table = screen.getByRole("table");
-    expect(within(table).getByRole("columnheader", { name: "Số kiện" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Số thùng" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     const options = await screen.findAllByRole("option");
     const code = options.find((o) => o.textContent === "Mã lô giao");
     expect(code).toHaveAttribute("aria-disabled", "true");
-    // "Thao tác" không nằm trong danh sách ẩn hiện cột
-    expect(options.some((o) => o.textContent === "Thao tác")).toBe(false);
-    await user.click(options.find((o) => o.textContent === "Số kiện") as HTMLElement);
+    await user.click(options.find((o) => o.textContent === "Số thùng") as HTMLElement);
     await waitFor(() =>
       expect(
-        within(table).queryByRole("columnheader", { name: "Số kiện" }),
+        within(table).queryByRole("columnheader", { name: "Số thùng" }),
       ).not.toBeInTheDocument(),
     );
     expect(within(table).getByRole("columnheader", { name: "Mã lô giao" })).toBeInTheDocument();
-    expect(within(table).getByRole("columnheader", { name: "Thao tác" })).toBeInTheDocument();
   });
 
   it("mục 24: số đơn và mã chuyến là liên kết xanh như danh sách chuyến xe (cùng kiểu mã chính)", async () => {

@@ -116,7 +116,7 @@ export const EINVOICE_LABELS = {
     byDate: (date: string) => `Lô giao ngày ${date}`,
     truncated: (shown: number, total: number) => `Có thể thiếu lô (${shown}/${total})`,
     orderLabel: "Đơn hàng",
-    orderPlaceholder: "Tìm số đơn, tên người liên hệ, SĐT…",
+    orderPlaceholder: "Tìm theo số đơn, tên người liên hệ, SĐT…",
     orderChosen: (orderNumber: string) => `Đơn ${orderNumber}`,
     changeOrder: "Đổi đơn",
   },
@@ -129,8 +129,13 @@ export const EINVOICE_LABELS = {
     lateOnly: "Hoá đơn lập trễ",
     statusAll: "Mọi trạng thái",
     typeAll: "Mọi loại",
-    issuedFrom: "Ngày lập từ",
-    issuedTo: "đến",
+    issued: "Ngày lập",
+    issuedFrom: "Từ ngày",
+    issuedTo: "Đến ngày",
+    warnings: "Cần chú ý",
+    typeSearch: "Tìm loại…",
+    noOption: "Không có mục phù hợp.",
+    yes: "Có",
     orderChip: "Đơn hàng",
     /** Chip lọc theo đơn khi chưa có dòng nào mang số đơn — không hiện UUID. */
     orderChipUnknown: "Đơn đã chọn",
@@ -139,7 +144,7 @@ export const EINVOICE_LABELS = {
      * HOP-DONG-API-1 §C-I I-1 `responsibleToMe`: khách người xem đang phụ trách hoặc đang lo thay hôm nay (QUYET-DINH B4).
      * Mặc định bật với hồ sơ công việc "Kinh doanh".
      */
-    responsibleToMe: "Khách tôi phụ trách",
+    responsibleToMe: "Khách của tôi",
     /** Chip lọc theo cảnh báo (`?warning=`, liên kết từ "Việc của bạn"). */
     warningChip: "Cảnh báo",
     /** Chip "Gửi trước" — hoá đơn đang gửi quá 30 phút (link từ Tổng quan tài chính). */
@@ -153,9 +158,10 @@ export const EINVOICE_LABELS = {
       SIGNATURE_INVALID: "Chữ ký số không hợp lệ",
     } as Readonly<Record<string, string>>,
     clearFilters: "Bỏ bộ lọc",
-    drawUp: "Lập nháp",
+    createAria: "Tạo mới hoá đơn",
+    createTitle: "Lập hoá đơn nháp",
     emptyTitle: "Chưa có hoá đơn điện tử",
-    emptyDescription: "Có khi lô giao giao xong",
+    emptyDescription: "Sẽ có khi lô hàng giao xong",
     noReadDescription: "Bạn chưa có quyền xem hoá đơn.",
   },
   columns: {
@@ -184,6 +190,13 @@ export const EINVOICE_LABELS = {
   detail: {
     general: "Thông tin chung",
     contract: "Hợp đồng",
+    basis: "Căn cứ",
+    issuedAt: "Phát hành lúc",
+    deliveredOn: "Ngày giao",
+    reversedAt: "Đã giảm toàn bộ lúc",
+    taxAuthorityCode: "Mã cơ quan thuế",
+    lookupCode: "Mã tra cứu",
+    agreement: "Văn bản thoả thuận",
     remainderFees: "Phần phí còn lại",
     /** WF-05 HĐ-3: lần giao của hoá đơn bị sửa thành thất bại (`deliveryFailedAt`). */
     deliveryFailedAt: "Giao thất bại lúc",

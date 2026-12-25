@@ -16,6 +16,7 @@ import {
   EmptyCell,
   numberCell,
   refCell,
+  StackText,
   statusCell,
   textCell,
 } from "@/components/shared/column-helpers";
@@ -29,22 +30,6 @@ import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { StockAdjustment, StockMovement } from "../types";
 
 const L = INVENTORY_LABELS;
-
-/** Mã (lô, vị trí) tô xanh như mã chứng từ — `refCell` xám khó dò trên sổ kho dày dòng. */
-function codeRefCell<T>(
-  key: string,
-  header: string,
-  getValue: (row: T) => string | null | undefined,
-): ColumnDef<T> {
-  return {
-    key,
-    header,
-    cell: (row) => {
-      const value = getValue(row);
-      return value ? <span className={CELL.code}>{value}</span> : <EmptyCell />;
-    },
-  };
-}
 
 /** Phiếu chờ duyệt = row "cần chú ý" (data-table-mode-a) — gắn `data-flagged`, không tô viền. */
 export const isPendingAdjustment = (row: StockAdjustment) =>
@@ -76,7 +61,12 @@ export function buildAdjustmentColumns(handlers?: {
         </Link>
       ),
     },
-    refCell<StockAdjustment>("sku", L.sku, (row) => row.sku),
+    statusCell<StockAdjustment>("status", L.status, (row) => row.status, "stock"),
+    {
+      key: "sku",
+      header: L.sku,
+      cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
+    },
     refCell<StockAdjustment>("location", L.location, (row) => row.locationCode),
     dateCell<StockAdjustment>("requestedAt", L.requestedAt, (row) => row.requestedAt, {
       withTime: true,
@@ -88,7 +78,6 @@ export function buildAdjustmentColumns(handlers?: {
       cell: (row) => <span className={CELL.number}>{formatAdjustmentDelta(row)}</span>,
     },
     textCell<StockAdjustment>("reason", L.reason, (row) => adjustmentReasonLabel(row.reason)),
-    statusCell<StockAdjustment>("status", L.status, (row) => row.status, "stock"),
     // "Thao tác" — MỘT nút "⋯" (backoffice-erp-ui A6); không nằm trong "Ẩn hiện cột"
     rowActionsColumn<StockAdjustment>((row) => ({
       label: `Thao tác — ${row.number}`,
@@ -102,7 +91,10 @@ export function buildAdjustmentColumns(handlers?: {
   ];
 }
 
-/** Cột sổ biến động tồn — chỉ đọc, không có trang chi tiết nên không có cột hành động. */
+/**
+ * Cột sổ biến động tồn — chỉ đọc, không có trang chi tiết nên không có cột hành động. Lô nằm dưới mã thùng, nơi đi và nơi
+ * đến chung một cột: bảng vừa màn 1440 không phải kéo ngang.
+ */
 export function buildMovementColumns(): ColumnDef<StockMovement>[] {
   return [
     dateCell<StockMovement>("occurredAt", L.occurredAt, (row) => row.occurredAt, {
@@ -114,13 +106,49 @@ export function buildMovementColumns(): ColumnDef<StockMovement>[] {
     {
       key: "sku",
       header: L.sku,
-      cell: (row) => <span className={CELL.code}>{row.sku}</span>,
+      cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
     },
+    { key: "lpn", header: L.lpnLot, cell: (row) => <MovementCarton row={row} /> },
+    { key: "location", header: L.location, cell: (row) => <MovementPlace row={row} /> },
+    { key: "status", header: L.status, cell: (row) => <MovementStatus row={row} /> },
+    numberCell<StockMovement>("quantity", L.quantity, (row) => row.quantity),
+    textCell<StockMovement>("reference", L.reference, (row) =>
+      enumLabel(L.movementReferenceLabel, row.referenceType),
+    ),
+    textCell<StockMovement>("reason", L.reason, (row) => row.reason ?? ""),
     {
-      key: "lpn",
-      header: L.stockItemsLpns,
-      cell: (row) =>
-        row.lpn ? (
+      key: "actor",
+      header: L.actor,
+      className: "min-w-28 whitespace-normal",
+      cell: (row) => <MovementActor row={row} />,
+    },
+  ];
+}
+
+/** Mặc định ẩn hai cột ít đọc: chứng từ nguồn đã rõ từ loại biến động, lý do chỉ có ở dòng điều chỉnh. */
+const HIDDEN_BY_DEFAULT: readonly string[] = ["reference", "reason"];
+
+/** Khoá cột và cột hiện mặc định của một bảng sổ kho — dùng với `useColumnVisibility`. */
+export function movementColumnConfig(columns: readonly ColumnDef<StockMovement>[]) {
+  const keys = columns.map((column) => column.key);
+  return {
+    keys,
+    options: {
+      defaults: keys.filter((key) => !HIDDEN_BY_DEFAULT.includes(key)),
+      // Thời điểm + SKU định danh dòng sổ (không có trang chi tiết) — luôn hiện
+      locked: ["occurredAt", "sku"],
+      // Ghép từ hai cột "Từ" / "Đến": bản lưu trên máy từ trước chưa biết cột này
+      added: ["location"],
+    },
+  };
+}
+
+/** Mã thùng mở trang thùng; lô ở dòng dưới. */
+function MovementCarton({ row }: { row: StockMovement }) {
+  return (
+    <StackText
+      main={
+        row.lpn && (
           <Link
             href={INVENTORY_ROUTES.carton(row.lpn)}
             className={`${CELL.code} hover:underline`}
@@ -128,21 +156,27 @@ export function buildMovementColumns(): ColumnDef<StockMovement>[] {
           >
             {row.lpn}
           </Link>
-        ) : (
-          <EmptyCell />
-        ),
-    },
-    codeRefCell<StockMovement>("lot", L.lot, (row) => row.lotNumber),
-    codeRefCell<StockMovement>("fromLocation", L.fromLocation, (row) => row.fromLocation),
-    codeRefCell<StockMovement>("toLocation", L.toLocation, (row) => row.toLocation),
-    { key: "status", header: L.status, cell: (row) => <MovementStatus row={row} /> },
-    numberCell<StockMovement>("quantity", L.quantity, (row) => row.quantity),
-    textCell<StockMovement>("reference", L.reference, (row) =>
-      enumLabel(L.movementReferenceLabel, row.referenceType),
-    ),
-    textCell<StockMovement>("reason", L.reason, (row) => row.reason ?? ""),
-    { key: "actor", header: L.actor, cell: (row) => <MovementActor row={row} /> },
-  ];
+        )
+      }
+      sub={row.lotNumber && <span className="font-mono">{row.lotNumber}</span>}
+    />
+  );
+}
+
+/** Nơi đi, dưới là "→ nơi đến"; dòng chỉ có một phía (nhập, lấy hàng) hoặc hai phía trùng nhau thì một dòng. */
+function MovementPlace({ row }: { row: StockMovement }) {
+  const { fromLocation: from, toLocation: to } = row;
+  if (!from && !to) return <EmptyCell />;
+  return (
+    <span className={`${CELL.sku} flex flex-col gap-0.5 whitespace-nowrap`}>
+      {from && <span>{from}</span>}
+      {to && to !== from && (
+        <span>
+          <span className="text-ink-tertiary">{L.statusTransition}</span> {to}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -175,15 +209,17 @@ function StockStatusDot({ status }: { status: string }) {
   );
 }
 
-/** Trạng thái tồn của dòng sổ: đổi trạng thái (vd quét hết hạn) → `Khả dụng → Hết hạn`, không thì phía đã biết. */
+/** Trạng thái tồn của dòng sổ: đổi trạng thái (vd quét hết hạn) → "Khả dụng", dưới là "→ Hết hạn"; không thì phía đã biết. */
 function MovementStatus({ row }: { row: StockMovement }) {
   const { status, toStatus } = row;
   if (status && toStatus && status !== toStatus)
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className="flex flex-col gap-0.5 whitespace-nowrap">
         <StockStatusDot status={status} />
-        <span className="text-ink-tertiary">{L.statusTransition}</span>
-        <StockStatusDot status={toStatus} />
+        <span className="inline-flex items-center gap-1.5">
+          <span className="text-ink-tertiary">{L.statusTransition}</span>
+          <StockStatusDot status={toStatus} />
+        </span>
       </span>
     );
   const one = status || toStatus;

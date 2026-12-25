@@ -1,6 +1,7 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 const L = UI_LABELS.loadPlan.createForm;
 
@@ -31,7 +32,7 @@ export function FillLinesPicker({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-ink-primary text-sm font-medium">{L.fillTitle}</legend>
+      <legend className={FIELD_LABEL_CLASS}>{L.fillTitle}</legend>
       <p className="text-ink-tertiary text-xs">{L.fillHint}</p>
       {options.length === 0 ? (
         <p className="text-ink-tertiary text-xs">{emptyText}</p>

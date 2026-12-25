@@ -4,15 +4,15 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CELL as LOOK } from "@/components/shared/column-helpers";
 
 import type { ReactNode } from "react";
 
-const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
-const HEAD = "text-ink-secondary h-9 px-3 text-xs font-semibold";
+const HEAD = "text-ink-primary h-9 px-3 text-xs font-semibold";
 const CELL = "px-3 py-2 align-middle";
 // Màn cảm ứng (kho): nút chọn cao 44px — ngón tay không chạm nhầm dòng bên cạnh
 const CHOOSE_BASE =
-  "h-7 min-w-16 rounded-[var(--r-sm)] px-2.5 text-xs pointer-coarse:h-11 pointer-coarse:min-w-20";
+  "h-7 min-w-16 rounded-(--action-radius) px-2.5 text-xs pointer-coarse:h-11 pointer-coarse:min-w-20";
 // Hai bộ class tách hẳn: `cn` chỉ nối chuỗi, không gộp class trùng thuộc tính (viền / nền)
 const CHOOSE_CLASS = `border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-muted hover:text-ink-primary ${CHOOSE_BASE}`;
 const CHOSEN_CLASS = `border-brand bg-bg-muted text-ink-primary hover:bg-bg-muted ${CHOOSE_BASE}`;
@@ -65,7 +65,10 @@ export function SlottingSuggestionList({
   const hasActions = Boolean(onChoose || rowAction);
   const amount = (value: string | null, label: string) => (
     <span
-      className={cn("block", value === null ? "text-ink-tertiary text-xs" : "text-ink-primary")}
+      className={cn(
+        "block",
+        value === null ? "text-ink-tertiary font-sans text-xs" : "text-ink-primary",
+      )}
       title={label}
     >
       {value ?? labels.unlimited}
@@ -97,18 +100,12 @@ export function SlottingSuggestionList({
                   data-state={isSelected ? "selected" : undefined}
                   className="border-(--table-line) transition-colors"
                 >
-                  <TableCell className={cn(CELL, "text-ink-tertiary text-[0.8125rem]", MONO)}>
-                    {index + 1}
-                  </TableCell>
+                  <TableCell className={cn(CELL, LOOK.ref)}>{index + 1}</TableCell>
                   <TableCell className={CELL}>
-                    <span
-                      className={cn("text-ink-primary block text-[0.8125rem] font-medium", MONO)}
-                    >
-                      {item.locationCode}
-                    </span>
+                    <span className={cn("block", LOOK.sku)}>{item.locationCode}</span>
                     <span className="text-ink-tertiary block text-xs">{item.reason}</span>
                   </TableCell>
-                  <TableCell className={cn(CELL, "text-right text-[0.8125rem]", MONO)}>
+                  <TableCell className={cn(CELL, "text-right", LOOK.number)}>
                     {amount(item.freeVolume, labels.freeVolume)}
                     {amount(item.freeWeight, labels.freeWeight)}
                   </TableCell>

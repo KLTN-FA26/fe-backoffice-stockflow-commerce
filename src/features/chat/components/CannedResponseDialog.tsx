@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckboxField } from "@/components/shared/CheckboxField";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FORM_INPUT_CLASS, FormField, fieldA11y } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -118,6 +119,7 @@ function CannedForm({
           {...fieldA11y("canned-body", errors.body?.message, true)}
           rows={5}
           maxLength={CANNED_BODY_MAX}
+          className={FORM_TEXTAREA_CLASS}
         />
       </FormField>
       <FormField

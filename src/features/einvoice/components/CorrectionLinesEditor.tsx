@@ -1,6 +1,7 @@
 "use client";
 
 import { MoneyInput } from "@/components/shared/MoneyInput";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
@@ -37,7 +38,7 @@ export function CorrectionLinesEditor({
     onChange(value.map((line, i) => (i === index ? { ...line, ...patch } : line)));
   return (
     <table className="w-full text-[0.8125rem]">
-      <thead className="text-ink-tertiary text-left">
+      <thead className="text-ink-primary text-left text-xs">
         <tr>
           <th className={CELL}>Chỉnh</th>
           <th className={CELL}>Dòng</th>
@@ -69,7 +70,7 @@ export function CorrectionLinesEditor({
                   disabled={!row.include}
                   value={row.quantity}
                   onChange={(event) => set(index, { quantity: event.target.value })}
-                  className="h-8 w-28"
+                  className={`${FORM_INPUT_CLASS} w-28 tabular-nums`}
                 />
               </td>
               {priced && (
@@ -79,7 +80,7 @@ export function CorrectionLinesEditor({
                     disabled={!row.include}
                     value={row.unitPrice}
                     onChange={(digits) => set(index, { unitPrice: digits })}
-                    className="h-8 w-32"
+                    className="w-32"
                   />
                 </td>
               )}
@@ -91,7 +92,7 @@ export function CorrectionLinesEditor({
                     disabled={!row.include}
                     value={row.taxRate}
                     onChange={(event) => set(index, { taxRate: event.target.value })}
-                    className="h-8 w-20"
+                    className={`${FORM_INPUT_CLASS} w-20 tabular-nums`}
                   />
                 </td>
               )}

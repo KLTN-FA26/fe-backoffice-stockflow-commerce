@@ -6,6 +6,7 @@ import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-req
 import { formatNumber } from "@/lib/format";
 
 import { Input } from "@/components/ui/input";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { belowMoq } from "../../input-schemas";
 import { evenSplit } from "../../selectors";
@@ -37,7 +38,7 @@ export function LineRow({
 }) {
   return (
     <tr className="align-top">
-      <td className={`${TD} ${NUM} text-[0.8125rem] leading-9`}>{line.sku}</td>
+      <td className={`${TD} ${CELL.sku} leading-9`}>{line.sku}</td>
       <td className={`${TD} text-ink-secondary text-[0.8125rem] leading-9`}>
         {line.productName ?? ""}
         {line.moq != null && (
@@ -47,7 +48,7 @@ export function LineRow({
           <span className="text-warning-ink block text-xs leading-4">{F.belowMoq}</span>
         )}
       </td>
-      <td className={`${TD} ${NUM} text-right text-[0.8125rem] leading-9`}>
+      <td className={`${TD} text-right ${CELL.number} leading-9`}>
         {formatNumber(line.unitsPerCarton)}
       </td>
       <td className={TD}>

@@ -103,7 +103,7 @@ export function AxisFieldset({
       {attribute && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
           {values.length === 0 && (
-            <span className="text-warning text-xs">
+            <span className="text-warning-ink text-xs">
               Thuộc tính này chưa có giá trị đang dùng — thêm giá trị ở màn Thuộc tính.
             </span>
           )}
@@ -114,7 +114,7 @@ export function AxisFieldset({
               <label
                 key={v.valueId}
                 className="text-ink-secondary flex items-center gap-1.5 text-xs"
-                title={used ? "Đang có biến thể dùng giá trị này" : undefined}
+                title={used ? "Đang có quy cách dùng giá trị này" : undefined}
               >
                 <Checkbox
                   checked={checked}

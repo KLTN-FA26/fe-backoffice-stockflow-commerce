@@ -17,6 +17,7 @@ import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { DocumentDownloadButton } from "@/components/backoffice/DocumentDownloadButton";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -215,12 +216,14 @@ export function EInvoiceActions({
           maxLength={EINVOICE_LIMITS.supportReferenceMax}
           value={supportReference}
           onChange={(event) => setSupportReference(event.target.value)}
+          className={FORM_INPUT_CLASS}
         />
       </FormField>
     ) : undefined;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // Tới chín nút: xuống dòng trong phần bên phải của đầu trang, không đẩy số hoá đơn
+    <div className="flex flex-wrap items-center gap-2 lg:max-w-3xl lg:justify-end">
       {button("revise", A.revise, () => setRevising(true))}
       {button(
         "refreshBuyer",

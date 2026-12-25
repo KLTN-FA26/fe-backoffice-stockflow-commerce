@@ -91,7 +91,7 @@ describe("VariantMediaGallery — gỡ ảnh tách khỏi xuất bản (BE Produ
 
 // BE `ProductMediaService.delete` / `describe` (đặt ảnh bìa) chỉ `requireChangeable`; chỉ `upload` chặn
 // biến thể OBSOLETE (`requireAcceptsImages`).
-describe("VariantMediaGallery — biến thể ngừng dùng: không tải ảnh mới, vẫn xoá / đặt ảnh bìa", () => {
+describe("VariantMediaGallery — quy cách ngừng dùng: không tải ảnh mới, vẫn xoá / đặt ảnh bìa", () => {
   it("canUpload false + canManage: có Xoá ảnh và Đặt làm ảnh bìa, không có ô tải lên", async () => {
     setup();
     renderApp(
@@ -202,9 +202,8 @@ describe("VariantMediaGallery — tên người tải lên / xuất bản (issue
           : undefined,
     });
     renderApp(gallery);
-    expect(
-      await screen.findByText("Tải lên: Nguyễn Thị Lan · Xuất bản: Trần Minh Quang"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Tải lên: Nguyễn Thị Lan")).toBeInTheDocument();
+    expect(screen.getByText("Xuất bản: Trần Minh Quang")).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/u-1111|u-2222/);
   });
 

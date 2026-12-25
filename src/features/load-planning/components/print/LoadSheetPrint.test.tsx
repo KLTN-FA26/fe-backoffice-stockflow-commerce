@@ -207,7 +207,7 @@ describe("LoadSheetPrint — booking, unplaced note, bad input", () => {
     await screen.findByRole("heading", { name: L.documentTitle, level: 2 });
     expect(await screen.findByText("51C-123.45")).toBeInTheDocument();
     expect(screen.queryByText(/Giao Hàng Nhanh|Hãng vận chuyển/)).not.toBeInTheDocument();
-    expect(screen.getByText("Nguyễn Văn Tài · 0901234567")).toBeInTheDocument();
+    expect(screen.getByText("Nguyễn Văn Tài · 0901 234 567")).toBeInTheDocument();
     expect(get.mock.calls.some(([url]) => url === `/fulfillment/loads/${LOAD_ID}`)).toBe(true);
   });
 

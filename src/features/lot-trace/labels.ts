@@ -45,7 +45,7 @@ export const LOT_TRACE_LABELS = {
     held: "Đang giữ",
     actions: "Thao tác",
   },
-  rowActions: (lot: string) => `Thao tác — lô ${lot}`,
+  openLot: (lot: string) => `Mở lô ${lot}`,
   viewDetail: "Xem chi tiết",
   origin: {
     productionOrder: (code: string) => `Đơn sản xuất ${code}`,

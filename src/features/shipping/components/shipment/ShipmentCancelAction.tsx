@@ -9,6 +9,7 @@ import { shippingErrorMessage } from "@/features/shipping/errors";
 import { shipmentCancelInputSchema } from "@/features/shipping/shipment-cancel-api";
 import { useCancelShipment } from "@/features/shipping/shipment-cancel-mutations";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -78,7 +79,7 @@ export function ShipmentCancelAction({ data }: { data: Shipment }) {
           onConfirm={submit}
         >
           <fieldset className="space-y-1.5" disabled={cancel.isPending}>
-            <legend className="text-[0.8125rem] font-medium">{C.damagedLabel}</legend>
+            <legend className={FIELD_LABEL_CLASS}>{C.damagedLabel}</legend>
             {/* Lô nhiều kiện: danh sách cuộn riêng, không kéo dài hộp thoại (UX audit S19-2) */}
             <ul className="max-h-48 space-y-1 overflow-y-auto pr-1">
               {data.packages.map((parcel) => (

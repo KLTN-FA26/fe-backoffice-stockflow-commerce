@@ -97,13 +97,13 @@ function VariantForm({
 
   return (
     <FormDialogBody
-      title={variant ? `Sửa biến thể ${variant.sku}` : "Thêm biến thể"}
+      title={variant ? `Sửa quy cách ${variant.sku}` : "Thêm quy cách"}
       description={
         variant
-          ? "Đổi tên, mã SKU hoặc tuỳ chọn. Mã SKU và tuỳ chọn chỉ đổi được khi biến thể còn Nháp."
-          : "Biến thể mới ở trạng thái Nháp."
+          ? "Đổi tên, mã SKU hoặc tuỳ chọn. Mã SKU và tuỳ chọn chỉ đổi được khi quy cách còn Nháp."
+          : "Quy cách mới ở trạng thái Nháp."
       }
-      submitLabel={variant ? "Lưu" : "Thêm biến thể"}
+      submitLabel={variant ? "Lưu" : "Thêm quy cách"}
       canSubmit={parsed.success && axesReady}
       isPending={add.isPending || update.isPending}
       error={error}
@@ -115,7 +115,7 @@ function VariantForm({
       )}
       {axesQuery.isError && (
         <p role="alert" className="text-danger text-xs">
-          Không tải được thuộc tính của sản phẩm nên chưa thể thêm hoặc sửa biến thể. Hãy đóng và
+          Không tải được thuộc tính của sản phẩm nên chưa thể thêm hoặc sửa quy cách. Hãy đóng và
           thử lại.
         </p>
       )}
@@ -149,7 +149,8 @@ function VariantForm({
         );
       })}
       <Field
-        label={hasAxes ? "Mã SKU" : "Mã SKU *"}
+        label="Mã SKU"
+        required={!hasAxes}
         id="variant-sku"
         hint={
           hasAxes
@@ -168,7 +169,8 @@ function VariantForm({
         />
       </Field>
       <Field
-        label={hasAxes ? "Tên biến thể" : "Tên biến thể *"}
+        label="Tên quy cách"
+        required={!hasAxes}
         id="variant-name"
         hint={
           hasAxes

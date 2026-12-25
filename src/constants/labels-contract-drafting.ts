@@ -78,7 +78,7 @@ export const CONTRACT_DRAFTING_LABELS = {
   /** Dải tóm tắt đầu form soạn: số liệu chính, chỉ đọc. */
   summary: {
     region: "Tóm tắt hợp đồng",
-    customer: "Khách",
+    customer: "Khách hàng",
     total: "Tổng đơn (có thuế)",
     batches: (count: number) => `${count} đợt giao`,
     deadline: "Hạn giao cuối",

@@ -22,8 +22,6 @@ export const CUSTOMER_RELATED_LABELS = {
     },
     defaultProject: "Mặc định",
     status: { ACTIVE: "Đang dùng", ARCHIVED: "Lưu trữ" } as Readonly<Record<string, string>>,
-    openRequests: "Xem yêu cầu báo giá",
-    actionsOf: (name: string) => `Thao tác — dự án ${name}`,
   },
   quoteRequests: {
     ...shared,
@@ -33,8 +31,6 @@ export const CUSTOMER_RELATED_LABELS = {
     emptyHint: "Yêu cầu báo giá theo dự án hiện ở đây.",
     openList: "Xem tất cả",
     loadError: "Không tải được yêu cầu báo giá của khách.",
-    view: "Xem chi tiết",
-    actionsOf: (name: string) => `Thao tác — yêu cầu ${name}`,
   },
   pricingRequests: {
     ...shared,

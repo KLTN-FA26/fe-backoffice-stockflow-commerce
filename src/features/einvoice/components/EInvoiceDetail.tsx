@@ -1,20 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-
 import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
-import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
-import { Button } from "@/components/ui/button";
 
 import { useEInvoice } from "../queries";
-import { invoiceReference } from "../selectors";
+import { invoiceReference, lateIssueBadge } from "../selectors";
 
 import { EINVOICE_COPY } from "./copy";
 import { CorrectionsCard } from "./CorrectionsCard";
@@ -22,6 +18,8 @@ import { EInvoiceActions } from "./EInvoiceActions";
 import { ErrorNoticesCard } from "./ErrorNoticesCard";
 import { EInvoiceInfoCard } from "./EInvoiceInfoCard";
 import { EInvoiceLinesCard } from "./EInvoiceLinesCard";
+import { EInvoiceNotices } from "./EInvoiceNotices";
+import { EInvoiceStatusDot, LateBadge } from "./primitives";
 import { ProviderCallsCard } from "./ProviderCallsCard";
 import { SignatureCard } from "./SignatureCard";
 
@@ -58,40 +56,45 @@ function EInvoiceDetailContent({
     );
   if (query.isPending) return <PageSkeleton variant="detail" />;
   const invoice = query.data;
+  const late = lateIssueBadge(invoice);
 
   return (
-    <div className="surface-soft surface-compact space-y-4">
-      <h1 className="sr-only">{`${EINVOICE_LABELS.list.pageTitle} ${invoiceReference(invoice)}`}</h1>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <Button asChild variant="outline" size="sm">
-          <Link href={EINVOICE_ROUTES.list}>
-            <ArrowLeft className="size-3.5" /> {EINVOICE_LABELS.list.pageTitle}
-          </Link>
-        </Button>
-        <EInvoiceActions invoice={invoice} extra={extra?.(invoice)} />
+    // Cùng kiểu đầu trang với báo giá (backoffice-erp-ui mục 10–11): số hoá đơn lớn, trạng thái ngay dưới, thao tác bên phải,
+    // các thông báo, khung hồ sơ, rồi các mục. Không nút quay lại — breadcrumb dẫn về danh sách.
+    <div className="surface-soft surface-compact">
+      <ObjectHeader
+        name={invoiceReference(invoice)}
+        status={<EInvoiceStatusDot status={invoice.status} />}
+        meta={late && <LateBadge label={late} />}
+        actions={<EInvoiceActions invoice={invoice} extra={extra?.(invoice)} />}
+      />
+      <div className="mb-5 space-y-3 empty:hidden">
+        {invoice.status === "SUBMITTING" && !invoice.warnings.includes("UNKNOWN_TO_PROVIDER") && (
+          <p role="status" className="text-ink-secondary text-[0.8125rem]">
+            Đang chờ nhà cung cấp trả kết quả — trang tự cập nhật.
+          </p>
+        )}
+        <EInvoiceNotices invoice={invoice} />
       </div>
-      {invoice.status === "SUBMITTING" && !invoice.warnings.includes("UNKNOWN_TO_PROVIDER") && (
-        <p role="status" className="text-ink-secondary text-[0.8125rem]">
-          Đang chờ nhà cung cấp trả kết quả — trang tự cập nhật.
-        </p>
-      )}
       <EInvoiceInfoCard invoice={invoice} />
-      <EInvoiceLinesCard invoice={invoice} />
-      {(invoice.status === "ISSUED" || invoice.status === "REPLACED") && (
-        <CorrectionsCard id={invoice.id} />
-      )}
-      {invoice.status === "ISSUED" && (
-        <ErrorNoticesCard
-          id={invoice.id}
-          provider={invoice.provider}
-          errorNoticeSupported={invoice.errorNoticeSupported}
-        />
-      )}
-      {invoice.hasFiles && (invoice.status === "ISSUED" || invoice.status === "REPLACED") && (
-        <SignatureCard id={invoice.id} />
-      )}
-      {sections?.(invoice)}
-      {canReadProviderCalls && <ProviderCallsCard id={invoice.id} />}
+      <div className="space-y-4">
+        <EInvoiceLinesCard invoice={invoice} />
+        {(invoice.status === "ISSUED" || invoice.status === "REPLACED") && (
+          <CorrectionsCard id={invoice.id} />
+        )}
+        {invoice.status === "ISSUED" && (
+          <ErrorNoticesCard
+            id={invoice.id}
+            provider={invoice.provider}
+            errorNoticeSupported={invoice.errorNoticeSupported}
+          />
+        )}
+        {invoice.hasFiles && (invoice.status === "ISSUED" || invoice.status === "REPLACED") && (
+          <SignatureCard id={invoice.id} />
+        )}
+        {sections?.(invoice)}
+        {canReadProviderCalls && <ProviderCallsCard id={invoice.id} />}
+      </div>
     </div>
   );
 }

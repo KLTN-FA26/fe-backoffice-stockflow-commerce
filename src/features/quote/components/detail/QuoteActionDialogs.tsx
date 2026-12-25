@@ -43,7 +43,7 @@ export function QuoteActionDialogs({
         open={dialog === "revise"}
         onOpenChange={(open) => !open && onClose()}
         title="Mở bản sửa?"
-        description="Báo giá trở về nháp (bản mới) để Sales điều chỉnh theo góp ý của khách, rồi gửi lại."
+        description="Báo giá trở về nháp (bản mới) để Sale điều chỉnh theo góp ý của khách, rồi gửi lại."
         confirmLabel="Mở bản sửa"
         variant="default"
         loading={revise.isPending}

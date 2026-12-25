@@ -38,30 +38,14 @@ export function DefaultPolicyPanel({ defaults: d, canEdit }: DefaultPolicyPanelP
       }
     >
       <FactGrid columns={4}>
-        <Fact label={L.min} mono>
-          {formatRatePercent(d.minMarkupPercent)}
-        </Fact>
-        <Fact label={L.target} mono>
-          {formatRatePercent(d.targetMarkupPercent)}
-        </Fact>
-        <Fact label={L.step} mono>
-          {formatMoney(d.suggestedPriceStep, "VND")}
-        </Fact>
-        <Fact label={L.digest} mono>
-          {digestTime(d.costDigestTime)}
-        </Fact>
-        <Fact label={L.validity} mono>
-          {d.costValidityDays}
-        </Fact>
-        <Fact label={L.notice} mono>
-          {d.costExpiryNoticeDays}
-        </Fact>
-        <Fact label={L.costDue} mono>
-          {d.costRequestDueHours}
-        </Fact>
-        <Fact label={L.reviewDue} mono>
-          {d.priceReviewDueHours}
-        </Fact>
+        <Fact label={L.min}>{formatRatePercent(d.minMarkupPercent)}</Fact>
+        <Fact label={L.target}>{formatRatePercent(d.targetMarkupPercent)}</Fact>
+        <Fact label={L.step}>{formatMoney(d.suggestedPriceStep, "VND")}</Fact>
+        <Fact label={L.digest}>{digestTime(d.costDigestTime)}</Fact>
+        <Fact label={L.validity}>{d.costValidityDays}</Fact>
+        <Fact label={L.notice}>{d.costExpiryNoticeDays}</Fact>
+        <Fact label={L.costDue}>{d.costRequestDueHours}</Fact>
+        <Fact label={L.reviewDue}>{d.priceReviewDueHours}</Fact>
         <Fact label={L.updatedBy}>{d.updatedByName ?? L.unknown}</Fact>
         <Fact label={L.updatedAt}>{d.updatedAt ? formatDateTime(d.updatedAt) : L.unknown}</Fact>
       </FactGrid>

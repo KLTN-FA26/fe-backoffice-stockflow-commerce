@@ -49,9 +49,9 @@ export function PutawayProfile({ task }: { task: PutawayTask }) {
   const mono = (value: string | null | undefined) =>
     value ? <span className={MONO}>{value}</span> : null;
   const facts = [
-    [L.quantity, mono(L.units(formatNumber(task.quantity)))],
+    [L.quantity, L.units(formatNumber(task.quantity))],
     // "Còn phải cất" chỉ khi đã cất một phần — bằng số lượng thì lặp lại vô ích
-    [L.left, task.left !== task.quantity ? mono(L.units(formatNumber(task.left))) : null],
+    [L.left, task.left !== task.quantity ? L.units(formatNumber(task.left)) : null],
     [L.sourceLocation, mono(task.sourceLocationCode)],
     [L.target, mono(task.targetLocationCode)],
     [
@@ -72,7 +72,6 @@ export function PutawayProfile({ task }: { task: PutawayTask }) {
     <>
       <ObjectHeader
         name={task.lpn ?? task.sku}
-        statusInline
         status={<StatusDot domain="putaway" status={task.status} size="sm" />}
         meta={
           <>

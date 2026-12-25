@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import Link from "next/link";
 import { cn } from "cn";
-import { Eye, Package, Plus, XCircle } from "lucide-react";
+import { Package, Plus, XCircle } from "lucide-react";
 import { ADMIN_ROUTES, PAGE_SIZE, PRODUCT_PERMISSIONS, STORAGE_KEYS } from "@/constants";
 import { PERMISSION_UI } from "@/constants/permissions";
 import { usePageConfig } from "@/hooks/use-page-config";
@@ -13,7 +13,6 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { useCan } from "@/lib/auth/components/Can";
 import { statusLabelVi } from "@/lib/status-map";
-import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { EmptyState } from "@/components/shared/EmptyState";
 import {
   ListToolbar,
@@ -46,7 +45,7 @@ import type { Product } from "@/features/product";
 type ProductStatusFilter = "all" | ProductListFilterStatus;
 type ProductSearchField = "productId" | "name" | "type";
 type ProductColumnSearchKey = "productId" | "name";
-type ProductTableColumnKey = "productId" | "name" | "status" | "actions";
+type ProductTableColumnKey = "productId" | "name" | "status";
 
 interface TabConfig<
   Status extends string,
@@ -69,7 +68,9 @@ interface ProductsPageConfig {
   >;
 }
 
-const PRODUCT_DEFAULT_COLUMNS: ProductTableColumnKey[] = ["productId", "name", "status", "actions"];
+const PRODUCT_DEFAULT_COLUMNS: ProductTableColumnKey[] = ["productId", "name", "status"];
+/** Mã SP (link vào chi tiết) luôn hiện. */
+const PRODUCT_LOCKED_COLUMNS: ProductTableColumnKey[] = ["productId"];
 const DEFAULT_CONFIG: ProductsPageConfig = {
   products: {
     statuses: ["all"],
@@ -87,7 +88,6 @@ const PRODUCT_COLUMN_LABELS: Record<ProductTableColumnKey, string> = {
   productId: "Mã SP",
   name: "Tên sản phẩm",
   status: "Trạng thái",
-  actions: "Thao tác",
 };
 function productCode(product: Product): string {
   return product.code ?? product.productId;
@@ -107,7 +107,10 @@ function mergeStoredConfig(
       visibleColumns: stored.products?.visibleColumns?.some((c) =>
         PRODUCT_DEFAULT_COLUMNS.includes(c),
       )
-        ? stored.products.visibleColumns.filter((c) => PRODUCT_DEFAULT_COLUMNS.includes(c))
+        ? PRODUCT_DEFAULT_COLUMNS.filter(
+            (c) =>
+              PRODUCT_LOCKED_COLUMNS.includes(c) || stored.products?.visibleColumns.includes(c),
+          )
         : PRODUCT_DEFAULT_COLUMNS,
     },
   };
@@ -262,22 +265,6 @@ export function ProductList() {
       compare: (a, b) => a.status.localeCompare(b.status),
       withIcon: true,
     }) as ColumnDef<Product> & { key: ProductTableColumnKey },
-    {
-      key: "actions",
-      header: "Thao tác",
-      cell: (row) => (
-        <RowActionsMenu
-          label={`Thao tác — ${row.name}`}
-          actions={[
-            {
-              label: "Xem chi tiết",
-              icon: Eye,
-              href: ADMIN_ROUTES.products.detail(row.productId),
-            },
-          ]}
-        />
-      ),
-    },
   ];
 
   // Nút lọc trên header từng cột — ghi vào cùng URL state với toolbar (q / trạng thái).
@@ -305,10 +292,8 @@ export function ProductList() {
     const pageConfig = productConfig;
     const hasStatusFilter = !pageConfig.statuses.includes("all");
     const hasGlobalSearch = Boolean(pageConfig.globalSearch.query.trim());
-    const visibleColumnCount = pageConfig.visibleColumns.filter(
-      (column) => column !== "actions",
-    ).length;
-    const hasColumnConfig = visibleColumnCount !== PRODUCT_DEFAULT_COLUMNS.length - 1;
+    const visibleColumnCount = pageConfig.visibleColumns.length;
+    const hasColumnConfig = visibleColumnCount !== PRODUCT_DEFAULT_COLUMNS.length;
     const hasFacet = Boolean(brandFilter);
     const hasColumnSearch = Boolean(codeFilter || nameFilter);
     const hasAnyConfig =
@@ -347,7 +332,7 @@ export function ProductList() {
       },
       {
         label: "Cột hiển thị",
-        value: `${visibleColumnCount}/${PRODUCT_DEFAULT_COLUMNS.length - 1}`,
+        value: `${visibleColumnCount}/${PRODUCT_DEFAULT_COLUMNS.length}`,
         active: hasColumnConfig,
         onClear: () =>
           updateProductsConfig((current) => ({
@@ -360,22 +345,22 @@ export function ProductList() {
       <ListToolbar
         search={pageConfig.globalSearch.query}
         onSearchChange={productFilters.setQ}
-        searchPlaceholder="Tìm sản phẩm theo mã hoặc tên..."
+        searchPlaceholder="Tìm theo mã hoặc tên"
         statusOptions={PRODUCT_STATUS_OPTIONS}
         selectedStatuses={pageConfig.statuses}
         onToggleStatus={toggleProductStatus}
         onClearStatuses={() => productFilters.setStatus([])}
         hasStatusFilter={hasStatusFilter}
-        // Cột "Thao tác" luôn hiện (không ẩn được) nên không đưa vào danh sách ẩn hiện cột
-        columnOptions={PRODUCT_DEFAULT_COLUMNS.filter((column) => column !== "actions").map(
-          (column) => ({ label: PRODUCT_COLUMN_LABELS[column], value: column }),
-        )}
+        columnOptions={PRODUCT_DEFAULT_COLUMNS.map((column) => ({
+          label: PRODUCT_COLUMN_LABELS[column],
+          value: column,
+        }))}
         selectedColumns={pageConfig.visibleColumns}
         defaultColumns={PRODUCT_DEFAULT_COLUMNS}
-        lockedColumns={["actions"]}
+        lockedColumns={PRODUCT_LOCKED_COLUMNS}
         visibleColumnCount={visibleColumnCount}
         onToggleColumn={(column) =>
-          column !== "actions" &&
+          !PRODUCT_LOCKED_COLUMNS.includes(column) &&
           updateProductsConfig((current) => ({
             ...current,
             visibleColumns: current.visibleColumns.includes(column)
@@ -439,7 +424,7 @@ export function ProductList() {
         <EmptyState
           icon={<XCircle className="size-8" />}
           title="Không tải được dữ liệu sản phẩm"
-          description="Load error khác với danh sách trống. Hãy thử tải lại hoặc kiểm tra kết nối API."
+          description="Kiểm tra mạng rồi thử lại."
           action={
             <Button
               type="button"

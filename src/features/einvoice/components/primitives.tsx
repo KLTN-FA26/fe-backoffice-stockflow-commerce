@@ -6,6 +6,7 @@ import { EINVOICE_STATUS_BY_API } from "@/constants/einvoice";
 import { ADJUSTMENT_DIRECTION_LABELS, EINVOICE_TYPE_LABELS } from "@/constants/labels-einvoice";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import { MONO } from "./copy";
@@ -21,7 +22,7 @@ import type {
 const EMPTY = "—";
 
 export function MoneyCell({ amount, currency = "VND" }: { amount: number; currency?: string }) {
-  return <span className={MONO}>{formatMoney(amount, currency)}</span>;
+  return <span className={`${MONO} font-medium`}>{formatMoney(amount, currency)}</span>;
 }
 
 export function DateCell({ iso }: { iso: string | null | undefined }) {
@@ -85,8 +86,8 @@ export function CodeLink({ href, children }: { href: string; children: ReactNode
 export function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="contents">
-      <dt className="text-ink-tertiary">{label}</dt>
-      <dd className="text-ink-primary min-w-0 break-words">{children}</dd>
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
+      <dd className={`${FACT_VALUE_CLASS} min-w-0`}>{children}</dd>
     </div>
   );
 }

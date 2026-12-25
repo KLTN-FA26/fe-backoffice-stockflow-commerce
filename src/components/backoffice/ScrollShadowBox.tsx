@@ -30,7 +30,7 @@ export function ScrollShadowBox({
     <div
       style={SHADOW_STYLE}
       className={cn(
-        "border-border-default overflow-x-auto rounded-[var(--r-sm)] border",
+        "border-border-default bg-bg-surface overflow-x-auto rounded-[var(--r-sm)] border",
         className,
       )}
     >

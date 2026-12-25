@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { formatNominalCm } from "../../lib/dims";
 
@@ -42,32 +43,30 @@ export function EstimateLinesTable({ lines }: { lines: readonly EstimateLine[] }
         <TableBody>
           {lines.map((line) => (
             <TableRow key={line.orderLineId}>
-              <TableCell className="font-[family-name:var(--font-mono)] text-xs">
-                {line.sku}
-              </TableCell>
-              <TableCell className="text-ink-secondary text-xs">
+              <TableCell className={CELL.sku}>{line.sku}</TableCell>
+              <TableCell className={CELL.text}>
                 {LOAD_ESTIMATE_RULE_LABELS[line.rule] ?? line.rule}
               </TableCell>
-              <TableCell className="text-xs whitespace-nowrap">
+              <TableCell className={`${CELL.text} whitespace-nowrap`}>
                 {L.uomCell(line.uom, line.factor)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={`text-right ${CELL.number}`}>
                 {formatNumber(line.cartons)}
                 {line.kitParts > 1 && (
-                  <span className="text-ink-tertiary ml-1 text-[11px]">
+                  <span className={`${CELL.sub} ml-1 font-sans font-normal`}>
                     {L.kitParts(line.kitParts)}
                   </span>
                 )}
               </TableCell>
-              <TableCell className="text-ink-secondary text-xs whitespace-nowrap tabular-nums">
+              <TableCell className={`${CELL.text} whitespace-nowrap tabular-nums`}>
                 {line.partial
                   ? L.partialCell(line.partial.units, formatNumber(line.partial.weightKg))
                   : L.none}
               </TableCell>
-              <TableCell className="text-right whitespace-nowrap tabular-nums">
+              <TableCell className={`text-right whitespace-nowrap ${CELL.number}`}>
                 {formatNominalCm(line.dimsMm)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className={`text-right ${CELL.number}`}>
                 {formatNumber(line.weightKg)}
               </TableCell>
             </TableRow>

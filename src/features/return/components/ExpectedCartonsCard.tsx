@@ -1,5 +1,6 @@
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
 import { RETURN_RECEIVING_LABELS } from "@/constants/labels-return-receiving";
+import { formatNumber } from "@/lib/format/number";
 import { Card } from "@/components/shared/Card";
 
 import { MONO } from "./primitives";
@@ -23,12 +24,12 @@ export function ExpectedCartonsCard({ receipt }: { receipt: ReturnReceipt }) {
           <li key={carton.lpn} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
             <span className={MONO}>{carton.lpn}</span>
             <span className={MONO}>
-              {carton.sku} × {carton.quantity}
+              {carton.sku} × {formatNumber(carton.quantity)}
             </span>
             {carton.source && D.cartonSource[carton.source] && (
               <span className="text-ink-secondary text-xs">{D.cartonSource[carton.source]}</span>
             )}
-            <span className={carton.scanned ? "text-positive" : "text-ink-tertiary"}>
+            <span className={carton.scanned ? "text-positive-ink" : "text-ink-tertiary"}>
               {carton.scanned
                 ? D.scannedState
                 : carton.receivedEarlier

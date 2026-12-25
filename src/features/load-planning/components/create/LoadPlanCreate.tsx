@@ -6,9 +6,12 @@ import { CalendarClock } from "lucide-react";
 import { ADMIN_ROUTES, LOAD_PLAN_LIMITS, LOAD_PLAN_PERMISSIONS, UI_LABELS } from "@/constants";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useCan } from "@/lib/auth";
-import { Alert } from "@/components/shared/Alert";
+import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { Card } from "@/components/shared/Card";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +27,7 @@ function CreateForm() {
   const error = form.fieldError ?? form.serverError;
   return (
     <form
-      className="space-y-4"
+      className="space-y-4 pb-24"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -49,7 +52,9 @@ function CreateForm() {
           consolidationAllowed={form.consolidationAllowed}
         />
         <div className="max-w-xl space-y-1.5">
-          <Label htmlFor="lp-create-note">{F.note}</Label>
+          <Label htmlFor="lp-create-note" className={FIELD_LABEL_CLASS}>
+            {F.note}
+          </Label>
           <Textarea
             id="lp-create-note"
             value={form.note}
@@ -57,41 +62,39 @@ function CreateForm() {
             maxLength={LOAD_PLAN_LIMITS.noteMax}
             placeholder={F.notePlaceholder}
             rows={2}
+            className={FORM_TEXTAREA_CLASS}
           />
         </div>
       </Card>
-      {error && (
-        <Alert tone="danger" title={F.errorTitle}>
-          {error}
-        </Alert>
-      )}
-      <div className="flex flex-col items-end gap-1.5">
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            asChild
-            disabled={form.pending}
-            className="h-(--action-h) rounded-(--action-radius) px-(--action-px)"
-          >
-            <Link href={ADMIN_ROUTES.loadPlans.list}>{F.back}</Link>
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={form.pending || form.missing.length > 0}
-            className="bg-brand text-ink-inverse hover:bg-brand-hover hover:text-ink-inverse h-(--action-h) rounded-(--action-radius) px-(--action-px)"
-          >
-            {form.pending ? F.submitting : F.submit}
-          </Button>
-        </div>
-        {form.missing.length > 0 && (
-          <p className="text-ink-secondary text-xs" aria-live="polite">
-            {F.missingPrefix}: {form.missing.join(", ")}
-          </p>
-        )}
-      </div>
+      <FormErrorNotice message={error ? F.errorTitle : null}>
+        <p>{error}</p>
+      </FormErrorNotice>
+      <FormBottomBar
+        note={
+          <span aria-live="polite">
+            {form.missing.length > 0 && `${F.missingPrefix}: ${form.missing.join(", ")}`}
+          </span>
+        }
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          asChild
+          disabled={form.pending}
+          className={FORM_BAR_ACTION_CLASS.outline}
+        >
+          <Link href={ADMIN_ROUTES.loadPlans.list}>{F.cancel}</Link>
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={form.pending || form.missing.length > 0}
+          className={FORM_BAR_ACTION_CLASS.primary}
+        >
+          {form.pending ? F.submitting : F.submit}
+        </Button>
+      </FormBottomBar>
     </form>
   );
 }

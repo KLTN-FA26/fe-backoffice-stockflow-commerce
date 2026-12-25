@@ -127,8 +127,6 @@ describe("Bảng sức chứa — danh sách kho (docs 06 §4.6 bước 3)", () 
     expect(header()).toBeInTheDocument();
     // Chưa đổi cột → chưa có chip (thanh Cấu hình chỉ hiện khi có gì đang bật)
     expect(screen.queryByText("Cột hiển thị")).not.toBeInTheDocument();
-    // Thao tác của dòng gom vào một nút "⋯" (backoffice-erp-ui A6), không còn nút xem rời
-    expect(screen.getAllByRole("button", { name: /^Thao tác — / }).length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
     expect(screen.getByRole("option", { name: L.column.warehouse })).toHaveAttribute(
@@ -160,7 +158,7 @@ describe("Bảng sức chứa — danh sách kho (docs 06 §4.6 bước 3)", () 
           .getAllByRole("columnheader")
           .map((cell) => cell.textContent?.trim())
           .filter(Boolean),
-      ).toEqual([L.column.warehouse, L.column.occupied, "Thao tác"]),
+      ).toEqual([L.column.warehouse, L.column.occupied]),
     );
     expect(screen.getByText("Cột hiển thị").parentElement).toHaveTextContent("Cột hiển thị2/8");
   });
@@ -188,7 +186,10 @@ describe("Bảng sức chứa — chi tiết một kho (docs 06 §4.6 bước 4)
   it("Sale: chỉ xem — không có nút sửa hệ số", async () => {
     mockApi("SALES_STAFF");
     renderAs("SALES_STAFF", <WarehouseCapacityDetail prefix="HCM01" />);
-    expect(await screen.findByText(L.general)).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: L.general })).toBeInTheDocument();
+    // Mã kho là tiêu đề của trang, trạng thái và tên kho ngay dưới
+    const heading = screen.getByRole("heading", { level: 1, name: "HCM01" });
+    expect(heading.parentElement).toHaveTextContent("Đang hoạt độngKho Thủ Đức");
     expect(screen.queryByRole("button", { name: L.editFactor })).not.toBeInTheDocument();
   });
 

@@ -70,7 +70,7 @@ export function VehicleHistoryDialog({
     <FormDialog open onOpenChange={(next) => !next && onClose()} className="sm:max-w-[760px]">
       <FormDialogBody
         title={vehicle.data ? `${H.title} ${vehicle.data.plate}` : H.title}
-        submitLabel={UI_LABELS.common.back}
+        submitLabel="Đóng"
         canSubmit
         isPending={false}
         hideCancel
@@ -85,7 +85,7 @@ export function VehicleHistoryDialog({
             columns={COLUMNS}
             data={changes.data}
             rowKey={(c) => c.changeId}
-            caption={H.title}
+            label={H.title}
             emptyState={
               <p className="text-ink-tertiary py-6 text-center text-[0.8125rem]">{H.empty}</p>
             }

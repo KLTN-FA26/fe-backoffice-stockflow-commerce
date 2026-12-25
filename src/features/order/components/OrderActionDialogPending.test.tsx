@@ -69,7 +69,9 @@ async function tryDismiss(user: User, how: "escape" | "outside" | "cancel-button
   if (how === "escape") await user.keyboard("{Escape}");
   if (how === "outside") await user.click(document.body);
   if (how === "cancel-button") {
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Huỷ" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /^(Huỷ|Quay lại)$/ }),
+    );
   }
 }
 
@@ -163,7 +165,7 @@ describe("Huỷ đơn — dialog khi đang gửi", { timeout: DIALOG_FLOW_TIMEOU
 
       const dialog = await submitCancel(user);
       await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-      expect(within(dialog).getByRole("button", { name: "Huỷ" })).toBeDisabled();
+      expect(within(dialog).getByRole("button", { name: "Quay lại" })).toBeDisabled();
 
       await tryDismiss(user, how);
       expect(screen.getByRole("dialog")).toBe(dialog);

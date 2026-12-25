@@ -14,14 +14,13 @@ export interface OrderPageConfig {
 /** Every column the list has, in order: the column menu offers these. */
 export const ALL_COLUMNS = [
   "orderNumber",
+  "status",
   "customer",
   "recipient",
   "placedAt",
   "totalAmount",
   "payment",
-  "status",
   "nextStep",
-  "actions",
 ];
 
 /**
@@ -67,7 +66,6 @@ export const COLUMN_LABELS: Record<string, string> = {
   payment: "Thanh toán",
   status: "Trạng thái",
   nextStep: "Việc tiếp theo",
-  actions: "Thao tác",
 };
 
 /** "Việc tiếp theo" của một dòng — chỉ suy ra từ field `GET /orders` đã trả (trạng thái, lý do giữ, kho xuất). */

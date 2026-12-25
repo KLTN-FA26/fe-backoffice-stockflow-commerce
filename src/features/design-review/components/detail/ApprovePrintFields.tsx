@@ -10,7 +10,8 @@ import {
   toApproveConfirm,
 } from "@/features/design-review/schemas-approve";
 
-import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_INPUT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Notice } from "@/components/shared/Notice";
 import { TextField } from "@/components/shared/TextField";
 import { Label } from "@/components/ui/label";
@@ -77,7 +78,7 @@ export function useApprovePrint(
         </div>
         {showReason && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={REASON_ID} className="text-ink-secondary text-xs font-medium">
+            <Label htmlFor={REASON_ID} className={FIELD_LABEL_CLASS}>
               {P.reason}
             </Label>
             <Textarea
@@ -88,7 +89,7 @@ export function useApprovePrint(
               disabled={disabled}
               aria-invalid={errorOf("overLimitReason") ? true : undefined}
               onChange={(event) => set("overLimitReason")(event.target.value)}
-              className="border-border-default bg-bg-surface text-ink-primary min-h-16 resize-none rounded-[var(--r-sm)]"
+              className={`${FORM_TEXTAREA_CLASS} min-h-16 resize-none`}
             />
             {errorOf("overLimitReason") && (
               <p role="alert" className="text-danger text-xs">

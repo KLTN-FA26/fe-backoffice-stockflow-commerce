@@ -70,9 +70,9 @@ export function useVariantTableFilters(variants: readonly Variant[]): {
     ),
     name: (
       <ColumnFilterButton
-        label="tên biến thể"
+        label="tên quy cách"
         value={name}
-        placeholder="Tìm tên biến thể…"
+        placeholder="Tìm tên quy cách…"
         onChange={(v) => void setName(v || null)}
       />
     ),

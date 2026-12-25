@@ -7,6 +7,7 @@ import {
   ORDER_DELIVERY_FAILURE_REASONS,
   UI_LABELS,
 } from "@/constants";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 
 import { FieldError } from "../primitives";
 
@@ -34,7 +35,7 @@ export function FailureReasonField({
   };
   return (
     <div>
-      <p id={GROUP_LABEL_ID} className="text-ink-secondary mb-1 text-xs font-medium">
+      <p id={GROUP_LABEL_ID} className={`${FIELD_LABEL_CLASS} mb-1`}>
         {D.reason} <span className="text-danger">*</span>
       </p>
       <div

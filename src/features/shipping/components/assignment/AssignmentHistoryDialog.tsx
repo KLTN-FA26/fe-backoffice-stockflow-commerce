@@ -1,7 +1,7 @@
 "use client";
 
 import { UI_LABELS } from "@/constants";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatPhone } from "@/lib/format";
 import { useLoadAssignments } from "@/features/shipping/queries";
 import { Alert } from "@/components/shared/Alert";
 import { CELL, EmptyCell } from "@/components/shared/column-helpers";
@@ -38,7 +38,12 @@ const COLUMNS: ColumnDef<LoadAssignment>[] = [
   {
     key: "driver",
     header: C.driver,
-    cell: (row) => text([row.driverName, row.driverPhone].filter(Boolean).join(" · ")),
+    cell: (row) =>
+      text(
+        [row.driverName, row.driverPhone && formatPhone(row.driverPhone)]
+          .filter(Boolean)
+          .join(" · "),
+      ),
   },
   // Phân xe: ghi chú tuỳ chọn; bỏ phân xe: lý do bắt buộc (BR-49)
   {
@@ -57,7 +62,7 @@ export function AssignmentHistoryDialog({ load, onClose }: { load: Load; onClose
     <FormDialog open onOpenChange={(next) => !next && onClose()} className="sm:max-w-[820px]">
       <FormDialogBody
         title={`${H.title} · ${load.code}`}
-        submitLabel={UI_LABELS.common.back}
+        submitLabel="Đóng"
         canSubmit
         isPending={false}
         hideCancel
@@ -72,7 +77,7 @@ export function AssignmentHistoryDialog({ load, onClose }: { load: Load; onClose
             columns={COLUMNS}
             data={history.data}
             rowKey={(row) => row.id}
-            caption={H.caption}
+            label={H.caption}
             emptyState={
               <p className="text-ink-tertiary py-6 text-center text-[0.8125rem]">{H.empty}</p>
             }

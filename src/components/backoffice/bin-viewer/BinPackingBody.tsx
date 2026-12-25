@@ -5,6 +5,7 @@ import { formatDecimal, formatNumber } from "@/lib/format";
 import { binPackingFits, binSizeMm } from "@/lib/domain/bin-packing";
 
 import { ToneDot } from "@/components/shared/column-helpers";
+import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 
 import { BinViewer } from "./BinViewer";
 
@@ -46,8 +47,8 @@ const metres = (value: number) => formatDecimal(value, 3);
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-ink-tertiary text-xs">{label}</p>
-      <div className="text-ink-primary text-[0.8125rem] font-medium">{children}</div>
+      <p className={FACT_LABEL_CLASS}>{label}</p>
+      <div className={FACT_VALUE_CLASS}>{children}</div>
     </div>
   );
 }
@@ -72,24 +73,18 @@ export function BinPackingBody({ packing }: { packing: BinPacking }) {
           )}
         </Fact>
         {packing.fillPercent != null && (
-          <Fact label={L.fill}>
-            <span className={MONO}>{L.fillPercent(formatDecimal(packing.fillPercent, 1))}</span>
-          </Fact>
+          <Fact label={L.fill}>{L.fillPercent(formatDecimal(packing.fillPercent, 1))}</Fact>
         )}
         {packing.widthM != null && packing.lengthM != null && (
           <Fact label={L.binSize}>
-            <span className={MONO}>
-              {L.binSizeValue(
-                metres(packing.widthM),
-                metres(packing.lengthM),
-                packing.heightM == null ? null : metres(packing.heightM),
-              )}
-            </span>
+            {L.binSizeValue(
+              metres(packing.widthM),
+              metres(packing.lengthM),
+              packing.heightM == null ? null : metres(packing.heightM),
+            )}
           </Fact>
         )}
-        <Fact label={L.cartons}>
-          <span className={MONO}>{formatNumber(packing.placed.length)}</span>
-        </Fact>
+        <Fact label={L.cartons}>{formatNumber(packing.placed.length)}</Fact>
       </div>
 
       {size ? (

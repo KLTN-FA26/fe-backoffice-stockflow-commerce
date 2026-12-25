@@ -4,6 +4,7 @@ import { Info } from "lucide-react";
 
 import { formatNumber } from "@/lib/format/number";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { STOCK_SUMMARY_LABELS } from "../labels";
 import { measureText, warehouseLabel } from "../selectors";
@@ -12,15 +13,14 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { StockMeasure, StockSummaryRow } from "../types";
 
 const C = STOCK_SUMMARY_LABELS.columns;
-const NUM = "tabular-nums whitespace-nowrap";
 
 /** Cái (dòng trên) và thùng (dòng dưới, trống khi không chia chẵn thùng). */
 function MeasureCell({ measure }: { measure: StockMeasure }) {
   const text = measureText(measure);
   return (
-    <span className={`flex flex-col items-end ${NUM}`}>
+    <span className={`flex flex-col items-end whitespace-nowrap ${CELL.number}`}>
       <span>{text.units}</span>
-      {text.cartons && <span className="text-ink-tertiary text-xs">{text.cartons}</span>}
+      {text.cartons && <span className={`${CELL.sub} font-sans font-normal`}>{text.cartons}</span>}
     </span>
   );
 }
@@ -73,8 +73,8 @@ export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
     className: "min-w-32 whitespace-normal",
     cell: (row) => (
       <span className="flex max-w-40 flex-col gap-0.5">
-        <span className="font-mono break-words">{row.sku}</span>
-        <span className="text-ink-tertiary text-xs">{warehouseLabel(row)}</span>
+        <span className={`${CELL.sku} break-words`}>{row.sku}</span>
+        <span className={CELL.sub}>{warehouseLabel(row)}</span>
       </span>
     ),
   },
@@ -84,10 +84,8 @@ export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
     className: "min-w-28 whitespace-normal",
     cell: (row) => (
       <span className="flex max-w-36 flex-col">
-        <span>{row.ownerName ?? STOCK_SUMMARY_LABELS.noOwner}</span>
-        {row.ownerCode && (
-          <span className="text-ink-tertiary font-mono text-xs">{row.ownerCode}</span>
-        )}
+        <span className={CELL.name}>{row.ownerName ?? STOCK_SUMMARY_LABELS.noOwner}</span>
+        {row.ownerCode && <span className={CELL.sub}>{row.ownerCode}</span>}
       </span>
     ),
   },
@@ -97,7 +95,7 @@ export const STOCK_SUMMARY_COLUMNS: ColumnDef<StockSummaryRow>[] = [
     align: "right",
     wrapHeader: true,
     cell: (row) => (
-      <span className={NUM}>
+      <span className={`${CELL.number} whitespace-nowrap`}>
         {row.unitsPerCarton == null ? "—" : formatNumber(row.unitsPerCarton)}
         {row.cartonNote !== "NONE" && (
           <CartonNote note={STOCK_SUMMARY_LABELS.cartonNote[row.cartonNote]} />

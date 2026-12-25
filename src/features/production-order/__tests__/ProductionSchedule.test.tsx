@@ -12,7 +12,6 @@ import {
 } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { mockProductionApi, renderProductionScreen } from "@/test/production-screen";
-import { clickRowAction, openRowMenu } from "@/test/ui-actions";
 
 import { ProductionSchedule } from "../components/schedule/ProductionSchedule";
 import {
@@ -84,6 +83,10 @@ const ORDERS_TAB = "?tab=orders";
 const tab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name}`) });
 /** Bảng của tab đang mở. */
 const panel = () => screen.findByRole("tabpanel");
+
+/** Mở panel của đợt còn thiếu: bấm mã đơn bán trên dòng. */
+const openBatch = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(await screen.findByRole("button", { name: "SO-2026-0050" }));
 const scheduleCalls = (get: GetSpy) =>
   get.mock.calls.filter(([url]) => url === "/production-schedule").length;
 const lastScheduleParams = (get: GetSpy) =>
@@ -203,9 +206,13 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     expect(screen.queryByText(L.rangeInvalid)).not.toBeInTheDocument();
   });
 
-  it("lọc kho từ link khi không đọc được danh mục kho → nút lọc kho vẫn hiện, chip X bỏ lọc", async () => {
+  it("lọc kho từ link khi không đọc được danh mục kho → bật cột Kho nhận vẫn có nút lọc, chip X bỏ lọc", async () => {
     const user = userEvent.setup();
     const { get } = setup(PRODUCTION_ACTORS.coordinator, `${ORDERS_TAB}&warehouseId=wh-000000009`);
+    await panel();
+    await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await user.click(screen.getByRole("option", { name: L.column.warehouse }));
+    await user.keyboard("{Escape}");
     expect(
       within(await panel()).getByRole("button", { name: `Lọc ${L.column.warehouse}` }),
     ).toBeInTheDocument();
@@ -317,21 +324,21 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
   });
 
   describe("ẩn hiện cột (tab Đơn sản xuất đang mở)", () => {
-    it("tắt Kho nhận → cột biến mất, chip Cột hiển thị 9/10, X trả lại", async () => {
+    it("Kho nhận ẩn sẵn; bật lên → cột hiện, chip Cột hiển thị 9/10, X trả lại", async () => {
       const user = userEvent.setup();
       setup(PRODUCTION_ACTORS.coordinator, ORDERS_TAB);
       await screen.findByText("PRD-20261120-0001");
       const orders = await panel();
       const warehouseHeader = () =>
         within(orders).queryByRole("columnheader", { name: new RegExp(`^${L.column.warehouse}`) });
-      expect(warehouseHeader()).toBeInTheDocument();
+      expect(warehouseHeader()).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
       await user.click(screen.getByRole("option", { name: L.column.warehouse }));
-      expect(warehouseHeader()).not.toBeInTheDocument();
+      expect(warehouseHeader()).toBeInTheDocument();
       expect(screen.getByText(L.summaryColumns)).toHaveTextContent(`${L.summaryColumns}9/10`);
       await user.keyboard("{Escape}");
       await user.click(screen.getByRole("button", { name: `Xoá ${L.summaryColumns}` }));
-      expect(warehouseHeader()).toBeInTheDocument();
+      expect(warehouseHeader()).not.toBeInTheDocument();
     });
 
     it("tab Cần lập không có công cụ ẩn hiện cột", async () => {
@@ -353,27 +360,23 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
           within(orders)
             .getAllByRole("columnheader")
             .map((th) => th.textContent),
-        ).toEqual([L.column.code, L.column.status, PRODUCTION_LABELS.order.actions]),
+        ).toEqual([L.column.code, L.column.status]),
       );
     });
   });
 
-  it("Điều phối sản xuất có mục Xem và lập ở đợt còn thiếu", async () => {
-    setup(PRODUCTION_ACTORS.coordinator);
-    await screen.findByText("SO-2026-0050");
-    // Menu "⋯" của đợt còn thiếu có mục lập đơn sản xuất
-    const trigger = within(await panel()).getByRole("button", {
-      name: /^Thao tác — SO-2026-0050/,
-    });
-    const menu = await openRowMenu(userEvent.setup(), trigger.closest("tr") as HTMLElement);
-    expect(within(menu).getByRole("button", { name: D.openDetail })).toBeEnabled();
+  it("Điều phối sản xuất bấm mã đơn của đợt còn thiếu → panel có nút Lập", async () => {
+    const user = userEvent.setup();
+    setup(PRODUCTION_ACTORS.coordinator, "?tab=batches");
+    await openBatch(user);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: D.submit })).toBeInTheDocument();
   });
 
   it("Sales Manager mở được chi tiết đợt nhưng không có phần chọn xưởng / nút Lập", async () => {
     const user = userEvent.setup();
     const { get } = setup(PRODUCTION_ACTORS.salesManager, "?tab=batches");
-    await screen.findByText("SO-2026-0050");
-    await clickRowAction(user, D.openDetail, await panel());
+    await openBatch(user);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("region", { name: LINES_REGION })).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: D.submit })).not.toBeInTheDocument();
@@ -388,6 +391,16 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     expect(screen.queryByRole("button", { name: L.clearFilters })).not.toBeInTheDocument();
     await user.click(tab(L.tabs.batches));
     expect(await screen.findByText(L.batchesEmptyTitle)).toBeInTheDocument();
+    expect(screen.queryByText(D.drawable(0))).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["đợt nào cũng lập được", {}, D.drawable(1), D.blocked(0)],
+    ["chưa đợt nào lập được", { shippingWarehouseId: null }, D.blocked(1), D.drawable(0)],
+  ])("%s → chỉ hiện nhóm có đợt, không có tiêu đề (0)", async (_name, patch, shown, hidden) => {
+    setupData({ shortBatches: [shortBatch(patch)] });
+    expect(await screen.findByRole("region", { name: shown })).toBeInTheDocument();
+    expect(screen.queryByText(hidden)).not.toBeInTheDocument();
   });
 
   it("lọc không ra kết quả → empty khác, Bỏ bộ lọc gọi lại lịch không tham số lọc", async () => {
@@ -475,8 +488,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     }
 
     async function openFirst(user: ReturnType<typeof userEvent.setup>) {
-      await screen.findByText("SO-2026-0050");
-      await clickRowAction(user, D.openDetail, await panel());
+      await openBatch(user);
       return screen.findByRole("dialog");
     }
 
@@ -496,7 +508,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
         shortBatch({ shippingWarehouseId: undefined, shippingWarehouseCode: undefined }),
       ]);
       expect(await screen.findByText("Chọn kho xuất ở đơn")).toBeVisible();
-      expect(screen.queryByRole("button", { name: /Thao tác — SO/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "SO-2026-0050" })).not.toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(post).not.toHaveBeenCalled();
     });
@@ -568,8 +580,7 @@ describe("ProductionSchedule (docs 17 §4.12)", () => {
     }
 
     async function openPanel(user: ReturnType<typeof userEvent.setup>) {
-      await screen.findByText("SO-2026-0050");
-      await clickRowAction(user, D.openDetail, await panel());
+      await openBatch(user);
       return screen.findByRole("dialog");
     }
 
@@ -688,8 +699,7 @@ describe("ProductionSchedule — xưởng (ADR-0023)", () => {
       },
     });
     renderProductionScreen(<ProductionSchedule />, "u-test", "?tab=batches");
-    await screen.findByText("SO-2026-0050");
-    await clickRowAction(user, D.openDetail, await panel());
+    await openBatch(user);
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("PRD-EXIST-01");
     const existing = within(dialog).getByRole("region", { name: D.existingTitle });

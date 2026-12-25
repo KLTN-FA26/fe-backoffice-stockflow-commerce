@@ -249,8 +249,8 @@ describe("Lập phiếu nhập — chọn Đơn sản xuất dễ hơn (S12-1)",
     const summary = await screen.findByRole("region", { name: `${L.summary.title} PRD-B` });
     expect(within(summary).getByText("Xưởng Ly Giấy Long Xuyên")).toBeInTheDocument();
     expect(within(summary).getByText("05/12/2026")).toBeInTheDocument();
-    // 10 thùng đặt, đã nhận 5, bàn giao chờ đếm 2 → còn 3 thùng × 1.000 = 3.000 sp
-    expect(within(summary).getByText("3/10 thùng · 3.000 sp")).toBeInTheDocument();
+    // 10 thùng đặt, đã nhận 5, bàn giao chờ đếm 2 → còn 3 thùng × 1.000 = 3.000 cái
+    expect(within(summary).getByText("3/10 thùng · 3.000 cái")).toBeInTheDocument();
     const row = within(summary).getByRole("row", { name: /LYG12-DA1-0318800259-01/ });
     expect(
       within(row)

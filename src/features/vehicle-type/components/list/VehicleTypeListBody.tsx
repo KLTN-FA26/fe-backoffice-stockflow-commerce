@@ -67,8 +67,9 @@ export function VehicleTypeListBody({
     return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />;
   }
   if (query.isPending) return <PageSkeleton variant="list" />;
+  let empty;
   if (s.emptyState === "no-data") {
-    return (
+    empty = (
       <EmptyState
         icon={<Truck className="size-8" />}
         title={L.empty.noDataTitle}
@@ -78,7 +79,7 @@ export function VehicleTypeListBody({
   }
   if (s.emptyState === "no-results" || s.emptyState === "invalid-page") {
     const invalidPage = s.emptyState === "invalid-page";
-    return (
+    empty = (
       <EmptyState
         icon={<Truck className="size-8" />}
         title={invalidPage ? E.invalidPageTitle : E.noResultsTitle}
@@ -121,6 +122,7 @@ export function VehicleTypeListBody({
         rowKey={(row) => row.vehicleTypeId}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={onRowClick}
+        emptyState={empty}
         stickyHeader
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}

@@ -9,7 +9,7 @@ import { statusLabelVi } from "@/lib/status-map";
 
 import { beShipmentParcelSchema } from "./schemas";
 
-describe("trạng thái kiện trong lô giao", () => {
+describe("trạng thái thùng trong lô giao", () => {
   it("mọi giá trị BE PackageStatus có nhãn tiếng Việt, không phải 'Không rõ'", () => {
     for (const status of PACKAGE_API_STATUSES) {
       const label = statusLabelVi(PACKAGE_STATUS_DISPLAY[status]);
@@ -33,7 +33,7 @@ describe("trạng thái kiện trong lô giao", () => {
     expect(statusLabelVi(PACKAGE_STATUS_DISPLAY.TO_CHECK)).toBe("Chờ kiểm");
   });
 
-  it("trạng thái kiện cũ vẫn đúng: SEALED → Đã niêm phong; mã BE lạ → 'Không rõ' (không chặn trang)", () => {
+  it("trạng thái thùng cũ vẫn đúng: SEALED → Đã niêm phong; mã BE lạ → 'Không rõ' (không chặn trang)", () => {
     expect(statusLabelVi(PACKAGE_STATUS_DISPLAY.SEALED)).toBe("Đã niêm phong");
     const parcel = beShipmentParcelSchema.parse({
       packageId: "p2",

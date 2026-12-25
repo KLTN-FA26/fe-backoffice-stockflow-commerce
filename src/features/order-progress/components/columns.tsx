@@ -1,6 +1,6 @@
 "use client";
 
-import { Images, MessageSquare, ShoppingCart } from "lucide-react";
+import { Eye, MessageSquare, ShoppingCart } from "lucide-react";
 
 import {
   ADMIN_ROUTES,
@@ -14,12 +14,11 @@ import {
   ORDER_PROGRESS_COLUMNS as C,
   ORDER_PROGRESS_LABELS as L,
 } from "@/constants/labels-order-progress";
-import { formatDate } from "@/lib/format/date";
-
 import { knownAlerts, orderStatusOf, windowLabel } from "@/features/order-progress/selectors";
 
 import { DelayFlags } from "@/components/backoffice/DelayFlags";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import { CodeText } from "@/components/shared/CodeText";
 import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -34,36 +33,24 @@ const H = L.columns;
 
 const batchStateLabel = (state: string) =>
   DELIVERY_BATCH_STATE_LABELS[state as keyof typeof DELIVERY_BATCH_STATE_LABELS] ?? state;
-const productionStatusLabel = (status: string) =>
+export const productionStatusLabel = (status: string) =>
   PRODUCTION_ORDER_STATUS_LABELS[status as keyof typeof PRODUCTION_ORDER_STATUS_LABELS] ?? status;
 
-/** Đơn sản xuất của đợt: mã (link chỉ khi mở được trang — `production-orders:VIEW_PAGE`), trạng thái, ngày, thùng đã nhận. */
+/** Đơn sản xuất của đợt: mã (link chỉ khi mở được trang — `production-orders:VIEW_PAGE`) và trạng thái; ngày, số đã nhận ở ngăn chi tiết. */
 function ProductionCell({ row }: { row: ProgressRow }) {
   const po = row.productionOrder;
   if (!po) return <span className={CELL.text}>{L.noProduction}</span>;
   return (
-    <div className="flex flex-col gap-0.5 text-xs">
-      <span className="flex flex-wrap items-center gap-1.5">
-        <PermittedLink
-          permission={PRODUCTION_ORDER_PERMISSIONS.viewPage}
-          href={ADMIN_ROUTES.productionOrders.detail(po.id)}
-          className={`${CELL.code} hover:underline`}
-          plainClassName={CELL.ref}
-        >
-          {po.code}
-        </PermittedLink>
-        <span className="text-ink-secondary">{productionStatusLabel(po.status)}</span>
-      </span>
-      {/* Need-by and expected on their own lines: side by side they made this the widest column of the table */}
-      <span className="text-ink-secondary tabular-nums">{L.needBy(formatDate(po.needByDate))}</span>
-      <span className="text-ink-secondary tabular-nums">
-        {po.expectedCompletionDate
-          ? L.expected(formatDate(po.expectedCompletionDate))
-          : L.expectedUnknown}
-      </span>
-      <span className="text-ink-secondary tabular-nums">
-        {L.received(po.receivedCartons, po.cartons)}
-      </span>
+    <div className="flex flex-col items-start gap-0.5">
+      <PermittedLink
+        permission={PRODUCTION_ORDER_PERMISSIONS.viewPage}
+        href={ADMIN_ROUTES.productionOrders.detail(po.id)}
+        className={`${CELL.code} whitespace-nowrap hover:underline`}
+        plainClassName={`${CELL.ref} whitespace-nowrap`}
+      >
+        {po.code}
+      </PermittedLink>
+      <span className={CELL.sub}>{productionStatusLabel(po.status)}</span>
     </div>
   );
 }
@@ -80,15 +67,15 @@ function SampleCell({ row, onOpen }: { row: ProgressRow; onOpen?: (row: Progress
     <div className="flex flex-col items-start gap-0.5 text-xs">
       {waiting ? (
         <>
-          <span className="text-ink-primary">{L.sampleRound(waiting.roundNo)}</span>
-          <span className="text-ink-secondary tabular-nums">
+          <span className={CELL.name}>{L.sampleRound(waiting.roundNo)}</span>
+          <span className={`${CELL.sub} tabular-nums`}>
             {L.sampleCounted(waiting.countedRounds, waiting.freeRounds)}
           </span>
           {waiting.freeRoundsExceeded && <Badge variant="destructive">{L.sampleExceeded}</Badge>}
         </>
       ) : (
         latest && (
-          <span className="text-ink-primary">
+          <span className={CELL.name}>
             {L.latestRound(latest.roundNo, L.sampleStates[latest.state])}
           </span>
         )
@@ -96,7 +83,7 @@ function SampleCell({ row, onOpen }: { row: ProgressRow; onOpen?: (row: Progress
       {latest && onOpen && (
         <button
           type="button"
-          className="text-accent-text hover:underline"
+          className="text-accent-text font-medium hover:underline"
           onClick={(event) => {
             event.stopPropagation();
             onOpen(row);
@@ -111,16 +98,16 @@ function SampleCell({ row, onOpen }: { row: ProgressRow; onOpen?: (row: Progress
 
 /**
  * Cột của bảng tiến độ (HOP-DONG-API-1 §E6): khách, đơn bán (link), đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, SKU
- * thùng đã giữ / cần, đơn sản xuất, vòng mẫu, cảnh báo, Sale phụ trách, thao tác "Xem mẫu in" / "Mở chat" / "Mở đơn". Link và thao tác
+ * thùng đã giữ / cần, đơn sản xuất, vòng mẫu, cảnh báo, Sale phụ trách, thao tác "Xem chi tiết" / "Mở chat" / "Mở đơn". Link và thao tác
  * chỉ có khi người xem mở được trang đích (UI-only — trang đích và BE kiểm lại).
  */
 export function buildOrderProgressColumns(
   can: (code: PermissionCode) => boolean,
-  onOpenSample?: (row: ProgressRow) => void,
+  onOpenDetail?: (row: ProgressRow) => void,
 ): ColumnDef<ProgressRow>[] {
   const actionsOf = (row: ProgressRow): RowAction[] => [
-    ...(row.latestSampleRound && onOpenSample
-      ? [{ label: L.actions.viewSample, icon: Images, onSelect: () => onOpenSample(row) }]
+    ...((row.productionOrder || row.latestSampleRound) && onOpenDetail
+      ? [{ label: L.actions.viewDetail, icon: Eye, onSelect: () => onOpenDetail(row) }]
       : []),
     ...(can(CHAT_PERMISSIONS.viewPage)
       ? [
@@ -185,7 +172,7 @@ export function buildOrderProgressColumns(
       wrapHeader: true,
       className: "whitespace-normal",
       cell: (row) => (
-        <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
+        <span className={`${CELL.text} flex flex-wrap items-center gap-1.5`}>
           {batchStateLabel(row.batchState)}
           {row.late && <Badge variant="destructive">{L.late}</Badge>}
         </span>
@@ -211,7 +198,9 @@ export function buildOrderProgressColumns(
         ) : (
           <ul className="text-ink-secondary space-y-0.5 text-xs tabular-nums">
             {row.lines.map((line) => (
-              <li key={line.orderLineId}>{L.lineHeld(line.sku, line.heldCartons, line.cartons)}</li>
+              <li key={line.orderLineId}>
+                <CodeText>{L.lineHeld(line.sku, line.heldCartons, line.cartons)}</CodeText>
+              </li>
             ))}
           </ul>
         ),
@@ -225,7 +214,8 @@ export function buildOrderProgressColumns(
     {
       key: C.SAMPLE,
       header: H.sample,
-      cell: (row) => <SampleCell row={row} onOpen={onOpenSample} />,
+      className: "min-w-32 whitespace-normal",
+      cell: (row) => <SampleCell row={row} onOpen={onOpenDetail} />,
     },
     {
       key: C.ALERTS,

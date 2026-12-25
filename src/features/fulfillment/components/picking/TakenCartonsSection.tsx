@@ -4,6 +4,7 @@ import { PICK_LINE_LABELS } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
 import { takenLines } from "@/features/fulfillment/pick-line-selectors";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
+import { CodeText } from "@/components/shared/CodeText";
 import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -35,8 +36,12 @@ const COLUMNS: ColumnDef<PickLine>[] = [
     className: "min-w-48",
     cell: (line) => (
       <span className="flex flex-col">
-        <span className={CELL.ref}>{line.sku}</span>
-        {line.lotNumber && <span className="text-ink-tertiary text-xs">{line.lotNumber}</span>}
+        <span className={CELL.sku}>{line.sku}</span>
+        {line.lotNumber && (
+          <span className="text-ink-tertiary text-xs">
+            <CodeText>{L.lot(line.lotNumber)}</CodeText>
+          </span>
+        )}
       </span>
     ),
   },
@@ -50,7 +55,7 @@ const COLUMNS: ColumnDef<PickLine>[] = [
     header: L.taken.pickedAt,
     className: "min-w-36",
     cell: (line) => (
-      <span className="tabular-nums">{line.pickedAt ? formatDateTime(line.pickedAt) : "—"}</span>
+      <span className={CELL.date}>{line.pickedAt ? formatDateTime(line.pickedAt) : "—"}</span>
     ),
   },
 ];
@@ -64,7 +69,7 @@ export function TakenCartonsSection({ lines }: { lines: readonly PickLine[] }) {
         columns={COLUMNS}
         data={rows}
         rowKey={(line) => line.lineId}
-        caption={L.taken.title}
+        label={L.taken.title}
         emptyState={<EmptyState className={IN_TABLE_EMPTY_CLASS} title={L.taken.empty} />}
       />
     </Section>

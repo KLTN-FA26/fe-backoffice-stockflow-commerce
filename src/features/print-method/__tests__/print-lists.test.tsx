@@ -118,7 +118,7 @@ describe("Danh sách cách in", () => {
     renderScreen(<PrintMethodList />, "SALES_MANAGER");
     await screen.findByRole("link", { name: "SCREEN" });
 
-    await user.type(screen.getByPlaceholderText("Tìm cách in theo mã hoặc tên…"), "flexo");
+    await user.type(screen.getByPlaceholderText("Tìm theo mã hoặc tên"), "flexo");
     await waitFor(() =>
       expect(screen.queryByRole("link", { name: "SCREEN" })).not.toBeInTheDocument(),
     );
@@ -158,12 +158,12 @@ describe("Danh sách loại sản phẩm in", () => {
     mockApi("PRODUCTION_COORDINATOR", { get: { "/print-product-types": () => [CUP, BAG] } });
     renderScreen(<ProductTypesPage />, "PRODUCTION_COORDINATOR");
     await screen.findByText("Ly giấy trắng");
-    const search = screen.getByPlaceholderText("Tìm loại theo mã, tên hoặc chất liệu…");
+    const search = screen.getByPlaceholderText("Tìm theo mã, tên hoặc chất liệu");
     await user.type(search, "kraft");
     await waitFor(() => expect(screen.queryByText("Ly giấy trắng")).not.toBeInTheDocument());
     expect(screen.getByText("Túi giấy")).toBeInTheDocument();
     await user.type(search, " xyz");
-    await screen.findByText("Không có loại nào khớp bộ lọc.");
+    await screen.findByText("Không có loại nào khớp bộ lọc");
     await user.click(screen.getByRole("button", { name: "Bỏ bộ lọc" }));
     await screen.findByText("Ly giấy trắng");
   });

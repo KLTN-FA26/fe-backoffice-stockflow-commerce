@@ -76,7 +76,7 @@ export function CartonContents({ carton }: { carton: CartonDetail }) {
         columns={CONTENT_COLUMNS}
         data={rows}
         rowKey={(c) => c.rowId}
-        caption={D.contents}
+        label={D.contents}
         pageSize={PAGE_SIZE.sm}
         emptyState={inTable(D.noContents)}
       />
@@ -91,7 +91,7 @@ export function CartonHolds({ holds }: { holds: readonly Hold[] }) {
       columns={HOLD_COLUMNS}
       data={[...holds]}
       rowKey={(h) => h.orderId}
-      caption={D.holds}
+      label={D.holds}
       pageSize={PAGE_SIZE.sm}
       emptyState={inTable(D.noHolds)}
     />

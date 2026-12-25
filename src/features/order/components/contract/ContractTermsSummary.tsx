@@ -58,16 +58,14 @@ export function ContractTermsSummary({ contract }: { contract: SalesContract }) 
           {esignTerms &&
             (["penaltyPercent", "quantityTolerancePercent", "warrantyMonths"] as const).map(
               (field) => (
-                <Fact key={field} label={L[field]} mono>
+                <Fact key={field} label={L[field]}>
                   {contract[field] ?? contract.standardTerms?.[field] ?? "—"}
                 </Fact>
               ),
             )}
           {/* P7 (14 BR-50, GT-27): hợp đồng ký trước 10/12/2026 không có hai ô này — không hiện */}
           {contract.shortfallChoiceDays != null && (
-            <Fact label={L.shortfallChoiceDays} mono>
-              {contract.shortfallChoiceDays}
-            </Fact>
+            <Fact label={L.shortfallChoiceDays}>{contract.shortfallChoiceDays}</Fact>
           )}
           {contract.failedDeliveryFeeClause != null && (
             <Fact label={L.failedDeliveryFeeClause}>

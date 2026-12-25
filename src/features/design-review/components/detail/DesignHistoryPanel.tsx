@@ -18,6 +18,7 @@ import {
   withHeaderFilters,
 } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { DesignDecision } from "@/features/design-review/types";
@@ -36,15 +37,15 @@ const COLUMNS: ColumnDef<DesignDecision>[] = [
     className: "min-w-40 whitespace-nowrap",
     sortable: true,
     compare: (a, b) => a.at.localeCompare(b.at),
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.at)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.at)}</span>,
   },
   {
     key: "decision",
     header: "Thay đổi",
-    className: "min-w-36 text-ink-primary font-medium",
+    className: "min-w-36",
     sortable: true,
     compare: (a, b) => decisionLabel(a.decision).localeCompare(decisionLabel(b.decision), "vi"),
-    cell: (row) => decisionLabel(row.decision),
+    cell: (row) => <span className={CELL.name}>{decisionLabel(row.decision)}</span>,
   },
   {
     key: "version",
@@ -53,7 +54,7 @@ const COLUMNS: ColumnDef<DesignDecision>[] = [
     className: "min-w-24",
     sortable: true,
     compare: (a, b) => a.version - b.version,
-    cell: (row) => <span className="tabular-nums">v{row.version}</span>,
+    cell: (row) => <span className={CELL.number}>v{row.version}</span>,
   },
   {
     key: "actor",

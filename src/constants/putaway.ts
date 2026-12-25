@@ -90,7 +90,8 @@ export const PUTAWAY_LIMITS = {
 
 // Trạng thái hiển thị của dòng LPN trên màn thực hiện cất → mã trạng thái mang đúng tone của `lib/status-map`.
 export const PUTAWAY_ROW_STATE_TONE = {
-  WAITING: "ON_CART",
+  // Cùng màu với "Chờ cất" ở danh sách Cất hàng
+  WAITING: "PENDING",
   PROCESSING: "IN_PROGRESS",
   PLACED: "PLACED",
   FAILED: "FAILED",

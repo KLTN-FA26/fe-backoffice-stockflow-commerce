@@ -130,7 +130,7 @@ describe("OrderSettlementPanel (WF-05 BO-10)", () => {
     const table = await screen.findByRole("table", { name: /2 đợt thanh toán/i });
     expect(within(table).getByRole("columnheader", { name: "Đã giảm" })).toBeInTheDocument();
     const row = within(table)
-      .getByRole("link", { name: /Thanh toán sau giao hàng/ })
+      .getByRole("link", { name: /sau giao hàng/i })
       .closest("tr")!;
     expect(within(row).getByText(/^2\.500\.000/)).toBeInTheDocument();
     const section = screen.getByRole("region", { name: "Đợt thanh toán" });

@@ -11,6 +11,7 @@ import {
 } from "nuqs";
 
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 import type { ListCostSheetParams } from "../../api";
 
@@ -29,12 +30,12 @@ const PARSERS = {
 
 export const COST_SHEET_COLUMN_KEYS = [
   "sku",
+  "state",
   "customer",
   "productType",
   "pricingRequest",
   "unitCost",
   "validUntil",
-  "state",
   "layer",
   "enteredAt",
   "actions",
@@ -49,6 +50,7 @@ const DEFAULTS: readonly CostSheetColumn[] = COST_SHEET_COLUMN_KEYS.filter(
 /** Filters of the sheets list, every one sent to the BE (server-paged); a change goes back to page 1. */
 export function useCostSheetFilters(onChange: () => void) {
   const [values, setValues] = useQueryStates(PARSERS);
+  const sku = useDebouncedValue(values.sku, 300).trim();
   const columns = useColumnVisibility(STORAGE_KEYS.adminCostSheetsColumns, COST_SHEET_COLUMN_KEYS, {
     defaults: DEFAULTS,
     locked: LOCKED,
@@ -65,7 +67,7 @@ export function useCostSheetFilters(onChange: () => void) {
   );
   const params: Omit<ListCostSheetParams, "page" | "size" | "sort"> = {
     customerId: values.customer || undefined,
-    sku: values.sku.trim() || undefined,
+    sku: sku || undefined,
     printProductTypeId: values.type || undefined,
     state: values.state ?? undefined,
     expiringWithinDays: values.expiring ?? undefined,

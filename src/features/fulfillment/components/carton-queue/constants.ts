@@ -31,13 +31,12 @@ export function mergeQueueConfig(stored: Partial<QueueConfig>, fallback: QueueCo
 /** Cột hàng chờ (key trùng `buildQueueColumns`). Đơn hàng (link sang trạm) và Thao tác luôn hiện (data-table-mode-a §4.2). */
 export const QUEUE_COLUMNS = [
   "order",
+  "status",
   "pickedAt",
   "picker",
   "starter",
-  "status",
   "cartons",
   "shipments",
-  "actions",
 ] as const;
 export type QueueColumn = (typeof QUEUE_COLUMNS)[number];
-export const LOCKED_QUEUE_COLUMNS: readonly QueueColumn[] = ["order", "actions"];
+export const LOCKED_QUEUE_COLUMNS: readonly QueueColumn[] = ["order"];

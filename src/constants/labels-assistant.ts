@@ -40,7 +40,7 @@ export const WAITING_ON_LABELS: LabelsOf<typeof WAITING_ON_VALUES> = {
   WAREHOUSE: "Chờ kho",
   PRODUCTION: "Chờ sản xuất",
   CARRIER: "Chờ bên vận chuyển",
-  SALES_MANAGER: "Chờ Quản lý bán hàng",
+  SALES_MANAGER: "Chờ Quản lý kinh doanh",
 };
 
 /** Phần chưa kiểm được vì thiếu quyền hoặc lỗi (contract §1.1 `notChecked`). */

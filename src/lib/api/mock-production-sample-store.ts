@@ -51,7 +51,7 @@ export interface MockSampleOrder extends MockProductionOrder {
   sampleRequiredByDefault: boolean;
   drawnUpBy: string;
   sentAt: string;
-  /** Lúc xưởng nhận đơn — mốc "đang chờ" của ngăn Cần mở vòng. */
+  /** Lúc xưởng nhận đơn — mốc "đang chờ" của ngăn Cần tải mẫu. */
   acceptedAt: string;
   freeSampleRounds: number;
 }

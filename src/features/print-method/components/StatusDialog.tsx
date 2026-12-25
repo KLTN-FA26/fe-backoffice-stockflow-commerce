@@ -10,6 +10,7 @@ import { useSetPrintMethodStatus } from "@/features/print-method/mutations";
 import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { toast } from "@/components/shared/Toast";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -60,7 +61,7 @@ export function StatusDialog({ method, onClose }: { method: PrintMethod; onClose
           maxLength={PRINT_METHOD_LIMITS.noteMax}
           rows={2}
           onChange={(event) => setNote(event.target.value)}
-          className="border-border-default bg-bg-surface text-ink-primary min-h-16 resize-none rounded-[var(--r-sm)]"
+          className={`${FORM_TEXTAREA_CLASS} min-h-16 resize-none`}
         />
       </div>
     </ConfirmDialog>

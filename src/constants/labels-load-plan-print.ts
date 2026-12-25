@@ -9,8 +9,8 @@ export const LOAD_PLAN_PRINT_LABELS = {
   printButton: "In phiếu xếp hàng",
   /** WF4-PDF-PRINT-1118: file PDF phiếu xếp hàng do BE sinh (docs 09 §4.2 bước 5), tải về từng xe; trang in giữ nguyên. */
   /** Mở PDF ở tab mới (nút chính); "Tải PDF" lưu file về máy. */
-  pdfView: "Xem PDF",
-  pdfButton: "Tải PDF",
+  pdfView: "Xem PDF phiếu xếp hàng",
+  pdfButton: "Tải PDF phiếu xếp hàng",
   pdfBusy: "Đang tạo PDF…",
   pdfFallbackName: "phieu-xep-hang.pdf",
   printHint:
@@ -31,7 +31,7 @@ export const LOAD_PLAN_PRINT_LABELS = {
     payload: "Tải trọng tối đa",
     volumeFill: "Lấp đầy thể tích",
     weightFill: "Lấp đầy khối lượng",
-    parcels: "Số kiện",
+    parcels: "Số thùng",
     printedAt: "Ngày in",
     /** Docs 09 §4.2 bước 6 (XR-2): phân xe & tài xế của kho thay đặt xe thuê ngoài. */
     booking: "Phân xe",
@@ -57,7 +57,7 @@ export const LOAD_PLAN_PRINT_LABELS = {
     contents: "Bảng kê hàng",
     legend: "Ký hiệu",
     item: "Mặt hàng",
-    pieces: "Số kiện",
+    pieces: "Số thùng",
     size: "Kích thước (cm)",
     weight: "Khối lượng (kg)",
     volume: "Thể tích (m³)",
@@ -68,16 +68,16 @@ export const LOAD_PLAN_PRINT_LABELS = {
     intro:
       "Xếp lần lượt từng bước, từ sát vách đầu xe ra phía cửa. Ảnh thể hiện xe sau khi xếp xong bước đó.",
     step: (n: number, total: number) => `Bước ${n}/${total}`,
-    summary: (count: number, name: string) => `${count} kiện · ${name}`,
+    summary: (count: number, name: string) => `${count} thùng · ${name}`,
     position: "Vị trí D/R/C (cm)",
     block: "Khối D×R×C (cm)",
     imageAlt: (n: number) => `Ảnh 3D sau bước ${n}`,
     overviewAlt: (side: string) => `Ảnh 3D tổng quan, ${side}`,
   },
   parcel: {
-    title: "Danh sách kiện",
+    title: "Danh sách thùng",
     step: "Bước",
-    label: "Mã kiện (LPN)",
+    label: "Mã thùng (LPN)",
     item: "Mặt hàng",
     order: "Đơn hàng",
     size: "Kích thước (cm)",
@@ -94,10 +94,10 @@ export const LOAD_PLAN_PRINT_LABELS = {
     axisLetters: { L: "D", W: "R", H: "C" },
   },
   unplaced: {
-    title: "Kiện chưa lên xe này",
+    title: "Thùng chưa lên xe này",
     left: (count: number) =>
-      `${count} kiện chưa xếp được lên xe nào của kế hoạch và không có trên phiếu này.`,
-    acknowledged: "Đã xác nhận để lại; các kiện này quay về khu chờ xuất.",
+      `${count} thùng chưa xếp được lên xe nào của kế hoạch và không có trên phiếu này.`,
+    acknowledged: "Đã xác nhận để lại; các thùng này quay về khu chờ xuất.",
     notAcknowledged: "Chưa xác nhận để lại: kế hoạch chưa thể chốt.",
     item: "Mặt hàng",
     quantity: "Số lượng",

@@ -6,7 +6,6 @@ import { UI_LABELS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { classifyLoadError } from "@/lib/api/load-error";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 
 import type { LoadErrorKind } from "@/lib/api/load-error";
@@ -14,10 +13,12 @@ import type { LoadErrorKind } from "@/lib/api/load-error";
 const { common, loadError } = UI_LABELS;
 
 export interface LoadErrorCopy {
-  /** Tên màn (PageHeader khi không inline). */
+  /** Tên màn cho trình đọc màn hình khi không inline (breadcrumb đã hiện tên). */
   pageTitle: string;
   notFoundTitle: string;
   notFoundDescription: string;
+  /** Tiêu đề riêng khi `forbidden` không phải chuyện quyền (vd chứng từ đang khoá sửa). */
+  forbiddenTitle?: string;
   forbiddenDescription: string;
   noReadDescription: string;
 }
@@ -28,7 +29,7 @@ interface LoadErrorStateProps {
   kind?: LoadErrorKind;
   copy: LoadErrorCopy;
   onRetry?: () => void;
-  /** Trong vùng nội dung danh sách: không vẽ PageHeader, không có nút quay lại. */
+  /** Trong vùng nội dung danh sách: không khung trang, không có nút quay lại. */
   inline?: boolean;
   back?: { href: string; label?: string };
 }
@@ -48,7 +49,10 @@ export function LoadErrorState({
   const kind = forcedKind ?? (error ? classifyLoadError(error) : "not-found");
   const text: Record<LoadErrorKind, { title: string; description: string }> = {
     "not-found": { title: copy.notFoundTitle, description: copy.notFoundDescription },
-    forbidden: { title: loadError.forbiddenTitle, description: copy.forbiddenDescription },
+    forbidden: {
+      title: copy.forbiddenTitle ?? loadError.forbiddenTitle,
+      description: copy.forbiddenDescription,
+    },
     "no-read": { title: loadError.noReadTitle, description: copy.noReadDescription },
     "invalid-data": {
       title: loadError.invalidDataTitle,
@@ -65,8 +69,9 @@ export function LoadErrorState({
   const canRetry = onRetry !== undefined && !["not-found", "forbidden", "no-read"].includes(kind);
 
   return (
-    <div role="alert">
-      {!inline && <PageHeader title={copy.pageTitle} />}
+    // Cùng khung kiểu Vercel với trang chi tiết — không tiêu đề hiển thị, breadcrumb đã có.
+    <div role="alert" className={inline ? undefined : "surface-soft surface-compact"}>
+      {!inline && <h1 className="sr-only">{copy.pageTitle}</h1>}
       <EmptyState
         title={text[kind].title}
         description={text[kind].description}
@@ -85,7 +90,7 @@ export function LoadErrorState({
           </div>
         }
       />
-      {apiErr?.traceId && (
+      {kind !== "not-found" && apiErr?.traceId && (
         <p className="text-ink-tertiary mt-2 text-center text-xs">
           {common.traceId}:{" "}
           <span className="font-[family-name:var(--font-mono)]">{apiErr.traceId}</span>

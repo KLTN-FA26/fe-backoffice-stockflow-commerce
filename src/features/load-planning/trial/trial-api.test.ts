@@ -48,7 +48,7 @@ describe("TrialRunInputSchema", () => {
     expect(TrialRunInputSchema.safeParse({ ...input, vehicleTypeIds: [] }).success).toBe(true);
   });
 
-  it("giới hạn thùng như ước tính thật: cộng dồn quá 3 000 kiện thì từ chối, đúng 3 000 thì nhận", () => {
+  it("giới hạn thùng như ước tính thật: cộng dồn quá 3 000 thùng thì từ chối, đúng 3 000 thì nhận", () => {
     const lines = (a: number, b: number) => [
       { ...line, quantity: a },
       { ...line, quantity: b },
@@ -61,7 +61,7 @@ describe("TrialRunInputSchema", () => {
     );
   });
 
-  it("không dòng, kích thước / số kiện không dương, quá 100 000 mm, quá 20 loại xe, cách chọn lạ → từ chối", () => {
+  it("không dòng, kích thước / số thùng không dương, quá 100 000 mm, quá 20 loại xe, cách chọn lạ → từ chối", () => {
     const bad = (patch: Record<string, unknown>) =>
       TrialRunInputSchema.safeParse({ ...input, lines: [{ ...line, ...patch }] }).success;
     expect(TrialRunInputSchema.safeParse({ ...input, lines: [] }).success).toBe(false);
@@ -104,7 +104,7 @@ describe("TrialRunInputSchema", () => {
 });
 
 describe("trialErrorMessage — lỗi BE → tiếng Việt", () => {
-  it("quá 3 000 kiện, loại xe ngừng dùng / không còn, 403, mất mạng", () => {
+  it("quá 3 000 thùng, loại xe ngừng dùng / không còn, 403, mất mạng", () => {
     expect(trialErrorMessage(new ApiError(422, "LOAD_ESTIMATE_TOO_MANY_CARTONS", "x"))).toMatch(
       /3000/,
     );
@@ -123,7 +123,7 @@ describe("trialErrorMessage — lỗi BE → tiếng Việt", () => {
       "lines[2].widthMm": "must be at most 100000",
     });
     expect(trialErrorMessage(withField)).toBe(
-      "Dòng thứ 3 trong danh sách không hợp lệ (kích thước, số kiện hoặc khối lượng không đúng giới hạn).",
+      "Dòng thứ 3 trong danh sách không hợp lệ (kích thước, số thùng hoặc khối lượng không đúng giới hạn).",
     );
     expect(
       trialErrorMessage(

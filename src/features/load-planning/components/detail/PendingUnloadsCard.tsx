@@ -28,7 +28,7 @@ export function PendingUnloadsCard({ plan }: { plan: PlanDetail }) {
       <div className="border-border-default overflow-x-auto rounded-[var(--r-sm)] border">
         <table className="w-full text-[0.8125rem]">
           <caption className="sr-only">{P.pendingTitle}</caption>
-          <thead className="bg-bg-subtle text-ink-secondary">
+          <thead className="text-ink-primary bg-bg-subtle text-left text-xs">
             <tr>
               {[
                 U.parcel,
@@ -38,7 +38,7 @@ export function PendingUnloadsCard({ plan }: { plan: PlanDetail }) {
                 U.requestedAt,
                 P.pendingLoad,
               ].map((heading) => (
-                <th key={heading} scope="col" className="px-3 py-2 text-left font-medium">
+                <th key={heading} scope="col" className="px-3 py-2 text-left font-semibold">
                   {heading}
                 </th>
               ))}

@@ -6,7 +6,7 @@ import {
 } from "@/constants/labels-pricing-request";
 import { PRICING_REQUEST_STATUSES } from "@/constants/quote-costing";
 
-import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import type { PricingRequestStatus } from "../../types";
 import type { PricingRequestListState } from "./usePricingRequestListState";
@@ -22,7 +22,6 @@ export const STATUS_OPTIONS = PRICING_REQUEST_STATUSES.map((value) => ({
 
 /** Tìm theo số / khách; "Bộ lọc" là trạng thái (một giá trị); chip cho bước, hạn và phạm vi đặt từ header hoặc link. */
 export function PricingRequestToolbar({ s }: { s: PricingRequestListState }) {
-  const toggle = (value: PricingRequestStatus) => s.setStatus(s.status === value ? null : value);
   return (
     <ListToolbar<PricingRequestStatus, never, never>
       controlsIn="summary"
@@ -32,19 +31,9 @@ export function PricingRequestToolbar({ s }: { s: PricingRequestListState }) {
       searchPlaceholder={F.search}
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={s.status ? [s.status] : []}
-      onToggleStatus={toggle}
+      onToggleStatus={(value) => s.setStatus(s.status === value ? null : value)}
       onClearStatuses={() => s.setStatus(null)}
       hasStatusFilter={s.status !== null}
-      filterPanel={
-        <ListFilterColumn
-          title={S.status}
-          searchPlaceholder={F.statusSearch}
-          emptyText={F.empty}
-          options={STATUS_OPTIONS}
-          isChecked={(value) => value === s.status}
-          onSelect={toggle}
-        />
-      }
       summaryItems={[
         {
           label: S.search,

@@ -6,7 +6,6 @@ import { parseAsString, useQueryState } from "nuqs";
 import { Landmark } from "lucide-react";
 
 import { PAYMENT_LIST_LABELS as LL, RECEIVABLES_LABELS as L } from "@/constants/labels-payment";
-import { RECEIVABLES_CREDIT_LABELS as RC } from "@/constants/labels-payment-credit";
 import {
   PAYMENT_ROUTES,
   PAYMENT_STORAGE_KEYS,
@@ -52,9 +51,8 @@ const COPY: LoadErrorCopy = {
 };
 
 /**
- * Dải tổng (bo-23): tổng các cột trên MỌI khách khớp bộ lọc — BE `totals`, không cộng trang đang xem. Một dải mỗi tiền
- * tệ. `DataTable` chưa có dòng chân bảng nên tổng nằm ngay trên bảng, cùng thứ tự cột. Hai hàng: bốn ô tổng tiền (K3 "Tổng nợ" kèm
- * theo) rồi năm ô tuổi nợ, hàng nào cũng đủ ô; ô đủ rộng để số tiền lớn không bị cắt ở 1440px.
+ * Dải tổng (bo-23): tổng trên MỌI khách khớp bộ lọc — BE `totals`, không cộng trang đang xem. Một dải mỗi tiền tệ, bốn số
+ * (chủ dự án duyệt 23/12/2026): còn phải thu, quá hạn, chưa đến hạn, trên 90 ngày; phần còn lại đọc ở cột của bảng.
  */
 function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[] }) {
   if (totals.length === 0) return null;
@@ -64,35 +62,16 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
         const money = (amount: number | null | undefined) =>
           amount == null ? "—" : formatMoney(amount, t.currency);
         return (
-          <div key={t.currency} className="space-y-2">
-            <StatStrip
-              columns={
-                t.creditRemaining == null
-                  ? "grid-cols-2 lg:grid-cols-4"
-                  : "grid-cols-3 lg:grid-cols-5"
-              }
-            >
-              <StatCell
-                label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
-                value={money(t.owed)}
-                mono
-              />
-              <StatCell label={L.totalOwed} value={money(t.totalOwed)} mono />
-              <StatCell label={L.overdue} value={money(t.overdue)} mono />
-              <StatCell label={L.signingOverdue} value={money(t.signingOverdue)} mono />
-              {/* P8 (TT-12): khoản trừ còn lại — đứng riêng, không trừ vào ô nào ở trên */}
-              {t.creditRemaining != null && (
-                <StatCell label={RC.column} value={money(t.creditRemaining)} mono />
-              )}
-            </StatStrip>
-            <StatStrip columns="grid-cols-3 lg:grid-cols-5">
-              <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
-              <StatCell label={L.d1to30} value={money(t.aging.d1to30)} mono />
-              <StatCell label={L.d31to60} value={money(t.aging.d31to60)} mono />
-              <StatCell label={L.d61to90} value={money(t.aging.d61to90)} mono />
-              <StatCell label={L.over90} value={money(t.aging.over90)} mono />
-            </StatStrip>
-          </div>
+          <StatStrip key={t.currency} columns="grid-cols-2 lg:grid-cols-4">
+            <StatCell
+              label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
+              value={money(t.owed)}
+              mono
+            />
+            <StatCell label={L.overdue} value={money(t.overdue)} mono />
+            <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
+            <StatCell label={L.over90} value={money(t.aging.over90)} mono />
+          </StatStrip>
         );
       })}
     </section>
@@ -164,6 +143,7 @@ function ReceivablesContent() {
       )}
       {query.data && <ReceivableTotalsStrip totals={query.data.totals} />}
       <ServerTableBody
+        emptyInTable
         query={query}
         canRead={canRead}
         columns={columns}

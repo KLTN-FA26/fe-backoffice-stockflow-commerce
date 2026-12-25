@@ -38,7 +38,7 @@ export function QuarantineList({ filters }: { filters: Filters }) {
   const columns = buildQuarantineColumns((lpn) => void filters.openCarton(lpn));
   return (
     <section aria-label={L.title} className="space-y-[var(--card-pad)]">
-      <h2 className="text-ink-primary text-[0.9375rem] font-semibold">{L.title}</h2>
+      <h2 className="text-ink-primary text-sm font-semibold">{L.title}</h2>
       {/* key: URL đổi (bỏ lọc, khu mặc định đổi theo kho) thì ô nhập lấy lại giá trị mới */}
       <QuarantineFilterForm key={`${filters.location}|${filters.sku}`} filters={filters} />
       {query.isFetching && !query.isLoading && (
@@ -53,7 +53,9 @@ export function QuarantineList({ filters }: { filters: Filters }) {
       ) : (
         query.data && (
           <div aria-busy={query.isFetching}>
-            {query.data.items.length ? (
+            {isInvalidPage(query.data) ? (
+              <InventoryInvalidPage toFirstPage={() => void filters.setPage(1)} />
+            ) : (
               <DataTable
                 stickyHeader
                 columns={columns}
@@ -62,25 +64,28 @@ export function QuarantineList({ filters }: { filters: Filters }) {
                 caption={L.caption}
                 pageSize={filters.size}
                 pageSizeOptions={INVENTORY_PAGE_SIZES}
-                serverPagination={serverPage(query.data, filters)}
-              />
-            ) : isInvalidPage(query.data) ? (
-              <InventoryInvalidPage toFirstPage={() => void filters.setPage(1)} />
-            ) : filters.sku ? (
-              <EmptyState
-                title={L.noMatch}
-                action={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void filters.applyFilters(filters.location, "")}
-                  >
-                    {L.reset}
-                  </Button>
+                serverPagination={
+                  query.data.items.length ? serverPage(query.data, filters) : undefined
+                }
+                emptyState={
+                  filters.sku ? (
+                    <EmptyState
+                      title={L.noMatch}
+                      action={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void filters.applyFilters(filters.location, "")}
+                        >
+                          {L.reset}
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState title={L.empty} description={L.emptyDescription} />
+                  )
                 }
               />
-            ) : (
-              <EmptyState title={L.empty} description={L.emptyDescription} />
             )}
           </div>
         )

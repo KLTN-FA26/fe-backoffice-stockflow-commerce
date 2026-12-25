@@ -12,7 +12,7 @@ import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 
 const L = UI_LABELS.warehouseCapacity;
 
-export type CapacityColumn = (typeof C)[keyof typeof C];
+export type CapacityColumn = Exclude<(typeof C)[keyof typeof C], typeof C.ACTIONS>;
 
 /** Thứ tự cột của bảng (docs 06 §4.6 bước 3) — mặc định hiện hết. */
 export const CAPACITY_COLUMNS: readonly CapacityColumn[] = [
@@ -24,10 +24,9 @@ export const CAPACITY_COLUMNS: readonly CapacityColumn[] = [
   C.PENDING,
   C.FREE_IF_ALL_APPROVED,
   C.OUTGOING,
-  C.ACTIONS,
 ];
-/** Cột kho (mã + tên, bấm sang chi tiết) và nút xem luôn hiện (data-table-mode-a §4.2). */
-const LOCKED: readonly CapacityColumn[] = [C.WAREHOUSE, C.ACTIONS];
+/** Cột kho (mã + tên, bấm sang chi tiết) luôn hiện (data-table-mode-a §4.2). */
+const LOCKED: readonly CapacityColumn[] = [C.WAREHOUSE];
 const OPTIONS = { locked: LOCKED };
 
 const COLUMN_NAMES: Record<CapacityColumn, string> = {
@@ -39,7 +38,6 @@ const COLUMN_NAMES: Record<CapacityColumn, string> = {
   [C.PENDING]: L.column.pending,
   [C.FREE_IF_ALL_APPROVED]: L.column.freeIfAllApproved,
   [C.OUTGOING]: L.column.outgoing,
-  [C.ACTIONS]: "Thao tác",
 };
 
 /** Cột đang hiện — sở thích cá nhân, lưu localStorage (state-persistence), không lên URL. */

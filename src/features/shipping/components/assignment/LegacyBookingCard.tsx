@@ -5,7 +5,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { hasLegacyBooking, isAssigned } from "@/features/shipping/assignment-selectors";
 
-import { formatPhone } from "../../format-phone";
+import { formatPhone } from "@/lib/format";
 import { LoadWaybillFiles } from "../load/LoadWaybillFiles";
 import { InfoItem, Section } from "../primitives";
 
@@ -34,7 +34,7 @@ export function LegacyBookingCard({ load }: { load: Load }) {
           {showVehicle && driver && <InfoItem label={G.driver} value={driver} />}
           {load.waybillNo && <InfoItem label={G.waybillNo} value={load.waybillNo} mono />}
           {load.bookedPrice != null && (
-            <InfoItem label={G.bookedPrice} value={formatMoney(load.bookedPrice, "VND")} mono />
+            <InfoItem label={G.bookedPrice} value={formatMoney(load.bookedPrice, "VND")} />
           )}
           {load.bookedAt && <InfoItem label={G.bookedAt} value={formatDateTime(load.bookedAt)} />}
           {load.bookedByName && <InfoItem label={G.bookedBy} value={load.bookedByName} />}

@@ -45,8 +45,8 @@ export function TemporaryPasswordDialog({
         title="Mật khẩu tạm thời"
         description={
           reason === "created"
-            ? `Đã tạo tài khoản ${accountLabel}. Hãy chuyển mật khẩu này cho người dùng — hệ thống sẽ không hiển thị lại.`
-            : `Đã đặt lại mật khẩu của ${accountLabel}${sessionsEnded ? ` và đăng xuất ${sessionsEnded} phiên đang mở` : ""}. Hãy chuyển mật khẩu này cho người dùng — hệ thống sẽ không hiển thị lại.`
+            ? `Đã tạo tài khoản ${accountLabel}. Chép mật khẩu và gửi cho người dùng ngay, hệ thống không hiện lại.`
+            : `Đã đặt lại mật khẩu của ${accountLabel}${sessionsEnded ? ` và đăng xuất ${sessionsEnded} phiên` : ""}. Chép mật khẩu và gửi cho người dùng ngay, hệ thống không hiện lại.`
         }
         submitLabel="Đã lưu lại, đóng"
         canSubmit

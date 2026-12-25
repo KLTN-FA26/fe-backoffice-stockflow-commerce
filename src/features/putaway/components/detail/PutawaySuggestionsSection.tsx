@@ -48,7 +48,7 @@ export function suggestionItems(suggestions: readonly PutawaySuggestion[]) {
 
 /**
  * Bin gợi ý của thùng (docs 05 §4.3): tối đa 10 bin xếp theo nhóm cố định, kèm lý do + chỗ còn trống — không điểm
- * số. Rỗng → khu OVERFLOW của kho (BR-13) hoặc báo không có. `onChoose` vắng (chỉ xem / đã cất) = không có nút chọn.
+ * số. Rỗng → khu tràn (`OVERFLOW`) của kho (BR-13) hoặc báo không có. `onChoose` vắng (chỉ xem / đã cất) = không có nút chọn.
  */
 export function PutawaySuggestionsSection({
   task,
@@ -126,7 +126,7 @@ export function PutawaySuggestionsSection({
                       size="xs"
                       aria-label={L.chooseBin(code)}
                       onClick={() => onChoose(code)}
-                      className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted h-7 rounded-[var(--r-sm)] px-2.5 text-xs ${MONO}`}
+                      className={`border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted h-7 rounded-(--action-radius) px-2.5 text-xs ${MONO}`}
                     >
                       {code}
                     </Button>

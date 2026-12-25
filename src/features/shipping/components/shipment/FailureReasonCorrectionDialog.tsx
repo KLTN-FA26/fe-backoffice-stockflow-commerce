@@ -9,6 +9,8 @@ import { shippingErrorMessage } from "@/features/shipping/errors";
 import { useCorrectFailureReason } from "@/features/shipping/failure-reason-mutations";
 import { failureReasonCorrectionInputSchema } from "@/features/shipping/failure-reason-schemas";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
+import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -24,8 +26,7 @@ import type { ShipmentRow } from "@/features/shipping/types";
 
 const C = UI_LABELS.shipping.afterHandover.reasonCorrection;
 const D = UI_LABELS.shipping.shipment.outcomeDialog;
-const TEXTAREA = "border-border-default bg-bg-surface rounded-[var(--r-sm)] text-[0.8125rem]";
-const LABEL = "text-ink-secondary mb-1 block text-xs font-medium";
+const LABEL = `${FIELD_LABEL_CLASS} mb-1 block`;
 
 /**
  * Sửa lý do giao thất bại khi quản lý kho đã biết lý do thật (docs 09 edge "hoàn hàng khi còn Handed Over"): chọn lý do,
@@ -82,21 +83,25 @@ export function FailureReasonCorrectionDialog({
         />
         <div>
           <Label htmlFor="correction-note" className={LABEL}>
-            {D.note} {picked === "OTHER" && <span className="text-danger">*</span>}
+            <span>
+              {D.note} {picked === "OTHER" && <span className="text-danger">*</span>}
+            </span>
           </Label>
           <Textarea
             id="correction-note"
             rows={2}
             maxLength={SHIPPING_LIMITS.noteMax}
             aria-invalid={errors.note ? true : undefined}
-            className={TEXTAREA}
+            className={FORM_TEXTAREA_CLASS}
             {...form.register("note")}
           />
           <FieldError>{errors.note?.message}</FieldError>
         </div>
         <div>
           <Label htmlFor="correction-reason" className={LABEL}>
-            {C.reasonLabel} <span className="text-danger">*</span>
+            <span>
+              {C.reasonLabel} <span className="text-danger">*</span>
+            </span>
           </Label>
           <Textarea
             id="correction-reason"
@@ -104,7 +109,7 @@ export function FailureReasonCorrectionDialog({
             maxLength={SHIPPING_LIMITS.noteMax}
             aria-invalid={errors.reason ? true : undefined}
             aria-describedby="correction-reason-hint"
-            className={TEXTAREA}
+            className={FORM_TEXTAREA_CLASS}
             {...form.register("reason")}
           />
           <p id="correction-reason-hint" className="text-ink-tertiary mt-1 text-xs">

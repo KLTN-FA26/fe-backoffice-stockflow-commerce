@@ -113,13 +113,27 @@ export const LINE_STATE_TONE: Readonly<Record<SampleLine["state"], AnswerTone>> 
   UNKNOWN: "muted",
 };
 
-/** Việc tiếp theo của đơn, đọc từ trạng thái mẫu từng SKU (`lines`). Không có `lines` (BE cũ) → `null`. */
+/**
+ * Vòng đang chờ khách gồm mọi SKU của đơn: vòng đó đã ghi "Chờ khách duyệt" và liệt kê đủ SKU, nên tóm tắt không nhắc lại.
+ * Vòng in lại chỉ gồm vài SKU thì tóm tắt vẫn cần, để biết SKU nào đã duyệt ở vòng trước.
+ */
+export function waitingRoundCoversAll(view: Pick<SampleRounds, "lines" | "rounds">): boolean {
+  const latest = latestRound(view.rounds);
+  if (!latest || latest.result || view.lines.length === 0) return false;
+  const inRound = new Set(latest.skus.map((sku) => sku.productionOrderLineId));
+  return view.lines.every((line) => inRound.has(line.productionOrderLineId));
+}
+
+/**
+ * Việc tiếp theo của đơn, đọc từ trạng thái mẫu từng SKU (`lines`). `null` khi không có `lines` (BE cũ), hoặc khi đang chờ
+ * khách — vòng đang chờ đã ghi điều đó.
+ */
 export function sampleNextStep(view: Pick<SampleRounds, "lines" | "rounds">): string | null {
   const count = (state: SampleLineState) =>
     view.lines.filter((line) => line.state === state).length;
   if (view.lines.length === 0) return null;
   if (count("APPROVED") === view.lines.length) return L.nextDone;
-  if (count("PENDING") > 0) return L.nextWaiting(count("PENDING"));
+  if (count("PENDING") > 0) return null;
   if (count("REPRINT_REQUESTED") > 0)
     return L.nextReprint((latestRound(view.rounds)?.roundNo ?? 0) + 1, count("REPRINT_REQUESTED"));
   return count("NOT_SHOWN") > 0 ? L.nextFirst(count("NOT_SHOWN")) : null;

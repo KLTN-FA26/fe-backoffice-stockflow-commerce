@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 
 import { PAGE_SIZE_OPTIONS } from "./constants";
 
-import type { ReactNode } from "react";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PlanRow } from "@/features/load-planning/plan-types";
 import type { LoadPlanListState } from "./useLoadPlanListState";
@@ -48,15 +47,10 @@ function LoadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
   );
 }
 
-function EmptyList({ s, createAction }: { s: LoadPlanListState; createAction: ReactNode }) {
+function EmptyList({ s }: { s: LoadPlanListState }) {
   if (s.emptyState === "no-data") {
     return (
-      <EmptyState
-        icon={ICON}
-        title={L.empty.noDataTitle}
-        description={L.empty.noDataDescription}
-        action={createAction}
-      />
+      <EmptyState icon={ICON} title={L.empty.noDataTitle} description={L.empty.noDataDescription} />
     );
   }
   const invalidPage = s.emptyState === "invalid-page";
@@ -86,12 +80,9 @@ function EmptyList({ s, createAction }: { s: LoadPlanListState; createAction: Re
 export function LoadPlanListBody({
   s,
   columns,
-  createAction,
 }: {
   s: LoadPlanListState;
   columns: ColumnDef<PlanRow>[];
-  /** Nút lập kế hoạch trong màn "chưa có kế hoạch" (chỉ khi có quyền CREATE). */
-  createAction?: ReactNode;
 }) {
   const { query } = s;
   if (!s.canRead) {
@@ -101,7 +92,6 @@ export function LoadPlanListBody({
     return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />;
   }
   if (query.isPending) return <PageSkeleton variant="list" />;
-  if (s.emptyState !== "none") return <EmptyList s={s} createAction={createAction} />;
   const page = query.data;
   if (!page) return <PageSkeleton variant="list" />;
   return (
@@ -127,6 +117,7 @@ export function LoadPlanListBody({
         rowKey={(row) => row.loadPlanId}
         caption={`${UI_LABELS.common.showing} ${page.items.length} / ${page.totalElements} ${L.listCaption}`}
         onRowClick={s.openPlan}
+        emptyState={<EmptyList s={s} />}
         stickyHeader
         pageSize={s.config.pageSize}
         pageSizeOptions={PAGE_SIZE_OPTIONS}

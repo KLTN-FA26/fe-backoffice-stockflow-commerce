@@ -16,7 +16,7 @@ const DESCRIPTION: ProductStep = { key: "description", label: "Mô tả", icon: 
 export const PRODUCT_CREATE_STEPS: readonly ProductStep[] = [
   INFO,
   DESCRIPTION,
-  { key: "axes", label: "Trục biến thể", icon: Grid3x3 },
+  { key: "axes", label: "Trục quy cách", icon: Grid3x3 },
   { key: "review", label: "Rà soát & tạo", icon: ClipboardCheck },
 ];
 

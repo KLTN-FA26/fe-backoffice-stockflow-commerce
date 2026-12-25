@@ -19,8 +19,9 @@ import { isExpired } from "@/features/quote/selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
-import { MONO, QUOTE_LIST_LABELS as L, QUOTE_STATUS_TONE_KEY, quoteStatusLabel } from "./copy";
+import { QUOTE_LIST_LABELS as L, QUOTE_STATUS_TONE_KEY, quoteStatusLabel } from "./copy";
 import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
 import { QuoteNumberCell, QuoteProjectCell } from "./quote-list-cells";
 
@@ -36,9 +37,9 @@ export const SORTABLE = new Set(["quoteNumber", "status", "validUntil", "created
 
 export const QUOTE_COLUMNS = [
   "quoteNumber",
+  "status",
   "customer",
   "project",
-  "status",
   "total",
   "validUntil",
   "sentAt",
@@ -110,6 +111,12 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
       cell: (row) => <QuoteNumberCell row={row} />,
     },
     {
+      key: "status",
+      header: L.status,
+      sortable: true,
+      cell: (row) => <QuoteStatusCell row={row} />,
+    },
+    {
       key: "customer",
       header: L.customer,
       // #286: tên / mã khách BE kèm sẵn trong dòng → luôn có `name`, <CustomerName> không gọi `GET /customers/{id}`
@@ -121,6 +128,7 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
             id={row.customerId}
             name={row.customerName ?? row.customerCode ?? CUSTOMER_FALLBACK_LABEL}
             code={row.customerCode}
+            className={CELL.name}
           />
         </span>
       ),
@@ -131,18 +139,12 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
       cell: (row) => <QuoteProjectCell row={row} />,
     },
     {
-      key: "status",
-      header: L.status,
-      sortable: true,
-      cell: (row) => <QuoteStatusCell row={row} />,
-    },
-    {
       key: "total",
       header: L.total,
       align: "right",
       cell: (row) =>
         row.total != null ? (
-          <span className={`text-ink-primary font-medium ${MONO}`}>{formatMoney(row.total)}</span>
+          <span className={CELL.number}>{formatMoney(row.total)}</span>
         ) : (
           <span className="text-ink-tertiary text-xs">{L.notPriced}</span>
         ),
@@ -152,18 +154,14 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
       header: L.validUntil,
       sortable: true,
       align: "right",
-      cell: (row) => (
-        <span className="text-ink-secondary tabular-nums">{formatDate(row.validUntil)}</span>
-      ),
+      cell: (row) => <span className={CELL.date}>{formatDate(row.validUntil)}</span>,
     },
     {
       key: "sentAt",
       header: L.sentAt,
       align: "right",
       cell: (row) => (
-        <span className="text-ink-secondary tabular-nums">
-          {row.sentAt ? formatDateTime(row.sentAt) : "—"}
-        </span>
+        <span className={CELL.date}>{row.sentAt ? formatDateTime(row.sentAt) : "—"}</span>
       ),
     },
     {
@@ -175,8 +173,8 @@ export function buildQuoteColumns(showTotal: boolean): ColumnDef<QuoteRow>[] {
             href={ADMIN_ROUTES.orders.detail(row.convertedOrderId)}
             className={
               row.convertedOrderNumber
-                ? `text-accent-text hover:underline ${MONO}`
-                : "text-accent-text hover:underline"
+                ? `${CELL.code} hover:underline`
+                : "text-accent-text font-medium hover:underline"
             }
             onClick={(event) => event.stopPropagation()}
           >

@@ -1,11 +1,8 @@
 "use client";
 
-import { Eye } from "lucide-react";
-
 import { TAXONOMY_BRAND_COLUMNS, UI_LABELS } from "@/constants";
 
-import { CELL } from "@/components/shared/column-helpers";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
+import { CELL, codeCell } from "@/components/shared/column-helpers";
 
 import { ActiveDot } from "../../active-status";
 import { TaxonomyThumb } from "./TaxonomyThumb";
@@ -25,32 +22,13 @@ export const BRAND_COLUMN_LABELS: Record<string, string> = {
   [B.ACTIVE]: F.active,
 };
 
-/**
- * Cột thao tác (nút xem / sửa) — tiêu đề "Thao tác", luôn hiện: không nằm trong `*_COLUMN_LABELS`
- * nên không có trong "Ẩn hiện cột" (backoffice-erp-ui A6).
- */
-export function actionsColumn<T>(
-  getAction: (row: T) => { label: string; onOpen: () => void },
-): ColumnDef<T> {
-  return rowActionsColumn<T>((row) => {
-    const { label, onOpen } = getAction(row);
-    return {
-      label: `Thao tác — ${label}`,
-      actions: [{ label: "Xem chi tiết", icon: Eye, onSelect: onOpen }],
-    };
-  });
-}
-
-// Cùng style cột mã / tên / trạng thái / nút xem của bảng Sản phẩm (data-table-mode-a)
-const codeCell = (code: string) => <span className={CELL.code}>{code}</span>;
-
 const activeCell = <T extends { active: boolean }>(key: string) =>
   ({ key, header: F.active, cell: (row: T) => <ActiveDot active={row.active} /> }) as ColumnDef<T>;
 
-/** Cột bảng thương hiệu — đúng field `BrandResponse`. */
-export function buildBrandColumns(): ColumnDef<Brand>[] {
+/** Cột bảng thương hiệu — đúng field `BrandResponse`; bấm mã để xem / sửa. */
+export function buildBrandColumns(onOpen: (row: Brand) => void): ColumnDef<Brand>[] {
   return [
-    { key: B.CODE, header: F.code, cell: (row) => codeCell(row.code) },
+    codeCell<Brand>(B.CODE, F.code, (row) => row.code, { onClick: onOpen }),
     {
       key: B.LOGO,
       header: F.logo,
@@ -61,11 +39,11 @@ export function buildBrandColumns(): ColumnDef<Brand>[] {
       header: F.name,
       cell: (row) => <span className={CELL.name}>{row.name}</span>,
     },
+    activeCell<Brand>(B.ACTIVE),
     {
       key: B.SLUG,
       header: F.slug,
       cell: (row) => <span className={CELL.ref}>{row.slug}</span>,
     },
-    activeCell<Brand>(B.ACTIVE),
   ];
 }

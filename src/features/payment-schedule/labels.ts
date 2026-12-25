@@ -19,12 +19,11 @@ export const PAYMENT_SCHEDULE_QUEUE_LABELS = {
   empty: {
     all: {
       title: "Chưa có lịch thanh toán",
-      description: "Lịch thanh toán của khách sẽ hiện ở đây khi có khách đã đặt lịch.",
+      description: "Sẽ có khi khách đã đặt lịch thanh toán.",
     },
     awaiting: {
       title: "Không có lịch chờ duyệt",
-      description:
-        "Lịch thanh toán có đợt trả sau giao do Sale đề xuất sẽ hiện ở đây, lịch mới đổi lên trước.",
+      description: "Sẽ có khi Sale đề xuất lịch trả sau khi giao.",
     },
     configured: {
       title: "Chưa có lịch đã duyệt",

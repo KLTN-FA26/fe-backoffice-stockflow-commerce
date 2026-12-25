@@ -12,13 +12,13 @@ import {
 
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CELL } from "@/components/shared/column-helpers";
 
 import type { PrintMaterial } from "@/lib/references/print-materials";
 import type { ColumnDef } from "@/components/shared/DataTable";
 
 const STATUS_LABELS: Readonly<Record<string, string>> = PRINT_METHOD_STATUS_LABELS;
 const STATUS_TONE_KEY: Readonly<Record<string, string>> = PRINT_METHOD_STATUS_TONE_KEY;
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 const byText = (get: (row: PrintMaterial) => string) => (a: PrintMaterial, b: PrintMaterial) =>
   get(a).localeCompare(get(b), "vi");
 
@@ -26,12 +26,12 @@ const byText = (get: (row: PrintMaterial) => string) => (a: PrintMaterial, b: Pr
 export const MATERIAL_COLUMNS = [
   "code",
   "name",
+  "status",
   "shape",
   "tone",
   "note",
   "templates",
   "types",
-  "status",
   "actions",
 ] as const;
 export type MaterialColumn = (typeof MATERIAL_COLUMNS)[number];
@@ -66,14 +66,27 @@ export function materialColumns({
       header: M.colCode,
       sortable: true,
       compare: byText((r) => r.code),
-      cell: (r) => <span className={MONO}>{r.code}</span>,
+      cell: (r) => <span className={CELL.sku}>{r.code}</span>,
     },
     {
       key: "name",
       header: M.colName,
       sortable: true,
       compare: byText((r) => r.name),
-      cell: (r) => r.name,
+      cell: (r) => <span className={CELL.name}>{r.name}</span>,
+    },
+    {
+      key: "status",
+      header: M.colStatus,
+      sortable: true,
+      compare: byText((r) => r.status),
+      cell: (r) => (
+        <StatusDot
+          domain="order"
+          status={STATUS_TONE_KEY[r.status] ?? r.status}
+          label={STATUS_LABELS[r.status] ?? r.status}
+        />
+      ),
     },
     {
       key: "shape",
@@ -92,7 +105,7 @@ export function materialColumns({
     {
       key: "note",
       header: M.colNote,
-      className: "min-w-56 whitespace-normal",
+      className: "min-w-44 whitespace-normal",
       cell: (r) => r.customerNote ?? "—",
     },
     {
@@ -101,26 +114,13 @@ export function materialColumns({
       align: "right",
       sortable: true,
       compare: (a, b) => a.templateCount - b.templateCount,
-      cell: (r) => <span className="tabular-nums">{r.templateCount}</span>,
+      cell: (r) => <span className={CELL.number}>{r.templateCount}</span>,
     },
     {
       key: "types",
       header: M.colTypes,
       cell: (r) =>
-        r.typeCodes.length ? <span className={MONO}>{r.typeCodes.join(", ")}</span> : "—",
-    },
-    {
-      key: "status",
-      header: M.colStatus,
-      sortable: true,
-      compare: byText((r) => r.status),
-      cell: (r) => (
-        <StatusDot
-          domain="order"
-          status={STATUS_TONE_KEY[r.status] ?? r.status}
-          label={STATUS_LABELS[r.status] ?? r.status}
-        />
-      ),
+        r.typeCodes.length ? <span className={CELL.ref}>{r.typeCodes.join(", ")}</span> : "—",
     },
     {
       key: "actions",

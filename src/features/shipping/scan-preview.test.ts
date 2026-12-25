@@ -38,12 +38,12 @@ describe("scanPreviewLine — một dòng kết quả Thử quét trên chuyến
     ).toEqual({ text: "Nhãn cũ v1 · mới nhất v2", tone: "warn" });
   });
 
-  it("thùng của xe khác trong kế hoạch: 'Kiện xe khác (LD-2)'", () => {
+  it("thùng của xe khác trong kế hoạch: 'Thùng của xe khác (LD-2)'", () => {
     expect(
       scanPreviewLine(
         parse({ kind: "LABEL", current: true, inThisContext: false, loadCode: "LD-2" }),
       ),
-    ).toEqual({ text: "Kiện xe khác (LD-2)", tone: "warn" });
+    ).toEqual({ text: "Thùng của xe khác (LD-2)", tone: "warn" });
   });
 
   it("LPN: 'Đây là LPN'; mã lạ hoặc kind lạ: 'Không nhận ra mã'", () => {

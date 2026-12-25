@@ -45,7 +45,7 @@ describe("final backend chat cards", () => {
       scope: "PROJECT",
       merge: { state: "PENDING", quoteId: "q", quoteNumber: "QT-1" },
     });
-    expect(await screen.findByRole("link", { name: "Xem QT-1" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Mở QT-1" })).toHaveAttribute(
       "href",
       "/admin/quotes/q",
     );

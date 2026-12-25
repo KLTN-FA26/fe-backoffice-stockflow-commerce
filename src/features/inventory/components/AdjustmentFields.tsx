@@ -11,6 +11,7 @@ import {
   STOCK_ADJUSTMENT_REQUEST_REASONS,
 } from "@/constants/inventory";
 
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS, FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { TitledSelectContent } from "@/components/shared/TitledSelectContent";
 import { Label } from "@/components/ui/label";
@@ -27,7 +28,7 @@ import { AdjustmentLpnField } from "./AdjustmentLpnField";
 import type { UseFormReturn } from "react-hook-form";
 import type { CreateAdjustmentInput } from "../types";
 
-const LABEL_CLASS = "text-ink-primary text-[0.8125rem] font-medium";
+const LABEL_CLASS = FIELD_LABEL_CLASS;
 const DIRECTION_ICON = { WRITE_OFF: Minus, RESTOCK: Plus } as const;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -52,7 +53,9 @@ export function AdjustmentFields({ form }: { form: UseFormReturn<CreateAdjustmen
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="adjustment-lpn" className={LABEL_CLASS}>
-          {INVENTORY_LABELS.lpn} *
+          <span>
+            {INVENTORY_LABELS.lpn} <span className="text-danger">*</span>
+          </span>
         </Label>
         <Controller
           control={form.control}
@@ -70,7 +73,7 @@ export function AdjustmentFields({ form }: { form: UseFormReturn<CreateAdjustmen
       </div>
       <div className="space-y-1.5">
         <span id="adjustment-direction-label" className={LABEL_CLASS}>
-          {INVENTORY_LABELS.direction} *
+          {INVENTORY_LABELS.direction} <span className="text-danger">*</span>
         </span>
         <Controller
           control={form.control}
@@ -117,7 +120,9 @@ export function AdjustmentFields({ form }: { form: UseFormReturn<CreateAdjustmen
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="adjustment-reason" className={LABEL_CLASS}>
-          {INVENTORY_LABELS.adjustmentReason} *
+          <span>
+            {INVENTORY_LABELS.adjustmentReason} <span className="text-danger">*</span>
+          </span>
         </Label>
         <Controller
           control={form.control}

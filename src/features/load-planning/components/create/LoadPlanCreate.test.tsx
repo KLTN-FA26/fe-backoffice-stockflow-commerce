@@ -131,6 +131,10 @@ describe("LoadPlanCreate — lập kế hoạch rồi tính xếp xe", () => {
     const { get } = renderCreate(ACTORS.dispatcher);
     expect(await screen.findByText(candidateFixture().code)).toBeInTheDocument();
     expect(await screen.findByText(/Pickup truck/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Huỷ" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.loadPlans.list,
+    );
     const params = get.mock.calls.find(([url]) => url === CANDIDATES)?.[1]?.params;
     expect(params).toMatchObject({ warehouseId: WAREHOUSE_ID });
     expect(get.mock.calls.find(([url]) => url === VEHICLE_TYPES)?.[1]?.params).toMatchObject({

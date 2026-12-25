@@ -6,6 +6,8 @@ import { FREIGHT_SETTINGS_LABELS as L } from "@/constants/labels-freight";
 
 import { formatDateTime } from "@/lib/format/date";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ConsolidationSettingChange } from "../types";
 
@@ -18,7 +20,7 @@ const whoColumns = <
   {
     key: "changedAt",
     header: H.changedAt,
-    cell: (row) => <span className="tabular-nums">{formatDateTime(row.changedAt)}</span>,
+    cell: (row) => <span className={CELL.date}>{formatDateTime(row.changedAt)}</span>,
   },
   { key: "changedBy", header: H.changedBy, cell: (row) => row.changedByName ?? DASH },
 ];

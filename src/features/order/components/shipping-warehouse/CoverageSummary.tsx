@@ -44,7 +44,7 @@ export function CoverageSummary({ coverage }: { coverage: ShippingCoverage }) {
           <ul className="space-y-0.5 text-xs">
             {coverage.lines.map((line) => (
               <li key={line.lineId} className="flex justify-between gap-2">
-                <span className="text-ink-primary min-w-0 truncate">{line.sku}</span>
+                <span className="text-ink-primary min-w-0 truncate font-mono">{line.sku}</span>
                 <span className="text-ink-secondary tabular-nums">
                   {L.lineHeld(line.heldCartons, line.cartons)}
                 </span>

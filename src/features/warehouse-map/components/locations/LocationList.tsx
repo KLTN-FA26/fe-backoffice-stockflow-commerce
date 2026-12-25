@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 
 import {
   ADMIN_ROUTES,
-  WAREHOUSE_LOCATION_COLUMNS as C,
   WAREHOUSE_LOCATION_LABELS as L,
   WAREHOUSE_LOCATION_PERMISSIONS,
   WORKSPACE_PATHS,
@@ -58,8 +57,8 @@ function LocationContent() {
     sku: stockOk,
     stockFilter: stockOk && data.stockLoaded && !data.truncated,
   });
-  const visible = locationColumns((row) => openDetail(row.locationCode)).filter(
-    (col) => col.key === C.ACTIONS || columns.visible.some((key) => key === col.key),
+  const visible = locationColumns((row) => openDetail(row.locationCode)).filter((col) =>
+    columns.visible.some((key) => key === col.key),
   );
   const { page } = data;
   return (

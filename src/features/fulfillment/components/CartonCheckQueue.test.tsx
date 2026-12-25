@@ -140,17 +140,10 @@ describe("CartonCheckQueue — hàng chờ kiểm thùng", () => {
     expect(await screen.findByText("SO-20261010-000431")).toBeInTheDocument();
   });
 
-  it("số đơn và mục Xem chi tiết là link sang trạm; bấm hàng → sang trạm kiểm thùng của task", async () => {
+  it("số đơn là link sang trạm; bấm hàng → sang trạm kiểm thùng của task", async () => {
     const user = userEvent.setup();
     renderQueue([queueRow()]);
-    await user.click(await screen.findByRole("button", { name: new RegExp(L.openStation) }));
-    const open = await screen.findByRole("link", { name: "Xem chi tiết" });
-    expect(open).toHaveAttribute(
-      "href",
-      "/admin/warehouse-map/HCM/packing/3f2c9a10-7b1d-4e55-9c0a-1d2e3f4a5b6c",
-    );
-    await user.keyboard("{Escape}");
-    expect(screen.getByRole("link", { name: "SO-20261010-000431" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "SO-20261010-000431" })).toHaveAttribute(
       "href",
       "/admin/warehouse-map/HCM/packing/3f2c9a10-7b1d-4e55-9c0a-1d2e3f4a5b6c",
     );

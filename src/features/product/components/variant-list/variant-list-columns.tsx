@@ -44,11 +44,11 @@ export function variantListColumns(
       (row) => (row.defaultVariant ? `${row.name} · mặc định` : row.name),
       { sortable: true },
     ),
-    textCell<VariantListItem>("product", "Sản phẩm", productLabel),
     statusCell<VariantListItem>("status", "Trạng thái", (row) => row.status, "sku", {
       sortable: true,
       withIcon: true,
     }),
+    textCell<VariantListItem>("product", "Sản phẩm", productLabel),
     rowActionsColumn<VariantListItem>((row) => ({
       label: `Thao tác quy cách ${row.sku}`,
       actions: [

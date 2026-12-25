@@ -74,7 +74,7 @@ describe("Thùng trên chi tiết phiếu (issue #104: LPN, đếm được, hi�
     expect(within(panel).getByText("LPN-20261024-000002")).toBeInTheDocument();
     expect(within(panel).getAllByText("Trong kho")).toHaveLength(2);
     expect(within(panel).getAllByText("HCM-A01-L1-B01")).toHaveLength(2);
-    expect(within(panel).getByText(L.panelSubtitle(2, 3010, "CARTON"))).toBeInTheDocument();
+    expect(within(panel).getByText(L.cellSummary(2, 3010))).toBeInTheDocument();
   });
 });
 

@@ -24,7 +24,7 @@ export function ProductGeneralSection({ product }: { product: Product }) {
     <Section title="Thông tin chung" icon={Layers}>
       <div className="divide-y divide-(--table-line)">
         <InfoRow label="Mã sản phẩm">
-          <span className="text-accent font-[family-name:var(--font-mono)] font-medium">
+          <span className="text-ink-primary font-[family-name:var(--font-mono)] font-medium">
             {product.code ?? product.productId}
           </span>
         </InfoRow>

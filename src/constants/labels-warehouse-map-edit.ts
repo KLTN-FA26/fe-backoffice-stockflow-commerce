@@ -52,10 +52,10 @@ export const WAREHOUSE_MAP_EDIT_LABELS = {
     removeHint: "Bỏ hình này khỏi bản vẽ — áp dụng khi lưu bản đồ.",
     codeLocked: "Mã không đổi được sau khi lưu.",
     placement: "Vị trí và kích thước",
-    build: "Tầng & bin (tạo cùng kệ)",
+    build: "Tầng & ô kệ (tạo cùng kệ)",
     location: "Vị trí tồn kho",
-    noUpdate: "Bạn không có quyền sửa hình đã lưu (warehouse-locations:UPDATE).",
-    noDelete: "Bạn không có quyền xoá tường / cửa (warehouse-locations:DELETE).",
+    noUpdate: "Bạn không có quyền sửa hình đã lưu.",
+    noDelete: "Bạn không có quyền xoá tường / cửa.",
   },
   stock: {
     checking: "Đang kiểm tra tồn ở vị trí này…",
@@ -83,7 +83,7 @@ export const WAREHOUSE_MAP_EDIT_LABELS = {
     areaName: (code: string) => `Khu vực ${code}`,
   },
   validation: {
-    shrinkBelowBins: "Kệ không thu nhỏ được quá phạm vi bin đang có.",
+    shrinkBelowBins: "Không thu nhỏ kệ quá các ô kệ đang có được.",
     zoneMissing: "Zone không còn trong bản nháp.",
     storageToNonStorage: "Khu chứa hàng không đổi được thành khu không chứa hàng.",
   },
@@ -198,6 +198,6 @@ export const WAREHOUSE_MAP_EDIT_TOASTS = {
     stocked: (code: string) =>
       `${code} đang có hàng — không được di chuyển. Chuyển hết hàng đi trước.`,
     checking: "Đang kiểm tra tồn ở vị trí này — thử lại sau giây lát.",
-    noUpdate: "Bạn không có quyền sửa hình đã lưu (warehouse-locations:UPDATE).",
+    noUpdate: "Bạn không có quyền sửa hình đã lưu.",
   },
 } as const;

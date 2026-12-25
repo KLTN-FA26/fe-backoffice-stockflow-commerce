@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
 
 import { CONTRACT_ORDER_ID, contractDraft, contractOrderDto } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { contractFormSchema, toContractForm } from "../../sales-contract-form";
@@ -87,7 +88,7 @@ describe("người ký hợp đồng (F7 / L14)", () => {
   it("trong editor: chức vụ gõ như tên người → cảnh báo mềm dưới ô, vẫn lưu được", async () => {
     const user = userEvent.setup();
     renderSection(() => draft);
-    await user.click(await screen.findByRole("button", { name: /Sửa/ }));
+    await user.click(await contractAction("Sửa"));
     const title = await screen.findByLabelText("Chức danh bên mua");
     expect(title).toHaveValue("Tổng giám đốc");
     expect(screen.getByLabelText("Họ tên người ký bên mua")).toHaveValue("Lê Văn Minh");

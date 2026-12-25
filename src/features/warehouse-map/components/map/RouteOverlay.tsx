@@ -4,6 +4,7 @@ import { UI_LABELS } from "@/constants";
 
 import { routeBinTarget, routeLine, routeOrigin } from "../../route-line";
 import { RouteStopMarker } from "./RouteStopMarker";
+import { ShelfCode } from "./ShelfCode";
 
 import type { RouteMapPath } from "../../route-line";
 import type { LayoutShelf } from "../../types";
@@ -46,7 +47,7 @@ export function RouteOverlay({
 }: {
   path: RouteMapPath;
   mapExtent: number;
-  shelves?: readonly Pick<LayoutShelf, "footprint" | "levels">[];
+  shelves?: readonly Pick<LayoutShelf, "code" | "footprint" | "levels">[];
 }) {
   const unit = unitFor(mapExtent);
   const mark = unit * SIZE.mark;
@@ -57,6 +58,10 @@ export function RouteOverlay({
     .map((p) => `${p.x},${p.y}`)
     .join(" ");
   const origin = routeOrigin(path);
+  // Ô kệ tô đặc che mất mã kệ → vẽ lại mã lên trên cho các kệ có điểm dừng
+  const covered = shelves.filter((shelf) =>
+    path.stops.some((stop) => routeBinTarget([shelf], stop.locationCode) !== null),
+  );
   const line = { strokeLinejoin: "round", strokeLinecap: "round", fill: "none" } as const;
   return (
     <g className="pointer-events-none">
@@ -109,6 +114,11 @@ export function RouteOverlay({
           mark={mark}
         />
       ))}
+      <g aria-hidden>
+        {covered.map((shelf) => (
+          <ShelfCode key={shelf.code} shelf={shelf} />
+        ))}
+      </g>
     </g>
   );
 }

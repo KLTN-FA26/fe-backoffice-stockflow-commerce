@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { FormField } from "@/components/shared/FormField";
 import { Notice } from "@/components/shared/Notice";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { CELL } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -29,14 +30,21 @@ import { csatShares, defaultReportRange, reportRangeError } from "../selectors-r
 
 import type { AgentFigures } from "../schemas";
 
-const NUMERIC = "text-right tabular-nums";
+const NUMERIC = `text-right ${CELL.number}`;
+const HEAD_NUMERIC_ALIGN = "text-right tabular-nums";
+/** Đầu bảng như mọi bảng chính (`DataTable`): nền nhạt, chữ màu chính. */
+const HEAD_ROW = "bg-bg-subtle hover:bg-bg-subtle border-(--table-line)";
+const HEAD = "text-ink-primary";
+const HEAD_NUMERIC = `${HEAD} ${HEAD_NUMERIC_ALIGN}`;
 const dash = (value: number | null, digits = 1) =>
   value === null ? "—" : formatFixed(value, digits);
 
 function FiguresRow({ row, total = false }: { row: AgentFigures; total?: boolean }) {
   return (
     <TableRow className={total ? "bg-bg-subtle font-medium" : undefined}>
-      <TableCell>{total ? "Tất cả" : (row.agentName ?? row.agentId ?? "—")}</TableCell>
+      <TableCell className={CELL.name}>
+        {total ? "Tất cả" : (row.agentName ?? row.agentId ?? "—")}
+      </TableCell>
       <TableCell className={NUMERIC}>{formatNumber(row.conversations)}</TableCell>
       <TableCell className={NUMERIC}>{formatNumber(row.answered)}</TableCell>
       <TableCell className={NUMERIC}>{dash(row.averageFirstResponseMinutes)}</TableCell>
@@ -54,8 +62,8 @@ function CsatDistribution({ distribution }: { distribution: Record<string, numbe
   const rows = csatShares(distribution);
   return (
     <Card className="space-y-2">
-      <h2 className="text-ink-primary text-[0.875rem] font-semibold">Phân bố đánh giá (CSAT)</h2>
-      <ul aria-label="Phân bố CSAT" className="space-y-1.5">
+      <h2 className="text-ink-primary text-[0.875rem] font-semibold">Phân bố đánh giá</h2>
+      <ul aria-label="Phân bố đánh giá" className="space-y-1.5">
         {rows.map(({ star, count, share }) => (
           <li key={star} className="flex items-center gap-3 text-[0.8125rem]">
             <span className="text-ink-secondary w-12 tabular-nums">{star} sao</span>
@@ -135,16 +143,16 @@ function ReportContent() {
               <Card className="p-0">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Sale</TableHead>
-                      <TableHead className={NUMERIC}>Hội thoại</TableHead>
-                      <TableHead className={NUMERIC}>Đã trả lời</TableHead>
-                      <TableHead className={NUMERIC}>Phản hồi đầu (phút)</TableHead>
-                      <TableHead className={NUMERIC}>Trễ phản hồi đầu</TableHead>
-                      <TableHead className={NUMERIC}>Đã giải quyết</TableHead>
-                      <TableHead className={NUMERIC}>Giải quyết (giờ)</TableHead>
-                      <TableHead className={NUMERIC}>CSAT TB</TableHead>
-                      <TableHead className={NUMERIC}>Lượt đánh giá</TableHead>
+                    <TableRow className={HEAD_ROW}>
+                      <TableHead className={HEAD}>Sale</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Hội thoại</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Đã trả lời</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Phản hồi đầu (phút)</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Trễ phản hồi đầu</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Đã giải quyết</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Giải quyết (giờ)</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Số sao trung bình</TableHead>
+                      <TableHead className={HEAD_NUMERIC}>Lượt đánh giá</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

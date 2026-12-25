@@ -30,13 +30,9 @@ export function ContractSummary({ contract }: { contract: SalesContract }) {
   return (
     <div className="space-y-4">
       <FactGrid columns={4}>
-        <Fact label={S.net} mono>
-          {money(contract.totals.netAmount)}
-        </Fact>
-        <Fact label={S.tax} mono>
-          {money(contract.totals.taxAmount)}
-        </Fact>
-        <Fact label={S.total} mono strong>
+        <Fact label={S.net}>{money(contract.totals.netAmount)}</Fact>
+        <Fact label={S.tax}>{money(contract.totals.taxAmount)}</Fact>
+        <Fact label={S.total} strong>
           {money(contract.totals.totalAmount)}
         </Fact>
       </FactGrid>

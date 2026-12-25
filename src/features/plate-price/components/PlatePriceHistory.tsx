@@ -8,12 +8,14 @@ import { formatDateTime } from "@/lib/format/date";
 
 import { DetailSection } from "@/components/shared/DetailSection";
 import { SettingsTable } from "@/components/shared/SettingsTable";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 
 import { usePlatePriceChanges } from "../queries";
 import { changeActionLabel, moneyOrDash } from "../selectors";
 import { PlatePriceQueryState } from "./PlatePriceQueryState";
 
-const money = (value: number | null) => <span className="tabular-nums">{moneyOrDash(value)}</span>;
+const money = (value: number | null) =>
+  value === null ? <EmptyCell /> : <span className={CELL.number}>{moneyOrDash(value)}</span>;
 
 /** Every price set, changed or removed, newest first, paged on the server. */
 export function PlatePriceHistory() {
@@ -38,7 +40,7 @@ export function PlatePriceHistory() {
               key: C.changedAt,
               header: L.changedAt,
               cell: (change) => (
-                <span className="tabular-nums">{formatDateTime(change.changedAt)}</span>
+                <span className={CELL.date}>{formatDateTime(change.changedAt)}</span>
               ),
             },
             {

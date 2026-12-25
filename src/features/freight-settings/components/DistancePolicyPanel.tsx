@@ -12,6 +12,7 @@ import { SettingsQueryState } from "@/components/backoffice/SettingsQueryState";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { SettingsTable } from "@/components/shared/SettingsTable";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { Button } from "@/components/ui/button";
 
 import { useDistancePolicy } from "../distance-queries";
@@ -32,32 +33,46 @@ export function PolicyBands({ policy, pageKey }: PolicyBandsProps) {
       rowKey={(r) => r.code}
       caption={L.policy}
       columns={[
-        { key: C.code, header: L.code, cell: (b) => b.code },
-        { key: C.fromKm, header: L.fromKm, align: "right", cell: (b) => formatNumber(b.fromKm) },
+        { key: C.code, header: L.code, cell: (b) => <span className={CELL.sku}>{b.code}</span> },
+        {
+          key: C.fromKm,
+          header: L.fromKm,
+          align: "right",
+          cell: (b) => <span className={CELL.number}>{formatNumber(b.fromKm)}</span>,
+        },
         {
           key: C.toKm,
           header: L.toKm,
           align: "right",
-          cell: (b) => (b.toKm === null ? L.open : formatNumber(b.toKm)),
+          cell: (b) =>
+            b.toKm === null ? (
+              <span className={CELL.text}>{L.open}</span>
+            ) : (
+              <span className={CELL.number}>{formatNumber(b.toKm)}</span>
+            ),
         },
         {
           key: C.dropFee,
           header: L.dropFee,
           align: "right",
-          cell: (b) => formatMoney(b.dropFee, "VND"),
+          cell: (b) => <span className={CELL.number}>{formatMoney(b.dropFee, "VND")}</span>,
         },
         {
           key: C.pricePerM3,
           header: L.pricePerM3,
           align: "right",
-          cell: (b) => formatMoney(b.pricePerM3, "VND"),
+          cell: (b) => <span className={CELL.number}>{formatMoney(b.pricePerM3, "VND")}</span>,
         },
         {
           key: C.pricePerExtraKm,
           header: L.extraKm,
           align: "right",
           cell: (b) =>
-            b.pricePerExtraKm === null ? L.unknown : formatMoney(b.pricePerExtraKm, "VND"),
+            b.pricePerExtraKm === null ? (
+              <EmptyCell />
+            ) : (
+              <span className={CELL.number}>{formatMoney(b.pricePerExtraKm, "VND")}</span>
+            ),
         },
       ]}
     />

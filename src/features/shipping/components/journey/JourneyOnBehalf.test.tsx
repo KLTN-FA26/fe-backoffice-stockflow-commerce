@@ -70,7 +70,7 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
 describe("Khối 'Hành trình' (BR-51, BR-55)", () => {
   it("chuyến chưa bàn giao và chưa có mốc: không hiện khối, không nút nhập thay", async () => {
     renderLoad(ACTORS.warehouseManager, loadingFtl());
-    await screen.findByRole("heading", { name: `${L.load.title} · ${FTL_ID}` });
+    await screen.findByRole("heading", { level: 1, name: FTL_ID });
     expect(screen.queryByRole("heading", { name: J.title })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: J.add })).not.toBeInTheDocument();
   });

@@ -122,7 +122,8 @@ function VariantListingForm({ listing, onDone }: { listing: VariantListing; onDo
       onCancel={onDone}
     >
       <Field
-        label="Đường dẫn (slug) *"
+        label="Đường dẫn (slug)"
+        required
         id="variant-slug"
         hint={
           listing.slugLocked

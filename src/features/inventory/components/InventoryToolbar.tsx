@@ -12,8 +12,8 @@ import { ColumnFilterButton, HeaderOptionFilter } from "@/components/shared/Colu
 import { ListFilterColumn, ListToolbar } from "@/components/shared/ListToolbar";
 
 import type { ReactNode } from "react";
+import type { ColumnVisibility } from "@/hooks/use-column-visibility";
 import type { ListOption, ListSummaryItem } from "@/components/shared/ListToolbar";
-import type { InventoryColumnsState } from "../use-inventory-columns";
 import type { useInventoryListFilters } from "../use-list-filters";
 
 type ListState = ReturnType<typeof useInventoryListFilters>;
@@ -50,8 +50,8 @@ function facetOf(state: ListState, mode: Mode) {
 }
 
 /**
- * Nút lọc trên header bảng (backoffice-erp-ui A5) — cùng khoá URL với bảng "Bộ lọc". Vị trí khớp đúng mã ở cả nguồn lẫn
- * đích của sổ kho nên gắn lên cả hai cột; ô tìm chính (SKU) không bị ghi đè.
+ * Nút lọc trên header bảng (backoffice-erp-ui A5) — cùng khoá URL với bảng "Bộ lọc". Vị trí khớp đúng mã, ở sổ kho thì khớp
+ * nơi đi hoặc nơi đến; ô tìm chính (SKU) không bị ghi đè.
  */
 export function inventoryHeaderFilters(
   state: ListState,
@@ -76,9 +76,7 @@ export function inventoryHeaderFilters(
       emptyLabel={L.optionEmpty}
     />
   );
-  return mode === "adjustment"
-    ? { location, status: option }
-    : { fromLocation: location, toLocation: location, type: option };
+  return mode === "adjustment" ? { location, status: option } : { location, type: option };
 }
 
 /**
@@ -94,7 +92,7 @@ export function InventoryToolbar({
   state: ListState;
   mode: Mode;
   columnOptions: ListOption<string>[];
-  columns: InventoryColumnsState;
+  columns: ColumnVisibility<string>;
 }) {
   const { filters } = state;
   const facet = facetOf(state, mode);
@@ -120,7 +118,7 @@ export function InventoryToolbar({
     },
     {
       label: L.summaryColumns,
-      value: `${columns.visible.length}/${columnOptions.length}`,
+      value: `${columns.visibleCount}/${columns.total}`,
       active: columns.hasColumnConfig,
       onClear: columns.reset,
     },
@@ -130,7 +128,7 @@ export function InventoryToolbar({
     <ListToolbar<string, string, string>
       search={filters.sku}
       onSearchChange={(sku) => void state.setFilters({ sku })}
-      searchPlaceholder={`${L.sku}…`}
+      searchPlaceholder={L.skuSearch}
       filterPanel={
         <ListFilterColumn
           title={facet.title}
@@ -146,8 +144,8 @@ export function InventoryToolbar({
       columnOptions={columnOptions}
       selectedColumns={columns.visible}
       defaultColumns={columns.defaults}
-      lockedColumns={columns.locked}
-      visibleColumnCount={columns.visible.length}
+      lockedColumns={[...columns.locked]}
+      visibleColumnCount={columns.visibleCount}
       onToggleColumn={columns.toggle}
       onResetColumns={columns.reset}
       hasColumnConfig={columns.hasColumnConfig}

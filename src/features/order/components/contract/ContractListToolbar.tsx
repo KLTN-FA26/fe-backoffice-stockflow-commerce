@@ -5,7 +5,7 @@ import { CONTRACT_TERMS_LABELS } from "@/constants/contract-esign";
 import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
 import { useAssignableSales } from "@/lib/references/sales-agents";
 import { formatDate } from "@/lib/format/date";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { ContractListFacets } from "./ContractListFacets";
@@ -31,7 +31,7 @@ export function ContractListToolbar({
     <ListToolbar
       search={values.q}
       onSearchChange={(q) => set({ q })}
-      searchPlaceholder="Tìm mã hợp đồng, đơn hàng, khách hàng…"
+      searchPlaceholder="Tìm theo mã hợp đồng, đơn hàng hoặc khách hàng"
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={values.status}
       onToggleStatus={(status) =>
@@ -46,22 +46,24 @@ export function ContractListToolbar({
       controlsIn="summary"
       // Nút thống kê nằm ở hàng cấu hình cạnh "Bộ lọc" — hàng tìm chỉ còn ô tìm (backoffice-erp-ui A2)
       tools={
-        <Button variant="outline" size="sm" className="h-8 rounded-full" onClick={onToggleStats}>
-          {showStats ? "Ẩn thống kê" : "Hiện thống kê"}
-        </Button>
+        <>
+          <ToolbarSwitch
+            label={RESPONSIBLE_TO_ME_LABELS.label}
+            checked={filters.responsibleToMe}
+            onCheckedChange={filters.setResponsibleToMe}
+          />
+          <Button variant="outline" size="sm" className="h-8 rounded-full" onClick={onToggleStats}>
+            {showStats ? "Ẩn thống kê" : "Hiện thống kê"}
+          </Button>
+        </>
       }
       filterPanel={<ContractListFacets filters={filters} sales={sales} />}
       hasPanelFilter={
-        !!values.salesOwnerId ||
-        values.mine ||
-        filters.responsibleToMeChanged ||
-        !!values.signByBefore ||
-        !!values.termsReview
+        !!values.salesOwnerId || values.mine || !!values.signByBefore || !!values.termsReview
       }
-      onClearPanelFilters={() => {
-        set({ salesOwnerId: "", mine: false, signByBefore: "", termsReview: "" });
-        filters.resetResponsibleToMe();
-      }}
+      onClearPanelFilters={() =>
+        set({ salesOwnerId: "", mine: false, signByBefore: "", termsReview: "" })
+      }
       summaryItems={[
         {
           label: "Trạng thái",

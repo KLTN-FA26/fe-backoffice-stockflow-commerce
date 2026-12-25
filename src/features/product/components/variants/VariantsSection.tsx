@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ADMIN_ROUTES, PRODUCT_LIFECYCLE_LABELS } from "@/constants";
 
 import { DataTable, type ColumnDef } from "@/components/shared/DataTable";
-import { statusCell, textCell } from "@/components/shared/column-helpers";
+import { codeCell, statusCell, textCell } from "@/components/shared/column-helpers";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 
 import { variantErrorMessage } from "../../variant-errors";
@@ -46,27 +46,26 @@ export function VariantsSection({
   const { rows, filters, filtering } = useVariantTableFilters(variants);
 
   const columns: ColumnDef<Variant>[] = [
-    textCell<Variant>("sku", "Mã SKU", (row) => row.sku, {
+    codeCell<Variant>("sku", "Mã SKU", (row) => row.sku, {
       sortable: true,
       compare: (a, b) => a.sku.localeCompare(b.sku),
-      color: "primary",
     }),
     textCell<Variant>(
       "name",
-      "Tên biến thể",
+      "Tên quy cách",
       (row) => (row.defaultVariant ? `${row.name} · mặc định` : row.name),
       {
         sortable: true,
         compare: (a, b) => a.name.localeCompare(b.name),
       },
     ),
-    // SKU riêng của khách không mang tuỳ chọn trục (BE sinh không kèm option) — nêu rõ thay vì "—"
-    textCell<Variant>("options", "Tuỳ chọn", variantOptionText, { color: "secondary" }),
     statusCell<Variant>("status", "Trạng thái", (row) => row.status, "sku", {
       sortable: true,
       compare: (a, b) => a.status.localeCompare(b.status),
       withIcon: true,
     }),
+    // SKU riêng của khách không mang tuỳ chọn trục (BE sinh không kèm option) — nêu rõ thay vì "—"
+    textCell<Variant>("options", "Tuỳ chọn", variantOptionText, { color: "secondary" }),
     textCell<Variant>("cause", PRODUCT_LIFECYCLE_LABELS.variant.causeLabel, unpublishedCauseText, {
       sortable: true,
       compare: (a, b) => unpublishedCauseText(a).localeCompare(unpublishedCauseText(b)),
@@ -81,10 +80,10 @@ export function VariantsSection({
           {variantErrorMessage(query.error, "load")}
         </p>
       ) : query.isLoading ? (
-        <p className="text-ink-tertiary text-[0.8125rem]">Đang tải biến thể…</p>
+        <p className="text-ink-tertiary text-[0.8125rem]">Đang tải quy cách…</p>
       ) : variants.length === 0 ? (
         <div className="border-border-default text-ink-tertiary rounded-[var(--r-sm)] border py-10 text-center text-[0.8125rem]">
-          Chưa có biến thể nào
+          Chưa có quy cách nào
         </div>
       ) : (
         <DataTable
@@ -93,12 +92,12 @@ export function VariantsSection({
           rowKey={(row) => row.variantId}
           caption={
             filtering
-              ? `${rows.length} / ${variants.length} biến thể`
-              : `${variants.length} biến thể`
+              ? `${rows.length} / ${variants.length} quy cách`
+              : `${variants.length} quy cách`
           }
           onRowClick={(row) => router.push(ADMIN_ROUTES.variant(row.variantId))}
           pageSize={10}
-          emptyState={filtering ? "Không có biến thể nào khớp bộ lọc." : undefined}
+          emptyState={filtering ? "Không có quy cách nào khớp bộ lọc." : undefined}
         />
       )}
       <VariantFormDialog

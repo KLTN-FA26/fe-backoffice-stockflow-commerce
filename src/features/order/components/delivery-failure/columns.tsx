@@ -1,9 +1,6 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 
 import { ADMIN_ROUTES, DELIVERY_FAILURE_LABELS } from "@/constants";
-
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import {
   DecisionCell,
@@ -23,11 +20,11 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { DeliveryFailureCase } from "../../delivery-failure-schemas";
 
 const C = DELIVERY_FAILURE_LABELS.columns;
-const L = DELIVERY_FAILURE_LABELS.list;
 const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
 
 export const DELIVERY_FAILURE_COLUMNS = [
   "order",
+  "status",
   "receipt",
   "reason",
   "openedAt",
@@ -35,12 +32,10 @@ export const DELIVERY_FAILURE_COLUMNS = [
   "mode",
   "fee",
   "decidedCause",
-  "status",
-  "actions",
 ] as const;
 export type DeliveryFailureColumn = (typeof DELIVERY_FAILURE_COLUMNS)[number];
-/** Cột mã đơn (link sang chi tiết) và Thao tác luôn hiện. */
-export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order", "actions"];
+/** Cột mã đơn (link sang chi tiết) luôn hiện. */
+export const DELIVERY_FAILURE_LOCKED: readonly DeliveryFailureColumn[] = ["order"];
 /** Mọi cột hiện mặc định (P7: cột `decidedCause` là "Nhóm lỗi" Sale ghi — GT-1). */
 export const DELIVERY_FAILURE_DEFAULT_COLUMNS: readonly DeliveryFailureColumn[] =
   DELIVERY_FAILURE_COLUMNS;
@@ -54,7 +49,6 @@ export const DELIVERY_FAILURE_COLUMN_LABELS: Record<DeliveryFailureColumn, strin
   fee: C.fee,
   decidedCause: C.decidedCause,
   status: C.status,
-  actions: "Thao tác",
 };
 
 /**
@@ -80,6 +74,17 @@ export function buildDeliveryFailureColumns(
         ) : (
           <span className={`text-ink-primary ${MONO}`}>{row.orderNumber}</span>
         ),
+    },
+    {
+      key: "status",
+      header: C.status,
+      cell: (row) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DeliveryFailureStatus failure={row} />
+          <DeliveryFailureFlags failure={row} />
+        </div>
+      ),
+      className: "min-w-44",
     },
     {
       key: "receipt",
@@ -123,29 +128,5 @@ export function buildDeliveryFailureColumns(
       header: C.decidedCause,
       cell: (row) => <FaultGroupCell row={row} />,
     },
-    {
-      key: "status",
-      header: C.status,
-      cell: (row) => (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <DeliveryFailureStatus failure={row} />
-          <DeliveryFailureFlags failure={row} />
-        </div>
-      ),
-      className: "min-w-44",
-    },
-    // Một nút "⋯" (backoffice-erp-ui A6) — quyết định làm ở khối ca của chi tiết đơn
-    rowActionsColumn<DeliveryFailureCase>((row) => ({
-      label: L.rowActions(row.orderNumber),
-      actions: canOpenOrder
-        ? [
-            {
-              label: L.openOrder,
-              icon: ExternalLink,
-              href: ADMIN_ROUTES.orders.detail(row.orderId),
-            },
-          ]
-        : [],
-    })),
   ];
 }

@@ -79,7 +79,7 @@ export const CREDIT_REQUEST_LABELS = {
   createAction: "Tạo đề nghị",
   createTooltip: "Tạo đề nghị cấp hạn mức thay khách",
   emptyTitle: "Chưa có đề nghị cấp hạn mức",
-  emptyDescription: "Khách gửi từ cổng hoặc Sale tạo thay khách sẽ hiện ở đây.",
+  emptyDescription: "Sẽ có khi khách gửi hoặc Sale tạo thay.",
   notFoundTitle: "Không tìm thấy đề nghị",
   notFoundDescription: "Đề nghị không tồn tại hoặc đường dẫn không hợp lệ.",
   forbiddenDescription: "Bạn không có quyền xem đề nghị cấp hạn mức.",

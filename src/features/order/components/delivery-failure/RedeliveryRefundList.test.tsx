@@ -63,7 +63,9 @@ describe("RedeliveryRefundList (§2.L)", () => {
     ]);
     await screen.findByRole("link", { name: "SO-2" });
     const before = callsTo(spy, PATH);
-    await userEvent.setup().type(screen.getByRole("textbox", { name: /Tìm mã đơn/ }), "bep xanh");
+    await userEvent
+      .setup()
+      .type(screen.getByRole("textbox", { name: /Tìm theo mã đơn/ }), "bep xanh");
     expect(screen.queryByRole("link", { name: "SO-20261101-000001" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "SO-2" })).toBeInTheDocument();
     expect(callsTo(spy, PATH)).toBe(before);

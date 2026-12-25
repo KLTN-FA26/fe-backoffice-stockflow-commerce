@@ -86,7 +86,7 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     );
   });
 
-  it("Accountant: 'Trả lại Sales' needs a reason and sends it with the version", async () => {
+  it("Accountant: 'Trả lại Sale' needs a reason and sends it with the version", async () => {
     const { post } = mockApi(
       "ACCOUNTANT",
       { get: routes(), post: { [`${BASE}/cost-return`]: () => ({ status: "RETURNED" }) } },
@@ -94,9 +94,9 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     );
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
     await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Trả lại Sales" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Trả lại Sale" }));
     const dialog = (await screen.findByLabelText(/Lý do/)).closest("[role=dialog]") as HTMLElement;
-    const confirm = within(dialog).getByRole("button", { name: "Trả lại Sales" });
+    const confirm = within(dialog).getByRole("button", { name: "Trả lại Sale" });
     expect(confirm).toBeDisabled();
     await userEvent.type(within(dialog).getByLabelText(/Lý do/), "Thiếu file in");
     await userEvent.click(confirm);
@@ -118,7 +118,7 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     expect(screen.queryByRole("button", { name: "Lưu giá vốn" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
     expect(await screen.findByRole("button", { name: "Sao chép thông số" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Trả lại Sales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trả lại Sale" })).not.toBeInTheDocument();
     view.unmount();
     // HOP-DONG-API 20/12 §11: not SALES_MANAGER any more - the facts are the costing's
     for (const role of ["SALES_MANAGER", "SALES_STAFF"] as const) {
@@ -135,7 +135,7 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
   it("a costed request shows the costs entered, no entry form", async () => {
     mockApi("ACCOUNTANT", { get: routes("COSTED") }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    expect((await screen.findAllByText("Giá vốn đã nhập")).length).toBeGreaterThan(0);
+    expect(await screen.findByRole("table", { name: "Giá vốn đã nhập" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu giá vốn" })).not.toBeInTheDocument();
   });
 });

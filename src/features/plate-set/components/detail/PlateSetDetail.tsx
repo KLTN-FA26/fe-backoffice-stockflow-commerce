@@ -1,6 +1,5 @@
 "use client";
 
-import { PLATE_SET_LABELS } from "@/constants/labels-plate-set";
 import { ADMIN_ROUTES, PLATE_PRICE_PERMISSIONS, PLATE_SET_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -48,7 +47,7 @@ function PlateSetDetailContent({ id }: { id: string }) {
   return (
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
-        name={`${PLATE_SET_LABELS.pageTitle} — ${plateSetName(set)}`}
+        name={plateSetName(set)}
         status={<PlateSetStatusTag status={displayStatusOf(set)} />}
         meta={<span>{methods.nameOf(set.methodCode)}</span>}
         actions={<PlateSetActions set={set} actions={actions} />}

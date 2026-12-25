@@ -8,19 +8,19 @@
  * "unchanged" / "nothingToSettle" cố ý không có thông báo: thao tác không làm gì thì im lặng.
  */
 export const LOAD_PLAN_EDITOR_REJECT_MESSAGES = {
-  notFound: "Không tìm thấy kiện hoặc xe này nữa.",
+  notFound: "Không tìm thấy thùng hoặc xe này nữa.",
   placeInvalid:
-    "Vị trí này không hợp lệ (ra ngoài thùng, chồng kiện khác, thiếu đỡ hoặc không lọt cửa xe).",
-  overweight: "Đặt kiện này sẽ vượt tải trọng của xe.",
-  rotateForbidden: "Kiện này không được xoay.",
-  rotateNoFit: "Hướng này không vừa chỗ hiện tại của kiện.",
+    "Vị trí này không hợp lệ (ra ngoài lòng xe, chồng thùng khác, thiếu đỡ hoặc không lọt cửa xe).",
+  overweight: "Đặt thùng này sẽ vượt tải trọng của xe.",
+  rotateForbidden: "Thùng này không được xoay.",
+  rotateNoFit: "Hướng này không vừa chỗ hiện tại của thùng.",
 } as const;
 
 /** Mã lỗi BE khi danh sách kiện / xe gửi lên không khớp kế hoạch (`VALIDATION_FAILED` + mã trường). */
 export const LOAD_PLAN_EDITOR_STALE_MESSAGES = {
-  LOAD_PLAN_PACKAGE_MISSING: "Kế hoạch có kiện mới mà bản bạn đang sửa chưa có.",
-  LOAD_PLAN_PACKAGE_UNKNOWN: "Bản bạn đang sửa có kiện không còn thuộc kế hoạch.",
-  LOAD_PLAN_PACKAGE_DUPLICATE: "Một kiện xuất hiện hai lần trong bản bạn đang sửa.",
+  LOAD_PLAN_PACKAGE_MISSING: "Kế hoạch có thùng mới mà bản bạn đang sửa chưa có.",
+  LOAD_PLAN_PACKAGE_UNKNOWN: "Bản bạn đang sửa có thùng không còn thuộc kế hoạch.",
+  LOAD_PLAN_PACKAGE_DUPLICATE: "Một thùng xuất hiện hai lần trong bản bạn đang sửa.",
   LOAD_PLAN_VEHICLE_MISSING: "Kế hoạch có xe mà bản bạn đang sửa chưa có.",
   LOAD_PLAN_VEHICLE_UNKNOWN: "Bản bạn đang sửa có xe không còn thuộc kế hoạch.",
   LOAD_PLAN_VEHICLE_DUPLICATE: "Một xe xuất hiện hai lần trong bản bạn đang sửa.",
@@ -50,36 +50,36 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     multiOn: (n: number) => `Đang chọn nhiều (${n})`,
     emptyOff: "Xem chỗ trống",
     emptyOn: "Đang xem chỗ trống",
-    settle: "Hạ kiện lơ lửng",
+    settle: "Hạ thùng lơ lửng",
     computing: "Đang tính chỗ trống…",
     stats: {
-      boxes: "Kiện trên xe",
+      boxes: "Thùng trên xe",
       tray: "Ở khay",
       weight: "Khối lượng",
       volume: "Thể tích",
     },
   },
   vehicle: {
-    boxes: (n: number) => `${n} kiện`,
+    boxes: (n: number) => `${n} thùng`,
     /** Tab xe: "x / max kg" để thấy còn bao nhiêu tải trọng, và tab có xe vượt tải. */
     weight: (kg: string, max: string) => `${kg} / ${max} kg`,
   },
   selection: {
-    title: "Kiện đang chọn",
-    count: (n: number) => `${n} kiện đã chọn`,
+    title: "Thùng đang chọn",
+    count: (n: number) => `${n} thùng đã chọn`,
     position: (x: number, y: number, z: number) => `(${x}, ${y}, ${z}) mm`,
     toTray: "Đưa ra khay",
-    toTrayN: (n: number) => `Đưa ${n} kiện ra khay`,
+    toTrayN: (n: number) => `Đưa ${n} thùng ra khay`,
     toVehicle: (seq: number) => `Chuyển sang xe #${seq}`,
     toVehicleMenu: "Chọn xe khác để chuyển sang",
     toVehicleHint:
-      "Đưa ra khay chung rồi mở xe kia để bấm ô xanh đặt vào; kiện của một bộ phải đi cùng một xe.",
+      "Đưa ra khay chung rồi mở xe kia để bấm ô xanh đặt vào; thùng của một bộ phải đi cùng một xe.",
     /** Dòng của một xe trong danh sách "Chuyển sang xe ▾": còn bao nhiêu chỗ / vì sao không nhận được. */
     vehicleRoom: (seq: number, kgLeft: string, volumePct: string) =>
       `Xe #${seq} · còn ${kgLeft} kg · trống ${volumePct}`,
     vehicleRoomBlocked: (seq: number, why: string) => `Xe #${seq} · ${why}`,
     cannotTake: { weight: "vượt tải trọng", volume: "không đủ chỗ trống" },
-    selectPeers: (n: number) => `Chọn thêm kiện cùng loại (${n})`,
+    selectPeers: (n: number) => `Chọn thêm thùng cùng loại (${n})`,
     selectKit: (n: number) => `Chọn cả bộ (${n})`,
     deselect: "Bỏ chọn",
     nudge: {
@@ -96,11 +96,11 @@ export const LOAD_PLAN_EDITOR_LABELS = {
       title: "Xoay (dài×rộng×cao theo trục xe)",
       current: "Hướng hiện tại",
       noFit: "Không vừa chỗ này",
-      fixed: "Kiện này không được xoay.",
-      single: "Kiện này chỉ có một hướng đặt.",
+      fixed: "Thùng này không được xoay.",
+      single: "Thùng này chỉ có một hướng đặt.",
       /** Tooltip của hướng bị khoá vì không lọt cửa xe. */
       blockedDoor: "Hướng gạch ngang: không lọt cửa xe.",
-      mixed: "Chọn các kiện cùng loại để xoay cùng lúc.",
+      mixed: "Chọn các thùng cùng loại để xoay cùng lúc.",
     },
   },
   /** Khung "Đơn hàng trên xe" ở cột phải: gom kiện theo đơn, "Dồn khít" và "Đưa hết ra khay". */
@@ -111,14 +111,14 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     allToTray: "Đưa hết ra khay",
     orderToTray: "→ Khay",
     noOrder: "—",
-    cartons: (n: number) => `${n} kiện`,
+    cartons: (n: number) => `${n} thùng`,
     line: (n: number, size: string, name: string) => `${n} × thùng ${size} cm · ${name}`,
   },
   cartons: {
-    title: "Chọn kiện trong danh sách",
-    toggle: "Danh sách kiện trên xe",
-    empty: "Xe này chưa có kiện.",
-    pick: (name: string, label: string) => `Chọn kiện ${name} · ${label}`,
+    title: "Chọn thùng trong danh sách",
+    toggle: "Danh sách thùng trên xe",
+    empty: "Xe này chưa có thùng.",
+    pick: (name: string, label: string) => `Chọn thùng ${name} · ${label}`,
     flagged: "vi phạm",
   },
   spaces: {
@@ -127,8 +127,8 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     item: (n: number, size: string) => `#${n} · ${size}`,
   },
   tray: {
-    title: "Khay chung (kiện chưa xếp)",
-    empty: "Khay trống — mọi kiện đã có chỗ trên xe.",
+    title: "Khay chung (thùng chưa xếp)",
+    empty: "Khay trống — mọi thùng đã có chỗ trên xe.",
     hint: "Chọn một dòng ở khay, rồi bấm ô xanh trong khung 3D để đặt vào xe đang xem.",
     line: (name: string, n: number) => `${name} ×${n}`,
     pick: (name: string) => `Chọn ${name} để đặt vào xe`,
@@ -138,16 +138,16 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     previousOrientation: "Hướng cũ",
     spotList: {
       title: "Chọn vị trí đặt bằng bàn phím",
-      aria: "Vị trí đặt được cho kiện đang chọn",
+      aria: "Vị trí đặt được cho thùng đang chọn",
       hint: "Mũi tên lên / xuống chọn vị trí (ô xanh tương ứng sáng lên trong khung 3D), Enter hoặc Space để đặt.",
       option: (seq: number, x: number, y: number, z: number, size: string, supportPct: number) =>
         `Xe #${seq} · vị trí (${x}, ${y}, ${z}) mm · ${size} · đỡ ${supportPct}%`,
     },
     spots: (n: number) => `${n} vị trí đặt được`,
-    noSpots: "Không còn chỗ nào cho kiện này trên xe đang xem.",
-    overweight: "Xe đang xem đã đủ tải trọng, không nhận thêm kiện này.",
+    noSpots: "Không còn chỗ nào cho thùng này trên xe đang xem.",
+    overweight: "Xe đang xem đã đủ tải trọng, không nhận thêm thùng này.",
     computing: "Đang tính chỗ đặt…",
-    flagged: "Có kiện vi phạm luật",
+    flagged: "Có thùng vi phạm luật",
   },
   lines: {
     title: "Mặt hàng trên xe này",
@@ -158,8 +158,8 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     qty: "Số lượng chuyển ra khay",
     qtyInvalid: "Nhập số từ 1 trở lên",
     /** Mặc định số kiện đang chọn trong khung 3D nếu có, không thì "n kiện đầu". */
-    qtyRule: "Trống = kiện đang chọn, không có thì tất cả",
-    empty: "Xe này chưa có kiện.",
+    qtyRule: "Trống = thùng đang chọn, không có thì tất cả",
+    empty: "Xe này chưa có thùng.",
   },
   issues: {
     title: "Kiểm tra trước khi lưu",
@@ -167,7 +167,7 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     server: "Máy chủ báo",
     vehicle: (seq: number) => `Xe #${seq}`,
     tray: "Khay",
-    select: "Chọn kiện",
+    select: "Chọn thùng",
   },
   save: {
     save: "Lưu bố cục",
@@ -175,14 +175,14 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     clean: "Chưa có thay đổi.",
     dirty: "Có thay đổi chưa lưu.",
     emptiedVehicles: (seqs: string) =>
-      `Xe ${seqs} không còn kiện nào — lưu sẽ bỏ xe đó khỏi kế hoạch.`,
-    tooMany: "Quá nhiều kiện hoặc xe trong một lần lưu; chia nhỏ kế hoạch.",
+      `Xe ${seqs} không còn thùng nào — lưu sẽ bỏ xe đó khỏi kế hoạch.`,
+    tooMany: "Quá nhiều thùng hoặc xe trong một lần lưu; chia nhỏ kế hoạch.",
     confirmTitle: "Còn vi phạm chưa xử lý",
     confirmDescription: (n: number) =>
       `Trình kiểm tra thấy ${n} vi phạm. Máy chủ kiểm tra lại toàn bộ và sẽ từ chối nếu đúng — vẫn gửi?`,
     confirmSend: "Vẫn gửi",
     violation: (n: number) =>
-      `Máy chủ từ chối: ${n} vị trí vi phạm quy tắc xếp. Chưa có gì được lưu; các kiện vi phạm đã được tô đỏ.`,
+      `Máy chủ từ chối: ${n} vị trí vi phạm quy tắc xếp. Chưa có gì được lưu; các thùng vi phạm đã được tô đỏ.`,
     error: "Chưa lưu được. Bản chỉnh của bạn vẫn còn ở đây, bấm Lưu để thử lại.",
   },
   conflict: {
@@ -194,19 +194,19 @@ export const LOAD_PLAN_EDITOR_LABELS = {
     reload: "Tải lại",
     review: "Ghi đè sau khi xem",
     reviewTitle: "Xem trước khi ghi đè",
-    changes: (moved: number) => `${moved} kiện đã đổi chỗ so với bản bạn mở.`,
-    noChanges: "Bản mới chỉ khác phiên bản, không có kiện nào đổi chỗ.",
-    added: (n: number) => `Kế hoạch có thêm ${n} kiện mà bản của bạn chưa có.`,
-    removed: (n: number) => `Kế hoạch đã bỏ ${n} kiện mà bản của bạn còn.`,
+    changes: (moved: number) => `${moved} thùng đã đổi chỗ so với bản bạn mở.`,
+    noChanges: "Bản mới chỉ khác phiên bản, không có thùng nào đổi chỗ.",
+    added: (n: number) => `Kế hoạch có thêm ${n} thùng mà bản của bạn chưa có.`,
+    removed: (n: number) => `Kế hoạch đã bỏ ${n} thùng mà bản của bạn còn.`,
     vehiclesChanged: "Danh sách xe của kế hoạch đã đổi.",
-    cannotOverwrite: "Không ghi đè được vì tập xe hoặc tập kiện đã khác — hãy tải lại.",
+    cannotOverwrite: "Không ghi đè được vì tập xe hoặc tập thùng đã khác — hãy tải lại.",
     moved: (label: string, from: string, to: string) => `${label}: ${from} → ${to}`,
     place: (seq: number | null, spot?: string) =>
       seq === null ? "khay" : spot ? `xe #${seq} ${spot}` : `xe #${seq}`,
     /** "(x, y, z) · D×R×C mm" của một kiện ở một bên. */
     spot: (x: number, y: number, z: number, size: string) => `(${x}, ${y}, ${z}) · ${size}`,
     reviewHint: "Bản của bạn sẽ thay bản mới nếu ghi đè.",
-    more: (n: number) => `…và ${n} kiện khác.`,
+    more: (n: number) => `…và ${n} thùng khác.`,
     overwrite: "Ghi đè bằng bản của tôi",
     back: "Quay lại chỉnh",
   },

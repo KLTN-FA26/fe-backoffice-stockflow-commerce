@@ -1,6 +1,7 @@
 "use client";
 
 import { RETURN_RECEIPT_LABELS } from "@/constants/labels-return";
+import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { NumberInput } from "@/components/shared/NumberInput";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,7 +28,7 @@ export function OpenedCountField({
       </label>
       {opened && (
         <div className="flex items-center gap-2">
-          <label htmlFor="rr-counted" className="text-ink-secondary text-xs font-medium">
+          <label htmlFor="rr-counted" className={FIELD_LABEL_CLASS}>
             {D.counted}
           </label>
           <NumberInput

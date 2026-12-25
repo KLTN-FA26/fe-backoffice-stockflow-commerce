@@ -83,8 +83,8 @@ function columns(filters: SkuMovementFilters) {
         emptyLabel={F.statusNone}
       />
     ),
-    // BE `location` khớp đúng một mã ở phía đi hoặc đến — gắn lên cột "Từ vị trí"
-    fromLocation: search(L.location, state.moveLocation, filters.setLocation),
+    // BE `location` khớp đúng một mã, ở nơi đi hoặc nơi đến
+    location: search(L.location, state.moveLocation, filters.setLocation),
   });
 }
 

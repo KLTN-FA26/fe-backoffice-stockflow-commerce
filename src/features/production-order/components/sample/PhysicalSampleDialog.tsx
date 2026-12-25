@@ -37,7 +37,6 @@ export function PhysicalSampleDialog({
     <FormDialog open onOpenChange={(next) => !next && !record.isPending && onClose()}>
       <FormDialogBody
         title={S.physicalTitle}
-        description={S.physicalSentOn}
         submitLabel={S.submitPhysical}
         canSubmit={check.success}
         isPending={record.isPending}

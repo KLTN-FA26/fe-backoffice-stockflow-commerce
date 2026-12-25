@@ -180,7 +180,7 @@ describe("DrawUpDialog from the invoice list without an order", () => {
       },
     });
     renderEInvoiceScreen(<EInvoiceList />);
-    await userEvent.click(await screen.findByRole("button", { name: /Lập nháp/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Tạo mới hoá đơn" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("button", { name: "Lập nháp" })).toBeDisabled();
     await userEvent.type(within(dialog).getByRole("combobox", { name: "Đơn hàng" }), "SO-2026");

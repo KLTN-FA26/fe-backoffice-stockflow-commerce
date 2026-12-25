@@ -3,7 +3,6 @@
 import { Download } from "lucide-react";
 
 import { localizedServerErrorMessage } from "@/lib/api/error-message";
-import { TOOLBAR_ACTION_CLASS } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { MARGIN_REPORT_LABELS } from "@/constants/labels-margin-report";
@@ -36,7 +35,6 @@ export function MarginExportButton({
         type="button"
         variant="outline"
         size="sm"
-        className={TOOLBAR_ACTION_CLASS}
         disabled={disabled || exportFile.isPending}
         onClick={() => exportFile.mutate({ filter, fallbackName: E.fallbackName[filter.basis] })}
       >

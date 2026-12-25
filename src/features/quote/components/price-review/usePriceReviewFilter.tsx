@@ -12,7 +12,7 @@ const OPTIONS = [{ value: "PENDING" as const, label: R.filter }];
 
 /**
  * Lọc "Chờ duyệt giá" của danh sách báo giá — sống trên URL (nuqs, state-persistence): một cột trong bảng "Bộ lọc"
- * (backoffice-erp-ui §4 — không đặt nút lọc rời trên hàng tìm kiếm), mục tóm tắt bộ lọc, và `clear` cho "Bỏ lọc". Đổi lọc
+ * (backoffice-erp-ui §4 — không đặt nút lọc rời trên hàng tìm kiếm), mục tóm tắt bộ lọc, và `clear` cho "Bỏ bộ lọc". Đổi lọc
  * thì về trang 1 (`onChange`).
  */
 export function usePriceReviewFilter(onChange: () => void) {

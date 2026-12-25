@@ -15,7 +15,7 @@ import { formatClock } from "@/lib/format/date";
 
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
-import { CodeLink, Money, ReturnStatusDot, When } from "./primitives";
+import { CodeLink, Money, ReturnStatusDot, TextLink, When } from "./primitives";
 import { ReturnDraftReceiptMarker } from "./ReturnDraftReceiptMarker";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -26,13 +26,13 @@ const C = RETURN_LABELS.columns;
 /** Cột bật / tắt được ở công cụ "Ẩn hiện cột". Cột Hoá đơn của tab Kế toán luôn hiện (không nằm trong danh sách). */
 export const RETURN_LIST_COLUMNS = [
   "rma",
+  "status",
   "order",
   "reason",
   "channel",
   "requestedAt",
   "deadline",
   "settlement",
-  "status",
 ] as const;
 export type ReturnListColumn = (typeof RETURN_LIST_COLUMNS)[number];
 /** Số RMA là link sang chi tiết — luôn hiện. */
@@ -54,6 +54,20 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
     key: "rma",
     header: C.rma,
     cell: (row) => <CodeLink href={RETURN_ROUTES.detail(row.id)}>{row.rmaNumber}</CodeLink>,
+  },
+  {
+    key: "status",
+    header: C.status,
+    // WF-05 BE-23: đang có phiếu nháp đếm hàng → nêu ngay trên dòng, kèm đường tới phiếu đó
+    cell: (row) =>
+      row.receiptDraftOpen ? (
+        <span className="flex flex-col items-start gap-0.5">
+          <ReturnStatusDot status={row.status} />
+          <ReturnDraftReceiptMarker returnRequestId={row.id} />
+        </span>
+      ) : (
+        <ReturnStatusDot status={row.status} />
+      ),
   },
   {
     key: "order",
@@ -102,20 +116,6 @@ export const RETURN_COLUMNS: ColumnDef<ReturnRow>[] = [
     wrapHeader: true,
     cell: (row) => <Money amount={row.settlementAmount} currency={row.currency} />,
   },
-  {
-    key: "status",
-    header: C.status,
-    // WF-05 BE-23: đang có phiếu nháp đếm hàng → nêu ngay trên dòng, kèm đường tới phiếu đó
-    cell: (row) =>
-      row.receiptDraftOpen ? (
-        <span className="flex flex-col items-start gap-0.5">
-          <ReturnStatusDot status={row.status} />
-          <ReturnDraftReceiptMarker returnRequestId={row.id} />
-        </span>
-      ) : (
-        <ReturnStatusDot status={row.status} />
-      ),
-  },
 ];
 
 /** Cột "Thao tác" (backoffice-erp-ui A6): một nút "⋯", luôn hiện, không nằm trong "Ẩn hiện cột". */
@@ -138,7 +138,7 @@ export const VAT_ADJUSTMENT_COLUMNS: ColumnDef<ReturnRow>[] = [
     key: "invoice",
     header: C.invoice,
     cell: (row) => (
-      <CodeLink href={EINVOICE_ROUTES.ofOrder(row.orderId)}>{RETURN_LABELS.openInvoices}</CodeLink>
+      <TextLink href={EINVOICE_ROUTES.ofOrder(row.orderId)}>{RETURN_LABELS.openInvoices}</TextLink>
     ),
   },
 ];

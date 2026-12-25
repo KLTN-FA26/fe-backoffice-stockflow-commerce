@@ -15,6 +15,8 @@ const L = UI_LABELS.warehouseCapacity;
 export const formatM3 = (m3: number) => formatDecimal(m3, LIMITS.volumeDecimals);
 /** m³ kèm đơn vị — câu chữ, ô số liệu lớn. */
 export const formatM3Unit = (m3: number) => `${formatM3(m3)} ${L.unitM3}`;
+/** Còn trống: âm thì nói thẳng "Thiếu khoảng … m³", không hiện số âm (chủ dự án chốt 24/12/2026). */
+export const formatFreeM3 = (m3: number) => (m3 < 0 ? L.short(formatM3(-m3)) : formatM3Unit(m3));
 /** BE trả phần trăm 0–100. */
 export const formatShare = (percent: number) =>
   formatPercent(percent / 100, LIMITS.percentDecimals);

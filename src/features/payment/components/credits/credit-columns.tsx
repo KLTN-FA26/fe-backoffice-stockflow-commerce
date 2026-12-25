@@ -4,6 +4,7 @@ import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { CUSTOMER_CREDIT_LABELS } from "@/constants/labels-payment-credit";
 import { formatDateTime } from "@/lib/format/date";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
+import { CELL } from "@/components/shared/column-helpers";
 
 import { creditSourceLabel, creditStatusLabel } from "../../credit-selectors";
 import { MONO } from "../copy";
@@ -43,6 +44,7 @@ export function creditColumns(
         header: L.code,
         cell: (c) => <span className={MONO}>{c.code}</span>,
       },
+      { key: "status", header: L.status, cell: (c) => <CreditStatusDot status={c.status} /> },
       {
         key: "sourceOrder",
         header: L.sourceOrder,
@@ -80,13 +82,10 @@ export function creditColumns(
         align: "right",
         cell: (c) => <MoneyCell amount={c.remaining} currency={c.currency} />,
       },
-      { key: "status", header: L.status, cell: (c) => <CreditStatusDot status={c.status} /> },
       {
         key: "createdAt",
         header: L.createdAt,
-        cell: (c) => (
-          <span className="text-ink-secondary tabular-nums">{formatDateTime(c.createdAt)}</span>
-        ),
+        cell: (c) => <span className={CELL.date}>{formatDateTime(c.createdAt)}</span>,
       },
       { key: "actions", header: L.actions, cell: actions },
     ],

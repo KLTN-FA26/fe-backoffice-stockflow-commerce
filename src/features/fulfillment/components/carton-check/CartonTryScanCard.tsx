@@ -66,6 +66,7 @@ export function CartonTryScanCard({ session }: { session: CartonCheckSession }) 
         hint={S.hint}
         maxLength={CARTON_CHECK_LIMITS.scanCodeMax}
         submitLabel={S.confirm}
+        quietSubmit
         pending={preview.isPending}
         onScan={onScan}
         feedback={feedback}

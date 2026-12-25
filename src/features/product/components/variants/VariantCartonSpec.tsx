@@ -5,6 +5,11 @@ import { Pencil, Plus, RotateCw } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { formatFixed, formatNumber } from "@/lib/format/number";
+import {
+  FACT_CODE_CLASS,
+  FACT_LABEL_CLASS,
+  FACT_VALUE_CLASS,
+} from "@/components/shared/fact-classes";
 import { Button } from "@/components/ui/button";
 
 import { cartonLoadError } from "../../carton-errors";
@@ -17,7 +22,7 @@ import type { UomConversion } from "../../carton-schemas";
 
 const L = UI_LABELS.cartonSpec;
 const NOTE = "text-ink-tertiary text-xs";
-const WARN = "text-warning text-xs";
+const WARN = "text-warning-ink text-xs";
 
 /**
  * Logistics & quy cách thùng của SKU (docs 01 §3, BR-03; BE `GET .../uom-conversions`,
@@ -85,7 +90,7 @@ export function VariantCartonSpec({
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[0.8125rem]">
-        <Item label={L.baseUnit} value={baseCode || L.notDeclared} mono />
+        <Item label={L.baseUnit} value={baseCode || L.notDeclared} mono={baseCode !== ""} />
         {lookup.kind === "carton" && <CartonItems carton={lookup.carton} baseCode={baseCode} />}
       </dl>
 
@@ -186,8 +191,10 @@ function CartonItems({ carton, baseCode }: { carton: UomConversion; baseCode: st
 function Item({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <dt className="text-ink-tertiary text-xs">{label}</dt>
-      <dd className={mono ? "font-[family-name:var(--font-mono)]" : "tabular-nums"}>{value}</dd>
+      <dt className={FACT_LABEL_CLASS}>{label}</dt>
+      <dd className={mono ? `${FACT_VALUE_CLASS} ${FACT_CODE_CLASS}` : FACT_VALUE_CLASS}>
+        {value}
+      </dd>
     </div>
   );
 }

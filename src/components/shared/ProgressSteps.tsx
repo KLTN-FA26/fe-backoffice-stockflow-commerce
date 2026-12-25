@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "cn";
 
 import { PROGRESS_STEP_LABELS } from "@/constants/labels-progress";
@@ -6,6 +9,8 @@ import { PROGRESS_STEP_STATE_LABELS } from "@/constants/labels-quote-costing";
 import { Button } from "@/components/ui/button";
 
 import { Skeleton } from "./Skeleton";
+import { stepWindow } from "./step-window";
+import { StepFoldButton } from "./StepFoldButton";
 
 import type { ProgressStepState } from "@/constants/quote-costing";
 import type { ReactNode } from "react";
@@ -37,18 +42,28 @@ const TEXT = {
 /**
  * Tiến độ nhiều bước mà mỗi bước tự mang trạng thái (xong / đang làm / chưa tới / bỏ qua) — khác `LifecycleSteps` (một chỉ
  * số "bước hiện tại"): BE có thể báo nhiều bước đang làm cùng lúc, nên không suy thứ tự. Mỗi bước một ô có vạch màu trên
- * đầu, cùng màu chấm của `LifecycleSteps`; các ô tự xuống dòng khi hẹp. Chỉ bố cục, không nghiệp vụ.
+ * đầu, cùng màu chấm của `LifecycleSteps`. Nhiều bước quá thì gập lại một hàng (`stepWindow`), bấm "+N bước" để xem
+ * hết; bước đang làm và bước có chữ đỏ luôn hiện. Chỉ bố cục, không nghiệp vụ.
  */
 export function ProgressSteps({ label, steps }: { label: string; steps: readonly ProgressStep[] }) {
-  return (
+  const [open, setOpen] = useState(false);
+  const firstOpen = steps.findIndex((step) => step.state === "CURRENT" || step.state === "TODO");
+  const fold = stepWindow(
+    steps.length,
+    firstOpen < 0 ? steps.length : firstOpen,
+    steps.flatMap((step, index) => (step.state === "CURRENT" || step.alert ? [index] : [])),
+  );
+  const shown = open || !fold ? { from: 0, to: steps.length } : fold;
+  const list = (
     <ol
       aria-label={label}
-      className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-2 gap-y-4"
+      className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-2 gap-y-4"
     >
-      {steps.map((step) => (
+      {steps.map((step, index) => (
         <li
           key={step.key}
           aria-current={step.state === "CURRENT" ? "step" : undefined}
+          hidden={index < shown.from || index >= shown.to}
           className="min-w-0"
         >
           <span aria-hidden className={cn("mb-2 block h-1 rounded-full", BAR[step.state])} />
@@ -69,6 +84,17 @@ export function ProgressSteps({ label, steps }: { label: string; steps: readonly
         </li>
       ))}
     </ol>
+  );
+  if (!fold) return list;
+  return (
+    <div className="flex items-start gap-4">
+      {list}
+      <StepFoldButton
+        hidden={steps.length - (fold.to - fold.from)}
+        open={open}
+        onToggle={() => setOpen(!open)}
+      />
+    </div>
   );
 }
 

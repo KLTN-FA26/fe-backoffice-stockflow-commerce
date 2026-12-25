@@ -9,6 +9,8 @@ import { parseSupplementNumber } from "@/constants/quote-amendments";
 
 import { quoteProjectLabel } from "@/features/quote/project-selectors";
 
+import { CELL } from "@/components/shared/column-helpers";
+
 import { QUOTE_LIST_LABELS as L, MONO } from "./copy";
 
 import type { QuoteRow } from "@/features/quote/types";
@@ -19,7 +21,7 @@ export function QuoteNumberCell({ row }: { row: QuoteRow }) {
     <div className="flex min-w-0 flex-col">
       <Link
         href={ADMIN_ROUTES.quotes.detail(row.id)}
-        className={`text-accent-text font-medium hover:underline ${MONO}`}
+        className={`${CELL.code} hover:underline`}
         onClick={(event) => event.stopPropagation()}
       >
         {row.quoteNumber}
@@ -61,7 +63,7 @@ export function QuoteProjectCell({ row }: { row: QuoteRow }) {
   const label = quoteProjectLabel(row, QUOTE_PROJECT_LABELS);
   return (
     <span
-      className={`block max-w-28 truncate ${row.projectId ? "text-ink-primary" : "text-ink-tertiary text-xs"}`}
+      className={`block max-w-28 truncate ${row.projectId ? CELL.text : CELL.sub}`}
       title={label}
     >
       {label}

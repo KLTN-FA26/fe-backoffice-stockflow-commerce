@@ -99,7 +99,6 @@ describe("Việc mẫu in (D137)", () => {
         .map((r) => r.textContent?.match(/PRD-\d/)?.[0]),
     ).toEqual(["PRD-1", "PRD-2", "PRD-3", "PRD-4"]);
     expect(screen.getByRole("columnheader", { name: Q.columns.state })).toBeInTheDocument();
-    expect(screen.getByText(Q.tabHints.ALL)).toBeInTheDocument();
     expect(queueCalls(get).some((p) => p.state === undefined && p.size !== 1)).toBe(true);
     expect(
       queueCalls(get)
@@ -115,7 +114,7 @@ describe("Việc mẫu in (D137)", () => {
     );
   });
 
-  it("ngăn Tất cả: số đếm của từng ngăn; nút Mở vòng 1 trên dòng mở thẳng hộp tải mẫu vòng 1 của đơn", async () => {
+  it("ngăn Tất cả: số đếm của từng ngăn; nút Tải mẫu vòng 1 trên dòng mở thẳng hộp tải mẫu vòng 1 của đơn", async () => {
     const user = userEvent.setup();
     setup(PRODUCTION_ACTORS.coordinator);
     const tabs = await screen.findByRole("tablist", { name: Q.tabsLabel });
@@ -141,7 +140,7 @@ describe("Việc mẫu in (D137)", () => {
     expect(screen.queryByRole("button", { name: new RegExp(Q.openFirst) })).toBeNull();
   });
 
-  it("Cần in lại: nút Mở vòng N+1", async () => {
+  it("Cần in lại: nút Tải mẫu vòng N+1", async () => {
     setup(PRODUCTION_ACTORS.coordinator, "?state=REPRINT_REQUESTED");
     expect(
       await screen.findByRole("button", { name: Q.rowAction(Q.openNext(3), "PRD-4") }),
