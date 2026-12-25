@@ -84,6 +84,14 @@ const CASES: Case[] = [
     "YCG-0004/2 · Công ty Ly C",
     ADMIN_ROUTES.pricingRoutes.detail("pr-1"),
   ],
+  // Cùng một hàng ở cả ba trang chủ: câu hỏi đồng nghiệp gửi mình, mở đúng câu đó
+  ...(["sales", "sales-lead", "finance"] as const).map((profile): Case => [
+    profile,
+    "internal-questions",
+    { id: "iq-1", question: "Khách trả đợt 1 chưa?", customerCode: "KH-0101", customerName },
+    "Công ty Ly C",
+    ADMIN_ROUTES.chat.requests.detail("iq-1"),
+  ]),
   [
     "sales",
     "project-ready",

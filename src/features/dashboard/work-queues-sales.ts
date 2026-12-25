@@ -20,6 +20,7 @@ import { addDays } from "@/lib/date-range";
 
 import { UNANSWERED_QUOTES_ROW } from "./work-home-ages";
 import { MINE, row } from "./work-queue-row";
+import { internalQuestionsRow } from "./work-queues-chat";
 import { pricingSalesRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
@@ -50,6 +51,7 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           ADMIN_ROUTES.chat.list,
           { linkParams: { awaitingReply: "1" } },
         ),
+        internalQuestionsRow(),
       ],
     },
     {

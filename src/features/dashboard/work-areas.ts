@@ -80,6 +80,7 @@ const late = (area: WorkAreaKey, partOf?: string): WorkPlacement => ({
 export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, WorkPlacement>>> = {
   sales: {
     "awaiting-reply": at("chat"),
+    "internal-questions": at("chat"),
     "assigned-leads": at("chat"),
     "designs-to-review": at("quotes"),
     "project-ready": at("quotes"),
@@ -121,8 +122,10 @@ export const WORK_PLACEMENTS: Record<WorkHomeProfile, Readonly<Record<string, Wo
     "chats-overdue": late("chat"),
     "chats-unassigned": at("chat"),
     "chats-escalated": at("chat"),
+    "internal-questions": at("chat"),
   },
   finance: {
+    "internal-questions": at("chat"),
     "bank-received": at("collections"),
     "bank-needs-review": at("collections"),
     "installments-owing": at("collections"),

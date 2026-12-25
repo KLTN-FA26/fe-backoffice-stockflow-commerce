@@ -68,6 +68,7 @@ describe("hàng việc theo bảng §E2", () => {
     const rows = rowsOf("sales");
     expect(rows.map((row) => row.key)).toEqual([
       "awaiting-reply",
+      "internal-questions",
       "assigned-leads",
       "designs-to-review",
       "project-ready",
@@ -95,7 +96,12 @@ describe("hàng việc theo bảng §E2", () => {
       "invoices-buyer-incomplete",
       "invoices-email-missing",
     ]);
-    const scopedByServer = ["awaiting-reply", "assigned-leads", "designs-to-review"];
+    const scopedByServer = [
+      "awaiting-reply",
+      "internal-questions",
+      "assigned-leads",
+      "designs-to-review",
+    ];
     for (const row of rows.filter((r) => !scopedByServer.includes(r.key)))
       expect(row.params.responsibleToMe, row.key).toBe("true");
     // BE `awaitingReply`: phạm vi riêng (được giao hoặc khách mình lo hôm nay), không đi kèm `mine` / `unread`

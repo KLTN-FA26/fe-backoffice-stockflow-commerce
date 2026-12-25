@@ -94,6 +94,8 @@ export const ROLE_DASHBOARD_LABELS = {
  */
 export const WORK_QUEUE_API = {
   chatConversations: "/chat/conversations",
+  /** Questions a colleague asked from a customer's chat (`side=ASSIGNED`: the caller is the one asked). */
+  internalQuestions: "/chat/internal-requests",
   leads: "/leads",
   projectQuoteRequests: "/design-project-quote-requests",
   /** Lượt thiết kế khách gửi chờ Sale xem — BE tự lọc theo khách người gọi phụ trách / lo thay. */

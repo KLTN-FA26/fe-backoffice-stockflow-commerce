@@ -90,6 +90,7 @@ export const WORK_QUEUE_LABELS = {
   rows: {
     // Kinh doanh
     awaitingReplyConversations: "Hội thoại khách chờ bạn trả lời",
+    internalQuestions: "Câu hỏi nội bộ chờ bạn trả lời",
     assignedLeads: "Khách tiềm năng được giao, chưa liên hệ",
     projectReady: "Yêu cầu báo giá đã sẵn sàng",
     projectWaitingDesign: "Yêu cầu báo giá chờ thiết kế",

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   ADMIN_ROUTES,
+  CHAT_INTERNAL_REQUEST_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
   DESIGN_SALES_REVIEW_PERMISSIONS,
   ORDER_PERMISSIONS,
@@ -94,6 +95,12 @@ const KINDS: Readonly<Record<string, WorkItemKind>> = {
   [API.salesContracts]: CONTRACT,
   [API.orders]: ORDER,
   [API.pricingRequests]: PRICING_REQUEST,
+  [API.internalQuestions]: itemKind(
+    [CHAT_INTERNAL_REQUEST_PERMISSIONS.viewPage],
+    z.object({ id, customerName: name, customerCode: name }),
+    // Named by the customer it is about: the question itself runs to several lines
+    (row) => [ADMIN_ROUTES.chat.requests.detail(row.id), row.customerName ?? row.customerCode],
+  ),
   [API.projectQuoteRequests]: itemKind(
     [DESIGN_QUOTE_REQUEST_PERMISSIONS.read],
     z.object({ id, customerId: id, projectName: z.string(), customerName: name }),

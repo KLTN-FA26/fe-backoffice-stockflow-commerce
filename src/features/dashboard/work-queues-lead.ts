@@ -18,6 +18,7 @@ import {
 } from "@/constants/sales-owner";
 
 import { row } from "./work-queue-row";
+import { internalQuestionsRow } from "./work-queues-chat";
 import { costSheetsExpiringRow } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
@@ -133,6 +134,7 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           { status: "ESCALATED" },
           ADMIN_ROUTES.chat.list,
         ),
+        internalQuestionsRow(),
       ],
     },
     {

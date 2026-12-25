@@ -22,13 +22,14 @@ import {
 import { RETURN_ROUTES, RMA_PERMISSIONS, RMA_RESOLUTION_PERMISSIONS } from "@/constants/returns";
 
 import { row } from "./work-queue-row";
+import { internalQuestionsRow } from "./work-queues-chat";
 import { costSheetsExpiringRow, pricingCostingRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
 
 const R = WORK_QUEUE_LABELS.rows;
 
-/** Thẻ của hồ sơ Kế toán: tiền về, đợt cần thu, duyệt công nợ, hạn mức + lịch mặc định, giá vốn, hoá đơn, hoàn tiền. */
+/** Thẻ của hồ sơ Kế toán: tiền về, đợt cần thu, duyệt công nợ, hạn mức + lịch mặc định, giá vốn, hoá đơn, hoàn tiền, câu hỏi. */
 export function financeCards(): WorkQueueCardDef[] {
   const bank = [BANK_TRANSACTION_PERMISSIONS.read];
   // Sales cũng đọc được đợt; hai hàng này là việc của người lập phiếu thu
@@ -235,5 +236,6 @@ export function financeCards(): WorkQueueCardDef[] {
         ),
       ],
     },
+    { key: "colleague-questions", rows: [internalQuestionsRow()] },
   ];
 }
