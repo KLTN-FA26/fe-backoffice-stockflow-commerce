@@ -1,5 +1,5 @@
 /**
- * Kho mẫu — API layer (docs 12 §4.13). Parse tại biên. Mẫu chỉ thêm / đổi hình bằng file SVG; `version` cũ → 409
+ * Kho mẫu — API layer (docs 12 §4.13). Parse tại biên. Nền và hình thêm / đổi bằng file SVG, mẫu chữ gửi JSON; `version` cũ → 409
  * `OPTIMISTIC_LOCK`.
  */
 
@@ -12,9 +12,11 @@ import {
   libraryItemPageDtoSchema,
   libraryReadingDtoSchema,
   librarySourceUrlDtoSchema,
+  libraryTextDtoSchema,
+  libraryTextPageDtoSchema,
 } from "./schemas";
 
-import type { DesignLibraryKind, DesignLibraryStatus } from "@/constants";
+import type { DesignLibraryDrawingKind, DesignLibraryKind, DesignLibraryStatus } from "@/constants";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
   LibraryGroup,
@@ -22,11 +24,16 @@ import type {
   LibraryItem,
   LibraryItemInput,
   LibraryReading,
+  LibraryRow,
 } from "./types";
 
 const ITEMS = "/design-library-items";
+export const TEXTS = "/design-library-texts";
 const GROUPS = "/design-library-groups";
 const itemPath = (id: string) => `${ITEMS}/${encodeURIComponent(id)}`;
+export const textPath = (id: string) => `${TEXTS}/${encodeURIComponent(id)}`;
+const rowPath = (kind: DesignLibraryKind, id: string) =>
+  kind === "TEXT" ? textPath(id) : itemPath(id);
 /** Client mặc định gửi JSON: phải nói rõ multipart, nếu không axios đổi FormData thành JSON và mất file. */
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
@@ -40,7 +47,14 @@ export interface LibraryItemListParams extends ListQueryParams {
 export async function listLibraryItems(
   params: LibraryItemListParams,
   signal?: AbortSignal,
-): Promise<PaginatedResponse<LibraryItem>> {
+): Promise<PaginatedResponse<LibraryRow>> {
+  if (params.kind === "TEXT") {
+    const { data } = await api.get<unknown>(TEXTS, {
+      params: { ...params, kind: undefined },
+      signal,
+    });
+    return libraryTextPageDtoSchema.parse(data);
+  }
   const { data } = await api.get<unknown>(ITEMS, { params, signal });
   return libraryItemPageDtoSchema.parse(data);
 }
@@ -48,7 +62,7 @@ export async function listLibraryItems(
 /** Đọc thử file SVG, không lưu gì: trả hình đã đọc hoặc mọi lý do file chưa dùng được. */
 export async function readLibraryFile(
   file: File,
-  kind: DesignLibraryKind,
+  kind: DesignLibraryDrawingKind,
   signal?: AbortSignal,
 ): Promise<LibraryReading> {
   const form = new FormData();
@@ -61,10 +75,10 @@ export async function readLibraryFile(
   return libraryReadingDtoSchema.parse(data);
 }
 
-const orderOf = (text: string) => (text === "" ? {} : { sortOrder: Number(text) });
+export const orderOf = (text: string) => (text === "" ? {} : { sortOrder: Number(text) });
 
 export interface CreateLibraryItemInput {
-  kind: DesignLibraryKind;
+  kind: DesignLibraryDrawingKind;
   file: File;
   values: LibraryItemInput;
 }
@@ -109,19 +123,24 @@ export async function replaceLibraryDrawing(input: {
 }
 
 export async function setLibraryItemStatus(input: {
+  kind: DesignLibraryKind;
   id: string;
   active: boolean;
   version: number;
-}): Promise<LibraryItem> {
+}): Promise<LibraryRow> {
   const action = input.active ? "activation" : "deactivation";
-  const { data } = await api.post<unknown>(`${itemPath(input.id)}/${action}`, {
+  const { data } = await api.post<unknown>(`${rowPath(input.kind, input.id)}/${action}`, {
     version: input.version,
   });
-  return libraryItemDtoSchema.parse(data);
+  return (input.kind === "TEXT" ? libraryTextDtoSchema : libraryItemDtoSchema).parse(data);
 }
 
-export async function deleteLibraryItem(input: { id: string; version: number }): Promise<void> {
-  await api.delete(itemPath(input.id), { params: { version: input.version } });
+export async function deleteLibraryItem(input: {
+  kind: DesignLibraryKind;
+  id: string;
+  version: number;
+}): Promise<void> {
+  await api.delete(rowPath(input.kind, input.id), { params: { version: input.version } });
 }
 
 /** Link tải file gốc, sống ngắn; BE đặt sẵn tên file để trình duyệt tải về. */

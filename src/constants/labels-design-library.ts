@@ -1,18 +1,22 @@
 /**
- * Trang "Kho mẫu" (docs 12 §4.13, BR-27; BE `DesignLibraryItemController`, `DesignLibraryGroupController`): nền lặp và
- * hình khách dùng trong studio. Mẫu thêm từ file SVG, mới thêm thì đang ẩn; khách chỉ thấy mẫu đang hiện.
+ * Trang "Kho mẫu" (docs 12 §4.13, BR-27, BR-28; BE `DesignLibraryItemController`, `DesignLibraryTextController`,
+ * `DesignLibraryGroupController`): nền lặp, hình và mẫu chữ khách dùng trong studio. Nền và hình thêm từ file SVG, mẫu
+ * chữ soạn trên màn riêng; mẫu mới thì đang ẩn, khách chỉ thấy mẫu đang hiện. Chữ của màn soạn: `labels-text-template`.
  */
-export const DESIGN_LIBRARY_KINDS = ["BACKGROUND", "ELEMENT"] as const;
+export const DESIGN_LIBRARY_KINDS = ["BACKGROUND", "ELEMENT", "TEXT"] as const;
 export type DesignLibraryKind = (typeof DESIGN_LIBRARY_KINDS)[number];
+/** Loại vẽ từ file SVG; mẫu chữ (`TEXT`) có API và màn soạn riêng. */
+export const DESIGN_LIBRARY_DRAWING_KINDS = ["BACKGROUND", "ELEMENT"] as const;
+export type DesignLibraryDrawingKind = (typeof DESIGN_LIBRARY_DRAWING_KINDS)[number];
 
 export const DESIGN_LIBRARY_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 export type DesignLibraryStatus = (typeof DESIGN_LIBRARY_STATUSES)[number];
 
-/** Giới hạn của BE: `DesignLibraryItemRequest` / `DesignLibraryGroupRequest`, mỗi mẫu 1–4 màu (BR-27). */
+/** Giới hạn của BE: `DesignLibraryItemRequest` / `DesignLibraryGroupRequest`, nền và hình 1–4 màu (BR-27), chữ 1–6 màu (BR-28). */
 export const DESIGN_LIBRARY_LIMITS = {
   nameMax: 100,
   groupNameMax: 60,
-  maxColours: 4,
+  maxColours: { BACKGROUND: 4, ELEMENT: 4, TEXT: 6 },
   sortOrderMax: 1_000_000,
 } as const;
 
@@ -22,6 +26,7 @@ export const LIBRARY_PREVIEW_REPEAT = 3;
 export const DESIGN_LIBRARY_KIND_LABELS: Readonly<Record<DesignLibraryKind, string>> = {
   BACKGROUND: "Nền",
   ELEMENT: "Hình",
+  TEXT: "Chữ",
 };
 
 export const DESIGN_LIBRARY_STATUS_LABELS: Readonly<Record<DesignLibraryStatus, string>> = {
@@ -40,7 +45,11 @@ export const DESIGN_LIBRARY_LABELS = {
   tabsLabel: "Loại mẫu",
   noun: "mẫu",
   createAria: "Tạo mới mẫu",
-  createTooltip: "Thêm mẫu từ file SVG",
+  createTooltip: {
+    BACKGROUND: "Thêm mẫu từ file SVG",
+    ELEMENT: "Thêm mẫu từ file SVG",
+    TEXT: "Soạn mẫu chữ mới",
+  },
   createDenied: "Bạn không có quyền thêm mẫu",
   updateDenied: "Bạn không có quyền sửa mẫu",
   deleteDenied: "Bạn không có quyền xoá mẫu",
@@ -48,8 +57,16 @@ export const DESIGN_LIBRARY_LABELS = {
   columnSearch: "Tìm theo tên",
   filterSearch: "Tìm…",
   filterEmpty: "Không có lựa chọn",
-  emptyTitle: { BACKGROUND: "Chưa có nền nào", ELEMENT: "Chưa có hình nào" },
-  emptyDescription: "Thêm mẫu từ file SVG, xem trước rồi bấm Hiện để khách dùng trong studio.",
+  emptyTitle: {
+    BACKGROUND: "Chưa có nền nào",
+    ELEMENT: "Chưa có hình nào",
+    TEXT: "Chưa có mẫu chữ nào",
+  },
+  emptyDescription: {
+    BACKGROUND: "Thêm mẫu từ file SVG, xem trước rồi bấm Hiện để khách dùng trong studio.",
+    ELEMENT: "Thêm mẫu từ file SVG, xem trước rồi bấm Hiện để khách dùng trong studio.",
+    TEXT: "Bấm Tạo mới để soạn mẫu, rồi bấm Hiện để khách dùng trong studio.",
+  },
   col: {
     drawing: "Mẫu",
     name: "Tên",
@@ -110,7 +127,7 @@ export const DESIGN_LIBRARY_LABELS = {
   deleted: (name: string) => `Đã xoá mẫu ${name}`,
   // Nhóm
   groups: "Nhóm mẫu",
-  groupsTitle: { BACKGROUND: "Nhóm nền", ELEMENT: "Nhóm hình" },
+  groupsTitle: { BACKGROUND: "Nhóm nền", ELEMENT: "Nhóm hình", TEXT: "Nhóm chữ" },
   groupsDescription:
     "Nhóm và thứ tự hiện trong studio. Nhóm chưa có mẫu đang hiện thì khách không thấy.",
   groupName: "Tên nhóm",

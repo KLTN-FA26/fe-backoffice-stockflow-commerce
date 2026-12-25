@@ -17,7 +17,7 @@ import { textIncludes } from "@/lib/text-match";
 
 import type { DesignLibraryKind, DesignLibraryStatus } from "@/constants";
 import type { LibraryItemListParams } from "@/features/design-library/api";
-import type { LibraryItem } from "@/features/design-library/types";
+import type { LibraryRow } from "@/features/design-library/types";
 
 /** Khoá BE sắp xếp được (`DesignLibraryItemController`), cũng là khoá cột của bảng. */
 const SORTABLE = new Set(["name", "group", "colourCount", "status", "sortOrder", "lastModifiedAt"]);
@@ -64,7 +64,7 @@ export function useLibraryFilters() {
   const colourCount =
     columns.colourCount !== null &&
     columns.colourCount >= 1 &&
-    columns.colourCount <= DESIGN_LIBRARY_LIMITS.maxColours
+    columns.colourCount <= DESIGN_LIBRARY_LIMITS.maxColours[kind]
       ? columns.colourCount
       : null;
 
@@ -124,7 +124,7 @@ export function useLibraryFilters() {
     rowFilter: {
       // Lọc cột Tên chỉ cần so lại ở đây khi ô tìm chính đang giữ `q`
       active: hasRange || Boolean(mainQuery && name),
-      match: (row: LibraryItem) =>
+      match: (row: LibraryRow) =>
         textIncludes(row.name, name) &&
         within(row.sortOrder, numberOf(orderFrom), numberOf(orderTo)) &&
         within(toLocalIsoDate(row.lastModifiedAt), changedFrom || null, changedTo || null),

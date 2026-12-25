@@ -21,11 +21,11 @@ import { LibraryGroupSelect } from "./LibraryGroupSelect";
 import { LibraryReadingPreview } from "./LibraryReadingPreview";
 import { useLibraryReading } from "./useLibraryReading";
 
-import type { DesignLibraryKind } from "@/constants";
+import type { DesignLibraryDrawingKind } from "@/constants";
 import type { LibraryGroup, LibraryItem, LibraryItemInput } from "@/features/design-library/types";
 
 interface DialogProps {
-  kind: DesignLibraryKind;
+  kind: DesignLibraryDrawingKind;
   /** `null` = thêm mẫu mới từ file SVG; có mẫu = sửa tên, nhóm, thứ tự. */
   item: LibraryItem | null;
   groups: readonly LibraryGroup[];

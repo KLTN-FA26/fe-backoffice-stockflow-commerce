@@ -6,7 +6,7 @@ import { readLibraryFile } from "@/features/design-library/api";
 import { libraryErrorMessage } from "@/features/design-library/errors";
 import { libraryFileProblem } from "@/features/design-library/selectors";
 
-import type { DesignLibraryKind } from "@/constants";
+import type { DesignLibraryDrawingKind } from "@/constants";
 import type { LibraryDrawingData } from "@/features/design-library/types";
 
 interface Reading {
@@ -22,7 +22,7 @@ const NOTHING: Reading = { file: null, pending: false, problems: [], drawing: nu
  * Đọc thử file SVG vừa chọn (BE `readings`, không lưu gì). Chọn file khác thì lần đọc trước bị huỷ, kết quả về muộn không
  * ghi đè file đang chọn.
  */
-export function useLibraryReading(kind: DesignLibraryKind) {
+export function useLibraryReading(kind: DesignLibraryDrawingKind) {
   const [reading, setReading] = useState<Reading>(NOTHING);
   const current = useRef<AbortController | null>(null);
   useEffect(() => () => current.current?.abort(), []);
