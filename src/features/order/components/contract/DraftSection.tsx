@@ -9,8 +9,9 @@ import type { ContractDraftSection } from "../../contract-draft";
 
 /**
  * Một phần của form soạn hợp đồng, theo thứ tự làm (kế hoạch 2 bước 2): Lịch giao → Thanh toán → Điều khoản → Người ký.
- * Mỗi phần là một thẻ riêng, đánh số, tiêu đề màu nhấn, kèm "✓ Xong" / "Còn thiếu n" theo câu trả lời của BE
- * (`send-readiness`). `id` là đích cuộn khi một lý do "Còn thiếu để gửi" chỉ vào phần này mà không vào một ô cụ thể.
+ * Mỗi phần đánh số như các phần của form báo giá, kèm "✓ Xong" / "Còn thiếu n" theo câu trả lời của BE
+ * (`send-readiness`). Form nằm trong thẻ Hợp đồng nên phần không có khung riêng (B14): một vạch hết bề ngang thẻ ngăn nó
+ * với phần trước. `id` là đích cuộn khi một lý do "Còn thiếu để gửi" chỉ vào phần này mà không vào một ô cụ thể.
  */
 export function DraftSection({
   section,
@@ -36,12 +37,12 @@ export function DraftSection({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="border-border-default bg-bg-surface min-w-0 scroll-mt-20 space-y-3 rounded-(--section-radius) border p-4 shadow-(--card-shadow)"
+      className="border-border-default -mx-4 min-w-0 scroll-mt-20 space-y-4 border-t px-4 pt-5 first:border-t-0 first:pt-0"
     >
-      <div className="border-border-default -mx-4 -mt-4 flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2.5">
+      <div className="flex min-h-7 items-center justify-between gap-3">
         <h3
           id={`${id}-title`}
-          className="text-accent-text flex flex-wrap items-center gap-2 text-base font-semibold"
+          className="text-ink-primary flex flex-wrap items-center gap-2 text-sm font-semibold"
         >
           <SectionStep step={step} />
           {title}

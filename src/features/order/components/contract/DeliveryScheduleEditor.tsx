@@ -1,6 +1,7 @@
 "use client";
 
 import { useFieldArray, useWatch } from "react-hook-form";
+import { cn } from "cn";
 import { Plus, Trash2 } from "lucide-react";
 
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
@@ -19,7 +20,7 @@ import type { UseFormReturn } from "react-hook-form";
 import type { ContractFormValues } from "../../sales-contract-form";
 import type { Order } from "../../types";
 
-const BATCH_COLUMNS = "grid grid-cols-[minmax(0,12rem)_6rem_7.25rem_auto] gap-3";
+const BATCH_COLUMNS = "grid grid-cols-[minmax(0,20rem)_6rem_7.25rem_auto] gap-3";
 const NUM = `${FORM_INPUT_CLASS} w-24 text-right font-[family-name:var(--font-mono)] tabular-nums`;
 
 function FieldError({ id, message }: { id?: string; message?: string }) {
@@ -65,6 +66,8 @@ export function DeliveryScheduleEditor({
   const today = toLocalIsoDate(new Date().toISOString());
   const errors = formState.errors.deliverySchedule;
   const listError = errors?.root?.message ?? errors?.message;
+  // One batch that takes every carton: its own rows already read "40 / 40 thùng"
+  const tallied = batches.fields.length > 1 || gaps.some((gap) => gap.diff !== 0);
   const mismatch =
     requestedBatches != null
       ? editedBatchPlanMismatch(requestedBatches, batches.fields.length, true)
@@ -103,7 +106,7 @@ export function DeliveryScheduleEditor({
         return (
           <div
             key={field.id}
-            className="border-border-default space-y-2 rounded-[var(--r-sm)] border p-3"
+            className={cn("space-y-2", i > 0 && "border-t border-(--table-line) pt-4")}
           >
             <div className={`${BATCH_COLUMNS} items-start`}>
               <span className="text-ink-primary mt-6 flex h-9 items-center text-sm font-semibold">
@@ -136,11 +139,9 @@ export function DeliveryScheduleEditor({
               const message = batchErrors?.lines?.[j]?.cartons?.message;
               return (
                 <div key={line.lineId} className="text-[0.8125rem]">
-                  <div
-                    className={`${BATCH_COLUMNS} text-ink-secondary items-start border-t border-(--table-line) py-2`}
-                  >
+                  <div className={`${BATCH_COLUMNS} text-ink-secondary items-start`}>
                     {/* Mobile: tên SKU co lại, ô số thùng không tràn ra mép khung. */}
-                    <label htmlFor={id} className="min-w-0 truncate pt-2">
+                    <label htmlFor={id} className="min-w-0 self-center truncate">
                       <span className="font-[family-name:var(--font-mono)]">{line.sku}</span>
                       {line.designName && (
                         <span className="text-ink-secondary block truncate text-xs">
@@ -173,25 +174,29 @@ export function DeliveryScheduleEditor({
           </div>
         );
       })}
-      <ul
-        aria-label="Đối chiếu số thùng"
-        className="border-border-default bg-bg-subtle space-y-2 rounded-(--r-sm) border p-3 text-[0.8125rem]"
-      >
-        {gaps.map((gap) => (
-          <li
-            key={gap.orderLineId}
-            className={`${BATCH_COLUMNS} items-baseline ${gap.diff === 0 ? "text-ink-secondary" : "text-danger"}`}
-          >
-            <span className="truncate font-[family-name:var(--font-mono)]">{gap.sku}</span>
-            <span className="w-24 text-right tabular-nums">{gap.scheduled}</span>
-            <span className="col-span-2 tabular-nums">
-              / {gap.ordered} thùng
-              {gap.diff < 0 && `, còn thiếu ${-gap.diff} thùng`}
-              {gap.diff > 0 && `, dư ${gap.diff} thùng`}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {tallied && (
+        <div className="space-y-1.5 border-t border-(--table-line) pt-3 text-[0.8125rem]">
+          <p id="batch-tally" className="text-ink-secondary text-xs font-medium">
+            Cộng các đợt
+          </p>
+          <ul aria-labelledby="batch-tally" className="space-y-1.5">
+            {gaps.map((gap) => (
+              <li
+                key={gap.orderLineId}
+                className={`${BATCH_COLUMNS} items-baseline ${gap.diff === 0 ? "text-ink-secondary" : "text-danger"}`}
+              >
+                <span className="truncate font-[family-name:var(--font-mono)]">{gap.sku}</span>
+                <span className="w-24 text-right tabular-nums">{gap.scheduled}</span>
+                <span className="col-span-2 tabular-nums">
+                  / {gap.ordered} thùng
+                  {gap.diff < 0 && `, còn thiếu ${-gap.diff} thùng`}
+                  {gap.diff > 0 && `, dư ${gap.diff} thùng`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Button
         type="button"
         variant="outline"

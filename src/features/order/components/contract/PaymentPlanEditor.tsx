@@ -18,7 +18,7 @@ import type { ContractFormValues } from "../../sales-contract-form";
 const P = ORDER_CONTRACT_LABELS.plan;
 
 /**
- * Lịch thanh toán: mỗi đợt một thẻ — tên, mốc, số tiền hoặc %, số ngày (BEFORE_DELIVERY không có), đợt giao gắn kèm
+ * Lịch thanh toán: mỗi đợt một hàng — tên, mốc, số tiền hoặc %, số ngày (BEFORE_DELIVERY không có), đợt giao gắn kèm
  * (ON_SIGNING không gắn). F-04.2: hiện "Tổng các đợt / Tổng đơn có thuế" và chênh lệch trước khi lưu; % do BE quy ra tiền.
  * bo-20: dưới tổng là công nợ của khách so với phần trả sau giao của lịch này (`ContractCreditPosition`).
  */
@@ -44,7 +44,7 @@ export function PaymentPlanEditor({
 
   return (
     // min-w-0: fieldset mặc định rộng tối thiểu bằng nội dung — thẻ đợt sẽ tràn khỏi khung thay vì co lại (bo-20)
-    <fieldset className="min-w-0 space-y-2">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="sr-only">Lịch thanh toán</legend>
       {listError && (
         <p role="alert" className="text-danger text-xs">
@@ -52,7 +52,7 @@ export function PaymentPlanEditor({
         </p>
       )}
       {/* Mỗi đợt một lưới: điều khiển cùng baseline, gợi ý ngay dưới trường tương ứng. */}
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {plan.fields.map((field, i) => (
           <PaymentPlanRow
             key={field.id}
@@ -66,47 +66,46 @@ export function PaymentPlanEditor({
           />
         ))}
       </ul>
-      <div
-        aria-live="polite"
-        className="border-border-default bg-bg-subtle rounded-(--r-sm) border p-3 text-[0.8125rem]"
-      >
-        <dl className="ml-auto grid max-w-lg grid-cols-[1fr_auto] gap-x-6 gap-y-1">
-          <dt className="text-ink-secondary">{P.total}</dt>
-          <dd className="text-right font-semibold tabular-nums">{formatMoney(sum, currency)}</dd>
-          <dt className="text-ink-secondary">{P.orderTotal}</dt>
-          <dd className="text-right font-semibold tabular-nums">
-            {formatMoney(totalWithTax, currency)}
-          </dd>
-        </dl>
-        {diff !== 0 && (
-          <p className="text-danger mt-1 text-right tabular-nums">
-            {P.difference(formatMoney(Math.abs(diff), currency), diff > 0)}
-          </p>
-        )}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-t border-(--table-line) pt-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={plan.fields.length >= 20}
+          onClick={() =>
+            plan.append({
+              name: "",
+              milestone: "AFTER_DELIVERY",
+              mode: "amount",
+              value: "",
+              dueDays: "",
+              deliveryBatchSeq: "",
+            })
+          }
+        >
+          <Plus className="size-3.5" /> Thêm đợt thanh toán
+        </Button>
+        <div aria-live="polite" className="ml-auto text-[0.8125rem]">
+          <dl className="grid grid-cols-[auto_auto] gap-x-8 gap-y-1">
+            <dt className="text-ink-secondary">{P.total}</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatMoney(sum, currency)}</dd>
+            <dt className="text-ink-secondary">{P.orderTotal}</dt>
+            <dd className="text-right font-semibold tabular-nums">
+              {formatMoney(totalWithTax, currency)}
+            </dd>
+          </dl>
+          {diff !== 0 && (
+            <p className="text-danger mt-1 text-right tabular-nums">
+              {P.difference(formatMoney(Math.abs(diff), currency), diff > 0)}
+            </p>
+          )}
+        </div>
       </div>
       <ContractCreditPosition
         customerId={customerId}
         deferred={planDeferredAmount(entries ?? [], totalWithTax)}
         currency={currency}
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={plan.fields.length >= 20}
-        onClick={() =>
-          plan.append({
-            name: "",
-            milestone: "AFTER_DELIVERY",
-            mode: "amount",
-            value: "",
-            dueDays: "",
-            deliveryBatchSeq: "",
-          })
-        }
-      >
-        <Plus className="size-3.5" /> Thêm đợt thanh toán
-      </Button>
     </fieldset>
   );
 }

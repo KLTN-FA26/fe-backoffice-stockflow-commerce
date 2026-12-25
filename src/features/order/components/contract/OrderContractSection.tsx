@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "cn";
 import { FileSignature } from "lucide-react";
 
 import {
@@ -114,10 +115,16 @@ export function OrderContractSection({
       : null;
   const live = contract && contract.status !== "CANCELLED" ? contract : null;
 
-  const reading = !!live && !(drafting.editing && editable);
+  const editing = !!live && drafting.editing && editable;
+  const reading = !!live && !editing;
   return (
     // Owner 2026-12-05: contract → signatures → payment/finance/invoices slot → amendments → history.
-    <section id="contract" aria-labelledby="contract-title" className="scroll-mt-20 space-y-5">
+    <section
+      id="contract"
+      aria-labelledby="contract-title"
+      // Room for the editor's fixed bar at the end of the page, not inside the contract's card
+      className={cn("scroll-mt-20 space-y-5", editing && "pb-24")}
+    >
       <div className="border-border-default bg-bg-surface overflow-hidden rounded-(--section-radius) border shadow-(--card-shadow)">
         <header className="border-border-default flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5 has-[+div:empty]:border-b-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -193,7 +200,10 @@ export function OrderContractSection({
             amendment={amendment}
             created={drafting.draftDefaults}
             canWithdrawReview={actions.includes("withdraw-review")}
-            onEdit={actions.includes("edit") && !ownerBlocked ? drafting.open : undefined}
+            // The editor already open: "Sửa" in the notice would do nothing
+            onEdit={
+              actions.includes("edit") && !ownerBlocked && !editing ? drafting.open : undefined
+            }
             onSend={canSend && blockedCount == null ? () => setDialog("send") : undefined}
           />
           {live && canSend && (
@@ -201,7 +211,8 @@ export function OrderContractSection({
               readiness={readiness.data}
               pending={readiness.isPending}
               failed={readiness.isError}
-              unsaved={drafting.editing && editable && editorDirty}
+              unsaved={editing && editorDirty}
+              waitsForAccounting={live.status === "DRAFT" && !!live.creditWarning}
               onPick={editable ? drafting.pick : () => undefined}
             />
           )}
@@ -217,7 +228,7 @@ export function OrderContractSection({
             </>
           ) : (
             live &&
-            (drafting.editing && editable ? (
+            (editing ? (
               <ContractEditor
                 contract={live}
                 order={order}
@@ -240,7 +251,7 @@ export function OrderContractSection({
         </div>
       </div>
       {reading && live && <ContractDetails contract={live} />}
-      {live && <ContractSignaturePanel orderId={order.orderId} />}
+      {live && <ContractSignaturePanel orderId={order.orderId} draft={live.status === "DRAFT"} />}
       {reading && live && <ContractPaymentPlan contract={live} order={order} can={can} />}
       {children}
       <OrderAmendments order={order} contractStatus={live?.status ?? null} amendment={amendment} />

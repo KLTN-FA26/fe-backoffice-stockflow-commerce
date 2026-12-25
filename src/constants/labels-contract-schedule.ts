@@ -12,13 +12,13 @@ export const CONTRACT_SCHEDULE_LABELS = {
       `Sau giao${batch ? ` · đợt ${batch}` : ""} · ${days != null ? `${days} ngày` : "Hạn tín dụng"}`,
     milestone: (days: number) => `Sau mốc · ${days} ngày`,
   },
+  /** Cảnh báo tín dụng của hợp đồng nháp (15 BR-11): vì sao (`creditWarningText`), rồi hệ quả. */
   credit: {
-    overdue: "Nợ quá hạn",
-    exceeded: "Vượt hạn mức",
-    limit: "Hạn mức",
+    overdue: "Khách đang có khoản quá hạn.",
+    overLimit: (afterDelivery: string, exposure: string, limit: string) =>
+      `Phần trả sau giao (${afterDelivery}) cộng dư nợ (${exposure}) vượt hạn mức (${limit}).`,
+    waits: "Gửi lúc này sẽ chờ Kế toán duyệt.",
     edit: "Sửa lịch trả",
     send: "Gửi duyệt",
-    detail: (afterDelivery: string, exposure: string, limit: string) =>
-      `Trả sau: ${afterDelivery} · Dư nợ: ${exposure} · Hạn mức: ${limit}. Chờ Kế toán duyệt.`,
   },
 } as const;
