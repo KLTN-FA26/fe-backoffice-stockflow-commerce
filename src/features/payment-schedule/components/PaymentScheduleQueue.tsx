@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
 import { parseAsBoolean, useQueryStates } from "nuqs";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL } from "@/constants";
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
 import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -15,7 +15,7 @@ import { formatDateTime } from "@/lib/format/date";
 import { formatRatePercent } from "@/lib/format/number";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
-import { CELL } from "@/components/shared/column-helpers";
+import { CELL, StackText } from "@/components/shared/column-helpers";
 
 import { PAYMENT_SCHEDULE_QUEUE_LABELS as L } from "../labels";
 import { usePaymentScheduleQueue } from "../queries";
@@ -37,19 +37,23 @@ const VIEW_TO_URL: Record<View, boolean | null> = { all: null, awaiting: true, c
 const viewOf = (awaitingApproval: boolean | null): View =>
   awaitingApproval === null ? "all" : awaitingApproval ? "awaiting" : "configured";
 
-/** Tab "Lịch thanh toán" của hồ sơ khách — nơi xem đủ lịch và duyệt (`?tab=payment-schedule`, §E4). */
-const scheduleTab = (customerId: string) =>
-  `${ADMIN_ROUTES.customers.detail(customerId)}?tab=payment-schedule`;
-
 const COLUMNS: ColumnDef<PaymentScheduleQueueRow>[] = [
   {
     key: "customer",
     header: C.customer,
     cell: (row) => (
-      <span className="flex min-w-0 flex-col">
-        <span className={CELL.name}>{row.customerName ?? "—"}</span>
-        {row.customerCode && <span className={CELL.sub}>{row.customerCode}</span>}
-      </span>
+      <StackText
+        main={
+          <Link
+            href={ADMIN_ROUTES.customers.paymentSchedule(row.customerId)}
+            className="text-accent-text hover:underline"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {row.customerName ?? CUSTOMER_FALLBACK_LABEL}
+          </Link>
+        }
+        sub={row.customerCode}
+      />
     ),
   },
   {
@@ -73,19 +77,6 @@ const COLUMNS: ColumnDef<PaymentScheduleQueueRow>[] = [
     align: "right",
     cell: (row) => (
       <span className={CELL.number}>{formatRatePercent(afterDeliveryShare(row.schedule))}</span>
-    ),
-  },
-  {
-    key: "actions",
-    header: C.action,
-    cell: (row) => (
-      <Link
-        href={scheduleTab(row.customerId)}
-        className="text-accent-text font-medium hover:underline"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {L.open}
-      </Link>
     ),
   },
 ];
@@ -130,7 +121,7 @@ function QueueContent() {
         canRead={canRead}
         columns={COLUMNS}
         rowKey={(row) => row.customerId}
-        onRowClick={(row) => router.push(scheduleTab(row.customerId))}
+        onRowClick={(row) => router.push(ADMIN_ROUTES.customers.paymentSchedule(row.customerId))}
         noun={L.noun}
         errorCopy={L.copy}
         hasFilters={filtered}
@@ -155,8 +146,8 @@ function QueueContent() {
 
 /**
  * Hàng chờ duyệt lịch thanh toán mặc định của Kế toán (HOP-DONG-API-1 §E4, S-3): khách, Sale phụ trách, người đặt / lúc,
- * phần trả sau giao; mở ra là tab "Tất cả" (mọi lịch), mỗi tab lịch đổi gần nhất trước; mở tab lịch của khách để duyệt. Gate `customer-payment-schedules:APPROVE` + `:READ`
- * (UI-only — BE kiểm lại).
+ * phần trả sau giao; mở ra là tab "Tất cả" (mọi lịch), mỗi tab lịch đổi gần nhất trước. Tên khách và cả dòng mở lịch trên
+ * trang khách, nơi duyệt. Gate `customer-payment-schedules:APPROVE` + `:READ` (UI-only — BE kiểm lại).
  */
 export function PaymentScheduleQueue() {
   return (

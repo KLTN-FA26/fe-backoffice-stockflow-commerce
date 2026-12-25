@@ -1,12 +1,13 @@
-import Link from "next/link";
 import { Eye, Landmark, ShoppingCart } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { formatDate } from "@/lib/format/date";
 import { shortInstallmentName } from "@/lib/format/installment-name";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { CELL } from "@/components/shared/column-helpers";
 import { Badge } from "@/components/ui/badge";
@@ -49,13 +50,7 @@ export const INSTALLMENT_DRILL_COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     header: C.customer,
     className: "min-w-48 whitespace-normal",
     cell: (row) => (
-      <Link
-        href={customerDebtHref(row.customerId)}
-        onClick={(event) => event.stopPropagation()}
-        className="text-accent-text font-medium hover:underline"
-      >
-        {row.customerName ?? C.customer}
-      </Link>
+      <CustomerName id={row.customerId} name={row.customerName} className={CELL.name} />
     ),
   },
   {
@@ -88,7 +83,7 @@ export const INSTALLMENT_DRILL_COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
     const actions: RowAction[] = [
       { label: L.view, icon: Eye, href: PAYMENT_ROUTES.installments.detail(row.id) },
       {
-        label: FINANCE_REPORT_LABELS.customer.pageTitle,
+        label: PAYMENT_LABELS.order.customerDebt,
         icon: Landmark,
         href: customerDebtHref(row.customerId),
       },

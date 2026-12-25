@@ -13,7 +13,7 @@ import {
 } from "./api";
 import { listCustomerContacts } from "./contacts-api";
 import { getCreditPosition } from "./credit-profile-api";
-import { listCustomerOrders, listCustomerQuotes } from "./documents-api";
+import { listCustomerQuotes } from "./documents-api";
 import { getPaymentSchedule } from "./payment-schedule-api";
 import { listCreditPositions, listSalesContacts } from "./list-extras-api";
 
@@ -94,17 +94,6 @@ export function useCustomerQuotes(params: CustomerDocumentsParams, enabled = tru
   return useQuery({
     queryKey: [...sub(params.customerId, "quotes"), params.page, params.size] as const,
     queryFn: ({ signal }) => listCustomerQuotes(params, signal),
-    enabled,
-    placeholderData: keepPreviousData,
-    ...QUERY_TIMES.list,
-  });
-}
-
-/** Đơn của khách (bo-30). */
-export function useCustomerOrders(params: CustomerDocumentsParams, enabled = true) {
-  return useQuery({
-    queryKey: [...sub(params.customerId, "orders"), params.page, params.size] as const,
-    queryFn: ({ signal }) => listCustomerOrders(params, signal),
     enabled,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,

@@ -68,8 +68,8 @@ const COLUMNS: ColumnDef<Entry>[] = [
 
 /**
  * Lịch sử trạng thái thật từ BE (`customer_status_history`) — chỉ xem, dạng bảng như lịch sử sản phẩm: lọc theo cột
- * (thời gian, trạng thái mới, lý do — trên URL), phân trang ở FE (BE trả cả mảng). Nằm trong tab "Lịch sử trạng thái"
- * nên không lặp tiêu đề (backoffice-erp-ui B14); `aria-label` giữ tên.
+ * (thời gian, trạng thái mới, lý do — trên URL), phân trang ở FE (BE trả cả mảng). Nằm dưới dòng thu gọn cùng
+ * tên nên không lặp tiêu đề (backoffice-erp-ui B14); `aria-label` giữ tên.
  */
 export function StatusHistoryCard({ customerId }: { customerId: string }) {
   const history = useCustomerStatusHistory(customerId);
@@ -135,7 +135,6 @@ export function StatusHistoryCard({ customerId }: { customerId: string }) {
           caption={`${rows.length} thay đổi`}
           pageSize={PAGE_SIZES[0]}
           pageSizeOptions={PAGE_SIZES}
-          stickyHeader
           emptyState={
             filtering ? "Không có thay đổi nào khớp bộ lọc." : "Chưa có thay đổi trạng thái."
           }

@@ -1,10 +1,8 @@
-import { CUSTOMER_PERMISSIONS } from "@/constants";
 import { ORDER_PROFILE_LABELS } from "@/constants/labels-order-profile";
 import { formatDateTime } from "@/lib/format/date";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 
-import type { PermissionCode } from "@/lib/auth";
 import type { Order } from "../types";
 
 /**
@@ -13,10 +11,8 @@ import type { Order } from "../types";
  */
 export function OrderHeaderMeta({
   order,
-  can,
 }: {
   order: Pick<Order, "customerId" | "customerName" | "customerCode" | "recipientName" | "placedAt">;
-  can: (code: PermissionCode) => boolean;
 }) {
   const { customerId, customerName, customerCode, recipientName, placedAt } = order;
   return (
@@ -26,11 +22,7 @@ export function OrderHeaderMeta({
           id={customerId}
           name={customerName}
           code={customerCode}
-          className={
-            can(CUSTOMER_PERMISSIONS.read)
-              ? "text-accent-text font-medium"
-              : "text-ink-primary font-medium"
-          }
+          className="text-ink-primary font-medium"
         />
       ) : (
         recipientName && <span className="text-ink-primary font-medium">{recipientName}</span>

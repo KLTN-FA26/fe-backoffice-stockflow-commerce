@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BANK_TRANSACTION_LABELS, BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL } from "@/components/shared/column-helpers";
 
 import { reviewReasonText } from "../selectors";
@@ -99,7 +100,12 @@ export const BANK_TRANSACTION_COLUMNS: ColumnDef<BankTransaction>[] = [
       row.customerName || row.customerCode ? (
         <div className="flex flex-col">
           <span className={`${CELL.name} line-clamp-2`}>
-            {row.customerName ?? row.customerCode}
+            <CustomerName
+              id={row.customerId}
+              name={row.customerName}
+              code={row.customerCode}
+              className={CELL.name}
+            />
             {row.status !== "APPLIED" && (
               <span className="text-ink-tertiary text-xs font-normal">
                 {" "}

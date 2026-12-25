@@ -563,7 +563,14 @@ export {
   SAMPLE_SKU_LABELS,
 } from "./labels-production-samples";
 export { SHARED_QUERY_ROOTS } from "./query-roots";
-export { ADMIN_ROUTES, APP_ROUTES, ORDER_SECTIONS, PORTAL_ROUTES, WORKSPACE_PATHS } from "./routes";
+export {
+  ADMIN_ROUTES,
+  APP_ROUTES,
+  CUSTOMER_SECTIONS,
+  ORDER_SECTIONS,
+  PORTAL_ROUTES,
+  WORKSPACE_PATHS,
+} from "./routes";
 export { STORAGE_KEYS } from "./storage-keys";
 export {
   FULFILLMENT_COLUMNS,

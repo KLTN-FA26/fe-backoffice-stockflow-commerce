@@ -1,14 +1,16 @@
 import Link from "next/link";
-import { Ban, Eye } from "lucide-react";
+import { Ban, Eye, Landmark } from "lucide-react";
 
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
+import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
-import { PAYMENT_REFUND_PERMISSIONS, REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
+import { PAYMENT_REFUND_PERMISSIONS } from "@/constants/permissions";
 
 import { formatClock, formatDate } from "@/lib/format/date";
 
 import { FullMoney } from "@/features/reporting";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL, LabelledCode, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -30,27 +32,17 @@ const LINK = "text-accent-text font-medium hover:underline";
 /** Chứng từ dưới tên khách: dòng phụ 12px để cả mã nằm trên một dòng. */
 const DOC_LINK = `${LINK} text-xs`;
 
-/** "Khách · chứng từ": khách (sang công nợ), phiếu thu (sang phiếu), phiếu hoàn (sang Hoàn tiền), số đơn. */
+/** "Khách · chứng từ": khách, phiếu thu (sang phiếu), phiếu hoàn (sang Hoàn tiền), số đơn. */
 function PartyCell({ row }: { row: BankLedgerRow }) {
   const lines: React.ReactNode[] = [];
-  if (row.customerName && row.customerId)
+  if (row.customerName)
     lines.push(
-      <PermittedLink
+      <CustomerName
         key="customer"
-        permission={REPORTING_FINANCE_PERMISSIONS.viewPage}
-        href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
-        className={LINK}
-        plainClassName="font-medium"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {row.customerName}
-      </PermittedLink>,
-    );
-  else if (row.customerName)
-    lines.push(
-      <span key="customer" className="font-medium">
-        {row.customerName}
-      </span>,
+        id={row.customerId}
+        name={row.customerName}
+        className="font-medium"
+      />,
     );
   if (row.receiptReference && row.receiptId)
     lines.push(
@@ -98,6 +90,7 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
  */
 export function buildLedgerColumns(options: {
   canIgnore: boolean;
+  canOpenDebt: boolean;
   onIgnore: (row: BankLedgerRow) => void;
 }): ColumnDef<BankLedgerRow>[] {
   return [
@@ -190,6 +183,12 @@ export function buildLedgerColumns(options: {
       const actions: RowAction[] = [
         { label: L.viewDetail, icon: Eye, href: BANK_TRANSACTION_ROUTES.detail(row.id) },
       ];
+      if (options.canOpenDebt && row.customerId)
+        actions.push({
+          label: PAYMENT_LABELS.order.customerDebt,
+          icon: Landmark,
+          href: PAYMENT_ROUTES.receivablesOf(row.customerId),
+        });
       if (options.canIgnore && row.direction === "OUT" && row.match === "UNMATCHED")
         actions.push({
           label: L.ignore,

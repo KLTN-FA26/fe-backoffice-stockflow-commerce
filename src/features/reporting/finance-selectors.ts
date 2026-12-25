@@ -98,6 +98,21 @@ export function contractInstallmentsHref(contractId: string): string {
   return installmentsHref("OPEN", { contractId });
 }
 
+/**
+ * What stands behind one age group of a customer's debt. The five groups are lists of the finance report, which Sales may
+ * not open; the overdue signing installments are not a group of the report, but the installment list, open to both, holds
+ * exactly those.
+ */
+export function customerAgingHref(
+  row: Pick<AgingRow, "key" | "set">,
+  customerId: string,
+  may: { openReport: boolean; openInstallments: boolean },
+): string | null {
+  if (row.key === "signingOverdue")
+    return may.openInstallments ? PAYMENT_ROUTES.installments.signingOverdueOf(customerId) : null;
+  return may.openReport ? installmentsHref(row.set, { customerId }) : null;
+}
+
 /** Trang công nợ của MỘT khách. */
 export function customerDebtHref(customerId: string): string {
   return PAYMENT_ROUTES.receivablesOf(customerId);

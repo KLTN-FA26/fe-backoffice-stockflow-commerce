@@ -1,6 +1,6 @@
 /**
- * Tab chứng từ liên quan trên trang khách (HOP-DONG-API-B §B5): dự án thiết kế, yêu cầu báo giá, yêu cầu xin giá, hợp
- * đồng — mỗi bảng lọc theo `customerId`, chỉ đọc, mỗi dòng mở trang của nó.
+ * Chứng từ của một khách trên trang khách (HOP-DONG-API-B §B5): mỗi bảng lọc theo `customerId`, chỉ đọc, mỗi dòng mở trang
+ * của nó. `title` có ở bảng đứng chung thẻ với bảng khác.
  */
 const shared = {
   retry: "Thử lại",
@@ -8,12 +8,39 @@ const shared = {
 } as const;
 
 export const CUSTOMER_RELATED_LABELS = {
-  projects: {
+  orders: {
     ...shared,
-    tab: "Dự án",
-    noun: "dự án",
+    noun: "đơn",
+    empty: "Khách chưa có đơn",
+    emptyHint: "Đơn tạo từ báo giá đã chấp nhận sẽ hiện ở đây.",
+    openList: "Mở danh sách đơn của khách",
+    loadError: "Không tải được đơn của khách.",
+  },
+  contracts: {
+    ...shared,
+    noun: "hợp đồng",
+    empty: "Khách chưa có hợp đồng",
+    emptyHint: "Hợp đồng lập cho đơn của khách hiện ở đây.",
+    loadError: "Không tải được hợp đồng của khách.",
+  },
+  quoteRequests: {
+    ...shared,
+    title: "Khách xin báo giá",
+    noun: "yêu cầu",
+    empty: "Khách chưa có yêu cầu báo giá",
+    openList: "Xem tất cả",
+    loadError: "Không tải được yêu cầu báo giá của khách.",
+  },
+  pricingRequests: {
+    ...shared,
+    title: "Yêu cầu xin giá",
+    noun: "yêu cầu",
+    empty: "Khách chưa có yêu cầu xin giá",
+    loadError: "Không tải được yêu cầu xin giá của khách.",
+  },
+  projects: {
+    title: "Dự án",
     empty: "Khách chưa có dự án",
-    emptyHint: "Dự án thiết kế của khách hiện ở đây.",
     loadError: "Không tải được dự án của khách.",
     col: {
       name: "Dự án",
@@ -23,29 +50,13 @@ export const CUSTOMER_RELATED_LABELS = {
     defaultProject: "Mặc định",
     status: { ACTIVE: "Đang dùng", ARCHIVED: "Lưu trữ" } as Readonly<Record<string, string>>,
   },
-  quoteRequests: {
+  installments: {
     ...shared,
-    tab: "Yêu cầu báo giá",
-    noun: "yêu cầu",
-    empty: "Khách chưa có yêu cầu báo giá",
-    emptyHint: "Yêu cầu báo giá theo dự án hiện ở đây.",
-    openList: "Xem tất cả",
-    loadError: "Không tải được yêu cầu báo giá của khách.",
-  },
-  pricingRequests: {
-    ...shared,
-    tab: "Yêu cầu xin giá",
-    noun: "yêu cầu",
-    empty: "Khách chưa có yêu cầu xin giá",
-    emptyHint: "Yêu cầu xin giá của khách hiện ở đây.",
-    loadError: "Không tải được yêu cầu xin giá của khách.",
-  },
-  contracts: {
-    ...shared,
-    tab: "Hợp đồng",
-    noun: "hợp đồng",
-    empty: "Khách chưa có hợp đồng",
-    emptyHint: "Hợp đồng lập cho đơn của khách hiện ở đây.",
-    loadError: "Không tải được hợp đồng của khách.",
+    title: "Đợt còn nợ",
+    noun: "đợt",
+    empty: "Khách không còn đợt nào đã đến mốc mà chưa trả đủ",
+    openList: "Mọi đợt của khách",
+    invoices: "Hoá đơn của khách",
+    loadError: "Không tải được các đợt của khách.",
   },
 } as const;

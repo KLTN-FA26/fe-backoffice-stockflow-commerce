@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 
 /**
  * Lần tải đầu của một panel tham số (api-conventions "Mọi trạng thái có UI": skeleton đúng shape): panel đã hiện khung và
- * tiêu đề, thân là các ô thông số giả — nhãn ngắn trên, giá trị dưới — như `CreditPositionFacts`.
+ * tiêu đề, thân là các ô thông số giả — nhãn ngắn trên, giá trị dưới — như `FactGrid`.
  */
 export function SettingFactsSkeleton({ facts }: { facts: number }) {
   return (

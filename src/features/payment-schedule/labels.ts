@@ -12,10 +12,8 @@ export const PAYMENT_SCHEDULE_QUEUE_LABELS = {
     setBy: "Người đặt",
     setAt: "Đặt lúc",
     afterDelivery: "Phần trả sau giao",
-    action: "Thao tác",
   },
   noOwner: "Chưa có Sale",
-  open: "Mở lịch của khách",
   empty: {
     all: {
       title: "Chưa có lịch thanh toán",

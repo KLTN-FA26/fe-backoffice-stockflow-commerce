@@ -22,6 +22,7 @@ import {
 } from "./order-list/constants";
 import { OrderListBody } from "./order-list/OrderListBody";
 import { orderHeaderFilters } from "./order-list/order-header-filters";
+import { orderColumnShown } from "./order-list/shown-columns";
 import { buildSummaryItems } from "./order-list/summary";
 import { useOrderListState } from "./order-list/useOrderListState";
 import { OrderPermissionGate } from "./OrderPermissionGate";
@@ -30,8 +31,6 @@ const COLUMN_OPTIONS = ALL_COLUMNS.map((c) => ({
   label: COLUMN_LABELS[c] ?? c,
   value: c,
 }));
-const PAYMENT_COLUMN = "payment";
-const TOTAL_COLUMN = "totalAmount";
 
 /**
  * Danh sách đơn — phân trang/lọc/sắp xếp phía server, cùng pattern với danh sách NCC.
@@ -50,16 +49,9 @@ function OrderListContent() {
   const canRead = useCan(ORDER_PERMISSIONS.read);
   // UI-only — Backend phải re-check (@RequiresPermission trên OrderController / CreditHoldController)
   const canSeeCreditHolds = useCan(CREDIT_HOLD_PERMISSIONS.viewPage);
-  // bo-17: BE chỉ kèm tiền của các đợt cho người đọc được đợt; trang chưa có field (BE trước PR #497) → không có cột.
   const canReadInstallments = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
   const s = useOrderListState(canRead);
-  const paymentReported = s.query.data?.items.some((o) => o.paidAmount !== undefined) ?? false;
-  // BE sends no amount to a role that may not see money: no column of dashes for it either.
-  const totalReported = s.query.data?.items.some((o) => o.totalAmount !== null) ?? false;
-  const shown = (key: string) =>
-    key === PAYMENT_COLUMN
-      ? canReadInstallments && paymentReported
-      : key !== TOTAL_COLUMN || canReadInstallments || totalReported;
+  const shown = orderColumnShown(s.query.data?.items, canReadInstallments);
   const columnOptions = COLUMN_OPTIONS.filter((c) => shown(c.value));
   const columns = buildOrderColumns(s.extra.setCustomerId).filter((c) => shown(c.key));
   const visibleColumns = withHeaderFilters(

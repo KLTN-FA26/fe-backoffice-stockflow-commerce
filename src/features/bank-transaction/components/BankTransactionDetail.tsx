@@ -12,6 +12,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
@@ -109,7 +110,7 @@ function BankTransactionDetailContent({ id, suggestionSlot }: BankTransactionDet
           <Fact label="Nhận lúc">{formatDateTime(t.receivedAt)}</Fact>
           {!applied && (
             <Fact label="Khách (gợi ý)">
-              {t.customerName ?? t.customerCode ?? DASH}
+              <CustomerName id={t.customerId} name={t.customerName} code={t.customerCode} />
               {t.customerName && t.customerCode && (
                 <span className={`${MONO} text-ink-tertiary block font-normal`}>
                   {t.customerCode}

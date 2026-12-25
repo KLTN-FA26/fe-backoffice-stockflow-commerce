@@ -2,6 +2,7 @@
 
 import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
 
@@ -9,6 +10,7 @@ import { COST_SHEET_LABELS, COST_SHEET_LIMITS } from "@/constants/labels-cost-sh
 import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 import { useCan } from "@/lib/auth/components/Can";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { CELL, StackText } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
@@ -21,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 
 import { useExpiringSheets } from "../../queries";
-import { COST_SHEET_COPY, DASH, MONO } from "../shared";
+import { COST_SHEET_COPY, MONO } from "../shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ExpiringSheet } from "../../types";
@@ -35,7 +37,15 @@ const COLUMNS: ColumnDef<ExpiringSheet>[] = [
     header: C.sku,
     cell: (s) => (
       <StackText
-        main={<span className={CELL.code}>{s.sku}</span>}
+        main={
+          <Link
+            href={ADMIN_ROUTES.costSheets.detail(s.sheetId)}
+            className={`${CELL.code} hover:underline`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {s.sku}
+          </Link>
+        }
         sub={s.pricingRequestNumber && <span className={MONO}>{s.pricingRequestNumber}</span>}
       />
     ),
@@ -43,7 +53,7 @@ const COLUMNS: ColumnDef<ExpiringSheet>[] = [
   {
     key: "customer",
     header: C.customer,
-    cell: (s) => <span className={CELL.name}>{s.customerName ?? DASH}</span>,
+    cell: (s) => <CustomerName id={s.customerId} name={s.customerName} className={CELL.name} />,
   },
   {
     key: "validUntil",

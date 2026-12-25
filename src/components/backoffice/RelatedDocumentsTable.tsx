@@ -8,6 +8,7 @@ import { PAGE_SIZE } from "@/constants";
 
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { PanelLink, QueryPanel } from "@/components/shared/QueryPanel";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import type { UseQueryResult } from "@tanstack/react-query";
@@ -22,7 +23,8 @@ export interface RelatedDocumentsCopy {
   /** Danh từ đếm: "báo giá", "hợp đồng"… */
   noun: string;
   empty: string;
-  emptyHint: string;
+  /** Câu thứ hai của bảng rỗng; bảng có `title` chỉ nói một dòng nên không cần. */
+  emptyHint?: string;
   /** Chữ link mở danh sách đầy đủ (đã lọc) — chỉ khi có `listHref`. */
   openList?: string;
   loadError: string;
@@ -36,24 +38,75 @@ export interface RelatedDocumentsCopy {
  * đọc: mỗi dòng mở trang của chính nó qua cột của feature. `query.data === null` (endpoint chưa có) đọc như rỗng.
  */
 export function RelatedDocumentsTable<T>({
+  title,
   query,
   columns,
   rowKey,
   copy,
   icon,
   listHref,
+  actions,
   onPageChange,
   onPageSizeChange,
 }: {
+  /**
+   * The table's name, for a tab that holds several of them: each is then a titled block, and one with no document is a
+   * single line instead of an empty table.
+   */
+  title?: string;
   query: UseQueryResult<PaginatedResponse<T> | null>;
   columns: ColumnDef<T>[];
   rowKey: (row: T) => string;
   copy: RelatedDocumentsCopy;
-  icon: ReactNode;
+  icon?: ReactNode;
   listHref?: string;
+  /** Further ways out beside the list's, on the title bar (with `title` only). */
+  actions?: ReactNode;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
+  const page = query.data ?? EMPTY_PAGE;
+  const listLink = listHref && copy.openList ? { href: listHref, label: copy.openList } : null;
+  // Sorting happens here, on the rows of this page: offered only while they are all the rows there are.
+  const shownColumns =
+    page.totalPages > 1 ? columns.map((column) => ({ ...column, sortable: false })) : columns;
+  const table = (
+    <DataTable
+      data={page.items as T[]}
+      columns={shownColumns}
+      rowKey={rowKey}
+      label={title}
+      serverPagination={{ ...page, onPageChange, onPageSizeChange }}
+      emptyState={
+        <EmptyState
+          className={IN_TABLE_EMPTY}
+          icon={icon}
+          title={copy.empty}
+          description={copy.emptyHint}
+        />
+      }
+    />
+  );
+  if (title !== undefined)
+    return (
+      <QueryPanel
+        title={title}
+        count={query.data === undefined ? undefined : page.totalElements}
+        actions={
+          (actions || listLink) && (
+            <>
+              {actions}
+              {listLink && <PanelLink href={listLink.href}>{listLink.label}</PanelLink>}
+            </>
+          )
+        }
+        query={query}
+        failed={copy.loadError}
+        empty={page.totalElements === 0 && copy.empty}
+      >
+        {table}
+      </QueryPanel>
+    );
   if (query.isError)
     return (
       <p role="alert" className="text-danger text-[0.8125rem]">
@@ -64,33 +117,19 @@ export function RelatedDocumentsTable<T>({
       </p>
     );
   if (query.isPending) return <Skeleton className="h-40" />;
-  const page = query.data ?? EMPTY_PAGE;
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem]">
         <span className="text-ink-secondary tabular-nums">
           {copy.total(page.totalElements, copy.noun)}
         </span>
-        {listHref && copy.openList && (
-          <Link href={listHref} className="text-accent-text font-medium hover:underline">
-            {copy.openList}
+        {listLink && (
+          <Link href={listLink.href} className="text-accent-text font-medium hover:underline">
+            {listLink.label}
           </Link>
         )}
       </div>
-      <DataTable
-        data={page.items as T[]}
-        columns={columns}
-        rowKey={rowKey}
-        serverPagination={{ ...page, onPageChange, onPageSizeChange }}
-        emptyState={
-          <EmptyState
-            className={IN_TABLE_EMPTY}
-            icon={icon}
-            title={copy.empty}
-            description={copy.emptyHint}
-          />
-        }
-      />
+      {table}
     </div>
   );
 }

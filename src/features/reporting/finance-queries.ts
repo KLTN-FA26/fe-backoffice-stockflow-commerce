@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { FINANCE_QUERY_ROOT } from "@/constants/finance-report";
+import { FINANCE_LIMITS, FINANCE_QUERY_ROOT } from "@/constants/finance-report";
 
 import { createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 import { QUERY_TIMES } from "@/lib/api/query-client";
@@ -55,6 +55,16 @@ export const useFinanceInstallments = createListQuery<
   FinanceInstallmentParams,
   FinanceInstallmentsPage
 >(installmentKeys, listFinanceInstallments);
+/** What one customer still owes, the nearest due first: the debt page takes both the total and the rows from this one call. */
+export function useOpenInstallmentsOf(customerId: string) {
+  return useFinanceInstallments({
+    set: "OPEN",
+    customerId,
+    sort: "dueDate,asc",
+    page: 0,
+    size: FINANCE_LIMITS.customerInstallments,
+  });
+}
 export const useVehicleCosts = createListQuery<VehicleCostRow, VehicleCostParams, VehicleCostsPage>(
   vehicleCostKeys,
   listVehicleCosts,

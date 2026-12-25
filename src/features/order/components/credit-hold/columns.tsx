@@ -121,7 +121,7 @@ function WaitingCell({ row }: { row: CreditHold }) {
 export function buildCreditHoldColumns(
   renderActions: (row: CreditHold) => ReactNode,
   /**
-   * ACCOUNTANT (người duyệt) không có quyền `sales-orders` (BE seed) → mã đơn không là link.
+   * Người không mở được trang đơn (`sales-orders:VIEW_PAGE`) thấy mã đơn là chữ thường.
    * UI-only — Backend phải re-check (GET /orders/{id} @RequiresPermission sales-orders:READ).
    */
   canOpenOrder: boolean,

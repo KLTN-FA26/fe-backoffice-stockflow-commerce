@@ -207,7 +207,6 @@ export const FINANCE_REPORT_LABELS = {
   },
   /** Công nợ một khách. */
   customer: {
-    pageTitle: "Công nợ khách hàng",
     taxCode: "MST",
     creditLimit: "Hạn mức",
     noCreditLimit: "Chưa cấp hạn mức",
@@ -236,8 +235,14 @@ export const FINANCE_REPORT_LABELS = {
     noDebt: "Khách không còn nợ sau giao hàng",
     noInstallments: "Không có đợt chưa thu",
     noReceipts: "Chưa có phiếu thu",
-    seeAllReceipts: "Xem mọi phiếu thu của khách",
-    notFoundTitle: "Không tải được công nợ khách hàng",
+    seeAllInstallments: (total: number) => `Xem tất cả ${total} đợt`,
+    seeAllReceipts: (total: number) => `Xem tất cả ${total} phiếu thu`,
+    owing: "Xem các đợt còn nợ",
+    figures: "Hạn mức và dư nợ",
+    openCustomer: "Mở trang khách",
+    invoices: "Hoá đơn của khách",
+    moreActions: "Thao tác khác với công nợ của khách",
+    notFoundTitle: "Không tải được công nợ của khách",
     notFoundDescription: "Khách không tồn tại hoặc đường dẫn không hợp lệ.",
     forbiddenDescription: "Tài khoản của bạn chưa được cấp quyền xem công nợ.",
     noReadDescription:

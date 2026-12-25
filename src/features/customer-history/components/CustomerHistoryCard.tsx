@@ -1,6 +1,10 @@
 "use client";
 
-import { CUSTOMER_HISTORY_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
+import {
+  CREDIT_PROFILE_PERMISSIONS,
+  CUSTOMER_HISTORY_PERMISSIONS,
+  VARIANT_PERMISSIONS,
+} from "@/constants";
 import {
   CUSTOMER_HISTORY_LABELS,
   CUSTOMER_HISTORY_MAX_SKUS,
@@ -52,6 +56,8 @@ export function CustomerHistoryCard({
       placeSkus={skus}
       canReadMargins={can(CUSTOMER_HISTORY_PERMISSIONS.marginsRead)}
       canReadSkus={can(VARIANT_PERMISSIONS.read)}
+      // The customer's own page says what is overdue under the name, to whoever may read the credit profile.
+      showOverdue={titled || !can(CREDIT_PROFILE_PERMISSIONS.read)}
     />
   );
   return titled ? <DetailSection title={L.card}>{content}</DetailSection> : content;
@@ -62,11 +68,13 @@ function CustomerHistoryContent({
   placeSkus,
   canReadMargins,
   canReadSkus,
+  showOverdue,
 }: {
   customerId: string;
   placeSkus: readonly string[];
   canReadMargins: boolean;
   canReadSkus: boolean;
+  showOverdue: boolean;
 }) {
   const filter = useHistorySkuFilter();
   const asked =
@@ -104,7 +112,7 @@ function CustomerHistoryContent({
   );
   return (
     <section aria-label={L.tab} className="space-y-5" aria-busy={query.isFetching}>
-      <CustomerHistorySummary history={history} />
+      <CustomerHistorySummary history={history} showOverdue={showOverdue} />
       <DetailSection title={L.lastSold.title} bare>
         <DataTable
           data={history.skus}

@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Calculator, HandCoins, Undo2 } from "lucide-react";
+import { Calculator, HandCoins, Landmark, Undo2 } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYABLE_LABELS } from "@/constants/labels-payment-credit";
-import { PAYMENT_REFUND_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import {
+  PAYMENT_REFUND_PERMISSIONS,
+  PAYMENT_ROUTES,
+  RECEIVABLES_REPORT_PERMISSIONS,
+} from "@/constants/payment";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -111,6 +115,8 @@ function RefundDetailContent({ orderId }: { orderId: string }) {
   if (query.isPending) return <PageSkeleton variant="detail" />;
   const refund = query.data;
   const canRecord = allowedRefundActions(refund, can).includes("recordRefund");
+  // The BE names the customer only on what was recorded as refunded
+  const debtOf = can(RECEIVABLES_REPORT_PERMISSIONS.viewPage) && refund.records?.[0]?.customerId;
 
   return (
     // Cùng kiểu đầu trang với phiếu thu (backoffice-erp-ui mục 10–11): số đơn lớn, tình trạng hoàn ngay dưới, "Ghi nhận đã
@@ -120,19 +126,28 @@ function RefundDetailContent({ orderId }: { orderId: string }) {
         name={refund.orderNumber}
         status={<RefundStateDot status={refund.refundStatus} />}
         actions={
-          canRecord && (
-            <ObjectActions
-              menuLabel={L.recordAction}
-              hasMenu={false}
-              primary={
+          <ObjectActions
+            split
+            menuLabel={L.moreActions}
+            hasMenu={!!debtOf}
+            primary={
+              canRecord && (
                 <ActionTrigger
                   icon={Undo2}
                   label={L.recordAction}
                   onClick={() => setRecording(true)}
                 />
-              }
-            />
-          )
+              )
+            }
+          >
+            {debtOf && (
+              <ActionTrigger
+                icon={Landmark}
+                label={PAYMENT_LABELS.order.customerDebt}
+                href={PAYMENT_ROUTES.receivablesOf(debtOf)}
+              />
+            )}
+          </ObjectActions>
         }
       />
       <RefundProfile refund={refund} />

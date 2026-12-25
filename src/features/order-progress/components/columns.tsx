@@ -16,6 +16,7 @@ import {
 } from "@/constants/labels-order-progress";
 import { knownAlerts, orderStatusOf, windowLabel } from "@/features/order-progress/selectors";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DelayFlags } from "@/components/backoffice/DelayFlags";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CodeText } from "@/components/shared/CodeText";
@@ -136,7 +137,14 @@ export function buildOrderProgressColumns(
       className: "min-w-28 whitespace-normal",
       cell: (row) => (
         <StackText
-          main={row.customerName ?? row.customerCode ?? row.customerId}
+          main={
+            <CustomerName
+              id={row.customerId}
+              name={row.customerName}
+              code={row.customerCode}
+              className={CELL.name}
+            />
+          }
           sub={row.customerCode}
         />
       ),

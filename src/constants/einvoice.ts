@@ -58,6 +58,8 @@ export const EINVOICE_ROUTES = {
   detail: (id: string) => `${INVOICING_BASE}/einvoices/${encodeURIComponent(id)}`,
   ofOrder: (orderId: string) =>
     `${INVOICING_BASE}/einvoices?orderId=${encodeURIComponent(orderId)}`,
+  ofCustomer: (customerId: string) =>
+    `${INVOICING_BASE}/einvoices?customerId=${encodeURIComponent(customerId)}`,
   /** Hoá đơn chờ phát hành — mặc định của danh sách (docs 21 §4.1 bước 3). */
   pending: `${INVOICING_BASE}/einvoices?status=DRAFT`,
   register: `${INVOICING_BASE}/register`,

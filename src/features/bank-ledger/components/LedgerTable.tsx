@@ -10,6 +10,7 @@ import {
   BANK_TRANSACTION_ROUTES,
 } from "@/constants/bank-transaction";
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
+import { RECEIVABLES_REPORT_PERMISSIONS } from "@/constants/payment";
 
 import { useCan } from "@/lib/auth/components/Can";
 
@@ -69,12 +70,13 @@ export function LedgerTable({
 }) {
   const router = useRouter();
   const canIgnore = useCan(BANK_TRANSACTION_PERMISSIONS.update);
+  const canOpenDebt = useCan(RECEIVABLES_REPORT_PERMISSIONS.viewPage);
   const [ignoring, setIgnoring] = useState<BankLedgerRow | null>(null);
   const { filter } = filters;
   const visible = useMemo(() => filterRows(rows, filter), [rows, filter]);
   const columns = useMemo(
     () =>
-      withHeaderFilters(buildLedgerColumns({ canIgnore, onIgnore: setIgnoring }), {
+      withHeaderFilters(buildLedgerColumns({ canIgnore, canOpenDebt, onIgnore: setIgnoring }), {
         match: (
           <HeaderOptionFilter
             label={L.matchFilterLabel}
@@ -86,7 +88,7 @@ export function LedgerTable({
           />
         ),
       }),
-    [canIgnore, filter.match, filters],
+    [canIgnore, canOpenDebt, filter.match, filters],
   );
   return (
     <section aria-label={L.title} className="space-y-3">

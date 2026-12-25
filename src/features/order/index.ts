@@ -147,5 +147,6 @@ export { CreditHoldList } from "./components/credit-hold/CreditHoldList";
 export { ContractsOfCustomer } from "./components/contract/ContractsOfCustomer";
 export { OrderDetail } from "./components/OrderDetail";
 export { OrderList } from "./components/OrderList";
+export { OrdersOfCustomer } from "./components/OrdersOfCustomer";
 export { OrderLoadError } from "./components/OrderLoadError";
 export { OrderDetailSkeleton, OrderListPageSkeleton } from "./components/OrderSkeletons";

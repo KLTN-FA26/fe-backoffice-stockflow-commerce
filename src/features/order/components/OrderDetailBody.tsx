@@ -67,7 +67,7 @@ export function OrderDetailBody({
       <ObjectHeader
         name={order.orderNumber}
         status={<StatusDot domain="order" status={order.status} size="sm" withIcon />}
-        meta={<OrderHeaderMeta order={order} can={can} />}
+        meta={<OrderHeaderMeta order={order} />}
         actions={
           <OrderActionCard
             order={order}

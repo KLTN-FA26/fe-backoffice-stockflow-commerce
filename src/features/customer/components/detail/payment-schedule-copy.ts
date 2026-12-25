@@ -1,10 +1,9 @@
 /** Lịch thanh toán mặc định trên hồ sơ khách (HOP-DONG-API-1 §E4) — chữ hiển thị. */
 export const PAYMENT_SCHEDULE_COPY = {
-  tab: "Lịch thanh toán",
   title: "Lịch thanh toán mặc định",
   templateNotice: "Mẫu cho hợp đồng mới; không đổi hợp đồng đã ký.",
   /** `configured=false`: BE trả lịch mặc định của hệ thống, không phải lỗi. */
-  defaultNotice: "Khách chưa có lịch riêng — hợp đồng mới đang dùng lịch mặc định dưới đây.",
+  defaultNotice: "Khách chưa có lịch riêng. Hợp đồng mới đang dùng lịch mặc định dưới đây.",
   awaiting: "Chờ Kế toán duyệt",
   loadError: "Không tải được lịch thanh toán của khách.",
   retry: "Thử lại",
@@ -41,5 +40,4 @@ export const PAYMENT_SCHEDULE_COPY = {
   totalNow: (total: string) => `Tổng hiện tại: ${total}%`,
   stale: "Người khác vừa lưu lịch thanh toán của khách này. Các ô bên dưới vẫn là bản cũ của bạn.",
   reloadLatest: "Tải lại theo bản mới",
-  at: (who: string, when: string) => `${who} — ${when}`,
 } as const;

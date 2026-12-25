@@ -5,10 +5,11 @@ import { FileClock } from "lucide-react";
 import { parseAsInteger, useQueryState } from "nuqs";
 import { useState } from "react";
 
-import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL, PAGE_SIZE } from "@/constants";
+import { ADMIN_ROUTES, PAGE_SIZE } from "@/constants";
 import { CREDIT_REVIEW_OVERDUE_LABELS } from "@/constants/labels-order";
 import { formatMoney } from "@/lib/format/money";
 import { formatDateTime } from "@/lib/format/date";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
@@ -36,17 +37,27 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       header: "Hợp đồng",
       cell: (row) => (
         <div className="flex flex-col items-start">
-          <span className={CELL.sku}>{row.contractNumber}</span>
-          {/* Kế toán không có sales-orders:VIEW_PAGE → không dẫn tới trang đơn bị chặn */}
+          {/* Không mở được trang đơn (`sales-orders:VIEW_PAGE`) → hai mã là chữ thường */}
           {canOpenOrders ? (
-            <Link
-              href={ADMIN_ROUTES.orders.contract(row.orderId)}
-              className={`${MONO} text-accent-text text-xs hover:underline`}
-            >
-              {row.orderNumber}
-            </Link>
+            <>
+              <Link
+                href={ADMIN_ROUTES.orders.contract(row.orderId)}
+                className={`${CELL.code} hover:underline`}
+              >
+                {row.contractNumber}
+              </Link>
+              <Link
+                href={ADMIN_ROUTES.orders.detail(row.orderId)}
+                className={`${MONO} text-accent-text text-xs hover:underline`}
+              >
+                {row.orderNumber}
+              </Link>
+            </>
           ) : (
-            <span className={`${MONO} text-ink-tertiary text-xs`}>{row.orderNumber}</span>
+            <>
+              <span className={CELL.sku}>{row.contractNumber}</span>
+              <span className={`${MONO} text-ink-tertiary text-xs`}>{row.orderNumber}</span>
+            </>
           )}
         </div>
       ),
@@ -56,9 +67,12 @@ function columns(canOpenOrders: boolean, canDecide: boolean): ColumnDef<Contract
       header: "Khách hàng",
       cell: (row) => (
         <div className="flex flex-col items-start">
-          <span className={`${CELL.name} line-clamp-2`}>
-            {row.customer?.name ?? CUSTOMER_FALLBACK_LABEL}
-          </span>
+          <CustomerName
+            id={row.customerId}
+            name={row.customer?.name}
+            code={row.customer?.code}
+            className={`${CELL.name} line-clamp-2`}
+          />
           {row.customer?.code && (
             <span className={`${MONO} text-ink-tertiary text-xs`}>{row.customer.code}</span>
           )}

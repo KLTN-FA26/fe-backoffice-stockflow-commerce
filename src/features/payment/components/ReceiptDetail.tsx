@@ -7,7 +7,11 @@ import { Ban, Landmark, ListOrdered } from "lucide-react";
 import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
-import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import {
+  PAYMENT_RECEIPT_PERMISSIONS,
+  PAYMENT_ROUTES,
+  RECEIVABLES_REPORT_PERMISSIONS,
+} from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -70,6 +74,7 @@ function ReceiptDetailContent({ id }: { id: string }) {
   if (query.isPending) return <PageSkeleton variant="detail" />;
   const receipt = query.data;
   const canVoid = allowedReceiptActions(receipt, can).includes("voidReceipt");
+  const canOpenDebt = can(RECEIVABLES_REPORT_PERMISSIONS.viewPage);
   // WF-05 Q-20: BE nói trước phiếu không huỷ được → không hiện nút, nói lý do bằng tiếng Việt
   const voidBlock = receiptVoidBlock(receipt, can);
 
@@ -116,16 +121,23 @@ function ReceiptDetailContent({ id }: { id: string }) {
           </>
         }
         actions={
-          canVoid ? (
-            <ObjectActions menuLabel={R.moreActions} hasMenu>
+          <ObjectActions menuLabel={R.moreActions} hasMenu={canVoid || canOpenDebt}>
+            {canOpenDebt && (
+              <ActionTrigger
+                icon={Landmark}
+                label={PAYMENT_LABELS.order.customerDebt}
+                href={PAYMENT_ROUTES.receivablesOf(receipt.customerId)}
+              />
+            )}
+            {canVoid && (
               <ActionTrigger
                 icon={Ban}
                 label={R.voidAction}
                 danger
                 onClick={() => setVoiding(true)}
               />
-            </ObjectActions>
-          ) : undefined
+            )}
+          </ObjectActions>
         }
       />
       <ProfileFrame

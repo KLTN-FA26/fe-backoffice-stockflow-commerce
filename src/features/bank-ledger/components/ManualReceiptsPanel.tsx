@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format/date";
 import { formatNumber } from "@/lib/format/number";
 
 import { FullMoney, LoadFailed, MONO } from "@/features/reporting";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DataTable } from "@/components/shared/DataTable";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { CELL } from "@/components/shared/column-helpers";
@@ -45,7 +46,14 @@ const COLUMNS: ColumnDef<ManualReceipt>[] = [
   {
     key: "customer",
     header: C.customer,
-    cell: (row) => <span className={CELL.name}>{row.customerName ?? "—"}</span>,
+    cell: (row) => (
+      <CustomerName
+        id={row.customerId}
+        name={row.customerName}
+        code={row.customerCode}
+        className={CELL.name}
+      />
+    ),
   },
   {
     key: "amount",

@@ -325,6 +325,7 @@ export const PAYMENT_LABELS = {
     records: "Các lần ghi nhận đã hoàn",
     noRecords: "Chưa ghi nhận lần hoàn nào.",
     recordAction: "Ghi nhận đã hoàn",
+    moreActions: "Thao tác khác với hoàn tiền",
     voidAction: "Huỷ ghi nhận",
     outsideNote: "Chuyển khoản hoàn làm ngoài hệ thống; ở đây chỉ ghi nhận sau khi đã chuyển.",
     collected: "Đã thu",

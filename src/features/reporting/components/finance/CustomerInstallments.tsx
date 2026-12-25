@@ -12,7 +12,11 @@ import { shortInstallmentName } from "@/lib/format/installment-name";
 
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DataTable } from "@/components/shared/DataTable";
+import { PanelLink, QueryPanel } from "@/components/shared/QueryPanel";
 import { CELL } from "@/components/shared/column-helpers";
+
+import { useOpenInstallmentsOf } from "../../finance-queries";
+import { installmentsHref } from "../../finance-selectors";
 
 import { FullMoney } from "./finance-shared";
 
@@ -111,18 +115,46 @@ const COLUMNS: ColumnDef<FinanceInstallmentRow>[] = [
   },
 ];
 
-/** Đợt chưa thu của khách theo hạn tăng dần (`set=OPEN&customerId`); bấm dòng → chi tiết đợt. */
-export function CustomerInstallments({ rows }: { rows: readonly FinanceInstallmentRow[] }) {
+/**
+ * Đợt chưa thu của khách theo hạn tăng dần (`set=OPEN&customerId`); bấm dòng → chi tiết đợt. Khách còn nợ nhiều đợt hơn số
+ * dòng hiện ở đây thì có đường sang danh sách đủ.
+ */
+export function CustomerInstallments({
+  customerId,
+  canReport,
+}: {
+  customerId: string;
+  canReport: boolean;
+}) {
   const router = useRouter();
-  if (rows.length === 0) return <p className="text-ink-secondary text-sm">{L.noInstallments}</p>;
+  const query = useOpenInstallmentsOf(customerId);
+  const rows = query.data?.items ?? [];
+  const total = query.data?.totalElements;
   return (
-    <DataTable
-      columns={COLUMNS}
-      data={[...rows]}
-      rowKey={(row) => row.id}
-      label={L.installmentsTitle}
-      onRowClick={(row) => router.push(PAYMENT_ROUTES.installments.detail(row.id))}
-      pageSize={FINANCE_LIMITS.customerInstallments}
-    />
+    <QueryPanel
+      title={L.installmentsTitle}
+      count={total}
+      query={query}
+      failed={FINANCE_REPORT_LABELS.loadError}
+      empty={rows.length === 0 && L.noInstallments}
+      actions={
+        canReport &&
+        total !== undefined &&
+        total > rows.length && (
+          <PanelLink href={installmentsHref("OPEN", { customerId })}>
+            {L.seeAllInstallments(total)}
+          </PanelLink>
+        )
+      }
+    >
+      <DataTable
+        columns={COLUMNS}
+        data={rows}
+        rowKey={(row) => row.id}
+        label={L.installmentsTitle}
+        onRowClick={(row) => router.push(PAYMENT_ROUTES.installments.detail(row.id))}
+        pageSize={FINANCE_LIMITS.customerInstallments}
+      />
+    </QueryPanel>
   );
 }

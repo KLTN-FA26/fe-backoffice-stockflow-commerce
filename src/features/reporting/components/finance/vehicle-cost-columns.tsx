@@ -5,9 +5,8 @@ import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
 import { formatDateTime } from "@/lib/format/date";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL } from "@/components/shared/column-helpers";
-
-import { customerDebtHref } from "../../finance-selectors";
 
 import { FullMoney, MONO } from "./finance-shared";
 
@@ -67,13 +66,7 @@ export const VEHICLE_COST_COLUMNS: ColumnDef<VehicleCostRow>[] = [
               {order.orderNumber ?? "—"}
             </Link>
             {order.customerId && (
-              <Link
-                href={customerDebtHref(order.customerId)}
-                onClick={(event) => event.stopPropagation()}
-                className="text-ink-secondary text-xs hover:underline"
-              >
-                {order.customerName}
-              </Link>
+              <CustomerName id={order.customerId} name={order.customerName} className="text-xs" />
             )}
           </span>
         ))}

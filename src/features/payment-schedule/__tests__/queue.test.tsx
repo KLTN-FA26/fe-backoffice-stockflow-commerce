@@ -57,6 +57,7 @@ function render(role: TestRole, extra: PermissionCode[], search = "", rows: unkn
   renderScreen(<PaymentScheduleQueue />, role, search);
   return api;
 }
+const SCHEDULE = "/admin/customers/c-1#payment-schedule";
 const calls = (api: ReturnType<typeof mockApi>) =>
   api.get.mock.calls
     .filter(([url]) => url === URL)
@@ -75,12 +76,10 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
     expect(screen.getByText("KH-0001")).toBeInTheDocument();
     expect(screen.getAllByText("Sale An").length).toBe(2);
     expect(screen.getByText("70%")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở lịch của khách" })).toHaveAttribute(
-      "href",
-      "/admin/customers/c-1?tab=payment-schedule",
-    );
-    await userEvent.click(screen.getByText("Công ty An"));
-    expect(push).toHaveBeenCalledWith("/admin/customers/c-1?tab=payment-schedule");
+    // Tên khách là chính dòng đó: bấm tên hay bấm dòng đều mở lịch của khách
+    expect(screen.getByRole("link", { name: "Công ty An" })).toHaveAttribute("href", SCHEDULE);
+    await userEvent.click(screen.getByText("KH-0001"));
+    expect(push).toHaveBeenCalledWith(SCHEDULE);
   });
 
   it("đổi tab: 'Chờ duyệt' → awaitingApproval=true, 'Tất cả' → bỏ tham số, 'Đã duyệt / không cần duyệt' → false", async () => {

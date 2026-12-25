@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { CUSTOMER_SECTIONS } from "@/constants";
 import { INSTALLMENT_MILESTONE_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth";
@@ -31,7 +32,7 @@ const milestoneLabel = (milestone: PaymentInstallment["milestone"]) =>
   milestone === "UNKNOWN" ? T.unknownMilestone : INSTALLMENT_MILESTONE_LABELS[milestone];
 
 const byWhom = (name: string | null | undefined, at: string | null | undefined) =>
-  name || at ? T.at(name ?? "—", at ? formatDateTime(at) : "—") : null;
+  [name, at && formatDateTime(at)].filter(Boolean).join(", ");
 
 function InstallmentTable({ schedule }: { schedule: PaymentSchedule }) {
   const total = percentTotal(schedule.installments.map((line) => line.percent));
@@ -83,7 +84,7 @@ function InstallmentTable({ schedule }: { schedule: PaymentSchedule }) {
 }
 
 /**
- * Tab "Lịch thanh toán" của hồ sơ khách (HOP-DONG-API-1 §E4, S-1/S-2/S-2b): bảng đợt, tổng 100%, ghi chú, người đặt /
+ * Lịch thanh toán mặc định trong tab "Tiền" của trang khách (HOP-DONG-API-1 §E4, S-1/S-2/S-2b): bảng đợt, tổng 100%, ghi chú, người đặt /
  * duyệt, phiên bản; "Chờ Kế toán duyệt" khi có đợt sau giao chưa duyệt. Sửa với `:UPDATE` (hộp thoại), "Duyệt" với
  * `:APPROVE` khi đang chờ. Chưa có lịch riêng (`configured=false`) → hiện lịch mặc định của BE. UI-only — BE kiểm lại
  * quyền và người phụ trách (BR-S12).
@@ -126,7 +127,12 @@ export function PaymentScheduleCard({ customerId }: { customerId: string }) {
   ) : undefined;
 
   return (
-    <DetailPanel title={T.title} description={T.templateNotice} actions={actions}>
+    <DetailPanel
+      id={CUSTOMER_SECTIONS.paymentSchedule}
+      title={T.title}
+      description={T.templateNotice}
+      actions={actions}
+    >
       {query.isPending ? (
         <Skeleton className="h-24" />
       ) : query.isError ? (
@@ -144,10 +150,12 @@ export function PaymentScheduleCard({ customerId }: { customerId: string }) {
           {schedule && <InstallmentTable schedule={schedule} />}
           {schedule?.configured && (
             <FactGrid>
-              <Fact label={T.note}>{schedule.note || "—"}</Fact>
-              <Fact label={T.setBy}>{byWhom(schedule.setByName, schedule.setAt) ?? "—"}</Fact>
+              {schedule.note && <Fact label={T.note}>{schedule.note}</Fact>}
+              {(schedule.setByName || schedule.setAt) && (
+                <Fact label={T.setBy}>{byWhom(schedule.setByName, schedule.setAt)}</Fact>
+              )}
               <Fact label={T.approvedBy}>
-                {byWhom(schedule.approvedByName, schedule.approvedAt) ?? T.notApproved}
+                {byWhom(schedule.approvedByName, schedule.approvedAt) || T.notApproved}
               </Fact>
               <Fact label={T.version}>{schedule.version}</Fact>
             </FactGrid>

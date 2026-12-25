@@ -11,6 +11,7 @@ import {
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
@@ -81,7 +82,7 @@ export const CONTRACT_LIST_COLUMNS: ColumnDef<ContractListRow>[] = [
     header: "Khách hàng / Sale phụ trách",
     cell: (row) => (
       <div>
-        <span className={CELL.name}>{row.customerName ?? "—"}</span>
+        <CustomerName id={row.customerId} name={row.customerName} className={CELL.name} />
         <p className="text-ink-tertiary text-xs">{row.salesOwnerName}</p>
       </div>
     ),

@@ -88,6 +88,16 @@ export const ORDER_SECTIONS = {
   cancellationRequest: "cancellation-request",
 } as const;
 
+/**
+ * The parts of a customer's page other places link to, by the id of the part itself. Which tab each one is in:
+ * `features/customer/detail-tabs.ts`.
+ */
+export const CUSTOMER_SECTIONS = {
+  creditProfile: "credit-profile",
+  legalProfile: "legal-profile",
+  paymentSchedule: "payment-schedule",
+} as const;
+
 export const ADMIN_ROUTES = {
   home: ADMIN_BASE,
   customers: {
@@ -97,16 +107,19 @@ export const ADMIN_ROUTES = {
      * Mở thẳng hộp nhập thông tin pháp lý; `returnTo` (đường dẫn admin) cho link "Quay lại hợp đồng" (BO-UX-30).
      */
     legalProfile: (id: string, returnTo?: string) =>
-      `${ADMIN_BASE}/customers/${id}?legalProfile=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#legal-profile`,
+      `${ADMIN_BASE}/customers/${id}?legalProfile=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#${CUSTOMER_SECTIONS.legalProfile}`,
     list: `${ADMIN_BASE}/customers`,
-    /** The customer's page opened on one of its tabs (keys of `CustomerDetailTabs`). */
+    /** The customer's page opened on one of its tabs (`CUSTOMER_TABS` in `features/customer/detail-tabs.ts`). */
     tab: (id: string, tab: string) => `${ADMIN_BASE}/customers/${id}?tab=${tab}`,
+    /** The payment schedule new contracts of this customer start from: where the Accountant approves it. */
+    paymentSchedule: (id: string) =>
+      `${ADMIN_BASE}/customers/${id}#${CUSTOMER_SECTIONS.paymentSchedule}`,
     /**
      * Mở thẳng hộp cấp / sửa hạn mức công nợ (AUTH-6). `creditReturnTo` (đường dẫn admin, ví dụ hàng đợi duyệt công
      * nợ) cho link quay lại; tên riêng để không bật câu "đến từ hợp đồng" của thẻ pháp lý.
      */
     creditProfile: (id: string, returnTo?: string) =>
-      `${ADMIN_BASE}/customers/${id}?creditProfile=edit${returnTo ? `&creditReturnTo=${encodeURIComponent(returnTo)}` : ""}#credit-profile`,
+      `${ADMIN_BASE}/customers/${id}?creditProfile=edit${returnTo ? `&creditReturnTo=${encodeURIComponent(returnTo)}` : ""}#${CUSTOMER_SECTIONS.creditProfile}`,
   },
   /** Hộp thư chat của Sale (WF-02 pha E2). */
   chat: {
@@ -292,6 +305,8 @@ export const ADMIN_ROUTES = {
     /** Khối thẻ "Giao thiếu" của chi tiết đơn (docs 17 §4.16). */
     shortfallCardsOf: (id: string) => `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.shortfalls}`,
     list: `${ADMIN_BASE}/orders`,
+    ofCustomer: (customerId: string) =>
+      `${ADMIN_BASE}/orders?customer=${encodeURIComponent(customerId)}`,
   },
   receipts: {
     detail: (id: string) => `${ADMIN_BASE}/receipts/${id}`,

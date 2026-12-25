@@ -5,11 +5,16 @@ import userEvent from "@testing-library/user-event";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CUSTOMER_PERMISSIONS } from "@/constants";
 import { REPORTING_PERMISSIONS } from "@/constants/permissions";
 import { todayIso } from "@/lib/date-range";
 import { startOfWeek } from "@/lib/finance-period";
 import { ApiError } from "@/lib/api/error";
-import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
+import {
+  PAYMENT_INSTALLMENT_PERMISSIONS,
+  PAYMENT_RECEIPT_PERMISSIONS,
+  RECEIVABLES_REPORT_PERMISSIONS,
+} from "@/constants/payment";
 
 import {
   ContractPaymentsView,
@@ -529,11 +534,17 @@ describe("Danh sách đợt đứng sau một con số", () => {
     expect(nav.push).toHaveBeenCalledWith("/admin/payment/installments/i-1");
   });
 
-  it("tên khách trong dòng dẫn tới công nợ của khách", async () => {
-    mockFinanceApi(FINANCE_READ, routes);
+  it("tên khách mở trang khách; công nợ của khách ở menu của dòng", async () => {
+    mockFinanceApi([...FINANCE_READ, CUSTOMER_PERMISSIONS.read], routes);
     renderScreen(<InstallmentDrillList />);
     const link = (await screen.findAllByRole("link", { name: /Lẩu Thái Phố/ }))[0];
-    expect(link?.getAttribute("href")).toBe("/admin/payment/receivables/c-1");
+    expect(link?.getAttribute("href")).toBe("/admin/customers/c-1");
+    const row = link?.closest("tr") as HTMLElement;
+    await userEvent.click(within(row).getByRole("button", { name: /^Thao tác/ }));
+    expect(await screen.findByRole("link", { name: "Công nợ của khách" })).toHaveAttribute(
+      "href",
+      "/admin/payment/receivables/c-1",
+    );
   });
 
   it("thiếu quyền: không gọi BE", async () => {
@@ -706,5 +717,106 @@ describe("Công nợ một khách", () => {
     });
     renderScreen(<CustomerDebtView customerId="c-1" />);
     expect(await screen.findByText("Khách không còn nợ sau giao hàng")).toBeInTheDocument();
+    // The report has no row to read the limit from: not known is not "not granted"
+    expect(screen.queryByText("Chưa cấp hạn mức")).not.toBeInTheDocument();
+  });
+
+  it("a customer without debt is named from their own record", async () => {
+    mockFinanceApi([...PAGE_GRANTS, CUSTOMER_PERMISSIONS.read], {
+      ...routes,
+      "/reports/receivables": () => ({ rows: bePageOf([]) }),
+      "/customers/c-1": () => ({
+        customerId: "c-1",
+        fullName: "Trà Sữa Mây",
+        email: "may@example.test",
+        status: "ACTIVE",
+      }),
+    });
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    expect(await screen.findByRole("heading", { name: "Trà Sữa Mây" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở trang khách" })).toHaveAttribute(
+      "href",
+      "/admin/customers/c-1",
+    );
+  });
+
+  it("a failed report says so once and never reads as a missing limit or a settled debt", async () => {
+    mockFinanceApi(PAGE_GRANTS, {
+      ...routes,
+      "/reports/receivables": () => {
+        throw new ApiError(500, "INTERNAL_ERROR", "boom");
+      },
+    });
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    const aging = await screen.findByRole("region", { name: "Tuổi nợ của khách" });
+    expect(within(aging).getByRole("alert")).toHaveTextContent("Thử lại");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.queryByText("Chưa cấp hạn mức")).not.toBeInTheDocument();
+    expect(screen.queryByText("Khách không còn nợ sau giao hàng")).not.toBeInTheDocument();
+  });
+
+  it("Sales, who may not open the finance report, reads the groups and goes on to the installments owed", async () => {
+    const api = mockFinanceApi(
+      [
+        RECEIVABLES_REPORT_PERMISSIONS.viewPage,
+        RECEIVABLES_REPORT_PERMISSIONS.read,
+        PAYMENT_INSTALLMENT_PERMISSIONS.viewPage,
+      ],
+      {
+        ...routes,
+        "/reports/receivables": () => ({
+          rows: bePageOf([{ ...RECEIVABLE_ROW, signingOverdue: 13_365_000 }]),
+        }),
+      },
+    );
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    const aging = await screen.findByRole("region", { name: "Tuổi nợ của khách" });
+    expect(within(aging).getByText("61–90 ngày")).toBeInTheDocument();
+    const links = within(aging).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/admin/payment/installments?owing=true&customerId=c-1",
+      "/admin/payment/installments?milestone=ON_SIGNING&owing=true&overdue=true&customerId=c-1",
+    ]);
+    expect(links[1]).toHaveTextContent(/13\.365\.000/);
+    expect(api.calls("/reports/finance/installments")).toHaveLength(0);
+  });
+
+  it("more installments and receipts than the page shows: how many there are and the way to all of them", async () => {
+    mockFinanceApi([...PAGE_GRANTS, PAYMENT_RECEIPT_PERMISSIONS.viewPage], {
+      ...routes,
+      "/reports/finance/installments": () => ({
+        rows: { ...bePageOf([INSTALLMENT_ROW]), totalElements: 34 },
+        totals: { amount: 100_000_000, items: 34, customers: 1 },
+      }),
+      "/payment-receipts": () => ({
+        ...bePageOf([
+          {
+            receiptId: "r-1",
+            reference: "TM-0042",
+            receivedOn: "2026-11-28",
+            amount: 10_000_000,
+            currency: "VND",
+            status: "RECORDED",
+          },
+        ]),
+        totalElements: 12,
+      }),
+    });
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    expect(await screen.findByRole("link", { name: "Xem tất cả 34 đợt" })).toHaveAttribute(
+      "href",
+      "/admin/reports/finance/installments?set=OPEN&customerId=c-1",
+    );
+    expect(await screen.findByRole("link", { name: "Xem tất cả 12 phiếu thu" })).toHaveAttribute(
+      "href",
+      "/admin/payment/receipts?customerId=c-1",
+    );
+  });
+
+  it("everything is on the page: no link to a list of the same rows", async () => {
+    mockFinanceApi([...PAGE_GRANTS, PAYMENT_RECEIPT_PERMISSIONS.viewPage], routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    await screen.findByText("Đợt 2 · sau giao");
+    expect(screen.queryByRole("link", { name: /Xem tất cả/ })).not.toBeInTheDocument();
   });
 });

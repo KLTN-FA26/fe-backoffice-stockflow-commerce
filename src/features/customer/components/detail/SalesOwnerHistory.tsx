@@ -61,10 +61,10 @@ const COLUMNS: ColumnDef<SalesOwnerHistoryEntry>[] = [
 ];
 
 /**
- * Tab "Lịch sử phụ trách" (kế hoạch sales-owner §2.1: bảng chỉ ghi thêm) — phân trang server
+ * "Lịch sử phụ trách" (kế hoạch sales-owner §2.1: bảng chỉ ghi thêm) — phân trang server
  * (`GET /customers/{id}/sales-owner-history`). Chỉ xem.
  */
-export function SalesOwnerHistoryTab({ customerId }: { customerId: string }) {
+export function SalesOwnerHistory({ customerId }: { customerId: string }) {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(PAGE_SIZES[0] ?? 10);
   const query = useSalesOwnerHistory(customerId, page, size);
@@ -96,7 +96,6 @@ export function SalesOwnerHistoryTab({ customerId }: { customerId: string }) {
               setPage(0);
             },
           }}
-          stickyHeader
           emptyState={L.empty}
         />
       )}

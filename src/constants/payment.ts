@@ -86,10 +86,15 @@ export const PAYMENT_ROUTES = {
     /** Các đợt còn nợ của một khách — đích drill-down của trang công nợ theo khách (BO-UX-37). */
     owingByCustomer: (customerId: string) =>
       `${PAYMENT_BASE}/installments?owing=true&customerId=${encodeURIComponent(customerId)}`,
+    /** The overdue signing installments of one customer: outside the five age groups of the receivables report. */
+    signingOverdueOf: (customerId: string) =>
+      `${PAYMENT_BASE}/installments?milestone=ON_SIGNING&owing=true&overdue=true&customerId=${encodeURIComponent(customerId)}`,
   },
   receipts: {
     list: `${PAYMENT_BASE}/receipts`,
     detail: (id: string) => `${PAYMENT_BASE}/receipts/${encodeURIComponent(id)}`,
+    byCustomer: (customerId: string) =>
+      `${PAYMENT_BASE}/receipts?customerId=${encodeURIComponent(customerId)}`,
     /** The receipts of one order: the BE's search box matches the order number (PR #497). */
     ofOrder: (orderNumber: string) =>
       `${PAYMENT_BASE}/receipts?q=${encodeURIComponent(orderNumber)}`,

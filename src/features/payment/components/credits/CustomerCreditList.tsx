@@ -8,9 +8,8 @@ import { CUSTOMER_MONEY_PERMISSIONS, PAYMENT_LIMITS } from "@/constants/payment"
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { formatMoney } from "@/lib/format";
 import { DataTable } from "@/components/shared/DataTable";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { QueryPanel } from "@/components/shared/QueryPanel";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
-import { Button } from "@/components/ui/button";
 
 import { allowedCreditActions } from "../../credit-lifecycle";
 import { useCustomerCreditTotals, useCustomerCredits } from "../../credit-queries";
@@ -21,7 +20,7 @@ import { CreditUsesDialog } from "./CreditUsesDialog";
 
 import type { CustomerCredit } from "../../types";
 
-const EMPTY_CLASS = "rounded-none border-0 bg-transparent whitespace-normal";
+const PAGE_SIZES = [10, 20, 50];
 
 /**
  * Khoản trừ của một khách trên hồ sơ khách (BR-36, docs 15 §5.6, TT-12, TT-15): tổng còn lại, từng khoản (đơn nguồn,
@@ -59,45 +58,36 @@ export function CustomerCreditList({ customerId }: { customerId: string }) {
   const rows = query.data?.items ?? [];
   const total = query.data?.totalElements ?? rows.length;
   return (
-    <section aria-label={L.title} className="space-y-3">
-      <div className="text-[0.8125rem]">
-        {totals.data && (
-          <p className="text-ink-primary font-medium">
-            {L.summary(
-              totals.data.openCount,
-              formatMoney(totals.data.remaining, totals.data.currency),
-            )}
-          </p>
-        )}
-        <p className="text-ink-tertiary text-xs">{L.summaryHint}</p>
-      </div>
-      {query.isError ? (
-        <div className="flex items-center gap-3 text-[0.8125rem]">
-          <span className="text-ink-secondary">{L.failed}</span>
-          <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-            {L.retry}
-          </Button>
-        </div>
-      ) : (
+    <>
+      <QueryPanel
+        title={L.title}
+        count={query.data && total}
+        // How a credit is spent matters once there is one: an empty block stays one line.
+        description={
+          rows.length > 0 && (
+            <>
+              {totals.data &&
+                `${L.summary(totals.data.openCount, formatMoney(totals.data.remaining, totals.data.currency))}. `}
+              {L.summaryHint}
+            </>
+          )
+        }
+        query={query}
+        failed={L.failed}
+        empty={total === 0 && L.empty}
+      >
         <DataTable
+          label={L.title}
           columns={columns}
           data={rows}
           rowKey={(credit) => credit.creditId}
-          pageSize={20}
-          caption={query.data ? L.caption(rows.length, total) : undefined}
-          emptyState={
-            query.isPending ? null : (
-              <EmptyState
-                className={EMPTY_CLASS}
-                title={L.empty}
-                description={L.emptyDescription}
-              />
-            )
-          }
+          pageSize={PAGE_SIZES[0]}
+          pageSizeOptions={PAGE_SIZES}
+          caption={rows.length < total ? L.caption(rows.length, total) : undefined}
         />
-      )}
+      </QueryPanel>
       <CreditUsesDialog credit={uses} onClose={() => setUses(null)} />
       <CreditConversionDialog creditId={converting} onClose={() => setConverting(null)} />
-    </section>
+    </>
   );
 }

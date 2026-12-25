@@ -4,6 +4,7 @@ import {
   agingRows,
   contractBarSegments,
   contractInstallmentsHref,
+  customerAgingHref,
   customerDebtHref,
   debtSegments,
   installmentsHref,
@@ -93,6 +94,30 @@ describe("địa chỉ drill-down: mỗi con số mở đúng danh sách các d�
 
   it("khách → trang công nợ của khách", () => {
     expect(customerDebtHref("c-1")).toBe("/admin/payment/receivables/c-1");
+  });
+});
+
+describe("tuổi nợ của một khách: nhóm nào mở danh sách nào, cho ai", () => {
+  const group = { key: "overdue1To30", set: "OVERDUE_1_30" } as const;
+  const signing = { key: "signingOverdue", set: "OVERDUE" } as const;
+
+  it("nhóm của BE mở danh sách của báo cáo tài chính, lọc theo khách", () => {
+    const href = customerAgingHref(group, "c-1", { openReport: true, openInstallments: true });
+    expect(href).toBe("/admin/reports/finance/installments?set=OVERDUE_1_30&customerId=c-1");
+  });
+
+  it("Sale không mở được báo cáo → nhóm là số thường, đợt ký quá hạn vẫn mở danh sách đợt", () => {
+    const sales = { openReport: false, openInstallments: true };
+    expect(customerAgingHref(group, "c-1", sales)).toBeNull();
+    expect(customerAgingHref(signing, "c-1", sales)).toBe(
+      "/admin/payment/installments?milestone=ON_SIGNING&owing=true&overdue=true&customerId=c-1",
+    );
+  });
+
+  it("không mở được danh sách nào → không có đường dẫn chết", () => {
+    const none = { openReport: false, openInstallments: false };
+    expect(customerAgingHref(group, "c-1", none)).toBeNull();
+    expect(customerAgingHref(signing, "c-1", none)).toBeNull();
   });
 });
 

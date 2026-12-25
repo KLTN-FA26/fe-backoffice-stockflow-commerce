@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ORDER_PERMISSIONS } from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { addDays } from "@/lib/date-range";
 import { apiError, bePage } from "@/test/api-screen";
 import "@/test/jsdom-popover";
@@ -150,22 +151,47 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes() });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("Đến hạn");
-    // Due + Overdue take money; the Paid one does not — each row menu "⋯" names its contract and installment
-    // (BO-UX-11) and holds "Lập phiếu thu"
-    expect(screen.getAllByRole("button", { name: /^Thao tác — / })).toHaveLength(2);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Thao tác — HD-20261108-000013-1 đợt 4" }),
-    );
-    const menu = await screen.findByRole("dialog");
-    expect(within(menu).getByRole("button", { name: "Lập phiếu thu" })).toBeEnabled();
+    // Due + Overdue take money; the Paid one does not. Each row menu "⋯" names its contract and installment (BO-UX-11)
+    // and leads to the customer's debt; only the first two hold "Lập phiếu thu"
+    const menus = screen.getAllByRole("button", { name: /^Thao tác — / });
+    expect(menus).toHaveLength(3);
+    const offered: boolean[] = [];
+    for (const button of menus) {
+      await userEvent.click(button);
+      const menu = await screen.findByRole("dialog");
+      expect(within(menu).getByRole("link", { name: "Công nợ của khách" })).toHaveAttribute(
+        "href",
+        "/admin/payment/receivables/cust-9",
+      );
+      offered.push(within(menu).queryByRole("button", { name: "Lập phiếu thu" }) !== null);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    expect(offered.filter(Boolean)).toHaveLength(2);
   });
 
   it("sales can read the installments but gets no receipt button", async () => {
     mockPaymentApi(SALES_GRANTS, { get: listRoutes() });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("Đến hạn");
-    expect(screen.queryByRole("button", { name: /^Thao tác — / })).not.toBeInTheDocument();
+    const [first] = screen.getAllByRole("button", { name: /^Thao tác — / });
+    await userEvent.click(first as HTMLElement);
+    const menu = await screen.findByRole("dialog");
+    expect(within(menu).getByRole("link", { name: "Công nợ của khách" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("button")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Lập phiếu thu/ })).not.toBeInTheDocument();
+  });
+
+  it("without the right to open the debts nor to record money there is no empty row menu", async () => {
+    mockPaymentApi(
+      [PAYMENT_INSTALLMENT_PERMISSIONS.viewPage, PAYMENT_INSTALLMENT_PERMISSIONS.read],
+      {
+        get: listRoutes(),
+      },
+    );
+    renderPaymentScreen(<InstallmentList />);
+    await screen.findAllByText("Đến hạn");
+    expect(screen.queryByRole("button", { name: /^Thao tác — / })).not.toBeInTheDocument();
   });
 
   it("a user who may open the page but not read data is told so, and no list is requested", async () => {

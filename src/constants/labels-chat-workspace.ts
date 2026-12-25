@@ -203,7 +203,7 @@ export const CHAT_CONTEXT_PANE_LABELS = {
   viewAll: "Xem tất cả",
   noOpenOrders: "Không có đơn đang mở.",
   inThisConversation: "Đang nói trong hội thoại này",
-  receivables: "Công nợ khách hàng",
+  receivables: "Công nợ của khách",
   outstanding: "Tổng còn phải thu",
   overdue: (amount: string) => `Trong đó quá hạn ${amount}`,
   openCount: (count: number) => `${count} khoản đang mở`,

@@ -299,33 +299,47 @@ function renderTabs(role: TestRole, search = "", extra: PermissionCode[] = GRANT
   );
 }
 
-describe("Hồ sơ khách — tab lịch thanh toán và gate các thẻ (§E4)", () => {
-  it("?tab=payment-schedule mở tab 'Lịch thanh toán' với READ", async () => {
+describe("Trang khách — thẻ chứa lịch thanh toán, pháp lý và gate các khối (§E4)", () => {
+  it("địa chỉ cũ ?tab=payment-schedule mở tab 'Tiền', lịch nằm trong đó", async () => {
     renderTabs("SALES_STAFF", "?tab=payment-schedule");
-    expect(await screen.findByRole("tab", { name: "Lịch thanh toán" })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: "Tiền" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(await screen.findByText("Cọc")).toBeInTheDocument();
   });
 
-  it("không có READ → không có tab", async () => {
+  it("không đọc được lịch, hạn mức → không có tab 'Tiền', mở tab 'Hồ sơ'", async () => {
     renderTabs("WAREHOUSE_MANAGER", "?tab=payment-schedule", []);
-    expect(screen.queryByRole("tab", { name: "Lịch thanh toán" })).toBeNull();
+    expect(await screen.findByRole("tab", { name: "Hồ sơ" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.queryByRole("tab", { name: "Tiền" })).toBeNull();
   });
 
   it("Kế toán (đọc được, mất customer-legal-profiles:UPDATE) không có nút nhập pháp lý", async () => {
     // Mọi vai trò back-office giữ `customer-legal-profiles:READ` (B2); bộ fixture của Kế toán không liệt kê nên thêm ở đây
-    renderTabs("ACCOUNTANT", "", ["customer-legal-profiles:READ"]);
+    renderTabs("ACCOUNTANT", "?tab=profile", ["customer-legal-profiles:READ"]);
     expect(await screen.findByText(/Chưa có thông tin pháp lý/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nhập thông tin pháp lý" })).toBeNull();
   });
 
   it("Sale (giữ customer-legal-profiles:UPDATE) có nút nhập pháp lý", async () => {
-    renderTabs("SALES_STAFF");
+    renderTabs("SALES_STAFF", "?tab=profile");
     expect(
       await screen.findByRole("button", { name: "Nhập thông tin pháp lý" }),
     ).toBeInTheDocument();
+  });
+
+  it("link sửa pháp lý mở đúng tab dù không kèm ?tab, hộp sửa bật sẵn", async () => {
+    renderTabs("SALES_STAFF", "?legalProfile=edit");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // Hộp đang mở nên phần còn lại của trang ẩn với trình đọc màn hình
+    expect(screen.getByRole("tab", { name: "Hồ sơ", hidden: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 });
 

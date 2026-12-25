@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ListOrdered, ReceiptText, Users } from "lucide-react";
+import { Landmark, ListOrdered, ReceiptText, Users } from "lucide-react";
 
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
   PAYMENT_RECEIPT_PERMISSIONS,
   PAYMENT_ROUTES,
+  RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
@@ -94,6 +95,13 @@ function InstallmentDetailContent({ id }: { id: string }) {
               label={L.viewCustomer}
               href={PAYMENT_ROUTES.installments.byCustomer(i.customerId)}
             />
+            {can(RECEIVABLES_REPORT_PERMISSIONS.viewPage) && (
+              <ActionTrigger
+                icon={Landmark}
+                label={PAYMENT_LABELS.order.customerDebt}
+                href={PAYMENT_ROUTES.receivablesOf(i.customerId)}
+              />
+            )}
           </ObjectActions>
         }
       />

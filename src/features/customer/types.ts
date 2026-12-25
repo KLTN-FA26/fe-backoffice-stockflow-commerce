@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import type { customerContactDtoSchema, customerContactFormSchema } from "./contacts-schemas";
 import type { creditPositionDtoSchema, creditProfileInputSchema } from "./credit-profile-schemas";
-import type { customerOrderRowSchema, customerQuoteRowSchema } from "./documents-schemas";
+import type { customerQuoteRowSchema } from "./documents-schemas";
 import type {
   paymentInstallmentDtoSchema,
   paymentScheduleDtoSchema,
@@ -37,7 +37,6 @@ export type LegalProfile = z.infer<typeof legalProfileDtoSchema>;
 export type LegalProfileValues = z.infer<typeof legalProfileInputSchema>;
 export type PortalActivationValues = z.infer<typeof portalActivationInputSchema>;
 export type CustomerQuoteRow = z.infer<typeof customerQuoteRowSchema>;
-export type CustomerOrderRow = z.infer<typeof customerOrderRowSchema>;
 export type SalesContact = z.infer<typeof salesContactDtoSchema>;
 export type PaymentSchedule = z.infer<typeof paymentScheduleDtoSchema>;
 export type PaymentInstallment = z.infer<typeof paymentInstallmentDtoSchema>;

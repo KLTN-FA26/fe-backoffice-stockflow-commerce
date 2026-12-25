@@ -1,7 +1,7 @@
 /**
- * Báo giá và đơn của MỘT khách trên trang chi tiết khách (UI/UX bo-30) — chỉ các trường bảng cần, đọc từ hai danh sách
- * BE đã có tham số `customerId`: `GET /quotes` (`QuoteRowResponse`) và `GET /orders` (`OrderResponse`). Jackson
- * non_null: trường null bị bỏ → `.nullish()`. Trạng thái giữ là chuỗi: mã lạ hiện nguyên, không làm hỏng cả bảng.
+ * Báo giá của MỘT khách trên trang chi tiết khách (UI/UX bo-30) — chỉ các trường bảng cần, đọc từ `GET /quotes`
+ * (`QuoteRowResponse`), danh sách đã có tham số `customerId`. Jackson non_null: trường null bị bỏ → `.nullish()`. Trạng
+ * thái giữ là chuỗi: mã lạ hiện nguyên, không làm hỏng cả bảng.
  */
 
 import { z } from "zod";
@@ -22,14 +22,4 @@ export const customerQuoteRowSchema = z.object({
   convertedOrderNumber: z.string().nullish(),
 });
 
-export const customerOrderRowSchema = z.object({
-  orderId: z.string(),
-  orderNumber: z.string(),
-  status: z.string(),
-  totalAmount: z.number().nullish(),
-  currency: z.string().nullish(),
-  placedAt: z.string().nullish(),
-});
-
 export const customerQuotePageSchema = bePageSchema(customerQuoteRowSchema);
-export const customerOrderPageSchema = bePageSchema(customerOrderRowSchema);

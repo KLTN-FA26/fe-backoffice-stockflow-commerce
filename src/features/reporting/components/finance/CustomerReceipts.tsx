@@ -14,6 +14,9 @@ import { formatDate } from "@/lib/format/date";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
+import { PANEL_LINK_CLASS, QueryPanel } from "@/components/shared/QueryPanel";
+
+import { useCustomerReceipts } from "../../finance-queries";
 
 import { FullMoney, MONO } from "./finance-shared";
 
@@ -76,18 +79,44 @@ const COLUMNS: ColumnDef<CustomerReceipt>[] = [
   },
 ];
 
-/** Tiền đã thu của khách kèm dữ liệu SePay của giao dịch sinh ra phiếu; bấm dòng → phiếu thu. */
-export function CustomerReceipts({ rows }: { rows: readonly CustomerReceipt[] }) {
+/**
+ * Tiền đã thu của khách kèm dữ liệu SePay của giao dịch sinh ra phiếu; bấm dòng → phiếu thu. Chỉ các phiếu gần nhất: khách có
+ * nhiều hơn thì có đường sang danh sách phiếu thu của khách.
+ */
+export function CustomerReceipts({ customerId }: { customerId: string }) {
   const router = useRouter();
-  if (rows.length === 0) return <p className="text-ink-secondary text-sm">{L.noReceipts}</p>;
+  const query = useCustomerReceipts(customerId, FINANCE_LIMITS.customerReceipts, true);
+  const rows = query.data?.items ?? [];
+  const total = query.data?.totalElements;
   return (
-    <DataTable
-      columns={COLUMNS}
-      data={[...rows]}
-      rowKey={(row) => row.receiptId}
-      label={L.receiptsTitle}
-      onRowClick={(row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId))}
-      pageSize={FINANCE_LIMITS.customerReceipts}
-    />
+    <QueryPanel
+      title={L.receiptsTitle}
+      count={total}
+      query={query}
+      failed={FINANCE_REPORT_LABELS.loadError}
+      empty={rows.length === 0 && L.noReceipts}
+      actions={
+        total !== undefined &&
+        total > rows.length && (
+          <PermittedLink
+            permission={PAYMENT_RECEIPT_PERMISSIONS.viewPage}
+            href={PAYMENT_ROUTES.receipts.byCustomer(customerId)}
+            className={PANEL_LINK_CLASS}
+            fallback={null}
+          >
+            {L.seeAllReceipts(total)}
+          </PermittedLink>
+        )
+      }
+    >
+      <DataTable
+        columns={COLUMNS}
+        data={rows}
+        rowKey={(row) => row.receiptId}
+        label={L.receiptsTitle}
+        onRowClick={(row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId))}
+        pageSize={FINANCE_LIMITS.customerReceipts}
+      />
+    </QueryPanel>
   );
 }

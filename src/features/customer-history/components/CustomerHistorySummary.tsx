@@ -11,10 +11,17 @@ const NUM = "tabular-nums";
 const NONE = <span className="text-ink-tertiary font-normal">—</span>;
 
 /** The card's figures as the BE works them out when opened (BE `Summary`): nothing derived on the FE. */
-export function CustomerHistorySummary({ history }: { history: CustomerHistory }) {
+export function CustomerHistorySummary({
+  history,
+  showOverdue,
+}: {
+  history: CustomerHistory;
+  /** Off where the page around it already says what is overdue. */
+  showOverdue: boolean;
+}) {
   return (
     <DetailPanel title={L.title}>
-      <FactGrid columns={4}>
+      <FactGrid columns={showOverdue ? 4 : 3}>
         <Fact label={L.completedOrders}>
           <span className={NUM}>{formatNumber(history.completedOrders)}</span>
         </Fact>
@@ -36,15 +43,17 @@ export function CustomerHistorySummary({ history }: { history: CustomerHistory }
             NONE
           )}
         </Fact>
-        <Fact label={L.overdue}>
-          {history.hasOverdue ? (
-            <span className={`text-danger ${NUM}`}>
-              {formatMoney(history.overdueAmount, "VND")}
-            </span>
-          ) : (
-            <span className="text-ink-tertiary font-normal">{L.noOverdue}</span>
-          )}
-        </Fact>
+        {showOverdue && (
+          <Fact label={L.overdue}>
+            {history.hasOverdue ? (
+              <span className={`text-danger ${NUM}`}>
+                {formatMoney(history.overdueAmount, "VND")}
+              </span>
+            ) : (
+              <span className="text-ink-tertiary font-normal">{L.noOverdue}</span>
+            )}
+          </Fact>
+        )}
         <Fact label={L.failedDeliveries}>
           <span className={NUM}>{formatNumber(history.failedDeliveries)}</span>
         </Fact>

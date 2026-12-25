@@ -1,5 +1,10 @@
+export {
+  DebtReconciliationAction,
+  useCanReconcileDebt,
+} from "./components/DebtReconciliationAction";
 export { InstallmentDetail } from "./components/InstallmentDetail";
 export { InstallmentList } from "./components/InstallmentList";
+export { InstallmentsOfCustomer } from "./components/InstallmentsOfCustomer";
 export { OrderInstallmentsPanel } from "./components/OrderInstallmentsPanel";
 export { OrderInstallmentsView } from "./components/OrderInstallmentsView";
 export { reducedTotal } from "./installment-reduced";

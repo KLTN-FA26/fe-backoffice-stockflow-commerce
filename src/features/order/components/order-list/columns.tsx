@@ -25,9 +25,10 @@ type OrderColumn = ColumnDef<Order> & { key: string };
  * Cột bảng đơn hàng. Sort phía server đúng whitelist BE (mã đơn, ngày đặt, tổng tiền, trạng thái) — Khách hàng / Người
  * nhận BE không sort được nên không có nút sort. Lọc trên header gắn ở `order-header-filters`.
  * Không có cột "Thao tác": việc duy nhất của dòng là xem chi tiết, bấm mã đơn hoặc dòng là tới.
- * `onFilterCustomer`: lọc nhanh theo khách của dòng (hiện tên khách BE kèm sẵn, BE-15).
+ * `onFilterCustomer`: lọc nhanh theo khách của dòng (hiện tên khách BE kèm sẵn, BE-15); không truyền = bảng của một
+ * khách, không có cột khách.
  */
-export function buildOrderColumns(onFilterCustomer: (customerId: string) => void): OrderColumn[] {
+export function buildOrderColumns(onFilterCustomer?: (customerId: string) => void): OrderColumn[] {
   return [
     {
       key: "orderNumber",
@@ -58,20 +59,7 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       }),
       key: "status",
     },
-    {
-      key: "customer",
-      header: COLUMN_LABELS.customer,
-      // bo-17: tên công ty dài xuống tối đa hai dòng thay vì cắt ở 160px; bảng 1440px không phải cuộn ngang.
-      className: "min-w-44 whitespace-normal",
-      cell: (row) => (
-        <CustomerCell
-          customerId={row.customerId}
-          customerName={row.customerName}
-          customerCode={row.customerCode}
-          onFilter={onFilterCustomer}
-        />
-      ),
-    },
+    ...(onFilterCustomer ? [customerColumn(onFilterCustomer)] : []),
     // Ô hai dòng: tên người nhận + SĐT
     stackCell<Order>(
       "recipient",
@@ -118,6 +106,23 @@ export function buildOrderColumns(onFilterCustomer: (customerId: string) => void
       },
     },
   ];
+}
+
+function customerColumn(onFilter: (customerId: string) => void): OrderColumn {
+  return {
+    key: "customer",
+    header: COLUMN_LABELS.customer,
+    // bo-17: tên công ty dài xuống tối đa hai dòng thay vì cắt ở 160px; bảng 1440px không phải cuộn ngang.
+    className: "min-w-44 whitespace-normal",
+    cell: (row) => (
+      <CustomerCell
+        customerId={row.customerId}
+        customerName={row.customerName}
+        customerCode={row.customerCode}
+        onFilter={onFilter}
+      />
+    ),
+  };
 }
 
 /**
