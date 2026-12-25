@@ -12,7 +12,7 @@ import {
 
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { formatDate } from "@/lib/format/date";
+import { formatDateTime } from "@/lib/format/date";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
@@ -22,7 +22,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { useProjectQuoteRequest } from "../../queries";
 import { QUOTE_REQUEST_COPY } from "../copy";
-import { RequestStatus } from "../RequestStatus";
+import { MergeStateLine, RequestStatusDot } from "../RequestStatus";
 import { ProjectLineCard } from "./ProjectLineCard";
 import { QuoteRequestProgressSteps } from "./QuoteRequestProgressSteps";
 import { RequestHeaderActions } from "./RequestHeaderActions";
@@ -46,12 +46,14 @@ function DetailBody({ request }: { request: ProjectQuoteRequest }) {
       {/* BE không có mã yêu cầu người đọc được: thay UUID bằng ngày khách gửi (bo-05). */}
       <ObjectHeader
         name={request.projectName}
-        status={<RequestStatus row={request} />}
+        status={<RequestStatusDot row={request} />}
         meta={
-          <span>
-            {L.requestedDate}{" "}
-            <span className="tabular-nums">{formatDate(request.requestedAt)}</span>
-          </span>
+          <>
+            <span>
+              {L.sentAt} <span className="tabular-nums">{formatDateTime(request.requestedAt)}</span>
+            </span>
+            <MergeStateLine merge={request.merge} />
+          </>
         }
         actions={<RequestHeaderActions request={request} />}
       />

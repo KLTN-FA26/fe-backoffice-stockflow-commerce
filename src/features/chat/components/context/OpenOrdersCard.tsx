@@ -7,7 +7,7 @@ import { PermittedLink } from "@/components/backoffice/PermittedLink";
 
 import { openOrdersOf, orderStatusChip } from "../../selectors-workspace";
 import { ChatStatusPill } from "../ChatStatusPill";
-
+import { useDealThread } from "../deals/deal-thread";
 import { ContextSection } from "./ContextSection";
 
 import type { ChatConversation, CustomerDocument } from "../../schemas";
@@ -15,6 +15,8 @@ import type { ChatConversation, CustomerDocument } from "../../schemas";
 /**
  * D13 "Đơn hàng đang mở" (the mockup's `.oc`): one card per order — number mono, status pill, amount right-aligned
  * tabular; the order this conversation is about first, tagged. The number opens the order when the viewer may.
+ * An order a deal of the conversation carries is shown there with its contract and payments ("Hồ sơ giao dịch"), so here
+ * only the others are listed; all of them inside their deal → no block at all.
  */
 export function OpenOrdersCard({
   conversation,
@@ -23,14 +25,21 @@ export function OpenOrdersCard({
   conversation: ChatConversation;
   orders: readonly CustomerDocument[];
 }) {
-  const rows = openOrdersOf(orders, conversation);
+  const thread = useDealThread();
+  if (thread && !thread.ready) return null;
+  const inDeals = new Set(thread?.deals.flatMap((deal) => (deal.order ? [deal.order.id] : [])));
+  const rows = openOrdersOf(
+    orders.filter((order) => !inDeals.has(order.id)),
+    conversation,
+  );
+  if (rows.length === 0 && orders.length > 0) return null;
   return (
     <ContextSection
-      title={L.openOrders}
+      title={rows.length < orders.length ? L.otherOpenOrders : L.openOrders}
       action={
         <PermittedLink
           permission={CUSTOMER_PERMISSIONS.viewPage}
-          href={ADMIN_ROUTES.customers.detail(conversation.customerId)}
+          href={ADMIN_ROUTES.customers.tab(conversation.customerId, "orders")}
           className="text-accent-text text-xs hover:underline"
           fallback={null}
         >

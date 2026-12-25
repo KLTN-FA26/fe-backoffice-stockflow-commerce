@@ -21,6 +21,8 @@ import type { ChatConversation, ChatDeal, ChatDeals, ChatMessage } from "../../s
  * - `jump`: a `seq` to scroll to (a quote block, a request of the dossier); the timeline loads older pages until there.
  */
 export interface DealThread {
+  /** The deals are known (or cannot be read): before that, "not in a deal" would be a guess. */
+  ready: boolean;
   deals: readonly ChatDeal[];
   summary: Pick<ChatDeals, "total" | "design"> | null;
   filter: DealFilter;
@@ -72,6 +74,7 @@ export function useDealThreadState(conversation: ChatConversation, canWrite: boo
   const update = (patch: Partial<State>) =>
     setHeld((current) => ({ ...(current.id === id ? current : initial(id)), ...patch }));
   return {
+    ready: !query.isLoading,
     deals: query.data?.deals ?? [],
     summary: query.data ? { total: query.data.total, design: query.data.design } : null,
     filter: state.filter,

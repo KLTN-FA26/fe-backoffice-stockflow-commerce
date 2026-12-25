@@ -82,7 +82,7 @@ export const ROLE_DASHBOARD_LABELS = {
   title: "Việc của bạn",
   newQuoteRequests: "Yêu cầu báo giá mới",
   expiringQuotes: "Báo giá sắp hết hạn (≤ 3 ngày)",
-  unreadChats: "Tin chat chưa đọc",
+  unreadChats: "Hội thoại cần xem",
   installmentsOwing: "Đợt đến hạn chưa thu",
   installmentsOverdue: "Đợt quá hạn",
   creditHolds: "Đơn & hợp đồng chờ duyệt công nợ",

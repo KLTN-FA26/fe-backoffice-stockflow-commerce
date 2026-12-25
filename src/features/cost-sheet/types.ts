@@ -6,6 +6,7 @@ import type { costComparisonDtoSchema } from "./comparison-schemas";
 import type {
   costingFactsLineSchema,
   costingFactsSchema,
+  costingQueueSchema,
   pricingCostsSchema,
 } from "./pricing-schemas";
 import type {
@@ -37,6 +38,7 @@ export type CostComparison = z.infer<typeof costComparisonDtoSchema>;
 
 export type CostingFacts = z.infer<typeof costingFactsSchema>;
 export type CostingFactsLine = z.infer<typeof costingFactsLineSchema>;
+export type CostingQueue = z.infer<typeof costingQueueSchema>;
 export type PricingCosts = z.infer<typeof pricingCostsSchema>;
 
 /**

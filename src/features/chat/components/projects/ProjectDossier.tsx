@@ -72,11 +72,14 @@ export function ProjectDossier({
                   {L.request}
                 </PermittedLink>
               )}
-              <p>
-                {r.status in L.requestStates
-                  ? L.requestStates[r.status as keyof typeof L.requestStates]
-                  : L.unknownStatus}
-              </p>
+              {/* The outcome below says how it ended: "Đã đóng" above it would only repeat that */}
+              {!r.outcome && (
+                <p>
+                  {r.status in L.requestStates
+                    ? L.requestStates[r.status as keyof typeof L.requestStates]
+                    : L.unknownStatus}
+                </p>
+              )}
               <p>
                 {[r.deliveryAddressLabel, `${r.approvedCount}/${r.lineCount}`]
                   .filter(Boolean)

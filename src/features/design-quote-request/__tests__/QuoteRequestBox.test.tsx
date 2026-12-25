@@ -304,7 +304,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     // Việc đã làm rồi thì không còn nút nổi trên dòng — mở từ menu "⋯"
     await screen.findByText(NAME);
-    await clickRowAction(userEvent.setup(), /Yêu cầu xin giá/);
+    await clickRowAction(userEvent.setup(), /Mở YCG-1/);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/sales/pricing-requests/PR-1"));
   });
 

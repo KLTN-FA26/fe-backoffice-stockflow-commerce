@@ -1,97 +1,69 @@
 "use client";
 
-import Link from "next/link";
-
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
 import {
   PRICING_REQUEST_DETAIL_LABELS as D,
   PRICING_REQUEST_LABELS as L,
-  PRICING_REQUEST_SOURCE_LABELS,
 } from "@/constants/labels-pricing-request";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
 import { ProfileFact, ProfileFrame, rowFillSpans } from "@/components/shared/ObjectPage";
 
-import { holderOf } from "../../selectors";
+import { CostFact, FACT_SUB, LoadFact, SourceFact } from "./PricingRequestFactCells";
 import { PricingRequestStrip } from "./PricingRequestStrip";
 
 import type { ReactNode } from "react";
 import type { PricingRequest } from "../../types";
 
-// A document number that is a link: mono in the link colour (CELL.code), as the lists show it.
-const LINK = `${CELL.code} hover:underline`;
-const SUB = "text-ink-tertiary block text-xs font-normal";
-
-/** The one-column facts of the frame, in reading order; a fact with no value is left out, not shown as "—". */
+/**
+ * The one-column facts of the frame, in reading order; a fact with no value is left out, not shown as "—". The customer is
+ * in the page header, who holds the request and by when is on the progress strip, and a delivery in several batches has its
+ * dates and loads in the table below.
+ */
 function factsOf(request: PricingRequest): [string, ReactNode][] {
-  // "Hạn xử lý" only while someone still works on the request; a finished one has no deadline left.
-  const due =
-    request.status === "AWAITING_ROUTE"
-      ? request.routeDueAt
-      : request.status === "AWAITING_COST"
-        ? request.costDueAt
-        : null;
-  const holder = holderOf(request.status);
-  const facts: [string, ReactNode][] = [[D.facts.customer, request.customerName]];
+  const [batch, ...others] = request.batches;
+  const facts: [string, ReactNode][] = [];
   if (request.projectName) facts.push([D.facts.project, request.projectName]);
-  facts.push([D.facts.source, PRICING_REQUEST_SOURCE_LABELS[request.source]]);
+  facts.push([D.facts.source, <SourceFact key="source" request={request} />]);
   facts.push([
     D.facts.confirmedBy,
     <>
       {request.confirmedBy.name}
-      <span className={SUB}>{formatDateTime(request.confirmedAt)}</span>
+      <span className={FACT_SUB}>{formatDateTime(request.confirmedAt)}</span>
     </>,
   ]);
-  if (request.feasibility)
-    facts.push([
-      D.facts.feasibility,
-      <>
-        {request.feasibility.confirmedBy.name}
-        <span className={SUB}>{formatDateTime(request.feasibility.confirmedAt)}</span>
-      </>,
-    ]);
-  if (holder) facts.push([D.facts.holder, holder]);
-  if (due)
-    facts.push([
-      D.facts.dueAt,
-      <span key="due" className={request.overdue ? "text-danger" : "tabular-nums"}>
-        {formatDateTime(due)}
-        {request.overdue && <span className="block text-xs">{L.overdue}</span>}
-      </span>,
-    ]);
-  facts.push([
-    D.facts.batches,
-    <span key="batches" className="tabular-nums">
-      {request.batchCount}
-    </span>,
-  ]);
-  if (request.requestedDeliveryDate)
+  if (request.feasibility) facts.push([D.facts.feasibility, request.feasibility.confirmedBy.name]);
+  if (request.requestedDeliveryDate && (others.length === 0 || request.deliveryDates.length === 0))
     facts.push([D.facts.requestedDate, formatDate(request.requestedDeliveryDate)]);
+  if (batch && others.length === 0)
+    facts.push([D.facts.load, <LoadFact key="load" batch={batch} />]);
   if (request.costed)
     facts.push([
       D.facts.validUntil,
-      <>
-        {formatDate(request.costed.validUntil)}
-        {request.costed.reusedFromNumber && (
-          <span className={SUB}>{D.reusedFrom(request.costed.reusedFromNumber)}</span>
-        )}
-      </>,
+      <CostFact key="cost" requestId={request.id} costed={request.costed} />,
     ]);
   if (request.quote)
     facts.push([
       D.facts.quote,
-      <Link key="quote" className={LINK} href={ADMIN_ROUTES.quotes.detail(request.quote.id)}>
+      <PermittedLink
+        key="quote"
+        permission={QUOTE_PERMISSIONS.viewPage}
+        href={ADMIN_ROUTES.quotes.detail(request.quote.id)}
+        className={`${CELL.code} hover:underline`}
+        plainClassName={CELL.ref}
+      >
         {request.quote.quoteNumber}
-      </Link>,
+      </PermittedLink>,
     ]);
   return facts;
 }
 
 /**
- * Khung hồ sơ của yêu cầu (backoffice-erp-ui B11, cùng dáng khung hồ sơ đơn hàng): tiến độ ở đầu khung; khách, nguồn, Sale
- * chốt, Điều phối xác nhận, người giữ và hạn bước, số đợt, ngày mong muốn, giá vốn đến, báo giá; địa chỉ giao lấp đầy hàng
- * cuối (không lộ ô trống); ghi chú và kết cục ở cuối khung.
+ * Khung hồ sơ của yêu cầu (backoffice-erp-ui B11, cùng dáng khung hồ sơ đơn hàng): tiến độ ở đầu khung; dự án, nguồn, Sale
+ * chốt, Điều phối xác nhận, ngày giao và khối lượng khi giao một lần, giá vốn, báo giá; địa chỉ giao trọn hàng cuối; ghi chú
+ * và kết cục ở cuối khung.
  */
 export function PricingRequestFacts({ request }: { request: PricingRequest }) {
   const facts = factsOf(request);
@@ -120,7 +92,7 @@ export function PricingRequestFacts({ request }: { request: PricingRequest }) {
       {/* The address is long: always its own full row, after facts that fill theirs (no lone cell, no quarter column). */}
       <ProfileFact label={D.addressTitle} span={4}>
         {address.label}
-        <span className={SUB}>
+        <span className={FACT_SUB}>
           {address.recipientName} · {formatPhone(address.phone)}
         </span>
       </ProfileFact>

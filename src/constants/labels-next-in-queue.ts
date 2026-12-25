@@ -1,6 +1,6 @@
 /**
  * "Kế tiếp: …" — after a document waiting for a decision has been decided on its own page: the next one waiting in the
- * same queue, or that none is left. The number is said because the queue is newest change first, not most urgent first.
+ * same queue, or that none is left. The number is said because most queues are newest change first, not most urgent first.
  */
 export const NEXT_IN_QUEUE_LABELS = {
   next: (code: string) => `Kế tiếp: ${code}`,
@@ -9,4 +9,5 @@ export const NEXT_IN_QUEUE_LABELS = {
   priceReviewEmpty: "Hết báo giá chờ duyệt.",
   termsEmpty: "Hết hợp đồng chờ duyệt điều khoản.",
   signingEmpty: "Hết hợp đồng chờ công ty ký.",
+  costingEmpty: "Hết yêu cầu chờ giá vốn.",
 } as const;

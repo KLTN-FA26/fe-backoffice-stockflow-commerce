@@ -46,6 +46,7 @@ export interface QuoteRequestView {
   /** The customer's quote request the card stands for (`payload.requestId`): "Chốt yêu cầu" opens the confirm screen on it. */
   requestId: string | null;
   /** HOP-DONG-API §6.9: the pricing request confirmed from it, once there is one. */
+  pricingRequestId: string | null;
   pricingRequestNumber: string | null;
   lines: {
     designName: string | null;
@@ -78,6 +79,7 @@ export function quoteRequestView(card: ChatCard): QuoteRequestView {
     quoteId: str(p.quoteId),
     quoteNumber: str(p.quoteNumber),
     requestId: str(p.requestId),
+    pricingRequestId: str(p.pricingRequestId),
     pricingRequestNumber: str(p.pricingRequestNumber),
     lines: lines.map((line) => ({
       designName: str(line.designName),

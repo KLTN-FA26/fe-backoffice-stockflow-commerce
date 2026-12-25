@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function AdminDashboardPage() {
   // Vòng kiểm 3 (S4): trang chủ chỉ có khối đọc API thật, theo quyền. Các widget mẫu kho cũ (cảnh báo lấy / đóng gói /
   // di chuyển, chuyển kho, QC, hoạt động vận đơn giao lẻ, hiệu suất kho kiểu honeycombing) là tính năng đã bỏ ở BE — đã gỡ.
-  // Số tin chat chưa đọc từ badge dùng chung của sidebar (cùng query) — truyền xuống, feature dashboard không import chat
+  // Số hội thoại cần xem từ badge dùng chung của sidebar (cùng query) — truyền xuống, feature dashboard không import chat
   const unreadChats = useStaffChatBadge();
   // Hồ sơ công việc chọn theo quyền đặc trưng (§E1/§E2); `undefined` khi quyền chưa tải
   const { profile, matching } = useWorkProfile();

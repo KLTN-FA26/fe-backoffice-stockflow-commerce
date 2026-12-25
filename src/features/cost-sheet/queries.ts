@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 
 import {
   getSheetComparison,
@@ -15,7 +16,7 @@ import {
   listSheetsOfSku,
   type ListCostSheetParams,
 } from "./api";
-import { getCostingFacts, getPricingCosts } from "./pricing-api";
+import { getCostingFacts, getCostingQueueHead, getPricingCosts } from "./pricing-api";
 
 import type { CostSheet } from "./types";
 
@@ -39,6 +40,8 @@ export const costingKeys = {
   all: ["pricing-costing"] as const,
   facts: (id: string) => ["pricing-costing", "facts", id] as const,
   costs: (id: string) => ["pricing-costing", "costs", id] as const,
+  /** Under the pricing requests' root: whatever moves a request reads its queue again. */
+  queueHead: [...QUERY_ROOTS.pricingRequests, "costing-queue-head"] as const,
 };
 
 export const useCostSheets = createListQuery<CostSheet, ListCostSheetParams>(
@@ -97,6 +100,15 @@ export function usePricingCosts(id: string, enabled: boolean) {
     queryKey: costingKeys.costs(id),
     queryFn: ({ signal }) => getPricingCosts(id, signal),
     ...QUERY_TIMES.detail,
+    enabled,
+  });
+}
+
+export function useCostingQueueHead(enabled: boolean) {
+  return useQuery({
+    queryKey: costingKeys.queueHead,
+    queryFn: ({ signal }) => getCostingQueueHead(signal),
+    ...QUERY_TIMES.list,
     enabled,
   });
 }

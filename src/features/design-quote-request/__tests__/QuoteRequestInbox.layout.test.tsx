@@ -89,7 +89,7 @@ describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11
     expect(cell?.className).toContain("right-0");
   });
 
-  it("closedOutcome: QUOTED → 'Đã báo giá QT-…' dẫn tới báo giá; CLOSED_BY_STAFF → 'Đóng không báo giá' kèm lý do; trống (khách bỏ hết dòng) → 'Đã đóng'", async () => {
+  it("closedOutcome: QUOTED → 'Đã báo giá' kèm link QT-…; CLOSED_BY_STAFF → 'Đóng không báo giá' kèm lý do; trống (khách bỏ hết dòng) → 'Đã đóng'", async () => {
     mockApi("SALES_STAFF", {
       get: {
         [LIST]: () =>
@@ -119,12 +119,38 @@ describe("Hộp yêu cầu báo giá dự án — bố cục 1366px (BO-UX-10/11
       },
     });
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?status=ALL");
-    const link = await screen.findByRole("link", { name: /Đã báo giá QT-20261123-0001/ });
+    const link = await screen.findByRole("link", { name: "QT-20261123-0001" });
     expect(link).toHaveAttribute("href", `/admin/quotes/${QUOTE_ID}`);
+    expect(within(rowOf("Bộ ly Tết")).getByText("Đã báo giá")).toBeInTheDocument();
     const byStaff = within(rowOf("Bộ túi giấy"));
     expect(byStaff.getByText("Đóng không báo giá")).toBeInTheDocument();
     expect(byStaff.getByText("Lý do đóng: Khách đổi ý")).toBeInTheDocument();
     expect(within(rowOf("Bộ hộp")).getByText("Đã đóng")).toBeInTheDocument();
+  });
+
+  it("đã chốt nhưng chưa có báo giá: dòng nói bước của yêu cầu xin giá và mở được yêu cầu đó, không nói 'Đã đóng'", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [LIST]: () =>
+          bePage([
+            request({
+              status: "CLOSED",
+              closedOutcome: "QUOTED",
+              pricingRequest: {
+                id: "PR-1",
+                requestNumber: "YCG-20261223-0005",
+                status: "AWAITING_COST",
+              },
+            }),
+          ]),
+      },
+    });
+    renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF", "?status=ALL");
+    const link = await screen.findByRole("link", { name: "YCG-20261223-0005" });
+    expect(link).toHaveAttribute("href", "/admin/sales/pricing-requests/PR-1");
+    const row = within(rowOf("Bộ ly Tết"));
+    expect(row.getByText("Chờ giá vốn")).toBeInTheDocument();
+    expect(row.queryByText("Đã đóng")).not.toBeInTheDocument();
   });
 
   it("ô khách là bộ lọc tuỳ chọn: không dấu *, không câu luật kích hoạt portal (L-5)", async () => {

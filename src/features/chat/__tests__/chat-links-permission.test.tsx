@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mockApi, renderScreen } from "@/test/api-screen";
@@ -118,6 +118,65 @@ describe("AUTH-8 — document links only for a viewer who can open the page", ()
     );
     expect(await screen.findByText("Báo giá QT-1")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("quote request card: the pricing request it became opens its page for Sales, plain text without the page", async () => {
+    const message = chatMessageSchema.parse(quoteRequestCard([]));
+    const card = chatCardSchema.parse({
+      ...message.card,
+      payload: {
+        ...message.card?.payload,
+        pricingRequestId: "pr-7",
+        pricingRequestNumber: "YCG-0007",
+      },
+    });
+    const body = (
+      <QuoteRequestCardBody
+        message={message}
+        card={card}
+        quoteGate={{ allowed: false, hint: null }}
+      />
+    );
+    renderAs("SALES_STAFF", body);
+    expect(await screen.findByRole("link", { name: "Yêu cầu xin giá YCG-0007" })).toHaveAttribute(
+      "href",
+      "/admin/sales/pricing-requests/pr-7",
+    );
+    cleanup();
+    renderAs("WAREHOUSE_MANAGER", body);
+    expect(await screen.findByText("Yêu cầu xin giá YCG-0007")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("customer panel: the name opens the customer, 'Xem tất cả' their orders; a tax code is not repeated as the code", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [`/chat/customers/${CUSTOMER_ID}/overview`]: () => ({
+          ...overview,
+          code: "0399990001",
+          taxCode: "0399990001",
+        }),
+      },
+    });
+    renderScreen(
+      <ContextPane
+        conversation={chatConversationSchema.parse(conversation)}
+        canSend={false}
+        canAttach={false}
+        onAttach={() => undefined}
+      />,
+      "SALES_STAFF",
+    );
+    expect(await screen.findByRole("link", { name: "Khách hàng demo" })).toHaveAttribute(
+      "href",
+      `/admin/customers/${CUSTOMER_ID}`,
+    );
+    expect(screen.getByRole("link", { name: "Xem tất cả" })).toHaveAttribute(
+      "href",
+      `/admin/customers/${CUSTOMER_ID}?tab=orders`,
+    );
+    expect(screen.getByText("MST 0399990001")).toBeInTheDocument();
+    expect(screen.queryByText("Mã khách")).not.toBeInTheDocument();
   });
 
   it("customer panel: context documents link per page permission", async () => {

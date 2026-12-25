@@ -3,10 +3,10 @@
 import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS, PRICING_ROUTE_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { formatDateTime } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { useCostingFacts } from "@/features/cost-sheet";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -53,7 +53,14 @@ function FeasibilityContent({ id }: { id: string }) {
       <ObjectHeader
         name={requestLabel(request)}
         status={<PricingRequestStatusTag status={request.status} />}
-        meta={<span>{`${request.customerName} · ${formatDateTime(request.confirmedAt)}`}</span>}
+        meta={
+          <CustomerName
+            id={request.customerId}
+            name={request.customerName}
+            code={request.customerCode}
+            className="text-ink-secondary"
+          />
+        }
         actions={<PricingRequestActions request={request} actions={side} />}
       />
       <PricingRequestFacts request={request} />

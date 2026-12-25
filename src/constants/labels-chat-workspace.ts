@@ -198,6 +198,8 @@ export const CHAT_CONTEXT_PANE_LABELS = {
   contact: "Người liên hệ",
   phoneEmail: "Điện thoại · E-mail",
   openOrders: "Đơn hàng đang mở",
+  /** The open orders no deal of the conversation carries; the others are inside their deal below. */
+  otherOpenOrders: "Đơn khác đang mở",
   viewAll: "Xem tất cả",
   noOpenOrders: "Không có đơn đang mở.",
   inThisConversation: "Đang nói trong hội thoại này",

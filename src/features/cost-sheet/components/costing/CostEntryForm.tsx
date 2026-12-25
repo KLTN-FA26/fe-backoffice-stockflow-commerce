@@ -146,7 +146,7 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
         <button
           type="button"
           className={`border ${FORM_BAR_ACTION_CLASS.outline}`}
-          onClick={() => router.push(ADMIN_ROUTES.pricingRequests.list)}
+          onClick={() => router.push(ADMIN_ROUTES.pricingRequests.awaitingCost)}
         >
           {E.back}
         </button>

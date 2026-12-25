@@ -1,13 +1,14 @@
 "use client";
 
-import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CHAT_PERMISSIONS, PRICING_REQUEST_PERMISSIONS } from "@/constants";
 import { PRICING_REQUEST_DETAIL_LABELS as D } from "@/constants/labels-pricing-request";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { formatDateTime } from "@/lib/format";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { ProjectConversationAction } from "@/components/backoffice/ProjectConversationAction";
 import { Notice } from "@/components/shared/Notice";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -43,15 +44,34 @@ function DetailContent({ id }: { id: string }) {
     );
   if (!request) return <PageSkeleton variant="detail" />;
   return (
-    // Object page (backoffice-erp-ui B10, like the order page): header (number, status, customer · date, one primary
-    // action) → profile frame with the progress strip → lines table → batches → revisions.
+    // Object page (backoffice-erp-ui B10, like the order page): header (number, status, customer, one primary action) →
+    // profile frame with the progress strip → lines table → batches → revisions.
     <div className="surface-soft surface-compact space-y-5">
       <ObjectHeader
         name={requestLabel(request)}
         status={<PricingRequestStatusTag status={request.status} />}
-        meta={<span>{`${request.customerName} · ${formatDateTime(request.confirmedAt)}`}</span>}
+        meta={
+          <CustomerName
+            id={request.customerId}
+            name={request.customerName}
+            code={request.customerCode}
+            className="text-ink-secondary"
+          />
+        }
         actions={
-          <PricingRequestActions request={request} actions={pricingRequestActions(request, can)} />
+          <PricingRequestActions
+            request={request}
+            actions={pricingRequestActions(request, can)}
+            chat={
+              request.projectId && can(CHAT_PERMISSIONS.create) && can(CHAT_PERMISSIONS.read) ? (
+                <ProjectConversationAction
+                  customerId={request.customerId}
+                  projectId={request.projectId}
+                  asMenuItem
+                />
+              ) : undefined
+            }
+          />
         }
       />
       {/* The coordinator's (or the accountant's) return reason, as the revision form shows it: a notice, not a footnote. */}

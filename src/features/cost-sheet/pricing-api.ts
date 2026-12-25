@@ -6,10 +6,10 @@
 
 import { api } from "@/lib/api/client";
 
-import { costingFactsSchema, pricingCostsSchema } from "./pricing-schemas";
+import { costingFactsSchema, costingQueueSchema, pricingCostsSchema } from "./pricing-schemas";
 
 import type { EnterCostsBody } from "./costing-input";
-import type { CostingFacts, PricingCosts } from "./types";
+import type { CostingFacts, CostingQueue, PricingCosts } from "./types";
 
 const path = (id: string, suffix: string) => `/pricing-requests/${encodeURIComponent(id)}${suffix}`;
 
@@ -23,6 +23,13 @@ export async function getCostingFacts(id: string, signal?: AbortSignal): Promise
 export async function getPricingCosts(id: string, signal?: AbortSignal): Promise<PricingCosts> {
   const { data } = await api.get<unknown>(path(id, "/costs"), { signal });
   return pricingCostsSchema.parse(data);
+}
+
+/** The request waiting for a cost whose deadline comes first, and how many wait (`GET /pricing-requests`, §2.1). */
+export async function getCostingQueueHead(signal?: AbortSignal): Promise<CostingQueue> {
+  const params = { step: "COSTING", sort: "dueAt,asc", page: 0, size: 1 };
+  const { data } = await api.get<unknown>("/pricing-requests", { params, signal });
+  return costingQueueSchema.parse(data);
 }
 
 /** One unit cost per line, freight included: AWAITING_COST → COSTED. */

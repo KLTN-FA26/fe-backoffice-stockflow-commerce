@@ -3,19 +3,13 @@
 import { FilePlus2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import {
-  ADMIN_ROUTES,
-  CHAT_UNKNOWN_LABELS,
-  PRICING_REQUEST_PERMISSIONS,
-  QUOTE_PERMISSIONS,
-} from "@/constants";
+import { ADMIN_ROUTES, CHAT_UNKNOWN_LABELS, PRICING_REQUEST_PERMISSIONS } from "@/constants";
 
 import { CHAT_PROJECT_LABELS as L } from "@/constants/chat-projects";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format/date";
 import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 
-import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -25,6 +19,7 @@ import {
   quoteRequestView,
 } from "../selectors";
 import { RequestOutcome } from "./projects/RequestOutcome";
+import { QuoteRequestAnswer } from "./QuoteRequestAnswer";
 
 import type { ChatCard, ChatMessage } from "../schemas";
 
@@ -105,22 +100,7 @@ export function QuoteRequestCardBody({
       {view.returnReason && (
         <div className="text-warning-ink">{L.requestCard.returned(view.returnReason)}</div>
       )}
-      {view.quoteId && (
-        // AUTH-8: thiếu quyền mở trang báo giá thì chỉ hiện chữ
-        <PermittedLink
-          permission={QUOTE_PERMISSIONS.viewPage}
-          href={ADMIN_ROUTES.quotes.detail(view.quoteId)}
-          className="text-accent-text hover:underline"
-          plainClassName="text-ink-secondary block"
-        >
-          {L.requestCard.quote(view.quoteNumber)}
-        </PermittedLink>
-      )}
-      {view.pricingRequestNumber && !view.quoteId && (
-        <div className="text-ink-secondary">
-          {L.requestCard.pricingRequest(view.pricingRequestNumber)}
-        </div>
-      )}
+      <QuoteRequestAnswer view={view} />
       {!view.quoteId && card.state === "OPEN" && waitNote && (
         <div className="text-ink-tertiary">{waitNote}</div>
       )}

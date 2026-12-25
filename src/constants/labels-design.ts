@@ -254,7 +254,7 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   statusAll: "Tất cả",
   openChat: "Mở chat",
   createQuote: "Chốt yêu cầu",
-  openPricingRequest: "Yêu cầu xin giá",
+  openPricingRequest: (number: string) => `Mở ${number}`,
   viewDetail: "Xem chi tiết",
   close: "Đóng",
   quoteNotApproved: "Thiết kế chưa được duyệt hoặc chưa có SKU riêng — chưa lập báo giá được.",

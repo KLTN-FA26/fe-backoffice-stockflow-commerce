@@ -186,6 +186,8 @@ export const UI_LABELS = {
   shell: {
     appName: "StockFlowCommerce",
     navBack: "Quay lại",
+    /** What the number beside "Chat với khách" counts (`useStaffChatBadge`), the only number of the menu. */
+    chatsToRead: (count: number) => `${count} hội thoại cần xem`,
     globalSearch: "Tìm toàn cục",
     quickSearchHint: "Tìm nhanh",
     /** Phím tắt mở ô tìm nhanh (kiểu Vercel); Ctrl/⌘+K cũng mở. */

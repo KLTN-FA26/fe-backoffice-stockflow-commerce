@@ -10,6 +10,7 @@ import { usePermissionChecker, useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
@@ -126,7 +127,15 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       <ObjectHeader
         name={sheet.sku}
         status={<CostSheetStateTag state={sheet.state} />}
-        meta={<span>{sheet.customerName ?? DASH}</span>}
+        meta={
+          sheet.customerId ? (
+            <CustomerName
+              id={sheet.customerId}
+              name={sheet.customerName}
+              className="text-ink-secondary"
+            />
+          ) : undefined
+        }
         actions={<SheetActions sheet={sheet} actions={costSheetActions(sheet, can)} />}
       />
       {sheet.status === "SUPERSEDED" && (

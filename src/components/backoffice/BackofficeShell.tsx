@@ -160,6 +160,7 @@ import {
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
+import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
@@ -529,6 +530,8 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: CalendarClock,
         permission: PRICING_REQUEST_PERMISSIONS.viewPage,
         allPermissions: [PRICING_REQUEST_PERMISSIONS.read],
+        // Màn nhập giá vốn của một yêu cầu: địa chỉ nằm dưới "Giá vốn & khung giá" nhưng là trang của yêu cầu
+        matchPrefixes: [ADMIN_ROUTES.pricingRequests.costsRoot],
       },
       {
         id: "quotes",
@@ -1200,6 +1203,11 @@ const SUBPAGE_LABELS: Record<string, string> = {
   [PRINT_CONFIG_SEGMENT]: PRINT_CONFIG_PAGE_LABELS.pageTitle,
 };
 
+/** A page of a record whose address stands elsewhere: the prefix before the record's id → "… / <id> / <nhãn>". */
+const PAGE_OF_RECORD_LABELS: Readonly<Record<string, string>> = {
+  [ADMIN_ROUTES.pricingRequests.costsRoot]: COSTING_LABELS.entry.title,
+};
+
 const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
   [ADMIN_ROUTES.pricingRequests.create()]: PRICING_REQUEST_FORM_LABELS.createTitle,
@@ -1343,6 +1351,16 @@ export function buildBreadcrumbItems(
     href: isListPage || !linkable ? undefined : navItem.href,
   });
 
+  const elsewhere = navItem.matchPrefixes?.find((prefix) => pathname.startsWith(`${prefix}/`));
+  if (elsewhere && Object.hasOwn(PAGE_OF_RECORD_LABELS, elsewhere)) {
+    const id = pathname.slice(elsewhere.length + 1);
+    items.push({
+      label: labelFor(id) ?? readableSegment(id),
+      href: linkable ? `${navItem.href}/${id}` : undefined,
+    });
+    items.push({ label: PAGE_OF_RECORD_LABELS[elsewhere] ?? "" });
+    return items;
+  }
   if (!isListPage && navItem.breadcrumbTail) {
     const rest = pathname
       .slice(navItem.href.length + 1)

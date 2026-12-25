@@ -1,3 +1,5 @@
+import { UI_LABELS } from "@/constants";
+
 import type { ReactNode } from "react";
 
 /** Một dòng menu sidebar (cao 36px, tên dài thì hai dòng, chữ 14px, icon 14px) — dùng chung cho menu và panel riêng của nhóm. */
@@ -30,12 +32,17 @@ export const ITEM_IDLE = "text-ink-primary hover:bg-bg-muted";
 export const ITEM_ACTIVE =
   "bg-bg-muted text-ink-primary hover:bg-bg-muted data-active:bg-bg-muted data-active:text-ink-primary font-medium";
 
-/** Số mục cần chú ý cạnh item / nhóm menu (vd tin chat chưa đọc). */
+/** Số hội thoại cần xem cạnh mục chat của menu (và nhóm chứa nó): số để nhìn, câu đủ nghĩa cho con trỏ và máy đọc màn hình. */
 export function WarnBadge({ count }: { count: number }) {
   if (count <= 0) return null;
+  const meaning = UI_LABELS.shell.chatsToRead(count);
   return (
-    <span className="bg-positive-ink text-ink-inverse flex size-[18px] shrink-0 items-center justify-center rounded-full text-[0.5625rem] leading-none font-bold">
-      {count}
+    <span
+      title={meaning}
+      className="bg-positive-ink text-ink-inverse flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[0.5625rem] leading-none font-bold"
+    >
+      <span aria-hidden>{count}</span>
+      <span className="sr-only">{meaning}</span>
     </span>
   );
 }

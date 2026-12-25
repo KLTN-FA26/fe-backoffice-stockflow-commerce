@@ -351,6 +351,16 @@ function Badge() {
   return <output aria-label="Huy hiệu chat">{count}</output>;
 }
 
+describe("staff badge (S22)", () => {
+  it("counts the conversations to open: mine with something unread, and those nobody took", async () => {
+    mockApi("SALES_STAFF", {
+      get: { "/chat/unread-count": () => ({ conversations: 2, messages: 12, queued: 3 }) },
+    });
+    renderScreen(<Badge />, "SALES_STAFF");
+    await waitFor(() => expect(screen.getByLabelText("Huy hiệu chat")).toHaveTextContent(/^5$/));
+  });
+});
+
 describe("staff queue over the socket (A.3)", () => {
   function renderInbox(unread = 2) {
     const row = { ...myConversation, unread };

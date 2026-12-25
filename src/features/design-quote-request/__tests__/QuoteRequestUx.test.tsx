@@ -108,7 +108,8 @@ describe("Hộp yêu cầu báo giá — bố cục 1440px", () => {
     );
     expect(await screen.findByRole("heading", { name: "Bộ ly Tết" })).toBeInTheDocument();
     expect(screen.queryByText(/0q000000/)).toBeNull();
-    expect(screen.getAllByText("22/11/2026").length).toBeGreaterThan(0);
+    // Once, in the header: the frame does not say when the customer sent it again
+    expect(screen.getByText(/^22\/11\/2026 \d{2}:\d{2}$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chốt yêu cầu" })).toBeEnabled();
     expect(await screen.findByText("Chưa có ảnh xem trước")).toBeInTheDocument();
   });

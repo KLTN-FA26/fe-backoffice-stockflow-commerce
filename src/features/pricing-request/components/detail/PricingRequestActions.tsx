@@ -32,9 +32,12 @@ const LEAD_ACTIONS = ["DRAW_QUOTE", "CONFIRM_FEASIBILITY", "ENTER_COSTS", "quote
 export function PricingRequestActions({
   request,
   actions,
+  chat,
 }: {
   request: PricingRequest;
   actions: readonly PricingRequestAction[];
+  /** "Mở chat" of the request's project, first in the menu: absent when this reader may not open it. */
+  chat?: ReactNode;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -109,12 +112,14 @@ export function PricingRequestActions({
   const lead = entries.find(([key]) => leads.has(key));
   const primary = lead?.[1];
   const rest = entries.filter((entry) => entry !== lead).map(([, node]) => node);
+  const hasMenu = rest.length > 0 || !!chat;
   const ending = shown === "cancel" ? cancel : returnRouting;
 
   return (
     <>
-      {(primary || rest.length > 0) && (
-        <ObjectActions split primary={primary} hasMenu={rest.length > 0} menuLabel={L.actions.more}>
+      {(primary || hasMenu) && (
+        <ObjectActions split primary={primary} hasMenu={hasMenu} menuLabel={L.actions.more}>
+          {chat}
           {rest}
         </ObjectActions>
       )}

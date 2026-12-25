@@ -15,7 +15,7 @@ import type { HomeView, HomeViewState } from "../../use-home-view";
 interface HomeWorkProps {
   /** Trang chủ đang hiện (`useHomeView`), quyền đã tải. */
   view: HomeViewState & { home: HomeView };
-  /** Số tin chat chưa đọc (badge dùng chung của sidebar) cho bố cục cũ của "Tất cả chức năng". */
+  /** Số hội thoại cần xem (badge dùng chung của sidebar) cho bố cục cũ của "Tất cả chức năng". */
   unreadChats?: number | undefined;
   /** Bố cục cũ hiện cả dải KPI vận hành (người không có "Tổng quan sàn kho" trên trang chủ). */
   withOperationalKpis: boolean;

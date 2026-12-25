@@ -15,6 +15,7 @@ import {
   forwardableInRound,
   roundStateOf,
   salesProgress,
+  salesProgressText,
 } from "../sales-selectors";
 import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN } from "./fixtures";
 
@@ -120,6 +121,13 @@ describe("selector bước Sale", () => {
     ]);
   });
 
+  it("salesProgressText: một câu, chỉ nói kết quả đã có bản nào", () => {
+    const r = asRound(round());
+    expect(salesProgressText(r)).toBe("2 chờ xem · 1 đã chuyển · 1 khách đã rút");
+    expect(salesProgressText({ designs: r.designs.slice(0, 2) })).toBe("2 chờ xem");
+    expect(salesProgressText({ designs: [] })).toBe("");
+  });
+
   it("colourText: '2/3'; thiếu giới hạn thì chỉ số đếm; không có cách in thì '—'", () => {
     expect(colourText({ ...PRINT, confirmed: null } as never)).toBe("2/3");
     expect(colourText({ ...PRINT, maxColours: null } as never)).toBe("2");
@@ -209,6 +217,25 @@ describe("Chi tiết lượt của Sale", () => {
     const withdrawn = rowWith(designs, "Khách đã rút");
     expect(within(withdrawn).queryByRole("button")).not.toBeInTheDocument();
     expect(screen.getByText("IMAGE-RIGHTS/1")).toBeInTheDocument();
+  });
+
+  it("đầu trang nói khách, lúc gửi và đã chờ bao lâu; tiến độ là một câu ở đầu bảng", async () => {
+    openDetail();
+    expect(
+      within(await panel()).getByText("2 chờ xem · 1 đã chuyển · 1 khách đã rút"),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Cà phê An" })).toHaveAttribute(
+      "href",
+      `/admin/customers/${CUSTOMER_ID}`,
+    );
+    expect(screen.getByText(/^Khách gửi 14\/12\/2026 09:00 · chờ \d+ (ngày|giờ)$/)).toBeVisible();
+  });
+
+  it("lượt đã đóng: không còn nói đã chờ bao lâu; lượt cũ không ghi cam kết thì không có dòng đó", async () => {
+    openDetail({}, round({ closedAt: "2026-12-15T02:00:00Z", imageRightsTerms: null }));
+    await panel();
+    expect(screen.getByText("Khách gửi 14/12/2026 09:00")).toBeVisible();
+    expect(screen.queryByText(/Cam kết quyền hình ảnh/)).not.toBeInTheDocument();
   });
 
   it("Chuyển tất cả gửi {designs:[{id,version}]} chỉ của bản còn chờ Sale", async () => {

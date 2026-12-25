@@ -19,6 +19,9 @@ const workspacePage = (prefix: string, path?: string) =>
 
 const id = (value: string) => encodeURIComponent(value);
 
+/** The cost entry of a pricing request: a page of that request, though its address stands under the cost sheets. */
+const PRICING_COSTS_ROOT = `${ADMIN_BASE}/cost-sheets/pricing-requests`;
+
 /** Where the confirm screen starts from (HOP-DONG-API 18/12 §2.4): exactly one key, or none to pick a customer. */
 export interface PricingRequestCreateSource {
   quoteRequestId?: string;
@@ -28,6 +31,8 @@ export interface PricingRequestCreateSource {
   amendsOrderId?: string;
   /** With `customerId`: the SKUs the reorder starts from (repeated `skus`, HOP-DONG-API §2.4). */
   skus?: readonly string[];
+  /** Cartons already typed for each of `skus`, in the same order: the form's own starting figures, not the BE's. */
+  cartons?: readonly number[];
 }
 
 /**
@@ -94,6 +99,8 @@ export const ADMIN_ROUTES = {
     legalProfile: (id: string, returnTo?: string) =>
       `${ADMIN_BASE}/customers/${id}?legalProfile=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#legal-profile`,
     list: `${ADMIN_BASE}/customers`,
+    /** The customer's page opened on one of its tabs (keys of `CustomerDetailTabs`). */
+    tab: (id: string, tab: string) => `${ADMIN_BASE}/customers/${id}?tab=${tab}`,
     /**
      * Mở thẳng hộp cấp / sửa hạn mức công nợ (AUTH-6). `creditReturnTo` (đường dẫn admin, ví dụ hàng đợi duyệt công
      * nợ) cho link quay lại; tên riêng để không bật câu "đến từ hợp đồng" của thẻ pháp lý.
@@ -202,6 +209,8 @@ export const ADMIN_ROUTES = {
    */
   pricingRequests: {
     list: `${ADMIN_BASE}/sales/pricing-requests`,
+    /** The list on what waits for a cost, the Accountant's queue (`?step=`, as the home page's row opens it). */
+    awaitingCost: `${ADMIN_BASE}/sales/pricing-requests?step=COSTING`,
     detail: (pricingRequestId: string) =>
       `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}`,
     create: (source: PricingRequestCreateSource = {}) => {
@@ -215,8 +224,8 @@ export const ADMIN_ROUTES = {
     },
     revise: (pricingRequestId: string) =>
       `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}/revision`,
-    costs: (pricingRequestId: string) =>
-      `${ADMIN_BASE}/cost-sheets/pricing-requests/${id(pricingRequestId)}`,
+    costsRoot: PRICING_COSTS_ROOT,
+    costs: (pricingRequestId: string) => `${PRICING_COSTS_ROOT}/${id(pricingRequestId)}`,
   },
   /** Điều phối xác nhận đáp ứng (route resource BE `/production/pricing-routes`, tên giữ): hàng chờ + màn xác nhận. */
   pricingRoutes: {

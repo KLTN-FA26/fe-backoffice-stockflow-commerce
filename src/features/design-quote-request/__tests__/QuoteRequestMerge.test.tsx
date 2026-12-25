@@ -2,8 +2,10 @@
  * Flow audit 2026-12-03 §4: a quote request that asks to be merged into a quote — its merge state on the inbox / detail,
  * and no separate quote while the merge is pending (BE 409 `DESIGN_QUOTE_REQUEST_CLOSED`, reason MERGE_PENDING).
  */
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { mockApi, renderScreen } from "@/test/api-screen";
 
 import { RequestStatus } from "../components/RequestStatus";
 import { quoteBlocker, quoteRequestActions } from "../lifecycle";
@@ -33,11 +35,20 @@ const request = (merge: unknown) =>
     merge,
   });
 
+/** The number opens the quote for whoever may open quotes (`sales-quotes:VIEW_PAGE`). */
+const renderStatus = (merge: unknown) => {
+  mockApi("SALES_STAFF", {});
+  renderScreen(<RequestStatus row={request(merge)} />, "SALES_STAFF");
+};
+
+afterEach(() => vi.restoreAllMocks());
+
 describe("Trạng thái gộp của yêu cầu báo giá", () => {
-  it("chờ gộp: dòng 'Chờ gộp vào QT-…' dẫn tới báo giá; không lập báo giá riêng được", () => {
-    const row = request({ quoteId: QUOTE_ID, quoteNumber: "QT-0001", state: "PENDING" });
-    render(<RequestStatus row={row} />);
-    expect(screen.getByRole("link", { name: "Chờ gộp vào QT-0001" })).toHaveAttribute(
+  it("chờ gộp: dòng 'Chờ gộp vào QT-…' dẫn tới báo giá; không lập báo giá riêng được", async () => {
+    const merge = { quoteId: QUOTE_ID, quoteNumber: "QT-0001", state: "PENDING" };
+    const row = request(merge);
+    renderStatus(merge);
+    expect(await screen.findByRole("link", { name: "Chờ gộp vào QT-0001" })).toHaveAttribute(
       "href",
       expect.stringContaining(QUOTE_ID),
     );
@@ -63,42 +74,41 @@ describe("Trạng thái gộp của yêu cầu báo giá", () => {
     expect(closeOf(null)?.enabled).toBe(true);
   });
 
-  it("đã gộp vào báo giá bổ sung của đơn: link tới báo giá nhận phần thêm", () => {
-    const row = request({
+  it("đã gộp vào báo giá bổ sung của đơn: link tới báo giá nhận phần thêm", async () => {
+    const merge = {
       quoteId: QUOTE_ID,
       quoteNumber: "QT-0001",
       state: "ABSORBED",
       mergedIntoQuoteId: SUPPLEMENT_ID,
       mergedIntoQuoteNumber: "QT-0001-BS1",
-    });
-    render(<RequestStatus row={row} />);
-    expect(screen.getByRole("link", { name: "Đã gộp vào QT-0001-BS1" })).toHaveAttribute(
+    };
+    renderStatus(merge);
+    expect(await screen.findByRole("link", { name: "Đã gộp vào QT-0001-BS1" })).toHaveAttribute(
       "href",
       expect.stringContaining(SUPPLEMENT_ID),
     );
-    expect(quoteBlocker(row)).toBeNull();
+    expect(quoteBlocker(request(merge))).toBeNull();
   });
 
-  it("bị từ chối: kèm lý do Sale ghi", () => {
-    render(
-      <RequestStatus
-        row={request({
-          quoteId: QUOTE_ID,
-          quoteNumber: "QT-0001",
-          state: "DECLINED",
-          declineReason: "Khách đặt đơn riêng",
-        })}
-      />,
-    );
-    expect(screen.getByText("Bị từ chối gộp vào QT-0001")).toBeInTheDocument();
+  it("bị từ chối: kèm lý do Sale ghi", async () => {
+    renderStatus({
+      quoteId: QUOTE_ID,
+      quoteNumber: "QT-0001",
+      state: "DECLINED",
+      declineReason: "Khách đặt đơn riêng",
+    });
+    expect(
+      await screen.findByRole("link", { name: "Bị từ chối gộp vào QT-0001" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Lý do: Khách đặt đơn riêng")).toBeInTheDocument();
   });
 
-  it("yêu cầu thường hoặc trạng thái gộp lạ → không có dòng gộp", () => {
+  it("yêu cầu thường hoặc trạng thái gộp lạ → không có dòng gộp", async () => {
     const plain = request(null);
     const odd = request({ quoteId: QUOTE_ID, state: "SOMETHING_NEW" });
     expect([plain.merge, odd.merge]).toEqual([null, null]);
-    render(<RequestStatus row={plain} />);
+    renderStatus(null);
+    expect(await screen.findByText("Đang mở")).toBeInTheDocument();
     expect(screen.queryByText(/gộp/)).toBeNull();
   });
 });

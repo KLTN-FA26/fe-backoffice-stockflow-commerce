@@ -67,7 +67,6 @@ export const DESIGN_SALES_REVIEW_LABELS = {
   notFoundTitle: "Không tìm thấy lượt",
   notFoundDescription: "Lượt không tồn tại hoặc không thuộc khách bạn phụ trách.",
   backToList: "Về hàng đợi Sale",
-  designsDescription: "Soát từng bản rồi chuyển duyệt.",
   forward: "Chuyển duyệt",
   forwardAll: "Chuyển tất cả",
   viewDesign: "Xem chi tiết",
@@ -91,10 +90,14 @@ export const DESIGN_SALES_REVIEW_LABELS = {
   colState: "Trạng thái trong lượt",
   noPrint: "Chưa chọn cách in",
   imageRights: "Cam kết quyền hình ảnh",
-  waitingSales: "Chờ Sale",
-  forwardedCount: "Đã chuyển",
-  returnedCount: "Đã trả lại",
-  withdrawnCount: "Khách đã rút",
+  sentAt: "Khách gửi",
+  /** How far the round is, one part per outcome that has any ("2 chờ xem · 1 đã chuyển"). */
+  progress: {
+    waiting: (n: number) => `${n} chờ xem`,
+    forwarded: (n: number) => `${n} đã chuyển`,
+    returned: (n: number) => `${n} đã trả lại`,
+    withdrawn: (n: number) => `${n} khách đã rút`,
+  },
 } as const;
 
 /**
