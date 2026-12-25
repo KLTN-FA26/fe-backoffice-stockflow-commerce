@@ -7,6 +7,7 @@ import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
+import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format/date";
 import { shortInstallmentName } from "@/lib/format/installment-name";
 
@@ -127,6 +128,7 @@ export function CustomerInstallments({
   canReport: boolean;
 }) {
   const router = useRouter();
+  const canOpen = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.viewPage);
   const query = useOpenInstallmentsOf(customerId);
   const rows = query.data?.items ?? [];
   const total = query.data?.totalElements;
@@ -152,7 +154,9 @@ export function CustomerInstallments({
         data={rows}
         rowKey={(row) => row.id}
         label={L.installmentsTitle}
-        onRowClick={(row) => router.push(PAYMENT_ROUTES.installments.detail(row.id))}
+        onRowClick={
+          canOpen ? (row) => router.push(PAYMENT_ROUTES.installments.detail(row.id)) : undefined
+        }
         pageSize={FINANCE_LIMITS.customerInstallments}
       />
     </QueryPanel>

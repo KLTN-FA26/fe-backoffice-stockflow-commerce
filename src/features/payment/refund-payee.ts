@@ -26,6 +26,7 @@ const legalProfileSchema = z.object({
 });
 
 export interface RefundPayee {
+  customerId: string | null;
   customerName: string | null;
   taxCode: string | null;
   /** null: no legal profile, or no account on it (or no right to read it). */
@@ -52,6 +53,7 @@ export async function getRefundPayee(
     }
   }
   return {
+    customerId: order.customerId ?? null,
     customerName: profile?.companyName ?? order.customerName ?? null,
     taxCode: profile?.taxCode ?? order.customerCode ?? null,
     bankAccount: profile?.bankAccount ?? null,

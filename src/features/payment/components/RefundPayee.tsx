@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useRefundPayee } from "../refund-payee";
 
+import type { OrderRefund } from "../types";
+
 const L = PAYMENT_LABELS.recordRefundDialog;
 
 /** The account is on the legal profile, and the customer comes from the order: both rights, or the line is not drawn. */
@@ -19,9 +21,42 @@ export function useCanReadPayeeAccount(): boolean {
   return useCan(CUSTOMER_LEGAL_PROFILE_PERMISSIONS.read) && canReadOrder;
 }
 
-function usePayee(orderId: string) {
+function usePayee(orderId: string, enabled = true) {
   const canReadOrder = useCan(ORDER_PERMISSIONS.read);
-  return useRefundPayee(orderId, canReadOrder, useCan(CUSTOMER_LEGAL_PROFILE_PERMISSIONS.read));
+  return useRefundPayee(
+    orderId,
+    canReadOrder && enabled,
+    useCan(CUSTOMER_LEGAL_PROFILE_PERMISSIONS.read),
+  );
+}
+
+/**
+ * Whose money a refund is. The BE names the customer only on what was already recorded as refunded, so before the first
+ * transfer the name comes from the order. `loading` / `failed` are about that second read; neither set and no `customer`
+ * means this account may not read the order.
+ */
+export function useRefundCustomer(refund: Pick<OrderRefund, "orderId" | "records">) {
+  const recorded = refund.records?.[0];
+  const canReadOrder = useCan(ORDER_PERMISSIONS.read);
+  const payee = usePayee(refund.orderId, !recorded);
+  if (recorded)
+    return {
+      customer: {
+        id: recorded.customerId,
+        name: recorded.customerName,
+        code: recorded.customerCode,
+      },
+    };
+  return {
+    customer: payee.data && {
+      id: payee.data.customerId,
+      name: payee.data.customerName,
+      code: payee.data.taxCode,
+    },
+    loading: canReadOrder && payee.isPending,
+    failed: payee.isError,
+    retry: () => void payee.refetch(),
+  };
 }
 
 /**

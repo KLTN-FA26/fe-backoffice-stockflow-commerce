@@ -201,7 +201,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     expect(api.get.mock.calls.some(([url]) => url === "/installments")).toBe(false);
   });
 
-  it("sends the filters from the URL; 'Công nợ phải thu' is owing=true (BE-5)", async () => {
+  it("sends the filters from the URL; 'Đã đến mốc, còn nợ' is owing=true (BE-5)", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([overdue]) });
     renderPaymentScreen(
       <InstallmentList />,
@@ -219,17 +219,17 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
       dueBefore: "2026-12-01",
       page: "0",
     });
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).toBeChecked();
   });
 
   it("BE-5: clearing the preset removes owing from the request", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([overdue]) });
     renderPaymentScreen(<InstallmentList />, "?owing=true");
-    await userEvent.click(await screen.findByRole("switch", { name: "Công nợ phải thu" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Đã đến mốc, còn nợ" }));
     await waitFor(() => {
       expect(paramsOf(tableCalls(api).at(-1))?.has("owing")).toBe(false);
     });
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).not.toBeChecked();
   });
 
   it("BE-16: the customer search box sends search= (debounced) and resets to page 1; /customers is never asked", async () => {
@@ -237,7 +237,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     renderPaymentScreen(<InstallmentList />);
     const calls = () => tableCalls(api);
     await userEvent.type(
-      await screen.findByRole("textbox", { name: /Tìm theo tên khách/ }),
+      await screen.findByRole("textbox", { name: /Tìm theo khách, MST/ }),
       "an phat",
     );
     await waitFor(() =>
@@ -269,11 +269,11 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
   it("TU-3: one plain search box only (no second order combobox); the typed text goes to the one existing search=", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due]) });
     renderPaymentScreen(<InstallmentList />);
-    expect(await screen.findByRole("textbox", { name: /Tìm theo tên khách/ })).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: /Tìm theo khách, MST/ })).toBeInTheDocument();
     // The old second field "Tìm đơn (số đơn, tên liên hệ, SĐT)" is gone; nothing opens a list or asks /orders.
     expect(screen.queryByRole("combobox", { name: /Tìm đơn/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox", { name: /Tìm theo tên khách/ }), "tra sua");
+    await userEvent.type(screen.getByRole("textbox", { name: /Tìm theo khách, MST/ }), "tra sua");
     await waitFor(() => {
       const calls = tableCalls(api);
       expect((calls.at(-1)?.[1] as { params: URLSearchParams }).params.get("search")).toBe(
@@ -463,7 +463,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
 });
 
 describe("InstallmentList — opens on every installment (WF02, was the receivables queue in bo-22)", () => {
-  it("opens on all installments (no owing); 'Công nợ phải thu' is a quick filter that sets owing=true and turns off again", async () => {
+  it("opens on all installments (no owing); 'Đã đến mốc, còn nợ' is a quick filter that sets owing=true and turns off again", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("HD-20261108-000013-1");
@@ -473,13 +473,13 @@ describe("InstallmentList — opens on every installment (WF02, was the receivab
     const dueHeader = screen.getByRole("columnheader", { name: /Hạn trả/ });
     expect(dueHeader.querySelector(".lucide-chevron-up")).toBeNull();
     expect(dueHeader.querySelector(".lucide-chevron-down")).toBeNull();
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).not.toBeChecked();
-    await userEvent.click(screen.getByRole("switch", { name: "Công nợ phải thu" }));
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" }));
     await waitFor(() => expect(paramsOf(tableCalls(api).at(-1))?.get("owing")).toBe("true"));
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).toBeChecked();
-    await userEvent.click(screen.getByRole("switch", { name: "Công nợ phải thu" }));
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).toBeChecked();
+    await userEvent.click(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" }));
     await waitFor(() =>
-      expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).not.toBeChecked(),
+      expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).not.toBeChecked(),
     );
   });
 

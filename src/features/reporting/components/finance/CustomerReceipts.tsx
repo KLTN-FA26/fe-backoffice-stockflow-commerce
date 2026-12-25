@@ -1,14 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
+import {
+  BANK_TRANSACTION_PERMISSIONS,
+  BANK_TRANSACTION_ROUTES,
+} from "@/constants/bank-transaction";
 import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
+import { useCan } from "@/lib/auth/components/Can";
 import { formatDate } from "@/lib/format/date";
 
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
@@ -18,7 +21,7 @@ import { PANEL_LINK_CLASS, QueryPanel } from "@/components/shared/QueryPanel";
 
 import { useCustomerReceipts } from "../../finance-queries";
 
-import { FullMoney, MONO } from "./finance-shared";
+import { FullMoney } from "./finance-shared";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CustomerReceipt } from "../../types";
@@ -34,13 +37,16 @@ function SepayCell({ receipt }: { receipt: CustomerReceipt }) {
     return <span className="text-ink-tertiary">{OFFSET_RECEIPT_LABELS.noBankTransaction}</span>;
   if (!bank) return <span className="text-ink-tertiary">{L.manualReceipt}</span>;
   return (
-    <Link
+    <PermittedLink
+      permission={BANK_TRANSACTION_PERMISSIONS.viewPage}
       href={BANK_TRANSACTION_ROUTES.detail(bank.id)}
       onClick={(event) => event.stopPropagation()}
-      className={`${MONO} text-accent-text hover:underline`}
+      className={`${CELL.code} hover:underline`}
+      plainClassName={CELL.ref}
     >
-      {[bank.providerTransactionId, bank.bankReference].filter(Boolean).join(" · ") || bank.id}
-    </Link>
+      {[bank.providerTransactionId, bank.bankReference].filter(Boolean).join(" · ") ||
+        L.openTransaction}
+    </PermittedLink>
   );
 }
 
@@ -85,6 +91,7 @@ const COLUMNS: ColumnDef<CustomerReceipt>[] = [
  */
 export function CustomerReceipts({ customerId }: { customerId: string }) {
   const router = useRouter();
+  const canOpen = useCan(PAYMENT_RECEIPT_PERMISSIONS.viewPage);
   const query = useCustomerReceipts(customerId, FINANCE_LIMITS.customerReceipts, true);
   const rows = query.data?.items ?? [];
   const total = query.data?.totalElements;
@@ -114,7 +121,9 @@ export function CustomerReceipts({ customerId }: { customerId: string }) {
         data={rows}
         rowKey={(row) => row.receiptId}
         label={L.receiptsTitle}
-        onRowClick={(row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId))}
+        onRowClick={
+          canOpen ? (row) => router.push(PAYMENT_ROUTES.receipts.detail(row.receiptId)) : undefined
+        }
         pageSize={FINANCE_LIMITS.customerReceipts}
       />
     </QueryPanel>

@@ -54,13 +54,11 @@ function dayLabel(iso: string): string {
 }
 
 /**
- * Toolbar của danh sách đợt thanh toán (BO-UX-38, data-table-mode-a): search chính là ô tìm khách — `search=` của chính
- * `GET /installments` (BE-16: tên hoặc mã số thuế; không gọi danh bạ khách vì kế toán không có quyền, WF-02 mục 35);
+ * Toolbar của danh sách đợt thanh toán (BO-UX-38, data-table-mode-a): MỘT ô tìm (R2/TU-3) — `search=` của chính
+ * `GET /installments` (BE-16, bo-27: tên hoặc mã số thuế khách, số hợp đồng, số đơn; không gọi danh bạ khách);
  * "Bộ lọc" (trạng thái, mốc — BE nhận MỘT giá trị —, đã đến mốc, quá hạn, hạn trả trước ngày); "Công nợ phải thu"
  * (`owing=true`, BE-5) là công tắc; Ẩn hiện cột; mọi bộ lọc đang bật có chip trong thanh Cấu hình.
- * Chỉ MỘT ô tìm (R2/TU-3, WF4 UX audit) — không còn ô chọn đơn thứ hai. Tìm theo số đơn / số hợp đồng cần BE#469 (U81):
- * khi BE xong, đổi `L.customerSearch` thành "số đơn, số hợp đồng, tên khách hoặc MST". Bộ lọc `orderId` trên URL (link cũ)
- * vẫn áp, hiện chip kèm nút "Lọc theo khách của đơn".
+ * Bộ lọc `orderId` trên URL (link cũ) vẫn áp, hiện chip kèm nút "Lọc theo khách của đơn".
  */
 export function InstallmentFilters({
   s,

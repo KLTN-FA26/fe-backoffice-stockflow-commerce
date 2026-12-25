@@ -52,7 +52,8 @@ const COPY: LoadErrorCopy = {
 
 /**
  * Dải tổng (bo-23): tổng trên MỌI khách khớp bộ lọc — BE `totals`, không cộng trang đang xem. Một dải mỗi tiền tệ, bốn số
- * (chủ dự án duyệt 23/12/2026): còn phải thu, quá hạn, chưa đến hạn, trên 90 ngày; phần còn lại đọc ở cột của bảng.
+ * (chủ dự án duyệt 23/12/2026): công nợ phải thu, quá hạn, trong hạn, trên 90 ngày; phần còn lại đọc ở cột của bảng. Late
+ * signing installments are named under the overdue figure: the accountant's home page counts them in, this page does not.
  */
 function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[] }) {
   if (totals.length === 0) return null;
@@ -68,7 +69,12 @@ function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[]
               value={money(t.owed)}
               mono
             />
-            <StatCell label={L.overdue} value={money(t.overdue)} mono />
+            <StatCell
+              label={L.overdue}
+              value={money(t.overdue)}
+              note={t.signingOverdue > 0 ? L.signingLeftOut(money(t.signingOverdue)) : undefined}
+              mono
+            />
             <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
             <StatCell label={L.over90} value={money(t.aging.over90)} mono />
           </StatStrip>
@@ -173,8 +179,8 @@ function ReceivablesContent() {
 
 /**
  * Công nợ phải thu theo khách (BO-UX-37, BE `GET /reports/receivables`, quyền `reporting-receivables`): mỗi khách một
- * dòng — còn nợ, quá hạn, đợt thu khi ký quá hạn, tuổi nợ 0–30 / 31–60 / > 60 ngày, hạn mức và % đã dùng (hạn cũ
- * nhất, số đợt bật qua Ẩn hiện cột); quá hạn nhiều nhất trước (BE sắp theo quá hạn + đợt ký quá hạn); dải tổng trên mọi
+ * dòng — công nợ, quá hạn (kèm đợt thu khi ký quá hạn), tuổi nợ năm nhóm (hạn mức và % đã dùng, hạn cũ nhất, số đợt bật
+ * qua Ẩn hiện cột); quá hạn nhiều nhất trước (BE sắp theo quá hạn + đợt ký quá hạn); dải tổng trên mọi
  * khách đang lọc. Bấm khách → các đợt còn nợ của khách. Máy chủ chưa có endpoint → chuyển sang danh sách đợt
  * `owing=true` như trước.
  */

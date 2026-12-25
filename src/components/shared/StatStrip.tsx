@@ -59,6 +59,8 @@ interface StatCellProps {
   delta?: StatChange;
   /** Số tiền → font mono; số đếm dùng font display. */
   mono?: boolean;
+  /** What the figure leaves out or holds ("Chưa gồm đợt ký 13.365.000 ₫"), on a line of its own under it. */
+  note?: string | undefined;
   /** Chú thích khi rê chuột (vd lý do không tải được). */
   title?: string;
 }
@@ -72,6 +74,7 @@ export function StatCell({
   href,
   delta,
   mono = false,
+  note,
   title,
 }: StatCellProps) {
   const body = (
@@ -106,6 +109,7 @@ export function StatCell({
           />
         )}
       </div>
+      {note && <p className="text-ink-secondary mt-1.5 text-xs">{note}</p>}
     </>
   );
   const cell = "border-(--table-line) block min-w-0 border-r border-b px-3.5 py-3";

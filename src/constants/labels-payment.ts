@@ -68,10 +68,13 @@ export const PAYMENT_LABELS = {
   installments: {
     navLabel: "Đợt thanh toán",
     pageTitle: "Đợt thanh toán",
-    receivablesPreset: "Công nợ phải thu",
-    receivablesHint:
-      "Mọi đợt đã đến mốc mà chưa trả đủ: sau giao, trước giao, quá hạn, phí huỷ, phí giao thất bại",
-    customerSearch: "Tìm theo tên khách hoặc mã số thuế",
+    /**
+     * BE `owing=true` (DUE or PARTIALLY_PAID): installments of any milestone, those due on signing or before a delivery
+     * too, so it is not the "Công nợ phải thu" of the receivables page.
+     */
+    receivablesPreset: "Đã đến mốc, còn nợ",
+    /** BE `search`: tên / MST khách, số hợp đồng, số đơn (audit bo-27), như ô tìm của Phiếu thu. */
+    customerSearch: "Tìm theo khách, MST, số hợp đồng hoặc số đơn",
     customerSearchTooMany: "Có quá nhiều khách khớp — gõ cụ thể hơn",
     reachedOnly: "Chỉ đợt đã đến mốc",
     overdueOnly: "Chỉ đợt quá hạn",
@@ -321,7 +324,7 @@ export const PAYMENT_LABELS = {
     orderFeeOwed: "Phí khách còn nợ",
     orderFeeOwedHint:
       "Khách còn nợ phí trên đơn này (khoản phí chưa trả, xem ở Đợt thanh toán của đơn).",
-    settlements: "Các lần tính",
+    settlements: "Cách tính số phải hoàn",
     records: "Các lần ghi nhận đã hoàn",
     noRecords: "Chưa ghi nhận lần hoàn nào.",
     recordAction: "Ghi đã hoàn",
@@ -334,9 +337,11 @@ export const PAYMENT_LABELS = {
     surplus: "Thu vượt",
     fee: "Phí giữ lại",
     feePercent: "Tỷ lệ phí",
-    feeReason: "Lý do phí",
-    feeCovered: "Phí đã được tiền thu bù",
-    feeOwed: "Phí còn thiếu (khách trả)",
+    // The same words as the outcome of an approved cancellation (`labels-order-cancellation-request.ts`): one calculation
+    feeReason: "Lý do giữ phí",
+    feeDetail: "Chi tiết thoả thuận",
+    feeCovered: "Phí đã trừ vào tiền đã thu",
+    feeOwed: "Phí còn phải thu",
     // F-9: lô bên vận chuyển hoàn về / thất lạc mà lần tính SHIPMENT_RETURNED đóng
     shipment: "Lô giao",
     openShipment: "Mở lô giao",
@@ -368,6 +373,7 @@ export const PAYMENT_LABELS = {
     bankAccount: "Tài khoản nhận",
     noBankAccount: "Chưa có tài khoản ngân hàng trong thông tin pháp lý của khách.",
     payeeFailed: "Không tải được tài khoản của khách.",
+    customerFailed: "Không tải được khách của đơn.",
   },
   voidRefundDialog: {
     title: "Huỷ ghi nhận hoàn tiền?",
@@ -391,7 +397,7 @@ export const PAYMENT_LIST_LABELS = {
   dueBefore: "Hạn trả trước",
   dueDate: "Hạn trả",
   noOption: "Không có mục phù hợp.",
-  owing: "Công nợ phải thu",
+  owing: "Đã đến mốc, còn nợ",
   order: "Đơn hàng",
   pickedOrder: "Đơn đã chọn",
   searchMain: "Tìm kiếm chính",
@@ -435,15 +441,21 @@ export const RECEIVABLES_LABELS = {
   customer: "Khách hàng",
   reconciliation: "Đối chiếu công nợ",
   taxCode: "MST",
-  owed: "Còn phải thu",
-  /** BE `totalOwed` = còn phải thu + mọi đợt ký chưa trả (accounting plan 2.1, K3): tổng khách đang nợ. */
-  totalOwed: "Tổng nợ",
-  overdue: "Quá hạn",
-  /** BE `signingOverdue`: đợt thu khi ký đã quá hạn — không nằm trong "Còn phải thu" / "Quá hạn" (docs 15 §4.3). */
+  /** A customer's receivable; "Còn phải thu" is what one installment still owes. */
+  owed: "Công nợ phải thu",
+  /** BE `totalOwed` = công nợ phải thu + mọi đợt ký chưa trả (accounting plan 2.1, K3): tổng khách đang nợ. */
+  totalOwed: "Công nợ và đợt ký",
+  /** The same figure and name as on Tổng quan tài chính; the home page of the accountant counts signing installments in. */
+  overdue: "Công nợ quá hạn",
+  /** BE `signingOverdue`: đợt thu khi ký đã quá hạn, không nằm trong hai số công nợ (docs 15 §4.3). */
   signingOverdue: "Đợt ký quá hạn",
+  /** The second line of a cell: an amount its figure leaves out, so a row of zeros still says why it is here. */
+  onSigning: (amount: string) => `Đợt ký: ${amount}`,
+  undelivered: (amount: string) => `Hàng chưa giao: ${amount}`,
+  signingLeftOut: (amount: string) => `Chưa gồm đợt ký ${amount}`,
   oldestDue: "Hạn cũ nhất",
   /** Năm nhóm tuổi nợ, tách riêng như BE trả (không gộp 61–90 với > 90). */
-  notYetDue: "Chưa đến hạn",
+  notYetDue: "Trong hạn",
   d1to30: "1–30 ngày",
   d31to60: "31–60 ngày",
   d61to90: "61–90 ngày",
@@ -452,11 +464,12 @@ export const RECEIVABLES_LABELS = {
   viewInstallments: "Xem các đợt",
   viewOwing: "Xem các đợt còn nợ",
   actions: "Thao tác",
-  rowActions: (customer: string) => `Thao tác — ${customer}`,
+  rowActions: (customer: string) => `Thao tác với ${customer}`,
   creditLimit: "Hạn mức",
   noCreditLimit: "Chưa cấp",
   creditUsed: (percent: number) => `Đã dùng ${percent}%`,
-  creditUsedTitle: "Dư nợ tính hạn mức (còn phải thu + phần sau giao của hàng chưa giao) / hạn mức",
+  creditUsedTitle:
+    "Dư nợ tính hạn mức (công nợ phải thu + phần sau giao của hàng chưa giao) / hạn mức",
   /** "210 tr / 1,5 tỷ ₫": dư nợ tính hạn mức (BE `creditUsed`) trên hạn mức (accounting plan 2.2). */
   creditUse: (used: string, limit: string) => `${used} / ${limit}`,
   /** Chú thích 1–3 chữ ở header mỗi cột tiền (K3; luật chủ sở hữu: chữ phụ ngắn). */
@@ -465,9 +478,9 @@ export const RECEIVABLES_LABELS = {
   creditLimitHint: "Dư nợ / hạn mức",
   /** Chú thích ở header (bo-23): hai cột quá hạn đọc khác nhau. */
   overdueHint:
-    "Đợt sau giao đã quá hạn trả mà khách chưa trả đủ. Nằm trong “Còn phải thu” và chia theo tuổi nợ 1–30 / 31–60 / 61–90 / > 90 ngày.",
+    "Đợt sau giao đã quá hạn trả mà khách chưa trả đủ. Nằm trong “Công nợ phải thu” và chia theo tuổi nợ 1–30 / 31–60 / 61–90 / > 90 ngày.",
   signingOverdueHint:
-    "Đợt phải trả khi ký hợp đồng đã quá hạn mà chưa trả đủ. Không nằm trong “Còn phải thu” hay “Quá hạn”, nhưng vẫn chặn hợp đồng mới của khách khi kiểm tra tín dụng.",
+    "Đợt phải trả khi ký hợp đồng đã quá hạn mà chưa trả đủ. Không nằm trong “Công nợ phải thu” hay “Công nợ quá hạn”, nhưng vẫn chặn hợp đồng mới của khách khi kiểm tra tín dụng.",
   hintLabel: (column: string) => `Giải thích cột ${column}`,
   totalsTitle: (customers: number) => `Tổng ${customers} khách`,
   totalsLabel: "Tổng các cột trên mọi khách đang lọc",
@@ -480,5 +493,5 @@ export const RECEIVABLES_LABELS = {
   notFoundDescription: "Trang công nợ không tồn tại hoặc đường dẫn không hợp lệ.",
   /** BE chưa có `/reports/receivables` (404): xem công nợ theo đợt như trước. */
   fallbackNotice:
-    "Chưa có bảng công nợ theo khách trên máy chủ này — đang hiện các đợt còn phải thu (lọc Công nợ phải thu).",
+    "Chưa có bảng công nợ theo khách trên máy chủ này. Đang hiện các đợt đã đến mốc, còn nợ.",
 } as const;

@@ -8,9 +8,11 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 import { SHIPMENT_PERMISSIONS } from "@/constants/permissions";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
+import { Fact, FactGrid } from "@/components/shared/DetailPanel";
 
-import { InfoRow, MoneyFact } from "./primitives";
+import { MoneyFact } from "./primitives";
 
+import type { ReactNode } from "react";
 import type { OrderRefund } from "../types";
 
 const L = PAYMENT_LABELS.refunds;
@@ -26,107 +28,103 @@ function companyBears(s: Settlement): boolean {
   return s.feeBearer === "COMPANY" || (s.feeBorneByCompany ?? 0) > 0;
 }
 
+function FeeItemLink({ id }: { id: string }) {
+  return (
+    <Link href={PAYMENT_ROUTES.installments.detail(id)} className={`${LINK} ml-3`}>
+      {L.feeItem}
+    </Link>
+  );
+}
+
+/** What a figure means when its name does not say it, on a line of its own under the figure. */
+function Hint({ children }: { children: ReactNode }) {
+  return <p className="text-ink-tertiary text-xs font-normal">{children}</p>;
+}
+
+/**
+ * One settlement, read as its sum: collected, less what was closed or taken off, leaves the surplus; less the fee kept, it is
+ * what goes back. A figure of 0 that says nothing is left out; one that needs a sentence takes a row of its own at the end.
+ */
+function Settlement({ s, currency }: { s: Settlement; currency: string }) {
+  const canOpenShipment = useCan(SHIPMENT_PERMISSIONS.read);
+  const money = (amount: number) => <MoneyFact amount={amount} currency={currency} />;
+  const percent = s.feePercent != null && (
+    <span className="text-ink-tertiary font-normal"> ({s.feePercent}%)</span>
+  );
+  const carried = s.carriedToFee ?? 0;
+  const borne = s.feeBorneByCompany ?? 0;
+  return (
+    <section
+      aria-label={SETTLEMENT_KIND_LABELS[s.kind]}
+      className="space-y-3 border-t border-(--table-line) pt-4 first:border-t-0 first:pt-0"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2 text-[0.8125rem]">
+        <h3 className="text-ink-primary font-semibold">{SETTLEMENT_KIND_LABELS[s.kind]}</h3>
+        <span className="text-ink-tertiary">
+          {L.settledAt}: {formatDateTime(s.settledAt)}
+        </span>
+      </div>
+      <FactGrid>
+        {s.shipmentId && canOpenShipment && (
+          <Fact label={L.shipment}>
+            <Link href={ADMIN_ROUTES.shipments.detail(s.shipmentId)} className={LINK}>
+              {L.openShipment}
+            </Link>
+          </Fact>
+        )}
+        <Fact label={L.collected}>{money(s.collected)}</Fact>
+        {s.closed > 0 && <Fact label={L.closed}>{money(s.closed)}</Fact>}
+        {s.reduced > 0 && <Fact label={L.reduced}>{money(s.reduced)}</Fact>}
+        <Fact label={L.surplus}>{money(s.surplus)}</Fact>
+        <Fact label={L.fee}>
+          {money(s.fee)}
+          {!companyBears(s) && percent}
+        </Fact>
+        {(s.fee > 0 || s.feeCovered > 0) && <Fact label={L.feeCovered}>{money(s.feeCovered)}</Fact>}
+        <Fact label={L.refundable}>{money(s.refundable)}</Fact>
+        {s.feeOwed > 0 && (
+          <Fact label={L.feeOwed}>
+            {money(s.feeOwed)}
+            {s.feeItemId && <FeeItemLink id={s.feeItemId} />}
+          </Fact>
+        )}
+        {s.feeReason && <Fact label={L.feeReason}>{s.feeReason}</Fact>}
+        {s.feeDetail && (
+          <Fact label={L.feeDetail} wide>
+            {s.feeDetail}
+          </Fact>
+        )}
+        {/* D46/D50, E-BO9: công ty chịu phí — khách bị tính 0, phần công ty chịu là chi phí công ty Kế toán xử lý.
+            Phần đó bằng 0 (giữ % mà chưa thu gì, FB-4) thì không có ô. */}
+        {borne > 0 && (
+          <Fact label={FEE_BEARER_LABELS.borneByCompany} wide>
+            {money(borne)}
+            {percent}
+            <Hint>{FEE_BEARER_LABELS.hints.COMPANY}</Hint>
+          </Fact>
+        )}
+        {/* Audit r3 LM-3: phần phí của các đợt giao đóng cả lô chuyển sang khoản phí của lần đóng (nằm trong "Đã giảm") */}
+        {carried > 0 && (
+          <Fact label={L.carriedToFee} wide>
+            {money(carried)}
+            {s.feeItemId && s.feeOwed <= 0 && <FeeItemLink id={s.feeItemId} />}
+            <Hint>{L.carriedToFeeHint}</Hint>
+          </Fact>
+        )}
+      </FactGrid>
+    </section>
+  );
+}
+
 /**
  * Các lần tính hoàn của đơn (huỷ đơn / đóng phần còn lại / trả hàng / lô bên vận chuyển hoàn về — docs 15 §4.5, §4.6; WF-05 F-9):
- * lần tính SHIPMENT_RETURNED nêu lô giao (`shipmentId`, mở được khi có quyền xem lô) và phần phí vận chuyển được miễn
- * (Q-19: theo tỷ lệ giá trị hàng của lô, toàn bộ phần còn lại khi đơn không giao được gì).
+ * lần tính SHIPMENT_RETURNED nêu lô giao (`shipmentId`, mở được khi có quyền xem lô).
  */
 export function RefundSettlements({ refund }: { refund: OrderRefund }) {
-  const canOpenShipment = useCan(SHIPMENT_PERMISSIONS.read);
   return (
     <div className="space-y-4">
       {(refund.settlements ?? []).map((s) => (
-        <div
-          key={s.settlementId}
-          className="border-border-default space-y-2 rounded-[var(--r-sm)] border p-3"
-        >
-          <div className="text-ink-primary flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] font-semibold">
-            <span>{SETTLEMENT_KIND_LABELS[s.kind]}</span>
-            <span className="text-ink-tertiary font-normal">
-              {L.settledAt}: {formatDateTime(s.settledAt)}
-            </span>
-          </div>
-          <dl className="grid grid-cols-[minmax(180px,auto)_1fr] gap-x-4 gap-y-1.5 text-[0.8125rem]">
-            {s.shipmentId && canOpenShipment && (
-              <InfoRow label={L.shipment}>
-                <Link href={ADMIN_ROUTES.shipments.detail(s.shipmentId)} className={LINK}>
-                  {L.openShipment}
-                </Link>
-              </InfoRow>
-            )}
-            <InfoRow label={L.collected}>
-              <MoneyFact amount={s.collected} currency={refund.currency} />
-            </InfoRow>
-            {s.closed > 0 && (
-              <InfoRow label={L.closed}>
-                <MoneyFact amount={s.closed} currency={refund.currency} />
-              </InfoRow>
-            )}
-            {s.reduced > 0 && (
-              <InfoRow label={L.reduced}>
-                <MoneyFact amount={s.reduced} currency={refund.currency} />
-              </InfoRow>
-            )}
-            <InfoRow label={L.surplus}>
-              <MoneyFact amount={s.surplus} currency={refund.currency} />
-            </InfoRow>
-            <InfoRow label={L.fee}>
-              <MoneyFact amount={s.fee} currency={refund.currency} />
-              {s.feePercent != null && !companyBears(s) && (
-                <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
-              )}
-            </InfoRow>
-            {/* D46/D50, E-BO9: công ty chịu phí — khách bị tính 0, phần công ty chịu là chi phí công ty Kế toán xử lý.
-                Phần đó bằng 0 (giữ % mà chưa thu gì, FB-4) thì không có dòng. */}
-            {(s.feeBorneByCompany ?? 0) > 0 && (
-              <InfoRow label={FEE_BEARER_LABELS.borneByCompany}>
-                <MoneyFact amount={s.feeBorneByCompany ?? 0} currency={refund.currency} />
-                {s.feePercent != null && (
-                  <span className="text-ink-tertiary"> ({s.feePercent}%)</span>
-                )}
-                <p className="text-ink-tertiary text-xs">{FEE_BEARER_LABELS.hints.COMPANY}</p>
-              </InfoRow>
-            )}
-            {s.feeReason && (
-              <InfoRow label={L.feeReason}>
-                {s.feeReason}
-                {s.feeDetail ? ` — ${s.feeDetail}` : ""}
-              </InfoRow>
-            )}
-            <InfoRow label={L.feeCovered}>
-              <MoneyFact amount={s.feeCovered} currency={refund.currency} />
-            </InfoRow>
-            <InfoRow label={L.refundable}>
-              <MoneyFact amount={s.refundable} currency={refund.currency} />
-            </InfoRow>
-            {s.feeOwed > 0 && (
-              <InfoRow label={L.feeOwed}>
-                <MoneyFact amount={s.feeOwed} currency={refund.currency} />
-                {s.feeItemId && (
-                  <span className="ml-3">
-                    <Link href={PAYMENT_ROUTES.installments.detail(s.feeItemId)} className={LINK}>
-                      {L.feeItem}
-                    </Link>
-                  </span>
-                )}
-              </InfoRow>
-            )}
-            {/* Audit r3 LM-3: phần phí của các đợt giao đóng cả lô chuyển sang khoản phí của lần đóng (nằm trong "Đã giảm") */}
-            {(s.carriedToFee ?? 0) > 0 && (
-              <InfoRow label={L.carriedToFee}>
-                <MoneyFact amount={s.carriedToFee ?? 0} currency={refund.currency} />
-                {s.feeItemId && s.feeOwed <= 0 && (
-                  <span className="ml-3">
-                    <Link href={PAYMENT_ROUTES.installments.detail(s.feeItemId)} className={LINK}>
-                      {L.feeItem}
-                    </Link>
-                  </span>
-                )}
-                <p className="text-ink-tertiary text-xs">{L.carriedToFeeHint}</p>
-              </InfoRow>
-            )}
-          </dl>
-        </div>
+        <Settlement key={s.settlementId} s={s} currency={refund.currency} />
       ))}
     </div>
   );

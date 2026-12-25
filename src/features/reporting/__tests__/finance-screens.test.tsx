@@ -6,6 +6,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CUSTOMER_PERMISSIONS } from "@/constants";
+import { BANK_TRANSACTION_PERMISSIONS } from "@/constants/bank-transaction";
 import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
 import { REPORTING_PERMISSIONS, SHIPMENT_PERMISSIONS } from "@/constants/permissions";
 import { todayIso } from "@/lib/date-range";
@@ -913,12 +914,21 @@ describe("Công nợ một khách", () => {
   });
 
   it("tiền đã thu kèm SePay: ID giao dịch · mã tham chiếu · ngân hàng; phiếu lập tay ghi rõ", async () => {
-    mockFinanceApi(PAGE_GRANTS, routes);
+    mockFinanceApi([...PAGE_GRANTS, BANK_TRANSACTION_PERMISSIONS.viewPage], routes);
     renderScreen(<CustomerDebtView customerId="c-1" />);
     const link = await screen.findByRole("link", { name: /92704537 · FT2633870021/ });
     expect(link.getAttribute("href")).toBe("/admin/payment/bank-transactions/b-2");
     expect(screen.getByText("MBBank")).toBeInTheDocument();
-    expect(screen.getByText("— (lập tay)")).toBeInTheDocument();
+    expect(screen.getByText("Lập tay")).toBeInTheDocument();
+  });
+
+  it("a viewer who may not open the pages behind the rows reads them as text", async () => {
+    mockFinanceApi(PAGE_GRANTS, routes);
+    renderScreen(<CustomerDebtView customerId="c-1" />);
+    expect(await screen.findByText(/92704537 · FT2633870021/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /92704537/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "TM-0042" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Đợt 2 · sau giao" })).not.toBeInTheDocument();
   });
 
   it("mỗi khối theo quyền của nó: thiếu quyền phiếu thu → không gọi /payment-receipts", async () => {
