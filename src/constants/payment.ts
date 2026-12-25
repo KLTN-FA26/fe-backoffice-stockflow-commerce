@@ -114,6 +114,8 @@ export const PAYMENT_ROUTES = {
   addressSurcharges: `${PAYMENT_BASE}/address-surcharges`,
   refunds: {
     list: `${PAYMENT_BASE}/refunds`,
+    byCustomer: (customerId: string) =>
+      `${PAYMENT_BASE}/refunds?customerId=${encodeURIComponent(customerId)}`,
     ofOrder: (orderId: string) => `${PAYMENT_BASE}/refunds/${encodeURIComponent(orderId)}`,
   },
 } as const;

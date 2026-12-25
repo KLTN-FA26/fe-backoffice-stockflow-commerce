@@ -69,14 +69,14 @@ export function LedgerTable({
   filters: LedgerFilterState;
 }) {
   const router = useRouter();
-  const canIgnore = useCan(BANK_TRANSACTION_PERMISSIONS.update);
+  const canDecide = useCan(BANK_TRANSACTION_PERMISSIONS.update);
   const canOpenDebt = useCan(RECEIVABLES_REPORT_PERMISSIONS.viewPage);
   const [ignoring, setIgnoring] = useState<BankLedgerRow | null>(null);
   const { filter } = filters;
   const visible = useMemo(() => filterRows(rows, filter), [rows, filter]);
   const columns = useMemo(
     () =>
-      withHeaderFilters(buildLedgerColumns({ canIgnore, canOpenDebt, onIgnore: setIgnoring }), {
+      withHeaderFilters(buildLedgerColumns({ canDecide, canOpenDebt, onIgnore: setIgnoring }), {
         match: (
           <HeaderOptionFilter
             label={L.matchFilterLabel}
@@ -88,7 +88,7 @@ export function LedgerTable({
           />
         ),
       }),
-    [canIgnore, canOpenDebt, filter.match, filters],
+    [canDecide, canOpenDebt, filter.match, filters],
   );
   return (
     <section aria-label={L.title} className="space-y-3">
@@ -125,6 +125,7 @@ export function LedgerTable({
         columns={columns}
         rowKey={(row) => row.id}
         dense
+        label={L.title}
         onRowClick={(row) => router.push(BANK_TRANSACTION_ROUTES.detail(row.id))}
         emptyState={<EmptyBody filtered={hasRowFilter(filter)} onClear={filters.reset} />}
       />

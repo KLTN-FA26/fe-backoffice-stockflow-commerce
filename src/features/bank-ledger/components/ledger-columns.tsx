@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Ban, Eye, Landmark } from "lucide-react";
+import { Ban, Eye, Landmark, Link2 } from "lucide-react";
 
-import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
+import { BANK_TRANSACTION_LABELS, BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
@@ -32,17 +32,23 @@ const LINK = "text-accent-text font-medium hover:underline";
 /** Chứng từ dưới tên khách: dòng phụ 12px để cả mã nằm trên một dòng. */
 const DOC_LINK = `${LINK} text-xs`;
 
-/** "Khách · chứng từ": khách, phiếu thu (sang phiếu), phiếu hoàn (sang Hoàn tiền), số đơn. */
+/**
+ * "Khách · chứng từ": khách (ghi "gợi ý" khi giao dịch còn chờ: BE mới đoán theo nội dung), phiếu thu (sang phiếu), phiếu hoàn
+ * (sang Hoàn tiền của khách đó), số đơn (chữ thường: dòng không có mã đơn để mở).
+ */
 function PartyCell({ row }: { row: BankLedgerRow }) {
   const lines: React.ReactNode[] = [];
   if (row.customerName)
     lines.push(
-      <CustomerName
-        key="customer"
-        id={row.customerId}
-        name={row.customerName}
-        className="font-medium"
-      />,
+      <span key="customer">
+        <CustomerName id={row.customerId} name={row.customerName} className="font-medium" />
+        {row.match === "UNMATCHED" && (
+          <span className="text-ink-tertiary text-xs">
+            {" "}
+            · {BANK_TRANSACTION_LABELS.customerHint}
+          </span>
+        )}
+      </span>,
     );
   if (row.receiptReference && row.receiptId)
     lines.push(
@@ -62,7 +68,11 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
       <PermittedLink
         key="refund"
         permission={PAYMENT_REFUND_PERMISSIONS.viewPage}
-        href={PAYMENT_ROUTES.refunds.list}
+        href={
+          row.customerId
+            ? PAYMENT_ROUTES.refunds.byCustomer(row.customerId)
+            : PAYMENT_ROUTES.refunds.list
+        }
         className={DOC_LINK}
         plainClassName="text-xs"
         onClick={(event) => event.stopPropagation()}
@@ -86,10 +96,11 @@ function PartyCell({ row }: { row: BankLedgerRow }) {
 
 /**
  * Cột của bảng từng giao dịch (mới nhất trước, đúng thứ tự BE). Vào / Ra là số đầy đủ canh phải; mỗi dòng mở được chi tiết
- * giao dịch ngân hàng (dữ liệu SePay + JSON gốc). Dòng tiền ra chưa khớp có thêm "Bỏ qua" trong menu "⋯".
+ * giao dịch ngân hàng (dữ liệu SePay + JSON gốc). Dòng còn chờ có việc của nó trong menu "⋯": tiền vào "Gán vào đợt" (ở trang
+ * giao dịch, nơi thấy đủ nội dung và các đợt khớp), tiền ra "Bỏ qua".
  */
 export function buildLedgerColumns(options: {
-  canIgnore: boolean;
+  canDecide: boolean;
   canOpenDebt: boolean;
   onIgnore: (row: BankLedgerRow) => void;
 }): ColumnDef<BankLedgerRow>[] {
@@ -118,7 +129,7 @@ export function buildLedgerColumns(options: {
       key: "match",
       header: C.match,
       cell: (row) => {
-        const pill = matchPill(row.match);
+        const pill = matchPill(row.match, row.direction);
         return <ToneDot tone={pill.tone} label={pill.label} />;
       },
     },
@@ -180,16 +191,23 @@ export function buildLedgerColumns(options: {
         ),
     },
     rowActionsColumn<BankLedgerRow>((row) => {
+      const waiting = options.canDecide && row.match === "UNMATCHED";
       const actions: RowAction[] = [
         { label: L.viewDetail, icon: Eye, href: BANK_TRANSACTION_ROUTES.detail(row.id) },
       ];
+      if (waiting && row.direction === "IN")
+        actions.push({
+          label: BANK_TRANSACTION_LABELS.assignAction,
+          icon: Link2,
+          href: BANK_TRANSACTION_ROUTES.detail(row.id),
+        });
       if (options.canOpenDebt && row.customerId)
         actions.push({
           label: PAYMENT_LABELS.order.customerDebt,
           icon: Landmark,
           href: PAYMENT_ROUTES.receivablesOf(row.customerId),
         });
-      if (options.canIgnore && row.direction === "OUT" && row.match === "UNMATCHED")
+      if (waiting && row.direction === "OUT")
         actions.push({
           label: L.ignore,
           icon: Ban,

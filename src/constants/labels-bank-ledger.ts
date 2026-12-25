@@ -1,5 +1,7 @@
 /** Nhãn màn Sổ dòng tiền (duyệt 05/12/2026): tài khoản, bốn ô tiền, bảng từng giao dịch, bốn ô đối chiếu, nhập số dư đầu kỳ. */
 
+import { BANK_TRANSACTION_LABELS } from "./bank-transaction";
+
 import type { BankLedgerDirection, BankLedgerMatch } from "./bank-ledger";
 
 /** Nhãn chiều giao dịch. */
@@ -8,12 +10,17 @@ const DIRECTION_LABELS: Record<BankLedgerDirection, string> = {
   OUT: "Tiền ra",
 };
 
-/** Nhãn pill "Khớp" — một giá trị cho mỗi dòng. */
+const OUT = BANK_TRANSACTION_LABELS.direction.outStatus;
+
+/**
+ * Where a transaction stands, in the words of "Giao dịch ngân hàng" (`status-map` payment for money in, `outStatus` for
+ * money out): the same record is on both screens, one tab apart.
+ */
 const MATCH_LABELS: Record<BankLedgerMatch, string> = {
-  MATCHED: "Đã khớp",
-  UNMATCHED: "Chưa khớp",
-  REFUND_MATCHED: "Khớp hoàn tiền",
-  IGNORED: "Đã bỏ qua",
+  MATCHED: "Đã lập phiếu thu",
+  UNMATCHED: "Chờ xử lý",
+  REFUND_MATCHED: OUT.APPLIED,
+  IGNORED: OUT.IGNORED,
 };
 
 export const BANK_LEDGER_LABELS = {
@@ -51,7 +58,9 @@ export const BANK_LEDGER_LABELS = {
     allDirections: "Tất cả",
     directions: DIRECTION_LABELS,
     matches: MATCH_LABELS,
-    unknownMatch: "Không rõ",
+    /** Money out waits for a refund record, not for a receipt. */
+    outUnmatched: OUT.NEEDS_REVIEW,
+    unknownMatch: OUT.UNKNOWN,
     columns: {
       time: "Thời điểm",
       providerId: "Mã SePay",
@@ -61,17 +70,17 @@ export const BANK_LEDGER_LABELS = {
       in: "Vào",
       out: "Ra",
       balance: "Số dư",
-      match: "Khớp",
+      match: "Trạng thái",
     },
-    matchFilterLabel: "khớp",
-    matchFilterSearch: "Tìm trạng thái khớp…",
+    matchFilterLabel: "trạng thái",
+    matchFilterSearch: "Tìm trạng thái…",
     matchFilterEmpty: "Không có lựa chọn nào",
     chipDirection: "Chiều",
-    chipMatch: "Khớp",
+    chipMatch: "Trạng thái",
     empty: "Không có giao dịch trong kỳ này",
     emptyFiltered: "Không có giao dịch nào khớp bộ lọc",
     clearFilters: "Bỏ bộ lọc",
-    rowActions: (amount: string) => `Thao tác — giao dịch ${amount}`,
+    rowActions: (transaction: string) => `Thao tác với giao dịch ${transaction}`,
     viewDetail: "Xem chi tiết",
     ignore: "Bỏ qua",
     refundOpen: "Mở trang Hoàn tiền",
@@ -90,7 +99,7 @@ export const BANK_LEDGER_LABELS = {
     groupLabel: "Đối chiếu",
     balanceMoves: "Cuối − đầu = vào − ra",
     sepayBalance: "Số dư cuối = SePay",
-    inByMatch: "Vào = khớp + chưa khớp + bỏ qua",
+    inByMatch: "Vào = lập phiếu + chờ xử lý + bỏ qua",
     manualReceipts: "Phiếu thu tay chưa có CK",
     ok: "Khớp",
     differs: (difference: string) => `Lệch ${difference}`,
@@ -138,11 +147,11 @@ export const BANK_LEDGER_LABELS = {
     noDifferingRows: "Không có dòng nào lệch số dư.",
     sepayBalanceColumn: "Số dư SePay",
     ledgerBalanceColumn: "Số dư của sổ",
-    inByMatchTitle: "Vào = khớp + chưa khớp + bỏ qua",
+    inByMatchTitle: "Vào = lập phiếu + chờ xử lý + bỏ qua",
     inTotal: "Tiền vào",
-    matchedPart: "Đã khớp",
-    unmatchedPart: "Chưa khớp",
-    ignoredPart: "Bỏ qua",
+    matchedPart: MATCH_LABELS.MATCHED,
+    unmatchedPart: MATCH_LABELS.UNMATCHED,
+    ignoredPart: MATCH_LABELS.IGNORED,
     sumOfParts: "Cộng ba phần",
     viewRows: (label: string) => `Xem các dòng ${label}`,
     manualTitle: "Phiếu thu tay chưa có chuyển khoản",
@@ -166,13 +175,13 @@ export const BANK_LEDGER_LABELS = {
     note: "Ghi chú",
     notePlaceholder: "Ví dụ: sao kê ngày 01/12",
     submit: "Lưu số dư",
-    existing: "Ngày này đã có số dư — lưu sẽ thay bằng số mới.",
+    existing: "Ngày này đã có số dư. Lưu sẽ thay bằng số mới.",
     dayRequired: "Chọn ngày.",
     dayFuture: "Ngày không được sau hôm nay.",
     balanceRequired: "Nhập số dư.",
     noteTooLong: (max: number) => `Tối đa ${max} ký tự.`,
     staleReloaded:
-      "Người khác vừa nhập số dư của ngày này. Đã tải lại số liệu mới — kiểm tra lại rồi bấm Lưu số dư.",
+      "Người khác vừa nhập số dư của ngày này. Đã tải lại số liệu mới, kiểm tra lại rồi bấm Lưu số dư.",
     notConfigured: "Chưa cấu hình tài khoản ngân hàng của công ty.",
     saveFailed: "Chưa lưu được số dư. Vui lòng thử lại.",
   },

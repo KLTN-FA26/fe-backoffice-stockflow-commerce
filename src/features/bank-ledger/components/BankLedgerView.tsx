@@ -78,10 +78,10 @@ function BankLedgerContent() {
             onEnterOpening={() => setEntering(true)}
             onShowRows={showRows}
           />
+          <LedgerChecks ledger={ledger} onOpen={setPanel} />
           <div ref={tableRef}>
             <LedgerTable rows={ledger.rows} filters={filters} />
           </div>
-          <LedgerChecks ledger={ledger} onOpen={setPanel} />
           <LedgerPanels
             panel={panel}
             ledger={ledger}
@@ -107,8 +107,8 @@ function BankLedgerContent() {
 
 /**
  * Sổ dòng tiền (duyệt 05/12; BE `GET /bank-ledger`): tài khoản ngân hàng nhận tiền của công ty trong một kỳ — số dư đầu kỳ
- * (Kế toán nhập theo sao kê), tiền vào, tiền ra, số dư cuối kỳ; từng giao dịch SePay gửi về với số dư sau mỗi dòng; bốn phép
- * đối chiếu. Mọi con số / dòng bấm được xuống chi tiết. Cổng trang: `payment-bank-ledger:VIEW_PAGE`; đọc cần thêm `:READ`.
+ * (Kế toán nhập theo sao kê), tiền vào, tiền ra, số dư cuối kỳ; bốn phép đối chiếu ngay dưới (sổ có khớp không là câu hỏi đầu
+ * tiên cuối ngày); từng giao dịch SePay gửi về với số dư sau mỗi dòng. Mọi con số / dòng bấm được xuống chi tiết. Cổng trang: `payment-bank-ledger:VIEW_PAGE`; đọc cần thêm `:READ`.
  */
 export function BankLedgerView() {
   return (

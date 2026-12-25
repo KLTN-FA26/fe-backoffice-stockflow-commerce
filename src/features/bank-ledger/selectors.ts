@@ -1,5 +1,5 @@
 /**
- * Sổ dòng tiền — hàm thuần: pill "Khớp", lọc dòng theo chiều / khớp, phép tính của bốn ô đối chiếu (có `ok = null` khi không
+ * Sổ dòng tiền — hàm thuần: trạng thái của dòng, lọc dòng theo chiều / khớp, phép tính của bốn ô đối chiếu (có `ok = null` khi không
  * đủ dữ kiện), so sánh số dư với SePay, đích của từng ô số. Không side effect.
  */
 
@@ -12,7 +12,7 @@ import type { BankLedger, BankLedgerChecks, BankLedgerOpening, BankLedgerRow } f
 type MatchValue = BankLedgerRow["match"];
 export type PillTone = "positive" | "warning" | "neutral";
 
-/** Pill "Khớp": đã khớp / khớp hoàn tiền xanh, chưa khớp cam (việc cần xử lý), bỏ qua / không rõ trung tính. */
+/** Đã lập phiếu thu / khớp hoàn tiền xanh, còn chờ cam (việc cần xử lý), bỏ qua / không rõ trung tính. */
 const MATCH_TONE: Record<BankLedgerMatch, PillTone> = {
   MATCHED: "positive",
   REFUND_MATCHED: "positive",
@@ -20,10 +20,14 @@ const MATCH_TONE: Record<BankLedgerMatch, PillTone> = {
   IGNORED: "neutral",
 };
 
-export function matchPill(match: MatchValue): { label: string; tone: PillTone } {
-  if (match === BANK_LEDGER_UNKNOWN)
-    return { label: BANK_LEDGER_LABELS.table.unknownMatch, tone: "neutral" };
-  return { label: BANK_LEDGER_LABELS.table.matches[match], tone: MATCH_TONE[match] };
+export function matchPill(
+  match: MatchValue,
+  direction: BankLedgerDirection,
+): { label: string; tone: PillTone } {
+  const L = BANK_LEDGER_LABELS.table;
+  if (match === BANK_LEDGER_UNKNOWN) return { label: L.unknownMatch, tone: "neutral" };
+  const label = match === "UNMATCHED" && direction === "OUT" ? L.outUnmatched : L.matches[match];
+  return { label, tone: MATCH_TONE[match] };
 }
 
 /** Giá trị chuỗi (từ ô lọc) → trạng thái khớp đã biết; không phải thì `null` (không ép kiểu). */

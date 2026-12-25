@@ -47,9 +47,9 @@ function CheckCell({
     <button
       type="button"
       onClick={onOpen}
-      className="border-border-default bg-bg-surface hover:bg-bg-subtle focus-visible:bg-bg-subtle min-w-0 rounded-[var(--card-radius)] border p-3 text-left shadow-[var(--card-shadow)] transition-colors outline-none"
+      className="border-border-default bg-bg-surface hover:bg-bg-subtle min-w-0 rounded-[var(--card-radius)] border p-3 text-left shadow-[var(--card-shadow)] transition-colors"
     >
-      <span className="text-ink-secondary block truncate text-xs font-medium">{title}</span>
+      <span className="text-ink-secondary block text-xs font-medium">{title}</span>
       <span
         className={cn(
           "mt-1.5 flex items-center gap-1.5 text-sm font-semibold tabular-nums",
