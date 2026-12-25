@@ -8,7 +8,11 @@ import {
 
 import { cn } from "cn";
 
-import { colourEstimate, colourReadingOf } from "@/features/design-review/colour-readings";
+import {
+  colourEstimate,
+  colourReadingOf,
+  printsNothing,
+} from "@/features/design-review/colour-readings";
 import { overColourLimit } from "@/features/design-review/sales-selectors";
 
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
@@ -94,7 +98,11 @@ export function DesignPrintPanel({ design }: { design: Design }) {
                 const reading = colourReadingOf(flag);
                 return (
                   <li key={`${rule}-${index}`} className="text-ink-primary">
-                    {DESIGN_REVIEW_FLAG_LABELS[rule] ?? rule}
+                    {printsNothing(flag) ? (
+                      <span className="text-danger">{P.flagAllWhite}</span>
+                    ) : (
+                      (DESIGN_REVIEW_FLAG_LABELS[rule] ?? rule)
+                    )}
                     {surface && (
                       <span className="text-ink-secondary">
                         {" · "}

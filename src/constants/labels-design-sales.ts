@@ -111,6 +111,7 @@ export const DESIGN_ISSUE_RULES = [
   "COLOR_COUNT_UNCERTAIN",
   "INK_NOT_ALLOWED",
   "WHITE_NOT_AVAILABLE",
+  "WHITE_AREAS_BARE",
   "SPECIAL_INK",
   "TONE_NOT_ALLOWED",
   "TRANSPARENCY_NOT_ALLOWED",
@@ -130,6 +131,7 @@ export const DESIGN_ISSUE_RULE_LABELS: Readonly<Record<string, string>> = {
   COLOR_COUNT_UNCERTAIN: "Số màu của ảnh cần xem lại",
   INK_NOT_ALLOWED: "Mực không in được bằng cách này",
   WHITE_NOT_AVAILABLE: "Không in được mực trắng",
+  WHITE_AREAS_BARE: "Ảnh có vùng trắng không được in, lộ màu chất liệu",
   SPECIAL_INK: "Mực đặc biệt cần kiểm",
   TONE_NOT_ALLOWED: "Ảnh chuyển sắc không in được bằng mực đặc",
   TRANSPARENCY_NOT_ALLOWED: "Cần đặt độ đục 100%",
@@ -203,6 +205,8 @@ export const DESIGN_PRINT_INFO_LABELS = {
   policy: "Khi vượt số màu",
   flags: "Cờ cần soát",
   flagsNone: "Tự đạt — không có cờ cần soát",
+  /** Cờ `WHITE_AREAS_BARE` với `allWhite`: cách in không có mực trắng mà ảnh chỉ có màu trắng. */
+  flagAllWhite: "Ảnh chỉ có màu trắng, in ra sẽ không thấy gì",
   confirmed: "Đã xác nhận khi duyệt",
   confirmedText: (method: string, layout: string, colours: number, plates: number) =>
     `${method} · ${layout} · ${colours} màu (${plates} bản)`,

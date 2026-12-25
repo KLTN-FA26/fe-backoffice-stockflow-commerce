@@ -47,6 +47,14 @@ export function colourReadingOf(flag: Readonly<Record<string, unknown>>): Colour
   };
 }
 
+/**
+ * Cờ của một ảnh chỉ có màu trắng dưới cách in không có mực trắng: in ra không có gì (BE `WHITE_AREAS_BARE`,
+ * docs 12 BR-05). Khách đã được nhắc và vẫn gửi được, nên người duyệt là người chặn cuối.
+ */
+export const printsNothing = (flag: Readonly<Record<string, unknown>>): boolean =>
+  flag.rule === "WHITE_AREAS_BARE" &&
+  z.object({ allWhite: z.literal(true) }).safeParse(flag.values).success;
+
 /** Số màu ước tính của cả thiết kế mà một cờ ghi (`estimated`); null khi không có. */
 export function flagEstimate(flag: Readonly<Record<string, unknown>>): number | null {
   const parsed = count.safeParse(flag.estimated);

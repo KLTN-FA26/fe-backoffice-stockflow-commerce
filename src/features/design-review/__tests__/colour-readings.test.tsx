@@ -104,6 +104,15 @@ const UNREAD_FLAG = {
   values: { cause: "NOT_MEASURABLE", reason: "UNREADABLE", estimated: 1, limit: 3 },
 };
 
+/** Từ 2026-12-25: cách in không có mực trắng, chất liệu không trắng, ảnh có vùng trắng (BE `WHITE_AREAS_BARE`). */
+const bareFlag = (allWhite: boolean) => ({
+  rule: "WHITE_AREAS_BARE",
+  surfaceCode: "FRONT",
+  elementId: "9e9406c2-dc64-4cfd-8ebc-f2c5583bd0c6",
+  message: "This method has no white ink",
+  values: { allWhite },
+});
+
 const design = (p: DesignPrint) => ({ print: p }) as Design;
 
 describe("DesignPrintPanel — số đo màu ảnh", () => {
@@ -137,6 +146,24 @@ describe("DesignPrintPanel — số đo màu ảnh", () => {
     expect(screen.getByText(/^Hệ thống đo ảnh: .* · 2 màu$/)).toBeInTheDocument();
     expect(screen.queryByText(/khách chọn \d/)).toBeNull();
     expect(screen.queryByText("Hệ thống đo từ ảnh")).toBeNull();
+  });
+
+  it("ảnh có vùng trắng mà cách in không có mực trắng: người duyệt thấy vùng đó lộ màu chất liệu", () => {
+    renderWithProviders(<DesignPrintPanel design={design(print([bareFlag(false)]))} />);
+    expect(
+      screen.getByText(/Ảnh có vùng trắng không được in, lộ màu chất liệu/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Mặt trước/)).toBeInTheDocument();
+    expect(screen.queryByText(/in ra sẽ không thấy gì/)).toBeNull();
+    expect(screen.queryByText(/Hệ thống đo/)).toBeNull();
+  });
+
+  it("ảnh toàn màu trắng: nói rõ in ra không thấy gì, tô đỏ", () => {
+    renderWithProviders(<DesignPrintPanel design={design(print([bareFlag(true)]))} />);
+    expect(screen.getByText("Ảnh chỉ có màu trắng, in ra sẽ không thấy gì")).toHaveClass(
+      "text-danger",
+    );
+    expect(screen.queryByText(/lộ màu chất liệu/)).toBeNull();
   });
 
   it("cờ mới: ảnh không đọc được màu → chỉ có cờ, không có số đo", () => {
