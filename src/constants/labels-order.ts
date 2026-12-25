@@ -60,7 +60,7 @@ export const ORDER_HOLD_GUIDANCE = {
   CREDIT:
     "Đơn bị giữ chờ duyệt công nợ (khách quá hạn hoặc vượt hạn mức). Không gỡ giữ tại đây, duyệt hoặc từ chối ở trang duyệt công nợ.",
   DELIVERY_FAILED:
-    "Hàng giao không thành công đã về kho; đơn tạm dừng, chưa xuất được đợt sau. Quyết định ở khối “Lô hàng hoàn về” (giao lại hoặc chấm dứt) trong hạn khách trả lời.",
+    "Hàng giao không thành công đã về kho; đơn tạm dừng, chưa xuất được đợt sau. Quyết định ở khối “Ca giao thất bại” (giao lại hoặc chấm dứt) trong hạn khách trả lời.",
   UNRESOLVABLE: "Không xác định được lý do giữ nên chưa thể gỡ giữ ở đây. Tải lại trang.",
 } as const;
 

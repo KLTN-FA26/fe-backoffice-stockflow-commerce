@@ -26,6 +26,7 @@ import { waitingSince } from "@/features/design-review/selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { RelatedConversationLink } from "@/components/backoffice/RelatedConversationLink";
 import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
@@ -83,6 +84,8 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
 
   return (
     <div className="surface-soft surface-compact">
+      {/* What the Sale saw in a design is often said to the customer next: one press from here */}
+      <RelatedConversationLink target={{ kind: "CUSTOMER", id: round.customerId }} />
       <div inert={forward.isPending || giveBack.pending}>
         <ObjectHeader
           name={round.projectName}

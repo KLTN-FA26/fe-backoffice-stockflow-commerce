@@ -44,7 +44,7 @@ export function DuplicatePanel({ matches }: { matches: readonly CustomerDuplicat
               <li key={match.customerId} className="text-[0.8125rem]">
                 <Link
                   href={ADMIN_ROUTES.customers.detail(match.customerId)}
-                  className="text-ink-primary font-medium hover:underline"
+                  className="text-accent-text font-medium hover:underline"
                 >
                   {match.fullName ?? L.open}
                 </Link>

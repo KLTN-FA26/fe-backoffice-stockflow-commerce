@@ -6,6 +6,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ADMIN_ROUTES } from "@/constants";
+
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { SalesReviewDetail, SalesReviewList } from "..";
@@ -236,6 +238,33 @@ describe("Chi tiết lượt của Sale", () => {
     await panel();
     expect(screen.getByText("Khách gửi 14/12/2026 09:00")).toBeVisible();
     expect(screen.queryByText(/Cam kết quyền hình ảnh/)).not.toBeInTheDocument();
+  });
+
+  it("reaches the customer's conversation from the round, and shows no link when there is none", async () => {
+    const chats = (rows: unknown[]) =>
+      mockApi("SALES_STAFF", {
+        get: {
+          [roundUrl]: () => round(),
+          [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+          "/chat/conversations": () => bePage(rows),
+        },
+      });
+    const asked = (api: ReturnType<typeof chats>) =>
+      api.get.mock.calls.find(([url]) => url === "/chat/conversations");
+    const withChat = chats([{ id: "cv-1" }]);
+    const view = renderScreen(<SalesReviewDetail roundId={ROUND_ID} />, "SALES_STAFF");
+    expect(await screen.findByRole("link", { name: "Mở chat" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.chat.detail("cv-1"),
+    );
+    const lookup = asked(withChat)?.[1] as { params: URLSearchParams };
+    expect(lookup.params.get("customerId")).toBe(CUSTOMER_ID);
+    view.unmount();
+    const without = chats([]);
+    renderScreen(<SalesReviewDetail roundId={ROUND_ID} />, "SALES_STAFF");
+    await panel();
+    await waitFor(() => expect(asked(without)).toBeDefined());
+    expect(screen.queryByRole("link", { name: "Mở chat" })).not.toBeInTheDocument();
   });
 
   it("Chuyển tất cả gửi {designs:[{id,version}]} chỉ của bản còn chờ Sale", async () => {

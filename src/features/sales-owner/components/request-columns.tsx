@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { Check, X } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
 import {
   OWNER_CHANGE_REQUEST_REASON_LABELS,
   OWNER_CHANGE_REQUEST_STATUS_LABELS,
@@ -11,6 +9,7 @@ import {
 
 import { formatDate } from "@/lib/format/date";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
@@ -75,13 +74,7 @@ export function requestColumns(
       header: "Khách hàng",
       className: "min-w-40 whitespace-normal",
       cell: (r) => (
-        <Link
-          href={ADMIN_ROUTES.customers.detail(r.customerId)}
-          className="text-ink-primary font-medium hover:underline"
-          onClick={(event) => event.stopPropagation()}
-        >
-          {r.customerName ?? r.customerId}
-        </Link>
+        <CustomerName id={r.customerId} name={r.customerName ?? null} className="font-medium" />
       ),
     },
     {
