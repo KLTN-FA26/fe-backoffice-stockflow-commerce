@@ -120,8 +120,9 @@ function PaymentScheduleForm({
           </span>
         </Notice>
       )}
-      {/* Each field already carries its own name ("Tên đợt 1"): the headings are for the eye */}
-      <div aria-hidden="true" className={`${ROW} text-ink-secondary -mb-2 text-xs font-medium`}>
+      {/* Each field already carries its own name ("Tên đợt 1"): the headings are for the eye. `mb-1` replaces the gap the
+          form puts under every child, so they sit just above their fields. */}
+      <div aria-hidden="true" className={`${ROW} text-ink-secondary mb-1 text-xs font-medium`}>
         <span>{T.fields.name}</span>
         <span className="text-right">{T.fields.percent}</span>
         <span>{T.fields.milestone}</span>
