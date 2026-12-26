@@ -15,6 +15,7 @@ import { blobBytes } from "@/lib/crypto/blob-bytes";
 
 import type { GlbLoader } from "./use-glb-reading";
 import { Model3dError } from "../model3d/model3d-error";
+import { boxTree } from "../model3d/test-support/box-tree";
 import {
   CHANGE_FILE,
   CHOSEN_FILE,
@@ -115,6 +116,64 @@ describe("choosing the real sample cup", () => {
     expect(sent).toBeInstanceOf(File);
     expect((sent as File).name).toBe("sample-cup-12oz.glb");
     expect((sent as File).size).toBe(sampleCupFile().size);
+  });
+});
+
+describe("choosing a box that opens", () => {
+  it("shows its three sizes and six faces, and saves a box template with one area per face", async () => {
+    const post = vi.spyOn(api, "post");
+    await renderEmpty(loaderOf(boxTree({ w: 200, d: 150, h: 80 })));
+    await upload(glbFile("hop.glb"));
+
+    expect(await screen.findByText("Nhận ra: Hộp")).toBeInTheDocument();
+    expect(
+      screen.getByText("File đạt các bước kiểm: không có lỗi hay cảnh báo."),
+    ).toBeInTheDocument();
+    const measured = within(screen.getByRole("table", { name: "Số đo đọc được từ file" }));
+    expect(measured.getByRole("row", { name: /Chiều rộng.*200,0 mm/ })).toBeInTheDocument();
+    expect(measured.getByRole("row", { name: /Chiều sâu.*150,0 mm/ })).toBeInTheDocument();
+    expect(measured.getByRole("row", { name: /Chiều cao.*80,0 mm/ })).toBeInTheDocument();
+    // the box's own card, not the bag's paper of the same code
+    expect(await measured.findByText("Bìa kraft trắng")).toBeInTheDocument();
+    const parts = within(screen.getByRole("table", { name: "Từng phần in trong file" }));
+    expect(
+      parts.getByRole("row", { name: /^Mặt nắp print:TOP Rộng 200,0 mm Sâu 150,0 mm$/ }),
+    ).toBeInTheDocument();
+    expect(
+      parts.getByRole("row", { name: /^Mặt trái print:LEFT Rộng 150,0 mm Cao 80,0 mm$/ }),
+    ).toBeInTheDocument();
+    expect(parts.getByRole("row", { name: /^Mặt đáy print:BOTTOM/ })).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: SAVE.name }));
+    expect(await screen.findByText("Đã đính kèm file 3D")).toBeInTheDocument();
+    const areas = within(screen.getByRole("table", { name: "Vùng in" }));
+    expect(areas.getByRole("row", { name: /^Mặt nắp 200,0 mm × 150,0 mm$/ })).toBeInTheDocument();
+    expect(areas.getByRole("row", { name: /^Mặt phải 150,0 mm × 80,0 mm$/ })).toBeInTheDocument();
+    const [, form] = post.mock.calls[0] ?? [];
+    if (!(form instanceof FormData)) throw new Error("expected a multipart body");
+    const part = form.get("template");
+    if (!(part instanceof Blob)) throw new Error("expected the template part");
+    const body = JSON.parse(new TextDecoder().decode(await blobBytes(part))) as {
+      printAreas: { code: string }[];
+    };
+    expect(body).toMatchObject({
+      code: "BOX-FACES",
+      model: {
+        kind: "parametric-box",
+        widthMm: 200,
+        depthMm: 150,
+        heightMm: 80,
+        material: "kraft-white",
+      },
+    });
+    expect(body.printAreas.map((area) => area.code)).toEqual([
+      "TOP",
+      "FRONT",
+      "BACK",
+      "LEFT",
+      "RIGHT",
+      "BOTTOM",
+    ]);
   });
 });
 

@@ -27,6 +27,7 @@ export const projectPrintSummarySchema = z.object({
       methodCode: omittedOrNull(z.string()),
       methodName: omittedOrNull(z.string()),
       layout: omittedOrNull(z.string()),
+      modelKind: z.string().nullish(),
       machineColourCount: omittedOrNull(z.number().int()),
       confirmedColourCount: omittedOrNull(z.number().int()),
       confirmedPlateCount: omittedOrNull(z.number().int()),
@@ -51,8 +52,14 @@ export const projectPrintSummarySchema = z.object({
 });
 export type ProjectPrintSummary = z.infer<typeof projectPrintSummarySchema>;
 
-export async function getProjectPrintSummary(projectId: string, signal?: AbortSignal): Promise<ProjectPrintSummary> {
-  const { data } = await api.get<unknown>(`/design-projects/${encodeURIComponent(projectId)}/print-summary`, { signal });
+export async function getProjectPrintSummary(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<ProjectPrintSummary> {
+  const { data } = await api.get<unknown>(
+    `/design-projects/${encodeURIComponent(projectId)}/print-summary`,
+    { signal },
+  );
   return projectPrintSummarySchema.parse(data);
 }
 

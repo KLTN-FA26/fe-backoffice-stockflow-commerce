@@ -58,7 +58,7 @@ export function UnmatchedTable({
     {
       key: "material",
       header: T.colMaterial,
-      cell: (r) => (r.material ? materialLabel(materials.data, r.material) : "—"),
+      cell: (r) => (r.material ? materialLabel(materials.data, r.shape, r.material) : "—"),
     },
     {
       key: "problem",

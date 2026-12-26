@@ -76,6 +76,7 @@ export const effectivePrintChoicesSchema = z.object({
   templates: z.array(
     z.object({
       code: z.string(),
+      shape: z.string().nullish(),
       options: z.array(
         z.object({
           methodCode: z.string(),

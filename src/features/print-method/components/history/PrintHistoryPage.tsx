@@ -12,11 +12,11 @@ import {
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
-import { materialLabels, usePrintMaterials } from "@/lib/references/print-materials";
+import { materialTitle, usePrintMaterials } from "@/lib/references/print-materials";
 import { useVariantOption } from "@/lib/references/variant-options";
 
 import { usePrintHistory } from "@/features/print-method/history";
-import { changeSetStarts } from "@/features/print-method/history-selectors";
+import { changeSetStarts, materialNamesOf } from "@/features/print-method/history-selectors";
 import { printMethodActions } from "@/features/print-method/lifecycle";
 import { usePrintMethods, usePrintProductTypes } from "@/features/print-method/queries";
 
@@ -61,13 +61,14 @@ function PrintHistoryContent() {
   const skuInRows = rows.find((row) => row.variantId === state.variant)?.variantSku;
   const variantLookup = useVariantOption(state.variant && !skuInRows ? state.variant : null);
   const variantSku = skuInRows ?? variantLookup.data?.sku;
-  // Tên chất liệu theo mã (dữ liệu, 2026-12-20) cho cột thay đổi của loại sản phẩm in.
+  // Tên chất liệu là dữ liệu (2026-12-20): cho cột thay đổi của loại sản phẩm in và ô đang lọc.
   const printMaterials = usePrintMaterials();
+  const filteredMaterial = printMaterials.data?.find((m) => m.id === state.material);
 
   const columns = withHeaderFilters(
-    historyColumns(changeSetStarts(rows), {
-      materials: materialLabels(printMaterials.data),
-    }).filter((column) => columnState.visible.some((key) => key === column.key)),
+    historyColumns(changeSetStarts(rows), (row) =>
+      materialNamesOf(row, printMaterials.data),
+    ).filter((column) => columnState.visible.some((key) => key === column.key)),
     {
       tier: (
         <HeaderOptionFilter
@@ -104,9 +105,9 @@ function PrintHistoryContent() {
           state.material
             ? {
                 id: state.material,
-                code:
-                  printMaterials.data?.find((m) => m.id === state.material)?.code ??
-                  H.variantFilterUnknown,
+                title: filteredMaterial
+                  ? materialTitle(filteredMaterial.code, filteredMaterial.shape)
+                  : H.variantFilterUnknown,
               }
             : null
         }

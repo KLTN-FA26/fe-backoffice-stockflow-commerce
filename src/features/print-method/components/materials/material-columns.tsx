@@ -10,11 +10,12 @@ import {
   PRINT_SHAPE_LABELS,
 } from "@/constants";
 
+import { materialTitle, type PrintMaterial } from "@/lib/references/print-materials";
+
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
 
-import type { PrintMaterial } from "@/lib/references/print-materials";
 import type { ColumnDef } from "@/components/shared/DataTable";
 
 const STATUS_LABELS: Readonly<Record<string, string>> = PRINT_METHOD_STATUS_LABELS;
@@ -127,7 +128,7 @@ export function materialColumns({
       header: M.colActions,
       cell: (r) => (
         <RowActionsMenu
-          label={`${M.colActions} — ${r.code}`}
+          label={`${M.colActions} — ${materialTitle(r.code, r.shape)}`}
           actions={[
             ...(onEdit ? [{ label: M.edit, icon: Pencil, onSelect: () => onEdit(r) }] : []),
             { label: M.history, icon: History, onSelect: () => onHistory(r) },

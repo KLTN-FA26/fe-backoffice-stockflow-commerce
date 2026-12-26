@@ -14,11 +14,13 @@ import { describe, expect, it } from "vitest";
 import { printedWidthMm } from "./cup-sector";
 import { printGeometry } from "./print-uv";
 import { createSurfaces } from "./surfaces";
+import { templateFromModel } from "./template-from-model";
 import { buildBagGeometry } from "./test-support/bag-panel-geometry";
+import { boxCorners, boxTree, objectOf } from "./test-support/box-tree";
 import { buildCupGeometry, uvToSurfacePoint } from "./test-support/cup-body-geometry";
 import { bagM, cup12oz, cupBody } from "./test-support/fixtures";
 
-import type { BagModel, CupModel, PrintAreaCode } from "./model-types";
+import type { BagModel, BoxModel, CupModel, PrintAreaCode } from "./model-types";
 import type { PrintSurface, SurfaceSet } from "./surface-types";
 
 /** The index of a geometry; a throw where the storefront test reads it with `!`. */
@@ -235,6 +237,43 @@ describe("printGeometry, cup", () => {
   });
 });
 
+describe("printGeometry, box", () => {
+  const boxModel: BoxModel = {
+    kind: "parametric-box",
+    widthMm: 200,
+    depthMm: 150,
+    heightMm: 80,
+    material: "kraft-white",
+  };
+  const size = { w: 200, d: 150, h: 80 };
+  const lid = surfaceFor(
+    createSurfaces(templateFromModel(boxModel, [{ printAreaCode: "TOP" }])),
+    "TOP",
+  );
+  const lidOf = (corners: ReturnType<typeof boxCorners>["TOP"]) => {
+    const mesh = objectOf(boxTree(size, { corners: { TOP: corners } }), "print:TOP");
+    if (!(mesh instanceof Mesh)) throw new Error("the lid is a mesh");
+    return printGeometry(mesh, { code: "TOP", surface: lid }, boxModel);
+  };
+  const flat = boxCorners(size).TOP;
+
+  it("places the lid by x and z alone, so one of loose card that gives a little prints the same", () => {
+    const bent = flat.map(([x, y, z], i) => [x, y + i, z] as const);
+    const [level, curled] = [lidOf(flat), lidOf(bent)];
+    for (let i = 0; i < level.getAttribute("uv").count; i++) {
+      expect(uvAt(curled, i)).toEqual(uvAt(level, i));
+    }
+  });
+
+  it("does not stretch the print of a lid that is smaller than the box", () => {
+    const small = flat.map(([x, y, z]) => [x * 0.98, y, z * 0.96] as const);
+    const [u, v] = uvAt(lidOf(small), 0);
+    // the hinge's left end: 2 mm in from the left edge of 200, 3 mm down from the top edge of 150
+    expect(u).toBeCloseTo(2 / 200, 6);
+    expect(v).toBeCloseTo(1 - 3 / 150, 6);
+  });
+});
+
 describe("printGeometry, bag", () => {
   const surfaces = createSurfaces(bagM);
   const panels = buildBagGeometry(bagModel, surfaces).panels;
@@ -248,6 +287,13 @@ describe("printGeometry, bag", () => {
       expectSameUvs(result, original);
     },
   );
+
+  it("has no lid to print on", () => {
+    const front = surfaceFor(surfaces, "FRONT");
+    expect(() =>
+      printGeometry(new Mesh(panels.FRONT), { code: "TOP", surface: front }, bagModel),
+    ).toThrow(/TOP/);
+  });
 
   it("overwrites wrong uvs and honours the world transform", () => {
     const surface = surfaceFor(surfaces, "RIGHT");

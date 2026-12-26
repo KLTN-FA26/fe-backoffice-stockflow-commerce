@@ -11,9 +11,8 @@ import { hasWebGl } from "./webgl";
 
 import type { Object3D } from "three";
 import type {
-  BagModel,
-  CupModel,
   CustomizationTemplate,
+  MeasuredModel,
   PrintAreaCode,
 } from "../../model3d/model-types";
 
@@ -29,7 +28,7 @@ export interface ModelStageProps {
   root: Object3D;
   parts: readonly { printAreaCode: PrintAreaCode }[];
   template: CustomizationTemplate;
-  model: CupModel | BagModel;
+  model: MeasuredModel;
   stamp: string;
   /** Fill the panel's height (the panel is expanded over the page) instead of the fixed stage height. */
   fill?: boolean;

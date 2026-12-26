@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { templateDifferences } from "./compare-template";
 import { bandVRangeOf } from "./cup-sector";
 
-import type { BandShape, FaceShape } from "./measure-types";
-import type { BagModel, CupModel } from "./model-types";
+import type { BandShape, FaceShape, PanelShape } from "./measure-types";
+import type { BagModel, BoxModel, CupModel, PrintAreaCode } from "./model-types";
 
 // Adapted from the "tolerance at exactly 1 mm" tests of the storefront's model3d-scene.test.ts,
 // which went through `buildGlbScene`; here the comparison is called directly with the band the
@@ -126,6 +126,86 @@ describe("templateDifferences: bag faces", () => {
   it("says a cup body is not a bag face", () => {
     expect(templateDifferences({ code: "FRONT", surface, shape: exactBand }, bag)).toEqual([
       "FRONT: file là thân ly, mẫu là mặt túi",
+    ]);
+  });
+});
+
+describe("templateDifferences: box faces", () => {
+  const box: BoxModel = {
+    kind: "parametric-box",
+    widthMm: 200,
+    depthMm: 150,
+    heightMm: 80,
+    material: "kraft-white",
+  };
+  const surface = { vRange: [0, 80] as const };
+  const compare = (code: PrintAreaCode, shape: FaceShape | PanelShape | BandShape) =>
+    templateDifferences({ code, surface, shape }, box);
+  const wall = (over: Partial<FaceShape> = {}): FaceShape => ({
+    kind: "face",
+    widthMm: 200,
+    heightMm: 80,
+    bottomYMm: 0,
+    offsetMm: 75,
+    centreMm: 0,
+    ...over,
+  });
+  const panel = (over: Partial<PanelShape> = {}): PanelShape => ({
+    kind: "panel",
+    widthMm: 200,
+    depthMm: 150,
+    yMm: 80,
+    centreXMm: 0,
+    centreZMm: 0,
+    ...over,
+  });
+
+  it("accepts the six faces of the box", () => {
+    expect(compare("FRONT", wall())).toEqual([]);
+    expect(compare("BACK", wall({ offsetMm: -75 }))).toEqual([]);
+    expect(compare("RIGHT", wall({ widthMm: 150, offsetMm: 100 }))).toEqual([]);
+    expect(compare("LEFT", wall({ widthMm: 150, offsetMm: -100 }))).toEqual([]);
+    expect(compare("TOP", panel())).toEqual([]);
+    expect(compare("BOTTOM", panel({ yMm: 0 }))).toEqual([]);
+  });
+
+  it("a lid lies loose between the walls: up to 6 mm smaller passes, 8 mm or larger than the box does not", () => {
+    expect(compare("TOP", panel({ widthMm: 194, depthMm: 144 }))).toEqual([]);
+    expect(compare("TOP", panel({ widthMm: 192 }))).toEqual([
+      "TOP rộng: file 192 mm, nắp của hộp này từ 194 đến 200 mm",
+    ]);
+    expect(compare("TOP", panel({ depthMm: 152 }))).toEqual([
+      "TOP sâu: file 152 mm, nắp của hộp này từ 144 đến 150 mm",
+    ]);
+  });
+
+  it("a smaller lid may sit off the middle, but not reach out past the walls", () => {
+    const small = { widthMm: 196, depthMm: 146 };
+    expect(compare("TOP", panel({ ...small, centreZMm: -2 }))).toEqual([]);
+    expect(compare("TOP", panel({ ...small, centreZMm: 5 }))).toEqual([
+      "TOP chìa ra ngoài thân hộp 3 mm theo trục Z",
+    ]);
+  });
+
+  it("holds the base to the box's whole footprint, on the table", () => {
+    expect(compare("BOTTOM", panel({ widthMm: 196, yMm: 4, centreXMm: 2 }))).toEqual([
+      "BOTTOM rộng: file 196 mm, mẫu 200 mm",
+      "BOTTOM vị trí mặt: file 4 mm, mẫu 0 mm",
+      "BOTTOM tâm theo trục X: file 2 mm, mẫu 0 mm",
+    ]);
+  });
+
+  it("reports a wall by the box's own figures", () => {
+    expect(compare("FRONT", wall({ heightMm: 78, bottomYMm: 2 }))).toEqual([
+      "FRONT cao: file 78 mm, mẫu 80 mm",
+      "FRONT đáy Y: file 2 mm, mẫu 0 mm",
+    ]);
+  });
+
+  it("says a cup body is not a face of a box, and a wall is not its lid", () => {
+    expect(compare("FRONT", exactBand)).toEqual(["FRONT: file là thân ly, mẫu là mặt hộp"]);
+    expect(compare("TOP", wall())).toEqual([
+      "TOP: phần in trong file không phải là mặt này của mẫu",
     ]);
   });
 });

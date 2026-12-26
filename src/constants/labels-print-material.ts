@@ -72,7 +72,7 @@ export const PRINT_MATERIAL_STORAGE_KEY = "stockflow:admin:print-materials:colum
 
 /** Lỗi BE của chất liệu in → câu tiếng Việt. */
 export const PRINT_MATERIAL_ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  PRINT_MATERIAL_CODE_TAKEN: "Mã chất liệu đã có.",
+  PRINT_MATERIAL_CODE_TAKEN: "Mã chất liệu đã có cho hình dạng này.",
   PRINT_MATERIAL_NAME_TAKEN: "Tên chất liệu đã có.",
   PRINT_MATERIAL_NOT_FOUND: "Chất liệu không còn — tải lại trang.",
   PRINT_RULE_INVALID: "Thông tin chưa hợp lệ, kiểm tra lại các ô.",

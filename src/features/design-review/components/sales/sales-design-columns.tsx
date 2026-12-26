@@ -11,8 +11,9 @@ import {
   DESIGN_ROUND_STATE_TONE_KEY,
   DESIGN_SALES_REVIEW_LABELS as S,
   OVER_LIMIT_POLICY_LABELS,
-  PRINT_LAYOUT_LABELS,
 } from "@/constants";
+
+import { printLayoutName } from "@/lib/domain/print-layout";
 
 import { colourEstimate } from "@/features/design-review/colour-readings";
 import { allowedSalesActions } from "@/features/design-review/lifecycle";
@@ -90,7 +91,7 @@ export function salesDesignColumns({
             {design.print.methodName}
             <span className="text-ink-secondary">
               {" · "}
-              {PRINT_LAYOUT_LABELS[design.print.layout] ?? design.print.layout}
+              {printLayoutName(design.print.layout, design.print.modelKind)}
             </span>
           </span>
         ) : design ? (

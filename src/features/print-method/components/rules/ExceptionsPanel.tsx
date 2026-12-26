@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
-import { PRINT_LAYOUT_LABELS, PRINT_RULES_LABELS as R } from "@/constants";
+import { PRINT_RULES_LABELS as R } from "@/constants";
+
+import { layoutName } from "@/lib/domain/print-layout";
 
 import { printMethodErrorMessage } from "@/features/print-method/errors";
 import { useDeleteVariantRule } from "@/features/print-method/rules-mutations";
@@ -28,7 +30,16 @@ const IN_TABLE = "rounded-none border-0 bg-transparent py-8 whitespace-normal";
  * Ngoại lệ theo quy cách (FE-02 §B3): một ô (cách in, kiểu vùng in) sửa riêng cho quy cách này, lý do bắt buộc. Xoá →
  * ô theo lại ma trận (hộp xác nhận). Thêm / sửa / xoá cần `product-print-methods:UPDATE`.
  */
-export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; canEdit: boolean }) {
+export function ExceptionsPanel({
+  variantId,
+  shape,
+  canEdit,
+}: {
+  variantId: string;
+  /** Hình dạng của quy cách này: hộp gọi tên kiểu vùng in theo mặt. */
+  shape: string | null;
+  canEdit: boolean;
+}) {
   const rules = useVariantRules(variantId);
   const remove = useDeleteVariantRule();
   const [editing, setEditing] = useState<{ rule: VariantRule | null } | null>(null);
@@ -43,7 +54,7 @@ export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; can
     {
       key: "layout",
       header: R.colLayout,
-      cell: (r) => PRINT_LAYOUT_LABELS[r.printLayout] ?? r.printLayout,
+      cell: (r) => layoutName(shape, r.printLayout),
     },
     { key: "allowed", header: R.colAllowed, cell: (r) => (r.allowed ? R.allowedYes : R.allowedNo) },
     { key: "override", header: R.colOverride, cell: (r) => (r.allowed ? overrideSummary(r) : "—") },
@@ -103,6 +114,7 @@ export function ExceptionsPanel({ variantId, canEdit }: { variantId: string; can
       <ExceptionDialog
         open={editing != null}
         variantId={variantId}
+        shape={shape}
         rule={editing?.rule ?? null}
         onClose={() => setEditing(null)}
       />

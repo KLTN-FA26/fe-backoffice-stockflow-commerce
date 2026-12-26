@@ -2,13 +2,16 @@
 import { MODEL3D_TEMPLATE_LABELS } from "@/constants/labels-model3d";
 import { PRINT_TEMPLATE_DEFAULTS } from "@/constants/numbers";
 
+import { boxFaceSize } from "./box-faces";
 import { cupSector, isCylindricalCup, trimBoundsOf } from "./cup-sector";
-import { BAG_CODES, round2 } from "./measure-types";
+import { BAG_CODES, BOX_CODES, round2 } from "./measure-types";
 
 import type {
   BagModel,
+  BoxModel,
   CupModel,
   CustomizationTemplate,
+  MeasuredModel,
   PrintArea,
   PrintAreaCode,
 } from "./model-types";
@@ -59,39 +62,59 @@ function cupArea(model: CupModel): PrintArea {
   };
 }
 
-function bagAreas(
-  model: BagModel,
-  printMeshes: readonly { printAreaCode: PrintAreaCode }[],
-): PrintArea[] {
-  const present = new Set(printMeshes.map((mesh) => mesh.printAreaCode));
-  const printableMm = model.heightMm - model.topFoldMm - model.bottomMarginMm;
-  return BAG_CODES.filter((code) => present.has(code)).map((code) => ({
-    code,
-    name: MODEL3D_TEMPLATE_LABELS.faces[code],
-    xMm: 0,
-    yMm: 0,
-    widthMm: code === "FRONT" || code === "BACK" ? model.widthMm : model.gussetMm,
-    heightMm: printableMm,
-    shape: { type: "rect" as const },
-    uvMapping: { meshPart: code.toLowerCase() },
-  }));
+const flatArea = (
+  code: PrintAreaCode,
+  name: string,
+  size: { widthMm: number; heightMm: number },
+): PrintArea => ({
+  code,
+  name,
+  xMm: 0,
+  yMm: 0,
+  ...size,
+  shape: { type: "rect" },
+  uvMapping: { meshPart: code.toLowerCase() },
+});
+
+function bagAreas(model: BagModel, present: ReadonlySet<PrintAreaCode>): PrintArea[] {
+  const heightMm = model.heightMm - model.topFoldMm - model.bottomMarginMm;
+  return BAG_CODES.filter((code) => present.has(code)).map((code) => {
+    const widthMm = code === "FRONT" || code === "BACK" ? model.widthMm : model.gussetMm;
+    return flatArea(code, MODEL3D_TEMPLATE_LABELS.faces[code], { widthMm, heightMm });
+  });
+}
+
+function boxAreas(model: BoxModel, present: ReadonlySet<PrintAreaCode>): PrintArea[] {
+  return BOX_CODES.filter((code) => present.has(code)).map((code) =>
+    flatArea(code, MODEL3D_TEMPLATE_LABELS.boxFaces[code], boxFaceSize(code, model)),
+  );
+}
+
+function areasOf(model: MeasuredModel, present: ReadonlySet<PrintAreaCode>): PrintArea[] {
+  switch (model.kind) {
+    case "parametric-cup":
+      return [cupArea(model)];
+    case "parametric-bag":
+      return bagAreas(model, present);
+    case "parametric-box":
+      return boxAreas(model, present);
+  }
 }
 
 /**
  * A full template (print areas, file rules) for a measured model, so the page can draw
  * the 2D mould and drive the viewer before any back-office screen exists. A cup gets its one
- * `BODY` area, derived from the measured numbers the way the engine derives it; a bag gets a rect
- * for each face the file has (`printMeshes`). The result passes `customizationTemplateSchema`.
+ * `BODY` area, derived from the measured numbers the way the engine derives it; a bag and a box get a
+ * rect for each face the file has (`printMeshes`). The result passes `customizationTemplateSchema`.
  */
 export function templateFromModel(
-  model: CupModel | BagModel,
+  model: MeasuredModel,
   printMeshes: readonly { printAreaCode: PrintAreaCode }[],
   defaults: Partial<TemplateDefaults> = {},
 ): CustomizationTemplate {
   const rules = { ...DEFAULT_TEMPLATE_DEFAULTS, ...defaults };
-  const printAreas =
-    model.kind === "parametric-cup" ? [cupArea(model)] : bagAreas(model, printMeshes);
-  if (printAreas.length === 0) throw new Error("A bag template needs at least one printed face");
+  const printAreas = areasOf(model, new Set(printMeshes.map((mesh) => mesh.printAreaCode)));
+  if (printAreas.length === 0) throw new Error("A template needs at least one printed face");
   return {
     templateId: "tpl-model-check",
     code: "MODEL-CHECK",

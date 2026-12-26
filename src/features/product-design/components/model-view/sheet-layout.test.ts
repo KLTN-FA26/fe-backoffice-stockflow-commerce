@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MODEL3D_VIEW as VIEW } from "@/constants/numbers";
 
-import { canvasPxPerMm, fitPxPerMm, orderAreas, stepZoom } from "./sheet-layout";
+import { canvasPxPerMm, fitPxPerMm, gridColumns, orderAreas, stepZoom } from "./sheet-layout";
 
 // CF-03 (owner decision 2026-12-21): one scale for every sheet, a 2×2 grid or one row in the bag's unfolded order.
 
@@ -13,6 +13,19 @@ describe("orderAreas", () => {
   it("lays the grid front and back above, the sides below; the row in the order the bag unfolds", () => {
     expect(orderAreas(bag, "grid").map((a) => a.code)).toEqual(["FRONT", "BACK", "LEFT", "RIGHT"]);
     expect(orderAreas(bag, "row").map((a) => a.code)).toEqual(["FRONT", "RIGHT", "BACK", "LEFT"]);
+  });
+
+  it("a box: opposite faces above each other in the grid; the row runs along the card, then the two sides", () => {
+    const box = ["TOP", "FRONT", "BACK", "LEFT", "RIGHT", "BOTTOM"] as const;
+    const order = (layout: "grid" | "row") =>
+      orderAreas(
+        box.map((code) => ({ code })),
+        layout,
+      ).map((a) => a.code);
+    const grid = order("grid");
+    expect(grid.slice(0, 3)).toEqual(["TOP", "FRONT", "RIGHT"]);
+    expect(grid.slice(3)).toEqual(["BOTTOM", "BACK", "LEFT"]);
+    expect(order("row")).toEqual(["BACK", "TOP", "FRONT", "BOTTOM", "LEFT", "RIGHT"]);
   });
 
   it("leaves a cup's single body as it is", () => {
@@ -38,6 +51,18 @@ describe("fitPxPerMm", () => {
     const scale = fitPxPerMm(box, grid, "grid");
     expect(scale).toBeCloseTo((500 - gap - 2 * (frame + caption)) / 500, 9);
     expect(scale).toBeLessThan(fitPxPerMm(box, grid, "grid", "width"));
+  });
+
+  it("six faces stand three across: each column as wide as the widest, two rows as tall as their tallest", () => {
+    expect([1, 2, 4, 6].map(gridColumns)).toEqual([2, 2, 2, 3]);
+    const lid = { width: 200, height: 150 };
+    const wall = { width: 200, height: 80 };
+    const end = { width: 150, height: 80 };
+    const six = [lid, wall, end, lid, wall, end];
+    const across = fitPxPerMm({ width: 1000, height: 5000 }, six, "grid");
+    expect(3 * (200 * across + frame) + 2 * gap).toBeCloseTo(1000, 9);
+    const down = fitPxPerMm({ width: 5000, height: 600 }, six, "grid");
+    expect(2 * (150 * down + frame + caption) + gap).toBeCloseTo(600, 9);
   });
 
   it("a row fits every face, gap and frame across; at the box's height it is taller and scrolls sideways", () => {

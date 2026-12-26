@@ -8,6 +8,7 @@ import {
   PRINT_METHOD_STATUS_LABELS,
   PRINT_METHOD_STATUSES,
   PRINT_SHAPE_LABELS,
+  PRINT_SHAPES,
 } from "@/constants";
 
 import {
@@ -25,7 +26,7 @@ type Option = { value: string; label: string };
 const options = (values: readonly string[], labels: Readonly<Record<string, string>>): Option[] =>
   values.map((value) => ({ value, label: labels[value] ?? value }));
 const STATUS_OPTIONS = options(PRINT_METHOD_STATUSES, PRINT_METHOD_STATUS_LABELS);
-const SHAPE_OPTIONS = options(["CUP", "BAG"], PRINT_SHAPE_LABELS);
+const SHAPE_OPTIONS = options(PRINT_SHAPES, PRINT_SHAPE_LABELS);
 const TONE_OPTIONS = options(PRINT_MATERIAL_TONES, PRINT_MATERIAL_TONE_LABELS);
 const TEXT = { searchPlaceholder: P.filterSearch, emptyLabel: P.filterEmpty };
 

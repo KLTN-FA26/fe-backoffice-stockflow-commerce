@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BufferGeometry } from "three";
 
+import { boxTree, objectOf } from "../model3d/test-support/box-tree";
 import { cup12oz } from "../model3d/test-support/fixtures";
 import { ModelViewSlot } from "./ModelViewSlot";
 import { cupTree } from "./print-config-test-utils";
@@ -19,6 +20,7 @@ import { defaultsFor } from "./print-defaults";
 
 import type { Object3D } from "three";
 import type { ModelIssue } from "../model3d/issues";
+import type { PrintAreaCode } from "../model3d/model-types";
 import type { MeasuredFile } from "./use-glb-reading";
 
 const webgl = vi.hoisted(() => ({
@@ -100,9 +102,12 @@ describe("ModelViewSlot: when there is no view", () => {
     expect(screen.queryByTestId("canvas")).not.toBeInTheDocument();
   });
 
-  it("says why for a bag that cannot be sized as a whole", () => {
-    render(view(measured(cupTree(), { kind: "bag", model: null })));
+  it("says why for a bag or a box that cannot be sized as a whole", () => {
+    const { rerender } = render(view(measured(cupTree(), { kind: "bag", model: null })));
     expect(screen.getByRole("status")).toHaveTextContent(/chưa đủ mặt để dựng cả túi/);
+    rerender(view(measured(cupTree(), { kind: "box", model: null })));
+    expect(screen.getByRole("status")).toHaveTextContent(/hộp/);
+    expect(screen.getByRole("status")).not.toHaveTextContent(/túi/);
   });
 });
 
@@ -149,6 +154,64 @@ describe("ModelViewSlot: a clean file", () => {
     await waitFor(() => expect(printMesh(root).visible).toBe(false));
     unmount();
     expect(printMesh(root).visible).toBe(true);
+  });
+});
+
+describe("ModelViewSlot: a box", () => {
+  const FACES: readonly PrintAreaCode[] = ["TOP", "FRONT", "BACK", "LEFT", "RIGHT", "BOTTOM"];
+  const measuredBox = (root: Object3D) =>
+    measured(root, {
+      kind: "box",
+      model: {
+        kind: "parametric-box",
+        widthMm: 200,
+        depthMm: 150,
+        heightMm: 80,
+        material: "kraft-white",
+      },
+      parts: FACES.map((code) => ({
+        printAreaCode: code,
+        meshName: `print:${code}`,
+        shape: null,
+      })),
+    });
+  const size = { w: 200, d: 150, h: 80 };
+  const turnOf = (root: Object3D) => objectOf(root, "lid").rotation.x;
+
+  it("shows six sheets and turns to every face, lid and bottom too", async () => {
+    render(view(measuredBox(boxTree(size))));
+    await shown();
+    expect(screen.getAllByRole("img", { name: /^Khuôn phẳng của Mặt / })).toHaveLength(6);
+    const turn = screen.getByRole("group", { name: "Xoay model tới từng phần in" });
+    expect(turn).toHaveTextContent("Xoay tới mặt nắp");
+    expect(turn).toHaveTextContent("Xoay tới mặt đáy");
+    expect(turn.querySelectorAll("button")).toHaveLength(6);
+  });
+
+  it("opens and closes its lid, and leaves the file closed when the view goes away", async () => {
+    const root = boxTree(size);
+    const user = userEvent.setup();
+    const { unmount } = render(view(measuredBox(root)));
+    await shown();
+    expect(turnOf(root)).toBeCloseTo(0, 6);
+    await user.click(screen.getByRole("button", { name: "Mở nắp" }));
+    // up and back over the hinge: a negative turn about X
+    expect(turnOf(root)).toBeLessThan(-1);
+    await user.click(screen.getByRole("button", { name: "Đóng nắp" }));
+    expect(turnOf(root)).toBeCloseTo(0, 6);
+    await user.click(screen.getByRole("button", { name: "Mở nắp" }));
+    unmount();
+    expect(turnOf(root)).toBeCloseTo(0, 6);
+  });
+
+  it("has no button to open a file without a lid, nor a cup", async () => {
+    const { unmount } = render(view(measuredBox(boxTree(size, { hinge: null }))));
+    await shown();
+    expect(screen.queryByRole("button", { name: "Mở nắp" })).not.toBeInTheDocument();
+    unmount();
+    render(view(measured()));
+    await shown();
+    expect(screen.queryByRole("button", { name: "Mở nắp" })).not.toBeInTheDocument();
   });
 });
 

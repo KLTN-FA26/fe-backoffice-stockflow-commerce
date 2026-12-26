@@ -9,6 +9,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { PRINT_SHAPE_LABELS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 
@@ -46,29 +47,38 @@ export function usePrintMaterials(options?: { enabled?: boolean }) {
   });
 }
 
-/** Tên chất liệu theo mã; mã chưa có trong danh sách (chưa tải / thiếu quyền) thì hiện chính mã. */
+/**
+ * Khoá của một chất liệu: mã chỉ riêng trong một hình dạng (`kraft-white` có cả cho túi lẫn cho hộp, BE
+ * `uk_print_materials_code_shape`), nên tra bằng mã không thôi có thể ra nhầm chất liệu.
+ */
+export const materialKey = (shape: string, code: string) => `${shape}:${code}`;
+
+/** Mã kèm hình dạng cho người đọc ("kraft-white · Hộp"): chỉ có mã thì không biết là giấy của túi hay bìa của hộp. */
+export const materialTitle = (code: string, shape: string | null) =>
+  shape ? `${code} · ${PRINT_SHAPE_LABELS[shape] ?? shape}` : code;
+
+/** Tên chất liệu của một hình dạng; chưa có trong danh sách (chưa tải / thiếu quyền) thì hiện chính mã. */
 export function materialLabel(
   materials: readonly PrintMaterial[] | undefined,
+  shape: string | null | undefined,
   code: string,
 ): string {
-  return materials?.find((m) => m.code === code)?.name ?? code;
+  return materials?.find((m) => m.shape === shape && m.code === code)?.name ?? code;
 }
 
-/** Bản đồ mã → tên, cho nơi cần tra nhiều lần (bộ lọc, lịch sử). */
+/** Bản đồ `materialKey` → tên, cho nơi cần tra nhiều lần (bảng, bộ lọc). */
 export function materialLabels(
   materials: readonly PrintMaterial[] | undefined,
 ): Record<string, string> {
-  return Object.fromEntries((materials ?? []).map((m) => [m.code, m.name]));
+  return Object.fromEntries((materials ?? []).map((m) => [materialKey(m.shape, m.code), m.name]));
 }
 
 /** Mã chất liệu đang dùng của từng hình dạng: file 3D mới chỉ được mang các mã này. */
 export function activeMaterialCodes(
   materials: readonly PrintMaterial[] | undefined,
-): { cup: string[]; bag: string[] } | null {
+): { cup: string[]; bag: string[]; box: string[] } | null {
   if (!materials) return null;
-  const active = materials.filter((m) => m.status === "ACTIVE");
-  return {
-    cup: active.filter((m) => m.shape === "CUP").map((m) => m.code),
-    bag: active.filter((m) => m.shape === "BAG").map((m) => m.code),
-  };
+  const codesOf = (shape: string) =>
+    materials.filter((m) => m.status === "ACTIVE" && m.shape === shape).map((m) => m.code);
+  return { cup: codesOf("CUP"), bag: codesOf("BAG"), box: codesOf("BOX") };
 }

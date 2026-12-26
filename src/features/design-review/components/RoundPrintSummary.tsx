@@ -5,10 +5,11 @@ import Link from "next/link";
 import {
   ADMIN_ROUTES,
   DESIGN_ARTIFACT_ROLE_LABELS,
-  PRINT_LAYOUT_LABELS,
   PRINT_SUMMARY_LABELS as S,
   PRINT_SUMMARY_STAGE_LABELS,
 } from "@/constants";
+
+import { printLayoutName } from "@/lib/domain/print-layout";
 
 import { useProjectPrintSummary } from "@/features/design-review/print-summary";
 
@@ -62,7 +63,7 @@ const DESIGN_COLUMNS: ColumnDef<DesignRow>[] = [
     header: S.colMethod,
     cell: (r) =>
       r.methodName
-        ? `${r.methodName} · ${PRINT_LAYOUT_LABELS[r.layout ?? ""] ?? r.layout ?? ""}`
+        ? `${r.methodName} · ${printLayoutName(r.layout ?? "", r.modelKind)}`
         : S.noMethod,
   },
   {

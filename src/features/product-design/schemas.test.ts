@@ -9,6 +9,7 @@ import {
 } from "./schemas";
 import {
   BAG_BODY,
+  BOX_BODY,
   CUP,
   CUP_BODY,
   cupWire,
@@ -77,6 +78,32 @@ describe("PrintConfigDto", () => {
     expect(printConfigDtoSchema.parse(legacy).model).toBeNull();
   });
 
+  it("a box's template comes back with its model and its six areas in the BE's order", () => {
+    const [body] = cupWire.printAreas;
+    const dto = printConfigDtoSchema.parse({
+      ...cupWire,
+      model: BOX_BODY.model,
+      printAreas: BOX_BODY.printAreas.map(({ code, name }) => ({
+        ...body,
+        code,
+        name,
+        shape: { type: "rect" },
+        uvMapping: { meshPart: code.toLowerCase() },
+      })),
+      model3d: { ...model3dWithFile(), surfaces: BOX_BODY.surfaces },
+    });
+    expect(dto.model).toEqual(BOX_BODY.model);
+    expect(dto.printAreas.map((area) => area.code)).toEqual([
+      "TOP",
+      "FRONT",
+      "BACK",
+      "LEFT",
+      "RIGHT",
+      "BOTTOM",
+    ]);
+    expect(dto.model3d.surfaces).toHaveLength(6);
+  });
+
   it("refuses a checksum that is not SHA-256 hex", () => {
     const bad = printConfigDtoSchema.safeParse({
       ...cupWire,
@@ -100,9 +127,27 @@ describe("the download link", () => {
 });
 
 describe("PrintConfigBody rules", () => {
-  it("accepts the sample cup and a four-face bag", () => {
+  it("accepts the sample cup, a four-face bag and a six-face box", () => {
     expect(printConfigBodySchema.safeParse(CUP_BODY).success).toBe(true);
     expect(printConfigBodySchema.safeParse(BAG_BODY).success).toBe(true);
+    expect(printConfigBodySchema.safeParse(BOX_BODY).success).toBe(true);
+  });
+
+  it("a box has all six faces, a bag none of the lid or the bottom", () => {
+    const walls = BOX_BODY.printAreas.filter((area) => !["TOP", "BOTTOM"].includes(area.code));
+    const codes = walls.map((area) => area.code);
+    const open = printConfigBodySchema.safeParse({
+      ...BOX_BODY,
+      printAreas: walls,
+      surfaces: BOX_BODY.surfaces.filter((s) => codes.includes(s.printAreaCode)),
+    });
+    expect(messages(open)).toContain("Hộp có sáu vùng in: TOP, FRONT, BACK, LEFT, RIGHT, BOTTOM.");
+    const bag = printConfigBodySchema.safeParse({
+      ...BAG_BODY,
+      printAreas: BOX_BODY.printAreas,
+      surfaces: BOX_BODY.surfaces,
+    });
+    expect(messages(bag)).toContain("Túi có bốn vùng in: FRONT, BACK, LEFT, RIGHT.");
   });
 
   it("the code starts with a letter or digit, like the BE's (BD-12)", () => {

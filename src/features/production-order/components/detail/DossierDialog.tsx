@@ -2,13 +2,10 @@
 
 import { Download } from "lucide-react";
 
-import {
-  DOSSIER_FILE_KIND_LABELS,
-  PRINT_LAYOUT_LABELS,
-  PRODUCTION_DOSSIER_LABELS as D,
-} from "@/constants";
+import { DOSSIER_FILE_KIND_LABELS, PRODUCTION_DOSSIER_LABELS as D } from "@/constants";
 
 import { ApiError } from "@/lib/api/error";
+import { printLayoutName } from "@/lib/domain/print-layout";
 import { formatDateTime } from "@/lib/format/date";
 
 import { useDossier } from "@/features/production-order/dossier";
@@ -42,7 +39,7 @@ function PrintInfo({ print }: { print: Dossier["print"] }) {
       <p className="text-ink-primary">
         {D.printText(
           print.methodName,
-          PRINT_LAYOUT_LABELS[print.layout] ?? print.layout,
+          printLayoutName(print.layout, print.modelKind),
           print.colourCount,
           print.plateCount,
         )}

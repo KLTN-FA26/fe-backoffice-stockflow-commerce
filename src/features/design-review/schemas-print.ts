@@ -45,9 +45,11 @@ export const designPrintSchema = z.object({
   confirmed: omittedOrNull(designConfirmedPrintSchema),
   /**
    * Dạng file in của thân ly loe theo cách in (`RECT_MEDIAN` / `FLAT_DEVELOPED`, BE `PrintArtwork.taperedForm`); vắng với
-   * túi, ly thẳng, hoặc cách in mẫu không còn cho.
+   * túi, hộp, ly thẳng, hoặc cách in mẫu không còn cho.
    */
   artworkForm: omittedOrNull(z.string()),
+  /** Loại model của mẫu in (`parametric-box`…): hộp gọi tên kiểu vùng in theo mặt. */
+  modelKind: z.string().nullish(),
 });
 
 /** `DesignDraftResponse.Issue` — lỗi người xem đánh dấu trên một phần tử khi trả lại. */

@@ -26,6 +26,7 @@ const printViewSchema = z.object({
   methodCode: omittedOrNull(z.string()),
   methodName: omittedOrNull(z.string()),
   layout: omittedOrNull(z.string()),
+  modelKind: z.string().nullish(),
   colourCount: omittedOrNull(z.number().int()),
   plateCount: omittedOrNull(z.number().int()),
   inks: omittedOrNull(z.array(inkViewSchema)),

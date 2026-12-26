@@ -51,7 +51,9 @@ export function ModelViewSlot({ result, issues, defaults }: ModelViewSlotProps) 
   if (issues.some((issue) => issue.level === "error")) {
     return <Reason>{LABELS.noViewErrors}</Reason>;
   }
-  if (!result.model) return <Reason>{LABELS.noViewBag}</Reason>;
+  if (!result.model) {
+    return <Reason>{result.kind === "box" ? LABELS.noViewBox : LABELS.noViewBag}</Reason>;
+  }
   if (!derived) return <Reason>{LABELS.noViewDefaults}</Reason>;
   return (
     <LazyPrintModelView

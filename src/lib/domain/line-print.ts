@@ -17,6 +17,8 @@ export const linePrintSchema = z.object({
   methodName: z.string(),
   /** `ONE_SIDE` · `TWO_SIDES` · `FULL_WRAP` — đọc lỏng, kiểu mới hiện nguyên mã thay vì vỡ trang. */
   layout: z.string(),
+  /** Loại model của mẫu in (`parametric-box`…): hộp gọi tên kiểu vùng in theo mặt. */
+  modelKind: z.string().nullish(),
   /** Số màu / số bản Điều phối đã xác nhận lúc duyệt. */
   colourCount: z.number().int(),
   plateCount: z.number().int(),

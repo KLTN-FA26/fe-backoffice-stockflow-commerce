@@ -2,7 +2,7 @@
 
 import { Controller } from "react-hook-form";
 
-import { PRINT_SHAPE_LABELS, PRINT_TYPE_LABELS as T } from "@/constants";
+import { PRINT_SHAPE_LABELS, PRINT_SHAPES, PRINT_TYPE_LABELS as T } from "@/constants";
 
 import { FIELD_LABEL_CLASS } from "@/components/shared/FormField";
 import { FORM_SELECT_CLASS } from "@/components/shared/form-control-classes";
@@ -20,7 +20,7 @@ import type { ProductTypeForm } from "@/features/print-method/schemas-product-ty
 
 const ID = "print-type-shape";
 
-/** Hình dạng Ly / Túi — chỉ chọn khi tạo (BE bỏ qua `shape` khi sửa). */
+/** Hình dạng Ly / Túi / Hộp — chỉ chọn khi tạo (BE bỏ qua `shape` khi sửa). */
 export function ShapeField({
   control,
   disabled,
@@ -42,7 +42,7 @@ export function ShapeField({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(["CUP", "BAG"] as const).map((shape) => (
+              {PRINT_SHAPES.map((shape) => (
                 <SelectItem key={shape} value={shape}>
                   {PRINT_SHAPE_LABELS[shape]}
                 </SelectItem>

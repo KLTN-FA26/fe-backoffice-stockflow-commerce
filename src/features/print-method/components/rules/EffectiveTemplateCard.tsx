@@ -1,11 +1,12 @@
 import {
   PRINT_INCOMPLETE_LABELS,
-  PRINT_LAYOUT_LABELS,
   PRINT_RULES_LABELS as R,
   PRINT_TYPE_PROBLEM_LABELS,
   PRINT_TYPE_SOURCE_LABELS,
   PRINT_VALUE_SOURCE_LABELS,
 } from "@/constants";
+
+import { layoutName } from "@/lib/domain/print-layout";
 
 import { frameText } from "@/features/print-method/rules-selectors";
 import { orderSummary } from "@/features/print-method/selectors";
@@ -34,14 +35,14 @@ const mm = (value: number | null | undefined) => (value == null ? "—" : `${val
 const safe = (o: PrintOptionRow) =>
   `${o.safeTopMm ?? 0} / ${o.safeBottomMm ?? 0} / ${o.safeSideMm ?? 0} mm`;
 
-/** Cột bảng lựa chọn in — dùng cả cho bảng trống khi chưa tra / không có quy cách. */
-export const OPTION_COLUMNS: ColumnDef<PrintOptionRow>[] = [
+/** Cột bảng lựa chọn in theo hình dạng của mẫu — dùng cả cho bảng trống khi chưa tra / không có quy cách (`null`). */
+export const optionColumns = (shape: string | null): ColumnDef<PrintOptionRow>[] => [
   {
     key: "option",
     header: R.colOption,
     cell: (o) => (
       <span className="font-medium">
-        {o.methodName} · {PRINT_LAYOUT_LABELS[o.printLayout] ?? o.printLayout}
+        {o.methodName} · {layoutName(shape, o.printLayout)}
       </span>
     ),
   },
@@ -94,7 +95,7 @@ export function EffectiveTemplateCard({ template }: { template: EffectiveTemplat
         <DataTable
           className="rounded-none border-0 shadow-none"
           data={template.options}
-          columns={OPTION_COLUMNS}
+          columns={optionColumns(template.shape)}
           rowKey={(o) => `${o.methodCode}|${o.printLayout}`}
           pageSize={20}
         />
@@ -105,7 +106,7 @@ export function EffectiveTemplateCard({ template }: { template: EffectiveTemplat
           <ul className="text-ink-secondary list-disc space-y-0.5 pl-5 text-[0.8125rem]">
             {template.incomplete.map((row) => (
               <li key={`${row.methodCode}|${row.printLayout}|${row.field ?? ""}`}>
-                {row.methodCode} · {PRINT_LAYOUT_LABELS[row.printLayout] ?? row.printLayout}:{" "}
+                {row.methodCode} · {layoutName(template.shape, row.printLayout)}:{" "}
                 {PRINT_INCOMPLETE_LABELS[row.problem] ?? row.problem}
               </li>
             ))}

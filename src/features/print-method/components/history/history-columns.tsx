@@ -51,7 +51,8 @@ function ChangeList({ change, labels }: { change: PrintRuleChange; labels: Value
  */
 export function historyColumns(
   starts: ReadonlySet<string>,
-  labels: ValueLabels = {},
+  /** Nhãn đọc từ dữ liệu của từng dòng: tên chất liệu tuỳ hình dạng của loại sản phẩm in ở dòng đó. */
+  labelsOf: (change: PrintRuleChange) => ValueLabels,
 ): ColumnDef<PrintRuleChange>[] {
   return [
     {
@@ -90,7 +91,7 @@ export function historyColumns(
       key: "changes",
       header: H.colChanges,
       className: "min-w-72",
-      cell: (row) => <ChangeList change={row} labels={labels} />,
+      cell: (row) => <ChangeList change={row} labels={labelsOf(row)} />,
     },
     {
       key: "reason",

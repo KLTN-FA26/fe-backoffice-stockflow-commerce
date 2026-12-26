@@ -24,6 +24,7 @@ export const dossierSchema = z.object({
       methodCode: z.string(),
       methodName: z.string(),
       layout: z.string(),
+      modelKind: z.string().nullish(),
       colourCount: z.number().int(),
       plateCount: z.number().int(),
       overLimitReason: z.string().nullish(),

@@ -27,7 +27,7 @@ import {
   setUpMockBackend,
 } from "./mock-backend-test-utils";
 import { storedOf } from "./selectors";
-import { BAG_BODY, CUP, CUP_BODY, glbBytes } from "./test-fixtures";
+import { BAG_BODY, BOX_BODY, CUP, CUP_BODY, glbBytes } from "./test-fixtures";
 
 import type { AxiosRequestConfig } from "axios";
 
@@ -57,6 +57,13 @@ const rawBag = (extra: Record<string, unknown> = {}) =>
     model: BAG_BODY.model,
     printAreas: BAG_BODY.printAreas,
     model3d: { surfaces: BAG_BODY.surfaces },
+    ...extra,
+  });
+const rawBox = (extra: Record<string, unknown> = {}) =>
+  rawBody({
+    model: BOX_BODY.model,
+    printAreas: BOX_BODY.printAreas,
+    model3d: { surfaces: BOX_BODY.surfaces },
     ...extra,
   });
 const post = (form: FormData | object, p = base(EMPTY.productId, EMPTY.variantId)) =>
@@ -222,6 +229,38 @@ describe("POST: a template is created with its file, in one multipart request", 
     const areas = (data as { printAreas: { code: string; widthMm: number }[] }).printAreas;
     expect(areas.map((a) => a.code)).toEqual(["FRONT", "BACK", "LEFT", "RIGHT"]);
     expect(areas[2]?.widthMm).toBe(110);
+  });
+
+  it("a box is created with its six faces computed, lid and bottom included", async () => {
+    const saved = await savePrintConfig(EMPTY.productId, EMPTY.variantId, {
+      config: BOX_BODY,
+      stored: null,
+      file: glbBytes("hop.glb"),
+    });
+    expect(saved.model).toEqual(BOX_BODY.model);
+    expect(saved.printAreas.map((a) => [a.code, a.widthMm, a.heightMm, a.shape.type])).toEqual([
+      ["TOP", 200, 150, "rect"],
+      ["FRONT", 200, 80, "rect"],
+      ["BACK", 200, 80, "rect"],
+      ["LEFT", 150, 80, "rect"],
+      ["RIGHT", 150, 80, "rect"],
+      ["BOTTOM", 200, 150, "rect"],
+    ]);
+    // The studio's own schema takes what the back office saved: the kind, the six areas and their sizes agree.
+    expect(customizationTemplateSchema.safeParse(saved).success).toBe(true);
+  });
+
+  it("a box with four faces only is refused, and so is a kind nobody knows", async () => {
+    const walls = BOX_BODY.printAreas.filter((area) => !["TOP", "BOTTOM"].includes(area.code));
+    const surfaces = walls.map(({ code }) => ({ printAreaCode: code, meshName: `print:${code}` }));
+    const open = rawBox({ code: "BOX-X", printAreas: walls, model3d: { surfaces } });
+    const refused = await apiError(post(multipart(open, glbBytes("hop.glb"))));
+    expect([refused.status, refused.code]).toEqual([400, "PRINT_CONFIG_INVALID"]);
+    const tube = rawBox({ code: "TUBE", model: { ...BOX_BODY.model, kind: "parametric-tube" } });
+    const unknown = await apiError(post(multipart(tube, glbBytes("ong.glb"))));
+    expect(unknown.status).toBe(400);
+    expect(unknown.message).toContain("parametric-cup, parametric-bag or parametric-box");
+    expect(await getPrintConfig(EMPTY.productId, EMPTY.variantId)).toBeNull();
   });
 
   it.each([
@@ -398,6 +437,25 @@ describe("PUT without a file: the values the file determines stay as they were r
     }
     const { data } = await put(legacyPath(), body({ material: "kraft-white" }));
     expect(data).toMatchObject({ model: { material: "kraft-white" } });
+  });
+});
+
+describe("PUT without a file: a box", () => {
+  it("its three sizes are the file's, its material is free", async () => {
+    plantTemplate({
+      model: BOX_BODY.model,
+      areas: BOX_BODY.printAreas,
+      surfaces: BOX_BODY.surfaces,
+      file: { url: "u", name: "hop.glb", sizeBytes: 16, checksum: "c".repeat(64) },
+    });
+    const body = (model: object) => rawBox({ version: 4, model: { ...BOX_BODY.model, ...model } });
+    for (const key of ["widthMm", "depthMm", "heightMm"]) {
+      const error = await apiError(put(legacyPath(), body({ [key]: 100 })));
+      expect(error.code).toBe("PRINT_CONFIG_MODEL_FILE_REQUIRED");
+      expect(error.message).toContain(`model.${key}`);
+    }
+    const { data } = await put(legacyPath(), body({ material: "kraft-black" }));
+    expect(data).toMatchObject({ model: { material: "kraft-black" } });
   });
 });
 

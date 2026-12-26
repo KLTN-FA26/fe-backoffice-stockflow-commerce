@@ -12,6 +12,8 @@ export const PRINT_CONFIG_FIGURE_LABELS = {
   bandBottomOffsetMm: "Dải in cách đáy",
   widthMm: "Chiều rộng",
   gussetMm: "Độ rộng hông",
+  /** Hộp: từ mặt trước tới mặt sau. */
+  depthMm: "Chiều sâu",
   /** Túi: phần thân trên / dưới mặt in, đo từ file (kltn-docs 01 §4.10, chốt 2026-12-03). */
   topFoldMm: "Gấp miệng (không in)",
   bottomMarginMm: "Vùng in cách đáy",
@@ -21,6 +23,7 @@ export const PRINT_CONFIG_SCHEMA_MESSAGES = {
   areaTwice: (code: string) => `Vùng in ${code} khai báo hai lần.`,
   cupAreas: "Ly chỉ có một vùng in là BODY.",
   bagAreas: "Túi có bốn vùng in: FRONT, BACK, LEFT, RIGHT.",
+  boxAreas: "Hộp có sáu vùng in: TOP, FRONT, BACK, LEFT, RIGHT, BOTTOM.",
   fileExtension: "File model phải là .glb.",
   fileEmpty: "File model đang rỗng.",
   fileTooLarge: (maxMb: number) => `File model tối đa ${maxMb} MB.`,
@@ -126,7 +129,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     readOnly: "Quy cách này chưa có cấu hình in",
     checklistTitle: "File .glb cần dựng như sau",
   },
-  kinds: { cup: "Ly", bag: "Túi" },
+  kinds: { cup: "Ly", bag: "Túi", box: "Hộp" },
   /**
    * Tiêu đề các khối của trang: dải đầu trang (biến thể, trạng thái, nút), cột làm việc (file, số mặc định, cấu hình
    * đang lưu) và cột xem (model 3D và khuôn in).
@@ -196,8 +199,11 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     partsTitle: "Từng phần in trong file",
     partColumns: { part: "Phần in", name: "Tên trong file", size: "Số đo" },
     unreadSize: "Chưa đọc được số đo",
-    /** Nhãn từng số đo của một phần in, mỗi số một dòng (thân ly: miệng / đáy / cao; mặt túi: rộng / cao). */
-    sizeLabels: { top: "Miệng", bottom: "Đáy", height: "Cao", width: "Rộng" },
+    /**
+     * Nhãn từng số đo của một phần in, mỗi số một dòng (thân ly: miệng / đáy / cao; mặt túi, vách hộp: rộng / cao; nắp
+     * và đáy hộp: rộng / sâu).
+     */
+    sizeLabels: { top: "Miệng", bottom: "Đáy", height: "Cao", width: "Rộng", depth: "Sâu" },
     faceSize: (width: string, height: string) => `${width} × ${height}`,
     meshInFile: "Phần trong file",
   },
@@ -209,6 +215,8 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
     blockedByErrors: "Có lỗi nên chưa lưu được. Sửa file trong Blender rồi chọn lại file.",
     bagIncomplete:
       "Chưa đủ mặt để dựng cấu hình của cả túi từ file này nên chưa lưu được. Kích thước từng mặt vẫn hiển thị ở trên.",
+    boxIncomplete:
+      "Chưa đủ mặt để dựng cấu hình của cả hộp từ file này nên chưa lưu được. Kích thước từng mặt vẫn hiển thị ở trên.",
   },
   /** "Ràng buộc file": giới hạn file khách được tải lên (BE `PrintConfigRules`), sửa được cùng số mặc định. */
   /** Dòng nhỏ dưới ô đã sửa ở chế độ sửa: giá trị đang lưu, để so mà không cần khung thứ hai. */
@@ -295,6 +303,7 @@ export const PRINT_CONFIG_SCREEN_LABELS = {
   newConfig: {
     cup: { code: "CUP-BODY", name: "Thân ly" },
     bag: { code: "BAG-FACES", name: "Bốn mặt túi" },
+    box: { code: "BOX-FACES", name: "Sáu mặt hộp" },
   },
 } as const;
 

@@ -17,7 +17,7 @@ import { Model3dError } from "../model3d/model3d-error";
 import type { Object3D } from "three";
 import type { ModelIssue } from "../model3d/issues";
 import type { PrintShape } from "../model3d/measure-types";
-import type { BagModel, CupModel, PrintAreaCode } from "../model3d/model-types";
+import type { MeasuredModel, PrintAreaCode, ProductKind } from "../model3d/model-types";
 
 export interface PrintPart {
   printAreaCode: PrintAreaCode;
@@ -31,9 +31,9 @@ export interface MeasuredFile {
   fileName: string;
   /** The bytes read once, when the file was chosen: measured, and sent on save as they are. */
   bytes: ArrayBuffer;
-  kind: "cup" | "bag" | null;
-  /** `null` with any error, and for a bag that cannot be sized as a whole. */
-  model: CupModel | BagModel | null;
+  kind: ProductKind | null;
+  /** `null` with any error, and for a bag or a box that cannot be sized as a whole. */
+  model: MeasuredModel | null;
   parts: PrintPart[];
   issues: ModelIssue[];
   /** The loaded tree, in millimetres; freed by this hook, not by the reader. */

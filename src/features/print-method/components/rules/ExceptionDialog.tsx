@@ -5,13 +5,14 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
-  PRINT_LAYOUT_LABELS,
   PRINT_LAYOUTS,
   PRINT_MATRIX_LABELS as M,
   PRINT_RULES_LABELS as R,
   SEAM_MODE_LABELS,
   SEAM_MODES,
 } from "@/constants";
+
+import { layoutName } from "@/lib/domain/print-layout";
 
 import { printMethodErrorMessage } from "@/features/print-method/errors";
 import { usePrintMethods } from "@/features/print-method/queries";
@@ -31,15 +32,15 @@ import type { VariantRule } from "@/features/print-method/types";
 
 const NUM = `${FORM_INPUT_CLASS} tabular-nums`;
 
-function ExceptionForm({
-  variantId,
-  rule,
-  onClose,
-}: {
+interface ExceptionProps {
   variantId: string;
+  /** Hình dạng của quy cách này: hộp gọi tên kiểu vùng in theo mặt. */
+  shape: string | null;
   rule: VariantRule | null;
   onClose: () => void;
-}) {
+}
+
+function ExceptionForm({ variantId, shape, rule, onClose }: ExceptionProps) {
   const methods = usePrintMethods({ status: "ACTIVE" });
   const save = useSaveVariantRule();
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +83,7 @@ function ExceptionForm({
   }));
   const layoutOptions = PRINT_LAYOUTS.map((value) => ({
     value,
-    label: PRINT_LAYOUT_LABELS[value] ?? value,
+    label: layoutName(shape, value),
   }));
 
   return (
@@ -165,24 +166,14 @@ function ExceptionForm({
 }
 
 /** Thêm / sửa ngoại lệ theo quy cách (FE-02 §B3 `PUT /print-variant-rules`). Sửa: cách in + kiểu vùng in khoá. */
-export function ExceptionDialog({
-  open,
-  variantId,
-  rule,
-  onClose,
-}: {
-  open: boolean;
-  variantId: string;
-  rule: VariantRule | null;
-  onClose: () => void;
-}) {
+export function ExceptionDialog({ open, ...form }: ExceptionProps & { open: boolean }) {
   return (
     <FormDialog
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && form.onClose()}
       className="sm:max-w-[640px]"
     >
-      {open && <ExceptionForm variantId={variantId} rule={rule} onClose={onClose} />}
+      {open && <ExceptionForm {...form} />}
     </FormDialog>
   );
 }

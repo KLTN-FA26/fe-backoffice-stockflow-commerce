@@ -93,7 +93,8 @@ describe("mock chính sách biên", () => {
   it("seed như migration; lưu mặc định ghi một dòng lịch sử mỗi trường; version cũ → 409", async () => {
     const seeded = await getMarginPolicy();
     expect(seeded.defaults).toMatchObject({ minMarkupPercent: 10, targetMarkupPercent: 30 });
-    expect(seeded.productTypes).toHaveLength(6);
+    expect(seeded.productTypes).toHaveLength(7);
+    expect(seeded.productTypes.at(-1)).toMatchObject({ code: "BOX_KRAFT_WHITE", shape: "BOX" });
     const saved = await saveMarginDefaults(body);
     expect(saved.defaults.version).toBe(1);
     const history = await getMarginChanges(0, 20, {});
@@ -130,7 +131,7 @@ describe("mock chính sách biên", () => {
 
   it("quyền theo seed: Điều phối SX chỉ xem, Sale không xem", async () => {
     signInAs("USER-PC-01");
-    expect((await getMarginPolicy()).productTypes).toHaveLength(6);
+    expect((await getMarginPolicy()).productTypes).toHaveLength(7);
     expect((await errorOf(saveMarginDefaults(body))).status).toBe(403);
     signInAs("USER-SALE-01");
     expect((await errorOf(getMarginPolicy())).status).toBe(403);

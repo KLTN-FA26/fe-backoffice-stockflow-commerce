@@ -2,7 +2,9 @@
 
 import { Controller } from "react-hook-form";
 
-import { DESIGN_RETURN_LABELS as R, PRINT_LAYOUT_LABELS } from "@/constants";
+import { DESIGN_RETURN_LABELS as R } from "@/constants";
+
+import { layoutName } from "@/lib/domain/print-layout";
 
 import { usePrintChoices } from "@/features/design-review/print-choices";
 import { SUGGESTION_SEPARATOR } from "@/features/design-review/schemas-return";
@@ -40,8 +42,9 @@ export function ReturnSuggestionField({
   const choices = usePrintChoices(sku, templateCode, true);
   if (!sku || !templateCode) return null;
   if (choices.isPending) return <p className="text-ink-tertiary text-xs">{R.suggestionLoading}</p>;
-  if (choices.isError || choices.data.length === 0)
+  if (choices.isError || choices.data.options.length === 0)
     return <p className="text-ink-tertiary text-xs">{R.suggestionUnavailable}</p>;
+  const { shape, options } = choices.data;
 
   return (
     <div className="space-y-1">
@@ -61,12 +64,11 @@ export function ReturnSuggestionField({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE}>{R.suggestionNone}</SelectItem>
-              {choices.data.map((option) => {
+              {options.map((option) => {
                 const value = `${option.methodCode}${SUGGESTION_SEPARATOR}${option.printLayout}`;
                 return (
                   <SelectItem key={value} value={value}>
-                    {option.methodName} ·{" "}
-                    {PRINT_LAYOUT_LABELS[option.printLayout] ?? option.printLayout}
+                    {option.methodName} · {layoutName(shape, option.printLayout)}
                   </SelectItem>
                 );
               })}

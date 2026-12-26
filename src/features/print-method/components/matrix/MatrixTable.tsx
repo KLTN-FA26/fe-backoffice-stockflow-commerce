@@ -11,6 +11,8 @@ import {
   PRINT_SHAPE_LABELS,
 } from "@/constants";
 
+import { layoutName } from "@/lib/domain/print-layout";
+
 import { cellIssues, cellKey, cellSummary, EMPTY_CELL } from "@/features/print-method/matrix";
 
 import { DetailPanel } from "@/components/shared/DetailPanel";
@@ -96,7 +98,7 @@ export function MatrixTable({
                       cell != null &&
                       (errors[key] != null ||
                         Object.keys(cellIssues(cell, row.shape, layout, methodMax)).length > 0);
-                    const label = M.enable(row.name, PRINT_LAYOUT_LABELS[layout] ?? layout);
+                    const label = M.enable(row.name, layoutName(row.shape, layout));
                     return (
                       <td key={layout} className="px-3 py-2 align-top">
                         <div
@@ -150,7 +152,7 @@ export function MatrixTable({
         open={editing != null}
         title={
           editing
-            ? M.cellTitle(editing.row.name, PRINT_LAYOUT_LABELS[editing.layout] ?? editing.layout)
+            ? M.cellTitle(editing.row.name, layoutName(editing.row.shape, editing.layout))
             : ""
         }
         shape={editing?.row.shape ?? ""}

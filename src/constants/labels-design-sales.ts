@@ -140,14 +140,19 @@ export const DESIGN_ISSUE_RULE_LABELS: Readonly<Record<string, string>> = {
   OTHER: "Khác",
 };
 
-/** Mặt in (`surfaceCode`). */
-export const DESIGN_SURFACES = ["BODY", "FRONT", "BACK", "LEFT", "RIGHT"] as const;
+/**
+ * Mặt in (`surfaceCode`). BE không cho biết bản thiết kế là của ly, túi hay hộp, nên hai mặt bên dùng chung chữ "hông"
+ * cho túi và hộp; mặt nắp và mặt đáy chỉ hộp mới có.
+ */
+export const DESIGN_SURFACES = ["BODY", "FRONT", "BACK", "LEFT", "RIGHT", "TOP", "BOTTOM"] as const;
 export const DESIGN_SURFACE_LABELS: Readonly<Record<string, string>> = {
   BODY: "Thân ly",
   FRONT: "Mặt trước",
   BACK: "Mặt sau",
   LEFT: "Hông trái",
   RIGHT: "Hông phải",
+  TOP: "Mặt nắp",
+  BOTTOM: "Mặt đáy",
 };
 
 /** Giới hạn của `ReturnRequest` (BE `DesignReviewController.IssueRequest`, FE-02 §B6). */

@@ -16,6 +16,7 @@ const LAYOUTS = [
 /** The sheets' bar (CF-03): grid ↔ one row (several sheets only), then − / zoom / + and "Vừa khung". */
 export function SheetToolbar({
   several,
+  isBox,
   layout,
   onLayout,
   zoom,
@@ -24,6 +25,8 @@ export function SheetToolbar({
   onFit,
 }: {
   several: boolean;
+  /** A box's grid has three columns and its row another order: the buttons say so. */
+  isBox: boolean;
   layout: SheetLayout;
   onLayout: (layout: SheetLayout) => void;
   zoom: number;
@@ -31,6 +34,8 @@ export function SheetToolbar({
   onZoomOut: () => void;
   onFit: () => void;
 }) {
+  const names = isBox ? LABELS.boxSheetLayout : LABELS.sheetLayout;
+  const hints = isBox ? LABELS.boxSheetLayoutHint : LABELS.sheetLayoutHint;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       {several ? (
@@ -42,11 +47,11 @@ export function SheetToolbar({
               variant={layout === value ? "secondary" : "ghost"}
               size="sm"
               aria-pressed={layout === value}
-              title={LABELS.sheetLayoutHint[value]}
+              title={hints[value]}
               onClick={() => onLayout(value)}
             >
               <Icon aria-hidden className="size-3.5" />
-              {LABELS.sheetLayout[value]}
+              {names[value]}
             </Button>
           ))}
         </div>

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { customizationTemplateSchema, type BagModel, type CupModel } from "./model-types";
+import {
+  customizationTemplateSchema,
+  type BagModel,
+  type BoxModel,
+  type CupModel,
+  type PrintAreaCode,
+} from "./model-types";
 import { templateFromModel } from "./template-from-model";
 
 const cup = (over: Partial<CupModel> = {}): CupModel => ({
@@ -26,8 +32,15 @@ const bag = (over: Partial<BagModel> = {}): BagModel => ({
   ...over,
 });
 
-const codes = (...list: ("BODY" | "FRONT" | "BACK" | "LEFT" | "RIGHT")[]) =>
-  list.map((printAreaCode) => ({ printAreaCode }));
+const box: BoxModel = {
+  kind: "parametric-box",
+  widthMm: 200,
+  depthMm: 150,
+  heightMm: 80,
+  material: "kraft-white",
+};
+
+const codes = (...list: PrintAreaCode[]) => list.map((printAreaCode) => ({ printAreaCode }));
 
 describe("templateFromModel: cup", () => {
   // The storefront also compared with its `cup12oz` fixture; the area literal below is that fixture's.
@@ -131,5 +144,37 @@ describe("templateFromModel: bag", () => {
 
   it("refuses a bag with no faces", () => {
     expect(() => templateFromModel(bag(), [])).toThrow();
+  });
+});
+
+describe("templateFromModel: box", () => {
+  it("makes the six areas of the contract, each to the edges of its face", () => {
+    const template = templateFromModel(
+      box,
+      codes("BOTTOM", "RIGHT", "LEFT", "BACK", "FRONT", "TOP"),
+    );
+    const face = (code: PrintAreaCode, name: string, widthMm: number, heightMm: number) => ({
+      code,
+      name,
+      xMm: 0,
+      yMm: 0,
+      widthMm,
+      heightMm,
+      shape: { type: "rect" },
+      uvMapping: { meshPart: code.toLowerCase() },
+    });
+    expect(template.printAreas).toEqual([
+      face("TOP", "Mặt nắp", 200, 150),
+      face("FRONT", "Mặt trước", 200, 80),
+      face("BACK", "Mặt sau", 200, 80),
+      face("LEFT", "Mặt trái", 150, 80),
+      face("RIGHT", "Mặt phải", 150, 80),
+      face("BOTTOM", "Mặt đáy", 200, 150),
+    ]);
+    expect(customizationTemplateSchema.safeParse(template).success).toBe(true);
+  });
+
+  it("refuses a box with no faces", () => {
+    expect(() => templateFromModel(box, [])).toThrow();
   });
 });

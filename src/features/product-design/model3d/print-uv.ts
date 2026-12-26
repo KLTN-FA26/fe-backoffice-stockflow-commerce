@@ -3,25 +3,12 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix3, type Mesh, Vector3 } from "three";
 
 import { printedWidthMm } from "./cup-sector";
+import { facePlacing } from "./print-uv-faces";
 import { at, splitAtSeam, TAU, faceOutward } from "./print-uv-seam";
 
-import type { BagModel, CupModel } from "./model-types";
+import type { MeasuredModel } from "./model-types";
 import type { AngledCorner, Corner } from "./print-uv-seam";
 import type { SurfaceTarget } from "./surface-types";
-
-type Axis = "x" | "z";
-
-/**
- * For each bag face: the plan axis its width runs along and whether `s` (0 = left seen from
- * outside) grows with that axis. Mirrors `segmentsOf` in `viewer3d/bag-mesh.ts`: the front runs
- * towards +X, the right face towards −Z, the back towards −X and the left face towards +Z.
- */
-const BAG_FACES: Record<string, { axis: Axis; rising: boolean; outward: Vector3 }> = {
-  FRONT: { axis: "x", rising: true, outward: new Vector3(0, 0, 1) },
-  RIGHT: { axis: "z", rising: false, outward: new Vector3(1, 0, 0) },
-  BACK: { axis: "x", rising: false, outward: new Vector3(0, 0, -1) },
-  LEFT: { axis: "z", rising: true, outward: new Vector3(-1, 0, 0) },
-};
 
 /**
  * A print mesh from a loaded model, given the texture coordinates the studio needs: it ignores the
@@ -36,11 +23,12 @@ const BAG_FACES: Record<string, { axis: Axis; rising: boolean; outward: Vector3 
  * has none) and `uv`.
  *
  * The result always faces outward (away from the Y axis for a cup; FRONT +Z, BACK −Z, RIGHT +X,
- * LEFT −X for a bag): a triangle that winds inward, by the file or a mirrored parent, has two
- * corners swapped, and normals that point inward are negated. A cup triangle that crosses the seam
- * (x = 0, z < 0) is cut there into two, one ending at α = 0 and one at α = 2π, so no UV leaves
- * `[0, printed width]` and the whole strip appears on the model. Limit: a triangle spanning more
- * than π without touching the seam is not understood (a body needs at least a few sides).
+ * LEFT −X for a bag and a box, whose TOP faces +Y and BOTTOM −Y): a triangle that winds inward, by
+ * the file or a mirrored parent, has two corners swapped, and normals that point inward are negated.
+ * A cup triangle that crosses the seam (x = 0, z < 0) is cut there into two, one ending at α = 0 and
+ * one at α = 2π, so no UV leaves `[0, printed width]` and the whole strip appears on the model.
+ * Limit: a triangle spanning more than π without touching the seam is not understood (a body needs
+ * at least a few sides).
  *
  * The UV is a function of the vertex's ABSOLUTE world position against the template `model`, never
  * of the mesh's own extent: a vertex at the same place gets the same UV as on the parametric mesh,
@@ -48,21 +36,20 @@ const BAG_FACES: Record<string, { axis: Axis; rising: boolean; outward: Vector3 
  * outside the printed area (no clamping).
  *
  * Cup: `α = atan2(−x, −z)`, `v = slant · (1 − y / heightMm)` (the relation `wallAt` in
- * `cup-mesh.ts` inverts), then `uvOf(toFlat(α/2π · printed width, v))`. Bag: `s` across the face
- * and `t = (panelHeight − y) / panelHeight`, with the face spans of `segmentsOf` in `bag-mesh.ts`
- * (FRONT x from −w/2, RIGHT z falling from g/2, BACK x falling from w/2, LEFT z from −g/2), then
+ * `cup-mesh.ts` inverts), then `uvOf(toFlat(α/2π · printed width, v))`. Bag and box: the point's
+ * share of its face, `s` across and `t` down (`facePlacing`), then
  * `uvOf(toFlat(u0 + (u1 − u0)s, v0 + (v1 − v0)t))`.
  */
 export function printGeometry(
   mesh: Mesh,
   target: SurfaceTarget,
-  model: CupModel | BagModel,
+  model: MeasuredModel,
 ): BufferGeometry {
   const { code, surface } = target;
   const notFound = () => new Error(`Print area ${code} does not exist on a ${model.kind} model`);
   if (model.kind === "parametric-cup" && code !== "BODY") throw notFound();
-  const bagFace = model.kind === "parametric-bag" ? (BAG_FACES[code] ?? null) : null;
-  if (model.kind === "parametric-bag" && bagFace === null) throw notFound();
+  const face = model.kind === "parametric-cup" ? null : facePlacing(code, model);
+  if (model.kind !== "parametric-cup" && face === null) throw notFound();
 
   const source = mesh.geometry;
   const positionAttr = source.getAttribute("position");
@@ -103,21 +90,11 @@ export function printGeometry(
     const slantMm = Math.hypot(model.heightMm, (model.topDiameterMm - model.bottomDiameterMm) / 2);
     uvOfVertex = (p, alpha) => toUv((alpha / TAU) * widthMm, slantMm * (1 - p.y / model.heightMm));
   } else {
-    if (bagFace === null) throw notFound();
-    const { axis, rising } = bagFace;
+    if (face === null) throw notFound();
     const [u0, u1] = surface.uRange;
     const [v0, v1] = surface.vRange;
-    const [hw, hg] = [model.widthMm / 2, model.gussetMm / 2];
-    // The printed panel runs from the bottom margin up to the top fold (kltn-docs 01 §4.10, 2026-12-03).
-    const panelTop = model.heightMm - model.topFoldMm;
-    const panelHeight = panelTop - model.bottomMarginMm;
-    // Plan span of the face, as in `segmentsOf`: start and length along its axis.
-    const span =
-      axis === "x" ? { from: -hw, length: model.widthMm } : { from: -hg, length: model.gussetMm };
     uvOfVertex = (p) => {
-      const along = (p[axis] - span.from) / span.length;
-      const s = rising ? along : 1 - along;
-      const t = (panelTop - p.y) / panelHeight;
+      const [s, t] = face.share(p);
       return toUv(u0 + (u1 - u0) * s, v0 + (v1 - v0) * t);
     };
   }
@@ -126,12 +103,11 @@ export function printGeometry(
     const vertex = at(corners, k);
     return { p: at(world, vertex), n: at(worldNormals, vertex) };
   };
-  const bagOutward = bagFace === null ? null : bagFace.outward;
   for (let k = 0; k + 2 < corners.length; k += 3) {
     const [a, b, c] = [cornerOf(k), cornerOf(k + 1), cornerOf(k + 2)];
-    // A cup faces away from the Y axis at the triangle's centre; a bag face along its own direction.
+    // A cup faces away from the Y axis at the triangle's centre; a flat face along its own direction.
     const centre = new Vector3(a.p.x + b.p.x + c.p.x, 0, a.p.z + b.p.z + c.p.z);
-    const outward = bagOutward ?? (centre.lengthSq() > 1e-9 ? centre : null);
+    const outward = face?.outward ?? (centre.lengthSq() > 1e-9 ? centre : null);
     const oriented = faceOutward([a, b, c], outward);
     const pieces: AngledCorner[][] =
       model.kind === "parametric-cup"

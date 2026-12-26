@@ -1,7 +1,8 @@
 "use client";
 
-import { LINE_PRINT_LABELS as L, PRINT_LAYOUT_LABELS } from "@/constants";
+import { LINE_PRINT_LABELS as L } from "@/constants";
 
+import { printLayoutName } from "@/lib/domain/print-layout";
 import { formatNumber } from "@/lib/format/number";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,7 @@ import type { LinePrint } from "@/lib/domain/line-print";
  */
 export function LinePrintFacts({ print }: { print: LinePrint | null | undefined }) {
   if (!print) return null;
-  const layout = PRINT_LAYOUT_LABELS[print.layout] ?? print.layout;
+  const layout = printLayoutName(print.layout, print.modelKind);
   const minimum = print.minOrderQuantity;
   return (
     <span className="text-ink-secondary flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">

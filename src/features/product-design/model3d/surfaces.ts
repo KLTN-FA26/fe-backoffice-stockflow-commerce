@@ -27,12 +27,26 @@ export function createBagSurface(model: BagModel, area: PrintArea): PrintSurface
   });
 }
 
+/** A face of a box is printed to its edges: the area is the whole face, with nothing of the product around it. */
+export function createBoxSurface(area: PrintArea): PrintSurface {
+  return createRectSurface({
+    code: area.code,
+    widthMm: area.widthMm,
+    heightMm: area.heightMm,
+    productHeightMm: area.heightMm,
+    topMm: 0,
+    vOffsetMm: 0,
+  });
+}
+
 function createSurface(model: ProductModel, area: PrintArea): PrintSurface {
   switch (model.kind) {
     case "parametric-cup":
       return createCupSurface(model, area);
     case "parametric-bag":
       return createBagSurface(model, area);
+    case "parametric-box":
+      return createBoxSurface(area);
     case "gltf":
       throw new Error(`glTF templates are not enabled yet (print area ${area.code})`);
   }

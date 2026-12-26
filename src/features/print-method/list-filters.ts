@@ -5,6 +5,7 @@
 
 import { INK_MODE_LABELS, PRINT_SHAPE_LABELS } from "@/constants";
 
+import { materialKey } from "@/lib/references/print-materials";
 import { textIncludes } from "@/lib/text-match";
 import type { PrintMaterial } from "@/lib/references/print-materials";
 
@@ -53,12 +54,16 @@ export interface TypeListFilter {
   material: string | null;
 }
 
-/** Tên chất liệu theo mã — đọc từ trang Chất liệu in (`materialLabels`, dữ liệu từ 2026-12-20). */
+/** Tên chất liệu theo hình dạng + mã — đọc từ trang Chất liệu in (`materialLabels`, dữ liệu từ 2026-12-20). */
 export type MaterialNames = Readonly<Record<string, string>>;
 
 /** Chất liệu của loại bằng chữ người đọc ("Giấy trắng, Kraft"); mã chưa có tên thì hiện mã. */
 export const materialText = (row: PrintProductType, names: MaterialNames = {}) =>
-  row.materials.map((m) => names[m] ?? m).join(", ");
+  row.materials.map((m) => names[materialKey(row.shape, m)] ?? m).join(", ");
+
+/** Loại nhận chất liệu đang lọc không. Lọc mang cả hình dạng; đường dẫn lưu từ trước chỉ có mã thì vẫn lọc theo mã. */
+const takesMaterial = (row: PrintProductType, material: string) =>
+  row.materials.some((m) => material === m || material === materialKey(row.shape, m));
 
 /** Ô tìm chính khớp mã, tên, hoặc chất liệu (mã lẫn chữ); các lọc khác cùng phải khớp. */
 export function matchesType(
@@ -73,17 +78,20 @@ export function matchesType(
     textIncludes(row.name, f.name) &&
     (!f.status || row.status === f.status) &&
     (!f.shape || row.shape === f.shape) &&
-    (!f.material || row.materials.includes(f.material))
+    (!f.material || takesMaterial(row, f.material))
   );
 }
 
 /** Lựa chọn hình dạng / chất liệu có trong danh sách loại (mã → chữ), để lọc không đưa ra lựa chọn rỗng. */
 export function typeFacetOptions(rows: readonly PrintProductType[], names: MaterialNames = {}) {
   const shapes = [...new Set(rows.map((row) => row.shape))];
-  const materials = [...new Set(rows.flatMap((row) => row.materials))];
+  // Khoá theo hình dạng: túi và hộp có thể mang cùng một mã, mỗi bên một tên.
+  const materials = new Map(
+    rows.flatMap((row) => row.materials.map((m) => [materialKey(row.shape, m), m] as const)),
+  );
   return {
     shapes: shapes.map((value) => ({ value, label: PRINT_SHAPE_LABELS[value] ?? value })),
-    materials: materials.map((value) => ({ value, label: names[value] ?? value })),
+    materials: [...materials].map(([value, code]) => ({ value, label: names[value] ?? code })),
   };
 }
 

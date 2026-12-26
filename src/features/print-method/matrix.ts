@@ -1,7 +1,7 @@
 /**
  * Ma trận cách in × loại sản phẩm in × kiểu vùng in (FE-02 §B1 `cells`, §B2). Luật số đo gương BE
  * `PrintCellValues.geometryProblem`: ly in một / hai mặt cần khung rộng (cao tuỳ chọn), không khe nối; ly in quấn quanh
- * thân cần khe nối (có kiểu thì có độ rộng, khe hở > 0), không khung; túi không khung, không khe. Tối đa màu của ô không
+ * thân cần khe nối (có kiểu thì có độ rộng, khe hở > 0), không khung; túi, hộp không khung, không khe. Tối đa màu của ô không
  * vượt của cách in. Ô số để chuỗi (giữ điều người dùng gõ), đổi sang số khi gửi.
  */
 
@@ -11,6 +11,8 @@ import {
   PRINT_METHOD_LIMITS as LIMITS,
   SEAM_MODE_LABELS,
 } from "@/constants";
+
+import { layoutName } from "@/lib/domain/print-layout";
 
 import type { PrintCell, PrintProductType } from "./types";
 
@@ -73,10 +75,19 @@ export function draftsFromCells(cells: readonly PrintCell[]): MatrixDraft {
 }
 
 /** Hàng ma trận: loại đang dùng + loại đã tắt mà ô đã lưu còn trỏ tới (vẫn phải thấy để bỏ ô). */
-export function matrixRows(types: readonly PrintProductType[], cells: readonly PrintCell[]): MatrixRow[] {
+export function matrixRows(
+  types: readonly PrintProductType[],
+  cells: readonly PrintCell[],
+): MatrixRow[] {
   const rows: MatrixRow[] = types
     .filter((type) => type.status === "ACTIVE")
-    .map((type) => ({ id: type.id, code: type.code, name: type.name, shape: type.shape, inactive: false }));
+    .map((type) => ({
+      id: type.id,
+      code: type.code,
+      name: type.name,
+      shape: type.shape,
+      inactive: false,
+    }));
   for (const cell of cells)
     if (!rows.some((row) => row.id === cell.printProductTypeId))
       rows.push({
@@ -113,7 +124,15 @@ export function cellIssues(
     if (!Number.isInteger(value) || value < 1) issues.maxColours = L.wholeFrom(1);
     else if (methodMax != null && value > methodMax) issues.maxColours = M.coloursOver(methodMax);
   }
-  for (const field of ["frameWidthMm", "frameHeightMm", "seamGapMm", "safeTopMm", "safeBottomMm", "safeSideMm", "bleedMm"] as const)
+  for (const field of [
+    "frameWidthMm",
+    "frameHeightMm",
+    "seamGapMm",
+    "safeTopMm",
+    "safeBottomMm",
+    "safeSideMm",
+    "bleedMm",
+  ] as const)
     if (!decimalOk(draft[field])) issues[field] = L.decimal;
   if (framed && !draft.frameWidthMm.trim()) issues.frameWidthMm ??= M.frameRequired;
   if (seamed && !draft.seamMode) issues.seamMode = M.seamRequired;
@@ -129,7 +148,10 @@ const num = (value: string) => (value.trim() ? Number(value) : null);
  * Thân `PrintCellRequest[]` từ bản nháp. Chỉ gửi số đo hợp với hình dạng (khung cho ly một / hai mặt, khe cho ly quấn
  * quanh thân) — số còn sót lại khi đổi kiểu bị bỏ, BE không từ chối vì `Geometry`.
  */
-export function toCellRequests(draft: MatrixDraft, rows: readonly MatrixRow[]): Record<string, unknown>[] {
+export function toCellRequests(
+  draft: MatrixDraft,
+  rows: readonly MatrixRow[],
+): Record<string, unknown>[] {
   return Object.entries(draft).flatMap(([key, cell]) => {
     const [typeId, layout] = key.split("|");
     const row = rows.find((candidate) => candidate.id === typeId);
@@ -153,13 +175,18 @@ export function toCellRequests(draft: MatrixDraft, rows: readonly MatrixRow[]): 
   });
 }
 
-/** Tóm tắt ngắn trong ô: "3 màu · Khung 60 mm · Tràn 3 mm". */
+/** Tóm tắt ngắn trong ô: "3 màu · Khung 60 mm · Tràn 3 mm"; ô của hộp nói mặt được in trước: "Cả sáu mặt · 3 màu". */
 export function cellSummary(cell: CellDraft, shape: string, layout: string): string {
   const { framed, seamed } = cellGeometry(shape, layout);
   const parts = [
+    shape === "BOX" ? layoutName(shape, layout) : null,
     cell.maxColours.trim() ? M.summaryColours(Number(cell.maxColours)) : null,
-    framed && cell.frameWidthMm.trim() ? M.summaryFrame(cell.frameWidthMm, cell.frameHeightMm.trim() || null) : null,
-    seamed && cell.seamMode ? M.summarySeam(SEAM_MODE_LABELS[cell.seamMode] ?? cell.seamMode, cell.seamGapMm || "0") : null,
+    framed && cell.frameWidthMm.trim()
+      ? M.summaryFrame(cell.frameWidthMm, cell.frameHeightMm.trim() || null)
+      : null,
+    seamed && cell.seamMode
+      ? M.summarySeam(SEAM_MODE_LABELS[cell.seamMode] ?? cell.seamMode, cell.seamGapMm || "0")
+      : null,
     Number(cell.bleedMm) > 0 ? M.summaryBleed(cell.bleedMm) : null,
   ].filter((part): part is string => part != null);
   return parts.join(" · ");

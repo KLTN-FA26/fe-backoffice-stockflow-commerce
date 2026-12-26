@@ -39,7 +39,7 @@ export function TypesTab({
   types: readonly PrintProductType[];
   handlers: TypeRowHandlers;
 }) {
-  // Tên chất liệu theo mã: dữ liệu của trang Chất liệu in (2026-12-20).
+  // Tên chất liệu theo hình dạng + mã: dữ liệu của trang Chất liệu in (2026-12-20).
   const names = materialLabels(usePrintMaterials().data);
   const filters = useTypeListFilters(names);
   const columnState = useColumnVisibility(PRINT_LIST_STORAGE_KEYS.typeColumns, TYPE_COLUMNS, {

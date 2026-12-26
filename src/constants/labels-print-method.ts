@@ -184,10 +184,21 @@ export const PRINT_METHOD_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 /** Hình dạng sản phẩm in (`shape`). */
-export const PRINT_SHAPE_LABELS: Readonly<Record<string, string>> = { CUP: "Ly", BAG: "Túi" };
+export const PRINT_SHAPES = ["CUP", "BAG", "BOX"] as const;
+export const PRINT_SHAPE_LABELS: Readonly<Record<string, string>> = {
+  CUP: "Ly",
+  BAG: "Túi",
+  BOX: "Hộp",
+};
 
 /** Kiểu vùng in theo thứ tự cột ma trận. */
 export const PRINT_LAYOUTS = ["ONE_SIDE", "TWO_SIDES", "FULL_WRAP"] as const;
+/** Kiểu vùng in của hộp nói theo mặt được in: "Một mặt" không cho biết đó là nắp. */
+export const PRINT_BOX_LAYOUT_LABELS: Readonly<Record<string, string>> = {
+  ONE_SIDE: "Mặt nắp",
+  TWO_SIDES: "Mặt nắp và mặt trước",
+  FULL_WRAP: "Cả sáu mặt",
+};
 
 /** Khe nối của ly in quấn quanh thân (`seamMode`). */
 export const SEAM_MODES = ["GAP", "OVERLAP", "GLUE"] as const;

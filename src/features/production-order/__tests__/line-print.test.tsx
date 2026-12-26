@@ -53,6 +53,11 @@ describe("LinePrintFacts", () => {
     expect(screen.queryByText(/ngày làm việc/)).not.toBeInTheDocument();
   });
 
+  it("hộp nói rõ in mặt nào", () => {
+    show({ ...PRINT, layout: "FULL_WRAP", modelKind: "parametric-box" });
+    expect(screen.getByText("In lụa · Cả sáu mặt · 2 màu (3 bản)")).toBeInTheDocument();
+  });
+
   it("kiểu vùng in lạ → hiện nguyên mã; khối null → không hiện gì", () => {
     show({ ...PRINT, layout: "SPIRAL", belowMinimum: false });
     expect(screen.getByText("In lụa · SPIRAL · 2 màu (3 bản)")).toBeInTheDocument();

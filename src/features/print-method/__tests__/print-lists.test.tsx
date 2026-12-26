@@ -8,11 +8,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { materialLabels } from "@/lib/references/print-materials";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
 import { PrintHistoryPage, PrintMethodList, ProductTypesPage } from "..";
 import { colourLimits, matchesMethod, matchesType, typeFacetOptions } from "../list-filters";
 import { printMethodDtoSchema, printProductTypeDtoSchema } from "../schemas";
+import { PRINT_MATERIALS } from "./print-material-fixtures";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -76,6 +78,15 @@ const BAG = {
   materials: ["kraft-brown"],
 };
 
+const BOX = {
+  ...CUP,
+  id: "t-box",
+  code: "BOX_KRAFT_WHITE",
+  shape: "BOX",
+  name: "Hộp giấy trắng",
+  materials: ["kraft-white"],
+};
+
 const NO_FILTER = {
   q: "",
   code: "",
@@ -108,6 +119,29 @@ describe("list-filters", () => {
     expect(matchesType(cup, { ...NO_TYPE_FILTER, q: "giấy trắng" })).toBe(true);
     expect(matchesType(cup, { ...NO_TYPE_FILTER, material: "kraft-brown" })).toBe(false);
     expect(typeFacetOptions([cup, bag]).shapes.map((o) => o.value)).toEqual(["CUP", "BAG"]);
+  });
+
+  it("túi và hộp cùng mã kraft-white: hai lựa chọn, mỗi cái tên của mình và chỉ ra loại của mình", () => {
+    const whiteBag = printProductTypeDtoSchema.parse({ ...BAG, materials: ["kraft-white"] });
+    const box = printProductTypeDtoSchema.parse(BOX);
+    const names = materialLabels(PRINT_MATERIALS);
+    const options = typeFacetOptions([whiteBag, box], names);
+    expect(options.shapes).toEqual([
+      { value: "BAG", label: "Túi" },
+      { value: "BOX", label: "Hộp" },
+    ]);
+    expect(options.materials.map((o) => o.label)).toEqual(["Kraft trắng", "Bìa kraft trắng"]);
+
+    const typesOf = (material: string) =>
+      [whiteBag, box]
+        .filter((row) => matchesType(row, { ...NO_TYPE_FILTER, material }, names))
+        .map((row) => row.shape);
+    expect(options.materials.map((o) => typesOf(o.value))).toEqual([["BAG"], ["BOX"]]);
+    // đường dẫn lưu từ trước chỉ có mã: vẫn lọc được, ra cả hai
+    expect(typesOf("kraft-white")).toEqual(["BAG", "BOX"]);
+    expect(typesOf("pp")).toEqual([]);
+    expect(matchesType(box, { ...NO_TYPE_FILTER, q: "bìa" }, names)).toBe(true);
+    expect(matchesType(whiteBag, { ...NO_TYPE_FILTER, q: "bìa" }, names)).toBe(false);
   });
 });
 

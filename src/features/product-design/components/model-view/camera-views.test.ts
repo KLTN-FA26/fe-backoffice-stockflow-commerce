@@ -5,8 +5,20 @@ import path from "node:path";
 import { Box3, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { MODEL3D_VIEW } from "@/constants/numbers";
+
 import { loadGlb } from "../../model3d/load";
-import { cameraPositionFor, framingOf, startPosition, viewTargets } from "./camera-views";
+import {
+  boxBounds,
+  cameraPositionFor,
+  fieldOfView,
+  framingOf,
+  OPEN_BOX_DIRECTION,
+  startPosition,
+  viewTargets,
+} from "./camera-views";
+
+import type { Framing } from "./camera-views";
 
 async function sampleBox(): Promise<Box3> {
   const file = readFileSync(path.resolve(process.cwd(), "public/mock/models/sample-cup-12oz.glb"));
@@ -29,6 +41,21 @@ describe("framing on the sample's real bounding box", () => {
     expect(framing.centre[2]).toBeCloseTo(centre.z, 6);
     expect(framing.radius).toBeCloseTo(box.getSize(new Vector3()).length() / 2, 6);
     expect(framing.distance).toBeGreaterThan(framing.radius);
+  });
+
+  it("opens the field in a narrow frame only as far as the product asks for", () => {
+    const frame = (x: number, y: number, z: number) =>
+      framingOf({ min: { x: -x / 2, y: 0, z: -z / 2 }, max: { x: x / 2, y, z: z / 2 } });
+    const NARROW = 294 / 448;
+    const cakeBox = frame(200, 80, 150);
+    // As wide as the product turned about its axis, with the margin, at the distance the camera stands at.
+    const seenAcross = (framing: Framing, aspect: number) =>
+      Math.sin(Math.atan(Math.tan((fieldOfView(framing, aspect) * Math.PI) / 360) * aspect)) *
+      framing.distance;
+    expect(fieldOfView(cakeBox, 1.6)).toBe(MODEL3D_VIEW.fovDeg);
+    expect(seenAcross(cakeBox, NARROW)).toBeCloseTo(125 * MODEL3D_VIEW.framingMargin, 6);
+    expect(fieldOfView(frame(90, 137, 90), NARROW)).toBeCloseTo(MODEL3D_VIEW.fovDeg, 0);
+    expect(fieldOfView(cakeBox, Number.NaN)).toBe(MODEL3D_VIEW.fovDeg);
   });
 
   it("starts on +Z of the centre, a little above it, at the framing distance", async () => {
@@ -73,5 +100,57 @@ describe("viewTargets", () => {
     const targets = viewTargets("bag", ["FRONT"]);
     expect(targets.map((t) => t.id)).toEqual(["FRONT"]);
     expect(targets[0]?.label).toBe("Xoay tới mặt trước");
+  });
+});
+
+describe("viewTargets of a box", () => {
+  const SIX = ["TOP", "FRONT", "BACK", "LEFT", "RIGHT", "BOTTOM"] as const;
+
+  it("gives each of the six faces a view from the side it looks to, in the box's own words", () => {
+    const targets = viewTargets("box", SIX);
+    const toward = Object.fromEntries(targets.map((t) => [t.label, t.direction]));
+    expect(toward["Xoay tới mặt trước"]?.[2]).toBeGreaterThan(0.9);
+    expect(toward["Xoay tới mặt sau"]?.[2]).toBeLessThan(-0.9);
+    expect(toward["Xoay tới mặt phải"]?.[0]).toBeGreaterThan(0.9);
+    expect(toward["Xoay tới mặt trái"]?.[0]).toBeLessThan(-0.9);
+    expect(toward["Xoay tới mặt nắp"]?.[1]).toBeGreaterThan(0.9);
+    expect(toward["Xoay tới mặt đáy"]?.[1]).toBeLessThan(-0.9);
+    expect(targets).toHaveLength(6);
+  });
+
+  it("looks at the lid and at the base from the front, never straight along the up axis", () => {
+    for (const { id, direction } of viewTargets("box", ["TOP", "BOTTOM"])) {
+      expect(direction[0], id).toBeCloseTo(0, 9);
+      expect(direction[2], id).toBeGreaterThan(0.1);
+      expect(Math.hypot(...direction), id).toBeCloseTo(1, 9);
+    }
+  });
+});
+
+describe("the bounds of a box", () => {
+  const box = { widthMm: 200, depthMm: 150, heightMm: 80 };
+
+  it("closed: its outside measures, standing on Y 0", () => {
+    expect(boxBounds(box, false)).toEqual({
+      min: { x: -100, y: 0, z: -75 },
+      max: { x: 100, y: 80, z: 75 },
+    });
+  });
+
+  it("open: the lid's front edge stands above the back wall and a little behind it", () => {
+    const { min, max } = boxBounds(box, true);
+    const turn = (110 * Math.PI) / 180;
+    expect(max.y).toBeCloseTo(80 + 150 * Math.sin(turn), 6);
+    expect(min.z).toBeCloseTo(-75 + 150 * Math.cos(turn), 6);
+    expect([min.x, max.x, min.y, max.z]).toEqual([-100, 100, 0, 75]);
+  });
+
+  it("the camera stands further off for the open box, and high enough to look into it", () => {
+    const [closed, open] = [framingOf(boxBounds(box, false)), framingOf(boxBounds(box, true))];
+    expect(open.distance).toBeGreaterThan(closed.distance);
+    const [, y, z] = cameraPositionFor(open, OPEN_BOX_DIRECTION);
+    // above the walls, and in front of them
+    expect(y).toBeGreaterThan(box.heightMm);
+    expect(z).toBeGreaterThan(box.depthMm / 2);
   });
 });

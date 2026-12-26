@@ -18,6 +18,7 @@ import {
 } from "./surfaces";
 import {
   bagModelSchema,
+  boxModelSchema,
   cupModelSchema,
   gltfModelSchema,
   printAreaCodeSchema,
@@ -26,8 +27,12 @@ import {
 
 const nullable = <T extends z.ZodType>(schema: T) => schema.nullish().transform((v) => v ?? null);
 
-/** The measured model of a template: a cup or a bag (BE `ProductModelRequest`; the `gltf` kind is not a BE kind). */
-export const printModelSchema = z.discriminatedUnion("kind", [cupModelSchema, bagModelSchema]);
+/** The measured model of a template: a cup, a bag or a box (BE `ProductModelRequest`; `gltf` is not a BE kind). */
+export const printModelSchema = z.discriminatedUnion("kind", [
+  cupModelSchema,
+  bagModelSchema,
+  boxModelSchema,
+]);
 
 /** One row of the area ↔ mesh table; the shape of the storefront's `gltfModelSchema.surfaces` (B-2). */
 export const surfaceSchema = gltfModelSchema.shape.surfaces.element.extend({
@@ -94,6 +99,13 @@ const printAreaInputSchema = z.object({
 export const AREAS_OF = {
   "parametric-cup": ["BODY"],
   "parametric-bag": ["FRONT", "BACK", "LEFT", "RIGHT"],
+  "parametric-box": ["TOP", "FRONT", "BACK", "LEFT", "RIGHT", "BOTTOM"],
+} as const;
+
+const AREAS_MESSAGE = {
+  "parametric-cup": M.cupAreas,
+  "parametric-bag": M.bagAreas,
+  "parametric-box": M.boxAreas,
 } as const;
 
 /** The template as the BE takes it: `CustomizationTemplateRequest` without `version`, plus the area ↔ mesh table. */
@@ -120,14 +132,14 @@ export const printConfigBodySchema = z
     }
     const codes: string[] = config.printAreas.map((area) => area.code);
     const expected: readonly string[] = AREAS_OF[config.model.kind];
-    // BE `CustomizationTemplateController.create`: a cup has one area, a bag four, no missing and no extra.
+    // BE `CustomizationTemplateController.create`: a cup has one area, a bag four, a box six, no missing and no extra.
     codes.forEach((code, i) => {
       if (codes.indexOf(code) !== i) {
         ctx.addIssue({ code: "custom", path: ["printAreas", i], message: M.areaTwice(code) });
       }
     });
     if (codes.length !== expected.length || expected.some((code) => !codes.includes(code))) {
-      const message = config.model.kind === "parametric-cup" ? M.cupAreas : M.bagAreas;
+      const message = AREAS_MESSAGE[config.model.kind];
       ctx.addIssue({ code: "custom", path: ["printAreas"], message });
     }
     // BE `requireSurfaces` (422 PRINT_CONFIG_SURFACES_INVALID, every save): each row a print area of the model, once.

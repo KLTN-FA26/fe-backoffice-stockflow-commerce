@@ -71,6 +71,7 @@ export const costingFactsLineSchema = z.object({
   printMethodCode: omittedOrNull(z.string()),
   printMethodName: omittedOrNull(z.string()),
   layout: z.string().nullish(),
+  modelKind: z.string().nullish(),
   colourCount: z.number().int().nullish(),
   inks: z.array(inkSchema).default([]),
   plateCount: z.number().int().nullish(),
