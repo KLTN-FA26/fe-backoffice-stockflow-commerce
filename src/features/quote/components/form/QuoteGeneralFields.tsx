@@ -3,11 +3,13 @@
 import { Controller, useWatch } from "react-hook-form";
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 
+import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_DEAL_LABELS } from "@/constants/labels-quote-deal";
 import { formatDate } from "@/lib/format/date";
 import { formatDeliveryAddress } from "@/features/quote/delivery-selectors";
 import { todayVn } from "@/features/quote/form-schemas";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
@@ -66,9 +68,20 @@ export function QuoteGeneralFields({
         <dl className="contents">
           <Fact label={R.project}>{quote.projectName ?? R.none}</Fact>
           <Fact label={R.number}>
-            {request
-              ? QUOTE_DEAL_LABELS.requestOf(request.requestNumber, request.revisionNo)
-              : R.none}
+            {request ? (
+              // The address, batches and date are changed on the request, so the form leads there.
+              <PermittedLink
+                permission={PRICING_REQUEST_PERMISSIONS.viewPage}
+                href={ADMIN_ROUTES.pricingRequests.detail(request.id)}
+                className="text-accent-text font-mono hover:underline"
+                plainClassName="font-mono"
+                newTab
+              >
+                {QUOTE_DEAL_LABELS.requestOf(request.requestNumber, request.revisionNo)}
+              </PermittedLink>
+            ) : (
+              R.none
+            )}
           </Fact>
           <Fact label={R.address}>
             {quote.deliveryAddress ? formatDeliveryAddress(quote.deliveryAddress) : R.none}
