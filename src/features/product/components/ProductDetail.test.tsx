@@ -282,6 +282,21 @@ describe("ProductDetail — hộp thoại ngừng kinh doanh hiện chứng từ
 // Docs 01 §5.1 (chốt lại 2026-12-04, vòng đời mới): Nháp → Đã xuất bản ⇄ Ngừng xuất bản; không có gửi duyệt / duyệt
 // / tạm ngưng. Ngừng xuất bản cần lý do ≤ 500; xuất bản lại báo quy cách chưa về (không chặn).
 describe("ProductDetail — xuất bản, ngừng xuất bản, xoá nháp", () => {
+  it.each([
+    ["tester", "tester"],
+    ["system", "Hệ thống"],
+  ])("says who created it as the account the server keeps: %s → %s", async (createdBy, shown) => {
+    useProductMock.mockReturnValue({
+      data: { ...product(PRODUCT_STATUS.PUBLISHED), createdBy },
+      isLoading: false,
+      isFetching: false,
+      refetch: refetchMock,
+    });
+    await renderDetail();
+    expect(await screen.findByText("Tài khoản tạo")).toBeInTheDocument();
+    expect(screen.getByText(shown)).toBeInTheDocument();
+  });
+
   it("Published: Ngừng xuất bản hỏi lý do (≤ 500) rồi gửi { id, reason }", async () => {
     const user = userEvent.setup();
     await renderDetail();

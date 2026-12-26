@@ -7,7 +7,7 @@ import {
   QUOTE_PRICE_REVIEW_LABELS,
 } from "@/constants";
 import { BAND_LAYER_LABELS } from "@/constants/labels-quote-costing";
-import { formatDecimal } from "@/lib/format/number";
+import { formatDecimal, formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL } from "@/components/shared/column-helpers";
@@ -124,7 +124,7 @@ export function MarginTable({ lines }: { lines: readonly PriceReviewMarginLine[]
                   </span>
                 )}
               </td>
-              <td className={NUM}>≥ {line.minCartons}</td>
+              <td className={NUM}>≥ {formatNumber(line.minCartons)}</td>
               <td className={NUM}>{money(line.price)}</td>
               <td className={NUM}>
                 <CostCell line={line} />

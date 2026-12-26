@@ -4,7 +4,8 @@ export const CONTRACT_SCHEDULE_LABELS = {
   batchValueNote: "Giá trị đợt là giá trị hàng của đợt (gồm VAT, chưa gồm phí).",
   batchValueLabel: "Giá trị hàng",
   lines: "Hàng giao",
-  lineQuantity: (cartons: number, units: string) => `${cartons} thùng · ${units} cái`,
+  lineQuantity: (cartons: number, units: string) =>
+    `${cartons.toLocaleString("vi-VN")} thùng · ${units} cái`,
   due: {
     signing: (days: number) => `Sau ký · ${days} ngày`,
     beforeDelivery: (batch: number | null) => (batch ? `Trước xuất · đợt ${batch}` : "Trước xuất"),

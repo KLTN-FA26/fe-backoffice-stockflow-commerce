@@ -87,7 +87,7 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
     description: "Báo giá được gửi cho khách ngay sau khi duyệt.",
     /** The prices being let through, each with what it is measured against. */
     flagged: "Giá dưới sàn",
-    fromCartons: (cartons: number) => `Từ ${cartons} thùng`,
+    fromCartons: (cartons: number) => `Từ ${cartons.toLocaleString("vi-VN")} thùng`,
     perPiece: (price: string) => `${price}/cái`,
     floor: (price: string) => `Sàn ${price}`,
     margin: (percent: string) => `biên ${percent}`,

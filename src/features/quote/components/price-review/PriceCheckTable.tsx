@@ -3,6 +3,7 @@
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
 import { formatMoney } from "@/lib/format/money";
+import { formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 import { CELL } from "@/components/shared/column-helpers";
 
@@ -89,7 +90,7 @@ export function PriceCheckTable({
                     </>
                   )}
                 </td>
-                <td className={NUM}>≥ {tier.minQuantity}</td>
+                <td className={NUM}>≥ {formatNumber(tier.minQuantity)}</td>
                 <td className={NUM}>{money(tier.unitPrice)}</td>
                 <td className={NUM}>{money(tier.floorUnitPrice)}</td>
                 <td className={NUM}>{money(tier.suggestedUnitPrice)}</td>

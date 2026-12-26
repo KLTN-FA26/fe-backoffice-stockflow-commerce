@@ -179,9 +179,10 @@ export const ORDER_LINE_TABLE_LABELS = {
   production: "Đơn SX",
   noProduction: "Chưa có đơn sản xuất",
   productionOrder: (code: string) => `Đơn sản xuất ${code}`,
-  received: (received: number, cartons: number) => `Nhập kho ${received}/${cartons} thùng`,
+  received: (received: number, cartons: number) =>
+    `Nhập kho ${received.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
   printed: "In theo thiết kế",
-  closed: (units: number) => `${units} cái không giao`,
+  closed: (units: number) => `${units.toLocaleString("vi-VN")} cái không giao`,
   empty: "—",
 } as const;
 

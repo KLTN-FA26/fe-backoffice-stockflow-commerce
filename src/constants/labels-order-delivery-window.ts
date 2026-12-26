@@ -34,7 +34,8 @@ export const DELIVERY_SCHEDULE_LABELS = {
   released: (when: string) => `Đã có lệnh xuất kho ${when}`,
   notReleased: "Chưa có lệnh xuất kho",
   cartonsHeader: "Thùng theo SKU",
-  cartons: (held: number, total: number) => `${held}/${total} thùng đã giữ`,
+  cartons: (held: number, total: number) =>
+    `${held.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng đã giữ`,
   noLines: "Đợt không có dòng hàng.",
   lockedHint: "Không dời được",
   history: "Lịch sử dời cửa sổ",

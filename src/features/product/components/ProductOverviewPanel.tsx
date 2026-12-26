@@ -6,6 +6,8 @@ import { FACT_CODE_CLASS, FACT_LABEL_CLASS } from "@/components/shared/fact-clas
 import { ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
 import { RichTextView } from "@/components/shared/RichTextView";
 
+import { historyActorLabel } from "../lifecycle-labels";
+
 import { ProductLifecycleStepper } from "./ProductLifecycleSteps";
 
 import type { ReactNode } from "react";
@@ -16,8 +18,13 @@ const TYPE_LABEL: Record<Product["type"], string> = {
   Customizable: "In theo thiết kế khách",
 };
 
-/** Id người dùng (UUID) — rút gọn, đủ dòng nằm gọn trong ô; bản đầy đủ ở tooltip gốc `title`. */
-function UserId({ id }: { id: string }) {
+/**
+ * Whoever created the product, as the server keeps it: the sign-in name (the user's id when they have none), never their
+ * full name, so the fact is called an account. A job reads "Hệ thống". A long id is cut to fit; the whole is its tooltip.
+ */
+function CreatorAccount({ id }: { id: string }) {
+  const label = historyActorLabel(id);
+  if (label !== id) return label;
   return (
     <span title={id} className={FACT_CODE_CLASS}>
       {id.length > 13 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id}
@@ -61,8 +68,8 @@ export function ProductOverviewPanel({
         {counts.PUBLISHED} đã xuất bản / {variants.length}
       </ProfileFact>
       <ProfileFact label="Ngày tạo">{formatDate(product.createdAt)}</ProfileFact>
-      <ProfileFact label="Người tạo">
-        <UserId id={product.createdBy} />
+      <ProfileFact label="Tài khoản tạo">
+        <CreatorAccount id={product.createdBy} />
       </ProfileFact>
       {/* Ô cuối trải hai cột: hàng nào cũng đủ ở 2 lẫn 4 cột */}
       <ProfileFact label="Ngày xuất bản" span={2}>

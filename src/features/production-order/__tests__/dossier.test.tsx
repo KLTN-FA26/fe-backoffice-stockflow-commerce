@@ -69,7 +69,7 @@ describe("Hồ sơ in", () => {
     expect(within(dialog).getByText("Xanh logo")).toBeInTheDocument();
     expect(within(dialog).getByText("print.pdf")).toBeInTheDocument();
     expect(
-      within(dialog).getByText(/Do Nguyễn Văn An cam kết lúc .* \(IMAGE-RIGHTS\/1\)\./),
+      within(dialog).getByText(/^Do Nguyễn Văn An cam kết lúc [\d/: ]+\.$/),
     ).toBeInTheDocument();
     expect(within(dialog).getByText("Thiếu file: logo.ai")).toBeInTheDocument();
   });

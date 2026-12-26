@@ -56,7 +56,7 @@ export const MARGIN_POLICY_LABELS = {
   before: "Trước",
   after: "Sau",
   noBand: "Không khung riêng",
-  fromCartons: (n: number) => `từ ${n} thùng`,
+  fromCartons: (n: number) => `từ ${n.toLocaleString("vi-VN")} thùng`,
   unitDay: "ngày",
   unitHour: "giờ",
   days: (n: number) => `${n} ngày`,

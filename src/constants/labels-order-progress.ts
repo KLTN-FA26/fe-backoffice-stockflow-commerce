@@ -53,7 +53,8 @@ export const ORDER_PROGRESS_LABELS = {
   windowUnknown: "Chưa có cửa sổ giao",
   late: "Trễ",
   noWarehouse: "Chưa chọn kho xuất",
-  lineHeld: (sku: string, held: number, cartons: number) => `${sku}: ${held}/${cartons} thùng`,
+  lineHeld: (sku: string, held: number, cartons: number) =>
+    `${sku}: ${held.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
   noProduction: "Không cần sản xuất",
   expectedUnknown: "Chưa có ngày dự kiến",
   /** Ngăn chi tiết của đợt. */
@@ -63,7 +64,8 @@ export const ORDER_PROGRESS_LABELS = {
     needBy: "Ngày cần hàng",
     expected: "Dự kiến xong",
     received: "Đã nhận",
-    receivedOf: (received: number, cartons: number) => `${received}/${cartons} thùng`,
+    receivedOf: (received: number, cartons: number) =>
+      `${received.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
   },
   sampleRound: (roundNo: number) => `Vòng ${roundNo} chờ khách duyệt`,
   sampleCounted: (counted: number, free: number) => `Đã tính ${counted}/${free} vòng miễn phí`,

@@ -43,7 +43,8 @@ export const ORDER_RELEASE_LABELS = {
       CLOSED: "Đã đóng",
       UNKNOWN: "Không rõ",
     },
-    held: (held: number, total: number) => `Đã giữ ${held}/${total} thùng`,
+    held: (held: number, total: number) =>
+      `Đã giữ ${held.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng`,
   },
 } as const;
 

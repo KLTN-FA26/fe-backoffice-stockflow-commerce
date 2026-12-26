@@ -600,8 +600,9 @@ export const PRODUCTION_DOSSIER_LABELS = {
   download: "Tải",
   downloadAria: (name: string) => `Tải ${name}`,
   imageRights: "Quyền sử dụng hình ảnh",
-  imageRightsText: (who: string, at: string, terms: string) =>
-    `Do ${who} cam kết lúc ${at} (${terms}).`,
+  imageRightsText: (who: string, at: string) => `Do ${who} cam kết lúc ${at}.`,
+  /** The version of the wording agreed to: only for whoever looks that wording up, so it stays in the tooltip. */
+  imageRightsTerms: (code: string) => `Bản cam kết ${code}`,
   imageRightsUnknownUser: "tài khoản không còn",
   imageRightsNone: "Chưa ghi nhận",
   missing: (names: string) => `Thiếu file: ${names}`,

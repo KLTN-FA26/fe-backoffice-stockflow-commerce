@@ -145,8 +145,9 @@ export const DELIVERY_FAILURE_LABELS = {
     failedTripFee: "Phí giao lại đã thu",
     carrierClaim: "Không thu khách, đòi bên vận chuyển",
     readyForRelease: "Đã giữ đủ hàng, chờ Quản lý kho ra lệnh xuất kho để giao lại",
-    units: (units: number, held: number) => `${units} sp về kho · đã giữ lại ${held}`,
-    cartons: (count: number) => `${count} thùng`,
+    units: (units: number, held: number) =>
+      `${units.toLocaleString("vi-VN")} sp về kho · đã giữ lại ${held.toLocaleString("vi-VN")}`,
+    cartons: (count: number) => `${count.toLocaleString("vi-VN")} thùng`,
   },
   cancel: {
     button: "Chấm dứt phần chưa giao",

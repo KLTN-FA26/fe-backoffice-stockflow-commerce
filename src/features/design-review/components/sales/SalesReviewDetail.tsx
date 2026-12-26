@@ -27,7 +27,6 @@ import { waitingSince } from "@/features/design-review/selectors";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
 import { RelatedConversationLink } from "@/components/backoffice/RelatedConversationLink";
-import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
@@ -107,9 +106,7 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
                 {waited && ` · ${waited}`}
               </span>
               {round.imageRightsTerms && (
-                <span>
-                  {S.imageRights}: <span className={FACT_CODE_CLASS}>{round.imageRightsTerms}</span>
-                </span>
+                <span title={S.imageRightsTerms(round.imageRightsTerms)}>{S.imageRights}</span>
               )}
             </>
           }

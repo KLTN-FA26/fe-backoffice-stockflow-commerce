@@ -216,7 +216,8 @@ export const CHAT_PRODUCTION_CARD_LABELS = {
     STOPPED: "Đã dừng",
   } as Readonly<Record<string, string>>,
   batch: (seq: number, order: string) => `Đợt ${seq} · đơn ${order}`,
-  cartons: (received: number, ordered: number) => `${received}/${ordered} thùng đã về`,
+  cartons: (received: number, ordered: number) =>
+    `${received.toLocaleString("vi-VN")}/${ordered.toLocaleString("vi-VN")} thùng đã về`,
   expected: (date: string) => `Dự kiến xong ${date}`,
   progress: "Tiến độ in",
   open: "Mở đơn",

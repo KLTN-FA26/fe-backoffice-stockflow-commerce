@@ -218,7 +218,12 @@ describe("Chi tiết lượt của Sale", () => {
     expect(within(first).getByText("Chờ Sale xem")).toBeInTheDocument();
     const withdrawn = rowWith(designs, "Khách đã rút");
     expect(within(withdrawn).queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText("IMAGE-RIGHTS/1")).toBeInTheDocument();
+    // The commitment is said in words; the version of its wording is there for whoever looks it up
+    expect(screen.queryByText(/IMAGE-RIGHTS/)).not.toBeInTheDocument();
+    expect(screen.getByText("Khách đã cam kết có quyền dùng hình ảnh")).toHaveAttribute(
+      "title",
+      "Bản cam kết IMAGE-RIGHTS/1",
+    );
   });
 
   it("đầu trang nói khách, lúc gửi và đã chờ bao lâu; tiến độ là một câu ở đầu bảng", async () => {
@@ -237,7 +242,7 @@ describe("Chi tiết lượt của Sale", () => {
     openDetail({}, round({ closedAt: "2026-12-15T02:00:00Z", imageRightsTerms: null }));
     await panel();
     expect(screen.getByText("Khách gửi 14/12/2026 09:00")).toBeVisible();
-    expect(screen.queryByText(/Cam kết quyền hình ảnh/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cam kết/i)).not.toBeInTheDocument();
   });
 
   it("reaches the customer's conversation from the round, and shows no link when there is none", async () => {

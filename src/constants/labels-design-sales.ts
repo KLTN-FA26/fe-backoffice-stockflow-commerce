@@ -88,7 +88,9 @@ export const DESIGN_SALES_REVIEW_LABELS = {
   colFlags: "Cần soát",
   colState: "Trạng thái trong lượt",
   noPrint: "Chưa chọn cách in",
-  imageRights: "Cam kết quyền hình ảnh",
+  imageRights: "Khách đã cam kết có quyền dùng hình ảnh",
+  /** The version of the wording they agreed to: only for whoever looks that wording up, so it stays in the tooltip. */
+  imageRightsTerms: (code: string) => `Bản cam kết ${code}`,
   sentAt: "Khách gửi",
   /** How far the round is, one part per outcome that has any ("2 chờ xem · 1 đã chuyển"). */
   progress: {
