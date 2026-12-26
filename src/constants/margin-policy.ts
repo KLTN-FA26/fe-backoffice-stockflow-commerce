@@ -83,6 +83,6 @@ export const MARGIN_POLICY_COLUMNS = {
 } as const;
 
 /** BE `product.api.PrintProductTypeSummary.shape` (not in the quote round's shared constants). */
-export const PRINT_PRODUCT_SHAPES = ["CUP", "BAG"] as const;
+export const PRINT_PRODUCT_SHAPES = ["CUP", "BAG", "BOX"] as const;
 /** BE `PrintProductTypeSummary.status`. */
 export const PRINT_PRODUCT_TYPE_STATUSES = ["ACTIVE", "INACTIVE"] as const;

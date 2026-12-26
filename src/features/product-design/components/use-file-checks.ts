@@ -11,7 +11,7 @@ const TEXT = PRINT_CONFIG_SCREEN_LABELS;
 
 /**
  * What the chosen file is checked against: the model that will be saved (as measured) and the faces a bag
- * still lacks; and the sentence that says why the file blocks a save.
+ * or a box still lacks; and the sentence that says why the file blocks a save.
  */
 export function useFileChecks(result: MeasuredFile | null) {
   const issues: ModelIssue[] = result
@@ -26,7 +26,7 @@ export function useFileChecks(result: MeasuredFile | null) {
     : issues.some((issue) => issue.level === "error")
       ? TEXT.issues.blockedByErrors
       : result.model === null
-        ? TEXT.issues.bagIncomplete
+        ? TEXT.issues[result.kind === "box" ? "boxIncomplete" : "bagIncomplete"]
         : null;
   return { issues, blockedReason };
 }

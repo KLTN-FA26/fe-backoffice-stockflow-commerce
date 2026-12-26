@@ -39,7 +39,7 @@ describe("defaultsFor — the figures the file cannot tell (owner decision 2026-
   });
 
   it("no bleed, safe margin, seam, glue flap or bottom fold in the form", () => {
-    for (const kind of ["parametric-cup", "parametric-bag"] as const) {
+    for (const kind of ["parametric-cup", "parametric-bag", "parametric-box"] as const) {
       const keys = Object.keys(defaultsFor(kind, null));
       for (const gone of ["safeMarginMm", "bleedMm", "seamMm", "glueFlapMm", "bottomFoldMm"]) {
         expect(keys).not.toContain(gone);

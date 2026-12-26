@@ -111,6 +111,7 @@ export const MARGIN_POLICY_REFUSALS = {
 export const PRINT_PRODUCT_SHAPE_LABELS = {
   CUP: "Ly",
   BAG: "Túi",
+  BOX: "Hộp",
 } as const;
 
 export const PRINT_PRODUCT_TYPE_STATUS_LABELS = {

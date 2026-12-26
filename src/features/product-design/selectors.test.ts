@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { editableWithoutFile, figureRows, hasModel, modelFileStateOf, storedOf } from "./selectors";
-import { CUP, cupDto, model3dWithFile } from "./test-fixtures";
+import { BOX_BODY, CUP, cupDto, model3dWithFile } from "./test-fixtures";
 
 const covered = { model3d: model3dWithFile() };
 
@@ -23,6 +23,14 @@ describe("selectors", () => {
     ]);
   });
 
+  it("figureRows: a box has three, and the one from front to back is its depth", () => {
+    expect(figureRows(BOX_BODY.model)).toEqual([
+      { key: "widthMm", label: "Chiều rộng", value: 200, unit: "mm" },
+      { key: "depthMm", label: "Chiều sâu", value: 150, unit: "mm" },
+      { key: "heightMm", label: "Chiều cao", value: 80, unit: "mm" },
+    ]);
+  });
+
   it("storedOf keeps what a save needs", () => {
     expect(storedOf(cupDto({ model3d: model3dWithFile() }))).toEqual({
       templateId: "tpl-1",
@@ -41,6 +49,23 @@ describe("modelFileStateOf: what the stored .glb allows", () => {
     const state = modelFileStateOf(cupDto(covered));
     expect(state).toEqual({ kind: "ready" });
     expect(editableWithoutFile(state)).toBe(true);
+  });
+
+  it("a box needs each of its six faces mapped, the lid and the bottom as much as the walls", () => {
+    const { model, surfaces } = BOX_BODY;
+    const printAreas = BOX_BODY.printAreas.map(({ code }) => ({
+      ...cupDto().printAreas[0],
+      code,
+    }));
+    const withSurfaces = (rows: typeof surfaces) =>
+      modelFileStateOf(
+        cupDto({ model, printAreas, model3d: { ...model3dWithFile(), surfaces: rows } }),
+      );
+    expect(withSurfaces(surfaces)).toEqual({ kind: "ready" });
+    expect(withSurfaces(surfaces.filter((row) => row.printAreaCode !== "TOP"))).toEqual({
+      kind: "mapping-broken",
+      faults: [{ kind: "missing", code: "TOP" }],
+    });
   });
 
   it("no-file: written before files were required; free edits only", () => {

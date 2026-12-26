@@ -5,7 +5,7 @@ import {
   PRINT_DIFFERENCE_LABELS as D,
 } from "@/constants/labels-quote-costing";
 import { COMPARISON_LABELS as L } from "@/constants/labels-cost-sheet";
-import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
+import { printLayoutName } from "@/lib/domain/print-layout";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
@@ -23,7 +23,7 @@ const printRows = (side: Side) => {
   const p = side.print;
   return [
     [D.METHOD, p?.methodName ?? p?.methodCode ?? DASH],
-    [D.LAYOUT, p?.layout ? (PRINT_LAYOUT_LABELS[p.layout] ?? p.layout) : DASH],
+    [D.LAYOUT, p?.layout ? printLayoutName(p.layout, p.modelKind) : DASH],
     [D.COLOUR_COUNT, p?.colourCount == null ? DASH : formatNumber(p.colourCount)],
     [D.PLATE_COUNT, p?.plateCount == null ? DASH : formatNumber(p.plateCount)],
     [

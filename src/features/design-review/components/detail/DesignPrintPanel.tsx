@@ -3,10 +3,10 @@ import {
   DESIGN_REVIEW_FLAG_LABELS,
   DESIGN_SURFACE_LABELS,
   OVER_LIMIT_POLICY_LABELS,
-  PRINT_LAYOUT_LABELS,
 } from "@/constants";
 
 import { cn } from "cn";
+import { printLayoutName } from "@/lib/domain/print-layout";
 
 import {
   colourEstimate,
@@ -21,7 +21,6 @@ import { ColourReadingLine } from "./ColourReadingLine";
 
 import type { Design } from "@/features/design-review/types";
 
-const layoutText = (layout: string) => PRINT_LAYOUT_LABELS[layout] ?? layout;
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
 /**
@@ -43,7 +42,7 @@ export function DesignPrintPanel({ design }: { design: Design }) {
     <DetailPanel title={P.title}>
       <FactGrid columns={3}>
         <Fact label={P.method}>
-          {print.methodName} · {layoutText(print.layout)}
+          {print.methodName} · {printLayoutName(print.layout, print.modelKind)}
         </Fact>
         <Fact label={P.colours}>
           <span className={cn("tabular-nums", overColourLimit(print) && "text-danger")}>
@@ -76,7 +75,7 @@ export function DesignPrintPanel({ design }: { design: Design }) {
           <Fact label={P.confirmed} wide>
             {P.confirmedText(
               confirmed.methodName,
-              layoutText(confirmed.layout),
+              printLayoutName(confirmed.layout, print.modelKind),
               confirmed.colourCount,
               confirmed.plateCount,
             )}

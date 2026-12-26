@@ -1,8 +1,8 @@
 "use client";
 
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
-import { PRINT_LAYOUT_LABELS } from "@/constants/labels-design-sales";
 import { PLATE_WORK_LABELS } from "@/constants/labels-plate-work";
+import { printLayoutName } from "@/lib/domain/print-layout";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
@@ -52,7 +52,7 @@ function factsOf(line: CostingFactsLine): { label: string; value: ReactNode; wid
       </>,
     );
   if (line.printMethodName) add(I.method, line.printMethodName);
-  if (line.layout) add(I.layout, PRINT_LAYOUT_LABELS[line.layout] ?? line.layout);
+  if (line.layout) add(I.layout, printLayoutName(line.layout, line.modelKind));
   if (line.colourCount != null) add(I.colours, formatNumber(line.colourCount));
   if (line.plateCount != null) add(I.plates, formatNumber(line.plateCount));
   if (line.inks.length > 0) add(I.inks, inksText(line.inks));

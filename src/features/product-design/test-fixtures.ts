@@ -46,6 +46,22 @@ export const BAG_BODY: PrintConfigBody = {
   surfaces: FACES.map((code) => ({ printAreaCode: code, meshName: `print:${code}` })),
 };
 
+const BOX_FACES = ["TOP", "FRONT", "BACK", "LEFT", "RIGHT", "BOTTOM"] as const;
+
+export const BOX_BODY: PrintConfigBody = {
+  ...CUP_BODY,
+  code: "BOX-FACES",
+  model: {
+    kind: "parametric-box",
+    widthMm: 200,
+    depthMm: 150,
+    heightMm: 80,
+    material: "kraft-white",
+  },
+  printAreas: BOX_FACES.map((code) => ({ code, name: code })),
+  surfaces: BOX_FACES.map((code) => ({ printAreaCode: code, meshName: `print:${code}` })),
+};
+
 export const storedWith = (hasFile: boolean): StoredPrintConfig => ({
   templateId: "tpl-1",
   version: 3,

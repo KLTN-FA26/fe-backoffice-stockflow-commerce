@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { PRINT_SHAPE_LABELS, PRINT_TYPE_LABELS as T } from "@/constants";
+import { PRINT_SHAPE_LABELS, PRINT_SHAPES, PRINT_TYPE_LABELS as T } from "@/constants";
 
 import { ApiError } from "@/lib/api/error";
 import { usePrintMaterials } from "@/lib/references/print-materials";
@@ -43,7 +43,7 @@ function TypeForm({ type, onClose }: { type: PrintProductType | null; onClose: (
     resolver: zodResolver(creating ? productTypeCreateFormSchema : productTypeFormSchema),
     defaultValues: {
       code: type?.code ?? "",
-      shape: type?.shape === "BAG" ? "BAG" : "CUP",
+      shape: PRINT_SHAPES.find((shape) => shape === type?.shape) ?? "CUP",
       name: type?.name ?? "",
       sortOrder: type ? String(type.sortOrder) : "",
       materials: type?.materials ?? [],

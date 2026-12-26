@@ -2,17 +2,25 @@
  * How the flat sheets are laid out and how big they are drawn (CF-03, owner decision 2026-12-21). Every sheet shares
  * one scale (mm → CSS px), so a bag's side shows half as wide as its front, as it is. A bag's faces go either in a 2×2
  * grid (front and back above, the sides below) or in one row in the order the bag unfolds - Trước, Hông phải, Sau,
- * Hông trái: going round from the front towards +X, as the 3D view turns - scrolled sideways. Pure: no DOM.
+ * Hông trái: going round from the front towards +X, as the 3D view turns - scrolled sideways. A box's six go in a 3×2
+ * grid, each column a pair of opposite faces, or in a row that follows its card: back, lid, front, base, the two sides.
+ * Pure: no DOM.
  */
 import { MODEL3D_VIEW as VIEW } from "@/constants/numbers";
+
+import { isPanel } from "../../model3d/measure-types";
 
 import type { PrintAreaCode } from "../../model3d/model-types";
 
 export type SheetLayout = "grid" | "row";
 
-const ORDER: Record<SheetLayout, readonly PrintAreaCode[]> = {
+const BAG_ORDER: Record<SheetLayout, readonly PrintAreaCode[]> = {
   grid: ["FRONT", "BACK", "LEFT", "RIGHT"],
   row: ["FRONT", "RIGHT", "BACK", "LEFT"],
+};
+const BOX_ORDER: Record<SheetLayout, readonly PrintAreaCode[]> = {
+  grid: ["TOP", "FRONT", "RIGHT", "BOTTOM", "BACK", "LEFT"],
+  row: ["BACK", "TOP", "FRONT", "BOTTOM", "LEFT", "RIGHT"],
 };
 
 /** The areas in the layout's order; a code it does not name keeps its place after the named ones. */
@@ -20,12 +28,16 @@ export function orderAreas<T extends { code: PrintAreaCode }>(
   areas: readonly T[],
   layout: SheetLayout,
 ): T[] {
+  const order = (areas.some(({ code }) => isPanel(code)) ? BOX_ORDER : BAG_ORDER)[layout];
   const rank = (code: PrintAreaCode) => {
-    const at = ORDER[layout].indexOf(code);
-    return at < 0 ? ORDER[layout].length : at;
+    const at = order.indexOf(code);
+    return at < 0 ? order.length : at;
   };
   return [...areas].sort((a, b) => rank(a.code) - rank(b.code));
 }
+
+/** How many sheets a row of the grid holds: a box's six stand three across, a bag's four two across. */
+export const gridColumns = (count: number) => (count > 4 ? 3 : 2);
 
 /** A sheet's size flat (mm), in the layout's order. */
 export type SheetSize = { width: number; height: number };
@@ -36,8 +48,8 @@ export type ViewBox = { width: number; height: number };
 /**
  * The scale (CSS px per mm) at which the sheets fit `box`: across (`fit: "width"`), down (`"height"`), or both
  * (`"both"`, the smaller). Each sheet takes its frame and its caption besides its own size. One sheet fills the box; a
- * grid's two columns are each as wide as its widest sheet, its rows as tall as their tallest; a row lays every sheet
- * side by side.
+ * grid's columns are each as wide as its widest sheet, its rows as tall as their tallest; a row lays every sheet side by
+ * side.
  */
 export function fitPxPerMm(
   box: ViewBox,
@@ -56,8 +68,11 @@ export function fitPxPerMm(
     across = room(box.width - frame, widths[0] ?? 0);
     down = room(box.height - frame - caption, heights[0] ?? 0);
   } else if (layout === "grid") {
-    across = room((box.width - gap) / 2 - frame, Math.max(...widths));
-    const rows = [heights.slice(0, 2), heights.slice(2)].filter((row) => row.length > 0);
+    const columns = gridColumns(sizes.length);
+    across = room((box.width - gap * (columns - 1)) / columns - frame, Math.max(...widths));
+    const rows = Array.from({ length: Math.ceil(heights.length / columns) }, (_, row) =>
+      heights.slice(row * columns, (row + 1) * columns),
+    );
     const tall = rows.reduce((sum, row) => sum + Math.max(...row), 0);
     down = room(box.height - gap * (rows.length - 1) - (frame + caption) * rows.length, tall);
   } else {

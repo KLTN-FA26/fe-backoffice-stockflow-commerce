@@ -11,6 +11,10 @@ import {
   PRINT_LAYOUT_LABELS,
 } from "@/constants";
 
+import { materialTitle } from "@/lib/references/print-materials";
+
+import type { PrintMaterial } from "@/lib/references/print-materials";
+
 import type { PrintRuleChange } from "./history";
 
 export interface FieldChange {
@@ -36,6 +40,22 @@ export function fieldValueText(key: string, value: unknown, extra: ValueLabels =
   };
   if (Array.isArray(value)) return value.length === 0 ? H.none : value.map(one).join(", ");
   return one(value);
+}
+
+/** Hình dạng của loại sản phẩm in hay của chất liệu mà dòng này sửa; cấp khác không có. */
+function shapeOf({ before, after }: Pick<PrintRuleChange, "before" | "after">): string | null {
+  const shape = (after ?? before)?.shape;
+  return typeof shape === "string" ? shape : null;
+}
+
+/** Tên chất liệu cho một dòng: mã chỉ riêng trong một hình dạng, nên lấy tên theo hình dạng của chính dòng đó. */
+export function materialNamesOf(
+  change: Pick<PrintRuleChange, "before" | "after">,
+  materials: readonly PrintMaterial[] | undefined,
+): ValueLabels {
+  const shape = shapeOf(change);
+  const own = (materials ?? []).filter((material) => material.shape === shape);
+  return { materials: Object.fromEntries(own.map(({ code, name }) => [code, name])) };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -76,7 +96,7 @@ export function changeTarget(change: PrintRuleChange): string {
     change.printProductTypeCode,
     change.variantSku,
     layout,
-    change.printMaterialCode,
+    change.printMaterialCode && materialTitle(change.printMaterialCode, shapeOf(change)),
   ];
   const text = parts.filter((part): part is string => Boolean(part)).join(" · ");
   return text || H.none;

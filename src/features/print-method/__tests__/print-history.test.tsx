@@ -10,7 +10,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
 import { PrintHistoryPage } from "..";
-import { changedFields, changeSetStarts, changeTarget, fieldValueText } from "../history-selectors";
+import {
+  changedFields,
+  changeSetStarts,
+  changeTarget,
+  fieldValueText,
+  materialNamesOf,
+} from "../history-selectors";
+import { PRINT_MATERIALS } from "./print-material-fixtures";
 
 import type { PrintRuleChange } from "../history";
 
@@ -81,6 +88,34 @@ const RULE_DELETE: PrintRuleChange = {
   changedByName: null,
 };
 
+/** Loại in của túi hay hộp nhận thêm `kraft-white`: cùng mã, khác chất liệu. */
+const typeUpdate = (id: string, shape: string): PrintRuleChange => ({
+  ...BASE,
+  id,
+  tier: "PRODUCT_TYPE",
+  action: "UPDATE",
+  printMethodId: null,
+  printMethodCode: null,
+  printProductTypeId: `t-${id}`,
+  printProductTypeCode: `${shape}_WHITE`,
+  before: { shape, materials: [] },
+  after: { shape, materials: ["kraft-white"] },
+});
+const BAG_TYPE_UPDATE = typeUpdate("c-4", "BAG");
+const BOX_TYPE_UPDATE = typeUpdate("c-5", "BOX");
+const BOX_MATERIAL_UPDATE: PrintRuleChange = {
+  ...BASE,
+  id: "c-6",
+  tier: "MATERIAL",
+  action: "UPDATE",
+  printMethodId: null,
+  printMethodCode: null,
+  printMaterialId: "m-box-kraft-white",
+  printMaterialCode: "kraft-white",
+  before: { code: "kraft-white", shape: "BOX", tone: "OTHER" },
+  after: { code: "kraft-white", shape: "BOX", tone: "WHITE" },
+};
+
 describe("history-selectors", () => {
   it("sửa: chỉ trường đổi, mã → nhãn; trường giữ nguyên bị bỏ", () => {
     expect(changedFields(METHOD_UPDATE)).toEqual([
@@ -111,8 +146,20 @@ describe("history-selectors", () => {
     expect(fieldValueText("somethingNew", 7)).toBe("7");
   });
 
+  it("tên chất liệu theo hình dạng của dòng; dòng không có hình dạng thì không đoán", () => {
+    expect(materialNamesOf(BAG_TYPE_UPDATE, PRINT_MATERIALS).materials).toMatchObject({
+      "kraft-white": "Kraft trắng",
+    });
+    expect(materialNamesOf(BOX_TYPE_UPDATE, PRINT_MATERIALS).materials).toEqual({
+      "kraft-white": "Bìa kraft trắng",
+    });
+    expect(materialNamesOf(METHOD_UPDATE, PRINT_MATERIALS).materials).toEqual({});
+  });
+
   it("áp cho + dòng mở đầu lần lưu", () => {
     expect(changeTarget(CELL_CREATE)).toBe("SCREEN · CUP_PAPER · Một mặt");
+    // hai chất liệu có thể cùng mã: nói kèm hình dạng
+    expect(changeTarget(BOX_MATERIAL_UPDATE)).toBe("kraft-white · Hộp");
     expect([...changeSetStarts([METHOD_UPDATE, CELL_CREATE, RULE_DELETE])]).toEqual(["c-1", "c-3"]);
   });
 });
@@ -127,16 +174,17 @@ const page = (items: unknown[]) => ({
   hasPrevious: false,
 });
 
-function open(changes: (params: unknown) => unknown) {
+function open(changes: (params: unknown) => unknown, search = "") {
   const spy = vi.fn((params: unknown) => changes(params));
   const api = mockApi("PRODUCTION_COORDINATOR", {
     get: {
       "/print-methods/changes": spy,
       "/print-methods": () => [],
       "/print-product-types": () => [],
+      "/print-materials": () => PRINT_MATERIALS,
     },
   });
-  renderScreen(<PrintHistoryPage />, "PRODUCTION_COORDINATOR");
+  renderScreen(<PrintHistoryPage />, "PRODUCTION_COORDINATOR", search);
   return { spy, api };
 }
 
@@ -162,6 +210,20 @@ describe("Màn lịch sử cấu hình in", () => {
     await waitFor(() =>
       expect(spy.mock.lastCall?.[0]).toMatchObject({ tier: "MATRIX_CELL", page: 0 }),
     );
+  });
+
+  it("cùng mã kraft-white: dòng của túi và của hộp hiện mỗi bên một tên", async () => {
+    open(() => page([BAG_TYPE_UPDATE, BOX_TYPE_UPDATE]));
+    const box = (await screen.findByText("Bìa kraft trắng")).closest("tr") as HTMLElement;
+    expect(within(box).getByText("BOX_WHITE")).toBeInTheDocument();
+    const bag = screen.getByText("Kraft trắng").closest("tr") as HTMLElement;
+    expect(within(bag).getByText("BAG_WHITE")).toBeInTheDocument();
+  });
+
+  it("mở từ link ?material=: viên lọc nói rõ chất liệu của hộp, không lẫn với giấy của túi", async () => {
+    const { spy } = open(() => page([]), "?material=m-box-kraft-white");
+    expect(await screen.findByText("kraft-white · Hộp")).toBeInTheDocument();
+    expect(spy.mock.lastCall?.[0]).toMatchObject({ printMaterialId: "m-box-kraft-white" });
   });
 
   it("trống → 'Chưa có thay đổi'", async () => {

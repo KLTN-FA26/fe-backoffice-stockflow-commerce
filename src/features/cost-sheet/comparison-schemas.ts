@@ -25,6 +25,7 @@ const printDtoSchema = z.object({
   methodCode: z.string().nullish(),
   methodName: z.string().nullish(),
   layout: z.string().nullish(),
+  modelKind: z.string().nullish(),
   colourCount: z.number().int().nullish(),
   plateCount: z.number().int().nullish(),
   inks: z.array(inkDtoSchema).nullish(),

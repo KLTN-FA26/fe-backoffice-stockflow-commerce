@@ -22,10 +22,10 @@ export type PrintObject = {
   problem: "empty" | "multi" | "parent" | null;
 };
 
-const EXACT = /^print:(BODY|FRONT|BACK|LEFT|RIGHT)$/;
-const LOOSE = /^print[_]?(BODY|FRONT|BACK|LEFT|RIGHT)$/;
+const EXACT = /^print:(BODY|FRONT|BACK|LEFT|RIGHT|TOP|BOTTOM)$/;
+const LOOSE = /^print[_]?(BODY|FRONT|BACK|LEFT|RIGHT|TOP|BOTTOM)$/;
 
-function authorName(object: Object3D): string {
+export function authorName(object: Object3D): string {
   const stored: unknown = object.userData?.name;
   return typeof stored === "string" ? stored : object.name;
 }
@@ -77,7 +77,7 @@ export function findPrintObjects(root: Object3D): PrintObject[] {
 }
 
 // TEMPORARY: `findNearMissNames` is read only by `measure.ts`; both are deleted together (task S3).
-const NEAR = /^print[:\-_]?(body|front|back|left|right)$/;
+const NEAR = /^print[:\-_]?(body|front|back|left|right|top|bottom)$/;
 
 /**
  * Objects that look like a print part but are not an exact match: lower-cased, spaces removed, a

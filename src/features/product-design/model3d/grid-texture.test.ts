@@ -158,8 +158,10 @@ describe("drawGridTexture on a bag face (120 x 70 mm, no bleed)", () => {
     expect(texts).toEqual(expect.arrayContaining(["T1", "T2", "T3", "T4", "T5", "T6"]));
     expect(texts).not.toContain("1");
     expect(
-      ["FRONT", "BACK", "LEFT", "RIGHT", "BODY"].map((c) => cellPrefixOf(c as PrintAreaCode)),
-    ).toEqual(["T", "S", "HT", "HP", ""]);
+      ["FRONT", "BACK", "LEFT", "RIGHT", "BODY", "TOP", "BOTTOM"].map((c) =>
+        cellPrefixOf(c as PrintAreaCode),
+      ),
+    ).toEqual(["T", "S", "HT", "HP", "", "N", "Đ"]);
   });
 
   it("draws a line every 10 mm and a heavy one every 50 mm, at the right places", () => {

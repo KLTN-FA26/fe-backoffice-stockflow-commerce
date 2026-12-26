@@ -1,4 +1,3 @@
-import { MODEL3D_TEMPLATE_LABELS } from "@/constants/labels-model3d";
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 import {
   Table,
@@ -11,18 +10,14 @@ import {
 
 import { usePrintMaterials } from "@/lib/references/print-materials";
 
+import { printAreaName } from "../model3d/print-area-name";
 import { measuredRows } from "./default-rows";
 import { formatMm } from "./format-mm";
 import { ValueTable } from "./ValueTable";
 
-import type { PrintAreaCode } from "../model3d/model-types";
 import type { MeasuredFile, PrintPart } from "./use-glb-reading";
 
 const TEXT = PRINT_CONFIG_SCREEN_LABELS.report;
-
-const partName = (code: PrintAreaCode) =>
-  code === "BODY" ? MODEL3D_TEMPLATE_LABELS.cupBody : MODEL3D_TEMPLATE_LABELS.faces[code];
-
 const SIZE = TEXT.sizeLabels;
 
 /** Each figure of a print part on its own line, or `null` when the file gave none. */
@@ -35,10 +30,10 @@ function partFigures({ shape }: PrintPart): { label: string; value: string }[] |
       { label: SIZE.height, value: formatMm(shape.topYMm - shape.bottomYMm) },
     ];
   }
-  return [
-    { label: SIZE.width, value: formatMm(shape.widthMm) },
-    { label: SIZE.height, value: formatMm(shape.heightMm) },
-  ];
+  const width = { label: SIZE.width, value: formatMm(shape.widthMm) };
+  return shape.kind === "panel"
+    ? [width, { label: SIZE.depth, value: formatMm(shape.depthMm) }]
+    : [width, { label: SIZE.height, value: formatMm(shape.heightMm) }];
 }
 
 /** The figures as a small label / value list, values right-aligned so they line up from row to row. */
@@ -59,8 +54,8 @@ function PartSize({ part }: { part: PrintPart }) {
 
 /**
  * What was read from the file: the kind, the figures it gave (read-only: never typed by hand) and each print part
- * with its size. A bag that could not be sized as a whole has no figures but still shows the size of every face. The
- * values the file cannot tell are not repeated here: they are the form "Số không lấy từ file 3D" right below.
+ * with its size. A bag or a box that could not be sized as a whole has no figures but still shows the size of every
+ * face. The values the file cannot tell are not repeated here: they are the form "Số không lấy từ file 3D" right below.
  */
 export function ModelReadReport({ result }: { result: MeasuredFile }) {
   const materials = usePrintMaterials();
@@ -97,7 +92,9 @@ export function ModelReadReport({ result }: { result: MeasuredFile }) {
             <TableBody>
               {result.parts.map((part, index) => (
                 <TableRow key={`${index}-${part.printAreaCode}-${part.meshName}`}>
-                  <TableCell className="text-ink-primary">{partName(part.printAreaCode)}</TableCell>
+                  <TableCell className="text-ink-primary">
+                    {printAreaName(part.printAreaCode, result.kind)}
+                  </TableCell>
                   <TableCell className="text-ink-secondary font-mono">{part.meshName}</TableCell>
                   <TableCell className="py-2 align-top">
                     <PartSize part={part} />

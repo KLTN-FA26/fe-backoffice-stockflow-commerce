@@ -9,7 +9,7 @@ import type { PrintAreaCode } from "../../model3d/model-types";
 type Sheet = { code: PrintAreaCode; width: number; height: number };
 
 /**
- * The flat sheets' view (CF-03): the layout (2×2 grid by default) and the zoom over the layout's own scale (1): the
+ * The flat sheets' view (CF-03): the layout (the grid by default) and the zoom over the layout's own scale (1): the
  * grid fits the box both ways; a row fills the box's height and scrolls sideways. The box is measured on the frame round
  * the scroll box, whose size never follows its content: zooming scrolls inside it, nothing on the page moves, and a
  * scroll bar showing up does not change the scale. In a row the mouse wheel scrolls sideways without Shift, while there

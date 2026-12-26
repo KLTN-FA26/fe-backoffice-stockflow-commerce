@@ -10,7 +10,15 @@ import { cupSector, isCylindricalCup } from "./cup-sector";
  * All lengths are millimetres. Field names are the back end's contract, kept identical.
  */
 
-export const printAreaCodeSchema = z.enum(["BODY", "FRONT", "BACK", "LEFT", "RIGHT"]);
+export const printAreaCodeSchema = z.enum([
+  "BODY",
+  "FRONT",
+  "BACK",
+  "LEFT",
+  "RIGHT",
+  "TOP",
+  "BOTTOM",
+]);
 
 const lengthMm = z.number().positive();
 const offsetMm = z.number().nonnegative();
@@ -39,6 +47,18 @@ export const bagModelSchema = z.object({
   material: z.string().regex(PRINT_CONFIG_LIMITS.materialCode),
 });
 
+/**
+ * A box with a lid, measured closed: its outside width (X), depth (Z) and height (Y). All six faces are printed to
+ * their edges, so there is no fold and no margin.
+ */
+export const boxModelSchema = z.object({
+  kind: z.literal("parametric-box"),
+  widthMm: lengthMm,
+  depthMm: lengthMm,
+  heightMm: lengthMm,
+  material: z.string().regex(PRINT_CONFIG_LIMITS.materialCode),
+});
+
 /** glTF port: accepted by the contract but not enabled in v1. */
 export const gltfModelSchema = z.object({
   kind: z.literal("gltf"),
@@ -49,6 +69,7 @@ export const gltfModelSchema = z.object({
 export const productModelSchema = z.discriminatedUnion("kind", [
   cupModelSchema,
   bagModelSchema,
+  boxModelSchema,
   gltfModelSchema,
 ]);
 
@@ -108,7 +129,7 @@ export const customizationTemplateSchema = z
     model: productModelSchema,
     printAreas: z.array(printAreaSchema).min(1),
   })
-  // Spec §4.1: a cup's print shapes must agree with its parametric sector; bag faces are rects.
+  // Spec §4.1: a cup's print shapes must agree with its parametric sector; bag and box faces are rects.
   .superRefine((template, ctx) => {
     const { model } = template;
     template.printAreas.forEach((area, i) => {
@@ -120,7 +141,8 @@ export const customizationTemplateSchema = z
           message: `Print area ${area.code} does not match the cup geometry`,
         });
       }
-      if (model.kind === "parametric-bag" && area.shape.type !== "rect") {
+      const flatFaces = model.kind === "parametric-bag" || model.kind === "parametric-box";
+      if (flatFaces && area.shape.type !== "rect") {
         ctx.addIssue({ code: "custom", path, message: `Print area ${area.code} must be a rect` });
       }
     });
@@ -129,7 +151,17 @@ export const customizationTemplateSchema = z
 export type PrintAreaCode = z.infer<typeof printAreaCodeSchema>;
 export type CupModel = z.infer<typeof cupModelSchema>;
 export type BagModel = z.infer<typeof bagModelSchema>;
+export type BoxModel = z.infer<typeof boxModelSchema>;
+/** A model whose figures come from a `.glb`: what the screen measures, saves and shows. */
+export type MeasuredModel = CupModel | BagModel | BoxModel;
+/** What a person calls such a product: the labels are keyed by these. */
+export type ProductKind = "cup" | "bag" | "box";
+export const PRODUCT_KIND: Readonly<Record<MeasuredModel["kind"], ProductKind>> = {
+  "parametric-cup": "cup",
+  "parametric-bag": "bag",
+  "parametric-box": "box",
+};
 export type ProductModel = z.infer<typeof productModelSchema>;
 export type PrintArea = z.infer<typeof printAreaSchema>;
 export type CustomizationTemplate = z.infer<typeof customizationTemplateSchema>;
-export type MaterialKind = CupModel["material"] | BagModel["material"];
+export type MaterialKind = MeasuredModel["material"];

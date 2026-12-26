@@ -6,15 +6,16 @@
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 
 import { storedOf } from "../selectors";
+import { PRODUCT_KIND } from "../model3d/model-types";
 import { templateFromModel } from "../model3d/template-from-model";
 
-import type { BagModel, CupModel, PrintAreaCode } from "../model3d/model-types";
+import type { MeasuredModel, PrintAreaCode } from "../model3d/model-types";
 import type { PrintConfigDto, PrintConfigSaveInput } from "../types";
 import type { PrintDefaultsValues } from "./print-defaults";
 
 /** The measured model and the print parts it was measured from (`measureModel` result, or the stored table). */
 export interface ModelSource {
-  model: CupModel | BagModel;
+  model: MeasuredModel;
   printMeshes: readonly { printAreaCode: PrintAreaCode; meshName: string }[];
 }
 
@@ -53,7 +54,7 @@ export function templateOfSource({ source, stored, defaults }: Omit<BuildSaveArg
   const areas = source
     ? source.printMeshes
     : (stored?.printAreas ?? []).map((area) => ({ printAreaCode: area.code }));
-  if (model.kind === "parametric-bag" && areas.length === 0) return null; // no face to build a bag from
+  if (model.kind !== "parametric-cup" && areas.length === 0) return null; // no face to build a bag or a box from
   // The file rules are the form's (what the person typed, prefilled from the stored configuration or the defaults),
   // never the stored values again: a save sends what the screen shows.
   const template = templateFromModel(model, areas, {
@@ -74,8 +75,7 @@ export function buildSaveInput({
   const derived = templateOfSource({ source, stored, defaults });
   if (!derived) return null;
   const { base, model, template } = derived;
-  const names = PRINT_CONFIG_SCREEN_LABELS.newConfig;
-  const fresh = model.kind === "parametric-cup" ? names.cup : names.bag;
+  const fresh = PRINT_CONFIG_SCREEN_LABELS.newConfig[PRODUCT_KIND[model.kind]];
   // A configuration of the other kind (a bag file over a cup) is a new thing: its code and name, not the old ones.
   const kept = stored?.model?.kind === model.kind ? stored : null;
   // One saved before models existed has no kind to clash with: it keeps its own code and name (the BE ignores

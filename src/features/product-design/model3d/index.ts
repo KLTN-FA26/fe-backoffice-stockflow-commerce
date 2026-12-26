@@ -19,9 +19,11 @@ export type { PrintObject } from "./find-print-meshes";
 export { BYTE_LENGTH_KEY, loadGlb } from "./load";
 export { measureModel } from "./measure";
 export type { ModelMeasurement, PrintMeshInfo } from "./measure";
-export type { BandShape, FaceShape, PrintShape } from "./measure-types";
+export type { BandShape, FaceShape, PanelShape, PrintShape } from "./measure-types";
+export { findLid } from "./lid";
 export {
   bagModelSchema,
+  boxModelSchema,
   customizationTemplateSchema,
   cupModelSchema,
   printAreaCodeSchema,
@@ -30,10 +32,13 @@ export {
 } from "./model-types";
 export type {
   BagModel,
+  BoxModel,
   CupModel,
   CustomizationTemplate,
+  MeasuredModel,
   PrintArea,
   PrintAreaCode,
+  ProductKind,
   ProductModel,
 } from "./model-types";
 export { Model3dError } from "./model3d-error";
@@ -44,7 +49,7 @@ export { readGridColors } from "./grid-colors";
 export { drawGridTexture, GRID_CELL_MM, GRID_STEP_MM, gridPxPerMm } from "./grid-texture";
 export type { GridColors, GridOptions } from "./grid-texture";
 export { printGeometry } from "./print-uv";
-export { createBagSurface, createSurfaces } from "./surfaces";
+export { createBagSurface, createBoxSurface, createSurfaces } from "./surfaces";
 export { createCupSurface } from "./surface-cup";
 export type {
   FlatPoint,

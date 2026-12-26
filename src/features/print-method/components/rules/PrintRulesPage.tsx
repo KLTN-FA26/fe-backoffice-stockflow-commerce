@@ -25,7 +25,7 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 import { Notice } from "@/components/shared/Notice";
 
 import { HistoryLink } from "../history/HistoryLink";
-import { EffectiveTemplateCard, OPTION_COLUMNS } from "./EffectiveTemplateCard";
+import { EffectiveTemplateCard, optionColumns } from "./EffectiveTemplateCard";
 import { ExceptionsPanel } from "./ExceptionsPanel";
 
 const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
@@ -43,7 +43,7 @@ function EmptyOptions({
   return (
     <DataTable
       data={[]}
-      columns={OPTION_COLUMNS}
+      columns={optionColumns(null)}
       rowKey={(o) => `${o.methodCode}|${o.printLayout}`}
       emptyState={
         <EmptyState
@@ -108,7 +108,11 @@ function PrintRulesContent() {
           {query.data.templates.map((template) => (
             <EffectiveTemplateCard key={template.templateId} template={template} />
           ))}
-          <ExceptionsPanel variantId={query.data.variantId} canEdit={actions.edit} />
+          <ExceptionsPanel
+            variantId={query.data.variantId}
+            shape={query.data.templates.find((template) => template.shape)?.shape ?? null}
+            canEdit={actions.edit}
+          />
         </>
       )}
     </div>

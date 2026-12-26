@@ -20,14 +20,13 @@ import { createSurfaces } from "../../model3d/surfaces";
 
 import type { BufferGeometry, Object3D } from "three";
 import type {
-  BagModel,
-  CupModel,
   CustomizationTemplate,
+  MeasuredModel,
   PrintAreaCode,
 } from "../../model3d/model-types";
 import type { PrintSurface } from "../../model3d/surface-types";
 
-/** Paints the grid of a surface on a new canvas; `seamAtMm` is where a cup's print meets its left edge again, `null` for a bag face. */
+/** Paints the grid of a surface on a new canvas; `seamAtMm` is where a cup's print meets its left edge again, `null` for a flat face. */
 export type GridPainter = (surface: PrintSurface, seamAtMm: number | null) => HTMLCanvasElement;
 
 export const paintGrid: GridPainter = (surface, seamAtMm) => {
@@ -43,6 +42,8 @@ export const paintGrid: GridPainter = (surface, seamAtMm) => {
 
 export interface ShownPart {
   code: PrintAreaCode;
+  /** The file's own mesh this grid stands in for: it moves where that one moves. */
+  source: Mesh;
   mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
   canvas: HTMLCanvasElement;
   texture: CanvasTexture;
@@ -68,7 +69,7 @@ export interface BuildPrintViewArgs {
   root: Object3D;
   parts: readonly { printAreaCode: PrintAreaCode }[];
   template: CustomizationTemplate;
-  model: CupModel | BagModel;
+  model: MeasuredModel;
   paint?: GridPainter;
 }
 
@@ -110,7 +111,7 @@ export function buildPrintView({
       const mesh = new Mesh(geometry, material);
       mesh.name = `grid:${code}`;
       view.group.add(mesh);
-      view.shown.push({ code, mesh, canvas, texture });
+      view.shown.push({ code, source: fileMesh, mesh, canvas, texture });
       view.hidden.push({ mesh: fileMesh, wasVisible: fileMesh.visible });
       fileMesh.visible = false;
     } catch (error) {

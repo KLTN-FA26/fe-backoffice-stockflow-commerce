@@ -1,16 +1,14 @@
 /**
  * The values of a template its `.glb` determines (BE `ModelFileRules`, origin/develop d47ed4ae): a cup's mouth and base
  * diameters, height and the print band's distance to mouth and base; a bag's width, gusset, height, top fold and bottom
- * margin (all measured on the file since kltn-docs 01 §4.10, 2026-12-03); and the model's kind. The rest (a cup's rim,
- * the material) is not compared.
+ * margin (all measured on the file since kltn-docs 01 §4.10, 2026-12-03); a box's width, depth and height; and the
+ * model's kind. The rest (a cup's rim, the material) is not compared.
  *
  * A save without a new file must send these values as they were read: the BE compares them in hundredths of a
  * millimetre (`Math.round(mm * 100)`, `ModelFileRules.hundredths`) and answers 409 PRINT_CONFIG_MODEL_FILE_REQUIRED to
  * any difference, including a template written before it had a model (any model is then a change of kind).
  */
-import type { BagModel, CupModel } from "./model3d";
-
-type MeasuredModel = CupModel | BagModel;
+import type { MeasuredModel } from "./model3d";
 
 export type MeasuredKey =
   | "topDiameterMm"
@@ -20,6 +18,7 @@ export type MeasuredKey =
   | "bandBottomOffsetMm"
   | "widthMm"
   | "gussetMm"
+  | "depthMm"
   | "topFoldMm"
   | "bottomMarginMm";
 
@@ -37,6 +36,13 @@ export function measuredFigures(model: MeasuredModel): readonly MeasuredFigure[]
       { key: "heightMm", value: model.heightMm },
       { key: "bandTopOffsetMm", value: model.bandTopOffsetMm },
       { key: "bandBottomOffsetMm", value: model.bandBottomOffsetMm },
+    ];
+  }
+  if (model.kind === "parametric-box") {
+    return [
+      { key: "widthMm", value: model.widthMm },
+      { key: "depthMm", value: model.depthMm },
+      { key: "heightMm", value: model.heightMm },
     ];
   }
   return [
@@ -69,6 +75,10 @@ export function measuredChanged(previous: MeasuredModel | null, next: MeasuredMo
   }
   if (previous.kind === "parametric-bag" && next.kind === "parametric-bag") {
     const keys = ["widthMm", "gussetMm", "heightMm", "topFoldMm", "bottomMarginMm"] as const;
+    return keys.some((key) => hundredths(previous[key]) !== hundredths(next[key]));
+  }
+  if (previous.kind === "parametric-box" && next.kind === "parametric-box") {
+    const keys = ["widthMm", "depthMm", "heightMm"] as const;
     return keys.some((key) => hundredths(previous[key]) !== hundredths(next[key]));
   }
   return true;

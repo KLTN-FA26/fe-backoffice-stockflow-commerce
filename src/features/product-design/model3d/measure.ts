@@ -5,14 +5,17 @@ import { MODEL3D_LIMITS } from "@/constants/numbers";
 
 import { findNearMissNames } from "./find-print-meshes";
 import { issueMessages, type ModelIssue, modelIssue } from "./issues";
-import { type FaceInput, measureBag } from "./measure-bag";
-import { readBagStock, readCupStock, type KnownMaterials } from "./material-of";
+import { lidIssues } from "./lid";
+import { measureBag } from "./measure-bag";
+import { measureBox } from "./measure-box";
+import { readBagStock, readBoxStock, readCupStock, type KnownMaterials } from "./material-of";
 import { cupModelOf, measureCup } from "./measure-cup";
 import { highestWorldY, lowestWorldY, printPoints, triangleCount } from "./measure-points";
 import { type PrintMeshInfo, resolvePrintMeshes } from "./measure-resolve";
-import { BAG_CODES } from "./measure-types";
+import { BOX_CODES, isPanel } from "./measure-types";
 
-import type { BagModel, CupModel } from "./model-types";
+import type { FaceInput } from "./measure-face";
+import type { MeasuredModel, PrintAreaCode, ProductKind } from "./model-types";
 
 const {
   maxFileBytes: MAX_FILE_BYTES,
@@ -26,24 +29,27 @@ const {
  * scales the file from metres); world transforms are applied here. Never throws.
  */
 
-export { type BandShape, type FaceShape, type PrintShape } from "./measure-types";
+export { type BandShape, type FaceShape, type PanelShape, type PrintShape } from "./measure-types";
 export type { PrintMeshInfo } from "./measure-resolve";
 
 export type ModelMeasurement = {
-  kind: "cup" | "bag" | null;
+  /** Told by the print parts: a body makes a cup, a lid or a base a box, walls alone a bag. */
+  kind: ProductKind | null;
   /**
    * For a cup, the WHOLE cup: heightMm is the highest world Y of all meshes (the base is Y 0), the
    * cone through the band's two rings is extended to Y 0 and to that height for the diameters, and
    * the band offsets are measured along the slant of the whole cup from rim and base. A body whose
    * cone closes before the base or the rim is INVALID_GEOMETRY. The band alone is each mesh's `shape`.
    * Any error-level issue means `model` is null. It can also be null with warnings only
-   * (`BAG_MODEL_INCOMPLETE`: not enough faces to size the whole bag); the per-mesh `shape`s are
-   * still filled in then.
+   * (`BAG_MODEL_INCOMPLETE`, `BOX_MODEL_INCOMPLETE`: not enough faces to size the whole); the
+   * per-mesh `shape`s are still filled in then.
    */
-  model: CupModel | BagModel | null;
+  model: MeasuredModel | null;
   printMeshes: PrintMeshInfo[];
   issues: ModelIssue[];
 };
+
+type ModelShapes = Partial<Record<PrintAreaCode, PrintMeshInfo["shape"]>>;
 
 /** World vertices of every mesh (a mesh that cannot be read adds none: it is reported elsewhere). */
 function worldPoints(root: Object3D): Vector3[] {
@@ -56,10 +62,10 @@ function worldPoints(root: Object3D): Vector3[] {
   return points;
 }
 
-/** A trim (a bag's handle) is only a shape for the 3D preview: not part of the body measured (kltn-docs 01 §4.10). */
-/** A bag face is still sized when its material cannot be read: the result is blocked by that error anyway. */
+/** A face is still sized when its material cannot be read: the result is blocked by that error anyway. */
 const UNREAD_MATERIAL = "unread";
 
+/** A trim (a bag's handle) is only a shape for the 3D preview: not part of the body measured (kltn-docs 01 §4.10). */
 const isTrim = (object: Object3D) => /^handle/i.test(object.name);
 
 export function measureModel(
@@ -107,13 +113,13 @@ export function measureModel(
   }
   const present = new Set(printMeshes.map((m) => m.printAreaCode));
   const hasBody = present.has("BODY");
-  const hasBag = BAG_CODES.some((code) => present.has(code));
+  const hasFaces = BOX_CODES.some((code) => present.has(code));
 
   let kind: ModelMeasurement["kind"] = null;
-  let model: CupModel | BagModel | null = null;
-  if (hasBody && hasBag) {
+  let model: MeasuredModel | null = null;
+  if (hasBody && hasFaces) {
     issues.push(modelIssue("MIXED_KINDS", issueMessages.mixedKinds()));
-  } else if (!hasBody && !hasBag) {
+  } else if (!hasBody && !hasFaces) {
     issues.push(modelIssue("NO_PRINT_MESH", issueMessages.noPrintMesh()));
   } else if (hasBody) {
     kind = "cup";
@@ -143,39 +149,32 @@ export function measureModel(
       }
     }
   } else {
-    kind = "bag";
-    const faces: Partial<Record<(typeof BAG_CODES)[number], FaceInput>> = {};
-    for (const code of BAG_CODES) {
-      const face = measurable.get(code);
-      if (face)
-        faces[code] = {
-          name: face.entry.meshName,
-          points: face.points,
-          triangles: face.triangles,
-        };
+    kind = [...present].some(isPanel) ? "box" : "bag";
+    const found = BOX_CODES.flatMap((code) => measurable.get(code) ?? []);
+    const faces: Partial<Record<PrintAreaCode, FaceInput>> = {};
+    for (const { entry, points, triangles } of found) {
+      faces[entry.printAreaCode] = { name: entry.meshName, points, triangles };
     }
     // with no usable face the invalid meshes are already reported
-    const stock = readBagStock(
-      BAG_CODES.flatMap((code) => {
-        const entry = measurable.get(code)?.entry;
-        return entry?.mesh ? [{ mesh: entry.mesh, meshName: entry.meshName }] : [];
-      }),
+    const stock = (kind === "box" ? readBoxStock : readBagStock)(
+      found.flatMap(({ entry: { mesh, meshName } }) => (mesh ? [{ mesh, meshName }] : [])),
       info.materials,
     );
     issues.push(...stock.issues);
-    if (Object.keys(faces).length > 0) {
-      // Each face is still sized without a stock; a missing one is an error, so no model is kept (`blocked` below).
-      const material = stock.material ?? UNREAD_MATERIAL;
-      const result = measureBag(faces, {
-        material,
+    if (found.length > 0) {
+      const context = {
+        // Each face is still sized without a stock; a missing one is an error, so no model is kept (`blocked` below).
+        material: stock.material ?? UNREAD_MATERIAL,
         body: Number.isFinite(bodyTopY) ? { bottomYMm: bodyBottomY, topYMm: bodyTopY } : null,
-      });
+      };
+      const result = kind === "box" ? measureBox(faces, context) : measureBag(faces, context);
       issues.push(...result.issues);
-      for (const code of BAG_CODES) {
-        const face = measurable.get(code);
-        if (face) face.entry.shape = result.shapes[code] ?? null;
-      }
+      const shapes: ModelShapes = result.shapes;
+      for (const { entry } of found) entry.shape = shapes[entry.printAreaCode] ?? null;
       model = result.model;
+    }
+    if (model?.kind === "parametric-box") {
+      issues.push(...lidIssues(root, model, measurable.get("TOP")?.entry.mesh ?? null));
     }
   }
 

@@ -10,6 +10,7 @@ import {
   PRINT_MATERIAL_TONE_LABELS,
   PRINT_MATERIAL_TONES,
   PRINT_SHAPE_LABELS,
+  PRINT_SHAPES,
 } from "@/constants";
 
 import { ApiError } from "@/lib/api/error";
@@ -36,8 +37,6 @@ import { MaterialChoiceField } from "./MaterialChoiceField";
 import type { PrintMaterial } from "@/lib/references/print-materials";
 import type { MaterialForm, MaterialFormOutput } from "@/features/print-method/schemas-material";
 
-const SHAPES = ["CUP", "BAG"] as const;
-
 function MaterialFormBody({
   material,
   onClose,
@@ -55,7 +54,7 @@ function MaterialFormBody({
     ),
     defaultValues: {
       code: material?.code ?? "",
-      shape: material?.shape === "BAG" ? "BAG" : "CUP",
+      shape: PRINT_SHAPES.find((shape) => shape === material?.shape) ?? "CUP",
       name: material?.name ?? "",
       tone: material?.tone === "WHITE" || material?.tone === "DARK" ? material.tone : "OTHER",
       customerNote: material?.customerNote ?? "",
@@ -110,7 +109,7 @@ function MaterialFormBody({
           control={form.control}
           name="shape"
           label={M.shape}
-          options={SHAPES}
+          options={PRINT_SHAPES}
           labels={PRINT_SHAPE_LABELS}
           hint={creating ? undefined : M.shapeHint}
           disabled={!creating}

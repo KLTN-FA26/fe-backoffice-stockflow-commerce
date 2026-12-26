@@ -4,6 +4,7 @@ import { MARGIN_POLICY_PERMISSIONS as P } from "@/constants";
 import {
   MARGIN_POLICY_LABELS as L,
   MARGIN_POLICY_MESSAGES as M,
+  PRINT_PRODUCT_SHAPE_LABELS,
 } from "@/constants/labels-margin-policy";
 
 import { defaultForm, typePairForm } from "../form-schemas";
@@ -45,6 +46,14 @@ describe("margin policy contracts (MarginPolicyService records)", () => {
       }).defaults.costDigestTime,
     ).toBe("08:00:00");
     expect(marginPolicyDto.safeParse({ defaults: policy.defaults }).success).toBe(false);
+  });
+  it("names the shape of a cup, a bag and a box type", () => {
+    const [type] = policy.productTypes;
+    const productTypes = ["CUP", "BAG", "BOX"].map((shape) => ({ ...type, shape }));
+    const parsed = marginPolicyDto.parse({ ...policy, productTypes });
+    expect(
+      parsed.productTypes.map(({ shape }) => labelOf(PRINT_PRODUCT_SHAPE_LABELS, shape)),
+    ).toEqual(["Ly", "Túi", "Hộp"]);
   });
   it("parses a change row and an impact as the BE serialises them", () => {
     expect(change({}).sku).toBeNull();

@@ -9,9 +9,10 @@ import { z } from "zod";
 import { PRINT_CONFIG_SCREEN_LABELS } from "@/constants/labels-print-config";
 import { PRINT_CONFIG_LIMITS, PRINT_TEMPLATE_DEFAULTS } from "@/constants/numbers";
 
+import type { MeasuredModel } from "../model3d/model-types";
 import type { PrintConfigDto } from "../types";
 
-export type ModelKind = "parametric-cup" | "parametric-bag";
+export type ModelKind = MeasuredModel["kind"];
 
 const R = PRINT_CONFIG_SCREEN_LABELS.fileRules.validation;
 const wholeIn = ([min, max]: readonly [number, number]) =>

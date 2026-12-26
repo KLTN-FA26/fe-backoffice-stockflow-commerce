@@ -27,7 +27,11 @@ export type ModelIssueCode =
   | "MATERIAL_UNKNOWN"
   | "MATERIAL_MISMATCH"
   | "GUSSET_MISMATCH"
-  | "BAG_MODEL_INCOMPLETE";
+  | "BAG_MODEL_INCOMPLETE"
+  | "BOX_MODEL_INCOMPLETE"
+  | "LID_MISSING"
+  | "LID_WITHOUT_TOP"
+  | "LID_HINGE_OFF";
 
 export type ModelIssue = {
   code: ModelIssueCode;
@@ -59,6 +63,11 @@ export const MODEL_ISSUE_LEVEL: Readonly<Record<ModelIssueCode, ModelIssue["leve
   MATERIAL_MISMATCH: "error",
   GUSSET_MISMATCH: "warning",
   BAG_MODEL_INCOMPLETE: "warning",
+  BOX_MODEL_INCOMPLETE: "warning",
+  // The lid only opens the box in the 3D view: the artwork prints the same without it.
+  LID_MISSING: "warning",
+  LID_WITHOUT_TOP: "warning",
+  LID_HINGE_OFF: "warning",
 };
 
 export function modelIssue(code: ModelIssueCode, message: string, meshName?: string): ModelIssue {

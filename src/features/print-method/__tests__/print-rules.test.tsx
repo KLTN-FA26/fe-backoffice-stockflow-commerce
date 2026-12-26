@@ -192,6 +192,28 @@ describe("Tra quy cách", () => {
     );
   });
 
+  it("mẫu hộp: lựa chọn in và ô chưa dùng được đều gọi tên mặt của hộp", async () => {
+    const [template] = EFFECTIVE.templates;
+    const box = {
+      ...template,
+      name: "Sáu mặt hộp",
+      shape: "BOX",
+      productTypeName: "Hộp giấy trắng",
+      options: [
+        { ...OPTION, frameWidthMm: undefined },
+        { ...OPTION, frameWidthMm: undefined, printLayout: "FULL_WRAP" },
+      ],
+      incomplete: [{ methodCode: "OFFSET", printLayout: "TWO_SIDES", problem: "BAND" }],
+    };
+    open("SALES_STAFF", {
+      get: { "/print-methods/effective": () => ({ ...EFFECTIVE, templates: [box] }) },
+    });
+    const panel = await screen.findByRole("region", { name: "Mẫu STD · Sáu mặt hộp" });
+    expect(within(panel).getByText("In lụa · Mặt nắp")).toBeInTheDocument();
+    expect(within(panel).getByText("In lụa · Cả sáu mặt")).toBeInTheDocument();
+    expect(within(panel).getByText(/^OFFSET · Mặt nắp và mặt trước:/)).toBeInTheDocument();
+  });
+
   it("link lịch sử nói rõ phạm vi: 'Lịch sử ngoại lệ & gán loại' lọc ?variant=, tooltip khi rê chuột", async () => {
     const user = userEvent.setup();
     open("SALES_STAFF");

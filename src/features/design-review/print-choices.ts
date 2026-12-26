@@ -26,7 +26,7 @@ export const printChoiceKeys = {
   bySku: (sku: string) => [...printChoiceKeys.all, sku] as const,
 };
 
-/** Lựa chọn của đúng mẫu `templateCode` — mỗi phần tử một cặp cách in + kiểu vùng in. */
+/** Đúng mẫu `templateCode`: hình dạng và các lựa chọn, mỗi phần tử một cặp cách in + kiểu vùng in. */
 export function usePrintChoices(
   sku: string | null | undefined,
   templateCode: string | null | undefined,
@@ -38,6 +38,9 @@ export function usePrintChoices(
     ...QUERY_TIMES.detail,
     enabled: enabled && Boolean(sku),
     retry: false,
-    select: (data) => data.templates.find((template) => template.code === templateCode)?.options ?? [],
+    select: (data) => {
+      const template = data.templates.find(({ code }) => code === templateCode);
+      return { shape: template?.shape ?? null, options: template?.options ?? [] };
+    },
   });
 }

@@ -526,6 +526,14 @@ export const MODEL3D_LIMITS = {
   cupHeightRangeMm: [20, 400],
   /** Chiều cao túi hợp lệ (mm) (§5). */
   bagHeightRangeMm: [20, 600],
+  /** Chiều cao hộp hợp lệ (mm): hộp dẹt như hộp pizza vẫn đạt. */
+  boxHeightRangeMm: [10, 600],
+  /** Nắp hộp nằm lọt giữa các vách nên được nhỏ hơn rộng × sâu của hộp, hoặc nằm thấp hơn mép vách, tới mức này (mm). */
+  lidPlayMm: 6,
+  /** Nắp là tấm bìa: võng, vát góc hoặc bản lề lệch tới mức này (mm) thì vẫn là một mặt in dùng được. */
+  lidShapeToleranceMm: 3,
+  /** Object `lid` khi nắp đóng được xoay lệch tới mức này (độ): khung xem mở nắp bằng cách xoay nó quanh trục X. */
+  lidTurnToleranceDeg: 1,
   /** Số cạnh tối thiểu quanh thân ly (§5). */
   minBodyEdges: 32,
   /** Số tam giác tối đa của cả model (§5). */
@@ -634,6 +642,12 @@ export const MODEL3D_VIEW = {
   fovDeg: 35,
   /** Camera nhìn xuống nhẹ từ độ cao này (độ) để thấy cả miệng ly. */
   elevationDeg: 10,
+  /** Mặt nắp / mặt đáy của hộp nhìn từ trên xuống / dưới lên (độ), chừa một chút về phía trước để chữ đứng đúng chiều. */
+  levelFaceElevationDeg: 78,
+  /** Hộp đang mở: nhìn từ độ cao này (độ) để thấy lòng hộp. */
+  openBoxElevationDeg: 35,
+  /** Góc mở nắp hộp quanh bản lề (độ). */
+  lidOpenDeg: 110,
   /** Chừa thêm quanh model khi lấy khung (1 = vừa khít). */
   framingMargin: 1.15,
   /** Zoom gần nhất / xa nhất, theo khoảng cách lấy khung. */

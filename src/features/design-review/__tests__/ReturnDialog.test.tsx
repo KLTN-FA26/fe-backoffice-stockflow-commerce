@@ -46,6 +46,21 @@ describe("designReturnFormSchema + toReturnBody", () => {
     });
   });
 
+  it("lỗi ở mặt nắp, mặt đáy của hộp gửi đúng mã mặt của BE", () => {
+    const parsed = designReturnFormSchema.parse({
+      notes: "Sửa nắp",
+      issues: [
+        { rule: "OTHER", surfaceCode: "TOP", note: "Chữ sát mép" },
+        { rule: "OTHER", surfaceCode: "BOTTOM", note: "" },
+      ],
+      suggestion: "",
+    });
+    expect(toReturnBody(parsed).issues).toEqual([
+      { rule: "OTHER", surfaceCode: "TOP", note: "Chữ sát mép" },
+      { rule: "OTHER", surfaceCode: "BOTTOM" },
+    ]);
+  });
+
   it("không đề xuất → không gửi trường cách in nào", () => {
     const parsed = designReturnFormSchema.parse({ notes: "Sửa", issues: [], suggestion: "" });
     expect(toReturnBody(parsed)).toEqual({ notes: "Sửa", issues: [] });
@@ -121,6 +136,9 @@ describe("Sale trả lại một bản", () => {
     await user.click(await screen.findByRole("option", { name: "In offset · Quấn quanh thân" }));
     await user.click(within(dialog).getByRole("button", { name: "Thêm lỗi" }));
     await user.click(within(dialog).getByRole("combobox", { name: "Mặt in 1" }));
+    // hộp in cả nắp và đáy, nên trả lại được cho hai mặt đó
+    expect(await screen.findByRole("option", { name: "Mặt nắp" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Mặt đáy" })).toBeInTheDocument();
     await user.click(await screen.findByRole("option", { name: "Thân ly" }));
     await user.type(
       within(dialog).getByRole("textbox", { name: "Ghi chú cho lỗi này" }),
@@ -178,6 +196,27 @@ describe("Sale trả lại một bản", () => {
     expect(await within(dialog).findByText("Ghi chú quá dài theo BE")).toBeInTheDocument();
   });
 
+  it("mẫu hộp: cách in đề xuất gọi tên mặt được in", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        [`/design-sales-reviews/${ROUND_ID}`]: () => ROUND,
+        [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+        "/print-methods/effective": () => ({
+          ...EFFECTIVE,
+          templates: EFFECTIVE.templates.map((template) => ({ ...template, shape: "BOX" })),
+        }),
+      },
+    });
+    renderScreen(<SalesReviewDetail roundId={ROUND_ID} />, "SALES_STAFF");
+    const user = userEvent.setup();
+    const dialog = await startReturn(user);
+    await user.click(
+      await within(dialog).findByRole("combobox", { name: "Cách in đề xuất (tuỳ chọn)" }),
+    );
+    expect(await screen.findByRole("option", { name: "In lụa · Mặt nắp" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "In offset · Cả sáu mặt" })).toBeInTheDocument();
+  });
+
   it("không đọc được cách in của mẫu → vẫn trả lại được, không có ô đề xuất", async () => {
     mockApi("SALES_STAFF", {
       get: {
@@ -207,17 +246,28 @@ describe("Điều phối trả lại (POST /designs/{id}/reviews)", () => {
       get: {
         [detailUrl]: () => PENDING_DESIGN,
         [`${detailUrl}/artifacts`]: () => ARTIFACTS,
-        [`${detailUrl}/history`]: () => ({ items: [], page: 0, size: 200, totalElements: 0, totalPages: 0 }),
+        [`${detailUrl}/history`]: () => ({
+          items: [],
+          page: 0,
+          size: 200,
+          totalElements: 0,
+          totalPages: 0,
+        }),
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
         "/print-methods/effective": () => EFFECTIVE,
       },
-      post: { [`${detailUrl}/reviews`]: () => ({ ...PENDING_DESIGN, status: "DRAFT", version: 8 }) },
+      post: {
+        [`${detailUrl}/reviews`]: () => ({ ...PENDING_DESIGN, status: "DRAFT", version: 8 }),
+      },
     });
     renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Trả lại" }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByRole("textbox", { name: /Lý do trả lại/ }), "Logo trên khe nối");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /Lý do trả lại/ }),
+      "Logo trên khe nối",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Thêm lỗi" }));
     await user.click(within(dialog).getByRole("combobox", { name: "Loại lỗi 1" }));
     await user.click(await screen.findByRole("option", { name: "Nằm trên khe nối" }));

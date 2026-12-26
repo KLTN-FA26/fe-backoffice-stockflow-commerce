@@ -360,7 +360,7 @@ describe("measureModel: cup", () => {
       expect(missing.model).toBeNull();
       // Which codes exist is data (the BE's print materials, 2026-12-20): against the list read, a code not on it is
       // refused; with no list read, only a code of the wrong form is.
-      const materials = { cup: ["paper-white", "pp"], bag: ["kraft-brown"] };
+      const materials = { cup: ["paper-white", "pp"], bag: ["kraft-brown"], box: [] };
       const unknown = measureModel(rootOf(stocked(cupBody(), "stock:glass")), { materials });
       expect(unknown.issues.map((i) => i.code)).toEqual(["MATERIAL_UNKNOWN"]);
       expect(unknown.model).toBeNull();

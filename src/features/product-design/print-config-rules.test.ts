@@ -5,12 +5,13 @@
 import { describe, expect, it } from "vitest";
 
 import { measuredFaults } from "./print-config-rules";
-import { BAG_BODY, CUP } from "./test-fixtures";
+import { BAG_BODY, BOX_BODY, CUP } from "./test-fixtures";
 
-import type { BagModel, CupModel } from "./model3d";
+import type { BagModel, BoxModel, CupModel, MeasuredModel } from "./model3d";
 
 const BAG = BAG_BODY.model as BagModel;
-const keysOf = (model: CupModel | BagModel) => measuredFaults(model).map((fault) => fault.key);
+const BOX = BOX_BODY.model as BoxModel;
+const keysOf = (model: MeasuredModel) => measuredFaults(model).map((fault) => fault.key);
 
 /** A cup almost flat (a dish): its unrolled band nearly closes a full turn, its apex is close to the base. */
 const DISH: CupModel = {
@@ -32,10 +33,20 @@ const STRAIGHT: CupModel = {
 };
 
 describe("measuredFaults: the figures read from the file (BE requireCup / requireBag)", () => {
-  it("the sample cup and bag pass", () => {
+  it("the sample cup, bag and box pass", () => {
     expect(measuredFaults(CUP)).toEqual([]);
     expect(measuredFaults(BAG)).toEqual([]);
+    expect(measuredFaults(BOX)).toEqual([]);
   });
+
+  it.each(["widthMm", "depthMm", "heightMm"] as const)(
+    "a box's %s is more than 0 and at most 2000 mm",
+    (key) => {
+      expect(keysOf({ ...BOX, [key]: 2000 })).toEqual([]);
+      expect(keysOf({ ...BOX, [key]: 2000.01 })).toEqual([key]);
+      expect(keysOf({ ...BOX, [key]: 0 })).toEqual([key]);
+    },
+  );
 
   it.each([
     ["topDiameterMm", 2000, 2000.01],

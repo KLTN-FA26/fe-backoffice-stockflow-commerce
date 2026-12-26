@@ -116,6 +116,13 @@ function areaGeometry(model: Model, code: PrintAreaCode) {
     } as const;
     return { width, height, shape };
   }
+  if (model.kind === "parametric-box") {
+    // Every face to its edges: the lid and the base lie flat (width × depth), the walls stand.
+    const isLevel = code === "TOP" || code === "BOTTOM";
+    const width = code === "LEFT" || code === "RIGHT" ? model.depthMm : model.widthMm;
+    const height = isLevel ? model.depthMm : model.heightMm;
+    return { width, height, shape: { type: "rect" } as const };
+  }
   // ASSUMPTION (BE computes bag faces; this is the mock's own rule): front/back are width wide, sides gusset wide.
   const width = code === "LEFT" || code === "RIGHT" ? model.gussetMm : model.widthMm;
   const height = model.heightMm - model.topFoldMm - model.bottomMarginMm;

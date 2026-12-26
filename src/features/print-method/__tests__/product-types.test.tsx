@@ -126,6 +126,30 @@ describe("Bảng loại sản phẩm in", () => {
     );
   });
 
+  it("tạo loại hộp: chọn Hộp thì chỉ còn bìa của hộp, không lẫn giấy cùng mã của túi", async () => {
+    const api = openPage("SALES_MANAGER", {
+      post: { "/print-product-types": () => ({ ...BAG, id: "t-new", shape: "BOX" }) },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Tạo mới loại sản phẩm in" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Mã loại"), "BOX_KRAFT_WHITE");
+    await user.type(within(dialog).getByLabelText("Tên loại"), "Hộp giấy trắng");
+    await user.click(within(dialog).getByLabelText("Hình dạng"));
+    await user.click(await screen.findByRole("option", { name: "Hộp" }));
+    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(1);
+    await user.click(within(dialog).getByRole("checkbox", { name: "Bìa kraft trắng" }));
+    await user.click(within(dialog).getByRole("button", { name: "Tạo loại" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/print-product-types", {
+        code: "BOX_KRAFT_WHITE",
+        shape: "BOX",
+        name: "Hộp giấy trắng",
+        materials: ["kraft-white"],
+      }),
+    );
+  });
+
   it("chất liệu đã thuộc loại khác (409 MATERIAL_TAKEN) → báo câu tiếng Việt", async () => {
     openPage("SALES_MANAGER", {
       post: {

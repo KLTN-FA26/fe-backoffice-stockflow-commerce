@@ -16,7 +16,7 @@ import { PRINT_CONFIG_LIMITS as LIMITS } from "@/constants/numbers";
 
 import { cupSlantMm } from "./model3d/cup-sector";
 
-import type { BagModel, CupModel } from "./model3d/model-types";
+import type { BagModel, BoxModel, CupModel, MeasuredModel } from "./model3d/model-types";
 import type { MeasuredKey } from "./measured";
 
 export interface MeasuredFault {
@@ -74,7 +74,21 @@ function bagFaults(bag: BagModel): MeasuredFault[] {
   return [];
 }
 
+/** A box is printed to the edges of its faces: three sizes, and no band to leave room for. */
+function boxFaults(box: BoxModel): MeasuredFault[] {
+  return (["widthMm", "depthMm", "heightMm"] as const)
+    .map((key) => rangeFault(key, box[key], true))
+    .filter((fault): fault is MeasuredFault => fault !== null);
+}
+
 /** The faults of the figures read from the file, in the BE's order. */
-export function measuredFaults(model: CupModel | BagModel): MeasuredFault[] {
-  return model.kind === "parametric-cup" ? cupFaults(model) : bagFaults(model);
+export function measuredFaults(model: MeasuredModel): MeasuredFault[] {
+  switch (model.kind) {
+    case "parametric-cup":
+      return cupFaults(model);
+    case "parametric-bag":
+      return bagFaults(model);
+    case "parametric-box":
+      return boxFaults(model);
+  }
 }

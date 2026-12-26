@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { loadGlb } from "../model3d/load";
 import { measureModel } from "../model3d/measure";
-import { fileDifferences } from "./file-differences";
+import { boxTree } from "../model3d/test-support/box-tree";
+import { fileDifferences, missingFaces } from "./file-differences";
 import { bagTree } from "./print-config-test-utils";
 
 import type { BagModel, CupModel } from "../model3d/model-types";
@@ -57,6 +58,45 @@ describe("fileDifferences: the file against the model that will be saved", () =>
     // a fold taken out of the face height, or a bottom margin the faces do not stand on, is caught
     expect(fileDifferences({ ...model, topFoldMm: 40 }, parts).length).toBeGreaterThan(0);
     expect(fileDifferences({ ...folded, bottomMarginMm: 5 }, parts).length).toBeGreaterThan(0);
+  });
+
+  describe("a box", () => {
+    const size = { w: 200, d: 150, h: 80 };
+    function measuredBox() {
+      const r = measureModel(boxTree(size));
+      if (r.model?.kind !== "parametric-box") throw new Error("no box model");
+      return { model: r.model, parts: r.printMeshes };
+    }
+
+    it("is clean as it was measured, its lid and bottom included", () => {
+      const { model, parts } = measuredBox();
+      expect(parts).toHaveLength(6);
+      expect(fileDifferences(model, parts)).toEqual([]);
+    });
+
+    it("against other sizes names every face that differs, with what to do for a box", () => {
+      const { model, parts } = measuredBox();
+      const deeper = { ...model, depthMm: 170 };
+      const issues = fileDifferences(deeper, parts);
+      expect(issues.every((i) => i.level === "error")).toBe(true);
+      expect(new Set(issues.map((i) => i.meshName))).toEqual(
+        // FRONT and BACK stand 10 mm off, the other four are 20 mm too short
+        new Set(parts.map((part) => part.meshName)),
+      );
+      expect(issues.every((i) => /Hộp phải đóng nắp/.test(i.message))).toBe(true);
+      expect(issues.some((i) => /túi/i.test(i.message))).toBe(false);
+    });
+
+    it("needs all six faces: the ones the file lacks are named", () => {
+      const { model, parts } = measuredBox();
+      expect(missingFaces(model, parts)).toEqual([]);
+      const open = parts.filter((part) => !["TOP", "BOTTOM"].includes(part.printAreaCode));
+      const [issue, ...rest] = missingFaces(model, open);
+      expect(rest).toEqual([]);
+      expect(issue?.level).toBe("error");
+      expect(issue?.message).toContain("print:TOP, print:BOTTOM");
+      expect(issue?.message).toMatch(/hộp/i);
+    });
   });
 
   it("the real sample cup is clean", async () => {

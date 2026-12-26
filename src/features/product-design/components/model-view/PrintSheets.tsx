@@ -9,17 +9,18 @@ import { cn } from "cn";
 import { printedWidthMm } from "../../model3d/cup-sector";
 import { createSurfaces } from "../../model3d/surfaces";
 import { areaSizeOf } from "../area-size";
-import { orderAreas } from "./sheet-layout";
+import { gridColumns, orderAreas } from "./sheet-layout";
 import { SheetCanvas } from "./SheetCanvas";
 import { SheetToolbar } from "./SheetToolbar";
 import { useSheetView } from "./use-sheet-view";
 
-import type { BagModel, CupModel, CustomizationTemplate } from "../../model3d/model-types";
+import type { CustomizationTemplate, MeasuredModel } from "../../model3d/model-types";
 
 /**
  * The flat sheet of every print area of the template, all at one scale (CF-03, owner decision 2026-12-21): a cup's
- * body fills the panel; a bag's faces go in a 2×2 grid or in one row in the order the bag unfolds, scrolled sideways.
- * − / + / "Vừa khung" zoom them together. `large` is the panel expanded over the page: the scale follows its width.
+ * body fills the panel; the faces of a bag or a box go in a grid or in one row in the order it unfolds, scrolled
+ * sideways. − / + / "Vừa khung" zoom them together. `large` is the panel expanded over the page: the scale follows its
+ * width.
  */
 export function PrintSheets({
   template,
@@ -28,7 +29,7 @@ export function PrintSheets({
   large = false,
 }: {
   template: CustomizationTemplate;
-  model: CupModel | BagModel;
+  model: MeasuredModel;
   stamp: string;
   large?: boolean;
 }) {
@@ -68,11 +69,11 @@ export function PrintSheets({
                 "m-auto gap-4",
                 row ? "flex items-start" : several ? "grid" : "flex justify-center",
               )}
-              // The grid's two columns are as wide as the widest face, framed: a side sits centred in its column.
+              // The grid's columns are as wide as the widest face, framed: a side sits centred in its column.
               style={
                 several && !row
                   ? {
-                      gridTemplateColumns: `repeat(2, ${widest * cssPxPerMm + VIEW.sheetFramePx}px)`,
+                      gridTemplateColumns: `repeat(${gridColumns(areas.length)}, ${widest * cssPxPerMm + VIEW.sheetFramePx}px)`,
                     }
                   : undefined
               }
@@ -116,6 +117,7 @@ export function PrintSheets({
       ) : null}
       <SheetToolbar
         several={several}
+        isBox={model.kind === "parametric-box"}
         layout={layout}
         onLayout={setLayout}
         zoom={zoom}

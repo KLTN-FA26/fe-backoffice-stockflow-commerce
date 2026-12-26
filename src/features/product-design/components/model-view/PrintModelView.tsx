@@ -3,6 +3,7 @@
 import { MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
 
 import { isCylindricalCup } from "../../model3d/cup-sector";
+import { PRODUCT_KIND } from "../../model3d/model-types";
 import { ExpandablePanel } from "./ExpandablePanel";
 import { ModelStage } from "./ModelStage";
 import { PrintLegend } from "./PrintLegend";
@@ -44,8 +45,8 @@ export function PrintModelView({
         </ExpandablePanel>
       </div>
       <PrintLegend
+        kind={PRODUCT_KIND[model.kind]}
         tapered={model.kind === "parametric-cup" && !isCylindricalCup(model)}
-        bag={model.kind === "parametric-bag"}
       />
     </section>
   );

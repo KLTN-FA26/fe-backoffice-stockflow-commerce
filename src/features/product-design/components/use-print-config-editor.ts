@@ -26,13 +26,17 @@ import { saveHint } from "./save-hint";
 import { useFileChecks } from "./use-file-checks";
 import { useGlbReading } from "./use-glb-reading";
 
+import type { ProductKind } from "../model3d/model-types";
 import type { PrintConfigDto, PrintConfigSaveInput } from "../types";
 import type { ModelKind, PrintDefaultsValues } from "./print-defaults";
 import type { GlbLoader, MeasuredFile } from "./use-glb-reading";
 
 const TEXT = PRINT_CONFIG_SCREEN_LABELS;
-const kindOf = (kind: "cup" | "bag"): ModelKind =>
-  kind === "cup" ? "parametric-cup" : "parametric-bag";
+const MODEL_KIND: Record<ProductKind, ModelKind> = {
+  cup: "parametric-cup",
+  bag: "parametric-bag",
+  box: "parametric-box",
+};
 
 export interface PrintConfigEditorArgs {
   productId: string;
@@ -61,7 +65,7 @@ export function usePrintConfigEditor({
 
   // The kind in play: the file's when one is chosen, else the stored configuration's.
   const kind: ModelKind | null = result
-    ? result.kind && kindOf(result.kind)
+    ? result.kind && MODEL_KIND[result.kind]
     : (config?.model?.kind ?? null);
   const storedKind: ModelKind = config?.model?.kind ?? "parametric-cup";
   const form = useForm<PrintDefaultsValues>({
@@ -113,10 +117,10 @@ export function usePrintConfigEditor({
     const read = await reading.choose(file);
     if (!read) {
       if (formKind !== storedKind) backToStored(); // a failed read after a switch of kind
-    } else if (read.kind && kindOf(read.kind) !== formKind) {
+    } else if (read.kind && MODEL_KIND[read.kind] !== formKind) {
       // Another kind of product: its own defaults replace the other kind's.
-      setFormKind(kindOf(read.kind));
-      form.reset(defaultsFor(kindOf(read.kind), config));
+      setFormKind(MODEL_KIND[read.kind]);
+      form.reset(defaultsFor(MODEL_KIND[read.kind], config));
     }
   }
 

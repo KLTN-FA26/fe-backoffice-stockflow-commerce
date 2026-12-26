@@ -10,6 +10,7 @@ import {
   PRINT_MATERIAL_TONES,
   PRINT_METHOD_LABELS as L,
   PRINT_METHOD_LIMITS as LIMITS,
+  PRINT_SHAPES,
 } from "@/constants";
 import { PRINT_CONFIG_LIMITS } from "@/constants/numbers";
 
@@ -19,7 +20,7 @@ const CUSTOMER_NOTE_MAX = 300;
 
 export const materialFormSchema = z.object({
   code: z.string().trim(),
-  shape: z.enum(["CUP", "BAG"]),
+  shape: z.enum(PRINT_SHAPES),
   name: z.string().trim().min(1, L.required).max(LIMITS.nameMax, L.tooLong(LIMITS.nameMax)),
   tone: z.enum(PRINT_MATERIAL_TONES),
   customerNote: z.string().trim().max(CUSTOMER_NOTE_MAX, L.tooLong(CUSTOMER_NOTE_MAX)),

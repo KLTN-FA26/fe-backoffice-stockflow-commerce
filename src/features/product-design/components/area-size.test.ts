@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { areaSizeOf } from "./area-size";
 
-import type { BagModel, CupModel } from "../model3d/model-types";
+import type { BagModel, BoxModel, CupModel } from "../model3d/model-types";
 
 // CF-01 (owner decision 2026-12-21): a tapered cup's "rộng × cao" is the fan's box; the band itself is said beside it.
 
@@ -27,6 +27,14 @@ const bag: BagModel = {
   material: "kraft-brown",
 };
 
+const box: BoxModel = {
+  kind: "parametric-box",
+  widthMm: 200,
+  depthMm: 150,
+  heightMm: 80,
+  material: "kraft-white",
+};
+
 const body = { code: "BODY", widthMm: 289.94, heightMm: 115.62 };
 
 describe("areaSizeOf", () => {
@@ -43,11 +51,15 @@ describe("areaSizeOf", () => {
     );
   });
 
-  it("keeps rộng × cao where the box is the band: a straight cup, a bag face, an old config", () => {
+  it("keeps rộng × cao where the frame is the area: a straight cup, a bag or box face, an old config", () => {
     expect(areaSizeOf(body, straight)).toEqual({ text: "289,9 mm × 115,6 mm", tapered: false });
     expect(areaSizeOf({ code: "FRONT", widthMm: 200, heightMm: 248.5 }, bag).text).toBe(
       "200,0 mm × 248,5 mm",
     );
+    expect(areaSizeOf({ code: "TOP", widthMm: 200, heightMm: 150 }, box)).toEqual({
+      text: "200,0 mm × 150,0 mm",
+      tapered: false,
+    });
     expect(areaSizeOf(body, null).tapered).toBe(false);
   });
 });

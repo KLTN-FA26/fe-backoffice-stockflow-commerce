@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { PRODUCT_KIND } from "../model3d/model-types";
 import { hasModel } from "../selectors";
 import { areaSizeOf } from "./area-size";
 import { measuredRows } from "./default-rows";
@@ -48,9 +49,7 @@ export function PrintConfigSummary({
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[0.8125rem]">
           <dt className="text-ink-secondary">{TEXT.kind}</dt>
           <dd className="text-ink-primary">
-            {model
-              ? PRINT_CONFIG_SCREEN_LABELS.kinds[model.kind === "parametric-cup" ? "cup" : "bag"]
-              : TEXT.noModel}
+            {model ? PRINT_CONFIG_SCREEN_LABELS.kinds[PRODUCT_KIND[model.kind]] : TEXT.noModel}
           </dd>
           <dt className="text-ink-secondary">{TEXT.file}</dt>
           <dd className="text-ink-primary">

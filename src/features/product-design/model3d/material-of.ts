@@ -11,7 +11,11 @@ const { stockPrefix, materialCode } = PRINT_CONFIG_LIMITS;
  * `null` while the list is not read (loading, or no permission to read it): any well-formed code is taken, the BE
  * checks the catalogue on save.
  */
-export type KnownMaterials = { cup: readonly string[]; bag: readonly string[] } | null;
+export type KnownMaterials = {
+  cup: readonly string[];
+  bag: readonly string[];
+  box: readonly string[];
+} | null;
 
 /** The print mesh's one material name (`MULTI_MATERIAL_PRINT_MESH` already refuses several). */
 function materialName(mesh: Mesh): string {
@@ -24,7 +28,7 @@ type Read<T> = { material: T | null; issues: ModelIssue[] };
 /**
  * The stock a model is made of, read from its print meshes' material names `stock:<code>` (kltn-docs 01 §4.10, owner
  * decision 2026-12-02): never typed in, so the 3D preview and the stated material cannot disagree. A missing or
- * unknown code, or faces of a bag on different stocks, is an error and the file is not saved.
+ * unknown code, or faces of a bag or a box on different stocks, is an error and the file is not saved.
  */
 function readStock(
   meshes: readonly { mesh: Mesh; meshName: string }[],
@@ -78,3 +82,8 @@ export const readBagStock = (
   meshes: readonly { mesh: Mesh; meshName: string }[],
   known: KnownMaterials = null,
 ) => readStock(meshes, known?.bag ?? null);
+
+export const readBoxStock = (
+  meshes: readonly { mesh: Mesh; meshName: string }[],
+  known: KnownMaterials = null,
+) => readStock(meshes, known?.box ?? null);

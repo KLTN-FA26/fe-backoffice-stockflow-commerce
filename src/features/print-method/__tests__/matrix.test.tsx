@@ -14,6 +14,7 @@ import {
   cellErrorKeys,
   cellIssues,
   cellKey,
+  cellSummary,
   EMPTY_CELL,
   matrixChanged,
   matrixRows,
@@ -42,6 +43,15 @@ const BAG = {
   name: "Túi kraft nâu",
   shape: "BAG",
   sortOrder: 2,
+  status: "ACTIVE",
+  version: 0,
+};
+const BOX = {
+  id: "t-box",
+  code: "BOX_KRAFT_WHITE",
+  name: "Hộp giấy trắng",
+  shape: "BOX",
+  sortOrder: 3,
   status: "ACTIVE",
   version: 0,
 };
@@ -77,8 +87,9 @@ describe("cellIssues — luật số đo theo hình dạng", () => {
     ).toEqual({});
   });
 
-  it("túi không cần khung, không cần khe", () => {
-    expect(cellIssues(EMPTY_CELL, "BAG", "ONE_SIDE", 3)).toEqual({});
+  it.each(["BAG", "BOX"])("%s không cần khung, không cần khe", (shape) => {
+    for (const layout of ["ONE_SIDE", "TWO_SIDES", "FULL_WRAP"])
+      expect(cellIssues(EMPTY_CELL, shape, layout, 3)).toEqual({});
   });
 
   it("tối đa màu của ô không vượt của cách in; số mm tối đa 2 chữ số thập phân", () => {
@@ -91,8 +102,30 @@ describe("cellIssues — luật số đo theo hình dạng", () => {
   });
 });
 
+describe("cellSummary — hộp nói rõ in mặt nào", () => {
+  it("ô của hộp luôn nói mặt được in, kể cả khi chưa có số đo nào", () => {
+    expect(cellSummary(EMPTY_CELL, "BOX", "FULL_WRAP")).toBe("Cả sáu mặt");
+    expect(cellSummary({ ...EMPTY_CELL, bleedMm: "3" }, "BOX", "ONE_SIDE")).toMatch(/^Mặt nắp · /);
+    expect(cellSummary(EMPTY_CELL, "BAG", "FULL_WRAP")).toBe("");
+  });
+});
+
 describe("toCellRequests / matrixRows / matrixChanged / cellErrorKeys", () => {
-  const rows = matrixRows([CUP, BAG] as never, []);
+  const rows = matrixRows([CUP, BAG, BOX] as never, []);
+
+  it("ô của hộp gửi không khung, không khe, cả khi số cũ còn sót", () => {
+    const left = { ...EMPTY_CELL, frameWidthMm: "60", seamMode: "GLUE", seamGapMm: "13" };
+    expect(toCellRequests({ [cellKey(BOX.id, "FULL_WRAP")]: left }, rows)).toEqual([
+      expect.objectContaining({
+        printProductTypeId: BOX.id,
+        printLayout: "FULL_WRAP",
+        frameWidthMm: null,
+        frameHeightMm: null,
+        seamMode: null,
+        seamGapMm: null,
+      }),
+    ]);
+  });
 
   it("chỉ gửi số đo hợp hình dạng: ly quấn quanh thân bỏ khung sót lại", () => {
     const body = toCellRequests(
@@ -172,7 +205,10 @@ const IMPACT = {
 
 function openEditor(put: () => unknown = () => METHOD) {
   const api = mockApi("PRODUCTION_COORDINATOR", {
-    get: { [`/print-methods/${ID}`]: () => METHOD, "/print-product-types": () => [CUP, BAG] },
+    get: {
+      [`/print-methods/${ID}`]: () => METHOD,
+      "/print-product-types": () => [CUP, BAG, BOX],
+    },
     post: { [`/print-methods/${ID}/impact`]: () => IMPACT },
     put: { [`/print-methods/${ID}`]: put },
   });
@@ -236,6 +272,25 @@ describe("Ma trận trong form cách in", () => {
       ([url]) => url === `/print-methods/${ID}/impact`,
     )?.[1];
     expect(impactBody).toEqual(body);
+  });
+
+  it("bật ô hộp: tên ô gọi đúng mặt của hộp, bật xong ô ghi mặt được in", async () => {
+    openEditor();
+    const user = userEvent.setup();
+    const all = await screen.findByRole("checkbox", { name: "In Cả sáu mặt trên Hộp giấy trắng" });
+    expect(
+      screen.getByRole("checkbox", { name: "In Mặt nắp trên Hộp giấy trắng" }),
+    ).not.toBeChecked();
+    await user.click(all);
+    expect(screen.getByText("Cả sáu mặt")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Sửa số đo — In Cả sáu mặt trên Hộp giấy trắng" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: /Hộp giấy trắng/ });
+    expect(dialog).toHaveAccessibleName(/Cả sáu mặt/);
+    // không khung, không khe nối: hai số đó chỉ của ly
+    expect(within(dialog).queryByLabelText(/Khung/)).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Lề tràn (mm)")).toBeInTheDocument();
   });
 
   it("chỉ sửa đặc tả → không gửi cells (ma trận giữ nguyên)", async () => {

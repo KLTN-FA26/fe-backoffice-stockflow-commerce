@@ -9,11 +9,12 @@ import {
   surfaceFaultMessage,
   surfaceFaults,
 } from "./surfaces";
-import { BAG_BODY, CUP } from "./test-fixtures";
+import { BAG_BODY, BOX_BODY, CUP } from "./test-fixtures";
 
-import type { BagModel } from "./model3d";
+import type { BagModel, BoxModel } from "./model3d";
 
 const BAG = BAG_BODY.model as BagModel;
+const BOX = BOX_BODY.model as BoxModel;
 
 describe("measuredChanged", () => {
   it("a cup: the diameters, the height and the band offsets; not seam, rim or material", () => {
@@ -43,8 +44,18 @@ describe("measuredChanged", () => {
     expect(measuredChanged(BAG, { ...BAG, material: "kraft-white" })).toBe(false);
   });
 
+  it("a box: its three sizes; not its material", () => {
+    for (const key of ["widthMm", "depthMm", "heightMm"] as const) {
+      expect(measuredChanged(BOX, { ...BOX, [key]: BOX[key] + 0.01 })).toBe(true);
+      expect(measuredChanged(BOX, { ...BOX, [key]: BOX[key] + 0.004 })).toBe(false);
+    }
+    expect(measuredChanged(BOX, { ...BOX, material: "kraft-brown" })).toBe(false);
+  });
+
   it("another kind, or no stored model at all, is a change", () => {
     expect(measuredChanged(CUP, BAG)).toBe(true);
+    // a box measured as a bag until now becomes a box: the same sizes are still another kind
+    expect(measuredChanged({ ...BAG, widthMm: 200, heightMm: 80 }, BOX)).toBe(true);
     expect(measuredChanged(null, CUP)).toBe(true);
   });
 });
@@ -82,6 +93,16 @@ describe("the area ↔ mesh table", () => {
       "Vùng in RIGHT chưa có mesh print:RIGHT trong file.",
     ]);
     expect(surfaceFaults(FACES, BAG_BODY.surfaces)).toEqual([]);
+  });
+
+  it("a box's table names its lid and its bottom too", () => {
+    const codes = BOX_BODY.printAreas.map((area) => area.code);
+    expect(surfaceFaults(codes, BOX_BODY.surfaces)).toEqual([]);
+    const walls = BOX_BODY.surfaces.filter((s) => !["TOP", "BOTTOM"].includes(s.printAreaCode));
+    expect(incompleteSurfaces(codes, walls).map(surfaceFaultMessage)).toEqual([
+      "Vùng in TOP chưa có mesh print:TOP trong file.",
+      "Vùng in BOTTOM chưa có mesh print:BOTTOM trong file.",
+    ]);
   });
 
   it("sameSurfaces: the same pairs in any order", () => {

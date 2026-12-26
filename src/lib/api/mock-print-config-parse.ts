@@ -101,7 +101,11 @@ export function modelOf(b: Record<string, unknown>): Model | MockResponseShape {
   const model = printModelSchema.safeParse(b.model);
   return model.success
     ? model.data
-    : fail(400, "PRINT_CONFIG_INVALID", "The model kind is parametric-cup or parametric-bag");
+    : fail(
+        400,
+        "PRINT_CONFIG_INVALID",
+        "The model kind is parametric-cup, parametric-bag or parametric-box",
+      );
 }
 
 /** `PrintConfigRules.areas`: the model's areas exactly once each, with a name (margins sent anyway are ignored). */
@@ -236,6 +240,10 @@ function changedWithoutFile(
     // Every figure of a bag is measured on the file (BE `ModelFileRules`, kltn-docs 01 §4.10 2026-12-03).
     const keys = ["widthMm", "gussetMm", "heightMm", "topFoldMm", "bottomMarginMm"] as const;
     for (const key of keys) {
+      if (hundredths(stored[key]) !== hundredths(requested[key])) changed.push(`model.${key}`);
+    }
+  } else if (stored.kind === "parametric-box" && requested.kind === "parametric-box") {
+    for (const key of ["widthMm", "depthMm", "heightMm"] as const) {
       if (hundredths(stored[key]) !== hundredths(requested[key])) changed.push(`model.${key}`);
     }
   }

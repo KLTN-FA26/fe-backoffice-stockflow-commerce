@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { printConfigSaveInputSchema } from "../schemas";
-import { BAG_BODY, CUP, cupDto, model3dWithFile } from "../test-fixtures";
+import { BAG_BODY, BOX_BODY, CUP, cupDto, model3dWithFile } from "../test-fixtures";
 import { savedFile } from "./print-config-test-utils";
 import { defaultsFor } from "./print-defaults";
 import { buildSaveInput, templateOfSource } from "./save-input";
@@ -68,6 +68,39 @@ describe("buildSaveInput", () => {
     ]);
     expect(input?.config.surfaces.map((s) => s.meshName)).toEqual(FACES.map((f) => f.meshName));
     expect(input?.config).toMatchObject({ code: "BAG-FACES", minDpi: 300 });
+    expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
+  });
+
+  it("a box gives its six areas, lid first and bottom last, with the box defaults and passes the save schema", () => {
+    const input = buildSaveInput({
+      source: { model: BOX_BODY.model, printMeshes: BOX_BODY.surfaces },
+      stored: null,
+      defaults: defaultsFor("parametric-box", null),
+      file: savedFile("box.glb"),
+    });
+    expect(input?.config).toMatchObject({ code: "BOX-FACES", name: "Sáu mặt hộp", minDpi: 300 });
+    expect(input?.config.model).toEqual(BOX_BODY.model);
+    expect(input?.config.printAreas).toEqual([
+      { code: "TOP", name: "Mặt nắp" },
+      { code: "FRONT", name: "Mặt trước" },
+      { code: "BACK", name: "Mặt sau" },
+      { code: "LEFT", name: "Mặt trái" },
+      { code: "RIGHT", name: "Mặt phải" },
+      { code: "BOTTOM", name: "Mặt đáy" },
+    ]);
+    expect(input?.config.surfaces).toEqual(BOX_BODY.surfaces);
+    expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
+  });
+
+  it("a box file over a box kept as a four-face bag is a new thing: not the bag's code and name", () => {
+    const input = buildSaveInput({
+      source: { model: BOX_BODY.model, printMeshes: BOX_BODY.surfaces },
+      stored: bagStored(),
+      defaults: defaultsFor("parametric-box", bagStored()),
+      file: savedFile("box.glb"),
+    });
+    expect(input?.config).toMatchObject({ code: "BOX-FACES", name: "Sáu mặt hộp" });
+    expect(input?.stored).toMatchObject({ templateId: "tpl-1", version: 3 });
     expect(printConfigSaveInputSchema.safeParse(input).success).toBe(true);
   });
 

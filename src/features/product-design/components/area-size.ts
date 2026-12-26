@@ -3,7 +3,7 @@ import { MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
 import { taperedBandOf } from "../model3d/cup-sector";
 import { formatMm } from "./format-mm";
 
-import type { BagModel, CupModel } from "../model3d/model-types";
+import type { MeasuredModel } from "../model3d/model-types";
 
 type Sized = { code: string; widthMm: number; heightMm: number };
 
@@ -15,7 +15,7 @@ type Sized = { code: string; widthMm: number; heightMm: number };
  */
 export function areaSizeOf(
   area: Sized,
-  model: CupModel | BagModel | null | undefined,
+  model: MeasuredModel | null | undefined,
 ): { text: string; tapered: boolean } {
   const box = `${formatMm(area.widthMm)} × ${formatMm(area.heightMm)}`;
   const band =

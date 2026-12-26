@@ -293,11 +293,14 @@ export const MOCK_DESIGN_FONTS = [
   { code: "bungee", label: "Bungee" },
 ];
 
-/** BE `GET /print-materials`: sáu chất liệu BE nạp sẵn (V20270420000100), đúng hình `PrintMaterialResponse`. */
+/**
+ * BE `GET /print-materials`: sáu chất liệu BE nạp sẵn (V20270420000100) và chất liệu của hộp sáu mặt (V20270426000100),
+ * đúng hình `PrintMaterialResponse`. `kraft-white` có hai dòng: mã chỉ riêng trong một hình dạng.
+ */
 const material = (
   n: number,
   code: string,
-  shape: "CUP" | "BAG",
+  shape: "CUP" | "BAG" | "BOX",
   name: string,
   tone: "WHITE" | "DARK" | "OTHER",
   customerNote: string | null = null,
@@ -323,6 +326,7 @@ const MOCK_PRINT_MATERIALS = [
   material(4, "pp", "CUP", "Nhựa PP", "OTHER"),
   material(5, "kraft-brown", "BAG", "Kraft nâu", "DARK", KRAFT_NOTE),
   material(6, "kraft-white", "BAG", "Kraft trắng", "WHITE"),
+  material(7, "kraft-white", "BOX", "Bìa kraft trắng", "WHITE"),
 ];
 
 export function registerPrintConfigMockRoutes(): void {

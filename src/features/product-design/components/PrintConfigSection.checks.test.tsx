@@ -24,7 +24,10 @@ import {
   renderSection,
 } from "./print-config-test-utils";
 
+import { boxTree } from "../model3d/test-support/box-tree";
+
 import type { BagShift } from "./print-config-test-utils";
+import type { BoxTreeOptions } from "../model3d/test-support/box-tree";
 import type { GlbLoader } from "./use-glb-reading";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -97,6 +100,44 @@ describe("a bag with fewer than four faces", () => {
     const list = within(screen.getByRole("list", { name: "Lỗi và cảnh báo" }));
     expect(list.getByText(/thiếu print:LEFT, print:RIGHT/)).toBeInTheDocument();
     expect(screen.queryByText(CLEAN)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: SAVE.name })).toBeDisabled();
+  });
+});
+
+describe("a box", () => {
+  async function chooseBox(options: BoxTreeOptions = {}) {
+    const tree = boxTree({ w: 200, d: 150, h: 80 }, options);
+    renderSection({ ...EMPTY_VARIANT, loadModel: loaderOf(tree) });
+    await findStatus("Chưa có cấu hình in");
+    await upload(glbFile("hop.glb"));
+    await screen.findByText("Nhận ra: Hộp");
+    return within(screen.getByRole("list", { name: "Lỗi và cảnh báo" }));
+  }
+
+  it("without its bottom is told which face is missing, and cannot be saved", async () => {
+    const list = await chooseBox({ faces: ["TOP", "FRONT", "BACK", "LEFT", "RIGHT"] });
+    expect(list.getByText(/file thiếu print:BOTTOM\./)).toBeInTheDocument();
+    expect(screen.queryByText(CLEAN)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: SAVE.name })).toBeDisabled();
+  });
+
+  it("without a lid that opens only warns: it prints the same, so it can be saved", async () => {
+    const list = await chooseBox({ hinge: null });
+    expect(list.getByText("Cảnh báo")).toBeInTheDocument();
+    expect(list.queryByText("Lỗi")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: SAVE.name })).toBeEnabled();
+  });
+
+  it("whose card is one of the bags' papers is refused, and told which card a box may have", async () => {
+    const tree = boxTree({ w: 200, d: 150, h: 80 }, { stock: "stock:kraft-brown" });
+    renderSection({ loadModel: loaderOf(tree) });
+    // the stored cup names its paper once the print materials are read: the card is checked against that list
+    await screen.findByText("Giấy trắng");
+    await editStored(userEvent.setup());
+    await upload(glbFile("hop.glb"));
+    await screen.findByText("Nhận ra: Hộp");
+    const list = within(screen.getByRole("list", { name: "Lỗi và cảnh báo" }));
+    expect(list.getAllByText(/kraft-brown.*Dùng một trong: .*kraft-white/)).toHaveLength(6);
     expect(screen.getByRole("button", { name: SAVE.name })).toBeDisabled();
   });
 });

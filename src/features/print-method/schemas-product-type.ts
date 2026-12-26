@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 
-import { PRINT_METHOD_LABELS as L, PRINT_METHOD_LIMITS as LIMITS } from "@/constants";
+import { PRINT_METHOD_LABELS as L, PRINT_METHOD_LIMITS as LIMITS, PRINT_SHAPES } from "@/constants";
 
 import { omittedOrNull } from "@/lib/validation/primitives";
 
@@ -36,7 +36,9 @@ export const typeMemberSchema = z.object({
   productId: z.string(),
   source: z.string(),
   templates: z
-    .array(z.object({ templateId: z.string(), code: z.string(), name: z.string(), active: z.boolean() }))
+    .array(
+      z.object({ templateId: z.string(), code: z.string(), name: z.string(), active: z.boolean() }),
+    )
     .nullish()
     .transform((templates) => templates ?? []),
 });
@@ -57,7 +59,7 @@ export const variantTypeSchema = z.object({
 /** Form loại sản phẩm in (`PrintProductTypeRequest`): `code`, `shape` chỉ khi tạo; BE bỏ qua khi sửa. */
 export const productTypeFormSchema = z.object({
   code: z.string().trim(),
-  shape: z.enum(["CUP", "BAG"]),
+  shape: z.enum(PRINT_SHAPES),
   name: z.string().trim().min(1, L.required).max(LIMITS.nameMax, L.tooLong(LIMITS.nameMax)),
   sortOrder: z
     .string()
@@ -86,5 +88,3 @@ export function toProductTypeBody(
     ...(form.note ? { note: form.note } : {}),
   };
 }
-
-

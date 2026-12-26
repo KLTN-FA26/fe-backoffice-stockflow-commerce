@@ -48,6 +48,10 @@ describe("matchesMaterial", () => {
     expect(matchesMaterial(KRAFT, { ...NO_FILTER, q: "giay kraft" })).toBe(true);
     expect(matchesMaterial(KRAFT, { ...NO_FILTER, tone: "WHITE" })).toBe(false);
     expect(matchesMaterial(KRAFT, { ...NO_FILTER, shape: "CUP", tone: "DARK" })).toBe(true);
+    const white = PRINT_MATERIALS.filter((m) => m.code === "kraft-white");
+    expect(
+      white.filter((m) => matchesMaterial(m, { ...NO_FILTER, shape: "BOX" })).map((m) => m.name),
+    ).toEqual(["Bìa kraft trắng"]);
   });
 });
 
@@ -63,6 +67,41 @@ describe("Trang Chất liệu in", () => {
     await waitFor(() => expect(screen.queryByText("kraft-brown")).not.toBeInTheDocument());
     expect(screen.getByText("pet-clear")).toBeInTheDocument();
     expect(api.get.mock.calls.filter(([url]) => url === "/print-materials")).toHaveLength(1);
+  });
+
+  it("túi và hộp cùng mã kraft-white: hai dòng, mỗi dòng nói dùng cho gì và có nút thao tác riêng", async () => {
+    openPage("SALES_MANAGER");
+    const box = (await screen.findByText("Bìa kraft trắng")).closest("tr") as HTMLElement;
+    expect(within(box).getByText("kraft-white")).toBeInTheDocument();
+    expect(within(box).getByText("Hộp")).toBeInTheDocument();
+    expect(
+      within(box).getByRole("button", { name: "Thao tác — kraft-white · Hộp" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Thao tác — kraft-white · Túi" }),
+    ).toBeInTheDocument();
+  });
+
+  it("tạo bìa cho hộp: chọn “Dùng cho” Hộp → gửi shape BOX, mã được trùng với giấy của túi", async () => {
+    const user = userEvent.setup();
+    const api = openPage("SALES_MANAGER", {
+      post: { "/print-materials": () => ({ ...KRAFT, id: "m-new", shape: "BOX" }) },
+    });
+    await user.click(await screen.findByRole("button", { name: "Tạo mới chất liệu in" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Mã chất liệu"), "kraft-brown");
+    await user.click(within(dialog).getByLabelText("Dùng cho"));
+    await user.click(await screen.findByRole("option", { name: "Hộp" }));
+    await user.type(within(dialog).getByLabelText("Tên chất liệu"), "Bìa kraft nâu");
+    await user.click(within(dialog).getByRole("button", { name: "Tạo chất liệu" }));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/print-materials", {
+        code: "kraft-brown",
+        shape: "BOX",
+        name: "Bìa kraft nâu",
+        tone: "OTHER",
+      }),
+    );
   });
 
   it("tạo chất liệu: gửi code, shape, name, tone; mã sai dạng bị chặn ở form", async () => {
@@ -97,7 +136,7 @@ describe("Trang Chất liệu in", () => {
       put: { [`/print-materials/${KRAFT.id}`]: () => ({ ...KRAFT, tone: "OTHER", version: 1 }) },
     });
     await screen.findByText("kraft-brown");
-    await user.click(screen.getByRole("button", { name: "Thao tác — kraft" }));
+    await user.click(screen.getByRole("button", { name: "Thao tác — kraft · Ly" }));
     await user.click(await screen.findByRole("button", { name: "Sửa" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByLabelText("Nền"));
@@ -124,7 +163,7 @@ describe("Trang Chất liệu in", () => {
     const user = userEvent.setup();
     openPage("SALES_STAFF");
     await screen.findByText("kraft-brown");
-    await user.click(screen.getByRole("button", { name: "Thao tác — kraft" }));
+    await user.click(screen.getByRole("button", { name: "Thao tác — kraft · Ly" }));
     await user.click(await screen.findByRole("button", { name: "Xem lịch sử" }));
     expect(push).toHaveBeenCalledWith(`/admin/print-history?material=${KRAFT.id}`);
   });
