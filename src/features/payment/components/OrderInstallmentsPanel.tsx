@@ -115,7 +115,7 @@ export function OrderInstallmentsPanel({ orderId, contractLineOf }: OrderInstall
           rowKey={(row) => row.installmentId}
           label={TITLE}
           dense
-          pageSize={plan.installments.length}
+          allRows
           totals={totalsRow(plan)}
         />
       </DetailPanel>

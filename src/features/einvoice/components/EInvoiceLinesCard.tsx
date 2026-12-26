@@ -92,7 +92,7 @@ export function EInvoiceLinesCard({ invoice }: { invoice: EInvoice }) {
         columns={lineColumns(currency)}
         data={lines}
         rowKey={(line) => line.id}
-        pageSize={Math.max(lines.length, 1)}
+        allRows
         label={D.lines}
       />
       <TotalsStrip>

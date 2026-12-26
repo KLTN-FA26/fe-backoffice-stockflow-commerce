@@ -157,7 +157,7 @@ export function ContractScheduleTables({
             data={[...contract.deliverySchedule]}
             columns={deliveryColumns(money)}
             rowKey={(batch) => String(batch.seq)}
-            pageSize={50}
+            allRows
           />
         </DetailPanel>
       )}
@@ -167,7 +167,7 @@ export function ContractScheduleTables({
             data={[...contract.paymentPlan]}
             columns={paymentColumns(money, today)}
             rowKey={(entry) => String(entry.seq)}
-            pageSize={50}
+            allRows
           />
         </DetailPanel>
       )}

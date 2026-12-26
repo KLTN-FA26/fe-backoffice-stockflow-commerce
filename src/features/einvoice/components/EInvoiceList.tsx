@@ -54,6 +54,7 @@ function EInvoiceListContent() {
       {canRead && <EInvoiceFilters s={s} columns={columnState} />}
       <ServerTableBody
         emptyInTable
+        stickyHeader
         query={s.query}
         canRead={canRead}
         columns={columns}

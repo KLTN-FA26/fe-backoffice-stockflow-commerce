@@ -198,6 +198,11 @@ interface DataTableProps<T> {
    */
   stickyHeader?: boolean;
   /**
+   * Every row at once in the page's own flow: no pages and no scrolling inside the frame. For the lines of one document (a
+   * quote, a contract, an invoice), which are read through and summed right below them. A list keeps `stickyHeader`.
+   */
+  allRows?: boolean;
+  /**
    * Bảng đứng cạnh một thẻ bên phải (cột hẹp, vd các đợt thanh toán của đơn): ô sát hơn (10px thay vì 14px mỗi bên) để
    * đủ chỗ cho mọi cột — cột nằm ngoài khung bị cắt cụt là lỗi, không phải để cuộn (WF4 UX R8).
    */
@@ -237,6 +242,7 @@ export function DataTable<T>({
   serverSorting,
   className,
   stickyHeader = false,
+  allRows = false,
   dense = false,
   fixedLayout = false,
   emptyState,
@@ -263,22 +269,23 @@ export function DataTable<T>({
   }, [data, columns, activeSortKey, activeSortDir, serverSorting]);
 
   // Paginate
-  const effectivePageSize = serverPagination?.size ?? currentPageSize;
+  const clientPageSize = allRows ? Math.max(sorted.length, 1) : currentPageSize;
+  const effectivePageSize = serverPagination?.size ?? clientPageSize;
   const totalPages = serverPagination
     ? serverPagination.totalPages
-    : Math.max(1, Math.ceil(sorted.length / currentPageSize));
+    : Math.max(1, Math.ceil(sorted.length / clientPageSize));
   const safePage = serverPagination
     ? Math.max(0, serverPagination.page)
     : Math.min(page, totalPages - 1);
   const pageData = serverPagination
     ? sorted
-    : sorted.slice(safePage * currentPageSize, (safePage + 1) * currentPageSize);
-  const shouldScroll = pageData.length > 10;
+    : sorted.slice(safePage * clientPageSize, (safePage + 1) * clientPageSize);
+  const shouldScroll = !allRows && pageData.length > 10;
   // The page size shown is always one of the choices (a caller's own size, e.g. "every row", was a blank select), and
   // the choice is offered only while it can change something: rows that fit the smallest page need no "Dòng/trang".
   const sizeChoices = [...new Set([...pageSizeOptions, effectivePageSize])].sort((a, b) => a - b);
   const rowCount = serverPagination ? serverPagination.totalElements : sorted.length;
-  const showPageSize = totalPages > 1 || rowCount > (sizeChoices[0] ?? 0);
+  const showPageSize = !allRows && (totalPages > 1 || rowCount > (sizeChoices[0] ?? 0));
 
   const handleSort = (key: string) => {
     if (serverSorting) {

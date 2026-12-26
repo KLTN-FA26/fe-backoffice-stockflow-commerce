@@ -177,6 +177,7 @@ export function ContractCreditReviewQueue({
             data={query.data.items}
             rowKey={(row) => row.reviewId}
             pageSize={size}
+            stickyHeader
             caption={`Hiển thị ${query.data.items.length} / ${query.data.totalElements} hợp đồng`}
             emptyState={
               <EmptyState

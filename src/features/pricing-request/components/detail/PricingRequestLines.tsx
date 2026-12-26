@@ -59,13 +59,7 @@ export function PricingRequestLines({ request }: { request: PricingRequest }) {
   return (
     // A table carries its own frame: the section has none around it (backoffice-erp-ui B14), as on the order page.
     <DetailSection title={`${D.linesTitle} (${request.lines.length})`} bare>
-      <DataTable
-        data={request.lines}
-        columns={columns}
-        rowKey={(line) => line.id}
-        dense
-        pageSize={50}
-      />
+      <DataTable data={request.lines} columns={columns} rowKey={(line) => line.id} dense allRows />
     </DetailSection>
   );
 }

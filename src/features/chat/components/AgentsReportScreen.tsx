@@ -51,12 +51,11 @@ function ReportBody({ range }: { range: DateRange }) {
   return (
     <>
       <DataTable
-        // Another period, another number of Sales: the page size is every row, so the total row always sums what is shown
-        key={`${range.from}|${range.to}`}
         data={agents}
         columns={AGENT_COLUMNS}
         rowKey={(row) => row.agentId ?? row.agentName ?? ""}
-        pageSize={agents.length}
+        // The total row sums every Sales, so every Sales is shown
+        allRows
         totals={agentTotals(report.data)}
         caption={L.caption}
       />

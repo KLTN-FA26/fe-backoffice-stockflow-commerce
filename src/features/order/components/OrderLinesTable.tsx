@@ -102,7 +102,9 @@ export function OrderLinesTable({
       cell: (line) => {
         const entry = held?.get(line.lineId);
         return entry ? (
-          <span className={CELL.number}>{`${entry.held}/${entry.cartons}`}</span>
+          <span className={CELL.number}>
+            {`${formatNumber(entry.held)}/${formatNumber(entry.cartons)}`}
+          </span>
         ) : (
           <EmptyCell />
         );
@@ -130,6 +132,7 @@ export function OrderLinesTable({
         data={[...lines]}
         rowKey={(line) => line.lineId}
         label={L.caption}
+        allRows
       />
       {totals}
     </DetailPanel>

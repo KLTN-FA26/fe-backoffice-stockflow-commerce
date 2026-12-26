@@ -186,6 +186,39 @@ describe("DataTable page size choice", () => {
   });
 });
 
+describe("DataTable allRows", () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `row-${i + 1}` }));
+  const scrollArea = () => screen.getByRole("table").parentElement as HTMLElement;
+
+  it("a document shows every line at once: no pages, no page size, no scrolling inside the frame", () => {
+    const { rerender } = render(
+      <DataTable data={rows(14)} columns={columns} rowKey={(row) => row.id} label="Dòng" allRows />,
+    );
+    expect(screen.getAllByRole("cell")).toHaveLength(14);
+    expect(scrollArea()).not.toHaveClass("overflow-y-auto");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Trang/ })).not.toBeInTheDocument();
+    // A line added later is on the page too, not on a second one
+    rerender(
+      <DataTable data={rows(15)} columns={columns} rowKey={(row) => row.id} label="Dòng" allRows />,
+    );
+    expect(screen.getByText("row-15")).toBeInTheDocument();
+  });
+
+  it("without it a long table still pages and scrolls inside its frame", () => {
+    render(
+      <DataTable
+        data={rows(14)}
+        columns={columns}
+        rowKey={(row) => row.id}
+        label="Dòng"
+        pageSize={20}
+      />,
+    );
+    expect(scrollArea()).toHaveClass("overflow-y-auto");
+  });
+});
+
 describe("DataTable totals", () => {
   type Money = { id: string; amount: number };
   const moneyColumns: ColumnDef<Money>[] = [

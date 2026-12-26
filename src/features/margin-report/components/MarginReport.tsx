@@ -110,6 +110,7 @@ function ReportContent() {
             onPageChange={s.paged.goToPage}
             onPageSizeChange={s.paged.changePageSize}
             emptyInTable
+            stickyHeader
           />
         </>
       )}

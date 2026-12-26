@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 
-import { FINANCE_LIMITS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
@@ -68,7 +67,7 @@ export function CustomerInstallments({
         onRowClick={
           canOpen ? (row) => router.push(PAYMENT_ROUTES.installments.detail(row.id)) : undefined
         }
-        pageSize={FINANCE_LIMITS.customerInstallments}
+        allRows
       />
     </QueryPanel>
   );

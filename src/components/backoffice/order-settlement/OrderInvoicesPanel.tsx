@@ -100,7 +100,7 @@ export function OrderInvoicesPanel({
           rowKey={(row) => row.id}
           label={L.title}
           dense
-          pageSize={invoices.length}
+          allRows
         />
       ) : (
         <PanelState
