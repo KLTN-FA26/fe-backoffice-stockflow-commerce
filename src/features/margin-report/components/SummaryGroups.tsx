@@ -127,8 +127,9 @@ function zoneGroups(summary: MarginSummary, s: MarginFilterState): Group[] {
     return {
       key: zone,
       name: PRICE_ZONE_LABELS[zone],
+      // The count drops under the tag where both do not fit on one line
       label: (
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-x-2">
           <ZoneTag zone={zone} />
           {tiers !== undefined && (
             <span className="text-ink-tertiary text-xs tabular-nums">
@@ -185,16 +186,19 @@ export function SummaryGroups({ summary, s }: { summary: MarginSummary; s: Margi
     ),
   );
   return (
-    // Three side by side only where each block holds its four columns (2xl). Two at xl, the third across under them.
-    <div className="mb-3 grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-      <GroupBlock title={S.byZone} by={F.zone} groups={zoneGroups(summary, s)} />
-      <GroupBlock title={S.bySales} by={F.sales} groups={sales} />
-      <GroupBlock
-        title={S.byType}
-        by={F.type}
-        groups={types}
-        className="xl:col-span-2 2xl:col-span-1"
-      />
+    // As many side by side as hold their four columns whole: measured on the page, not the window, since the menu can be
+    // folded away. With two, the third lies across under them.
+    <div className="@container mb-3">
+      <div className="grid grid-cols-1 gap-3 @min-[60rem]:grid-cols-2 @min-[96rem]:grid-cols-3">
+        <GroupBlock title={S.byZone} by={F.zone} groups={zoneGroups(summary, s)} />
+        <GroupBlock title={S.bySales} by={F.sales} groups={sales} />
+        <GroupBlock
+          title={S.byType}
+          by={F.type}
+          groups={types}
+          className="@min-[60rem]:col-span-2 @min-[96rem]:col-span-1"
+        />
+      </div>
     </div>
   );
 }
