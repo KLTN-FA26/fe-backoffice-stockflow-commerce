@@ -71,6 +71,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.designSalesReviews.list,
       ADMIN_ROUTES.designReviewRounds.list,
       ADMIN_ROUTES.designProjectQuoteRequests.list,
+      // Nền và hình của studio (docs 12 §4.13)
+      ADMIN_ROUTES.designLibrary.list,
     ]);
     expect(ADMIN_ROUTES.designProjectQuoteRequests.list).toBe(
       "/admin/design-project-quote-requests",

@@ -1,7 +1,7 @@
 /**
  * Số liệu máy đo màu ảnh mà BE ghi kèm cờ "Cần soát" lúc gửi lượt (`design_draft.review_flags`, BE
- * `DesignSubmissionService.flags` + `InkCheck` + `ImageAnalysis`): kiểu ảnh, số mực đo được so với khách khai, các màu
- * đo được, số màu ước tính của cả thiết kế. Cờ giữ nguyên dạng `Map` nên đọc mềm: khoá thiếu / sai kiểu thì bỏ qua.
+ * `DesignSubmissionService.flags` + `ImageAnalysis`): kiểu ảnh, số mực đo được, các màu đo được, số màu ước tính của cả
+ * thiết kế. Từ 2026-12-24 (docs 12 BR-05) khách không khai màu ảnh nữa: `declaredInks` chỉ còn ở cờ của lượt gửi cũ. Cờ giữ nguyên dạng `Map` nên đọc mềm: khoá thiếu / sai kiểu thì bỏ qua.
  */
 
 import { z } from "zod";
@@ -46,6 +46,14 @@ export function colourReadingOf(flag: Readonly<Record<string, unknown>>): Colour
     colours: measuredColours,
   };
 }
+
+/**
+ * Cờ của một ảnh chỉ có màu trắng dưới cách in không có mực trắng: in ra không có gì (BE `WHITE_AREAS_BARE`,
+ * docs 12 BR-05). Khách đã được nhắc và vẫn gửi được, nên người duyệt là người chặn cuối.
+ */
+export const printsNothing = (flag: Readonly<Record<string, unknown>>): boolean =>
+  flag.rule === "WHITE_AREAS_BARE" &&
+  z.object({ allWhite: z.literal(true) }).safeParse(flag.values).success;
 
 /** Số màu ước tính của cả thiết kế mà một cờ ghi (`estimated`); null khi không có. */
 export function flagEstimate(flag: Readonly<Record<string, unknown>>): number | null {

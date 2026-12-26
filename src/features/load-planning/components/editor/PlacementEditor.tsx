@@ -17,7 +17,7 @@ import { useEditor } from "../../editor/use-editor";
 import { useEditorKeys } from "../../editor/use-editor-keys";
 import { useEditorIssues } from "../../editor/use-editor-issues";
 import { useSaveFlow } from "../../editor/use-save-flow";
-import { useUnsavedGuard } from "../../editor/use-unsaved-guard";
+import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { buildBoxColorMap, legendRows } from "../../lib/box-colors";
 
 import { ConflictPanel } from "./ConflictPanel";

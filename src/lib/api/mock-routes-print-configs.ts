@@ -275,8 +275,8 @@ async function changeStatus(config: AxiosRequestConfig, activate: boolean) {
   return wrapped(responseOf(updated));
 }
 
-/** BE `PrintFont` (BE-18): the eight fonts of the storefront studio, in the BE's order. */
-const MOCK_DESIGN_FONTS = [
+/** BE `PrintFont` (BE-18): the fourteen fonts of the storefront studio, in the BE's order. */
+export const MOCK_DESIGN_FONTS = [
   { code: "be-vietnam-pro", label: "Be Vietnam Pro" },
   { code: "montserrat", label: "Montserrat" },
   { code: "roboto-slab", label: "Roboto Slab" },
@@ -285,6 +285,12 @@ const MOCK_DESIGN_FONTS = [
   { code: "dancing-script", label: "Dancing Script" },
   { code: "lobster", label: "Lobster" },
   { code: "pacifico", label: "Pacifico" },
+  { code: "amatic-sc", label: "Amatic SC" },
+  { code: "yeseva-one", label: "Yeseva One" },
+  { code: "mali", label: "Mali" },
+  { code: "great-vibes", label: "Great Vibes" },
+  { code: "alfa-slab-one", label: "Alfa Slab One" },
+  { code: "bungee", label: "Bungee" },
 ];
 
 /** BE `GET /print-materials`: sáu chất liệu BE nạp sẵn (V20270420000100), đúng hình `PrintMaterialResponse`. */

@@ -44,6 +44,13 @@ export const EINVOICE_AGREEMENT_UPLOAD_LIMIT_BYTES = uploadRequestMaxBytes("einv
 /** A waybill CSV: POST fulfillment/waybill-imports and …/preview, FileCategory.WAYBILL_IMPORT = 2 MiB. */
 export const WAYBILL_IMPORT_UPLOAD_LIMIT_BYTES = uploadRequestMaxBytes("waybillImport");
 
+/**
+ * A drawing of the design library: POST design-library-items, POST …/readings, PUT …/{id}/drawing (BE
+ * DesignLibraryItemController), FileCategory.DESIGN_LIBRARY = 1 MiB. The file alone fills the JSON default, so the
+ * multipart envelope needs its own margin.
+ */
+export const DESIGN_LIBRARY_UPLOAD_LIMIT_BYTES = uploadRequestMaxBytes("designLibrary");
+
 type Paths = readonly string[];
 
 const isVariantPath = (paths: Paths) => paths[0] === "products" && paths[2] === "variants";
@@ -101,6 +108,14 @@ const UPLOAD_ROUTES: ReadonlyArray<{
       paths[1] === "waybill-imports" &&
       (paths.length === 2 || (paths.length === 3 && paths[2] === "preview")),
     limit: WAYBILL_IMPORT_UPLOAD_LIMIT_BYTES,
+  },
+  {
+    matches: (method, paths) =>
+      paths[0] === "design-library-items" &&
+      ((method === "POST" &&
+        (paths.length === 1 || (paths.length === 2 && paths[1] === "readings"))) ||
+        (method === "PUT" && paths.length === 3 && paths[2] === "drawing")),
+    limit: DESIGN_LIBRARY_UPLOAD_LIMIT_BYTES,
   },
 ];
 

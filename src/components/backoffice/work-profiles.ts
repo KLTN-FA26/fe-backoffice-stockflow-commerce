@@ -264,7 +264,14 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
           "plate-prices",
           "plate-sets",
         ]),
-        section("products", Package, ["products", "variants", "taxonomy", "attributes"]),
+        section("products", Package, [
+          "products",
+          "variants",
+          "taxonomy",
+          "attributes",
+          // Nền, hình và mẫu chữ của studio (docs 12 §4.13)
+          "design-library",
+        ]),
         PRINT_CONFIG,
       ]),
       group(G.reportsLookup, ChartColumn, [

@@ -18,6 +18,8 @@
   --bg-subtle: #f7f8fa;
   --bg-sidebar: #fafafa;
   --bg-muted: #eef0f3;
+  /* Nền giấy để xem mẫu in: sáng ở cả hai giao diện, không khai lại trong dark. */
+  --drawing-paper: #eef0f3;
   --border-default: #dadde1;
   --border-strong: #c5cad1;
   --ink-primary: #1a1b18;
@@ -298,6 +300,7 @@ body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"]
   --color-bg-surface: var(--bg-surface);
   --color-bg-subtle: var(--bg-subtle);
   --color-bg-muted: var(--bg-muted);
+  --color-drawing-paper: var(--drawing-paper);
 
   /* Colors — borders */
   --color-border-default: var(--border-default);

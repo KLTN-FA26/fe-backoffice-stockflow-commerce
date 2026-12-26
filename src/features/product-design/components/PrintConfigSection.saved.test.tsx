@@ -331,7 +331,7 @@ describe("PrintConfigSection: a save that changes only a default", () => {
     await user.click(only);
     expect(await screen.findByRole("checkbox", { name: "Pacifico" })).toBeInTheDocument();
     const group = within(screen.getByRole("group", { name: "Danh sách font" }));
-    expect(group.getAllByRole("checkbox")).toHaveLength(8);
+    expect(group.getAllByRole("checkbox")).toHaveLength(14);
     expect(get.mock.calls.some(([url]) => url === "/design-fonts")).toBe(true);
   });
 
