@@ -12,7 +12,7 @@ import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 import { QuoteEdit } from "..";
 import { dealRequestRoute, priceCheckRoute } from "./price-check-answer";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID } from "../__fixtures__/quote-ds02";
-import { DEAL_DRAFT } from "../__fixtures__/quote-deal";
+import { DEAL_DRAFT, PRICING_REQUEST_ID } from "../__fixtures__/quote-deal";
 
 vi.setConfig({ testTimeout: 20_000 });
 configure({ asyncUtilTimeout: 3_000 });
@@ -104,6 +104,14 @@ describe("Quote form — round 5", () => {
     expect(screen.queryByRole("region", { name: /Vận chuyển/ })).toBeNull();
     expect(screen.queryByLabelText(/Kho dự kiến xuất/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
+  });
+
+  it("the request number opens the request in a new tab: the address and batches are changed there", async () => {
+    renderEdit();
+    const link = await screen.findByRole("link", { name: /YCG-2099-0001/ });
+    expect(link).toHaveAttribute("href", `/admin/sales/pricing-requests/${PRICING_REQUEST_ID}`);
+    // Same tab would drop the prices typed here.
+    expect(link).toHaveAttribute("target", "_blank");
   });
 
   it("BO-UX-5: 'Bỏ thay đổi' leaves at once when nothing changed", async () => {

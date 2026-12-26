@@ -18,6 +18,7 @@ export function PermittedLink({
   className,
   plainClassName,
   fallback,
+  newTab = false,
   onClick,
   children,
 }: {
@@ -26,6 +27,8 @@ export function PermittedLink({
   className?: string;
   plainClassName?: string;
   fallback?: ReactNode;
+  /** From inside a form: following the link here would leave it and drop what was typed. */
+  newTab?: boolean;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   children: ReactNode;
 }) {
@@ -37,7 +40,12 @@ export function PermittedLink({
       <>{fallback}</>
     );
   return (
-    <Link href={href} className={className} onClick={onClick}>
+    <Link
+      href={href}
+      className={className}
+      onClick={onClick}
+      {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}
+    >
       {children}
     </Link>
   );
