@@ -1,5 +1,5 @@
 /**
- * Hộp thêm / sửa địa chỉ giao trong sổ địa chỉ của khách, mở từ form báo giá (VC-7) và từ hộp đổi địa chỉ giao của đơn
+ * Hộp thêm / sửa địa chỉ giao trong sổ địa chỉ của khách, mở từ form yêu cầu xin giá (VC-7) và từ hộp đổi địa chỉ giao của đơn
  * / hợp đồng (17 §4.7). Ô số nhà có gợi ý Goong và bản đồ có ghim (18 BR-13).
  */
 export const CUSTOMER_ADDRESS_DIALOG_LABELS = {

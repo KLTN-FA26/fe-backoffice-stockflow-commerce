@@ -1,6 +1,6 @@
 /**
- * Sales add or fix a SHIPPING address in the customer's book from the quote form (VC-7, HOP-DONG-API shipping-fee-2026-12-01
- * §1.7) and from the order / contract address change (17 §4.7): the existing `POST` / `PUT /customers/{customerId}/addresses`
+ * Sales add or fix a SHIPPING address in the customer's book from the pricing request form (VC-7, HOP-DONG-API
+ * shipping-fee-2026-12-01 §1.7) and from the order / contract address change (17 §4.7): the existing `POST` / `PUT /customers/{customerId}/addresses`
  * (`customer-addresses:CREATE` / `:UPDATE`, held by SALES_STAFF — UI-only, Backend phải re-check). The body is checked
  * against the strict mirror of `SaveAddressRequest` before it leaves; the answer is read as a book option.
  * Invalidation: the book (`customerRefKeys.all`, key of `useCustomerAddressOptions`). Errors stay in the dialog.

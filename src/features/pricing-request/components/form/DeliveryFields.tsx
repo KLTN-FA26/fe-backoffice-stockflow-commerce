@@ -4,28 +4,17 @@ import { useState } from "react";
 
 import { PRICING_REQUEST_FORM_LABELS as F } from "@/constants/labels-pricing-request-form";
 import { PRICING_REQUEST_LIMITS } from "@/constants/quote-costing";
-import { formatAddress, useCustomerAddressOptions } from "@/lib/references/customer-lookup";
 
 import { DatePicker } from "@/components/shared/DatePicker";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { FormField } from "@/components/shared/FormField";
-import { OptionCombobox } from "@/components/shared/OptionCombobox";
 import { Input } from "@/components/ui/input";
 
 import { batchDates, resizeBatches } from "../../selectors";
+import { DeliveryAddressField } from "./DeliveryAddressField";
 import { NoteFields } from "./NoteFields";
 
 import type { PricingRequestFormValues } from "../../input-schemas";
-
-const ADDRESS_TEXT = {
-  ariaLabel: F.address,
-  placeholder: F.addressPick,
-  search: F.addressSearch,
-  loading: F.addressLoading,
-  empty: F.addressEmpty,
-  failed: F.addressFailed,
-  retry: F.retry,
-};
 
 /**
  * Địa chỉ giao, số đợt (đổi số đợt chia lại dòng không còn khớp), ngày giao: một đợt → "Ngày giao mong muốn"; nhiều đợt →
@@ -46,41 +35,18 @@ export function DeliveryFields({
   /** A date field holds typed text the form did not take (it got null / ""), or no longer does. */
   onDateRejected?: (key: string, rejected: boolean) => void;
 }) {
-  const addresses = useCustomerAddressOptions(form.customerId || undefined, !!form.customerId);
   // What is typed in "Số đợt" while it is focused: it may be empty for a moment, so erasing "1" and typing "3" gives 3,
   // not "13" (an empty field snapped straight back to 1 and the next digit landed beside it).
   const [batchText, setBatchText] = useState<string | null>(null);
-  const options = (addresses.data ?? [])
-    .filter((address) => address.type === "SHIPPING")
-    .map((address) => ({
-      value: address.addressId,
-      label: formatAddress(address),
-      detail: address.phone,
-    }));
   return (
     <div className="grid grid-cols-2 gap-4">
-      <FormField
-        id="pricing-address"
-        label={F.address}
-        required
+      <DeliveryAddressField
+        key={form.customerId}
+        customerId={form.customerId}
+        value={form.deliveryAddressId}
         error={errors.deliveryAddressId}
-        className="col-span-2"
-      >
-        <OptionCombobox
-          id="pricing-address"
-          text={ADDRESS_TEXT}
-          displayValue={
-            options.find((option) => option.value === form.deliveryAddressId)?.label ?? ""
-          }
-          options={options}
-          loading={addresses.isPending && !!form.customerId}
-          failed={addresses.isError}
-          onRetry={() => void addresses.refetch()}
-          hasError={!!errors.deliveryAddressId}
-          onSelect={(deliveryAddressId) => onChange({ deliveryAddressId })}
-          openOnClick
-        />
-      </FormField>
+        onChange={(deliveryAddressId) => onChange({ deliveryAddressId })}
+      />
       <FormField
         id="pricing-batches"
         label={F.batchCount}
