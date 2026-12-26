@@ -2,8 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UI_LABELS } from "@/constants";
-import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
+import {
+  CREDIT_HOLD_PERMISSIONS,
+  ORDER_PERMISSIONS,
+  QUOTE_PERMISSIONS,
+  UI_LABELS,
+} from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format/date";
@@ -67,6 +72,49 @@ describe("OrderList — bố cục trang danh sách (BO-UX-2)", () => {
     expect(screen.queryByText("Chưa dùng")).toBeNull();
     expect(screen.queryByText("Tìm theo")).toBeNull();
     expect(screen.queryByText("Tìm kiếm chính")).toBeNull();
+  });
+});
+
+describe("OrderList — công tắc 'Khách của tôi' và link hàng đợi công nợ theo hồ sơ công việc", () => {
+  const SALES: PermissionCode[] = [
+    ...ORDER_PERMISSION_SETS.salesStaff,
+    QUOTE_PERMISSIONS.create,
+    CREDIT_HOLD_PERMISSIONS.viewPage,
+  ];
+  const openAs = async (permissions: PermissionCode[], searchParams = "") => {
+    mockOrderApiGet(permissions, { "/orders": () => apiOrderPage([apiOrder]) });
+    renderOrderScreen(<OrderList />, searchParams);
+    await screen.findByText(apiOrder.orderNumber);
+  };
+
+  it("Sale bật công tắc → gửi responsibleToMe=true; tắt → bỏ", async () => {
+    await openAs(SALES);
+    const user = userEvent.setup();
+    const mine = await screen.findByRole("switch", { name: "Khách của tôi" });
+    expect(mine).not.toBeChecked();
+    expect(lastListQuery().get("responsibleToMe")).toBeNull();
+    await user.click(mine);
+    await waitFor(() => expect(lastListQuery().get("responsibleToMe")).toBe("true"));
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Xoá Khách của tôi" })).toBeInTheDocument();
+    await user.click(screen.getByRole("switch", { name: "Khách của tôi" }));
+    expect(screen.getByRole("switch", { name: "Khách của tôi" })).not.toBeChecked();
+    expect(screen.queryByRole("button", { name: "Xoá Khách của tôi" })).toBeNull();
+  });
+
+  it("menu của Sale đã có hàng đợi công nợ: danh sách không lặp lại link đó", async () => {
+    await openAs(SALES);
+    await screen.findByRole("switch", { name: "Khách của tôi" });
+    expect(screen.queryByRole("link", { name: UI_LABELS.order.creditHoldsTitle })).toBeNull();
+  });
+
+  it("Kế toán không phụ trách khách nào: không có công tắc", async () => {
+    await openAs([
+      ORDER_PERMISSIONS.viewPage,
+      ORDER_PERMISSIONS.read,
+      PAYMENT_RECEIPT_PERMISSIONS.create,
+    ]);
+    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
   });
 });
 

@@ -5,11 +5,11 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 
 import { recordedRefundAction } from "./next-step";
 
-describe("recordedRefundAction — đã ghi nhận hoàn tiền → 'Tiến độ hoàn tiền →'", () => {
+describe("recordedRefundAction — đã ghi nhận hoàn tiền → 'Danh sách hoàn tiền →'", () => {
   it("xem được hoàn tiền → nút tới danh sách, nổi đơn vừa ghi", () => {
     const can = (code: string) => code === PAYMENT_REFUND_PERMISSIONS.viewPage;
     expect(recordedRefundAction({ orderId: "o-1" }, can)).toEqual({
-      label: TOAST_MESSAGES.nextStep.openRefunds,
+      label: TOAST_MESSAGES.nextStep.openRefundList,
       href: `${PAYMENT_ROUTES.refunds.list}?highlight=o-1`,
     });
   });

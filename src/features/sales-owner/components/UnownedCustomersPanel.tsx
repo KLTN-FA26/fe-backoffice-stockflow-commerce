@@ -1,59 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowRightLeft, UserRoundPlus } from "lucide-react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import { ADMIN_ROUTES } from "@/constants";
-import { SALES_OWNER_STATE_LABELS } from "@/constants/labels-sales-owner";
-
-import { formatDate } from "@/lib/format/date";
+import { ASSIGNMENT_LABELS as L, SALES_OWNER_STATE_LABELS } from "@/constants/labels-sales-owner";
 
 import { ChangeSalesOwnerDialog } from "@/components/backoffice/ChangeSalesOwnerDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailPanel } from "@/components/shared/DetailPanel";
-import { ToolbarSwitch } from "@/components/shared/ListToolbar";
-import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
-import { Skeleton } from "@/components/shared/Skeleton";
-import { CELL } from "@/components/shared/column-helpers";
+import { PanelState } from "@/components/shared/PanelState";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 
-import { useUnownedCustomers } from "../queries";
+import { UNOWNED_STATES, useUnownedCustomers } from "../queries";
+import { unownedColumns } from "./unowned-columns";
 
-import type { ColumnDef } from "@/components/shared/DataTable";
 import type { OwnedCustomer } from "../api";
+import type { UnownedState } from "../queries";
 
 const PAGE_SIZES = [10, 20, 50];
-
-const COLUMNS: ColumnDef<OwnedCustomer>[] = [
-  {
-    key: "fullName",
-    header: "Khách hàng",
-    className: "min-w-48",
-    cell: (row) => (
-      <Link
-        href={ADMIN_ROUTES.customers.detail(row.customerId)}
-        className="text-ink-primary font-medium hover:underline"
-      >
-        {row.fullName}
-      </Link>
-    ),
-  },
-  { key: "former", header: "Người cũ", cell: (row) => row.salesOwnerName ?? "—" },
-  {
-    key: "since",
-    header: "Từ ngày",
-    cell: (row) => (
-      <span className={CELL.date}>
-        {row.salesOwnerSince ? formatDate(row.salesOwnerSince) : "—"}
-      </span>
-    ),
-  },
-];
+/** Cùng khoá và giá trị với tham số BE, nên hàng việc ở trang chủ mở đúng nhóm nó đã đếm. */
+const GROUP = parseAsStringLiteral(UNOWNED_STATES).withDefault("NEEDS_ASSIGNMENT");
 
 /**
- * "Cần giao người phụ trách" (BR-S08, ca #7, #8): khách của Sale đã nghỉ / bị khoá chờ Manager giao; công tắc xem khách
- * chưa từng có người phụ trách (ca #2). Giao nhanh từng khách (gợi ý Sale còn trống nhất), hoặc chuyển mọi khách của
- * người cũ trong một lô.
+ * "Cần giao người phụ trách" (BR-S08, ca #7, #8): khách của Sale đã nghỉ / bị khoá chờ Manager giao, và khách chưa từng có
+ * người phụ trách (ca #2); hai nhóm nằm cạnh nhau kèm số. Giao nhanh từng khách (gợi ý Sale còn trống nhất), hoặc chuyển
+ * mọi khách của người cũ trong một lô. Nhóm đang chọn không còn ai thì khối chỉ còn một dòng.
  */
 export function UnownedCustomersPanel({
   canUpdate,
@@ -62,83 +33,67 @@ export function UnownedCustomersPanel({
   canUpdate: boolean;
   onTransferAllOf: (owner: { userId: string; name: string }) => void;
 }) {
-  const [neverOwned, setNeverOwned] = useState(false);
+  const [state, setState] = useQueryState("salesOwnerState", GROUP);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(PAGE_SIZES[0] ?? 10);
   const [assigning, setAssigning] = useState<OwnedCustomer | null>(null);
-  const state = neverOwned ? "UNASSIGNED" : "NEEDS_ASSIGNMENT";
   const query = useUnownedCustomers({ state, page, size });
+  // Two reads of one row: both numbers stand still while the list below changes group
+  const totals: Record<UnownedState, number | undefined> = {
+    NEEDS_ASSIGNMENT: useUnownedCustomers({ state: "NEEDS_ASSIGNMENT", page: 0, size: 1 }).data
+      ?.totalElements,
+    UNASSIGNED: useUnownedCustomers({ state: "UNASSIGNED", page: 0, size: 1 }).data?.totalElements,
+  };
   const data = query.data;
+  const none = data?.totalElements === 0;
 
   return (
-    <DetailPanel
-      title={SALES_OWNER_STATE_LABELS[state]}
-      count={data?.totalElements}
-      actions={
-        <ToolbarSwitch
-          label="Khách chưa từng có người phụ trách"
-          checked={neverOwned}
-          onCheckedChange={(on) => {
-            setNeverOwned(on);
-            setPage(0);
-          }}
-        />
-      }
-      flush
-    >
-      {query.isPending && <Skeleton className="m-4 h-16" />}
-      {query.isError && (
-        <p role="alert" className="text-danger p-4 text-[0.8125rem]">
-          Không tải được danh sách khách.{" "}
-          <button type="button" className="underline" onClick={() => void query.refetch()}>
-            Thử lại
-          </button>
-        </p>
-      )}
-      {data && (
-        <DataTable
-          data={data.items}
-          columns={[
-            ...COLUMNS,
-            rowActionsColumn<OwnedCustomer>((row) => ({
-              label: `Thao tác — ${row.fullName}`,
-              actions: [
-                {
-                  label: "Giao người phụ trách",
-                  icon: UserRoundPlus,
-                  onSelect: () => setAssigning(row),
-                  disabled: !canUpdate,
-                },
-                ...(row.salesOwnerId && row.salesOwnerName
-                  ? [
-                      {
-                        label: `Chuyển mọi khách của ${row.salesOwnerName}`,
-                        icon: ArrowRightLeft,
-                        onSelect: () =>
-                          onTransferAllOf({
-                            userId: row.salesOwnerId ?? "",
-                            name: row.salesOwnerName ?? "",
-                          }),
-                        disabled: !canUpdate,
-                      },
-                    ]
-                  : []),
-              ],
-            })),
-          ]}
-          rowKey={(row) => row.customerId}
-          pageSizeOptions={PAGE_SIZES}
-          serverPagination={{
-            ...data,
-            onPageChange: setPage,
-            onPageSizeChange: (next) => {
-              setSize(next);
+    <>
+      <DetailPanel
+        title={SALES_OWNER_STATE_LABELS.NEEDS_ASSIGNMENT}
+        description={none ? L.none[state] : undefined}
+        actions={
+          <SegmentedControl
+            pill
+            label={L.groupBy}
+            value={state}
+            onChange={(next) => {
+              void setState(next);
               setPage(0);
-            },
-          }}
-          emptyState="Không có khách nào chờ giao"
-        />
-      )}
+            }}
+            options={UNOWNED_STATES.map((value) => {
+              const total = totals[value];
+              const label = L.groups[value];
+              return { value, label: total === undefined ? label : L.groupCount(label, total) };
+            })}
+          />
+        }
+        flush={!!data}
+      >
+        {none ? null : data ? (
+          <DataTable
+            data={data.items}
+            columns={unownedColumns(state, { canUpdate, onAssign: setAssigning, onTransferAllOf })}
+            rowKey={(row) => row.customerId}
+            pageSizeOptions={PAGE_SIZES}
+            serverPagination={{
+              ...data,
+              onPageChange: setPage,
+              onPageSizeChange: (next) => {
+                setSize(next);
+                setPage(0);
+              },
+            }}
+          />
+        ) : (
+          <PanelState
+            pending={query.isPending}
+            failed={query.isError && L.loadFailed}
+            empty={L.none[state]}
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </DetailPanel>
       {assigning && (
         <ChangeSalesOwnerDialog
           customerId={assigning.customerId}
@@ -148,6 +103,6 @@ export function UnownedCustomersPanel({
           onClose={() => setAssigning(null)}
         />
       )}
-    </DetailPanel>
+    </>
   );
 }

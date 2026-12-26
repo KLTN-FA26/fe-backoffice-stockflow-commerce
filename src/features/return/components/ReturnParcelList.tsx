@@ -1,11 +1,13 @@
 "use client";
 
 import { RETURN_LABELS } from "@/constants/labels-return";
+import { GOODS_RECEIPT_PERMISSIONS } from "@/constants/permissions";
 import { RETURN_ROUTES } from "@/constants/returns";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { DocumentDownloadButton } from "@/components/backoffice/DocumentDownloadButton";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 
-import { CodeLink, EMPTY, MONO, When } from "./primitives";
+import { EMPTY, MONO, When } from "./primitives";
 
 import type { ReturnParcel } from "../types";
 
@@ -20,7 +22,10 @@ export function ReturnParcelList({ parcels }: { parcels: readonly ReturnParcel[]
   if (parcels.length === 0) return null;
   return (
     <div className="space-y-1">
-      <h4 className="text-ink-secondary text-xs font-medium">{D.parcels}</h4>
+      {/* One delivery needs no heading of its own under "Hàng đã về" */}
+      {parcels.length > 1 && (
+        <h4 className="text-ink-secondary text-xs font-medium">{D.parcels}</h4>
+      )}
       <ol aria-label={D.parcels} className="divide-y divide-[var(--table-line)]">
         {parcels.map((parcel) => (
           <li
@@ -29,9 +34,14 @@ export function ReturnParcelList({ parcels }: { parcels: readonly ReturnParcel[]
           >
             <span className="text-ink-tertiary">{D.parcel(parcel.parcel)}</span>
             {parcel.goodsReceiptId ? (
-              <CodeLink href={RETURN_ROUTES.receipts.detail(parcel.goodsReceiptId)}>
+              <PermittedLink
+                permission={GOODS_RECEIPT_PERMISSIONS.viewPage}
+                href={RETURN_ROUTES.receipts.detail(parcel.goodsReceiptId)}
+                className={`text-accent-text font-medium hover:underline ${MONO}`}
+                plainClassName={MONO}
+              >
                 {parcel.receiptNumber ?? D.receiptLink}
-              </CodeLink>
+              </PermittedLink>
             ) : (
               <span className={MONO}>{parcel.receiptNumber ?? EMPTY}</span>
             )}

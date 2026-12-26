@@ -1,6 +1,6 @@
 "use client";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
 import { INSTALLMENT_SPLIT_LABELS } from "@/constants/labels-payment-credit";
 import { formatDate, formatDateTime } from "@/lib/format/date";
@@ -29,7 +29,12 @@ export function InstallmentInfoCard({ installment: i }: { installment: Installme
   const facts: [string, ReactNode][] = [
     [
       C.order,
-      <CodeLink key="order" fact href={ADMIN_ROUTES.orders.detail(i.orderId)}>
+      <CodeLink
+        key="order"
+        fact
+        href={ADMIN_ROUTES.orders.payment(i.orderId)}
+        permission={ORDER_PERMISSIONS.viewPage}
+      >
         {i.orderNumber}
       </CodeLink>,
     ],

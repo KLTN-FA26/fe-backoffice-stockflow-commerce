@@ -133,7 +133,7 @@ function ReceiptOrderLink({ number, id }: { number: string; id: string | null | 
   return (
     <PermittedLink
       permission={ORDER_PERMISSIONS.viewPage}
-      href={ADMIN_ROUTES.orders.detail(id)}
+      href={ADMIN_ROUTES.orders.payment(id)}
       className="text-accent-text font-mono hover:underline"
       plainClassName="font-mono"
       onClick={(event) => event.stopPropagation()}
@@ -153,7 +153,7 @@ function ReceiptInstallmentsCell({ receipt }: { receipt: PaymentReceipt }) {
   if (!first) return <span className={CELL.empty}>—</span>;
   const title = named
     .map((line) =>
-      [lineLabel(line), line.name && installmentName(line.name)].filter(Boolean).join(" — "),
+      [lineLabel(line), line.name && installmentName(line.name)].filter(Boolean).join(" · "),
     )
     .join("\n");
   const orders = [...new Map(named.map((line) => [line.orderNumber, line.orderId] as const))];
@@ -164,7 +164,7 @@ function ReceiptInstallmentsCell({ receipt }: { receipt: PaymentReceipt }) {
     .filter(Boolean)
     .join(" ");
   return (
-    <div className="flex flex-col whitespace-nowrap" title={title}>
+    <div className="flex flex-col gap-2 whitespace-nowrap" title={title}>
       {first.orderId ? (
         <PermittedLink
           permission={ORDER_PERMISSIONS.viewPage}

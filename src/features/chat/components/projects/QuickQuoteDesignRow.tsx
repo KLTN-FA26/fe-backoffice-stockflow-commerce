@@ -66,7 +66,7 @@ function DesignPreview({ url, name }: { url: string | null; name: string }) {
   const safe = url ? safeHttpUrl(url) : null;
   if (!safe || broken)
     return (
-      <div className={FRAME} role="img" aria-label={`${name} — ${L.noPreview}`}>
+      <div className={FRAME} role="img" aria-label={`${name}: ${L.noPreview}`}>
         <ImageIcon aria-hidden className="text-ink-tertiary size-5" />
       </div>
     );

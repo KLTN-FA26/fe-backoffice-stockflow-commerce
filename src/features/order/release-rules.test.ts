@@ -20,7 +20,7 @@ describe("releaseBlockers (docs 07 BR-01, 15 BR-07, 17 BR-02)", () => {
     expect(releaseBlockers({ status: "Pending Payment" }, { onSigningPaid: false })).toEqual([
       {
         rule: "BR-07",
-        message: "Đơn còn chờ thu đủ đợt khi ký — Kế toán kiểm tra và lập phiếu thu.",
+        message: "Đơn còn chờ thu đủ đợt khi ký. Kế toán kiểm tra và lập phiếu thu.",
       },
     ]);
   });
@@ -35,7 +35,7 @@ describe("releaseBlockers (docs 07 BR-01, 15 BR-07, 17 BR-02)", () => {
     expect(releaseBlockers({ status: "Pending Payment" })).toEqual([
       {
         rule: "BR-07",
-        message: "Đơn còn chờ thu đủ đợt khi ký — Kế toán kiểm tra và lập phiếu thu.",
+        message: "Đơn còn chờ thu đủ đợt khi ký. Kế toán kiểm tra và lập phiếu thu.",
       },
     ]);
   });

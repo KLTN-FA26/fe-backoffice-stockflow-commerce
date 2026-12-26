@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImageOff } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
+import { formatNumber } from "@/lib/format/number";
 
 import { SignedFilePreview } from "@/components/backoffice/SignedFilePreview";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,7 +78,7 @@ export function ProjectLineCard({
           </div>
           <div>
             <dt className="text-ink-tertiary">Số thùng</dt>
-            <dd className="text-ink-primary tabular-nums">{line.cartons}</dd>
+            <dd className="text-ink-primary tabular-nums">{formatNumber(line.cartons)}</dd>
           </div>
         </dl>
         <AlreadyOnList line={line} />

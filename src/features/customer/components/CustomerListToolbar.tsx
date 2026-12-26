@@ -7,6 +7,7 @@ import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 
+import { looksAfterCustomers, useWorkProfile } from "@/components/backoffice/work-profiles";
 import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
 
@@ -68,6 +69,10 @@ export function CustomerListToolbar({
   taxCodeFlag?: boolean;
 }) {
   const { status, owner } = filters;
+  const { profile } = useWorkProfile();
+  // Only Sales staff look after customers; for anyone else the choice shows while a link has it on, to go back to all
+  const showScope =
+    looksAfterCustomers(profile) || owner === OWNER_FILTER_MINE || owner === OWNER_FILTER_COVERED;
   const ownerLabel = ownerFilterOptions(owners?.sales ?? []).find((o) => o.value === owner)?.label;
   const q = filters.filters.q;
   const shown = CUSTOMER_COLUMNS.filter((c) => !unavailable.includes(c));
@@ -78,13 +83,15 @@ export function CustomerListToolbar({
       tools={
         <>
           {/* K-1: phạm vi theo khách người xem phụ trách / lo thay — BE lọc theo người gọi, UI-only */}
-          <SegmentedControl
-            pill
-            label={CUSTOMER_SCOPE_LABELS.group}
-            value={SCOPE_VALUES.find((value) => value === owner) ?? undefined}
-            onChange={(value) => filters.setOwner(value)}
-            options={SCOPE_OPTIONS}
-          />
+          {showScope && (
+            <SegmentedControl
+              pill
+              label={CUSTOMER_SCOPE_LABELS.group}
+              value={SCOPE_VALUES.find((value) => value === owner) ?? undefined}
+              onChange={(value) => filters.setOwner(value)}
+              options={SCOPE_OPTIONS}
+            />
+          )}
           {owners && (
             <ToolbarSwitch
               label={SALES_OWNER_LABELS.list.needsAssignment}

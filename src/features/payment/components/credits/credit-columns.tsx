@@ -50,7 +50,7 @@ export function creditColumns(
         header: L.sourceOrder,
         cell: (c) => (
           <CodeLink
-            href={ADMIN_ROUTES.orders.detail(c.sourceOrderId)}
+            href={ADMIN_ROUTES.orders.payment(c.sourceOrderId)}
             permission={ORDER_PERMISSIONS.viewPage}
           >
             {c.sourceOrderNumber}

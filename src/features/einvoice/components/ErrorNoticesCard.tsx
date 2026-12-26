@@ -6,7 +6,7 @@ import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatDateTime } from "@/lib/format/date";
-import { Card } from "@/components/shared/Card";
+import { QueryPanel } from "@/components/shared/QueryPanel";
 import { Button } from "@/components/ui/button";
 
 import { einvoiceErrorMessage } from "../errors";
@@ -16,6 +16,7 @@ import { useErrorNotices } from "../queries";
 
 import type { ErrorNotice } from "../types";
 
+const L = EINVOICE_LABELS.detail;
 const STATUS: Record<ErrorNotice["status"], string> = {
   DRAFT: "Chưa gửi",
   SENT: "Đã gửi, chờ cơ quan thuế",
@@ -27,7 +28,7 @@ const STATUS: Record<ErrorNotice["status"], string> = {
 /**
  * Thông báo sai sót của hoá đơn, cũ nhất trước, kèm phản hồi của cơ quan thuế. Thông báo chưa gửi /
  * đang chờ có nút gửi lại hoặc hỏi kết quả (BE `/error-notices/{id}/sending`) — chỉ khi NCC của hoá
- * đơn gửi được mẫu này (BE HĐ-6).
+ * đơn gửi được mẫu này (BE HĐ-6). Hoá đơn không có thông báo nào thì không vẽ khối.
  */
 export function ErrorNoticesCard({
   id,
@@ -45,14 +46,18 @@ export function ErrorNoticesCard({
   const send = useSendErrorNotice();
   const [error, setError] = useState<string | null>(null);
   const notices = query.data ?? [];
-  if (!query.isPending && notices.length === 0) return null;
+  if (query.isPending || (!query.isError && notices.length === 0)) return null;
 
   return (
-    <Card className="space-y-2">
-      <h2 className="text-ink-primary text-sm font-semibold">
-        {EINVOICE_LABELS.detail.errorNotices}
-      </h2>
-      <ul className="divide-y divide-[var(--table-line)] text-[0.8125rem]">
+    <QueryPanel
+      title={L.errorNotices}
+      count={query.isError ? undefined : notices.length}
+      flush={false}
+      query={query}
+      failed={L.errorNoticesFailed}
+      empty={false}
+    >
+      <ul className="-my-2 divide-y divide-[var(--table-line)] text-[0.8125rem]">
         {notices.map((notice) => (
           <li key={notice.id} className="space-y-1 py-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -61,9 +66,7 @@ export function ErrorNoticesCard({
                 {formatDateTime(notice.recordedAt)}
               </span>
               {notice.recordedByName && (
-                <span className="text-ink-tertiary">
-                  {EINVOICE_LABELS.detail.recordedBy(notice.recordedByName)}
-                </span>
+                <span className="text-ink-tertiary">{L.recordedBy(notice.recordedByName)}</span>
               )}
               <span className="font-medium">{STATUS[notice.status]}</span>
               {canSend && (notice.status === "DRAFT" || notice.status === "SENT") && (
@@ -87,7 +90,7 @@ export function ErrorNoticesCard({
             {(notice.correctBuyerName || notice.correctBuyerAddress) && (
               <p className="text-ink-secondary">
                 Đúng là:{" "}
-                {[notice.correctBuyerName, notice.correctBuyerAddress].filter(Boolean).join(" — ")}
+                {[notice.correctBuyerName, notice.correctBuyerAddress].filter(Boolean).join(", ")}
               </p>
             )}
             {notice.responseMessage && (
@@ -100,10 +103,10 @@ export function ErrorNoticesCard({
         ))}
       </ul>
       {error && (
-        <p role="alert" className="text-danger text-[0.8125rem]">
+        <p role="alert" className="text-danger pt-2 text-[0.8125rem]">
           {error}
         </p>
       )}
-    </Card>
+    </QueryPanel>
   );
 }

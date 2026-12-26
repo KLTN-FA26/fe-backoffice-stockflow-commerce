@@ -43,9 +43,17 @@ Mode A dùng `brand.ink` cho CTA, count badge của tab đang chọn và focus b
 ## Khung app (đã áp toàn cục — không cần migrate)
 
 - **Sidebar** nền `bg.sidebar`, chữ item `ink.primary` 14px, icon 14px, scrollbar mảnh.
-  Menu dạng **drill-down** (`SidebarNav`): màn gốc là item cha; bấm item cha → danh sách item con,
-  tên item cha ở đầu là nút quay lại; đang ở trang thuộc nhóm nào thì mở sẵn nhóm đó; nhóm chỉ có
+  Menu đầy đủ (quản trị, Kho) dạng **drill-down** (`SidebarNav`): màn gốc là item cha; bấm item cha → danh sách
+  item con, tên item cha ở đầu là nút quay lại; đang ở trang thuộc nhóm nào thì mở sẵn nhóm đó; nhóm chỉ có
   một item thấy được → link thẳng. Thu gọn → danh sách icon phẳng.
+- **Menu theo hồ sơ công việc** (Kinh doanh, Quản lý kinh doanh, Kế toán — `work-profiles.ts`): **phẳng**, mọi nhóm hiện
+  cùng lúc, bấm một lần là tới trang. Các trang cùng một việc gom thành **một khu** (`section`): menu có một hàng, đầu
+  trang có dải chuyển (`SectionTabs`, do shell vẽ) đi qua lại giữa các trang của khu; mỗi trang giữ địa chỉ và quyền
+  riêng. Trang chi tiết một đối tượng không có dải. Trang có tab riêng (`PageTabs`) đứng dưới dải thì tự vẽ dạng viên.
+  Trang mới của ba hồ sơ → vào khu hoặc nhóm của nó, không để rơi vào "Khác"; mỗi hàng một hình; tối đa 15 hàng, mỗi
+  khu tối đa 5 trang để cả menu đứng gọn trên màn cao 768 (`work-profile-menus.test.ts` khoá cả bốn).
+- **Một trang một tên** ở menu, đầu trang, breadcrumb, tìm nhanh, cho mọi vai. Đổi tên trang → ghi tên cũ vào
+  `NAV_ITEM_KEYWORDS` để ô tìm nhanh vẫn ra.
 - **Nhóm (tab) sidebar** chia theo module của docs 00 §3, thứ tự theo luồng end-to-end: Tổng quan ·
   Sản phẩm (01) · Thiết kế (12) · Bán hàng (13/14/16/18) · Đơn hàng (17) · Sản xuất · Nhập kho (03) ·
   Kho (06 + màn vận hành theo kho) · Tồn kho (20) · Vận chuyển (09) · Thanh toán & hoá đơn

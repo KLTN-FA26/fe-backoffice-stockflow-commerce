@@ -7,6 +7,8 @@ import { ADMIN_ROUTES, CREDIT_HOLD_PERMISSIONS, ORDER_PERMISSIONS, UI_LABELS } f
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { useCan } from "@/lib/auth";
 
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { hasOwnMenu, useWorkProfile } from "@/components/backoffice/work-profiles";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions } from "@/components/shared/HeaderActions";
 import { ListToolbar } from "@/components/shared/ListToolbar";
@@ -22,6 +24,7 @@ import {
 } from "./order-list/constants";
 import { OrderListBody } from "./order-list/OrderListBody";
 import { orderHeaderFilters } from "./order-list/order-header-filters";
+import { orderColumnShown } from "./order-list/shown-columns";
 import { buildSummaryItems } from "./order-list/summary";
 import { useOrderListState } from "./order-list/useOrderListState";
 import { OrderPermissionGate } from "./OrderPermissionGate";
@@ -30,8 +33,6 @@ const COLUMN_OPTIONS = ALL_COLUMNS.map((c) => ({
   label: COLUMN_LABELS[c] ?? c,
   value: c,
 }));
-const PAYMENT_COLUMN = "payment";
-const TOTAL_COLUMN = "totalAmount";
 
 /**
  * Danh sách đơn — phân trang/lọc/sắp xếp phía server, cùng pattern với danh sách NCC.
@@ -50,16 +51,10 @@ function OrderListContent() {
   const canRead = useCan(ORDER_PERMISSIONS.read);
   // UI-only — Backend phải re-check (@RequiresPermission trên OrderController / CreditHoldController)
   const canSeeCreditHolds = useCan(CREDIT_HOLD_PERMISSIONS.viewPage);
-  // bo-17: BE chỉ kèm tiền của các đợt cho người đọc được đợt; trang chưa có field (BE trước PR #497) → không có cột.
+  const { profile } = useWorkProfile();
   const canReadInstallments = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
   const s = useOrderListState(canRead);
-  const paymentReported = s.query.data?.items.some((o) => o.paidAmount !== undefined) ?? false;
-  // BE sends no amount to a role that may not see money: no column of dashes for it either.
-  const totalReported = s.query.data?.items.some((o) => o.totalAmount !== null) ?? false;
-  const shown = (key: string) =>
-    key === PAYMENT_COLUMN
-      ? canReadInstallments && paymentReported
-      : key !== TOTAL_COLUMN || canReadInstallments || totalReported;
+  const shown = orderColumnShown(s.query.data?.items, canReadInstallments);
   const columnOptions = COLUMN_OPTIONS.filter((c) => shown(c.value));
   const columns = buildOrderColumns(s.extra.setCustomerId).filter((c) => shown(c.key));
   const visibleColumns = withHeaderFilters(
@@ -67,15 +62,17 @@ function OrderListContent() {
     orderHeaderFilters(s),
   );
   const { filters } = s;
-  // Lối sang hàng đợi giữ tín dụng nằm trên thanh breadcrumb (backoffice-erp-ui A1/A2: hàng tìm chỉ còn ô tìm)
-  const creditHoldsLink = canSeeCreditHolds ? (
-    <Button asChild variant="ghost" size="sm" className="text-ink-primary gap-2 font-medium">
-      <Link href={ADMIN_ROUTES.orders.creditHolds}>
-        <ShieldAlert className="text-dot-warning size-3.5" aria-hidden="true" />
-        {UI_LABELS.order.creditHoldsTitle}
-      </Link>
-    </Button>
-  ) : undefined;
+  // Lối sang hàng đợi giữ tín dụng nằm trên thanh breadcrumb (backoffice-erp-ui A1/A2: hàng tìm chỉ còn ô tìm); vai có
+  // menu riêng đã thấy hàng đợi đó ngay trên menu
+  const creditHoldsLink =
+    canSeeCreditHolds && !hasOwnMenu(profile) ? (
+      <Button asChild variant="ghost" size="sm" className="text-ink-primary gap-2 font-medium">
+        <Link href={ADMIN_ROUTES.orders.creditHolds}>
+          <ShieldAlert className="text-dot-warning size-3.5" aria-hidden="true" />
+          {UI_LABELS.order.creditHoldsTitle}
+        </Link>
+      </Button>
+    ) : undefined;
 
   return (
     <div className="surface-soft">
@@ -104,6 +101,12 @@ function OrderListContent() {
           onResetAll={s.resetAll}
           resetDisabled={!s.hasFilters && !s.hasColumnConfig && s.sort.key === null}
           controlsIn="summary"
+          tools={
+            <ResponsibleToMeSwitch
+              checked={s.extra.responsibleToMe}
+              onCheckedChange={s.extra.setResponsibleToMe}
+            />
+          }
         />
       )}
       {/* Khoảng ngày sai trên URL (link cũ / gõ tay) không gửi BE — nói rõ, vì ô lọc nằm trong popover của header cột.

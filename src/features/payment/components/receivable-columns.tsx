@@ -7,7 +7,7 @@ import { FileDown, Info, ListChecks } from "lucide-react";
 import { RECEIVABLES_LABELS as L } from "@/constants/labels-payment";
 import { RECEIVABLES_CREDIT_LABELS as RC } from "@/constants/labels-payment-credit";
 import { PAYMENT_ROUTES } from "@/constants/payment";
-import { formatCompactPair } from "@/lib/format/money";
+import { formatCompactPair, formatMoney } from "@/lib/format/money";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { CELL } from "@/components/shared/column-helpers";
@@ -19,6 +19,7 @@ import { MONO } from "./copy";
 import { DebtReconciliationDialog, useCanReconcileDebt } from "./DebtReconciliationAction";
 import { DateCell, MoneyCell } from "./primitives";
 
+import type { ReactNode } from "react";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { Receivable } from "../types";
@@ -79,6 +80,54 @@ export function Amount({ value, currency = "VND" }: { value: number; currency?: 
     <MoneyCell amount={value} currency={currency} />
   ) : (
     <span className={`text-ink-tertiary ${MONO}`}>0</span>
+  );
+}
+
+/** The note under a figure takes two lines ("Hàng chưa giao:" over its amount): on one it set the column's width. */
+const NOTE_CLASS = "max-w-28 whitespace-normal";
+
+/** A figure with, under it, an amount it leaves out. */
+function AmountWith({ row, value, sub }: { row: Receivable; value: number; sub: ReactNode }) {
+  return (
+    <span className="flex flex-col items-end">
+      <Amount value={value} currency={row.currency} />
+      {sub}
+    </span>
+  );
+}
+
+/** Goods still to be delivered: what keeps a customer who owes nothing yet in this list (BE `exposure` − `receivable`). */
+function OwedCell({ row }: { row: Receivable }) {
+  const undelivered = row.owed > 0 ? 0 : (row.exposure ?? 0);
+  return (
+    <AmountWith
+      row={row}
+      value={row.owed}
+      sub={
+        undelivered > 0 && (
+          <span className={`${CELL.sub} ${NOTE_CLASS}`}>
+            {L.undelivered(formatMoney(undelivered, row.currency))}
+          </span>
+        )
+      }
+    />
+  );
+}
+
+/** Late payments due on signing are no receivable (docs 15 §4.3) but do stop the customer's next contract: named here. */
+function OverdueCell({ row }: { row: Receivable }) {
+  return (
+    <AmountWith
+      row={row}
+      value={row.overdue}
+      sub={
+        row.signingOverdue > 0 && (
+          <span className={`text-warning-ink text-xs tabular-nums ${NOTE_CLASS}`}>
+            {L.onSigning(formatMoney(row.signingOverdue, row.currency))}
+          </span>
+        )
+      }
+    />
   );
 }
 
@@ -169,7 +218,7 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
     {
       key: "customer",
       header: L.customer,
-      className: "min-w-52 whitespace-normal",
+      className: "min-w-46 whitespace-normal",
       cell: (row) => (
         <Link
           href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
@@ -192,10 +241,10 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
       header: L.owed,
       align: "right",
       headerFilter: <HeaderHint column={L.owed} text={L.owedHint} />,
-      cell: (row) => <Amount value={row.owed} currency={row.currency} />,
+      cell: (row) => <OwedCell row={row} />,
     },
     {
-      // Gồm cả đợt ký chưa trả (BE `totalOwed`): "Còn phải thu" thì không (docs 15 §4.3) — đứng cạnh để không đọc nhầm
+      // Gồm cả đợt ký chưa trả (BE `totalOwed`): "Công nợ phải thu" thì không (docs 15 §4.3); đứng cạnh để không đọc nhầm
       key: "totalOwed",
       header: L.totalOwed,
       align: "right",
@@ -212,11 +261,11 @@ export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns
       header: L.overdue,
       align: "right",
       headerFilter: <HeaderHint column={L.overdue} text={L.overdueHint} />,
-      cell: (row) => <Amount value={row.overdue} currency={row.currency} />,
+      cell: (row) => <OverdueCell row={row} />,
     },
     {
-      // Đợt thu khi ký đã quá hạn: không nằm trong "Còn phải thu" / "Quá hạn" (docs 15 §4.3) nhưng kiểm tra tín dụng của
-      // hợp đồng mới tính là quá hạn — hiện riêng để khách đó không trông như sạch nợ.
+      // Đợt thu khi ký đã quá hạn: không nằm trong hai số công nợ (docs 15 §4.3) nhưng kiểm tra tín dụng của hợp đồng mới
+      // tính là quá hạn. Cột riêng để so các khách; ẩn sẵn vì ô "Công nợ quá hạn" đã nêu.
       key: "signingOverdue",
       header: L.signingOverdue,
       align: "right",

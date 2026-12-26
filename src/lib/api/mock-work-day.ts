@@ -23,11 +23,13 @@ const BUSY: readonly (readonly [string, Record<string, string>, number])[] = [
   // Kinh doanh — đếm theo khách mình phụ trách
   [API.chatConversations, { awaitingReply: "true" }, 3],
   [API.leads, { status: "ASSIGNED" }, 0],
+  [API.designSalesReviews, { status: "WAITING" }, 2],
   [API.projectQuoteRequests, { status: "OPEN", ready: "true", ...MINE }, 2],
   [API.projectQuoteRequests, { status: "OPEN", ready: "false", ...MINE }, 1],
   [API.quotes, { status: "CHANGES_REQUESTED", ...MINE }, 1],
   [API.quotes, { status: "ACCEPTED", ...MINE }, 1],
   [API.quotes, { status: "SENT", ...MINE }, 2],
+  [API.orders, { status: "DRAFT", ...MINE }, 2],
   [API.salesContracts, { status: "DRAFT", termsReview: "REJECTED", ...MINE }, 1],
   [API.salesContracts, { status: "SENT", ...MINE }, 3],
   [API.salesContracts, { status: "CUSTOMER_SIGNED", ...MINE }, 1],

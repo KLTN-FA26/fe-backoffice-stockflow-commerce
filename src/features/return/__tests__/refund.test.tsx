@@ -2,12 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { apiError } from "@/test/api-screen";
 
 import { ReturnDetail } from "..";
 import {
   ACCOUNTANT_GRANTS,
   SALES_GRANTS,
+  WAREHOUSE_GRANTS,
   mockReturnApi,
   renderReturnScreen,
   returnJson,
@@ -164,11 +166,35 @@ describe("settlement (accountant, SETTLEMENT_PENDING)", () => {
       },
     });
     renderReturnScreen(<ReturnDetail id="ret-1" />);
-    expect(await screen.findByRole("link", { name: "Mở màn hoàn tiền" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Mở trang Hoàn tiền" })).toHaveAttribute(
       "href",
       "/admin/payment/refunds/ord-1",
     );
-    expect(screen.getByText("Cần hoá đơn điều chỉnh giảm")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cần hoá đơn điều chỉnh giảm" })).toHaveAttribute(
+      "href",
+      EINVOICE_ROUTES.ofOrder("ord-1"),
+    );
+  });
+
+  it("the warehouse reads that an adjustment is due, with no link to screens it cannot open", async () => {
+    mockReturnApi(WAREHOUSE_GRANTS, {
+      get: {
+        "/returns/ret-1": () =>
+          received({
+            status: "RESOLVED",
+            resolution: {
+              settlementAmount: 1_944_000,
+              settledAt: "2026-11-14T03:00:00Z",
+              refundedAmount: 1_944_000,
+              vatAdjustmentRequired: true,
+            },
+          }),
+      },
+    });
+    renderReturnScreen(<ReturnDetail id="ret-1" />);
+    expect(await screen.findByText("Cần hoá đơn điều chỉnh giảm")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Cần hoá đơn điều chỉnh giảm" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mở trang Hoàn tiền" })).toBeNull();
   });
 });
 
@@ -187,7 +213,7 @@ describe("WF-05 Q-4: no refund, with a fixed reason, through the same four-eyes 
     await user.clear(input);
     await user.type(input, "0");
     await user.click(within(dialog).getByRole("button", { name: "Gửi đề xuất" }));
-    expect(await within(dialog).findByText(/chọn lý do không hoàn/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Chọn lý do không hoàn/)).toBeInTheDocument();
     expect(propose).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("combobox", { name: /Lý do không hoàn/ }));
@@ -234,7 +260,7 @@ describe("WF-05 Q-4: no refund, with a fixed reason, through the same four-eyes 
     await user.click(await screen.findByRole("button", { name: /Đề xuất hoàn tiền/ }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Gửi đề xuất" }));
-    expect(await within(dialog).findByText(/chọn lý do không hoàn/)).toBeInTheDocument();
+    expect(await within(dialog).findByText(/Chọn lý do không hoàn/)).toBeInTheDocument();
   });
 
   it("the accountant approves a 0 proposal with the existing approval button; the dialog says no refund", async () => {
@@ -280,11 +306,11 @@ describe("WF-05 Q-4: no refund, with a fixed reason, through the same four-eyes 
       },
     });
     renderReturnScreen(<ReturnDetail id="ret-1" />);
-    expect(await screen.findByText("Đã xử lý — không hoàn tiền")).toBeInTheDocument();
+    expect(await screen.findByText("Đã xử lý, không hoàn tiền")).toBeInTheDocument();
     expect(screen.queryByText("Đã hoàn tiền")).toBeNull();
     expect(screen.getByText("Hư hỏng do bảo quản/sử dụng")).toBeInTheDocument();
     expect(screen.getByText("Ly bị ẩm do bảo quản")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Mở màn hoàn tiền" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mở trang Hoàn tiền" })).toBeNull();
   });
 
   it("an old BE (no outcome): a resolved 0 return still reads as no refund", async () => {
@@ -298,7 +324,7 @@ describe("WF-05 Q-4: no refund, with a fixed reason, through the same four-eyes 
       },
     });
     renderReturnScreen(<ReturnDetail id="ret-1" />);
-    expect(await screen.findByText("Đã xử lý — không có gì để hoàn")).toBeInTheDocument();
+    expect(await screen.findByText("Đã xử lý, không có gì để hoàn")).toBeInTheDocument();
     expect(screen.queryByText("Đã hoàn tiền")).toBeNull();
   });
 });

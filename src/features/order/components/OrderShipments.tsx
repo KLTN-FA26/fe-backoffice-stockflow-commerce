@@ -105,7 +105,9 @@ export function OrderShipments({ order }: OrderShipmentsProps) {
                     <span className="truncate font-mono">
                       {skuOf.get(line.lineId) ?? line.lineId}
                     </span>
-                    <span className="tabular-nums">×{line.quantity}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {UI_LABELS.shipping.orderShipments.pieces(line.quantity)}
+                    </span>
                   </li>
                 ))}
               </ul>

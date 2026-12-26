@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { Check, X } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
 import {
   OWNER_CHANGE_REQUEST_REASON_LABELS,
   OWNER_CHANGE_REQUEST_STATUS_LABELS,
@@ -11,7 +9,8 @@ import {
 
 import { formatDate } from "@/lib/format/date";
 
-import { CELL, ToneDot } from "@/components/shared/column-helpers";
+import { CustomerName } from "@/components/backoffice/CustomerName";
+import { CELL, EmptyCell, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
 import { canDecideRequest } from "../lifecycle";
@@ -33,7 +32,7 @@ const TONE: Record<OwnerChangeRequestStatus, "warning" | "positive" | "muted" | 
 
 /** §10.5 bước 3: cờ "vận động" — Sale khách nêu tên đã nhắn / liên hệ khách gần đây. */
 export const RECENTLY_CONTACTED_WARNING =
-  "Sale này đã liên hệ khách gần đây — kiểm tra có vận động khách không";
+  "Sale này đã liên hệ khách gần đây, kiểm tra có vận động khách không";
 
 function PreferredCell({ request }: { request: OwnerChangeRequest }) {
   if (!request.preferredSalesName) return <span className={CELL.sub}>Không nêu tên</span>;
@@ -49,6 +48,22 @@ function PreferredCell({ request }: { request: OwnerChangeRequest }) {
   );
 }
 
+/** The reason the customer picked and, under it, what they wrote. A code the FE does not know reads "Khác". */
+function ReasonCell({ request }: { request: OwnerChangeRequest }) {
+  const { reason, note } = request;
+  if (!reason && !note) return <EmptyCell />;
+  return (
+    <div className="flex flex-col gap-0.5">
+      {reason && (
+        <span className="text-ink-primary text-[0.8125rem]">
+          {OWNER_CHANGE_REQUEST_REASON_LABELS[reason] ?? "Khác"}
+        </span>
+      )}
+      {note && <span className="text-ink-secondary text-xs">{note}</span>}
+    </div>
+  );
+}
+
 export function requestColumns(
   canApprove: boolean,
   open: (action: "approve" | "reject", request: OwnerChangeRequest) => void,
@@ -57,15 +72,9 @@ export function requestColumns(
     {
       key: "customer",
       header: "Khách hàng",
-      className: "min-w-48",
+      className: "min-w-40 whitespace-normal",
       cell: (r) => (
-        <Link
-          href={ADMIN_ROUTES.customers.detail(r.customerId)}
-          className="text-ink-primary font-medium hover:underline"
-          onClick={(event) => event.stopPropagation()}
-        >
-          {r.customerName ?? r.customerId}
-        </Link>
+        <CustomerName id={r.customerId} name={r.customerName ?? null} className="font-medium" />
       ),
     },
     {
@@ -87,15 +96,9 @@ export function requestColumns(
     },
     {
       key: "reason",
-      header: "Lý do",
-      // Mã lý do lạ (BE thêm sau) → "Khác", không hiện mã tiếng Anh
-      cell: (r) => (r.reason ? (OWNER_CHANGE_REQUEST_REASON_LABELS[r.reason] ?? "Khác") : "—"),
-    },
-    {
-      key: "note",
-      header: "Ghi chú của khách",
-      className: "min-w-56 whitespace-normal text-ink-secondary",
-      cell: (r) => r.note || "—",
+      header: "Lý do khách nêu",
+      className: "min-w-48 whitespace-normal",
+      cell: (r) => <ReasonCell request={r} />,
     },
     {
       key: "createdAt",
@@ -107,7 +110,7 @@ export function requestColumns(
       const allowed = canDecideRequest(r, canApprove);
       const hint = allowed ? undefined : "Chỉ yêu cầu đang chờ mới quyết được.";
       return {
-        label: `Thao tác — yêu cầu của ${r.customerName ?? r.customerId}`,
+        label: `Thao tác với yêu cầu của ${r.customerName ?? r.customerId}`,
         actions: [
           {
             label: "Đồng ý",

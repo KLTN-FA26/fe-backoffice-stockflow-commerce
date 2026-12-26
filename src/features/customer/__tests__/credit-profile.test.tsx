@@ -11,18 +11,6 @@ import type { TestRole } from "@/test/api-screen";
 const CUSTOMER = "c-1";
 const PATH = `/customers/${CUSTOMER}/credit-profile`;
 const POSITION = `/orders/credit-position/${CUSTOMER}`;
-const position = {
-  customerId: CUSTOMER,
-  creditLimit: 50_000_000,
-  creditTermDays: 30,
-  exposure: 12_000_000,
-  availableCredit: 38_000_000,
-  currency: "VND",
-  hasOverdue: true,
-  overdueAmount: 7_048_620,
-  oldestOverdueDueDate: "2026-11-17",
-};
-
 const unconfigured = {
   customerId: CUSTOMER,
   configured: false,
@@ -51,28 +39,33 @@ function renderCard(role: TestRole, canApprove: boolean, searchParams = "") {
 afterEach(() => vi.restoreAllMocks());
 
 describe("CreditProfileCard — cấp / sửa hạn mức (AUTH-6)", () => {
-  it("bo-31: dư nợ, còn dùng được, quá hạn cạnh hạn mức và kỳ hạn (GET /orders/credit-position)", async () => {
-    mockApi("SALES_STAFF", { get: { [PATH]: () => configured, [POSITION]: () => position } });
+  it("hạn mức, kỳ hạn; dư nợ và phần còn dùng được ở đầu trang nên thẻ không hỏi BE lần nữa", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [PATH]: () => configured } });
     renderCard("SALES_STAFF", false);
-    expect(await screen.findByText("Dư nợ hiện tại")).toBeInTheDocument();
-    expect(screen.getByText("Còn dùng được")).toBeInTheDocument();
-    expect(screen.getByText(/12\.000\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/38\.000\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/7\.048\.620/)).toBeInTheDocument();
-    expect(screen.getByText("Cũ nhất từ 17/11/2026")).toBeInTheDocument();
+    expect(await screen.findByText("30 ngày")).toBeInTheDocument();
+    expect(screen.getByText(/50\.000\.000/)).toBeInTheDocument();
+    expect(screen.queryByText("Còn dùng được")).toBeNull();
+    expect(api.get.mock.calls.some(([url]) => url === POSITION)).toBe(false);
   });
 
-  it("bo-31: không tải được dư nợ → báo lỗi kèm Thử lại, hạn mức vẫn hiện", async () => {
+  it("chưa cấu hình → một câu, không ba ô trống", async () => {
+    mockApi("SALES_STAFF", { get: { [PATH]: () => unconfigured } });
+    renderCard("SALES_STAFF", false);
+    expect(await screen.findByText("Chưa cấu hình hạn mức công nợ")).toBeInTheDocument();
+    expect(screen.queryByText("Kỳ hạn")).toBeNull();
+  });
+
+  it("có lối xem các đề nghị đã gửi của khách khi mở được trang đề nghị", async () => {
     mockApi("SALES_STAFF", { get: { [PATH]: () => configured } });
     renderCard("SALES_STAFF", false);
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Không tải được dư nợ của khách.");
-    expect(within(alert).getByRole("button", { name: "Thử lại" })).toBeInTheDocument();
-    expect(screen.getByText("30 ngày")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Đề nghị đã gửi" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(`customerId=${CUSTOMER}`),
+    );
   });
 
   it("bo-31: hai nút ở thanh tiêu đề thẻ (không kéo giãn hết bề ngang)", async () => {
-    mockApi("SALES_STAFF", { get: { [PATH]: () => configured, [POSITION]: () => position } });
+    mockApi("SALES_STAFF", { get: { [PATH]: () => configured } });
     renderCard("SALES_STAFF", false);
     const link = await screen.findByRole("link", { name: "Đề nghị cấp hạn mức" });
     expect(link.closest("header")).not.toBeNull();
@@ -106,6 +99,17 @@ describe("CreditProfileCard — cấp / sửa hạn mức (AUTH-6)", () => {
     renderCard("ACCOUNTANT", true);
     await screen.findByText("Khách lâu năm");
     expect(screen.queryByRole("link", { name: "Đề nghị cấp hạn mức" })).not.toBeInTheDocument();
+  });
+
+  it("người chỉ được gửi đề nghị: vẫn có nút, hạn mức thì nói rõ là chưa được xem", async () => {
+    const api = mockApi("SALES_STAFF", { get: { [PATH]: () => configured } });
+    renderScreen(
+      <CreditProfileCard customerId={CUSTOMER} canRead={false} canApprove={false} />,
+      "SALES_STAFF",
+    );
+    expect(await screen.findByRole("link", { name: "Đề nghị cấp hạn mức" })).toBeInTheDocument();
+    expect(screen.getByText("Bạn chưa có quyền xem hạn mức công nợ.")).toBeInTheDocument();
+    expect(api.get.mock.calls.some(([url]) => url === PATH)).toBe(false);
   });
 
   it("?creditProfile=edit không mở hộp thoại khi thiếu quyền duyệt", async () => {

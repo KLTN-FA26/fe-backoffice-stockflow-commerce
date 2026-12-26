@@ -16,6 +16,83 @@ export const SALES_OWNER_STATE_LABELS: Record<SalesOwnerState, string> = {
   UNASSIGNED: "Chưa có người phụ trách",
 };
 
+/** Trang "Phân công khách": hai nhóm khách chờ giao và các khối trống. */
+export const ASSIGNMENT_LABELS = {
+  groupBy: "Nhóm khách chờ giao",
+  /** Tên nhóm ngắn hơn trạng thái: đứng cạnh tiêu đề đã nói "cần giao người phụ trách". */
+  groups: { NEEDS_ASSIGNMENT: "Cần giao lại", UNASSIGNED: "Chưa có Sale" },
+  groupCount: (label: string, count: number) => `${label} (${count})`,
+  none: {
+    NEEDS_ASSIGNMENT: "Không có khách nào cần giao lại.",
+    UNASSIGNED: "Mọi khách đã có Sale phụ trách.",
+  },
+  loadFailed: "Không tải được danh sách khách.",
+  customer: "Khách hàng",
+  formerOwner: "Người cũ",
+  formerSince: "Từ ngày",
+  customerSince: "Khách từ ngày",
+  rowActions: (name: string) => `Thao tác với ${name}`,
+  assign: "Giao người phụ trách",
+  transferAllOf: (name: string) => `Chuyển mọi khách của ${name}`,
+  batches: {
+    title: "Lô chuyển tạm",
+    none: "Không có lô nào đang chuyển tạm.",
+    loadFailed: "Không tải được các lô chuyển tạm.",
+    rowActions: (name: string) => `Thao tác với lô của ${name}`,
+    columns: {
+      from: "Của Sale",
+      to: "Người nhận",
+      reason: "Lý do",
+      held: "Khách còn giữ",
+      createdAt: "Ngày chuyển",
+    },
+    returnedOn: (date: string) => `Đã trả ${date}`,
+    returnTo: (name: string) => `Trả lại cho ${name}`,
+    close: "Đóng",
+  },
+} as const;
+
+/** Bảng tải Sale: tên cột nói rõ con số đếm gì, để không ai đọc nhầm với danh sách cùng tên. */
+export const WORKLOAD_LABELS = {
+  title: "Bảng tải Sale",
+  columns: {
+    name: "Sale",
+    customers: "Khách phụ trách",
+    customersWithOpenOrders: "Có đơn đang chạy",
+    openQuotes: "Báo giá mở",
+    contractsAwaitingSignature: "HĐ chờ ký",
+    openConversations: "Hội thoại mở",
+    overdueConversations: "Trễ hạn",
+    /** 14 BR-26: hợp đồng ký trong 30 ngày, tính cho Sale ghi trên hợp đồng. */
+    revenue30d: "Giá trị HĐ ký 30 ngày",
+    newCustomersThisMonth: "Khách mới / sức chứa",
+  },
+  openCustomers: (name: string, count: number) => `${count} khách do ${name} phụ trách`,
+  caption: "HĐ chờ ký gồm chờ khách ký và chờ công ty ký",
+  captionNoChat: "Chưa có số hội thoại từ chat.",
+  empty: "Chưa có Sale nào đang làm",
+} as const;
+
+/** Trang "Lịch người thay" (BR-S07). */
+export const COVERS_LABELS = {
+  createTooltip: "Lập lịch thay",
+  createAria: "Tạo mới lịch người thay",
+  tabsLabel: "Lịch theo hiệu lực",
+  tabs: { all: "Tất cả", valid: "Còn hiệu lực" },
+  /** Hợp đồng (review S3): ngoài quản lý, BE chỉ trả lịch mà người xem là người vắng hoặc người thay. */
+  note: {
+    manager: "Người thay nhận mọi việc với khách của Sale vắng, tối đa 60 ngày.",
+    sales: "Lịch bạn vắng hoặc bạn lo thay cho người khác.",
+  },
+  empty: {
+    manager: "Chưa có lịch người thay nào",
+    sales: "Bạn chưa có lịch vắng hay lịch lo thay cho ai",
+    valid: "Không có lịch còn hiệu lực",
+    validHint: "Lịch đã hết hoặc đã huỷ nằm ở tab Tất cả.",
+    showAll: "Xem tất cả lịch",
+  },
+} as const;
+
 export const SALES_OWNER_CHANGE_REASON_LABELS: Record<SalesOwnerChangeReason, string> = {
   CREATED_BY_SALES: "Sale tạo hồ sơ",
   LEAD_CONVERTED: "Từ khách tiềm năng",
@@ -24,7 +101,7 @@ export const SALES_OWNER_CHANGE_REASON_LABELS: Record<SalesOwnerChangeReason, st
   WORKLOAD: "Chia lại tải",
   CUSTOMER_REQUEST: "Khách yêu cầu",
   REGION: "Đổi khu vực",
-  TEMPORARY_LEAVE: "Tạm thời — chờ Sale quay lại",
+  TEMPORARY_LEAVE: "Tạm thời, chờ Sale quay lại",
   RETURN_FROM_LEAVE: "Trả lại sau khi nghỉ",
   BACKFILL: "Điền từ dữ liệu cũ",
   OTHER: "Khác",

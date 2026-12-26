@@ -29,7 +29,7 @@ export function WorkCard({ id, title, icon: Icon, total, className, children }: 
             {title}
           </h3>
           {total !== undefined && total > 0 && (
-            <span className="bg-dot-info/10 text-accent-text ml-auto rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
+            <span className="bg-bg-muted text-ink-primary ml-auto rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums">
               <span aria-hidden>{total}</span>
               <span className="sr-only">{L.areaTotal(String(total))}</span>
             </span>

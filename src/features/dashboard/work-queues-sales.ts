@@ -4,6 +4,7 @@ import {
   CHAT_PERMISSIONS,
   CANCELLATION_REQUEST_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  DESIGN_SALES_REVIEW_PERMISSIONS,
   ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
   QUOTE_PERMISSIONS,
@@ -19,6 +20,7 @@ import { addDays } from "@/lib/date-range";
 
 import { UNANSWERED_QUOTES_ROW } from "./work-home-ages";
 import { MINE, row } from "./work-queue-row";
+import { internalQuestionsRow } from "./work-queues-chat";
 import { pricingSalesRows } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
@@ -49,6 +51,7 @@ export function salesCards(today: string): WorkQueueCardDef[] {
           ADMIN_ROUTES.chat.list,
           { linkParams: { awaitingReply: "1" } },
         ),
+        internalQuestionsRow(),
       ],
     },
     {
@@ -69,6 +72,15 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     {
       key: "quote-requests",
       rows: [
+        // BE chỉ trả lượt của khách người gọi phụ trách / lo thay hôm nay — không có tham số `responsibleToMe`
+        row(
+          "designs-to-review",
+          R.designsToReview,
+          [DESIGN_SALES_REVIEW_PERMISSIONS.read],
+          API.designSalesReviews,
+          { status: "WAITING" },
+          ADMIN_ROUTES.designSalesReviews.list,
+        ),
         row(
           "project-ready",
           R.projectReady,
@@ -150,6 +162,16 @@ export function salesCards(today: string): WorkQueueCardDef[] {
     {
       key: "contracts-to-follow",
       rows: [
+        // Đơn còn nháp = hợp đồng chưa tới tay khách. Màn đơn giữ trạng thái trên URL bằng tên FE
+        row(
+          "orders-draft",
+          R.ordersDraft,
+          [ORDER_PERMISSIONS.viewPage, ORDER_PERMISSIONS.read, SALES_CONTRACT_PERMISSIONS.read],
+          API.orders,
+          { status: "DRAFT", ...MINE },
+          ADMIN_ROUTES.orders.list,
+          { linkParams: { status: "Draft", ...MINE } },
+        ),
         row(
           "contract-draft-rejected",
           R.contractDraftRejected,

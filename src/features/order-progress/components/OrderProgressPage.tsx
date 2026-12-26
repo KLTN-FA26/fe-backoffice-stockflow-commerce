@@ -28,11 +28,12 @@ import { SampleRoundDrawer } from "./SampleRoundDrawer";
 import type { ProgressRow } from "../types";
 
 const TABS = ORDER_PROGRESS_VIEWS.map((value) => ({ value, label: L.views[value] }));
+const TAB_IDS = "order-progress";
 const COLUMN_KEYS = [...Object.values(ORDER_PROGRESS_COLUMNS), "actions"] as const;
 type ProgressColumn = (typeof COLUMN_KEYS)[number];
 /**
- * Khách và Đơn bán (mở đơn) + Thao tác luôn hiện. "Sale phụ trách" is off by default (the column menu turns it on; the
- * toolbar's "Khách tôi phụ trách" filters by it): the production and SKU columns get its room and the table fits 1440 px.
+ * Khách và Đơn bán (mở đơn) + Thao tác luôn hiện. "Sale phụ trách" is off by default (the column menu turns it on): the
+ * Sale's name already stands under the customer, and the production and SKU columns get the room, so the table fits 1440 px.
  */
 const COLUMN_OPTIONS = {
   locked: [ORDER_PROGRESS_COLUMNS.CUSTOMER, ORDER_PROGRESS_COLUMNS.ORDER, "actions"] as const,
@@ -56,55 +57,56 @@ function OrderProgressContent() {
     COLUMN_OPTIONS,
   );
   const columns = withHeaderFilters(
-    buildOrderProgressColumns(can, openSample).filter((c) =>
-      columnState.visible.some((key) => key === c.key),
-    ),
+    buildOrderProgressColumns(can, openSample, {
+      ownerColumn: columnState.visible.includes(ORDER_PROGRESS_COLUMNS.OWNER),
+    }).filter((c) => columnState.visible.some((key) => key === c.key)),
     progressHeaderFilters(filters, can),
   );
   return (
-    <>
-      <PageTabs
-        tabs={TABS}
-        value={filters.view}
-        onChange={filters.setView}
-        idPrefix="order-progress"
-        ariaLabel={L.tabsLabel}
+    <div className="space-y-3">
+      <OrderProgressToolbar
+        filters={filters}
+        columns={columnState}
+        labels={L.columns}
+        all={COLUMN_KEYS}
+        note={query.data && L.caption(query.data.totalElements, query.data.orderCount)}
+        tabs={
+          <PageTabs
+            inline
+            tabs={TABS}
+            value={filters.view}
+            onChange={filters.setView}
+            idPrefix={TAB_IDS}
+            ariaLabel={L.tabsLabel}
+          />
+        }
       />
-      <PageTabPanel idPrefix="order-progress" value={filters.view}>
-        <div className="space-y-3">
-          <OrderProgressToolbar
-            filters={filters}
-            columns={columnState}
-            labels={L.columns}
-            all={COLUMN_KEYS}
-            note={query.data && L.caption(query.data.totalElements, query.data.orderCount)}
-          />
-          <ServerTableBody
-            query={query}
-            canRead={canRead}
-            columns={columns}
-            rowKey={(row) => row.batchId}
-            dense
-            flagRow={(row) => row.late || row.alerts.length > 0}
-            noun={L.noun}
-            errorCopy={L.errorCopy}
-            hasFilters={filters.hasFilters}
-            onClearFilters={filters.reset}
-            empty={{
-              icon: <Hourglass className="size-8" />,
-              title: L.empty.title,
-              description: L.empty.description,
-            }}
-            pageSize={filters.paged.pageSize}
-            onPageChange={filters.paged.goToPage}
-            onPageSizeChange={filters.paged.changePageSize}
-            stickyHeader
-            emptyInTable
-          />
-        </div>
+      <PageTabPanel idPrefix={TAB_IDS} value={filters.view}>
+        <ServerTableBody
+          query={query}
+          canRead={canRead}
+          columns={columns}
+          rowKey={(row) => row.batchId}
+          dense
+          flagRow={(row) => row.late || row.alerts.length > 0}
+          noun={L.noun}
+          errorCopy={L.errorCopy}
+          hasFilters={filters.hasFilters}
+          onClearFilters={filters.reset}
+          empty={{
+            icon: <Hourglass className="size-8" />,
+            title: L.empty.title,
+            description: L.empty.description,
+          }}
+          pageSize={filters.paged.pageSize}
+          onPageChange={filters.paged.goToPage}
+          onPageSizeChange={filters.paged.changePageSize}
+          stickyHeader
+          emptyInTable
+        />
       </PageTabPanel>
       {sampleRow && <SampleRoundDrawer row={sampleRow} onClose={() => setSampleBatchId(null)} />}
-    </>
+    </div>
   );
 }
 

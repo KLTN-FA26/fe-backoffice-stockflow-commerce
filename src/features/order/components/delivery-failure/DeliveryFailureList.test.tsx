@@ -6,7 +6,8 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QUOTE_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS, QUOTE_PERMISSIONS, UI_LABELS } from "@/constants";
+import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 
 import { DeliveryFailureList } from "./DeliveryFailureList";
 
@@ -15,9 +16,14 @@ import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 
 import type { PermissionCode } from "@/lib/auth";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  push.mockReset();
+  localStorage.clear();
+});
 
 const LIST_PATH = "/orders/delivery-failures";
 
@@ -139,7 +145,7 @@ describe("Lô hàng hoàn về — responsibleToMe và số đếm (HOP-DONG-API
     await act(async () => {
       renderOrderScreen(<DeliveryFailureList />, "?responsibleToMe=true");
     });
-    expect(await screen.findByText(/Đang hiện 200 \/ 250 hồ sơ/)).toBeInTheDocument();
+    expect(await screen.findByText(/Đang hiện 200 \/ 250 ca đổi gần nhất/)).toBeInTheDocument();
     const countCall = spy.mock.calls.find(([url]) => url === COUNT_PATH);
     expect((countCall?.[1] as { params: unknown }).params).toEqual({
       status: undefined,
@@ -225,8 +231,83 @@ describe("Ca giao thất bại — dòng ca P7 (docs 17 §4.15)", () => {
     expect(within(table).getByText("17/12/2026")).toBeInTheDocument();
     expect(within(table).getByText("Giao kèm đợt sau (đợt 3)")).toBeInTheDocument();
     expect(within(table).getByText(/chưa VAT/)).toBeInTheDocument();
-    expect(within(table).getByText("Do khách")).toBeInTheDocument();
     expect(within(table).getByText("Đang giao lại")).toBeInTheDocument();
+    expect(within(table).getByText("Do khách")).toBeInTheDocument();
+  });
+});
+
+describe("Ca giao thất bại — của khách nào, mở ra đâu", () => {
+  const CUSTOMER_ID = "0b2c3d4e-5f60-4a1b-8c2d-3e4f5a6b7c8d";
+  const named = (patch: Record<string, unknown> = {}) =>
+    apiCase({
+      customerId: CUSTOMER_ID,
+      customerName: "Công ty Sao Mai",
+      customerCode: "0312345678",
+      ...patch,
+    });
+
+  async function renderAs(permissions: PermissionCode[]) {
+    mockOrderApiGet(permissions, {
+      [LIST_PATH]: () => [
+        named(),
+        named({
+          caseId: "c-2",
+          orderId: "o-2",
+          orderNumber: "SO-20261101-000002",
+          customerName: "Công ty Hoà Bình",
+        }),
+      ],
+    });
+    await act(async () => {
+      renderOrderScreen(<DeliveryFailureList />);
+    });
+  }
+
+  const accountant = [...WF4_PERMISSION_SETS.accountant, PAYMENT_RECEIPT_PERMISSIONS.create];
+  const headers = () => screen.getAllByRole("columnheader").map((cell) => cell.textContent);
+
+  it("ba vai văn phòng có cột khách; mã lô giao và nhóm lỗi tắt sẵn, bật được", async () => {
+    await renderAs(accountant);
+    await screen.findByText("SO-20261101-000001");
+    expect(headers()).toContain("Khách hàng");
+    expect(headers()).not.toContain("Lô giao");
+    expect(headers()).not.toContain("Nhóm lỗi");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: UI_LABELS.listToolbar.columns }));
+    await user.click(await screen.findByRole("option", { name: "Nhóm lỗi" }));
+    expect(headers()).toContain("Nhóm lỗi");
+  });
+
+  it("vai khác (kho, điều phối) giữ các cột cũ, khách bật được", async () => {
+    await renderAs([ORDER_PERMISSIONS.read, ORDER_PERMISSIONS.viewPage]);
+    await screen.findByText("SO-20261101-000001");
+    expect(headers()).toContain("Lô giao");
+    expect(headers()).toContain("Nhóm lỗi");
+    expect(headers()).not.toContain("Khách hàng");
+  });
+
+  it("mã đơn và cả dòng mở thẳng khối ca của đơn; tên khách mở trang khách", async () => {
+    await renderAs(accountant);
+    expect(await screen.findByRole("link", { name: "SO-20261101-000001" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.orders.deliveryFailureCases("o-1"),
+    );
+    expect(screen.getByRole("link", { name: "Công ty Sao Mai" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.customers.detail(CUSTOMER_ID),
+    );
+    await userEvent.setup().click(screen.getAllByText("Khách không nhận")[0] as HTMLElement);
+    expect(push).toHaveBeenCalledWith(ADMIN_ROUTES.orders.deliveryFailureCases("o-1"));
+  });
+
+  it("lọc theo khách trên header cột thu hẹp dòng", async () => {
+    await renderAs([...WF4_PERMISSION_SETS.sales, QUOTE_PERMISSIONS.create]);
+    await screen.findByText("SO-20261101-000002");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Lọc khách hàng" }));
+    await user.type(screen.getByPlaceholderText("Tìm theo khách hàng…"), "hoa binh");
+    expect(screen.queryByText("SO-20261101-000001")).toBeNull();
+    expect(screen.getByText("Khách hàng “hoa binh”")).toBeInTheDocument();
   });
 });
 
@@ -285,6 +366,17 @@ describe("Lô hàng hoàn về — mọi hồ sơ mở ở 'Tất cả' (WF05: k
     expect(await mineSwitch()).not.toBeChecked();
     const reset = screen.queryByRole("button", { name: "Đặt lại" });
     if (reset) expect(reset).toBeDisabled();
+  });
+
+  it("Sale: cột Lô giao tắt sẵn, bật lại được; hồ sơ khác vẫn thấy", async () => {
+    const rows = [apiCase({ status: "OPEN", closure: null })];
+    await renderAs(SALES_PROFILE, "", rows);
+    await screen.findByText("SO-20261101-000001");
+    expect(screen.queryByRole("columnheader", { name: /^Lô giao/ })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
+    await user.click(await screen.findByRole("option", { name: /Lô giao/ }));
+    expect(screen.getByRole("columnheader", { name: /^Lô giao/ })).toBeInTheDocument();
   });
 
   it("Sale bật 'Khách của tôi' → gọi lại với responsibleToMe=true; 'Đặt lại' về mặc định (tắt)", async () => {

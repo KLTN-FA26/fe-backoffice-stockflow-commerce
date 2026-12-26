@@ -14,6 +14,7 @@ import {
   CANCELLATION_REQUEST_PERMISSIONS,
   CHAT_PERMISSIONS,
   DESIGN_QUOTE_REQUEST_PERMISSIONS,
+  DESIGN_SALES_REVIEW_PERMISSIONS,
   ORDER_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
   PRODUCTION_SCHEDULE_PERMISSIONS,
@@ -39,10 +40,15 @@ import {
   SALES_CONTRACT_PERMISSIONS,
 } from "@/constants/permissions";
 import { RETURN_ROUTES, RMA_PERMISSIONS } from "@/constants/returns";
+import {
+  SALES_OWNER_PERMISSIONS,
+  SALES_ROUTES,
+  SALES_WORKLOAD_PERMISSIONS,
+} from "@/constants/sales-owner";
 import { BankTransactionList } from "@/features/bank-transaction/components/BankTransactionList";
 import { ChatInbox } from "@/features/chat/__fixtures__/workspace";
 import { workQueueCards, workQueueHref } from "@/features/dashboard";
-import { ReviewRoundList } from "@/features/design-review";
+import { ReviewRoundList, SalesReviewList } from "@/features/design-review";
 import { EInvoiceList } from "@/features/einvoice";
 import { ProjectQuoteRequestList } from "@/features/design-quote-request";
 import { AdjustmentList } from "@/features/inventory";
@@ -62,6 +68,7 @@ import { ProductionWorkspace } from "@/features/production-order/components/Prod
 import { QuoteList } from "@/features/quote";
 import { ReceiptList } from "@/features/receipt/components/ReceiptList";
 import { ReturnList, ReturnReceiptList } from "@/features/return";
+import { AssignmentPage } from "@/features/sales-owner";
 import { PlateSetList } from "@/features/plate-set";
 import { LoadList } from "@/features/shipping/components/LoadList";
 import { ShipmentList } from "@/features/shipping/components/ShipmentList";
@@ -112,6 +119,8 @@ interface Target {
   endpoint?: string;
   /** Câu trả lời rỗng của endpoint đó (mặc định một trang rỗng). */
   empty?: () => unknown;
+  /** Các lệnh khác màn phải đọc xong rồi mới vẽ danh sách. */
+  also?: Record<string, () => unknown>;
   /** Lần gọi của bảng — bỏ lần đếm phụ của màn (vd số trên tab, `size=1`). */
   isTableCall?: (params: Record<string, string>) => boolean;
   /** Màn gọi BE bằng `api.request({ url, params })` thay vì `api.get` (vd tồn kho, `inventoryRequest`). */
@@ -144,6 +153,18 @@ const TARGETS: Record<string, Target> = {
   },
   [ADMIN_ROUTES.designProjectQuoteRequests.list]: {
     ui: () => <ProjectQuoteRequestList />,
+    isTableCall: notCountCall,
+  },
+  [ADMIN_ROUTES.designSalesReviews.list]: {
+    ui: () => <SalesReviewList />,
+    extra: [DESIGN_SALES_REVIEW_PERMISSIONS.read],
+    isTableCall: notCountCall,
+  },
+  // Khối "Cần giao người phụ trách" ở đầu trang; hai lần đếm cỡ 1 là số cạnh tên nhóm
+  [SALES_ROUTES.assignment]: {
+    ui: () => <AssignmentPage />,
+    extra: [SALES_WORKLOAD_PERMISSIONS.read, SALES_OWNER_PERMISSIONS.update],
+    also: { "/sales/workload": () => [], "/customers/sales-agents": () => [] },
     isTableCall: notCountCall,
   },
   [ADMIN_ROUTES.orders.cancellationRequests]: {
@@ -333,6 +354,10 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
         "samples-awaiting-customer",
         "orders-with-delay-alert",
         "orders-awaiting-warehouse",
+        "orders-draft",
+        "designs-to-review",
+        "customers-need-assignment",
+        "customers-unassigned",
         "project-ready",
         "project-waiting-design",
         "cancellations-pending",
@@ -372,7 +397,7 @@ describe("§E2 — màn mở từ link gửi đúng tham số BE của lệnh đ
       const endpoint = target.endpoint ?? row.path;
       const { get } = mockApi(
         role,
-        { get: { [endpoint]: target.empty ?? (() => bePage([])) } },
+        { get: { ...target.also, [endpoint]: target.empty ?? (() => bePage([])) } },
         { extra: [...(target.extra ?? []), ...(ROW_EXTRA[`${profile}:${row.key}`] ?? [])] },
       );
       const request = vi

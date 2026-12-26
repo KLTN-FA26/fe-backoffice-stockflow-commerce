@@ -8,6 +8,7 @@ import { PRODUCTION_ORDER_PERMISSIONS } from "@/constants/permissions";
 import { BE_ROLE_SEED_GRANTS } from "@/lib/api/mock-role-seed-grants";
 
 import { placedWorkRows, quickLinksFor } from "./work-home-rows";
+import { workQueueHref } from "./work-queue-row";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -47,11 +48,24 @@ describe("trang chủ không dẫn tới trang 403", () => {
     );
   });
 
-  it("Quản lý kinh doanh (seed BE) → mọi link 'Mở nhanh' của hồ sơ đều mở được", () => {
-    const can = holder(BE_ROLE_SEED_GRANTS.SALES_MANAGER);
-    for (const link of quickLinksFor("sales-lead", can))
-      expect(link.permissions.every(can)).toBe(true);
-    expect(quickLinksFor("sales-lead", can).length).toBeGreaterThan(0);
+  it("ba hồ sơ có menu phẳng riêng không lặp lại danh sách của menu ở 'Mở nhanh'", () => {
+    for (const profile of ["sales", "sales-lead", "finance"] as const)
+      expect(quickLinksFor(profile, () => true)).toEqual([]);
+  });
+
+  it("khách cần giao: có quyền xem bảng phân công thì mở trang đó, không thì mở danh sách khách như trước", () => {
+    const opens = (codes: readonly string[]) =>
+      placedWorkRows("sales-lead", "2026-12-25", holder(codes)).map(({ row }) =>
+        workQueueHref(row),
+      );
+    expect(opens(["customer-sales-owners:UPDATE", "sales-workload:READ"])).toEqual([
+      "/admin/sales/assignment?salesOwnerState=NEEDS_ASSIGNMENT",
+      "/admin/sales/assignment?salesOwnerState=UNASSIGNED",
+    ]);
+    expect(opens(["customer-sales-owners:UPDATE"])).toEqual([
+      "/admin/customers?salesOwnerState=NEEDS_ASSIGNMENT",
+      "/admin/customers?salesOwnerState=UNASSIGNED",
+    ]);
   });
 
   it("đợt xin giá: Kế toán thấy yêu cầu chờ giá vốn + giá vốn sắp hết hạn; Sale không", () => {
@@ -63,7 +77,6 @@ describe("trang chủ không dẫn tới trang 403", () => {
         "cost-sheets-expiring",
       ]),
     );
-    expect(quickLinksFor("finance", accountant).map((l) => l.key)).toContain("pricingRequests");
     // Sale đọc được hàng chờ của khách mình nhưng không nhập giá vốn
     const sales = holder(BE_ROLE_SEED_GRANTS.SALES_STAFF);
     const salesKeys = placedWorkRows("finance", "2026-12-18", sales).map((p) => p.row.key);
@@ -71,12 +84,11 @@ describe("trang chủ không dẫn tới trang 403", () => {
     expect(salesKeys).not.toContain("cost-sheets-expiring");
   });
 
-  it("đợt giá vốn (seed BE): Quản lý kinh doanh thấy giá vốn sắp hết hạn và báo cáo biên", () => {
+  it("đợt giá vốn (seed BE): Quản lý kinh doanh thấy giá vốn sắp hết hạn", () => {
     const manager = holder(BE_ROLE_SEED_GRANTS.SALES_MANAGER);
     expect(placedWorkRows("sales-lead", "2026-12-18", manager).map((p) => p.row.key)).toContain(
       "cost-sheets-expiring",
     );
-    expect(quickLinksFor("sales-lead", manager).map((l) => l.key)).toContain("marginReport");
   });
 
   it("đợt giá vốn (seed BE): khuôn sắp hết hạn cho Điều phối sản xuất, không cho người chỉ xem khuôn", () => {

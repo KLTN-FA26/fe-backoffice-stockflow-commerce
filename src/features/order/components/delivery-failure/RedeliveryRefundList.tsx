@@ -1,9 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Undo2 } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 
-import { ORDER_PERMISSIONS, PAGE_SIZE, REDELIVERY_REFUND_LABELS } from "@/constants";
+import {
+  ORDER_PERMISSIONS,
+  PAGE_SIZE,
+  PAYMENT_REFUND_PERMISSIONS,
+  REDELIVERY_REFUND_LABELS,
+} from "@/constants";
+import { useCan } from "@/lib/auth/components/Can";
 import { textIncludes } from "@/lib/text-match";
 
 import { DataTable } from "@/components/shared/DataTable";
@@ -17,24 +24,36 @@ import { OrderLoadError } from "../OrderLoadError";
 import { OrderPermissionGate } from "../OrderPermissionGate";
 import { OrderTableSkeleton } from "../OrderSkeletons";
 
-import { REDELIVERY_REFUND_COLUMNS } from "./refund-columns";
+import { RecordFeeRefundDialog } from "./RecordFeeRefundDialog";
+import { redeliveryRefundColumns } from "./refund-columns";
+
+import type { ReactNode } from "react";
+import type { DeliveryFailureCase } from "../../delivery-failure-schemas";
 
 const L = REDELIVERY_REFUND_LABELS;
+
+interface RedeliveryRefundListProps {
+  /** The bank account of an order's customer: another module holds it, so the page hands it in. */
+  bankAccount?: (orderId: string) => ReactNode;
+}
+
 /**
- * "Phí giao lại phải hoàn tay" (D58 §2.L): ca có `redeliveryFeeRefundOwed > 0`, mới nhất trước (BE `refunds-owed`). Chỉ
- * đọc — BE chưa có lệnh ghi "đã hoàn" nên KHÔNG có nút "Đánh dấu đã hoàn". Ô tìm lọc ở FE trên các ca đã tải (BE không có
- * tham số tìm), từ khoá trên URL. UI-only — Backend phải re-check (`sales-orders:READ`).
+ * "Phí giao lại phải hoàn" (D58 §2.L): ca có `redeliveryFeeRefundOwed > 0`, mới nhất trước (BE `refunds-owed`). "Ghi đã
+ * hoàn" chỉ hiện với `payment-refunds:CREATE`; ghi xong ca rời danh sách. Ô tìm lọc ở FE trên các ca đã tải (BE không có
+ * tham số tìm), từ khoá trên URL. UI-only — Backend phải re-check (`payment-refunds:READ` / `:CREATE`).
  */
-export function RedeliveryRefundList() {
+export function RedeliveryRefundList(props: RedeliveryRefundListProps) {
   return (
     <OrderPermissionGate permissions={[ORDER_PERMISSIONS.read]} variant="list">
-      <RedeliveryRefundListContent />
+      <RedeliveryRefundListContent {...props} />
     </OrderPermissionGate>
   );
 }
 
-function RedeliveryRefundListContent() {
+function RedeliveryRefundListContent({ bankAccount }: RedeliveryRefundListProps) {
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
+  const [recording, setRecording] = useState<DeliveryFailureCase | null>(null);
+  const canRecord = useCan(PAYMENT_REFUND_PERMISSIONS.create);
   const query = useRedeliveryRefundsOwed(L.limit);
   const all = query.data ?? [];
   const rows = q.trim()
@@ -73,7 +92,7 @@ function RedeliveryRefundListContent() {
           <RefetchBar active={query.isFetching} label="Đang tải lại danh sách" />
           <DataTable
             stickyHeader
-            columns={REDELIVERY_REFUND_COLUMNS}
+            columns={redeliveryRefundColumns(canRecord ? setRecording : null)}
             data={rows}
             rowKey={(row) => row.caseId}
             emptyState={
@@ -91,6 +110,14 @@ function RedeliveryRefundListContent() {
             pageSize={PAGE_SIZE.md}
           />
         </>
+      )}
+      {recording && (
+        <RecordFeeRefundDialog
+          key={recording.caseId}
+          owed={recording}
+          bankAccount={bankAccount?.(recording.orderId)}
+          onClose={() => setRecording(null)}
+        />
       )}
     </div>
   );

@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { cn } from "cn";
 
+import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 
+import { useCan } from "@/lib/auth/components/Can";
 import { formatNumber } from "@/lib/format/number";
 
 import {
@@ -19,36 +23,12 @@ import type { DateRange } from "@/lib/date-range";
 import type { FinanceOverview } from "../../types";
 
 const L = FINANCE_REPORT_LABELS.einvoices;
-const COUNT = "text-ink-primary font-[family-name:var(--font-mono)] tabular-nums";
-const ROW =
-  "hover:bg-bg-subtle focus-visible:bg-bg-subtle flex items-center justify-between gap-3 px-1.5 py-2 outline-none";
-
-/** Một số đếm bấm được → danh sách hoá đơn tương ứng; `alert` tô đỏ khi > 0 (bị từ chối, lỗi chữ ký). */
-function CountLink({
-  href,
-  value,
-  label,
-  alert,
-}: {
-  href: string;
-  value: number;
-  label: string;
-  alert?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      aria-label={`${label}: ${formatNumber(value)}`}
-      className={cn(COUNT, "hover:underline", alert && value > 0 && "text-danger font-semibold")}
-    >
-      {formatNumber(value)}
-    </Link>
-  );
-}
+const ROW = "flex items-center justify-between gap-3 px-1.5 py-2";
 
 /**
- * Hoá đơn điện tử trong kỳ: đã phát hành, đang gửi quá 30 phút, bị từ chối, và "Phát hành trễ · lỗi chữ ký" (hai số, mỗi số
- * một danh sách). Mỗi số mở danh sách hoá đơn có sẵn với bộ lọc trên URL. Con số lấy từ cùng một lần gọi tổng quan.
+ * Hoá đơn điện tử: phát hành và phát hành trễ trong kỳ, rồi những gì đang mắc lúc này (gửi quá 30 phút, bị từ chối, lỗi chữ
+ * ký; số tô đỏ khi > 0). Mỗi dòng mở danh sách hoá đơn với bộ lọc của nó, chỉ với người mở được danh sách đó. Con số lấy từ
+ * cùng một lần gọi tổng quan.
  */
 export function EInvoiceBlock({
   einvoices,
@@ -57,57 +37,51 @@ export function EInvoiceBlock({
   einvoices: FinanceOverview["einvoices"];
   range: DateRange;
 }) {
+  const canOpen = useCan(EINVOICE_PERMISSIONS.viewPage);
+  const rows = [
+    { label: L.issued, value: einvoices.issued, href: issuedInvoicesHref(range) },
+    { label: L.late, value: einvoices.issuedLate, href: lateInvoicesHref(range) },
+    { label: L.stuck, value: einvoices.stuck, href: stuckInvoicesHref(einvoices.stuckSince) },
+    { label: L.rejected, value: einvoices.rejected, href: rejectedInvoicesHref(), alert: true },
+    {
+      label: L.signatureInvalid,
+      value: einvoices.signatureInvalid,
+      href: signatureInvoicesHref(),
+      alert: true,
+    },
+  ];
   return (
     <FinanceCard title={L.title} isPending={false} isError={false} onRetry={() => undefined}>
       <ul className="divide-y divide-(--table-line) text-[0.8125rem]">
-        <li className={ROW}>
-          <Link
-            href={issuedInvoicesHref(range)}
-            className="text-ink-primary flex-1 hover:underline"
-          >
-            {L.issued}
-          </Link>
-          <CountLink href={issuedInvoicesHref(range)} value={einvoices.issued} label={L.issued} />
-        </li>
-        <li className={ROW}>
-          <Link
-            href={stuckInvoicesHref(einvoices.stuckSince)}
-            className="text-ink-primary flex-1 hover:underline"
-          >
-            {L.stuck}
-          </Link>
-          <CountLink
-            href={stuckInvoicesHref(einvoices.stuckSince)}
-            value={einvoices.stuck}
-            label={L.stuck}
-          />
-        </li>
-        <li className={ROW}>
-          <Link href={rejectedInvoicesHref()} className="text-ink-primary flex-1 hover:underline">
-            {L.rejected}
-          </Link>
-          <CountLink
-            href={rejectedInvoicesHref()}
-            value={einvoices.rejected}
-            label={L.rejected}
-            alert
-          />
-        </li>
-        <li className={ROW}>
-          <span className="text-ink-primary flex-1">{L.lateAndSignature}</span>
-          <span className="flex items-center gap-1.5">
-            <CountLink href={lateInvoicesHref(range)} value={einvoices.issuedLate} label={L.late} />
-            <span className="text-ink-tertiary" aria-hidden>
-              ·
-            </span>
-            <CountLink
-              href={signatureInvoicesHref()}
-              value={einvoices.signatureInvalid}
-              label={L.signatureInvalid}
-              alert
-            />
-          </span>
-        </li>
+        {rows.map(({ label, value, href, alert }) => {
+          const cells = (
+            <>
+              <span className={canOpen ? "text-accent-text" : "text-ink-primary"}>{label}</span>
+              <span
+                className={cn(
+                  "font-[family-name:var(--font-mono)] tabular-nums",
+                  alert && value > 0 ? "text-danger font-semibold" : "text-ink-primary",
+                )}
+              >
+                {formatNumber(value)}
+              </span>
+            </>
+          );
+          return (
+            <li key={label}>
+              {canOpen ? (
+                <Link
+                  href={href}
+                  className={`${ROW} hover:bg-bg-subtle focus-visible:bg-bg-subtle focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset`}
+                >
+                  {cells}
+                </Link>
+              ) : (
+                <div className={ROW}>{cells}</div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </FinanceCard>
   );

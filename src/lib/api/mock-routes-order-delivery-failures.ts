@@ -31,7 +31,7 @@ export function registerOrderDeliveryFailureMockRoutes(): void {
   registerMockRoute("GET", "/orders/delivery-failures", async () => ok([]));
   // Ô "Giao thất bại chưa quyết" của trang việc đếm qua endpoint này; không có ca nào → 0
   registerMockRoute("GET", "/orders/delivery-failures/count", async () => ok({ count: 0 }));
-  // Ca cũ D58: phí giao lại phải hoàn tay — không có ca → rỗng
+  // D58 §2.L: phí giao lại phải hoàn — không có ca → rỗng
   registerMockRoute("GET", "/orders/delivery-failures/refunds-owed", async () => ok([]));
   // P7 §C: việc chờ thực hiện của Sale
   registerMockRoute("GET", "/orders/shortfall-cards", async () => ok([]));
@@ -63,6 +63,11 @@ export function registerOrderDeliveryFailureMockRoutes(): void {
   registerMockRoute(
     "POST",
     "/orders/:id/delivery-failures/:caseId/decisions/:decisionId/fee",
+    onOrder(caseNotFound),
+  );
+  registerMockRoute(
+    "POST",
+    "/orders/:id/delivery-failures/:caseId/redelivery-fee-refunds",
     onOrder(caseNotFound),
   );
   // Không có lần đổi địa chỉ nào trong mock → 404 NOT_FOUND như BE với lần đổi lạ

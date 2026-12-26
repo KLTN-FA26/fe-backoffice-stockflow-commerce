@@ -2,7 +2,7 @@
  * HOP-DONG-API-1 §E4, §C-S S-3 — hàng chờ lịch thanh toán của Kế toán: gate APPROVE + READ, tham số BE trên URL, cột,
  * phần trả sau giao, liên kết tab lịch của khách, trạng thái rỗng / lỗi.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,7 @@ import { PAYMENT_SCHEDULE_PERMISSIONS } from "@/constants/permissions";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { PaymentScheduleQueue } from "..";
-import { afterDeliveryShare } from "../selectors";
+import { scheduleApproval } from "../selectors";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { TestRole } from "@/test/api-screen";
@@ -57,6 +57,7 @@ function render(role: TestRole, extra: PermissionCode[], search = "", rows: unkn
   renderScreen(<PaymentScheduleQueue />, role, search);
   return api;
 }
+const SCHEDULE = "/admin/customers/c-1#payment-schedule";
 const calls = (api: ReturnType<typeof mockApi>) =>
   api.get.mock.calls
     .filter(([url]) => url === URL)
@@ -69,28 +70,29 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
     expect(calls(api)[0]).toMatchObject({ page: "0" });
     expect(calls(api)[0]?.awaitingApproval).toBeUndefined();
     expect(calls(api)[0]?.responsibleToMe).toBeUndefined();
-    const tabs = screen.getAllByRole("radio").map((tab) => tab.textContent);
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
     expect(tabs).toEqual(["Tất cả", "Chờ duyệt", "Đã duyệt / không cần duyệt"]);
-    expect(screen.getByRole("radio", { name: "Tất cả" })).toBeChecked();
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("KH-0001")).toBeInTheDocument();
     expect(screen.getAllByText("Sale An").length).toBe(2);
     expect(screen.getByText("70%")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở lịch của khách" })).toHaveAttribute(
-      "href",
-      "/admin/customers/c-1?tab=payment-schedule",
-    );
-    await userEvent.click(screen.getByText("Công ty An"));
-    expect(push).toHaveBeenCalledWith("/admin/customers/c-1?tab=payment-schedule");
+    expect(screen.getByText("hạn 15 đến 30 ngày")).toBeInTheDocument();
+    // Tên khách là chính dòng đó: bấm tên hay bấm dòng đều mở lịch của khách
+    expect(screen.getByRole("link", { name: "Công ty An" })).toHaveAttribute("href", SCHEDULE);
+    await userEvent.click(screen.getByText("KH-0001"));
+    expect(push).toHaveBeenCalledWith(SCHEDULE);
   });
 
   it("đổi tab: 'Chờ duyệt' → awaitingApproval=true, 'Tất cả' → bỏ tham số, 'Đã duyệt / không cần duyệt' → false", async () => {
     const api = render("ACCOUNTANT", [P.read, P.approve]);
     await screen.findByText("Công ty An");
-    await userEvent.click(screen.getByRole("radio", { name: "Chờ duyệt" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Chờ duyệt" }));
     await waitFor(() => expect(calls(api).at(-1)?.awaitingApproval).toBe("true"));
     // Quay lại "Tất cả" là trang đã có trong bộ nhớ đệm nên không gọi BE lại: tab chọn là bằng chứng
-    await userEvent.click(screen.getByRole("radio", { name: "Tất cả" }));
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Tất cả" })).toBeChecked());
+    await userEvent.click(screen.getByRole("tab", { name: "Tất cả" }));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true"),
+    );
     expect(calls(api).every((call) => call.awaitingApproval !== "false")).toBe(true);
   });
 
@@ -98,13 +100,13 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
     const api = render("ACCOUNTANT", [P.read, P.approve], "?awaitingApproval=true");
     await screen.findByText("Công ty An");
     expect(calls(api)[0]).toMatchObject({ awaitingApproval: "true" });
-    expect(screen.getByRole("radio", { name: "Chờ duyệt" })).toBeChecked();
+    expect(screen.getByRole("tab", { name: "Chờ duyệt" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("đổi sang 'Đã duyệt / không cần duyệt' → awaitingApproval=false", async () => {
     const api = render("ACCOUNTANT", [P.read, P.approve]);
     await screen.findByText("Công ty An");
-    await userEvent.click(screen.getByRole("radio", { name: "Đã duyệt / không cần duyệt" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Đã duyệt / không cần duyệt" }));
     await waitFor(() => expect(calls(api).at(-1)?.awaitingApproval).toBe("false"));
   });
 
@@ -121,9 +123,9 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
   it("rỗng: mỗi tab có chữ riêng ('Tất cả', 'Chờ duyệt', 'Đã duyệt / không cần duyệt')", async () => {
     render("ACCOUNTANT", [P.read, P.approve], "", []);
     expect(await screen.findByText("Chưa có lịch thanh toán")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "Chờ duyệt" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Chờ duyệt" }));
     expect(await screen.findByText("Không có lịch chờ duyệt")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("radio", { name: "Đã duyệt / không cần duyệt" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Đã duyệt / không cần duyệt" }));
     expect(await screen.findByText("Chưa có lịch đã duyệt")).toBeInTheDocument();
   });
 
@@ -161,9 +163,102 @@ describe("Hàng chờ lịch thanh toán (S-3)", () => {
   });
 });
 
-describe("afterDeliveryShare", () => {
-  it("cộng các đợt AFTER_DELIVERY không lệch số lẻ", () => {
-    expect(afterDeliveryShare(row.schedule)).toBe(70);
-    expect(afterDeliveryShare({ ...row.schedule, installments: [] })).toBe(0);
+describe("Trạng thái và dư nợ trên từng dòng (KT-23)", () => {
+  const CREDIT = "/orders/credit-positions";
+  const position = {
+    customerId: "c-1",
+    creditLimit: 200000000,
+    creditTermDays: 30,
+    exposure: 120000000,
+    availableCredit: 80000000,
+    currency: "VND",
+    hasOverdue: true,
+    overdueAmount: 15000000,
+  };
+  const approved = {
+    ...row,
+    customerId: "c-2",
+    customerCode: "KH-0002",
+    customerName: "Công ty Bình",
+    schedule: {
+      ...row.schedule,
+      customerId: "c-2",
+      awaitingApproval: false,
+      approvedByName: "Kế toán Bình",
+      approvedAt: "2026-11-21T02:00:00Z",
+    },
+  };
+  const prepaid = {
+    ...row,
+    customerId: "c-3",
+    customerCode: "KH-0003",
+    customerName: "Công ty Cường",
+    schedule: {
+      ...row.schedule,
+      customerId: "c-3",
+      installments: [
+        { seq: 1, name: "Trả đủ", percent: 100, milestone: "BEFORE_DELIVERY", dueDays: 0 },
+      ],
+      paysAfterDelivery: false,
+      awaitingApproval: false,
+    },
+  };
+  const rowOf = async (name: string) =>
+    (await screen.findByText(name)).closest("tr") as HTMLElement;
+
+  function open(credit: () => unknown, extra: PermissionCode[] = [P.read, P.approve]) {
+    const api = mockApi(
+      "ACCOUNTANT",
+      { get: { [URL]: () => bePage([row, approved, prepaid]), [CREDIT]: credit } },
+      { extra },
+    );
+    renderScreen(<PaymentScheduleQueue />, "ACCOUNTANT");
+    return api;
+  }
+
+  it("nói rõ chờ duyệt, đã duyệt (ai, ngày nào) hay không cần duyệt", async () => {
+    open(() => []);
+    expect(within(await rowOf("Công ty An")).getByText("Chờ duyệt")).toBeInTheDocument();
+    const second = within(await rowOf("Công ty Bình"));
+    expect(second.getByText("Đã duyệt")).toBeInTheDocument();
+    expect(second.getByText("Kế toán Bình · 21/11/2026")).toBeInTheDocument();
+    const third = within(await rowOf("Công ty Cường"));
+    expect(third.getByText("Không cần duyệt")).toBeInTheDocument();
+    expect(third.getByText("0%")).toBeInTheDocument();
+    expect(third.queryByText(/^hạn/)).toBeNull();
+  });
+
+  it("hạn mức, dư nợ, quá hạn của mọi khách trên trang bằng một lần gọi", async () => {
+    const api = open(() => [position]);
+    const first = within(await rowOf("Công ty An"));
+    expect(await first.findByText(/200\.000\.000/)).toBeInTheDocument();
+    expect(first.getByText(/Dư nợ 120\.000\.000/)).toBeInTheDocument();
+    expect(first.getByText(/Quá hạn 15\.000\.000/)).toHaveClass("text-danger");
+    const reads = api.get.mock.calls.filter(([url]) => url === CREDIT);
+    expect(reads).toHaveLength(1);
+    expect((reads[0]?.[1] as { params: URLSearchParams }).params.get("customerIds")).toBe(
+      "c-1,c-2,c-3",
+    );
+  });
+
+  it("BE không cho đọc hạn mức → không có cột, hàng chờ vẫn dùng được", async () => {
+    open(() => {
+      throw apiError(403, "ACCESS_DENIED");
+    });
+    await rowOf("Công ty An");
+    await waitFor(() =>
+      expect(screen.queryByRole("columnheader", { name: "Hạn mức / dư nợ" })).toBeNull(),
+    );
+    expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toBeInTheDocument();
+  });
+});
+
+describe("scheduleApproval (18 BR-03)", () => {
+  it("chỉ lịch có phần trả sau giao mới cần duyệt", () => {
+    expect(scheduleApproval(row.schedule)).toBe("awaiting");
+    expect(scheduleApproval({ ...row.schedule, awaitingApproval: false })).toBe("approved");
+    expect(
+      scheduleApproval({ ...row.schedule, awaitingApproval: false, paysAfterDelivery: false }),
+    ).toBe("notNeeded");
   });
 });

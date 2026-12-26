@@ -60,8 +60,7 @@ export const QUOTE_FORM_LABELS = {
     tooLarge: "Giá quá lớn",
     notDivisible: (unitsPerCarton: string) => `Chưa chia hết cho ${unitsPerCarton} cái/thùng`,
     pick: (price: string) => `Dùng ${price}`,
-    belowLegacyTier: (cartons: number) =>
-      `Dưới bậc giá cũ từ ${cartons} thùng — nhập giá một thùng`,
+    belowLegacyTier: (cartons: number) => `Dưới bậc giá cũ từ ${cartons} thùng, nhập giá một thùng`,
     legacy: "Bậc giá cũ",
     legacyHint: "Nhập giá một thùng để thay",
     /** ADR-0021: the suggestion is the price band's suggested price, from the SKU's cost (`POST /quotes/price-check`). */
@@ -82,7 +81,7 @@ export const QUOTE_FORM_LABELS = {
       available: "Còn dùng được",
       noCredit: "Không bán trả sau",
       overdue: (amount: string) =>
-        `Có ${amount} quá hạn — hợp đồng ký lúc này sẽ chờ Kế toán duyệt.`,
+        `Có ${amount} quá hạn, hợp đồng ký lúc này sẽ chờ Kế toán duyệt.`,
     },
     checkTitle: "Kiểm tra giá",
     allOk: (ok: number, total: number) => `${ok}/${total} dòng đạt giá`,
@@ -101,7 +100,7 @@ export const QUOTE_FORM_LABELS = {
   },
   /** Section titles of the form, in entry order (GIAO-DIEN §1.2). */
   sections: {
-    customer: "Khách & giao hàng",
+    delivery: "Giao hàng & hiệu lực",
     fees: "Phí",
     terms: "Điều khoản khác",
   },

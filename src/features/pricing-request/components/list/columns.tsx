@@ -7,6 +7,7 @@ import {
   PRICING_REQUEST_LABELS,
   PRICING_REQUEST_SOURCE_LABELS,
 } from "@/constants/labels-pricing-request";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import {
   CELL,
@@ -63,7 +64,7 @@ export function buildPricingRequestColumns(
         <StackText
           main={
             <span title={row.customerName} className="block max-w-48 truncate">
-              {row.customerName}
+              <CustomerName id={row.customerId} name={row.customerName} code={row.customerCode} />
             </span>
           }
           sub={
@@ -91,7 +92,16 @@ export function buildPricingRequestColumns(
       key: "dueAt",
       header: C.dueAt,
       className: "whitespace-nowrap",
-      cell: (row) => (row.overdue ? <OverdueTag /> : dueCell.cell(row)),
+      // The deadline stays beside its tag: how late a request is decides which one goes first.
+      cell: (row) =>
+        row.overdue ? (
+          <span className="inline-flex flex-col items-start gap-0.5">
+            {dueCell.cell(row)}
+            <OverdueTag />
+          </span>
+        ) : (
+          dueCell.cell(row)
+        ),
     },
     {
       key: "quote",

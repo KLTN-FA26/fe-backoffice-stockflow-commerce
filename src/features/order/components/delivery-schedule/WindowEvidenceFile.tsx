@@ -75,7 +75,7 @@ export function WindowEvidenceFile({
       {state.status === "running" && (
         <div className="space-y-1">
           <p role="status" className="text-ink-secondary text-xs break-all">
-            {state.fileName} — {runningText(state)}
+            {state.fileName}: {runningText(state)}
           </p>
           <div
             role="progressbar"
@@ -100,7 +100,7 @@ export function WindowEvidenceFile({
       <FormFieldError id={`${inputId}-error`} message={error} />
       {state.status === "error" && (
         <p role="alert" className="text-danger text-xs break-words">
-          {state.fileName} — {state.message}
+          {state.fileName}: {state.message}
         </p>
       )}
     </div>

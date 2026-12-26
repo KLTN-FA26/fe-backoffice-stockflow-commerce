@@ -359,7 +359,7 @@ describe("confirming a receipt with an opened carton or loose units (WF-05 Q-18)
     });
     renderReturnScreen(<ReturnReceiptDetail id="gr-1" />);
     expect(await screen.findByText("Sẽ không nhập tồn (thùng đã mở)")).toBeInTheDocument();
-    expect(screen.queryByText("Không nhập tồn — huỷ")).toBeNull();
+    expect(screen.queryByText("Không nhập tồn, huỷ")).toBeNull();
   });
 
   it("audit r2 returns H1: a confirmed sealed carton of a return that refunded nothing reads as held for the customer", async () => {
@@ -371,10 +371,10 @@ describe("confirming a receipt with an opened carton or loose units (WF-05 Q-18)
       },
     });
     renderReturnScreen(<ReturnReceiptDetail id="gr-1" />);
-    expect(await screen.findByText("Giữ hộ khách — không nhập kho")).toBeInTheDocument();
+    expect(await screen.findByText("Giữ hộ khách, không nhập kho")).toBeInTheDocument();
   });
 
-  it("a confirmed opened carton reads 'Không nhập tồn — huỷ'", async () => {
+  it("a confirmed opened carton reads 'Không nhập tồn, huỷ'", async () => {
     mockReturnApi(WAREHOUSE_GRANTS, {
       get: {
         [BASE]: () =>
@@ -382,7 +382,7 @@ describe("confirming a receipt with an opened carton or loose units (WF-05 Q-18)
       },
     });
     renderReturnScreen(<ReturnReceiptDetail id="gr-1" />);
-    expect(await screen.findByText("Không nhập tồn — huỷ")).toBeInTheDocument();
+    expect(await screen.findByText("Không nhập tồn, huỷ")).toBeInTheDocument();
   });
 
   it.each([

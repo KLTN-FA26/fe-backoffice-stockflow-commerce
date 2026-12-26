@@ -17,8 +17,9 @@ import { PERMISSION_UI } from "@/constants/permissions";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { useCan } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { useCreditPositions } from "@/lib/references/credit-positions";
 
-import { useCreditPositions, useCustomers, useSalesContacts } from "@/features/customer/queries";
+import { useCustomers, useSalesContacts } from "@/features/customer/queries";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";

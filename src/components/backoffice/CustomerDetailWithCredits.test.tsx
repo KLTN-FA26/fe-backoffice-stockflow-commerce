@@ -1,11 +1,15 @@
 /**
- * Trang khách: tab chứng từ của feature khác lọc theo khách (HOP-DONG-API-B §B5) — dự án, yêu cầu báo giá, yêu cầu xin
- * giá, hợp đồng. Tab chỉ hiện với quyền đọc của chính danh sách; mỗi bảng gửi `customerId`, chỉ đọc, dòng mở trang riêng.
+ * Trang khách ghép danh sách của feature khác lọc theo khách (HOP-DONG-API-B §B5): đơn, hợp đồng, yêu cầu báo giá, yêu cầu
+ * xin giá, đợt còn nợ. Mỗi phần chỉ hiện với quyền đọc của chính danh sách; mỗi bảng gửi `customerId`, chỉ đọc, dòng mở
+ * trang riêng.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CUSTOMER_HISTORY_PERMISSIONS } from "@/constants";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
+import { apiOrder } from "@/features/order/__fixtures__/order";
+import { installmentJson } from "@/features/payment/__fixtures__/screen";
 
 import { CustomerDetailWithCredits } from "./CustomerDetailWithCredits";
 
@@ -38,34 +42,33 @@ const base: RouteTable = {
 const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 
 describe("trang khách — tab chứng từ theo khách (B5)", () => {
-  it("Sale (có đủ quyền đọc) thấy Dự án, Yêu cầu báo giá, Yêu cầu xin giá, Hợp đồng theo luồng bán", async () => {
-    mockApi("SALES_STAFF", { get: base }, { extra: ["sales-contracts:READ"] });
+  it("Sale: bảy tab, việc đang chạy trước, hồ sơ sau cùng; mở ra là tab Đơn hàng", async () => {
+    mockApi(
+      "SALES_STAFF",
+      { get: base },
+      { extra: ["sales-contracts:READ", CUSTOMER_HISTORY_PERMISSIONS.read] },
+    );
     renderScreen(<CustomerDetailWithCredits id="c-1" />, "SALES_STAFF");
     await screen.findByRole("heading", { name: customer.fullName });
-    const names = tabNames();
-    const order = [
-      "Dự án",
-      "Yêu cầu báo giá",
-      "Yêu cầu xin giá",
-      "Báo giá",
-      "Hợp đồng",
+    expect(tabNames()).toEqual([
       "Đơn hàng",
-    ];
-    expect(order.map((name) => names.indexOf(name))).toEqual(
-      [...order.map((name) => names.indexOf(name))].sort((a, b) => a - b),
-    );
-    for (const name of order) expect(names).toContain(name);
+      "Hợp đồng",
+      "Báo giá",
+      "Xin giá",
+      "Tiền",
+      "Lịch sử bán",
+      "Hồ sơ",
+    ]);
+    expect(screen.getByRole("tab", { name: "Đơn hàng" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("Kế toán (không đọc yêu cầu báo giá / hợp đồng): chỉ thêm tab Yêu cầu xin giá", async () => {
-    mockApi("ACCOUNTANT", { get: base });
-    renderScreen(<CustomerDetailWithCredits id="c-1" />, "ACCOUNTANT");
-    await screen.findByRole("heading", { name: customer.fullName });
-    const names = tabNames();
-    expect(names).toContain("Yêu cầu xin giá");
-    expect(names).not.toContain("Dự án");
-    expect(names).not.toContain("Yêu cầu báo giá");
-    expect(names).not.toContain("Hợp đồng");
+  it("Kế toán (không đọc yêu cầu của khách / hợp đồng): tab Xin giá chỉ có yêu cầu xin giá", async () => {
+    mockApi("ACCOUNTANT", { get: { ...base, "/pricing-requests": () => bePage([]) } });
+    renderScreen(<CustomerDetailWithCredits id="c-1" />, "ACCOUNTANT", "?tab=requests");
+    expect(await screen.findByText("Khách chưa có yêu cầu xin giá")).toBeInTheDocument();
+    expect(tabNames()).not.toContain("Hợp đồng");
+    expect(screen.queryByText("Khách xin báo giá")).toBeNull();
+    expect(screen.queryByText("Dự án")).toBeNull();
   });
 
   it("Dự án: danh sách của khách, dòng mở các yêu cầu báo giá của dự án", async () => {
@@ -140,6 +143,7 @@ describe("trang khách — tab chứng từ theo khách (B5)", () => {
     });
     renderScreen(<CustomerDetailWithCredits id="c-1" />, "SALES_STAFF", "?tab=quote-requests");
     expect(await screen.findByText("Khách chưa có yêu cầu báo giá")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Đóng yêu cầu/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Xem tất cả" })).toHaveAttribute(
       "href",
       "/admin/design-project-quote-requests?customerId=c-1",
@@ -181,5 +185,61 @@ describe("trang khách — tab chứng từ theo khách (B5)", () => {
     });
     const table = screen.getByRole("table");
     expect(within(table).queryByRole("columnheader", { name: /Khách hàng/ })).toBeNull();
+  });
+
+  it("Đơn hàng: gửi customerId; cột của danh sách đơn, bỏ cột khách; có lối mở danh sách đã lọc", async () => {
+    const id = "bbbbbbbb-0000-4000-8000-000000000001";
+    const api = mockApi("SALES_STAFF", {
+      get: {
+        [`/customers/${id}`]: () => ({ ...customer, customerId: id }),
+        "/orders": () =>
+          bePage([
+            {
+              ...apiOrder,
+              orderId: "o-1",
+              orderNumber: "SO-20261126-000001",
+              customerId: id,
+              customerName: customer.fullName,
+            },
+          ]),
+      },
+    });
+    renderScreen(<CustomerDetailWithCredits id={id} />, "SALES_STAFF");
+    const link = await screen.findByRole("link", { name: "SO-20261126-000001" });
+    expect(link).toHaveAttribute("href", "/admin/orders/o-1");
+    const call = api.get.mock.calls.find(([url]) => url === "/orders");
+    const { params } = call?.[1] as { params: URLSearchParams };
+    expect(String(params)).toContain(`customerId=${id}`);
+    const table = link.closest("table") as HTMLElement;
+    expect(within(table).queryByRole("columnheader", { name: /Khách hàng/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Mở danh sách đơn của khách" })).toHaveAttribute(
+      "href",
+      `/admin/orders?customer=${id}`,
+    );
+  });
+
+  it("Tiền: đợt đã đến mốc mà chưa trả đủ, hạn gần nhất trước; có lối sang mọi đợt và hoá đơn của khách", async () => {
+    const api = mockApi(
+      "SALES_STAFF",
+      { get: { ...base, "/installments": () => bePage([installmentJson()]) } },
+      { extra: ["payment-installments:READ"] },
+    );
+    renderScreen(<CustomerDetailWithCredits id="c-1" />, "SALES_STAFF", "?tab=money");
+    const block = await screen.findByText("Đợt còn nợ");
+    expect(block).toBeInTheDocument();
+    await waitFor(() => {
+      const call = api.get.mock.calls.find(([url]) => url === "/installments");
+      const params = String((call?.[1] as { params: URLSearchParams }).params);
+      expect(params).toContain("customerId=c-1");
+      expect(params).toContain("owing=true");
+    });
+    expect(await screen.findByRole("link", { name: "Mọi đợt của khách" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("customerId=c-1"),
+    );
+    expect(screen.getByRole("link", { name: "Hoá đơn của khách" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("customerId=c-1"),
+    );
   });
 });

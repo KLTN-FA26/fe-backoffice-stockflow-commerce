@@ -1,10 +1,11 @@
 "use client";
 
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { ORDER_PROGRESS_LABELS as L } from "@/constants/labels-order-progress";
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
 
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 
 import type { ReactNode } from "react";
 import type { ColumnVisibility } from "@/hooks/use-column-visibility";
@@ -21,12 +22,15 @@ export function OrderProgressToolbar<C extends string>({
   labels,
   all,
   note,
+  tabs,
 }: {
   filters: OrderProgressFilters;
   columns: ColumnVisibility<C>;
   labels: Record<C, string>;
   all: readonly C[];
   note?: ReactNode;
+  /** Nhóm đợt giao (`PageTabs inline`) — chỉ lọc chính bảng này nên đứng trên thanh của nó. */
+  tabs: ReactNode;
 }) {
   return (
     <ListToolbar<never, never, C>
@@ -34,11 +38,13 @@ export function OrderProgressToolbar<C extends string>({
       controlsIn="summary"
       note={note}
       tools={
-        <ToolbarSwitch
-          label={RESPONSIBLE_TO_ME_LABELS.label}
-          checked={filters.responsibleToMe}
-          onCheckedChange={filters.setResponsibleToMe}
-        />
+        <>
+          {tabs}
+          <ResponsibleToMeSwitch
+            checked={filters.responsibleToMe}
+            onCheckedChange={filters.setResponsibleToMe}
+          />
+        </>
       }
       summaryItems={[
         {

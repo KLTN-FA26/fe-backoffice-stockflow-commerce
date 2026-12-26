@@ -33,8 +33,8 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: `${BRAND.name} — ${UI_LABELS.shell.breadcrumbRoot}`,
-    template: `%s — ${BRAND.name}`,
+    default: `${BRAND.name} · ${UI_LABELS.shell.breadcrumbRoot}`,
+    template: `%s · ${BRAND.name}`,
   },
   description: "Hệ thống quản lý kho vận StockFlowCommerce",
   applicationName: BRAND.name,

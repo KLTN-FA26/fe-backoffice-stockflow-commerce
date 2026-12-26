@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { BANK_TRANSACTION_LIMITS } from "@/constants/bank-transaction";
+import { BANK_TRANSACTION_LABELS, BANK_TRANSACTION_LIMITS } from "@/constants/bank-transaction";
 import { formatMoney } from "@/lib/format/money";
 import { CustomerPicker } from "@/components/backoffice/CustomerPicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
@@ -17,8 +17,11 @@ import { assignedTotal, payableInstallments } from "../selectors";
 
 import { InstallmentLines } from "./InstallmentLines";
 import { InstallmentSearch } from "./InstallmentSearch";
+import { TransferClue } from "./TransferClue";
 
 import type { BankTransaction } from "../types";
+
+const L = BANK_TRANSACTION_LABELS.assign;
 
 /**
  * Gán giao dịch chờ xử lý vào đợt của MỘT khách → BE lập phiếu thu (mã tham chiếu, ngày nhận lấy từ giao dịch). Điền sẵn
@@ -85,15 +88,16 @@ export function AssignDialog({
       onOpenChange={(open) => !open && !assign.isPending && onClose()}
     >
       <FormDialogBody
-        title="Gán vào đợt thanh toán"
-        description={`Giao dịch ${money(transaction.amount)}. Hệ thống lập phiếu thu theo mã tham chiếu và ngày của giao dịch.`}
-        submitLabel="Gán và lập phiếu thu"
+        title={L.title}
+        description={L.description}
+        submitLabel={L.submit}
         canSubmit={parsed.success}
         isPending={assign.isPending}
         error={error}
         onSubmit={submit}
         onCancel={onClose}
       >
+        <TransferClue transaction={transaction} />
         <CustomerPicker
           idPrefix="bank-assign"
           mode="filter"
@@ -133,8 +137,8 @@ export function AssignDialog({
           className={`text-[0.8125rem] tabular-nums ${over ? "text-danger" : "text-ink-secondary"}`}
           role={over ? "alert" : undefined}
         >
-          Đã gán {money(total)} / {money(transaction.amount)}
-          {over && " — vượt số tiền của giao dịch"}
+          {L.assigned(money(total), money(transaction.amount))}
+          {over && `, ${L.over}`}
         </p>
         <FormField id="bank-assign-note" label="Ghi chú" hint="Không bắt buộc, tối đa 500 ký tự.">
           <Textarea

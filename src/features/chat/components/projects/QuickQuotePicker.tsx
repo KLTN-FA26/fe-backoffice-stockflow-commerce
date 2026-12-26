@@ -118,6 +118,7 @@ function QuickQuoteFields({
             ADMIN_ROUTES.pricingRequests.create({
               customerId: draft.data.customerId,
               skus: draft.data.lines.map((line) => line.sku),
+              cartons: draft.data.lines.map((line) => line.cartons),
             }),
           );
       }}

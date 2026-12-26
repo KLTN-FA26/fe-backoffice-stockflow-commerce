@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Star, Trash2, Users } from "lucide-react";
+import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 
 import {
   CUSTOMER_CONTACT_LABELS as L,
@@ -15,11 +15,9 @@ import {
 import { useCustomerContacts } from "@/features/customer/queries";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailPanel } from "@/components/shared/DetailPanel";
 import { EmailText } from "@/components/shared/EmailText";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { QueryPanel } from "@/components/shared/QueryPanel";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
-import { Skeleton } from "@/components/shared/Skeleton";
 import { toast } from "@/components/shared/Toast";
 import { CELL } from "@/components/shared/column-helpers";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +29,6 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { CustomerContact } from "@/features/customer/types";
 import { formatPhone } from "@/lib/format";
 
-const IN_TABLE_EMPTY = "rounded-none border-0 bg-transparent py-8 whitespace-normal";
 const DASH = <span className="text-ink-tertiary">—</span>;
 
 type Editing = { mode: "add" } | { mode: "edit"; contact: CustomerContact } | null;
@@ -186,33 +183,24 @@ export function ContactsSection({
   });
 
   return (
-    <DetailPanel title={L.title} count={query.isSuccess ? rows.length : undefined} actions={add}>
-      {query.isPending && <Skeleton className="h-24" />}
-      {query.isError && (
-        <p role="alert" className="text-danger text-[0.8125rem]">
-          {L.loadError}{" "}
-          <button type="button" className="underline" onClick={() => void query.refetch()}>
-            {L.retry}
-          </button>
-        </p>
-      )}
-      {query.isSuccess && (
+    <>
+      <QueryPanel
+        title={L.title}
+        count={query.data?.length}
+        actions={add}
+        query={query}
+        failed={L.loadError}
+        empty={rows.length === 0 && L.empty}
+      >
         <DataTable
+          label={L.title}
           data={rows}
           columns={table}
           rowKey={(row) => row.contactId}
           dense
           pageSize={CUSTOMER_CONTACT_LIMIT}
-          emptyState={
-            <EmptyState
-              className={IN_TABLE_EMPTY}
-              icon={<Users className="size-8" />}
-              title={L.empty}
-              description={L.emptyHint}
-            />
-          }
         />
-      )}
+      </QueryPanel>
       <ContactDialog
         customerId={customerId}
         contact={editingContact}
@@ -241,6 +229,6 @@ export function ContactsSection({
           );
         }}
       />
-    </DetailPanel>
+    </>
   );
 }

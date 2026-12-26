@@ -5,13 +5,44 @@ import {
   CONTRACT_ESIGN_LIMITS as LIMITS,
 } from "@/constants/contract-esign";
 
-import { formatDateTime } from "@/lib/format/date";
+import { formatDate } from "@/lib/format/date";
 
+import { Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { FormField, FORM_INPUT_CLASS } from "@/components/shared/FormField";
 import { Notice } from "@/components/shared/Notice";
 import { Input } from "@/components/ui/input";
 
+import { certificateName } from "../../sales-contract-esign-rules";
+
 import type { CompanyCertificate } from "../../sales-contract-esign-schemas";
+
+const C = L.certificate;
+
+function validity({ notBefore, notAfter }: CompanyCertificate): string | null {
+  if (notBefore && notAfter) return C.between(formatDate(notBefore), formatDate(notAfter));
+  if (notAfter) return C.until(formatDate(notAfter));
+  return notBefore ? C.from(formatDate(notBefore)) : null;
+}
+
+/** The certificate the company signs with; whatever the BE leaves out is not drawn. */
+function CertificateFacts({ certificate }: { certificate: CompanyCertificate }) {
+  const facts = [
+    { label: C.subject, value: certificate.subject && certificateName(certificate.subject) },
+    { label: C.issuer, value: certificate.issuer && certificateName(certificate.issuer) },
+    { label: C.validity, value: validity(certificate) },
+    { label: C.serial, value: certificate.serial, code: true },
+  ].filter(({ value }) => value);
+  if (facts.length === 0) return null;
+  return (
+    <FactGrid columns={2}>
+      {facts.map(({ label, value, code }) => (
+        <Fact key={label} label={label} mono={code}>
+          {code ? <span className="break-all">{value}</span> : value}
+        </Fact>
+      ))}
+    </FactGrid>
+  );
+}
 
 export function ContractCompanySignerFields({
   name,
@@ -46,22 +77,7 @@ export function ContractCompanySignerFields({
           className={FORM_INPUT_CLASS}
         />
       </FormField>
-      {company?.subject && (
-        <p className="text-ink-secondary text-xs break-words">
-          {company.subject} · {company.issuer}
-        </p>
-      )}
-      {company?.serial && (
-        <p className="text-ink-secondary text-xs break-all">Số chứng thư: {company.serial}</p>
-      )}
-      {company?.notBefore && (
-        <p className="text-ink-secondary text-xs">
-          Có hiệu lực: {formatDateTime(company.notBefore)}
-        </p>
-      )}
-      {company?.notAfter && (
-        <p className="text-ink-secondary text-xs">Hết hạn: {formatDateTime(company.notAfter)}</p>
-      )}
+      {company && <CertificateFacts certificate={company} />}
       {(!company || company.testCertificate) && (
         <Notice tone="warning">
           {company?.testCertificate ? L.testWarning : L.certificateMissing}

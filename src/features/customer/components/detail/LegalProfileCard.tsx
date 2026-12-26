@@ -1,29 +1,26 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
+import { CUSTOMER_SECTIONS } from "@/constants";
 import { useLegalProfile } from "@/features/customer/queries";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { EmailText } from "@/components/shared/EmailText";
 import { Notice } from "@/components/shared/Notice";
-import { Skeleton } from "@/components/shared/Skeleton";
+import { PanelState } from "@/components/shared/PanelState";
+import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 import { Button } from "@/components/ui/button";
 
 import { LegalProfileDialog } from "./LegalProfileDialog";
 
 import type { Customer, LegalProfile } from "@/features/customer/types";
 
-const MONO = "font-[family-name:var(--font-mono)] tabular-nums";
-/** Neo của thẻ — trang đơn dẫn tới `?legalProfile=edit#legal-profile`. */
-const LEGAL_PROFILE_ANCHOR = "legal-profile";
-
 const same = (a: string | null | undefined, b: string | null | undefined) =>
   !!a && !!b && a.trim().toLocaleLowerCase("vi") === b.trim().toLocaleLowerCase("vi");
 
 /**
- * Dòng của hồ sơ pháp lý. Tên công ty / mã số thuế trùng tên và MST của khách (đã ở đầu trang và khung hồ sơ) thì không
+ * Dòng của hồ sơ pháp lý. Tên công ty / mã số thuế trùng tên và MST của khách (đã ở đầu trang) thì không
  * lặp lại (UI/UX bo-30); khác thì hiện, vì hợp đồng và hoá đơn in theo bản pháp lý.
  */
 function rowsOf(profile: LegalProfile, customer?: Pick<Customer, "fullName" | "taxCode">) {
@@ -37,7 +34,11 @@ function rowsOf(profile: LegalProfile, customer?: Pick<Customer, "fullName" | "t
       : [
           {
             label: "Mã số thuế",
-            value: profile.taxCode ? <span className={MONO}>{profile.taxCode}</span> : "Chưa có",
+            value: profile.taxCode ? (
+              <span className={FACT_CODE_CLASS}>{profile.taxCode}</span>
+            ) : (
+              "Chưa có"
+            ),
           },
         ]),
     { label: "Địa chỉ đăng ký kinh doanh", value: profile.registeredAddress },
@@ -55,7 +56,7 @@ function rowsOf(profile: LegalProfile, customer?: Pick<Customer, "fullName" | "t
       label: "Tài khoản ngân hàng",
       value: bank ? (
         <span>
-          <span className={MONO}>{bank.accountNumber}</span> · {bank.bankName} ·{" "}
+          <span className={FACT_CODE_CLASS}>{bank.accountNumber}</span> · {bank.bankName} ·{" "}
           {bank.accountHolder}
         </span>
       ) : (
@@ -86,11 +87,7 @@ export function LegalProfileCard({
   // BO-UX-30: đến từ hợp đồng của đơn → link quay lại. Chỉ nhận đường dẫn trong back-office (không mở chuyển hướng ra ngoài).
   const [returnParam] = useQueryState("returnTo", parseAsString);
   const returnTo = returnParam && /^\/admin\/[^/]/.test(returnParam) ? returnParam : null;
-  const anchor = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (window.location.hash === `#${LEGAL_PROFILE_ANCHOR}`) anchor.current?.scrollIntoView();
-  }, []);
+  if (!canRead) return null;
 
   const data = profile.data;
   const edit = canUpdate ? (
@@ -100,8 +97,9 @@ export function LegalProfileCard({
   ) : null;
 
   return (
-    <div id={LEGAL_PROFILE_ANCHOR} ref={anchor} className="scroll-mt-20">
+    <>
       <DetailPanel
+        id={CUSTOMER_SECTIONS.legalProfile}
         title="Thông tin pháp lý"
         description="In trên hợp đồng và hoá đơn."
         actions={data ? edit : undefined}
@@ -109,31 +107,25 @@ export function LegalProfileCard({
         {returnTo && (
           <Notice tone={data ? "positive" : "info"} className="mb-3">
             {data
-              ? "Đã có thông tin pháp lý — có thể lập hợp đồng. "
+              ? "Đã có thông tin pháp lý, có thể lập hợp đồng. "
               : "Bạn đến từ hợp đồng của đơn. "}
             <Link href={returnTo} className="text-accent-text font-medium hover:underline">
               Quay lại hợp đồng
             </Link>
           </Notice>
         )}
-        {!canRead && (
-          <p className="text-ink-tertiary text-[0.8125rem]">
-            Bạn chưa có quyền xem thông tin pháp lý.
-          </p>
+        {!profile.isSuccess && (
+          <PanelState
+            pending={profile.isPending}
+            failed={profile.isError && "Không tải được thông tin pháp lý."}
+            empty={null}
+            onRetry={() => void profile.refetch()}
+          />
         )}
-        {canRead && profile.isPending && <Skeleton className="h-24" />}
-        {canRead && profile.isError && (
-          <p role="alert" className="text-danger text-[0.8125rem]">
-            Không tải được thông tin pháp lý.{" "}
-            <button type="button" className="underline" onClick={() => void profile.refetch()}>
-              Thử lại
-            </button>
-          </p>
-        )}
-        {canRead && profile.isSuccess && !data && (
+        {profile.isSuccess && !data && (
           <div className="space-y-3">
             <p className="text-ink-secondary text-[0.8125rem]">
-              Chưa có thông tin pháp lý — cần trước khi lập hợp đồng.
+              Chưa có thông tin pháp lý. Cần có trước khi lập hợp đồng.
             </p>
             {edit}
           </div>
@@ -154,6 +146,6 @@ export function LegalProfileCard({
         open={canUpdate && profile.isSuccess && mode === "edit"}
         onOpenChange={(open) => void setMode(open ? "edit" : null)}
       />
-    </div>
+    </>
   );
 }

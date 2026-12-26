@@ -1,6 +1,6 @@
-import { OrderInstallmentsView } from "@/features/payment";
+import { OrderPaymentEntry } from "@/components/backoffice/OrderPaymentEntry";
 
 export default async function Page({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  return <OrderInstallmentsView orderId={orderId} />;
+  return <OrderPaymentEntry orderId={orderId} />;
 }

@@ -147,6 +147,9 @@ export function costSheetHeaderFilters(
         emptyLabel={F.typeEmpty}
       />
     ),
-    layer: <LayerFilter filters={filters} />,
+    // With "Khung" off, its filter stands at the prices that band gives
+    [filters.columns.visible.includes("layer") ? "layer" : "band"]: (
+      <LayerFilter filters={filters} />
+    ),
   };
 }

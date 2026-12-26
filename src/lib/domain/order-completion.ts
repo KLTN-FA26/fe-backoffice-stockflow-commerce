@@ -73,7 +73,7 @@ function holdCheck(held: boolean | null | undefined): CompletionCheck[] {
         held === null
           ? "Chưa đọc được tình trạng giữ hoàn tất"
           : held
-            ? "Đang giữ để xác minh lần giao — gỡ giữ ở thẻ “Giữ hoàn tất”"
+            ? "Đang giữ để xác minh lần giao, gỡ giữ ở thẻ “Giữ hoàn tất”"
             : undefined,
     },
   ];

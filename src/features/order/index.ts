@@ -82,6 +82,9 @@ export {
   shouldFlagOrderRow,
 } from "./selectors";
 
+/** Due rule of an installment in words: the settlement slot shows it beside the real installments. */
+export { dueRuleText } from "./sales-contract-rules";
+
 // Query hooks
 export {
   orderKeys,
@@ -91,6 +94,7 @@ export {
   useOrderProductionOrders,
   useOrders,
 } from "./queries";
+export { useContractSummary } from "./sales-contract-esign-queries";
 
 // Error mapping
 export {
@@ -144,5 +148,6 @@ export { CreditHoldList } from "./components/credit-hold/CreditHoldList";
 export { ContractsOfCustomer } from "./components/contract/ContractsOfCustomer";
 export { OrderDetail } from "./components/OrderDetail";
 export { OrderList } from "./components/OrderList";
+export { OrdersOfCustomer } from "./components/OrdersOfCustomer";
 export { OrderLoadError } from "./components/OrderLoadError";
 export { OrderDetailSkeleton, OrderListPageSkeleton } from "./components/OrderSkeletons";

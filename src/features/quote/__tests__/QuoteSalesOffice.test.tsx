@@ -88,9 +88,7 @@ describe("Quote detail — next step and send confirmation (S03-1)", () => {
     });
     const first = renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
     // GIAO-DIEN §2.2: the one strip says what blocks the send and leads to the editor.
-    expect(
-      await screen.findByText("Chưa nhập phí khuôn — sửa báo giá để nhập"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Chưa nhập phí khuôn, sửa báo giá để nhập")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sửa báo giá" })).toBeInTheDocument();
     first.unmount();
 

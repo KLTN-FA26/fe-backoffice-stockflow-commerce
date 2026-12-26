@@ -6,6 +6,18 @@ import { ChevronDown } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import { useNestedTabs } from "./nested-tabs";
+import {
+  PILL,
+  PILL_OFF,
+  PILL_ON,
+  PILL_STRIP,
+  TAB,
+  TAB_OFF,
+  TAB_ON,
+  TAB_STRIP,
+} from "./tab-classes";
+
 import type { LucideIcon } from "lucide-react";
 
 export interface PageTabItem<T extends string> {
@@ -27,6 +39,9 @@ export interface PageTabItem<T extends string> {
  *
  * `more`: tab ít dùng gom vào nút "Thêm" cuối thanh khi trang có quá nhiều tab cho 1440 px. Chọn một tab trong đó thì nút
  * mang tên tab ấy và gạch chân như tab đang chọn (thanh không dài thêm); phím mũi tên đi qua các tab trên thanh.
+ *
+ * Under the shell's strip of sibling pages (`useNestedTabs`) the same tabs are drawn as pills: one underlined row per page.
+ * `inline`: tabs that only narrow the table of a list stand in the list's own bar (`ListToolbar.tools`), always as pills.
  */
 export function PageTabs<T extends string>({
   tabs,
@@ -36,6 +51,7 @@ export function PageTabs<T extends string>({
   ariaLabel,
   className,
   more = [],
+  inline = false,
 }: {
   tabs: readonly PageTabItem<T>[];
   value: T;
@@ -44,20 +60,24 @@ export function PageTabs<T extends string>({
   ariaLabel: string;
   className?: string;
   more?: readonly T[];
+  inline?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const nested = useNestedTabs();
+  const pills = inline || nested;
+  const tabClass = (active: boolean) =>
+    pills ? cn(PILL, active ? PILL_ON : PILL_OFF) : cn(TAB, active ? TAB_ON : TAB_OFF);
   const hidden = tabs.filter((t) => more.includes(t.value));
   const shown = tabs.filter((t) => !hidden.includes(t));
   const activeHidden = hidden.find((t) => t.value === value);
   const index = shown.findIndex((t) => t.value === value);
+  // No tab is on (a combination of filters none stands for): the first one takes the strip's one stop for the Tab key
+  const noneOn = index < 0 && !activeHidden;
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn(
-        "border-border-default text-ink-secondary mb-4 flex w-full items-end gap-1 border-b",
-        className,
-      )}
+      className={cn(!inline && "mb-4", pills ? PILL_STRIP : TAB_STRIP, className)}
       onKeyDown={(e) => {
         if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
         if (!(e.target instanceof HTMLElement) || e.target.getAttribute("role") !== "tab") return;
@@ -70,7 +90,7 @@ export function PageTabs<T extends string>({
         document.getElementById(`${idPrefix}-tab-${next.value}`)?.focus();
       }}
     >
-      {shown.map((tab) => {
+      {shown.map((tab, position) => {
         const active = tab.value === value;
         return (
           <button
@@ -81,16 +101,9 @@ export function PageTabs<T extends string>({
             aria-selected={active}
             aria-controls={`${idPrefix}-panel-${tab.value}`}
             data-state={active ? "active" : "inactive"}
-            tabIndex={active ? 0 : -1}
+            tabIndex={active || (noneOn && position === 0) ? 0 : -1}
             onClick={() => onChange(tab.value)}
-            className={cn(
-              "focus-visible:ring-border-strong relative -mb-px inline-flex h-10 items-center justify-center gap-1.5 rounded-t-md px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none",
-              // Gạch dưới tab đang chọn đè lên vạch kẻ của cả thanh
-              "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full",
-              active
-                ? "text-ink-primary after:bg-ink-primary font-medium"
-                : "hover:text-ink-primary after:bg-transparent",
-            )}
+            className={tabClass(active)}
           >
             {tab.label}
             {tab.count !== undefined && (
@@ -116,13 +129,7 @@ export function PageTabs<T extends string>({
               role={activeHidden ? "tab" : undefined}
               aria-selected={activeHidden ? true : undefined}
               aria-controls={activeHidden ? `${idPrefix}-panel-${activeHidden.value}` : undefined}
-              className={cn(
-                "focus-visible:ring-border-strong relative -mb-px inline-flex h-10 items-center gap-1 rounded-t-md px-3 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none",
-                "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full",
-                activeHidden
-                  ? "text-ink-primary after:bg-ink-primary font-medium"
-                  : "hover:text-ink-primary after:bg-transparent",
-              )}
+              className={cn(tabClass(!!activeHidden), "gap-1")}
             >
               {activeHidden?.label ?? MORE_LABEL}
               <ChevronDown className="size-3.5" aria-hidden />

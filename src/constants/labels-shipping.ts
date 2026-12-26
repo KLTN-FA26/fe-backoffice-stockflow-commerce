@@ -274,6 +274,7 @@ export const SHIPPING_UI_LABELS = {
   },
   orderShipments: {
     open: "Mở lô giao",
+    pieces: (count: number) => `${count.toLocaleString("vi-VN")} cái`,
   },
 } as const;
 

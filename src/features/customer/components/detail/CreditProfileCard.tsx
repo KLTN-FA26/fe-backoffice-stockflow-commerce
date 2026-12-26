@@ -1,31 +1,31 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 
+import { CUSTOMER_SECTIONS } from "@/constants";
 import { CREDIT_REQUEST_PERMISSIONS, CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
+import { CUSTOMER_DETAIL_LABELS } from "@/constants/labels-customer-detail";
 import { useCan } from "@/lib/auth/components/Can";
 import { formatMoney } from "@/lib/format/money";
 import { useCreditProfile } from "@/features/customer/queries";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { Notice } from "@/components/shared/Notice";
-import { Skeleton } from "@/components/shared/Skeleton";
+import { PanelState } from "@/components/shared/PanelState";
+import { PanelLink } from "@/components/shared/QueryPanel";
 import { Button } from "@/components/ui/button";
 
-import { CreditPositionFacts } from "./CreditPositionFacts";
 import { CreditProfileDialog } from "./CreditProfileDialog";
 
 import type { CreditProfile } from "@/features/customer/types";
 
-/** Neo của thẻ — đơn bị giữ vì công nợ dẫn tới `?creditProfile=edit#credit-profile`. */
-const CREDIT_PROFILE_ANCHOR = "credit-profile";
+const L = CUSTOMER_DETAIL_LABELS.credit;
 const MUTED = "text-ink-tertiary font-normal";
 
 /** Hạn mức và kỳ hạn đã cấp (chưa cấp → nói rõ, không để ô trống). */
 function ProfileFacts({ data }: { data: CreditProfile }) {
   return (
-    <>
+    <FactGrid columns={3}>
       <Fact label="Hạn mức công nợ">
         {data.creditLimit != null ? (
           <span className="tabular-nums">{formatMoney(data.creditLimit, data.currency)}</span>
@@ -42,14 +42,15 @@ function ProfileFacts({ data }: { data: CreditProfile }) {
       </Fact>
       {/* #286: ai duyệt hạn mức — BE kèm tên; vắng thì không hiện */}
       {data.approvedByName && <Fact label="Người duyệt">{data.approvedByName}</Fact>}
-    </>
+    </FactGrid>
   );
 }
 
 /**
  * Hạn mức & kỳ hạn công nợ (docs 18 §2). Cấp / sửa chỉ cho người duyệt công nợ (`customer-credit-profiles:APPROVE`,
  * BR-02; quyết định B1: Sales không cấp CREDIT; AUTH-6: Kế toán). Hộp thoại mở theo URL `?creditProfile=edit`
- * (state-persistence): nút ở đây và lối tắt từ đơn bị giữ vì công nợ cùng một đường.
+ * (state-persistence): nút ở đây và lối tắt từ đơn bị giữ vì công nợ cùng một đường. Dư nợ, quá hạn và phần còn dùng
+ * được đã ở đầu trang (`CustomerSummary`), không lặp lại ở đây.
  */
 export function CreditProfileCard({
   customerId,
@@ -67,16 +68,12 @@ export function CreditProfileCard({
   // Chỉ nhận đường dẫn trong back-office (không mở chuyển hướng ra ngoài).
   const [returnParam] = useQueryState("creditReturnTo", parseAsString);
   const returnTo = returnParam && /^\/admin\/[^/]/.test(returnParam) ? returnParam : null;
-  const anchor = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (window.location.hash === `#${CREDIT_PROFILE_ANCHOR}`) anchor.current?.scrollIntoView();
-  }, []);
 
   // A2 (BE PR #490): Sale không sửa hạn mức trực tiếp mà gửi đề nghị thay khách cho Kế toán duyệt. Form tạo nằm ở
   // trang đề nghị (`?create=<customerId>`) — không import feature khác. UI-only, Backend re-check (CREATE). Sales Manager
   // không còn `customer-credit-requests:CREATE` (V20270130000100, KE-HOACH §3.5) nên không thấy lối này.
   const canRequest = useCan(CREDIT_REQUEST_PERMISSIONS.create);
+  const canOpenRequests = useCan(CREDIT_REQUEST_PERMISSIONS.viewPage);
   const data = profile.data;
   const request = canRequest ? (
     <Button asChild variant="outline" size="sm">
@@ -89,21 +86,26 @@ export function CreditProfileCard({
         {data.configured ? "Sửa hạn mức" : "Cấp hạn mức công nợ"}
       </Button>
     ) : null;
-  const edit =
-    request || editButton ? (
-      <>
-        {request}
-        {editButton}
-      </>
-    ) : undefined;
 
   return (
-    <div id={CREDIT_PROFILE_ANCHOR} ref={anchor} className="scroll-mt-20">
+    <>
       {/* DetailPanel (backoffice-erp-ui B13): nút ở thanh tiêu đề, xuống dòng khi hẹp — không tràn sang cột bên. */}
       <DetailPanel
+        id={CUSTOMER_SECTIONS.creditProfile}
         title="Hạn mức & kỳ hạn công nợ"
-        description="Dư nợ và quá hạn tính tại lúc mở trang."
-        actions={edit && <div className="flex flex-wrap justify-end gap-2">{edit}</div>}
+        actions={
+          (canOpenRequests || request || editButton) && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {canOpenRequests && (
+                <PanelLink href={CREDIT_REQUEST_ROUTES.byCustomer(customerId)}>
+                  {L.requests}
+                </PanelLink>
+              )}
+              {request}
+              {editButton}
+            </div>
+          )
+        }
       >
         {returnTo && (
           <Notice tone="info" className="mb-3">
@@ -113,32 +115,22 @@ export function CreditProfileCard({
             </Link>
           </Notice>
         )}
-        {!canRead && (
-          <p className="text-ink-tertiary text-[0.8125rem]">
-            Bạn chưa có quyền xem hạn mức công nợ.
-          </p>
-        )}
-        {canRead && profile.isPending && <Skeleton className="h-16" />}
-        {canRead && profile.isError && (
-          <p role="alert" className="text-danger text-[0.8125rem]">
-            Không tải được hạn mức công nợ.{" "}
-            <button type="button" className="underline" onClick={() => void profile.refetch()}>
-              Thử lại
-            </button>
-          </p>
-        )}
-        {data && (
+        {!canRead ? (
+          <p className="text-ink-tertiary text-[0.8125rem]">{L.noRead}</p>
+        ) : data ? (
           <div className="space-y-4">
-            <FactGrid columns={3}>
-              <ProfileFacts data={data} />
-              <CreditPositionFacts customerId={customerId} />
-            </FactGrid>
+            {data.configured && <ProfileFacts data={data} />}
             {(data.note || !data.configured) && (
-              <p className="text-ink-secondary text-[0.8125rem]">
-                {data.note ?? "Chưa cấu hình hạn mức công nợ"}
-              </p>
+              <p className="text-ink-secondary text-[0.8125rem]">{data.note ?? L.notConfigured}</p>
             )}
           </div>
+        ) : (
+          <PanelState
+            pending={profile.isPending}
+            failed={profile.isError && L.loadError}
+            empty={null}
+            onRetry={() => void profile.refetch()}
+          />
         )}
       </DetailPanel>
       <CreditProfileDialog
@@ -147,6 +139,6 @@ export function CreditProfileCard({
         open={canApprove && mode === "edit"}
         onOpenChange={(open) => void setMode(open ? "edit" : null)}
       />
-    </div>
+    </>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { FolderKanban } from "lucide-react";
 
 import { ADMIN_ROUTES } from "@/constants";
 import { CUSTOMER_RELATED_LABELS as L } from "@/constants/labels-customer-related";
@@ -22,7 +21,7 @@ const HIDDEN = new Set(["customer", "actions"]);
 
 /**
  * Yêu cầu báo giá theo dự án của một khách (HOP-DONG-API-B §B5, `GET /design-project-quote-requests?customerId=`) cho tab
- * trên trang khách: cột của hộp yêu cầu, mọi trạng thái, mới nhất trước; dòng mở trang chi tiết yêu cầu.
+ * "Xin giá" trên trang khách: cột của hộp yêu cầu, mọi trạng thái, mới nhất trước; dòng mở trang chi tiết yêu cầu.
  */
 export function QuoteRequestsOfCustomer({ customerId }: { customerId: string }) {
   // Mốc "Đã chờ …" chốt lúc mở tab, như hộp yêu cầu
@@ -38,11 +37,11 @@ export function QuoteRequestsOfCustomer({ customerId }: { customerId: string }) 
   );
   return (
     <RelatedDocumentsTable
+      title={COPY.title}
       query={query}
       columns={columns}
       rowKey={(row) => row.id}
       copy={COPY}
-      icon={<FolderKanban className="size-8" />}
       listHref={`${ADMIN_ROUTES.designProjectQuoteRequests.list}?customerId=${encodeURIComponent(customerId)}`}
       onPageChange={paging.onPageChange}
       onPageSizeChange={paging.onPageSizeChange}

@@ -123,6 +123,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.orders.list,
       ADMIN_ROUTES.orders.cancellationRequests,
       ADMIN_ROUTES.orders.deliveryFailures,
+      // Thẻ giao thiếu chờ Sale (docs 17 §4.16) — chỉ người lập báo giá thấy
+      ADMIN_ROUTES.orders.shortfallCards,
       RETURN_ROUTES.list,
     ]);
   });

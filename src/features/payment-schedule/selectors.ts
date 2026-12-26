@@ -1,12 +1,13 @@
 import type { PaymentScheduleQueueRow } from "./types";
 
+export type ScheduleApproval = "awaiting" | "approved" | "notNeeded";
+
 /**
- * Phần trả sau giao của lịch (tổng tỷ lệ các đợt `AFTER_DELIVERY`, theo phần trăm) — điều Kế toán cân nhắc khi duyệt
- * (18 BR-03: đợt sau giao là công nợ). Cộng theo phần trăm nghìn để không lệch số lẻ.
+ * Where a schedule stands with accounting. Only installments after delivery are credit (18 BR-03), so a schedule without
+ * them never needed an approval: that is said apart from "approved" (BE `PaymentScheduleResponse.paysAfterDelivery`,
+ * `awaitingApproval`).
  */
-export function afterDeliveryShare(schedule: PaymentScheduleQueueRow["schedule"]): number {
-  const total = schedule.installments
-    .filter((line) => line.milestone === "AFTER_DELIVERY")
-    .reduce((sum, line) => sum + Math.round(line.percent * 100), 0);
-  return total / 100;
+export function scheduleApproval(schedule: PaymentScheduleQueueRow["schedule"]): ScheduleApproval {
+  if (schedule.awaitingApproval) return "awaiting";
+  return schedule.paysAfterDelivery ? "approved" : "notNeeded";
 }

@@ -1,79 +1,87 @@
-import Link from "next/link";
-
-import { ADMIN_ROUTES, SHORTFALL_LABELS, SHORTFALL_STATUS_TONE } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS, SHORTFALL_LABELS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
 
-import { StatusDot } from "@/components/shared/StatusDot";
-import { CELL } from "@/components/shared/column-helpers";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import { CELL, EmptyCell, StackText } from "@/components/shared/column-helpers";
 
 import { chosenLabel } from "../../shortfall-card-lifecycle";
 
+import type { SHORTFALL_WORK_STATUSES } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { ShortfallCard } from "../../shortfall-card-schemas";
 
-const C = SHORTFALL_LABELS.list.columns;
-const MONO = "font-[family-name:var(--font-mono)] text-[0.8125rem]";
+export type ShortfallWork = (typeof SHORTFALL_WORK_STATUSES)[number];
 
-/** Cột danh sách thẻ giao thiếu (việc của Sale) — thực hiện ở khối thẻ của chi tiết đơn, danh sách chỉ dẫn sang đơn. */
-export function buildShortfallColumns(canOpenOrder: boolean): ColumnDef<ShortfallCard>[] {
+const L = SHORTFALL_LABELS;
+const C = L.list.columns;
+
+/** The date by which Sales choose matters while they still have to; once chosen, what counts is the way chosen. */
+const LAST_COLUMN: Record<ShortfallWork, ColumnDef<ShortfallCard>> = {
+  SENT: {
+    key: "due",
+    header: C.due,
+    cell: (row) =>
+      row.chooseDueOn ? (
+        <span className={CELL.date}>{formatDate(row.chooseDueOn)}</span>
+      ) : (
+        <EmptyCell />
+      ),
+  },
+  ANSWERED: {
+    key: "choice",
+    header: C.choice,
+    cell: (row) => <span className={CELL.text}>{chosenLabel(row) ?? <EmptyCell />}</span>,
+  },
+};
+
+/**
+ * Cột danh sách thẻ giao thiếu (việc của Sale): thẻ mở khối thẻ của đơn (chọn / thực hiện ở đó), mã đơn mở đơn. Không có
+ * cột trạng thái: mỗi tab chỉ có một trạng thái.
+ */
+export function buildShortfallColumns(work: ShortfallWork): ColumnDef<ShortfallCard>[] {
   return [
     {
       key: "card",
       header: C.card,
       cell: (row) => (
-        <span className="text-ink-primary text-[0.8125rem] font-medium">
-          {SHORTFALL_LABELS.title(row.missingCartons)}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: C.status,
-      cell: (row) => (
-        <StatusDot
-          domain="order"
-          status={SHORTFALL_STATUS_TONE[row.status]}
-          label={SHORTFALL_LABELS.statuses[row.status]}
-        />
+        <PermittedLink
+          permission={ORDER_PERMISSIONS.viewPage}
+          href={ADMIN_ROUTES.orders.shortfallCardsOf(row.orderId)}
+          className="text-accent-text font-medium hover:underline"
+          plainClassName={CELL.name}
+        >
+          {L.title(row.missingCartons)}
+        </PermittedLink>
       ),
     },
     {
       key: "order",
       header: C.order,
-      cell: (row) =>
-        canOpenOrder ? (
-          <Link
-            href={ADMIN_ROUTES.orders.deliveryFailureCases(row.orderId)}
-            className={`text-accent-text font-medium hover:underline ${MONO}`}
-          >
-            {row.orderNumber}
-          </Link>
-        ) : (
-          <span className={`text-ink-primary ${MONO}`}>{row.orderNumber}</span>
-        ),
+      cell: (row) => (
+        <PermittedLink
+          permission={ORDER_PERMISSIONS.viewPage}
+          href={ADMIN_ROUTES.orders.detail(row.orderId)}
+          className={`${CELL.code} hover:underline`}
+          plainClassName={CELL.sku}
+        >
+          {row.orderNumber}
+        </PermittedLink>
+      ),
     },
     {
       key: "shipment",
       header: C.shipment,
-      cell: (row) => <span className={`text-ink-primary ${MONO}`}>{row.shipmentCode ?? "—"}</span>,
+      cell: (row) =>
+        row.shipmentCode ? (
+          <StackText
+            main={row.shipmentCode}
+            sub={row.deliveredOn && L.meta.deliveredOn(formatDate(row.deliveredOn))}
+            mono
+          />
+        ) : (
+          <EmptyCell />
+        ),
     },
-    {
-      key: "missing",
-      header: C.missing,
-      align: "right",
-      cell: (row) => <span className={CELL.number}>{row.missingCartons}</span>,
-    },
-    {
-      key: "choice",
-      header: C.choice,
-      cell: (row) => <span className="text-[0.8125rem]">{chosenLabel(row) ?? "—"}</span>,
-    },
-    {
-      key: "due",
-      header: C.due,
-      cell: (row) => (
-        <span className={CELL.date}>{row.chooseDueOn ? formatDate(row.chooseDueOn) : "—"}</span>
-      ),
-    },
+    LAST_COLUMN[work],
   ];
 }

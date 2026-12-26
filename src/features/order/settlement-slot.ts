@@ -9,6 +9,13 @@
 import type { ReactNode } from "react";
 import type { SettlementReadiness } from "./types";
 
+/** Một dòng lịch thanh toán của hợp đồng: phần trăm là điều chính đợt thanh toán không mang theo. */
+export interface ContractPlanLine {
+  seq: number;
+  amount: number;
+  percent: number | null;
+}
+
 export interface OrderSettlementSlotProps {
   orderId: string;
   orderNumber: string;
@@ -28,6 +35,8 @@ export interface OrderSettlementSlotProps {
   settlementReadiness: SettlementReadiness | null;
   /** Hạn đổi trả của hợp đồng (ngày) cho ước tính dự phòng; null = chưa đọc được / hợp đồng không ghi → mặc định. */
   returnWindowDays: number | null;
+  /** Lịch thanh toán của hợp đồng đang hiệu lực, ghép vào các đợt thật; rỗng khi không đọc được. */
+  contractPlan: readonly ContractPlanLine[];
 }
 
 export type OrderSettlementSlot = (props: OrderSettlementSlotProps) => ReactNode;

@@ -21,17 +21,19 @@ export function ContractCreditPosition({
   customerId,
   deferred,
   currency,
+  warned = false,
 }: {
   customerId: string | null;
   /** Tổng các đợt trả sau giao của lịch đang sửa (`planDeferredAmount`). */
   deferred: number;
   /** Tiền tệ của hợp đồng. */
   currency: string;
+  /** The contract's notice already says that sending waits for accounting: here only by how much. */
+  warned?: boolean;
 }) {
   const state = useCustomerCreditPosition(customerId);
   if (!state.available) return null;
-  const frame =
-    "border-border-default bg-bg-subtle rounded-[var(--r-sm)] border px-3 py-2 text-[0.8125rem]";
+  const frame = "border-t border-(--table-line) pt-3 text-[0.8125rem]";
   if (state.isError)
     return (
       <div role="alert" className={`${frame} flex items-center justify-between gap-2`}>
@@ -59,22 +61,22 @@ export function ContractCreditPosition({
   return (
     <section aria-label={L.title} className={`${frame} space-y-1.5`}>
       <h3 className="text-ink-secondary text-xs font-medium">{L.title}</h3>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-        <div className="grid min-w-0 justify-items-end text-right">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+        <div className="min-w-0">
           <dt className="text-ink-tertiary text-xs">{L.limit}</dt>
           <dd className="m-0 tabular-nums">
             {p.creditLimit === null ? L.noCredit : money(p.creditLimit)}
           </dd>
         </div>
-        <div className="grid min-w-0 justify-items-end text-right">
+        <div className="min-w-0">
           <dt className="text-ink-tertiary text-xs">{L.exposure}</dt>
           <dd className="m-0 tabular-nums">{money(p.exposure)}</dd>
         </div>
-        <div className="grid min-w-0 justify-items-end text-right">
+        <div className="min-w-0">
           <dt className="text-ink-tertiary text-xs">{L.deferred}</dt>
           <dd className="m-0 tabular-nums">{formatMoney(deferred, currency)}</dd>
         </div>
-        <div className="grid min-w-0 justify-items-end text-right">
+        <div className="min-w-0">
           <dt className="text-ink-tertiary text-xs">{L.remaining}</dt>
           <dd className={`m-0 tabular-nums ${over ? "text-danger font-medium" : ""}`}>
             {remaining === null ? "—" : money(remaining)}
@@ -83,12 +85,12 @@ export function ContractCreditPosition({
       </dl>
       {over && remaining !== null && (
         <p className="text-danger text-xs" aria-live="polite">
-          {L.over(money(-remaining))}
+          {(warned ? L.overShort : L.over)(money(-remaining))}
         </p>
       )}
       {overdue && (
         <p className="text-danger text-xs" aria-live="polite">
-          {L.overdue(money(p.overdueAmount))}
+          {(warned ? L.overdueShort : L.overdue)(money(p.overdueAmount))}
         </p>
       )}
     </section>

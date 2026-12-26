@@ -13,6 +13,7 @@ import { SHARED_QUERY_ROOTS } from "@/constants";
 import { api } from "@/lib/api/client";
 import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { resetOrderMockStore } from "@/lib/api/mock-routes-orders";
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
 
 import {
   useAdminCancelOrder,
@@ -39,6 +40,8 @@ const PARTIAL = "ORD-2026-0009"; // Partially Fulfilled, một lô đã bàn gia
 const STOCK_KEY = ["inventory-stock-items", "list", "WH-HN-01", {}] as const;
 const RESERVATION_KEY = ["inventory-stock-reservations", "list", "WH-HN-01", {}] as const;
 const MOVEMENT_KEY = ["inventory-stock-movements", "list", "WH-HN-01", {}] as const;
+// Bảng đợt thanh toán ở trang đơn: feature thanh toán giữ, dưới root riêng
+const INSTALLMENTS_KEY = [...QUERY_ROOTS.paymentInstallments, "order", CONFIRMED_STANDARD] as const;
 
 beforeAll(() => {
   vi.spyOn(Math, "random").mockReturnValue(0.05);
@@ -54,7 +57,7 @@ afterAll(() => {
 
 function seededClient() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
-  for (const key of [STOCK_KEY, RESERVATION_KEY, MOVEMENT_KEY, orderKeys.all]) {
+  for (const key of [STOCK_KEY, RESERVATION_KEY, MOVEMENT_KEY, INSTALLMENTS_KEY, orderKeys.all]) {
     queryClient.setQueryData(key, { cached: true });
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -89,6 +92,7 @@ describe("Order mutation → cache tồn / giữ chỗ của Inventory", () => {
       reasonCode: "CUSTOMER_REQUEST" as const,
     });
     expect(invalidated(orderKeys.all)).toBe(true);
+    expect(invalidated(INSTALLMENTS_KEY)).toBe(true);
     expect(invalidated(STOCK_KEY)).toBe(true);
     expect(invalidated(RESERVATION_KEY)).toBe(true);
     expect(invalidated(MOVEMENT_KEY)).toBe(false);
@@ -168,6 +172,7 @@ describe("Order mutation — giữ / gỡ giữ / giao thất bại / đóng ph�
     expect(data?.status).toBe("Shipped");
     expect(data?.lines[0]?.cancelledQuantity).toBeGreaterThan(0);
     expect(invalidated(orderKeys.all)).toBe(true);
+    expect(invalidated(INSTALLMENTS_KEY)).toBe(true);
     expect(invalidated(STOCK_KEY)).toBe(true);
     expect(invalidated(RESERVATION_KEY)).toBe(true);
     expect(invalidated(MOVEMENT_KEY)).toBe(false);

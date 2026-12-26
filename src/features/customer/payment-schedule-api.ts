@@ -4,8 +4,9 @@
  */
 
 import { api } from "@/lib/api/client";
+import { bePageSchema } from "@/lib/api/page-schema";
 
-import { paymentScheduleDtoSchema } from "./payment-schedule-schemas";
+import { awaitingScheduleSchema, paymentScheduleDtoSchema } from "./payment-schedule-schemas";
 
 import type { PaymentSchedule, PaymentScheduleValues } from "./types";
 
@@ -18,6 +19,17 @@ export async function getPaymentSchedule(
 ): Promise<PaymentSchedule> {
   const { data } = await api.get<unknown>(path(customerId), { signal });
   return paymentScheduleDtoSchema.parse(data);
+}
+
+const awaitingPageSchema = bePageSchema(awaitingScheduleSchema);
+
+/** The schedule the queue shows first among those waiting for accounting, and how many wait. */
+export async function getNextAwaitingSchedule(signal?: AbortSignal) {
+  const { data } = await api.get<unknown>("/customers/payment-schedules", {
+    params: new URLSearchParams({ awaitingApproval: "true", page: "0", size: "1" }),
+    signal,
+  });
+  return awaitingPageSchema.parse(data);
 }
 
 export interface SavePaymentScheduleInput {

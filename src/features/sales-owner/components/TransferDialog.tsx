@@ -98,7 +98,7 @@ export function TransferDialog({
           // Khoá đã dùng cho nội dung khác: lần bấm sau là một yêu cầu mới
           if (e instanceof ApiError && e.code === SALES_OWNER_ERROR_CODES.transferRequestReused)
             setRequestId(crypto.randomUUID());
-          setError(transferErrorMessage(e));
+          setError(transferErrorMessage(e, values));
         },
       },
     );

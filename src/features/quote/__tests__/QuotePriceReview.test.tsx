@@ -212,7 +212,8 @@ describe("nháp chờ duyệt giá — action gating", () => {
     const api = renderDetail("SALES_STAFF", PENDING, {
       [`${detailUrl}/price-review-withdrawal`]: () => ({ ...DRAFT, version: 3 }),
     });
-    expect(await screen.findByText("Chờ duyệt giá")).toBeVisible();
+    // Ở trạng thái đầu trang và ở bước đang đứng của vòng đời
+    expect(await screen.findAllByText("Chờ duyệt giá")).toHaveLength(2);
     // Người gửi, lúc nào và hạn đọc ở khung "Giá gửi duyệt"
     expect(screen.getByText("Người gửi")).toBeVisible();
     expect(screen.getAllByText(/Trần Văn Sales/).length).toBeGreaterThan(0);

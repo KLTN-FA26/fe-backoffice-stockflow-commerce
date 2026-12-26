@@ -34,9 +34,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     order: "Đơn hàng",
     customer: "Khách hàng",
     orderTotal: "Tổng đơn",
-    paid: "Đã thu",
     orderStatus: "Trạng thái đơn",
-    printing: "In hàng loạt",
     reason: "Lý do khách nêu",
     requestedAt: "Gửi lúc",
     status: "Trạng thái",
@@ -45,8 +43,9 @@ export const CANCELLATION_REQUEST_LABELS = {
   /** Hàng đợi yêu cầu huỷ (BO-UX-34/36). */
   queue: {
     unknownOrder: "Đơn hàng",
-    printingStarted: "Đã in",
-    printingNotStarted: "Chưa in",
+    printingStarted: "Đã in hàng loạt",
+    printingNotStarted: "Chưa in hàng loạt",
+    paid: (amount: string) => `Đã thu ${amount}`,
     noteMore: "Xem thêm",
     noteLess: "Thu gọn",
     /** Ghi chú dài hơn chừng này ký tự mới có nút "Xem thêm" (2 dòng ~ 120 ký tự ở cột 20rem). */
@@ -77,14 +76,16 @@ export const CANCELLATION_REQUEST_LABELS = {
     loading: "Đang tải yêu cầu huỷ…",
     failed: "Không tải được yêu cầu huỷ của đơn.",
     none: "Khách chưa gửi yêu cầu huỷ cho đơn này.",
-    requestedAt: (when: string) => `Gửi lúc ${when}`,
-    decidedAt: (when: string) => `Quyết định lúc ${when}`,
+    requestedAt: "Gửi lúc",
+    decidedAt: "Quyết định lúc",
+    reason: "Lý do",
     customerNote: "Ghi chú của khách",
     decisionNote: "Ghi chú quyết định",
     /** Tên người gửi / người quyết BE kèm (`requestedByName` / `decidedByName`, issue #286). */
     requestedBy: "Người gửi",
     decidedBy: "Người quyết",
-    retained: (percent: string) => `Giữ ${percent}% số tiền đã thu`,
+    retained: "Phí giữ lại",
+    retainedPercent: (percent: string) => `${percent}% số tiền đã thu`,
     history: "Các yêu cầu trước",
   },
   approve: {
@@ -94,13 +95,13 @@ export const CANCELLATION_REQUEST_LABELS = {
       `Đơn ${orderNumber} bị huỷ ngay, kho nhả hàng đang giữ, đơn sản xuất chưa in hàng loạt bị huỷ theo. Không hoàn tác được.`,
     submit: "Duyệt và huỷ đơn",
     noteLabel: "Ghi chú quyết định (khách đọc được)",
-    success: "Đã duyệt yêu cầu huỷ — đơn đã huỷ",
+    success: "Đã duyệt yêu cầu huỷ, đơn đã huỷ",
     failedTitle: "Không duyệt được yêu cầu huỷ",
   },
   /** Phí giữ lại (docs 17 §4.8 bước 30): chỉ khi Đơn sản xuất đã in hàng loạt (`In Production` trở đi). */
   fee: {
     legend: "Phí giữ lại từ tiền khách đã thu",
-    none: "Không giữ phí — hoàn toàn bộ",
+    none: "Không giữ phí, hoàn toàn bộ",
     percent: "Giữ theo % số tiền đã thu",
     agreed: "Giữ theo số tiền thoả thuận với khách",
     hint: "Chỉ giữ được phí khi đơn đã in hàng loạt. Tiền đã thu trừ phí trước: thừa thì hoàn khách, thiếu thì thành phí huỷ.",
@@ -115,7 +116,7 @@ export const CANCELLATION_REQUEST_LABELS = {
     production: "Sản xuất",
     printed: "Đã in hàng loạt",
     notPrinted: "Chưa in hàng loạt",
-    notPrintedHint: "Chưa in hàng loạt nên không giữ phí được — hoàn toàn bộ số đã thu.",
+    notPrintedHint: "Chưa in hàng loạt nên không giữ phí được, hoàn toàn bộ số đã thu.",
   },
   reject: {
     button: "Từ chối",
@@ -132,7 +133,7 @@ export const CANCELLATION_REQUEST_LABELS = {
   settlement: {
     title: "Kết quả tất toán tiền",
     loading: "Đang tải kết quả tất toán…",
-    failed: "Không tải được kết quả tất toán — xem lại ở màn Hoàn tiền của Kế toán.",
+    failed: "Không tải được kết quả tất toán. Xem lại ở trang Hoàn tiền của Kế toán.",
     none: "Chưa có kết quả tất toán (đơn chưa thu tiền hoặc chưa huỷ).",
     collected: "Đã thu",
     fee: "Phí giữ lại",
@@ -142,8 +143,8 @@ export const CANCELLATION_REQUEST_LABELS = {
     feeOwed: "Khoản phí huỷ còn phải thu",
     feeReason: "Lý do giữ phí",
     feeDetail: "Chi tiết thoả thuận",
-    accountantNote:
-      "Kế toán chuyển hoàn ngoài hệ thống rồi ghi nhận đã hoàn; khoản phí còn thiếu thành khoản phí huỷ.",
+    refundNote: "Kế toán chuyển hoàn ngoài hệ thống rồi ghi nhận đã hoàn.",
+    feeOwedNote: "Phần phí còn thiếu thành khoản phí huỷ khách phải trả.",
   },
 } as const;
 
@@ -153,7 +154,7 @@ export const CANCELLATION_REQUEST_LABELS = {
 export const CANCELLATION_REQUEST_ERROR_MESSAGES = {
   /** 409 ORDER_NOT_CANCELLABLE (docs 17 §4.8 bước 31, BR-12): đã có thùng dán nhãn giao hàng / đã bàn giao / đã huỷ. */
   notCancellable:
-    "Đơn đã có thùng được kiểm và dán nhãn giao hàng (hoặc đã bàn giao, đã huỷ) nên không huỷ được nữa. Yêu cầu sẽ tự hết hiệu lực — hướng khách sang trả hàng. Dữ liệu đã được tải lại.",
+    "Đơn đã có thùng được kiểm và dán nhãn giao hàng (hoặc đã bàn giao, đã huỷ) nên không huỷ được nữa. Yêu cầu sẽ tự hết hiệu lực, hướng khách sang trả hàng. Dữ liệu đã được tải lại.",
   notCancellableRule: "17 §4.8 bước 31",
   /** 409 ORDER_CANCELLATION_REQUEST_NOT_PENDING: đã được quyết định hoặc đã hết hiệu lực. */
   notPending:
@@ -170,6 +171,6 @@ export const CANCELLATION_REQUEST_ERROR_MESSAGES = {
   needsStaff: "Đơn đã bắt đầu in nên chỉ nhân viên quyết định được việc huỷ.",
   /** 400 VALIDATION_FAILED — BE trả câu tiếng Anh chung cho nhiều lỗi nên FE nêu các điều kiện cần kiểm. */
   validationApprove:
-    "Kiểm tra lại tỷ lệ giữ lại (0–100, tối đa 2 chữ số thập phân) hoặc số tiền thoả thuận (số nguyên VND, lớn hơn 0, không vượt tổng đơn, kèm lý do và chi tiết) — chỉ chọn một trong hai.",
+    "Kiểm tra lại tỷ lệ giữ lại (0–100, tối đa 2 chữ số thập phân) hoặc số tiền thoả thuận (số nguyên VND, lớn hơn 0, không vượt tổng đơn, kèm lý do và chi tiết). Chỉ chọn một trong hai.",
   validationReject: "Hãy ghi lý do từ chối (bắt buộc, tối đa 1000 ký tự).",
 } as const;

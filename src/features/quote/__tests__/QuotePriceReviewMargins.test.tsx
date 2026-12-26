@@ -180,7 +180,7 @@ describe("the review panel", () => {
     expect(within(row).getByText("Dưới giá vốn")).toBeVisible();
     expect(within(row).getByText("Loại sản phẩm")).toBeVisible();
     expect(row).toHaveTextContent("+10% / +30%");
-    expect(screen.getByText("Hiện hành")).toBeVisible();
+    expect(screen.getByText("Theo giá vốn hiện tại")).toBeVisible();
 
     const plates = screen.getByRole("table", { name: "Phí khuôn so với chi phí khuôn" });
     expect(within(plates).getByText("Làm mới 3 bản × 600.000 ₫")).toBeVisible();

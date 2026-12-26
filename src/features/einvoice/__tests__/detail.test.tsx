@@ -2,15 +2,18 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { ApiError } from "@/lib/api/error";
 import { formatDateTime, toLocalIsoDate } from "@/lib/format/date";
 
 import {
   ACCOUNTANT_GRANTS,
   MANAGER_GRANTS,
+  clickInvoiceAction,
   detailJson,
   listItemJson,
   mockEInvoiceApi,
+  openInvoiceActions,
   renderEInvoiceScreen,
 } from "../__fixtures__/screen";
 import { EInvoiceDetail } from "../components/EInvoiceDetail";
@@ -127,7 +130,7 @@ describe("EInvoiceDetail — issuing (docs 21 §4.2)", () => {
       post: { "/einvoices/einv-1/void": () => detailJson({ status: "VOIDED_DRAFT" }) },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ nháp" }));
+    await clickInvoiceAction("Huỷ nháp");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByRole("textbox"), "Lập sai lần giao");
     await userEvent.click(within(dialog).getByRole("button", { name: "Huỷ nháp" }));
@@ -159,8 +162,9 @@ describe("EInvoiceDetail — issuing (docs 21 §4.2)", () => {
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText(/Đang chờ nhà cung cấp trả kết quả/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kiểm tra lại" })).toBeInTheDocument();
+    // The lookup is all there is, so there is no arrow with more
     expect(
-      screen.queryByRole("button", { name: "Gửi lại như giao dịch mới" }),
+      screen.queryByRole("button", { name: EINVOICE_LABELS.actions.more }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Phát hành" })).not.toBeInTheDocument();
   });
@@ -194,6 +198,7 @@ describe("EInvoiceDetail — issuing (docs 21 §4.2)", () => {
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByRole("button", { name: /Tải PDF/ })).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.getByRole("button", { name: /Tải XML/ })).toBeInTheDocument();
     for (const name of ["Phát hành", "Huỷ nháp", "Sửa nháp", "Kiểm tra lại"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
@@ -216,6 +221,7 @@ describe("EInvoiceDetail — system-drawn reduction of a failed delivery (WF-05 
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText(/Giao hàng thất bại/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Phát hành" })).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.getByRole("button", { name: "Gắn thoả thuận" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Huỷ nháp" })).not.toBeInTheDocument();
   });
@@ -261,7 +267,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Rút hoá đơn" }));
+    await clickInvoiceAction("Rút hoá đơn");
     const dialog = screen.getByRole("dialog", { name: "Rút hoá đơn khỏi nhà cung cấp?" });
     await userEvent.type(
       within(dialog).getByLabelText(/Đã kiểm tra gì/),
@@ -286,7 +292,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Rút hoá đơn" }));
+    await clickInvoiceAction("Rút hoá đơn");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm tra gì/), "Đã kiểm tra");
     await userEvent.click(within(dialog).getByRole("button", { name: "Rút hoá đơn" }));
@@ -303,6 +309,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByRole("button", { name: "Kiểm tra lại" })).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.queryByRole("button", { name: "Rút hoá đơn" })).not.toBeInTheDocument();
     expect(screen.getByText(/Nhà cung cấp đang giữ hoá đơn/)).toBeInTheDocument();
   });
@@ -319,6 +326,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByRole("button", { name: "Kiểm tra lại" })).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.queryByRole("button", { name: "Rút hoá đơn" })).not.toBeInTheDocument();
     expect(screen.getByText(new RegExp(`Rút được từ ${formatDateTime(from)}`))).toBeInTheDocument();
   });
@@ -344,7 +352,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByRole("button", { name: "Kiểm tra lại" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Rút hoá đơn" }));
+    await clickInvoiceAction("Rút hoá đơn");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm tra gì/), "Đã kiểm tra");
     await userEvent.click(within(dialog).getByRole("button", { name: "Rút hoá đơn" }));
@@ -373,7 +381,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Rút hoá đơn" }));
+    await clickInvoiceAction("Rút hoá đơn");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm tra gì/), "Đã kiểm tra");
     await userEvent.click(within(dialog).getByRole("button", { name: "Rút hoá đơn" }));
@@ -385,7 +393,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
       get: get({ ...stuck, withdrawalEvidenceRequired: true }),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Rút hoá đơn" }));
+    await clickInvoiceAction("Rút hoá đơn");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm tra gì/), "SePay không trả lời");
     expect(within(dialog).getByRole("button", { name: "Rút hoá đơn" })).toBeDisabled();
@@ -405,7 +413,7 @@ describe("EInvoiceDetail — withdrawing an invoice stuck at the provider (BE H�
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Rút hoá đơn" }));
+    await clickInvoiceAction("Rút hoá đơn");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm tra gì/), "SePay không trả lời");
     const confirm = within(dialog).getByRole("button", { name: "Rút hoá đơn" });
@@ -532,6 +540,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
   it("an original with no correction offers adjust and replace", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issued()) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập điều chỉnh" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lập thay thế" })).toBeInTheDocument();
   });
@@ -549,6 +558,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       ),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập thay thế" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
@@ -562,6 +572,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText("Đã giảm toàn bộ lúc")).toBeInTheDocument();
+    await openInvoiceActions();
     expect(screen.queryByRole("button", { name: "Lập điều chỉnh" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lập thay thế" })).not.toBeInTheDocument();
   });
@@ -573,6 +584,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       ]),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập điều chỉnh" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lập thay thế" })).not.toBeInTheDocument();
   });
@@ -589,7 +601,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       post: { "/einvoices/einv-1/void": () => detailJson({ status: "VOIDED_DRAFT" }) },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Huỷ bản không gửi được" }));
+    await clickInvoiceAction("Huỷ bản không gửi được");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(
       within(dialog).getByLabelText(/Vì sao không gửi được/),
@@ -610,6 +622,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       get: get(issued({ deliveryFailedAt: "2026-11-09T07:00:00Z" })),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập điều chỉnh" })).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Lập bản giảm do giao thất bại" }),
@@ -626,9 +639,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Lập bản giảm do giao thất bại" }),
-    );
+    await clickInvoiceAction("Lập bản giảm do giao thất bại");
     const dialog = screen.getByRole("dialog");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Lập bản giảm do giao thất bại" }),
@@ -649,7 +660,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi kết quả từ cổng NCC" }));
+    await clickInvoiceAction("Ghi kết quả từ cổng NCC");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Đã kiểm gì/), "Cổng SePay có số 77");
     await userEvent.click(within(dialog).getByRole("button", { name: "Ghi kết quả" }));
@@ -700,7 +711,7 @@ describe("EInvoiceDetail — corrections the BE refuses are not offered (BO-03, 
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi kết quả từ cổng NCC" }));
+    await clickInvoiceAction("Ghi kết quả từ cổng NCC");
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Kết quả trên cổng/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Cơ quan thuế từ chối" }));
@@ -741,7 +752,7 @@ describe("EInvoiceDetail — signature and provider handle (BO-09)", () => {
     const button = await screen.findByRole("button", { name: "Kiểm tra chữ ký số" });
     expect(signature).not.toHaveBeenCalled();
     await userEvent.click(button);
-    expect(await screen.findByText(/SHA-1 — hệ thống chưa kiểm được/)).toBeInTheDocument();
+    expect(await screen.findByText(/SHA-1, hệ thống chưa kiểm được/)).toBeInTheDocument();
   });
 
   it("shows the provider's tracking handle on its calls", async () => {
@@ -773,6 +784,7 @@ describe("EInvoiceDetail — agreement draft (BE feat/business-documents #7)", (
       ),
     });
     const view = renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(
       await screen.findByRole("button", { name: /Tải biên bản thoả thuận \(bản nháp\)/ }),
     ).toBeInTheDocument();
@@ -781,6 +793,7 @@ describe("EInvoiceDetail — agreement draft (BE feat/business-documents #7)", (
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(detailJson()) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
     expect(await screen.findByText("Ly giấy 8oz in logo")).toBeInTheDocument();
+    await openInvoiceActions();
     expect(
       screen.queryByRole("button", { name: /Tải biên bản thoả thuận/ }),
     ).not.toBeInTheDocument();

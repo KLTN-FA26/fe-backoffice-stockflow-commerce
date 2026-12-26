@@ -1,14 +1,14 @@
 /**
- * Báo giá / đơn của một khách (UI/UX bo-30): hai danh sách BE lọc theo `customerId`, mới nhất trước (thứ tự mặc định
- * của BE). Quyền: `sales-quotes:READ`, `sales-orders:READ` — trang gọi chỉ khi có.
+ * Báo giá của một khách (UI/UX bo-30): danh sách BE lọc theo `customerId`, mới nhất trước (thứ tự mặc định của BE).
+ * Quyền: `sales-quotes:READ` — trang gọi chỉ khi có.
  */
 
 import { api } from "@/lib/api/client";
 
-import { customerOrderPageSchema, customerQuotePageSchema } from "./documents-schemas";
+import { customerQuotePageSchema } from "./documents-schemas";
 
 import type { PaginatedResponse } from "@/lib/api/query-factory";
-import type { CustomerOrderRow, CustomerQuoteRow } from "./types";
+import type { CustomerQuoteRow } from "./types";
 
 export interface CustomerDocumentsParams {
   customerId: string;
@@ -26,12 +26,4 @@ export async function listCustomerQuotes(
 ): Promise<PaginatedResponse<CustomerQuoteRow>> {
   const { data } = await api.get<unknown>("/quotes", { params: paramsOf(params), signal });
   return customerQuotePageSchema.parse(data);
-}
-
-export async function listCustomerOrders(
-  params: CustomerDocumentsParams,
-  signal?: AbortSignal,
-): Promise<PaginatedResponse<CustomerOrderRow>> {
-  const { data } = await api.get<unknown>("/orders", { params: paramsOf(params), signal });
-  return customerOrderPageSchema.parse(data);
 }

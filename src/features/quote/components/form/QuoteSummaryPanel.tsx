@@ -157,7 +157,10 @@ function PriceCheckCard({
                 {sorted.map((row) => (
                   <li key={row.lineNo} className="flex items-center justify-between gap-2 py-1.5">
                     <span className="min-w-0">
-                      <span className="text-ink-primary block truncate">
+                      <span
+                        className="text-ink-primary line-clamp-2 break-words"
+                        title={row.name ?? row.sku}
+                      >
                         {row.lineNo}. {row.name ?? row.sku}
                       </span>
                       {row.name && (
@@ -204,8 +207,8 @@ export function QuoteSummaryPanel({
   rows: readonly LineVerdictRow[];
 }) {
   return (
-    // Below 2xl the two panels sit side by side at the top of the form; from 2xl they stack in the side column.
-    <div className="grid grid-cols-2 items-start gap-4 2xl:grid-cols-1">
+    // Side by side at the top of the form; stacked once they stand in its side column (`QuoteForm`).
+    <div className="grid grid-cols-2 items-start gap-4 @min-[88rem]/quote:grid-cols-1">
       <CustomerCard customerId={quote.customerId} quote={quote} />
       <PriceCheckCard rows={rows} plates={formPlates(quote, rows)} />
     </div>

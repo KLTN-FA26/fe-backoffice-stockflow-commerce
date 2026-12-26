@@ -133,14 +133,13 @@ export function planDeferredAmount(
   );
 }
 
-/** Thông báo cảnh báo tín dụng (15 BR-11) theo `outcome` của BE. */
+/** Vì sao gửi hợp đồng nháp sẽ chờ Kế toán (15 BR-11), theo `outcome` của BE — một câu trọn. */
 export function creditWarningText(
   warning: NonNullable<SalesContract["creditWarning"]>,
   format: (amount: number) => string,
 ): string {
-  // 15 BR-11 (BE PR #486): gửi lúc này không tới khách ngay mà phải chờ Kế toán duyệt tín dụng trước.
-  if (warning.outcome === "OVERDUE") return "Khách quá hạn · chờ Kế toán duyệt";
-  return CONTRACT_SCHEDULE_LABELS.credit.detail(
+  if (warning.outcome === "OVERDUE") return CONTRACT_SCHEDULE_LABELS.credit.overdue;
+  return CONTRACT_SCHEDULE_LABELS.credit.overLimit(
     format(warning.afterDelivery ?? 0),
     format(warning.exposure ?? 0),
     format(warning.creditLimit ?? 0),
@@ -157,7 +156,11 @@ export function creditReviewReasonText(
 ): string {
   if (review.checkOutcome === "OVERDUE")
     return `Khách đang có khoản quá hạn (${format(review.overdueAmount ?? 0)}).`;
-  return `Phần trả sau giao (${format(review.afterDelivery ?? 0)}) cộng dư nợ (${format(review.exposure ?? 0)}) vượt hạn mức (${format(review.creditLimit ?? 0)}).`;
+  return CONTRACT_SCHEDULE_LABELS.credit.overLimit(
+    format(review.afterDelivery ?? 0),
+    format(review.exposure ?? 0),
+    format(review.creditLimit ?? 0),
+  );
 }
 
 const FIELD_NAMES: Readonly<Record<string, string>> = {

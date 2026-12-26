@@ -13,6 +13,7 @@ import {
   optionalContractEndpoint,
 } from "./sales-contract-esign-api";
 import {
+  certificateName,
   contractTermsNeedApproval,
   formatContractVerificationCode,
 } from "./sales-contract-esign-rules";
@@ -79,6 +80,15 @@ describe("contract e-sign API 2026-11-28", () => {
   it("groups the backend's 12-character verification code for display", () => {
     expect(formatContractVerificationCode("ABCDEFGHJKMN")).toBe("ABCD-EFGH-JKMN");
     expect(formatContractVerificationCode("abcd efgh-jkmn")).toBe("ABCD-EFGH-JKMN");
+  });
+  it.each([
+    ["C=VN,OU=Phòng ký số,O=CÔNG TY A,CN=CÔNG TY A", "CÔNG TY A"],
+    ["CN=Công ty B\\, chi nhánh Đồng Nai,O=Công ty B,C=VN", "Công ty B, chi nhánh Đồng Nai"],
+    ['O=Công ty C,CN="Công ty C, Ltd"', "Công ty C, Ltd"],
+    ["CÔNG TY D", "CÔNG TY D"],
+    ["O=Công ty E,C=VN", "O=Công ty E,C=VN"],
+  ])("reads the holder's name out of the certificate name %s", (name, holder) => {
+    expect(certificateName(name)).toBe(holder);
   });
   it("uses the backend deviation flag and clears overrides with actual defaults", () => {
     const defaults = { penaltyPercent: 8, quantityTolerancePercent: 5, warrantyMonths: 6 };

@@ -12,7 +12,7 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createMutation } from "@/lib/api/query-factory";
 import { RESERVATION_CHANGE_INVALIDATIONS } from "@/lib/api/shared-query-keys";
 
-import { orderKeys } from "./queries";
+import { ORDER_CHANGE_INVALIDATIONS, orderKeys } from "./queries";
 import {
   executeShortfallCard,
   listOrderShortfallCards,
@@ -55,7 +55,7 @@ export function useShortfallCards(params: ListShortfallCardParams, enabled = tru
 }
 
 const SHORTFALL_INVALIDATIONS = [
-  orderKeys.all,
+  ...ORDER_CHANGE_INVALIDATIONS,
   [DASHBOARD_QUERY_KEYS.count],
   ...RESERVATION_CHANGE_INVALIDATIONS,
   [SHARED_QUERY_ROOTS.fulfillmentTasks],

@@ -1,10 +1,17 @@
 "use client";
 
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
-import { formatDateTime } from "@/lib/format/date";
-import { Card } from "@/components/shared/Card";
+import { dateCell, refCell, StackText, textCell } from "@/components/shared/column-helpers";
+import { DataTable } from "@/components/shared/DataTable";
+import { QueryPanel } from "@/components/shared/QueryPanel";
 
 import { useProviderCalls } from "../queries";
+
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { ProviderCall } from "../types";
+
+const L = EINVOICE_LABELS.detail;
+const C = EINVOICE_LABELS.callColumns;
 
 const OPERATION: Record<string, string> = {
   SUBMIT: "Gửi phát hành",
@@ -25,6 +32,23 @@ const OUTCOME: Record<string, string> = {
   NOT_SUPPORTED: "Không hỗ trợ",
 };
 
+const COLUMNS: ColumnDef<ProviderCall>[] = [
+  dateCell("at", C.at, (call) => call.calledAt, { withTime: true }),
+  textCell("operation", C.operation, (call) => OPERATION[call.operation] ?? call.operation),
+  {
+    key: "outcome",
+    header: C.outcome,
+    cell: (call) => (
+      <StackText
+        main={OUTCOME[call.outcome] ?? call.outcome}
+        sub={call.errorCode && <span className="text-danger font-mono">{call.errorCode}</span>}
+      />
+    ),
+  },
+  refCell("reference", C.reference, (call) => call.providerReference),
+  refCell("transaction", C.transaction, (call) => call.transactionId),
+];
+
 /**
  * Nhật ký gọi nhà cung cấp (docs 21 §3 Output, BR-10) — cũ nhất trước. `providerReference` (BO-09) là mã bộ phận hỗ
  * trợ của NCC hỏi trước khi trả lời về một hoá đơn (vd khi rút, WF-05 Q-5).
@@ -33,39 +57,19 @@ export function ProviderCallsCard({ id }: { id: string }) {
   const query = useProviderCalls(id);
   const calls = query.data ?? [];
   return (
-    <Card className="space-y-2">
-      <h2 className="text-ink-primary text-sm font-semibold">
-        {EINVOICE_LABELS.detail.providerCalls}
-      </h2>
-      {query.isPending ? (
-        <p className="text-ink-tertiary text-[0.8125rem]">Đang tải…</p>
-      ) : calls.length === 0 ? (
-        <p className="text-ink-tertiary text-[0.8125rem]">Chưa gọi nhà cung cấp lần nào.</p>
-      ) : (
-        <ul className="divide-y divide-[var(--table-line)] text-[0.8125rem]">
-          {calls.map((call) => (
-            <li
-              key={`${call.calledAt}-${call.operation}`}
-              className="flex flex-wrap gap-x-4 gap-y-1 py-1.5"
-            >
-              <span className="text-ink-secondary tabular-nums">
-                {formatDateTime(call.calledAt)}
-              </span>
-              <span>{OPERATION[call.operation] ?? call.operation}</span>
-              <span className="font-medium">{OUTCOME[call.outcome] ?? call.outcome}</span>
-              {call.errorCode && <span className="text-danger font-mono">{call.errorCode}</span>}
-              {call.providerReference && (
-                <span className="text-ink-secondary font-mono">
-                  Mã theo dõi của NCC: {call.providerReference}
-                </span>
-              )}
-              {call.transactionId && (
-                <span className="text-ink-tertiary ml-auto font-mono">{call.transactionId}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <QueryPanel
+      title={L.providerCalls}
+      count={calls.length || undefined}
+      query={query}
+      failed={L.providerCallsFailed}
+      empty={calls.length === 0 && L.providerCallsEmpty}
+    >
+      <DataTable
+        columns={COLUMNS}
+        data={calls}
+        rowKey={(call) => `${call.calledAt}-${call.operation}`}
+        label={L.providerCalls}
+      />
+    </QueryPanel>
   );
 }

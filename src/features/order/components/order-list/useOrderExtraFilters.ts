@@ -139,10 +139,7 @@ export function useOrderExtraFilters(resetPage: () => void) {
       totalTo !== "",
     setCustomerId: withPageReset((v: string) => setCustomerId(v.trim() || null)),
     setFeeBearer: withPageReset((v: string) => setFeeBearer(v || null)),
-    clearResponsibleToMe: () => {
-      void setResponsible(null);
-      resetPage();
-    },
+    setResponsibleToMe: withPageReset((on: boolean) => setResponsible(on ? "true" : null)),
     clearAwaitingShippingWarehouse: () => {
       void setAwaiting(null);
       resetPage();

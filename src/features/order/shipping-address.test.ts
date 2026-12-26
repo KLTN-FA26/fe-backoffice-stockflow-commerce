@@ -110,8 +110,8 @@ describe("toOrderHistoryEntry: ADDRESS_CHANGE (BE WF04 G2)", () => {
       }),
     ).toEqual({
       kind: "address-change",
-      from: "Kho Bến Thành · 0901234567 — 1 Lê Lợi, Phường Bến Nghé, TP. Hồ Chí Minh",
-      to: "Kho Bến Thành · 0901234567 — 9 Hai Bà Trưng, Phường Bến Nghé, TP. Hồ Chí Minh",
+      from: "Kho Bến Thành · 0901234567, 1 Lê Lợi, Phường Bến Nghé, TP. Hồ Chí Minh",
+      to: "Kho Bến Thành · 0901234567, 9 Hai Bà Trưng, Phường Bến Nghé, TP. Hồ Chí Minh",
       reason: null,
       actorName: "Sale A",
       occurredAt: "2026-11-18T02:00:00Z",

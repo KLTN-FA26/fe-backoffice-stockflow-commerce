@@ -57,7 +57,7 @@ export function ThemeSwitch() {
             tabIndex={checked ? 0 : -1}
             onClick={() => setPreference(value)}
             className={cn(
-              "focus-visible:ring-border-strong flex size-6 items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-2",
+              "focus-visible:ring-ring flex size-6 items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-2",
               checked
                 ? "border-border-default bg-bg-surface text-ink-primary shadow-[var(--sh-sm)]"
                 : "text-ink-tertiary hover:text-ink-primary border-transparent",

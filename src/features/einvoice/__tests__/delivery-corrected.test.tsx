@@ -87,9 +87,7 @@ describe("EInvoiceDetail — điều chỉnh do sửa kết quả giao", () => {
       ),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    expect(
-      await screen.findByText(/Sửa kết quả giao — Số thùng nhận 98 → 100/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Sửa kết quả giao: Số thùng nhận 98 → 100/)).toBeInTheDocument();
     expect(screen.getByText(ADJUSTMENT_DIRECTION_LABELS.INCREASE)).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Ly giấy 8oz in logo/ });
     expect(within(row).getByText("2 Thùng")).toBeInTheDocument();

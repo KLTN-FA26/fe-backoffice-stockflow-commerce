@@ -57,12 +57,12 @@ describe("CustomerDetail — action gating by real role permissions", () => {
       "href",
       "/admin/sales/pricing-requests/new?customerId=c-1",
     );
-    // "Sửa" ở đầu khung hồ sơ (backoffice-erp-ui B11); menu "⋯" chỉ có "Báo giá của khách" — không có quyền đổi
-    // trạng thái thì không có "Tạm khoá"
-    expect(screen.getByRole("button", { name: "Sửa" })).toBeInTheDocument();
+    // Một nút chính "Xin giá"; "Sửa" trong menu "▾". Không có quyền đổi trạng thái thì không có "Tạm khoá"
     await userEvent.click(screen.getByRole("button", { name: "Thao tác khác với khách hàng" }));
-    expect(await screen.findByRole("link", { name: /Báo giá của khách/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Sửa" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tạm khoá" })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("tab", { name: "Tiền" }));
     expect(await screen.findByText("30 ngày")).toBeInTheDocument();
   });
 
@@ -81,12 +81,13 @@ describe("CustomerDetail — action gating by real role permissions", () => {
       },
     });
     renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF");
-    // Khách chờ kích hoạt: tab "Lời mời portal" mở sẵn (việc tiếp theo là lời mời)
-    expect(await screen.findByRole("tab", { name: "Lời mời portal" })).toHaveAttribute(
+    // Khách chờ kích hoạt: tab "Hồ sơ" mở sẵn, lời mời portal đứng đầu (việc tiếp theo)
+    expect(await screen.findByRole("tab", { name: "Hồ sơ" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(await screen.findByText("Gửi email thất bại")).toBeInTheDocument();
+    expect(screen.getByText(/Email chưa tới được khách/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Xin giá/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Gửi lại lời mời/ }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/customers/c-1/portal-invitation"));
@@ -95,14 +96,16 @@ describe("CustomerDetail — action gating by real role permissions", () => {
   it("ECOMMERCE_ADMIN: may suspend/close an active customer, cannot create quotes", async () => {
     mockApi("ECOMMERCE_ADMIN", routes({ ...pending, status: "ACTIVE" }));
     renderScreen(<CustomerDetail id="c-1" />, "ECOMMERCE_ADMIN");
-    // Bước phá huỷ gom vào menu "⋯" của header đối tượng
+    // Bước phá huỷ gom vào menu của header đối tượng, nút chính là "Sửa"
     await userEvent.click(
       await screen.findByRole("button", { name: "Thao tác khác với khách hàng" }),
     );
     expect(await screen.findByRole("button", { name: "Tạm khoá" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đóng tài khoản" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Xin giá/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/chưa có quyền xem hạn mức công nợ/)).toBeInTheDocument();
+    // Không đọc được hạn mức công nợ → không có tab "Tiền", không có dòng công nợ ở đầu trang
+    expect(screen.queryByRole("tab", { name: "Tiền" })).toBeNull();
+    expect(screen.queryByText("Dư nợ tính hạn mức")).toBeNull();
   });
 
   it("ORDER_COORDINATOR (no customer permission) is denied without fetching the customer", async () => {
@@ -112,7 +115,7 @@ describe("CustomerDetail — action gating by real role permissions", () => {
     expect(api.get).not.toHaveBeenCalledWith("/customers/c-1", expect.anything());
   });
 
-  it("bo-30: tab Báo giá / Đơn hàng liệt kê chứng từ của khách (lọc customerId), link tới từng chứng từ", async () => {
+  it("bo-30: tab Báo giá liệt kê báo giá của khách (lọc customerId), link tới từng báo giá", async () => {
     const quote = {
       id: "q-1",
       quoteNumber: "QT-20261124-7022",
@@ -125,18 +128,9 @@ describe("CustomerDetail — action gating by real role permissions", () => {
       total: 16_446_780,
       priceReviewPending: false,
     };
-    const order = {
-      orderId: "o-1",
-      orderNumber: "SO-20261126-000001",
-      customerId: "c-1",
-      status: "DELIVERED",
-      totalAmount: 32_000_000,
-      currency: "VND",
-      placedAt: "2026-11-26T02:00:00Z",
-    };
     const base = routes({ ...pending, status: "ACTIVE" });
     const api = mockApi("SALES_STAFF", {
-      get: { ...base.get, "/quotes": () => bePage([quote]), "/orders": () => bePage([order]) },
+      get: { ...base.get, "/quotes": () => bePage([quote]) },
     });
     renderScreen(<CustomerDetail id="c-1" />, "SALES_STAFF", "?tab=quotes");
     expect(await screen.findByRole("link", { name: /QT-20261124-7022/ })).toHaveAttribute(
@@ -146,23 +140,12 @@ describe("CustomerDetail — action gating by real role permissions", () => {
     expect(screen.getByText("Đã gửi")).toBeInTheDocument();
     const quoteCall = api.get.mock.calls.find((c) => c[0] === "/quotes");
     expect((quoteCall?.[1] as { params: URLSearchParams }).params.get("customerId")).toBe("c-1");
-
-    await userEvent.click(screen.getByRole("tab", { name: "Đơn hàng" }));
-    expect(await screen.findByRole("link", { name: "SO-20261126-000001" })).toHaveAttribute(
-      "href",
-      "/admin/orders/o-1",
-    );
-    expect(screen.getByText("Đã giao")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở danh sách đơn của khách" })).toHaveAttribute(
-      "href",
-      "/admin/orders?customer=c-1",
-    );
   });
 
   it("bo-30: không có quyền đọc báo giá / đơn → không có tab đó", async () => {
     mockApi("ECOMMERCE_ADMIN", routes({ ...pending, status: "ACTIVE" }));
     renderScreen(<CustomerDetail id="c-1" />, "ECOMMERCE_ADMIN");
-    expect(await screen.findByRole("tab", { name: "Pháp lý & công nợ" })).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "Hồ sơ" })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Báo giá" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Đơn hàng" })).toBeNull();
   });

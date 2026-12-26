@@ -5,7 +5,7 @@ import { formatNumber } from "@/lib/format/number";
 import { Card } from "@/components/shared/Card";
 import { CELL } from "@/components/shared/column-helpers";
 
-import { discrepancyKindLabel } from "../selectors";
+import { discrepancyKindLabel, refundKnown } from "../selectors";
 
 import { EMPTY, Money } from "./primitives";
 
@@ -17,6 +17,7 @@ const qty = (value: number | null | undefined) => (value == null ? EMPTY : forma
 
 /** Từng dòng: yêu cầu → duyệt → đã về → hoàn (BE `ReturnRequestResponse.Line`). */
 export function ReturnLinesCard({ ret }: { ret: ReturnRequest }) {
+  const refund = refundKnown(ret);
   return (
     <Card className="space-y-3">
       <h2 className="text-ink-primary text-sm font-semibold">{D.lines}</h2>
@@ -65,7 +66,7 @@ export function ReturnLinesCard({ ret }: { ret: ReturnRequest }) {
                 <td className={NUM_TD}>{qty(line.receivedQuantity)}</td>
                 <td className={NUM_TD}>{qty(line.refundQuantity || null)}</td>
                 <td className={`py-1.5 text-right ${CELL.number}`}>
-                  <Money amount={line.refundAmount} currency={ret.currency} />
+                  <Money amount={refund ? line.refundAmount : null} currency={ret.currency} />
                 </td>
               </tr>
             ))}

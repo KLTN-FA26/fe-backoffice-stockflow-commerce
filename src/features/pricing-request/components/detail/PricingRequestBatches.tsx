@@ -43,17 +43,22 @@ const COLUMNS: ColumnDef<Batch>[] = [
 
 /**
  * Đợt giao (HOP-DONG-API §2.2 `batches`, `deliveryDates`): ngày, số thùng, thể tích, khối lượng — cái Điều phối đọc để
- * xác nhận đáp ứng lịch giao. Một đợt không ngày giao thì bảng chỉ hiện khi có hơn một đợt.
+ * xác nhận đáp ứng lịch giao. Giao một lần thì ngày và tổng hàng đã ở khung hồ sơ, không có bảng một dòng.
  */
 export function PricingRequestBatches({ request }: { request: PricingRequest }) {
-  if (request.batches.length <= 1 && request.deliveryDates.length === 0) return null;
+  if (request.batches.length <= 1) return null;
   const data: Batch[] = request.batches.map((batch, index) => ({
     ...batch,
     date: request.deliveryDates[index] ?? null,
   }));
   return (
     <DetailSection title={D.batchesCount(data.length)} bare>
-      <DataTable data={data} columns={COLUMNS} rowKey={(batch) => String(batch.batchNo)} dense />
+      <DataTable
+        data={data}
+        columns={COLUMNS.filter((column) => column.key !== "date" || data.some((b) => b.date))}
+        rowKey={(batch) => String(batch.batchNo)}
+        dense
+      />
     </DetailSection>
   );
 }

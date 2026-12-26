@@ -29,7 +29,7 @@ import type { EInvoice } from "../types";
 const LABELS = PRODUCT_UI_LABELS.taxClass;
 const REASON_MAX = 500;
 const MESSAGES = {
-  OPTIMISTIC_LOCK: "Sản phẩm vừa được người khác sửa — đóng hộp thoại rồi mở lại để lấy bản mới.",
+  OPTIMISTIC_LOCK: "Sản phẩm vừa được người khác sửa. Đóng hộp thoại rồi mở lại để lấy bản mới.",
   PRODUCT_NOT_FOUND: "Không tìm thấy sản phẩm.",
   FORBIDDEN: "Bạn không có quyền đổi nhóm thuế sản phẩm.",
 } as const;

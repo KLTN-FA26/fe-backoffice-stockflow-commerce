@@ -9,6 +9,7 @@ import {
   SHIPMENT_PERMISSIONS,
 } from "@/constants";
 import { formatDateTime } from "@/lib/format/date";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Button } from "@/components/ui/button";
 import { CELL } from "@/components/shared/column-helpers";
@@ -18,7 +19,10 @@ import { surchargeAddressLine } from "../../fee-entry-schemas";
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { PendingRedeliveryFee, SurchargeView } from "../../fee-entry-schemas";
 
-/** Cột của hai danh sách phí chờ Kế toán nhập (HOP-DONG-API-L6 §D, §E); cột "Nhập phí" chỉ khi có `onEnter`. */
+/**
+ * Cột của hai danh sách phí chờ Kế toán nhập (HOP-DONG-API-L6 §D, §E); cột "Nhập phí" chỉ khi có `onEnter`. Số đơn mở phần
+ * tiền của đơn như ở mọi màn tiền: khoản phí ghi xong nằm ở đó.
+ */
 
 const RC = L.redelivery.columns;
 const META = "text-ink-tertiary text-xs tabular-nums";
@@ -30,7 +34,7 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       header: RC.order,
       cell: ({ failure }) => (
         <Link
-          href={ADMIN_ROUTES.orders.detail(failure.orderId)}
+          href={ADMIN_ROUTES.orders.payment(failure.orderId)}
           className={`${CELL.code} hover:underline`}
         >
           {failure.orderNumber}
@@ -40,10 +44,18 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
     {
       key: "customer",
       header: RC.customer,
+      className: "min-w-40 whitespace-normal",
       cell: ({ failure }) => (
-        <div className="flex min-w-40 flex-col">
-          <span className={CELL.name}>{failure.customerName ?? "—"}</span>
-          {failure.customerCode && <span className={CELL.sub}>{failure.customerCode}</span>}
+        <div className="flex flex-col">
+          <CustomerName
+            id={failure.customerId}
+            name={failure.customerName}
+            code={failure.customerCode}
+            className={CELL.name}
+          />
+          {failure.customerName && failure.customerCode && (
+            <span className={CELL.sub}>{failure.customerCode}</span>
+          )}
         </div>
       ),
     },
@@ -76,10 +88,10 @@ export function redeliveryFeeColumns(onEnter: ((row: PendingRedeliveryFee) => vo
       key: "decidedAt",
       header: RC.decidedAt,
       cell: ({ decision }) => (
-        <span className={CELL.date}>
-          {formatDateTime(decision.decidedAt)}
-          {decision.decidedByName && ` · ${decision.decidedByName}`}
-        </span>
+        <div className="flex flex-col">
+          <span className={CELL.date}>{formatDateTime(decision.decidedAt)}</span>
+          {decision.decidedByName && <span className={CELL.sub}>{decision.decidedByName}</span>}
+        </div>
       ),
     },
   ];
@@ -108,7 +120,7 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
       header: AC.order,
       cell: (row) => (
         <Link
-          href={ADMIN_ROUTES.orders.detail(row.orderId)}
+          href={ADMIN_ROUTES.orders.payment(row.orderId)}
           className={`${CELL.code} hover:underline`}
         >
           {row.orderNumber ?? "—"}
@@ -118,8 +130,9 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
     {
       key: "change",
       header: AC.change,
+      className: "min-w-56 whitespace-normal",
       cell: (row) => (
-        <div className="flex min-w-48 flex-col">
+        <div className="flex flex-col">
           <span className={CELL.name}>{surchargeAddressLine(row.next) ?? "—"}</span>
           {row.previous && (
             <span className={`${META} line-through`}>{surchargeAddressLine(row.previous)}</span>
@@ -130,6 +143,8 @@ export function addressSurchargeColumns(onEnter: ((row: SurchargeView) => void) 
     {
       key: "note",
       header: AC.note,
+      // The accountant prices the change by this note, so all of it shows
+      className: "min-w-48 whitespace-normal",
       cell: (row) => <span className={CELL.text}>{row.note ?? "—"}</span>,
     },
     {

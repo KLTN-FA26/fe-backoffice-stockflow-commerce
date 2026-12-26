@@ -45,9 +45,9 @@ export const UI_LABELS = {
     /** Nút mũi tên mở danh sách (bấm vào thân ô chỉ đặt con trỏ). */
     open: (label: string) => `Mở danh sách ${label}`,
     /** Dòng cuối danh sách khi còn kết quả không hiện hết (biết số). */
-    more: (remaining: number) => `Còn ${remaining} kết quả — gõ thêm để thu hẹp`,
+    more: (remaining: number) => `Còn ${remaining} kết quả, gõ thêm để thu hẹp`,
     /** Như trên khi BE chỉ báo còn trang sau, không báo số. */
-    moreUnknown: "Còn kết quả khác — gõ thêm để thu hẹp",
+    moreUnknown: "Còn kết quả khác, gõ thêm để thu hẹp",
   },
   // Ô chọn khách back-office (components/backoffice/CustomerPicker, WF4 UX audit TU-2 / S02-6)
   customerPicker: {
@@ -62,7 +62,7 @@ export const UI_LABELS = {
     emptyAny: "Không có khách khớp.",
     openProfileHint: "Khách chưa kích hoạt?",
     openProfile: "Mở hồ sơ khách",
-    more: (remaining: number) => `Còn ${remaining} khách — gõ thêm để thu hẹp`,
+    more: (remaining: number) => `Còn ${remaining} khách, gõ thêm để thu hẹp`,
     taxCode: (taxCode: string) => `MST ${taxCode}`,
     ownerMine: "Khách của bạn",
     owner: (name: string) => `Sale phụ trách: ${name}`,
@@ -141,7 +141,7 @@ export const UI_LABELS = {
     /** Lý do chữ khi ngày gõ không nhận được. */
     incomplete: "Nhập đủ ngày/tháng/năm, ví dụ 25/11/2026",
     invalid: (minYear: number, maxYear: number) =>
-      `Ngày không hợp lệ — ngày có thật, năm từ ${minYear} đến ${maxYear}`,
+      `Ngày không hợp lệ. Cần ngày có thật, năm từ ${minYear} đến ${maxYear}`,
     outOfRange: (from: string | null, to: string | null) =>
       from && to
         ? `Chọn ngày từ ${from} đến ${to}`
@@ -161,7 +161,7 @@ export const UI_LABELS = {
     clear: "Xoá",
     now: "Bây giờ",
     incomplete: "Nhập đủ ngày giờ, ví dụ 27/11/2026 08:30 (24 giờ)",
-    invalid: "Ngày giờ không hợp lệ — ngày có thật, giờ từ 00:00 đến 23:59",
+    invalid: "Ngày giờ không hợp lệ. Cần ngày có thật, giờ từ 00:00 đến 23:59",
     outOfRange: "Ngày giờ nằm ngoài khoảng cho phép",
   },
   // Ô nhập tiền dùng chung (components/shared/MoneyInput)
@@ -186,6 +186,8 @@ export const UI_LABELS = {
   shell: {
     appName: "StockFlowCommerce",
     navBack: "Quay lại",
+    /** What the number beside "Chat với khách" counts (`useStaffChatBadge`), the only number of the menu. */
+    chatsToRead: (count: number) => `${count} hội thoại cần xem`,
     globalSearch: "Tìm toàn cục",
     quickSearchHint: "Tìm nhanh",
     /** Phím tắt mở ô tìm nhanh (kiểu Vercel); Ctrl/⌘+K cũng mở. */
@@ -224,7 +226,7 @@ export const UI_LABELS = {
     cancelFailedTitle: "Không huỷ được đơn",
     releaseRefusedTitle: "Không ra lệnh xuất kho được",
     creditFailedTitle: "Không xử lý được đơn chờ duyệt công nợ",
-    creditHoldsTitle: "Đơn chờ duyệt công nợ",
+    creditHoldsTitle: "Đơn & hợp đồng chờ duyệt công nợ",
     // Nhãn nút thao tác — dùng chung lifecycle (ORDER_ACTIONS) và component
     actions: {
       release: "Xuất kho",
@@ -657,12 +659,14 @@ export const TOAST_MESSAGES = {
     /**
      * WF05 (docs 17 §4.15 bước 63-65, §4.10 bước 39-40; docs 15 §4.5; docs 21 BR-11): nhãn là tên mục menu của trang đích.
      */
-    openRefunds: "Tiến độ hoàn tiền →",
+    openRefunds: "Hoàn tiền →",
+    /** After recording a refund on the order's own refund page "Hoàn tiền →" would read as refunding once more. */
+    openRefundList: "Danh sách hoàn tiền →",
     openReleasableBatches: "Đợt chờ xuất kho →",
     openReturns: "Trả hàng →",
-    openDeliveryFailures: "Giao hàng cần xử lý →",
-    openInstallments: "Lịch thu của khách →",
-    openPaymentReceipts: "Phiếu thu →",
+    openDeliveryFailures: "Ca giao thất bại →",
+    openInstallments: "Đợt thanh toán →",
+    openPaymentReceipt: "Mở phiếu thu →",
   },
   putaway: {
     confirmed: (lpn: string, locationCode: string) => `Đã cất thùng ${lpn} vào ${locationCode}`,

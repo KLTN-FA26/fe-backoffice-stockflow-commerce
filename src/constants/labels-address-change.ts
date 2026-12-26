@@ -32,7 +32,7 @@ export const ADDRESS_CHANGE_LABELS = {
   /** §B1.2 error codes (vi text of the bundle). */
   errors: {
     ORDER_ADDRESS_CHANGE_EVIDENCE_REQUIRED:
-      "Hợp đồng đã ký: đổi địa chỉ giao cần bằng chứng khách đồng ý — đính kèm đúng một tệp hoặc một tin nhắn của khách.",
+      "Hợp đồng đã ký: đổi địa chỉ giao cần bằng chứng khách đồng ý. Đính kèm đúng một tệp hoặc một tin nhắn của khách.",
   },
   done: {
     title: "Đã đổi địa chỉ giao theo bằng chứng khách đồng ý.",

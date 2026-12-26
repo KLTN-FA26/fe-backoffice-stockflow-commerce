@@ -158,7 +158,8 @@ export function ContractSignersFields({
   return (
     <fieldset className="min-w-0 space-y-3">
       <legend className="sr-only">{L.signers}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Three columns: the seller's name, title and authorization, then the buyer's name and title under them */}
+      <div className="grid gap-3 sm:grid-cols-3">
         {SIGNER_FIELDS.map((name) => (
           <FormField
             key={name}

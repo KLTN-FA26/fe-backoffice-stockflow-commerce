@@ -43,11 +43,12 @@
   --special: #7c5cbf;
   /* Sắc đậm của tông cho CHỮ khi buộc phải tô màu chữ (warning 2.94:1, positive 3.49:1 không đủ cho chữ):
      warning-ink 5.43:1, positive-ink 5.40:1 trên trắng. Ưu tiên chữ màu ink + chấm/icon mang tông.
-     danger-ink: nền sáng giữ nguyên --danger (4.74:1 trên trắng), nền tối sáng hơn (8.05:1; --danger chỉ 3.98:1);
+     danger-ink: nền sáng đậm hơn --danger một nấc (5.96:1 trên trắng, 4.56:1 trên nền tag đỏ nhạt; --danger chỉ 4.1:1
+     trên nền tag), nền tối sáng hơn (8.05:1; --danger chỉ 3.98:1);
      `text-danger` / `text-destructive` tự lấy sắc này (--text-color-* dưới đây), nền và viền vẫn là --danger. */
   --warning-ink: #9a5b00;
   --positive-ink: #157a40;
-  --danger-ink: #d23b3b;
+  --danger-ink: #bb2d2d;
   /* Chấm trạng thái (StatusDot): cùng tông với status ở trên nhưng tươi hơn (thang step-9 kiểu
      Radix/Vercel). Chỉ dùng cho chấm — chữ/viền/nền badge vẫn theo status gốc cho đủ tương phản.
      Warning dùng cam thay vàng #FFC53D: chấm vàng trên nền trắng chỉ ~1.6:1, dưới mức 3:1 cho UI. */
@@ -264,7 +265,7 @@ body:has([data-form-bottom-bar]) [data-sonner-toaster][data-y-position="bottom"]
     --accent-text: #1565c0;
     --warning-ink: #9a5b00;
     --positive-ink: #157a40;
-    --danger-ink: #d23b3b;
+    --danger-ink: #bb2d2d;
   }
   [data-sonner-toaster] {
     display: none;

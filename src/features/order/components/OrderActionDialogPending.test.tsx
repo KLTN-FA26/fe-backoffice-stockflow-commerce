@@ -125,12 +125,12 @@ function renderCreditList() {
 async function clickCreditAction(user: User, action: "Duyệt công nợ" | "Từ chối") {
   if (action === "Duyệt công nợ") {
     await user.click(
-      await screen.findByRole("button", { name: `Duyệt công nợ — ${apiOrder.orderNumber}` }),
+      await screen.findByRole("button", { name: `Duyệt công nợ của đơn ${apiOrder.orderNumber}` }),
     );
     return;
   }
   await user.click(
-    await screen.findByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }),
+    await screen.findByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }),
   );
   await user.click(await screen.findByRole("button", { name: action }));
 }

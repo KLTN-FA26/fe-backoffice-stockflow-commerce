@@ -10,7 +10,7 @@ import { activateMockAdapter } from "@/lib/api/mock-adapter";
 import { seedMockPricingRequests } from "@/lib/api/mock-pricing-request-store";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
-import { fetchWorkQueueCount } from "./work-queue-api";
+import { fetchWorkQueue } from "./work-queue-api";
 import { workQueueCards } from "./work-queues";
 
 import type { WorkQueueRow } from "./work-queues";
@@ -67,14 +67,15 @@ describe("cost rows on the mock count what their list shows", () => {
     "%s",
     async (key) => {
       const r = row(key);
-      const count = await fetchWorkQueueCount(r);
+      const { count } = await fetchWorkQueue(r);
       expect(Number.isInteger(count)).toBe(true);
       expect(count).toBe(await listed(r));
     },
   );
 
   it("overdue is a part of the requests waiting for a cost", async () => {
-    const waiting = await fetchWorkQueueCount(row("pricing-awaiting-cost"));
-    expect(await fetchWorkQueueCount(row("pricing-cost-overdue"))).toBeLessThanOrEqual(waiting);
+    const waiting = await fetchWorkQueue(row("pricing-awaiting-cost"));
+    const overdue = await fetchWorkQueue(row("pricing-cost-overdue"));
+    expect(overdue.count).toBeLessThanOrEqual(waiting.count);
   });
 });

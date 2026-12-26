@@ -84,7 +84,7 @@ describe("OrderPayablesSection — phần hoàn của đơn (BR-39, TT-11)", () 
     for (const label of ["Phải hoàn", "Đã hoàn", "Đã chuyển thành khoản trừ", "Còn phải hoàn"])
       expect(within(section).getByText(label)).toBeInTheDocument();
     expect(within(section).getByText("Bớt phần giao thiếu")).toBeInTheDocument();
-    expect(within(section).getByText(/Chưa chọn — coi như hoàn/)).toBeInTheDocument();
+    expect(within(section).getByText(/Chưa chọn, coi như hoàn/)).toBeInTheDocument();
 
     await userEvent.click(within(section).getByRole("button", { name: /Ghi lựa chọn của khách/ }));
     await userEvent.click(await screen.findByRole("radio", { name: "Giữ làm khoản trừ" }));
@@ -151,7 +151,7 @@ describe("CustomerCreditList — khoản trừ trên hồ sơ khách (docs 15 §
     expect(await screen.findByText(/1 khoản còn dùng được · còn 1\.500\.000/)).toBeInTheDocument();
     const open = (await screen.findByText("KT-000123")).closest("tr") as HTMLElement;
     expect(within(open).getByText("Còn dùng được")).toBeInTheDocument();
-    await userEvent.click(within(open).getByRole("button", { name: "Thao tác — KT-000123" }));
+    await userEvent.click(within(open).getByRole("button", { name: "Thao tác với KT-000123" }));
     expect(await screen.findByRole("button", { name: /Khách đổi ý/ })).toBeInTheDocument();
   });
 });

@@ -51,6 +51,7 @@ export function OrderAmendments({
             baseQuoteNumber={sourceQuoteNumber}
             refusal={supplementRefusal({ orderStatus: order.status, contractStatus })}
             errorMessage={(error) => contractErrorMessage(error)}
+            quiet
           />
         )
       }

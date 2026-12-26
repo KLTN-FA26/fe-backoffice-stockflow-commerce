@@ -29,7 +29,7 @@ export const CONFIRM: Record<
   resubmit: {
     title: "Gửi lại như giao dịch mới?",
     description:
-      "Chỉ làm khi nhà cung cấp đã xác nhận KHÔNG giữ hoá đơn này — gửi nhầm có thể thành hai hoá đơn.",
+      "Chỉ làm khi nhà cung cấp đã xác nhận KHÔNG giữ hoá đơn này. Gửi nhầm có thể thành hai hoá đơn.",
     danger: true,
   },
   reopen: {

@@ -15,16 +15,14 @@ export const CUSTOMER_CONTACT_LABELS = {
     note: "Ghi chú",
   },
   actions: {
-    menu: (name: string) => `Thao tác — ${name}`,
+    menu: (name: string) => `Thao tác với ${name}`,
     edit: "Sửa",
     setPrimary: "Đặt làm liên hệ chính",
     delete: "Xoá",
     primaryLocked: "Đặt người khác làm chính trước",
   },
   empty: "Chưa có người liên hệ",
-  emptyHint: "Thêm người khách cử làm việc với công ty.",
   loadError: "Không tải được người liên hệ.",
-  retry: "Thử lại",
   form: {
     addTitle: "Thêm người liên hệ",
     editTitle: "Sửa người liên hệ",

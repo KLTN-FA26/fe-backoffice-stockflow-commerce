@@ -8,26 +8,28 @@
  */
 
 import {
-  Activity,
-  Archive,
   Banknote,
   BookOpen,
   Building2,
+  Calculator,
+  CalendarClock,
   ChartColumn,
-  ClipboardCheck,
   ClipboardList,
   FileBox,
   FileSignature,
   Landmark,
   LayoutDashboard,
   LayoutGrid,
-  MessagesSquare,
   Package,
+  PenTool,
+  Printer,
   ReceiptText,
   Scale,
   ShieldAlert,
   Tags,
+  Truck,
   Undo2,
+  UsersRound,
 } from "lucide-react";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { useMemo } from "react";
@@ -35,8 +37,8 @@ import { useMemo } from "react";
 import { QUOTE_PERMISSIONS, QUOTE_PRICE_APPROVAL_PERMISSIONS } from "@/constants";
 import {
   WORK_PROFILE_GROUP_LABELS,
-  WORK_PROFILE_ITEM_LABELS,
   WORK_PROFILE_LABELS,
+  WORK_PROFILE_SECTION_LABELS,
 } from "@/constants/labels-nav";
 import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 import { WAREHOUSE_FLOOR_PERMISSIONS } from "@/constants/warehouse-floor";
@@ -45,6 +47,7 @@ import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useMyPermissions } from "@/lib/auth/me-permissions";
 
 import type { NavGroup, NavItem } from "./BackofficeShell";
+import type { NavSection } from "./nav-sections";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { LucideIcon } from "lucide-react";
 
@@ -98,10 +101,16 @@ export function useWorkProfile(): WorkProfileState {
 
 /* ── Bố cục menu theo hồ sơ (§E1) ───────────────────────────────────────────────────────────────────────── */
 
-/** Một mục của nhóm: id ổn định trong danh mục `NAV_GROUPS`, nhãn riêng của hồ sơ nếu có. */
+/**
+ * Một mục của nhóm: id ổn định trong danh mục `NAV_GROUPS`. Tên trang luôn là tên trong danh mục — một trang chỉ có một
+ * tên ở mọi hồ sơ, để hai vai nói về cùng một trang bằng cùng một chữ; tên cũ vẫn tìm được (`NAV_ITEM_KEYWORDS`).
+ */
 export interface WorkProfileEntry {
   id: string;
-  label?: string;
+  /** Own icon of the row: two rows of one menu never carry the same picture. Absent → the icon of the catalogue. */
+  icon?: LucideIcon;
+  /** Pages that share a sidebar row and a tab strip (`nav-sections.ts`). */
+  section?: NavSection;
 }
 
 export interface WorkProfileGroup {
@@ -127,63 +136,97 @@ export interface WorkProfile {
 
 const G = WORK_PROFILE_GROUP_LABELS;
 
-/** Nhóm của hồ sơ `key`: nhãn riêng lấy từ `WORK_PROFILE_ITEM_LABELS[key]` (một nguồn cho menu, tìm trang, breadcrumb). */
-function group(
-  key: WorkProfileKey,
-  title: string,
-  icon: LucideIcon,
-  ids: readonly string[],
-): WorkProfileGroup {
-  const overrides: Readonly<Record<string, string>> = WORK_PROFILE_ITEM_LABELS[key];
-  return { title, icon, entries: ids.map((id) => ({ id, label: overrides[id] })) };
+const S = WORK_PROFILE_SECTION_LABELS;
+
+/** Pages of a group that read as one line of work: one row in the menu, tabs at the top of each of them. */
+interface SectionEntry {
+  section: NavSection;
+  ids: readonly string[];
 }
 
-/** Bảng §E1 — nhóm, thứ tự, nhãn riêng và mục ẩn của từng hồ sơ. */
+function section(
+  id: keyof typeof WORK_PROFILE_SECTION_LABELS,
+  icon: LucideIcon,
+  ids: readonly string[],
+): SectionEntry {
+  return { section: { id, label: S[id], icon }, ids };
+}
+
+function group(
+  title: string,
+  icon: LucideIcon,
+  entries: readonly (string | WorkProfileEntry | SectionEntry)[],
+): WorkProfileGroup {
+  return {
+    title,
+    icon,
+    entries: entries.flatMap((entry): WorkProfileEntry[] => {
+      if (typeof entry === "string") return [{ id: entry }];
+      if ("ids" in entry) return entry.ids.map((id) => ({ id, section: entry.section }));
+      return [entry];
+    }),
+  };
+}
+
+/** Module 12 set-up of printing: Sales and their manager look it up, one row for the five pages. */
+const PRINT_CONFIG = section("printConfig", Printer, [
+  "print-methods",
+  "print-product-types",
+  "print-materials",
+  "print-rules",
+  "print-history",
+]);
+
+/** What comes before a quote, in the order it happens: the customer asks, the design is looked at, the price is asked. */
+const PRE_QUOTE = section("preQuote", PenTool, [
+  "design-quote-requests",
+  "design-sales-review",
+  "pricing-requests",
+]);
+
+/**
+ * Bảng §E1 — nhóm, thứ tự và mục ẩn của từng hồ sơ. Hai điều giữ cho menu dễ dùng: cả menu nằm trọn trong màn hình cao 768
+ * (tối đa 15 hàng) nên không phải cuộn, và một khu tối đa năm tab.
+ */
 export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
   sales: {
     key: "sales",
     label: WORK_PROFILE_LABELS.sales,
     marker: WORK_PROFILE_MARKERS.sales,
     groups: [
-      group("sales", G.startDay, LayoutDashboard, ["home"]),
-      group("sales", G.customerCare, MessagesSquare, [
-        "chat",
-        "chat-requests",
-        "customers",
-        "leads",
-      ]),
-      group("sales", G.selling, FileSignature, [
-        // Design round: Sales look at a customer's submitted designs before the coordinator does
-        "design-sales-review",
-        "design-quote-requests",
-        "pricing-requests",
+      group(G.startDay, LayoutDashboard, ["home", "chat", "chat-requests"]),
+      group(G.selling, FileSignature, [
+        section("customers", Building2, ["customers", "leads", "covers"]),
+        PRE_QUOTE,
         "quotes",
         "contracts",
-        "orders-sales",
+        section("orders", ClipboardList, [
+          "orders-sales",
+          "order-progress",
+          "delivery-failures",
+          "shortfall-cards",
+        ]),
+        section("afterSale", Undo2, ["cancellations", "returns", "refunds"]),
       ]),
-      group("sales", G.followUp, Activity, ["order-progress"]),
-      group("sales", G.afterSales, Undo2, ["cancellations", "delivery-failures", "returns"]),
-      group("sales", G.customerMoney, Banknote, [
-        "installments",
-        "receivables",
-        "credit-requests",
-        "credit-holds",
-        "refunds",
-        "einvoices",
+      group(G.customerMoney, Banknote, [
+        section("debtInvoices", Banknote, ["installments", "receivables", "einvoices"]),
+        section("creditLimit", ShieldAlert, ["credit-requests", "credit-holds"]),
       ]),
-      group("sales", G.lookupTools, BookOpen, [
-        "products",
-        "variants",
-        "standard-prices",
-        "plate-prices",
+      group(G.lookup, BookOpen, [
+        section("productsPrices", Package, [
+          "products",
+          "variants",
+          "standard-prices",
+          "plate-prices",
+        ]),
+        PRINT_CONFIG,
         "lot-trace",
         "canned-responses",
-        "covers",
       ]),
     ],
     // Sale theo dõi sản xuất ở "Tiến độ đơn của khách"; trang "Đơn sản xuất" (tab Cần lập / Tiến độ / Tất cả) là của
     // Điều phối sản xuất — không vào menu Sale (lịch sản xuất cũ đã gộp vào đó, develop #348)
-    // Phí giao lại phải hoàn (D58 §2.L) là việc Kế toán hoàn tay — Sale theo dõi ở "Tiến độ hoàn tiền"
+    // Phí giao lại phải hoàn (D58 §2.L) là việc của Kế toán — Sale theo dõi ở "Hoàn tiền"
     hidden: ["attributes", "production-orders", "production-sample-queue", "redelivery-refunds"],
   },
   "sales-lead": {
@@ -191,59 +234,63 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     label: WORK_PROFILE_LABELS["sales-lead"],
     marker: WORK_PROFILE_MARKERS["sales-lead"],
     groups: [
-      group("sales-lead", G.startDay, LayoutDashboard, ["home"]),
-      group("sales-lead", G.approveCoordinate, ClipboardCheck, [
+      group(G.startDay, LayoutDashboard, ["home", "chat", "chat-requests"]),
+      // Same order as the Sales menu: the manager reads the same work, and stands in for a Sale who is away
+      group(G.selling, FileSignature, [
+        "customers",
+        section("assignment", UsersRound, [
+          "assignment",
+          "leads",
+          "owner-change-requests",
+          "covers",
+        ]),
+        PRE_QUOTE,
         "quotes",
         "contracts",
-        "assignment",
-        "leads",
-        "owner-change-requests",
-        "covers",
+        section("orders", ClipboardList, [
+          "orders-sales",
+          "order-progress",
+          "delivery-failures",
+          // Công tắc ghép đơn trên xe (bảng giá vận chuyển theo khoảng cách đã bỏ, 18/12)
+          "freight-settings",
+        ]),
       ]),
-      group("sales-lead", G.customersQuality, Building2, [
-        "customers",
-        "chat",
-        "chat-requests",
-        "chat-reports",
-        "canned-responses",
-      ]),
-      group("sales-lead", G.business, ClipboardList, [
-        "orders-sales",
-        "design-sales-review",
-        "design-quote-requests",
-        "pricing-requests",
-        "order-progress",
-        "delivery-failures",
-      ]),
-      group("sales-lead", G.productsPricing, Package, [
-        "products",
-        "variants",
-        "taxonomy",
-        "attributes",
-        // Nền và hình của studio (docs 12 §4.13)
-        "design-library",
-        "standard-prices",
+      group(G.productsPricing, Package, [
         // Đợt báo giá theo giá vốn: QLKD đặt chính sách biên và giá khuôn, xem giá vốn và bộ khuôn
-        "margin-policy",
-        "plate-prices",
-        "cost-sheets",
-        "plate-sets",
-        // Công tắc ghép đơn (bảng giá vận chuyển theo khoảng cách đã bỏ, 18/12)
-        "freight-settings",
+        section("priceSetup", Tags, [
+          "cost-sheets",
+          "margin-policy",
+          "standard-prices",
+          "plate-prices",
+          "plate-sets",
+        ]),
+        section("products", Package, [
+          "products",
+          "variants",
+          "taxonomy",
+          "attributes",
+          // Nền, hình và mẫu chữ của studio (docs 12 §4.13)
+          "design-library",
+        ]),
+        PRINT_CONFIG,
       ]),
-      group("sales-lead", G.reportsReconcile, ChartColumn, [
-        "margin-report",
-        "receivables",
+      group(G.reportsLookup, ChartColumn, [
         // Màn tài chính của Kế toán: QLKD cũng xem (`reporting-finance`, V20270325000400, quyết định 05/12)
-        "finance-overview",
-        "contract-payments",
-        "stock-summary",
-      ]),
-      group("sales-lead", G.rareLookup, Archive, [
-        "installments",
-        "credit-requests",
-        "refunds",
-        "einvoices",
+        section("reports", ChartColumn, [
+          "margin-report",
+          "finance-overview",
+          "contract-payments",
+          "stock-summary",
+          "chat-reports",
+        ]),
+        section("customerMoney", Banknote, [
+          "receivables",
+          "installments",
+          "credit-requests",
+          "refunds",
+          "einvoices",
+        ]),
+        "canned-responses",
       ]),
     ],
     // KE-HOACH §3.2: Đơn sản xuất thành tab tra cứu (mở từ đơn / tiến độ), không là mục riêng
@@ -261,50 +308,42 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     marker: WORK_PROFILE_MARKERS.finance,
     groups: [
       // CHAT-HOP-DONG D4: Kế toán trả lời câu hỏi nội bộ của Sale (không đọc hội thoại)
-      group("finance", G.startDay, LayoutDashboard, ["home", "chat-requests"]),
-      group("finance", G.collections, Landmark, [
-        "bank-transactions",
-        "installments",
-        "payment-receipts",
-        "receivables",
-        "bank-ledger",
+      group(G.startDay, LayoutDashboard, ["home", "chat-requests"]),
+      group(G.collections, Landmark, [
+        section("bankReceipts", Landmark, ["bank-transactions", "payment-receipts", "bank-ledger"]),
+        // One page today; the assistant's "Cần thu" joins it as a tab when its flag is on
+        section("installments", CalendarClock, ["installments"]),
+        { id: "receivables", icon: Banknote },
+        section("creditApproval", ShieldAlert, [
+          "credit-holds",
+          "credit-requests",
+          "payment-schedule-queue",
+        ]),
       ]),
-      group("finance", G.creditApproval, ShieldAlert, [
-        "credit-holds",
-        "credit-requests",
-        "payment-schedule-queue",
-      ]),
-      group("finance", G.invoicesRefunds, ReceiptText, [
-        "einvoices",
-        "einvoice-register",
-        "einvoice-settings",
-        "tax-rates",
-        "refunds",
-        "redelivery-refunds",
-        "redelivery-fees",
-        "address-surcharges",
-        "returns",
-      ]),
-      group("finance", G.reconcile, Scale, ["customers", "contracts", "orders"]),
-      group("finance", G.warehouseDocuments, FileBox, [
-        "receipts",
-        "return-receipts",
-        "adjustments",
+      group(G.invoicesRefunds, ReceiptText, [
+        section("invoices", ReceiptText, [
+          "einvoices",
+          "einvoice-register",
+          "tax-rates",
+          "einvoice-settings",
+        ]),
+        section("returnsRefunds", Undo2, ["returns", "refunds", "redelivery-refunds"]),
+        section("feesToEnter", Truck, ["redelivery-fees", "address-surcharges"]),
       ]),
       // Kế toán nhập giá vốn (C1, C4, C5): `sales-cost-sheets:CREATE`; chính sách biên chỉ xem (seed V20270420000400)
-      group("finance", G.costing, Tags, [
-        "pricing-requests",
-        "pricing-routes",
-        "cost-sheets",
-        "margin-policy",
-        "plate-prices",
-        "plate-sets",
+      group(G.pricing, Tags, [
+        section("pricingRequests", Calculator, ["pricing-requests", "pricing-routes"]),
+        section("costs", Tags, ["cost-sheets", "plate-sets", "plate-prices", "margin-policy"]),
       ]),
-      group("finance", G.reports, ChartColumn, [
-        "finance-overview",
-        "contract-payments",
-        "stock-summary",
-        "margin-report",
+      group(G.reconcile, Scale, [
+        section("records", Building2, ["customers", "contracts", "orders"]),
+        section("warehouseDocuments", FileBox, ["receipts", "return-receipts", "adjustments"]),
+        section("reports", ChartColumn, [
+          "finance-overview",
+          "contract-payments",
+          "stock-summary",
+          "margin-report",
+        ]),
       ]),
     ],
     hidden: ["delivery-failures"],
@@ -358,7 +397,9 @@ export function workProfilesFor(assistantUi: boolean): Record<WorkProfileKey, Wo
         if (profileGroup.title !== groupTitle) return profileGroup;
         const entries = [...profileGroup.entries];
         const after = entries.findIndex((e) => e.id === afterId);
-        entries.splice(after === -1 ? entries.length : after + 1, 0, entry);
+        // It joins the section of the page it stands behind
+        const placed = { ...entry, section: entries[after]?.section };
+        entries.splice(after === -1 ? entries.length : after + 1, 0, placed);
         return { ...profileGroup, entries };
       }),
     };
@@ -366,17 +407,15 @@ export function workProfilesFor(assistantUi: boolean): Record<WorkProfileKey, Wo
   return result;
 }
 
-/** Nhãn của mục trong hồ sơ đang dùng: nhãn riêng nếu hồ sơ đổi tên, không thì nhãn danh mục. */
-export function navItemLabel(choice: WorkProfileChoice | undefined, item: NavItem): string {
-  if (!choice || choice === "all") return item.label;
-  const overrides: Readonly<Record<string, string>> = WORK_PROFILE_ITEM_LABELS[choice];
-  return overrides[item.id] ?? item.label;
+/** The profile lays out the menu itself (Sales, Sales manager, Accountant); `all` and the warehouse keep the catalogue. */
+export function hasOwnMenu(choice: WorkProfileChoice | undefined): boolean {
+  return !!choice && choice !== "all" && WORK_PROFILES[choice].groups.length > 0;
 }
 
 /**
  * Menu của hồ sơ (§E1) tính từ danh mục `catalogue` (`NAV_GROUPS`). `all`, quyền chưa tải, hoặc hồ sơ không khai nhóm
  * riêng (Kho) → bố cục danh mục.
- * Hồ sơ → nhóm của hồ sơ theo thứ tự, nhãn riêng, bỏ mục người dùng không thấy; mọi mục thấy được mà hồ sơ không liệt kê
+ * Hồ sơ → nhóm của hồ sơ theo thứ tự, bỏ mục người dùng không thấy; mọi mục thấy được mà hồ sơ không liệt kê
  * cũng không ẩn vào nhóm cuối "Khác", nên người nhiều vai trò không mất trang nào. Nhóm rỗng thì bỏ; mỗi mục xuất hiện
  * tối đa một lần. `canSeeItem` vẫn quyết định từng mục (UI-only — BE kiểm lại mọi lệnh).
  *
@@ -410,7 +449,7 @@ export function resolveProfileNav(
       const item = byId.get(entry.id);
       if (!item || placed.has(entry.id) || !canSeeItem(item)) return [];
       placed.add(entry.id);
-      return [{ ...item, label: entry.label ?? item.label }];
+      return [{ ...item, icon: entry.icon ?? item.icon, section: entry.section }];
     }),
   }));
   const rest = (navGroup: NavGroup) =>
@@ -428,6 +467,14 @@ export function resolveProfileNav(
 }
 
 /* ── Lọc "Khách của tôi" mặc định theo hồ sơ (§E4, §E5, §E11) ─────────────────────────────────────────────────── */
+
+/**
+ * Whether customers can be assigned to the viewer. Only Sales staff look after them, so "Khách của tôi" is always empty for
+ * the sales manager, the accountant and the warehouse. Someone with several profiles, or none, may be one of them.
+ */
+export function looksAfterCustomers(profile: WorkProfileChoice | undefined): boolean {
+  return profile === "sales" || profile === "all";
+}
 
 export interface ResponsibleToMeFilter {
   /** Giá trị đang áp; `undefined` khi quyền chưa tải và URL chưa nói gì — danh sách chờ, không tải "tất cả" rồi nháy. */

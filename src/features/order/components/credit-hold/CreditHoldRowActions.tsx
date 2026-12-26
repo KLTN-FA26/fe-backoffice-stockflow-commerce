@@ -1,15 +1,15 @@
 "use client";
 
-import { CheckCircle2, XCircle } from "lucide-react";
+import { XCircle } from "lucide-react";
 
 import { UI_LABELS } from "@/constants";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
-import { Button } from "@/components/ui/button";
 
 import { CREDIT_HOLD_COPY } from "./copy";
 
 import { useCreditApproveDialog } from "./CreditApproveAction";
 import { useCreditRejectDialog } from "./CreditRejectAction";
+import { QueueApproveButton } from "./QueueApproveButton";
 
 import type { CreditHoldTarget } from "./types";
 
@@ -47,22 +47,13 @@ export function CreditHoldRowActions({
   return (
     <div className="flex items-center justify-end gap-1">
       {canApprove && (
-        <Button
-          type="button"
-          size="xs"
-          variant="outline"
-          aria-label={CREDIT_HOLD_COPY.approveLabel(order.orderNumber)}
+        <QueueApproveButton
+          label={CREDIT_HOLD_COPY.approveLabel(order.orderNumber)}
           disabled={approve.isPending}
-          onClick={(event) => {
-            event.stopPropagation();
-            approve.show();
-          }}
-        >
-          <CheckCircle2 className="text-dot-positive size-3" aria-hidden="true" />
-          {CREDIT_HOLD_COPY.approve}
-        </Button>
+          onClick={approve.show}
+        />
       )}
-      <RowActionsMenu label={`Thao tác — ${order.orderNumber}`} actions={actions}>
+      <RowActionsMenu label={CREDIT_HOLD_COPY.rowActions(order.orderNumber)} actions={actions}>
         {canReject && reject.dialog}
       </RowActionsMenu>
       {canApprove && approve.dialog}

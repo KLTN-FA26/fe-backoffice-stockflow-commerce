@@ -20,6 +20,7 @@ function renderSign(canSign: boolean, amendmentBlocked: string | null = null) {
   renderScreen(
     <ContractActions
       contract={contract}
+      can={() => false}
       actions={["sign"]}
       dialog={null}
       setDialog={vi.fn()}

@@ -149,6 +149,8 @@ export const CHAT_INTERNAL_REQUEST_LABELS = {
   barTitle: "Câu hỏi nội bộ đang chờ",
   asking: (name: string, role: string | null) =>
     role ? `Đang hỏi ${name} (${role})` : `Đang hỏi ${name}`,
+  /** Under a minute there is no waiting time to tell yet. */
+  justAsked: "vừa hỏi",
   withdraw: "Rút",
   withdrawTitle: "Rút câu hỏi nội bộ?",
   withdrawDescription: (name: string) => `${name} sẽ được báo câu hỏi đã rút.`,
@@ -214,7 +216,8 @@ export const CHAT_PRODUCTION_CARD_LABELS = {
     STOPPED: "Đã dừng",
   } as Readonly<Record<string, string>>,
   batch: (seq: number, order: string) => `Đợt ${seq} · đơn ${order}`,
-  cartons: (received: number, ordered: number) => `${received}/${ordered} thùng đã về`,
+  cartons: (received: number, ordered: number) =>
+    `${received.toLocaleString("vi-VN")}/${ordered.toLocaleString("vi-VN")} thùng đã về`,
   expected: (date: string) => `Dự kiến xong ${date}`,
   progress: "Tiến độ in",
   open: "Mở đơn",

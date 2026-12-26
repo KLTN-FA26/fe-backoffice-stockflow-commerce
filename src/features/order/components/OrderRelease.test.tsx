@@ -527,7 +527,7 @@ describe("Release đơn — danh sách kho lỗi", () => {
       new ApiError(403, "FORBIDDEN", "Forbidden"),
     );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Tài khoản chưa được xem danh sách kho — nhờ quản trị cấp quyền",
+      "Tài khoản chưa được xem danh sách kho, nhờ quản trị cấp quyền",
     );
     expect(within(dialog).queryByText("Không tải được danh sách kho.")).not.toBeInTheDocument();
     // vẫn dùng được: khe ước tính; chưa có kho nên chưa release được; huỷ đóng được
@@ -556,8 +556,11 @@ describe("Release đơn — khe 'Ước tính xếp xe'", () => {
       {},
       slot,
     );
+    // Trang phía sau hộp thoại (tab Giao hàng) cũng có khe này và vẽ lại khi dữ liệu của nó về, nên chỉ xét khe của hộp thoại
+    const dialogSlot = () =>
+      slot.mock.calls.map(([props]) => props).findLast((p) => p.placement === "release-dialog");
     expect(within(dialog).getByText("khe ước tính")).toBeInTheDocument();
-    expect(slot).toHaveBeenLastCalledWith({
+    expect(dialogSlot()).toEqual({
       placement: "release-dialog",
       orderId: apiOrder.orderId,
       orderNumber: apiOrder.orderNumber,
@@ -566,9 +569,7 @@ describe("Release đơn — khe 'Ước tính xếp xe'", () => {
       lines: expect.any(Array),
     });
     await pickSelectOption(user, /Kho xuất hàng/, "HCM01 — Kho TP.HCM");
-    expect(slot).toHaveBeenLastCalledWith(
-      expect.objectContaining({ warehouseId: "wh-hcm", released: false }),
-    );
+    expect(dialogSlot()).toMatchObject({ warehouseId: "wh-hcm", released: false });
   });
 
   it("chi tiết đơn đã release có khe với released = true và không cần kho", async () => {

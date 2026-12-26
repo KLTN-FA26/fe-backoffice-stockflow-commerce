@@ -35,7 +35,7 @@ export function PriceTierEditor({
   const revalidate = () => void form.trigger("tiers");
 
   return (
-    <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
+    <fieldset className="min-w-0 space-y-2 border-0 p-0">
       <legend className={`${FIELD_LABEL_CLASS} mb-1`}>{F.tiers}</legend>
       <p className={NOTE}>{F.moqHint}</p>
       <p className={NOTE}>{F.tierOrderHint}</p>
@@ -54,7 +54,7 @@ export function PriceTierEditor({
             >
               <div className="space-y-1">
                 <Label htmlFor={`${idPrefix}-tier-${i}-qty`} className={FIELD_LABEL_CLASS}>
-                  {`${label} — ${F.minQuantity}`}
+                  {`${label}: ${F.minQuantity}`}
                 </Label>
                 <Input
                   id={`${idPrefix}-tier-${i}-qty`}
@@ -68,7 +68,7 @@ export function PriceTierEditor({
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`${idPrefix}-tier-${i}-price`} className={FIELD_LABEL_CLASS}>
-                  {`${label} — ${F.unitPrice}`}
+                  {`${label}: ${F.unitPrice}`}
                 </Label>
                 <Input
                   id={`${idPrefix}-tier-${i}-price`}

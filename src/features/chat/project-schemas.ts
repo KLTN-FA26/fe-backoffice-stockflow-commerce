@@ -15,6 +15,9 @@ export const requestMergeSchema = z.object({
 export const requestOutcomeSchema = z.object({
   merge: requestMergeSchema.nullish(),
   outcome: text,
+  /** What answered the request, when the reader may see it: the quote, or the pricing request it was confirmed into. */
+  quoteId: text,
+  pricingRequestNumber: text,
 });
 const cardLocationSchema = z
   .object({ conversationId: z.string(), messageId: z.string(), seq: z.number() })

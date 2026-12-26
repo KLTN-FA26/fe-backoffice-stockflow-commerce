@@ -179,7 +179,7 @@ export function salesDesignColumns({
         }));
         return (
           <RowActionsMenu
-            label={`${REVIEW_LIST_COPY.actions} — ${design.name}`}
+            label={`${REVIEW_LIST_COPY.actions} với ${design.name}`}
             actions={[
               ...actions,
               { label: S.viewDesign, icon: Eye, href: ADMIN_ROUTES.designs.detail(designId) },

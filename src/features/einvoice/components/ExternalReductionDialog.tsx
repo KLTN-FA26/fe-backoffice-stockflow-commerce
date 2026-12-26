@@ -190,7 +190,7 @@ function ExternalReductionForm({ invoice, onClose }: { invoice: EInvoice; onClos
             {bases.map((value) => (
               <SelectItem key={value} value={value}>
                 {isRest && value === "DELIVERY_FAILED"
-                  ? "Giao hàng thất bại — phí vận chuyển đã miễn"
+                  ? "Giao hàng thất bại, phí vận chuyển đã miễn"
                   : EXTERNAL_REDUCTION_BASIS_LABELS[value]}
               </SelectItem>
             ))}

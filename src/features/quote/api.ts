@@ -188,15 +188,21 @@ export async function listCustomerSkus(
 
 const conversationRefSchema = z.object({ items: z.array(z.object({ id: z.string() })) });
 
+export interface QuoteConversation {
+  id: string;
+  /** The conversation holds this quote; otherwise it is the customer's latest one, maybe about another project. */
+  aboutQuote: boolean;
+}
+
 /**
  * BO-UX-19: the chat conversation where the customer answers this quote — the one about the quote
  * (`contextKind=QUOTE`), else the customer's latest open one (BE `GET /chat/conversations`, `chat-conversations:READ`).
  * `null` when the customer has none.
  */
-export async function findQuoteConversationId(
+export async function findQuoteConversation(
   quote: Pick<Quote, "id" | "customerId">,
   signal?: AbortSignal,
-): Promise<string | null> {
+): Promise<QuoteConversation | null> {
   const first = async (params: Record<string, string>) => {
     const { data } = await api.get<unknown>("/chat/conversations", {
       params: { ...params, size: "1" },
@@ -204,10 +210,10 @@ export async function findQuoteConversationId(
     });
     return conversationRefSchema.parse(data).items[0]?.id ?? null;
   };
-  return (
-    (await first({ contextKind: "QUOTE", contextId: quote.id })) ??
-    (await first({ customerId: quote.customerId }))
-  );
+  const own = await first({ contextKind: "QUOTE", contextId: quote.id });
+  if (own) return { id: own, aboutQuote: true };
+  const latest = await first({ customerId: quote.customerId });
+  return latest ? { id: latest, aboutQuote: false } : null;
 }
 
 /**

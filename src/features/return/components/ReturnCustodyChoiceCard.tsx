@@ -51,7 +51,7 @@ function ChoiceForm({ ret, onClose }: { ret: ReturnRequest; onClose: () => void 
   };
   return (
     <FormDialogBody
-      title={`${C.record} — ${ret.rmaNumber}`}
+      title={`${C.record}: ${ret.rmaNumber}`}
       description={C.hint}
       submitLabel={C.submit}
       canSubmit

@@ -83,7 +83,7 @@ export function TransferFields({
           />
         )}
       />
-      <fieldset className="m-0 border-0 p-0">
+      <fieldset className="border-0 p-0">
         <legend className={`${FIELD_LABEL_CLASS} mb-1`}>Khách cần chuyển</legend>
         <div className="flex flex-wrap gap-4">
           {SCOPES.map((option) => (
@@ -96,7 +96,7 @@ export function TransferFields({
       </fieldset>
       {overTransferCap(scope, sourceCustomers) && (
         <Notice tone="warning" live>
-          Sale này đang phụ trách {sourceCustomers} khách — mỗi lần chỉ chuyển tối đa{" "}
+          Sale này đang phụ trách {sourceCustomers} khách, mỗi lần chỉ chuyển tối đa{" "}
           {SALES_OWNER_LIMITS.transferMax} khách. Chọn “Chọn một phần khách” để chuyển từng nhóm.
         </Notice>
       )}
@@ -148,7 +148,7 @@ export function TransferFields({
         <CheckboxField
           control={form.control}
           name="temporary"
-          label="Lô tạm — trả lại cho Sale cũ khi họ quay lại"
+          label="Lô tạm, trả lại cho Sale cũ khi họ quay lại"
           onCheckedChange={(on) => {
             if (on && !form.getValues("reason")) form.setValue("reason", "TEMPORARY_LEAVE");
           }}

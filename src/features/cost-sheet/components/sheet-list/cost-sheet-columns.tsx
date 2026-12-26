@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Filter } from "lucide-react";
 
 import { ADMIN_ROUTES, PRICING_REQUEST_PERMISSIONS } from "@/constants";
@@ -6,6 +7,7 @@ import { MARGIN_LAYER_LABELS } from "@/constants/labels-quote-costing";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
@@ -37,15 +39,49 @@ function UnitCostCell({ sheet }: { sheet: CostSheet }) {
   );
 }
 
+/**
+ * The floor and the suggested price the server works out from that cost, so "how low can this one go" is answered from
+ * the list. An old per-SKU sheet has a pair per break, line for line with its costs.
+ */
+function BandCell({ sheet }: { sheet: CostSheet }) {
+  const single = singleBreakOf(sheet.breaks);
+  if (single)
+    return (
+      <>
+        <span className={`${CELL.number} block`}>
+          {formatMoney(single.band.floorUnitPrice, "VND")}
+        </span>
+        <span className={`${CELL.sub} block tabular-nums`}>
+          {L.suggestedLine(formatMoney(single.band.suggestedUnitPrice, "VND"))}
+        </span>
+      </>
+    );
+  return (
+    <ul className="space-y-0.5 text-xs tabular-nums">
+      {breaksAscending(sheet.breaks).map((b) => (
+        <li key={b.minCartons}>
+          {formatMoney(b.band.floorUnitPrice, "VND")} ·{" "}
+          {formatMoney(b.band.suggestedUnitPrice, "VND")}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
   {
     key: "sku",
     header: C.sku,
     sortable: true,
     cell: (s) => (
-      <span className={`${CELL.code} block max-w-60 truncate`} title={s.sku}>
+      <Link
+        href={ADMIN_ROUTES.costSheets.detail(s.id)}
+        className={`${CELL.code} block max-w-52 truncate hover:underline`}
+        title={s.sku}
+        onClick={(event) => event.stopPropagation()}
+      >
         {s.sku}
-      </span>
+      </Link>
     ),
   },
   { key: "state", header: C.state, cell: (s) => <CostSheetStateTag state={s.state} /> },
@@ -53,9 +89,11 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
     key: "customer",
     header: C.customer,
     cell: (s) => (
-      <span className={`${CELL.name} line-clamp-2 block max-w-40 whitespace-normal`}>
-        {s.customerName ?? DASH}
-      </span>
+      <CustomerName
+        id={s.customerId}
+        name={s.customerName}
+        className={`${CELL.name} line-clamp-2 max-w-40 whitespace-normal`}
+      />
     ),
   },
   {
@@ -82,6 +120,7 @@ export const COST_SHEET_COLUMNS: ColumnDef<CostSheet>[] = [
       ),
   },
   { key: "unitCost", header: C.unitCost, align: "right", cell: (s) => <UnitCostCell sheet={s} /> },
+  { key: "band", header: C.band, align: "right", cell: (s) => <BandCell sheet={s} /> },
   {
     key: "validUntil",
     header: C.validUntil,
@@ -123,7 +162,7 @@ export function customerFilterColumn(onFilter: (sheet: CostSheet) => void): Colu
     className: "w-20",
     cell: (s) => (
       <RowActionsMenu
-        label={`Thao tác — ${s.sku}`}
+        label={`Thao tác với ${s.sku}`}
         actions={[{ label: L.filter.filterByCustomer, icon: Filter, onSelect: () => onFilter(s) }]}
       />
     ),

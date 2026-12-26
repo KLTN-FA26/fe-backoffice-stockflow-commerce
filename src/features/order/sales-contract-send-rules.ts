@@ -30,7 +30,7 @@ export function passedBatches(
 
 export function passedBatchesText(passed: readonly { seq: number }[]): string | null {
   if (passed.length === 0) return null;
-  return `Đợt giao ${passed.map((batch) => batch.seq).join(", ")} đã qua — sau khi ký dùng 'Dời cửa sổ giao' ở khối Lịch giao để đặt lại.`;
+  return `Đợt giao ${passed.map((batch) => batch.seq).join(", ")} đã qua. Sau khi ký dùng 'Dời cửa sổ giao' ở khối Lịch giao để đặt lại.`;
 }
 
 /**

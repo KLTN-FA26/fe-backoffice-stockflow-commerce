@@ -56,6 +56,7 @@ describe("bảng giá khuôn: xem", () => {
       expect(within(unpriced).getByText("Chưa có giá")).toBeInTheDocument();
       expect(within(unpriced).getByText("Chờ giá: 2 bộ")).toBeInTheDocument();
       expect(screen.getAllByText(/Chờ giá/)).toHaveLength(1);
+      await userEvent.click(screen.getByRole("button", { name: L.history }));
       expect(await screen.findByText("Giá xưởng tăng")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^Thao tác/ })).not.toBeInTheDocument();
       expect(screen.queryByText(L.action)).not.toBeInTheDocument();
@@ -79,12 +80,20 @@ describe("bảng giá khuôn: xem", () => {
     );
     renderScreen(<PlatePricePage />, "SALES_MANAGER");
     expect(await screen.findByRole("button", { name: "Thử lại" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: L.history }));
     expect(await screen.findByText("Giá xưởng tăng")).toBeInTheDocument();
   });
 
-  it("lịch sử trống: chưa có dữ liệu", async () => {
-    mockApi("SALES_MANAGER", { get: { ...get, [A.changes]: () => bePage([]) } }, editor);
+  it("lịch sử đóng sẵn, mở mới tải; trống thì nói chưa có dữ liệu", async () => {
+    const { get: request } = mockApi(
+      "SALES_MANAGER",
+      { get: { ...get, [A.changes]: () => bePage([]) } },
+      editor,
+    );
     renderScreen(<PlatePricePage />, "SALES_MANAGER");
+    await rowOf("Ly nhựa PET");
+    expect(request.mock.calls.some(([url]) => url === A.changes)).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: L.history }));
     expect(await screen.findByText(L.empty)).toBeInTheDocument();
   });
 });

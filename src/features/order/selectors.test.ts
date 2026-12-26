@@ -164,7 +164,7 @@ describe('lý do huỷ — cột BE "CODE" / "CODE: ghi chú" (Order#cancel, Can
       note: "khách đổi ý",
     });
     expect(formatCancellationReason("CUSTOMER_REQUEST: khách đổi ý")).toBe(
-      "Khách yêu cầu — khách đổi ý",
+      "Khách yêu cầu: khách đổi ý",
     );
   });
 
@@ -201,12 +201,12 @@ describe("lý do đóng phần còn là nhãn tiếng Việt, không hiện mã 
       "Hết hàng, không cung cấp được",
     );
     expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_OTHER: khách đổi ý")).toBe(
-      "Lý do khác — khách đổi ý",
+      "Lý do khác: khách đổi ý",
     );
     // BE nối phí vào cuối khi có phí thoả thuận
     expect(
       formatRemainderClosedStatusReason("REMAINDER_CLOSED_OUT_OF_STOCK (fee 100: in dở)"),
-    ).toBe("Hết hàng, không cung cấp được — (fee 100: in dở)");
+    ).toBe("Hết hàng, không cung cấp được: (fee 100: in dở)");
     // mã lạ: chỉ còn ghi chú, không hiện mã
     expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_NEW_CODE: x")).toBe("x");
     expect(formatRemainderClosedStatusReason("REMAINDER_CLOSED_NEW_CODE")).toBe(

@@ -69,6 +69,8 @@ export function SettingsTable<T>({
   const size = serverPage?.size ?? paging.size;
   const pages = Math.ceil(total / size);
   const index = Math.min(paging.page, Math.max(0, pages - 1));
+  // A list already narrowed (an old link, F5) keeps its box, so the search can be seen and cleared
+  const searchable = !serverPage && (rows.length >= SETTINGS_TABLE.searchMin || search !== "");
   const reset = () => {
     void setSearch("");
     void setSort("");
@@ -77,19 +79,19 @@ export function SettingsTable<T>({
   };
   return (
     <div className="space-y-3">
-      {(!serverPage || options.length >= SETTINGS_TABLE.columnControlsMin) && (
+      {(searchable || sort !== "" || options.length >= SETTINGS_TABLE.columnControlsMin) && (
         <SettingsTableTools
           options={options}
           selected={selected}
-          search={serverPage ? undefined : search}
+          search={searchable ? search : undefined}
           sort={sort}
           onSearch={
-            serverPage
-              ? undefined
-              : (s) => {
+            searchable
+              ? (s) => {
                   void setSearch(s);
                   paging.goTo(0);
                 }
+              : undefined
           }
           onColumns={paging.setColumns}
           onSortClear={() => void setSort("")}

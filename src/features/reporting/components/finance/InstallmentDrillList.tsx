@@ -10,7 +10,7 @@ import {
   FINANCE_STORAGE_KEYS,
 } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
-import { PAYMENT_ROUTES } from "@/constants/payment";
+import { PAYMENT_INSTALLMENT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 import { REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
 import { usePagedList } from "@/hooks/use-paged-list";
 
@@ -20,9 +20,10 @@ import { formatNumber } from "@/lib/format/number";
 
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { FilterChip, FilterSelect } from "@/components/backoffice/FilterSelect";
-import { Button } from "@/components/ui/button";
+import { PanelLink } from "@/components/shared/QueryPanel";
 
 import { useFinanceInstallments } from "../../finance-queries";
+import { installmentListHref } from "../../finance-selectors";
 
 import { INSTALLMENT_DRILL_COLUMNS } from "./installment-drill-columns";
 import { FullMoney, INSTALLMENT_DRILL_COPY } from "./finance-shared";
@@ -43,6 +44,7 @@ const SET_OPTIONS = FINANCE_INSTALLMENT_SETS.filter((set) => set !== "OPEN").map
 function InstallmentDrillContent() {
   const router = useRouter();
   const canRead = useCan(REPORTING_FINANCE_PERMISSIONS.read);
+  const canOpen = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.viewPage);
   const paged = usePagedList(FINANCE_STORAGE_KEYS.installmentsConfig, FINANCE_INSTALLMENT_SORTABLE);
   const [filter, setFilter] = useQueryStates(PARSERS);
   const query = useFinanceInstallments(
@@ -68,6 +70,7 @@ function InstallmentDrillContent() {
   };
   const clearFilters = () => change({ customerId: null, contractId: null });
   const totals = query.data?.totals;
+  const sameRows = canOpen ? installmentListHref(filter) : null;
 
   return (
     <div className="surface-soft">
@@ -91,20 +94,25 @@ function InstallmentDrillContent() {
             {first?.contractId === filter.contractId ? first.contractNumber : L.contractChip}
           </FilterChip>
         )}
-        {totals && (
-          <p className="text-ink-secondary ml-auto text-[0.8125rem]" aria-live="polite">
-            {L.totalPrefix}{" "}
-            <FullMoney amount={totals.amount} className="text-ink-primary font-semibold" /> ·{" "}
-            {L.totalCounts(formatNumber(totals.items), formatNumber(totals.customers))}
-          </p>
-        )}
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+          {totals && (
+            <p className="text-ink-secondary text-[0.8125rem]" aria-live="polite">
+              {L.totalPrefix}{" "}
+              <FullMoney amount={totals.amount} className="text-ink-primary font-semibold" /> ·{" "}
+              {L.totalCounts(formatNumber(totals.items), formatNumber(totals.customers))}
+            </p>
+          )}
+          {sameRows && <PanelLink href={sameRows}>{L.openInList}</PanelLink>}
+        </div>
       </div>
       <ServerTableBody
         query={query}
         canRead={canRead}
         columns={INSTALLMENT_DRILL_COLUMNS}
         rowKey={(row) => row.id}
-        onRowClick={(row) => router.push(PAYMENT_ROUTES.installments.detail(row.id))}
+        onRowClick={
+          canOpen ? (row) => router.push(PAYMENT_ROUTES.installments.detail(row.id)) : undefined
+        }
         sorting={paged.sorting}
         noun="đợt"
         errorCopy={INSTALLMENT_DRILL_COPY}
@@ -121,11 +129,6 @@ function InstallmentDrillContent() {
         stickyHeader
         emptyInTable
       />
-      {hasFilters && (
-        <Button type="button" variant="ghost" size="xs" onClick={clearFilters} className="mt-2">
-          {L.clearFilter}
-        </Button>
-      )}
     </div>
   );
 }
@@ -133,7 +136,8 @@ function InstallmentDrillContent() {
 /**
  * Các đợt đứng sau một con số của màn tài chính (`GET /reports/finance/installments`, cùng điều kiện với con số nên tổng
  * khớp ô): `?set=` chọn tập (Phải thu còn lại, Quá hạn, Đến hạn 7 ngày, 5 nhóm tuổi nợ…), `customerId` / `contractId` thu về một
- * khách / hợp đồng. Mở trang không lọc = "Tất cả" (Phải thu còn lại), mới cập nhật trước. Bấm dòng → chi tiết đợt.
+ * khách / hợp đồng. Mở trang không lọc = "Tất cả" (Phải thu còn lại), mới cập nhật trước. Bấm dòng → chi tiết đợt. Tập nào
+ * Đợt thanh toán lọc ra y hệt thì có đường sang đó, nơi có ô tìm và lập phiếu thu.
  */
 export function InstallmentDrillList() {
   return (

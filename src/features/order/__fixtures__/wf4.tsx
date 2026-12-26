@@ -148,6 +148,8 @@ export async function renderWf4Detail(
   const spy = mockOrderApiGet(permissions, {
     [DETAIL_PATH]: () => apiOrderAt(status),
     [HISTORY_PATH]: () => [],
+    // The page asks for the requests waiting for an answer wherever the viewer may read them
+    [REQUESTS_PATH]: () => requestPage([]),
     ...routes,
   });
   await act(async () => {

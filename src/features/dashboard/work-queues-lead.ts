@@ -14,9 +14,11 @@ import {
   SALES_LEAD_PERMISSIONS,
   SALES_OWNER_PERMISSIONS,
   SALES_ROUTES,
+  SALES_WORKLOAD_PERMISSIONS,
 } from "@/constants/sales-owner";
 
 import { row } from "./work-queue-row";
+import { internalQuestionsRow } from "./work-queues-chat";
 import { costSheetsExpiringRow } from "./work-queues-costing";
 
 import type { WorkQueueCardDef } from "./work-queue-row";
@@ -27,6 +29,10 @@ const R = WORK_QUEUE_LABELS.rows;
 export function salesLeadCards(): WorkQueueCardDef[] {
   const supervise = [CHAT_PERMISSIONS.read, CHAT_PERMISSIONS.superviseRead];
   const assign = [SALES_OWNER_PERMISSIONS.update];
+  // Trang Phân công khách: nơi giao được Sale và thấy ai còn nhận được, đọc cùng khoá `salesOwnerState`
+  const orCustomers = {
+    otherwise: { without: SALES_WORKLOAD_PERMISSIONS.read, route: ADMIN_ROUTES.customers.list },
+  };
   return [
     {
       key: "awaiting-approval",
@@ -71,7 +77,8 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           assign,
           API.customers,
           { salesOwnerState: "NEEDS_ASSIGNMENT" },
-          ADMIN_ROUTES.customers.list,
+          SALES_ROUTES.assignment,
+          orCustomers,
         ),
         row(
           "customers-unassigned",
@@ -79,7 +86,8 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           assign,
           API.customers,
           { salesOwnerState: "UNASSIGNED" },
-          ADMIN_ROUTES.customers.list,
+          SALES_ROUTES.assignment,
+          orCustomers,
         ),
         row(
           "new-leads",
@@ -126,6 +134,7 @@ export function salesLeadCards(): WorkQueueCardDef[] {
           { status: "ESCALATED" },
           ADMIN_ROUTES.chat.list,
         ),
+        internalQuestionsRow(),
       ],
     },
     {

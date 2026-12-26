@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
+import { ADMIN_ROUTES, CUSTOMER_FALLBACK_LABEL } from "@/constants";
 import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createDetailQuery, createListQuery, createQueryKeys } from "@/lib/api/query-factory";
 
@@ -13,10 +14,11 @@ import {
 } from "./api";
 import { listCustomerContacts } from "./contacts-api";
 import { getCreditPosition } from "./credit-profile-api";
-import { listCustomerOrders, listCustomerQuotes } from "./documents-api";
-import { getPaymentSchedule } from "./payment-schedule-api";
-import { listCreditPositions, listSalesContacts } from "./list-extras-api";
+import { listCustomerQuotes } from "./documents-api";
+import { getNextAwaitingSchedule, getPaymentSchedule } from "./payment-schedule-api";
+import { listSalesContacts } from "./list-extras-api";
 
+import type { QueueItem } from "@/components/backoffice/NextInQueue";
 import type { ListCustomerParams } from "./api";
 import type { CustomerDocumentsParams } from "./documents-api";
 import type { Customer } from "./types";
@@ -69,6 +71,32 @@ export function usePaymentSchedule(id: string, enabled = true) {
   });
 }
 
+/**
+ * The next schedule waiting for accounting, read once this customer's has been dealt with. `undefined` until there is an
+ * answer that no longer holds this customer; `null` when none is left.
+ */
+export function useNextPaymentSchedule(
+  customerId: string,
+  enabled: boolean,
+): QueueItem | null | undefined {
+  const { data } = useQuery({
+    // Under the customers' root: the approval that enables this read refreshes it as well
+    queryKey: [...customerKeys.all, "payment-schedules", "next"] as const,
+    queryFn: ({ signal }) => getNextAwaitingSchedule(signal),
+    enabled,
+    ...QUERY_TIMES.list,
+  });
+  if (!enabled || !data) return undefined;
+  const row = data.items[0];
+  if (!row) return null;
+  if (row.customerId === customerId) return undefined;
+  return {
+    code: row.customerName ?? row.customerCode ?? CUSTOMER_FALLBACK_LABEL,
+    href: ADMIN_ROUTES.customers.paymentSchedule(row.customerId),
+    waiting: data.totalElements,
+  };
+}
+
 /** Dư nợ / còn dùng được / quá hạn — dưới `detail(id)`: lưu hạn mức (invalidate `customerKeys.all`) tải lại theo. */
 export function useCreditPosition(id: string, enabled = true) {
   return useQuery({
@@ -95,31 +123,6 @@ export function useCustomerQuotes(params: CustomerDocumentsParams, enabled = tru
     queryKey: [...sub(params.customerId, "quotes"), params.page, params.size] as const,
     queryFn: ({ signal }) => listCustomerQuotes(params, signal),
     enabled,
-    placeholderData: keepPreviousData,
-    ...QUERY_TIMES.list,
-  });
-}
-
-/** Đơn của khách (bo-30). */
-export function useCustomerOrders(params: CustomerDocumentsParams, enabled = true) {
-  return useQuery({
-    queryKey: [...sub(params.customerId, "orders"), params.page, params.size] as const,
-    queryFn: ({ signal }) => listCustomerOrders(params, signal),
-    enabled,
-    placeholderData: keepPreviousData,
-    ...QUERY_TIMES.list,
-  });
-}
-
-/**
- * bo-29: hạn mức / dư nợ của các khách trên trang đang xem — dưới `customerKeys.all` (lưu hạn mức invalidate theo).
- * `data === null`: không dùng được (không quyền / BE chưa có) → danh sách ẩn cột.
- */
-export function useCreditPositions(customerIds: readonly string[], enabled = true) {
-  return useQuery({
-    queryKey: [...customerKeys.all, "credit-positions", [...customerIds].sort()] as const,
-    queryFn: ({ signal }) => listCreditPositions(customerIds, signal),
-    enabled: enabled && customerIds.length > 0,
     placeholderData: keepPreviousData,
     ...QUERY_TIMES.list,
   });

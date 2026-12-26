@@ -22,8 +22,9 @@ export interface ServerFieldErrorTarget<F extends string> {
 /**
  * Lỗi của dialog thao tác đơn (release / duyệt công nợ / huỷ), một chỗ cho mọi dialog. Thứ tự:
  * 0. Mã nghiệp vụ riêng của form (vd PAYMENT_TERM_NOT_ALLOWED) — form xử lý TRƯỚC khi gọi đây.
- * 1. Mã trong `staleCodes` = dữ liệu trên màn đã cũ (đơn đã đổi trạng thái, người khác đã xử lý)
- *    → đóng dialog, toast, tải lại toàn bộ dữ liệu đơn (`orderKeys.all`) để nút tự ẩn.
+ * 1. `stale` (danh sách mã, hoặc một luật khi mã chưa đủ nói) = dữ liệu trên màn đã cũ (đơn đã đổi
+ *    trạng thái, người khác đã xử lý) → đóng dialog, toast, tải lại toàn bộ dữ liệu đơn
+ *    (`orderKeys.all`) để nút tự ẩn.
  * 2. Tranh chấp đồng thời (OPTIMISTIC_LOCK / LOCK_TIMEOUT / IDEMPOTENT_REQUEST_IN_PROGRESS) →
  *    giữ dialog + dữ liệu đã nhập, báo trong dialog; OPTIMISTIC_LOCK tải lại `orderKeys.all` (đơn
  *    đã đổi). KHÔNG tự gửi lại — người dùng bấm lại.
@@ -36,7 +37,7 @@ export interface ServerFieldErrorTarget<F extends string> {
  */
 export function useOrderActionErrors<F extends string>(
   toView: (error: ApiError) => OrderErrorView,
-  staleCodes: readonly string[],
+  stale: readonly string[] | ((error: ApiError) => boolean),
   onClose: () => void,
   fields?: ServerFieldErrorTarget<F>,
 ) {
@@ -52,7 +53,7 @@ export function useOrderActionErrors<F extends string>(
     inFlight.current = false;
     attempt.settle(error);
     const view = toView(error);
-    if (staleCodes.includes(error.code)) {
+    if (typeof stale === "function" ? stale(error) : stale.includes(error.code)) {
       onClose();
       toast.error(view.title, view.detail);
       void queryClient.invalidateQueries({ queryKey: orderKeys.all });

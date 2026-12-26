@@ -17,8 +17,12 @@ import {
 } from "./api";
 import { getLeadHistory, listCovers, listLeads, listOwnerChangeRequests } from "./work-api";
 
-import type { OwnerChangeRequestStatus, SalesOwnerState } from "@/constants/sales-owner";
+import type { OwnerChangeRequestStatus } from "@/constants/sales-owner";
 import type { LeadListParams } from "./work-api";
+
+/** Two groups of customers without a Sale of their own: the former one left, or there never was one. */
+export const UNOWNED_STATES = ["NEEDS_ASSIGNMENT", "UNASSIGNED"] as const;
+export type UnownedState = (typeof UNOWNED_STATES)[number];
 
 export const salesOwnerFeatureKeys = {
   chatWorkload: () => [...salesWorkloadKeys.all, "chat"] as const,
@@ -62,14 +66,16 @@ export function useCustomersOf(userId: string, enabled = true) {
 }
 
 export function useUnownedCustomers(
-  params: { state: Exclude<SalesOwnerState, "ASSIGNED">; page: number; size: number },
+  params: { state: UnownedState; page: number; size: number },
   enabled = true,
 ) {
   return useQuery({
     queryKey: K.unowned(params.state, params.page, params.size),
     queryFn: ({ signal }) => listUnownedCustomers(params, signal),
     enabled,
-    placeholderData: keepPreviousData,
+    // The page stays on screen while the next one loads; customers of the other group never stand under this one's name
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === params.state ? previous : undefined,
     ...QUERY_TIMES.list,
   });
 }

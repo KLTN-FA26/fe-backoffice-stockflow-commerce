@@ -139,7 +139,6 @@ describe("Hợp đồng — đọc (B1)", () => {
       return { data: contractDraft };
     });
     await userEvent.click(await screen.findByRole("button", { name: "Lập hợp đồng" }));
-    expect(await screen.findByText(/Đã lập HĐ nháp/)).toBeInTheDocument();
     const form = await screen.findByRole("button", { name: "Lưu hợp đồng" });
     const headings = within(form.closest("form") as HTMLElement)
       .getAllByRole("heading", { level: 3 })
@@ -193,12 +192,14 @@ describe("Hợp đồng — đọc (B1)", () => {
 
   it("DS-02b: cảnh báo OVERDUE trên bản nháp → banner + 'Gửi Kế toán duyệt' mở hộp thoại nhắc lại (15 BR-11)", async () => {
     renderSection(() => contractDraftOverdue);
-    expect(await screen.findByRole("button", { name: "Nợ quá hạn" })).toBeInTheDocument();
-    await userEvent.hover(screen.getByRole("button", { name: "Nợ quá hạn" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("chờ Kế toán duyệt");
+    expect(
+      await screen.findByText("Khách đang có khoản quá hạn. Gửi lúc này sẽ chờ Kế toán duyệt."),
+    ).toBeInTheDocument();
+    // One answer at a time: a draft the accountant still has to approve is not also announced as ready to send
+    expect(screen.queryByText("Đủ điều kiện gửi")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Gửi duyệt" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/chờ Kế toán duyệt/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/cho tới khi Kế toán duyệt/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Gửi Kế toán duyệt" })).toBeInTheDocument();
   });
 });
@@ -251,6 +252,18 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
       screen.getByText("Lý do: Giảm phần trả sau giao xuống dưới 10 triệu."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Gửi hợp đồng/ })).toBeInTheDocument();
+  });
+
+  it("Kế toán từ chối tín dụng rồi Quản lý từ chối điều khoản → còn đủ hai lý do", async () => {
+    renderSection(() => ({
+      ...contractDraftReviewRejected,
+      termsReview: "REJECTED",
+      termsReviewDetail: { note: "Phạt chậm giao vượt mức cho phép." },
+    }));
+    expect(await screen.findByText("Phạt chậm giao vượt mức cho phép.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Lý do: Giảm phần trả sau giao xuống dưới 10 triệu."),
+    ).toBeInTheDocument();
   });
 });
 
@@ -497,8 +510,11 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
   });
 
   it.each([
-    ["CUSTOMER_NOT_ACTIVE", /Khách chưa Hoạt động — kích hoạt \/ gỡ chặn rồi gửi lại/],
-    ["PAYMENT_SCHEDULE_NEEDS_CREDIT", /Khách chưa có hạn mức — nhờ Kế toán cấp.*Trước giao/],
+    [
+      "CUSTOMER_NOT_ACTIVE",
+      /Khách chưa ở trạng thái Hoạt động\. Kích hoạt hoặc gỡ chặn rồi gửi lại/,
+    ],
+    ["PAYMENT_SCHEDULE_NEEDS_CREDIT", /Khách chưa có hạn mức\. Nhờ Kế toán cấp.*Trước giao/],
   ])(
     "R7: gửi bị BE từ chối vì %s → câu nói vì sao và ai gỡ ngay trong hộp thoại, không phải câu BE trơ",
     async (code, expected) => {
@@ -588,7 +604,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
     await userEvent.click(await screen.findByRole("button", { name: /Ghi nhận đã ký/ }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/Đợt giao 1 đã qua — sau khi ký dùng 'Dời cửa sổ giao'/),
+      within(dialog).getByText(/Đợt giao 1 đã qua. Sau khi ký dùng 'Dời cửa sổ giao'/),
     ).toBeInTheDocument();
     const file = new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText(/File đã ký/), file);
@@ -694,9 +710,11 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     renderOrderScreen(
       <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Tải phụ lục hợp đồng" }));
+    await userEvent.click(await contractAction("Tải phụ lục hợp đồng"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Chưa có phụ lục/);
-    expect(screen.queryByRole("button", { name: "Tải biên bản thanh lý" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tải biên bản thanh lý", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("appendixAvailable=false (chưa dời lịch giao) → không có nút phụ lục", async () => {
@@ -710,7 +728,9 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     );
     const parties = await screen.findByRole("region", { name: "Các bên" });
     expect(within(parties).getByText("Bên mua")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Tải phụ lục hợp đồng" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tải phụ lục hợp đồng", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("đơn đã kết thúc: có biên bản thanh lý; BE từ chối NOT_SETTLED → câu tiếng Việt có số tiền", async () => {
@@ -735,7 +755,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     renderOrderScreen(
       <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Tải biên bản thanh lý" }));
+    await userEvent.click(await contractAction("Tải biên bản thanh lý"));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/khách còn phải thanh toán 75\.600\.000/);
     expect(alert).toHaveTextContent(/“Còn lại” bằng 0/);
@@ -749,7 +769,9 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
       <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
     await waitFor(() => expect(screen.queryByText(/loading/)).not.toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Tải phụ lục hợp đồng" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Tải phụ lục hợp đồng", hidden: true }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -765,10 +787,10 @@ describe("Payment plan editor — bo-20", () => {
     overdueAmount: 0,
     ...overrides,
   });
-  const withCredit = (position: unknown) => {
+  const withCredit = (position: unknown, contract: unknown = contractDraft) => {
     const permissions = [...SALES, CUSTOMER_CREDIT_PROFILE_PERMISSIONS.read];
     mockOrderApiGet(permissions, {
-      [PATH]: () => contractDraft,
+      [PATH]: () => contract,
       [`/orders/credit-position/${draftOrder.customerId}`]: () => position,
     });
     const can = (code: PermissionCode) => permissions.includes(code);
@@ -799,9 +821,19 @@ describe("Payment plan editor — bo-20", () => {
     await userEvent.click(await contractAction("Sửa"));
     const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
     expect(
-      within(panel).getByText(/Khách có 1\.000\.000.* quá hạn — gửi sẽ chờ Kế toán duyệt/),
+      within(panel).getByText(/Khách có 1\.000\.000.* quá hạn, gửi sẽ chờ Kế toán duyệt/),
     ).toBeInTheDocument();
     expect(within(panel).queryByText(/Vượt hạn mức/)).toBeNull();
+  });
+
+  it("a draft whose notice already says that sending waits for accounting: the block gives the amounts only", async () => {
+    const position = credit({ hasOverdue: true, overdueAmount: 1_000_000 });
+    withCredit(position, contractDraftOverdue);
+    await userEvent.click(await contractAction("Sửa"));
+    const panel = await screen.findByRole("region", { name: "Công nợ của khách" });
+    expect(await within(panel).findByText(/^Vượt hạn mức 7\.142\.500/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^Quá hạn 1\.000\.000/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/gửi sẽ chờ/)).toBeNull();
   });
 
   it("without customer-credit-profiles:READ the editor shows no credit block", async () => {

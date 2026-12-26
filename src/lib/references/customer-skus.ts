@@ -165,7 +165,7 @@ export function customerSkuActionError(error: unknown): string {
       return "SKU đã đổi trạng thái hoặc chưa thể chuyển: kích hoạt cần SKU đang tạm chặn, sản phẩm đã duyệt và đăng bán, quy cách gốc đang hoạt động. Dữ liệu đã được tải lại.";
     }
     if (error.code === "CUSTOMER_SKU_NOT_FOUND") {
-      return "Không tìm thấy SKU riêng này — có thể đã bị xoá. Hãy tải lại trang.";
+      return "Không tìm thấy SKU riêng này, có thể đã bị xoá. Hãy tải lại trang.";
     }
     if (error.status === 403) return "Bạn không có quyền đổi trạng thái SKU riêng.";
   }

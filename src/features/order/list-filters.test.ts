@@ -6,7 +6,7 @@ import { matchesCancellationRequest, matchesDeliveryFailure } from "./list-filte
 import type { CancellationRequest } from "./cancellation-request-schemas";
 
 const NO_REQUEST_FILTER = { crOrder: "", crCustomer: "", crReason: "" };
-const NO_CASE_FILTER = { dfOrder: "", dfReceipt: "", dfReason: "" };
+const NO_CASE_FILTER = { dfOrder: "", dfCustomer: "", dfReceipt: "", dfReason: "" };
 
 const request = (patch: Partial<CancellationRequest> = {}): CancellationRequest => ({
   requestId: "r-1",
@@ -36,6 +36,7 @@ const failure = (patch: Record<string, unknown> = {}) =>
     orderNumber: "SO-20261101-000001",
     shipmentId: "s-1",
     receiptNumber: "RR-20261120-0001",
+    customerName: "Công ty Sao Mai",
     failureReason: "REFUSED",
     failureNote: "Khách không nhận",
     customerPaysFailedTrip: true,
@@ -92,14 +93,17 @@ describe("matchesDeliveryFailure", () => {
     expect(matchesDeliveryFailure(row, "rr-2026", "Khách từ chối", NO_CASE_FILTER)).toBe(true);
     expect(matchesDeliveryFailure(row, "tu choi", "Khách từ chối", NO_CASE_FILTER)).toBe(true);
     expect(matchesDeliveryFailure(row, "khong nhan", "Khách từ chối", NO_CASE_FILTER)).toBe(true);
+    expect(matchesDeliveryFailure(row, "sao mai", "Khách từ chối", NO_CASE_FILTER)).toBe(true);
     expect(matchesDeliveryFailure(row, "sai địa chỉ", "Khách từ chối", NO_CASE_FILTER)).toBe(false);
   });
 
-  it("lọc cột: mã đơn, phiếu nhận (chữ) và lý do (đúng mã)", () => {
+  it("lọc cột: mã đơn, khách, phiếu nhận (chữ) và lý do (đúng mã)", () => {
     const row = failure();
     const match = (filters: Partial<typeof NO_CASE_FILTER>) =>
       matchesDeliveryFailure(row, "", "Khách từ chối", { ...NO_CASE_FILTER, ...filters });
     expect(match({ dfOrder: "000001" })).toBe(true);
+    expect(match({ dfCustomer: "SAO" })).toBe(true);
+    expect(match({ dfCustomer: "Hoà Bình" })).toBe(false);
     expect(match({ dfReceipt: "0002" })).toBe(false);
     expect(match({ dfReason: "REFUSED" })).toBe(true);
     expect(match({ dfReason: "WRONG_ADDRESS" })).toBe(false);

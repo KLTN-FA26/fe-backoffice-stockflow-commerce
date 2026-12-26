@@ -335,15 +335,18 @@ describe("ReceiptDetail — void a wrongly entered receipt (docs 15 §4.4, BR-04
     expect(screen.queryByText("FT26313123456")).not.toBeInTheDocument();
   });
 
-  it("lists the installments the receipt paid, linked to their detail", async () => {
+  it("lists the installments the receipt paid: the name opens the installment, the contract number the contract", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<ReceiptDetail id="rcp-1" />);
-    const line = (await screen.findByText(/Trả trước khi nhận đợt giao 1/)).closest("li")!;
+    const name = await screen.findByRole("link", { name: /Trả trước khi nhận đợt giao 1/ });
+    expect(name).toHaveAttribute("href", "/admin/payment/installments/inst-2");
+    const line = name.closest("li")!;
     expect(within(line).getByText("Trước khi giao")).toBeInTheDocument();
-    expect(within(line).getByRole("link", { name: "HD-20261108-000013-1" })).toHaveAttribute(
-      "href",
-      "/admin/payment/installments/inst-2",
-    );
+    // Without the order's page its contract is not reachable: the number is read, not a link to somewhere else
+    expect(within(line).getByText("HD-20261108-000013-1")).toBeInTheDocument();
+    expect(
+      within(line).queryByRole("link", { name: "HD-20261108-000013-1" }),
+    ).not.toBeInTheDocument();
     expect(installmentJson().installmentId).toBe("inst-2");
   });
 });
@@ -385,7 +388,7 @@ describe("WF-02 mục 36 — ngày nhận, tổng, xuất Excel", () => {
     renderPaymentScreen(<ReceiptList />, "?receivedFrom=2026-11-10");
     expect(await screen.findByText("3 phiếu thu")).toBeInTheDocument();
     expect(screen.getByText(/75\.000\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/Không tính phiếu đã huỷ/)).toBeInTheDocument();
+    expect(screen.getByText(/Gồm cả phiếu đối trừ, không tính phiếu đã huỷ/)).toBeInTheDocument();
     const call = api.get.mock.calls.find(([url]) => url === "/payment-receipts/summary");
     expect((call?.[1] as { params: URLSearchParams }).params.get("receivedFrom")).toBe(
       "2026-11-10",
@@ -523,7 +526,7 @@ describe("bo-24: tìm phiếu thu theo khách / hợp đồng / đơn; cột H�
     const contract = screen.getByText("HD-20261108-000013-1");
     expect(contract.closest("[title]")).toHaveAttribute(
       "title",
-      expect.stringContaining("HD-20261108-000013-1 · Đợt 3 — Còn lại"),
+      expect.stringContaining("HD-20261108-000013-1 · Đợt 3 · Còn lại"),
     );
     expect(screen.getByText("SO-20261108-000013").parentElement).toHaveTextContent(
       "Đợt 2 +1 đợt · SO-20261108-000013",

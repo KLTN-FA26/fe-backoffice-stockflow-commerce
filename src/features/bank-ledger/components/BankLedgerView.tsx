@@ -4,13 +4,15 @@ import { useRef, useState } from "react";
 
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
 import { BANK_LEDGER_PERMISSIONS } from "@/constants/permissions";
+import { useFinancePeriod } from "@/hooks/use-finance-period";
 
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { PeriodFilter } from "@/components/backoffice/PeriodFilter";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { LoadFailed, PeriodFilter, periodErrorText, useFinancePeriod } from "@/features/reporting";
+import { LoadFailed } from "@/features/reporting";
 
 import { useBankLedger } from "../queries";
 
@@ -53,7 +55,6 @@ function BankLedgerContent() {
     showRows();
   };
   const ledger = query.data;
-  const periodError = periodErrorText(period.period.error);
 
   if (!canRead) return <LoadErrorState error={null} kind="no-read" copy={COPY} />;
   return (
@@ -62,7 +63,6 @@ function BankLedgerContent() {
       <PeriodFilter state={period} />
       {range && query.isPending && <Skeleton className="h-[160px] w-full" aria-busy="true" />}
       {range && query.isError && <LoadFailed onRetry={() => void query.refetch()} />}
-      {!range && periodError && <p className="text-ink-secondary text-sm">{L.period.invalid}</p>}
       {range && ledger && (
         <>
           <LedgerHeader
@@ -78,10 +78,10 @@ function BankLedgerContent() {
             onEnterOpening={() => setEntering(true)}
             onShowRows={showRows}
           />
+          <LedgerChecks ledger={ledger} onOpen={setPanel} />
           <div ref={tableRef}>
             <LedgerTable rows={ledger.rows} filters={filters} />
           </div>
-          <LedgerChecks ledger={ledger} onOpen={setPanel} />
           <LedgerPanels
             panel={panel}
             ledger={ledger}
@@ -107,8 +107,8 @@ function BankLedgerContent() {
 
 /**
  * Sổ dòng tiền (duyệt 05/12; BE `GET /bank-ledger`): tài khoản ngân hàng nhận tiền của công ty trong một kỳ — số dư đầu kỳ
- * (Kế toán nhập theo sao kê), tiền vào, tiền ra, số dư cuối kỳ; từng giao dịch SePay gửi về với số dư sau mỗi dòng; bốn phép
- * đối chiếu. Mọi con số / dòng bấm được xuống chi tiết. Cổng trang: `payment-bank-ledger:VIEW_PAGE`; đọc cần thêm `:READ`.
+ * (Kế toán nhập theo sao kê), tiền vào, tiền ra, số dư cuối kỳ; bốn phép đối chiếu ngay dưới (sổ có khớp không là câu hỏi đầu
+ * tiên cuối ngày); từng giao dịch SePay gửi về với số dư sau mỗi dòng. Mọi con số / dòng bấm được xuống chi tiết. Cổng trang: `payment-bank-ledger:VIEW_PAGE`; đọc cần thêm `:READ`.
  */
 export function BankLedgerView() {
   return (

@@ -58,7 +58,7 @@ function projectRequest(overrides: Record<string, unknown> = {}) {
 }
 
 async function openClose(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Thao tác khác — Bộ ly Tết" }));
+  await user.click(await screen.findByRole("button", { name: "Thao tác khác với Bộ ly Tết" }));
   const menu = await screen.findByRole("dialog");
   await user.click(within(menu).getByRole("button", { name: "Đóng" }));
   return screen.findByRole("dialog", { name: "Đóng yêu cầu báo giá?" });
@@ -79,7 +79,7 @@ describe("Yêu cầu báo giá dự án (BE #451)", () => {
       `?customer=${CUSTOMER_ID}`,
     );
     expect(
-      await screen.findByRole("button", { name: "Lý do trả lại — Ly B: Logo sát mép" }),
+      await screen.findByRole("button", { name: "Lý do trả lại, Ly B: Logo sát mép" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Đã duyệt 1/2")).toBeInTheDocument();
   });

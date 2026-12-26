@@ -11,7 +11,7 @@ export function ContextSection({
   children: ReactNode;
 }) {
   return (
-    <section className="border-border-default space-y-2.5 border-t pt-4">
+    <section aria-label={title} className="border-border-default space-y-2.5 border-t pt-4">
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-ink-primary text-sm font-semibold">{title}</h4>
         {action}

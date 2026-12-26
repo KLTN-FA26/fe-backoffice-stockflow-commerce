@@ -46,7 +46,7 @@ const draft = {
 function renderSection(contract: () => unknown, extra: Record<string, () => unknown> = {}) {
   mockOrderApiGet(SALES, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => SALES.includes(code);
-  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  return renderOrderScreen(<OrderContractSection order={order} can={can} />);
 }
 
 afterEach(() => {
@@ -94,7 +94,7 @@ describe("người ký hợp đồng (F7 / L14)", () => {
     expect(screen.getByLabelText("Họ tên người ký bên mua")).toHaveValue("Lê Văn Minh");
     await user.clear(title);
     await user.type(title, "Hoàng Minh");
-    expect(title).toHaveAccessibleDescription("Chức vụ trông giống tên người — kiểm lại");
+    expect(title).toHaveAccessibleDescription("Chức vụ trông giống tên người, kiểm lại");
   });
 
   it("bản đã lưu: cảnh báo của BE hiện dưới người ký, không chặn", async () => {
@@ -105,16 +105,24 @@ describe("người ký hợp đồng (F7 / L14)", () => {
       signerWarnings: [{ field: "buyerSigner.title", code: "TITLE_LOOKS_LIKE_NAME" }],
     }));
     expect(
-      await screen.findByText("Bên mua: Chức vụ trông giống tên người — kiểm lại"),
+      await screen.findByText("Bên mua: Chức vụ trông giống tên người, kiểm lại"),
     ).toBeInTheDocument();
   });
 });
 
 describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
-  it("L17: tiền hàng trên hợp đồng ghi rõ đã gồm phí", async () => {
-    renderSection(() => draft);
-    expect(await screen.findByText("Tiền hàng và phí")).toBeInTheDocument();
-    expect(screen.queryByText("Tiền hàng")).toBeNull();
+  it("tổng của hợp đồng chỉ nói khi khác tổng của đơn: bằng nhau thì con số đã ở đầu trang", async () => {
+    const agreed = (totalAmount: number) => ({
+      ...draft,
+      totals: { ...draft.totals, totalAmount },
+    });
+    const orderTotal = contractOrderDto.totalAmount ?? 0;
+    const { unmount } = renderSection(() => agreed(orderTotal));
+    expect(await screen.findByRole("heading", { name: "Hợp đồng" })).toBeInTheDocument();
+    expect(screen.queryByText("Tổng có thuế lúc ký")).not.toBeInTheDocument();
+    unmount();
+    renderSection(() => agreed(orderTotal + 1000));
+    expect(await screen.findByText("Tổng có thuế lúc ký")).toBeInTheDocument();
   });
 
   it("L16: 'Hạn ký' chỉ khi còn chờ ký", async () => {

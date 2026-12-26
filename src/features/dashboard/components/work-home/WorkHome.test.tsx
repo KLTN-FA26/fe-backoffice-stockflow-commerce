@@ -68,9 +68,10 @@ function countEverything(count: (path: string, params: URLSearchParams) => numbe
       const value = count(url.pathname, url.searchParams);
       if (url.pathname.endsWith("/delivery-failures/count")) return ok({ count: value });
       // P7: thẻ giao thiếu chờ thực hiện — danh sách không phân trang (đếm số phần tử)
-      // HOP-DONG-API-L6 D, E: phí chờ Kế toán nhập — danh sách không phân trang
+      // HOP-DONG-API-L6 D, E: phí chờ Kế toán nhập, phí giao lại phải hoàn — danh sách không phân trang
       if (
         url.pathname.endsWith("/fees-pending") ||
+        url.pathname.endsWith("/refunds-owed") ||
         url.pathname.endsWith("/surcharges-pending") ||
         url.pathname.endsWith("/shortfall-cards")
       )
@@ -95,6 +96,8 @@ const allCodesOf = (profile: WorkHomeProfile): PermissionCode[] => [
     ...WORK_QUICK_LINKS[profile].flatMap((link) => link.permissions),
   ]),
 ];
+/** Hai hàng đợt thanh toán của Kế toán, không thêm hàng nào khác. */
+const COLLECT: PermissionCode[] = ["payment-installments:READ", "payment-receipts:CREATE"];
 const area = (title: string) => screen.queryByRole("region", { name: title });
 /** Các hàng 0 gập dưới một nút "N mục không có việc" ở cuối lưới. */
 const openIdleRows = async () =>
@@ -136,7 +139,7 @@ describe("Kế toán — một ngày bận", () => {
     });
   }
 
-  it("dòng đầu: số việc (không cộng lại tập con), quá hạn, chờ người khác, phạm vi", async () => {
+  it("dòng đầu: số việc (không cộng lại tập con), quá hạn, chờ người khác, phạm vi; một giờ, không nút tải riêng", async () => {
     busyFinance();
     renderDashboard(<WorkHome profile="finance" />);
     expect(await screen.findByText("24 việc")).toBeInTheDocument();
@@ -144,6 +147,30 @@ describe("Kế toán — một ngày bận", () => {
     expect(screen.getByText("1 đang chờ người khác")).toBeInTheDocument();
     expect(screen.getByText(L.scope.finance)).toBeInTheDocument();
     expect(screen.getByText(/^Cập nhật lúc \d{2}:\d{2}$/)).toBeInTheDocument();
+    // Nút tải lại là nút chung ở đầu màn (`PageReloadButton`)
+    expect(screen.queryByRole("button", { name: /Làm mới|Tải lại/ })).not.toBeInTheDocument();
+  });
+
+  it("trang của kho và sản xuất giữ nút 'Làm mới' trên dòng đầu: bấm thì đọc lại số", async () => {
+    server.use(
+      dashboardPermissions(["sales-orders:READ", "sales-order-shipping-warehouses:UPDATE"]),
+    );
+    let count = 3;
+    countEverything(() => count);
+    renderDashboard(<WorkHome profile="operations" />);
+    expect(await screen.findByText("3 việc")).toBeInTheDocument();
+    count = 5;
+    await userEvent.click(screen.getByRole("button", { name: L.refresh }));
+    expect(await screen.findByText("5 việc")).toBeInTheDocument();
+  });
+
+  it("không có gì quá hạn, không ai phải đợi: dòng đầu chỉ nói số việc và phạm vi", async () => {
+    server.use(dashboardPermissions(COLLECT));
+    countEverything((_path, params) => (params.get("overdue") === "true" ? 0 : 3));
+    renderDashboard(<WorkHome profile="finance" />);
+    expect(await screen.findByText("3 việc")).toBeInTheDocument();
+    expect(screen.queryByText(/quá hạn$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/đang chờ người khác$/)).not.toBeInTheDocument();
   });
 
   it("dải Làm ngay: chỉ hàng quá hạn, chip mở đúng danh sách, mức khẩn nói bằng chữ", async () => {
@@ -235,15 +262,13 @@ describe("trạng thái", () => {
     expect(await screen.findByText("12 việc")).toBeInTheDocument();
   });
 
-  it('ngày trống: nhãn ngắn "hết việc" phía trên, các hàng 0 gập lại (mở ra vẫn thấy), vẫn có link mở nhanh', async () => {
+  it('ngày trống: nhãn ngắn "hết việc" phía trên, các hàng 0 gập lại (mở ra vẫn thấy)', async () => {
     server.use(dashboardPermissions(allCodesOf("sales")));
     countEverything(() => 0);
     renderDashboard(<WorkHome profile="sales" />);
     expect(await screen.findByText(L.cleared.title)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: L.quickLinks.quotes })).toHaveAttribute(
-      "href",
-      "/admin/quotes",
-    );
+    // Danh sách của Sale đã có đủ ở menu phẳng cạnh trang: không lặp lại ở cuối trang
+    expect(screen.queryByRole("navigation", { name: L.quickLinks.label })).not.toBeInTheDocument();
     expect(area(L.areas.quotes)).toBeNull();
     await openIdleRows();
     const quotes = area(L.areas.quotes) as HTMLElement;
@@ -309,6 +334,87 @@ describe("trạng thái", () => {
     expect(
       await within(card).findByRole("link", { name: L.openList(L.rows.quoteAccepted, "1") }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("hàng chờ chỉ có một chứng từ", () => {
+  const WAITING_QUOTE = {
+    id: "q-9803",
+    quoteNumber: "QT-20261222-9803",
+    customerName: "Công ty Bánh Mì Việt",
+  };
+  const only = (item: unknown, total = 1) =>
+    server.use(
+      http.get(/\/api\/backend\/(?!identity\/).*/, () => ok({ ...page(total), items: [item] })),
+    );
+  const REVIEW: PermissionCode[] = ["sales-quotes:READ", "sales-quote-price-approvals:APPROVE"];
+  const label = L.rows.priceReviewPending;
+
+  it("ghi tên chứng từ và khách, mở thẳng chứng từ đó", async () => {
+    server.use(dashboardPermissions([...REVIEW, "sales-quotes:VIEW_PAGE"]));
+    only(WAITING_QUOTE);
+    renderDashboard(<WorkHome profile="sales-lead" />);
+    const link = await screen.findByRole("link", {
+      name: L.openItem(label, "QT-20261222-9803 · Công ty Bánh Mì Việt"),
+    });
+    expect(link).toHaveAttribute("href", "/admin/quotes/q-9803");
+    expect(link).toHaveTextContent("QT-20261222-9803 · Công ty Bánh Mì Việt");
+  });
+
+  it("không mở được trang của chứng từ → vẫn là link tới danh sách", async () => {
+    server.use(dashboardPermissions(REVIEW));
+    only(WAITING_QUOTE);
+    renderDashboard(<WorkHome profile="sales-lead" />);
+    const link = await screen.findByRole("link", { name: L.openList(label, "1") });
+    expect(link).toHaveAttribute("href", "/admin/quotes?priceReview=PENDING");
+    expect(link).not.toHaveTextContent("QT-20261222-9803");
+  });
+
+  it("nhiều hơn một → không nêu tên dòng đầu, mở danh sách", async () => {
+    server.use(dashboardPermissions([...REVIEW, "sales-quotes:VIEW_PAGE"]));
+    only(WAITING_QUOTE, 2);
+    renderDashboard(<WorkHome profile="sales-lead" />);
+    const link = await screen.findByRole("link", { name: L.openList(label, "2") });
+    expect(link).toHaveAttribute("href", "/admin/quotes?priceReview=PENDING");
+    expect(link).not.toHaveTextContent("QT-20261222-9803");
+  });
+
+  it("dòng máy chủ trả về không nói là chứng từ nào → như trước", async () => {
+    server.use(dashboardPermissions([...REVIEW, "sales-quotes:VIEW_PAGE"]));
+    only({});
+    renderDashboard(<WorkHome profile="sales-lead" />);
+    expect(await screen.findByRole("link", { name: L.openList(label, "1") })).toHaveAttribute(
+      "href",
+      "/admin/quotes?priceReview=PENDING",
+    );
+  });
+
+  it("hàng của kho và sản xuất vẫn mở danh sách, dù chỉ còn một chứng từ", async () => {
+    server.use(
+      dashboardPermissions([
+        "sales-orders:READ",
+        "sales-orders:VIEW_PAGE",
+        "sales-order-shipping-warehouses:UPDATE",
+      ]),
+    );
+    only({ orderId: "o-1", orderNumber: "SO-9803", customerName: "Công ty Ly C" });
+    renderDashboard(<WorkHome profile="operations" />);
+    const row = L.rows.ordersAwaitingWarehouse;
+    const link = await screen.findByRole("link", { name: L.openList(row, "1") });
+    expect(link).toHaveAttribute("href", "/admin/orders?awaitingShippingWarehouse=true");
+    expect(link).not.toHaveTextContent("SO-9803");
+  });
+
+  it("dải Làm ngay mở đúng chỗ hàng mở", async () => {
+    server.use(dashboardPermissions([...COLLECT, "payment-installments:VIEW_PAGE"]));
+    only({ installmentId: "i-1", orderNumber: "SO-9803", customerName: "Công ty Ly C" });
+    renderDashboard(<WorkHome profile="finance" />);
+    const strip = await screen.findByRole("region", { name: L.urgent.title });
+    expect(
+      within(strip).getByRole("link", {
+        name: L.openItem(L.rows.installmentsOverdue, "SO-9803 · Công ty Ly C"),
+      }),
+    ).toHaveAttribute("href", "/admin/payment/installments/i-1");
   });
 });
 

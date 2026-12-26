@@ -3,6 +3,7 @@
 import { CHAT_LIST_LABELS, CHAT_CONTEXT_PANE_LABELS as L } from "@/constants/labels-chat-workspace";
 import { formatPhone } from "@/lib/format";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { EmailText } from "@/components/shared/EmailText";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
@@ -72,14 +73,23 @@ export function ContextPane({
           <div className="flex items-center gap-3">
             <ChatAvatar initials={customerInitials(name)} size="lg" />
             <div className="min-w-0">
-              <p className="text-ink-primary leading-snug font-semibold">{name}</p>
+              <p className="leading-snug">
+                <CustomerName
+                  id={conversation.customerId}
+                  name={data.name ?? conversation.customerName}
+                  className="text-ink-primary font-semibold"
+                />
+              </p>
               <p className="text-ink-tertiary mt-0.5 font-[family-name:var(--font-mono)] text-xs">
                 {data.taxCode ? L.taxCode(data.taxCode) : data.code}
               </p>
             </div>
           </div>
           <dl className="space-y-3">
-            {data.taxCode && data.code && <Fact label={L.code}>{data.code}</Fact>}
+            {/* A company's code is its tax code, already under its name */}
+            {data.taxCode && data.code && data.code !== data.taxCode && (
+              <Fact label={L.code}>{data.code}</Fact>
+            )}
             {data.contactName && <Fact label={L.contact}>{data.contactName}</Fact>}
             {(phone || email) && (
               <Fact label={L.phoneEmail}>

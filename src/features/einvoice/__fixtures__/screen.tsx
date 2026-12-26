@@ -5,11 +5,13 @@
 
 import { Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { vi } from "vitest";
 
 import { EINVOICE_PERMISSIONS, EINVOICE_RESEND_EMAIL_PERMISSION } from "@/constants/einvoice";
+import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { EINVOICE_SCOPE_PERMISSIONS } from "@/constants/permissions";
 import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -102,6 +104,21 @@ export function renderEInvoiceScreen(ui: React.ReactElement, searchParams = "") 
       </NuqsTestingAdapter>
     </QueryClientProvider>,
   );
+}
+
+/**
+ * Mở nút mũi tên ở đầu trang hoá đơn và trả về danh sách thao tác của nó. Đóng thì các mục không tìm thấy được, nên kiểm
+ * "không có nút X" cũng phải mở trước.
+ */
+export async function openInvoiceActions() {
+  await userEvent.click(await screen.findByRole("button", { name: EINVOICE_LABELS.actions.more }));
+  return within(await screen.findByRole("dialog"));
+}
+
+/** Bấm một thao tác nằm trong danh sách của nút mũi tên. */
+export async function clickInvoiceAction(name: string | RegExp) {
+  const menu = await openInvoiceActions();
+  await userEvent.click(await menu.findByRole("button", { name }));
 }
 
 export const bePage = (items: unknown[]) => ({

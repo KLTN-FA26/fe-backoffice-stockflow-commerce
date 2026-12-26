@@ -64,7 +64,7 @@ function RedeliveryFeeListContent() {
       <ListToolbar
         search={q}
         onSearchChange={(next) => void setQ(next || null)}
-        searchPlaceholder={L.search}
+        searchPlaceholder={R.search}
         summaryItems={[
           {
             label: L.searchChip,
@@ -111,6 +111,7 @@ function RedeliveryFeeListContent() {
           key={entering.decision.decisionId}
           open
           title={R.dialogTitle(entering.failure.orderNumber)}
+          orderId={entering.failure.orderId}
           isPending={mutation.isPending}
           onClose={() => setEntering(null)}
           submit={(amount, idempotencyKey) =>

@@ -14,16 +14,19 @@ import { ApiError } from "@/lib/api/error";
 import { renderWithProviders } from "@/test/render";
 
 import { contractDraft } from "../../__fixtures__/contract";
+import { contractAction } from "../../__fixtures__/contract-action";
 import { contractEsignActions, contractEsignBlocker } from "../../sales-contract-esign-rules";
 import { toContractDraftBody, toContractForm } from "../../sales-contract-form";
 import { salesContractDtoSchema } from "../../sales-contract-schemas";
 
-import { ContractEsignActions } from "./ContractEsignActions";
+import { ContractActions } from "./ContractActions";
 import { ContractInspectionBadges } from "./ContractSignaturePanel";
 import { ContractTermsEditor } from "./ContractTermsEditor";
 import { ContractTermsSummary } from "./ContractTermsSummary";
 
+import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { ContractFormOutput, ContractFormValues } from "../../sales-contract-form";
+import type { SalesContract } from "../../sales-contract-schemas";
 
 const draft = salesContractDtoSchema.parse({
   ...contractDraft,
@@ -31,6 +34,27 @@ const draft = salesContractDtoSchema.parse({
   standardTerms: { penaltyPercent: 8, quantityTolerancePercent: 5, warrantyMonths: 6 },
 });
 afterEach(() => vi.restoreAllMocks());
+
+/** The contract's header with what the terms review and the e-signing offer, none of the lifecycle's own actions. */
+function renderEsign(
+  contract: SalesContract,
+  can: (code: PermissionCode) => boolean,
+  blocked: { owner?: string; amendment?: string } = {},
+) {
+  renderWithProviders(
+    <ContractActions
+      contract={contract}
+      can={can}
+      actions={[]}
+      onEdit={vi.fn()}
+      onSigned={vi.fn()}
+      dialog={null}
+      setDialog={vi.fn()}
+      owner={{ blockedReason: blocked.owner ?? null, ownerName: null, refresh: vi.fn() }}
+      amendmentBlocked={blocked.amendment ?? null}
+    />,
+  );
+}
 
 function Editor() {
   const form = useForm<ContractFormValues, unknown, ContractFormOutput>({
@@ -98,14 +122,8 @@ describe("Contract terms and signing controls", () => {
     const request = vi
       .spyOn(api, "request")
       .mockResolvedValue({ data: { ...draft, termsReview: "REJECTED" } });
-    renderWithProviders(
-      <ContractEsignActions
-        contract={{ ...draft, termsReview: "PENDING" }}
-        can={(code) => code === P.terms}
-        ownerBlocked={null}
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: L.reject }));
+    renderEsign({ ...draft, termsReview: "PENDING" }, (code) => code === P.terms);
+    await userEvent.click(await contractAction(L.reject));
     const confirm = screen.getAllByRole("button", { name: L.reject }).at(-1);
     if (!confirm) throw new Error("Missing confirmation button");
     expect(confirm).toBeDisabled();
@@ -123,13 +141,7 @@ describe("Contract terms and signing controls", () => {
   });
   it("hides an unsupported write action without changing the contract", async () => {
     vi.spyOn(api, "request").mockRejectedValue(new ApiError(405, "HTTP", "English message"));
-    renderWithProviders(
-      <ContractEsignActions
-        contract={{ ...draft, specialTerms: "Điều khoản riêng" }}
-        can={() => true}
-        ownerBlocked={null}
-      />,
-    );
+    renderEsign({ ...draft, specialTerms: "Điều khoản riêng" }, () => true);
     await userEvent.click(screen.getByRole("button", { name: L.review }));
     const confirm = screen.getAllByRole("button", { name: L.review }).at(-1);
     if (!confirm) throw new Error("Missing confirmation button");
@@ -141,14 +153,7 @@ describe("Contract terms and signing controls", () => {
   });
   it("disables 'Gửi duyệt điều khoản' with the reason while a supplementary quote blocks the contract", () => {
     const reason = "Báo giá bổ sung QT-0001-BS1 đang mở: chờ khách chấp nhận hoặc thu hồi.";
-    renderWithProviders(
-      <ContractEsignActions
-        contract={{ ...draft, specialTerms: "Điều khoản riêng" }}
-        can={() => true}
-        ownerBlocked={null}
-        amendmentBlocked={reason}
-      />,
-    );
+    renderEsign({ ...draft, specialTerms: "Điều khoản riêng" }, () => true, { amendment: reason });
     const review = screen.getByRole("button", { name: L.review });
     expect(review).toBeDisabled();
     expect(review).toHaveAttribute("title", reason);
@@ -164,16 +169,14 @@ describe("Contract terms and signing controls", () => {
     vi.spyOn(api, "get").mockResolvedValue({
       data: { testCertificate: true, subject: draft.seller.name },
     });
-    renderWithProviders(
-      <ContractEsignActions
-        contract={{
-          ...draft,
-          status: "CUSTOMER_SIGNED",
-          sellerSigner: { name: "Người ký", title: "Giám đốc" },
-        }}
-        can={(code) => code === P.signature}
-        ownerBlocked="Khách thuộc Sale khác"
-      />,
+    renderEsign(
+      {
+        ...draft,
+        status: "CUSTOMER_SIGNED",
+        sellerSigner: { name: "Người ký", title: "Giám đốc" },
+      },
+      (code) => code === P.signature,
+      { owner: "Khách thuộc Sale khác" },
     );
     const button = screen.getByRole("button", { name: L.companySign });
     expect(button).toBeEnabled();

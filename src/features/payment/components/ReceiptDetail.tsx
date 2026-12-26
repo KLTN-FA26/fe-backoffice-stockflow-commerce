@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Ban, Landmark, ListOrdered } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { BANK_TRANSACTION_ROUTES } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, PAYMENT_LIST_LABELS } from "@/constants/labels-payment";
-import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import {
+  PAYMENT_RECEIPT_PERMISSIONS,
+  PAYMENT_ROUTES,
+  RECEIVABLES_REPORT_PERMISSIONS,
+} from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -69,6 +74,7 @@ function ReceiptDetailContent({ id }: { id: string }) {
   if (query.isPending) return <PageSkeleton variant="detail" />;
   const receipt = query.data;
   const canVoid = allowedReceiptActions(receipt, can).includes("voidReceipt");
+  const canOpenDebt = can(RECEIVABLES_REPORT_PERMISSIONS.viewPage);
   // WF-05 Q-20: BE nói trước phiếu không huỷ được → không hiện nút, nói lý do bằng tiếng Việt
   const voidBlock = receiptVoidBlock(receipt, can);
 
@@ -115,16 +121,23 @@ function ReceiptDetailContent({ id }: { id: string }) {
           </>
         }
         actions={
-          canVoid ? (
-            <ObjectActions menuLabel={R.moreActions} hasMenu>
+          <ObjectActions menuLabel={R.moreActions} hasMenu={canVoid || canOpenDebt}>
+            {canOpenDebt && (
+              <ActionTrigger
+                icon={Landmark}
+                label={PAYMENT_LABELS.order.customerDebt}
+                href={PAYMENT_ROUTES.receivablesOf(receipt.customerId)}
+              />
+            )}
+            {canVoid && (
               <ActionTrigger
                 icon={Ban}
                 label={R.voidAction}
                 danger
                 onClick={() => setVoiding(true)}
               />
-            </ObjectActions>
-          ) : undefined
+            )}
+          </ObjectActions>
         }
       />
       <ProfileFrame
@@ -207,18 +220,35 @@ function ReceiptDetailContent({ id }: { id: string }) {
                 key={line.installmentId}
                 className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"
               >
-                <CodeLink href={PAYMENT_ROUTES.installments.detail(line.installmentId)}>
-                  {/* Không có số hợp đồng → nhãn trung tính, không mảnh UUID (BO-UX-6) */}
-                  {line.contractNumber ?? PAYMENT_LIST_LABELS.unknownContract}
-                </CodeLink>
-                {line.seq != null && <span>{installmentTitle({ ...line, seq: line.seq })}</span>}
+                {line.contractNumber && line.orderId ? (
+                  <CodeLink
+                    href={ADMIN_ROUTES.orders.contract(line.orderId)}
+                    permission={ORDER_PERMISSIONS.viewPage}
+                  >
+                    {line.contractNumber}
+                  </CodeLink>
+                ) : (
+                  // Không có số hợp đồng → nhãn trung tính, không mảnh UUID (BO-UX-6)
+                  <span>{line.contractNumber ?? PAYMENT_LIST_LABELS.unknownContract}</span>
+                )}
+                <Link
+                  href={PAYMENT_ROUTES.installments.detail(line.installmentId)}
+                  className="text-accent-text font-medium hover:underline"
+                >
+                  {line.seq != null
+                    ? installmentTitle({ ...line, seq: line.seq })
+                    : R.openInstallment}
+                </Link>
                 {line.milestone && (
                   <span className="text-ink-secondary">
                     {installmentMilestoneLabel({ milestone: line.milestone, name: line.name })}
                   </span>
                 )}
                 {line.orderId && line.orderNumber && (
-                  <CodeLink href={ADMIN_ROUTES.orders.detail(line.orderId)}>
+                  <CodeLink
+                    href={ADMIN_ROUTES.orders.payment(line.orderId)}
+                    permission={ORDER_PERMISSIONS.viewPage}
+                  >
                     {line.orderNumber}
                   </CodeLink>
                 )}

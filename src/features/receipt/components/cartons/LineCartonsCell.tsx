@@ -30,7 +30,7 @@ export function LineCartonsCell({ line }: { line: ReceiptLineDto }) {
         type="button"
         aria-label={L.openCartons(line.sku ?? "")}
         onClick={() => setOpen(true)}
-        className="text-accent-text focus-visible:ring-border-strong rounded-[var(--r-sm)] font-medium tabular-nums hover:underline focus-visible:ring-2 focus-visible:outline-none"
+        className="text-accent-text focus-visible:ring-ring rounded-[var(--r-sm)] font-medium tabular-nums hover:underline focus-visible:ring-2 focus-visible:outline-none"
       >
         {L.cellSummary(line.packages.length, line.looseQuantity)}
       </button>
@@ -40,7 +40,7 @@ export function LineCartonsCell({ line }: { line: ReceiptLineDto }) {
           aria-label={L.printLineAria(line.sku ?? "")}
           title={L.printLine}
           onClick={() => setPrinting(true)}
-          className="text-ink-secondary hover:text-ink-primary hover:bg-bg-muted focus-visible:ring-border-strong inline-flex size-6 items-center justify-center rounded-[var(--r-sm)] focus-visible:ring-2 focus-visible:outline-none"
+          className="text-ink-secondary hover:text-ink-primary hover:bg-bg-muted focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-[var(--r-sm)] focus-visible:ring-2 focus-visible:outline-none"
         >
           <Printer className="size-3.5" />
         </button>

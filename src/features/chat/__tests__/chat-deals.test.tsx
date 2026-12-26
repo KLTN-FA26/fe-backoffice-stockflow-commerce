@@ -226,6 +226,41 @@ describe("chat by deal — pure rules", () => {
   });
 });
 
+describe("chat by deal — an order is said once", () => {
+  const openOrder = (id: string, number: string) => ({
+    id,
+    number,
+    status: "PARTIALLY_FULFILLED",
+    amount: 96_800_000,
+    currency: "VND",
+  });
+  const withOrders = (...orders: unknown[]) => ({
+    [`/chat/customers/${CUSTOMER_ID}/overview`]: () => ({ ...overview, orders }),
+  });
+
+  it("an open order inside a deal is left to the deal; the others keep a block of their own", async () => {
+    renderThread({
+      get: withOrders(openOrder("o-0034", "SO-0034"), openOrder("o-0050", "SO-0050")),
+    });
+    const others = await screen.findByRole("region", { name: "Đơn khác đang mở" });
+    expect(within(others).getByRole("link", { name: "SO-0050" })).toBeInTheDocument();
+    expect(within(others).queryByText("SO-0034")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: L.dossier })).getByRole("link", {
+        name: "SO-0034",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("every open order is in a deal → no block, and no 'Không có đơn đang mở' either", async () => {
+    renderThread({ get: withOrders(openOrder("o-0034", "SO-0034")) });
+    expect(await screen.findByRole("region", { name: L.dossier })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Khách hàng demo" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /đang mở/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Không có đơn đang mở.")).not.toBeInTheDocument();
+  });
+});
+
 describe("chat by deal — thread", () => {
   it("two deals: one chip each between 'Tất cả' and 'Thiết kế', no dropdown; every tagged card shows its tag", async () => {
     renderThread();

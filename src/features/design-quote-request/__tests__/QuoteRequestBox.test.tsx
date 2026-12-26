@@ -68,12 +68,12 @@ const CONVERSATIONS = "/chat/conversations";
 const CREATE = /^Chốt yêu cầu/;
 /** Mở menu "⋯" của dòng (tên nút mang tên dòng) rồi trả về menu (popover, ngoài bảng). */
 async function openMenu(user: ReturnType<typeof userEvent.setup>, name = NAME) {
-  await user.click(await screen.findByRole("button", { name: `Thao tác khác — ${name}` }));
+  await user.click(await screen.findByRole("button", { name: `Thao tác khác với ${name}` }));
   return screen.findByRole("dialog");
 }
 /** Nút "Lập báo giá" hiện thẳng trên dòng khi lập được (rà UI WF-02 bo-02), không trong menu "⋯". */
 const createButton = (name = NAME) =>
-  screen.findByRole("button", { name: `Chốt yêu cầu — ${name}` });
+  screen.findByRole("button", { name: `Chốt yêu cầu: ${name}` });
 /** Bấm "Lập báo giá" trên dòng. */
 async function clickCreate(name = NAME) {
   await userEvent.setup().click(await createButton(name));
@@ -143,7 +143,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     // The modal confirm stays open while pending: open each row's menu through it (fireEvent ignores pointer-events).
     const closeOf = async (name: string) => {
       const trigger = rowOf(name).getByRole("button", {
-        name: `Thao tác khác — ${name}`,
+        name: `Thao tác khác với ${name}`,
         hidden: true,
       });
       fireEvent.click(trigger);
@@ -304,7 +304,7 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     renderScreen(<ProjectQuoteRequestList />, "SALES_STAFF");
     // Việc đã làm rồi thì không còn nút nổi trên dòng — mở từ menu "⋯"
     await screen.findByText(NAME);
-    await clickRowAction(userEvent.setup(), /Yêu cầu xin giá/);
+    await clickRowAction(userEvent.setup(), /Mở YCG-1/);
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/sales/pricing-requests/PR-1"));
   });
 
@@ -357,17 +357,13 @@ describe("Hộp yêu cầu báo giá thiết kế (chỉ còn theo dự án)", (
     },
   );
 
-  it("Quản lý kinh doanh: mặc định xem mọi khách và mọi trạng thái; bật công tắc thì gửi responsibleToMe", async () => {
+  it("Quản lý kinh doanh: xem mọi khách và mọi trạng thái, không có công tắc 'Khách của tôi'", async () => {
     const api = mockApi("SALES_MANAGER", { get: { [LIST]: () => bePage([request()]) } });
     renderScreen(<ProjectQuoteRequestList />, "SALES_MANAGER");
     await screen.findByText(NAME);
     const first = callsTo(api.get, LIST)[0]?.[1] as { params: Params };
     expect(first.params).toEqual({ page: 0, size: expect.any(Number) });
-    await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() => {
-      const last = callsTo(api.get, LIST).at(-1)?.[1] as { params: Params };
-      expect(last.params).toMatchObject({ responsibleToMe: true });
-    });
+    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
   });
 });
 

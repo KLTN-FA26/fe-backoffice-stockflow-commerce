@@ -27,7 +27,6 @@ export const CREDIT_HOLD_COLUMNS = [
   "placedAt",
   "orderAmount",
   "exposure",
-  "creditLimit",
   "creditSummary",
   "waiting",
   "actions",
@@ -46,7 +45,6 @@ export const CREDIT_HOLD_COLUMN_LABELS: Record<CreditHoldColumnKey, string> = {
   placedAt: "Ngày đặt",
   orderAmount: "Phần trả sau giao",
   exposure: "Dư nợ lúc kiểm",
-  creditLimit: "Hạn mức",
   creditSummary: "Tình trạng công nợ",
   waiting: "Chờ duyệt",
   actions: "Thao tác",
@@ -121,7 +119,7 @@ function WaitingCell({ row }: { row: CreditHold }) {
 export function buildCreditHoldColumns(
   renderActions: (row: CreditHold) => ReactNode,
   /**
-   * ACCOUNTANT (người duyệt) không có quyền `sales-orders` (BE seed) → mã đơn không là link.
+   * Người không mở được trang đơn (`sales-orders:VIEW_PAGE`) thấy mã đơn là chữ thường.
    * UI-only — Backend phải re-check (GET /orders/{id} @RequiresPermission sales-orders:READ).
    */
   canOpenOrder: boolean,
@@ -165,12 +163,18 @@ export function buildCreditHoldColumns(
       align: "right",
       cell: (r) => money(r, r.orderAmount),
     },
-    { key: "exposure", header: L.exposure, align: "right", cell: (r) => money(r, r.exposure) },
     {
-      key: "creditLimit",
-      header: L.creditLimit,
+      key: "exposure",
+      header: L.exposure,
       align: "right",
-      cell: (r) => money(r, r.creditLimit),
+      cell: (r) => (
+        <span className="flex flex-col items-end">
+          {money(r, r.exposure)}
+          <span className="text-ink-secondary text-xs tabular-nums">
+            {CREDIT_HOLD_COPY.ofLimit(formatMoney(r.creditLimit, r.order.currency))}
+          </span>
+        </span>
+      ),
     },
     {
       // Tình trạng suy từ số liệu lúc kiểm, KHÔNG phải lý do giữ BE lưu — xem `creditHoldSummary`

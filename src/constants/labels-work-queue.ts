@@ -19,7 +19,10 @@ export const WORK_QUEUE_LABELS = {
    * không chỉ bằng màu — và việc link làm.
    */
   openList: (label: string, count: string, note?: string) =>
-    `${label}, ${count}${note ? `, ${note}` : ""} — mở danh sách`,
+    `${label}, ${count}${note ? `, ${note}` : ""}, mở danh sách`,
+  /** Hàng chờ chỉ có một chứng từ: nói luôn đó là chứng từ nào, link mở thẳng nó. */
+  openItem: (label: string, item: string, note?: string) =>
+    `${label}, ${item}${note ? `, ${note}` : ""}`,
   overdueTag: "quá hạn",
   /**
    * Thời gian chờ của mục lâu nhất (HOP-DONG-API-A §3 `oldestSince` / `oldestSentAt`): chữ trên hàng ngắn ("3 ngày"),
@@ -64,22 +67,10 @@ export const WORK_QUEUE_LABELS = {
   },
   quickLinks: {
     label: "Mở nhanh:",
-    quotes: "Báo giá",
-    contracts: "Hợp đồng",
-    orders: "Đơn hàng",
-    chat: "Chat",
-    customers: "Khách hàng",
-    orderProgress: "Tiến độ đơn",
-    installments: "Đợt thanh toán",
-    bankTransactions: "Giao dịch ngân hàng",
-    einvoices: "Hoá đơn điện tử",
-    refunds: "Hoàn tiền",
     receipts: "Phiếu nhận",
     shipments: "Lô giao",
     loads: "Chuyến xe",
     productionOrders: "Đơn sản xuất",
-    pricingRequests: "Yêu cầu xin giá",
-    marginReport: "Báo cáo biên",
     plateSets: "Bộ khuôn",
   },
   areas: {
@@ -101,6 +92,7 @@ export const WORK_QUEUE_LABELS = {
   rows: {
     // Kinh doanh
     awaitingReplyConversations: "Hội thoại khách chờ bạn trả lời",
+    internalQuestions: "Câu hỏi nội bộ chờ bạn trả lời",
     assignedLeads: "Khách tiềm năng được giao, chưa liên hệ",
     projectReady: "Yêu cầu báo giá đã sẵn sàng",
     projectWaitingDesign: "Yêu cầu báo giá chờ thiết kế",
@@ -109,6 +101,9 @@ export const WORK_QUEUE_LABELS = {
     quoteExpiring: "Báo giá sắp hết hiệu lực (≤ 3 ngày)",
     // HOP-DONG-API-A §3: báo giá SENT khách chưa chấp nhận / chưa yêu cầu sửa
     quoteUnanswered: "Báo giá chưa trả lời",
+    /** Lượt thiết kế khách gửi, Sale xem trước rồi mới chuyển Điều phối; tên theo trang nó mở. */
+    designsToReview: "Thiết kế chờ Sale xem",
+    ordersDraft: "Đơn nháp chưa gửi hợp đồng",
     contractDraftRejected: "Hợp đồng bị từ chối điều khoản",
     contractAwaitingCustomer: "Hợp đồng chờ khách ký",
     contractAwaitingCompany: "Hợp đồng chờ công ty ký",
@@ -124,7 +119,7 @@ export const WORK_QUEUE_LABELS = {
     // P7 (docs 17 §4.16 bước 73): thẻ bớt chọn sẵn (trong ngưỡng / quá hạn), chờ Sale bấm Thực hiện
     shortfallsToExecute: "Thẻ giao thiếu chờ thực hiện",
     returnsOpen: "Yêu cầu trả hàng đang xử lý",
-    installmentsOwing: "Đợt thanh toán đến hạn chưa thu đủ",
+    installmentsOwing: "Đợt thanh toán đã đến mốc, còn nợ",
     installmentsOverdue: "Đợt thanh toán quá hạn",
     invoicesBuyerIncomplete: "Hoá đơn thiếu thông tin bên mua",
     invoicesEmailMissing: "Hoá đơn thiếu e-mail nhận hoá đơn",
@@ -140,8 +135,8 @@ export const WORK_QUEUE_LABELS = {
     chatsUnassigned: "Hội thoại chưa có Sale nhận",
     chatsEscalated: "Hội thoại được chuyển cấp",
     // Kế toán
-    bankReceived: "Tiền về chưa gán vào đợt",
-    bankNeedsReview: "Giao dịch tiền về cần gán tay",
+    bankReceived: "Tiền đã nhận, hệ thống đang khớp",
+    bankNeedsReview: "Tiền đã nhận, cần gán tay",
     contractCreditReviews: "Hợp đồng chờ duyệt tín dụng",
     creditHolds: "Đơn bị treo tín dụng",
     creditRequestsPending: "Đề nghị cấp hạn mức chờ duyệt",
@@ -173,7 +168,7 @@ export const WORK_QUEUE_LABELS = {
     // Việc mẫu in (D137) — ba ngăn của màn "Việc mẫu in"
     // Vòng kiểm 3 (P2): nói rõ việc phải làm — chụp và tải ảnh mẫu lên để mở vòng mẫu
     sampleNeedsRound: "Đơn sản xuất cần tải mẫu in",
-    sampleReprint: "SKU khách yêu cầu in lại — chờ tải ảnh mẫu mới",
+    sampleReprint: "SKU khách yêu cầu in lại, chờ tải ảnh mẫu mới",
     sampleAwaitingCustomer: "Vòng mẫu đang chờ khách duyệt",
     // Ô "Yêu cầu báo giá mới" của bố cục cũ (L-12): mọi yêu cầu theo dự án đang mở
     quoteRequestsOpen: "Yêu cầu báo giá đang mở",
@@ -188,6 +183,7 @@ export const WORK_QUEUE_LABELS = {
     costSheetsExpiring: "Giá vốn sắp hết hạn (≤ 7 ngày)",
     plateSetsExpiring: "Khuôn sắp hết hạn (≤ 30 ngày)",
     redeliveryFeesPending: "Phí giao lại chờ nhập",
+    redeliveryRefundsOwed: "Phí giao lại phải hoàn",
     addressSurchargesPending: "Phụ phí đổi địa chỉ chờ nhập",
   },
 } as const;
@@ -206,7 +202,7 @@ export const ADMIN_HOME_LABELS = {
   roles: "Vai trò & quyền",
   roleCount: "Vai trò",
   viewAs: "Xem việc như một vai trò",
-  viewAsHint: "Chỉ đổi trang này — menu và quyền không đổi.",
+  viewAsHint: "Chỉ đổi trang này, menu và quyền giữ nguyên.",
   operations: "Kho & sản xuất",
   backToAdmin: "Về trang quản trị",
 } as const;

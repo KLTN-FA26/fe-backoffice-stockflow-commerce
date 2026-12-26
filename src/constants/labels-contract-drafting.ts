@@ -74,15 +74,7 @@ export const CONTRACT_DRAFTING_LABELS = {
   },
   preview: "Xem bản hợp đồng",
   /** Bản PAdES đã ký số (`signed-file?copy=original`), cạnh nút tải bản có ô "ĐÃ KÝ". */
-  signedOriginal: "Bản gốc ký số",
-  /** Dải tóm tắt đầu form soạn: số liệu chính, chỉ đọc. */
-  summary: {
-    region: "Tóm tắt hợp đồng",
-    customer: "Khách hàng",
-    total: "Tổng đơn (có thuế)",
-    batches: (count: number) => `${count} đợt giao`,
-    deadline: "Hạn giao cuối",
-  },
+  signedOriginal: "Tải bản gốc ký số",
 } as const;
 
 /** Kế hoạch 2 §C: ngày khách muốn giao khi xin báo giá — chỉ để gợi ý cho Sale, không ràng buộc. */

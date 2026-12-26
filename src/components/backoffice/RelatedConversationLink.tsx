@@ -24,7 +24,7 @@ export type RelatedConversationTarget =
  * Link "Mở chat" trên trang đơn / báo giá / khách (WF-02 BO-11a, mục 38). Chỉ hiện khi đã có hội thoại
  * (BE `GET /chat/conversations?contextKind&contextId` hoặc `?customerId`); không có, đang tải hay lỗi thì không hiện
  * gì — không tự mở hội thoại mới ở đây. Chat dùng chung `chat-conversations:READ`. Là nút trên thanh breadcrumb (kiểu
- * Vercel, như nút "Tạo mới" / "Đơn chờ duyệt công nợ" — backoffice-erp-ui A1 / D23), không chiếm dòng riêng trên trang.
+ * Vercel, như nút "Tạo mới" / "Đơn & hợp đồng chờ duyệt công nợ" — backoffice-erp-ui A1 / D23), không chiếm dòng riêng trên trang.
  */
 export function RelatedConversationLink({ target }: { target: RelatedConversationTarget }) {
   const canRead = useCan(CHAT_PERMISSIONS.read);

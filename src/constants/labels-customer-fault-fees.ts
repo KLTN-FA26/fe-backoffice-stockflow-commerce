@@ -15,22 +15,24 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
   submit: "Ghi phí",
   pending: "Chờ Kế toán nhập phí",
   success: "Đã ghi phí",
+  /** A fee above 0 is an installment of the order from the moment it is entered. */
+  openInstallments: "Đợt thanh toán của đơn →",
   failedTitle: "Không ghi được phí",
-  search: "Tìm theo mã đơn hoặc khách",
   searchChip: "Tìm kiếm chính",
   noMatch: "Không có dòng nào khớp từ khoá.",
   caption: (count: number) => `Hiển thị ${count} / ${count}`,
   filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
   redelivery: {
     title: "Phí giao lại chờ nhập",
-    dialogTitle: (order: string) => `Phí giao lại — ${order}`,
+    search: "Tìm theo mã đơn, khách hoặc lô giao",
+    dialogTitle: (order: string) => `Phí giao lại · ${order}`,
     columns: {
       order: "Đơn hàng",
       customer: "Khách hàng",
       shipment: "Lô giao",
       decision: "Quyết định",
       decidedAt: "Ghi lúc",
-      action: "",
+      action: "Thao tác",
     },
     empty: {
       title: "Không có phí giao lại chờ nhập",
@@ -39,13 +41,14 @@ export const CUSTOMER_FAULT_FEE_LABELS = {
   },
   address: {
     title: "Phụ phí đổi địa chỉ chờ nhập",
-    dialogTitle: (order: string) => `Phụ phí đổi địa chỉ — ${order}`,
+    search: "Tìm theo mã đơn, địa chỉ mới hoặc ghi chú",
+    dialogTitle: (order: string) => `Phụ phí đổi địa chỉ · ${order}`,
     columns: {
       order: "Đơn hàng",
       change: "Địa chỉ mới",
       note: "Ghi chú",
       changedAt: "Đổi lúc",
-      action: "",
+      action: "Thao tác",
     },
     empty: {
       title: "Không có phụ phí chờ nhập",

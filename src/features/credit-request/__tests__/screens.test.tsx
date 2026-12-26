@@ -61,6 +61,57 @@ describe("Danh sách đề nghị cấp hạn mức", () => {
     expect(within(second as HTMLElement).getByText("Chưa có")).toBeInTheDocument();
   });
 
+  it("a decided request is not compared with today's limit; what was granted shows when it differs", async () => {
+    const decided = { ...pendingApproval, status: "APPROVED", currentCreditLimit: 300_000_000 };
+    mockApi("ACCOUNTANT", {
+      get: {
+        "/credit-requests": () =>
+          bePage([
+            { ...pendingApproval, currentCreditLimit: 200_000_000 },
+            {
+              ...decided,
+              id: "cr-2",
+              customerName: "Duyệt đúng",
+              approvedLimit: 500_000_000,
+              approvedTermDays: 45,
+            },
+            {
+              ...decided,
+              id: "cr-3",
+              customerName: "Duyệt thấp hơn",
+              approvedLimit: 300_000_000,
+              approvedTermDays: 30,
+            },
+            { ...decided, id: "cr-4", customerName: "Từ chối", status: "REJECTED" },
+          ]),
+      },
+    });
+    renderScreen(<CreditRequestList />, "ACCOUNTANT");
+    const amountOf = async (customer: string) => {
+      const row = (await screen.findByRole("link", { name: customer })).closest("tr");
+      return (row?.querySelectorAll("td")[2]?.textContent ?? "").replace(/\s+/g, " ");
+    };
+    expect(await amountOf("Công ty Ly Giấy Xanh")).toMatch(/^200\.000\.000 ₫ ?→/);
+    expect(await amountOf("Duyệt đúng")).toBe("xin500.000.000 ₫45 ngày");
+    expect(await amountOf("Duyệt thấp hơn")).toBe(
+      "xin500.000.000 ₫45 ngàyDuyệt 300.000.000 ₫, 30 ngày",
+    );
+    expect(await amountOf("Từ chối")).toBe("xin500.000.000 ₫45 ngày");
+  });
+
+  it("only decided requests on the page → nothing to compare, the column is 'Hạn mức xin'", async () => {
+    mockApi("ACCOUNTANT", {
+      get: {
+        "/credit-requests": () =>
+          bePage([{ ...pendingApproval, status: "REJECTED", currentCreditLimit: 300_000_000 }]),
+      },
+    });
+    renderScreen(<CreditRequestList />, "ACCOUNTANT");
+    await screen.findByRole("link", { name: "Công ty Ly Giấy Xanh" });
+    expect(screen.getByRole("columnheader", { name: "Hạn mức xin" })).toBeInTheDocument();
+    expect(screen.queryByText(/300\.000\.000/)).not.toBeInTheDocument();
+  });
+
   it("bo-28: BE cũ không gửi hạn mức hiện tại → giữ cột 'Hạn mức xin'", async () => {
     mockApi("ACCOUNTANT", { get: { "/credit-requests": () => bePage([pendingApproval]) } });
     renderScreen(<CreditRequestList />, "ACCOUNTANT");

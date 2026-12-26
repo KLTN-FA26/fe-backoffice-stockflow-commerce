@@ -85,7 +85,7 @@ describe("project chat", () => {
       latestProjectStatus({ ...base, cardKind: "QUOTE", status: "SENT", number: "QT-1" }),
     ).not.toContain(L.unknownStatus);
   });
-  it("quick picker opens the pricing request create screen with the customer and the SKUs picked", async () => {
+  it("quick picker opens the pricing request create screen with the customer, the SKUs picked and the cartons typed", async () => {
     mockApi("SALES_STAFF", { get: { [projectsPath]: () => [project] } });
     renderScreen(<QuickQuotePicker conversation={conv} allowed />, "SALES_STAFF");
     const user = userEvent.setup();
@@ -97,7 +97,11 @@ describe("project chat", () => {
     await user.click(screen.getByRole("button", { name: L.continue }));
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(
-        ADMIN_ROUTES.pricingRequests.create({ customerId: CUSTOMER_ID, skus: ["LY-XANH"] }),
+        ADMIN_ROUTES.pricingRequests.create({
+          customerId: CUSTOMER_ID,
+          skus: ["LY-XANH"],
+          cartons: [12],
+        }),
       ),
     );
   });
@@ -112,7 +116,7 @@ describe("project chat", () => {
       "https://files.example.com/ly-xanh.png?sig=1",
     );
     // No preview → a placeholder that still says which design it is
-    expect(within(dialog).getByRole("img", { name: `Mẫu đỏ — ${L.noPreview}` })).toBeVisible();
+    expect(within(dialog).getByRole("img", { name: `Mẫu đỏ: ${L.noPreview}` })).toBeVisible();
     expect(within(dialog).getByText("LY-XANH")).toBeVisible();
     expect(within(dialog).getAllByText(L.cartons)).toHaveLength(2);
     expect(

@@ -22,7 +22,7 @@ export function SectionStep({ step }: { step: number }) {
   return (
     <span
       aria-hidden="true"
-      className="bg-accent text-ink-inverse inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
+      className="bg-accent-text text-ink-inverse inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
     >
       {step}
     </span>

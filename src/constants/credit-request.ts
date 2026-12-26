@@ -87,4 +87,6 @@ export const CREDIT_REQUEST_LABELS = {
   source: { PORTAL: "Khách gửi", SALES: "Sale gửi thay" } as Readonly<Record<string, string>>,
   /** bo-28: khách chưa có hạn mức (vế trái của "Hạn mức hiện tại → xin"). */
   noCurrentLimit: "Chưa có",
+  /** Kế toán duyệt khác số khách xin: ghi dưới số xin ở danh sách. */
+  granted: (limit: string, termDays: number) => `Duyệt ${limit}, ${termDays} ngày`,
 } as const;

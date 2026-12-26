@@ -7,6 +7,7 @@ import {
   ADMIN_ROUTES,
   CUSTOMER_FALLBACK_LABEL,
   QUOTE_API_STATUSES,
+  QUOTE_PRICE_REVIEW_LABELS,
   QUOTE_STATUS_LABELS,
 } from "@/constants";
 import { QUOTE_MERGE_LABELS } from "@/constants/labels-quote-amendment";
@@ -22,7 +23,6 @@ import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
 
 import { QUOTE_LIST_LABELS as L, QUOTE_STATUS_TONE_KEY, quoteStatusLabel } from "./copy";
-import { PriceReviewBadge } from "./price-review/PriceReviewBadge";
 import { QuoteNumberCell, QuoteProjectCell } from "./quote-list-cells";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -69,19 +69,26 @@ export const sentButExpired = (row: Pick<QuoteRow, "status" | "validUntil">) =>
   row.status === "SENT" && isExpired(row.validUntil);
 
 /**
- * Trạng thái; báo giá đã gửi mà quá hạn hiệu lực ghi rõ "Hết hiệu lực" bằng chữ (BO-UX-13, WCAG 1.4.1 — không chỉ đổi
- * màu ngày) như trang chi tiết; nháp chờ duyệt giá ghi "Chờ duyệt giá" (14 BR-10); nháp còn yêu cầu gộp của khách chờ ghi
+ * Trạng thái, một dòng một trạng thái; báo giá đã gửi mà quá hạn hiệu lực ghi rõ "Hết hiệu lực" bằng chữ (BO-UX-13, WCAG 1.4.1 — không chỉ đổi
+ * màu ngày) như trang chi tiết; nháp chờ duyệt giá chỉ ghi "Chờ duyệt giá" (14 BR-10), như đầu trang báo giá; nháp còn yêu cầu gộp của khách chờ ghi
  * rõ (Q7, chủ dự án 04/12: chưa duyệt giá / gửi được cho tới khi Sale trả lời yêu cầu gộp).
  */
 function QuoteStatusCell({ row }: { row: QuoteRow }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <StatusDot
-        domain="order"
-        status={QUOTE_STATUS_TONE_KEY[row.status]}
-        label={QUOTE_STATUS_LABELS[row.status]}
-      />
-      {row.status === "DRAFT" && row.priceReviewPending && <PriceReviewBadge />}
+      {row.status === "DRAFT" && row.priceReviewPending ? (
+        <StatusDot
+          domain="order"
+          status={QUOTE_STATUS_TONE_KEY.CHANGES_REQUESTED}
+          label={QUOTE_PRICE_REVIEW_LABELS.badge}
+        />
+      ) : (
+        <StatusDot
+          domain="order"
+          status={QUOTE_STATUS_TONE_KEY[row.status]}
+          label={QUOTE_STATUS_LABELS[row.status]}
+        />
+      )}
       {row.status === "DRAFT" && row.pendingMergeAskCount > 0 && (
         <span className="text-ink-primary inline-flex items-center gap-1 text-xs font-medium">
           <Combine className="text-dot-warning size-3.5" aria-hidden="true" />

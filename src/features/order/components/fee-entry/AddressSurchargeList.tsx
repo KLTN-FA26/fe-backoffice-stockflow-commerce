@@ -64,7 +64,7 @@ function AddressSurchargeListContent() {
       <ListToolbar
         search={q}
         onSearchChange={(next) => void setQ(next || null)}
-        searchPlaceholder={L.search}
+        searchPlaceholder={A.search}
         summaryItems={[
           {
             label: L.searchChip,
@@ -111,6 +111,7 @@ function AddressSurchargeListContent() {
           key={entering.changeId}
           open
           title={A.dialogTitle(entering.orderNumber ?? "")}
+          orderId={entering.orderId}
           isPending={mutation.isPending}
           onClose={() => setEntering(null)}
           submit={(amount, idempotencyKey) =>

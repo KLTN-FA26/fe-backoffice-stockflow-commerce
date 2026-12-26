@@ -1,10 +1,10 @@
 /**
- * Việc kế tiếp của giao dịch ngân hàng (WF05) — nút trên toast sau khi Kế toán gán giao dịch vào đợt: "phiếu thu đã được
- * lập" (docs 15 §4.2, BR-02) → danh sách "Phiếu thu", nổi phiếu vừa lập từ giao dịch. Chỉ khi giao dịch đã có phiếu và người
- * dùng xem được phiếu thu (UI-only — BE kiểm lại).
+ * Việc kế tiếp của giao dịch ngân hàng (WF05) — nút trên toast sau khi Kế toán gán giao dịch vào đợt: phiếu thu đã được lập
+ * (docs 15 §4.2, BR-02) → chính phiếu vừa lập. Chỉ khi giao dịch đã có phiếu và người dùng xem được phiếu thu (UI-only — BE
+ * kiểm lại). Giao dịch chờ kế tiếp nằm ở dòng kết quả của trang (`useNextBankTransaction`).
  */
 
-import { ROW_HIGHLIGHT_PARAM, TOAST_MESSAGES } from "@/constants";
+import { TOAST_MESSAGES } from "@/constants";
 import { PAYMENT_RECEIPT_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
 
 import type { PermissionCode } from "@/lib/auth";
@@ -17,8 +17,8 @@ export function assignedTransactionAction(
 ): ToastActionSpec | undefined {
   if (!transaction.receiptId || !can(PAYMENT_RECEIPT_PERMISSIONS.viewPage)) return undefined;
   return {
-    label: TOAST_MESSAGES.nextStep.openPaymentReceipts,
-    href: `${PAYMENT_ROUTES.receipts.list}?${ROW_HIGHLIGHT_PARAM}=${encodeURIComponent(transaction.receiptId)}`,
+    label: TOAST_MESSAGES.nextStep.openPaymentReceipt,
+    href: PAYMENT_ROUTES.receipts.detail(transaction.receiptId),
   };
 }
 

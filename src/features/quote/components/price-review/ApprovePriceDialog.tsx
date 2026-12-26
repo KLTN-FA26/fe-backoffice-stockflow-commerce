@@ -16,6 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { QuoteMergeError } from "../amendment/QuoteMergeError";
+import { flaggedPrices } from "./flagged-prices";
+import { FlaggedPrices } from "./FlaggedPrices";
+import { PriceDecisionFacts } from "./PriceDecisionFacts";
 import { closesReviewDialog } from "./price-review-errors";
 
 import type { Quote } from "@/features/quote/types";
@@ -25,7 +28,8 @@ const MAX = QUOTE_PRICE_REVIEW_LIMITS.noteMax;
 const BELOW_COST = "QUOTE_BELOW_COST_REASON_REQUIRED";
 
 /**
- * Approving a quote's prices (B2.3; BE `QuoteService.approvePrice`): the quote is sent to the customer at once.
+ * Approving a quote's prices (B2.3; BE `QuoteService.approvePrice`): the quote is sent to the customer at once, so the
+ * dialog says which quote, whose, how much, and every price it lets through below the floor.
  * - BR-Q15: a price below cost (`margins.belowCost`, the figures approving freezes, D1) needs the note as its reason —
  *   the confirm stays off until one is written; the BE measures again on approval, so its 400
  *   QUOTE_BELOW_COST_REASON_REQUIRED is shown under the note too and makes it required from then on.
@@ -54,6 +58,9 @@ export function ApprovePriceDialog({
   const margins = usePriceReviewMargins(quote.id, open);
   const belowCost = margins.data?.belowCost === true || belowCostError !== null;
   const notReady = margins.data?.ready === false;
+  const flagged = flaggedPrices(margins.data);
+  // Said once: by the price it is true of, else for the quote (the BE measures again on approval)
+  const costTag = belowCost && !flagged.some((price) => price.zone === "BELOW_COST");
   const blank = note.trim() === "";
   const close = () => {
     setNote("");
@@ -82,7 +89,7 @@ export function ApprovePriceDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={(next) => !next && close()}
-      title={A.title}
+      title={A.title(quote.quoteNumber)}
       description={A.description}
       confirmLabel={A.confirm}
       variant="default"
@@ -92,11 +99,13 @@ export function ApprovePriceDialog({
       confirmDisabled={note.length > MAX || (belowCost && blank) || notReady || margins.isLoading}
       onConfirm={confirm}
     >
-      <div className="space-y-2">
+      <div className="space-y-3">
+        <PriceDecisionFacts quote={quote} />
         {margins.isLoading && <p className="text-ink-tertiary text-xs">{A.loadingMargins}</p>}
-        {(belowCost || notReady) && (
+        <FlaggedPrices prices={flagged} />
+        {(costTag || notReady) && (
           <p className="flex flex-wrap gap-1.5">
-            {belowCost && (
+            {costTag && (
               <StatusTag tone="danger">{QUOTE_PRICE_REVIEW_LABELS.margins.belowCost}</StatusTag>
             )}
             {notReady && <StatusTag tone="warning">{A.notReady}</StatusTag>}
@@ -116,6 +125,8 @@ export function ApprovePriceDialog({
           </Label>
           <Textarea
             id="price-approval-note"
+            // The scrolling list above can take the focus too: the dialog opens on what the manager writes.
+            autoFocus
             rows={3}
             value={note}
             required={belowCost}

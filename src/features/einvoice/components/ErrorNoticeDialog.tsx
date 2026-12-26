@@ -46,7 +46,7 @@ function ErrorNoticeForm({ invoice, onClose }: { invoice: EInvoice; onClose: () 
 
   return (
     <FormDialogBody
-      title={`Thông báo sai sót — ${invoice.code}`}
+      title={`Thông báo sai sót của ${invoice.code}`}
       description="Báo cơ quan thuế sai tên hoặc địa chỉ bên mua, hoá đơn giữ nguyên. Sai số tiền, mã số thuế thì điều chỉnh hoặc thay thế."
       submitLabel="Gửi thông báo"
       canSubmit

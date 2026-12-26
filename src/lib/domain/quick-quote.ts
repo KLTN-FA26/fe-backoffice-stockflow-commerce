@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { QUICK_QUOTE_MAX_CARTONS } from "@/constants/chat-projects";
 
-/** Navigation data only: the customer and the SKUs the pricing request create screen starts from (§2.4). */
+/** Navigation data only: the customer, the SKUs and their cartons the pricing request create screen starts from (§2.4). */
 const quickQuoteSchema = z.object({
   customerId: z.string().min(1),
   projectId: z.string().min(1),

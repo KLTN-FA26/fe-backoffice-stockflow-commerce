@@ -16,8 +16,8 @@ const L = QUOTE_FORM_LABELS.lines;
 
 /**
  * Mục "Dòng hàng" của form báo giá: MỘT bảng, mỗi dòng một hàng (GIAO-DIEN §1.2). Dòng, SKU và số thùng là của yêu cầu giá
- * (HOP-DONG-API 2026-12-18 §6.2): không thêm, không đổi; Sale nhập giá một thùng. Báo giá bổ sung truyền `supplement`: ô
- * đầu dòng ghi vai trò, dòng giữ bỏ được (giữ lại được), phần dưới bảng là các dòng đã bỏ.
+ * (HOP-DONG-API 2026-12-18 §6.2): không thêm, không đổi; Sale nhập giá một thùng. Báo giá bổ sung truyền `supplement`:
+ * dưới tên hàng ghi vai trò của dòng, dòng giữ bỏ được (giữ lại được), phần dưới bảng là các dòng đã bỏ.
  */
 export function QuoteLinesEditor({
   form,
@@ -35,6 +35,7 @@ export function QuoteLinesEditor({
   /** "✓ Xong" / "Còn thiếu n" của phần này (kế hoạch 2). */
   progress?: ReactNode;
   supplement?: {
+    /** Under the product of a line: what the supplement does with it, and the order's line before the change. */
     lead: (index: number) => ReactNode;
     hidden: (index: number) => boolean;
     canRemove: (index: number) => boolean;
@@ -47,11 +48,11 @@ export function QuoteLinesEditor({
   return (
     <DetailPanel title={L.title} count={shown} step={2} progress={progress} flush>
       <div className="overflow-x-auto">
-        {/* Fixed layout (owner 06/12/2026): the header's widths hold, the product column takes the rest; 1100 px fits the
-            1440 px page (no horizontal scrollbar), the product wraps. */}
-        <table className="w-full min-w-[1100px] table-fixed text-sm">
+        {/* Fixed layout (owner 06/12/2026): the header's widths hold, the product column takes the rest and wraps; no
+            sideways scroll from 1366 px up. */}
+        <table className="w-full min-w-[66rem] table-fixed text-sm">
           <caption className="sr-only">{L.caption}</caption>
-          <QuoteLinesHead wideLead={!!supplement} />
+          <QuoteLinesHead removable={!!supplement} />
           <tbody className="divide-y divide-(--table-line)">
             {lines.fields.map((field, index) =>
               supplement?.hidden(index) ? null : (
@@ -63,6 +64,7 @@ export function QuoteLinesEditor({
                   check={priceCheck.lineAt(index)}
                   previousQuoteId={quote.requotedFrom?.quoteId}
                   lead={supplement?.lead(index)}
+                  removable={!!supplement}
                   onRemove={
                     supplement?.canRemove(index) ? () => supplement.removeLine(index) : undefined
                   }

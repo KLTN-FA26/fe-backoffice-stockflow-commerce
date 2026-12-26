@@ -3,7 +3,11 @@
 import { useMemo } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 
-import { DESIGN_ROUND_STATE_LABELS, DESIGN_ROUND_STATES, DESIGN_SALES_REVIEW_LABELS as S } from "@/constants";
+import {
+  DESIGN_ROUND_STATE_LABELS,
+  DESIGN_ROUND_STATES,
+  DESIGN_SALES_REVIEW_LABELS as S,
+} from "@/constants";
 
 import { textIncludes } from "@/lib/text-match";
 
@@ -37,8 +41,13 @@ const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
  */
 export function SalesDesignsPanel({
   designs,
+  progress,
   ...columnArgs
-}: { designs: readonly ReviewRoundDesign[] } & SalesColumnArgs) {
+}: {
+  designs: readonly ReviewRoundDesign[];
+  /** How the designs stand together (`salesProgressText`), beside the table that says it one by one. */
+  progress: string;
+} & SalesColumnArgs) {
   const [name, setName] = useQueryState("salesDesignName", parseAsString.withDefault(""));
   const [state, setState] = useQueryState("salesDesignState", parseAsString);
   const rows = useMemo(
@@ -56,7 +65,7 @@ export function SalesDesignsPanel({
   };
 
   return (
-    <DetailPanel title={L.designs} count={designs.length} description={S.designsDescription} flush>
+    <DetailPanel title={L.designs} count={designs.length} description={progress || undefined} flush>
       <DataTable
         className="rounded-none border-0 shadow-none"
         data={rows}

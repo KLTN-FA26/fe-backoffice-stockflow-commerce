@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-
 import { ADMIN_ROUTES } from "@/constants";
-import { PAYMENT_ROUTES } from "@/constants/payment";
+import { EINVOICE_PERMISSIONS, EINVOICE_ROUTES } from "@/constants/einvoice";
+import { PAYMENT_REFUND_PERMISSIONS, PAYMENT_ROUTES } from "@/constants/payment";
+import { GOODS_RECEIPT_PERMISSIONS } from "@/constants/permissions";
 import {
   RETURN_CHANNEL_LABELS,
   RETURN_LABELS,
@@ -13,6 +13,7 @@ import {
 } from "@/constants/labels-return";
 import { RETURN_ROUTES } from "@/constants/returns";
 import { CustomerName } from "@/components/backoffice/CustomerName";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { Card } from "@/components/shared/Card";
 import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
 import {
@@ -24,7 +25,7 @@ import {
 } from "@/components/shared/ObjectPage";
 
 import { returnLifecycle } from "../return-lifecycle-steps";
-import { returnOutcome } from "../selectors";
+import { refundKnown, returnOutcome } from "../selectors";
 
 import { CodeLink, InfoList, InfoRow, MoneyFact, ReturnStatusDot, When } from "./primitives";
 import { ReturnParcelList } from "./ReturnParcelList";
@@ -117,12 +118,14 @@ export function ReturnProfile({ ret }: { ret: ReturnRequest }) {
 
 /** Có bước nào đã xảy ra để hiện ở cột phải không (`ReturnProgressCard`). */
 export function hasReturnProgress(ret: ReturnRequest): boolean {
-  return !!ret.review || !!ret.receipt || !!ret.resolution || ret.receiptDraftOpen === true;
+  return !!ret.review || !!ret.receipt || refundKnown(ret) || ret.receiptDraftOpen === true;
 }
 
 /** Các bước đã xảy ra: quyết định của Sale, hàng về kho, hoàn tiền — mỗi phần chỉ hiện khi đã có. */
 export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
-  const { review, receipt, resolution } = ret;
+  const { review, receipt } = ret;
+  const resolution = refundKnown(ret) ? ret.resolution : null;
+  const parcels = receipt?.parcels ?? [];
   // BE-23: phiếu nháp đang đếm — giải thích vì sao chưa chốt nhận đủ / đề xuất / duyệt hoàn tiền được
   const draftOpen = ret.receiptDraftOpen === true;
   if (!hasReturnProgress(ret)) return null;
@@ -153,29 +156,35 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
         <section aria-label={D.receipt} className="space-y-2">
           <h3 className="text-ink-primary font-semibold">{D.receipt}</h3>
           <InfoList>
-            <InfoRow label={D.receivedAt}>
-              <When fact iso={receipt.receivedAt} />
-            </InfoRow>
-            {receipt.receivedByName && (
-              <InfoRow label={D.receivedBy}>{receipt.receivedByName}</InfoRow>
+            {/* Each parcel below names its receipt, its time and who took it in: these three only stand in for them */}
+            {parcels.length === 0 && (
+              <>
+                <InfoRow label={D.receivedAt}>
+                  <When fact iso={receipt.receivedAt} />
+                </InfoRow>
+                {receipt.receivedByName && (
+                  <InfoRow label={D.receivedBy}>{receipt.receivedByName}</InfoRow>
+                )}
+              </>
             )}
             <InfoRow label={D.quarantine}>
               <span className="font-[family-name:var(--font-mono)]">
                 {receipt.locationCode ?? "—"}
               </span>
             </InfoRow>
-            {receipt.goodsReceiptId && (
+            {parcels.length === 0 && receipt.goodsReceiptId && (
               <InfoRow label={D.receiptLink}>
-                <Link
+                <PermittedLink
+                  permission={GOODS_RECEIPT_PERMISSIONS.viewPage}
                   href={RETURN_ROUTES.receipts.detail(receipt.goodsReceiptId)}
                   className="text-accent-text hover:underline"
                 >
                   {D.openReceipt}
-                </Link>
+                </PermittedLink>
               </InfoRow>
             )}
           </InfoList>
-          <ReturnParcelList parcels={receipt.parcels ?? []} />
+          <ReturnParcelList parcels={parcels} />
         </section>
       )}
       {draftOpen && <p className="text-ink-secondary">{D.receiptDraftOpen}</p>}
@@ -225,14 +234,23 @@ export function ReturnProgressCard({ ret }: { ret: ReturnRequest }) {
           )}
           {resolution.settledAt && outcome === "REFUNDED" && (
             <div className="flex flex-wrap gap-3">
-              <Link
+              <PermittedLink
+                permission={PAYMENT_REFUND_PERMISSIONS.viewPage}
                 href={PAYMENT_ROUTES.refunds.ofOrder(ret.orderId)}
                 className="text-accent-text hover:underline"
+                fallback={null}
               >
                 {D.openRefunds}
-              </Link>
+              </PermittedLink>
               {resolution.vatAdjustmentRequired && (
-                <span className="text-ink-secondary">{D.vatAdjustment}</span>
+                <PermittedLink
+                  permission={EINVOICE_PERMISSIONS.viewPage}
+                  href={EINVOICE_ROUTES.ofOrder(ret.orderId)}
+                  className="text-accent-text hover:underline"
+                  plainClassName="text-ink-secondary"
+                >
+                  {D.vatAdjustment}
+                </PermittedLink>
               )}
             </div>
           )}

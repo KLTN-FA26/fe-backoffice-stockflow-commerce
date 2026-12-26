@@ -21,6 +21,7 @@ import { pricingErrorMessage, pricingFieldErrors } from "../../errors";
 import { useCreatePricingRequest } from "../../mutations";
 import { usePricingRequestPrefill } from "../../queries";
 import { bodyFromForm, formFromDraft, requestLabel, withDesiredBatches } from "../../selectors";
+import { typedCartons, withTypedCartons } from "../../typed-cartons";
 import { PRICING_REQUEST_COPY } from "../copy";
 import { PricingRequestForm } from "./PricingRequestForm";
 
@@ -83,7 +84,7 @@ function CreateContent() {
       <PricingRequestForm
         key={draft.customerId}
         initial={withDesiredBatches(
-          formFromDraft(draft),
+          withTypedCartons(formFromDraft(draft), typedCartons(skus, params.getAll("cartons"))),
           wish.desired,
           PRICING_REQUEST_LIMITS.maxBatches,
         )}

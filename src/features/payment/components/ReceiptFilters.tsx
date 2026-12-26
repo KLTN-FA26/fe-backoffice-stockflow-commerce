@@ -225,7 +225,7 @@ export function ReceiptFilters({
             {L.createHint}{" "}
             <Link
               href={PAYMENT_ROUTES.installments.list}
-              className="text-accent-text hover:underline"
+              className="text-accent-text underline underline-offset-2"
             >
               {PAYMENT_LABELS.installments.pageTitle}
             </Link>

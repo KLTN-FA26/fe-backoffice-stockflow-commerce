@@ -97,7 +97,7 @@ describe("Lịch người thay (BR-S07, D7)", () => {
     });
     renderScreen(<CoversPage />, "SALES_STAFF");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Lập lịch thay/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới lịch người thay" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("combobox", { name: /Sale vắng mặt/ })).toBeNull();
     expect(within(dialog).getByText("Test")).toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("Lịch người thay (BR-S07, D7)", () => {
     });
     renderScreen(<CoversPage />, "SALES_MANAGER");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Lập lịch thay/ }));
+    await user.click(await screen.findByRole("button", { name: "Tạo mới lịch người thay" }));
     const dialog = await screen.findByRole("dialog");
     await pickOption(user, /Sale vắng mặt/, "Sale Chi");
     await pickOption(user, /Người thay/, "Sale Bình");
@@ -152,24 +152,49 @@ describe("Lịch người thay (BR-S07, D7)", () => {
   it("review S3: Sale chỉ thấy lịch của mình (mô tả nói rõ); lịch không có lý do hiện '—'", async () => {
     mockSalesOwnerApi("SALES_STAFF", { get: get() });
     renderScreen(<CoversPage />, "SALES_STAFF");
-    const panel = await screen.findByRole("region", { name: "Lịch người thay" });
     expect(
-      within(panel).getByText(/^Lịch bạn vắng hoặc bạn lo thay cho người khác\./),
+      await screen.findByText("Lịch bạn vắng hoặc bạn lo thay cho người khác."),
     ).toBeInTheDocument();
-    const noReason = within(panel).getByText("Sale Chi").closest("tr") as HTMLElement;
+    const noReason = (await screen.findByText("Sale Chi")).closest("tr") as HTMLElement;
     expect(within(noReason).getAllByRole("cell")[4]).toHaveTextContent("—");
+  });
+
+  it("không còn lịch hiệu lực → nói đúng vậy và dẫn sang tab Tất cả (BE không nhận active nữa)", async () => {
+    const api = mockSalesOwnerApi("SALES_MANAGER", {
+      get: get({
+        "/staff-covers": (params) =>
+          (params as URLSearchParams).get("active") === "true" ? [] : COVERS,
+      }),
+    });
+    renderScreen(<CoversPage />, "SALES_MANAGER");
+    const user = userEvent.setup();
+    expect(await screen.findByText("Không có lịch còn hiệu lực")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Còn hiệu lực" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    // "Tất cả" đứng đầu dải tab như mọi danh sách
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Tất cả",
+      "Còn hiệu lực",
+    ]);
+    await user.click(screen.getByRole("button", { name: "Xem tất cả lịch" }));
+    expect(await screen.findByText("Nghỉ phép")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Tất cả" })).toHaveAttribute("aria-selected", "true");
+    const last = api.get.mock.calls.filter((c) => c[0] === "/staff-covers").at(-1);
+    expect((last?.[1] as { params: URLSearchParams }).params.get("active")).toBeNull();
   });
 
   it("Sale chưa có lịch nào → câu trống nói về lịch của chính họ; quản lý → câu chung", async () => {
     mockSalesOwnerApi("SALES_STAFF", { get: get({ "/staff-covers": () => [] }) });
-    const view = renderScreen(<CoversPage />, "SALES_STAFF");
+    const view = renderScreen(<CoversPage />, "SALES_STAFF", "?view=all");
     expect(
       await screen.findByText("Bạn chưa có lịch vắng hay lịch lo thay cho ai"),
     ).toBeInTheDocument();
     view.unmount();
     vi.restoreAllMocks();
     mockSalesOwnerApi("SALES_MANAGER", { get: get({ "/staff-covers": () => [] }) });
-    renderScreen(<CoversPage />, "SALES_MANAGER");
+    renderScreen(<CoversPage />, "SALES_MANAGER", "?view=all");
     expect(await screen.findByText("Chưa có lịch người thay nào")).toBeInTheDocument();
   });
 
@@ -182,6 +207,6 @@ describe("Lịch người thay (BR-S07, D7)", () => {
     mockSalesOwnerApi("SALES_STAFF", { get: get() }, ["staff-covers:READ"]);
     renderScreen(<CoversPage />, "SALES_STAFF");
     await screen.findByText("Đang lo thay");
-    expect(screen.queryByRole("button", { name: /Lập lịch thay/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Tạo mới lịch người thay" })).toBeNull();
   });
 });

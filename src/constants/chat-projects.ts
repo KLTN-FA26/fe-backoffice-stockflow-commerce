@@ -12,7 +12,7 @@ export const CHAT_PROJECT_LABELS = {
   requestCard: {
     design: "Thiết kế",
     create: "Chốt yêu cầu",
-    cartons: (count: number | null) => `${count ?? ""} thùng`,
+    cartons: (count: number | null) => `${count?.toLocaleString("vi-VN") ?? ""} thùng`,
     delivery: (date: string) => ` · giao mong muốn ${date}`,
     approved: (approved: number, total: number) => `Đã duyệt ${approved}/${total}`,
     returned: (reason: string) => `Lý do trả lại: ${reason}`,

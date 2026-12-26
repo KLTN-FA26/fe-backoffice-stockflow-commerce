@@ -1,11 +1,13 @@
 "use client";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
 import Link from "next/link";
 
 import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { formatDate } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
+import { CodeText } from "@/components/shared/CodeText";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { CELL } from "@/components/shared/column-helpers";
@@ -22,7 +24,21 @@ const vnd = (n: number) => <span className={CELL.number}>{formatMoney(n, "VND")}
 
 type Line = PricingCosts["lines"][number];
 const COLUMNS: ColumnDef<Line>[] = [
-  { key: "sku", header: C.sku, cell: (l) => <span className={CELL.sku}>{l.sku}</span> },
+  {
+    // The cost of a SKU is its sheet: the SKU opens it, as in the cost sheets' list
+    key: "sku",
+    header: C.sku,
+    cell: (l) => (
+      <PermittedLink
+        permission={COST_SHEET_PERMISSIONS.viewPage}
+        href={ADMIN_ROUTES.costSheets.detail(l.costSheetId)}
+        className={`${CELL.code} hover:underline`}
+        plainClassName={CELL.sku}
+      >
+        {l.sku}
+      </PermittedLink>
+    ),
+  },
   { key: "unitCost", header: C.unitCost, align: "right", cell: (l) => vnd(l.unitCost) },
   { key: "floor", header: C.floor, align: "right", cell: (l) => vnd(l.floorUnitPrice) },
   { key: "suggested", header: C.suggested, align: "right", cell: (l) => vnd(l.suggestedUnitPrice) },
@@ -35,19 +51,6 @@ const COLUMNS: ColumnDef<Line>[] = [
     key: "origin",
     header: C.origin,
     cell: (l) => <span className={CELL.text}>{costOriginLabel(l.origin)}</span>,
-  },
-  {
-    key: "sheet",
-    header: C.sheet,
-    align: "right",
-    cell: (l) => (
-      <Link
-        href={ADMIN_ROUTES.costSheets.detail(l.costSheetId)}
-        className="text-accent-text text-xs font-medium hover:underline"
-      >
-        {C.open}
-      </Link>
-    ),
   },
 ];
 
@@ -64,7 +67,14 @@ export function EnteredCosts({ pricingRequestId }: { pricingRequestId: string })
     // A table carries its own frame: the section around it has none (backoffice-erp-ui B14).
     <DetailSection title={`${C.title} (${query.data.lines.length})`} bare>
       {reusedFrom && (
-        <p className={`${NOTE} -mt-2 mb-2`}>{C.reusedFrom(reusedFrom.requestNumber)}</p>
+        <p className={`${NOTE} -mt-2 mb-2`}>
+          <Link
+            href={ADMIN_ROUTES.pricingRequests.costs(reusedFrom.id)}
+            className="text-accent-text hover:underline"
+          >
+            <CodeText>{C.reusedFrom(reusedFrom.requestNumber)}</CodeText>
+          </Link>
+        </p>
       )}
       <DataTable
         data={query.data.lines}

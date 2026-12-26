@@ -46,6 +46,42 @@ describe("project cards and dossier", () => {
     expect(screen.getByText(L.supplement("QT-1"))).toBeInTheDocument();
     expect(screen.getByText(L.amended("QT-1-BS1"))).toBeInTheDocument();
   });
+  it("a request confirmed for pricing is not called quoted: its answer beside it says what it became", () => {
+    mockApi("SALES_STAFF");
+    const { container } = renderScreen(
+      <RequestOutcome value={{ outcome: "QUOTED", pricingRequestNumber: "YCG-0007" }} />,
+      "SALES_STAFF",
+    );
+    expect(container).not.toHaveTextContent(L.outcomes.QUOTED);
+  });
+  it("an outcome with nothing beside it to say so is spelled out", () => {
+    mockApi("SALES_STAFF");
+    renderScreen(<RequestOutcome value={{ outcome: "QUOTED" }} />, "SALES_STAFF");
+    expect(screen.getByText(L.outcomes.QUOTED)).toBeInTheDocument();
+  });
+  it("a closed request says how it ended, once", async () => {
+    mockApi("SALES_STAFF", {
+      get: {
+        "/chat/projects/p1/dossier": () => ({
+          project,
+          requests: [
+            {
+              id: "r1",
+              status: "CLOSED",
+              outcome: "CLOSED_BY_STAFF",
+              lineCount: 1,
+              approvedCount: 1,
+            },
+          ],
+          quotes: [],
+          orders: [],
+        }),
+      },
+    });
+    renderScreen(<ProjectDossier projectId="p1" />, "SALES_STAFF");
+    expect(await screen.findByText(L.outcomes.CLOSED_BY_STAFF)).toBeInTheDocument();
+    expect(screen.queryByText(L.requestStates.CLOSED)).not.toBeInTheDocument();
+  });
   it("a quote card Sales took back reads 'Sale thu hồi để sửa · lý do' (BE DocumentCards revising payload)", () => {
     mockApi("SALES_STAFF");
     renderScreen(

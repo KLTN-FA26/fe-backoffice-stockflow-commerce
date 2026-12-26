@@ -10,6 +10,7 @@ import { RequoteAction } from "@/components/backoffice/RequoteAction";
 import { SupplementQuoteAction } from "@/components/backoffice/SupplementQuoteAction";
 
 import { QuoteStaffActions } from "../detail/QuoteStaffActions";
+import { useWaitingConversation } from "../detail/strip-parts";
 
 import type { Quote } from "@/features/quote/types";
 
@@ -20,6 +21,9 @@ import type { Quote } from "@/features/quote/types";
  */
 export function QuoteHeaderActions({ quote }: { quote: Quote }) {
   const order = quote.convertedOrder;
+  // The strip below the header opens the same conversation while the quote waits on its customer: not offered twice. A
+  // strip that fell back on the customer's latest chat may be about another project, so the project's own stays here.
+  const stripHasChat = useWaitingConversation(quote)?.aboutQuote === true && !quote.legacy;
   const amendable =
     quote.status === "CONVERTED" && !!order && !quote.legacy && !isSupplementQuote(quote);
   // "Báo giá lại" (BR-Q23, BE `RequoteService.fromQuote`): ACCEPTED or CONVERTED, never a legacy quote, a supplement
@@ -43,11 +47,13 @@ export function QuoteHeaderActions({ quote }: { quote: Quote }) {
       <QuoteStaffActions
         quote={quote}
         menuExtra={
-          <ProjectConversationAction
-            customerId={quote.customerId}
-            projectId={quote.projectId}
-            asMenuItem
-          />
+          stripHasChat ? undefined : (
+            <ProjectConversationAction
+              customerId={quote.customerId}
+              projectId={quote.projectId}
+              asMenuItem
+            />
+          )
         }
       />
     </div>

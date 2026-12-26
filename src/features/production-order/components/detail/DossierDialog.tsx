@@ -22,11 +22,10 @@ const SECTION = "text-ink-primary text-[0.8125rem] font-semibold";
 function ImageRights({ rights }: { rights: Dossier["imageRights"] }) {
   if (!rights) return <p className="text-ink-tertiary text-[0.8125rem]">{D.imageRightsNone}</p>;
   return (
-    <p className="text-ink-primary text-[0.8125rem]">
+    <p className="text-ink-primary text-[0.8125rem]" title={D.imageRightsTerms(rights.terms)}>
       {D.imageRightsText(
         rights.confirmedByName ?? D.imageRightsUnknownUser,
         formatDateTime(rights.confirmedAt),
-        rights.terms,
       )}
     </p>
   );

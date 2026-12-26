@@ -24,6 +24,7 @@ export function ContractSendReadinessPanel({
   pending,
   failed,
   unsaved = false,
+  waitsForAccounting = false,
   onPick,
 }: {
   readiness: ContractSendReadiness | undefined;
@@ -34,6 +35,11 @@ export function ContractSendReadinessPanel({
    * quyết về các ô đang sửa: thay bằng "Chưa lưu" trung tính; danh sách còn thiếu vẫn hiện (mỗi dòng đưa tới ô), kèm thẻ.
    */
   unsaved?: boolean;
+  /**
+   * The notice above says that sending waits for accounting (15 BR-11). The BE still answers "ready", since nothing blocks
+   * the button; a green "Đủ điều kiện gửi" beside that notice would deny it, so it is not drawn.
+   */
+  waitsForAccounting?: boolean;
   /** Bấm một lý do gắn ô: `field` là đường dẫn của BE (`deliverySchedule[1].windowStart`). */
   onPick: (field: string) => void;
 }) {
@@ -50,6 +56,7 @@ export function ContractSendReadinessPanel({
         <Notice tone="info">{R.unsaved}</Notice>
       </div>
     );
+  if (readiness.ready && waitsForAccounting) return null;
   if (readiness.ready)
     return (
       <div id={SEND_READINESS_ID}>

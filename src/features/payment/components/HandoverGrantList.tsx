@@ -50,7 +50,7 @@ const COLUMNS: ColumnDef<HandoverGrant>[] = [
     cell: (grant) =>
       grant.orderNumber ? (
         <CodeLink
-          href={ADMIN_ROUTES.orders.detail(grant.orderId)}
+          href={ADMIN_ROUTES.orders.payment(grant.orderId)}
           permission={ORDER_PERMISSIONS.viewPage}
         >
           {grant.orderNumber}

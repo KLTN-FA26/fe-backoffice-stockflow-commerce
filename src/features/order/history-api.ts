@@ -21,7 +21,7 @@ function addressLine(address: HistoryAddress): string | null {
   const where = [address.line1, address.line2, address.wardName, address.provinceName]
     .filter(Boolean)
     .join(", ");
-  return [who, where].filter(Boolean).join(" — ") || null;
+  return [who, where].filter(Boolean).join(", ") || null;
 }
 
 const ORDERS_PATH = "/orders";

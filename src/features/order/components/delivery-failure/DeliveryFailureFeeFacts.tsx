@@ -15,7 +15,7 @@ const L = DELIVERY_FAILURE_CASE_LABELS;
 
 /**
  * Phí của ca (§2.B): phí giao lại đã nhập (chưa VAT → VAT → tổng), trạng thái phí theo
- * `redeliveryFeeState` (KHÔNG tự suy), số khách đã trả phải hoàn tay (§2.L), và phí huỷ khi chấm dứt.
+ * `redeliveryFeeState` (KHÔNG tự suy), số khách đã trả còn phải hoàn (§2.L), và phí huỷ khi chấm dứt.
  */
 export function DeliveryFailureFeeFacts({
   failure,

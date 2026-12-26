@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ListOrdered, ReceiptText, Users } from "lucide-react";
+import { Landmark, ListOrdered, ReceiptText, Users } from "lucide-react";
 
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import {
   PAYMENT_INSTALLMENT_PERMISSIONS,
   PAYMENT_RECEIPT_PERMISSIONS,
   PAYMENT_ROUTES,
+  RECEIVABLES_REPORT_PERMISSIONS,
 } from "@/constants/payment";
 import { BUSINESS_DOCUMENT_PATHS } from "@/lib/api/business-documents";
 import { useCan, usePermissionChecker } from "@/lib/auth/components/Can";
@@ -15,6 +16,7 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { DocumentDownloadButton } from "@/components/backoffice/DocumentDownloadButton";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { RelatedConversationLink } from "@/components/backoffice/RelatedConversationLink";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { ActionTrigger, ObjectActions } from "@/components/shared/ObjectActions";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
@@ -60,6 +62,8 @@ function InstallmentDetailContent({ id }: { id: string }) {
     // Cùng kiểu đầu trang với phiếu thu (backoffice-erp-ui mục 10–11): số hợp đồng lớn, trạng thái và tên đợt ngay dưới, việc
     // chính bên phải, khung hồ sơ, rồi các phiếu thu. Không nút quay lại — breadcrumb dẫn về danh sách.
     <div className="surface-soft surface-compact">
+      {/* Reminding the customer is a message in the chat: one press from the installment that is late */}
+      <RelatedConversationLink target={{ kind: "CUSTOMER", id: i.customerId }} />
       <ObjectHeader
         name={i.contractNumber}
         // Ở bảng, "Quá hạn N ngày" nằm dưới trạng thái; ở đầu trang cả hai trên một dòng
@@ -94,6 +98,13 @@ function InstallmentDetailContent({ id }: { id: string }) {
               label={L.viewCustomer}
               href={PAYMENT_ROUTES.installments.byCustomer(i.customerId)}
             />
+            {can(RECEIVABLES_REPORT_PERMISSIONS.viewPage) && (
+              <ActionTrigger
+                icon={Landmark}
+                label={PAYMENT_LABELS.order.customerDebt}
+                href={PAYMENT_ROUTES.receivablesOf(i.customerId)}
+              />
+            )}
           </ObjectActions>
         }
       />

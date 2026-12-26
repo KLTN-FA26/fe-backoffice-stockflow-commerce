@@ -9,6 +9,8 @@ import { QuoteDetail } from "..";
 import { CUSTOMER, CUSTOMER_ID, QUOTE_ACCEPTED, QUOTE_ID, SKU } from "../__fixtures__/quote-ds02";
 import { DEAL_READY } from "../__fixtures__/quote-deal";
 
+import { PROJECT_ID, PROJECT_NAME } from "./project-picker";
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -78,8 +80,9 @@ describe("Quote detail — round 5", () => {
       },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    const profile = within(await screen.findByRole("region", { name: "Hồ sơ báo giá" }));
-    expect(profile.getByRole("link", { name: "Khách hàng demo" })).toBeInTheDocument();
+    // Once on the page: in the header, not again as the first fact of the profile
+    expect(await screen.findByRole("link", { name: "Khách hàng demo" })).toBeInTheDocument();
+    expect(screen.getAllByText("Khách hàng demo")).toHaveLength(1);
     // GIAO-DIEN §2.2: the send / response marks moved to the history tab; no technical id anywhere on the page.
     expect(screen.queryByText(/aa40c7cb/)).toBeNull();
     expect(api.get.mock.calls.some(([url]) => String(url).startsWith("/customers"))).toBe(false);
@@ -123,6 +126,40 @@ describe("Quote detail — round 5", () => {
       "href",
       `/admin/chat/${CONVERSATION_ID}`,
     );
+  });
+
+  describe("the project's own chat in the header's menu", () => {
+    const waiting = {
+      ...QUOTE_ACCEPTED,
+      status: "SENT",
+      validUntil: "2099-11-26",
+      projectId: PROJECT_ID,
+      projectName: PROJECT_NAME,
+    };
+    async function openMenu(conversations: (params: unknown) => unknown) {
+      renderDetail(waiting, { "/chat/conversations": conversations });
+      await screen.findByRole("link", { name: "Mở chat" });
+      await userEvent.click(screen.getByRole("button", { name: "Thao tác khác với báo giá" }));
+      await screen.findByRole("button", { name: "Thu hồi để sửa" });
+    }
+
+    it("stays when the strip fell back on another chat of the customer", async () => {
+      await openMenu((params) =>
+        (params as Record<string, string>).customerId === CUSTOMER_ID
+          ? page([{ id: CONVERSATION_ID }])
+          : page([]),
+      );
+      expect(screen.getByRole("button", { name: "Mở chat" })).toBeInTheDocument();
+    });
+
+    it("gives way when the strip opens the quote's own conversation", async () => {
+      await openMenu((params) =>
+        (params as Record<string, string>).contextKind === "QUOTE"
+          ? page([{ id: CONVERSATION_ID }])
+          : page([]),
+      );
+      expect(screen.queryByRole("button", { name: "Mở chat" })).toBeNull();
+    });
   });
 
   it("BO-UX-19: an expired quote offers 'Xin giá mới' for the same customer", async () => {

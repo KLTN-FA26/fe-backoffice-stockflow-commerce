@@ -2,7 +2,8 @@
 
 import { CircleCheck, CircleX } from "lucide-react";
 
-import { CANCELLATION_REQUEST_LABELS, ORDER_LIMITS } from "@/constants";
+import { CANCELLATION_REQUEST_LABELS, ORDER_LIMITS, UI_LABELS } from "@/constants";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -18,7 +19,7 @@ import {
   rejectCancellationSchema,
 } from "../../cancellation-request-schemas";
 import { OrderReasonDialog } from "../OrderReasonDialog";
-import { ORDER_ACTION_BUTTON, useOrderActionDialog } from "../useOrderActionDialog";
+import { useOrderActionDialog } from "../useOrderActionDialog";
 
 import { CancellationFeeFields } from "./CancellationFeeFields";
 import { useCancellationFee } from "./useCancellationFee";
@@ -36,8 +37,6 @@ interface DecisionProps {
   /** Mã đơn để ghi vào mô tả hộp thoại; hàng đợi chưa biết thì để null (không đoán). */
   orderNumber: string | null;
   requestId: string;
-  /** Nút gọn trong hàng của bảng. */
-  compact?: boolean;
 }
 
 const APPROVE: CustomOrderAction = {
@@ -50,22 +49,8 @@ const REJECT: CustomOrderAction = {
 };
 
 const orderLabel = (orderNumber: string | null) => orderNumber ?? "này";
-const COMPACT = "bg-bg-surface rounded-[var(--r-sm)] border px-2.5 py-1 text-xs font-medium";
-/**
- * Nút gọn trong hàng đợi (BO-UX-36): "Duyệt huỷ" tông nguy hiểm vì nó huỷ đơn ngay, "Từ chối" trung tính — hai nút
- * không còn trông như nhau.
- */
-const BUTTON = (compact: boolean | undefined, danger = false) =>
-  compact
-    ? `${COMPACT} ${
-        danger
-          ? "border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
-          : "border-border-default text-ink-primary hover:bg-bg-muted"
-      }`
-    : ORDER_ACTION_BUTTON;
-/** Tên truy cập kèm số đơn khi biết: mười dòng không còn là mười nút "Duyệt huỷ" giống hệt nhau. */
-const rowLabel = (label: string, orderNumber: string | null, compact: boolean | undefined) =>
-  compact && orderNumber ? `${label} — ${orderNumber}` : undefined;
+/** Both dialogs are about cancelling the order: a closing button that says "Huỷ" too would read as doing just that. */
+const CLOSE_LABEL = UI_LABELS.common.back;
 
 /**
  * Duyệt yêu cầu huỷ (`POST …/cancellation-requests/{id}/approval`, docs 17 §4.8 bước 28, 30): huỷ đơn ngay, kèm phí nếu
@@ -78,7 +63,7 @@ export function useCancellationApproveDialog({
   orderNumber,
   requestId,
   facts,
-}: Omit<DecisionProps, "compact">) {
+}: DecisionProps) {
   const L = CANCELLATION_REQUEST_LABELS.approve;
   const dialog = useOrderActionDialog(APPROVE);
   const { mutate, isPending } = useApproveCancellationRequest(dialog.hookOptions);
@@ -91,6 +76,7 @@ export function useCancellationApproveDialog({
         title={L.title}
         description={L.description(orderLabel(orderNumber))}
         submitLabel={L.submit}
+        cancelLabel={CLOSE_LABEL}
         noteLabel={L.noteLabel}
         noteMax={ORDER_LIMITS.cancellationDecisionNoteMax}
         schema={approveCancellationSchema}
@@ -109,19 +95,12 @@ export function useCancellationApproveDialog({
 }
 
 /** Nút "Duyệt huỷ" + dialog (thẻ yêu cầu huỷ trên chi tiết đơn). */
-export function CancellationApproveAction({ compact, ...props }: DecisionProps) {
+export function CancellationApproveAction(props: DecisionProps) {
   const L = CANCELLATION_REQUEST_LABELS.approve;
   const { show, dialog } = useCancellationApproveDialog(props);
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={show}
-        aria-label={rowLabel(L.button, props.orderNumber, compact)}
-        className={BUTTON(compact, true)}
-      >
+      <Button type="button" size="sm" className={OBJECT_ACTION_CLASS} onClick={show}>
         <CircleCheck className="size-3.5" aria-hidden="true" /> {L.button}
       </Button>
       {dialog}
@@ -134,7 +113,7 @@ export function useCancellationRejectDialog({
   orderId,
   orderNumber,
   requestId,
-}: Omit<DecisionProps, "compact" | "facts">) {
+}: Omit<DecisionProps, "facts">) {
   const L = CANCELLATION_REQUEST_LABELS.reject;
   const dialog = useOrderActionDialog(REJECT);
   const { mutate, isPending } = useRejectCancellationRequest(dialog.hookOptions);
@@ -146,6 +125,7 @@ export function useCancellationRejectDialog({
         title={L.title}
         description={L.description(orderLabel(orderNumber))}
         submitLabel={L.submit}
+        cancelLabel={CLOSE_LABEL}
         noteLabel={L.noteLabel}
         noteMax={ORDER_LIMITS.cancellationDecisionNoteMax}
         noteAlwaysRequired
@@ -160,7 +140,7 @@ export function useCancellationRejectDialog({
 }
 
 /** Nút "Từ chối" + dialog (thẻ yêu cầu huỷ trên chi tiết đơn). */
-export function CancellationRejectAction({ compact, ...props }: DecisionProps) {
+export function CancellationRejectAction(props: Omit<DecisionProps, "facts">) {
   const L = CANCELLATION_REQUEST_LABELS.reject;
   const { show, dialog } = useCancellationRejectDialog(props);
   return (
@@ -169,9 +149,8 @@ export function CancellationRejectAction({ compact, ...props }: DecisionProps) {
         type="button"
         variant="outline"
         size="sm"
+        className={OBJECT_ACTION_CLASS}
         onClick={show}
-        aria-label={rowLabel(L.button, props.orderNumber, compact)}
-        className={BUTTON(compact)}
       >
         <CircleX className="size-3.5" aria-hidden="true" /> {L.button}
       </Button>

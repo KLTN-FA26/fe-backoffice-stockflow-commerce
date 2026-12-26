@@ -1,8 +1,12 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ORDER_FINANCE_LABELS } from "@/constants";
 import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
+import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
+import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { ApiError } from "@/lib/api/error";
 
 import {
   ACCOUNTANT_GRANTS,
@@ -20,6 +24,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 afterEach(() => vi.restoreAllMocks());
+
+const R = EINVOICE_LABELS.register;
+const F = ORDER_FINANCE_LABELS;
+const P = FINANCE_REPORT_LABELS.period;
 
 const entry = (n: number, grandTotal: number) => ({
   templateCode: "1",
@@ -45,7 +53,12 @@ describe("EInvoiceRegister", () => {
     });
     renderEInvoiceScreen(<EInvoiceRegister />, "?from=2026-11-01&to=2026-11-30");
     expect(await screen.findByText("1C26TAA-0000042")).toBeInTheDocument();
-    expect(screen.getByText(/2 hoá đơn/)).toHaveTextContent(/3\.000\.000/);
+    const totals = screen.getByRole("region", { name: R.summary });
+    const figure = (label: string) => within(totals).getByTitle(label);
+    expect(figure(R.count)).toHaveTextContent(/2$/);
+    expect(figure(F.netWithFees)).toHaveTextContent("3.000.000 ₫");
+    expect(figure(F.total)).toHaveTextContent("3.000.000 ₫");
+    expect(within(totals).queryByText(/đã bị thay thế/)).not.toBeInTheDocument();
     const params = api.get.mock.calls.find(([url]) => url === "/einvoices/register")?.[1] as {
       params: URLSearchParams;
     };
@@ -55,8 +68,53 @@ describe("EInvoiceRegister", () => {
   it("refuses a range that ends before it starts, asking nothing", async () => {
     const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: { "/einvoices/register": () => [] } });
     renderEInvoiceScreen(<EInvoiceRegister />, "?from=2026-11-30&to=2026-11-01");
-    expect(await screen.findByText("Đến ngày phải sau từ ngày")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(P.reversed);
     expect(api.get.mock.calls.some(([url]) => url === "/einvoices/register")).toBe(false);
+  });
+
+  it("asks for a period as long as this register allows (401 days), and refuses one day more", async () => {
+    const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: { "/einvoices/register": () => [] } });
+    const view = renderEInvoiceScreen(<EInvoiceRegister />, "?from=2025-11-01&to=2026-12-06");
+    expect(await screen.findByText(R.empty)).toBeInTheDocument();
+    view.unmount();
+    api.get.mockClear();
+    renderEInvoiceScreen(<EInvoiceRegister />, "?from=2025-11-01&to=2026-12-07");
+    expect(await screen.findByRole("alert")).toHaveTextContent(P.tooLong(401));
+    expect(api.get.mock.calls.some(([url]) => url === "/einvoices/register")).toBe(false);
+  });
+
+  it("tells a replaced invoice from the one in its place, and says the totals hold both", async () => {
+    mockEInvoiceApi(ACCOUNTANT_GRANTS, {
+      get: {
+        "/einvoices/register": () => [
+          { ...entry(41, 1_000_000), status: "REPLACED" },
+          { ...entry(42, 1_200_000), type: "REPLACEMENT", originalReference: "1C26TAA-0000041" },
+        ],
+      },
+    });
+    renderEInvoiceScreen(<EInvoiceRegister />, "?from=2026-11-01&to=2026-11-30");
+    const old = (await screen.findByText("1C26TAA-0000041")).closest("tr");
+    expect(old).toHaveTextContent("Đã bị thay thế");
+    const later = screen.getByText("1C26TAA-0000042").closest("tr");
+    expect(later).toHaveTextContent("Của hoá đơn 1C26TAA-0000041");
+    expect(screen.getByRole("region", { name: R.summary })).toHaveTextContent(
+      R.includesReplaced("1"),
+    );
+  });
+
+  it("a failed load says so with a way to try again, no totals of 0", async () => {
+    let calls = 0;
+    mockEInvoiceApi(ACCOUNTANT_GRANTS, {
+      get: {
+        "/einvoices/register": () => {
+          if (calls++ === 0) throw new ApiError(500, "INTERNAL_ERROR", "down");
+          return [entry(41, 1_000_000)];
+        },
+      },
+    });
+    renderEInvoiceScreen(<EInvoiceRegister />, "?from=2026-11-01&to=2026-11-30");
+    await userEvent.click(await screen.findByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("1C26TAA-0000041")).toBeInTheDocument();
   });
 
   it("exports the CSV only with einvoices:EXPORT", async () => {

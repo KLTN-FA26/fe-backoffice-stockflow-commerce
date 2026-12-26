@@ -50,6 +50,8 @@ export const DELIVERY_FAILURE_LIMITS = {
   noteMax: 1000,
   feeReasonMax: 500,
   feeDetailMax: 2000,
+  /** BE `DeliveryFailureCaseRequests.FeeRefund.reference`. */
+  refundReferenceMax: 100,
   /** BE `GET /orders/delivery-failures?limit` — mặc định 50, tối đa 200. */
   listLimit: 200,
 } as const;
@@ -75,6 +77,7 @@ export const DELIVERY_FAILURE_LABELS = {
   },
   columns: {
     order: "Đơn hàng",
+    customer: "Khách hàng",
     receipt: "Lô giao",
     reason: "Lý do giao thất bại",
     openedAt: "Giao thất bại lần đầu",
@@ -91,21 +94,20 @@ export const DELIVERY_FAILURE_LABELS = {
   },
   /** Mặc định của hồ sơ Kinh doanh (`status=OPEN`): rỗng nghĩa là không có gì chờ Sale quyết, không phải chưa có lịch sử. */
   emptyAwaiting: {
-    title: "Không có giao hàng cần quyết định",
-    description:
-      "Hồ sơ giao thất bại chờ bạn quyết sẽ hiện ở đây. Chọn trạng thái “Tất cả” để xem lịch sử.",
+    title: "Không có ca nào chờ Sale quyết định",
+    description: "Bỏ lọc trạng thái để xem các ca đã quyết.",
   },
   loadFailed: "Không tải được danh sách ca giao thất bại.",
   caption: (shown: number) => `Hiển thị ${shown} / ${shown}`,
   /** Toolbar + lọc trên header cột (data-table-mode-a §2, §4.1). Danh sách tải một lần (≤ `listLimit`). */
   list: {
-    search: "Tìm theo mã đơn, lô giao, lý do hoặc ghi chú",
+    search: "Tìm theo mã đơn, khách, lô giao, lý do hoặc ghi chú",
     columnSearch: (label: string) => `Tìm theo ${label.toLocaleLowerCase("vi")}…`,
     statusFilter: "Trạng thái",
     statusAll: "Tất cả",
     reasonSearch: "Tìm lý do…",
     reasonEmpty: "Không có lý do",
-    noMatch: "Không có hồ sơ nào khớp từ khoá hoặc bộ lọc hiện tại.",
+    noMatch: "Không có ca nào khớp từ khoá hoặc bộ lọc hiện tại.",
     filteredCaption: (shown: number, total: number) => `Hiển thị ${shown} / ${total}`,
     /** D58: lọc ca quá hạn khách trả lời (`overdue=true`, giữ trên URL cho link từ ô đếm). */
     overdue: "Quá hạn trả lời",
@@ -116,12 +118,14 @@ export const DELIVERY_FAILURE_LABELS = {
     feeExcludingVat: (net: string) => `${net} chưa VAT`,
     feeDropped: "Đã bỏ phí",
   },
-  /** Máy chủ trả tối đa `listLimit` hồ sơ, cũ nhất trước — chạm trần thì các hồ sơ mới nhất có thể bị thiếu. */
-  /** Như trên, kèm tổng thật cùng bộ lọc (BE `GET /orders/delivery-failures/count`, HOP-DONG-API-1 §C-Q Q-7). */
+  /**
+   * Máy chủ trả tối đa `listLimit` ca, ca đổi gần nhất trước: chạm trần thì ca lâu không đổi nằm ngoài danh sách.
+   * `truncatedOf` kèm tổng thật cùng bộ lọc (BE `GET /orders/delivery-failures/count`, HOP-DONG-API-1 §C-Q Q-7).
+   */
   truncatedOf: (limit: number, total: number) =>
-    `Đang hiện ${limit} / ${total} hồ sơ máy chủ trả về; hồ sơ mới hơn có thể chưa hiện. Thu hẹp bộ lọc hoặc mở chi tiết đơn để xem hồ sơ của một đơn.`,
+    `Đang hiện ${limit} / ${total} ca đổi gần nhất. Thu hẹp bộ lọc hoặc mở đơn để xem ca cũ hơn.`,
   truncated: (limit: number) =>
-    `Đang hiện ${limit} hồ sơ đầu tiên máy chủ trả về; hồ sơ mới hơn có thể chưa hiện. Mở chi tiết đơn để xem hồ sơ của một đơn.`,
+    `Đang hiện ${limit} ca đổi gần nhất. Thu hẹp bộ lọc hoặc mở đơn để xem ca cũ hơn.`,
   /** Khối "Lô hàng hoàn về" trong chi tiết đơn. */
   section: {
     title: "Lô hàng hoàn về",
@@ -139,10 +143,11 @@ export const DELIVERY_FAILURE_LABELS = {
     decisionNote: "Ghi chú quyết định",
     failureNote: "Ghi chú của bên vận chuyển / kho",
     failedTripFee: "Phí giao lại đã thu",
-    carrierClaim: "Không thu khách — đòi bên vận chuyển",
-    readyForRelease: "Đã giữ đủ hàng — chờ Quản lý kho ra lệnh xuất kho để giao lại",
-    units: (units: number, held: number) => `${units} sp về kho · đã giữ lại ${held}`,
-    cartons: (count: number) => `${count} thùng`,
+    carrierClaim: "Không thu khách, đòi bên vận chuyển",
+    readyForRelease: "Đã giữ đủ hàng, chờ Quản lý kho ra lệnh xuất kho để giao lại",
+    units: (units: number, held: number) =>
+      `${units.toLocaleString("vi-VN")} sp về kho · đã giữ lại ${held.toLocaleString("vi-VN")}`,
+    cartons: (count: number) => `${count.toLocaleString("vi-VN")} thùng`,
   },
   cancel: {
     button: "Chấm dứt phần chưa giao",
@@ -190,7 +195,7 @@ export const DELIVERY_FAILURE_ERROR_MESSAGES = {
   ORDER_DELIVERY_NOT_CORRECTABLE:
     "Không sửa được kết quả giao này nữa: đơn đã hoàn tất, hoặc lần giao đã ghi công nợ cho khách.",
   ORDER_DELIVERY_HAS_RETURN:
-    "Lô này đang có yêu cầu trả hàng (đang mở hoặc đã xử lý) — không sửa thành giao thất bại được.",
+    "Lô này đang có yêu cầu trả hàng (đang mở hoặc đã xử lý) nên không sửa thành giao thất bại được.",
   SHIPMENT_STATE_CONFLICT:
     "Lô giao không ở trạng thái cho phép thao tác này (chỉ sửa lô đã giao / giao thất bại). Dữ liệu đã được tải lại.",
   // WF-05 Q-12 (BE-17): đóng phần thất lạc

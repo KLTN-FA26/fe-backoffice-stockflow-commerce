@@ -36,6 +36,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   Package,
+  PackageMinus,
   PackageOpen,
   PackagePlus,
   PackageX,
@@ -72,8 +73,8 @@ import {
   Route,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import {
   ADMIN_ROUTES,
@@ -127,6 +128,7 @@ import {
   ADDRESS_CHANGE_FEE_PERMISSIONS,
   SAMPLE_QUEUE_LABELS,
   SHIPMENT_PERMISSIONS,
+  SHORTFALL_LABELS,
   STANDARD_PRICE_PERMISSIONS,
   STANDARD_PRICE_UI_LABELS,
   STOCK_PACKAGE_PERMISSIONS,
@@ -161,6 +163,7 @@ import {
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 import { ASSISTANT_ADMIN_NAV_LABELS } from "@/constants/labels-assistant-admin";
 import { ASSISTANT_NAV_LABELS } from "@/constants/labels-assistant-lists";
+import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
 import { NAV_ITEM_LABELS, SHELL_TOGGLE_LABELS } from "@/constants/labels-nav";
@@ -202,6 +205,7 @@ import {
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useAppStore } from "@/lib/store/use-app-store";
 import { useBreadcrumbLabelStore } from "@/lib/store/use-breadcrumb-labels";
+import { hrefOfLastList, useLastListStore } from "@/lib/store/use-last-list";
 
 import { useStaffChatBadge } from "@/features/chat";
 import { NotificationBell } from "@/features/notification";
@@ -214,6 +218,7 @@ import { useWorkspaceEntry } from "@/features/warehouse-map/components/workspace
 import { notificationItemAction } from "@/components/backoffice/notification-item-action";
 import { HEADER_ACTIONS_ID } from "@/components/shared/HeaderActions";
 import { Logo } from "@/components/shared/Logo";
+import { NestedTabsProvider } from "@/components/shared/nested-tabs";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -226,13 +231,16 @@ import {
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { sectionTabsFor } from "./nav-sections";
 import { PageReloadButton } from "./PageReloadButton";
 import { QuickPageSearch } from "./QuickPageSearch";
+import { SectionTabs } from "./SectionTabs";
 import { SidebarFooterBar } from "./SidebarFooterBar";
 import { SidebarNav } from "./SidebarNav";
-import { navItemLabel, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
+import { hasOwnMenu, resolveProfileNav, useWorkProfile, workProfilesFor } from "./work-profiles";
 import { useAssistantUi } from "@/providers/assistant-ui";
 
+import type { NavSection } from "./nav-sections";
 import type { WorkProfileChoice, WorkProfileKey } from "./work-profiles";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { LucideIcon } from "lucide-react";
@@ -274,6 +282,11 @@ export interface NavItem {
   matchPrefixes?: readonly string[];
   /** Mục của trợ lý AI: chỉ hiện khi bật cờ `ASSISTANT_UI` (kế hoạch v2 §3 "Cờ tính năng"). Không khai báo = như cũ. */
   assistantOnly?: boolean;
+  /**
+   * Set by the work profile, never in the catalogue: pages of one section share a sidebar row and a tab strip
+   * (`nav-sections.ts`).
+   */
+  section?: NavSection;
 }
 
 export interface NavGroup {
@@ -529,6 +542,8 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: CalendarClock,
         permission: PRICING_REQUEST_PERMISSIONS.viewPage,
         allPermissions: [PRICING_REQUEST_PERMISSIONS.read],
+        // Màn nhập giá vốn của một yêu cầu: địa chỉ nằm dưới "Giá vốn & khung giá" nhưng là trang của yêu cầu
+        matchPrefixes: [ADMIN_ROUTES.pricingRequests.costsRoot],
       },
       {
         id: "quotes",
@@ -623,6 +638,16 @@ export const NAV_GROUPS: NavGroup[] = [
         href: ADMIN_ROUTES.orders.deliveryFailures,
         icon: PackageX,
         permission: ORDER_PERMISSIONS.read,
+      },
+      // Thẻ "Giao thiếu N thùng" chờ Sale chọn hướng rồi thực hiện (P7, docs 17 §4.16). Trang mở bằng `sales-orders:READ`,
+      // nhưng chỉ người lập báo giá (Sale, quản trị) có việc ở đây — vai khác mở thẻ từ chi tiết đơn, menu của họ không dài thêm
+      {
+        id: "shortfall-cards",
+        label: SHORTFALL_LABELS.section.title,
+        href: ADMIN_ROUTES.orders.shortfallCards,
+        icon: PackageMinus,
+        permission: ORDER_PERMISSIONS.read,
+        anyPermission: [QUOTE_PERMISSIONS.create],
       },
       // Yêu cầu trả hàng (docs 17 §4.10) — `sales-rmas:VIEW_PAGE`: Sale, Kế toán, Kho, Quản trị (WF-05 BO-16). Menu chỉ
       // cho người xử lý yêu cầu (Sale mở / duyệt / đề xuất, Kế toán duyệt hoàn tiền): Kho chỉ VIEW_PAGE + READ — làm việc
@@ -976,8 +1001,8 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: PAYMENT_REFUND_PERMISSIONS.viewPage,
       },
       {
-        // D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay. Việc của người làm hoàn tiền (VIEW_PAGE
-        // hoàn tiền) và đọc được ca (`sales-orders:READ` của endpoint `refunds-owed`); BE kiểm lại.
+        // D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán chuyển trả rồi ghi vào đây. Việc của người làm hoàn
+        // tiền (VIEW_PAGE hoàn tiền) và đọc được đơn (`sales-orders:READ`, cổng của trang); BE kiểm lại.
         id: "redelivery-refunds",
         label: REDELIVERY_REFUND_LABELS.navLabel,
         href: PAYMENT_ROUTES.redeliveryRefunds,
@@ -1190,6 +1215,11 @@ const SUBPAGE_LABELS: Record<string, string> = {
   [PRINT_CONFIG_SEGMENT]: PRINT_CONFIG_PAGE_LABELS.pageTitle,
 };
 
+/** A page of a record whose address stands elsewhere: the prefix before the record's id → "… / <id> / <nhãn>". */
+const PAGE_OF_RECORD_LABELS: Readonly<Record<string, string>> = {
+  [ADMIN_ROUTES.pricingRequests.costsRoot]: COSTING_LABELS.entry.title,
+};
+
 const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   "/admin/products/create": "Tạo sản phẩm",
   [ADMIN_ROUTES.pricingRequests.create()]: PRICING_REQUEST_FORM_LABELS.createTitle,
@@ -1313,14 +1343,12 @@ export function buildBreadcrumbItems(
   canSeeItem: (item: NavItem) => boolean = () => true,
   /** Nhãn thay cho id trong URL (vd UUID → mã NCC). Không có → hiện đoạn URL, trừ UUID (→ "Chi tiết", B17b). */
   labelFor: (id: string) => string | undefined = () => undefined,
-  /** Nhãn mục menu theo hồ sơ công việc đang dùng (`navItemLabel`) — breadcrumb đổi tên theo menu. */
-  itemLabel: (item: NavItem) => string = (item) => item.label,
   /** Cờ `ASSISTANT_UI`: bật → trang trợ lý có mục menu cho breadcrumb. */
   assistantUi = false,
+  /** Name of the home page. A work profile calls it what its menu calls it, so the page has one name. */
+  rootLabel: string = UI_LABELS.shell.breadcrumbRoot,
 ): BreadcrumbItem[] {
-  const items: BreadcrumbItem[] = [
-    { label: UI_LABELS.shell.breadcrumbRoot, href: ADMIN_ROUTES.home },
-  ];
+  const items: BreadcrumbItem[] = [{ label: rootLabel, href: ADMIN_ROUTES.home }];
   if (pathname === ADMIN_ROUTES.home) return items;
 
   const navItem = findNavItem(pathname, canSeeItem, assistantUi);
@@ -1332,10 +1360,20 @@ export function buildBreadcrumbItems(
   // Thiếu quyền vào menu này → chỉ hiện chữ, không dẫn tới trang sẽ bị chặn
   const linkable = canSeeItem(navItem);
   items.push({
-    label: itemLabel(navItem),
+    label: navItem.label,
     href: isListPage || !linkable ? undefined : navItem.href,
   });
 
+  const elsewhere = navItem.matchPrefixes?.find((prefix) => pathname.startsWith(`${prefix}/`));
+  if (elsewhere && Object.hasOwn(PAGE_OF_RECORD_LABELS, elsewhere)) {
+    const id = pathname.slice(elsewhere.length + 1);
+    items.push({
+      label: labelFor(id) ?? readableSegment(id),
+      href: linkable ? `${navItem.href}/${id}` : undefined,
+    });
+    items.push({ label: PAGE_OF_RECORD_LABELS[elsewhere] ?? "" });
+    return items;
+  }
   if (!isListPage && navItem.breadcrumbTail) {
     const rest = pathname
       .slice(navItem.href.length + 1)
@@ -1427,10 +1465,16 @@ function SidebarCollapseButton() {
 interface BackofficeSidebarProps {
   /** Menu đã tính theo hồ sơ công việc (`resolveNav`) — cùng danh sách với breadcrumb. */
   groups: readonly NavGroup[];
+  /** Menu of a work profile: all rows at once instead of the drill-down (`SidebarNav`). */
+  flat: boolean;
 }
 
-function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
+function BackofficeSidebar({ groups, flat }: BackofficeSidebarProps) {
   const pathname = usePathname();
+  const { state, isMobile } = useSidebar();
+  // Folded away, the menu stands outside the window and the Tab key must not walk through it. The rail stays live: it
+  // opens the menu again.
+  const folded = !isMobile && state === "collapsed";
 
   const chatBadge = useStaffChatBadge();
   // Chỉ chat có số đếm thật của BE (S22) — không bịa số "cần chú ý" cho module khác.
@@ -1449,7 +1493,7 @@ function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
       collapsible="offcanvas"
       className="border-border-default [&_[data-slot=sidebar-inner]]:bg-sidebar border-r"
     >
-      <SidebarHeader className="shrink-0 gap-2 px-2 py-2">
+      <SidebarHeader inert={folded} className="shrink-0 gap-2 px-2 py-2">
         {/* Logo + tên app ở đầu sidebar */}
         <div className="text-ink-primary flex h-9 items-center gap-2 px-1 text-base font-bold tracking-tight">
           <Logo variant="mark" height={28} decorative />
@@ -1466,11 +1510,20 @@ function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
 
       {/* Nav: item cha mở/đóng kiểu Vercel. Scrollbar mảnh, không có nút mũi tên — chỉ dùng
           ::-webkit-scrollbar (đặt `scrollbar-width` thì Chrome bỏ qua style webkit và hiện mũi tên) */}
-      <SidebarContent className="[&::-webkit-scrollbar-thumb]:bg-border-strong min-h-0 flex-1 gap-0 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
-        <SidebarNav groups={groups} activeHref={activeHref} warningCounts={warningCounts} />
+      <SidebarContent
+        inert={folded}
+        className="[&::-webkit-scrollbar-thumb]:bg-border-strong min-h-0 flex-1 gap-0 overflow-y-auto px-2 py-2 [&::-webkit-scrollbar]:block [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent"
+      >
+        <SidebarNav
+          groups={groups}
+          activeHref={activeHref}
+          warningCounts={warningCounts}
+          flat={flat}
+        />
       </SidebarContent>
 
       <SidebarFooterBar
+        inert={folded}
         extra={<NotificationBell side="right" itemAction={notificationItemAction} />}
       />
       {/* Vạch mảnh ở mép phải: rê chuột hiện, bấm để thu gọn / mở rộng */}
@@ -1483,12 +1536,21 @@ function BackofficeSidebar({ groups }: BackofficeSidebarProps) {
 /*  Shell                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/** Notes how the open list is narrowed, for the breadcrumb of the records opened from it (`use-last-list`). */
+function LastListTracker({ href }: { href: string }) {
+  const search = useSearchParams().toString();
+  const visit = useLastListStore((s) => s.visit);
+  useEffect(() => visit(href, search), [href, search, visit]);
+  return null;
+}
+
 export function BackofficeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const canSeeItem = useCanSeeNavItem();
   const assistantUi = useAssistantUi();
   const { profile, matching } = useWorkProfile();
+  const ownMenu = hasOwnMenu(profile);
   const workspaceEntry = useWorkspaceEntry().target;
   // Link "Kho" trỏ thẳng trang đích (kho được gán / Danh mục kho) thay vì qua trang gốc chuyển hướng
   const groups = resolveNav(profile, canSeeItem, matching, assistantUi).map((group) =>
@@ -1507,16 +1569,24 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
     if (focusMode) setFocusMode(false);
     setSidebarOpen(open);
   };
-  // Nhãn mục theo menu đã tính; trang hồ sơ đang ẩn vẫn tìm qua danh mục nhưng mang nhãn của hồ sơ (§E1)
-  const resolvedLabels = new Map(
-    groups.flatMap((group) => group.items).map((item) => [item.id, item.label]),
-  );
+  // Nothing to follow while that list is open itself: the shell need not draw again at every filter
+  const lastList = useLastListStore((s) => (s.last?.href === pathname ? null : s.last));
+  const forgetLastList = useLastListStore((s) => s.forget);
+  // Signing out takes the shell away: the next person starts without the filters of the one before
+  useEffect(() => forgetLastList, [forgetLastList]);
   const breadcrumbItems = buildBreadcrumbItems(
     pathname,
     canSeeItem,
     (id) => breadcrumbLabels[id],
-    (item) => resolvedLabels.get(item.id) ?? navItemLabel(profile, item),
     assistantUi,
+    ownMenu ? NAV_ITEM_LABELS.home : undefined,
+  );
+  const isMenuPage = navGroupsFor(assistantUi).some((group) =>
+    group.items.some((item) => item.href === pathname),
+  );
+  const sectionTabs = sectionTabsFor(
+    groups.flatMap((group) => group.items),
+    pathname,
   );
 
   return (
@@ -1535,7 +1605,12 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
           } as React.CSSProperties
         }
       >
-        <BackofficeSidebar groups={groups} />
+        <BackofficeSidebar groups={groups} flat={ownMenu} />
+        {isMenuPage && (
+          <Suspense fallback={null}>
+            <LastListTracker href={pathname} />
+          </Suspense>
+        )}
 
         {/* ================================================================== */}
         {/*  Main area                                                        */}
@@ -1562,7 +1637,7 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
                       <item.render />
                     ) : item.href ? (
                       <Link
-                        href={item.href}
+                        href={hrefOfLastList(item.href, lastList)}
                         className="text-ink-secondary hover:text-ink-primary truncate transition-colors"
                       >
                         {item.label}
@@ -1582,9 +1657,13 @@ export function BackofficeShell({ children }: { children: React.ReactNode }) {
             <PageReloadButton />
           </header>
 
-          {/* Content */}
-          <main className="flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
-            {children}
+          {/* Sibling pages of the open one, when the work profile puts them in one section */}
+          {sectionTabs && <SectionTabs {...sectionTabs} />}
+
+          {/* Content. `relative`: the page's visually hidden texts are positioned from this scroll area, not from the shell
+              around it, or bringing a field into view also scrolls the shell and pushes the top bar out of sight. */}
+          <main className="relative flex-1 overflow-auto p-4 print:overflow-visible print:p-0">
+            <NestedTabsProvider value={!!sectionTabs}>{children}</NestedTabsProvider>
           </main>
         </SidebarInset>
       </SidebarProvider>

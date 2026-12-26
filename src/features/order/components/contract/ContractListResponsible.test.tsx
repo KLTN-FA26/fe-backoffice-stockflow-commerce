@@ -168,9 +168,7 @@ describe("Hợp đồng — thống kê nói rõ phạm vi khi danh sách theo '
     expect(await within(stats).findByText("9")).toBeInTheDocument();
     expect(within(stats).getByText("4")).toBeInTheDocument();
     expect(
-      within(stats).getByText(
-        "Số liệu toàn công ty, mọi khách — không theo lọc “Khách của tôi” của danh sách.",
-      ),
+      within(stats).getByText("Số của toàn công ty, không theo lọc “Khách của tôi” của danh sách."),
     ).toBeInTheDocument();
     expect(params.at(-1)?.get("responsibleToMe")).toBe("true");
     // BE không có tham số phạm vi cho summary: không gửi gì (không bịa `responsibleToMe`)
@@ -189,7 +187,7 @@ describe("Hợp đồng — thống kê nói rõ phạm vi khi danh sách theo '
     setup("ACCOUNTANT", "?status=DRAFT");
     const stats = await openStats();
     expect(
-      await within(stats).findByText("Số liệu toàn công ty — không theo bộ lọc của danh sách."),
+      await within(stats).findByText("Số của toàn công ty, không theo bộ lọc của danh sách."),
     ).toBeInTheDocument();
   });
 });

@@ -38,7 +38,7 @@ const useAssignBankTransactionBase = withStaleRefetch(
   STALE_CODES,
 );
 
-/** Gán vào đợt. Toast thành công có nút "Phiếu thu →" tới phiếu vừa lập (`assignedTransactionAction`). */
+/** Gán vào đợt. Toast thành công có nút "Mở phiếu thu →" tới phiếu vừa lập (`assignedTransactionAction`). */
 export function useAssignBankTransaction(
   options?: Parameters<typeof useAssignBankTransactionBase>[0],
 ) {
@@ -46,7 +46,7 @@ export function useAssignBankTransaction(
   return useAssignBankTransactionBase({
     ...options,
     onSuccess: (transaction, ...rest) => {
-      toast.success("Đã gán vào đợt — phiếu thu đã được lập.", undefined, {
+      toast.success("Đã gán vào đợt và lập phiếu thu.", undefined, {
         id: bankTransactionAssignedToastId(transaction.id),
         action: assignedTransactionAction(transaction, can),
       });

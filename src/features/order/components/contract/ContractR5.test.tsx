@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHAT_PERMISSIONS, ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
+import { api } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 
 import {
   CONTRACT_ORDER_ID,
@@ -36,15 +38,18 @@ const SALES: PermissionCode[] = [
 ];
 const PATH = `/orders/${CONTRACT_ORDER_ID}/contract`;
 const draftOrder = toOrder(orderDtoSchema.parse(contractOrderDto));
+/** The same order once the contract is signed and the signing instalment is in: its instalments exist. */
+const confirmedOrder = { ...draftOrder, status: "Confirmed" as const };
 
 function renderSection(
   contract: () => unknown,
   permissions = SALES,
   extra: Record<string, () => unknown> = {},
+  order = draftOrder,
 ) {
   const get = mockOrderApiGet(permissions, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => permissions.includes(code);
-  renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+  renderOrderScreen(<OrderContractSection order={order} can={can} />);
   return { get };
 }
 
@@ -363,36 +368,81 @@ describe("Contract summary and actions — round 5", () => {
     expect(screen.getByText("7 ngày (mặc định)")).toBeInTheDocument();
   });
 
-  it("BO-UX-28: a signed contract shows due dates, overdue days, paid and outstanding", async () => {
+  describe("a signed contract's payment plan next to the order's installments", () => {
     const signed = { ...contractSent, status: "SIGNED", signedOn: "2026-11-17", version: 2 };
-    const installment = (seq: number, extra: Record<string, unknown>) => ({
-      installmentId: `i${seq}`,
-      seq,
-      name: `Đợt ${seq}`,
+    const READS = [...SALES, PAYMENT_INSTALLMENT_PERMISSIONS.read];
+    const PLAN_PATH = `/installments/orders/${CONTRACT_ORDER_ID}`;
+    const plan = (installments: unknown[]) => ({
+      total: 77_550_000,
+      paid: 10_000_000,
+      currency: "VND",
+      installments,
+    });
+    const first = {
+      installmentId: "i1",
+      seq: 1,
+      name: "Đợt 1",
       amount: 23_265_000,
-      paidAmount: 0,
-      status: "DUE",
-      ...extra,
+      paidAmount: 10_000_000,
+      status: "PARTIALLY_PAID",
+      dueDate: "2026-11-20",
+      daysOverdue: 3,
+    };
+
+    it("gives way to them: what is owed is listed once on the page (the slot below)", async () => {
+      renderSection(() => signed, READS, { [PLAN_PATH]: () => plan([first]) }, confirmedOrder);
+      expect(await screen.findByRole("region", { name: "Lịch giao" })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(vi.mocked(api.get).mock.calls.some(([url]) => url === PLAN_PATH)).toBe(true),
+      );
+      expect(screen.queryByRole("region", { name: "Lịch thanh toán" })).not.toBeInTheDocument();
     });
-    renderSection(() => signed, [...SALES, PAYMENT_INSTALLMENT_PERMISSIONS.read], {
-      [`/installments/orders/${CONTRACT_ORDER_ID}`]: () => ({
-        total: 77_550_000,
-        paid: 10_000_000,
-        currency: "VND",
-        installments: [
-          installment(1, {
-            paidAmount: 10_000_000,
-            outstanding: 13_265_000,
-            dueDate: "2026-11-20",
-            daysOverdue: 3,
-            status: "PARTIALLY_PAID",
-          }),
-        ],
-      }),
+
+    it("says nothing while every installment still is what was signed", async () => {
+      const asSigned = contractSent.paymentPlan.map((line) => ({
+        ...first,
+        installmentId: `i${line.seq}`,
+        seq: line.seq,
+        name: line.name,
+        amount: line.amount,
+      }));
+      renderSection(() => signed, READS, { [PLAN_PATH]: () => plan(asSigned) }, confirmedOrder);
+      expect(await screen.findByRole("region", { name: "Lịch giao" })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(vi.mocked(api.get).mock.calls.some(([url]) => url === PLAN_PATH)).toBe(true),
+      );
+      expect(
+        screen.queryByRole("button", { name: /Lịch thanh toán đã ký/ }),
+      ).not.toBeInTheDocument();
     });
-    expect(await screen.findByRole("columnheader", { name: "Đã thu / Còn" })).toBeVisible();
-    expect(screen.getByText("quá hạn 3 ngày")).toBeInTheDocument();
-    expect(screen.getByText(/còn\s+13\.265\.000/)).toBeInTheDocument();
+
+    it("stays one press away once the installments have moved from what was signed", async () => {
+      const split = { ...first, amount: 20_000_000 };
+      renderSection(() => signed, READS, { [PLAN_PATH]: () => plan([split]) }, confirmedOrder);
+      const opener = await screen.findByRole("button", { name: /Lịch thanh toán đã ký/ });
+      expect(opener).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(opener);
+      expect(await screen.findByRole("region", { name: "Lịch thanh toán" })).toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        "they could not be read",
+        () => {
+          throw new ApiError(500, "INTERNAL_ERROR", "down");
+        },
+      ],
+      ["the order has none", () => plan([])],
+    ])("stays when %s", async (_, read) => {
+      renderSection(() => signed, READS, { [PLAN_PATH]: read }, confirmedOrder);
+      expect(await screen.findByRole("region", { name: "Lịch thanh toán" })).toBeInTheDocument();
+    });
+
+    it("stays for a reader without payment-installments:READ, who is asked for nothing", async () => {
+      renderSection(() => signed, SALES, {}, confirmedOrder);
+      expect(await screen.findByRole("region", { name: "Lịch thanh toán" })).toBeInTheDocument();
+      expect(vi.mocked(api.get).mock.calls.some(([url]) => url === PLAN_PATH)).toBe(false);
+    });
   });
 
   it("R5-12: a signed contract's own plan row carries dueDate (not dueOn) and daysOverdue", async () => {

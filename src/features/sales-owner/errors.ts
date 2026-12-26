@@ -3,10 +3,14 @@
  * của BE (`serverErrorMessage`).
  */
 
+import { SALES_OWNER_CHANGE_REASON_LABELS } from "@/constants/labels-sales-owner";
 import { SALES_OWNER_ERROR_CODES, SALES_OWNER_LIMITS } from "@/constants/sales-owner";
 
+import { ApiError } from "@/lib/api/error";
 import { serverErrorMessage } from "@/lib/api/error-message";
 import { OWNER_CHANGE_ERROR_MESSAGES, ownerChangeErrorMessage } from "@/lib/references/sales-owner";
+
+import type { TransferValues } from "./inputs";
 
 const COVER_MESSAGES: Readonly<Record<string, string>> = {
   STAFF_COVER_OVERLAP:
@@ -34,7 +38,7 @@ const TRANSFER_MESSAGES: Readonly<Record<string, string>> = {
   ...OWNER_CHANGE_ERROR_MESSAGES,
   SALES_OWNER_NOT_ASSIGNABLE: "Có Sale nhận không còn làm. Bỏ người đó khỏi danh sách nhận.",
   IDEMPOTENT_REQUEST_IN_PROGRESS:
-    "Lô này đang chạy. Chờ một chút rồi bấm lại — không bị chuyển hai lần.",
+    "Lô này đang chạy. Chờ một chút rồi bấm lại, không bị chuyển hai lần.",
   // BR-S09: cùng requestId, nội dung khác lần trước — hộp thoại sinh khoá mới (TransferDialog)
   [SALES_OWNER_ERROR_CODES.transferRequestReused]:
     "Yêu cầu chuyển này đã được gửi với nội dung khác. Mở lại hộp thoại để tạo yêu cầu mới.",
@@ -44,7 +48,23 @@ const TRANSFER_MESSAGES: Readonly<Record<string, string>> = {
 export const coverErrorMessage = (e: unknown) => serverErrorMessage(e, COVER_MESSAGES);
 export const leadErrorMessage = (e: unknown) => serverErrorMessage(e, LEAD_MESSAGES);
 export const requestErrorMessage = (e: unknown) => ownerChangeErrorMessage(e, REQUEST_MESSAGES);
-export const transferErrorMessage = (e: unknown) => ownerChangeErrorMessage(e, TRANSFER_MESSAGES);
+/**
+ * `sent`: what the transfer asked for. The BE takes a temporary batch only with the reason TEMPORARY_LEAVE and answers the
+ * rest with a general code and an English sentence, so that one case is named here.
+ */
+export function transferErrorMessage(
+  e: unknown,
+  sent?: Pick<TransferValues, "reason" | "temporary">,
+): string {
+  if (
+    e instanceof ApiError &&
+    e.code === "VALIDATION_FAILED" &&
+    sent?.temporary &&
+    sent.reason !== "TEMPORARY_LEAVE"
+  )
+    return `Lô tạm chỉ đi với lý do “${SALES_OWNER_CHANGE_REASON_LABELS.TEMPORARY_LEAVE}”. Đổi lý do hoặc bỏ đánh dấu lô tạm.`;
+  return ownerChangeErrorMessage(e, TRANSFER_MESSAGES);
+}
 export const settingsErrorMessage = (e: unknown) => ownerChangeErrorMessage(e);
 
 /** Lý do BE bỏ qua một khách trong lô (BR-S09; BE `SalesOwnerTransfers.Skip`, đủ bốn mã). */

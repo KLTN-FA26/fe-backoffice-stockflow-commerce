@@ -19,6 +19,9 @@ const workspacePage = (prefix: string, path?: string) =>
 
 const id = (value: string) => encodeURIComponent(value);
 
+/** The cost entry of a pricing request: a page of that request, though its address stands under the cost sheets. */
+const PRICING_COSTS_ROOT = `${ADMIN_BASE}/cost-sheets/pricing-requests`;
+
 /** Where the confirm screen starts from (HOP-DONG-API 18/12 §2.4): exactly one key, or none to pick a customer. */
 export interface PricingRequestCreateSource {
   quoteRequestId?: string;
@@ -28,6 +31,8 @@ export interface PricingRequestCreateSource {
   amendsOrderId?: string;
   /** With `customerId`: the SKUs the reorder starts from (repeated `skus`, HOP-DONG-API §2.4). */
   skus?: readonly string[];
+  /** Cartons already typed for each of `skus`, in the same order: the form's own starting figures, not the BE's. */
+  cartons?: readonly number[];
 }
 
 /**
@@ -68,6 +73,31 @@ export const WORKSPACE_PATHS = {
   cycleCount: (countId: string) => `cycle-counts/${id(countId)}`,
 } as const;
 
+/**
+ * The parts of an order's page other places link to (`/admin/orders/{id}#payment`), by the id of the section itself. Which
+ * tab each one is in: `features/order/detail-tabs.ts`.
+ */
+export const ORDER_SECTIONS = {
+  contract: "contract",
+  payment: "payment",
+  deliveryFailures: "delivery-failures",
+  shortfalls: "shortfall-cards",
+  /** Why the order was cancelled and what was agreed about its money. */
+  cancellation: "cancellation",
+  /** The customer's request to cancel, before anyone has answered it. */
+  cancellationRequest: "cancellation-request",
+} as const;
+
+/**
+ * The parts of a customer's page other places link to, by the id of the part itself. Which tab each one is in:
+ * `features/customer/detail-tabs.ts`.
+ */
+export const CUSTOMER_SECTIONS = {
+  creditProfile: "credit-profile",
+  legalProfile: "legal-profile",
+  paymentSchedule: "payment-schedule",
+} as const;
+
 export const ADMIN_ROUTES = {
   home: ADMIN_BASE,
   customers: {
@@ -77,19 +107,30 @@ export const ADMIN_ROUTES = {
      * Mở thẳng hộp nhập thông tin pháp lý; `returnTo` (đường dẫn admin) cho link "Quay lại hợp đồng" (BO-UX-30).
      */
     legalProfile: (id: string, returnTo?: string) =>
-      `${ADMIN_BASE}/customers/${id}?legalProfile=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#legal-profile`,
+      `${ADMIN_BASE}/customers/${id}?legalProfile=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#${CUSTOMER_SECTIONS.legalProfile}`,
     list: `${ADMIN_BASE}/customers`,
+    /** The customers one Sale looks after (`salesOwnerId` of the list, BR-S11). */
+    ofSales: (userId: string) =>
+      `${ADMIN_BASE}/customers?salesOwnerId=${encodeURIComponent(userId)}`,
+    /** The customer's page opened on one of its tabs (`CUSTOMER_TABS` in `features/customer/detail-tabs.ts`). */
+    tab: (id: string, tab: string) => `${ADMIN_BASE}/customers/${id}?tab=${tab}`,
+    /** The payment schedule new contracts of this customer start from: where the Accountant approves it. */
+    paymentSchedule: (id: string) =>
+      `${ADMIN_BASE}/customers/${id}#${CUSTOMER_SECTIONS.paymentSchedule}`,
     /**
      * Mở thẳng hộp cấp / sửa hạn mức công nợ (AUTH-6). `creditReturnTo` (đường dẫn admin, ví dụ hàng đợi duyệt công
      * nợ) cho link quay lại; tên riêng để không bật câu "đến từ hợp đồng" của thẻ pháp lý.
      */
     creditProfile: (id: string, returnTo?: string) =>
-      `${ADMIN_BASE}/customers/${id}?creditProfile=edit${returnTo ? `&creditReturnTo=${encodeURIComponent(returnTo)}` : ""}#credit-profile`,
+      `${ADMIN_BASE}/customers/${id}?creditProfile=edit${returnTo ? `&creditReturnTo=${encodeURIComponent(returnTo)}` : ""}#${CUSTOMER_SECTIONS.creditProfile}`,
   },
   /** Hộp thư chat của Sale (WF-02 pha E2). */
   chat: {
     list: `${ADMIN_BASE}/chat`,
     detail: (id: string) => `${ADMIN_BASE}/chat/${id}`,
+    /** The inbox opened on one customer's conversation. */
+    ofCustomer: (customerId: string) =>
+      `${ADMIN_BASE}/chat?customerId=${encodeURIComponent(customerId)}`,
     /** Câu trả lời mẫu của Sale (CRUD). */
     canned: `${ADMIN_BASE}/chat/canned-responses`,
     /** Báo cáo theo Sale: phản hồi đầu, giải quyết, CSAT (người giám sát). */
@@ -182,6 +223,8 @@ export const ADMIN_ROUTES = {
    */
   costSheets: {
     list: `${ADMIN_BASE}/cost-sheets`,
+    /** The list filtered by a SKU (`useCostSheetFilters` reads `?sku=`). */
+    ofSku: (sku: string) => `${ADMIN_BASE}/cost-sheets?sku=${encodeURIComponent(sku)}`,
     detail: (id: string) => `${ADMIN_BASE}/cost-sheets/${encodeURIComponent(id)}`,
   },
   /**
@@ -192,6 +235,8 @@ export const ADMIN_ROUTES = {
    */
   pricingRequests: {
     list: `${ADMIN_BASE}/sales/pricing-requests`,
+    /** The list on what waits for a cost, the Accountant's queue (`?step=`, as the home page's row opens it). */
+    awaitingCost: `${ADMIN_BASE}/sales/pricing-requests?step=COSTING`,
     detail: (pricingRequestId: string) =>
       `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}`,
     create: (source: PricingRequestCreateSource = {}) => {
@@ -205,8 +250,8 @@ export const ADMIN_ROUTES = {
     },
     revise: (pricingRequestId: string) =>
       `${ADMIN_BASE}/sales/pricing-requests/${id(pricingRequestId)}/revision`,
-    costs: (pricingRequestId: string) =>
-      `${ADMIN_BASE}/cost-sheets/pricing-requests/${id(pricingRequestId)}`,
+    costsRoot: PRICING_COSTS_ROOT,
+    costs: (pricingRequestId: string) => `${PRICING_COSTS_ROOT}/${id(pricingRequestId)}`,
   },
   /** Điều phối xác nhận đáp ứng (route resource BE `/production/pricing-routes`, tên giữ): hàng chờ + màn xác nhận. */
   pricingRoutes: {
@@ -258,14 +303,23 @@ export const ADMIN_ROUTES = {
     releasableBatches: `${ADMIN_BASE}/orders/releasable-batches`,
     detail: (id: string) => `${ADMIN_BASE}/orders/${id}`,
     /** Khối "Hợp đồng" trong chi tiết đơn (WF-02 pha B). */
-    contract: (id: string) => `${ADMIN_BASE}/orders/${id}#contract`,
+    contract: (id: string) => `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.contract}`,
+    /** The order's installments (docs 15 §5.2): where every money screen's order number leads. `query` without the "?". */
+    payment: (id: string, query = "") =>
+      `${ADMIN_BASE}/orders/${id}${query ? `?${query}` : ""}#${ORDER_SECTIONS.payment}`,
     /** Thẻ "Yêu cầu huỷ của khách" trên chi tiết đơn (hàng đợi yêu cầu huỷ mở thẳng tới đây — BO-UX-34). */
-    cancellationRequest: (id: string) => `${ADMIN_BASE}/orders/${id}#cancellation-request`,
-    /** Tab "Giao hàng" của chi tiết đơn — khối "Lô hàng hoàn về" (D58 §2.G: link từ task giao lại). */
+    cancellationRequest: (id: string) =>
+      `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.cancellationRequest}`,
     /** Tab "Giao hàng" của chi tiết đơn — khối lịch giao, nơi Sale dời cửa sổ giao (link từ lý do chặn bàn giao). */
     deliverySchedule: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
-    deliveryFailureCases: (id: string) => `${ADMIN_BASE}/orders/${id}?tab=delivery`,
+    /** Khối "Lô hàng hoàn về" của chi tiết đơn (D58 §2.G: link từ task giao lại). */
+    deliveryFailureCases: (id: string) =>
+      `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.deliveryFailures}`,
+    /** Khối thẻ "Giao thiếu" của chi tiết đơn (docs 17 §4.16). */
+    shortfallCardsOf: (id: string) => `${ADMIN_BASE}/orders/${id}#${ORDER_SECTIONS.shortfalls}`,
     list: `${ADMIN_BASE}/orders`,
+    ofCustomer: (customerId: string) =>
+      `${ADMIN_BASE}/orders?customer=${encodeURIComponent(customerId)}`,
   },
   receipts: {
     detail: (id: string) => `${ADMIN_BASE}/receipts/${id}`,
@@ -400,7 +454,7 @@ export const ADMIN_ROUTES = {
     finance: `${ADMIN_BASE}/reports/finance`,
     /** Danh sách đợt đứng sau một con số của màn tài chính (`?set=&customerId=&contractId=`). */
     financeInstallments: `${ADMIN_BASE}/reports/finance/installments`,
-    /** Chi trả (thuê xe): các chuyến đã bàn giao trong kỳ (`?from=&to=`). */
+    /** Chi thuê xe: các chuyến đã bàn giao trong kỳ (`?from=&to=`). */
     financeVehicleCosts: `${ADMIN_BASE}/reports/finance/vehicle-costs`,
     /** Thanh toán theo hợp đồng: hợp đồng ký trong kỳ, đã thanh toán / còn nợ. */
     contractPayments: `${ADMIN_BASE}/reports/contract-payments`,
@@ -421,6 +475,8 @@ export const ADMIN_ROUTES = {
   },
   /** Hàng chờ duyệt lịch thanh toán mặc định của khách (BE `GET /customers/payment-schedules`, §E4). */
   paymentSchedules: `${ADMIN_BASE}/payment/payment-schedules`,
+  /** The queue on its tab "Chờ duyệt": what waits for accounting. */
+  paymentSchedulesAwaiting: `${ADMIN_BASE}/payment/payment-schedules?awaitingApproval=true`,
 } as const;
 
 /** Portal khách hàng B2B (Mode B) — tách khỏi back-office, cùng phiên đăng nhập BFF. */

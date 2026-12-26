@@ -6,7 +6,6 @@ import type {
   drawUpInputSchema,
   errorNoticeInputSchema,
   providerAccountInputSchema,
-  registerRangeInputSchema,
   replaceInputSchema,
   reviseDraftInputSchema,
   seriesInputSchema,
@@ -51,4 +50,3 @@ export type ErrorNoticeInput = z.output<typeof errorNoticeInputSchema>;
 export type DrawUpInput = z.output<typeof drawUpInputSchema>;
 export type ProviderAccountInput = z.output<typeof providerAccountInputSchema>;
 export type SeriesInput = z.output<typeof seriesInputSchema>;
-export type RegisterRange = z.output<typeof registerRangeInputSchema>;

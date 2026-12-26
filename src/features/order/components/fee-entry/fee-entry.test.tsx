@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ADDRESS_CHANGE_FEE_PERMISSIONS, REDELIVERY_FEE_PERMISSIONS } from "@/constants";
 import { api } from "@/lib/api/client";
+import { toast } from "@/components/shared/Toast";
 
 import { WF4_PERMISSION_SETS } from "../../__fixtures__/wf4";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
@@ -124,6 +125,28 @@ describe("RedeliveryFeeList (§D)", () => {
     expect(JSON.stringify(config)).toMatch(/Idempotency-Key/i);
   });
 
+  it("ghi xong: phí lớn hơn 0 có đường sang đợt thanh toán của đơn, phí 0 không sinh đợt nào nên không có", async () => {
+    await render(<RedeliveryFeeList />, ACCOUNTANT, { [FEES_PATH]: () => [apiCase()] });
+    vi.spyOn(api, "post").mockResolvedValue({ data: apiCase() });
+    const success = vi.spyOn(toast, "success").mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const enter = async (amount: string) => {
+      await user.click(await screen.findByRole("button", { name: "Nhập phí" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.type(within(dialog).getByLabelText(/Số tiền/), amount);
+      await user.click(within(dialog).getByRole("button", { name: "Ghi phí" }));
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    };
+    await enter("150000");
+    expect(success.mock.lastCall?.[2]?.action).toEqual({
+      label: "Đợt thanh toán của đơn →",
+      href: "/admin/orders/o-1#payment",
+    });
+    await enter("0");
+    expect(success).toHaveBeenCalledTimes(2);
+    expect(success.mock.lastCall?.[2]?.action).toBeUndefined();
+  });
+
   it("đã có người nhập (409) → báo và đóng hộp thoại, không gửi lại", async () => {
     await render(<RedeliveryFeeList />, ACCOUNTANT, { [FEES_PATH]: () => [apiCase()] });
     const { ApiError } = await import("@/lib/api/error");
@@ -172,6 +195,8 @@ describe("AddressSurchargeList (§E)", () => {
       ],
     });
     expect(await screen.findByRole("link", { name: "SO-20261101-000002" })).toBeInTheDocument();
+    // This queue has no customer to search by, so its box does not promise one
+    expect(screen.getByPlaceholderText("Tìm theo mã đơn, địa chỉ mới hoặc ghi chú")).toBeVisible();
     expect(screen.getByText("Khách dời kho")).toBeInTheDocument();
     expect(screen.queryByText("SO-DONE")).not.toBeInTheDocument();
   });

@@ -5,7 +5,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_HOME_LABELS, DASHBOARD_LABELS } from "@/constants/dashboard";
+import { ADMIN_HOME_LABELS, DASHBOARD_LABELS, WORK_QUEUE_LABELS } from "@/constants/dashboard";
 
 import { dashboardEndpoint, renderDashboard, signInDashboardActor } from "../../test-support";
 import { AdminHome } from "./AdminHome";
@@ -51,5 +51,7 @@ describe("AdminHome", () => {
     expect(
       await screen.findByRole("region", { name: ADMIN_HOME_LABELS.users }),
     ).toBeInTheDocument();
+    // Trang quản trị giữ nút đọc lại số ngay trên dòng đầu
+    expect(screen.getByRole("button", { name: WORK_QUEUE_LABELS.refresh })).toBeEnabled();
   });
 });

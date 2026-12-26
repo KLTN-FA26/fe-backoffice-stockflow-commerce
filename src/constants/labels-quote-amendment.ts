@@ -28,7 +28,7 @@ export const QUOTE_MERGE_LABELS = {
   desiredDate: (date: string) => `Muốn giao ${date}`,
   absorb: "Thêm vào báo giá",
   /** Q7 (owner 2026-12-04): a merge ask waits → no sending, no price approval until Sales answer it. */
-  blocksQuote: "Khách đang xin gộp thêm hàng vào báo giá này — trả lời yêu cầu gộp trước",
+  blocksQuote: "Khách đang xin gộp thêm hàng vào báo giá này. Trả lời yêu cầu gộp trước",
   openAsk: "Xem yêu cầu gộp",
   openBaseAsk: (baseNumber: string) => `Yêu cầu gộp trên ${baseNumber}`,
   /** Badge of the price review list: how many merge asks wait on the quote. */
@@ -78,7 +78,7 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   badge: "Bổ sung",
   baseOf: (number: string) => `gốc ${number}`,
   panelTitle: (number: string | null) =>
-    number ? `Báo giá bổ sung cho đơn — gốc ${number}` : "Báo giá bổ sung cho đơn",
+    number ? `Báo giá bổ sung cho đơn, gốc ${number}` : "Báo giá bổ sung cho đơn",
   amendsOrder: (number: string) => `Sửa đơn ${number}`,
   panelHint:
     "Khách chấp nhận thì báo giá bổ sung tự áp vào đơn: dòng đổi / thêm / bỏ như dưới đây, hợp đồng phải cập nhật lại lịch giao và đợt thanh toán.",

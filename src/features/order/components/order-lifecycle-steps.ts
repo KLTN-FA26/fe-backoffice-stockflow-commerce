@@ -30,6 +30,8 @@ export interface OrderLifecycle {
   current: number;
   /** Ghi chú chữ đỏ dưới bước (chỉ số bước → chữ), vd "Giao hàng lại" dưới bước Kiểm thùng. */
   alerts: Readonly<Record<number, string>>;
+  /** The line ends here, at a step that is not a completion (`LifecycleSteps.endTone`). */
+  endTone?: "muted";
 }
 
 /**
@@ -105,9 +107,10 @@ function branchAt(order: OrderLifecycleInput): number {
 
 /**
  * Thanh tiến trình của đơn: 10 bước theo việc thật (`ORDER_LIFECYCLE_STEP_LABELS`). Nhánh rẽ (tạm giữ, giao thất bại, trả
- * hàng, hoàn tiền, huỷ) giữ các bước đã qua — theo `statusBeforeHold` khi có, không thì theo mốc thời gian — và chen tên
- * trạng thái hiện tại vào đúng chỗ làm bước đang ở; các bước sau vẫn hiện (mờ). Đơn giao một phần đang giao lại hàng hoàn
- * (`redelivery`) đứng ở bước của chuyến giao lại, kèm ghi chú "Giao hàng lại" dưới bước đó.
+ * hàng, hoàn tiền) giữ các bước đã qua — theo `statusBeforeHold` khi có, không thì theo mốc thời gian — và chen tên trạng
+ * thái hiện tại vào đúng chỗ làm bước đang ở; các bước sau vẫn hiện (mờ). Đơn đã huỷ dừng hẳn ở "Đã huỷ": không còn bước
+ * nào phía sau. Đơn giao một phần đang giao lại hàng hoàn (`redelivery`) đứng ở bước của chuyến giao lại, kèm ghi chú "Giao
+ * hàng lại" dưới bước đó.
  */
 export function orderLifecycle(
   order: OrderLifecycleInput,
@@ -125,5 +128,7 @@ export function orderLifecycle(
   if (order.status === ORDER_STATUS_UNKNOWN) return { steps, current: -1, alerts: {} };
   const at = branchAt(order);
   const label = statusLabelVi(order.status, "order") ?? order.status;
+  if (order.status === "Cancelled")
+    return { steps: [...steps.slice(0, at), label], current: at + 1, alerts: {}, endTone: "muted" };
   return { steps: [...steps.slice(0, at), label, ...steps.slice(at)], current: at, alerts: {} };
 }

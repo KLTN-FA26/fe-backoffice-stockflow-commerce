@@ -69,7 +69,7 @@ describe("Sổ dòng tiền — số liệu", () => {
     expect(tiles.textContent).not.toMatch(/\btr\b/);
   });
 
-  it("bảng: mỗi dòng đủ cột, Vào / Ra / Số dư là số đầy đủ, pill Khớp đúng nghĩa, mới nhất trước", async () => {
+  it("bảng: mỗi dòng đủ cột, Vào / Ra / Số dư là số đầy đủ, trạng thái bằng chữ của Giao dịch ngân hàng, mới nhất trước", async () => {
     await open();
     const rows = bodyRows();
     expect(rows).toHaveLength(5);
@@ -80,9 +80,11 @@ describe("Sổ dòng tiền — số liệu", () => {
     expect(newest.getByText("FT2633860001")).toBeInTheDocument();
     expect(newest.getByText(plain(1_000_000))).toBeInTheDocument();
     expect(newest.getByText(plain(1_273_400_000))).toBeInTheDocument();
-    expect(newest.getByText("Chưa khớp")).toBeInTheDocument();
+    // Money out waits for a refund record, money in for a receipt
+    expect(newest.getByText("Chưa khớp hoàn tiền")).toBeInTheDocument();
+    expect(within(rows[4]!).getByText("Chờ xử lý")).toBeInTheDocument();
     const matched = within(rows[3]!);
-    expect(matched.getByText("Đã khớp")).toBeInTheDocument();
+    expect(matched.getByText("Đã lập phiếu thu")).toBeInTheDocument();
     expect(rows[3]).toHaveTextContent("Phiếu thu PT-1120");
     expect(matched.getByText("Thực phẩm Hương Việt")).toBeInTheDocument();
     expect(within(rows[1]!).getByText("Khớp hoàn tiền")).toBeInTheDocument();
@@ -124,12 +126,13 @@ describe("Sổ dòng tiền — số liệu", () => {
 });
 
 describe("ô số bấm được", () => {
-  it("Tiền vào → bảng chỉ còn dòng tiền vào (số dòng = số giao dịch của ô) + chip; bỏ chip trả lại mọi dòng", async () => {
+  it("Tiền vào → bảng chỉ còn dòng tiền vào (số dòng = số giao dịch của ô); 'Tất cả' trả lại mọi dòng", async () => {
     await open();
     await userEvent.click(screen.getByRole("button", { name: `Tiền vào: ${money(73_100_000)}` }));
     await waitFor(() => expect(bodyRows()).toHaveLength(LEDGER.in.count));
     expect(bodyRows().every((row) => !within(row).queryByText(plain(1_000_000)))).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Xoá Chiều" }));
+    expect(screen.queryByRole("button", { name: /^Xoá/ })).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "Tất cả" }));
     await waitFor(() => expect(bodyRows()).toHaveLength(5));
   });
 
@@ -192,6 +195,12 @@ describe("ô số bấm được", () => {
 });
 
 describe("bốn ô đối chiếu", () => {
+  it("đứng trên bảng giao dịch: sổ có khớp không đọc được mà không phải cuộn", async () => {
+    await open();
+    const checks = screen.getByRole("region", { name: "Đối chiếu" });
+    expect(checks.compareDocumentPosition(table())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("ok = true hiện 'Khớp'; ô 4 hiện số phiếu và tổng tiền", async () => {
     await open();
     const checks = screen.getByRole("region", { name: "Đối chiếu" });
@@ -215,11 +224,11 @@ describe("bốn ô đối chiếu", () => {
   it("ô 3: ba phần + tổng bằng tiền vào; bấm một phần → bảng lọc tiền vào đúng trạng thái", async () => {
     await open();
     await userEvent.click(
-      screen.getByRole("button", { name: /Vào = khớp \+ chưa khớp \+ bỏ qua/ }),
+      screen.getByRole("button", { name: /Vào = lập phiếu \+ chờ xử lý \+ bỏ qua/ }),
     );
     const panel = await screen.findByRole("dialog");
     expect(within(panel).getByText(plain(67_600_000))).toBeInTheDocument();
-    await userEvent.click(within(panel).getByRole("button", { name: "Xem các dòng Chưa khớp" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Xem các dòng Chờ xử lý" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(within(bodyRows()[0]!).getByText("92704433")).toBeInTheDocument();
@@ -402,7 +411,7 @@ describe("phân quyền theo mã", () => {
   });
 });
 
-describe("Bỏ qua (tiền ra chưa khớp)", () => {
+describe("việc của dòng còn chờ", () => {
   it("chỉ dòng TIỀN RA chưa khớp có mục trong menu ⋯; lý do bắt buộc, gửi tới /ignore của giao dịch", async () => {
     const api = mockLedgerApi(ACCOUNTANT_LEDGER, {
       get: ledgerRoutes(),
@@ -410,11 +419,16 @@ describe("Bỏ qua (tiền ra chưa khớp)", () => {
     });
     renderScreen(<BankLedgerView />);
     await screen.findByRole("heading", { name: "Vietcombank" });
-    // dòng tiền vào chưa khớp (bt-1): menu chỉ có "Xem chi tiết"
-    await userEvent.click(screen.getByRole("button", { name: "Thao tác — giao dịch 92704433" }));
+    // dòng tiền vào còn chờ (bt-1): gán ở trang giao dịch, không bỏ qua được từ sổ
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác với giao dịch 92704433" }));
+    expect(screen.getByRole("link", { name: "Gán vào đợt" })).toHaveAttribute(
+      "href",
+      BANK_TRANSACTION_ROUTES.detail("bt-1"),
+    );
     expect(screen.queryByRole("button", { name: "Bỏ qua" })).toBeNull();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: "Thao tác — giao dịch 92704581" }));
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác với giao dịch 92704581" }));
+    expect(screen.queryByRole("link", { name: "Gán vào đợt" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Bỏ qua" }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: "Bỏ qua" });
@@ -428,14 +442,32 @@ describe("Bỏ qua (tiền ra chưa khớp)", () => {
     );
   });
 
-  it("thiếu quyền UPDATE của giao dịch ngân hàng: không có mục bỏ qua", async () => {
+  it("thiếu quyền UPDATE của giao dịch ngân hàng: không gán, không bỏ qua", async () => {
     const grants = ACCOUNTANT_LEDGER.filter(
       (code) => !code.startsWith("payment-bank-transactions:UPDATE"),
     );
     mockLedgerApi(grants, { get: ledgerRoutes() });
     renderScreen(<BankLedgerView />);
     await screen.findByRole("heading", { name: "Vietcombank" });
-    await userEvent.click(screen.getByRole("button", { name: "Thao tác — giao dịch 92704581" }));
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác với giao dịch 92704581" }));
     expect(screen.queryByRole("button", { name: "Bỏ qua" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác với giao dịch 92704433" }));
+    expect(screen.queryByRole("link", { name: "Gán vào đợt" })).toBeNull();
+  });
+
+  it("khách của giao dịch còn chờ là khách hệ thống đoán: có chữ 'gợi ý'; phiếu hoàn mở Hoàn tiền của đúng khách", async () => {
+    const rows = LEDGER.rows.map((row) => {
+      if (row.id === "bt-1") return { ...row, customerId: "c-7", customerName: "Lẩu Thái Phố" };
+      if (row.id === "bt-4") return { ...row, customerId: "c-8", customerName: "Trà Sữa Mây" };
+      return row;
+    });
+    await open(ACCOUNTANT_LEDGER, { ...LEDGER, rows });
+    expect(bodyRows()[4]).toHaveTextContent("Lẩu Thái Phố · gợi ý");
+    expect(bodyRows()[3]).not.toHaveTextContent("gợi ý");
+    expect(within(bodyRows()[1]!).getByRole("link", { name: /RF-20261203-002/ })).toHaveAttribute(
+      "href",
+      "/admin/payment/refunds?customerId=c-8",
+    );
   });
 });

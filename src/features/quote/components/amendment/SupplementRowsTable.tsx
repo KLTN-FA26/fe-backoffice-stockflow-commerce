@@ -97,5 +97,5 @@ const COLUMNS: ColumnDef<SupplementRow>[] = [
 
 /** Mọi dòng đơn sau báo giá bổ sung, kèm vai trò; dòng bỏ gạch ngang. */
 export function SupplementRowsTable({ rows }: { rows: SupplementRow[] }) {
-  return <DataTable data={rows} columns={COLUMNS} rowKey={(row) => row.key} pageSize={60} />;
+  return <DataTable data={rows} columns={COLUMNS} rowKey={(row) => row.key} allRows />;
 }

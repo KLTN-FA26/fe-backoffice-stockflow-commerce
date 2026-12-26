@@ -40,7 +40,7 @@ export function ContractCreditReviewNotice({
     return (
       <Notice tone="warning">
         <p className="font-medium">
-          Đang chờ Kế toán duyệt tín dụng — hợp đồng chưa được gửi cho khách.
+          Đang chờ Kế toán duyệt tín dụng, hợp đồng chưa được gửi cho khách.
         </p>
         {review && (
           <p className="text-ink-secondary mt-1">

@@ -120,11 +120,11 @@ export const CHAT_THREAD_LABELS = {
   claim: "Nhận hội thoại",
   takeOver: "Tiếp quản",
   takeOverHint: "Bạn đang xem với vai trò giám sát. Tiếp quản để trả lời khách.",
-  claimHint: "Hội thoại chưa có Sale phụ trách — nhận hội thoại để trả lời khách.",
+  claimHint: "Hội thoại chưa có Sale phụ trách. Nhận hội thoại để trả lời khách.",
   notYours: (name: string | null) =>
     name
-      ? `Hội thoại do ${name} phụ trách — bạn chỉ ghi chú nội bộ được.`
-      : "Hội thoại do người khác phụ trách — bạn chỉ ghi chú nội bộ được.",
+      ? `Hội thoại do ${name} phụ trách, bạn chỉ ghi chú nội bộ được.`
+      : "Hội thoại do người khác phụ trách, bạn chỉ ghi chú nội bộ được.",
   waitCustomer: "Chờ khách phản hồi",
   askInternal: "Hỏi bộ phận khác",
   escalate: "Chuyển quản lý",
@@ -198,10 +198,12 @@ export const CHAT_CONTEXT_PANE_LABELS = {
   contact: "Người liên hệ",
   phoneEmail: "Điện thoại · E-mail",
   openOrders: "Đơn hàng đang mở",
+  /** The open orders no deal of the conversation carries; the others are inside their deal below. */
+  otherOpenOrders: "Đơn khác đang mở",
   viewAll: "Xem tất cả",
   noOpenOrders: "Không có đơn đang mở.",
   inThisConversation: "Đang nói trong hội thoại này",
-  receivables: "Công nợ khách hàng",
+  receivables: "Công nợ của khách",
   outstanding: "Tổng còn phải thu",
   overdue: (amount: string) => `Trong đó quá hạn ${amount}`,
   openCount: (count: number) => `${count} khoản đang mở`,

@@ -15,7 +15,7 @@ export function recordedRefundAction(
 ): ToastActionSpec | undefined {
   if (!can(PAYMENT_REFUND_PERMISSIONS.viewPage)) return undefined;
   return {
-    label: TOAST_MESSAGES.nextStep.openRefunds,
+    label: TOAST_MESSAGES.nextStep.openRefundList,
     href: `${PAYMENT_ROUTES.refunds.list}?${ROW_HIGHLIGHT_PARAM}=${encodeURIComponent(refund.orderId)}`,
   };
 }

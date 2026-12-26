@@ -1,5 +1,7 @@
 export const SETTINGS_TABLE = {
   columnControlsMin: 6,
+  /** Rows from which a list loaded whole gets its search box: fewer are read at a glance. */
+  searchMin: 10,
   storageKey: (key: string) => `stockflow:admin:${key}:config`,
   searchKey: (key: string) => `${key}Search`,
   sortKey: (key: string) => `${key}Sort`,

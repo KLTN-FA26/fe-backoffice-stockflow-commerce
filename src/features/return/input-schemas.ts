@@ -82,13 +82,13 @@ export const proposeInputSchema = z
     if (refusesRefund(v.lines) && v.refusalReason === "")
       ctx.addIssue({
         code: "custom",
-        message: "Mọi dòng đều 0 — chọn lý do không hoàn (khách đọc được).",
+        message: "Mọi dòng đều 0. Chọn lý do không hoàn (khách đọc được).",
         path: ["refusalReason"],
       });
     if (withholdsUnits(v.lines) && v.refusalReason === "OTHER" && v.refusalNote === "")
       ctx.addIssue({
         code: "custom",
-        message: "Lý do khác — ghi rõ cho khách lý do không hoàn.",
+        message: "Chọn Lý do khác thì ghi rõ cho khách lý do không hoàn.",
         path: ["refusalNote"],
       });
   });
@@ -124,7 +124,7 @@ export const openInputSchema = z
   })
   // WF-05 TH-1 (BE `ReturnRequest.deliveredShipment`): mỗi yêu cầu thuộc đúng một lô đã giao
   .refine((v) => !v.shipmentRequired || v.shipmentId.length > 0, {
-    message: "Đơn giao nhiều lô — chọn lô chứa hàng khách trả",
+    message: "Đơn giao nhiều lô, chọn lô chứa hàng khách trả",
     path: ["shipmentId"],
   })
   .refine((v) => v.reasonCode !== "OTHER" || v.description.length > 0, {
@@ -140,7 +140,7 @@ export const openInputSchema = z
       (RETURN_NAMED_FAULTS as readonly string[]).includes(v.reasonCode) ||
       !v.lines.some((line) => line.customPrinted && line.quantity > 0),
     {
-      message: "Hàng in theo thiết kế chỉ trả vì lỗi có tên (BR-RMA-002) — chọn lý do cụ thể",
+      message: "Hàng in theo thiết kế chỉ trả vì lỗi có tên, chọn lý do cụ thể",
       path: ["reasonCode"],
     },
   );

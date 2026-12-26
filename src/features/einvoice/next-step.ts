@@ -1,5 +1,5 @@
 /**
- * Việc kế tiếp của hoá đơn (WF05) — nút trên toast sau khi Kế toán phát hành: sang thu tiền của đơn ("Lịch thu của khách",
+ * Việc kế tiếp của hoá đơn (WF05) — nút trên toast sau khi Kế toán phát hành: sang thu tiền của đơn ("Đợt thanh toán",
  * các đợt của đơn — route sẵn có `installments/orders/{id}`). Thứ tự giao kết quả → hoá đơn → thu tiền là luồng WF05 của
  * chủ dự án; docs 21 BR-11: hoá đơn KHÔNG đổi đợt thanh toán / công nợ, nên đây chỉ là lối đi, không phải điều kiện.
  * Chỉ khi hoá đơn đã `ISSUED` (đang gửi nhà cung cấp thì chưa) và người dùng xem được đợt thanh toán (UI-only).

@@ -10,6 +10,8 @@
 export const MONEY_COLUMN_PRESETS = {
   code: { className: "min-w-28 whitespace-nowrap", align: "left" },
   name: { className: "min-w-36", align: "left" },
+  /** The column that names the row on a page of one record: it may hold sub-lines, so it takes the width left over. */
+  lead: { className: "w-full min-w-48", align: "left" },
   /** Free text someone wrote (a reason): takes the width left over, two lines at most, the rest on hover. */
   note: { className: "w-full min-w-48", align: "left" },
   money: { className: "min-w-28 whitespace-nowrap tabular-nums", align: "right" },
@@ -23,5 +25,5 @@ export const MONEY_COLUMN_PRESETS = {
 
 export type MoneyColumnKind = keyof typeof MONEY_COLUMN_PRESETS;
 
-/** Widest a name cell grows before it wraps to its second line. */
-export const MONEY_NAME_MAX_WIDTH = "max-w-40";
+/** Widest a name cell grows before it wraps to its second line; a wide window has the room for a company name on one. */
+export const MONEY_NAME_MAX_WIDTH = "max-w-40 2xl:max-w-64";

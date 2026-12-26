@@ -13,9 +13,19 @@ export function formatContractVerificationCode(code: string) {
     : code;
 }
 
+/**
+ * Who a certificate was issued to, or by whom: the CN of its X.500 name ("C=VN,O=…,CN=Công ty A" reads "Công ty A"). A name
+ * without a CN is shown as it came.
+ */
+export function certificateName(distinguishedName: string): string {
+  const cn = /(?:^|,)\s*CN=("(?:\\.|[^"\\])*"|(?:\\.|[^,\\])*)/i.exec(distinguishedName)?.[1];
+  const plain = cn?.replace(/^"|"$/g, "").replace(/\\(.)/g, "$1").trim();
+  return plain || distinguishedName;
+}
+
 /** HOP-DONG-API.md QĐ-4: known nonstandard content needs approval before sending. Numeric defaults remain server-owned. */
 export function contractTermsNeedApproval(
-  contract: Pick<SalesContract, "specialTerms" | "termsReview" | "nonStandardTerms">,
+  contract: Partial<Pick<SalesContract, "specialTerms" | "termsReview" | "nonStandardTerms">>,
 ) {
   return (
     contract.termsReview !== "APPROVED" &&

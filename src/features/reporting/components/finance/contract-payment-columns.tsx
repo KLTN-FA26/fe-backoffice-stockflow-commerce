@@ -1,10 +1,12 @@
-import Link from "next/link";
-import { CalendarClock, Eye, ShoppingCart } from "lucide-react";
+import { Eye, Landmark, ShoppingCart } from "lucide-react";
 
-import { ADMIN_ROUTES } from "@/constants";
+import { ADMIN_ROUTES, ORDER_PERMISSIONS } from "@/constants";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { PAYMENT_LABELS } from "@/constants/labels-payment";
 
 import { formatDate } from "@/lib/format/date";
+import { CustomerName } from "@/components/backoffice/CustomerName";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { CELL } from "@/components/shared/column-helpers";
 
@@ -38,20 +40,27 @@ export const CONTRACT_PAYMENT_COLUMNS: ColumnDef<ContractPaymentRow>[] = [
   {
     key: "contract",
     header: C.contract,
-    cell: (row) => <span className={CELL.code}>{row.contractNumber}</span>,
+    cell: (row) =>
+      row.orderId ? (
+        <PermittedLink
+          permission={ORDER_PERMISSIONS.viewPage}
+          href={ADMIN_ROUTES.orders.contract(row.orderId)}
+          className={`${CELL.code} hover:underline`}
+          plainClassName={CELL.ref}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {row.contractNumber}
+        </PermittedLink>
+      ) : (
+        <span className={CELL.ref}>{row.contractNumber}</span>
+      ),
   },
   {
     key: "customer",
     header: C.customer,
     className: "min-w-44 whitespace-normal",
     cell: (row) => (
-      <Link
-        href={customerDebtHref(row.customerId)}
-        onClick={(event) => event.stopPropagation()}
-        className="text-accent-text font-medium hover:underline"
-      >
-        {row.customerName ?? C.customer}
-      </Link>
+      <CustomerName id={row.customerId} name={row.customerName} className={CELL.name} />
     ),
   },
   {
@@ -94,8 +103,8 @@ export const CONTRACT_PAYMENT_COLUMNS: ColumnDef<ContractPaymentRow>[] = [
         href: contractInstallmentsHref(row.contractId),
       },
       {
-        label: FINANCE_REPORT_LABELS.customer.pageTitle,
-        icon: CalendarClock,
+        label: PAYMENT_LABELS.order.customerDebt,
+        icon: Landmark,
         href: customerDebtHref(row.customerId),
       },
     ];

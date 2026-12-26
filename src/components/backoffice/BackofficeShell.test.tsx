@@ -16,6 +16,7 @@ import {
   WAREHOUSE_PERMISSIONS,
   WORKSPACE_PATHS,
 } from "@/constants";
+import { CREDIT_REQUEST_ROUTES } from "@/constants/credit-request";
 import { INVENTORY_LABELS, INVENTORY_ROUTES } from "@/constants/inventory";
 
 import { api } from "@/lib/api/client";
@@ -29,9 +30,10 @@ import { BackofficeShell, buildBreadcrumbItems } from "./BackofficeShell";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { RoleName } from "@/lib/auth/roles";
 
-const navigation = vi.hoisted(() => ({ pathname: "/admin", push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ pathname: "/admin", search: "", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
+  useSearchParams: () => new URLSearchParams(navigation.search),
   useRouter: () => ({ push: navigation.push, replace: vi.fn() }),
 }));
 
@@ -42,6 +44,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   navigation.pathname = "/admin";
+  navigation.search = "";
   navigation.push.mockReset();
   useAppStore.setState({ focusMode: false, workspacePrefix: null });
 });
@@ -103,7 +106,7 @@ async function renderShell(
     impersonatedRole: null,
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const ui = () => (
     <QueryClientProvider client={client}>
       <NuqsTestingAdapter>
         <ThemeProvider>
@@ -112,8 +115,9 @@ async function renderShell(
           </BackofficeShell>
         </ThemeProvider>
       </NuqsTestingAdapter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender, unmount } = render(ui());
   await waitFor(() =>
     expect(
       client
@@ -126,6 +130,15 @@ async function renderShell(
   const sidebar = document.querySelector<HTMLElement>('[data-sidebar="content"]');
   const inventoryGroup = sidebar && within(sidebar).queryByRole("button", { name: /^Tồn kho/ });
   if (inventoryGroup) await userEvent.click(inventoryGroup);
+  return {
+    /** Another page in the same shell, as the router does it. */
+    goTo: (pathname: string, search = "") => {
+      navigation.pathname = pathname;
+      navigation.search = search;
+      rerender(ui());
+    },
+    unmount,
+  };
 }
 
 // Sidebar only — sub-pages also show the parent menu as a breadcrumb link.
@@ -305,8 +318,15 @@ describe("Chế độ mở rộng (focusMode) và nút thu / mở sidebar", () =
     expect(sidebar).toHaveAttribute("data-collapsible", "offcanvas");
     // Không render bản cột icon (nút kính lúp "Tìm nhanh") — nội dung giữ nguyên bản mở rộng
     expect(screen.queryByRole("button", { name: "Tìm nhanh" })).not.toBeInTheDocument();
+    // Out of the window, so out of the Tab order too; the rail that opens it again stays live
+    const parts = ["header", "content", "footer"].map((part) =>
+      document.querySelector(`[data-sidebar="${part}"]`),
+    );
+    parts.forEach((part) => expect(part).toHaveAttribute("inert"));
+    expect(document.querySelector('[data-sidebar="rail"]')?.closest("[inert]")).toBeNull();
     await userEvent.click(toggle("Mở rộng thanh bên"));
     expect(sidebar).toHaveAttribute("data-state", "expanded");
+    parts.forEach((part) => expect(part).not.toHaveAttribute("inert"));
   });
 });
 
@@ -554,6 +574,40 @@ describe('tab "Kho" tách riêng', () => {
   });
 });
 
+describe("Breadcrumb về đúng danh sách vừa rời đi", () => {
+  const PERMS: readonly PermissionCode[] = [
+    "sales-orders:VIEW_PAGE",
+    "customer-customers:VIEW_PAGE",
+  ];
+  const back = (name: string) =>
+    within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name });
+
+  it("đơn mở từ danh sách đang lọc: link giữ bộ lọc và trang; menu vẫn mở danh sách trơn", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.list;
+    navigation.search = "status=Draft&page=2&create=true";
+    const shell = await renderShell(PERMS);
+    shell.goTo(ADMIN_ROUTES.orders.detail("so-1"));
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders?status=Draft&page=2");
+    // Another record of the same list, then another list in between: the plain list again
+    shell.goTo(ADMIN_ROUTES.orders.detail("so-2"));
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders?status=Draft&page=2");
+    shell.goTo(ADMIN_ROUTES.customers.list);
+    shell.goTo(ADMIN_ROUTES.orders.detail("so-2"));
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders");
+  });
+
+  it("đăng xuất: người sau không mang bộ lọc của người trước", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.list;
+    navigation.search = "status=Draft";
+    const shell = await renderShell(PERMS);
+    shell.unmount();
+    navigation.pathname = ADMIN_ROUTES.orders.detail("so-1");
+    navigation.search = "";
+    await renderShell(PERMS);
+    expect(back("Đơn hàng")).toHaveAttribute("href", "/admin/orders");
+  });
+});
+
 describe("Tìm nhanh trang (sidebar)", () => {
   const openSearch = async () => {
     await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
@@ -619,22 +673,70 @@ describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
   const breadcrumb = () => screen.getByRole("navigation", { name: "Breadcrumb" });
   afterEach(() => window.localStorage.clear());
 
-  it("Kinh doanh: nhóm theo việc của Sale, nhãn riêng; lịch và đơn sản xuất không lên menu", async () => {
+  it("Kinh doanh: mọi dòng hiện sẵn dưới tiêu đề nhóm; lịch và đơn sản xuất không lên menu", async () => {
     await renderShell(SALE, "Sales Staff");
-    expect(parent("Tiền của khách")).toBeInTheDocument();
+    // Nothing to open first: the rows stand under their heading, no parent entry
+    const money = await within(sidebar()).findByRole("list", { name: "Tiền của khách" });
+    expect(parent("Tiền của khách")).not.toBeInTheDocument();
+    // A section with one page the user may open goes by the name of that page
+    expect(within(money).getByRole("link", { name: "Đợt thanh toán" })).toHaveAttribute(
+      "href",
+      "/admin/payment/installments",
+    );
+    expect(
+      within(money).getByRole("link", { name: "Đơn & hợp đồng chờ duyệt công nợ" }),
+    ).toHaveAttribute("href", "/admin/orders/credit-holds");
     expect(parent("Sản xuất")).not.toBeInTheDocument();
-    await userEvent.click(parent("Tiền của khách") as HTMLElement);
-    expect(navLink("Lịch thu của khách")).toHaveAttribute("href", "/admin/payment/installments");
-    expect(navLink("Chờ Kế toán")).toHaveAttribute("href", "/admin/orders/credit-holds");
     expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
     // Một hồ sơ khớp → bố cục cố định, không có ô chọn bố cục
     expect(screen.queryByRole("combobox", { name: "Bố cục menu" })).not.toBeInTheDocument();
   });
 
-  it("breadcrumb mang nhãn của hồ sơ; trang hồ sơ ẩn vẫn tìm qua danh mục", async () => {
+  const CREDIT: readonly PermissionCode[] = [
+    ...FINANCE,
+    "sales-order-credit-holds:VIEW_PAGE",
+    "customer-credit-requests:VIEW_PAGE",
+    "customer-credit-requests:READ",
+  ];
+  const strip = (name: string) => screen.queryByRole("navigation", { name });
+
+  it("các màn cùng một việc: một dòng trên menu, thành hàng tab ở đầu mỗi màn", async () => {
+    navigation.pathname = CREDIT_REQUEST_ROUTES.list;
+    await renderShell(CREDIT, "Accountant");
+    await waitFor(() => expect(strip("Duyệt công nợ")).toBeInTheDocument());
+    const row = navLink("Duyệt công nợ");
+    expect(row).toHaveAttribute("href", "/admin/orders/credit-holds");
+    expect(row).toHaveAttribute("data-active", "true");
+    const tabs = within(strip("Duyệt công nợ") as HTMLElement).getAllByRole("link");
+    expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("aria-current")])).toEqual([
+      ["Đơn & hợp đồng chờ duyệt công nợ", null],
+      ["Đề nghị cấp hạn mức", "page"],
+    ]);
+  });
+
+  it("mở một chứng từ của việc đó: hàng tab nhường chỗ cho đầu trang của chứng từ, dòng menu vẫn sáng", async () => {
+    navigation.pathname = CREDIT_REQUEST_ROUTES.detail("4f0c");
+    await renderShell(CREDIT, "Accountant");
+    await waitFor(() => expect(navLink("Duyệt công nợ")).toHaveAttribute("data-active", "true"));
+    expect(strip("Duyệt công nợ")).not.toBeInTheDocument();
+  });
+
+  it("trang chủ mang một tên ở menu và breadcrumb", async () => {
     navigation.pathname = ADMIN_ROUTES.orders.creditHolds;
     await renderShell(SALE, "Sales Staff");
-    await waitFor(() => expect(within(breadcrumb()).getByText("Chờ Kế toán")).toBeInTheDocument());
+    const root = await within(breadcrumb()).findByRole("link", { name: "Việc của bạn" });
+    expect(root).toHaveAttribute("href", "/admin");
+    expect(within(breadcrumb()).queryByText("Trang quản trị")).not.toBeInTheDocument();
+  });
+
+  it("breadcrumb mang tên của trang; trang hồ sơ ẩn vẫn tìm qua danh mục", async () => {
+    navigation.pathname = ADMIN_ROUTES.orders.creditHolds;
+    await renderShell(SALE, "Sales Staff");
+    await waitFor(() =>
+      expect(
+        within(breadcrumb()).getByText("Đơn & hợp đồng chờ duyệt công nợ"),
+      ).toBeInTheDocument(),
+    );
     cleanup();
     navigation.pathname = ADMIN_ROUTES.productionOrders.list;
     await renderShell(SALE, "Sales Staff");
@@ -642,14 +744,19 @@ describe("menu theo hồ sơ công việc (HOP-DONG-API-1 §E1)", () => {
     expect(navLink("Đơn sản xuất")).not.toBeInTheDocument();
   });
 
-  it("tìm nhanh trang dùng cùng menu đã tính (nhãn của hồ sơ, tên nhóm của hồ sơ)", async () => {
+  it("tìm nhanh trang: đúng tên và nhóm trên menu, tên cũ vẫn ra trang", async () => {
     await renderShell(SALE, "Sales Staff");
     await userEvent.click(screen.getByRole("button", { name: "Tìm toàn cục" }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.type(within(dialog).getByPlaceholderText("Tìm trang…"), "lich thu");
-    expect(
-      within(dialog).getByRole("option", { name: /Lịch thu của khách.*Tiền của khách/ }),
-    ).toBeInTheDocument();
+    const page = () =>
+      within(dialog).getByRole("option", { name: /Đợt thanh toán.*Tiền của khách/ });
+    const input = within(dialog).getByPlaceholderText("Tìm trang…");
+    await userEvent.type(input, "dot thanh");
+    expect(page()).toBeInTheDocument();
+    // What Sales called it before every page got one name
+    await userEvent.clear(input);
+    await userEvent.type(input, "lich thu");
+    expect(page()).toBeInTheDocument();
   });
 
   it("khớp nhiều hồ sơ (vd quản trị) → menu đầy đủ, không có ô chọn bố cục ở đáy sidebar", async () => {

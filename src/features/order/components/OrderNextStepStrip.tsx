@@ -1,29 +1,32 @@
 "use client";
 
-import { Factory } from "lucide-react";
-
 import {
   ORDER_NEXT_STEP_STRIP_LABELS as L,
   ORDER_NEXT_STEP_ACTORS,
-  ORDER_RELEASE_READINESS_LABELS,
   ORDER_STATUSES,
+  UI_LABELS,
 } from "@/constants";
 
 import { NextStepNotice } from "@/components/shared/NextStepNotice";
-import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { Button } from "@/components/ui/button";
 
 import { useContractAmendment } from "../contract-amendment";
+import { opensSection } from "../detail-tabs";
 import { orderNextStep } from "../next-step";
-import { OrderReleaseAction } from "./OrderReleaseAction";
-import { ChooseShippingWarehouseAction } from "./shipping-warehouse/ChooseShippingWarehouseAction";
+import { contractTermsNeedApproval } from "../sales-contract-esign-rules";
+import { OrderNextStepAction } from "./OrderNextStepAction";
+import { StepLink, waitingRows } from "./order-waiting-rows";
 
 import type { OrderEstimateSlot } from "../estimate-slot";
-import type { Contract4Step, OrderNextStepAction } from "../next-step";
+import type { Contract4Step } from "../next-step";
 import type { SalesContract } from "../sales-contract-schemas";
 import type { Order } from "../types";
+import type { OrderWaiting } from "../use-order-waiting";
+import type { NextStepRow } from "@/components/shared/NextStepNotice";
 import type { PermissionCode } from "@/lib/auth";
 
 const [DRAFT_ORDER_STATUS] = ORDER_STATUSES;
+const W = L.waiting;
 
 interface OrderNextStepStripProps {
   order: Order;
@@ -33,16 +36,29 @@ interface OrderNextStepStripProps {
   estimateSlot?: OrderEstimateSlot;
   /** Hợp đồng của đơn (cùng query với khối Hợp đồng) — đơn nháp đã có hợp đồng nháp thì bước là gửi, không phải lập. */
   contract?:
-    | (Contract4Step &
-        Partial<Pick<SalesContract, "openSupplement" | "contentStaleSince" | "contentMismatches">>)
+    | (Omit<Contract4Step, "termsReview"> &
+        Partial<
+          Pick<
+            SalesContract,
+            | "contentMismatches"
+            | "contentStaleSince"
+            | "nonStandardTerms"
+            | "openSupplement"
+            | "specialTerms"
+            | "termsReview"
+          >
+        >)
     | null;
   contractLoading?: boolean;
+  /** Việc chờ quyết ở các tab dưới (`useOrderWaiting`). */
+  waiting?: OrderWaiting;
 }
 
 /**
  * Dải "Việc tiếp theo" DUY NHẤT dưới đầu trang đơn (L3, GIAO-DIEN §4.2): ai làm bước kế tiếp + nút của bước đó cho người
  * làm được (Sale "Chọn kho xuất", Điều phối "Lập đơn sản xuất", Kho "Xuất kho đợt N"). Người khác thấy đang chờ ai; Quản
- * lý kho thấy lý do thay cho nút khi chưa tới bước của kho (L2). Không có bước nào → không vẽ gì.
+ * lý kho thấy lý do thay cho nút khi chưa tới bước của kho (L2). Yêu cầu huỷ, ca giao thất bại và thẻ giao thiếu đang chờ
+ * quyết mỗi việc một dòng dẫn xuống khối của nó; yêu cầu huỷ đứng đầu vì có thể bỏ cả bước chính. Không có việc → không vẽ.
  */
 export function OrderNextStepStrip({
   order,
@@ -51,6 +67,7 @@ export function OrderNextStepStrip({
   estimateSlot,
   contract,
   contractLoading = false,
+  waiting,
 }: OrderNextStepStripProps) {
   // Flow audit 2026-12-03 §6.4: báo giá bổ sung mở / hợp đồng lệch đơn đã sửa → bước không phải "gửi hợp đồng".
   const amendment = useContractAmendment(order, contract);
@@ -60,6 +77,7 @@ export function OrderNextStepStrip({
     canRelease,
     contract && {
       ...contract,
+      termsNeedApproval: contractTermsNeedApproval(contract),
       amendment: {
         supplementNumber: amendment.supplement?.quoteNumber ?? null,
         stale: amendment.mismatches.length > 0,
@@ -67,55 +85,40 @@ export function OrderNextStepStrip({
     },
   );
   if (order.status === DRAFT_ORDER_STATUS && contractLoading) return null;
-  if (!step) return null;
-  const actor = ORDER_NEXT_STEP_ACTORS[step.actor];
-  return (
-    <NextStepNotice
-      title={L.title}
-      actor={actor}
-      text={
-        step.action?.kind === "anchor" ? (
-          <a href={step.action.href} className="text-accent-text font-medium hover:underline">
-            {step.text} <span aria-hidden="true">↓</span>
-          </a>
-        ) : (
-          step.text
-        )
-      }
-      action={
-        step.action && step.action.kind !== "anchor" ? (
-          <StepAction action={step.action} order={order} can={can} estimateSlot={estimateSlot} />
-        ) : undefined
-      }
-    />
-  );
-}
-
-function StepAction({
-  action,
-  order,
-  can,
-  estimateSlot,
-}: {
-  action: Exclude<OrderNextStepAction, { kind: "anchor" }>;
-  order: Order;
-  can: (code: PermissionCode) => boolean;
-  estimateSlot?: OrderEstimateSlot;
-}) {
-  switch (action.kind) {
-    case "choose-warehouse":
-      return <ChooseShippingWarehouseAction order={order} hasChosen={false} />;
-    case "draw-up":
-      return <ActionTrigger icon={Factory} label={L.drawUp.button} href={action.href} />;
-    case "release":
-      return (
-        <OrderReleaseAction
+  const main: NextStepRow | null = step && {
+    key: "main",
+    actor: ORDER_NEXT_STEP_ACTORS[step.actor],
+    text:
+      step.action?.kind === "anchor" && opensSection(step.action.href, order, can) ? (
+        <StepLink href={step.action.href}>{step.text}</StepLink>
+      ) : (
+        step.text
+      ),
+    action:
+      step.action && step.action.kind !== "anchor" ? (
+        <OrderNextStepAction
+          action={step.action}
           order={order}
           can={can}
           estimateSlot={estimateSlot}
-          label={ORDER_RELEASE_READINESS_LABELS.button(action.seq)}
-          blockedReason={action.enabled ? null : action.reason}
         />
-      );
-  }
+      ) : undefined,
+  };
+  const rows = waiting && waitingRows(waiting);
+  const steps = [
+    rows?.cancellationRequests,
+    main,
+    rows?.deliveryFailures,
+    rows?.shortfalls,
+    waiting?.retry && {
+      key: "unread",
+      text: W.unread,
+      action: (
+        <Button size="sm" variant="outline" onClick={waiting.retry}>
+          {UI_LABELS.common.retry}
+        </Button>
+      ),
+    },
+  ].filter((row): row is NextStepRow => !!row);
+  return <NextStepNotice title={L.title} steps={steps} />;
 }

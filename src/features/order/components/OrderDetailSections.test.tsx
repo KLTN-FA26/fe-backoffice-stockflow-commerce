@@ -1,6 +1,8 @@
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
+
 import { apiOrder } from "../__fixtures__/order";
 import { ORDER_PERMISSION_SETS, mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
 import { OrderDetail } from "./OrderDetail";
@@ -12,6 +14,8 @@ import { clickOrderDetailTab } from "../__fixtures__/render";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const DETAIL_PATH = `/orders/${apiOrder.orderId}`;
+/** Sales who also read the installments: the money tab is theirs to open. */
+const MONEY_READER = [...ORDER_PERMISSION_SETS.salesStaff, PAYMENT_INSTALLMENT_PERMISSIONS.read];
 
 const customLine = {
   lineId: "5e5e5e5e-0000-4000-8000-000000000002",
@@ -25,7 +29,7 @@ const customLine = {
 };
 
 async function renderDetail(order: OrderDto, routes: Record<string, RouteHandler> = {}) {
-  mockOrderApiGet(ORDER_PERMISSION_SETS.salesStaff, { [DETAIL_PATH]: () => order, ...routes });
+  mockOrderApiGet(MONEY_READER, { [DETAIL_PATH]: () => order, ...routes });
   await act(async () => {
     renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
   });
@@ -63,13 +67,12 @@ describe("OrderDetail — dòng hàng sẵn / dòng in + giữ hàng", () => {
 });
 
 describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
-  /** Card "Thanh toán" — giới hạn phạm vi (nhãn tiền có thể trùng chỗ khác). */
-  async function financeCard() {
-    const heading = await screen.findByRole("heading", { name: "Thanh toán" });
-    return within(heading.closest("section") as HTMLElement);
+  /** Khối "Dòng hàng": bảng và tổng của đơn ngay dưới — giới hạn phạm vi (nhãn tiền có thể trùng chỗ khác). */
+  async function linesPanel() {
+    return within(await screen.findByRole("region", { name: "Dòng hàng" }));
   }
 
-  it("4B-3: tổng, tạm tính trước thuế, từng dòng phí (phí khuôn kèm SKU) và VAT theo BE", async () => {
+  it("4B-3: tổng có thuế, tiền trước thuế, từng dòng phí (phí khuôn kèm SKU) và thuế theo BE, dưới bảng dòng hàng", async () => {
     // Response thô (loại phí lạ chỉ có ở wire, chưa qua parse) — route ghi đè DETAIL_PATH
     const wire = {
       ...apiOrder,
@@ -89,28 +92,39 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
       ],
     };
     await renderDetail(apiOrder, { [DETAIL_PATH]: () => wire });
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
 
-    const card = await financeCard();
-    expect(card.getByText("Tạm tính (trước thuế)")).toBeInTheDocument();
-    expect(card.getByText(/2\.200\.000/)).toBeInTheDocument();
-    expect(card.getByText("Phí khuôn / bản in · CUP-PRINT-12OZ")).toBeInTheDocument();
-    expect(card.getByText("Phí vận chuyển")).toBeInTheDocument();
+    const panel = await linesPanel();
+    expect(panel.getByText("Tổng có thuế")).toBeInTheDocument();
+    expect(panel.getByText(/^2\.376\.000/)).toBeInTheDocument();
+    // BE `netAmount` đã gồm phí: tên nói rõ, từng khoản ghi dưới nó chứ không đứng ngang như một số phải cộng thêm
+    expect(panel.getByText("Tiền hàng và phí")).toBeInTheDocument();
+    expect(panel.getByText(/^2\.200\.000/)).toBeInTheDocument();
+    expect(
+      panel.getByText(/^trong đó phí khuôn \/ bản in CUP-PRINT-12OZ 150\.000/),
+    ).toBeInTheDocument();
+    expect(panel.getByText(/^trong đó phí vận chuyển 50\.000/)).toBeInTheDocument();
     // Loại phí BE thêm sau → nhãn chung, không lộ mã
-    expect(card.getByText("Phí khác")).toBeInTheDocument();
-    expect(card.queryByText(/INSURANCE_FEE/)).not.toBeInTheDocument();
-    expect(card.getByText("Thuế GTGT")).toBeInTheDocument();
-    expect(card.getByText(/176\.000/)).toBeInTheDocument();
+    expect(panel.getByText(/^trong đó phí khác 1\.000/)).toBeInTheDocument();
+    expect(screen.queryByText(/INSURANCE_FEE/)).not.toBeInTheDocument();
+    expect(panel.getByText("Thuế")).toBeInTheDocument();
+    expect(panel.getByText(/^176\.000/)).toBeInTheDocument();
   });
 
   it("BE không gửi netAmount / taxAmount / fees → không dòng nào, không '0 ₫' bịa", async () => {
     await renderDetail(apiOrder);
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-    const card = await financeCard();
-    expect(card.queryByText("Tạm tính (trước thuế)")).not.toBeInTheDocument();
-    expect(card.queryByText("Thuế GTGT")).not.toBeInTheDocument();
+    const panel = await linesPanel();
+    expect(panel.getByText("Tổng có thuế")).toBeInTheDocument();
+    expect(panel.queryByText(/^Tiền hàng/)).not.toBeInTheDocument();
+    expect(panel.queryByText("Thuế")).not.toBeInTheDocument();
+  });
+
+  it("người không xem được giá (BE không gửi tổng): không có dòng tổng, không có ô tiền ở khung hồ sơ", async () => {
+    await renderDetail({ ...apiOrder, totalAmount: null });
+    const panel = await linesPanel();
+    expect(panel.queryByText("Tổng có thuế")).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Hồ sơ đơn hàng" })).queryByText("Tổng có thuế"),
+    ).not.toBeInTheDocument();
   });
 
   it("không còn dòng cọc / công nợ suy từ field BE đã bỏ (paymentTerm, deposit*, creditTermDays)", async () => {
@@ -125,11 +139,10 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
     await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
     clickOrderDetailTab("Hợp đồng & thanh toán");
 
-    const card = await financeCard();
-    expect(card.queryByText("Tiền cọc")).not.toBeInTheDocument();
-    expect(card.queryByText(/nhận cọc/)).not.toBeInTheDocument();
-    expect(card.queryByText("Công nợ")).not.toBeInTheDocument();
-    expect(card.queryByText(/Kỳ hạn 30 ngày|Đã qua kiểm hạn mức/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Tiền cọc")).not.toBeInTheDocument();
+    expect(screen.queryByText(/nhận cọc/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Công nợ")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kỳ hạn 30 ngày|Đã qua kiểm hạn mức/)).not.toBeInTheDocument();
   });
 
   it('đơn đã huỷ → nhãn lý do + ghi chú tách khỏi cột BE "CODE: ghi chú", không lộ mã', async () => {
@@ -143,9 +156,7 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
         retainedAmount: 0,
       },
     });
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-
+    // Đơn đã huỷ mở sẵn tab "Trả hàng & huỷ": vì sao huỷ, thoả thuận tiền
     expect(await screen.findByText("Hết hàng, không thể giao")).toBeInTheDocument();
     expect(screen.getByText("Hết phôi")).toBeInTheDocument();
     expect(screen.queryByText(/OUT_OF_STOCK/)).not.toBeInTheDocument();
@@ -161,9 +172,6 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
         retainedAmount: 0,
       },
     });
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-
     expect(await screen.findByText("Khách yêu cầu")).toBeInTheDocument();
     expect(screen.queryByText("Ghi chú huỷ")).not.toBeInTheDocument();
     expect(screen.queryByText(/CUSTOMER_REQUEST/)).not.toBeInTheDocument();
@@ -179,9 +187,6 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
         retainedAmount: 0,
       },
     });
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-
     expect(await screen.findByText("FRAUD_REVIEW")).toBeInTheDocument();
     expect(screen.getByText("kiểm tra lại")).toBeInTheDocument();
   });
@@ -219,7 +224,7 @@ describe("OrderDetail — lịch sử trạng thái", () => {
     expect(within(items[1] as HTMLElement).getByText("Đã nhận đủ cọc")).toBeInTheDocument();
   });
 
-  it('bước huỷ: lý do BE "CODE: ghi chú" → "Khách yêu cầu — khách đổi ý"; lý do cũ tự do giữ nguyên', async () => {
+  it('bước huỷ: lý do BE "CODE: ghi chú" → "Khách yêu cầu: khách đổi ý"; lý do cũ tự do giữ nguyên', async () => {
     await renderDetail(
       { ...apiOrder, status: "CANCELLED" },
       {
@@ -238,7 +243,7 @@ describe("OrderDetail — lịch sử trạng thái", () => {
     clickOrderDetailTab("Lịch sử");
 
     const history = await screen.findByRole("region", { name: "Lịch sử đơn" });
-    expect(await within(history).findByText("Khách yêu cầu — khách đổi ý")).toBeInTheDocument();
+    expect(await within(history).findByText("Khách yêu cầu: khách đổi ý")).toBeInTheDocument();
     expect(within(history).queryByText(/CUSTOMER_REQUEST/)).not.toBeInTheDocument();
   });
 });
@@ -246,7 +251,7 @@ describe("OrderDetail — lịch sử trạng thái", () => {
 describe("OrderDetail — tab Thanh toán trước hợp đồng ký (bo-18)", () => {
   it("đơn Nháp: không dựng khối thanh toán / hoá đơn / hoàn tất, chỉ một dòng nói khi nào có", async () => {
     const settlement = vi.fn(() => <p>Khối thanh toán hoá đơn</p>);
-    mockOrderApiGet(ORDER_PERMISSION_SETS.salesStaff, {
+    mockOrderApiGet(MONEY_READER, {
       [DETAIL_PATH]: () => ({ ...apiOrder, status: "DRAFT" }),
     });
     await act(async () => {
@@ -259,13 +264,15 @@ describe("OrderDetail — tab Thanh toán trước hợp đồng ký (bo-18)", (
     });
     await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
     clickOrderDetailTab("Hợp đồng & thanh toán");
-    expect(await screen.findByText("Có sau khi khách ký hợp đồng.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Đợt thanh toán và hoá đơn có sau khi khách ký hợp đồng."),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Khối thanh toán hoá đơn")).not.toBeInTheDocument();
   });
 
   it("đơn đã xác nhận: khối thanh toán / hoá đơn hiện như trước", async () => {
     const settlement = vi.fn(() => <p>Khối thanh toán hoá đơn</p>);
-    mockOrderApiGet(ORDER_PERMISSION_SETS.salesStaff, {
+    mockOrderApiGet(MONEY_READER, {
       [DETAIL_PATH]: () => ({ ...apiOrder, status: "CONFIRMED" }),
     });
     await act(async () => {

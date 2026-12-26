@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CONTRACT_ESIGN_DIALOGS,
   CONTRACT_ESIGN_LABELS as L,
   CONTRACT_ESIGN_LIMITS as LIMITS,
 } from "@/constants/contract-esign";
@@ -12,6 +13,7 @@ import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 
 import { ContractCompanySignerFields } from "./ContractCompanySignerFields";
+import { ContractDecisionFacts, ContractDeviationRows } from "./ContractDecisionFacts";
 import { useContractEsignDialog } from "./useContractEsignDialog";
 
 import type { ContractEsignAction } from "../../sales-contract-esign-api";
@@ -93,16 +95,13 @@ export function ContractEsignDialog({
       </FormDialog>
     );
   const company = signature.data;
+  const copy = CONTRACT_ESIGN_DIALOGS[action];
   return (
     <ConfirmDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`${L[action]}?`}
-      description={
-        action === "companySign"
-          ? "Hợp đồng có hiệu lực sau khi công ty ký. Hãy kiểm tra người ký và chứng thư."
-          : "Xác nhận xử lý điều khoản của hợp đồng này."
-      }
+      title={copy.title(contract.contractNumber)}
+      description={copy.description}
       confirmLabel={L[action]}
       variant={action === "reject" ? "danger" : "default"}
       requireReason={action === "reject"}
@@ -114,6 +113,10 @@ export function ContractEsignDialog({
       error={error ?? (action === "companySign" && signature.isError ? L.failure : null)}
       onConfirm={submit}
     >
+      {action !== "withdraw" && <ContractDecisionFacts contract={contract} />}
+      {(action === "review" || action === "approve" || action === "reject") && (
+        <ContractDeviationRows contract={contract} />
+      )}
       {action === "companySign" && (
         <ContractCompanySignerFields
           name={name}

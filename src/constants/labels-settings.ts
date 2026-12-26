@@ -6,7 +6,7 @@
 export const SETTINGS_LABELS = {
   /** Page name of a settings load error (was "Cài đặt giá" on the removed page). */
   title: "Cài đặt",
-  offline: "Mất kết nối — thay đổi chưa được lưu.",
+  offline: "Mất kết nối. Thay đổi chưa được lưu.",
   removeBandDescription:
     "Bỏ mốc này khỏi bản đang chỉnh? Biểu phí đang áp dụng chỉ đổi khi bạn lưu phiên bản mới.",
   search: "Tìm kiếm chính",

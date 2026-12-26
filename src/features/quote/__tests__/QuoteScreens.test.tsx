@@ -141,7 +141,7 @@ describe("Quote detail", () => {
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
     expect(await screen.findByRole("button", { name: /Gửi khách/ })).toBeDisabled();
-    expect(screen.getByText("Chưa nhập phí khuôn — sửa báo giá để nhập")).toBeInTheDocument();
+    expect(screen.getByText("Chưa nhập phí khuôn, sửa báo giá để nhập")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tạo đơn" })).not.toBeInTheDocument();
   });
 
@@ -361,7 +361,7 @@ describe("Quote detail", () => {
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
     expect(
-      await screen.findByText(/Báo giá cũ — chỉ xem\. Cần bán: lập báo giá mới/),
+      await screen.findByText(/Báo giá cũ, chỉ xem\. Cần bán: lập báo giá mới/),
     ).toBeInTheDocument();
     await openCancel("Huỷ báo giá đã chấp nhận");
     expect(screen.queryByRole("button", { name: "Tạo đơn" })).not.toBeInTheDocument();

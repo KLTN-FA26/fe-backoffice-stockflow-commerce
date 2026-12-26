@@ -59,16 +59,16 @@ export function noActionReason(
 ): string {
   // Trạng thái BE mới FE chưa hỗ trợ — không đoán thao tác (không phải "đã kết thúc")
   if (order.status === ORDER_STATUS_UNKNOWN) {
-    return "Trạng thái đơn chưa được hỗ trợ — không có thao tác.";
+    return "Trạng thái đơn chưa được hỗ trợ nên không có thao tác.";
   }
-  if (isOrderTerminal(order.status)) return "Đơn đã kết thúc — không còn thao tác.";
+  if (isOrderTerminal(order.status)) return "Đơn đã kết thúc, không còn thao tác.";
   if (!WRITE_PERMISSIONS.some(can)) return "Bạn chỉ có quyền xem đơn hàng.";
   if (order.status === "On Hold") {
-    return "Đơn đang tạm giữ — việc gỡ giữ / duyệt cần quyền khác với quyền của bạn.";
+    return "Đơn đang tạm giữ, việc gỡ giữ hoặc duyệt cần quyền khác với quyền của bạn.";
   }
   // BR-ORD-004: từ PACKED hàng đã đóng — không huỷ được, đi luồng trả hàng
   if (PACKED_ONWARDS.includes(order.status)) {
-    return "Đơn đã đóng gói / bàn giao vận chuyển — không huỷ được, xử lý qua luồng trả hàng.";
+    return "Đơn đã đóng gói hoặc bàn giao vận chuyển nên không huỷ được, xử lý qua luồng trả hàng.";
   }
   return "Không có thao tác nào bạn được phép làm ở trạng thái này.";
 }

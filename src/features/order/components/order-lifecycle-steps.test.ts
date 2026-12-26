@@ -76,13 +76,6 @@ describe("orderLifecycle — nhánh rẽ giữ các bước đã qua", () => {
       8,
     ],
     [
-      "huỷ sau khi xuất kho",
-      { status: "Cancelled", releasedAt: "2026-12-01T00:00:00Z" },
-      "Đã huỷ",
-      5,
-    ],
-    ["huỷ trước khi xuất kho", { status: "Cancelled" }, "Đã huỷ", 0],
-    [
       "trả hàng sau khi giao",
       { status: "Returned", deliveredAt: "2026-12-02T00:00:00Z" },
       "Đã nhận hàng trả",
@@ -95,6 +88,18 @@ describe("orderLifecycle — nhánh rẽ giữ các bước đã qua", () => {
     // Các bước trước nhánh giữ nguyên thứ tự; các bước sau vẫn còn trên thanh
     expect(flow.steps.slice(0, passed)).toEqual(STEPS.slice(0, passed));
     expect(flow.steps.slice(passed + 1)).toEqual(STEPS.slice(passed));
+  });
+});
+
+describe("orderLifecycle — đơn đã huỷ dừng ở đó, không vẽ bước nào phía sau", () => {
+  it.each([
+    ["sau khi xuất kho", { releasedAt: "2026-12-01T00:00:00Z" }, 5],
+    ["trước khi xuất kho", {}, 0],
+  ] as const)("%s", (_name, patch, passed) => {
+    const flow = at({ status: "Cancelled", ...patch });
+    expect(flow.steps).toEqual([...STEPS.slice(0, passed), "Đã huỷ"]);
+    expect(flow.current).toBe(flow.steps.length);
+    expect(flow.endTone).toBe("muted");
   });
 });
 

@@ -14,7 +14,7 @@ export function HintButton({ label, children }: { label: string; children: strin
       <PopoverTrigger
         type="button"
         aria-label={`Lưu ý: ${label}`}
-        className="text-ink-tertiary hover:text-ink-primary focus-visible:ring-border-strong inline-flex size-4 items-center justify-center rounded-full align-middle outline-none focus-visible:ring-2"
+        className="text-ink-tertiary hover:text-ink-primary focus-visible:ring-ring inline-flex size-4 items-center justify-center rounded-full align-middle outline-none focus-visible:ring-2"
       >
         <CircleHelp className="size-3.5" />
       </PopoverTrigger>

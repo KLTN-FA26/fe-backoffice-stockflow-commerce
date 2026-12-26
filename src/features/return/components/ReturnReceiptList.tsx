@@ -12,15 +12,16 @@ import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
-import { PageTabs } from "@/components/shared/PageTabs";
+import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { CreateReturnReceiptDialog } from "./CreateReturnReceiptDialog";
 import { RETURN_RECEIPT_COPY } from "./primitives";
 import { returnReceiptColumns } from "./receipt-columns";
 import { ReturnReceiptListToolbar } from "./ReturnReceiptListToolbar";
-import { useReturnReceiptListState } from "./useReturnReceiptListState";
+import { RETURN_RECEIPT_TABS, useReturnReceiptListState } from "./useReturnReceiptListState";
 
 const L = RETURN_RECEIPT_LABELS;
+const TAB_IDS = "return-receipts";
 const ROUTE_SEGMENT = RETURN_ROUTES.receipts.list.split("/").at(-1);
 
 function ReturnReceiptListContent() {
@@ -54,48 +55,48 @@ function ReturnReceiptListContent() {
         </HeaderActions>
       )}
       {s.canRead && (
-        <>
-          <PageTabs
-            idPrefix="return-receipts"
-            ariaLabel={L.pageTitle}
-            value={s.tab}
-            onChange={s.changeTab}
-            tabs={[
-              { value: "draft", label: L.tabs.draft },
-              { value: "all", label: L.tabs.all },
-            ]}
-          />
-          <ReturnReceiptListToolbar
-            search={s.q}
-            onSearchChange={s.setSearch}
-            statuses={s.statuses}
-            onClearStatuses={() => s.setStatuses([])}
-            columns={s.columnState}
-            onResetAll={s.resetAll}
-          />
-        </>
+        <ReturnReceiptListToolbar
+          tabs={
+            <PageTabs
+              inline
+              idPrefix={TAB_IDS}
+              ariaLabel={L.pageTitle}
+              value={s.tab}
+              onChange={s.changeTab}
+              tabs={RETURN_RECEIPT_TABS.map((value) => ({ value, label: L.tabs[value] }))}
+            />
+          }
+          search={s.q}
+          onSearchChange={s.setSearch}
+          statuses={s.statuses}
+          onClearStatuses={() => s.setStatuses([])}
+          columns={s.columnState}
+          onResetAll={s.resetAll}
+        />
       )}
-      <ServerTableBody
-        query={s.query}
-        canRead={s.canRead}
-        columns={columns}
-        rowKey={(row) => row.id}
-        onRowClick={(row) => router.push(RETURN_ROUTES.receipts.detail(row.id))}
-        noun="phiếu nhập hàng hoàn"
-        errorCopy={RETURN_RECEIPT_COPY}
-        hasFilters={s.hasFilters}
-        onClearFilters={s.clearFilters}
-        empty={{
-          icon: <PackageOpen className="size-8" />,
-          title: L.emptyTitle,
-          description: L.emptyDescription,
-        }}
-        pageSize={s.paged.pageSize}
-        onPageChange={s.paged.goToPage}
-        onPageSizeChange={s.paged.changePageSize}
-        stickyHeader
-        emptyInTable
-      />
+      <PageTabPanel idPrefix={TAB_IDS} value={s.tab}>
+        <ServerTableBody
+          query={s.query}
+          canRead={s.canRead}
+          columns={columns}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => router.push(RETURN_ROUTES.receipts.detail(row.id))}
+          noun="phiếu nhập hàng hoàn"
+          errorCopy={RETURN_RECEIPT_COPY}
+          hasFilters={s.hasFilters}
+          onClearFilters={s.clearFilters}
+          empty={{
+            icon: <PackageOpen className="size-8" />,
+            title: L.emptyTitle,
+            description: L.emptyDescription,
+          }}
+          pageSize={s.paged.pageSize}
+          onPageChange={s.paged.goToPage}
+          onPageSizeChange={s.paged.changePageSize}
+          stickyHeader
+          emptyInTable
+        />
+      </PageTabPanel>
       <CreateReturnReceiptDialog
         open={canCreate && creating === true}
         returnRequestId={returnRequestId ?? undefined}

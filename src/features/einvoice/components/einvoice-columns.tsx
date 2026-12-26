@@ -6,11 +6,11 @@ import { EINVOICE_ROUTES } from "@/constants/einvoice";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
 import { ADMIN_ROUTES } from "@/constants";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
-import { CELL } from "@/components/shared/column-helpers";
 
 import { invoiceReference, lateIssueBadge } from "../selectors";
 
 import {
+  BuyerCell,
   CodeLink,
   DateCell,
   EInvoiceStatusDot,
@@ -78,7 +78,7 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
       cell: (row) => (
         <div className="min-w-0">
           {row.orderNumber ? (
-            <CodeLink href={ADMIN_ROUTES.orders.detail(row.orderId)}>{row.orderNumber}</CodeLink>
+            <CodeLink href={ADMIN_ROUTES.orders.payment(row.orderId)}>{row.orderNumber}</CodeLink>
           ) : null}
           {row.shipmentCode && (
             <div className="text-ink-tertiary font-mono text-xs" title={C.shipment}>
@@ -91,12 +91,7 @@ export const EINVOICE_COLUMNS: ColumnDef<EInvoiceListItem>[] = moneyTableColumns
     {
       key: "buyer",
       header: C.buyer,
-      cell: (row) => (
-        <div className="min-w-0" title={row.buyerName ?? undefined}>
-          <div className={`${CELL.name} line-clamp-2`}>{row.buyerName ?? "—"}</div>
-          <div className={CELL.sub}>{row.buyerTaxCode ?? C.noTaxCode}</div>
-        </div>
-      ),
+      cell: (row) => <BuyerCell name={row.buyerName} taxCode={row.buyerTaxCode ?? C.noTaxCode} />,
     },
     {
       key: "issueDate",

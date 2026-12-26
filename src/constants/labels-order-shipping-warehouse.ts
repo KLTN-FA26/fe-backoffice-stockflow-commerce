@@ -41,16 +41,18 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
     // The fact only; what follows from it is the tooltip (`*Hint`)
     full: "Đã giữ đủ hàng",
     fullHint: "Quản lý kho có thể xuất kho cho đơn.",
-    partial: (held: number, total: number) => `Đã giữ ${held}/${total} thùng`,
+    partial: (held: number, total: number) =>
+      `Đã giữ ${held.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng`,
     partialHint: "Phần còn thiếu sẽ được giữ tiếp khi hàng nhập kho.",
     nothing: "Chưa giữ thùng nào",
     nothingHint: "Hàng sẽ được giữ khi nhập kho; phần thiếu cần đơn sản xuất.",
     lines: "Theo dòng hàng",
     batches: "Theo đợt giao",
-    lineHeld: (held: number, total: number) => `${held}/${total} thùng`,
+    lineHeld: (held: number, total: number) =>
+      `${held.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng`,
     batchTitle: (seq: number) => `Đợt ${seq}`,
     batchFull: "đủ hàng",
-    batchShort: (missing: number) => `thiếu ${missing} thùng`,
+    batchShort: (missing: number) => `thiếu ${missing.toLocaleString("vi-VN")} thùng`,
   },
   dialog: {
     title: "Chọn kho xuất",
@@ -113,8 +115,8 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   success: {
     full: "Đã chọn kho xuất và giữ đủ hàng cho đơn",
     partial: (held: number, total: number) =>
-      `Đã chọn kho xuất và giữ ${held}/${total} thùng — phần thiếu sẽ được giữ tiếp khi hàng nhập kho`,
-    none: "Đã chọn kho xuất — chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
+      `Đã chọn kho xuất và giữ ${held}/${total} thùng. Phần thiếu sẽ được giữ tiếp khi hàng nhập kho`,
+    none: "Đã chọn kho xuất. Chưa có thùng nào để giữ, hàng sẽ được giữ khi nhập kho",
     /** Đổi kho làm huỷ đơn sản xuất nháp (BE `cancelledProductionOrders`). */
     cancelledDrafts: (codes: string) => `Đã huỷ đơn sản xuất nháp ${codes}. Lập lại ở kho mới.`,
   },

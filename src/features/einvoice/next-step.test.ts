@@ -7,7 +7,7 @@ import { issuedEInvoiceAction } from "./next-step";
 
 const canInstallments = (code: string) => code === PAYMENT_INSTALLMENT_PERMISSIONS.viewPage;
 
-describe("issuedEInvoiceAction — hoá đơn đã phát hành → 'Lịch thu của khách →'", () => {
+describe("issuedEInvoiceAction — hoá đơn đã phát hành → 'Đợt thanh toán →'", () => {
   it("ISSUED + xem được đợt thanh toán → nút tới các đợt của đơn", () => {
     expect(issuedEInvoiceAction({ status: "ISSUED", orderId: "o-1" }, canInstallments)).toEqual({
       label: TOAST_MESSAGES.nextStep.openInstallments,

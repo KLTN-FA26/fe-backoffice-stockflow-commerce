@@ -15,7 +15,7 @@ import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 import { Notice } from "@/components/shared/Notice";
-import { PageTabs } from "@/components/shared/PageTabs";
+import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
 import { matchesReturnRow } from "../list-filters";
 import { useReturns } from "../queries";
@@ -31,6 +31,7 @@ const TABS = ["open", "all"] as const;
 /** Mở trang ở "Tất cả" (WF05, chủ sở hữu chốt); "Đang xử lý" là một tab chọn thêm (`?tab=open`). */
 const DEFAULT_TAB = "all" satisfies (typeof TABS)[number];
 type Tab = (typeof TABS)[number] | "vat";
+const TAB_IDS = "returns";
 const ROUTE_SEGMENT = RETURN_ROUTES.list.split("/").at(-1);
 
 function ReturnListContent() {
@@ -83,23 +84,21 @@ function ReturnListContent() {
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
-      <PageTabs<Tab>
-        idPrefix="returns"
-        ariaLabel={L.pageTitle}
-        value={active}
-        onChange={changeTab}
-        tabs={[
-          { value: "open", label: L.tabs.open },
-          { value: "all", label: L.tabs.all },
-          { value: "vat", label: L.tabs.vatAdjustment },
-        ]}
-      />
-      {active === "vat" && (
-        <Notice tone="info" className="mb-3">
-          {L.vatAdjustmentHint}
-        </Notice>
-      )}
       <ReturnListToolbar
+        tabs={
+          <PageTabs<Tab>
+            inline
+            idPrefix={TAB_IDS}
+            ariaLabel={L.pageTitle}
+            value={active}
+            onChange={changeTab}
+            tabs={[
+              { value: "all", label: L.tabs.all },
+              { value: "open", label: L.tabs.open },
+              { value: "vat", label: L.tabs.vatAdjustment },
+            ]}
+          />
+        }
         search={q}
         onSearchChange={(value) => {
           void setQ(value || null);
@@ -124,34 +123,41 @@ function ReturnListContent() {
           columnState.reset();
         }}
       />
-      <ServerTableBody
-        query={query}
-        canRead={canRead}
-        columns={columns}
-        rowKey={(row) => row.id}
-        dense
-        rowHighlight={(row) => highlight.phaseOf(row.id)}
-        onRowClick={(row) => router.push(RETURN_ROUTES.detail(row.id))}
-        noun="yêu cầu trả hàng"
-        errorCopy={RETURN_COPY}
-        // "Khách của tôi" ở mặc định của hồ sơ không phải bộ lọc (rỗng là "chưa có yêu cầu", không phải "không khớp")
-        hasFilters={!!search || status.active || headerFilters.active || !mine.isDefault}
-        onClearFilters={clearAll}
-        rowFilter={{
-          active: headerFilters.active,
-          match: (row) => matchesReturnRow(row, headerFilters.values),
-        }}
-        empty={{
-          icon: <Undo2 className="size-8" />,
-          title: L.emptyTitle,
-          description: L.emptyDescription,
-        }}
-        pageSize={paged.pageSize}
-        onPageChange={paged.goToPage}
-        onPageSizeChange={paged.changePageSize}
-        stickyHeader
-        emptyInTable
-      />
+      <PageTabPanel idPrefix={TAB_IDS} value={active}>
+        {active === "vat" && (
+          <Notice tone="info" className="mb-3">
+            {L.vatAdjustmentHint}
+          </Notice>
+        )}
+        <ServerTableBody
+          query={query}
+          canRead={canRead}
+          columns={columns}
+          rowKey={(row) => row.id}
+          dense
+          rowHighlight={(row) => highlight.phaseOf(row.id)}
+          onRowClick={(row) => router.push(RETURN_ROUTES.detail(row.id))}
+          noun="yêu cầu trả hàng"
+          errorCopy={RETURN_COPY}
+          // "Khách của tôi" ở mặc định của hồ sơ không phải bộ lọc (rỗng là "chưa có yêu cầu", không phải "không khớp")
+          hasFilters={!!search || status.active || headerFilters.active || !mine.isDefault}
+          onClearFilters={clearAll}
+          rowFilter={{
+            active: headerFilters.active,
+            match: (row) => matchesReturnRow(row, headerFilters.values),
+          }}
+          empty={{
+            icon: <Undo2 className="size-8" />,
+            title: L.emptyTitle,
+            description: L.emptyDescription,
+          }}
+          pageSize={paged.pageSize}
+          onPageChange={paged.goToPage}
+          onPageSizeChange={paged.changePageSize}
+          stickyHeader
+          emptyInTable
+        />
+      </PageTabPanel>
     </div>
   );
 }

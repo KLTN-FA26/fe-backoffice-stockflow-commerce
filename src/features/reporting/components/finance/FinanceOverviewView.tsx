@@ -2,13 +2,20 @@
 
 import dynamic from "next/dynamic";
 
+import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
+import { FINANCE_SECTIONS } from "@/constants/finance-report";
 import { FINANCE_REPORT_LABELS } from "@/constants/labels-finance-report";
+import { PAYMENT_RECEIPT_PERMISSIONS } from "@/constants/payment";
 import { REPORTING_FINANCE_PERMISSIONS } from "@/constants/permissions";
 import { REPORTING_READ_PERMISSION } from "@/constants/reporting";
+import { useFinancePeriod } from "@/hooks/use-finance-period";
+import { useSectionAnchor } from "@/hooks/use-section-link";
 
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 
+import { PeriodFilter } from "@/components/backoffice/PeriodFilter";
+import { MoneyStat } from "@/components/shared/MoneyStat";
 import { Skeleton } from "@/components/shared/Skeleton";
 
 import { useFinanceOverview } from "../../finance-queries";
@@ -24,10 +31,7 @@ import { OrderStatusWidget, SalesDailyWidget, TopProductsWidget } from "../Sales
 import { AgingRows } from "./AgingRows";
 import { EInvoiceBlock } from "./EInvoiceBlock";
 import { FinanceCard, LoadFailed } from "./FinanceCard";
-import { MoneyStat } from "./MoneyStat";
-import { PeriodFilter } from "./PeriodFilter";
 import { TopCustomersBlock } from "./TopCustomersBlock";
-import { useFinancePeriod } from "./useFinancePeriod";
 
 import type { DateRange } from "@/lib/date-range";
 import type { FinanceOverview } from "../../types";
@@ -40,8 +44,13 @@ const ReceivedByDayChart = dynamic(() => import("./ReceivedByDayChart"), {
   loading: () => <Skeleton className="h-[220px] w-full" />,
 });
 
-/** Năm ô số chính: phải thu còn lại, quá hạn (không gồm khi ký), đã thu, doanh thu theo HĐĐT, chi trả. */
+/**
+ * Năm ô số chính: phải thu còn lại, quá hạn (không gồm đợt ký), đã thu, doanh thu theo HĐĐT, chi thuê xe. Phiếu thu và hoá đơn
+ * là trang của quyền khác: ai không mở được thì ô chỉ là con số.
+ */
 function Tiles({ overview, range }: { overview: FinanceOverview; range: DateRange }) {
+  const canOpenReceipts = useCan(PAYMENT_RECEIPT_PERMISSIONS.viewPage);
+  const canOpenInvoices = useCan(EINVOICE_PERMISSIONS.viewPage);
   return (
     <section
       aria-label={L.tiles.groupLabel}
@@ -62,13 +71,13 @@ function Tiles({ overview, range }: { overview: FinanceOverview; range: DateRang
       <MoneyStat
         label={L.tiles.received}
         amount={overview.received.amount}
-        href={receiptsHref(range)}
+        href={canOpenReceipts ? receiptsHref(range) : undefined}
         tone="positive"
       />
       <MoneyStat
         label={L.tiles.revenue}
         amount={overview.revenue.amountExcludingTax}
-        href={issuedInvoicesHref(range)}
+        href={canOpenInvoices ? issuedInvoicesHref(range) : undefined}
       />
       <MoneyStat
         label={L.tiles.vehicleCost}
@@ -84,7 +93,7 @@ function SalesBlocks({ range }: { range: DateRange }) {
   const canRead = useCan(REPORTING_READ_PERMISSION);
   if (!canRead) return null;
   return (
-    <section aria-label={L.sales.title} className="space-y-3">
+    <section id={FINANCE_SECTIONS.sales} aria-label={L.sales.title} className="space-y-3">
       <h2 className="text-ink-primary text-base font-semibold">{L.sales.title}</h2>
       <SalesDailyWidget range={range} />
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -135,6 +144,7 @@ function OverviewContent() {
   const period = useFinancePeriod();
   const query = useFinanceOverview(period.range, canRead);
   const range = period.range;
+  useSectionAnchor(FINANCE_SECTIONS.sales);
   return (
     <div className="surface-soft space-y-3">
       <h1 className="sr-only">{L.overviewTitle}</h1>

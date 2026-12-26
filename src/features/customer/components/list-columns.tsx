@@ -4,19 +4,20 @@ import Link from "next/link";
 import { Eye, FilePlus2, FileText } from "lucide-react";
 
 import { ADMIN_ROUTES, CUSTOMER_API_STATUSES, CUSTOMER_STATUS_BY_API } from "@/constants";
+import { CREDIT_POSITION_LABELS } from "@/constants/labels-credit-position";
 import { SALES_OWNER_LABELS } from "@/constants/labels-sales-owner";
 import { PERMISSION_UI } from "@/constants/permissions";
 
 import { STATUS_LABEL_VI } from "@/lib/domain/status-map";
 import { formatDate } from "@/lib/format/date";
 
+import { CreditPositionCell } from "@/components/backoffice/CreditPositionCell";
 import { EmailText } from "@/components/shared/EmailText";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
 
 import {
-  CreditPositionCell,
   LIST_EXTRA_COPY,
   SALES_OWNER_COLUMN,
   SalesContactCell,
@@ -56,7 +57,7 @@ export const CUSTOMER_COLUMN_LABELS: Record<CustomerColumn, string> = {
   email: "Email",
   phone: "Điện thoại",
   status: "Trạng thái",
-  credit: LIST_EXTRA_COPY.creditHeader,
+  credit: CREDIT_POSITION_LABELS.column,
   salesOwner: SALES_OWNER_LABELS.list.column,
   salesContact: LIST_EXTRA_COPY.salesHeader,
   createdAt: "Ngày tạo",
@@ -185,7 +186,7 @@ function extraColumns(extras: CustomerListExtras): ColumnDef<Customer>[] {
   return [
     {
       key: "credit",
-      header: LIST_EXTRA_COPY.creditHeader,
+      header: CREDIT_POSITION_LABELS.column,
       align: "right",
       wrapHeader: true,
       cell: (row) => <CreditPositionCell position={extras.creditPositions?.get(row.customerId)} />,
@@ -217,7 +218,7 @@ export function buildCustomerColumns(
   return [
     ...dataColumns.filter((column) => !hidden.some((key) => key === column.key)),
     rowActionsColumn<Customer>((row) => ({
-      label: `Thao tác — ${row.fullName}`,
+      label: `Thao tác với ${row.fullName}`,
       actions: customerActions(row, can),
     })),
   ];

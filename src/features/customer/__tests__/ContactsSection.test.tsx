@@ -39,7 +39,7 @@ function render(role: "SALES_STAFF" | "ACCOUNTANT" = "SALES_STAFF") {
   );
 }
 
-const menuOf = (name: string) => screen.findByRole("button", { name: `Thao tác — ${name}` });
+const menuOf = (name: string) => screen.findByRole("button", { name: `Thao tác với ${name}` });
 
 describe("ContactsSection", () => {
   it("lists the contacts with the primary marked; no add button without UPDATE", async () => {
@@ -49,7 +49,7 @@ describe("ContactsSection", () => {
     expect(row && within(row).getByText("Liên hệ chính")).toBeTruthy();
     expect(screen.getByText("binh@cty.vn")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Thêm liên hệ/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Thao tác —/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Thao tác với/ })).toBeNull();
   });
 
   it("shows the empty state", async () => {

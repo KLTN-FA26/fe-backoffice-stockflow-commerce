@@ -15,7 +15,7 @@ import { ContextSection } from "./ContextSection";
 import type { ChatCustomerOverview } from "../../schemas";
 
 /**
- * D13 "Công nợ khách hàng": the BE's receivable standing over ALL open items (never summed here — the installment list
+ * D13 "Công nợ của khách": the BE's receivable standing over ALL open items (never summed here — the installment list
  * is capped at 10), the overdue part in words, the open installments, and "Gửi thông tin chuyển khoản" (S18).
  */
 export function ReceivablesCard({

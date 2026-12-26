@@ -1,7 +1,7 @@
 export const PLATE_PRICE_LABELS = {
   title: "Bảng giá khuôn",
   loading: "Đang tải…",
-  offline: "Mất kết nối — thay đổi chưa được lưu.",
+  offline: "Mất kết nối. Thay đổi chưa được lưu.",
   prices: "Giá một bản",
   history: "Lịch sử thay đổi",
   method: "Cách in",

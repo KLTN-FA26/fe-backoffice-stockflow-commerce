@@ -94,7 +94,7 @@ function ChoiceForm({ target, onClose }: { target: CustodyNoteTarget; onClose: (
   };
   return (
     <FormDialogBody
-      title={`${C.choiceTitle}${target.rmaNumber ? ` — ${target.rmaNumber}` : ""}`}
+      title={`${C.choiceTitle}${target.rmaNumber ? `: ${target.rmaNumber}` : ""}`}
       description={C.choiceHint}
       submitLabel={C.choose}
       canSubmit
@@ -242,7 +242,7 @@ export function CustodyOutcomeText({ outcome }: { outcome: CustodyOutcome | null
     <span className="text-ink-secondary">
       {RETURN_CUSTODY_NOTE_CHOICE_LABELS[outcome.choice]}
       {outcome.choice === "TAKEN_BY_RETURN" && outcome.takenByRmaNumber
-        ? ` — ${C.takenBy(outcome.takenByRmaNumber)}`
+        ? ` · ${C.takenBy(outcome.takenByRmaNumber)}`
         : ""}
       {outcome.choiceNote ? ` · ${outcome.choiceNote}` : ""}
       {outcome.endedAt && (

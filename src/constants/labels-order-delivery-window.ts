@@ -34,7 +34,8 @@ export const DELIVERY_SCHEDULE_LABELS = {
   released: (when: string) => `Đã có lệnh xuất kho ${when}`,
   notReleased: "Chưa có lệnh xuất kho",
   cartonsHeader: "Thùng theo SKU",
-  cartons: (held: number, total: number) => `${held}/${total} thùng đã giữ`,
+  cartons: (held: number, total: number) =>
+    `${held.toLocaleString("vi-VN")}/${total.toLocaleString("vi-VN")} thùng đã giữ`,
   noLines: "Đợt không có dòng hàng.",
   lockedHint: "Không dời được",
   history: "Lịch sử dời cửa sổ",
@@ -86,7 +87,7 @@ export const WINDOW_CHANGE_LABELS = {
      * customer's chat (BE-2 review S2-2): the two cannot be told apart, so say what is certain and point to the file.
      */
     empty:
-      "Không có tin nhắn bạn được xem — chọn “Tệp đính kèm” để đính email hoặc văn bản xác nhận.",
+      "Không có tin nhắn bạn được xem. Chọn “Tệp đính kèm” để đính email hoặc văn bản xác nhận.",
     noMatch: "Không có tin nhắn nào khớp.",
     attachmentOnly: "Tệp khách gửi trong chat",
     optionMeta: (when: string, subject: string | null) => (subject ? `${when} · ${subject}` : when),
@@ -105,19 +106,19 @@ export const WINDOW_CHANGE_LABELS = {
     uploading: (percent: number) => `Đang tải lên ${percent}%`,
     done: (name: string) => `Đã tải lên: ${name}`,
     /** Kiểm ở FE trước khi xin đường tải. */
-    typeNotAccepted: "Loại tệp không được nhận — chọn PDF, Word, Excel hoặc ảnh JPEG / PNG.",
-    tooLarge: "Tệp quá lớn — tối đa 25 MB.",
-    empty: "Tệp trống — chọn tệp khác.",
+    typeNotAccepted: "Loại tệp không được nhận. Chọn PDF, Word, Excel hoặc ảnh JPEG / PNG.",
+    tooLarge: "Tệp quá lớn, tối đa 25 MB.",
+    empty: "Tệp trống, chọn tệp khác.",
     /** Lỗi BE trả khi xin đường tải (`…/evidence/uploads`) — câu Việt, không hiện message tiếng Anh. */
-    unsupportedType: "Máy chủ không nhận loại tệp này — chọn PDF, Word, Excel hoặc ảnh JPEG / PNG.",
-    payloadTooLarge: "Máy chủ từ chối vì tệp quá lớn — tối đa 25 MB.",
-    invalidDeclaration: "Thông tin tệp không hợp lệ — chọn lại tệp.",
-    rateLimited: "Đã tải lên quá nhiều tệp trong giờ này — thử lại sau.",
+    unsupportedType: "Máy chủ không nhận loại tệp này. Chọn PDF, Word, Excel hoặc ảnh JPEG / PNG.",
+    payloadTooLarge: "Máy chủ từ chối vì tệp quá lớn, tối đa 25 MB.",
+    invalidDeclaration: "Thông tin tệp không hợp lệ, chọn lại tệp.",
+    rateLimited: "Đã tải lên quá nhiều tệp trong giờ này, thử lại sau.",
     batchGone:
       "Đợt giao không còn nhận được bằng chứng (đã bàn giao, đã đóng hoặc không còn). Tải lại trang.",
-    forbidden: "Bạn không có quyền đính kèm bằng chứng — chỉ nhân viên Sale làm được.",
-    storageUnavailable: "Kho lưu trữ tệp tạm thời không dùng được — thử lại sau ít phút.",
-    network: "Không kết nối được — kiểm tra mạng rồi thử lại.",
+    forbidden: "Bạn không có quyền đính kèm bằng chứng. Chỉ nhân viên Sale làm được.",
+    storageUnavailable: "Kho lưu trữ tệp tạm thời không dùng được, thử lại sau ít phút.",
+    network: "Không kết nối được. Kiểm tra mạng rồi thử lại.",
     storageRefused:
       "Kho lưu trữ từ chối tệp (đường tải đã hết hạn hoặc tệp bị đổi). Chọn lại tệp để tải lại.",
     unknown: "Không tải lên được tệp. Chọn lại tệp để thử lại.",
@@ -132,7 +133,7 @@ export const WINDOW_CHANGE_LABELS = {
   noteTooLong: "Ghi chú tối đa 1000 ký tự",
   evidenceRequired: "Chọn tin nhắn của khách làm bằng chứng khách đồng ý",
   evidenceFileRequired: "Chọn tệp bằng chứng và chờ tải lên xong",
-  evidenceInvalid: "Tin nhắn đã chọn không hợp lệ — chọn lại tin nhắn của khách",
+  evidenceInvalid: "Tin nhắn đã chọn không hợp lệ, chọn lại tin nhắn của khách",
   /** Thứ tự các đợt (BR-28): đợt sau không bắt đầu sớm hơn đợt trước. */
   orderViolation: (seq: number) => `Đợt ${seq} có hạn sớm hơn đợt trước.`,
   previousWindowHint: (range: string) => `Hạn giao hiện hành: ${range}`,
@@ -142,11 +143,11 @@ export const WINDOW_CHANGE_LABELS = {
   lockedRule: "BR-28",
   batchNotFound: "Đợt giao không còn thuộc đơn này. Dữ liệu đã được tải lại.",
   orderClosed:
-    "Đơn đã huỷ, đã đóng hoặc đã hoàn tất nên lịch giao không dời được nữa — hoặc tệp bằng chứng đang được gắn ở một yêu cầu khác. Dữ liệu đã được tải lại.",
+    "Đơn đã huỷ, đã đóng hoặc đã hoàn tất nên lịch giao không dời được nữa, hoặc tệp bằng chứng đang được gắn ở một yêu cầu khác. Dữ liệu đã được tải lại.",
   /** 415: byte của tệp không đúng loại đã khai báo (BE kiểm lại ở bước gắn tệp). */
   evidenceTypeMismatch: "Nội dung tệp bằng chứng không đúng loại tệp đã chọn. Chọn lại tệp.",
   /** 400 VALIDATION_FAILED: BE dùng một mã cho mọi điều kiện — liệt kê để người dùng tự kiểm. */
   validation:
-    "Kiểm tra lại: cửa sổ mới không bắt đầu ở quá khứ và không trước đợt đứng trước (cần thì dời cả các đợt sau); ghi chú bắt buộc; bằng chứng là một tệp đã tải lên đầy đủ hoặc tin nhắn do chính khách gửi trong chat của khách (đơn này hoặc chưa gắn đơn) — chỉ chọn một.",
+    "Kiểm tra lại: cửa sổ mới không bắt đầu ở quá khứ và không trước đợt đứng trước (cần thì dời cả các đợt sau); ghi chú bắt buộc; bằng chứng là một tệp đã tải lên đầy đủ hoặc tin nhắn do chính khách gửi trong chat của khách (đơn này hoặc chưa gắn đơn), chỉ chọn một.",
   validationRule: "BR-28",
 } as const;

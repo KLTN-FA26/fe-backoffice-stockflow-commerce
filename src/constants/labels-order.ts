@@ -58,10 +58,10 @@ export const ORDER_HOLD_REASON_LABELS = {
  */
 export const ORDER_HOLD_GUIDANCE = {
   CREDIT:
-    "Đơn bị giữ chờ duyệt công nợ (khách quá hạn hoặc vượt hạn mức) — không gỡ giữ tại đây. Duyệt hoặc từ chối ở màn duyệt công nợ.",
+    "Đơn bị giữ chờ duyệt công nợ (khách quá hạn hoặc vượt hạn mức). Không gỡ giữ tại đây, duyệt hoặc từ chối ở trang duyệt công nợ.",
   DELIVERY_FAILED:
-    "Hàng giao không thành công đã về kho; đơn tạm dừng, chưa xuất được đợt sau. Quyết định ở khối “Lô hàng hoàn về” (giao lại hoặc chấm dứt) trong hạn khách trả lời.",
-  UNRESOLVABLE: "Không xác định được lý do giữ — chưa thể gỡ giữ từ màn này. Tải lại trang.",
+    "Hàng giao không thành công đã về kho; đơn tạm dừng, chưa xuất được đợt sau. Quyết định ở khối “Ca giao thất bại” (giao lại hoặc chấm dứt) trong hạn khách trả lời.",
+  UNRESOLVABLE: "Không xác định được lý do giữ nên chưa thể gỡ giữ ở đây. Tải lại trang.",
 } as const;
 
 /** Nhãn lý do giữ khách được đọc (`holdReasonPublic`) — chỉ dùng khi BE không trả `holdReason`. */
@@ -186,7 +186,7 @@ export const ORDER_BALANCE_POLICY_LABELS = {
 export const ORDER_PARTIAL_SHIPMENT_LABELS = {
   title: "Giao một phần",
   stateOn: "Đang cho phép",
-  stateOff: "Chưa cho phép — đơn giao nguyên cả đơn",
+  stateOff: "Chưa cho phép, đơn giao nguyên cả đơn",
   hintOn:
     "Kho được đóng và bàn giao từng phần của đơn; hàng có sẵn của đơn đang sản xuất được giao trước hàng in.",
   hintOff: "Kho phải đóng đủ cả đơn. Bật khi khách đồng ý nhận hàng từng phần.",
@@ -207,9 +207,9 @@ export const ORDER_PARTIAL_SHIPMENT_LABELS = {
   failedTitle: "Không cập nhật được giao một phần",
   /** Đơn đã giao dở vì hàng in chưa xong: BE khoá không cho tắt (ORDER_PARTIAL_SHIPMENT_LOCKED). */
   lockedAwaitingPrints:
-    "Hàng có sẵn đã đi trước hàng in nên đơn đã tách — chưa dừng giao một phần được cho tới khi hàng in giao xong hoặc phần còn lại được đóng.",
+    "Hàng có sẵn đã đi trước hàng in nên đơn đã tách. Chưa dừng giao một phần được cho tới khi hàng in giao xong hoặc phần còn lại được đóng.",
   /** Đơn đã đi / đã đóng: không còn đổi được. */
-  lockedClosed: "Đơn đã giao đi hoặc đã đóng — không còn đổi được cách giao.",
+  lockedClosed: "Đơn đã giao đi hoặc đã đóng nên không còn đổi được cách giao.",
 } as const;
 
 /**
@@ -234,7 +234,7 @@ export const ORDER_SHIPPING_ADDRESS_LABELS = {
   dismiss: "Đóng",
   loading: "Đang tải sổ địa chỉ của khách…",
   loadFailed: "Không tải được sổ địa chỉ của khách.",
-  noAddress: "Khách chưa có địa chỉ giao nào khác — thêm địa chỉ vào sổ địa chỉ của khách trước.",
+  noAddress: "Khách chưa có địa chỉ giao nào khác. Thêm địa chỉ vào sổ địa chỉ của khách trước.",
   noAddressAccess: "Tài khoản chưa có quyền xem sổ địa chỉ của khách.",
   submit: "Đổi địa chỉ",
   success: "Đã đổi địa chỉ giao của đơn",
@@ -267,14 +267,14 @@ export const ORDER_HISTORY_REASON_LABELS: Readonly<Record<string, string>> = {
   CONTRACT_SENT: "Đã gửi hợp đồng cho khách",
   CONTRACT_SIGNED: "Khách đã ký hợp đồng",
   // Hợp đồng bị huỷ trước khi ký → đơn quay về nháp để lập lại (BE `Order#withdrawContract`)
-  CONTRACT_CANCELLED: "Hợp đồng bị huỷ — đơn quay về nháp",
+  CONTRACT_CANCELLED: "Hợp đồng bị huỷ, đơn quay về nháp",
   INSTALLMENT_PAID: "Đã thu đủ các đợt thanh toán khi ký hợp đồng",
   PRODUCTION_ORDER_SENT: "Đã gửi đơn sản xuất",
   CREDIT_APPROVED: "Kế toán duyệt công nợ",
   // Hàng của lần giao thất bại đã về kho (BE `Order#markReturnedToOrigin`)
   RETURNED_TO_ORIGIN: "Hàng giao thất bại đã về lại kho",
   // Chạy đêm (BE `Order#complete` / `#close`)
-  RETURN_WINDOW_CLOSED: "Hết hạn đổi / trả — đơn tự hoàn tất",
+  RETURN_WINDOW_CLOSED: "Hết hạn đổi / trả, đơn tự hoàn tất",
   CLOSED_AFTER_SETTLEMENT: "Tự đóng sau khi đã tất toán",
   // Trả hàng (BE `ReturnRequestService`); RETURN_REQUESTED có thể kèm " <số RMA>"
   RETURN_REQUESTED: "Khách yêu cầu trả hàng",
@@ -288,11 +288,11 @@ export const ORDER_HISTORY_REASON_LABELS: Readonly<Record<string, string>> = {
   // Giao thất bại đã tất toán tiền (BE `DeliveryFailureService`)
   DELIVERY_FAILED_SETTLED: "Đã tất toán tiền sau giao thất bại",
   // WF-05 Q-2 / Q-7: kho xác nhận phiếu nhập hàng bên vận chuyển hoàn về — tiền của lô tính lúc này (BE `Order#goodsReceived`)
-  RETURN_RECEIVED: "Kho đã nhận lại hàng hoàn của lô giao — đã tính lại tiền của lô",
+  RETURN_RECEIVED: "Kho đã nhận lại hàng hoàn của lô giao, đã tính lại tiền của lô",
   // WF-05 Q-12: Sale đóng lô thất lạc có xác nhận của bên vận chuyển (BE `Order#closeLostShipment`)
-  LOST_CLOSED: "Đóng lô giao thất lạc — đã tính lại tiền của lô",
+  LOST_CLOSED: "Đóng lô giao thất lạc, đã tính lại tiền của lô",
   // WF-05 Q-4 / BE-45: yêu cầu trả hàng xử lý xong mà không hoàn đồng nào (BE `Order#returnSettledWithoutRefund`)
-  RETURN_SETTLED_WITHOUT_REFUND: "Đã xử lý yêu cầu trả hàng — không hoàn tiền",
+  RETURN_SETTLED_WITHOUT_REFUND: "Đã xử lý yêu cầu trả hàng, không hoàn tiền",
 };
 
 export const ORDER_HISTORY_LABELS = {
@@ -429,7 +429,7 @@ export const ORDER_ACTION_LABELS = {
   resolveHold: {
     button: "Gỡ giữ",
     title: "Gỡ giữ đơn hàng",
-    description: "Ghi lại cách đã xử lý — đơn quay lại bước trước khi bị giữ.",
+    description: "Ghi lại cách đã xử lý. Đơn quay lại bước trước khi bị giữ.",
     noteLabel: "Cách đã xử lý",
     submit: "Gỡ giữ",
     success: "Đã gỡ giữ đơn hàng",
@@ -459,7 +459,7 @@ export const ORDER_ACTION_LABELS = {
   reasonPlaceholder: "Chọn lý do",
   requiredNoteHint: "Bắt buộc ghi chú khi chọn “Lý do khác”.",
   /** Giải thích vì sao không có nút "Ghi giao thất bại" khi đơn đã chia lô. */
-  shipmentsHint: "Đơn đã chia lô giao — kết quả giao được ghi theo từng lô, không ghi ở cấp đơn.",
+  shipmentsHint: "Đơn đã chia lô giao. Kết quả giao được ghi theo từng lô, không ghi ở cấp đơn.",
 } as const;
 
 /* ── Thông báo lỗi theo mã BE ────────────────────────────────────────── */
@@ -472,7 +472,7 @@ export const ORDER_ERROR_MESSAGES = {
   // P7c: giao bù đã xuất kho chưa bàn giao (xuất kho) / đang trên đường (đóng phần còn lại)
   ...SHORTFALL_MAKE_UP_ERROR_MESSAGES,
   ORDER_INVALID_TRANSITION:
-    "Đơn hàng không thể chuyển sang trạng thái này lúc này — trạng thái đơn đã đổi. Dữ liệu đã được tải lại.",
+    "Đơn hàng không thể chuyển sang trạng thái này lúc này vì trạng thái đơn đã đổi. Dữ liệu đã được tải lại.",
   ORDER_NOT_ON_HOLD: "Đơn hàng không ở trạng thái tạm giữ. Dữ liệu đã được tải lại.",
   ORDER_CREDIT_HOLD_USE_APPROVAL: ORDER_HOLD_GUIDANCE.CREDIT,
   ORDER_DELIVERY_VIA_SHIPMENT: ORDER_ACTION_LABELS.shipmentsHint,
@@ -484,11 +484,11 @@ export const ORDER_ERROR_MESSAGES = {
   // BE trả cùng mã cho đơn đã huỷ / đã đóng sổ / đã đóng gói hoặc qua bước không còn cạnh → CANCELLED
   // (Order#cancel, requireNotPacked) — không được đoán là "đã đóng gói".
   ORDER_NOT_CANCELLABLE:
-    "Không thể huỷ đơn ở trạng thái hiện tại — đơn có thể đã được huỷ, đã đóng gói hoặc đã sang bước không cho huỷ.",
+    "Không thể huỷ đơn ở trạng thái hiện tại. Đơn có thể đã được huỷ, đã đóng gói hoặc đã sang bước không cho huỷ.",
   ORDER_CANCELLED: "Đơn hàng đã bị huỷ.",
   // BE PR #150 — giao một phần do Sales quyết trên đơn
   ORDER_PARTIAL_SHIPMENT_NOT_ALLOWED:
-    "Đơn chưa được phép giao một phần — nhờ Sale bật “Cho phép giao một phần” trên đơn.",
+    "Đơn chưa được phép giao một phần. Nhờ Sale bật “Cho phép giao một phần” trên đơn.",
   ORDER_PARTIAL_SHIPMENT_LOCKED:
     "Không đổi được cách giao nữa: đơn đã giao đi hoặc đóng, hoặc hàng có sẵn đã đi trước hàng in nên đơn đã tách.",
   // Đổi địa chỉ giao (docs 17 §4.7 bước 24, BR-16; 08 BR-04): khoá từ thùng đầu tiên dán nhãn, hoặc đơn ở bước không đổi được
@@ -506,63 +506,58 @@ export const ORDER_ERROR_MESSAGES = {
   BALANCE_CREDIT_LIMIT_EXCEEDED:
     "Phần còn lại ghi công nợ làm công nợ của khách vượt hạn mức. Chọn cách thu khác hoặc nhờ Kế toán nâng hạn mức.",
   CUSTOMER_CREDIT_OVERDUE:
-    "Khách đang có công nợ quá hạn — chưa ghi công nợ thêm được. Chọn cách thu khác hoặc xử lý khoản quá hạn trước.",
+    "Khách đang có công nợ quá hạn nên chưa ghi công nợ thêm được. Chọn cách thu khác hoặc xử lý khoản quá hạn trước.",
   BALANCE_POLICY_NOT_ALLOWED:
-    "Khách này chưa được phép ghi công nợ phần còn lại — chọn cách thu khác hoặc bật công nợ cho khách.",
+    "Khách này chưa được phép ghi công nợ phần còn lại. Chọn cách thu khác hoặc bật công nợ cho khách.",
   CREDIT_PROFILE_INVALID:
     "Điều khoản của khách chưa hợp lệ: “Ghi công nợ phần còn lại” cần bật công nợ (allowCredit) cùng hạn mức và số ngày nợ.",
   CANCELLATION_FEE_BEFORE_PRINTING:
-    "Đơn chưa bắt đầu in nên hoàn tiền đủ, không giữ phí — bỏ khoản phí rồi gửi lại.",
+    "Đơn chưa bắt đầu in nên hoàn tiền đủ, không giữ phí. Bỏ khoản phí rồi gửi lại.",
   // Release đơn (BE `OrderReleaseService`)
   WAREHOUSE_NOT_FOUND: "Không tìm thấy kho đã chọn. Chọn lại kho.",
   WAREHOUSE_INACTIVE: "Kho đã chọn không còn hoạt động. Chọn kho khác.",
   DESIGN_SAMPLE_NOT_APPROVED:
-    "Đơn có thiết kế mới chưa có mẫu thử khách đã duyệt — chưa xuất kho được (BR-PRD-08).",
-  ORDER_DEPOSIT_NOT_RECEIVED: "Tiền cọc của đơn chưa về — chưa xuất kho được (BR-PRD-09).",
+    "Đơn có thiết kế mới chưa có mẫu thử khách đã duyệt nên chưa xuất kho được.",
+  ORDER_DEPOSIT_NOT_RECEIVED: "Tiền cọc của đơn chưa về nên chưa xuất kho được.",
 } as const;
 
 export type OrderErrorCode = keyof typeof ORDER_ERROR_MESSAGES;
 
 /**
- * Khối "Thanh toán" ở chi tiết đơn, phần các đợt thanh toán (docs 15 §5.2; BE `GET /installments/orders/{id}` —
- * `paymentStatus`, `paid`, `outstanding`, `dueBeforeHandover`).
- */
-export const ORDER_INSTALLMENTS_LABELS = {
-  paymentStatus: "Tình trạng thanh toán",
-  unknownStatus: "Không rõ",
-  count: "Số đợt thanh toán",
-  collected: "Đã thu / tổng",
-  /** Đơn huỷ mà mọi đợt đã huỷ: không còn "tổng / còn phải thu", chỉ số tiền khách đã trả. */
-  paidWhenCancelled: "Đã thanh toán",
-  outstanding: "Còn phải thu",
-  dueBeforeHandover: "Phải thu trước khi xuất",
-  list: "Các đợt",
-  countValue: (n: number) => `${n} đợt`,
-  /** BO-UX-24: hạn trả của đợt và số ngày quá hạn. */
-  dueOn: (date: string) => `hạn ${date}`,
-  overdueDays: (days: number) => `quá hạn ${days} ngày`,
-  viewAll: "Xem các đợt",
-} as const;
-
-/**
- * Khối "Thanh toán" ở chi tiết đơn — số tiền BE `OrderResponse` có (4B-3): tổng, tạm tính trước thuế, dòng phí, VAT, giá
- * trị sau khi đóng phần còn lại. Tiến độ thu tiền đọc từ các đợt (`ORDER_INSTALLMENTS_LABELS`).
+ * Giá trị của đơn dưới bảng dòng hàng — số tiền BE `OrderResponse` có (4B-3), cùng tên với báo giá, hợp đồng, hoá đơn.
+ * Tiến độ thu tiền đọc từ các đợt (`PAYMENT_LABELS.order`).
  */
 export const ORDER_FINANCE_LABELS = {
-  title: "Thanh toán",
-  total: "Tổng thanh toán",
-  net: "Tạm tính (trước thuế)",
-  tax: "Thuế GTGT",
+  net: "Tiền hàng",
+  /** `netAmount` = tiền hàng + phí, trước thuế; có phí thì tên nói rõ, từng khoản ghi ngay dưới. */
+  netWithFees: "Tiền hàng và phí",
+  including: (fee: string, amount: string) =>
+    `trong đó ${fee.charAt(0).toLocaleLowerCase("vi")}${fee.slice(1)} ${amount}`,
+  tax: "Thuế",
+  total: "Tổng có thuế",
   effectiveTotal: "Giá trị sau khi đóng phần còn lại",
   /** bo-18: đơn chưa có hợp đồng ký thì chưa có đợt thanh toán / hoá đơn — không hiện khối trống. */
-  settlementBeforeContract: "Có sau khi khách ký hợp đồng.",
+  settlementBeforeContract: "Đợt thanh toán và hoá đơn có sau khi khách ký hợp đồng.",
   feeKinds: {
     PLATE_FEE: "Phí khuôn / bản in",
     SHIPPING_FEE: "Phí vận chuyển",
     CARTON_SURCHARGE: "Phụ phí",
     UNKNOWN: "Phí khác",
   },
-  feeOfSku: (label: string, sku: string) => `${label} · ${sku}`,
+  feeOfSku: (label: string, sku: string) => `${label} ${sku}`,
+} as const;
+
+/** Khối "Đơn đã huỷ" ở tab "Trả hàng & huỷ": lý do và tiền đã thoả thuận của lần huỷ (docs 17 §4.8, D46/D50). */
+export const ORDER_CANCELLATION_FACT_LABELS = {
+  title: "Đơn đã huỷ",
+  reason: "Lý do huỷ",
+  note: "Ghi chú huỷ",
+  retained: "Giữ lại từ tiền đã thu",
+  fee: "Phí thoả thuận",
+  feeReason: "Lý do giữ phí",
+  feeDetail: "Nội dung thoả thuận",
+  /** Từ tab tiền sang khối này. */
+  open: "Xem lý do huỷ",
 } as const;
 
 /**
@@ -572,19 +567,6 @@ export const ORDER_FINANCE_LABELS = {
 export const ORDER_LOT_TRACE_LABELS = {
   link: "Truy xuất lô",
   hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
-} as const;
-
-/**
- * Bộ lọc "Khách tôi phụ trách" của các danh sách bán hàng (BE `responsibleToMe`, HOP-DONG-API-1 §C-Q Q-2/Q-5/Q-6,
- * QUYET-DINH B4): khách người xem đang phụ trách hoặc đang lo thay hôm nay — không phải người phụ trách lúc lập chứng từ.
- */
-export const RESPONSIBLE_TO_ME_LABELS = {
-  label: "Khách của tôi",
-  hint: "Khách bạn đang phụ trách hoặc đang lo thay hôm nay",
-  chip: "Khách của tôi",
-  chipValue: "Đang phụ trách / lo thay",
-  /** Giá trị của chip khi người dùng tắt lọc mà hồ sơ mặc định bật (Kinh doanh). */
-  allValue: "Tất cả khách",
 } as const;
 
 /**
@@ -649,7 +631,7 @@ export const LOAD_ESTIMATE_SCOPE_LABELS = {
   },
   notEligibleReason: (state: string) =>
     `Không ước tính được: đợt ${state}. Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.`,
-  batchesFailed: "Không tải được các đợt giao của đơn — chỉ ước tính được cả đơn.",
+  batchesFailed: "Không tải được các đợt giao của đơn, chỉ ước tính được cả đơn.",
   /** Câu `vi` của mã BE LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE (§B1.2). */
   LOAD_ESTIMATE_BATCH_NOT_ELIGIBLE:
     "Chỉ ước tính được đợt giao chưa bàn giao thùng nào và chưa đóng.",

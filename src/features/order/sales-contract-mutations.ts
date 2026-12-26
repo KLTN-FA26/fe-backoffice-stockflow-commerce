@@ -80,15 +80,15 @@ export const useSignSalesContract = contractMutation(signSalesContract, undefine
 export const useCancelSalesContract = contractMutation(cancelSalesContract, "Đã huỷ hợp đồng.");
 export const useWithdrawContractCreditReview = contractMutation(
   withdrawContractCreditReview,
-  "Đã rút đề nghị duyệt tín dụng — hợp đồng về Nháp để sửa.",
+  "Đã rút đề nghị duyệt tín dụng, hợp đồng về Nháp để sửa.",
 );
 export const useApproveContractCredit = contractMutation(
   approveContractCredit,
-  "Đã duyệt tín dụng — hợp đồng đã được gửi cho khách.",
+  "Đã duyệt tín dụng, hợp đồng đã được gửi cho khách.",
 );
 export const useRejectContractCredit = contractMutation(
   rejectContractCredit,
-  "Đã từ chối — hợp đồng về Nháp để Sale sửa lịch thanh toán.",
+  "Đã từ chối, hợp đồng về Nháp để Sale sửa lịch thanh toán.",
 );
 
 /**
@@ -113,7 +113,7 @@ export function contractErrorMessage(error: unknown, ownerName?: string | null):
       UNSUPPORTED_MEDIA_TYPE: SIGNED_FILE_TYPE_MESSAGE,
       PAYLOAD_TOO_LARGE: fileTooLargeMessage("signedContract"),
       CONTRACT_CREDIT_REVIEW_PENDING:
-        "Hợp đồng đang chờ Kế toán duyệt tín dụng — rút đề nghị trước khi sửa hoặc gửi lại.",
+        "Hợp đồng đang chờ Kế toán duyệt tín dụng. Rút đề nghị trước khi sửa hoặc gửi lại.",
       CONTRACT_CREDIT_REVIEW_NOT_PENDING: "Hợp đồng không còn chờ duyệt tín dụng, đã tải lại.",
       CONTRACT_CREDIT_REVIEW_SELF:
         "Bạn đã gửi duyệt hợp đồng này nên không thể tự duyệt hay từ chối.",
@@ -128,4 +128,4 @@ export function contractErrorMessage(error: unknown, ownerName?: string | null):
 
 /** Khoá lạc quan khi LƯU trong form sửa: form có nút "Tải lại theo bản mới", các thao tác khác thì không có. */
 export const CONTRACT_EDIT_LOCK_MESSAGE =
-  "Hợp đồng vừa được người khác sửa — bấm 'Tải lại theo bản mới' rồi sửa lại.";
+  "Hợp đồng vừa được người khác sửa. Bấm 'Tải lại theo bản mới' rồi sửa lại.";

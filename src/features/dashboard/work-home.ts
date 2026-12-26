@@ -9,6 +9,7 @@ import { WORK_AREAS } from "./work-areas";
 
 import type { WorkAreaDef, WorkPlacement } from "./work-areas";
 import type { WorkRowAge } from "./work-home-ages";
+import type { WorkQueueItem } from "./work-queue-item";
 import type { WorkQueueRow } from "./work-queue-row";
 
 export type WorkRowStatus = "loading" | "ready" | "error";
@@ -22,6 +23,8 @@ export interface WorkRowState {
   retry: () => void;
   /** Mục chờ lâu nhất (HOP-DONG-API-A §3) — chỉ hàng BE trả thời điểm chờ, khi hàng có việc. */
   age?: WorkRowAge | undefined;
+  /** The document itself, when the queue holds exactly one and the viewer may open it. */
+  item?: WorkQueueItem | undefined;
 }
 
 export interface WorkAreaModel {
@@ -34,16 +37,35 @@ export interface WorkAreaModel {
   total: number | undefined;
 }
 
+/** `undefined` = chưa biết. */
 export interface WorkSummary {
   items: number | undefined;
   overdue: number | undefined;
   waiting: number | undefined;
-  hasOverdueRows: boolean;
-  hasWaitingRows: boolean;
 }
 
 const hasWork = (state: WorkRowState): boolean =>
   state.status === "ready" && (state.count ?? 0) > 0;
+
+const isWaiting = (state: WorkRowState): boolean => state.placement?.kind === "waiting";
+
+/** Phần đã quá hạn của một hàng: cả hàng quá hạn, hoặc số báo giá quá mốc nhắc trong hàng "Báo giá chưa trả lời". */
+export function lateCount(state: WorkRowState): number {
+  if (!hasWork(state)) return 0;
+  const count = state.count ?? 0;
+  return state.placement?.kind === "overdue" ? count : Math.min(state.age?.late ?? 0, count);
+}
+
+const lateTotal = (states: readonly WorkRowState[]): number =>
+  states.reduce((total, state) => total + lateCount(state), 0);
+
+/**
+ * Việc của người xem: hàng của họ, cộng phần quá hạn của hàng đang chờ người khác — quá mốc nhắc thì đến lượt họ gọi lại.
+ */
+function ownTotal(states: readonly WorkRowState[]): number | undefined {
+  const own = sumCounts(states.filter((state) => !isWaiting(state)));
+  return own === undefined ? undefined : own + lateTotal(states.filter(isWaiting));
+}
 
 /**
  * Cộng số của các hàng; một hàng chưa biết số → cả tổng chưa biết. Hàng tập con (`partOf`) không cộng lại, trừ khi
@@ -77,12 +99,11 @@ function rankOf(model: WorkAreaModel): number {
 export function buildWorkAreas(states: readonly WorkRowState[]): WorkAreaModel[] {
   const models = WORK_AREAS.map((area) => {
     const rows = states.filter((state) => state.placement?.area === area.key);
-    const own = rows.filter((state) => state.placement?.kind !== "waiting");
     return {
       area,
-      own,
-      waiting: rows.filter((state) => state.placement?.kind === "waiting"),
-      total: sumCounts(own),
+      own: rows.filter((state) => !isWaiting(state)),
+      waiting: rows.filter(isWaiting),
+      total: ownTotal(rows),
     };
   }).filter((model) => model.own.length + model.waiting.length > 0);
   return models
@@ -120,16 +141,19 @@ export function splitIdle(states: readonly WorkRowState[]): {
 export const urgentRows = (states: readonly WorkRowState[]): WorkRowState[] =>
   states.filter((state) => state.placement?.kind === "overdue" && hasWork(state));
 
-export function summarize(states: readonly WorkRowState[]): WorkSummary {
-  const own = states.filter((state) => state.placement?.kind !== "waiting");
-  const overdue = states.filter((state) => state.placement?.kind === "overdue");
-  const waiting = states.filter((state) => state.placement?.kind === "waiting");
+/**
+ * Ba số của dòng đầu trang. Phần quá hạn của hàng đang chờ người khác tính vào việc của người xem và vào số quá hạn, không
+ * tính lại ở số đang chờ. `agesPending`: chưa biết bao nhiêu báo giá đã quá mốc nhắc thì chưa nói tổng nào.
+ */
+export function summarize(states: readonly WorkRowState[], agesPending = false): WorkSummary {
+  if (agesPending) return { items: undefined, overdue: undefined, waiting: undefined };
+  const waiting = states.filter(isWaiting);
+  const waitingTotal = sumCounts(waiting);
+  const overdueRows = states.filter((state) => state.placement?.kind === "overdue");
   return {
-    items: sumCounts(own),
-    overdue: sumCounts(overdue, true),
-    waiting: sumCounts(waiting),
-    hasOverdueRows: overdue.length > 0,
-    hasWaitingRows: waiting.length > 0,
+    items: ownTotal(states),
+    overdue: sumCounts(overdueRows, true) === undefined ? undefined : lateTotal(states),
+    waiting: waitingTotal === undefined ? undefined : waitingTotal - lateTotal(waiting),
   };
 }
 

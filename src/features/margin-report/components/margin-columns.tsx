@@ -2,6 +2,7 @@
 
 import { ORDER_PERMISSIONS, QUOTE_PERMISSIONS } from "@/constants";
 import { formatDate } from "@/lib/format/date";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { StatusTag } from "@/components/shared/StatusTag";
 import { CELL } from "@/components/shared/column-helpers";
@@ -79,7 +80,9 @@ export function marginColumns(basis: MarginReportBasis): ColumnDef<MarginRow>[] 
       header: C.customer,
       // Customer and Sale wrap (the cell default is one line): with real names the report fits 1160px at 1440 (dense)
       className: "min-w-32 whitespace-normal",
-      cell: (row) => <span className={CELL.name}>{row.customerName ?? L.none}</span>,
+      cell: (row) => (
+        <CustomerName id={row.customerId} name={row.customerName} className={CELL.name} />
+      ),
     },
     {
       key: "sales",

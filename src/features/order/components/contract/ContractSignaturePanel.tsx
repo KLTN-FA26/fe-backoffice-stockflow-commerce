@@ -133,14 +133,21 @@ function SignatureEvidence({ party }: { party: Signature }) {
 /**
  * Khối "Chữ ký" (giao diện 05/12): hai thẻ đối xứng Bên mua / Bên bán — người ký · chức vụ, thời điểm ký, xác minh (OTP,
  * chứng thư dùng thử, kết quả kiểm bản ký số) bằng nhãn ngắn. Email, IP, chứng thư, SHA-256, mã xác minh nằm trong mục thu
- * gọn "Chi tiết xác thực", đóng mặc định (backoffice-erp-ui mục 15).
+ * gọn "Chi tiết xác thực", đóng mặc định (backoffice-erp-ui mục 15). Bản nháp chưa ai ký được: chưa có gì thì không vẽ khối.
  */
-export function ContractSignaturePanel({ orderId }: { orderId: string }) {
+export function ContractSignaturePanel({
+  orderId,
+  draft = false,
+}: {
+  orderId: string;
+  /** Hợp đồng còn là bản nháp. */
+  draft?: boolean;
+}) {
   const query = useContractSignatures(orderId);
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   if (query.data === null) return null;
-  if (query.isPending) return <Skeleton className="h-32 w-full" />;
+  if (query.isPending) return draft ? null : <Skeleton className="h-32 w-full" />;
   if (query.isError)
     return (
       <Notice tone="warning">
@@ -153,6 +160,7 @@ export function ContractSignaturePanel({ orderId }: { orderId: string }) {
   const view = query.data;
   const signed = !!view.customer || !!view.company;
   const hasEvidence = signed || !!view.documentSha256 || !!view.verificationCode;
+  if (draft && !hasEvidence) return null;
   return (
     <DetailPanel
       title={G.title}

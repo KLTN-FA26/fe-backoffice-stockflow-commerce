@@ -76,7 +76,7 @@ const installmentTitle = (
     : seq != null
       ? `đợt ${seq}${name ? ` ${name}` : ""}`
       : name;
-  return [number, part].filter(Boolean).join(" — ") || null;
+  return [number, part].filter(Boolean).join(" · ") || null;
 };
 
 function bankField(card: ChatCard, key: string): string | null {

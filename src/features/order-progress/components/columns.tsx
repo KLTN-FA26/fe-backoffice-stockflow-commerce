@@ -16,6 +16,7 @@ import {
 } from "@/constants/labels-order-progress";
 import { knownAlerts, orderStatusOf, windowLabel } from "@/features/order-progress/selectors";
 
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { DelayFlags } from "@/components/backoffice/DelayFlags";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { CodeText } from "@/components/shared/CodeText";
@@ -99,11 +100,13 @@ function SampleCell({ row, onOpen }: { row: ProgressRow; onOpen?: (row: Progress
 /**
  * Cột của bảng tiến độ (HOP-DONG-API-1 §E6): khách, đơn bán (link), đợt + cửa sổ, trạng thái đợt + trễ, kho xuất, SKU
  * thùng đã giữ / cần, đơn sản xuất, vòng mẫu, cảnh báo, Sale phụ trách, thao tác "Xem chi tiết" / "Mở chat" / "Mở đơn". Link và thao tác
- * chỉ có khi người xem mở được trang đích (UI-only — trang đích và BE kiểm lại).
+ * chỉ có khi người xem mở được trang đích (UI-only — trang đích và BE kiểm lại). Under the customer stands whom to ask
+ * about a late batch, the Sale; with the "Sale phụ trách" column on, the customer's code stands there instead.
  */
 export function buildOrderProgressColumns(
   can: (code: PermissionCode) => boolean,
   onOpenDetail?: (row: ProgressRow) => void,
+  { ownerColumn = false }: { ownerColumn?: boolean } = {},
 ): ColumnDef<ProgressRow>[] {
   const actionsOf = (row: ProgressRow): RowAction[] => [
     ...((row.productionOrder || row.latestSampleRound) && onOpenDetail
@@ -114,7 +117,7 @@ export function buildOrderProgressColumns(
           {
             label: L.actions.openChat,
             icon: MessageSquare,
-            href: `${ADMIN_ROUTES.chat.list}?${new URLSearchParams({ customerId: row.customerId })}`,
+            href: ADMIN_ROUTES.chat.ofCustomer(row.customerId),
           },
         ]
       : []),
@@ -136,8 +139,15 @@ export function buildOrderProgressColumns(
       className: "min-w-28 whitespace-normal",
       cell: (row) => (
         <StackText
-          main={row.customerName ?? row.customerCode ?? row.customerId}
-          sub={row.customerCode}
+          main={
+            <CustomerName
+              id={row.customerId}
+              name={row.customerName}
+              code={row.customerCode}
+              className={CELL.name}
+            />
+          }
+          sub={ownerColumn ? row.customerCode : (row.salesOwnerName ?? L.noOwner)}
         />
       ),
     },
@@ -170,7 +180,7 @@ export function buildOrderProgressColumns(
       key: C.BATCH_STATE,
       header: H.batchState,
       wrapHeader: true,
-      className: "whitespace-normal",
+      className: "min-w-24 whitespace-normal",
       cell: (row) => (
         <span className={`${CELL.text} flex flex-wrap items-center gap-1.5`}>
           {batchStateLabel(row.batchState)}
@@ -214,7 +224,7 @@ export function buildOrderProgressColumns(
     {
       key: C.SAMPLE,
       header: H.sample,
-      className: "min-w-32 whitespace-normal",
+      className: "min-w-24 whitespace-normal",
       cell: (row) => <SampleCell row={row} onOpen={onOpenDetail} />,
     },
     {

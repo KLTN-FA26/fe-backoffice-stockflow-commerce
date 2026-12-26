@@ -77,7 +77,7 @@ export function StandardPriceFormDialog({
             <p className={MONO}>{initial.sku}</p>
             {(initial.productName || initial.variantName) && (
               <p className="text-ink-secondary text-xs">
-                {[initial.productName, initial.variantName].filter(Boolean).join(" — ")}
+                {[initial.productName, initial.variantName].filter(Boolean).join(" · ")}
               </p>
             )}
             <p className={NOTE}>{F.skuLocked}</p>

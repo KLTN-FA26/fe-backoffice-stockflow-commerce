@@ -40,6 +40,22 @@ it("lọc trên URL giữ header khi rỗng; chip bỏ riêng tìm kiếm trả 
   await user.click(screen.getByRole("button", { name: L.reset }));
   expect(await screen.findByText("Ly giấy")).toBeInTheDocument();
 });
+it("vài dòng thì không có ô tìm; từ mười dòng mới có", () => {
+  const table = (count: number) => (
+    <SettingsTable
+      rows={Array.from({ length: count }, (_, i) => ({ id: `${i}`, name: `Loại ${i}`, amount: i }))}
+      columns={columns}
+      rowKey={(r) => r.id}
+      caption="Bảng phí"
+      pageKey="tablePage"
+    />
+  );
+  const short = renderScreen(table(9), "SALES_STAFF");
+  expect(screen.queryByPlaceholderText(L.searchInTable)).not.toBeInTheDocument();
+  short.unmount();
+  renderScreen(table(10), "SALES_STAFF");
+  expect(screen.getByPlaceholderText(L.searchInTable)).toBeInTheDocument();
+});
 it("bỏ khoá cột cũ không hợp lệ; ẩn cột và khôi phục từ chip", async () => {
   localStorage.setItem(
     SETTINGS_TABLE.storageKey("tablePage"),

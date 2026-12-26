@@ -1,8 +1,10 @@
-import { REPORT_ORDER_STATUS_TO_FE } from "@/constants/reporting";
+import { REPORT_ORDER_STATUS_TO_FE, REPORTING_LABELS } from "@/constants/reporting";
 
+import { formatDate } from "@/lib/format/date";
 import { statusLabelVi, toneOf } from "@/lib/status-map";
 
 import type { SemanticTone } from "@/lib/mock-data";
+import type { StatChange } from "@/components/shared/StatDelta";
 import type { OrderStatusCount, SalesDaily, SalesSummary, TopProduct } from "./types";
 
 // Same tone -> colour pairing as `StatusDot`, as CSS variables so recharts follows the theme.
@@ -51,25 +53,6 @@ export function topProductLabel(product: TopProduct): string {
   return product.productName ?? product.sku;
 }
 
-export interface SummaryCard {
-  readonly key: "revenue" | "orders" | "averageOrderValue";
-  readonly value: number;
-  /** Percentage points as the BE sends them (12.5 = +12,5%); undefined hides the badge. */
-  readonly change: number | undefined;
-}
-
-export function summaryCards(summary: SalesSummary): SummaryCard[] {
-  return [
-    { key: "revenue", value: summary.current.revenue, change: summary.revenueChangePercent },
-    { key: "orders", value: summary.current.ordersCount, change: summary.ordersChangePercent },
-    {
-      key: "averageOrderValue",
-      value: summary.current.averageOrderValue,
-      change: summary.averageOrderValueChangePercent,
-    },
-  ];
-}
-
 /** "+12,5%" / "-3,0%" / "0,0%". */
 export function formatChange(change: number): string {
   const text = Math.abs(change).toLocaleString("vi-VN", {
@@ -79,6 +62,20 @@ export function formatChange(change: number): string {
   if (change > 0) return `+${text}%`;
   if (change < 0) return `-${text}%`;
   return `${text}%`;
+}
+
+/** How the revenue moved against the period before; undefined when that period had none to compare with. */
+export function revenueChange(summary: SalesSummary): StatChange | undefined {
+  const change = summary.revenueChangePercent;
+  if (change === undefined) return undefined;
+  return {
+    text: formatChange(change),
+    direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
+    hint: REPORTING_LABELS.versusPrevious(
+      formatDate(summary.previousFrom),
+      formatDate(summary.previousTo),
+    ),
+  };
 }
 
 /** Statuses with orders, plus ON_HOLD always (held orders need a person even when the count is 0). */

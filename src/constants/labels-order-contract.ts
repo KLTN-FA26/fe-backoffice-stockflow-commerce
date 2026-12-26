@@ -18,9 +18,9 @@ export const ORDER_CONTRACT_LABELS = {
    * (docs 15 BR-12, 18 BR-03; BE `SalesContractService.send`).
    */
   sendRefused: {
-    CUSTOMER_NOT_ACTIVE: "Khách chưa Hoạt động — kích hoạt / gỡ chặn rồi gửi lại.",
+    CUSTOMER_NOT_ACTIVE: "Khách chưa ở trạng thái Hoạt động. Kích hoạt hoặc gỡ chặn rồi gửi lại.",
     PAYMENT_SCHEDULE_NEEDS_CREDIT:
-      "Khách chưa có hạn mức — nhờ Kế toán cấp, hoặc đổi đợt sang Trước giao.",
+      "Khách chưa có hạn mức. Nhờ Kế toán cấp, hoặc đổi đợt sang Trước giao.",
   },
   sendRefusedFields: "Huỷ hộp thoại, bấm Sửa để chỉnh rồi gửi lại.",
   /** Hai điều khoản số cuối hợp đồng (S06-8): bắt buộc (dấu *), đơn vị là hậu tố trong ô. */
@@ -48,8 +48,6 @@ export const ORDER_CONTRACT_LABELS = {
   create: {
     start: "Lập hợp đồng",
     again: "Lập hợp đồng mới",
-    /** Ngay sau khi lập (kế hoạch 2: form soạn mở sẵn): kiểm lại các giá trị gợi ý, lưu rồi gửi. */
-    created: (contractNumber: string) => `Đã lập HĐ nháp ${contractNumber}.`,
   },
   /** Một mục "Lịch sử" gộp phiên bản đã gửi và các bản hợp đồng (giao diện 05/12). */
   history: {
@@ -100,6 +98,8 @@ export const ORDER_CONTRACT_LABELS = {
   schedule: {
     delivery: "Lịch giao",
     payment: "Lịch thanh toán",
+    /** Sau ký, các đợt thật đã khác lịch này (tách vì giao thiếu, phụ lục): lịch đã ký vẫn mở lại xem được. */
+    signedPayment: "Lịch thanh toán đã ký",
     batch: "Đợt",
     window: "Hạn giao",
     value: "Giá trị đợt",
@@ -109,9 +109,8 @@ export const ORDER_CONTRACT_LABELS = {
     percent: "%",
     amount: "Số tiền",
     due: "Hạn trả",
-    paid: "Đã thu / Còn",
-    remaining: "còn",
     deliveryBatch: "Đợt giao",
+    overdueDays: (days: number) => `quá hạn ${days} ngày`,
   },
   /** Khối điều khoản + người ký. */
   termsPanel: {
@@ -132,10 +131,8 @@ export const ORDER_CONTRACT_LABELS = {
     taxCode: "Mã số thuế",
     address: "Địa chỉ",
     representative: "Đại diện",
-    /** L17: `totals.netAmount` = tiền hàng + phí, trước thuế. */
-    net: "Tiền hàng và phí",
-    tax: "Thuế",
-    total: "Tổng có thuế",
+    /** Chỉ hiện khi khác tổng của đơn (đơn đã sửa sau khi hợp đồng ký). */
+    total: "Tổng có thuế lúc ký",
     rounds: "In mẫu miễn phí",
     returnWindow: "Hạn khiếu nại",
     sentAt: "Ngày gửi",
@@ -150,8 +147,8 @@ export const ORDER_CONTRACT_LABELS = {
   /** F7 / L14: người ký điền sẵn từ người đại diện; cảnh báo mềm, không chặn. */
   signers: {
     bothRequired: "Nhập cả họ tên và chức vụ (để trống cả hai = người đại diện)",
-    titleLooksLikeName: "Chức vụ trông giống tên người — kiểm lại",
-    sellerWithoutAuthorization: "Người ký không phải người đại diện — ghi số giấy uỷ quyền",
+    titleLooksLikeName: "Chức vụ trông giống tên người, kiểm lại",
+    sellerWithoutAuthorization: "Người ký không phải người đại diện, ghi số giấy uỷ quyền",
     representative: (name: string) => `Người đại diện: ${name}`,
   },
   /**
@@ -165,8 +162,11 @@ export const ORDER_CONTRACT_LABELS = {
     exposure: "Dư nợ hiện tại",
     deferred: "Hợp đồng này trả sau giao",
     remaining: "Còn lại sau hợp đồng",
-    over: (amount: string) => `Vượt hạn mức ${amount} — gửi sẽ chờ Kế toán duyệt`,
-    overdue: (amount: string) => `Khách có ${amount} quá hạn — gửi sẽ chờ Kế toán duyệt`,
+    over: (amount: string) => `Vượt hạn mức ${amount}, gửi sẽ chờ Kế toán duyệt`,
+    overdue: (amount: string) => `Khách có ${amount} quá hạn, gửi sẽ chờ Kế toán duyệt`,
+    /** The same two where the contract's own notice already says what sending leads to. */
+    overShort: (amount: string) => `Vượt hạn mức ${amount}`,
+    overdueShort: (amount: string) => `Quá hạn ${amount}`,
     loading: "Đang tải công nợ của khách…",
     error: "Không tải được công nợ của khách.",
     retry: "Thử lại",

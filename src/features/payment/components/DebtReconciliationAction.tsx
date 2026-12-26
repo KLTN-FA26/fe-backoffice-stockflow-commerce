@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { FileDown } from "lucide-react";
 
 import {
   BUSINESS_DOCUMENT_LABELS,
   BUSINESS_DOCUMENTS,
 } from "@/constants/labels-business-documents";
+import { RECEIVABLES_LABELS } from "@/constants/labels-payment";
 import {
   BUSINESS_DOCUMENT_PATHS,
   businessDocumentErrorMessage,
@@ -16,6 +18,7 @@ import { useCan } from "@/lib/auth/components/Can";
 import { DatePicker } from "@/components/shared/DatePicker";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField } from "@/components/shared/FormField";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
 
 import { todayInVietnam } from "../input-schemas";
 
@@ -132,5 +135,31 @@ export function DebtReconciliationDialog({
         <ReconciliationForm customerId={customerId} customerName={customerName} onClose={onClose} />
       )}
     </FormDialog>
+  );
+}
+
+/** "Đối chiếu công nợ" as an action of the customer's debt page: the button with its own dialog. */
+export function DebtReconciliationAction({
+  customerId,
+  customerName,
+}: {
+  customerId: string;
+  customerName: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ActionTrigger
+        icon={FileDown}
+        label={RECEIVABLES_LABELS.reconciliation}
+        onClick={() => setOpen(true)}
+      />
+      <DebtReconciliationDialog
+        customerId={customerId}
+        customerName={customerName}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+    </>
   );
 }

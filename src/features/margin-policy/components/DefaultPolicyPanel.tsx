@@ -46,8 +46,9 @@ export function DefaultPolicyPanel({ defaults: d, canEdit }: DefaultPolicyPanelP
         <Fact label={L.notice}>{d.costExpiryNoticeDays}</Fact>
         <Fact label={L.costDue}>{d.costRequestDueHours}</Fact>
         <Fact label={L.reviewDue}>{d.priceReviewDueHours}</Fact>
-        <Fact label={L.updatedBy}>{d.updatedByName ?? L.unknown}</Fact>
-        <Fact label={L.updatedAt}>{d.updatedAt ? formatDateTime(d.updatedAt) : L.unknown}</Fact>
+        {/* Nobody has changed the first settings: there is nothing to name yet */}
+        {d.updatedByName && <Fact label={L.updatedBy}>{d.updatedByName}</Fact>}
+        {d.updatedAt && <Fact label={L.updatedAt}>{formatDateTime(d.updatedAt)}</Fact>}
       </FactGrid>
       {canEdit && editing && (
         <DefaultPolicyDialog defaults={editing} close={() => setEditing(null)} />

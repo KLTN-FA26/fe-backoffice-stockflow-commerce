@@ -30,8 +30,6 @@ export const STOCK_SUMMARY_LABELS = {
   emptyDescription: "Kỳ này không có SKU nào có tồn hoặc biến động.",
   retry: "Thử lại",
   filters: {
-    from: "Từ ngày",
-    to: "Đến ngày",
     warehouse: "Kho",
     warehouseAll: "Mọi kho",
     sku: "SKU",
@@ -39,12 +37,6 @@ export const STOCK_SUMMARY_LABELS = {
     includeZero: "Hiện dòng bằng 0",
     customerChip: "Khách hàng",
     clear: "Bỏ bộ lọc",
-  },
-  range: {
-    invalid: "Ngày chưa hợp lệ — chọn lại từ ngày và đến ngày.",
-    reversed: "Từ ngày đang sau đến ngày — chọn lại khoảng ngày.",
-    tooLong:
-      "Khoảng ngày dài hơn 366 ngày — báo cáo chỉ xem tối đa 366 ngày một lần. Thu hẹp khoảng ngày.",
   },
   export: {
     action: "Xuất Excel",
@@ -72,9 +64,9 @@ export const STOCK_SUMMARY_LABELS = {
   cartons: (n: string) => `${n} thùng`,
   /** Chú thích khi số thùng để trống (mã `cartonNote` của BE; `NONE` không có chú thích). */
   cartonNote: {
-    NO_CARTON_UNIT: "SKU chưa khai số cái mỗi thùng — báo cáo chỉ tính theo cái.",
-    NOT_WHOLE_CARTONS: "Có số không chia hết thành thùng chẵn — số thùng để trống, xem số cái.",
-    UNKNOWN: "Số thùng để trống — xem số cái.",
+    NO_CARTON_UNIT: "SKU chưa khai số cái mỗi thùng, báo cáo chỉ tính theo cái.",
+    NOT_WHOLE_CARTONS: "Có số không chia hết thành thùng chẵn: số thùng để trống, xem số cái.",
+    UNKNOWN: "Số thùng để trống, xem số cái.",
   },
   noOwner: "—",
   lines: {

@@ -7,9 +7,11 @@ import { RMA_PERMISSIONS } from "@/constants/returns";
 import {
   ACCOUNTANT_GRANTS,
   bePage,
+  clickInvoiceAction,
   detailJson,
   listItemJson,
   mockEInvoiceApi,
+  openInvoiceActions,
   renderEInvoiceScreen,
 } from "../__fixtures__/screen";
 import { EInvoiceDetail } from "../components/EInvoiceDetail";
@@ -43,7 +45,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
   it("a trade discount only reduces: a positive quantity is refused before sending", async () => {
     const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issued()) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Lập điều chỉnh" }));
+    await clickInvoiceAction("Lập điều chỉnh");
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Căn cứ/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Chiết khấu thương mại" }));
@@ -65,7 +67,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Lập điều chỉnh" }));
+    await clickInvoiceAction("Lập điều chỉnh");
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Căn cứ/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Chiết khấu thương mại" }));
@@ -99,7 +101,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Lập thay thế" }));
+    await clickInvoiceAction("Lập thay thế");
     const dialog = screen.getByRole("dialog");
     const rate = within(dialog).getByLabelText("Thuế suất dòng 1");
     expect(rate).toHaveValue("8");
@@ -119,7 +121,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
   it("H-1: a rate typed as a fraction-of-100 or with 3 decimals is refused before sending", async () => {
     const api = mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issued()) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Lập thay thế" }));
+    await clickInvoiceAction("Lập thay thế");
     const dialog = screen.getByRole("dialog");
     const rate = within(dialog).getByLabelText("Thuế suất dòng 1");
     await userEvent.clear(rate);
@@ -148,7 +150,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Lập điều chỉnh" }));
+    await clickInvoiceAction("Lập điều chỉnh");
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Căn cứ/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Trả hàng" }));
@@ -181,7 +183,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
   it("M-9: without sales-rmas:READ the picker says why it is empty", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issued()) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Lập điều chỉnh" }));
+    await clickInvoiceAction("Lập điều chỉnh");
     const dialog = screen.getByRole("dialog");
     await userEvent.click(within(dialog).getByRole("combobox", { name: /Căn cứ/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Trả hàng" }));
@@ -191,6 +193,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
   it("BR-08: an adjusted invoice offers no replacement", async () => {
     mockEInvoiceApi(ACCOUNTANT_GRANTS, { get: get(issued({ adjusted: true })) });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
+    await openInvoiceActions();
     expect(await screen.findByRole("button", { name: "Lập điều chỉnh" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lập thay thế" })).not.toBeInTheDocument();
   });
@@ -215,7 +218,7 @@ describe("corrections of an issued invoice (docs 21 §4.4)", () => {
       },
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Gắn thoả thuận" }));
+    await clickInvoiceAction("Gắn thoả thuận");
     const dialog = screen.getByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText(/Số văn bản/), "TT-1");
     const pdf = new File(["%PDF"], "tt.pdf", { type: "application/pdf" });

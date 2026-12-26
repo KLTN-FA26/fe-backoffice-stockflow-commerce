@@ -32,6 +32,8 @@ export interface WorkQueueRow {
   route: string;
   /** Khoá URL riêng của màn đích khi khác tham số BE (chat §E2, tab hàng chờ công nợ). */
   linkParams?: Readonly<Record<string, string>>;
+  /** Màn đích hỏi thêm một quyền mà lệnh đếm không cần: thiếu quyền đó thì mở danh sách này, không tới trang bị chặn. */
+  otherwise?: { without: PermissionCode; route: string };
 }
 
 /**
@@ -60,6 +62,12 @@ export function workQueueRequestParams(row: WorkQueueRow): Record<string, string
   return isUnpagedRow(row) ? { ...row.params } : { page: "0", size: "1", ...row.params };
 }
 
+/** Hàng với màn đích người xem mở được. */
+export function openableRow(row: WorkQueueRow, can: (code: PermissionCode) => boolean) {
+  const { otherwise } = row;
+  return otherwise && !can(otherwise.without) ? { ...row, route: otherwise.route } : row;
+}
+
 export const MINE = { responsibleToMe: "true" } as const;
 
 export function row(
@@ -69,7 +77,7 @@ export function row(
   path: string,
   params: Readonly<Record<string, string>>,
   route: string,
-  extra: Partial<Pick<WorkQueueRow, "field" | "linkParams" | "hint">> = {},
+  extra: Partial<Pick<WorkQueueRow, "field" | "linkParams" | "hint" | "otherwise">> = {},
 ): WorkQueueRow {
   return {
     key,

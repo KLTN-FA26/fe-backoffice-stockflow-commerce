@@ -35,6 +35,7 @@ export const COST_SHEET_COLUMN_KEYS = [
   "productType",
   "pricingRequest",
   "unitCost",
+  "band",
   "validUntil",
   "layer",
   "enteredAt",
@@ -42,10 +43,16 @@ export const COST_SHEET_COLUMN_KEYS = [
 ] as const;
 export type CostSheetColumn = (typeof COST_SHEET_COLUMN_KEYS)[number];
 const LOCKED: readonly CostSheetColumn[] = ["sku", "actions"];
-/** "Nhập lúc" is off by default (the column menu turns it on): the list fits 1440 px with the status in view. */
+/**
+ * "Nhập lúc" and "Khung" are off by default (the column menu turns them on): the list fits 1440 px with the status in
+ * view, and the prices the band gives say more than its name, the same one on almost every row.
+ */
+const HIDDEN: readonly CostSheetColumn[] = ["enteredAt", "layer"];
 const DEFAULTS: readonly CostSheetColumn[] = COST_SHEET_COLUMN_KEYS.filter(
-  (column) => column !== "enteredAt",
+  (column) => !HIDDEN.includes(column),
 );
+/** Joined the list on 25/12/2026: a stored choice of columns from before then shows it too. */
+const ADDED: readonly CostSheetColumn[] = ["band"];
 
 /** Filters of the sheets list, every one sent to the BE (server-paged); a change goes back to page 1. */
 export function useCostSheetFilters(onChange: () => void) {
@@ -54,6 +61,7 @@ export function useCostSheetFilters(onChange: () => void) {
   const columns = useColumnVisibility(STORAGE_KEYS.adminCostSheetsColumns, COST_SHEET_COLUMN_KEYS, {
     defaults: DEFAULTS,
     locked: LOCKED,
+    added: ADDED,
   });
   const hasFilters = Boolean(
     values.customer ||

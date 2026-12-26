@@ -21,8 +21,9 @@ export function DealTagText({
 }) {
   return (
     <span
+      title={name}
       className={cn(
-        "border-border-default bg-bg-subtle text-ink-secondary inline-flex h-[1.125rem] max-w-56 shrink-0 items-center rounded-full border px-1.5 text-[0.6875rem] leading-none font-medium whitespace-nowrap",
+        "border-border-default bg-bg-subtle text-ink-secondary inline-flex h-[1.125rem] max-w-full min-w-0 items-center rounded-full border px-1.5 text-[0.6875rem] leading-none font-medium whitespace-nowrap",
         !design && "font-[family-name:var(--font-mono)]",
         className,
       )}

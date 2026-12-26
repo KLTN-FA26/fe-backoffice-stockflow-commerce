@@ -7,6 +7,7 @@ import { RETURN_LABELS, RETURN_REFUSAL_REASON_LABELS } from "@/constants/labels-
 import { RETURN_LIMITS } from "@/constants/returns";
 import { formatMoney } from "@/lib/format";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import { returnErrorMessage } from "../errors";
@@ -58,17 +59,22 @@ export function RefundActions({
     <>
       <div className="flex flex-wrap gap-2">
         {actions.includes("propose") && (
-          <Button size="sm" onClick={() => setOpen("propose")}>
+          <Button size="sm" className={OBJECT_ACTION_CLASS} onClick={() => setOpen("propose")}>
             <HandCoins className="size-3.5" /> {A.propose}
           </Button>
         )}
         {actions.includes("approveSettlement") && (
-          <Button size="sm" onClick={() => setOpen("approve")}>
+          <Button size="sm" className={OBJECT_ACTION_CLASS} onClick={() => setOpen("approve")}>
             <BadgeCheck className="size-3.5" /> {A.approveSettlement}
           </Button>
         )}
         {actions.includes("rejectSettlement") && (
-          <Button size="sm" variant="outline" onClick={() => setOpen("reject")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className={OBJECT_ACTION_CLASS}
+            onClick={() => setOpen("reject")}
+          >
             <CornerUpLeft className="size-3.5" /> {A.rejectSettlement}
           </Button>
         )}
@@ -80,6 +86,7 @@ export function RefundActions({
         title={approveTitle}
         description={approveDescription}
         confirmLabel={AS.submit}
+        variant="default"
         closeOnConfirm={false}
         loading={approve.isPending}
         error={error}

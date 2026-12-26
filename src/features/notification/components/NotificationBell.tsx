@@ -7,12 +7,14 @@ import { toast } from "sonner";
 
 import { NOTIFICATION_CONFIG, NOTIFICATION_LABELS } from "@/constants/notifications";
 
+import { openSection } from "@/hooks/use-section-link";
 import { useAuthStore } from "@/lib/auth/auth-store";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { useMarkAllNotificationsRead, useMarkNotificationRead } from "../mutations";
+import { noticeTarget } from "../notice-target";
 import { useNotificationInbox, useNotificationUnreadCount } from "../queries";
 import { NotificationItems } from "./NotificationItems";
 import { NotificationPager } from "./NotificationPager";
@@ -48,10 +50,13 @@ export function NotificationBell({
     if (!item.read) {
       markRead.mutate(item.id, { onError: () => toast.error(L.updateError) });
     }
-    if (item.link) {
-      setOpen(false);
-      router.push(item.link);
-    }
+    const target = noticeTarget(item);
+    if (!target) return;
+    setOpen(false);
+    const [path, section] = target.split("#");
+    // Already on that page: the router would only change the address, the page would not hear of the section
+    if (section && path === window.location.pathname) openSection(section);
+    else router.push(target);
   };
   // Signed out: nothing personal to show, and the dropdown must not stay open on another session.
   if (!authenticated) return null;

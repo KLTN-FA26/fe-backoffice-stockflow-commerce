@@ -145,7 +145,7 @@ describe("OrderDetail — action-gating theo mã quyền + trạng thái BE", ()
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
     expect(screen.getByText("Không rõ")).toBeInTheDocument();
     expect(
-      screen.getByText("Trạng thái đơn chưa được hỗ trợ — không có thao tác."),
+      screen.getByText("Trạng thái đơn chưa được hỗ trợ nên không có thao tác."),
     ).toBeInTheDocument();
   });
 
@@ -225,9 +225,9 @@ describe("OrderDetail — card thao tác giải thích khi không có nút", () 
     expect(screen.queryByText(/bàn giao vận chuyển/)).not.toBeInTheDocument();
   });
 
-  it("đơn CANCELLED (terminal) → 'Đơn đã kết thúc — không còn thao tác.'", async () => {
+  it("đơn CANCELLED (terminal) → 'Đơn đã kết thúc, không còn thao tác.'", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("CANCELLED"));
-    expect(await screen.findByText("Đơn đã kết thúc — không còn thao tác.")).toBeInTheDocument();
+    expect(await screen.findByText("Đơn đã kết thúc, không còn thao tác.")).toBeInTheDocument();
   });
 });
 
@@ -641,9 +641,6 @@ describe("OrderDetail — hiển thị vòng đời (BE PR #133)", () => {
         amountDueBeforeHandover: 0,
       }),
     );
-    await screen.findByRole("tab", { name: "Hợp đồng & thanh toán" });
-    clickOrderDetailTab("Hợp đồng & thanh toán");
-
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
     expect(screen.getByText("Kiểm thùng xong")).toBeInTheDocument();
     expect(screen.getByText("Bàn giao vận chuyển")).toBeInTheDocument();
@@ -841,7 +838,7 @@ describe("OrderDetail — Gỡ giữ", () => {
   it("giữ do CREDIT → không có nút Gỡ giữ, hướng dẫn duyệt ở màn công nợ", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => held("CREDIT"));
 
-    expect(await screen.findByText(/Duyệt hoặc từ chối ở màn duyệt công nợ/)).toBeInTheDocument();
+    expect(await screen.findByText(/duyệt hoặc từ chối ở trang duyệt công nợ/)).toBeInTheDocument();
     expect(await orderActionOrNull("Gỡ giữ")).toBeNull();
     // Vẫn huỷ được (ON_HOLD → CANCELLED)
     expect(await orderAction("Huỷ đơn")).toBeInTheDocument();
@@ -897,7 +894,7 @@ describe("OrderDetail — Ghi giao thất bại", () => {
       apiOrderWith({ ...apiPartialOrder, status: "SHIPPED" }),
     );
 
-    expect(await screen.findByText(/kết quả giao được ghi theo từng lô/)).toBeInTheDocument();
+    expect(await screen.findByText(/Kết quả giao được ghi theo từng lô/)).toBeInTheDocument();
     expect(await orderActionOrNull("Ghi giao thất bại")).toBeNull();
   });
 
@@ -1029,7 +1026,7 @@ describe("OrderDetail — giữ đơn không rõ lý do", () => {
       );
 
       expect(
-        await screen.findByText(/Không xác định được lý do giữ — chưa thể gỡ giữ/),
+        await screen.findByText(/Không xác định được lý do giữ nên chưa thể gỡ giữ/),
       ).toBeInTheDocument();
       expect(await orderActionOrNull("Gỡ giữ")).toBeNull();
     },
@@ -1077,7 +1074,7 @@ describe("OrderDetail — hồi quy tích hợp (credit hold / packed / UNKNOWN 
 
   it("4. trạng thái UNKNOWN → không có nút thao tác nào kể cả với Coordinator", async () => {
     await renderDetail(ORDER_PERMISSION_SETS.coordinator, () => withStatus("SOME_FUTURE" as never));
-    await screen.findByText("Trạng thái đơn chưa được hỗ trợ — không có thao tác.");
+    await screen.findByText("Trạng thái đơn chưa được hỗ trợ nên không có thao tác.");
     const card = screen.getByRole("region", { name: "Thao tác đơn" });
     expect(within(card).queryAllByRole("button")).toHaveLength(0);
   });

@@ -47,7 +47,9 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
     const user = userEvent.setup();
     renderEdit();
     expect(await within(await summary()).findByText(CUSTOMER.fullName)).toBeInTheDocument();
+    // Named once: the first section holds the delivery and the validity, not the customer again
     const price = await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" });
+    expect(screen.getAllByText(CUSTOMER.fullName)).toHaveLength(1);
     await user.clear(price);
     await user.type(price, "1250000");
     expect(await within(await summary()).findByText("1/1 dòng đạt giá")).toBeInTheDocument();

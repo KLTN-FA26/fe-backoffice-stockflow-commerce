@@ -1,6 +1,6 @@
 "use client";
 
-import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, COST_SHEET_PERMISSIONS, PRICING_REQUEST_PERMISSIONS } from "@/constants";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -10,7 +10,9 @@ import { usePermissionChecker, useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
+import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
+import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { MoreToggle } from "@/components/shared/MoreToggle";
@@ -66,9 +68,21 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
           [
             "request",
             D.facts.pricingRequest,
-            <span key="request" className={MONO}>
-              {sheet.pricingRequestNumber}
-            </span>,
+            sheet.pricingRequestId ? (
+              <PermittedLink
+                key="request"
+                permission={PRICING_REQUEST_PERMISSIONS.viewPage}
+                href={ADMIN_ROUTES.pricingRequests.detail(sheet.pricingRequestId)}
+                className={`${MONO} text-accent-text font-medium hover:underline`}
+                plainClassName={MONO}
+              >
+                {sheet.pricingRequestNumber}
+              </PermittedLink>
+            ) : (
+              <span key="request" className={MONO}>
+                {sheet.pricingRequestNumber}
+              </span>
+            ),
           ],
         ] as [string, string, ReactNode][])
       : []),
@@ -113,7 +127,15 @@ function CostSheetDetailContent({ id, customerHistorySlot }: CostSheetDetailProp
       <ObjectHeader
         name={sheet.sku}
         status={<CostSheetStateTag state={sheet.state} />}
-        meta={<span>{sheet.customerName ?? DASH}</span>}
+        meta={
+          sheet.customerId ? (
+            <CustomerName
+              id={sheet.customerId}
+              name={sheet.customerName}
+              className="text-ink-secondary"
+            />
+          ) : undefined
+        }
         actions={<SheetActions sheet={sheet} actions={costSheetActions(sheet, can)} />}
       />
       {sheet.status === "SUPERSEDED" && (

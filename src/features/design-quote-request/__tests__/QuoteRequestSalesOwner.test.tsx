@@ -28,7 +28,7 @@ const OWNER_URL = `/customers/${CUSTOMER_ID}/sales-owner`;
 const OTHER_NAME = "Trần Văn Sales";
 const BLOCKED = `Do ${OTHER_NAME} phụ trách`;
 const LIST = "/design-project-quote-requests";
-const CREATE = "Chốt yêu cầu — Bộ ly Tết";
+const CREATE = "Chốt yêu cầu: Bộ ly Tết";
 
 const projectRequest = {
   id: REQUEST_ID,
@@ -85,7 +85,7 @@ describe("Hộp yêu cầu báo giá — Sale phụ trách khách (KE-HOACH BR-S
       expect(screen.queryByRole("button", { name: CREATE })).not.toBeInTheDocument(),
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Thao tác khác — Bộ ly Tết" }));
+    await user.click(screen.getByRole("button", { name: "Thao tác khác với Bộ ly Tết" }));
     const menu = await screen.findByRole("dialog");
     expect(within(menu).getByRole("button", { name: /^Chốt yêu cầu/ })).toBeDisabled();
     expect(within(menu).getByText(BLOCKED)).toBeInTheDocument();

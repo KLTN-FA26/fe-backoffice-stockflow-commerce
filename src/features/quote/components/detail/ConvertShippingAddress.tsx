@@ -76,7 +76,7 @@ export function ConvertShippingAddress({
                 <SelectItem key={address.addressId} value={address.addressId}>
                   {`${[address.recipientName, address.wardName, address.provinceName]
                     .filter(Boolean)
-                    .join(" — ")} (${pinTagOf(address)})`}
+                    .join(", ")} (${pinTagOf(address)})`}
                 </SelectItem>
               ))}
             </TitledSelectContent>

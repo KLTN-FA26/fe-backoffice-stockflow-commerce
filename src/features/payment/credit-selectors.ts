@@ -23,10 +23,11 @@ export function payableSourceLabel(payable: Pick<CustomerPayable, "sourceLabel" 
   return key === "SETTLEMENT" ? PAYABLE_LABELS.settlementSource : PAYABLE_LABELS.sources[key];
 }
 
-/** "Chưa chọn — coi như hoàn" / "Hoàn tiền" / "Giữ làm khoản trừ KT-000123 (1.000.000 ₫)". */
+/** "Chưa chọn, coi như hoàn" (hoàn xong thì "Đã hoàn") / "Hoàn tiền" / "Giữ làm khoản trừ KT-000123 (1.000.000 ₫)". */
 export function payableChoiceLabel(
   payable: Pick<CustomerPayable, "choice" | "creditCode" | "creditedAmount">,
   currency: string,
+  refunded = false,
 ): string {
   if (payable.choice === "REFUND") return PAYABLE_LABELS.choice.REFUND;
   if (payable.choice === "CREDIT")
@@ -34,7 +35,7 @@ export function payableChoiceLabel(
       payable.creditCode ?? null,
       payable.creditedAmount != null ? formatMoney(payable.creditedAmount, currency) : null,
     );
-  return PAYABLE_LABELS.choice.none;
+  return refunded ? PAYABLE_LABELS.figures.refunded : PAYABLE_LABELS.choice.none;
 }
 
 export function creditStatusLabel(status: CustomerCredit["status"]): string {

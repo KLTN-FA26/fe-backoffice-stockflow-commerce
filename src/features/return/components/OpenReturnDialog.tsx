@@ -20,7 +20,7 @@ function OpenForm(props: OpenReturnInput) {
 
   return (
     <FormDialogBody
-      title={`${L.title} — ${props.orderNumber}`}
+      title={`${L.title}: ${props.orderNumber}`}
       description={L.description(props.windowDays)}
       submitLabel={L.submit}
       canSubmit={!pending && rows.length > 0}

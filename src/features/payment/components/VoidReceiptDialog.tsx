@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { UI_LABELS } from "@/constants";
 import { PAYMENT_LABELS } from "@/constants/labels-payment";
 import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
 import { PAYMENT_LIMITS } from "@/constants/payment";
@@ -59,6 +60,7 @@ function VoidReceiptForm({ receipt, onClose }: { receipt: PaymentReceipt; onClos
       title={`${L.title} ${receiptReferenceLabel(receipt)}`}
       description={receipt.kind === "OFFSET" ? OFFSET_RECEIPT_LABELS.voidHint : L.description}
       submitLabel={L.submit}
+      cancelLabel={UI_LABELS.common.back}
       danger
       canSubmit
       isPending={voidReceipt.isPending}

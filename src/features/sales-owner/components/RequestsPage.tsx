@@ -71,18 +71,8 @@ function RequestsContent() {
         }}
         onClearStatuses={() => void setStatus(null)}
         hasStatusFilter={!!status}
-        summaryItems={
-          status
-            ? [
-                {
-                  label: "Trạng thái",
-                  value: requestStatusLabel(status),
-                  active: true,
-                  onClear: clear,
-                },
-              ]
-            : []
-        }
+        // The lit tab already says which status is on
+        summaryItems={[]}
         onResetAll={clear}
         resetDisabled={!status}
       />

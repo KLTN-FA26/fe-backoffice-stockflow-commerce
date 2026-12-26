@@ -280,6 +280,9 @@ describe("VariantsSection — quy cách thật (BE PR #71), không còn bảng S
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
     const panel = await screen.findByRole("region", { name: PAGE });
     expect(within(panel).queryByRole("button", { name: "Ngừng xuất bản" })).not.toBeInTheDocument();
+    // An option is named the way people name it; its code never shows, not even while the name is being read
+    expect(within(panel).queryByText(/SIZE/)).not.toBeInTheDocument();
+    expect(await within(panel).findByText("Kích cỡ:")).toBeInTheDocument();
     // Quy cách thùng đọc bằng `product-products:READ`; không có quyền sửa → không có nút
     expect(await within(panel).findByText("CARTON")).toBeInTheDocument();
     expect(within(panel).queryByRole("button", { name: C.edit })).not.toBeInTheDocument();
@@ -319,8 +322,10 @@ describe("VariantsSection — quy cách thật (BE PR #71), không còn bảng S
 
     await userEvent.setup().click(screen.getByText("CUP-12OZ"));
     const panel = await screen.findByRole("region", { name: PAGE });
-    expect(within(panel).getByText("COLOR:", { exact: false })).toBeInTheDocument();
+    expect(await within(panel).findByText("Kích cỡ:")).toBeInTheDocument();
+    // An attribute the product no longer lists has no name to show: its value stands alone, never the code
     expect(within(panel).getByText("Trắng")).toBeInTheDocument();
+    expect(within(panel).queryByText(/COLOR/)).not.toBeInTheDocument();
   });
 
   // Docs 01 §5.2 (chốt lại 2026-12-04, vòng đời mới): ngừng xuất bản từng quy cách cần quyền xuất bản sản phẩm.

@@ -5,6 +5,7 @@ import { CheckCircle2, MessageSquareText, Undo2, XCircle } from "lucide-react";
 
 import { CREDIT_REQUEST_LIMITS } from "@/constants/credit-request";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -42,17 +43,22 @@ export function CreditRequestActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {actions.includes("recommend") && (
-        <Button size="sm" onClick={() => setOpen("recommend")}>
+        <Button size="sm" className={OBJECT_ACTION_CLASS} onClick={() => setOpen("recommend")}>
           <MessageSquareText className="size-3.5" /> Ghi ý kiến
         </Button>
       )}
       {actions.includes("approve") && request.review && (
-        <Button size="sm" onClick={() => setOpen("approve")}>
+        <Button size="sm" className={OBJECT_ACTION_CLASS} onClick={() => setOpen("approve")}>
           <CheckCircle2 className="size-3.5" /> Duyệt
         </Button>
       )}
       {actions.includes("withdraw") && (
-        <Button size="sm" variant="outline" onClick={() => setOpen("withdraw")}>
+        <Button
+          size="sm"
+          variant="outline"
+          className={OBJECT_ACTION_CLASS}
+          onClick={() => setOpen("withdraw")}
+        >
           <Undo2 className="size-3.5" /> Rút đề nghị
         </Button>
       )}
@@ -60,7 +66,7 @@ export function CreditRequestActions({
         <Button
           size="sm"
           variant="ghost"
-          className="text-danger hover:text-danger"
+          className={`text-danger hover:text-danger ${OBJECT_ACTION_CLASS}`}
           onClick={() => setOpen("reject")}
         >
           <XCircle className="size-3.5" /> Từ chối

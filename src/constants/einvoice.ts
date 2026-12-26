@@ -58,6 +58,8 @@ export const EINVOICE_ROUTES = {
   detail: (id: string) => `${INVOICING_BASE}/einvoices/${encodeURIComponent(id)}`,
   ofOrder: (orderId: string) =>
     `${INVOICING_BASE}/einvoices?orderId=${encodeURIComponent(orderId)}`,
+  ofCustomer: (customerId: string) =>
+    `${INVOICING_BASE}/einvoices?customerId=${encodeURIComponent(customerId)}`,
   /** Hoá đơn chờ phát hành — mặc định của danh sách (docs 21 §4.1 bước 3). */
   pending: `${INVOICING_BASE}/einvoices?status=DRAFT`,
   register: `${INVOICING_BASE}/register`,
@@ -314,6 +316,7 @@ export const PROVIDER_CALL_OUTCOMES = [
 
 /** Môi trường tài khoản nhà cung cấp (BE `StoreEInvoiceProviderAccountRequest`, docs 21 BR-10). */
 export const PROVIDER_ENVIRONMENTS = ["SANDBOX", "PRODUCTION"] as const;
+export type ProviderEnvironment = (typeof PROVIDER_ENVIRONMENTS)[number];
 
 /* ── Giới hạn (BE request DTO) ────────────────────────────────────────────────────────── */
 
@@ -339,6 +342,8 @@ export const EINVOICE_LIMITS = {
   noteMax: 500,
   /** Mã cơ quan thuế / mã tra cứu ghi từ cổng NCC. */
   providerCodeMax: 64,
+  /** Kỳ của bảng kê (BE `EInvoiceQueryService.MAX_REGISTER_DAYS`: `to` ≤ `from` + 400), tính cả hai đầu. */
+  registerMaxDays: 401,
 } as const;
 
 /**

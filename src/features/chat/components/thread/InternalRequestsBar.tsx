@@ -18,6 +18,8 @@ import { useNow } from "../workspace/use-now";
 
 import type { InternalRequest } from "../../schemas";
 
+const MINUTE_MS = 60_000;
+
 /**
  * §4.2 `InternalRequestsBar`: the open internal questions of the thread — "Đang hỏi Quân · 2 giờ" — each withdrawable
  * by whoever the BE allows (`canWithdraw`: the asker, the agent in charge, a supervisor; D4).
@@ -42,13 +44,16 @@ export function InternalRequestsBar({
       <ul>
         {open.map((request) => {
           const name = request.assignee.name ?? "";
+          const waited = now - Date.parse(request.askedAt);
           return (
             <li key={request.id} className="text-ink-primary flex h-7 items-center gap-2 text-xs">
               <Users aria-hidden className="text-warning-ink size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate" title={request.question}>
                 {L.asking(shortName(name) ?? name, null)} ·{" "}
                 <span className="text-ink-secondary tabular-nums">
-                  {CHAT_LIST_LABELS.waiting(formatDuration(now - Date.parse(request.askedAt)))}
+                  {waited < MINUTE_MS
+                    ? L.justAsked
+                    : CHAT_LIST_LABELS.waiting(formatDuration(waited))}
                 </span>
               </span>
               {request.canWithdraw && (

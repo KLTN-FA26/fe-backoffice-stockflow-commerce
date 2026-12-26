@@ -2,7 +2,7 @@
  * Q-1 (HOP-DONG-API-1 §C-Q, §E11): danh sách báo giá lọc "Khách của tôi" (`responsibleToMe`, mặc định TẮT cho mọi hồ sơ
  * kể cả Kinh doanh — WF02: mở ra thấy tất cả) và hạn hiệu lực (`validUntilTo`) — cả hai là cờ URL gửi thẳng BE, cùng tham số cho số đếm theo trạng thái.
  */
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -61,12 +61,18 @@ describe("Báo giá — lọc Khách của tôi theo hồ sơ công việc", () 
     expect(toggle).toHaveAttribute("aria-checked", "true");
   });
 
-  it("Quản lý kinh doanh: mặc định xem tất cả (không gửi cờ), bật công tắc thì gửi", async () => {
-    const { lists, last } = setup("SALES_MANAGER");
+  it("Quản lý kinh doanh: xem tất cả, không có công tắc (không phụ trách khách nào); link có cờ thì tắt được", async () => {
+    const { lists } = setup("SALES_MANAGER");
     await screen.findByText(QUOTE_ROW.quoteNumber);
     expect(lists.every((params) => params.get("responsibleToMe") === null)).toBe(true);
+    expect(screen.queryByRole("switch", { name: "Khách của tôi" })).toBeNull();
+    cleanup();
+
+    const { last } = setup("SALES_MANAGER", "?responsibleToMe=true");
+    await screen.findByText(QUOTE_ROW.quoteNumber);
+    expect(last()?.get("responsibleToMe")).toBe("true");
     await userEvent.click(screen.getByRole("switch", { name: "Khách của tôi" }));
-    await waitFor(() => expect(last()?.get("responsibleToMe")).toBe("true"));
+    await waitFor(() => expect(last()?.get("responsibleToMe")).toBeNull());
   });
 
   it("Điều phối đơn (không khớp hồ sơ nào): không gửi cờ", async () => {

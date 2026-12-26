@@ -21,6 +21,7 @@ import {
   RETURN_ACTIONS_COLUMN,
   RETURN_COLUMNS,
   RETURN_LIST_COLUMNS,
+  RETURN_LIST_DEFAULTS,
   RETURN_LIST_LOCKED,
   VAT_ADJUSTMENT_COLUMNS,
 } from "./return-columns";
@@ -114,6 +115,8 @@ export function useReturnTableConfig(
   const headerFilters = useColumnTextFilters(RETURN_FILTER_KEYS);
   const columnState = useColumnVisibility(RETURN_STORAGE_KEYS.listColumns, RETURN_LIST_COLUMNS, {
     locked: RETURN_LIST_LOCKED,
+    defaults: RETURN_LIST_DEFAULTS,
+    added: ["customer"],
   });
   const columns = withHeaderFilters(
     [

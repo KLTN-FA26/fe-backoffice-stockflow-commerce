@@ -186,10 +186,10 @@ describe("audit r2 returns H1: the customer's choice for goods held for them", (
 describe("audit r2 L14: history reasons and discrepancies in Vietnamese", () => {
   it("reads the BE's history codes", () => {
     expect(historyReasonText("RESOLVED_NOTHING_USABLE")).toBe(
-      "Kết thúc không hoàn tiền — không có đơn vị đã duyệt về dùng được",
+      "Kết thúc không hoàn tiền: không có đơn vị đã duyệt về dùng được",
     );
     expect(historyReasonText("RECEIVED_WITH_DISCREPANCY GR-RET-0001")).toBe(
-      "Đã về, có chênh lệch — phiếu GR-RET-0001",
+      "Đã về, có chênh lệch, phiếu GR-RET-0001",
     );
     const proposed = historyReasonText(
       "REFUND_PROPOSED 0 VND NOTHING_PAID REFUSED CUSTOMER_DAMAGE",

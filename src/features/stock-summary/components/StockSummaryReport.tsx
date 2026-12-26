@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { STOCK_SUMMARY_LABELS as L } from "../labels";
 import { useExportStockSummary } from "../mutations";
 import { useStockSummary } from "../queries";
-import { periodErrorText } from "../selectors";
 
 import { STOCK_SUMMARY_COPY } from "./copy";
 import { STOCK_SUMMARY_COLUMNS } from "./stock-summary-columns";
@@ -57,10 +56,11 @@ function ReportContent() {
   const canRead = useCan(STOCK_SUMMARY_PERMISSIONS.read);
   const s = useStockSummaryFilters();
   const [opened, setOpened] = useState<StockSummaryRow | null>(null);
-  const periodError = s.period.error;
+  // A period the server would refuse is said by the picker; nothing is asked and nothing is shown below it
+  const periodOk = s.period.range !== null;
   const query = useStockSummary(
     { ...s.filter, page: s.paged.apiPage, size: s.paged.pageSize },
-    { enabled: canRead && periodError === null },
+    { enabled: canRead && periodOk },
   );
   const badRequest = query.isError && query.error instanceof ApiError && query.error.status === 400;
 
@@ -71,12 +71,10 @@ function ReportContent() {
         <StockSummaryFilters
           s={s}
           rows={query.data?.items ?? []}
-          actions={<ExportButton filter={s.filter} disabled={periodError !== null} />}
+          actions={<ExportButton filter={s.filter} disabled={!periodOk} />}
         />
       )}
-      {canRead && periodError ? (
-        <Notice tone="warning">{periodErrorText(periodError)}</Notice>
-      ) : badRequest ? (
+      {canRead && !periodOk ? null : badRequest ? (
         <Notice tone="danger">
           {serverErrorMessage(query.error)}{" "}
           <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
@@ -109,7 +107,7 @@ function ReportContent() {
       )}
       <StockSummaryLinesDrawer
         row={opened}
-        range={s.period.range}
+        range={s.period.period.range}
         onClose={() => setOpened(null)}
       />
     </div>
@@ -118,8 +116,8 @@ function ReportContent() {
 
 /**
  * Xuất–nhập–tồn (HOP-DONG-API-1 §E9, BE `GET /reports/stock-summary`): mỗi dòng kho × SKU × khách — tồn đầu, tám cột
- * biến động, tồn cuối (cái và thùng). Kỳ mặc định 30 ngày giờ Việt Nam, tối đa 366 ngày. Bấm dòng → các dòng sổ đã
- * tính vào báo cáo (R-1). Cổng trang: `reporting-stock-summary:VIEW_PAGE` + `:READ` (UI-only, BE kiểm lại).
+ * biến động, tồn cuối (cái và thùng). Mở ra là Tháng này (chủ dự án chốt 25/12, như mọi báo cáo), tối đa 366 ngày. Bấm
+ * dòng → các dòng sổ đã tính vào báo cáo (R-1). Cổng trang: `reporting-stock-summary:VIEW_PAGE` + `:READ` (UI-only, BE kiểm lại).
  */
 export function StockSummaryReport() {
   return (

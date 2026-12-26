@@ -214,7 +214,7 @@ describe("Khách tiềm năng (§10.3, §10.4, §10.7)", () => {
     ]);
     expect(
       within(items[3] as HTMLElement).getByText(
-        "Tài khoản của Sale được giao đã bị khoá hoặc vô hiệu hoá — khách tiềm năng về lại hàng chờ của quản lý.",
+        "Tài khoản của Sale được giao đã bị khoá hoặc vô hiệu hoá, khách tiềm năng về lại hàng chờ của quản lý.",
       ),
     ).toBeInTheDocument();
     // Không câu tiếng Anh nào của BE lọt ra màn hình
@@ -222,6 +222,57 @@ describe("Khách tiềm năng (§10.3, §10.4, §10.7)", () => {
       /sent again|tax code|locked or disabled|future English|SNOOZED/,
     );
     expect(api.get).toHaveBeenCalledWith("/leads/L1/history", expect.anything());
+  });
+
+  it("đọc xong giao ngay trong bảng chi tiết: đúng các việc của menu dòng, giao xong bảng hiện Sale mới", async () => {
+    let assigned = false;
+    const api = mockSalesOwnerApi("SALES_MANAGER", {
+      get: leads([], {
+        "/leads": () =>
+          bePage([
+            assigned
+              ? lead("L1", "ASSIGNED", "s-b", { assignedToName: "Sale Bình" })
+              : lead("L1", "NEW"),
+          ]),
+        "/leads/L1/history": () => [],
+      }),
+      put: {
+        "/leads/L1/assignment": () => {
+          assigned = true;
+          return lead("L1", "ASSIGNED", "s-b");
+        },
+      },
+    });
+    renderScreen(<LeadsPage />, "SALES_MANAGER");
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Công ty L1"));
+    const panel = await screen.findByRole("dialog", { name: "Công ty L1" });
+    expect(within(panel).getByText("Chưa giao")).toBeInTheDocument();
+    await user.click(
+      within(panel).getByRole("button", { name: "Thao tác khác với Công ty L1", hidden: true }),
+    );
+    expect(await screen.findByRole("button", { name: "Loại" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(within(panel).getByRole("button", { name: "Giao cho Sale" }));
+    const dialog = await screen.findByRole("dialog", { name: /Giao/ });
+    await user.click(within(dialog).getByRole("button", { name: "Giao" }));
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith("/leads/L1/assignment", { salesUserId: "s-b" }),
+    );
+    expect(await within(panel).findByText("Sale Bình")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Giao lại cho Sale khác" })).toBeVisible();
+  });
+
+  it("lead đã xong: bảng chi tiết không có thanh thao tác", async () => {
+    mockSalesOwnerApi("SALES_STAFF", {
+      get: leads([lead("L4", "CONVERTED", "u-test")], { "/leads/L4/history": () => [] }),
+    });
+    renderScreen(<LeadsPage />, "SALES_STAFF");
+    await userEvent.setup().click(await screen.findByText("Công ty L4"));
+    const panel = await screen.findByRole("dialog", { name: "Công ty L4" });
+    expect(
+      within(panel).queryByRole("button", { name: /Thao tác khác|Loại|Đã liên hệ/ }),
+    ).toBeNull();
   });
 
   it("menu luôn có 'Xem chi tiết và lịch sử'; lịch sử chưa xem được (404) → báo, không vỡ", async () => {

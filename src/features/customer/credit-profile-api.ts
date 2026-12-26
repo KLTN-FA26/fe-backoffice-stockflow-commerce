@@ -4,8 +4,8 @@
  */
 
 import { api } from "@/lib/api/client";
+import { creditPositionDtoSchema } from "@/lib/references/credit-positions";
 
-import { creditPositionDtoSchema } from "./credit-profile-schemas";
 import { creditProfileDtoSchema } from "./schemas";
 
 import type { CreditPosition, CreditProfile, CreditProfileValues } from "./types";

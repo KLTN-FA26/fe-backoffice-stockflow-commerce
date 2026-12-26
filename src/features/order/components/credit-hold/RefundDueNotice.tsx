@@ -28,14 +28,14 @@ export function RefundDueNotice({
       href={PAYMENT_ROUTES.refunds.ofOrder(orderId)}
       className="text-accent-text hover:underline"
     >
-      Mở màn hoàn tiền
+      Mở trang Hoàn tiền
     </Link>
   );
-  const prefix = orderNumber ? `Đơn ${orderNumber} đã huỷ (CREDIT_REJECTED). ` : "";
+  const prefix = orderNumber ? `Đơn ${orderNumber} đã huỷ vì Kế toán từ chối công nợ. ` : "";
   if (!canRead || refund.isError)
     return (
       <Notice tone="info">
-        {prefix}Xem số phải hoàn ở màn hoàn tiền. {link}
+        {prefix}Xem số phải hoàn ở trang Hoàn tiền. {link}
       </Notice>
     );
   if (refund.isPending) return <Notice tone="info">{prefix}Đang tải số phải hoàn…</Notice>;

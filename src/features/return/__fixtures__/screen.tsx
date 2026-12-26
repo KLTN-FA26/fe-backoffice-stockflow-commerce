@@ -9,6 +9,8 @@ import { render } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { vi } from "vitest";
 
+import { EINVOICE_PERMISSIONS } from "@/constants/einvoice";
+import { PAYMENT_REFUND_PERMISSIONS } from "@/constants/payment";
 import {
   GOODS_RECEIPT_PERMISSIONS,
   SHIPMENT_PERMISSIONS,
@@ -47,6 +49,8 @@ export const ACCOUNTANT_GRANTS: PermissionCode[] = [
   RMA_PERMISSIONS.viewPage,
   RMA_PERMISSIONS.read,
   RMA_RESOLUTION_PERMISSIONS.approve,
+  PAYMENT_REFUND_PERMISSIONS.viewPage,
+  EINVOICE_PERMISSIONS.viewPage,
 ];
 export const WAREHOUSE_GRANTS: PermissionCode[] = [
   RMA_PERMISSIONS.viewPage,

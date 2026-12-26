@@ -19,6 +19,7 @@ import {
   salesTodoWarnings,
   transactionWatchText,
   warningMessages,
+  withdrawalBlockedText,
 } from "../selectors";
 
 import { TaxClassAction } from "./TaxClassAction";
@@ -26,6 +27,7 @@ import { TaxClassAction } from "./TaxClassAction";
 import type { EInvoice } from "../types";
 
 const TODO = EINVOICE_LABELS.salesTodo;
+const D = EINVOICE_LABELS.detail;
 
 /**
  * Điều người không xử lý hoá đơn (Sale) phải bổ sung (HOP-DONG-API-1 §E8): chỉ hồ sơ pháp lý / e-mail của khách, kèm
@@ -63,9 +65,23 @@ function SalesTodo({ invoice }: { invoice: EInvoice }) {
   );
 }
 
+/** Hoá đơn đang ở nhà cung cấp: chờ kết quả, và vì sao người được rút chưa rút được (audit r2 H-2, thay cho nút). */
+function AtProvider({ invoice }: { invoice: EInvoice }) {
+  const canWithdraw = useCan(EINVOICE_PERMISSIONS.approve);
+  if (invoice.status !== "SUBMITTING") return null;
+  const waiting = !invoice.warnings.includes("UNKNOWN_TO_PROVIDER") && D.waiting;
+  const blocked = canWithdraw && withdrawalBlockedText(invoice);
+  if (!waiting && !blocked) return null;
+  return (
+    <p role="status" className="text-ink-secondary text-[0.8125rem]">
+      {[waiting, blocked].filter(Boolean).join(" ")}
+    </p>
+  );
+}
+
 /**
- * Các dải thông báo của hoá đơn, đứng giữa đầu trang và khung hồ sơ: cảnh báo của BE, việc Sale phải bổ sung, lý do bị từ
- * chối hoặc huỷ nháp, giao dịch đang tra lại. Không có gì để nói thì không vẽ gì.
+ * Các dải thông báo của hoá đơn, đứng giữa đầu trang và khung hồ sơ: đang chờ nhà cung cấp, cảnh báo của BE, việc Sale phải bổ
+ * sung, lý do bị từ chối hoặc huỷ nháp, giao dịch đang tra lại. Không có gì để nói thì không vẽ gì.
  */
 export function EInvoiceNotices({ invoice }: { invoice: EInvoice }) {
   // Người xử lý hoá đơn (Kế toán) và người theo dõi mọi khách (Sales Manager) thấy mọi cảnh báo; Sale chỉ thấy phần mình
@@ -76,7 +92,8 @@ export function EInvoiceNotices({ invoice }: { invoice: EInvoice }) {
   const warnings = seesAllWarnings ? warningMessages(invoice) : [];
   const watch = transactionWatchText(invoice);
   return (
-    <>
+    <div className="mb-5 space-y-3 empty:hidden">
+      <AtProvider invoice={invoice} />
       {warnings.length > 0 && (
         <ul
           role="alert"
@@ -120,6 +137,6 @@ export function EInvoiceNotices({ invoice }: { invoice: EInvoice }) {
           {invoice.voidReason ?? "—"}
         </p>
       )}
-    </>
+    </div>
   );
 }

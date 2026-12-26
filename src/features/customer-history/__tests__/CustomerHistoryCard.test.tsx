@@ -93,7 +93,6 @@ describe("CustomerHistoryCard — permissions", () => {
     const region = await screen.findByRole("region", { name: "Lịch sử bán" });
     expect(within(region).getByText("Đơn đã bán")).toBeVisible();
     expect(within(region).getByText(/125\.000\.000/)).toBeVisible();
-    expect(within(region).getByText(/4\.500\.000/)).toHaveClass("text-danger");
     expect(within(region).getByText("LY-XANH-12OZ")).toBeVisible();
     expect(within(region).getByText("Chưa bán")).toBeVisible();
     // The order link: BE gives the number only → the order list searched by it
@@ -112,6 +111,27 @@ describe("CustomerHistoryCard — permissions", () => {
     expect(within(section).getByText(/884/)).toBeVisible();
     // A quote sent before the band was kept: no cost, no margin
     expect(within(section).getByText("Chưa lưu")).toBeVisible();
+  });
+});
+
+describe("CustomerHistoryCard — what is overdue is said once", () => {
+  it("on the customer's page it stands under the name for whoever reads the credit profile, not here again", async () => {
+    renderCard("SALES_STAFF", READ);
+    const region = await screen.findByRole("region", { name: "Lịch sử bán" });
+    expect(within(region).queryByText("Quá hạn")).toBeNull();
+    expect(within(region).queryByText(/4\.500\.000/)).toBeNull();
+  });
+
+  it("someone who may not read the credit profile still finds it here", async () => {
+    renderCard("ECOMMERCE_ADMIN", READ);
+    const region = await screen.findByRole("region", { name: "Lịch sử bán" });
+    expect(within(region).getByText(/4\.500\.000/)).toHaveClass("text-danger");
+  });
+
+  it("beside a price review or a cost sheet it is part of the card", async () => {
+    mockApi("SALES_MANAGER", { get: { [SUMMARY_URL]: () => SUMMARY } }, { extra: READ });
+    renderScreen(<CustomerHistoryCard customerId={CUSTOMER_ID} titled />, "SALES_MANAGER");
+    expect(await screen.findByText(/4\.500\.000/)).toHaveClass("text-danger");
   });
 });
 

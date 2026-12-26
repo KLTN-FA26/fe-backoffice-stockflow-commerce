@@ -47,7 +47,7 @@ async function openDialog(items: unknown[], post: () => unknown = () => receiptJ
   });
   renderPaymentScreen(<InstallmentList />);
   // "Lập phiếu thu" is an item of the row menu "⋯" (repo rule backoffice-erp-ui §A.6); take the first row's menu.
-  await userEvent.click((await screen.findAllByRole("button", { name: /^Thao tác — / }))[0]!);
+  await userEvent.click((await screen.findAllByRole("button", { name: /^Thao tác với / }))[0]!);
   await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
   return { api, dialog: within(await screen.findByRole("dialog")) };
 }
@@ -55,7 +55,7 @@ async function openDialog(items: unknown[], post: () => unknown = () => receiptJ
 describe("Receipt dialog — the installment it was opened from (S07-3)", () => {
   it("shows that installment as plain text with what it owes, not a box to choose from; no trash on a single line", async () => {
     const { dialog } = await openDialog([due]);
-    expect(dialog.getByText("Đợt 2 — Trả trước khi nhận đợt giao 1")).toBeInTheDocument();
+    expect(dialog.getByText("Đợt 2 · Trả trước khi nhận đợt giao 1")).toBeInTheDocument();
     // Order, contract and what is still owed sit under the name (the due day too when there is one).
     expect(
       dialog.getByText(/SO-20261108-000013 · HD-20261108-000013-1 · còn 25\.000\.000/),
@@ -81,7 +81,7 @@ describe("Receipt dialog — the installment it was opened from (S07-3)", () => 
     await user.type(box, "000014");
     // The order is the group heading; the row has the installment and its contract / due day / what is owed.
     expect(await screen.findByText("Đơn SO-20261109-000014")).toBeInTheDocument();
-    const option = screen.getByRole("option", { name: /Đợt 3 — Sau giao/ });
+    const option = screen.getByRole("option", { name: /Đợt 3 · Sau giao/ });
     expect(option).toHaveTextContent("HD-20261109-000014-1");
     expect(option).toHaveTextContent("còn 10.000.000");
     await user.click(option);
@@ -150,7 +150,7 @@ describe("After 'Lập phiếu thu' (S07-5)", () => {
     // formatMoney writes "25.000.000 ₫" with a no-break space.
     await waitFor(() => expect(success).toHaveBeenCalled());
     expect(success.mock.calls[0]?.[0]).toBe("Đã lập phiếu thu");
-    expect(success.mock.calls[0]?.[1]).toMatch(/^25\.000\.000\s₫ — mã sao kê FT26313123456$/);
+    expect(success.mock.calls[0]?.[1]).toMatch(/^25\.000\.000\s₫, mã sao kê FT26313123456$/);
     const link = await screen.findByRole("link", { name: "Mở phiếu thu" });
     expect(link).toHaveAttribute("href", "/admin/payment/receipts/rcp-1");
     expect(screen.getByText(/Đã lập phiếu thu 25\.000\.000\s₫/)).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("After 'Lập phiếu thu' from a load's handover block (S07-5)", () =>
       post: { "/payment-receipts": () => receiptJson() },
     });
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />, search);
-    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác — / }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
     await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313123456");
@@ -211,13 +211,12 @@ describe("After 'Lập phiếu thu' from a load's handover block (S07-5)", () =>
     expect(screen.queryByRole("link", { name: /Quay lại chuyến/ })).toBeNull();
   });
 
-  it("the order page keeps only what the accountant needs per row (Còn phải thu), so no column is hidden under the actions", async () => {
+  it("an order of one installment has no sum row: it would repeat the row above it", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: { "/installments/orders/ord-13": () => orderView },
     });
     renderPaymentScreen(<OrderInstallmentsView orderId="ord-13" />);
-    await screen.findByText("Tình hình thanh toán của đơn");
-    const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
-    expect(headers).toEqual(["Đợt", "Trạng thái", "Hạn trả", "Còn phải thu", "Thao tác"]);
+    await screen.findByRole("table", { name: "Đợt thanh toán" });
+    expect(screen.queryByRole("row", { name: /^Cộng/ })).toBeNull();
   });
 });

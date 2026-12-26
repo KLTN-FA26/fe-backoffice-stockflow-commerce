@@ -1,6 +1,7 @@
 "use client";
 
 import { Controller, useWatch } from "react-hook-form";
+import { cn } from "cn";
 import { Trash2 } from "lucide-react";
 
 import { CONTRACT_MILESTONE_LABELS, CONTRACT_MILESTONES } from "@/constants";
@@ -17,7 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { DEFAULT_ON_SIGNING_DUE_DAYS } from "../../sales-contract-form";
-import { dueRuleText, planEntryAmount } from "../../sales-contract-rules";
+import { planEntryAmount } from "../../sales-contract-rules";
+
+import { PaymentPlanDueFields, PlanFieldError as FieldError } from "./PaymentPlanDueFields";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { ContractFormValues } from "../../sales-contract-form";
@@ -45,20 +48,11 @@ const AMOUNT_MODE_OPTIONS: readonly SegmentedOption<AmountMode>[] = [
     ),
   },
 ];
-/** A select item has no empty value: stands for "no batch". */
-const NO_BATCH = "none";
 const NUM = `${FORM_INPUT_CLASS} text-right tabular-nums`;
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? (
-    <p id={`${id}-error`} className="text-danger mt-1 text-xs">
-      {message}
-    </p>
-  ) : null;
-}
 
 /**
  * Một đợt thanh toán: lưới cùng baseline cho tên, mốc, giá trị, hạn, đợt giao và xoá; gợi ý nằm ngay dưới ô tương ứng.
+ * Các đợt thẳng cột với nhau nên ở màn rộng chỉ đợt đầu mang tên ô; các đợt sau vẫn đọc được bằng trình đọc màn hình.
  * Lỗi gắn vào ô qua `fieldA11y`.
  * bo-20: đợt tính theo % hiện số tiền tương ứng ngay dưới ô (theo tổng có thuế, như tổng các đợt).
  */
@@ -82,15 +76,9 @@ export function PaymentPlanRow({
 }) {
   const { register, formState, control, getValues, setValue } = form;
   const e = formState.errors.paymentPlan?.[index];
-  const [milestone, mode, dueDays, batchSeq, value] = useWatch({
+  const [mode, value] = useWatch({
     control,
-    name: [
-      `paymentPlan.${index}.milestone`,
-      `paymentPlan.${index}.mode`,
-      `paymentPlan.${index}.dueDays`,
-      `paymentPlan.${index}.deliveryBatchSeq`,
-      `paymentPlan.${index}.value`,
-    ],
+    name: [`paymentPlan.${index}.mode`, `paymentPlan.${index}.value`],
   });
   const percentAmount =
     mode === "percent" && Number(value) > 0
@@ -99,11 +87,11 @@ export function PaymentPlanRow({
   const id = (field: string) => `plan-${index}-${field}`;
   const n = index + 1;
   const valueError = e?.value?.message ?? e?.message;
-  const LABEL = `${FIELD_LABEL_CLASS} mb-1 block whitespace-nowrap`;
+  const label = cn(FIELD_LABEL_CLASS, "mb-1 block whitespace-nowrap", index > 0 && "xl:sr-only");
   return (
-    <li className="border-border-default grid grid-cols-2 items-start gap-3 rounded-(--r-sm) border p-3 xl:grid-cols-[minmax(16rem,2fr)_minmax(8rem,0.8fr)_minmax(12rem,1.3fr)_6rem_minmax(7rem,0.7fr)_auto]">
+    <li className="grid grid-cols-2 items-start gap-3 border-t border-(--table-line) pt-3 first:border-t-0 first:pt-0 xl:grid-cols-[minmax(14rem,2fr)_minmax(8rem,0.8fr)_minmax(12rem,1.2fr)_minmax(14rem,1.2fr)_auto] xl:border-t-0 xl:pt-0">
       <div className="min-w-0">
-        <label htmlFor={id("name")} className={LABEL}>
+        <label htmlFor={id("name")} className={label}>
           {P.name}
         </label>
         <Input
@@ -116,7 +104,7 @@ export function PaymentPlanRow({
         <FieldError id={id("name")} message={e?.name?.message} />
       </div>
       <div className="min-w-0">
-        <label htmlFor={id("milestone")} className={LABEL}>
+        <label htmlFor={id("milestone")} className={label}>
           {P.milestone}
         </label>
         <Controller
@@ -156,7 +144,7 @@ export function PaymentPlanRow({
         />
       </div>
       <div className="min-w-0">
-        <label htmlFor={id("value")} className={LABEL}>
+        <label htmlFor={id("value")} className={label}>
           {P.value}
         </label>
         <div className="flex items-start gap-2">
@@ -223,63 +211,12 @@ export function PaymentPlanRow({
         )}
         <FieldError id={id("value")} message={valueError} />
       </div>
-      <div className="min-w-0">
-        <label htmlFor={id("days")} className={LABEL}>
-          {P.days}
-        </label>
-        <Input
-          {...register(`paymentPlan.${index}.dueDays`)}
-          {...fieldA11y(id("days"), e?.dueDays?.message, true)}
-          aria-label={`Đợt ${n} — số ngày`}
-          placeholder={milestone === "ON_SIGNING" ? String(DEFAULT_ON_SIGNING_DUE_DAYS) : "—"}
-          disabled={milestone === "BEFORE_DELIVERY"}
-          inputMode="numeric"
-          className={NUM}
-        />
-        <p id={`${id("days")}-hint`} className="text-ink-secondary mt-1 text-xs">
-          {dueRuleText({ milestone, dueDays, deliveryBatchSeq: batchSeq })}
-        </p>
-        <FieldError id={id("days")} message={e?.dueDays?.message} />
-      </div>
-      <div className="min-w-0">
-        <label htmlFor={id("batch")} className={LABEL}>
-          {P.batch}
-        </label>
-        <Controller
-          control={control}
-          name={`paymentPlan.${index}.deliveryBatchSeq`}
-          render={({ field }) => (
-            <FormSelect
-              // A select item has no empty value: "none" stands for "not tied to a batch" (the form keeps "").
-              value={field.value || NO_BATCH}
-              onValueChange={(value) => field.onChange(value === NO_BATCH ? "" : value)}
-              disabled={milestone === "ON_SIGNING"}
-            >
-              <SelectTrigger
-                {...fieldA11y(id("batch"), e?.deliveryBatchSeq?.message)}
-                aria-label={`Đợt ${n} — đợt giao`}
-                className={FORM_SELECT_CLASS}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <TitledSelectContent title={P.batch}>
-                <SelectItem value={NO_BATCH}>—</SelectItem>
-                {Array.from({ length: batchCount }).map((_, seq) => (
-                  <SelectItem key={seq} value={String(seq + 1)}>
-                    Đợt giao {seq + 1}
-                  </SelectItem>
-                ))}
-              </TitledSelectContent>
-            </FormSelect>
-          )}
-        />
-        <FieldError id={id("batch")} message={e?.deliveryBatchSeq?.message} />
-      </div>
+      <PaymentPlanDueFields form={form} index={index} batchCount={batchCount} labelClass={label} />
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="mt-6 h-9 w-9 shrink-0"
+        className={cn("mt-6 h-9 w-9 shrink-0", index > 0 && "xl:mt-0")}
         aria-label={`Xoá đợt thanh toán ${n}`}
         disabled={!canRemove}
         onClick={onRemove}

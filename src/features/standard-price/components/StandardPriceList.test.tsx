@@ -47,7 +47,7 @@ describe("Giá chuẩn — action gating (3 vai trò, 13 BR-04)", () => {
     expect(within(table).getByText(/Từ 10 thùng: 1\.300/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạo mới giá chuẩn" })).toBeEnabled();
     // sửa / xoá nằm trong menu "⋯" của dòng
-    await userEvent.setup().click(screen.getByRole("button", { name: `Thao tác — ${CUP}` }));
+    await userEvent.setup().click(screen.getByRole("button", { name: `Thao tác với ${CUP}` }));
     const menu = await screen.findByRole("dialog");
     expect(within(menu).getByRole("button", { name: "Sửa giá chuẩn" })).toBeEnabled();
     expect(within(menu).getByRole("button", { name: "Xoá giá chuẩn" })).toBeEnabled();
@@ -58,7 +58,7 @@ describe("Giá chuẩn — action gating (3 vai trò, 13 BR-04)", () => {
     expect(await screen.findByRole("table")).toBeVisible();
     // Nút "Tạo mới" trên thanh breadcrumb vẫn hiện nhưng khoá (tooltip nói lý do)
     expect(screen.getByRole("button", { name: "Tạo mới giá chuẩn" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: `Thao tác — ${CUP}` })).toBeNull();
+    expect(screen.queryByRole("button", { name: `Thao tác với ${CUP}` })).toBeNull();
     expect(screen.queryByRole("button", { name: `Sửa giá chuẩn ${CUP}` })).toBeNull();
     expect(screen.queryByRole("button", { name: `Xoá giá chuẩn ${CUP}` })).toBeNull();
   });
@@ -90,8 +90,8 @@ describe("Giá chuẩn — tạo / sửa / xoá", () => {
     await user.click(await screen.findByRole("button", { name: "Tạo mới giá chuẩn" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("SKU quy cách"), "ly-tre-demo-12oz");
-    await user.type(within(dialog).getByLabelText("Bậc 1 — Từ số thùng"), "10");
-    await user.type(within(dialog).getByLabelText("Bậc 1 — Đơn giá / cái (VND)"), "1900");
+    await user.type(within(dialog).getByLabelText("Bậc 1: Từ số thùng"), "10");
+    await user.type(within(dialog).getByLabelText("Bậc 1: Đơn giá / cái (VND)"), "1900");
     await user.click(within(dialog).getByRole("button", { name: "Lưu giá chuẩn" }));
     await waitFor(() => expect(success).toHaveBeenCalledWith("Đã lưu giá chuẩn"));
     expect(post).toHaveBeenCalledWith(`${LIST}/LY-TRE-DEMO-12OZ`, {
@@ -112,8 +112,8 @@ describe("Giá chuẩn — tạo / sửa / xoá", () => {
     await user.click(await screen.findByRole("button", { name: "Tạo mới giá chuẩn" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(within(dialog).getByLabelText("SKU quy cách"), "LY-GIAY-DEMO-12OZ-XANH");
-    await user.type(within(dialog).getByLabelText("Bậc 1 — Từ số thùng"), "10");
-    await user.type(within(dialog).getByLabelText("Bậc 1 — Đơn giá / cái (VND)"), "1000");
+    await user.type(within(dialog).getByLabelText("Bậc 1: Từ số thùng"), "10");
+    await user.type(within(dialog).getByLabelText("Bậc 1: Đơn giá / cái (VND)"), "1000");
     await user.click(within(dialog).getByRole("button", { name: "Lưu giá chuẩn" }));
     expect(
       await within(dialog).findByText(
@@ -127,11 +127,11 @@ describe("Giá chuẩn — tạo / sửa / xoá", () => {
       put: { [`${LIST}/${CUP}`]: () => ({ ...CUP_PRICE, version: 3 }) },
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: `Thao tác — ${CUP}` }));
+    await user.click(await screen.findByRole("button", { name: `Thao tác với ${CUP}` }));
     await user.click(await screen.findByRole("button", { name: "Sửa giá chuẩn" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByLabelText("SKU quy cách")).toBeNull();
-    const price = within(dialog).getByLabelText("Bậc 1 — Đơn giá / cái (VND)");
+    const price = within(dialog).getByLabelText("Bậc 1: Đơn giá / cái (VND)");
     await user.clear(price);
     await user.type(price, "1350");
     await user.click(within(dialog).getByRole("button", { name: "Lưu giá chuẩn" }));
@@ -151,7 +151,7 @@ describe("Giá chuẩn — tạo / sửa / xoá", () => {
     setup("SALES_MANAGER");
     const remove = vi.spyOn(api, "delete").mockResolvedValue({ data: null });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: `Thao tác — ${CUP}` }));
+    await user.click(await screen.findByRole("button", { name: `Thao tác với ${CUP}` }));
     await user.click(await screen.findByRole("button", { name: "Xoá giá chuẩn" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(`Xoá giá chuẩn của ${CUP}?`)).toBeVisible();

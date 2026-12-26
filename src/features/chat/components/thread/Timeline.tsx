@@ -105,7 +105,7 @@ export function Timeline({
         role="region"
         aria-label={CHAT_A11Y_LABELS.messageRegion}
         tabIndex={0}
-        className="focus-visible:ring-border-strong h-full overflow-y-auto focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+        className="focus-visible:ring-ring h-full overflow-y-auto focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
       >
         <ol
           aria-label={CHAT_A11Y_LABELS.messageList}

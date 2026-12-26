@@ -3,24 +3,33 @@
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import {
-  ORDER_DETAIL_TAB_LABELS,
+  CANCELLATION_REQUEST_PERMISSIONS,
   ORDER_FINANCE_LABELS,
-  ORDER_PERMISSIONS,
   ORDER_RETURNS_TAB_EMPTY,
 } from "@/constants";
-import { ORDER_PROGRESS_LABELS } from "@/constants/labels-progress";
+import { RMA_PERMISSIONS } from "@/constants/returns";
+import { useSectionLink } from "@/hooks/use-section-link";
 
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
 
+import {
+  defaultOrderTab,
+  ORDER_DETAIL_TAB_NAMES,
+  ORDER_DETAIL_TABS,
+  ORDER_SECTION_TABS,
+  orderTabs,
+} from "../detail-tabs";
+
 import { CancellationRequestCard } from "./cancellation/CancellationRequestCard";
+import { CancelledMoneyNote } from "./cancellation/CancelledMoneyNote";
+import { OrderCancellationPanel } from "./cancellation/OrderCancellationPanel";
 import { CompletionHoldCard } from "./completion-hold/CompletionHoldCard";
 import { OrderContractSection } from "./contract/OrderContractSection";
 import { DeliverySchedulePanel } from "./delivery-schedule/DeliverySchedulePanel";
 import { FailureCaseSection } from "./failure-case/FailureCaseSection";
 import { OrderDeliveryDocuments } from "./OrderDeliveryDocuments";
 import { OrderEstimateCard } from "./OrderEstimateCard";
-import { OrderFinanceCard } from "./OrderFinanceCard";
 import { OrderHistory } from "./OrderHistory";
 import { OrderLotTraceLink } from "./OrderLotTraceLink";
 import { OrderPartialShipmentCard } from "./OrderPartialShipmentCard";
@@ -31,38 +40,23 @@ import { ShortfallCardSection } from "./shortfall/ShortfallCardSection";
 
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
+import type { OrderDetailTab } from "../detail-tabs";
 import type { OrderEstimateSlot } from "../estimate-slot";
 import type { OrderBatchFlowSlot } from "../flow-slot";
 import type { Order } from "../types";
+import type { OrderWaiting } from "../use-order-waiting";
 
-export const ORDER_DETAIL_TABS = [
-  "contract",
-  "delivery",
-  "progress",
-  "returns",
-  "history",
-] as const;
-type TabKey = (typeof ORDER_DETAIL_TABS)[number];
-const TAB_LABELS = { ...ORDER_DETAIL_TAB_LABELS, progress: ORDER_PROGRESS_LABELS.tab };
-
-/** Trước khi đơn xác nhận, việc đang làm là hợp đồng + đợt khi ký; giữ công nợ cũng xảy ra lúc ký (docs 15 BR-06). */
-const BEFORE_CONFIRMED: readonly Order["status"][] = [
-  "Draft",
-  "Pending Contract",
-  "Pending Payment",
-];
-
-/** Tab mặc định theo giai đoạn của đơn (GIAO-DIEN §4.2): trước xác nhận → hợp đồng, từ xác nhận → giao hàng. */
-export function defaultOrderTab(order: Pick<Order, "status" | "holdReason">): TabKey {
-  const contractStage =
-    BEFORE_CONFIRMED.includes(order.status) ||
-    (order.status === "On Hold" && order.holdReason === "CREDIT");
-  return contractStage ? "contract" : "delivery";
+function emptyReturns(
+  can: (code: PermissionCode) => boolean,
+): keyof typeof ORDER_RETURNS_TAB_EMPTY {
+  if (!can(RMA_PERMISSIONS.read)) return "cancellations";
+  return can(CANCELLATION_REQUEST_PERMISSIONS.read) ? "both" : "returns";
 }
 
 /**
  * Các nhóm việc của đơn gom thành 4 tab theo việc dưới bảng dòng hàng (GIAO-DIEN §4.2, backoffice-erp-ui B12) — tab đang
- * chọn trên URL `?tab=`, mặc định theo giai đoạn của đơn. Hợp đồng và thanh toán chung một tab (lịch thanh toán của hợp
+ * chọn trên URL `?tab=`, mặc định theo giai đoạn của đơn và người xem. Mặc định khác nhau theo người nên tab đã bấm luôn
+ * ghi trên URL: gửi địa chỉ cho nhau thì mở đúng tab đó. Hợp đồng và thanh toán chung một tab (lịch thanh toán của hợp
  * đồng đặt cạnh các đợt đã thu, không phải chuyển tab để đối chiếu). Mỗi khối vẫn tự ẩn / hiện theo giai đoạn và quyền như
  * trước; thẻ kho / giao hàng chỉ có sau hợp đồng.
  */
@@ -74,6 +68,7 @@ export function OrderDetailTabs({
   settlement,
   returns,
   batchFlowSlot,
+  waiting,
 }: {
   order: Order;
   can: (code: PermissionCode) => boolean;
@@ -86,42 +81,47 @@ export function OrderDetailTabs({
   returns: ReactNode;
   /** Khe liên kết của từng đợt giao (chuyến xe / lô giao / kế hoạch) trên thẻ "Lịch giao" (`flow-slot.ts`). */
   batchFlowSlot?: OrderBatchFlowSlot;
+  /** Việc chờ quyết trong từng tab: số trên tab, cùng số với dải "Việc tiếp theo". */
+  waiting: OrderWaiting;
 }) {
-  const fallback = defaultOrderTab(order);
-  // Tiến độ theo đợt (BE `sales-orders:READ`, khảo sát F8): tab không quyền thì ẩn — Backend phải re-check.
-  const tabs = ORDER_DETAIL_TABS.filter(
-    (value) => value !== "progress" || can(ORDER_PERMISSIONS.read),
-  );
-  const [urlTab, setTab] = useQueryState(
-    "tab",
-    parseAsStringLiteral(ORDER_DETAIL_TABS).withDefault(fallback),
-  );
-  const tab = tabs.includes(urlTab) ? urlTab : fallback;
+  const tabs = orderTabs(order, can);
+  const preferred = defaultOrderTab(order, can);
+  const fallback = tabs.includes(preferred) ? preferred : "delivery";
+  const [urlTab, setTab] = useQueryState("tab", parseAsStringLiteral(ORDER_DETAIL_TABS));
+  const tab = urlTab && tabs.includes(urlTab) ? urlTab : fallback;
+  const openTab = (next: OrderDetailTab) => void setTab(next);
+  useSectionLink(ORDER_SECTION_TABS, openTab);
+  const counts: Partial<Record<OrderDetailTab, number>> = {
+    delivery: waiting.deliveryFailures + waiting.shortfalls,
+    returns: waiting.cancellationRequests,
+  };
   return (
     <>
       <PageTabs
-        tabs={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
+        tabs={tabs.map((value) => ({
+          value,
+          label: ORDER_DETAIL_TAB_NAMES[value],
+          count: counts[value] || undefined,
+        }))}
         value={tab}
-        onChange={(next) => void setTab(next === fallback ? null : next)}
+        onChange={openTab}
         idPrefix="order-detail"
         ariaLabel="Thông tin đơn hàng"
       />
       <PageTabPanel idPrefix="order-detail" value={tab}>
         <div className="space-y-5">
           {tab === "contract" && (
-            <>
-              <OrderContractSection order={order} can={can}>
-                <OrderFinanceCard order={order} can={can} />
-                {/* bo-18: trước hợp đồng ký chưa có đợt / hoá đơn / hoàn tất — một dòng thay cho khối toàn chữ "chưa có" */}
-                {fulfilmentStage ? (
-                  settlement
-                ) : (
-                  <p className="text-ink-tertiary text-[0.8125rem]">
-                    {ORDER_FINANCE_LABELS.settlementBeforeContract}
-                  </p>
-                )}
-              </OrderContractSection>
-            </>
+            <OrderContractSection order={order} can={can}>
+              <CancelledMoneyNote order={order} />
+              {/* bo-18: trước hợp đồng ký chưa có đợt / hoá đơn / hoàn tất — một dòng thay cho khối toàn chữ "chưa có" */}
+              {fulfilmentStage ? (
+                settlement
+              ) : (
+                <p className="text-ink-tertiary text-[0.8125rem]">
+                  {ORDER_FINANCE_LABELS.settlementBeforeContract}
+                </p>
+              )}
+            </OrderContractSection>
           )}
           {tab === "delivery" && (
             <>
@@ -151,11 +151,12 @@ export function OrderDetailTabs({
             <>
               {/* Both cards hide themselves when there is nothing to show; the empty state appears only then (`peer-empty`) */}
               <div className="peer space-y-5 empty:hidden">
+                <OrderCancellationPanel order={order} />
                 <CancellationRequestCard order={order} can={can} />
                 {returns}
               </div>
               <div className="hidden peer-empty:block">
-                <EmptyState title={ORDER_RETURNS_TAB_EMPTY} />
+                <EmptyState title={ORDER_RETURNS_TAB_EMPTY[emptyReturns(can)]} />
               </div>
             </>
           )}

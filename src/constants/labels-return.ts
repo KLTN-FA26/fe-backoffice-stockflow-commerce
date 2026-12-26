@@ -81,12 +81,12 @@ export const RETURN_DISCREPANCY_KIND_UNKNOWN = "Chênh lệch";
  */
 export const RETURN_HISTORY_REASON_LABELS = {
   APPROVED: "Đã duyệt",
-  GOODS_DEADLINE_PASSED: "Hết hạn gửi hàng — chốt theo số đã về",
+  GOODS_DEADLINE_PASSED: "Hết hạn gửi hàng, chốt theo số đã về",
   RETURN_DEADLINE_PASSED: "Hết hạn gửi hàng, chưa có hàng về",
-  RECEIVED: (receipt: string) => `Đã về đủ — phiếu ${receipt}`,
-  RECEIVED_WITH_DISCREPANCY: (receipt: string) => `Đã về, có chênh lệch — phiếu ${receipt}`,
-  RECEIVED_AFTER_DEADLINE: (receipt: string) => `Hàng về sau hạn — phiếu ${receipt}`,
-  RECEIVED_AFTER_WITHDRAWAL: (receipt: string) => `Hàng về sau khi đã rút — phiếu ${receipt}`,
+  RECEIVED: (receipt: string) => `Đã về đủ, phiếu ${receipt}`,
+  RECEIVED_WITH_DISCREPANCY: (receipt: string) => `Đã về, có chênh lệch, phiếu ${receipt}`,
+  RECEIVED_AFTER_DEADLINE: (receipt: string) => `Hàng về sau hạn, phiếu ${receipt}`,
+  RECEIVED_AFTER_WITHDRAWAL: (receipt: string) => `Hàng về sau khi đã rút, phiếu ${receipt}`,
   GOODS_COMPLETE: "Sale chốt đã nhận đủ hàng theo số đã về",
   REFUND_SENT_BACK: "Đề xuất hoàn tiền bị trả lại",
   REFUND_PROPOSED: (amount: string) => `Đề xuất hoàn ${amount}`,
@@ -94,14 +94,14 @@ export const RETURN_HISTORY_REASON_LABELS = {
   REFUSED: (reason: string) => `không hoàn: ${reason}`,
   RESOLVED_REFUND: (amount: string) => `Đã duyệt hoàn ${amount}`,
   RESOLVED_REFUSED: (reason: string) => `Kết thúc không hoàn tiền: ${reason}`,
-  RESOLVED_NOTHING_USABLE: "Kết thúc không hoàn tiền — không có đơn vị đã duyệt về dùng được",
+  RESOLVED_NOTHING_USABLE: "Kết thúc không hoàn tiền: không có đơn vị đã duyệt về dùng được",
 } as const;
 
 /** Kết quả của yêu cầu đã xử lý xong (BE `outcome`): 0 đồng không bao giờ đọc là "Đã hoàn tiền". */
 export const RETURN_OUTCOME_LABELS = {
   REFUNDED: "Đã hoàn tiền",
-  REFUSED: "Đã xử lý — không hoàn tiền",
-  NOTHING_TO_REFUND: "Đã xử lý — không có gì để hoàn",
+  REFUSED: "Đã xử lý, không hoàn tiền",
+  NOTHING_TO_REFUND: "Đã xử lý, không có gì để hoàn",
   UNKNOWN: UNKNOWN_LABEL,
 } as const satisfies Record<ReturnReadOutcome, string>;
 
@@ -138,6 +138,7 @@ export const RETURN_LABELS = {
   columns: {
     rma: "Số RMA",
     order: "Đơn hàng",
+    customer: "Khách hàng",
     reason: "Lý do",
     channel: "Nguồn",
     requestedAt: "Gửi lúc",
@@ -225,7 +226,7 @@ export const RETURN_LABELS = {
         "Yêu cầu khác của cùng khách, đang chờ duyệt, chờ hàng, đã nhận hàng hoặc chờ quyết toán.",
       takenByReturnRequired: "Chọn yêu cầu trả hàng bổ sung nhận hàng này.",
       noOtherReturn:
-        "Khách chưa có yêu cầu trả hàng nào khác còn nhận hàng — mở yêu cầu bổ sung trước.",
+        "Khách chưa có yêu cầu trả hàng nào khác còn nhận hàng. Mở yêu cầu bổ sung trước.",
       endTitle: "Ghi hàng giữ hộ đã rời kho",
       endDescription: (what: string, choice: string) =>
         `${what}: ${choice}. Nhập số biên bản hoặc phiếu nhập, ghi xong không sửa được.`,
@@ -264,9 +265,9 @@ export const RETURN_LABELS = {
     proposedAt: "Đề xuất lúc",
     settledAt: "Duyệt lúc",
     vatAdjustment: "Cần hoá đơn điều chỉnh giảm",
-    openRefunds: "Mở màn hoàn tiền",
+    openRefunds: "Mở trang Hoàn tiền",
     closedWithoutRefund:
-      "Đã kết thúc không hoàn tiền — không có đơn vị nào đã duyệt về kho dùng được.",
+      "Đã kết thúc không hoàn tiền: không có đơn vị nào đã duyệt về kho dùng được.",
     // WF-05 Q-4: đề xuất / kết quả 0 đồng có lý do cố định (khách đọc lý do + ghi chú công khai)
     outcome: "Kết quả",
     refusalReason: "Lý do không hoàn",
@@ -282,7 +283,7 @@ export const RETURN_LABELS = {
       // Audit r3 RAD-1: tính theo từng SKU — thùng mà khoản hoàn không lấy lại (SKU không hoàn, thùng nguyên vượt số hoàn)
       hint: "Các thùng không được hoàn tiền vẫn là của khách, đang giữ ở khu cách ly. Sale ghi điều khách chọn, kho làm theo.",
       choice: "Khách chọn",
-      none: "Chưa ghi lựa chọn của khách — kho giữ nguyên hàng chờ.",
+      none: "Chưa ghi lựa chọn của khách, kho giữ nguyên hàng chờ.",
       note: "Biên bản / ghi chú",
       noteRequired: "Huỷ hộ phải nêu biên bản khách đồng ý.",
       recordedAt: "Ghi lúc",
@@ -325,7 +326,7 @@ export const RETURN_LABELS = {
     quantity: "SL duyệt",
     note: "Ghi chú (nội bộ)",
     submit: "Duyệt",
-    noneApproved: "Duyệt ít nhất một đơn vị — không duyệt gì thì chọn Từ chối.",
+    noneApproved: "Duyệt ít nhất một đơn vị, không duyệt gì thì chọn Từ chối.",
   },
   rejectDialog: {
     title: "Từ chối yêu cầu trả hàng",
@@ -395,12 +396,12 @@ export const RETURN_LABELS = {
     descriptionField: "Mô tả vấn đề",
     descriptionRequired: "Mô tả vấn đề khi chọn lý do Khác",
     lateClaim: (days: number) => `Lý do nhận ngoài hạn (nếu đã quá ${days} ngày sau giao)`,
-    lateClaimRequired: "Đã quá hạn đổi / trả — ghi lý do nhận ngoài hạn",
+    lateClaimRequired: "Đã quá hạn đổi / trả, ghi lý do nhận ngoài hạn",
     // WF-05 TH-1: mỗi yêu cầu trả hàng thuộc một lô đã giao
     shipment: "Lô giao chứa hàng trả",
     shipmentPlaceholder: "Chọn lô đã giao",
-    shipmentRequired: "Đơn giao nhiều lô — chọn lô chứa hàng khách trả",
-    shipmentOption: (index: number, deliveredOn: string) => `Lô ${index} — giao ${deliveredOn}`,
+    shipmentRequired: "Đơn giao nhiều lô, chọn lô chứa hàng khách trả",
+    shipmentOption: (index: number, deliveredOn: string) => `Lô ${index}, giao ${deliveredOn}`,
     shipmentHint: "Chỉ các lô đã giao tới khách. Số trả tối đa theo số đã giao trên lô.",
     noLines: "Lô này không còn dòng nào trả được.",
     quantity: "SL trả",
@@ -410,7 +411,6 @@ export const RETURN_LABELS = {
   },
   orderCard: {
     title: "Trả hàng",
-    loading: "Đang tải yêu cầu trả hàng…",
     failed: "Không tải được yêu cầu trả hàng của đơn.",
     none: "Đơn chưa có yêu cầu trả hàng.",
     viewAll: "Xem tất cả",
@@ -446,7 +446,7 @@ export const RETURN_RECEIPT_LABELS = {
   statusSearch: "Tìm trạng thái…",
   statusEmpty: "Không có trạng thái",
   rowActions: {
-    menu: (number: string) => `Thao tác — ${number}`,
+    menu: (number: string) => `Thao tác với ${number}`,
     detail: "Xem chi tiết",
     rma: "Xem yêu cầu trả hàng",
     order: "Mở đơn",
@@ -534,7 +534,7 @@ export const RETURN_RECEIPT_LABELS = {
     countColumn: "Kiểm đếm",
     sealed: "Nguyên thùng",
     // WF-05 Q-4 (audit r2 returns H1): yêu cầu không hoàn tiền — thùng nguyên vẫn là của khách, giữ hộ, không phải tồn kho
-    heldForCustomer: "Giữ hộ khách — không nhập kho",
+    heldForCustomer: "Giữ hộ khách, không nhập kho",
     openedState: (counted: number, label: number) => `Đã mở · đếm ${counted}/${label}`,
     add: "Thêm",
     scanned: "Thùng đã quét",
@@ -571,7 +571,7 @@ export const RETURN_RECEIPT_LABELS = {
     selfConfirmation:
       "Bạn đã quét thùng hoặc ghi hàng lẻ trên phiếu này. Phiếu có thùng mở / hàng lẻ phải do một Quản lý kho khác xác nhận.",
     // WF-05 Q-18 / BE-20: thùng về đã mở không nhập tồn
-    notStocked: "Không nhập tồn — huỷ",
+    notStocked: "Không nhập tồn, huỷ",
     willNotStock: "Sẽ không nhập tồn (thùng đã mở)",
     cancel: "Huỷ phiếu",
     cancelTitle: "Huỷ phiếu nhập hàng hoàn",
@@ -589,8 +589,7 @@ export const RETURN_RECEIPT_LABELS = {
       photoWrongType: "Chỉ nhận ảnh JPEG hoặc PNG.",
       photoTooLarge: "Ảnh vượt 20 MB.",
       // BE `GoodsReceiptPhotoService.MAX_PHOTOS_PER_SUBJECT` = 10 ảnh hàng lẻ mỗi phiếu
-      photoLimit:
-        "Phiếu đã đủ 10 ảnh hàng lẻ — mức tối đa của một phiếu nhập, không thêm ảnh hàng lẻ được nữa.",
+      photoLimit: "Phiếu đã đủ 10 ảnh hàng lẻ, mức tối đa của một phiếu nhập.",
       photoUploading: "Đang tải ảnh…",
       hasPhoto: "Có ảnh",
       noPhoto: "Chưa có ảnh",

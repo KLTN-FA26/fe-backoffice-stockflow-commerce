@@ -110,8 +110,24 @@ describe("Yêu cầu huỷ — action-gating theo mã quyền BE (≥ 3 vai)", (
     expect(within(card).getByText("Từ chối")).toBeInTheDocument();
     expect(within(card).getByText("Đã duyệt")).toBeInTheDocument();
     expect(within(card).getByText(/Đã in rồi/)).toBeInTheDocument();
-    expect(within(card).getByText("Giữ 30% số tiền đã thu")).toBeInTheDocument();
+    // Tỷ lệ giữ lại đứng cùng số tiền ở phần tất toán, không nhắc thêm ở yêu cầu
+    expect(await within(card).findByText("Phí giữ lại (30% số tiền đã thu)")).toBeInTheDocument();
+    expect(within(card).queryByText("30% số tiền đã thu")).not.toBeInTheDocument();
     expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("không đọc được phần tất toán → tỷ lệ giữ lại nằm ở chính yêu cầu", async () => {
+    const withoutRefund = WF4_PERMISSION_SETS.sales.filter(
+      (code) => code !== "payment-refunds:READ",
+    );
+    await renderWf4Detail(withoutRefund, {
+      [REQUESTS_PATH]: () =>
+        requestPage([apiCancellationRequest({ status: "APPROVED", retainedPercent: 30 })]),
+    });
+    const card = await screen.findByRole("region", { name: "Yêu cầu huỷ của khách" });
+    expect(within(card).getByText("Phí giữ lại").nextElementSibling).toHaveTextContent(
+      "30% số tiền đã thu",
+    );
   });
 
   it("đơn chưa có yêu cầu huỷ nào → không chiếm chỗ (không hiện thẻ)", async () => {
@@ -142,7 +158,7 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     const post = vi.spyOn(api, "post").mockResolvedValue({ data: apiOrderAt("CANCELLED") });
     const { user, dialog } = await openApprove();
     expect(
-      within(dialog).getByRole("radio", { name: "Không giữ phí — hoàn toàn bộ" }),
+      within(dialog).getByRole("radio", { name: "Không giữ phí, hoàn toàn bộ" }),
     ).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
@@ -215,7 +231,7 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     const { user, dialog } = await openApprove();
     await user.click(within(dialog).getByRole("radio", { name: "Giữ theo % số tiền đã thu" }));
     await user.type(within(dialog).getByLabelText(/Giữ lại \(%\)/), "30");
-    await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí — hoàn toàn bộ" }));
+    await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí, hoàn toàn bộ" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
   });
@@ -228,7 +244,7 @@ describe("Duyệt yêu cầu huỷ — payload đúng ApproveCancellationRequest
     );
     await user.type(within(dialog).getByLabelText(/Số tiền phí/), "500.000");
     await user.click(within(dialog).getByRole("radio", { name: "Khách" }));
-    await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí — hoàn toàn bộ" }));
+    await user.click(within(dialog).getByRole("radio", { name: "Không giữ phí, hoàn toàn bộ" }));
     await user.click(within(dialog).getByRole("button", { name: "Duyệt và huỷ đơn" }));
     // BE trả 400 (feeBearerWithoutFee) nếu có bên chịu mà không có phí
     await waitFor(() => expect(post).toHaveBeenCalledWith(APPROVAL_PATH, {}, KEY));
@@ -402,8 +418,11 @@ describe("Kết quả tất toán sau khi duyệt (BE GET /refunds/orders/{id})"
     });
     const panel = (await screen.findByRole("heading", { name: "Kết quả tất toán tiền" }))
       .parentElement as HTMLElement;
-    expect(await within(panel).findByText("Khoản phí huỷ còn phải thu")).toBeInTheDocument();
+    expect(await within(panel).findByText("Tiền phải hoàn khách")).toBeInTheDocument();
     expect(within(panel).queryByText("Phí do công ty chịu")).not.toBeInTheDocument();
+    // Không có phí thì không liệt kê các dòng phí 0 đồng
+    expect(within(panel).queryByText(/Phí giữ lại/)).not.toBeInTheDocument();
+    expect(within(panel).queryByText("Khoản phí huỷ còn phải thu")).not.toBeInTheDocument();
   });
 
   it("thiếu payment-refunds:READ (Sale chỉ có quyền huỷ) → không gọi API hoàn tiền, không hiện kết quả", async () => {

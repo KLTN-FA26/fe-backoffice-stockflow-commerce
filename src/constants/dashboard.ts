@@ -82,10 +82,10 @@ export const ROLE_DASHBOARD_LABELS = {
   title: "Việc của bạn",
   newQuoteRequests: "Yêu cầu báo giá mới",
   expiringQuotes: "Báo giá sắp hết hạn (≤ 3 ngày)",
-  unreadChats: "Tin chat chưa đọc",
-  installmentsOwing: "Đợt đến hạn chưa thu",
+  unreadChats: "Hội thoại cần xem",
+  installmentsOwing: "Đợt đã đến mốc, còn nợ",
   installmentsOverdue: "Đợt quá hạn",
-  creditHolds: "Đơn chờ duyệt công nợ",
+  creditHolds: "Đơn & hợp đồng chờ duyệt công nợ",
 } as const;
 
 /**
@@ -94,8 +94,12 @@ export const ROLE_DASHBOARD_LABELS = {
  */
 export const WORK_QUEUE_API = {
   chatConversations: "/chat/conversations",
+  /** Questions a colleague asked from a customer's chat (`side=ASSIGNED`: the caller is the one asked). */
+  internalQuestions: "/chat/internal-requests",
   leads: "/leads",
   projectQuoteRequests: "/design-project-quote-requests",
+  /** Lượt thiết kế khách gửi chờ Sale xem — BE tự lọc theo khách người gọi phụ trách / lo thay. */
+  designSalesReviews: "/design-sales-reviews",
   quotes: "/quotes",
   /** HOP-DONG-API-A §3: thời gian chờ của các hàng, báo giá chưa trả lời, yêu cầu xin giá đang chờ bên trong. */
   salesWorkHome: "/sales/work-home",
@@ -137,6 +141,7 @@ export const WORK_QUEUE_API = {
   plateSets: "/plate-sets",
   /** HOP-DONG-API-L6 §D, §E: phí do Kế toán nhập — danh sách không phân trang (`limit` ≤ 200), đếm số phần tử. */
   redeliveryFeesPending: "/orders/delivery-failures/fees-pending",
+  redeliveryRefundsOwed: "/orders/delivery-failures/refunds-owed",
   addressSurchargesPending: "/orders/address-changes/surcharges-pending",
 } as const;
 

@@ -10,6 +10,7 @@ import {
   BANK_TRANSACTION_ROUTES,
 } from "@/constants/bank-transaction";
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
+import { RECEIVABLES_REPORT_PERMISSIONS } from "@/constants/payment";
 
 import { useCan } from "@/lib/auth/components/Can";
 
@@ -68,13 +69,14 @@ export function LedgerTable({
   filters: LedgerFilterState;
 }) {
   const router = useRouter();
-  const canIgnore = useCan(BANK_TRANSACTION_PERMISSIONS.update);
+  const canDecide = useCan(BANK_TRANSACTION_PERMISSIONS.update);
+  const canOpenDebt = useCan(RECEIVABLES_REPORT_PERMISSIONS.viewPage);
   const [ignoring, setIgnoring] = useState<BankLedgerRow | null>(null);
   const { filter } = filters;
   const visible = useMemo(() => filterRows(rows, filter), [rows, filter]);
   const columns = useMemo(
     () =>
-      withHeaderFilters(buildLedgerColumns({ canIgnore, onIgnore: setIgnoring }), {
+      withHeaderFilters(buildLedgerColumns({ canDecide, canOpenDebt, onIgnore: setIgnoring }), {
         match: (
           <HeaderOptionFilter
             label={L.matchFilterLabel}
@@ -86,7 +88,7 @@ export function LedgerTable({
           />
         ),
       }),
-    [canIgnore, filter.match, filters],
+    [canDecide, canOpenDebt, filter.match, filters],
   );
   return (
     <section aria-label={L.title} className="space-y-3">
@@ -103,12 +105,6 @@ export function LedgerTable({
       <ListConfigSummary
         items={[
           {
-            label: L.chipDirection,
-            value: filter.direction ? L.directions[filter.direction] : "",
-            active: filter.direction !== null,
-            onClear: () => filters.setDirection(null),
-          },
-          {
             label: L.chipMatch,
             value: filter.match ? L.matches[filter.match] : "",
             active: filter.match !== null,
@@ -116,13 +112,16 @@ export function LedgerTable({
           },
         ]}
         onResetAll={filters.reset}
-        resetDisabled={!hasRowFilter(filter)}
+        // The lit direction above says itself, and "Tất cả" beside it clears it
+        resetDisabled={filter.match === null}
       />
       <DataTable
         data={visible}
         columns={columns}
         rowKey={(row) => row.id}
         dense
+        stickyHeader
+        label={L.title}
         onRowClick={(row) => router.push(BANK_TRANSACTION_ROUTES.detail(row.id))}
         emptyState={<EmptyBody filtered={hasRowFilter(filter)} onClear={filters.reset} />}
       />

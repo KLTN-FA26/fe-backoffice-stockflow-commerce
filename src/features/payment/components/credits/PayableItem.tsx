@@ -24,12 +24,15 @@ const META = "text-ink-tertiary text-xs";
 export function PayableItem({
   payable,
   currency,
+  refunded,
   actions,
   onRecordChoice,
   onChangeMind,
 }: {
   payable: CustomerPayable;
   currency: string;
+  /** Nothing is left to hand back on this order. */
+  refunded: boolean;
   actions: readonly PayableAction[];
   onRecordChoice: () => void;
   onChangeMind: () => void;
@@ -62,7 +65,7 @@ export function PayableItem({
           <p className={META}>{P.cancelled}</p>
         ) : (
           <p className="text-ink-secondary text-xs">
-            {payableChoiceLabel(payable, currency)}
+            {payableChoiceLabel(payable, currency, refunded)}
             {by.length > 0 && <span className="text-ink-tertiary"> · {by.join(" · ")}</span>}
           </p>
         )}

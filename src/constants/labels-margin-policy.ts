@@ -1,7 +1,7 @@
 export const MARGIN_POLICY_LABELS = {
   title: "Chính sách biên",
   loading: "Đang tải…",
-  offline: "Mất kết nối — thay đổi chưa được lưu.",
+  offline: "Mất kết nối. Thay đổi chưa được lưu.",
   readOnly: "Chỉ xem",
   defaults: "Mặc định công ty",
   types: "Theo loại sản phẩm in",
@@ -56,7 +56,7 @@ export const MARGIN_POLICY_LABELS = {
   before: "Trước",
   after: "Sau",
   noBand: "Không khung riêng",
-  fromCartons: (n: number) => `từ ${n} thùng`,
+  fromCartons: (n: number) => `từ ${n.toLocaleString("vi-VN")} thùng`,
   unitDay: "ngày",
   unitHour: "giờ",
   days: (n: number) => `${n} ngày`,
@@ -104,7 +104,7 @@ export const MARGIN_POLICY_ERRORS = {
 
 /** The code's sentence when the BE's message is English (a Vietnamese one is shown as is). */
 export const MARGIN_POLICY_REFUSALS = {
-  MARGIN_POLICY_INVALID: "Chính sách chưa hợp lệ — xem các ô được đánh dấu.",
+  MARGIN_POLICY_INVALID: "Chính sách chưa hợp lệ. Xem các ô được đánh dấu.",
   PRINT_PRODUCT_TYPE_NOT_FOUND: "Loại sản phẩm in không còn, đã tải lại.",
 } as const;
 

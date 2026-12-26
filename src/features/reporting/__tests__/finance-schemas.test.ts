@@ -132,6 +132,25 @@ describe("GET /reports/finance/vehicle-costs", () => {
     expect(parsed.totals.trips).toBe(1);
   });
 
+  it("chuyến không có giá thuê (BE bỏ trường) không làm hỏng cả danh sách", () => {
+    const parsed = vehicleCostsDto.parse({
+      rows: {
+        items: [
+          {
+            loadId: "l-2",
+            code: "LD-20261202-0001",
+            dispatchedAt: "2026-12-02T03:10:00Z",
+            result: "DELIVERED",
+            orders: [],
+          },
+        ],
+        ...PAGE,
+      },
+      totals: { amount: 0, trips: 1 },
+    });
+    expect(parsed.items[0]?.price).toBeUndefined();
+  });
+
   it("kết quả lạ (BE thêm sau) vẫn đọc được như chuỗi", () => {
     const result = vehicleCostsDto.safeParse({
       rows: {

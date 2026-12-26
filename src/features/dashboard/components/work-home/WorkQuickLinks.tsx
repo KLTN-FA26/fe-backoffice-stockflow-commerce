@@ -32,7 +32,7 @@ export function WorkQuickLinks({
         <Link
           key={link.key}
           href={link.href}
-          className="text-ink-secondary hover:text-ink-primary focus-visible:ring-border-strong rounded-[var(--r-sm)] underline-offset-2 outline-none hover:underline focus-visible:ring-2"
+          className="text-ink-secondary hover:text-ink-primary focus-visible:ring-ring rounded-[var(--r-sm)] underline-offset-2 outline-none hover:underline focus-visible:ring-2"
         >
           {link.label}
         </Link>

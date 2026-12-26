@@ -110,7 +110,8 @@ function SummaryWithControls({
   const active = items.filter((item) => item.active);
   return (
     <div className="relative mb-3 flex flex-wrap items-center gap-2 text-[0.8125rem]">
-      <div className="flex items-center gap-2 empty:hidden">{controls}</div>
+      {/* The buttons wrap with the chips: a list with many tabs has no room for all of them in one row at 1440 px */}
+      {controls}
       {active.map((item) => (
         <span
           key={item.label}
@@ -138,7 +139,8 @@ function SummaryWithControls({
         size="xs"
         onClick={onResetAll}
         disabled={resetDisabled}
-        className="text-ink-tertiary enabled:text-accent-text enabled:hover:bg-dot-info/10 enabled:hover:text-accent-text ml-auto rounded-full enabled:font-semibold"
+        // Nothing to put back: no grey button, which on a full bar would take a row of its own
+        className="text-accent-text hover:bg-dot-info/10 hover:text-accent-text ml-auto rounded-full font-semibold disabled:hidden"
       >
         <RotateCcw className="size-3" />
         {L.resetAll}

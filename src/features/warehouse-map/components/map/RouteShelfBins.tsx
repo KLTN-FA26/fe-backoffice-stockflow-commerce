@@ -80,7 +80,7 @@ export function RouteShelfBins({
                           type="button"
                           aria-label={R.binTarget(bin.locationCode, target.sequence)}
                           onClick={() => onTargetClick(bin.locationCode)}
-                          className="hover:bg-dot-info/10 focus-visible:ring-border-strong absolute inset-0 z-10 rounded-(--r-sm) focus-visible:ring-2 focus-visible:outline-none"
+                          className="hover:bg-dot-info/10 focus-visible:ring-ring absolute inset-0 z-10 rounded-(--r-sm) focus-visible:ring-2 focus-visible:outline-none"
                         />
                       )}
                     </div>

@@ -8,11 +8,7 @@ export function supplementEditorProps(supplement: SupplementLines | null) {
   if (!supplement) return null;
   return {
     lead: (index: number) => (
-      <SupplementLineLead
-        index={index}
-        role={supplement.roleOf(index)}
-        before={supplement.beforeOf(index)}
-      />
+      <SupplementLineLead role={supplement.roleOf(index)} before={supplement.beforeOf(index)} />
     ),
     hidden: supplement.isRemoved,
     canRemove: supplement.canRemove,

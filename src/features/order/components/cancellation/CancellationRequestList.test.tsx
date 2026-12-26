@@ -57,7 +57,7 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toBeInTheDocument();
     // BO-UX-36: menu "⋯" của dòng mang số đơn; "Duyệt huỷ" tông nguy hiểm
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }));
+    await user.click(screen.getByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }));
     const menu = await screen.findByRole("dialog");
     const approve = within(menu).getByRole("button", { name: "Duyệt huỷ" });
     expect(within(approve).getByText("Duyệt huỷ")).toHaveClass("text-danger");
@@ -84,8 +84,9 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     ) as HTMLElement;
     expect(within(row).getByText("Công ty In Ấn Sao Mai")).toBeInTheDocument();
     expect(within(row).getByText(/28\.620\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/8\.586\.000/)).toBeInTheDocument();
-    expect(within(row).getByText("Đã in")).toBeInTheDocument();
+    // What was paid stands under the total, the printing under the order's status
+    expect(within(row).getByText(/^Đã thu 8\.586\.000/)).toBeInTheDocument();
+    expect(within(row).getByText("Đã in hàng loạt")).toBeInTheDocument();
     // Đủ R5-6 → không gọi chi tiết đơn
     expect(callsTo(spy, DETAIL_PATH)).toBe(0);
     // Ghi chú dài: nút "Xem thêm" mở hết (aria-expanded)
@@ -122,7 +123,7 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
     await renderQueue(WF4_PERMISSION_SETS.salesReadOnly);
     const row = (await screen.findByRole("link", { name: apiOrder.orderNumber })).closest("tr")!;
     // Trong HÀNG: nút chọn nhanh trạng thái "Từ chối" của thanh công cụ không phải nút quyết định
-    expect(within(row).queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /^Duyệt huỷ/ })).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /^Từ chối/ })).not.toBeInTheDocument();
   });
@@ -162,7 +163,7 @@ describe("Hàng đợi yêu cầu huỷ — gate theo mã quyền BE", () => {
       ]),
     );
     await screen.findAllByRole("link", { name: apiOrder.orderNumber });
-    expect(screen.queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Duyệt huỷ/ })).not.toBeInTheDocument();
   });
 });
@@ -193,7 +194,7 @@ describe("Hàng đợi yêu cầu huỷ — duyệt / từ chối từ hàng", (
     await renderQueue(WF4_PERMISSION_SETS.sales);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }),
+      await screen.findByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }),
     );
     await user.click(await screen.findByRole("button", { name: "Duyệt huỷ" }));
     const dialog = await screen.findByRole("dialog");
@@ -220,7 +221,7 @@ describe("Hàng đợi yêu cầu huỷ — duyệt / từ chối từ hàng", (
     );
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: `Thao tác — ${apiOrder.orderNumber}` }),
+      await screen.findByRole("button", { name: `Thao tác với ${apiOrder.orderNumber}` }),
     );
     await user.click(await screen.findByRole("button", { name: "Duyệt huỷ" }));
     const dialog = await screen.findByRole("dialog");
@@ -311,7 +312,7 @@ describe("Lọc trạng thái yêu cầu (BE `status`)", () => {
     await screen.findByRole("link", { name: apiOrder.orderNumber });
     expect(statusParam(spy).get("status")).toBe("APPROVED");
     expect(screen.getByRole("columnheader", { name: "Trạng thái" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Thao tác —/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Thao tác với/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Xoá Trạng thái" })).toBeInTheDocument();
   });
 

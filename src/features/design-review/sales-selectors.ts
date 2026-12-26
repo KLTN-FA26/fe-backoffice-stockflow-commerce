@@ -3,7 +3,7 @@
  * `design.status` (bản có thể đã sang lượt sau).
  */
 
-import { DESIGN_FORWARD_ERROR_LABELS } from "@/constants";
+import { DESIGN_FORWARD_ERROR_LABELS, DESIGN_SALES_REVIEW_LABELS } from "@/constants";
 
 import type { DesignRoundState } from "@/constants";
 import type { DesignPrint, ReviewRound, ReviewRoundDesign } from "./types";
@@ -45,6 +45,15 @@ export function salesProgress(round: Pick<ReviewRound, "designs">): {
     withdrawn: count(["WITHDRAWN"]),
     decided: round.designs.length - waiting,
   };
+}
+
+/** "2 chờ xem · 1 đã chuyển · 1 khách đã rút": only the outcomes that have a design, for the head of the round's table. */
+export function salesProgressText(round: Pick<ReviewRound, "designs">): string {
+  const progress = salesProgress(round);
+  return (["waiting", "forwarded", "returned", "withdrawn"] as const)
+    .filter((key) => progress[key] > 0)
+    .map((key) => DESIGN_SALES_REVIEW_LABELS.progress[key](progress[key]))
+    .join(" · ");
 }
 
 /** Bản còn chờ Sale ở đúng `version` đang hiển thị — body "Chuyển tất cả". */

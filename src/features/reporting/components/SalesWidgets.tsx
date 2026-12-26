@@ -29,14 +29,21 @@ const L = REPORTING_LABELS;
 // recharts is heavy → separate chunk, loaded only when the section renders (api-conventions §9).
 const SalesDailyChart = dynamic(() => import("./SalesDailyChart"), {
   ssr: false,
-  loading: () => <Skeleton className="h-[300px] w-full" />,
+  loading: () => <Skeleton className="h-full w-full" />,
 });
 const OrderStatusChart = dynamic(() => import("./OrderStatusChart"), {
   ssr: false,
   loading: () => <Skeleton className="h-[280px] w-full" />,
 });
 
-export function SalesDailyWidget({ range }: { range: DateRange }) {
+/** `chartHeight`: a Tailwind height; lower where the chart only backs up a row of figures. */
+export function SalesDailyWidget({
+  range,
+  chartHeight = "h-[300px]",
+}: {
+  range: DateRange;
+  chartHeight?: string;
+}) {
   const query = useSalesDaily(range, true);
   const rows = query.data ?? [];
   return (
@@ -46,9 +53,11 @@ export function SalesDailyWidget({ range }: { range: DateRange }) {
       isError={query.isError}
       isEmpty={!hasSales(rows)}
       onRetry={() => void query.refetch()}
-      skeletonClass="h-[300px]"
+      skeletonClass={chartHeight}
     >
-      <SalesDailyChart rows={rows} />
+      <div className={chartHeight}>
+        <SalesDailyChart rows={rows} />
+      </div>
     </ReportCard>
   );
 }

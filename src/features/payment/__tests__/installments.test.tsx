@@ -2,7 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ORDER_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CHAT_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
+import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
 import { addDays } from "@/lib/date-range";
 import { apiError, bePage } from "@/test/api-screen";
 import "@/test/jsdom-popover";
@@ -150,22 +151,64 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes() });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("Đến hạn");
-    // Due + Overdue take money; the Paid one does not — each row menu "⋯" names its contract and installment
-    // (BO-UX-11) and holds "Lập phiếu thu"
-    expect(screen.getAllByRole("button", { name: /^Thao tác — / })).toHaveLength(2);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Thao tác — HD-20261108-000013-1 đợt 4" }),
-    );
-    const menu = await screen.findByRole("dialog");
-    expect(within(menu).getByRole("button", { name: "Lập phiếu thu" })).toBeEnabled();
+    // Due + Overdue take money; the Paid one does not. Each row menu "⋯" names its contract and installment (BO-UX-11)
+    // and leads to the customer's debt; only the first two hold "Lập phiếu thu"
+    const menus = screen.getAllByRole("button", { name: /^Thao tác với / });
+    expect(menus).toHaveLength(3);
+    const offered: boolean[] = [];
+    for (const button of menus) {
+      await userEvent.click(button);
+      const menu = await screen.findByRole("dialog");
+      expect(within(menu).getByRole("link", { name: "Công nợ của khách" })).toHaveAttribute(
+        "href",
+        "/admin/payment/receivables/cust-9",
+      );
+      offered.push(within(menu).queryByRole("button", { name: "Lập phiếu thu" }) !== null);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    expect(offered.filter(Boolean)).toHaveLength(2);
   });
 
   it("sales can read the installments but gets no receipt button", async () => {
     mockPaymentApi(SALES_GRANTS, { get: listRoutes() });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("Đến hạn");
-    expect(screen.queryByRole("button", { name: /^Thao tác — / })).not.toBeInTheDocument();
+    const [first] = screen.getAllByRole("button", { name: /^Thao tác với / });
+    await userEvent.click(first as HTMLElement);
+    const menu = await screen.findByRole("dialog");
+    expect(within(menu).getByRole("link", { name: "Công nợ của khách" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("button")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Lập phiếu thu/ })).not.toBeInTheDocument();
+  });
+
+  it("who may open the chat reaches the customer's conversation from the row; the accountant has no such entry", async () => {
+    const menuOf = async (grants: typeof SALES_GRANTS) => {
+      mockPaymentApi(grants, { get: listRoutes([overdue]) });
+      const view = renderPaymentScreen(<InstallmentList />);
+      await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
+      return { view, menu: await screen.findByRole("dialog") };
+    };
+    const sales = await menuOf([...SALES_GRANTS, CHAT_PERMISSIONS.viewPage]);
+    expect(within(sales.menu).getByRole("link", { name: "Mở chat" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.chat.ofCustomer("cust-9"),
+    );
+    sales.view.unmount();
+    const accountant = await menuOf(ACCOUNTANT_GRANTS);
+    expect(within(accountant.menu).queryByRole("link", { name: "Mở chat" })).toBeNull();
+  });
+
+  it("without the right to open the debts nor to record money there is no empty row menu", async () => {
+    mockPaymentApi(
+      [PAYMENT_INSTALLMENT_PERMISSIONS.viewPage, PAYMENT_INSTALLMENT_PERMISSIONS.read],
+      {
+        get: listRoutes(),
+      },
+    );
+    renderPaymentScreen(<InstallmentList />);
+    await screen.findAllByText("Đến hạn");
+    expect(screen.queryByRole("button", { name: /^Thao tác với / })).not.toBeInTheDocument();
   });
 
   it("a user who may open the page but not read data is told so, and no list is requested", async () => {
@@ -175,7 +218,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     expect(api.get.mock.calls.some(([url]) => url === "/installments")).toBe(false);
   });
 
-  it("sends the filters from the URL; 'Công nợ phải thu' is owing=true (BE-5)", async () => {
+  it("sends the filters from the URL; 'Đã đến mốc, còn nợ' is owing=true (BE-5)", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([overdue]) });
     renderPaymentScreen(
       <InstallmentList />,
@@ -193,17 +236,17 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
       dueBefore: "2026-12-01",
       page: "0",
     });
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).toBeChecked();
   });
 
   it("BE-5: clearing the preset removes owing from the request", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([overdue]) });
     renderPaymentScreen(<InstallmentList />, "?owing=true");
-    await userEvent.click(await screen.findByRole("switch", { name: "Công nợ phải thu" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Đã đến mốc, còn nợ" }));
     await waitFor(() => {
       expect(paramsOf(tableCalls(api).at(-1))?.has("owing")).toBe(false);
     });
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).not.toBeChecked();
   });
 
   it("BE-16: the customer search box sends search= (debounced) and resets to page 1; /customers is never asked", async () => {
@@ -211,7 +254,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     renderPaymentScreen(<InstallmentList />);
     const calls = () => tableCalls(api);
     await userEvent.type(
-      await screen.findByRole("textbox", { name: /Tìm theo tên khách/ }),
+      await screen.findByRole("textbox", { name: /Tìm theo khách, MST/ }),
       "an phat",
     );
     await waitFor(() =>
@@ -237,17 +280,19 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
       },
     });
     renderPaymentScreen(<InstallmentList />, "?search=a");
-    expect(await screen.findByText("Có quá nhiều khách khớp — gõ cụ thể hơn")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Có quá nhiều khách khớp, hãy gõ cụ thể hơn"),
+    ).toBeInTheDocument();
   });
 
   it("TU-3: one plain search box only (no second order combobox); the typed text goes to the one existing search=", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due]) });
     renderPaymentScreen(<InstallmentList />);
-    expect(await screen.findByRole("textbox", { name: /Tìm theo tên khách/ })).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: /Tìm theo khách, MST/ })).toBeInTheDocument();
     // The old second field "Tìm đơn (số đơn, tên liên hệ, SĐT)" is gone; nothing opens a list or asks /orders.
     expect(screen.queryByRole("combobox", { name: /Tìm đơn/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox", { name: /Tìm theo tên khách/ }), "tra sua");
+    await userEvent.type(screen.getByRole("textbox", { name: /Tìm theo khách, MST/ }), "tra sua");
     await waitFor(() => {
       const calls = tableCalls(api);
       expect((calls.at(-1)?.[1] as { params: URLSearchParams }).params.get("search")).toBe(
@@ -300,7 +345,7 @@ describe("Record a receipt from a due installment (WF4 X03: pay BEFORE_DELIVERY 
 
   async function openDialog() {
     renderPaymentScreen(<InstallmentList />);
-    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác — / }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
     await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
     return within(await screen.findByRole("dialog"));
   }
@@ -423,7 +468,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
     expect(screen.queryByRole("link", { name: "SO-20261108-000013" })).not.toBeInTheDocument();
   });
 
-  it("with the order page it links to the order", async () => {
+  it("with the order page it links to the payment part of the order", async () => {
     mockPaymentApi([...ACCOUNTANT_GRANTS, ORDER_PERMISSIONS.viewPage], {
       get: listRoutes([due]),
     });
@@ -431,13 +476,13 @@ describe("InstallmentList — order number links only with the order page (AUTH-
     await showOrderColumn();
     expect(await screen.findByRole("link", { name: "SO-20261108-000013" })).toHaveAttribute(
       "href",
-      `/admin/orders/${due.orderId}`,
+      `/admin/orders/${due.orderId}#payment`,
     );
   });
 });
 
 describe("InstallmentList — opens on every installment (WF02, was the receivables queue in bo-22)", () => {
-  it("opens on all installments (no owing); 'Công nợ phải thu' is a quick filter that sets owing=true and turns off again", async () => {
+  it("opens on all installments (no owing); 'Đã đến mốc, còn nợ' is a quick filter that sets owing=true and turns off again", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
     renderPaymentScreen(<InstallmentList />);
     await screen.findAllByText("HD-20261108-000013-1");
@@ -447,13 +492,13 @@ describe("InstallmentList — opens on every installment (WF02, was the receivab
     const dueHeader = screen.getByRole("columnheader", { name: /Hạn trả/ });
     expect(dueHeader.querySelector(".lucide-chevron-up")).toBeNull();
     expect(dueHeader.querySelector(".lucide-chevron-down")).toBeNull();
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).not.toBeChecked();
-    await userEvent.click(screen.getByRole("switch", { name: "Công nợ phải thu" }));
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).not.toBeChecked();
+    await userEvent.click(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" }));
     await waitFor(() => expect(paramsOf(tableCalls(api).at(-1))?.get("owing")).toBe("true"));
-    expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).toBeChecked();
-    await userEvent.click(screen.getByRole("switch", { name: "Công nợ phải thu" }));
+    expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).toBeChecked();
+    await userEvent.click(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" }));
     await waitFor(() =>
-      expect(screen.getByRole("switch", { name: "Công nợ phải thu" })).not.toBeChecked(),
+      expect(screen.getByRole("switch", { name: "Đã đến mốc, còn nợ" })).not.toBeChecked(),
     );
   });
 

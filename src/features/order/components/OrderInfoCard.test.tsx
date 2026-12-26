@@ -7,14 +7,26 @@ import {
   FULFILLMENT_TASK_ASSIGNMENT_PERMISSIONS,
   ORDER_PERMISSIONS,
   ORDER_SHIPPING_ADDRESS_LABELS,
+  SALES_CONTRACT_PERMISSIONS,
   WAREHOUSE_PERMISSIONS,
 } from "@/constants";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { pickOption } from "@/test/ui-actions";
 
+import { contractSent } from "../__fixtures__/contract";
 import { apiOrder, apiOrderWith } from "../__fixtures__/order";
 import { ORDER_PERMISSION_SETS, mockOrderApiGet, renderOrderScreen } from "../__fixtures__/render";
+import {
+  BATCH_2,
+  REQUESTS_PATH,
+  SCHEDULE_PATH,
+  WF4_PERMISSION_SETS,
+  apiBatch,
+  apiSchedule,
+  renderWf4Detail,
+  requestPage,
+} from "../__fixtures__/wf4";
 import { OrderDetail } from "./OrderDetail";
 
 import type { PermissionCode } from "@/lib/auth";
@@ -56,8 +68,8 @@ const warehouseCalls = (get: Awaited<ReturnType<typeof renderDetail>>) =>
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("OrderInfoCard — Khách hàng hiện tên, không UUID (QA A5, BE-15)", () => {
-  it("BE trả customerName/customerCode → hiện tên và mã; không còn nhãn 'Mã khách' với UUID", async () => {
+describe("Khách của đơn hiện tên, không UUID (QA A5, BE-15)", () => {
+  it("BE trả customerName/customerCode → tên và mã ở đầu trang, một lần; không còn nhãn 'Mã khách' với UUID", async () => {
     const get = mockOrderApiGet(ORDER_PERMISSION_SETS.coordinator, {
       [DETAIL_PATH]: () =>
         apiOrderWith({ customerName: "Công ty Bao Bì An Phát", customerCode: "0312345678" }),
@@ -68,7 +80,6 @@ describe("OrderInfoCard — Khách hàng hiện tên, không UUID (QA A5, BE-15)
     });
     await screen.findByRole("heading", { name: apiOrder.orderNumber });
 
-    expect(screen.getByText("Khách hàng")).toBeInTheDocument();
     expect(screen.getByText("Công ty Bao Bì An Phát")).toBeInTheDocument();
     expect(screen.getByText("0312345678")).toBeInTheDocument();
     expect(screen.queryByText("Mã khách")).not.toBeInTheDocument();
@@ -89,7 +100,7 @@ describe("OrderInfoCard — Khách hàng hiện tên, không UUID (QA A5, BE-15)
     const customerId = apiOrder.customerId as string;
     expect(screen.queryByText(new RegExp(`KH ${customerId.slice(0, 8)}`))).not.toBeInTheDocument();
     expect(document.querySelector(`[title*="${customerId}"]`)).toBeNull();
-    expect(screen.getAllByText("Khách hàng").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Khách hàng")).toBeInTheDocument();
   });
 });
 
@@ -333,5 +344,53 @@ describe("Sau khi có lệnh xuất kho: Quản lý kho tạo nhiệm vụ lấy
   it("thiếu quyền tạo nhiệm vụ → không có nút (vẫn câu giải thích như cũ)", async () => {
     await renderWith(ORDER_PERMISSION_SETS.coordinator);
     expect(screen.queryByRole("link", { name: "Tạo nhiệm vụ lấy hàng" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Đợt giao tới và hợp đồng của đơn ở khung hồ sơ", () => {
+  const profile = async () => within(await screen.findByRole("region", { name: "Hồ sơ đơn hàng" }));
+  const twoBatches = () =>
+    apiSchedule([
+      apiBatch({ state: "DELIVERED" }),
+      apiBatch({ batchId: BATCH_2, seq: 2, state: "AWAITING_STOCK", late: true }),
+    ]);
+
+  it("đợt sớm nhất chưa giao xong: cửa sổ giao, đợt mấy trên mấy, trạng thái, trễ", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.salesReadOnly, {
+      [SCHEDULE_PATH]: twoBatches,
+      [REQUESTS_PATH]: () => requestPage([]),
+    });
+    const cell = (await (await profile()).findByText("Đợt giao tới")).nextElementSibling;
+    await waitFor(() => expect(cell).toHaveTextContent(/Đợt 2\/2 · Chờ hàng · Trễ/));
+  });
+
+  it("mọi đợt đã giao → không còn ô 'Đợt giao tới'", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.salesReadOnly, {
+      [SCHEDULE_PATH]: () => apiSchedule([apiBatch({ state: "DELIVERED" })]),
+      [REQUESTS_PATH]: () => requestPage([]),
+    });
+    const frame = await profile();
+    await waitFor(() => expect(frame.queryByText("Đợt giao tới")).not.toBeInTheDocument());
+  });
+
+  it("lịch giao tải lỗi → ô nói 'Không tải được', không lặng lẽ biến mất", async () => {
+    await renderWf4Detail(WF4_PERMISSION_SETS.salesReadOnly, {
+      [SCHEDULE_PATH]: () => {
+        throw new ApiError(500, "INTERNAL_ERROR", "down");
+      },
+      [REQUESTS_PATH]: () => requestPage([]),
+    });
+    expect(await (await profile()).findByText("Không tải được")).toBeInTheDocument();
+  });
+
+  it("số hợp đồng dẫn xuống khối Hợp đồng của chính trang này", async () => {
+    await renderWf4Detail(
+      [...ORDER_PERMISSION_SETS.salesStaff, SALES_CONTRACT_PERMISSIONS.read],
+      { [`${DETAIL_PATH}/contract`]: () => contractSent },
+      "CONFIRMED",
+    );
+    expect(
+      await (await profile()).findByRole("link", { name: contractSent.contractNumber }),
+    ).toHaveAttribute("href", "#contract");
   });
 });

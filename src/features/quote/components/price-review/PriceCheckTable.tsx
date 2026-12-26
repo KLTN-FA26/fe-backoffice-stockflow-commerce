@@ -3,10 +3,12 @@
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants";
 import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
 import { formatMoney } from "@/lib/format/money";
+import { formatNumber } from "@/lib/format/number";
 import { cn } from "@/lib/utils";
 import { CELL } from "@/components/shared/column-helpers";
 
 import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
+import { REVIEW_TABLE_AREA } from "./table-area";
 
 import type { PriceCheckLine, PriceCheckTier } from "@/features/quote/types";
 
@@ -41,12 +43,7 @@ export function PriceCheckTable({
   approved?: boolean;
 }) {
   return (
-    <div
-      role="region"
-      aria-label={S.caption}
-      tabIndex={0}
-      className="border-border-default bg-bg-surface focus-visible:ring-brand overflow-x-auto rounded-(--section-radius) border focus-visible:ring-2 focus-visible:outline-none"
-    >
+    <div role="region" aria-label={S.caption} tabIndex={0} className={REVIEW_TABLE_AREA}>
       <table className="w-full min-w-[720px] text-[0.8125rem]">
         <caption className="sr-only">{S.caption}</caption>
         <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-left text-xs">
@@ -93,7 +90,7 @@ export function PriceCheckTable({
                     </>
                   )}
                 </td>
-                <td className={NUM}>≥ {tier.minQuantity}</td>
+                <td className={NUM}>≥ {formatNumber(tier.minQuantity)}</td>
                 <td className={NUM}>{money(tier.unitPrice)}</td>
                 <td className={NUM}>{money(tier.floorUnitPrice)}</td>
                 <td className={NUM}>{money(tier.suggestedUnitPrice)}</td>

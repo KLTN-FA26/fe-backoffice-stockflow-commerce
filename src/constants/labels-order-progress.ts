@@ -5,7 +5,7 @@
  */
 
 /** BE `view` (thứ tự tab trên màn). `ALL` là mặc định của BE — URL không có `view` = Tất cả. */
-export const ORDER_PROGRESS_VIEWS = ["WAITING_STOCK", "AWAITING_SAMPLE", "AT_RISK", "ALL"] as const;
+export const ORDER_PROGRESS_VIEWS = ["ALL", "WAITING_STOCK", "AWAITING_SAMPLE", "AT_RISK"] as const;
 export type OrderProgressView = (typeof ORDER_PROGRESS_VIEWS)[number];
 export const ORDER_PROGRESS_DEFAULT_VIEW: OrderProgressView = "ALL";
 
@@ -31,10 +31,10 @@ export const ORDER_PROGRESS_LABELS = {
   pageTitle: "Tiến độ đơn của khách",
   tabsLabel: "Nhóm đợt giao",
   views: {
+    ALL: "Tất cả",
     WAITING_STOCK: "Đang chờ hàng",
     AWAITING_SAMPLE: "Chờ khách duyệt mẫu",
     AT_RISK: "Có nguy cơ trễ",
-    ALL: "Tất cả",
   } satisfies Record<OrderProgressView, string>,
   columns: {
     customer: "Khách hàng",
@@ -53,7 +53,8 @@ export const ORDER_PROGRESS_LABELS = {
   windowUnknown: "Chưa có cửa sổ giao",
   late: "Trễ",
   noWarehouse: "Chưa chọn kho xuất",
-  lineHeld: (sku: string, held: number, cartons: number) => `${sku}: ${held}/${cartons} thùng`,
+  lineHeld: (sku: string, held: number, cartons: number) =>
+    `${sku}: ${held.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
   noProduction: "Không cần sản xuất",
   expectedUnknown: "Chưa có ngày dự kiến",
   /** Ngăn chi tiết của đợt. */
@@ -63,7 +64,8 @@ export const ORDER_PROGRESS_LABELS = {
     needBy: "Ngày cần hàng",
     expected: "Dự kiến xong",
     received: "Đã nhận",
-    receivedOf: (received: number, cartons: number) => `${received}/${cartons} thùng`,
+    receivedOf: (received: number, cartons: number) =>
+      `${received.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
   },
   sampleRound: (roundNo: number) => `Vòng ${roundNo} chờ khách duyệt`,
   sampleCounted: (counted: number, free: number) => `Đã tính ${counted}/${free} vòng miễn phí`,
@@ -94,11 +96,11 @@ export const ORDER_PROGRESS_LABELS = {
     openVideo: (fileName: string) => `Mở video ${fileName}`,
     openPhoto: (fileName: string) => `Mở ảnh lớn ${fileName}`,
     mediaNoPermission:
-      "Cần quyền xem Đơn sản xuất để mở ảnh mẫu — tên tệp vẫn hiện để trao đổi với khách.",
+      "Cần quyền xem Đơn sản xuất để mở ảnh mẫu. Tên tệp vẫn hiện để trao đổi với khách.",
   },
   noOwner: "Chưa có Sale phụ trách",
   actions: {
-    menu: (orderNumber: string, seq: number) => `Thao tác — ${orderNumber} đợt ${seq}`,
+    menu: (orderNumber: string, seq: number) => `Thao tác với ${orderNumber} đợt ${seq}`,
     openChat: "Mở chat",
     openOrder: "Mở đơn",
     viewDetail: "Xem chi tiết",

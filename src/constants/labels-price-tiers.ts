@@ -15,9 +15,9 @@ export const PRICE_TIER_FIELD_MESSAGES = {
   // BE `SellingPrice`: > 0, VND số nguyên, tối đa 16 chữ số phần nguyên
   unitPrice: `Đơn giá là số tiền VND nguyên lớn hơn 0, tối đa ${L.priceIntegerDigitsMax} chữ số`,
   // Giá JSON đi qua số thực IEEE-754 của trình duyệt — quá nhiều chữ số thì không gửi nguyên vẹn được
-  unitPricePrecision: "Đơn giá có quá nhiều chữ số để gửi chính xác — hãy bớt chữ số",
+  unitPricePrecision: "Đơn giá có quá nhiều chữ số để gửi chính xác, hãy bớt chữ số",
   note: `Ghi chú tối đa ${L.noteMax} ký tự`,
-  version: "Thiếu phiên bản dữ liệu — tải lại bảng giá rồi lưu lại",
+  version: "Thiếu phiên bản dữ liệu, tải lại bảng giá rồi lưu lại",
 } as const;
 
 /** Nhãn của ô nhập bậc giá (`PriceTierEditor`) và luật riêng của form (chỉ chữ số, giá cũ không chính xác). */
@@ -26,7 +26,7 @@ export const PRICE_TIER_FORM_LABELS = {
   minQuantity: "Từ số thùng",
   unitPrice: "Đơn giá / cái (VND)",
   moqHint: "MOQ được xác định bởi số thùng nhỏ nhất.",
-  tierOrderHint: "Có thể nhập các bậc theo thứ tự bất kỳ — hệ thống tự sắp theo số thùng.",
+  tierOrderHint: "Có thể nhập các bậc theo thứ tự bất kỳ, hệ thống tự sắp theo số thùng.",
   addTier: "Thêm bậc giá",
   removeTier: (index: number) => `Xoá bậc giá ${index}`,
   tierLabel: (index: number) => `Bậc ${index}`,
@@ -34,5 +34,5 @@ export const PRICE_TIER_FORM_LABELS = {
   skuInvalid: "Mã SKU không đúng định dạng (chữ, số, dấu . _ -; tối đa 64 ký tự)",
   // Đơn giá VND nguyên: "95.000" của người dùng VN là 95 nghìn — chỉ nhận chữ số để không lưu nhầm 95 đ
   digitsOnly: "Đơn giá chỉ gồm chữ số, không dùng dấu chấm / phẩy (vd 95000)",
-  inexactReplace: "Giá cũ không đọc chính xác được — nhập lại đơn giá cho bậc này",
+  inexactReplace: "Giá cũ không đọc chính xác được, nhập lại đơn giá cho bậc này",
 } as const;

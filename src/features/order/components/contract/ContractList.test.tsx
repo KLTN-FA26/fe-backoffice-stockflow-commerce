@@ -1,8 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SALES_CONTRACT_PERMISSIONS } from "@/constants";
+import { ORDER_PERMISSIONS, SALES_CONTRACT_PERMISSIONS } from "@/constants";
 import { CONTRACT_ESIGN_PATHS as P } from "@/constants/contract-esign";
 import { SALES_OWNER_PERMISSIONS } from "@/constants/sales-owner";
 
@@ -12,6 +12,8 @@ import { contractDraft } from "../../__fixtures__/contract";
 import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 
 import { ContractList } from "./ContractList";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const ROW = {
   orderId: contractDraft.orderId,
@@ -45,10 +47,13 @@ async function panelOption(name: string) {
   return screen.findByRole("option", { name });
 }
 
+/** Every role that reads contracts opens orders too (seed grants). */
+const READER = [SALES_CONTRACT_PERMISSIONS.read, ORDER_PERMISSIONS.viewPage];
+
 describe("contracts list", () => {
   it("reads filters from URL, keeps headers on empty results, and resets server filters", async () => {
     const params: URLSearchParams[] = [];
-    mockOrderApiGet([SALES_CONTRACT_PERMISSIONS.read], {
+    mockOrderApiGet(READER, {
       [P.list]: (query) => {
         if (query) params.push(query);
         return query?.get("q") ? { ...PAGE, items: [], totalElements: 0 } : PAGE;
@@ -72,12 +77,12 @@ describe("contracts list", () => {
       screen.queryAllByRole("checkbox", { name: /Của tôi|Chờ duyệt điều khoản/ }),
     ).toHaveLength(0);
     expect(
-      screen.getByRole("button", { name: `Thao tác — ${contractDraft.contractNumber}` }),
+      screen.getByRole("button", { name: `Thao tác với ${contractDraft.contractNumber}` }),
     ).toBeInTheDocument();
   });
   it("sends search, owner, pending review and deadline filters and loads summary on demand", async () => {
     const params: URLSearchParams[] = [];
-    const get = mockOrderApiGet([SALES_CONTRACT_PERMISSIONS.read, SALES_OWNER_PERMISSIONS.read], {
+    const get = mockOrderApiGet([...READER, SALES_OWNER_PERMISSIONS.read], {
       [P.list]: (query) => {
         if (query) params.push(query);
         return PAGE;
@@ -93,12 +98,13 @@ describe("contracts list", () => {
       "HD",
     );
     await waitFor(() => expect(params.at(-1)?.get("q")).toBe("HD"));
-    await userEvent.click(await panelOption("Chờ duyệt điều khoản"));
+    await userEvent.click(screen.getByRole("tab", { name: "Chờ duyệt điều khoản" }));
     await waitFor(() => expect(params.at(-1)?.get("termsReview")).toBe("PENDING"));
     await userEvent.click(await panelOption("Sắp hết hạn ký (7 ngày)"));
     await waitFor(() => expect(params.at(-1)?.get("signByBefore")).toMatch(/^\d{4}-\d{2}-\d{2}$/));
     await userEvent.click(screen.getByRole("button", { name: "Hiện thống kê" }));
-    expect(await screen.findByText("Chờ công ty ký")).toBeInTheDocument();
+    const stats = await screen.findByRole("region", { name: "Thống kê hợp đồng" });
+    expect(await within(stats).findByText("Chờ công ty ký")).toBeInTheDocument();
     // Sale phụ trách là một cột trong "Bộ lọc" (chọn một)
     await userEvent.click(await panelOption("Người phụ trách"));
     await waitFor(() => expect(params.at(-1)?.get("salesOwnerId")).toBe("sales-one"));

@@ -6,19 +6,19 @@ import {
   EINVOICE_LATE_WARNING,
   EINVOICE_PROVIDER_CODES,
   EINVOICE_STATUS_BY_API,
-  EINVOICE_SYSTEM_REJECTION_CODES,
 } from "@/constants/einvoice";
 import {
   EINVOICE_ISSUE_CHECK_LABELS,
   EINVOICE_LABELS,
   WITHDRAWAL_BLOCK_LABELS,
   lateIssueLabel,
+  rejectionLabel,
 } from "@/constants/labels-einvoice";
 import { formatDate, formatDateTime, toLocalIsoDate } from "@/lib/format/date";
 import { statusLabelVi } from "@/lib/status-map";
 
 import type { EInvoiceStatusRead } from "@/constants/einvoice";
-import type { EInvoice, EInvoiceListItem, EInvoiceProvider } from "./types";
+import type { EInvoice, EInvoiceListItem, EInvoiceProvider, RegisterEntry } from "./types";
 
 export function einvoiceStatusLabel(status: EInvoiceStatusRead): string {
   const display = EINVOICE_STATUS_BY_API[status];
@@ -29,8 +29,33 @@ export function einvoiceStatusLabel(status: EInvoiceStatusRead): string {
 export function invoiceReference(
   invoice: Pick<EInvoiceListItem, "templateCode" | "symbol" | "invoiceNumber" | "code">,
 ): string {
-  if (invoice.invoiceNumber == null || !invoice.symbol) return invoice.code;
+  const { templateCode, symbol, invoiceNumber } = invoice;
+  if (invoiceNumber == null || !symbol) return invoice.code;
+  return issuedReference({ templateCode, symbol, invoiceNumber });
+}
+
+/** Mẫu số + ký hiệu + số bảy chữ số của một hoá đơn đã phát hành, vd "1C26TAA-0000042". */
+export function issuedReference(invoice: {
+  templateCode?: string | null;
+  symbol: string;
+  invoiceNumber: number;
+}): string {
   return `${invoice.templateCode ?? ""}${invoice.symbol}-${String(invoice.invoiceNumber).padStart(7, "0")}`;
+}
+
+/** Tổng của các dòng bảng kê. Cả hoá đơn đã bị thay thế cũng nằm trong tổng (BE trả chung), nên đếm riêng để nói ra. */
+export function registerTotals(
+  rows: readonly Pick<RegisterEntry, "status" | "subtotal" | "taxTotal" | "grandTotal">[],
+): { subtotal: number; tax: number; grandTotal: number; replaced: number } {
+  return rows.reduce(
+    (sum, row) => ({
+      subtotal: sum.subtotal + row.subtotal,
+      tax: sum.tax + row.taxTotal,
+      grandTotal: sum.grandTotal + row.grandTotal,
+      replaced: sum.replaced + (row.status === "REPLACED" ? 1 : 0),
+    }),
+    { subtotal: 0, tax: 0, grandTotal: 0, replaced: 0 },
+  );
 }
 
 /**
@@ -184,12 +209,7 @@ export function warningMessages(
 export function rejectionText(
   invoice: Pick<EInvoice, "rejectionCode" | "rejectionMessage">,
 ): string {
-  const code = invoice.rejectionCode;
-  const system = EINVOICE_SYSTEM_REJECTION_CODES.find((value) => value === code);
-  const head = system
-    ? EINVOICE_LABELS.rejections[system]
-    : `Nhà cung cấp từ chối${code ? ` (${code})` : ""}`;
-  return `${head}: ${invoice.rejectionMessage ?? "không nêu lý do"}.`;
+  return `${rejectionLabel(invoice.rejectionCode)}: ${invoice.rejectionMessage ?? "không nêu lý do"}.`;
 }
 
 /** Chờ Kế toán xử lý: nháp, bị từ chối, hoặc đang gửi mà NCC báo không biết giao dịch (docs 21 §4.1–4.2). */

@@ -28,7 +28,7 @@ export const QUOTE_ERROR_OVERRIDES: Readonly<Record<string, string>> = {
 
 /** Khoá lạc quan khi LƯU trong form sửa: form có nút "Tải lại theo bản mới", các thao tác ở trang chi tiết thì không có. */
 export const QUOTE_EDIT_LOCK_MESSAGE =
-  "Báo giá vừa được người khác sửa — bấm 'Tải lại theo bản mới' rồi sửa lại.";
+  "Báo giá vừa được người khác sửa. Bấm 'Tải lại theo bản mới' rồi sửa lại.";
 
 /**
  * Câu dự phòng theo mã khi BE không kèm câu tiếng Việt (14 BR-10, 13 BR-04 sửa ngày 2026-11-26) — BE có câu thì hiện câu
@@ -43,7 +43,7 @@ export const QUOTE_CARTON_PRICE_NOT_DIVISIBLE = "QUOTE_CARTON_PRICE_NOT_DIVISIBL
 export const QUOTE_ERROR_FALLBACKS: Readonly<Record<string, string>> = {
   [QUOTE_CARTON_PRICE_NOT_DIVISIBLE]: "Giá một thùng phải chia hết cho số cái / thùng.",
   QUOTE_PRICE_REVIEW_PENDING: "Báo giá đang chờ duyệt giá; rút lại để sửa.",
-  QUOTE_PRICE_REVIEW_NOT_PENDING: "Báo giá không còn chờ duyệt giá — đã tải lại.",
+  QUOTE_PRICE_REVIEW_NOT_PENDING: "Báo giá không còn chờ duyệt giá, đã tải lại.",
   QUOTE_PRICE_REVIEW_SELF: "Giá phải do người khác với người gửi duyệt phê duyệt.",
   STANDARD_PRICE_NOT_FOUND: "Quy cách này chưa có giá chuẩn.",
   STANDARD_PRICE_VARIANT_REQUIRED:

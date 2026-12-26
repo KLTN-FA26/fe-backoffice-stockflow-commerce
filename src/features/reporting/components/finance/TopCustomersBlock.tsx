@@ -44,7 +44,7 @@ export function TopCustomersBlock() {
               <li key={row.customerId}>
                 <Link
                   href={customerDebtHref(row.customerId)}
-                  className="hover:bg-bg-subtle focus-visible:bg-bg-subtle grid grid-cols-[minmax(0,1fr)_auto_6.5rem] items-center gap-3 px-1.5 py-2 outline-none"
+                  className="hover:bg-bg-subtle focus-visible:bg-bg-subtle focus-visible:ring-ring grid grid-cols-[minmax(0,1fr)_auto_6.5rem] items-center gap-3 px-1.5 py-2 outline-none focus-visible:ring-2 focus-visible:ring-inset"
                 >
                   <span className="text-accent-text truncate font-medium">
                     {row.customerName ?? row.customerCode}

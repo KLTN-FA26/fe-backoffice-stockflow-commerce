@@ -13,7 +13,6 @@ import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { Button } from "@/components/ui/button";
 
 import { ContractDraftHints } from "./ContractDraftHints";
-import { ContractDraftSummary } from "./ContractDraftSummary";
 import { ContractPaymentSuggest } from "./ContractPaymentSuggest";
 import { ContractStaleNotice } from "./ContractStaleNotice";
 import { ContractTermNumbers } from "./ContractTermNumbers";
@@ -105,10 +104,9 @@ export function ContractEditor({
         : missing("schedule");
 
   return (
-    <form onSubmit={(event) => void editor.submit(event)} noValidate className="space-y-4 pb-24">
+    <form onSubmit={(event) => void editor.submit(event)} noValidate className="space-y-5">
       {editor.stale && <ContractStaleNotice onReload={editor.reload} />}
       <FormErrorNotice message={editor.formError} />
-      <ContractDraftSummary form={form} contract={contract} />
       <ContractDraftHints
         form={form}
         lines={order.lines}
@@ -145,6 +143,7 @@ export function ContractEditor({
           totalWithTax={contract.totals.totalAmount}
           currency={contract.totals.currency}
           customerId={order.customerId}
+          creditWarned={!!contract.creditWarning}
         />
       </DraftSection>
       <DraftSection

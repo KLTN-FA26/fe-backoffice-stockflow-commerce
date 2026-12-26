@@ -3,11 +3,15 @@ import { debounce, parseAsArrayOf, parseAsBoolean, parseAsString, useQueryStates
 import { CONTRACT_ESIGN_PATHS } from "@/constants/contract-esign";
 
 import { usePagedList } from "@/hooks/use-paged-list";
-import { toLocalIsoDate } from "@/lib/format/date";
+import { addDays, todayIso } from "@/lib/date-range";
 
 import { useResponsibleToMeFilter } from "@/components/backoffice/work-profiles";
 
+import { contractTabOf } from "./contract-list-tabs";
+
 const NO_SORT = new Set<string>();
+/** "Sắp hết hạn ký": the deadline falls within this many days. */
+const SOON_DAYS = 7;
 
 /**
  * Bộ lọc danh sách hợp đồng trên URL, tên và giá trị trùng tham số BE `GET /sales-contracts` (ô "Việc của bạn" mở màn này
@@ -38,13 +42,19 @@ export function useContractListFilters() {
     values.signByBefore ||
     values.termsReview
   );
-  const deadline = new Date();
-  deadline.setDate(deadline.getDate() + 7);
+  const today = todayIso();
+  const tab = contractTabOf(values, today);
   return {
     values,
     set,
     paged,
-    soonDate: toLocalIsoDate(deadline.toISOString()),
+    today,
+    soonDate: addDays(today, SOON_DAYS),
+    /** The queue the filters amount to; `null` for any other combination. */
+    tab,
+    /** Nothing narrows the list but the queue itself: an empty one then has nothing waiting. */
+    onlyTab:
+      tab !== null && !values.q && !values.salesOwnerId && !values.mine && !responsible.value,
     /** Đang lọc "Khách tôi phụ trách" (từ URL hoặc mặc định theo hồ sơ). */
     responsibleToMe: responsible.value === true,
     /** "Khách tôi phụ trách" lệch mặc định của hồ sơ. */

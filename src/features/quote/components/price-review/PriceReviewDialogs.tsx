@@ -8,6 +8,7 @@ import {
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
 import { ApprovePriceDialog } from "./ApprovePriceDialog";
+import { PriceDecisionFacts } from "./PriceDecisionFacts";
 import { closesReviewDialog } from "./price-review-errors";
 
 import type { Quote } from "@/features/quote/types";
@@ -55,7 +56,7 @@ export function PriceReviewDialogs({
       <ConfirmDialog
         open={open === "rejectPrice"}
         onOpenChange={(next) => !next && onClose()}
-        title={L.rejectDialog.title}
+        title={L.rejectDialog.title(quote.quoteNumber)}
         description={L.rejectDialog.description}
         confirmLabel={L.rejectDialog.confirm}
         requireReason
@@ -64,7 +65,9 @@ export function PriceReviewDialogs({
         loading={reject.isPending}
         closeOnConfirm={false}
         onConfirm={(reason) => reject.mutate({ ...target, reason: reason ?? "" }, callbacks)}
-      />
+      >
+        <PriceDecisionFacts quote={quote} />
+      </ConfirmDialog>
       <ConfirmDialog
         open={open === "withdrawPriceReview"}
         onOpenChange={(next) => !next && onClose()}

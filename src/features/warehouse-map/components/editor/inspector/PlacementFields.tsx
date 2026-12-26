@@ -75,7 +75,7 @@ export function PlacementFields({
               disabled={disabled}
               aria-pressed={footprint.rotation === rotation}
               onClick={() => onChange({ ...footprint, rotation })}
-              className="text-ink-secondary hover:text-ink-primary aria-pressed:bg-bg-surface aria-pressed:text-ink-primary focus-visible:ring-border-strong h-7 min-w-11 rounded-[var(--r-sm)] px-2 font-[family-name:var(--font-mono)] text-xs tabular-nums outline-none focus-visible:ring-2 disabled:opacity-50 aria-pressed:font-semibold aria-pressed:shadow-(--sh-sm)"
+              className="text-ink-secondary hover:text-ink-primary aria-pressed:bg-bg-surface aria-pressed:text-ink-primary focus-visible:ring-ring h-7 min-w-11 rounded-[var(--r-sm)] px-2 font-[family-name:var(--font-mono)] text-xs tabular-nums outline-none focus-visible:ring-2 disabled:opacity-50 aria-pressed:font-semibold aria-pressed:shadow-(--sh-sm)"
             >
               {rotation}°
             </button>

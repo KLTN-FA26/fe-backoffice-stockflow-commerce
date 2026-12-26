@@ -61,7 +61,7 @@ export function formatClosureNote(note: string): string {
 
 const withNote = (label: string, note: string | null | undefined) => {
   const trimmed = note?.trim();
-  return trimmed ? `${label} — ${trimmed}` : label;
+  return trimmed ? `${label}: ${trimmed}` : label;
 };
 
 /** "CUSTOMER_ABSENT: Gọi 3 lần" → "Khách vắng mặt — Gọi 3 lần"; "RETURN_REQUESTED RMA-1" → "Khách yêu cầu trả hàng — RMA-1". */

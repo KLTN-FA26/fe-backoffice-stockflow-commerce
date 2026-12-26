@@ -7,6 +7,7 @@
 import { z } from "zod";
 
 import { PRICING_REQUEST_STATUSES } from "@/constants/quote-costing";
+import { bePageSchema } from "@/lib/api/page-schema";
 import { omittedOrNull } from "@/lib/validation/primitives";
 
 export const pricingRequestStatusSchema = z.enum(PRICING_REQUEST_STATUSES);
@@ -127,6 +128,11 @@ export const costingFactsSchema = z.object({
   }),
   copyText: z.string(),
 });
+
+/** A row of `GET /pricing-requests` (§2.1), as much as "Kế tiếp" after a cost entry names. */
+export const costingQueueSchema = bePageSchema(
+  z.object({ id: z.string(), requestNumber: z.string(), revisionNo: z.number().int() }),
+);
 
 /** `PricingCostsResponse` (§4.3): one cost per line, its band, the line's sheet history. */
 export const pricingCostsSchema = z.object({

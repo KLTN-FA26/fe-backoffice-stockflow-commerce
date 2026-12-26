@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 
 import { BANK_TRANSACTION_LABELS } from "@/constants/bank-transaction";
 import { PAYMENT_LABELS, REFUND_STATUS_LABELS } from "@/constants/labels-payment";
 import { OFFSET_RECEIPT_LABELS } from "@/constants/labels-payment-credit";
-import {
-  INSTALLMENT_DISPLAY_STATUS_BY_API,
-  ORDER_PAYMENT_STATUS_BY_API,
-  RECEIPT_STATUS_BY_API,
-} from "@/constants/payment";
+import { ORDER_PAYMENT_STATUS_BY_API, RECEIPT_STATUS_BY_API } from "@/constants/payment";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
+import { HandoverBlockedMark } from "@/components/backoffice/InstallmentStatus";
 import { PermittedLink } from "@/components/backoffice/PermittedLink";
 import {
   FACT_CODE_CLASS,
@@ -34,7 +30,6 @@ import { MONO } from "./copy";
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
 import type {
-  InstallmentDisplayStatus,
   OrderPaymentReadStatus,
   ReceiptReadStatus,
   RefundReadStatus,
@@ -53,13 +48,7 @@ export function HandoverGateBadge({ installment }: { installment: Installment })
   if (handoverGrantedUnpaid(installment))
     return <span className={GRANTED_CHIP}>{PAYMENT_LABELS.installments.handoverGranted}</span>;
   if (!blocksHandover(installment)) return null;
-  // BO-UX-1: chữ màu ink, tông cảnh báo ở icon
-  return (
-    <span className="text-ink-primary inline-flex items-center gap-1 text-xs">
-      <AlertTriangle className="text-dot-warning size-3.5" aria-hidden="true" />
-      {PAYMENT_LABELS.installments.handoverBlocked}
-    </span>
-  );
+  return <HandoverBlockedMark />;
 }
 
 /** P8: phiếu thu đối trừ khoản trừ (`kind = OFFSET`) — không có mã sao kê, không qua ngân hàng (docs 15 §4.2 bước 6c). */
@@ -88,8 +77,10 @@ export function AutomaticReceiptBadge() {
 
 export function MoneyCell({ amount, currency }: { amount: number; currency: string }) {
   // Số tiền không bao giờ xuống dòng giữa chừng ("3.628.800 ₫" không tách "₫" sang dòng sau)
+  // An amount of 0 is dimmed: down a column the eye stops at the amounts that are there
+  const tone = amount === 0 ? "text-ink-tertiary" : "font-medium";
   return (
-    <span className={`${MONO} font-medium whitespace-nowrap`}>{formatMoney(amount, currency)}</span>
+    <span className={`${MONO} ${tone} whitespace-nowrap`}>{formatMoney(amount, currency)}</span>
   );
 }
 
@@ -100,19 +91,6 @@ export function MoneyFact({ amount, currency }: { amount: number; currency: stri
 
 export function DateCell({ iso }: { iso: string | null | undefined }) {
   return <span className="text-ink-secondary tabular-nums">{iso ? formatDate(iso) : EMPTY}</span>;
-}
-
-/** `label`: a sharper reading of the same status (e.g. "Chờ thu · hạn 18/01" for a DUE installment due later). */
-export function InstallmentStatusDot({
-  status,
-  label,
-}: {
-  status: InstallmentDisplayStatus;
-  label?: string;
-}) {
-  return (
-    <StatusDot domain="payment" status={INSTALLMENT_DISPLAY_STATUS_BY_API[status]} label={label} />
-  );
 }
 
 export function ReceiptStatusDot({ status }: { status: ReceiptReadStatus }) {
@@ -166,8 +144,8 @@ export function CodeLink({
       <PermittedLink
         permission={permission}
         href={href}
-        className={CODE_LINK_CLASS}
-        plainClassName={MONO}
+        className={fact ? CODE_FACT_CLASS : CODE_LINK_CLASS}
+        plainClassName={fact ? FACT_CODE_CLASS : MONO}
         onClick={(event) => event.stopPropagation()}
       >
         {children}
@@ -185,7 +163,7 @@ export function CodeLink({
 }
 
 /**
- * Đợt trong bảng: "4 — Đặt cọc"; khoản phí (seq 21–40) không mang số đợt — chỉ tên khoản phí (FE-7). P8: đợt tách mang chip
+ * Đợt trong bảng: "4 · Đặt cọc"; khoản phí (seq 21–40) không mang số đợt — chỉ tên khoản phí (FE-7). P8: đợt tách mang chip
  * "Đợt gốc" / "Phần còn lại của đợt 2" (BR-38) — đợt con hiện số của đợt gốc; đợt đến hạn vì giữ hàng chờ khách có chip
  * riêng (BR-34).
  */
@@ -195,7 +173,7 @@ export function InstallmentLabel({ installment: i }: { installment: Installment 
   const basis = dueBasisLabel(i);
   return (
     <>
-      <span className={MONO}>{displaySeq(i)}</span> — {installmentName(i.name)}
+      <span className={MONO}>{displaySeq(i)}</span> · {installmentName(i.name)}
       {chip && (
         <span title={splitHint(i) ?? undefined} className={SPLIT_CHIP}>
           {chip}

@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/error";
 import { localizedServerErrorMessage } from "@/lib/api/error-message";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
+import { PeriodFilter } from "@/components/backoffice/PeriodFilter";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { Notice } from "@/components/shared/Notice";
 import { SegmentedControl } from "@/components/shared/SegmentedControl";
@@ -16,7 +17,7 @@ import { MARGIN_REPORT_LABELS as L } from "@/constants/labels-margin-report";
 import { MARGIN_REPORT_PERMISSIONS } from "@/constants";
 import { MARGIN_REPORT_BASES } from "@/constants/quote-costing";
 import { useMarginRows, useMarginSummary } from "../queries";
-import { periodErrorText, salesOptions, typeOptions } from "../selectors";
+import { salesOptions, typeOptions } from "../selectors";
 
 import { MARGIN_REPORT_COPY } from "./copy";
 import { marginColumns } from "./margin-columns";
@@ -35,8 +36,10 @@ function ReportContent() {
   const canRead = useCan(MARGIN_REPORT_PERMISSIONS.read);
   const s = useMarginFilters();
   const [opened, setOpened] = useState<MarginRow | null>(null);
-  const { filter, period } = s;
-  const ready = canRead && period.error === null;
+  const { filter } = s;
+  // A period the server would refuse is said by the picker; nothing is asked and nothing is shown below it
+  const periodOk = s.period.range !== null;
+  const ready = canRead && periodOk;
   const query = useMarginRows(
     { ...filter, page: s.paged.apiPage, size: s.paged.pageSize },
     { enabled: ready },
@@ -54,7 +57,7 @@ function ReportContent() {
       <h1 className="sr-only">{L.pageTitle}</h1>
       {canRead && (
         <>
-          <div className="mb-3">
+          <div className="mb-3 flex flex-wrap items-start gap-x-4 gap-y-2">
             <SegmentedControl
               pill
               label={L.basis.label}
@@ -65,18 +68,19 @@ function ReportContent() {
                 s.setBasis(basis);
               }}
             />
+            <PeriodFilter state={s.period} onChange={s.paged.resetPage} />
+            <div className="ml-auto">
+              <MarginExportButton filter={filter} disabled={!periodOk} />
+            </div>
           </div>
           <MarginFilters
             s={s}
             sales={salesOptions(choices.data, filter.salesUserId ?? null)}
             types={typeOptions(choices.data, filter.printProductTypeId ?? null)}
-            actions={<MarginExportButton filter={filter} disabled={period.error !== null} />}
           />
         </>
       )}
-      {canRead && period.error ? (
-        <Notice tone="warning">{periodErrorText(period.error)}</Notice>
-      ) : badRequest ? (
+      {canRead && !periodOk ? null : badRequest ? (
         <Notice tone="danger">
           {localizedServerErrorMessage(query.error)}{" "}
           <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
@@ -85,7 +89,7 @@ function ReportContent() {
         </Notice>
       ) : (
         <>
-          {canRead && <MarginSummaryPanel query={summary} />}
+          {canRead && <MarginSummaryPanel query={summary} s={s} />}
           <ServerTableBody
             query={query}
             canRead={canRead}
@@ -106,6 +110,7 @@ function ReportContent() {
             onPageChange={s.paged.goToPage}
             onPageSizeChange={s.paged.changePageSize}
             emptyInTable
+            stickyHeader
           />
         </>
       )}
@@ -117,7 +122,7 @@ function ReportContent() {
 /**
  * Báo cáo biên (THIET-KE k.7, BE `GET /reports/margins/**`): biên của báo giá đã gửi / đơn đã chốt theo giá vốn và khung
  * lúc gửi — số tổng (theo vùng giá, Sale, loại in) và bảng từng chứng từ, xuất Excel. Biên âm là bán dưới giá vốn, hiện như
- * số âm. Cổng trang: `reporting-margins:VIEW_PAGE` + `:READ` (Quản lý kinh doanh, Kế toán, Quản trị; UI-only, BE kiểm lại).
+ * số âm. Mở ra là Tháng này (chủ dự án chốt 25/12, như mọi báo cáo). Cổng trang: `reporting-margins:VIEW_PAGE` + `:READ` (Quản lý kinh doanh, Kế toán, Quản trị; UI-only, BE kiểm lại).
  */
 export function MarginReport() {
   return (

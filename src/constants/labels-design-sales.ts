@@ -51,9 +51,8 @@ export const DESIGN_ROUND_STATE_TONE_KEY: Readonly<Record<DesignRoundState, stri
 
 /** Lý do một bản không chuyển được (`outcomes[].errorCode` của `POST …/forwardings`). */
 export const DESIGN_FORWARD_ERROR_LABELS: Readonly<Record<string, string>> = {
-  DESIGN_FILES_OUTDATED:
-    "File đã cũ so với tài liệu hoặc luật in — trả lại để khách xuất lại file.",
-  CONFLICT: "Bản đã đổi hoặc cách in không còn áp dụng — tải lại rồi xem lại.",
+  DESIGN_FILES_OUTDATED: "File đã cũ so với tài liệu hoặc luật in. Trả lại để khách xuất lại file.",
+  CONFLICT: "Bản đã đổi hoặc cách in không còn áp dụng. Tải lại rồi xem lại.",
   DESIGN_NOT_IN_SALES_REVIEW: "Không còn chờ Sale (khách vừa rút hoặc đã được xử lý).",
 };
 
@@ -67,7 +66,6 @@ export const DESIGN_SALES_REVIEW_LABELS = {
   notFoundTitle: "Không tìm thấy lượt",
   notFoundDescription: "Lượt không tồn tại hoặc không thuộc khách bạn phụ trách.",
   backToList: "Về hàng đợi Sale",
-  designsDescription: "Soát từng bản rồi chuyển duyệt.",
   forward: "Chuyển duyệt",
   forwardAll: "Chuyển tất cả",
   viewDesign: "Xem chi tiết",
@@ -75,26 +73,32 @@ export const DESIGN_SALES_REVIEW_LABELS = {
   forwarded: (n: number) => `Đã chuyển ${n} thiết kế sang duyệt kỹ thuật`,
   failedTitle: (n: number) => `${n} thiết kế không chuyển được`,
   failedSeeTable: "Xem lý do từng thiết kế ở bảng “Kết quả chuyển duyệt”.",
-  slowOutcome: "Đang xử lý lâu — đã tải lại lượt, xem kết quả trên từng thiết kế.",
+  slowOutcome: "Đang xử lý lâu. Đã tải lại lượt, xem kết quả trên từng thiết kế.",
   resultTitle: "Kết quả chuyển duyệt",
   resultDescription: "Bản không chuyển được vẫn chờ Sale; bản khác vẫn được chuyển.",
   resultForwarded: "Đã chuyển",
   resultNotForwarded: "Không chuyển được",
-  resultSkipped: "Bỏ qua — không còn chờ Sale",
+  resultSkipped: "Bỏ qua, không còn chờ Sale",
   notForwardedFallback: "Không chuyển được thiết kế này.",
   batchRest: (max: number, rest: number) =>
-    `Mỗi lần chuyển tối đa ${max} thiết kế. Còn ${rest} thiết kế nữa — bấm “Chuyển tất cả” lần nữa.`,
+    `Mỗi lần chuyển tối đa ${max} thiết kế. Còn ${rest} thiết kế nữa, bấm “Chuyển tất cả” lần nữa.`,
   colPrint: "Cách in",
   colColours: "Số màu",
   colPolicy: "Vượt màu",
   colFlags: "Cần soát",
   colState: "Trạng thái trong lượt",
   noPrint: "Chưa chọn cách in",
-  imageRights: "Cam kết quyền hình ảnh",
-  waitingSales: "Chờ Sale",
-  forwardedCount: "Đã chuyển",
-  returnedCount: "Đã trả lại",
-  withdrawnCount: "Khách đã rút",
+  imageRights: "Khách đã cam kết có quyền dùng hình ảnh",
+  /** The version of the wording they agreed to: only for whoever looks that wording up, so it stays in the tooltip. */
+  imageRightsTerms: (code: string) => `Bản cam kết ${code}`,
+  sentAt: "Khách gửi",
+  /** How far the round is, one part per outcome that has any ("2 chờ xem · 1 đã chuyển"). */
+  progress: {
+    waiting: (n: number) => `${n} chờ xem`,
+    forwarded: (n: number) => `${n} đã chuyển`,
+    returned: (n: number) => `${n} đã trả lại`,
+    withdrawn: (n: number) => `${n} khách đã rút`,
+  },
 } as const;
 
 /**
@@ -173,12 +177,11 @@ export const DESIGN_RETURN_LABELS = {
   suggestion: "Cách in đề xuất (tuỳ chọn)",
   suggestionNone: "Không đề xuất",
   suggestionHint:
-    "Chỉ đề xuất — khách tự quyết đổi cách in, Sale và Điều phối không đổi thay khách.",
+    "Chỉ đề xuất. Khách tự quyết đổi cách in, Sale và Điều phối không đổi thay khách.",
   suggestionLoading: "Đang tải các cách in của mẫu…",
-  suggestionUnavailable:
-    "Không đọc được các cách in của mẫu — vẫn trả lại được, không kèm đề xuất.",
+  suggestionUnavailable: "Không đọc được các cách in của mẫu. Vẫn trả lại được, không kèm đề xuất.",
   returned: "Đã trả lại thiết kế cho khách",
-  notInSalesReview: "Khách vừa rút hoặc bản đã được xử lý — đã tải lại lượt.",
+  notInSalesReview: "Khách vừa rút hoặc bản đã được xử lý. Đã tải lại lượt.",
 } as const;
 
 /** Cờ "Cần soát" chỉ có ở kiểm tra phía server (FE-02 §A5) — thêm vào nhãn lỗi khi hiện cờ cho người duyệt. */
@@ -216,8 +219,8 @@ export const DESIGN_PRINT_INFO_LABELS = {
   /** Dạng file in của thân ly loe (BE `artworkForm`) — xưởng cần biết để chế bản đúng. */
   artworkForm: "Dạng file in thân ly",
   artworkFormValue: {
-    RECT_MEDIAN: "Chữ nhật theo đường giữa thân ly — xưởng tự bẻ cong theo thân ly khi chế bản",
-    FLAT_DEVELOPED: "Hình quạt trải phẳng — in trên tờ phẳng rồi cuốn thành ly",
+    RECT_MEDIAN: "Chữ nhật theo đường giữa thân ly, xưởng tự bẻ cong theo thân ly khi chế bản",
+    FLAT_DEVELOPED: "Hình quạt trải phẳng, in trên tờ phẳng rồi cuốn thành ly",
   } as Readonly<Record<string, string>>,
   noPrint: "Bản này chưa chọn cách in.",
   colourCount: "Số màu",
@@ -237,7 +240,7 @@ export const DESIGN_PRINT_INFO_LABELS = {
       .filter(Boolean)
       .join(" · "),
   measuredColours: "Màu đo được từ ảnh",
-  continuousHint: "Ảnh chuyển màu: cách in chỉ in mực đặc không in được ảnh này — xem lại cách in.",
+  continuousHint: "Ảnh chuyển màu: cách in chỉ in mực đặc không in được ảnh này. Xem lại cách in.",
   plateCount: "Số bản in",
   plateCountHint: "Trống = tự tính theo số màu và bản trắng / lót trắng.",
   reason: "Lý do duyệt vượt giới hạn màu",
@@ -265,7 +268,7 @@ export const PRINT_SUMMARY_STAGE_LABELS: Readonly<Record<string, string>> = {
 export const PRINT_SUMMARY_LABELS = {
   title: "Tổng hợp in theo dự án",
   description: (withCustomer: number, waitingForSales: number) =>
-    `Còn ${withCustomer} bản ở khách, ${waitingForSales} bản chờ Sale — chưa tới lượt Điều phối.`,
+    `Còn ${withCustomer} bản ở khách, ${waitingForSales} bản chờ Sale. Chưa tới lượt Điều phối.`,
   byMethod: "Theo cách in",
   designs: "Bản chờ duyệt và đã duyệt",
   colMethod: "Cách in",

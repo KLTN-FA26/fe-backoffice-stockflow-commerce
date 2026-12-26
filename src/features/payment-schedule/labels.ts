@@ -6,16 +6,20 @@ export const PAYMENT_SCHEDULE_QUEUE_LABELS = {
   awaiting: "Chờ duyệt",
   configured: "Đã duyệt / không cần duyệt",
   viewGroup: "Lọc lịch thanh toán",
+  /** Where one schedule stands: the tab "Đã duyệt / không cần duyệt" holds two kinds. */
+  approval: {
+    awaiting: "Chờ duyệt",
+    approved: "Đã duyệt",
+    notNeeded: "Không cần duyệt",
+  },
   columns: {
     customer: "Khách hàng",
-    salesOwner: "Sale phụ trách",
-    setBy: "Người đặt",
-    setAt: "Đặt lúc",
+    status: "Trạng thái",
     afterDelivery: "Phần trả sau giao",
-    action: "Thao tác",
+    salesOwner: "Sale phụ trách",
+    setAt: "Đặt lúc",
   },
   noOwner: "Chưa có Sale",
-  open: "Mở lịch của khách",
   empty: {
     all: {
       title: "Chưa có lịch thanh toán",

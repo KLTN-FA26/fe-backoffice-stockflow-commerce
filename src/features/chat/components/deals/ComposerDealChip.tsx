@@ -45,7 +45,7 @@ function DropButton({ label, onClick }: { label: string; onClick: () => void }) 
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="text-ink-tertiary hover:text-ink-primary hover:bg-bg-muted focus-visible:ring-border-strong ml-auto grid size-5 shrink-0 place-items-center rounded-(--r-sm) focus-visible:ring-2 focus-visible:outline-none"
+      className="text-ink-tertiary hover:text-ink-primary hover:bg-bg-muted focus-visible:ring-ring ml-auto grid size-5 shrink-0 place-items-center rounded-(--r-sm) focus-visible:ring-2 focus-visible:outline-none"
     >
       <X aria-hidden className="size-3.5" />
     </button>

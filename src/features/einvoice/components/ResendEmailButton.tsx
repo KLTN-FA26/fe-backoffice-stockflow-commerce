@@ -1,34 +1,23 @@
 "use client";
 
-import { useState } from "react";
 import { Mail } from "lucide-react";
 
-import { EINVOICE_RESEND_EMAIL_PERMISSION } from "@/constants/einvoice";
 import { EINVOICE_LABELS } from "@/constants/labels-einvoice";
-import { useCan } from "@/lib/auth/components/Can";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 
-import { resendEmailErrorMessage } from "../errors";
-import { useResendEInvoiceEmail } from "../mutations";
+import { useResendEmail } from "./useResendEmail";
 
 /**
- * "Gửi lại hoá đơn qua e-mail" (BE `POST /einvoices/{id}/email`, audit r2 einvoice M-1; HĐ-8): hoá đơn phát hành lúc khách
- * chưa có e-mail nhận hoá đơn — Sale ghi e-mail vào hồ sơ pháp lý rồi gửi lại; hoặc thư trước đi tới địa chỉ đã sửa.
- * Thư đi tới e-mail nhận hoá đơn HIỆN TẠI của khách; BE trả địa chỉ đó và màn hiện nó.
- *
- * Dùng ở chi tiết hoá đơn (Kế toán, Sale xem hoá đơn của khách mình) và trên thông báo "chưa gửi được thư" trong hộp
- * thư (BE `sourceId`). Quyền riêng `einvoice-mails:UPDATE` (QUYET-DINH F1), không phải quyền sửa hồ sơ pháp lý: Kế toán
- * không sửa hồ sơ mà vẫn gửi lại được. Không có quyền → không hiện. UI-only — BE kiểm lại.
+ * Nút "Gửi lại hoá đơn qua e-mail" (`useResendEmail`) trên thông báo "chưa gửi được thư" trong hộp thư (BE `sourceId`).
+ * Không có quyền → không hiện. Ở đầu trang hoá đơn thì là một mục trong nút mũi tên.
  */
 export function ResendEmailButton({
   einvoiceId,
   invoiceLabel,
   size = "sm",
-  confirm: askFirst = true,
+  confirm = true,
 }: {
   einvoiceId: string;
-  /** Số / mã hoá đơn cho câu xác nhận; vắng (từ thông báo) → "hoá đơn này". */
   invoiceLabel?: string;
   size?: "sm" | "xs";
   /**
@@ -37,30 +26,12 @@ export function ResendEmailButton({
    */
   confirm?: boolean;
 }) {
-  const canResend = useCan(EINVOICE_RESEND_EMAIL_PERMISSION);
-  const resend = useResendEInvoiceEmail();
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sentTo, setSentTo] = useState<string | null>(null);
-  if (!canResend) return null;
-
-  const close = () => {
-    setConfirming(false);
-    setError(null);
-  };
-  const confirm = () =>
-    resend.mutate(
-      { id: einvoiceId },
-      {
-        onSuccess: (result) => {
-          setSentTo(result.recipient ?? "");
-          setConfirming(false);
-          setError(null);
-        },
-        onError: (failure) => setError(resendEmailErrorMessage(failure)),
-      },
-    );
-
+  const { allowed, start, busy, error, sent, dialog } = useResendEmail({
+    einvoiceId,
+    invoiceLabel,
+    confirm,
+  });
+  if (!allowed) return null;
   return (
     <span className="inline-flex flex-col gap-1">
       <Button
@@ -68,38 +39,22 @@ export function ResendEmailButton({
         size="sm"
         variant="outline"
         className={size === "xs" ? "h-7 px-2 text-xs" : undefined}
-        disabled={resend.isPending}
-        onClick={() => {
-          setError(null);
-          if (askFirst) setConfirming(true);
-          else confirm();
-        }}
+        disabled={busy}
+        onClick={start}
       >
         <Mail className="size-3.5" aria-hidden="true" /> {EINVOICE_LABELS.actions.resendEmail}
       </Button>
-      {error && !confirming && (
+      {error && (
         <span role="alert" className="text-danger text-xs">
           {error}
         </span>
       )}
-      {sentTo !== null && (
+      {sent && (
         <span role="status" className="text-ink-secondary text-xs">
-          {sentTo ? `Đã yêu cầu gửi tới ${sentTo}.` : "Đã yêu cầu gửi lại."}
+          {sent}
         </span>
       )}
-      {confirming && (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => !open && close()}
-          title="Gửi lại hoá đơn qua e-mail?"
-          description={`Gửi ${invoiceLabel ? `hoá đơn ${invoiceLabel}` : "hoá đơn này"} kèm PDF và XML tới e-mail nhận hoá đơn của khách. Mỗi lần bấm, khách nhận thêm một thư.`}
-          confirmLabel={EINVOICE_LABELS.actions.resendEmail}
-          closeOnConfirm={false}
-          loading={resend.isPending}
-          error={error}
-          onConfirm={confirm}
-        />
-      )}
+      {dialog}
     </span>
   );
 }

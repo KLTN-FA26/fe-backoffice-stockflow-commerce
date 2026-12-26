@@ -4,6 +4,7 @@ import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
 import { formatDateTime } from "@/lib/format/date";
 import { formatMoney } from "@/lib/format/money";
+import { formatNumber } from "@/lib/format/number";
 import { displayedPriceCheck } from "@/features/quote/selectors";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { CELL } from "@/components/shared/column-helpers";
@@ -77,7 +78,8 @@ function PriceCell({ line }: { line: QuoteLine }) {
       )}
       {line.tiers.length > 1 && (
         <span className={`${CELL.sub} block`}>
-          {P.legacy}: {line.tiers.map((tier) => `≥${tier.minQuantity}`).join(" · ")} thùng
+          {P.legacy}: {line.tiers.map((tier) => `≥${formatNumber(tier.minQuantity)}`).join(" · ")}{" "}
+          thùng
         </span>
       )}
     </>
@@ -185,12 +187,7 @@ function columns(quote: Quote): ColumnDef<QuoteLine>[] {
 export function QuoteLinesTable({ quote }: { quote: Quote }) {
   return (
     <DetailSection title={`Dòng báo giá (${quote.lines.length})`} bare>
-      <DataTable
-        data={quote.lines}
-        columns={columns(quote)}
-        rowKey={(line) => line.id}
-        pageSize={50}
-      />
+      <DataTable data={quote.lines} columns={columns(quote)} rowKey={(line) => line.id} allRows />
     </DetailSection>
   );
 }

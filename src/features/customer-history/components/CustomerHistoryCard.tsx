@@ -1,6 +1,10 @@
 "use client";
 
-import { CUSTOMER_HISTORY_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
+import {
+  CREDIT_PROFILE_PERMISSIONS,
+  CUSTOMER_HISTORY_PERMISSIONS,
+  VARIANT_PERMISSIONS,
+} from "@/constants";
 import {
   CUSTOMER_HISTORY_LABELS,
   CUSTOMER_HISTORY_MAX_SKUS,
@@ -10,6 +14,7 @@ import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useCustomerSkus } from "@/lib/references/customer-skus";
 import { HeaderMultiOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { DataTable } from "@/components/shared/DataTable";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
 
 import { useCustomerHistory } from "../queries";
@@ -19,6 +24,8 @@ import { CustomerHistorySummary } from "./CustomerHistorySummary";
 import { LAST_SOLD_COLUMNS } from "./history-columns";
 import { HistoryError, HistorySkeleton } from "./HistoryStates";
 import { useHistorySkuFilter } from "./useHistorySkuFilter";
+
+import type { ReactNode } from "react";
 
 const L = CUSTOMER_HISTORY_LABELS;
 const NO_SKUS: readonly string[] = [];
@@ -41,20 +48,22 @@ export function CustomerHistoryCard({
    * instead of the BE's default of the 50 sold most recently.
    */
   skus?: readonly string[];
-  /** Beside another object (price review, cost sheet): a titled section of its own; on the customer tab, the tab. */
+  /** Beside another object (price review, cost sheet) its first panel carries the card's name; on the customer tab, the tab does. */
   titled?: boolean;
 }) {
   const can = usePermissionChecker();
   if (!can(CUSTOMER_HISTORY_PERMISSIONS.read)) return null;
-  const content = (
+  return (
     <CustomerHistoryContent
       customerId={customerId}
       placeSkus={skus}
       canReadMargins={can(CUSTOMER_HISTORY_PERMISSIONS.marginsRead)}
       canReadSkus={can(VARIANT_PERMISSIONS.read)}
+      // The customer's own page says what is overdue under the name, to whoever may read the credit profile.
+      showOverdue={titled || !can(CREDIT_PROFILE_PERMISSIONS.read)}
+      titled={titled}
     />
   );
-  return titled ? <DetailSection title={L.card}>{content}</DetailSection> : content;
 }
 
 function CustomerHistoryContent({
@@ -62,11 +71,15 @@ function CustomerHistoryContent({
   placeSkus,
   canReadMargins,
   canReadSkus,
+  showOverdue,
+  titled,
 }: {
   customerId: string;
   placeSkus: readonly string[];
   canReadMargins: boolean;
   canReadSkus: boolean;
+  showOverdue: boolean;
+  titled: boolean;
 }) {
   const filter = useHistorySkuFilter();
   const asked =
@@ -84,12 +97,16 @@ function CustomerHistoryContent({
     filter.skus,
   ).map((value) => ({ value, label: value }));
 
-  if (query.isPending) return <HistorySkeleton />;
-  if (query.isError) return <HistoryError error={query.error} retry={() => void query.refetch()} />;
+  /** One line in place of the figures; beside another object it still needs the card's name. */
+  const line = (content: ReactNode) =>
+    titled ? <DetailPanel title={L.card}>{content}</DetailPanel> : content;
+  if (query.isPending) return line(<HistorySkeleton />);
+  if (query.isError)
+    return line(<HistoryError error={query.error} retry={() => void query.refetch()} />);
   const history = query.data;
   // Never sold: one line, as the orders tables say "nothing yet" - not a tall dashed box.
   if (filter.skus.length === 0 && neverSold(history))
-    return <p className="text-ink-tertiary text-[0.8125rem]">{L.empty}</p>;
+    return line(<p className="text-ink-tertiary text-[0.8125rem]">{L.empty}</p>);
 
   const skuFilter = (
     <HeaderMultiOptionFilter
@@ -104,7 +121,11 @@ function CustomerHistoryContent({
   );
   return (
     <section aria-label={L.tab} className="space-y-5" aria-busy={query.isFetching}>
-      <CustomerHistorySummary history={history} />
+      <CustomerHistorySummary
+        title={titled ? L.card : L.summary.title}
+        history={history}
+        showOverdue={showOverdue}
+      />
       <DetailSection title={L.lastSold.title} bare>
         <DataTable
           data={history.skus}

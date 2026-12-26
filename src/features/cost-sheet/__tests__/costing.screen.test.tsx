@@ -2,21 +2,27 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { mockApi, renderScreen } from "@/test/api-screen";
+import { COSTING_LABELS } from "@/constants/labels-cost-pricing";
+import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { CostingScreen } from "../components/costing/CostingScreen";
 import { costs, facts, GRANTS, PRICING_REQUEST_ID } from "./fixtures";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const BASE = `/pricing-requests/${PRICING_REQUEST_ID}`;
+const DONE = COSTING_LABELS.entry.done;
 const routes = (status = "AWAITING_COST") => ({
   [`${BASE}/costing-facts`]: () => ({ ...facts, status }),
   [`${BASE}/costs`]: () => costs,
   [`/customer-skus/${facts.lines[0]?.sku}/cost-copy-candidates`]: () => [],
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  push.mockReset();
+});
 
 describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
   it("shows the facts read only; 'Sao chép thông số' copies the BE's text", async () => {
@@ -25,10 +31,14 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
     expect(await screen.findByRole("region", { name: "Thông số tính giá" })).toBeInTheDocument();
-    expect(screen.getAllByText(facts.customer.name).length).toBeGreaterThan(0);
-    // The copy sits in the header menu: the page's one primary is "Lưu giá vốn" in the bottom bar.
-    await userEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Sao chép thông số" }));
+    // The customer once, in the header, opening its page
+    expect(screen.getByRole("link", { name: facts.customer.name })).toHaveAttribute(
+      "href",
+      `/admin/customers/${facts.customer.id}`,
+    );
+    expect(screen.getAllByText(facts.customer.name)).toHaveLength(1);
+    // The first step of pricing outside the system is on the page, not behind the menu
+    await userEvent.click(screen.getByRole("button", { name: "Sao chép thông số" }));
     expect(writeText).toHaveBeenCalledWith(facts.copyText);
     vi.unstubAllGlobals();
   });
@@ -73,7 +83,7 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
       { extra: GRANTS.ACCOUNTANT },
     );
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    const input = await screen.findByLabelText(`Giá vốn / cái — ${facts.lines[0]?.sku}`);
+    const input = await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`);
     await userEvent.type(input, "1250");
     const save = screen.getByRole("button", { name: "Lưu giá vốn" });
     await waitFor(() => expect(save).toBeEnabled());
@@ -116,8 +126,9 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     );
     expect(await screen.findByRole("region", { name: "Thông số tính giá" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu giá vốn" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Thao tác khác" }));
-    expect(await screen.findByRole("button", { name: "Sao chép thông số" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sao chép thông số" })).toBeInTheDocument();
+    // Nothing else to do here: no menu that would open empty
+    expect(screen.queryByRole("button", { name: "Thao tác khác" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Trả lại Sale" })).not.toBeInTheDocument();
     view.unmount();
     // HOP-DONG-API 20/12 §11: not SALES_MANAGER any more - the facts are the costing's
@@ -135,7 +146,118 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
   it("a costed request shows the costs entered, no entry form", async () => {
     mockApi("ACCOUNTANT", { get: routes("COSTED") }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    expect(await screen.findByRole("table", { name: "Giá vốn đã nhập" })).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Giá vốn đã nhập" });
+    expect(within(table).getByRole("link", { name: "LY-12OZ-TSM" })).toHaveAttribute(
+      "href",
+      `/admin/cost-sheets/${costs.lines[0]?.costSheetId}`,
+    );
     expect(screen.queryByRole("button", { name: "Lưu giá vốn" })).not.toBeInTheDocument();
+    // Costed some time ago, by whoever: the way on is only for who has just done it here
+    expect(screen.queryByText(DONE.costed)).not.toBeInTheDocument();
+  });
+
+  it("the entry comes right after the frame; batches, warehouses and print facts follow", async () => {
+    mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    const input = await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`);
+    const batches = screen.getByRole("region", { name: "Theo đợt (2)" });
+    for (const later of [batches, screen.getByText("Kho (3)"), screen.getByText("Kho in được (2)")])
+      expect(input.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Each batch with its date, which the frame does not repeat
+    expect(within(batches).getByText("10/01/2027")).toBeInTheDocument();
+    expect(within(batches).getByText("10/02/2027")).toBeInTheDocument();
+    expect(screen.getAllByText("10/01/2027")).toHaveLength(1);
+  });
+
+  it("delivered at once: the date stands in the frame and there is no table of one batch", async () => {
+    const once = {
+      ...facts,
+      batchCount: 1,
+      deliveryDates: ["2027-01-10"],
+      batches: [{ batchNo: 1, cartons: 100, volumeM3: 13.1, weightKg: 950 }],
+    };
+    mockApi(
+      "ACCOUNTANT",
+      { get: { ...routes(), [`${BASE}/costing-facts`]: () => once } },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    const frame = await screen.findByRole("region", { name: "Thông số tính giá" });
+    expect(within(frame).getByText("10/01/2027")).toBeInTheDocument();
+    expect(screen.queryByText("Theo đợt (1)")).not.toBeInTheDocument();
+  });
+
+  it("'Quay lại' opens the requests still waiting for a cost, not the whole list", async () => {
+    mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    await userEvent.click(await screen.findByRole("button", { name: "Quay lại" }));
+    expect(push).toHaveBeenCalledWith("/admin/sales/pricing-requests?step=COSTING");
+  });
+});
+
+/** The queue row as `GET /pricing-requests` sends it, as much as the strip reads. */
+const waiting = (id: string, requestNumber: string) => ({ id, requestNumber, revisionNo: 1 });
+
+/** Enters the cost of the only line and saves; the request is COSTED from then on, `queue` is what still waits. */
+async function saveCost(queue: () => unknown) {
+  let status = "AWAITING_COST";
+  const { get } = mockApi(
+    "ACCOUNTANT",
+    {
+      get: {
+        ...routes(),
+        [`${BASE}/costing-facts`]: () => ({ ...facts, status }),
+        "/pricing-requests": queue,
+      },
+      post: {
+        [`${BASE}/costs`]: () => {
+          status = "COSTED";
+          return costs;
+        },
+      },
+    },
+    { extra: GRANTS.ACCOUNTANT },
+  );
+  renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+  await userEvent.type(
+    await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`),
+    "1250",
+  );
+  expect(screen.queryByText(DONE.costed)).not.toBeInTheDocument();
+  const save = screen.getByRole("button", { name: "Lưu giá vốn" });
+  await waitFor(() => expect(save).toBeEnabled());
+  await userEvent.click(save);
+  expect(await screen.findByText(DONE.costed)).toBeInTheDocument();
+  return get;
+}
+
+describe("Nhập giá vốn — the next request after one is dealt with", () => {
+  it("saved: the way on to the request whose deadline comes first, with how many wait", async () => {
+    const get = await saveCost(() => ({
+      ...bePage([waiting("pr-next", "YCG-20261221-0007")], 0, 1),
+      totalElements: 3,
+    }));
+    const next = await screen.findByRole("link", { name: /YCG-20261221-0007/ });
+    expect(next).toHaveAttribute("href", "/admin/cost-sheets/pricing-requests/pr-next");
+    expect(next).toHaveTextContent("3");
+    expect(get).toHaveBeenCalledWith(
+      "/pricing-requests",
+      expect.objectContaining({
+        params: { step: "COSTING", sort: "dueAt,asc", page: 0, size: 1 },
+      }),
+    );
+  });
+
+  it("saved the last one: says the queue is empty", async () => {
+    await saveCost(() => bePage([], 0, 1));
+    expect(await screen.findByText("Hết yêu cầu chờ giá vốn.")).toBeInTheDocument();
+  });
+
+  it("the queue cannot be read: the result is still told, with no way on", async () => {
+    await saveCost(() => {
+      throw new Error("down");
+    });
+    expect(screen.queryByRole("link", { name: /Kế tiếp/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Hết yêu cầu chờ giá vốn.")).not.toBeInTheDocument();
   });
 });

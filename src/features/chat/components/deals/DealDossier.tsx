@@ -149,9 +149,10 @@ function DealBlock({
         aria-pressed={on}
         aria-label={L.filterOn(name)}
         onClick={onToggle}
-        className="border-border-default bg-bg-subtle hover:bg-bg-muted flex w-full items-center gap-2 border-b px-3 py-1.5 text-left"
+        className="border-border-default bg-bg-subtle hover:bg-bg-muted flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b px-3 py-1.5 text-left"
       >
-        <span className="text-ink-primary min-w-0 flex-1 truncate font-[family-name:var(--font-mono)] text-xs font-medium">
+        {/* Both numbers of the deal in full: the state goes under them when the two do not fit on one line */}
+        <span className="text-ink-primary min-w-0 font-[family-name:var(--font-mono)] text-[0.6875rem] font-medium">
           {name}
         </span>
         {stage && <ChatStatusPill toneKey={stage.toneKey} label={stage.label} />}

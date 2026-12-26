@@ -1,10 +1,12 @@
 /**
- * Ca giao thất bại — API đọc (hợp đồng API P7 §A; docs 17 §4.15, §5.7). Lệnh ghi: `failure-case-api.ts`.
+ * Ca giao thất bại — API đọc (hợp đồng API P7 §A; docs 17 §4.15, §5.7) và lệnh ghi hoàn phí giao lại. Lệnh ghi khác:
+ * `failure-case-api.ts`.
  *
  *   GET /orders/delivery-failures?status&responsibleToMe&overdue&limit — sales-orders:READ (việc của Sale)
  *   GET /orders/delivery-failures/count?status&responsibleToMe&overdue → {count}
  *   GET /orders/{orderId}/delivery-failures — ca của đơn, cũ nhất trước
- *   GET /orders/delivery-failures/refunds-owed — giữ cho ca cũ D58 (phí giao lại phải hoàn tay)
+ *   GET /orders/delivery-failures/refunds-owed — payment-refunds:READ, phí giao lại phải hoàn cho khách
+ *   POST /orders/{orderId}/delivery-failures/{caseId}/redelivery-fee-refunds — payment-refunds:CREATE
  *
  * Danh sách KHÔNG phân trang (BE trả `List`, `limit` ≤ 200).
  */
@@ -13,9 +15,13 @@ import { z } from "zod";
 
 import { DELIVERY_FAILURE_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
+import { idempotencyRequestConfig } from "@/lib/api/idempotency";
 
 import { ORDERS_PATH, orderPath } from "./api";
-import { deliveryFailureCaseListSchema } from "./delivery-failure-schemas";
+import {
+  deliveryFailureCaseListSchema,
+  deliveryFailureCaseSchema,
+} from "./delivery-failure-schemas";
 
 import type { DeliveryFailureCase } from "./delivery-failure-schemas";
 
@@ -62,8 +68,8 @@ export async function countDeliveryFailures(
 }
 
 /**
- * Ca có phí giao lại phải hoàn tay (D58 §2.L): `GET /orders/delivery-failures/refunds-owed?limit&responsibleToMe`,
- * `sales-orders:READ` (không giới hạn kho), mới nhất trước, chỉ ca có `redeliveryFeeRefundOwed > 0`.
+ * Ca có phí giao lại phải hoàn (D58 §2.L): `GET /orders/delivery-failures/refunds-owed?limit&responsibleToMe`, mới nhất
+ * trước, chỉ ca có `redeliveryFeeRefundOwed > 0`.
  */
 export async function listRedeliveryRefundsOwed(
   params: { limit: number; responsibleToMe?: boolean },
@@ -74,6 +80,29 @@ export async function listRedeliveryRefundsOwed(
     signal,
   });
   return deliveryFailureCaseListSchema.parse(data);
+}
+
+export interface RecordFeeRefundInput {
+  orderId: string;
+  caseId: string;
+  /** The whole `redeliveryFeeRefundOwed` of the case: the BE takes no other figure. */
+  amount: number;
+  /** `YYYY-MM-DD`, Vietnam time. */
+  refundedOn: string;
+  reference: string;
+  note?: string;
+  idempotencyKey?: string;
+}
+
+/** Record that a redelivery fee was given back. The answered case owes nothing more. */
+export async function recordFeeRefund(input: RecordFeeRefundInput): Promise<DeliveryFailureCase> {
+  const { orderId, caseId, idempotencyKey, ...body } = input;
+  const { data } = await api.post<unknown>(
+    orderPath(orderId, `/delivery-failures/${encodeURIComponent(caseId)}/redelivery-fee-refunds`),
+    body,
+    idempotencyRequestConfig(idempotencyKey),
+  );
+  return deliveryFailureCaseSchema.parse(data);
 }
 
 export async function listOrderDeliveryFailures(

@@ -1,6 +1,6 @@
 /**
- * Phần 8 trên trang đơn: đợt tách đợt gốc / phần còn lại (docs 15 BR-38), các trường P7c của thẻ giao thiếu, lệnh xuất kho
- * giao bù (`plan.kind = MAKE_UP`), lỗi SHORTFALL_MAKE_UP_*, và nhãn trạng thái hoàn tiền cũ (Phần 9).
+ * Phần 8 trên trang đơn: các trường P7c của thẻ giao thiếu, lệnh xuất kho giao bù (`plan.kind = MAKE_UP`), lỗi
+ * SHORTFALL_MAKE_UP_*, và nhãn trạng thái hoàn tiền cũ (Phần 9).
  */
 import { describe, expect, it } from "vitest";
 
@@ -9,8 +9,6 @@ import { ApiError } from "@/lib/api/error";
 
 import { STATUS_OPTIONS } from "./components/order-list/constants";
 import { orderActionErrorView } from "./errors";
-import { contractSeqOf, figuresByContractSeq, installmentDueNote } from "./installment-split";
-import { orderInstallmentsSummarySchema } from "./installments-summary-api";
 import { releaseErrorView } from "./release-errors";
 import { releasePlanView } from "./release-plan";
 import { releaseWarningsSchema } from "./release-schemas";
@@ -19,69 +17,6 @@ import { shortfallCardSchema } from "./shortfall-card-schemas";
 
 const planOf = (plan: Record<string, unknown>) => releaseWarningsSchema.parse({ plan }).plan;
 const error = (code: string) => new ApiError(409, code, "");
-
-describe("đợt tách trên lịch thanh toán của hợp đồng (BR-38)", () => {
-  const summary = orderInstallmentsSummarySchema.parse({
-    total: 10_000_000,
-    paid: 2_000_000,
-    currency: "VND",
-    installments: [
-      {
-        installmentId: "i2",
-        seq: 2,
-        name: "Sau giao",
-        amount: 6_000_000,
-        paidAmount: 2_000_000,
-        status: "PARTIALLY_PAID",
-        outstanding: 4_000_000,
-        dueDate: "2026-12-30",
-        splitRole: "ORIGINAL",
-      },
-      {
-        installmentId: "i42",
-        seq: 42,
-        name: "Sau giao - phần còn lại",
-        amount: 4_000_000,
-        paidAmount: 0,
-        status: "NOT_DUE",
-        outstanding: 4_000_000,
-        splitRole: "REMAINDER",
-        parentSeq: 2,
-        deliveryBatchSeq: 1,
-      },
-      {
-        installmentId: "i3",
-        seq: 3,
-        name: "Cuối",
-        amount: 1_000_000,
-        paidAmount: 0,
-        status: "NOT_DUE",
-      },
-    ],
-  });
-  const [original, remainder, plain] = summary.installments;
-
-  it("a contract line sums the original and its remainder; the due day stays the original's", () => {
-    if (!original || !remainder || !plain) throw new Error("fixture");
-    expect(contractSeqOf(remainder)).toBe(2);
-    const line = figuresByContractSeq(summary.installments).get(2);
-    expect(line).toMatchObject({
-      amount: 10_000_000,
-      paidAmount: 2_000_000,
-      outstanding: 8_000_000,
-      dueDate: "2026-12-30",
-    });
-    expect(figuresByContractSeq(summary.installments).get(3)).toBe(plain);
-  });
-
-  it("the remainder says it waits for the make-up delivery; hold-for-customer says why it is due", () => {
-    if (!remainder) throw new Error("fixture");
-    expect(installmentDueNote(remainder)).toBe("Chưa có hạn — chờ giao bù đợt giao 1");
-    expect(
-      installmentDueNote({ splitRole: null, dueDate: "2026-12-20", dueBasis: "HOLD_FOR_CUSTOMER" }),
-    ).toBe("Đến hạn từ ngày Sale quyết giữ hàng chờ khách");
-  });
-});
 
 describe("thẻ giao thiếu — trường P7c", () => {
   const RAW = {

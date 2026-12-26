@@ -16,6 +16,7 @@ export const TAX_RATE_COPY = {
   saved: "Đã lưu kỳ thuế suất",
   deleted: "Đã xoá kỳ thuế suất",
   empty: "Chưa có kỳ nào",
+  rowActions: (taxClass: string, from: string) => `Thao tác với kỳ ${taxClass} từ ${from}`,
   col: {
     taxClass: "Nhóm thuế",
     baseRate: "Thuế suất gốc",
@@ -24,7 +25,6 @@ export const TAX_RATE_COPY = {
     to: "Đến ngày",
     note: "Ghi chú",
     state: "Trạng thái",
-    actions: "Thao tác",
   },
   state: { PAST: "Đã qua", CURRENT: "Đang áp dụng", UPCOMING: "Sắp tới" },
   /** Nhóm thuế BE `TaxClass` (cùng nhãn `PRODUCT_LABELS.taxClass`). */

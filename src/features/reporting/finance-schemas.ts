@@ -104,7 +104,8 @@ export const vehicleCostRowDto = z.object({
   vehiclePlate: z.string().nullish(),
   driverName: z.string().nullish(),
   driverPhone: z.string().nullish(),
-  price: money,
+  /** The BE leaves it out for a trip without a recorded price (`VehicleCosts.Trip.price`): one of our own vehicles. */
+  price: money.nullish(),
   result: z.string(),
   orders: z.array(
     z.object({
@@ -181,30 +182,6 @@ export const customerReceivableDto = z.object({
 export const customerReceivablesDto = z
   .object({ rows: bePageSchema(customerReceivableDto) })
   .transform(({ rows }) => rows);
-
-/** Giao dịch ngân hàng ở "Cần xử lý hôm nay" (`GET /bank-transactions`). */
-export const urgentBankTransactionDto = z.object({
-  id: z.string(),
-  amount: money,
-  currency: z.string().default("VND"),
-  content: z.string().nullish(),
-  gateway: z.string().nullish(),
-  transactionAt: z.string().nullish(),
-  receivedAt: z.string(),
-});
-export const urgentBankTransactionsDto = bePageSchema(urgentBankTransactionDto);
-
-/** Hoá đơn ở "Cần xử lý hôm nay" (`GET /einvoices?status=REJECTED`). */
-export const urgentEInvoiceDto = z.object({
-  id: z.string(),
-  code: z.string(),
-  customerId: z.string(),
-  buyerName: z.string().nullish(),
-  invoiceNumber: z.number().int().nullish(),
-  grandTotal: money,
-  rejectionCode: z.string().nullish(),
-});
-export const urgentEInvoicesDto = bePageSchema(urgentEInvoiceDto);
 
 /** Phiếu thu của một khách kèm giao dịch SePay nó được lập từ (`bankTransaction`, null với phiếu lập tay). */
 export const customerReceiptDto = z.object({

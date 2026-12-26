@@ -20,18 +20,20 @@ import { useSalesReview } from "@/features/design-review/sales-queries";
 import {
   forwardableInRound,
   SALES_FORWARD_BATCH_MAX,
-  salesProgress,
+  salesProgressText,
 } from "@/features/design-review/sales-selectors";
 import { waitingSince } from "@/features/design-review/selectors";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { LoadErrorState } from "@/components/backoffice/LoadErrorState";
-import { ObjectHeader, ProfileFact, ProfileFrame } from "@/components/shared/ObjectPage";
+import { RelatedConversationLink } from "@/components/backoffice/RelatedConversationLink";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
+import { ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { toast } from "@/components/shared/Toast";
 import { Button } from "@/components/ui/button";
 
-import { REVIEW_ROUNDS_COPY, ROUND_DETAIL_LABELS as L } from "../copy";
+import { REVIEW_ROUNDS_COPY } from "../copy";
 import { SalesDesignsPanel } from "./SalesDesignsPanel";
 import { SalesForwardResult } from "./SalesForwardResult";
 import { useSalesReturn } from "./SalesReturn";
@@ -64,8 +66,7 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
   const batch = waiting.slice(0, SALES_FORWARD_BATCH_MAX);
   const rest = waiting.length - batch.length;
   const open = round.closedAt == null;
-  const progress = salesProgress(round);
-  const tabular = (text: string) => <span className="tabular-nums">{text}</span>;
+  const waited = open ? waitingSince({ reviewRequestedAt: round.submittedAt }, now) : null;
 
   const send = (designs: { id: string; version: number }[]) =>
     forward.mutate(
@@ -82,6 +83,8 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
 
   return (
     <div className="surface-soft surface-compact">
+      {/* What the Sale saw in a design is often said to the customer next: one press from here */}
+      <RelatedConversationLink target={{ kind: "CUSTOMER", id: round.customerId }} />
       <div inert={forward.isPending || giveBack.pending}>
         <ObjectHeader
           name={round.projectName}
@@ -90,9 +93,31 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
               ? { tone: "PENDING_APPROVAL", label: DESIGN_ROUND_LABELS.statusOpen }
               : { tone: "CLOSED", label: DESIGN_ROUND_LABELS.statusClosed }
           }
+          // Whose round, since when, and the wording the customer agreed to: all there is besides the designs below
+          meta={
+            <>
+              <CustomerName
+                id={round.customerId}
+                name={round.customerName}
+                className="text-ink-primary font-medium"
+              />
+              <span className="tabular-nums">
+                {S.sentAt} {formatDateTime(round.submittedAt)}
+                {waited && ` · ${waited}`}
+              </span>
+              {round.imageRightsTerms && (
+                <span title={S.imageRightsTerms(round.imageRightsTerms)}>{S.imageRights}</span>
+              )}
+            </>
+          }
           actions={
             open && canForward ? (
-              <Button size="sm" disabled={batch.length === 0} onClick={() => send(batch)}>
+              <Button
+                size="sm"
+                className={OBJECT_ACTION_CLASS}
+                disabled={batch.length === 0}
+                onClick={() => send(batch)}
+              >
                 {forward.isPending ? S.forwarding : `${S.forwardAll} (${batch.length})`}
               </Button>
             ) : undefined
@@ -103,25 +128,10 @@ function SalesReviewDetailContent({ roundId }: { roundId: string }) {
             {S.batchRest(SALES_FORWARD_BATCH_MAX, rest)}
           </p>
         )}
-        <ProfileFrame label={L.profile}>
-          <ProfileFact label={L.customer}>
-            <CustomerName id={round.customerId} name={round.customerName} />
-          </ProfileFact>
-          <ProfileFact label={L.submittedAt}>
-            {tabular(formatDateTime(round.submittedAt))}
-          </ProfileFact>
-          <ProfileFact label={L.waiting}>
-            {open ? (waitingSince({ reviewRequestedAt: round.submittedAt }, now) ?? "—") : "—"}
-          </ProfileFact>
-          <ProfileFact label={S.imageRights}>{round.imageRightsTerms ?? "—"}</ProfileFact>
-          <ProfileFact label={S.waitingSales}>{tabular(String(progress.waiting))}</ProfileFact>
-          <ProfileFact label={S.forwardedCount}>{tabular(String(progress.forwarded))}</ProfileFact>
-          <ProfileFact label={S.returnedCount}>{tabular(String(progress.returned))}</ProfileFact>
-          <ProfileFact label={S.withdrawnCount}>{tabular(String(progress.withdrawn))}</ProfileFact>
-        </ProfileFrame>
         {outcomes && <SalesForwardResult result={outcomes} round={round} />}
         <SalesDesignsPanel
           designs={round.designs}
+          progress={salesProgressText(round)}
           can={can}
           busy={forward.isPending}
           onForward={(id, version) => send([{ id, version }])}

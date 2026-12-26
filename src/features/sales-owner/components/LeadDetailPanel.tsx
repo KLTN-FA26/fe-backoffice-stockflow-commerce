@@ -5,6 +5,8 @@ import { formatDate, formatDateTime } from "@/lib/format/date";
 import { DetailPanel, Fact, FactGrid } from "@/components/shared/DetailPanel";
 import { EmailText } from "@/components/shared/EmailText";
 import { FACT_LABEL_CLASS, FACT_VALUE_CLASS } from "@/components/shared/fact-classes";
+import { ActionTrigger } from "@/components/shared/ObjectActions";
+import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
 import { SlideOverPanel } from "@/components/shared/SlideOverPanel";
 import { formatPhone } from "@/lib/format";
 
@@ -13,6 +15,7 @@ import { leadHistoryLine, leadInterestsLabel, leadStatusLabel } from "../selecto
 
 import type { Lead } from "../types";
 import type { LeadResubmission } from "../selectors";
+import type { LeadRowAction } from "./lead-columns";
 
 /** Thông tin liên hệ của lần khách gửi lại form (ô trống bỏ qua). */
 function ResubmittedFields({ form }: { form: LeadResubmission }) {
@@ -75,24 +78,60 @@ function LeadHistory({ leadId }: { leadId: string }) {
 }
 
 /**
+ * What the reader may do with the lead, at the foot of the panel: the next step as the button, the rest behind "⋯". The
+ * menu is the row's one and not the header's: that one stays mounted while closed and would take the panel's Esc.
+ */
+function LeadPanelActions({ name, actions }: { name: string; actions: readonly LeadRowAction[] }) {
+  const main = actions.find((action) => !action.danger);
+  const rest = actions.filter((action) => action !== main);
+  return (
+    <div className="flex items-center justify-end gap-2">
+      {main && (
+        <ActionTrigger
+          icon={main.icon}
+          label={main.label}
+          href={main.href}
+          onClick={main.onSelect}
+        />
+      )}
+      <RowActionsMenu label={`Thao tác khác với ${name}`} actions={rest} />
+    </div>
+  );
+}
+
+/**
  * Chi tiết một khách tiềm năng (§10.3, §10.7): thông tin form, ghi chú liên hệ / lý do loại, và lịch sử
  * (`GET /leads/{id}/history`) — giao, liên hệ, loại, chuyển thành khách, và mỗi lần khách gửi lại form (`RESUBMITTED`,
- * kèm thông tin liên hệ của lần gửi đó) để Sale thấy cả hai lần gửi.
+ * kèm thông tin liên hệ của lần gửi đó) để Sale thấy cả hai lần gửi. `actions` là đúng các việc của menu "⋯" trên dòng:
+ * đọc xong thì giao / loại ngay tại đây.
  */
-export function LeadDetailPanel({ lead, onClose }: { lead: Lead | null; onClose: () => void }) {
+export function LeadDetailPanel({
+  lead,
+  actions,
+  onClose,
+}: {
+  lead: Lead | null;
+  actions: readonly LeadRowAction[];
+  onClose: () => void;
+}) {
   return (
     <SlideOverPanel
       open={lead !== null}
       onClose={onClose}
       title={lead?.companyName ?? ""}
       subtitle={lead?.taxCode ? `MST ${lead.taxCode}` : undefined}
+      footer={
+        lead && actions.length > 0 ? (
+          <LeadPanelActions name={lead.companyName} actions={actions} />
+        ) : undefined
+      }
     >
       {lead && (
         <div className="space-y-4">
           <DetailPanel title="Thông tin">
             <FactGrid columns={2}>
               <Fact label="Trạng thái">{leadStatusLabel(lead.status)}</Fact>
-              <Fact label="Sale được giao">{lead.assignedToName ?? "—"}</Fact>
+              <Fact label="Sale được giao">{lead.assignedToName ?? "Chưa giao"}</Fact>
               <Fact label="Người liên hệ">
                 {lead.contactName ?? "—"}
                 {lead.contactTitle ? ` · ${lead.contactTitle}` : ""}

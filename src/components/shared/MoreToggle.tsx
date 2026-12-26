@@ -67,7 +67,7 @@ export function CollapsibleRow({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((current) => !current)}
-        className="border-border-default bg-bg-surface text-ink-primary hover:bg-bg-subtle focus-visible:ring-brand/30 flex w-full items-center justify-between gap-2 rounded-[var(--r-sm)] border px-3 py-2 text-left text-sm font-medium outline-none focus-visible:ring-2"
+        className="border-border-default bg-bg-surface text-ink-primary hover:bg-bg-subtle focus-visible:ring-brand/30 flex w-full items-center justify-between gap-2 rounded-(--card-radius) border px-4 py-2.5 text-left text-sm font-medium outline-none focus-visible:ring-2"
       >
         {title}
         <Icon className="text-ink-tertiary size-4 shrink-0" aria-hidden />

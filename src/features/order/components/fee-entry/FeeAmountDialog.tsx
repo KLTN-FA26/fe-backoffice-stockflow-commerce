@@ -2,9 +2,10 @@
 
 import { useId, useState } from "react";
 
-import { CUSTOMER_FAULT_FEE_LABELS as L } from "@/constants";
+import { ADMIN_ROUTES, CUSTOMER_FAULT_FEE_LABELS as L, ORDER_PERMISSIONS } from "@/constants";
 import { ApiError } from "@/lib/api/error";
 import { newIdempotencyKey } from "@/lib/api/idempotency";
+import { useCan } from "@/lib/auth/components/Can";
 import { FormDialog, FormDialogBody } from "@/components/shared/FormDialog";
 import { FormField, fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
@@ -29,11 +30,13 @@ function errorText(error: unknown): string {
 /**
  * Hộp thoại nhập phí MỘT lần (HOP-DONG-API-L6 §D, §E): số nguyên VND chưa thuế, 0 được. `submit` nhận số tiền và
  * Idempotency-Key của lần mở này, trả Promise của mutation. Lỗi "đã có người nhập / không còn chờ" đóng hộp thoại (danh
- * sách tự tải lại qua invalidation); lỗi khác giữ hộp thoại kèm câu lỗi. UI-only — Backend phải re-check.
+ * sách tự tải lại qua invalidation); lỗi khác giữ hộp thoại kèm câu lỗi. Ghi xong phí lớn hơn 0 thì toast có đường sang đợt
+ * thanh toán của đơn, nơi khoản phí vừa ghi thành một đợt phải thu. UI-only — Backend phải re-check.
  */
 export function FeeAmountDialog({
   title,
   description,
+  orderId,
   open,
   isPending,
   onClose,
@@ -41,6 +44,7 @@ export function FeeAmountDialog({
 }: {
   title: string;
   description?: string;
+  orderId: string;
   open: boolean;
   isPending: boolean;
   onClose: () => void;
@@ -51,6 +55,7 @@ export function FeeAmountDialog({
   const [touched, setTouched] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [key] = useState(newIdempotencyKey);
+  const canOpenOrder = useCan(ORDER_PERMISSIONS.viewPage);
   const invalid = feeAmountError(amount);
   const shown = touched ? (invalid ?? undefined) : undefined;
   const send = () => {
@@ -59,7 +64,13 @@ export function FeeAmountDialog({
     setRefusal(null);
     submit(Number(amount), key).then(
       () => {
-        toast.success(L.success);
+        const charged = Number(amount) > 0;
+        toast.success(L.success, undefined, {
+          action:
+            charged && canOpenOrder
+              ? { label: L.openInstallments, href: ADMIN_ROUTES.orders.payment(orderId) }
+              : undefined,
+        });
         onClose();
       },
       (error: unknown) => {

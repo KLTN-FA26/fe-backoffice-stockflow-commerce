@@ -47,11 +47,11 @@ export const QUOTE_FORM_PRICING_LABELS = {
   headerPlateFeeMissingTitle: "Chưa nhập phí khuôn",
   /** Fallbacks by code when the BE sends no Vietnamese sentence (it normally does: messages_vi). */
   errors: {
-    QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá — chưa gửi được.",
-    QUOTE_PLATE_FEE_MISSING: "Chưa nhập phí khuôn — sửa báo giá để nhập.",
-    QUOTE_PLATE_FEE_REORDER: "Có SKU không được tính phí khuôn — sửa báo giá để bỏ.",
+    QUOTE_PRICING_NOT_READY: "Còn bậc giá hoặc phí khuôn chưa có giá nên chưa gửi được.",
+    QUOTE_PLATE_FEE_MISSING: "Chưa nhập phí khuôn, sửa báo giá để nhập.",
+    QUOTE_PLATE_FEE_REORDER: "Có SKU không được tính phí khuôn, sửa báo giá để bỏ.",
     QUOTE_NOT_PRICED: "Còn dòng chưa có giá.",
-    QUOTE_SUPPLEMENT_PLATES_MADE: "Khuôn đã làm — đơn giữ phí khuôn.",
+    QUOTE_SUPPLEMENT_PLATES_MADE: "Khuôn đã làm nên đơn giữ phí khuôn.",
     QUOTE_SUPPLEMENT_PLATE_FEE_MOVE:
       "Không SKU nào đơn giữ lại nhận được phí khuôn này đúng thuế suất.",
     CARTON_SPEC_MISSING: "SKU chưa có quy cách thùng.",

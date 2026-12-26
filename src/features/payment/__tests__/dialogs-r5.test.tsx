@@ -42,12 +42,12 @@ describe("Receipt dialog — round 5 (BO-UX-39, BO-UX-4)", () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/installments": () => bePage([due]) } });
     renderPaymentScreen(<InstallmentList />);
     // The row menu "⋯" names its contract and installment (BO-UX-11), so match the prefix.
-    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác — / }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
     await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(
       dialog.getByRole("heading", {
-        name: "Lập phiếu thu — Công ty Bao Bì An Phát (MST 0312345678)",
+        name: "Lập phiếu thu: Công ty Bao Bì An Phát (MST 0312345678)",
       }),
     ).toBeInTheDocument();
     expect(dialog.getByLabelText(/Số tiền/)).toHaveValue("25.000.000");
@@ -117,7 +117,7 @@ describe("Refund dialog — round 5 (BO-UX-41)", () => {
       })),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(await dialog.findByText("Công ty TNHH An Phát")).toBeInTheDocument();
     expect(dialog.getByText("MST 0312345678")).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe("Refund dialog — round 5 (BO-UX-41)", () => {
       routes(() => ({ companyName: "Công ty TNHH An Phát" })),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(
       await dialog.findByText(/Chưa có tài khoản ngân hàng trong thông tin pháp lý/),

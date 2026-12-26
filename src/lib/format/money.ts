@@ -144,3 +144,18 @@ export function formatMillions(amount: number): string {
   const inMillions = amount / MILLION;
   return shortNumber(inMillions, Math.abs(inMillions) < 10 ? 1 : 0);
 }
+
+export interface MoneyDisplay {
+  /** "263,1 triệu" */
+  readonly short: string;
+  /** The full figure beneath the short one; null when both read the same (under a million). */
+  readonly fullBelow: string | null;
+}
+
+/** A figure tile: the short form big, the full figure small beneath it when the short one says less. */
+export function moneyDisplay(
+  amount: number,
+  full: string = formatMoney(amount, "VND"),
+): MoneyDisplay {
+  return { short: formatMoneyShort(amount), fullBelow: hasShortForm(amount) ? full : null };
+}

@@ -2,13 +2,16 @@
 
 import { SALES_CONTRACT_STATUSES, SALES_CONTRACT_STATUS_LABELS } from "@/constants";
 import { CONTRACT_TERMS_LABELS } from "@/constants/contract-esign";
-import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-order";
+import { CONTRACT_LIST_LABELS as L } from "@/constants/labels-contract-list";
+import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { useAssignableSales } from "@/lib/references/sales-agents";
 import { formatDate } from "@/lib/format/date";
-import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
+import { ResponsibleToMeSwitch } from "@/components/backoffice/ResponsibleToMeSwitch";
+import { ListToolbar } from "@/components/shared/ListToolbar";
 import { Button } from "@/components/ui/button";
 
 import { ContractListFacets } from "./ContractListFacets";
+import { ContractStatusTabs } from "./ContractStatusTabs";
 
 import type { useContractListFilters } from "./contract-list-filters";
 
@@ -16,6 +19,9 @@ const STATUS_OPTIONS = SALES_CONTRACT_STATUSES.map((value) => ({
   value,
   label: SALES_CONTRACT_STATUS_LABELS[value],
 }));
+
+const F = L.filters;
+
 export function ContractListToolbar({
   filters,
   showStats,
@@ -27,11 +33,13 @@ export function ContractListToolbar({
 }) {
   const { values, set } = filters;
   const sales = useAssignableSales(true);
+  // The lit tab already says what it filters: no chip repeating it
+  const custom = filters.tab === null;
   return (
     <ListToolbar
       search={values.q}
       onSearchChange={(q) => set({ q })}
-      searchPlaceholder="Tìm theo mã hợp đồng, đơn hàng hoặc khách hàng"
+      searchPlaceholder={L.search}
       statusOptions={STATUS_OPTIONS}
       selectedStatuses={values.status}
       onToggleStatus={(status) =>
@@ -47,13 +55,13 @@ export function ContractListToolbar({
       // Nút thống kê nằm ở hàng cấu hình cạnh "Bộ lọc" — hàng tìm chỉ còn ô tìm (backoffice-erp-ui A2)
       tools={
         <>
-          <ToolbarSwitch
-            label={RESPONSIBLE_TO_ME_LABELS.label}
+          <ContractStatusTabs filters={filters} />
+          <ResponsibleToMeSwitch
             checked={filters.responsibleToMe}
             onCheckedChange={filters.setResponsibleToMe}
           />
           <Button variant="outline" size="sm" className="h-8 rounded-full" onClick={onToggleStats}>
-            {showStats ? "Ẩn thống kê" : "Hiện thống kê"}
+            {showStats ? L.stats.hide : L.stats.show}
           </Button>
         </>
       }
@@ -66,43 +74,40 @@ export function ContractListToolbar({
       }
       summaryItems={[
         {
-          label: "Trạng thái",
+          label: F.status,
           value: values.status
             .map(
               (s) =>
                 SALES_CONTRACT_STATUS_LABELS[s as keyof typeof SALES_CONTRACT_STATUS_LABELS] ??
-                "Không rõ",
+                F.unknownStatus,
             )
             .join(", "),
-          active: !!values.status.length,
+          active: custom && !!values.status.length,
           onClear: () => set({ status: [] }),
         },
-        { label: "Tìm kiếm", value: values.q, active: !!values.q, onClear: () => set({ q: "" }) },
+        { label: F.search, value: values.q, active: !!values.q, onClear: () => set({ q: "" }) },
         {
-          label: "Sale phụ trách",
-          value: sales.options?.find((s) => s.userId === values.salesOwnerId)?.name ?? "Đang lọc",
-          active: !!values.salesOwnerId,
-          onClear: () => set({ salesOwnerId: "" }),
+          label: F.owner,
+          value: values.mine
+            ? F.ownerMe
+            : (sales.options?.find((s) => s.userId === values.salesOwnerId)?.name ??
+              F.ownerUnknown),
+          active: values.mine || !!values.salesOwnerId,
+          onClear: () => set({ salesOwnerId: "", mine: false }),
         },
         {
-          label: "Của tôi",
-          value: "Có",
-          active: values.mine,
-          onClear: () => set({ mine: false }),
-        },
-        {
-          label: "Hạn ký",
-          value: values.signByBefore ? `trước ${formatDate(values.signByBefore)}` : "",
-          active: !!values.signByBefore,
+          label: F.signBy,
+          value: values.signByBefore ? F.before(formatDate(values.signByBefore)) : "",
+          active: custom && !!values.signByBefore,
           onClear: () => set({ signByBefore: "" }),
         },
         {
-          label: "Điều khoản",
+          label: F.terms,
           // Link từ "Việc của bạn" có thể lọc `termsReview=REJECTED` (nháp bị trả lại) — nói đúng giá trị đang lọc
           value:
             CONTRACT_TERMS_LABELS[values.termsReview as keyof typeof CONTRACT_TERMS_LABELS] ??
             values.termsReview,
-          active: !!values.termsReview,
+          active: custom && !!values.termsReview,
           onClear: () => set({ termsReview: "" }),
         },
         {

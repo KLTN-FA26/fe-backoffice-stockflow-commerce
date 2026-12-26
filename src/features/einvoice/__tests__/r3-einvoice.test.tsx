@@ -15,6 +15,7 @@ import { openDatePicker } from "@/test/date-picker";
 
 import {
   ACCOUNTANT_GRANTS,
+  clickInvoiceAction,
   detailJson,
   mockEInvoiceApi,
   renderEInvoiceScreen,
@@ -116,9 +117,7 @@ describe("EINV-2: a portal reduction of a return on an original", () => {
       ),
     });
     renderEInvoiceScreen(<EInvoiceDetail id="einv-1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
-    );
+    await clickInvoiceAction("Ghi hoá đơn giảm làm trên cổng NCC");
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("RMA-0050");
     // Căn cứ không còn nói "trên hoá đơn thay thế": hoá đơn này là hoá đơn gốc
@@ -173,9 +172,7 @@ async function fillReduction(dialog: HTMLElement) {
 }
 
 async function openReduction() {
-  await userEvent.click(
-    await screen.findByRole("button", { name: "Ghi hoá đơn giảm làm trên cổng NCC" }),
-  );
+  await clickInvoiceAction("Ghi hoá đơn giảm làm trên cổng NCC");
   return screen.getByRole("dialog");
 }
 

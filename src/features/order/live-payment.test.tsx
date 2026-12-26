@@ -8,6 +8,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { QUERY_ROOTS } from "@/lib/api/query-roots";
+
 import { LIVE_PAYMENT_POLL_MS, useLiveOrderPayment } from "./live-payment";
 import { orderKeys } from "./queries";
 
@@ -58,6 +60,10 @@ describe("useLiveOrderPayment — hỏi lại khi đơn chờ thanh toán", () =
     expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.detail(ROUTE_ID) });
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: orderKeys.installmentsSummary(ROUTE_ID),
+    });
+    // The installments table of the page has its own query: it must not lag behind the figures above it
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: [...QUERY_ROOTS.paymentInstallments, "order", ROUTE_ID],
     });
   });
 

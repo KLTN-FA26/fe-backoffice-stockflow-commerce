@@ -241,8 +241,8 @@ export const DESIGN_REVIEW_STORAGE_KEYS = {
 
 /** Hộp yêu cầu báo giá thiết kế — chỉ còn yêu cầu theo dự án (BE PR #560). */
 export const DESIGN_QUOTE_REQUEST_LABELS = {
-  navLabel: "Yêu cầu báo giá thiết kế",
-  title: "Yêu cầu báo giá thiết kế",
+  navLabel: "Khách xin báo giá",
+  title: "Khách xin báo giá",
   projectEmptyTitle: "Chưa có yêu cầu báo giá dự án nào",
   projectEmptyDescription: "Sẽ có khi khách gửi yêu cầu báo giá.",
   /** BE `GET /design-project-quote-requests` không có tham số tìm → ô tìm chỉ lọc trang đang xem, nói rõ ngay trong ô. */
@@ -254,7 +254,7 @@ export const DESIGN_QUOTE_REQUEST_LABELS = {
   statusAll: "Tất cả",
   openChat: "Mở chat",
   createQuote: "Chốt yêu cầu",
-  openPricingRequest: "Yêu cầu xin giá",
+  openPricingRequest: (number: string) => `Mở ${number}`,
   viewDetail: "Xem chi tiết",
   close: "Đóng",
   quoteNotApproved: "Thiết kế chưa được duyệt hoặc chưa có SKU riêng — chưa lập báo giá được.",

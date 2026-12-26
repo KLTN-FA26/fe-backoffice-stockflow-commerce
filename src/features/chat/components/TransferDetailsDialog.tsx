@@ -103,7 +103,7 @@ export function TransferDetailsDialog({
               <TitledSelectContent title="Đợt thanh toán">
                 {installments.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
-                    {item.contractNumber ?? item.orderNumber} — đợt {item.seq} {item.name}:{" "}
+                    {item.contractNumber ?? item.orderNumber} · đợt {item.seq} {item.name}:{" "}
                     {formatMoney(owedOf(item), item.currency)}
                   </SelectItem>
                 ))}

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CUSTOMER_LEGAL_PROFILE_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
 import { apiError, bePage } from "@/test/api-screen";
 
 import { RefundDetail, RefundList } from "..";
@@ -144,11 +145,11 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
   it("records an amount, date and outgoing statement reference — amount prefilled with what is left", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByLabelText(/Số tiền đã hoàn/)).toHaveValue("12.000.000");
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313987654");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     const [url, body] = api.post.mock.calls[0]!;
     expect(url).toBe("/refunds/orders/ord-15/records");
@@ -158,13 +159,13 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
   it("BR-14: more than what is left to refund is refused inline", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, routes());
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     const amount = dialog.getByLabelText(/Số tiền đã hoàn/);
     await userEvent.clear(amount);
     await userEvent.type(amount, "12000001");
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT1");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     expect(await dialog.findByText("Không vượt số còn phải hoàn")).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
   });
@@ -177,10 +178,10 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
       }),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313987654");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     expect(
       await dialog.findByText("Mã tham chiếu sao kê này đã được ghi cho một lần hoàn khác."),
     ).toBeInTheDocument();
@@ -199,10 +200,10 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
       }),
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Ghi đã hoàn" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/Mã tham chiếu sao kê/), "FT26313987654");
-    await userEvent.click(dialog.getByRole("button", { name: "Ghi nhận đã hoàn" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Ghi đã hoàn" }));
     expect(await dialog.findByText("Đơn SO-15 còn 5.000.000 chưa hoàn.")).toBeInTheDocument();
   });
 
@@ -235,7 +236,7 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     mockPaymentApi(SALES_GRANTS, routes(undefined, detail({ records: [record] })));
     const view = renderPaymentScreen(<RefundDetail orderId="ord-15" />);
     await screen.findByText("FT26313987654");
-    expect(screen.queryByRole("button", { name: "Ghi nhận đã hoàn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ghi đã hoàn" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Huỷ ghi nhận" })).not.toBeInTheDocument();
     view.unmount();
     mockPaymentApi(
@@ -244,7 +245,101 @@ describe("RefundDetail — record a refund paid outside the system (docs 15 §4.
     );
     renderPaymentScreen(<RefundDetail orderId="ord-15" />);
     await screen.findByText("Huỷ đơn");
-    expect(screen.queryByRole("button", { name: "Ghi nhận đã hoàn" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ghi đã hoàn" })).not.toBeInTheDocument();
+  });
+});
+
+describe("RefundDetail: whom the money goes to, before anything is recorded (KT-24)", () => {
+  const PAYEE_GRANTS = [
+    ...ACCOUNTANT_GRANTS,
+    ORDER_PERMISSIONS.read,
+    CUSTOMER_LEGAL_PROFILE_PERMISSIONS.read,
+  ];
+  const payeeRoutes = (over: Record<string, () => unknown> = {}, got = detail()) => ({
+    get: {
+      "/refunds/orders/ord-15": () => got,
+      "/orders/ord-15": () => ({ customerId: "cust-4", customerName: "Công ty An Phát" }),
+      "/customers/cust-4/legal-profile": () => ({
+        companyName: "Công ty TNHH An Phát",
+        taxCode: "0312345678",
+        bankAccount: {
+          accountNumber: "0071000123456",
+          bankName: "Vietcombank",
+          accountHolder: "CONG TY TNHH AN PHAT",
+        },
+      }),
+      ...over,
+    },
+  });
+  /** The value of one fact of the profile frame. */
+  const factOf = (label: string) =>
+    screen.getByText(label, { selector: "dt" }).nextElementSibling as HTMLElement;
+
+  it("names the customer and their bank account on the page itself, and the way to the customer's debt", async () => {
+    mockPaymentApi(PAYEE_GRANTS, payeeRoutes());
+    renderPaymentScreen(<RefundDetail orderId="ord-15" />);
+    expect(await screen.findByText("0071000123456")).toBeInTheDocument();
+    expect(factOf("Khách hàng")).toHaveTextContent("Công ty TNHH An Phát");
+    expect(factOf("Tài khoản nhận")).toHaveTextContent(/Vietcombank · CONG TY TNHH AN PHAT/);
+    await userEvent.click(screen.getByRole("button", { name: "Thao tác khác với hoàn tiền" }));
+    expect(screen.getByRole("link", { name: "Công nợ của khách" })).toHaveAttribute(
+      "href",
+      "/admin/payment/receivables/cust-4",
+    );
+  });
+
+  it("says why before what was done: how the amount came about stands above the records", async () => {
+    mockPaymentApi(PAYEE_GRANTS, payeeRoutes({}, detail({ records: [record] })));
+    renderPaymentScreen(<RefundDetail orderId="ord-15" />);
+    await screen.findByText("FT26313987654");
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent);
+    expect(titles).toEqual(["Cách tính số phải hoàn", "Các lần ghi nhận đã hoàn"]);
+  });
+
+  it("a payee that could not be read is said so, with a way to try again; the amounts stay", async () => {
+    let calls = 0;
+    mockPaymentApi(
+      PAYEE_GRANTS,
+      payeeRoutes({
+        "/orders/ord-15": () => {
+          calls += 1;
+          if (calls === 1) throw apiError(500, "INTERNAL_ERROR");
+          return { customerId: "cust-4", customerName: "Công ty An Phát" };
+        },
+      }),
+    );
+    renderPaymentScreen(<RefundDetail orderId="ord-15" />);
+    expect(await screen.findByText(/Không tải được khách của đơn/)).toBeInTheDocument();
+    expect(screen.getByText(/Không tải được tài khoản của khách/)).toBeInTheDocument();
+    expect(factOf("Còn phải hoàn")).toHaveTextContent(/12\.000\.000/);
+    await userEvent.click(within(factOf("Khách hàng")).getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("0071000123456")).toBeInTheDocument();
+  });
+
+  it("nothing left to refund: no account to pay into, and the order is not read for a customer already named", async () => {
+    const api = mockPaymentApi(
+      PAYEE_GRANTS,
+      payeeRoutes(
+        {},
+        detail({
+          refundStatus: "REFUNDED",
+          refunded: 12_000_000,
+          remaining: 0,
+          records: [{ ...record, amount: 12_000_000, customerName: "Công ty Bao Bì An Phát" }],
+        }),
+      ),
+    );
+    renderPaymentScreen(<RefundDetail orderId="ord-15" />);
+    expect(await screen.findByText("Công ty Bao Bì An Phát")).toBeInTheDocument();
+    expect(screen.queryByText("Tài khoản nhận")).not.toBeInTheDocument();
+    expect(api.get.mock.calls.some(([url]) => url === "/orders/ord-15")).toBe(false);
+  });
+
+  it("without the right to the legal profile there is no account line, only the customer", async () => {
+    mockPaymentApi([...SALES_GRANTS, ORDER_PERMISSIONS.read], payeeRoutes());
+    renderPaymentScreen(<RefundDetail orderId="ord-15" />);
+    expect(await screen.findByText("Công ty An Phát")).toBeInTheDocument();
+    expect(screen.queryByText("Tài khoản nhận")).not.toBeInTheDocument();
   });
 });
 

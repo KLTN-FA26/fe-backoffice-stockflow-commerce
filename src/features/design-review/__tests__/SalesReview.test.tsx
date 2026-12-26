@@ -6,6 +6,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ADMIN_ROUTES } from "@/constants";
+
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { SalesReviewDetail, SalesReviewList } from "..";
@@ -15,6 +17,7 @@ import {
   forwardableInRound,
   roundStateOf,
   salesProgress,
+  salesProgressText,
 } from "../sales-selectors";
 import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN } from "./fixtures";
 
@@ -120,6 +123,13 @@ describe("selector bước Sale", () => {
     ]);
   });
 
+  it("salesProgressText: một câu, chỉ nói kết quả đã có bản nào", () => {
+    const r = asRound(round());
+    expect(salesProgressText(r)).toBe("2 chờ xem · 1 đã chuyển · 1 khách đã rút");
+    expect(salesProgressText({ designs: r.designs.slice(0, 2) })).toBe("2 chờ xem");
+    expect(salesProgressText({ designs: [] })).toBe("");
+  });
+
   it("colourText: '2/3'; thiếu giới hạn thì chỉ số đếm; không có cách in thì '—'", () => {
     expect(colourText({ ...PRINT, confirmed: null } as never)).toBe("2/3");
     expect(colourText({ ...PRINT, maxColours: null } as never)).toBe("2");
@@ -208,7 +218,58 @@ describe("Chi tiết lượt của Sale", () => {
     expect(within(first).getByText("Chờ Sale xem")).toBeInTheDocument();
     const withdrawn = rowWith(designs, "Khách đã rút");
     expect(within(withdrawn).queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText("IMAGE-RIGHTS/1")).toBeInTheDocument();
+    // The commitment is said in words; the version of its wording is there for whoever looks it up
+    expect(screen.queryByText(/IMAGE-RIGHTS/)).not.toBeInTheDocument();
+    expect(screen.getByText("Khách đã cam kết có quyền dùng hình ảnh")).toHaveAttribute(
+      "title",
+      "Bản cam kết IMAGE-RIGHTS/1",
+    );
+  });
+
+  it("đầu trang nói khách, lúc gửi và đã chờ bao lâu; tiến độ là một câu ở đầu bảng", async () => {
+    openDetail();
+    expect(
+      within(await panel()).getByText("2 chờ xem · 1 đã chuyển · 1 khách đã rút"),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Cà phê An" })).toHaveAttribute(
+      "href",
+      `/admin/customers/${CUSTOMER_ID}`,
+    );
+    expect(screen.getByText(/^Khách gửi 14\/12\/2026 09:00 · chờ \d+ (ngày|giờ)$/)).toBeVisible();
+  });
+
+  it("lượt đã đóng: không còn nói đã chờ bao lâu; lượt cũ không ghi cam kết thì không có dòng đó", async () => {
+    openDetail({}, round({ closedAt: "2026-12-15T02:00:00Z", imageRightsTerms: null }));
+    await panel();
+    expect(screen.getByText("Khách gửi 14/12/2026 09:00")).toBeVisible();
+    expect(screen.queryByText(/cam kết/i)).not.toBeInTheDocument();
+  });
+
+  it("reaches the customer's conversation from the round, and shows no link when there is none", async () => {
+    const chats = (rows: unknown[]) =>
+      mockApi("SALES_STAFF", {
+        get: {
+          [roundUrl]: () => round(),
+          [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
+          "/chat/conversations": () => bePage(rows),
+        },
+      });
+    const asked = (api: ReturnType<typeof chats>) =>
+      api.get.mock.calls.find(([url]) => url === "/chat/conversations");
+    const withChat = chats([{ id: "cv-1" }]);
+    const view = renderScreen(<SalesReviewDetail roundId={ROUND_ID} />, "SALES_STAFF");
+    expect(await screen.findByRole("link", { name: "Mở chat" })).toHaveAttribute(
+      "href",
+      ADMIN_ROUTES.chat.detail("cv-1"),
+    );
+    const lookup = asked(withChat)?.[1] as { params: URLSearchParams };
+    expect(lookup.params.get("customerId")).toBe(CUSTOMER_ID);
+    view.unmount();
+    const without = chats([]);
+    renderScreen(<SalesReviewDetail roundId={ROUND_ID} />, "SALES_STAFF");
+    await panel();
+    await waitFor(() => expect(asked(without)).toBeDefined());
+    expect(screen.queryByRole("link", { name: "Mở chat" })).not.toBeInTheDocument();
   });
 
   it("Chuyển tất cả gửi {designs:[{id,version}]} chỉ của bản còn chờ Sale", async () => {

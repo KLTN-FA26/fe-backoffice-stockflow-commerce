@@ -92,9 +92,9 @@ describe("LM-3: the fee item is named for what it is", () => {
 
   it("names in Vietnamese; an unknown name stays as sent and reads the generic milestone", () => {
     expect(installmentTitle({ seq: 4, name: "Fee lines of the batches closed" })).toBe(
-      "Đợt 4 — Phí khuôn, phí vận chuyển của các đợt giao đã đóng",
+      "Đợt 4 · Phí khuôn, phí vận chuyển của các đợt giao đã đóng",
     );
-    expect(installmentTitle({ seq: 1, name: "Đặt cọc" })).toBe("Đợt 1 — Đặt cọc");
+    expect(installmentTitle({ seq: 1, name: "Đặt cọc" })).toBe("Đợt 1 · Đặt cọc");
     expect(installmentMilestoneLabel({ milestone: "CANCELLATION_FEE", name: "Phí mới" })).toBe(
       "Phí huỷ đơn / đóng phần còn lại",
     );
@@ -120,7 +120,7 @@ describe("FE-7 — a fee item is named, not numbered as an installment", () => {
       "Phí huỷ đơn / đóng phần còn lại",
     );
     const step = { seq: 2, name: "Trước giao hàng", milestone: "BEFORE_DELIVERY" } as const;
-    expect(installmentTitle(step)).toBe("Đợt 2 — Trước giao hàng");
+    expect(installmentTitle(step)).toBe("Đợt 2 · Trước giao hàng");
     expect(installmentRef(step)).toBe("đợt 2");
   });
 });

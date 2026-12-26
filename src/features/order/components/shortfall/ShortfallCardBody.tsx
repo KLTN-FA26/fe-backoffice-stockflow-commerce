@@ -1,4 +1,5 @@
 import { SHORTFALL_LABELS } from "@/constants";
+import { formatNumber } from "@/lib/format/number";
 
 import {
   shortfallChoiceLabel,
@@ -20,8 +21,10 @@ function ShortfallLines({ lines }: { lines: ShortfallCard["lines"] }) {
           <span className={`text-ink-primary ${MONO}`}>{line.sku}</span>
           {line.productName && <span className="text-ink-secondary">{line.productName}</span>}
           <span className="text-ink-tertiary text-xs tabular-nums">
-            {`${L.lines.shipment} ${line.shipmentCartons} · ${L.lines.received} ${line.receivedCartons} · `}
-            <span className="text-danger font-medium">{`${L.lines.missing} ${line.missingCartons}`}</span>
+            {`${L.lines.shipment} ${formatNumber(line.shipmentCartons)} · ${L.lines.received} ${formatNumber(line.receivedCartons)} · `}
+            <span className="text-danger font-medium">
+              {`${L.lines.missing} ${formatNumber(line.missingCartons)}`}
+            </span>
           </span>
           {line.reasons.length > 0 && (
             <span className="text-ink-secondary text-xs">
@@ -48,7 +51,7 @@ function ShortfallOptions({ card }: { card: ShortfallCard }) {
               {shortfallChoiceLabel(option.choice, option.targetBatchSeq)}
             </span>
             <span className="text-ink-secondary">
-              {" — "}
+              {": "}
               {option.available ? (option.note ?? L.choiceHints[option.choice]) : L.unavailable}
             </span>
           </li>

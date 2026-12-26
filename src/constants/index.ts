@@ -84,8 +84,8 @@ export {
   ORDER_HISTORY_ENTRY_TYPES,
   ORDER_HISTORY_LABELS,
   ORDER_HISTORY_REASON_LABELS,
+  ORDER_CANCELLATION_FACT_LABELS,
   ORDER_FINANCE_LABELS,
-  ORDER_INSTALLMENTS_LABELS,
   ORDER_HOLD_PUBLIC_LABELS,
   ORDER_HOLD_REASON_LABELS,
   ORDER_HOLD_REASONS,
@@ -180,6 +180,7 @@ export {
 } from "./labels-order-redelivery";
 export { CUSTOMER_FAULT_FEE_LABELS } from "./labels-customer-fault-fees";
 export {
+  ORDER_SETTLEMENT_LABELS,
   SETTLEMENT_BLOCKERS,
   SETTLEMENT_BRANCHES,
   SETTLEMENT_READINESS_LABELS,
@@ -563,7 +564,14 @@ export {
   SAMPLE_SKU_LABELS,
 } from "./labels-production-samples";
 export { SHARED_QUERY_ROOTS } from "./query-roots";
-export { ADMIN_ROUTES, APP_ROUTES, PORTAL_ROUTES, WORKSPACE_PATHS } from "./routes";
+export {
+  ADMIN_ROUTES,
+  APP_ROUTES,
+  CUSTOMER_SECTIONS,
+  ORDER_SECTIONS,
+  PORTAL_ROUTES,
+  WORKSPACE_PATHS,
+} from "./routes";
 export { STORAGE_KEYS } from "./storage-keys";
 export {
   FULFILLMENT_COLUMNS,

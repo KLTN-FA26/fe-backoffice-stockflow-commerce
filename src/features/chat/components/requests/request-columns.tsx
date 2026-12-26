@@ -7,7 +7,7 @@ import {
   CHAT_INTERNAL_REQUEST_TONE_KEY,
 } from "@/constants/labels-chat-actions";
 
-import { formatDateTime } from "@/lib/format/date";
+import { formatClock, formatDate } from "@/lib/format/date";
 
 import { StatusDot } from "@/components/shared/StatusDot";
 import { CELL } from "@/components/shared/column-helpers";
@@ -25,10 +25,10 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
     {
       key: "customer",
       header: L.columns.customer,
-      className: "min-w-36",
+      className: "min-w-36 whitespace-normal",
       cell: (row) => (
-        <div className="min-w-0">
-          <div className={`${CELL.name} truncate`}>{row.customerName ?? "—"}</div>
+        <div>
+          <div className={CELL.name}>{row.customerName ?? "—"}</div>
           {row.customerCode && (
             <div className="text-ink-tertiary font-[family-name:var(--font-mono)] text-xs">
               {row.customerCode}
@@ -87,7 +87,12 @@ export function requestColumns(side: ChatInternalRequestSide): ColumnDef<Interna
     {
       key: "askedAt",
       header: L.columns.askedAt,
-      cell: (row) => <span className={CELL.date}>{formatDateTime(row.askedAt)}</span>,
+      cell: (row) => (
+        <span className="flex flex-col">
+          <span className={CELL.date}>{formatDate(row.askedAt)}</span>
+          <span className={`${CELL.sub} tabular-nums`}>{formatClock(row.askedAt)}</span>
+        </span>
+      ),
     },
   ];
 }

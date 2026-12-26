@@ -42,7 +42,8 @@ export function FilterSelect<T extends string>({
       >
         <SelectTrigger
           id={id}
-          className="border-border-default bg-bg-surface h-8 w-[11rem] rounded-[var(--r-sm)] text-sm"
+          // As wide as the value chosen: a fixed width cut "Công nợ quá hạn, không gồm đợt ký" in the middle
+          className="border-border-default bg-bg-surface h-9 max-w-[18rem] min-w-[11rem] rounded-[var(--r-sm)] text-sm"
         >
           <SelectValue />
         </SelectTrigger>

@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { Quote, QuoteFormValues } from "@/features/quote/types";
 
-const R = { ...QUOTE_FORM_LABELS.request, customer: QUOTE_FORM_LABELS.summary.customer };
+const R = QUOTE_FORM_LABELS.request;
 
 /** Ngày sau `iso` (`YYYY-MM-DD`): hiệu lực phải ở tương lai (BE, form-schemas). */
 function nextDay(iso: string): string {
@@ -36,9 +36,10 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Mục "Khách & giao hàng" của báo giá: khách, dự án, yêu cầu giá, địa chỉ giao, số đợt và ngày giao là của yêu cầu giá đã
- * có giá vốn (HOP-DONG-API 2026-12-18 §6.2), chỉ đọc — muốn đổi thì Sale gửi lại yêu cầu. Sale chỉ sửa hiệu lực. Ngày chọn
- * bằng `DatePicker` dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD` gửi BE.
+ * Mục "Giao hàng & hiệu lực" của báo giá: dự án, yêu cầu giá, địa chỉ giao, số đợt và ngày giao là của yêu cầu giá đã có
+ * giá vốn (HOP-DONG-API 2026-12-18 §6.2), chỉ đọc — muốn đổi thì Sale gửi lại yêu cầu. Khách đứng ở thẻ "Khách hàng" của
+ * `QuoteSummaryPanel`. Sale chỉ sửa hiệu lực. Ngày chọn bằng `DatePicker` dd/MM/yyyy (BO-UX-3) — form vẫn giữ `YYYY-MM-DD`
+ * gửi BE.
  */
 export function QuoteGeneralFields({
   form,
@@ -60,10 +61,9 @@ export function QuoteGeneralFields({
     : null;
   const request = quote.pricingRequest;
   return (
-    <DetailPanel title={QUOTE_FORM_LABELS.sections.customer} step={1} progress={progress}>
+    <DetailPanel title={QUOTE_FORM_LABELS.sections.delivery} step={1} progress={progress}>
       <div className="grid items-start gap-4 md:grid-cols-3">
         <dl className="contents">
-          <Fact label={R.customer}>{quote.customerName ?? quote.customerCode ?? R.none}</Fact>
           <Fact label={R.project}>{quote.projectName ?? R.none}</Fact>
           <Fact label={R.number}>
             {request

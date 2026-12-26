@@ -94,7 +94,7 @@ export function cannedColumns({
   return [
     ...DATA_COLUMNS,
     rowActionsColumn<CannedResponse>((item) => ({
-      label: `Thao tác — ${item.title}`,
+      label: `Thao tác với ${item.title}`,
       actions: actionsOf(item),
     })),
   ];

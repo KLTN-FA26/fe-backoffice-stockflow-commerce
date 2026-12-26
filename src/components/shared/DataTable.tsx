@@ -3,7 +3,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { ROW_HIGHLIGHT_CLASS } from "@/constants";
-import { TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import {
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CELL, EMPTY_CELL, EmptyCell } from "@/components/shared/column-helpers";
@@ -119,6 +126,9 @@ function cellContent<T>(col: ColumnDef<T>, row: T, first: boolean): ReactNode {
   return <span className={first ? CELL.name : CELL.text}>{content}</span>;
 }
 
+/** Below 1536 px every table takes the side padding of `dense`: most lists then fit from 1366 px up, with real names in them. */
+const NARROW_PAD = "max-2xl:px-2.5";
+
 /** Cột ghim phải: nền đặc (không lộ chữ cột cuộn dưới nó) + vạch đổ bóng trái báo còn nội dung phía sau. */
 const STICKY_RIGHT =
   "sticky right-0 shadow-[inset_1px_0_0_var(--table-line),-6px_0_8px_-6px_rgb(0_0_0/0.12)]";
@@ -188,12 +198,22 @@ interface DataTableProps<T> {
    */
   stickyHeader?: boolean;
   /**
+   * Every row at once in the page's own flow: no pages and no scrolling inside the frame. For the lines of one document (a
+   * quote, a contract, an invoice), which are read through and summed right below them. A list keeps `stickyHeader`.
+   */
+  allRows?: boolean;
+  /**
    * Bảng đứng cạnh một thẻ bên phải (cột hẹp, vd các đợt thanh toán của đơn): ô sát hơn (10px thay vì 14px mỗi bên) để
    * đủ chỗ cho mọi cột — cột nằm ngoài khung bị cắt cụt là lỗi, không phải để cuộn (WF4 UX R8).
    */
   dense?: boolean;
   /** Nội dung khi không có dòng (vd EmptyState "lọc không ra") — giữ header để còn chỉnh lọc trong cột. */
   emptyState?: ReactNode;
+  /**
+   * One summary row under the rows, each figure under its own column (by column key); the first column names the row.
+   * Only for a table that shows every row it has: under a paged table the sum of the whole list reads as the page's.
+   */
+  totals?: Partial<Record<string, ReactNode>>;
   /**
    * Column widths come from the header cells' `headerClassName` alone (`table-layout: fixed`), whatever the rows hold:
    * two tables stacked on one page then line their columns up exactly.
@@ -222,9 +242,11 @@ export function DataTable<T>({
   serverSorting,
   className,
   stickyHeader = false,
+  allRows = false,
   dense = false,
   fixedLayout = false,
   emptyState,
+  totals,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -247,22 +269,23 @@ export function DataTable<T>({
   }, [data, columns, activeSortKey, activeSortDir, serverSorting]);
 
   // Paginate
-  const effectivePageSize = serverPagination?.size ?? currentPageSize;
+  const clientPageSize = allRows ? Math.max(sorted.length, 1) : currentPageSize;
+  const effectivePageSize = serverPagination?.size ?? clientPageSize;
   const totalPages = serverPagination
     ? serverPagination.totalPages
-    : Math.max(1, Math.ceil(sorted.length / currentPageSize));
+    : Math.max(1, Math.ceil(sorted.length / clientPageSize));
   const safePage = serverPagination
     ? Math.max(0, serverPagination.page)
     : Math.min(page, totalPages - 1);
   const pageData = serverPagination
     ? sorted
-    : sorted.slice(safePage * currentPageSize, (safePage + 1) * currentPageSize);
-  const shouldScroll = pageData.length > 10;
+    : sorted.slice(safePage * clientPageSize, (safePage + 1) * clientPageSize);
+  const shouldScroll = !allRows && pageData.length > 10;
   // The page size shown is always one of the choices (a caller's own size, e.g. "every row", was a blank select), and
   // the choice is offered only while it can change something: rows that fit the smallest page need no "Dòng/trang".
   const sizeChoices = [...new Set([...pageSizeOptions, effectivePageSize])].sort((a, b) => a - b);
   const rowCount = serverPagination ? serverPagination.totalElements : sorted.length;
-  const showPageSize = totalPages > 1 || rowCount > (sizeChoices[0] ?? 0);
+  const showPageSize = !allRows && (totalPages > 1 || rowCount > (sizeChoices[0] ?? 0));
 
   const handleSort = (key: string) => {
     if (serverSorting) {
@@ -369,7 +392,7 @@ export function DataTable<T>({
                   className={cn(
                     "text-ink-primary text-xs font-semibold",
                     col.align === "right" && "text-right",
-                    dense && "px-2.5",
+                    dense ? "px-2.5" : NARROW_PAD,
                     isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle text-center`,
                     col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
                     col.headerClassName,
@@ -380,8 +403,7 @@ export function DataTable<T>({
                     className={cn(
                       "flex items-center gap-1.5",
                       col.align === "right" && "justify-end",
-                      (col.align === "center" || (isStickyRight(col) && !col.align)) &&
-                        "justify-center",
+                      (col.align === "center" || isStickyRight(col)) && "justify-center",
                     )}
                   >
                     <Button
@@ -466,7 +488,7 @@ export function DataTable<T>({
                         key={col.key}
                         className={cn(
                           "text-[0.8125rem]",
-                          dense && "px-2.5",
+                          dense ? "px-2.5" : NARROW_PAD,
                           col.align === "right" && "text-right tabular-nums",
                           isStickyRight(col) &&
                             `${STICKY_RIGHT} ${STICKY_RIGHT_BODY_BG} text-center`,
@@ -484,6 +506,41 @@ export function DataTable<T>({
               })
             )}
           </TableBody>
+          {totals && pageData.length > 0 && (
+            <TableFooter className="bg-bg-subtle border-(--table-line)">
+              <TableRow className="hover:bg-bg-subtle border-(--table-line)">
+                {selectable && <TableCell />}
+                {columns.map((col, index) =>
+                  index === 0 ? (
+                    <th
+                      key={col.key}
+                      scope="row"
+                      className={cn(
+                        "text-ink-primary px-3.5 py-2.5 text-left text-[0.8125rem] font-semibold whitespace-nowrap",
+                        dense ? "px-2.5" : NARROW_PAD,
+                        col.sticky === "left" && !selectable && `${STICKY_LEFT} bg-bg-subtle`,
+                      )}
+                    >
+                      {totals[col.key]}
+                    </th>
+                  ) : (
+                    <TableCell
+                      key={col.key}
+                      className={cn(
+                        "text-ink-primary py-2.5 text-[0.8125rem] font-semibold",
+                        dense ? "px-2.5" : NARROW_PAD,
+                        col.align === "right" && "text-right tabular-nums",
+                        isStickyRight(col) && `${STICKY_RIGHT} bg-bg-subtle`,
+                        col.className,
+                      )}
+                    >
+                      {totals[col.key]}
+                    </TableCell>
+                  ),
+                )}
+              </TableRow>
+            </TableFooter>
+          )}
         </table>
       </div>
 

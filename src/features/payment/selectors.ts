@@ -168,7 +168,7 @@ type TitleSource = {
 };
 
 /**
- * Tên đợt hiển thị: "Đợt 2 — Trước khi giao". Khoản phí (seq 21–40) không gọi "Đợt 21": chỉ tên khoản phí
+ * Tên đợt hiển thị: "Đợt 2 · Trước khi giao". Khoản phí (seq 21–40) không gọi "Đợt 21": chỉ tên khoản phí
  * ("Phí huỷ đơn"), không có tên thì nhãn mốc (FE-7).
  */
 export function installmentTitle(installment: TitleSource): string {
@@ -177,7 +177,7 @@ export function installmentTitle(installment: TitleSource): string {
     return name ?? milestoneLabel(installment.milestone);
   const seq = displaySeq(installment);
   if (isRemainder(installment) && !name) return INSTALLMENT_SPLIT_LABELS.remainderTitle(seq);
-  return name ? `Đợt ${seq} — ${name}` : `Đợt ${seq}`;
+  return name ? `Đợt ${seq} · ${name}` : `Đợt ${seq}`;
 }
 
 /** Đợt trong câu (nhãn nút cho trình đọc màn hình): "đợt 4", khoản phí → tên khoản phí. */

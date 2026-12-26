@@ -30,7 +30,7 @@ const paramsOf = (get: ReturnType<typeof mockApi>["get"], url: string) => {
 };
 
 describe("Giá vốn — danh sách", () => {
-  it("URL filters go to the BE as its params; a row shows its one cost, request, state and layer", async () => {
+  it("URL filters go to the BE as its params; a row shows its one cost, the band's two prices, request and state", async () => {
     const { get } = mockApi(
       "ACCOUNTANT",
       { get: { "/cost-sheets": () => bePage([sheet]) } },
@@ -54,8 +54,17 @@ describe("Giá vốn — danh sách", () => {
     });
     const row = screen.getByText(sheet.sku).closest("tr") as HTMLElement;
     expect(within(row).getByText("Còn hiệu lực")).toBeInTheDocument();
-    expect(within(row).getByText("Mặc định")).toBeInTheDocument();
     expect(row.textContent).toMatch(/1\.000\s*₫/);
+    // Floor and suggested price the BE worked out from that cost, so neither needs the sheet opened
+    expect(within(row).getByText(/^1\.150\s*₫$/)).toBeInTheDocument();
+    expect(within(row).getByText(/^Đề xuất 1\.300\s*₫$/)).toBeInTheDocument();
+    // "Khung" is off by default: its filter moved to those prices' header, and the filter on the URL still has its chip
+    expect(screen.queryByRole("columnheader", { name: /^Khung/ })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("columnheader", { name: /Giá sàn/ })).getByRole("button", {
+        name: /Lọc khung/,
+      }),
+    ).toBeInTheDocument();
     expect(row.textContent).not.toMatch(/Từ \d+ thùng/);
     expect(within(row).getByText("YCG-20261221-0001")).toBeInTheDocument();
   });
@@ -70,6 +79,8 @@ describe("Giá vốn — danh sách", () => {
     const row = (await screen.findByText(historicSheet.sku)).closest("tr") as HTMLElement;
     expect(row.textContent).toMatch(/Từ 20 thùng: 1\.000\s*₫/);
     expect(row.textContent).toMatch(/Từ 50 thùng: 900\s*₫/);
+    // One pair of prices per break, in the same order as the costs
+    expect(row.textContent).toMatch(/1\.150\s*₫ · 1\.300\s*₫/);
   });
 
   it("the state filter offers only what the list can return (no 'Đã thay')", async () => {

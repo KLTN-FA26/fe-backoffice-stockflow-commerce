@@ -9,14 +9,14 @@ import {
 
 describe("describePermission (trang 403 nói cần quyền gì)", () => {
   it("resource quen + hành động → tiếng Việt", () => {
-    expect(describePermission("production-orders:VIEW_PAGE")).toBe("Đơn sản xuất — mở trang");
+    expect(describePermission("production-orders:VIEW_PAGE")).toBe("Đơn sản xuất: mở trang");
     expect(describePermission("sales-quote-price-approvals:APPROVE")).toBe(
-      "Duyệt giá báo giá — duyệt",
+      "Duyệt giá báo giá: duyệt",
     );
   });
   it("resource lạ giữ mã gốc để quản trị tra ở trang Phân quyền", () => {
-    expect(describePermission("resource-moi:READ")).toBe("resource-moi — xem");
-    expect(describePermission("constructor:READ")).toBe("constructor — xem");
+    expect(describePermission("resource-moi:READ")).toBe("resource-moi: xem");
+    expect(describePermission("constructor:READ")).toBe("constructor: xem");
   });
 });
 

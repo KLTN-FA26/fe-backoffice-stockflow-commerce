@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STOCK_SUMMARY_PERMISSIONS } from "@/constants/permissions";
+import { presetPeriodRange } from "@/lib/finance-period";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { StockSummaryReport } from "..";
 import { STOCK_SUMMARY_LABELS } from "../labels";
 import { stockSummaryLinePageSchema, stockSummaryResponseSchema } from "../schemas";
-import { resolvePeriod, stockSummaryQuery } from "../selectors";
+import { stockSummaryQuery } from "../selectors";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
@@ -61,16 +62,7 @@ const params = (spy: ReturnType<typeof mockApi>["get"], url: string) =>
     .filter(([called]) => called === url)
     .map(([, config]) => Object.fromEntries((config as { params: URLSearchParams }).params));
 
-describe("Xuất–nhập–tồn — kỳ và tham số (thuần)", () => {
-  it("thiếu ngày trên URL → 30 ngày gần nhất giờ Việt Nam; quá 366 ngày → lỗi, không đổi ngầm", () => {
-    expect(resolvePeriod(null, null, "2026-11-29")).toEqual({
-      range: { from: "2026-10-31", to: "2026-11-29" },
-      error: null,
-    });
-    expect(resolvePeriod("2025-01-01", "2026-11-29").error).toBe("tooLong");
-    expect(resolvePeriod("2026-11-20", "2026-11-01").error).toBe("reversed");
-  });
-
+describe("Xuất–nhập–tồn — tham số (thuần)", () => {
   it("chỉ gửi bộ lọc đang bật; xuất Excel không có page/size", () => {
     const filter = { from: "2026-11-01", to: "2026-11-28", sku: "A", includeZero: true };
     expect(Object.fromEntries(stockSummaryQuery(filter))).toEqual({
@@ -122,6 +114,30 @@ describe("Xuất–nhập–tồn — schema khớp DTO của BE (StockSummaryRe
 });
 
 describe("Xuất–nhập–tồn — màn (§E9)", () => {
+  it("không có gì trên URL → Tháng này (chủ dự án chốt 25/12: mọi báo cáo mở ra như nhau); chọn kỳ khác vẫn được", async () => {
+    const api = mockApi(
+      "ACCOUNTANT",
+      { get: { "/reports/stock-summary": () => report([row]) } },
+      { extra: READ },
+    );
+    renderScreen(<StockSummaryReport />, "ACCOUNTANT", "?page=2");
+    await screen.findByText("LY-500");
+    expect(screen.getByRole("radio", { name: "Tháng này" })).toBeChecked();
+    expect(params(api.get, "/reports/stock-summary")[0]).toEqual({
+      ...presetPeriodRange("month"),
+      page: "1",
+      size: "15",
+    });
+    await userEvent.click(screen.getByRole("radio", { name: "Hôm nay" }));
+    await waitFor(() =>
+      expect(params(api.get, "/reports/stock-summary").at(-1)).toEqual({
+        ...presetPeriodRange("today"),
+        page: "0",
+        size: "15",
+      }),
+    );
+  });
+
   it("cartonNote NONE → không có chú thích số thùng", async () => {
     mockApi(
       "ACCOUNTANT",
@@ -211,7 +227,7 @@ describe("Xuất–nhập–tồn — màn (§E9)", () => {
       { extra: ALL },
     );
     renderScreen(<StockSummaryReport />, "WAREHOUSE_MANAGER", "?from=2025-01-01&to=2026-11-28");
-    expect(await screen.findByText(/dài hơn 366 ngày/)).toBeInTheDocument();
+    expect(await screen.findByText("Khoảng tối đa 366 ngày.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xuất Excel/ })).toBeDisabled();
     expect(params(api.get, "/reports/stock-summary")).toHaveLength(0);
   });

@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { variantErrorMessage } from "../../variant-errors";
 import { CustomerSkuImpact } from "../CustomerSkuImpact";
 import { allowedVariantActions } from "../../variant-lifecycle";
-import { useTransitionVariant } from "../../variant-queries";
+import { useProductAxes, useTransitionVariant } from "../../variant-queries";
 
 import type { ReactNode } from "react";
 import type { VariantAction } from "../../variant-lifecycle";
@@ -52,6 +52,9 @@ export function VariantOverview({
   const can = usePermissionChecker();
   const canEditVariant = can(VARIANT_PERMISSIONS.update);
   const transition = useTransitionVariant();
+  // An option carries its attribute's code only; the name people know it by is the product's. Until it is read (or if it
+  // cannot be) the value stands alone: a code like DUNG_TICH tells a reader nothing.
+  const axes = useProductAxes(productId, variant.options.length > 0);
   const [confirming, setConfirming] = useState<VariantAction | null>(null);
 
   const run = (action: VariantAction) => {
@@ -78,12 +81,15 @@ export function VariantOverview({
       <Row label="Tuỳ chọn">
         {variant.options.length > 0 ? (
           <ul className="space-y-0.5">
-            {variant.options.map((option) => (
-              <li key={option.attributeId}>
-                <span className="text-ink-tertiary">{option.attributeCode}: </span>
-                {option.label}
-              </li>
-            ))}
+            {variant.options.map((option) => {
+              const name = axes.data?.find((axis) => axis.attributeId === option.attributeId)?.name;
+              return (
+                <li key={option.attributeId}>
+                  {name && <span className="text-ink-tertiary">{name}: </span>}
+                  {option.label}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           "—"

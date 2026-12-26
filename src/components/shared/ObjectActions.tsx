@@ -30,6 +30,9 @@ type Slot =
   | { kind: "menu"; close: () => void };
 const SlotContext = createContext<Slot>({ kind: "primary" });
 
+/** Height and corners of a button in an object's header; for a header whose buttons stand side by side without a menu. */
+export const OBJECT_ACTION_CLASS = "h-(--action-h) rounded-(--action-radius)";
+
 export function ObjectActions({
   primary,
   menuLabel,
@@ -37,6 +40,7 @@ export function ObjectActions({
   split = false,
   fullWidth = false,
   quiet = false,
+  busy = false,
   children,
 }: {
   /** Nút chính (thường là một `ActionTrigger`, hoặc component thao tác dùng nó). */
@@ -56,9 +60,13 @@ export function ObjectActions({
   fullWidth?: boolean;
   /** Nút viền thay nút nền đậm — nhóm thao tác phụ của trang đã có nút chính ở chỗ khác (mỗi trang một nút nền đậm). */
   quiet?: boolean;
+  /** Một mục của menu đang chạy (tải PDF…): menu đã đóng, nên nút mở nó quay vòng thay cho mục đó. */
+  busy?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const joined = split && !!primary && hasMenu;
+  const MenuIcon = busy ? LoaderCircle : joined ? ChevronDown : MoreHorizontal;
+  const menuIconClass = cn("size-4", busy && "animate-spin");
   return (
     <div
       className={cn(
@@ -81,9 +89,10 @@ export function ObjectActions({
                 variant={quiet ? "outline" : "default"}
                 size="icon-sm"
                 aria-label={menuLabel}
+                aria-busy={busy || undefined}
                 className="h-(--action-h) w-8 shrink-0 rounded-l-none rounded-r-(--action-radius)"
               >
-                <ChevronDown className="size-4" aria-hidden />
+                <MenuIcon className={menuIconClass} aria-hidden />
               </Button>
             ) : (
               <Button
@@ -91,9 +100,10 @@ export function ObjectActions({
                 variant="outline"
                 size="icon-sm"
                 aria-label={menuLabel}
+                aria-busy={busy || undefined}
                 className="size-(--action-h) rounded-(--action-radius)"
               >
-                <MoreHorizontal className="size-4" aria-hidden />
+                <MenuIcon className={menuIconClass} aria-hidden />
               </Button>
             )}
           </PopoverPrimitive.Trigger>
@@ -138,6 +148,7 @@ export function ActionTrigger({
   title,
   hint,
   describedBy,
+  quiet: outlined = false,
 }: {
   icon: LucideIcon;
   label: ReactNode;
@@ -154,6 +165,8 @@ export function ActionTrigger({
   hint?: string;
   /** Id của dòng nói lý do trên trang (nút tắt không hiện được `title` với trình đọc màn hình). */
   describedBy?: string;
+  /** Nút viền khi đứng một mình trong một khối phụ của trang (trong `ObjectActions` thì `quiet` của hàng quyết định). */
+  quiet?: boolean;
 }) {
   const slot = useContext(SlotContext);
   const inMenu = slot.kind === "menu";
@@ -166,12 +179,8 @@ export function ActionTrigger({
   );
   const className = inMenu
     ? cn(MENU_ITEM, hint && "h-auto items-start py-1.5", danger && MENU_DANGER)
-    : cn(
-        "gap-1.5",
-        inHeader && "h-(--action-h) rounded-(--action-radius)",
-        joined && "min-w-0 flex-1 rounded-r-none",
-      );
-  const quiet = slot.kind === "primary" && slot.quiet === true;
+    : cn("gap-1.5", inHeader && OBJECT_ACTION_CLASS, joined && "min-w-0 flex-1 rounded-r-none");
+  const quiet = slot.kind === "primary" && (outlined || slot.quiet === true);
   const variant = inMenu ? ("ghost" as const) : quiet ? ("outline" as const) : ("default" as const);
   const text =
     inMenu && hint ? (

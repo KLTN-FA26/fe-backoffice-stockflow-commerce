@@ -86,10 +86,18 @@ export const PAYMENT_ROUTES = {
     /** Các đợt còn nợ của một khách — đích drill-down của trang công nợ theo khách (BO-UX-37). */
     owingByCustomer: (customerId: string) =>
       `${PAYMENT_BASE}/installments?owing=true&customerId=${encodeURIComponent(customerId)}`,
+    /** The overdue signing installments of one customer: outside the five age groups of the receivables report. */
+    signingOverdueOf: (customerId: string) =>
+      `${PAYMENT_BASE}/installments?milestone=ON_SIGNING&owing=true&overdue=true&customerId=${encodeURIComponent(customerId)}`,
   },
   receipts: {
     list: `${PAYMENT_BASE}/receipts`,
     detail: (id: string) => `${PAYMENT_BASE}/receipts/${encodeURIComponent(id)}`,
+    byCustomer: (customerId: string) =>
+      `${PAYMENT_BASE}/receipts?customerId=${encodeURIComponent(customerId)}`,
+    /** The receipts of one order: the BE's search box matches the order number (PR #497). */
+    ofOrder: (orderNumber: string) =>
+      `${PAYMENT_BASE}/receipts?q=${encodeURIComponent(orderNumber)}`,
   },
   /** Sổ dòng tiền (duyệt 05/12): tài khoản ngân hàng công ty, số dư đầu / cuối kỳ, từng giao dịch SePay. */
   bankLedger: `${PAYMENT_BASE}/bank-ledger`,
@@ -98,7 +106,7 @@ export const PAYMENT_ROUTES = {
   /** Công nợ MỘT khách: hạn mức, tuổi nợ 5 nhóm, đợt chưa thu, tiền đã thu kèm dữ liệu SePay. */
   receivablesOf: (customerId: string) =>
     `${PAYMENT_BASE}/receivables/${encodeURIComponent(customerId)}`,
-  /** D58 §2.L: phí giao lại đã huỷ sau khi khách trả — Kế toán hoàn tay (chỉ đọc). */
+  /** D58 §2.L: redelivery fees cancelled after the customer paid them: Accounting give them back and record it. */
   redeliveryRefunds: `${PAYMENT_BASE}/redelivery-refunds`,
   /** HOP-DONG-API-L6 §D: quyết định giao lại do lỗi khách chờ Kế toán nhập phí. */
   redeliveryFees: `${PAYMENT_BASE}/redelivery-fees`,
@@ -106,6 +114,8 @@ export const PAYMENT_ROUTES = {
   addressSurcharges: `${PAYMENT_BASE}/address-surcharges`,
   refunds: {
     list: `${PAYMENT_BASE}/refunds`,
+    byCustomer: (customerId: string) =>
+      `${PAYMENT_BASE}/refunds?customerId=${encodeURIComponent(customerId)}`,
     ofOrder: (orderId: string) => `${PAYMENT_BASE}/refunds/${encodeURIComponent(orderId)}`,
   },
 } as const;

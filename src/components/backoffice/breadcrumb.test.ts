@@ -109,6 +109,21 @@ describe("buildBreadcrumbItems", () => {
     ]);
   });
 
+  it("nhập giá vốn là trang của yêu cầu xin giá, dù địa chỉ nằm dưới Giá vốn & khung giá", () => {
+    const costs = ADMIN_ROUTES.pricingRequests.costs("pr-1");
+    const labelFor = (id: string) => (id === "pr-1" ? "YCG-20261223-0006" : undefined);
+    expect(buildBreadcrumbItems(costs, undefined, labelFor).slice(1)).toEqual([
+      { label: "Yêu cầu xin giá", href: "/admin/sales/pricing-requests" },
+      { label: "YCG-20261223-0006", href: "/admin/sales/pricing-requests/pr-1" },
+      { label: "Giá vốn" },
+    ]);
+    // Bảng giá vốn của một SKU vẫn là trang của Giá vốn & khung giá
+    expect(buildBreadcrumbItems(ADMIN_ROUTES.costSheets.detail("SKU-1")).slice(1)).toEqual([
+      { label: "Giá vốn & khung giá", href: "/admin/cost-sheets" },
+      { label: "SKU-1" },
+    ]);
+  });
+
   it("trang chi tiết và trang tạo giữ nguyên như cũ", () => {
     expect(buildBreadcrumbItems("/admin/customers/CUS-001").at(-1)).toEqual({ label: "CUS-001" });
     expect(buildBreadcrumbItems("/admin/customers/create").at(-1)).toEqual({

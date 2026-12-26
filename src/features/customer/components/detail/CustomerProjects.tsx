@@ -1,0 +1,89 @@
+"use client";
+
+import Link from "next/link";
+
+import { ADMIN_ROUTES } from "@/constants";
+import { CUSTOMER_RELATED_LABELS } from "@/constants/labels-customer-related";
+import { useCustomerDesignProjects } from "@/lib/references/customer-projects";
+import { CELL, StackText, ToneDot } from "@/components/shared/column-helpers";
+import { DataTable } from "@/components/shared/DataTable";
+import { QueryPanel } from "@/components/shared/QueryPanel";
+
+import type { ColumnDef } from "@/components/shared/DataTable";
+import type { CustomerDesignProject } from "@/lib/references/customer-projects";
+
+const L = CUSTOMER_RELATED_LABELS.projects;
+
+/**
+ * Back office không có trang riêng của một dự án: dòng mở các yêu cầu báo giá của dự án đó (hộp yêu cầu lọc theo khách +
+ * `projectId`, flow audit 2026-12-03 §3) — nơi Sale làm việc với dự án.
+ */
+const requestsOf = (customerId: string, project: CustomerDesignProject) =>
+  `${ADMIN_ROUTES.designProjectQuoteRequests.list}?${new URLSearchParams({
+    customerId,
+    projectId: project.id,
+  }).toString()}`;
+
+function columns(customerId: string): ColumnDef<CustomerDesignProject>[] {
+  return [
+    {
+      key: "name",
+      header: L.col.name,
+      cell: (row) => (
+        <StackText
+          main={
+            <Link
+              href={requestsOf(customerId, row)}
+              title={row.name}
+              className="text-accent-text block max-w-80 truncate text-[0.8125rem] font-medium hover:underline"
+            >
+              {row.name}
+            </Link>
+          }
+          sub={row.defaultProject ? L.defaultProject : undefined}
+        />
+      ),
+    },
+    {
+      key: "status",
+      header: L.col.status,
+      cell: (row) => (
+        <ToneDot
+          tone={row.status === "ACTIVE" ? "positive" : "muted"}
+          label={L.status[row.status] ?? row.status}
+        />
+      ),
+    },
+    {
+      key: "designs",
+      header: L.col.designs,
+      align: "right",
+      cell: (row) => <span className={CELL.number}>{row.approvedDesigns.length}</span>,
+    },
+  ];
+}
+
+/**
+ * Dự án thiết kế của khách (HOP-DONG-API-B §B5, `GET /customers/{id}/design-projects`, dự án đang dùng) trong tab "Xin
+ * giá", chỉ đọc. BE trả trọn danh sách (không phân trang) → bảng phân trang ở FE.
+ */
+export function CustomerProjects({ customerId }: { customerId: string }) {
+  const query = useCustomerDesignProjects(customerId);
+  const projects = query.data ?? [];
+  return (
+    <QueryPanel
+      title={L.title}
+      count={query.data?.length}
+      query={query}
+      failed={L.loadError}
+      empty={projects.length === 0 && L.empty}
+    >
+      <DataTable
+        label={L.title}
+        data={projects}
+        columns={columns(customerId)}
+        rowKey={(row) => row.id}
+      />
+    </QueryPanel>
+  );
+}

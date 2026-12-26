@@ -15,6 +15,8 @@ export const FINANCE_REPORT_API = {
   /** Nguồn của "Cần xử lý hôm nay" và phiếu thu của một khách — danh sách có sẵn của module khác. */
   bankTransactions: "/bank-transactions",
   einvoices: "/einvoices",
+  paymentSchedules: "/customers/payment-schedules",
+  creditRequests: "/credit-requests",
   receipts: "/payment-receipts",
 } as const;
 
@@ -29,6 +31,9 @@ export const FINANCE_DEFAULT_PERIOD: FinancePeriodPreset = "month";
 
 /** Khoá URL của kỳ — dùng chung mọi khối của một trang, và mang sang các trang drill-down. */
 export const FINANCE_PERIOD_URL_KEYS = { period: "period", from: "from", to: "to" } as const;
+
+/** Blocks of Tổng quan tài chính a link may lead straight to (`…/reports/finance#sales`). */
+export const FINANCE_SECTIONS = { sales: "sales" } as const;
 
 /* ── Tập đợt (BE `set=`) ────────────────────────────────────────────────────────────────── */
 
@@ -74,6 +79,10 @@ export const FINANCE_LIMITS = {
   urgentInstallments: 3,
   urgentBankTransactions: 5,
   urgentEInvoices: 5,
+  /** Schedules and credit requests waiting for approval (owner, 25/12): the ones that waited longest. */
+  urgentApprovals: 3,
+  /** The BE lists those by last change, so this many are read to find the longest waits among them. */
+  urgentApprovalsRead: 50,
   /** Top khách theo dư nợ (BE `sort=exposure,desc&size=`). */
   topCustomers: 5,
   /** Đợt chưa thu hiện ở trang một khách / phiếu thu gần nhất của khách. */

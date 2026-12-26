@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/shared/Skeleton";
 
 const PREVIEW_ERRORS: Readonly<Record<string, string>> = {
   NOT_FOUND: "Thiết kế này không thuộc khách đang chọn, hoặc chưa có ảnh khách xác nhận.",
-  CONFLICT: "Ảnh của thiết kế không khớp checksum đã xác nhận — không hiển thị.",
+  CONFLICT: "Ảnh của thiết kế không khớp bản đã xác nhận nên không hiển thị.",
 };
 
 /** Ảnh CUSTOMER_PREVIEW khách đã xác nhận cho snapshot đang chọn (link ngắn hạn của BE). */

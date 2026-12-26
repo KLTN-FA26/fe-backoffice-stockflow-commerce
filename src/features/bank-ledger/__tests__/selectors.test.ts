@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { BANK_TRANSACTION_STATUS_BY_API } from "@/constants/bank-transaction";
+import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
+import { statusLabelVi } from "@/lib/status-map";
+
 import { bankLedgerDto } from "../schemas";
 import {
   balanceMovesCalc,
@@ -18,18 +22,30 @@ import {
 
 import { LEDGER, LEDGER_NO_OPENING, OPENING_ENTRY } from "./ledger-fixtures";
 
+import type { BankTransactionApiStatus } from "@/constants/bank-transaction";
+
 const ledger = bankLedgerDto.parse(LEDGER);
 const noOpening = bankLedgerDto.parse(LEDGER_NO_OPENING);
 
-describe("pill 'Khớp'", () => {
+describe("trạng thái của dòng, bằng chữ của Giao dịch ngân hàng", () => {
   it.each([
-    ["MATCHED", "Đã khớp", "positive"],
-    ["UNMATCHED", "Chưa khớp", "warning"],
-    ["REFUND_MATCHED", "Khớp hoàn tiền", "positive"],
-    ["IGNORED", "Đã bỏ qua", "neutral"],
-    ["UNKNOWN", "Không rõ", "neutral"],
-  ] as const)("%s → %s (%s)", (match, label, tone) => {
-    expect(matchPill(match)).toEqual({ label, tone });
+    ["MATCHED", "IN", "Đã lập phiếu thu", "positive"],
+    ["UNMATCHED", "IN", "Chờ xử lý", "warning"],
+    ["UNMATCHED", "OUT", "Chưa khớp hoàn tiền", "warning"],
+    ["REFUND_MATCHED", "OUT", "Khớp hoàn tiền", "positive"],
+    ["IGNORED", "IN", "Đã bỏ qua", "neutral"],
+    ["UNKNOWN", "OUT", "Không rõ", "neutral"],
+  ] as const)("%s %s → %s (%s)", (match, direction, label, tone) => {
+    expect(matchPill(match, direction)).toEqual({ label, tone });
+  });
+
+  it("the two bank screens call one record the same", () => {
+    const word = (status: BankTransactionApiStatus) =>
+      statusLabelVi(BANK_TRANSACTION_STATUS_BY_API[status], "payment");
+    const { matches } = BANK_LEDGER_LABELS.table;
+    expect(matches.MATCHED).toBe(word("APPLIED"));
+    expect(matches.UNMATCHED).toBe(word("NEEDS_REVIEW"));
+    expect(matches.IGNORED).toBe(word("IGNORED"));
   });
 
   it("matchOf chỉ nhận giá trị đã biết", () => {
@@ -45,7 +61,7 @@ describe("lọc dòng & đích của ô số", () => {
     expect(filterRows(ledger.rows, tileFilter("OUT"))).toHaveLength(ledger.out.count);
   });
 
-  it("phần của 'Vào = khớp + chưa + bỏ qua' → dòng tiền VÀO đúng trạng thái; không lọc = mọi dòng", () => {
+  it("một phần của tiền vào → dòng tiền VÀO đúng trạng thái; không lọc = mọi dòng", () => {
     expect(filterRows(ledger.rows, inPartFilter("UNMATCHED")).map((row) => row.id)).toEqual([
       "bt-1",
     ]);

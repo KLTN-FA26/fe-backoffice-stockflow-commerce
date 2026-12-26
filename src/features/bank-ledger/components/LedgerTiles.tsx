@@ -2,7 +2,7 @@
 
 import { BANK_LEDGER_LABELS } from "@/constants/labels-bank-ledger";
 
-import { MoneyStat } from "@/features/reporting";
+import { MoneyStat } from "@/components/shared/MoneyStat";
 
 import { tileFilter } from "../selectors";
 

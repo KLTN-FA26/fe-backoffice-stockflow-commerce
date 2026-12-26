@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import { ADMIN_ROUTES, CUSTOMER_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
-import { SALES_OWNER_PERMISSIONS } from "@/constants/sales-owner";
 import { useCan, usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -14,27 +13,19 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { CUSTOMER_COPY } from "./copy";
 import { CustomerDetailTabs } from "./detail/CustomerDetailTabs";
 import { CustomerEditDialog } from "./detail/CustomerEditDialog";
+import { CustomerLifecycle } from "./detail/CustomerLifecycle";
 import { CustomerObjectHeader } from "./detail/CustomerObjectHeader";
-import { CustomerOverviewPanel } from "./detail/CustomerOverviewPanel";
 import { CustomerSkusCard } from "./detail/CustomerSkusCard";
-import { SalesOwnerCard } from "./detail/SalesOwnerCard";
+import { CustomerSummary } from "./detail/CustomerSummary";
 
-import type { ReactNode } from "react";
-import type { CustomerRelatedSlots } from "./detail/CustomerDetailTabs";
+import type { CustomerSlots } from "@/features/customer/detail-tabs";
 
-type CreditsSlot = (customerId: string) => ReactNode;
-interface DetailSlots {
-  creditsSlot?: CreditsSlot;
-  salesHistorySlot?: CreditsSlot;
-  relatedSlots?: CustomerRelatedSlots;
+interface CustomerDetailProps {
+  id: string;
+  slots?: CustomerSlots;
 }
 
-function CustomerDetailContent({
-  id,
-  creditsSlot,
-  salesHistorySlot,
-  relatedSlots,
-}: { id: string } & DetailSlots) {
+function CustomerDetailContent({ id, slots }: CustomerDetailProps) {
   const canRead = useCan(CUSTOMER_PERMISSIONS.read);
   const can = usePermissionChecker();
   const query = useCustomer(id, { enabled: canRead });
@@ -58,61 +49,33 @@ function CustomerDetailContent({
   const customer = query.data;
 
   return (
-    // Object page ERP (backoffice-erp-ui B10): header đối tượng → khung hồ sơ (vòng đời, thông số) → bảng SKU riêng hiện
-    // thẳng (dữ liệu dùng nhiều nhất) → tab cho pháp lý & công nợ, lời mời portal, lịch sử trạng thái.
+    // Object page ERP (backoffice-erp-ui B10, B11c): đầu trang (tên, liên hệ) → một dòng phụ trách và công nợ → bảng SKU
+    // riêng hiện thẳng (dữ liệu dùng nhiều nhất) → các tab.
     <div className="surface-soft surface-compact">
-      <CustomerObjectHeader customer={customer} can={can} />
-      <CustomerOverviewPanel
-        customer={customer}
-        onEdit={can(CUSTOMER_PERMISSIONS.update) ? () => setEditOpen(true) : undefined}
-      />
-      {/* Sale phụ trách (sales-owner): đọc cần customer-sales-owners:READ, đổi cần UPDATE (BR-S01) */}
-      {can(SALES_OWNER_PERMISSIONS.read) && (
-        <SalesOwnerCard
-          customerId={customer.customerId}
-          customerName={customer.fullName}
-          canUpdate={can(SALES_OWNER_PERMISSIONS.update)}
-        />
-      )}
-      <div className="mb-6">
-        <CustomerSkusCard
-          customerId={customer.customerId}
-          canRead={can(VARIANT_PERMISSIONS.read)}
-          canBlock={can(VARIANT_PERMISSIONS.update)}
-          canApprove={can(VARIANT_PERMISSIONS.approve)}
-        />
-      </div>
-      <CustomerDetailTabs
+      <CustomerObjectHeader
         customer={customer}
         can={can}
-        creditsSlot={creditsSlot}
-        salesHistorySlot={salesHistorySlot}
-        relatedSlots={relatedSlots}
+        onEdit={can(CUSTOMER_PERMISSIONS.update) ? () => setEditOpen(true) : undefined}
       />
+      <CustomerLifecycle status={customer.status} />
+      <CustomerSummary customer={customer} can={can} />
+      <CustomerSkusCard
+        customerId={customer.customerId}
+        canRead={can(VARIANT_PERMISSIONS.read)}
+        canBlock={can(VARIANT_PERMISSIONS.update)}
+        canApprove={can(VARIANT_PERMISSIONS.approve)}
+      />
+      <CustomerDetailTabs customer={customer} can={can} slots={slots} />
       <CustomerEditDialog customer={customer} open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
 }
 
-/**
- * `creditsSlot`: tab "Khoản trừ" (P8), `salesHistorySlot`: tab "Lịch sử bán" (B3.2), `relatedSlots`: yêu cầu báo giá /
- * yêu cầu xin giá / hợp đồng của khách (HOP-DONG-API-B §B5) — do chỗ ghép
- * `components/backoffice/CustomerDetailWithCredits` truyền vào.
- */
-export function CustomerDetail({
-  id,
-  creditsSlot,
-  salesHistorySlot,
-  relatedSlots,
-}: { id: string } & DetailSlots) {
+/** `slots`: the lists of other modules filtered by this customer, passed in by `CustomerDetailWithCredits`. */
+export function CustomerDetail({ id, slots }: CustomerDetailProps) {
   return (
     <PermissionBoundary permissions={[CUSTOMER_PERMISSIONS.viewPage]}>
-      <CustomerDetailContent
-        id={id}
-        creditsSlot={creditsSlot}
-        salesHistorySlot={salesHistorySlot}
-        relatedSlots={relatedSlots}
-      />
+      <CustomerDetailContent id={id} slots={slots} />
     </PermissionBoundary>
   );
 }

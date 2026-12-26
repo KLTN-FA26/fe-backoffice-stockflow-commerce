@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Ban, Link2 } from "lucide-react";
 
-import { BANK_TRANSACTION_LIMITS } from "@/constants/bank-transaction";
+import { BANK_TRANSACTION_LABELS, BANK_TRANSACTION_LIMITS } from "@/constants/bank-transaction";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { OBJECT_ACTION_CLASS } from "@/components/shared/ObjectActions";
 import { Button } from "@/components/ui/button";
 
 import { bankTransactionErrorMessage, useIgnoreBankTransaction } from "../mutations";
@@ -34,15 +35,15 @@ export function BankTransactionActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {actions.includes("assign") && (
-        <Button size="sm" onClick={() => setOpen("assign")}>
-          <Link2 className="size-3.5" /> Gán vào đợt
+        <Button size="sm" className={OBJECT_ACTION_CLASS} onClick={() => setOpen("assign")}>
+          <Link2 className="size-3.5" /> {BANK_TRANSACTION_LABELS.assignAction}
         </Button>
       )}
       {actions.includes("ignore") && (
         <Button
           size="sm"
           variant="ghost"
-          className="text-danger hover:text-danger"
+          className={`text-danger hover:text-danger ${OBJECT_ACTION_CLASS}`}
           onClick={() => setOpen("ignore")}
         >
           <Ban className="size-3.5" /> Bỏ qua

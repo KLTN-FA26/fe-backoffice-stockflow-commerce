@@ -121,19 +121,23 @@ export const PRICING_REQUEST_LABELS = {
 /** Trang chi tiết một yêu cầu. */
 export const PRICING_REQUEST_DETAIL_LABELS = {
   stripLabel: "Tiến độ yêu cầu",
+  /** Beside the step now waited for: who holds it and by when. */
+  waitsFor: (holder: string | null, until: string) =>
+    holder ? `${holder}, hạn ${until}` : `Hạn ${until}`,
   facts: {
-    customer: "Khách hàng",
     project: "Dự án",
     source: "Nguồn",
     confirmedBy: "Sale chốt",
-    holder: "Đang ở",
-    dueAt: "Hạn xử lý",
     validUntil: "Giá vốn đến",
     quote: "Báo giá",
-    batches: "Số đợt",
     requestedDate: "Ngày giao mong muốn",
     feasibility: "Điều phối xác nhận",
+    load: "Tổng hàng",
   },
+  cartons: (count: string) => `${count} thùng`,
+  volume: (m3: string) => `${m3} m³`,
+  weight: (kg: string) => `${kg} kg`,
+  openCosts: "Xem giá vốn",
   linesTitle: "Dòng hàng",
   batchesTitle: "Theo đợt",
   addressTitle: "Giao tới",

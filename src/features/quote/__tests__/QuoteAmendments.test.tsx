@@ -211,7 +211,7 @@ describe("Báo giá bổ sung — bảng trước → sau", () => {
     };
     renderDetail(supplementQuote);
     const panel = await screen.findByRole("region", {
-      name: "Báo giá bổ sung cho đơn — gốc QT-20261119-0001",
+      name: "Báo giá bổ sung cho đơn, gốc QT-20261119-0001",
     });
     const rows = within(panel).getAllByRole("row");
     expect(rows.map((row) => row.textContent)).toEqual(
