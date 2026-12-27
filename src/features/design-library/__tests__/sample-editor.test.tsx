@@ -197,6 +197,20 @@ describe("Màn soạn mẫu ghép", () => {
     expect(screen.getByRole("button", { name: "Lưu" })).toBeDisabled();
   });
 
+  it("rời trang: chỉ hỏi khi đã đổi gì đó, kể cả ở bản nhân bản", async () => {
+    const user = userEvent.setup();
+    const asked = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    openComposer({ id: null, from: ID });
+    const name = await nameField();
+    expect(asked()).toBe(false);
+    await user.type(name, "x");
+    expect(asked()).toBe(true);
+  });
+
   it("nhân bản: tên thêm (bản sao), lưu thành mẫu mới", async () => {
     const user = userEvent.setup();
     const api = openComposer(

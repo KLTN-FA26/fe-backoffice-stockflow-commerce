@@ -10,7 +10,7 @@ import { getLibrarySample } from "@/features/design-library/api-samples";
 import { LIBRARY_FIELD_CODES, libraryErrorMessage } from "@/features/design-library/errors";
 import { useSaveLibrarySample, useSetLibraryItemStatus } from "@/features/design-library/mutations";
 import { isSameBody, sampleBodyOf, withKept } from "@/features/design-library/sample/sample-body";
-import { EMPTY_SAMPLE, piecesUsed, sampleDocOf } from "@/features/design-library/sample/sample-doc";
+import { piecesUsed, sampleDocOf } from "@/features/design-library/sample/sample-doc";
 
 import { toast } from "@/components/shared/Toast";
 
@@ -25,9 +25,8 @@ const PIECE_FIELD = /^pieces\[(\d+)\]/;
 export function useSampleSave(initial: LibrarySample | null, composer: ComposerState) {
   const { doc } = composer;
   const [current, setCurrent] = useState<LibraryEntry | null>(initial);
-  const [saved, setSaved] = useState(() =>
-    sampleBodyOf(initial ? sampleDocOf(initial) : EMPTY_SAMPLE),
-  );
+  // Bản vừa mở, kể cả bản nhân bản: chưa đổi gì thì rời trang không hỏi
+  const [saved, setSaved] = useState(() => sampleBodyOf(doc));
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const save = useSaveLibrarySample();

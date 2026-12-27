@@ -25,7 +25,8 @@ export function SamplePictures({
           <li key={family} className="min-w-0">
             <div
               className={cn(
-                "bg-drawing-paper flex aspect-[4/3] items-center justify-center overflow-hidden rounded-(--r-sm) p-1",
+                "flex aspect-[4/3] items-center justify-center overflow-hidden rounded-(--r-sm) p-1",
+                picture?.url ? "bg-drawing-paper" : "bg-bg-subtle",
                 isStale && "opacity-50",
               )}
             >

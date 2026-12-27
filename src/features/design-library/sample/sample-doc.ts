@@ -9,6 +9,8 @@ import {
   SAMPLE_ROLES_WITH_ROOM,
 } from "@/constants";
 
+import { contrast } from "./contrast";
+
 import type {
   SampleColour,
   SampleFace,
@@ -132,14 +134,24 @@ export const piecesUsed = ({ layout, pieces }: SampleDoc): DocPiece[] =>
   pieces.filter((piece) => SAMPLE_LAYOUT_ROLES[layout].some(({ role }) => role === piece.role));
 
 const WHITE = "#FFFFFF";
-/** Màu trong file thành vai màu theo thứ tự; trắng là để trống lộ nền. Người soạn đổi lại được. */
+/**
+ * Màu trong file thành vai màu; trắng là để trống lộ nền. Màu đậm nhất nhận vai chữ để tên quán đọc được khi lấy màu
+ * gốc của hình (BR-30), các màu còn lại theo thứ tự. Hình một màu thì là màu chính. Người soạn đổi lại được.
+ */
 export function inksFor(colours: readonly string[]): SampleInk[] {
-  let next = 0;
-  return colours.map((colour) =>
-    colour.toUpperCase() === WHITE
-      ? "PAPER"
-      : (SAMPLE_COLOURS[next++ % SAMPLE_COLOURS.length] ?? "A"),
+  const own = colours.map((colour) => colour.toUpperCase());
+  const [first, ...rest] = own.filter((colour) => colour !== WHITE);
+  const darkest = rest.reduce(
+    (dark, colour) => (contrast(colour, WHITE) > contrast(dark, WHITE) ? colour : dark),
+    first ?? WHITE,
   );
+  const letters = rest.length ? own.indexOf(darkest) : -1;
+  const others = SAMPLE_COLOURS.filter((colour) => colour !== "B");
+  let next = 0;
+  return own.map((colour, i) => {
+    if (colour === WHITE) return "PAPER";
+    return i === letters ? "B" : (others[next++ % others.length] ?? "A");
+  });
 }
 
 /** Phần mới từ một nền, hình hoặc mẫu chữ của kho. */

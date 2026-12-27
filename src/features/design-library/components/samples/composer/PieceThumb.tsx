@@ -48,7 +48,8 @@ export function PieceThumb({
         <svg
           viewBox={`0 0 ${width} ${height}`}
           aria-hidden
-          className="text-ink-primary absolute inset-0 size-full"
+          // Giấy sáng ở cả hai giao diện nên không lấy màu chữ (nền tối thì chữ trắng, mất nét)
+          className="text-dot-info absolute inset-0 size-full"
         >
           <path
             d={roomPath(room, width, height)}

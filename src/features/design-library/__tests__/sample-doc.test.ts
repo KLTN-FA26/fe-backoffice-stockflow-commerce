@@ -68,8 +68,8 @@ describe("Bản soạn của mẫu ghép", () => {
     );
   });
 
-  it("màu của hình mới: lần lượt chính, chữ, sáng, phụ; trắng là để trống", () => {
-    expect(inksFor(["#000000", "#ffffff", "#111111", "#222222", "#333333", "#444444"])).toEqual([
+  it("màu của hình mới: đậm nhất là màu chữ, còn lại chính, sáng, phụ; trắng là để trống", () => {
+    expect(inksFor(["#EEBB00", "#ffffff", "#2b6cb0", "#CC8844", "#DD9955", "#EECC99"])).toEqual([
       "A",
       "PAPER",
       "B",
@@ -77,6 +77,14 @@ describe("Bản soạn của mẫu ghép", () => {
       "D",
       "A",
     ]);
+    expect(inksFor(["#EEBB00"])).toEqual(["A"]);
+    expect(inksFor(["#FFFFFF"])).toEqual(["PAPER"]);
+  });
+
+  it("nền có màu nhạt: lấy màu gốc xong vẫn đọc được chữ", () => {
+    const daisies = pieceFrom("GROUND", item({ colours: ["#2B6CB0", "#F2B705"] }));
+    const next = { ...EMPTY_SAMPLE, name: "Hoa cúc", placements: { CUP: 1 }, pieces: [daisies] };
+    expect(sampleProblems({ ...next, colours: coloursOfPiece(next, daisies) })).toEqual({});
   });
 
   it("lấy màu gốc: màu đứng trước thắng khi hai màu chung một vai; vai không có trong hình giữ nguyên", () => {
