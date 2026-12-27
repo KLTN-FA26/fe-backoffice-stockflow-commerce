@@ -25,3 +25,7 @@ export function suggestedName(fileName: string): string {
 /** Sau khi xoá một dòng: trang cuối vừa hết dòng thì lùi một trang (số trang từ 0). */
 export const pageAfterDelete = (page: number, rowsOnPage: number): number =>
   rowsOnPage <= 1 && page > 0 ? page - 1 : page;
+
+/** Giá trị nằm trong khoảng; đầu nào để trống (`null`) thì không giới hạn đầu đó. */
+export const within = <T extends string | number>(value: T, from: T | null, to: T | null) =>
+  (from === null || value >= from) && (to === null || value <= to);

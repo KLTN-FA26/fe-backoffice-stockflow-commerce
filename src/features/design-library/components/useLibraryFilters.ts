@@ -3,7 +3,6 @@
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 
 import {
-  DESIGN_LIBRARY_KINDS,
   DESIGN_LIBRARY_LIMITS,
   DESIGN_LIBRARY_STATUSES,
   DESIGN_LIBRARY_STORAGE_KEYS,
@@ -11,9 +10,10 @@ import {
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useServerList } from "@/hooks/use-server-list";
-import { useUrlTab } from "@/hooks/use-url-filters";
 import { toLocalIsoDate } from "@/lib/format/date";
 import { textIncludes } from "@/lib/text-match";
+
+import { within } from "@/features/design-library/selectors";
 
 import type { DesignLibraryKind, DesignLibraryStatus } from "@/constants";
 import type { LibraryItemListParams } from "@/features/design-library/api";
@@ -41,17 +41,14 @@ type ColumnValues = {
   changedTo: string;
 };
 
-const within = <T extends string | number>(value: T, from: T | null, to: T | null) =>
-  (from === null || value >= from) && (to === null || value <= to);
 const numberOf = (value: string) => (/^\d+$/.test(value) ? Number(value) : null);
 
 /**
- * Bộ lọc của kho mẫu trên URL (state-persistence): tab `kind`, ô tìm, nhóm, số màu, trạng thái, sắp xếp, trang. BE có tham
+ * Bộ lọc của tab Nền, Hình, Chữ trên URL (state-persistence): ô tìm, nhóm, số màu, trạng thái, sắp xếp, trang. BE có tham
  * số cho nhóm / số màu / trạng thái và một `q` theo tên; lọc cột Tên dùng `q` khi ô tìm chính trống. Khoảng thứ tự và
  * khoảng ngày BE không có tham số → lọc trong trang đang xem (chú thích bảng nói rõ).
  */
-export function useLibraryFilters() {
-  const [kind, setKindUrl] = useUrlTab("kind", DESIGN_LIBRARY_KINDS, "BACKGROUND");
+export function useLibraryFilters(kind: DesignLibraryKind) {
   const list = useServerList<DesignLibraryStatus>(
     DESIGN_LIBRARY_STORAGE_KEYS.config,
     DESIGN_LIBRARY_STATUSES,
@@ -95,11 +92,6 @@ export function useLibraryFilters() {
 
   return {
     kind,
-    /** Nhóm thuộc riêng từng loại → đổi tab thì bỏ lọc nhóm và về trang 1. */
-    setKind: (next: DesignLibraryKind) => {
-      void setKindUrl(next);
-      set({ groupId: null });
-    },
     list,
     filters,
     columns: { ...columns, colourCount },

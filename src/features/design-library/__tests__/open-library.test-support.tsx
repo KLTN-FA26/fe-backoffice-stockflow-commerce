@@ -6,13 +6,15 @@ import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { DesignLibraryPage } from "..";
 import { BACKGROUND_GROUPS, ELEMENT_GROUPS, FONTS, item, TEXT_GROUPS, textRow } from "./fixtures";
+import { drawingOf, KEY, sampleRow } from "./samples-fixtures";
 
 import type { DesignLibraryKind } from "@/constants";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { RouteTable, TestRole } from "@/test/api-screen";
 import type { LibraryItem } from "../types";
+import type { SampleRow } from "./samples-fixtures";
 
-/** Trang chuyển sang màn soạn khi sửa / tạo mẫu chữ. */
+/** Trang chuyển sang màn soạn khi sửa / tạo mẫu chữ và mẫu ghép. */
 export const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
@@ -24,9 +26,17 @@ interface OpenOptions {
   items?: LibraryItem[];
   /** Mẫu chữ như BE trả (không có `kind`). */
   texts?: ReturnType<typeof textRow>[];
+  samples?: SampleRow[];
   page?: (params: unknown) => unknown;
   routes?: { get?: RouteTable; post?: RouteTable; put?: RouteTable; delete?: RouteTable };
 }
+
+export const SAMPLE_DRAWINGS: RouteTable = Object.fromEntries(
+  Object.values(KEY).map((key) => [
+    `/design-library-samples/drawings/${key}`,
+    () => drawingOf(key),
+  ]),
+);
 
 /** Mở trang Kho mẫu với API giả lập theo đường dẫn của BE. */
 export function openLibrary({
@@ -35,6 +45,7 @@ export function openLibrary({
   extra,
   items = [item()],
   texts = [textRow()],
+  samples = [sampleRow()],
   page = () => bePage(items),
   routes = {},
 }: OpenOptions = {}) {
@@ -45,6 +56,8 @@ export function openLibrary({
       get: {
         "/design-library-items": page,
         "/design-library-texts": () => bePage(texts),
+        "/design-library-samples": () => bePage(samples),
+        ...SAMPLE_DRAWINGS,
         "/design-library-groups": (params) =>
           ({ BACKGROUND: BACKGROUND_GROUPS, ELEMENT: ELEMENT_GROUPS, TEXT: TEXT_GROUPS })[
             (params as { kind: DesignLibraryKind }).kind

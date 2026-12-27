@@ -15,10 +15,17 @@ import {
   libraryTextDtoSchema,
   libraryTextPageDtoSchema,
 } from "./schemas";
+import { librarySampleDtoSchema } from "./schemas-samples";
 
-import type { DesignLibraryDrawingKind, DesignLibraryKind, DesignLibraryStatus } from "@/constants";
+import type {
+  DesignLibraryDrawingKind,
+  DesignLibraryKind,
+  DesignLibraryStatus,
+  DesignLibraryTab,
+} from "@/constants";
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type {
+  LibraryEntry,
   LibraryGroup,
   LibraryGroupInput,
   LibraryItem,
@@ -29,11 +36,18 @@ import type {
 
 const ITEMS = "/design-library-items";
 export const TEXTS = "/design-library-texts";
+export const SAMPLES = "/design-library-samples";
 const GROUPS = "/design-library-groups";
 const itemPath = (id: string) => `${ITEMS}/${encodeURIComponent(id)}`;
 export const textPath = (id: string) => `${TEXTS}/${encodeURIComponent(id)}`;
-const rowPath = (kind: DesignLibraryKind, id: string) =>
-  kind === "TEXT" ? textPath(id) : itemPath(id);
+export const samplePath = (id: string) => `${SAMPLES}/${encodeURIComponent(id)}`;
+/** Đường dẫn và schema của từng tab; hiện / ẩn và xoá thì tab nào cũng như nhau. */
+const ENTRIES = {
+  BACKGROUND: { path: itemPath, schema: libraryItemDtoSchema },
+  ELEMENT: { path: itemPath, schema: libraryItemDtoSchema },
+  TEXT: { path: textPath, schema: libraryTextDtoSchema },
+  SAMPLE: { path: samplePath, schema: librarySampleDtoSchema },
+} as const;
 /** Client mặc định gửi JSON: phải nói rõ multipart, nếu không axios đổi FormData thành JSON và mất file. */
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
@@ -123,24 +137,25 @@ export async function replaceLibraryDrawing(input: {
 }
 
 export async function setLibraryItemStatus(input: {
-  kind: DesignLibraryKind;
+  kind: DesignLibraryTab;
   id: string;
   active: boolean;
   version: number;
-}): Promise<LibraryRow> {
+}): Promise<LibraryEntry> {
+  const { path, schema } = ENTRIES[input.kind];
   const action = input.active ? "activation" : "deactivation";
-  const { data } = await api.post<unknown>(`${rowPath(input.kind, input.id)}/${action}`, {
+  const { data } = await api.post<unknown>(`${path(input.id)}/${action}`, {
     version: input.version,
   });
-  return (input.kind === "TEXT" ? libraryTextDtoSchema : libraryItemDtoSchema).parse(data);
+  return schema.parse(data);
 }
 
 export async function deleteLibraryItem(input: {
-  kind: DesignLibraryKind;
+  kind: DesignLibraryTab;
   id: string;
   version: number;
 }): Promise<void> {
-  await api.delete(rowPath(input.kind, input.id), { params: { version: input.version } });
+  await api.delete(ENTRIES[input.kind].path(input.id), { params: { version: input.version } });
 }
 
 /** Link tải file gốc, sống ngắn; BE đặt sẵn tên file để trình duyệt tải về. */

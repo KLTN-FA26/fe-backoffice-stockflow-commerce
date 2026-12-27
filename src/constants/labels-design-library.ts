@@ -9,6 +9,11 @@ export type DesignLibraryKind = (typeof DESIGN_LIBRARY_KINDS)[number];
 export const DESIGN_LIBRARY_DRAWING_KINDS = ["BACKGROUND", "ELEMENT"] as const;
 export type DesignLibraryDrawingKind = (typeof DESIGN_LIBRARY_DRAWING_KINDS)[number];
 
+/** Tab của trang: ba loại trên và "Mẫu", ghép từ ba loại đó (`labels-library-sample`). */
+export const DESIGN_LIBRARY_SAMPLE = "SAMPLE";
+export const DESIGN_LIBRARY_TABS = [...DESIGN_LIBRARY_KINDS, DESIGN_LIBRARY_SAMPLE] as const;
+export type DesignLibraryTab = (typeof DESIGN_LIBRARY_TABS)[number];
+
 export const DESIGN_LIBRARY_STATUSES = ["ACTIVE", "INACTIVE"] as const;
 export type DesignLibraryStatus = (typeof DESIGN_LIBRARY_STATUSES)[number];
 

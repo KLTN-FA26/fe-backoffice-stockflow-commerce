@@ -15,7 +15,11 @@ import type { LibraryText } from "@/features/design-library/types";
 const MARGIN = 0.08;
 
 /** Hình nhỏ của một mẫu chữ trong danh sách. */
-export function LibraryTextThumb({ text }: { text: LibraryText }) {
+export function LibraryTextThumb({
+  text,
+}: {
+  text: Pick<LibraryText, "name" | "colours" | "parts">;
+}) {
   const kit = useTextKit();
   const doc = useMemo(() => docOf(text), [text]);
   const ready = useTextFaces(doc.parts);
