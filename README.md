@@ -28,6 +28,13 @@ build time**: set it where the app is built (Vercel / CI) and rebuild after chan
 must also be in the backend's `CORS_ALLOWED_ORIGIN_PATTERNS`. Without it the chat still works by polling every
 5 s and agents show as offline. See `.env.example`.
 
+## Sample pictures (`STOREFRONT_URL`)
+
+The sample composer (Kho mẫu → Mẫu) has the storefront draw the sample on each kind of product, in a hidden frame on
+its `/xem-thu-mau`. `STOREFRONT_URL` (e.g. `https://shop.example.com`) says where the storefront is; it is read by the
+server, not inlined. The storefront must name this site's address in its own `BACKOFFICE_ORIGINS`. Without either,
+samples can still be composed and saved, only without a picture.
+
 ## CI & quality checks
 
 Workflows live in `.github/workflows/`; every pull request runs them.
