@@ -17,7 +17,7 @@ import { docOf, templateOf } from "@/features/design-library/text/text-doc";
 import { toast } from "@/components/shared/Toast";
 
 import type { TextDoc } from "@/features/design-library/text/text-doc";
-import type { LibraryItemInput, LibraryRow, LibraryText } from "@/features/design-library/types";
+import type { LibraryEntry, LibraryItemInput, LibraryText } from "@/features/design-library/types";
 import type { TextEditorState } from "./useTextEditor";
 
 const valuesOf = (text: LibraryText | null): LibraryItemInput => ({
@@ -30,7 +30,7 @@ const PART_FIELD = /^parts\[(\d+)\]/;
 
 /** Lưu mẫu chữ và hiện mẫu trong studio; giữ `version` của lần lưu gần nhất. */
 export function useTextSave(initial: LibraryText | null, editor: TextEditorState) {
-  const [current, setCurrent] = useState<LibraryRow | null>(initial);
+  const [current, setCurrent] = useState<LibraryEntry | null>(initial);
   const [savedDoc, setSavedDoc] = useState<TextDoc>(editor.doc);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -55,7 +55,7 @@ export function useTextSave(initial: LibraryText | null, editor: TextEditorState
     setError(reason ?? message);
   };
 
-  const show = (row: LibraryRow) =>
+  const show = (row: LibraryEntry) =>
     activate.mutate(
       { kind: "TEXT", id: row.id, version: row.version, active: true },
       {

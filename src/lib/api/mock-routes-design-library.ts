@@ -8,6 +8,7 @@ import { textIncludes } from "@/lib/text-match";
 
 import { registerMockRoute } from "./mock-adapter";
 import { seedGroups, seedItems, squares } from "./mock-design-library-seed";
+import { createSampleStore } from "./mock-routes-design-library-samples";
 import { createTextStore } from "./mock-routes-design-library-texts";
 import {
   bodyOf,
@@ -28,10 +29,12 @@ import type { MockResponseShape } from "./mock-route-utils";
 let groups = seedGroups();
 let items = seedItems();
 const texts = createTextStore((id) => groups.find((group) => group.id === id));
+const samples = createSampleStore((id) => items.find((item) => item.id === id));
 export function resetDesignLibraryMockStore() {
   groups = seedGroups();
   items = seedItems();
   texts.reset();
+  samples.reset();
 }
 
 const ITEMS = "/design-library-items";
@@ -177,6 +180,7 @@ function registerGroupRoutes() {
 export function registerDesignLibraryMockRoutes() {
   registerGroupRoutes();
   texts.register();
+  samples.register();
   registerMockRoute("get", ITEMS, list);
   registerMockRoute("post", `${ITEMS}/readings`, async (config) => {
     const drawing = await drawingOf(config);

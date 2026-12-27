@@ -17,6 +17,7 @@ import {
   updateLibraryGroup,
   updateLibraryItem,
 } from "./api";
+import { saveLibrarySample } from "./api-samples";
 import { saveLibraryText } from "./api-texts";
 import { isStaleLibraryError } from "./errors";
 import { designLibraryKeys } from "./queries";
@@ -39,6 +40,7 @@ export const useReplaceLibraryDrawing = guarded(
 );
 /** Màn soạn tự báo: câu khác nhau giữa lưu nháp, lưu mẫu đang hiện và hiện luôn. */
 export const useSaveLibraryText = guarded(createMutation(saveLibraryText, base));
+export const useSaveLibrarySample = guarded(createMutation(saveLibrarySample, base));
 export const useSetLibraryItemStatus = guarded(createMutation(setLibraryItemStatus, base));
 export const useDeleteLibraryItem = guarded(createMutation(deleteLibraryItem, base));
 export const useCreateLibraryGroup = guarded(

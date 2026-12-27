@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
-import { DESIGN_LIBRARY_LABELS as L } from "@/constants";
+import {
+  DESIGN_LIBRARY_LABELS as L,
+  DESIGN_LIBRARY_SAMPLE,
+  LIBRARY_SAMPLE_LABELS as S,
+} from "@/constants";
 
 import { libraryErrorMessage } from "@/features/design-library/errors";
 import { useDeleteLibraryItem } from "@/features/design-library/mutations";
@@ -10,7 +14,7 @@ import { useDeleteLibraryItem } from "@/features/design-library/mutations";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { toast } from "@/components/shared/Toast";
 
-import type { LibraryRow } from "@/features/design-library/types";
+import type { LibraryEntry } from "@/features/design-library/types";
 
 /** Hỏi lại trước khi xoá hẳn một mẫu; lỗi hiện ngay trong hộp. */
 export function LibraryDeleteDialog({
@@ -18,7 +22,7 @@ export function LibraryDeleteDialog({
   onDeleted,
   onClose,
 }: {
-  item: LibraryRow;
+  item: LibraryEntry;
   onDeleted: () => void;
   onClose: () => void;
 }) {
@@ -29,7 +33,7 @@ export function LibraryDeleteDialog({
       open
       onOpenChange={(next) => !next && !remove.isPending && onClose()}
       title={L.deleteTitle(item.name)}
-      description={L.deleteDescription}
+      description={item.kind === DESIGN_LIBRARY_SAMPLE ? S.deleteDescription : L.deleteDescription}
       confirmLabel={L.remove}
       loading={remove.isPending}
       closeOnConfirm={false}

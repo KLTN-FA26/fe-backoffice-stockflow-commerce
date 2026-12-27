@@ -165,12 +165,17 @@ export const ADMIN_ROUTES = {
   printProductTypes: `${ADMIN_BASE}/print-product-types`,
   /** Cấu hình in: chất liệu in — dữ liệu, không viết cứng (chốt 2026-12-20). */
   printMaterials: `${ADMIN_BASE}/print-materials`,
-  /** Kho mẫu nền, hình và chữ của studio (docs 12 §4.13); `?kind=` chọn tab. Mẫu chữ có màn soạn riêng. */
+  /** Kho mẫu của studio (docs 12 §4.13); `?kind=` chọn tab. Mẫu chữ và mẫu ghép có màn soạn riêng. */
   designLibrary: {
     list: `${ADMIN_BASE}/design-library`,
     texts: `${ADMIN_BASE}/design-library?kind=TEXT`,
     textCreate: `${ADMIN_BASE}/design-library/texts/new`,
     textDetail: (id: string) => `${ADMIN_BASE}/design-library/texts/${encodeURIComponent(id)}`,
+    samples: `${ADMIN_BASE}/design-library?kind=SAMPLE`,
+    sampleCreate: `${ADMIN_BASE}/design-library/samples/new`,
+    sampleCopy: (id: string) =>
+      `${ADMIN_BASE}/design-library/samples/new?from=${encodeURIComponent(id)}`,
+    sampleDetail: (id: string) => `${ADMIN_BASE}/design-library/samples/${encodeURIComponent(id)}`,
   },
   /** Lịch sử cấu hình in (FE-02 §B4). */
   printHistory: `${ADMIN_BASE}/print-history`,

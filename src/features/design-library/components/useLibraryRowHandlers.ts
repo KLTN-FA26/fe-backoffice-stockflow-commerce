@@ -14,19 +14,22 @@ import { toast } from "@/components/shared/Toast";
 import type { LibraryRowHandlers } from "./library-row-actions";
 import type { LibraryDialog } from "./LibraryDialogs";
 
-/** Việc của từng dòng: mở hộp thoại, sang màn soạn (mẫu chữ), tải file gốc, hiện / ẩn. */
+/** Việc của từng dòng: mở hộp thoại, sang màn soạn (mẫu chữ, mẫu ghép), tải file gốc, hiện / ẩn. */
 export function useLibraryRowHandlers(
-  openDialog: (dialog: LibraryDialog) => void,
+  openDialog: (dialog: Exclude<LibraryDialog, { kind: "groups" | "create" }>) => void,
 ): LibraryRowHandlers {
   const router = useRouter();
   const toggle = useSetLibraryItemStatus();
   const failed = (error: unknown) => toast.error(libraryErrorMessage(error));
 
   return {
-    onEdit: (item) =>
-      item.kind === "TEXT"
-        ? router.push(ADMIN_ROUTES.designLibrary.textDetail(item.id))
-        : openDialog({ kind: "edit", item }),
+    onEdit: (item) => {
+      if (item.kind === "TEXT") router.push(ADMIN_ROUTES.designLibrary.textDetail(item.id));
+      else if (item.kind === "SAMPLE")
+        router.push(ADMIN_ROUTES.designLibrary.sampleDetail(item.id));
+      else openDialog({ kind: "edit", item });
+    },
+    onDuplicate: (sample) => router.push(ADMIN_ROUTES.designLibrary.sampleCopy(sample.id)),
     onReplace: (item) => openDialog({ kind: "replace", item }),
     onDelete: (item) => openDialog({ kind: "delete", item }),
     onDownload: (item) => {

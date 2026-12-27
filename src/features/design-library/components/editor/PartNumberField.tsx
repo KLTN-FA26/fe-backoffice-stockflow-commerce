@@ -13,24 +13,28 @@ interface PartNumberFieldProps {
   /** Câu nói khoảng cho phép, hiện khi gõ ngoài khoảng. */
   rangeText: string;
   suffix?: string;
+  /** Chỉ nhận số nguyên. */
+  integer?: boolean;
   onChange: (value: number) => void;
 }
 
 const shown = (value: number) => String(Math.round(value * 100) / 100).replace(".", ",");
 
-/** Ô số của phần chữ: đổi mẫu ngay khi số hợp lệ; số sai thì báo khoảng, rời ô thì về số đang dùng. */
+/** Ô số của màn soạn: đổi mẫu ngay khi số hợp lệ; số sai thì báo khoảng, rời ô thì về số đang dùng. */
 export function PartNumberField({
   label,
   value,
   range,
   rangeText,
   suffix,
+  integer = false,
   onChange,
 }: PartNumberFieldProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const read = (text: string) => (text.trim() === "" ? NaN : Number(text.trim().replace(",", ".")));
-  const fits = (number: number) => number >= range.min && number <= range.max;
+  const fits = (number: number) =>
+    number >= range.min && number <= range.max && (!integer || Number.isInteger(number));
   const error = draft !== null && !fits(read(draft)) ? rangeText : undefined;
   return (
     <FormField id={id} label={label} error={error}>
