@@ -71,6 +71,19 @@ describe("Tab Mẫu", () => {
     await waitFor(() => expect(lastParams(api, SAMPLES)).toMatchObject({ layout: undefined }));
   });
 
+  it("bấm tên hoặc hình của mẫu là mở mẫu, kể cả người chỉ được xem", async () => {
+    open({
+      role: "SALES_STAFF",
+      extra: ["design-library:VIEW_PAGE", "design-library:READ"],
+    });
+    await screen.findByRole("img", { name: "Cắt giấy" });
+    const links = screen.getAllByRole("link", { name: "Cắt giấy" });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      ADMIN_ROUTES.designLibrary.sampleDetail(ID),
+      ADMIN_ROUTES.designLibrary.sampleDetail(ID),
+    ]);
+  });
+
   it("Sửa, Nhân bản và Tạo mới sang màn soạn; không có mục về file", async () => {
     const user = userEvent.setup();
     open();

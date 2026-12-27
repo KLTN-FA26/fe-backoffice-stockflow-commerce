@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+
 import {
+  ADMIN_ROUTES,
   DESIGN_LIBRARY_LABELS as L,
   DESIGN_LIBRARY_STATUS_LABELS,
   LIBRARY_SAMPLE_LABELS as S,
@@ -47,6 +50,8 @@ export type SampleColumn = (typeof SAMPLE_COLUMNS)[number];
 export const SAMPLE_LOCKED_COLUMNS: readonly SampleColumn[] = ["name", "actions"];
 export const SAMPLE_COLUMN_LABELS: Record<SampleColumn, string> = S.col;
 
+const { sampleDetail } = ADMIN_ROUTES.designLibrary;
+
 const placeColumn = (family: SampleFamily): ColumnDef<LibrarySample> => ({
   key: SAMPLE_PLACE_COLUMNS[family],
   header: SAMPLE_FAMILY_LABELS[family],
@@ -74,9 +79,14 @@ export function sampleColumns(
       header: S.col.drawing,
       className: "w-20",
       cell: (row) => (
-        <span className="bg-drawing-paper flex size-14 items-center justify-center overflow-hidden rounded-(--r-sm) p-1">
+        // Bấm hình cũng mở mẫu; bàn phím dừng một lần, ở tên
+        <Link
+          href={sampleDetail(row.id)}
+          tabIndex={-1}
+          className="bg-drawing-paper flex size-14 items-center justify-center overflow-hidden rounded-(--r-sm) p-1"
+        >
           <SampleThumb sample={row} />
-        </span>
+        </Link>
       ),
     },
     {
@@ -84,7 +94,11 @@ export function sampleColumns(
       header: S.col.name,
       sortable: true,
       className: "min-w-40 whitespace-normal",
-      cell: (row) => <span className="text-ink-primary font-medium">{row.name}</span>,
+      cell: (row) => (
+        <Link href={sampleDetail(row.id)} className="text-accent-text font-medium hover:underline">
+          {row.name}
+        </Link>
+      ),
     },
     {
       key: "status",
