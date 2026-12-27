@@ -14,3 +14,15 @@ export const IS_MOCK = process.env.USE_MOCK === "true";
  * root layout, đưa xuống client qua `useAssistantUi`. Tắt → không khối, trang, mục menu hay lệnh mạng nào tới `/assistant`.
  */
 export const IS_ASSISTANT_UI = process.env.ASSISTANT_UI === "true";
+
+/**
+ * STOREFRONT_URL: địa chỉ trang khách, để màn soạn mẫu nhờ `/xem-thu-mau` của nó vẽ thử (docs 12 §4.13). Server-only, đưa
+ * xuống qua props của trang; trang khách phải khai địa chỉ của trang này ở BACKOFFICE_ORIGINS. Vắng hoặc sai → không có
+ * hình xem thử, mẫu vẫn soạn và lưu được.
+ */
+export const STOREFRONT_URL: string | null = webUrl(process.env.STOREFRONT_URL);
+
+function webUrl(value: string | undefined): string | null {
+  const url = URL.parse(value?.trim() ?? "");
+  return url && /^https?:$/.test(url.protocol) ? url.origin : null;
+}
