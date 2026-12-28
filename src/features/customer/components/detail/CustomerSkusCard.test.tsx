@@ -32,13 +32,13 @@ interface Rights {
 }
 
 function renderCard({ canRead = true, canBlock = false, canApprove = false }: Rights = {}) {
+  const granted = new Set<string>([
+    ...(canRead ? ["product-variants:READ"] : []),
+    ...(canBlock ? ["product-variants:UPDATE"] : []),
+    ...(canApprove ? ["product-variants:APPROVE"] : []),
+  ]);
   renderScreen(
-    <CustomerSkusCard
-      customerId={CUSTOMER}
-      canRead={canRead}
-      canBlock={canBlock}
-      canApprove={canApprove}
-    />,
+    <CustomerSkusCard customerId={CUSTOMER} can={(code) => granted.has(code)} />,
     "SALES_MANAGER",
   );
 }
@@ -63,10 +63,10 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
     expect(get).not.toHaveBeenCalled();
   });
 
-  it("bảng SKU: mã (link sản phẩm) và tên, quy cách gốc, số cái mỗi thùng; chỉ xem thì không có cột Thao tác", async () => {
+  it("bảng SKU: mã (link trang SKU) và tên, quy cách gốc, số cái mỗi thùng; chỉ xem thì không có cột Thao tác", async () => {
     const { get } = setup([sku()]);
     const link = await screen.findByRole("link", { name: "LY12OZ-C1-01" });
-    expect(link).toHaveAttribute("href", "/admin/products/p-1");
+    expect(link).toHaveAttribute("href", "/admin/customer-skus/v-1");
     const row = link.closest("tr") as HTMLElement;
     expect(within(row).getByText("Ly 12oz in logo Cà Phê A")).toBeInTheDocument();
     expect(within(row).getByText("LY12OZ-TRANG")).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
 
   it("chưa có SKU riêng → một câu nói khi nào có, không vẽ bảng trống", async () => {
     setup([]);
-    expect(await screen.findByText(/sinh tự động khi thiết kế/)).toBeInTheDocument();
+    expect(await screen.findByText(/có khi thiết kế của khách được duyệt/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
     });
     await user.click(await screen.findByRole("button", { name: "Thao tác với SKU LY12OZ-C1-02" }));
     expect(screen.queryByRole("button", { name: "Tạm chặn" })).toBeNull();
-    await user.click(await screen.findByRole("button", { name: "Kích hoạt" }));
+    await user.click(await screen.findByRole("button", { name: "Kích hoạt lại" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/customer-skus/v-2/activation"));
 
     await choose(user, "LY12OZ-C1-01", "Tạm chặn");
@@ -124,7 +124,7 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
     const user = userEvent.setup();
     const { get, post } = setup([sku({ status: "BLOCKED" })], { canApprove: true });
     post.mockRejectedValue(new ApiError(409, "INVALID_CUSTOMER_SKU_TRANSITION", "x"));
-    await choose(user, "LY12OZ-C1-01", "Kích hoạt");
+    await choose(user, "LY12OZ-C1-01", "Kích hoạt lại");
     expect(await screen.findByRole("alert")).toHaveTextContent(/quy cách gốc đang hoạt động/);
     await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(1));
   });
@@ -133,7 +133,7 @@ describe("CustomerSkusCard — SKU riêng của khách (BE GET /customer-skus)",
     const user = userEvent.setup();
     const { post } = setup([sku({ status: "BLOCKED" })], { canApprove: true });
     post.mockRejectedValue(new ApiError(404, "CUSTOMER_SKU_NOT_FOUND", "x"));
-    await choose(user, "LY12OZ-C1-01", "Kích hoạt");
+    await choose(user, "LY12OZ-C1-01", "Kích hoạt lại");
     expect(await screen.findByRole("alert")).toHaveTextContent("Không tìm thấy SKU riêng này");
   });
 

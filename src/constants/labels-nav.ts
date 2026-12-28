@@ -141,6 +141,7 @@ export const NAV_ITEM_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   chat: ["Giám sát chat"],
   contracts: ["Duyệt điều khoản & ký"],
   "credit-holds": ["Chờ Kế toán", "Duyệt công nợ hợp đồng & đơn", "Đơn bị treo tín dụng"],
+  "customer-skus": ["SKU riêng của khách"],
   "delivery-failures": ["Giao hàng cần xử lý", "Ngoại lệ giao hàng"],
   "design-quote-requests": ["Yêu cầu báo giá thiết kế"],
   "einvoice-settings": ["Thông tin phát hành"],

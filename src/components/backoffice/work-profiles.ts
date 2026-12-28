@@ -196,7 +196,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
     groups: [
       group(G.startDay, LayoutDashboard, ["home", "chat", "chat-requests"]),
       group(G.selling, FileSignature, [
-        section("customers", Building2, ["customers", "leads", "covers"]),
+        section("customers", Building2, ["customers", "customer-skus", "leads", "covers"]),
         PRE_QUOTE,
         "quotes",
         "contracts",
@@ -237,7 +237,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       group(G.startDay, LayoutDashboard, ["home", "chat", "chat-requests"]),
       // Same order as the Sales menu: the manager reads the same work, and stands in for a Sale who is away
       group(G.selling, FileSignature, [
-        "customers",
+        section("customers", Building2, ["customers", "customer-skus"]),
         section("assignment", UsersRound, [
           "assignment",
           "leads",

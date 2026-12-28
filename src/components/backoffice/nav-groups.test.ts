@@ -55,6 +55,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.attributes,
       ADMIN_ROUTES.products.list,
       ADMIN_ROUTES.variants,
+      // SKU riêng của khách vẽ trên quy cách (docs 01 §4.8, chốt lại 2026-12-28)
+      ADMIN_ROUTES.customerSkus.list,
       // Cấu hình in (FE-02 §B1) thuộc module sản phẩm (`product-print-methods`)
       ADMIN_ROUTES.printMethods.list,
       ADMIN_ROUTES.printProductTypes,

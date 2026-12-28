@@ -15,6 +15,7 @@ import {
   ChartColumn,
   ClipboardCheck,
   ClipboardList,
+  CupSoda,
   Factory,
   FileInput,
   FileSignature,
@@ -87,6 +88,7 @@ import {
   CHAT_PERMISSIONS,
   CREDIT_HOLD_PERMISSIONS,
   CUSTOMER_PERMISSIONS,
+  CUSTOMER_SKU_PAGE_LABELS,
   COST_SHEET_PERMISSIONS,
   MARGIN_POLICY_PERMISSIONS,
   MARGIN_REPORT_PERMISSIONS,
@@ -348,6 +350,14 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Quy cách",
         href: ADMIN_ROUTES.variants,
         icon: Boxes,
+        permission: VARIANT_PERMISSIONS.read,
+      },
+      {
+        // SKU riêng của khách (docs 01 §4.8, chốt lại 2026-12-28); BE `GET /customer-skus/listing`
+        id: "customer-skus",
+        label: CUSTOMER_SKU_PAGE_LABELS.navLabel,
+        href: ADMIN_ROUTES.customerSkus.list,
+        icon: CupSoda,
         permission: VARIANT_PERMISSIONS.read,
       },
       {

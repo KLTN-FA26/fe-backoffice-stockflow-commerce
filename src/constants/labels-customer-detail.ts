@@ -41,7 +41,8 @@ export const CUSTOMER_DETAIL_LABELS = {
   },
   skus: {
     title: "SKU riêng của khách",
-    empty: "Khách chưa có SKU riêng. SKU riêng sinh tự động khi thiết kế của khách được duyệt.",
+    empty:
+      "Khách chưa có SKU riêng. SKU riêng có khi thiết kế của khách được duyệt; Điều phối nhập mã lúc duyệt.",
     noMatch: "Không có SKU khớp bộ lọc.",
     loadError: "Không tải được SKU riêng của khách.",
     columns: {
