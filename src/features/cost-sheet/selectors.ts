@@ -4,10 +4,27 @@ import { COST_SHEET_ORIGIN_LABELS } from "@/constants/labels-quote-costing";
 import { formatDecimal } from "@/lib/format";
 
 import type { OverrideFormValues } from "./input-schemas";
-import type { CopyCandidate, CostSheet, CostSheetHistoryEntry, PlainCostBreak } from "./types";
+import type {
+  CopyCandidate,
+  CostingFacts,
+  CostSheet,
+  CostSheetHistoryEntry,
+  PlainCostBreak,
+} from "./types";
 
 /** A percent as typed and shown: 25 → "25", 12.5 → "12,5" (vi-VN, at most two decimals). */
 export const percentText = (n: number) => formatDecimal(n, 2);
+
+/** The warehouses printing every line: one of them prints and ships the whole order (ADR-0023), else none can take it. */
+export function warehousesPrintingAll(
+  lines: readonly Pick<CostingFacts["lines"][number], "warehouses">[],
+): CostingFacts["warehouses"] {
+  const [first, ...rest] = lines;
+  if (!first) return [];
+  return first.warehouses.filter((warehouse) =>
+    rest.every((line) => line.warehouses.some((other) => other.id === warehouse.id)),
+  );
+}
 
 export function breaksAscending<T extends { minCartons: number }>(breaks: readonly T[]): T[] {
   return [...breaks].sort((a, b) => a.minCartons - b.minCartons);
@@ -48,9 +65,18 @@ export function costAtCartons(breaks: readonly PlainCostBreak[], cartons: number
   return at ? at.unitCost : null;
 }
 
-/** The latest candidate's cost for a line, as digits for the form; null when the SKU was never costed. */
-export function lastCostOf(candidates: readonly CopyCandidate[], cartons: number): string | null {
-  const latest = [...candidates].sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
+/**
+ * The SKU's own latest cost for a line, as digits for the form; null when it was never costed. The candidates also carry
+ * the other SKUs drawn on the same variant, other customers' included: their costs are not this product's "Lần trước".
+ */
+export function lastCostOf(
+  candidates: readonly CopyCandidate[],
+  sku: string,
+  cartons: number,
+): string | null {
+  const latest = candidates
+    .filter((candidate) => candidate.sku === sku)
+    .sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
   const cost = latest ? costAtCartons(latest.breaks, cartons) : null;
   return cost === null ? null : String(Math.round(cost));
 }

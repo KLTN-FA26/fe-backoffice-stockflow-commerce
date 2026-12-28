@@ -5,8 +5,10 @@ import { formatDate } from "@/lib/format/date";
 import { formatDecimal, formatNumber } from "@/lib/format/number";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
+import { Notice } from "@/components/shared/Notice";
 import { CELL, nameCell } from "@/components/shared/column-helpers";
 
+import { warehousesPrintingAll } from "../../selectors";
 import { DASH } from "./facts-format";
 import { FactsLine } from "./FactsLine";
 
@@ -58,15 +60,17 @@ const WAREHOUSE_COLUMNS: ColumnDef<Warehouse>[] = [
 ];
 
 /**
- * The rest of "Thông số tính giá" (HOP-DONG-API §4.1): the batches when there are several, every active warehouse with its
- * address, then each line with every active warehouse able to print it. Facts, not a choice: nothing is marked; the
- * Accountant prices freight from these addresses outside the system.
+ * The rest of "Thông số tính giá" (HOP-DONG-API §4.1): the batches when there are several, the warehouses with their
+ * addresses, then each line. `facts.warehouses` names every active warehouse, but the whole order is printed and shipped
+ * by one (ADR-0023), so only those printing every line are listed, as the coordinator confirmed them: the Accountant
+ * prices freight from these addresses outside the system, and one that cannot print the order would mislead.
  */
 export function CostingFactsDetail({ facts }: { facts: CostingFacts }) {
   const batches: Batch[] = facts.batches.map((batch, index) => ({
     ...batch,
     date: facts.deliveryDates[index],
   }));
+  const warehouses = warehousesPrintingAll(facts.lines);
   return (
     <>
       {batches.length > 1 && (
@@ -81,8 +85,12 @@ export function CostingFactsDetail({ facts }: { facts: CostingFacts }) {
           />
         </DetailSection>
       )}
-      <DetailSection title={F.warehousesTitle(facts.warehouses.length)} bare>
-        <DataTable data={facts.warehouses} columns={WAREHOUSE_COLUMNS} rowKey={(w) => w.id} dense />
+      <DetailSection title={F.warehousesTitle(warehouses.length)} bare>
+        {warehouses.length > 0 ? (
+          <DataTable data={warehouses} columns={WAREHOUSE_COLUMNS} rowKey={(w) => w.id} dense />
+        ) : (
+          <Notice tone="warning">{F.nonePrintsAll}</Notice>
+        )}
       </DetailSection>
       {[...facts.lines]
         .sort((a, b) => a.lineNo - b.lineNo)

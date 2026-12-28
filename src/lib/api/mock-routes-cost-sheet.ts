@@ -241,7 +241,7 @@ async function costReturn(config: AxiosRequestConfig) {
 
 /**
  * BE `CostSheetShortcuts.copyCandidates` (HOP-DONG-API §4.4): the SKU's latest sheet across requests, else the sheet in
- * force of the SKU it revises - the "Lần trước" prefill of a cost entry.
+ * force of the SKU it revises. The BE adds the SKUs drawn on the same variant, which the mock leaves out.
  */
 async function copyCandidates(config: AxiosRequestConfig) {
   const facts = mockSkuFacts(pathParams(config).sku);

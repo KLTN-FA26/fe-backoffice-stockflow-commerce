@@ -135,7 +135,10 @@ export const expiringSheetDtoSchema = z.object({
   version: z.number().int(),
 });
 
-/** `CopyCandidate`: the SKU's latest sheet across requests, the "Lần trước" prefill of a cost entry (§4.4). */
+/**
+ * `CopyCandidate` (§4.4): a sheet in force of the SKU, of the SKU its design revises, or of any SKU drawn on the same
+ * variant. Only the SKU's own is the "Lần trước" of a cost entry (`lastCostOf`).
+ */
 export const copyCandidateDtoSchema = z.object({
   sheetId: z.string(),
   sku: z.string(),

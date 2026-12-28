@@ -43,18 +43,78 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("lists every active warehouse and those able to print each line, none of them chosen", async () => {
+  it("lists the warehouses able to print the whole request, not every active one, none of them chosen", async () => {
     mockApi("ACCOUNTANT", { get: routes() }, { extra: GRANTS.ACCOUNTANT });
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
-    expect(await screen.findByText("Kho (3)")).toBeInTheDocument();
+    expect(await screen.findByText("Kho in được cả yêu cầu (2)")).toBeInTheDocument();
     expect(screen.getByText("Kho in được (2)")).toBeInTheDocument();
-    // The list of all, then the line's own list with the address freight is priced from
+    // The table, then the line's own list with the address freight is priced from
     expect(screen.getAllByText(/Kho Hà Nội/)).toHaveLength(2);
     expect(screen.getAllByText("KCN Quang Minh")).toHaveLength(2);
     expect(screen.getAllByText(/Kho Hồ Chí Minh/)).toHaveLength(2);
-    expect(screen.getAllByText(/Kho Đà Nẵng/)).toHaveLength(1);
+    // Active, but it cannot print the order: an address freight must not be priced from
+    expect(screen.queryByText(/Kho Đà Nẵng/)).not.toBeInTheDocument();
     expect(screen.getByText(/Kịp cả hai đợt/)).toBeInTheDocument();
     expect(screen.queryByText(/Kho xuất|đã chọn/i)).not.toBeInTheDocument();
+  });
+
+  it("a warehouse printing only some of the lines is not one the order can leave from", async () => {
+    const [line] = facts.lines;
+    const [hanoi, hcm] = line.warehouses;
+    const lines = [line, { ...line, lineId: "line-2", lineNo: 2, sku: "SKU-2", warehouses: [hcm] }];
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          ...routes(),
+          [`${BASE}/costing-facts`]: () => ({ ...facts, lines }),
+          "/customer-skus/SKU-2/cost-copy-candidates": () => [],
+        },
+      },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    const table = await screen.findByRole("region", { name: "Kho in được cả yêu cầu (1)" });
+    expect(within(table).getByText(hcm.name)).toBeInTheDocument();
+    expect(within(table).queryByText(hanoi.name)).not.toBeInTheDocument();
+  });
+
+  it("'Lần trước' is this SKU's own cost: a product never costed shows none, whatever its cup cost elsewhere", async () => {
+    const [line] = facts.lines;
+    const sheet = (sku: string, unitCost: number) => ({
+      sheetId: `sheet-${sku}`,
+      sku,
+      customerSkuId: `id-${sku}`,
+      customerId: "c-other",
+      revisedBy: false,
+      sameCustomer: false,
+      state: "VALID",
+      validFrom: "2026-12-28",
+      validUntil: "2027-12-28",
+      breaks: [{ minCartons: 1, unitCost }],
+    });
+    const lines = [line, { ...line, lineId: "line-2", lineNo: 2, sku: "SKU-MOI" }];
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          ...routes(),
+          [`${BASE}/costing-facts`]: () => ({ ...facts, lines }),
+          [`/customer-skus/${line.sku}/cost-copy-candidates`]: () => [
+            sheet("SKU-KHACH-KHAC", 990),
+            sheet(line.sku, 790),
+          ],
+          "/customer-skus/SKU-MOI/cost-copy-candidates": () => [sheet(line.sku, 790)],
+        },
+      },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    const hint = await screen.findByRole("button", { name: `Dùng giá lần trước cho ${line.sku}` });
+    expect(hint).toHaveTextContent(/790/);
+    expect(
+      screen.queryByRole("button", { name: "Dùng giá lần trước cho SKU-MOI" }),
+    ).not.toBeInTheDocument();
   });
 
   it("a line no warehouse prints says so; a design with no print method shows no method", async () => {
@@ -161,7 +221,11 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
     const input = await screen.findByLabelText(`Giá vốn / cái của ${facts.lines[0]?.sku}`);
     const batches = screen.getByRole("region", { name: "Theo đợt (2)" });
-    for (const later of [batches, screen.getByText("Kho (3)"), screen.getByText("Kho in được (2)")])
+    for (const later of [
+      batches,
+      screen.getByText("Kho in được cả yêu cầu (2)"),
+      screen.getByText("Kho in được (2)"),
+    ])
       expect(input.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Each batch with its date, which the frame does not repeat
     expect(within(batches).getByText("10/01/2027")).toBeInTheDocument();

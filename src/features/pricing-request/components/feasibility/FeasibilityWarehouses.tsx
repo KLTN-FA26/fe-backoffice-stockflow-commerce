@@ -2,12 +2,11 @@
 
 import { PRICING_FEASIBILITY_LABELS as F } from "@/constants/labels-pricing-request-form";
 
+import { warehousesPrintingAll } from "@/features/cost-sheet";
 import { DataTable } from "@/components/shared/DataTable";
 import { DetailSection } from "@/components/shared/DetailSection";
 import { Notice } from "@/components/shared/Notice";
 import { CELL, textCell } from "@/components/shared/column-helpers";
-
-import { warehousesPrintingAll } from "../../selectors";
 
 import type { CostingFacts } from "@/features/cost-sheet";
 import type { ColumnDef } from "@/components/shared/DataTable";
