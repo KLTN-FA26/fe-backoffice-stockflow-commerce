@@ -13,7 +13,7 @@ import { api } from "@/lib/api/client";
 import { useAuthStore } from "@/lib/auth/auth-store";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-import type { PermissionCode } from "@/lib/auth";
+import type { MyPermissions, PermissionCode } from "@/lib/auth";
 
 // jsdom không có ResizeObserver / pointer capture / scrollIntoView mà Select (Radix) dùng.
 globalThis.ResizeObserver ??= class {
@@ -49,14 +49,21 @@ interface ApiRoutes {
   put?: Routes;
 }
 
-/** Giả lập `api.get/post/put` theo URL; URL không khai báo → lỗi rõ ràng. Trả spy để kiểm body đã gửi. */
-export function mockProductionApi(permissions: readonly PermissionCode[], routes: ApiRoutes = {}) {
+/**
+ * Giả lập `api.get/post/put` theo URL; URL không khai báo → lỗi rõ ràng. Trả spy để kiểm body đã gửi. `me`: phạm vi dữ
+ * liệu và kho được gán, mặc định mọi kho.
+ */
+export function mockProductionApi(
+  permissions: readonly PermissionCode[],
+  routes: ApiRoutes = {},
+  me: Pick<MyPermissions, "dataScope" | "warehouses"> = { dataScope: "ALL" },
+) {
   const missing = (verb: string, url: string) => new Error(`Không có mock cho ${verb} ${url}`);
   const get = vi
     .spyOn(api, "get")
     .mockImplementation(async (url: string, config?: { params?: unknown }) => {
       if (url === "/identity/me/permissions")
-        return { data: { roles: ["TEST"], permissions, dataScope: "ALL" } };
+        return { data: { roles: ["TEST"], permissions, ...me } };
       const handler = routes.get?.[url];
       if (!handler) throw missing("GET", url);
       return { data: handler(config?.params) };

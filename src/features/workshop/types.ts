@@ -1,7 +1,13 @@
 import type { z } from "zod";
-import type { printMethodChoiceDto, workshopDto, workshopFormSchema } from "./schemas";
+import type {
+  printMethodChoiceDto,
+  workshopDto,
+  workshopFormSchema,
+  workshopProgressDto,
+} from "./schemas";
 
 export type Workshop = z.infer<typeof workshopDto>;
+export type WorkshopProgress = z.infer<typeof workshopProgressDto>;
 export type WorkshopFormValues = z.infer<ReturnType<typeof workshopFormSchema>>;
 export type PrintMethodChoice = z.infer<typeof printMethodChoiceDto>;
 

@@ -17,10 +17,14 @@ import { HeaderOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 import { CELL, codeCell, stackCell, StackText, ToneDot } from "@/components/shared/column-helpers";
 import { rowActionsColumn } from "@/components/shared/RowActionsMenu";
 
+import { progressColumns } from "./progress-columns";
+
 import type { ReactNode } from "react";
 import type { WorkshopStatus } from "@/constants";
 import type { ColumnDef } from "@/components/shared/DataTable";
+import type { WorkshopRow } from "@/features/workshop/selectors";
 import type { Workshop } from "@/features/workshop/types";
+import type { ProgressColumnOptions } from "./progress-columns";
 import type { WorkshopListState } from "./useWorkshopListState";
 
 /** Một dòng, cắt bằng "…", đủ chữ trong tooltip. */
@@ -35,6 +39,11 @@ export const WORKSHOP_COLUMN_KEYS = [
   C.NAME,
   C.STATUS,
   C.WAREHOUSE,
+  C.OPEN_ORDERS,
+  C.CARTONS,
+  C.AWAITING,
+  C.DONE,
+  C.REMAINING,
   C.METHODS,
   C.MANAGER,
   C.LEAD_DAYS,
@@ -85,10 +94,13 @@ export interface WorkshopRowHandlers {
 }
 
 /** Cột bảng xưởng; cột thao tác chỉ có khi được sửa (`workshopActions().edit`). */
-export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): ColumnDef<Workshop>[] {
+export function buildWorkshopColumns(
+  handlers: WorkshopRowHandlers | null,
+  progress: ProgressColumnOptions,
+): ColumnDef<WorkshopRow>[] {
   const col = L.column;
-  const columns: ColumnDef<Workshop>[] = [
-    codeCell<Workshop>(C.CODE, col.code, (row) => row.code),
+  const columns: ColumnDef<WorkshopRow>[] = [
+    codeCell<WorkshopRow>(C.CODE, col.code, (row) => row.code),
     {
       key: C.NAME,
       header: col.name,
@@ -109,12 +121,13 @@ export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): Colu
         />
       ),
     },
-    stackCell<Workshop>(
+    stackCell<WorkshopRow>(
       C.WAREHOUSE,
       col.warehouse,
       (row) => row.warehouseCode ?? "—",
       (row) => row.warehouseName && <Cut text={row.warehouseName} />,
     ),
+    ...progressColumns(progress),
     {
       key: C.METHODS,
       header: col.methods,
@@ -141,6 +154,7 @@ export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): Colu
       key: C.LEAD_DAYS,
       header: col.leadDays,
       align: "right",
+      wrapHeader: true,
       cell: (row) => <span className={CELL.name}>{L.days(row.standardLeadDays)}</span>,
     },
   ];
@@ -149,7 +163,7 @@ export function buildWorkshopColumns(handlers: WorkshopRowHandlers | null): Colu
 }
 
 const actionsColumn = ({ onEdit, onChangeStatus }: WorkshopRowHandlers) =>
-  rowActionsColumn<Workshop>((row) => {
+  rowActionsColumn<WorkshopRow>((row) => {
     const stopping = statusChangeOf(row) === "deactivate";
     return {
       label: L.rowActions(row.code),

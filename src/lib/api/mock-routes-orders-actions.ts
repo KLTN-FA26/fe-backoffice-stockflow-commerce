@@ -373,7 +373,7 @@ export async function findMockProductionOrder(id: string): Promise<MockProductio
 
 function registerProductionRoute(): void {
   // GET /production-orders — BE ProductionOrderController#list: trang `PageResponse`, lọc `salesOrderId` / `status` /
-  // `warehouseId`. BE không kiểm đơn tồn tại → đơn lạ trả trang rỗng, không 404.
+  // `warehouseId` / `workshopId`. BE không kiểm đơn tồn tại → đơn lạ trả trang rỗng, không 404.
   registerMockRoute("GET", "/production-orders", async (config) => {
     const params = readParams(config);
     const page = Math.max(0, Number(params.get("page")) || 0);
@@ -381,10 +381,12 @@ function registerProductionRoute(): void {
     const salesOrderId = params.get("salesOrderId");
     const status = params.get("status");
     const warehouseId = params.get("warehouseId");
+    const workshopId = params.get("workshopId");
     const rows = (await mockProductionOrders())
       .filter((row) => !salesOrderId || row.salesOrderId === salesOrderId)
       .filter((row) => !status || row.status === status)
-      .filter((row) => !warehouseId || row.receivingWarehouseId === warehouseId);
+      .filter((row) => !warehouseId || row.receivingWarehouseId === warehouseId)
+      .filter((row) => !workshopId || row.workshopId === workshopId);
     return ok(paginatePage(rows, page, size));
   });
 

@@ -179,14 +179,19 @@ export const DRIVER_COLUMNS = {
   WAREHOUSE: "warehouse",
 } as const;
 
-/** Cột xưởng in của kho (BE `WorkshopResponse`, ADR-0023). */
+/** Cột xưởng in của kho (BE `WorkshopResponse`, ADR-0023) và số thùng đang làm (BE `WorkshopProgress`). */
 export const WORKSHOP_COLUMNS = {
   ACTIONS: "actions",
+  AWAITING: "awaiting",
+  CARTONS: "cartons",
   CODE: "code",
+  DONE: "done",
   LEAD_DAYS: "leadDays",
   MANAGER: "manager",
   METHODS: "methods",
   NAME: "name",
+  OPEN_ORDERS: "openOrders",
+  REMAINING: "remaining",
   STATUS: "status",
   WAREHOUSE: "warehouse",
 } as const;

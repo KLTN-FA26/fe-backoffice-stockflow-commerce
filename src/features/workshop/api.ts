@@ -2,6 +2,8 @@
  * Xưởng in của kho (ADR-0023), base `/api/v1` — BE `WorkshopController`:
  *
  *   GET  /workshops?warehouseId&status   → Workshop[]  (workshops:READ; theo mã kho rồi mã xưởng, không phân trang)
+ *   GET  /workshops/progress?warehouseId → WorkshopProgress[]  (workshops:READ; mọi xưởng đang dùng, xưởng đã ngừng chỉ khi
+ *                                          còn đơn đang làm; người theo kho chỉ nhận xưởng của kho mình, khác /workshops)
  *   GET  /workshops/{id}                 → Workshop kèm `usage` (404 WORKSHOP_NOT_FOUND)
  *   POST /workshops                      → 201 Workshop (:CREATE; 409 WORKSHOP_CODE_TAKEN / WORKSHOP_NAME_TAKEN)
  *   PUT  /workshops/{id} {version, …}    → Workshop     (:UPDATE; kho và mã không đổi)
@@ -11,7 +13,12 @@
 import { WORKSHOP_LIMITS } from "@/constants";
 import { api } from "@/lib/api/client";
 
-import { printMethodChoiceListDto, workshopDto, workshopListDto } from "./schemas";
+import {
+  printMethodChoiceListDto,
+  workshopDto,
+  workshopListDto,
+  workshopProgressListDto,
+} from "./schemas";
 
 import type {
   CreateWorkshopBody,
@@ -19,6 +26,7 @@ import type {
   UpdateWorkshopInput,
   Workshop,
   WorkshopFormValues,
+  WorkshopProgress,
   WorkshopVersionInput,
 } from "./types";
 
@@ -29,6 +37,11 @@ const workshopPath = (id: string, tail = "") =>
 export async function listWorkshops(signal?: AbortSignal): Promise<Workshop[]> {
   const { data } = await api.get<unknown>(WORKSHOPS_PATH, { signal });
   return workshopListDto.parse(data);
+}
+
+export async function listWorkshopProgress(signal?: AbortSignal): Promise<WorkshopProgress[]> {
+  const { data } = await api.get<unknown>(`${WORKSHOPS_PATH}/progress`, { signal });
+  return workshopProgressListDto.parse(data);
 }
 
 export async function getWorkshop(id: string, signal?: AbortSignal): Promise<Workshop> {

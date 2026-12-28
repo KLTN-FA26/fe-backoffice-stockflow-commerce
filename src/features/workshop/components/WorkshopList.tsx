@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { Factory } from "lucide-react";
 
-import { STORAGE_KEYS, WORKSHOP_LABELS as L, WORKSHOP_PERMISSIONS } from "@/constants";
+import {
+  PRODUCTION_ORDER_PERMISSIONS,
+  STORAGE_KEYS,
+  WORKSHOP_COLUMNS,
+  WORKSHOP_LABELS as L,
+  WORKSHOP_PERMISSIONS,
+} from "@/constants";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
@@ -13,6 +19,7 @@ import { workshopActions } from "@/features/workshop/lifecycle";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
 import { withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
 import { HeaderActions, HeaderCreateButton } from "@/components/shared/HeaderActions";
+import { WorkshopsLoadFailed } from "@/components/shared/WorkshopsLoadFailed";
 
 import {
   buildWorkshopColumns,
@@ -30,7 +37,8 @@ import type { Workshop } from "@/features/workshop/types";
 type Dialog = { kind: "create" } | { kind: "edit" | "status"; workshop: Workshop };
 
 function WorkshopListContent() {
-  const actions = workshopActions(usePermissionChecker());
+  const can = usePermissionChecker();
+  const actions = workshopActions(can);
   const s = useWorkshopListState(actions.read);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const closeDialog = () => setDialog(null);
@@ -46,9 +54,11 @@ function WorkshopListContent() {
       }
     : null;
   const columns = withHeaderFilters(
-    buildWorkshopColumns(handlers).filter((column) =>
-      columnState.visible.some((key) => key === column.key),
-    ),
+    buildWorkshopColumns(handlers, {
+      loading: s.progress.isPending,
+      canOpenOrders:
+        can(PRODUCTION_ORDER_PERMISSIONS.viewPage) && can(PRODUCTION_ORDER_PERMISSIONS.read),
+    }).filter((column) => columnState.visible.some((key) => key === column.key)),
     workshopHeaderFilters(s),
   );
 
@@ -66,6 +76,13 @@ function WorkshopListContent() {
         />
       </HeaderActions>
       {actions.read && <WorkshopToolbar s={s} columns={columnState} />}
+      {s.query.isSuccess && (
+        <p className="text-ink-secondary mb-2 text-[0.8125rem]">{L.progressNote}</p>
+      )}
+      {/* Danh sách xưởng vẫn dùng được khi chỉ số thùng bị lỗi */}
+      {s.query.isSuccess && s.progress.isError && (
+        <WorkshopsLoadFailed message={L.progressFailed} onRetry={() => void s.progress.refetch()} />
+      )}
       <ServerTableBody
         query={s.query}
         canRead={actions.read}
@@ -85,6 +102,11 @@ function WorkshopListContent() {
         pageSize={s.pageSize}
         onPageChange={s.setPage}
         onPageSizeChange={s.changePageSize}
+        sorting={{
+          key: s.remainingSort && WORKSHOP_COLUMNS.REMAINING,
+          direction: s.remainingSort ?? "asc",
+          onChange: (_key, direction) => s.setRemainingSort(direction),
+        }}
         stickyHeader
       />
       {dialog?.kind === "create" && <WorkshopFormDialog onClose={closeDialog} />}
