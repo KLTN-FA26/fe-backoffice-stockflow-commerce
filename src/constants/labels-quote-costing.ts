@@ -141,6 +141,7 @@ export const COST_SHEET_STATE_LABELS = {
   VALID: "Còn hiệu lực",
   EXPIRED: "Hết hạn",
   SUPERSEDED: "Đã thay",
+  CLOSED: "Đã đóng",
 } as const satisfies Record<CostSheetState, string>;
 
 export const COST_SHEET_ORIGIN_LABELS = {

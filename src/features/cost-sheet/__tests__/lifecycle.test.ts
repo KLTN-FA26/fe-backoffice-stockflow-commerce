@@ -13,7 +13,8 @@ const parsedSheet = costSheetDtoSchema.parse(sheet);
 const ALL = [...GRANTS.ACCOUNTANT, ...GRANTS.SALES_MANAGER];
 
 describe("state tables", () => {
-  it("a replaced sheet has no way out", () => {
+  it("a replaced or closed sheet has no way out", () => {
+    expect(COST_SHEET_TRANSITIONS.CLOSED).toEqual([]);
     expect(COST_SHEET_TRANSITIONS.SUPERSEDED).toEqual([]);
     expect(COST_SHEET_TRANSITIONS.VALID).toEqual(["EXPIRED", "SUPERSEDED"]);
   });

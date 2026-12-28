@@ -40,7 +40,7 @@ export function customerSkuColumns({
           main={
             <Link
               href={ADMIN_ROUTES.customerSkus.detail(row.id)}
-              className={`${CELL.sku} text-accent-text hover:underline`}
+              className={`${CELL.code} hover:underline`}
             >
               {row.sku}
             </Link>

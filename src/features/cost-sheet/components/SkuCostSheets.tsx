@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ADMIN_ROUTES } from "@/constants";
 import { COST_SHEET_LABELS } from "@/constants/labels-cost-sheet";
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
 import { IN_TABLE_EMPTY_CLASS } from "@/components/backoffice/ServerTableBody";
 import { CELL } from "@/components/shared/column-helpers";
 import { DataTable } from "@/components/shared/DataTable";
@@ -29,7 +30,7 @@ const COLUMNS: ColumnDef<CostSheet>[] = [
     cell: (sheet) => (
       <Link
         href={ADMIN_ROUTES.costSheets.detail(sheet.id)}
-        className={`${CELL.date} text-accent-text hover:underline`}
+        className={cn(CELL.date, "text-accent-text hover:underline")}
         title={formatDateTime(sheet.enteredAt)}
         onClick={(event) => event.stopPropagation()}
       >

@@ -11,6 +11,7 @@ import {
   PRODUCT_PERMISSIONS,
 } from "@/constants";
 import { formatDate, formatDateTime } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
 import { CustomerName } from "@/components/backoffice/CustomerName";
 import { CUSTOMER_SKU_ACTION_ICONS } from "@/components/backoffice/CustomerSkuTransition";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
@@ -28,6 +29,7 @@ import type { CustomerSkuAction } from "@/lib/domain/customer-sku-lifecycle";
 import type { CustomerSkuItem } from "../../types";
 
 const H = L.columns;
+const LINK = "text-accent-text hover:underline";
 const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 /**
@@ -53,7 +55,7 @@ export function customerSkuListColumns({
         <>
           <Link
             href={ADMIN_ROUTES.customerSkus.detail(row.id)}
-            className={`${CELL.sku} text-accent-text hover:underline`}
+            className={`${CELL.code} hover:underline`}
             onClick={stop}
           >
             {row.sku}
@@ -107,7 +109,7 @@ export function customerSkuListColumns({
           <PermittedLink
             permission={PRODUCT_PERMISSIONS.viewPage}
             href={ADMIN_ROUTES.products.detail(row.productId)}
-            className={`${CELL.text} text-accent-text hover:underline`}
+            className={cn(CELL.text, LINK)}
             plainClassName={CELL.text}
             onClick={stop}
           >
@@ -127,7 +129,7 @@ export function customerSkuListColumns({
           <PermittedLink
             permission={PRODUCT_PERMISSIONS.viewPage}
             href={ADMIN_ROUTES.variant(row.sourceVariantId)}
-            className={`${CELL.ref} text-accent-text hover:underline`}
+            className={cn(CELL.ref, LINK)}
             plainClassName={CELL.ref}
             onClick={stop}
           >
