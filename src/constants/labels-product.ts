@@ -51,6 +51,10 @@ export const PRODUCT_LIFECYCLE_LABELS = {
     obsoleteTitle: "Ngừng dùng quy cách?",
     obsoleteDescription: (sku: string) =>
       `${sku} sẽ không bán và không nhận ảnh mới nữa. Không hoàn tác được.`,
+    // Nối sau "N SKU riêng của khách" trong hộp xác nhận (`CustomerSkuImpact`)
+    unpublishSkuImpact:
+      "vẽ trên quy cách này sẽ không báo giá, lên đơn được cho tới khi quy cách được xuất bản lại.",
+    obsoleteSkuImpact: "vẽ trên quy cách này sẽ không báo giá, lên đơn được nữa.",
   },
 } as const;
 
@@ -194,6 +198,32 @@ export const PRODUCT_UI_LABELS = {
       notFoundTitle: "Không tìm thấy quy cách",
       notFoundDescription: "Quy cách này không còn thuộc sản phẩm hoặc đã bị xoá.",
       backToProduct: "Về trang sản phẩm",
+      profile: "Hồ sơ quy cách",
+      lifecycle: "Vòng đời quy cách",
+      edit: "Chỉnh sửa",
+      moreActions: "Thao tác khác với quy cách",
+      transitionFailed: "Không đổi được trạng thái",
+      product: "Sản phẩm",
+      option: "Tuỳ chọn",
+      unitsPerCarton: "Cái / thùng",
+      noCarton: "Chưa khai",
+      defaultVariant: "Quy cách mặc định",
+      yes: "Có",
+      no: "Không",
+      obsoletedAt: "Ngừng dùng lúc",
+      // Thiếu thùng: BE preflight `CARTON_SPEC_MISSING` chặn gửi duyệt thiết kế; kho không nhập theo thùng được (03 BR-13)
+      cartonMissing:
+        "Chưa khai quy cách thùng: chưa nhập kho theo thùng được. Khai ở tab Quy cách thùng bên dưới.",
+      cartonMissingCustom:
+        "Chưa khai quy cách thùng: khách chưa gửi duyệt thiết kế được, kho chưa nhập theo thùng được. Khai ở tab Quy cách thùng bên dưới.",
+      cartonAmbiguous:
+        "Có nhiều đơn vị đóng gói nhưng chưa chọn đơn vị giao mặc định. Chọn ở tab Quy cách thùng bên dưới.",
+      tabs: {
+        aria: "Thông tin quy cách",
+        carton: "Quy cách thùng",
+        description: "Mô tả và thông số",
+        storefront: "Trên cửa hàng",
+      },
     },
     generate: "Sinh tổ hợp quy cách",
     add: "Thêm quy cách",
@@ -201,14 +231,11 @@ export const PRODUCT_UI_LABELS = {
     lockedHint: "Sản phẩm đã ngừng kinh doanh nên không sửa được quy cách và ảnh.",
     // Link ở panel biến thể tới trang cấu hình in (chỉ sản phẩm tuỳ chỉnh)
     printConfigLink: "Cấu hình in",
-    // SKU riêng của khách (docs 01 §1, §4.8): sinh khi thiết kế được duyệt, không phải quy cách
+    // SKU riêng của khách (docs 01 §1, §4.8): có khi thiết kế được duyệt, không phải quy cách
     customerSku: "SKU riêng của khách",
     customerSkuHint:
-      "SKU riêng của một khách, sinh tự động khi thiết kế của khách được duyệt — không có cấu hình in riêng (cấu hình in thuộc quy cách gốc).",
+      "SKU riêng của một khách, Điều phối nhập mã khi duyệt thiết kế — không có cấu hình in riêng (cấu hình in thuộc quy cách gốc).",
     customerSkuCount: "Trong đó SKU riêng của khách",
-    // Docs 01 §5.1 (chốt lại 2026-12-04): SKU ACTIVE nhưng cha chưa xuất bản thì không bán được
-    customerSkuUnsellableProduct: "Không bán được: sản phẩm chưa xuất bản",
-    customerSkuUnsellableVariant: "Không bán được: quy cách gốc chưa xuất bản",
     // BE #490 (Q9): cờ xoay thùng thuộc quy cách gốc, áp cho mọi SKU riêng vẽ trên nó
     rotatable: "Cho phép xoay",
     rotatableHint:

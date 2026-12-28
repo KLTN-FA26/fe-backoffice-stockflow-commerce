@@ -1,5 +1,10 @@
+"use client";
+
+import { useId, useState } from "react";
+
 import {
   PRINT_INCOMPLETE_LABELS,
+  PRINT_METHOD_LABELS,
   PRINT_RULES_LABELS as R,
   PRINT_TYPE_PROBLEM_LABELS,
   PRINT_TYPE_SOURCE_LABELS,
@@ -7,12 +12,14 @@ import {
 } from "@/constants";
 
 import { layoutName } from "@/lib/domain/print-layout";
+import { materialLabel, usePrintMaterials } from "@/lib/references/print-materials";
 
-import { frameText } from "@/features/print-method/rules-selectors";
+import { frameText, methodDetails } from "@/features/print-method/rules-selectors";
 import { orderSummary } from "@/features/print-method/selectors";
 
 import { DataTable } from "@/components/shared/DataTable";
-import { DetailPanel } from "@/components/shared/DetailPanel";
+import { DetailPanel, Fact, FactGroup } from "@/components/shared/DetailPanel";
+import { MoreToggle } from "@/components/shared/MoreToggle";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
 import type { EffectiveTemplate, PrintOptionRow } from "@/features/print-method/types";
@@ -75,30 +82,83 @@ export const optionColumns = (shape: string | null): ColumnDef<PrintOptionRow>[]
   },
 ];
 
+/** Mực, nét và chữ nhỏ nhất theo từng cách in của mẫu — nội dung phụ, thu gọn mặc định (backoffice-erp-ui B15). */
+function MethodDetails({ template }: { template: EffectiveTemplate }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="border-t border-(--table-line) px-4 py-3">
+      <MoreToggle
+        label={R.more}
+        openLabel={R.moreClose}
+        open={open}
+        onOpenChange={setOpen}
+        controls={panelId}
+      />
+      <div id={panelId} hidden={!open} className="space-y-4 pt-3">
+        {open &&
+          methodDetails(template.options, template.shape).map((method) => (
+            <FactGroup key={method.code} title={method.name}>
+              {method.facts.map(([label, value]) => (
+                <Fact key={label} label={label}>
+                  {value}
+                </Fact>
+              ))}
+              {method.note && (
+                <Fact label={PRINT_METHOD_LABELS.customerNote} wide>
+                  {method.note}
+                </Fact>
+              )}
+            </FactGroup>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+/** Loại sản phẩm in kèm nguồn (hoặc vì sao chưa có loại), chất liệu của model, và mẫu đang tắt. */
+function templateDescription(template: EffectiveTemplate, material: string | null): string {
+  const { productTypeName, typeSource, typeProblem } = template;
+  const type = productTypeName
+    ? `${productTypeName}${typeSource ? ` · ${PRINT_TYPE_SOURCE_LABELS[typeSource] ?? typeSource}` : ""}`
+    : `${R.noType}${typeProblem ? ` — ${PRINT_TYPE_PROBLEM_LABELS[typeProblem] ?? typeProblem}` : ""}`;
+  return [
+    `${R.type}: ${type}`,
+    material && `${R.material}: ${material}`,
+    !template.active && R.templateInactive,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /**
- * Một mẫu của quy cách (FE-02 §B5): loại sản phẩm in + nguồn loại / vấn đề, bảng lựa chọn in với nguồn từng giá trị, các
- * ô đáng lẽ được cho mà chưa dùng được kèm lý do.
+ * Một mẫu của quy cách (FE-02 §B5): loại sản phẩm in + nguồn loại / vấn đề, chất liệu, bảng lựa chọn in với nguồn từng
+ * giá trị, mực và nét của từng cách in ("Xem thêm"), các ô đáng lẽ được cho mà chưa dùng được kèm lý do.
  */
 export function EffectiveTemplateCard({ template }: { template: EffectiveTemplate }) {
-  const typeText = template.productTypeName
-    ? `${template.productTypeName} · ${PRINT_TYPE_SOURCE_LABELS[template.typeSource ?? ""] ?? template.typeSource ?? ""}`
-    : `${R.noType}${template.typeProblem ? ` — ${PRINT_TYPE_PROBLEM_LABELS[template.typeProblem] ?? template.typeProblem}` : ""}`;
+  const materials = usePrintMaterials({ enabled: template.material != null });
+  const material = template.material
+    ? materialLabel(materials.data, template.shape, template.material)
+    : null;
   return (
     <DetailPanel
       title={R.template(template.code, template.name)}
-      description={`${R.type}: ${typeText}${template.active ? "" : ` · ${R.templateInactive}`}`}
+      description={templateDescription(template, material)}
       flush
     >
       {template.options.length === 0 ? (
         <p className="text-ink-tertiary px-4 py-4 text-[0.8125rem]">{R.noOptions}</p>
       ) : (
-        <DataTable
-          className="rounded-none border-0 shadow-none"
-          data={template.options}
-          columns={optionColumns(template.shape)}
-          rowKey={(o) => `${o.methodCode}|${o.printLayout}`}
-          pageSize={20}
-        />
+        <>
+          <DataTable
+            className="rounded-none border-0 shadow-none"
+            data={template.options}
+            columns={optionColumns(template.shape)}
+            rowKey={(o) => `${o.methodCode}|${o.printLayout}`}
+            pageSize={20}
+          />
+          <MethodDetails template={template} />
+        </>
       )}
       {template.incomplete.length > 0 && (
         <div className="border-t border-(--table-line) px-4 py-3">

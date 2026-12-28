@@ -111,3 +111,21 @@ export function countVariantsByStatus(variants: readonly Variant[]): Record<Vari
   for (const v of variants) counts[v.status] += 1;
   return counts;
 }
+
+/**
+ * Các bước vòng đời hiện trên khung hồ sơ (docs 01 §5.1): Nháp → Đã xuất bản ⇄ Ngừng xuất bản → Ngừng dùng. Quy cách đã
+ * ngừng dùng chỉ kể bước chắc chắn đã qua: BE giữ `publishedAt` nhưng không giữ mốc ngừng xuất bản, và ngừng dùng được từ
+ * mọi trạng thái, nên không tô "đã qua" cho bước không có dấu vết.
+ */
+export function variantLifecycleSteps(variant: Pick<Variant, "status" | "publishedAt">): {
+  steps: readonly VariantStatus[];
+  current: number;
+} {
+  const steps: readonly VariantStatus[] =
+    variant.status === "OBSOLETE"
+      ? variant.publishedAt
+        ? ["DRAFT", "PUBLISHED", "OBSOLETE"]
+        : ["DRAFT", "OBSOLETE"]
+      : ["DRAFT", "PUBLISHED", "UNPUBLISHED", "OBSOLETE"];
+  return { steps, current: steps.indexOf(variant.status) };
+}
