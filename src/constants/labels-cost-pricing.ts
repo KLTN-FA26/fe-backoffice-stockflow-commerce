@@ -35,7 +35,9 @@ export const COSTING_LABELS = {
     delivery: "Giao tới",
     dates: "Ngày giao",
     feasibilityNote: "Ghi chú Điều phối",
-    warehousesTitle: (n: number) => `Kho (${n})`,
+    /** One warehouse prints and ships the whole order: the ones that can, as "Xác nhận đáp ứng" names them. */
+    warehousesTitle: (n: number) => `Kho in được cả yêu cầu (${n})`,
+    nonePrintsAll: "Không kho nào in được cả yêu cầu",
     warehouse: "Kho",
     code: "Mã",
     address: "Địa chỉ",
