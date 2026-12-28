@@ -65,9 +65,18 @@ export function costAtCartons(breaks: readonly PlainCostBreak[], cartons: number
   return at ? at.unitCost : null;
 }
 
-/** The latest candidate's cost for a line, as digits for the form; null when the SKU was never costed. */
-export function lastCostOf(candidates: readonly CopyCandidate[], cartons: number): string | null {
-  const latest = [...candidates].sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
+/**
+ * The SKU's own latest cost for a line, as digits for the form; null when it was never costed. The candidates also carry
+ * the other SKUs drawn on the same variant, other customers' included: their costs are not this product's "Lần trước".
+ */
+export function lastCostOf(
+  candidates: readonly CopyCandidate[],
+  sku: string,
+  cartons: number,
+): string | null {
+  const latest = candidates
+    .filter((candidate) => candidate.sku === sku)
+    .sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
   const cost = latest ? costAtCartons(latest.breaks, cartons) : null;
   return cost === null ? null : String(Math.round(cost));
 }

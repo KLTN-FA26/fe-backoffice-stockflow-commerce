@@ -10,7 +10,7 @@ const E = COSTING_LABELS.entry;
 
 /**
  * "Lần trước": the SKU's latest cost across requests (`GET /customer-skus/{sku}/cost-copy-candidates`, HOP-DONG-API
- * §4.4), at this line's cartons; a click fills the line. Nothing when the SKU was never costed.
+ * §4.4), at this line's cartons; a click fills the line. Nothing when this very SKU was never costed.
  */
 export function LastCostHint({
   sku,
@@ -22,7 +22,7 @@ export function LastCostHint({
   onUse: (digits: string) => void;
 }) {
   const candidates = useCopyCandidates(sku, true);
-  const last = candidates.data ? lastCostOf(candidates.data, cartons) : null;
+  const last = candidates.data ? lastCostOf(candidates.data, sku, cartons) : null;
   if (last === null) return null;
   return (
     <button

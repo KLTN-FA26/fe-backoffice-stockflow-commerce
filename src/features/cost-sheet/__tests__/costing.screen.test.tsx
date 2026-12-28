@@ -79,6 +79,44 @@ describe("Nhập giá vốn — one pricing request (HOP-DONG-API §4)", () => {
     expect(within(table).queryByText(hanoi.name)).not.toBeInTheDocument();
   });
 
+  it("'Lần trước' is this SKU's own cost: a product never costed shows none, whatever its cup cost elsewhere", async () => {
+    const [line] = facts.lines;
+    const sheet = (sku: string, unitCost: number) => ({
+      sheetId: `sheet-${sku}`,
+      sku,
+      customerSkuId: `id-${sku}`,
+      customerId: "c-other",
+      revisedBy: false,
+      sameCustomer: false,
+      state: "VALID",
+      validFrom: "2026-12-28",
+      validUntil: "2027-12-28",
+      breaks: [{ minCartons: 1, unitCost }],
+    });
+    const lines = [line, { ...line, lineId: "line-2", lineNo: 2, sku: "SKU-MOI" }];
+    mockApi(
+      "ACCOUNTANT",
+      {
+        get: {
+          ...routes(),
+          [`${BASE}/costing-facts`]: () => ({ ...facts, lines }),
+          [`/customer-skus/${line.sku}/cost-copy-candidates`]: () => [
+            sheet("SKU-KHACH-KHAC", 990),
+            sheet(line.sku, 790),
+          ],
+          "/customer-skus/SKU-MOI/cost-copy-candidates": () => [sheet(line.sku, 790)],
+        },
+      },
+      { extra: GRANTS.ACCOUNTANT },
+    );
+    renderScreen(<CostingScreen pricingRequestId={PRICING_REQUEST_ID} />, "ACCOUNTANT");
+    const hint = await screen.findByRole("button", { name: `Dùng giá lần trước cho ${line.sku}` });
+    expect(hint).toHaveTextContent(/790/);
+    expect(
+      screen.queryByRole("button", { name: "Dùng giá lần trước cho SKU-MOI" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("a line no warehouse prints says so; a design with no print method shows no method", async () => {
     const [line] = facts.lines;
     const bare = { ...line, printMethodCode: undefined, printMethodName: undefined };

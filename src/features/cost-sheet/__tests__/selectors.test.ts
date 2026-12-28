@@ -74,10 +74,14 @@ describe("contract shapes", () => {
 });
 
 describe("'Lần trước' — the SKU's latest cost", () => {
-  const candidate = (validFrom: string, breaks: { minCartons: number; unitCost: number }[]) =>
+  const candidate = (
+    validFrom: string,
+    breaks: { minCartons: number; unitCost: number }[],
+    sku = "LY",
+  ) =>
     copyCandidateDtoSchema.parse({
       sheetId: validFrom,
-      sku: "LY",
+      sku,
       customerSkuId: "x",
       customerId: "y",
       revisedBy: false,
@@ -101,8 +105,14 @@ describe("'Lần trước' — the SKU's latest cost", () => {
   it("takes the newest candidate", () => {
     const older = candidate("2026-10-01", [{ minCartons: 1, unitCost: 700 }]);
     const newer = candidate("2026-12-01", [{ minCartons: 1, unitCost: 820 }]);
-    expect(lastCostOf([older, newer], 100)).toBe("820");
-    expect(lastCostOf([], 100)).toBeNull();
+    expect(lastCostOf([older, newer], "LY", 100)).toBe("820");
+    expect(lastCostOf([], "LY", 100)).toBeNull();
+  });
+  it("never takes the cost of another SKU on the same cup, however new", () => {
+    const own = candidate("2026-10-01", [{ minCartons: 1, unitCost: 700 }]);
+    const other = candidate("2026-12-28", [{ minCartons: 1, unitCost: 790 }], "LY-KHACH-KHAC");
+    expect(lastCostOf([other, own], "LY", 10)).toBe("700");
+    expect(lastCostOf([other], "LY", 10)).toBeNull();
   });
 });
 
