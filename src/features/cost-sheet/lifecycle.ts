@@ -23,6 +23,7 @@ export const COST_SHEET_TRANSITIONS: Readonly<Record<CostSheetState, readonly Co
   VALID: ["EXPIRED", "SUPERSEDED"],
   EXPIRED: ["SUPERSEDED"],
   SUPERSEDED: [],
+  CLOSED: [],
 };
 
 type Can = (code: PermissionCode) => boolean;

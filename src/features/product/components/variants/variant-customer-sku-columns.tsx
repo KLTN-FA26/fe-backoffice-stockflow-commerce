@@ -1,4 +1,6 @@
-import { CUSTOMER_SKU_LABELS as L } from "@/constants";
+import Link from "next/link";
+
+import { ADMIN_ROUTES, CUSTOMER_SKU_LABELS as L } from "@/constants";
 import { statusLabelVi } from "@/lib/status-map";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -35,7 +37,17 @@ export function variantCustomerSkuColumns({
       compare: (a, b) => byText(a.sku, b.sku),
       cell: (row) => (
         <>
-          <StackText main={<span className={CELL.sku}>{row.sku}</span>} sub={row.name} />
+          <StackText
+            main={
+              <Link
+                href={ADMIN_ROUTES.customerSkus.detail(row.id)}
+                className={`${CELL.code} hover:underline`}
+              >
+                {row.sku}
+              </Link>
+            }
+            sub={row.name}
+          />
           <LinePrintFacts print={row.print} />
         </>
       ),

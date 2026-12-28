@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   // v2: bảng có cột tồn mới (BE #555) — config cũ chỉ có SKU / ĐVT / mã vạch sẽ giấu hết cột mới
   adminInventoryItemsConfig: "stockflow:admin:inventory-items:config:v2",
   adminVariantsConfig: "stockflow:admin:variants:config",
+  adminCustomerSkusConfig: "stockflow:admin:customer-skus:config",
   adminOrdersConfig: "stockflow:admin:orders:config",
   adminCreditHoldsConfig: "stockflow:admin:orders:credit-holds:config",
   adminCreditHoldsColumns: "stockflow:admin:orders:credit-holds:columns",

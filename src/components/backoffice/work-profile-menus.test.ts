@@ -451,7 +451,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Bán hàng",
         [
-          "Khách hàng: Khách hàng · Khách tiềm năng · Lịch người thay",
+          "Khách hàng: Khách hàng · SKU khách · Khách tiềm năng · Lịch người thay",
           "Thiết kế & xin giá: Khách xin báo giá · Thiết kế chờ Sale xem · Yêu cầu xin giá",
           "Báo giá",
           "Hợp đồng",
@@ -484,7 +484,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Bán hàng",
         [
-          "Khách hàng",
+          "Khách hàng: Khách hàng · SKU khách",
           "Phân công khách: Phân công khách · Khách tiềm năng · Yêu cầu đổi Sale · Lịch người thay",
           "Thiết kế & xin giá: Khách xin báo giá · Thiết kế chờ Sale xem · Yêu cầu xin giá",
           "Báo giá",

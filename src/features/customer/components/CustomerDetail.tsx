@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { ADMIN_ROUTES, CUSTOMER_PERMISSIONS, VARIANT_PERMISSIONS } from "@/constants";
+import { ADMIN_ROUTES, CUSTOMER_PERMISSIONS } from "@/constants";
 import { useCan, usePermissionChecker } from "@/lib/auth";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { useBreadcrumbLabel } from "@/lib/store/use-breadcrumb-labels";
@@ -59,12 +59,7 @@ function CustomerDetailContent({ id, slots }: CustomerDetailProps) {
       />
       <CustomerLifecycle status={customer.status} />
       <CustomerSummary customer={customer} can={can} />
-      <CustomerSkusCard
-        customerId={customer.customerId}
-        canRead={can(VARIANT_PERMISSIONS.read)}
-        canBlock={can(VARIANT_PERMISSIONS.update)}
-        canApprove={can(VARIANT_PERMISSIONS.approve)}
-      />
+      <CustomerSkusCard customerId={customer.customerId} can={can} />
       <CustomerDetailTabs customer={customer} can={can} slots={slots} />
       <CustomerEditDialog customer={customer} open={editOpen} onOpenChange={setEditOpen} />
     </div>

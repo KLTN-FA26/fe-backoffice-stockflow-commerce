@@ -108,6 +108,10 @@ describe("VariantCustomerSkus", () => {
     const { get } = setup();
     expect(await screen.findByRole("heading", { name: "SKU khách (2)" })).toBeInTheDocument();
     expect(screen.getByText("Khách hàng demo")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "LY-12OZ-XANH" })).toHaveAttribute(
+      "href",
+      "/admin/customer-skus/90b49fe8-3d63-57f8-096e-0c7b820080d6",
+    );
     expect(screen.getAllByRole("columnheader")).toHaveLength(3);
     expect(get).toHaveBeenCalledWith(
       URL,

@@ -68,6 +68,12 @@ export const COST_SHEET_LABELS = {
   ownBand: "Khung riêng",
   expiringEmpty: "Không có giá vốn sắp hết hạn",
   expiringWithin: "Trong",
+  /** Các bảng giá vốn của một SKU, ở tab "Giá vốn" của trang SKU khách. */
+  ofSku: {
+    label: "Bảng giá vốn của SKU",
+    empty: "SKU này chưa có giá vốn",
+    loadError: "Không tải được giá vốn của SKU.",
+  },
 } as const;
 
 export const COST_SHEET_DETAIL_LABELS = {

@@ -1,5 +1,5 @@
 /**
- * SKU riêng của khách (docs 01 §1, §4.8, §5.1): trạng thái BE `CustomerSkuStatus` và chữ dùng chung ở trang biến thể,
+ * SKU riêng của khách (docs 01 §1, §4.8, §5.1): trạng thái BE `CustomerSkuStatus` và chữ dùng chung ở trang quy cách,
  * trang khách hàng và trang SKU khách. Không import gì từ phần còn lại của `src/`.
  */
 
@@ -22,6 +22,7 @@ export const CUSTOMER_SKU_LABELS = {
   empty: "Chưa có SKU khách",
   emptyOnVariant:
     "SKU khách có khi thiết kế vẽ trên quy cách này được duyệt; Điều phối nhập mã lúc duyệt.",
+  viewList: "Xem các SKU này",
   loadError: "Không tải được SKU khách.",
   loadedPart: (shown: number, total: number) =>
     `Đang xem ${shown} / ${total} SKU; lọc và sắp xếp chỉ áp cho phần đã tải.`,
@@ -32,3 +33,19 @@ export const CUSTOMER_SKU_LABELS = {
 
 /** SKU trên một biến thể tải một lần rồi lọc và phân trang ở FE (BE `Pages.MAX_PAGE_SIZE`). */
 export const VARIANT_CUSTOMER_SKUS_MAX = 200;
+
+/** Khoá URL của danh sách SKU khách — riêng của trang để không đụng lọc của trang khác khi chuyển qua lại. */
+export const CUSTOMER_SKU_LIST_PARAMS = {
+  q: "kQ",
+  sku: "kSku",
+  name: "kName",
+  customerId: "kCustomer",
+  productId: "kProductId",
+  product: "kProduct",
+  sourceSku: "kSource",
+  status: "kStatus",
+  createdFrom: "kFrom",
+  createdTo: "kTo",
+  page: "kPage",
+  sort: "kSort",
+} as const;

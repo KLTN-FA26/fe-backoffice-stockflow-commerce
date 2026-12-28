@@ -56,6 +56,18 @@ describe("CustomerSkuImpact — số SKU khách trong hộp xác nhận", () => 
     expect(
       await screen.findByText(/3 SKU riêng của khách vẽ trên quy cách này/),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("cả sản phẩm → kèm link tới danh sách SKU khách đã lọc theo sản phẩm, mở tab mới", async () => {
+    installApi({
+      permissions: ["product-variants:READ"],
+      get: (url) => (url === `/products/${PRODUCT}/customer-skus` ? page([row({})]) : undefined),
+    });
+    renderApp(<CustomerSkuImpact productId={PRODUCT} enabled consequence="x" />);
+    const link = await screen.findByRole("link", { name: "Xem các SKU này" });
+    expect(link).toHaveAttribute("href", `/admin/customer-skus?kProductId=${PRODUCT}`);
+    expect(link).toHaveAttribute("target", "_blank");
   });
 
   it("không có SKU nào → không hiện gì", async () => {

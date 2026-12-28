@@ -63,6 +63,7 @@ describe("contract shapes", () => {
     expect(now.pricingRequestNumber).toBe("YCG-20261221-0001");
     const old = costSheetDtoSchema.parse(historicSheet);
     expect(old.status).toBe("CLOSED");
+    expect(old.state).toBe("CLOSED");
     expect(singleBreakOf(old.breaks)).toBeNull();
   });
   it("an origin the screen does not know shows as its code", () => {

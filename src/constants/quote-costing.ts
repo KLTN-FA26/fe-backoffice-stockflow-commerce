@@ -158,15 +158,16 @@ export type PlateSetChangeAction = (typeof PLATE_SET_CHANGE_ACTIONS)[number];
 export const PLATE_ACTIONS = ["TRANSFER", "NEW_AT_PRODUCER"] as const;
 export type PlateAction = (typeof PLATE_ACTIONS)[number];
 
-/** BE `CostSheetService.State` (filter `state` of `GET /cost-sheets`). */
-export const COST_SHEET_STATES = ["VALID", "EXPIRED", "SUPERSEDED"] as const;
+/** BE `CostSheetService.State` (filter `state` of `GET /cost-sheets`); CLOSED is an old per-SKU sheet, read only. */
+export const COST_SHEET_STATES = ["VALID", "EXPIRED", "SUPERSEDED", "CLOSED"] as const;
 export type CostSheetState = (typeof COST_SHEET_STATES)[number];
 export const COST_SHEET_STATE_TONES = {
   VALID: "positive",
   EXPIRED: "danger",
   SUPERSEDED: "neutral",
+  CLOSED: "neutral",
 } as const satisfies Record<CostSheetState, QuoteCostingTone>;
-/** The list never returns SUPERSEDED (`CostSheetService.list` answers an empty page), so it is no filter value. */
+/** The list never returns SUPERSEDED or CLOSED (`CostSheetService.list` answers an empty page), so neither filters. */
 export const COST_SHEET_LIST_STATES = [
   "VALID",
   "EXPIRED",
