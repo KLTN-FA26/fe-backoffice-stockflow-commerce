@@ -24,6 +24,19 @@ export const printOptionSchema = z.object({
   printLayout: z.string(),
   maxColours: z.number().int(),
   overLimitPolicy: z.string(),
+  /** Mực, nét và chữ nhỏ nhất: của cách in, không bị ma trận hay ngoại lệ đổi. */
+  customerNote: omittedOrNull(z.string()),
+  inkMode: omittedOrNull(z.string()),
+  toneMode: omittedOrNull(z.string()),
+  whiteInk: omittedOrNull(z.boolean()),
+  whiteCounts: omittedOrNull(z.boolean()),
+  whiteUnderbase: omittedOrNull(z.boolean()),
+  specialInks: omittedOrNull(z.boolean()),
+  minLineMm: mm,
+  minTextPt: mm,
+  minReverseLineMm: mm,
+  minReverseTextPt: mm,
+  taperedCupArtwork: omittedOrNull(z.string()),
   frameWidthMm: mm,
   frameHeightMm: mm,
   seamMode: omittedOrNull(z.string()),
@@ -45,6 +58,7 @@ export const effectiveRulesSchema = z.object({
   variantId: z.string(),
   sku: z.string(),
   variantName: omittedOrNull(z.string()),
+  productId: omittedOrNull(z.string()),
   templates: z.array(
     z.object({
       templateId: z.string(),
@@ -127,9 +141,13 @@ export const variantRuleFormSchema = z.object({
   maxColours: z
     .string()
     .trim()
-    .refine((text) => !text || (Number.isInteger(Number(text)) && Number(text) >= 1 && Number(text) <= 12), {
-      message: L.wholeBetween(1, 12),
-    }),
+    .refine(
+      (text) =>
+        !text || (Number.isInteger(Number(text)) && Number(text) >= 1 && Number(text) <= 12),
+      {
+        message: L.wholeBetween(1, 12),
+      },
+    ),
   frameWidthMm: decimalText,
   frameHeightMm: decimalText,
   seamMode: z.string(),

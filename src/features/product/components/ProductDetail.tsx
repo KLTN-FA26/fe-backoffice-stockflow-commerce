@@ -146,7 +146,6 @@ export function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       <ProductDetailTabs
         product={product}
         skuById={skuById}
-        variants={variants}
         can={can}
         canReadVariants={canReadVariants}
       />

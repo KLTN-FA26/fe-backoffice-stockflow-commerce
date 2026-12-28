@@ -1,15 +1,12 @@
 "use client";
 
-import Link from "next/link";
-
-import { ADMIN_ROUTES } from "@/constants";
 import { formatNumber } from "@/lib/format/number";
 import { useProductCustomerSkus } from "@/lib/references/customer-skus";
 
 /**
  * Trong hộp xác nhận tạm chặn / ngừng dùng quy cách hoặc ngừng kinh doanh sản phẩm: bao nhiêu SKU riêng của khách bị
  * kéo theo (BE #492 `GET /products/{id}/customer-skus`, chỉ đọc `totalElements`). Không có SKU nào thì không nói gì;
- * lỗi tải không chặn thao tác.
+ * lỗi tải không chặn thao tác. Danh sách SKU nằm ở trang quy cách.
  */
 export function CustomerSkuImpact({
   productId,
@@ -39,15 +36,9 @@ export function CustomerSkuImpact({
   }
   const total = query.data.totalElements;
   if (total === 0) return null;
-  const href = `${ADMIN_ROUTES.products.detail(productId)}?tab=customerSkus${
-    variantId ? `&csVariant=${encodeURIComponent(variantId)}` : ""
-  }`;
   return (
     <p className="text-warning-ink text-xs font-medium">
-      {formatNumber(total)} SKU riêng của khách {consequence}{" "}
-      <Link href={href} className="text-accent-text font-medium hover:underline">
-        Xem danh sách
-      </Link>
+      {formatNumber(total)} SKU riêng của khách {consequence}
     </p>
   );
 }
