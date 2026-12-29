@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { addDays, todayIso } from "@/lib/date-range";
 import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { CostSheetDetail } from "../components/detail/CostSheetDetail";
@@ -195,11 +196,19 @@ describe("Giá vốn — chi tiết, gating by role", () => {
     expect(screen.queryByRole("button", { name: "Gia hạn" })).not.toBeInTheDocument();
   });
 
+  it("Accountant: no 'Gia hạn' while the cost still has a month to run", async () => {
+    const fresh = { ...sheet, validUntil: addDays(todayIso(), 30) };
+    mockApi("ACCOUNTANT", { get: routes({ [DETAIL]: () => fresh }) }, { extra: GRANTS.ACCOUNTANT });
+    renderScreen(<CostSheetDetail id={SHEET_ID} />, "ACCOUNTANT");
+    expect(await screen.findByRole("heading", { name: sheet.sku })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Gia hạn" })).not.toBeInTheDocument();
+  });
+
   it("Accountant: 'Gia hạn' sends the sheet's version; 409 superseded offers the sheet in force", async () => {
     const { post } = mockApi(
       "ACCOUNTANT",
       {
-        get: routes(),
+        get: routes({ [DETAIL]: () => ({ ...sheet, validUntil: addDays(todayIso(), 5) }) }),
         post: {
           [`${DETAIL}/extension`]: () => {
             throw apiError(409, "COST_SHEET_SUPERSEDED", undefined, "Giá vốn này đã được thay", {
