@@ -1,6 +1,6 @@
 /**
  * Cost sheets — DTO schemas, one per BE record (`CostSheetService.SheetView` and the records it carries,
- * `CostSheetShortcuts.ExpiringView` / `CopyCandidate`). Money is whole VND, markups and margins percent (25 = 25 %),
+ * `CostSheetShortcuts.ExpiringView`). Money is whole VND, markups and margins percent (25 = 25 %),
  * dates `YYYY-MM-DD` (Vietnam day), instants ISO. The BE leaves null fields out of the JSON (`non_null`), so every
  * nullable field is `nullish`.
  *
@@ -133,24 +133,6 @@ export const expiringSheetDtoSchema = z.object({
   pricingRequestId: z.string().nullish(),
   pricingRequestNumber: z.string().nullish(),
   version: z.number().int(),
-});
-
-/**
- * `CopyCandidate` (§4.4): a sheet in force of the SKU, of the SKU its design revises, or of any SKU drawn on the same
- * variant. Only the SKU's own is the "Lần trước" of a cost entry (`lastCostOf`).
- */
-export const copyCandidateDtoSchema = z.object({
-  sheetId: z.string(),
-  sku: z.string(),
-  customerSkuId: z.string(),
-  customerId: z.string(),
-  customerName: z.string().nullish(),
-  revisedBy: z.boolean(),
-  sameCustomer: z.boolean(),
-  state: costSheetStateSchema,
-  validFrom: z.string(),
-  validUntil: z.string(),
-  breaks: z.array(plainBreakDtoSchema),
 });
 
 /** `/print-product-types` (only for the type filter's options; `product-print-methods:READ`). */

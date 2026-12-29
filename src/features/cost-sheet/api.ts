@@ -11,7 +11,6 @@ import { api } from "@/lib/api/client";
 
 import { costComparisonDtoSchema } from "./comparison-schemas";
 import {
-  copyCandidateDtoSchema,
   costSheetDtoSchema,
   costSheetPageDtoSchema,
   expiringSheetDtoSchema,
@@ -21,7 +20,6 @@ import {
 import type { ListQueryParams, PaginatedResponse } from "@/lib/api/query-factory";
 import type { OverrideBody } from "./input-schemas";
 import type {
-  CopyCandidate,
   CostComparison,
   CostSheet,
   CostSheetState,
@@ -85,14 +83,6 @@ export async function listExpiringSheets(
   const params = withinDays === undefined ? undefined : { withinDays };
   const { data } = await api.get<unknown>(`${BASE}/expiring`, { params, signal });
   return z.array(expiringSheetDtoSchema).parse(data);
-}
-
-export async function listCopyCandidates(
-  sku: string,
-  signal?: AbortSignal,
-): Promise<CopyCandidate[]> {
-  const { data } = await api.get<unknown>(skuPath(sku, "/cost-copy-candidates"), { signal });
-  return z.array(copyCandidateDtoSchema).parse(data);
 }
 
 export async function getSheetComparison(

@@ -4,13 +4,7 @@ import { COST_SHEET_ORIGIN_LABELS } from "@/constants/labels-quote-costing";
 import { formatDecimal } from "@/lib/format";
 
 import type { OverrideFormValues } from "./input-schemas";
-import type {
-  CopyCandidate,
-  CostingFacts,
-  CostSheet,
-  CostSheetHistoryEntry,
-  PlainCostBreak,
-} from "./types";
+import type { CostingFacts, CostSheet, CostSheetHistoryEntry } from "./types";
 
 /** A percent as typed and shown: 25 → "25", 12.5 → "12,5" (vi-VN, at most two decimals). */
 export const percentText = (n: number) => formatDecimal(n, 2);
@@ -53,32 +47,6 @@ export function previousSheetOf(
  */
 export function singleBreakOf<T extends { minCartons: number }>(breaks: readonly T[]): T | null {
   return breaks.length === 1 ? (breaks[0] ?? null) : null;
-}
-
-/**
- * The cost of `cartons` on a sheet's breaks: the largest break at or below the count (`CostSheet.costAt`), else the
- * lowest break - the "Lần trước" hint of the cost entry reads a historic sheet this way.
- */
-export function costAtCartons(breaks: readonly PlainCostBreak[], cartons: number): number | null {
-  const ordered = breaksAscending(breaks);
-  const at = ordered.filter((b) => b.minCartons <= cartons).at(-1) ?? ordered[0];
-  return at ? at.unitCost : null;
-}
-
-/**
- * The SKU's own latest cost for a line, as digits for the form; null when it was never costed. The candidates also carry
- * the other SKUs drawn on the same variant, other customers' included: their costs are not this product's "Lần trước".
- */
-export function lastCostOf(
-  candidates: readonly CopyCandidate[],
-  sku: string,
-  cartons: number,
-): string | null {
-  const latest = candidates
-    .filter((candidate) => candidate.sku === sku)
-    .sort((a, b) => b.validFrom.localeCompare(a.validFrom))[0];
-  const cost = latest ? costAtCartons(latest.breaks, cartons) : null;
-  return cost === null ? null : String(Math.round(cost));
 }
 
 /** The label of a cost origin, the code itself when the BE sends one this screen does not know yet. */
