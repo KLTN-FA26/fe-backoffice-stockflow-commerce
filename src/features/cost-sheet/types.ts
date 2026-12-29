@@ -38,7 +38,7 @@ export type CostingQueue = z.infer<typeof costingQueueSchema>;
 export type PricingCosts = z.infer<typeof pricingCostsSchema>;
 
 /**
- * The customer history card on the cost sheet detail (survey C6): the SKU's customer and the SKU. The composing page
+ * What the SKU was sold at, on the cost sheet detail (survey C6): the SKU's customer and the SKU. The composing page
  * fills it from `features/customer-history`; the card gates itself on `sales-customer-history:READ`.
  */
 export type CostSheetCustomerHistorySlot = (props: {

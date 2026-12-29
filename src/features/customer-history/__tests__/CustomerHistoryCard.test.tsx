@@ -222,6 +222,23 @@ describe("CustomerHistoryCard — beside a price review or a cost sheet (survey 
     expect(skusAsked(api, MARGINS_URL)).toContainEqual(["LY-XANH-12OZ"]);
   });
 
+  it("on a cost sheet: the SKU's prices and costs, none of the customer's figures", async () => {
+    const api = mockApi(
+      "SALES_MANAGER",
+      { get: { [SUMMARY_URL]: () => SUMMARY, [MARGINS_URL]: () => MARGINS } },
+      { extra: BOTH },
+    );
+    renderScreen(
+      <CustomerHistoryCard customerId={CUSTOMER_ID} skus={["LY-XANH-12OZ"]} pricesOnly />,
+      "SALES_MANAGER",
+    );
+    expect(await screen.findByText("23,13%")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Giá bán gần nhất" })).toBeVisible();
+    for (const label of ["Lịch sử khách", "Tổng quan", "Đơn đã bán", "Quá hạn", "Trả hàng"])
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    expect(skusAsked(api, MARGINS_URL)).toContainEqual(["LY-XANH-12OZ"]);
+  });
+
   it("without sales-customer-history:READ: no title, nothing asked", async () => {
     const api = mockApi("PRODUCTION_COORDINATOR", { get: { [SUMMARY_URL]: () => SUMMARY } });
     renderScreen(
