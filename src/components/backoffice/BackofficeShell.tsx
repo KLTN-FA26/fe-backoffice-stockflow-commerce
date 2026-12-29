@@ -56,7 +56,6 @@ import {
   SlidersHorizontal,
   Stamp,
   TableProperties,
-  Tag,
   ScanSearch,
   Shapes,
   Tags,
@@ -132,7 +131,6 @@ import {
   SAMPLE_QUEUE_LABELS,
   SHIPMENT_PERMISSIONS,
   SHORTFALL_LABELS,
-  STANDARD_PRICE_PERMISSIONS,
   STANDARD_PRICE_UI_LABELS,
   STOCK_PACKAGE_PERMISSIONS,
   TAX_RATE_PERIOD_PERMISSIONS,
@@ -522,18 +520,12 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    // Bán hàng sỉ theo luồng: giá chuẩn → bảng giá nội bộ (13 §4.2) → báo giá (14) → hợp đồng → đơn
+    // Wholesale in the order it runs: cost → pricing request → quote (14) → contract → order. The standard price page is
+    // left out (owner 29/12): no quote is priced from it since the cost flow. It still opens by its address, because the
+    // BE reads its first tier as the minimum of a pricing request.
     title: NAV_GROUP_LABELS.sales,
     icon: FileSignature,
     items: [
-      {
-        id: "standard-prices",
-        label: STANDARD_PRICE_UI_LABELS.navLabel,
-        href: ADMIN_ROUTES.standardPrices.list,
-        icon: Tag,
-        // BE `@PermissionResource(catalog-standard-prices)`: VIEW_PAGE (seed: SALES_MANAGER, SALES_STAFF, SYSTEM_ADMIN)
-        permission: STANDARD_PRICE_PERMISSIONS.viewPage,
-      },
       {
         // Giá vốn & khung giá (C1): `sales-cost-sheets:VIEW_PAGE` (QLKD, Kế toán, Điều phối SX, Quản trị — V20270420000400).
         // Sale không có: giá vốn không đến tay Sale (BR-Q10)
@@ -1240,6 +1232,8 @@ const DETAIL_LABEL_BY_ROUTE: Record<string, string> = {
   [ADMIN_ROUTES.customers.create]: "Tạo khách hàng",
   [INVENTORY_ROUTES.createAdjustment]: INVENTORY_LABELS.createAdjustment,
   [ADMIN_ROUTES.loadPlans.create]: UI_LABELS.loadPlan.create,
+  // No menu entry leads here any more; the page keeps its name for whoever opens its address
+  [ADMIN_ROUTES.standardPrices.list]: STANDARD_PRICE_UI_LABELS.navLabel,
   // Danh sách đứng sau một con số của màn tài chính (nằm dưới mục "Tổng quan tài chính")
   [ADMIN_ROUTES.reports.financeInstallments]: FINANCE_REPORT_LABELS.installments.pageTitle,
   [ADMIN_ROUTES.reports.financeVehicleCosts]: FINANCE_REPORT_LABELS.vehicleCosts.pageTitle,
@@ -1371,10 +1365,12 @@ export function buildBreadcrumbItems(
   const isListPage = pathname === navItem.href || sibling;
   // Thiếu quyền vào menu này → chỉ hiện chữ, không dẫn tới trang sẽ bị chặn
   const linkable = canSeeItem(navItem);
-  items.push({
-    label: navItem.label,
-    href: isListPage || !linkable ? undefined : navItem.href,
-  });
+  // A page with no menu entry falls back to the home page: do not name it twice when the root already carries its name
+  if (navItem.href !== ADMIN_ROUTES.home || navItem.label !== rootLabel)
+    items.push({
+      label: navItem.label,
+      href: isListPage || !linkable ? undefined : navItem.href,
+    });
 
   const elsewhere = navItem.matchPrefixes?.find((prefix) => pathname.startsWith(`${prefix}/`));
   if (elsewhere && Object.hasOwn(PAGE_OF_RECORD_LABELS, elsewhere)) {

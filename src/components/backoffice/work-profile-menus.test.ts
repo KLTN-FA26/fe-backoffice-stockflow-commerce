@@ -469,7 +469,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Tra cứu",
         [
-          "Sản phẩm & giá: Sản phẩm & SKU · Quy cách · Giá chuẩn · Bảng giá khuôn",
+          "Sản phẩm & giá: Sản phẩm & SKU · Quy cách · Bảng giá khuôn",
           "Cấu hình in: Cách in · Loại sản phẩm in · Chất liệu in · Tra quy cách in · Lịch sử quy tắc in",
           "Truy xuất lô",
           "Câu trả lời mẫu",
@@ -495,7 +495,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Sản phẩm & giá",
         [
-          "Giá & giá vốn: Giá vốn & khung giá · Chính sách biên · Giá chuẩn · Bảng giá khuôn · Bộ khuôn",
+          "Giá & giá vốn: Giá vốn & khung giá · Chính sách biên · Bảng giá khuôn · Bộ khuôn",
           "Sản phẩm: Sản phẩm & SKU · Quy cách · Thương hiệu · Từ điển thuộc tính",
           "Cấu hình in: Cách in · Loại sản phẩm in · Chất liệu in · Tra quy cách in · Lịch sử quy tắc in",
         ],

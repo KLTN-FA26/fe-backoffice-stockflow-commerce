@@ -213,12 +213,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
         section("creditLimit", ShieldAlert, ["credit-requests", "credit-holds"]),
       ]),
       group(G.lookup, BookOpen, [
-        section("productsPrices", Package, [
-          "products",
-          "variants",
-          "standard-prices",
-          "plate-prices",
-        ]),
+        section("productsPrices", Package, ["products", "variants", "plate-prices"]),
         PRINT_CONFIG,
         "lot-trace",
         "canned-responses",
@@ -257,13 +252,7 @@ export const WORK_PROFILES: Record<WorkProfileKey, WorkProfile> = {
       ]),
       group(G.productsPricing, Package, [
         // Đợt báo giá theo giá vốn: QLKD đặt chính sách biên và giá khuôn, xem giá vốn và bộ khuôn
-        section("priceSetup", Tags, [
-          "cost-sheets",
-          "margin-policy",
-          "standard-prices",
-          "plate-prices",
-          "plate-sets",
-        ]),
+        section("priceSetup", Tags, ["cost-sheets", "margin-policy", "plate-prices", "plate-sets"]),
         section("products", Package, [
           "products",
           "variants",
