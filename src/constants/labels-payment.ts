@@ -115,17 +115,44 @@ export const PAYMENT_LABELS = {
     handoverBlocked: "Đang chặn bàn giao",
     /** K5: đợt giao đã được Sale cho giao trước — tiền của đợt này vẫn nợ. */
     handoverGranted: "Giao trước · chưa thu",
-    kpis: {
-      label: "Đợt cần thu",
+    /** What has to be collected now, gathered by customer: the tab the page opens on. */
+    collect: {
+      tab: "Cần thu",
+      tabAll: "Tất cả đợt",
+      stripLabel: "Tiền cần thu",
+      kinds: {
+        overdue: "Quá hạn",
+        soon: "Đến hạn trong 7 ngày",
+        handover: "Thu trước khi giao hàng",
+      },
+      count: (count: number) => `${count} đợt`,
+      countWithToday: (count: number, today: number) =>
+        count === today ? `${count} đợt, đến hạn hôm nay` : `${count} đợt, hôm nay ${today} đợt`,
+      showing: "Đang xem",
+      columns: {
+        customer: "Khách hàng",
+        installment: "Đợt cần thu",
+        due: "Hạn trả",
+        outstanding: "Còn phải thu",
+        actions: "Thao tác",
+      },
+      ofCustomer: (count: number, total: string) => `${count} đợt · tổng ${total}`,
       dueToday: "Đến hạn hôm nay",
-      dueWeek: "Đến hạn trong 7 ngày",
-      overdue: "Quá hạn",
-      unavailable: "Không tải được số liệu",
+      dueIn: (days: number) => `Còn ${days} ngày`,
+      dueOn: (date: string) => `Hạn ${date}`,
+      paidPart: (paid: string) => `Đã thu ${paid}`,
+      recordOf: (contract: string, seq: number) => `Lập phiếu thu ${contract} đợt ${seq}`,
+      footer: (count: number, customers: number) => `${count} đợt của ${customers} khách`,
+      truncated: (count: number) => `Đang hiện ${count} đợt, xem đủ ở Tất cả đợt`,
+      refetching: "Đang tải lại các đợt cần thu",
+      emptyTitle: "Không có đợt nào cần thu",
+      emptyDescription:
+        "Đợt quá hạn, đến hạn trong 7 ngày và đợt thu trước khi giao hàng sẽ hiện ở đây.",
+      noMatch: "Không có đợt cần thu nào khớp",
     },
   },
   /** K5: tab của Kế toán — các lần Sale cho một đợt giao bàn giao trước khi thu (`GET /handover-grants`). */
   handoverGrants: {
-    tabInstallments: "Đợt thanh toán",
     tab: "Cho giao trước",
     order: "Đơn hàng",
     batch: "Đợt giao",

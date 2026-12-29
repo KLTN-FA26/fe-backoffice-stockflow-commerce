@@ -121,7 +121,7 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
 
   it("cột 'Đợt giao' nêu đợt giao đã giao ngày nào", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/installments": () => bePage([afterDelivery]) } });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const row = (await screen.findAllByText("HD-20261108-000013-1"))[0]?.closest("tr");
     expect(row).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
@@ -142,7 +142,7 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
       deliveryBatchClosed: true,
     });
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/installments": () => bePage([closed]) } });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const row = (await screen.findAllByText("HD-20261108-000013-1"))[0]?.closest("tr");
     expect(row).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
@@ -158,7 +158,7 @@ describe("Danh sách đợt thanh toán — đã giao, chưa thu (E-BO8)", () =>
       get: { "/installments": () => bePage([afterDelivery]) },
     });
     const updates: UrlUpdateEvent[] = [];
-    renderPaymentScreen(<InstallmentList />, "", (event) => updates.push(event));
+    renderPaymentScreen(<InstallmentList />, "?view=installments", (event) => updates.push(event));
     const preset = await screen.findByRole("switch", { name: "Đã giao, chưa thu" });
     expect(preset).not.toBeChecked();
 

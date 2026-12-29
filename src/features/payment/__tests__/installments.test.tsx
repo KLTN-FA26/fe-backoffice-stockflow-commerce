@@ -4,12 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_ROUTES, CHAT_PERMISSIONS, ORDER_PERMISSIONS } from "@/constants";
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
-import { addDays } from "@/lib/date-range";
 import { apiError, bePage } from "@/test/api-screen";
 import "@/test/jsdom-popover";
 
 import { InstallmentList } from "..";
-import { todayInVietnam } from "../input-schemas";
 import {
   ACCOUNTANT_GRANTS,
   PAGE_ONLY_GRANTS,
@@ -70,7 +68,7 @@ describe("InstallmentList — the customer is named, not an id (QA A5, BE-15)", 
         installmentJson({ customerName: "Công ty Bao Bì An Phát", customerCode: "0312345678" }),
       ]),
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     expect(await screen.findByText("Công ty Bao Bì An Phát")).toBeInTheDocument();
     expect(screen.queryByText(/^KH /)).not.toBeInTheDocument();
     expect(api.get.mock.calls.some(([url]) => String(url).startsWith("/customers"))).toBe(false);
@@ -83,7 +81,7 @@ describe("InstallmentList — the customer is named, not an id (QA A5, BE-15)", 
         installmentJson({ installmentId: "inst-9", seq: 9 }),
       ]),
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     expect(await screen.findByText("KH0A1B2C3D")).toBeInTheDocument();
     expect(screen.queryByText("KH cust-9")).not.toBeInTheDocument();
     expect(screen.getAllByText("Khách hàng", { selector: "span" }).length).toBeGreaterThan(0);
@@ -93,7 +91,7 @@ describe("InstallmentList — the customer is named, not an id (QA A5, BE-15)", 
 describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
   it("shows each installment with its milestone, tied delivery batch, status and what blocks the handover", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes() });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const row = (await screen.findAllByText("HD-20261108-000013-1"))[0]!.closest("tr")!;
     expect(within(row).getByText("Đến hạn")).toBeInTheDocument();
     // bo-22: "Mốc" ẩn mặc định (tên đợt đã nói mốc) — bật lại qua Chọn cột hiển thị
@@ -113,7 +111,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("BO-UX-38: status right after the contract, 'Hạn trả' and 'Còn phải thu' shown; 'Đã thu' / 'Mốc' hidden so actions fit; actions pinned right", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes() });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("HD-20261108-000013-1");
     const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent ?? "");
     const at = (name: string) => headers.findIndex((text) => text.startsWith(name));
@@ -131,7 +129,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: listRoutes([installmentJson({ ...overdue, status: "PARTIALLY_PAID", daysOverdue: 12 })]),
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const row = (await screen.findByText("Quá hạn 12 ngày")).closest("tr")!;
     expect(within(row).getByText("HD-20261108-000013-1")).toBeInTheDocument();
     // BO-UX-37: "Thanh toán một phần" không bị "Quá hạn" che mất
@@ -141,7 +139,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("does not offer 'Quá hạn' as a status filter: the BE refuses status=OVERDUE", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes() });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("Đến hạn");
     await userEvent.click(screen.getByRole("button", { name: "Bộ lọc" }));
     expect(await screen.findByRole("checkbox", { name: "Chỉ đợt quá hạn" })).toBeInTheDocument();
@@ -149,7 +147,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("offers 'Lập phiếu thu' only on installments that still take money", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes() });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("Đến hạn");
     // Due + Overdue take money; the Paid one does not. Each row menu "⋯" names its contract and installment (BO-UX-11)
     // and leads to the customer's debt; only the first two hold "Lập phiếu thu"
@@ -172,7 +170,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("sales can read the installments but gets no receipt button", async () => {
     mockPaymentApi(SALES_GRANTS, { get: listRoutes() });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("Đến hạn");
     const [first] = screen.getAllByRole("button", { name: /^Thao tác với / });
     await userEvent.click(first as HTMLElement);
@@ -185,7 +183,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
   it("who may open the chat reaches the customer's conversation from the row; the accountant has no such entry", async () => {
     const menuOf = async (grants: typeof SALES_GRANTS) => {
       mockPaymentApi(grants, { get: listRoutes([overdue]) });
-      const view = renderPaymentScreen(<InstallmentList />);
+      const view = renderPaymentScreen(<InstallmentList />, "?view=installments");
       await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
       return { view, menu: await screen.findByRole("dialog") };
     };
@@ -206,14 +204,14 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
         get: listRoutes(),
       },
     );
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("Đến hạn");
     expect(screen.queryByRole("button", { name: /^Thao tác với / })).not.toBeInTheDocument();
   });
 
   it("a user who may open the page but not read data is told so, and no list is requested", async () => {
     const api = mockPaymentApi(PAGE_ONLY_GRANTS, { get: listRoutes() });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     expect(await screen.findByText(/chưa có quyền xem đợt thanh toán/)).toBeInTheDocument();
     expect(api.get.mock.calls.some(([url]) => url === "/installments")).toBe(false);
   });
@@ -251,7 +249,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("BE-16: the customer search box sends search= (debounced) and resets to page 1; /customers is never asked", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due]) });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const calls = () => tableCalls(api);
     await userEvent.type(
       await screen.findByRole("textbox", { name: /Tìm theo khách, MST/ }),
@@ -287,7 +285,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("TU-3: one plain search box only (no second order combobox); the typed text goes to the one existing search=", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due]) });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     expect(await screen.findByRole("textbox", { name: /Tìm theo khách, MST/ })).toBeInTheDocument();
     // The old second field "Tìm đơn (số đơn, tên liên hệ, SĐT)" is gone; nothing opens a list or asks /orders.
     expect(screen.queryByRole("combobox", { name: /Tìm đơn/ })).not.toBeInTheDocument();
@@ -327,7 +325,7 @@ describe("InstallmentList — what the accountant sees (docs 15 §5.1)", () => {
 
   it("empty list vs filtered-out list are two different messages", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([]) });
-    const view = renderPaymentScreen(<InstallmentList />);
+    const view = renderPaymentScreen(<InstallmentList />, "?view=installments");
     // Mở lần đầu là tất cả các đợt (WF02): rỗng là chưa có đợt nào, không phải "lọc không ra"
     expect(await screen.findByText("Chưa có đợt thanh toán")).toBeInTheDocument();
     view.unmount();
@@ -344,7 +342,7 @@ describe("Record a receipt from a due installment (WF4 X03: pay BEFORE_DELIVERY 
   });
 
   async function openDialog() {
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await userEvent.click(await screen.findByRole("button", { name: /^Thao tác với / }));
     await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));
     return within(await screen.findByRole("dialog"));
@@ -462,7 +460,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
 
   it("without sales-orders:VIEW_PAGE the order number is plain text", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due]) });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await showOrderColumn();
     expect(await screen.findByText("SO-20261108-000013")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "SO-20261108-000013" })).not.toBeInTheDocument();
@@ -472,7 +470,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
     mockPaymentApi([...ACCOUNTANT_GRANTS, ORDER_PERMISSIONS.viewPage], {
       get: listRoutes([due]),
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await showOrderColumn();
     expect(await screen.findByRole("link", { name: "SO-20261108-000013" })).toHaveAttribute(
       "href",
@@ -484,7 +482,7 @@ describe("InstallmentList — order number links only with the order page (AUTH-
 describe("InstallmentList — opens on every installment (WF02, was the receivables queue in bo-22)", () => {
   it("opens on all installments (no owing); 'Đã đến mốc, còn nợ' is a quick filter that sets owing=true and turns off again", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("HD-20261108-000013-1");
     expect(paramsOf(tableCalls(api)[0])?.has("owing")).toBe(false);
     // Thứ tự mặc định do BE: FE không gửi sort và không đánh dấu cột nào
@@ -504,7 +502,7 @@ describe("InstallmentList — opens on every installment (WF02, was the receivab
 
   it("clicking 'Hạn trả' sends the sort and marks only that column; 'Đặt lại' clears it", async () => {
     const api = mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([due, overdue]) });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("HD-20261108-000013-1");
     const dueHeader = () => screen.getByRole("columnheader", { name: /Hạn trả/ });
     await userEvent.click(within(dueHeader()).getByRole("button", { name: /Hạn trả/ }));
@@ -528,45 +526,8 @@ describe("InstallmentList — opens on every installment (WF02, was the receivab
 
   it("the overdue due date is red with an icon in its cell", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: listRoutes([overdue]) });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const date = await screen.findByText("30/10/2026");
     expect(date.className).toContain("text-danger");
-  });
-
-  it("counts due today, due within 7 days and overdue from one-row pages of the same endpoint, each a link", async () => {
-    const counts: Record<string, number> = { today: 2, week: 5, overdue: 7 };
-    const api = mockPaymentApi(ACCOUNTANT_GRANTS, {
-      get: {
-        "/installments": (params) => {
-          const p = params as URLSearchParams;
-          if (p.get("size") !== "1") return bePage([due]);
-          const key =
-            p.get("overdue") === "true"
-              ? "overdue"
-              : p.get("dueBefore") === addDays(todayInVietnam(), 1)
-                ? "today"
-                : "week";
-          return { ...bePage([]), totalElements: counts[key] };
-        },
-      },
-    });
-    renderPaymentScreen(<InstallmentList />);
-    const strip = await screen.findByRole("region", { name: "Đợt cần thu" });
-    expect(await within(strip).findByText("7")).toBeInTheDocument();
-    expect(within(strip).getByText("2")).toBeInTheDocument();
-    expect(within(strip).getByText("5")).toBeInTheDocument();
-    const kpiCalls = api.get.mock.calls.filter(
-      (call) => call[0] === "/installments" && paramsOf(call)?.get("size") === "1",
-    );
-    expect(kpiCalls.every((call) => paramsOf(call)?.get("owing") === "true")).toBe(true);
-    expect(within(strip).getByRole("link", { name: /Quá hạn/ })).toHaveAttribute(
-      "href",
-      "/admin/payment/installments?owing=true&overdue=true",
-    );
-    expect(
-      within(strip)
-        .getByRole("link", { name: /hôm nay/ })
-        .getAttribute("href"),
-    ).toContain(`overdue=false&dueBefore=${addDays(todayInVietnam(), 1)}`);
   });
 });
