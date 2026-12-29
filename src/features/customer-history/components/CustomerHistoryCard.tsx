@@ -8,21 +8,19 @@ import {
 import {
   CUSTOMER_HISTORY_LABELS,
   CUSTOMER_HISTORY_MAX_SKUS,
-  CUSTOMER_HISTORY_PAGE_SIZES,
 } from "@/constants/labels-customer-history";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useCustomerSkus } from "@/lib/references/customer-skus";
-import { HeaderMultiOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
-import { DataTable } from "@/components/shared/DataTable";
+import { HeaderMultiOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
 
 import { useCustomerHistory } from "../queries";
 import { neverSold, skuOptions } from "../selectors";
-import { CustomerHistoryMarginsSection } from "./CustomerHistoryMarginsSection";
 import { CustomerHistorySummary } from "./CustomerHistorySummary";
-import { LAST_SOLD_COLUMNS } from "./history-columns";
 import { HistoryError, HistorySkeleton } from "./HistoryStates";
+import { LastSoldTable } from "./LastSoldTable";
+import { SalesWithCostSection } from "./SalesWithCostSection";
 import { useHistorySkuFilter } from "./useHistorySkuFilter";
 
 import type { ReactNode } from "react";
@@ -31,16 +29,17 @@ const L = CUSTOMER_HISTORY_LABELS;
 const NO_SKUS: readonly string[] = [];
 
 /**
- * The customer history card (B3.2; THIET-KE k.5; BR-Q27): the BE's figures, the price each SKU was last sold at, and -
- * for holders of the margins right - each sale with its cost and margin. The one filter the BE takes is the SKUs asked
+ * The customer history card (B3.2; THIET-KE k.5; BR-Q27): the BE's figures, then one table - the price each SKU was last
+ * sold at or, for holders of the margins right, each sale with its cost and margin. The one filter the BE takes is the SKUs asked
  * (header filter on the SKU columns, in the URL). Hidden without `sales-customer-history:READ` (UI-only: Backend phải
  * re-check — 403, and 409 CUSTOMER_OWNED_BY_OTHER_SALES for another salesperson's customer). Exported for pages that
- * compose it (customer detail tab; price review, cost sheet).
+ * compose it (customer detail tab; price review; the cost sheet, prices only).
  */
 export function CustomerHistoryCard({
   customerId,
   skus = NO_SKUS,
   titled = false,
+  pricesOnly = false,
 }: {
   customerId: string;
   /**
@@ -48,8 +47,13 @@ export function CustomerHistoryCard({
    * instead of the BE's default of the 50 sold most recently.
    */
   skus?: readonly string[];
-  /** Beside another object (price review, cost sheet) its first panel carries the card's name; on the customer tab, the tab does. */
+  /** Beside another object (price review) its first panel carries the card's name; on the customer tab, the tab does. */
   titled?: boolean;
+  /**
+   * The table without the customer's figures: a cost sheet is about one SKU's price, and what the customer bought and owes
+   * is on the customer's own page, a click on the name away.
+   */
+  pricesOnly?: boolean;
 }) {
   const can = usePermissionChecker();
   if (!can(CUSTOMER_HISTORY_PERMISSIONS.read)) return null;
@@ -62,6 +66,7 @@ export function CustomerHistoryCard({
       // The customer's own page says what is overdue under the name, to whoever may read the credit profile.
       showOverdue={titled || !can(CREDIT_PROFILE_PERMISSIONS.read)}
       titled={titled}
+      pricesOnly={pricesOnly}
     />
   );
 }
@@ -73,6 +78,7 @@ function CustomerHistoryContent({
   canReadSkus,
   showOverdue,
   titled,
+  pricesOnly,
 }: {
   customerId: string;
   placeSkus: readonly string[];
@@ -80,6 +86,7 @@ function CustomerHistoryContent({
   canReadSkus: boolean;
   showOverdue: boolean;
   titled: boolean;
+  pricesOnly: boolean;
 }) {
   const filter = useHistorySkuFilter();
   const asked =
@@ -98,8 +105,10 @@ function CustomerHistoryContent({
   ).map((value) => ({ value, label: value }));
 
   /** One line in place of the figures; beside another object it still needs the card's name. */
-  const line = (content: ReactNode) =>
-    titled ? <DetailPanel title={L.card}>{content}</DetailPanel> : content;
+  const line = (content: ReactNode) => {
+    if (pricesOnly) return <DetailPanel title={L.lastSold.title}>{content}</DetailPanel>;
+    return titled ? <DetailPanel title={L.card}>{content}</DetailPanel> : content;
+  };
   if (query.isPending) return line(<HistorySkeleton />);
   if (query.isError)
     return line(<HistoryError error={query.error} retry={() => void query.refetch()} />);
@@ -121,24 +130,25 @@ function CustomerHistoryContent({
   );
   return (
     <section aria-label={L.tab} className="space-y-5" aria-busy={query.isFetching}>
-      <CustomerHistorySummary
-        title={titled ? L.card : L.summary.title}
-        history={history}
-        showOverdue={showOverdue}
-      />
-      <DetailSection title={L.lastSold.title} bare>
-        <DataTable
-          data={history.skus}
-          columns={withHeaderFilters(LAST_SOLD_COLUMNS, { sku: skuFilter })}
-          rowKey={(row) => row.sku}
-          caption={L.lastSold.caption(history.skus.length)}
-          pageSize={CUSTOMER_HISTORY_PAGE_SIZES[0]}
-          pageSizeOptions={CUSTOMER_HISTORY_PAGE_SIZES}
-          emptyState={L.empty}
+      {!pricesOnly && (
+        <CustomerHistorySummary
+          title={titled ? L.card : L.summary.title}
+          history={history}
+          showOverdue={showOverdue}
         />
-      </DetailSection>
-      {canReadMargins && (
-        <CustomerHistoryMarginsSection customerId={customerId} skus={asked} skuFilter={skuFilter} />
+      )}
+      {canReadMargins ? (
+        <SalesWithCostSection
+          customerId={customerId}
+          skus={asked}
+          lastSold={history.skus}
+          lastSoldSettled={!query.isPlaceholderData}
+          skuFilter={skuFilter}
+        />
+      ) : (
+        <DetailSection title={L.lastSold.title} bare>
+          <LastSoldTable rows={history.skus} skuFilter={skuFilter} />
+        </DetailSection>
       )}
     </section>
   );

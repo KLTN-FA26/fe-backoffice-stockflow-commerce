@@ -68,26 +68,36 @@ export const LAST_SOLD_COLUMNS: ColumnDef<LastSoldSku>[] = [
   },
 ];
 
-const M = CUSTOMER_HISTORY_LABELS.margins;
+const M = CUSTOMER_HISTORY_LABELS.sales;
 
 export const SALE_COLUMNS: ColumnDef<SaleRow>[] = [
   {
     key: "sku",
-    header: M.sku,
+    header: S.sku,
     className: "min-w-40",
     cell: (row) => <span className={CELL.sku}>{row.sku}</span>,
   },
-  { key: "order", header: M.order, cell: (row) => <OrderLink orderNumber={row.orderNumber} /> },
+  {
+    key: "order",
+    header: S.order,
+    cell: (row) => (row.orderNumber ? <OrderLink orderNumber={row.orderNumber} /> : DASH),
+  },
   {
     key: "soldOn",
-    header: M.soldOn,
-    cell: (row) => <span className={CELL.date}>{formatDate(row.soldOn)}</span>,
+    header: S.soldOn,
+    cell: (row) =>
+      row.soldOn ? <span className={CELL.date}>{formatDate(row.soldOn)}</span> : DASH,
   },
   {
     key: "unitPrice",
     header: M.unitPrice,
     align: "right",
-    cell: (row) => <span className={CELL.number}>{formatMoney(row.unitPrice, "VND")}</span>,
+    cell: (row) =>
+      row.unitPrice != null ? (
+        <span className={CELL.number}>{formatMoney(row.unitPrice, "VND")}</span>
+      ) : (
+        <span className="text-ink-tertiary text-[0.8125rem]">{S.neverSold}</span>
+      ),
   },
   {
     key: "cost",
@@ -96,6 +106,8 @@ export const SALE_COLUMNS: ColumnDef<SaleRow>[] = [
     cell: (row) =>
       row.costAtTheTime != null ? (
         <span className={CELL.number}>{formatMoney(row.costAtTheTime, "VND")}</span>
+      ) : row.unitPrice == null ? (
+        DASH
       ) : (
         <span className="text-ink-tertiary text-[0.8125rem]">{M.noCost}</span>
       ),

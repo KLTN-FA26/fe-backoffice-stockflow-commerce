@@ -2,23 +2,53 @@
 
 import { ADMIN_ROUTES } from "@/constants";
 
-import type { CustomerHistory, CustomerHistoryMargins, Sale } from "./types";
+import type { CustomerHistory, CustomerHistoryMargins, LastSoldSku } from "./types";
 
-/** One sale of a SKU, a row of the margins table. */
-export interface SaleRow extends Sale {
+/** One sale of a SKU with its cost at the time; a SKU never sold has the one row, with no sale in it. */
+export interface SaleRow {
   key: string;
   sku: string;
+  orderNumber: string | null;
+  soldOn: string | null;
+  unitPrice: number | null;
+  costAtTheTime: number | null;
+  marginOnPrice: number | null;
 }
 
-/** The margins answer flattened, in the BE's order: SKU by SKU, newest sale first. */
-export function saleRows(margins: CustomerHistoryMargins): SaleRow[] {
-  return margins.skus.flatMap((entry) =>
-    entry.sales.map((sale, index) => ({
+const lastSoldRow = (last: LastSoldSku): SaleRow => ({
+  key: `${last.sku}:last`,
+  sku: last.sku,
+  orderNumber: last.lastOrderNumber,
+  soldOn: last.lastSoldOn,
+  unitPrice: last.lastSoldUnitPrice,
+  costAtTheTime: null,
+  marginOnPrice: null,
+});
+
+/**
+ * The sales with their costs, in the BE's order: SKU by SKU, newest sale first. The BE lists a sale there only when a
+ * quote priced it, so a SKU's last sale it leaves out, and a SKU never sold, come from the last prices.
+ */
+export function saleRows(
+  margins: CustomerHistoryMargins,
+  lastSold: readonly LastSoldSku[],
+): SaleRow[] {
+  const lastOf = new Map(lastSold.map((last) => [last.sku, last]));
+  const priced = margins.skus.flatMap((entry) => {
+    const last = lastOf.get(entry.sku);
+    lastOf.delete(entry.sku);
+    const sales = entry.sales.map((sale, index) => ({
       ...sale,
       sku: entry.sku,
       key: `${entry.sku}:${sale.orderNumber}:${index}`,
-    })),
-  );
+    }));
+    const listed =
+      !last ||
+      (sales.length > 0 && last.lastOrderNumber == null) ||
+      sales.some((sale) => sale.orderNumber === last.lastOrderNumber);
+    return listed ? sales : [lastSoldRow(last), ...sales];
+  });
+  return [...priced, ...[...lastOf.values()].map(lastSoldRow)];
 }
 
 /** Nothing ever sold to the customer: no order, and no SKU with a last sale. */
