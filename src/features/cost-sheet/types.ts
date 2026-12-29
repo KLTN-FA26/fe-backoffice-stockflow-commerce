@@ -12,14 +12,12 @@ import type {
 import type {
   bandDtoSchema,
   breakDtoSchema,
-  copyCandidateDtoSchema,
   costSheetDtoSchema,
   costSheetStateSchema,
   expiringSheetDtoSchema,
   historyEntryDtoSchema,
   marginLayerSchema,
   overrideDtoSchema,
-  plainBreakDtoSchema,
   printProductTypeOptionSchema,
 } from "./schemas";
 
@@ -30,9 +28,7 @@ export type CostBand = z.infer<typeof bandDtoSchema>;
 export type MarginLayer = z.infer<typeof marginLayerSchema>;
 export type MarginOverride = z.infer<typeof overrideDtoSchema>;
 export type CostSheetHistoryEntry = z.infer<typeof historyEntryDtoSchema>;
-export type PlainCostBreak = z.infer<typeof plainBreakDtoSchema>;
 export type ExpiringSheet = z.infer<typeof expiringSheetDtoSchema>;
-export type CopyCandidate = z.infer<typeof copyCandidateDtoSchema>;
 export type PrintProductTypeOption = z.infer<typeof printProductTypeOptionSchema>;
 export type CostComparison = z.infer<typeof costComparisonDtoSchema>;
 

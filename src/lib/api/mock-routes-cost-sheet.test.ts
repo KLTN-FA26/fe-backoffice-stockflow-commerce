@@ -4,7 +4,6 @@ import { z } from "zod";
 import { costComparisonDtoSchema } from "@/features/cost-sheet/comparison-schemas";
 import { costingFactsSchema, pricingCostsSchema } from "@/features/cost-sheet/pricing-schemas";
 import {
-  copyCandidateDtoSchema,
   costSheetDtoSchema,
   costSheetPageDtoSchema,
   expiringSheetDtoSchema,
@@ -129,19 +128,13 @@ describe("mock cost sheets — the BE's shapes, one store with the price check",
     expect(mockBandAt(TSM_SKU, 20).band).toMatchObject({ floor: 1200, suggested: 1400 });
   });
 
-  it("the revision SKU has a comparison; its own latest sheet is the copy candidate", async () => {
+  it("the revision SKU has a comparison with the SKU it revises", async () => {
     const sheet = await sheetOf(XANH_REVISION_SKU.sku);
     const comparison = costComparisonDtoSchema.parse(
       (await call("GET", `/cost-sheets/${sheet.id}/comparison`)).data,
     );
     expect(comparison.parent?.sku).toBe(XANH_SKU);
     expect(comparison.parentLastCostSheet?.breaks.length).toBeGreaterThan(0);
-    const candidates = z
-      .array(copyCandidateDtoSchema)
-      .parse(
-        (await call("GET", `/customer-skus/${XANH_REVISION_SKU.sku}/cost-copy-candidates`)).data,
-      );
-    expect(candidates.map((c) => c.sku)).toEqual([XANH_REVISION_SKU.sku]);
   });
 
   it("extension of a replaced sheet answers 409 COST_SHEET_SUPERSEDED with the sheet in force", async () => {

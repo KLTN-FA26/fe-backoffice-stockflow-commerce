@@ -3,11 +3,9 @@ import { describe, expect, it } from "vitest";
 import { costEntryFormSchema, emptyCostEntry, toEnterCostsBody } from "../costing-input";
 import { overrideFormSchema, toOverrideBody } from "../input-schemas";
 import { costingFactsSchema, pricingCostsSchema } from "../pricing-schemas";
-import { copyCandidateDtoSchema, costSheetDtoSchema } from "../schemas";
+import { costSheetDtoSchema } from "../schemas";
 import {
-  costAtCartons,
   costOriginLabel,
-  lastCostOf,
   overrideFormDefaults,
   previousSheetOf,
   singleBreakOf,
@@ -70,49 +68,6 @@ describe("contract shapes", () => {
     expect(costOriginLabel("REUSED")).not.toBe("REUSED");
     expect(costOriginLabel("ROUTE_CHANGE")).toBe("ROUTE_CHANGE");
     expect(costOriginLabel("NEW_ONE")).toBe("NEW_ONE");
-  });
-});
-
-describe("'Lần trước' — the SKU's latest cost", () => {
-  const candidate = (
-    validFrom: string,
-    breaks: { minCartons: number; unitCost: number }[],
-    sku = "LY",
-  ) =>
-    copyCandidateDtoSchema.parse({
-      sheetId: validFrom,
-      sku,
-      customerSkuId: "x",
-      customerId: "y",
-      revisedBy: false,
-      sameCustomer: true,
-      state: "VALID",
-      validFrom,
-      validUntil: "2027-12-31",
-      breaks,
-    });
-
-  it("reads an old sheet at the line's cartons (largest break at or below, else the lowest)", () => {
-    const breaks = [
-      { minCartons: 20, unitCost: 1000 },
-      { minCartons: 50, unitCost: 900 },
-    ];
-    expect(costAtCartons(breaks, 60)).toBe(900);
-    expect(costAtCartons(breaks, 30)).toBe(1000);
-    expect(costAtCartons(breaks, 5)).toBe(1000);
-    expect(costAtCartons([], 5)).toBeNull();
-  });
-  it("takes the newest candidate", () => {
-    const older = candidate("2026-10-01", [{ minCartons: 1, unitCost: 700 }]);
-    const newer = candidate("2026-12-01", [{ minCartons: 1, unitCost: 820 }]);
-    expect(lastCostOf([older, newer], "LY", 100)).toBe("820");
-    expect(lastCostOf([], "LY", 100)).toBeNull();
-  });
-  it("never takes the cost of another SKU on the same cup, however new", () => {
-    const own = candidate("2026-10-01", [{ minCartons: 1, unitCost: 700 }]);
-    const other = candidate("2026-12-28", [{ minCartons: 1, unitCost: 790 }], "LY-KHACH-KHAC");
-    expect(lastCostOf([other, own], "LY", 10)).toBe("700");
-    expect(lastCostOf([other], "LY", 10)).toBeNull();
   });
 });
 

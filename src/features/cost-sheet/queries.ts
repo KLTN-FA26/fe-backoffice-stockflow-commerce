@@ -9,7 +9,6 @@ import { QUERY_ROOTS } from "@/lib/api/query-roots";
 import {
   getSheetComparison,
   getCostSheet,
-  listCopyCandidates,
   listCostSheets,
   listExpiringSheets,
   listPrintProductTypes,
@@ -27,7 +26,6 @@ export const costSheetKeys = {
   ...sheets,
   expiring: (days: number | undefined) => [...sheets.all, "expiring", days ?? null] as const,
   ofSku: (sku: string) => [...sheets.all, "sku", sku] as const,
-  copyCandidates: (sku: string) => [...sheets.all, "copy-candidates", sku] as const,
   comparison: (id: string) => [...sheets.all, "comparison", id] as const,
   productTypes: ["print-product-types", "options"] as const,
 };
@@ -65,15 +63,6 @@ export function useSheetsOfSku(sku: string | undefined, enabled: boolean) {
     queryFn: ({ signal }) => listSheetsOfSku(sku ?? "", signal),
     ...QUERY_TIMES.detail,
     enabled: enabled && !!sku,
-  });
-}
-
-export function useCopyCandidates(sku: string, enabled: boolean) {
-  return useQuery({
-    queryKey: costSheetKeys.copyCandidates(sku),
-    queryFn: ({ signal }) => listCopyCandidates(sku, signal),
-    ...QUERY_TIMES.detail,
-    enabled: enabled && sku !== "",
   });
 }
 
