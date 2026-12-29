@@ -471,10 +471,10 @@ export const RECEIVABLES_LABELS = {
   taxCode: "MST",
   /** Goods delivered and fees, not paid: the receivable as the accounts name it, without what was due on signing. */
   owed: "Công nợ phải thu",
-  /** Everything the customer has to pay, late or not: `overdue` + `notYetDue`. */
-  totalOwed: "Tổng còn nợ",
-  overdue: "Quá hạn",
-  notYetDue: "Chưa đến hạn",
+  /** Everything the customer has to pay, and its two parts: all three say "nợ", so that a part reads as one of the total. */
+  totalOwed: "Tổng nợ",
+  overdue: "Nợ quá hạn",
+  notYetDue: "Nợ trong hạn",
   /** How long the customer's oldest late payment has been late. */
   late: "Trễ lâu nhất",
   lateDays: (days: number) => `${days} ngày`,
@@ -505,12 +505,12 @@ export const RECEIVABLES_LABELS = {
   /** Chú thích 1–3 chữ ở header mỗi cột tiền (K3; luật chủ sở hữu: chữ phụ ngắn). */
   owedHint: "Hàng đã giao và các khoản phí mà khách chưa trả. Không gồm tiền cọc khi ký.",
   totalOwedHint:
-    "Mọi khoản khách phải trả mà chưa trả, gồm cả cọc khi ký. Bằng Quá hạn cộng Chưa đến hạn.",
+    "Mọi khoản khách phải trả mà chưa trả, gồm cả cọc khi ký. Bằng Nợ quá hạn cộng Nợ trong hạn.",
   creditLimitHint: "Dư nợ / hạn mức",
   signingOverdueHint:
     "Tiền phải trả khi ký hợp đồng đã quá hạn mà chưa trả đủ. Vẫn chặn hợp đồng mới của khách khi kiểm tra tín dụng.",
   hintLabel: (column: string) => `Giải thích cột ${column}`,
-  totalsTitle: (customers: number) => `Tổng còn nợ · ${customers} khách`,
+  totalsTitle: (customers: number) => `Tổng nợ · ${customers} khách`,
   /** What the total is made of, in the words of the accounts. */
   totalsParts: (owed: string, signing: string) =>
     `Công nợ phải thu ${owed} · cọc khi ký ${signing}`,

@@ -65,7 +65,7 @@ const rowOf = async (name: RegExp) =>
   (await screen.findByRole("link", { name })).closest("tr") as HTMLElement;
 
 describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
-  it("một dòng mỗi khách: tổng còn nợ, quá hạn, trễ lâu nhất, chưa đến hạn; bấm dòng → công nợ của khách", async () => {
+  it("một dòng mỗi khách: tổng nợ, nợ quá hạn, trễ lâu nhất, nợ trong hạn; bấm dòng → công nợ của khách", async () => {
     const oldest = addDays(todayIso(), -76);
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: {
@@ -85,17 +85,17 @@ describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
     expect(row).toHaveAttribute("data-flagged", "true");
     expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
       "Khách hàng",
-      "Tổng còn nợ",
-      "Quá hạn",
+      "Tổng nợ",
+      "Nợ quá hạn",
       "Trễ lâu nhất",
-      "Chưa đến hạn",
+      "Nợ trong hạn",
       "Thao tác",
     ]);
     await userEvent.click(within(row).getByText(/^30\.000\.000/));
     expect(nav.push).toHaveBeenCalledWith("/admin/payment/receivables/cust-9");
   });
 
-  it("cọc khi ký quá hạn được cộng vào 'Quá hạn' và gọi tên; số ngày trễ lấy từ chính đợt đó", async () => {
+  it("cọc khi ký quá hạn được cộng vào 'Nợ quá hạn' và gọi tên; số ngày trễ lấy từ chính đợt đó", async () => {
     // The report dates only what was delivered, so a customer late on signing alone has no oldest day in it
     const binhMinh = {
       customerId: "cust-7",
@@ -343,7 +343,7 @@ describe("bo-23: tổng, hạn mức, các cột bật thêm", () => {
     renderPaymentScreen(<ReceivablesList />);
     const totals = await screen.findByRole("region", { name: /Tổng các cột/ });
     // The same three figures as the table, the last two adding up to the first
-    expect(within(totals).getByText("Tổng còn nợ · 26 khách")).toBeInTheDocument();
+    expect(within(totals).getByText("Tổng nợ · 26 khách")).toBeInTheDocument();
     expect(within(totals).getByText(/^940\.000\.000/)).toBeInTheDocument();
     expect(within(totals).getByText(/^322\.000\.000/)).toBeInTheDocument();
     expect(within(totals).getByText(/^618\.000\.000/)).toBeInTheDocument();
