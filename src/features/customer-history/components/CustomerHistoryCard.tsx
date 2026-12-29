@@ -8,21 +8,19 @@ import {
 import {
   CUSTOMER_HISTORY_LABELS,
   CUSTOMER_HISTORY_MAX_SKUS,
-  CUSTOMER_HISTORY_PAGE_SIZES,
 } from "@/constants/labels-customer-history";
 import { usePermissionChecker } from "@/lib/auth/components/Can";
 import { useCustomerSkus } from "@/lib/references/customer-skus";
-import { HeaderMultiOptionFilter, withHeaderFilters } from "@/components/shared/ColumnHeaderFilter";
-import { DataTable } from "@/components/shared/DataTable";
+import { HeaderMultiOptionFilter } from "@/components/shared/ColumnHeaderFilter";
 import { DetailPanel } from "@/components/shared/DetailPanel";
 import { DetailSection } from "@/components/shared/DetailSection";
 
 import { useCustomerHistory } from "../queries";
 import { neverSold, skuOptions } from "../selectors";
-import { CustomerHistoryMarginsSection } from "./CustomerHistoryMarginsSection";
 import { CustomerHistorySummary } from "./CustomerHistorySummary";
-import { LAST_SOLD_COLUMNS } from "./history-columns";
 import { HistoryError, HistorySkeleton } from "./HistoryStates";
+import { LastSoldTable } from "./LastSoldTable";
+import { SalesWithCostSection } from "./SalesWithCostSection";
 import { useHistorySkuFilter } from "./useHistorySkuFilter";
 
 import type { ReactNode } from "react";
@@ -31,8 +29,8 @@ const L = CUSTOMER_HISTORY_LABELS;
 const NO_SKUS: readonly string[] = [];
 
 /**
- * The customer history card (B3.2; THIET-KE k.5; BR-Q27): the BE's figures, the price each SKU was last sold at, and -
- * for holders of the margins right - each sale with its cost and margin. The one filter the BE takes is the SKUs asked
+ * The customer history card (B3.2; THIET-KE k.5; BR-Q27): the BE's figures, then one table - the price each SKU was last
+ * sold at or, for holders of the margins right, each sale with its cost and margin. The one filter the BE takes is the SKUs asked
  * (header filter on the SKU columns, in the URL). Hidden without `sales-customer-history:READ` (UI-only: Backend phải
  * re-check — 403, and 409 CUSTOMER_OWNED_BY_OTHER_SALES for another salesperson's customer). Exported for pages that
  * compose it (customer detail tab; price review, cost sheet).
@@ -126,19 +124,18 @@ function CustomerHistoryContent({
         history={history}
         showOverdue={showOverdue}
       />
-      <DetailSection title={L.lastSold.title} bare>
-        <DataTable
-          data={history.skus}
-          columns={withHeaderFilters(LAST_SOLD_COLUMNS, { sku: skuFilter })}
-          rowKey={(row) => row.sku}
-          caption={L.lastSold.caption(history.skus.length)}
-          pageSize={CUSTOMER_HISTORY_PAGE_SIZES[0]}
-          pageSizeOptions={CUSTOMER_HISTORY_PAGE_SIZES}
-          emptyState={L.empty}
+      {canReadMargins ? (
+        <SalesWithCostSection
+          customerId={customerId}
+          skus={asked}
+          lastSold={history.skus}
+          lastSoldSettled={!query.isPlaceholderData}
+          skuFilter={skuFilter}
         />
-      </DetailSection>
-      {canReadMargins && (
-        <CustomerHistoryMarginsSection customerId={customerId} skus={asked} skuFilter={skuFilter} />
+      ) : (
+        <DetailSection title={L.lastSold.title} bare>
+          <LastSoldTable rows={history.skus} skuFilter={skuFilter} />
+        </DetailSection>
       )}
     </section>
   );

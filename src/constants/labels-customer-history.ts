@@ -6,7 +6,7 @@
 /** BE `CustomerSalesHistoryService.MAX_ASKED_SKUS`: more SKUs asked at once is 400. */
 export const CUSTOMER_HISTORY_MAX_SKUS = 100;
 
-/** Page sizes of the two client-paged tables (the BE answers one list, no paging). */
+/** Page sizes of the client-paged tables (the BE answers one list, no paging). */
 export const CUSTOMER_HISTORY_PAGE_SIZES = [10, 20, 50] as const;
 
 export const CUSTOMER_HISTORY_LABELS = {
@@ -34,18 +34,13 @@ export const CUSTOMER_HISTORY_LABELS = {
     neverSold: "Chưa bán",
     caption: (count: number) => `${count} SKU`,
   },
-  margins: {
-    title: "Giá vốn & biên",
-    sku: "SKU",
-    order: "Đơn",
-    soldOn: "Ngày bán",
-    unitPrice: "Giá / cái",
+  /** The last-sold table with its costs, for who may read them: the columns it adds and what differs. */
+  sales: {
+    unitPrice: "Giá bán / cái",
     cost: "Giá vốn lúc bán",
     margin: "Biên",
     noCost: "Chưa lưu",
     caption: (count: number) => `${count} lần bán`,
-    empty: "Chưa có lần bán.",
-    filteredEmpty: "Không có lần bán của SKU đã chọn.",
     loadError: "Không tải được giá vốn & biên.",
   },
   filter: {

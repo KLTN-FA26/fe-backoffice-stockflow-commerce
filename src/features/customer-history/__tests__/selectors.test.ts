@@ -30,7 +30,7 @@ describe("customer history schemas (BE CustomerHistoryResponses)", () => {
         { sku: "B", sales: [] },
       ],
     });
-    expect(saleRows(margins)).toEqual([
+    expect(saleRows(margins, [])).toEqual([
       expect.objectContaining({
         sku: "A",
         orderNumber: "SO-2",
@@ -38,6 +38,32 @@ describe("customer history schemas (BE CustomerHistoryResponses)", () => {
         marginOnPrice: null,
       }),
     ]);
+  });
+
+  it("the last prices fill in only what the margins leave out: a sale no quote priced, a SKU never sold", () => {
+    const sale = { orderNumber: "SO-2", soldOn: "2026-11-02", unitPrice: 10, costAtTheTime: 8 };
+    const margins = customerHistoryMarginsDtoSchema.parse({
+      customerId: "c",
+      skus: [
+        { sku: "A", sales: [sale] },
+        { sku: "B", sales: [sale] },
+        { sku: "C", sales: [] },
+      ],
+    });
+    const last = (sku: string, lastOrderNumber: string | null) => ({
+      sku,
+      lastOrderNumber,
+      lastSoldOn: lastOrderNumber && "2026-11-09",
+      lastSoldUnitPrice: lastOrderNumber ? 11 : null,
+    });
+    const rows = saleRows(margins, [last("A", "SO-2"), last("B", "SO-3"), last("C", null)]);
+    expect(rows.map((row) => [row.sku, row.orderNumber, row.costAtTheTime])).toEqual([
+      ["A", "SO-2", 8],
+      ["B", "SO-3", null],
+      ["B", "SO-2", 8],
+      ["C", null, null],
+    ]);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
   });
 });
 
