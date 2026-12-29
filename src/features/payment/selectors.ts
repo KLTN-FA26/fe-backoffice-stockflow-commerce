@@ -28,7 +28,7 @@ import type {
   InstallmentReadStatus,
   ReceiptReadStatus,
 } from "@/constants/payment";
-import type { Installment, ReceiptFormValues } from "./types";
+import type { Installment, ReceiptFormValues, Receivable } from "./types";
 
 const L = PAYMENT_LABELS.installments;
 
@@ -223,4 +223,49 @@ export function receivableAging(source: {
     d61to90: source.overdue61To90 ?? 0,
     over90: source.overdueOver90 ?? 0,
   };
+}
+
+/* ── Công nợ phải thu theo khách ─────────────────────────────────────── */
+
+/**
+ * What a customer owes, split so that the parts add up: total = overdue + not due yet, payments due on signing included.
+ * The report keeps those apart (docs 15 §4.3); a server that sends no `totalOwed` still gives the late ones.
+ */
+export function debtSplit(
+  row: Pick<Receivable, "owed" | "totalOwed" | "overdue" | "signingOverdue">,
+) {
+  const total = row.totalOwed ?? row.owed + row.signingOverdue;
+  const overdue = row.overdue + row.signingOverdue;
+  return { total, overdue, notYetDue: Math.max(0, total - overdue) };
+}
+
+/** The earliest due day among each customer's late installments, by customer id. */
+export function oldestDueByCustomer(
+  late: readonly Pick<Installment, "customerId" | "dueDate">[],
+): ReadonlyMap<string, string> {
+  const oldest = new Map<string, string>();
+  for (const { customerId, dueDate } of late) {
+    if (!dueDate) continue;
+    const day = dueDate.slice(0, 10);
+    const known = oldest.get(customerId);
+    if (!known || day < known) oldest.set(customerId, day);
+  }
+  return oldest;
+}
+
+/**
+ * How many days the customer's oldest late payment is late; `null` when nothing is late or its day is not known. The
+ * report's own oldest day leaves payments on signing out, so the installments (`oldestInstallment`) are read beside it.
+ */
+export function lateDays(
+  row: Pick<Receivable, "overdue" | "signingOverdue" | "oldestDueOn">,
+  oldestInstallment: string | undefined,
+  today: string = todayIso(),
+): number | null {
+  if (row.overdue + row.signingOverdue <= 0) return null;
+  const days = [oldestInstallment, row.overdue > 0 ? row.oldestDueOn : null]
+    .filter((day): day is string => !!day)
+    .map((day) => daysBetween(day.slice(0, 10), today));
+  const oldest = Math.max(0, ...days);
+  return oldest > 0 ? oldest : null;
 }

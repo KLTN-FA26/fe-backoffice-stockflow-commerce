@@ -21,9 +21,9 @@ import { INSTALLMENT_SORTABLE } from "./installment-columns";
  * Trạng thái danh sách đợt thanh toán — mọi bộ lọc trên URL (nuqs): trạng thái, mốc, "đã đến mốc",
  * hạn trả trước ngày, khách, đơn. BE nhận MỘT trạng thái / mốc (docs 15 §4.1, §5.1).
  *
- * Mở lần đầu (không có gì trên URL) là TẤT CẢ các đợt, mới đổi trước (WF02, chủ sở hữu chốt): không chọn sẵn "Công nợ phải
- * thu" (`owing=true`) hay "Khách của tôi". "Công nợ phải thu" là nút lọc nhanh bật / tắt; ô số đếm đầu trang và liên kết
- * từ Việc của bạn mở danh sách bằng đúng `owing=true` trên URL.
+ * Tab "Tất cả đợt" mở ra là TẤT CẢ các đợt, mới đổi trước (WF02, chủ sở hữu chốt): không chọn sẵn "Công nợ phải thu"
+ * (`owing=true`) hay "Khách của tôi". "Công nợ phải thu" là nút lọc nhanh bật / tắt; liên kết từ Việc của bạn mở danh sách
+ * bằng đúng `owing=true` trên URL.
  */
 export function useInstallmentListState(canRead: boolean) {
   const paged = usePagedList(PAYMENT_STORAGE_KEYS.installmentsConfig, INSTALLMENT_SORTABLE);
@@ -148,12 +148,6 @@ export function useInstallmentListState(canRead: boolean) {
     setCustomerId: filter(setCustomerId),
     setOrderId: filter(setOrderId),
     responsibleToMe: mine.value === true,
-    /** Phạm vi khách của bảng — dải số đếm đầu trang dùng đúng phạm vi này (§E2, B4). */
-    kpiScope: {
-      ready: mine.value !== undefined,
-      responsibleToMe: mine.value === true,
-      explicit: !mine.isDefault,
-    },
     /** "Khách của tôi" lệch mặc định của hồ sơ (hiện chip trên thanh Cấu hình). */
     responsibleToMeChanged: !mine.isDefault,
     setResponsibleToMe: filter(mine.set),

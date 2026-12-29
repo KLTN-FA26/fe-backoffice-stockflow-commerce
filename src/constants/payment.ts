@@ -337,6 +337,6 @@ export const PAYMENT_STORAGE_KEYS = {
   installmentsColumns: "stockflow:admin:payment:installments:columns",
   receiptsColumns: "stockflow:admin:payment:receipts:columns",
   receivablesConfig: "stockflow:admin:payment:receivables:config",
-  // v2: bảng tách đủ 5 nhóm tuổi nợ (trước đây gộp 61–90 với > 90) — cấu hình cột cũ không có cột mới
-  receivablesColumns: "stockflow:admin:payment:receivables:columns:v2",
+  // v3: the table opens on total, overdue, oldest and not due (29/12/2026); a choice saved for the old eight columns would hide them
+  receivablesColumns: "stockflow:admin:payment:receivables:columns:v3",
 } as const;

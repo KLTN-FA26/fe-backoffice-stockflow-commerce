@@ -115,17 +115,44 @@ export const PAYMENT_LABELS = {
     handoverBlocked: "Đang chặn bàn giao",
     /** K5: đợt giao đã được Sale cho giao trước — tiền của đợt này vẫn nợ. */
     handoverGranted: "Giao trước · chưa thu",
-    kpis: {
-      label: "Đợt cần thu",
+    /** What has to be collected now, gathered by customer: the tab the page opens on. */
+    collect: {
+      tab: "Cần thu",
+      tabAll: "Tất cả đợt",
+      stripLabel: "Tiền cần thu",
+      kinds: {
+        overdue: "Quá hạn",
+        soon: "Đến hạn trong 7 ngày",
+        handover: "Thu trước khi giao hàng",
+      },
+      count: (count: number) => `${count} đợt`,
+      countWithToday: (count: number, today: number) =>
+        count === today ? `${count} đợt, đến hạn hôm nay` : `${count} đợt, hôm nay ${today} đợt`,
+      showing: "Đang xem",
+      columns: {
+        customer: "Khách hàng",
+        installment: "Đợt cần thu",
+        due: "Hạn trả",
+        outstanding: "Còn phải thu",
+        actions: "Thao tác",
+      },
+      ofCustomer: (count: number, total: string) => `${count} đợt · tổng ${total}`,
       dueToday: "Đến hạn hôm nay",
-      dueWeek: "Đến hạn trong 7 ngày",
-      overdue: "Quá hạn",
-      unavailable: "Không tải được số liệu",
+      dueIn: (days: number) => `Còn ${days} ngày`,
+      dueOn: (date: string) => `Hạn ${date}`,
+      paidPart: (paid: string) => `Đã thu ${paid}`,
+      recordOf: (contract: string, seq: number) => `Lập phiếu thu ${contract} đợt ${seq}`,
+      footer: (count: number, customers: number) => `${count} đợt của ${customers} khách`,
+      truncated: (count: number) => `Đang hiện ${count} đợt, xem đủ ở Tất cả đợt`,
+      refetching: "Đang tải lại các đợt cần thu",
+      emptyTitle: "Không có đợt nào cần thu",
+      emptyDescription:
+        "Đợt quá hạn, đến hạn trong 7 ngày và đợt thu trước khi giao hàng sẽ hiện ở đây.",
+      noMatch: "Không có đợt cần thu nào khớp",
     },
   },
   /** K5: tab của Kế toán — các lần Sale cho một đợt giao bàn giao trước khi thu (`GET /handover-grants`). */
   handoverGrants: {
-    tabInstallments: "Đợt thanh toán",
     tab: "Cho giao trước",
     order: "Đơn hàng",
     batch: "Đợt giao",
@@ -442,21 +469,23 @@ export const RECEIVABLES_LABELS = {
   customer: "Khách hàng",
   reconciliation: "Đối chiếu công nợ",
   taxCode: "MST",
-  /** A customer's receivable; "Còn phải thu" is what one installment still owes. */
+  /** Goods delivered and fees, not paid: the receivable as the accounts name it, without what was due on signing. */
   owed: "Công nợ phải thu",
-  /** BE `totalOwed` = công nợ phải thu + mọi đợt ký chưa trả (accounting plan 2.1, K3): tổng khách đang nợ. */
-  totalOwed: "Công nợ và đợt ký",
-  /** The same figure and name as on Tổng quan tài chính; the home page of the accountant counts signing installments in. */
-  overdue: "Công nợ quá hạn",
-  /** BE `signingOverdue`: đợt thu khi ký đã quá hạn, không nằm trong hai số công nợ (docs 15 §4.3). */
-  signingOverdue: "Đợt ký quá hạn",
-  /** The second line of a cell: an amount its figure leaves out, so a row of zeros still says why it is here. */
-  onSigning: (amount: string) => `Đợt ký: ${amount}`,
+  /** Everything the customer has to pay, and its two parts: all three say "nợ", so that a part reads as one of the total. */
+  totalOwed: "Tổng nợ",
+  overdue: "Nợ quá hạn",
+  notYetDue: "Nợ trong hạn",
+  /** How long the customer's oldest late payment has been late. */
+  late: "Trễ lâu nhất",
+  lateDays: (days: number) => `${days} ngày`,
+  overdueOnly: "Chỉ khách quá hạn",
+  /** BE `signingOverdue`: đợt thu khi ký đã quá hạn, không nằm trong công nợ phải thu (docs 15 §4.3). */
+  signingOverdue: "Cọc khi ký quá hạn",
+  /** The second line of a cell: the part of its figure that is no receivable yet. */
+  ofWhichSigning: (amount: string) => `Gồm ${amount} cọc khi ký`,
   undelivered: (amount: string) => `Hàng chưa giao: ${amount}`,
-  signingLeftOut: (amount: string) => `Chưa gồm đợt ký ${amount}`,
   oldestDue: "Hạn cũ nhất",
   /** Năm nhóm tuổi nợ, tách riêng như BE trả (không gộp 61–90 với > 90). */
-  notYetDue: "Trong hạn",
   d1to30: "1–30 ngày",
   d31to60: "31–60 ngày",
   d61to90: "61–90 ngày",
@@ -474,16 +503,18 @@ export const RECEIVABLES_LABELS = {
   /** "210 tr / 1,5 tỷ ₫": dư nợ tính hạn mức (BE `creditUsed`) trên hạn mức (accounting plan 2.2). */
   creditUse: (used: string, limit: string) => `${used} / ${limit}`,
   /** Chú thích 1–3 chữ ở header mỗi cột tiền (K3; luật chủ sở hữu: chữ phụ ngắn). */
-  owedHint: "Sau giao, phí",
-  totalOwedHint: "Cả đợt ký",
+  owedHint: "Hàng đã giao và các khoản phí mà khách chưa trả. Không gồm tiền cọc khi ký.",
+  totalOwedHint:
+    "Mọi khoản khách phải trả mà chưa trả, gồm cả cọc khi ký. Bằng Nợ quá hạn cộng Nợ trong hạn.",
   creditLimitHint: "Dư nợ / hạn mức",
-  /** Chú thích ở header (bo-23): hai cột quá hạn đọc khác nhau. */
-  overdueHint:
-    "Đợt sau giao đã quá hạn trả mà khách chưa trả đủ. Nằm trong “Công nợ phải thu” và chia theo tuổi nợ 1–30 / 31–60 / 61–90 / > 90 ngày.",
   signingOverdueHint:
-    "Đợt phải trả khi ký hợp đồng đã quá hạn mà chưa trả đủ. Không nằm trong “Công nợ phải thu” hay “Công nợ quá hạn”, nhưng vẫn chặn hợp đồng mới của khách khi kiểm tra tín dụng.",
+    "Tiền phải trả khi ký hợp đồng đã quá hạn mà chưa trả đủ. Vẫn chặn hợp đồng mới của khách khi kiểm tra tín dụng.",
   hintLabel: (column: string) => `Giải thích cột ${column}`,
-  totalsTitle: (customers: number) => `Tổng ${customers} khách`,
+  totalsTitle: (customers: number) => `Tổng nợ · ${customers} khách`,
+  /** What the total is made of, in the words of the accounts. */
+  totalsParts: (owed: string, signing: string) =>
+    `Công nợ phải thu ${owed} · cọc khi ký ${signing}`,
+  totalsOver90: (amount: string) => `Trên 90 ngày: ${amount}`,
   totalsLabel: "Tổng các cột trên mọi khách đang lọc",
   emptyTitle: "Không có khách nào còn nợ",
   emptyDescription: "Sẽ có khi khách còn đợt chưa trả đủ.",

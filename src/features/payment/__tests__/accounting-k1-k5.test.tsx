@@ -57,7 +57,7 @@ describe("InstallmentList — K1 status wording", () => {
           ]),
       },
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     const [, month, day] = ahead.split("-");
     expect(await screen.findByText(`Chờ thu · hạn ${day}/${month}`)).toBeInTheDocument();
     expect(screen.getByText("Trước giao đợt 2")).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("InstallmentList — K1 status wording", () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: { "/installments": () => bePage([installmentJson()]) },
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("HD-20261108-000013-1");
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent ?? "");
     const amount = headers.findIndex((text) => text.includes("Số tiền"));
@@ -88,7 +88,7 @@ describe("InstallmentList — K5 handover gate badge", () => {
           ]),
       },
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("HD-20261108-000013-1");
     // "Đợt giao" ẩn mặc định (BO-UX-38) — bật lại để thấy cổng bàn giao
     await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
@@ -150,7 +150,7 @@ describe("InstallmentList — K5 'Cho giao trước' tab", () => {
         "/handover-grants": () => bePage([]),
       },
     });
-    renderPaymentScreen(<InstallmentList />);
+    renderPaymentScreen(<InstallmentList />, "?view=installments");
     await screen.findAllByText("HD-20261108-000013-1");
     await userEvent.click(screen.getByRole("tab", { name: "Cho giao trước" }));
     expect(await screen.findByText("Chưa có lần cho giao trước")).toBeInTheDocument();

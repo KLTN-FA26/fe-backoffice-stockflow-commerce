@@ -248,6 +248,7 @@ describe("ReceivablesList — cột 'Khoản trừ còn lại' (TT-12, ẩn mặ
     await userEvent.click(await screen.findByRole("option", { name: "Khoản trừ còn lại" }));
     expect(screen.getByRole("columnheader", { name: /Khoản trừ còn lại/ })).toBeInTheDocument();
     expect(within(row).getByText(/^1\.500\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/^50\.000\.000/)).toBeInTheDocument();
+    // Total and not due yet: nothing is late, and the credit is taken off neither
+    expect(within(row).getAllByText(/^50\.000\.000/)).toHaveLength(2);
   });
 });
