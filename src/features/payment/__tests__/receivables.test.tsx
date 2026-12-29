@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PAYMENT_INSTALLMENT_PERMISSIONS } from "@/constants/payment";
+import { addDays, todayIso } from "@/lib/date-range";
 import { apiError, bePage } from "@/test/api-screen";
 
 import { ReceivablesList } from "..";
@@ -10,6 +11,7 @@ import { reconciliationPeriodError } from "../components/DebtReconciliationActio
 import {
   ACCOUNTANT_GRANTS,
   PAGE_ONLY_GRANTS,
+  installmentJson,
   mockPaymentApi,
   renderPaymentScreen,
 } from "../__fixtures__/screen";
@@ -40,10 +42,10 @@ const anPhat = {
   customerCode: "0312345678",
   currency: "VND",
   receivable: 50_000_000,
-  notYetDue: 0,
+  notYetDue: 30_000_000,
   overdue: 20_000_000,
-  overdue1To30: 30_000_000,
-  overdue31To60: 15_000_000,
+  overdue1To30: 10_000_000,
+  overdue31To60: 5_000_000,
   overdue61To90: 3_000_000,
   overdueOver90: 2_000_000,
   oldestDueDate: "2026-10-01",
@@ -51,37 +53,50 @@ const anPhat = {
 };
 const report = (rows: unknown[]) => ({ asOf: "2026-11-23", rows: bePage(rows), totals: [] });
 
-/** Cột "Hạn mức" ẩn sẵn cho bảng vừa màn 1440 — người xem tự bật. */
-async function showCreditLimit() {
+/** The age groups and the credit figures are hidden until the reader asks for them. */
+async function showColumns(...names: string[]) {
   await screen.findByRole("link", { name: /An Phát/ });
   await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
-  await userEvent.click(screen.getByRole("option", { name: "Hạn mức" }));
+  for (const name of names) await userEvent.click(screen.getByRole("option", { name }));
   await userEvent.keyboard("{Escape}");
 }
+const showCreditLimit = () => showColumns("Hạn mức");
+const rowOf = async (name: RegExp) =>
+  (await screen.findByRole("link", { name })).closest("tr") as HTMLElement;
 
 describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
-  it("một dòng mỗi khách: còn nợ, quá hạn, hạn cũ nhất, tuổi nợ 5 nhóm; bấm khách → công nợ của khách", async () => {
-    mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/reports/receivables": () => report([anPhat]) } });
+  it("một dòng mỗi khách: tổng còn nợ, quá hạn, trễ lâu nhất, chưa đến hạn; bấm dòng → công nợ của khách", async () => {
+    const oldest = addDays(todayIso(), -76);
+    mockPaymentApi(ACCOUNTANT_GRANTS, {
+      get: {
+        "/reports/receivables": () => report([{ ...anPhat, oldestDueDate: oldest }]),
+        "/installments": () => bePage([]),
+      },
+    });
     renderPaymentScreen(<ReceivablesList />);
     const link = await screen.findByRole("link", { name: /Công ty Bao Bì An Phát/ });
     expect(link).toHaveAttribute("href", "/admin/payment/receivables/cust-9");
     const row = link.closest("tr") as HTMLElement;
-    expect(within(row).getByText(/50\.000\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/20\.000\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/30\.000\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/15\.000\.000/)).toBeInTheDocument();
-    // 61–90 và > 90 ngày là HAI cột riêng (không còn gộp thành 5.000.000)
-    expect(within(row).getByText(/^3\.000\.000/)).toBeInTheDocument();
-    expect(within(row).getByText(/^2\.000\.000/)).toBeInTheDocument();
-    expect(within(row).queryByText(/^5\.000\.000/)).not.toBeInTheDocument();
+    expect(within(row).getByText(/^50\.000\.000/)).toBeInTheDocument();
+    expect(within(row).getByText(/^20\.000\.000/)).toBeInTheDocument();
+    expect(within(row).getByText("76 ngày")).toBeInTheDocument();
+    expect(within(row).getByText(/^30\.000\.000/)).toBeInTheDocument();
     expect(within(row).getByText(/MST 0312345678/)).toBeInTheDocument();
     expect(row).toHaveAttribute("data-flagged", "true");
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Khách hàng",
+      "Tổng còn nợ",
+      "Quá hạn",
+      "Trễ lâu nhất",
+      "Chưa đến hạn",
+      "Thao tác",
+    ]);
     await userEvent.click(within(row).getByText(/^30\.000\.000/));
     expect(nav.push).toHaveBeenCalledWith("/admin/payment/receivables/cust-9");
   });
 
-  it("đợt thu khi ký quá hạn (signingOverdue): dòng thứ hai của ô 'Công nợ quá hạn', cột riêng ẩn sẵn, tự nó cũng đánh dấu dòng", async () => {
-    // Không còn gì "quá hạn" theo nghĩa phải thu, chỉ còn đợt ký trễ: BE vẫn xếp khách này lên đầu.
+  it("cọc khi ký quá hạn được cộng vào 'Quá hạn' và gọi tên; số ngày trễ lấy từ chính đợt đó", async () => {
+    // The report dates only what was delivered, so a customer late on signing alone has no oldest day in it
     const binhMinh = {
       customerId: "cust-7",
       customerName: "Công ty Bình Minh",
@@ -89,34 +104,44 @@ describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
       receivable: 0,
       overdue: 0,
       signingOverdue: 12_000_000,
+      signingUnpaid: 15_000_000,
+      totalOwed: 15_000_000,
       openItems: 0,
     };
-    mockPaymentApi(ACCOUNTANT_GRANTS, {
-      get: { "/reports/receivables": () => report([binhMinh, anPhat]) },
+    const api = mockPaymentApi(ACCOUNTANT_GRANTS, {
+      get: {
+        "/reports/receivables": () => report([binhMinh, anPhat]),
+        "/installments": () =>
+          bePage([
+            installmentJson({
+              customerId: "cust-7",
+              milestone: "ON_SIGNING",
+              dueDate: addDays(todayIso(), -9),
+              overdue: true,
+            }),
+          ]),
+      },
     });
     renderPaymentScreen(<ReceivablesList />);
-    const late = (await screen.findByRole("link", { name: /Công ty Bình Minh/ })).closest(
-      "tr",
-    ) as HTMLElement;
-    // The figure itself stays 0 (a signing installment is no receivable); the line under it says what is late
-    expect(within(late).getByText(/^Đợt ký: 12\.000\.000/)).toBeInTheDocument();
-    const other = screen.getByRole("link", { name: /An Phát/ }).closest("tr") as HTMLElement;
-    expect(within(other).queryByText(/^Đợt ký:/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: /Đợt ký quá hạn/ })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Chọn cột hiển thị" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Đợt ký quá hạn" }));
-    expect(await screen.findByRole("columnheader", { name: /Đợt ký quá hạn/ })).toBeInTheDocument();
-    const row = (await screen.findByRole("link", { name: /Công ty Bình Minh/ })).closest(
-      "tr",
-    ) as HTMLElement;
-    expect(within(row).getByText(/^12\.000\.000/)).toBeInTheDocument();
-    expect(row).toHaveAttribute("data-flagged", "true");
-    // Thiếu trường (BE cũ) → 0, không phải lỗi.
-    const anPhatRow = screen.getByRole("link", { name: /An Phát/ }).closest("tr") as HTMLElement;
-    expect(anPhatRow).toHaveAttribute("data-flagged", "true");
+    const late = await rowOf(/Công ty Bình Minh/);
+    expect(within(late).getByText(/^15\.000\.000/)).toBeInTheDocument();
+    expect(within(late).getByText(/^12\.000\.000/)).toBeInTheDocument();
+    expect(within(late).getByText(/^Gồm 12\.000\.000\s₫ cọc khi ký$/)).toBeInTheDocument();
+    // 15 − 12: a payment on signing whose day has not come
+    expect(within(late).getByText(/^3\.000\.000/)).toBeInTheDocument();
+    expect(await within(late).findByText("9 ngày")).toBeInTheDocument();
+    expect(late).toHaveAttribute("data-flagged", "true");
+    expect(within(await rowOf(/An Phát/)).queryByText(/cọc khi ký/)).not.toBeInTheDocument();
+    const call = api.get.mock.calls.find(([url]) => url === "/installments");
+    expect(Object.fromEntries((call?.[1] as { params: URLSearchParams }).params)).toMatchObject({
+      owing: "true",
+      overdue: "true",
+      sort: "dueDate,asc",
+      size: "200",
+    });
   });
 
-  it("KT-25: khách chưa nợ gì mà còn hàng chưa giao → ô 'Công nợ phải thu' nói rõ khoản đó; khách đang nợ thì không", async () => {
+  it("KT-25: khách chưa nợ gì mà còn hàng chưa giao → ô tổng nói rõ khoản đó; khách đang nợ thì không", async () => {
     const quanTra = {
       customerId: "cust-8",
       customerName: "Quán trà Lá",
@@ -130,23 +155,42 @@ describe("Công nợ phải thu theo khách (BO-UX-37, R5-11)", () => {
       },
     });
     renderPaymentScreen(<ReceivablesList />);
-    const row = (await screen.findByRole("link", { name: /Quán trà Lá/ })).closest(
-      "tr",
-    ) as HTMLElement;
+    const row = await rowOf(/Quán trà Lá/);
     expect(within(row).getByText(/^Hàng chưa giao: 4\.838\.400/)).toBeInTheDocument();
     expect(screen.getAllByText(/^Hàng chưa giao:/)).toHaveLength(1);
+  });
+
+  it("'Chỉ khách quá hạn' gửi overdueOnly=true và về trang 1; tắt thì bỏ tham số", async () => {
+    const api = mockPaymentApi(ACCOUNTANT_GRANTS, {
+      get: { "/reports/receivables": () => report([anPhat]) },
+    });
+    renderPaymentScreen(<ReceivablesList />, "?page=2");
+    const last = () =>
+      (
+        api.get.mock.calls.filter(([url]) => url === "/reports/receivables").at(-1)?.[1] as {
+          params: URLSearchParams;
+        }
+      ).params;
+    const toggle = await screen.findByRole("switch", { name: "Chỉ khách quá hạn" });
+    await userEvent.click(toggle);
+    await waitFor(() => expect(last().get("overdueOnly")).toBe("true"));
+    expect(last().get("page")).toBe("0");
+    await userEvent.click(toggle);
+    await waitFor(() => expect(last().has("overdueOnly")).toBe(false));
   });
 
   it("không quá hạn, không đợt ký quá hạn → dòng không bị đánh dấu", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: {
         "/reports/receivables": () =>
-          report([{ ...anPhat, overdue: 0, overdue1To30: 0, signingOverdue: 0 }]),
+          report([{ ...anPhat, notYetDue: 50_000_000, overdue: 0, signingOverdue: 0 }]),
       },
     });
     renderPaymentScreen(<ReceivablesList />);
     const row = (await screen.findByRole("link", { name: /An Phát/ })).closest("tr") as HTMLElement;
     expect(row).not.toHaveAttribute("data-flagged", "true");
+    // The report still names its oldest due day, but nothing is late yet: no number of days
+    expect(within(row).queryByText(/ngày$/)).not.toBeInTheDocument();
   });
 
   it("quyền là reporting-receivables, không phải payment-installments", async () => {
@@ -268,7 +312,7 @@ describe("Đối chiếu công nợ (BE feat/business-documents #6)", () => {
   });
 });
 
-describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa màn hình", () => {
+describe("bo-23: tổng, hạn mức, các cột bật thêm", () => {
   it("dải tổng đọc `totals` của BE (mọi khách đang lọc), không cộng trang đang xem", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: {
@@ -298,20 +342,17 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
     });
     renderPaymentScreen(<ReceivablesList />);
     const totals = await screen.findByRole("region", { name: /Tổng các cột/ });
-    expect(within(totals).getByText(/Tổng 26 khách/)).toBeInTheDocument();
-    // Đúng bốn số: công nợ phải thu, quá hạn, trong hạn, trên 90 ngày; phần còn lại đọc ở cột của bảng
-    expect(within(totals).queryByText("Công nợ và đợt ký")).not.toBeInTheDocument();
-    expect(within(totals).getByText(/^900\.000\.000/)).toBeInTheDocument();
-    expect(within(totals).getByText(/^315\.000\.000/)).toBeInTheDocument();
-    // "> 90 ngày" (5 triệu) không gộp 61–90 (10 triệu) thành 15 triệu
-    expect(within(totals).getByText("> 90 ngày")).toBeInTheDocument();
-    expect(within(totals).getByText(/^5\.000\.000/)).toBeInTheDocument();
-    expect(within(totals).queryByText(/^15\.000\.000/)).not.toBeInTheDocument();
-    expect(within(totals).getByText("Trong hạn")).toBeInTheDocument();
-    // The home page of the accountant counts late signing installments in: the difference is said here
-    expect(within(totals).getByTitle("Công nợ quá hạn")).toHaveTextContent(
-      /Chưa gồm đợt ký 7\.000\.000\s₫/,
-    );
+    // The same three figures as the table, the last two adding up to the first
+    expect(within(totals).getByText("Tổng còn nợ · 26 khách")).toBeInTheDocument();
+    expect(within(totals).getByText(/^940\.000\.000/)).toBeInTheDocument();
+    expect(within(totals).getByText(/^322\.000\.000/)).toBeInTheDocument();
+    expect(within(totals).getByText(/^618\.000\.000/)).toBeInTheDocument();
+    // The receivable as the accounts name it stays readable under the total
+    expect(
+      within(totals).getByText(/^Công nợ phải thu 900\.000\.000\s₫ · cọc khi ký 40\.000\.000\s₫$/),
+    ).toBeInTheDocument();
+    // "Trên 90 ngày" (5 triệu) không gộp 61–90 (10 triệu) thành 15 triệu
+    expect(within(totals).getByText(/^Trên 90 ngày: 5\.000\.000/)).toBeInTheDocument();
   });
 
   it("cột Hạn mức (ẩn sẵn, bật ở Chọn cột hiển thị): đã dùng / hạn mức bằng số gọn + % đã dùng; khách chưa có hạn mức → 'Chưa cấp'", async () => {
@@ -334,7 +375,7 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
     expect(within(none).getByText("Chưa cấp")).toBeInTheDocument();
   });
 
-  it("K3: cột 'Công nợ và đợt ký' ngay sau 'Công nợ phải thu', mỗi cột tiền có chú thích ngắn ở header", async () => {
+  it("năm nhóm tuổi nợ và 'Công nợ phải thu' bật được ở Chọn cột hiển thị, mỗi nhóm một cột riêng", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, {
       get: {
         "/reports/receivables": () =>
@@ -342,59 +383,29 @@ describe("bo-23: tổng, hạn mức, chú thích cột quá hạn, cột vừa 
       },
     });
     renderPaymentScreen(<ReceivablesList />);
-    await showCreditLimit();
-    const row = (await screen.findByRole("link", { name: /An Phát/ })).closest("tr") as HTMLElement;
-    expect(within(row).getByText(/^62\.345\.000/)).toBeInTheDocument();
-    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent ?? "");
-    const owed = headers.findIndex((text) => text.startsWith("Công nợ phải thu"));
-    expect(headers[owed + 1]).toMatch(/^Công nợ và đợt ký/);
-    for (const column of ["Công nợ phải thu", "Công nợ và đợt ký", "Công nợ quá hạn", "Hạn mức"])
-      expect(screen.getByRole("button", { name: `Giải thích cột ${column}` })).toBeInTheDocument();
+    await showColumns("Công nợ phải thu", "1–30 ngày", "31–60 ngày", "61–90 ngày", "> 90 ngày");
+    const row = await rowOf(/An Phát/);
+    for (const amount of [
+      /^62\.345\.000/,
+      /^50\.000\.000/,
+      /^10\.000\.000/,
+      /^5\.000\.000/,
+      /^3\.000\.000/,
+      /^2\.000\.000/,
+    ])
+      expect(within(row).getByText(amount)).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Thao tác" }).className).toContain("sticky");
   });
 
-  it("K3: người đã lưu cột trước khi có 'Công nợ và đợt ký' vẫn thấy cột mới; cột họ đã ẩn vẫn ẩn", async () => {
-    // Bản lưu cũ (chưa có knownColumns): đã ẩn "Đợt ký quá hạn"
+  it("bản lưu cột của bảng tám cột cũ không áp vào bảng mới", async () => {
     localStorage.setItem(
       "stockflow:admin:payment:receivables:columns:v2",
-      JSON.stringify({
-        visibleColumns: [
-          "customer",
-          "owed",
-          "overdue",
-          "notYetDue",
-          "d1to30",
-          "d31to60",
-          "d61to90",
-          "over90",
-          "creditLimit",
-          "actions",
-        ],
-      }),
+      JSON.stringify({ visibleColumns: ["customer", "owed", "overdue", "d1to30", "actions"] }),
     );
-    mockPaymentApi(ACCOUNTANT_GRANTS, {
-      get: { "/reports/receivables": () => report([{ ...anPhat, totalOwed: 62_345_000 }]) },
-    });
-    renderPaymentScreen(<ReceivablesList />);
-    await screen.findByRole("link", { name: /An Phát/ });
-    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent ?? "");
-    expect(headers.some((text) => text.startsWith("Công nợ và đợt ký"))).toBe(true);
-    expect(headers.some((text) => text.startsWith("Đợt ký quá hạn"))).toBe(false);
-    localStorage.clear();
-  });
-
-  it("'Công nợ quá hạn' có chú thích ở header; 'Đợt ký quá hạn' / 'Hạn cũ nhất' / 'Số đợt' ẩn mặc định, thao tác ghim phải", async () => {
     mockPaymentApi(ACCOUNTANT_GRANTS, { get: { "/reports/receivables": () => report([anPhat]) } });
     renderPaymentScreen(<ReceivablesList />);
     await screen.findByRole("link", { name: /An Phát/ });
-    expect(
-      screen.getByRole("button", { name: "Giải thích cột Công nợ quá hạn" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: /Đợt ký quá hạn/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: /Hạn cũ nhất/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: /Số đợt/ })).not.toBeInTheDocument();
-    for (const name of [/Trong hạn/, /1–30 ngày/, /31–60 ngày/, /61–90 ngày/, /> 90 ngày/])
-      expect(screen.getByRole("columnheader", { name })).toBeInTheDocument();
-    expect(screen.queryByRole("columnheader", { name: /> 60 ngày/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Thao tác" }).className).toContain("sticky");
+    expect(screen.getByRole("columnheader", { name: "Trễ lâu nhất" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "1–30 ngày" })).not.toBeInTheDocument();
   });
 });
