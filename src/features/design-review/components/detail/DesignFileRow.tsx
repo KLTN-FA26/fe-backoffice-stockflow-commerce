@@ -25,7 +25,7 @@ export function DesignFileRow({
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[0.8125rem]">
       <span className="text-ink-tertiary w-36 shrink-0 text-xs font-medium">{kind}</span>
-      <span className="text-ink-primary min-w-0 flex-1 truncate" title={name}>
+      <span className="text-ink-primary min-w-32 flex-1 truncate" title={name}>
         {name}
       </span>
       <span className="text-ink-tertiary text-xs tabular-nums">
