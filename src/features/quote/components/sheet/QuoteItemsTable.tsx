@@ -74,7 +74,7 @@ export function QuoteItemsTable({ quote }: { quote: Quote }) {
       <DocumentTable
         caption={QUOTE_FORM_LABELS.lines.caption}
         columns={COLUMNS}
-        minWidth="min-w-[48rem]"
+        minWidth="min-w-[56rem]"
       >
         {lines.map((line, index) => (
           <tbody key={line.id} className={DOC_GROUP_CLASS}>

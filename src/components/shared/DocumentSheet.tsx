@@ -54,7 +54,8 @@ export function DocumentHead({
     <section
       aria-label={label}
       className={cn(
-        "grid grid-cols-1 gap-px @min-[44rem]/sheet:grid-cols-2",
+        // -mr-px: the outline of the last column falls under the sheet's own border instead of beside it.
+        "-mr-px grid grid-cols-1 gap-px @min-[44rem]/sheet:grid-cols-2",
         columns === 3 && "@min-[66rem]/sheet:grid-cols-3",
       )}
     >

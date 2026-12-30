@@ -1,22 +1,23 @@
 "use client";
 
-import { FileSignature } from "lucide-react";
 import Link from "next/link";
-
-import { ADMIN_ROUTES } from "@/constants";
 
 import { useDecidedHere } from "@/hooks/use-decided-here";
 import { formatDateTime } from "@/lib/format/date";
-import { formatMoney } from "@/lib/format/money";
 
-import { isExpired, lastChangeRequest, sendBlockReason } from "@/features/quote/selectors";
-import { mergeAskBlock } from "@/features/quote/supplement-selectors";
+import {
+  displayTotals,
+  isExpired,
+  lastChangeRequest,
+  sendBlockReason,
+} from "@/features/quote/selectors";
+import { mergeAskBlock, mergeAsksOnPage } from "@/features/quote/supplement-selectors";
 
 import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
 import { Button } from "@/components/ui/button";
 
-import { MONO } from "../copy";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
+import { ConvertedOrderStrip } from "./ConvertedOrderStrip";
 import { usePlateFeeFixLink } from "./PlateFeeFixLink";
 import { draftNeedsPriceApproval, quoteNextStep } from "./QuoteNextStep";
 import { WithdrawnText } from "./QuoteNotices";
@@ -25,7 +26,6 @@ import {
   EditQuoteLink,
   LINK_BUTTON,
   NewQuoteLink,
-  PRIMARY_LINK_BUTTON,
   useWaitingConversation,
 } from "./strip-parts";
 
@@ -62,6 +62,8 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   // Q7 (owner 2026-12-04): a customer merge ask waiting blocks both sending and approving the prices — it leads the
   // strip, with the way to the ask (this page's, or the base quote's for a supplement).
   const merge = mergeAskBlock(quote);
+  // The ask stands right under this strip with its answers beside it and says so itself: one strip for one matter.
+  if (merge && mergeAsksOnPage(quote)) return null;
   if (merge)
     return (
       <NoticeStrip
@@ -125,25 +127,10 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     // Đã tạo đơn đứng trước dải duyệt giá: báo giá đã thành đơn thì việc tiếp theo là hợp đồng của đơn (14 §4.3 bước 8),
     // dải "giá đã được duyệt" của bản này không còn gì để làm nên không được che lối đi đó.
     return (
-      <NoticeStrip
-        tone="positive"
-        action={
-          <NoticeStripActions>
-            <Button asChild size="sm" variant="outline" className={LINK_BUTTON}>
-              <Link href={ADMIN_ROUTES.orders.detail(quote.convertedOrder.orderId)}>Mở đơn</Link>
-            </Button>
-            <Button asChild size="sm" className={PRIMARY_LINK_BUTTON}>
-              <Link href={ADMIN_ROUTES.orders.contract(quote.convertedOrder.orderId)}>
-                <FileSignature className="size-3.5" aria-hidden="true" /> Hợp đồng
-              </Link>
-            </Button>
-          </NoticeStripActions>
-        }
-      >
-        Đã tạo đơn <span className={MONO}>{quote.convertedOrder.orderNumber}</span>,{" "}
-        <span className={MONO}>{formatMoney(quote.convertedOrder.total, "VND")}</span>. Bước tiếp
-        theo: lập và ký hợp đồng trên đơn.
-      </NoticeStrip>
+      <ConvertedOrderStrip
+        order={quote.convertedOrder}
+        accepted={displayTotals(quote)?.total ?? null}
+      />
     );
   if (hasPriceReviewNotice(quote)) return <PriceReviewNotice quote={quote} action={chatLink} />;
   if (quote.cancellationReason)

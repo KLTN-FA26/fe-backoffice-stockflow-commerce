@@ -28,10 +28,8 @@ export function OrderSupplementAction({
   if (!order.sourceQuoteId || !order.sourceQuoteNumber) return null;
   return (
     <SupplementQuoteAction
-      asMenuItem
       openSupplement={supplement}
       baseQuoteId={order.sourceQuoteId}
-      baseQuoteNumber={order.sourceQuoteNumber}
       refusal={supplementRefusal({
         orderStatus: order.status,
         contractStatus: work.live?.status ?? null,

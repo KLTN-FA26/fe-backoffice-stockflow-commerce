@@ -66,15 +66,12 @@ export function ContractTermRow({
               autoComplete="off"
               placeholder={placeholder}
               maxLength={maxLength}
-              className={cn(
-                FORM_INPUT_CLASS,
-                "text-right tabular-nums",
-                unit.length > 1 ? "pr-14" : "pr-8",
-              )}
+              className={cn(FORM_INPUT_CLASS, "pr-14 text-right tabular-nums")}
             />
+            {/* One width for every unit: the figures of the six boxes end on one line, and so do the units begin. */}
             <span
               aria-hidden="true"
-              className="text-ink-secondary pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs"
+              className="text-ink-secondary pointer-events-none absolute inset-y-0 right-2.5 flex w-9 items-center text-xs"
             >
               {unit}
             </span>

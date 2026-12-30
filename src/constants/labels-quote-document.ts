@@ -27,6 +27,15 @@ export const QUOTE_DOCUMENT_LABELS = {
     /** Under the grand total once the customer has accepted: the figures are the accepted ones. */
     accepted: "Khách đã chấp nhận",
   },
+  /** The order made from the quote, in the strip under the header. */
+  converted: {
+    made: "Đã tạo đơn",
+    totalNow: (amount: string) => `Tổng đơn hiện là ${amount}.`,
+    contractNext: "Bước tiếp theo: lập và ký hợp đồng.",
+    cancelled: "Đơn đã huỷ.",
+    openOrder: "Mở đơn",
+    contract: "Hợp đồng",
+  },
   surcharge: {
     add: "Thêm phụ phí",
     remove: (lineNo: number) => `Bỏ phụ phí dòng ${lineNo}`,

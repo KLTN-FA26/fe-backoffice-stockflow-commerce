@@ -13,7 +13,11 @@ import { formatDesiredDelivery } from "@/lib/format/delivery-window";
 import { quoteErrorMessage } from "@/features/quote/errors";
 import { useAbsorbMergeAsk } from "@/features/quote/mutations";
 import { useMergeRequestApproval } from "@/features/quote/request-approval";
-import { MERGE_ASKS_ANCHOR, mergeAbsorbBlocker } from "@/features/quote/supplement-selectors";
+import {
+  MERGE_ASKS_ANCHOR,
+  mergeAbsorbBlocker,
+  mergeAskBlock,
+} from "@/features/quote/supplement-selectors";
 
 import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
 import { toast } from "@/components/shared/Toast";
@@ -74,6 +78,7 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
   if (asks.length === 0) return null;
   // Round 2 BO (c): only a quote BE takes the ask into offers "Thêm vào báo giá"; otherwise say what to do first.
   const absorbBlocked = mergeAbsorbBlocker(quote.status);
+  const answerFirst = mergeAskBlock(quote) !== null;
   const onError = (error: unknown) => toast.error(quoteErrorMessage(error));
   return (
     <section
@@ -86,7 +91,7 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
         return (
           <NoticeStrip
             key={ask.requestId}
-            tone="info"
+            tone={answerFirst ? "warning" : "info"}
             action={
               canUpdate && (
                 <NoticeStripActions>
@@ -131,6 +136,9 @@ export function MergeAskNotices({ quote }: { quote: Quote }) {
           >
             <strong className="font-semibold">{askSummary(ask)}</strong>
             <AskDetails ask={ask} />
+            {answerFirst && (
+              <span className="text-ink-secondary mt-0.5 block text-xs">{L.answerFirst}</span>
+            )}
             {canUpdate && blocker && (
               <span
                 id={`merge-absorb-blocked-${ask.requestId}`}

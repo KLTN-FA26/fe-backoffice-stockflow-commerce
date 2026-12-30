@@ -114,6 +114,11 @@ export function mergeAbsorbBlocker(status: string): string | null {
 /** Anchor of the merge asks on a quote page (`MergeAskNotices`). */
 export const MERGE_ASKS_ANCHOR = "merge-asks";
 
+/** The asks waiting on this quote and, for a supplement, on its base: what `MergeAskNotices` shows with their answers. */
+export const mergeAsksOnPage = (
+  quote: Pick<Quote, "pendingMergeAsks" | "baseQuotePendingMergeAsks">,
+) => quote.pendingMergeAsks.length + quote.baseQuotePendingMergeAsks.length > 0;
+
 /**
  * Owner decision 2026-12-04 (Q7; BE 409 `QUOTE_MERGE_ASK_PENDING`): a DRAFT with a customer merge ask waiting is not
  * sent and its prices are not approved until Sales answer the ask. `pendingMergeAskCount` counts the quote's own asks

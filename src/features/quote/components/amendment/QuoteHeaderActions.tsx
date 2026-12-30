@@ -15,9 +15,11 @@ import { useWaitingConversation } from "../detail/strip-parts";
 import type { Quote } from "@/features/quote/types";
 
 /**
- * Thao tác ở header báo giá: các nút theo vòng đời (`QuoteStaffActions`) và, trên báo giá thường đã thành đơn, "Lập báo
- * giá bổ sung" (flow audit 2026-12-03 §6.1) — tắt kèm lý do khi đơn đã qua bước hợp đồng hay đã huỷ (hợp đồng đã ký thì
- * BE trả lý do: trang báo giá không đọc hợp đồng). "Báo giá lại" trên báo giá đã chấp nhận / đã thành đơn (B3.1).
+ * Thao tác ở header báo giá: các nút theo vòng đời (`QuoteStaffActions`) và trong menu của nó, trên báo giá thường đã
+ * thành đơn, "Lập báo giá bổ sung" (flow audit 2026-12-03 §6.1) — tắt kèm lý do khi đơn đã qua bước hợp đồng hay đã huỷ
+ * (hợp đồng đã ký thì BE trả lý do: trang báo giá không đọc hợp đồng). "Báo giá lại" trên báo giá đã chấp nhận / đã thành
+ * đơn (B3.1). Both are done now and then, so they stand in the menu as on the order's page: the one filled button of the
+ * page is the next step (owner 30/12/2026).
  */
 export function QuoteHeaderActions({ quote }: { quote: Quote }) {
   const order = quote.convertedOrder;
@@ -33,29 +35,28 @@ export function QuoteHeaderActions({ quote }: { quote: Quote }) {
     !quote.legacy &&
     (!isSupplementQuote(quote) || quote.status === "CONVERTED");
   return (
-    <div className="flex flex-wrap items-start justify-end gap-2">
-      {amendable && order && (
-        <SupplementQuoteAction
-          baseQuoteId={quote.id}
-          baseQuoteNumber={quote.quoteNumber}
-          noProject={quote.noProject || !quote.projectId}
-          refusal={supplementRefusal({ orderStatus: order.status })}
-          errorMessage={(error) => quoteErrorMessage(error)}
-        />
-      )}
-      {requotable && <RequoteAction source={{ kind: "quote", quoteId: quote.id }} />}
-      <QuoteStaffActions
-        quote={quote}
-        menuExtra={
-          stripHasChat ? undefined : (
+    <QuoteStaffActions
+      quote={quote}
+      menuExtra={
+        <>
+          {amendable && order && (
+            <SupplementQuoteAction
+              baseQuoteId={quote.id}
+              noProject={quote.noProject || !quote.projectId}
+              refusal={supplementRefusal({ orderStatus: order.status })}
+              errorMessage={(error) => quoteErrorMessage(error)}
+            />
+          )}
+          {requotable && <RequoteAction source={{ kind: "quote", quoteId: quote.id }} />}
+          {!stripHasChat && (
             <ProjectConversationAction
               customerId={quote.customerId}
               projectId={quote.projectId}
               asMenuItem
             />
-          )
-        }
-      />
-    </div>
+          )}
+        </>
+      }
+    />
   );
 }

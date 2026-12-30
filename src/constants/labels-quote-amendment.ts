@@ -29,6 +29,8 @@ export const QUOTE_MERGE_LABELS = {
   absorb: "Thêm vào báo giá",
   /** Q7 (owner 2026-12-04): a merge ask waits → no sending, no price approval until Sales answer it. */
   blocksQuote: "Khách đang xin gộp thêm hàng vào báo giá này. Trả lời yêu cầu gộp trước",
+  /** The same, on the ask itself: there the answer is one click away. */
+  answerFirst: "Trả lời trước, rồi mới gửi khách hoặc duyệt giá.",
   openAsk: "Xem yêu cầu gộp",
   openBaseAsk: (baseNumber: string) => `Yêu cầu gộp trên ${baseNumber}`,
   /** Badge of the price review list: how many merge asks wait on the quote. */
@@ -72,8 +74,7 @@ export const QUOTE_MERGE_STATE_LABELS = {
 
 export const QUOTE_SUPPLEMENT_LABELS = {
   action: "Lập báo giá bổ sung",
-  openExisting: (number: string) => `Mở ${number}`,
-  /** The same in a menu, with the number on the line under it. */
+  /** The one already open; its number stands on the line under it. */
   openAction: "Mở báo giá bổ sung",
   opened: (number: string) => `Đã mở báo giá bổ sung ${number}.`,
   noProject: "Báo giá cũ (lập trước khi có dự án) không nhận báo giá bổ sung.",

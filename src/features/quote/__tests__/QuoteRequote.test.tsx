@@ -1,10 +1,11 @@
 /**
- * "Báo giá lại" on the quote detail (B3.1, BR-Q23; HOP-DONG-API 18/12 §2.4, §6.8): offered on an ACCEPTED / CONVERTED
- * quote to holders of `sales-pricing-requests:CREATE`; it opens the pricing request create screen prefilled from the
+ * "Báo giá lại" in the menu of the quote detail (B3.1, BR-Q23; HOP-DONG-API 18/12 §2.4, §6.8): offered on an ACCEPTED /
+ * CONVERTED quote to holders of `sales-pricing-requests:CREATE`; it opens the pricing request create screen prefilled from the
  * quote (no quote is drawn at the last price any more). The new draft's header names its source (`requotedFrom`) with a
  * link back.
  */
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ADMIN_ROUTES } from "@/constants";
@@ -56,7 +57,12 @@ function renderDetail(
   renderScreen(<QuoteDetail id={(quote as { id: string }).id} />, role);
 }
 
-const requoteLink = () => screen.findByRole("link", { name: "Báo giá lại" });
+/** The item of the header's menu, which is opened here: closed, no item of it can be found. */
+async function requoteLink() {
+  await userEvent.click(await screen.findByRole("button", { name: "Thao tác khác với báo giá" }));
+  await screen.findByRole("button", { name: "Tải PDF" });
+  return screen.queryByRole("link", { name: "Báo giá lại" });
+}
 
 describe("Báo giá lại — when it is offered", () => {
   it("ACCEPTED quote, Sales Staff: a link to the pricing request create screen, prefilled from the quote", async () => {
@@ -69,20 +75,17 @@ describe("Báo giá lại — when it is offered", () => {
 
   it("DRAFT quote: not offered", async () => {
     renderDetail(QUOTE_DRAFT_PLATE_UNPRICED);
-    await screen.findByText("QT-20261120-9001");
-    expect(screen.queryByRole("link", { name: "Báo giá lại" })).not.toBeInTheDocument();
+    expect(await requoteLink()).toBeNull();
   });
 
   it("legacy accepted quote: not offered", async () => {
     renderDetail({ ...QUOTE_ACCEPTED, legacy: true });
-    await screen.findByText("QT-20261120-9001");
-    expect(screen.queryByRole("link", { name: "Báo giá lại" })).not.toBeInTheDocument();
+    expect(await requoteLink()).toBeNull();
   });
 
   it("Order Coordinator (no sales-pricing-requests:CREATE): not offered", async () => {
     renderDetail(QUOTE_ACCEPTED, "ORDER_COORDINATOR");
-    await screen.findByText("QT-20261120-9001");
-    expect(screen.queryByRole("link", { name: "Báo giá lại" })).not.toBeInTheDocument();
+    expect(await requoteLink()).toBeNull();
   });
 });
 
