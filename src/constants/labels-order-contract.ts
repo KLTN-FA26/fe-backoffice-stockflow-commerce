@@ -94,6 +94,7 @@ export const ORDER_CONTRACT_LABELS = {
     signedPayment: "Lịch thanh toán đã ký",
     window: "Hạn giao",
     noWindow: "Chưa có",
+    from: (day: string) => `từ ${day}`,
     value: "Giá trị đợt",
     valueInfo: "Giải thích giá trị đợt",
     share: "Tỷ lệ",

@@ -182,6 +182,13 @@ describe("Hợp đồng — đọc (B1)", () => {
     expect(within(goods).getAllByText("30 thùng")).toHaveLength(2);
     expect(within(goods).getAllByText("30.000 cái")).toHaveLength(2);
     expect(within(goods).getByText("60 thùng")).toBeInTheDocument();
+    // A window of several days reads as its last day, the one the contract is held to; its first day stands under it
+    const due = screen.getByRole("row", { name: /^Hạn giao/ });
+    expect(
+      within(due)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["11/12/2099từ 09/12/2099", "25/12/2099từ 23/12/2099", ""]);
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();

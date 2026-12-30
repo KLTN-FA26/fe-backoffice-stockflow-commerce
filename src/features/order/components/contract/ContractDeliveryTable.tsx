@@ -4,7 +4,8 @@ import { CONTRACT_FORM_LABELS } from "@/constants/labels-contract-form";
 import { DOCUMENT_LABELS } from "@/constants/labels-document";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 
-import { formatDeliveryWindow } from "@/lib/format/delivery-window";
+import { formatDate } from "@/lib/format/date";
+import { isSingleDayWindow } from "@/lib/format/delivery-window";
 import { formatMoney } from "@/lib/format/money";
 import { formatNumber } from "@/lib/format/number";
 
@@ -16,7 +17,8 @@ import { ContractPart } from "./ContractPart";
 import type { DocumentTableColumn } from "@/components/shared/DocumentTable";
 import type { SalesContract } from "../../sales-contract-schemas";
 
-type Line = SalesContract["deliverySchedule"][number]["lines"][number];
+type Batch = SalesContract["deliverySchedule"][number];
+type Line = Batch["lines"][number];
 
 const S = ORDER_CONTRACT_LABELS.schedule;
 const T = CONTRACT_FORM_LABELS.delivery;
@@ -30,6 +32,23 @@ function Quantity({ cartons, units }: Pick<Line, "cartons" | "units">) {
     <>
       {DOCUMENT_LABELS.cartons(formatNumber(cartons))}
       <span className={DOC_CELL.sub}>{DOCUMENT_LABELS.units(formatNumber(units))}</span>
+    </>
+  );
+}
+
+/**
+ * The last day a batch may arrive, the one the contract is held to. A window of several days (contracts drawn up before
+ * 04/12/2026) says its first day under it: "20/01/2027 – 22/01/2027" on one line ran over the next batch.
+ */
+function Deadline({ windowStart, windowEnd }: Pick<Batch, "windowStart" | "windowEnd">) {
+  const last = windowEnd ?? windowStart;
+  if (!last) return <span className={DOC_CELL.empty}>{S.noWindow}</span>;
+  return (
+    <>
+      <span className="font-medium">{formatDate(last)}</span>
+      {windowStart && !isSingleDayWindow(windowStart, last) && (
+        <span className={DOC_CELL.sub}>{S.from(formatDate(windowStart))}</span>
+      )}
     </>
   );
 }
@@ -78,12 +97,8 @@ export function ContractDeliveryTable({ contract }: { contract: SalesContract })
               <span className="text-ink-secondary">{S.window}</span>
             </th>
             {batches.map((batch) => (
-              <td key={batch.seq} className={cn(DOC_CELL.td, DOC_CELL.number, "font-medium")}>
-                {batch.windowStart ? (
-                  formatDeliveryWindow(batch.windowStart, batch.windowEnd ?? batch.windowStart)
-                ) : (
-                  <span className={DOC_CELL.empty}>{S.noWindow}</span>
-                )}
+              <td key={batch.seq} className={cn(DOC_CELL.td, DOC_CELL.number)}>
+                <Deadline windowStart={batch.windowStart} windowEnd={batch.windowEnd} />
               </td>
             ))}
             {summed && <td />}

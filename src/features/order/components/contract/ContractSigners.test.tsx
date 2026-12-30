@@ -112,6 +112,37 @@ describe("người ký hợp đồng (F7 / L14)", () => {
   });
 });
 
+describe("the signers of a draft, beside the representatives its head already names", () => {
+  const signers = {
+    sellerSigner: { name: "Trần Quốc An", title: "Giám đốc" },
+    buyerSigner: { name: "Lê Văn Minh", title: "Tổng giám đốc" },
+  };
+  const parts = () => screen.queryAllByRole("region", { name: /^Người ký/ });
+
+  it("are left out while both sides sign through their representative", async () => {
+    renderSection(() => ({ ...draft, ...signers }));
+    expect(await screen.findByRole("heading", { name: "Hợp đồng" })).toBeInTheDocument();
+    expect(parts()).toHaveLength(0);
+  });
+
+  it.each([
+    ["somebody else signs", { name: "Phạm Thu Hà", title: "Phó Giám đốc" }],
+    [
+      "the same person signs on an authorization",
+      { ...signers.sellerSigner, authorizationRef: "UQ-01" },
+    ],
+  ])("are said when %s", async (_case, sellerSigner) => {
+    renderSection(() => ({ ...draft, ...signers, sellerSigner }));
+    const seller = await screen.findByRole("region", { name: "Người ký Bên bán" });
+    expect(within(seller).getByText(sellerSigner.name)).toBeInTheDocument();
+  });
+
+  it("are said once the contract is out: that is where the signatures go", async () => {
+    renderSection(() => ({ ...draft, ...signers, status: "SENT", signingPending: true }));
+    expect(await screen.findByRole("region", { name: "Người ký Bên bán" })).toBeInTheDocument();
+  });
+});
+
 describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
   it("tổng của hợp đồng chỉ nói khi khác tổng của đơn: bằng nhau thì con số đã ở đầu trang", async () => {
     const agreed = (totalAmount: number) => ({

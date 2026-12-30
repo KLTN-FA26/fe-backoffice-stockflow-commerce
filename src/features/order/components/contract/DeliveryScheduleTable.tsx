@@ -23,7 +23,7 @@ import type { Order } from "../../types";
 const T = CONTRACT_FORM_LABELS.delivery;
 const D = CONTRACT_DRAFTING_LABELS.deadline;
 /** Widths in rem: with one column per batch, the table is as wide as its batches need (four fit at 1366 px). */
-const COLUMN_REM = { item: 11.5, ordered: 7, batch: 9.5, against: 9 };
+const COLUMN_REM = { item: 10.5, ordered: 6.5, batch: 10, against: 8.5 };
 
 /**
  * The delivery schedule as one table: products down, batches across, as in the pricing request's form. Each batch has one
@@ -57,10 +57,10 @@ export function DeliveryScheduleTable({
   );
   const columns: DocumentTableColumn[] = [
     { key: "item", label: T.item, pinned: true },
-    { key: "ordered", label: T.ordered, width: "w-28", align: "right" },
+    { key: "ordered", label: T.ordered, width: "w-26", align: "right" },
     ...batchIds.map((key, batch) => ({
       key,
-      width: "w-38",
+      width: "w-40",
       label: (
         <span className="flex h-6 items-center justify-between gap-1">
           {T.batch(batch + 1)}
@@ -79,7 +79,7 @@ export function DeliveryScheduleTable({
         </span>
       ),
     })),
-    { key: "against", label: T.against, width: "w-36", align: "right" },
+    { key: "against", label: T.against, width: "w-34", align: "right" },
   ];
   return (
     <DocumentTable

@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 /**
  * One part of the contract's sheet: its title with what there is to say about it, its own buttons at the right, then the
- * content. Written (`DraftSection`) or read, the four parts carry the same titles in the same order as the printed paper:
- * delivery, payment, terms, signers.
+ * content. Written (`DraftSection`) or read, the contract has the same parts under the same titles, in one order: delivery,
+ * payment, terms, signers.
  */
 export function ContractPart({
   id,

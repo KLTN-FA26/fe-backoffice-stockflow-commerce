@@ -5,7 +5,11 @@ import { ApiError } from "@/lib/api/error";
 import { formatMoney } from "@/lib/format";
 import { toLocalIsoDate } from "@/lib/format/date";
 
-import { DocumentTotal, DocumentTotals } from "@/components/shared/DocumentSheet";
+import {
+  DocumentTotal,
+  DocumentTotalNote,
+  DocumentTotals,
+} from "@/components/shared/DocumentSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { installmentDue } from "../../selectors";
@@ -15,7 +19,6 @@ import type { OrderInstallmentsSummary } from "../../installments-summary-api";
 import type { Order } from "../../types";
 
 const M = D.money;
-const NOTE = "text-ink-secondary block text-xs leading-4";
 
 type PaymentQuery = UseQueryResult<OrderInstallmentsSummary, unknown>;
 
@@ -53,7 +56,7 @@ function CollectedRows({ query, cancelled }: { query: PaymentQuery; cancelled: b
         notes={
           <>
             {paymentStatus === "PAID" && !cancelled && (
-              <span className={NOTE}>{M.collectedInFull}</span>
+              <DocumentTotalNote>{M.collectedInFull}</DocumentTotalNote>
             )}
             {!owing && overdue}
           </>

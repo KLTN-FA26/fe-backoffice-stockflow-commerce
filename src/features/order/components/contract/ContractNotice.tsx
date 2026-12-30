@@ -99,10 +99,10 @@ export function ContractNotice({
   if (termsDecidedHere && termsNotice) return termsNotice;
   if (amendment?.blocked)
     return (
-      <>
-        <ContractAmendmentNotice amendment={amendment} />
-        {contract.supplementInPreparation && <Notice tone="info">{F.supplementPreparing}</Notice>}
-      </>
+      <ContractAmendmentNotice
+        amendment={amendment}
+        customerWaits={contract.supplementInPreparation}
+      />
     );
   if (contract.supplementInPreparation) return <Notice tone="info">{F.supplementPreparing}</Notice>;
   if (contract.status === "DRAFT" && contract.termsReview === "REJECTED")

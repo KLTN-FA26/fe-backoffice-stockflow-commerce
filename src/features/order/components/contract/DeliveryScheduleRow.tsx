@@ -47,9 +47,12 @@ export function DeliveryScheduleRow({
   return (
     <tr>
       <th scope="row" className={cn(DOC_CELL.td, DOC_CELL.pinned, "text-left font-normal")}>
-        <span className={DOC_CELL.name}>{line.designName ?? line.sku}</span>
+        {/* min-h-9: the name stands on the line of its boxes; a long one wraps. */}
+        <span className={cn(DOC_CELL.name, "flex min-h-9 items-center")}>
+          {line.designName ?? line.sku}
+        </span>
         {line.designName && (
-          <span className={cn(DOC_CELL.sub, DOC_CELL.code, "break-words")}>{line.sku}</span>
+          <span className={cn(DOC_CELL.sub, DOC_CELL.code, "mt-0 break-words")}>{line.sku}</span>
         )}
       </th>
       <td id={orderedId} className={cn(DOC_CELL.td, DOC_CELL.number, "leading-9")}>

@@ -150,6 +150,8 @@ describe("Order detail — round 5", () => {
     expect(within(line).getByText("60 thùng")).toBeInTheDocument();
     expect(within(line).getByText("60.000 cái")).toBeInTheDocument();
     expect(within(line).getByText("Ly logo Tết")).toBeInTheDocument();
+    // Cartons are priced per carton, as on the quote, even when the order carries only the price of one piece
+    expect(within(line).getByText(/^1\.150\.000\s₫$/)).toBeInTheDocument();
     expect(within(line).getByText(/^1\.150.*\/cái$/)).toBeInTheDocument();
   });
 

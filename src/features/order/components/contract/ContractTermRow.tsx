@@ -3,7 +3,11 @@
 import { cn } from "cn";
 
 import { CONTRACT_ESIGN_LABELS } from "@/constants/contract-esign";
-import { CONTRACT_FORM_LABELS, CONTRACT_TERM_FACTS } from "@/constants/labels-contract-form";
+import {
+  CONTRACT_FORM_LABELS,
+  CONTRACT_TERM_FACTS,
+  contractTermText,
+} from "@/constants/labels-contract-form";
 
 import { FACT_LABEL_CLASS } from "@/components/shared/fact-classes";
 import { FORM_INPUT_CLASS, RequiredMark } from "@/components/shared/FormField";
@@ -77,7 +81,7 @@ export function ContractTermRow({
           </div>
           {standard && (
             <span id={`${id}-standard`} className="text-warning-ink text-xs">
-              {CONTRACT_ESIGN_LABELS.standard(standard)}
+              {CONTRACT_ESIGN_LABELS.standard(contractTermText(term, standard))}
             </span>
           )}
         </div>

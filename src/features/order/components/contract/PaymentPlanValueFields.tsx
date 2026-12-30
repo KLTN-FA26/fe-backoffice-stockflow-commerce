@@ -138,6 +138,7 @@ export function PaymentPlanValueFields({
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 {...fieldA11y(id, error)}
+                className="font-sans"
                 aria-label={`Đợt ${n} — giá trị`}
               />
             )}

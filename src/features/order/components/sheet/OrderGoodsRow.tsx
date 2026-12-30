@@ -37,13 +37,21 @@ function ItemCell({ line, production }: { line: OrderLine; production: ReactNode
   );
 }
 
-/** One carton's price (F3) with the price of one piece under it; an order that has only the piece price says "/cái". */
+/**
+ * One carton's price (F3) with the price of one piece under it. An order without a price of its own per carton has the
+ * piece price times the packing, as its quote does (`line-figures`); goods not counted in cartons say "/cái".
+ */
 function PriceCell({ line, currency }: { line: OrderLine; currency: string }) {
   const unit = line.unitPrice === null ? null : formatMoney(line.unitPrice, currency);
-  if (line.cartonPrice == null) return <td className={NUMBER}>{unit ? D.perUnit(unit) : DASH}</td>;
+  const carton =
+    line.cartonPrice ??
+    (line.cartons != null && line.unitPrice !== null && line.unitsPerCarton
+      ? line.unitPrice * line.unitsPerCarton
+      : null);
+  if (carton === null) return <td className={NUMBER}>{unit ? D.perUnit(unit) : DASH}</td>;
   return (
     <td className={NUMBER}>
-      {formatMoney(line.cartonPrice, currency)}
+      {formatMoney(carton, currency)}
       {unit && <span className={DOC_CELL.sub}>{D.perUnit(unit)}</span>}
     </td>
   );

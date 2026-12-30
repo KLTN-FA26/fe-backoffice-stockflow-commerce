@@ -140,7 +140,7 @@ export function ContractEditor({
           />
         )}
       </DocumentSheet>
-      <FormBottomBar>
+      <FormBottomBar contentWidth>
         <DiscardChangesButton
           dirty={isDirty}
           onDiscard={onDone}

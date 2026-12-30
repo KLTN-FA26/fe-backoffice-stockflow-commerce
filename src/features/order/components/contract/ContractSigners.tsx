@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useContractSignatures } from "../../sales-contract-esign-queries";
-import { signingPending } from "../../sales-contract-signers";
+import { signedByRepresentatives, signingPending } from "../../sales-contract-signers";
 
 import { ContractPart } from "./ContractPart";
 import { ContractSignatureEvidence } from "./ContractSignatureEvidence";
@@ -26,7 +26,8 @@ const G = ORDER_CONTRACT_LABELS.signature;
 
 /**
  * Who signs for each side, the seller on the left as in the head, and once the contract is out, whether they did. The
- * technical side stays behind "Chi tiết xác thực" (giao diện 05/12). A draft has the signers alone: nobody can sign it yet.
+ * technical side stays behind "Chi tiết xác thực" (giao diện 05/12). Nobody can sign a draft yet: it has the signers alone,
+ * and only when they are not the representatives the head names.
  */
 export function ContractSigners({
   orderId,
@@ -46,6 +47,7 @@ export function ContractSigners({
   const named = !!contract.sellerSigner || !!contract.buyerSigner;
   // `null`: a BE that keeps no signatures at all
   if (!named && !failed && (draft ? !hasEvidence : view === null)) return null;
+  if (draft && !hasEvidence && signedByRepresentatives(contract)) return null;
   const awaited = !draft && signingPending(contract);
   const unsigned =
     query.isPending && !draft ? (
