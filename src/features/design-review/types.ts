@@ -4,11 +4,13 @@ import type {
   artifactLinkSchema,
   designApproveInputSchema,
   designArtifactDtoSchema,
+  designAssetListSchema,
   designDecisionDtoSchema,
   designDecisionInputSchema,
   designDtoSchema,
   designPreflightDtoSchema,
   designReturnInputSchema,
+  designSourceFileListSchema,
   reviewRoundDtoSchema,
   roundApprovalDtoSchema,
 } from "./schemas";
@@ -25,6 +27,12 @@ export type DesignConfirmedPrint = z.infer<typeof designConfirmedPrintSchema>;
 export type DesignLastReturn = z.infer<typeof designLastReturnSchema>;
 export type DesignDecision = z.infer<typeof designDecisionDtoSchema>;
 export type DesignArtifact = z.infer<typeof designArtifactDtoSchema>;
+export type DesignAsset = z.infer<typeof designAssetListSchema>[number];
+export type DesignSourceFile = z.infer<typeof designSourceFileListSchema>[number];
+/** Ảnh gốc hoặc file nguồn khách tải lên, đọc chung một danh sách. */
+export type OriginalFile = { id: string; name: string; sizeBytes: number; storedAt: string } & (
+  { kind: "image" } | { kind: "source"; format: string }
+);
 export type DesignPreflight = z.infer<typeof designPreflightDtoSchema>;
 export type ArtifactLink = z.infer<typeof artifactLinkSchema>;
 export type DesignDecisionInput = z.input<typeof designDecisionInputSchema>;

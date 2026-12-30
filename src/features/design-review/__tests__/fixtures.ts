@@ -63,6 +63,15 @@ export const ARTIFACTS = [
   artifact("0a000000-0000-7000-8000-000000000002", "PRINT_READY", "2026-11-10T02:58:00Z"),
 ];
 
+/** Ảnh gốc và file nguồn: mặc định khách không tải lên gì. */
+export const originalsRoutes = (
+  designId: string,
+  { assets = [], sources = [] }: { assets?: unknown[]; sources?: unknown[] } = {},
+) => ({
+  [`/designs/${designId}/assets`]: () => assets,
+  [`/designs/${designId}/source-files`]: () => sources,
+});
+
 /** SKU riêng test gõ khi duyệt: SKU quy cách của `PENDING_DESIGN` + "-" + đuôi (kltn-docs 12 §4.5, chốt lại 2026-12-05). */
 export const TYPED_SKU = "CUP-12OZ-WHT-TS01";
 

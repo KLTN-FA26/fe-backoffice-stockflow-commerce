@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 
-import { ReviewRoundDetail } from "@/features/design-review";
-
+import { ReviewRoundWithArtwork } from "@/components/backoffice/design-artwork/ReviewRoundWithArtwork";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 export default async function ReviewRoundDetailPage({
@@ -10,7 +9,7 @@ export default async function ReviewRoundDetailPage({
   const { roundId } = await params;
   return (
     <Suspense fallback={<PageSkeleton variant="detail" />}>
-      <ReviewRoundDetail roundId={roundId} />
+      <ReviewRoundWithArtwork roundId={roundId} />
     </Suspense>
   );
 }

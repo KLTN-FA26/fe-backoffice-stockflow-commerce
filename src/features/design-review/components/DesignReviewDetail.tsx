@@ -33,6 +33,7 @@ import { ReviewActions } from "./detail/ReviewActions";
 import { SubmittedFiles } from "./detail/SubmittedFiles";
 import { ObjectHeader } from "@/components/shared/ObjectPage";
 
+import type { ReactNode } from "react";
 import type { Design } from "@/features/design-review/types";
 
 function FilesBlocks({ design }: { design: Design }) {
@@ -49,7 +50,15 @@ function FilesBlocks({ design }: { design: Design }) {
   );
 }
 
-function DesignReviewDetailContent({ id }: { id: string }) {
+/** Bản xem 2D / 3D của thiết kế; `refresh` lấy lại link ảnh khách gửi khi hết hạn. */
+export type DesignArtworkOf = (design: Design, refresh: () => void) => ReactNode;
+
+interface DesignReviewDetailProps {
+  id: string;
+  artworkOf: DesignArtworkOf;
+}
+
+function DesignReviewDetailContent({ id, artworkOf }: DesignReviewDetailProps) {
   const canRead = useCan(DESIGN_PERMISSIONS.read);
   const [now] = useState(() => new Date());
   const [roundId] = useQueryState("round", parseAsString);
@@ -94,10 +103,10 @@ function DesignReviewDetailContent({ id }: { id: string }) {
         actions={<ReviewActions design={design} decide={decide} />}
       />
       <DesignOverviewPanel design={design} now={now} />
-      {/* Thứ đang duyệt hiện thẳng: ảnh xem trước (2/5) | bộ file + kiểm tra file in (3/5, đủ chỗ cho tên file). */}
+      {/* Thứ đang duyệt hiện thẳng: bản xem 3D / 2D / ảnh (2/5) | bộ file + kiểm tra file in (3/5, đủ chỗ cho tên file). */}
       <div className="grid items-start gap-5 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-2">
-          <DesignPreview design={design} onRefresh={() => void query.refetch()} />
+          <DesignPreview>{artworkOf(design, () => void query.refetch())}</DesignPreview>
         </div>
         <div className="min-w-0 space-y-5 lg:col-span-3">
           <DesignPrintPanel design={design} />
@@ -115,10 +124,10 @@ function DesignReviewDetailContent({ id }: { id: string }) {
 }
 
 /** Mở bằng `design-designs:VIEW_PAGE`; nút quyết định chỉ cho người có APPROVE (SALES_STAFF chỉ xem). */
-export function DesignReviewDetail({ id }: { id: string }) {
+export function DesignReviewDetail(props: DesignReviewDetailProps) {
   return (
     <PermissionBoundary permissions={[DESIGN_PERMISSIONS.viewPage]}>
-      <DesignReviewDetailContent id={id} />
+      <DesignReviewDetailContent {...props} />
     </PermissionBoundary>
   );
 }
