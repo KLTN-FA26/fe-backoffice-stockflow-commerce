@@ -100,6 +100,11 @@ export const QUOTE_FORM_LABELS = {
   },
   send: { to: "Gửi cho", validUntil: "Hiệu lực đến hết ngày" },
   convert: {
+    title: (quoteNumber: string) => `Tạo đơn từ ${quoteNumber}`,
+    description: "Đơn chưa giữ hàng; bước tiếp theo là lập hợp đồng.",
+    submit: "Tạo đơn",
+    goods: "Hàng hoá",
+    goodsCount: (products: number, cartons: string) => `${products} sản phẩm, ${cartons} thùng`,
     defaultAddress: "Địa chỉ mặc định của khách",
     shippingLabel: "Địa chỉ giao hàng",
     billingLabel: "Địa chỉ xuất hoá đơn",

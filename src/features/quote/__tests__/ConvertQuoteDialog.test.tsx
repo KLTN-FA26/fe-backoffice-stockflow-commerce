@@ -67,6 +67,9 @@ describe("Tạo đơn — báo giá có địa chỉ giao (VC-8)", () => {
       within(dialog).getByText(/Kho A, 0900 000 000, 12 Nguyễn Huệ, Phường Bến Nghé/),
     ).toBeVisible();
     expect(within(dialog).getByText("Theo báo giá đã chấp nhận")).toBeVisible();
+    // What the order will hold, said before it is made
+    expect(within(dialog).getByText("1 sản phẩm, 60 thùng")).toBeVisible();
+    expect(within(dialog).getByText(/77\.550\.000/)).toBeVisible();
     expect(within(dialog).queryByRole("combobox", { name: "Địa chỉ giao hàng" })).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "Tạo đơn" }));
     await waitFor(() =>
@@ -129,7 +132,6 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
   it("không giữ customer-addresses:READ → câu thiếu quyền riêng, không phải 'không tải được'", () => {
     render(
       <ConvertShippingAddress
-        fixed={null}
         addresses={[]}
         canRead={false}
         loading={false}
