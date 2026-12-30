@@ -48,22 +48,12 @@ export const CONTRACT_DRAFTING_LABELS = {
   },
   sections: {
     schedule: "Lịch giao",
-    payment: "Thanh toán",
+    payment: "Lịch thanh toán",
     terms: "Điều khoản",
     signers: "Người ký",
   },
   /** Giá trị điền sẵn khi lập (BE mặc định / ngày khách gợi ý): Sale phải kiểm lại. */
   suggested: "Gợi ý",
-  /** Nhắc do FE tự tính — chỉ để nhắc, không khoá nút. */
-  hints: {
-    title: "Nhắc",
-    planShort: (percent: string, missing: string) =>
-      `Lịch thanh toán mới đủ ${percent}, còn thiếu ${missing}.`,
-    planOver: (percent: string, over: string) =>
-      `Lịch thanh toán vượt tổng đơn: ${percent}, dư ${over}.`,
-    cartons: (sku: string, scheduled: number, ordered: number) =>
-      `${sku}: các đợt có ${scheduled} / ${ordered} thùng của đơn.`,
-  },
   deadline: {
     label: "Giao chậm nhất",
     batch: (seq: number) => `Đợt ${seq} giao chậm nhất`,
@@ -72,6 +62,7 @@ export const CONTRACT_DRAFTING_LABELS = {
     customerSuggested: (days: readonly string[]) => `Khách muốn: ${dayList(days)}`,
     laterThanPrevious: "Hạn đợt sau không sớm hơn đợt trước",
   },
+  save: "Lưu hợp đồng",
   preview: "Xem bản hợp đồng",
   /** Bản PAdES đã ký số (`signed-file?copy=original`), cạnh nút tải bản có ô "ĐÃ KÝ". */
   signedOriginal: "Tải bản gốc ký số",

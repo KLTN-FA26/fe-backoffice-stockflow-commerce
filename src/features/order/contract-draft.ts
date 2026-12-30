@@ -6,7 +6,6 @@
  */
 
 import type { ContractFormValues } from "./sales-contract-form";
-import type { CartonGap } from "./sales-contract-rules";
 
 export type ContractDraftSection = "schedule" | "payment" | "terms" | "signers";
 
@@ -35,15 +34,10 @@ export interface PlanCoverage {
   diff: number;
 }
 
-/** "Lịch thanh toán mới đủ 80%, còn thiếu 20% (… đ)" — null khi đã khớp hoặc tổng đơn là 0. */
+/** "Còn thiếu 20%", "Vượt 5%" dưới lịch thanh toán — null khi đã khớp hoặc tổng đơn là 0. */
 export function planCoverage(sum: number, totalWithTax: number): PlanCoverage | null {
   if (totalWithTax <= 0 || sum === totalWithTax) return null;
   return { percent: Math.round((sum / totalWithTax) * 1000) / 10, diff: sum - totalWithTax };
-}
-
-/** Dòng đơn mà các đợt chưa chia đủ (hoặc chia dư) số thùng. */
-export function cartonMismatches(gaps: readonly CartonGap[]): CartonGap[] {
-  return gaps.filter((gap) => gap.diff !== 0);
 }
 
 /** Phần soạn chứa ô `path` của form (đường dẫn RHF, đã đổi từ BE qua `contractFieldPath`). */

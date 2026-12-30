@@ -33,7 +33,7 @@ export function ContractCreditPosition({
 }) {
   const state = useCustomerCreditPosition(customerId);
   if (!state.available) return null;
-  const frame = "border-t border-(--table-line) pt-3 text-[0.8125rem]";
+  const frame = "border-t border-(--table-line) px-4 py-3 text-[0.8125rem]";
   if (state.isError)
     return (
       <div role="alert" className={`${frame} flex items-center justify-between gap-2`}>

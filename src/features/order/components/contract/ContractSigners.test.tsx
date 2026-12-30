@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -104,9 +104,11 @@ describe("người ký hợp đồng (F7 / L14)", () => {
       buyerSigner: { name: "Văn Minh", title: "Hoàng Minh" },
       signerWarnings: [{ field: "buyerSigner.title", code: "TITLE_LOOKS_LIKE_NAME" }],
     }));
+    const buyer = await screen.findByRole("region", { name: "Người ký Bên mua" });
+    expect(within(buyer).getByText("Chức vụ trông giống tên người, kiểm lại")).toBeInTheDocument();
     expect(
-      await screen.findByText("Bên mua: Chức vụ trông giống tên người, kiểm lại"),
-    ).toBeInTheDocument();
+      within(screen.getByRole("region", { name: "Người ký Bên bán" })).queryByText(/kiểm lại/),
+    ).toBeNull();
   });
 });
 

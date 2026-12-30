@@ -83,7 +83,7 @@ describe("Hợp đồng — đọc (B1)", () => {
     expect(screen.queryByRole("heading", { name: /^Hợp đồng/ })).toBeNull();
   });
 
-  it("places signatures before payment and finance, and history after finance", async () => {
+  it("reads like the paper: delivery, payment, terms, signers; then finance, then history", async () => {
     mockOrderApiGet(SALES, {
       [PATH]: () => contractSent,
       [`${PATH}/signatures`]: () => ({ customer: null, company: null }),
@@ -94,19 +94,20 @@ describe("Hợp đồng — đọc (B1)", () => {
         <section aria-label="Tài chính">Tài chính đơn</section>
       </ContractSectionScreen>,
     );
-    const signature = await screen.findByRole("heading", { name: "Chữ ký" });
     const history = await screen.findByRole("heading", { name: "Lịch sử hợp đồng" });
-    const payment = screen.getByRole("heading", { name: "Lịch thanh toán" });
-    const finance = screen.getByRole("region", { name: "Tài chính" });
-    expect(
-      signature.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      payment.compareDocumentPosition(finance) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      finance.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const inOrder = [
+      screen.getByRole("region", { name: "Các bên" }),
+      ...["Lịch giao", "Lịch thanh toán", "Điều khoản", "Người ký"].map((name) =>
+        screen.getByRole("heading", { level: 3, name }),
+      ),
+      screen.getByRole("region", { name: "Tài chính" }),
+      history,
+    ];
+    for (const [index, next] of inOrder.slice(1).entries())
+      expect(
+        (inOrder[index] as HTMLElement).compareDocumentPosition(next) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
   });
 
   it("keeps one save/discard pair in the draft's fixed action bar", async () => {
@@ -145,13 +146,13 @@ describe("Hợp đồng — đọc (B1)", () => {
     const headings = within(form.closest("form") as HTMLElement)
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent ?? "");
-    // Numbered cards (the number is drawn, aria-hidden), in the order Sales work.
-    expect(headings[0]).toMatch(/^1Lịch giao/);
-    expect(headings[1]).toMatch(/^2Thanh toán/);
-    expect(headings[2]).toMatch(/^3Điều khoản/);
+    // The parts of the paper, in the order Sales work.
+    expect(headings[0]).toMatch(/^Lịch giao/);
+    expect(headings[1]).toMatch(/^Lịch thanh toán/);
+    expect(headings[2]).toMatch(/^Điều khoản/);
     expect(headings.filter((text) => text.includes("Gợi ý")).length).toBeGreaterThan(0);
-    // The default mock answers ready: every section reads "Xong".
-    expect(headings[0]).toContain("Xong");
+    // The default mock answers ready: no part has anything missing, and none says so.
+    expect(headings.join()).not.toMatch(/Còn thiếu|Xong/);
   });
 
   it("409 CUSTOMER_LEGAL_PROFILE_MISSING → link to the legal profile that comes back to the contract (BO-UX-30)", async () => {
@@ -176,16 +177,17 @@ describe("Hợp đồng — đọc (B1)", () => {
     renderSection(() => contractSent);
     expect(await screen.findByText("HD-20261120-900001-1")).toBeInTheDocument();
     expect(screen.getByText("Đã gửi")).toBeInTheDocument();
-    const lines = screen.getAllByText(/30 thùng · 30\.000 cái/);
-    expect(lines).toHaveLength(2);
-    for (const line of lines)
-      expect(line).toHaveTextContent("LY-GIAY-DEMO-12OZ-XANH · 30 thùng · 30.000 cái");
+    // One row a product, one column a batch, and what the batches come to
+    const goods = screen.getByRole("row", { name: /LY-GIAY-DEMO-12OZ-XANH/ });
+    expect(within(goods).getAllByText("30 thùng")).toHaveLength(2);
+    expect(within(goods).getAllByText("30.000 cái")).toHaveLength(2);
+    expect(within(goods).getByText("60 thùng")).toBeInTheDocument();
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Giá trị đợt là/)).not.toBeInTheDocument();
-    // Giải thích nằm ở biểu tượng (i) trên tiêu đề cột "Giá trị đợt", không còn nút chữ dưới bảng.
-    const valueHeader = screen.getByRole("columnheader", { name: /Giá trị đợt/ });
+    // Giải thích nằm ở biểu tượng (i) cạnh tên hàng "Giá trị đợt", không còn nút chữ dưới bảng.
+    const valueHeader = screen.getByRole("rowheader", { name: /Giá trị đợt/ });
     await userEvent.hover(
       within(valueHeader).getByRole("button", { name: "Giải thích giá trị đợt" }),
     );
@@ -270,13 +272,13 @@ describe("15 BR-11 — hợp đồng chờ Kế toán duyệt tín dụng (BE PR
 });
 
 describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
-  it("lệch Σ thùng → 'còn thiếu 5 thùng'; fieldErrors BE gắn đúng ô và banner", async () => {
+  it("lệch Σ thùng → 'Thiếu 5 thùng' ở cuối dòng hàng; fieldErrors BE gắn đúng ô và banner", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
     const cartons = screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)");
     await userEvent.clear(cartons);
     await userEvent.type(cartons, "25");
-    expect(screen.getByText(/còn thiếu 5 thùng/)).toBeInTheDocument();
+    expect(screen.getByText("Thiếu 5 thùng")).toBeInTheDocument();
 
     const message =
       "Dòng LY-GIAY-DEMO-12OZ-XANH: tổng số thùng qua các đợt giao là 55, khác số thùng của dòng đơn là 60.";
@@ -320,7 +322,11 @@ describe("TC-F04-02 — editor lịch giao / lịch thanh toán", () => {
       Element.prototype.scrollIntoView = original;
     });
     renderSection(() => contractDraft);
+    // Opening the form starts at its top too: "Sửa" stands well down the order's page.
     await userEvent.click(await contractAction("Sửa"));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledOnce());
+    expect((scrollIntoView.mock.contexts[0] as HTMLElement).id).toBe("contract");
+    scrollIntoView.mockClear();
     vi.spyOn(api, "put").mockResolvedValue({ data: contractDraft });
     await userEvent.click(screen.getByRole("button", { name: "Lưu hợp đồng" }));
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
@@ -380,7 +386,7 @@ describe("WF-02 mục 7 — form cũ không ghi đè bản mới", () => {
     let current: unknown = contractDraft;
     renderSection(() => current);
     await userEvent.click(await contractAction("Sửa"));
-    const samples = await screen.findByLabelText(/Số lần in mẫu miễn phí/);
+    const samples = await screen.findByLabelText(/In mẫu miễn phí/);
     await userEvent.clear(samples);
     await userEvent.type(samples, "3");
     current = newer;
@@ -392,13 +398,13 @@ describe("WF-02 mục 7 — form cũ không ghi đè bản mới", () => {
     await openWhileNewerArrives();
     expect(await screen.findByText(/vừa được người khác lưu/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu hợp đồng" })).toBeDisabled();
-    expect(screen.getByLabelText(/Số lần in mẫu miễn phí/)).toHaveValue("3");
+    expect(screen.getByLabelText(/In mẫu miễn phí/)).toHaveValue("3");
   });
 
   it("bấm Tải lại → form mang giá trị bản mới, Lưu gửi version mới", async () => {
     await openWhileNewerArrives();
     await userEvent.click(await screen.findByRole("button", { name: "Tải lại theo bản mới" }));
-    expect(screen.getByLabelText(/Số lần in mẫu miễn phí/)).toHaveValue("7");
+    expect(screen.getByLabelText(/In mẫu miễn phí/)).toHaveValue("7");
     expect(screen.queryByText(/vừa được người khác lưu/)).not.toBeInTheDocument();
     const put = vi.spyOn(api, "put").mockResolvedValue({ data: newer });
     await userEvent.click(screen.getByRole("button", { name: "Lưu hợp đồng" }));
@@ -799,11 +805,11 @@ describe("Payment plan editor — bo-20", () => {
     renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
   };
 
-  it("a % installment shows its amount under the field", async () => {
+  it("a % installment shows what it comes to in the column of the amounts", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
-    // 30 % of 77.550.000 (the total with tax)
-    expect(await screen.findByText(/≈ 23\.265\.000/)).toBeInTheDocument();
+    // 30 % of 77.550.000 (the total with tax), exact: no "≈"
+    expect(await screen.findByText(/^23\.265\.000/)).toBeInTheDocument();
   });
 
   it("the customer's credit sits under the plan: limit, balance, what this contract defers, what is left", async () => {

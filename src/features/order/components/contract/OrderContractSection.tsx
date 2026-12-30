@@ -70,22 +70,24 @@ export function OrderContractSection({
       aria-labelledby="contract-title"
       className="scroll-mt-20 space-y-5"
     >
-      <ContractPanel>
-        {query.isSuccess ? (
-          <>
-            <div className="space-y-1">
-              <p className="text-ink-secondary text-sm">{ORDER_CONTRACT_LABELS.section.none}</p>
-              {notYet}
-            </div>
-            <CancelledContractNotice orderId={order.orderId} />
-          </>
-        ) : (
-          <ContractLoadState
-            error={query.isError ? query.error : null}
-            onRetry={() => void query.refetch()}
-          />
-        )}
-      </ContractPanel>
+      <ContractPanel
+        notices={
+          query.isSuccess ? (
+            <>
+              <div className="space-y-1">
+                <p className="text-ink-secondary text-sm">{ORDER_CONTRACT_LABELS.section.none}</p>
+                {notYet}
+              </div>
+              <CancelledContractNotice orderId={order.orderId} />
+            </>
+          ) : (
+            <ContractLoadState
+              error={query.isError ? query.error : null}
+              onRetry={() => void query.refetch()}
+            />
+          )
+        }
+      />
       {children}
       <OrderAmendments order={order} />
       {query.isSuccess && <ContractHistorySection orderId={order.orderId} live={null} />}

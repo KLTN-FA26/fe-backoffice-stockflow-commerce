@@ -11,16 +11,18 @@ import { readinessFieldsOf } from "../../sales-contract-readiness";
 import { contractPapers } from "../../sales-contract-rules";
 import { scrollToSection } from "../scroll-to-section";
 import { ContractActions } from "./ContractActions";
-import { ContractDetails } from "./ContractDetails";
+import { ContractDeliveryTable } from "./ContractDeliveryTable";
 import { ContractEditor } from "./ContractEditor";
+import { ContractHead } from "./ContractHead";
 import { ContractHistorySection } from "./ContractHistory";
 import { ContractNotice } from "./ContractNotice";
 import { ContractPanel, ContractStatus } from "./ContractPanel";
-import { ContractPaymentPlan } from "./ContractPaymentPlan";
+import { SignedPaymentPlan, usePaymentPlanPlace } from "./ContractPaymentPlan";
+import { ContractPaymentTable } from "./ContractPaymentTable";
 import { ContractSendReadinessPanel } from "./ContractSendReadinessPanel";
-import { ContractSignaturePanel } from "./ContractSignaturePanel";
+import { ContractSigners } from "./ContractSigners";
 import { ContractOwnerNote } from "./ContractStartAction";
-import { ContractSummary } from "./ContractSummary";
+import { ContractTermsSummary } from "./ContractTermsSummary";
 import { OrderAmendments } from "./OrderAmendments";
 import { useContractSending } from "./useContractSending";
 
@@ -36,8 +38,8 @@ const S = ORDER_CONTRACT_LABELS.section;
 
 /**
  * The contract in force, read or written. Writing it is a page of its own (owner 30/12/2026): its number, what is still
- * missing, the form, and nothing of the order around it. Read, it stands in the order's tab in the order settled on
- * 05/12/2026: contract, signatures, payment and invoices (`children`), amendments, history.
+ * missing, the form, and nothing of the order around it. Read, it is one sheet with the same parts in the same order, then
+ * what follows from it: payment and invoices (`children`), amendments, history (05/12/2026).
  */
 export function LiveContract({
   order,
@@ -60,6 +62,7 @@ export function LiveContract({
   const [dialog, setDialog] = useState<ContractDialog>(null);
   // The form below has changes not saved yet: the readiness above it is about the saved draft.
   const [unsaved, setUnsaved] = useState(false);
+  const planPlace = usePaymentPlanPlace({ contract: live, order, can });
   const { canSend, readiness, blockedCount, hint } = useContractSending({
     orderId: order.orderId,
     live,
@@ -148,13 +151,14 @@ export function LiveContract({
     );
   return (
     <section id="contract" aria-labelledby="contract-title" className="scroll-mt-20 space-y-5">
-      <ContractPanel contract={live} actions={buttons}>
-        {notices}
-        <ContractSummary contract={live} order={order} />
+      <ContractPanel contract={live} actions={buttons} notices={notices}>
+        <ContractHead contract={live} order={order} />
+        <ContractDeliveryTable contract={live} />
+        {planPlace === "contract" && <ContractPaymentTable contract={live} />}
+        <ContractTermsSummary contract={live} />
+        <ContractSigners orderId={order.orderId} contract={live} />
       </ContractPanel>
-      <ContractDetails contract={live} />
-      <ContractSignaturePanel orderId={order.orderId} draft={live.status === "DRAFT"} />
-      <ContractPaymentPlan contract={live} order={order} can={can} />
+      {planPlace === "moved" && <SignedPaymentPlan contract={live} />}
       {children}
       <OrderAmendments order={order} />
       <ContractHistorySection orderId={order.orderId} live={live} />

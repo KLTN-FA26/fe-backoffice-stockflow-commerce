@@ -5,25 +5,27 @@ import { useWatch } from "react-hook-form";
 import { LoaderCircle } from "lucide-react";
 
 import { CONTRACT_DRAFTING_LABELS } from "@/constants/labels-contract-drafting";
+import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
+
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
 import { toLocalIsoDate } from "@/lib/format/date";
+
 import { FORM_BAR_ACTION_CLASS, FormBottomBar } from "@/components/backoffice/FormBottomBar";
 import { DiscardChangesButton } from "@/components/shared/DiscardChangesButton";
+import { DocumentSheet } from "@/components/shared/DocumentSheet";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { Button } from "@/components/ui/button";
 
-import { ContractDraftHints } from "./ContractDraftHints";
+import { SIGNER_FIELDS, TERM_FIELDS } from "../../contract-draft";
+import { scheduleMissing } from "../../sales-contract-rules";
 import { ContractPaymentSuggest } from "./ContractPaymentSuggest";
+import { ContractSignersFields } from "./ContractSignersFields";
 import { ContractStaleNotice } from "./ContractStaleNotice";
-import { ContractTermNumbers } from "./ContractTermNumbers";
-import { ContractSignersFields, ContractTermsFields } from "./ContractTermsEditor";
+import { ContractTermsFields } from "./ContractTermsFields";
 import { DeliveryScheduleEditor } from "./DeliveryScheduleEditor";
-import { DraftSection } from "./DraftSection";
 import { PaymentPlanEditor } from "./PaymentPlanEditor";
 import { useContractEditor } from "./useContractEditor";
 import { useEditorRequests } from "./useEditorRequests";
-import { SIGNER_FIELDS, TERM_FIELDS } from "../../contract-draft";
-import { scheduleMissing } from "../../sales-contract-rules";
 import { useSectionMissing } from "./useSectionMissing";
 
 import type { SalesContract } from "../../sales-contract-schemas";
@@ -31,17 +33,15 @@ import type { Order } from "../../types";
 import type { ContractFieldError } from "./useContractEditor";
 import type { EditorRequest } from "./useEditorRequests";
 
-const S = CONTRACT_DRAFTING_LABELS.sections;
-
 /** Một giá trị `dirtyFields` của RHF (object / mảng lồng nhau) còn ô nào đã sửa không. */
 const anyDirty = (value: unknown): boolean =>
   value === true ||
   (typeof value === "object" && value !== null && Object.values(value).some(anyDirty));
 
 /**
- * Soạn hợp đồng nháp (`PUT /orders/{id}/contract` kèm `version`). Kế hoạch 2 (04/12): bốn phần theo thứ tự làm — Lịch giao
- * → Thanh toán → Điều khoản → Người ký; giá trị điền sẵn khi lập ghi "gợi ý, kiểm lại"; nhắc do FE tính ở đầu (không khoá
- * nút); lỗi của BE (lưu hoặc gửi) gắn vào ô, con trỏ tới ô lỗi đầu tiên.
+ * Soạn hợp đồng nháp (`PUT /orders/{id}/contract` kèm `version`) trên MỘT tờ như báo giá và đơn (chủ dự án 30/12/2026):
+ * Lịch giao → Lịch thanh toán → Điều khoản → Người ký, theo thứ tự làm. Giá trị điền sẵn khi lập ghi "Gợi ý"; thiếu hay dư
+ * hiện ngay ở bảng (không khoá nút); lỗi của BE (lưu hoặc gửi) gắn vào ô, con trỏ tới ô lỗi đầu tiên.
  */
 export function ContractEditor({
   contract,
@@ -60,7 +60,7 @@ export function ContractEditor({
   onDone: () => void;
   /** Đóng editor sau khi lưu xong; không truyền thì như `onDone`. */
   onSaved?: () => void;
-  /** Hợp đồng vừa lập trong phiên này: các giá trị còn là mặc định của BE → "gợi ý, kiểm lại". */
+  /** Hợp đồng vừa lập trong phiên này: các giá trị còn là mặc định của BE → "Gợi ý". */
   draftDefaults?: boolean;
   /** Ô cần tới (đường dẫn `field` của BE). */
   focus?: EditorRequest<string> | null;
@@ -78,13 +78,12 @@ export function ContractEditor({
   });
   const { form, focusField, applyFieldErrors } = editor;
   const missing = useSectionMissing(form, readinessFields);
-  const dirty = form.formState.dirtyFields;
-  const suggested = (fields: readonly (keyof typeof dirty)[]) =>
-    draftDefaults && !fields.some((field) => dirty[field]);
+  const { isDirty, dirtyFields } = form.formState;
+  const suggested = (fields: readonly (keyof typeof dirtyFields)[]) =>
+    draftDefaults && !fields.some((field) => dirtyFields[field]);
   // BO-UX-5: đóng tab / tải lại trang khi còn sửa dở thì trình duyệt hỏi lại.
-  useUnsavedChangesWarning(form.formState.isDirty && !editor.pending);
+  useUnsavedChangesWarning(isDirty && !editor.pending);
   useEditorRequests(focus, fieldErrors, focusField, applyFieldErrors);
-  const isDirty = form.formState.isDirty;
   const dirtyListener = useRef(onDirtyChange);
   useEffect(() => {
     dirtyListener.current = onDirtyChange;
@@ -93,34 +92,23 @@ export function ContractEditor({
     dirtyListener.current?.(isDirty);
   }, [isDirty]);
   useEffect(() => () => dirtyListener.current?.(false), []);
-  // "Lịch giao" đang sửa: BE (`send-readiness`) chỉ biết bản đã lưu — một đợt vừa thêm chưa có ngày / chưa có thùng vẫn
-  // hiện "Xong". Khi phần này có thay đổi chưa lưu, đếm theo các ô hiện tại (cùng những điều BE từ chối).
+  // "Lịch giao" đang sửa: BE (`send-readiness`) chỉ biết bản đã lưu, nên một đợt vừa thêm chưa có ngày / chưa có thùng
+  // vẫn như đã đủ. Khi phần này có thay đổi chưa lưu, đếm theo các ô hiện tại (cùng những điều BE từ chối).
   const schedule = useWatch({ control: form.control, name: "deliverySchedule" });
   const scheduleStatus =
-    readinessFields === null
-      ? null
-      : anyDirty(dirty.deliverySchedule)
-        ? scheduleMissing(order.lines, schedule ?? [], toLocalIsoDate(new Date().toISOString()))
-        : missing("schedule");
+    readinessFields !== null && anyDirty(dirtyFields.deliverySchedule)
+      ? scheduleMissing(order.lines, schedule ?? [], toLocalIsoDate(new Date().toISOString()))
+      : missing("schedule");
+  // BE cũ (chưa có điều khoản ký số) không trả `termsReview`: chỉ có hai điều khoản bắt buộc, không có người ký.
+  const esignTerms = contract.termsReview != null;
 
   return (
     <form onSubmit={(event) => void editor.submit(event)} noValidate className="space-y-5">
       {editor.stale && <ContractStaleNotice onReload={editor.reload} />}
       <FormErrorNotice message={editor.formError} />
-      <ContractDraftHints
-        form={form}
-        lines={order.lines}
-        totalWithTax={contract.totals.totalAmount}
-        currency={contract.totals.currency}
-      />
-      <DraftSection
-        section="schedule"
-        step={1}
-        title={S.schedule}
-        suggested={suggested(["deliverySchedule"])}
-        missing={scheduleStatus}
-      >
+      <DocumentSheet label={`${ORDER_CONTRACT_LABELS.section.title} ${contract.contractNumber}`}>
         <DeliveryScheduleEditor
+          state={{ suggested: suggested(["deliverySchedule"]), missing: scheduleStatus }}
           form={form}
           lines={order.lines}
           plannedBatches={contract.plannedDeliveryBatches}
@@ -129,49 +117,32 @@ export function ContractEditor({
           prefilled={editor.prefilled}
           onDateRejected={editor.markDateRejected}
         />
-      </DraftSection>
-      <DraftSection
-        section="payment"
-        step={2}
-        title={S.payment}
-        suggested={suggested(["paymentPlan"])}
-        missing={missing("payment")}
-        actions={<ContractPaymentSuggest editor={editor} />}
-      >
         <PaymentPlanEditor
+          state={{ suggested: suggested(["paymentPlan"]), missing: missing("payment") }}
           form={form}
           totalWithTax={contract.totals.totalAmount}
           currency={contract.totals.currency}
           customerId={order.customerId}
           creditWarned={!!contract.creditWarning}
+          suggestAction={<ContractPaymentSuggest editor={editor} />}
         />
-      </DraftSection>
-      <DraftSection
-        section="terms"
-        step={3}
-        title={S.terms}
-        suggested={suggested(TERM_FIELDS)}
-        missing={missing("terms")}
-      >
-        {contract.termsReview != null && (
-          <ContractTermsFields form={form} standardTerms={contract.standardTerms} />
+        <ContractTermsFields
+          state={{ suggested: suggested(TERM_FIELDS), missing: missing("terms") }}
+          form={form}
+          standardTerms={contract.standardTerms}
+          editable={esignTerms}
+        />
+        {esignTerms && (
+          <ContractSignersFields
+            state={{ suggested: suggested(SIGNER_FIELDS), missing: missing("signers") }}
+            form={form}
+            parties={contract}
+          />
         )}
-        <ContractTermNumbers form={form} />
-      </DraftSection>
-      {contract.termsReview != null && (
-        <DraftSection
-          section="signers"
-          step={4}
-          title={S.signers}
-          suggested={suggested(SIGNER_FIELDS)}
-          missing={missing("signers")}
-        >
-          <ContractSignersFields form={form} parties={contract} />
-        </DraftSection>
-      )}
+      </DocumentSheet>
       <FormBottomBar>
         <DiscardChangesButton
-          dirty={form.formState.isDirty}
+          dirty={isDirty}
           onDiscard={onDone}
           size="sm"
           className={FORM_BAR_ACTION_CLASS.outline}
@@ -182,7 +153,8 @@ export function ContractEditor({
           className={FORM_BAR_ACTION_CLASS.primary}
           disabled={editor.pending || editor.stale}
         >
-          {editor.pending && <LoaderCircle className="size-4 animate-spin" />} Lưu hợp đồng
+          {editor.pending && <LoaderCircle className="size-4 animate-spin" />}{" "}
+          {CONTRACT_DRAFTING_LABELS.save}
         </Button>
       </FormBottomBar>
     </form>

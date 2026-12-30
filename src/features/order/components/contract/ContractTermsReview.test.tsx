@@ -103,9 +103,9 @@ afterEach(() => vi.restoreAllMocks());
 describe("Contract terms review — what is decided, and on what", () => {
   it("the terms that depart from the standard say what the standard is; the others do not", async () => {
     renderSection(MANAGER, waiting);
-    expect(await term("Phạt vi phạm (%)")).toHaveTextContent("3Chuẩn: 8");
+    expect(await term("Phạt vi phạm")).toHaveTextContent("3%Chuẩn: 8%");
     expect(await term("Thoả thuận riêng")).toHaveTextContent("Giao buổi sáng.Chuẩn: không có");
-    expect(await term("Bảo hành (tháng)")).not.toHaveTextContent("Chuẩn");
+    expect(await term("Bảo hành")).not.toHaveTextContent("Chuẩn");
   });
 
   it("says when it was sent for approval and by whom; a sender who is no longer listed is left out", async () => {

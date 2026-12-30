@@ -76,24 +76,19 @@ describe("dueRuleText", () => {
 });
 
 describe("Contract editor — round 5", () => {
-  it("B3 / BO-UX-26 / S06-2: each installment is a card with visible field labels and a due rule", async () => {
+  it("B3 / BO-UX-26 / S06-2: one table, a row per installment under named columns; each days box is read with its due rule", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
-    // One card per installment, no table to scroll sideways.
     const plan = screen.getByRole("group", { name: "Lịch thanh toán" });
-    expect(within(plan).queryByRole("table")).toBeNull();
-    const cards = within(plan).getAllByRole("listitem");
-    expect(cards).toHaveLength(contractDraft.paymentPlan.length);
-    for (const label of ["Tên đợt", "Mốc", "Giá trị", "Hạn (ngày)", "Gắn đợt giao"])
-      expect(within(cards[0] as HTMLElement).getByText(label)).toBeVisible();
-    expect(screen.getByText("Sau ký · 3 ngày")).toBeInTheDocument();
-    expect(screen.getByText("Trước xuất · đợt 1")).toBeInTheDocument();
-    expect(screen.getByText("Sau giao · đợt 2 · 30 ngày")).toBeInTheDocument();
-    // The days field points at its rule.
-    expect(screen.getByLabelText("Đợt 1 — số ngày")).toHaveAttribute(
-      "aria-describedby",
-      "plan-0-days-hint",
+    const table = within(plan).getByRole("table");
+    for (const name of ["Tên đợt", "Mốc", "Hạn (ngày)", "Gắn đợt giao", "Tính theo", "Số tiền"])
+      expect(within(table).getByRole("columnheader", { name })).toBeVisible();
+    expect(within(table).getAllByRole("textbox", { name: /— tên$/ })).toHaveLength(
+      contractDraft.paymentPlan.length,
     );
+    const rules = ["Sau ký · 3 ngày", "Trước xuất · đợt 1", "Sau giao · đợt 2 · 30 ngày"];
+    for (const [index, rule] of rules.entries())
+      expect(screen.getByLabelText(`Đợt ${index + 1} — số ngày`)).toHaveAccessibleDescription(rule);
   });
 
   it("BO-UX-26: an error is tied to its field (aria-invalid + aria-describedby)", async () => {
@@ -173,14 +168,13 @@ describe("Contract editor — round 5", () => {
     expect(await screen.findByText("2 lần")).toBeInTheDocument();
     await userEvent.click(await contractAction("Sửa"));
     for (const [label, unit] of [
-      [/Số lần in mẫu miễn phí/, "lần"],
+      [/In mẫu miễn phí/, "lần"],
       [/Thời hạn khiếu nại/, "ngày"],
     ] as const) {
       const box = screen.getByLabelText(label);
       expect(box).toHaveValue(unit === "lần" ? "2" : "7");
-      const field = box.closest("div")?.parentElement as HTMLElement;
-      expect(field).toHaveTextContent("*");
-      expect(within(field).getByText(unit)).toBeInTheDocument();
+      expect(screen.getByText(label)).toHaveTextContent("*");
+      expect(within(box.parentElement as HTMLElement).getByText(unit)).toBeInTheDocument();
     }
   });
 
@@ -191,20 +185,17 @@ describe("Contract editor — round 5", () => {
     expect(screen.getByLabelText("Đợt 1 — giá trị")).toHaveValue("30");
   });
 
-  it("B1 / BO-UX-29: delivery windows are date pickers; each line shows the ordered cartons", async () => {
+  it("B1 / BO-UX-29: delivery windows are date pickers; each box is read with the cartons ordered of its line", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
     const start = screen.getByLabelText("Đợt 1 giao chậm nhất");
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(document.querySelector('input[type="date"]')).toBeNull();
-    for (const id of ["batch-0-line-0-hint", "batch-1-line-0-hint"]) {
-      expect(document.getElementById(id)).toHaveTextContent("/ 60 thùng");
-    }
-    expect(screen.getByLabelText("Đợt 1 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveAttribute(
-      "aria-describedby",
-      "batch-0-line-0-hint",
-    );
+    for (const batch of [1, 2])
+      expect(
+        screen.getByLabelText(`Đợt ${batch} — LY-GIAY-DEMO-12OZ-XANH (thùng)`),
+      ).toHaveAccessibleDescription("60 thùng");
   });
 
   it("BO-UX-5: 'Bỏ thay đổi' asks before throwing away edits", async () => {

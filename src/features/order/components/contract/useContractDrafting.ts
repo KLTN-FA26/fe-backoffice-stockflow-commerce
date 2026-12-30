@@ -7,6 +7,7 @@ import { isSalesOwnerError } from "@/lib/references/sales-owner-access";
 import { toast } from "@/components/shared/Toast";
 
 import { contractErrorMessage, useCreateSalesContract } from "../../sales-contract-mutations";
+import { scrollToSection } from "../scroll-to-section";
 
 import type { EditorRequest } from "./useEditorRequests";
 import type { ContractFieldError } from "./useContractEditor";
@@ -63,7 +64,11 @@ export function useContractDrafting({
     legalMissing,
     focus,
     fieldErrors,
-    open: () => setEditing(true),
+    // "Sửa" stands well down the order's page: the form that takes its place is read from its top.
+    open: () => {
+      setEditing(true);
+      scrollToSection("contract");
+    },
     close: () => {
       setEditing(false);
       setDraftDefaults(false);

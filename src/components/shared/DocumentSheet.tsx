@@ -38,13 +38,25 @@ export function DocumentSheet({
 
 /**
  * The head of the paper: up to three columns of "label | value" facts, ruled off from each other. In two columns the third
- * takes the whole next row, so no empty cell is left beside it.
+ * takes the whole next row, so no empty cell is left beside it. `columns={2}`: two sides facing each other (seller and
+ * buyer), never three.
  */
-export function DocumentHead({ label, children }: { label: string; children: ReactNode }) {
+export function DocumentHead({
+  label,
+  columns = 3,
+  children,
+}: {
+  label: string;
+  columns?: 2 | 3;
+  children: ReactNode;
+}) {
   return (
     <section
       aria-label={label}
-      className="grid grid-cols-1 gap-px @min-[44rem]/sheet:grid-cols-2 @min-[66rem]/sheet:grid-cols-3"
+      className={cn(
+        "grid grid-cols-1 gap-px @min-[44rem]/sheet:grid-cols-2",
+        columns === 3 && "@min-[66rem]/sheet:grid-cols-3",
+      )}
     >
       {children}
     </section>

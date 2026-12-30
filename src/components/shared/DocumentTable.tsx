@@ -9,6 +9,8 @@ export interface DocumentTableColumn {
   /** Tailwind width class: the layout is fixed, so the header sets every column. */
   width?: string;
   align?: "right";
+  /** Stays in view when the table scrolls sideways; its cells take `DOC_CELL.pinned`. */
+  pinned?: boolean;
 }
 
 /**
@@ -25,6 +27,8 @@ export const DOC_CELL = {
   sub: "text-ink-secondary mt-0.5 block text-xs leading-4 tabular-nums",
   code: "font-[family-name:var(--font-mono)]",
   empty: "text-ink-tertiary",
+  /** The first column of a table with one column per batch: it stays in view when the table scrolls sideways. */
+  pinned: "bg-bg-surface sticky left-0 z-10",
 } as const;
 
 /** Rows that belong together (a line and its fees): one group, a hairline only between groups. */
@@ -42,13 +46,17 @@ export function DocumentTable({
 }: {
   caption: string;
   columns: readonly DocumentTableColumn[];
-  /** Tailwind min-width class. */
-  minWidth: string;
+  /** Tailwind min-width class; a number of rem where the data decides how many columns there are. */
+  minWidth: string | number;
   children: ReactNode;
 }) {
+  const counted = typeof minWidth === "number";
   return (
     <div className="overflow-x-auto">
-      <table className={cn("w-full table-fixed text-sm", minWidth)}>
+      <table
+        className={cn("w-full table-fixed text-sm", !counted && minWidth)}
+        style={counted ? { minWidth: `${minWidth}rem` } : undefined}
+      >
         <caption className="sr-only">{caption}</caption>
         <thead className="text-ink-primary bg-bg-subtle border-b border-(--table-line) text-xs">
           <tr>
@@ -59,6 +67,7 @@ export function DocumentTable({
                 className={cn(
                   "px-3 py-2.5 text-left font-semibold whitespace-nowrap first:pl-4 last:pr-4",
                   column.align === "right" && "text-right",
+                  column.pinned && "bg-bg-subtle sticky left-0 z-10",
                   column.width,
                 )}
               >
