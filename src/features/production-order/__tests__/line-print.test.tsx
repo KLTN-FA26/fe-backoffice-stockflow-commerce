@@ -116,4 +116,25 @@ describe("Dòng đơn sản xuất — thông tin in dưới SKU", () => {
     expect(await screen.findByText(/Xưởng số 2/)).toBeInTheDocument();
     expect(screen.queryByText(PRODUCTION_PLATE_LABELS.holderDiffers)).not.toBeInTheDocument();
   });
+
+  it("khuôn đang được xưởng khác dùng để in: nhắc theo BE, kể cả khi khuôn giữ ở xưởng của đơn", async () => {
+    mockProductionApi([PRODUCTION_ORDER_PERMISSIONS.read]);
+    const lineOf = (plateInUseElsewhere: boolean) =>
+      productionOrderLineDto.parse({
+        ...productionOrder().lines[0],
+        plate: { setId: "77777777-0000-4000-8000-000000000001", status: "IN_USE", expired: false },
+        plateHolderDiffers: false,
+        plateInUseElsewhere,
+      });
+    const { unmount } = renderProductionScreen(
+      <LinesCard order={productionOrder({ status: "DRAFT", lines: [lineOf(true)] })} />,
+    );
+    expect(await screen.findByText(PRODUCTION_PLATE_LABELS.inUseElsewhere)).toBeInTheDocument();
+    unmount();
+    renderProductionScreen(
+      <LinesCard order={productionOrder({ status: "DRAFT", lines: [lineOf(false)] })} />,
+    );
+    expect(await screen.findByText("CUS-TEE-001")).toBeInTheDocument();
+    expect(screen.queryByText(PRODUCTION_PLATE_LABELS.inUseElsewhere)).not.toBeInTheDocument();
+  });
 });

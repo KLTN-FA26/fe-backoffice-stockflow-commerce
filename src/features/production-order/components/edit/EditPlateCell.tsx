@@ -39,7 +39,9 @@ export function EditPlateCell({
 }: {
   form: UseFormReturn<ProductionOrderEditValues>;
   index: number;
-  line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers" | "sku"> | undefined;
+  line:
+    | Pick<ProductionOrderLine, "plate" | "plateHolderDiffers" | "plateInUseElsewhere" | "sku">
+    | undefined;
   originalWorkshopId: string;
 }) {
   const workshopId = useWatch({ control: form.control, name: "workshopId" });
