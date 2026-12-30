@@ -9,9 +9,8 @@ const batches = (seqs: readonly number[]) => seqs.map((seq) => `đợt ${seq}`).
 export const ORDER_CONTRACT_LABELS = {
   /** Một dòng dưới nút "Gửi hợp đồng" khi chưa gửi được (R7). */
   sendBlocked: {
-    missing: (seqs: readonly number[]) => `Còn thiếu: cửa sổ giao ${batches(seqs)}.`,
-    past: (seqs: readonly number[]) =>
-      `Cần sửa: cửa sổ giao ${batches(seqs)} bắt đầu trước hôm nay.`,
+    missing: (seqs: readonly number[]) => `Còn thiếu: hạn giao ${batches(seqs)}.`,
+    past: (seqs: readonly number[]) => `Cần sửa: hạn giao ${batches(seqs)} bắt đầu trước hôm nay.`,
   },
   /**
    * Gửi bị BE từ chối vì điều kiện FE không biết trước (hợp đồng / khách không có trường báo): nói vì sao và ai gỡ

@@ -23,6 +23,7 @@ import { CancelledMoneyNote } from "./cancellation/CancelledMoneyNote";
 import { OrderCancellationPanel } from "./cancellation/OrderCancellationPanel";
 import { CompletionHoldCard } from "./completion-hold/CompletionHoldCard";
 import { OrderContractSection } from "./contract/OrderContractSection";
+import { DeliverySettings } from "./delivery/DeliverySettings";
 import { DeliverySchedulePanel } from "./delivery-schedule/DeliverySchedulePanel";
 import { FailureCaseSection } from "./failure-case/FailureCaseSection";
 import { OrderDeliveryDocuments } from "./OrderDeliveryDocuments";
@@ -79,7 +80,7 @@ export function OrderDetailTabs({
   settlement: ReactNode;
   /** Khối "Trả hàng" do chỗ ghép truyền vào (`returns-slot.ts`). */
   returns: ReactNode;
-  /** Khe liên kết của từng đợt giao (chuyến xe / lô giao / kế hoạch) trên thẻ "Lịch giao" (`flow-slot.ts`). */
+  /** Khe liên kết của từng đợt giao (chuyến xe / lô giao / kế hoạch) trong bảng "Lịch giao" (`flow-slot.ts`). */
   batchFlowSlot?: OrderBatchFlowSlot;
   /** Việc chờ quyết trong từng tab: số trên tab, cùng số với dải "Việc tiếp theo". */
   waiting: OrderWaiting;
@@ -126,19 +127,19 @@ export function OrderDetailTabs({
               <DeliverySchedulePanel order={order} can={can} batchFlowSlot={batchFlowSlot} />
               <FailureCaseSection order={order} can={can} />
               <ShortfallCardSection order={order} can={can} />
-              <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+              <DeliverySettings>
                 <OrderShippingWarehouseCard order={order} can={can} />
                 {fulfilmentStage && (
                   <>
-                    <CompletionHoldCard order={order} can={can} />
-                    <OrderEstimateCard order={order} estimateSlot={estimateSlot} />
                     <OrderPartialShipmentCard order={order} can={can} />
+                    <OrderEstimateCard order={order} estimateSlot={estimateSlot} />
+                    <CompletionHoldCard order={order} can={can} />
+                    <OrderLotTraceLink orderId={order.orderId} can={can} />
                   </>
                 )}
-              </div>
+              </DeliverySettings>
               {fulfilmentStage && (
                 <>
-                  <OrderLotTraceLink orderId={order.orderId} can={can} />
                   <OrderShipments order={order} />
                   <OrderDeliveryDocuments orderId={order.orderId} />
                 </>

@@ -2,7 +2,6 @@ import { DELIVERY_BATCH_PAYMENT_LABELS as L } from "@/constants/labels-order";
 import { INSTALLMENT_MILESTONE_LABELS } from "@/constants/labels-payment";
 import { formatMoney } from "@/lib/format";
 import { formatDate } from "@/lib/format/date";
-import { ToneDot } from "@/components/shared/column-helpers";
 
 import type { ReactNode } from "react";
 import type { BatchPayment, BlockingInstallment, DeliveryBatch } from "../../delivery-batch-api";
@@ -27,12 +26,26 @@ function BlockingInstallmentItem({
   return (
     <li className="text-ink-secondary flex flex-wrap gap-x-2 text-xs tabular-nums">
       <span className="text-ink-primary font-medium">{L.seq(i.seq)}</span>
-      <span>{milestoneLabel(i.milestone)}</span>
-      <span className="font-[family-name:var(--font-mono)]">
-        {L.outstanding(formatMoney(i.outstanding, currency))}
-      </span>
+      <span className="text-ink-primary">{milestoneLabel(i.milestone)}</span>
+      <span>{L.outstanding(formatMoney(i.outstanding, currency))}</span>
       <span>{i.dueDate ? L.due(formatDate(i.dueDate)) : L.noDue}</span>
     </li>
+  );
+}
+
+const DOT = {
+  positive: "bg-dot-positive",
+  warning: "bg-dot-warning",
+  danger: "bg-dot-danger",
+} as const;
+
+/** `ToneDot` on two lines when it has to: an amount in the label makes it wider than its column. */
+function PaymentState({ tone, children }: { tone: keyof typeof DOT; children: ReactNode }) {
+  return (
+    <p className="text-ink-primary flex items-start gap-2 leading-5 font-medium">
+      <span aria-hidden className={`mt-[0.3125rem] size-2.5 shrink-0 rounded-full ${DOT[tone]}`} />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -59,21 +72,20 @@ export function DeliveryBatchPayment({
   const seesMoney = payment.installments != null;
   const installments = payment.installments ?? [];
   if (batch.deliveredAt) {
-    content = <ToneDot tone="positive" label={L.delivered(formatDate(batch.deliveredAt))} />;
+    content = (
+      <PaymentState tone="positive">{L.delivered(formatDate(batch.deliveredAt))}</PaymentState>
+    );
   } else if (payment.blocksHandover || (granted && installments.length > 0)) {
     content = (
       <div className="space-y-1">
         {payment.blocksHandover ? (
-          <ToneDot
-            tone="danger"
-            label={
-              seesMoney
-                ? L.blocking(formatMoney(payment.dueBeforeHandover, payment.currency))
-                : L.blockingUnpaid
-            }
-          />
+          <PaymentState tone="danger">
+            {seesMoney
+              ? L.blocking(formatMoney(payment.dueBeforeHandover, payment.currency))
+              : L.blockingUnpaid}
+          </PaymentState>
         ) : (
-          <ToneDot tone="warning" label={L.granted} />
+          <PaymentState tone="warning">{L.granted}</PaymentState>
         )}
         {installments.length > 0 && (
           <ul aria-label={L.installments} className="space-y-0.5 pl-4.5">
@@ -91,11 +103,10 @@ export function DeliveryBatchPayment({
   } else if (batch.state === "CLOSED") {
     return null;
   } else {
-    content = <ToneDot tone="positive" label={L.eligible} />;
+    content = <PaymentState tone="positive">{L.eligible}</PaymentState>;
   }
   return (
     <div role="group" aria-label={L.title} className="text-[0.8125rem]">
-      <span className="text-ink-tertiary block text-xs">{L.title}</span>
       {content}
     </div>
   );

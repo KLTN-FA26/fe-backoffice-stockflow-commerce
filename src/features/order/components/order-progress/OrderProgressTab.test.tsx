@@ -107,7 +107,7 @@ describe("OrderProgressTab", () => {
     expect(steps.filter((s) => s.getAttribute("aria-current") === "step")).toHaveLength(2);
     expect(steps[8]).toHaveTextContent("Tài xế · Trần Văn Bình");
     expect(steps[9]).toHaveTextContent("Dự kiến 23/12/2026");
-    expect(within(first).getByText("Cửa sổ giao 20/12/2026 – 23/12/2026")).toBeInTheDocument();
+    expect(within(first).getByText("Hạn giao 20/12/2026 – 23/12/2026")).toBeInTheDocument();
     expect(within(first).getAllByText("Đang giao")).toHaveLength(2); // batch state tag + IN_TRANSIT step
     // Chỉ đọc: ngoài nút gập các bước thì không có nút nào
     expect(within(first).getAllByRole("button")).toHaveLength(1);

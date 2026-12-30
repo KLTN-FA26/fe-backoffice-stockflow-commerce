@@ -1,14 +1,16 @@
 "use client";
 
-import { ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
+import { ORDER_DELIVERY_BATCH_PERMISSIONS, ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
 
 import { useShippingCoverage, useShippingWarehouseOptions } from "../shipping-warehouse-queries";
 import { isWarehouseLocked, shippingWarehouseControl } from "../shipping-warehouse-rules";
 
+import { DeliverySettingRow, SETTING_NOTE_CLASS } from "./delivery/DeliverySettings";
 import { ChooseShippingWarehouseAction } from "./shipping-warehouse/ChooseShippingWarehouseAction";
 import { CoverageSummary } from "./shipping-warehouse/CoverageSummary";
 
 import type { PermissionCode } from "@/lib/auth";
+import type { ShippingCoverage } from "../shipping-warehouse-schemas";
 import type { Order } from "../types";
 
 const L = ORDER_SHIPPING_WAREHOUSE_LABELS.card;
@@ -38,45 +40,43 @@ export function OrderShippingWarehouseCard({ order, can }: OrderShippingWarehous
   const lockReason = held ? L.locked : lock === "NONE" ? null : CHANGE_LOCK[lock];
   // Chưa biết còn đổi được không thì chưa hiện nút; không tải được thì vẫn hiện, BE là bên quyết
   const checking = coverage.isPending || (asksLock && options.isPending);
+  // The delivery schedule above already lists what every batch holds: this line repeats it only to those who cannot see it
+  const inSchedule =
+    can(ORDER_DELIVERY_BATCH_PERMISSIONS.read) &&
+    !!coverage.data &&
+    coverage.data.batches.length > 0;
   return (
-    <section
+    <DeliverySettingRow
       id="order-shipping-warehouse"
-      aria-label={L.title}
-      className="border-border-default bg-bg-surface scroll-mt-20 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
+      label={L.title}
+      action={
+        control.canChoose &&
+        !lockReason &&
+        !checking && <ChooseShippingWarehouseAction order={order} hasChosen={hasChosen} />
+      }
     >
-      <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
-      {coverage.isPending && <p className="text-ink-secondary text-xs">{L.loading}</p>}
+      {coverage.isPending && <span className="text-ink-secondary font-normal">{L.loading}</span>}
       {coverage.isError && (
-        <p role="alert" className="text-danger text-xs">
+        <span role="alert" className="text-danger font-normal">
           {L.failed}
-        </p>
+        </span>
       )}
-      {coverage.data && (
+      {coverage.data && !hasChosen && L.none}
+      {coverage.data && hasChosen && (
         <>
-          <p className="text-ink-primary text-[0.8125rem] font-medium">
-            {hasChosen
-              ? coverage.data.warehouseCode
-                ? L.chosen(coverage.data.warehouseCode, coverage.data.warehouseName)
-                : coverage.data.warehouseName
-                  ? L.chosen(coverage.data.warehouseName)
-                  : L.chosen(L.chosenUnknown)
-              : L.none}
-          </p>
-          {hasChosen ? (
-            <CoverageSummary coverage={coverage.data} />
-          ) : (
-            <p className="text-ink-secondary mt-1 text-xs">{L.noneHint}</p>
-          )}
+          <span>{warehouseNameOf(coverage.data)}</span>
+          <CoverageSummary coverage={coverage.data} detailed={!inSchedule} />
         </>
       )}
-      {control.canChoose && !lockReason && !checking && (
-        <div className="mt-3">
-          <ChooseShippingWarehouseAction order={order} hasChosen={hasChosen} />
-        </div>
-      )}
       {control.canChoose && lockReason && (
-        <p className="text-ink-tertiary mt-3 text-xs">{lockReason}</p>
+        <span className={`${SETTING_NOTE_CLASS} font-normal`}>{lockReason}</span>
       )}
-    </section>
+    </DeliverySettingRow>
   );
+}
+
+/** The warehouse by the name and code BE sends; without either the line still says that one was chosen. */
+function warehouseNameOf({ warehouseCode: code, warehouseName: name }: ShippingCoverage): string {
+  if (code) return L.chosen(code, name);
+  return name ?? L.chosenUnknown;
 }

@@ -37,7 +37,7 @@ export const DELAY_ALERT_DESCRIPTIONS = {
   AT_RISK: "Dự kiến xong muộn hơn ngày cần hàng.",
   PRODUCTION_LATE: "Quá ngày cần hàng mà chưa nhập kho đủ.",
   PO_NEEDED: "Sắp tới ngày giao mà còn thùng chưa có đơn sản xuất.",
-  DELIVERY_LATE: "Quá cửa sổ giao mà chưa bàn giao hết.",
+  DELIVERY_LATE: "Quá hạn giao mà chưa bàn giao hết.",
 } as const satisfies Record<DelayAlertType, string>;
 
 export const PRODUCTION_LABELS = {
@@ -323,7 +323,7 @@ export const PRODUCTION_LABELS = {
     truncated: "Danh sách đã bị cắt ở giới hạn — thu hẹp bộ lọc để xem phần còn lại.",
     orderNumber: "Đơn bán",
     batch: "Đợt",
-    window: "Cửa sổ giao",
+    window: "Hạn giao",
     warehouse: "Kho xuất",
     shortCartons: "Thiếu (thùng)",
     lines: "Dòng thiếu",
@@ -473,7 +473,7 @@ export const PRODUCTION_LABELS = {
       code: "Đơn sản xuất",
       workshop: "Xưởng",
       order: "Đơn bán · đợt",
-      window: "Cửa sổ giao",
+      window: "Hạn giao",
       warehouse: "Kho nhận",
       needBy: "Ngày cần hàng",
       expected: "Dự kiến xong",

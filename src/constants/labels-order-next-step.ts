@@ -177,7 +177,7 @@ export const RELEASABLE_BATCH_LABELS = {
   order: "Đơn",
   customer: "Khách hàng",
   batch: "Đợt",
-  window: "Cửa sổ giao",
+  window: "Hạn giao",
   warehouse: "Kho xuất",
   cartons: "Thùng",
   state: "Trạng thái",

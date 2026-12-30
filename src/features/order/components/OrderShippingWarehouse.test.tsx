@@ -112,12 +112,12 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
       ]),
     });
     const region = await card();
-    expect(await within(region).findByText("Kho xuất: HCM01")).toBeInTheDocument();
+    expect(await within(region).findByText("HCM01")).toBeInTheDocument();
     expect(within(region).getByText(/Đã giữ đủ hàng/)).toBeInTheDocument();
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("BE#488: kho có tên → 'Kho xuất: <tên> (mã)'; BE cũ chưa có tên → chỉ mã", async () => {
+  it("BE#488: kho có tên → '<tên> (mã)'; BE cũ chưa có tên → chỉ mã", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.warehouseManager, {
       coverage: {
         ...apiCoverage([
@@ -127,9 +127,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
         warehouseName: "Kho TP.HCM",
       },
     });
-    expect(
-      await within(await card()).findByText("Kho xuất: Kho TP.HCM (HCM01)"),
-    ).toBeInTheDocument();
+    expect(await within(await card()).findByText("Kho TP.HCM (HCM01)")).toBeInTheDocument();
   });
 
   it("tên kho trùng mã thì không lặp lại", async () => {
@@ -142,7 +140,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
         warehouseName: "HCM01",
       },
     });
-    expect(await within(await card()).findByText("Kho xuất: HCM01")).toBeInTheDocument();
+    expect(await within(await card()).findByText("HCM01")).toBeInTheDocument();
   });
 
   it("không có mã kho xuất nào → không có thẻ và không gọi API kho xuất", async () => {

@@ -1,53 +1,39 @@
 "use client";
 
-import { ListChecks, Package, Truck } from "lucide-react";
+import Link from "next/link";
 
-import { ORDER_FLOW_LABELS, SHIPMENT_PERMISSIONS } from "@/constants";
+import { SHIPMENT_PERMISSIONS } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
 import { useShipments } from "@/features/shipping/queries";
-import { ActionTrigger } from "@/components/shared/ObjectActions";
-import { SplitActions } from "@/components/shared/SplitActions";
+import { ORDER_FLOW_STATUSES } from "@/features/order";
 
 import { buildBatchFlowLinks } from "./order-flow-links";
 
-import type { LucideIcon } from "lucide-react";
 import type { OrderBatchFlowSlotProps } from "@/features/order";
-import { ORDER_FLOW_STATUSES } from "@/features/order";
-import type { BatchFlowKind } from "./order-flow-links";
 
 const MAX_ROWS = 50;
-const ICONS: Record<BatchFlowKind, LucideIcon> = {
-  load: Truck,
-  shipment: Package,
-  plan: ListChecks,
-};
 
 /**
- * Liên kết của MỘT đợt giao trên thẻ "Lịch giao" (tab Giao hàng): một nút split — nút chính là chuyến xe của đợt (chưa có
- * thì lô giao, rồi kế hoạch xếp xe), ▾ là các liên kết còn lại. Lô giao thuộc đợt nào theo `ShipmentRow.deliveryBatchId`
- * (BE). Cùng truy vấn với header đơn nên không gọi thêm; không có quyền / lỗi tải / chưa có đích → không hiện gì.
+ * Liên kết của MỘT đợt giao trong bảng "Lịch giao" (tab Giao hàng): chuyến xe, lô giao, kế hoạch xếp xe của đợt, mỗi đích
+ * một dòng chữ dưới trạng thái của đợt. Lô giao thuộc đợt nào theo `ShipmentRow.deliveryBatchId` (BE). Cùng truy vấn với
+ * header đơn nên không gọi thêm; không có quyền / lỗi tải / chưa có đích → không hiện gì.
  */
-export function OrderBatchFlowLinks({
-  orderId,
-  status,
-  batchId,
-  batchSeq,
-}: OrderBatchFlowSlotProps) {
+export function OrderBatchFlowLinks({ orderId, status, batchId }: OrderBatchFlowSlotProps) {
   const can = usePermissionChecker();
   const enabled = ORDER_FLOW_STATUSES.includes(status) && can(SHIPMENT_PERMISSIONS.read);
   const shipments = useShipments({ orderId, size: MAX_ROWS }, { enabled });
   const rows = (shipments.data?.items ?? []).filter((row) => row.deliveryBatchId === batchId);
-  const [main, ...rest] = buildBatchFlowLinks(rows, can);
-  if (!main) return null;
+  const links = buildBatchFlowLinks(rows, can);
+  if (links.length === 0) return null;
   return (
-    <SplitActions
-      menuLabel={ORDER_FLOW_LABELS.batchMenuAria(batchSeq)}
-      hasMenu={rest.length > 0}
-      primary={<ActionTrigger icon={ICONS[main.kind]} label={main.label} href={main.href} />}
-    >
-      {rest.map((link) => (
-        <ActionTrigger key={link.key} icon={ICONS[link.kind]} label={link.label} href={link.href} />
+    <ul className="mt-1.5 space-y-0.5 text-[0.8125rem]">
+      {links.map((link) => (
+        <li key={link.key}>
+          <Link href={link.href} className="text-accent-text break-words hover:underline">
+            {link.label}
+          </Link>
+        </li>
       ))}
-    </SplitActions>
+    </ul>
   );
 }

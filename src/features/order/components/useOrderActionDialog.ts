@@ -13,10 +13,6 @@ import { orderKeys } from "../queries";
 import type { ApiError } from "@/lib/api/error";
 import type { OrderErrorView, OrderStatusActionKey } from "../errors";
 
-/** Kiểu nút thao tác ở card trạng thái (dùng chung các thao tác đơn). */
-export const ORDER_ACTION_BUTTON =
-  "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted w-full rounded-[var(--r-sm)] border px-3 py-2 text-[0.8125rem] font-medium";
-
 /** Lỗi giữ dialog mà dữ liệu đang hiện đã cũ → tải lại đơn (kèm danh sách kho) dưới dialog. */
 const RELOAD_CODES: readonly string[] = ["OPTIMISTIC_LOCK", "WAREHOUSE_CANNOT_PRINT"];
 

@@ -1,8 +1,7 @@
 "use client";
 
-import { PackageX } from "lucide-react";
-
 import { FAILURE_CASE_LABELS, ORDER_PERMISSIONS } from "@/constants";
+import { DetailPanel } from "@/components/shared/DetailPanel";
 
 import { mayHaveDeliveryFailures } from "../../delivery-failure-lifecycle";
 import { useOrderDeliveryFailures } from "../../delivery-failure-queries";
@@ -32,15 +31,8 @@ export function FailureCaseSection({
   if (!relevant) return null;
   const cases = query.data ?? [];
   return (
-    <section
-      // Đích của dải "Việc tiếp theo" (`#delivery-failures`)
-      id="delivery-failures"
-      aria-label={S.title}
-      className="border-border-default bg-bg-surface scroll-mt-4 rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
-    >
-      <h2 className="text-ink-primary mb-3 flex items-center gap-1.5 text-sm font-semibold">
-        <PackageX className="text-warning size-3.5" aria-hidden="true" /> {S.title}
-      </h2>
+    // Đích của dải "Việc tiếp theo" (`#delivery-failures`)
+    <DetailPanel id="delivery-failures" title={S.title}>
       {query.isPending ? (
         <p className="text-ink-tertiary text-xs">{S.loading}</p>
       ) : query.isError ? (
@@ -71,6 +63,6 @@ export function FailureCaseSection({
           )}
         </ul>
       )}
-    </section>
+    </DetailPanel>
   );
 }

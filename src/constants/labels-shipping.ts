@@ -273,6 +273,16 @@ export const SHIPPING_UI_LABELS = {
     correction: SHIPPING_CORRECTION_LABELS,
   },
   orderShipments: {
+    title: "Lô giao",
+    columns: {
+      lot: "Lô",
+      status: "Trạng thái",
+      handedOver: "Bàn giao",
+      outcome: "Kết quả",
+      goods: "Hàng đã giao",
+    },
+    lot: (index: number) => `Lô ${index}`,
+    reasonUnknown: "Không rõ lý do",
     open: "Mở lô giao",
     pieces: (count: number) => `${count.toLocaleString("vi-VN")} cái`,
   },

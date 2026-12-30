@@ -83,9 +83,7 @@ async function openDialog(list: () => unknown = () => messages) {
   });
   const user = userEvent.setup();
   const card = await screen.findByRole("region", { name: "Lịch giao" });
-  await user.click(
-    within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[1] as HTMLElement,
-  );
+  await user.click(within(card).getAllByRole("button", { name: "Dời hạn giao" })[1] as HTMLElement);
   return { user, get, post, dialog: await screen.findByRole("dialog") };
 }
 
@@ -96,7 +94,7 @@ async function fillRest(user: User, dialog: HTMLElement) {
 }
 
 const submitButton = (dialog: HTMLElement) =>
-  within(dialog).getByRole("button", { name: "Dời cửa sổ giao" });
+  within(dialog).getByRole("button", { name: "Dời hạn giao" });
 const chooseMessageKind = (user: User, dialog: HTMLElement) =>
   user.click(within(dialog).getByRole("radio", { name: "Tin nhắn của khách" }));
 

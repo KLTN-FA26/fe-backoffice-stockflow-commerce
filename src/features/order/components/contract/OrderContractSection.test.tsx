@@ -615,7 +615,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
     await userEvent.click(await screen.findByRole("button", { name: /Ghi nhận đã ký/ }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/Đợt giao 1 đã qua. Sau khi ký dùng 'Dời cửa sổ giao'/),
+      within(dialog).getByText(/Đợt giao 1 đã qua. Sau khi ký dùng 'Dời hạn giao'/),
     ).toBeInTheDocument();
     const file = new File(["%PDF-1.4"], "scan.pdf", { type: "application/pdf" });
     await userEvent.upload(within(dialog).getByLabelText(/File đã ký/), file);

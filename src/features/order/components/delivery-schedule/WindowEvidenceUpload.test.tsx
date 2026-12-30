@@ -84,9 +84,7 @@ async function openDialog(
   await renderWf4Detail(WF4_PERMISSION_SETS.sales, { [SCHEDULE_PATH]: schedule });
   const user = userEvent.setup(options);
   const card = await screen.findByRole("region", { name: "Lịch giao" });
-  await user.click(
-    within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[1] as HTMLElement,
-  );
+  await user.click(within(card).getAllByRole("button", { name: "Dời hạn giao" })[1] as HTMLElement);
   return { user, post, put, dialog: await screen.findByRole("dialog") };
 }
 
@@ -100,7 +98,7 @@ async function fillRest(user: User, dialog: HTMLElement) {
 
 const fileInput = (dialog: HTMLElement) => within(dialog).getByLabelText("Tệp bằng chứng");
 const submitButton = (dialog: HTMLElement) =>
-  within(dialog).getByRole("button", { name: "Dời cửa sổ giao" });
+  within(dialog).getByRole("button", { name: "Dời hạn giao" });
 
 // Các khối được kiểm nằm ở tab "delivery" của trang chi tiết đơn (`OrderDetailTabs`)
 openOrderDetailTabInFile("delivery");

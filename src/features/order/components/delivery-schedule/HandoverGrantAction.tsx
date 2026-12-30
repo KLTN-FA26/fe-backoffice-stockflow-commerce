@@ -19,8 +19,6 @@ import type { HandoverGrant } from "@/lib/references/handover-grants";
 
 const CHIP =
   "text-ink-primary inline-flex items-center rounded-[var(--r-sm)] bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
-const BUTTON =
-  "border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-[var(--r-sm)] border px-2.5 py-1 text-xs font-medium";
 
 /**
  * Chip "Giao trước · chưa thu" của đợt giao đã được cho giao trước; rê / focus để đọc ai cho, lúc nào, vì sao (khi đọc
@@ -106,7 +104,6 @@ export function HandoverGrantAction({
           type="button"
           variant="outline"
           size="sm"
-          className={BUTTON}
           onClick={() => {
             grantMutation.reset();
             setDialogOpen(true);
@@ -120,7 +117,6 @@ export function HandoverGrantAction({
           type="button"
           variant="outline"
           size="sm"
-          className={BUTTON}
           disabled={revokeMutation.isPending}
           onClick={() => revokeMutation.mutate(target)}
         >
@@ -128,7 +124,7 @@ export function HandoverGrantAction({
         </Button>
       )}
       {revokeMutation.isError && (
-        <span role="alert" className="text-danger basis-full text-right text-xs">
+        <span role="alert" className="text-danger basis-full text-xs">
           {serverErrorMessage(revokeMutation.error)}
         </span>
       )}

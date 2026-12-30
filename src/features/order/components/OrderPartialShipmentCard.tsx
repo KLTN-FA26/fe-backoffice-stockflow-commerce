@@ -2,6 +2,7 @@ import { ORDER_PARTIAL_SHIPMENT_LABELS, ORDER_PERMISSIONS } from "@/constants";
 
 import { partialShipmentControl } from "../partial-shipment";
 
+import { DeliverySettingRow, SETTING_NOTE_CLASS } from "./delivery/DeliverySettings";
 import { OrderPartialShipmentAction } from "./OrderPartialShipmentAction";
 
 import type { PermissionCode } from "@/lib/auth";
@@ -40,26 +41,17 @@ export function OrderPartialShipmentCard({ order, can }: OrderPartialShipmentCar
         : null;
 
   return (
-    <section
-      aria-label={L.title}
-      className="border-border-default bg-bg-surface rounded-[var(--card-radius)] border p-[var(--card-pad)] shadow-(--card-shadow)"
+    <DeliverySettingRow
+      label={L.title}
+      action={control.canChange && <OrderPartialShipmentAction order={order} next={control.next} />}
     >
-      <h2 className="text-ink-primary mb-2 text-sm font-semibold">{L.title}</h2>
-      {/* What the state means for the warehouse is a tooltip: the card itself says the state only */}
-      <p
-        className="text-ink-primary text-[0.8125rem] font-medium"
-        title={control.allowed ? L.hintOn : L.hintOff}
-      >
+      {/* What the state means for the warehouse is a tooltip: the line itself says the state only */}
+      <span title={control.allowed ? L.hintOn : L.hintOff}>
         {control.allowed ? L.stateOn : L.stateOff}
-      </p>
-      {control.canChange && (
-        <div className="mt-3">
-          <OrderPartialShipmentAction order={order} next={control.next} />
-        </div>
-      )}
+      </span>
       {lockText && can(ORDER_PERMISSIONS.partialShipment) && (
-        <p className="text-ink-tertiary mt-3 text-xs">{lockText}</p>
+        <span className={`${SETTING_NOTE_CLASS} max-w-[68ch] font-normal`}>{lockText}</span>
       )}
-    </section>
+    </DeliverySettingRow>
   );
 }

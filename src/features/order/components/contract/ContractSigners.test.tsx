@@ -185,7 +185,7 @@ describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
         throw new Error("down");
       },
     });
-    expect(await screen.findByText(/Còn thiếu: cửa sổ giao/)).toBeInTheDocument();
+    expect(await screen.findByText(/Còn thiếu: hạn giao/)).toBeInTheDocument();
     expect(screen.queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();
   });
 });

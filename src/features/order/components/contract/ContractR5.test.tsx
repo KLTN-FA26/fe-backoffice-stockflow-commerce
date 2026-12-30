@@ -248,7 +248,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     const panel = screen.getByRole("region", { name: /Còn thiếu để gửi/ });
     expect(within(panel).getByText("Khách đang xin gộp hàng")).toBeVisible();
     // The FE's own hint is not shown beside the BE's answer.
-    expect(screen.queryByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeNull();
+    expect(screen.queryByText("Còn thiếu: hạn giao đợt 1.")).toBeNull();
   });
 
   it("kế hoạch 2: a reason tied to a field opens the editor and puts the cursor in that field", async () => {
@@ -274,7 +274,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     });
     expect(await screen.findByText("Chưa kiểm được")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
-    expect(screen.getByText("Còn thiếu: cửa sổ giao đợt 1.")).toBeInTheDocument();
+    expect(screen.getByText("Còn thiếu: hạn giao đợt 1.")).toBeInTheDocument();
   });
 
   it("kế hoạch 2: a past window (WINDOW_PAST) locks Gửi and the credit warning cannot bypass it", async () => {

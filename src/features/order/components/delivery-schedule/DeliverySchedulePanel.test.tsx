@@ -1,6 +1,6 @@
 /**
  * Panel "Lịch giao" trên chi tiết đơn (docs 17 §4.5, §5.5, BR-28): hiển thị đợt giao + cửa sổ hiệu lực + thùng theo SKU +
- * lịch sử dời; action-gating "Dời cửa sổ giao" theo trạng thái đợt + mã quyền BE (`sales-order-delivery-batches:READ` / `sales-contracts:UPDATE`);
+ * lịch sử dời; action-gating "Dời hạn giao" theo trạng thái đợt + mã quyền BE (`sales-order-delivery-batches:READ` / `sales-contracts:UPDATE`);
  * form dời kiểm BR-28 trước khi gửi; lý do BE từ chối bằng tiếng Việt.
  */
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
@@ -185,7 +185,7 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
     expect(
       within(card).getByText(`Theo hợp đồng: ${formatWindowRange(inDays(10), inDays(14))}`),
     ).toBeInTheDocument();
-    expect(within(card).getByText("Lịch sử dời cửa sổ")).toBeInTheDocument();
+    expect(within(card).getByText("Lịch sử dời hạn giao")).toBeInTheDocument();
     expect(
       within(card).getByText(
         `${formatWindowRange(inDays(10), inDays(14))} → ${formatWindowRange(inDays(20), inDays(23))}`,
@@ -212,7 +212,7 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
     );
     const card = await panel();
     expect(within(card).queryByText("Đã dời")).not.toBeInTheDocument();
-    expect(within(card).queryByText("Lịch sử dời cửa sổ")).not.toBeInTheDocument();
+    expect(within(card).queryByText("Lịch sử dời hạn giao")).not.toBeInTheDocument();
     expect(within(card).getAllByText("Trễ")).toHaveLength(1);
   });
 
@@ -329,10 +329,10 @@ describe("Thanh toán của đợt — HOP-DONG-API-2 §C6 BS1 (E-BO7)", () => {
 });
 
 describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai) và trạng thái đợt", () => {
-  it("Sale (sales-contracts:UPDATE): nút 'Dời cửa sổ giao' ở mỗi đợt chưa bàn giao (Sẵn sàng / Chờ hàng)", async () => {
+  it("Sale (sales-contracts:UPDATE): nút 'Dời hạn giao' ở mỗi đợt chưa bàn giao (Sẵn sàng / Chờ hàng)", async () => {
     await renderSchedule();
     const card = await panel();
-    expect(within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })).toHaveLength(2);
+    expect(within(card).getAllByRole("button", { name: "Dời hạn giao" })).toHaveLength(2);
     expect(within(card).queryByText(/Chỉ Sale dời được/)).not.toBeInTheDocument();
   });
 
@@ -340,10 +340,8 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     for (const permissions of [WF4_PERMISSION_SETS.salesReadOnly, WF4_PERMISSION_SETS.accountant]) {
       await renderSchedule(permissions);
       const card = await panel();
-      expect(
-        within(card).queryByRole("button", { name: "Dời cửa sổ giao" }),
-      ).not.toBeInTheDocument();
-      expect(within(card).getByText("Chỉ Sale dời được")).toBeInTheDocument();
+      expect(within(card).queryByRole("button", { name: "Dời hạn giao" })).not.toBeInTheDocument();
+      expect(within(card).getByText("Chỉ Sale dời được hạn giao")).toBeInTheDocument();
       vi.restoreAllMocks();
       document.body.innerHTML = "";
     }
@@ -352,8 +350,8 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
   it("quản lý kho (sales-order-delivery-batches:READ, BE PR #317; không có sales-contracts:READ / :UPDATE) → thấy lịch nhưng KHÔNG có nút dời", async () => {
     await renderSchedule(WF4_PERMISSION_SETS.warehouseManager);
     const card = await panel();
-    expect(within(card).queryByRole("button", { name: "Dời cửa sổ giao" })).not.toBeInTheDocument();
-    expect(within(card).getByText("Chỉ Sale dời được")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Dời hạn giao" })).not.toBeInTheDocument();
+    expect(within(card).getByText("Chỉ Sale dời được hạn giao")).toBeInTheDocument();
   });
 
   it("không có sales-order-delivery-batches:READ (kể cả khi đọc được hợp đồng) → không hiện panel và KHÔNG gọi API lịch giao", async () => {
@@ -367,7 +365,7 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
     expect(callsTo(spy, SCHEDULE_PATH)).toBe(0);
   });
 
-  it("đợt đã bàn giao / đã giao / đã đóng / trạng thái lạ → không có nút (BR-28); Sale thấy lý do khoá", async () => {
+  it("đợt đã bàn giao / đã giao / đã đóng / trạng thái lạ → không có nút (BR-28), không để cột trống", async () => {
     await renderSchedule(WF4_PERMISSION_SETS.sales, () =>
       apiSchedule(
         ["IN_DELIVERY", "DELIVERED", "CLOSED", "SOMETHING_NEW"].map((state, index) =>
@@ -376,9 +374,22 @@ describe("Dời cửa sổ giao — action-gating theo mã quyền BE (≥ 3 vai
       ),
     );
     const card = await panel();
-    expect(within(card).queryByRole("button", { name: "Dời cửa sổ giao" })).not.toBeInTheDocument();
-    expect(within(card).getAllByText("Không dời được")).toHaveLength(4);
+    expect(within(card).queryByRole("button", { name: "Dời hạn giao" })).not.toBeInTheDocument();
+    expect(within(card).queryByRole("columnheader", { name: "Thao tác" })).not.toBeInTheDocument();
     expect(within(card).getByText("Không rõ")).toBeInTheDocument();
+  });
+
+  it("còn đợt dời được: đợt đã bàn giao nói không dời được, đợt kia có nút", async () => {
+    await renderSchedule(WF4_PERMISSION_SETS.sales, () =>
+      apiSchedule(
+        ["DELIVERED", "AWAITING_STOCK"].map((state, index) =>
+          apiBatch({ batchId: `b-${index}`, seq: index + 1, state }),
+        ),
+      ),
+    );
+    const card = await panel();
+    expect(within(card).getAllByText("Không dời được")).toHaveLength(1);
+    expect(within(card).getAllByRole("button", { name: "Dời hạn giao" })).toHaveLength(1);
   });
 });
 
@@ -387,7 +398,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     const { spy, user } = await renderSchedule();
     const card = await panel();
     await user.click(
-      within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[batchIndex] as HTMLElement,
+      within(card).getAllByRole("button", { name: "Dời hạn giao" })[batchIndex] as HTMLElement,
     );
     return { spy, user, dialog: await screen.findByRole("dialog") };
   }
@@ -409,14 +420,14 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     expect(dialog).toHaveTextContent(
       `Hạn giao hiện hành: ${formatWindowRange(inDays(30), inDays(34))}`,
     );
-    expect(within(dialog).getByRole("button", { name: "Dời cửa sổ giao" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Dời hạn giao" })).toBeDisabled();
   });
 
   it("form hợp lệ → POST đúng path + body (chỉ evidenceUploadId, ghi chú đã trim) + Idempotency-Key; đóng hộp thoại", async () => {
     const post = mockPost(TWO_BATCHES());
     const { user, dialog } = await openDialog();
     await fillValid(user, dialog);
-    const submit = within(dialog).getByRole("button", { name: "Dời cửa sổ giao" });
+    const submit = within(dialog).getByRole("button", { name: "Dời hạn giao" });
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
     await waitFor(() =>
@@ -440,7 +451,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     const { user, dialog } = await openDialog(0);
     await fillValid(user, dialog, inDays(36));
     expect(await within(dialog).findByText("Đợt 2 có hạn sớm hơn đợt trước.")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Dời cửa sổ giao" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Dời hạn giao" })).toBeDisabled();
     expect(post).not.toHaveBeenCalledWith(
       WINDOW_PATH(BATCH_1),
       expect.anything(),
@@ -471,7 +482,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     expect(within(dialog).getByRole("radio", { name: /Tệp đính kèm/ })).toBeChecked();
     expect(within(dialog).queryByLabelText(/Mã tin nhắn/)).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText("Tệp bằng chứng")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Dời cửa sổ giao" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Dời hạn giao" })).toBeDisabled();
   });
 
   it("ghi chú chỉ khoảng trắng bị coi là trống", async () => {
@@ -487,14 +498,14 @@ describe("Dời cửa sổ giao — lý do BE từ chối bằng tiếng Việt"
     const { user } = await renderSchedule();
     const card = await panel();
     await user.click(
-      within(card).getAllByRole("button", { name: "Dời cửa sổ giao" })[1] as HTMLElement,
+      within(card).getAllByRole("button", { name: "Dời hạn giao" })[1] as HTMLElement,
     );
     const dialog = await screen.findByRole("dialog");
     await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
     await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
     await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách xin dời");
     await attachEvidence(user, dialog);
-    const submit = within(dialog).getByRole("button", { name: "Dời cửa sổ giao" });
+    const submit = within(dialog).getByRole("button", { name: "Dời hạn giao" });
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
     return { dialog };
@@ -506,7 +517,7 @@ describe("Dời cửa sổ giao — lý do BE từ chối bằng tiếng Việt"
     await submitRefusedWith("DELIVERY_BATCH_WINDOW_LOCKED");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(toastError).toHaveBeenCalled());
-    expect(toastError.mock.calls[0]?.[0]).toBe("Không dời được cửa sổ giao");
+    expect(toastError.mock.calls[0]?.[0]).toBe("Không dời được hạn giao");
     expect(toastError.mock.calls[0]?.[1]).toMatch(/đã có thùng bàn giao/);
     await waitFor(() => expect(callsTo(get, SCHEDULE_PATH)).toBeGreaterThanOrEqual(2));
   });

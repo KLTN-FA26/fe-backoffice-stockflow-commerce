@@ -25,11 +25,10 @@ export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   card: {
     title: "Kho xuất",
     none: "Chưa chọn kho xuất",
-    noneHint: "Chờ chọn kho",
-    /** Có tên (BE#488) thì "Kho xuất: Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
+    /** Có tên (BE#488) thì "Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
     chosen: (code: string, name?: string | null) =>
-      name && name !== code ? `Kho xuất: ${name} (${code})` : `Kho xuất: ${code}`,
-    chosenUnknown: "đã chọn",
+      name && name !== code ? `${name} (${code})` : code,
+    chosenUnknown: "Đã chọn",
     loading: "Đang tải tình trạng giữ hàng…",
     failed: "Không tải được tình trạng giữ hàng của đơn.",
     /** Đã có hàng giữ ở kho xuất → không đổi sang kho khác (docs 17 §4.2 bước 2, BR-22). */

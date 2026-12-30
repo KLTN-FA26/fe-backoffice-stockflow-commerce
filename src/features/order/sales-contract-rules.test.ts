@@ -285,19 +285,19 @@ describe("S06-3 — gửi hợp đồng cần cửa sổ giao đủ và không �
   it("đợt chưa nhập cửa sổ → 'Còn thiếu'", () => {
     const blockers = sendBlockers(of(batch(1, null, null), batch(2, "2026-12-01")), TODAY);
     expect(blockers).toEqual({ missing: [1], past: [] });
-    expect(sendBlockersText(blockers)).toBe("Còn thiếu: cửa sổ giao đợt 1.");
+    expect(sendBlockersText(blockers)).toBe("Còn thiếu: hạn giao đợt 1.");
   });
 
   it("nhiều đợt thiếu gộp một câu", () => {
     expect(
       sendBlockersText(sendBlockers(of(batch(1, null, null), batch(2, null, null)), TODAY)),
-    ).toBe("Còn thiếu: cửa sổ giao đợt 1, đợt 2.");
+    ).toBe("Còn thiếu: hạn giao đợt 1, đợt 2.");
   });
 
   it("đợt bắt đầu trước hôm nay → 'Cần sửa'; bắt đầu đúng hôm nay thì được (BE: isBefore(today))", () => {
     const blockers = sendBlockers(of(batch(1, "2026-11-25"), batch(2, TODAY)), TODAY);
     expect(blockers).toEqual({ missing: [], past: [1] });
-    expect(sendBlockersText(blockers)).toMatch(/^Cần sửa: cửa sổ giao đợt 1 bắt đầu trước hôm nay/);
+    expect(sendBlockersText(blockers)).toMatch(/^Cần sửa: hạn giao đợt 1 bắt đầu trước hôm nay/);
   });
 
   it("đủ cửa sổ, không ở quá khứ → không có gì chặn", () => {

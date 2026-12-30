@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useChooseShippingWarehouse } from "../../shipping-warehouse-mutations";
 import { cartonTotals, holdOutcome } from "../../shipping-warehouse-rules";
 import { scrollToSection } from "../scroll-to-section";
-import { ORDER_ACTION_BUTTON, useOrderActionDialog } from "../useOrderActionDialog";
+import { useOrderActionDialog } from "../useOrderActionDialog";
 
 import { ChooseShippingWarehouseDialog } from "./ChooseShippingWarehouseDialog";
 
@@ -54,13 +54,7 @@ export function ChooseShippingWarehouseAction({
   const { mutate, isPending } = useChooseShippingWarehouse(dialog.hookOptions);
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={dialog.show}
-        className={ORDER_ACTION_BUTTON}
-      >
+      <Button type="button" variant="outline" size="sm" onClick={dialog.show}>
         <Warehouse className="size-3.5" /> {hasChosen ? L.card.change : L.card.choose}
       </Button>
       {dialog.open && (

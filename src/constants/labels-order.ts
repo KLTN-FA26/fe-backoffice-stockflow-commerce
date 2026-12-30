@@ -562,9 +562,13 @@ export const ORDER_CANCELLATION_FACT_LABELS = {
  * với người có `inventory-lot-traces:VIEW_PAGE`.
  */
 export const ORDER_LOT_TRACE_LABELS = {
+  title: "Lô hàng",
   link: "Truy xuất lô",
-  hint: "Các lô hàng đã giữ hoặc đã lấy cho đơn này.",
+  hint: "Các lô đã giữ hoặc đã lấy cho đơn này",
 } as const;
+
+/** The lines of the delivery tab that say how the order is shipped (`DeliverySettings`). */
+export const ORDER_DELIVERY_SETTINGS_LABELS = { title: "Thiết lập giao hàng" } as const;
 
 /**
  * Cột "Thanh toán của đợt" trong lịch giao (HOP-DONG-API-2 §C6 BS1, E-BO7): đợt nào đang bị chặn bàn giao vì còn đợt

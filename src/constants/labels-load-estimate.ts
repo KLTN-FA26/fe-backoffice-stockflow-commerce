@@ -81,7 +81,7 @@ export const LOAD_ESTIMATE_LABELS = {
         : `Ước tính hiện hành: ${vehicles} xe`,
     /** Sale đổi kho xuất sau khi đã ước tính (KE-HOACH §0 Q8, QUYET-DINH B1). */
     stale: (warehouseCode: string, date: string) =>
-      `Ước tính cũ theo kho ${warehouseCode} (${date}) đã hết hiệu lực — cần ước tính lại`,
+      `Ước tính cũ theo kho ${warehouseCode} (${date}) đã hết hiệu lực`,
     none: "Đơn chưa có ước tính xếp xe ở kho xuất hiện tại.",
     reEstimate: "Ước tính lại",
   },

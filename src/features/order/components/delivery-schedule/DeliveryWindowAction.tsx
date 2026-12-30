@@ -20,7 +20,7 @@ interface DeliveryWindowActionProps {
 }
 
 /**
- * Nút "Dời cửa sổ giao" của một đợt + hộp thoại (docs 17 §4.5, BR-28). Hiện khi người dùng có
+ * Nút "Dời hạn giao" của một đợt + hộp thoại (docs 17 §4.5, BR-28). Hiện khi người dùng có
  * `sales-contracts:UPDATE` (Sale) và đợt chưa có thùng nào bàn giao (`isWindowMovable`) — UI-only, Backend phải re-check
  * (409 DELIVERY_BATCH_WINDOW_LOCKED). Mutation ở đây (không ở form) để Esc / bấm ra ngoài không đóng hộp thoại khi đang
  * gửi, giữ lần thử Idempotency-Key.
@@ -34,8 +34,8 @@ export function DeliveryWindowAction({ order, batch, batches }: DeliveryWindowAc
         type="button"
         variant="outline"
         size="sm"
+        className="text-ink-primary"
         onClick={dialog.show}
-        className="border-border-default bg-bg-surface text-ink-primary hover:bg-bg-muted rounded-[var(--r-sm)] border px-2.5 py-1 text-xs font-medium"
       >
         <CalendarClock className="size-3.5" /> {WINDOW_CHANGE_LABELS.button}
       </Button>
