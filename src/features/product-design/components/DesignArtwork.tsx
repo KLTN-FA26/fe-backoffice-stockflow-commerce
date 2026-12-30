@@ -7,10 +7,10 @@ import { DESIGN_ARTWORK_LABELS as LABELS } from "@/constants/labels-design-artwo
 import { cn } from "cn";
 import { Alert } from "@/components/shared/Alert";
 import { PageTabPanel, PageTabs } from "@/components/shared/PageTabs";
-import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
 import { useArtworkSource } from "../artwork/use-artwork-source";
+import { ArtworkSkeleton } from "./ArtworkSkeleton";
 import { LazyArtworkView } from "./LazyArtworkView";
 
 import type { ReactNode } from "react";
@@ -95,7 +95,7 @@ export function DesignArtwork({
         {view === "picture" ? (
           picture(size)
         ) : state.status === "loading" ? (
-          <Skeleton role="status" aria-label={LABELS.loading} className="h-112 w-full" />
+          <ArtworkSkeleton />
         ) : (
           <LazyArtworkView
             // Another design is another view: its model, its camera, its pictures.

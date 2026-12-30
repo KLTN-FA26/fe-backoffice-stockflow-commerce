@@ -5,10 +5,10 @@ import { useMemo, useState } from "react";
 import { DESIGN_ARTWORK_LABELS as LABELS } from "@/constants/labels-design-artwork";
 import { cn } from "cn";
 import { Alert } from "@/components/shared/Alert";
-import { Skeleton } from "@/components/shared/Skeleton";
 import { Button } from "@/components/ui/button";
 
 import { paperColours } from "../../model3d/paper";
+import { ArtworkSkeleton } from "../ArtworkSkeleton";
 import { useGlbTree } from "../use-glb-tree";
 import { ArtworkSheets } from "./ArtworkSheets";
 import { ArtworkStage } from "./ArtworkStage";
@@ -69,8 +69,7 @@ export function ArtworkView({
         {LABELS.retry}
       </Button>,
     );
-  if (root === null)
-    return <Skeleton role="status" aria-label={LABELS.loading} className="h-112 w-full" />;
+  if (root === null) return <ArtworkSkeleton />;
   return (
     <ArtworkStage
       root={root}

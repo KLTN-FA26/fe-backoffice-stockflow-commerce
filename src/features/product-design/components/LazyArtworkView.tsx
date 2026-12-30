@@ -6,13 +6,12 @@
  */
 import dynamic from "next/dynamic";
 
-import { DESIGN_ARTWORK_LABELS as LABELS } from "@/constants/labels-design-artwork";
-import { Skeleton } from "@/components/shared/Skeleton";
+import { ArtworkSkeleton } from "./ArtworkSkeleton";
 
 export const LazyArtworkView = dynamic(
   () => import("./model-view/ArtworkView").then((module) => module.ArtworkView),
   {
     ssr: false,
-    loading: () => <Skeleton role="status" aria-label={LABELS.loading} className="h-112 w-full" />,
+    loading: ArtworkSkeleton,
   },
 );
