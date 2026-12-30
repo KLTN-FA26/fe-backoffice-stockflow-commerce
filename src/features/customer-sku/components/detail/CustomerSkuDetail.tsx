@@ -29,14 +29,20 @@ const ID_PREFIX = "customer-sku";
 
 /**
  * Chi tiết một SKU khách (docs 01 §4.8, chốt lại 2026-12-28), cùng dáng trang quy cách: header → khung hồ sơ → bản duyệt
- * và quy cách in cố định → tab các nhóm ít dùng (chỉ tab người xem có quyền, tab đang chọn trên URL `?tab=`).
+ * và quy cách in cố định → file thiết kế → tab các nhóm ít dùng (chỉ tab người xem có quyền, tab đang chọn trên URL `?tab=`).
  */
 export function CustomerSkuDetail({
   id,
   tabsOf,
+  viewerOf,
+  filesOf,
 }: {
   id: string;
   tabsOf: (item: CustomerSkuItem) => readonly CustomerSkuTab[];
+  /** Nút mở bản 2D / 3D, dưới ảnh của bản đã duyệt. */
+  viewerOf: (item: CustomerSkuItem) => ReactNode;
+  /** Khối "File thiết kế", dưới bản đã duyệt. */
+  filesOf: (item: CustomerSkuItem) => ReactNode;
 }) {
   const query = useCustomerSku(id);
   const [tab, setTab] = useQueryState("tab", parseAsString);
@@ -60,7 +66,8 @@ export function CustomerSkuDetail({
           {unsellable}
         </Notice>
       )}
-      <ApprovedDesignSection item={item} />
+      <ApprovedDesignSection item={item} viewer={viewerOf(item)} />
+      {filesOf(item)}
       {current && (
         <div className="mt-6">
           <PageTabs
