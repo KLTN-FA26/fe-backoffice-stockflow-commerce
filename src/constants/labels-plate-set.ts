@@ -180,6 +180,7 @@ export const PRODUCTION_PLATE_LABELS = {
   column: "Khuôn",
   none: "Chưa có khuôn",
   holderDiffers: "Khác nơi giữ",
+  inUseElsewhere: "Xưởng khác đang in",
   expired: "Hết hạn",
   keepUntil: (day: string) => `giữ đến ${day}`,
   choice: "Khuôn ở xưởng khác",
