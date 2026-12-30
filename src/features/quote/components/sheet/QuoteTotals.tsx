@@ -10,7 +10,7 @@ import {
   DocumentTotal,
   DocumentTotalNote,
   DocumentTotals,
-} from "@/components/shared/DocumentSheet";
+} from "@/components/shared/DocumentTotals";
 
 import type { Quote } from "@/features/quote/types";
 

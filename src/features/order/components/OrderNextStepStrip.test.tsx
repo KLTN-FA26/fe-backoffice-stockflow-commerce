@@ -9,6 +9,7 @@ import {
   ORDER_PERMISSIONS,
   ORDER_SHIPPING_WAREHOUSE_PERMISSIONS,
   PRODUCTION_ORDER_PERMISSIONS,
+  SALES_CONTRACT_PERMISSIONS,
 } from "@/constants";
 import { renderWithProviders } from "@/test/render";
 
@@ -47,6 +48,19 @@ describe("OrderNextStepStrip", () => {
       "Hoàn thiện và gửi hợp đồng cho khách",
     );
   });
+
+  it("không tải được hợp đồng → bước vẫn dẫn xuống khối hợp đồng, nơi có nút thử lại", () => {
+    const order = toOrder({ ...apiOrder, status: "PENDING_CONTRACT" });
+    const can = as([SALES_CONTRACT_PERMISSIONS.read]);
+    const { rerender } = renderWithProviders(
+      <OrderNextStepStrip order={order} can={can} canRelease={false} />,
+    );
+    const strip = screen.getByRole("region", { name: "Việc tiếp theo" });
+    expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
+    rerender(<OrderNextStepStrip order={order} can={can} canRelease={false} contractFailed />);
+    expect(within(strip).getByRole("link")).toHaveAttribute("href", "#contract");
+  });
+
   it("Quản lý kho, đợt 1 mới giữ 0/20 thùng → 'Xuất kho đợt 1' khoá, nói chưa tới bước của kho", () => {
     const order = confirmed({
       ...batch,

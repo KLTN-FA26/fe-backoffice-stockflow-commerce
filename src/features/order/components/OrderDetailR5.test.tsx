@@ -60,10 +60,14 @@ describe("installmentDue", () => {
 
 describe("Order detail — round 5", () => {
   it("BO-UX-22 / L3: a draft says the next step (one strip) and hides warehouse and delivery cards", async () => {
-    await renderDetail({ ...apiOrder, status: "DRAFT", allowPartialShipment: false }, {}, [
-      ...ORDER_PERMISSION_SETS.salesStaff,
-      SALES_CONTRACT_PERMISSIONS.read,
-    ]);
+    const noContractYet = () => {
+      throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");
+    };
+    await renderDetail(
+      { ...apiOrder, status: "DRAFT", allowPartialShipment: false },
+      { [`${DETAIL_PATH}/contract`]: noContractYet },
+      [...ORDER_PERMISSION_SETS.salesStaff, SALES_CONTRACT_PERMISSIONS.read],
+    );
     const strip = await screen.findByRole("region", { name: "Việc tiếp theo" });
     expect(within(strip).getByText("Sale:")).toBeInTheDocument();
     // Nothing to go to yet: the button that draws the contract up is in the header, for whoever may

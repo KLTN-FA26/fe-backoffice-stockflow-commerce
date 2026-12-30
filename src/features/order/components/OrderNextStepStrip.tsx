@@ -50,6 +50,8 @@ interface OrderNextStepStripProps {
         >)
     | null;
   contractLoading?: boolean;
+  /** The contract could not be read: its section says so and offers another try. */
+  contractFailed?: boolean;
   /** The step is the header's own button ("Lập hợp đồng") for this viewer: not said a second time under it. */
   stepInHeader?: boolean;
   /** Việc chờ quyết ở các tab dưới (`useOrderWaiting`). */
@@ -69,6 +71,7 @@ export function OrderNextStepStrip({
   estimateSlot,
   contract,
   contractLoading = false,
+  contractFailed = false,
   stepInHeader = false,
   waiting,
 }: OrderNextStepStripProps) {
@@ -88,10 +91,10 @@ export function OrderNextStepStrip({
     },
   );
   if (order.status === DRAFT_ORDER_STATUS && contractLoading) return null;
-  // A link to the contract leads somewhere only once there is one on the page
-  const hasContract = !!contract && contract.status !== "CANCELLED";
+  // A link to the contract leads somewhere only once there is one on the page, or its error with "Thử lại"
+  const contractOnPage = contractFailed || (!!contract && contract.status !== "CANCELLED");
   const leads = (href: `#${string}`) =>
-    opensSection(href, order, can) && (href !== L.contract.anchor || hasContract);
+    opensSection(href, order, can) && (href !== L.contract.anchor || contractOnPage);
   const main: NextStepRow | null =
     step && !stepInHeader
       ? {

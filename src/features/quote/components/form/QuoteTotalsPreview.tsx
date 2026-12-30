@@ -14,7 +14,7 @@ import {
   DocumentTotal,
   DocumentTotalNote,
   DocumentTotals,
-} from "@/components/shared/DocumentSheet";
+} from "@/components/shared/DocumentTotals";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { PreviewItem } from "@/features/quote/selectors";

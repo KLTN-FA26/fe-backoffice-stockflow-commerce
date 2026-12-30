@@ -720,6 +720,9 @@ describe("K5 — Cho giao trước (đợt bị chặn vì tiền trước giao)
     expect(await within(card).findByText("Giao trước · chưa thu")).toBeInTheDocument();
     expect(within(card).getByText(/Đang chặn bàn giao: còn 3\.000\.000/)).toBeInTheDocument();
     expect(within(card).queryByText(/Cho giao trước, chưa thu/)).not.toBeInTheDocument();
+    // Two debts, one of them outside the figure of the red line: each says its own
+    expect(within(card).getByText(/^còn nợ 3\.000\.000/)).toBeInTheDocument();
+    expect(within(card).getByText(/^còn nợ 5\.000\.000/)).toBeInTheDocument();
     expect(
       within(card).queryByRole("button", { name: /^Cho giao trước$/ }),
     ).not.toBeInTheDocument();

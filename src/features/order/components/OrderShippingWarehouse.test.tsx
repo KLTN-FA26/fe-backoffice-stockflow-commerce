@@ -7,7 +7,11 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRINT_METHOD_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants";
+import {
+  ORDER_DELIVERY_BATCH_PERMISSIONS,
+  PRINT_METHOD_PERMISSIONS,
+  WORKSHOP_PERMISSIONS,
+} from "@/constants";
 import { api } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/error";
 import { toast } from "@/components/shared/Toast";
@@ -30,6 +34,7 @@ import {
   WH_HCM,
   WH_HN,
 } from "../__fixtures__/shipping-warehouse";
+import { apiSchedule, SCHEDULE_PATH } from "../__fixtures__/wf4";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderDto } from "../types";
@@ -215,6 +220,42 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
       await screen.findByText("Không tải được tình trạng giữ hàng của đơn."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
+  });
+
+  describe("số thùng đã giữ theo từng đợt", () => {
+    const coverage = apiCoverage([
+      [3, 8],
+      [4, 4],
+    ]);
+    const batches = [1, 2].map((seq) => ({ seq, fullyHeld: seq === 2, lines: coverage.lines }));
+    const open = async (schedule: () => unknown) => {
+      mockOrderApiGet([...SHIPPING_PERMISSION_SETS.sale, ORDER_DELIVERY_BATCH_PERMISSIONS.read], {
+        [DETAIL_PATH]: () => apiOrderAt("CONFIRMED"),
+        [HISTORY_PATH]: () => [],
+        [COVERAGE_PATH]: () => ({ ...coverage, batches }),
+        [SCHEDULE_PATH]: schedule,
+      });
+      await act(async () => {
+        renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
+      });
+      const region = await card();
+      await within(region).findByText("HCM01");
+      return region;
+    };
+
+    it("lịch giao phía trên đã ghi → dòng Kho xuất không ghi lại", async () => {
+      const region = await open(() => apiSchedule());
+      expect(within(region).queryByText("Theo đợt giao")).not.toBeInTheDocument();
+    });
+
+    it("lịch giao không tải được → dòng Kho xuất ghi thay", async () => {
+      const region = await open(() => {
+        throw new ApiError(500, "INTERNAL_ERROR", "boom");
+      });
+      expect(await within(region).findByText("Theo đợt giao")).toBeInTheDocument();
+      expect(within(region).getByText("Đợt 1")).toBeInTheDocument();
+      expect(within(region).getByText("Đợt 2")).toBeInTheDocument();
+    });
   });
 });
 

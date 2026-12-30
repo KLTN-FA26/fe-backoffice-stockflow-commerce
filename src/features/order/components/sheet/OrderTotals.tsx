@@ -9,7 +9,7 @@ import {
   DocumentTotal,
   DocumentTotalNote,
   DocumentTotals,
-} from "@/components/shared/DocumentSheet";
+} from "@/components/shared/DocumentTotals";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { installmentDue } from "../../selectors";

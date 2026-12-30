@@ -279,7 +279,7 @@ export const SHIPPING_UI_LABELS = {
       status: "Trạng thái",
       handedOver: "Bàn giao",
       outcome: "Kết quả",
-      goods: "Hàng đã giao",
+      goods: "Hàng trong lô",
     },
     lot: (index: number) => `Lô ${index}`,
     reasonUnknown: "Không rõ lý do",

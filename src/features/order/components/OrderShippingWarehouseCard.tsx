@@ -2,6 +2,7 @@
 
 import { ORDER_DELIVERY_BATCH_PERMISSIONS, ORDER_SHIPPING_WAREHOUSE_LABELS } from "@/constants";
 
+import { useDeliverySchedule } from "../queries";
 import { useShippingCoverage, useShippingWarehouseOptions } from "../shipping-warehouse-queries";
 import { isWarehouseLocked, shippingWarehouseControl } from "../shipping-warehouse-rules";
 
@@ -35,16 +36,16 @@ export function OrderShippingWarehouseCard({ order, can }: OrderShippingWarehous
   const held = isWarehouseLocked(coverage.data);
   const asksLock = !!control?.canChoose && hasChosen && !held;
   const options = useShippingWarehouseOptions(order.orderId, { enabled: asksLock });
+  const readsSchedule = can(ORDER_DELIVERY_BATCH_PERMISSIONS.read);
+  const schedule = useDeliverySchedule(order.orderId, { enabled: !!control && readsSchedule });
   if (!control) return null;
   const lock = (asksLock && options.data?.changeLock) || "NONE";
   const lockReason = held ? L.locked : lock === "NONE" ? null : CHANGE_LOCK[lock];
   // Chưa biết còn đổi được không thì chưa hiện nút; không tải được thì vẫn hiện, BE là bên quyết
   const checking = coverage.isPending || (asksLock && options.isPending);
-  // The delivery schedule above already lists what every batch holds: this line repeats it only to those who cannot see it
-  const inSchedule =
-    can(ORDER_DELIVERY_BATCH_PERMISSIONS.read) &&
-    !!coverage.data &&
-    coverage.data.batches.length > 0;
+  // The delivery schedule above lists what every batch holds: said here only when it does not (no right to it, not loaded)
+  const scheduleShows = readsSchedule && !schedule.isError && schedule.data?.batches.length !== 0;
+  const inSchedule = scheduleShows && !!coverage.data?.batches.length;
   return (
     <DeliverySettingRow
       id="order-shipping-warehouse"

@@ -105,6 +105,7 @@ export function OrderDetailBody({
             estimateSlot={estimateSlot}
             contract={work.contract}
             contractLoading={work.query.isPending && work.canRead}
+            contractFailed={work.query.isError}
             stepInHeader={startsContract}
             waiting={waiting}
           />

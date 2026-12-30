@@ -55,15 +55,20 @@ export function OrderDeliveryDocuments({ orderId }: { orderId: string }) {
   const hasFiles = shipments.some(
     (s) => s.podFiles.length > 0 || s.vehicles.some((v) => v.waybillFiles.length > 0),
   );
-  const failed = query.isError ? D.loadFailed : error;
+  const failures = [query.isError ? D.loadFailed : null, error].filter((text) => text !== null);
+  const shows = failures.length > 0 || hasFiles;
 
   return (
-    <DetailPanel flush title={D.title} description={hasFiles || failed ? D.hint : D.empty}>
-      {(failed || hasFiles) && (
+    <DetailPanel flush title={D.title} description={shows ? D.hint : D.empty}>
+      {shows && (
         <>
-          {failed && (
-            <div className="p-4">
-              <Alert tone="danger">{failed}</Alert>
+          {failures.length > 0 && (
+            <div className="space-y-2 p-4">
+              {failures.map((text) => (
+                <Alert key={text} tone="danger">
+                  {text}
+                </Alert>
+              ))}
             </div>
           )}
           {hasFiles && (

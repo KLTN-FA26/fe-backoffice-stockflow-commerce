@@ -73,8 +73,12 @@ export function DeliveryBatchPayment({
   let content: ReactNode;
   const seesMoney = payment.installments != null;
   const installments = payment.installments ?? [];
-  const isWholeDebt = ({ outstanding }: BlockingInstallment) =>
-    payment.blocksHandover && outstanding === payment.dueBeforeHandover;
+  // One instalment owing the very figure of the red line does not give it again. Several always say theirs: money the
+  // handover was granted for is owed beside that figure, not within it.
+  const saidAbove =
+    payment.blocksHandover &&
+    installments.length === 1 &&
+    installments[0]?.outstanding === payment.dueBeforeHandover;
   if (batch.deliveredAt) {
     content = (
       <PaymentState tone="positive">{L.delivered(formatDate(batch.deliveredAt))}</PaymentState>
@@ -97,11 +101,7 @@ export function DeliveryBatchPayment({
               <BlockingInstallmentItem
                 key={installment.installmentId}
                 installment={installment}
-                amount={
-                  isWholeDebt(installment)
-                    ? null
-                    : formatMoney(installment.outstanding, payment.currency)
-                }
+                amount={saidAbove ? null : formatMoney(installment.outstanding, payment.currency)}
               />
             ))}
           </ul>
