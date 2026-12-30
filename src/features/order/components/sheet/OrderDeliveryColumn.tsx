@@ -21,7 +21,7 @@ import type { Order } from "../../types";
 const D = ORDER_DOCUMENT_LABELS.delivery;
 
 /** The second line of a value: what qualifies the line above it. */
-const NOTE = "text-ink-secondary block text-xs leading-5 font-normal";
+const NOTE = "text-ink-secondary block text-[0.8125rem] font-normal";
 
 /** The warehouse chosen for the order, by the name and code the order carries; its id is never shown (BO-UX-6). */
 function WarehouseRow({ order }: { order: Order }) {

@@ -74,8 +74,8 @@ export function QuoteLineRow({
         <span className={`${LINE_BOX} text-ink-secondary tabular-nums`}>{lineNo}</span>
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
-        {/* min-h-9, not h-9: a long name wraps, a short one stands on the inputs' line. */}
-        <span className="flex min-h-9 min-w-0 items-center gap-2">
+        {/* However long the name, its first line stands on the inputs' line (h-9). */}
+        <span className="flex min-h-9 min-w-0 items-start gap-2 pt-2">
           <span
             className="text-ink-primary line-clamp-3 font-medium break-words"
             title={name ?? sku}
