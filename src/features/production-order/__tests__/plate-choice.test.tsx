@@ -125,7 +125,7 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     );
   });
 
-  it("đổi xưởng trong form thì bỏ nhắc xưởng khác đang in: cờ BE tính cho xưởng lúc mở form", async () => {
+  it("đổi xưởng trong form thì bỏ cả hai nhãn khuôn: cờ BE tính cho xưởng lúc mở form", async () => {
     const user = userEvent.setup();
     const order = withPlates();
     const [first, second] = order.lines;
@@ -141,6 +141,7 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(P.inUseElsewhere)).toBeInTheDocument();
+    expect(within(dialog).getByText(P.holderDiffers)).toBeInTheDocument();
     await pickOption(
       user,
       await screen.findByRole("combobox", {
@@ -149,5 +150,6 @@ describe("khuôn trên dòng Đơn sản xuất (BE lines[].plate, plateHolderDi
       "Xưởng Offset Tân Phú",
     );
     expect(within(dialog).queryByText(P.inUseElsewhere)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(P.holderDiffers)).not.toBeInTheDocument();
   });
 });
