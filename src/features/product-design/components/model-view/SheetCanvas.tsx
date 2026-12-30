@@ -1,51 +1,49 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
-import { MODEL3D_VIEW_LABELS as LABELS } from "@/constants/labels-model3d";
 import { MODEL3D_VIEW as VIEW } from "@/constants/numbers";
 
-import { readGridColors } from "../../model3d/grid-colors";
-import { cellPrefixOf, drawGridTexture } from "../../model3d/grid-texture";
 import { canvasPxPerMm } from "./sheet-layout";
 
 import type { PrintSurface } from "../../model3d/surface-types";
 
+/** Paints a surface on `canvas` at `pxPerMm` (and sizes it); `dpr` is the screen's pixels per CSS pixel. */
+export type SheetPainter = (canvas: HTMLCanvasElement, pxPerMm: number, dpr: number) => void;
+
 /**
- * One print area flat, with the same numbered grid as on the model, drawn at the shared scale `cssPxPerMm` (CF-03) and
- * again at each zoom, so it stays sharp. The frame is a padded box around the canvas, not the canvas's own edge.
+ * One print area flat, drawn at the shared scale `cssPxPerMm` (CF-03) and again at each zoom, so it stays sharp. The
+ * frame is a padded box around the canvas, not the canvas's own edge. `paint` runs again when the surface, the scale or
+ * `repaintOn` (the theme, the picture, the stock's colour…) changes.
  */
 export function SheetCanvas({
-  name,
+  label,
   caption,
   surface,
-  seamAtMm,
   cssPxPerMm,
-  stamp,
+  paint,
+  repaintOn,
   fill = false,
 }: {
-  name: string;
+  /** What the sheet is, for a person who does not see it. */
+  label: string;
   caption: string;
   surface: PrintSurface;
-  seamAtMm: number | null;
   cssPxPerMm: number;
-  stamp: string;
+  paint: SheetPainter;
+  repaintOn: unknown;
   /** Takes its grid cell's width instead of the canvas's. */
   fill?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { width, height } = surface.flatBounds;
+  const onPaint = useEffectEvent(paint);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null || !(cssPxPerMm > 0)) return;
     const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
-    drawGridTexture(canvas, surface, {
-      pxPerMm: canvasPxPerMm(cssPxPerMm, dpr, Math.max(width, height)),
-      colors: readGridColors(),
-      seamAtMm,
-      cellPrefix: cellPrefixOf(surface.code),
-    });
-  }, [surface, seamAtMm, stamp, cssPxPerMm, width, height]);
+    onPaint(canvas, canvasPxPerMm(cssPxPerMm, dpr, Math.max(width, height)), dpr);
+  }, [surface, repaintOn, cssPxPerMm, width, height]);
 
   return (
     // As wide as its framed canvas (`fill`: as its grid cell, the frame centred): the caption wraps under it instead of
@@ -58,7 +56,7 @@ export function SheetCanvas({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={LABELS.sheetLabel(name)}
+          aria-label={label}
           className="block"
           style={{ width: width * cssPxPerMm, height: height * cssPxPerMm }}
         />

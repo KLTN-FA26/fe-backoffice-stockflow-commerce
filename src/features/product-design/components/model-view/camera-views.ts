@@ -3,6 +3,7 @@
  * millimetres, starting on the front of the product (front +Z; a cup's seam is at the back, −Z), and the "turn to"
  * views, one for each print area (a cup: front and back; a bag or a box: each face it has).
  */
+import { DESIGN_ARTWORK_LABELS } from "@/constants/labels-design-artwork";
 import { MODEL3D_VIEW_LABELS } from "@/constants/labels-model3d";
 import { MODEL3D_VIEW as VIEW } from "@/constants/numbers";
 
@@ -129,4 +130,21 @@ export function viewTargets(kind: ProductKind, codes: readonly PrintAreaCode[]):
   if (kind === "cup") return [target("BODY-front", 0, 1), target("BODY-back", 0, -1)];
   const views = kind === "box" ? BOX_VIEWS : BAG_VIEWS;
   return views.filter(([code]) => codes.includes(code)).map(([, view]) => view);
+}
+
+/** A cup's artwork runs all round it: a design is also looked at from both sides. */
+const CUP_DESIGN_VIEWS: readonly ViewTarget[] = [
+  target("BODY-front", 0, 1),
+  target("RIGHT", 1, 0),
+  target("BODY-back", 0, -1),
+  target("LEFT", -1, 0),
+];
+
+/** The views of a customer's design, named shortly ("Trước", "Sau"…): the product is known, only its side is asked. */
+export function designViewTargets(
+  kind: ProductKind,
+  codes: readonly PrintAreaCode[],
+): ViewTarget[] {
+  const views = kind === "cup" ? CUP_DESIGN_VIEWS : viewTargets(kind, codes);
+  return views.map((view) => ({ ...view, label: DESIGN_ARTWORK_LABELS.turn[view.id] }));
 }

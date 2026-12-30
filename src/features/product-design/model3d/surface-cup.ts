@@ -10,7 +10,7 @@ import {
 import { createRectSurface } from "./surface-rect";
 
 import type { CupModel, PrintArea } from "./model-types";
-import type { PathCmd, PointMm, PrintSurface, RectMm } from "./surface-types";
+import type { ArtworkForm, PathCmd, PointMm, PrintSurface, RectMm } from "./surface-types";
 
 /** Sector angle `φ` (0 = straight up, −y) → `PathCmd` canvas arc angle (0 = +x, towards +y). */
 const canvasAngle = (phi: number) => phi - Math.PI / 2;
@@ -91,10 +91,26 @@ function createSectorSurface(area: PrintArea, s: CupSector): PrintSurface {
 /**
  * The cup body's print surface. `u` is arc length at the mid radius (front of the cup at the
  * centre), `v` the distance from the rim along the slant; a near-straight wall unrolls to a rect
- * of the top circumference.
+ * of the top circumference, and `form` lays a tapered one out as its fan or as a rect of the middle
+ * circumference by the wall's length (the storefront's `createCupSurface`, BE `TaperedCupArtwork`).
  */
-export function createCupSurface(model: CupModel, area: PrintArea): PrintSurface {
-  if (!isCylindricalCup(model)) return createSectorSurface(area, cupSector(model));
+export function createCupSurface(
+  model: CupModel,
+  area: PrintArea,
+  form: ArtworkForm = "FLAT_DEVELOPED",
+): PrintSurface {
+  if (!isCylindricalCup(model)) {
+    const sector = cupSector(model);
+    if (form === "FLAT_DEVELOPED") return createSectorSurface(area, sector);
+    return createRectSurface({
+      code: area.code,
+      widthMm: sector.sweepRad * sector.midRadiusMm,
+      heightMm: sector.trimOuterMm - sector.trimInnerMm,
+      productHeightMm: sector.slantMm,
+      topMm: model.bandTopOffsetMm,
+      vOffsetMm: model.bandTopOffsetMm,
+    });
+  }
 
   const slantMm = cupSlantMm(model);
   return createRectSurface({

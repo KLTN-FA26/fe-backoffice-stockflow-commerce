@@ -200,7 +200,7 @@ describe("printGeometry, cup", () => {
 
     function expectParametricAt(result: BufferGeometry) {
       const position = result.getAttribute("position");
-      const width = printedWidthMm(cupModel, cupBody);
+      const width = printedWidthMm(cupBody);
       for (let i = 0; i < position.count; i++) {
         const alpha = Math.atan2(-position.getX(i), -position.getZ(i));
         const base = alpha < 0 ? alpha + TAU : alpha;
@@ -526,7 +526,7 @@ describe("printGeometry faces outward", () => {
 });
 
 describe("printGeometry splits triangles at the seam", () => {
-  const width = printedWidthMm(cupModel, cupBody);
+  const width = printedWidthMm(cupBody);
   const uOf = (g: BufferGeometry, i: number) => uvToSurfacePoint(cupBody, uvAt(g, i)).u;
 
   function turnedBody() {

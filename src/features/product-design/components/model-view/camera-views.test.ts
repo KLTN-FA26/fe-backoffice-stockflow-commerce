@@ -11,6 +11,7 @@ import { loadGlb } from "../../model3d/load";
 import {
   boxBounds,
   cameraPositionFor,
+  designViewTargets,
   fieldOfView,
   framingOf,
   OPEN_BOX_DIRECTION,
@@ -152,5 +153,30 @@ describe("the bounds of a box", () => {
     // above the walls, and in front of them
     expect(y).toBeGreaterThan(box.heightMm);
     expect(z).toBeGreaterThan(box.depthMm / 2);
+  });
+});
+
+describe("designViewTargets: the sides a customer's design is looked at from", () => {
+  const seen = (...args: Parameters<typeof designViewTargets>) =>
+    designViewTargets(...args).map(({ label, direction: [x, , z] }) => [
+      label,
+      Math.sign(Math.round(x)),
+      Math.sign(Math.round(z)),
+    ]);
+
+  it("a cup, all round: its right side is on the viewer's right when seen from the front", () => {
+    expect(seen("cup", ["BODY"])).toEqual([
+      ["Trước", 0, 1],
+      ["Phải", 1, 0],
+      ["Sau", 0, -1],
+      ["Trái", -1, 0],
+    ]);
+  });
+
+  it("a bag has only the faces it prints", () => {
+    expect(seen("bag", ["FRONT", "BACK"])).toEqual([
+      ["Trước", 0, 1],
+      ["Sau", 0, -1],
+    ]);
   });
 });

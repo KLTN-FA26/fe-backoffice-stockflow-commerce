@@ -13,7 +13,14 @@ import { Button } from "@/components/ui/button";
 const FRAME =
   "border-border-default bg-bg-subtle flex items-center justify-center overflow-hidden rounded-[var(--r-sm)] border";
 // `row`: ảnh nhỏ nằm trong một dòng bảng (cột ảnh) — không làm dòng cao quá
-const SIZE = { full: "h-72 w-full", thumb: "size-32 shrink-0", row: "size-20 shrink-0" } as const;
+// `stage` / `fill`: cạnh bản 2D / 3D của thiết kế — cùng chiều cao khung 3D, hoặc hết chỗ còn lại của hộp xem lớn
+const SIZE = {
+  full: "h-72 w-full",
+  stage: "h-112 w-full",
+  fill: "min-h-96 w-full flex-1",
+  thumb: "size-32 shrink-0",
+  row: "size-20 shrink-0",
+} as const;
 
 /**
  * Xem trước file qua link ký ngắn hạn của BE (không qua next/image — domain đổi theo kho lưu trữ).

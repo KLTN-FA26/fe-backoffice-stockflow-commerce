@@ -166,18 +166,21 @@ export function PageTabPanel({
   idPrefix,
   value,
   hidden = false,
+  className,
   children,
 }: {
   idPrefix: string;
   value: string;
   /** Tab chưa chọn nhưng vẫn dựng sẵn (giữ nội dung đang nhập dở khi chuyển tab qua lại). */
   hidden?: boolean;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <div
       role="tabpanel"
       hidden={hidden}
+      className={className}
       id={`${idPrefix}-panel-${value}`}
       aria-labelledby={`${idPrefix}-tab-${value}`}
     >

@@ -48,7 +48,8 @@ export const cellPrefixOf = (code: PrintAreaCode): string => LABELS.cellPrefix[c
 
 type Ctx = CanvasRenderingContext2D;
 
-function tracePath(ctx: Ctx, path: PathCmd[]): void {
+/** Lays `path` down as the context's current path, for a stroke or a clip. */
+export function tracePath(ctx: Ctx, path: PathCmd[]): void {
   ctx.beginPath();
   for (const cmd of path) {
     if (cmd.c === "M") ctx.moveTo(cmd.x, cmd.y);

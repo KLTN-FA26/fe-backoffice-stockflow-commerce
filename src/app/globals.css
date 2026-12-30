@@ -123,6 +123,9 @@
   --el-gap: 8px;
   --card-shadow: none;
   --card-border: 1px solid var(--border-default);
+  /* Nền 2D của thiết kế trên vật liệu trong suốt (PET, PP): xám vừa để cả mực trắng lẫn mực đen đều đọc được — bằng
+     `BEHIND_GLASS` của studio trên storefront, không đổi theo giao diện tối. */
+  --design-see-through: #9ca3ae;
 }
 
 /* Mode A · Dark — thang xám trung tính kiểu Vercel (chốt 2026-11-27): nền gần đen, chữ sáng rõ,

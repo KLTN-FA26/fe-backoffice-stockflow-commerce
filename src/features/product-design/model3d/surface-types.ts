@@ -1,6 +1,6 @@
 // Ported from stockflow-storefront src/features/product-design/engine/surfaces/types.ts
 // and engine/geometry/types.ts (`PointMm`, `RectMm`, `PathCmd`).
-import type { PrintAreaCode } from "./model-types";
+import type { CustomizationTemplate, PrintAreaCode } from "./model-types";
 
 /** A point in document space, in millimetres. */
 export type PointMm = { x: number; y: number };
@@ -58,6 +58,20 @@ export interface PrintSurface {
   /** Flat point → texture UV over `flatBounds` (V grows upwards, as in three.js). */
   uvOf(x: number, y: number): [number, number];
 }
+
+/**
+ * How a tapered cup's artwork is laid out in the print file (kltn-docs 12 §4.2; BE `TaperedCupArtwork`): the body unrolled to
+ * its fan (`FLAT_DEVELOPED`), or a rectangle as long as the cup's middle circumference (`RECT_MEDIAN`, screen and dry
+ * offset printing). A straight cup, a bag and a box have one form only.
+ */
+export const ARTWORK_FORMS = ["FLAT_DEVELOPED", "RECT_MEDIAN"] as const;
+export type ArtworkForm = (typeof ARTWORK_FORMS)[number];
+
+/** What the surfaces are made from: the measured product, its print areas and the form of a tapered cup's artwork. */
+export type SurfaceSource = Pick<CustomizationTemplate, "model" | "printAreas"> & {
+  /** Left out: the body unrolled, as the print configuration screen shows it. */
+  artworkForm?: ArtworkForm;
+};
 
 /** Every print surface of a template, in `printAreas` order. */
 export type SurfaceSet = {

@@ -16,7 +16,7 @@ import { templateOfSource } from "./save-input";
 import { useStoredModel } from "./use-stored-model";
 
 import type { PrintConfigDto } from "../types";
-import type { StoredGlbLoader } from "./use-stored-model";
+import type { StoredGlbLoader } from "./use-glb-tree";
 
 /**
  * The view mode's model and print sheets: the stored `.glb` with the stored configuration's own print areas and file

@@ -25,7 +25,7 @@ function createHolder() {
 }
 
 /**
- * The grid meshes of the loaded model while `enabled`: built when it starts, and taken away (the file's own meshes
+ * The meshes laid on the loaded model (the numbered grid, or `layer`; keep it stable) while `enabled`: built when it starts, and taken away (the file's own meshes
  * shown again, everything made freed) when the inputs change, `enabled` ends or the component unmounts. `stamp` is
  * the theme: a new one paints the grid again in the new colours. `lidOpen` turns up the lid of a box that has one, with
  * the grid or without it; it is closed again before anything else is built, because a grid is worked out from where the
@@ -36,6 +36,7 @@ export function usePrintView({
   parts,
   template,
   model,
+  layer,
   enabled,
   lidOpen,
   stamp,
@@ -46,7 +47,7 @@ export function usePrintView({
 }): PrintView | null {
   const [holder] = useState(createHolder);
   useEffect(() => {
-    const built = enabled ? buildPrintView({ root, parts, template, model }) : null;
+    const built = enabled ? buildPrintView({ root, parts, template, model, layer }) : null;
     const closeLid = lidOpen ? openLid(root, built) : null;
     holder.set(built);
     return () => {
@@ -54,6 +55,6 @@ export function usePrintView({
       if (built) undoPrintView(built);
       holder.set(null);
     };
-  }, [holder, root, parts, template, model, enabled, lidOpen, stamp]);
+  }, [holder, root, parts, template, model, layer, enabled, lidOpen, stamp]);
   return useSyncExternalStore(holder.subscribe, holder.get, () => null);
 }
