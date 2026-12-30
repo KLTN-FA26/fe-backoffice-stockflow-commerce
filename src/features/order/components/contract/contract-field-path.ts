@@ -35,7 +35,7 @@ export function contractFieldPath(field: string, values: ContractFormValues): st
   }
   const plan = /^paymentPlan\[(\d+)\]\.(amount|percent)$/.exec(field);
   if (plan) return `paymentPlan.${plan[1]}.value`;
-  // Kế hoạch 2 §B: một ô "Giao chậm nhất" cho cả hai đầu cửa sổ — ô đó giữ `windowEnd`.
+  // Kế hoạch 2 §B: một ô "Hạn giao" cho cả hai đầu cửa sổ — ô đó giữ `windowEnd`.
   const window = /^deliverySchedule\[(\d+)\]\.window(Start|End)$/.exec(field);
   if (window) return `deliverySchedule.${window[1]}.windowEnd`;
   const signer = SIGNER_FIELDS[field];

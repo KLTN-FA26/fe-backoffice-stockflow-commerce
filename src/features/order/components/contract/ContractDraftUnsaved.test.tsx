@@ -38,8 +38,8 @@ async function openEditor() {
     <ContractSectionScreen order={draftOrder} can={(code) => SALES.includes(code)} />,
   );
   const user = userEvent.setup();
-  expect(await screen.findByText("Đủ điều kiện gửi")).toBeInTheDocument();
   await user.click(await contractAction("Sửa"));
+  expect(await screen.findByText("Đủ điều kiện gửi")).toBeInTheDocument();
   return { user, put };
 }
 
@@ -66,7 +66,7 @@ describe("Hợp đồng nháp — thay đổi chưa lưu", () => {
   it("ngày đợt ngoài khoảng / gõ dở: ở lại cùng lý do sau Tab, Lưu không gửi mà đưa con trỏ về ô đó", async () => {
     const { user, put } = await openEditor();
     await user.click(screen.getByRole("button", { name: "Thêm đợt giao" }));
-    const field = screen.getByLabelText("Đợt 3 giao chậm nhất");
+    const field = screen.getByLabelText("Hạn giao đợt 3");
     // Cartons for batch 3 so that the date is the only thing in the way
     const cartons = screen.getByLabelText(/^Đợt 3 — .* \(thùng\)$/);
     await user.clear(cartons);

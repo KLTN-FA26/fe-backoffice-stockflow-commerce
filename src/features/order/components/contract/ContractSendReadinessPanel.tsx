@@ -24,6 +24,7 @@ export function ContractSendReadinessPanel({
   pending,
   failed,
   unsaved = false,
+  prefilled = false,
   waitsForAccounting = false,
   onPick,
 }: {
@@ -36,6 +37,11 @@ export function ContractSendReadinessPanel({
    */
   unsaved?: boolean;
   /**
+   * The open form still is the one the contract was drawn up with: the BE filled in every part. Said once here, with what
+   * the contract still needs, instead of a tag on each part whose meaning one had to guess.
+   */
+  prefilled?: boolean;
+  /**
    * The notice above says that sending waits for accounting (15 BR-11). The BE still answers "ready", since nothing blocks
    * the button; a green "Đủ điều kiện gửi" beside that notice would deny it, so it is not drawn.
    */
@@ -43,7 +49,8 @@ export function ContractSendReadinessPanel({
   /** Bấm một lý do gắn ô: `field` là đường dẫn của BE (`deliverySchedule[1].windowStart`). */
   onPick: (field: string) => void;
 }) {
-  if (failed) return <Notice tone="info">{R.error}</Notice>;
+  const withReview = (state: string) => (prefilled ? `${state}. ${R.prefilled}` : state);
+  if (failed) return <Notice tone="info">{withReview(R.error)}</Notice>;
   if (pending || !readiness)
     return (
       <p className="text-ink-tertiary text-xs" aria-live="polite">
@@ -53,14 +60,15 @@ export function ContractSendReadinessPanel({
   if (readiness.ready && unsaved)
     return (
       <div id={SEND_READINESS_ID}>
-        <Notice tone="info">{R.unsaved}</Notice>
+        <Notice tone="info">{withReview(R.unsaved)}</Notice>
       </div>
     );
-  if (readiness.ready && waitsForAccounting) return null;
+  if (readiness.ready && waitsForAccounting)
+    return prefilled ? <Notice tone="info">{R.prefilled}</Notice> : null;
   if (readiness.ready)
     return (
       <div id={SEND_READINESS_ID}>
-        <Notice tone="positive">{R.ready}</Notice>
+        <Notice tone="positive">{withReview(R.ready)}</Notice>
       </div>
     );
   return (
@@ -95,6 +103,7 @@ export function ContractSendReadinessPanel({
               </li>
             ))}
           </ul>
+          {prefilled && <p>{R.prefilled}</p>}
         </div>
       </Notice>
     </section>

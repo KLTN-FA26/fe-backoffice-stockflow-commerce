@@ -430,7 +430,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     dialog: HTMLElement,
     deadline = inDays(43),
   ) {
-    await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), deadline);
+    await pickDate(user, within(dialog).getByLabelText(/^Hạn giao mới/), deadline);
     await pickOrderSelectOption(user, /Lý do/, /Bên bán giao trễ/);
     await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "  Xưởng in trễ  ");
     await attachEvidence(user, dialog);
@@ -483,7 +483,7 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
 
   it("lịch khoá các ngày trong quá khứ (BR-28: cửa sổ mới không ở quá khứ)", async () => {
     const { user, dialog } = await openDialog();
-    await openDatePicker(user, within(dialog).getByLabelText(/^Giao chậm nhất/));
+    await openDatePicker(user, within(dialog).getByLabelText(/^Hạn giao mới/));
     const grid = await screen.findByRole("grid");
     const disabled = within(grid)
       .getAllByRole("gridcell")
@@ -491,9 +491,9 @@ describe("Dời cửa sổ giao — form kiểm BR-28 rồi gửi đúng WindowC
     expect(disabled.length).toBeGreaterThan(0);
   });
 
-  it("kế hoạch 2: một ô 'Giao chậm nhất' — không còn 'Từ ngày' / 'Đến ngày'", async () => {
+  it("kế hoạch 2: một ô 'Hạn giao mới' — không còn 'Từ ngày' / 'Đến ngày'", async () => {
     const { dialog } = await openDialog();
-    expect(within(dialog).getByLabelText(/^Giao chậm nhất/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Hạn giao mới/)).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(/^Từ ngày/)).toBeNull();
     expect(within(dialog).queryByLabelText(/^Đến ngày/)).toBeNull();
   });
@@ -523,7 +523,7 @@ describe("Dời cửa sổ giao — lý do BE từ chối bằng tiếng Việt"
       within(card).getAllByRole("button", { name: "Dời hạn giao" })[1] as HTMLElement,
     );
     const dialog = await screen.findByRole("dialog");
-    await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
+    await pickDate(user, within(dialog).getByLabelText(/^Hạn giao mới/), inDays(43));
     await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
     await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách xin dời");
     await attachEvidence(user, dialog);

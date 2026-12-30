@@ -16,7 +16,6 @@ import { DocumentSheet } from "@/components/shared/DocumentSheet";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
 import { Button } from "@/components/ui/button";
 
-import { SIGNER_FIELDS, TERM_FIELDS } from "../../contract-draft";
 import { scheduleMissing } from "../../sales-contract-rules";
 import { ContractPaymentSuggest } from "./ContractPaymentSuggest";
 import { ContractSignersFields } from "./ContractSignersFields";
@@ -40,15 +39,14 @@ const anyDirty = (value: unknown): boolean =>
 
 /**
  * Soạn hợp đồng nháp (`PUT /orders/{id}/contract` kèm `version`) trên MỘT tờ như báo giá và đơn (chủ dự án 30/12/2026):
- * Lịch giao → Lịch thanh toán → Điều khoản → Người ký, theo thứ tự làm. Giá trị điền sẵn khi lập ghi "Gợi ý"; thiếu hay dư
- * hiện ngay ở bảng (không khoá nút); lỗi của BE (lưu hoặc gửi) gắn vào ô, con trỏ tới ô lỗi đầu tiên.
+ * Lịch giao → Lịch thanh toán → Điều khoản → Người ký, theo thứ tự làm. Thiếu hay dư hiện ngay ở bảng (không khoá nút);
+ * lỗi của BE (lưu hoặc gửi) gắn vào ô, con trỏ tới ô lỗi đầu tiên.
  */
 export function ContractEditor({
   contract,
   order,
   onDone,
   onSaved,
-  draftDefaults = false,
   focus = null,
   fieldErrors = null,
   readinessFields = null,
@@ -60,8 +58,6 @@ export function ContractEditor({
   onDone: () => void;
   /** Đóng editor sau khi lưu xong; không truyền thì như `onDone`. */
   onSaved?: () => void;
-  /** Hợp đồng vừa lập trong phiên này: các giá trị còn là mặc định của BE → "Gợi ý". */
-  draftDefaults?: boolean;
   /** Ô cần tới (đường dẫn `field` của BE). */
   focus?: EditorRequest<string> | null;
   /** Lỗi gắn ô của BE khi GỬI bị từ chối — gắn vào form như lỗi lưu. */
@@ -79,8 +75,6 @@ export function ContractEditor({
   const { form, focusField, applyFieldErrors } = editor;
   const missing = useSectionMissing(form, readinessFields);
   const { isDirty, dirtyFields } = form.formState;
-  const suggested = (fields: readonly (keyof typeof dirtyFields)[]) =>
-    draftDefaults && !fields.some((field) => dirtyFields[field]);
   // BO-UX-5: đóng tab / tải lại trang khi còn sửa dở thì trình duyệt hỏi lại.
   useUnsavedChangesWarning(isDirty && !editor.pending);
   useEditorRequests(focus, fieldErrors, focusField, applyFieldErrors);
@@ -108,17 +102,16 @@ export function ContractEditor({
       <FormErrorNotice message={editor.formError} />
       <DocumentSheet label={`${ORDER_CONTRACT_LABELS.section.title} ${contract.contractNumber}`}>
         <DeliveryScheduleEditor
-          state={{ suggested: suggested(["deliverySchedule"]), missing: scheduleStatus }}
+          state={{ missing: scheduleStatus }}
           form={form}
           lines={order.lines}
           plannedBatches={contract.plannedDeliveryBatches}
           requestedBatches={contract.requestedBatchCount}
           suggestedDates={contract.suggestedDeliveryDates}
-          prefilled={editor.prefilled}
           onDateRejected={editor.markDateRejected}
         />
         <PaymentPlanEditor
-          state={{ suggested: suggested(["paymentPlan"]), missing: missing("payment") }}
+          state={{ missing: missing("payment") }}
           form={form}
           totalWithTax={contract.totals.totalAmount}
           currency={contract.totals.currency}
@@ -127,14 +120,14 @@ export function ContractEditor({
           suggestAction={<ContractPaymentSuggest editor={editor} />}
         />
         <ContractTermsFields
-          state={{ suggested: suggested(TERM_FIELDS), missing: missing("terms") }}
+          state={{ missing: missing("terms") }}
           form={form}
           standardTerms={contract.standardTerms}
           editable={esignTerms}
         />
         {esignTerms && (
           <ContractSignersFields
-            state={{ suggested: suggested(SIGNER_FIELDS), missing: missing("signers") }}
+            state={{ missing: missing("signers") }}
             form={form}
             parties={contract}
           />

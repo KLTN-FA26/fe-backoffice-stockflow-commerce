@@ -67,7 +67,7 @@ export const WINDOW_CHANGE_LABELS = {
   startLabel: "Từ ngày",
   endLabel: "Đến ngày",
   /** Kế hoạch 2 §B (04/12): một ngày X — giao lúc nào cũng được, quá X là trễ; gửi BE windowStart = windowEnd = X. */
-  deadlineLabel: "Giao chậm nhất",
+  deadlineLabel: "Hạn giao mới",
   reasonLabel: "Lý do",
   reasonPlaceholder: "Chọn lý do",
   noteLabel: "Ghi chú",
@@ -126,10 +126,10 @@ export const WINDOW_CHANGE_LABELS = {
     unknown: "Không tải lên được tệp. Chọn lại tệp để thử lại.",
   },
   /** Lỗi kiểm ở FE trước khi gửi — cùng điều kiện BE kiểm (BR-28). */
-  startRequired: "Chọn ngày giao chậm nhất",
+  startRequired: "Chọn hạn giao mới",
   endRequired: "Chọn hạn giao mới",
   endBeforeStart: "Ngày kết thúc không được trước ngày bắt đầu",
-  startInPast: "Ngày giao chậm nhất không được ở quá khứ",
+  startInPast: "Hạn giao không được ở quá khứ",
   reasonRequired: "Chọn mã lý do",
   noteRequired: "Ghi chú là bắt buộc",
   noteTooLong: "Ghi chú tối đa 1000 ký tự",

@@ -16,6 +16,8 @@ export const CONTRACT_DRAFTING_LABELS = {
     title: "Còn thiếu để gửi",
     count: (n: number) => `${n} mục`,
     ready: "Đủ điều kiện gửi",
+    /** Hợp đồng vừa lập: BE điền mặc định cho cả bốn phần, Sale kiểm lại. */
+    prefilled: "Các ô đã điền sẵn, kiểm lại trước khi gửi.",
     /** Form soạn còn thay đổi chưa lưu: câu trả lời của BE là về bản đã lưu, không phải về các ô đang sửa. */
     unsaved: "Chưa lưu",
     loading: "Đang kiểm…",
@@ -52,11 +54,10 @@ export const CONTRACT_DRAFTING_LABELS = {
     terms: "Điều khoản",
     signers: "Người ký",
   },
-  /** Giá trị điền sẵn khi lập (BE mặc định / ngày khách gợi ý): Sale phải kiểm lại. */
-  suggested: "Gợi ý",
   deadline: {
-    label: "Giao chậm nhất",
-    batch: (seq: number) => `Đợt ${seq} giao chậm nhất`,
+    /** One name with the contract as read, the delivery tab and "Dời hạn giao". */
+    label: "Hạn giao",
+    batch: (seq: number) => `Hạn giao đợt ${seq}`,
     /** Dữ liệu cũ có khoảng ngày thật: giữ nguyên cho tới khi Sale chọn một ngày. */
     legacyRange: (range: string) => `Đang là ${range}`,
     customerSuggested: (days: readonly string[]) => `Khách muốn: ${dayList(days)}`,

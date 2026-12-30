@@ -36,7 +36,6 @@ export function DeliveryScheduleTable({
   batchIds,
   today,
   suggestedDates,
-  prefilled,
   onRemove,
   onDateRejected,
 }: {
@@ -46,7 +45,6 @@ export function DeliveryScheduleTable({
   batchIds: readonly string[];
   today: string;
   suggestedDates: readonly string[];
-  prefilled?: ReadonlySet<number>;
   onRemove: (batch: number) => void;
   onDateRejected?: (key: string, focus: (() => void) | null) => void;
 }) {
@@ -111,7 +109,6 @@ export function DeliveryScheduleTable({
                 form={form}
                 index={batch}
                 today={today}
-                suggestedDay={prefilled?.has(batch) ? (suggestedDates[batch] ?? null) : null}
                 onRejectedChange={(focus) => onDateRejected?.(key, focus)}
               />
             </td>

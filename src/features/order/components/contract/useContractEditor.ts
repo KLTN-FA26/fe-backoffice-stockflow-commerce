@@ -72,7 +72,7 @@ export function useContractEditor({
   const savedSchedule = useRef(initial.schedule);
   const untouchedPlan = useRef(initial.plan);
   // Kế hoạch 2 §C: đợt còn trống ngày lấy ngày khách gợi ý cùng thứ tự — điền như Sale gõ (form "đã sửa", Lưu mới ghi),
-  // đánh dấu "gợi ý, kiểm lại". Chỉ một lần khi mở form.
+  // hàng "Hạn giao" ghi sẵn ngày khách muốn để so. Chỉ một lần khi mở form.
   const [prefilled] = useState(() => {
     const { filled } = prefillDeadlines(initial.schedule, contract.suggestedDeliveryDates);
     return new Set(filled);
@@ -196,7 +196,6 @@ export function useContractEditor({
     markDateRejected,
     focusField,
     applyFieldErrors,
-    prefilled,
     formError,
     stale,
     reload,

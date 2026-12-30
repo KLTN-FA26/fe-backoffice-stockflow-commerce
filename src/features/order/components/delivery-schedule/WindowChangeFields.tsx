@@ -39,7 +39,7 @@ interface WindowChangeFieldsProps {
 
 /**
  * Ô của form dời cửa sổ giao: hạn giao mới, mã lý do, ghi chú (bằng chứng: `WindowEvidenceField`). Kế hoạch 2 §B (04/12):
- * một ngày "Giao chậm nhất" X — chọn ngày thì cả hai đầu cửa sổ thành X (`windowStart = windowEnd = X`, API giữ nguyên).
+ * một ngày X — chọn ngày thì cả hai đầu cửa sổ thành X (`windowStart = windowEnd = X`, API giữ nguyên).
  */
 export function WindowChangeFields({
   control,

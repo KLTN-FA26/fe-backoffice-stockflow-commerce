@@ -3,15 +3,12 @@ import { SectionProgress } from "@/components/shared/SectionProgress";
 import { draftSectionId } from "../../contract-draft";
 
 import { ContractPart } from "./ContractPart";
-import { SuggestedMark } from "./SuggestedMark";
 
 import type { ReactNode } from "react";
 import type { ContractDraftSection } from "../../contract-draft";
 
 /** What the title bar of a part says about its fields as they stand. */
 export interface DraftSectionState {
-  /** Still the values filled in when the contract was drawn up, touched by nobody: "Gợi ý". */
-  suggested?: boolean;
   /** How many reasons of "Còn thiếu để gửi" point here; `null` = not known (the BE has not answered). */
   missing?: number | null;
 }
@@ -23,7 +20,6 @@ export interface DraftSectionState {
 export function DraftSection({
   section,
   title,
-  suggested = false,
   missing = null,
   mark,
   actions,
@@ -42,7 +38,6 @@ export function DraftSection({
       title={title}
       marks={
         <>
-          {suggested && <SuggestedMark />}
           {!!missing && <SectionProgress missing={missing} />}
           {mark}
         </>

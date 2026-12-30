@@ -51,18 +51,7 @@ export function sectionOfPath(path: string): ContractDraftSection {
 /** id DOM của một phần soạn — đích cuộn khi ô không nhận focus (lỗi cả danh sách, ô lạ). */
 export const draftSectionId = (section: ContractDraftSection) => `contract-draft-${section}`;
 
-/** Ô của phần Điều khoản / Người ký — để biết phần đó còn là giá trị điền sẵn (chưa ai sửa). */
-export const TERM_FIELDS = [
-  "specialTerms",
-  "penaltyPercent",
-  "quantityTolerancePercent",
-  "warrantyMonths",
-  // P7 (hợp đồng API P7 §D): hạn chọn hướng giao thiếu, điều khoản giao thất bại
-  "shortfallChoiceDays",
-  "failedDeliveryFeeClause",
-  "freeSampleRounds",
-  "returnWindowDays",
-] as const;
+/** Ô của phần Người ký. */
 export const SIGNER_FIELDS = [
   "sellerSignerName",
   "sellerSignerTitle",

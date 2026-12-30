@@ -188,7 +188,7 @@ describe("Contract editor — round 5", () => {
   it("B1 / BO-UX-29: delivery windows are date pickers; each box is read with the cartons ordered of its line", async () => {
     renderSection(() => contractDraft);
     await userEvent.click(await contractAction("Sửa"));
-    const start = screen.getByLabelText("Đợt 1 giao chậm nhất");
+    const start = screen.getByLabelText("Hạn giao đợt 1");
     expect(start.tagName).toBe("INPUT");
     expect(start).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(document.querySelector('input[type="date"]')).toBeNull();
@@ -257,7 +257,7 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Đợt 1: chưa có hạn giao" }));
-    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    const field = await screen.findByLabelText("Hạn giao đợt 1");
     await waitFor(() => expect(field).toHaveFocus());
     // The same answer marks the field and counts it on its section card.
     expect(field).toHaveAttribute("aria-invalid", "true");
@@ -311,8 +311,10 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
 
   it("every window known and the BE says ready: nothing blocks", async () => {
     renderSection(() => contractDraft);
-    expect(await screen.findByText(/Đủ điều kiện gửi/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Gửi hợp đồng" })).toBeEnabled();
+    // The enabled button says it: no strip repeats it on the contract as read.
+    const send = await screen.findByRole("button", { name: "Gửi hợp đồng" });
+    await waitFor(() => expect(send).toBeEnabled());
+    expect(screen.queryByText(/Đủ điều kiện gửi/)).toBeNull();
     expect(screen.queryByText(/^Còn thiếu:/)).toBeNull();
   });
 
@@ -325,11 +327,11 @@ describe("Contract send — what is missing is said before the click (S06-3, R7)
     const user = userEvent.setup();
     await user.click(await contractAction("Sửa"));
     // The date field is the typable picker of #303 (input + calendar button in their own box): climb to the field
-    // that carries the visible "Giao chậm nhất" label (kế hoạch 2 §B: one date per batch).
-    let batch = screen.getByLabelText("Đợt 1 giao chậm nhất").parentElement as HTMLElement;
-    while (!within(batch).queryByText("Giao chậm nhất") && batch.parentElement)
+    // that carries the visible "Hạn giao" label (kế hoạch 2 §B: one date per batch).
+    let batch = screen.getByLabelText("Hạn giao đợt 1").parentElement as HTMLElement;
+    while (!within(batch).queryByText("Hạn giao") && batch.parentElement)
       batch = batch.parentElement;
-    expect(within(batch).getByText("Giao chậm nhất").textContent).toContain("*");
+    expect(within(batch).getByText("Hạn giao").textContent).toContain("*");
     await user.click(screen.getByRole("button", { name: /Thêm đợt giao/ }));
     expect(screen.getByLabelText("Đợt 2 — LY-GIAY-DEMO-12OZ-XANH (thùng)")).toHaveValue("30");
     // Nothing is left to schedule any more: a further batch starts at 0.

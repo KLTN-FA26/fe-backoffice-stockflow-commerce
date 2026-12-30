@@ -297,7 +297,7 @@ describe("S06-3 — gửi hợp đồng cần cửa sổ giao đủ và không �
   it("đợt bắt đầu trước hôm nay → 'Cần sửa'; bắt đầu đúng hôm nay thì được (BE: isBefore(today))", () => {
     const blockers = sendBlockers(of(batch(1, "2026-11-25"), batch(2, TODAY)), TODAY);
     expect(blockers).toEqual({ missing: [], past: [1] });
-    expect(sendBlockersText(blockers)).toMatch(/^Cần sửa: hạn giao đợt 1 bắt đầu trước hôm nay/);
+    expect(sendBlockersText(blockers)).toMatch(/^Cần sửa: hạn giao đợt 1 đã qua/);
   });
 
   it("đủ cửa sổ, không ở quá khứ → không có gì chặn", () => {

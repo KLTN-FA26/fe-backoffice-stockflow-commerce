@@ -91,7 +91,7 @@ async function openDialog(
 type User = ReturnType<typeof userEvent.setup>;
 
 async function fillRest(user: User, dialog: HTMLElement) {
-  await pickDate(user, within(dialog).getByLabelText(/^Giao chậm nhất/), inDays(43));
+  await pickDate(user, within(dialog).getByLabelText(/^Hạn giao mới/), inDays(43));
   await pickOrderSelectOption(user, /Lý do/, /Khách xin dời/);
   await user.type(within(dialog).getByRole("textbox", { name: /Ghi chú/ }), "Khách gửi email");
 }

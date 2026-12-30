@@ -10,7 +10,7 @@ export const ORDER_CONTRACT_LABELS = {
   /** Một dòng dưới nút "Gửi hợp đồng" khi chưa gửi được (R7). */
   sendBlocked: {
     missing: (seqs: readonly number[]) => `Còn thiếu: hạn giao ${batches(seqs)}.`,
-    past: (seqs: readonly number[]) => `Cần sửa: hạn giao ${batches(seqs)} bắt đầu trước hôm nay.`,
+    past: (seqs: readonly number[]) => `Cần sửa: hạn giao ${batches(seqs)} đã qua.`,
   },
   /**
    * Gửi bị BE từ chối vì điều kiện FE không biết trước (hợp đồng / khách không có trường báo): nói vì sao và ai gỡ

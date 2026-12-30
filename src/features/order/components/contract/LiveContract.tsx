@@ -70,6 +70,10 @@ export function LiveContract({
     amendment,
   });
 
+  // Read, a contract that can be sent says so by its enabled button; only what is in the way is written out.
+  const readinessShown =
+    canSend && (editing || readiness.isError || readiness.data?.ready === false);
+
   const buttons = (
     <ContractActions
       contract={live}
@@ -106,12 +110,13 @@ export function LiveContract({
         }
         onSend={canSend && blockedCount == null ? () => setDialog("send") : undefined}
       />
-      {canSend && (
+      {readinessShown && (
         <ContractSendReadinessPanel
           readiness={readiness.data}
           pending={readiness.isPending}
           failed={readiness.isError}
           unsaved={editing && unsaved}
+          prefilled={editing && drafting.draftDefaults}
           waitsForAccounting={live.status === "DRAFT" && !!live.creditWarning}
           onPick={editable ? drafting.pick : () => undefined}
         />
@@ -137,7 +142,6 @@ export function LiveContract({
         <ContractEditor
           contract={live}
           order={order}
-          draftDefaults={drafting.draftDefaults}
           focus={drafting.focus}
           fieldErrors={drafting.fieldErrors}
           readinessFields={readinessFieldsOf(readiness.data)}

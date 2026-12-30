@@ -131,7 +131,7 @@ describe("Hợp đồng — đọc (B1)", () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith(PATH, {}));
   });
 
-  it("kế hoạch 2: vừa lập xong → form soạn mở thẳng, bốn phần theo thứ tự, giá trị mặc định gắn 'Gợi ý'", async () => {
+  it("kế hoạch 2: vừa lập xong → form soạn mở thẳng, bốn phần theo thứ tự, một câu nhắc kiểm lại các ô điền sẵn", async () => {
     let created = false;
     renderSection(() => {
       if (!created) throw new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng.");
@@ -150,7 +150,10 @@ describe("Hợp đồng — đọc (B1)", () => {
     expect(headings[0]).toMatch(/^Lịch giao/);
     expect(headings[1]).toMatch(/^Lịch thanh toán/);
     expect(headings[2]).toMatch(/^Điều khoản/);
-    expect(headings.filter((text) => text.includes("Gợi ý")).length).toBeGreaterThan(0);
+    // Every part comes filled in: said once at the top, with the answer on whether it can be sent, not on each part.
+    expect(
+      await screen.findByText("Đủ điều kiện gửi. Các ô đã điền sẵn, kiểm lại trước khi gửi."),
+    ).toBeInTheDocument();
     // The default mock answers ready: no part has anything missing, and none says so.
     expect(headings.join()).not.toMatch(/Còn thiếu|Xong/);
   });
@@ -563,7 +566,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Gửi hợp đồng" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    const field = await screen.findByLabelText("Đợt 1 giao chậm nhất");
+    const field = await screen.findByLabelText("Hạn giao đợt 1");
     expect(await screen.findByText("Cửa sổ giao không được ở quá khứ.")).toBeInTheDocument();
     await waitFor(() => expect(field).toHaveFocus());
     expect(field).toHaveAttribute("aria-invalid", "true");
