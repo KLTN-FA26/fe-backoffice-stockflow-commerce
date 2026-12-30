@@ -15,11 +15,9 @@ import {
   artifactLinkSchema,
   customerSkuCheckSchema,
   designArtifactListSchema,
-  designAssetListSchema,
   designDecisionPageSchema,
   designDtoSchema,
   designPreflightDtoSchema,
-  designSourceFileListSchema,
   reviewRoundDtoSchema,
   reviewRoundPageSchema,
   roundApprovalDtoSchema,
@@ -35,11 +33,9 @@ import type {
   ArtifactLink,
   Design,
   DesignArtifact,
-  DesignAsset,
   DesignDecision,
   DesignDecisionOutput,
   DesignPreflight,
-  DesignSourceFile,
   ReviewRound,
   RoundApproval,
 } from "./types";
@@ -106,37 +102,6 @@ export async function getArtifactViewUrl(
   signal?: AbortSignal,
 ): Promise<ArtifactLink> {
   const { data } = await api.get<unknown>(`${artifact(id, artifactId)}/view-url`, { signal });
-  return artifactLinkSchema.parse(data);
-}
-
-/** Ảnh khách tải lên bản thiết kế (BE `DesignAssetController`), mới nhất trước. */
-export async function listDesignAssets(id: string, signal?: AbortSignal): Promise<DesignAsset[]> {
-  const { data } = await api.get<unknown>(`${byId(id)}/assets`, { signal });
-  return designAssetListSchema.parse(data);
-}
-
-/** File nguồn khách đính kèm (BE `DesignSourceFileController`), mới nhất trước. */
-export async function listDesignSourceFiles(
-  id: string,
-  signal?: AbortSignal,
-): Promise<DesignSourceFile[]> {
-  const { data } = await api.get<unknown>(`${byId(id)}/source-files`, { signal });
-  return designSourceFileListSchema.parse(data);
-}
-
-/** Link ảnh gốc: BE ký `inline` (để vẽ lên khuôn), nên "Tải về" phải tự lưu nội dung. */
-export async function getAssetUrl(id: string, assetId: string): Promise<ArtifactLink> {
-  const { data } = await api.get<unknown>(
-    `${byId(id)}/assets/${encodeURIComponent(assetId)}/download-url`,
-  );
-  return artifactLinkSchema.parse(data);
-}
-
-/** Link file nguồn: BE chỉ ký `attachment` — tải về được, không mở xem trong trình duyệt. */
-export async function getSourceFileUrl(id: string, sourceFileId: string): Promise<ArtifactLink> {
-  const { data } = await api.get<unknown>(
-    `${byId(id)}/source-files/${encodeURIComponent(sourceFileId)}/download-url`,
-  );
   return artifactLinkSchema.parse(data);
 }
 

@@ -2,12 +2,8 @@
 
 import { DESIGN_ARTIFACT_ROLE_LABELS } from "@/constants";
 
-import {
-  useDesignAssets,
-  useDesignSourceFiles,
-  useFetchArtifactLink,
-  useFetchArtifactViewLink,
-} from "@/features/design-review/queries";
+import { useFetchArtifactLink, useFetchArtifactViewLink } from "@/features/design-review/queries";
+import { useDesignAssets, useDesignSourceFiles } from "@/features/design-review/queries-originals";
 import { labelOf, originalFiles } from "@/features/design-review/selectors";
 
 import { DetailPanel } from "@/components/shared/DetailPanel";

@@ -1,6 +1,6 @@
 "use client";
 
-import { getAssetUrl, getSourceFileUrl } from "@/features/design-review/api";
+import { getAssetUrl, getSourceFileUrl } from "@/features/design-review/api-originals";
 
 import { DESIGN_DETAIL_LABELS as L } from "../copy";
 import { DesignFileRow } from "./DesignFileRow";
