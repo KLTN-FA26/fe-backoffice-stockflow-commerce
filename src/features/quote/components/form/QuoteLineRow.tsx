@@ -17,8 +17,9 @@ import {
   LINE_SUB,
   LINE_SUB_TEXT,
 } from "./line-cell-classes";
-import { FloorCell, SuggestedCell } from "./LinePriceReference";
+import { FloorCell } from "./LinePriceReference";
 import { LinePrintComparison } from "./LinePrintComparison";
+import { SuggestedPriceCell } from "./SuggestedPriceCell";
 import { useQuoteLineState } from "./useQuoteLineState";
 
 import type { QuoteFormValues, QuoteLine } from "@/features/quote/types";
@@ -110,7 +111,6 @@ export function QuoteLineRow({
               type="button"
               className={LINE_ACTION}
               aria-label={L.remove(lineNo)}
-              title={L.remove(lineNo)}
               onClick={onRemove}
             >
               {D.removeLine}
@@ -133,7 +133,7 @@ export function QuoteLineRow({
         <FloorCell check={check} />
       </td>
       <td className={LINE_CELL}>
-        <SuggestedCell check={check} />
+        <SuggestedPriceCell form={form} index={index} check={check} />
       </td>
       <td className={LINE_CELL}>
         <span className={`${LINE_FIGURE} text-ink-secondary`}>

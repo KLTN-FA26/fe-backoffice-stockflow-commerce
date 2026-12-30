@@ -86,12 +86,12 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
       name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}`,
     });
     expect(box).toBeVisible();
-    // Under the line of its SKU: quantity, amount, floor, verdict, VAT and what it comes to, in the goods' columns
+    // Under the line of its SKU: quantity, amount with its verdict, floor, VAT and what it comes to, in the goods' columns
     const row = box.closest("tr")!;
     const cells = within(row).getAllByRole("cell");
     expect(cells[1]).toHaveTextContent("1 khoản");
     expect(cells[3]).toHaveTextContent("1.500.000");
-    expect(cells[4]).toHaveTextContent("Đạt giá đề xuất");
+    expect(cells[2]).toHaveTextContent("Đạt giá đề xuất");
     expect(cells.at(-1)).toHaveTextContent("1.500.000");
     expect(row.closest("tbody")).toHaveTextContent(SKU);
     expect(screen.getByText("Làm mới 3 bản × 500.000 ₫")).toBeVisible();
@@ -115,6 +115,22 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
     // Typed as zero it is zero: only a blank box takes the floor
     await user.type(box, "0");
     expect(totals).toHaveTextContent(/Phí0/);
+  });
+
+  it("gõ số tiền khác lần lưu cuối: kết luận cũ không còn đứng dưới số mới", async () => {
+    const user = userEvent.setup();
+    renderEdit(quoteWith(plateCheck({})));
+    const box = await screen.findByRole("textbox", {
+      name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}`,
+    });
+    const row = box.closest("tr")!;
+    expect(row).toHaveTextContent("Đạt giá đề xuất");
+    await user.clear(box);
+    await user.type(box, "900000");
+    expect(row).not.toHaveTextContent("Đạt giá đề xuất");
+    await user.clear(box);
+    await user.type(box, "1500000");
+    expect(row).toHaveTextContent("Đạt giá đề xuất");
   });
 
   it("chưa có giá trong bảng giá khuôn: nói số bản và chưa có giá", async () => {

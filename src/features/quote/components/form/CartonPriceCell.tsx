@@ -3,14 +3,14 @@
 import { Controller, useWatch } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
-import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 import { formatMoney } from "@/lib/format/money";
 import { divisibleCartonPrices, unitPriceOfCarton } from "@/features/quote/carton-price";
 import { fieldA11y } from "@/components/shared/FormField";
 import { MoneyInput } from "@/components/shared/MoneyInput";
 import { Button } from "@/components/ui/button";
 
-import { LINE_SUB } from "./line-cell-classes";
+import { LINE_CHIP, LINE_SUB } from "./line-cell-classes";
+import { PriceVerdict } from "./LinePriceReference";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { QuoteFormValues } from "@/features/quote/types";
@@ -18,14 +18,12 @@ import type { LinePriceCheck } from "./useLinePriceCheck";
 
 const P = QUOTE_FORM_LABELS.cartonPrice;
 const money = (value: number) => formatMoney(value, "VND");
-const CHIP =
-  "border-border-default text-ink-primary hover:bg-bg-muted h-7 rounded-(--r-sm) px-2 text-xs font-medium tabular-nums";
 
 /**
  * Ô "Giá / thùng" của một dòng (F3, chủ dự án 03/12/2026): Sale gõ giá một thùng, dưới ô là giá một cái quy ra. Giá không
  * chia hết cho số cái / thùng thì báo ngay và đưa hai giá gần nhất chia hết để bấm chọn (BE cũng từ chối 400 kèm hai giá
- * đó). Mỗi dòng đúng một giá (HOP-DONG-API 2026-12-18 §6.2, không còn bậc "từ N thùng"): ô trống (dòng cũ nhiều bậc) có nút
- * điền giá đề xuất của khung giá; giá dưới sàn cũng có nút đó.
+ * đó). Mỗi dòng đúng một giá (HOP-DONG-API 2026-12-18 §6.2, không còn bậc "từ N thùng"); giá đó đạt hay dưới sàn thì ghi
+ * ngay dưới nó, nút lấy giá đề xuất đứng cạnh con số đề xuất (`SuggestedPriceCell`).
  */
 export function CartonPriceCell({
   form,
@@ -52,8 +50,6 @@ export function CartonPriceCell({
       shouldValidate: true,
     });
   const noteId = `${id}-note`;
-  const belowFloor = value !== null && check.verdict === "needsApproval";
-  const offerSuggestion = value === null || belowFloor;
 
   return (
     <div className="min-w-0">
@@ -96,7 +92,7 @@ export function CartonPriceCell({
                   key={option}
                   type="button"
                   variant="outline"
-                  className={CHIP}
+                  className={LINE_CHIP}
                   onClick={() => pick(option)}
                 >
                   {P.pick(money(option))}
@@ -112,42 +108,7 @@ export function CartonPriceCell({
           </p>
         )
       )}
-      {offerSuggestion && <Suggestion check={check} blank={value === null} onUse={pick} />}
-    </div>
-  );
-}
-
-/**
- * Under a blank price or a price below the floor: a button typing the suggestion in. While the first check is on its way, a short "checking"; a failed check is told in the
- * "Kiểm giá" cell, not here.
- */
-function Suggestion({
-  check,
-  blank,
-  onUse,
-}: {
-  check: LinePriceCheck;
-  blank: boolean;
-  onUse: (price: number) => void;
-}) {
-  if (check.status === "checking" && check.suggested === null)
-    return <p className={LINE_SUB}>{P.referenceLoading}</p>;
-  if (check.suggested === null)
-    return blank && check.tiers ? <p className={LINE_SUB}>{PL.price.noSuggestion}</p> : null;
-  const full = P.fromReference(money(check.suggested));
-  const suggested = check.suggested;
-  return (
-    <div className="flex justify-end pt-1">
-      <Button
-        type="button"
-        variant="outline"
-        className={CHIP}
-        aria-label={full}
-        title={full}
-        onClick={() => onUse(suggested)}
-      >
-        {P.suggest(money(suggested))}
-      </Button>
+      {!near && <PriceVerdict check={check} />}
     </div>
   );
 }

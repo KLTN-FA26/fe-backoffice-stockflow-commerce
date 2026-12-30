@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 
 import { LINE_CELL, LINE_FIGURE, LINE_SUB } from "./line-cell-classes";
 import { LineFieldError } from "./LineFieldError";
+import { VerdictText } from "./LineVerdictText";
 import { PlateFeeBand, PlateFeeName } from "./PlateFeeFacts";
 
 import type { UseFormReturn } from "react-hook-form";
@@ -93,6 +94,11 @@ export function PlateFeeRow({
         : QUOTE_FORM_LABELS.fees.plateHint
       : undefined;
   const charged = plateFeeAmount(amount, check);
+  // The BE checked the amount of the last save: another one typed since has no verdict until the next save.
+  const verdict =
+    charged !== null && charged === check?.amount && check.verdict !== "UNKNOWN"
+      ? check.verdict
+      : null;
   return (
     <tr>
       <PlateFeeName check={check} sku={named ? sku : undefined} />
@@ -119,6 +125,11 @@ export function PlateFeeRow({
         {hint && (
           <p id={`${id}-hint`} className={LINE_SUB}>
             {hint}
+          </p>
+        )}
+        {verdict && (
+          <p className="text-right leading-4">
+            <VerdictText verdict={verdict} />
           </p>
         )}
         <LineFieldError id={`${id}-error`} message={error} end />

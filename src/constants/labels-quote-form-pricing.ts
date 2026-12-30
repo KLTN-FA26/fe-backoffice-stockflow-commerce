@@ -9,9 +9,6 @@ export const QUOTE_FORM_PRICING_LABELS = {
   fromCartons: (cartons: string) => `Từ ${cartons} thùng`,
   /** A verdict this screen does not know yet: the send decides. */
   unknownVerdict: "Kiểm khi gửi",
-  price: {
-    noSuggestion: "Chưa có giá đề xuất",
-  },
   summary: {
     notReady: (count: number) => `${count} dòng chưa có giá vốn`,
     /** A plate fee the BE cannot decide (`plateFees[].decision` NOT_READY) at the last save. */

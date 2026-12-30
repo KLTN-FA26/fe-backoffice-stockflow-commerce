@@ -50,9 +50,8 @@ export const QUOTE_FORM_LABELS = {
     legacyHint: "Nhập giá một thùng để thay",
     /** ADR-0021: the suggestion is the price band's suggested price, from the SKU's cost (`POST /quotes/price-check`). */
     fromReference: (price: string) => `Dùng giá đề xuất ${price}`,
-    /** The visible text of the suggestion button; `fromReference` stays its accessible name and tooltip. */
-    suggest: (price: string) => `Gợi ý ${price}`,
-    referenceLoading: "Đang tải giá gợi ý…",
+    /** The visible text of that button, under the figure it takes; `fromReference` stays its accessible name. */
+    suggest: "Dùng giá đề xuất",
   },
   /** What Sales weigh while pricing: the customer's credit, the lines to approve, and the two ways to save. */
   summary: {

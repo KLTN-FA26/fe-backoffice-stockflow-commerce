@@ -9,7 +9,6 @@ import { PlateWork } from "@/components/backoffice/PlateWork";
 import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 
 import { LINE_BOX, LINE_CELL, LINE_FIGURE, LINE_SUB_TEXT } from "./line-cell-classes";
-import { VerdictText } from "./LineVerdictText";
 
 import type { PlateFeeCheck } from "@/features/quote/types";
 
@@ -35,11 +34,10 @@ export function PlateFeeName({ check, sku }: { check?: PlateFeeCheck; sku?: stri
 }
 
 /**
- * The fee against its floor, in the goods' own columns: the floor (never cost - Sales never read a cost, BR-Q10) and,
- * where the goods have a suggested price, the BE's verdict once an amount is saved.
+ * The fee against its floor, in the goods' own columns: the floor only (never cost - Sales never read a cost, BR-Q10; a
+ * plate fee has no suggested price).
  */
 export function PlateFeeBand({ check }: { check?: PlateFeeCheck }) {
-  const verdict = check?.verdict && check.verdict !== "UNKNOWN" ? check.verdict : null;
   const floor = check?.decision === "REQUIRED" ? check.floorAmount : null;
   return (
     <>
@@ -48,13 +46,7 @@ export function PlateFeeBand({ check }: { check?: PlateFeeCheck }) {
           <span className={`${LINE_FIGURE} text-ink-secondary`}>{formatMoney(floor, "VND")}</span>
         )}
       </td>
-      <td className={LINE_CELL}>
-        {verdict && (
-          <span className={LINE_FIGURE}>
-            <VerdictText verdict={verdict} />
-          </span>
-        )}
-      </td>
+      <td className={LINE_CELL} />
     </>
   );
 }

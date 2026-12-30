@@ -57,6 +57,28 @@ function TierRows({
 
 const dash = <span className={cn(LINE_FIGURE, "text-ink-tertiary")}>—</span>;
 
+/** Without a band the BE's verdict says why (no cost, a cost that ran out), not how the price typed stands. */
+const hasBand = (tier: PriceCheckTierResponse) =>
+  tier.floorCartonPrice != null || tier.suggestedCartonPrice != null;
+
+/**
+ * The BE's verdict on the price typed (`QuoteFloorCheck`, Sales' view — never "dưới giá vốn"), right under that price. An
+ * old line checked at several breaks has a verdict per break: they stand beside the breaks (`SuggestedCell`).
+ */
+export function PriceVerdict({ check }: { check: LinePriceCheck }) {
+  const only = check.tiers?.length === 1 ? check.tiers[0] : null;
+  // The last band still stands when the next check fails; its verdict on the price typed since does not.
+  const verdict = only && check.status !== "error" && hasBand(only) ? only : null;
+  return (
+    <p
+      aria-live="polite"
+      className={cn("text-right leading-4", check.status === "stale" && "opacity-60")}
+    >
+      {verdict && <TierVerdict tier={verdict} />}
+    </p>
+  );
+}
+
 /** "Giá sàn" of each break, per carton, as the BE sent it; "—" without a band. */
 export function FloorCell({ check }: { check: LinePriceCheck }) {
   if (!check.tiers) return dash;
@@ -89,11 +111,10 @@ function RetryButton({ check }: { check: LinePriceCheck }) {
 }
 
 /**
- * "Giá đề xuất" of each break as the BE sent it, and under it the verdict on the price typed (BE `QuoteFloorCheck`, Sales'
- * view — never "dưới giá vốn"): one place says both what to ask for and whether the price holds. A cost that expired is
- * the accountant's to extend (§6.4), not asked from here.
+ * "Giá đề xuất" of each break as the BE sent it, and under it the way to take it (`action`), or why there is none. A cost
+ * that expired is the accountant's to extend (§6.4), not asked from here.
  */
-export function SuggestedCell({ check }: { check: LinePriceCheck }) {
+export function SuggestedCell({ check, action }: { check: LinePriceCheck; action?: ReactNode }) {
   const failed = check.status === "error";
   if (!check.tiers) {
     if (failed) return <RetryButton check={check} />;
@@ -106,14 +127,15 @@ export function SuggestedCell({ check }: { check: LinePriceCheck }) {
     );
   }
   const stale = check.status === "stale";
+  const several = check.tiers.length > 1;
   return (
     <div className={cn(stale && "opacity-60")} aria-busy={stale} aria-live="polite">
-      {/* The last band still stands when the next check fails; its verdict on the price typed since does not. */}
       <TierRows
         tiers={check.tiers}
         price={(tier) => tier.suggestedCartonPrice}
-        under={failed ? undefined : (tier) => <TierVerdict tier={tier} />}
+        under={(tier) => !failed && (several || !hasBand(tier)) && <TierVerdict tier={tier} />}
       />
+      {action}
       {failed && <RetryButton check={check} />}
     </div>
   );

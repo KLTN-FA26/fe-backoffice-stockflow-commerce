@@ -3,7 +3,7 @@
  * draft is priced per carton; a blank price offers the band's suggestion and is refused on save; a SKU with no cost reads
  * "Chưa có giá vốn"; a price below the floor offers the suggestion and sends for review.
  */
-import { configure, screen, waitFor } from "@testing-library/react";
+import { configure, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -76,7 +76,10 @@ describe("Quote form — giá theo khung giá (ADR-0021)", () => {
     const user = userEvent.setup();
     renderEdit({ floor: 1_100_000, suggested: 1_250_000 }, null);
     await user.type(await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" }), "1000000");
-    expect(await screen.findByText("Dưới giá sàn")).toBeVisible();
+    // Said under the price it is about, never beside the suggestion
+    const verdict = await screen.findByText("Dưới giá sàn");
+    expect(verdict).toBeVisible();
+    expect(within(verdict.closest("td")!).getByRole("textbox")).toBe(priceBox());
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Dùng giá đề xuất 1\.250\.000/ }));
     expect(priceBox()).toHaveValue("1.250.000");
