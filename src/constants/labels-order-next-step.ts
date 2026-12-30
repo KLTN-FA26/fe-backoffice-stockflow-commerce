@@ -100,15 +100,11 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
     /** Không đọc được một trong ba việc trên: nói ra, vì "không có dòng nào" sẽ bị hiểu là không còn việc. */
     unread: "Không tải được yêu cầu huỷ, ca giao thất bại hoặc thẻ giao thiếu của đơn.",
   },
-  chooseWarehouse: {
-    doing: "Chọn kho xuất để giữ hàng cho đơn.",
-    waiting: "Chờ Điều phối chọn kho xuất.",
-  },
+  /** The strip puts who does it in front ("Điều phối: …"), so one sentence serves both who does it and who waits. */
+  chooseWarehouse: "Chọn kho xuất để giữ hàng cho đơn.",
   drawUp: {
-    doing: (seq: number | null, held: number | null, needed: number | null) =>
+    text: (seq: number | null, held: number | null, needed: number | null) =>
       `Lập đơn sản xuất cho ${scope(seq).toLocaleLowerCase("vi")}, đã giữ ${held ?? 0}/${needed ?? "?"} thùng.`,
-    waiting: (seq: number | null, held: number | null, needed: number | null) =>
-      `Chờ Điều phối lập đơn sản xuất. ${ORDER_RELEASE_READINESS_LABELS.stockNotHeld(seq, held, needed)}`,
     button: "Lập đơn sản xuất",
   },
   awaitingStock: (seq: number | null, held: number | null, needed: number | null) =>
@@ -118,7 +114,7 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
   release: {
     doing: (seq: number | null, cartons: number | null) =>
       `${scope(seq)} đủ hàng${cartons === null ? "" : ` (${cartons} thùng)`}, xuất kho được.`,
-    waiting: (seq: number | null) => `${scope(seq)} đủ hàng, chờ Kho xuất kho.`,
+    waiting: (seq: number | null) => `${scope(seq)} đủ hàng, chờ xuất kho.`,
   },
 } as const;
 

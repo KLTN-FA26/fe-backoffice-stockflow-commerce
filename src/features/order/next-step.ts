@@ -163,12 +163,12 @@ export function orderNextStep(
     if (can(ORDER_SHIPPING_WAREHOUSE_PERMISSIONS.update))
       return {
         actor: "coordinator",
-        text: L.chooseWarehouse.doing,
+        text: L.chooseWarehouse,
         action: { kind: "choose-warehouse" },
       };
     return canRelease
       ? notYet("coordinator")
-      : { actor: "coordinator", text: L.chooseWarehouse.waiting, action: null };
+      : { actor: "coordinator", text: L.chooseWarehouse, action: null };
   }
 
   if (readiness.reason === "ORDER_STOCK_NOT_HELD") {
@@ -179,7 +179,7 @@ export function orderNextStep(
       if (can(PRODUCTION_ORDER_PERMISSIONS.create))
         return {
           actor: "coordinator",
-          text: L.drawUp.doing(seq, held, needed),
+          text: L.drawUp.text(seq, held, needed),
           action: {
             kind: "draw-up",
             href: ADMIN_ROUTES.productionScheduleDrawUpFor(order.orderId, seq ?? undefined),
@@ -187,7 +187,7 @@ export function orderNextStep(
         };
       return canRelease
         ? notYet("coordinator")
-        : { actor: "coordinator", text: L.drawUp.waiting(seq, held, needed), action: null };
+        : { actor: "coordinator", text: L.drawUp.text(seq, held, needed), action: null };
     }
     return canRelease
       ? notYet("coordinator")

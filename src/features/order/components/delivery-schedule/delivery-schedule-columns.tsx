@@ -11,7 +11,7 @@ export interface ScheduleColumnsShown {
 
 export const scheduleColumns = (shows: ScheduleColumnsShown): DocumentTableColumn[] => [
   { key: "batch", label: L.batchHeader, width: "w-56" },
-  { key: "window", label: L.window, width: "w-48" },
+  { key: "window", label: L.window, width: "w-54" },
   { key: "cartons", label: L.cartonsHeader },
   ...(shows.payment
     ? [{ key: "payment", label: DELIVERY_BATCH_PAYMENT_LABELS.title, width: "w-68" }]

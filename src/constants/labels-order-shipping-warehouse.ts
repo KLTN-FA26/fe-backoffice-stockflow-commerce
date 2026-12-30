@@ -24,7 +24,7 @@ export type ShippingWarehouseChangeLock = (typeof SHIPPING_WAREHOUSE_CHANGE_LOCK
 export const ORDER_SHIPPING_WAREHOUSE_LABELS = {
   card: {
     title: "Kho xuất",
-    none: "Chưa chọn kho xuất",
+    none: "Chưa chọn",
     /** Có tên (BE#488) thì "Kho Hà Nội (HAN)", không thì chỉ mã như BE cũ. */
     chosen: (code: string, name?: string | null) =>
       name && name !== code ? `${name} (${code})` : code,

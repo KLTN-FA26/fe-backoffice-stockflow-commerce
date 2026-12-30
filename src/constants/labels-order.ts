@@ -576,7 +576,7 @@ export const ORDER_DELIVERY_SETTINGS_LABELS = { title: "Thiết lập giao hàng
  */
 export const DELIVERY_BATCH_PAYMENT_LABELS = {
   title: "Thanh toán của đợt",
-  blocking: (amount: string) => `Đang chặn bàn giao: còn ${amount}`,
+  blocking: (amount: string) => `Đang chặn bàn giao: còn\u00a0${amount}`,
   /** Người không được xem tiền. */
   blockingUnpaid: "Đang chặn bàn giao: chưa thu đủ",
   eligible: "Đủ điều kiện bàn giao",

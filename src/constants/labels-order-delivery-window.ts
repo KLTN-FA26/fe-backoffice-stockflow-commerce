@@ -33,7 +33,7 @@ export const DELIVERY_SCHEDULE_LABELS = {
   moved: "Đã dời",
   late: "Trễ",
   lateHint: "Quá hạn giao",
-  released: (when: string) => `Đã có lệnh xuất kho ${when}`,
+  released: (when: string) => `Lệnh xuất kho ${when}`,
   notReleased: "Chưa có lệnh xuất kho",
   cartonsHeader: "Thùng theo SKU",
   cartons: (held: number, total: number) =>

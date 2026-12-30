@@ -83,7 +83,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   it("Điều phối (READ + UPDATE), đơn Đã xác nhận chưa chọn kho → thẻ nói chưa chọn + nút Chọn kho xuất", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.coordinator);
     const region = await card();
-    expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(await within(region).findByText("Chưa chọn")).toBeInTheDocument();
     expect(within(region).getByRole("button", { name: "Chọn kho xuất" })).toBeEnabled();
     // Không lộ mã / tiếng Anh cho người dùng
     expect(region).not.toHaveTextContent(/[0-9a-f]{8}-[0-9a-f]{4}/);
@@ -100,7 +100,7 @@ describe("thẻ Kho xuất — gate theo trạng thái và mã quyền", () => {
   it("HOP-DONG-API §11: Sale (chỉ READ) thấy thẻ, KHÔNG có nút chọn kho xuất", async () => {
     await renderOrder(SHIPPING_PERMISSION_SETS.sale);
     const region = await card();
-    expect(await within(region).findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(await within(region).findByText("Chưa chọn")).toBeInTheDocument();
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 

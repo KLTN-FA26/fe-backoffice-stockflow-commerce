@@ -18,17 +18,19 @@ function milestoneLabel(milestone: string): string {
 
 function BlockingInstallmentItem({
   installment: i,
-  currency,
+  amount,
 }: {
   installment: BlockingInstallment;
-  currency: string;
+  /** What is still owed on it; left out when the line above already gives that very figure. */
+  amount: string | null;
 }) {
   return (
-    <li className="text-ink-secondary flex flex-wrap gap-x-2 text-xs tabular-nums">
-      <span className="text-ink-primary font-medium">{L.seq(i.seq)}</span>
+    <li className="text-ink-secondary text-xs tabular-nums">
+      <span className="text-ink-primary font-medium">{L.seq(i.seq)}</span>{" "}
       <span className="text-ink-primary">{milestoneLabel(i.milestone)}</span>
-      <span>{L.outstanding(formatMoney(i.outstanding, currency))}</span>
+      {" · "}
       <span>{i.dueDate ? L.due(formatDate(i.dueDate)) : L.noDue}</span>
+      {amount && <span className="block">{L.outstanding(amount)}</span>}
     </li>
   );
 }
@@ -71,6 +73,8 @@ export function DeliveryBatchPayment({
   let content: ReactNode;
   const seesMoney = payment.installments != null;
   const installments = payment.installments ?? [];
+  const isWholeDebt = ({ outstanding }: BlockingInstallment) =>
+    payment.blocksHandover && outstanding === payment.dueBeforeHandover;
   if (batch.deliveredAt) {
     content = (
       <PaymentState tone="positive">{L.delivered(formatDate(batch.deliveredAt))}</PaymentState>
@@ -93,7 +97,11 @@ export function DeliveryBatchPayment({
               <BlockingInstallmentItem
                 key={installment.installmentId}
                 installment={installment}
-                currency={payment.currency}
+                amount={
+                  isWholeDebt(installment)
+                    ? null
+                    : formatMoney(installment.outstanding, payment.currency)
+                }
               />
             ))}
           </ul>

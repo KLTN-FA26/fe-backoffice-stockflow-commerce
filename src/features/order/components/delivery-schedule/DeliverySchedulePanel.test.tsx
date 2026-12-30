@@ -109,7 +109,7 @@ describe("Lịch giao — hiển thị (docs 17 §5.5)", () => {
     expect(within(card).getByText("Sẵn sàng")).toBeInTheDocument(); // Ready
     expect(within(card).getByText("Chờ hàng")).toBeInTheDocument(); // Awaiting Stock
     expect(within(card).getByText(formatWindowRange(inDays(10), inDays(14)))).toBeInTheDocument();
-    expect(within(card).getByText(/Đã có lệnh xuất kho/)).toBeInTheDocument();
+    expect(within(card).getByText(/^Lệnh xuất kho /)).toBeInTheDocument();
     expect(within(card).getByText("Chưa có lệnh xuất kho")).toBeInTheDocument();
     expect(within(card).getByText("TSHIRT-WHT-M")).toBeInTheDocument();
     expect(within(card).getByText("4/4 thùng đã giữ")).toBeInTheDocument();
@@ -253,7 +253,7 @@ describe("Thanh toán của đợt — HOP-DONG-API-2 §C6 BS1 (E-BO7)", () => {
   const paymentGroup = (card: HTMLElement) =>
     within(card).queryByRole("group", { name: "Thanh toán của đợt" });
 
-  it("đợt đang bị chặn: chấm đỏ 'Đang chặn bàn giao: còn …' + các đợt thanh toán (#, mốc, còn nợ, hạn)", async () => {
+  it("đợt đang bị chặn: chấm đỏ 'Đang chặn bàn giao: còn …' + đợt thanh toán đang chặn (#, mốc, hạn), không lặp lại số tiền", async () => {
     await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
       apiSchedule([apiBatch({ payment: blockingPayment })]),
     );
@@ -264,8 +264,30 @@ describe("Thanh toán của đợt — HOP-DONG-API-2 §C6 BS1 (E-BO7)", () => {
     const list = within(column).getByRole("list", { name: "Các đợt thanh toán đang chặn" });
     expect(within(list).getByText("#2")).toBeInTheDocument();
     expect(within(list).getByText("Trước khi giao")).toBeInTheDocument();
-    expect(within(list).getByText(/còn nợ 5\.000\.000/)).toBeInTheDocument();
     expect(within(list).getByText("hạn 12/12/2026")).toBeInTheDocument();
+    expect(list).not.toHaveTextContent("5.000.000");
+  });
+
+  it("nhiều đợt thanh toán cùng chặn: mỗi đợt nói phần của mình, cộng lại bằng số ở trên", async () => {
+    const [first] = blockingPayment.installments;
+    await renderSchedule(WF4_PERMISSION_SETS.salesReadOnly, () =>
+      apiSchedule([
+        apiBatch({
+          payment: {
+            ...blockingPayment,
+            dueBeforeHandover: 8_000_000,
+            installments: [
+              { ...first, installmentId: "i-1", seq: 1, milestone: "ON_SIGNING", outstanding: 3e6 },
+              ...blockingPayment.installments,
+            ],
+          },
+        }),
+      ]),
+    );
+    const column = paymentGroup(await panel()) as HTMLElement;
+    expect(within(column).getByText(/còn 8\.000\.000/)).toBeInTheDocument();
+    expect(within(column).getByText(/^còn nợ 3\.000\.000/)).toBeInTheDocument();
+    expect(within(column).getByText(/^còn nợ 5\.000\.000/)).toBeInTheDocument();
   });
 
   it("không còn gì phải trả trước khi giao → 'Đủ điều kiện bàn giao'", async () => {

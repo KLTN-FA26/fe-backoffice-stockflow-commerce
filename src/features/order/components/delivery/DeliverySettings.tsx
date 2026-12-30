@@ -61,7 +61,12 @@ export function DeliverySettingRow({
       >
         {children}
       </div>
-      {action && <div className="justify-self-start">{action}</div>}
+      {/* As tall as a small button, so a button and a link both sit on the middle of the first line */}
+      {action && (
+        <div className="-my-1 flex min-h-7 items-center self-start justify-self-start">
+          {action}
+        </div>
+      )}
     </section>
   );
 }
