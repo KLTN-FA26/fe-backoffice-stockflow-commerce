@@ -139,10 +139,20 @@ export function DocumentTotals({
     <dl
       aria-label={label}
       aria-live={live ? "polite" : undefined}
-      className="ml-auto grid w-full max-w-[22rem] grid-cols-[1fr_auto] gap-x-6 gap-y-2"
+      // No column gap: the rule above the grand total runs under both the names and the figures.
+      className="ml-auto grid w-full max-w-[22rem] grid-cols-[1fr_auto] gap-y-2"
     >
       {children}
     </dl>
+  );
+}
+
+/** A remark under the name of a total (`DocumentTotal.notes`). */
+export function DocumentTotalNote({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-ink-secondary block text-xs leading-4 font-normal tabular-nums">
+      {children}
+    </span>
   );
 }
 
@@ -161,8 +171,10 @@ export function DocumentTotal({
   notes?: ReactNode;
   children: ReactNode;
 }) {
-  // A rule above the grand total only: it closes the sum, as on a printed invoice.
-  const rule = strong && "mt-1 border-t border-(--table-line) pt-3";
+  // A rule above the grand total only: it closes the sum, as on a printed invoice. Standing alone it closes nothing.
+  const rule =
+    strong &&
+    "not-first-of-type:mt-1 not-first-of-type:border-t not-first-of-type:border-(--table-line) not-first-of-type:pt-3";
   return (
     <>
       <dt
@@ -177,7 +189,7 @@ export function DocumentTotal({
       <dd
         className={cn(
           FACT_VALUE_CLASS,
-          "text-right whitespace-nowrap",
+          "pl-6 text-right whitespace-nowrap",
           strong && "text-xl leading-7 font-semibold",
           muted && "text-ink-tertiary text-sm font-normal",
           rule,

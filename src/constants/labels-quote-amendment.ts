@@ -79,38 +79,37 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   noProject: "Báo giá cũ (lập trước khi có dự án) không nhận báo giá bổ sung.",
   badge: "Bổ sung",
   baseOf: (number: string) => `gốc ${number}`,
-  panelTitle: (number: string | null) =>
-    number ? `Báo giá bổ sung cho đơn, gốc ${number}` : "Báo giá bổ sung cho đơn",
-  amendsOrder: (number: string) => `Sửa đơn ${number}`,
-  panelHint:
-    "Khách chấp nhận thì báo giá bổ sung tự áp vào đơn: dòng đổi / thêm / bỏ như dưới đây, hợp đồng phải cập nhật lại lịch giao và đợt thanh toán.",
+  /** What the supplement stands on, among the facts of the quote. */
+  base: "Báo giá gốc",
+  order: "Bổ sung cho đơn",
+  onAcceptance:
+    "Khách chấp nhận thì các thay đổi này vào đơn. Hợp đồng sau đó cần cập nhật lại lịch giao và đợt thanh toán.",
   roles: {
     KEEP: "Giữ",
     CHANGE: "Đổi",
     ADD: "Thêm",
     REMOVE: "Bỏ",
   } satisfies Record<SupplementRowRole, string>,
-  columns: {
-    role: "Thay đổi",
-    sku: "SKU",
-    cartons: "Số thùng",
-    unitPrice: "Đơn giá",
-  },
   arrow: "→",
-  orderTotal: "Tổng đơn",
-  shippingFee: "Phí vận chuyển",
-  plateFeeRemoved: "bỏ phí khuôn",
+  /** The order's total before the supplement, under the new one. */
+  totalBefore: (amount: string) => `Trước bổ sung: ${amount}`,
+  shippingFee: (before: string, after: string) => `Phí vận chuyển của đơn: ${before} → ${after}`,
+  plateFeeRemoved: "Bỏ cả phí khuôn",
   remove: "Bỏ dòng",
   restore: "Giữ lại",
   removedTitle: "Dòng bỏ khỏi đơn khi khách chấp nhận",
-  removedLine: (sku: string, cartons: string, price: string) =>
-    `${sku} · ${cartons} thùng · ${price}/cái`,
-  lineBefore: (cartons: string, price: string) => `Trên đơn: ${cartons} thùng · ${price}/cái`,
-  totalsBeforeTitle: "Đơn trước bổ sung",
-  totalsAfterHint: "Sau bổ sung: xem tạm tính bên dưới.",
-  editorHint: "Dòng giữ bỏ được",
+  /** A changed line as the order has it now. */
+  onOrder: (facts: string) => `Trên đơn: ${facts}`,
   amendmentsTitle: "Báo giá bổ sung đã áp vào đơn",
   amendmentsNone: "Chưa có báo giá bổ sung.",
+  applied: {
+    number: "Báo giá bổ sung",
+    at: "Áp vào đơn lúc",
+    contract: "Hợp đồng",
+    contractRevision: (revision: number) => `Bản ${revision}`,
+    before: "Tổng đơn trước",
+    after: "Tổng đơn sau",
+  },
   amendmentRow: (number: string, revision: number | null) =>
     revision == null ? number : `${number} · hợp đồng bản ${revision}`,
   refusals: {

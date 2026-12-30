@@ -79,7 +79,7 @@ function renderEdit() {
 describe("Form báo giá bổ sung", () => {
   it("dòng giữ mang nhãn 'Giữ', đổi giá thành 'Đổi'; dòng bỏ gạch ngang và giữ lại được", async () => {
     renderEdit();
-    const removed = await screen.findByRole("region", {
+    const removed = await screen.findByRole("rowgroup", {
       name: "Dòng bỏ khỏi đơn khi khách chấp nhận",
     });
     expect(within(removed).getByText(new RegExp(OTHER_SKU))).toHaveClass("line-through");
@@ -93,14 +93,14 @@ describe("Form báo giá bổ sung", () => {
     await userEvent.click(within(removed).getByRole("button", { name: `Giữ lại ${OTHER_SKU}` }));
     await waitFor(() =>
       expect(
-        screen.queryByRole("region", { name: "Dòng bỏ khỏi đơn khi khách chấp nhận" }),
+        screen.queryByRole("rowgroup", { name: "Dòng bỏ khỏi đơn khi khách chấp nhận" }),
       ).toBeNull(),
     );
   });
 
   it("Lưu gửi dòng nào tiếp nối dòng đơn nào và dòng đơn bỏ", async () => {
     const api = renderEdit();
-    await screen.findByRole("region", { name: "Dòng bỏ khỏi đơn khi khách chấp nhận" });
+    await screen.findByRole("rowgroup", { name: "Dòng bỏ khỏi đơn khi khách chấp nhận" });
     await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const body = api.put.mock.calls[0]?.[1] as {

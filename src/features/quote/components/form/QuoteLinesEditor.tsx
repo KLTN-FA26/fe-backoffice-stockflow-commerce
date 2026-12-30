@@ -25,7 +25,7 @@ import type { DraftPriceCheck } from "./useLinePriceCheck";
  *   plate floor) and its own VAT (pricing plan §3); REFUSED and NOT_READY are read only. None can be added by hand.
  * - Surcharge (pricing plan §4): one amount per carton and the reason the customer reads, asked for from its line.
  * No shipping fee (owner 18/12/2026): the carton price includes delivery. A supplement passes `supplement`: what it does to
- * each order line, and the lines Sales removed (left out here, listed under the table).
+ * each order line, and the lines Sales removed, struck through at the end.
  */
 export function QuoteLinesEditor({
   form,
@@ -38,11 +38,15 @@ export function QuoteLinesEditor({
   lines: UseFieldArrayReturn<QuoteFormValues, "lines">;
   quote: Quote;
   supplement?: {
-    /** Under the product of a line: what the supplement does with it, and the order's line before the change. */
+    /** Beside the product of a line: what the supplement does with it. */
+    tag: (index: number) => ReactNode;
+    /** Under it: the order's line before the change. */
     lead: (index: number) => ReactNode;
     hidden: (index: number) => boolean;
     canRemove: (index: number) => boolean;
     removeLine: (index: number) => void;
+    /** The lines taken off the order, as rows of this table. */
+    removedRows: (columns: number) => ReactNode;
   } | null;
   /** The price check of the whole draft (one BE call, `useDraftPriceCheck`). */
   priceCheck: DraftPriceCheck;
@@ -72,6 +76,7 @@ export function QuoteLinesEditor({
             plates={plates.ofLine.get(index) ?? []}
             plateCheck={checked.ofLine.has(index) ? checkOf(field.sku) : undefined}
             previousQuoteId={quote.requotedFrom?.quoteId}
+            tag={supplement?.tag(index)}
             lead={supplement?.lead(index)}
             onRemove={supplement?.canRemove(index) ? () => supplement.removeLine(index) : undefined}
           />
@@ -95,6 +100,7 @@ export function QuoteLinesEditor({
           })}
         </tbody>
       )}
+      {supplement?.removedRows(QUOTE_LINE_COLUMNS.length)}
     </DocumentTable>
   );
 }

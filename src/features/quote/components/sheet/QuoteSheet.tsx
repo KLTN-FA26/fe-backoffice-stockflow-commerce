@@ -14,6 +14,7 @@ import {
 } from "@/components/shared/DocumentSheet";
 import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
 
+import { SupplementNote } from "../amendment/SupplementNote";
 import { QuoteBatchAmounts } from "../detail/QuoteBatchAmounts";
 import { QuoteDeliveryColumn } from "../document/QuoteDeliveryColumn";
 import { QuoteSourceRows } from "../document/QuoteSourceRows";
@@ -75,6 +76,7 @@ export function QuoteSheet({ quote }: { quote: Quote }) {
         aside={
           <>
             <QuoteBatchAmounts quote={quote} />
+            <SupplementNote quote={quote} />
             {quote.terms && <QuoteTermsText terms={quote.terms} />}
           </>
         }

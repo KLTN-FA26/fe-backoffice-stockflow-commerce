@@ -101,6 +101,22 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
     expect(screen.queryByText(/giá vốn/i)).toBeNull();
   });
 
+  it("REQUIRED để trống: hàng phí và tổng tính theo giá sàn, đúng số BE sẽ lưu", async () => {
+    const user = userEvent.setup();
+    renderEdit(quoteWith(plateCheck({ floorAmount: 1_200_000 })));
+    const box = await screen.findByRole("textbox", {
+      name: `${QUOTE_FEE_LABELS.PLATE_FEE} — ${SKU}`,
+    });
+    const totals = screen.getByLabelText("Tạm tính");
+    expect(totals).toHaveTextContent(/Phí1\.500\.000/);
+    await user.clear(box);
+    expect(within(box.closest("tr")!).getAllByRole("cell").at(-1)).toHaveTextContent("1.200.000");
+    expect(totals).toHaveTextContent(/Phí1\.200\.000/);
+    // Typed as zero it is zero: only a blank box takes the floor
+    await user.type(box, "0");
+    expect(totals).toHaveTextContent(/Phí0/);
+  });
+
   it("chưa có giá trong bảng giá khuôn: nói số bản và chưa có giá", async () => {
     renderEdit(
       quoteWith(

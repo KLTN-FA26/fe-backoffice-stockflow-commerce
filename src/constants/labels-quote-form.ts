@@ -148,7 +148,7 @@ export const QUOTE_FORM_LABELS = {
     tax: "Thuế",
     total: "Tổng",
     deliveryDate: "Ngày giao",
-    onSave: "Tính khi lưu",
+    onSave: "Số tiền từng đợt có sau khi lưu.",
   },
   /** The fees of a line, under its product. */
   fees: {

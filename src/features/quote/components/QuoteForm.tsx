@@ -13,6 +13,7 @@ import { ObjectHeader } from "@/components/shared/ObjectPage";
 
 import { MergeAskNotices } from "./amendment/MergeAskNotices";
 import { supplementEditorProps } from "./amendment/supplement-editor";
+import { SupplementNote } from "./amendment/SupplementNote";
 import { useSupplementLines } from "./amendment/useSupplementLines";
 import { QuoteBatchAmounts } from "./detail/QuoteBatchAmounts";
 import { RevisionNotice } from "./detail/QuoteNotices";
@@ -53,7 +54,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
     rows.some((row) => row.verdict === "needsApproval") ||
     (quote.priceCheck?.plateFees ?? []).some((fee) => fee.needsApproval);
   const locked = q.pending || q.stale || !!q.owner.blockedReason;
-  // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn.
+  // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn, tổng đơn trước bổ sung.
   const supplement = supplementEditorProps(useSupplementLines({ form, quote, unitsPerCartonOf }));
 
   return (
@@ -74,12 +75,12 @@ export function QuoteForm({ quote }: { quote: Quote }) {
             supplement={supplement}
             priceCheck={priceCheck}
           />
-          {supplement?.footer}
           <DocumentFoot
             aside={
               <>
                 <QuotePriceWarnings quote={quote} rows={rows} />
                 <QuoteBatchAmounts quote={quote} />
+                <SupplementNote quote={quote} />
                 <QuoteTermsNote form={form} />
               </>
             }
@@ -89,6 +90,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
               quote={quote}
               suggestedOf={(index) => priceCheck.lineAt(index).suggested}
               hidden={supplement?.hidden}
+              orderTotalBefore={supplement?.orderTotalBefore}
             />
           </DocumentFoot>
         </DocumentSheet>

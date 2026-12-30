@@ -1,3 +1,5 @@
+import { cn } from "cn";
+
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
 import { formatDate } from "@/lib/format/date";
@@ -48,7 +50,7 @@ export function QuoteBatchAmounts({ quote }: { quote: Quote }) {
         <span className="text-ink-secondary font-normal">{B.indicative}</span>
       </h3>
       <div className="mt-1 max-w-2xl overflow-x-auto">
-        <table className={columns.length > 0 ? "w-full text-[0.8125rem]" : "text-[0.8125rem]"}>
+        <table className={cn("w-full text-[0.8125rem]", columns.length === 0 && "max-w-xs")}>
           <caption className="sr-only">{B.caption}</caption>
           <thead>
             <tr className="border-b border-(--table-line)">

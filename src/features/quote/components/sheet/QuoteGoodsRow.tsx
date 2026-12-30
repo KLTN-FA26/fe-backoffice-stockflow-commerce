@@ -11,22 +11,27 @@ import { purchasabilityReason } from "@/features/quote/purchasability";
 import { LinePrintFacts } from "@/components/backoffice/LinePrintFacts";
 import { DOC_CELL } from "@/components/shared/DocumentTable";
 
+import { SupplementBefore, SupplementRoleTag } from "../amendment/SupplementLineMarks";
 import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
 import { lineFigures } from "./line-figures";
 import { TaxCell } from "./TaxCell";
 
+import type { SupplementRow } from "@/features/quote/supplement-selectors";
 import type { PriceReview, QuoteLine } from "@/features/quote/types";
 
 const P = QUOTE_FORM_LABELS.cartonPrice;
 const money = (value: number) => formatMoney(value, "VND");
 const DASH = <span className={DOC_CELL.empty}>—</span>;
 
-function ItemCell({ line }: { line: QuoteLine }) {
+function ItemCell({ line, change }: { line: QuoteLine; change: SupplementRow | undefined }) {
   const name = line.designName ?? line.productName ?? null;
   const unsellable = purchasabilityReason(line.purchasability);
   return (
     <td className={DOC_CELL.td}>
-      <span className={DOC_CELL.name}>{name ?? line.sku}</span>
+      <span className="flex min-w-0 items-start gap-2">
+        <span className={`${DOC_CELL.name} min-w-0`}>{name ?? line.sku}</span>
+        {change && <SupplementRoleTag role={change.role} />}
+      </span>
       <span className={DOC_CELL.sub}>
         {name && <span className={DOC_CELL.code}>{line.sku}</span>}
         {name && line.unitsPerCarton != null && " · "}
@@ -35,6 +40,13 @@ function ItemCell({ line }: { line: QuoteLine }) {
         )}
       </span>
       <LinePrintFacts print={line.print} />
+      {change && (
+        <SupplementBefore
+          role={change.role}
+          cartons={change.cartonsBefore}
+          unitPrice={change.unitPriceBefore}
+        />
+      )}
       {/* 01 BR-04: a SKU that may not be sold any more says why, on its own line. */}
       {unsellable && (
         <span className="text-danger mt-0.5 block text-xs font-medium">
@@ -97,18 +109,21 @@ export function QuoteGoodsRow({
   line,
   approved,
   needsApproval,
+  change,
 }: {
   line: QuoteLine;
   /** The approval of this very revision's prices, when it has one. */
   approved: PriceReview | null;
   /** The check's word on this line; undefined when nothing checked it. */
   needsApproval: boolean | undefined;
+  /** On a supplementary quote: what it does with the order's line. */
+  change?: SupplementRow;
 }) {
   const figures = lineFigures(line);
   return (
     <tr>
       <td className={`${DOC_CELL.td} text-ink-secondary tabular-nums`}>{line.lineNo}</td>
-      <ItemCell line={line} />
+      <ItemCell line={line} change={change} />
       <td className={`${DOC_CELL.td} ${DOC_CELL.number}`}>
         {figures.cartons != null ? D.cartons(formatNumber(figures.cartons)) : DASH}
         <span className={DOC_CELL.sub}>{D.units(formatNumber(figures.units))}</span>

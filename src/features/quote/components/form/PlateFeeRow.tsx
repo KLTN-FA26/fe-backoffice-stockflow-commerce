@@ -10,6 +10,8 @@ import { PLATE_FEE_LABELS as P } from "@/constants/labels-quote-pricing";
 
 import { formatMoney } from "@/lib/format/money";
 
+import { plateFeeAmount } from "@/features/quote/plate-work-selectors";
+
 import { fieldA11y } from "@/components/shared/FormField";
 import { FORM_INPUT_CLASS } from "@/components/shared/form-control-classes";
 import { MoneyInput } from "@/components/shared/MoneyInput";
@@ -90,7 +92,7 @@ export function PlateFeeRow({
         ? PL.plate.blankTakesFloor
         : QUOTE_FORM_LABELS.fees.plateHint
       : undefined;
-  const typed = /^\d+$/.test(amount ?? "") ? Number(amount) : null;
+  const charged = plateFeeAmount(amount, check);
   return (
     <tr>
       <PlateFeeName check={check} sku={named ? sku : undefined} />
@@ -127,7 +129,7 @@ export function PlateFeeRow({
       </td>
       <td className={LINE_CELL}>
         <span className={`${LINE_FIGURE} text-ink-primary`}>
-          {typed !== null ? formatMoney(typed, "VND") : "—"}
+          {charged !== null ? formatMoney(charged, "VND") : "—"}
         </span>
       </td>
     </tr>

@@ -27,6 +27,7 @@ export function QuoteLineGroup({
   plates,
   plateCheck,
   previousQuoteId,
+  tag,
   lead,
   onRemove,
 }: {
@@ -39,6 +40,7 @@ export function QuoteLineGroup({
   /** The BE's decision on the SKU's plates at the last save. */
   plateCheck: PlateFeeCheck | undefined;
   previousQuoteId?: string | null;
+  tag?: ReactNode;
   lead?: ReactNode;
   onRemove?: () => void;
 }) {
@@ -55,6 +57,7 @@ export function QuoteLineGroup({
         saved={saved}
         check={check}
         previousQuoteId={previousQuoteId}
+        tag={tag}
         lead={lead}
         onAddSurcharge={surcharge.shown ? undefined : surcharge.open}
         onRemove={onRemove}

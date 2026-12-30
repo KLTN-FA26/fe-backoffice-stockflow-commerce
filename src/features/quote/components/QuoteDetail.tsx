@@ -10,9 +10,9 @@ import { DetailSection } from "@/components/shared/DetailSection";
 import { LifecycleSteps, ObjectHeader } from "@/components/shared/ObjectPage";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
+import { AppliedSupplements } from "./amendment/AppliedSupplements";
 import { MergeAskNotices } from "./amendment/MergeAskNotices";
 import { QuoteHeaderActions } from "./amendment/QuoteHeaderActions";
-import { SupplementPanel } from "./amendment/SupplementPanel";
 import { QUOTE_COPY } from "./copy";
 import { QuoteHistory } from "./detail/QuoteHistory";
 import { QuoteRebaseNotice } from "./detail/QuoteRebaseNotice";
@@ -66,8 +66,8 @@ function QuoteDetailContent({ id, assistantSlot, customerHistorySlot }: QuoteDet
       </div>
       <div className="mb-6 space-y-5">
         {decidesPrice && priceReview}
-        <SupplementPanel quote={quote} />
         <QuoteSheet quote={quote} />
+        <AppliedSupplements quote={quote} />
         {!decidesPrice && priceReview}
         {/* Kế hoạch v2 FE-4a: "Soát giá (trợ lý)" dưới phần kiểm giá cũ; không truyền khe → không vẽ gì */}
         {assistantSlot?.({

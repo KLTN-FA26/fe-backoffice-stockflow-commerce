@@ -1,3 +1,4 @@
+import { QUOTE_SUPPLEMENT_LABELS } from "@/constants/labels-quote-amendment";
 import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
@@ -5,7 +6,11 @@ import { formatMoney } from "@/lib/format/money";
 
 import { displayTotals } from "@/features/quote/selectors";
 
-import { DocumentTotal, DocumentTotals } from "@/components/shared/DocumentSheet";
+import {
+  DocumentTotal,
+  DocumentTotalNote,
+  DocumentTotals,
+} from "@/components/shared/DocumentSheet";
 
 import type { Quote } from "@/features/quote/types";
 
@@ -15,6 +20,12 @@ const money = (value: number) => formatMoney(value, "VND");
 /** What the quote comes to, the last thing on the sheet: the BE's figures, the accepted ones once the customer did. */
 export function QuoteTotals({ quote }: { quote: Quote }) {
   const totals = displayTotals(quote);
+  const orderTotalBefore = quote.supplement?.orderTotalBefore;
+  const before = orderTotalBefore != null && (
+    <DocumentTotalNote>
+      {QUOTE_SUPPLEMENT_LABELS.totalBefore(money(orderTotalBefore))}
+    </DocumentTotalNote>
+  );
   return (
     <DocumentTotals label={D.totals.title}>
       {totals ? (
@@ -26,18 +37,17 @@ export function QuoteTotals({ quote }: { quote: Quote }) {
             label={T.total}
             strong
             notes={
-              quote.accepted && (
-                <span className="text-ink-secondary block text-xs leading-4 font-normal">
-                  {D.totals.accepted}
-                </span>
-              )
+              <>
+                {quote.accepted && <DocumentTotalNote>{D.totals.accepted}</DocumentTotalNote>}
+                {before}
+              </>
             }
           >
             {money(totals.total)}
           </DocumentTotal>
         </>
       ) : (
-        <DocumentTotal label={T.total} strong muted>
+        <DocumentTotal label={T.total} strong muted notes={before}>
           {D.totals.notPriced}
         </DocumentTotal>
       )}

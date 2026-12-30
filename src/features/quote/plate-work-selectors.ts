@@ -27,6 +27,18 @@ export function plateCheckOf(
   return quote.priceCheck?.plateFees.find((check) => keyOf(check.sku) === keyOf(fee.sku)) ?? null;
 }
 
+/**
+ * What a plate fee of the form will be saved as: the amount typed, else the plate floor when the fee is due (BE
+ * `QuoteService.fees` fills a REQUIRED fee left blank with it). Null: nothing typed and nothing due.
+ */
+export function plateFeeAmount(
+  typed: string | undefined,
+  check: Pick<PlateFeeCheck, "decision" | "floorAmount"> | undefined,
+): number | null {
+  if (typed?.trim()) return /^\d+$/.test(typed.trim()) ? Number(typed) : null;
+  return check?.decision === "REQUIRED" ? (check.floorAmount ?? null) : null;
+}
+
 /** SKUs whose plates are said but charged nothing on this quote: reused, or still waiting for a price or a decision. */
 export function plateChecksWithoutFee(quote: Pick<Quote, "priceCheck" | "fees">): PlateFeeCheck[] {
   const charged = new Set(

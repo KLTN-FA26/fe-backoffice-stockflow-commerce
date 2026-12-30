@@ -37,7 +37,8 @@ interface QuoteLineRowProps {
   check: LinePriceCheck;
   /** The quote this draft was drawn up again from (C13: its price of the same SKU). */
   previousQuoteId?: string | null;
-  /** Under the product (supplement): the line's role and the order line before the change (flow audit 2026-12-03 §6.3). */
+  /** Supplement (flow audit 2026-12-03 §6.3): the line's role beside its name, the order's line before the change under it. */
+  tag?: ReactNode;
   lead?: ReactNode;
   /** Shows the line's surcharge row (absent: it is on screen already). */
   onAddSurcharge?: () => void;
@@ -55,6 +56,7 @@ export function QuoteLineRow({
   saved,
   check,
   previousQuoteId,
+  tag,
   lead,
   onAddSurcharge,
   onRemove,
@@ -73,13 +75,14 @@ export function QuoteLineRow({
       </td>
       <td className={`${LINE_CELL} min-w-0`}>
         {/* min-h-9, not h-9: a long name wraps, a short one stands on the inputs' line. */}
-        <span className="flex min-h-9 min-w-0 items-center">
+        <span className="flex min-h-9 min-w-0 items-center gap-2">
           <span
             className="text-ink-primary line-clamp-3 font-medium break-words"
             title={name ?? sku}
           >
             {name ?? sku}
           </span>
+          {tag}
         </span>
         <span className={LINE_SUB_TEXT}>
           {/* The SKU breaks after a hyphen only, never with "-" opening a line (`break-all` did). */}

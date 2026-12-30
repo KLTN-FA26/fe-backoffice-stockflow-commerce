@@ -2,16 +2,22 @@
 
 import { useWatch } from "react-hook-form";
 
+import { QUOTE_SUPPLEMENT_LABELS } from "@/constants/labels-quote-amendment";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
-import { feePlaces } from "@/lib/domain/fee-places";
+import { feePlaces, skuKey } from "@/lib/domain/fee-places";
 import { formatMoney } from "@/lib/format/money";
 
 import { formLineAmount } from "@/features/quote/carton-price";
+import { plateFeeAmount } from "@/features/quote/plate-work-selectors";
 import { cartonSurchargeAmount } from "@/features/quote/pricing-selectors";
 import { previewTotals } from "@/features/quote/selectors";
 
-import { DocumentTotal, DocumentTotals } from "@/components/shared/DocumentSheet";
+import {
+  DocumentTotal,
+  DocumentTotalNote,
+  DocumentTotals,
+} from "@/components/shared/DocumentSheet";
 
 import type { UseFormReturn } from "react-hook-form";
 import type { PreviewItem } from "@/features/quote/selectors";
@@ -21,8 +27,8 @@ const T = QUOTE_FORM_LABELS.totals;
 
 /**
  * What the quote comes to as typed, the last thing on the sheet: goods = Σ cartons × carton price (F3; a blank price counts
- * at the suggestion it is saved at), the fees typed (plate fees, surcharges), the VAT of each item at the rate the BE filled
- * at the last save, and the grand total. Nothing is guessed: a line without a price leaves the goods unsaid, an item without
+ * at the suggestion it is saved at), the fees (plate fees - a required one left blank counts at the plate floor, as the BE
+ * saves it - and surcharges), the VAT of each item at the rate the BE filled at the last save, and the grand total. Nothing is guessed: a line without a price leaves the goods unsaid, an item without
  * a rate leaves the tax to the save. A line taken off a supplement counts for nothing, as in the save: the total is always
  * the sum of the rows on the page. No shipping fee: the carton price includes delivery (owner 18/12/2026). The official
  * figures are the BE's.
@@ -32,6 +38,7 @@ export function QuoteTotalsPreview({
   quote,
   suggestedOf = () => null,
   hidden = () => false,
+  orderTotalBefore = null,
 }: {
   form: UseFormReturn<QuoteFormValues>;
   quote?: Quote;
@@ -39,6 +46,8 @@ export function QuoteTotalsPreview({
   suggestedOf?: (index: number) => number | null;
   /** A line taken off the quote and off the page (a supplement's). */
   hidden?: (index: number) => boolean;
+  /** Supplement: what the order comes to without it. */
+  orderTotalBefore?: number | null;
 }) {
   const [lines, plateFees] = useWatch({ control: form.control, name: ["lines", "plateFees"] });
   const saved = new Map(quote?.lines.map((line) => [line.sku, line]) ?? []);
@@ -63,12 +72,12 @@ export function QuoteTotalsPreview({
     quote?.fees.find((fee) => fee.kind === kind && fee.sku === sku)?.taxRate ?? null;
   const places = feePlaces(lines ?? [], plateFees ?? [], hidden);
   const onPage = new Set([...places.rest, ...[...places.ofLine.values()].flat()]);
-  const fees: PreviewItem[] = [
-    ...(plateFees ?? [])
-      .filter((fee, index) => onPage.has(index) && Number(fee.amount) > 0)
-      .map((fee) => ({ amount: Number(fee.amount), taxRate: plateRate(fee.taxRate, fee.sku) })),
-    ...surcharges,
-  ];
+  const checks = new Map(quote?.priceCheck?.plateFees.map((fee) => [skuKey(fee.sku), fee]) ?? []);
+  const plates: PreviewItem[] = (plateFees ?? []).flatMap((fee, index) => {
+    const amount = onPage.has(index) && plateFeeAmount(fee.amount, checks.get(skuKey(fee.sku)));
+    return amount ? [{ amount, taxRate: plateRate(fee.taxRate, fee.sku) }] : [];
+  });
+  const fees = [...plates, ...surcharges];
   const priced = items.length > 0 && items.every((item) => item !== null);
   const known = items.filter((item): item is PreviewItem => item !== null);
   const totals = previewTotals(known, fees);
@@ -84,7 +93,18 @@ export function QuoteTotalsPreview({
       <DocumentTotal label={T.tax} muted={!taxKnown}>
         {taxKnown ? money(totals.tax) : T.taxOnSave}
       </DocumentTotal>
-      <DocumentTotal label={T.total} strong muted={!taxKnown}>
+      <DocumentTotal
+        label={T.total}
+        strong
+        muted={!taxKnown}
+        notes={
+          orderTotalBefore != null && (
+            <DocumentTotalNote>
+              {QUOTE_SUPPLEMENT_LABELS.totalBefore(money(orderTotalBefore))}
+            </DocumentTotalNote>
+          )
+        }
+      >
         {taxKnown ? money(totals.total) : "—"}
       </DocumentTotal>
     </DocumentTotals>
