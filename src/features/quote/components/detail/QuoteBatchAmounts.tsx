@@ -38,8 +38,15 @@ function moneyColumns(rows: readonly BatchPlanRow[]) {
  * Money is the BE's at the last save; while a line is unpriced only the cartons show. With a single batch it would only say
  * the totals again: nothing renders.
  */
-export function QuoteBatchAmounts({ quote }: { quote: Quote }) {
-  const rows = batchPlanRows(quote);
+export function QuoteBatchAmounts({
+  quote,
+  amountsHold = true,
+}: {
+  quote: Quote;
+  /** Off while a draft is edited away from that save: the cartons stay, the money waits for the next save. */
+  amountsHold?: boolean;
+}) {
+  const rows = batchPlanRows(quote).map((row) => (amountsHold ? row : { ...row, amounts: null }));
   if (rows.length < 2) return null;
   const columns = moneyColumns(rows);
   const dated = rows.some((row) => row.deliveryDate);

@@ -62,6 +62,38 @@ describe("Quote form — customer and price check (bo-10, bo-13)", () => {
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
   });
 
+  it("the money of each batch is the last save's: it leaves while the typed price is another one", async () => {
+    const user = userEvent.setup();
+    const batchAmount = (batchNo: number) => ({
+      batchNo,
+      deliveryDate: null,
+      cartons: 30,
+      units: 30_000,
+      goods: 36_000_000,
+      surcharge: 0,
+      plateFees: 0,
+      tax: 2_880_000,
+      total: 38_880_000,
+      lines: [],
+    });
+    renderEdit({
+      [detailUrl]: () => ({ ...DEAL_DRAFT, batchAmounts: [batchAmount(1), batchAmount(2)] }),
+    });
+    const batches = await screen.findByRole("table", {
+      name: "Số thùng và giá trị dự kiến từng đợt",
+    });
+    const price = screen.getByRole<HTMLInputElement>("textbox", { name: "Giá / thùng dòng 1" });
+    const saved = price.value;
+    expect(batches).toHaveTextContent("38.880.000");
+    await user.clear(price);
+    await user.type(price, "1300000");
+    expect(batches).not.toHaveTextContent("38.880.000");
+    expect(screen.getByText("Số tiền từng đợt có sau khi lưu.")).toBeInTheDocument();
+    await user.clear(price);
+    if (saved) await user.type(price, saved);
+    expect(batches).toHaveTextContent("38.880.000");
+  });
+
   it("shows the customer's credit limit, balance and overdue amount when the BE gives them", async () => {
     renderEdit({
       [`/orders/credit-position/${CUSTOMER_ID}`]: () => ({

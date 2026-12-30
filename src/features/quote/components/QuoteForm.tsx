@@ -15,9 +15,9 @@ import { MergeAskNotices } from "./amendment/MergeAskNotices";
 import { supplementEditorProps } from "./amendment/supplement-editor";
 import { SupplementNote } from "./amendment/SupplementNote";
 import { useSupplementLines } from "./amendment/useSupplementLines";
-import { QuoteBatchAmounts } from "./detail/QuoteBatchAmounts";
 import { RevisionNotice } from "./detail/QuoteNotices";
 import { QuoteRebaseNotice } from "./detail/QuoteRebaseNotice";
+import { QuoteBatchesPreview } from "./form/QuoteBatchesPreview";
 import { QuoteFormBar } from "./form/QuoteFormBar";
 import { QuoteFormHead } from "./form/QuoteFormHead";
 import { QuoteLinesEditor } from "./form/QuoteLinesEditor";
@@ -48,6 +48,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
   const unitsPerCartonOf = (sku: string) => unitsOf.get(sku) ?? null;
   // ADR-0021: one price check of the whole draft, shared by the lines, the warnings and the send button.
   const priceCheck = useDraftPriceCheck(form, quote);
+  const suggestedOf = (index: number) => priceCheck.lineAt(index).suggested;
   const rows = useLineVerdicts(form, priceCheck, quote);
   // A break below its floor, or a plate fee below the plate floor at the last save (BE `QuoteService.send`).
   const needsApproval =
@@ -79,7 +80,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
             aside={
               <>
                 <QuotePriceWarnings quote={quote} rows={rows} />
-                <QuoteBatchAmounts quote={quote} />
+                <QuoteBatchesPreview form={form} quote={quote} suggestedOf={suggestedOf} />
                 <SupplementNote quote={quote} />
                 <QuoteTermsNote form={form} />
               </>
@@ -88,8 +89,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
             <QuoteTotalsPreview
               form={form}
               quote={quote}
-              suggestedOf={(index) => priceCheck.lineAt(index).suggested}
-              hidden={supplement?.hidden}
+              suggestedOf={suggestedOf}
               orderTotalBefore={supplement?.orderTotalBefore}
             />
           </DocumentFoot>
