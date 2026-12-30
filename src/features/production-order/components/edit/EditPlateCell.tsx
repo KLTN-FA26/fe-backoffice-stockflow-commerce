@@ -49,10 +49,14 @@ export function EditPlateCell({
   const action = useWatch({ control: form.control, name: `lines.${index}.plateAction` });
   const actionId = `edit-line-${index}-plate-action`;
   if (!line) return null;
-  const choosing = offered && workshopId === originalWorkshopId;
+  const sameWorkshop = workshopId === originalWorkshopId;
+  const choosing = offered && sameWorkshop;
   return (
     <div className="flex flex-col gap-1.5">
-      <LinePlateChip line={line} />
+      {/* BE tính cờ này cho xưởng lúc mở form: đổi xưởng thì không còn đúng. */}
+      <LinePlateChip
+        line={{ ...line, plateInUseElsewhere: sameWorkshop && line.plateInUseElsewhere }}
+      />
       {choosing && (
         <Controller
           control={form.control}
