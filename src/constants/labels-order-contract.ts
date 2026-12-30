@@ -62,7 +62,6 @@ export const ORDER_CONTRACT_LABELS = {
   /** Chữ ký của từng bên, dưới tên người ký; chi tiết kỹ thuật thu gọn (giao diện 05/12). */
   signature: {
     title: "Chữ ký",
-    none: "Chưa ghi nhận chữ ký.",
     notSigned: "Chưa ký",
     signed: (at: string) => `Đã ký ${at}`,
     signedPlain: "Đã ký",

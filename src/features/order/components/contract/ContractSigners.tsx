@@ -45,10 +45,11 @@ export function ContractSigners({
   const hasEvidence = signed || !!view?.documentSha256 || !!view?.verificationCode;
   const failed = query.isError && !draft;
   const named = !!contract.sellerSigner || !!contract.buyerSigner;
-  // `null`: a BE that keeps no signatures at all
-  if (!named && !failed && (draft ? !hasEvidence : view === null)) return null;
-  if (draft && !hasEvidence && signedByRepresentatives(contract)) return null;
   const awaited = !draft && signingPending(contract);
+  // `null`: a BE that keeps no signatures at all. A contract signed before they were kept one by one has none either.
+  const nothingKept = !hasEvidence && (draft || view === null || (!query.isPending && !awaited));
+  if (!named && !failed && nothingKept) return null;
+  if (draft && !hasEvidence && signedByRepresentatives(contract)) return null;
   const unsigned =
     query.isPending && !draft ? (
       <Skeleton className="h-5 w-32" />
@@ -89,12 +90,8 @@ export function ContractSigners({
           }
         />
       </DocumentHead>
-      {/* A contract signed before signatures were kept one by one has none to show for either side */}
-      {view && !signed && !draft && !awaited && (
-        <p className="text-ink-tertiary px-4 pb-4 text-sm">{G.none}</p>
-      )}
       {failed && (
-        <div className="px-4 pb-4">
+        <div className="p-4">
           <Notice tone="warning">
             {G.loadError}{" "}
             <Button variant="link" size="sm" onClick={() => void query.refetch()}>

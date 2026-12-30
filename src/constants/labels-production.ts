@@ -489,6 +489,7 @@ export const PRODUCTION_LABELS = {
     none: "Không có cảnh báo",
     since: (date: string) => `từ ${date}`,
     orderTitle: "Cảnh báo trễ của đơn",
+    orderLead: "Cảnh báo trễ:",
     orderDescription: "Tự mở, tự đóng. Khách không thấy.",
     batch: (seq: number) => `Đợt ${seq}`,
     productionOrder: (code: string) => `Đơn sản xuất ${code}`,
