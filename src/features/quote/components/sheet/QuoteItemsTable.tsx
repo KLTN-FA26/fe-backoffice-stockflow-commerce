@@ -1,7 +1,8 @@
 import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
-import { feePlaces } from "@/features/quote/fee-places";
+import { feePlaces } from "@/lib/domain/fee-places";
+
 import { plateCheckOf, plateChecksWithoutFee } from "@/features/quote/plate-work-selectors";
 import { displayedPriceCheck } from "@/features/quote/selectors";
 

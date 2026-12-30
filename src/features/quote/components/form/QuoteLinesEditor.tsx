@@ -4,7 +4,7 @@ import { useWatch } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
-import { feePlaces, skuKey } from "@/features/quote/fee-places";
+import { feePlaces, skuKey } from "@/lib/domain/fee-places";
 
 import { DOC_GROUP_CLASS, DocumentTable } from "@/components/shared/DocumentTable";
 

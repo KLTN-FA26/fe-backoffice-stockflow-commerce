@@ -50,6 +50,8 @@ interface OrderNextStepStripProps {
         >)
     | null;
   contractLoading?: boolean;
+  /** The step is the header's own button ("Lập hợp đồng") for this viewer: not said a second time under it. */
+  stepInHeader?: boolean;
   /** Việc chờ quyết ở các tab dưới (`useOrderWaiting`). */
   waiting?: OrderWaiting;
 }
@@ -67,6 +69,7 @@ export function OrderNextStepStrip({
   estimateSlot,
   contract,
   contractLoading = false,
+  stepInHeader = false,
   waiting,
 }: OrderNextStepStripProps) {
   // Flow audit 2026-12-03 §6.4: báo giá bổ sung mở / hợp đồng lệch đơn đã sửa → bước không phải "gửi hợp đồng".
@@ -85,25 +88,32 @@ export function OrderNextStepStrip({
     },
   );
   if (order.status === DRAFT_ORDER_STATUS && contractLoading) return null;
-  const main: NextStepRow | null = step && {
-    key: "main",
-    actor: ORDER_NEXT_STEP_ACTORS[step.actor],
-    text:
-      step.action?.kind === "anchor" && opensSection(step.action.href, order, can) ? (
-        <StepLink href={step.action.href}>{step.text}</StepLink>
-      ) : (
-        step.text
-      ),
-    action:
-      step.action && step.action.kind !== "anchor" ? (
-        <OrderNextStepAction
-          action={step.action}
-          order={order}
-          can={can}
-          estimateSlot={estimateSlot}
-        />
-      ) : undefined,
-  };
+  // A link to the contract leads somewhere only once there is one on the page
+  const hasContract = !!contract && contract.status !== "CANCELLED";
+  const leads = (href: `#${string}`) =>
+    opensSection(href, order, can) && (href !== L.contract.anchor || hasContract);
+  const main: NextStepRow | null =
+    step && !stepInHeader
+      ? {
+          key: "main",
+          actor: ORDER_NEXT_STEP_ACTORS[step.actor],
+          text:
+            step.action?.kind === "anchor" && leads(step.action.href) ? (
+              <StepLink href={step.action.href}>{step.text}</StepLink>
+            ) : (
+              step.text
+            ),
+          action:
+            step.action && step.action.kind !== "anchor" ? (
+              <OrderNextStepAction
+                action={step.action}
+                order={order}
+                can={can}
+                estimateSlot={estimateSlot}
+              />
+            ) : undefined,
+        }
+      : null;
   const rows = waiting && waitingRows(waiting);
   const steps = [
     rows?.cancellationRequests,

@@ -2,12 +2,9 @@
 
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
-import {
-  CANCELLATION_REQUEST_PERMISSIONS,
-  ORDER_FINANCE_LABELS,
-  ORDER_RETURNS_TAB_EMPTY,
-} from "@/constants";
+import { CANCELLATION_REQUEST_PERMISSIONS, ORDER_RETURNS_TAB_EMPTY } from "@/constants";
 import { RMA_PERMISSIONS } from "@/constants/returns";
+
 import { useSectionLink } from "@/hooks/use-section-link";
 
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -45,6 +42,7 @@ import type { OrderEstimateSlot } from "../estimate-slot";
 import type { OrderBatchFlowSlot } from "../flow-slot";
 import type { Order } from "../types";
 import type { OrderWaiting } from "../use-order-waiting";
+import type { ContractWork } from "./contract/useContractWork";
 
 function emptyReturns(
   can: (code: PermissionCode) => boolean,
@@ -58,7 +56,8 @@ function emptyReturns(
  * chọn trên URL `?tab=`, mặc định theo giai đoạn của đơn và người xem. Mặc định khác nhau theo người nên tab đã bấm luôn
  * ghi trên URL: gửi địa chỉ cho nhau thì mở đúng tab đó. Hợp đồng và thanh toán chung một tab (lịch thanh toán của hợp
  * đồng đặt cạnh các đợt đã thu, không phải chuyển tab để đối chiếu). Mỗi khối vẫn tự ẩn / hiện theo giai đoạn và quyền như
- * trước; thẻ kho / giao hàng chỉ có sau hợp đồng.
+ * trước; thẻ kho / giao hàng chỉ có sau hợp đồng. While the contract is being written (`work.editing`) the row of tabs
+ * steps aside: the form is all the page shows.
  */
 export function OrderDetailTabs({
   order,
@@ -69,6 +68,7 @@ export function OrderDetailTabs({
   returns,
   batchFlowSlot,
   waiting,
+  work,
 }: {
   order: Order;
   can: (code: PermissionCode) => boolean;
@@ -83,12 +83,15 @@ export function OrderDetailTabs({
   batchFlowSlot?: OrderBatchFlowSlot;
   /** Việc chờ quyết trong từng tab: số trên tab, cùng số với dải "Việc tiếp theo". */
   waiting: OrderWaiting;
+  /** The order's contract and the work on it (`useContractWork`). */
+  work: ContractWork;
 }) {
   const tabs = orderTabs(order, can);
   const preferred = defaultOrderTab(order, can);
   const fallback = tabs.includes(preferred) ? preferred : "delivery";
   const [urlTab, setTab] = useQueryState("tab", parseAsStringLiteral(ORDER_DETAIL_TABS));
-  const tab = urlTab && tabs.includes(urlTab) ? urlTab : fallback;
+  const chosen = urlTab && tabs.includes(urlTab) ? urlTab : fallback;
+  const tab = work.editing ? "contract" : chosen;
   const openTab = (next: OrderDetailTab) => void setTab(next);
   useSectionLink(ORDER_SECTION_TABS, openTab);
   const counts: Partial<Record<OrderDetailTab, number>> = {
@@ -97,30 +100,25 @@ export function OrderDetailTabs({
   };
   return (
     <>
-      <PageTabs
-        tabs={tabs.map((value) => ({
-          value,
-          label: ORDER_DETAIL_TAB_NAMES[value],
-          count: counts[value] || undefined,
-        }))}
-        value={tab}
-        onChange={openTab}
-        idPrefix="order-detail"
-        ariaLabel="Thông tin đơn hàng"
-      />
+      {!work.editing && (
+        <PageTabs
+          tabs={tabs.map((value) => ({
+            value,
+            label: ORDER_DETAIL_TAB_NAMES[value],
+            count: counts[value] || undefined,
+          }))}
+          value={tab}
+          onChange={openTab}
+          idPrefix="order-detail"
+          ariaLabel="Thông tin đơn hàng"
+        />
+      )}
       <PageTabPanel idPrefix="order-detail" value={tab}>
         <div className="space-y-5">
           {tab === "contract" && (
-            <OrderContractSection order={order} can={can}>
+            <OrderContractSection order={order} can={can} work={work}>
               <CancelledMoneyNote order={order} />
-              {/* bo-18: trước hợp đồng ký chưa có đợt / hoá đơn / hoàn tất — một dòng thay cho khối toàn chữ "chưa có" */}
-              {fulfilmentStage ? (
-                settlement
-              ) : (
-                <p className="text-ink-tertiary text-[0.8125rem]">
-                  {ORDER_FINANCE_LABELS.settlementBeforeContract}
-                </p>
-              )}
+              {fulfilmentStage && settlement}
             </OrderContractSection>
           )}
           {tab === "delivery" && (

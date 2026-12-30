@@ -123,6 +123,7 @@ export const ORDER_CONTRACT_LABELS = {
   /** Khối Hợp đồng (GIAO-DIEN §3.2). */
   section: {
     title: "Hợp đồng",
+    ofOrder: (order: string) => `Đơn ${order}`,
     none: "Đơn chưa có hợp đồng.",
     parties: "Các bên",
     seller: "Bên bán",

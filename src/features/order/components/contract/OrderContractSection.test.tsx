@@ -16,6 +16,7 @@ import { toast } from "@/components/shared/Toast";
 import {
   CONTRACT_LINE_ID,
   CONTRACT_ORDER_ID,
+  contractCancelled,
   contractDraft,
   contractDraftOverdue,
   contractDraftPendingReview,
@@ -32,7 +33,7 @@ import {
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { Order } from "../../types";
@@ -56,7 +57,7 @@ function Harness({ can, next }: { can: (code: PermissionCode) => boolean; next: 
       <button type="button" onClick={() => setOrder(next)}>
         tải lại đơn
       </button>
-      <OrderContractSection order={order} can={can} />
+      <ContractSectionScreen order={order} can={can} />
     </>
   );
 }
@@ -64,7 +65,7 @@ function Harness({ can, next }: { can: (code: PermissionCode) => boolean; next: 
 function renderSection(contract: () => unknown, order: Order = draftOrder, permissions = SALES) {
   const get = mockOrderApiGet(permissions, { [PATH]: contract });
   const can = (code: PermissionCode) => permissions.includes(code);
-  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
   return { get };
 }
 
@@ -74,9 +75,9 @@ describe("Hợp đồng — đọc (B1)", () => {
   it("keeps finance visible without contract-read permission", () => {
     mockOrderApiGet([], {});
     renderOrderScreen(
-      <OrderContractSection order={draftOrder} can={() => false}>
+      <ContractSectionScreen order={draftOrder} can={() => false}>
         <section aria-label="Tài chính">Tài chính đơn</section>
-      </OrderContractSection>,
+      </ContractSectionScreen>,
     );
     expect(screen.getByRole("region", { name: "Tài chính" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /^Hợp đồng/ })).toBeNull();
@@ -86,16 +87,17 @@ describe("Hợp đồng — đọc (B1)", () => {
     mockOrderApiGet(SALES, {
       [PATH]: () => contractSent,
       [`${PATH}/signatures`]: () => ({ customer: null, company: null }),
+      [`${PATH}/history`]: () => [contractSent, contractCancelled],
     });
     renderOrderScreen(
-      <OrderContractSection order={draftOrder} can={(code) => SALES.includes(code)}>
+      <ContractSectionScreen order={draftOrder} can={(code) => SALES.includes(code)}>
         <section aria-label="Tài chính">Tài chính đơn</section>
-      </OrderContractSection>,
+      </ContractSectionScreen>,
     );
     const signature = await screen.findByRole("heading", { name: "Chữ ký" });
+    const history = await screen.findByRole("heading", { name: "Lịch sử hợp đồng" });
     const payment = screen.getByRole("heading", { name: "Lịch thanh toán" });
     const finance = screen.getByRole("region", { name: "Tài chính" });
-    const history = screen.getByRole("heading", { name: "Lịch sử hợp đồng" });
     expect(
       signature.compareDocumentPosition(payment) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -478,7 +480,7 @@ describe("WF-02 audit — gợi ý số tiền, gửi, file ký", () => {
       [SUGGESTION]: () => suggestion,
     });
     const can = (code: PermissionCode) => SALES.includes(code);
-    renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+    renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
     await userEvent.click(await contractAction("Sửa"));
     // Lần 1: chưa sửa gì → gợi ý điền ngay, không hỏi.
     await userEvent.click(screen.getByRole("button", { name: /Gợi ý số tiền theo đợt giao/ }));
@@ -645,7 +647,7 @@ describe("WF-02 BO-7 — hợp đồng: đợt đã qua, huỷ bởi người kh
       [`${PATH}/history`]: () => (cancelled ? [cancelledRow] : [contractSent]),
     });
     const can = (code: PermissionCode) => SALES.includes(code);
-    renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+    renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
     vi.spyOn(api, "post").mockRejectedValue(
       new ApiError(404, "SALES_CONTRACT_NOT_FOUND", "Đơn chưa có hợp đồng."),
     );
@@ -708,7 +710,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     );
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
     await userEvent.click(await contractAction("Tải phụ lục hợp đồng"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Chưa có phụ lục/);
@@ -724,7 +726,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     });
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Shipped" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Shipped" }} can={can} />,
     );
     const parties = await screen.findByRole("region", { name: "Các bên" });
     expect(within(parties).getByText("Bên mua")).toBeInTheDocument();
@@ -753,7 +755,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     );
     const can = (code: PermissionCode) => SALES.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
     await userEvent.click(await contractAction("Tải biên bản thanh lý"));
     const alert = await screen.findByRole("alert");
@@ -766,7 +768,7 @@ describe("Giấy tờ sau ký — phụ lục, biên bản thanh lý (BE feat/bu
     mockOrderApiGet(noRead, routes());
     const can = (code: PermissionCode) => noRead.includes(code);
     renderOrderScreen(
-      <OrderContractSection order={{ ...draftOrder, status: "Completed" }} can={can} />,
+      <ContractSectionScreen order={{ ...draftOrder, status: "Completed" }} can={can} />,
     );
     await waitFor(() => expect(screen.queryByText(/loading/)).not.toBeInTheDocument());
     expect(
@@ -794,7 +796,7 @@ describe("Payment plan editor — bo-20", () => {
       [`/orders/credit-position/${draftOrder.customerId}`]: () => position,
     });
     const can = (code: PermissionCode) => permissions.includes(code);
-    renderOrderScreen(<OrderContractSection order={draftOrder} can={can} />);
+    renderOrderScreen(<ContractSectionScreen order={draftOrder} can={can} />);
   };
 
   it("a % installment shows its amount under the field", async () => {

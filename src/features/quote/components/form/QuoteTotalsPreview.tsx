@@ -4,10 +4,10 @@ import { useWatch } from "react-hook-form";
 
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
+import { feePlaces } from "@/lib/domain/fee-places";
 import { formatMoney } from "@/lib/format/money";
 
 import { formLineAmount } from "@/features/quote/carton-price";
-import { feePlaces } from "@/features/quote/fee-places";
 import { cartonSurchargeAmount } from "@/features/quote/pricing-selectors";
 import { previewTotals } from "@/features/quote/selectors";
 

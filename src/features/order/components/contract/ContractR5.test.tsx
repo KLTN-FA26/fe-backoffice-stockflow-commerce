@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/error";
 
 import {
   CONTRACT_ORDER_ID,
+  contractCancelled,
   contractDraft,
   contractDraftOverdue,
   contractOrderDto,
@@ -24,7 +25,7 @@ import { toOrder } from "../../api";
 import { dueRuleText } from "../../sales-contract-rules";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -49,7 +50,7 @@ function renderSection(
 ) {
   const get = mockOrderApiGet(permissions, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => permissions.includes(code);
-  renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
   return { get };
 }
 
@@ -462,9 +463,35 @@ describe("Contract summary and actions — round 5", () => {
   });
 
   it("GIAO-DIEN §3.2: the contract history is a section at the end of the block, never toggled", async () => {
-    renderSection(() => contractDraft);
-    expect(await screen.findByRole("region", { name: "Lịch sử hợp đồng" })).toBeInTheDocument();
+    renderSection(() => contractDraft, SALES, {
+      [`${PATH}/history`]: () => [contractDraft, contractCancelled],
+    });
+    const history = await screen.findByRole("region", { name: "Lịch sử hợp đồng" });
+    expect(within(history).getByText(contractCancelled.contractNumber)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /lịch sử hợp đồng/ })).toBeNull();
+  });
+
+  it("a history that cannot be loaded says so once: it is not asked for again and again", async () => {
+    const down = () => {
+      throw new ApiError(500, "INTERNAL_ERROR", "down");
+    };
+    const { get } = renderSection(() => contractSent, SALES, {
+      [`${PATH}/history`]: down,
+      [`${PATH}/revisions`]: down,
+    });
+    const history = await screen.findByRole("region", { name: "Lịch sử hợp đồng" });
+    expect(within(history).getAllByRole("button", { name: "Thử lại" })).toHaveLength(2);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    for (const path of ["history", "revisions"])
+      expect(get.mock.calls.filter(([url]) => url === `${PATH}/${path}`)).toHaveLength(1);
+  });
+
+  it("a contract that was never sent nor replaced has no history: no empty frame", async () => {
+    renderSection(() => contractDraft, SALES, { [`${PATH}/history`]: () => [contractDraft] });
+    await screen.findByRole("heading", { name: /^Hợp đồng/ });
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Lịch sử hợp đồng" })).toBeNull(),
+    );
   });
 });
 

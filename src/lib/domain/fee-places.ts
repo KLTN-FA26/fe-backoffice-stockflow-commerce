@@ -1,11 +1,11 @@
-/** Where each fee of a quote stands in its table: under the goods it is charged for, not in a list of its own. Pure. */
+/** Where each fee of a quote or an order stands in its table: under the goods it is charged for. Pure. */
 
 export const skuKey = (sku: string | null | undefined): string => sku?.trim().toUpperCase() ?? "";
 
 export interface FeePlaces {
   /** Index of a line → the indexes of the fees standing under it, in the fees' own order. */
   ofLine: ReadonlyMap<number, readonly number[]>;
-  /** Fees of no line of the quote (a fee of the whole order, a SKU no longer on it): after the last line. */
+  /** Fees of no line of the paper (a fee of the whole order, a SKU no longer on it): after the last line. */
   rest: readonly number[];
 }
 

@@ -18,6 +18,7 @@ import {
   renderOrderScreen,
 } from "../../__fixtures__/render";
 import { toOrder } from "../../order-mapper";
+import { useContractWork } from "../contract/useContractWork";
 import { OrderDetail } from "../OrderDetail";
 import { OrderDetailTabs } from "../OrderDetailTabs";
 
@@ -71,6 +72,23 @@ async function renderTab(handler: () => unknown) {
       "?tab=progress",
     );
   });
+}
+
+/** The order's tabs for someone without any right on it. */
+function TabsOfOutsider() {
+  const read = toOrder(order);
+  const can = () => false;
+  return (
+    <OrderDetailTabs
+      order={read}
+      can={can}
+      fulfilmentStage={false}
+      settlement={null}
+      returns={null}
+      waiting={{ cancellationRequests: 0, deliveryFailures: 0, shortfalls: 0, retry: null }}
+      work={useContractWork(read, can)}
+    />
+  );
 }
 
 describe("OrderProgressTab", () => {
@@ -135,17 +153,7 @@ describe("OrderProgressTab", () => {
   it("without sales-orders:READ the tab is hidden and a ?tab=progress URL falls back", async () => {
     mockOrderApiGet([], {});
     await act(async () => {
-      renderOrderScreen(
-        <OrderDetailTabs
-          order={toOrder(order)}
-          can={() => false}
-          fulfilmentStage={false}
-          settlement={null}
-          returns={null}
-          waiting={{ cancellationRequests: 0, deliveryFailures: 0, shortfalls: 0, retry: null }}
-        />,
-        "?tab=progress",
-      );
+      renderOrderScreen(<TabsOfOutsider />, "?tab=progress");
     });
     expect(screen.queryByRole("tab", { name: "Tiến độ" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Giao hàng", selected: true })).toBeInTheDocument();

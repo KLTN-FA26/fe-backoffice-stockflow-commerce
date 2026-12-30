@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api/error";
 
 import { drawUpHrefFor } from "../production-link";
 import { useOrderProductionOrders } from "../queries";
-import { customLineCount, groupProductionOrdersByLine } from "../selectors";
+import { customLineCount, groupProductionOrdersByLine, isPastContract } from "../selectors";
 
 import { LineProductionCell } from "./LineProductionCell";
 import { ProductionStatusNotice } from "./OrderProductionOrders";
@@ -15,8 +15,8 @@ import type { PermissionCode } from "@/lib/auth";
 import type { Order, OrderLine } from "../types";
 
 /**
- * Sản xuất của các dòng in (docs 17 §4.3): dải báo trên bảng dòng hàng và ô "Đơn SX" của từng dòng. Đơn chỉ hàng sẵn không
- * gọi API. UI-only — Backend phải re-check (@RequiresPermission production-orders:READ, ProductionOrderController)
+ * Sản xuất của các dòng in (docs 17 §4.3): dải báo trên tờ đơn hàng và dòng đơn sản xuất dưới tên từng hàng in. Đơn chỉ
+ * hàng sẵn không gọi API. UI-only — Backend phải re-check (@RequiresPermission production-orders:READ, ProductionOrderController)
  */
 export function useLineProduction(
   order: Order,
@@ -37,6 +37,7 @@ export function useLineProduction(
               entry={byLine.get(line.lineId)}
               state={state}
               drawUpHref={drawUpHrefFor(order, can)}
+              expected={isPastContract(order.status)}
             />
           )
         : undefined,

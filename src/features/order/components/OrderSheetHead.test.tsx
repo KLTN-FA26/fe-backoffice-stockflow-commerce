@@ -63,6 +63,10 @@ async function renderDetail(
   return get;
 }
 
+const profileOf = () => screen.getByRole("region", { name: "Hồ sơ đơn hàng" });
+/** What stands beside "Kho xuất" at the head of the order. */
+const warehouse = async () => (await screen.findByText("Kho xuất")).nextElementSibling;
+
 const warehouseCalls = (get: Awaited<ReturnType<typeof renderDetail>>) =>
   get.mock.calls.filter(([url]) => url === "/warehouses");
 
@@ -100,11 +104,11 @@ describe("Khách của đơn hiện tên, không UUID (QA A5, BE-15)", () => {
     const customerId = apiOrder.customerId as string;
     expect(screen.queryByText(new RegExp(`KH ${customerId.slice(0, 8)}`))).not.toBeInTheDocument();
     expect(document.querySelector(`[title*="${customerId}"]`)).toBeNull();
-    expect(screen.getByText("Khách hàng")).toBeInTheDocument();
+    expect(within(profileOf()).getByText("Khách hàng", { selector: "dd *" })).toBeInTheDocument();
   });
 });
 
-describe("OrderInfoCard — Kho xuất đọc tên/mã BE kèm trên đơn (issue #286)", () => {
+describe("Kho xuất đọc tên/mã BE kèm trên đơn (issue #286)", () => {
   it("BE trả warehouseName + warehouseCode → hiện tên và mã, KHÔNG gọi GET /warehouses (kể cả khi thiếu quyền kho)", async () => {
     const get = await renderDetail(ORDER_PERMISSION_SETS.coordinator);
 
@@ -138,12 +142,12 @@ describe("OrderInfoCard — Kho xuất đọc tên/mã BE kèm trên đơn (issu
       warehouseCode: null,
     });
 
-    expect(await screen.findByText("Đã chọn kho xuất")).not.toHaveAttribute("title");
+    expect(await warehouse()).toHaveTextContent("Đã chọn");
     expect(screen.queryByText(WAREHOUSE_ID)).not.toBeInTheDocument();
     expect(document.querySelector(`[title*="${WAREHOUSE_ID}"]`)).toBeNull();
   });
 
-  it("đơn chưa chọn kho → 'Chưa chọn kho xuất', không tra kho", async () => {
+  it("đơn chưa chọn kho → Kho xuất 'Chưa chọn', không tra kho", async () => {
     const get = mockOrderApiGet(
       [...ORDER_PERMISSION_SETS.coordinator, WAREHOUSE_PERMISSIONS.read],
       {
@@ -154,7 +158,7 @@ describe("OrderInfoCard — Kho xuất đọc tên/mã BE kèm trên đơn (issu
     await act(async () => {
       renderOrderScreen(<OrderDetail params={Promise.resolve({ id: apiOrder.orderId })} />);
     });
-    expect(await screen.findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect(await warehouse()).toHaveTextContent("Chưa chọn");
     expect(warehouseCalls(get)).toHaveLength(0);
   });
 });
@@ -347,7 +351,7 @@ describe("Sau khi có lệnh xuất kho: Quản lý kho tạo nhiệm vụ lấy
   });
 });
 
-describe("Đợt giao tới và hợp đồng của đơn ở khung hồ sơ", () => {
+describe("Đợt giao tới và hợp đồng của đơn ở đầu tờ đơn", () => {
   const profile = async () => within(await screen.findByRole("region", { name: "Hồ sơ đơn hàng" }));
   const twoBatches = () =>
     apiSchedule([

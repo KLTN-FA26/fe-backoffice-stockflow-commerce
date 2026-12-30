@@ -19,6 +19,7 @@ import type { SupplementRefusalReason } from "@/constants/quote-amendments";
  * trên báo giá đã thành đơn và trên đơn đó, khi chưa ai ký hợp đồng. Đã có báo giá bổ sung đang mở → nút mở nó thay vì lập
  * cái thứ hai. FE thấy trước BE sẽ từ chối (`refusal`, báo giá cũ không dự án) → nút tắt, lý do ngay dưới.
  * UI-only: Backend phải re-check (409 `QUOTE_SUPPLEMENT_NOT_ALLOWED`) — lỗi hiện bằng `errorMessage` của màn gọi.
+ * `asMenuItem` (menu "⋯" của đơn): lý do tắt nằm dưới nhãn của mục, lỗi BE báo bằng toast vì menu đã đóng.
  */
 export function SupplementQuoteAction({
   baseQuoteId,
@@ -26,7 +27,7 @@ export function SupplementQuoteAction({
   noProject = false,
   refusal,
   errorMessage,
-  quiet = false,
+  asMenuItem = false,
 }: {
   baseQuoteId: string;
   baseQuoteNumber: string;
@@ -34,8 +35,7 @@ export function SupplementQuoteAction({
   noProject?: boolean;
   refusal: SupplementRefusalReason | null;
   errorMessage: (error: unknown) => string;
-  /** Nút viền: trang đã có nút chính ở chỗ khác. */
-  quiet?: boolean;
+  asMenuItem?: boolean;
 }) {
   const router = useRouter();
   const canCreate = useCan(QUOTE_PERMISSIONS.create);
@@ -46,8 +46,8 @@ export function SupplementQuoteAction({
     return (
       <ActionTrigger
         icon={FileText}
-        quiet={quiet}
-        label={L.openExisting(open.quoteNumber)}
+        label={asMenuItem ? L.openAction : L.openExisting(open.quoteNumber)}
+        hint={asMenuItem ? open.quoteNumber : undefined}
         href={
           open.status === "DRAFT"
             ? ADMIN_ROUTES.quotes.edit(open.quoteId)
@@ -56,22 +56,30 @@ export function SupplementQuoteAction({
       />
     );
   const reason = noProject ? L.noProject : refusal ? L.refusals[refusal] : null;
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <ActionTrigger
-        icon={FilePlus2}
-        quiet={quiet}
-        label={L.action}
-        disabled={!!reason}
-        loading={action.isPending}
-        title={reason ?? undefined}
-        onClick={() =>
-          action.open(baseQuoteId, (supplement) => {
+  const trigger = (
+    <ActionTrigger
+      icon={FilePlus2}
+      label={L.action}
+      disabled={!!reason}
+      loading={action.isPending}
+      title={reason ?? undefined}
+      hint={asMenuItem ? (reason ?? undefined) : undefined}
+      onClick={() =>
+        action.open(
+          baseQuoteId,
+          (supplement) => {
             toast.success(L.opened(supplement.quoteNumber));
             router.push(ADMIN_ROUTES.quotes.edit(supplement.id));
-          })
-        }
-      />
+          },
+          asMenuItem ? (error) => toast.error(errorMessage(error)) : undefined,
+        )
+      }
+    />
+  );
+  if (asMenuItem) return trigger;
+  return (
+    <div className="flex flex-col items-end gap-1">
+      {trigger}
       {reason && <p className="text-ink-tertiary max-w-72 text-right text-xs">{reason}</p>}
       {action.isError && (
         <p role="alert" className="text-danger max-w-72 text-right text-xs">

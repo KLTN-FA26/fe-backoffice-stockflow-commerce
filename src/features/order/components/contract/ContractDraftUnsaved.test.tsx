@@ -17,7 +17,7 @@ import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -35,7 +35,7 @@ async function openEditor() {
   mockOrderApiGet(SALES, { [PATH]: () => contractDraft });
   const put = vi.spyOn(api, "put").mockResolvedValue({ data: contractDraft });
   renderOrderScreen(
-    <OrderContractSection order={draftOrder} can={(code) => SALES.includes(code)} />,
+    <ContractSectionScreen order={draftOrder} can={(code) => SALES.includes(code)} />,
   );
   const user = userEvent.setup();
   expect(await screen.findByText("Đủ điều kiện gửi")).toBeInTheDocument();

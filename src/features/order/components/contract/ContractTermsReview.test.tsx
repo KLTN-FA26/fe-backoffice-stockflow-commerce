@@ -14,7 +14,7 @@ import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 import type { Order } from "../../types";
@@ -85,7 +85,9 @@ function renderSection(
     current = after;
     return { data: after };
   });
-  renderOrderScreen(<OrderContractSection order={on} can={(code) => permissions.includes(code)} />);
+  renderOrderScreen(
+    <ContractSectionScreen order={on} can={(code) => permissions.includes(code)} />,
+  );
   const queueReads = () => get.mock.calls.filter(([url]) => url === "/sales-contracts").length;
   return { request, queueReads };
 }

@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +13,7 @@ import { salesContractDtoSchema } from "../../sales-contract-schemas";
 import { signingPending, titleLooksLikeName } from "../../sales-contract-signers";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -46,7 +46,7 @@ const draft = {
 function renderSection(contract: () => unknown, extra: Record<string, () => unknown> = {}) {
   mockOrderApiGet(SALES, { [PATH]: contract, ...extra });
   const can = (code: PermissionCode) => SALES.includes(code);
-  return renderOrderScreen(<OrderContractSection order={order} can={can} />);
+  return renderOrderScreen(<ContractSectionScreen order={order} can={can} />);
 }
 
 afterEach(() => {
@@ -152,8 +152,7 @@ describe("khối hợp đồng (GIAO-DIEN §3.2, L16, L17)", () => {
         throw new Error("down");
       },
     });
-    const block = await screen.findByRole("region", { name: /Hợp đồng/ });
-    expect(await within(block).findByText(/Còn thiếu: cửa sổ giao/)).toBeInTheDocument();
-    expect(within(block).queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();
+    expect(await screen.findByText(/Còn thiếu: cửa sổ giao/)).toBeInTheDocument();
+    expect(screen.queryByText(/Báo giá dự kiến 3 đợt/)).toBeNull();
   });
 });

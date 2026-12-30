@@ -5,11 +5,12 @@ import { StatusDot } from "@/components/shared/StatusDot";
 
 import { cancellationRequestDisplayStatus } from "../../cancellation-request-schemas";
 import { cancellationReasonLabel } from "../../selectors";
-import { NOTE } from "../order-profile-cells";
 
 import type { CancellationRequest } from "../../cancellation-request-schemas";
 
 const L = CANCELLATION_REQUEST_LABELS.card;
+/** The second line of a value: when it happened, under who did it. */
+const NOTE = "text-ink-secondary block text-xs font-normal";
 
 /** Who took a step and when. A name the BE leaves out is not replaced by an id: the time then stands alone. */
 function StepFact({

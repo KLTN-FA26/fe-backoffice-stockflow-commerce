@@ -66,10 +66,9 @@ describe("Order detail — round 5", () => {
     ]);
     const strip = await screen.findByRole("region", { name: "Việc tiếp theo" });
     expect(within(strip).getByText("Sale:")).toBeInTheDocument();
-    expect(within(strip).getByRole("link", { name: /Lập hợp đồng/ })).toHaveAttribute(
-      "href",
-      "#contract",
-    );
+    // Nothing to go to yet: the button that draws the contract up is in the header, for whoever may
+    expect(within(strip).getByText("Lập hợp đồng")).toBeInTheDocument();
+    expect(within(strip).queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Giao một phần" })).not.toBeInTheDocument();
   });
 
@@ -148,13 +147,13 @@ describe("Order detail — round 5", () => {
       ],
     });
     const line = screen.getByRole("row", { name: /LY-12OZ/ });
-    expect(within(line).getByText("60")).toBeInTheDocument();
-    expect(within(line).getByText("60.000")).toBeInTheDocument();
+    expect(within(line).getByText("60 thùng")).toBeInTheDocument();
+    expect(within(line).getByText("60.000 cái")).toBeInTheDocument();
     expect(within(line).getByText("Ly logo Tết")).toBeInTheDocument();
-    expect(within(line).getByText("/cái")).toBeInTheDocument();
+    expect(within(line).getByText(/^1\.150.*\/cái$/)).toBeInTheDocument();
   });
 
-  describe("what the customer has paid, at the top of the order (GET /installments/orders/{id})", () => {
+  describe("what the customer has paid, under the total of the order (GET /installments/orders/{id})", () => {
     const READS = [...ORDER_PERMISSION_SETS.salesStaff, PAYMENT_INSTALLMENT_PERMISSIONS.read];
     const PLAN_PATH = `/installments/orders/${apiOrder.orderId}`;
     const plan = (
@@ -182,15 +181,16 @@ describe("Order detail — round 5", () => {
       ],
       ...over,
     });
-    const profile = () => within(screen.getByRole("region", { name: "Hồ sơ đơn hàng" }));
+    const sheet = () => within(screen.getByRole("region", { name: "Tờ đơn hàng" }));
 
     it("BO-UX-24: collected, what is left and how many days late", async () => {
       await renderDetail(apiOrder, { [PLAN_PATH]: () => plan() }, READS);
-      expect(await profile().findByText(/^Còn 250\.000/)).toBeInTheDocument();
+      expect(await sheet().findByText("Còn phải thu")).toBeInTheDocument();
+      expect(sheet().getByText(/^250\.000/)).toBeInTheDocument();
       // Not every đồng that is left has to be late: the days belong to an installment, not to the sum
-      expect(profile().getByText("Có đợt quá hạn 3 ngày")).toBeInTheDocument();
-      expect(profile().getByText("Đã thu")).toBeInTheDocument();
-      expect(profile().getByText(/^100\.000/)).toBeInTheDocument();
+      expect(sheet().getByText("Có đợt quá hạn 3 ngày")).toBeInTheDocument();
+      expect(sheet().getByText("Đã thu")).toBeInTheDocument();
+      expect(sheet().getByText(/^100\.000/)).toBeInTheDocument();
     });
 
     it("nothing overdue: only what is left; paid in full says so", async () => {
@@ -199,8 +199,9 @@ describe("Order detail — round 5", () => {
         { [PLAN_PATH]: () => plan({}, { dueDate: null, daysOverdue: 0, overdue: false }) },
         READS,
       );
-      expect(await profile().findByText(/^Còn 250\.000/)).toBeInTheDocument();
-      expect(profile().queryByText(/quá hạn/)).not.toBeInTheDocument();
+      expect(await sheet().findByText("Còn phải thu")).toBeInTheDocument();
+      expect(sheet().getByText(/^250\.000/)).toBeInTheDocument();
+      expect(sheet().queryByText(/quá hạn/)).not.toBeInTheDocument();
     });
 
     it("paid in full says so", async () => {
@@ -215,8 +216,8 @@ describe("Order detail — round 5", () => {
         },
         READS,
       );
-      expect(await profile().findByText("Đã thu đủ")).toBeInTheDocument();
-      expect(profile().queryByText(/^Còn/)).not.toBeInTheDocument();
+      expect(await sheet().findByText("Đã thu đủ")).toBeInTheDocument();
+      expect(sheet().queryByText("Còn phải thu")).not.toBeInTheDocument();
     });
 
     it("a cancelled order closes its installments, which is not the customer having paid in full", async () => {
@@ -231,8 +232,8 @@ describe("Order detail — round 5", () => {
         },
         READS,
       );
-      expect(await profile().findByText(/^100\.000/)).toBeInTheDocument();
-      expect(profile().queryByText("Đã thu đủ")).not.toBeInTheDocument();
+      expect(await sheet().findByText(/^100\.000/)).toBeInTheDocument();
+      expect(sheet().queryByText("Đã thu đủ")).not.toBeInTheDocument();
     });
 
     it("a failed load says so instead of looking like an order without money", async () => {
@@ -245,7 +246,7 @@ describe("Order detail — round 5", () => {
         },
         READS,
       );
-      expect(await profile().findByText("Không tải được")).toBeInTheDocument();
+      expect(await sheet().findByText("Không tải được")).toBeInTheDocument();
     });
 
     it("no plan yet (404) or no payment-installments:READ: no cell, nothing asked without the right", async () => {
@@ -258,12 +259,12 @@ describe("Order detail — round 5", () => {
         },
         READS,
       );
-      await waitFor(() => expect(profile().queryByText("Đã thu")).not.toBeInTheDocument());
+      await waitFor(() => expect(sheet().queryByText("Đã thu")).not.toBeInTheDocument());
     });
 
     it("without payment-installments:READ there is no cell and nothing is asked", async () => {
       await renderDetail(apiOrder);
-      expect(profile().queryByText("Đã thu")).not.toBeInTheDocument();
+      expect(sheet().queryByText("Đã thu")).not.toBeInTheDocument();
       expect(vi.mocked(api.get).mock.calls.some(([url]) => url === PLAN_PATH)).toBe(false);
     });
   });

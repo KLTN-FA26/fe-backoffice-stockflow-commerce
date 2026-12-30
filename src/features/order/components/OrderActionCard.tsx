@@ -34,6 +34,7 @@ import {
   OrderResolveHoldAction,
 } from "./OrderStatusActions";
 
+import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth";
 import type { OrderEstimateSlot } from "../estimate-slot";
 import type { OrderFlowLinkItem, OrderFlowSlot } from "../flow-slot";
@@ -47,6 +48,12 @@ interface OrderActionCardProps {
   estimateSlot?: OrderEstimateSlot;
   /** Hàng nút chuyển nhanh sang nhiệm vụ lấy hàng / trạm kiểm thùng / lô giao / kế hoạch / chuyến xe (WF-04). */
   flowSlot?: OrderFlowSlot;
+  /** The next step of an order that is still a draft ("Lập hợp đồng"): it comes before the order's own actions. */
+  lead?: ReactNode;
+  /** Right under the buttons: why `lead` is off, whom the viewer stands in for. */
+  leadNote?: ReactNode;
+  /** "Lập báo giá bổ sung", in the menu with "Báo giá lại". */
+  supplement?: ReactNode;
 }
 
 /**
@@ -57,7 +64,15 @@ interface OrderActionCardProps {
  * UI-only gating — Backend phải re-check (bảng chuyển trạng thái BE PR #133, OrderReleaseService,
  * CreditHoldService, Order#requireNotPacked).
  */
-export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderActionCardProps) {
+export function OrderActionCard({
+  order,
+  can,
+  estimateSlot,
+  flowSlot,
+  lead,
+  leadNote,
+  supplement,
+}: OrderActionCardProps) {
   const canRelease = can(ORDER_PERMISSIONS.release);
   // BE tính `onSigningPaid` từ mọi đợt ON_SIGNING. Quản lý kho thiếu quyền đọc installments vẫn cần lời giải thích.
   const payment = useOrderInstallmentsSummary(order.orderId, {
@@ -100,7 +115,7 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
   // Đơn đã có lệnh xuất kho mà chưa có nhiệm vụ lấy hàng: việc tiếp theo là tạo nhiệm vụ (quản lý kho của kho xuất)
   const createTaskHref = createPickingTaskHref(order, can);
   // MỘT nút chính theo việc tiếp theo; còn lại vào menu "⋯" — việc thường trước, việc phá huỷ (chữ đỏ) cuối
-  const primary = createTaskHref ? undefined : PRIMARY_ORDER.find(has);
+  const primary = createTaskHref || lead ? undefined : PRIMARY_ORDER.find(has);
   const menuCodes = [...PRIMARY_ORDER, ...DANGER_ORDER].filter(
     (code) => has(code) && code !== primary,
   );
@@ -137,8 +152,10 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
   // nút ▾ dính liền chứa các thao tác khác của đơn và các việc kho còn lại. Liên kết lô giao / chuyến xe / kế hoạch nằm
   // ở thẻ từng đợt giao, không ở đây.
   const renderActions = (links: readonly OrderFlowLinkItem[]) => {
-    if (actions.length === 0 && !createTaskHref && links.length === 0 && !requote) return null;
-    const flowPrimary = !createTaskHref && !primary ? links[0] : undefined;
+    const front = createTaskHref ? <OrderCreateTaskLink href={createTaskHref} /> : lead;
+    if (actions.length === 0 && !front && links.length === 0 && !requote && !supplement)
+      return null;
+    const flowPrimary = !front && !primary ? links[0] : undefined;
     const flowMenu = flowPrimary ? links.slice(1) : links;
     return (
       <ObjectActions
@@ -146,20 +163,20 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
         // Giữ đơn là việc chỉ làm khi có chuyện, không phải bước tiếp theo của đơn: đứng một mình thì vẫn là nút viền.
         quiet={primary === "hold" && !createTaskHref}
         menuLabel="Thao tác khác với đơn hàng"
-        hasMenu={menuCodes.length > 0 || flowMenu.length > 0 || requote}
+        hasMenu={menuCodes.length > 0 || flowMenu.length > 0 || requote || !!supplement}
         primary={
-          createTaskHref ? (
-            <OrderCreateTaskLink href={createTaskHref} />
-          ) : primary ? (
+          front ??
+          (primary ? (
             render(primary)
           ) : flowPrimary ? (
             <ActionTrigger icon={ArrowRight} label={flowPrimary.label} href={flowPrimary.href} />
-          ) : undefined
+          ) : undefined)
         }
       >
         {normalCodes.map((code) => (
           <Fragment key={code}>{render(code)}</Fragment>
         ))}
+        {supplement}
         {requote && <RequoteAction source={{ kind: "order", orderId: order.orderId }} />}
         {dangerCodes.map((code) => (
           <Fragment key={code}>{render(code)}</Fragment>
@@ -179,6 +196,7 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
       {flowSlot
         ? flowSlot({ orderId: order.orderId, status: order.status, children: renderActions })
         : renderActions([])}
+      {leadNote}
       {onHold && <OrderHoldNotice order={order} />}
       {blockers.length > 0 && (
         <div className="border-border-default bg-bg-subtle rounded-[var(--r-sm)] border px-3 py-2 text-left text-xs">
@@ -195,6 +213,8 @@ export function OrderActionCard({ order, can, estimateSlot, flowSlot }: OrderAct
         blockers.length === 0 &&
         !guidance &&
         !createTaskHref &&
+        !lead &&
+        !supplement &&
         !requote && (
           // Không hiện chữ trên header (nút "⋯" / nút chính đã đủ); screen reader vẫn được nghe vì sao không có thao tác
           <p className="sr-only">{noActionReason(order, can)}</p>

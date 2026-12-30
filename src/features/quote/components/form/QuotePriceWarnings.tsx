@@ -1,7 +1,8 @@
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_FORM_PRICING_LABELS as PL } from "@/constants/labels-quote-form-pricing";
 
-import { skuKey } from "@/features/quote/fee-places";
+import { skuKey } from "@/lib/domain/fee-places";
+
 import { notReadyPlateFees, plateFeeReasonLabel } from "@/features/quote/selectors";
 
 import type { Quote } from "@/features/quote/types";

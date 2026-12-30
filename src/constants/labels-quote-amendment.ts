@@ -73,6 +73,8 @@ export const QUOTE_MERGE_STATE_LABELS = {
 export const QUOTE_SUPPLEMENT_LABELS = {
   action: "Lập báo giá bổ sung",
   openExisting: (number: string) => `Mở ${number}`,
+  /** The same in a menu, with the number on the line under it. */
+  openAction: "Mở báo giá bổ sung",
   opened: (number: string) => `Đã mở báo giá bổ sung ${number}.`,
   noProject: "Báo giá cũ (lập trước khi có dự án) không nhận báo giá bổ sung.",
   badge: "Bổ sung",

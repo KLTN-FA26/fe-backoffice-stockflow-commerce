@@ -1,12 +1,8 @@
 "use client";
 
-import Link from "next/link";
-
-import { ADMIN_ROUTES } from "@/constants";
 import { CONTRACT_ESIGN_LABELS as L, CONTRACT_ESIGN_PERMISSIONS } from "@/constants/contract-esign";
 import { FINAL_ROUND_LABELS as F } from "@/constants/labels-final-round";
 import { NEXT_IN_QUEUE_LABELS } from "@/constants/labels-next-in-queue";
-import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 
 import { useDecidedHere } from "@/hooks/use-decided-here";
 
@@ -39,17 +35,16 @@ function hasCreditReviewNotice(contract: SalesContract): boolean {
 }
 
 /**
- * MỘT dải thông báo của khối Hợp đồng (GIAO-DIEN §3.2; Fiori message strip): điều quan trọng nhất theo thứ tự — chưa lập
- * được (thiếu hồ sơ pháp lý) > kết quả vừa ký > điều khoản vừa được quyết trên trang này > báo giá bổ sung đang mở / hợp
- * đồng lệch đơn đã sửa (flow audit 2026-12-03 §6.4) > điều khoản bị từ chối (kèm lý do của Kế toán khi tín dụng cũng bị
- * từ chối) > chưa gửi được > duyệt tín dụng > cảnh báo công nợ > lệch số đợt. Các thông báo khác không xếp chồng bên dưới. Vừa ký hoặc vừa duyệt xong thì dải kết quả
- * kèm hợp đồng chờ kế tiếp. `key` theo hợp đồng.
+ * MỘT dải thông báo của khối Hợp đồng (GIAO-DIEN §3.2; Fiori message strip): điều quan trọng nhất theo thứ tự — kết quả
+ * vừa ký > điều khoản vừa được quyết trên trang này > báo giá bổ sung đang mở / hợp đồng lệch đơn đã sửa (flow audit
+ * 2026-12-03 §6.4) > điều khoản bị từ chối (kèm lý do của Kế toán khi tín dụng cũng bị từ chối) > chưa gửi được > duyệt
+ * tín dụng > cảnh báo công nợ > lệch số đợt. Các thông báo khác không xếp chồng bên dưới. Vừa ký hoặc vừa duyệt xong thì
+ * dải kết quả kèm hợp đồng chờ kế tiếp.
  */
 export function ContractNotice({
   order,
   contract,
   can,
-  legalMissing,
   signed,
   sendBlocked,
   batchPlan,
@@ -59,9 +54,8 @@ export function ContractNotice({
   amendment,
 }: {
   order: Order;
-  contract: SalesContract | null;
+  contract: SalesContract;
   can: (code: PermissionCode) => boolean;
-  legalMissing: string | null;
   /** The paper signing was recorded on this page. */
   signed: boolean;
   /**
@@ -75,33 +69,14 @@ export function ContractNotice({
   onSend?: () => void;
   amendment?: ContractAmendmentState;
 }) {
-  const termsDecidedHere = useDecidedHere(contract?.termsReview === "PENDING");
+  const termsDecidedHere = useDecidedHere(contract.termsReview === "PENDING");
   const signedHere =
-    useDecidedHere(contract?.status === "CUSTOMER_SIGNED") && contract?.status === "SIGNED";
+    useDecidedHere(contract.status === "CUSTOMER_SIGNED") && contract.status === "SIGNED";
   const nextToSign = useNextContract(
     "signing",
     order.orderId,
     signedHere && can(CONTRACT_ESIGN_PERMISSIONS.signature),
   );
-  if (legalMissing)
-    return (
-      <Notice tone="warning" live>
-        <span>
-          {legalMissing}{" "}
-          {order.customerId && (
-            <Link
-              href={ADMIN_ROUTES.customers.legalProfile(
-                order.customerId,
-                ADMIN_ROUTES.orders.contract(order.orderId),
-              )}
-              className="text-accent-text font-medium hover:underline"
-            >
-              {ORDER_CONTRACT_LABELS.section.legal}
-            </Link>
-          )}
-        </span>
-      </Notice>
-    );
   const signedOutcome =
     signed || signedHere ? (signOutcomeText(order) ?? (signedHere ? L.signed : null)) : null;
   if (signedOutcome)
@@ -113,7 +88,6 @@ export function ContractNotice({
         {signedOutcome}
       </NoticeStrip>
     );
-  if (!contract || contract.status === "CANCELLED") return null;
   const termsNotice = termsReviewOutcome(contract) && (
     <ContractTermsReviewNotice
       contract={contract}

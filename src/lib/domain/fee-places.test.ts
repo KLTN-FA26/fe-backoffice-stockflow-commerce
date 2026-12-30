@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { feePlaces } from "../fee-places";
+import { feePlaces } from "./fee-places";
 
 describe("feePlaces", () => {
   const lines = [{ sku: "A" }, { sku: " b " }, { sku: "A" }];

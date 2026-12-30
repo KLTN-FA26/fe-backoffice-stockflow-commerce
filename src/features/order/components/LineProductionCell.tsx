@@ -2,55 +2,69 @@ import Link from "next/link";
 
 import {
   ADMIN_ROUTES,
-  ORDER_LINE_TABLE_LABELS as L,
   PRODUCTION_LABELS,
   PRODUCTION_ORDER_STATUS_DISPLAY,
   PRODUCTION_ORDER_STATUS_LABELS,
 } from "@/constants";
-import { CELL, EmptyCell } from "@/components/shared/column-helpers";
+import { ORDER_DOCUMENT_LABELS } from "@/constants/labels-order-document";
+
+import { formatNumber } from "@/lib/format";
+
+import { DOC_CELL } from "@/components/shared/DocumentTable";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { StatusDot } from "@/components/shared/StatusDot";
 
 import type { LineProductionOrders } from "../selectors";
 
+const L = ORDER_DOCUMENT_LABELS.lines;
+
 /**
- * Ô "Đơn SX" của một dòng in trong bảng dòng hàng: mỗi đơn sản xuất một dòng (mã + trạng thái + đã nhập x/y thùng), chưa
- * có thì lối "Lập đơn sản xuất" cho người lập được (docs 17 §4.3 bước 6). Lỗi / thiếu quyền đã báo ở cấp đơn.
+ * Who is making a printed line, under the product's name: each production order on one line (code, status, cartons received
+ * of those ordered), or that there is none yet, with the way to draw one up for whoever may (docs 17 §4.3 step 6). A failed
+ * load or a missing right is said once for the whole order (`ProductionStatusNotice`), not on every line.
  */
 export function LineProductionCell({
   entry,
   state,
   drawUpHref,
+  expected,
 }: {
   entry: LineProductionOrders | undefined;
   state: "loading" | "ready" | "unavailable";
   drawUpHref?: string;
+  /** The order is far enough for one to be missed: before the contract is signed nobody draws one up. */
+  expected: boolean;
 }) {
-  if (state === "unavailable") return <EmptyCell />;
+  if (state === "unavailable") return null;
   if (state === "loading")
-    return <Skeleton className="h-4 w-24" aria-label="Đang tải đơn sản xuất" />;
+    return expected ? (
+      <Skeleton className="mt-1 h-4 w-40" aria-label={L.productionLoading} />
+    ) : null;
   if (!entry || entry.length === 0)
-    return (
-      <span className={`${CELL.text} flex flex-col gap-0.5`}>
+    return expected ? (
+      <span className={DOC_CELL.sub}>
         <span>{L.noProduction}</span>
         {drawUpHref && (
-          <Link href={drawUpHref} className="text-accent-text font-medium hover:underline">
-            {PRODUCTION_LABELS.order.drawUpFromOrder}
-          </Link>
+          <>
+            {" · "}
+            <Link href={drawUpHref} className="text-accent-text font-medium hover:underline">
+              {PRODUCTION_LABELS.order.drawUpFromOrder}
+            </Link>
+          </>
         )}
       </span>
-    );
+    ) : null;
   return (
-    <ul className="space-y-1">
+    <ul className="mt-1 space-y-1">
       {entry.map((po) => (
         <li
           key={po.productionOrderId}
           aria-label={L.productionOrder(po.code)}
-          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 [&>*]:whitespace-nowrap"
+          className="text-ink-secondary flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs [&>*]:whitespace-nowrap"
         >
           <Link
             href={ADMIN_ROUTES.productionOrders.detail(po.productionOrderId)}
-            className={`${CELL.code} hover:underline`}
+            className={`text-accent-text hover:underline ${DOC_CELL.code}`}
           >
             {po.code}
           </Link>
@@ -58,8 +72,11 @@ export function LineProductionCell({
             domain="order"
             status={PRODUCTION_ORDER_STATUS_DISPLAY[po.status]}
             label={PRODUCTION_ORDER_STATUS_LABELS[po.status]}
+            size="sm"
           />
-          <span className={CELL.sub}>{L.received(po.receivedCartons, po.cartons)}</span>
+          <span className="tabular-nums">
+            {L.received(formatNumber(po.receivedCartons), formatNumber(po.cartons))}
+          </span>
         </li>
       ))}
     </ul>

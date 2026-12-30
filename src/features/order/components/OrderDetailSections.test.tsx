@@ -67,12 +67,12 @@ describe("OrderDetail — dòng hàng sẵn / dòng in + giữ hàng", () => {
 });
 
 describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
-  /** Khối "Dòng hàng": bảng và tổng của đơn ngay dưới — giới hạn phạm vi (nhãn tiền có thể trùng chỗ khác). */
+  /** Khối "Dòng hàng": bảng hàng và phí, tổng của đơn ngay dưới — giới hạn phạm vi (nhãn tiền có thể trùng chỗ khác). */
   async function linesPanel() {
     return within(await screen.findByRole("region", { name: "Dòng hàng" }));
   }
 
-  it("4B-3: tổng có thuế, tiền trước thuế, từng dòng phí (phí khuôn kèm SKU) và thuế theo BE, dưới bảng dòng hàng", async () => {
+  it("4B-3: từng khoản phí là một dòng của bảng (phí khuôn kèm SKU); dưới bảng: tiền trước thuế, thuế, tổng có thuế theo BE", async () => {
     // Response thô (loại phí lạ chỉ có ở wire, chưa qua parse) — route ghi đè DETAIL_PATH
     const wire = {
       ...apiOrder,
@@ -96,15 +96,14 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
     const panel = await linesPanel();
     expect(panel.getByText("Tổng có thuế")).toBeInTheDocument();
     expect(panel.getByText(/^2\.376\.000/)).toBeInTheDocument();
-    // BE `netAmount` đã gồm phí: tên nói rõ, từng khoản ghi dưới nó chứ không đứng ngang như một số phải cộng thêm
+    // BE `netAmount` đã gồm phí: tên nói rõ, từng khoản nằm trong bảng trên nó chứ không phải một số cộng thêm
     expect(panel.getByText("Tiền hàng và phí")).toBeInTheDocument();
     expect(panel.getByText(/^2\.200\.000/)).toBeInTheDocument();
-    expect(
-      panel.getByText(/^trong đó phí khuôn \/ bản in CUP-PRINT-12OZ 150\.000/),
-    ).toBeInTheDocument();
-    expect(panel.getByText(/^trong đó phí vận chuyển 50\.000/)).toBeInTheDocument();
+    const fee = (name: RegExp) => panel.getByRole("row", { name });
+    expect(fee(/Phí khuôn \/ bản in/)).toHaveTextContent(/CUP-PRINT-12OZ.*150\.000/);
+    expect(fee(/Phí vận chuyển/)).toHaveTextContent(/50\.000/);
     // Loại phí BE thêm sau → nhãn chung, không lộ mã
-    expect(panel.getByText(/^trong đó phí khác 1\.000/)).toBeInTheDocument();
+    expect(fee(/Phí khác/)).toHaveTextContent(/1\.000/);
     expect(screen.queryByText(/INSURANCE_FEE/)).not.toBeInTheDocument();
     expect(panel.getByText("Thuế")).toBeInTheDocument();
     expect(panel.getByText(/^176\.000/)).toBeInTheDocument();
@@ -191,9 +190,9 @@ describe("OrderDetail — thanh toán / cọc / công nợ / huỷ", () => {
     expect(screen.getByText("kiểm tra lại")).toBeInTheDocument();
   });
 
-  it("L-5: chưa chọn kho → 'Chưa chọn kho xuất' (không còn chữ 'release')", async () => {
+  it("L-5: chưa chọn kho → Kho xuất 'Chưa chọn' (không còn chữ 'release')", async () => {
     await renderDetail(apiOrder);
-    expect(await screen.findByText("Chưa chọn kho xuất")).toBeInTheDocument();
+    expect((await screen.findByText("Kho xuất")).nextElementSibling).toHaveTextContent("Chưa chọn");
     expect(screen.queryByText("Chưa release")).not.toBeInTheDocument();
   });
 });

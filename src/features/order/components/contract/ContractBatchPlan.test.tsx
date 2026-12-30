@@ -21,7 +21,7 @@ import { mockOrderApiGet, renderOrderScreen } from "../../__fixtures__/render";
 import { toOrder } from "../../api";
 import { orderDtoSchema } from "../../schemas";
 
-import { OrderContractSection } from "./OrderContractSection";
+import { ContractSectionScreen } from "../../__fixtures__/contract-section";
 
 import type { PermissionCode } from "@/lib/auth";
 
@@ -41,7 +41,7 @@ function renderSection(contract: object) {
   mockOrderApiGet(SALES, { [PATH]: () => contract });
   const post = vi.spyOn(api, "post").mockResolvedValue({ data: contractSent });
   const view = renderOrderScreen(
-    <OrderContractSection order={draftOrder} can={(code) => SALES.includes(code)} />,
+    <ContractSectionScreen order={draftOrder} can={(code) => SALES.includes(code)} />,
   );
   return { post, view };
 }

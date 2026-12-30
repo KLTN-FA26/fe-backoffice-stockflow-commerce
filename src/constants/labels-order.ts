@@ -529,10 +529,8 @@ export type OrderErrorCode = keyof typeof ORDER_ERROR_MESSAGES;
  */
 export const ORDER_FINANCE_LABELS = {
   net: "Tiền hàng",
-  /** `netAmount` = tiền hàng + phí, trước thuế; có phí thì tên nói rõ, từng khoản ghi ngay dưới. */
+  /** `netAmount` = tiền hàng + phí, trước thuế; có phí thì tên nói rõ, từng khoản là một dòng của bảng ngay trên. */
   netWithFees: "Tiền hàng và phí",
-  including: (fee: string, amount: string) =>
-    `trong đó ${fee.charAt(0).toLocaleLowerCase("vi")}${fee.slice(1)} ${amount}`,
   tax: "Thuế",
   total: "Tổng có thuế",
   effectiveTotal: "Giá trị sau khi đóng phần còn lại",
@@ -544,7 +542,6 @@ export const ORDER_FINANCE_LABELS = {
     CARTON_SURCHARGE: "Phụ phí",
     UNKNOWN: "Phí khác",
   },
-  feeOfSku: (label: string, sku: string) => `${label} ${sku}`,
 } as const;
 
 /** Khối "Đơn đã huỷ" ở tab "Trả hàng & huỷ": lý do và tiền đã thoả thuận của lần huỷ (docs 17 §4.8, D46/D50). */

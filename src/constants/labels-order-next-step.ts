@@ -162,30 +162,6 @@ export const ORDER_RETURNS_TAB_EMPTY = {
   returns: "Chưa có yêu cầu trả hàng",
 } as const;
 
-/** Bảng dòng hàng của trang đơn (GIAO-DIEN §4.2). */
-export const ORDER_LINE_TABLE_LABELS = {
-  title: "Dòng hàng",
-  caption: "Dòng hàng của đơn",
-  sku: "SKU",
-  kind: "Loại",
-  cartons: "Thùng",
-  units: "Cái",
-  price: "Đơn giá",
-  perCarton: "/thùng",
-  perUnit: "/cái",
-  lineTotal: "Thành tiền",
-  held: "Đã giữ",
-  delivered: "Đã giao",
-  production: "Đơn SX",
-  noProduction: "Chưa có đơn sản xuất",
-  productionOrder: (code: string) => `Đơn sản xuất ${code}`,
-  received: (received: number, cartons: number) =>
-    `Nhập kho ${received.toLocaleString("vi-VN")}/${cartons.toLocaleString("vi-VN")} thùng`,
-  printed: "In theo thiết kế",
-  closed: (units: number) => `${units.toLocaleString("vi-VN")} cái không giao`,
-  empty: "—",
-} as const;
-
 /** Chip lọc của danh sách đơn cho hàng việc Sale "Đơn đã xác nhận, cần chọn kho xuất" (BE-API). */
 export const ORDER_LIST_FLOW_FILTER_LABELS = {
   warehouseChip: "Kho xuất",
