@@ -48,9 +48,7 @@ async function withoutGuides(pdf: PDFDocumentProxy): Promise<OptionalContentConf
 }
 
 /** Erases what lies outside the print area: a fan's background is a rectangle on the page, larger than the fan. */
-function keepInside(canvas: HTMLCanvasElement, surface: PrintSurface, pxPerMm: number) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+function keepInside(ctx: CanvasRenderingContext2D, surface: PrintSurface, pxPerMm: number) {
   ctx.save();
   ctx.setTransform(pxPerMm, 0, 0, pxPerMm, 0, 0);
   ctx.globalCompositeOperation = "destination-in";
@@ -69,8 +67,12 @@ async function drawPage(
   const canvas = document.createElement("canvas");
   canvas.width = place.width;
   canvas.height = place.height;
+  const canvasContext = canvas.getContext("2d");
+  if (!canvasContext) throw new Error("No 2D context for the picture");
   const task = page.render({
-    canvas,
+    // Our own context: given the canvas, pdf.js makes one without transparency, and the bare stock comes out black.
+    canvas: null,
+    canvasContext,
     viewport: page.getViewport({ scale: place.scale }),
     transform: [1, 0, 0, 1, place.left, place.top],
     background: "rgba(0,0,0,0)",
@@ -86,7 +88,7 @@ async function drawPage(
   } finally {
     signal.removeEventListener("abort", stop);
   }
-  keepInside(canvas, surface, place.pxPerMm);
+  keepInside(canvasContext, surface, place.pxPerMm);
   return canvas;
 }
 

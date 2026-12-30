@@ -32,7 +32,10 @@ const stay = () => new AbortController().signal;
 /** A PDF whose pages have the given boxes (mm); `render` stands in for the drawing of one page. */
 function pdfOf(boxes: number[][], render: () => Promise<void> = async () => undefined) {
   const cancel = vi.fn();
-  const renders = vi.fn((_: { canvas: HTMLCanvasElement }) => ({ promise: render(), cancel }));
+  const renders = vi.fn((_: { canvasContext: CanvasRenderingContext2D }) => ({
+    promise: render(),
+    cancel,
+  }));
   const setVisibility = vi.fn();
   const layers = Object.assign(
     [
@@ -52,12 +55,27 @@ function pdfOf(boxes: number[][], render: () => Promise<void> = async () => unde
     getOptionalContentConfig: async () => layers,
   };
   vi.mocked(openPdf).mockResolvedValue({ promise: Promise.resolve(pdf), destroy } as never);
-  const canvases = () => renders.mock.calls.map(([{ canvas }]) => canvas);
+  const canvases = () => renders.mock.calls.map(([{ canvasContext }]) => canvasContext.canvas);
   return { cancel, renders, canvases, setVisibility, destroy };
 }
 
 beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    const still = () => undefined;
+    return {
+      canvas: this,
+      save: still,
+      restore: still,
+      setTransform: still,
+      beginPath: still,
+      moveTo: still,
+      lineTo: still,
+      closePath: still,
+      fill: still,
+    } as never;
+  });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -66,9 +84,13 @@ describe("readArtwork", () => {
     const pdf = pdfOf([PAGE, PAGE]);
     const artwork = await readArtwork(BYTES, BOX, { signal: stay() });
     expect([...artwork.pictures.keys()]).toEqual(["FRONT", "BACK"]);
+    // Handed a canvas, pdf.js draws on a context of its own that has no transparency: every bare part turns black.
     expect(pdf.renders).toHaveBeenCalledWith(
-      expect.objectContaining({ background: "rgba(0,0,0,0)" }),
+      expect.objectContaining({ canvas: null, background: "rgba(0,0,0,0)" }),
     );
+    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalledWith("2d", {
+      alpha: false,
+    });
     expect(pdf.setVisibility.mock.calls).toEqual([["g1", false]]);
     expect(artwork.pictures.get("FRONT")?.width).toBe(200 * DESIGN_ARTWORK.maxPxPerMm);
     expect(pdf.destroy).toHaveBeenCalledOnce();
