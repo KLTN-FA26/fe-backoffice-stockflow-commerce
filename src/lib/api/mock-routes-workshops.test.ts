@@ -7,6 +7,7 @@ import {
   createWorkshop,
   deactivateWorkshop,
   getWorkshop,
+  listWorkshopProgress,
   listWorkshops,
   updateWorkshop,
 } from "@/features/workshop/api";
@@ -88,6 +89,31 @@ describe("mock /workshops", () => {
     actAs("USER-SM-01");
     expect(await listWorkshops()).toHaveLength(3);
     expect(await codeOf(createWorkshop(NEW))).toBe("FORBIDDEN");
+  });
+
+  it("số thùng theo xưởng: bằng tổng các đơn đã gửi in và chưa kết thúc; xưởng đã ngừng, không có đơn thì vắng", async () => {
+    const [first, second] = MOCK_WORKSHOPS;
+    const { data } = await api.get<{ items: { status: string; lines: { cartons: number }[] }[] }>(
+      "/production-orders",
+      { params: { workshopId: first.id, size: 500 } },
+    );
+    const printing = data.items.filter((order) =>
+      ["SENT", "ACCEPTED", "SAMPLE_PENDING", "IN_PRODUCTION", "PARTIALLY_RECEIVED"].includes(
+        order.status,
+      ),
+    );
+    expect(printing.length).toBeGreaterThan(0);
+
+    const rows = await listWorkshopProgress();
+    expect(rows.map((row) => row.workshopId)).toEqual([first.id, second.id]);
+    expect(rows[0]).toMatchObject({
+      openProductionOrders: printing.length,
+      cartons: printing.flatMap((order) => order.lines).reduce((sum, l) => sum + l.cartons, 0),
+    });
+    expect(rows[1]).toMatchObject({ openProductionOrders: 0, cartons: 0, remainingCartons: 0 });
+    expect((await getWorkshop(first.id)).usage?.openProductionOrders).toBe(printing.length);
+    actAs("USER-SALE-01");
+    expect(await codeOf(listWorkshopProgress())).toBe("FORBIDDEN");
   });
 
   it("tạo: mã viết hoa; trùng mã, trùng tên trong kho, kho lạ bị từ chối", async () => {

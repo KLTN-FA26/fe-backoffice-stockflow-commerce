@@ -29,7 +29,6 @@ export const LONG_RUNNING_ROUTES: readonly { method: string; path: RegExp }[] = 
   { method: "POST", path: /^assistant\/chat\/conversations\/[^/]+\/reply-draft$/ },
   { method: "POST", path: /^assistant\/chat\/conversations\/[^/]+\/summary$/ },
   { method: "POST", path: /^assistant\/collections\/[^/]+\/reminder-draft$/ },
-  { method: "POST", path: /^assistant\/production-follow-ups\/[^/]+\/message-draft$/ },
   { method: "POST", path: /^assistant\/conversations\/[^/]+\/messages$/ },
 ];
 /**

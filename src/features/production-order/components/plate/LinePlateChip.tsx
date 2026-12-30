@@ -19,13 +19,13 @@ import type { ProductionOrderLine } from "@/features/production-order/types";
 /**
  * Khuôn của một dòng Đơn sản xuất (BE `lines[].plate`, `plateHolderDiffers`): trạng thái, xưởng giữ, hạn giữ; "Khác nơi
  * giữ" khi khuôn ở xưởng khác xưởng của đơn, và đơn còn in (`printed` false: đơn đã xong thì khuôn đi đâu không còn là
- * việc của nó). Người đọc được bộ khuôn thì trạng thái là link sang bộ.
+ * việc của nó); "Xưởng khác đang in" khi xưởng khác còn cần khuôn (`plateInUseElsewhere`, chỉ cảnh báo). Người đọc được bộ khuôn thì trạng thái là link sang bộ.
  */
 export function LinePlateChip({
   line,
   printed = false,
 }: {
-  line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers">;
+  line: Pick<ProductionOrderLine, "plate" | "plateHolderDiffers" | "plateInUseElsewhere">;
   printed?: boolean;
 }) {
   const canOpen = useCan(PLATE_SET_PERMISSIONS.read);
@@ -51,6 +51,7 @@ export function LinePlateChip({
         {line.plateHolderDiffers && !printed && (
           <StatusTag tone="warning">{P.holderDiffers}</StatusTag>
         )}
+        {line.plateInUseElsewhere && <StatusTag tone="warning">{P.inUseElsewhere}</StatusTag>}
       </span>
       {(plate.holderName || plate.keepUntil) && (
         <span className={CELL.sub}>

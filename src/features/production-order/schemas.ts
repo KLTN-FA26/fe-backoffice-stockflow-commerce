@@ -44,6 +44,8 @@ export const productionOrderLineDto = z.object({
   plate: productionOrderLinePlateDto.nullish(),
   /** Khuôn đang ở xưởng khác xưởng của đơn. */
   plateHolderDiffers: z.boolean().optional(),
+  /** Xưởng khác còn đơn đang in bằng khuôn này, chưa nhận đủ. Chỉ cảnh báo; BE tự tắt khi đơn vào in hoặc kết thúc. */
+  plateInUseElsewhere: z.boolean().optional(),
   /** FE-02 §B9: thông tin in kèm số tối thiểu + ngày làm của xưởng (không có thì của cách in); null khi không có. */
   print: linePrintSchema.nullish(),
 });

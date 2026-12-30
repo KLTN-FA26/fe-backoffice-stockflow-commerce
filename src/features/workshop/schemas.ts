@@ -51,6 +51,20 @@ export const workshopDto = z.object({
 });
 export const workshopListDto = z.array(workshopDto);
 
+/**
+ * BE `WorkshopProgress`: số thùng của các đơn đã gửi in và chưa kết thúc, cộng theo xưởng. Mã, tên xưởng và kho đã có ở
+ * `workshopDto` nên không đọc lại.
+ */
+export const workshopProgressDto = z.object({
+  workshopId: z.string(),
+  openProductionOrders: z.number().int(),
+  cartons: z.number().int(),
+  awaitingReceiptCartons: z.number().int(),
+  receivedCartons: z.number().int(),
+  remainingCartons: z.number().int(),
+});
+export const workshopProgressListDto = z.array(workshopProgressDto);
+
 /** Cách in đang dùng để khai (`GET /print-methods?status=ACTIVE`) — chỉ phần ô chọn cần. */
 export const printMethodChoiceDto = z.object({
   id: z.string(),

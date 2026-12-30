@@ -64,14 +64,21 @@ export function WorkshopToolbar({
           active: s.status !== null,
           onClear: () => s.setStatus(null),
         },
+        {
+          label: L.summarySort,
+          value: s.remainingSort ? L.sortedByRemaining[s.remainingSort] : L.all,
+          active: s.remainingSort !== null,
+          onClear: () => s.setRemainingSort(null),
+        },
         columnSummaryItem(columns),
         // Chỉ chip của nhóm đang bật (data-table-mode-a §3)
       ].filter((item) => item.active)}
       onResetAll={() => {
         s.clearFilters();
+        s.setRemainingSort(null);
         columns.reset();
       }}
-      resetDisabled={!s.hasFilters && !columns.hasColumnConfig}
+      resetDisabled={!s.hasFilters && s.remainingSort === null && !columns.hasColumnConfig}
     />
   );
 }
