@@ -29,11 +29,14 @@ export function BatchDeadlineField({
   form,
   index,
   today,
+  suggestedDay = null,
   onRejectedChange,
 }: {
   form: UseFormReturn<ContractFormValues>;
   index: number;
   today: string;
+  /** The day the form filled in by itself from the customer's wish: said under the box while it is still that day. */
+  suggestedDay?: string | null;
   /** Chữ gõ chưa nhận được: `focus` đưa con trỏ về ô này; `null` khi hết. */
   onRejectedChange?: (focus: (() => void) | null) => void;
 }) {
@@ -52,6 +55,11 @@ export function BatchDeadlineField({
   const previous = index > 0 ? (previousEnd ?? "") : "";
   const earliest = previous > today ? previous : today;
   const legacy = !!start && !!end && !isSingleDayWindow(start, end);
+  const hint = legacy
+    ? D.legacyRange(formatDeliveryWindow(start, end))
+    : suggestedDay && end === suggestedDay
+      ? D.asSuggested
+      : null;
   const box = useRef<HTMLDivElement>(null);
   // While the field says why its text was not taken, the form's own message (about the "" it got) is not shown too.
   const [rejected, setRejected] = useState(false);
@@ -77,14 +85,14 @@ export function BatchDeadlineField({
               onRejectedChange?.(next ? () => box.current?.querySelector("input")?.focus() : null);
             }}
             min={earliest}
-            {...fieldA11y(id, message, legacy)}
+            {...fieldA11y(id, message, !!hint)}
             aria-label={D.batch(index + 1)}
           />
         )}
       />
-      {legacy && (
+      {hint && (
         <p id={`${id}-hint`} className="text-ink-secondary mt-1 text-xs">
-          {D.legacyRange(formatDeliveryWindow(start, end))}
+          {hint}
         </p>
       )}
       {message && !rejected && (

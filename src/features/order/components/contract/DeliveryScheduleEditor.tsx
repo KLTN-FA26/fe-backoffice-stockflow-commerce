@@ -37,6 +37,7 @@ export function DeliveryScheduleEditor({
   plannedBatches,
   requestedBatches,
   suggestedDates = [],
+  prefilled,
   onDateRejected,
 }: {
   state: DraftSectionState;
@@ -48,6 +49,8 @@ export function DeliveryScheduleEditor({
   requestedBatches?: number | null;
   /** `ContractView.suggestedDeliveryDates`: đợt i gợi ý ngày i. */
   suggestedDates?: readonly string[];
+  /** Các đợt form vừa tự điền ngày theo khách khi mở. */
+  prefilled?: ReadonlySet<number>;
   /** Ô ngày của đợt `key` còn chữ gõ chưa nhận được (`focus` về ô đó) hoặc hết (`null`). */
   onDateRejected?: (key: string, focus: (() => void) | null) => void;
 }) {
@@ -128,6 +131,7 @@ export function DeliveryScheduleEditor({
           // Ngày theo giờ Việt Nam: cửa sổ giao không bắt đầu trước hôm nay khi gửi hợp đồng (docs 14 BR-23).
           today={toLocalIsoDate(new Date().toISOString())}
           suggestedDates={suggestedDates}
+          prefilled={prefilled}
           onRemove={(batch) => batches.remove(batch)}
           onDateRejected={onDateRejected}
         />

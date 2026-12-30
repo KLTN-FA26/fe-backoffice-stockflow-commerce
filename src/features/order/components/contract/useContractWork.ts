@@ -5,7 +5,8 @@ import { SALES_CONTRACT_PERMISSIONS } from "@/constants";
 import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
 
 import { useSalesContract } from "../../sales-contract-queries";
-import { allowedContractActions } from "../../sales-contract-rules";
+import { allowedContractActions, isOwnerGatedContractAction } from "../../sales-contract-rules";
+import { isPastContract } from "../../selectors";
 
 import { useContractDrafting } from "./useContractDrafting";
 
@@ -24,8 +25,12 @@ export function useContractWork(
   const query = useSalesContract(order.orderId, canRead);
   const contract = query.data ?? null;
   const live = contract && contract.status !== "CANCELLED" ? contract : null;
-  // BR-S12 — UI-only, Backend phải re-check (409 CUSTOMER_OWNED_BY_OTHER_SALES)
-  const owner = useSalesOwnerAccess(order.customerId);
+  const actions = query.isSuccess ? allowedContractActions(contract, order.status, can) : [];
+  // BR-S12 — UI-only, Backend phải re-check (409 CUSTOMER_OWNED_BY_OTHER_SALES). Who looks after the customer is read with
+  // the page only where it can hold a button back: past its contract an order has none of those.
+  const ownerMatters =
+    canRead && (!isPastContract(order.status) || actions.some(isOwnerGatedContractAction));
+  const owner = useSalesOwnerAccess(ownerMatters ? order.customerId : null);
   const drafting = useContractDrafting({
     orderId: order.orderId,
     ownerName: owner.ownerName,
@@ -37,6 +42,9 @@ export function useContractWork(
     contract.status === "DRAFT" &&
     contract.creditReview !== "PENDING" &&
     contract.termsReview !== "PENDING";
+  // Sent, or waiting for somebody's answer: the form is done with. Left marked open, it would take the whole page over by
+  // itself the day the draft comes back to be changed.
+  if (drafting.editing && live && !editable) drafting.close();
   return {
     canRead,
     query,
@@ -45,10 +53,10 @@ export function useContractWork(
     live,
     owner,
     drafting,
-    actions: query.isSuccess ? allowedContractActions(contract, order.status, can) : [],
+    actions,
     editable,
     /** The draft is open in its form: the page shows that work and nothing else. */
-    editing: query.isSuccess && !!live && drafting.editing && editable,
+    editing: !!live && drafting.editing && editable,
   };
 }
 

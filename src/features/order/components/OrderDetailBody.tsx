@@ -87,7 +87,9 @@ export function OrderDetailBody({
                     <ContractStartAction work={work} onStart={() => void setTab("contract")} />
                   ) : undefined
                 }
-                leadNote={startsContract ? <ContractOwnerNote work={work} /> : undefined}
+                leadNote={
+                  startsContract ? <ContractOwnerNote order={order} work={work} /> : undefined
+                }
                 supplement={
                   takesSupplement(order, can) ? (
                     <OrderSupplementAction order={order} work={work} />

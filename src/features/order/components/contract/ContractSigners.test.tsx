@@ -137,6 +137,39 @@ describe("the signers of a draft, beside the representatives its head already na
     expect(within(seller).getByText(sellerSigner.name)).toBeInTheDocument();
   });
 
+  it.each([
+    ["under another title", { signerName: "Lê Văn Minh", signerTitle: "Phó Tổng giám đốc" }],
+    ["by somebody else", { signerName: "Phạm Thu Hà", signerTitle: "Tổng giám đốc" }],
+  ])("a signature given %s says who signed, and as what", async (_case, signature) => {
+    renderSection(() => ({ ...draft, ...signers, status: "CUSTOMER_SIGNED" }), {
+      [`${PATH}/signatures`]: () => ({
+        customer: { ...signature, signedAt: "2099-11-20T03:00:00Z" },
+        company: null,
+      }),
+    });
+    const buyer = await screen.findByRole("region", { name: "Người ký Bên mua" });
+    expect(await within(buyer).findByText("Người đã ký")).toBeInTheDocument();
+    expect(
+      within(buyer).getByText(`${signature.signerName} · ${signature.signerTitle}`),
+    ).toBeInTheDocument();
+  });
+
+  it("a signature that says what the contract says is not told twice", async () => {
+    renderSection(() => ({ ...draft, ...signers, status: "CUSTOMER_SIGNED" }), {
+      [`${PATH}/signatures`]: () => ({
+        customer: {
+          signerName: "Lê Văn Minh",
+          signerTitle: "Tổng giám đốc",
+          signedAt: "2099-11-20T03:00:00Z",
+        },
+        company: null,
+      }),
+    });
+    const buyer = await screen.findByRole("region", { name: "Người ký Bên mua" });
+    expect(await within(buyer).findByText(/^Đã ký /)).toBeInTheDocument();
+    expect(within(buyer).queryByText("Người đã ký")).toBeNull();
+  });
+
   it("are said once the contract is out: that is where the signatures go", async () => {
     renderSection(() => ({ ...draft, ...signers, status: "SENT", signingPending: true }));
     expect(await screen.findByRole("region", { name: "Người ký Bên bán" })).toBeInTheDocument();

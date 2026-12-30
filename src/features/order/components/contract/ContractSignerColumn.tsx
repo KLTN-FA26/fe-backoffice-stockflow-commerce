@@ -49,8 +49,8 @@ function SignatureValue({ signature }: { signature: Signature }) {
 }
 
 /**
- * One side of the signers: who signs for it, on what authority, and its signature. The name on the signature is said only
- * when somebody else than the signer named in the contract signed.
+ * One side of the signers: who signs for it, on what authority, and its signature. The name and title on the signature are
+ * said only where they are not the ones the contract has.
  */
 export function ContractSignerColumn({
   contract,
@@ -69,6 +69,11 @@ export function ContractSignerColumn({
   const name = signer?.name ?? signature?.signerName;
   const position = signer?.name ? signer.title : signature?.signerTitle;
   const value = signature ? <SignatureValue signature={signature} /> : unsigned;
+  const { signerName = null, signerTitle = null } = signature ?? {};
+  const signedOtherwise =
+    !!signer?.name &&
+    ((!!signerName && signerName !== signer.name) ||
+      (!!signerTitle && signerTitle !== signer.title));
   return (
     <DocumentColumn
       label={`${L.signers} ${title}`}
@@ -94,9 +99,9 @@ export function ContractSignerColumn({
         </DocumentRow>
       )}
       {value && <DocumentRow label={name ? G.title : title}>{value}</DocumentRow>}
-      {signature?.signerName && signer?.name && signature.signerName !== signer.name && (
+      {signedOtherwise && (
         <DocumentRow label={G.signedBy}>
-          {[signature.signerName, signature.signerTitle].filter(Boolean).join(" · ")}
+          {[signerName ?? signer?.name, signerTitle].filter(Boolean).join(" · ")}
         </DocumentRow>
       )}
     </DocumentColumn>

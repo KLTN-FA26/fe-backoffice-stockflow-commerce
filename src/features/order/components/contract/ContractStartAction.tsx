@@ -6,6 +6,8 @@ import { FileSignature } from "lucide-react";
 import { ADMIN_ROUTES } from "@/constants";
 import { ORDER_CONTRACT_LABELS } from "@/constants/labels-order-contract";
 
+import { useSalesOwnerAccess } from "@/lib/references/sales-owner-queries";
+
 import { SalesOwnerAccessNote } from "@/components/backoffice/SalesOwnerNotes";
 import { Notice } from "@/components/shared/Notice";
 import { ActionTrigger } from "@/components/shared/ObjectActions";
@@ -46,8 +48,18 @@ export function ContractStartAction({
   );
 }
 
-/** BR-S12, BR-S07: why the contract's buttons are off, or whom the viewer stands in for. */
-export function ContractOwnerNote({ work: { actions, owner } }: { work: ContractWork }) {
+/**
+ * BR-S12, BR-S07: why the contract's buttons are off, or whom the viewer stands in for. It asks for itself (one read with
+ * `work.owner`): a signed contract has no button to hold back, and still says whom one stands in for.
+ */
+export function ContractOwnerNote({
+  order,
+  work: { actions },
+}: {
+  order: Pick<Order, "customerId">;
+  work: ContractWork;
+}) {
+  const owner = useSalesOwnerAccess(order.customerId);
   return (
     <SalesOwnerAccessNote
       id={OWNER_NOTE_ID}

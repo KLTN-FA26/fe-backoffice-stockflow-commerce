@@ -108,6 +108,7 @@ export function ContractEditor({
           plannedBatches={contract.plannedDeliveryBatches}
           requestedBatches={contract.requestedBatchCount}
           suggestedDates={contract.suggestedDeliveryDates}
+          prefilled={editor.prefilled}
           onDateRejected={editor.markDateRejected}
         />
         <PaymentPlanEditor

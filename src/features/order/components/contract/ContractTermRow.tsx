@@ -88,7 +88,7 @@ export function ContractTermRow({
           </span>
         )}
         {error && (
-          <p id={`${id}-error`} className="text-danger mt-1 text-xs">
+          <p id={`${id}-error`} role="alert" className="text-danger mt-1 text-xs">
             {error}
           </p>
         )}

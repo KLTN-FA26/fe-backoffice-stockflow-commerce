@@ -26,7 +26,7 @@ export function ContractSectionScreen({
       {work.actions.includes("create") && (
         <>
           <ContractStartAction work={work} />
-          <ContractOwnerNote work={work} />
+          <ContractOwnerNote order={order} work={work} />
         </>
       )}
       <ContractLegalNotice order={order} work={work} />

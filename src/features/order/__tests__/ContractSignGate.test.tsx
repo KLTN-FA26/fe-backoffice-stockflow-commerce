@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockApi, renderScreen } from "@/test/api-screen";
 
 import { contractDraft } from "../__fixtures__/contract";
-import { ContractActions } from "../components/contract/ContractActions";
+import { ContractActionsScreen } from "../__fixtures__/contract-actions";
 import { salesContractDtoSchema } from "../sales-contract-schemas";
 
 afterEach(() => vi.restoreAllMocks());
@@ -18,14 +18,10 @@ function renderSign(canSign: boolean, amendmentBlocked: string | null = null) {
   mockApi("SALES_STAFF");
   const contract = salesContractDtoSchema.parse({ ...contractDraft, status: "SENT", canSign });
   renderScreen(
-    <ContractActions
+    <ContractActionsScreen
       contract={contract}
       can={() => false}
       actions={["sign"]}
-      dialog={null}
-      setDialog={vi.fn()}
-      onEdit={vi.fn()}
-      onSigned={vi.fn()}
       amendmentBlocked={amendmentBlocked}
     />,
     "SALES_STAFF",

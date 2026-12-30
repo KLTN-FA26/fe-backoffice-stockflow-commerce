@@ -45,3 +45,5 @@ export function useContractSending({
     hint,
   };
 }
+
+export type ContractSending = ReturnType<typeof useContractSending>;

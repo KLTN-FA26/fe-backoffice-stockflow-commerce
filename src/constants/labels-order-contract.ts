@@ -10,7 +10,8 @@ export const ORDER_CONTRACT_LABELS = {
   /** Một dòng dưới nút "Gửi hợp đồng" khi chưa gửi được (R7). */
   sendBlocked: {
     missing: (seqs: readonly number[]) => `Còn thiếu: hạn giao ${batches(seqs)}.`,
-    past: (seqs: readonly number[]) => `Cần sửa: hạn giao ${batches(seqs)} đã qua.`,
+    /** True of a batch held to one day and of an old one with a range whose first day has gone by. */
+    past: (seqs: readonly number[]) => `Cần sửa: ${batches(seqs)} có ngày giao trước hôm nay.`,
   },
   /**
    * Gửi bị BE từ chối vì điều kiện FE không biết trước (hợp đồng / khách không có trường báo): nói vì sao và ai gỡ
@@ -64,7 +65,7 @@ export const ORDER_CONTRACT_LABELS = {
     notSigned: "Chưa ký",
     signed: (at: string) => `Đã ký ${at}`,
     signedPlain: "Đã ký",
-    /** Người ký thật khi khác người ký ghi trong hợp đồng. */
+    /** Người ký thật khi khác người ký, hoặc khác chức danh, ghi trong hợp đồng. */
     signedBy: "Người đã ký",
     loadError: "Không tải được chữ ký.",
     retry: "Thử lại",

@@ -61,6 +61,8 @@ export const CONTRACT_DRAFTING_LABELS = {
     /** Dữ liệu cũ có khoảng ngày thật: giữ nguyên cho tới khi Sale chọn một ngày. */
     legacyRange: (range: string) => `Đang là ${range}`,
     customerSuggested: (days: readonly string[]) => `Khách muốn: ${dayList(days)}`,
+    /** Under a date the form filled in by itself from the customer's wish, until Sales pick another or save. */
+    asSuggested: "Theo khách muốn",
     laterThanPrevious: "Hạn đợt sau không sớm hơn đợt trước",
   },
   save: "Lưu hợp đồng",

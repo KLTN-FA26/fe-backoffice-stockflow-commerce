@@ -12,11 +12,11 @@ import { renderWithProviders } from "@/test/render";
 
 import { contractDraft } from "../../__fixtures__/contract";
 import { contractAction } from "../../__fixtures__/contract-action";
+import { ContractActionsScreen } from "../../__fixtures__/contract-actions";
 import { allowedContractActions } from "../../sales-contract-rules";
 import { salesContractDtoSchema } from "../../sales-contract-schemas";
 
 import { mainContractAction } from "./contract-main-action";
-import { ContractActions } from "./ContractActions";
 
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 
@@ -35,14 +35,10 @@ function renderActions(overrides: Record<string, unknown>, permissions = SALES) 
   const contract = salesContractDtoSchema.parse({ ...contractDraft, ...overrides });
   const can = (code: PermissionCode) => permissions.includes(code);
   renderWithProviders(
-    <ContractActions
+    <ContractActionsScreen
       contract={contract}
       can={can}
       actions={allowedContractActions(contract, "Pending Contract", can)}
-      onEdit={vi.fn()}
-      onSigned={vi.fn()}
-      dialog={null}
-      setDialog={vi.fn()}
     />,
   );
 }

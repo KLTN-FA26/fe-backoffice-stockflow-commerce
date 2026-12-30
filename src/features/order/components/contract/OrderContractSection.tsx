@@ -51,7 +51,7 @@ export function OrderContractSection({
         {children}
       </>
     );
-  if (live && query.isSuccess)
+  if (live)
     return (
       <LiveContract
         key={live.id}

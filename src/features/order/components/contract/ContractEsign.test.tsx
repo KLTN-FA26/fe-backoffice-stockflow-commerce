@@ -15,11 +15,11 @@ import { renderWithProviders } from "@/test/render";
 
 import { contractDraft } from "../../__fixtures__/contract";
 import { contractAction } from "../../__fixtures__/contract-action";
+import { ContractActionsScreen } from "../../__fixtures__/contract-actions";
 import { contractEsignActions, contractEsignBlocker } from "../../sales-contract-esign-rules";
 import { toContractDraftBody, toContractForm } from "../../sales-contract-form";
 import { salesContractDtoSchema } from "../../sales-contract-schemas";
 
-import { ContractActions } from "./ContractActions";
 import { ContractInspectionBadges } from "./ContractInspectionBadges";
 import { ContractSignersFields } from "./ContractSignersFields";
 import { ContractTermsFields } from "./ContractTermsFields";
@@ -43,14 +43,10 @@ function renderEsign(
   blocked: { owner?: string; amendment?: string } = {},
 ) {
   renderWithProviders(
-    <ContractActions
+    <ContractActionsScreen
       contract={contract}
       can={can}
       actions={[]}
-      onEdit={vi.fn()}
-      onSigned={vi.fn()}
-      dialog={null}
-      setDialog={vi.fn()}
       owner={{ blockedReason: blocked.owner ?? null, ownerName: null, refresh: vi.fn() }}
       amendmentBlocked={blocked.amendment ?? null}
     />,

@@ -27,8 +27,8 @@ import { ContractSendError } from "./ContractSendError";
 import { SignContractDialog } from "./SignContractDialog";
 
 import type { SalesContract } from "../../sales-contract-schemas";
-import type { ContractDialog } from "./ContractActions";
 import type { SalesOwnerAccessState } from "@/lib/references/sales-owner-queries";
+import type { ContractDialog } from "./useContractDialogs";
 import type { ContractFieldError } from "./useContractEditor";
 
 export function ContractActionDialogs({
