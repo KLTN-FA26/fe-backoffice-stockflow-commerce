@@ -1,7 +1,7 @@
 /**
  * SKU riêng của một khách — BE `GET /api/v1/customer-skus?customerId[&productId]` (`product-variants:READ`,
- * kltn-docs 12 §4.6 bước 18; 01 §1 "SKU thành phẩm theo mẫu của khách"). SKU riêng chỉ sinh khi thiết kế của
- * khách được duyệt, không tạo tay. Đặt ở `lib/` để màn bảng giá khách / báo giá dùng mà không import
+ * kltn-docs 12 §4.6 bước 18; 01 §1 "SKU thành phẩm theo mẫu của khách"). SKU riêng chỉ có khi thiết kế của
+ * khách được duyệt, Điều phối nhập mã lúc duyệt (01 §4.8, chốt lại 2026-12-05). Đặt ở `lib/` để màn bảng giá khách / báo giá dùng mà không import
  * `features/product`.
  */
 
@@ -15,6 +15,8 @@ import { QUERY_TIMES } from "@/lib/api/query-client";
 import { createMutation } from "@/lib/api/query-factory";
 import { withStaleRefetch } from "@/lib/api/stale-refetch";
 import { linePrintSchema } from "@/lib/domain/line-print";
+
+import type { CustomerSkuAction } from "@/lib/domain/customer-sku-lifecycle";
 
 /**
  * BE `CustomerSkuResponse`. Từ BE #491 SKU riêng là bảng `product.customer_skus`, không còn là một biến thể: id của nó
@@ -120,8 +122,6 @@ export function useProductCustomerSkus(
     ...QUERY_TIMES.list,
   });
 }
-
-export type CustomerSkuAction = "activate" | "block" | "obsolete";
 
 const ACTION_PATH: Record<CustomerSkuAction, string> = {
   activate: "activation",

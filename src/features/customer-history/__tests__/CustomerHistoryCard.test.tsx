@@ -1,6 +1,6 @@
 /**
  * The customer history card (B3.2; BE `GET /orders/customer-history/{id}` and `/margins`): shown only with
- * `sales-customer-history:READ`; the margins card only with `sales-customer-history-margins:READ` (never asked for
+ * `sales-customer-history:READ`; costs and margins only with `sales-customer-history-margins:READ` (never asked for
  * without it); the SKU filter is the BE's `skus`; 409 CUSTOMER_OWNED_BY_OTHER_SALES and empty states.
  */
 import { screen, waitFor, within } from "@testing-library/react";
@@ -88,7 +88,7 @@ describe("CustomerHistoryCard — permissions", () => {
     expect(calledUrls(api)).not.toContain(SUMMARY_URL);
   });
 
-  it("Sales Staff (read only): figures and last prices, no margins card and the margins never asked", async () => {
+  it("Sales Staff (read only): figures and last prices, no cost column and the margins never asked", async () => {
     const api = renderCard("SALES_STAFF", READ);
     const region = await screen.findByRole("region", { name: "Lịch sử bán" });
     expect(within(region).getByText("Đơn đã bán")).toBeVisible();
@@ -100,17 +100,36 @@ describe("CustomerHistoryCard — permissions", () => {
       "href",
       "/admin/orders?q=SO-20261120-000123",
     );
-    expect(screen.queryByText("Giá vốn & biên")).not.toBeInTheDocument();
+    expect(screen.queryByText("Giá vốn lúc bán")).not.toBeInTheDocument();
+    expect(screen.queryByText("Biên")).not.toBeInTheDocument();
     expect(calledUrls(api)).not.toContain(MARGINS_URL);
   });
 
-  it("Accountant / Sales Manager (margins right): each sale with its cost and margin", async () => {
+  it("Accountant / Sales Manager (margins right): one table, each price beside its cost and margin", async () => {
     renderCard("SALES_MANAGER", BOTH);
-    const section = await screen.findByRole("region", { name: "Giá vốn & biên" });
-    expect(await within(section).findByText("23,13%")).toBeVisible();
-    expect(within(section).getByText(/884/)).toBeVisible();
+    const section = await screen.findByRole("region", { name: "Giá bán gần nhất" });
+    const latest = (await within(section).findByText("23,13%")).closest("tr");
+    expect(latest).toHaveTextContent(/SO-20261120-000123.*1\.150.*884/);
     // A quote sent before the band was kept: no cost, no margin
-    expect(within(section).getByText("Chưa lưu")).toBeVisible();
+    expect(within(section).getByText("Chưa lưu").closest("tr")).toHaveTextContent(
+      "SO-20260302-000007",
+    );
+    // A SKU never sold keeps its row, and the sale is written once
+    expect(within(section).getByText("Chưa bán").closest("tr")).toHaveTextContent("LY-HE");
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getAllByText("SO-20261120-000123")).toHaveLength(1);
+    expect(within(section).getByText("2 lần bán")).toBeVisible();
+  });
+
+  it("the costs cannot be read: says so, and the last prices still show", async () => {
+    renderCard("SALES_MANAGER", BOTH, {
+      [MARGINS_URL]: () => {
+        throw apiError(500, "INTERNAL_ERROR", undefined, "x");
+      },
+    });
+    const section = await screen.findByRole("region", { name: "Giá bán gần nhất" });
+    expect(await within(section).findByRole("alert")).toBeVisible();
+    expect(within(section).getByText("SO-20261120-000123")).toBeVisible();
   });
 });
 
@@ -198,8 +217,25 @@ describe("CustomerHistoryCard — beside a price review or a cost sheet (survey 
       "SALES_MANAGER",
     );
     expect(await screen.findByRole("heading", { name: "Lịch sử khách" })).toBeVisible();
-    await screen.findByRole("region", { name: "Giá vốn & biên" });
+    expect(await screen.findByText("23,13%")).toBeVisible();
     expect(skusAsked(api, SUMMARY_URL)).toContainEqual(["LY-XANH-12OZ"]);
+    expect(skusAsked(api, MARGINS_URL)).toContainEqual(["LY-XANH-12OZ"]);
+  });
+
+  it("on a cost sheet: the SKU's prices and costs, none of the customer's figures", async () => {
+    const api = mockApi(
+      "SALES_MANAGER",
+      { get: { [SUMMARY_URL]: () => SUMMARY, [MARGINS_URL]: () => MARGINS } },
+      { extra: BOTH },
+    );
+    renderScreen(
+      <CustomerHistoryCard customerId={CUSTOMER_ID} skus={["LY-XANH-12OZ"]} pricesOnly />,
+      "SALES_MANAGER",
+    );
+    expect(await screen.findByText("23,13%")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Giá bán gần nhất" })).toBeVisible();
+    for (const label of ["Lịch sử khách", "Tổng quan", "Đơn đã bán", "Quá hạn", "Trả hàng"])
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
     expect(skusAsked(api, MARGINS_URL)).toContainEqual(["LY-XANH-12OZ"]);
   });
 

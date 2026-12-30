@@ -5,135 +5,124 @@ import { useState } from "react";
 import {
   ADMIN_ROUTES,
   CUSTOMIZATION_TEMPLATE_PERMISSIONS,
-  PRODUCT_PERMISSIONS,
   UI_LABELS,
-  VARIANT_PERMISSIONS,
+  VARIANT_STATUS,
 } from "@/constants";
 import { usePermissionChecker } from "@/lib/auth";
-import { DetailSection } from "@/components/shared/DetailSection";
+import { Notice } from "@/components/shared/Notice";
 
 import { mediaCapabilities } from "../../product-capabilities";
-import { VariantCartonSpec } from "./VariantCartonSpec";
-import { VariantDescription } from "./VariantDescription";
-import { VariantDescriptiveValues } from "./VariantDescriptiveValues";
+import { isCustomerOwnedSku } from "../../variant-schemas";
+import { VariantCustomerSkus } from "./VariantCustomerSkus";
+import { VariantDetailTabs } from "./VariantDetailTabs";
 import { VariantFormDialog } from "./VariantFormDialog";
 import { VariantMediaGallery } from "./VariantMediaGallery";
-import { VariantOverview } from "./VariantOverview";
-import { VariantPrintConfigLink } from "./VariantPrintConfigLink";
-import { VariantStorefrontSection } from "./VariantStorefrontSection";
+import { VariantObjectHeader } from "./VariantObjectHeader";
+import { VariantProfile } from "./VariantProfile";
 
-import { isCustomerOwnedSku } from "../../variant-schemas";
-
+import type { ReactNode } from "react";
 import type { Variant } from "../../variant-schemas";
 
-const TEXT = UI_LABELS.product.variants.detail;
+/** Mục "Quy cách in" của quy cách: do trang đưa vào, vì `product` không import `print-method` (feature-architecture.md). */
+export type VariantPrintSlot = (target: {
+  sku: string;
+  /** Trang cấu hình in; null = người xem không có quyền đọc cấu hình in. */
+  configHref: string | null;
+}) => ReactNode;
 
 /**
- * Nội dung trang chi tiết một biến thể (quy cách): thông tin chung, logistics & quy cách thùng (đơn vị tính của SKU),
- * mô tả, thông số mô tả, ảnh, cấu hình in. Quy cách không có giá và không có thông tin mua hàng (docs 01 §1 "Sản phẩm, quy cách và SKU
- * riêng"; BE đã bỏ `.../skus/{sku}/base-price` và `.../variants/{id}/purchasing`).
+ * Trang chi tiết một quy cách, cùng thứ tự với trang sản phẩm: đầu trang → khung hồ sơ → ảnh → quy cách in → SKU khách →
+ * tab cho các nhóm ít dùng. Quy cách không có giá và không có thông tin mua hàng (docs 01 §1; BE đã bỏ
+ * `.../skus/{sku}/base-price` và `.../variants/{id}/purchasing`).
  */
 export function VariantDetailBody({
   productId,
+  productName,
   variant,
   productPublished,
   acceptsChanges,
   customizable,
+  printSlot,
 }: {
   productId: string;
+  productName: string;
   variant: Variant;
   productPublished: boolean;
-  /** Không chờ duyệt, không ngừng kinh doanh: biến thể và ảnh mới sửa được (BE 409). */
+  /** Sản phẩm chưa ngừng kinh doanh: quy cách và ảnh mới sửa được (BE 409). */
   acceptsChanges: boolean;
-  /** Sản phẩm tuỳ chỉnh / in ấn (`kind` CUSTOMIZABLE): chỉ khi đó biến thể có cấu hình in. */
+  /** Sản phẩm in theo mẫu (`kind` CUSTOMIZABLE): chỉ khi đó quy cách có quy cách in và SKU khách. */
   customizable: boolean;
+  printSlot?: VariantPrintSlot;
 }) {
   const can = usePermissionChecker();
-  // Biến thể: `product-variants:UPDATE`; đơn vị tính / thùng, ảnh: `product-products`. UI-only — BE re-check.
-  const canUpdate = can(PRODUCT_PERMISSIONS.update);
   const [editing, setEditing] = useState(false);
-  const obsolete = variant.status === "OBSOLETE";
-  const media = mediaCapabilities({ acceptsChanges, published: productPublished }, can, obsolete);
-  // SKU riêng của khách: không có cấu hình in riêng (docs 01 §4.10, BR-21 — chỉ quy cách)
+  const { variantId } = variant;
+  const media = mediaCapabilities(
+    { acceptsChanges, published: productPublished },
+    can,
+    variant.status === VARIANT_STATUS.OBSOLETE,
+  );
+  // SKU riêng của khách: không có quy cách in, thùng và SKU khách của chính nó (docs 01 §4.10, BR-21: chỉ quy cách)
   const ownedSku = isCustomerOwnedSku(variant);
+  const printable = customizable && !ownedSku;
 
   return (
-    <div className="space-y-5">
+    <>
+      <VariantObjectHeader
+        productId={productId}
+        variant={variant}
+        productPublished={productPublished}
+        acceptsChanges={acceptsChanges}
+      />
       {ownedSku && (
-        <p className="text-ink-tertiary text-xs">{UI_LABELS.product.variants.customerSkuHint}</p>
+        <Notice tone="info" className="mb-4">
+          {UI_LABELS.product.variants.customerSkuHint}
+        </Notice>
       )}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <DetailSection title={TEXT.general}>
-          <VariantOverview
+      <VariantProfile
+        productId={productId}
+        productName={productName}
+        variant={variant}
+        acceptsChanges={acceptsChanges}
+        customizable={customizable}
+        onEdit={() => setEditing(true)}
+      />
+      <div className="space-y-6">
+        <VariantMediaGallery
+          title={UI_LABELS.product.variants.detail.media}
+          productId={productId}
+          variantId={variantId}
+          canUpload={media.upload}
+          canManage={media.manage}
+          canPublish={media.publish}
+          canWithdraw={media.withdraw}
+        />
+        {printable &&
+          printSlot?.({
+            sku: variant.sku,
+            configHref: can(CUSTOMIZATION_TEMPLATE_PERMISSIONS.read)
+              ? ADMIN_ROUTES.products.printConfig(productId, variantId)
+              : null,
+          })}
+        {printable && (
+          <VariantCustomerSkus
             productId={productId}
             variant={variant}
             productPublished={productPublished}
-            acceptsChanges={acceptsChanges}
-            onEdit={() => setEditing(true)}
           />
-        </DetailSection>
-
-        {/* Chỉ quy cách gốc có thùng (BE #490); SKU riêng đóng theo thùng của quy cách gốc */}
-        {!ownedSku && (
-          <DetailSection title={UI_LABELS.cartonSpec.title}>
-            <VariantCartonSpec
-              productId={productId}
-              variantId={variant.variantId}
-              canRead={can(PRODUCT_PERMISSIONS.read)}
-              // BE `SkuUnitService.editableSku`: 409 khi sản phẩm chờ duyệt / ngừng kinh doanh, biến thể ngừng
-              canEdit={can(PRODUCT_PERMISSIONS.read) && canUpdate && acceptsChanges && !obsolete}
-              open
-            />
-          </DetailSection>
         )}
-      </div>
-
-      {customizable && !ownedSku && can(CUSTOMIZATION_TEMPLATE_PERMISSIONS.read) && (
-        <VariantPrintConfigLink
-          href={ADMIN_ROUTES.products.printConfig(productId, variant.variantId)}
-        />
-      )}
-
-      {/* Mỗi quy cách là một trang trên cửa hàng (kltn-docs 13 chốt lại 2026-12-02); SKU riêng thì không. */}
-      {!ownedSku && (
-        <VariantStorefrontSection productId={productId} variantId={variant.variantId} />
-      )}
-
-      <DetailSection title={TEXT.description}>
-        <VariantDescription
+        <VariantDetailTabs
           productId={productId}
           variant={variant}
-          // BE `ProductVariantService.describe`: `product-variants:UPDATE`, sản phẩm nhận thay đổi
-          canEdit={can(VARIANT_PERMISSIONS.update) && acceptsChanges}
+          acceptsChanges={acceptsChanges}
         />
-      </DetailSection>
-
-      {/* Thông số mô tả là của từng quy cách (kltn-docs 13 chốt lại 2026-12-04) */}
-      <DetailSection title={TEXT.descriptiveValues}>
-        <VariantDescriptiveValues
-          productId={productId}
-          variantId={variant.variantId}
-          canRead={can(PRODUCT_PERMISSIONS.read)}
-          canEdit={canUpdate && acceptsChanges}
-        />
-      </DetailSection>
-
-      <VariantMediaGallery
-        title={TEXT.media}
-        productId={productId}
-        variantId={variant.variantId}
-        canUpload={media.upload}
-        canManage={media.manage}
-        canPublish={media.publish}
-        canWithdraw={media.withdraw}
-      />
-
+      </div>
       <VariantFormDialog
         productId={productId}
         variant={variant}
         open={editing}
         onOpenChange={setEditing}
       />
-    </div>
+    </>
   );
 }

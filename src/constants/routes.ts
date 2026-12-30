@@ -1,3 +1,5 @@
+import { CUSTOMER_SKU_LIST_PARAMS } from "./customer-sku";
+
 const ADMIN_BASE = "/admin";
 const PORTAL_BASE = "/portal";
 /** Đoạn cuối URL trang cấu hình in; breadcrumb của topbar đọc nhãn theo đoạn này. */
@@ -345,6 +347,13 @@ export const ADMIN_ROUTES = {
   variants: `${ADMIN_BASE}/variants`,
   /** Chi tiết một quy cách — trang con của "Quy cách"; id sản phẩm đọc qua BE `GET /variants/{id}`. */
   variant: (variantId: string) => `${ADMIN_BASE}/variants/${variantId}`,
+  /** SKU riêng của khách (docs 01 §4.8, chốt lại 2026-12-28) — BE `GET /customer-skus/listing`. */
+  customerSkus: {
+    list: `${ADMIN_BASE}/customer-skus`,
+    detail: (id: string) => `${ADMIN_BASE}/customer-skus/${id}`,
+    ofProduct: (productId: string) =>
+      `${ADMIN_BASE}/customer-skus?${CUSTOMER_SKU_LIST_PARAMS.productId}=${encodeURIComponent(productId)}`,
+  },
   /** Thương hiệu — BE `ProductTaxonomyController` (gate product-products). */
   taxonomy: {
     list: `${ADMIN_BASE}/taxonomy`,

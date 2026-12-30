@@ -34,7 +34,7 @@ import type { CostSheetCustomerHistorySlot } from "../../types";
 
 interface CostSheetDetailProps {
   id: string;
-  /** The customer history card of the SKU's customer (survey C6); nothing without it. */
+  /** What the SKU was sold at to its customer (survey C6); nothing without it. */
   customerHistorySlot?: CostSheetCustomerHistorySlot;
 }
 

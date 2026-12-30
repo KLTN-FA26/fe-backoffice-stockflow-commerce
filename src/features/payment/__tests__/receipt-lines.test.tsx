@@ -45,7 +45,7 @@ async function openDialog(items: unknown[], post: () => unknown = () => receiptJ
     get: { "/installments": () => bePage(items) },
     post: { "/payment-receipts": post },
   });
-  renderPaymentScreen(<InstallmentList />);
+  renderPaymentScreen(<InstallmentList />, "?view=installments");
   // "Lập phiếu thu" is an item of the row menu "⋯" (repo rule backoffice-erp-ui §A.6); take the first row's menu.
   await userEvent.click((await screen.findAllByRole("button", { name: /^Thao tác với / }))[0]!);
   await userEvent.click(await screen.findByRole("button", { name: "Lập phiếu thu" }));

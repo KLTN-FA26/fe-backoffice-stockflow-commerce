@@ -239,35 +239,6 @@ async function costReturn(config: AxiosRequestConfig) {
   });
 }
 
-/**
- * BE `CostSheetShortcuts.copyCandidates` (HOP-DONG-API §4.4): the SKU's latest sheet across requests, else the sheet in
- * force of the SKU it revises - the "Lần trước" prefill of a cost entry.
- */
-async function copyCandidates(config: AxiosRequestConfig) {
-  const facts = mockSkuFacts(pathParams(config).sku);
-  if (!facts) return ok([]);
-  const own = activeSheetOf(pathParams(config).sku.toUpperCase());
-  const parent = facts.revisionOf ? activeSheetOf(facts.revisionOf) : undefined;
-  const sheet = own ?? parent;
-  if (!sheet) return ok([]);
-  const owner = mockSkuFacts(sheet.sku);
-  return ok([
-    {
-      sheetId: sheet.id,
-      sku: sheet.sku,
-      customerSkuId: owner?.customerSkuId ?? "",
-      customerId: owner?.customerId ?? "",
-      customerName: owner?.customerName ?? null,
-      revisedBy: sheet === parent,
-      sameCustomer: owner?.customerId === facts.customerId,
-      state: stateOf(sheet),
-      validFrom: sheet.validFrom,
-      validUntil: sheet.validUntil,
-      breaks: sheet.breaks,
-    },
-  ]);
-}
-
 const SHEET = COST_SHEET_PERMISSIONS;
 const guard =
   (code: PermissionCode, run: (config: AxiosRequestConfig) => Promise<MockResponseShape>) =>
@@ -317,11 +288,6 @@ export function registerCostSheetMockRoutes(): void {
           .map((s) => sheetView(s, false)),
       );
     }),
-  );
-  registerMockRoute(
-    "GET",
-    "/customer-skus/:sku/cost-copy-candidates",
-    guard(SHEET.read, copyCandidates),
   );
   registerMockRoute(
     "GET",

@@ -109,6 +109,12 @@ export interface ColumnDef<T> {
    * bảng có cột chọn (`selectable`) thì không ghim trái — ô tick đã đứng ở mép trái.
    */
   sticky?: "left" | "right";
+  /**
+   * One cell over several rows (a customer beside all of the customer's lines): how many rows the cell of this row covers,
+   * 0 on a row an earlier cell already covers. Only with `allRows` and rows that come grouped: a page or a sort would
+   * cut a group in two.
+   */
+  rowSpan?: (row: T) => number;
 }
 
 /**
@@ -483,24 +489,29 @@ export function DataTable<T>({
                         />
                       </TableCell>
                     )}
-                    {columns.map((col, index) => (
-                      <TableCell
-                        key={col.key}
-                        className={cn(
-                          "text-[0.8125rem]",
-                          dense ? "px-2.5" : NARROW_PAD,
-                          col.align === "right" && "text-right tabular-nums",
-                          isStickyRight(col) &&
-                            `${STICKY_RIGHT} ${STICKY_RIGHT_BODY_BG} text-center`,
-                          col.sticky === "left" &&
-                            !selectable &&
-                            `${STICKY_LEFT} ${STICKY_RIGHT_BODY_BG}`,
-                          col.className,
-                        )}
-                      >
-                        {cellContent(col, row, index === 0)}
-                      </TableCell>
-                    ))}
+                    {columns.map((col, index) => {
+                      const span = col.rowSpan?.(row);
+                      if (span === 0) return null;
+                      return (
+                        <TableCell
+                          key={col.key}
+                          rowSpan={span}
+                          className={cn(
+                            "text-[0.8125rem]",
+                            dense ? "px-2.5" : NARROW_PAD,
+                            col.align === "right" && "text-right tabular-nums",
+                            isStickyRight(col) &&
+                              `${STICKY_RIGHT} ${STICKY_RIGHT_BODY_BG} text-center`,
+                            col.sticky === "left" &&
+                              !selectable &&
+                              `${STICKY_LEFT} ${STICKY_RIGHT_BODY_BG}`,
+                            col.className,
+                          )}
+                        >
+                          {cellContent(col, row, index === 0)}
+                        </TableCell>
+                      );
+                    })}
                   </TableRow>
                 );
               })

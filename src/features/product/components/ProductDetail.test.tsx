@@ -605,3 +605,22 @@ describe("ProductDetail — đã xuất bản mà chưa quy cách nào trên sà
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });
+
+describe("ProductDetail — SKU khách đã chuyển sang trang quy cách", () => {
+  it("link cũ ?tab=customerSkus mở tab đầu, không còn tab SKU khách", async () => {
+    useProductMock.mockReturnValue({
+      data: { ...product(PRODUCT_STATUS.PUBLISHED), type: "Customizable" },
+      isLoading: false,
+      refetch: refetchMock,
+    });
+    renderBase(
+      <NuqsTestingAdapter searchParams="?tab=customerSkus">
+        <Suspense fallback={null}>
+          <ProductDetail params={resolvedParams} />
+        </Suspense>
+      </NuqsTestingAdapter>,
+    );
+    expect(await screen.findByText("attributes")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "SKU khách" })).not.toBeInTheDocument();
+  });
+});

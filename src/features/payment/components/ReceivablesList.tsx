@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { parseAsString, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
 import { Landmark } from "lucide-react";
 
 import { PAYMENT_LIST_LABELS as LL, RECEIVABLES_LABELS as L } from "@/constants/labels-payment";
 import {
+  PAYMENT_INSTALLMENT_PERMISSIONS,
   PAYMENT_ROUTES,
   PAYMENT_STORAGE_KEYS,
   RECEIVABLES_REPORT_PERMISSIONS,
@@ -23,16 +24,16 @@ import { formatMoney } from "@/lib/format/money";
 import { useCan } from "@/lib/auth/components/Can";
 import { PermissionBoundary } from "@/lib/auth/components/PermissionBoundary";
 import { ServerTableBody } from "@/components/backoffice/ServerTableBody";
-import { ListToolbar } from "@/components/shared/ListToolbar";
+import { ListToolbar, ToolbarSwitch } from "@/components/shared/ListToolbar";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { StatCell, StatStrip } from "@/components/shared/StatStrip";
 
-import { useReceivables } from "../queries";
+import { useInstallments, useReceivables } from "../queries";
+import { debtSplit, lateDays, oldestDueByCustomer } from "../selectors";
 
 import {
-  RECEIVABLE_COLUMN_DEFS,
+  buildReceivableColumns,
   RECEIVABLE_COLUMN_LABELS,
-  RECEIVABLE_ADDED_COLUMNS,
   RECEIVABLE_COLUMNS,
   RECEIVABLE_DEFAULT_COLUMNS,
   RECEIVABLE_LOCKED_COLUMNS,
@@ -42,6 +43,8 @@ import type { LoadErrorCopy } from "@/components/backoffice/LoadErrorState";
 import type { ReceivableTotals } from "../types";
 
 const NO_SORT = new Set<string>();
+/** The BE's largest page. */
+const LATE_PAGE_SIZE = 200;
 const COPY: LoadErrorCopy = {
   pageTitle: L.pageTitle,
   notFoundTitle: L.notFoundTitle,
@@ -51,32 +54,34 @@ const COPY: LoadErrorCopy = {
 };
 
 /**
- * Dải tổng (bo-23): tổng trên MỌI khách khớp bộ lọc — BE `totals`, không cộng trang đang xem. Một dải mỗi tiền tệ, bốn số
- * (chủ dự án duyệt 23/12/2026): công nợ phải thu, quá hạn, trong hạn, trên 90 ngày; phần còn lại đọc ở cột của bảng. Late
- * signing installments are named under the overdue figure: the accountant's home page counts them in, this page does not.
+ * The sums over every customer the filter keeps (BE `totals`, not the page shown), one strip per currency: the same three
+ * figures as the table, in the same order, the last two adding up to the first.
  */
 function ReceivableTotalsStrip({ totals }: { totals: readonly ReceivableTotals[] }) {
   if (totals.length === 0) return null;
   return (
     <section aria-label={L.totalsLabel} className="mb-3 space-y-2">
       {totals.map((t) => {
-        const money = (amount: number | null | undefined) =>
-          amount == null ? "—" : formatMoney(amount, t.currency);
+        const money = (amount: number) => formatMoney(amount, t.currency);
+        const { total, overdue, notYetDue } = debtSplit(t);
+        const over90 = t.aging.over90;
         return (
-          <StatStrip key={t.currency} columns="grid-cols-2 lg:grid-cols-4">
+          <StatStrip key={t.currency} columns="grid-cols-1 sm:grid-cols-3">
             <StatCell
-              label={`${L.owed} · ${L.totalsTitle(t.customers)}`}
-              value={money(t.owed)}
+              label={L.totalsTitle(t.customers)}
+              value={money(total)}
+              note={
+                total > t.owed ? L.totalsParts(money(t.owed), money(total - t.owed)) : undefined
+              }
               mono
             />
             <StatCell
               label={L.overdue}
-              value={money(t.overdue)}
-              note={t.signingOverdue > 0 ? L.signingLeftOut(money(t.signingOverdue)) : undefined}
+              value={money(overdue)}
+              note={over90 > 0 ? L.totalsOver90(money(over90)) : undefined}
               mono
             />
-            <StatCell label={L.notYetDue} value={money(t.aging.notYetDue)} mono />
-            <StatCell label={L.over90} value={money(t.aging.over90)} mono />
+            <StatCell label={L.notYetDue} value={money(notYetDue)} mono />
           </StatStrip>
         );
       })}
@@ -94,33 +99,60 @@ function ReceivablesContent() {
   const canRead = useCan(RECEIVABLES_REPORT_PERMISSIONS.read);
   const paged = usePagedList(PAYMENT_STORAGE_KEYS.receivablesConfig, NO_SORT);
   const [search, setSearch] = useQueryState("search", parseAsString.withDefault(""));
+  const [overdueOnly, setOverdueOnly] = useQueryState(
+    "overdueOnly",
+    parseAsBoolean.withDefault(false),
+  );
   const debounced = useDebouncedValue(search, 300);
   const query = useReceivables(
-    { page: paged.apiPage, size: paged.pageSize, search: debounced.trim() || undefined },
+    {
+      page: paged.apiPage,
+      size: paged.pageSize,
+      search: debounced.trim() || undefined,
+      overdueOnly: overdueOnly || undefined,
+    },
     { enabled: canRead },
   );
+  const canReadInstallments = useCan(PAYMENT_INSTALLMENT_PERMISSIONS.read);
+  // The report dates only what was delivered; a late payment on signing is dated by its installment. Oldest first, so the
+  // days stay right for the customers who are late longest even past one page of them.
+  const late = useInstallments(
+    { page: 0, size: LATE_PAGE_SIZE, owing: true, overdue: true, sort: "dueDate,asc" },
+    { enabled: canRead && canReadInstallments },
+  );
+  const oldestDue = useMemo(() => oldestDueByCustomer(late.data?.items ?? []), [late.data]);
   const columnState = useColumnVisibility(
     PAYMENT_STORAGE_KEYS.receivablesColumns,
     RECEIVABLE_COLUMNS,
     {
       defaults: RECEIVABLE_DEFAULT_COLUMNS,
       locked: RECEIVABLE_LOCKED_COLUMNS,
-      added: RECEIVABLE_ADDED_COLUMNS,
     },
   );
-  const columns = RECEIVABLE_COLUMN_DEFS.filter((column) =>
-    columnState.visible.some((key) => key === column.key),
-  );
+  const columns = buildReceivableColumns((row) =>
+    lateDays(row, oldestDue.get(row.customerId)),
+  ).filter((column) => columnState.visible.some((key) => key === column.key));
   const missing = query.isError && endpointMissing(query.error);
   // R5-11 chưa có trên máy chủ: lùi về cách xem cũ — danh sách đợt lọc "Công nợ phải thu" (owing=true, BE-5).
   useEffect(() => {
     if (missing) router.replace(PAYMENT_ROUTES.installments.receivables);
   }, [missing, router]);
   if (missing) return <PageSkeleton variant="list" />;
+  const hasFilters = !!search.trim() || overdueOnly;
+  const toggleOverdueOnly = (on: boolean) => {
+    void setOverdueOnly(on || null);
+    paged.resetPage();
+  };
+  const clearFilters = () => {
+    void setSearch("");
+    void setOverdueOnly(null);
+    paged.resetPage();
+  };
 
   return (
     <div className="surface-soft">
       <h1 className="sr-only">{L.pageTitle}</h1>
+      {query.data && <ReceivableTotalsStrip totals={query.data.totals} />}
       {canRead && (
         <ListToolbar
           search={search}
@@ -129,6 +161,13 @@ function ReceivablesContent() {
             paged.resetPage();
           }}
           searchPlaceholder={L.searchPlaceholder}
+          tools={
+            <ToolbarSwitch
+              label={L.overdueOnly}
+              checked={overdueOnly}
+              onCheckedChange={toggleOverdueOnly}
+            />
+          }
           {...columnToolbarProps(columnState, RECEIVABLE_COLUMN_LABELS, RECEIVABLE_COLUMNS)}
           summaryItems={[
             {
@@ -137,17 +176,22 @@ function ReceivablesContent() {
               active: search.trim() !== "",
               onClear: () => void setSearch(""),
             },
+            {
+              label: L.overdueOnly,
+              value: LL.yes,
+              active: overdueOnly,
+              onClear: () => toggleOverdueOnly(false),
+            },
             columnSummaryItem(columnState),
           ]}
           onResetAll={() => {
-            void setSearch("");
+            clearFilters();
             columnState.reset();
             paged.resetPage();
           }}
-          resetDisabled={!search.trim() && !columnState.hasColumnConfig}
+          resetDisabled={!hasFilters && !columnState.hasColumnConfig}
         />
       )}
-      {query.data && <ReceivableTotalsStrip totals={query.data.totals} />}
       <ServerTableBody
         emptyInTable
         query={query}
@@ -157,12 +201,11 @@ function ReceivablesContent() {
         dense
         // Bấm dòng = trang công nợ của khách đó (duyệt 05/12); các đợt còn nợ vẫn ở menu "⋯" của dòng
         onRowClick={(row) => router.push(PAYMENT_ROUTES.receivablesOf(row.customerId))}
-        // Như thứ tự của BE: quá hạn gồm cả đợt thu khi ký đã quá hạn
-        flagRow={(row) => row.overdue + row.signingOverdue > 0}
+        flagRow={(row) => debtSplit(row).overdue > 0}
         noun="khách còn nợ"
         errorCopy={COPY}
-        hasFilters={!!search.trim()}
-        onClearFilters={() => void setSearch("")}
+        hasFilters={hasFilters}
+        onClearFilters={clearFilters}
         empty={{
           icon: <Landmark className="size-8" />,
           title: L.emptyTitle,
@@ -178,11 +221,10 @@ function ReceivablesContent() {
 }
 
 /**
- * Công nợ phải thu theo khách (BO-UX-37, BE `GET /reports/receivables`, quyền `reporting-receivables`): mỗi khách một
- * dòng — công nợ, quá hạn (kèm đợt thu khi ký quá hạn), tuổi nợ năm nhóm (hạn mức và % đã dùng, hạn cũ nhất, số đợt bật
- * qua Ẩn hiện cột); quá hạn nhiều nhất trước (BE sắp theo quá hạn + đợt ký quá hạn); dải tổng trên mọi
- * khách đang lọc. Bấm khách → các đợt còn nợ của khách. Máy chủ chưa có endpoint → chuyển sang danh sách đợt
- * `owing=true` như trước.
+ * Công nợ phải thu theo khách (BO-UX-37, BE `GET /reports/receivables`, quyền `reporting-receivables`): who owes, how much
+ * of it is late and for how long, the latest first (BE order: overdue, payments on signing included). A row opens the
+ * customer's own debt page, where the age groups, the credit limit and every unpaid installment are. A server without the
+ * endpoint → the installment list `owing=true`.
  */
 export function ReceivablesList() {
   return (

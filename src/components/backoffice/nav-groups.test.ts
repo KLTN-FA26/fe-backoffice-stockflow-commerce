@@ -55,6 +55,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
       ADMIN_ROUTES.attributes,
       ADMIN_ROUTES.products.list,
       ADMIN_ROUTES.variants,
+      // SKU riêng của khách vẽ trên quy cách (docs 01 §4.8, chốt lại 2026-12-28)
+      ADMIN_ROUTES.customerSkus.list,
       // Cấu hình in (FE-02 §B1) thuộc module sản phẩm (`product-print-methods`)
       ADMIN_ROUTES.printMethods.list,
       ADMIN_ROUTES.printProductTypes,
@@ -95,9 +97,8 @@ describe("NAV_GROUPS — chia tab theo docs 00 §3", () => {
     ]);
   });
 
-  it("Bán hàng theo luồng: giá chuẩn → giá vốn & yêu cầu xin giá → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
+  it("Bán hàng theo luồng: giá vốn & yêu cầu xin giá → báo giá → hợp đồng → đơn → chính sách biên, báo cáo biên", () => {
     expect(hrefsOf(NAV_GROUP_LABELS.sales)).toEqual([
-      ADMIN_ROUTES.standardPrices.list,
       // Đợt báo giá theo giá vốn (BE PR #680): bảng giá khách bỏ, giá vốn và yêu cầu giá vốn thay
       ADMIN_ROUTES.costSheets.list,
       ADMIN_ROUTES.pricingRequests.list,
@@ -257,6 +258,12 @@ const LEGACY_REDIRECTS = [
   "/admin/putaway",
 ];
 
+/** Pages taken out of the menu on purpose: they still open by their address, and no quote depends on them. */
+const OFF_MENU: readonly string[] = [
+  // Owner 29/12: quotes are priced from the cost, so the standard price is a leftover reference
+  ADMIN_ROUTES.standardPrices.list,
+];
+
 /** Mọi route tĩnh (không `[param]`) có `page.tsx` dưới `src/app/admin`. */
 function staticAdminRoutes(): string[] {
   const app = join(process.cwd(), "src", "app");
@@ -279,11 +286,16 @@ describe("NAV_GROUPS — mọi trang đều vào được từ sidebar", () => {
     const orphans = staticAdminRoutes().filter(
       (route) =>
         route !== ADMIN_ROUTES.home &&
+        !OFF_MENU.includes(route) &&
         !LEGACY_REDIRECTS.some((legacy) => route === legacy || route.startsWith(`${legacy}/`)) &&
         !navPaths.some((path) => route === path || route.startsWith(`${path}/`)),
     );
     // Trang mới chưa gắn vào nhóm nào → thêm vào NAV_GROUPS (đúng nhóm của module sở hữu, docs 00 §3)
     expect(orphans).toEqual([]);
+  });
+
+  it("trang cố ý để ngoài menu thì không mục nào dẫn tới", () => {
+    for (const route of OFF_MENU) expect(navPaths).not.toContain(route);
   });
 
   it("route cũ trong danh sách miễn trừ thật sự chỉ chuyển hướng", () => {

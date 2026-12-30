@@ -9,7 +9,6 @@ import { RESPONSIBLE_TO_ME_LABELS } from "@/constants/labels-nav";
 import { INSTALLMENT_FILTER_STATUSES, INSTALLMENT_MILESTONES } from "@/constants/payment";
 
 import { columnSummaryItem, columnToolbarProps } from "@/hooks/use-column-visibility";
-import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format/date";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
@@ -25,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
+import { isSearchTooBroad } from "../search-error";
 import { installmentStatusLabel } from "../selectors";
 
 import { INSTALLMENT_COLUMN_LABELS, INSTALLMENT_COLUMNS } from "./installment-columns";
@@ -74,10 +74,7 @@ export function InstallmentFilters({
   const ofOrder = s.orderId
     ? s.query.data?.items.find((row) => row.orderId === s.orderId)
     : undefined;
-  const searchTooBroad =
-    s.query.error instanceof ApiError &&
-    s.query.error.code === "VALIDATION_FAILED" &&
-    !!s.query.error.fieldErrors?.search;
+  const searchTooBroad = isSearchTooBroad(s.query.error);
   const panelActive = !!s.milestone || s.reached !== null || s.overdue !== null || !!s.dueBefore;
   const clearPanel = () => {
     void s.setMilestone(null);

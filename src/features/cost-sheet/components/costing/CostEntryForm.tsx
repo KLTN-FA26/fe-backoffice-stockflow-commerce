@@ -17,7 +17,6 @@ import { FORM_TEXTAREA_CLASS } from "@/components/shared/form-control-classes";
 import { Textarea } from "@/components/ui/textarea";
 
 import { MONO } from "../shared";
-import { LastCostHint } from "./LastCostHint";
 import { useCostEntryForm } from "./useCostEntryForm";
 
 import type { CostingFacts } from "../../types";
@@ -30,7 +29,8 @@ const TD = "px-4 py-2";
  * The Accountant's entry for one pricing request (HOP-DONG-API §4.2): ONE unit cost per line, VND per piece, freight
  * included (decision 18/12/2026: freight is priced outside the system and folded in), tied to no warehouse (owner
  * 20/12); then the validity (blank = the policy's days) and a note. The error on top, Cancel / Save in the bottom
- * bar, as every form.
+ * bar, as every form. No earlier cost of the SKU is offered (owner 29/12): the BE takes it over by itself when the
+ * same is asked again, so a line that reaches this form differs in cartons, batches or address, or its cost ran out.
  */
 export function CostEntryForm({ facts }: { facts: CostingFacts }) {
   const router = useRouter();
@@ -96,13 +96,6 @@ export function CostEntryForm({ facts }: { facts: CostingFacts }) {
                       {errors.lines?.[i]?.unitCost && (
                         <p className="text-danger text-xs">{errors.lines[i]?.unitCost?.message}</p>
                       )}
-                      <LastCostHint
-                        sku={row.sku}
-                        cartons={cartonsOf(row.lineId)}
-                        onUse={(digits) =>
-                          form.setValue(`lines.${i}.unitCost`, digits, { shouldValidate: true })
-                        }
-                      />
                     </td>
                   </tr>
                 ))}

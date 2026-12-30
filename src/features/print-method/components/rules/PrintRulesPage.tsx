@@ -5,9 +5,12 @@ import { parseAsString, useQueryState } from "nuqs";
 import { SearchX, ScanSearch } from "lucide-react";
 
 import {
+  ADMIN_ROUTES,
+  CUSTOMIZATION_TEMPLATE_PERMISSIONS,
   PRINT_LIST_LABELS as P,
   PRINT_METHOD_PERMISSIONS,
   PRINT_RULES_LABELS as R,
+  PRODUCT_PERMISSIONS,
 } from "@/constants";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -25,8 +28,8 @@ import { ListToolbar } from "@/components/shared/ListToolbar";
 import { Notice } from "@/components/shared/Notice";
 
 import { HistoryLink } from "../history/HistoryLink";
-import { EffectiveTemplateCard, optionColumns } from "./EffectiveTemplateCard";
-import { ExceptionsPanel } from "./ExceptionsPanel";
+import { optionColumns } from "./EffectiveTemplateCard";
+import { VariantPrintRules } from "./VariantPrintRules";
 
 const IN_TABLE = "rounded-none border-0 bg-transparent py-10 whitespace-normal";
 
@@ -58,7 +61,13 @@ function EmptyOptions({
 }
 
 function PrintRulesContent() {
-  const actions = printMethodActions(usePermissionChecker());
+  const can = usePermissionChecker();
+  const actions = printMethodActions(can);
+  // Trang cấu hình in đòi cả quyền xem sản phẩm (Điều phối không có) — thiếu thì không mời bấm vào trang 403
+  const canOpenConfig =
+    can(CUSTOMIZATION_TEMPLATE_PERMISSIONS.read) &&
+    can(PRODUCT_PERMISSIONS.viewPage) &&
+    can(PRODUCT_PERMISSIONS.read);
   const [sku, setSku] = useQueryState("sku", parseAsString.withDefault(""));
   // Ô tìm như các trang danh sách: gõ xong (300 ms) thì tra; SKU trên URL để F5 / gửi link giữ nguyên.
   const [typed, setTyped] = useState(sku);
@@ -105,13 +114,14 @@ function PrintRulesContent() {
             </p>
             <HistoryLink filter={{ variant: query.data.variantId }} />
           </div>
-          {query.data.templates.map((template) => (
-            <EffectiveTemplateCard key={template.templateId} template={template} />
-          ))}
-          <ExceptionsPanel
-            variantId={query.data.variantId}
-            shape={query.data.templates.find((template) => template.shape)?.shape ?? null}
+          <VariantPrintRules
+            rules={query.data}
             canEdit={actions.edit}
+            configHref={
+              query.data.productId && canOpenConfig
+                ? ADMIN_ROUTES.products.printConfig(query.data.productId, query.data.variantId)
+                : null
+            }
           />
         </>
       )}

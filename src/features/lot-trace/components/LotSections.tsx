@@ -147,6 +147,7 @@ function Section<T>({
           columns={columns.map((column): ColumnDef<{ row: T; key: string }> => ({
             ...column,
             compare: undefined,
+            rowSpan: undefined,
             cell: (item) => column.cell(item.row),
           }))}
         />

@@ -451,7 +451,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Bán hàng",
         [
-          "Khách hàng: Khách hàng · Khách tiềm năng · Lịch người thay",
+          "Khách hàng: Khách hàng · SKU khách · Khách tiềm năng · Lịch người thay",
           "Thiết kế & xin giá: Khách xin báo giá · Thiết kế chờ Sale xem · Yêu cầu xin giá",
           "Báo giá",
           "Hợp đồng",
@@ -469,7 +469,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Tra cứu",
         [
-          "Sản phẩm & giá: Sản phẩm & SKU · Quy cách · Giá chuẩn · Bảng giá khuôn",
+          "Sản phẩm & giá: Sản phẩm & SKU · Quy cách · Bảng giá khuôn",
           "Cấu hình in: Cách in · Loại sản phẩm in · Chất liệu in · Tra quy cách in · Lịch sử quy tắc in",
           "Truy xuất lô",
           "Câu trả lời mẫu",
@@ -484,7 +484,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Bán hàng",
         [
-          "Khách hàng",
+          "Khách hàng: Khách hàng · SKU khách",
           "Phân công khách: Phân công khách · Khách tiềm năng · Yêu cầu đổi Sale · Lịch người thay",
           "Thiết kế & xin giá: Khách xin báo giá · Thiết kế chờ Sale xem · Yêu cầu xin giá",
           "Báo giá",
@@ -495,7 +495,7 @@ describe("menu tính cho từng hồ sơ (bảng §E1)", () => {
       [
         "Sản phẩm & giá",
         [
-          "Giá & giá vốn: Giá vốn & khung giá · Chính sách biên · Giá chuẩn · Bảng giá khuôn · Bộ khuôn",
+          "Giá & giá vốn: Giá vốn & khung giá · Chính sách biên · Bảng giá khuôn · Bộ khuôn",
           "Sản phẩm: Sản phẩm & SKU · Quy cách · Thương hiệu · Từ điển thuộc tính",
           "Cấu hình in: Cách in · Loại sản phẩm in · Chất liệu in · Tra quy cách in · Lịch sử quy tắc in",
         ],

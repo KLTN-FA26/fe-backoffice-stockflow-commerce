@@ -80,6 +80,18 @@ export const VARIANT_LIST_COLUMNS = {
   ACTIONS: "actions",
 } as const;
 
+/** Cột bảng SKU khách (`/admin/customer-skus`); key của cột sắp xếp được trùng tham số `sort` của BE. */
+export const CUSTOMER_SKU_COLUMNS = {
+  SKU: "sku",
+  NAME: "name",
+  CUSTOMER: "customer",
+  STATUS: "status",
+  PRODUCT: "productName",
+  SOURCE: "sourceSku",
+  CREATED_AT: "createdAt",
+  ACTIONS: "actions",
+} as const;
+
 /** Cột bảng hồ sơ hàng tồn (BE PR #119 `InventoryItemResponse`). */
 export const INVENTORY_ITEM_COLUMNS = {
   SKU: "sku",

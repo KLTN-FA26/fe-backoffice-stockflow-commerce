@@ -9,9 +9,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
-import { PrintRulesPage } from "..";
-import { overrideSummary, ruleFormValues, toVariantRuleBody } from "../rules-selectors";
-import { variantRuleFormSchema } from "../schemas-rules";
+import { PrintRulesPage, VariantPrintSection } from "..";
+import {
+  methodDetails,
+  overrideSummary,
+  ruleFormValues,
+  toVariantRuleBody,
+} from "../rules-selectors";
+import { printOptionSchema, variantRuleFormSchema } from "../schemas-rules";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -113,6 +118,36 @@ describe("toVariantRuleBody / overrideSummary", () => {
   it("overrideSummary: '1 màu'; không giá trị riêng → 'Theo ma trận'", () => {
     expect(overrideSummary(RULE as never)).toBe("1 màu");
     expect(overrideSummary({ ...RULE, maxColours: null } as never)).toBe("Theo ma trận");
+  });
+
+  it.each([
+    [{ safeTopMm: 4 }, "lề trên 4 mm"],
+    [{ safeBottomMm: 5 }, "lề dưới 5 mm"],
+    [{ safeSideMm: 0 }, "lề cạnh 0 mm"],
+    [{ frameHeightMm: 80 }, "khung cao 80 mm"],
+    [{ frameWidthMm: 60, frameHeightMm: 80 }, "khung 60×80 mm"],
+    [{ seamGapMm: 5 }, "khe 5 mm"],
+    [{ bleedMm: 2 }, "tràn 2 mm"],
+  ])("ngoại lệ chỉ đổi %o → '%s', không đọc thành 'Theo ma trận'", (values, text) => {
+    expect(overrideSummary({ ...RULE, maxColours: null, ...values } as never)).toBe(text);
+  });
+});
+
+describe("methodDetails", () => {
+  const option = (patch: Record<string, unknown>) =>
+    printOptionSchema.parse({ ...OPTION, ...patch });
+
+  it("một cách in có hai kiểu vùng in chỉ kể một lần", () => {
+    const list = methodDetails([option({}), option({ printLayout: "TWO_SIDES" })], "CUP");
+    expect(list.map((m) => m.code)).toEqual(["SCREEN"]);
+  });
+
+  it("dạng file thân côn chỉ có với ly; giá trị không có thì bỏ dòng", () => {
+    const row = option({ taperedCupArtwork: "RECT_MEDIAN", minLineMm: 0.3 });
+    const labels = (shape: string) => methodDetails([row], shape)[0]?.facts.map(([label]) => label);
+    expect(labels("CUP")).toContain("Dạng file ly côn");
+    expect(labels("BAG")).not.toContain("Dạng file ly côn");
+    expect(labels("CUP")).not.toContain("Chữ nhỏ nhất (pt)");
   });
 });
 
@@ -243,6 +278,123 @@ describe("Tra quy cách", () => {
     open("SALES_STAFF");
     expect(await screen.findByText("Khách chỉ in một màu")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Thêm ngoại lệ" })).not.toBeInTheDocument();
+  });
+});
+
+const FULL_OPTION = {
+  ...OPTION,
+  customerNote: "In đậm, bền màu",
+  inkMode: "SPOT",
+  toneMode: "SOLID",
+  whiteInk: true,
+  whiteCounts: true,
+  whiteUnderbase: false,
+  specialInks: false,
+  minLineMm: 0.3,
+  minTextPt: 6,
+  minReverseLineMm: 0.5,
+  minReverseTextPt: 8,
+  taperedCupArtwork: "RECT_MEDIAN",
+};
+const FULL = {
+  ...EFFECTIVE,
+  productId: "p-cup",
+  templates: [{ ...EFFECTIVE.templates[0], material: "paper-white", options: [FULL_OPTION] }],
+};
+const MATERIALS = [
+  {
+    id: "mat",
+    code: "paper-white",
+    shape: "CUP",
+    name: "Giấy trắng",
+    tone: "WHITE",
+    sortOrder: 1,
+    status: "ACTIVE",
+    version: 1,
+    templateCount: 1,
+    typeCodes: [],
+  },
+];
+
+describe("Mực, nét và chữ nhỏ nhất của cách in", () => {
+  it("đóng mặc định; bấm 'Xem thêm' hiện đủ mọi giá trị; chất liệu nằm ở dòng tên mẫu", async () => {
+    const user = userEvent.setup();
+    open("SALES_STAFF", {
+      get: { "/print-methods/effective": () => FULL, "/print-materials": () => MATERIALS },
+    });
+    const panel = await screen.findByRole("region", { name: "Mẫu STD · Mẫu in thân ly 12 oz" });
+    expect(await within(panel).findByText(/Chất liệu: Giấy trắng/)).toBeInTheDocument();
+    expect(within(panel).queryByText("Mực pha")).not.toBeInTheDocument();
+
+    await user.click(within(panel).getByRole("button", { name: /Xem thêm/ }));
+    for (const [label, value] of [
+      ["Kiểu mực", "Mực pha"],
+      ["Kiểu tông", "Màu đặc"],
+      ["Có mực trắng", "Có"],
+      ["Trắng tính là một màu", "Có"],
+      ["Cho lót trắng", "Không"],
+      ["Cho mực đặc biệt (nhũ, dạ quang…)", "Không"],
+      ["Nét nhỏ nhất (mm)", "0,3"],
+      ["Chữ nhỏ nhất (pt)", "6"],
+      ["Nét trắng trên nền nhỏ nhất (mm)", "0,5"],
+      ["Chữ trắng trên nền nhỏ nhất (pt)", "8"],
+      ["Dạng file ly côn", "Chữ nhật"],
+      ["Ghi chú cho khách", "In đậm, bền màu"],
+    ] as const)
+      expect(within(panel).getByText(label).nextElementSibling).toHaveTextContent(value);
+  });
+});
+
+describe("Mục 'Quy cách in' trên trang biến thể", () => {
+  const CONFIG = "/admin/products/p-cup/variants/v-12oz/print-config";
+  const section = (routes: Parameters<typeof mockApi>[1]) => {
+    const api = mockApi("SALES_MANAGER", {
+      get: {
+        "/print-variant-rules": () => [],
+        "/print-materials": () => MATERIALS,
+        ...routes?.get,
+      },
+    });
+    renderScreen(
+      <VariantPrintSection sku="LY-GIAY-DEMO-12OZ" configHref={CONFIG} />,
+      "SALES_MANAGER",
+    );
+    return api;
+  };
+
+  it("cùng khối với trang tra: lựa chọn in, ngoại lệ sửa được, nút Cấu hình in", async () => {
+    section({ get: { "/print-methods/effective": () => FULL } });
+    expect(
+      await screen.findByRole("region", { name: "Mẫu STD · Mẫu in thân ly 12 oz" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Thêm ngoại lệ" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cấu hình in" })).toHaveAttribute("href", CONFIG);
+  });
+
+  it("chưa có mẫu in → 'Chưa có cấu hình in' kèm link mở cấu hình", async () => {
+    section({ get: { "/print-methods/effective": () => ({ ...FULL, templates: [] }) } });
+    expect(await screen.findByText("Chưa có cấu hình in")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở cấu hình in" })).toHaveAttribute("href", CONFIG);
+  });
+
+  it("đọc lỗi → báo lỗi trong mục, nút Cấu hình in vẫn dùng được", async () => {
+    section({
+      get: {
+        "/print-methods/effective": () => {
+          throw apiError(500, "INTERNAL");
+        },
+      },
+    });
+    expect(await screen.findByText(/Không đọc được quy cách in/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Cấu hình in" })).toBeInTheDocument();
+  });
+
+  it("vai không có quyền xem cách in và không mở được cấu hình → không có mục, không gọi máy chủ", async () => {
+    const api = mockApi("ACCOUNTANT", {});
+    renderScreen(<VariantPrintSection sku="LY-GIAY-DEMO-12OZ" configHref={null} />, "ACCOUNTANT");
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByText("Quy cách in")).not.toBeInTheDocument();
+    expect(api.get).not.toHaveBeenCalledWith("/print-methods/effective", expect.anything());
   });
 });
 

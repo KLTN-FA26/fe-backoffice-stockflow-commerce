@@ -278,6 +278,8 @@ export async function voidRefundRecord(input: {
 export interface ListReceivableParams extends ListQueryParams {
   /** Tên / mã khách / mã số thuế. */
   search?: string;
+  /** Only the customers with something late, a late payment on signing included (BE `overdueOnly`). */
+  overdueOnly?: boolean;
 }
 
 /**
@@ -291,6 +293,7 @@ export async function listReceivables(
 ): Promise<ReceivablePage> {
   const query = pageQuery(params);
   if (params.search) query.set("search", params.search);
+  if (params.overdueOnly) query.set("overdueOnly", "true");
   const { data } = await api.get<unknown>(RECEIVABLES, { params: query, signal });
   const report = receivableReportDtoSchema.parse(data);
   const page = receivablePageDtoSchema.parse({

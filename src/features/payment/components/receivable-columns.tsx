@@ -10,10 +10,10 @@ import { PAYMENT_ROUTES } from "@/constants/payment";
 import { formatCompactPair, formatMoney } from "@/lib/format/money";
 import { moneyTableColumns } from "@/components/shared/MoneyTableColumns";
 import { RowActionsMenu } from "@/components/shared/RowActionsMenu";
-import { CELL } from "@/components/shared/column-helpers";
+import { CELL, EmptyCell } from "@/components/shared/column-helpers";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { creditUsedPercent } from "../selectors";
+import { creditUsedPercent, debtSplit } from "../selectors";
 
 import { MONO } from "./copy";
 import { DebtReconciliationDialog, useCanReconcileDebt } from "./DebtReconciliationAction";
@@ -24,51 +24,53 @@ import type { ColumnDef } from "@/components/shared/DataTable";
 import type { RowAction } from "@/components/shared/RowActionsMenu";
 import type { Receivable } from "../types";
 
+/**
+ * The first four figures read as one sentence: owes this much, of which this much is late, the oldest by so many days, the
+ * rest is not due yet. The age groups and credit figures stay one click away in "Chọn cột hiển thị"; a customer's own
+ * page shows them for that customer.
+ */
 export const RECEIVABLE_COLUMNS = [
   "customer",
-  "owed",
   "totalOwed",
   "overdue",
-  "signingOverdue",
-  "creditRemaining",
+  "late",
   "notYetDue",
+  "owed",
+  "signingOverdue",
   "d1to30",
   "d31to60",
   "d61to90",
   "over90",
   "creditLimit",
+  "creditRemaining",
   "oldestDueOn",
   "installmentCount",
   "actions",
 ] as const;
 export type ReceivableColumn = (typeof RECEIVABLE_COLUMNS)[number];
-/** Ẩn mặc định, bật lại qua Ẩn hiện cột; năm nhóm tuổi nợ hiện đủ, không gộp nhóm nào. */
-const HIDDEN_BY_DEFAULT: readonly ReceivableColumn[] = [
-  "signingOverdue",
-  "creditRemaining",
-  "creditLimit",
-  "oldestDueOn",
-  "installmentCount",
+export const RECEIVABLE_DEFAULT_COLUMNS: readonly ReceivableColumn[] = [
+  "customer",
+  "totalOwed",
+  "overdue",
+  "late",
+  "notYetDue",
+  "actions",
 ];
-export const RECEIVABLE_DEFAULT_COLUMNS: readonly ReceivableColumn[] = RECEIVABLE_COLUMNS.filter(
-  (column) => !HIDDEN_BY_DEFAULT.includes(column),
-);
-/** K3: "Tổng nợ" thêm sau khi người dùng có thể đã lưu cột — bản lưu cũ vẫn hiện nó (`useColumnVisibility.added`). */
-export const RECEIVABLE_ADDED_COLUMNS: readonly ReceivableColumn[] = ["totalOwed"];
 export const RECEIVABLE_LOCKED_COLUMNS: readonly ReceivableColumn[] = ["customer", "actions"];
 export const RECEIVABLE_COLUMN_LABELS: Record<ReceivableColumn, string> = {
   customer: L.customer,
-  owed: L.owed,
   totalOwed: L.totalOwed,
   overdue: L.overdue,
-  signingOverdue: L.signingOverdue,
-  creditRemaining: RC.column,
+  late: L.late,
   notYetDue: L.notYetDue,
+  owed: L.owed,
+  signingOverdue: L.signingOverdue,
   d1to30: L.d1to30,
   d31to60: L.d31to60,
   d61to90: L.d61to90,
   over90: L.over90,
   creditLimit: L.creditLimit,
+  creditRemaining: RC.column,
   oldestDueOn: L.oldestDue,
   installmentCount: L.installmentCount,
   actions: L.actions,
@@ -83,51 +85,51 @@ export function Amount({ value, currency = "VND" }: { value: number; currency?: 
   );
 }
 
-/** The note under a figure takes two lines ("Hàng chưa giao:" over its amount): on one it set the column's width. */
-const NOTE_CLASS = "max-w-28 whitespace-normal";
-
-/** A figure with, under it, an amount it leaves out. */
+/** A figure with, under it, a word on what it holds. */
 function AmountWith({ row, value, sub }: { row: Receivable; value: number; sub: ReactNode }) {
   return (
     <span className="flex flex-col items-end">
       <Amount value={value} currency={row.currency} />
-      {sub}
+      {sub && <span className={`${CELL.sub} tabular-nums`}>{sub}</span>}
     </span>
   );
 }
 
 /** Goods still to be delivered: what keeps a customer who owes nothing yet in this list (BE `exposure` − `receivable`). */
-function OwedCell({ row }: { row: Receivable }) {
-  const undelivered = row.owed > 0 ? 0 : (row.exposure ?? 0);
+function TotalCell({ row }: { row: Receivable }) {
+  const { total } = debtSplit(row);
+  const undelivered = total > 0 ? 0 : (row.exposure ?? 0);
   return (
     <AmountWith
       row={row}
-      value={row.owed}
+      value={total}
+      sub={undelivered > 0 && L.undelivered(formatMoney(undelivered, row.currency))}
+    />
+  );
+}
+
+/** Late payments due on signing are counted in and named: they are no receivable, and they stop the next contract. */
+function OverdueCell({ row }: { row: Receivable }) {
+  return (
+    <AmountWith
+      row={row}
+      value={debtSplit(row).overdue}
       sub={
-        undelivered > 0 && (
-          <span className={`${CELL.sub} ${NOTE_CLASS}`}>
-            {L.undelivered(formatMoney(undelivered, row.currency))}
-          </span>
-        )
+        row.signingOverdue > 0 && L.ofWhichSigning(formatMoney(row.signingOverdue, row.currency))
       }
     />
   );
 }
 
-/** Late payments due on signing are no receivable (docs 15 §4.3) but do stop the customer's next contract: named here. */
-function OverdueCell({ row }: { row: Receivable }) {
+/** Red past 90 days, the last age group of the report; the words carry the number, the colour only draws the eye. */
+function LateCell({ days }: { days: number | null }) {
+  if (days === null) return <EmptyCell />;
   return (
-    <AmountWith
-      row={row}
-      value={row.overdue}
-      sub={
-        row.signingOverdue > 0 && (
-          <span className={`text-warning-ink text-xs tabular-nums ${NOTE_CLASS}`}>
-            {L.onSigning(formatMoney(row.signingOverdue, row.currency))}
-          </span>
-        )
-      }
-    />
+    <span
+      className={`text-[0.8125rem] font-medium tabular-nums ${days > 90 ? "text-danger" : "text-ink-primary"}`}
+    >
+      {L.lateDays(days)}
+    </span>
   );
 }
 
@@ -208,134 +210,131 @@ function ReceivableRowActions({ row }: { row: Receivable }) {
   );
 }
 
-/**
- * Cột công nợ phải thu theo khách (BO-UX-37, bo-23). An ageing report: eleven money columns of full "62.273.750 ₫" do not
- * fit 1160px however tight, so the table keeps its own sideways scroll with the customer pinned left and "⋯" pinned right
- * (`moneyTableColumns`); money headers take two lines so a long header does not widen its column past its figures.
- */
-export const RECEIVABLE_COLUMN_DEFS: ColumnDef<Receivable>[] = moneyTableColumns<Receivable>(
-  [
-    {
-      key: "customer",
-      header: L.customer,
-      className: "min-w-46 whitespace-normal",
-      cell: (row) => (
-        <Link
-          href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
-          className="flex flex-col hover:underline"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span className="text-accent-text font-medium">{row.customerName ?? L.customer}</span>
-          {(row.customerCode || row.taxCode) && (
-            <span className="text-ink-tertiary text-xs">
-              {[row.customerCode, row.taxCode && `${L.taxCode} ${row.taxCode}`]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          )}
-        </Link>
-      ),
-    },
-    {
-      key: "owed",
-      header: L.owed,
-      align: "right",
-      headerFilter: <HeaderHint column={L.owed} text={L.owedHint} />,
-      cell: (row) => <OwedCell row={row} />,
-    },
-    {
-      // Gồm cả đợt ký chưa trả (BE `totalOwed`): "Công nợ phải thu" thì không (docs 15 §4.3); đứng cạnh để không đọc nhầm
-      key: "totalOwed",
-      header: L.totalOwed,
-      align: "right",
-      headerFilter: <HeaderHint column={L.totalOwed} text={L.totalOwedHint} />,
-      cell: (row) =>
-        row.totalOwed == null ? (
-          <span className={`text-ink-tertiary ${MONO}`}>—</span>
-        ) : (
-          <Amount value={row.totalOwed} currency={row.currency} />
+/** Cột công nợ phải thu theo khách (BO-UX-37, bo-23); `lateDaysOf` is how long a customer's oldest late payment is late. */
+export function buildReceivableColumns(
+  lateDaysOf: (row: Receivable) => number | null,
+): ColumnDef<Receivable>[] {
+  return moneyTableColumns<Receivable>(
+    [
+      {
+        key: "customer",
+        header: L.customer,
+        className: "min-w-46 whitespace-normal",
+        cell: (row) => (
+          <Link
+            href={PAYMENT_ROUTES.receivablesOf(row.customerId)}
+            className="flex flex-col hover:underline"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className="text-accent-text font-medium">{row.customerName ?? L.customer}</span>
+            {(row.customerCode || row.taxCode) && (
+              <span className="text-ink-tertiary text-xs">
+                {[row.customerCode, row.taxCode && `${L.taxCode} ${row.taxCode}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
+          </Link>
         ),
-    },
-    {
-      key: "overdue",
-      header: L.overdue,
-      align: "right",
-      headerFilter: <HeaderHint column={L.overdue} text={L.overdueHint} />,
-      cell: (row) => <OverdueCell row={row} />,
-    },
-    {
-      // Đợt thu khi ký đã quá hạn: không nằm trong hai số công nợ (docs 15 §4.3) nhưng kiểm tra tín dụng của hợp đồng mới
-      // tính là quá hạn. Cột riêng để so các khách; ẩn sẵn vì ô "Công nợ quá hạn" đã nêu.
-      key: "signingOverdue",
-      header: L.signingOverdue,
-      align: "right",
-      headerFilter: <HeaderHint column={L.signingOverdue} text={L.signingOverdueHint} />,
-      cell: (row) => <Amount value={row.signingOverdue} currency={row.currency} />,
-    },
-    {
-      // P8 (docs 15 §4.7, TT-12): khoản trừ còn lại của khách — KHÔNG trừ vào còn phải thu / tổng nợ / hạn mức; cột
-      // "Khoản trừ còn lại" cũng có trong file Excel BE xuất (`/reports/receivables/export`)
-      key: "creditRemaining",
-      header: RC.column,
-      align: "right",
-      headerFilter: <HeaderHint column={RC.column} text={RC.hint} />,
-      cell: (row) =>
-        row.creditRemaining == null ? (
-          <span className={`text-ink-tertiary ${MONO}`}>—</span>
-        ) : (
-          <Amount value={row.creditRemaining} currency={row.currency} />
-        ),
-    },
-    {
-      key: "notYetDue",
-      header: L.notYetDue,
-      align: "right",
-      cell: (row) => <Amount value={row.aging?.notYetDue ?? 0} currency={row.currency} />,
-    },
-    {
-      key: "d1to30",
-      header: L.d1to30,
-      align: "right",
-      cell: (row) => <Amount value={row.aging?.d1to30 ?? 0} currency={row.currency} />,
-    },
-    {
-      key: "d31to60",
-      header: L.d31to60,
-      align: "right",
-      cell: (row) => <Amount value={row.aging?.d31to60 ?? 0} currency={row.currency} />,
-    },
-    {
-      key: "d61to90",
-      header: L.d61to90,
-      align: "right",
-      cell: (row) => <Amount value={row.aging?.d61to90 ?? 0} currency={row.currency} />,
-    },
-    {
-      key: "over90",
-      header: L.over90,
-      align: "right",
-      cell: (row) => <Amount value={row.aging?.over90 ?? 0} currency={row.currency} />,
-    },
-    {
-      key: "creditLimit",
-      header: L.creditLimit,
-      headerFilter: <HeaderHint column={L.creditLimit} text={L.creditLimitHint} />,
-      align: "right",
-      cell: (row) => <CreditLimitCell row={row} />,
-    },
-    {
-      key: "oldestDueOn",
-      header: L.oldestDue,
-      align: "right",
-      cell: (row) => <DateCell iso={row.oldestDueOn} />,
-    },
-    {
-      key: "installmentCount",
-      header: L.installmentCount,
-      align: "right",
-      cell: (row) => <span className={CELL.number}>{row.installmentCount ?? "—"}</span>,
-    },
-    { key: "actions", header: L.actions, cell: (row) => <ReceivableRowActions row={row} /> },
-  ],
-  { oldestDueOn: "date" },
-).map((column) => (column.align === "right" ? { ...column, wrapHeader: true } : column));
+      },
+      {
+        key: "totalOwed",
+        header: L.totalOwed,
+        align: "right",
+        headerFilter: <HeaderHint column={L.totalOwed} text={L.totalOwedHint} />,
+        cell: (row) => <TotalCell row={row} />,
+      },
+      {
+        key: "overdue",
+        header: L.overdue,
+        align: "right",
+        cell: (row) => <OverdueCell row={row} />,
+      },
+      {
+        key: "late",
+        header: L.late,
+        align: "right",
+        cell: (row) => <LateCell days={lateDaysOf(row)} />,
+      },
+      {
+        key: "notYetDue",
+        header: L.notYetDue,
+        align: "right",
+        cell: (row) => <Amount value={debtSplit(row).notYetDue} currency={row.currency} />,
+      },
+      {
+        key: "owed",
+        header: L.owed,
+        align: "right",
+        headerFilter: <HeaderHint column={L.owed} text={L.owedHint} />,
+        cell: (row) => <Amount value={row.owed} currency={row.currency} />,
+      },
+      {
+        key: "signingOverdue",
+        header: L.signingOverdue,
+        align: "right",
+        headerFilter: <HeaderHint column={L.signingOverdue} text={L.signingOverdueHint} />,
+        cell: (row) => <Amount value={row.signingOverdue} currency={row.currency} />,
+      },
+      {
+        key: "d1to30",
+        header: L.d1to30,
+        align: "right",
+        cell: (row) => <Amount value={row.aging?.d1to30 ?? 0} currency={row.currency} />,
+      },
+      {
+        key: "d31to60",
+        header: L.d31to60,
+        align: "right",
+        cell: (row) => <Amount value={row.aging?.d31to60 ?? 0} currency={row.currency} />,
+      },
+      {
+        key: "d61to90",
+        header: L.d61to90,
+        align: "right",
+        cell: (row) => <Amount value={row.aging?.d61to90 ?? 0} currency={row.currency} />,
+      },
+      {
+        key: "over90",
+        header: L.over90,
+        align: "right",
+        cell: (row) => <Amount value={row.aging?.over90 ?? 0} currency={row.currency} />,
+      },
+      {
+        key: "creditLimit",
+        header: L.creditLimit,
+        headerFilter: <HeaderHint column={L.creditLimit} text={L.creditLimitHint} />,
+        align: "right",
+        cell: (row) => <CreditLimitCell row={row} />,
+      },
+      {
+        // P8 (docs 15 §4.7, TT-12): khoản trừ còn lại của khách — KHÔNG trừ vào còn phải thu / tổng nợ / hạn mức; cột
+        // "Khoản trừ còn lại" cũng có trong file Excel BE xuất (`/reports/receivables/export`)
+        key: "creditRemaining",
+        header: RC.column,
+        align: "right",
+        headerFilter: <HeaderHint column={RC.column} text={RC.hint} />,
+        cell: (row) =>
+          row.creditRemaining == null ? (
+            <span className={`text-ink-tertiary ${MONO}`}>—</span>
+          ) : (
+            <Amount value={row.creditRemaining} currency={row.currency} />
+          ),
+      },
+      {
+        key: "oldestDueOn",
+        header: L.oldestDue,
+        align: "right",
+        cell: (row) => <DateCell iso={row.oldestDueOn} />,
+      },
+      {
+        key: "installmentCount",
+        header: L.installmentCount,
+        align: "right",
+        cell: (row) => <span className={CELL.number}>{row.installmentCount ?? "—"}</span>,
+      },
+      { key: "actions", header: L.actions, cell: (row) => <ReceivableRowActions row={row} /> },
+    ],
+    { oldestDueOn: "date" },
+  ).map((column) => (column.align === "right" ? { ...column, wrapHeader: true } : column));
+}

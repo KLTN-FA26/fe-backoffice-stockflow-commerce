@@ -145,6 +145,7 @@ describe("cache FE sau khi đổi SKU", () => {
       <>
         <VariantDetailBody
           productId={productId}
+          productName="Ly giấy"
           variant={variant}
           productPublished={false}
           acceptsChanges

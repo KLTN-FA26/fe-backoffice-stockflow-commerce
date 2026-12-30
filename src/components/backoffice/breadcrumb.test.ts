@@ -70,6 +70,17 @@ describe("buildBreadcrumbItems", () => {
     ]);
   });
 
+  it("trang ngoài menu mở bằng địa chỉ: có tên trang, không lặp tên trang chủ", () => {
+    const items = buildBreadcrumbItems(
+      ADMIN_ROUTES.standardPrices.list,
+      undefined,
+      undefined,
+      false,
+      "Việc của bạn",
+    );
+    expect(items).toEqual([{ label: "Việc của bạn", href: "/admin" }, { label: "Giá chuẩn" }]);
+  });
+
   it("đăng ký route Inventory trong điều hướng back-office", () => {
     expect(buildBreadcrumbItems(INVENTORY_ROUTES.overview)).toEqual([
       { label: "Trang quản trị", href: "/admin" },
