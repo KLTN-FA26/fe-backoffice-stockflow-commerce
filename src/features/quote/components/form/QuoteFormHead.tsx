@@ -9,6 +9,7 @@ import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 
 import { useCan } from "@/lib/auth";
+import { customerCodeLabel } from "@/lib/domain/customer-code";
 import { formatMoney } from "@/lib/format/money";
 import { useCustomerRef } from "@/lib/references/customer-lookup";
 
@@ -60,7 +61,7 @@ function CustomerColumn({ quote }: { quote: Quote }) {
         </DocumentRow>
       )}
       {code && (
-        <DocumentRow label={D.customer.code}>
+        <DocumentRow label={customerCodeLabel(code)}>
           <span className={FACT_CODE_CLASS}>{code}</span>
         </DocumentRow>
       )}

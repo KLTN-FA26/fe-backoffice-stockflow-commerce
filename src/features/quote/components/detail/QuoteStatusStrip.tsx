@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 
+import { QUOTE_PERMISSIONS } from "@/constants";
+
 import { useDecidedHere } from "@/hooks/use-decided-here";
+import { useCan } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format/date";
 
 import {
@@ -19,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
 import { ConvertedOrderStrip } from "./ConvertedOrderStrip";
 import { usePlateFeeFixLink } from "./PlateFeeFixLink";
-import { draftNeedsPriceApproval, quoteNextStep } from "./QuoteNextStep";
+import { draftNeedsPriceApproval, quoteNextStep, readyToSend } from "./QuoteNextStep";
 import { WithdrawnText } from "./QuoteNotices";
 import {
   ChatLink,
@@ -47,12 +50,14 @@ function hasPriceReviewNotice(quote: Quote): boolean {
  * Dải thông báo DUY NHẤT của trang báo giá (GIAO-DIEN §2.2; Fiori message strip: một dải mỗi vùng, không xếp chồng). Lấy
  * điều quan trọng nhất theo thứ tự: yêu cầu gộp chờ trả lời > giá vừa được quyết ngay trên trang này (kèm báo giá chờ
  * duyệt kế tiếp) > khách yêu cầu sửa (bản nháp sửa, kèm lý do chặn gửi) > bị chặn gửi > đã tạo đơn > duyệt giá > lý do huỷ
- * > báo giá cũ > bước tiếp theo — mỗi dải có nút đi tiếp khi có việc để làm. `key` theo báo giá.
+ * > báo giá cũ > bước tiếp theo — mỗi dải có nút đi tiếp khi có việc để làm. Nháp chỉ còn việc bấm "Gửi khách" thì người
+ * có nút đó không thấy dải nào. `key` theo báo giá.
  */
 export function QuoteStatusStrip({ quote }: { quote: Quote }) {
   const plateFeeFixLink = usePlateFeeFixLink(quote);
   const conversation = useWaitingConversation(quote);
   const decidedHere = useDecidedHere(quote.priceReviewPending);
+  const canSend = useCan(QUOTE_PERMISSIONS.update);
   const draft = quote.status === "DRAFT";
   const ended =
     quote.status === "EXPIRED" ||
@@ -141,6 +146,8 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     );
   if (quote.legacy)
     return <NoticeStrip tone="info">Báo giá cũ, chỉ xem. Cần bán: lập báo giá mới.</NoticeStrip>;
+  // Right under the button that sends it, "Sẵn sàng gửi" tells whoever has that button nothing more.
+  if (canSend && readyToSend(quote)) return null;
   return (
     <NoticeStrip
       tone={draftNeedsPriceApproval(quote) ? "warning" : "info"}

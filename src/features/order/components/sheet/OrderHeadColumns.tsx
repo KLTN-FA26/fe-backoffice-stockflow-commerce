@@ -1,6 +1,7 @@
 import { ADMIN_ROUTES, ORDER_NEXT_STEP_STRIP_LABELS, QUOTE_PERMISSIONS } from "@/constants";
 import { ORDER_DOCUMENT_LABELS as D } from "@/constants/labels-order-document";
 
+import { customerCodeLabel } from "@/lib/domain/customer-code";
 import { formatDateTime } from "@/lib/format";
 
 import { CustomerName } from "@/components/backoffice/CustomerName";
@@ -27,7 +28,7 @@ export function OrderCustomerColumn({ order }: { order: Order }) {
         </DocumentRow>
       )}
       {customerCode && customerName && (
-        <DocumentRow label={D.customer.code}>
+        <DocumentRow label={customerCodeLabel(customerCode)}>
           <span className={FACT_CODE_CLASS}>{customerCode}</span>
         </DocumentRow>
       )}

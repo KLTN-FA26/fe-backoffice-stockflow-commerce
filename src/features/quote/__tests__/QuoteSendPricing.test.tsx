@@ -180,7 +180,6 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     });
     const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
     expect(lines.getByText("Đạt")).toBeVisible();
-    expect(screen.getByText("Sẵn sàng gửi")).toBeVisible();
     await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
   });
 

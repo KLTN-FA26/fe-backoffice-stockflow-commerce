@@ -1,5 +1,6 @@
 import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 
+import { customerCodeLabel } from "@/lib/domain/customer-code";
 import { formatDate } from "@/lib/format/date";
 
 import { isExpired } from "@/features/quote/selectors";
@@ -33,7 +34,7 @@ function CustomerColumn({ quote }: { quote: Quote }) {
         <CustomerName id={quote.customerId} name={quote.customerName} />
       </DocumentRow>
       {quote.customerCode && (
-        <DocumentRow label={D.customer.code}>
+        <DocumentRow label={customerCodeLabel(quote.customerCode)}>
           <span className={FACT_CODE_CLASS}>{quote.customerCode}</span>
         </DocumentRow>
       )}
