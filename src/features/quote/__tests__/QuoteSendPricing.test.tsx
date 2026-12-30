@@ -152,38 +152,36 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     const reason = `Phí khuôn ${SKU}: Chờ quyết làm lại`;
     expect((await screen.findAllByText(reason)).length).toBeGreaterThan(0);
     expect(screen.queryByText("Còn dòng chưa có giá vốn")).toBeNull();
-    // The header fact "Giá": not "Đạt" beside a quote that cannot be sent (the line's own tag may still say its tier is
-    // fine - it is).
-    const fact = screen.getByText("Giá", { selector: "span" }).parentElement;
-    expect(fact).toHaveTextContent("Chưa đủ giá vốn");
-    expect(fact).not.toHaveTextContent("Đạt");
+    // The page's head says the reason once and never "Đạt" beside a quote that cannot be sent (the line's own tag may
+    // still say its tier is fine - it is).
+    expect(screen.getAllByText(reason)).toHaveLength(1);
+    expect(screen.getByRole("banner")).not.toHaveTextContent("Đạt");
     expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
   });
 
-  it("phí khuôn chưa nhập, mọi bậc đạt (owner 21/12): đầu trang 'Chưa đủ dữ liệu', không 'Đạt'; nút gửi khoá như trước", async () => {
+  it("phí khuôn chưa nhập, mọi bậc đạt (owner 21/12): nói còn thiếu gì, không 'Đạt' ở đầu trang; nút gửi khoá như trước", async () => {
     const allTiersFine = {
       ...RETIRED_NO_REMAKE_COST,
       ready: true,
       plateFees: [],
     };
     renderDetail({ ...READY, fees: QUOTE_DRAFT_PLATE_UNPRICED.fees, priceCheck: allTiersFine });
-    const fact = (await screen.findByText("Giá", { selector: "span" })).parentElement;
-    expect(fact).toHaveTextContent("Chưa đủ dữ liệu");
-    expect(fact).not.toHaveTextContent("Đạt");
-    // The gate is sendBlockReason's, as before this change: the plate fee is missing, the send stays shut.
-    expect(
-      (await screen.findAllByText("Chưa nhập phí khuôn, sửa báo giá để nhập")).length,
-    ).toBeGreaterThan(0);
+    // The gate is sendBlockReason's: the plate fee is missing, the send stays shut.
+    expect(await screen.findByText("Chưa nhập phí khuôn, sửa báo giá để nhập")).toBeVisible();
+    expect(screen.getByRole("banner")).not.toHaveTextContent("Đạt");
+    expect(screen.getByText("Chưa nhập").closest("tr")).toHaveTextContent("Phí khuôn");
     expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeDisabled();
   });
 
-  it("phí khuôn đã nhập, mọi bậc đạt: đầu trang vẫn 'Đạt'", async () => {
+  it("phí khuôn đã nhập, mọi bậc đạt: dòng ghi 'Đạt', báo giá sẵn sàng gửi", async () => {
     renderDetail({
       ...READY,
       priceCheck: { ...RETIRED_NO_REMAKE_COST, ready: true, plateFees: [] },
     });
-    const fact = (await screen.findByText("Giá", { selector: "span" })).parentElement;
-    expect(fact).toHaveTextContent("Đạt");
+    const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
+    expect(lines.getByText("Đạt")).toBeVisible();
+    expect(screen.getByText("Sẵn sàng gửi")).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
   });
 
   it("Sale không có quyền bộ khuôn: không có lối mở bộ khuôn", async () => {

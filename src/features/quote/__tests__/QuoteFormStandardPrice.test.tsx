@@ -28,15 +28,16 @@ const detailUrl = `/quotes/${QUOTE_ID}`;
 const LINE = { ...DEAL_DRAFT.lines[0], cartonPrice: null, tiers: [] };
 const QUOTE = { ...DEAL_DRAFT, lines: [LINE] };
 
-function setup() {
+function setup(over: Record<string, unknown> = {}) {
+  const quote = { ...QUOTE, ...over };
   const api = mockApi("SALES_STAFF", {
     get: {
-      [detailUrl]: () => QUOTE,
+      [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       ...dealRequestRoute(),
     },
     post: priceCheckRoute({ floor: 1_045_000, suggested: 1_235_000 }),
-    put: { [detailUrl]: () => QUOTE },
+    put: { [detailUrl]: () => quote },
   });
   renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
   return api;
@@ -70,14 +71,33 @@ describe("Quote form — giá đề xuất của khung giá", () => {
     expect(screen.queryByText(/phí vận chuyển/i)).toBeNull();
   });
 
-  it("S01-14: optional boxes say so, required ones keep the red star", async () => {
-    setup();
-    expect(
-      await screen.findByRole("textbox", { name: /^Điều khoản khác \(không bắt buộc\)/ }),
-    ).toBeInTheDocument();
-    // Owner 06/12/2026: what the box is for, in 1–3 words (the customer reads it on the portal and the PDF).
-    expect(screen.getByText("Khách thấy, in PDF")).toBeVisible();
-    expect(screen.getByLabelText(/^Hiệu lực đến hết ngày/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Hiệu lực đến hết ngày \(không bắt buộc\)/)).toBeNull();
+  it("S01-14: the validity keeps its red star; there is no box for terms (owner 30/12/2026)", async () => {
+    setup({ terms: null });
+    expect(await screen.findByLabelText(/^Hiệu lực đến .*bắt buộc/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /Điều khoản/ })).toBeNull();
+    expect(screen.queryByText(/Điều khoản/)).toBeNull();
+  });
+});
+
+describe("Quote form — terms an older quote still carries", () => {
+  const TERMS = "Sai màu quá 5% thì in lại miễn phí.";
+  const PRICED = { lines: DEAL_DRAFT.lines, terms: TERMS };
+
+  it("they stay in sight and an untouched save sends them as they were", async () => {
+    const api = setup(PRICED);
+    const terms = await screen.findByRole("region", { name: /^Điều khoản khác/ });
+    expect(terms).toHaveTextContent(TERMS);
+    await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put.mock.calls[0]?.[1]).toMatchObject({ terms: TERMS });
+  });
+
+  it("'Xoá điều khoản' takes them off the quote at the save", async () => {
+    const api = setup(PRICED);
+    await userEvent.click(await screen.findByRole("button", { name: "Xoá điều khoản" }));
+    expect(screen.queryByText(TERMS)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Lưu báo giá" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put.mock.calls[0]?.[1]).not.toHaveProperty("terms");
   });
 });

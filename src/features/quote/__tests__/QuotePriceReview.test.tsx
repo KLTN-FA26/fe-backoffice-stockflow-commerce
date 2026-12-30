@@ -350,7 +350,7 @@ describe("Live round 2: current revision approval overrides price checks for dis
         status: "SENT",
         priceReview: review({ outcome }),
       });
-      await screen.findByRole("heading", { name: /^Dòng báo giá/ });
+      await screen.findByRole("region", { name: /^Dòng báo giá/ });
       expect(screen.queryByRole("table", { name: "Bậc giá so với khung giá" })).toBeNull();
       expect(screen.queryByText("Cần duyệt")).not.toBeInTheDocument();
       expect(screen.queryByText(/\d+\/\d+ dòng cần duyệt/)).not.toBeInTheDocument();

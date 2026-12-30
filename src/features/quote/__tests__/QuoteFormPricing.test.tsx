@@ -3,7 +3,7 @@
  * draft is priced per carton; a blank price offers the band's suggestion and is refused on save; a SKU with no cost reads
  * "Chưa có giá vốn"; a price below the floor offers the suggestion and sends for review.
  */
-import { configure, screen, waitFor, within } from "@testing-library/react";
+import { configure, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -45,7 +45,6 @@ function renderEdit(band: { floor: number; suggested: number } | null, cartonPri
   return api;
 }
 
-const summary = () => screen.findByRole("complementary", { name: "Tóm tắt báo giá" });
 const saves = (api: ReturnType<typeof mockApi>) =>
   api.put.mock.calls.filter(([url]) => url === detailUrl);
 
@@ -62,11 +61,11 @@ describe("Quote form — giá theo khung giá (ADR-0021)", () => {
     expect(saves(api)).toHaveLength(0);
   });
 
-  it("SKU chưa có giá vốn: kết luận và nhắc ở tóm tắt; có giá thì vẫn lưu nháp được", async () => {
+  it("SKU chưa có giá vốn: kết luận ở dòng và nhắc cạnh tổng tiền; có giá thì vẫn lưu nháp được", async () => {
     const user = userEvent.setup();
     const api = renderEdit(null, 1_150_000);
     expect(await screen.findByText("Chưa có giá vốn")).toBeVisible();
-    expect(within(await summary()).getByText("1 dòng chưa có giá vốn")).toBeInTheDocument();
+    expect(screen.getByText("1 dòng chưa có giá vốn")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Lưu báo giá" }));
     await waitFor(() => expect(saves(api)).toHaveLength(1));
     const body = saves(api)[0]?.[1] as { lines: Record<string, unknown>[] };

@@ -1,7 +1,7 @@
 /**
  * ADR-0021 (BE PR #680; HOP-DONG-API 2026-12-18 §6.8): the quote form checks the whole draft in ONE
  * `POST /quotes/price-check` call, debounced, naming the pricing request and one price per line; each line shows the floor,
- * the suggested price and the BE's verdict.
+ * the suggested price and, under it, the BE's verdict.
  */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,7 +14,7 @@ import { QUOTE_PRICE_CHECK } from "@/constants/quote-costing";
 
 import { Button } from "@/components/ui/button";
 
-import { FloorCell, SuggestedCell, VerdictCell } from "../components/form/LinePriceReference";
+import { FloorCell, SuggestedCell } from "../components/form/LinePriceReference";
 import { useDraftPriceCheck } from "../components/form/useLinePriceCheck";
 import { linePriceCheckInput } from "../line-price-check-schemas";
 import { mockApi, renderScreen } from "@/test/api-screen";
@@ -56,7 +56,6 @@ function Harness({ lines, pricingRequestId }: { lines: Line[]; pricingRequestId?
         <div key={line.sku} data-testid={`line-${index}`}>
           <FloorCell check={check.lineAt(index)} />
           <SuggestedCell check={check.lineAt(index)} />
-          <VerdictCell check={check.lineAt(index)} />
         </div>
       ))}
     </>

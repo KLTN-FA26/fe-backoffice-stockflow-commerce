@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 
 import { ADMIN_ROUTES, QUOTE_PERMISSIONS } from "@/constants";
-import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
+import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 
 import { useCan } from "@/lib/auth";
-import { batchPlanRows } from "@/features/quote/delivery-selectors";
 
-import { SectionProgress } from "@/components/shared/SectionProgress";
+import { DocumentFoot, DocumentSheet } from "@/components/shared/DocumentSheet";
 import { FormErrorNotice } from "@/components/shared/FormErrorNotice";
+import { ObjectHeader } from "@/components/shared/ObjectPage";
 
 import { MergeAskNotices } from "./amendment/MergeAskNotices";
 import { supplementEditorProps } from "./amendment/supplement-editor";
@@ -17,22 +17,26 @@ import { useSupplementLines } from "./amendment/useSupplementLines";
 import { QuoteBatchAmounts } from "./detail/QuoteBatchAmounts";
 import { RevisionNotice } from "./detail/QuoteNotices";
 import { QuoteRebaseNotice } from "./detail/QuoteRebaseNotice";
-import { QuoteFeesEditor } from "./form/QuoteFeesEditor";
 import { QuoteFormBar } from "./form/QuoteFormBar";
-import { QuoteGeneralFields, QuoteTermsField } from "./form/QuoteGeneralFields";
+import { QuoteFormHead } from "./form/QuoteFormHead";
 import { QuoteLinesEditor } from "./form/QuoteLinesEditor";
+import { QuotePriceWarnings } from "./form/QuotePriceWarnings";
 import { QuoteStaleNotice } from "./form/QuoteStaleNotice";
-import { QuoteSummaryPanel, useLineVerdicts } from "./form/QuoteSummaryPanel";
+import { QuoteTermsNote } from "./form/QuoteTermsNote";
+import { QuoteTotalsPreview } from "./form/QuoteTotalsPreview";
+import { useLineVerdicts } from "./form/useLineVerdicts";
 import { useDraftPriceCheck } from "./form/useLinePriceCheck";
 import { useQuoteForm } from "./form/useQuoteForm";
-import { useQuoteSectionProgress } from "./form/useQuoteSectionProgress";
+import { quoteHeading } from "./quote-heading";
 
 import type { Quote } from "@/features/quote/types";
 
 /**
- * Sửa báo giá nháp (GIAO-DIEN §1.2; HOP-DONG-API 2026-12-18 §6.2): khách, dòng, số thùng, địa chỉ và đợt giao là của yêu
- * cầu giá đã có giá vốn (chỉ đọc); Sale nhập giá một thùng, phụ phí, phí khuôn, hiệu lực và điều khoản. Không có kho dự kiến
- * xuất, không có phí vận chuyển (chủ dự án 18/12/2026). Lưu / Lưu và gửi ở thanh dưới dính. Giá cuối cùng do BE tính.
+ * Editing a draft quote on the quote itself (owner 30/12/2026): one sheet in the order of the paper the customer gets -
+ * who, where and until when; the goods with their fees; the totals last. The customer, lines, cartons, address and batches
+ * are the costed pricing request's (HOP-DONG-API 2026-12-18 §6.2, read only); Sales type the carton prices, surcharges,
+ * plate fees and the validity. No expected warehouse and no shipping fee (owner 18/12/2026). Save / save and send stay in
+ * the bar at the bottom. The final price is worked out by the BE.
  */
 export function QuoteForm({ quote }: { quote: Quote }) {
   const router = useRouter();
@@ -41,7 +45,7 @@ export function QuoteForm({ quote }: { quote: Quote }) {
   const { form } = q;
   const unitsOf = new Map(quote.lines.map((line) => [line.sku, line.unitsPerCarton ?? null]));
   const unitsPerCartonOf = (sku: string) => unitsOf.get(sku) ?? null;
-  // ADR-0021: one price check of the whole draft, shared by the lines, the summary and the send button.
+  // ADR-0021: one price check of the whole draft, shared by the lines, the warnings and the send button.
   const priceCheck = useDraftPriceCheck(form, quote);
   const rows = useLineVerdicts(form, priceCheck, quote);
   // A break below its floor, or a plate fee below the plate floor at the last save (BE `QuoteService.send`).
@@ -50,51 +54,44 @@ export function QuoteForm({ quote }: { quote: Quote }) {
     (quote.priceCheck?.plateFees ?? []).some((fee) => fee.needsApproval);
   const locked = q.pending || q.stale || !!q.owner.blockedReason;
   // Flow audit 2026-12-03 §6.3: báo giá bổ sung — vai trò từng dòng, bỏ / giữ lại dòng đơn.
-  const supplement = useSupplementLines({ form, quote, unitsPerCartonOf });
-  const progress = useQuoteSectionProgress(form);
-  const hasBatchPlan = batchPlanRows(quote).length > 0;
+  const supplement = supplementEditorProps(useSupplementLines({ form, quote, unitsPerCartonOf }));
 
   return (
     <div className="surface-soft surface-compact content-max">
-      <h1 className="sr-only">{`Sửa báo giá ${quote.quoteNumber}`}</h1>
-      <form onSubmit={(event) => void q.submit(event)} noValidate className="space-y-6 pb-24">
+      <ObjectHeader {...quoteHeading(quote)} />
+      <form onSubmit={(event) => void q.submit(event)} noValidate className="space-y-4 pb-24">
         <RevisionNotice quote={quote} />
         <QuoteRebaseNotice quote={quote} />
         <MergeAskNotices quote={quote} />
         {q.stale && <QuoteStaleNotice onReload={q.reload} />}
         <FormErrorNotice message={q.formError} />
-        {/* A second column only where the line table keeps its width beside it: measured on the form, so a folded menu
-            counts too. */}
-        <div className="@container/quote">
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @min-[88rem]/quote:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="min-w-0 space-y-6">
-              <QuoteGeneralFields
-                form={form}
-                quote={quote}
-                progress={<SectionProgress missing={progress.general} />}
-              />
-              <QuoteLinesEditor
-                form={form}
-                lines={q.lines}
-                quote={quote}
-                supplement={supplementEditorProps(supplement)}
-                progress={<SectionProgress missing={progress.lines} />}
-                priceCheck={priceCheck}
-              />
-              <QuoteFeesEditor form={form} quote={quote} step={3} />
-              <QuoteBatchAmounts quote={quote} step={4} />
-              {/* Steps stay 1, 2, 3, 4…: without the batch section the terms are step 4, not 5. */}
-              <QuoteTermsField form={form} step={hasBatchPlan ? 5 : 4} />
-            </div>
-            {/* In one column the summary leads the form as two titled panels (no orphan cards after the last step). */}
-            <aside
-              aria-label={QUOTE_FORM_LABELS.summary.region}
-              className="order-first @min-[88rem]/quote:sticky @min-[88rem]/quote:top-0 @min-[88rem]/quote:order-none"
-            >
-              <QuoteSummaryPanel quote={quote} rows={rows} />
-            </aside>
-          </div>
-        </div>
+        <DocumentSheet label={D.sheet}>
+          <QuoteFormHead form={form} quote={quote} />
+          <QuoteLinesEditor
+            form={form}
+            lines={q.lines}
+            quote={quote}
+            supplement={supplement}
+            priceCheck={priceCheck}
+          />
+          {supplement?.footer}
+          <DocumentFoot
+            aside={
+              <>
+                <QuotePriceWarnings quote={quote} rows={rows} />
+                <QuoteBatchAmounts quote={quote} />
+                <QuoteTermsNote form={form} />
+              </>
+            }
+          >
+            <QuoteTotalsPreview
+              form={form}
+              quote={quote}
+              suggestedOf={(index) => priceCheck.lineAt(index).suggested}
+              hidden={supplement?.hidden}
+            />
+          </DocumentFoot>
+        </DocumentSheet>
         <QuoteFormBar
           editing
           dirty={form.formState.isDirty}

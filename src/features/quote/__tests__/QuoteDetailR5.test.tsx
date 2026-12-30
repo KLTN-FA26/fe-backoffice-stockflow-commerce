@@ -37,7 +37,7 @@ function renderDetail(quote: unknown, extra: Record<string, (params: unknown) =>
 }
 
 describe("Quote detail — round 5", () => {
-  it("BO-UX-18: a line shows its design name and units per carton under the SKU; the rate sits by the tax", async () => {
+  it("BO-UX-18: a line shows its design name, its SKU and units per carton; the rate sits by the tax", async () => {
     const line = { ...QUOTE_ACCEPTED.lines[0], designName: "Ly logo Tết" };
     renderDetail({ ...QUOTE_ACCEPTED, lines: [line] });
     const table = within(await screen.findByRole("region", { name: /^Dòng báo giá/ })).getByRole(
@@ -45,9 +45,41 @@ describe("Quote detail — round 5", () => {
     );
     expect(within(table).getByText(SKU)).toBeInTheDocument();
     expect(within(table).getByText("Ly logo Tết")).toBeInTheDocument();
-    expect(within(table).getByText("1.000/thùng")).toBeInTheDocument();
+    expect(within(table).getByText("1.000 cái/thùng")).toBeInTheDocument();
     expect(within(table).queryByRole("columnheader", { name: "Thuế suất" })).toBeNull();
-    expect(within(table).getByText("10%")).toBeInTheDocument();
+    const goods = within(table).getByText("Ly logo Tết").closest("tr");
+    expect(goods).toHaveTextContent("10%6.900.000");
+  });
+
+  it("owner 30/12/2026: goods and fees in one table, the grand total the last figure of the sheet", async () => {
+    renderDetail(QUOTE_ACCEPTED);
+    const sheet = await screen.findByRole("region", { name: "Tờ báo giá" });
+    const rows = within(within(sheet).getByRole("table")).getAllByRole("row").slice(1);
+    // 60 thùng × 1.150.000 ₫, then the plate fee of the same product as one item
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("60 thùng");
+    expect(rows[0]).toHaveTextContent("69.000.000");
+    expect(rows[1]).toHaveTextContent("Phí khuôn");
+    expect(rows[1]).toHaveTextContent("1 khoản");
+    expect(rows[1]).toHaveTextContent("1.500.000");
+    // Its product stands right above it: the SKU is not said again
+    expect(rows[1]).not.toHaveTextContent(SKU);
+    expect(sheet.textContent?.replace(/\s/g, " ")).toMatch(
+      /Tổng có thuếKhách đã chấp nhận77\.550\.000 ₫$/,
+    );
+  });
+
+  it("owner 30/12/2026: an old quote's own terms are still read, one without them says nothing of terms", async () => {
+    renderDetail(QUOTE_ACCEPTED);
+    expect(await screen.findByRole("region", { name: /^Điều khoản khác/ })).toHaveTextContent(
+      "Giá đã gồm in 2 màu; giao theo đợt trong hợp đồng.",
+    );
+  });
+
+  it("a quote without terms has no word of them", async () => {
+    renderDetail({ ...QUOTE_ACCEPTED, terms: undefined });
+    await screen.findByRole("region", { name: "Tờ báo giá" });
+    expect(screen.queryByText(/Điều khoản/)).toBeNull();
   });
 
   it("BO-UX-20: history names who made the change when the BE sends it", async () => {
@@ -80,7 +112,7 @@ describe("Quote detail — round 5", () => {
       },
     });
     renderScreen(<QuoteDetail id={QUOTE_ID} />, "SALES_STAFF");
-    // Once on the page: in the header, not again as the first fact of the profile
+    // Once on the page: the first fact of the sheet, not in the header as well
     expect(await screen.findByRole("link", { name: "Khách hàng demo" })).toBeInTheDocument();
     expect(screen.getAllByText("Khách hàng demo")).toHaveLength(1);
     // GIAO-DIEN §2.2: the send / response marks moved to the history tab; no technical id anywhere on the page.

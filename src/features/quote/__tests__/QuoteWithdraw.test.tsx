@@ -113,8 +113,7 @@ describe("Thu hồi báo giá đã gửi (flow audit §3.3)", () => {
 describe("Dự án trên trang báo giá (flow audit §2)", () => {
   it("shows the project's name", async () => {
     renderDetail(SENT);
-    const profile = await screen.findByText("Dự án thiết kế");
-    expect(profile).toBeInTheDocument();
+    expect(await screen.findByText("Dự án")).toBeInTheDocument();
     expect(screen.getByText(PROJECT_NAME)).toBeInTheDocument();
   });
 

@@ -68,6 +68,7 @@ export function CartonPriceCell({
             onChange={field.onChange}
             onBlur={field.onBlur}
             suffix="₫"
+            className="font-sans"
             aria-label={`${P.label} dòng ${index + 1}`}
             {...fieldA11y(id, error, unit !== null || !!near)}
             aria-describedby={
@@ -84,7 +85,7 @@ export function CartonPriceCell({
         </p>
       )}
       {near && unitsPerCarton ? (
-        <div className="mt-1 space-y-1 text-right">
+        <div className="space-y-1 pt-0.5 text-right">
           <p id={noteId} className="text-warning-ink text-xs" role="status">
             {P.notDivisible(unitsPerCarton.toLocaleString("vi-VN"))}
           </p>
@@ -106,7 +107,7 @@ export function CartonPriceCell({
         </div>
       ) : (
         error && (
-          <p id={`${id}-error`} className="text-danger mt-1 text-right text-xs" role="alert">
+          <p id={`${id}-error`} className="text-danger text-right text-xs leading-4" role="alert">
             {error}
           </p>
         )
@@ -136,7 +137,7 @@ function Suggestion({
   const full = P.fromReference(money(check.suggested));
   const suggested = check.suggested;
   return (
-    <div className="mt-1 flex flex-col items-end gap-1">
+    <div className="flex justify-end pt-1">
       <Button
         type="button"
         variant="outline"

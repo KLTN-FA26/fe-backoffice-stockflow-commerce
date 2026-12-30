@@ -22,6 +22,20 @@ export function formatDeliveryAddress(address: QuoteDeliveryAddress): string {
     .join(", ");
 }
 
+/** The same snapshot as the two facts a paper keeps apart: who receives, and where (the request's `label` failing that). */
+export function deliveryAddressParts(address: QuoteDeliveryAddress): {
+  recipient: string | null;
+  place: string;
+} {
+  const recipient = [address.recipientName, address.phone && formatPhone(address.phone)]
+    .filter(Boolean)
+    .join(" · ");
+  const place = [address.line1, address.line2, address.wardName, address.provinceName]
+    .filter(Boolean)
+    .join(", ");
+  return { recipient: recipient || null, place: place || formatDeliveryAddress(address) };
+}
+
 /** One row of the batch table: the BE's indicative amounts, or only the cartons while a line is unpriced. */
 export interface BatchPlanRow {
   batchNo: number;

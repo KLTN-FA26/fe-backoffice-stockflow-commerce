@@ -19,7 +19,7 @@ const money = (value: number | null) => (value == null ? "—" : formatMoney(val
  */
 export function SupplementLinesFooter({ editor }: { editor: SupplementLines }) {
   return (
-    <div className="space-y-3 border-t border-(--table-line) px-4 py-3 text-sm">
+    <div className="space-y-3 px-4 py-3 text-sm">
       <p className="text-ink-secondary text-xs">{L.editorHint}</p>
       {editor.removed.length > 0 && (
         <section aria-label={L.removedTitle}>

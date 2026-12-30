@@ -59,7 +59,7 @@ function renderEdit(
 describe("Quote form — round 5", () => {
   it("BO-UX-3: validity is a date picker (dd/MM/yyyy); the wanted delivery is the request's, read only", async () => {
     renderEdit();
-    const valid = await screen.findByLabelText(/^Hiệu lực đến hết ngày/);
+    const valid = await screen.findByLabelText(/^Hiệu lực đến/);
     expect(valid.tagName).toBe("INPUT");
     expect(valid).toHaveAttribute("placeholder", "dd/mm/yyyy");
     expect(valid).not.toHaveValue("");
@@ -70,9 +70,7 @@ describe("Quote form — round 5", () => {
   it("BO-UX-14 / F3: the lines table has visible column headers; the price is the one required box", async () => {
     renderEdit({}, {}, true);
     const table = await screen.findByRole("table", { name: "Các dòng báo giá" });
-    expect(
-      within(table).getByRole("columnheader", { name: "Giá / thùng (₫) (bắt buộc)" }),
-    ).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Đơn giá (bắt buộc)" })).toBeVisible();
     expect(within(table).getByRole("columnheader", { name: "Giá sàn" })).toBeVisible();
     expect(within(table).getByRole("columnheader", { name: "Giá đề xuất" })).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Số thùng dòng 1" })).toBeNull();
@@ -91,16 +89,20 @@ describe("Quote form — round 5", () => {
     expect(within(preview).getByText(/75\.900\.000/)).toBeInTheDocument();
   });
 
-  it("GIAO-DIEN §1.2: request facts, lines, fees, batches, terms in that order; no freight, no 'Thêm dòng'", async () => {
+  it("one sheet (owner 30/12/2026): head, goods with fees, batches, and the grand total as its last figure", async () => {
     renderEdit();
-    const lines = await screen.findByRole("region", { name: "Dòng hàng" });
-    const fees = screen.getByRole("region", { name: "Phí" });
-    expect(lines.compareDocumentPosition(fees) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const steps = Array.from(
-      document.querySelectorAll("section > header"),
-      (header) => header.querySelector('[aria-hidden="true"]')?.textContent,
-    ).filter(Boolean);
-    expect(steps).toEqual(["1", "2", "3", "4", "5"]);
+    const sheet = await screen.findByRole("region", { name: "Tờ báo giá" });
+    const order = [
+      within(sheet).getByRole("region", { name: "Hồ sơ báo giá" }),
+      within(sheet).getByRole("table", { name: "Các dòng báo giá" }),
+      within(sheet).getByRole("table", { name: "Số thùng và giá trị dự kiến từng đợt" }),
+      within(sheet).getByLabelText("Tạm tính"),
+    ];
+    order.slice(1).forEach((part, index) => {
+      const before = order[index]!;
+      expect(before.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    expect(sheet).toHaveTextContent(/Tổng có thuế75\.900\.000\s*₫$/);
     expect(screen.queryByRole("region", { name: /Vận chuyển/ })).toBeNull();
     expect(screen.queryByLabelText(/Kho dự kiến xuất/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Thêm dòng/ })).toBeNull();
@@ -122,7 +124,7 @@ describe("Quote form — round 5", () => {
 
   it("BO-UX-5: with unsaved edits it asks first; 'Tiếp tục sửa' stays on the form", async () => {
     renderEdit();
-    await userEvent.type(await screen.findByRole("textbox", { name: /^Điều khoản/ }), " thêm");
+    await userEvent.type(await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" }), "0");
     await userEvent.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Bỏ các thay đổi chưa lưu?")).toBeInTheDocument();
@@ -155,17 +157,5 @@ describe("kế hoạch 2 bước 5 — lưu bị chặn đưa con trỏ tới ô
     await waitFor(() => expect(price).toHaveAttribute("aria-invalid", "true"));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(document.activeElement).toBe(document.querySelector('[aria-invalid="true"]'));
-  });
-});
-
-describe("kế hoạch 2 — thứ bậc thị giác của form báo giá", () => {
-  it("phần dòng hàng kèm 'Còn thiếu n' theo cùng điều kiện với dấu *", async () => {
-    renderEdit({}, {}, true);
-    const lines = (await screen.findByRole("region", { name: "Dòng hàng" })).querySelector(
-      "header",
-    );
-    expect(lines).toHaveTextContent("Còn thiếu 1");
-    await userEvent.type(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" }), "1200000");
-    await waitFor(() => expect(lines).toHaveTextContent("Xong"));
   });
 });

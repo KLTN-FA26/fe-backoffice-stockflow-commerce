@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import { fetchLinePrintComparison, printComparisonKeys } from "../../print-comparison-api";
 import { useQuote } from "../../queries";
+import { LINE_ACTION } from "./line-cell-classes";
 
 import type { PrintDifference } from "@/constants/quote-costing";
 import type { SalesComparison } from "../../print-comparison-schemas";
@@ -95,7 +96,7 @@ export function LinePrintComparison({
   const differs = new Set(data?.differences ?? []);
   return (
     <Popover>
-      <PopoverTrigger className="text-accent-text mt-1 inline-flex items-center gap-1 text-xs hover:underline">
+      <PopoverTrigger className={LINE_ACTION}>
         <GitCompare className="size-3" aria-hidden="true" />
         {C.open}
       </PopoverTrigger>

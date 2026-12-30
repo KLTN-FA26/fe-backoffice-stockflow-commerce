@@ -11,7 +11,6 @@ import type { QuoteAlreadyOnPlace, QuoteRevisionCause } from "./statuses";
 export const QUOTE_PROJECT_PARAMS = { projectId: "projectId", legacy: "legacy" } as const;
 
 export const QUOTE_PROJECT_LABELS = {
-  field: "Dự án thiết kế",
   placeholder: "Chọn dự án của khách",
   search: "Tìm dự án",
   skuCount: (count: number) => `${count} SKU đã duyệt`,

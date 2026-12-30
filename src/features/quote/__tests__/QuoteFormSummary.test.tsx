@@ -1,6 +1,6 @@
 /**
- * bo-10 / bo-13 (rà UI WF-02 2026-11-27): khung tóm tắt bên phải form báo giá — khách, kiểm tra giá từng dòng (theo khung
- * giá của BE, ADR-0021) cập nhật khi gõ, nút "Lưu và gửi"; hạn mức / dư nợ của khách khi BE gửi.
+ * bo-10 / bo-13 (rà UI WF-02 2026-11-27; tờ báo giá 30/12/2026): đầu tờ có khách và hạn mức / dư nợ khi BE gửi; kiểm giá
+ * từng dòng (theo khung giá của BE, ADR-0021) cập nhật khi gõ, cùng nhắc ở cạnh tổng tiền và nút "Lưu và gửi".
  */
 import { configure, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,25 +40,25 @@ function renderEdit(get: Record<string, () => unknown> = {}) {
   renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
 }
 
-const summary = () => screen.findByRole("complementary", { name: "Tóm tắt báo giá" });
+const customer = () => screen.findByRole("region", { name: "Khách hàng" });
 
-describe("Quote form — summary panel (bo-10, bo-13)", () => {
+describe("Quote form — customer and price check (bo-10, bo-13)", () => {
   it("shows the customer, and the price check updates as the carton price is typed", async () => {
     const user = userEvent.setup();
     renderEdit();
-    expect(await within(await summary()).findByText(CUSTOMER.fullName)).toBeInTheDocument();
-    // Named once: the first section holds the delivery and the validity, not the customer again
+    expect(await within(await customer()).findByText(CUSTOMER.fullName)).toBeInTheDocument();
+    // Named once: nothing else on the sheet says the customer again
     const price = await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" });
     expect(screen.getAllByText(CUSTOMER.fullName)).toHaveLength(1);
     await user.clear(price);
     await user.type(price, "1250000");
-    expect(await within(await summary()).findByText("1/1 dòng đạt giá")).toBeInTheDocument();
+    expect(await screen.findByText("Đạt giá đề xuất")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu và gửi khách" })).toBeVisible();
     // 1.000.000 ₫ / thùng dưới giá sàn 1.100.000 ₫: cần duyệt, ngay khi gõ.
     await user.clear(price);
     await user.type(price, "1000000");
-    expect(await within(await summary()).findByText("1 dòng cần duyệt giá")).toBeInTheDocument();
-    expect(within(await summary()).getByText("Cần duyệt")).toBeInTheDocument();
+    expect(await screen.findByText("1 dòng cần duyệt giá")).toBeInTheDocument();
+    expect(screen.getByText("Dưới giá sàn")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
   });
 
@@ -74,8 +74,27 @@ describe("Quote form — summary panel (bo-10, bo-13)", () => {
         overdueAmount: 7_048_620,
       }),
     });
-    expect(await within(await summary()).findByText(/500\.000\.000/)).toBeInTheDocument();
-    expect(within(await summary()).getByText(/320\.000\.000/)).toBeInTheDocument();
-    expect(within(await summary()).getByText(/7\.048\.620 .* quá hạn/)).toBeInTheDocument();
+    expect(await within(await customer()).findByText(/500\.000\.000/)).toBeInTheDocument();
+    expect(within(await customer()).getByText(/320\.000\.000/)).toBeInTheDocument();
+    expect(within(await customer()).getByText(/7\.048\.620 .* quá hạn/)).toBeInTheDocument();
+  });
+
+  it("a customer filed under the tax code: the number is said once, under the tax code's name", async () => {
+    renderEdit({
+      [detailUrl]: () => ({ ...DEAL_DRAFT, customerCode: "0317000001" }),
+      [`/customers/${CUSTOMER_ID}`]: () => ({ ...CUSTOMER, taxCode: "0317000001" }),
+    });
+    expect(await within(await customer()).findByText("0317000001")).toBeInTheDocument();
+    expect(within(await customer()).getByText("Mã số thuế")).toBeInTheDocument();
+    expect(within(await customer()).queryByText("Mã khách hàng")).toBeNull();
+  });
+
+  it("a code of its own stands beside the tax code", async () => {
+    renderEdit({
+      [detailUrl]: () => ({ ...DEAL_DRAFT, customerCode: "KH-0007" }),
+      [`/customers/${CUSTOMER_ID}`]: () => ({ ...CUSTOMER, taxCode: "0317000001" }),
+    });
+    expect(await within(await customer()).findByText("KH-0007")).toBeInTheDocument();
+    expect(within(await customer()).getByText("0317000001")).toBeInTheDocument();
   });
 });
