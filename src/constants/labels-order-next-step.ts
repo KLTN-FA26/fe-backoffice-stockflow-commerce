@@ -70,7 +70,7 @@ export const ORDER_NEXT_STEP_STRIP_LABELS = {
   title: "Việc tiếp theo",
   contract: {
     waitingSignature: "Ký hợp đồng đã gửi",
-    companySignature: "Ký thay công ty",
+    companySignature: "Ký phía công ty",
     Draft: "Lập hợp đồng",
     /** Soát luồng VPS 03/12 lỗi 4: đơn nháp đã có hợp đồng nháp — việc còn lại là hoàn thiện rồi gửi khách. */
     drafted: "Hoàn thiện và gửi hợp đồng cho khách",

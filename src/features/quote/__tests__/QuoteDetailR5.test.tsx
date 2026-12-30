@@ -64,9 +64,7 @@ describe("Quote detail — round 5", () => {
     expect(rows[1]).toHaveTextContent("1.500.000");
     // Its product stands right above it: the SKU is not said again
     expect(rows[1]).not.toHaveTextContent(SKU);
-    expect(sheet.textContent?.replace(/\s/g, " ")).toMatch(
-      /Tổng có thuếKhách đã chấp nhận77\.550\.000 ₫$/,
-    );
+    expect(sheet.textContent?.replace(/\s/g, " ")).toMatch(/Tổng có thuế77\.550\.000 ₫$/);
   });
 
   it("owner 30/12/2026: an old quote's own terms are still read, one without them says nothing of terms", async () => {

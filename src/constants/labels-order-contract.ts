@@ -95,8 +95,8 @@ export const ORDER_CONTRACT_LABELS = {
     window: "Hạn giao",
     noWindow: "Chưa có",
     from: (day: string) => `từ ${day}`,
-    value: "Giá trị đợt",
-    valueInfo: "Giải thích giá trị đợt",
+    /** A batch's goods with their tax, fees left out: named so, or it reads as a second total beside the payment plan's. */
+    value: "Tiền hàng có thuế",
     share: "Tỷ lệ",
     amount: "Số tiền",
     due: "Hạn trả",

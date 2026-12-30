@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/format/date";
 import { deliveryAddressParts } from "@/features/quote/delivery-selectors";
 
 import { DocumentColumn, DocumentRow } from "@/components/shared/DocumentSheet";
+import { PersonWithPhone } from "@/components/shared/PersonWithPhone";
 
 import type { Quote } from "@/features/quote/types";
 
@@ -23,7 +24,9 @@ export function QuoteDeliveryColumn({ quote }: { quote: Quote }) {
   return (
     <DocumentColumn label={D.delivery.title}>
       {address?.recipient && (
-        <DocumentRow label={D.delivery.recipient}>{address.recipient}</DocumentRow>
+        <DocumentRow label={D.delivery.recipient}>
+          <PersonWithPhone {...address.recipient} />
+        </DocumentRow>
       )}
       {place && (
         <DocumentRow label={R.address}>

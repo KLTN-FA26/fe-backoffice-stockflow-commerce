@@ -46,6 +46,7 @@ export function ContractActions({
   contract,
   can,
   actions,
+  quiet = false,
   onEdit,
   onSigned,
   dialog,
@@ -59,6 +60,8 @@ export function ContractActions({
   contract: SalesContract;
   can: (code: PermissionCode) => boolean;
   actions: readonly ContractAction[];
+  /** Outlined: the filled button of the page is somewhere else. */
+  quiet?: boolean;
   onEdit: () => void;
   onSigned: () => void;
   /** Hộp thoại đang mở — do khối cha giữ để banner cảnh báo mở được "Gửi Kế toán duyệt". */
@@ -115,7 +118,7 @@ export function ContractActions({
     <div className="flex min-w-0 flex-col items-end gap-1">
       <ObjectActions
         split
-        quiet={main?.quiet}
+        quiet={quiet || main?.quiet}
         busy={papersOf.busy}
         menuLabel={L.more}
         hasMenu={others.length > 0}

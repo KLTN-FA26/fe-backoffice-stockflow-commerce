@@ -81,7 +81,7 @@ export function DocumentColumn({
       className="min-w-0 space-y-3 px-4 py-4 outline outline-(color:--table-line) @min-[44rem]/sheet:nth-3:col-span-2 @min-[66rem]/sheet:nth-3:col-span-1"
     >
       {/* Every label starts on one line, every value on another: a fixed label column, in all three columns alike. */}
-      <dl className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] gap-x-4 gap-y-2.5">
+      <dl className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] gap-x-3 gap-y-2.5">
         {children}
       </dl>
       {note}

@@ -24,16 +24,17 @@ export function formatDeliveryAddress(address: QuoteDeliveryAddress): string {
 
 /** The same snapshot as the two facts a paper keeps apart: who receives, and where (the request's `label` failing that). */
 export function deliveryAddressParts(address: QuoteDeliveryAddress): {
-  recipient: string | null;
+  recipient: { name: string | null; phone: string | null } | null;
   place: string;
 } {
-  const recipient = [address.recipientName, address.phone && formatPhone(address.phone)]
-    .filter(Boolean)
-    .join(" · ");
+  const recipient = { name: address.recipientName || null, phone: address.phone || null };
   const place = [address.line1, address.line2, address.wardName, address.provinceName]
     .filter(Boolean)
     .join(", ");
-  return { recipient: recipient || null, place: place || formatDeliveryAddress(address) };
+  return {
+    recipient: recipient.name || recipient.phone ? recipient : null,
+    place: place || formatDeliveryAddress(address),
+  };
 }
 
 /** One row of the batch table: the BE's indicative amounts, or only the cartons while a line is unpriced. */

@@ -24,8 +24,6 @@ export const QUOTE_DOCUMENT_LABELS = {
   totals: {
     title: "Tổng báo giá",
     notPriced: "Chưa đủ giá",
-    /** Under the grand total once the customer has accepted: the figures are the accepted ones. */
-    accepted: "Khách đã chấp nhận",
   },
   /** The order made from the quote, in the strip under the header. */
   converted: {

@@ -11,7 +11,6 @@ import { formatNumber } from "@/lib/format/number";
 
 import { DOC_CELL, DocumentTable } from "@/components/shared/DocumentTable";
 
-import { BatchValueNote } from "./BatchValueNote";
 import { ContractPart } from "./ContractPart";
 
 import type { DocumentTableColumn } from "@/components/shared/DocumentTable";
@@ -133,9 +132,7 @@ export function ContractDeliveryTable({ contract }: { contract: SalesContract })
           })}
           <tr>
             <th scope="row" className={HEAD_CELL}>
-              <span className="text-ink-secondary flex items-center gap-1">
-                {S.value} <BatchValueNote />
-              </span>
+              <span className="text-ink-secondary">{S.value}</span>
             </th>
             {batches.map((batch) => (
               <td key={batch.seq} className={cn(DOC_CELL.td, DOC_CELL.number)}>

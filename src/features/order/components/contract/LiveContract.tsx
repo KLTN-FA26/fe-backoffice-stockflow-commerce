@@ -76,6 +76,8 @@ export function LiveContract({
       can={can}
       // "Sửa" would do nothing where the form is already open
       actions={editing ? actions.filter((action) => action !== "edit") : actions}
+      // Saving is what the open form is for: its button is the filled one of the page
+      quiet={editing}
       onEdit={drafting.open}
       onSigned={() => setSigned(true)}
       dialog={dialog}

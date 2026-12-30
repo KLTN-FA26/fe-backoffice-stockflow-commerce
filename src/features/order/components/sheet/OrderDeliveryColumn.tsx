@@ -1,11 +1,10 @@
 import { DELIVERY_BATCH_STATE_LABELS, DELIVERY_SCHEDULE_LABELS } from "@/constants";
 import { ORDER_DOCUMENT_LABELS } from "@/constants/labels-order-document";
 
-import { formatPhone } from "@/lib/format";
-
 import { DocumentColumn, DocumentRow } from "@/components/shared/DocumentSheet";
 import { EmailText } from "@/components/shared/EmailText";
 import { FACT_CODE_CLASS } from "@/components/shared/fact-classes";
+import { PersonWithPhone } from "@/components/shared/PersonWithPhone";
 
 import { formatWindowRange } from "../../delivery-window-rules";
 import { nextDeliveryBatch, shippingWarehouseOf } from "../../flow-selectors";
@@ -73,13 +72,7 @@ export function OrderDeliveryColumn({
     <DocumentColumn label={D.title}>
       {(recipientName || recipientPhone || contactEmail) && (
         <DocumentRow label={D.recipient}>
-          {recipientName}
-          {recipientPhone && (
-            <span className="whitespace-nowrap">
-              {recipientName && " · "}
-              {formatPhone(recipientPhone)}
-            </span>
-          )}
+          <PersonWithPhone name={recipientName} phone={recipientPhone} />
           {contactEmail && <EmailText email={contactEmail} className={NOTE} />}
         </DocumentRow>
       )}

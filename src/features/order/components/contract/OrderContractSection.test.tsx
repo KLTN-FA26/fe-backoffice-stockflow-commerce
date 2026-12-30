@@ -192,13 +192,9 @@ describe("Hợp đồng — đọc (B1)", () => {
     expect(screen.getByText("Đặt cọc khi ký")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Ghi nhận đã ký/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gửi hợp đồng/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Giá trị đợt là/)).not.toBeInTheDocument();
-    // Giải thích nằm ở biểu tượng (i) cạnh tên hàng "Giá trị đợt", không còn nút chữ dưới bảng.
-    const valueHeader = screen.getByRole("rowheader", { name: /Giá trị đợt/ });
-    await userEvent.hover(
-      within(valueHeader).getByRole("button", { name: "Giải thích giá trị đợt" }),
-    );
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Giá trị đợt là");
+    // The goods of a batch with their tax, not the order's total: the row's own name says so, no sign to open (S06-7)
+    const worth = screen.getByRole("row", { name: /^Tiền hàng có thuế/ });
+    expect(within(worth).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("DS-02b: cảnh báo OVERDUE trên bản nháp → banner + 'Gửi Kế toán duyệt' mở hộp thoại nhắc lại (15 BR-11)", async () => {

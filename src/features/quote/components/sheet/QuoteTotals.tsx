@@ -33,16 +33,7 @@ export function QuoteTotals({ quote }: { quote: Quote }) {
           <DocumentTotal label={T.subtotal}>{money(totals.subtotal)}</DocumentTotal>
           <DocumentTotal label={T.fees}>{money(totals.fees)}</DocumentTotal>
           <DocumentTotal label={T.tax}>{money(totals.tax)}</DocumentTotal>
-          <DocumentTotal
-            label={T.total}
-            strong
-            notes={
-              <>
-                {quote.accepted && <DocumentTotalNote>{D.totals.accepted}</DocumentTotalNote>}
-                {before}
-              </>
-            }
-          >
+          <DocumentTotal label={T.total} strong notes={before}>
             {money(totals.total)}
           </DocumentTotal>
         </>
