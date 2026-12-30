@@ -22,12 +22,6 @@ export const QUOTE_PRICE_REVIEW_LABELS = {
   filter: "Chờ duyệt giá",
   filterSummary: "Duyệt giá",
   filterAll: "Tất cả",
-  outcome: {
-    PENDING: "Chờ duyệt giá",
-    APPROVED: "Đã duyệt giá",
-    REJECTED: "Giá bị từ chối",
-    WITHDRAWN: "Đã rút lại yêu cầu duyệt",
-  } satisfies Record<QuotePriceReviewOutcome, string>,
   section: {
     checkTitle: "Kiểm tra giá",
     reviewTitle: "Giá gửi duyệt",

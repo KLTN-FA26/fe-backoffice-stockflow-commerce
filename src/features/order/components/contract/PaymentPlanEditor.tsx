@@ -106,7 +106,7 @@ export function PaymentPlanEditor({
             {listError}
           </p>
         )}
-        <DocumentTable caption={T.caption} columns={COLUMNS} minWidth="min-w-[63rem]">
+        <DocumentTable caption={T.caption} columns={COLUMNS} minWidth="min-w-[62rem]">
           <tbody className="divide-y divide-(--table-line)">
             {plan.fields.map((field, index) => (
               <PaymentPlanRow

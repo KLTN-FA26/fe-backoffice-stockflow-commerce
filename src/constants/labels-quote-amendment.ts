@@ -102,7 +102,6 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   /** A changed line as the order has it now. */
   onOrder: (facts: string) => `Trên đơn: ${facts}`,
   amendmentsTitle: "Báo giá bổ sung đã áp vào đơn",
-  amendmentsNone: "Chưa có báo giá bổ sung.",
   applied: {
     number: "Báo giá bổ sung",
     at: "Áp vào đơn lúc",

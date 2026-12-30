@@ -39,15 +39,12 @@ export function QuotePriceReviewSection({
   const view = priceReviewView(quote);
   if (!view) return null;
   const flagged = view.lines.filter((line) => line.needsApproval).length;
-  const verdict = view.approved ? (
-    <p className="text-positive-ink text-sm font-medium">{L.outcome.APPROVED}</p>
-  ) : (
-    flagged > 0 && (
-      <p className="text-warning-ink text-sm font-medium">
-        {L.section.someNeedApproval(flagged, view.lines.length)}{" "}
-        <span className="text-ink-secondary text-xs font-normal">· {L.section.belowFloor}</span>
-      </p>
-    )
+  // Once approved the title says so; until then, how many lines ask for a decision.
+  const verdict = !view.approved && flagged > 0 && (
+    <p className="text-warning-ink text-sm font-medium">
+      {L.section.someNeedApproval(flagged, view.lines.length)}{" "}
+      <span className="text-ink-secondary text-xs font-normal">· {L.section.belowFloor}</span>
+    </p>
   );
   const title = view.approved
     ? L.section.approvedTitle
