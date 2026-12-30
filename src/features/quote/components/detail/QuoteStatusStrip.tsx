@@ -19,6 +19,7 @@ import { mergeAskBlock, mergeAsksOnPage } from "@/features/quote/supplement-sele
 import { NoticeStrip, NoticeStripActions } from "@/components/shared/NoticeStrip";
 import { Button } from "@/components/ui/button";
 
+import { reviewOnStrip } from "../price-review/price-review-view";
 import { PriceReviewNotice } from "../price-review/PriceReviewNotice";
 import { ConvertedOrderStrip } from "./ConvertedOrderStrip";
 import { usePlateFeeFixLink } from "./PlateFeeFixLink";
@@ -33,18 +34,6 @@ import {
 } from "./strip-parts";
 
 import type { Quote } from "@/features/quote/types";
-
-/**
- * Whether the latest price review of the revision on screen (14 BR-10) still says something: it waits, it was approved, or
- * it is why the draft is back in Sales' hands. One rejected or withdrawn on a quote sent since is history, as in
- * `priceReviewView`: that quote waits on its customer, and the strip says so.
- */
-function hasPriceReviewNotice(quote: Quote): boolean {
-  const review = quote.priceReview;
-  if (!review || review.revision !== quote.revision) return false;
-  if (review.outcome === "PENDING") return quote.priceReviewPending;
-  return review.outcome === "APPROVED" || quote.status === "DRAFT";
-}
 
 /**
  * Dải thông báo DUY NHẤT của trang báo giá (GIAO-DIEN §2.2; Fiori message strip: một dải mỗi vùng, không xếp chồng). Lấy
@@ -83,7 +72,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
       </NoticeStrip>
     );
   const chatLink = <ChatLink conversationId={conversation?.id} />;
-  if (decidedHere && hasPriceReviewNotice(quote))
+  if (decidedHere && reviewOnStrip(quote))
     return <PriceReviewNotice quote={quote} action={chatLink} decidedHere />;
   const blocked = draft && !quote.priceReviewPending ? sendBlockReason(quote) : null;
   // A plate fee that cannot be decided is settled elsewhere (the plate price list, the plate set), not on the quote.
@@ -94,7 +83,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
     </NoticeStripActions>
   );
   // Bản nháp sửa: ý khách là lý do đang sửa, nên đứng đầu dải; lý do chưa gửi được (nếu có) nối ngay dưới.
-  const reason = draft && !hasPriceReviewNotice(quote);
+  const reason = draft && !reviewOnStrip(quote);
   // Flow audit §3.3: nháp Sale thu hồi — lý do thu hồi thay cho ý khách cũ.
   const withdrawn = reason && quote.revisionCause === "SALES_WITHDRAWN";
   const request = reason && !withdrawn ? lastChangeRequest(quote.history) : null;
@@ -137,7 +126,7 @@ export function QuoteStatusStrip({ quote }: { quote: Quote }) {
         accepted={displayTotals(quote)?.total ?? null}
       />
     );
-  if (hasPriceReviewNotice(quote)) return <PriceReviewNotice quote={quote} action={chatLink} />;
+  if (reviewOnStrip(quote)) return <PriceReviewNotice quote={quote} action={chatLink} />;
   if (quote.cancellationReason)
     return (
       <NoticeStrip tone="danger" action={<NewQuoteLink customerId={quote.customerId} />}>

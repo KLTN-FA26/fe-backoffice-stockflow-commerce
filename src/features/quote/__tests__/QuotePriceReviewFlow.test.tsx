@@ -162,8 +162,31 @@ describe("after the decision", () => {
 
   it("a quote approved long ago has no way on to a queue and reads none", async () => {
     const { queueReads } = renderPage("SALES_MANAGER", APPROVED, [NEXT]);
-    expect(await screen.findByText(/Giá đã được Lê Quản Lý duyệt lúc/)).toBeVisible();
+    const strip = await screen.findByText(/Giá đã được Lê Quản Lý duyệt lúc/);
+    expect(strip).toBeVisible();
+    // The approval sent it: the strip also says whose move it is now, and until when.
+    expect(strip).toHaveTextContent(/Chờ khách phản hồi trong chat, đến hết/);
     expect(screen.queryByText(/Kế tiếp/)).not.toBeInTheDocument();
     expect(queueReads()).toBe(0);
   });
+
+  const NOTED = {
+    ...APPROVED,
+    priceReview: { ...APPROVED.priceReview, note: "Khách lớn, giữ giá" },
+  };
+
+  it.each([
+    ["the customer accepted", { status: "ACCEPTED" }, /Khách đã chấp nhận/],
+    ["it was cancelled", { status: "CANCELLED", cancellationReason: "Khách đổi ý" }, /Khách đổi ý/],
+    ["it ran out", { status: "EXPIRED" }, /Báo giá hết hiệu lực/],
+  ])(
+    "%s: the strip says that; who approved, and the note, stay with the prices",
+    async (_, over, says) => {
+      renderPage("SALES_STAFF", { ...NOTED, ...over });
+      expect(await screen.findByText(says)).toBeVisible();
+      expect(screen.queryByText(/Giá đã được Lê Quản Lý duyệt lúc/)).toBeNull();
+      expect(screen.getByLabelText("Lượt gửi duyệt")).toHaveTextContent("Lê Quản Lý");
+      expect(screen.getByText("Khách lớn, giữ giá")).toBeVisible();
+    },
+  );
 });

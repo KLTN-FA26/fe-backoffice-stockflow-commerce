@@ -9,7 +9,7 @@ import { Notice } from "@/components/shared/Notice";
 import { PriceCheckTable } from "./PriceCheckTable";
 import { PriceReviewFacts } from "./PriceReviewFacts";
 import { PriceReviewMarginsBlock } from "./PriceReviewMarginsBlock";
-import { priceReviewView } from "./price-review-view";
+import { priceReviewView, reviewOnStrip } from "./price-review-view";
 import { useDecidesPrice } from "./usePriceDecision";
 
 import type { QuoteCustomerHistorySlot } from "@/features/quote/assistant-slot";
@@ -63,6 +63,12 @@ export function QuotePriceReviewSection({
               review={view.review}
               total={decides ? displayTotals(quote)?.total : null}
             />
+          )}
+          {view.review?.note && !reviewOnStrip(quote) && (
+            <p className="text-sm">
+              <strong>{L.notice.note}</strong>{" "}
+              <span className="whitespace-pre-line">{view.review.note}</span>
+            </p>
           )}
           {view.willNeedApproval && <Notice tone="warning">{L.notice.willNeedApproval}</Notice>}
           {verdict}
