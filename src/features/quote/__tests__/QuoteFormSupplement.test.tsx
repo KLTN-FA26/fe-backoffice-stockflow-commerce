@@ -85,7 +85,7 @@ describe("Form báo giá bổ sung", () => {
     expect(within(removed).getByText(new RegExp(OTHER_SKU))).toHaveClass("line-through");
     // The role stands with the product it is about; the first column is the line's number only
     const table = screen.getByRole("table", { name: "Các dòng báo giá" });
-    expect(within(table).getByText("Giữ").closest("td")).toHaveTextContent(SKU);
+    expect(within(table).getByText("Giữ nguyên").closest("td")).toHaveTextContent(SKU);
     const price = screen.getByRole("textbox", { name: "Giá / thùng dòng 1" });
     await userEvent.clear(price);
     await userEvent.type(price, "999000");

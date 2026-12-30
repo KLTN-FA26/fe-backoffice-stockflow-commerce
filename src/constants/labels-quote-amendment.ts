@@ -86,7 +86,7 @@ export const QUOTE_SUPPLEMENT_LABELS = {
   onAcceptance:
     "Khách chấp nhận thì các thay đổi này vào đơn. Hợp đồng sau đó cần cập nhật lại lịch giao và đợt thanh toán.",
   roles: {
-    KEEP: "Giữ",
+    KEEP: "Giữ nguyên",
     CHANGE: "Đổi",
     ADD: "Thêm",
     REMOVE: "Bỏ",
