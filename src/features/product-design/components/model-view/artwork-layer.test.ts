@@ -1,7 +1,15 @@
-import { CanvasTexture, CustomBlending, MeshBasicMaterial, OneFactor } from "three";
+import {
+  CanvasTexture,
+  CustomBlending,
+  MeshBasicMaterial,
+  NoColorSpace,
+  OneFactor,
+  ShaderLib,
+  SRGBColorSpace,
+} from "three";
 import { describe, expect, it } from "vitest";
 
-import { artworkLayer } from "./artwork-layer";
+import { artworkLayer, keepFileColours } from "./artwork-layer";
 
 import type { PrintSurface } from "../../model3d/surface-types";
 
@@ -29,5 +37,16 @@ describe("artworkLayer", () => {
     });
     expect(map.premultiplyAlpha).toBe(true);
     expect(layer.replacesPart).toBe(false);
+  });
+
+  it("averages the pixels of an edge as a canvas does: no conversion on the way in or out, so no light rim", () => {
+    const map = new CanvasTexture(picture);
+    map.colorSpace = SRGBColorSpace;
+    const material = layer.material(map);
+    expect(map.colorSpace).toBe(NoColorSpace);
+    expect(material.onBeforeCompile).not.toBe(new MeshBasicMaterial().onBeforeCompile);
+    // The real shader of three: an upgrade that renames the step fails here, not on the screen.
+    expect(ShaderLib.basic.fragmentShader).toContain("#include <colorspace_fragment>");
+    expect(keepFileColours(ShaderLib.basic.fragmentShader)).not.toContain("colorspace_fragment");
   });
 });
