@@ -141,6 +141,9 @@ describe("trang vòng duyệt", () => {
     expect(screen.getByRole("button", { name: "Bản sau" })).toBeDisabled();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Xem 2D / 3D thiết kế Ly Tết" })).toHaveFocus(),
+    );
   });
 
   it("bản đã trả lại hoặc còn ở bước Sale: ảnh không mở được", async () => {

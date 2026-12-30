@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef } from "react";
 
 import { DESIGN_ARTWORK_LABELS as LABELS } from "@/constants/labels-design-artwork";
 import { Button } from "@/components/ui/button";
@@ -37,10 +38,21 @@ export function DesignArtworkDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const opener = useRef<Element | null>(null);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       {/* `surface-soft`: the page's token scope; the dialog is portalled out of the page wrapper. */}
-      <DialogContent className="surface-soft surface-compact flex h-[calc(100dvh-4rem)] flex-col sm:max-w-6xl">
+      <DialogContent
+        className="surface-soft surface-compact flex h-[calc(100dvh-4rem)] flex-col sm:max-w-6xl"
+        // Opened by state, not by a DialogTrigger: Radix does not know what to give the focus back to.
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (opener.current instanceof HTMLElement) opener.current.focus();
+        }}
+      >
         <DialogHeader className="pr-8">
           <DialogTitle className="break-words">{title}</DialogTitle>
           <DialogDescription>
