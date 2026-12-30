@@ -65,13 +65,30 @@ const CHOICES = [
   { id: "m-screen", code: "SCREEN", name: "In lụa", minOrderQuantity: 1000, leadTimeDays: 5 },
   { id: "m-flexo", code: "FLEXO", name: "In flexo", minOrderQuantity: 5000, leadTimeDays: 7 },
 ];
+const progress = {
+  workshopId: "w-1",
+  openProductionOrders: 3,
+  cartons: 1500,
+  awaitingReceiptCartons: 230,
+  receivedCartons: 70,
+  remainingCartons: 1200,
+};
 const get = {
   "/workshops": () => [workshop, second],
+  "/workshops/progress": () => [progress],
   "/print-methods": () => CHOICES,
   "/warehouse-capacity": () => [
     { warehouseId: "wh-1", warehouseCode: "HAN", warehouseName: "Kho Hà Nội" },
   ],
 };
+/** Năm ô số của một dòng, theo thứ tự cột. */
+const FIGURES = ["openOrders", "cartons", "awaiting", "done", "remaining"] as const;
+const figuresOf = (row: HTMLElement) => {
+  const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
+  const cells = within(row).getAllByRole("cell");
+  return FIGURES.map((key) => cells[headers.indexOf(L.column[key])]?.textContent);
+};
+const codes = () => screen.getAllByText(/^(HAN|HCM)-X\d$/).map((cell) => cell.textContent);
 const rowOf = async (code: string) => (await screen.findByText(code)).closest("tr") as HTMLElement;
 
 afterEach(() => vi.restoreAllMocks());
@@ -263,5 +280,93 @@ describe("WorkshopList", () => {
     await waitFor(() => expect(screen.queryByText("HAN-X1")).toBeNull());
     expect(screen.getByText("HCM-X1")).toBeInTheDocument();
     expect(api.get.mock.calls.filter(([url]) => url === "/workshops")).toHaveLength(1);
+  });
+});
+
+describe("WorkshopList — số thùng đang làm (issue #535)", () => {
+  it("cộng Đã xong; xưởng không có đơn hiện 0; có chú thích phạm vi", async () => {
+    mockProductionApi(SALES_MANAGER, { get });
+    renderProductionScreen(<WorkshopList />);
+    const row = await rowOf("HAN-X1");
+    await waitFor(() => expect(figuresOf(row)).toEqual(["3", "1.500", "230", "300", "1.200"]));
+    expect(figuresOf(await rowOf("HCM-X1"))).toEqual(["0", "0", "0", "0", "0"]);
+    expect(screen.getByText(L.progressNote)).toBeInTheDocument();
+  });
+
+  it("số đơn mở danh sách đơn sản xuất của xưởng, chỉ khi xem được đơn sản xuất và có đơn", async () => {
+    mockProductionApi([...SALES_MANAGER, "production-orders:VIEW_PAGE", "production-orders:READ"], {
+      get,
+    });
+    const view = renderProductionScreen(<WorkshopList />);
+    const name = L.openOrdersOf("3", workshop.name);
+    expect(await screen.findByRole("link", { name })).toHaveAttribute(
+      "href",
+      "/admin/production-orders?workshopId=w-1",
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    view.unmount();
+
+    vi.restoreAllMocks();
+    mockProductionApi(SALES_MANAGER, { get });
+    renderProductionScreen(<WorkshopList />);
+    await waitFor(async () => expect(figuresOf(await rowOf("HAN-X1"))[0]).toBe("3"));
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("API số thùng lỗi: bảng vẫn dùng được, số hiện — và có Tải lại", async () => {
+    const user = userEvent.setup();
+    let broken = true;
+    mockProductionApi(COORDINATOR, {
+      get: {
+        ...get,
+        "/workshops/progress": () => {
+          if (broken) throw apiError(500, "INTERNAL_ERROR");
+          return [progress];
+        },
+      },
+    });
+    renderProductionScreen(<WorkshopList />);
+    const row = await rowOf("HAN-X1");
+    expect(await screen.findByText(L.progressFailed)).toBeInTheDocument();
+    expect(figuresOf(row)).toEqual(["—", "—", "—", "—", "—"]);
+    expect(figuresOf(await rowOf("HCM-X1"))).toEqual(["—", "—", "—", "—", "—"]);
+    expect(within(row).getByRole("button", { name: L.rowActions("HAN-X1") })).toBeEnabled();
+
+    broken = false;
+    await user.click(screen.getByRole("button", { name: "Tải lại" }));
+    await waitFor(() => expect(figuresOf(row)[4]).toBe("1.200"));
+    expect(screen.queryByText(L.progressFailed)).toBeNull();
+  });
+
+  it("Quản lý kho: xưởng của kho khác hiện —, không phải 0 (BE chỉ trả số của kho được gán)", async () => {
+    mockProductionApi(
+      [P.read],
+      { get },
+      { dataScope: "WAREHOUSE", warehouses: [{ id: "wh-1", prefix: "HAN" }] },
+    );
+    renderProductionScreen(<WorkshopList />);
+    await waitFor(async () => expect(figuresOf(await rowOf("HAN-X1"))[0]).toBe("3"));
+    expect(figuresOf(await rowOf("HCM-X1"))).toEqual(["—", "—", "—", "—", "—"]);
+  });
+
+  it("sắp xếp theo Còn phải làm, bỏ bằng chip; lọc kho giữ đúng số của kho, không gọi lại BE", async () => {
+    const user = userEvent.setup();
+    const api = mockProductionApi(COORDINATOR, { get });
+    renderProductionScreen(<WorkshopList />);
+    await waitFor(async () => expect(figuresOf(await rowOf("HAN-X1"))[0]).toBe("3"));
+    expect(codes()).toEqual(["HAN-X1", "HCM-X1"]);
+    const header = screen.getByRole("button", { name: L.column.remaining });
+    await user.click(header);
+    await waitFor(() => expect(codes()).toEqual(["HCM-X1", "HAN-X1"]));
+    await user.click(header);
+    await waitFor(() => expect(codes()).toEqual(["HAN-X1", "HCM-X1"]));
+    await user.click(screen.getByRole("button", { name: `Xoá ${L.summarySort}` }));
+    await waitFor(() => expect(screen.queryByText(L.sortedByRemaining.desc)).toBeNull());
+
+    await user.click(screen.getByRole("button", { name: `Lọc ${L.column.warehouse}` }));
+    await user.click(await screen.findByRole("option", { name: "HAN · Kho Hà Nội" }));
+    await waitFor(() => expect(codes()).toEqual(["HAN-X1"]));
+    expect(figuresOf(await rowOf("HAN-X1"))[4]).toBe("1.200");
+    expect(api.get.mock.calls.filter(([url]) => url === "/workshops/progress")).toHaveLength(1);
   });
 });

@@ -1,11 +1,11 @@
 /**
  * Mock routes — xưởng in của kho theo BE `WorkshopController` (`/workshops`): danh sách là mảng (lọc `warehouseId`,
- * `status`), chi tiết có `usage`, tạo, sửa, ngừng dùng, dùng lại. Kèm `GET /warehouse-capacity` tối thiểu: người không đọc
+ * `status`), số thùng đang làm theo xưởng (`/progress`), chi tiết có `usage`, tạo, sửa, ngừng dùng, dùng lại. Kèm `GET /warehouse-capacity` tối thiểu: người không đọc
  * được danh mục kho (Điều phối sản xuất) lấy kho để chọn từ đó.
  */
 
 import { WAREHOUSE_CAPACITY_PERMISSIONS, WORKSHOP_PERMISSIONS } from "@/constants/permissions";
-import { WORKSHOP_LIMITS } from "@/constants/production";
+import { OPEN_PRODUCTION_ORDER_STATUSES, WORKSHOP_LIMITS } from "@/constants/production";
 
 import { registerMockRoute } from "./mock-adapter";
 import { mockPlateSets } from "./mock-plate-set-store";
@@ -21,6 +21,7 @@ import {
   validationFailed,
 } from "./mock-route-utils";
 import { hasMockPermission } from "./mock-routes-order-schedule";
+import { mockProductionOrders } from "./mock-routes-orders-actions";
 import { getWarehouseStore } from "./mock-warehouse-store";
 import {
   addMockWorkshop,
@@ -135,8 +136,45 @@ const setStatus = (status: MockWorkshop["status"]) => (config: AxiosRequestConfi
     return null;
   });
 
-async function guarded(permission: PermissionCode, run: () => MockResponseShape) {
+async function guarded(
+  permission: PermissionCode,
+  run: () => MockResponseShape | Promise<MockResponseShape>,
+) {
   return (await hasMockPermission(permission)) ? run() : forbidden();
+}
+
+/** BE: đơn đã gửi in và chưa kết thúc — trạng thái còn mở, trừ hai trạng thái chưa gửi. */
+async function openOrdersOf(workshopId: string) {
+  return (await mockProductionOrders()).filter(
+    (order) =>
+      order.workshopId === workshopId &&
+      order.status !== "DRAFT" &&
+      order.status !== "PENDING_APPROVAL" &&
+      OPEN_PRODUCTION_ORDER_STATUSES.some((status) => status === order.status),
+  );
+}
+
+/** BE `WorkshopController.ProgressResponse`: bốn số của dòng đơn sản xuất, cộng theo xưởng. */
+async function progressOf(workshop: MockWorkshop) {
+  const { warehouseCode, warehouseName } = mockWorkshopView(workshop);
+  const orders = await openOrdersOf(workshop.id);
+  const lines = orders.flatMap((order) => order.lines);
+  const sum = (of: (line: (typeof lines)[number]) => number) =>
+    lines.reduce((total, line) => total + of(line), 0);
+  return {
+    workshopId: workshop.id,
+    workshopCode: workshop.code,
+    workshopName: workshop.name,
+    warehouseId: workshop.warehouseId,
+    warehouseCode,
+    warehouseName,
+    status: workshop.status,
+    openProductionOrders: orders.length,
+    cartons: sum((line) => line.cartons),
+    awaitingReceiptCartons: sum((line) => line.awaitingReceiptCartons),
+    receivedCartons: sum((line) => line.receivedCartons),
+    remainingCartons: sum((line) => line.remainingCartons),
+  };
 }
 
 export function registerWorkshopMockRoutes(): void {
@@ -154,8 +192,21 @@ export function registerWorkshopMockRoutes(): void {
       );
     }),
   );
+  // Trước `/:id`: khớp theo thứ tự đăng ký
+  registerMockRoute("GET", `${PATH}/progress`, (config) =>
+    guarded(WORKSHOP_PERMISSIONS.read, async () => {
+      const warehouseId = queryOf(config).get("warehouseId");
+      const rows = await Promise.all(
+        mockWorkshops()
+          .filter((row) => !warehouseId || row.warehouseId === warehouseId)
+          .sort((a, b) => a.code.localeCompare(b.code))
+          .map(progressOf),
+      );
+      return ok(rows.filter((row) => row.status === "ACTIVE" || row.openProductionOrders > 0));
+    }),
+  );
   registerMockRoute("GET", `${PATH}/:id`, (config) =>
-    guarded(WORKSHOP_PERMISSIONS.read, () => {
+    guarded(WORKSHOP_PERMISSIONS.read, async () => {
       const workshop = mockWorkshopOf(pathParams(config).id ?? "");
       if (!workshop) return notFound();
       const plateSets = mockPlateSets().filter(
@@ -164,7 +215,7 @@ export function registerWorkshopMockRoutes(): void {
       return ok(
         mockWorkshopView(workshop, {
           draftProductionOrders: 0,
-          openProductionOrders: 0,
+          openProductionOrders: (await openOrdersOf(workshop.id)).length,
           plateSets,
         }),
       );

@@ -411,6 +411,9 @@ export const ADMIN_ROUTES = {
    */
   productionOrders: {
     list: `${ADMIN_BASE}/production-orders`,
+    /** Danh sách lọc theo xưởng (`useProductionOrderListState`) — gồm cả đơn đã kết thúc. */
+    ofWorkshop: (workshopId: string) =>
+      `${ADMIN_BASE}/production-orders?workshopId=${encodeURIComponent(workshopId)}`,
     create: `${ADMIN_BASE}/production-orders/create`,
     detail: (id: string) => `${ADMIN_BASE}/production-orders/${encodeURIComponent(id)}`,
     /** Chi tiết mở thẳng tab "Vòng mẫu in" (`DetailTabs`, `?tab=samples`). */
