@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/format/number";
 import { PlateWork } from "@/components/backoffice/PlateWork";
 import { DOC_CELL } from "@/components/shared/DocumentTable";
 
+import { LinePriceVerdictChip } from "../form/LinePriceVerdict";
 import { TaxCell } from "./TaxCell";
 
 import type { PlateFeeCheck, QuoteFee } from "@/features/quote/types";
@@ -45,11 +46,14 @@ function FeeName({
 export function QuoteFeeRow({
   fee,
   check,
+  needsApproval = false,
   named = false,
 }: {
   fee: QuoteFee;
   /** The plates behind a plate fee: the live check of a draft, the one frozen at the send of a sent quote. */
   check: PlateFeeCheck | null;
+  /** Below its floor: the fee may be all that sends the quote to the Sales Manager, so it says so as a line does. */
+  needsApproval?: boolean;
   /** The fee stands apart from its product: it names the SKU. */
   named?: boolean;
 }) {
@@ -67,7 +71,14 @@ export function QuoteFeeRow({
       <td className={`${DOC_CELL.td} ${DOC_CELL.number}`}>
         {perCarton != null && fee.cartons != null ? D.cartons(formatNumber(fee.cartons)) : D.once}
       </td>
-      <td className={`${DOC_CELL.td} ${DOC_CELL.number}`}>{price != null ? money(price) : DASH}</td>
+      <td className={`${DOC_CELL.td} ${DOC_CELL.number}`}>
+        {price != null ? money(price) : DASH}
+        {needsApproval && (
+          <span className="mt-0.5 flex justify-end">
+            <LinePriceVerdictChip verdict="needsApproval" />
+          </span>
+        )}
+      </td>
       <TaxCell rate={fee.taxRate} amount={fee.tax} />
       <td className={`${DOC_CELL.td} ${DOC_CELL.number}`}>
         {fee.amount != null ? (

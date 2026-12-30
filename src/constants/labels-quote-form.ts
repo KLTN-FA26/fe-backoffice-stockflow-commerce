@@ -27,7 +27,7 @@ export const QUOTE_FORM_LABELS = {
   lines: {
     caption: "Các dòng báo giá",
     cartonsOfLine: (lineNo: number) => `Số thùng dòng ${lineNo}`,
-    remove: (lineNo: number) => `Xoá dòng ${lineNo}`,
+    remove: (lineNo: number) => `Bỏ dòng ${lineNo}`,
     needCustomer: "Chọn khách hàng trước.",
     noSkus: "Khách chưa có SKU riêng.",
   },

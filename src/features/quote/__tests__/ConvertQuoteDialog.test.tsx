@@ -122,6 +122,18 @@ describe("Tạo đơn — báo giá cũ chưa có địa chỉ (VC-8: chọn tay
     );
   });
 
+  it("nhiều địa chỉ xuất hoá đơn: chỉ còn ô chọn, không có thêm một dòng cùng tên để trống", async () => {
+    renderConvert(QUOTE_ACCEPTED_WITH_ADDRESS, [
+      address("b1", "BILLING", "1 Hàng Bài", true),
+      address("b2", "BILLING", "2 Hàng Bài", false),
+    ]);
+    const dialog = await openDialog();
+    expect(
+      await within(dialog).findByRole("combobox", { name: /^Địa chỉ xuất hoá đơn/ }),
+    ).toBeVisible();
+    expect(within(dialog).getAllByText(/^Địa chỉ xuất hoá đơn/)).toHaveLength(1);
+  });
+
   it("khách chưa có địa chỉ giao nào → nói rõ, không tạo đơn được", async () => {
     renderConvert(QUOTE_ACCEPTED, [address("b1", "BILLING", "1 Hàng Bài", true)]);
     const dialog = await openDialog();

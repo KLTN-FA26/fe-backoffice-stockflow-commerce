@@ -32,6 +32,8 @@ const detailUrl = `/quotes/${QUOTE_ID}`;
 const ORDER_LINE = "a0000000-0000-4000-8000-000000000001";
 const REMOVED_LINE = "a0000000-0000-4000-8000-000000000002";
 const OTHER_SKU = "LY-GIAY-DEMO-12OZ-BO";
+const KEPT_LINE_ID = "b0000000-0000-4000-8000-000000000002";
+const KEPT_SKU = "LY-GIAY-DEMO-16OZ-BO";
 
 const LINE = {
   ...QUOTE_DRAFT_PLATE_UNPRICED.lines[0],
@@ -64,13 +66,13 @@ const SUPPLEMENT = {
   },
 };
 
-function renderEdit() {
+function renderEdit(quote: typeof SUPPLEMENT = SUPPLEMENT) {
   const api = mockApi("SALES_STAFF", {
     get: {
-      [detailUrl]: () => SUPPLEMENT,
+      [detailUrl]: () => quote,
       [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
     },
-    put: { [detailUrl]: () => SUPPLEMENT },
+    put: { [detailUrl]: () => quote },
   });
   renderScreen(<QuoteEdit id={QUOTE_ID} />, "SALES_STAFF");
   return api;
@@ -109,5 +111,31 @@ describe("Form báo giá bổ sung", () => {
     };
     expect(body.lines[0]).toMatchObject({ lineId: LINE.id });
     expect(body.removedOrderLineIds).toEqual([REMOVED_LINE]);
+  });
+
+  it("bỏ một dòng đang nhập dở (xoá trắng giá, VAT phí khuôn sai): lưu vẫn chạy, giữ lại thì về số đã lưu", async () => {
+    const api = renderEdit({
+      ...SUPPLEMENT,
+      lines: [LINE, { ...LINE, id: KEPT_LINE_ID, lineNo: 2, sku: KEPT_SKU }],
+    });
+    const user = userEvent.setup();
+    const price = await screen.findByRole("textbox", { name: "Giá / thùng dòng 1" });
+    const saved = (price as HTMLInputElement).value;
+    await user.clear(price);
+    const rate = screen.getByRole("textbox", { name: new RegExp(`VAT.*${SKU}`) });
+    await user.clear(rate);
+    await user.type(rate, "abc");
+    await user.click(screen.getByRole("button", { name: /Bỏ dòng/ }));
+    expect(screen.queryByRole("textbox", { name: "Giá / thùng dòng 1" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Lưu báo giá" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    const body = api.put.mock.calls[0]?.[1] as {
+      lines: { lineId: string }[];
+      removedOrderLineIds?: string[];
+    };
+    expect(body.lines.map((line) => line.lineId)).toEqual([KEPT_LINE_ID]);
+    expect(body.removedOrderLineIds).toEqual(expect.arrayContaining([ORDER_LINE, REMOVED_LINE]));
+    await user.click(screen.getByRole("button", { name: `Giữ lại ${SKU}` }));
+    expect(screen.getByRole("textbox", { name: "Giá / thùng dòng 1" })).toHaveValue(saved);
   });
 });

@@ -81,6 +81,11 @@ describe("Quote form — giá theo khung giá (ADR-0021)", () => {
     expect(verdict).toBeVisible();
     expect(within(verdict.closest("td")!).getByRole("textbox")).toBe(priceBox());
     expect(screen.getByRole("button", { name: "Lưu và gửi duyệt giá" })).toBeVisible();
+    // A price that does not divide by the pack is measured too: the line says it, not only the count by the totals
+    await user.clear(priceBox());
+    await user.type(priceBox(), "1000001");
+    expect(await screen.findByText(/Chưa chia hết/)).toBeVisible();
+    expect(await screen.findByText("Dưới giá sàn")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /Dùng giá đề xuất 1\.250\.000/ }));
     expect(priceBox()).toHaveValue("1.250.000");
     expect(await screen.findByText("Đạt giá đề xuất")).toBeVisible();

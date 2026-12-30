@@ -54,13 +54,16 @@ export function PlateFeeBand({ check }: { check?: PlateFeeCheck }) {
 /**
  * A SKU the BE takes no plate fee for on this save - REFUSED (it must not carry one) or NOT_READY with nothing typed
  * (no price, no remake decided or no plate set yet; the send answers 409 QUOTE_PRICING_NOT_READY): a read-only row, no
- * amount box, since the BE refuses or drops what would be typed (`QuoteService.fees`).
+ * amount box, since the BE refuses or drops what would be typed (`QuoteService.fees`). A fee that became due after the
+ * last save stands here too, with its floor: the next save adds its line.
  */
 export function PlateCheckRow({ check }: { check: PlateFeeCheck }) {
   return (
     <tr>
       <PlateFeeName check={check} />
-      <td className={LINE_CELL} colSpan={5} />
+      <td className={LINE_CELL} colSpan={2} />
+      <PlateFeeBand check={check} />
+      <td className={LINE_CELL} />
       <td className={LINE_CELL}>
         <span className={`${LINE_FIGURE} text-ink-secondary`}>
           {check.decision === "REFUSED" ? D.notCharged : "—"}

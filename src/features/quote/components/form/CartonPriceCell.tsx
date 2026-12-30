@@ -108,7 +108,7 @@ export function CartonPriceCell({
           </p>
         )
       )}
-      {!near && <PriceVerdict check={check} />}
+      <PriceVerdict check={check} />
     </div>
   );
 }

@@ -130,7 +130,10 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
         ],
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: /Gửi/ }));
+    // The goods pass: the fee itself says why the prices go to the Sales Manager
+    const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
+    expect(lines.getByText("Cần duyệt").closest("tr")).toHaveTextContent("Phí khuôn");
+    await userEvent.click(screen.getByRole("button", { name: /Gửi/ }));
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(QUOTE_PRICE_REVIEW_LABELS.sendDialog.approvalTitle),
@@ -181,6 +184,23 @@ describe("Gửi báo giá theo khung giá (ADR-0021)", () => {
     const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
     expect(lines.getByText("Đạt")).toBeVisible();
     await waitFor(() => expect(screen.getByRole("button", { name: /Gửi khách/ })).toBeEnabled());
+  });
+
+  it("dòng chưa có giá vốn: dòng đó nói vậy, không ghi 'Đạt'", async () => {
+    const [line] = RETIRED_NO_REMAKE_COST.lines;
+    renderDetail({
+      ...READY,
+      priceCheck: {
+        ...RETIRED_NO_REMAKE_COST,
+        lines: [
+          { ...line, tiers: line?.tiers.map((tier) => ({ ...tier, verdict: "NO_COST" })) ?? [] },
+        ],
+        plateFees: [],
+      },
+    });
+    const lines = within(await screen.findByRole("region", { name: /^Dòng báo giá/ }));
+    expect(lines.getByText("Chưa có giá vốn")).toBeVisible();
+    expect(lines.queryByText("Đạt")).toBeNull();
   });
 
   it("Sale không có quyền bộ khuôn: không có lối mở bộ khuôn", async () => {

@@ -117,6 +117,17 @@ describe("Phí khuôn theo kiểm phí khuôn của BE (ADR-0021)", () => {
     expect(totals).toHaveTextContent(/Phí0/);
   });
 
+  it("phí thành bắt buộc sau lần lưu cuối, nháp chưa có dòng phí: hàng chỉ đọc vẫn ghi giá sàn", async () => {
+    renderEdit({ ...quoteWith(plateCheck({ amount: null, verdict: null })), fees: [] });
+    const row = (await screen.findByText("Làm mới 3 bản × 500.000 ₫")).closest("tr")!;
+    expect(within(row).queryByRole("textbox")).toBeNull();
+    expect(within(row).getAllByRole("cell")[2]).toHaveTextContent("1.500.000");
+    // As many cells as the table has columns, so the floor stands under "Giá sàn"
+    const table = row.closest("table")!;
+    const cells = [...row.cells].reduce((sum, cell) => sum + cell.colSpan, 0);
+    expect(cells).toBe(within(table).getAllByRole("columnheader").length);
+  });
+
   it("gõ số tiền khác lần lưu cuối: kết luận cũ không còn đứng dưới số mới", async () => {
     const user = userEvent.setup();
     renderEdit(quoteWith(plateCheck({})));

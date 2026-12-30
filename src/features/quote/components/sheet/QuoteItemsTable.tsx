@@ -10,6 +10,7 @@ import { supplementSummary } from "@/features/quote/supplement-selectors";
 import { DOC_GROUP_CLASS, DocumentTable } from "@/components/shared/DocumentTable";
 
 import { SupplementRemovedRows } from "../amendment/SupplementRemovedRows";
+import { goodsVerdict } from "./line-figures";
 import { QuoteFeeRow, UnchargedPlateRow } from "./QuoteFeeRow";
 import { QuoteGoodsRow } from "./QuoteGoodsRow";
 
@@ -48,7 +49,7 @@ export function QuoteItemsTable({ quote }: { quote: Quote }) {
   const feesAt = feePlaces(lines, fees);
   const unchargedAt = feePlaces(lines, uncharged);
   const { lines: checked } = displayedPriceCheck(quote);
-  const needsApproval = new Map(checked.map((line) => [line.lineNo, line.needsApproval]));
+  const verdicts = new Map(checked.map((line) => [line.lineNo, goodsVerdict(line)]));
   const changes = new Map(supplementSummary(quote)?.rows.map((row) => [row.key, row]));
   const review = quote.priceReview;
   const approved =
@@ -57,9 +58,17 @@ export function QuoteItemsTable({ quote }: { quote: Quote }) {
   const feeRows = (indexes: readonly number[], named = false) =>
     indexes.flatMap((index) => {
       const fee = fees[index];
-      return fee
-        ? [<QuoteFeeRow key={fee.id} fee={fee} check={plateCheckOf(quote, fee)} named={named} />]
-        : [];
+      if (!fee) return [];
+      const check = plateCheckOf(quote, fee);
+      return [
+        <QuoteFeeRow
+          key={fee.id}
+          fee={fee}
+          check={check}
+          needsApproval={quote.status === "DRAFT" && !approved && check?.needsApproval === true}
+          named={named}
+        />,
+      ];
     });
   const unchargedRows = (indexes: readonly number[], named = false) =>
     indexes.flatMap((index) => {
@@ -81,7 +90,7 @@ export function QuoteItemsTable({ quote }: { quote: Quote }) {
             <QuoteGoodsRow
               line={line}
               approved={approved}
-              needsApproval={needsApproval.get(line.lineNo)}
+              verdict={verdicts.get(line.lineNo)}
               change={changes.get(line.id)}
             />
             {feeRows(feesAt.ofLine.get(index) ?? [])}

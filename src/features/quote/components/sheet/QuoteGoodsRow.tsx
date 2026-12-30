@@ -1,3 +1,4 @@
+import { PRICE_CHECK_VERDICT_LABELS } from "@/constants/labels-quote-costing";
 import { QUOTE_DOCUMENT_LABELS as D } from "@/constants/labels-quote-document";
 import { QUOTE_FORM_LABELS } from "@/constants/labels-quote-form";
 import { QUOTE_PRICE_REVIEW_LABELS } from "@/constants/labels-quote-price-review";
@@ -18,6 +19,7 @@ import { TaxCell } from "./TaxCell";
 
 import type { SupplementRow } from "@/features/quote/supplement-selectors";
 import type { PriceReview, QuoteLine } from "@/features/quote/types";
+import type { GoodsVerdict } from "./line-figures";
 
 const P = QUOTE_FORM_LABELS.cartonPrice;
 const money = (value: number) => formatMoney(value, "VND");
@@ -57,15 +59,23 @@ function ItemCell({ line, change }: { line: QuoteLine; change: SupplementRow | u
   );
 }
 
+function Verdict({ verdict }: { verdict: GoodsVerdict }) {
+  return verdict === "ok" || verdict === "needsApproval" ? (
+    <LinePriceVerdictChip verdict={verdict} />
+  ) : (
+    <LinePriceVerdictChip verdict="noPrice" label={PRICE_CHECK_VERDICT_LABELS[verdict]} />
+  );
+}
+
 /** One carton's price (F3), the price of one piece under it, and whether it holds against its band (14 BR-10). */
 function PriceCell({
   line,
   approved,
-  needsApproval,
+  verdict,
 }: {
   line: QuoteLine;
   approved: PriceReview | null;
-  needsApproval: boolean | undefined;
+  verdict: GoodsVerdict | undefined;
 }) {
   const figures = lineFigures(line);
   return (
@@ -94,9 +104,9 @@ function PriceCell({
           {QUOTE_PRICE_REVIEW_LABELS.section.approved}
         </span>
       ) : (
-        needsApproval !== undefined && (
+        verdict && (
           <span className="mt-0.5 flex justify-end">
-            <LinePriceVerdictChip verdict={needsApproval ? "needsApproval" : "ok"} />
+            <Verdict verdict={verdict} />
           </span>
         )
       )}
@@ -108,14 +118,14 @@ function PriceCell({
 export function QuoteGoodsRow({
   line,
   approved,
-  needsApproval,
+  verdict,
   change,
 }: {
   line: QuoteLine;
   /** The approval of this very revision's prices, when it has one. */
   approved: PriceReview | null;
   /** The check's word on this line; undefined when nothing checked it. */
-  needsApproval: boolean | undefined;
+  verdict: GoodsVerdict | undefined;
   /** On a supplementary quote: what it does with the order's line. */
   change?: SupplementRow;
 }) {
@@ -128,7 +138,7 @@ export function QuoteGoodsRow({
         {figures.cartons != null ? D.cartons(formatNumber(figures.cartons)) : DASH}
         <span className={DOC_CELL.sub}>{D.units(formatNumber(figures.units))}</span>
       </td>
-      <PriceCell line={line} approved={approved} needsApproval={needsApproval} />
+      <PriceCell line={line} approved={approved} verdict={verdict} />
       <TaxCell rate={line.taxRate} amount={figures.tax} />
       <td className={`${DOC_CELL.td} ${DOC_CELL.number} font-medium`}>
         {figures.total != null ? money(figures.total) : DASH}
