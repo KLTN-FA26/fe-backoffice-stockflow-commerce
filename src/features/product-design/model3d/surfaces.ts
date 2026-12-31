@@ -3,14 +3,8 @@
 import { createCupSurface } from "./surface-cup";
 import { createRectSurface } from "./surface-rect";
 
-import type {
-  BagModel,
-  CustomizationTemplate,
-  PrintArea,
-  PrintAreaCode,
-  ProductModel,
-} from "./model-types";
-import type { PrintSurface, SurfaceSet } from "./surface-types";
+import type { BagModel, PrintArea, PrintAreaCode, ProductModel } from "./model-types";
+import type { ArtworkForm, PrintSurface, SurfaceSet, SurfaceSource } from "./surface-types";
 
 /**
  * A bag side: the area spans the side's width under the top fold (BE `PrintConfigRules.bagAreas`);
@@ -39,10 +33,14 @@ export function createBoxSurface(area: PrintArea): PrintSurface {
   });
 }
 
-function createSurface(model: ProductModel, area: PrintArea): PrintSurface {
+function createSurface(
+  model: ProductModel,
+  area: PrintArea,
+  form: ArtworkForm | undefined,
+): PrintSurface {
   switch (model.kind) {
     case "parametric-cup":
-      return createCupSurface(model, area);
+      return createCupSurface(model, area, form);
     case "parametric-bag":
       return createBagSurface(model, area);
     case "parametric-box":
@@ -53,10 +51,10 @@ function createSurface(model: ProductModel, area: PrintArea): PrintSurface {
 }
 
 /** One print surface per print area, in `printAreas` order. */
-export function createSurfaces(template: CustomizationTemplate): SurfaceSet {
+export function createSurfaces(template: SurfaceSource): SurfaceSet {
   const byCode: Partial<Record<PrintAreaCode, PrintSurface>> = {};
   for (const area of template.printAreas) {
-    byCode[area.code] = createSurface(template.model, area);
+    byCode[area.code] = createSurface(template.model, area, template.artworkForm);
   }
   return { order: template.printAreas.map((area) => area.code), byCode };
 }

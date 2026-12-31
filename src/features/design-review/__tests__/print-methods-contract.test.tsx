@@ -13,6 +13,7 @@ import { mockApi, renderScreen } from "@/test/api-screen";
 import { ReviewRoundDetail } from "..";
 import { DESIGN_TRANSITIONS } from "../lifecycle";
 import { designDtoSchema, reviewRoundDtoSchema } from "../schemas";
+import { noDialog } from "./artwork-slot";
 import { CUSTOMER, CUSTOMER_ID, PENDING_DESIGN } from "./fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -190,7 +191,10 @@ describe("Chi tiết lượt — bản khách đã rút", () => {
         [`/customers/${CUSTOMER_ID}`]: () => CUSTOMER,
       },
     });
-    renderScreen(<ReviewRoundDetail roundId={ROUND_ID} />, "PRODUCTION_COORDINATOR");
+    renderScreen(
+      <ReviewRoundDetail roundId={ROUND_ID} artworkOf={noDialog} />,
+      "PRODUCTION_COORDINATOR",
+    );
     const panel = await screen.findByRole("region", { name: "Thiết kế trong vòng" });
     const withdrawn = within(panel).getByText("Khách đã rút").closest("tr") as HTMLElement;
     expect(within(withdrawn).queryByRole("link")).not.toBeInTheDocument();

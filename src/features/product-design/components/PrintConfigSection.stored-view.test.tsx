@@ -22,7 +22,7 @@ import {
 } from "./print-config-test-utils";
 
 import type { Object3D } from "three";
-import type { StoredGlbLoader } from "./use-stored-model";
+import type { StoredGlbLoader } from "./use-glb-tree";
 
 vi.mock("./model-view/webgl", () => ({ hasWebGl: () => true }));
 vi.mock("@react-three/fiber", () => ({

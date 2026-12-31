@@ -30,12 +30,14 @@ import { loadGlb } from "./load";
 import { printGeometry } from "./print-uv";
 import { createSurfaces } from "./surfaces";
 
+import type { CustomizationTemplate } from "./model-types";
+
 const SAMPLE = path.resolve(process.cwd(), "public/mock/models/sample-cup-12oz.glb");
 
 // ---- shared part: identical in both repositories ------------------------------------------
 
 type Code = "BODY" | "FRONT" | "BACK" | "LEFT" | "RIGHT" | "TOP" | "BOTTOM";
-type Template = Parameters<typeof createSurfaces>[0];
+type Template = CustomizationTemplate;
 type PrintModel = Parameters<typeof printGeometry>[2];
 type Area = Template["printAreas"][number];
 type Point = [number, number, number];

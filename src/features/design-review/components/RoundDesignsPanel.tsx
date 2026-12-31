@@ -29,6 +29,7 @@ import {
 } from "./copy";
 import { textIncludes } from "@/lib/text-match";
 
+import { isViewable } from "@/features/design-review/round-view";
 import { roundStateOf } from "@/features/design-review/sales-selectors";
 
 import type { ColumnDef } from "@/components/shared/DataTable";
@@ -80,24 +81,29 @@ function columns(
   roundId: string,
   canApprove: boolean,
   onRefreshPreview: () => void,
+  onView: (designId: string) => void,
 ): ColumnDef<ReviewRoundDesign>[] {
   return [
     {
       key: "preview",
       header: L.colPreview,
       className: "whitespace-normal",
-      cell: ({ design }) =>
-        design?.previewUrl ? (
+      // Bản người duyệt đọc được: bấm ảnh mở 2D / 3D ngay trên trang (docs 12 §4.4 bước 13), không bắt buộc xem.
+      cell: (entry) => {
+        const { design, designId } = entry;
+        if (!design?.previewUrl) return DASH;
+        const open = isViewable(entry) ? () => onView(designId) : undefined;
+        return (
           <SignedFilePreview
             url={design.previewUrl}
             contentType={PREVIEW_CONTENT_TYPE}
-            alt={`Ảnh xem trước ${design.name}`}
+            alt={open ? L.viewDesign(design.name) : `Ảnh xem trước ${design.name}`}
             size="thumb"
             onRefresh={onRefreshPreview}
+            onOpen={open}
           />
-        ) : (
-          DASH
-        ),
+        );
+      },
     },
     {
       key: "name",
@@ -165,11 +171,13 @@ export function RoundDesignsPanel({
   designs,
   canApprove,
   onRefreshPreview,
+  onView,
 }: {
   roundId: string;
   designs: readonly ReviewRoundDesign[];
   canApprove: boolean;
   onRefreshPreview: () => void;
+  onView: (designId: string) => void;
 }) {
   const [name, setName] = useQueryState("designName", parseAsString.withDefault(""));
   const [outcome, setOutcome] = useQueryState("designOutcome", parseAsString);
@@ -192,7 +200,7 @@ export function RoundDesignsPanel({
       <DataTable
         className="rounded-none border-0 shadow-none"
         data={rows}
-        columns={withHeaderFilters(columns(roundId, canApprove, onRefreshPreview), {
+        columns={withHeaderFilters(columns(roundId, canApprove, onRefreshPreview, onView), {
           name: (
             <ColumnFilterButton
               label={F.name.label}

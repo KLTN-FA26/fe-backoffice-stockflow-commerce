@@ -11,6 +11,7 @@ import { apiError, mockApi, renderScreen } from "@/test/api-screen";
 
 import { DesignReviewDetail, SalesReviewDetail } from "..";
 import { designReturnFormSchema, toReturnBody } from "../schemas-return";
+import { pictureOnly } from "./artwork-slot";
 import { ARTIFACTS, CUSTOMER, CUSTOMER_ID, DESIGN_ID, PENDING_DESIGN } from "./fixtures";
 
 vi.mock("next/navigation", () => ({
@@ -260,7 +261,10 @@ describe("Điều phối trả lại (POST /designs/{id}/reviews)", () => {
         [`${detailUrl}/reviews`]: () => ({ ...PENDING_DESIGN, status: "DRAFT", version: 8 }),
       },
     });
-    renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+    renderScreen(
+      <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+      "PRODUCTION_COORDINATOR",
+    );
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Trả lại" }));
     const dialog = await screen.findByRole("dialog");

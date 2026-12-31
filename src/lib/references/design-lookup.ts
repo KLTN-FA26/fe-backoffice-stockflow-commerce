@@ -41,6 +41,8 @@ const confirmedSnapshotPageSchema = z.object({
 
 const snapshotPreviewSchema = z.object({
   snapshotId: z.string(),
+  /** Thiết kế của bản chốt — để mở file và bản 2D / 3D của nó. */
+  designId: z.string().nullish(),
   artifactId: z.string(),
   originalName: z.string(),
   contentType: z.string(),

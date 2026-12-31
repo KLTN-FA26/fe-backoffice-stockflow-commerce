@@ -686,6 +686,26 @@ export const MODEL3D_VIEW = {
   fillLight: { intensity: 0.5, position: [-3, 2, -4] },
 } as const;
 
+/**
+ * Bản xem 2D / 3D dựng từ file mô tả thiết kế khách gửi (docs 12 §4.4 bước 13). Khổ trang theo file của storefront
+ * (`print-pdf.ts`): `pageMarginMm` = `PAGE_MARGIN_MM`. Còn lại chọn cho đủ nét mà không quá nặng bộ nhớ.
+ */
+export const DESIGN_ARTWORK = {
+  /** Lề trắng quanh đường thân sản phẩm trên trang của file. */
+  pageMarginMm: 5,
+  /** Tràn lề lớn nhất còn coi là một trang của khách (cách in hiện dùng nhiều nhất 3 mm). */
+  maxBleedMm: 15,
+  /** Sai số khi so khổ trang với khuôn (làm tròn pt ↔ mm). */
+  pageToleranceMm: 0.5,
+  /** Độ nét của hình lấy từ file: px trên mỗi mm, và cạnh dài nhất của canvas. */
+  maxPxPerMm: 8,
+  maxCanvasPx: 4096,
+  /** Tên lớp đường khuôn trong file (`GUIDES_LAYER_NAME` của storefront), không phải hình của khách. */
+  guidesLayerName: "Đường thân sản phẩm và vùng in (không in)",
+  /** Độ dày hai đường khuôn trên bản 2D (px màn hình), như nhau ở mọi độ phóng. */
+  sheetLineCssPx: 1.25,
+} as const;
+
 /** Màn Thùng hàng (LPN) — search / lọc chữ gọi BE nên debounce (api-conventions §9); cỡ trang ≤ BE `Pages.MAX_PAGE_SIZE`. */
 export const CARTON_LIST_LIMITS = {
   searchDebounceMs: 300,

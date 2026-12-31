@@ -7,6 +7,7 @@ import { apiError, bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { ReviewRoundDetail, ReviewRoundList } from "..";
 import { pendingInRound, roundProgress } from "../selectors";
+import { noDialog } from "./artwork-slot";
 import {
   CUSTOMER,
   CUSTOMER_ID,
@@ -80,7 +81,10 @@ function open(
     },
     post,
   });
-  renderScreen(<ReviewRoundDetail roundId={ROUND_ID} />, "PRODUCTION_COORDINATOR");
+  renderScreen(
+    <ReviewRoundDetail roundId={ROUND_ID} artworkOf={noDialog} />,
+    "PRODUCTION_COORDINATOR",
+  );
   return api;
 }
 

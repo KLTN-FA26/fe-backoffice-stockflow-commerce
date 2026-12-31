@@ -2,7 +2,7 @@
 /**
  * Opening a variant's page must not load three.js. The section is reached from the feature's `index.ts`; nothing in
  * what that file statically imports (inside this feature) may import three, the loader, the measuring code, or the
- * `model3d` entry. Only `use-glb-reading.ts` (when a file is chosen) and `use-stored-model.ts` (when the stored file's link
+ * `model3d` entry. Only `use-glb-reading.ts` (when a file is chosen) and `use-glb-tree.ts` (when a stored file's link
  * is known) may reach them, through a dynamic `import()`.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -123,15 +123,24 @@ describe("three.js stays out of the first load", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the 3D view is reached only through one dynamic import, shared by the edit and the view mode", () => {
+  it("the 3D views are reached only through one dynamic import each: the grid's and the customer design's", () => {
     const lazy = readFileSync(path.join(FEATURE, "components", "LazyPrintModelView.tsx"), "utf8");
     expect(lazy).toMatch(/dynamic\(\s*\(\) => import\("\.\/model-view\/PrintModelView"\)/);
     expect(lazy).toMatch(/ssr: false/);
-    // the only file outside the folder that names it at all is the lazy wrapper, in that one import
+    const lazyArtwork = readFileSync(
+      path.join(FEATURE, "components", "LazyArtworkView.tsx"),
+      "utf8",
+    );
+    expect(lazyArtwork).toMatch(/dynamic\(\s*\(\) => import\("\.\/model-view\/ArtworkView"\)/);
+    expect(lazyArtwork).toMatch(/ssr: false/);
+    // the only files outside the folder that name it at all are the lazy wrappers, in those imports
     const naming = productionFiles(FEATURE).filter((file) =>
       readFileSync(file, "utf8").includes(`/${VIEW_DIR}/`),
     );
-    expect(naming.map((file) => path.basename(file))).toEqual(["LazyPrintModelView.tsx"]);
+    expect(naming.map((file) => path.basename(file))).toEqual([
+      "LazyArtworkView.tsx",
+      "LazyPrintModelView.tsx",
+    ]);
   });
 
   it("the reading hook loads model3d on demand, when a file is chosen", () => {
@@ -140,7 +149,7 @@ describe("three.js stays out of the first load", () => {
   });
 
   it("the stored model of the view mode loads model3d on demand, once its link is known", () => {
-    const source = readFileSync(path.join(FEATURE, "components", "use-stored-model.ts"), "utf8");
+    const source = readFileSync(path.join(FEATURE, "components", "use-glb-tree.ts"), "utf8");
     expect(source).toMatch(/await import\("\.\.\/model3d"\)/);
   });
 });

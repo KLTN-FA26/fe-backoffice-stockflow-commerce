@@ -27,7 +27,7 @@ import { StoredModelView } from "./StoredModelView";
 import type { ReactNode } from "react";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
 import type { GlbLoader } from "./use-glb-reading";
-import type { StoredGlbLoader } from "./use-stored-model";
+import type { StoredGlbLoader } from "./use-glb-tree";
 
 const TEXT = PRINT_CONFIG_SCREEN_LABELS;
 

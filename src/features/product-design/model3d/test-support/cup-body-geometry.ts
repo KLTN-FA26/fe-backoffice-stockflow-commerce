@@ -87,7 +87,7 @@ export function buildCupGeometry(
     return { y: model.heightMm * (1 - t), radius: topRadius + (bottomRadius - topRadius) * t };
   };
 
-  const widthMm = printedWidthMm(model, surface);
+  const widthMm = printedWidthMm(surface);
   const [bandTop, bandBottom] = surface.vRange;
   const bodyRings = Array.from({ length: heightSegments + 1 }, (_, j): Ring => {
     const v = bandTop + ((bandBottom - bandTop) * j) / heightSegments;

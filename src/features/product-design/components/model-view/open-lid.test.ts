@@ -6,7 +6,7 @@ import { templateFromModel } from "../../model3d/template-from-model";
 import { boxTree, objectOf } from "../../model3d/test-support/box-tree";
 import { boxBounds } from "./camera-views";
 import { openLid } from "./open-lid";
-import { buildPrintView, undoPrintView } from "./print-view";
+import { buildPrintView, gridLayer, undoPrintView } from "./print-view";
 
 import type { Group } from "three";
 import type { BoxModel, PrintAreaCode } from "../../model3d/model-types";
@@ -47,7 +47,7 @@ beforeEach(() => {
     parts: PARTS,
     template: templateFromModel(MODEL, PARTS),
     model: MODEL,
-    paint: () => document.createElement("canvas"),
+    layer: gridLayer(() => document.createElement("canvas")),
   });
 });
 afterEach(() => undoPrintView(view));

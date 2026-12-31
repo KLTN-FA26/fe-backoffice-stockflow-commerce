@@ -9,7 +9,14 @@ import { customerSkuSchema } from "./schemas";
 
 import type { DesignRoundState } from "@/constants";
 import type { PermissionCode } from "@/lib/auth/me-permissions";
-import type { Design, DesignArtifact, ReviewRound } from "./types";
+import type {
+  Design,
+  DesignArtifact,
+  DesignAsset,
+  DesignSourceFile,
+  OriginalFile,
+  ReviewRound,
+} from "./types";
 
 export interface Submission {
   /** Bản mới nhất của mỗi role khách gửi, theo thứ tự hiển thị (role chưa có file thì vắng). */
@@ -32,6 +39,38 @@ export function currentSubmission(artifacts: readonly DesignArtifact[]): Submiss
   const generated = newestOf(DESIGN_GENERATED_ROLES);
   const shown = new Set([...current, ...generated].map((a) => a.artifactId));
   return { current, generated, previous: newestFirst.filter((a) => !shown.has(a.artifactId)) };
+}
+
+/**
+ * Ảnh gốc và file nguồn của chính bản này: ảnh khách tải lên rồi không dùng (BE `inLayout: false`) và file nguồn của ảnh đó
+ * không thuộc bản vẽ nên bỏ (docs 01 §4.8). BE chưa trả `inLayout` thì giữ ảnh.
+ */
+export function originalFiles(
+  assets: readonly DesignAsset[],
+  sources: readonly DesignSourceFile[],
+): OriginalFile[] {
+  const unused = new Set(assets.filter((a) => a.inLayout === false).map((a) => a.assetId));
+  return [
+    ...assets
+      .filter((asset) => !unused.has(asset.assetId))
+      .map(({ assetId, originalName, sizeBytes, storedAt }) => ({
+        kind: "image" as const,
+        id: assetId,
+        name: originalName,
+        sizeBytes,
+        storedAt,
+      })),
+    ...sources
+      .filter((source) => !source.assetId || !unused.has(source.assetId))
+      .map(({ sourceFileId, format, originalName, sizeBytes, storedAt }) => ({
+        kind: "source" as const,
+        id: sourceFileId,
+        format,
+        name: originalName,
+        sizeBytes,
+        storedAt,
+      })),
+  ];
 }
 
 const MINUTE = 60_000;

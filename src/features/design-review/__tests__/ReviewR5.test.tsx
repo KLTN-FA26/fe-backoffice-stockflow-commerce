@@ -6,6 +6,7 @@ import { toast } from "@/components/shared/Toast";
 import { bePage, mockApi, renderScreen } from "@/test/api-screen";
 
 import { DesignReviewDetail } from "..";
+import { pictureOnly } from "./artwork-slot";
 import {
   ARTIFACTS,
   CUSTOMER,
@@ -57,7 +58,10 @@ function routes(extra: RouteTable = {}): RouteTable {
 
 function open(get: RouteTable, post: RouteTable = {}) {
   const api = mockApi("PRODUCTION_COORDINATOR", { get, post });
-  renderScreen(<DesignReviewDetail id={DESIGN_ID} />, "PRODUCTION_COORDINATOR");
+  renderScreen(
+    <DesignReviewDetail id={DESIGN_ID} artworkOf={pictureOnly} />,
+    "PRODUCTION_COORDINATOR",
+  );
   return api;
 }
 
