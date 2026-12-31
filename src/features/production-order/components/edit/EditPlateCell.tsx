@@ -53,9 +53,13 @@ export function EditPlateCell({
   const choosing = offered && sameWorkshop;
   return (
     <div className="flex flex-col gap-1.5">
-      {/* BE tính cờ này cho xưởng lúc mở form: đổi xưởng thì không còn đúng. */}
+      {/* BE tính hai cờ này cho xưởng lúc mở form: đổi xưởng thì không còn đúng. */}
       <LinePlateChip
-        line={{ ...line, plateInUseElsewhere: sameWorkshop && line.plateInUseElsewhere }}
+        line={{
+          ...line,
+          plateHolderDiffers: sameWorkshop && line.plateHolderDiffers,
+          plateInUseElsewhere: sameWorkshop && line.plateInUseElsewhere,
+        }}
       />
       {choosing && (
         <Controller
